@@ -75,7 +75,8 @@ pub fn value_options(cmd: &str) -> &'static [&'static str] {
         "netlog" => &["--tier", "--out", "--page-ms", "--shots-at", "--throttle-kbps", "--chrome", "--device"],
         "review" => &["--port", "--chrome", "--main"],
         "size-report" => &["--max-file-bytes", "--max-total-bytes"],
-        "publish" => &["--port", "--out", "--from", "--mark-published"],
+        // `publish-evani-app` is the documented name; `publish` stays as its alias.
+        "publish" | "publish-evani-app" => &["--port", "--out", "--from", "--mark-published"],
         "upgrade-engine" => &["--to", "--max-diff", "--shot-ms", "--chrome"],
         "smoothness" => crate::smoothness::VALUE_OPTIONS,
         _ => &[],
@@ -189,6 +190,7 @@ mod tests {
         assert!(positionals(&a(&["--port", "8095", "--main", "m1-foundation", "--rebench"]), value_options("review")).is_empty());
         assert!(positionals(&a(&["--max-file-bytes", "26214400", "--modules"]), value_options("size-report")).is_empty());
         assert!(positionals(&a(&["--dry-run", "--out", "o", "--port", "8114", "--from", "f", "--mark-published", "v2"]), value_options("publish")).is_empty());
+        assert_eq!(value_options("publish-evani-app"), value_options("publish"), "the documented name and its alias take the same options");
         // A command without value options: every bare word is a game id.
         assert_eq!(positionals(&a(&["--ship", "x"]), value_options("build")), [&"x".to_string()]);
         let r = temp("package");

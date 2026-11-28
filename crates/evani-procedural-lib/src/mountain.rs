@@ -31,7 +31,7 @@ pub const ROCK: [f32; 3] = [0.28, 0.285, 0.295];
 const ROCK_BED: [f32; 3] = [0.24, 0.245, 0.258];
 const PATH_SOIL: [f32; 3] = [0.15, 0.12, 0.09];
 
-pub const PARAMS: [P; 13] = [
+pub const PARAMS: [P; 14] = [
     P::num("size", 4400.0, 100.0, 12000.0).unit("m").describe("Width of the square of land the mountain stands in (m)"),
     P::num("height", 1200.0, 10.0, 4000.0).unit("m").describe("Summit height over the foothills' base (m)"),
     P::num("ruggedness", 0.6, 0.0, 1.0).describe("How sharp and broken the ridges are"),
@@ -47,6 +47,10 @@ pub const PARAMS: [P; 13] = [
     P::num("horizon", 0.0, 0.0, 40000.0)
         .unit("m")
         .describe("Land round the square out to this far from the middle (m; 0: none): the foothills run on into hazy ranges, so the massif stands in a landscape"),
+    // Evani.commons column 119 (2026-11-26): drawn from its blocks by default.
+    P::num("blocks", 1.0, 0.0, 1.0)
+        .step(1.0)
+        .describe("1: the land alone (rock, bare soil, the valley's gravel, the worn path), its snow, scree, meadows, forest, boulders, sky and haze its linked blocks; 0: the column 19 drawing, with its own cover and trees"),
 ];
 
 /// The library's triangle limit for one asset (src/tests.rs), less a margin.
@@ -133,6 +137,11 @@ pub struct Land {
     horizon: f32,
     rug: f32,
     unit: f32,
+    /// Drawn from its blocks (`blocks` 1): the ranges round the square stay
+    /// under the summit, so the land's height span is the massif's own and a
+    /// linked block's height mask (the snow on the high ground, the meadows
+    /// and the forest below it) reads the massif's heights.
+    low_ranges: bool,
 }
 
 /// Ridged multifractal noise in about [0, 0.7] (after F. K. Musgrave): sharp
@@ -651,7 +660,7 @@ impl Land {
         }
         let c = (n - 1) as f32;
         let peak = [((at % n) as f32 / c - 0.5) * size, best, ((at / n) as f32 / c - 0.5) * size];
-        Self { size, n, h, dep, top, curv, spine, net, peak, seed, horizon, rug, unit: k / hi0 }
+        Self { size, n, h, dep, top, curv, spine, net, peak, seed, horizon, rug, unit: k / hi0, low_ranges: v.f("blocks") >= 0.5 }
     }
 
     /// Round 3: the land's height (m) at (x, z) past the square, out to
@@ -678,7 +687,17 @@ impl Land {
         let open = if along > 0.9 { 0.25 + 0.75 * noise::smoothstep(0.08, 0.9, dv) } else { 1.0 };
         let (bx, bz) = ((x - 2500.0) / 6500.0, (z + 21000.0) / 6500.0);
         let big = (-(bx * bx + bz * bz)).exp();
-        base + self.top * ramp * (open * (0.2 + 0.85 * broad) * 1.7 * ridged + 1.05 * big * (0.55 + 0.6 * ridged))
+        let ranges = self.top * ramp * (open * (0.2 + 0.85 * broad) * 1.7 * ridged + 1.05 * big * (0.55 + 0.6 * ridged));
+        if self.low_ranges {
+            // Eased under 0.72 of the summit's height: the same ranges,
+            // their crests lowered most where they stood highest, so only
+            // the highest reach the snow block's height band (over 0.6 of
+            // the land's span) and the far ranges read hazy and green-grey
+            // with a few snowy crests, as the reference's.
+            let room = (0.72 * self.top - base).max(1.0);
+            return base + room * (1.0 - (-ranges / room).exp());
+        }
+        base + ranges
     }
 
     /// Round 3: the land round the square out to `horizon` as one mesh (no
@@ -1296,8 +1315,16 @@ fn spray(crown: &mut geo::MeshBuilder, at: [f32; 3], a: f32, len: f32, droop: f3
 
 /// The asset.
 pub fn generate(v: &Values, seed: u32) -> Output {
-    let land = Land::new(v, seed);
-    let m = Mix::of(v);
+    if v.f("blocks") >= 0.5 { bare(v, seed) } else { own(v, seed) }
+}
+
+/// The land's ground as one mesh, and the cover class at every grid point:
+/// the foothills at half the grid's resolution, refined back to the full
+/// grid on the massif, round a player, along the valley and wherever the
+/// cover changes; round a player's point (`focus_*`) refined to a few metres
+/// with its hummocks and the worn path (both drawings share it).
+fn ground_grid(land: &Land, m: &Mix) -> (Mesh, Vec<u8>) {
+    let m = *m;
     let (size, n) = (land.size, land.n);
     let cells = (n - 1) as u32;
     // Round 3: the low, gentle foothills (under the forest) at half the
@@ -1359,6 +1386,18 @@ pub fn generate(v: &Values, seed: u32) -> Output {
             }
         }
     }
+    (ground, cls)
+}
+
+/// The column 19 drawing (`blocks` 0): the land with its own cover, its
+/// spruces, shrubs, flowers and boulders.
+fn own(v: &Values, seed: u32) -> Output {
+    let land = Land::new(v, seed);
+    let m = Mix::of(v);
+    let (size, n) = (land.size, land.n);
+    let c = (n - 1) as f32;
+    let at = |x: f32| ((x / size + 0.5) * c).clamp(0.0, c);
+    let (mut ground, cls) = ground_grid(&land, &m);
     // Round 3: the snow's edge refined to a few metres, so it follows the
     // land's own ragged fields instead of the grid's 17 m stair steps
     // (round 2's "angular teeth"). Snow or not at each grid point first,
@@ -1724,6 +1763,160 @@ pub fn generate(v: &Values, seed: u32) -> Output {
     Output::Parts(parts)
 }
 
+/// What the land is made of where no block lies on it (`blocks` 1), in part
+/// order: bare rock, the strata's darker beds, the dark humus of the lower
+/// ground, the stony soil over the tree line, the valley's gravel and the
+/// worn path. The snow, the scree, the meadows' grass, shrubs and moss, the
+/// forest and the boulders are the mountain's linked blocks
+/// (catalog/procedural/blocks.json), never drawn here.
+const LAND: usize = 6;
+const L_ROCK: usize = 0;
+const L_ROCK_DARK: usize = 1;
+const L_HUMUS: usize = 2;
+const L_STONY: usize = 3;
+const L_GRAVEL: usize = 4;
+const L_PATH: usize = 5;
+/// Height bands the land is cut into, each class in each band its own part,
+/// so a layer whose mask reads the height (the snow block on the high
+/// ground, the moss low down) is laid band by band (the composition's
+/// per-part layers: each part at the link's blend times its share of the
+/// mask).
+pub const BANDS: usize = 16;
+/// The land's paints (linear): the humus under the forest and meadows (a
+/// dark brown loam), the stony alpine soil over the tree line (a cool grey
+/// grit), the valley's grey gravel. Round 1 (column 119): set darker than
+/// the column 19 drawing's, as the land drawn from its blocks lies bare
+/// under the photoreal daylight look, where they read pale and tan.
+const HUMUS: [f32; 3] = [0.032, 0.026, 0.018];
+const STONY: [f32; 3] = [0.085, 0.082, 0.074];
+const GRAVEL: [f32; 3] = [0.17, 0.168, 0.158];
+/// The bare rock's share of the asset's rock `color`: the reference's
+/// mid-grey faces, not the pale limestone the full colour gives in daylight.
+const BARE_ROCK: f32 = 0.45;
+
+impl Land {
+    /// What the land is made of at `c` (m) where no block lies (`blocks` 1).
+    fn bare_class(&self, c: [f32; 3], m: &Mix) -> usize {
+        match self.class(c, [0.0, 1.0, 0.0], m) {
+            ROCKS => L_ROCK,
+            ROCK_DARK => L_ROCK_DARK,
+            PATH => L_PATH,
+            SCREE_C if self.river(c[0], c[2]) < 70.0 || c[1] / self.top < self.tree_line(c[0], c[2], m) - 0.1 => L_GRAVEL,
+            FOREST | MEADOW_C => L_HUMUS,
+            _ => L_STONY,
+        }
+    }
+
+    /// The same past the square (`horizon`).
+    fn bare_far_class(&self, c: [f32; 3], nrm: [f32; 3]) -> usize {
+        match self.far_class(c, nrm) {
+            ROCKS | ROCK_DARK => L_ROCK,
+            FOREST | MEADOW_C => L_HUMUS,
+            _ => L_STONY,
+        }
+    }
+
+    /// The ground's height (m) at (x, z) as the asset draws it for these
+    /// values (round a player's point with its hummocks and worn path):
+    /// where a scene or a game stands its player and lays its blocks.
+    pub fn ground_at(&self, v: &Values, x: f32, z: f32) -> f32 {
+        self.surface(x, z, &Mix::of(v))
+    }
+
+    /// The lowest and highest ground (m) the asset draws (its square's
+    /// height grid and, with `horizon`, the land round it): the height span
+    /// a linked block's height mask reads, as the composition measures it.
+    pub fn span(&self) -> (f32, f32) {
+        let (mut lo, mut hi) = (f32::MAX, f32::MIN);
+        for y in &self.h {
+            lo = lo.min(*y);
+            hi = hi.max(*y);
+        }
+        if self.horizon > 0.0 {
+            for v in &self.far_land().vertices {
+                lo = lo.min(v[1]);
+                hi = hi.max(v[1]);
+            }
+        }
+        if lo > hi { (0.0, self.top) } else { (lo, hi) }
+    }
+}
+
+/// The mountain drawn from its blocks (`blocks` 1): the land alone, the
+/// massif and its foothills (and with `horizon` the land round the square),
+/// in rock, the strata's darker beds, humus, stony soil, the valley's gravel
+/// and the worn path, each cover in each height band its own part. Its
+/// blocks dress it: the snow and the moss are condition layers on these
+/// parts, laid band by band by their masks; the scree, the sky dome and the
+/// distance fog are parts drawn on their own; the boulders, the forest and
+/// the meadows' shrubs are scattered copies and the short grass a cover
+/// (docs/PROCEDURAL.md "Composition from typed links").
+fn bare(v: &Values, seed: u32) -> Output {
+    let land = Land::new(v, seed);
+    let m = Mix::of(v);
+    let (mut ground, _) = ground_grid(&land, &m);
+    geo::smooth_normals(&mut ground);
+    let far = (land.horizon > 0.0).then(|| land.far_land());
+    // The height bands over the whole land, as the composition reads a
+    // layer's height (its share of the drawn land's height span).
+    let (mut lo, mut hi) = (f32::MAX, f32::MIN);
+    for vx in ground.vertices.iter().chain(far.iter().flat_map(|f| f.vertices.iter())) {
+        lo = lo.min(vx[1]);
+        hi = hi.max(vx[1]);
+    }
+    let span = (hi - lo).max(1e-3);
+    let band = |y: f32| (((y - lo) / span * BANDS as f32) as usize).min(BANDS - 1);
+    let mut split = evani_procedural::detail::split_by(&ground, LAND * BANDS, |cc, _| land.bare_class(cc, &m) * BANDS + band(cc[1]));
+    if let Some(far) = &far {
+        let fs = evani_procedural::detail::split_by(far, LAND * BANDS, |cc, nn| land.bare_far_class(cc, nn) * BANDS + band(cc[1]));
+        for (a, b) in split.iter_mut().zip(&fs) {
+            geo::merge(a, b);
+        }
+    }
+    let paint = |k: usize, s: u32| -> Surface {
+        match k {
+            L_ROCK => sp::ROCK_LIMESTONE.tint(v.color("color").map(|c| c * BARE_ROCK)).seed(seed).scale(40.0),
+            L_ROCK_DARK => sp::ROCK_LIMESTONE.tint(ROCK_BED.map(|c| c * BARE_ROCK)).seed(seed ^ 0x56).scale(40.0),
+            L_HUMUS => sp::GROUND_SOIL_FOREST_FLOOR.tint(HUMUS).seed(s).scale(2.0),
+            L_STONY => sp::GROUND_SOIL_PACKED.tint(STONY).seed(s).scale(3.0),
+            L_GRAVEL => sp::GROUND_GRAVEL_CREEK.tint(GRAVEL).seed(s).scale(4.0),
+            _ => sp::GROUND_SOIL_PACKED.tint(PATH_SOIL).seed(s).scale(0.6),
+        }
+    };
+    let parts = split
+        .into_iter()
+        .enumerate()
+        .filter(|(_, p)| !p.indices.is_empty())
+        .map(|(k, p)| Part::surfaced(p, paint(k / BANDS, seed ^ (0x90 + (k / BANDS) as u32))))
+        .collect();
+    Output::Parts(parts)
+}
+
+/// The short grass block's blades over the mountain between `min` and `max`
+/// (plan m, the asset's own frame): a lawn patch (evani-grass's kind for the
+/// short grass; its recipe is the block's, set by the scene or game) on the
+/// ground as the asset draws it, the blades sunk out of sight wherever
+/// `grows(point, normal)` says no (outside the cover's mask: the alpine
+/// meadow's height band and slope). A game hands it to
+/// `Grass::add_patch_on(patch, n, &heights)` round its player, with the
+/// placement's offset in `at`.
+#[cfg(feature = "mountain-grass")]
+pub fn lawn_patch(land: &Land, v: &Values, min: [f32; 2], max: [f32; 2], at: [f32; 3], n: usize, grows: &dyn Fn([f32; 3], [f32; 3]) -> bool) -> (evani_grass::Patch, usize, Vec<f32>) {
+    let n = n.clamp(2, 129);
+    let mut h = Vec::with_capacity(n * n);
+    for j in 0..n {
+        for i in 0..n {
+            let x = min[0] + (max[0] - min[0]) * i as f32 / (n - 1) as f32;
+            let z = min[1] + (max[1] - min[1]) * j as f32 / (n - 1) as f32;
+            let y = land.ground_at(v, x, z);
+            let ok = grows([x, y, z], land.normal(x, z));
+            h.push(if ok { y + at[1] + 0.005 } else { y + at[1] - 3.0 });
+        }
+    }
+    let patch = evani_grass::Patch::new(evani_grass::Kind::Lawn, [at[0] + min[0], at[2] + min[1]], [at[0] + max[0], at[2] + max[1]]).feather(0.0);
+    (patch, n, h)
+}
+
 /// Real grass on the meadows and alpine grass between `min` and `max` (plan
 /// m, the asset's own frame) for evani-grass (feature `mountain-grass`): a
 /// long-meadow patch on the land's height grid, the ground under the forest,
@@ -1772,6 +1965,30 @@ mod tests {
         Values::defaults(&PARAMS)
     }
 
+    /// The column 19 drawing, with its own cover and trees (`blocks` 0).
+    fn own_values() -> Values {
+        let mut v = values();
+        v.set("blocks", evani_procedural::Value::F32(0.0));
+        v
+    }
+
+    /// Drawn from its blocks (the default): the land alone, in its painted
+    /// covers cut into height bands, no cut-out cards (no leaves, needles or
+    /// sprays of its own), within the server's landscape budget.
+    #[test]
+    fn drawn_from_its_blocks_it_is_the_land_alone() {
+        let o = generate(&values(), 7);
+        assert!(o.is_valid());
+        assert!(o.triangles() <= 500_000, "{} triangles", o.triangles());
+        let Output::Parts(p) = &o else { panic!("parts") };
+        assert!(p.len() > LAND && p.len() <= LAND * BANDS, "{} parts", p.len());
+        assert!(p.iter().all(|q| q.surface.is_some_and(|s| !s.card)), "only painted land");
+        let (lo, hi) = o.bounds().unwrap_or(([0.0; 3], [0.0; 3]));
+        assert!(lo[1] > -1.0 && hi[1] > 1100.0 && hi[1] < 1300.0, "{lo:?} {hi:?}");
+        // Fewer triangles than its own drawing: no trees, shrubs or stones.
+        assert!(o.triangles() < generate(&own_values(), 7).triangles());
+    }
+
     #[test]
     fn the_mountain_stands_on_the_ground_within_its_budget() {
         let o = generate(&values(), 7);
@@ -1784,8 +2001,8 @@ mod tests {
 
     #[test]
     fn a_player_focus_fills_the_forest_round_it_within_the_budget() {
-        let plain = generate(&values(), 7);
-        let mut v = values();
+        let plain = generate(&own_values(), 7);
+        let mut v = own_values();
         // An open spot on the foothills south of the summit, as a scene
         // or a game stands its player (in the open, the forest round it).
         let l = Land::new(&v, 7);
@@ -1837,7 +2054,7 @@ mod tests {
 
     #[test]
     fn every_cover_shows_and_the_seed_changes_the_land() {
-        let o = generate(&values(), 7);
+        let o = generate(&own_values(), 7);
         let Output::Parts(p) = &o else { panic!("parts") };
         // Six covers, boulders, trunks and three needle tints.
         assert!(p.len() >= 9, "{} parts", p.len());

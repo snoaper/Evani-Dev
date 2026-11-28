@@ -42,6 +42,9 @@ CATEGORY = {
     "clothing": ([0.2, 0.25, 0.45], "Block"), "animals": ([0.45, 0.3, 0.18], "Long"),
     "weapons": ([0.4, 0.4, 0.42], "Long"), "agriculture": ([0.6, 0.5, 0.15], "Blob"),
     "textures": ([0.5, 0.5, 0.5], "Ball"), "effects": ([0.9, 0.45, 0.1], "Scatter"),
+    # The staged scene systems' categories (catalog/procedural/scene_systems.json), used once a scene is promoted.
+    "scenes": ([0.4, 0.5, 0.35], "Slab"), "space": ([0.2, 0.22, 0.35], "Ball"),
+    "rides": ([0.75, 0.3, 0.3], "Block"), "marine": ([0.1, 0.35, 0.4], "Blob"),
 }
 
 # Name keywords to a shape (first match wins), before the category default.
@@ -135,7 +138,10 @@ def main():
         for a in c['assets']:
             r = a.get('realism')
             if r:
-                refs[a['feature']] = {k: r[k] for k in ('reference', 'score', 'status', 'note', 'camera', 'studio') if k in r}
+                # `prompt` (with `prompt_sha256`, the picture it made) or `prompt_unknown`: the wording a
+                # scene or behaviour item's reference was made with, which Evani.app's seed reads
+                # (tools/xtask/src/commons_staging.rs catalogue_problems).
+                refs[a['feature']] = {k: r[k] for k in ('reference', 'prompt', 'prompt_sha256', 'prompt_unknown', 'score', 'status', 'note', 'camera', 'studio') if k in r}
     with open(REFERENCES, 'w', encoding='utf-8', newline='\n') as f:
         json.dump({"about": "Realism pass references, written by tools/procedural/gen_library.py from library.json (each asset's realism entry). Dev data for the material viewer only.", "assets": refs}, f, indent=1, ensure_ascii=False)
         f.write('\n')

@@ -17,9 +17,11 @@ const MATS = { rows: [{ id: "bark.oak", name: "Bark, oak", category: "plants", s
 const graph = needs => ({ landscapes: { "terrain-mountains": { evidence: "picture", source: "test" } }, planned: {}, needs });
 const SC = { kind: "scatter", params: { density: 0.4, scale: [0.6, 1.4], lod: 25, impostor: 0 } };
 const SURF = { kind: "base", params: { join: "surface" } };
+// A small graph for the link mechanics only (ids, whys, kinds, params, cycles). It does not have to keep the decomposition
+// rules (block_rules.mjs; their tests are block_rules.test.mjs): Medium rocks -> Pebbles here is just a link to test with.
 const ok = {
   "terrain-mountains": [{ block: "rocks-medium-rocks", why: "boulders at the foot", ...SC }, { block: "trees-oak-trees", why: "trees on the foothills", ...SC }],
-  "rocks-medium-rocks": [{ block: "rocks-pebbles", why: "rock chain by size", ...SURF }],
+  "rocks-medium-rocks": [{ block: "rocks-pebbles", why: "a link to test with", ...SURF }],
   "trees-oak-trees": [{ block: "material:bark.oak", why: "the trunk's bark", ...SURF }],
 };
 // The problems when Medium rocks' one link (to Pebbles) is `edge`.
@@ -121,7 +123,7 @@ test("a cycle of typed links is still refused", () => {
 test("an older list without kinds still loads: default plus migration", () => {
   const old = { version: 1, landscapes: { "terrain-mountains": { evidence: "picture", source: "t" } }, planned: {}, needs: {
     "terrain-mountains": [{ block: "rocks-medium-rocks", why: "boulders" }, { block: "trees-oak-trees", why: "trees" }],
-    "rocks-medium-rocks": [{ block: "rocks-pebbles", why: "rock chain" }],
+    "rocks-medium-rocks": [{ block: "rocks-pebbles", why: "a link to test with" }],
     "trees-oak-trees": [{ block: "material:bark.oak", why: "bark" }],
   } };
   assert.ok(checkBlocks(old, LIB, MATS).problems.length > 0, "an untyped list is not accepted as it is");
@@ -132,7 +134,7 @@ test("an older list without kinds still loads: default plus migration", () => {
   const g = checkBlocks(m.data, LIB, MATS);
   assert.deepEqual(g.problems, []);
   assert.equal(g.needs["terrain-mountains"][0].kind, "scatter");
-  assert.equal(g.needs["rocks-medium-rocks"][0].params.join, "surface", "rock chain by size: the stone is proven on pebbles");
+  assert.equal(g.needs["rocks-medium-rocks"][0].kind, "scatter", "no rock-chain default any more: only a catalogue material is a surface (rule R2)");
   assert.equal(migrateBlocks(m.data).migrated, 0, "typed links are kept");
   assert.deepEqual(JSON.parse(formatBlocks(m.data)), m.data, "the writer round-trips");
 });
@@ -158,7 +160,7 @@ test("each link's label says how the child is used", () => {
 
 test("the stored catalogue is typed and the engine table carries every link with its kind", () => {
   const stored = rd("catalog/procedural/blocks.json");
-  assert.equal(stored.version, 2);
+  assert.equal(stored.version, 3); // 3: audited against the decomposition rules (block_rules.mjs), 2026-11-13
   for (const l of Object.values(stored.needs)) for (const x of l) assert.ok(["layer", "scatter", "base"].includes(x.kind) && x.params, JSON.stringify(x));
   const g = checkBlocks(stored, rd("catalog/procedural/library.json"), rd("catalog/materials/materials.json"));
   const rs = rustTable(g.needs), links = Object.values(g.needs).reduce((a, l) => a + l.length, 0);

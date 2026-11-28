@@ -22,6 +22,20 @@ pub struct PassTiming {
     pub gpu_ms: f32,
 }
 
+impl PassTiming {
+    /// Milliseconds of one begin/end timestamp pair read back from the GPU,
+    /// or `None` when the pass did not run: a pair the pass never wrote (it
+    /// was reserved, then the pass returned early) reads back as two zeros,
+    /// and a skipped pass has no timing row rather than a `0.00` one. A pair
+    /// that was written but ran backwards (a clock wrap) is a real pass: 0 ms.
+    pub fn ms_from_ticks(t0: u64, t1: u64, period_ns: f32) -> Option<f32> {
+        if t0 == 0 && t1 == 0 {
+            return None;
+        }
+        Some(if t1 > t0 { (t1 - t0) as f32 * period_ns / 1.0e6 } else { 0.0 })
+    }
+}
+
 /// Written by the renderer each frame. World resource.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct RenderStats {
@@ -765,6 +779,16 @@ mod tests {
 
     fn pass(name: &'static str, gpu_ms: f32) -> PassTiming {
         PassTiming { name, gpu_ms }
+    }
+
+    /// A pass that did not run (its timestamp pair never written) has no
+    /// reading; one that ran keeps its time, even a zero one.
+    #[test]
+    fn a_pass_that_did_not_run_has_no_timing() {
+        assert_eq!(PassTiming::ms_from_ticks(0, 0, 1.0), None);
+        assert_eq!(PassTiming::ms_from_ticks(1_000_000, 3_000_000, 1.0), Some(2.0));
+        assert_eq!(PassTiming::ms_from_ticks(5, 5, 1.0), Some(0.0));
+        assert_eq!(PassTiming::ms_from_ticks(9, 5, 1.0), Some(0.0));
     }
 
     fn pass_ms(w: &GpuWindow, name: &str) -> Option<f32> {

@@ -30,6 +30,36 @@ impl ProcAsset for Wrapped {
     }
 }
 
+/// A wrapped engine module's entry that the module draws in more than one
+/// art style (its own recipe per style, [`short_grass_recipe`]): the short
+/// grass in Realism and Voxel. The module still draws it ([`Output::Module`]).
+pub struct WrappedStyled(pub AssetInfo, pub &'static [&'static str]);
+
+impl ProcAsset for WrappedStyled {
+    fn info(&self) -> &AssetInfo {
+        &self.0
+    }
+
+    fn params(&self) -> &[ParamSpec] {
+        &[]
+    }
+
+    fn styles(&self) -> &[&'static str] {
+        self.1
+    }
+
+    fn generate(&self, _v: &Values, _seed: u64, _style: &str) -> Output {
+        Output::Module
+    }
+}
+
+/// The art styles the short grass has a recipe for: Cinematic Realism (the
+/// pasture) and Voxel (`WK08`, [`short_grass_voxel`]).
+pub const SHORT_GRASS_STYLES: &[&str] = &[evani_procedural::style::REALISM, VOXEL];
+
+/// The Voxel art style's id (kits/evani-kit-material-view/data/styles.json).
+pub const VOXEL: &str = "WK08";
+
 /// The wrapped module's params' prefixes.
 pub const WATER: &str = "material.nature.water";
 pub const GLASS: &str = "material.nature.glass";
@@ -51,7 +81,7 @@ pub fn register(_r: &mut Registry) {
     #[cfg(feature = "sky-dynamic-sky-dome")]
     _r.add(Box::new(Wrapped(AssetInfo::gpu("sky", "dynamic-sky-dome", "Dynamic sky dome", "sky", SKY))));
     #[cfg(feature = "vegetation-short-grass")]
-    _r.add(Box::new(Wrapped(AssetInfo::gpu("vegetation", "short-grass", "Short grass", "grass", GRASS))));
+    _r.add(Box::new(WrappedStyled(AssetInfo::gpu("vegetation", "short-grass", "Short grass", "grass", GRASS), SHORT_GRASS_STYLES)));
     #[cfg(feature = "vegetation-long-grass")]
     _r.add(Box::new(Wrapped(AssetInfo::gpu("vegetation", "long-grass", "Long grass", "grass", GRASS))));
     #[cfg(feature = "agriculture-wheat-plants")]
@@ -72,54 +102,214 @@ pub fn grass_kind(feature: &str) -> Option<evani_grass::Kind> {
 
 /// The short grass as a grazed pasture, its photoreal recipe (Asset Studio
 /// column 68): the lawn kind's own live params (`material.grass.lawn.*`) and
-/// the field-wide ones the pasture needs, by name. Uneven, tufted blades a
-/// hand high in clumps, fresh yellow-green with olive and sun-bleached
-/// blades among them, a few seed stalks, and worn patches of dark bare soil;
-/// the module's own carpet carries the sward from the blades' reach to the
-/// horizon. A game sets them once in its param registry and hands evani-grass
-/// [`short_grass_patch`]; the mown lawn is the kind's defaults, untouched.
+/// the field-wide ones the pasture needs, by name. A dense, uneven sward a
+/// hand high, a tangle of crossing leaves in the ground's own fresh
+/// yellow-green, each a little its own green and in its neighbours' shade,
+/// a little lighter and lusher in patches, with clusters of low green broadleaf weeds
+/// (a few in mounds), a few seed stalks and a few worn patches of dark soil the
+/// sward grows raggedly over; the blades run to
+/// the tier's distance and fade into the module's carpet, which carries the
+/// sward on to the horizon. A game sets them once in its param registry and
+/// hands evani-grass [`short_grass_patch`]; the mown lawn is the kind's
+/// defaults, untouched.
 #[cfg(feature = "vegetation-short-grass")]
 pub fn short_grass_pasture() -> Vec<(&'static str, evani_core::params::ParamValue)> {
     use evani_core::params::ParamValue::{Bool, Color, F32};
     vec![
-        ("material.grass.lawn.height", F32(0.125)),
+        ("material.grass.lawn.height", F32(0.1)),
         ("material.grass.lawn.height_var", F32(0.5)),
-        ("material.grass.lawn.width", F32(0.0075)),
+        // Broader leaves than a lawn's, arching over (round 2: twice as broad
+        // again and a little shorter, so near the eye the sward is leaves,
+        // not hairs, with the shade between them).
+        ("material.grass.lawn.width", F32(0.016)),
         ("material.grass.lawn.density", F32(3000.0)),
-        ("material.grass.lawn.lean", F32(0.6)),
-        ("material.grass.lawn.curl", F32(1.0)),
+        ("material.grass.lawn.lean", F32(0.8)),
+        ("material.grass.lawn.curl", F32(1.3)),
         ("material.grass.lawn.stiffness", F32(0.4)),
-        ("material.grass.lawn.root", Color([0.11, 0.155, 0.042])),
-        ("material.grass.lawn.tip", Color([0.33, 0.4, 0.11])),
-        ("material.grass.lawn.dry", Color([0.5, 0.44, 0.2])),
-        ("material.grass.lawn.dryness", F32(0.22)),
-        ("material.grass.lawn.variation", F32(0.55)),
+        // Ground colour (the owner's step 1, 2026-11-11): a fresh
+        // yellow-green, the reference photo's hue leaning to the green side.
+        ("material.grass.lawn.root", Color([0.15, 0.22, 0.06])),
+        ("material.grass.lawn.tip", Color([0.34, 0.45, 0.115])),
+        ("material.grass.lawn.dry", Color([0.44, 0.38, 0.18])),
+        ("material.grass.lawn.dryness", F32(0.12)),
+        ("material.grass.lawn.variation", F32(0.35)),
         ("material.grass.lawn.clump", F32(0.8)),
-        ("material.grass.lawn.bare", F32(0.06)),
-        ("material.grass.lawn.soil", Color([0.27, 0.2, 0.14])),
+        // Grazed into tussocks of every size; the soil open in a few small
+        // irregular patches, a dark crumbed brown.
+        ("material.grass.lawn.tuft", F32(0.65)),
+        ("material.grass.lawn.bare", F32(0.1)),
+        ("material.grass.lawn.soil", Color([0.15, 0.105, 0.07])),
         ("material.grass.lawn.mud", F32(0.1)),
         ("material.grass.lawn.heads", F32(0.03)),
         ("material.grass.lawn.droop", F32(0.25)),
-        // Grazed into tussocks of every size, with clusters of dock and
-        // plantain rosettes; the soil open in a few irregular openings.
-        ("material.grass.lawn.tuft", F32(0.7)),
-        ("material.grass.lawn.weeds", F32(0.35)),
-        // A fine sward: thin twisting blades over matted undergrowth, in
-        // patches of deeper green, olive and straw, paler far off.
+        // A fine sward: tillers of thin leaves over matted undergrowth.
         ("material.grass.lawn.fine", F32(1.0)),
-        ("material.grass.lawn.mottle", F32(1.0)),
-        ("material.grass.lawn.sheen", F32(0.55)),
-        // The carpet under the blades and past their reach.
-        ("material.grass.ground", Bool(true)),
-        // Tillers of a few leaves each: under half the tier's blades, three
-        // segments along a near one (at most 498,400 triangles at High, from
-        // any camera), less shade at their feet.
-        ("material.grass.density", F32(0.8)),
+        // The far sward: lighter at a low angle and a little paler, the
+        // same green as the near grass (no turn to mustard).
+        ("material.grass.lawn.sheen", F32(0.4)),
+        ("material.grass.lawn.pale", F32(0.3)),
+        // Blade colour (step 2): the ground's green from foot to tip, a
+        // touch lighter at the tip, no straw tips, a quarter of each blade's
+        // own age and dryness kept (olive, fresh and dry leaves among the
+        // rest); the weeds the grass's own warm green, a little deeper.
+        ("material.grass.lawn.blend", F32(0.75)),
+        ("material.grass.lawn.tip_light", F32(0.12)),
+        ("material.grass.lawn.dry_tips", F32(0.0)),
+        ("material.grass.lawn.weed", Color([0.55, 0.62, 0.7])),
+        // Colour variation (step 3): the same grass lighter, lusher and a
+        // little yellower in patches of every size, clump by clump, in
+        // place of the dark blotches (`mottle` off, the tufts' lee halved).
+        // (Round 2: the patches fainter, so no grey or lime band crosses the
+        // field.)
+        ("material.grass.lawn.mottle", F32(0.0)),
+        ("material.grass.lawn.patch_light", F32(0.3)),
+        ("material.grass.lawn.patch_sat", F32(0.25)),
+        ("material.grass.lawn.patch_hue", F32(0.1)),
+        ("material.grass.lawn.clump_tone", F32(1.0)),
+        ("material.grass.lawn.lee", F32(0.9)),
+        // Blade shading (step 4): the sun glowing through the leaves, dark
+        // feet, and the field lit as one soft surface. (Round 2: each of
+        // the three lower, so tufts no longer glow as even soft masses; the
+        // leaves' own shade is `shade`, below.)
+        ("material.grass.lawn.glow", F32(0.9)),
+        ("material.grass.lawn.root_dark", F32(0.2)),
+        ("material.grass.lawn.soft", F32(0.2)),
+        ("material.grass.ao", F32(0.35)),
+        // Density and coverage (step 5): the blades run to the whole of the
+        // distance below (37 m at High, from 18 m), shrinking away over its
+        // second half, and each distance band is planned by the blades in
+        // view, so the near grass keeps twice the blades. Under half the
+        // tier's blades, three segments along a near one: at most 498,400
+        // triangles at High, from any camera.
+        ("material.grass.lawn.reach", F32(1.0)),
+        ("material.grass.lawn.fade", F32(0.5)),
+        ("material.grass.fill", F32(1.3)),
+        ("material.grass.distance", F32(0.6)),
+        ("material.grass.density", F32(1.0)),
         ("material.grass.blades", F32(0.445)),
         ("material.grass.segments", F32(0.4)),
-        ("material.grass.ao", F32(0.55)),
+        // Ground cover (step 6): weeds in crowded clusters, a share of them
+        // tall plants in stem; height and lean uneven in patches; the far
+        // sward's grain calmed.
+        ("material.grass.lawn.weeds", F32(0.45)),
+        ("material.grass.lawn.tall", F32(0.4)),
+        ("material.grass.lawn.uneven", F32(0.25)),
+        ("material.grass.lawn.calm", F32(0.25)),
+        // A tangled sward (round 2): each tiller a few broader leaves of
+        // unequal length that cross, every tuft leaning its own way, in
+        // place of even fans; each leaf in its neighbours' shade, a tall
+        // tuft dark inside; the weeds low mounds and rosettes in the grass;
+        // the sward thin, ragged and in clumps over the soil's edges.
+        ("material.grass.lawn.tangle", F32(1.0)),
+        ("material.grass.lawn.shade", F32(0.8)),
+        ("material.grass.lawn.low", F32(1.0)),
+        ("material.grass.lawn.overgrow", F32(1.0)),
+        // Plants and a mixed sward (round 3): the weeds grow as plants, big
+        // crowns of overlapping leaves of every size that lift out of the
+        // grass and bend back into it, in crowded clusters, each its own
+        // muted green, in sight on into the middle distance; the grass is
+        // thin tapered leaves among the broad ones with thin stems over
+        // them, and small patches of matted dead straw. With them (above):
+        // fewer weed plots, each a bigger plant, more of them in stem; a
+        // little more open soil; each clump of grass its own lightness;
+        // brighter lit tips, the near field as light as the reference.
+        ("material.grass.lawn.plants", F32(1.0)),
+        ("material.grass.lawn.mixed", F32(0.25)),
+        // The carpet under the blades and past their reach.
+        ("material.grass.ground", Bool(true)),
         ("material.grass.soil", Color([0.13, 0.095, 0.07])),
+        // Plain bent blades (the field's own default; the voxel recipe sets it).
+        ("material.grass.voxel", F32(0.0)),
     ]
+}
+
+/// The short grass in the Voxel art style (`WK08`, Asset Studio column 82):
+/// the same lawn patch, every blade a straight square column with a flat top
+/// on a 4 cm voxel grid (evani-grass's `voxel`), a hand to a span high in
+/// whole half-voxel steps, mostly short and medium blocks round fewer tall
+/// stems in fuller tufts, the dark green sward showing between them; light yellow-green tops over deeper green sides, each column
+/// its own shade and lighter and deeper patches clump by clump; the columns
+/// thin out with distance into the module's carpet, one even green on to the
+/// horizon. Every name the pasture sets is set again here (and back by the
+/// pasture), so a game switches styles by setting the other list. At most
+/// 2,016,000 x 0.24 triangles at High (a near or middle column is 7, a far
+/// one 2): under 500,000 from any camera.
+#[cfg(feature = "vegetation-short-grass")]
+pub fn short_grass_voxel() -> Vec<(&'static str, evani_core::params::ParamValue)> {
+    use evani_core::params::ParamValue::{Bool, Color, F32};
+    let voxel = |name: &str| -> Option<evani_core::params::ParamValue> {
+        Some(match name {
+            "material.grass.voxel" => F32(0.04),
+            "material.grass.lawn.height" => F32(0.17),
+            "material.grass.lawn.height_var" => F32(0.6),
+            "material.grass.lawn.width" => F32(0.04),
+            "material.grass.lawn.density" => F32(300.0),
+            "material.grass.lawn.lean" => F32(0.0),
+            "material.grass.lawn.curl" => F32(0.0),
+            "material.grass.lawn.stiffness" => F32(1.0),
+            // Light yellow-green tops, deeper green feet, a dark green sward
+            // between the columns.
+            "material.grass.lawn.root" => Color([0.045, 0.13, 0.014]),
+            "material.grass.lawn.tip" => Color([0.15, 0.34, 0.021]),
+            "material.grass.lawn.dry" => Color([0.36, 0.44, 0.06]),
+            "material.grass.lawn.dryness" => F32(0.05),
+            "material.grass.lawn.variation" => F32(0.55),
+            "material.grass.lawn.clump" => F32(0.9),
+            "material.grass.lawn.tuft" => F32(0.0),
+            "material.grass.lawn.bare" => F32(0.0),
+            "material.grass.lawn.soil" => Color([0.02, 0.052, 0.009]),
+            "material.grass.lawn.mud" => F32(0.0),
+            "material.grass.lawn.heads" => F32(0.0),
+            "material.grass.lawn.droop" => F32(0.0),
+            "material.grass.lawn.fine" => F32(0.0),
+            "material.grass.lawn.sheen" => F32(0.0),
+            "material.grass.lawn.pale" => F32(0.0),
+            "material.grass.lawn.blend" => F32(0.0),
+            "material.grass.lawn.tip_light" => F32(0.0),
+            "material.grass.lawn.dry_tips" => F32(0.0),
+            "material.grass.lawn.mottle" => F32(0.0),
+            // Lighter and deeper patches, clump by clump.
+            "material.grass.lawn.patch_light" => F32(0.5),
+            "material.grass.lawn.patch_sat" => F32(0.2),
+            "material.grass.lawn.patch_hue" => F32(0.1),
+            "material.grass.lawn.clump_tone" => F32(1.0),
+            "material.grass.lawn.lee" => F32(0.0),
+            "material.grass.lawn.glow" => F32(0.0),
+            "material.grass.lawn.root_dark" => F32(0.0),
+            "material.grass.lawn.soft" => F32(0.0),
+            "material.grass.ao" => F32(0.55),
+            "material.grass.lawn.reach" => F32(1.0),
+            "material.grass.lawn.fade" => F32(0.5),
+            "material.grass.fill" => F32(1.3),
+            "material.grass.distance" => F32(1.25),
+            "material.grass.density" => F32(1.0),
+            // A column is 7 triangles in the 9 vertices of a near or middle
+            // bucket's strip, so every segment is kept and the blades cut.
+            "material.grass.blades" => F32(0.24),
+            "material.grass.segments" => F32(1.0),
+            "material.grass.lawn.weeds" => F32(0.0),
+            "material.grass.lawn.tall" => F32(0.0),
+            "material.grass.lawn.uneven" => F32(0.3),
+            "material.grass.lawn.calm" => F32(0.0),
+            "material.grass.lawn.tangle" => F32(0.0),
+            "material.grass.lawn.shade" => F32(0.0),
+            "material.grass.lawn.low" => F32(0.0),
+            "material.grass.lawn.overgrow" => F32(0.0),
+            "material.grass.lawn.plants" => F32(0.0),
+            "material.grass.lawn.mixed" => F32(0.0),
+            "material.grass.ground" => Bool(true),
+            "material.grass.soil" => Color([0.02, 0.052, 0.009]),
+            _ => return None,
+        })
+    };
+    short_grass_pasture().into_iter().map(|(name, v)| (name, voxel(name).unwrap_or(v))).collect()
+}
+
+/// The short grass's recipe for art style `style`: Voxel's ([`VOXEL`]) or
+/// else the pasture (Realism, and the fallback for every other style).
+#[cfg(feature = "vegetation-short-grass")]
+pub fn short_grass_recipe(style: &str) -> Vec<(&'static str, evani_core::params::ParamValue)> {
+    if style == VOXEL { short_grass_voxel() } else { short_grass_pasture() }
 }
 
 /// The short grass's patch for evani-grass: a square of the lawn kind `half`
@@ -154,14 +344,28 @@ pub fn short_grass_patch(centre: [f32; 2], half: f32, ground_y: f32) -> evani_gr
 /// beside the placed hills; the Material library does the same.
 #[cfg(all(feature = "host-grass", feature = "terrain-rolling-hills"))]
 pub fn hills_grass(reg: &evani_core::params::ParamRegistry, at: [f32; 3]) -> (evani_grass::Patch, usize, Vec<f32>) {
+    hills_grass_placed(reg, at, 0.0, 1.0)
+}
+
+/// [`hills_grass`] for hills placed turned `turn` degrees about y and scaled
+/// `scale` (a community scene's block): the lawn on the largest square,
+/// square to the world axes, that lies on the turned plot (all of it at a
+/// quarter turn; [`crate::terrain::hills_placed_ground`]), its ground the
+/// drawn hills under each point. The grid is the plot's own, at most
+/// evani-grass's 129 a side (a finer plot's ground is sampled at 129).
+#[cfg(all(feature = "host-grass", feature = "terrain-rolling-hills"))]
+pub fn hills_grass_placed(reg: &evani_core::params::ParamRegistry, at: [f32; 3], turn: f32, scale: f32) -> (evani_grass::Patch, usize, Vec<f32>) {
     let a = crate::terrain::RollingHills;
     let specs = evani_procedural::Registry::specs(&a);
     let v = Values::read(reg, &a.info().prefix(), &specs);
-    let (size, n, h) = crate::terrain::hills_ground(&v, v.f("seed").max(0.0) as u64);
-    let half = size * 0.5;
+    let (side, n, h) = crate::terrain::hills_placed_ground(&v, v.f("seed").max(0.0) as u64, turn, scale, GRASS_GRID_MAX);
+    let half = side * 0.5;
     let patch = evani_grass::Patch::new(evani_grass::Kind::Lawn, [at[0] - half, at[2] - half], [at[0] + half, at[2] + half]).feather(0.06).density(0.6);
     (patch, n, h.iter().map(|y| y + at[1] + 0.02).collect())
 }
+
+/// The finest height grid evani-grass takes (`Grass::add_patch_on`).
+pub const GRASS_GRID_MAX: usize = 129;
 
 #[cfg(feature = "host-grass")]
 pub fn turf_grass(feature: &str, size: f32, edge: f32, bumps: f32, at: [f32; 3]) -> Option<evani_grass::Patch> {
@@ -170,4 +374,99 @@ pub fn turf_grass(feature: &str, size: f32, edge: f32, bumps: f32, at: [f32; 3])
         "terrain-flat-terrain" => Some(evani_grass::Patch::new(evani_grass::Kind::Lawn, [at[0] - h, at[2] - h], [at[0] + h, at[2] + h]).at(at[1] + edge.max(0.0) + bumps.max(0.0) * 0.5 + 0.03).feather(0.06).density(0.8)),
         _ => None,
     }
+}
+
+/// The ocean waves' photoreal recipe (Evani.commons column 144): the
+/// spectral sea as open ocean under a clear mid-morning sky, not the storm.
+/// A young, moderate wind sea (a fresh breeze over a short fetch: crests some
+/// 10-30 m apart, sharp, short-crested) crossing a smaller swell at an angle,
+/// with fine ripples riding on both, drawn by the field sea's wave textures;
+/// no whitecaps, foam, streaks, spray or breaking crests; deep, clear
+/// blue-teal water that is darkest in the troughs and glows a little
+/// green-teal where the light comes through a crest; sun glints and far
+/// glitter on the crests' sun side, a clear sky (bright at the horizon, deep
+/// blue overhead) mirrored in every slope, so the ripples read. The sea's own
+/// live params (`material.nature.water.*`) and its sky's
+/// (`material.nature.sky.*`), by name; a game sets them once in its param
+/// registry and hands the sea its [`ocean_waves_sea`]. The storm preset (the
+/// Material library's Storm sea) is untouched.
+#[cfg(feature = "water-ocean-waves")]
+pub fn ocean_waves_photoreal() -> Vec<(&'static str, evani_core::params::ParamValue)> {
+    use evani_core::params::ParamValue::{Color, F32};
+    vec![
+        // The waves: a young wind sea crossing a smaller swell at an angle,
+        // crests squeezed sharp on the field sea's mesh.
+        ("material.nature.water.wave_field", F32(1.0)),
+        ("material.nature.water.wind_speed", F32(12.0)),
+        // (The wind sea and the swell within about 20 degrees of each other:
+        // further apart they crossed in diagonal streaks, not rows of waves.)
+        ("material.nature.water.wind_direction", F32(84.0)),
+        ("material.nature.water.fetch", F32(8.0)),
+        ("material.nature.water.wave_height", F32(1.0)),
+        ("material.nature.water.sea_swell", F32(0.45)),
+        ("material.nature.water.sea_swell_direction", F32(104.0)),
+        ("material.nature.water.mid_waves", F32(1.2)),
+        // (1 is the choppiness param's top; the 1.2 set before was clamped
+        // to it.)
+        ("material.nature.water.choppiness", F32(1.0)),
+        ("material.nature.water.sea_depth", F32(200.0)),
+        ("material.nature.water.wave_speed", F32(1.0)),
+        // No white water: no whitecaps, foam, streaks, spindrift or breaking.
+        ("material.nature.water.whitecap_amount", F32(0.0)),
+        ("material.nature.water.whitecap_threshold", F32(1.0)),
+        ("material.nature.water.foam", F32(0.0)),
+        ("material.nature.water.foam_linger", F32(0.0)),
+        ("material.nature.water.foam_streaks", F32(0.0)),
+        ("material.nature.water.spindrift", F32(0.0)),
+        ("material.nature.water.breaking", F32(0.0)),
+        ("material.nature.water.spray", F32(0.0)),
+        ("material.nature.water.beach_slope", F32(0.0)),
+        // The water: deep and clear, a deep dark teal body, a green-teal glow
+        // through crests.
+        ("material.nature.water.deep_color", Color([0.5, 0.85, 0.8])),
+        ("material.nature.water.clarity", F32(1.0)),
+        // (A blue-teal body, a little lighter: with the sky now showing as
+        // thin bright ripple lines, not broad pale patches, the water between
+        // them is the body's own colour.)
+        ("material.nature.water.scatter_color", Color([0.004, 0.025, 0.021])),
+        ("material.nature.water.sss_color", Color([0.05, 0.6, 0.5])),
+        ("material.nature.water.sss_strength", F32(1.3)),
+        ("material.nature.water.caustics", F32(1.0)),
+        // The surface: glassy, sharp glints, far glitter, a strong reflection
+        // of a deep blue clear sky.
+        ("material.nature.water.roughness", F32(0.02)),
+        ("material.nature.water.reflection", F32(0.7)),
+        ("material.nature.water.glint", F32(1.0)),
+        ("material.nature.water.glitter", F32(0.8)),
+        ("material.nature.water.refraction", F32(1.0)),
+        // Hard capillary ripple edges with pinpoint glints along them, and
+        // the light net showing through the near water.
+        ("material.nature.water.fine_ripples", F32(1.0)),
+        // The clear sky it reflects, as given (not the game's background).
+        ("material.nature.sky.match_background", F32(0.0)),
+        ("material.nature.sky.horizon", Color([0.38, 0.59, 0.9])),
+        ("material.nature.sky.zenith", Color([0.06, 0.16, 0.42])),
+    ]
+}
+
+/// Set [`ocean_waves_photoreal`] in `reg`; the names it could not set (a
+/// param this build doesn't register, or one of another kind).
+#[cfg(feature = "water-ocean-waves")]
+pub fn apply_ocean_waves_photoreal(reg: &mut evani_core::params::ParamRegistry) -> Vec<&'static str> {
+    let mut missing = Vec::new();
+    for (name, v) in ocean_waves_photoreal() {
+        let ok = reg.id(name).is_some_and(|id| reg.set(id, v).is_ok());
+        if !ok {
+            missing.push(name);
+        }
+    }
+    missing
+}
+
+/// The ocean waves' sea for the spectral sea's pass: open water at `level`,
+/// `half` metres each way round `centre` (plan x, z). A game puts it in the
+/// `SeaSurfaces` resource.
+#[cfg(feature = "water-ocean-waves")]
+pub fn ocean_waves_sea(level: f32, centre: [f32; 2], half: f32) -> evani_material_nature::sea::Sea {
+    evani_material_nature::sea::Sea::new(level, centre, half.max(1.0))
 }

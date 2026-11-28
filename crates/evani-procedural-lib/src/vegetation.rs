@@ -99,22 +99,11 @@ pub fn register(_r: &mut Registry) {
             Output::Mesh(m)
         });
 
+    // Photoreal since Evani.commons column 101 (shrubs.rs): a shrub group on
+    // its mound, with the long grass, herbs, flowers and stones under it.
     basic!(_r, "vegetation-shrubs", "vegetation", "shrubs", "Shrubs", "grass",
-        [P::num("height", 1.6, 0.3, 6.0).unit("m").describe("Shrub height (m)"), P::num("stems", 5.0, 1.0, 16.0).step(1.0).describe("Woody stems"), P::color("color", [0.12, 0.25, 0.06]).describe("Leaf colour"), P::color("wood", [0.22, 0.14, 0.08]).describe("Stem colour")],
-        |v: &Values, s: u32| {
-            let (h, n) = (v.f("height"), v.f("stems") as u32);
-            let (mut wood, mut leaves) = (geo::Mesh::default(), geo::Mesh::default());
-            for i in 0..n {
-                let a = i as f32 / n as f32 * sh::TAU + sh::rnd(s, i, 1);
-                let dir = [a.cos() * 0.35, 1.0, a.sin() * 0.35];
-                let p = sh::path([0.0; 3], dir, h * sh::range(s, i, 2, 0.7, 1.0), 6, [0.0; 3], 0.1, s.wrapping_add(i));
-                geo::merge(&mut wood, &sh::tube(&p, |t| 0.025 * (1.0 - 0.7 * t), 5));
-                if let Some(tip) = p.last() {
-                    geo::merge(&mut leaves, &sh::crown([h * 0.22, h * 0.2, h * 0.22], *tip, 4, s.wrapping_add(i * 5)));
-                }
-            }
-            Output::Parts(vec![Part::new(wood, v.color("wood")).material("ground"), Part::new(leaves, v.color("color"))])
-        });
+        [P::num("height", 1.6, 0.3, 6.0).unit("m").describe("Shrub height (m)"), P::num("stems", 5.0, 1.0, 16.0).step(1.0).describe("Woody stems"), P::num("spread", crate::shrubs::SPREAD, 0.3, 6.0).unit("m").describe("Patch half width (m)"), P::num("undergrowth", 1.0, 0.0, 1.0).describe("Grass, herbs, flowers and stones under the shrubs (0: the shrubs alone)"), P::color("color", crate::shrubs::LEAF).describe("Leaf colour"), P::color("wood", crate::shrubs::WOOD).describe("Stem colour")],
+        |v: &Values, s: u32| crate::shrubs::make(v, s));
 
     basic!(_r, "vegetation-reeds", "vegetation", "reeds", "Reeds", "grass",
         [P::num("height", 1.8, 0.3, 4.0).unit("m").describe("Reed height (m)"), P::num("density", 70.0, 5.0, 400.0).step(1.0).describe("Reeds"), P::color("color", [0.22, 0.3, 0.1]).describe("Reed colour"), P::color("heads", [0.25, 0.14, 0.06]).describe("Seed head colour")],
@@ -133,20 +122,11 @@ pub fn register(_r: &mut Registry) {
             Output::Parts(vec![Part::new(reeds, v.color("color")), Part::new(heads, v.color("heads"))])
         });
 
+    // Photoreal since Evani.commons column 111 (moss.rs): moss cushions on a
+    // thin slab of soil, with the small plants that grow through them.
     basic!(_r, "vegetation-moss-patches", "vegetation", "moss-patches", "Moss patches", "grass",
-        [P::num("spread", 1.0, 0.1, 8.0).unit("m").describe("Patch radius (m)"), P::num("patches", 12.0, 1.0, 60.0).step(1.0).describe("Patches"), P::color("color", [0.12, 0.25, 0.04]).describe("Moss colour")],
-        |v: &Values, s: u32| {
-            let r = v.f("spread");
-            let mut m = geo::Mesh::default();
-            for (i, p) in sh::scatter_disc(v.f("patches") as u32, r, s).into_iter().enumerate() {
-                let k = r * 0.25 * sh::range(s, i as u32, 1, 0.5, 1.2);
-                geo::merge(&mut m, &sh::blob([k, k * 0.12, k * 0.8], [p[0], 0.0, p[1]], 0.8, s.wrapping_add(i as u32 * 7), 2));
-            }
-            for vx in &mut m.vertices {
-                vx[1] = vx[1].max(0.0);
-            }
-            Output::Mesh(m)
-        });
+        [P::num("spread", crate::moss::SPREAD, 0.1, 8.0).unit("m").describe("Patch half width (m)"), P::num("patches", 12.0, 1.0, 40.0).step(1.0).describe("Moss cushions"), P::num("plants", 1.0, 0.0, 1.0).describe("Grass, strawberry, sprigs, dead leaves and stones in the moss (0: the moss alone)"), P::color("color", crate::moss::MOSS).describe("Moss colour")],
+        |v: &Values, s: u32| crate::moss::make(v, s));
 
     basic!(_r, "vegetation-vines", "vegetation", "vines", "Vines", "grass",
         [P::num("height", 2.0, 0.5, 8.0).unit("m").describe("Height they climb (m)"), P::num("turns", 3.0, 0.5, 10.0).describe("Turns round the post"), P::color("color", [0.1, 0.25, 0.05]).describe("Leaf colour"), P::color("post", [0.35, 0.26, 0.16]).describe("Post colour")],

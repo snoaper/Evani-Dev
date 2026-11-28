@@ -19,7 +19,7 @@
 //! the shader-def + permutation-key idea of naga_oil and Bevy's shader cache
 //! (both MIT/Apache-2.0), with no code taken from either.
 
-use crate::shader::{self, COMPILED, LAYERS, RC_LAYOUT};
+use crate::shader::{self, COMPILED, LAYERS, PIECES, Pick, RC_LAYOUT};
 
 /// One material's shader permutation: its recipe code (block byte 0; 0 for
 /// no recipe), its character kind (`surface.kind.z`: 0 plain, 1 skin,
@@ -54,35 +54,72 @@ pub fn see_built(see: u8) -> bool {
     }
 }
 
-/// The recipe code a material's shader is keyed by: its own when this build
-/// compiles it as a stage recipe, else 0. A code with no case in the
-/// dispatch (a character recipe, one not listed) falls through to the lit
-/// stage's own values in either text, so it shares the no-recipe shader.
-pub fn key_code(code: u8) -> u8 {
-    if COMPILED.iter().any(|r| r.code == code) && shader::stage_recipe(code).is_some() { code } else { 0 }
+/// The recipe key a material's shader is keyed by: its recipe code (block
+/// byte 0) when this build compiles it as a stage recipe, else 0, with the
+/// piece that draws its variant (block byte 1; [`shader::PieceSrc`]) in the
+/// top three bits, so each piece is its own shader. A code with no case in
+/// the dispatch (a character recipe, one not listed) falls through to the
+/// lit stage's own values in either text, so it shares the no-recipe
+/// shader. A recipe without pieces, and a recipe's default piece 0, keep the
+/// bare code, so their keys are what they were before pieces.
+pub fn key_code(code: u8, variant: u8) -> u8 {
+    if COMPILED.iter().any(|r| r.code == code) && shader::stage_recipe(code).is_some() { code | (shader::piece_of(code, variant, PIECES) << PIECE_SHIFT) } else { 0 }
 }
 
-/// The recipe stage for one recipe (`None` if it is not compiled in, or not
-/// a stage recipe), with this build's layers and cut-out, for pipeline `see`
-/// ([`OPAQUE`], [`BLEND`] or [`GLASS`]). The opaque text has no see-through
-/// code: in the all-in-one module it ran with `REC_BLEND = 0`, where every
-/// line of it returns its input, so leaving it out draws the same.
-pub fn stage_one(code: u8, see: u8) -> Option<String> {
+/// Where a key's piece starts: recipe codes are under 32 (a test holds
+/// every [`shader::STAGE`] code to it), so a key's low five bits are its
+/// recipe and its top three its piece (up to eight pieces a recipe).
+pub const PIECE_SHIFT: u8 = 5;
+
+/// A key's recipe code.
+pub fn key_recipe(key: u8) -> u8 {
+    key & ((1 << PIECE_SHIFT) - 1)
+}
+
+/// A key's piece.
+pub fn key_piece(key: u8) -> u8 {
+    key >> PIECE_SHIFT
+}
+
+/// Every key this build can make for recipe `code` (one per compiled piece,
+/// or the bare code for a recipe without pieces); empty when the recipe is
+/// not compiled in as a stage recipe.
+pub fn keys_of(code: u8) -> Vec<u8> {
+    if key_code(code, 0) == 0 {
+        return Vec::new();
+    }
+    let ids: Vec<u8> = PIECES.iter().filter(|p| p.code == code).map(|p| p.id).collect();
+    if ids.is_empty() { vec![code] } else { ids.into_iter().map(|id| code | (id << PIECE_SHIFT)).collect() }
+}
+
+/// The recipe stage for one recipe key ([`key_code`]; `None` if its recipe
+/// or piece is not compiled in, or not a stage recipe), with this build's
+/// layers and cut-out, for pipeline `see` ([`OPAQUE`], [`BLEND`] or
+/// [`GLASS`]): that recipe alone, and of its pieces only the key's own (the
+/// others' stand-ins). The opaque text has no see-through code: in the
+/// all-in-one module it ran with `REC_BLEND = 0`, where every line of it
+/// returns its input, so leaving it out draws the same.
+pub fn stage_one(key: u8, see: u8) -> Option<String> {
     if !see_built(see) {
         return None;
     }
-    if code == 0 {
-        return Some(shader::stage_text(&[], LAYERS, RC_LAYOUT, false, see));
+    if key == 0 {
+        return Some(shader::stage_text(&[], LAYERS, RC_LAYOUT, false, see, Pick::BUILD));
     }
+    let (code, piece) = (key_recipe(key), key_piece(key));
     let r = COMPILED.iter().find(|r| r.code == code)?;
     shader::stage_recipe(r.code)?;
-    Some(shader::stage_text(core::slice::from_ref(r), LAYERS, RC_LAYOUT, shader::CUT_BUILT, see))
+    let pieced = PIECES.iter().any(|p| p.code == code);
+    if (pieced && !PIECES.iter().any(|p| p.code == code && p.id == piece)) || (!pieced && piece != 0) {
+        return None;
+    }
+    Some(shader::stage_text(core::slice::from_ref(r), LAYERS, RC_LAYOUT, shader::CUT_BUILT, see, Pick { pieces: PIECES, one: Some(piece) }))
 }
 
 /// [`crate::shader::patch_lit`] (`entry` `"fn model_lit_fs("`) or
 /// [`crate::shader::patch_layered`] (`"fn model_layered_fs("`) for one
-/// recipe and pipeline `see`. Recipe 0 never cuts holes (the cut-out's kinds
-/// all name a recipe), so its text has no cut-out.
+/// recipe key ([`key_code`]) and pipeline `see`. Recipe 0 never cuts holes
+/// (the cut-out's kinds all name a recipe), so its text has no cut-out.
 pub fn patch_one(template: &str, entry: &str, msaa: u32, code: u8, see: u8) -> Option<String> {
     let cut = code != 0 && shader::CUT_BUILT;
     let msaa = if see == GLASS { 1 } else { msaa };
@@ -148,13 +185,14 @@ pub fn stage_entries(cut: bool, see: u8) -> Vec<&'static str> {
 
 /// One material's recipe stage as `cargo xtask check` sizes it, for any
 /// game whatever this crate's features: recipe `r` (`None`: no recipe) with
-/// `layers`, the cut-out when `cut` (recipes only), the style step when
-/// `style`, for pass `see`, cut down to what the patched stage calls (its
-/// share of the material's module).
-pub fn stage_for(r: Option<&shader::RecipeSrc>, layers: &[shader::LayerSrc], cut: bool, style: bool, see: u8) -> String {
+/// only its piece `piece` (the others' stand-ins; 0 for a recipe without
+/// pieces), `layers`, the cut-out when `cut` (recipes only), the style step
+/// when `style`, for pass `see`, cut down to what the patched stage calls
+/// (its share of the material's module).
+pub fn stage_for(r: Option<&shader::RecipeSrc>, piece: u8, layers: &[shader::LayerSrc], cut: bool, style: bool, see: u8) -> String {
     let rs: &[shader::RecipeSrc] = r.map_or(&[], core::slice::from_ref);
     let cut = cut && r.is_some();
-    let s = shader::stage_text_style(rs, layers, shader::ALL_LAYOUT, cut, see, style);
+    let s = shader::stage_text_style(rs, layers, shader::ALL_LAYOUT, cut, see, style, Pick { pieces: &shader::ALL_PIECES, one: Some(piece) });
     shake(&s, &stage_entries(cut, see))
 }
 
@@ -496,6 +534,68 @@ mod tests {
         assert!(skin.contains("dpdx(p)") && skin.contains("char_ign(frag)"), "the skin keeps its frame and mask");
         // An unexpected head keeps the body whole.
         assert_eq!(replace_body("fn char_out(c: vec4<f32>, a: f32) -> Other {\nreturn 1;\n}", "fn char_out(c: vec4<f32>, a: f32,", "-> CharOut {", ""), None);
+    }
+
+    /// Each piece of a recipe is its own key and its own stage: only its own
+    /// paint in it (the others' stand-ins), the default piece's key the bare
+    /// code, and every key's recipe and piece read back.
+    #[test]
+    fn each_piece_is_its_own_shader() {
+        const { assert!(shader::STAGE[shader::STAGE.len() - 1].code < 1 << PIECE_SHIFT, "recipe codes fit under the piece bits") };
+        for p in shader::ALL_PIECES {
+            assert!(p.id < 1 << (8 - PIECE_SHIFT), "{}: piece number fits", p.name);
+            assert_eq!(p.id == 0, p.variants.is_empty(), "{}: piece 0 and only piece 0 is the default", p.name);
+            assert_eq!(shader::STUBS.iter().filter(|s| s.code == p.code && s.id == p.id).count(), 1, "{}: one stand-in", p.name);
+            let key = p.code | (p.id << PIECE_SHIFT);
+            assert_eq!((key_recipe(key), key_piece(key)), (p.code, p.id));
+        }
+        assert_eq!(shader::STUBS.len(), shader::ALL_PIECES.len());
+        if !PIECES.iter().any(|p| p.code == 6) {
+            assert_eq!(key_code(6, 9) & ((1 << PIECE_SHIFT) - 1), key_code(6, 9));
+            return;
+        }
+        // Stone: granular (0-8, 10) is the bare code, crystalline and water-worn their own.
+        for v in [0u8, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12] {
+            assert_eq!(key_code(6, v), 6, "variant {v}");
+        }
+        assert_eq!(key_code(6, 9), 6 | (1 << PIECE_SHIFT));
+        assert_eq!(key_code(6, 11), 6 | (2 << PIECE_SHIFT));
+        assert_eq!(keys_of(6), vec![6, 6 | (1 << PIECE_SHIFT), 6 | (2 << PIECE_SHIFT)]);
+        assert!(stage_one(6 | (7 << PIECE_SHIFT), OPAQUE).is_none(), "no piece 7");
+        let gran = stage_one(6, OPAQUE).unwrap_or_default();
+        let xtal = stage_one(key_code(6, 9), OPAQUE).unwrap_or_default();
+        let worn = stage_one(key_code(6, 11), OPAQUE).unwrap_or_default();
+        for (s, has, hasnt) in [(&gran, "fn rc_stone_bed(", ["fn rc_stone_gp(", "fn rc_stone_wb("]), (&xtal, "fn rc_stone_gp(", ["fn rc_stone_bed(", "fn rc_stone_wb("]), (&worn, "fn rc_stone_wb(", ["fn rc_stone_bed(", "fn rc_stone_gp("])] {
+            assert!(s.contains(has) && hasnt.iter().all(|h| !s.contains(h)), "{has}");
+            assert_eq!(s.matches("fn rc_stone(").count(), 1);
+        }
+        // The all-in-one text keeps every piece's own code and no stand-in.
+        let all = shader::stage_wgsl();
+        assert!(["fn rc_stone_bed(", "fn rc_stone_gp(", "fn rc_stone_wb("].iter().all(|f| all.contains(f)));
+        assert_eq!(all.matches("fn rc_stone_t(").count(), 1);
+    }
+
+    /// A piece's shader runs only the recipe's own code: after the cut, every
+    /// function of a piece's stage is, byte for byte, the all-in-one text's
+    /// (the stone recipe before pieces, moved file by file), except the
+    /// stand-ins, which its entry calls only for other pieces' variants.
+    #[test]
+    fn a_piece_runs_only_the_recipes_own_code() {
+        let Some(r) = shader::ALL_RECIPES.iter().find(|r| r.code == 6) else {
+            return;
+        };
+        let all = stage_for(Some(r), 0, &[], false, false, OPAQUE);
+        let whole = shake(&shader::stage_text_style(core::slice::from_ref(r), &[], shader::ALL_LAYOUT, false, OPAQUE, false, Pick::ALL), &stage_entries(false, OPAQUE));
+        let all_items: Vec<&str> = items(&whole).iter().map(|i| i.text.trim()).collect();
+        let stubs: Vec<String> = shader::STUBS.iter().flat_map(|s| items(s.wgsl).into_iter().map(|i| i.name.to_string())).collect();
+        for p in shader::ALL_PIECES {
+            let one = stage_for(Some(r), p.id, &[], false, false, OPAQUE);
+            for it in items(&one) {
+                let stub = stubs.iter().any(|n| n == it.name) && !p.wgsl.contains(&format!("fn {}(", it.name));
+                assert!(stub || all_items.contains(&it.text.trim()), "{}: `{}` is not the recipe's own code", p.name, it.name);
+            }
+        }
+        assert!(!all.is_empty());
     }
 
     #[test]

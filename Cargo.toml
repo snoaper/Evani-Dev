@@ -26,6 +26,7 @@ members = [
     "kits/evani-kit-2d-platformer",
     "looks/evani-look-pixel16",
     "looks/evani-look-pixelhd",
+    "apps/pixelhd-fixture",
     "looks/evani-look-stylizedpbr",
     "apps/2d-platformer",
     "apps/bench",
@@ -44,15 +45,9 @@ members = [
     "tools/evani-convert",
     "tools/evani-model-fur-locks",
     "kits/evani-kit-model-view",
-    "kits/evani-kit-tactical-fps",
-    "kits/evani-kit-top-down-action-adventure",
-    "kits/evani-kit-base-building-rts",
     "kits/evani-kit-material-view",
     "kits/evani-kit-scene-sunmoon-meadow",
     "apps/model-view",
-    "apps/tactical-fps",
-    "apps/top-down-action-adventure",
-    "apps/base-building-rts",
     "apps/material-view",
     "apps/scene-sunmoon-meadow",
     "looks/evani-look-photoreal",
@@ -68,6 +63,7 @@ members = [
     "crates/evani-grass",
     "crates/evani-procedural",
     "crates/evani-procedural-lib",
+    "crates/evani-mechanics",
 ]
 
 [workspace.package]
@@ -123,10 +119,7 @@ evani-look-stylizedpbr = { path = "looks/evani-look-stylizedpbr" }
 evani-construct = { path = "crates/evani-construct" }
 evani-model = { path = "crates/evani-model" }
 evani-kit-model-view = { path = "kits/evani-kit-model-view" }
-evani-kit-tactical-fps = { path = "kits/evani-kit-tactical-fps" }
 evani-look-photoreal = { path = "looks/evani-look-photoreal" }
-evani-kit-top-down-action-adventure = { path = "kits/evani-kit-top-down-action-adventure" }
-evani-kit-base-building-rts = { path = "kits/evani-kit-base-building-rts" }
 evani-kit-material-view = { path = "kits/evani-kit-material-view" }
 evani-kit-scene-sunmoon-meadow = { path = "kits/evani-kit-scene-sunmoon-meadow" }
 evani-combat = { path = "crates/evani-combat" }
@@ -141,6 +134,7 @@ evani-style-geo = { path = "crates/evani-style-geo" }
 evani-grass = { path = "crates/evani-grass" }
 evani-procedural = { path = "crates/evani-procedural" }
 evani-procedural-lib = { path = "crates/evani-procedural-lib" }
+evani-mechanics = { path = "crates/evani-mechanics" }
 
 [workspace.lints.rust]
 unsafe_code = "deny"

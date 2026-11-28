@@ -192,6 +192,9 @@ pub(crate) struct State {
     pub(crate) sky_tint: Cell<f32>,
     /// 0 Low .. 3 Ultra; -1 off.
     pub(crate) level: Cell<i32>,
+    /// The moment the waves stand still at ([`SeaSurfaces::hold`]); `None`
+    /// (the default): they move with the render clock.
+    pub(crate) held: Cell<Option<f64>>,
     #[cfg(feature = "capture")]
     pub(crate) jitter: Cell<[f32; 2]>,
 }
@@ -211,6 +214,7 @@ impl Default for SeaSurfaces {
             sun_col: Cell::new([1.0; 3]),
             sky_tint: Cell::new(crate::pack_sky_tint([1.0; 3])),
             level: Cell::new(-1),
+            held: Cell::new(None),
             #[cfg(feature = "capture")]
             jitter: Cell::new([0.0; 2]),
         }))
@@ -218,6 +222,22 @@ impl Default for SeaSurfaces {
 }
 
 impl SeaSurfaces {
+    /// Stand the waves still at `seconds` (a picture that depends only on
+    /// its params, whatever the page's clock: a studio still); `None` lets
+    /// them move with the render clock again (the default). A non-finite
+    /// moment is ignored.
+    pub fn hold(&self, seconds: Option<f64>) {
+        match seconds {
+            Some(t) if !t.is_finite() => {}
+            s => self.0.held.set(s.map(|t| t.max(0.0))),
+        }
+    }
+
+    /// The moment the waves are held at, if any.
+    pub fn held(&self) -> Option<f64> {
+        self.0.held.get()
+    }
+
     /// Show `sea` (one with a non-finite or empty size is ignored).
     pub fn set(&self, sea: Sea) {
         if sea.valid() {
@@ -332,7 +352,7 @@ const fn f(name: &'static str, d: f32, min: f32, max: f32, step: f32, unit: &'st
 }
 
 /// The sea's own params (under `material.nature.water.`).
-static DEFS: [Def; 22] = [
+static DEFS: [Def; 23] = [
     f("sea_quality", -1.0, -1.0, 3.0, 1.0, "", "Spectral sea quality: -1 by the device tier, else 0 Low (flat, the waves' light only), 1 Medium (wave heights), 2 High (glitter, caustics, lingering foam), 3 Ultra (spray, more waves)"),
     f("wind_speed", 9.0, 1.0, 30.0, 0.1, "m/s", "Spectral sea: wind speed. Stronger wind makes taller, longer, steeper waves (a JONSWAP sea)"),
     f("wind_direction", 20.0, 0.0, 360.0, 1.0, "deg", "Spectral sea: heading the wind blows the waves towards (0 = +x, 90 = +z)"),
@@ -355,6 +375,7 @@ static DEFS: [Def; 22] = [
     f("spindrift", 0.0, 0.0, 2.5, 0.02, "x", "Spectral sea: spray torn off the breaking crests out at sea and blown downwind (0 = off; on, the field sea draws)"),
     f("breaking", 0.0, 0.0, 1.5, 0.01, "x", "Spectral sea: some waves (more as the wind rises) steepen, fold over at the lip and collapse with a splash, leaving a patch of foam that fades (0 = none; on, the field sea draws; High and Ultra fold and splash in full, Medium leans and shows the foam and a thinner splash, Low has none)"),
     f("wave_field", 0.0, 0.0, 1.0, 1.0, "", "Spectral sea: draw the waves from wave textures made each frame on a moving mesh (Ultra-Water's way: crests squeezed sharp, and a tall storm costs no more to draw than a calm sea); 0 = the classic per-pixel waves"),
+    f("fine_ripples", 0.0, 0.0, 1.27, 0.01, "x", "Spectral sea (the field sea): capillary and short wind ripples from about 0.9 m down to 5 cm drawn into the light as small rounded cells with steep wavy rims, the sun broken into small sparks where the ripples turn to it, sunlight focused a couple of metres down showing through the near water, and a photo's clear sky (the sun's glow held close to it, its polarised light little reflected by water seen steeply: dark clear near water, blue far water); their share of the slope too fine for the waves (0 = off: the sea's own soft detail and sky, as before)"),
 ];
 
 /// The foam view's param (registered in dev builds only, `capture`).
@@ -491,6 +512,7 @@ impl SeaParams {
             spindrift: o(19),
             breaking: o(20),
             wave_field: o(21),
+            fine_ripples: o(22),
             foam_debug: match reg.id(FOAM_DEBUG).and_then(|id| reg.value(id)) {
                 Some(ParamValue::F32(x)) => x,
                 _ => 0.0,
@@ -541,6 +563,8 @@ pub struct Settings {
     pub spindrift: f32,
     pub breaking: f32,
     pub wave_field: f32,
+    /// The field sea's fine ripples (0 = off).
+    pub fine_ripples: f32,
     /// The foam view (dev builds; 0 = off).
     pub foam_debug: f32,
     pub deep: [f32; 3],
@@ -595,6 +619,7 @@ fn unreachable_settings() -> Settings {
         spindrift: 0.0,
         breaking: 0.0,
         wave_field: 0.0,
+        fine_ripples: 0.0,
         foam_debug: 0.0,
         deep: [0.45, 0.74, 0.78],
         clarity: 2.5,

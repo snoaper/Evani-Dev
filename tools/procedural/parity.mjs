@@ -18,6 +18,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { startChrome, STUBS, sleep } from "../bench-runner/chrome.mjs";
+import { tierScript } from "../studio/shoot-tier.mjs";
 
 const arg = (k, d) => {
   const i = process.argv.indexOf("--" + k);
@@ -42,7 +43,7 @@ try {
   await send("Page.enable");
   await send("Runtime.enable");
   await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
-  await send("Page.addScriptToEvaluateOnNewDocument", { source: STUBS + ";try{localStorage.clear();localStorage.setItem('evani:render.tier','high')}catch(e){}" });
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: STUBS + tierScript("high") });
   const ev = async (expr) => {
     const r = await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true });
     if (r.exceptionDetails) throw new Error(expr.slice(0, 80) + ": " + JSON.stringify(r.exceptionDetails).slice(0, 300));

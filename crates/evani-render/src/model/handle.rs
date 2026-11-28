@@ -149,6 +149,13 @@ impl Models { #[cfg(feature = "frustum-cull")] pub(crate) fn retain_draws(&mut s
         ModelHandle(s.handles.len() as u32 - 1)
     }
 
+    /// A handle's own file for the tier is still loading (the picture shows
+    /// its placeholder or an older file): the shot hooks' ready answer.
+    #[cfg(feature = "hooks")]
+    pub fn files_loading(&self) -> bool {
+        self.stream.handles.iter().any(|h| h.current.is_some_and(|c| matches!(self.state(c), Some(ModelState::Loading))))
+    }
+
     /// Has the game asked for any handle (only then is the manifest read)?
     pub fn has_handles(&self) -> bool {
         !self.stream.handles.is_empty()

@@ -1,0 +1,1412 @@
+//! `cargo xtask commons fold --round <bundle.json>`: one round, folded into the
+//! main branch by one command (docs/EVANI_COMMONS.md "Fold a round"; the clean
+//! rebuild's DESIGN 5.7 and BUGS F-44).
+//!
+//! It is the recipe helpers used to follow by hand (DECISIONS.md "How to fold a
+//! helper's round into m1-foundation", 2026-11-04), with nothing left to
+//! judgement:
+//!
+//! 1. The proof first: the round's commit is in the main branch and
+//!    `catalog/procedural/commons.json` names the round: `already`.
+//! 2. The round as a hand-in (`commons pack --dry-run`): a round that could not
+//!    be packed is not folded, and its version is known before the fold.
+//! 3. One lock, `.evani/commons/fold.lock` in the main checkout: a lease the
+//!    running fold renews every few seconds. A fold that died stops renewing
+//!    it, so its lock is taken over after [`LEASE_S`]; nobody removes locks by
+//!    hand.
+//! 4. A worktree of its own at the main branch: merge the round
+//!    (`--no-ff --no-commit`), write the block's entry in `commons.json`
+//!    (`local`) and the generated DECISIONS line, run the project's check,
+//!    commit.
+//! 5. The main checkout's files are brought to the new commit only where the
+//!    owner has nothing uncommitted (`git read-tree -m -u`, which refuses
+//!    rather than overwrite), then the branch moves by compare-and-swap. A
+//!    note of that move (`.evani/commons/fold.pending`) lies there for the
+//!    moment between the two, so a fold that died in it is undone by the
+//!    next one: the files go back to where the branch is.
+//!
+//! It decides nothing about quality: whether a round is good enough to fold is
+//! Evani.App's one bar (trusted, and better than what it started from).
+//!
+//! `commons fold --package <folder>` brings a version downloaded from
+//! Evani.app into the main branch the same way ([`fold_package`]): step 4 is
+//! `commons import` in the fold's worktree instead of a merge.
+
+use crate::commons::{git_s, is_ancestor};
+use crate::commons_ids::Ids;
+use crate::commons_outcome::{Cmd, Outcome};
+use crate::commons_pack::{Bundle, PackOpts};
+use serde_json::{Value, json};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+pub const USAGE: &str = "commons fold --round <bundle.json> | --package <folder> [--server-score <x>] [--version-id <hash12>] [--explain [--trial [--trial-target <dir>]] | --over-local [--shared]] [--main <branch>] [--no-check] [--json]";
+pub const LOCK: &str = ".evani/commons/fold.lock";
+/// The move a fold is making in the main checkout: `{main, old, new}`, there
+/// only between its last two steps.
+pub const PENDING: &str = ".evani/commons/fold.pending";
+pub const FOLD_WORKTREE: &str = ".evani/worktrees/commons-fold";
+pub(crate) const CATALOG: &str = "catalog/procedural/commons.json";
+pub(crate) const DECISIONS: &str = "DECISIONS.md";
+/// A lock not renewed for this long is a dead fold's and is taken over.
+pub const LEASE_S: u64 = 120;
+const BEAT_S: u64 = 15;
+
+pub struct FoldOpts {
+    pub root: PathBuf,
+    pub bundle: PathBuf,
+    /// The branch to fold into (default: the branch the project's main checkout is on).
+    pub main: Option<String>,
+    /// Run the project's check on the merged tree (`--no-check` turns it off).
+    pub check: bool,
+    /// The fold's time (tests pin it; default: now).
+    pub when: Option<String>,
+    /// The commit that brought in the server's render app (tests name their own).
+    pub render_app: Option<String>,
+}
+
+pub(crate) fn error(words: String) -> Outcome {
+    Outcome::no("error", words)
+}
+
+pub(crate) fn short(h: &str) -> &str {
+    &h[..12.min(h.len())]
+}
+
+fn now_s() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
+}
+
+/// One git call: (it worked, its output, its error text).
+fn git_run(dir: &Path, args: &[&str]) -> Result<(bool, String, String), Outcome> {
+    let o = Command::new("git").arg("-C").arg(dir).args(args).output().map_err(|e| error(format!("git: {e}")))?;
+    Ok((o.status.success(), String::from_utf8_lossy(&o.stdout).trim().to_string(), String::from_utf8_lossy(&o.stderr).trim().to_string()))
+}
+
+/// A git call that must work.
+pub(crate) fn git_ok(dir: &Path, args: &[&str]) -> Result<String, Outcome> {
+    match git_run(dir, args)? {
+        (true, out, _) => Ok(out),
+        (false, _, err) => Err(error(format!("git {} failed: {err}", args.first().copied().unwrap_or("")))),
+    }
+}
+
+// ---------- the lock ----------
+
+static LOCK_N: AtomicU32 = AtomicU32::new(0);
+
+/// The fold lock: a lease file the holder renews. Dropping it gives it back.
+pub struct Lock {
+    path: PathBuf,
+    token: String,
+    stop: Arc<AtomicBool>,
+    beat: Option<std::thread::JoinHandle<()>>,
+}
+
+fn lock_text(token: &str, round: &str) -> String {
+    format!("{}\n", json!({ "token": token, "pid": std::process::id(), "round": round, "heartbeat": now_s() }))
+}
+
+fn lock_read(path: &Path) -> Option<Value> {
+    serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()
+}
+
+impl Lock {
+    /// Take the lock, or answer `lock-held` (a wait) while a living fold has it.
+    pub fn take(main_dir: &Path, round: &str) -> Result<Lock, Outcome> {
+        let path = main_dir.join(LOCK);
+        if let Some(d) = path.parent() {
+            std::fs::create_dir_all(d).map_err(|e| error(format!("{}: {e}", d.display())))?;
+        }
+        let nanos = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.subsec_nanos());
+        let token = format!("{}-{}-{}", std::process::id(), nanos, LOCK_N.fetch_add(1, Ordering::Relaxed));
+        for _ in 0..2 {
+            match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
+                Ok(mut f) => {
+                    use std::io::Write;
+                    f.write_all(lock_text(&token, round).as_bytes()).map_err(|e| error(format!("{}: {e}", path.display())))?;
+                    drop(f);
+                    let stop = Arc::new(AtomicBool::new(false));
+                    let beat = {
+                        let (path, token, round, stop) = (path.clone(), token.clone(), round.to_string(), stop.clone());
+                        std::thread::spawn(move || {
+                            let mut waited = 0u64;
+                            while !stop.load(Ordering::Relaxed) {
+                                std::thread::sleep(Duration::from_millis(200));
+                                waited += 200;
+                                if waited >= BEAT_S * 1000 {
+                                    waited = 0;
+                                    // Renew only a lock that is still this fold's.
+                                    if lock_read(&path).is_some_and(|v| v["token"] == token.as_str()) {
+                                        let _ = std::fs::write(&path, lock_text(&token, &round));
+                                    }
+                                }
+                            }
+                        })
+                    };
+                    return Ok(Lock { path, token, stop, beat: Some(beat) });
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                    let held = lock_read(&path);
+                    // A lock that can't be read yet is being written: its file time is its heartbeat.
+                    let beat = held.as_ref().and_then(|v| v["heartbeat"].as_u64()).or_else(|| std::fs::metadata(&path).ok()?.modified().ok()?.duration_since(UNIX_EPOCH).ok().map(|d| d.as_secs())).unwrap_or(0);
+                    let age = now_s().saturating_sub(beat);
+                    if age <= LEASE_S {
+                        let who = held.as_ref().map(|v| format!(" (round {}, process {})", v["round"].as_str().unwrap_or("?"), v["pid"])).unwrap_or_default();
+                        return Err(Outcome::wait("lock-held", format!("another fold is running{who}; its lock was renewed {age} s ago. Nothing was folded"), (LEASE_S - age).clamp(5, 60)));
+                    }
+                    // Not renewed for longer than the lease: a fold that died. Take it over.
+                    let _ = std::fs::remove_file(&path);
+                }
+                Err(e) => return Err(error(format!("{}: {e}", path.display()))),
+            }
+        }
+        Err(Outcome::wait("lock-held", "another fold took the lock first. Nothing was folded", 5))
+    }
+
+    /// Is the lock file still this fold's? (Checked before the branch moves.)
+    pub fn ours(&self) -> bool {
+        lock_read(&self.path).is_some_and(|v| v["token"] == self.token.as_str())
+    }
+}
+
+impl Drop for Lock {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        if let Some(b) = self.beat.take() {
+            let _ = b.join();
+        }
+        if self.ours() {
+            let _ = std::fs::remove_file(&self.path);
+        }
+    }
+}
+
+// ---------- where things are ----------
+
+/// The project's main checkout (git's first worktree) and the branch to fold into.
+fn main_checkout(root: &Path, main: Option<&str>) -> Result<(PathBuf, String), Outcome> {
+    let list = git_ok(root, &["worktree", "list", "--porcelain"])?;
+    let mut dir = None;
+    let mut branch = None;
+    for l in list.lines() {
+        if l.is_empty() {
+            break;
+        }
+        if let Some(p) = l.strip_prefix("worktree ") {
+            dir = Some(PathBuf::from(p));
+        }
+        if let Some(b) = l.strip_prefix("branch refs/heads/") {
+            branch = Some(b.to_string());
+        }
+    }
+    let dir = dir.ok_or_else(|| error("git names no main checkout for this project".to_string()))?;
+    let main = match main.map(str::to_string).or(branch) {
+        Some(m) => m,
+        None => return Err(Outcome::no("bad-arguments", "the project's main checkout is on no branch: name the branch to fold into with --main <branch>")),
+    };
+    Ok((dir, main))
+}
+
+/// A path with forward slashes, as git and the answers write them.
+pub(crate) fn slash(p: &Path) -> String {
+    p.to_string_lossy().replace('\\', "/")
+}
+
+fn same_dir(a: &str, b: &str) -> bool {
+    let n = |s: &str| s.replace('\\', "/").trim_end_matches('/').to_ascii_lowercase();
+    n(a) == n(b)
+}
+
+/// The checkout a downloaded version (`fold --package`, its `--explain`,
+/// `--over-local` and `--trial`) and `keep-local` act on: the one the command is
+/// aimed at (the checkout it runs in, or `EVANI_ENGINE_ROOT`). The project's
+/// main checkout is what it always was ([`main_checkout`]); a side copy (a git
+/// worktree of its own) is its own target, with its lock, its fold worktree and
+/// its branch, never the main checkout behind it. `--main` there may name only a
+/// branch no other checkout has (moving one would leave that checkout's files
+/// behind its branch).
+pub(crate) fn aimed_checkout(root: &Path, main: Option<&str>) -> Result<(PathBuf, String), Outcome> {
+    let top = git_ok(root, &["rev-parse", "--show-toplevel"])?;
+    let list = git_ok(root, &["worktree", "list", "--porcelain"])?;
+    let mut trees: Vec<(String, Option<String>)> = vec![];
+    for l in list.lines() {
+        if let Some(p) = l.strip_prefix("worktree ") {
+            trees.push((p.to_string(), None));
+        } else if let (Some(b), Some(last)) = (l.strip_prefix("branch refs/heads/"), trees.last_mut()) {
+            last.1 = Some(b.to_string());
+        }
+    }
+    if trees.first().is_none_or(|(p, _)| same_dir(p, &top)) {
+        return main_checkout(root, main);
+    }
+    let here = trees.iter().find(|(p, _)| same_dir(p, &top)).and_then(|(_, b)| b.clone());
+    let Some(branch) = main.map(str::to_string).or(here) else {
+        return Err(Outcome::no("bad-arguments", format!("the side copy {top} is on no branch: name the branch to act on with --main <branch>")));
+    };
+    if let Some((other, _)) = trees.iter().find(|(p, b)| b.as_deref() == Some(branch.as_str()) && !same_dir(p, &top)) {
+        return Err(Outcome::no(
+            "bad-arguments",
+            format!("this command is aimed at the side copy {top}, and {branch} is checked out in {other}: it acts only on the checkout it is aimed at, so run it there. Nothing was changed"),
+        ));
+    }
+    Ok((PathBuf::from(top), branch))
+}
+
+/// The first commit of the main line that holds `commit`.
+fn holder(root: &Path, commit: &str, tip: &str) -> Option<String> {
+    let line: Vec<String> = git_s(root, &["rev-list", "--first-parent", "--reverse", tip]).ok()?.lines().map(str::to_string).collect();
+    let test = |c: &str| is_ancestor(root, commit, c).ok_or_else(|| "git".to_string());
+    crate::commons::first_true(&line, 0, &test).ok().flatten().map(|i| line[i].clone())
+}
+
+/// The main-line commit that wrote a block's current record: walking the
+/// main line's commits that touch the catalogue back from `tip`, the oldest of
+/// the unbroken run whose `local[block]` still names this content hash and
+/// version (E-12, fault A). An imported version's `round_commit` is the
+/// maker's round commit, which is never in this project's history (an import
+/// applies a patch; it merges nothing), so [`holder`] can't find it; the
+/// record's own commit always exists. None only when no commit on the main
+/// line records it.
+pub fn record_holder(root: &Path, ids: &Ids, tip: &str, block: &str, content_hash: &str, version: &str) -> Option<String> {
+    let line = git_s(root, &["rev-list", "--first-parent", tip, "--", CATALOG]).ok()?;
+    let mut found = None;
+    for c in line.lines().map(str::trim).filter(|c| !c.is_empty()) {
+        let cat: Option<Value> = crate::commons::git_show_pub(root, c, CATALOG).and_then(|b| serde_json::from_slice(&b).ok());
+        // The block under its one name or an alias an older record used.
+        let hit = cat.as_ref().is_some_and(|v| ids.entries(&v["local"], block).into_iter().any(|(_, e)| e["content_hash"].as_str() == Some(content_hash) && e["version"].as_str() == Some(version)));
+        if hit {
+            found = Some(c.to_string());
+        } else {
+            break;
+        }
+    }
+    found
+}
+
+/// The fold's proof when it is already done: the round's commit is in the main
+/// branch and the catalogue at its tip names the round for this block.
+fn already(root: &Path, ids: &Ids, main: &str, tip: &str, block: &str, round: &str, round_commit: &str) -> Option<Value> {
+    if is_ancestor(root, round_commit, tip) != Some(true) {
+        return None;
+    }
+    let cat: Value = serde_json::from_slice(&crate::commons::git_show_pub(root, tip, CATALOG)?).ok()?;
+    // The round recorded under the block's one name or an alias an older fold used.
+    // (A kept-local record keeps the round it sat on under `local_before`: the round is still folded.)
+    let (_, e) = ids.entries(&cat["local"], block).into_iter().find(|(_, e)| e["round"].as_str() == Some(round) || e["local_before"]["round"].as_str() == Some(round))?;
+    Some(json!({
+        "round": round, "block": ids.block(block), "round_commit": round_commit, "main": main,
+        "commit": holder(root, round_commit, tip), "version": e["version"], "content_hash": e["content_hash"],
+    }))
+}
+
+/// The paths with uncommitted changes in a checkout (`git status --porcelain -z`):
+/// a file, or a folder ending in `/` for an untracked folder.
+pub(crate) fn uncommitted(dir: &Path) -> Result<Vec<String>, Outcome> {
+    let o = Command::new("git").arg("-C").arg(dir).args(["status", "--porcelain", "-z"]).output().map_err(|e| error(format!("git: {e}")))?;
+    if !o.status.success() {
+        return Err(error(format!("git status failed in {}: {}", dir.display(), String::from_utf8_lossy(&o.stderr).trim())));
+    }
+    let text = String::from_utf8_lossy(&o.stdout).into_owned();
+    let mut out = vec![];
+    let mut parts = text.split('\0');
+    while let Some(e) = parts.next() {
+        if e.len() < 4 {
+            continue;
+        }
+        let (xy, path) = e.split_at(3);
+        out.push(path.to_string());
+        // A rename or a copy names the path it came from next.
+        if (xy.starts_with('R') || xy.starts_with('C'))
+            && let Some(from) = parts.next()
+        {
+            out.push(from.to_string());
+        }
+    }
+    Ok(out)
+}
+
+pub(crate) fn remove_worktree(root: &Path, wt: &Path) {
+    let _ = git_run(root, &["worktree", "remove", "--force", &wt.to_string_lossy()]);
+    if wt.exists() {
+        let _ = std::fs::remove_dir_all(wt);
+    }
+    let _ = git_run(root, &["worktree", "prune"]);
+}
+
+// ---------- the fold ----------
+
+/// Fold the round a bundle describes into the main branch. `check` is the
+/// project's gate on a folder (0: clean).
+pub fn fold(o: &FoldOpts, check: &dyn Fn(&Path) -> i32) -> (Outcome, String) {
+    match fold_inner(o, check) {
+        Ok(done) => done,
+        Err(no) => (no, String::new()),
+    }
+}
+
+fn fold_inner(o: &FoldOpts, check: &dyn Fn(&Path) -> i32) -> Result<(Outcome, String), Outcome> {
+    let b = Bundle::read(&o.bundle)?;
+    let round = b.need(&["round"])?.to_string();
+    let (asset, style) = b.block()?;
+    let root = &o.root;
+    // One name per block: a round under a material's short id is folded and recorded under its long one.
+    let ids = Ids::at(root);
+    let block = ids.block(&format!("{asset}@{style}"));
+    let said = b.need(&["build", "commit"])?.to_string();
+    let round_commit = git_s(root, &["rev-parse", "--verify", "--quiet", &format!("{said}^{{commit}}")])
+        .map_err(|_| error(format!("round {round}'s commit {} isn't in this project's git history: fetch the column's branch, then fold again", short(&said))))?;
+    let (main_dir, main) = main_checkout(root, o.main.as_deref())?;
+    let main_ref = format!("refs/heads/{main}");
+    let old = git_s(root, &["rev-parse", "--verify", "--quiet", &main_ref]).map_err(|_| Outcome::no("bad-arguments", format!("this project has no branch `{main}` to fold into")))?;
+    // 1. The proof first: running it twice is once.
+    if let Some(mut p) = already(root, &ids, &main, &old, &block, &round, &round_commit) {
+        p["block_id"] = ids.named(&format!("{asset}@{style}"));
+        let text = format!("commons fold: round {round} of {block} is already in {main} (at {}); nothing to do", p["commit"].as_str().map_or("?", short));
+        return Ok((Outcome::Already(p), text));
+    }
+    // 2. The round as a hand-in: what it will be packed as. A round that can't be packed is not folded.
+    let (packed, _) = crate::commons_pack::pack(&PackOpts { root: root.clone(), bundle: o.bundle.clone(), out: None, dry_run: true, render_app: o.render_app.clone() });
+    let pack = match packed {
+        Outcome::Done(p) | Outcome::Already(p) => p,
+        no => return Err(no),
+    };
+    if pack["preflight"].as_bool() == Some(true) {
+        return Err(Outcome::no("not-certified", format!("round {round} of {block} has no review yet: only a round reviewed by a trusted model is folded")));
+    }
+    // 3. One lock.
+    let lock = Lock::take(&main_dir, &round)?;
+    let wt = main_dir.join(FOLD_WORKTREE);
+    let job = Job { root, do_check: o.check, check, lock: &lock, wt: &wt, main_dir: &main_dir, main: &main, old: &old };
+    let res = undo_dead_fold(&main_dir).and_then(|()| merge_and_move(&job, &ids, o, &b, &round_commit, &pack));
+    remove_worktree(root, &wt);
+    drop(lock);
+    res
+}
+
+/// A fold that died between its last two steps left the main checkout's files
+/// at a commit its branch never reached, and a note of it. Put the files back
+/// to where the branch is (git changes only what that fold changed, and
+/// refuses rather than overwrite anything else). Called with the lock held.
+pub(crate) fn undo_dead_fold(main_dir: &Path) -> Result<(), Outcome> {
+    let file = main_dir.join(PENDING);
+    if !file.exists() {
+        return Ok(());
+    }
+    if let Some(v) = lock_read(&file)
+        && let (Some(main), Some(old), Some(new)) = (v["main"].as_str(), v["old"].as_str(), v["new"].as_str())
+    {
+        let at = git_run(main_dir, &["rev-parse", "--verify", "--quiet", &format!("refs/heads/{main}")])?.1;
+        let on_main = git_run(main_dir, &["symbolic-ref", "--quiet", "--short", "HEAD"])?.1 == main;
+        // (The branch at `new`: that fold did move it, and only its note was left.)
+        if at == old && on_main {
+            let (ok, _, err) = git_run(main_dir, &["read-tree", "-m", "-u", new, old])?;
+            if !ok {
+                return Err(error(format!(
+                    "an earlier fold stopped half way, and the main checkout's files could not be put back to {main} ({}): run `git read-tree -m -u {} {}` there, then fold again. Nothing was folded",
+                    err.lines().next().unwrap_or("git read-tree refused"),
+                    short(new),
+                    short(old)
+                )));
+            }
+        }
+    }
+    std::fs::remove_file(&file).map_err(|e| error(format!("{}: {e}", file.display())))
+}
+
+/// What every fold shares, from the lock on: a round's merge and a downloaded
+/// version's import differ only in what they put in the fold's worktree.
+#[derive(Clone, Copy)]
+pub(crate) struct Job<'a> {
+    pub root: &'a Path,
+    /// Run the project's check on the result (`--no-check` turns it off).
+    pub do_check: bool,
+    pub check: &'a dyn Fn(&Path) -> i32,
+    pub lock: &'a Lock,
+    /// The fold's own worktree.
+    pub wt: &'a Path,
+    pub main_dir: &'a Path,
+    pub main: &'a str,
+    /// Where the main branch was when the fold began.
+    pub old: &'a str,
+}
+
+impl Job<'_> {
+    /// A worktree of the fold's own, at the main branch (a dead fold's leftover goes first).
+    pub(crate) fn open(&self) -> Result<(), Outcome> {
+        // A fold killed inside `git worktree add` (Evani.App restarting, 28 Nov) leaves
+        // the worktree registered as locked ("initializing") with no folder: git's
+        // `remove --force` and `prune` both skip a locked worktree, and every later
+        // fold's `add` failed on it. Only the fold's own worktree is ever unlocked,
+        // and only here, with the folds' lock held (a living fold renews it, so its
+        // worktree is never touched); a column's worktree is never this path.
+        if self.wt == self.main_dir.join(FOLD_WORKTREE) {
+            let _ = git_run(self.root, &["worktree", "unlock", &self.wt.to_string_lossy()]);
+        }
+        remove_worktree(self.root, self.wt);
+        if let Some(d) = self.wt.parent() {
+            std::fs::create_dir_all(d).map_err(|e| error(format!("{}: {e}", d.display())))?;
+        }
+        git_ok(self.root, &["worktree", "add", "--detach", "--force", &self.wt.to_string_lossy(), self.old]).map(|_| ())
+    }
+
+    /// One generated section at the end of the decisions log.
+    pub(crate) fn log(&self, section: &str) -> Result<(), Outcome> {
+        let file = self.wt.join(DECISIONS);
+        let mut dec = std::fs::read_to_string(&file).unwrap_or_default();
+        if !dec.is_empty() && !dec.ends_with('\n') {
+            dec.push('\n');
+        }
+        dec.push_str(section);
+        std::fs::write(&file, dec).map_err(|e| error(format!("{}: {e}", file.display())))
+    }
+
+    /// The project's check on the worktree as it is staged, then the commit:
+    /// the new commit. `what` names what is folded, `fix` what its maker does
+    /// about a check that is clean without it and not with it.
+    pub(crate) fn commit(&self, what: &str, fix: &str, msg: &str) -> Result<String, Outcome> {
+        let (wt, main) = (self.wt, self.main);
+        if self.do_check && (self.check)(wt) != 0 {
+            // Whose fault: the same check on the main branch as it is.
+            let _ = git_run(wt, &["merge", "--abort"]);
+            git_ok(wt, &["reset", "--hard", "-q", self.old])?;
+            let _ = git_run(wt, &["clean", "-fdq"]);
+            return Err(if (self.check)(wt) == 0 {
+                Outcome::no("check-failed", format!("{what}: the project's check is clean on {main} and is not with it in ({fix}). Nothing was folded"))
+            } else {
+                error(format!("the project's check is not clean on {main} itself, so {what} can't be judged by it: fix {main} first. Nothing was folded"))
+            });
+        }
+        git_ok(wt, &["commit", "-q", "-m", msg])?;
+        git_ok(wt, &["rev-parse", "HEAD"])
+    }
+
+    /// The last step: the main checkout's files, only where the owner has
+    /// nothing uncommitted, then the branch, by compare-and-swap. Answers how
+    /// many files the fold changed and whether the main checkout was updated.
+    pub(crate) fn land(&self, new: &str, what: &str) -> Result<(usize, bool), Outcome> {
+        let Job { root, lock, main_dir, main, old, .. } = *self;
+        let main_ref = format!("refs/heads/{main}");
+        let changed: Vec<String> = git_ok(root, &["diff", "--name-only", old, new])?.lines().map(str::to_string).collect();
+        let on_main = git_run(main_dir, &["symbolic-ref", "--quiet", "--short", "HEAD"])?.1 == main;
+        if on_main {
+            let dirty = uncommitted(main_dir)?;
+            let overlap: Vec<&str> = changed.iter().filter(|c| dirty.iter().any(|d| *c == d || (d.ends_with('/') && c.starts_with(d.as_str())))).map(String::as_str).collect();
+            if !overlap.is_empty() {
+                return Err(Outcome::wait(
+                    "main-checkout-overlap",
+                    format!("the fold of {what} would change {} file(s) with uncommitted changes in the main checkout ({}): commit them or put them aside, then fold again. Nothing was folded", overlap.len(), overlap.join(", ")),
+                    600,
+                ));
+            }
+        }
+        if !lock.ours() {
+            return Err(Outcome::wait("lock-held", "the fold's lock was taken over while it ran. Nothing was folded", 30));
+        }
+        let moved = |words: &str| Outcome::wait("main-moved", format!("{main} moved while {what} was being folded ({words}): fold again. Nothing was folded"), 5);
+        if git_s(root, &["rev-parse", "--verify", "--quiet", &main_ref]).ok().as_deref() != Some(old) {
+            return Err(moved("another commit landed on it"));
+        }
+        let pending = main_dir.join(PENDING);
+        if on_main {
+            // The note of the move, for the moment between the files and the branch (see `undo_dead_fold`).
+            std::fs::write(&pending, format!("{}\n", json!({ "main": main, "old": old, "new": new, "what": what }))).map_err(|e| error(format!("{}: {e}", pending.display())))?;
+            let (ok, _, err) = git_run(main_dir, &["read-tree", "-m", "-u", old, new])?;
+            if !ok {
+                let _ = std::fs::remove_file(&pending);
+                return Err(Outcome::wait("main-checkout-overlap", format!("the main checkout's files could not be brought to the fold of {what} ({}): fold again. Nothing was folded", err.lines().next().unwrap_or("git read-tree refused")), 60));
+            }
+        }
+        let (ok, _, err) = git_run(root, &["update-ref", "-m", &format!("commons fold: {what}"), &main_ref, new, old])?;
+        if !ok {
+            // Put the main checkout's files back to where its branch still is.
+            if on_main {
+                let (back, _, why) = git_run(main_dir, &["read-tree", "-m", "-u", new, old])?;
+                if !back {
+                    return Err(error(format!("{main} moved while the fold ran and the main checkout's files could not be put back ({why}): run `git read-tree -m -u {} {}` there, then fold again", short(new), short(old))));
+                }
+                let _ = std::fs::remove_file(&pending);
+            }
+            return Err(moved(err.lines().next().unwrap_or("the compare-and-swap lost")));
+        }
+        if on_main {
+            let _ = std::fs::remove_file(&pending);
+        }
+        Ok((changed.len(), on_main))
+    }
+}
+
+pub(crate) fn checkout_words(on_main: bool) -> &'static str {
+    if on_main { "updated" } else { "on another branch: left as it was" }
+}
+
+pub(crate) fn check_words(checked: bool) -> &'static str {
+    if checked { "; check clean" } else { "; not checked (--no-check)" }
+}
+
+/// A round: merged in the fold's worktree, recorded, checked, landed.
+fn merge_and_move(j: &Job, ids: &Ids, o: &FoldOpts, b: &Bundle, round_commit: &str, pack: &Value) -> Result<(Outcome, String), Outcome> {
+    let Job { root, wt, main, old, .. } = *j;
+    let round = pack["round"].as_str().unwrap_or("");
+    let block = pack["block"].as_str().unwrap_or("");
+    let what = format!("round {round} of {block}");
+    j.open()?;
+    let merged_before = is_ancestor(root, round_commit, old) == Some(true);
+    if !merged_before {
+        let (ok, _, err) = git_run(wt, &["merge", "--no-ff", "--no-commit", round_commit])?;
+        if !ok {
+            let both: Vec<String> = git_ok(wt, &["diff", "--name-only", "--diff-filter=U"])?.lines().map(str::to_string).collect();
+            if both.is_empty() {
+                return Err(error(format!("git merge failed: {err}")));
+            }
+            // The decisions log is only ever added to: both sides' new lines are kept.
+            let mut left = vec![];
+            for f in &both {
+                if f == DECISIONS && union_merge(wt, f)? {
+                    continue;
+                }
+                left.push(f.clone());
+            }
+            if !left.is_empty() {
+                return Err(Outcome::no(
+                    "merge-conflict",
+                    format!("{what} does not merge into {main}: {} changed on both sides. It goes back to its author: merge {main} into the round's branch, then build and review it again. Nothing was folded", left.join(", ")),
+                ));
+            }
+        }
+    }
+    // The block's entry and the generated decisions line.
+    let when = o.when.clone().unwrap_or_else(|| crate::model_import::iso_utc(SystemTime::now()));
+    let review = &b.v["review"];
+    let entry = json!({
+        "version": pack["version"], "content_hash": pack["content_hash"], "source": "fold",
+        "round": round, "round_commit": round_commit,
+        "score": { "stars": review["stars"], "total": review["total"], "cats": review["cats"] },
+        "at": when,
+    });
+    let cat_file = wt.join(CATALOG);
+    let mut cat: Value = match std::fs::read_to_string(&cat_file) {
+        Ok(t) => serde_json::from_str(&t).map_err(|e| error(format!("{CATALOG}: {e}")))?,
+        Err(_) => json!({ "format": crate::commons::ADOPTED_FORMAT, "about": "Evani.commons versions in this project: `adopted` and `versions` by the importer, `local` (each block's current local version) by `cargo xtask commons fold` and `commons import` (docs/EVANI_COMMONS.md).", "adopted": {} }),
+    };
+    if !cat.is_object() {
+        return Err(error(format!("{CATALOG} is not a JSON object")));
+    }
+    if !cat["local"].is_object() {
+        cat["local"] = json!({});
+    }
+    // One name per block: a record still under an alias of this block goes to `merged`, whole.
+    crate::commons_ids::retire_aliases(&mut cat, ids, block, &when, crate::commons_ids::WHY);
+    cat["local"][block] = entry;
+    if let Some(d) = cat_file.parent() {
+        std::fs::create_dir_all(d).map_err(|e| error(format!("{}: {e}", d.display())))?;
+    }
+    let text = serde_json::to_string_pretty(&cat).map_err(|e| error(e.to_string()))?;
+    std::fs::write(&cat_file, format!("{text}\n")).map_err(|e| error(format!("{}: {e}", cat_file.display())))?;
+    let n = b.v["n"].as_u64().map_or("?".to_string(), |n| n.to_string());
+    let stars = review["stars"].as_f64().map_or("?".to_string(), |s| format!("{s}"));
+    j.log(&format!(
+        "\n## Fold: {block} round {n}, {stars} stars ({})\n\n- fold: {block} round {n}, score {stars} (round {round}, commit {}, reviewed by {}; version {}). Written by `cargo xtask commons fold`.\n",
+        when.get(..10).unwrap_or(&when),
+        short(round_commit),
+        b.text(&["review", "reviewer", "model"]).unwrap_or("?"),
+        pack["version"].as_str().unwrap_or("?"),
+    ))?;
+    git_ok(wt, &["add", "--", CATALOG, DECISIONS])?;
+    let fix = format!("run `cargo xtask check` on the round's branch with {main} merged in");
+    let new = j.commit(&what, &fix, &format!("Fold: {block} round {n}, {stars} stars (round {round}; cargo xtask commons fold)"))?;
+    let (files, on_main) = j.land(&new, &what)?;
+    let commit = if merged_before { holder(root, round_commit, &new).unwrap_or_else(|| new.clone()) } else { new.clone() };
+    let proof = json!({
+        "round": round, "block": block, "block_id": pack["block_id"], "round_commit": round_commit, "main": main, "commit": commit, "recorded": new,
+        "version": pack["version"], "content_hash": pack["content_hash"], "source": "fold",
+        "merged": !merged_before, "files": files, "checked": o.check,
+        "main_checkout": checkout_words(on_main),
+    });
+    let text = format!(
+        "commons fold: {what} {} {main} at {} (version {}); {files} file(s){}",
+        if merged_before { "was already in, now recorded on" } else { "folded into" },
+        short(&new),
+        pack["version"].as_str().unwrap_or("?"),
+        check_words(o.check),
+    );
+    Ok((Outcome::Done(proof), text))
+}
+
+/// Resolve a both-sides-added conflict in an add-only log by keeping both
+/// sides' lines (`git merge-file --union`). True when it is resolved and staged.
+fn union_merge(wt: &Path, file: &str) -> Result<bool, Outcome> {
+    let stage = |n: u8| -> Option<Vec<u8>> {
+        let o = Command::new("git").arg("-C").arg(wt).args(["show", &format!(":{n}:{file}")]).output().ok()?;
+        o.status.success().then_some(o.stdout)
+    };
+    let (Some(base), Some(ours), Some(theirs)) = (stage(1), stage(2), stage(3)) else {
+        return Ok(false);
+    };
+    let dir = wt.join(".git-union");
+    std::fs::create_dir_all(&dir).map_err(|e| error(format!("{}: {e}", dir.display())))?;
+    let res = (|| -> Result<bool, Outcome> {
+        let (b, o, t) = (dir.join("base"), dir.join("ours"), dir.join("theirs"));
+        for (p, bytes) in [(&b, &base), (&o, &ours), (&t, &theirs)] {
+            std::fs::write(p, bytes).map_err(|e| error(format!("{}: {e}", p.display())))?;
+        }
+        let out = Command::new("git").args(["merge-file", "-p", "--union"]).arg(&o).arg(&b).arg(&t).output().map_err(|e| error(format!("git merge-file: {e}")))?;
+        if !out.status.success() {
+            return Ok(false);
+        }
+        std::fs::write(wt.join(file), &out.stdout).map_err(|e| error(format!("{file}: {e}")))?;
+        Ok(true)
+    })();
+    let _ = std::fs::remove_dir_all(&dir);
+    if res? {
+        git_ok(wt, &["add", "--", file])?;
+        return Ok(true);
+    }
+    Ok(false)
+}
+
+// ---------- a downloaded version ----------
+
+/// `commons fold --package <folder>`: a version downloaded from Evani.app,
+/// brought into the main branch by the same one command (the heartbeat's
+/// "live is ahead" case). It is `commons import` run in the fold's own
+/// worktree at the main branch's tip, under the folds' one lock, then the same
+/// check, commit and move as a round's fold: Evani.App never runs git itself.
+pub struct PackageOpts {
+    pub root: PathBuf,
+    pub package: PathBuf,
+    pub main: Option<String>,
+    pub check: bool,
+    /// The import's time (tests pin it; default: now).
+    pub when: Option<String>,
+    /// The website's score for the version, when it has one.
+    pub server_score: Option<f64>,
+    pub version_id: Option<String>,
+    /// `--explain` (E-12): say, file by file, why the version would or wouldn't
+    /// adopt into the main branch, and what `--over-local` would replace. Read
+    /// only: no lock, no worktree, nothing written.
+    pub explain: bool,
+    /// `--over-local` (E-12): take the version over the main branch's own
+    /// differing copy of its files, in one commit. Refused when one of them has
+    /// uncommitted changes, when a replaced copy is shared (without `shared`),
+    /// or when the project's check is off.
+    pub over_local: bool,
+    /// `--shared`: let `--over-local` replace a differing copy of a file other
+    /// blocks or crates use.
+    pub shared: bool,
+    /// `--trial` (with `--explain`): the slower proof. The version is written
+    /// over a throwaway worktree of the main branch's tip (made and removed
+    /// here, never the checkout itself), the quick check (build, clippy and the
+    /// tests of the touched crates and their dependents) runs there, and what
+    /// fails joins `over_local.breaks` as kind "build".
+    pub trial: bool,
+    /// `--trial-target <dir>`: cargo's target folder for the trial (default
+    /// `CARGO_TARGET_DIR`, else the aimed checkout's own `target`, so its cache is used).
+    pub trial_target: Option<PathBuf>,
+}
+
+impl PackageOpts {
+    /// The plain options of a fold of a downloaded version (no explain, no over-local).
+    pub fn new(root: PathBuf, package: PathBuf) -> PackageOpts {
+        PackageOpts { root, package, main: None, check: true, when: None, server_score: None, version_id: None, explain: false, over_local: false, shared: false, trial: false, trial_target: None }
+    }
+}
+
+/// Import the package into the main branch. `check` is the project's gate on
+/// a folder (0: clean).
+pub fn fold_package(o: &PackageOpts, check: &dyn Fn(&Path) -> i32) -> (Outcome, String) {
+    fold_package_with(o, check, &crate::commons_trial::quick_check)
+}
+
+/// [`fold_package`] with the trial's own check (`--trial`; tests name their own).
+pub fn fold_package_with(o: &PackageOpts, check: &dyn Fn(&Path) -> i32, trial: &crate::commons_trial::Runner<'_>) -> (Outcome, String) {
+    match fold_package_inner(o, check, trial) {
+        Ok(done) => done,
+        Err(no) => (no, String::new()),
+    }
+}
+
+fn fold_package_inner(o: &PackageOpts, check: &dyn Fn(&Path) -> i32, trial: &crate::commons_trial::Runner<'_>) -> Result<(Outcome, String), Outcome> {
+    if o.trial && !o.explain {
+        return Err(Outcome::no("bad-arguments", "--trial goes with --explain: it is the slower proof of what --explain says, in a throwaway copy"));
+    }
+    if o.explain && o.over_local {
+        return Err(Outcome::no("bad-arguments", "--explain and --over-local together: --explain only says what --over-local would do; run them one after the other"));
+    }
+    if o.over_local && !o.check {
+        return Err(Outcome::no("bad-arguments", "--over-local with --no-check: taking a version over this project's copy always runs the project's check, so a version that can't build on this engine is refused, never forced"));
+    }
+    let refused = |words: String| Outcome::from_words(Cmd::Import, &words);
+    let pkg = crate::commons::verify(&o.package).map_err(refused)?;
+    let root = &o.root;
+    // One name per block: an older package keyed by a material's short id is the block under its long id.
+    let ids = Ids::at(root);
+    let block_id = ids.named(&pkg.key());
+    let block = ids.block(&pkg.key());
+    let version = o.version_id.clone().unwrap_or_else(|| pkg.hash12());
+    let what = format!("version {version} of {block}");
+    // The checkout this is aimed at: the main checkout, or a side copy acting on itself only.
+    let (main_dir, main) = aimed_checkout(root, o.main.as_deref())?;
+    let main_ref = format!("refs/heads/{main}");
+    let old = git_s(root, &["rev-parse", "--verify", "--quiet", &main_ref]).map_err(|_| Outcome::no("bad-arguments", format!("this project has no branch `{main}` to fold into")))?;
+    let recorded: Option<Value> = crate::commons::git_show_pub(root, &old, CATALOG).and_then(|b| serde_json::from_slice(&b).ok());
+    // The record read with every block under its one name.
+    let cat = recorded.as_ref().map(|c| crate::commons_ids::canonical_store(c, &ids, "", crate::commons_ids::WHY).0).unwrap_or_default();
+    let place = Place { root, ids: &ids, main_dir: &main_dir, main: &main, old: &old, block: &block, cat };
+    if o.explain {
+        let t = o.trial.then(|| crate::commons_trial::Trial { package: &o.package, target: o.trial_target.clone(), runner: trial });
+        return explain(&place, &pkg, &version, t);
+    }
+    // 1. The proof first: the catalogue at the main branch names this very version for
+    //    the block (under its one name, or an alias an older record used).
+    let found = recorded.as_ref().and_then(|c| {
+        ids.entries(&c["local"], &block).into_iter().map(|(_, e)| e.clone()).find(|e| {
+            e["content_hash"].as_str() == Some(pkg.content_hash.as_str()) && e["version"].as_str() == Some(version.as_str()) && o.server_score.is_none_or(|s| e["score"]["stars"].as_f64() == Some(s))
+        })
+    });
+    if let Some(e) = found {
+        // The main-branch commit that holds it: a folded round's own fold, else (an
+        // import, whose round commit is the maker's) the commit that wrote its record,
+        // else the tip, which holds it too. Never null (E-12, fault A).
+        let rec = record_holder(root, &ids, &old, &block, &pkg.content_hash, &version);
+        let commit = e["round_commit"].as_str().filter(|c| is_ancestor(root, c, &old) == Some(true)).and_then(|c| holder(root, c, &old)).or(rec.clone()).unwrap_or_else(|| old.clone());
+        let proof = json!({
+            "block": block, "block_id": block_id, "version": version, "content_hash": pkg.content_hash, "source": e["source"], "main": main,
+            "commit": commit, "recorded": rec.unwrap_or_else(|| commit.clone()), "already_adopted": true,
+        });
+        return Ok((Outcome::Already(proof), format!("commons fold: {what} is already in {main} (at {}); nothing to do", short(&commit))));
+    }
+    // 1a. The same round, packed again (2026-11-26): the block's record is the very round
+    //     the package carries, so its id is recorded and no file is written.
+    if !o.over_local
+        && let Some(same) = same_round(&place, &pkg)
+    {
+        let lock = Lock::take(&main_dir, &version)?;
+        let wt = main_dir.join(FOLD_WORKTREE);
+        let job = Job { root, do_check: o.check, check, lock: &lock, wt: &wt, main_dir: &main_dir, main: &main, old: &old };
+        let res = undo_dead_fold(&main_dir).and_then(|()| record_same_round(&job, o, &pkg, &block, &block_id, &version, &what, &same));
+        remove_worktree(root, &wt);
+        drop(lock);
+        return res;
+    }
+    // 1b. Over the local copy: its guards, before anything is locked or written.
+    let taken = if o.over_local { Some(over_local_guards(&place, &pkg, o.shared, &what)?) } else { None };
+    // 2. One lock: the folds'.
+    let lock = Lock::take(&main_dir, &version)?;
+    let wt = main_dir.join(FOLD_WORKTREE);
+    let job = Job { root, do_check: o.check, check, lock: &lock, wt: &wt, main_dir: &main_dir, main: &main, old: &old };
+    let res = undo_dead_fold(&main_dir).and_then(|()| import_and_move(&job, o, &pkg, &block, &version, &what, taken.as_deref()));
+    remove_worktree(root, &wt);
+    drop(lock);
+    res
+}
+
+// ---------- the same round, packed again (2026-11-26) ----------
+
+/// A package that is the round this branch already holds for the block, only
+/// packed again (another area, an added original reference: Evani.App re-packs a
+/// folded round before it sends it, so Evani.app's live id is not the fold's).
+/// All three must hold, or it is `None` and the version is weighed as any other:
+/// the block's current record (`local`, not kept-local) names the package's round
+/// commit (`version.commit`); that commit is in the main branch's history; and
+/// every file of the package, read at that commit with the importer's own
+/// planner, is already the version's (`as-version`). Answers
+/// `{ round, round_commit, was: { version, content_hash } }`.
+fn same_round(p: &Place, pkg: &crate::commons::Package) -> Option<Value> {
+    let rc = pkg.manifest["version"]["commit"].as_str().filter(|c| c.len() == 40)?;
+    let e = &p.cat["local"][p.block];
+    let src = e["source"].as_str()?;
+    if !(src == "fold" || src == "import") || e["kept_local"].as_bool() == Some(true) || e["round_commit"].as_str() != Some(rc) {
+        return None;
+    }
+    if is_ancestor(p.root, rc, p.old) != Some(true) {
+        return None;
+    }
+    let states = crate::commons::file_states_at(p.root, rc, pkg).ok()?;
+    if states.is_empty() || states.iter().any(|s| s.state != "as-version") {
+        return None;
+    }
+    Some(json!({ "round": e["round"], "round_commit": rc, "was": { "version": e["version"], "content_hash": e["content_hash"] } }))
+}
+
+/// [`same_round`]'s record: the block's `local` entry keeps its round, round
+/// commit, source and score and takes the package's version id and content
+/// hash, with `repacked: { from, last, at }` (`from` the first id the round was
+/// recorded under, kept through every later re-pack; `last` the id just
+/// before; each `{ version, content_hash }`) (and
+/// Evani.app's stars, when `--server-score` gives them, as an import does). Nothing else
+/// changes: no code file, no `adopted`, no version history. One commit
+/// `Record: <block> round ... is version <id> (the same round packed again; ...)`
+/// through the folds' own lock, worktree, check and compare-and-swap.
+#[allow(clippy::too_many_arguments)]
+fn record_same_round(j: &Job, o: &PackageOpts, pkg: &crate::commons::Package, block: &str, block_id: &Value, version: &str, what: &str, same: &Value) -> Result<(Outcome, String), Outcome> {
+    let Job { wt, main, main_dir, .. } = *j;
+    j.open()?;
+    let when = o.when.clone().unwrap_or_else(|| crate::model_import::iso_utc(SystemTime::now()));
+    let cat_file = wt.join(CATALOG);
+    let mut cat: Value = std::fs::read_to_string(&cat_file).map_err(|e| error(format!("{CATALOG}: {e}"))).and_then(|t| serde_json::from_str(&t).map_err(|e| error(format!("{CATALOG}: {e}"))))?;
+    let ids = Ids::at(wt);
+    crate::commons_ids::retire_aliases(&mut cat, &ids, block, &when, crate::commons_ids::WHY);
+    let mut entry = cat["local"][block].clone();
+    if !entry.is_object() {
+        return Err(error(format!("{CATALOG} has no local record of {block} to record the version on")));
+    }
+    entry["version"] = json!(version);
+    entry["content_hash"] = json!(pkg.content_hash);
+    // `from` stays the first id the round was recorded under (the fold's), however often it is packed again;
+    // `last` is the id just before this one.
+    let first = if entry["repacked"]["from"].is_object() { entry["repacked"]["from"].clone() } else { same["was"].clone() };
+    entry["repacked"] = json!({ "from": first, "last": same["was"], "at": when });
+    // Evani.app's score of the version, when given, as a plain import records it (so running it again is `already`).
+    if let Some(s) = o.server_score {
+        if !entry["score"].is_object() {
+            entry["score"] = json!({});
+        }
+        entry["score"]["stars"] = json!(s);
+    }
+    cat["local"][block] = entry;
+    let text = serde_json::to_string_pretty(&cat).map_err(|e| error(e.to_string()))?;
+    std::fs::write(&cat_file, format!("{text}\n")).map_err(|e| error(format!("{}: {e}", cat_file.display())))?;
+    let rc = same["round_commit"].as_str().unwrap_or("");
+    let was = same["was"]["version"].as_str().unwrap_or("?");
+    let round = same["round"].as_str().map_or_else(|| format!("commit {}", short(rc)), str::to_string);
+    j.log(&format!(
+        "\n## Record: {block} round {round} is version {version} ({})\n\n- record: {block} is version {version} ({}), the same round as the recorded {was} (round commit {}), packed again; no file changed. Written by `cargo xtask commons fold --package`.\n",
+        when.get(..10).unwrap_or(&when),
+        pkg.content_hash,
+        short(rc),
+    ))?;
+    git_ok(wt, &["add", "--", CATALOG, DECISIONS])?;
+    let msg = format!("Record: {block} round {round} is version {version} (the same round packed again; was {was}; cargo xtask commons fold --package)");
+    let new = j.commit(what, "the record alone changed: fix the main branch's check first", &msg)?;
+    let (files, on_main) = j.land(&new, what)?;
+    let proof = json!({
+        "block": block, "block_id": block_id, "version": version, "content_hash": pkg.content_hash, "source": cat["local"][block]["source"],
+        "same_round": true, "round": same["round"], "round_commit": rc, "was": same["was"],
+        "main": main, "commit": new, "recorded": new, "checkout": slash(main_dir),
+        "written": 0, "merged": [], "files": files, "checked": o.check,
+        "main_checkout": checkout_words(on_main),
+    });
+    let text = format!("commons fold: {what} is the same round as the recorded {was}, packed again: recorded on {main} at {}; no code file written{}", short(&new), check_words(o.check));
+    Ok((Outcome::Done(proof), text))
+}
+
+// ---------- why it does or doesn't adopt (E-12) ----------
+
+/// Where a downloaded version is weighed: the main branch at its tip.
+struct Place<'a> {
+    root: &'a Path,
+    ids: &'a Ids,
+    main_dir: &'a Path,
+    main: &'a str,
+    old: &'a str,
+    block: &'a str,
+    /// `catalog/procedural/commons.json` at the tip (Null when there is none).
+    cat: Value,
+}
+
+/// The folders whose `.rs` files are one block's own: the procedural library's
+/// sources and the dev scene's (one file per asset). Every other path a package
+/// may carry (an engine crate's file, a shader, a Cargo.toml, the library's
+/// catalogue) is shared by its nature.
+const OWN_FOLDERS: &[&str] = &["crates/evani-procedural-lib/src/", "examples/proc-field/kits/evani-kit-proc-field/src/"];
+/// Files that hold a crate together, whatever folder they are in.
+const STRUCTURAL: &[&str] = &["Cargo.toml", "lib.rs", "mod.rs", "main.rs", "build.rs"];
+/// At most this many users are named per file.
+const MAX_USERS: usize = 20;
+
+fn file_name(path: &str) -> &str {
+    path.rsplit('/').next().unwrap_or(path)
+}
+
+/// `git grep -l` at a commit: the matching paths (without the `<commit>:` prefix).
+fn grep_at(root: &Path, commit: &str, pattern: &str, spec: &str) -> Vec<String> {
+    match git_run(root, &["grep", "-l", "-E", pattern, commit, "--", spec]) {
+        Ok((true, out, _)) => out.lines().map(|l| l.strip_prefix(&format!("{commit}:")).unwrap_or(l).to_string()).collect(),
+        _ => vec![],
+    }
+}
+
+/// Who else uses a file at the main branch's tip (E-12): other blocks the
+/// project's record or the main line's Fold/Import commits name for it, the
+/// crates that depend on the engine crate it is in, the library files that call
+/// into it, and whether it holds a crate together. Empty: it is this block's own.
+fn users(p: &Place, path: &str) -> Vec<Value> {
+    let mut out = vec![];
+    let name = file_name(path);
+    if STRUCTURAL.contains(&name) || path.starts_with("catalog/") {
+        out.push(json!({ "kind": "structural", "name": path, "why": "it holds a crate or the library together, so every block in it uses it" }));
+    }
+    // Other blocks: the importer's records (current and history), then the main line's generated commits.
+    let mut blocks = std::collections::BTreeSet::new();
+    let lists = |v: &Value| v["files"].as_array().is_some_and(|f| f.iter().any(|x| x.as_str() == Some(path)));
+    if let Some(a) = p.cat["adopted"].as_object() {
+        blocks.extend(a.iter().filter(|(k, v)| !p.ids.same(k, p.block) && lists(v)).map(|(k, _)| k.clone()));
+    }
+    if let Some(vs) = p.cat["versions"].as_object() {
+        for (k, v) in vs.iter().filter(|(k, _)| !p.ids.same(k, p.block)) {
+            if v["history"].as_array().is_some_and(|h| h.iter().any(|e| lists(&e["adopted"]) || lists(e))) {
+                blocks.insert(k.clone());
+            }
+        }
+    }
+    if let Ok((true, log, _)) = git_run(p.root, &["log", "--format=%s", p.old, "--", path]) {
+        for s in log.lines() {
+            let b = s.strip_prefix("Fold: ").or_else(|| s.strip_prefix("Import: ")).and_then(|r| r.split_whitespace().next());
+            if let Some(b) = b.filter(|b| b.contains('@') && !p.ids.same(b, p.block)) {
+                blocks.insert(p.ids.block(b));
+            }
+        }
+    }
+    out.extend(blocks.into_iter().map(|b| json!({ "kind": "block", "name": b, "why": "its record or a fold of it changed this file" })));
+    match OWN_FOLDERS.iter().find(|f| path.strip_prefix(**f).is_some_and(|rest| !rest.contains('/'))) {
+        Some(folder) if !STRUCTURAL.contains(&name) => {
+            // A block's own file: shared only when another file of the library calls into it.
+            if let Some(stem) = name.strip_suffix(".rs") {
+                let calls = grep_at(p.root, p.old, &format!("(^|[^A-Za-z0-9_]){stem}::"), folder);
+                out.extend(
+                    calls
+                        .into_iter()
+                        .filter(|f| f != path && !STRUCTURAL.contains(&file_name(f)))
+                        .map(|f| json!({ "kind": "file", "name": f, "why": format!("it calls into {name}") })),
+                );
+            }
+        }
+        Some(_) => {}
+        None => {
+            // An engine crate's file (a shader, a module): the crate is everyone's who depends on it.
+            let mut parts = path.split('/');
+            let krate = match (parts.next(), parts.next()) {
+                (Some("crates"), Some(c)) => Some(c.to_string()),
+                _ => None,
+            };
+            let mut named = false;
+            if let Some(c) = krate.as_deref() {
+                let own_toml = format!("crates/{c}/Cargo.toml");
+                for t in grep_at(p.root, p.old, &format!("^[[:space:]]*{c}[[:space:]]*(=|\\.)"), "*Cargo.toml").into_iter().filter(|t| *t != own_toml && t != "Cargo.toml") {
+                    let dir = t.strip_suffix("/Cargo.toml").unwrap_or(&t).to_string();
+                    out.push(json!({ "kind": "crate", "name": dir, "why": format!("it depends on {c}") }));
+                    named = true;
+                }
+            }
+            if !named && out.is_empty() {
+                let c = krate.unwrap_or_else(|| path.split('/').take(2).collect::<Vec<_>>().join("/"));
+                out.push(json!({ "kind": "crate", "name": c, "why": "an engine file outside the block's own folders" }));
+            }
+        }
+    }
+    out.truncate(MAX_USERS);
+    out
+}
+
+/// The last main-line commit that touched a file: `{commit, at, subject}`, or Null.
+fn last_commit(p: &Place, path: &str) -> Value {
+    match git_run(p.root, &["log", "-1", "--format=%H%x1f%cI%x1f%s", p.old, "--", path]) {
+        Ok((true, out, _)) if !out.is_empty() => {
+            let mut f = out.splitn(3, '\u{1f}');
+            json!({ "commit": f.next(), "at": f.next(), "subject": f.next() })
+        }
+        _ => Value::Null,
+    }
+}
+
+/// The main checkout's uncommitted paths, when it is on the main branch (else none:
+/// its files are not the main branch's).
+fn dirty_on_main(p: &Place) -> Result<Vec<String>, Outcome> {
+    let on_main = git_run(p.main_dir, &["symbolic-ref", "--quiet", "--short", "HEAD"])?.1 == p.main;
+    if on_main { uncommitted(p.main_dir) } else { Ok(vec![]) }
+}
+
+fn is_dirty(dirty: &[String], path: &str) -> bool {
+    dirty.iter().any(|d| d == path || (d.ends_with('/') && path.starts_with(d.as_str())))
+}
+
+/// What `--over-local` replaces: the files whose own copy is neither the
+/// version's base nor the version (a conflict, or a clean merge it doesn't make).
+fn replaces(state: &str) -> bool {
+    state == "conflict" || state == "merges"
+}
+
+fn file_states(p: &Place, pkg: &crate::commons::Package) -> Result<Vec<crate::commons::FileState>, Outcome> {
+    crate::commons::file_states_at(p.root, p.old, pkg).map_err(|w| Outcome::from_words(Cmd::Import, &w))
+}
+
+/// `commons fold --package <folder> --explain`: why the version would or
+/// wouldn't adopt into the main branch, file by file. Read only.
+fn explain(p: &Place, pkg: &crate::commons::Package, version: &str, trial: Option<crate::commons_trial::Trial>) -> Result<(Outcome, String), Outcome> {
+    let states = file_states(p, pkg)?;
+    let dirty = dirty_on_main(p)?;
+    let engine = pkg.manifest["engine"]["commit"].as_str().unwrap_or("").to_string();
+    let known = !engine.is_empty() && git_s(p.root, &["rev-parse", "--verify", "--quiet", &format!("{engine}^{{commit}}")]).is_ok();
+    let on_main_line = known && is_ancestor(p.root, &engine, p.old) == Some(true);
+    let (mut files, mut conflicts, mut merges, mut shared, mut blocked) = (vec![], vec![], vec![], vec![], vec![]);
+    for s in &states {
+        let users = users(p, &s.path);
+        let last = last_commit(p, &s.path);
+        let unsaved = is_dirty(&dirty, &s.path);
+        if s.state == "conflict" {
+            conflicts.push(s.path.clone());
+        }
+        if s.state == "merges" {
+            merges.push(s.path.clone());
+        }
+        if replaces(s.state) && !users.is_empty() {
+            shared.push(s.path.clone());
+        }
+        if unsaved {
+            blocked.push(s.path.clone());
+        }
+        files.push(json!({
+            "path": s.path, "state": s.state, "why": s.why,
+            "committed": !last.is_null(), "uncommitted": unsaved, "last_commit": last,
+            "owned": users.is_empty(), "shared_with": users,
+        }));
+    }
+    let e = &p.cat["local"][p.block];
+    let already = e["content_hash"].as_str() == Some(pkg.content_hash.as_str()) && e["version"].as_str() == Some(version);
+    let replaced: Vec<&String> = conflicts.iter().chain(merges.iter()).collect();
+    // The same round as the block's record, packed again: a plain adopt records its id and writes no file.
+    let same = if already { None } else { same_round(p, pkg) };
+    let words = if already {
+        format!("{} {version} is already this project's local version; nothing to adopt", p.block)
+    } else if let Some(s) = &same {
+        format!(
+            "{} {version} is the same round as the recorded {} (round commit {}), packed again: a plain adopt records its id on {} and writes no file",
+            p.block,
+            s["was"]["version"].as_str().unwrap_or("?"),
+            short(s["round_commit"].as_str().unwrap_or("")),
+            p.main
+        )
+    } else if conflicts.is_empty() {
+        format!("{} {version} adopts into {} as it is ({} file(s); {} merged with this project's own changes)", p.block, p.main, states.len(), merges.len())
+    } else {
+        format!(
+            "{} {version} does not adopt into {}: this project's own copy of {} differs where the version changes it (the version was made on engine {}). --over-local would take the version over {} file(s){}{}",
+            p.block,
+            p.main,
+            conflicts.join(", "),
+            short(&engine),
+            replaced.len(),
+            if shared.is_empty() { String::new() } else { format!("; {} of them other blocks or crates use, so it needs --shared", shared.len()) },
+            if blocked.is_empty() { String::new() } else { format!("; refused while {} has uncommitted changes", blocked.join(", ")) },
+        )
+    };
+    // What taking it over this copy would break: read from git (static), then, with --trial, built.
+    let over = crate::commons::over_local_files_at(p.root, p.old, pkg).map_err(|w| Outcome::from_words(Cmd::Import, &w))?;
+    let ctx = crate::commons_breaks::Ctx { root: p.root, tip: p.old, ids: p.ids, block: p.block };
+    let found = crate::commons_breaks::find(&ctx, &over);
+    let mut breaks: Vec<Value> = found.breaks.iter().map(crate::commons_breaks::Break::to_json).collect();
+    let tried = trial.map(|t| {
+        let (v, b) = crate::commons_trial::run(p.root, p.old, &t);
+        breaks.extend(b.iter().map(crate::commons_breaks::Break::to_json));
+        v
+    });
+    let break_words = crate::commons_breaks::words(&breaks, tried.as_ref());
+    let proof = json!({
+        "explain": true, "block": p.block, "version": version, "content_hash": pkg.content_hash,
+        "main": p.main, "at": p.old, "checkout": slash(p.main_dir),
+        "already_adopted": already, "adoptable": conflicts.is_empty() || same.is_some(), "same_round": same,
+        "engine": { "package_commit": engine, "known_here": known, "on_main_line": on_main_line },
+        "files": files, "conflicts": conflicts, "merges": merges, "shared": shared, "uncommitted": blocked,
+        "over_local": {
+            "replaces": replaced, "needs_shared": !shared.is_empty(), "blocked_by_uncommitted": !blocked.is_empty(),
+            "possible": !replaced.is_empty() && blocked.is_empty(), "replaced_commit": p.old,
+            "breaks": breaks, "clean": breaks.is_empty(), "checked": if tried.is_some() { "static+trial" } else { "static" },
+            "words": break_words, "history": found.history, "trial": tried,
+        },
+        "words": words,
+    });
+    Ok((Outcome::Done(proof), format!("commons fold --explain: {words}")))
+}
+
+/// `--over-local`'s guards, before the lock: no file of the package has
+/// uncommitted changes in the main checkout, and a replaced copy that other
+/// blocks or crates use is replaced only with `--shared`. Answers what it will
+/// replace: `{path, state, last_commit, shared_with}` per file.
+fn over_local_guards(p: &Place, pkg: &crate::commons::Package, shared_ok: bool, what: &str) -> Result<Vec<Value>, Outcome> {
+    let states = file_states(p, pkg)?;
+    let dirty = dirty_on_main(p)?;
+    let unsaved: Vec<&str> = states.iter().map(|s| s.path.as_str()).filter(|f| is_dirty(&dirty, f)).collect();
+    if !unsaved.is_empty() {
+        return Err(Outcome::no(
+            "local-uncommitted",
+            format!("{what} can't be taken over this project's copy: {} has uncommitted changes in the main checkout. Commit them or put them aside first, so the copy it replaces can be brought back from git. Nothing was changed", unsaved.join(", ")),
+        ));
+    }
+    let mut out = vec![];
+    let mut refuse = vec![];
+    for s in states.iter().filter(|s| replaces(s.state)) {
+        let users = users(p, &s.path);
+        if !users.is_empty() && !shared_ok {
+            let names: Vec<&str> = users.iter().filter_map(|u| u["name"].as_str()).collect();
+            refuse.push(format!("{} (also used by {})", s.path, names.join(", ")));
+        }
+        out.push(json!({ "path": s.path, "state": s.state, "why": s.why, "last_commit": last_commit(p, &s.path), "shared_with": users }));
+    }
+    if !refuse.is_empty() {
+        return Err(Outcome::no(
+            "shared-file",
+            format!("{what} would replace this project's own copy of a file other blocks or crates use: {}. Nothing was changed. Taking it over could change those too: --explain lists them; pass --shared to take it over anyway", refuse.join("; ")),
+        ));
+    }
+    Ok(out)
+}
+
+fn import_and_move(j: &Job, o: &PackageOpts, pkg: &crate::commons::Package, block: &str, version: &str, what: &str, taken: Option<&[Value]>) -> Result<(Outcome, String), Outcome> {
+    let Job { wt, main_dir, main, old, .. } = *j;
+    j.open()?;
+    // 3. The import, in the fold's worktree: every file planned first, a conflict and nothing is written.
+    let when = o.when.clone().unwrap_or_else(|| crate::model_import::iso_utc(SystemTime::now()));
+    let over = taken.is_some();
+    let io = crate::commons::ImportOpts { root: wt.to_path_buf(), dry_run: false, server_score: o.server_score, version_id: o.version_id.clone(), check: false, when: Some(when.clone()), over_local: over };
+    let hint = if over { String::new() } else { format!(" `cargo xtask commons fold --package {} --explain` says why, file by file; `--over-local` takes the version over this copy", o.package.display()) };
+    let r = crate::commons::import(&o.package, &io, &|_: &Path| 0).map_err(|words| Outcome::from_words(Cmd::Import, &format!("{words} (the project's copy is {main}'s).{hint}")))?;
+    let stars = o.server_score.or(pkg.score()).map_or("?".to_string(), |s| format!("{s}"));
+    let engine = pkg.manifest["engine"]["commit"].as_str().map_or("?", short).to_string();
+    let replaced_line = if over && !r.taken.is_empty() {
+        format!(
+            " It replaced this project's own copy of {} (as it was at {}: `git checkout {} -- <file>` brings a copy back).",
+            r.taken.join(", "),
+            short(old),
+            short(old)
+        )
+    } else {
+        String::new()
+    };
+    j.log(&format!(
+        "\n## Import{}: {block} version {version}, {stars} stars ({})\n\n- import: {block} version {version}, score {stars} ({}, made on engine {engine}; {} file(s) written, {} merged with this project's own changes).{replaced_line} Written by `cargo xtask commons fold --package{}`.\n",
+        if over { " over the local copy" } else { "" },
+        when.get(..10).unwrap_or(&when),
+        pkg.content_hash,
+        r.written.len(),
+        r.merged.len(),
+        if over { " --over-local" } else { "" },
+    ))?;
+    // What the import wrote, by name (never the earlier copies it keeps under `.evani` for a rollback).
+    let mut add = vec!["add", "-A", "--", "catalog/procedural", DECISIONS];
+    add.extend(r.written.iter().map(String::as_str));
+    git_ok(wt, &add)?;
+    let fix = "the version does not pass this project's check on this engine: update the engine, or leave the version out";
+    let msg = if over {
+        format!("Import over the local copy: {block} version {version}, {stars} stars (replaces {} from {}; cargo xtask commons fold --package --over-local)", if r.taken.is_empty() { "nothing".to_string() } else { r.taken.join(", ") }, short(old))
+    } else {
+        format!("Import: {block} version {version}, {stars} stars (cargo xtask commons fold --package)")
+    };
+    let new = j.commit(what, fix, &msg)?;
+    let (files, on_main) = j.land(&new, what)?;
+    // The earlier copies belong to the project, not to the fold's worktree.
+    let kept = Path::new(".evani").join("commons").join("registry").join(block).join(version);
+    let (from, to) = (wt.join(&kept), main_dir.join(&kept));
+    if from.is_dir() && !to.exists() {
+        if let Some(d) = to.parent() {
+            let _ = std::fs::create_dir_all(d);
+        }
+        let _ = std::fs::rename(&from, &to);
+    }
+    let mut proof = json!({
+        "block": block, "version": version, "content_hash": pkg.content_hash, "source": "import",
+        "main": main, "commit": new, "recorded": new, "checkout": slash(main_dir),
+        "written": r.written.len(), "merged": r.merged, "files": files, "checked": o.check,
+        "main_checkout": checkout_words(on_main),
+    });
+    if let Some(t) = taken {
+        proof["over_local"] = json!(true);
+        proof["replaced"] = json!(old);
+        proof["taken"] = json!(t);
+        proof["engine"] = json!(pkg.manifest["engine"]["commit"]);
+    }
+    let text = format!(
+        "commons fold: {what} imported into {main} at {}{}; {} file(s) written, {files} changed{}",
+        short(&new),
+        if over { format!(" over the local copy (replaced from {})", short(old)) } else { String::new() },
+        r.written.len(),
+        check_words(o.check)
+    );
+    Ok((Outcome::Done(proof), text))
+}
+
+// ---------- one name per block: the records' migration ----------
+
+pub const MIGRATE_USAGE: &str = "commons ids migrate [--dry-run] [--main <branch>] [--no-check] [--json]  |  commons ids --resolve <asset or block> [--json]";
+
+pub struct MigrateOpts {
+    pub root: PathBuf,
+    pub main: Option<String>,
+    pub dry_run: bool,
+    pub check: bool,
+    /// The migration's time (tests pin it; default: now).
+    pub when: Option<String>,
+}
+
+/// `cargo xtask commons ids migrate`: the main branch's record
+/// (`catalog/procedural/commons.json`) brought to one name per block
+/// ([`crate::commons_ids::canonical_store`]): every block under its long id, a
+/// block recorded under both of its names keeping its better-ranked record as
+/// current and the other, whole, in `merged`. `--dry-run` only says what it
+/// would change. A real run is a fold's: the folds' one lock, their worktree at
+/// the main branch, one commit, the branch moved by compare-and-swap. Run twice,
+/// it answers `already`.
+pub fn migrate(o: &MigrateOpts, check: &dyn Fn(&Path) -> i32) -> (Outcome, String) {
+    match migrate_inner(o, check) {
+        Ok(done) => done,
+        Err(no) => (no, String::new()),
+    }
+}
+
+fn migration_of(root: &Path, at: &str, when: &str) -> Result<(Value, Value, Vec<Value>), Outcome> {
+    let before: Value = match crate::commons::git_show_pub(root, at, CATALOG) {
+        Some(b) => serde_json::from_slice(&b).map_err(|e| error(format!("{CATALOG} at {}: {e}", short(at))))?,
+        None => Value::Null,
+    };
+    let ids = Ids::at_commit(root, at);
+    let (after, changes) = crate::commons_ids::canonical_store(&before, &ids, when, crate::commons_ids::WHY);
+    Ok((before, after, changes))
+}
+
+fn change_words(changes: &[Value]) -> String {
+    changes
+        .iter()
+        .map(|c| match c["action"].as_str() {
+            Some("renamed") => format!("{} {} -> {} ({})", c["table"].as_str().unwrap_or("?"), c["from"].as_str().unwrap_or("?"), c["to"].as_str().unwrap_or("?"), c["version"].as_str().unwrap_or("-")),
+            _ => format!(
+                "{} {} ({}) merged into {} (current {})",
+                c["table"].as_str().unwrap_or("?"),
+                c["from"].as_str().unwrap_or("?"),
+                c["version"].as_str().unwrap_or("-"),
+                c["into"].as_str().unwrap_or("?"),
+                c["current"].as_str().unwrap_or("-")
+            ),
+        })
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+fn migrate_inner(o: &MigrateOpts, check: &dyn Fn(&Path) -> i32) -> Result<(Outcome, String), Outcome> {
+    let root = &o.root;
+    let (main_dir, main) = main_checkout(root, o.main.as_deref())?;
+    let main_ref = format!("refs/heads/{main}");
+    let tip = || git_s(root, &["rev-parse", "--verify", "--quiet", &main_ref]).map_err(|_| Outcome::no("bad-arguments", format!("this project has no branch `{main}`")));
+    let when = o.when.clone().unwrap_or_else(|| crate::model_import::iso_utc(SystemTime::now()));
+    let first = tip()?;
+    let (before, after, changes) = migration_of(root, &first, &when)?;
+    let keys = |v: &Value| v["local"].as_object().map(|m| m.keys().cloned().collect::<Vec<_>>()).unwrap_or_default();
+    if changes.is_empty() {
+        let proof = json!({ "main": main, "at": first, "changes": [], "dry_run": o.dry_run, "local": keys(&before) });
+        return Ok((Outcome::Already(proof), format!("commons ids migrate: {main}'s record has one name per block already; nothing to do")));
+    }
+    if o.dry_run {
+        let proof = json!({ "main": main, "at": first, "changes": changes, "dry_run": true, "before": { "local": keys(&before) }, "after": { "local": keys(&after), "merged": after["merged"] } });
+        return Ok((Outcome::Done(proof), format!("commons ids migrate --dry-run: {} change(s) at {} ({}); nothing written", changes.len(), short(&first), change_words(&changes))));
+    }
+    let lock = Lock::take(&main_dir, "records-migration")?;
+    let wt = main_dir.join(FOLD_WORKTREE);
+    let res = undo_dead_fold(&main_dir).and_then(|()| {
+        // The branch as it is now, under the lock: what is migrated.
+        let old = tip()?;
+        let (_, after, changes) = migration_of(root, &old, &when)?;
+        let job = Job { root, do_check: o.check, check, lock: &lock, wt: &wt, main_dir: &main_dir, main: &main, old: &old };
+        if changes.is_empty() {
+            return Ok((Outcome::Already(json!({ "main": main, "at": old, "changes": [] })), format!("commons ids migrate: {main}'s record has one name per block already; nothing to do")));
+        }
+        job.open()?;
+        let text = serde_json::to_string_pretty(&after).map_err(|e| error(e.to_string()))?;
+        let file = wt.join(CATALOG);
+        std::fs::write(&file, format!("{text}\n")).map_err(|e| error(format!("{}: {e}", file.display())))?;
+        let words = change_words(&changes);
+        job.log(&format!(
+            "\n## Records: one name per block ({})\n\n- records: {words}. A catalogue material's block is recorded under its long catalogue id; its short library id is an alias. A block recorded under both keeps its better-scored record as current; the other is kept whole in `merged`. Written by `cargo xtask commons ids migrate`.\n",
+            when.get(..10).unwrap_or(&when)
+        ))?;
+        git_ok(&wt, &["add", "--", CATALOG, DECISIONS])?;
+        let new = job.commit("the records' migration", "the migration changes only catalog/procedural/commons.json and DECISIONS.md: fix the main branch's check first", "Records: one name per block (cargo xtask commons ids migrate)")?;
+        let (files, on_main) = job.land(&new, "the records' migration")?;
+        let proof = json!({
+            "main": main, "commit": new, "replaced": old, "changes": changes, "dry_run": false, "files": files,
+            "checked": o.check, "main_checkout": checkout_words(on_main), "local": keys(&after),
+        });
+        Ok((Outcome::Done(proof), format!("commons ids migrate: {} change(s) recorded on {main} at {} ({words}){}", changes.len(), short(&new), check_words(o.check))))
+    });
+    remove_worktree(root, &wt);
+    drop(lock);
+    res
+}
+
+/// `cargo xtask commons ids ...`: the answer and the words for a person.
+pub fn run_ids(root: &Path, rest: &[String]) -> (Outcome, String) {
+    let has = |k: &str| rest.iter().any(|a| a == k);
+    let opt = |k: &str| rest.iter().position(|a| a == k).and_then(|i| rest.get(i + 1)).filter(|v| !v.starts_with("--")).cloned();
+    if let Some(given) = opt("--resolve") {
+        let v = Ids::at(root).resolve(&given);
+        let text = format!("commons ids: {given} is {} (library feature {})", v["canonical"].as_str().unwrap_or(&given), v["feature"].as_str().unwrap_or(&given));
+        return (Outcome::Done(v), text);
+    }
+    if rest.first().map(String::as_str) == Some("migrate") {
+        let o = MigrateOpts { root: root.to_path_buf(), main: opt("--main"), dry_run: has("--dry-run"), check: !has("--no-check"), when: None };
+        return migrate(&o, &crate::commons::run_check);
+    }
+    (Outcome::no("bad-arguments", format!("usage: cargo xtask {MIGRATE_USAGE}")), String::new())
+}
+
+/// The first argument that is an option this command doesn't know: `valued`
+/// take the next argument as their value, `bare` stand alone.
+pub(crate) fn unknown_flag(rest: &[String], valued: &[&str], bare: &[&str]) -> Option<String> {
+    let mut skip = false;
+    for a in rest {
+        if skip {
+            skip = false;
+            continue;
+        }
+        if valued.contains(&a.as_str()) {
+            skip = true;
+        } else if a.starts_with("--") && !bare.contains(&a.as_str()) {
+            return Some(a.clone());
+        }
+    }
+    None
+}
+
+/// `cargo xtask commons fold ...`: the answer and the words for a person.
+pub fn run(root: &Path, rest: &[String]) -> (Outcome, String) {
+    let has = |k: &str| rest.iter().any(|a| a == k);
+    let opt = |k: &str| rest.iter().position(|a| a == k).and_then(|i| rest.get(i + 1)).filter(|v| !v.starts_with("--")).cloned();
+    let usage = || (Outcome::no("bad-arguments", format!("usage: cargo xtask {USAGE}")), String::new());
+    // An option this command doesn't know is never ignored (a typo of --over-local would otherwise be a plain adopt).
+    if let Some(f) = unknown_flag(rest, &["--round", "--package", "--server-score", "--version-id", "--main", "--trial-target"], &["--explain", "--over-local", "--shared", "--trial", "--no-check", "--json"]) {
+        return (Outcome::no("unknown-flag", format!("commons fold doesn't know the option {f}: usage: cargo xtask {USAGE}")), String::new());
+    }
+    match (opt("--round"), opt("--package")) {
+        (Some(_), None) if has("--explain") || has("--over-local") || has("--shared") || has("--trial") => {
+            (Outcome::no("bad-arguments", "--explain, --over-local, --shared and --trial are for a downloaded version (--package), not a round"), String::new())
+        }
+        (Some(bundle), None) => {
+            let o = FoldOpts { root: root.to_path_buf(), bundle: PathBuf::from(bundle), main: opt("--main"), check: !has("--no-check"), when: None, render_app: None };
+            fold(&o, &crate::commons::run_check)
+        }
+        (None, Some(package)) => {
+            let server_score = match opt("--server-score").map(|s| crate::commons::parse_score(&s)).transpose() {
+                Ok(s) => s,
+                Err(e) => return (Outcome::from_words(Cmd::Import, &e), String::new()),
+            };
+            if has("--shared") && !has("--over-local") {
+                return (Outcome::no("bad-arguments", "--shared only goes with --over-local"), String::new());
+            }
+            let o = PackageOpts {
+                main: opt("--main"),
+                check: !has("--no-check"),
+                server_score,
+                version_id: opt("--version-id"),
+                explain: has("--explain"),
+                over_local: has("--over-local"),
+                shared: has("--shared"),
+                trial: has("--trial"),
+                trial_target: opt("--trial-target").map(PathBuf::from),
+                ..PackageOpts::new(root.to_path_buf(), PathBuf::from(package))
+            };
+            fold_package(&o, &crate::commons::run_check)
+        }
+        _ => usage(),
+    }
+}

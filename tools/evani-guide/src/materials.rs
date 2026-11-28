@@ -109,9 +109,27 @@ pub const RECIPES: [(&str, Route); 29] = [
 /// variants draw as the recipe's stand-in).
 pub const PARTS: [(&str, &str, u8); 2] = [("wood-layouts", "wood", 4), ("organic-food", "organic", 5)];
 
-/// The part `name` (`PARTS`).
+/// The part `name` (`PARTS`, or a recipe piece that is a part of its own:
+/// evani-material-recipes `shader::ALL_PIECES`, its first variant).
 pub fn part(name: &str) -> Option<(&'static str, &'static str, u8)> {
-    PARTS.iter().find(|(n, _, _)| *n == name).copied()
+    PARTS.iter().find(|(n, _, _)| *n == name).copied().or_else(|| piece_part(name, &evani_material_recipes::shader::ALL_PIECES))
+}
+
+/// The piece among `pieces` that is the part `name`, as a [`PARTS`] row.
+fn piece_part(name: &str, pieces: &[evani_material_recipes::shader::PieceSrc]) -> Option<(&'static str, &'static str, u8)> {
+    let p = pieces.iter().find(|p| p.part == Some(name))?;
+    Some((p.part?, recipe_of_code(p.code)?, *p.variants.first()?))
+}
+
+/// Every part's name: [`PARTS`] and the pieces that are parts.
+pub fn part_names() -> Vec<&'static str> {
+    PARTS.iter().map(|(n, _, _)| *n).chain(evani_material_recipes::shader::ALL_PIECES.iter().filter_map(|p| p.part)).collect()
+}
+
+/// The part a block of recipe `code` and variant `variant` needs because a
+/// piece that is a part of its own draws that variant (`None` otherwise).
+fn piece_part_of(code: u8, variant: u8, pieces: &[evani_material_recipes::shader::PieceSrc]) -> Option<&'static str> {
+    pieces.iter().find(|p| p.code == code && p.variants.contains(&variant)).and_then(|p| p.part)
 }
 
 /// The cut-out (batch 3 B3-P2), listed in `[materials] recipes` like a part:
@@ -215,7 +233,7 @@ impl Listed {
                 format!(
                     "Use one of: {} (or a part: {}, or `{CUTOUT}`, `{BLEND}`, `{REFRACTION}`). Fix the name in the `recipes` list of apps/<game>/evani.toml.",
                     RECIPES.map(|(n, _)| n).join(", "),
-                    PARTS.map(|(n, _, _)| n).join(", ")
+                    part_names().join(", ")
                 ),
             ));
         }
@@ -443,6 +461,10 @@ pub fn model_problems(file: &str, doc: &Value, listed: &Listed, cat: Option<&Cat
                             if let Some((p, _, _)) = PARTS.iter().find(|(_, of, from)| *of == name && f.variant >= *from && !cut) {
                                 need_parts.insert(p);
                             }
+                            // A recipe piece that is a part of its own (a new stone paint).
+                            if let Some(p) = piece_part_of(f.recipe, f.variant, &evani_material_recipes::shader::ALL_PIECES) {
+                                need_parts.insert(p);
+                            }
                             for (i, c) in CONDITIONS.iter().enumerate() {
                                 if f.cond_amounts[i] > 0 {
                                     need_conds.insert(c);
@@ -513,7 +535,7 @@ pub fn model_problems(file: &str, doc: &Value, listed: &Listed, cat: Option<&Cat
         if !listed.recipes.iter().any(|r| r == p) {
             out.push((
                 Severity::Error,
-                format!("`{file}` has materials drawn by the `{p}` part but evani.toml `[materials] recipes` doesn't list `{p}`, so the game would draw them as plain planks"),
+                format!("`{file}` has materials drawn by the `{p}` part but evani.toml `[materials] recipes` doesn't list `{p}`, so the game would draw them with its recipe's plain stand-in (wood: planks)"),
                 format!("Add \"{p}\" to `recipes` under [materials] in apps/<game>/evani.toml (it implies its recipe), or convert the model with a map that gives those materials a row without the part."),
             ));
         }
@@ -842,6 +864,23 @@ mod tests {
         assert!(p[0].1.contains("wood"));
         // A model with no catalogue materials is untouched.
         assert!(model_problems("a.glb", &serde_json::json!({"materials":[{"name":"x"}]}), &Listed::default(), Some(&cat)).is_empty());
+    }
+
+    /// A recipe piece that is a part of its own (a stone paint added after
+    /// 2026-11-24) is listed like a part and needed by the variants it draws;
+    /// the pieces that come with their recipe need nothing.
+    #[test]
+    fn a_piece_part_is_a_part() {
+        use evani_material_recipes::shader::{ALL_PIECES, PieceSrc};
+        let extra = PieceSrc { code: 6, id: 3, name: "broken", variants: &[12], part: Some("stone-broken"), wgsl: "" };
+        let pieces: Vec<PieceSrc> = ALL_PIECES.iter().copied().chain([extra]).collect();
+        assert_eq!(piece_part("stone-broken", &pieces), Some(("stone-broken", "stone", 12)));
+        assert_eq!(piece_part_of(6, 12, &pieces), Some("stone-broken"));
+        assert_eq!(piece_part_of(6, 9, &pieces), None, "crystalline comes with stone");
+        assert_eq!(piece_part_of(6, 11, &pieces), None, "water-worn comes with stone");
+        assert_eq!(piece_part_of(6, 0, &pieces), None);
+        assert_eq!(piece_part("stone-crystalline", &ALL_PIECES), None, "no part of its own");
+        assert!(part_names().starts_with(&["wood-layouts", "organic-food"]));
     }
 
     #[test]

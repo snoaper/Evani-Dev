@@ -62,8 +62,8 @@ pub fn js_err(e: JsValue) -> String {
 static PANIC_HOOK: Once = Once::new();
 
 /// Install the panic hook: console message with stack (console_error_panic_hook)
-/// plus the panic text in the overlay element, so a crash is visible on the
-/// page rather than a frozen frame. Idempotent.
+/// plus the reason screen ("The game stopped", [`crate::stop`]) with the panic
+/// text as its details line, so a crash is never a frozen frame. Idempotent.
 pub fn init() {
     PANIC_HOOK.call_once(|| {
         std::panic::set_hook(Box::new(|info| {
@@ -73,6 +73,7 @@ pub fn init() {
                 el.set_text_content(Some(&msg));
                 let _ = el.set_attribute("style", &overlay_style(true, true));
             }
+            show_stop(&crate::stop::Why::Crashed.stop(info.to_string()));
         }));
     });
 }
@@ -101,44 +102,103 @@ pub(crate) fn overlay_element() -> Option<web_sys::Element> {
     Some(el)
 }
 
-/// Show a full-screen message (e.g. "WebGPU is not available") instead of a
-/// blank page. Safe to call more than once; the latest message wins.
+/// Show a full-screen message (title and body) instead of a blank page:
+/// the reason screen of [`show_stop`], with a Try again button.
 pub fn show_message(title: &str, body: &str) {
-    set_engine_status(false, Some(title));
-    let Some(doc) = web_sys::window().and_then(|w| w.document()) else {
-        console_log(true, title);
+    let title: &'static str = match title {
+        crate::stop::NO_WEBGPU_TITLE => crate::stop::NO_WEBGPU_TITLE,
+        crate::stop::INSECURE_TITLE => crate::stop::INSECURE_TITLE,
+        _ => "The game can’t start",
+    };
+    show_stop(&crate::stop::Stop { code: "message", title, reason: body.to_string(), details: String::new(), retry: true });
+}
+
+thread_local! {
+    static STOPPED: core::cell::Cell<bool> = const { core::cell::Cell::new(false) };
+}
+
+/// Has a reason screen gone up on this page?
+pub fn stopped() -> bool {
+    STOPPED.with(core::cell::Cell::get)
+}
+
+/// The reason screen ([`crate::stop`]): the page's `window.EvaniFail` (the
+/// standard loader's screen, or the start-up script's) when there is one,
+/// else the engine's own in the same look (cream, ink, a pink Try again
+/// that reloads the page). The first one shown stays. Also sets
+/// `window.__engine.error`, `<html data-evani-fail="code">` and logs to
+/// the console.
+pub fn show_stop(stop: &crate::stop::Stop) {
+    if STOPPED.with(|s| s.replace(true)) {
+        console_log(true, &format!("evani: also: {}: {}", stop.title, stop.details));
         return;
+    }
+    set_engine_status(false, Some(stop.title));
+    console_log(true, &format!("evani: {}: {} ({})", stop.title, stop.reason, stop.details));
+    let Some(window) = web_sys::window() else { return };
+    let Some(doc) = window.document() else { return };
+    if let Some(root) = doc.document_element() {
+        let _ = root.set_attribute("data-evani-fail", stop.code);
+    }
+    // The page's own screen.
+    if let Ok(f) = js_sys::Reflect::get(&window, &JsValue::from_str("EvaniFail"))
+        && let Ok(f) = f.dyn_into::<js_sys::Function>()
+    {
+        let o = js_sys::Object::new();
+        for (k, v) in [("code", stop.code), ("title", stop.title), ("reason", stop.reason.as_str()), ("details", stop.details.as_str())] {
+            let _ = js_sys::Reflect::set(&o, &JsValue::from_str(k), &JsValue::from_str(v));
+        }
+        let _ = js_sys::Reflect::set(&o, &JsValue::from_str("retry"), &JsValue::from_bool(stop.retry));
+        if f.call1(&window, &o).is_ok() && doc.get_element_by_id(MESSAGE_ID).is_some() {
+            return;
+        }
+    }
+    own_stop_screen(&doc, stop);
+}
+
+/// The engine's own reason screen (a page without the standard loader).
+fn own_stop_screen(doc: &web_sys::Document, stop: &crate::stop::Stop) {
+    let Ok(el) = doc.create_element("div") else { return };
+    el.set_id(MESSAGE_ID);
+    let _ = el.set_attribute("role", "alert");
+    let _ = el.set_attribute(
+        "style",
+        "position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;\
+         align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;\
+         overflow:auto;text-align:center;background:#fff4d6;color:#111;\
+         font:600 clamp(15px,1.6vw,18px)/1.45 \"Segoe UI\",system-ui,-apple-system,Roboto,sans-serif",
+    );
+    let add = |tag: &str, text: &str, style: &str| -> Option<web_sys::Element> {
+        let e = doc.create_element(tag).ok()?;
+        e.set_text_content(Some(text));
+        let _ = e.set_attribute("style", style);
+        el.append_child(&e).ok()?;
+        Some(e)
     };
-    let el = match doc.get_element_by_id(MESSAGE_ID) {
-        Some(el) => el,
-        None => {
-            let Ok(el) = doc.create_element("div") else {
-                return;
-            };
-            el.set_id(MESSAGE_ID);
-            let _ = el.set_attribute(
-                "style",
-                "position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;\
-                 align-items:center;justify-content:center;gap:12px;padding:24px;\
-                 text-align:center;background:#101418;color:#e8eef2;\
-                 font:16px/1.5 system-ui,sans-serif",
-            );
-            if let Some(b) = doc.body() {
-                let _ = b.append_child(&el);
+    add("h1", stop.title, "margin:0;max-width:20em;font:clamp(24px,4vw,40px)/1.1 \"Arial Black\",\"Segoe UI Black\",Impact,sans-serif;overflow-wrap:anywhere");
+    add("p", &stop.reason, "margin:0;max-width:34em");
+    if !stop.details.is_empty() {
+        add("p", &stop.details, "margin:0;max-width:44em;font:500 13px/1.4 ui-monospace,Consolas,monospace;color:#4a4a4a;overflow-wrap:anywhere");
+    }
+    if stop.retry
+        && let Some(b) = add(
+            "button",
+            "Try again",
+            "margin-top:6px;padding:10px 28px;border:3px solid #111;border-radius:999px;background:#ff4fa3;\
+             color:#111;font:800 18px/1.2 \"Segoe UI\",system-ui,sans-serif;cursor:pointer;box-shadow:4px 4px 0 #111",
+        )
+    {
+        let _ = b.set_attribute("type", "button");
+        let reload = wasm_bindgen::closure::Closure::once_into_js(|| {
+            if let Some(w) = web_sys::window() {
+                let _ = w.location().reload();
             }
-            el
-        }
-    };
-    el.set_inner_html("");
-    for (tag, text, style) in [
-        ("h1", title, "margin:0;font-size:24px"),
-        ("p", body, "margin:0;max-width:36em;opacity:0.85"),
-    ] {
-        if let Ok(e) = doc.create_element(tag) {
-            e.set_text_content(Some(text));
-            let _ = e.set_attribute("style", style);
-            let _ = el.append_child(&e);
-        }
+        });
+        let _ = b.add_event_listener_with_callback("click", reload.unchecked_ref());
+    }
+    let parent: Option<web_sys::Node> = doc.body().map(Into::into).or_else(|| doc.document_element().map(Into::into));
+    if let Some(p) = parent {
+        let _ = p.append_child(&el);
     }
 }
 
@@ -201,6 +261,107 @@ impl KeyValueStore for LocalStore {
         self.storage
             .remove_item(key)
             .map_err(|e| SaveError::Unavailable(js_err(e)))
+    }
+}
+
+/// The store for a page whose `localStorage` is blocked: evani.app runs
+/// every game in a sandboxed frame without `allow-same-origin`, where every
+/// browser storage (localStorage, sessionStorage, cookies, IndexedDB,
+/// Cache Storage) throws. Settings (the quality tier among them) are kept:
+/// - in `window.name` (`evani-store:{json}`), which outlives a reload of the
+///   same frame (Try again, a crash, the player pressing reload);
+/// - read at start from the frame address's hash, `#evani-store=<json>`
+///   (URL-encoded; next to `mode=free`, joined by `&`), which the host page
+///   writes from its own storage;
+/// - and every change is posted to the parent frame as
+///   `{ evaniStore: { key, value, all } }` (`value` null: removed) so the
+///   host page can keep it for the next visit.
+///
+/// What the host page does is written up in README "When a game cannot
+/// run". Without such a host it is a per-session store, never
+/// an error.
+#[derive(Debug, Default)]
+pub struct FrameStore {
+    map: serde_json::Map<String, serde_json::Value>,
+}
+
+/// `window.name` prefix of a [`FrameStore`]'s copy.
+pub const FRAME_STORE_NAME: &str = "evani-store:";
+/// Hash key the host page hands the saved settings in.
+pub const FRAME_STORE_HASH: &str = "evani-store";
+
+impl FrameStore {
+    /// Read what this frame kept and what the host handed in (`window.name`
+    /// wins: it is this visit's latest).
+    pub fn open() -> Self {
+        let mut map = serde_json::Map::new();
+        let window = web_sys::window();
+        if let Some(hash) = window.as_ref().and_then(|w| w.location().hash().ok()) {
+            map.extend(frame_store_from_hash(&hash));
+        }
+        if let Some(name) = window.as_ref().and_then(|w| w.name().ok())
+            && let Some(json) = name.strip_prefix(FRAME_STORE_NAME)
+            && let Ok(serde_json::Value::Object(m)) = serde_json::from_str(json)
+        {
+            map.extend(m);
+        }
+        let s = Self { map };
+        // What the host handed in is kept in this frame too, so a reload of the frame alone keeps it.
+        if let Some(w) = window
+            && !s.map.is_empty()
+        {
+            let _ = w.set_name(&format!("{FRAME_STORE_NAME}{}", serde_json::Value::Object(s.map.clone())));
+        }
+        s
+    }
+
+    fn keep(&self, key: &str, value: Option<&str>) {
+        let Some(window) = web_sys::window() else { return };
+        let all = serde_json::Value::Object(self.map.clone()).to_string();
+        let _ = window.set_name(&format!("{FRAME_STORE_NAME}{all}"));
+        // Tell the host page (when there is one) so it can keep it for the next visit.
+        if let Ok(Some(parent)) = window.parent()
+            && !js_sys::Object::is(&parent, &window)
+        {
+            let msg = js_sys::Object::new();
+            let inner = js_sys::Object::new();
+            let _ = js_sys::Reflect::set(&inner, &JsValue::from_str("key"), &JsValue::from_str(key));
+            let _ = js_sys::Reflect::set(&inner, &JsValue::from_str("value"), &value.map_or(JsValue::NULL, JsValue::from_str));
+            let _ = js_sys::Reflect::set(&inner, &JsValue::from_str("all"), &JsValue::from_str(&all));
+            let _ = js_sys::Reflect::set(&msg, &JsValue::from_str("evaniStore"), &inner);
+            let _ = parent.post_message(&msg, "*");
+        }
+    }
+}
+
+/// The settings a host page handed in through the frame address's hash
+/// (`#mode=free&evani-store=%7B...%7D`). Pure.
+pub fn frame_store_from_hash(hash: &str) -> serde_json::Map<String, serde_json::Value> {
+    let h = hash.trim_start_matches('#');
+    for part in h.split('&') {
+        if let Some(v) = part.strip_prefix(FRAME_STORE_HASH).and_then(|r| r.strip_prefix('='))
+            && let Ok(text) = js_sys::decode_uri_component(v)
+            && let Ok(serde_json::Value::Object(m)) = serde_json::from_str(&String::from(text))
+        {
+            return m.into_iter().filter(|(_, v)| v.is_string()).collect();
+        }
+    }
+    serde_json::Map::new()
+}
+
+impl KeyValueStore for FrameStore {
+    fn get(&self, key: &str) -> Result<Option<String>, SaveError> {
+        Ok(self.map.get(key).and_then(|v| v.as_str()).map(str::to_string))
+    }
+    fn set(&mut self, key: &str, value: &str) -> Result<(), SaveError> {
+        self.map.insert(key.to_string(), serde_json::Value::String(value.to_string()));
+        self.keep(key, Some(value));
+        Ok(())
+    }
+    fn remove(&mut self, key: &str) -> Result<(), SaveError> {
+        self.map.remove(key);
+        self.keep(key, None);
+        Ok(())
     }
 }
 

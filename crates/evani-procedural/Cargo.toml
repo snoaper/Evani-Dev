@@ -22,6 +22,10 @@ surface = ["evani-render/models", "evani-render/model-replace"]
 # Behaviour fields (src/behaviour.rs): an asset's wind or water flow for
 # Evani.commons' test scenes. Only the commons render app turns it on.
 behaviour = []
+# The generator registry interface (src/manifest.rs: discover, configure,
+# execute, validate, reproduce; docs/COMMONS_REGISTRY.md). For tools and
+# tests only: no game lists it, so no download carries it.
+manifest = []
 
 [dependencies]
 evani-core.workspace = true

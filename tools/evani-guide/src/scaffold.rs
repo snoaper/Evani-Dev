@@ -18,6 +18,13 @@
 //! The target pack (`kits/<id>/target/`) is not copied: it is made fresh for
 //! each game (docs/KIT_PROCESS.md step 2), and all content is original.
 //!
+//! With `--mechanic <m>` ([`Extras::mechanic`], docs/MECHANICS.md) the game
+//! starts from a starter mechanic of Evani.commons instead of the example
+//! spinners: the kit and the app are written from this crate's own templates
+//! (`templates/mechanic/`), the kit depending on `evani-mechanics` with the
+//! one feature `<m>` and calling `evani_mechanics::build` under its own
+//! parameter prefix `kit.<id>`.
+//!
 //! `new-game <id> --app-dir <folder>` ([`new_game_outside`]) makes the same
 //! game in its own Cargo workspace at `<folder>`, outside the engine (an
 //! installed engine pack is read-only): `apps/<id>/` and
@@ -37,6 +44,46 @@ const TEXT: &[&str] = &["rs", "toml", "md", "json", "html", "wgsl", "css", "js",
 /// Added to a new game's `evani.toml`: it is a playground and supports free
 /// roam from the start.
 const PLAYGROUND: &str = "\n# A playground for the Evani.app library: it must support free roam\n# (docs/PLAYGROUNDS.md). Remove this table if the game isn't for the library.\n[playground]\nfree_roam = true\n";
+
+/// The kit of a game that starts from a starter mechanic (`--mechanic`):
+/// file in the kit folder, template.
+const MECHANIC_KIT: &[(&str, &str)] = &[
+    ("Cargo.toml", include_str!("../templates/mechanic/kit.Cargo.toml")),
+    ("README.md", include_str!("../templates/mechanic/kit.README.md")),
+    ("src/lib.rs", include_str!("../templates/mechanic/kit.lib.rs")),
+];
+/// Its app.
+const MECHANIC_APP: &[(&str, &str)] = &[
+    ("Cargo.toml", include_str!("../templates/mechanic/app.Cargo.toml")),
+    ("evani.toml", include_str!("../templates/mechanic/app.evani.toml")),
+    ("index.html", include_str!("../templates/mechanic/app.index.html")),
+    ("src/main.rs", include_str!("../templates/mechanic/app.main.rs")),
+];
+
+/// A template with the game's names in: `__ID__`, `__SNAKE__`, `__CAMEL__`,
+/// the look (`__LOOK__`, `__LOOK_EXPR__`) and the starter (`__MECHANIC__`,
+/// its name, summary and controls from the catalogue).
+fn fill_mechanic(t: &str, id: &str, look: &str, look_expr: &str, m: &crate::mechanics::Starter) -> String {
+    // Catalogue text goes into TOML strings, HTML and Rust comments.
+    let plain = |s: &str| s.replace(['"', '\\', '\n', '\r'], " ");
+    let html = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+    let controls = plain(&m.controls.join(" · "));
+    // The templates are compiled in with the line ends this checkout has
+    // (CRLF on a Windows checkout): a game is written with LF everywhere, so
+    // the same command gives the same files on every machine.
+    t.replace("\r\n", "\n")
+        .replace("__CONTROLS_HTML__", &html(&controls))
+        .replace("__CONTROLS__", &controls)
+        .replace("__TRY_PLAY__", &format!("Play it: {}.", plain(&m.controls.join("; "))))
+        .replace("__MECHANIC_NAME__", &plain(&m.name))
+        .replace("__MECHANIC__", &m.id)
+        .replace("__SUMMARY__", &plain(&m.summary))
+        .replace("__LOOK_EXPR__", look_expr)
+        .replace("__LOOK__", look)
+        .replace("__CAMEL__", &camel(id))
+        .replace("__SNAKE__", &id.replace('-', "_"))
+        .replace("__ID__", id)
+}
 
 /// A game id: lowercase letters, digits and single `-`, starting with a
 /// letter (parameter names are `kit.<id with _>.<name>`).
@@ -257,6 +304,10 @@ pub struct Extras {
     pub effects: Option<Vec<String>>,
     /// The text of `kits/<id>/SPEC.md`.
     pub spec: Option<String>,
+    /// `--mechanic <m>`: the starter mechanic the game begins from (a built
+    /// starter of the catalogue, [`crate::mechanics::starter`]). The kit and
+    /// the app then come from the mechanic templates, not the example.
+    pub mechanic: Option<crate::mechanics::Starter>,
 }
 
 /// Make the game `id` with look `look`. Returns the files written.
@@ -455,8 +506,11 @@ fn make(root: &Path, dest: &Path, id: &str, look: &str, extras: &Extras) -> Resu
     if !valid_id(id) {
         return Err(format!("`{id}` is not a game id: use lowercase letters, digits and single `-`, starting with a letter (like `kart-racer`)"));
     }
+    if extras.mechanic.is_some() && (extras.physics.is_some() || extras.effects.is_some() || extras.spec.is_some()) {
+        return Err("--mechanic starts the game from a starter mechanic, which has no genre: leave out --genre and --effects (add effects to its evani.toml afterwards)".into());
+    }
     for t in [KIT_TEMPLATE, APP_TEMPLATE] {
-        if !root.join(t).is_dir() {
+        if extras.mechanic.is_none() && !root.join(t).is_dir() {
             return Err(format!("{t} (the template) is missing"));
         }
     }
@@ -475,6 +529,27 @@ fn make(root: &Path, dest: &Path, id: &str, look: &str, extras: &Extras) -> Resu
     let cargo_path = root.join("Cargo.toml");
     let new_cargo = if inside { Some(add_to_workspace(&std::fs::read_to_string(&cargo_path).map_err(|e| e.to_string())?, id)?) } else { None };
 
+    let written = match &extras.mechanic {
+        Some(m) => {
+            // `BasicLook` is a unit struct; another look may carry settings, so it is built with `Default`.
+            let look_snake = look.replace('-', "_");
+            let look_expr = if look == "basic" { format!("evani_look_{look_snake}::{look_struct}") } else { format!("evani_look_{look_snake}::{look_struct}::default()") };
+            let mut written = Vec::new();
+            for (dir, files) in [(&kit_dir, MECHANIC_KIT), (&app_dir, MECHANIC_APP)] {
+                for (file, template) in files {
+                    crate::write_file(&dest.join(dir).join(file), &fill_mechanic(template, id, look, &look_expr, m))?;
+                    written.push(format!("{dir}/{file}"));
+                }
+            }
+            written
+        }
+        None => make_from_example(root, dest, id, look, &look_struct, &kit_dir, &app_dir)?,
+    };
+    finish(dest, id, extras, &app_dir, &spec_path, new_cargo.map(|c| (cargo_path, c)), written)
+}
+
+/// The kit and the app copied from the working example (the plain scaffold).
+fn make_from_example(root: &Path, dest: &Path, id: &str, look: &str, look_struct: &str, kit_dir: &str, app_dir: &str) -> Result<Vec<String>, String> {
     let snake = id.replace('-', "_");
     let kit_struct = format!("{}Kit", camel(id));
     let kit_names = move |t: &str| -> String {
@@ -491,11 +566,11 @@ fn make(root: &Path, dest: &Path, id: &str, look: &str, extras: &Extras) -> Resu
             .replace(ENGINE_LICENSE_FIELD, GAME_LICENSE_FIELD)
     };
     let kit_names2 = kit_names.clone();
-    let mut written = copy_tree(root, dest, KIT_TEMPLATE, &kit_dir, &["README.md", "CHANGES.md"], &kit_names)?;
+    let mut written = copy_tree(root, dest, KIT_TEMPLATE, kit_dir, &["README.md", "CHANGES.md"], &kit_names)?;
     let readme = format!(
         "# evani-kit-{id}\n\nThe gameplay of the game `{id}` (`apps/{id}`), started from `evani-kit-example` by `cargo xtask new-game`. Replace the example spinners with this game's systems; keep the conventions in kits/AGENTS.md and docs/KIT_PROCESS.md.\n"
     );
-    crate::write_file(&dest.join(&kit_dir).join("README.md"), &readme)?;
+    crate::write_file(&dest.join(kit_dir).join("README.md"), &readme)?;
     written.push(format!("{kit_dir}/README.md"));
 
     let look_snake = look.replace('-', "_");
@@ -508,24 +583,31 @@ fn make(root: &Path, dest: &Path, id: &str, look: &str, extras: &Extras) -> Resu
                 .replace("with_look(BasicLook)", &format!("with_look({look_struct}::default())"))
                 .replace("evani-look-basic", &format!("evani-look-{look}"))
                 .replace("evani_look_basic", &format!("evani_look_{look_snake}"))
-                .replace("BasicLook", &look_struct)
+                .replace("BasicLook", look_struct)
                 .replace("look = \"basic\"", &format!("look = \"{look}\""));
         }
         s.replace("evani-sandbox", &format!("evani-{id}")).replace("sandbox", id)
     };
     // The template's own guidance files are not copied: the new game gets fresh ones below.
-    written.extend(copy_tree(root, dest, APP_TEMPLATE, &app_dir, &["AGENTS.md", "CLAUDE.md"], &app_names)?);
+    written.extend(copy_tree(root, dest, APP_TEMPLATE, app_dir, &["AGENTS.md", "CLAUDE.md"], &app_names)?);
     if look != "basic" {
-        let app_cargo = dest.join(&app_dir).join("Cargo.toml");
+        let app_cargo = dest.join(app_dir).join("Cargo.toml");
         let text = std::fs::read_to_string(&app_cargo).map_err(|e| format!("{app_dir}/Cargo.toml: {e}"))?;
         let folded = fold_chosen_look(&text, look);
         if folded != text {
             crate::write_file(&app_cargo, &folded)?;
         }
     }
+    Ok(written)
+}
+
+/// What every new game gets after its kit and app are written: the
+/// playground table, its licence, the catalog choices, the workspace lines
+/// and its guidance.
+fn finish(dest: &Path, id: &str, extras: &Extras, app_dir: &str, spec_path: &Path, new_cargo: Option<(std::path::PathBuf, String)>, mut written: Vec<String>) -> Result<Vec<String>, String> {
     // New games start as playgrounds that support free roam (the example
-    // kit does, with its test; docs/PLAYGROUNDS.md).
-    let manifest = dest.join(&app_dir).join("evani.toml");
+    // kit and every starter mechanic do, with their tests; docs/PLAYGROUNDS.md).
+    let manifest = dest.join(app_dir).join("evani.toml");
     let text = std::fs::read_to_string(&manifest).map_err(|e| format!("{app_dir}/evani.toml: {e}"))?;
     if crate::playground::parse(&text)?.is_none() {
         let sep = if text.is_empty() || text.ends_with('\n') { "" } else { "\n" };
@@ -537,14 +619,14 @@ fn make(root: &Path, dest: &Path, id: &str, look: &str, extras: &Extras) -> Resu
     written.push(licence_path);
 
     if extras.physics.is_some() || extras.effects.is_some() {
-        apply_modules(dest, &app_dir, extras)?;
+        apply_modules(dest, app_dir, extras)?;
     }
     if let Some(spec) = &extras.spec {
-        crate::write_file(&spec_path, spec)?;
+        crate::write_file(spec_path, spec)?;
         written.push(format!("kits/{id}/SPEC.md"));
     }
 
-    if let Some(new_cargo) = new_cargo {
+    if let Some((cargo_path, new_cargo)) = new_cargo {
         std::fs::write(&cargo_path, new_cargo).map_err(|e| e.to_string())?;
         written.push("Cargo.toml".into());
     }
@@ -609,6 +691,9 @@ mod tests {
         let manifest = read("apps/space-snake/evani.toml");
         assert_eq!(manifest, format!("name = \"space-snake\"\nkit = \"space-snake\"\nlook = \"toon\"\n{PLAYGROUND}"));
         assert_eq!(crate::playground::parse(&manifest).unwrap(), Some(crate::playground::Playground { free_roam: true }));
+        // The standard Evani loader with no extra step: no [loader] table means it, and the check finds nothing to say.
+        assert_eq!(crate::loader::setting(&manifest).unwrap().kind, crate::loader::Use::Evani);
+        assert!(crate::loader::problems(&r.join("apps/space-snake"), "apps/space-snake", &manifest).is_empty());
         let main = read("apps/space-snake/src/main.rs");
         assert!(main.contains("use evani_kit_space_snake::SpaceSnakeKitPlugin;") && main.contains("use evani_look_toon::ToonLook;") && main.contains("App::new(\"space-snake\")"), "{main}");
         // The sandbox's model proof stays in the sandbox.
@@ -637,6 +722,81 @@ mod tests {
 
         assert!(new_game(&r, "space-snake", "toon").unwrap_err().contains("already exists"));
         assert!(new_game(&r, "other", "nope").unwrap_err().contains("evani-look-nope"));
+    }
+
+    /// `new-game <id> --mechanic <m>`: the kit and the app come from the
+    /// mechanic templates, need no example to copy, and pass the manifest,
+    /// 3D-path and playground rules as written.
+    #[test]
+    fn makes_a_game_from_a_starter_mechanic() {
+        let r = crate::testutil::fake_engine("scaffold-mechanic");
+        let w = |p: &str, s: &str| crate::write_file(&r.join(p), s).unwrap();
+        // No example kit or sandbox app here: the mechanic templates are this crate's own.
+        w("Cargo.toml", "[workspace]\nmembers = [\n    \"kits/evani-kit-demo\",\n    \"apps/demo\",\n]\n[workspace.dependencies]\nevani-kit-demo = { path = \"kits/evani-kit-demo\" }\n");
+        w("looks/evani-look-basic/src/lib.rs", "pub struct BasicLook;\nimpl LookPlugin for BasicLook {}\n");
+        w("looks/evani-look-toon/src/lib.rs", "pub struct ToonLook;\nimpl LookPlugin for ToonLook {}\n");
+        let m = crate::mechanics::Starter {
+            id: "driving".into(),
+            name: "Driving (arcade car)".into(),
+            group: "Vehicles".into(),
+            stage: 1,
+            summary: "Drive a \"simple\" car.".into(),
+            scene: "shared".into(),
+            placeholder: "vehicle".into(),
+            controls: vec!["W: throttle".into(), "A D: steer <left & right>".into()],
+            spec: vec!["a".into(), "b".into()],
+        };
+        let extras = Extras { mechanic: Some(m.clone()), ..Default::default() };
+        let out = new_game_with(&r, "my-racer", "basic", &extras).unwrap();
+        let read = |p: &str| std::fs::read_to_string(r.join(p)).unwrap();
+        for (dir, files) in [("kits/evani-kit-my-racer", MECHANIC_KIT), ("apps/my-racer", MECHANIC_APP)] {
+            for (file, _) in files {
+                let f = format!("{dir}/{file}");
+                assert!(out.contains(&f) && !read(&f).contains("__"), "{f} is missing or still has a template name in it");
+            }
+        }
+        // The kit: the one starter as its evani-mechanics feature, under its own prefix, 3D on.
+        let kit_cargo = read("kits/evani-kit-my-racer/Cargo.toml");
+        assert!(kit_cargo.contains("name = \"evani-kit-my-racer\"") && kit_cargo.contains("evani-mechanics = { workspace = true, features = [\"driving\"] }") && kit_cargo.contains("license = \"MIT\""), "{kit_cargo}");
+        assert!(kit_cargo.parse::<toml::Table>().is_ok(), "{kit_cargo}");
+        // Line ends as checked out (a Windows checkout has CRLF templates).
+        let lib = read("kits/evani-kit-my-racer/src/lib.rs").replace("\r\n", "\n");
+        for want in ["pub struct MyRacerKitPlugin;", "pub const STARTER: &str = \"driving\";", "pub const PREFIX: &str = \"kit.my_racer\";", "\"my_racer.main\"", "evani_mechanics::build(kit, PREFIX, STARTER)?;", "fn free_roam(&self) -> bool {\n        true", "free_roam_test(", "Drive a  simple  car."] {
+            assert!(lib.contains(want), "the kit lacks {want:?}:\n{lib}");
+        }
+        assert!(read("kits/evani-kit-my-racer/README.md").contains("--mechanic driving"));
+        // The app: its manifest and crate agree, nothing optional is a plain dependency.
+        let manifest = read("apps/my-racer/evani.toml");
+        let modules = crate::manifest::Modules::parse(&manifest).unwrap();
+        assert_eq!((modules.kit.as_str(), modules.look.as_str(), modules.physics.as_deref(), modules.live), ("my-racer", "basic", None, true));
+        assert_eq!(crate::playground::parse(&manifest).unwrap(), Some(crate::playground::Playground { free_roam: true }));
+        assert_eq!(manifest.matches("[playground]").count(), 1);
+        // A starter mechanic's game gets the standard Evani loader by default too.
+        assert_eq!(crate::loader::setting(&manifest).unwrap().kind, crate::loader::Use::Evani);
+        assert!(crate::loader::problems(&r.join("apps/my-racer"), "apps/my-racer", &manifest).is_empty());
+        let app_cargo = read("apps/my-racer/Cargo.toml");
+        assert_eq!(crate::manifest::crate_problems(&modules.features(), &modules.kit, &modules.look, &app_cargo), Vec::<String>::new());
+        assert_eq!(crate::manifest::not_optional(&app_cargo), Vec::<String>::new());
+        assert_eq!(crate::manifest::not_optional(&kit_cargo), Vec::<String>::new());
+        assert_eq!(crate::manifest::default_mismatch(&modules.features(), &app_cargo), None);
+        assert_eq!(crate::playground::problems(&r, "my-racer", "my-racer", &manifest), Vec::new());
+        let main = read("apps/my-racer/src/main.rs");
+        assert!(main.contains("use evani_kit_my_racer::MyRacerKitPlugin;") && main.contains(".with_look(evani_look_basic::BasicLook)") && main.contains("App::new(\"my-racer\")"), "{main}");
+        let html = read("apps/my-racer/index.html");
+        assert!(html.contains("data-bin=\"evani-my-racer\"") && html.contains("A D: steer &lt;left &amp; right&gt;"), "{html}");
+        assert_eq!(read("apps/my-racer/LICENSE"), crate::playground::mit_licence("the authors of the game `my-racer`"));
+        let ws = read("Cargo.toml");
+        assert!(ws.contains("\"kits/evani-kit-my-racer\",") && ws.contains("\"apps/my-racer\",") && ws.contains("evani-kit-my-racer = { path"), "{ws}");
+        assert!(out.contains(&"apps/my-racer/AGENTS.md".to_string()), "{out:?}");
+
+        // Another look is built with `Default`.
+        new_game_with(&r, "sky-racer", "toon", &extras).unwrap();
+        assert!(read("apps/sky-racer/src/main.rs").contains(".with_look(evani_look_toon::ToonLook::default())"));
+        assert!(read("apps/sky-racer/Cargo.toml").contains("evani-look-toon.workspace = true"));
+        // A starter has no genre.
+        let both = Extras { mechanic: Some(m), physics: Some("simple".into()), ..Default::default() };
+        assert!(new_game_with(&r, "third", "basic", &both).unwrap_err().contains("no genre"));
+        assert!(new_game_with(&r, "my-racer", "basic", &extras).unwrap_err().contains("already exists"));
     }
 
     #[test]
@@ -687,7 +847,9 @@ mod tests {
         assert_eq!(std::fs::read_to_string(r.join("Cargo.toml")).unwrap(), engine_ws);
         assert!(!r.join("apps/sea").exists() && !r.join("kits/evani-kit-sea").exists());
         // The game folder is never taken for an engine.
-        assert_eq!(crate::find_root(&dest.join("apps").join("sea")), None);
+        // (A temp folder inside an engine checkout finds that checkout above: fine, it is a real engine.)
+        let found = crate::find_root(&dest.join("apps").join("sea"));
+        assert!(found.as_deref().is_none_or(|f| !f.starts_with(&dest) && f != r.as_path()), "{found:?}");
         assert_eq!(crate::find_root(&r.join("apps").join("sandbox")).as_deref(), Some(r.as_path()));
         // Refusals: a folder with files in it, and a folder inside the engine.
         assert!(new_game_outside(&r, &dest, "other", "toon", &Extras::default()).unwrap_err().contains("not empty"));

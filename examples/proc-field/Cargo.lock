@@ -123,6 +123,7 @@ dependencies = [
  "evani-fx",
  "evani-kit-proc-field",
  "evani-live",
+ "evani-look-photoreal",
  "evani-look-stylizedpbr",
  "evani-material-recipes",
  "evani-procedural-lib",

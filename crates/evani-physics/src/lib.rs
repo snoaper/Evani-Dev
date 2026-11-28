@@ -2,7 +2,7 @@
 //! its tunables and reports in the overlay, so `physics = "simple" | "rigid"`
 //! in evani.toml is a real build switch from day one. The solvers come later.
 
-use core::fmt::Write; #[cfg(feature = "collide")] pub mod collide;
+use core::fmt::Write; #[cfg(feature = "collide")] pub mod collide; #[cfg(feature = "bodies")] pub mod bodies;
 
 use evani_core::ecs::World;
 use evani_core::params::{BakeTarget, I32Param, ParamDef, Vec3Param};

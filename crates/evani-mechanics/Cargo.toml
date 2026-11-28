@@ -1,0 +1,72 @@
+[package]
+name = "evani-mechanics"
+description = "Evani.Dev starter mechanics: small code-only starters (explore, driving, RPG basics, flight, a submarine, digging and more), each a Cargo feature, shown on a neutral grey zone with rigid grey boxes and a primitive placeholder"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "MIT"
+publish.workspace = true
+
+# One feature per starter mechanic (catalog/mechanics/mechanics.json lists
+# them; docs/MECHANICS.md). A game compiles in the one it starts from, so the
+# others add no bytes. `cargo xtask check` holds this list, the catalogue and
+# the module files together.
+[features]
+default = []
+explore = []
+driving = []
+rpg = []
+flight = []
+submersible = []
+digging = []
+platformer = []
+topdown = []
+firstperson = []
+climbing = []
+boat = []
+spaceship = []
+runner = []
+strategy = []
+hover = []
+# The gun is held in the camera's own space (evani-render's view model: it is
+# never cut by a box the player stands against).
+shooting = ["evani-render/view-model"]
+building = []
+melee = []
+# Items and recipes are the starter's own JSON data (data/crafting.json, read
+# with the workspace's pinned serde); the inventory's labels are pixel text.
+crafting = ["dep:serde", "dep:serde_json", "evani-render/text"]
+# Four ability slots from data; the cooldown bars are flat grey sprites.
+abilities = []
+# The ball is its own sphere; it bounces off the boxes through evani-physics'
+# `Bodies::bounce_sphere`, in the `bodies` feature already on.
+ballgame = []
+# The well and its cubes are the zone's own grey boxes and the starter's
+# grid; the bag is evani-core's seeded Pcg32.
+fallingblocks = []
+# Explore's walk and camera with Driving's car (src/car.rs, which Driving
+# shares), one controller at a time.
+enterexit = []
+# Every starter: the crate's own tests (the dev-dependency below) and tools.
+all = ["explore", "driving", "rpg", "flight", "submersible", "digging", "platformer", "topdown", "firstperson", "climbing", "boat", "spaceship", "runner", "strategy", "hover", "shooting", "building", "melee", "crafting", "abilities", "ballgame", "fallingblocks", "enterexit"]
+
+[dependencies]
+# `touch` and `touch-look`: every key-driven starter has on-screen controls on
+# the same actions; `pointer-lock`: mouse look, asked for only after a click.
+evani-core = { workspace = true, features = ["touch", "touch-look", "pointer-lock"] }
+# The zone and the placeholders are 3D.
+evani-render = { workspace = true, features = ["forward"] }
+# `bodies`: the grey rigid boxes; `collide`: its deterministic sin and cos.
+evani-physics = { workspace = true, features = ["bodies", "collide"] }
+# Only with `crafting`: its items and recipes are read from its JSON data.
+serde = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+
+[dev-dependencies]
+# The crate's own tests run with every starter compiled in.
+evani-mechanics = { path = ".", features = ["all"] }
+# The tests read the catalogue's run marks.
+serde_json.workspace = true
+
+[lints]
+workspace = true

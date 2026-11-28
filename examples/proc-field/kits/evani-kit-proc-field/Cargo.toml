@@ -14,7 +14,14 @@ procedural = ["dep:evani-procedural"]
 # The render service's views of the plain field (src/commons.rs): only the app
 # apps/commons-render turns it on; never the proof game or a scene.
 # Its test scenes (src/scenes.rs) read the assets' behaviour fields.
-commons = ["procedural", "evani-procedural/surface", "evani-procedural/behaviour"]
+# It installs the engine module that draws a module-drawn asset (the sky
+# dome; evani-procedural-lib hosts.rs), so it reaches the library itself.
+commons = ["procedural", "evani-procedural/surface", "evani-procedural/behaviour", "dep:evani-procedural-lib"]
+# A community scene (src/community.rs; the render app's `community` feature,
+# docs/SCENES.md "Community scenes"): the owner's own scene from its run
+# lines, every block where the scene says, and a free-flying camera on keys,
+# mouse and touch. Evani.App's scene builder only: no game lists it.
+community = ["commons", "evani-core/touch", "evani-core/touch-look", "evani-core/pointer-lock"]
 # The realism parity scene (src/wall.rs; the app's `wall` feature): the
 # library's concrete in the engine's realism studio. The gating proof never
 # turns it on.
@@ -40,12 +47,28 @@ cube = ["facet"]
 # The oak trees scene (src/oaktree.rs; the app's `oaktree` feature): the
 # library's photoreal oaks lit and framed as their reference. Dev only.
 oaktree = ["procedural", "evani-procedural/surface"]
+# The pine trees scene (src/pinetree.rs; the app's `pinetree` feature,
+# Evani.commons column 98): the library's photoreal pines, built from their
+# blocks, lit and framed as their reference, in the oak trees scene's slot
+# (it turns `oaktree` on). Dev only.
+pinetree = ["oaktree"]
+# The dense forest's scene (src/forest.rs; the app's `forest` feature,
+# Evani.commons column 99): the library's dense forest cluster from a player
+# standing inside it, its block Pine trees laid over its needle floor by the
+# composition, in the pine trees scene's slot (it turns `pinetree` on). Dev
+# only.
+forest = ["pinetree", "evani-procedural-lib/trees-dense-forest-clusters", "evani-procedural-lib/trees-pine-trees", "evani-procedural-lib/compose"]
 # The distance fog's neutral staging (src/fogstage.rs; the app's `fogstage`
 # feature, Asset Studio column 74): plain grey blocks on flat grey ground at
 # near, middle and far distance from eye height, the library's distance fog
 # over the look's haze, as its staged reference. In the oak trees scene's
 # slot. Dev only.
-fogstage = ["oaktree"]
+fogstage = [
+    "oaktree",
+    "dep:evani-procedural-lib",
+    "evani-procedural-lib/sky-distance-fog",
+    "evani-render/game-passes",
+]
 # The pebbles' scene (src/pebbles.rs; the app's `pebbles` feature): the
 # library's pebbles lit and framed as their reference, the faceted ball
 # scene's floor pass under them. Dev only.
@@ -53,7 +76,7 @@ pebbles = ["facet"]
 # The medium rocks' scene (src/mrocks.rs; the app's `mrocks` feature): the
 # library's medium rocks lit and framed as their reference, in the pebbles'
 # place (it turns `pebbles` on for its floor pass and scene slot). Dev only.
-mrocks = ["pebbles"]
+mrocks = ["pebbles", "dep:evani-procedural-lib", "evani-procedural-lib/rocks-medium-rocks"]
 # The jagged rock formation's scene (src/jrocks.rs; the app's `jrocks`
 # feature): the library's jagged rock formation lit and framed as its
 # reference, in the pebbles' place (it turns `pebbles` on for its floor
@@ -73,10 +96,62 @@ loam = [
     "dep:evani-procedural-lib",
     "evani-procedural-lib/material-soil-dark-loam",
 ]
+# The stony soil scar's scene (src/scar.rs; the app's `scar` feature,
+# Evani.commons column 147, a mix laid as an assembly): the library's stony
+# soil scar, the medium rocks sunk into a steep bank of the dark loam, on a
+# grey studio set, in the pebbles' place (it turns `pebbles` on for its
+# modules and scene slot). Dev only.
+scar = [
+    "pebbles",
+    "dep:evani-procedural-lib",
+    "evani-procedural-lib/mix-stony-scar",
+]
 snowpowder = [
     "pebbles",
     "dep:evani-procedural-lib",
     "evani-procedural-lib/material-snow-fresh-powder",
+]
+# The shrubs' scene (src/shrubs.rs; the app's `shrubs` feature): the
+# library's shrub group lit and framed as its reference, in the pebbles'
+# place (it turns `pebbles` on for its floor pass and scene slot). Dev only.
+shrubs = ["pebbles"]
+# The pine bark's scene (src/barkpine.rs; the app's `barkpine` feature): the
+# library's pine bark slab lit and framed as its reference, in the pebbles'
+# place (it turns `pebbles` on for its floor pass and scene slot). Dev only.
+barkpine = [
+    "pebbles",
+    "dep:evani-procedural-lib",
+    "evani-procedural-lib/material-bark-pine",
+]
+# The moss patch's scene (src/moss.rs; the app's `moss` feature): the
+# library's moss patch lit and framed as its reference, in the pebbles'
+# place (it turns `pebbles` on for its floor pass and scene slot). Dev only.
+moss = ["pebbles"]
+# The wave foam's scene (src/foam.rs; the app's `foam` feature): the
+# library's wave foam from a standing player's eye, as its reference, in the
+# pebbles' scene slot (its modules), the floor pass off. Dev only.
+foam = ["pebbles", "dep:evani-procedural-lib", "evani-procedural-lib/water-wave-foam"]
+# The hedgerow's scene (src/hedgerow.rs; the app's `hedgerow` feature): the
+# library's hedgerow lit and framed as its reference, in the pebbles' place
+# (it turns `pebbles` on for its floor pass and scene slot). Dev only.
+hedgerow = ["pebbles"]
+# The pine needles' scene (src/needlepine.rs; the app's `needlepine`
+# feature): the library's cut pine twig lit and framed as its reference, in
+# the pebbles' place (it turns `pebbles` on for its floor pass and scene
+# slot). Dev only.
+needlepine = [
+    "pebbles",
+    "dep:evani-procedural-lib",
+    "evani-procedural-lib/material-needles-pine",
+]
+# The oak bark's scene (src/barkoak.rs; the app's `barkoak` feature): the
+# library's chunk of oak bark lit and framed as its reference, in the
+# pebbles' place (it turns `pebbles` on for its floor pass and scene slot).
+# Dev only.
+barkoak = [
+    "pebbles",
+    "dep:evani-procedural-lib",
+    "evani-procedural-lib/material-bark-oak",
 ]
 # The volumetric clouds' scene (src/clouds.rs; the app's `clouds` feature):
 # the library's cumulus, drawn by its own ray-marched volume, lit and framed
@@ -87,6 +162,22 @@ clouds = ["procedural", "evani-render/game-passes"]
 # the nature pass as a game does, the faceted ball scene's floor pass under
 # it. Dev only.
 shore = ["facet", "dep:evani-procedural-lib", "evani-procedural-lib/water-shorelines"]
+# The ocean waves' scene (src/owaves.rs; the app's `owaves` feature,
+# Evani.commons column 144): the library's ocean waves (the spectral sea)
+# with their photoreal recipe from a standing player's eye, open ocean only,
+# in the shoreline scene's slot (it turns `shore` on). Dev only.
+owaves = ["shore", "evani-procedural-lib/water-ocean-waves"]
+# Oceans built from their blocks (Evani.commons column 145): the ocean waves
+# merged in, the wave foam, the dynamic sky dome and the distance fog, in the
+# ocean waves scene's slot.
+oceans = [
+    "owaves",
+    "evani-procedural-lib/compose",
+    "evani-procedural-lib/water-oceans",
+    "evani-procedural-lib/water-wave-foam",
+    "evani-procedural-lib/sky-dynamic-sky-dome",
+    "evani-procedural-lib/sky-distance-fog",
+]
 # The canyons' scene (src/canyon.rs; the app's `canyon` feature): the
 # library's canyons lit and framed as their reference, the faceted ball
 # scene's floor pass under them. Dev only.
@@ -99,6 +190,10 @@ office = ["facet"]
 # in the office building's slot, its own camera, light and placement. Dev
 # only.
 townhouse = ["office"]
+# The apartment building's scene (src/apartment.rs; the app's `apartment`
+# feature): in the office building's slot, its own camera, light and
+# placement. Dev only.
+apartment = ["office"]
 # The NPC body variations' scene (src/npc.rs; the app's `npc` feature): the
 # library's line-up of people lit and framed as its reference, the faceted
 # ball scene's floor pass under it. Dev only.
@@ -114,10 +209,36 @@ river = ["procedural", "evani-procedural/surface", "dep:evani-procedural-lib", "
 # its foot, under a hazy mid-morning sky; it reads the library's ground to
 # stand the player on it. Dev only.
 mountain = ["procedural", "evani-procedural/surface", "dep:evani-procedural-lib", "evani-procedural-lib/terrain-mountains", "evani-procedural-lib/mountain-grass", "evani-render/game-passes"]
+# The mountains built from their blocks (src/mountains.rs; the app's
+# `mountains` feature, Evani.commons column 119): the library's mountain
+# massif drawn as its land alone, its snow and moss laid on it, its scree,
+# boulders, shrubs, forest (the dense forest clusters' pine groups), short
+# grass, sky dome and distance fog its linked blocks, in the mountains
+# scene's slot. Dev only.
+mountains = [
+    "mountain",
+    "evani-procedural-lib/compose",
+    "evani-procedural-lib/rocks-medium-rocks",
+    "evani-procedural-lib/rocks-scree-slopes",
+    "evani-procedural-lib/trees-dense-forest-clusters",
+    "evani-procedural-lib/trees-pine-trees",
+    "evani-procedural-lib/vegetation-short-grass",
+    "evani-procedural-lib/vegetation-shrubs",
+    "evani-procedural-lib/vegetation-moss-patches",
+    "evani-procedural-lib/sky-dynamic-sky-dome",
+    "evani-procedural-lib/sky-distance-fog",
+]
+# Mountain ranges built from their blocks (src/ranges.rs; the app's
+# `ranges` feature, Evani.commons column 120): the range's own land with
+# the Mountains massif merged in as its central peak (and the massif's own
+# blocks with it), the sky dome and the distance fog its parts, in the
+# mountains scene's slot. Dev only.
+ranges = ["mountains", "evani-procedural-lib/terrain-mountain-ranges"]
 # The scree slopes' scene (src/scree.rs; the app's `scree` feature): the
-# library's scree slope from a player standing on it, the library's massif
-# across the valley, in the mountains scene's slot. Dev only.
-scree = ["mountain", "evani-procedural-lib/rocks-scree-slopes"]
+# library's scree slope alone, from a player standing on it, its block Medium
+# rocks laid over it by the engine's composition, in the mountains scene's
+# slot. Dev only.
+scree = ["mountain", "evani-procedural-lib/rocks-scree-slopes", "evani-procedural-lib/rocks-medium-rocks", "evani-procedural-lib/compose"]
 # The rolling hills' scene (src/hills.rs; the app's `hills` feature, the
 # Asset Studio rolling hills session, column 28): the library's rolling
 # hills at a walker's scale, running on to the horizon, from a player
@@ -131,6 +252,38 @@ hills = ["mountain", "evani-procedural-lib/hills-grass"]
 sgrass = [
     "hills",
     "evani-procedural-lib/vegetation-short-grass",
+]
+# Turf's scene (src/turf.rs; the app's `turf` feature, Evani.commons column
+# 87, a mix laid as an assembly): the library's turf, the voxel short grass
+# over the voxel dark loam, on a grey studio set, in the short grass scene's
+# slot. Dev only. Turf in the photoreal style is `turf-photoreal` below.
+turf = [
+    "sgrass",
+    "evani-procedural-lib/mix-turf",
+]
+# Turf's scene in the photoreal style (src/turf_photoreal.rs; the app's
+# `turf-photoreal` feature, Evani.commons column 88, a mix laid as an
+# assembly): the library's turf, the short grass's pasture over a slab of
+# the dark loam, on a grey studio set, in the short grass scene's slot. Dev
+# only; with `turf` on too, this scene is the one drawn.
+turf-photoreal = [
+    "sgrass",
+    "evani-procedural-lib/mix-turf",
+]
+# The flat terrain's scene (src/flat.rs; the app's `flat` feature, Asset
+# Studio column 80): the library's flat terrain as an open plain to a
+# straight horizon from a standing player's eye, in the short grass scene's
+# slot. Made from its library blocks (2026-11-23): its Turf mix (the dark
+# loam and the short grass), the dynamic sky dome and the distance fog, each
+# in its folded version (evani-procedural-lib's `linked`). Dev only.
+flat = [
+    "sgrass",
+    "evani-procedural-lib/terrain-flat-terrain",
+    "evani-procedural-lib/flat-grass",
+    "evani-procedural-lib/compose",
+    "evani-procedural-lib/material-soil-dark-loam",
+    "evani-procedural-lib/sky-dynamic-sky-dome",
+    "evani-procedural-lib/sky-distance-fog",
 ]
 # The caves' scene (src/cave.rs; the app's `cave` feature, the Asset Studio
 # caves session, column 29): the library's limestone cave passage from a

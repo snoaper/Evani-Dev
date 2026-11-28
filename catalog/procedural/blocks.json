@@ -1,34 +1,56 @@
 {
- "about": "Building blocks: what each landscape (and each block) is made of, as a dependency graph (a DAG). A parent lists its blocks under needs, each link with its kind (how the child feeds the parent: layer, a material blended into the parent's surface by a mask; scatter, instanced copies; base, geometry or base shape, joined as merge, part or surface) and its params (docs/PROCEDURAL.md \"Composition from typed links\"; DECISIONS.md \"Typed building-block links\"); a block must reach the Asset Studio goal score before its parent's new author rounds can start (docs/ASSET_STUDIO_GUIDE.md \"Building blocks\"). Block ids: a procedural asset is its library key (<category>-<asset>, catalog/procedural/library.json); a catalogue material is material:<id> (catalog/materials/materials.json); a planned block (a merge or part with no procedural asset yet: not built, shown as not started) is planned:<id> from planned below. tools/procedural/gen_blocks.mjs checks it (every id exists, every link has its why, no cycles) and writes the tab's copy (tools/evani-commons-tab/blockdata.js), the engine's copy (crates/evani-procedural-lib/src/blocks_table.rs) and the guide's table; crates/evani-procedural-lib's tests check it too.",
- "version": 2,
- "draft": "Draft for Chris to review (2026-11-08): every tree below is a first guess, worked back from each landscape's reference picture where it has one, else from its framing in ref_classes.json, else from its name and its category's framing. Change it here.",
- "rule": "Chris, 2026-11-08: every chain must directly help its end result. A block is a child only if it is a real visual ingredient of its parent (bark -> tree, pebbles -> boulders -> mountain, clouds -> sky), never an unrelated kind (no grass in the sky). Chains keep to their own kind (rock builds up by size, bark -> trees is its own branch); chains merge only where the combination is itself a real ingredient (mud + grass -> riverbank -> rivers). Every link says in one line why it helps.",
+ "about": "Building blocks: what each landscape (and each block) is made of, as a dependency graph (a DAG). A parent lists its blocks under needs, each link with its kind (how the child feeds the parent: layer, a material blended into the parent's surface by a mask; scatter, instanced copies; base, geometry or base shape, joined as merge, part or surface) and its params (docs/PROCEDURAL.md \"Composition from typed links\"; DECISIONS.md \"Typed building-block links\"); a block must reach the Asset Studio goal score before its parent's new author rounds can start (docs/ASSET_STUDIO_GUIDE.md \"Building blocks\"). Block ids: a procedural asset is its library key (<category>-<asset>, catalog/procedural/library.json); a catalogue material is material:<id> (catalog/materials/materials.json); a mix (a named, reusable mix of ground parts laid together, with no generator of its own: built as an assembly of its finished parts in its own column; ready when its parts are until it has a scored round of its own) is planned:<id> from planned below. tools/procedural/gen_blocks.mjs checks it (every id exists, every link has its why and kind, no cycles, and the decomposition rules below: tools/procedural/block_rules.mjs) and writes the tab's copy (tools/evani-commons-tab/blockdata.js), the engine's copy (crates/evani-procedural-lib/src/blocks_table.rs) and the guide's table; crates/evani-procedural-lib's tests check it too.",
+ "version": 3,
+ "draft": "Audited on 2026-11-13 against the decomposition rules (rules below; the before and after list per scene is docs/BLOCK_TREE_AUDIT.md). New scenes are added with node tools/procedural/gen_blocks.mjs --new-scene <spec.json>, which refuses a tree that breaks a rule.",
+ "rule": "Chris, 2026-11-08: every chain must directly help its end result. A block is a child only if it is a real visual ingredient of its parent (bark -> tree, clouds -> sky), never an unrelated kind (no grass in the sky); chains merge only where the combination is itself a real ingredient (mud + grass -> riverbank -> rivers). Every link says in one line why it helps. Since 2026-11-13 the decomposition rules (rules below) say what a real ingredient is: a true part, never an order of work. So the first list's rock chain by size (pebbles -> boulders -> mountain) is gone: a boulder is not made of pebbles; each rock is its own block, and a scene links the rocks it really shows.",
+ "rules": {
+  "about": "The decomposition rules (Chris, 2026-11-13: \"This tree system needs to work right ... take this into consideration across all scenes and how all scenes are made\"). Checked by tools/procedural/block_rules.mjs (and tools/evani-guide/src/block_rules.rs for cargo xtask check); DECISIONS.md \"Building-block trees: decomposition rules\".",
+  "kinds": "A scene (a root, listed in landscapes) is a whole place a player can stand in and fly through: every terrain asset and the water places. An asset block is a library asset used inside a scene. A material block is a catalogue material and always a leaf. A mix (planned:<id>) is a named, reusable mix of ground parts laid together (turf: short grass on loam) with no shape or generator of its own: it is built as an assembly of its finished parts in its own column (a picture and rounds of its own), and until it has a scored round it is ready when its parts are.",
+  "R1": "One subject per block: one kind of thing, one name, one set of things to judge. A family of like things is one subject (pebbles, wildflowers, the sun and moon discs: listed in families with the reason); unlike things joined together (grass and its soil, a field and its sky) are split into parts.",
+  "R2": "A link is a true part: the block is physically in its parent, on it or covering it. Never an order of work (\"prove the stone on pebbles first\"). Only a catalogue material can be a surface; the sky and the fog hang only on a scene or on a sky block; a sky block is made of sky blocks only; a scene inside a scene is a base; a mix is laid, never scattered; a behaviour is never a part.",
+  "R3": "A leaf has no parts. A material is always a leaf.",
+  "R4": "A mix has two or more parts, none of them sky, a scene or another mix. Two mixes with the same parts are one mix: where and how it is laid belongs on the link.",
+  "R5": "Shared, never copied: a block needed by several scenes (soil, pebbles, the sky) is one block that every scene reuses.",
+  "R6": "Every scene is built the same way: its ground (surfaces and covers), the things on it, its water where it has any, and outdoors the one sky dome and the one distance fog, linked by the scene itself (every scene becomes a free-roam Scene on Evani.app, so its sky and far distance are always seen). An enclosed scene (a cave) has neither. Every terrain asset is a scene.",
+  "R7": "No orphans: every block is reached from a scene.",
+  "R8": "The graph is sound: every id exists, every link has a one-line why and its kind, and there are no cycles.",
+  "R9": "Framing follows the role. A scene is shown from the player's view (and from above where it has two views). Every other block is shown alone, so the picture is only that block: a thing as a studio still; a material as a sample; an air effect on plain grey blocks; a ground or water cover from standing height looking down ahead, filling the frame from the near ground to the far field with no skyline (a straight-down close-up would lose the near-to-far falloff a game shows); a rock face square on, filling the frame; the sky over a thin featureless ground strip.",
+  "R10": "A target description names only the block itself, its listed parts and its staging's neutral props. A scene's wording may name only what its tree lists: anything else is taken out of the wording or added to the tree.",
+  "R11": "Every block can be built. An asset or a material is a catalogue entry, so the tab can make its column, reference prompt and picture. A mix has no generator of its own: it is built as an assembly of its finished parts (its own column in the tab, whose author only lays the parts together and never changes one), so every part of a mix must itself be buildable. Until it has a scored round of its own it counts as ready for the blocks above it once its parts are. A placeholder for an asset \"to be made later\" (no catalogue entry and no parts) is refused: add the asset to the library first, or list its parts.",
+  "R12": "Judged where it is built: a block's own look is scored in its own column. A scene's column scores how its blocks are placed and fit together, not the look of each block."
+ },
+ "scene_categories": ["terrain"],
+ "atmosphere": {"sky":"sky-dynamic-sky-dome","fog":"sky-distance-fog"},
+ "families": {
+  "sky-sun-and-moon-discs": "one kind of thing (a disc in the sky) drawn by one generator and judged by the same things (shape, true size, limb, glow); the moon is lit from the sun's direction"
+ },
+ "words": {"about":"R10's word list: the words that name a block of their own. A key is a block id, or the start of one (water-, material:rock). A description may use a word only when the block itself, or a block under it, owns it (or its staging lists it as a neutral prop). A word in no list is free. Light (the time line), the horizon line and the exclusion list (\"no sky, no trees\") are not checked.","terms":{"sky-dynamic-sky-dome":["sky","skies"],"sky-volumetric-looking-clouds":["cloud*","cumulus"],"sky-sun-and-moon-discs":["sun","moon","disc*","crescent"],"sky-distance-fog":["fog*","haze","hazy","mist*"],"vegetation-short-grass":["grass*","turf","lawn","blade*"],"vegetation-long-grass":["grass*","blade*"],"vegetation-wildflowers":["flower*","wildflower*"],"vegetation-shrubs":["shrub*","bush*","scrub"],"vegetation-reeds":["reed*"],"vegetation-moss-patches":["moss*"],"trees-oak-trees":["oak*","tree*"],"trees-pine-trees":["pine*","conifer*","tree*"],"trees-hedgerows":["hedge*","hedgerow*"],"trees-tree-canopies":["canop*","tree*","branch*","leaf","leaves","crown*"],"trees-dense-forest-clusters":["forest*","wood","woods","tree*","trunk*","branch*","crown*","canop*"],"rocks-pebbles":["pebble*","gravel","stone*"],"rocks-small-stones":["stone*","grit"],"rocks-medium-rocks":["rock*","boulder*","stone*"],"rocks-rounded-river-rocks":["rock*","stone*","cobble*"],"rocks-jagged-rock-formations":["rock*","stone*"],"rocks-scree-slopes":["scree","talus","rock*","stone*"],"rocks-rock-walls":["rock*"],"agriculture-crop-rows":["crop*","planted"],"architecture-walls":[],"effects-water-splashes":["splash*","spray"],"water-ocean-waves":["wave*","swell"],"water-wave-foam":["foam","lace","surf","swash"],"water-":["water*","river*","stream*","lake*","pond*","sea","ocean*","marsh*","pool*","rapid*","shore*"],"terrain-beaches":["beach*"],"roads-":["road*","track*","path*","lane*"],"buildings-":["building*","house*","farm*","barn*"],"material:ground.sand":["sand*"],"material:ground.soil":["soil","loam","dirt"],"material:ground.mud":["mud*"],"material:ground.snow":["snow*"],"material:ground.grass":["grass*"],"material:rock":["rock*","stone*","limestone","sandstone"],"material:bark":["bark"],"material:leaf":["leaf","leaves"],"material:needle":["needle*"],"planned:turf":["turf"],"planned:meadow":["meadow*"],"planned:alpine-meadow":["meadow*"],"planned:dry-wash":["wash"],"planned:gravel-bar":["gravel"],"planned:riverbank":["riverbank*"],"planned:lakeshore":["shore*","lakeshore*"],"planned:dune-grass":["marram"],"planned:marsh-ground":["marsh*"],"planned:stony-scar":["scar*"],"planned:barren-ground":[]}},
  "landscapes": {
-  "terrain-flat-terrain": { "evidence": "picture", "source": "proc-refs/terrain-flat-terrain.jpg and its note: fine turf over lumpy ground, soil between the blades, bare soil patches" },
-  "terrain-rolling-hills": { "evidence": "picture", "source": "proc-refs/terrain-rolling-hills.jpg and its note: meadow grass, worn stony soil scars with limestone clusters, a light haze" },
-  "terrain-mountains": { "evidence": "picture", "source": "proc-refs/terrain-mountains.jpg (two views) and its note: snow cap, scree, alpine grass and moss meadows, conifer forest, boulders and shrubs at the player's feet" },
-  "terrain-mountain-ranges": { "evidence": "framing", "source": "ref_classes.json view_frame: a range of peaks and passes, snow on the highest summits, valleys and foothills" },
-  "terrain-valleys": { "evidence": "framing", "source": "ref_classes.json view_frame: a valley between two ridges, its floor with a stream and meadow" },
-  "terrain-canyons": { "evidence": "picture", "source": "proc-refs/terrain-canyons.jpg and its note: red-rock strata walls, talus, a dry gravel wash, fallen blocks, desert scrub" },
-  "terrain-cliffs": { "evidence": "framing", "source": "ref_classes.json view_frame: a cliff line, the rock face dropping to a scree slope" },
-  "terrain-plateaus": { "evidence": "framing", "source": "ref_classes.json view_frame: a flat-topped plateau, steep escarpments, the plain around its foot" },
-  "terrain-craters": { "evidence": "framing", "source": "ref_classes.json view_frame: a crater with its raised rim and floor in barren land" },
-  "terrain-sand-dunes": { "evidence": "framing", "source": "ref_classes.json view_frame: dunes with sharp crests, rippled slopes, wind ripples at the player's feet" },
-  "terrain-beaches": { "evidence": "name", "source": "its name and the terrain framing only (no reference picture or own framing yet)" },
-  "terrain-islands": { "evidence": "framing", "source": "ref_classes.json view_frame: an island ringed by shallow water and a beach, its slopes and trees, in open sea" },
-  "terrain-caves": { "evidence": "picture", "source": "proc-refs/terrain-caves.jpg and its note: bedded limestone walls, a dusty earth floor banked with grit, fallen blocks and chips; daylight only from the mouth" },
-  "terrain-ravines": { "evidence": "framing", "source": "ref_classes.json view_frame: a narrow rocky ravine, steep sides, a trickle of water, scrub on the rim" },
-  "terrain-terraced-landscapes": { "evidence": "framing", "source": "ref_classes.json view_frame: a hillside cut into terraces, retaining walls and planted steps" },
-  "water-oceans": { "evidence": "name", "source": "its name and the water framing only" },
-  "water-lakes": { "evidence": "framing", "source": "ref_classes.json view_frame: a lake with an irregular shoreline, the water reflecting the sky to the far shore, a light haze" },
-  "water-ponds": { "evidence": "name", "source": "its name and the water framing only" },
-  "water-rivers": { "evidence": "picture", "source": "proc-refs/water-rivers.jpg (two views) and its note: cut banks of loam with long grass, sand and gravel point bars, stones in the riffles, oaks along the banks, hedgerows and meadows, a light haze" },
-  "water-streams": { "evidence": "name", "source": "its name and the water framing only" },
-  "water-waterfalls": { "evidence": "framing", "source": "ref_classes.json framing: a waterfall seen from its pool below, falling water, spray and the rock behind" },
-  "water-rapids": { "evidence": "name", "source": "its name and the water framing only" },
-  "water-shorelines": { "evidence": "picture", "source": "proc-refs/water-shorelines.jpg and its note: beach sand, dunes of marram grass, a jointed granite headland, pebbles on the strandline, lace foam and swash" },
-  "water-tidal-pools": { "evidence": "name", "source": "its name and the water framing only" },
-  "water-marshes": { "evidence": "name", "source": "its name and the water framing only" }
+  "terrain-flat-terrain": { "evidence": "picture", "source": "proc-refs/terrain-flat-terrain.jpg and its note: fine turf over lumpy ground, soil between the blades, bare soil patches", "setting": "outdoor" },
+  "terrain-rolling-hills": { "evidence": "picture", "source": "proc-refs/terrain-rolling-hills.jpg (two views) and its note: grassy hills, worn stony soil scars with limestone clusters, hedgerows and a few trees along the field edges, a light haze", "setting": "outdoor" },
+  "terrain-mountains": { "evidence": "picture", "source": "proc-refs/terrain-mountains.jpg (two views) and its note: snow cap, scree, alpine grass and moss meadows, conifer forest, boulders and shrubs at the player's feet", "setting": "outdoor" },
+  "terrain-mountain-ranges": { "evidence": "framing", "source": "ref_classes.json view_frame: a range of peaks and passes, snow on the highest summits, valleys and foothills", "setting": "outdoor" },
+  "terrain-valleys": { "evidence": "framing", "source": "ref_classes.json view_frame: a valley between two ridges, its floor with a stream and meadow", "setting": "outdoor" },
+  "terrain-canyons": { "evidence": "picture", "source": "proc-refs/terrain-canyons.jpg and its note: red-rock strata walls, talus, a dry gravel wash, fallen blocks, desert scrub", "setting": "outdoor" },
+  "terrain-cliffs": { "evidence": "framing", "source": "ref_classes.json view_frame: a cliff line, the rock face dropping to a scree slope", "setting": "outdoor" },
+  "terrain-plateaus": { "evidence": "framing", "source": "ref_classes.json view_frame: a flat-topped plateau, steep escarpments, the plain around its foot", "setting": "outdoor" },
+  "terrain-craters": { "evidence": "framing", "source": "ref_classes.json view_frame: a crater with its raised rim and floor in barren land", "setting": "outdoor" },
+  "terrain-sand-dunes": { "evidence": "framing", "source": "ref_classes.json view_frame: dunes with sharp crests, rippled slopes, wind ripples at the player's feet", "setting": "outdoor" },
+  "terrain-beaches": { "evidence": "name", "source": "its name and the terrain framing only (no reference picture or own framing yet)", "setting": "outdoor" },
+  "terrain-islands": { "evidence": "framing", "source": "ref_classes.json view_frame: an island ringed by shallow water and a beach, its slopes and trees, in open sea", "setting": "outdoor" },
+  "terrain-caves": { "evidence": "picture", "source": "proc-refs/terrain-caves.jpg and its note: bedded limestone walls, a dusty earth floor banked with grit, fallen blocks and chips; daylight only from the mouth", "setting": "enclosed" },
+  "terrain-ravines": { "evidence": "framing", "source": "ref_classes.json view_frame: a narrow rocky ravine, steep sides, a trickle of water, scrub on the rim", "setting": "outdoor" },
+  "terrain-terraced-landscapes": { "evidence": "framing", "source": "ref_classes.json view_frame: a hillside cut into terraces, retaining walls and planted steps", "setting": "outdoor" },
+  "water-oceans": { "evidence": "name", "source": "its name and the water framing only", "setting": "outdoor" },
+  "water-lakes": { "evidence": "framing", "source": "ref_classes.json view_frame: a lake with an irregular shoreline, the water reflecting the sky to the far shore, a light haze", "setting": "outdoor" },
+  "water-ponds": { "evidence": "name", "source": "its name and the water framing only", "setting": "outdoor" },
+  "water-rivers": { "evidence": "picture", "source": "proc-refs/water-rivers.jpg (two views) and its note: cut banks of loam with long grass, sand and gravel point bars, stones in the riffles, oaks along the banks, hedgerows and meadows, a light haze", "setting": "outdoor" },
+  "water-streams": { "evidence": "name", "source": "its name and the water framing only", "setting": "outdoor" },
+  "water-waterfalls": { "evidence": "framing", "source": "ref_classes.json framing: a waterfall seen from its pool below, falling water, spray and the rock behind", "setting": "outdoor" },
+  "water-rapids": { "evidence": "name", "source": "its name and the water framing only", "setting": "outdoor" },
+  "water-shorelines": { "evidence": "picture", "source": "proc-refs/water-shorelines.jpg and its note: beach sand, dunes of marram grass, a jointed granite headland, pebbles on the strandline, lace foam and swash", "setting": "outdoor" },
+  "water-tidal-pools": { "evidence": "name", "source": "its name and the water framing only", "setting": "outdoor" },
+  "water-marshes": { "evidence": "name", "source": "its name and the water framing only", "setting": "outdoor" }
  },
  "planned": {
   "turf": { "name": "Turf", "note": "Short grass grown over soil, with worn bare patches: the ground of flat and rolling grassland." },
@@ -36,8 +58,7 @@
   "alpine-meadow": { "name": "Alpine meadow", "note": "Short grass, low shrubs and moss in one mountain meadow." },
   "meadow": { "name": "Meadow", "note": "Long grass with wildflowers: the fields and meadows of a valley floor." },
   "dry-wash": { "name": "Dry wash", "note": "A dry gravel stream bed: desert sand with pebbles in it." },
-  "barren-ground": { "name": "Barren ground", "note": "Packed bare dirt strewn with small stones." },
-  "cave-floor": { "name": "Cave floor", "note": "Dusty packed earth banked with grit at the walls' feet." },
+  "barren-ground": { "name": "Barren ground", "note": "Packed bare dirt strewn with small stones: barren land, a crater's floor, a cave's floor (where and how it is laid is on each link)." },
   "riverbank": { "name": "Riverbank", "note": "A river's cut bank: bare mud with long grass growing over its top (Chris's own example, 2026-11-08)." },
   "gravel-bar": { "name": "Gravel bar", "note": "A river's point bar: river sand with pebbles in low ridges." },
   "lakeshore": { "name": "Lakeshore", "note": "A still-water edge: rounded stones with long grass behind them." },
@@ -53,11 +74,13 @@
   "terrain-rolling-hills": [
    { "block": "planned:turf", "why": "the hills are covered in the reference's meadow turf", "kind": "base", "params": { "join": "merge" } },
    { "block": "planned:stony-scar", "why": "the reference shows worn stony soil scars with limestone clusters on the steeper banks", "kind": "layer", "params": { "mask": [{ "by": "slope", "min": 30 }], "blend": 1, "falloff": 0.1 } },
+   { "block": "trees-hedgerows", "why": "hedgerows run along the field edges in both views of the reference", "kind": "scatter", "params": { "density": 0.002, "scale": [0.9, 1.1], "lod": 120, "impostor": 500, "slope": [0, 20], "avoid_water": true } },
+   { "block": "trees-oak-trees", "why": "a few broadleaf trees stand along the hedges and on the crests", "kind": "scatter", "params": { "density": 0.002, "scale": [0.8, 1.2], "lod": 120, "impostor": 600, "slope": [0, 30], "avoid_water": true } },
    { "block": "sky-dynamic-sky-dome", "why": "the player-camera view shows the sky above the hills", "kind": "base", "params": { "join": "part" } },
    { "block": "sky-distance-fog", "why": "the reference note has a light haze over the far hills", "kind": "base", "params": { "join": "part" } }
   ],
   "terrain-mountains": [
-   { "block": "rocks-medium-rocks", "why": "the player view has broken grey boulders at the foot of the slope (rock chain: pebbles, boulders, mountain)", "kind": "scatter", "params": { "density": 0.02, "scale": [0.7, 1.4], "lod": 80, "impostor": 250, "slope": [0, 45] } },
+   { "block": "rocks-medium-rocks", "why": "the player view has broken grey boulders at the foot of the slope", "kind": "scatter", "params": { "density": 0.02, "scale": [0.7, 1.4], "lod": 80, "impostor": 250, "slope": [0, 45] } },
    { "block": "rocks-scree-slopes", "why": "the reference note lists scree on the slopes under the cliffs", "kind": "base", "params": { "join": "part" } },
    { "block": "trees-dense-forest-clusters", "why": "the reference shows forested foothills of conifers", "kind": "scatter", "params": { "density": 0.002, "scale": [0.8, 1.2], "lod": 200, "impostor": 1200, "slope": [0, 35], "height": [0, 0.6], "avoid_water": true } },
    { "block": "planned:alpine-meadow", "why": "the reference has alpine grass, shrubs and moss meadows round the player", "kind": "layer", "params": { "mask": [{ "by": "height", "min": 0.15, "max": 0.6 }, { "by": "slope", "max": 30 }], "blend": 1, "falloff": 0.15 } },
@@ -88,7 +111,8 @@
   "terrain-cliffs": [
    { "block": "rocks-rock-walls", "why": "the cliff is a layered rock face with ledges", "kind": "base", "params": { "join": "merge" } },
    { "block": "rocks-scree-slopes", "why": "the framing has the face dropping to a scree slope", "kind": "base", "params": { "join": "part" } },
-   { "block": "sky-dynamic-sky-dome", "why": "a strip of sky shows above the clifftop", "kind": "base", "params": { "join": "part" } }
+   { "block": "sky-dynamic-sky-dome", "why": "a strip of sky shows above the clifftop", "kind": "base", "params": { "join": "part" } },
+   { "block": "sky-distance-fog", "why": "every scene is flown through on Evani.app, so its far distance fades into haze", "kind": "base", "params": { "join": "part" } }
   ],
   "terrain-plateaus": [
    { "block": "rocks-rock-walls", "why": "the plateau's sides are steep rock escarpments", "kind": "base", "params": { "join": "merge" } },
@@ -98,7 +122,8 @@
   ],
   "terrain-craters": [
    { "block": "planned:barren-ground", "why": "the framing sets the crater in barren land, which is also its floor", "kind": "base", "params": { "join": "merge" } },
-   { "block": "sky-dynamic-sky-dome", "why": "a strip of sky shows above the rim wall", "kind": "base", "params": { "join": "part" } }
+   { "block": "sky-dynamic-sky-dome", "why": "a strip of sky shows above the rim wall", "kind": "base", "params": { "join": "part" } },
+   { "block": "sky-distance-fog", "why": "every scene is flown through on Evani.app, so its far distance fades into haze", "kind": "base", "params": { "join": "part" } }
   ],
   "terrain-sand-dunes": [
    { "block": "material:ground.sand.desert", "why": "the dunes are wind-rippled desert sand", "kind": "base", "params": { "join": "surface" } },
@@ -109,7 +134,8 @@
    { "block": "material:ground.sand.beach", "why": "a beach is a strip of beach sand", "kind": "base", "params": { "join": "surface" } },
    { "block": "water-oceans", "why": "a beach faces the sea", "kind": "base", "params": { "join": "part" } },
    { "block": "water-wave-foam", "why": "the surf line's foam runs along a beach", "kind": "base", "params": { "join": "part" } },
-   { "block": "sky-dynamic-sky-dome", "why": "the sky meets the sea horizon above the beach", "kind": "base", "params": { "join": "part" } }
+   { "block": "sky-dynamic-sky-dome", "why": "the sky meets the sea horizon above the beach", "kind": "base", "params": { "join": "part" } },
+   { "block": "sky-distance-fog", "why": "every scene is flown through on Evani.app, so its far distance fades into haze", "kind": "base", "params": { "join": "part" } }
   ],
   "terrain-islands": [
    { "block": "terrain-beaches", "why": "the framing rings the island with a beach", "kind": "base", "params": { "join": "merge" } },
@@ -121,13 +147,14 @@
   "terrain-caves": [
    { "block": "material:rock.limestone", "why": "the passage walls are bedded limestone", "kind": "base", "params": { "join": "surface" } },
    { "block": "rocks-jagged-rock-formations", "why": "the reference note uses the jagged rock formation's broken stones for the fallen blocks and chips", "kind": "scatter", "params": { "density": 0.01, "scale": [0.7, 1.3], "lod": 120, "impostor": 400 } },
-   { "block": "planned:cave-floor", "why": "the floor is dusty earth banked with grit at the walls' feet", "kind": "layer", "params": { "mask": [{ "by": "slope", "max": 25 }], "blend": 1, "falloff": 0.1 } }
+   { "block": "planned:barren-ground", "why": "the floor is dusty packed earth with grit and small stones banked at the walls' feet", "kind": "layer", "params": { "mask": [{ "by": "slope", "max": 25 }], "blend": 1, "falloff": 0.1 } }
   ],
   "terrain-ravines": [
    { "block": "rocks-rock-walls", "why": "the ravine's narrow sides are steep rock", "kind": "base", "params": { "join": "merge" } },
    { "block": "water-streams", "why": "a trickle of water runs along the bottom", "kind": "base", "params": { "join": "part" } },
    { "block": "vegetation-shrubs", "why": "scrub grows on the rim", "kind": "scatter", "params": { "density": 0.05, "scale": [0.7, 1.3], "lod": 60, "impostor": 250, "slope": [0, 40], "avoid_water": true } },
-   { "block": "sky-dynamic-sky-dome", "why": "a narrow strip of sky shows between the walls", "kind": "base", "params": { "join": "part" } }
+   { "block": "sky-dynamic-sky-dome", "why": "a narrow strip of sky shows between the walls", "kind": "base", "params": { "join": "part" } },
+   { "block": "sky-distance-fog", "why": "every scene is flown through on Evani.app, so its far distance fades into haze", "kind": "base", "params": { "join": "part" } }
   ],
   "terrain-terraced-landscapes": [
    { "block": "architecture-walls", "why": "each terrace is held by a retaining wall", "kind": "base", "params": { "join": "part" } },
@@ -149,7 +176,8 @@
   "water-ponds": [
    { "block": "planned:lakeshore", "why": "a pond is ringed by a still-water shore", "kind": "base", "params": { "join": "merge" } },
    { "block": "vegetation-reeds", "why": "reeds grow at a pond's edge", "kind": "scatter", "params": { "density": 1, "scale": [0.8, 1.2], "lod": 40, "impostor": 0, "height": [0, 0.2], "avoid_water": false } },
-   { "block": "sky-dynamic-sky-dome", "why": "the still water reflects the sky", "kind": "base", "params": { "join": "part" } }
+   { "block": "sky-dynamic-sky-dome", "why": "the still water reflects the sky", "kind": "base", "params": { "join": "part" } },
+   { "block": "sky-distance-fog", "why": "every scene is flown through on Evani.app, so its far distance fades into haze", "kind": "base", "params": { "join": "part" } }
   ],
   "water-rivers": [
    { "block": "planned:riverbank", "why": "each bend has a cut bank of bare loam with long grass over it", "kind": "base", "params": { "join": "merge" } },
@@ -164,18 +192,22 @@
   "water-streams": [
    { "block": "planned:riverbank", "why": "a stream runs between low mud and grass banks", "kind": "base", "params": { "join": "merge" } },
    { "block": "rocks-rounded-river-rocks", "why": "water-worn stones line a stream bed", "kind": "scatter", "params": { "density": 0.1, "scale": [0.6, 1.3], "lod": 60, "impostor": 0, "avoid_water": false } },
-   { "block": "sky-dynamic-sky-dome", "why": "the stream's surface reflects the sky", "kind": "base", "params": { "join": "part" } }
+   { "block": "sky-dynamic-sky-dome", "why": "the stream's surface reflects the sky", "kind": "base", "params": { "join": "part" } },
+   { "block": "sky-distance-fog", "why": "every scene is flown through on Evani.app, so its far distance fades into haze", "kind": "base", "params": { "join": "part" } }
   ],
   "water-waterfalls": [
    { "block": "rocks-rock-walls", "why": "the framing shows the rock face behind the falling water", "kind": "base", "params": { "join": "merge" } },
    { "block": "effects-water-splashes", "why": "the framing shows spray where the water lands", "kind": "base", "params": { "join": "part" } },
-   { "block": "rocks-rounded-river-rocks", "why": "water-worn stones ring the pool below", "kind": "scatter", "params": { "density": 0.1, "scale": [0.6, 1.3], "lod": 60, "impostor": 0, "avoid_water": false } }
+   { "block": "rocks-rounded-river-rocks", "why": "water-worn stones ring the pool below", "kind": "scatter", "params": { "density": 0.1, "scale": [0.6, 1.3], "lod": 60, "impostor": 0, "avoid_water": false } },
+   { "block": "sky-dynamic-sky-dome", "why": "every outdoor scene is lit by the sky and shows it from any height and angle", "kind": "base", "params": { "join": "part" } },
+   { "block": "sky-distance-fog", "why": "every scene is flown through on Evani.app, so its far distance fades into haze", "kind": "base", "params": { "join": "part" } }
   ],
   "water-rapids": [
    { "block": "rocks-rounded-river-rocks", "why": "rapids are water breaking over river stones", "kind": "scatter", "params": { "density": 0.1, "scale": [0.6, 1.3], "lod": 60, "impostor": 0, "avoid_water": false } },
    { "block": "water-wave-foam", "why": "rapids are white with foam", "kind": "base", "params": { "join": "part" } },
    { "block": "planned:riverbank", "why": "rapids run between river banks", "kind": "base", "params": { "join": "merge" } },
-   { "block": "sky-dynamic-sky-dome", "why": "the sky shows above the river", "kind": "base", "params": { "join": "part" } }
+   { "block": "sky-dynamic-sky-dome", "why": "the sky shows above the river", "kind": "base", "params": { "join": "part" } },
+   { "block": "sky-distance-fog", "why": "every scene is flown through on Evani.app, so its far distance fades into haze", "kind": "base", "params": { "join": "part" } }
   ],
   "water-shorelines": [
    { "block": "material:ground.sand.beach", "why": "the cove is warm gritty beach sand, damp and wet bands at the water", "kind": "base", "params": { "join": "surface" } },
@@ -183,12 +215,14 @@
    { "block": "rocks-medium-rocks", "why": "the headland is jointed granite blocks with fracture faces", "kind": "scatter", "params": { "density": 0.02, "scale": [0.7, 1.4], "lod": 80, "impostor": 250, "slope": [0, 45] } },
    { "block": "rocks-pebbles", "why": "pebbles lie in drifts along the strandline", "kind": "scatter", "params": { "density": 0.4, "scale": [0.6, 1.4], "lod": 25, "impostor": 0, "avoid_water": true } },
    { "block": "water-wave-foam", "why": "lace foam and swash fronts run up the sand", "kind": "base", "params": { "join": "part" } },
-   { "block": "sky-dynamic-sky-dome", "why": "the player-camera view shows the sky over the bay", "kind": "base", "params": { "join": "part" } }
+   { "block": "sky-dynamic-sky-dome", "why": "the player-camera view shows the sky over the bay", "kind": "base", "params": { "join": "part" } },
+   { "block": "sky-distance-fog", "why": "every scene is flown through on Evani.app, so its far distance fades into haze", "kind": "base", "params": { "join": "part" } }
   ],
   "water-tidal-pools": [
    { "block": "rocks-medium-rocks", "why": "tidal pools sit among rocks on the shore", "kind": "scatter", "params": { "density": 0.02, "scale": [0.7, 1.4], "lod": 80, "impostor": 250, "slope": [0, 45] } },
    { "block": "material:ground.mud.tidal", "why": "tidal mud lines the pools' floors", "kind": "layer", "params": { "mask": [{ "by": "height", "max": 0.3 }], "blend": 1, "falloff": 0.1, "condition": "mud" } },
-   { "block": "sky-dynamic-sky-dome", "why": "the still pools reflect the sky", "kind": "base", "params": { "join": "part" } }
+   { "block": "sky-dynamic-sky-dome", "why": "the still pools reflect the sky", "kind": "base", "params": { "join": "part" } },
+   { "block": "sky-distance-fog", "why": "every scene is flown through on Evani.app, so its far distance fades into haze", "kind": "base", "params": { "join": "part" } }
   ],
   "water-marshes": [
    { "block": "planned:marsh-ground", "why": "a marsh is waterlogged mud under marsh grass", "kind": "base", "params": { "join": "merge" } },
@@ -211,20 +245,11 @@
    { "block": "material:bark.pine", "why": "a pine's trunk wears pine bark", "kind": "base", "params": { "join": "surface" } },
    { "block": "material:needle.pine", "why": "a pine's crown is needles", "kind": "base", "params": { "join": "surface" } }
   ],
-  "rocks-medium-rocks": [
-   { "block": "rocks-pebbles", "why": "rock chain by size: the stone's colour, grain and fracture are proven on pebbles first", "kind": "base", "params": { "join": "surface" } }
-  ],
-  "rocks-rounded-river-rocks": [
-   { "block": "rocks-pebbles", "why": "rock chain by size: water-worn stone proven small (pebbles) before river rocks", "kind": "base", "params": { "join": "surface" } }
-  ],
-  "rocks-jagged-rock-formations": [
-   { "block": "rocks-pebbles", "why": "rock chain by size: the broken stone's grain and colour proven on pebbles first", "kind": "base", "params": { "join": "surface" } }
-  ],
   "rocks-scree-slopes": [
    { "block": "rocks-medium-rocks", "why": "a scree slope is a talus of broken rock blocks", "kind": "scatter", "params": { "density": 0.02, "scale": [0.7, 1.4], "lod": 80, "impostor": 250, "slope": [0, 45] } }
   ],
   "planned:turf": [
-   { "block": "vegetation-short-grass", "why": "turf is short grass blades", "kind": "scatter", "params": { "density": 4, "scale": [0.8, 1.2], "lod": 40, "impostor": 0, "slope": [0, 40], "avoid_water": true } },
+   { "block": "vegetation-short-grass", "why": "turf is short grass blades", "kind": "scatter", "params": { "density": 4, "scale": [0.8, 1.0], "lod": 40, "impostor": 0, "slope": [0, 40], "avoid_water": true } },
    { "block": "material:ground.soil.loam", "why": "soil shows between the blades and in worn bare patches", "kind": "base", "params": { "join": "surface" } }
   ],
   "planned:stony-scar": [
@@ -247,10 +272,6 @@
   "planned:barren-ground": [
    { "block": "material:ground.soil.packed", "why": "barren ground is packed bare dirt", "kind": "base", "params": { "join": "surface" } },
    { "block": "rocks-small-stones", "why": "small stones lie strewn on it", "kind": "scatter", "params": { "density": 0.4, "scale": [0.6, 1.4], "lod": 25, "impostor": 0, "avoid_water": true } }
-  ],
-  "planned:cave-floor": [
-   { "block": "material:ground.soil.packed", "why": "the floor is dusty packed earth", "kind": "base", "params": { "join": "surface" } },
-   { "block": "rocks-small-stones", "why": "grit and small stones bank at the walls' feet", "kind": "scatter", "params": { "density": 0.4, "scale": [0.6, 1.4], "lod": 25, "impostor": 0, "avoid_water": true } }
   ],
   "planned:riverbank": [
    { "block": "material:ground.mud.riverbank", "why": "a cut bank is bare riverbank mud", "kind": "base", "params": { "join": "surface" } },

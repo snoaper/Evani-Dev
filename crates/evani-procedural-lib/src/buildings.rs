@@ -216,31 +216,14 @@ pub fn register(_r: &mut Registry) {
         make: crate::office::generate,
     }));
 
-    basic!(_r, "buildings-apartment-buildings", "buildings", "apartment-buildings", "Apartment buildings", "stone",
-        [P::num("floors", 6.0, 2.0, 20.0).step(1.0).describe("Floors"), P::num("width", 24.0, 8.0, 60.0).unit("m").describe("Width (m)"), P::color("color", [0.72, 0.62, 0.5]).describe("Wall colour")],
-        |v: &Values, _s: u32| {
-            let (f, w) = (v.f("floors").round() as u32, v.f("width"));
-            let (d, fh) = (12.0, 3.0);
-            let h = f as f32 * fh;
-            let mut walls = sh::block([w, h, d], [0.0; 3]);
-            geo::merge(&mut walls, &sh::block([w + 0.4, 0.6, d + 0.4], [0.0, h, 0.0]));
-            let cols = (w / 4.0).round().max(1.0) as u32;
-            let win = b::windows(w, d, 0.0, f, fh, cols, [1.4, 1.6]);
-            // A balcony on every front bay above the ground floor.
-            let mut balc = geo::Mesh::default();
-            for i in 1..f {
-                for k in 0..cols {
-                    let x = ((k as f32 + 0.5) / cols as f32 - 0.5) * w;
-                    let y = i as f32 * fh;
-                    geo::merge(&mut balc, &sh::block([2.4, 0.15, 1.3], [x, y, d * 0.5 + 0.65]));
-                    geo::merge(&mut balc, &sh::block([2.4, 0.9, 0.06], [x, y + 0.15, d * 0.5 + 1.27]));
-                    for sx in [-1.17f32, 1.17] {
-                        geo::merge(&mut balc, &sh::block([0.06, 0.9, 1.3], [x + sx, y + 0.15, d * 0.5 + 0.65]));
-                    }
-                }
-            }
-            Output::Parts(vec![Part::new(walls, v.color("color")), glass(win), Part::new(balc, [0.85, 0.85, 0.83])])
-        });
+    // The apartment block (Asset Studio column 14): its own file,
+    // crate::apartment (block ground floor, brick floors, balcony bays).
+    #[cfg(feature = "buildings-apartment-buildings")]
+    _r.add(Box::new(evani_procedural::FnAsset {
+        info: evani_procedural::AssetInfo::cpu("buildings", "apartment-buildings", "Apartment buildings").material("stone"),
+        params: &crate::apartment::PARAMS,
+        make: crate::apartment::generate,
+    }));
 
     basic!(_r, "buildings-high-rise-towers", "buildings", "high-rise-towers", "High-rise towers", "glass",
         [P::num("height", 120.0, 40.0, 400.0).unit("m").describe("Height (m)"), P::num("width", 24.0, 10.0, 60.0).unit("m").describe("Base width (m)"), P::num("tiers", 3.0, 1.0, 6.0).step(1.0).describe("Setback tiers"), P::color("color", [0.12, 0.16, 0.2]).describe("Glass colour")],

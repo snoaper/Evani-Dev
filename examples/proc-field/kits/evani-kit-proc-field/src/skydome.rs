@@ -32,20 +32,25 @@ pub struct SkyDome {
     fov: F32Param,
     sun_az: F32Param,
     sun_el: F32Param,
+    turn: F32Param,
     meadow: Vec3Param,
     hills: Vec3Param,
     far_hills: Vec3Param,
     fields: Vec3Param,
     haze: F32Param,
-    /// The (view, sun bearing, sun elevation, haze) the light and the haze
-    /// colour were last set for (NaN: not yet).
-    set_for: [f32; 4],
+    /// The (view, sun bearing, sun elevation, haze, turn) the light and the
+    /// haze colour were last set for (NaN: not yet).
+    set_for: [f32; 5],
 }
 
 /// The reference's camera: eye height (m), the tilt up that puts the
 /// horizon at nine tenths of the frame's height (24 degrees, from the
 /// horizon's row in the 1672 x 941 reference), and the vertical field of
 /// view of a 90 degree horizontal one at 16:9.
+/// Column 78: 22.8 degrees, which puts the skyline (the hills' crowns) at
+/// 89 percent of the frame's height, as its reference's (87 to 91).
+/// Column 78 round 2: 24.1 degrees, the locked catalogue picture's skyline
+/// (90 percent of the frame's height).
 const EYE: f32 = 1.7;
 const PITCH: f32 = 24.1;
 const FOV_Y: f32 = 58.7;
@@ -54,8 +59,26 @@ const HEADING: f32 = 180.0;
 /// The sun: bearing to the left of the view (degrees) and elevation, outside
 /// the frame's upper left (its corner is 37 degrees up, 56 to the left); the
 /// glow's spread on the reference's left side fits best with it here.
-const SUN_AZ: f32 = 75.0;
-const SUN_EL: f32 = 28.0;
+/// Column 78: 66 degrees to the left and 26 up (75 and 28 before), just
+/// outside the frame's left edge: its reference's glow is brighter and
+/// reaches further into the frame.
+/// Column 78 round 2: 76.4 degrees to the left and 25.75 up, where the
+/// clear-sky fit to the locked catalogue picture put it (its glow is
+/// narrower and stays near the frame's left edge).
+/// Column 78 round 3: 62 degrees to the left and 20 up: the reference's
+/// glow is steepest beside the frame's left edge and brightest a third of
+/// the way down it, which a sun nearer the frame and lower gives.
+/// Column 78 round 4: 64.7 degrees to the left and 23.2 up, where the fit
+/// in the server's render app (the round's scored picture) put it.
+const SUN_AZ: f32 = 64.7;
+const SUN_EL: f32 = 23.2;
+/// Column 78 round 3: how far the whole scene (the camera, the sun's
+/// bearing and the land, together) is turned over the dome's cloud field
+/// (degrees): which part of the field the view looks into. The land and the
+/// clear sky look the same at any turn; only the heaps' arrangement in the
+/// frame changes.
+/// Round 4: 11 degrees (the main heap a little further right).
+const TURN: f32 = 11.0;
 /// The meadow's sunlit yellow-green and the hills' (near: green under haze;
 /// far: blue-green-grey), linear (round 2: the meadow brighter and
 /// greener, the hills darker and greener so they read through the haze,
@@ -88,10 +111,11 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
             .step(1.0)
             .describe("0 the sky dome's reference view (a player's eye, the horizon low), 1 high overhead, 2 towards the sun's side"),
     )?;
-    let pitch = kit.param_f32(ParamDef::f32("kit.proc_field.skydome_pitch", PITCH).range(0.0, 89.0).unit("deg").describe("The reference view's tilt up (degrees; 24 puts the horizon at nine tenths of the frame)"))?;
+    let pitch = kit.param_f32(ParamDef::f32("kit.proc_field.skydome_pitch", PITCH).range(0.0, 89.0).unit("deg").describe("The reference view's tilt up (degrees; 24.1 puts the skyline at 90 percent of the frame's height)"))?;
     let fov = kit.param_f32(ParamDef::f32("kit.proc_field.skydome_fov_y", FOV_Y).range(20.0, 120.0).unit("deg").describe("The vertical field of view (58.7: 90 degrees across at 16:9)"))?;
     let sun_az = kit.param_f32(ParamDef::f32("kit.proc_field.skydome_sun_az", SUN_AZ).range(-180.0, 180.0).unit("deg").describe("The sun's bearing to the left of the reference view (degrees)"))?;
     let sun_el = kit.param_f32(ParamDef::f32("kit.proc_field.skydome_sun_el", SUN_EL).range(1.0, 89.0).unit("deg").describe("The sun's elevation (degrees)"))?;
+    let turn = kit.param_f32(ParamDef::f32("kit.proc_field.skydome_turn", TURN).range(-180.0, 180.0).unit("deg").describe("How far the scene (camera, sun and land together) is turned over the dome's cloud field (degrees)"))?;
     let meadow = kit.param_vec3(ParamDef::color("kit.proc_field.skydome_meadow", MEADOW).range(0.0, 4.0).describe("The meadow's colour (on the look's dust material)"))?;
     let hills = kit.param_vec3(ParamDef::color("kit.proc_field.skydome_hills", HILLS).range(0.0, 4.0).describe("The nearer hills' colour"))?;
     let far_hills = kit.param_vec3(ParamDef::color("kit.proc_field.skydome_far_hills", FAR_HILLS).range(0.0, 4.0).describe("The farthest hills' colour"))?;
@@ -109,7 +133,7 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     }
     kit.resource(pw);
     kit.system(mp::system());
-    kit.resource(SkyDome { view, pitch, fov, sun_az, sun_el, meadow, hills, far_hills, fields, haze, set_for: [f32::NAN; 4] });
+    kit.resource(SkyDome { view, pitch, fov, sun_az, sun_el, turn, meadow, hills, far_hills, fields, haze, set_for: [f32::NAN; 5] });
     Ok(())
 }
 
@@ -167,7 +191,7 @@ const HILL_ROWS: [(f32, f32, f32, f32, bool); 26] = [
 
 pub fn draw(world: &mut World) {
     let mut g = *world.res::<SkyDome>();
-    let (view, pitch, fov, sun_az, sun_el, haze, meadow, hills, far_hills, fields) = {
+    let (view, pitch, fov, sun_az, sun_el, turn, haze, meadow, hills, far_hills, fields) = {
         let reg = world.res::<ParamRegistry>();
         (
             reg.f32(g.view).round().clamp(0.0, 2.0),
@@ -175,6 +199,7 @@ pub fn draw(world: &mut World) {
             reg.f32(g.fov),
             reg.f32(g.sun_az),
             reg.f32(g.sun_el),
+            reg.f32(g.turn),
             reg.f32(g.haze),
             reg.vec3(g.meadow),
             reg.vec3(g.hills),
@@ -182,14 +207,20 @@ pub fn draw(world: &mut World) {
             reg.vec3(g.fields),
         )
     };
+    // The whole scene turned over the cloud field: every bearing below is
+    // from `heading`, and what is placed by x and z turns with it (`spin`).
+    let heading = HEADING + turn;
+    let (tc, ts) = (turn.to_radians().cos(), turn.to_radians().sin());
+    let spin = |p: [f32; 3]| [p[0] * tc + p[2] * ts, p[1], p[2] * tc - p[0] * ts];
+    let yaw = evani_render::math::quat_axis_angle([0.0, 1.0, 0.0], turn.to_radians());
     let cam = match view as u32 {
-        1 => eye_camera(HEADING, 62.0, fov),
-        2 => eye_camera(HEADING + 50.0, 22.0, fov),
-        _ => eye_camera(HEADING, pitch, fov),
+        1 => eye_camera(heading, 62.0, fov),
+        2 => eye_camera(heading + 50.0, 22.0, fov),
+        _ => eye_camera(heading, pitch, fov),
     };
-    let now = [view, sun_az, sun_el, haze];
+    let now = [view, sun_az, sun_el, haze, turn];
     if now != g.set_for {
-        let sun = mp::sky::sun_direction(sun_el, HEADING + sun_az);
+        let sun = mp::sky::sun_direction(sun_el, heading + sun_az);
         let sky = world.try_res::<mp::ProcWorld>().map(|p| p.sky);
         let mut reg = world.res_mut::<ParamRegistry>();
         // Mid-morning sun, near white; the dome's sun follows it.
@@ -218,11 +249,13 @@ pub fn draw(world: &mut World) {
     // look's 450 m haze reach).
     let mut f = MeshInstance::new(MeshId::PLANE, [0.0, 0.0, 0.0]);
     f.scale = [MEADOW_HALF * 2.0, 1.0, MEADOW_HALF * 2.0];
+    f.rotation = yaw;
     f.material = ground;
     f.color = [meadow[0], meadow[1], meadow[2], 1.0];
     rw.draw_mesh(f);
     let mut f = MeshInstance::new(MeshId::PLANE, [0.0, -0.6, 0.0]);
     f.scale = [880.0, 1.0, 880.0];
+    f.rotation = yaw;
     f.material = ground;
     f.color = [fields[0] * 0.8, fields[1] * 0.8, fields[2] * 0.85, 1.0];
     rw.draw_mesh(f);
@@ -236,7 +269,7 @@ pub fn draw(world: &mut World) {
             if h(1) < 0.15 {
                 continue;
             }
-            let b = (HEADING - 70.0 + 10.0 * cell as f32).to_radians();
+            let b = (heading - 70.0 + 10.0 * cell as f32).to_radians();
             let mid = 0.5 * (r0 + r1);
             let mut p = MeshInstance::new(MeshId::PLANE, [b.sin() * mid, -0.1, b.cos() * mid]);
             p.scale = [r0 * 0.17 * (0.7 + 0.3 * h(2)), 1.0, (r1 - r0) * (0.55 + 0.35 * h(3))];
@@ -265,8 +298,9 @@ pub fn draw(world: &mut World) {
             continue;
         }
         let x = -100.0 + 200.0 * (i as f32 + h(2)) / HEDGES as f32;
-        let mut m = MeshInstance::new(MeshId::SPHERE, [x, -0.3, -(MEADOW_HALF + 3.0 + 5.0 * h(3))]);
+        let mut m = MeshInstance::new(MeshId::SPHERE, spin([x, -0.3, -(MEADOW_HALF + 3.0 + 5.0 * h(3))]));
         m.scale = [3.0 + 9.0 * h(4), 1.0 + 1.6 * h(5), 2.5 + 2.0 * h(6)];
+        m.rotation = yaw;
         m.material = ground;
         let v = 0.75 + 0.4 * h(7);
         m.color = [0.1 * v, 0.24 * v, 0.08 * v, 1.0];
@@ -277,7 +311,7 @@ pub fn draw(world: &mut World) {
     // woods under the haze), the far rows bluer.
     for (k, (bearing, dist, half, height, far)) in HILL_ROWS.into_iter().enumerate() {
         let height = height * HILL_SCALE;
-        let b = (HEADING + bearing).to_radians();
+        let b = (heading + bearing).to_radians();
         let at = [b.sin() * dist, -height * 0.6, b.cos() * dist];
         let mut m = MeshInstance::new(MeshId::SPHERE, at);
         m.scale = [half * 2.0, height * 3.2, half * 1.2];
@@ -293,7 +327,7 @@ pub fn draw(world: &mut World) {
     // green strips that break the skyline's band into layers.
     for i in 0..TREE_LINES {
         let h = |q: u32| hash01(i.wrapping_mul(6007).wrapping_add(q.wrapping_mul(92_821)) ^ 0x2C1B_3C6D);
-        let b = (HEADING + (h(1) - 0.5) * 150.0).to_radians();
+        let b = (heading + (h(1) - 0.5) * 150.0).to_radians();
         let dist = 190.0 + 150.0 * h(2);
         let mut m = MeshInstance::new(MeshId::SPHERE, [b.sin() * dist, -0.2, b.cos() * dist]);
         m.scale = [18.0 + 40.0 * h(3), 2.2 + 2.6 * h(4), 3.0];
@@ -309,7 +343,7 @@ pub fn draw(world: &mut World) {
     for i in 0..CLUMPS {
         let h = |k: u32| hash01(i.wrapping_mul(7919).wrapping_add(k.wrapping_mul(104_729)));
         let dist = 16.0 + 60.0 * h(1) * h(1);
-        let b = (HEADING + (h(2) - 0.5) * 120.0).to_radians();
+        let b = (heading + (h(2) - 0.5) * 120.0).to_radians();
         let w = 0.5 + 2.2 * h(3);
         let mut m = MeshInstance::new(MeshId::SPHERE, [b.sin() * dist, -0.04, b.cos() * dist]);
         m.scale = [w, 0.1 + 0.18 * h(4), w * (0.6 + 0.6 * h(5))];
@@ -325,7 +359,7 @@ pub fn draw(world: &mut World) {
     for i in 0..TUFTS {
         let h = |k: u32| hash01(i.wrapping_mul(2_654_435_761).wrapping_add(k.wrapping_mul(40_503)) ^ 0x7F4A_7C15);
         let dist = 16.0 + 60.0 * h(1).powf(1.7);
-        let b = (HEADING + (h(2) - 0.5) * 110.0).to_radians();
+        let b = (heading + (h(2) - 0.5) * 110.0).to_radians();
         let at = [b.sin() * dist, 0.0, b.cos() * dist];
         let tall = 0.25 + 0.45 * h(3);
         let wide = 0.08 + 0.18 * h(4);

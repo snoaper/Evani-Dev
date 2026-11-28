@@ -1,0 +1,1350 @@
+{
+  "about": "Evani.commons versions adopted into this project (cargo xtask commons import; docs/EVANI_COMMONS.md). Written by the importer.",
+  "adopted": {
+    "buildings-apartment-buildings@photoreal": {
+      "adopted_at": "2026-11-24T16:38:50Z",
+      "area": "official",
+      "author": "Chris Pearson",
+      "content_hash": "sha256:c2becaea7f7fd282291b2a4b54f0407cbae1856488c83f7fa332cd3157f13258",
+      "engine_commit": "b3301b3c99af7fa05dff54b2a9bca948086aac03",
+      "files": [],
+      "reviewer_model": "opus@5.5",
+      "round": 4,
+      "score": 4.0,
+      "server_score": 4.0,
+      "version_id": "c2becaea7f7f"
+    },
+    "material-land-snow-ice-ground-snow-fresh-powder@photoreal": {
+      "adopted_at": "2026-11-25T15:23:54Z",
+      "area": "community",
+      "author": "Chris Pearson",
+      "content_hash": "sha256:6c6584aa39eb5e0e4162778a02122a91affe8a5485de47db8ee19587983e2dcb",
+      "engine_commit": "e9ff53f82ba55ed46f6b5b93356be7f240fabdc2",
+      "files": [],
+      "reviewer_model": "opus@5.5",
+      "round": 5,
+      "score": 3.0,
+      "server_score": 3.0,
+      "version_id": "6c6584aa39eb"
+    },
+    "material-land-soil-soil-dark-loam@photoreal": {
+      "adopted_at": "2026-11-25T15:26:40Z",
+      "area": "community",
+      "author": "Chris Pearson",
+      "content_hash": "sha256:7babe3a58bab685f7c43fc06405344f408bc800b82443a546b010f21f30632f5",
+      "engine_commit": "e9ff53f82ba55ed46f6b5b93356be7f240fabdc2",
+      "files": [],
+      "reviewer_model": "opus@5.5",
+      "round": 5,
+      "score": 3.0,
+      "server_score": 3.0,
+      "version_id": "7babe3a58bab"
+    },
+    "material-plants-needles-needles-pine@photoreal": {
+      "adopted_at": "2026-11-26T13:00:35Z",
+      "area": "community",
+      "author": "Chris Pearson",
+      "content_hash": "sha256:47816d26145f8b25b64a3b5a6988eaa83c268d9b3d69592dc1de7616f847c5e7",
+      "engine_commit": "68a07f9b9f59e7d09c7bd2ff56cbdfe85cc92f59",
+      "files": [
+        "crates/evani-procedural-lib/src/pine_needles.rs",
+        "examples/proc-field/kits/evani-kit-proc-field/src/needlepine.rs"
+      ],
+      "reviewer_model": "opus@5.5",
+      "round": 2,
+      "score": 3.0,
+      "server_score": 3.0,
+      "version_id": "47816d26145f"
+    },
+    "rocks-pebbles@photoreal": {
+      "adopted_at": "2026-11-24T06:28:05Z",
+      "area": "official",
+      "author": "Chris Pearson",
+      "content_hash": "sha256:479c7e1bfeaf9a087a52b827a50f7479627f465951a8d424dca5ac520900c1de",
+      "engine_commit": "dd39fcef058d1e73913bb4e432e3d51a92d5ded4",
+      "files": [
+        "crates/evani-material-recipes/shaders/rc_stone.wgsl",
+        "crates/evani-procedural-lib/src/pebbles.rs",
+        "examples/proc-field/kits/evani-kit-proc-field/src/pebbles.rs"
+      ],
+      "reviewer_model": "gpt-6.1-sol",
+      "round": 3,
+      "score": 4.0,
+      "server_score": 3.0,
+      "version_id": "479c7e1bfeaf"
+    },
+    "sky-sun-and-moon-discs@voxel": {
+      "adopted_at": "2026-11-25T16:23:12Z",
+      "area": "community",
+      "author": "Chris Pearson",
+      "content_hash": "sha256:421774c7a59ef52d25110e7fad223ea84267c010af27e591dd51b3f37f71a8aa",
+      "engine_commit": "e9ff53f82ba55ed46f6b5b93356be7f240fabdc2",
+      "files": [],
+      "reviewer_model": "opus@5.5",
+      "round": 3,
+      "score": 4.0,
+      "server_score": 4.0,
+      "version_id": "421774c7a59e"
+    },
+    "water-ocean-waves@photoreal": {
+      "adopted_at": "2026-11-27T21:08:23Z",
+      "area": "community",
+      "author": "Chris Pearson",
+      "content_hash": "sha256:eb0149606ab40fb6cb88fd99c8b18faeb9cdc62ea3c23ceba2987fbbac26627c",
+      "engine_commit": "004d670e0d21ef87164b2c50b3329491a6a256c7",
+      "files": [
+        "crates/evani-material-nature/shaders/sea_field.wgsl",
+        "crates/evani-procedural-lib/src/wrapped.rs",
+        "examples/proc-field/kits/evani-kit-proc-field/src/owaves.rs"
+      ],
+      "reviewer_model": "fable@5.2",
+      "round": 7,
+      "score": 3.0,
+      "server_score": 3.0,
+      "version_id": "eb0149606ab4"
+    },
+    "water-wave-foam@photoreal": {
+      "adopted_at": "2026-11-28T23:50:01Z",
+      "area": "community",
+      "author": "Chris Pearson",
+      "content_hash": "sha256:14474e6f28f5592afe3d9920eaa7310f0da9cba85ad09cc4ec3394bbb477395d",
+      "engine_commit": "f2034620ced7f12e690c85437a67947ead3a1080",
+      "files": [
+        "crates/evani-material-recipes/src/shader.rs",
+        "crates/evani-procedural-lib/Cargo.toml",
+        "examples/proc-field/apps/proc-field/Cargo.toml"
+      ],
+      "reviewer_model": "fable@5.2",
+      "round": 12,
+      "score": 3.0,
+      "server_score": 3.0,
+      "version_id": "14474e6f28f5"
+    }
+  },
+  "format": "evani-commons-adopted/1",
+  "local": {
+    "buildings-apartment-buildings@photoreal": {
+      "at": "2026-11-25T22:24:57Z",
+      "content_hash": "sha256:6ecf1ff98196bc78376891d4f2620a05c3df3429d7f2b8f246d6f9a0d5b12344",
+      "round": "r_01M8A3BS610YN3R1VYT2K5Y08W",
+      "round_commit": "5877b1591e5f18300ed1bc3832af5c4028136bdb",
+      "score": {
+        "cats": {
+          "colour": 18,
+          "lighting": 18,
+          "material": 17,
+          "silhouette": 18,
+          "structure": 19
+        },
+        "stars": 4.5,
+        "total": 90.3
+      },
+      "source": "fold",
+      "version": "6ecf1ff98196"
+    },
+    "material-land-snow-ice-ground-snow-fresh-powder@photoreal": {
+      "at": "2026-11-25T15:23:54Z",
+      "content_hash": "sha256:6c6584aa39eb5e0e4162778a02122a91affe8a5485de47db8ee19587983e2dcb",
+      "round": null,
+      "round_commit": "a0c9b1bfe96ff6560666c0c0af9115351cb7e750",
+      "score": {
+        "cats": {
+          "colour": 12,
+          "lighting": 13,
+          "material": 9,
+          "silhouette": 13,
+          "structure": 11
+        },
+        "stars": 3.0,
+        "total": 57.8
+      },
+      "source": "import",
+      "version": "6c6584aa39eb"
+    },
+    "material-land-soil-soil-dark-loam@photoreal": {
+      "at": "2026-11-25T15:26:40Z",
+      "content_hash": "sha256:7babe3a58bab685f7c43fc06405344f408bc800b82443a546b010f21f30632f5",
+      "round": null,
+      "round_commit": "d6814e11d8070099475f871323a6387e0bf115a9",
+      "score": {
+        "cats": {
+          "colour": 11,
+          "lighting": 14,
+          "material": 8,
+          "silhouette": 13,
+          "structure": 10
+        },
+        "stars": 3.0,
+        "total": 55.5
+      },
+      "source": "import",
+      "version": "7babe3a58bab"
+    },
+    "material-plants-bark-bark-oak@photoreal": {
+      "at": "2026-11-25T23:29:51Z",
+      "content_hash": "sha256:c68fa98cbfde7af0892b1a024fdb60ee5af32223c720c3695543a2fcaff725a6",
+      "round": "r_01M89RQZ8YWNRJSBKEN2PT1AZS",
+      "round_commit": "f1e174951bba1f1012d35f04eed7b67430488110",
+      "score": {
+        "cats": {
+          "colour": 10,
+          "lighting": 10,
+          "material": 6,
+          "silhouette": 9,
+          "structure": 8
+        },
+        "stars": 2,
+        "total": 42.3
+      },
+      "source": "fold",
+      "version": "c68fa98cbfde"
+    },
+    "material-plants-bark-bark-pine@photoreal": {
+      "at": "2026-11-25T22:18:41Z",
+      "content_hash": "sha256:fe5cc7ddbc292698fd30295d3d58a394d2a8fbf9febda68fedda50cde1213c69",
+      "round": "r_01M89VPF6VE9QVDXN7Y1TZ8SG3",
+      "round_commit": "1cadf26a6d72d17fcf757952dc9787e1bc20ba2c",
+      "score": {
+        "cats": {
+          "colour": 12,
+          "lighting": 14,
+          "material": 7,
+          "silhouette": 12,
+          "structure": 9
+        },
+        "stars": 2.5,
+        "total": 52.8
+      },
+      "source": "fold",
+      "version": "fe5cc7ddbc29"
+    },
+    "material-plants-needles-needles-pine@photoreal": {
+      "at": "2026-11-26T13:00:35Z",
+      "content_hash": "sha256:47816d26145f8b25b64a3b5a6988eaa83c268d9b3d69592dc1de7616f847c5e7",
+      "round": null,
+      "round_commit": "96e2a3ab35a18dae635e1b4d82f1b18f0917dbcd",
+      "score": {
+        "cats": {
+          "colour": 12,
+          "lighting": 11,
+          "material": 9,
+          "silhouette": 12,
+          "structure": 12
+        },
+        "stars": 3.0,
+        "total": 56.3
+      },
+      "source": "import",
+      "version": "47816d26145f"
+    },
+    "mix-stony-scar@photoreal": {
+      "at": "2026-11-28T12:52:37Z",
+      "content_hash": "sha256:d1c990d5ee4ef800e9b76644a18d65f89cff1ce3d18290112a121fb6b41ab990",
+      "round": "r_01M8H1RJ3SEQFV8YMHX1E3SC60",
+      "round_commit": "49b3ec259f1dc5dc131c3b4584b51ffaa68c5f3f",
+      "score": {
+        "cats": {
+          "colour": 14,
+          "lighting": 15,
+          "material": 12,
+          "silhouette": 17,
+          "structure": 16
+        },
+        "stars": 4,
+        "total": 75
+      },
+      "source": "fold",
+      "version": "d1c990d5ee4e"
+    },
+    "mix-turf@photoreal": {
+      "at": "2026-11-25T13:35:50Z",
+      "content_hash": "sha256:b58c773f99ca7c37d0fe250beb8c0d525800d4021caf483d176bc615521b2154",
+      "round": "r_01M88T6FVH4JYVXVKZHCJ6RGM9",
+      "round_commit": "4eb78fee00a35a87becf30da387531ca28917f3b",
+      "score": {
+        "cats": {
+          "colour": 8,
+          "lighting": 10,
+          "material": 9,
+          "silhouette": 13,
+          "structure": 9
+        },
+        "stars": 2.5,
+        "total": 50
+      },
+      "source": "fold",
+      "version": "b58c773f99ca"
+    },
+    "mix-turf@voxel": {
+      "at": "2026-11-26T00:36:01Z",
+      "content_hash": "sha256:f13ab8cb45cc6e18df5796015556d932afa918bcf1d40fec127dd2fb2293cae6",
+      "round": "r_01M8AJP2HKTP5YPM0Q9Q2RH60Z",
+      "round_commit": "830ae541e50b5b3733957dbc575a313f711f8d22",
+      "score": {
+        "cats": {
+          "colour": 18,
+          "lighting": 18,
+          "material": 17,
+          "silhouette": 18,
+          "structure": 18
+        },
+        "stars": 4.5,
+        "total": 89
+      },
+      "source": "fold",
+      "version": "f13ab8cb45cc"
+    },
+    "rocks-medium-rocks@photoreal": {
+      "at": "2026-11-25T11:53:58Z",
+      "content_hash": "sha256:438ab4004d175a91c990d8c7d6fb923f30aeaee15da911481c236d740a7f7d4d",
+      "round": "r_01M86225WTST2F19T07CAC3WPQ",
+      "round_commit": "735673dd09dd528e3b0ea08ac6d76dfa649d5d47",
+      "score": {
+        "cats": {
+          "colour": 14,
+          "lighting": 14,
+          "material": 10,
+          "silhouette": 14,
+          "structure": 11
+        },
+        "stars": 3,
+        "total": 62.3
+      },
+      "source": "fold",
+      "version": "438ab4004d17"
+    },
+    "rocks-pebbles@photoreal": {
+      "at": "2026-11-24T06:28:05Z",
+      "content_hash": "sha256:479c7e1bfeaf9a087a52b827a50f7479627f465951a8d424dca5ac520900c1de",
+      "round": null,
+      "round_commit": "ea6a0f5fc403ad8a8184cdc15e03a65676694060",
+      "score": {
+        "cats": {
+          "colour": 14,
+          "lighting": 13,
+          "material": 12,
+          "silhouette": 16,
+          "structure": 19
+        },
+        "stars": 3.0,
+        "total": 76.0
+      },
+      "source": "import",
+      "version": "479c7e1bfeaf"
+    },
+    "rocks-scree-slopes@photoreal": {
+      "at": "2026-11-25T21:23:17Z",
+      "content_hash": "sha256:cb156b22890c7b1c790776a86f5c1e0f53cbde313f1f512fb0a91125b338eda9",
+      "round": "r_01M8996YMNK4H9A94BS1V61TTS",
+      "round_commit": "f5a6bba78ba5a2a527ecd08b5d5e08c8213be16a",
+      "score": {
+        "cats": {
+          "colour": 10,
+          "lighting": 10,
+          "material": 7,
+          "silhouette": 8,
+          "structure": 7
+        },
+        "stars": 2,
+        "total": 40.8
+      },
+      "source": "fold",
+      "version": "cb156b22890c"
+    },
+    "sky-distance-fog@photoreal": {
+      "at": "2026-11-25T11:24:04Z",
+      "content_hash": "sha256:cdd2e3755a3aa72d56749a7e860c9eb5a003afd47b3cc1a02fbb7993b070c219",
+      "round": "r_01M872MZG3H80E80YDRDFM0NWH",
+      "round_commit": "6bb3d21f8a8081cb6d586e97cb0564085a6e2cf2",
+      "score": {
+        "cats": {
+          "colour": 16,
+          "lighting": 17,
+          "material": 15,
+          "silhouette": 18,
+          "structure": 16
+        },
+        "stars": 4,
+        "total": 82.3
+      },
+      "source": "fold",
+      "version": "cdd2e3755a3a"
+    },
+    "sky-distance-fog@voxel": {
+      "at": "2026-11-24T20:17:58Z",
+      "content_hash": "sha256:1199f5e52d5ca44474f8ac814bd96c4e1cdefc80cd05dbb4b6850aa6eeffa499",
+      "repacked": {
+        "at": "2026-11-26T03:19:19Z",
+        "from": {
+          "content_hash": "sha256:60b7c0fc77f3dfe853f26211bb9149c325b488dca7d2f9f67e779923dc785788",
+          "version": "60b7c0fc77f3"
+        },
+        "last": {
+          "content_hash": "sha256:60b7c0fc77f3dfe853f26211bb9149c325b488dca7d2f9f67e779923dc785788",
+          "version": "60b7c0fc77f3"
+        }
+      },
+      "round": "r_01M86Z84BQ8AXZX95A2ZMH3J77",
+      "round_commit": "3df332d7eb55b4f6d4b260087af371988ab3d1c9",
+      "score": {
+        "cats": {
+          "colour": 18,
+          "lighting": 17,
+          "material": 16,
+          "silhouette": 18,
+          "structure": 17
+        },
+        "stars": 4.5,
+        "total": 86
+      },
+      "source": "fold",
+      "version": "1199f5e52d5c"
+    },
+    "sky-dynamic-sky-dome@photoreal": {
+      "at": "2026-11-26T12:55:02Z",
+      "commit": "7f8b5fea6f7ba0deff2be0ee5c0092c961b57643",
+      "content_hash": "sha256:b5bacba84c082443838e2110f0bbd38868fbdd8aaa0e3e2cdd0e22aba5f107fd",
+      "files": [
+        {
+          "blob": "26e5766260554a1864f8d2d21bc258e1e90d992f",
+          "path": "crates/evani-material-proc/shaders/sky_cumulus.wgsl"
+        },
+        {
+          "blob": "ea87e05e4391b1c13f6a163b21ced6d70cbd5d6f",
+          "path": "crates/evani-material-proc/shaders/sky_discs.wgsl"
+        },
+        {
+          "blob": "8b0608d0b046ca82056d08aaea99b6bb6fc61314",
+          "path": "crates/evani-material-proc/src/draw.rs"
+        },
+        {
+          "blob": "cf317b13980a1910675db531f78cba13013c2a99",
+          "path": "crates/evani-material-proc/src/layout.rs"
+        },
+        {
+          "blob": "f19238047193d6958b83f2e495385b4eab52f5e0",
+          "path": "crates/evani-material-proc/src/lib.rs"
+        },
+        {
+          "blob": "224affff35875202a1e08e6a419cdabac26b076f",
+          "path": "crates/evani-material-proc/src/shader.rs"
+        },
+        {
+          "blob": "c41d984d2c1c73ed1591ee789855ecf19136db71",
+          "path": "crates/evani-material-proc/src/sky.rs"
+        },
+        {
+          "blob": "35c720ec4163441cace86191ecfc91f2c58372d6",
+          "path": "crates/evani-procedural-lib/src/skydome.rs"
+        },
+        {
+          "blob": "9fef9ecacc9bc30e37ee22420c05687884618112",
+          "path": "examples/proc-field/kits/evani-kit-proc-field/Cargo.toml"
+        },
+        {
+          "blob": "8f73b7b6606b43353e5ca4b1eec197fbb3b9b420",
+          "path": "examples/proc-field/kits/evani-kit-proc-field/src/skydome.rs"
+        }
+      ],
+      "kept_local": true,
+      "local_before": null,
+      "over_live": {
+        "content_hash": "sha256:a48d42b0388312b9432034a1fef83b6bd46cd14f0f0de2dfe06330516c695916",
+        "version": "a48d42b03883"
+      },
+      "reason": "Evani.app’s live version a48d42b03883 would break the build and 22 other blocks (sky-sun-and-moon-discs@photoreal, sky-sun-and-moon-discs@voxel and 20 more): The live copy of crates/evani-material-proc/src/layout.rs no longer has `layout::SKY_DISCS_MORE`, which crates/evani-material-proc/src/discs.r",
+      "round": null,
+      "round_commit": null,
+      "score": null,
+      "source": "kept-local",
+      "version": "b5bacba84c08"
+    },
+    "sky-sun-and-moon-discs@photoreal": {
+      "at": "2026-11-25T17:22:51Z",
+      "commit": "32375b3432cf08b726750d6df916f6db46730ed9",
+      "content_hash": "sha256:1865e6c4f4668e7fbafcd01005bfc35a54a030f53852f9e8c7457567b5b36e52",
+      "files": [
+        {
+          "blob": "5794bb476877395d4e41db7ccb70f54d39858785",
+          "path": "crates/evani-material-proc/shaders/sky_discs.wgsl"
+        },
+        {
+          "blob": "c23a2f463c3df39b19663b89ef86f222b5072c76",
+          "path": "crates/evani-material-proc/src/discs.rs"
+        },
+        {
+          "blob": "6e102c4a802101b62d9bd44d5da30481dfe3d79a",
+          "path": "crates/evani-material-proc/src/draw.rs"
+        },
+        {
+          "blob": "967e6823a6d3603033bbc5dd2e28723757342da9",
+          "path": "crates/evani-material-proc/src/layout.rs"
+        },
+        {
+          "blob": "0ca3c19261a6aeceec802b2e01900ad5c7d54036",
+          "path": "crates/evani-material-proc/src/lib.rs"
+        },
+        {
+          "blob": "df910cba0237ae60db7413700c761cea96074665",
+          "path": "crates/evani-material-proc/src/shader.rs"
+        },
+        {
+          "blob": "b3388cb83a5e087be49dba6cd18103e8b0571c07",
+          "path": "crates/evani-procedural-lib/src/lib.rs"
+        },
+        {
+          "blob": "aa9ae9164eb726309f9ceb0be668fbe8443df054",
+          "path": "crates/evani-procedural-lib/src/sunmoon.rs"
+        },
+        {
+          "blob": "710cac9ac6d4805c868406fbbcbe528aa3573165",
+          "path": "examples/proc-field/kits/evani-kit-proc-field/src/sunmoon.rs"
+        }
+      ],
+      "kept_local": true,
+      "local_before": null,
+      "over_live": {
+        "content_hash": "sha256:c11ed04ec5e63095c1afe0429774854d27873bb2e668933d604b71f498cdc51f",
+        "version": "c11ed04ec5e6"
+      },
+      "reason": "Evani.app’s live version c11ed04ec5e6 would break the build, 10 other blocks (buildings-apartment-buildings@photoreal, sky-sun-and-moon-discs@voxel and 8 more) and 19 library entries: The live copy of crates/evani-material-proc/src/draw.rs no longer has `draw::drift_step`, which crates/evani-materia",
+      "round": null,
+      "round_commit": null,
+      "score": null,
+      "source": "kept-local",
+      "version": "1865e6c4f466"
+    },
+    "sky-sun-and-moon-discs@voxel": {
+      "at": "2026-11-26T12:11:29Z",
+      "content_hash": "sha256:d9020620500f053b2526ea611708a9ef8ae3f6f7b409f8036d81f94148c4abfc",
+      "round": "r_01M8BN83W9ED24EDM6MRVTA9AQ",
+      "round_commit": "0eaa9920ba7d681a759ce8a7de96fce5c3301614",
+      "score": {
+        "cats": {
+          "colour": 18,
+          "lighting": 18,
+          "material": 18,
+          "silhouette": 19,
+          "structure": 18
+        },
+        "stars": 4.5,
+        "total": 91.3
+      },
+      "source": "fold",
+      "version": "d9020620500f"
+    },
+    "sky-volumetric-looking-clouds@photoreal": {
+      "at": "2026-11-25T17:24:21Z",
+      "commit": "e554cf7c47c9613691e272d4ee4571f2f857c0e6",
+      "content_hash": "sha256:669ff0411dccccadb4abe14404e68bae638fa25cadf775db0e4255eb1d3d023c",
+      "files": [
+        {
+          "blob": "5d9c1dfe9b778b22b765683b0284035c2d219d97",
+          "path": "crates/evani-procedural-lib/src/clouds.rs"
+        }
+      ],
+      "kept_local": true,
+      "local_before": null,
+      "over_live": {
+        "content_hash": "sha256:9753551dc8f21ca549a6272d34609de29d22cb9ccc6dbfe6cd4664d160c458f9",
+        "version": "9753551dc8f2"
+      },
+      "reason": "Evani.app’s live version 9753551dc8f2 would break another block (sky-volumetric-looking-clouds@voxel): Volumetric-looking clouds (voxel) loses its work in this PC's copy (main-line commit 4e2bae26b338): the live copy replaces the file whole; Volumetric-looking clouds (voxel) is built from crates/eva",
+      "round": null,
+      "round_commit": null,
+      "score": null,
+      "source": "kept-local",
+      "version": "669ff0411dcc"
+    },
+    "sky-volumetric-looking-clouds@voxel": {
+      "at": "2026-11-26T07:54:47Z",
+      "content_hash": "sha256:87e4e12f9f181dbe52bb579462f0bce94b5193ed215725520329357a0a9be29f",
+      "round": "r_01M86ZB02SDPQ6S1MR94N6YB20",
+      "round_commit": "42427d74dbee11d4c1556693b3d66d962e293825",
+      "score": {
+        "cats": {
+          "colour": 9,
+          "lighting": 8,
+          "material": 8,
+          "silhouette": 10,
+          "structure": 7
+        },
+        "stars": 2,
+        "total": 42
+      },
+      "source": "fold",
+      "version": "87e4e12f9f18"
+    },
+    "terrain-flat-terrain@photoreal": {
+      "at": "2026-11-25T23:37:16Z",
+      "content_hash": "sha256:b8db9972a111a2a9c3dda21904c644d28c5fbea9b5521358b69e20924a90615d",
+      "round": "r_01M8ACRX5CSQREDNB79A66AGZW",
+      "round_commit": "2fa0f65f53f23583aac2aea7a4d290057cba031a",
+      "score": {
+        "cats": {
+          "colour": 10,
+          "lighting": 11,
+          "material": 11,
+          "silhouette": 16,
+          "structure": 10
+        },
+        "stars": 3,
+        "total": 59.3
+      },
+      "source": "fold",
+      "version": "b8db9972a111"
+    },
+    "terrain-mountain-ranges@photoreal": {
+      "at": "2026-11-26T12:10:08Z",
+      "content_hash": "sha256:d551fb831eaacc1a8b7c84e200b9da41bcf94b151a731d58723b0863e78e4165",
+      "round": "r_01M8BCJ8J09HEPXEXBTEX4ZB6F",
+      "round_commit": "83bd8ef7ef5e8acf4e150e26b5463da498b77241",
+      "score": {
+        "cats": {
+          "colour": 6,
+          "lighting": 7,
+          "material": 5,
+          "silhouette": 5,
+          "structure": 4
+        },
+        "stars": 1.5,
+        "total": 26
+      },
+      "source": "fold",
+      "version": "d551fb831eaa"
+    },
+    "terrain-mountains@photoreal": {
+      "at": "2026-11-26T07:27:56Z",
+      "content_hash": "sha256:daab2b8727527c6ffb9365cde738f2bf9dc469df183b27f2359343d06a244d2a",
+      "round": "r_01M8AN8V6HGAS76PE60J5FJXC2",
+      "round_commit": "def1118beb83d3bc692bfd2c6fa4f287bf991bfd",
+      "score": {
+        "cats": {
+          "colour": 3,
+          "lighting": 6,
+          "material": 4,
+          "silhouette": 6,
+          "structure": 5
+        },
+        "stars": 1,
+        "total": 24.5
+      },
+      "source": "fold",
+      "version": "daab2b872752"
+    },
+    "trees-dense-forest-clusters@photoreal": {
+      "at": "2026-11-26T00:39:44Z",
+      "content_hash": "sha256:b2edb6dc0123d875022b9634824b251a428518d0205b3b13ad8a1ed3160a2fcf",
+      "round": "r_01M8AJCR91JH5K7491E0DWHA0W",
+      "round_commit": "1324947fe2f629d26bc9edeb181595f8714a9710",
+      "score": {
+        "cats": {
+          "colour": 7,
+          "lighting": 6,
+          "material": 7,
+          "silhouette": 7,
+          "structure": 7
+        },
+        "stars": 1.5,
+        "total": 34.3
+      },
+      "source": "fold",
+      "version": "b2edb6dc0123"
+    },
+    "trees-hedgerows@photoreal": {
+      "at": "2026-11-28T15:06:12Z",
+      "content_hash": "sha256:8ef3cfc58a7021a9838bc3911633aa4bca4f0d12b19efd370933bb92fa248095",
+      "round": "r_01M8H79MKJ39AYW6CVAMC0SADW",
+      "round_commit": "19fc45faf0fa6a02e09f4fd46794a8a1be0628cb",
+      "score": {
+        "cats": {
+          "colour": 13,
+          "lighting": 14,
+          "material": 14,
+          "silhouette": 17,
+          "structure": 15
+        },
+        "stars": 3.5,
+        "total": 74.3
+      },
+      "source": "fold",
+      "version": "8ef3cfc58a70"
+    },
+    "trees-pine-trees@photoreal": {
+      "at": "2026-11-25T23:49:13Z",
+      "content_hash": "sha256:615e49b59a0cb4c27f86ec291cffb1ce02844d23508e80a16c4cb0a78930163d",
+      "round": "r_01M8ACVYA6Y86D22TA5BBCMSWZ",
+      "round_commit": "4aca2208fdc50e3251c75850f3c304fd7a8e5d8e",
+      "score": {
+        "cats": {
+          "colour": 9,
+          "lighting": 11,
+          "material": 6,
+          "silhouette": 11,
+          "structure": 7
+        },
+        "stars": 2,
+        "total": 43.5
+      },
+      "source": "fold",
+      "version": "615e49b59a0c"
+    },
+    "vegetation-moss-patches@photoreal": {
+      "at": "2026-11-24T22:30:17Z",
+      "content_hash": "sha256:a6ded27c93f1cf4a1148e701c87abb82f5a89412aca1613a4d317c077979cca8",
+      "repacked": {
+        "at": "2026-11-26T03:18:40Z",
+        "from": {
+          "content_hash": "sha256:3149795089066558dff66f636c78b9c21e5196256b55ea7e39ccacca20e4ce39",
+          "version": "314979508906"
+        },
+        "last": {
+          "content_hash": "sha256:3149795089066558dff66f636c78b9c21e5196256b55ea7e39ccacca20e4ce39",
+          "version": "314979508906"
+        }
+      },
+      "round": "r_01M87KXXT61DEFGWR0D4R6GD5G",
+      "round_commit": "2af2344d0ca5654ac51d022522739db785dc29a2",
+      "score": {
+        "cats": {
+          "colour": 11,
+          "lighting": 11,
+          "material": 7,
+          "silhouette": 12,
+          "structure": 10
+        },
+        "stars": 2.5,
+        "total": 51
+      },
+      "source": "fold",
+      "version": "a6ded27c93f1"
+    },
+    "vegetation-short-grass@photoreal": {
+      "at": "2026-11-25T17:20:33Z",
+      "commit": "e48ae811dbb588afcfa79a677aad225f34ca512d",
+      "content_hash": "sha256:eb86be9d8366f39c3d33c353e4acf407433da6fb74e6f2c585641dab0e80d0be",
+      "files": [
+        {
+          "blob": "057825699c2a43e1002298a2046e19a74966cbba",
+          "path": "crates/evani-grass/shaders/grass_common.wgsl"
+        },
+        {
+          "blob": "0bc497cd3036d4cbfbfd36002af3fa18fc9f3b55",
+          "path": "crates/evani-grass/shaders/grass_cs.wgsl"
+        },
+        {
+          "blob": "e84e85454c83f56c7d3f5d69d9d8d3d7353941b1",
+          "path": "crates/evani-grass/shaders/grass_draw.wgsl"
+        },
+        {
+          "blob": "f6301d74f466092cd7153f56d3415f62d3f51089",
+          "path": "crates/evani-grass/src/lib.rs"
+        },
+        {
+          "blob": "97ba666af20a08c655a2aa0e1eda46d8a580c827",
+          "path": "crates/evani-grass/src/params.rs"
+        },
+        {
+          "blob": "ffd8570cd3111f859285eed4ef2d9740ac0f59b0",
+          "path": "crates/evani-procedural-lib/src/wrapped.rs"
+        },
+        {
+          "blob": "ca117ea3a34444a48cbfa779d137ac2e60f05f2c",
+          "path": "examples/proc-field/kits/evani-kit-proc-field/Cargo.toml"
+        },
+        {
+          "blob": "c4f73affd88ff5a85c4feeb8a56806890459a0a8",
+          "path": "examples/proc-field/kits/evani-kit-proc-field/src/commons.rs"
+        },
+        {
+          "blob": "2d193db7cd76f87f38f7236e25535ed219b347dc",
+          "path": "examples/proc-field/kits/evani-kit-proc-field/src/shortgrass.rs"
+        }
+      ],
+      "kept_local": true,
+      "local_before": null,
+      "over_live": {
+        "content_hash": "sha256:684b004027d87501f378956471ef5c859d3dab1713ef6e9f3dfc9dcd9abd58c8",
+        "version": "684b004027d8"
+      },
+      "reason": "Evani.app’s live version 684b004027d8 would break the build and 10 other blocks (vegetation-short-grass@voxel, buildings-apartment-buildings@photoreal and 8 more): The live copy of crates/evani-procedural-lib/src/wrapped.rs no longer has `wrapped::VOXEL`, which crates/evani-procedural-lib/src/linked",
+      "round": null,
+      "round_commit": null,
+      "score": null,
+      "source": "kept-local",
+      "version": "eb86be9d8366"
+    },
+    "vegetation-shrubs@photoreal": {
+      "at": "2026-11-24T20:25:20Z",
+      "content_hash": "sha256:65d520ac7ca31f06f7d804e6ad1d8b4fc8f38518432033783201bf2867463d76",
+      "repacked": {
+        "at": "2026-11-26T03:17:57Z",
+        "from": {
+          "content_hash": "sha256:c56c14a1a9c7dbfdde4ee34dbf7b2dd7286b7f2a43819a4e66ec0c892df3fd5c",
+          "version": "c56c14a1a9c7"
+        },
+        "last": {
+          "content_hash": "sha256:c56c14a1a9c7dbfdde4ee34dbf7b2dd7286b7f2a43819a4e66ec0c892df3fd5c",
+          "version": "c56c14a1a9c7"
+        }
+      },
+      "round": "r_01M8719ARV8RY9HW1WJYAB4E6Q",
+      "round_commit": "aa553ba45fd5abe7876c0546de69be1ad922e23c",
+      "score": {
+        "cats": {
+          "colour": 9,
+          "lighting": 10,
+          "material": 7,
+          "silhouette": 11,
+          "structure": 11
+        },
+        "stars": 2.5,
+        "total": 48.8
+      },
+      "source": "fold",
+      "version": "65d520ac7ca3"
+    },
+    "water-ocean-waves@photoreal": {
+      "at": "2026-11-27T21:08:23Z",
+      "content_hash": "sha256:eb0149606ab40fb6cb88fd99c8b18faeb9cdc62ea3c23ceba2987fbbac26627c",
+      "round": null,
+      "round_commit": "67af9a3d0bfca85ee98431bfc65b5b946f6c4783",
+      "score": {
+        "cats": {
+          "colour": 14,
+          "lighting": 13,
+          "material": 11,
+          "silhouette": 13,
+          "structure": 12
+        },
+        "stars": 3.0,
+        "total": 62.5
+      },
+      "source": "import",
+      "version": "eb0149606ab4"
+    },
+    "water-oceans@photoreal": {
+      "at": "2026-11-28T15:08:23Z",
+      "content_hash": "sha256:f87d81b2ff1ace6a2c5ddb458b2456d85542c9936432df94200be82952431421",
+      "round": "r_01M8GWVJ74VFAN0NHFVGC9HC91",
+      "round_commit": "311a4b55c42e1fff17734ada15c51d99e33c4470",
+      "score": {
+        "cats": {
+          "colour": 13,
+          "lighting": 11,
+          "material": 9,
+          "silhouette": 11,
+          "structure": 9
+        },
+        "stars": 2.5,
+        "total": 52
+      },
+      "source": "fold",
+      "version": "f87d81b2ff1a"
+    },
+    "water-wave-foam@photoreal": {
+      "at": "2026-11-28T23:50:01Z",
+      "content_hash": "sha256:14474e6f28f5592afe3d9920eaa7310f0da9cba85ad09cc4ec3394bbb477395d",
+      "round": null,
+      "round_commit": "0d8ad87e099595f7361527a753734e4d94cc03c1",
+      "score": {
+        "cats": {
+          "colour": 14,
+          "lighting": 13,
+          "material": 11,
+          "silhouette": 12,
+          "structure": 14
+        },
+        "stars": 3.0,
+        "total": 63.8
+      },
+      "source": "import",
+      "version": "14474e6f28f5"
+    }
+  },
+  "merged": [
+    {
+      "at": "2026-11-25T06:29:18Z",
+      "block": "material-snow-fresh-powder@photoreal",
+      "into": "material-land-snow-ice-ground-snow-fresh-powder@photoreal",
+      "record": {
+        "at": "2026-11-25T00:26:01Z",
+        "content_hash": "sha256:5f0870ac97c38ce83a2fedab11ca3c7349e2adbb638aa86d75de1f58a6615b18",
+        "round": "r_01M87VHEREZ85Y5A5HGDHST8QA",
+        "round_commit": "db16ace8c008c97d6def7f2d738398c6168a46df",
+        "score": {
+          "cats": {
+            "colour": 13,
+            "lighting": 9,
+            "material": 10,
+            "silhouette": 12,
+            "structure": 9
+          },
+          "stars": 2.5,
+          "total": 52.8
+        },
+        "source": "fold",
+        "version": "5f0870ac97c3"
+      },
+      "table": "local",
+      "why": "one name per block: the short library id is an alias of the long catalogue id (cargo xtask commons ids)"
+    }
+  ],
+  "versions": {
+    "buildings-apartment-buildings@photoreal": {
+      "current": "c2becaea7f7f",
+      "history": [
+        {
+          "adopted": {
+            "adopted_at": "2026-11-24T05:57:21Z",
+            "area": "official",
+            "author": "Chris Pearson",
+            "content_hash": "sha256:4d52714f324ee1397cf858bdb85b7d02e61ed47892c46133ca3c402f7e96f64d",
+            "engine_commit": "bd345e5bb01980b49008b67b6befe78fc1b978b2",
+            "files": [
+              "crates/evani-procedural-lib/src/apartment.rs",
+              "examples/proc-field/kits/evani-kit-proc-field/Cargo.toml",
+              "examples/proc-field/kits/evani-kit-proc-field/src/apartment.rs",
+              "examples/proc-field/kits/evani-kit-proc-field/src/lib.rs"
+            ],
+            "reviewer_model": "claude-opus-5-5",
+            "round": 3,
+            "score": 3.5,
+            "server_score": 3.5,
+            "version_id": "4d52714f324e"
+          },
+          "checks": [],
+          "content_hash": "sha256:4d52714f324ee1397cf858bdb85b7d02e61ed47892c46133ca3c402f7e96f64d",
+          "engine_commit": "bd345e5bb01980b49008b67b6befe78fc1b978b2",
+          "files": [
+            {
+              "after_sha256": "81db4e974130707f6c7c50eafd45bfd35b4b67c240c61cb866dc1fafc671f3a9",
+              "before_sha256": "c0674407417414e29bdde5676aca313ca3985b42347f7cf15676b2cefb97ba73",
+              "path": "crates/evani-procedural-lib/src/apartment.rs"
+            },
+            {
+              "after_sha256": "7793683789557e37438486b3f07431b2fde082504e246983e8e6868830f36284",
+              "before_sha256": "4e32c7d20d5994660e5ac3a42c6189fa3964f12d4a82f96caf6f99b36065c9cc",
+              "path": "examples/proc-field/kits/evani-kit-proc-field/Cargo.toml"
+            },
+            {
+              "after_sha256": "e76b9aaf0170b87826b86c1635f222105cc9cc578b8dcedb54b97351418b2b2e",
+              "before_sha256": null,
+              "path": "examples/proc-field/kits/evani-kit-proc-field/src/apartment.rs"
+            },
+            {
+              "after_sha256": "2eac4e584eda8b30580b8d40765ce8051fce693d16609ec56f21acb3cbae817c",
+              "before_sha256": "53ee9f3425f4cb17ba161151870199e5e7954d4601ea4f90899a36190bcba6cf",
+              "path": "examples/proc-field/kits/evani-kit-proc-field/src/lib.rs"
+            }
+          ],
+          "generator_version": "0.1.0",
+          "id": "4d52714f324e",
+          "parent": null,
+          "provenance": null,
+          "schema_sha256": null,
+          "state": "published",
+          "transitions": [
+            {
+              "at": "2026-11-24T05:57:21Z",
+              "by": "commons import",
+              "to": "published",
+              "why": "adopted: a version Evani.app published with the owner's approval"
+            }
+          ],
+          "via": "commons import",
+          "visual": []
+        },
+        {
+          "adopted": {
+            "adopted_at": "2026-11-24T16:38:50Z",
+            "area": "official",
+            "author": "Chris Pearson",
+            "content_hash": "sha256:c2becaea7f7fd282291b2a4b54f0407cbae1856488c83f7fa332cd3157f13258",
+            "engine_commit": "b3301b3c99af7fa05dff54b2a9bca948086aac03",
+            "files": [],
+            "reviewer_model": "opus@5.5",
+            "round": 4,
+            "score": 4.0,
+            "server_score": 4.0,
+            "version_id": "c2becaea7f7f"
+          },
+          "checks": [],
+          "content_hash": "sha256:c2becaea7f7fd282291b2a4b54f0407cbae1856488c83f7fa332cd3157f13258",
+          "engine_commit": "b3301b3c99af7fa05dff54b2a9bca948086aac03",
+          "files": [],
+          "generator_version": "0.1.0",
+          "id": "c2becaea7f7f",
+          "parent": "4d52714f324e",
+          "provenance": null,
+          "schema_sha256": null,
+          "state": "published",
+          "transitions": [
+            {
+              "at": "2026-11-24T16:38:50Z",
+              "by": "commons import",
+              "to": "published",
+              "why": "adopted: a version Evani.app published with the owner's approval"
+            }
+          ],
+          "via": "commons import",
+          "visual": []
+        }
+      ]
+    },
+    "material-land-snow-ice-ground-snow-fresh-powder@photoreal": {
+      "current": "6c6584aa39eb",
+      "history": [
+        {
+          "adopted": {
+            "adopted_at": "2026-11-25T15:23:54Z",
+            "area": "community",
+            "author": "Chris Pearson",
+            "content_hash": "sha256:6c6584aa39eb5e0e4162778a02122a91affe8a5485de47db8ee19587983e2dcb",
+            "engine_commit": "e9ff53f82ba55ed46f6b5b93356be7f240fabdc2",
+            "files": [],
+            "reviewer_model": "opus@5.5",
+            "round": 5,
+            "score": 3.0,
+            "server_score": 3.0,
+            "version_id": "6c6584aa39eb"
+          },
+          "checks": [],
+          "content_hash": "sha256:6c6584aa39eb5e0e4162778a02122a91affe8a5485de47db8ee19587983e2dcb",
+          "engine_commit": "e9ff53f82ba55ed46f6b5b93356be7f240fabdc2",
+          "files": [],
+          "generator_version": "0.0.0",
+          "id": "6c6584aa39eb",
+          "parent": null,
+          "provenance": null,
+          "schema_sha256": null,
+          "state": "published",
+          "transitions": [
+            {
+              "at": "2026-11-25T15:23:54Z",
+              "by": "commons import",
+              "to": "published",
+              "why": "adopted: a version Evani.app published with the owner's approval"
+            }
+          ],
+          "via": "commons import",
+          "visual": []
+        }
+      ]
+    },
+    "material-land-soil-soil-dark-loam@photoreal": {
+      "current": "7babe3a58bab",
+      "history": [
+        {
+          "adopted": {
+            "adopted_at": "2026-11-25T15:26:40Z",
+            "area": "community",
+            "author": "Chris Pearson",
+            "content_hash": "sha256:7babe3a58bab685f7c43fc06405344f408bc800b82443a546b010f21f30632f5",
+            "engine_commit": "e9ff53f82ba55ed46f6b5b93356be7f240fabdc2",
+            "files": [],
+            "reviewer_model": "opus@5.5",
+            "round": 5,
+            "score": 3.0,
+            "server_score": 3.0,
+            "version_id": "7babe3a58bab"
+          },
+          "checks": [],
+          "content_hash": "sha256:7babe3a58bab685f7c43fc06405344f408bc800b82443a546b010f21f30632f5",
+          "engine_commit": "e9ff53f82ba55ed46f6b5b93356be7f240fabdc2",
+          "files": [],
+          "generator_version": "0.0.0",
+          "id": "7babe3a58bab",
+          "parent": null,
+          "provenance": null,
+          "schema_sha256": null,
+          "state": "published",
+          "transitions": [
+            {
+              "at": "2026-11-25T15:26:40Z",
+              "by": "commons import",
+              "to": "published",
+              "why": "adopted: a version Evani.app published with the owner's approval"
+            }
+          ],
+          "via": "commons import",
+          "visual": []
+        }
+      ]
+    },
+    "material-plants-needles-needles-pine@photoreal": {
+      "current": "47816d26145f",
+      "history": [
+        {
+          "adopted": {
+            "adopted_at": "2026-11-26T13:00:35Z",
+            "area": "community",
+            "author": "Chris Pearson",
+            "content_hash": "sha256:47816d26145f8b25b64a3b5a6988eaa83c268d9b3d69592dc1de7616f847c5e7",
+            "engine_commit": "68a07f9b9f59e7d09c7bd2ff56cbdfe85cc92f59",
+            "files": [
+              "crates/evani-procedural-lib/src/pine_needles.rs",
+              "examples/proc-field/kits/evani-kit-proc-field/src/needlepine.rs"
+            ],
+            "reviewer_model": "opus@5.5",
+            "round": 2,
+            "score": 3.0,
+            "server_score": 3.0,
+            "version_id": "47816d26145f"
+          },
+          "checks": [],
+          "content_hash": "sha256:47816d26145f8b25b64a3b5a6988eaa83c268d9b3d69592dc1de7616f847c5e7",
+          "engine_commit": "68a07f9b9f59e7d09c7bd2ff56cbdfe85cc92f59",
+          "files": [
+            {
+              "after_sha256": "8ce22e4447afae63be56d610a53a5d3020280cf378a681adea309ce85e766d92",
+              "before_sha256": "3182f7775569f71f4559f2ff38327257d492876ce35ff936622b78d079648577",
+              "path": "crates/evani-procedural-lib/src/pine_needles.rs"
+            },
+            {
+              "after_sha256": "0e70cc5e25f5f04b68579cca244986a141c42ba2d9f5e2dbb2c1a325d3bbdaa1",
+              "before_sha256": "e0038641ffb550ff579e7c71915a46ada8c71cc55b2a95f9e7d6b9fd2c15580a",
+              "path": "examples/proc-field/kits/evani-kit-proc-field/src/needlepine.rs"
+            }
+          ],
+          "generator_version": "0.0.0",
+          "id": "47816d26145f",
+          "parent": null,
+          "provenance": null,
+          "schema_sha256": null,
+          "state": "published",
+          "transitions": [
+            {
+              "at": "2026-11-26T13:00:35Z",
+              "by": "commons import",
+              "to": "published",
+              "why": "adopted: a version Evani.app published with the owner's approval"
+            }
+          ],
+          "via": "commons import",
+          "visual": []
+        }
+      ]
+    },
+    "rocks-pebbles@photoreal": {
+      "current": "479c7e1bfeaf",
+      "history": [
+        {
+          "adopted": {
+            "adopted_at": "2026-11-24T06:28:05Z",
+            "area": "official",
+            "author": "Chris Pearson",
+            "content_hash": "sha256:479c7e1bfeaf9a087a52b827a50f7479627f465951a8d424dca5ac520900c1de",
+            "engine_commit": "dd39fcef058d1e73913bb4e432e3d51a92d5ded4",
+            "files": [
+              "crates/evani-material-recipes/shaders/rc_stone.wgsl",
+              "crates/evani-procedural-lib/src/pebbles.rs",
+              "examples/proc-field/kits/evani-kit-proc-field/src/pebbles.rs"
+            ],
+            "reviewer_model": "gpt-6.1-sol",
+            "round": 3,
+            "score": 4.0,
+            "server_score": 3.0,
+            "version_id": "479c7e1bfeaf"
+          },
+          "checks": [],
+          "content_hash": "sha256:479c7e1bfeaf9a087a52b827a50f7479627f465951a8d424dca5ac520900c1de",
+          "engine_commit": "dd39fcef058d1e73913bb4e432e3d51a92d5ded4",
+          "files": [
+            {
+              "after_sha256": "816a34e2117173323b69b95e66622be76025056a544269a938ce877953ceef1d",
+              "before_sha256": "72953686c22da564a75a23c2855fa711be294444feec1b22176b79322380f41c",
+              "path": "crates/evani-material-recipes/shaders/rc_stone.wgsl"
+            },
+            {
+              "after_sha256": "90b5cf30bb95df55480c28fb62f716c03fb2aab9591fd3f7be7df046e33d9792",
+              "before_sha256": "c665acdfbbec51216215b0f218e8d2d530ef545ffe9ad784fc2250561fb925d6",
+              "path": "crates/evani-procedural-lib/src/pebbles.rs"
+            },
+            {
+              "after_sha256": "a7893e67a54b5831ac1b6d13067e0e9f4f54d21700aa34d5d715a2974e910566",
+              "before_sha256": "c18a8bf4f143876cc707d76d34ef20b95d1cd07a5b0c34fd0b4e0cbf43351376",
+              "path": "examples/proc-field/kits/evani-kit-proc-field/src/pebbles.rs"
+            }
+          ],
+          "generator_version": "0.1.0",
+          "id": "479c7e1bfeaf",
+          "parent": null,
+          "provenance": null,
+          "schema_sha256": null,
+          "state": "published",
+          "transitions": [
+            {
+              "at": "2026-11-24T06:28:05Z",
+              "by": "commons import",
+              "to": "published",
+              "why": "adopted: a version Evani.app published with the owner's approval"
+            }
+          ],
+          "via": "commons import",
+          "visual": []
+        }
+      ]
+    },
+    "sky-sun-and-moon-discs@voxel": {
+      "current": "421774c7a59e",
+      "history": [
+        {
+          "adopted": {
+            "adopted_at": "2026-11-25T16:23:12Z",
+            "area": "community",
+            "author": "Chris Pearson",
+            "content_hash": "sha256:421774c7a59ef52d25110e7fad223ea84267c010af27e591dd51b3f37f71a8aa",
+            "engine_commit": "e9ff53f82ba55ed46f6b5b93356be7f240fabdc2",
+            "files": [],
+            "reviewer_model": "opus@5.5",
+            "round": 3,
+            "score": 4.0,
+            "server_score": 4.0,
+            "version_id": "421774c7a59e"
+          },
+          "checks": [],
+          "content_hash": "sha256:421774c7a59ef52d25110e7fad223ea84267c010af27e591dd51b3f37f71a8aa",
+          "engine_commit": "e9ff53f82ba55ed46f6b5b93356be7f240fabdc2",
+          "files": [],
+          "generator_version": "0.1.0",
+          "id": "421774c7a59e",
+          "parent": null,
+          "provenance": null,
+          "schema_sha256": null,
+          "state": "published",
+          "transitions": [
+            {
+              "at": "2026-11-25T16:23:12Z",
+              "by": "commons import",
+              "to": "published",
+              "why": "adopted: a version Evani.app published with the owner's approval"
+            }
+          ],
+          "via": "commons import",
+          "visual": []
+        }
+      ]
+    },
+    "water-ocean-waves@photoreal": {
+      "current": "eb0149606ab4",
+      "history": [
+        {
+          "adopted": {
+            "adopted_at": "2026-11-27T21:08:23Z",
+            "area": "community",
+            "author": "Chris Pearson",
+            "content_hash": "sha256:eb0149606ab40fb6cb88fd99c8b18faeb9cdc62ea3c23ceba2987fbbac26627c",
+            "engine_commit": "004d670e0d21ef87164b2c50b3329491a6a256c7",
+            "files": [
+              "crates/evani-material-nature/shaders/sea_field.wgsl",
+              "crates/evani-procedural-lib/src/wrapped.rs",
+              "examples/proc-field/kits/evani-kit-proc-field/src/owaves.rs"
+            ],
+            "reviewer_model": "fable@5.2",
+            "round": 7,
+            "score": 3.0,
+            "server_score": 3.0,
+            "version_id": "eb0149606ab4"
+          },
+          "checks": [],
+          "content_hash": "sha256:eb0149606ab40fb6cb88fd99c8b18faeb9cdc62ea3c23ceba2987fbbac26627c",
+          "engine_commit": "004d670e0d21ef87164b2c50b3329491a6a256c7",
+          "files": [
+            {
+              "after_sha256": "2e592e2c71ca1946dbd37acc3aa46afe4c0e1991e4630a8c473fe92a4ae10ff0",
+              "before_sha256": "4264c6eeafe80ba0c761e3329e831490a965853fc90a12e6679d425648e09193",
+              "path": "crates/evani-material-nature/shaders/sea_field.wgsl"
+            },
+            {
+              "after_sha256": "f5c1687c7d162af177859746351e0b16bd6c708c68614dbfdad869478a2ce1fb",
+              "before_sha256": "bdb75346d79ea757694daeaadb2c673887e0b97225c9fab5d165a6207c0cd93d",
+              "path": "crates/evani-procedural-lib/src/wrapped.rs"
+            },
+            {
+              "after_sha256": "3065438aaa7e9b327dad3c37838623f2b64d863f8d7167d795e4b60b3734a767",
+              "before_sha256": "5d36fda49bc9ebccd7316ddd9a696033d09ac11f52424632bbe23a4b4612aeb6",
+              "path": "examples/proc-field/kits/evani-kit-proc-field/src/owaves.rs"
+            }
+          ],
+          "generator_version": "1.0.0",
+          "id": "eb0149606ab4",
+          "parent": null,
+          "provenance": null,
+          "schema_sha256": null,
+          "state": "published",
+          "transitions": [
+            {
+              "at": "2026-11-27T21:08:23Z",
+              "by": "commons import",
+              "to": "published",
+              "why": "adopted: a version Evani.app published with the owner's approval"
+            }
+          ],
+          "via": "commons import",
+          "visual": []
+        }
+      ]
+    },
+    "water-wave-foam@photoreal": {
+      "current": "14474e6f28f5",
+      "history": [
+        {
+          "adopted": {
+            "adopted_at": "2026-11-28T23:50:01Z",
+            "area": "community",
+            "author": "Chris Pearson",
+            "content_hash": "sha256:14474e6f28f5592afe3d9920eaa7310f0da9cba85ad09cc4ec3394bbb477395d",
+            "engine_commit": "f2034620ced7f12e690c85437a67947ead3a1080",
+            "files": [
+              "crates/evani-material-recipes/src/shader.rs",
+              "crates/evani-procedural-lib/Cargo.toml",
+              "examples/proc-field/apps/proc-field/Cargo.toml"
+            ],
+            "reviewer_model": "fable@5.2",
+            "round": 12,
+            "score": 3.0,
+            "server_score": 3.0,
+            "version_id": "14474e6f28f5"
+          },
+          "checks": [],
+          "content_hash": "sha256:14474e6f28f5592afe3d9920eaa7310f0da9cba85ad09cc4ec3394bbb477395d",
+          "engine_commit": "f2034620ced7f12e690c85437a67947ead3a1080",
+          "files": [
+            {
+              "after_sha256": "70bafd25f6ae83269ef960230bc26ee414eac5ab31ab959d8838b17035134e67",
+              "before_sha256": "70bafd25f6ae83269ef960230bc26ee414eac5ab31ab959d8838b17035134e67",
+              "path": "crates/evani-material-recipes/src/shader.rs"
+            },
+            {
+              "after_sha256": "602185ae17bba1b69af320d122a560f42bfe86dd565ceb46d4aa533d87fc9ccf",
+              "before_sha256": "602185ae17bba1b69af320d122a560f42bfe86dd565ceb46d4aa533d87fc9ccf",
+              "path": "crates/evani-procedural-lib/Cargo.toml"
+            },
+            {
+              "after_sha256": "4cb966e63d564f4147b89553a44b60f24f3fc0df009545e3175d509b9f445496",
+              "before_sha256": "4cb966e63d564f4147b89553a44b60f24f3fc0df009545e3175d509b9f445496",
+              "path": "examples/proc-field/apps/proc-field/Cargo.toml"
+            }
+          ],
+          "generator_version": "0.1.0",
+          "id": "14474e6f28f5",
+          "parent": null,
+          "provenance": null,
+          "schema_sha256": null,
+          "state": "published",
+          "transitions": [
+            {
+              "at": "2026-11-28T23:50:01Z",
+              "by": "commons import",
+              "to": "published",
+              "why": "adopted: a version Evani.app published with the owner's approval"
+            }
+          ],
+          "via": "commons import",
+          "visual": []
+        }
+      ]
+    }
+  }
+}

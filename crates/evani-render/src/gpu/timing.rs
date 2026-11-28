@@ -229,11 +229,11 @@ impl Timer {
                         }
                         u64::from_le_bytes(b)
                     };
-                    let (t0, t1) = (rd(at), rd(at + 8));
-                    let ms = if t1 > t0 {
-                        (t1 - t0) as f32 * self.period_ns / 1.0e6
-                    } else {
-                        0.0
+                    // A pass that did not run (its pair was reserved, then the
+                    // pass returned early) left both timestamps unwritten: no
+                    // row, rather than a 0.00 reading.
+                    let Some(ms) = PassTiming::ms_from_ticks(rd(at), rd(at + 8), self.period_ns) else {
+                        continue;
                     };
                     total += ms;
                     match stats.passes.iter_mut().find(|p| p.name == *name) {

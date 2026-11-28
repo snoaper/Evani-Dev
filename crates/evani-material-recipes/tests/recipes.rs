@@ -14,8 +14,9 @@ fn source(name: &str) -> String {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("shaders");
     // A Windows checkout may have CRLF line ends; the strip drops them too.
     let mut s = std::fs::read_to_string(dir.join(format!("rc_{name}.wgsl"))).expect("recipe shader readable").replace("\r\n", "\n");
-    // A recipe's parts and their stand-ins (wood's layouts) keep the same contract.
-    for part in ["layouts", "planks", "concrete"] {
+    // A recipe's parts and their stand-ins (wood's layouts) and its pieces and
+    // theirs (stone's) keep the same contract.
+    for part in ["layouts", "planks", "concrete", "granular", "crystalline", "worn", "broken", "foam", "granular_stub", "crystalline_stub", "worn_stub", "broken_stub", "foam_stub"] {
         if let Ok(t) = std::fs::read_to_string(dir.join(format!("rc_{name}_{part}.wgsl"))) {
             s.push('\n');
             s.push_str(&t.replace("\r\n", "\n"));
@@ -64,6 +65,11 @@ fn recipe_shaders_keep_the_contract() {
         assert!(extras >= s.extras.len().min(2), "{}: reads its extras", s.name);
         assert_eq!(r.wgsl.matches("//").count(), 1, "{}: only the marker survives the strip", s.name);
         assert!(!r.wgsl.contains("\n ") && !r.wgsl.contains("\n\n"), "{}: stripped tight", s.name);
+    }
+    // Each piece and stand-in ships stripped the same way.
+    for w in shader::ALL_PIECES.iter().map(|p| p.wgsl).chain(shader::STUBS.iter().map(|s| s.wgsl)) {
+        assert_eq!(w.matches("//").count(), 1, "a piece: only the marker survives the strip");
+        assert!(w.starts_with("// evani.shader.rc.") && !w.contains("\n ") && !w.contains("\n\n"), "a piece: stripped tight");
     }
     for bad in ["dpdx", "dpdy", "fwidth"] {
         assert!(!RC_SHARED.contains(bad), "the shared helpers take no derivative");
@@ -583,7 +589,7 @@ fn slot_errors(name: &str, count: usize, wgsl: &str) -> Vec<String> {
 
 #[test]
 fn recipes_read_only_the_number_slots_they_have() {
-    let errors: Vec<String> = BUILT.iter().zip(ALL_RECIPES).flat_map(|(s, r)| slot_errors(s.name, s.numbers.len(), r.wgsl)).collect();
+    let errors: Vec<String> = BUILT.iter().zip(ALL_RECIPES).flat_map(|(s, r)| slot_errors(s.name, s.numbers.len(), &shader::recipe_wgsl(&r))).collect();
     assert!(errors.is_empty(), "{}", errors.join("\n"));
 }
 

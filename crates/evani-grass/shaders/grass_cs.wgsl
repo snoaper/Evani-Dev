@@ -163,6 +163,17 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
     if (dr >= far_d) {
         return;
     }
+    // (Well outside the view: no blade of the kind reaches in from here.
+    // The blade's own test, by its length, is further down.)
+    if (sim.stamps_n.z > 0.5) {
+        let rad0 = kd.shape.x * 8.0 + 1.0;
+        for (var p = 0u; p < 6u; p += 1u) {
+            let pl = sim.planes[p];
+            if (dot(pl.xyz, root) + pl.w < -rad0) {
+                return;
+            }
+        }
+    }
     var bk = 2u;
     if (d < sim.lod2.x) {
         bk = 0u;
@@ -180,14 +191,25 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
     var ftu = vec4<f32>(0.0);
     var crowd = 1.0;
     if (fine > 0.001) {
-        let op = open_rim(xz, kd.ear.z);
-        cover = 1.0 - op.x;
+        var op = open_rim(xz, kd.ear.z);
+        // (A few sprigs stand on the open soil itself.)
+        var bared = 0.93;
+        if (kd.edge.y > 0.001 && op.y > 0.0) {
+            // (The kind's `overgrow`: the blades reach on over the soil's
+            // edge, further here than there, and stand on the soil in
+            // clumps with none between them, not as even sprigs.)
+            let th = open_th(kd.ear.z) + kd.edge.y * (0.015 + 0.11 * vnoise(xz * 6.1 + vec2<f32>(15.0, 44.0)));
+            op.x = mix(op.x, smoothstep(th, th + 0.07, open_n(xz)), kd.edge.y);
+            bared = mix(0.93, 1.0 - 0.6 * smoothstep(0.52, 0.74, vnoise(xz * 2.7 + vec2<f32>(63.0, 8.0))), kd.edge.y);
+        }
+        cover = 1.0 - bared * op.x;
         rim = op.y;
         if (kd.more.z > 0.001) {
             ftu = ftuft_at(xz);
             crowd = mix(1.0, 0.6 + 1.0 * min(ftu.w * 1.5, 1.0), kd.more.z);
         }
-        crowd *= 1.0 - 0.4 * rim;
+        // (Overgrown: the sward thins well before the soil's edge.)
+        crowd *= 1.0 - mix(0.25, 0.5, kd.edge.y) * rim;
     }
     let thresh = keep * mix(0.15, 1.0, e) * cover * crowd * step(0.02, e);
     let rank = (f32(i) + 0.5) / f32(full);
@@ -197,7 +219,7 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
     // The last quarter of the kept share grows in as the camera nears, and
     // the last fifth of the distance shrinks away: no blade pops.
     let thin = clamp((thresh - rank) / max(thresh * 0.25, 1e-5), 0.0, 1.0);
-    let far = 1.0 - smoothstep(far_d * 0.78, far_d, dr);
+    let far = 1.0 - smoothstep(far_d * kd.grow.z, far_d, dr);
     let cl = kd.dry.w;
     let cn = vnoise(xz * 0.9 + vec2<f32>(3.3, 9.1));
     let hn = vnoise(xz * 0.22 + vec2<f32>(31.0, 17.0));
@@ -212,18 +234,26 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
     var ws = hash_u(s ^ 2654435769u);
     var fr = hash_u(s ^ 1597334677u);
     if (kd.more.w > 0.001) {
-        weed = weed_at(xz, kd.more.w);
+        weed = weed_at(xz, kd.more.w, kd.edge.z);
         if (weed.z > 0.0) {
             let inside = max(kd.shape.w * max(pa.info.w, 0.05) * 3.1416 * weed.z * weed.z, 1.0);
             // The first candidates in the tile's order, so the leaves are
             // the last of the rosette to thin out with distance; each
-            // rosette has its own number of leaves, half a dozen to a score.
-            leaf = rank < (9.0 + 12.0 * weed.w) / inside;
+            // rosette has its own number of leaves, five to a dozen.
+            // (A plant in stem, the kind's `tall`, carries more of them.)
+            // (The kind's `low`: from three leaves to a dozen.)
+            // (The kind's `plants`: a crown carries leaves by its size, a
+            // dozen to a small one, two or three dozen to a big one.)
+            let wn = fract(weed.w * 9.7);
+            leaf = rank < mix(5.0 + 7.0 * wn, 4.0 + 8.0 * wn * wn, kd.edge.x) * select(1.0, mix(1.6, 2.4, kd.edge.x), fract(weed.w * 37.3) < kd.grow.y) * mix(1.0, 1.0 + 14.0 * weed.z, kd.edge.z) / inside;
         }
     }
     let head_r = rnd(&s);
     let head = !leaf && head_r < kd.more.x;
-    var len = kd.shape.x * (1.0 + kd.shape.y * (rnd(&s) * 2.0 - 1.0)) * select(1.0, 1.2, head);
+    // (The kind's `mixed`: a few thin stems stand over a fine sward's
+    // leaves, green or dead and pale, with no head.)
+    let stem = !leaf && !head && fine > 0.001 && head_r > 1.0 - 0.035 * kd.edge.w;
+    var len = kd.shape.x * (1.0 + kd.shape.y * (rnd(&s) * 2.0 - 1.0)) * select(1.0, 1.2, head) * select(1.0, 1.4, stem);
     len *= mix(1.0, 0.5 + 0.95 * (hn * 0.6 + cn * 0.4), cl);
     // Tussocks (the kind's `tuft`): long blades in a tuft's heart fanning
     // out from it, the grazed sward short between the tufts.
@@ -234,6 +264,14 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
         if (ftu.z > 0.0) {
             let td = length(ftu.xy);
             tuft_out = -ftu.xy / max(td, 1e-4) * (min(ftu.w, 1.0) * smoothstep(0.0, tuft_radius(ftu.z) * 0.5, td) * kd.more.z);
+            if (kd.far.z > 0.001) {
+                // (The kind's `tangle`: one tuft fans out, the next hardly,
+                // and each leans one way as a whole, read at its heart.)
+                let hq = (xz + ftu.xy) * 2.9;
+                let tn = vnoise(hq + vec2<f32>(27.0, 91.0));
+                let ta = vnoise(hq + vec2<f32>(83.0, 5.0)) * 12.566;
+                tuft_out = mix(tuft_out, tuft_out * (0.1 + 0.9 * tn * tn) + vec2<f32>(sin(ta), cos(ta)) * (0.55 * min(ftu.w, 1.0) * kd.more.z * (1.0 - tn)), kd.far.z);
+            }
         }
     } else if (kd.more.z > 0.001) {
         let tu = tuft_at(xz);
@@ -244,7 +282,13 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
         tuft_out = -tu.xy / max(td, 1e-4) * (prof * smoothstep(0.0, rad * 0.5, td) * kd.more.z);
     }
     if (weed.z > 0.0) {
-        len *= mix(mix(0.4, 0.2, fine), 1.0, smoothstep(weed.z * mix(0.6, 0.5, fine), weed.z, length(weed.xy)));
+        // (A fine sward's grass stands among a rosette's leaves, short only
+        // at its heart.)
+        // (Among the leaves of a weed that lies low it stands nearly its
+        // height: the weed is in the sward, not on a bare plot.)
+        // (Under a plant's crown, the kind's `plants`, it is shaded out and
+        // stays short.)
+        len *= mix(mix(0.4, mix(0.55, 0.85, kd.edge.x) * (1.0 - 0.4 * kd.edge.z), fine), 1.0, smoothstep(weed.z * mix(0.6, 0.25, fine), weed.z * mix(1.0, 0.8, fine), length(weed.xy)));
     }
     // A fine sward stands taller where it grows rank, over a hand's breadth
     // and over a stride, and each blade has its own length: most near the
@@ -253,6 +297,13 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
         let fl = rnd(&fr);
         len *= mix(1.0, (0.72 + 0.56 * (rank_oct(xz * RANK_F, 0) * 0.6 + rank_oct(xz * (RANK_F * 0.25), 1) * 0.4)) * (0.62 + 0.9 * fl * fl), fine);
     }
+    // (The kind's `mixed`: patches of dead, matted growth, lower than the
+    // living sward round them.)
+    var deadp = 0.0;
+    if (fine > 0.001 && kd.edge.w > 0.001) {
+        deadp = dead_at(xz) * kd.edge.w;
+        len *= 1.0 - 0.3 * deadp * select(1.0, 0.0, stem);
+    }
     // The sward's patches (the kind's `mottle`): taller, coarser growth in
     // its clumps, shorter in its dry patches.
     var mo = vec3<f32>(0.5, 0.0, 0.0);
@@ -260,7 +311,19 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
         mo = mottle_at(xz);
         len *= 1.0 + (mix(0.55, 0.4, fine) * mo.y - 0.25 * mo.z) * kd.look.y;
     }
-    len *= mix(0.5, 1.0, e) * mix(0.55, 1.0, cover) * (1.0 - 0.4 * rim);
+    // An uneven sward (the kind's `uneven`): grazed short here, grown long
+    // there, in patches a hand to a few strides across, the blades of each
+    // leaning one way.
+    var un = vec2<f32>(0.0);
+    if (kd.grow.x > 0.001) {
+        let u1 = vnoise(xz * 0.9 + vec2<f32>(57.0, 13.0));
+        let u2 = vnoise(xz * 0.31 + vec2<f32>(7.0, 81.0));
+        let u3 = vnoise(xz * 3.1 + vec2<f32>(21.0, 33.0));
+        len *= mix(1.0, mix(0.55, 1.45, smoothstep(0.3, 0.72, u1 * 0.45 + u2 * 0.35 + u3 * 0.2)), kd.grow.x);
+        let ua = (u2 + u1 * 0.5) * 9.0;
+        un = vec2<f32>(sin(ua), cos(ua)) * (kd.grow.x * 0.5 * (0.4 + u3));
+    }
+    len *= mix(0.5, 1.0, e) * mix(0.55, 1.0, cover) * (1.0 - mix(0.4, 0.62, kd.edge.y) * rim);
     len *= mix(0.35, 1.0, thin) * mix(0.45, 1.0, far);
     len = max(len, 0.008);
     if (fine > 0.001) {
@@ -270,7 +333,7 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
     // cover, and its blades run from thread-thin to a few broad ones.)
     let boost = min(inverseSqrt(max(keep, 1e-4)), mix(sim.lod2.y, 1.3, fine));
     let fw = rnd(&fr);
-    var bw = kd.shape.z * (0.7 + 0.6 * rnd(&s)) * select(1.0, 0.4, head) * boost * mix(0.35, 1.0, thin) * mix(0.3, 1.0, far) * mix(1.0, (0.55 + 1.1 * fw * fw) * (1.0 + 0.35 * min(ftu.w, 1.0) * kd.more.z), fine);
+    var bw = kd.shape.z * (0.7 + 0.6 * rnd(&s)) * select(1.0, 0.4, head) * select(1.0, 0.3, stem) * boost * mix(0.35, 1.0, thin) * mix(0.3, 1.0, far) * mix(1.0, (0.55 + 1.1 * fw * fw) * (1.0 + 0.35 * min(ftu.w, 1.0) * kd.more.z), fine);
     if (sim.stamps_n.z > 0.5) {
         let cen = root + vec3<f32>(0.0, len * 0.5, 0.0);
         let rad = len * 0.8 + 0.05;
@@ -289,8 +352,8 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
     // arcs the blade; the blade is a circular arc of its own length.
     var phi = face * kd.bend.x * (0.2 + 0.9 * rnd(&s));
     let fc = rnd(&fr);
-    var theta = face * kd.bend.y * (0.35 + 0.9 * rnd(&s)) * select(1.0, 0.3, head) * mix(1.0, 0.2 + 1.9 * fc * fc, fine);
-    if (head) {
+    var theta = face * kd.bend.y * (0.35 + 0.9 * rnd(&s)) * select(1.0, 0.3, head || stem) * mix(1.0, 0.2 + 1.9 * fc * fc, fine);
+    if (head || stem) {
         phi *= 0.4;
     }
     phi += tuft_out * 0.6;
@@ -307,16 +370,30 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
     // little aside, so they cross; some stand with their own lean and curl,
     // some stand and fold over to hang their tips, some lie matted on the
     // undergrowth (more of them at an opening's rim, over the soil).
-    if (fine > 0.001 && !head && !leaf) {
+    // (The matted ones are mostly dead stems: `lying`.)
+    var lying = false;
+    if (fine > 0.001 && !head && !leaf && !stem) {
         let pr = rnd(&fr);
         let pa = rnd(&fr) * 6.2832;
         let pk = rnd(&fr);
-        let pd = vec2<f32>(sin(pa), cos(pa));
-        let matted = (0.07 + 0.3 * rim) * fine;
+        var pd = vec2<f32>(sin(pa), cos(pa));
+        // At an opening's rim the sward lies over the soil: its blades lean
+        // in over the opening's edge (up the open-soil reading).
+        if (rim > 0.05) {
+            let on = open_n(xz);
+            let og = vec2<f32>(open_n(xz + vec2<f32>(0.05, 0.0)) - on, open_n(xz + vec2<f32>(0.0, 0.05)) - on);
+            let ol = length(og);
+            if (ol > 1e-4) {
+                pd = normalize(pd * 0.6 + og / ol * (1.6 * rim));
+            }
+        }
+        // (In a dead patch, the kind's `mixed`, half of them lie matted.)
+        let matted = (0.07 + 0.33 * rim) * fine + 0.5 * deadp;
         if (pr < matted) {
             phi = pd * (1.0 + 0.4 * pk);
             theta = pd * (0.1 + 0.3 * pk);
-            len *= 0.85;
+            len *= mix(0.85, 1.15, rim);
+            lying = true;
         } else if (pr < matted + 0.12 * fine) {
             phi = phi * 0.5 + pd * 0.15;
             theta = normalize(theta + pd * 0.5 + vec2<f32>(1e-4, 0.0)) * (1.3 + 1.0 * pk);
@@ -326,32 +403,99 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
             theta = sd * (0.25 + 1.25 * fc * fc) * kd.bend.y;
         }
     }
+    phi += un;
     if (leaf) {
-        // A leaf of the rosette: rooted at its heart, pointing outwards,
-        // wide, leaning low and arcing over towards the ground.
+        // A leaf of the rosette: rooted at its heart, pointing outwards
+        // (each a little aside), lying low in the sward and arcing over to
+        // the ground.
         let wl = length(weed.xy);
-        let out = -weed.xy / max(wl, 1e-4);
-        let rxz = xz + weed.xy * 0.9;
+        let o0 = -weed.xy / max(wl, 1e-4);
+        let la = (rnd(&ws) - 0.5) * 1.5;
+        let out = vec2<f32>(o0.x * cos(la) - o0.y * sin(la), o0.x * sin(la) + o0.y * cos(la));
+        // (The kind's `plants`: a plant's leaves rise from all over its
+        // crown, not from one point. Its own random numbers, so a rosette
+        // without it is as it was.)
+        var ps = hash_u(ws ^ 2246822519u);
+        let pl = kd.edge.z;
+        let rf = rnd(&ps);
+        let rxz = xz + weed.xy * (0.9 - 0.5 * pl * rf);
         root = vec3<f32>(rxz.x, ground_at(pa, rxz), rxz.y);
         yaw = atan2(out.x, out.y);
         face = out;
         // Each leaf its own length, breadth and lift: the outer ones lie
-        // on the sward, the inner ones stand; a rosette is of one kind (its
-        // random number's quarter): long leaves that stand (dock), lobed
-        // ones (dandelion), broad ones (plantain), very broad ones (burdock).
+        // on the ground, the inner ones lift a little; a rosette is of one
+        // kind (its random number's quarter): long wavy leaves that lift
+        // (dock), lobed ones (dandelion), oval ones (plantain), narrow
+        // jagged ones (thistle).
         let wk = u32(weed.w * 4.0);
-        len = max(weed.z * (0.55 + 0.7 * rnd(&ws)) * mix(0.5, 1.0, thin) * mix(0.6, 1.0, far), 0.02);
+        // (A plant's leaves are a hand to a span long, longer on a big crown,
+        // not as long as the crown is wide.)
+        let l0 = rnd(&ws);
+        len = max(mix(weed.z * (0.4 + 0.85 * l0), 0.06 + 0.5 * weed.z * (0.35 + 0.65 * l0), pl) * mix(0.5, 1.0, thin) * mix(0.6, 1.0, far), 0.02);
         let lw = rnd(&ws);
-        var broad = 0.3;
-        if (wk >= 2u) {
-            broad = select(0.5, 0.62, wk == 3u);
+        var broad = 0.44;
+        if (wk == 1u) {
+            broad = 0.28;
+        } else if (wk == 2u) {
+            broad = 0.62;
+        } else if (wk == 3u) {
+            broad = 0.36;
         }
-        bw = len * broad * (0.8 + 0.4 * lw) * min(boost, 1.6);
+        // (The kind's `low`: narrower leaves.)
+        bw = len * broad * mix(1.0, 0.7, kd.edge.x) * (0.7 + 0.6 * lw) * min(boost, 1.6);
         let lift = rnd(&ws);
-        phi = out * (select(0.62, 0.22, wk == 0u) + 0.62 * lift);
-        theta = out * (0.25 + 0.6 * rnd(&ws));
+        // (A dock's and a thistle's leaves stand up out of the grass, a
+        // dandelion's lift a little, a plantain's lie on it.)
+        var low = 0.5;
+        if (wk == 1u) {
+            low = 0.75;
+        } else if (wk == 2u) {
+            low = 0.95;
+        }
+        let arc = rnd(&ws);
+        phi = out * (low + 0.6 * lift);
+        theta = out * (0.15 + 0.6 * arc);
+        if (kd.edge.x > 0.001) {
+            // (Lying low: each leaf starts well over and arcs on to the
+            // ground, one a little, the next right over, of unequal
+            // lengths.)
+            phi = mix(phi, out * (0.5 * low + 0.6 + 0.55 * lift), kd.edge.x);
+            theta = mix(theta, out * (0.2 + 1.2 * arc * arc), kd.edge.x);
+            len *= mix(1.0, 0.7 + 0.6 * fract(lift * 7.31 + arc * 3.17), kd.edge.x);
+        }
         if (wk == 0u) {
-            len *= 1.35;
+            len *= 1.15;
+        }
+        // (The kind's `tall`: a share of the rosettes are plants in stem,
+        // their leaves longer and standing up out of the sward.)
+        // (Lying low, such a plant is a mound: more and shorter leaves,
+        // from upright at its heart to flat at its skirt, all arcing over.)
+        if (fract(weed.w * 37.3) < kd.grow.y) {
+            len *= mix(1.45, 0.85, kd.edge.x);
+            phi = mix(phi * 0.5, out * (0.45 + 1.0 * lift), kd.edge.x);
+            theta = mix(theta, out * (0.45 + 0.9 * arc), kd.edge.x);
+        }
+        if (pl > 0.001) {
+            // (The kind's `plants`: the leaves at a crown's heart stand up
+            // out of the grass and arc over, those round its skirt lie lower
+            // and bend down into the sward, each its own way; a plant in
+            // stem stands taller still.)
+            let ro = clamp(wl / max(weed.z, 1e-3) * (0.1 + 0.5 * rf) / 0.6, 0.0, 1.0);
+            let pu = rnd(&ps);
+            let pb = rnd(&ps);
+            var up_a = 0.3 + 0.7 * ro + 0.4 * pu * pu;
+            var ln = 1.1 - 0.25 * ro;
+            if (fract(weed.w * 37.3) < kd.grow.y) {
+                up_a *= 0.6;
+                ln *= 1.3;
+            }
+            phi = mix(phi, out * up_a, pl);
+            theta = mix(theta, out * (0.6 + 1.1 * pb), pl);
+            // (Broad leaves; and a plant draws down into the sward well
+            // before the blades' reach ends, so the last plants in sight
+            // are small ones, not a line of big ones.)
+            len *= mix(1.0, ln * mix(1.0, 0.45, smoothstep(0.28, 0.52, dr / far_d)), pl);
+            bw *= 1.0 + 0.5 * pl;
         }
     }
     // Wind: a slow sway, gust waves travelling downwind and a flutter;
@@ -387,14 +531,20 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
     let bv = phi + theta;
     let bl = length(bv);
     let bdir = select(face, bv / max(bl, 1e-5), bl > 1e-4);
-    // A fine sward's blade is a tiller: a few leaves fanning out of one
-    // foot, drawn in one strip as broad at its top as the fan spreads (the
-    // draw cuts the leaves out of it). It bends over flatwise, the way it
-    // leans, each a little turned.
-    let tiller = fine > 0.001 && !head && !leaf;
+    // A fine sward's blade is a tiller: a few thin leaves rising out of one
+    // foot, close together and spreading a little, drawn in one strip as
+    // broad at its top as they spread (the draw cuts the leaves out of it).
+    // It bends over flatwise, the way it leans, each a little turned.
+    let tiller = fine > 0.001 && !head && !leaf && !stem;
     if (tiller) {
-        bw = len * (0.5 + 0.5 * rnd(&fr));
-        yaw = atan2(bdir.x, bdir.y) + (rnd(&fr) - 0.5) * 0.9;
+        // (Each its own spread; a dead stem's leaves lie close along it.)
+        // (The kind's `tangle`: narrower sprays, turned every way to
+        // their bend, so one shows its leaves side by side and the next
+        // one over another.)
+        let tw = rnd(&fr);
+        let ty = rnd(&fr);
+        bw = len * mix(0.2 + 0.42 * tw, 0.14 + 0.34 * tw * tw, kd.far.z) * select(1.0, 0.5, lying);
+        yaw = atan2(bdir.x, bdir.y) + (ty - 0.5) * mix(0.9, 2.8, kd.far.z);
     }
     let a0 = clamp(dot(phi, bdir), 0.0, 1.5);
     let ab = clamp(dot(theta, bdir), 0.0, 2.7 - a0);
@@ -440,7 +590,11 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
         p2 += (b3 * 0.3 - up * 0.2) * len * ear * 0.3 * nod;
     }
     // Colour: per-blade brightness and hue, sun-bleached patches.
-    let vr = kd.root.w;
+    // (A fine sward's blades differ less from each other far off, where
+    // the eye no longer tells them apart: its distance is calm, not
+    // speckled.)
+    let calm = 1.0 - 0.55 * fine * smoothstep(5.0, 22.0, d);
+    let vr = kd.root.w * calm;
     let br = 1.0 + vr * (rnd(&s) - 0.5) * 0.9;
     let hue = (rnd(&s) - 0.5) * vr;
     let dry = clamp(kd.tip.w * dry_at(xz) * 1.5 + (rnd(&s) - 0.72) * kd.tip.w * 0.7, 0.0, 1.0);
@@ -461,6 +615,7 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
         tipc = mix(tipc, kd.dry.rgb * br, 0.65);
     }
     var rootc = mix(kd.root.rgb * mix(vec3<f32>(1.0), agec, 0.5), kd.dry.rgb * 0.45, dry * 0.4) * br * (1.0 - 0.1 * ta);
+    var dead = false;
     // A fine sward: its patches' colours; a share of blades dead and straw
     // coloured from root to tip; roots nearer the tips' colour (no dark
     // foot under each blade).
@@ -469,34 +624,99 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
             tipc = mottled(tipc, kd.dry.rgb, mo, kd.look.y);
             rootc = mottled(rootc, kd.dry.rgb * 0.6, mo, kd.look.y);
         }
+        // (Dead and straw coloured: most of the stems that lie matted, few
+        // of the leaves that stand.)
         let straw = rnd(&fr);
-        if (straw < (0.04 + 0.5 * kd.tip.w + 0.12 * mo.z * kd.look.y) * fine) {
+        // (In a dead patch, the kind's `mixed`, half of the standing leaves
+        // and nearly all the matted ones are dead; a thin stem is dead more
+        // often than not.)
+        if (straw < max(select((0.02 + 0.3 * kd.tip.w + 0.1 * mo.z * kd.look.y) * calm + 0.5 * deadp, 0.6 + 0.35 * deadp, lying) * fine, select(0.0, 0.6, stem))) {
             tipc = kd.dry.rgb * (0.75 + 0.5 * rnd(&fr));
             rootc = tipc * 0.7;
+            dead = true;
         }
         rootc = mix(rootc, tipc * 0.62, 0.55 * fine);
     }
-    // Some blades have dried, bleached tips.
-    let dry_tip = (rnd(&s) < kd.tip.w * 0.45) && !leaf;
+    // A living blade takes the ground's own green from foot to tip, a
+    // little lighter at the tip (the kind's `blend`), and the sward's tone
+    // where it stands, each clump its own (the kind's `tone`).
+    if (kd.look.w > 0.001 && !dead && !head) {
+        let g = mix(kd.root.rgb, kd.tip.rgb, 0.7) * mix(1.0, br, 0.5);
+        tipc = mix(tipc, g * (1.0 + kd.leaf.x), kd.look.w);
+        rootc = mix(rootc, g, kd.look.w);
+    }
+    if (dot(kd.tone, vec4<f32>(1.0)) > 0.001) {
+        let tv = vary(xz, 0.0);
+        let ct = 1.0 + 0.9 * kd.tone.w * clumpy(xz);
+        tipc = toned(tipc, tv, kd.tone) * ct;
+        rootc = toned(rootc, tv, kd.tone) * ct;
+    }
+    // Some blades have dried, bleached tips (the kind's `dry_tips`).
+    let dry_tip = (rnd(&s) < kd.tip.w * mix(0.45, 0.3, fine) * calm * kd.leaf.y) && !leaf;
     // Shorter than the sward around it: deeper in shade.
     var occ = clamp(len / max(kd.shape.x, 0.01), 0.25, 1.0);
     if (leaf) {
-        // Dock and plantain: a deeper, bluer green than the grass, on a
-        // paler stalk; the leaves lie over the sward, out of its shade.
-        // Each leaf its own shade; an old one yellows.
-        let lb = mix(0.65 + 0.6 * rnd(&ws), 0.6 + 0.45 * rnd(&ws), fine);
-        let old = smoothstep(0.72, 0.95, rnd(&ws));
-        tipc = mix(kd.tip.rgb * vec3<f32>(0.26, 0.4, 0.3), kd.dry.rgb * 0.7, old * 0.7) * lb;
-        rootc = mix(kd.tip.rgb * vec3<f32>(0.22, 0.33, 0.25), kd.dry.rgb * 0.55, old * 0.5) * lb;
+        // A weed's leaves: a little deeper and greyer a green than the
+        // grass (a thistle's the greyest), the same from foot to tip. Each
+        // leaf its own shade; a few old ones yellow.
+        let lb = 0.66 + 0.5 * rnd(&ws);
+        let old = smoothstep(0.82, 0.97, rnd(&ws));
+        let lg = kd.tip.rgb * kd.weed.rgb * mix(vec3<f32>(1.0), vec3<f32>(1.0, 0.9524, 1.3448), weed.w * weed.w);
+        // (The kind's `plants`: each plant its own muted green, a little
+        // yellower or greyer and lighter or darker than the next.)
+        let pt = fract(weed.w * 5.77);
+        let pv = mix(vec3<f32>(1.0), mix(vec3<f32>(1.12, 1.05, 0.84), vec3<f32>(0.9, 0.97, 1.1), pt) * (0.88 + 0.26 * fract(weed.w * 13.3)), 0.8 * kd.edge.z);
+        // (A plant's leaves stand in the full sun, clear of the sward's own
+        // shade: a deeper green, so they read darker than the grass.)
+        tipc = mix(lg * pv * (1.0 - 0.3 * kd.edge.z), kd.dry.rgb * 0.7, old * 0.6) * lb;
+        rootc = tipc * 0.9;
         occ = 1.0;
+    }
+    // The voxel style (the field's `voxel`, the grid's edge): the blade is
+    // a straight square column standing in the middle of its grid cell, a
+    // whole number of half-voxels tall (at least one), axis-aligned, its own
+    // breadth under the cell's, so two in one cell nest, never coincide.
+    let vx = sim.stamps_n.y;
+    if (vx > 0.0) {
+        let cell = (floor(xz / vx) + 0.5) * vx;
+        root = vec3<f32>(cell.x, ground_at(pa, cell), cell.y);
+        let step = vx * 0.5;
+        // Mostly short and medium blocks between fewer tall stems (the
+        // cube of a random number: a quarter of the kind's height on
+        // average), shorter with distance, so the far sward settles into an
+        // even, low texture before the blocks end.
+        let hr = rnd(&s);
+        let fade = smoothstep(sim.lod.x * 0.5, far_d, dr);
+        // (The patch's evenness: towards 1 every column about the kind's
+        // height, within a tenth of it, so the ground's own shape reads.)
+        let ev = clamp(pa.vox.x, 0.0, 1.0);
+        len = kd.shape.x * mix(0.3 + 1.3 * hr * hr, 0.9 + 0.2 * hr, ev) * (1.0 - 0.55 * fade);
+        len = max(round(len / step), 1.0) * step;
+        // The patch's height light (0: off): a column whose top stands
+        // higher between the patch's two heights lighter and yellower, a
+        // lower one darker, as a mound's top catches the light and its
+        // hollows fall into shade.
+        if (pa.vox.y > 0.0) {
+            let lift = clamp((root.y + len - pa.vox.z) / max(pa.vox.w - pa.vox.z, 1e-4), 0.0, 1.0);
+            let k = clamp(pa.vox.y, 0.0, 1.0) * (lift * 2.0 - 1.0);
+            let hl = max(vec3<f32>(1.0 + 0.42 * k, 1.0 + 0.3 * k, 1.0 + 0.08 * k), vec3<f32>(0.2));
+            tipc = tipc * hl;
+            rootc = rootc * hl;
+        }
+        bw = vx * (0.56 + 0.34 * rnd(&s));
+        yaw = 0.0;
+        p1 = vec3<f32>(0.0, len / 3.0, 0.0);
+        p2 = vec3<f32>(0.0, len * 2.0 / 3.0, 0.0);
+        p3 = vec3<f32>(0.0, len, 0.0);
     }
     // Flags: ear start (share of the length, 8 bits), ear width as a
     // multiple of the stalk's (quarter steps), the bucket, a weed's leaf
     // (bit 18) and its rosette's kind (bits 19 and 20), a fine sward's tiller
-    // (bit 21), the kind, a dried tip.
+    // (bit 21), the kind, a dried tip, and for a voxel column its patch's
+    // edge light (bits 27 to 30, fifteenths; 0 for plain blades).
     let ear0 = select(0u, u32(clamp(1.0 - ear, 0.0, 1.0) * 255.0), ear > 0.0);
     let earw = u32(clamp(earw_m / max(bw, 1e-4) * 4.0, 0.0, 255.0));
-    let flags = ear0 | (earw << 8u) | (bk << 16u) | (select(0u, 1u | (min(u32(weed.w * 4.0), 3u) << 1u), leaf) << 18u) | (select(0u, 1u, tiller) << 21u) | (min(u32(pa.info.z), 3u) << 24u) | (select(0u, 1u, dry_tip) << 26u);
+    let flags = ear0 | (earw << 8u) | (bk << 16u) | (select(0u, 1u | (min(u32(weed.w * 4.0), 3u) << 1u), leaf) << 18u) | (select(0u, 1u, tiller) << 21u) | (min(u32(pa.info.z), 3u) << 24u) | (select(0u, 1u, dry_tip) << 26u) | (select(0u, u32(clamp(pa.hf.w, 0.0, 1.0) * 15.0 + 0.5), vx > 0.0) << 27u);
     let slot = atomicAdd(&args[bk * 4u + 1u], 1u);
     if (slot >= sim.caps[bk]) {
         return;

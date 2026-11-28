@@ -416,6 +416,8 @@ web-sys = { workspace = true, features = [
     "Node",
     "ResizeObserver",
     "ResizeObserverEntry",
+    # gpu/mod.rs: the browser name for the "needs WebGPU" advice (navigator.userAgent).
+    "Navigator",
     "DomRectReadOnly",
 ] }
 

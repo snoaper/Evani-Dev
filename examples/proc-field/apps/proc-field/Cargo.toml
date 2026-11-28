@@ -51,7 +51,7 @@ facet = [
     "dep:evani-fx", "evani-fx/shadows",
     "evani-render/models", "evani-render/look-surface", "evani-render/material-recipes", "evani-render/ibl", "evani-render/gtao",
     "evani-render/pcss-stable", "evani-render/shadow-cascades", "evani-render/studio-sky", "evani-render/contact-shadows", "evani-render/hooks",
-    "dep:evani-material-recipes", "evani-material-recipes/recipe-plaster", "evani-material-recipes/recipe-stone", "evani-material-recipes/cond-dust",
+    "dep:evani-material-recipes", "evani-material-recipes/recipe-plaster", "evani-material-recipes/recipe-stone-all", "evani-material-recipes/cond-dust",
 ]
 # The granite ball scene (the live granite session): the granite ball, with
 # the sandstone column and the concrete cube for the before/after no-change
@@ -62,7 +62,7 @@ granite = [
     "dep:evani-fx", "evani-fx/shadows",
     "evani-render/models", "evani-render/look-surface", "evani-render/material-recipes", "evani-render/ibl", "evani-render/gtao",
     "evani-render/pcss-stable", "evani-render/shadow-cascades", "evani-render/studio-sky", "evani-render/contact-shadows", "evani-render/hooks",
-    "dep:evani-material-recipes", "evani-material-recipes/recipe-plaster", "evani-material-recipes/recipe-stone", "evani-material-recipes/cond-dust",
+    "dep:evani-material-recipes", "evani-material-recipes/recipe-plaster", "evani-material-recipes/recipe-stone-all", "evani-material-recipes/cond-dust",
 ]
 # The live oak block (dev only; the gating proof never lists it): the
 # library's solid-oak bevelled box in the same studio, lit and framed as its
@@ -85,7 +85,7 @@ cone = [
     "dep:evani-fx", "evani-fx/shadows",
     "evani-render/models", "evani-render/look-surface", "evani-render/material-recipes", "evani-render/ibl", "evani-render/gtao",
     "evani-render/pcss-stable", "evani-render/shadow-cascades", "evani-render/studio-sky", "evani-render/contact-shadows", "evani-render/hooks",
-    "dep:evani-material-recipes", "evani-material-recipes/recipe-plaster", "evani-material-recipes/recipe-stone", "evani-material-recipes/cond-dust", "evani-material-recipes/cond-mud",
+    "dep:evani-material-recipes", "evani-material-recipes/recipe-plaster", "evani-material-recipes/recipe-stone-all", "evani-material-recipes/cond-dust", "evani-material-recipes/cond-mud",
 ]
 # The live control API (dev only; ship builds never list it): with `wall`, the
 # concrete cube tuned live (schema_get, param_set, capture_frame).
@@ -100,7 +100,7 @@ cube = [
     "dep:evani-fx", "evani-fx/shadows",
     "evani-render/models", "evani-render/look-surface", "evani-render/material-recipes", "evani-render/ibl", "evani-render/gtao",
     "evani-render/pcss-stable", "evani-render/shadow-cascades", "evani-render/studio-sky", "evani-render/contact-shadows", "evani-render/hooks",
-    "dep:evani-material-recipes", "evani-material-recipes/recipe-plaster", "evani-material-recipes/recipe-stone", "evani-material-recipes/cond-dust",
+    "dep:evani-material-recipes", "evani-material-recipes/recipe-plaster", "evani-material-recipes/recipe-stone-all", "evani-material-recipes/cond-dust",
 ]
 # The oak trees scene (the Asset Studio oak session, column 8): the
 # library's photoreal oaks, a group of three, lit and framed as their
@@ -116,6 +116,17 @@ oaktree = [
     "evani-render/pcss-stable", "evani-render/shadow-cascades", "evani-render/studio-sky", "evani-render/contact-shadows", "evani-render/hooks",
     "dep:evani-material-recipes", "evani-material-recipes/recipe-bark", "evani-material-recipes/recipe-foliage", "evani-material-recipes/cutout",
 ]
+# The pine trees scene (Evani.commons column 98, 2026-11-25): the library's
+# photoreal pines, the reference's group of three, built from the pine bark
+# and pine needles blocks, lit and framed as their reference, in the oak
+# trees scene's slot (its modules: the bark and foliage recipes). Dev only.
+pinetree = ["oaktree", "evani-procedural-lib/trees-pine-trees", "evani-kit-proc-field/pinetree"]
+# The dense forest's scene (Evani.commons column 99, 2026-11-26): the
+# library's dense forest cluster from a player standing inside it, its trees
+# the Pine trees block scattered over its needle floor by the composition,
+# in the pine trees scene's slot (its modules: the bark and foliage recipes).
+# Dev only.
+forest = ["pinetree", "evani-procedural-lib/trees-dense-forest-clusters", "evani-kit-proc-field/forest"]
 # The distance fog's neutral staging (Asset Studio column 74, 2026-11-11): grey
 # blocks on flat grey ground, the library's distance fog; in the oak trees
 # scene's slot. Dev only.
@@ -144,13 +155,13 @@ pebbles = [
     "dep:evani-fx", "evani-fx/shadows",
     "evani-render/models", "evani-render/look-surface", "evani-render/material-recipes", "evani-render/ibl", "evani-render/gtao",
     "evani-render/pcss-stable", "evani-render/shadow-cascades", "evani-render/studio-sky", "evani-render/contact-shadows", "evani-render/hooks",
-    "dep:evani-material-recipes", "evani-material-recipes/recipe-stone",
+    "dep:evani-material-recipes", "evani-material-recipes/recipe-stone-all",
 ]
 # The medium rocks' scene (the Asset Studio medium rocks session, column
 # 23, 2026-11-07): the library's medium rocks under their reference
 # picture's camera and light, in the pebbles' scene slot (it turns the
 # pebbles' scene on for its modules and floor pass). Dev only, as `wall`.
-mrocks = ["pebbles", "evani-procedural-lib/rocks-medium-rocks", "evani-kit-proc-field/mrocks"]
+mrocks = ["pebbles", "evani-procedural-lib/rocks-medium-rocks", "evani-kit-proc-field/mrocks", "evani-material-recipes/recipe-stone-broken"]
 # The jagged rock formation's scene (the Asset Studio jagged rock
 # formations session, column 24, 2026-11-07): the library's jagged rock
 # formation under its reference picture's camera and light, in the
@@ -175,12 +186,111 @@ loam = [
     "evani-fx/vignette",
     "evani-material-recipes/recipe-ground",
 ]
+# The stony soil scar's scene (Evani.commons column 147, a mix laid as an
+# assembly of its finished parts): the library's stony soil scar, the medium
+# rocks sunk into a steep bank of the dark loam, a square patch of it on a
+# grey studio set from a three-quarter view above, in the pebbles' scene
+# slot (it turns the pebbles' scene on for its modules), with the ground and
+# stone recipes. Dev only, as `wall`.
+scar = [
+    "pebbles",
+    "evani-procedural-lib/mix-stony-scar",
+    "evani-kit-proc-field/scar",
+    "evani-fx/vignette",
+    "evani-material-recipes/recipe-ground",
+    "evani-material-recipes/recipe-stone-broken",
+]
 snowpowder = [
     "pebbles",
     "evani-procedural-lib/material-snow-fresh-powder",
     "evani-kit-proc-field/snowpowder",
     "evani-fx/vignette",
     "evani-material-recipes/recipe-ice",
+]
+# The shrubs' scene (Evani.commons column 101, 2026-11-24): the library's
+# shrub group under its reference picture's camera and light, in the
+# pebbles' scene slot (it turns the pebbles' scene on for its modules and
+# floor pass), with the foliage and ground recipes. Dev only, as `wall`.
+shrubs = [
+    "pebbles",
+    "evani-procedural-lib/vegetation-shrubs",
+    "evani-kit-proc-field/shrubs",
+    "evani-material-recipes/recipe-foliage",
+    "evani-material-recipes/recipe-ground",
+    "evani-material-recipes/cond-growth",
+]
+# The pine bark's scene (Evani.commons column 96, 2026-11-24): the
+# library's pine bark slab under its reference picture's camera and light,
+# in the pebbles' scene slot (it turns the pebbles' scene on for its modules
+# and floor pass), with the bark recipe. Dev only, as `wall`.
+barkpine = [
+    "pebbles",
+    "evani-procedural-lib/material-bark-pine",
+    "evani-kit-proc-field/barkpine",
+    "evani-fx/vignette",
+    "evani-material-recipes/recipe-bark",
+]
+# The moss patch's scene (Evani.commons column 111, 2026-11-24): the
+# library's moss patch under its reference picture's camera and light, in
+# the pebbles' scene slot (it turns the pebbles' scene on for its modules
+# and floor pass), with the foliage and ground recipes. Dev only, as `wall`.
+moss = [
+    "pebbles",
+    "evani-procedural-lib/vegetation-moss-patches",
+    "evani-kit-proc-field/moss",
+    "evani-material-recipes/recipe-foliage",
+    "evani-material-recipes/recipe-ground",
+    "evani-material-recipes/cond-growth",
+]
+# The wave foam's scene (Evani.commons column 143, 2026-11-26): the
+# library's wave foam from a standing player's eye (1.7 m, pitched 20 degrees
+# down, 60 degrees across) under an overcast sky, as its reference, in the
+# pebbles' scene slot (its modules), the floor pass off. Dev only, as `wall`.
+foam = [
+    "pebbles",
+    "evani-procedural-lib/water-wave-foam",
+    "evani-kit-proc-field/foam",
+]
+# The hedgerow's scene (Evani.commons column 148, 2026-11-28): the
+# library's hedgerow under its reference picture's camera and light, in the
+# pebbles' scene slot (it turns the pebbles' scene on for its modules and
+# floor pass), with the foliage and ground recipes and the cut-out pass (its
+# leaves are cards: one-sided blades drawn from both sides). Dev only, as
+# `wall`.
+hedgerow = [
+    "pebbles",
+    "evani-procedural-lib/trees-hedgerows",
+    "evani-kit-proc-field/hedgerow",
+    "evani-render/material-recipes-cut",
+    "evani-material-recipes/recipe-foliage",
+    "evani-material-recipes/recipe-ground",
+    "evani-material-recipes/cond-growth",
+    "evani-material-recipes/cutout",
+]
+# The pine needles' scene (Evani.commons column 108, 2026-11-25): the
+# library's cut pine twig under its reference picture's camera and light,
+# in the pebbles' scene slot (it turns the pebbles' scene on for its modules
+# and floor pass), with the foliage (needles), bark (stem, stubs, buds) and
+# wood (the cut end) recipes. Dev only, as `wall`.
+needlepine = [
+    "pebbles",
+    "evani-procedural-lib/material-needles-pine",
+    "evani-kit-proc-field/needlepine",
+    "evani-fx/vignette",
+    "evani-material-recipes/recipe-foliage",
+    "evani-material-recipes/recipe-bark",
+    "evani-material-recipes/recipe-wood",
+]
+# The oak bark's scene (Evani.commons column 121, 2026-11-25): the
+# library's chunk of oak bark under its reference picture's camera and
+# light, in the pebbles' scene slot (it turns the pebbles' scene on for its
+# modules and floor pass), with the bark recipe. Dev only, as `wall`.
+barkoak = [
+    "pebbles",
+    "evani-procedural-lib/material-bark-oak",
+    "evani-kit-proc-field/barkoak",
+    "evani-fx/vignette",
+    "evani-material-recipes/recipe-bark",
 ]
 # The volumetric clouds' scene (the Asset Studio clouds session,
 # 2026-11-06): the library's cumulus, drawn by its own ray-marched volume
@@ -202,7 +312,30 @@ shore = [
     "dep:evani-fx", "evani-fx/shadows",
     "evani-render/models", "evani-render/look-surface", "evani-render/material-recipes", "evani-render/ibl", "evani-render/gtao",
     "evani-render/pcss-stable", "evani-render/shadow-cascades", "evani-render/studio-sky", "evani-render/contact-shadows", "evani-render/hooks",
-    "dep:evani-material-recipes", "evani-material-recipes/recipe-ground", "evani-material-recipes/recipe-stone",
+    "dep:evani-material-recipes", "evani-material-recipes/recipe-ground", "evani-material-recipes/recipe-stone-all",
+]
+# The ocean waves' scene (Evani.commons column 144): the library's ocean
+# waves, the spectral sea with their photoreal recipe, from a standing
+# player's eye, in the shoreline scene's slot. Dev only, as `wall`.
+owaves = ["shore", "evani-procedural-lib/water-ocean-waves", "evani-kit-proc-field/owaves"]
+# Oceans built from their blocks (Evani.commons column 145, 2026-11-28): the
+# ocean waves merged in (the spectral sea in their photoreal recipe), the
+# wave foam along the waterline (the shoreline scene's stone recipes carry
+# its foam piece), the dynamic
+# sky dome (through the photoreal look's daylight `sky` material, over the
+# film look) and the distance fog, from a standing player at the water's
+# edge, in the ocean waves scene's slot. Dev only, as `wall`.
+oceans = [
+    "owaves",
+    "evani-kit-proc-field/oceans",
+    "dep:evani-look-photoreal",
+    # The open sea out to its horizon: the camera's far range (as the
+    # mountains'), or the sea and its bed stop some 100 m out.
+    "evani-fx/camera-range",
+    "evani-render/camera-range",
+    # The sea reads the scene's depth with the same far range (with the
+    # default one it read the far sea's floor as nearer than the water).
+    "evani-material-nature/camera-range",
 ]
 # The canyons' scene (the Asset Studio canyons session, column 12,
 # 2026-11-06): the library's canyons under their reference picture's camera
@@ -214,7 +347,7 @@ canyon = [
     "dep:evani-fx", "evani-fx/shadows",
     "evani-render/models", "evani-render/look-surface", "evani-render/material-recipes", "evani-render/ibl", "evani-render/gtao",
     "evani-render/pcss-stable", "evani-render/shadow-cascades", "evani-render/studio-sky", "evani-render/contact-shadows", "evani-render/hooks",
-    "dep:evani-material-recipes", "evani-material-recipes/recipe-ground", "evani-material-recipes/recipe-stone",
+    "dep:evani-material-recipes", "evani-material-recipes/recipe-ground", "evani-material-recipes/recipe-stone-all",
 ]
 # The office building's scene (the Asset Studio office buildings session,
 # column 13, 2026-11-06): the library's office building under its reference
@@ -227,7 +360,7 @@ office = [
     "dep:evani-fx", "evani-fx/shadows",
     "evani-render/models", "evani-render/look-surface", "evani-render/material-recipes", "evani-render/material-recipes-blend", "evani-render/ibl", "evani-render/gtao",
     "evani-render/pcss-stable", "evani-render/shadow-cascades", "evani-render/studio-sky", "evani-render/contact-shadows", "evani-render/hooks",
-    "dep:evani-material-recipes", "evani-material-recipes/recipe-stone", "evani-material-recipes/recipe-metal", "evani-material-recipes/recipe-glass",
+    "dep:evani-material-recipes", "evani-material-recipes/recipe-stone-all", "evani-material-recipes/recipe-metal", "evani-material-recipes/recipe-glass",
     "evani-material-recipes/recipe-plaster", "evani-material-recipes/recipe-glow", "evani-material-recipes/recipe-foliage", "evani-material-recipes/recipe-ground",
 ]
 # The townhouses' scene (the Asset Studio townhouses session, column 37,
@@ -239,6 +372,20 @@ townhouse = [
     "office", "evani-procedural-lib/buildings-townhouses", "evani-kit-proc-field/townhouse",
     "evani-material-recipes/recipe-masonry", "evani-material-recipes/recipe-paint", "evani-material-recipes/recipe-cloth", "evani-material-recipes/recipe-wood",
 ]
+# The apartment building's scene (the Asset Studio apartment buildings
+# session, column 81, 2026-11-22): the library's apartment block under its
+# reference picture's camera and light, in the office building's slot (its
+# modules, its floor pass, the see-through pass for its glass), with the
+# brick, paint, cloth and wood recipes. Dev only, as `wall`.
+apartment = [
+    "office",
+    "evani-procedural-lib/buildings-apartment-buildings",
+    "evani-kit-proc-field/apartment",
+    "evani-material-recipes/recipe-masonry",
+    "evani-material-recipes/recipe-paint",
+    "evani-material-recipes/recipe-cloth",
+    "evani-material-recipes/recipe-wood",
+]
 # The NPC body variations' scene (the Asset Studio full NPC body variations
 # session, column 22, 2026-11-07): the library's line-up of people under its
 # reference picture's camera and light, the faceted ball scene's floor pass
@@ -249,7 +396,7 @@ npc = [
     "dep:evani-fx", "evani-fx/shadows", "evani-fx/vignette",
     "evani-render/models", "evani-render/look-surface", "evani-render/material-recipes", "evani-render/ibl", "evani-render/gtao",
     "evani-render/pcss-stable", "evani-render/shadow-cascades", "evani-render/studio-sky", "evani-render/contact-shadows", "evani-render/hooks",
-    "dep:evani-material-recipes", "evani-material-recipes/recipe-stone", "evani-material-recipes/recipe-plaster", "evani-material-recipes/recipe-cloth",
+    "dep:evani-material-recipes", "evani-material-recipes/recipe-stone-all", "evani-material-recipes/recipe-plaster", "evani-material-recipes/recipe-cloth",
 ]
 # The rivers' scene (the Asset Studio rivers session, column 20,
 # 2026-11-07): the library's river valley outdoors, under the photoreal
@@ -263,7 +410,7 @@ river = [
     "dep:evani-fx", "evani-fx/shadows",
     "evani-render/models", "evani-render/look-surface", "evani-render/material-recipes", "evani-render/material-recipes-cut", "evani-render/ibl", "evani-render/gtao",
     "evani-render/pcss-stable", "evani-render/shadow-cascades", "evani-render/studio-sky", "evani-render/contact-shadows", "evani-render/hooks",
-    "dep:evani-material-recipes", "evani-material-recipes/recipe-ground", "evani-material-recipes/recipe-stone", "evani-material-recipes/recipe-foliage",
+    "dep:evani-material-recipes", "evani-material-recipes/recipe-ground", "evani-material-recipes/recipe-stone-all", "evani-material-recipes/recipe-foliage",
     "evani-material-recipes/recipe-bark", "evani-material-recipes/cutout",
 ]
 # The mountains' scene (the Asset Studio mountains session, column 19,
@@ -277,11 +424,38 @@ mountain = [
     "evani-render/models", "evani-render/look-surface", "evani-render/material-recipes", "evani-render/ibl", "evani-render/gtao",
     "evani-render/pcss-stable", "evani-render/shadow-cascades", "evani-render/studio-sky", "evani-render/contact-shadows", "evani-render/hooks",
     "evani-render/camera-range",
-    "dep:evani-material-recipes", "evani-material-recipes/recipe-ground", "evani-material-recipes/recipe-stone",
+    "dep:evani-material-recipes", "evani-material-recipes/recipe-ground", "evani-material-recipes/recipe-stone-all",
     "evani-material-recipes/recipe-foliage", "evani-material-recipes/recipe-ice", "evani-material-recipes/cond-dust",
     # Round 3: the shrubs' leaf sprays round the player are cut-out cards.
     "evani-material-recipes/cutout",
 ]
+# The mountains built from their blocks (Evani.commons column 119,
+# 2026-11-26): the library's mountain massif as its land alone, dressed by
+# its linked blocks, each in its folded version: the snow and the moss as
+# condition layers on the land, the scree slope, boulders, the meadow's
+# shrubs, the forest (the dense forest clusters' pine groups in their pine
+# bark and needles, cut-out cards), the short grass, the dynamic sky dome
+# (through the photoreal look's daylight `sky` material, over the film look)
+# and the distance fog, in the mountains scene's slot. Dev only.
+mountains = [
+    "mountain",
+    "evani-kit-proc-field/mountains",
+    "dep:evani-look-photoreal",
+    # Thousands of copies round the player: only those a camera or the
+    # sun's shadow box sees are drawn.
+    "evani-render/frustum-cull",
+    "evani-render/material-recipes-cut",
+    "evani-material-recipes/recipe-bark",
+    "evani-material-recipes/recipe-wood",
+    "evani-material-recipes/cond-snow",
+    "evani-material-recipes/cond-growth",
+]
+# Mountain ranges built from their blocks (Evani.commons column 120,
+# 2026-11-26): the range's own land, the Mountains massif merged in as its
+# central peak with its own blocks (snow, moss, scree, forest, boulders,
+# shrubs, short grass), the dynamic sky dome and the distance fog, in the
+# mountains scene's slot and look. Dev only.
+ranges = ["mountains", "evani-kit-proc-field/ranges"]
 # The scree slopes' scene (the Asset Studio scree slopes session, column 27,
 # 2026-11-08): the library's scree slope from a player standing on it, under
 # its reference picture's camera and light, the library's mountain massif
@@ -303,6 +477,43 @@ sgrass = [
     "hills",
     "evani-procedural-lib/vegetation-short-grass",
     "evani-kit-proc-field/sgrass",
+]
+# Turf's scene (Evani.commons column 87, Turf in the Voxel style, a mix laid
+# as an assembly of its finished parts): the library's turf, the voxel short
+# grass over the voxel dark loam, a square patch of it on a grey studio set
+# from a three-quarter view above, in the short grass scene's slot (as
+# `sgrass`). Dev only, as `wall`. Turf in the photoreal style is
+# `turf-photoreal` below.
+turf = [
+    "sgrass",
+    "evani-procedural-lib/mix-turf",
+    "evani-kit-proc-field/turf",
+]
+# Turf's scene in the photoreal style (Evani.commons column 88, a mix laid
+# as an assembly of its finished parts): the library's turf, the short
+# grass's pasture over a slab of the dark loam, a square patch of it on a
+# grey studio set from a three-quarter view above, in the short grass
+# scene's slot (as `sgrass`). Dev only, as `wall`; with `turf` on too, this
+# scene is the one drawn.
+turf-photoreal = [
+    "sgrass",
+    "evani-procedural-lib/mix-turf",
+    "evani-kit-proc-field/turf-photoreal",
+]
+# The flat terrain's scene (Asset Studio column 80, 2026-11-22): the library's
+# flat terrain as an open plain running level to a straight horizon, from a
+# standing player's eye under a mid-morning sun and a light haze, the short
+# grass that grows on it round the player, in the short grass scene's slot
+# (as `sgrass`). Dev only, as `wall`.
+flat = [
+    "sgrass",
+    "evani-procedural-lib/terrain-flat-terrain",
+    "evani-procedural-lib/flat-grass",
+    "evani-kit-proc-field/flat",
+    # Its blocks (2026-11-23): the dynamic sky dome draws through the
+    # photoreal look's daylight `sky` material, over the film look, as the
+    # rivers' scene layers them.
+    "dep:evani-look-photoreal",
 ]
 # The caves' scene (the Asset Studio caves session, column 29, 2026-11-08):
 # the library's limestone cave passage from a player standing just inside
@@ -357,6 +568,8 @@ material-refract = ["material-blend", "evani-render/material-recipes-refract"]
 recipe-glass = ["material-recipes", "evani-material-recipes/recipe-glass"]
 recipe-bark = ["material-recipes", "evani-material-recipes/recipe-bark"]
 recipe-stone = ["material-recipes", "evani-material-recipes/recipe-stone"]
+recipe-stone-broken = ["material-recipes", "evani-material-recipes/recipe-stone-broken"]
+recipe-stone-foam = ["material-recipes", "evani-material-recipes/recipe-stone-foam"]
 recipe-masonry = ["material-recipes", "evani-material-recipes/recipe-masonry"]
 recipe-plaster = ["material-recipes", "evani-material-recipes/recipe-plaster"]
 recipe-ground = ["material-recipes", "evani-material-recipes/recipe-ground"]

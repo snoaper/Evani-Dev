@@ -876,11 +876,16 @@ pub enum WarmupStep {
     Done(usize),
 }
 
-/// First-run tier selection: try the auto-select tiers from the highest
-/// down, measure each for an equal share of the warm-up time (after a few
-/// settle frames, while targets and pipelines rebuild), and pick the first
-/// that holds its frame-time target. Tiers whose target resolution exceeds
-/// the adapter's largest texture are skipped. Pure; tested natively.
+/// First-run tier selection: start at the middle auto-select tier (Medium
+/// with the built-in tiers; [`middle_auto_tier`]) and go down, measuring
+/// each for an equal share of the warm-up time (after a few settle frames,
+/// while targets and pipelines rebuild), and pick the first that holds its
+/// frame-time target. A first visit never starts above the middle: the top
+/// tiers hold several hundred MB of graphics memory at a laptop's
+/// sharpness, which an 8 GB machine may not have (`.evani` report
+/// m1-air-load); the player can still choose a higher tier, and that choice
+/// is kept. Tiers whose target resolution exceeds the adapter's largest
+/// texture are skipped. Pure; tested natively.
 #[derive(Debug, Clone)]
 pub struct TierWarmup {
     /// Tier indices to try, highest first.
@@ -918,6 +923,9 @@ impl TierWarmup {
             })
             .map(|(i, _)| i)
             .collect();
+        if let Some(mid) = middle_auto_tier(tiers) {
+            candidates.retain(|&i| i <= mid);
+        }
         candidates.reverse();
         if candidates.is_empty() {
             return None;
@@ -989,7 +997,22 @@ impl TierWarmup {
     }
 }
 
-/// [`crate::save::SaveData`] key of the tier the warm-up picked.
+/// The middle auto-select tier (index), where a first visit starts: the
+/// same rule as the tier [`Tiers::new`] makes active. `None` with no
+/// auto-select tier.
+pub fn middle_auto_tier(tiers: &Tiers) -> Option<usize> {
+    let auto: Vec<usize> = tiers.presets().iter().enumerate().filter(|(_, p)| p.auto_select && !p.stereo).map(|(i, _)| i).collect();
+    auto.get(auto.len().saturating_sub(1) / 2).copied()
+}
+
+/// The lowest auto-select tier (index): where the renderer steps to when
+/// graphics memory runs out.
+pub fn lowest_auto_tier(tiers: &Tiers) -> Option<usize> {
+    tiers.presets().iter().position(|p| p.auto_select && !p.stereo)
+}
+
+/// [`crate::save::SaveData`] key of the tier the warm-up picked, or the
+/// player chose since (kept across visits).
 pub const SAVED_TIER_KEY: &str = "render.tier";
 
 #[cfg(test)]
@@ -1694,21 +1717,24 @@ mod tests {
     }
 
     #[test]
-    fn warmup_picks_highest_tier_that_holds() {
+    fn warmup_starts_at_the_middle_tier_and_picks_the_first_that_holds() {
         let tiers = Tiers::builtin().unwrap();
         let idx = |id: &str| tiers.presets().iter().position(|p| p.id == id).unwrap();
+        assert_eq!(middle_auto_tier(&tiers), Some(idx("medium")));
+        assert_eq!(lowest_auto_tier(&tiers), Some(idx("lite")));
         let mut w = TierWarmup::new(&tiers, 8192, 2000.0, 5, 15.0).unwrap();
-        assert_eq!(w.first(), idx("ultra"));
-        // Ultra runs at 30 fps, high at 60.
+        // A first visit starts at Medium, never High or Ultra.
+        assert_eq!(w.first(), idx("medium"));
+        // Medium runs at 30 fps, low at 60.
         let mut step = WarmupStep::Continue;
         let mut frames = 0;
         while step == WarmupStep::Continue {
             step = w.update(&tiers, 33.3);
             frames += 1;
         }
-        assert_eq!(step, WarmupStep::Try(idx("high")));
-        // 2000 ms over 5 candidates (Lite to Ultra) = 400 ms per tier: 12 frames at 33.3 ms.
-        assert!(frames >= 5 + 12, "{frames}");
+        assert_eq!(step, WarmupStep::Try(idx("low")));
+        // 2000 ms over 3 candidates (Medium, Low, Lite) = 667 ms per tier: 20 frames at 33.3 ms.
+        assert!(frames >= 5 + 20, "{frames}");
         loop {
             match w.update(&tiers, 16.7) {
                 WarmupStep::Continue => {}
@@ -1718,12 +1744,17 @@ mod tests {
                 }
             }
         }
-        assert_eq!(step, WarmupStep::Done(idx("high")));
+        assert_eq!(step, WarmupStep::Done(idx("low")));
         assert_eq!(w.results.len(), 2);
 
-        // Small adapters skip Ultra (2560x1440 target).
-        let w = TierWarmup::new(&tiers, 2048, 2000.0, 5, 15.0).unwrap();
-        assert_eq!(w.first(), idx("high"));
+        // A fast device holds Medium at once.
+        let mut w = TierWarmup::new(&tiers, 8192, 600.0, 0, 15.0).unwrap();
+        let first = loop {
+            if let WarmupStep::Done(i) = w.update(&tiers, 8.0) {
+                break i;
+            }
+        };
+        assert_eq!(first, idx("medium"));
 
         // Nothing holds: the lowest (Lite).
         let mut w = TierWarmup::new(&tiers, 8192, 400.0, 0, 0.0).unwrap();

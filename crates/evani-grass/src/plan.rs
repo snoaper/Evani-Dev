@@ -19,7 +19,7 @@ pub const JOB: u32 = 64;
 /// Largest full-density blade count of one tile (16 bits in a job).
 pub const MAX_TILE_BLADES: u32 = 65_535;
 /// Words of the generation uniform (`struct Sim`).
-pub const SIM_WORDS: usize = 548;
+pub const SIM_WORDS: usize = 708;
 /// Words of one draw uniform (`struct View`).
 pub const VIEW_WORDS: usize = 48;
 /// Bytes of one generated blade (5 x vec4).
@@ -231,7 +231,20 @@ pub const SURVIVE: f32 = 0.7;
 /// instead of dropping whole tiles. Deterministic: the same inputs give
 /// the same jobs.
 pub fn plan_jobs(patches: &[PatchPlan], eye: [f32; 3], planes: Option<&[[f32; 4]; 6]>, cfg: &TierCfg, max_dist: f32, out: &mut Vec<[u32; 4]>) -> PlanStats {
+    plan_jobs_with(patches, eye, planes, cfg, max_dist, 0.0, out)
+}
+
+/// As [`plan_jobs`]; with `fill` over 0 (`material.grass.fill`) and a view
+/// to cull by, each bucket is thinned by the blades that fall in it and in
+/// view (each tile read at 16 points: its blades' own distances and LOD
+/// keep) to `fill` of its cap (at most 1.5: bare ground and tufts thin a
+/// sward under the count), not by whole tiles and [`SURVIVE`], and the
+/// tier's budget is three times as many candidates (the GPU drops those out
+/// of view first): the buckets fill, so the near grass keeps its density.
+pub fn plan_jobs_with(patches: &[PatchPlan], eye: [f32; 3], planes: Option<&[[f32; 4]; 6]>, cfg: &TierCfg, max_dist: f32, fill: f32, out: &mut Vec<[u32; 4]>) -> PlanStats {
     out.clear();
+    let seen_pl = if fill > 0.001 { planes } else { None };
+    let mut seen = [0.0f64; 3];
     let k = max_dist / cfg.max_dist.max(1e-3);
     let full_dist = cfg.full_dist * k;
     let (lod0, lod1) = (cfg.lod0 * k, cfg.lod1 * k);
@@ -281,6 +294,22 @@ pub fn plan_jobs(patches: &[PatchPlan], eye: [f32; 3], planes: Option<&[[f32; 4]
                 let fz = if (eye[2] - lo[2]).abs() > (eye[2] - hi[2]).abs() { lo[2] } else { hi[2] };
                 let dfar = ((fx - eye[0]).powi(2) + (p.ground_y - eye[1]).powi(2) + (fz - eye[2]).powi(2)).sqrt();
                 total += f64::from(issued);
+                if let Some(pl) = seen_pl {
+                    // A point a quarter of the tile apart stands for the
+                    // blades round it: in view (with room for a blade's
+                    // length and the point's own ground), at its own
+                    // distance.
+                    let (wx, wz, my) = ((hi[0] - lo[0]) * 0.25, (hi[2] - lo[2]) * 0.25, (lo[1] + hi[1]) * 0.5);
+                    let room = (hi[1] - lo[1]) * 0.5 + wx.max(wz) * 0.5;
+                    for s in 0..16 {
+                        let c = [lo[0] + wx * ((s % 4) as f32 + 0.5), my, lo[2] + wz * ((s / 4) as f32 + 0.5)];
+                        if pl.iter().any(|q| q[0] * c[0] + q[1] * c[1] + q[2] * c[2] + q[3] < -room) {
+                            continue;
+                        }
+                        let ds = ((c[0] - eye[0]).powi(2) + (p.ground_y - eye[1]).powi(2) + (c[2] - eye[2]).powi(2)).sqrt();
+                        seen[bucket(ds, lod0, lod1)] += f64::from(pp.density * wx * wz * keep_at(ds / reach, full_dist, max_dist));
+                    }
+                }
                 tiles.push(TileRec { ix, iz, patch: pi as u32, full, issued, near: d, b0: bucket(d, lod0, lod1), b1: bucket(dfar, lod0, lod1) });
             }
         }
@@ -297,6 +326,17 @@ pub fn plan_jobs(patches: &[PatchPlan], eye: [f32; 3], planes: Option<&[[f32; 4]
         let room = f64::from(cfg.caps[b]) / f64::from(SURVIVE);
         if sums[b] * f64::from(global) > room {
             *sc = (room / sums[b]) as f32;
+        }
+    }
+    if seen_pl.is_some() {
+        for (b, sc) in scales.iter_mut().enumerate() {
+            let room = f64::from(cfg.caps[b]) * f64::from(fill.min(1.5));
+            *sc = if seen[b] > room { (room / seen[b]) as f32 } else { 1.0 };
+        }
+        let cand: f64 = tiles.iter().map(|t| f64::from(t.issued * scales[t.b0].max(scales[t.b1]))).sum();
+        let most = f64::from(cfg.budget) * 3.0;
+        if cand > most {
+            scales = scales.map(|s| s * (most / cand) as f32);
         }
     }
     let mut st = PlanStats { scale: scales.iter().copied().fold(1.0, f32::min), scales, ..PlanStats::default() };
@@ -374,9 +414,9 @@ pub mod at {
     pub const SCALES: usize = 80;
     pub const STAMPS: usize = 84;
     pub const KINDS: usize = 212;
-    pub const KIND_WORDS: usize = 36;
-    pub const PATCHES: usize = 356;
-    pub const PATCH_WORDS: usize = 12;
+    pub const KIND_WORDS: usize = 60;
+    pub const PATCHES: usize = 452;
+    pub const PATCH_WORDS: usize = 16;
 }
 
 impl Default for Sim {
@@ -406,8 +446,8 @@ impl Sim {
         self.words.get(at).map_or(0.0, |w| f32::from_bits(*w))
     }
 
-    /// Kind `k`'s nine vec4s.
-    pub fn put_kind(&mut self, kind: Kind, rows: &[[f32; 4]; 9]) {
+    /// Kind `k`'s fifteen vec4s.
+    pub fn put_kind(&mut self, kind: Kind, rows: &[[f32; 4]; 15]) {
         let base = at::KINDS + kind as usize * at::KIND_WORDS;
         for (r, row) in rows.iter().enumerate() {
             self.put(base + r * 4, row);
@@ -424,7 +464,8 @@ impl Sim {
         let base = at::PATCHES + i * at::PATCH_WORDS;
         self.put(base, &[p.min[0], p.min[1], p.max[0], p.max[1]]);
         self.put(base + 4, &[p.ground_y, p.feather, p.kind as u32 as f32, p.density]);
-        self.put(base + 8, &[ground_at as f32, ground_n as f32, p.relief, 0.0]);
+        self.put(base + 8, &[ground_at as f32, ground_n as f32, p.relief, p.edge]);
+        self.put(base + 12, &[p.even, p.rise[0], p.rise[1], p.rise[2]]);
     }
 
     /// Stamp `i` (two vec4s).

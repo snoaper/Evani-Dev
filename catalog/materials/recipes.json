@@ -153,7 +153,7 @@
       "id": "stone",
       "backend": "recipes",
       "also": [],
-      "variants": ["granular","veined","layered","ore","porous","ropy","clastic","flowstone","terrazzo","crystalline","bedded","water-worn"],
+      "variants": ["granular","veined","layered","ore","porous","ropy","clastic","flowstone","terrazzo","crystalline","bedded","water-worn","broken"],
       "conditions": ["wet","mud","dust","snow","wear","oxide","growth","blood"],
       "groups": ["detail"],
       "light": "flat noise",

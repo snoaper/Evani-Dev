@@ -7,9 +7,9 @@
    "status": "in review",
    "note": "Cast concrete block (finish slider: 6 everyday finishes) in a near-neutral grey: firm-edged stains, cooler when darker and warmer when paler, over paler and darker 2-7 cm smudges and a sand speckle, paler firm-edged casting patches and faint vertical drag marks of varied strength on the cast sides, faces darkening towards the foot, sparse crisp pinholes and 4-8 mm blowholes that stay light in shade; a trowelled top of soft, overlapping scraped patches that fade out before they meet (one continuous slab, no seams); the top arrises worn in stretches with three to six chunky 20-40 mm spalls each, the uprights nicked in three or four sections weighted towards the top with a walk of tiny nicks between, a loss at every top corner, softened foot corners, a broken corner, a carved hairline crack and a broad, softly bounded formwork lift band; every seed inside the 40k triangle budget. Asset Studio column 6 round 6, independent scored review 4.5 (column 6 round 2: 4.0; column 6 round 1: 3.5; round 4: 3.0; round 2: 2.5; round 1: 2.0; the library cube before them: 1.5).",
    "camera": {
-    "cam_yaw_deg": -25,
-    "cam_pitch_deg": 17,
-    "cam_dist_scale": 0.86,
+    "cam_yaw_deg": -38,
+    "cam_pitch_deg": 27.5,
+    "cam_dist_scale": 0.92,
     "cam_aim_y": -0.15,
     "sun_yaw_deg": 33,
     "sun_pitch_deg": 17
@@ -77,9 +77,10 @@
   },
   "terrain-flat-terrain": {
    "reference": "proc-refs/terrain-flat-terrain.jpg",
-   "score": null,
+   "prompt_unknown": "No wording for this picture anywhere in the project (no packed round names it): Evani.app was seeded with the studio wording, so its server judges the item as a studio object until the owner gives it a player-camera reference and its wording.",
+   "score": 2.5,
    "status": "in review",
-   "note": "Level field of fine turf over gently uneven, lumpy ground: soil between the blades, dry-grass patches and worn bare soil patches (new \"bare\" slider).",
+   "note": "Flat terrain as a standing player sees it (reference class scene): a wide, level expanse of fine short turf over gently uneven ground with drier yellowed patches and worn bare soil, readable blades and tufts at the player's feet, flattening into one even band toward a straight horizon about 74% up the frame (eye height 1.7 m, tilted down about 9 degrees, 60 degree field of view); nothing stands on it; mid-morning sun, light haze. Made on 2026-11-14 from the class words (OpenAI ChatGPT image) and locked on Evani.app the same way; it replaced the studio still of a grass tile on a grey floor (kept in tools/procedural/audit/scene_targets_2026_11_14/superseded/). Scores before the swap were against that picture: the tab re-scores those rounds against this one. Score: Asset Studio column 80 round 1 (independent scored review 48.8 of 100, 2.5 in stars; the library plot before it: unscored against this picture): the asset's own file (crate::flat), the 30 m plot unchanged by default, and three params (`horizon`, `lumps`, `worn`) that make it the open plain running level to a straight horizon.",
    "studio": {
     "backdrop_grey": 171.5,
     "floor_grey": 157.8,
@@ -88,6 +89,7 @@
   },
   "terrain-rolling-hills": {
    "reference": "proc-refs/terrain-rolling-hills.jpg",
+   "prompt_unknown": "No wording for this picture anywhere in the project (no packed round names it): Evani.app was seeded with the studio wording, so its server judges the item as a studio object until the owner gives it a player-camera reference and its wording.",
    "score": 3.0,
    "status": "in review",
    "note": "Rolling hills a player walks in (Asset Studio column 28 round 1, independent scored review 3.0; the library hills before it: unscored, a 24 m plot): seen from a standing player's eye, the hills (34 m, 200 m apart) run on past their 400 m square to the horizon as one seamless grid (`horizon`), worn stony soil scars on the steeper banks with limestone clusters in them (`scars`), the hills' own meadow grass round the player (`hills-grass`), a mid-morning side sun and a light haze. Both new params are 0 by default: the plot itself is unchanged."
@@ -113,7 +115,7 @@
   },
   "rocks-pebbles": {
    "reference": "proc-refs/rocks-pebbles.jpg",
-   "score": 3.5,
+   "score": 3.0,
    "status": "in review",
    "note": "Ten water-worn stones of mixed rock (a big grey granite-gneiss cobble, brown, red and ochre sandstone, foliated dark slate with veins, greywacke with a quartz band, pale and pink granites in interlocking crystals, small dark pebbles), each in the stone recipe's world-space water-worn or crystalline paint, with real dents, chips, crisp fracture faces and a stepped ledge in the mesh. Asset Studio round 2 (soft studio light in the dev scene, multiscale grain and weathered patches, a long cobble sloping up to the right, a rounder slate, the greywacke's quartz band across its face), independent scored review 3.5 (round 1: 3.0; the library pebbles before it: unscored, flat speckled icospheres).",
    "camera": {
@@ -130,15 +132,17 @@
   },
   "sky-volumetric-looking-clouds": {
    "reference": "proc-refs/sky-volumetric-looking-clouds.jpg",
+   "prompt_unknown": "No wording for this picture anywhere in the project (no packed round names it): Evani.app was seeded with the studio wording, so its server judges the item as a studio object until the owner gives it a player-camera reference and its wording.",
    "score": 3.5,
    "status": "in review",
-   "note": "A lone fair-weather cumulus as a real volume (ray-marched by the library's own game passes, so any game that lists it gets the same cloud): separate heaps stepping down from a tall tower to one side, each built from a few big rounded heads with their own folds and billows that overhang and shade each other, thinner lumpy vapour with gaps under them and at the shoulders, long thin curls out of both ends, self-shadowed from the sun with multiple scattering and sky light shaded under overhangs. Asset Studio column 11 round 5, independent scored review 3.5 (round 1: 3.0; the library cloud before it: unscored, an opaque mesh of lumpy balls)."
+   "note": "Volumetric-looking clouds alone on the neutral air-effect staging (the dev scene fogstage, subject 4): flat grey ground along the bottom seventh, two 1 m cubes about 23 m away, two 8 m pillars about 180 m away and a thin line of 40 m pillars along the horizon, under a clear blue sky with one large cumulus heap right of centre (sunlit domed tops, shaded sides, a flat grey base low over the horizon) and smaller cumulus shrinking toward the horizon; eye height 1.7 m, tilted up about 17 degrees, 75 degree field of view, horizon about 14% up. Made on 2026-11-14 from the class words (OpenAI ChatGPT image) and locked on Evani.app the same way; it replaced the studio still of a lone cloud on grey (kept in tools/procedural/audit/scene_targets_2026_11_14/superseded/). Scores before the swap were against that picture: the tab re-scores those rounds against this one."
   },
   "water-shorelines": {
    "reference": "proc-refs/water-shorelines.jpg",
+   "prompt_unknown": "No wording for this picture anywhere in the project (no packed round names it): Evani.app was seeded with the studio wording, so its server judges the item as a studio object until the owner gives it a player-camera reference and its wording.",
    "score": 3.0,
    "status": "in review",
-   "note": "A cut block of coast: a sandy cove whose bed shelves gently and deepens across the bay (the sand shows through clear shallows, turquoise further out, dark teal at the far side), a damp band with scalloped swash lobes and a dark wet band cut along smooth lines, warm gritty dry sand with no ripples, dunes of wind-bent marram grass with bare gaps and low mats, a jointed granite headland and corner (boxy blocks on shared joint grids, fracture faces, carved cracks, ochre lichen, a dark wet foot), pebbles and shells in drifts along the strandline, weathered strata on the cut sides. Its water is the nature pass's (the library hands it over), with the coast upgrade: lace foam, swash fronts, caustics, fine ripples, murky deep water. Asset Studio column 10 round 2, independent scored review 3.0 (round 1: 2.5; the library shoreline before them: unscored, a flat sand sheet with a plain see-through slab for water).",
+   "note": "Shorelines as a standing player sees them (reference class scene): a gently sloping sand beach a few metres from the water's edge, dry rippled sand at the feet, a band of dark wet sand, small waves breaking into a thin line of white foam, clear turquoise shallows deepening to blue, calm sea to a flat horizon about 74% up the frame (eye height 1.7 m, tilted down about 9 degrees, 60 degree field of view); mid-morning sun from one side. Made on 2026-11-14 from the class words (OpenAI ChatGPT image) and locked on Evani.app the same way; it replaced the studio still of a coast diorama on a grey floor (kept in tools/procedural/audit/scene_targets_2026_11_14/superseded/). Scores before the swap were against that picture: the tab re-scores those rounds against this one.",
    "studio": {
     "backdrop_grey": 153.8,
     "floor_grey": 154.3,
@@ -147,6 +151,7 @@
   },
   "terrain-canyons": {
    "reference": "proc-refs/terrain-canyons.jpg",
+   "prompt_unknown": "No wording for this picture anywhere in the project (no packed round names it): Evani.app was seeded with the studio wording, so its server judges the item as a studio object until the owner gives it a player-camera reference and its wording.",
    "score": 3.0,
    "status": "in review",
    "note": "A cut block of red-rock canyon country: a sandy, scrubby plateau of slickrock cut by a winding main canyon and six blind side canyons, their walls falling in stepped strata (talus with thin ledges, a sheer cliff band, a pale cap bed and a bench per layer), crenulated into spurs, alcoves and gullies and fluted by real runnels; a dry gravel wash on the floors, fallen blocks, desert scrub, the block's own edges eroded in the same steps down to a thin dark rock base. Asset Studio column 12 round 1, independent scored review 3.0 (the library canyons before it: unscored, the plain terrain generator's canyon variant).",
@@ -169,18 +174,22 @@
   },
   "sky-dynamic-sky-dome": {
    "reference": "proc-refs/sky-dynamic-sky-dome.jpg",
+   "prompt": "Player-camera photo of Dynamic sky dome (Sky, weather and atmosphere): the whole sky from the horizon to high overhead: pale, hazy blue-white at the horizon deepening to a clear deep blue towards the top of the frame, a few scattered fair-weather cumulus in the middle sky. Camera at a standing player's eye height (1.7 m) on the ground, level, 90 degree horizontal field of view, horizon along the bottom fifth, a thin strip of open meadow and distant low hills. Mid-morning, the sun out of frame to the upper left, its glow brightening that side of the sky. Natural light, everything at game scale and in its place in the world; no studio, no backdrop, no object on a table, no frame, no people, no text. Photoreal reference for a 3D game's procedural environment, as the player sees it.",
+   "prompt_sha256": "cfeaea7699f7c8fa77353da59e6863b7ad1432b3f3a9f173d809d5849486869e",
    "score": 3.5,
    "status": "in review",
    "note": "The dome's photoreal recipe (crate::skydome): a clear mid-morning sky seen from the ground, pale hazy blue-white at the horizon deepening to a deep blue overhead, the sun's glow on one side, and fair-weather cumulus as a real cloud volume (the dome's sky-horizon part): heaps with flat grey bases and billowing sunlit crowns, lit through themselves, the main heap in the middle sky, the far ones melting into the horizon haze, faint cirrus behind. The clear sky fitted to the reference's measured colours through the dome's own model and the photoreal look's tone curve. Asset Studio column 21 round 2, independent scored review 3.5 (round 1: 3.0; the library dome before it: unscored, the plain Preetham dome with its default clouds)."
   },
   "terrain-mountains": {
    "reference": "proc-refs/terrain-mountains.jpg",
+   "prompt_unknown": "No wording for this picture anywhere in the project (no packed round names it): Evani.app was seeded with the studio wording, so its server judges the item as a studio object until the owner gives it a player-camera reference and its wording.",
    "score": 3.0,
    "status": "in review",
    "note": "A photoreal mountain massif at game scale (4.4 km square, the summit 1.2 km up): a ridged massif with a rounded, snow-capped summit dome over forested foothills; droplet erosion carves gullies and lays debris fans as real geometry; snow, bare rock, scree, alpine grass, conifer forest (real low-poly spruces) and moss meadows follow height, slope and erosion, their edges broken by fine ragged noise. Round a player's point (focus_x, focus_z, focus_radius) the forest is full, tree by tree, with boulders and shrubs; with the opt-in mountain-grass feature, meadow_grass hands real evani-grass blades for the meadows round the player. Round 2 (Asset Studio column 19, independent scored review 2.5; round 1 2.0, the library mountains before it unscored): a broad snow dome on a branching network of aretes, cirques under the summit, tilted strata weathered into cliff bands, a winding valley with a braided gravel bed, snow deeper in hollows and off the ribs; round a player hummocks, a worn path, gravel, strewn stones and half-sunk boulders, slender spruces with drooping branch sprays, patchy meadow grass. Round 3 (independent scored review 3.0): a broad, gently domed crown, thick arms with spurs, lopsided cirques, jointed faces, snow in whole fields with a finely refined edge, rock running down the ridge crests; with `horizon` the land runs on round the square into hazy ranges; round a player fractured lichened boulders, leafy shrubs, flowers and saw-toothed spruce sprays."
   },
   "water-rivers": {
    "reference": "proc-refs/water-rivers.jpg",
+   "prompt_unknown": "No wording for this picture anywhere in the project (no packed round names it): Evani.app was seeded with the studio wording, so its server judges the item as a studio object until the owner gives it a player-camera reference and its wording.",
    "score": 3.5,
    "status": "in review",
    "note": "A block of photoreal river valley (600 m, scales with size): a river meandering down a broad valley floor of fields, meadows and hedgerows; each bend has a steep cut bank of bare loam and boulders on its outside, where the channel runs deepest, and a broad point bar of mixed sand and gravel with low ridges and grass islands on its inside, sloping up out of shallow water; shallow riffles with stones breaking the surface; oaks (the oak trees' own generator) line the banks and field edges, a big oak at every bend; the valley sides rise into layered wooded hills. Everything solid is real geometry in catalogue materials (ground, stone, foliage, bark); the water is the nature pass's (the library hands it over), and with grass built the banks get evani-grass long grass. Asset Studio column 20 round 3, independent scored review 3.0 (rounds 1 and 2: 2.5; the library rivers before them: unscored, the nature pass's river water wrapped as it is). Round 10 (independent scored review 3.5; rounds 4 to 9: 3.0): full leafy oak crowns from the air (far leaf cards stay filled), riparian stands and hill woods of card crowns in layered blue haze, hedgerows along the field borders, a cut bank of irregular scours and slumps, fractured set-in boulders, a pebble-scale point bar, clear stony shallows where the river runs shallow, a matte damp band at the waterline, fuller bank grass; the sky the sky dome's photoreal recipe. Round 12 (independent scored review 3.5; round 11: 3.5): the banks as their own strips of ground along the river (no row of pointed humps), bare loam in scours of uneven length with grassed slumps, toe stones and bank-top scrub; whitecaps only over level shallow riffles (water.whitecap_depth), in runs some 10 m long with calm water between; far leaf cards as solid lobed leaf masses (extras bit 4: no dotted grid from the air), a deeper leaf green; broader field zones, packed gravel on the bars, a thinner aerial haze."
@@ -241,19 +250,25 @@
   },
   "rocks-scree-slopes": {
    "reference": "proc-refs/rocks-scree-slopes.jpg",
+   "prompt": "Photo of Scree slopes (Rocks, minerals and geology) shown alone, as the only subject of the picture: a scree slope and nothing else: a steep, even slope of loose, angular broken rock lying at its angle of rest; along the bottom edge single blocks and plates about 2 m away with sharp edges, flat fracture faces and dark gaps between them; in the middle of the frame the scree 5 to 15 m away sorted into bands of larger and smaller stones; along the top edge the same slope about 40 m away as one rough grey texture. Camera at a standing player's eye height (1.7 m), pitched down about 20 degrees, looking across the slope, 60 degree horizontal field of view; the camera stands on the slope and looks across and down it, so the scree fills the frame from about 2 m away along the bottom edge to about 40 m away along the top edge; the skyline and the sky are above the top of the frame and never in the picture. Mid-morning sun from one side, hard shadows in the gaps. Nothing else is in the picture: no sky, no skyline, no peaks, no cliffs, no grass, no moss, no plants, no snow, no water, no people, no animals, no text. Photoreal reference for a 3D game's procedural scree slopes, subject-only framing.",
+   "prompt_sha256": "05837eabff431cf1094a71047d0338f283b876fda965977ea8c3c328dfb41d3c",
    "score": 3.0,
    "status": "in review",
-   "note": "A talus slope at its angle of repose under a continuous broken wall of foliated schist (beds of uneven thickness stepped back, joints cutting blocks with deep fissures, an uneven crest with buttresses and bays tapering away at the slope's ends), seen by a player standing on it; its foot may bend round a cirque's bowl (curve) and runs out into a hummocky debris apron (apron); the blocks, the talus heaped at the wall's foot and the rock ribs are broken slabs (polyhedra of fracture planes with stepped sheets and chipped corners, rust or quartz in patches); slabs, chunks and sharp chips lie clast on clast round the player, thinning smoothly outwards, far stones as four-faced stones; every stone on the drawn ground, each stone class its own share of the triangle budget; grey, dark veined, rust-patched and pale stone in the stone recipe's variant 11, a grit bed near the player and the ground recipe's scree gravel further out. Asset Studio column 27 round 3, independent scored review 3.0 (round 2: 2.5; round 1: 2.0; the library scree before it: unscored)."
+   "note": "Scree slopes shown alone, the only subject of the picture (rule R9): a steep, even slope of loose angular broken rock seen by a player standing on it (eye height 1.7 m, pitched down about 20 degrees, looking across and down the slope), blocks with sharp edges and dark gaps along the bottom edge, bands of larger and smaller stones 5 to 15 m away, one rough grey texture about 40 m away along the top edge; no sky, skyline, peaks or cliffs; mid-morning sun from one side. Made on 2026-11-13 from the corrected description (OpenAI ChatGPT image) and locked on Evani.app the same way; it replaced the earlier picture (a scree slope under a cliff with peaks and sky, kept in tools/procedural/audit/leaf_targets_2026_11_13/superseded/). Scores before the swap (column 27, best 3.0) were against that picture: the tab re-scores those rounds against this one."
   },
   "terrain-caves": {
    "reference": "proc-refs/terrain-caves.jpg",
+   "prompt": "Player-camera photo of Caves (Terrain and landforms): inside a cave passage, looking deeper in, rock walls and floor lit by daylight from the entrance behind the player. Camera at a standing player's eye height (1.7 m) on the ground, level, 70 degree horizontal field of view, horizon near the middle. Daylight from the entrance only. Natural light, everything at game scale and in its place in the world; no studio, no backdrop, no object on a table, no frame, no people, no text. Photoreal reference for a 3D game's procedural environment, as the player sees it.",
+   "prompt_sha256": "cd27725eaaf67e64fb02197d22142c7490e1ba409f53e7bde8b63677aaddd5a1",
    "score": 3.0,
    "status": "in review",
    "note": "A limestone cave passage a player walks into, seen from a standing player's eye just inside its mouth (Asset Studio column 29 round 1, independent scored review 3.0; the library cave before it: unscored, a lumpy half-pipe vault): the passage narrows and turns away so its far end lies past the daylight; walls of bedded limestone as real geometry (metre-scale masses, terraced ledges, dark bed partings, joint cracks), a dusty earth floor banked with grit at the walls' feet, fallen blocks, cobbles and chips (the jagged rock formation's broken stones), faint algae near the mouth, in the stone recipe's variant 11 and grit; lit only by the daylight at the mouth, the library's entrance_lights (eight point lights a game draws, fading out some 3.5 mouth sizes in)."
   },
   "sky-sun-and-moon-discs": {
    "reference": "proc-refs/sky-sun-and-moon-discs.jpg",
-   "score": 4.5,
+   "prompt": "Player-camera photo of Sun and moon discs (Sky, weather and atmosphere): the sun as a small bright disc low over the horizon with a soft glow around it, and a pale thin crescent moon higher up in the same sky; both discs at their true apparent size (about half a degree across, as a normal lens shows them), not enlarged. Camera at a standing player's eye height (1.7 m) on the ground, level, 60 degree horizontal field of view, horizon along the bottom quarter, a dark strip of open fields and a distant tree line. Golden hour just before sunset, the sun about 8 degrees above the horizon, a clear sky warm orange near the sun fading to soft blue higher up. Natural light, everything at game scale and in its place in the world; no studio, no backdrop, no object on a table, no frame, no people, no text. Photoreal reference for a 3D game's procedural environment, as the player sees it.",
+   "prompt_sha256": "86f0652e8a517d6dcaff159add9a4ef74409fba65ad0ffc0bc238db81624e38b",
+   "score": 4.0,
    "status": "in review",
    "note": "The sun and the moon drawn into the sky dome at their true apparent size (0.53 and 0.52 degrees), seen from a standing player's eye over dark fields at golden hour (Asset Studio column 73's new run, round 1, independent scored review 94 of 100 in categories, 4.5 in stars; its first run's round 1: 90.5 of 100, 4.5; column 38 round 6: 4.0; round 2: 3.5; round 1: 3.0; the library discs before it: unscored, two upright mesh discs): the dome's sky-discs part, a limb-darkened sun lit through the dome's own air with the haze's aureole (a flattened oval of the low sun's own deep orange with a faint broad lobe), and a moon lit by the sun whose phase follows from where the two stand (a thin crescent beside a low sun; Lommel-Seeliger face, faint maria, earthshine; drawn by its lit strip's exact share of each pixel so a thin crescent stays a smooth continuous arc; the lit side's tilt and the crescent's thickness can be art-directed; a low sun's middle burns out to a clean white disc smaller than the sun, its dim rim running into the orange glare); the low sun's warmth on the sky, an orange band along the skyline deepest at the sun and a share of it all round, a little uneven from bearing to bearing; a soft dusky haze band over the lowest degree or two of sky, mauve-grey away from the sun and rose under it; a fine grain in place of the gradients' bands; the recipe's golden-hour clear sky fitted to the reference's colours under the recipe's own grade (saturation 0.955 on the photoreal look)."
   },
@@ -267,6 +282,40 @@
     "floor_grey": 157.3,
     "warmth": 1.0
    }
+  },
+  "sky-distance-fog": {
+   "reference": "proc-refs/sky-distance-fog.jpg",
+   "prompt": "Photoreal render of Distance fog (Sky, weather and atmosphere) shown alone on neutral staging: a flat, featureless mid-grey ground plane running to the horizon, with plain matte mid-grey boxes and square pillars standing on it at three distances: a near pair of 1 m cubes about 6 m away, left and right of centre; a middle group of a 2 m block and a 4 m tall pillar about 30 m away; and a far line of 6 m tall pillars from about 80 m out to 300 m. The near blocks are crisp and dark, the middle ones clearly softened and paler, and the far pillars fade into an even, pale grey-white fog until the last are only faint shapes; the fog is a little thicker near the ground and thins with height, and the sky above is the same pale fog colour. Camera at a standing player's eye height (1.7 m), level, 60 degree horizontal field of view, horizon near the middle. Overcast, soft even daylight, no hard shadows. The staging is only plain matte mid-grey blocks and pillars on flat, featureless mid-grey ground, all one untextured material, so that nothing in the picture changes from near to far except the distance fog; no grass, no plants, no trees, no hedges, no hills, no rocks, no buildings, no water, no people, no text. Photoreal reference for a 3D game's procedural distance fog, on neutral attribute staging.",
+   "prompt_sha256": "e64908f3c5c616eb1f281578cf7177d798543ca4f7bebbf0c400d0aa173cded3",
+   "score": 4.0,
+   "status": "in review",
+   "note": "Distance fog, the reference picture Evani.app's Official item was seeded from: grey-block staging (plain mid-grey cubes, blocks and pillars at 6 m, 30 m and 80-300 m on a flat grey ground, overcast, 1.7 m eye height). It is the exact picture Asset Studio column 77's best round (round 1, independent scored review 4.0) was scored against, stored byte for byte (a PNG under the .jpg name, so its SHA-256 is the locked reference's). The recipe isn't described here yet; the library asset before it: unscored."
+  },
+  "vegetation-short-grass": {
+   "reference": "proc-refs/vegetation-short-grass.jpg",
+   "prompt": "Photo of Short grass (Grass, plants and ground vegetation) shown alone, as the only subject of the picture: a level field of short grass and nothing else: along the bottom edge single blades about 2 m from the player's feet, each blade readable; in the middle of the frame the grass 5 to 15 m away as fine clumps and tufts with soft lighter and darker patches; along the top edge the same grass about 50 m away as one even green texture. Camera at a standing player's eye height (1.7 m), pitched down about 20 degrees, 60 degree horizontal field of view; the camera looks down at the ground ahead, so the short grass fills the frame from about 2 m in front of the player's feet along the bottom edge to about 50 m away along the top edge; the horizon and the sky are above the top of the frame and never in the picture. Mid-morning sun from one side, soft shadows between the blades. Nothing else is in the picture: no sky, no horizon, no skyline, no clouds, no trees, no bushes, no hedges, no hills, no rocks, no flowers, no weeds, no bare patches of soil, no paths, no fences, no buildings, no people, no animals, no text. Photoreal reference for a 3D game's procedural short grass, subject-only framing.",
+   "prompt_sha256": "4a58663d96296329e02257881ed3ab803b80e833d5b8347d844b2a3ab9d79eb8",
+   "score": 3.5,
+   "status": "in review",
+   "note": "Short grass shown alone, the only subject of the picture (rule R9): a level field of short grass from a standing player's eye height (1.7 m), pitched down about 20 degrees, single blades along the bottom edge, fine clumps and soft patches 5 to 15 m away, one even green texture about 50 m away along the top edge; no sky or skyline; mid-morning sun from one side. Made on 2026-11-13 from the corrected description (OpenAI ChatGPT image) and locked on Evani.app the same way; it replaced the earlier picture (a field under a sky with tree lines, kept in tools/procedural/audit/leaf_targets_2026_11_13/superseded/). Scores before the swap were against that picture: the tab re-scores those rounds against this one."
+  },
+  "architecture-walls": {
+   "reference": "proc-refs/architecture-walls.jpg",
+   "score": 3.0,
+   "status": "in review",
+   "note": "Walls, the reference picture Evani.app's Official item was seeded from: a studio photo of walls, whole object in frame, three-quarter view, neutral grey backdrop, soft key light. It is the exact picture Asset Studio column 65's best round (round 1, independent scored review 3.0) was scored against, stored byte for byte (a PNG under the .jpg name, so its SHA-256 is the locked reference's). The recipe isn't described here yet; the library asset before it: unscored."
+  },
+  "buildings-apartment-buildings": {
+   "reference": "proc-refs/buildings-apartment-buildings.jpg",
+   "score": 4.0,
+   "status": "in review",
+   "note": "A photoreal mid-rise apartment block (Asset Studio column 81 round 2, independent scored review 68.3 of 100, 3.5 in stars; round 1: 58.5, 3.0; column 14's round 1: 3.0, never folded; the library block before them: unscored, a plain box with a window grid and railed balconies): a storey of dark split-face concrete block under four floors of red brick laid brick by brick, a projecting brick centre with the glazed, lamplit entrance under a dark canopy between two recessed balcony bays (pale slabs, frosted glass sheets between dark posts), a side clad in pale precast panels, a deep dark fascia over a shadowed soffit, a louvred plant unit and three flues on the roof, downpipes, stone-clad planters of shrubs, conifers and hydrangeas; day glazing that mirrors the sky, sheer curtains in folds and a few lamplit rooms. The reference picture is the one Evani.app's Official item was seeded from (a studio photo of apartment buildings, whole object in frame, three-quarter view, neutral grey backdrop, soft key light), the exact picture both columns' rounds were scored against, stored byte for byte (a PNG under the .jpg name, so its SHA-256 is the locked reference's)."
+  },
+  "buildings-shops": {
+   "reference": "proc-refs/buildings-shops.jpg",
+   "score": 3.0,
+   "status": "in review",
+   "note": "Shops, the reference picture Evani.app's Official item was seeded from: a studio photo of shops, whole object in frame, three-quarter view, neutral grey backdrop, soft key light. It is the exact picture Asset Studio column 15's best round (round 1, independent scored review 3.0) was scored against, stored byte for byte (a PNG under the .jpg name, so its SHA-256 is the locked reference's). The recipe isn't described here yet; the library asset before it: unscored."
   }
  }
 }

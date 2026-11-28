@@ -63,14 +63,16 @@ impl SaveData {
         }
     }
 
-    /// `localStorage` on wasm (falling back to memory if blocked), memory
-    /// natively.
+    /// `localStorage` on wasm; where it is blocked (a sandboxed frame such
+    /// as evani.app's, private mode) the frame store
+    /// ([`crate::web::FrameStore`]: kept across reloads, handed to the host
+    /// page); memory natively.
     pub fn for_platform(game: &str) -> Self {
         #[cfg(all(target_arch = "wasm32", not(evani_headless)))]
         {
             match crate::web::LocalStore::open() {
                 Some(s) => Self::new(game, Box::new(s)),
-                None => Self::new(game, Box::new(MemoryStore::default())),
+                None => Self::new(game, Box::new(crate::web::FrameStore::open())),
             }
         }
         #[cfg(not(all(target_arch = "wasm32", not(evani_headless))))]

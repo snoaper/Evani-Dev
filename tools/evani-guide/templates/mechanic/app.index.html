@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>__ID__</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #737578; overflow: hidden; }
+    #evani-canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+    /* The game's name and its controls, bottom left (the debug overlay and
+       panel use the top corners). */
+    #__ID__-hud { position: fixed; left: 12px; bottom: 12px; z-index: 900; padding: 6px 10px;
+      font: 600 15px/1.35 system-ui, sans-serif; color: #f4f4f5; background: rgba(20, 22, 26, 0.6);
+      border-radius: 6px; pointer-events: none; }
+    #__ID__-hud small { display: block; font-weight: 400; font-size: 13px; color: #c9cdd3; }
+    /* Touch screens: the on-screen controls have the bottom corners, and the keys don't apply. */
+    @media (pointer: coarse) { #__ID__-hud { display: none; } }
+  </style>
+  <!-- Trunk builds the evani-__ID__ binary; wasm-opt -Oz runs in release.
+       The --enable flags match the wasm features rustc turns on by default
+       for wasm32-unknown-unknown (bulk memory, sign-ext, multivalue...);
+       without them Trunk's wasm-opt rejects the module. --low-memory-unused:
+       Rust puts its 1 MB stack first in memory, so the first 1 KB is never
+       read or written; wasm-opt folds address offsets (DECISIONS, size trims). -->
+  <link data-trunk rel="rust" data-bin="evani-__ID__" data-wasm-opt="z"
+        data-wasm-opt-params="--enable-bulk-memory --enable-bulk-memory-opt --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types --enable-multivalue --low-memory-unused"
+        data-type="main">
+</head>
+<body>
+  <canvas id="evani-canvas"></canvas>
+  <div id="__ID__-hud">__ID__<small>__CONTROLS_HTML__</small></div>
+</body>
+</html>

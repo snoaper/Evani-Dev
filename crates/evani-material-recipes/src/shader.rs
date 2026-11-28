@@ -439,6 +439,134 @@ pub const WOOD_PLANKS: RecipeSrc = RecipeSrc { code: 4, wgsl: stripped!("../shad
 /// size report and the byte budget, which is the recipe's own size).
 pub const ORGANIC_PLAIN: RecipeSrc = RecipeSrc { code: 22, wgsl: stripped!("../shaders/rc_organic.wgsl", "../shaders/rc_organic_plain.wgsl") };
 
+/// One piece of a recipe (docs/materials/SHADER_BUDGET.md "Recipe pieces"):
+/// a family of its variants whose paint is its own WGSL file and draws with
+/// its own material shader, so each piece has its own stage share of the
+/// 60 KB module budget and pieces never fight over one share. The recipe's
+/// own WGSL ([`RecipeSrc`]) is then its common part: the entry `rc_<name>`,
+/// the helpers two pieces share and the structs it reads. A material's
+/// shader holds its piece's text and every other piece's stand-in
+/// ([`StubSrc`]): the entry calls a piece's functions only for that piece's
+/// variants, which draw with that piece's shader, so a stand-in never runs.
+#[derive(Debug, Clone, Copy)]
+pub struct PieceSrc {
+    /// The recipe code.
+    pub code: u8,
+    /// The piece's number within its recipe (0-7, the material shader key's
+    /// top three bits, `split::key_code`). Piece 0 is the recipe's default:
+    /// every variant no other compiled piece claims draws with it.
+    pub id: u8,
+    /// Its name (`cargo xtask check` names the piece's shader by it).
+    pub name: &'static str,
+    /// The variants it draws (empty for piece 0, the default).
+    pub variants: &'static [u8],
+    /// The `[materials] recipes` part that turns it on, or `None` when it
+    /// comes with its recipe. A piece added after 2026-11-24 is a part of
+    /// its own, so a game that doesn't list it never downloads it.
+    pub part: Option<&'static str>,
+    /// Its WGSL, stripped.
+    pub wgsl: &'static str,
+}
+
+/// A piece's stand-in: the same functions, returning nothing (or drawing
+/// a plain look when its piece is not compiled in), so the recipe's entry
+/// compiles in every other piece's shader. Every piece has one, compiled in
+/// whatever the features (each is a few lines).
+#[derive(Debug, Clone, Copy)]
+pub struct StubSrc {
+    /// The recipe code.
+    pub code: u8,
+    /// The piece it stands in for.
+    pub id: u8,
+    /// Its WGSL, stripped.
+    pub wgsl: &'static str,
+}
+
+/// Stone's granular piece (variants 0-8 and 10, and the tiles' colour).
+const STONE_GRANULAR: PieceSrc = PieceSrc { code: 6, id: 0, name: "granular", variants: &[], part: None, wgsl: stripped!("../shaders/rc_stone_granular.wgsl") };
+/// Stone's crystalline piece (variant 9, the granite ball's).
+const STONE_CRYSTALLINE: PieceSrc = PieceSrc { code: 6, id: 1, name: "crystalline", variants: &[9], part: None, wgsl: stripped!("../shaders/rc_stone_crystalline.wgsl") };
+/// Stone's water-worn piece (variant 11, the pebbles').
+const STONE_WORN: PieceSrc = PieceSrc { code: 6, id: 2, name: "water-worn", variants: &[11], part: None, wgsl: stripped!("../shaders/rc_stone_worn.wgsl") };
+/// Stone's broken piece (variant 12, the medium rocks'), a part of its own.
+const STONE_BROKEN: PieceSrc = PieceSrc { code: 6, id: 3, name: "broken", variants: &[12], part: Some("stone-broken"), wgsl: stripped!("../shaders/rc_stone_broken.wgsl") };
+/// Stone's foam piece (variant 13, the wave foam's: foam painted on dark
+/// water over the part's own uv; Evani.commons column 143), a part of its own.
+const STONE_FOAM: PieceSrc = PieceSrc { code: 6, id: 4, name: "foam", variants: &[13], part: Some("stone-foam"), wgsl: stripped!("../shaders/rc_stone_foam.wgsl") };
+
+/// The pieces compiled into this build, one cfg'd row each (a piece with a
+/// part: `#[cfg(feature = "recipe-<part>")]`).
+pub const PIECES: &[PieceSrc] = &[
+    #[cfg(feature = "recipe-stone")]
+    STONE_GRANULAR,
+    #[cfg(feature = "recipe-stone")]
+    STONE_CRYSTALLINE,
+    #[cfg(feature = "recipe-stone")]
+    STONE_WORN,
+    #[cfg(feature = "recipe-stone-broken")]
+    STONE_BROKEN,
+    #[cfg(feature = "recipe-stone-foam")]
+    STONE_FOAM,
+];
+
+/// Every piece, whatever is compiled in (tests and tools: the budget check
+/// sizes each piece's shader).
+pub const ALL_PIECES: [PieceSrc; 5] = [STONE_GRANULAR, STONE_CRYSTALLINE, STONE_WORN, STONE_BROKEN, STONE_FOAM];
+
+/// Every piece's stand-in, in [`ALL_PIECES`] order.
+pub const STUBS: [StubSrc; 5] = [
+    StubSrc { code: 6, id: 0, wgsl: stripped!("../shaders/rc_stone_granular_stub.wgsl") },
+    StubSrc { code: 6, id: 1, wgsl: stripped!("../shaders/rc_stone_crystalline_stub.wgsl") },
+    StubSrc { code: 6, id: 2, wgsl: stripped!("../shaders/rc_stone_worn_stub.wgsl") },
+    StubSrc { code: 6, id: 3, wgsl: stripped!("../shaders/rc_stone_broken_stub.wgsl") },
+    StubSrc { code: 6, id: 4, wgsl: stripped!("../shaders/rc_stone_foam_stub.wgsl") },
+];
+
+/// The piece of recipe `code` that draws `variant` among `pieces`: the one
+/// that lists it, else 0 (the default piece, and every recipe without
+/// pieces).
+pub fn piece_of(code: u8, variant: u8, pieces: &[PieceSrc]) -> u8 {
+    pieces.iter().find(|p| p.code == code && p.variants.contains(&variant)).map_or(0, |p| p.id)
+}
+
+/// Which pieces a stage text carries: `pieces` the ones compiled (or, for
+/// tools, all of them), `one` the only piece whose own text goes in (`None`:
+/// every piece in `pieces`, the all-in-one text of tests and tools).
+#[derive(Debug, Clone, Copy)]
+pub struct Pick<'a> {
+    /// The pieces that may go in.
+    pub pieces: &'a [PieceSrc],
+    /// The one piece, or every piece.
+    pub one: Option<u8>,
+}
+
+impl Pick<'_> {
+    /// This build's pieces, all of them (the all-in-one text).
+    pub const BUILD: Pick<'static> = Pick { pieces: PIECES, one: None };
+    /// Every piece (tests and tools).
+    pub const ALL: Pick<'static> = Pick { pieces: &ALL_PIECES, one: None };
+}
+
+/// Recipe `code`'s pieces after its own text: each piece's WGSL when `pick`
+/// takes it, else its stand-in (empty for a recipe without pieces).
+pub fn pieces_text(code: u8, pick: Pick<'_>) -> String {
+    let mut s = String::new();
+    for st in STUBS.iter().filter(|s| s.code == code) {
+        let real = pick.pieces.iter().find(|p| p.code == code && p.id == st.id).filter(|_| pick.one.is_none_or(|k| k == st.id));
+        s.push('\n');
+        s.push_str(real.map_or(st.wgsl, |p| p.wgsl));
+    }
+    s
+}
+
+/// A recipe's whole WGSL, every piece in (tests and tools that read a
+/// recipe's text: its slots, its numbers, its size).
+pub fn recipe_wgsl(r: &RecipeSrc) -> String {
+    let mut s = r.wgsl.to_string();
+    s.push_str(&pieces_text(r.code, Pick::ALL));
+    s
+}
+
 /// The condition layers compiled into this build (P3), one
 /// `#[cfg(feature = "cond-<layer>")]` row each, in bit order.
 pub const LAYERS: &[LayerSrc] = &[
@@ -482,42 +610,43 @@ pub fn compiled_layers() -> u8 {
 /// (when any recipe is compiled), every compiled recipe and layer, the
 /// dispatch and the condition pass, comments stripped.
 pub fn stage_wgsl() -> String {
-    stage_text(COMPILED, LAYERS, RC_LAYOUT, CUT_BUILT, if BLEND_BUILT { 1 } else { 0 })
+    stage_text(COMPILED, LAYERS, RC_LAYOUT, CUT_BUILT, if BLEND_BUILT { 1 } else { 0 }, Pick::BUILD)
 }
 
 /// [`stage_wgsl`] for a given set of recipes and layers (tests, tools).
 /// A recipe without a [`STAGE`] row is left out of the dispatch. The
 /// pattern layouts follow the set: in when one of its recipes calls them.
 pub fn stage_wgsl_with(recipes: &[RecipeSrc], layers: &[LayerSrc]) -> String {
-    stage_text(recipes, layers, ALL_LAYOUT, false, 0)
+    stage_text(recipes, layers, ALL_LAYOUT, false, 0, Pick::ALL)
 }
 
 /// [`stage_wgsl_with`] plus the cut-out ([`CUT_WGSL`], [`CUT_STAGE`]),
 /// whatever the features (tests, tools).
 pub fn stage_wgsl_cut_with(recipes: &[RecipeSrc], layers: &[LayerSrc]) -> String {
-    stage_text(recipes, layers, ALL_LAYOUT, !recipes.is_empty(), 0)
+    stage_text(recipes, layers, ALL_LAYOUT, !recipes.is_empty(), 0, Pick::ALL)
 }
 
 /// [`stage_wgsl_with`] plus the see-through pass ([`BLEND_WGSL`]; `refract`
 /// false: the stub, the blend pipeline's text; true: [`REFRACT_WGSL`], the
 /// glass pipeline's), whatever the features (tests, tools).
 pub fn stage_wgsl_blend_with(recipes: &[RecipeSrc], layers: &[LayerSrc], refract: bool) -> String {
-    stage_text(recipes, layers, ALL_LAYOUT, false, if recipes.is_empty() { 0 } else if refract { 2 } else { 1 })
+    stage_text(recipes, layers, ALL_LAYOUT, false, if recipes.is_empty() { 0 } else if refract { 2 } else { 1 }, Pick::ALL)
 }
 
 /// The stage text, with `layout` (the stripped layouts, or empty) appended
 /// after the shared helpers when a recipe of the set calls it, with `cut`
 /// the cut-out's two texts after the recipes (they call the shared helpers),
 /// and with `blend` 1 or 2 the see-through pass's text and its refraction
-/// (1 the stub, 2 the copy's sampler; B3-P3).
-pub(crate) fn stage_text(recipes: &[RecipeSrc], layers: &[LayerSrc], layout: &str, cut: bool, blend: u8) -> String {
-    stage_text_style(recipes, layers, layout, cut, blend, true)
+/// (1 the stub, 2 the copy's sampler; B3-P3), and each recipe's pieces as
+/// `pick` takes them ([`pieces_text`]).
+pub(crate) fn stage_text(recipes: &[RecipeSrc], layers: &[LayerSrc], layout: &str, cut: bool, blend: u8, pick: Pick<'_>) -> String {
+    stage_text_style(recipes, layers, layout, cut, blend, true, pick)
 }
 
 /// [`stage_text`] with the style detail step only when `style` (and the
 /// `style` feature) is on: `cargo xtask check` sizes each game's stage as
 /// that game builds it.
-pub(crate) fn stage_text_style(recipes: &[RecipeSrc], layers: &[LayerSrc], layout: &str, cut: bool, blend: u8, style: bool) -> String {
+pub(crate) fn stage_text_style(recipes: &[RecipeSrc], layers: &[LayerSrc], layout: &str, cut: bool, blend: u8, style: bool, pick: Pick<'_>) -> String {
     #[cfg(feature = "style")]
     let (mut s, style) = match crate::style::hooked(CORE_STRIPPED).filter(|_| style) {
         Some(h) => (h, true),
@@ -538,6 +667,7 @@ pub(crate) fn stage_text_style(recipes: &[RecipeSrc], layers: &[LayerSrc], layou
     for r in recipes {
         s.push('\n');
         s.push_str(&strip(r.wgsl));
+        s.push_str(&pieces_text(r.code, pick));
     }
     for l in layers {
         s.push('\n');
@@ -772,8 +902,16 @@ fn splice_after(text: &str, anchor: &str, insert: &str) -> Option<String> {
 /// whose uv cell is past 255, the rivers' stands, hedges and hill woods) it
 /// holds until the leaves are 5 to 10 pixels, so those few big cards read
 /// as overlapping leaf clumps at any distance, never as see-through lace.
-/// Every other motif fades as before.
-const LEAF_FADE: &str = "let m = mix(select(max(0.2, g.top), clamp(0.5 - g.p.y / px, 0.0, 1.0), g.top > 1.5), clamp(0.5 - g.m / px, 0.0, 1.0), smoothstep(select(2.0, select(0.9, 5.0, g.top > 2.5), g.top > 1.5), select(4.0, select(1.8, 10.0, g.top > 2.5), g.top > 1.5), g.mc / px));";
+/// The hedgerow's broad leaves (`g.nb.x` 2, set only by `rc_cut_broad`,
+/// Evani.commons column 148) are cut whole while their leaves are fully
+/// drawn (each pixel in or out at half cover: the 2x2 screen-door's part
+/// cover drew every leaf's rim as a saw-tooth of dots), and drop out on a
+/// card seen nearly edge-on (its uv footprint stretched: the footprint's
+/// area over its longer side squared is about the cosine of the angle it is
+/// seen at) past each shoot's own limit (`g.p.x`, 0.13 to 0.25), whole, never
+/// dithered, so a card side-on to the eye is not a bright streak; far away
+/// they fade as before, as does every other motif.
+const LEAF_FADE: &str = "let m0 = mix(select(max(0.2, g.top), clamp(0.5 - g.p.y / px, 0.0, 1.0), g.top > 1.5), clamp(0.5 - g.m / px, 0.0, 1.0), smoothstep(select(2.0, select(0.9, 5.0, g.top > 2.5), g.top > 1.5), select(4.0, select(1.8, 10.0, g.top > 2.5), g.top > 1.5), g.mc / px)); let m = select(m0, step(.5, m0) * step(g.p.x * max(dot(dx, dx), dot(dy, dy)), abs(dx.x * dy.y - dx.y * dy.x)), g.nb.x > 1.5 && g.mc / px > 4.);";
 
 pub fn leaf_cut(cut: &str) -> String {
     let go = || {
@@ -924,13 +1062,13 @@ pub fn patch_lit(template: &str, msaa: u32) -> Option<String> {
 /// the copy's `mat_refract` instead of the stub, one sample.
 #[cfg(feature = "refract")]
 pub fn patch_lit_refract(template: &str) -> Option<String> {
-    patch_entry(template, "fn model_lit_fs(", 1, &stage_text(COMPILED, LAYERS, RC_LAYOUT, CUT_BUILT, 2), CUT_BUILT, true)
+    patch_entry(template, "fn model_lit_fs(", 1, &stage_text(COMPILED, LAYERS, RC_LAYOUT, CUT_BUILT, 2, Pick::BUILD), CUT_BUILT, true)
 }
 
 /// [`patch_layered`] for the glass pipeline (B3-P3, feature `refract`).
 #[cfg(feature = "refract")]
 pub fn patch_layered_refract(template: &str) -> Option<String> {
-    patch_entry(template, "fn model_layered_fs(", 1, &stage_text(COMPILED, LAYERS, RC_LAYOUT, CUT_BUILT, 2), CUT_BUILT, true)
+    patch_entry(template, "fn model_layered_fs(", 1, &stage_text(COMPILED, LAYERS, RC_LAYOUT, CUT_BUILT, 2, Pick::BUILD), CUT_BUILT, true)
 }
 
 /// [`patch_lit_with`] with the see-through pass (`refract` the glass
@@ -1167,10 +1305,10 @@ mod tests {
         assert!(st.contains("o=rc_cut_leaf_n(f,g,n,o);"), "mat_cut's shading");
         assert!(CUT_LEAF.contains("fn rc_cut_leaf(") && CUT_LEAF_STAGE.contains("fn rc_cut_leaf_n("));
         let wood = [RecipeSrc { code: 4, wgsl: "" }];
-        let s = stage_text_style(&wood, &[], "", true, 0, false);
+        let s = stage_text_style(&wood, &[], "", true, 0, false, Pick::ALL);
         assert!(s.contains(CUT_WGSL) && !s.contains("rc_cut_leaf"), "no other material carries it");
         let leaf = [RecipeSrc { code: FOLIAGE_CODE, wgsl: "" }];
-        assert!(stage_text_style(&leaf, &[], "", true, 0, false).contains("fn rc_cut_leaf_n("));
+        assert!(stage_text_style(&leaf, &[], "", true, 0, false, Pick::ALL).contains("fn rc_cut_leaf_n("));
     }
 
     #[test]

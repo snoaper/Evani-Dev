@@ -361,7 +361,23 @@ no change to find and start the bridge. The shim MUST:
   `GET /live/status` (the usual JSON with `phase: "building"`, `engine_connected: false` and an
   extra `"launcher": "building-bridge"`) and `GET /` (a holding page that polls `/live/status`
   and reloads once the `launcher` field is gone) while it runs
-  `cargo build -q -j 4 -p evani-live-bridge` at below-normal priority; then close that server;
+  `cargo build -q -j 4 -p evani-live-bridge` at below-normal priority; then close that server.
+  That `/live/status` names the game being started in `game` (`--game apps/material-view` →
+  `"material-view"`, an `--app-dir` game by its folder, `"sandbox"` only when no game is given),
+  so the tab never mistakes its own launch for another game's server (until 2026-11-18 it always
+  said `"sandbox"`, and a Load of another game showed "runs the sandbox game" for the whole
+  bridge compile);
+- before binding, claim the port: it records itself in `<state>/launcher-<P>.json` (`pid`,
+  `port`, `root`, `game`; `<state>` is the `--session` file's folder, else `<root>/.evani/live`)
+  and removes the record on exit. If `<P>` is taken by an earlier run of this launcher for the
+  same engine folder (record's pid alive, its command line is `live.mjs` with `--port <P>`,
+  `/live/status` names this folder), that run is stopped by its pid with everything it started
+  (`taskkill /T` on Windows) and this launch takes the port, whatever game it served. Anything
+  else on the port (a script's or a helper's own live server, another program, another engine
+  folder) is never stopped: the launcher prints one plain line saying what holds the port and
+  that nothing was started, and exits 3. A record or `sessions/<P>.json` whose pid is gone is
+  stale and removed. `--check-port` runs only this step and prints `{"action","message"}`
+  (`free`, `replaced` or `refused`); `node tools/live-check/launcher-port.mjs` tests it;
 - run, in the engine root, `target/debug/evani-live-bridge(.exe)` with arguments
   `serve --root <engine root> --port <P> [--quiet]`, stdio inherited;
 - exit with the bridge's exit code, and kill the bridge if it is itself told to stop.
@@ -434,7 +450,10 @@ games side by side, or the Evani.dev tab on one game while a script drives anoth
 
 - **Ports.** `cargo xtask live` and `cargo xtask dev` without `--port` pass `serve --any-port`:
   8096 if it is free, else the first free port from 8098 to 8139 (8097 is the Model tab's, 8180 up
-  the review bridges'), else any free port. The bridge prints the address it took
+  the review bridges'), else any free port. A run without a terminal on stdin, or started by an
+  agent (`CLAUDECODE`, `VIBEDECK_PROJECT_ID`, `EVANI_AGENT` or `CI` set), starts at 8098 instead:
+  helpers, scripts and CI never take the Evani.dev tab's 8096, where the owner's Load waits
+  (2.1); give `--port 8096` to take it on purpose. The bridge prints the address it took
   (`port 8096 is taken (…); using 8098`, then `serving <game> on http://localhost:8098/?live=1`).
   With `--port <P>`, and without `--any-port` (the Evani.dev tab's launcher, 2.1, and the review
   and test scripts), a taken port is an error as before, so the tab still finds its bridge on
@@ -807,6 +826,10 @@ Every mutating command returns the same shape:
 }
 ```
 
+- `telemetry.gpu_ms.passes` (and the same map in bench, compare and the stats overlay) lists only
+  passes that ran in the reading: a skipped pass (grass with none in view, the light binning with
+  no lights) has no key, never `0.0`, and a window where a pass never ran leaves it out of the
+  average too. The shape is unchanged; a reader must not assume a fixed set of keys.
 - `frame`: the first frame rendered with the change (the spec's "within a frame").
 - `applied[].kind`: `param | slot | curve | policy | effect | tier`. Shapes:
   - `param` / `policy`: `{ kind, name, old, new, requested, clamped }`; `policy` entries (any

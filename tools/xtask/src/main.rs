@@ -14,6 +14,7 @@
 //! cargo xtask dev --hot <app> [--port <P>]         the same, with live code swapping (pinned dx, Trunk fallback; LIVE_API 10.4)
 //! cargo xtask dx-install [--print]                 build the pinned dx into target/evani-tools/dx (about 30 min)
 //! cargo xtask review <app-or-kit> [--rebench]      the kit review card in .vibedeck/review/<app>/ (see review.rs)
+//! cargo xtask tidy worktree|sweep|report          automatic clean-up of side worktrees, build/temp folders, old scratch (tidy.rs, docs/TIDY.md)
 //! cargo xtask init-ai | doctor | check | new-game | catalog | ai-eval
 //!                                                  AI guidance and the check gate (tools/evani-guide, docs/AI_GUIDANCE.md)
 //! ```
@@ -41,6 +42,21 @@ mod blender_addon;
 mod build_facts;
 mod checks;
 mod commons;
+mod commons_breaks;
+mod commons_fold;
+mod commons_ids;
+mod commons_keep;
+mod commons_load;
+mod commons_outcome;
+mod commons_pack;
+mod commons_registry;
+mod commons_registry_cli;
+mod commons_scene;
+mod commons_setup;
+mod commons_staging;
+mod commons_stats;
+mod commons_trial;
+mod commons_trust;
 mod construct;
 mod critic;
 mod engine_pack;
@@ -56,6 +72,7 @@ mod size_report;
 mod smoothness;
 mod style_bake;
 mod start_view;
+mod tidy;
 mod tier_report;
 mod bytes;
 mod importance;
@@ -649,6 +666,9 @@ pub struct BuildSize {
     pub js_raw: u64,
     pub js_gz: u64,
     pub html_raw: u64,
+    /// The standard loader's share of the js (evani-loader.js; 0 when the game opts out).
+    pub loader_raw: u64,
+    pub loader_gz: u64,
     pub markers: Vec<String>,
     /// [`DEV_ONLY_STRINGS`] found in the wasm or js.
     pub dev_only: Vec<String>,
@@ -700,6 +720,10 @@ fn measure(dist: &Path) -> Result<BuildSize, String> {
         } else if name.ends_with(".js") {
             s.js_raw += bytes.len() as u64;
             s.js_gz += gzip_len(&bytes);
+            if name == evani_guide::loader::FILE {
+                s.loader_raw = bytes.len() as u64;
+                s.loader_gz = gzip_len(&bytes);
+            }
             s.dev_only.extend(dev_only_in(&bytes));
             top_js.push_str(&String::from_utf8_lossy(&bytes));
         } else if name.ends_with(".html") {
@@ -819,7 +843,27 @@ pub fn ship_guard(app: &str, s: &BuildSize) -> Result<(), String> {
 fn workspace_root() -> PathBuf {
     let env = std::env::var_os(engine_pack::ENGINE_ROOT_VAR);
     let exe = std::env::current_exe().ok();
-    engine_pack::engine_root_from(env.as_deref(), exe.as_deref(), &compiled_root())
+    let root = engine_pack::engine_root_from(env.as_deref(), exe.as_deref(), &compiled_root());
+    if root.join("Cargo.toml").is_file() {
+        return root;
+    }
+    // Built in a folder that is no longer a checkout (2026-11-12: the main folder's shared
+    // target/ held a program built in a since-emptied worktree folder; `commons export` then
+    // looked for the project there and refused ten rounds): use the checkout this runs in.
+    match std::env::current_dir().ok().and_then(|d| engine_pack::checkout_above(&d)) {
+        Some(c) => {
+            static NOTE: std::sync::Once = std::sync::Once::new();
+            NOTE.call_once(|| {
+                eprintln!(
+                    "note: this program was built in {}, which is no longer an Evani.Dev checkout; using {}",
+                    root.display(),
+                    c.display()
+                )
+            });
+            c
+        }
+        None => root,
+    }
 }
 
 /// The checkout this program was compiled in.
@@ -1089,7 +1133,18 @@ fn trunk_build(app: &AppDir, variant: &str, m: &Manifest) -> Result<BuildSize, S
     if m.ui {
         fonts::copy_to(&fonts::bake_into(&workspace_root(), &app.fonts_cache_dir(), &app.name, &app.dir)?, &dist)?;
     }
+    // The standard Evani loader, unless evani.toml says otherwise (README "Loading screen").
+    install_loader(app, &dist)?;
     measure(&dist)
+}
+
+/// Put the game's loader (evani_guide::loader) into a build folder and say what it costs.
+fn install_loader(app: &AppDir, dist: &Path) -> Result<evani_guide::loader::Installed, String> {
+    let toml = std::fs::read_to_string(app.dir.join("evani.toml")).map_err(|e| format!("{}/evani.toml: {e}", app.dir.display()))?;
+    let got = evani_guide::loader::install(&app.dir, dist, &toml).map_err(|e| format!("{}: loader: {e}\n  fix: README \"Loading screen\"", app.name))?;
+    let gz = got.file.as_ref().and_then(|f| std::fs::read(dist.join(f)).ok()).map_or(0, |b| gzip_len(&b));
+    eprintln!("  {} ({} gzip)", got.line(), kb(gz));
+    Ok(got)
 }
 
 // ---- reports ----------------------------------------------------------------------
@@ -1120,6 +1175,10 @@ fn print_size(label: &str, s: &BuildSize) {
         kb(s.total_gz()),
         s.total_gz() as f64 * 100.0 / UNITY_START_BYTES as f64
     );
+    match s.loader_raw {
+        0 => println!("  loader none of the standard loader's bytes (evani.toml [loader] opts out)"),
+        raw => println!("  loader {:>10} raw  {:>10} gzip  (the standard Evani loader, in the js above)", kb(raw), kb(s.loader_gz)),
+    }
     println!("  markers: {}", s.markers.join(" "));
     if !s.dev_only.is_empty() {
         println!("  dev-only (live code swapping): {}", s.dev_only.join(" "));
@@ -1143,6 +1202,7 @@ fn report_json(
         full.total_gz()
     );
     let markers: Vec<String> = full.markers.iter().map(|m| format!("\"{m}\"")).collect();
+    let _ = writeln!(j, "  \"loader_raw\": {},\n  \"loader_gz\": {},", full.loader_raw, full.loader_gz);
     let _ = writeln!(j, "  \"markers\": [{}],", markers.join(", "));
     let dev: Vec<String> = full.dev_only.iter().map(|m| format!("\"{m}\"")).collect();
     let _ = writeln!(j, "  \"dev_only\": [{}],", dev.join(", "));
@@ -1435,9 +1495,30 @@ fn cmd_live(args: &[String]) -> Result<(), String> {
     if value("--port").is_none() && !args.iter().any(|a| a == "--models") {
         extra.push("--any-port".into());
     }
-    let port = value("--port").unwrap_or(port);
+    let port = value("--port").unwrap_or_else(|| away_from_tab(port, run_has_terminal()));
     let hot = !args.iter().any(|a| a == "--no-hot");
     run_bridge(&["--game".into(), game], &port, hot, &extra)
+}
+
+/// The Evani.dev tab's port: its launcher (`.vibedeck/dev-harness/live.mjs`,
+/// LIVE_API.md 2.1) waits there, and a taken port stops the owner's Load.
+const TAB_PORT: &str = "8096";
+/// Where a run without a terminal starts looking instead (2.6).
+const SCRIPT_PORT: &str = "8098";
+
+/// A `live`/`dev` run with no `--port` and no terminal (a helper agent, a
+/// script, CI) never takes the tab's port: it starts at 8098 (`--any-port`
+/// then moves on to the next free one). A person at a terminal keeps 8096.
+fn away_from_tab(port: String, has_terminal: bool) -> String {
+    if !has_terminal && port == TAB_PORT { SCRIPT_PORT.to_string() } else { port }
+}
+
+/// Does a person run this? A terminal on stdin, and not an agent that Evani.App
+/// or Claude Code started (those may run in a pseudo-terminal).
+fn run_has_terminal() -> bool {
+    use std::io::IsTerminal;
+    let agent = ["CLAUDECODE", "VIBEDECK_PROJECT_ID", "EVANI_AGENT", "CI"].iter().any(|v| std::env::var_os(v).is_some_and(|x| !x.is_empty()));
+    !agent && std::io::stdin().is_terminal()
 }
 
 /// `live`'s defaults and extra bridge arguments. `--models [<folder>]` is
@@ -1463,6 +1544,8 @@ fn live_args(args: &[String]) -> (String, String, Vec<String>) {
 /// gets by default; without it the game is built with Trunk only.
 fn cmd_dev(args: &[String]) -> Result<(), String> {
     let (game, port, hot) = dev_args(args)?;
+    let asked = args.iter().any(|a| a == "--port");
+    let port = if asked { port } else { away_from_tab(port, run_has_terminal()) };
     run_bridge(&["--game".into(), game], &port, hot, &dev_extra(args))
 }
 
@@ -1473,6 +1556,7 @@ fn cmd_dev(args: &[String]) -> Result<(), String> {
 /// swapping for it, so `--hot` is accepted and changes nothing.
 fn cmd_live_app_dir(dir: &Path, args: &[String]) -> Result<(), String> {
     let (port, extra) = live_app_dir_args(args)?;
+    let port = if args.iter().any(|a| a == "--port") { port } else { away_from_tab(port, run_has_terminal()) };
     // The bridge runs in the engine folder: give it a path that doesn't depend on that.
     let dir = std::path::absolute(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     run_bridge(&["--app-dir".into(), dir.display().to_string()], &port, false, &extra)
@@ -1863,7 +1947,8 @@ fn cmd_convert(args: &[String]) -> Result<(), String> {
 
 fn usage() -> String {
     format!(
-        "usage:\n  cargo xtask build <app> [--ship] [--no-diff]\n  cargo xtask build|features|render-paths|manifest|check|geocheck|netlog|smoothness|review|critic|size-report|publish|relink|upgrade-engine --app-dir <game app folder> [..]   (a game outside the engine folder)\n  cargo xtask render-paths <app>\n  cargo xtask sizes [<app>]\n  cargo xtask features <app> [--ship]\n  cargo xtask live [--game <app>] [--port <P>] [--no-hot] [--models [<folder>]]\n  cargo xtask dev [--hot] <app> [--port <P>]\n  cargo xtask live|dev --app-dir <game app folder> [--port <P>]   (a game outside the engine folder: Trunk build, rebuilt when its sources change or the page reloads)\n  cargo xtask dx-install [--print]\n  cargo xtask geocheck <app> [--no-render] [--port 8095] [--title-s 40] [--race-s 30] [--every 6] [--highlights 40] [--keep-raw] [--zfight [--report-only] [--sample N]]\n  cargo xtask package-check <folder> [<app>]\n  cargo xtask convert <file.glb|.gltf|.blend|<name>.<tier>.glb> [--id <id>] [--look <look> [--snap-palette]] [--min-distance <m>] [--tiers low,medium,high,ultra] [--clip-error <m>] [--materials <map.json>] [--out <folder>] [--keep-work]\n  cargo xtask blender-addon [--test]   (builds the Blender add-on zip under target/blender-addon; --test runs it in a headless Blender)\n  cargo xtask manifest <app>   (writes assets/models/stream.json: tier, priority, group per file)\n  cargo xtask convert-textures <layers.json> --out <app>/assets | --app-dir <app> [--force]   (kit-textures layers; unchanged layers are skipped: Kaiser mips, Toksvig, AH + NRA, ASTC/BC7/RGBA KTX2 per tier size, kit-textures.json)\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}",
+        "usage:\n  cargo xtask build <app> [--ship] [--no-diff]\n  cargo xtask build|features|render-paths|manifest|check|geocheck|netlog|smoothness|review|critic|size-report|publish-evani-app|publish|relink|upgrade-engine --app-dir <game app folder> [..]   (a game outside the engine folder)\n  cargo xtask render-paths <app>\n  cargo xtask sizes [<app>]\n  cargo xtask features <app> [--ship]\n  cargo xtask live [--game <app>] [--port <P>] [--no-hot] [--models [<folder>]]\n  cargo xtask dev [--hot] <app> [--port <P>]\n  cargo xtask live|dev --app-dir <game app folder> [--port <P>]   (a game outside the engine folder: Trunk build, rebuilt when its sources change or the page reloads)\n  cargo xtask dx-install [--print]\n  cargo xtask geocheck <app> [--no-render] [--port 8095] [--title-s 40] [--race-s 30] [--every 6] [--highlights 40] [--keep-raw] [--zfight [--report-only] [--sample N]]\n  cargo xtask package-check <folder> [<app>]\n  cargo xtask convert <file.glb|.gltf|.blend|<name>.<tier>.glb> [--id <id>] [--look <look> [--snap-palette]] [--min-distance <m>] [--tiers low,medium,high,ultra] [--clip-error <m>] [--materials <map.json>] [--out <folder>] [--keep-work]\n  cargo xtask blender-addon [--test]   (builds the Blender add-on zip under target/blender-addon; --test runs it in a headless Blender)\n  cargo xtask manifest <app>   (writes assets/models/stream.json: tier, priority, group per file)\n  cargo xtask convert-textures <layers.json> --out <app>/assets | --app-dir <app> [--force]   (kit-textures layers; unchanged layers are skipped: Kaiser mips, Toksvig, AH + NRA, ASTC/BC7/RGBA KTX2 per tier size, kit-textures.json)\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}
+{}",
         construct::usage(),
         netlog::usage(),
         bytes::usage(),
@@ -1880,7 +1965,8 @@ fn usage() -> String {
         review::usage(),
         critic::usage(),
         engine_pack::usage(),
-        engines::usage()
+        engines::usage(),
+        tidy::usage()
     )
 }
 
@@ -1918,12 +2004,16 @@ fn run(args: &[String]) -> Result<(), String> {
         Some("convert-textures") => cmd_convert(&[&["textures".to_string()][..], &args[1..]].concat()),
         Some("blender-addon") => blender_addon::cmd_blender_addon(&args[1..], &workspace_root()),
         Some("size-report") => size_report::cmd_size_report(&args[1..]),
-        Some("publish") => publish::cmd_publish(&args[1..]),
+        // The Evani.app library package (integration, opt-in; docs/PUBLISHING.md).
+        // `publish` is kept as the alias Evani.App and older docs call.
+        Some("publish" | "publish-evani-app") => publish::cmd_publish(&args[1..]),
         Some("model-import") => model_import::cmd_model_import(&args[1..], &workspace_root()),
         Some("style-bake") => style_bake::cmd_style_bake(&args[1..]),
         Some("manifest") => cmd_manifest(positional.first().ok_or_else(usage)?),
         Some("model") => construct::cmd_model(args, &workspace_root(), &cmd_manifest),
         Some("netlog") => netlog::cmd_netlog(&args[1..]),
+        // Exit codes are the contract (docs/TIDY.md): 0 ok, 1 error, 2 refused, 3 over the limit, 4 partly deleted.
+        Some("tidy") => std::process::exit(tidy::cmd_tidy(&args[1..])),
         Some("smoothness") => smoothness::cmd_smoothness(&args[1..]),
         Some("bytes") => bytes::cmd_bytes(&args[1..]),
         Some("importance") => importance::cmd_importance(&args[1..]),
@@ -2029,7 +2119,7 @@ fn run_app_dir(dir: &Path, args: &[String]) -> Result<(), String> {
         Some("review") => review::cmd_review_app(&app, &args[1..]),
         Some("critic") => critic::cmd_critic_app(&app, &args[1..]),
         Some("size-report") => size_report::cmd_size_report_app(&app, &args[1..]),
-        Some("publish") => publish::cmd_publish_app(&app, &args[1..]),
+        Some("publish" | "publish-evani-app") => publish::cmd_publish_app(&app, &args[1..]),
         Some(other) => Err(format!("`cargo xtask {other}` does not take --app-dir yet; it takes: build (--ship), features, render-paths, manifest, check, geocheck, netlog, smoothness, review, critic, size-report, convert-textures, publish, live, dev, relink, upgrade-engine")),
         None => Err(usage()),
     }
@@ -2845,6 +2935,37 @@ evani-look-basic = "1"
         assert_eq!(extra[3], "C:/w/.evani/model");
         let (_, _, extra) = live_args(&a("--models --port 8120"));
         assert_eq!(extra[3], ".evani/model");
+    }
+
+    /// A helper's, script's or CI run never takes the Evani.dev tab's port;
+    /// a person at a terminal still gets 8096, and an asked-for port is kept.
+    #[test]
+    fn runs_without_a_terminal_keep_off_the_tab_port() {
+        assert_eq!(away_from_tab("8096".into(), false), "8098");
+        assert_eq!(away_from_tab("8096".into(), true), "8096");
+        assert_eq!(away_from_tab("8097".into(), false), "8097", "the Model tab's port stays");
+        assert_eq!(away_from_tab("8160".into(), false), "8160");
+        // This test runs under cargo test with no terminal on stdin (or as an agent).
+        if std::env::var_os("CLAUDECODE").is_some() || std::env::var_os("VIBEDECK_PROJECT_ID").is_some() {
+            assert!(!run_has_terminal(), "an agent's run counts as a script");
+        }
+        // The bridge's --any-port range starts at 8098 (evani-live-bridge FALLBACK_PORTS).
+        let bridge = std::fs::read_to_string(workspace_root().join("tools/evani-live-bridge/src/main.rs")).unwrap();
+        assert!(bridge.contains(&format!("{SCRIPT_PORT}..=")), "SCRIPT_PORT is the start of the bridge's fallback range");
+    }
+
+    /// The tab's launcher (.vibedeck/dev-harness/live.mjs): its argument and port
+    /// tests (a wrong-game launch of ours is replaced by pid, nothing else is ever
+    /// stopped, stale records go, the holding status names the real game).
+    #[test]
+    fn the_tab_launcher_tests_pass() {
+        for (script, ok) in [("launcher-args.mjs", "launcher-args: ok"), ("launcher-port.mjs", "launcher-port: ok")] {
+            let path = workspace_root().join("tools").join("live-check").join(script);
+            match std::process::Command::new("node").arg(&path).output() {
+                Ok(o) => assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).contains(ok), "{script}\n{}\n{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr)),
+                Err(e) => eprintln!("node not found ({e}); the Evani.dev tab's launcher needs it, skipping {script}"),
+            }
+        }
     }
 
     #[test]

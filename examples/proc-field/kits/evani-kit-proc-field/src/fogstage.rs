@@ -35,12 +35,30 @@
 //! `kit.proc_field.fogstage_asset`: 1 the library's effect on the staging
 //! (the round's render), 0 the staging alone (a baseline; the fog's: no fog
 //! at all).
+//! `kit.proc_field.fogstage_style`: the fog's art style's number (24
+//! Cinematic Realism, column 77's fog; 8 Voxel, column 86): the library's
+//! recipe for that style (`evani_procedural_lib::fog::recipe`), set again
+//! whenever it changes (the distance fog only). The Voxel fog has its own
+//! staging, solved from its own reference picture ([`VOXEL_FOG`], column 86
+//! round 3); every other subject and style keeps its own.
 
 use evani_core::camera::CameraPose;
+// The staging's data above is read by the render app (feature `commons`) in
+// every build; the live scene below (its params, its sky game pass, its draw)
+// needs the render crate's `game-passes` and the library's distance fog, which
+// only the `fogstage` feature turns on. Without this split every community
+// scene failed to build (E0432: `evani_render::game_pass` is configured out).
+#[cfg(feature = "fogstage")]
 use evani_core::ecs::World;
+#[cfg(feature = "fogstage")]
 use evani_core::params::{F32Param, ParamDef, ParamRegistry, ParamValue, Vec3Param};
+#[cfg(feature = "fogstage")]
 use evani_core::plugin::{LookData, PluginContext, PluginError};
+#[cfg(feature = "fogstage")]
 use evani_procedural::ProcScene;
+#[cfg(feature = "fogstage")]
+use evani_render::game_pass::{self, GamePass, PassBlend, PassParam, Stage};
+#[cfg(feature = "fogstage")]
 use evani_render::{MeshId, MeshInstance, RenderWorld};
 
 /// The asset the fog scene shows (subject 0).
@@ -48,6 +66,13 @@ pub const ASSET: &str = "sky-distance-fog";
 
 /// The staging's one grey (linear), blocks and ground alike.
 pub const GREY: [f32; 4] = [0.42, 0.42, 0.43, 1.0];
+
+/// The distance fog's own staging grey (linear): a true mid-grey, as its
+/// locked reference has it (column 77 round 4: the near ground about 117 and
+/// the near cubes' tops about 122 of 255, their fronts about 79, a touch
+/// cool). Under [`GREY`] the same light made them about 145, 149 and 98:
+/// the fog had nothing dark to fade.
+pub const FOG_GREY: [f32; 4] = [0.268, 0.268, 0.285, 1.0];
 
 /// The colour behind the fog's staging (linear): a pale grey-white. The
 /// library's fog covers the whole sky in its own colour, so this shows only
@@ -62,8 +87,16 @@ pub const HAZE_OFF: [f32; 2] = [20000.0, 120000.0];
 /// a 60 degree horizontal one at its 1672 x 941 aspect (36.0 degrees).
 pub const EYE: f32 = 1.7;
 pub const FOV_Y: f32 = 36.0;
-/// The fog reference camera's tilt down (degrees).
-pub const PITCH_DEG: f32 = 0.9;
+/// The fog reference camera's tilt down (degrees): level. The locked
+/// reference (e64908f3, 1651 x 953) puts the horizon on its middle row: the
+/// near cubes' top faces (front edge 614 px, back edge 600.5 px, foot 761.5
+/// px) meet a 60 degree view only with the horizon at 478 px, 1.5 px under
+/// the centre, and the far pillars' tops close in on that row.
+pub const PITCH_DEG: f32 = 0.0;
+/// The fog's own picture: the locked reference's size (ref_classes.json
+/// `ref_sizes`), and the vertical field of view of 60 degrees across at it.
+pub const FOG_SIZE: [u32; 2] = [1651, 953];
+pub const FOG_FOV_Y: f32 = 36.86;
 
 /// One block of the staging: its centre on the ground (x, z; the camera
 /// looks down -z), its size (x, y, z) and which row it belongs to.
@@ -89,27 +122,88 @@ const fn b(x: f32, z: f32, size: [f32; 3], row: Row) -> Block {
 /// The fog's staging. The reference prompt (ref_classes.json `staged.show`) asks for a near pair of 1 m cubes
 /// about 6 m away, left and right of centre; a middle group of a 2 m block
 /// and a 4 m pillar about 30 m away; a far line of 6 m pillars from 80 m out
-/// to 300 m, receding to the right.
+/// to 300 m. Laid out as the locked reference drew them (below).
 pub fn blocks() -> Vec<Block> {
     FOG_BLOCKS.to_vec()
 }
 
-// Solved from the stored reference picture's own outlines (1672 x 941,
-// generated-images/2026-11-11_0708_...: each block's left, right, top and
-// ground line in pixels, through the camera below), so the staging and
-// the picture line up and only the fog differs. The far pillars' bases
-// are lost in the picture's ground fog, so their distances are set to
-// step back (45 to 140 m) and their widths and tops follow from that.
+// Solved from the locked reference's own outlines (Evani.commons' distance
+// fog, SHA-256 e64908f3..., 1651 x 953, generated-images/2026-11-11_1147_...;
+// column 77 round 4: until then the staging was solved from an earlier
+// picture, 2026-11-11_0708, with another layout), through the level camera
+// at 1.7 m and 60 degrees across: each near and middle block from its ground
+// line, left, right and top edges, each far pillar (6 m tall, as the wording)
+// from its top and outline, its foot being lost in the ground fog. Near
+// cubes 0.95 m wide and 0.88 m high, their fronts 8.5 m out; a 1.65 m block
+// and a 0.8 m by 2.6 m pillar 31 m out; far pillars stepping back from 61 m
+// on the left to 252 m on the right. Two of the picture's faint far pillars
+// are left out or moved, so that no block hides another (the test's 2
+// degrees): one straight behind the middle pillar (only its top 8 px show),
+// and the one beside the middle block sits 12 px further left.
 const FOG_BLOCKS: &[Block] = &[
-    b(-1.90, -7.78, [1.0, 1.0, 1.0], Row::Near),
-    b(1.76, -7.56, [1.0, 1.0, 1.0], Row::Near),
-    b(-2.31, -23.06, [1.94, 1.25, 1.5], Row::Middle),
-    b(0.13, -22.22, [1.0, 2.72, 1.0], Row::Middle),
-    b(8.97, -45.0, [1.46, 5.17, 1.46], Row::Far),
-    b(20.33, -70.0, [1.69, 5.31, 1.69], Row::Far),
-    b(35.74, -100.0, [1.86, 4.72, 1.86], Row::Far),
-    b(57.09, -140.0, [2.03, 4.38, 2.03], Row::Far),
+    b(-2.23, -9.0, [0.95, 0.88, 0.95], Row::Near),
+    b(2.47, -9.0, [0.95, 0.88, 0.95], Row::Near),
+    b(-1.27, -31.72, [1.65, 1.0, 1.5], Row::Middle),
+    b(1.0, -31.37, [0.8, 2.6, 0.8], Row::Middle),
+    b(-28.5, -60.9, [1.76, 6.0, 1.76], Row::Far),
+    b(-23.8, -75.4, [1.67, 6.0, 1.67], Row::Far),
+    b(-16.4, -90.6, [1.7, 6.0, 1.7], Row::Far),
+    b(-8.0, -105.9, [1.69, 6.0, 1.69], Row::Far),
+    b(12.2, -139.2, [2.0, 6.0, 2.0], Row::Far),
+    b(30.6, -169.6, [2.2, 6.0, 2.2], Row::Far),
+    b(49.0, -203.0, [2.4, 6.0, 2.4], Row::Far),
+    b(65.6, -225.0, [2.4, 6.0, 2.4], Row::Far),
+    b(87.0, -252.0, [2.4, 6.0, 2.4], Row::Far),
 ];
+
+/// The Voxel fog's camera tilt (degrees): its reference is level (the far
+/// pillars' tops and feet meet on a horizon 467 px down a 941 px picture).
+pub const VOXEL_PITCH_DEG: f32 = 0.14;
+
+/// The Voxel fog's staging (Asset Studio column 86, round 3), solved the same
+/// way from its own reference picture (Evani.commons' Voxel distance fog,
+/// SHA-256 664a03f3..., 1672 x 941; a new picture with another layout than
+/// the Realism one above): the camera level at 1.7 m, each near and middle
+/// block from its ground line, left, right and top edges, and each far
+/// pillar (6 m tall, as its wording) from its top and outline, its foot being
+/// lost in the ground fog. Near cubes ~8 m, a block and a pillar ~28 m, six
+/// far pillars stepping back from 50 m on the left to 210 m on the right.
+const VOXEL_FOG_BLOCKS: &[Block] = &[
+    b(-2.02, -8.0, [0.95, 0.85, 0.85], Row::Near),
+    b(2.01, -8.0, [0.95, 0.85, 0.85], Row::Near),
+    b(-0.82, -28.41, [1.68, 1.32, 1.5], Row::Middle),
+    b(1.18, -27.89, [1.08, 2.70, 1.08], Row::Middle),
+    b(-20.70, -50.70, [1.79, 6.0, 1.79], Row::Far),
+    b(-13.73, -67.70, [1.48, 6.0, 1.48], Row::Far),
+    b(-1.38, -89.60, [1.41, 6.0, 1.41], Row::Far),
+    b(18.31, -116.0, [1.43, 6.0, 1.43], Row::Far),
+    b(47.26, -152.70, [1.57, 6.0, 1.57], Row::Far),
+    b(92.50, -208.40, [1.86, 6.0, 1.86], Row::Far),
+];
+
+/// The Voxel fog staging's grey (linear): the same plain grey, a touch
+/// darker and cooler, as its picture's ground and blocks read (the look's
+/// stone is warm: under the Realism grey the near ground came out warm).
+pub const VOXEL_GREY: [f32; 4] = [0.334, 0.342, 0.393, 1.0];
+
+/// The distance fog in the Voxel art style (`kit.proc_field.fogstage_style`
+/// 8): the fog's subject on its own staging, camera, grey and light.
+pub const VOXEL_FOG: Subject = Subject {
+    pitch_deg: VOXEL_PITCH_DEG,
+    fov_y: FOV_Y,
+    size: [1672, 941],
+    light: Light::Overhead,
+    blocks: VOXEL_FOG_BLOCKS,
+    grey: VOXEL_GREY,
+    ..SUBJECTS[0]
+};
+
+/// The staging drawn for a subject in a style: the Voxel fog has its own;
+/// every other pair is the subject's.
+pub fn staged(subject_value: f32, style: f32) -> &'static Subject {
+    let s = subject(subject_value);
+    if s.asset == ASSET && style.round() == 8.0 { &VOXEL_FOG } else { s }
+}
 
 // The other effects' stagings (1.5.45), each solved the same way from its own
 // stored reference (.evani/shots/air-effect-refs/ref-<asset>.png; generated-
@@ -224,6 +318,82 @@ const DUST_CLOUD: &[Block] = &[
     b(84.50, -164.60, [1.20, 6.00, 1.20], Row::Far),
 ];
 
+/// Volumetric-looking clouds in the Voxel style (Asset Studio column 84,
+/// round 4): its locked reference (1408 x 768) is laid out apart from the
+/// Realism one, so it has its own staging, solved the same way from its
+/// outlines (a 75 degree lens; the horizon 552 px down, so the camera is
+/// tilted up 10.4 degrees): near cubes ~1.4 m at 18 and 21 m, two middle
+/// blocks ~1.6 m wide, 2.9 and 4.3 m tall at ~29 m, and a far line of 31
+/// thin 40 m pillars along the horizon's left half, 1.1 to 1.7 km out.
+const VOXEL_CUMULUS: &[Block] = &[
+    b(-4.57, -22.2, [1.3, 1.0, 1.3], Row::Near),
+    b(4.43, -19.3, [1.4, 1.0, 1.4], Row::Near),
+    b(-1.74, -29.4, [1.6, 2.9, 1.6], Row::Middle),
+    b(3.16, -28.9, [1.6, 4.3, 1.6], Row::Middle),
+    b(-809.6, -1100.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-796.1, -1120.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-781.0, -1140.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-766.7, -1160.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-751.5, -1180.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-735.3, -1200.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-720.1, -1220.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-703.9, -1240.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-686.9, -1260.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-658.0, -1280.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-639.7, -1300.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-621.3, -1320.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-602.7, -1340.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-584.0, -1360.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-553.3, -1380.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-532.8, -1400.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-513.8, -1420.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-494.0, -1440.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-472.7, -1460.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-452.2, -1480.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-431.0, -1500.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-398.4, -1520.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-376.4, -1540.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-353.7, -1560.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-330.3, -1580.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-307.1, -1600.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-282.2, -1620.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-259.3, -1640.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-235.8, -1660.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-210.7, -1680.0, [4.0, 40.0, 4.0], Row::Far),
+    b(-185.9, -1700.0, [4.0, 40.0, 4.0], Row::Far),
+];
+
+/// The Voxel clouds' staging (see [`VOXEL_CUMULUS`]): the heap 1.5 km out,
+/// 13 degrees right of the view's middle, the sun high, behind the camera
+/// and to its left, a blue sky graded from the horizon up (`SKY_PASS`).
+pub static VOXEL_STAGING: Subject = Subject {
+    asset: "sky-volumetric-looking-clouds",
+    at: [337.0, 0.0, -1462.0],
+    scale: 125.0,
+    pitch_deg: -10.38,
+    fov_y: 45.42,
+    size: [1408, 768],
+    light: Light::SunLeft,
+    horizon: [0.47, 0.6, 0.75],
+    zenith: [0.03, 0.12, 0.42],
+    haze: [300.0, 20000.0],
+    blocks: VOXEL_CUMULUS,
+    grey: GREY,
+};
+
+/// The Voxel clouds' sky (`SKY_PASS`): the horizon's light, falling off
+/// upwards by exp(-sin(elevation) / fall) per channel (fitted to the
+/// reference's sky: about 82, 124, 166 at the top of the frame, 33 degrees
+/// up, and 165, 183, 197 at the horizon).
+pub const VOXEL_SKY_FALL: [f32; 3] = [0.45, 0.75, 1.3];
+
+/// The staging a subject and style get: the Voxel clouds their own, the
+/// Voxel fog its own ([`staged`]), every other effect its subject's.
+pub fn staging(subject_v: f32, style: f32) -> &'static Subject {
+    let s = subject(subject_v);
+    if s.asset == VOXEL_STAGING.asset && style.round() == 8.0 { &VOXEL_STAGING } else { staged(subject_v, style) }
+}
+
 /// How a staging is lit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Light {
@@ -234,6 +404,12 @@ pub enum Light {
     Dust,
     /// A clear afternoon's: the sun behind the camera and to its right.
     Sun,
+    /// A clear afternoon's: the sun behind the camera and to its left (the
+    /// Voxel clouds' reference: its blocks lit on their left faces).
+    SunLeft,
+    /// Soft overcast from high overhead: the tops as light as the ground,
+    /// the faces toward the eye well darker (the Voxel fog's).
+    Overhead,
 }
 
 /// One effect on the staging.
@@ -262,19 +438,41 @@ pub struct Subject {
     /// The look's distance haze: starts (m) and is the horizon's colour (m).
     pub haze: [f32; 2],
     pub blocks: &'static [Block],
+    /// The staging's one grey (linear), blocks and ground alike.
+    pub grey: [f32; 4],
 }
+
+/// The volumetric-looking clouds' voxel recipe (Asset Studio column 84; round
+/// 4 for its locked reference, on [`VOXEL_STAGING`]): the heap of round
+/// domes ~1.05 km wide on a base ~194 m up (placed 1.5 km out, so its flat
+/// underside shows over the horizon and the crown stands high in the view),
+/// built of ~12 m cubes, with a field of smaller voxel heaps of the same kind
+/// on the same base, 2 to 7 km out, blue sky between them.
+pub const VOXEL_CLOUDS: &[(&str, f32)] = &[
+    ("procedural.sky.volumetric_looking_clouds.size", 8.4),
+    ("procedural.sky.volumetric_looking_clouds.height", 1.55),
+    ("procedural.sky.volumetric_looking_clouds.tower", 0.6),
+    ("procedural.sky.volumetric_looking_clouds.voxel", 0.011),
+    ("procedural.sky.volumetric_looking_clouds.field", 0.75),
+    ("procedural.sky.volumetric_looking_clouds.field_size", 2.0),
+    ("procedural.cloud_march.vreach", 20.0),
+    ("procedural.cloud_march.vshadow", 1.0),
+    ("procedural.cloud_march.sun", 0.75),
+    ("procedural.cloud_march.sky", 0.72),
+    ("procedural.cloud_march.vlam", 1.0),
+];
 
 /// Every staged effect, by `kit.proc_field.fogstage_subject` (= the
 /// catalogue's `staged.scene_subject`).
 pub const SUBJECTS: &[Subject] = &[
-    Subject { asset: ASSET, at: [0.0, 0.0, 0.0], scale: 1.0, pitch_deg: PITCH_DEG, fov_y: FOV_Y, size: [1672, 941], light: Light::Overcast, horizon: FOG, zenith: FOG, haze: HAZE_OFF, blocks: FOG_BLOCKS },
-    Subject { asset: "sky-ground-mist", at: [0.0, 0.0, -60.0], scale: 15.0, pitch_deg: 0.0, fov_y: FOV_Y, size: [1672, 941], light: Light::Overcast, horizon: [0.80, 0.83, 0.88], zenith: [0.33, 0.45, 0.66], haze: [60.0, 3000.0], blocks: MIST },
-    Subject { asset: "sky-dust-storms", at: [0.0, 0.0, -200.0], scale: 30.0, pitch_deg: -5.35, fov_y: FOV_Y, size: [1672, 941], light: Light::Dust, horizon: [0.30, 0.17, 0.08], zenith: [0.12, 0.07, 0.04], haze: [10.0, 400.0], blocks: DUST_STORM },
-    Subject { asset: "sky-cloud-layers", at: [0.0, 0.0, -1300.0], scale: 62.5, pitch_deg: -19.07, fov_y: 54.18, size: [1536, 1024], light: Light::Sun, horizon: [0.55, 0.66, 0.82], zenith: [0.13, 0.27, 0.62], haze: [300.0, 20000.0], blocks: CLOUD_LAYERS },
-    Subject { asset: "sky-volumetric-looking-clouds", at: [300.0, 0.0, -1200.0], scale: 125.0, pitch_deg: -15.96, fov_y: 46.71, size: [1672, 941], light: Light::Sun, horizon: [0.45, 0.60, 0.82], zenith: [0.03, 0.12, 0.42], haze: [300.0, 20000.0], blocks: CUMULUS },
-    Subject { asset: "effects-smoke", at: [-0.59, 2.74, -33.70], scale: 3.5, pitch_deg: -4.99, fov_y: FOV_Y, size: [1672, 941], light: Light::Overcast, horizon: [0.45, 0.46, 0.49], zenith: [0.40, 0.41, 0.44], haze: [15.0, 600.0], blocks: SMOKE },
-    Subject { asset: "effects-steam", at: [-0.32, 2.95, -33.15], scale: 3.0, pitch_deg: -5.19, fov_y: FOV_Y, size: [1672, 941], light: Light::Overcast, horizon: [0.45, 0.46, 0.49], zenith: [0.40, 0.41, 0.44], haze: [15.0, 600.0], blocks: STEAM },
-    Subject { asset: "effects-dust-clouds", at: [-0.10, 0.0, -30.50], scale: 4.0, pitch_deg: -4.80, fov_y: FOV_Y, size: [1672, 941], light: Light::Overcast, horizon: [0.50, 0.51, 0.53], zenith: [0.45, 0.46, 0.48], haze: [15.0, 600.0], blocks: DUST_CLOUD },
+    Subject { asset: ASSET, at: [0.0, 0.0, 0.0], scale: 1.0, pitch_deg: PITCH_DEG, fov_y: FOG_FOV_Y, size: FOG_SIZE, light: Light::Overcast, horizon: FOG, zenith: FOG, haze: HAZE_OFF, blocks: FOG_BLOCKS, grey: FOG_GREY },
+    Subject { asset: "sky-ground-mist", at: [0.0, 0.0, -60.0], scale: 15.0, pitch_deg: 0.0, fov_y: FOV_Y, size: [1672, 941], light: Light::Overcast, horizon: [0.80, 0.83, 0.88], zenith: [0.33, 0.45, 0.66], haze: [60.0, 3000.0], blocks: MIST, grey: GREY },
+    Subject { asset: "sky-dust-storms", at: [0.0, 0.0, -200.0], scale: 30.0, pitch_deg: -5.35, fov_y: FOV_Y, size: [1672, 941], light: Light::Dust, horizon: [0.30, 0.17, 0.08], zenith: [0.12, 0.07, 0.04], haze: [10.0, 400.0], blocks: DUST_STORM, grey: GREY },
+    Subject { asset: "sky-cloud-layers", at: [0.0, 0.0, -1300.0], scale: 62.5, pitch_deg: -19.07, fov_y: 54.18, size: [1536, 1024], light: Light::Sun, horizon: [0.55, 0.66, 0.82], zenith: [0.13, 0.27, 0.62], haze: [300.0, 20000.0], blocks: CLOUD_LAYERS, grey: GREY },
+    Subject { asset: "sky-volumetric-looking-clouds", at: [300.0, 0.0, -1200.0], scale: 125.0, pitch_deg: -15.96, fov_y: 46.71, size: [1672, 941], light: Light::Sun, horizon: [0.45, 0.60, 0.82], zenith: [0.03, 0.12, 0.42], haze: [300.0, 20000.0], blocks: CUMULUS, grey: GREY },
+    Subject { asset: "effects-smoke", at: [-0.59, 2.74, -33.70], scale: 3.5, pitch_deg: -4.99, fov_y: FOV_Y, size: [1672, 941], light: Light::Overcast, horizon: [0.45, 0.46, 0.49], zenith: [0.40, 0.41, 0.44], haze: [15.0, 600.0], blocks: SMOKE, grey: GREY },
+    Subject { asset: "effects-steam", at: [-0.32, 2.95, -33.15], scale: 3.0, pitch_deg: -5.19, fov_y: FOV_Y, size: [1672, 941], light: Light::Overcast, horizon: [0.45, 0.46, 0.49], zenith: [0.40, 0.41, 0.44], haze: [15.0, 600.0], blocks: STEAM, grey: GREY },
+    Subject { asset: "effects-dust-clouds", at: [-0.10, 0.0, -30.50], scale: 4.0, pitch_deg: -4.80, fov_y: FOV_Y, size: [1672, 941], light: Light::Overcast, horizon: [0.50, 0.51, 0.53], zenith: [0.45, 0.46, 0.48], haze: [15.0, 600.0], blocks: DUST_CLOUD, grey: GREY },
 ];
 
 /// The subject a param value picks (rounded, clamped to the list).
@@ -283,21 +481,40 @@ pub fn subject(v: f32) -> &'static Subject {
     &SUBJECTS[i]
 }
 
+#[cfg(feature = "fogstage")]
 #[derive(Debug, Clone, Copy)]
 pub struct FogStage {
     view: F32Param,
     asset: F32Param,
     subject: F32Param,
+    style: F32Param,
+    /// The fog style whose recipe was last set (NaN: none yet).
+    style_for: f32,
     near: F32Param,
     far: F32Param,
     colour: Vec3Param,
-    /// The (view, near, far, colour, subject) the scene was last set for (NaN: not yet).
-    set_for: [f32; 7],
+    /// The (view, near, far, colour, subject, style) the scene was last set for (NaN: not yet).
+    set_for: [f32; 8],
     /// The subject whose starting haze and sky were last written (NaN: none
     /// yet; the fog's are the params' own defaults).
     started: f32,
 }
 
+/// The Voxel clouds' sky pass (`kit.proc_field.fogstage_sky.*`): where
+/// nothing was drawn, the horizon's light falling off upwards per channel,
+/// so the blue deepens overhead as in the reference.
+#[cfg(feature = "fogstage")]
+pub const SKY_PASS: &str = "proc_field.fogstage_sky";
+#[cfg(feature = "fogstage")]
+const SKY_WGSL: &str = "
+fn pass_main(uv: vec2<f32>, px: vec2<f32>) -> vec4<f32> {
+    if (textureLoad(depth, vec2<i32>(px), 0) > 0.0) { return vec4<f32>(0.0); }
+    let s = max(view_ray(uv).y, 0.0);
+    return vec4<f32>(param_horizon() * exp(-s / max(param_fall(), vec3<f32>(1e-3))), 1.0);
+}
+";
+
+#[cfg(feature = "fogstage")]
 pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     let view = kit.param_f32(
         ParamDef::f32("kit.proc_field.fogstage_view", 0.0)
@@ -317,6 +534,12 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
             .step(1.0)
             .describe("The air effect on the staging: 0 distance fog, 1 ground mist, 2 dust storms, 3 cloud layers, 4 volumetric-looking clouds, 5 smoke, 6 steam, 7 dust clouds (each with its own staging, camera and light, lined up with its reference)"),
     )?;
+    let style = kit.param_f32(
+        ParamDef::f32("kit.proc_field.fogstage_style", 24.0)
+            .range(1.0, 24.0)
+            .step(1.0)
+            .describe("The effect's art style: 24 Cinematic Realism, 8 Voxel (the library's recipe for it: the distance fog's, and the volumetric-looking clouds' voxel recipe, column 84)"),
+    )?;
     let near = kit.param_f32(
         ParamDef::f32("kit.proc_field.fogstage_haze_near", HAZE_OFF[0])
             .range(0.0, 20000.0)
@@ -332,19 +555,40 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
             .range(0.0, 2.0)
             .describe("The backdrop's colour (linear): the sky behind the staging and the look's haze"),
     )?;
+    // The Voxel clouds' graded sky (on only for their staging; every other
+    // staging keeps its flat backdrop).
+    game_pass::add(
+        kit,
+        GamePass::fullscreen(SKY_PASS, SKY_WGSL)
+            .at(Stage::AfterOpaque)
+            .order(5)
+            .reads_depth("depth")
+            .blend(PassBlend::Alpha)
+            .param(
+                PassParam::color("horizon", VOXEL_STAGING.horizon)
+                    .describe("The sky's light at the horizon (the tone curve's input)"),
+            )
+            .param(
+                PassParam::vec3("fall", VOXEL_SKY_FALL)
+                    .describe("How fast each channel falls off upwards (per the sine of the elevation)"),
+            ),
+    )?;
     kit.resource(FogStage {
         view,
         asset,
         subject,
+        style,
+        style_for: f32::NAN,
         near,
         far,
         colour,
-        set_for: [f32::NAN; 7],
+        set_for: [f32::NAN; 8],
         started: f32::NAN,
     });
     Ok(())
 }
 
+#[cfg(feature = "fogstage")]
 fn set(reg: &mut ParamRegistry, name: &str, v: ParamValue) {
     if let Some(id) = reg.id(name)
         && let Some(v) = reg
@@ -375,21 +619,39 @@ pub fn pose_for(s: &Subject, view: f32) -> CameraPose {
     }
 }
 
+#[cfg(feature = "fogstage")]
 pub fn draw(world: &mut World) {
     let mut g = *world.res::<FogStage>();
     let sv = world.res::<ParamRegistry>().f32(g.subject).round();
-    let sub = subject(sv);
-    // Another subject: its starting haze and sky into the live params (the fog
-    // at start keeps the params' own defaults, as before).
-    if sv != g.started && !(g.started.is_nan() && sv == 0.0) {
+    // The effect's art style (the Voxel clouds' and the Voxel fog's own
+    // stagings: `staging`, `staged`).
+    let style = world.res::<ParamRegistry>().f32(g.style).round();
+    let sub = staging(sv, style);
+    let voxel_sky = std::ptr::eq(sub, &VOXEL_STAGING);
+    // Which staging was started: the subject's number, the Voxel clouds' own
+    // past them.
+    let key = if voxel_sky { 100.0 + sv } else { sv };
+    // Another staging: its starting haze and sky into the live params (the
+    // fog at start keeps the params' own defaults, as before).
+    if key != g.started && !(g.started.is_nan() && key == 0.0) {
         let mut reg = world.res_mut::<ParamRegistry>();
         set(&mut reg, "kit.proc_field.fogstage_haze_near", ParamValue::F32(sub.haze[0]));
         set(&mut reg, "kit.proc_field.fogstage_haze_far", ParamValue::F32(sub.haze[1]));
         set(&mut reg, "kit.proc_field.fogstage_colour", ParamValue::Color(sub.horizon));
         drop(reg);
-        g.started = sv;
+        g.started = key;
     } else if g.started.is_nan() {
-        g.started = sv;
+        g.started = key;
+    }
+    // The fog's art style: its recipe from the library, set once per change.
+    if sv == 0.0 && style != g.style_for {
+        let id = format!("WK{:02}", style.clamp(1.0, 24.0) as u32);
+        let mut reg = world.res_mut::<ParamRegistry>();
+        for (name, v) in evani_procedural_lib::fog_recipe(&id) {
+            set(&mut reg, &name, v);
+        }
+        drop(reg);
+        g.style_for = style;
     }
     let (view, near, far, colour) = {
         let reg = world.res::<ParamRegistry>();
@@ -400,7 +662,7 @@ pub fn draw(world: &mut World) {
             reg.vec3(g.colour),
         )
     };
-    let now = [view, near, far, colour[0], colour[1], colour[2], sv];
+    let now = [view, near, far, colour[0], colour[1], colour[2], sv, style];
     if now != g.set_for {
         let mut reg = world.res_mut::<ParamRegistry>();
         let _ = evani_procedural::studio::apply(&mut reg);
@@ -414,7 +676,13 @@ pub fn draw(world: &mut World) {
             Light::Dust => ([0.1, 0.95, -0.3], [1.0, 0.72, 0.45], 0.6, [0.40, 0.28, 0.18], 0.15),
             // Behind the camera and to its right (the cubes' shadows fall left).
             Light::Sun => ([0.45, 0.55, 0.70], [1.0, 0.97, 0.92], 2.2, [0.35, 0.42, 0.55], 0.6),
+            // Behind the camera and to its left (the blocks lit on their left).
+            Light::SunLeft => ([-0.35, 0.85, 0.4], [1.0, 0.94, 0.86], 2.2, [0.35, 0.42, 0.55], 0.6),
+            // Overcast from high overhead, a little toward the eye: the faces
+            // toward it about 0.45 of the tops, as the Voxel fog's picture has them.
+            Light::Overhead => ([0.15, 0.98, 0.30], [1.0, 1.0, 1.0], 1.1, [0.62, 0.63, 0.65], 0.25),
         };
+        set(&mut reg, "kit.proc_field.fogstage_sky.on", ParamValue::Bool(voxel_sky));
         set(&mut reg, "render.light.direction", ParamValue::Vec3(dir));
         set(&mut reg, "render.light.color", ParamValue::Color(col));
         set(&mut reg, "render.light.intensity", ParamValue::F32(int));
@@ -449,6 +717,15 @@ pub fn draw(world: &mut World) {
             ParamValue::F32(far.max(near + 1.0)),
         );
         set(&mut reg, "fx.shadows.distance", ParamValue::F32(60.0));
+        // The style's recipe for the effect (the library's own params, as a
+        // game sets them).
+        let recipe: &[(&str, f32)] = match (sub.asset, style as i32) {
+            ("sky-volumetric-looking-clouds", 8) => VOXEL_CLOUDS,
+            _ => &[],
+        };
+        for &(name, v) in recipe {
+            set(&mut reg, name, ParamValue::F32(v));
+        }
         drop(reg);
         g.set_for = now;
     }
@@ -476,13 +753,13 @@ pub fn draw(world: &mut World) {
     let mut f = MeshInstance::new(MeshId::PLANE, [0.0, 0.0, -1000.0]);
     f.scale = [4000.0, 1.0, 4000.0];
     f.material = grey;
-    f.color = GREY;
+    f.color = sub.grey;
     rw.draw_mesh(f);
     for b in sub.blocks {
         let mut m = MeshInstance::new(MeshId::CUBE, [b.x, b.size[1] * 0.5, b.z]);
         m.scale = b.size;
         m.material = grey;
-        m.color = GREY;
+        m.color = sub.grey;
         rw.draw_mesh(m);
     }
 }
@@ -492,9 +769,10 @@ mod tests {
     use super::*;
 
     /// The staging matches its reference wording (ref_classes.json
-    /// `staged.show`) as the picture drew it: near cubes about 7.5 m away,
-    /// middle blocks about 22 m, far pillars stepping back from 45 m, every block in front of the camera
-    /// and inside the 60 degree view.
+    /// `staged.show`) as the locked picture drew it: near cubes about 9 m
+    /// away, the middle pair about 31 m, far pillars stepping back from 60 m
+    /// to 250 m, every block in front of the camera and inside the 60 degree
+    /// view.
     #[test]
     fn the_staging_is_near_middle_and_far_grey_blocks_in_view() {
         let b = blocks();
@@ -504,11 +782,11 @@ mod tests {
                 .map(|x| -x.z)
                 .collect::<Vec<_>>()
         };
-        assert!(dist(Row::Near).iter().all(|d| (6.0..=9.0).contains(d)));
-        assert!(dist(Row::Middle).iter().all(|d| (20.0..=25.0).contains(d)));
+        assert!(dist(Row::Near).iter().all(|d| (8.0..=10.0).contains(d)));
+        assert!(dist(Row::Middle).iter().all(|d| (28.0..=35.0).contains(d)));
         let far = dist(Row::Far);
-        assert!(far.windows(2).all(|w| w[1] > w[0]) && far.len() == 4);
-        assert!(far.first().is_some_and(|d| *d >= 40.0) && far.last().is_some_and(|d| *d >= 120.0));
+        assert!(far.windows(2).all(|w| w[1] > w[0]) && far.len() == 9);
+        assert!(far.first().is_some_and(|d| *d >= 55.0) && far.last().is_some_and(|d| *d >= 240.0));
         let half = 30.0_f32.to_radians().tan();
         for x in &b {
             assert!(
@@ -516,15 +794,16 @@ mod tests {
                 "{x:?} is outside the view"
             );
         }
+        // the near pair: cubes of about a metre (as the picture drew them, a little lower than wide)
         assert!(
             b.iter()
                 .filter(|x| x.row == Row::Near)
-                .all(|x| x.size == [1.0, 1.0, 1.0])
+                .all(|x| x.size[0] == x.size[2] && (0.8..=1.0).contains(&x.size[1]) && (0.9..=1.0).contains(&x.size[0]))
         );
         assert!(
             b.iter()
                 .filter(|x| x.row == Row::Far)
-                .all(|x| x.size[1] > 4.0)
+                .all(|x| x.size[1] == 6.0)
         );
         // no block hides another: their bearings from the eye are at least 2 degrees apart beyond the near pair
         let mut bearings: Vec<f32> = b
@@ -547,12 +826,15 @@ mod tests {
             .atan()
             .to_degrees();
         assert!((tilt - PITCH_DEG).abs() < 0.01, "{tilt}");
-        // 60 degrees across at 1672 x 941.
-        let h = 2.0
-            * ((FOV_Y * 0.5).to_radians().tan() * 1672.0 / 941.0)
-                .atan()
-                .to_degrees();
-        assert!((h - 60.0).abs() < 0.3, "{h}");
+        // 60 degrees across at the other stagings' 1672 x 941 and at the fog's own picture.
+        for (fov, [w, hgt]) in [(FOV_Y, [1672_u32, 941]), (p.fov_y_deg, FOG_SIZE)] {
+            let h = 2.0
+                * ((fov * 0.5).to_radians().tan() * w as f32 / hgt as f32)
+                    .atan()
+                    .to_degrees();
+            assert!((h - 60.0).abs() < 0.3, "{h}");
+        }
+        assert_eq!((subject(0.0).size, p.fov_y_deg), (FOG_SIZE, FOG_FOV_Y));
         assert!(pose(1.0).eye[1] > EYE);
     }
 
@@ -586,7 +868,7 @@ mod tests {
         assert_eq!(pose_for(f, 0.0), pose(0.0));
         assert_eq!((f.at, f.scale), ([0.0, 0.0, 0.0], 1.0));
         assert_eq!((f.horizon, f.haze), (FOG, HAZE_OFF));
-        assert!(HAZE_OFF[0] > 3000.0 && HAZE_OFF[1] > HAZE_OFF[0], "beyond the staging's ground");
+        const { assert!(HAZE_OFF[0] > 3000.0 && HAZE_OFF[1] > HAZE_OFF[0], "beyond the staging's ground") };
         assert!(subject(f32::NAN) == f && subject(-3.0) == f);
         assert_eq!(subject(99.0).asset, "effects-dust-clouds");
     }
@@ -644,6 +926,88 @@ mod tests {
             let below = (-s.pitch_deg).to_radians().tan() / (s.fov_y * 0.5).to_radians().tan();
             assert!((0.6..0.75).contains(&below), "{}: horizon at {below}", s.asset);
         }
+    }
+
+    /// The Voxel clouds' own staging (column 84, round 4): picked by the
+    /// clouds' subject in style 8 only (the fog keeps its own Voxel staging),
+    /// a 75 degree lens at the reference's 1408 x 768, the horizon 28% up
+    /// from the bottom (552 px down), every block in view and in rows, the
+    /// heap well out in front.
+    #[test]
+    fn the_voxel_clouds_have_their_own_staging() {
+        assert!(std::ptr::eq(staging(4.0, 8.0), &VOXEL_STAGING));
+        assert_eq!(staging(4.0, 24.0), subject(4.0));
+        assert_eq!(staging(0.0, 8.0), staged(0.0, 8.0));
+        assert_eq!(staging(0.0, 24.0), subject(0.0));
+        let s = &VOXEL_STAGING;
+        let aspect = s.size[0] as f32 / s.size[1] as f32;
+        let half_y = (s.fov_y * 0.5).to_radians().tan();
+        let h = 2.0 * (half_y * aspect).atan().to_degrees();
+        assert!((h - 75.0).abs() < 0.2, "{h}");
+        let below = (-s.pitch_deg).to_radians().tan() / half_y;
+        let row = (1.0 + below) * 0.5 * s.size[1] as f32;
+        assert!((row - 552.0).abs() < 2.0, "horizon at row {row}");
+        let rows = |r: Row| s.blocks.iter().filter(|x| x.row == r).collect::<Vec<_>>();
+        let (n, m, f) = (rows(Row::Near), rows(Row::Middle), rows(Row::Far));
+        assert!(n.len() == 2 && m.len() == 2 && f.len() >= 20);
+        let max_d = |v: &Vec<&Block>| v.iter().map(|x| -x.z).fold(0.0, f32::max);
+        let min_d = |v: &Vec<&Block>| v.iter().map(|x| -x.z).fold(f32::MAX, f32::min);
+        assert!(max_d(&n) < min_d(&m) && max_d(&m) < min_d(&f));
+        for x in s.blocks {
+            assert!(x.z < 0.0 && x.x.abs() + x.size[0] * 0.5 < -x.z * half_y * aspect, "{x:?} is outside the view");
+        }
+        assert!(-s.at[2] > 1000.0 && s.at[0] > 0.0, "the heap right of the middle, well out");
+        assert_eq!(s.light, Light::SunLeft);
+    }
+
+    /// The sky pass alone.
+    #[cfg(feature = "fogstage")]
+    struct Sky;
+    #[cfg(feature = "fogstage")]
+    impl evani_core::plugin::KitPlugin for Sky {
+        fn name(&self) -> &'static str {
+            "proc_field"
+        }
+        fn build(&self, kit: &mut PluginContext) -> Result<(), PluginError> {
+            build(kit)
+        }
+    }
+
+    /// The gate for a kit with game passes: the Voxel clouds' sky pass is
+    /// accepted and its whole WGSL module compiles.
+    #[cfg(feature = "fogstage")]
+    #[test]
+    fn the_sky_pass_checks_clean() {
+        let mut a = evani_core::App::new("t")
+            .with_module(evani_render::RenderModule::new())
+            .with_kit(Sky);
+        a.start();
+        assert_eq!(game_pass::check(&a.world), Ok(1));
+    }
+
+    /// The Voxel fog has its own staging (its own picture's layout): the fog
+    /// asset at the eye, level, near cubes ~8 m, the middle pair ~28 m and six
+    /// 6 m pillars stepping back from 50 m to 210 m, all in view; every other
+    /// subject and style keeps its staging.
+    #[test]
+    fn the_voxel_fog_has_its_own_staging() {
+        let v = staged(0.0, 8.0);
+        assert_eq!((v.asset, v.at, v.scale, v.haze), (ASSET, [0.0; 3], 1.0, HAZE_OFF));
+        assert_eq!((v.size, v.fov_y, v.light), ([1672, 941], FOV_Y, Light::Overhead));
+        assert!(v.pitch_deg.abs() < 0.5 && v.grey != GREY);
+        assert_eq!(staged(0.0, 24.0), subject(0.0));
+        assert_eq!(staged(4.0, 8.0), subject(4.0));
+        let d = |r: Row| v.blocks.iter().filter(|x| x.row == r).map(|x| -x.z).collect::<Vec<_>>();
+        assert!(d(Row::Near).len() == 2 && d(Row::Near).iter().all(|z| (7.0..9.0).contains(z)));
+        assert!(d(Row::Middle).len() == 2 && d(Row::Middle).iter().all(|z| (25.0..32.0).contains(z)));
+        let far = d(Row::Far);
+        assert!(far.len() == 6 && far.windows(2).all(|w| w[1] > w[0]) && far[0] > 45.0 && far[5] > 200.0, "{far:?}");
+        assert!(v.blocks.iter().filter(|x| x.row == Row::Far).all(|x| x.size[1] == 6.0));
+        let half = (v.fov_y * 0.5).to_radians().tan() * 1672.0 / 941.0;
+        for x in v.blocks {
+            assert!(x.z < 0.0 && x.x.abs() + x.size[0] * 0.5 < -x.z * half, "{x:?} is outside the view");
+        }
+        assert_eq!(pose_for(v, 0.0).eye[1], EYE);
     }
 
     /// Smoke and steam leave the top of the source pillar; the dust cloud

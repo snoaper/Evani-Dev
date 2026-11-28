@@ -71,7 +71,7 @@ impl Verified {
     /// One plain line for build output.
     pub fn line(&self) -> String {
         let mut s = format!(
-            "look guard: {} matches Chris's approval (seq {}, limits {}…, key {})",
+            "look guard: {} matches the project owner's approval (seq {}, limits {}…, key {})",
             self.look,
             self.seq,
             &self.hash[..12],
@@ -140,7 +140,7 @@ pub fn check_record(
         return Err(fail(
             "hash_mismatch",
             format!(
-                "The limits, baseline captures or capture moments of {look} changed since Chris last approved them (approved {}…, now {}…).",
+                "The limits, baseline captures or capture moments of {look} changed since the project owner last approved them (approved {}…, now {}…).",
                 &record.hash[..12],
                 &guard_hash[..12.min(guard_hash.len())]
             ),

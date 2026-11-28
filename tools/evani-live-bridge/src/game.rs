@@ -288,6 +288,9 @@ impl Game {
             let tail: Vec<&str> = tail.into_iter().rev().collect();
             return Err(format!("The game didn't build:\n{}", tail.join("\n")));
         }
+        // The standard Evani loader, as in every engine build (README "Loading screen").
+        let toml = std::fs::read_to_string(self.app_dir.join("evani.toml")).unwrap_or_default();
+        evani_guide::loader::install(&self.app_dir, &self.dist, &toml).map_err(|e| format!("The game's loading screen: {e}"))?;
         std::fs::write(self.stamp_path(), stamp).map_err(|e| format!("build stamp: {e}"))?;
         Ok(started.elapsed().as_millis() as u64)
     }

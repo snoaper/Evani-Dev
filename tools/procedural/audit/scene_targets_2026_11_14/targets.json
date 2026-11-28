@@ -1,0 +1,87 @@
+{
+ "about": "New scene target pictures for three items the project classes as scenes whose website targets are still studio stills (Flat terrain, Shorelines, Volumetric-looking clouds). They are STAGED, NOT ACTIVE: the catalogue, the tab and the packer keep scoring against the old pictures, because Evani.app locks each item's reference by its SHA-256 and a local picture that differs from the website's lock makes every pack refuse. The swap is one step, done only after the website's lock names the new picture: node tools/procedural/swap_locked_target.mjs --manifest tools/procedural/audit/scene_targets_2026_11_14/targets.json --locked <asset>=<new sha256> ... --apply (docs/BLOCK_TREE_AUDIT.md). Written by make_targets.mjs beside it.",
+ "approved": "not yet: waiting for the owner's Yes on Evani.App's card (replace the three locked targets; the old ones set aside, not deleted; existing rounds scored again against the new targets)",
+ "style": "photoreal",
+ "targets": {
+  "terrain-flat-terrain": {
+   "name": "Flat terrain",
+   "category": "terrain",
+   "status": "active",
+   "staged": "staged/terrain-flat-terrain.png",
+   "sha256": "e87e8c394b082ba5064ba214184c8880858264757afda4ede39ff5490a25bab4",
+   "bytes": 3262517,
+   "width": 1651,
+   "height": 953,
+   "format": "png",
+   "render_size": "1536x886",
+   "generator": "OpenAI (ChatGPT image)",
+   "made": "2026-11-14",
+   "prompt": "Player-camera photo of Flat terrain (Terrain and landforms): a wide, level expanse of open ground running flat to a straight, distant horizon with no hills: fine short turf over gently uneven, lumpy ground, with patches of drier, yellowed grass and a few worn patches of bare brown soil; at the player's feet single blades, tufts and the soil between them are readable; in the middle distance the patches blend into a mottled green and straw texture; far away the ground is one even band under a clear, hazy sky; nothing stands on it, the open ground runs bare and unbroken to the horizon. Camera at a standing player's eye height (1.7 m) on the ground, tilted down about 9 degrees, 60 degree horizontal field of view, horizon high in the frame, about 74% up from the bottom. Mid-morning sun from one side, a light haze in the distance. Natural light, everything at game scale and in its place in the world; no studio, no backdrop, no object on a table, no frame, no people, no text. Photoreal reference for a 3D game's procedural environment, as the player sees it.",
+   "looked_at": "2026-11-14, first try kept: a wide, level expanse of fine turf with dry yellowed patches and worn bare soil, single blades and tufts readable at the bottom edge, one even band far off; a straight, hazy horizon about 74% up the frame (measured), so the camera looks a little down (about 9 degrees); nothing standing on the ground, no people or text; photoreal.",
+   "old": {
+    "catalogue": "apps/material-view/assets/proc-refs/terrain-flat-terrain.jpg",
+    "sha256": "004d422df0df30fc95d77e59f4449522de7b300bea960818c0ac091fb60b27c8",
+    "lock": "fe488f60737cecc42aa872175eafa375bfd29f4f4c7a291035c08465e37da953",
+    "lock_note": "the website locks the picture as committed in 814d95a9; the catalogue's copy was re-encoded smaller since (51ba211d) for the Material library's 10 MB cap: the same picture, other bytes",
+    "shows": "a studio still: a square tile of grass and dry patches lying on a grey studio floor, seen from above at three-quarters"
+   },
+   "after": {
+    "references_note": "Flat terrain as a standing player sees it (reference class scene): a wide, level expanse of fine short turf over gently uneven ground with drier yellowed patches and worn bare soil, readable blades and tufts at the player's feet, flattening into one even band toward a straight horizon about 74% up the frame (eye height 1.7 m, tilted down about 9 degrees, 60 degree field of view); nothing stands on it; mid-morning sun, light haze. Made on 2026-11-14 from the class words (OpenAI ChatGPT image) and locked on Evani.app the same way; it replaced the studio still of a grass tile on a grey floor (kept in tools/procedural/audit/scene_targets_2026_11_14/superseded/). Scores before the swap were against that picture: the tab re-scores those rounds against this one.",
+    "reference_status": "ready (OpenAI ChatGPT image, 2026-11-14: level turf from a standing player's eye, horizon about 74% up, no studio)"
+   },
+   "superseded": "superseded/terrain-flat-terrain.jpg"
+  },
+  "water-shorelines": {
+   "name": "Shorelines",
+   "category": "water",
+   "status": "active",
+   "staged": "staged/water-shorelines.png",
+   "sha256": "ae68a9c4903c0e3e74f5391c32138b7520eeb4b27d4dbb7ea3b20e3eb33aab49",
+   "bytes": 2541698,
+   "width": 1651,
+   "height": 953,
+   "format": "png",
+   "render_size": "1536x886",
+   "generator": "OpenAI (ChatGPT image)",
+   "made": "2026-11-14",
+   "prompt": "Player-camera photo of Shorelines (Water and coastal assets): standing on a gently sloping sandy shore a few metres from the water's edge, looking out along it: dry pale sand at the player's feet with fine wind ripples, a band of darker wet sand, the surf running up the slope and breaking into a thin line of white foam where the water meets the sand, the shoreline curving gently away ahead; the shallow water clear and pale turquoise over the sand, turning deeper blue-green further out, calm open sea to a flat horizon; only sand, water and sky. Camera at a standing player's eye height (1.7 m) on the ground, tilted down about 9 degrees, 60 degree horizontal field of view, horizon high in the frame, about 74% up from the bottom. Mid-morning sun from one side, out of frame. Natural light, everything at game scale and in its place in the world; no studio, no backdrop, no object on a table, no frame, no people, no text. Photoreal reference for a 3D game's procedural environment, as the player sees it.",
+   "looked_at": "2026-11-14, first try kept: a gently sloping sand beach from a standing player a few metres from the water, dry rippled sand at the feet, a band of dark wet sand, small waves breaking into a line of white foam, clear turquoise shallows turning deeper blue, calm sea to a flat horizon about 74% up the frame (measured); the shore curving away on the left; only sand, water and sky, no people or text; photoreal.",
+   "old": {
+    "catalogue": "apps/material-view/assets/proc-refs/water-shorelines.jpg",
+    "sha256": "2e6b5057ef9e8530bda290f7881eba0f647b0357b02d95c1666f76df37c46572",
+    "lock": "7c60e8b51a516abd4544ea96ae71264f16191055bf5c085deafa845d151ed4ca",
+    "lock_note": "the website locks the picture as committed in de0dddb2; the catalogue's copy was re-encoded smaller since (5220049e) for the Material library's 10 MB cap: the same picture, other bytes",
+    "shows": "a studio still: a cut block of coast (a sandy cove with rocks, grassy dunes and clear water) standing on a grey studio floor like a diorama"
+   },
+   "after": {
+    "references_note": "Shorelines as a standing player sees them (reference class scene): a gently sloping sand beach a few metres from the water's edge, dry rippled sand at the feet, a band of dark wet sand, small waves breaking into a thin line of white foam, clear turquoise shallows deepening to blue, calm sea to a flat horizon about 74% up the frame (eye height 1.7 m, tilted down about 9 degrees, 60 degree field of view); mid-morning sun from one side. Made on 2026-11-14 from the class words (OpenAI ChatGPT image) and locked on Evani.app the same way; it replaced the studio still of a coast diorama on a grey floor (kept in tools/procedural/audit/scene_targets_2026_11_14/superseded/). Scores before the swap were against that picture: the tab re-scores those rounds against this one."
+   },
+   "superseded": "superseded/water-shorelines.jpg"
+  },
+  "sky-volumetric-looking-clouds": {
+   "name": "Volumetric-looking clouds",
+   "category": "sky",
+   "status": "active",
+   "staged": "staged/sky-volumetric-looking-clouds.png",
+   "sha256": "37017a6ed830448b9351c5dedb8f68df5bb4a29cf18f4d4afd2dca4ac34b3890",
+   "bytes": 1633509,
+   "width": 1672,
+   "height": 941,
+   "format": "png",
+   "render_size": "1536x864",
+   "generator": "OpenAI (ChatGPT image)",
+   "made": "2026-11-14",
+   "prompt": "Photoreal render of Volumetric-looking clouds (Sky, weather and atmosphere) shown alone on neutral staging: flat, featureless mid-grey ground along the bottom seventh of the frame, with plain matte grey boxes and pillars on it for scale: a near pair of 1 m cubes about 23 m away, left and right of centre; a middle pair of 8 m pillars about 180 m away; and a far line of thin 40 m pillars about 2 km out along the horizon. Above them towering cumulus clouds stand in a clear blue sky: one large heap rising behind the far pillars right of centre, its sunlit domed, cauliflower tops bright white high in the frame, its sides softly shaded, its flat, level base grey, low above the horizon; smaller cumulus recede to the horizon on the same base height, shrinking and crowding together, all far above the tallest pillars. Camera at a standing player's eye height (1.7 m), tilted up about 17 degrees, 75 degree horizontal field of view, horizon low in the frame, about 14% up from the bottom. Mid-afternoon, the sun behind and to one side of the camera. The staging is only plain matte mid-grey blocks and pillars on flat, featureless mid-grey ground, all one untextured material, so that nothing in the picture changes from near to far except the volumetric-looking clouds; no grass, no plants, no trees, no hedges, no hills, no rocks, no buildings, no water, no people, no text. Photoreal reference for a 3D game's procedural volumetric-looking clouds, on neutral attribute staging.",
+   "looked_at": "2026-11-14, first of three tries kept: the fogstage staging (flat grey ground, two 1 m cubes left and right of centre, two 8 m pillars, a thin line of far pillars on the horizon) under a clear blue sky with one large cumulus heap right of centre (bright domed tops, shaded sides, a flat grey base low over the horizon) and smaller cumulus shrinking toward the horizon; horizon about 14% up the frame (measured), so the camera is tilted up about 17 degrees; no terrain, plants, buildings, people or text. Tries 2 and 3 put the horizon nearer the dev scene's 17% but shrank (2) or blew up (3) the blocks; the best of three is 1.4 degrees flatter than the dev scene's camera (kit.proc_field.fogstage subject 4 tilts up 15.96 degrees).",
+   "old": {
+    "catalogue": "apps/material-view/assets/proc-refs/sky-volumetric-looking-clouds.jpg",
+    "sha256": "0384fea10808044bc3b13cb7a2ec038fd0ee56d43c6a2bd9b0536f71c59634ed",
+    "shows": "a studio still: one lone cumulus cloud floating on a plain grey studio backdrop, no ground, no horizon, no scale"
+   },
+   "after": {
+    "references_note": "Volumetric-looking clouds alone on the neutral air-effect staging (the dev scene fogstage, subject 4): flat grey ground along the bottom seventh, two 1 m cubes about 23 m away, two 8 m pillars about 180 m away and a thin line of 40 m pillars along the horizon, under a clear blue sky with one large cumulus heap right of centre (sunlit domed tops, shaded sides, a flat grey base low over the horizon) and smaller cumulus shrinking toward the horizon; eye height 1.7 m, tilted up about 17 degrees, 75 degree field of view, horizon about 14% up. Made on 2026-11-14 from the class words (OpenAI ChatGPT image) and locked on Evani.app the same way; it replaced the studio still of a lone cloud on grey (kept in tools/procedural/audit/scene_targets_2026_11_14/superseded/). Scores before the swap were against that picture: the tab re-scores those rounds against this one."
+   },
+   "superseded": "superseded/sky-volumetric-looking-clouds.jpg"
+  }
+ }
+}

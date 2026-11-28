@@ -23,13 +23,6 @@ pub static GRAPH: Graph = Graph {
             ],
         },
         Node {
-            id: "planned:cave-floor",
-            edges: &[
-                Edge { block: "material:ground.soil.packed", kind: Kind::Base(Join::Surface) },
-                Edge { block: "rocks-small-stones", kind: Kind::Scatter(Scatter { density: 0.4, scale: [0.6, 1.4], lod: 25.0, impostor: 0.0, slope: [0.0, 90.0], height: [0.0, 1.0], avoid_water: true }) },
-            ],
-        },
-        Node {
             id: "planned:dry-wash",
             edges: &[
                 Edge { block: "material:ground.sand.desert", kind: Kind::Base(Join::Surface) },
@@ -88,26 +81,8 @@ pub static GRAPH: Graph = Graph {
         Node {
             id: "planned:turf",
             edges: &[
-                Edge { block: "vegetation-short-grass", kind: Kind::Scatter(Scatter { density: 4.0, scale: [0.8, 1.2], lod: 40.0, impostor: 0.0, slope: [0.0, 40.0], height: [0.0, 1.0], avoid_water: true }) },
+                Edge { block: "vegetation-short-grass", kind: Kind::Scatter(Scatter { density: 4.0, scale: [0.8, 1.0], lod: 40.0, impostor: 0.0, slope: [0.0, 40.0], height: [0.0, 1.0], avoid_water: true }) },
                 Edge { block: "material:ground.soil.loam", kind: Kind::Base(Join::Surface) },
-            ],
-        },
-        Node {
-            id: "rocks-jagged-rock-formations",
-            edges: &[
-                Edge { block: "rocks-pebbles", kind: Kind::Base(Join::Surface) },
-            ],
-        },
-        Node {
-            id: "rocks-medium-rocks",
-            edges: &[
-                Edge { block: "rocks-pebbles", kind: Kind::Base(Join::Surface) },
-            ],
-        },
-        Node {
-            id: "rocks-rounded-river-rocks",
-            edges: &[
-                Edge { block: "rocks-pebbles", kind: Kind::Base(Join::Surface) },
             ],
         },
         Node {
@@ -130,6 +105,7 @@ pub static GRAPH: Graph = Graph {
                 Edge { block: "water-oceans", kind: Kind::Base(Join::Part) },
                 Edge { block: "water-wave-foam", kind: Kind::Base(Join::Part) },
                 Edge { block: "sky-dynamic-sky-dome", kind: Kind::Base(Join::Part) },
+                Edge { block: "sky-distance-fog", kind: Kind::Base(Join::Part) },
             ],
         },
         Node {
@@ -149,7 +125,7 @@ pub static GRAPH: Graph = Graph {
             edges: &[
                 Edge { block: "material:rock.limestone", kind: Kind::Base(Join::Surface) },
                 Edge { block: "rocks-jagged-rock-formations", kind: Kind::Scatter(Scatter { density: 0.01, scale: [0.7, 1.3], lod: 120.0, impostor: 400.0, slope: [0.0, 90.0], height: [0.0, 1.0], avoid_water: false }) },
-                Edge { block: "planned:cave-floor", kind: Kind::Layer(Layer { mask: &[Term { by: Mask::Slope, min: None, max: Some(25.0), scale: 1.0 }], blend: 1.0, falloff: 0.1, condition: None }) },
+                Edge { block: "planned:barren-ground", kind: Kind::Layer(Layer { mask: &[Term { by: Mask::Slope, min: None, max: Some(25.0), scale: 1.0 }], blend: 1.0, falloff: 0.1, condition: None }) },
             ],
         },
         Node {
@@ -158,6 +134,7 @@ pub static GRAPH: Graph = Graph {
                 Edge { block: "rocks-rock-walls", kind: Kind::Base(Join::Merge) },
                 Edge { block: "rocks-scree-slopes", kind: Kind::Base(Join::Part) },
                 Edge { block: "sky-dynamic-sky-dome", kind: Kind::Base(Join::Part) },
+                Edge { block: "sky-distance-fog", kind: Kind::Base(Join::Part) },
             ],
         },
         Node {
@@ -165,6 +142,7 @@ pub static GRAPH: Graph = Graph {
             edges: &[
                 Edge { block: "planned:barren-ground", kind: Kind::Base(Join::Merge) },
                 Edge { block: "sky-dynamic-sky-dome", kind: Kind::Base(Join::Part) },
+                Edge { block: "sky-distance-fog", kind: Kind::Base(Join::Part) },
             ],
         },
         Node {
@@ -221,6 +199,7 @@ pub static GRAPH: Graph = Graph {
                 Edge { block: "water-streams", kind: Kind::Base(Join::Part) },
                 Edge { block: "vegetation-shrubs", kind: Kind::Scatter(Scatter { density: 0.05, scale: [0.7, 1.3], lod: 60.0, impostor: 250.0, slope: [0.0, 40.0], height: [0.0, 1.0], avoid_water: true }) },
                 Edge { block: "sky-dynamic-sky-dome", kind: Kind::Base(Join::Part) },
+                Edge { block: "sky-distance-fog", kind: Kind::Base(Join::Part) },
             ],
         },
         Node {
@@ -228,6 +207,8 @@ pub static GRAPH: Graph = Graph {
             edges: &[
                 Edge { block: "planned:turf", kind: Kind::Base(Join::Merge) },
                 Edge { block: "planned:stony-scar", kind: Kind::Layer(Layer { mask: &[Term { by: Mask::Slope, min: Some(30.0), max: None, scale: 1.0 }], blend: 1.0, falloff: 0.1, condition: None }) },
+                Edge { block: "trees-hedgerows", kind: Kind::Scatter(Scatter { density: 0.002, scale: [0.9, 1.1], lod: 120.0, impostor: 500.0, slope: [0.0, 20.0], height: [0.0, 1.0], avoid_water: true }) },
+                Edge { block: "trees-oak-trees", kind: Kind::Scatter(Scatter { density: 0.002, scale: [0.8, 1.2], lod: 120.0, impostor: 600.0, slope: [0.0, 30.0], height: [0.0, 1.0], avoid_water: true }) },
                 Edge { block: "sky-dynamic-sky-dome", kind: Kind::Base(Join::Part) },
                 Edge { block: "sky-distance-fog", kind: Kind::Base(Join::Part) },
             ],
@@ -310,6 +291,7 @@ pub static GRAPH: Graph = Graph {
                 Edge { block: "planned:lakeshore", kind: Kind::Base(Join::Merge) },
                 Edge { block: "vegetation-reeds", kind: Kind::Scatter(Scatter { density: 1.0, scale: [0.8, 1.2], lod: 40.0, impostor: 0.0, slope: [0.0, 90.0], height: [0.0, 0.2], avoid_water: false }) },
                 Edge { block: "sky-dynamic-sky-dome", kind: Kind::Base(Join::Part) },
+                Edge { block: "sky-distance-fog", kind: Kind::Base(Join::Part) },
             ],
         },
         Node {
@@ -319,6 +301,7 @@ pub static GRAPH: Graph = Graph {
                 Edge { block: "water-wave-foam", kind: Kind::Base(Join::Part) },
                 Edge { block: "planned:riverbank", kind: Kind::Base(Join::Merge) },
                 Edge { block: "sky-dynamic-sky-dome", kind: Kind::Base(Join::Part) },
+                Edge { block: "sky-distance-fog", kind: Kind::Base(Join::Part) },
             ],
         },
         Node {
@@ -343,6 +326,7 @@ pub static GRAPH: Graph = Graph {
                 Edge { block: "rocks-pebbles", kind: Kind::Scatter(Scatter { density: 0.4, scale: [0.6, 1.4], lod: 25.0, impostor: 0.0, slope: [0.0, 90.0], height: [0.0, 1.0], avoid_water: true }) },
                 Edge { block: "water-wave-foam", kind: Kind::Base(Join::Part) },
                 Edge { block: "sky-dynamic-sky-dome", kind: Kind::Base(Join::Part) },
+                Edge { block: "sky-distance-fog", kind: Kind::Base(Join::Part) },
             ],
         },
         Node {
@@ -351,6 +335,7 @@ pub static GRAPH: Graph = Graph {
                 Edge { block: "planned:riverbank", kind: Kind::Base(Join::Merge) },
                 Edge { block: "rocks-rounded-river-rocks", kind: Kind::Scatter(Scatter { density: 0.1, scale: [0.6, 1.3], lod: 60.0, impostor: 0.0, slope: [0.0, 90.0], height: [0.0, 1.0], avoid_water: false }) },
                 Edge { block: "sky-dynamic-sky-dome", kind: Kind::Base(Join::Part) },
+                Edge { block: "sky-distance-fog", kind: Kind::Base(Join::Part) },
             ],
         },
         Node {
@@ -359,6 +344,7 @@ pub static GRAPH: Graph = Graph {
                 Edge { block: "rocks-medium-rocks", kind: Kind::Scatter(Scatter { density: 0.02, scale: [0.7, 1.4], lod: 80.0, impostor: 250.0, slope: [0.0, 45.0], height: [0.0, 1.0], avoid_water: false }) },
                 Edge { block: "material:ground.mud.tidal", kind: Kind::Layer(Layer { mask: &[Term { by: Mask::Height, min: None, max: Some(0.3), scale: 1.0 }], blend: 1.0, falloff: 0.1, condition: Some("mud") }) },
                 Edge { block: "sky-dynamic-sky-dome", kind: Kind::Base(Join::Part) },
+                Edge { block: "sky-distance-fog", kind: Kind::Base(Join::Part) },
             ],
         },
         Node {
@@ -367,6 +353,8 @@ pub static GRAPH: Graph = Graph {
                 Edge { block: "rocks-rock-walls", kind: Kind::Base(Join::Merge) },
                 Edge { block: "effects-water-splashes", kind: Kind::Base(Join::Part) },
                 Edge { block: "rocks-rounded-river-rocks", kind: Kind::Scatter(Scatter { density: 0.1, scale: [0.6, 1.3], lod: 60.0, impostor: 0.0, slope: [0.0, 90.0], height: [0.0, 1.0], avoid_water: false }) },
+                Edge { block: "sky-dynamic-sky-dome", kind: Kind::Base(Join::Part) },
+                Edge { block: "sky-distance-fog", kind: Kind::Base(Join::Part) },
             ],
         },
     ],

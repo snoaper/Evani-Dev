@@ -13,6 +13,21 @@
 //!
 //! `kit.proc_field.loam_view`: 0 the reference's view, 1 a close-up of the
 //! clods on the lower left slope, 2 low along the floor at the heap's foot.
+//!
+//! Evani.commons, photoreal (column 69, 2026-11-24): the item's locked
+//! reference is a broad, low pile of near-black loam seen from about 11
+//! degrees up through a long lens in a 16:9 frame, its long end turned away
+//! on the right, a soft key low from the left that leaves the right flank in
+//! shade, on a warm mid-grey sweep (backdrop about 121, the floor 132 to 141
+//! in front). The heap's turn, the view and the light follow it, and the
+//! backdrop is a param of its own (`kit.proc_field.loam_back`).
+//!
+//! `kit.proc_field.loam_voxel` 1 (column 83, the Voxel style): the library's
+//! voxel block of dark loam (`soil::voxel::block`) instead, under its own
+//! reference's camera (a three-quarter view from about 30 degrees up, the
+//! block filling most of a square frame), a soft key from the upper left and
+//! a plain neutral grey backdrop and floor. Views 1 and 2 are then a
+//! close-up of the top's front corner and one low along a cut side.
 
 use evani_core::camera::CameraPose;
 use evani_core::ecs::World;
@@ -36,35 +51,61 @@ pub struct Loam {
     sun_el: F32Param,
     soft: F32Param,
     floor: Vec3Param,
+    back: Vec3Param,
     contact: F32Param,
     light: F32Param,
     fill: F32Param,
+    voxel: F32Param,
     /// The view the scene was last set up for (NaN: not yet).
     set_for: f32,
     /// The heap's model once built.
     model: Option<ModelId>,
+    /// The voxel block's model once built.
+    vmodel: Option<ModelId>,
 }
 
-/// The floor's colour by default (drawn at twice it): the reference's light
-/// neutral grey.
-const FLOOR: [f32; 3] = [0.452, 0.466, 0.52];
+/// The floor's colour by default (drawn at twice it): the reference's warm
+/// mid grey, lighter towards the camera than the backdrop.
+const FLOOR: [f32; 3] = [0.276, 0.262, 0.26];
+/// The backdrop's colour (linear, before the exposure): the reference's warm
+/// mid grey (about 124, 120, 118 as drawn).
+const BACK: [f32; 3] = [0.502, 0.469, 0.451];
 /// The reference view: heading (degrees from +z towards +x), the heap's
-/// turn (degrees), aim height (m), elevation (degrees), distance (m),
-/// vertical field of view (degrees: a long lens).
+/// turn (degrees: its long end away on the right), aim height (m),
+/// elevation (degrees), distance (m), vertical field of view (degrees: a
+/// long lens).
 const YAW: f32 = 0.0;
-const TURN: f32 = 0.0;
-const AIM: f32 = 0.085;
-const EL: f32 = 24.0;
-const DIST: f32 = 3.5;
+const TURN: f32 = 20.0;
+const AIM: f32 = 0.11;
+const EL: f32 = 12.0;
+const DIST: f32 = 3.05;
 const FOV: f32 = 12.8;
 /// The key light's heading off the camera's (degrees; negative from the
 /// left) and elevation, its size (degrees) and strength, and the fill.
-const SUN: f32 = -72.0;
-const SUN_EL: f32 = 45.0;
+const SUN: f32 = -85.0;
+const SUN_EL: f32 = 18.0;
 const SOFT: f32 = 9.0;
-const LIGHT: f32 = 2.15;
-const FILL: f32 = 0.37;
+const LIGHT: f32 = 3.85;
+const FILL: f32 = 0.8;
 const CONTACT: f32 = 0.5;
+
+/// The voxel block's reference view (column 83): heading, aim height (m),
+/// elevation (degrees), distance (m), field of view (degrees), the key's
+/// heading off the camera's and elevation, its size, strength and the fill,
+/// and the studio's neutral grey (floor colour, drawn at twice it, and the
+/// backdrop).
+const V_YAW: f32 = 36.0;
+const V_AIM: f32 = 0.33;
+const V_EL: f32 = 33.0;
+const V_DIST: f32 = 3.65;
+const V_FOV: f32 = 19.0;
+const V_SUN: f32 = -28.0;
+const V_SUN_EL: f32 = 62.0;
+const V_SOFT: f32 = 12.0;
+const V_LIGHT: f32 = 2.3;
+const V_FILL: f32 = 0.8;
+const V_FLOOR: [f32; 3] = [0.278, 0.282, 0.292];
+const V_BACK: [f32; 3] = [0.67, 0.67, 0.67];
 
 pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     let f = |name: &str, v: f32, lo: f32, hi: f32, what: &str| ParamDef::f32(name, v).range(lo, hi).describe(what);
@@ -83,6 +124,8 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     let fill = kit.param_f32(f("kit.proc_field.loam_fill", FILL, 0.0, 2.0, "The studio's even fill light"))?;
     let contact = kit.param_f32(f("kit.proc_field.loam_contact", CONTACT, 0.0, 1.0, "How dark the floor is right under the heap's foot (soft contact; 0: none)"))?;
     let floor = kit.param_vec3(ParamDef::color("kit.proc_field.loam_floor", FLOOR).describe("The studio floor's colour under the heap"))?;
+    let back = kit.param_vec3(ParamDef::color("kit.proc_field.loam_back", BACK).describe("The studio backdrop's colour behind the heap (linear, before the exposure)"))?;
+    let voxel = kit.param_f32(f("kit.proc_field.loam_voxel", 0.0, 0.0, 1.0, "1: the Voxel style's block of dark loam (column 83) under its own reference's view; 0: the heap").step(1.0))?;
     kit.resource(Loam {
         view,
         yaw,
@@ -95,11 +138,14 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
         sun_el,
         soft,
         floor,
+        back,
         contact,
         light,
         fill,
+        voxel,
         set_for: f32::NAN,
         model: None,
+        vmodel: None,
     });
     Ok(())
 }
@@ -123,6 +169,21 @@ fn orbit(yaw: f32, el: f32, dist: f32, target: [f32; 3], fov: f32) -> CameraPose
     }
 }
 
+/// The voxel block's model: built once from the library.
+fn vmodel(world: &mut World) -> Option<ModelId> {
+    let mut g = *world.res::<Loam>();
+    if g.vmodel.is_none() {
+        let parts = soil::voxel::block(soil::voxel::CELLS, soil::voxel::SIZE, 83);
+        let surfaced: Vec<_> = parts.iter().filter_map(|p| p.surface.as_ref().map(|s| (&p.mesh, s, p.uvs.as_slice()))).collect();
+        let bytes = evani_procedural::surface::glb_given(&surfaced)?;
+        let mut models = world.try_res_mut::<Models>()?;
+        g.vmodel = Some(models.add_glb("procedural/soil-dark-loam-voxel.glb", &bytes));
+        drop(models);
+        *world.res_mut::<Loam>() = g;
+    }
+    g.vmodel
+}
+
 /// The heap's model: built once from the library and handed to the models.
 fn model(world: &mut World) -> Option<ModelId> {
     let mut g = *world.res::<Loam>();
@@ -140,29 +201,50 @@ fn model(world: &mut World) -> Option<ModelId> {
 
 pub fn draw(world: &mut World) {
     let mut g = *world.res::<Loam>();
-    let (view, yaw, turn, aim, el, dist, fov, sun, sun_el, soft, light, fill) = {
+    let (view, yaw, turn, aim, el, dist, fov, sun, sun_el, soft, light, fill, voxel, back) = {
         let reg = world.res::<ParamRegistry>();
+        let voxel = reg.f32(g.voxel) > 0.5;
+        // The voxel block keeps its own reference's view while the heap's
+        // params stay at their defaults.
+        let pick = |p: F32Param, d: f32, v: f32| {
+            let x = reg.f32(p);
+            if voxel && x == d { v } else { x }
+        };
         (
             reg.f32(g.view).round().clamp(0.0, 2.0),
-            reg.f32(g.yaw),
-            reg.f32(g.turn),
-            reg.f32(g.aim),
-            reg.f32(g.el),
-            reg.f32(g.dist),
-            reg.f32(g.fov),
-            reg.f32(g.sun),
-            reg.f32(g.sun_el),
-            reg.f32(g.soft),
-            reg.f32(g.light),
-            reg.f32(g.fill),
+            pick(g.yaw, YAW, V_YAW),
+            // The voxel block keeps its own reference's square-on turn.
+            pick(g.turn, TURN, 0.0),
+            pick(g.aim, AIM, V_AIM),
+            pick(g.el, EL, V_EL),
+            pick(g.dist, DIST, V_DIST),
+            pick(g.fov, FOV, V_FOV),
+            pick(g.sun, SUN, V_SUN),
+            pick(g.sun_el, SUN_EL, V_SUN_EL),
+            pick(g.soft, SOFT, V_SOFT),
+            pick(g.light, LIGHT, V_LIGHT),
+            pick(g.fill, FILL, V_FILL),
+            voxel,
+            reg.vec3(g.back),
         )
     };
-    let cam = match view as u32 {
-        1 => orbit(yaw - 24.0, 24.0, 1.1, [-0.2, 0.09, 0.2], 16.0),
-        2 => orbit(yaw + 20.0, 6.0, 1.3, [0.12, 0.05, 0.3], 18.0),
+    let cam = match (view as u32, voxel) {
+        (1, true) => orbit(yaw, 32.0, 1.6, [0.2, 0.62, 0.2], 18.0),
+        (2, true) => orbit(yaw - 12.0, 8.0, 2.2, [-0.1, 0.36, 0.0], 18.0),
+        (1, false) => orbit(yaw - 24.0, 24.0, 1.1, [-0.2, 0.09, 0.2], 16.0),
+        (2, false) => orbit(yaw + 20.0, 6.0, 1.3, [0.12, 0.05, 0.3], 18.0),
         _ => orbit(yaw, el, dist, [0.0, aim, 0.0], fov),
     };
-    let key = view * 1000.0 + sun + sun_el * 0.0031 + soft * 0.37 + light * 7.7 + fill * 3.3 + dist * 0.001 + yaw * 0.013;
+    let key = view * 1000.0
+        + sun
+        + sun_el * 0.0031
+        + soft * 0.37
+        + light * 7.7
+        + fill * 3.3
+        + dist * 0.001
+        + yaw * 0.013
+        + (back[0] * 1.3 + back[1] * 2.9 + back[2] * 5.1) * 0.01
+        + if voxel { 5000.0 } else { 0.0 };
     if key != g.set_for {
         let mut reg = world.res_mut::<ParamRegistry>();
         let _ = evani_procedural::studio::apply(&mut reg);
@@ -172,8 +254,11 @@ pub fn draw(world: &mut World) {
         set(&mut reg, "render.light.direction", ParamValue::Vec3([e.cos() * az.sin(), e.sin(), e.cos() * az.cos()]));
         set(&mut reg, "render.light.color", ParamValue::Color([1.0, 1.0, 1.0]));
         set(&mut reg, "render.light.intensity", ParamValue::F32(light));
-        set(&mut reg, "render.ambient", ParamValue::Color([fill, fill, fill * 1.025]));
-        set(&mut reg, "render.ao.strength", ParamValue::F32(0.9));
+        // The heap's fill a little cool, so its shade stays a neutral
+        // dark brown (a warm fill read orange in the darks).
+        let tint = if voxel { [1.0, 1.0, 1.025] } else { [0.94, 1.0, 1.12] };
+        set(&mut reg, "render.ambient", ParamValue::Color([fill * tint[0], fill * tint[1], fill * tint[2]]));
+        set(&mut reg, "render.ao.strength", ParamValue::F32(if voxel { 0.9 } else { 0.7 }));
         set(&mut reg, "render.sky.horizon", ParamValue::Color([0.8, 0.8, 0.8]));
         set(&mut reg, "render.sky.ground", ParamValue::Color([0.3, 0.3, 0.3]));
         set(&mut reg, "render.shadow_tint_strength", ParamValue::F32(0.0));
@@ -183,17 +268,17 @@ pub fn draw(world: &mut World) {
         // A crumbly soil mirrors nothing of the room.
         set(&mut reg, "render.ibl.specular", ParamValue::F32(0.0));
         set(&mut reg, "render.exposure", ParamValue::F32(0.5));
-        set(&mut reg, "render.clear_color", ParamValue::Color([0.69, 0.69, 0.7]));
+        set(&mut reg, "render.clear_color", ParamValue::Color(if voxel { V_BACK } else { back }));
         // The seamless sweep: the floor fades into the backdrop behind.
         set(&mut reg, "look.stylizedpbr.haze_near", ParamValue::F32(dist + 0.6));
         set(&mut reg, "look.stylizedpbr.haze_far", ParamValue::F32(dist + 3.0));
         // The reference's backdrop darkens a little to its corners.
-        set(&mut reg, "fx.vignette.intensity", ParamValue::F32(0.12));
+        set(&mut reg, "fx.vignette.intensity", ParamValue::F32(if voxel { 0.12 } else { 0.05 }));
         set(&mut reg, "fx.vignette.radius", ParamValue::F32(0.62));
         set(&mut reg, "fx.vignette.softness", ParamValue::F32(0.9));
         set(&mut reg, "fx.vignette.roundness", ParamValue::F32(0.6));
         // A small shadow box: the heap is under a metre across.
-        set(&mut reg, "fx.shadows.distance", ParamValue::F32(3.0));
+        set(&mut reg, "fx.shadows.distance", ParamValue::F32(if voxel { 4.0 } else { 3.0 }));
         set(&mut reg, "fx.shadows.bias", ParamValue::F32(0.0001));
         set(&mut reg, "fx.shadows.normal_offset", ParamValue::F32(0.004));
         set(&mut reg, "look.stylizedpbr.pcss_light_deg", ParamValue::F32(soft));
@@ -215,7 +300,7 @@ pub fn draw(world: &mut World) {
         g.set_for = key;
         *world.res_mut::<Loam>() = g;
     }
-    if let Some(id) = model(world)
+    if let Some(id) = if voxel { vmodel(world) } else { model(world) }
         && let Some(mut models) = world.try_res_mut::<Models>()
     {
         let q = evani_render::math::quat_axis_angle([0.0, 1.0, 0.0], turn.to_radians());
@@ -223,7 +308,8 @@ pub fn draw(world: &mut World) {
     }
     let (rgb, contact) = {
         let reg = world.res::<ParamRegistry>();
-        (reg.vec3(g.floor), reg.f32(g.contact))
+        let rgb = reg.vec3(g.floor);
+        (if voxel && rgb == FLOOR { V_FLOOR } else { rgb }, if voxel { 0.0 } else { reg.f32(g.contact) })
     };
     let floor = RenderWorld::material(&world.res::<LookData>(), "stone");
     let mut rw = world.res_mut::<RenderWorld>();

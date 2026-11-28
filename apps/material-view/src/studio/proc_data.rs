@@ -357,6 +357,12 @@ pub struct ProcLib {
     /// The procedural library's categories (id, name), in its order; empty
     /// when the viewer is built without the library.
     pub categories: Vec<(String, String)>,
+    /// Library items whose camera fit isn't worked out yet (item id -> the
+    /// presets that take it): [`ProcLib::fit`] builds the asset once, when
+    /// it is first opened, never all of them at start (2026-11-18: building
+    /// every asset to frame it, the procedural people above all, held the
+    /// library page's first frame for about 80 s).
+    pub unfitted: std::collections::BTreeMap<String, Vec<usize>>,
 }
 
 fn s(v: &Value, k: &str) -> String {
@@ -491,7 +497,7 @@ impl ProcLib {
             }
             items.push(it);
         }
-        Ok(ProcLib { items, categories: Vec::new() })
+        Ok(ProcLib { items, categories: Vec::new(), unfitted: Default::default() })
     }
 
     /// Add the procedural library (evani-procedural-lib's registry): its
@@ -500,7 +506,7 @@ impl ProcLib {
     /// staged on the floor with a camera that fits its default size.
     #[cfg(feature = "procedural")]
     pub fn add_library(&mut self, r: &evani_procedural_lib::base::Registry) {
-        use evani_procedural_lib::base::{Path, REALISM, Registry, Values};
+        use evani_procedural_lib::base::Path;
         self.categories = r.categories().iter().map(|c| (c.id.to_string(), c.name.to_string())).collect();
         for it in &mut self.items {
             match it.asset.as_deref().and_then(|f| r.get(f)) {
@@ -517,8 +523,9 @@ impl ProcLib {
             if self.items.iter().any(|i| i.ready && i.asset.as_deref() == Some(f.as_str())) {
                 continue;
             }
-            let specs = Registry::specs(a);
-            let fit = a.generate(&Values::defaults(&specs), 1, REALISM).bounds().map(|(lo, hi)| view_bounds(lo, hi)).map(|(lo, hi)| library_cam_for(&f, lo, hi));
+            // The camera fit needs the asset built: left to `fit`, on open.
+            let fit = None;
+            let mut fitted = vec![0];
             let placeholder = evani_procedural_lib::base::placeholder::is_placeholder(a);
             let built = a.info().path == Path::Cpu && !placeholder;
             let about = if placeholder {
@@ -542,14 +549,13 @@ impl ProcLib {
                 }
             }
             // Round 8: a realism asset's close-up under a grazing sun, right
-            // after its default (real relief: the reviewer sees depth).
-            if let (Some(c), Some((lo, hi))) = (fit, REALISM_FRAMING.iter().any(|r| r.0 == f).then(|| a.generate(&Values::defaults(&specs), 1, REALISM).bounds().map(|(lo, hi)| view_bounds(lo, hi))).flatten()) {
-                presets.insert(1, Preset { id: "close-up".into(), name: "Close-up".into(), params: vec![("sky.sun_elevation".into(), Value::from(GRAZING_SUN))], stage: stage(Some(close_cam(lo, hi, c))) });
-            }
+            // after its default (real relief: the reviewer sees depth): added
+            // by `fit` with the fit it needs.
             // A landform's live rock, grass and snow mix (Chris, 2026-11-04):
             // Rocky, Grassy and Snow-capped.
             if let (Some(rk), Some(sn)) = (names.iter().find(|n| n.ends_with(".rock")), names.iter().find(|n| n.ends_with(".snow"))) {
                 for (id, name, rock, snow) in evani_procedural_lib::base::land::MIX_PRESETS {
+                    fitted.push(presets.len());
                     presets.push(Preset { id: id.into(), name: name.into(), params: vec![(rk.clone(), Value::from(rock as f64)), (sn.clone(), Value::from(snow as f64))], stage: stage(fit) });
                 }
             }
@@ -558,9 +564,11 @@ impl ProcLib {
             if let Some(cp) = names.iter().find(|n| n.ends_with(".concrete")) {
                 for (k, name) in evani_procedural_lib::base::surface::CONCRETE_PRESETS.iter().enumerate() {
                     let id = format!("concrete-{}", name.split([',', ' ']).next().unwrap_or("preset"));
+                    fitted.push(presets.len());
                     presets.push(Preset { id, name: format!("Concrete: {name}"), params: vec![(cp.clone(), Value::from(k as f64))], stage: stage(fit) });
                 }
             }
+            self.unfitted.insert(f.clone(), fitted);
             self.items.push(Item {
                 id: f.clone(),
                 name: a.info().name.to_string(),
@@ -582,6 +590,29 @@ impl ProcLib {
                 asset: Some(f),
                 stage_as: "library".into(),
             });
+        }
+    }
+
+    /// Work out library item `id`'s camera fit, the first time it opens:
+    /// build its asset at its defaults once, frame its presets on it, and
+    /// give a realism asset its close-up. Nothing for any other item.
+    #[cfg(feature = "procedural")]
+    pub fn fit(&mut self, id: &str, r: &evani_procedural_lib::base::Registry) {
+        use evani_procedural_lib::base::{REALISM, Registry, Values};
+        let Some(fitted) = self.unfitted.remove(id) else { return };
+        let Some(it) = self.items.iter_mut().find(|i| i.id == id) else { return };
+        let Some(f) = it.asset.clone() else { return };
+        let Some(a) = r.get(&f) else { return };
+        let Some((lo, hi)) = a.generate(&Values::defaults(&Registry::specs(a)), 1, REALISM).bounds().map(|(lo, hi)| view_bounds(lo, hi)) else { return };
+        let c = library_cam_for(&f, lo, hi);
+        for k in fitted {
+            if let Some(st) = it.presets.get_mut(k).and_then(|p| p.stage.as_mut()) {
+                st.camera = Some(c);
+            }
+        }
+        if REALISM_FRAMING.iter().any(|r| r.0 == f) {
+            let stage = Some(Stage { shape: Shape::Asset, depth: 0.0, bed: [0.3, 0.3, 0.3], camera: Some(close_cam(lo, hi, c)) });
+            it.presets.insert(1, Preset { id: "close-up".into(), name: "Close-up".into(), params: vec![("sky.sun_elevation".into(), Value::from(GRAZING_SUN))], stage });
         }
     }
 
@@ -776,7 +807,7 @@ mod tests {
     }
     use super::*;
 
-    /// With the procedural library built in, its 24 categories and all 357
+    /// With the procedural library built in, its 24 categories and all 362
     /// assets are in the list, each asset once, each with its switch.
     #[test]
     fn the_procedural_library_joins_with_every_category_and_asset() {
@@ -784,11 +815,11 @@ mod tests {
         lib.add_library(&evani_procedural_lib::registry());
         assert_eq!(lib.categories.len(), 24);
         let assets: Vec<&str> = lib.ready().filter_map(|i| i.asset.as_deref()).collect();
-        assert_eq!(assets.len(), 357, "every asset is listed");
+        assert_eq!(assets.len(), 362, "every asset is listed");
         let mut once = assets.clone();
         once.sort_unstable();
         once.dedup();
-        assert_eq!(once.len(), 357, "each asset once");
+        assert_eq!(once.len(), 362, "each asset once");
         for it in lib.ready().filter(|i| i.asset.is_some()) {
             assert!(it.on_param.as_deref().is_some_and(|p| p.starts_with("procedural.") && p.ends_with(".on")), "{}: its switch", it.id);
             assert!(lib.categories.iter().any(|(c, _)| *c == it.category), "{}: its category", it.id);
@@ -802,6 +833,31 @@ mod tests {
         assert_eq!(lib.item("rocks-pebbles").map(|i| i.icon.as_str()), Some("◆"), "a basic generator (batch A)");
         assert_eq!(lib.item("city-bollards").map(|i| i.icon.as_str()), Some("◆"), "a basic generator (batch B)");
         assert_eq!(lib.item("ocean").and_then(|i| i.asset.as_deref()), Some("water-oceans"), "the ocean is the library's oceans");
+    }
+
+    /// Joining the library builds no asset (it framed every one at start,
+    /// about 80 s in the library page, 2026-11-18); opening one frames it,
+    /// as before: its presets get its camera, a realism asset its close-up.
+    #[test]
+    fn the_library_frames_an_asset_only_when_it_opens() {
+        let r = evani_procedural_lib::registry();
+        let mut lib = ProcLib::load().unwrap();
+        lib.add_library(&r);
+        let cam = |lib: &ProcLib, id: &str| lib.item(id).and_then(|i| i.presets.first()).and_then(|p| p.stage).and_then(|s| s.camera);
+        assert_eq!(cam(&lib, "terrain-rolling-hills"), None, "not framed before it opens");
+        assert!(lib.unfitted.len() > 300);
+        lib.fit("terrain-rolling-hills", &r);
+        assert!(cam(&lib, "terrain-rolling-hills").is_some(), "framed once it opens");
+        assert!(!lib.unfitted.contains_key("terrain-rolling-hills"));
+        let before = lib.clone();
+        lib.fit("terrain-rolling-hills", &r);
+        assert_eq!(lib, before, "framed once only");
+        if let Some((f, ..)) = REALISM_FRAMING.iter().find(|r| lib.item(r.0).is_some()) {
+            lib.fit(f, &r);
+            let it = lib.item(f).unwrap();
+            assert_eq!(it.presets.get(1).map(|p| p.id.as_str()), Some("close-up"), "{f}");
+            assert!(it.presets.iter().filter(|p| p.id == "default" || p.id == "close-up").all(|p| p.stage.and_then(|s| s.camera).is_some()));
+        }
     }
 
     #[test]

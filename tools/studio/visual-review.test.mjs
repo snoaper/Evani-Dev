@@ -163,6 +163,24 @@ test("usable frames: the right size and real content; black, one flat colour, wh
   assert.deepEqual(pngFacts(png(10, 7)), { width: 10, height: 7, blank: false });
 });
 
+test("usable frames: a hidden-asset (subject_off) shot may be one flat colour, a normal one may not; size and black still count", () => {
+  const want = { width: 64, height: 36 };
+  // The server's asset-mask shot: the studio's flat colour is the right picture.
+  assert.equal(usable(png(64, 36, "flat"), want, { allowFlat: true }).ok, true);
+  assert.equal(usable(png(64, 36, "white"), want, { allowFlat: true }).ok, true);
+  // The same picture for a normal shot (asset visible) is still refused.
+  assert.match(usable(png(64, 36, "flat"), want).why, /blank|uniform/);
+  assert.match(usable(png(64, 36, "flat"), want, { allowFlat: false }).why, /blank|uniform/);
+  // Still checked when flat is allowed: size, black, readable.
+  assert.match(usable(png(64, 36, "flat"), { width: 128, height: 72 }, { allowFlat: true }).why, /wrong size/);
+  assert.match(usable(png(64, 36, "black"), want, { allowFlat: true }).why, /black/);
+  assert.match(usable(Buffer.from("not a png at all, not a png at all, not a png"), want, { allowFlat: true }).why, /readable/);
+  // An empty picture (no image data) is not a flat picture.
+  assert.equal(usable(Buffer.alloc(0), want, { allowFlat: true }).ok, false);
+  // A real picture is fine either way.
+  assert.equal(usable(png(64, 36), want, { allowFlat: true }).ok, true);
+});
+
 // Both checkers on the same packets, when Evani.App's checkout is on this PC (read-only use; skipped elsewhere).
 const APP = process.env.EVANI_APP_DIR || join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "claude-code-desktop"); // Evani.App checkout, if any; the test skips without it
 test("the same verdict as Evani.App's own checker", { skip: !existsSync(join(APP, "src/main/qqVisualPacketCore.ts")) && "Evani.App's checkout isn't here" }, async () => {

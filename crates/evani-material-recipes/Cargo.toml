@@ -65,6 +65,19 @@ recipe-wood = ["layout"]
 recipe-wood-layouts = ["recipe-wood"]
 recipe-bark = []
 recipe-stone = ["layout"]
+# Stone's broken piece (variant 12, the medium rocks' broken rock:
+# `shaders/rc_stone_broken.wgsl`, its own material shader and 32 KB share), a
+# part of its own (`evani.toml [materials] recipes = ["stone-broken"]`, which
+# implies `stone`; docs/materials/SHADER_BUDGET.md "Recipe pieces"). Without
+# it `shaders/rc_stone_broken_stub.wgsl` stands in: variant 12 draws plain.
+recipe-stone-broken = ["recipe-stone"]
+# Stone's foam piece (variant 13, the wave foam's: foam painted on dark water
+# over the part's own uv, `shaders/rc_stone_foam.wgsl`, its own material
+# shader and 32 KB share; Evani.commons column 143), a part of its own
+# (`evani.toml [materials] recipes = ["stone-foam"]`, which implies `stone`).
+# Without it `shaders/rc_stone_foam_stub.wgsl` stands in: variant 13 draws
+# plain water.
+recipe-stone-foam = ["recipe-stone"]
 recipe-masonry = ["layout"]
 recipe-plaster = []
 recipe-ground = []
@@ -127,6 +140,20 @@ blend = []
 # `material.recipe.blend.refraction`. evani-render's
 # `material-recipes-refract` turns it on with the copy of the opaque colour.
 refract = ["blend"]
+# Every stone piece (2026-11-25; docs/materials/SHADER_BUDGET.md "Adding a
+# piece"): `recipe-stone` and each stone piece that is a part of its own
+# (`recipe-stone-<piece>`). For VIEWER apps that must draw every library item
+# (Evani.commons' render app, the material view, the proc-field rock scenes):
+# they enable this one feature, so a new piece never needs an app's Cargo.toml
+# edited (a commons package may change only a [features] table, and this is
+# one). A game never lists it and it is in no default: a game still lists only
+# the pieces it draws (`[materials] recipes`), so its download is unchanged.
+# A new piece adds one line here; `tests/recipes.rs` fails when one is missing.
+recipe-stone-all = [
+    "recipe-stone",
+    "recipe-stone-broken",
+    "recipe-stone-foam",
+]
 
 [dependencies]
 serde_json = { workspace = true, optional = true }

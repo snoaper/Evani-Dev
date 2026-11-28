@@ -56,7 +56,7 @@ pub fn register(_r: &mut Registry) {
         });
 
     basic!(_r, "sky-volumetric-looking-clouds", "sky", "volumetric-looking-clouds", "Volumetric-looking clouds", "ground",
-        [P::num("size", 8.0, 1.0, 100.0).unit("m").describe("Cloud width (m)"), P::num("height", 6.0, 0.0, 100.0).unit("m").describe("Height of its base (m)"), P::num("tower", 0.6, 0.15, 1.2).describe("How high its tallest heap rises over the base (times its width)"), P::color("color", [0.95, 0.947, 0.942]).describe("Cloud colour")],
+        [P::num("size", 8.0, 1.0, 100.0).unit("m").describe("Cloud width (m)"), P::num("height", 6.0, 0.0, 100.0).unit("m").describe("Height of its base (m)"), P::num("tower", 0.6, 0.15, 1.2).describe("How high its tallest heap rises over the base (times its width)"), P::color("color", [0.95, 0.947, 0.942]).describe("Cloud colour"), P::num("voxel", 0.0, 0.0, 0.05).describe("Voxel style: the cubes' edge (times its width); over 0 the cloud is built of cubes on one grid (0: the soft volume)"), P::num("field", 0.0, 0.0, 1.0).describe("Voxel style: how much of the sky round it holds smaller cumulus on the same base, out to the horizon (0: none)"), P::num("field_size", 1.0, 0.3, 3.0).describe("Voxel style: the field's clouds' size (times its base height)")],
         |v: &Values, s: u32| {
             // A cumulus (crate::clouds): heaps, the tallest to one side, on a
             // flat base. Games draw it as a ray-marched volume (the procedural
@@ -73,15 +73,24 @@ pub fn register(_r: &mut Registry) {
             Output::Mesh(m)
         });
 
-    basic!(_r, "sky-distance-fog", "sky", "distance-fog", "Distance fog", "ground",
-        [P::num("visibility", crate::fog::VISIBILITY, 5.0, 2000.0).unit("m").describe("How far you can see along the ground before things are nearly lost in the fog (m)"), P::num("start", crate::fog::START, 0.0, 200.0).unit("m").describe("The clear air round the viewer before the fog begins (m)"), P::num("height", crate::fog::HEIGHT, 0.5, 200.0).unit("m").describe("How deep the thicker ground layer is: the fog thins by e every this many metres up (m)"), P::color("color", crate::fog::COLOR).describe("Fog colour (high up; it is a little darker along the horizon)")],
-        |v: &Values, _s: u32| {
-            // The fog is a depth-based height fog (crate::fog): the procedural
-            // module hosts crate::fog::DistanceFog, a full-screen pass that
-            // fades everything by its distance and height. This mesh is only
-            // the fog bank's bounds, for a host without the pass.
-            Output::Mesh(crate::fog::bank(v.f("visibility"), v.f("start"), v.f("height")))
-        });
+    // The fog lists Realism and Voxel (its look per style is a param recipe,
+    // crate::fog::recipe; the CPU output, its bounds, is the same).
+    #[cfg(feature = "sky-distance-fog")]
+    {
+        const PARAMS: &[evani_procedural::ParamSpec] = &[P::num("visibility", crate::fog::VISIBILITY, 5.0, 2000.0).unit("m").describe("How far you can see along the ground before things are nearly lost in the fog (m)"), P::num("start", crate::fog::START, 0.0, 200.0).unit("m").describe("The clear air round the viewer before the fog begins (m)"), P::num("height", crate::fog::HEIGHT, 0.5, 200.0).unit("m").describe("How deep the thicker ground layer is: the fog thins by e every this many metres up (m)"), P::color("color", crate::fog::COLOR).describe("Fog colour (high up; it is a little darker along the horizon)")];
+        let fog = evani_procedural::FnAsset {
+            info: evani_procedural::AssetInfo::cpu("sky", "distance-fog", "Distance fog").material("ground"),
+            params: PARAMS,
+            make: |v: &Values, _s: u32| {
+                // The fog is a depth-based height fog (crate::fog): the procedural
+                // module hosts crate::fog::DistanceFog, a full-screen pass that
+                // fades everything by its distance and height. This mesh is only
+                // the fog bank's bounds, for a host without the pass.
+                Output::Mesh(crate::fog::bank(v.f("visibility"), v.f("start"), v.f("height")))
+            },
+        };
+        _r.add(Box::new(crate::fog::Styled(fog, crate::fog::STYLES)));
+    }
 
     basic!(_r, "sky-ground-mist", "sky", "ground-mist", "Ground mist", "ground",
         [AREA, P::num("puffs", 40.0, 4.0, 200.0).step(1.0).describe("Wisps"), P::color("color", [0.82, 0.84, 0.86]).describe("Mist colour")],

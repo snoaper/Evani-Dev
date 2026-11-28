@@ -39,26 +39,12 @@ pub fn register(_r: &mut Registry) {
          P::color("color", crate::oak::LEAVES).describe("Leaf colour"), P::color("bark", crate::oak::BARK).describe("Bark colour")],
         crate::oak::make);
 
+    // Photoreal, built from its blocks (Evani.commons column 98): crate::pine.
     basic!(_r, "trees-pine-trees", "trees", "pine-trees", "Pine trees", "grass",
-        [P::num("height", 9.0, 1.0, 50.0).unit("m").describe("Tree height (m)"), P::num("tiers", 6.0, 2.0, 14.0).step(1.0).describe("Tiers of boughs"), P::color("color", [0.05, 0.16, 0.06]).describe("Needle colour"), P::color("bark", [0.18, 0.11, 0.07]).describe("Bark colour")],
-        |v: &Values, s: u32| {
-            let (h, n) = (v.f("height"), v.f("tiers") as u32);
-            let (wood, _) = sh::trunk(h * 0.95, h * 0.035, h * 0.01, h * 0.01, s, 8);
-            let mut needles = geo::Mesh::default();
-            for i in 0..n {
-                let t = i as f32 / n as f32;
-                let (r, y) = (h * 0.22 * (1.0 - t * 0.85), h * (0.25 + 0.7 * t));
-                let mut c = sh::frustum(r, 0.0, h * 0.24, 12);
-                // Drooping, uneven bough edges.
-                for vx in &mut c.vertices {
-                    let a = vx[2].atan2(vx[0]);
-                    vx[1] -= 0.08 * r * (1.0 + (a * 7.0 + i as f32).sin()) * ((vx[0] * vx[0] + vx[2] * vx[2]).sqrt() / r.max(1e-3));
-                }
-                geo::smooth_normals(&mut c);
-                geo::merge(&mut needles, &sh::place(&c, 1.0, sh::rnd(s, i, 1) * sh::TAU, 0.0, [0.0, y, 0.0]));
-            }
-            Output::Parts(vec![Part::new(wood, v.color("bark")).material("ground"), Part::new(needles, v.color("color"))])
-        });
+        [P::num("height", 14.0, 2.0, 50.0).unit("m").describe("The tallest tree's height (m)"),
+         P::num("spread", 1.0, 0.5, 1.6).describe("Crown width, over the usual"),
+         P::num("grove", 3.0, 1.0, 3.0).step(1.0).describe("Pines in the group (the extra, smaller ones stand behind the first, seen from +z)")],
+        crate::pine::make);
 
     basic!(_r, "trees-birch-trees", "trees", "birch-trees", "Birch trees", "grass",
         [P::num("height", 9.0, 1.0, 30.0).unit("m").describe("Tree height (m)"), P::num("lean", 0.4, 0.0, 2.0).unit("m").describe("How far the top leans (m)"), P::color("color", [0.2, 0.32, 0.06]).describe("Leaf colour"), P::color("bark", [0.72, 0.7, 0.64]).describe("Bark colour")],
@@ -255,38 +241,25 @@ pub fn register(_r: &mut Registry) {
             Output::Parts(vec![Part::new(wood, v.color("bark")).material("ground"), Part::new(leaves, v.color("color"))])
         });
 
+    // Photoreal since Evani.commons column 148 (crate::hedgerows): a row of
+    // leafy shrubs grown into one hedge, with the grass, cow parsley, herbs
+    // and stones along its foot.
     basic!(_r, "trees-hedgerows", "trees", "hedgerows", "Hedgerows", "grass",
-        [P::num("length", 8.0, 1.0, 60.0).unit("m").describe("Hedge length (m)"), P::num("height", 1.6, 0.4, 5.0).unit("m").describe("Hedge height (m)"), P::color("color", [0.08, 0.2, 0.04]).describe("Leaf colour")],
-        |v: &Values, s: u32| {
-            let (l, h) = (v.f("length"), v.f("height"));
-            let n = (l / (h * 0.6)).ceil().max(1.0) as u32;
-            let mut m = geo::Mesh::default();
-            for i in 0..n {
-                let x = -l * 0.5 + (i as f32 + 0.5) * l / n as f32;
-                geo::merge(&mut m, &sh::crown([h * 0.5, h * 0.5, h * 0.4], [x, h * 0.5, 0.0], 4, s.wrapping_add(i * 13)));
-            }
-            sh::to_ground(&mut m);
-            Output::Mesh(m)
-        });
+        [P::num("length", crate::hedgerows::LENGTH, 1.0, 60.0).unit("m").describe("Hedge length (m)"),
+         P::num("height", crate::hedgerows::HEIGHT, 0.4, 5.0).unit("m").describe("Hedge height (m)"),
+         P::num("width", crate::hedgerows::WIDTH, 0.3, 4.0).unit("m").describe("Hedge thickness (m)"),
+         P::num("undergrowth", 1.0, 0.0, 1.0).describe("Grass, cow parsley, herbs and stones along its foot (0: the hedge alone)"),
+         P::color("color", crate::hedgerows::LEAF).describe("Leaf colour"),
+         P::color("wood", crate::hedgerows::WOOD).describe("Stem colour")],
+        crate::hedgerows::make);
 
-    basic!(_r, "trees-dense-forest-clusters", "trees", "dense-forest-clusters", "Dense forest clusters", "grass",
-        [P::num("radius", 10.0, 2.0, 60.0).unit("m").describe("Radius of the cluster (m)"), P::num("trees", 24.0, 3.0, 80.0).step(1.0).describe("Trees"), P::color("color", [0.06, 0.17, 0.05]).describe("Foliage colour"), P::color("bark", BARK).describe("Bark colour")],
-        |v: &Values, s: u32| {
-            let r = v.f("radius");
-            let (mut wood, mut leaves) = (geo::Mesh::default(), geo::Mesh::default());
-            for (i, p) in sh::scatter_disc(v.f("trees") as u32, r, s).into_iter().enumerate() {
-                let i = i as u32;
-                // Taller in the middle; a mix of conifers and broadleaves.
-                let h = (r * 0.9) * sh::range(s, i, 1, 0.55, 1.0) * (1.0 - 0.35 * (p[0] * p[0] + p[1] * p[1]).sqrt() / r);
-                let (t, _) = sh::trunk(h * 0.7, h * 0.03, h * 0.015, 0.0, s.wrapping_add(i), 6);
-                geo::merge(&mut wood, &sh::place(&t, 1.0, 0.0, 0.0, [p[0], 0.0, p[1]]));
-                let crown = if i.is_multiple_of(2) {
-                    sh::place(&sh::frustum(h * 0.2, 0.0, h * 0.75, 10), 1.0, 0.0, 0.0, [p[0], h * 0.25, p[1]])
-                } else {
-                    sh::crown([h * 0.2, h * 0.25, h * 0.2], [p[0], h * 0.7, p[1]], 3, s.wrapping_add(i * 3))
-                };
-                geo::merge(&mut leaves, &crown);
-            }
-            Output::Parts(vec![Part::new(wood, v.color("bark")).material("ground"), Part::new(leaves, v.color("color"))])
-        });
+    // Photoreal, built from its block (Evani.commons column 99): the stand's
+    // needle floor, its trees the Pine trees block scattered over it by the
+    // composition (crate::forest).
+    #[cfg(feature = "trees-dense-forest-clusters")]
+    _r.add(Box::new(evani_procedural::FnAsset {
+        info: evani_procedural::AssetInfo::cpu("trees", "dense-forest-clusters", "Dense forest clusters").material("grass"),
+        params: &crate::forest::PARAMS,
+        make: crate::forest::make,
+    }));
 }

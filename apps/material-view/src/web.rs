@@ -189,6 +189,12 @@ struct State {
     sty: StyleUi,
     #[cfg(feature = "material-catalogue")]
     cat: CatUi,
+    /// The address's material (`?open=`, start.rs), opened once a few frames in.
+    #[cfg(feature = "material-catalogue")]
+    start: crate::start::Pending,
+    /// The address's material until it has stayed on screen (start.rs `Watch`).
+    #[cfg(feature = "material-catalogue")]
+    start_want: Option<crate::start::Watch>,
 }
 
 /// The library tab's state: the search and filters, and what its parts last
@@ -255,6 +261,10 @@ pub fn install(app: App) -> App {
         sty: StyleUi::default(),
         #[cfg(feature = "material-catalogue")]
         cat: CatUi::default(),
+        #[cfg(feature = "material-catalogue")]
+        start: crate::start::Pending::until_shown(crate::start::from_page().material),
+        #[cfg(feature = "material-catalogue")]
+        start_want: None,
     };
     app.with_system(
         SystemDesc::new("material_view.page", Stage::Frame, move |world: &mut World| {
@@ -342,9 +352,61 @@ fn page_frame(world: &mut World, shared: &SharedRc, st: &mut State, dom: &mut Do
     let mut cmds = Vec::new();
     let mut ui = Vec::new();
     let (split, hold) = {
+        // The row the view shows now (its catalogue id: open, on the styles
+        // scene, where the page draws it), for the start address below.
+        #[cfg(feature = "material-catalogue")]
+        let lib_now = world.try_res::<LibraryData>().map(|l| l.0.clone());
+        #[cfg(feature = "material-catalogue")]
+        let start_opened: Option<String> = world
+            .try_res::<CatalogueView>()
+            .and_then(|v| v.open)
+            .filter(|_| world.res::<Viewer>().scene == "styles")
+            .zip(lib_now.clone())
+            .and_then(|(i, l)| l.cat.rows.get(i).map(|r| r.id.clone()));
         let mut sh = shared.borrow_mut();
         // The page's requests wait (a few frames) while compare holds A, so
         // B comes back intact.
+        // The address's material (Load in Evani.dev from any project,
+        // start.rs) opens as a click on its library row would.
+        // Asked again while it isn't shown, and done only once it has stayed
+        // on screen (start.rs `Watch`; 2026-11-18: Soil, dark loam opened,
+        // then the studio leaving its first screen closed it again). A name
+        // this library can't open says so in one plain line, never a hang.
+        #[cfg(feature = "material-catalogue")]
+        {
+            if let Some(id) = st.start.tick() {
+                let row = lib_now.as_ref().and_then(|l| l.find(&id).map(|(i, r)| (l.openable(i), r.name.clone())));
+                match row {
+                    Some((true, _)) => st.start_want = Some(crate::start::Watch::new(id)),
+                    Some((false, name)) => {
+                        crate::start::show_line(&id, &crate::start::missing_line(Some(&name), &id));
+                        st.start.done();
+                    }
+                    None => {
+                        crate::start::show_line(&id, &crate::start::missing_line(None, &id));
+                        st.start.done();
+                    }
+                }
+            }
+            if let Some(mut w) = st.start_want.take() {
+                match w.step(start_opened.as_deref() == Some(w.id.as_str())) {
+                    crate::start::Step::Opened => {
+                        crate::start::mark("__evaniStartOpened", &w.id);
+                        st.start.opened();
+                    }
+                    crate::start::Step::GaveUp => {
+                        let name = lib_now.as_ref().and_then(|l| l.find(&w.id).map(|(_, r)| r.name.clone())).unwrap_or_else(|| w.id.clone());
+                        crate::start::show_line(&w.id, &crate::start::stuck_line(&name));
+                        st.start.done();
+                    }
+                    crate::start::Step::Ask => {
+                        sh.ui.push(Ui::CatOpen(w.id.clone()));
+                        st.start_want = Some(w);
+                    }
+                    crate::start::Step::Wait => st.start_want = Some(w),
+                }
+            }
+        }
         if !capturing {
             ui = std::mem::take(&mut sh.ui);
         }

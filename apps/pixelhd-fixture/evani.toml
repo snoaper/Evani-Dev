@@ -1,0 +1,15 @@
+# A test fixture, not a game: the example kit drawn in the `pixelhd` look. It
+# keeps that look covered by an engine game (the top-down action-adventure,
+# its only game before, lives in the Evani.Dev-examples repository now), so
+# `tools/evani-guide/tests/material_library.rs` still proves the look can use
+# the material library. No [playground] and no [review]: nothing to publish.
+name = "pixelhd-fixture"
+kit = "example"      # crate kits/evani-kit-example
+look = "pixelhd"     # crate looks/evani-look-pixelhd
+effects = []         # no fx module
+
+[modules]
+physics = "none"
+net = false
+xr = false
+live = true          # dev only; `--ship` builds always drop it

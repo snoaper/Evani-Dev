@@ -1,0 +1,1328 @@
+{
+ "about": "Shared cases for the decomposition rules (blocks.json `rules`): one sound mini catalogue and one broken case per rule clause. Written by tools/procedural/fixtures/make-block-rules-cases.mjs, never by hand. tools/procedural/block_rules.test.mjs and the unit test in tools/evani-guide/src/block_rules.rs both run them, so the JavaScript check and the Rust check (cargo xtask check) agree line for line. A case's patch is applied to a copy of `sound`: { doc, op: set | remove, path, value }; a path is /key/key/..., an array step is its index, and - appends. `rule` is the rule the case breaks (\"\" means it must stay clean); `expect` is every line of rules R1 to R11 the check must give, sorted. R8 (the graph's own soundness) is worded by each side, so for an R8 case only the rule id is shared.",
+ "sound": {
+  "blocks": {
+   "version": 3,
+   "scene_categories": [
+    "terrain"
+   ],
+   "atmosphere": {
+    "sky": "sky-dome",
+    "fog": "sky-fog"
+   },
+   "families": {},
+   "words": {
+    "terms": {
+     "sky-dome": [
+      "sky",
+      "skies"
+     ],
+     "sky-clouds": [
+      "cloud*"
+     ],
+     "sky-fog": [
+      "fog*",
+      "haze"
+     ],
+     "vegetation-short-grass": [
+      "grass*",
+      "blade*"
+     ],
+     "vegetation-flowers": [
+      "flower*",
+      "wildflower*"
+     ],
+     "rocks-boulders": [
+      "boulder*",
+      "rock*"
+     ],
+     "material:ground.soil": [
+      "soil"
+     ],
+     "material:rock": [
+      "rock*",
+      "limestone"
+     ],
+     "planned:turf": [
+      "turf"
+     ]
+    }
+   },
+   "landscapes": {
+    "terrain-meadow-land": {
+     "evidence": "framing",
+     "source": "test",
+     "setting": "outdoor"
+    },
+    "terrain-cave": {
+     "evidence": "framing",
+     "source": "test",
+     "setting": "enclosed"
+    }
+   },
+   "planned": {
+    "turf": {
+     "name": "Turf",
+     "note": "Short grass on soil."
+    }
+   },
+   "needs": {
+    "terrain-meadow-land": [
+     {
+      "block": "planned:turf",
+      "why": "the ground",
+      "kind": "layer",
+      "params": {
+       "mask": [
+        {
+         "by": "slope",
+         "max": 20
+        }
+       ],
+       "blend": 1,
+       "falloff": 0.1
+      }
+     },
+     {
+      "block": "rocks-boulders",
+      "why": "boulders in the grass",
+      "kind": "scatter",
+      "params": {
+       "density": 0.1,
+       "scale": [
+        0.8,
+        1.2
+       ],
+       "lod": 60,
+       "impostor": 0
+      }
+     },
+     {
+      "block": "sky-dome",
+      "why": "the sky over it",
+      "kind": "base",
+      "params": {
+       "join": "part"
+      }
+     },
+     {
+      "block": "sky-fog",
+      "why": "the far distance",
+      "kind": "base",
+      "params": {
+       "join": "part"
+      }
+     }
+    ],
+    "planned:turf": [
+     {
+      "block": "vegetation-short-grass",
+      "why": "the blades",
+      "kind": "scatter",
+      "params": {
+       "density": 0.1,
+       "scale": [
+        0.8,
+        1.2
+       ],
+       "lod": 60,
+       "impostor": 0
+      }
+     },
+     {
+      "block": "material:ground.soil",
+      "why": "the soil between them",
+      "kind": "base",
+      "params": {
+       "join": "surface"
+      }
+     }
+    ],
+    "sky-dome": [
+     {
+      "block": "sky-clouds",
+      "why": "clouds in the sky",
+      "kind": "base",
+      "params": {
+       "join": "part"
+      }
+     }
+    ],
+    "rocks-boulders": [
+     {
+      "block": "material:rock.lime",
+      "why": "its stone",
+      "kind": "base",
+      "params": {
+       "join": "surface"
+      }
+     }
+    ],
+    "terrain-cave": [
+     {
+      "block": "rocks-boulders",
+      "why": "fallen blocks",
+      "kind": "scatter",
+      "params": {
+       "density": 0.1,
+       "scale": [
+        0.8,
+        1.2
+       ],
+       "lod": 60,
+       "impostor": 0
+      }
+     },
+     {
+      "block": "material:ground.soil",
+      "why": "the floor",
+      "kind": "base",
+      "params": {
+       "join": "surface"
+      }
+     }
+    ]
+   }
+  },
+  "library": {
+   "categories": [
+    {
+     "id": "terrain",
+     "name": "Terrain",
+     "ref_class": "scene",
+     "assets": [
+      {
+       "id": "meadow-land",
+       "name": "Meadow land"
+      },
+      {
+       "id": "cave",
+       "name": "Cave"
+      }
+     ]
+    },
+    {
+     "id": "vegetation",
+     "name": "Vegetation",
+     "ref_class": "object",
+     "assets": [
+      {
+       "id": "short-grass",
+       "name": "Short grass",
+       "ref_class": "scene",
+       "staging": "alone"
+      },
+      {
+       "id": "flowers",
+       "name": "Wildflowers"
+      }
+     ]
+    },
+    {
+     "id": "rocks",
+     "name": "Rocks",
+     "ref_class": "object",
+     "assets": [
+      {
+       "id": "boulders",
+       "name": "Boulders"
+      }
+     ]
+    },
+    {
+     "id": "sky",
+     "name": "Sky",
+     "ref_class": "scene",
+     "assets": [
+      {
+       "id": "dome",
+       "name": "Sky dome",
+       "staging": "alone"
+      },
+      {
+       "id": "fog",
+       "name": "Distance fog",
+       "staging": "isolated"
+      },
+      {
+       "id": "clouds",
+       "name": "Clouds",
+       "staging": "isolated"
+      }
+     ]
+    },
+    {
+     "id": "effects",
+     "name": "Effects",
+     "ref_class": "object",
+     "assets": [
+      {
+       "id": "wind",
+       "name": "Wind",
+       "ref_class": "behaviour"
+      }
+     ]
+    }
+   ]
+  },
+  "materials": {
+   "rows": [
+    {
+     "id": "ground.soil",
+     "name": "Soil, dark loam",
+     "category": "land"
+    },
+    {
+     "id": "rock.lime",
+     "name": "Rock, limestone",
+     "category": "stone"
+    }
+   ]
+  },
+  "ref_classes": {
+   "staging": {
+    "about": "test",
+    "alone": {
+     "neutral": []
+    },
+    "isolated": {
+     "neutral": [
+      "sky",
+      "skies"
+     ]
+    }
+   },
+   "categories": {
+    "terrain": {
+     "show": "the landform filling the middle distance"
+    }
+   },
+   "assets": {
+    "terrain-meadow-land": {
+     "show": "a meadow of short grass with boulders under a sky with a few clouds, a light haze far off",
+     "view_frame": {
+      "0": {
+       "show": "the turf and its soil from the player's view"
+      }
+     }
+    },
+    "vegetation-short-grass": {
+     "staged": {
+      "kind": "cover",
+      "show": "a level field of short grass and nothing else",
+      "focus": "the short grass only: its blades",
+      "subject": "the short grass"
+     }
+    },
+    "sky-dome": {
+     "staged": {
+      "kind": "skyfield",
+      "show": "the sky with its clouds over a thin dark strip",
+      "focus": "the sky's colour",
+      "subject": "the sky"
+     }
+    },
+    "sky-fog": {
+     "staged": {
+      "show": "fog thickening over plain grey blocks under a flat pale sky",
+      "focus": "the fog only",
+      "subject": "the fog"
+     }
+    },
+    "sky-clouds": {
+     "staged": {
+      "show": "clouds in a plain sky",
+      "focus": "the clouds only",
+      "subject": "the clouds"
+     }
+    }
+   },
+   "subjects": {
+    "assets": {
+     "terrain-meadow-land": {
+      "subject": "how the turf, the boulders and the sky fit together"
+     }
+    }
+   }
+  }
+ },
+ "cases": [
+  {
+   "name": "a name that joins two things",
+   "rule": "R1",
+   "patch": [
+    {
+     "doc": "library",
+     "op": "set",
+     "path": "/categories/2/assets/0/name",
+     "value": "Boulders and gravel"
+    }
+   ],
+   "expect": [
+    "R1 Boulders and gravel (rocks-boulders): its name joins two things; one block is one subject. Split it into its parts, or, when it is a family of like things, list it in blocks.json families with the reason"
+   ]
+  },
+  {
+   "name": "a family listed with its reason is one subject",
+   "rule": "",
+   "patch": [
+    {
+     "doc": "library",
+     "op": "set",
+     "path": "/categories/2/assets/0/name",
+     "value": "Boulders and gravel"
+    },
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/families/rocks-boulders",
+     "value": "one kind of thing: loose stone of every size"
+    }
+   ],
+   "expect": []
+  },
+  {
+   "name": "a family entry for a block that is not in the trees",
+   "rule": "R1",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/families/rocks-nothing",
+     "value": "no such block"
+    }
+   ],
+   "expect": [
+    "R1 families.rocks-nothing: no such block in the trees (remove the entry)"
+   ]
+  },
+  {
+   "name": "a surface that is not a material (an order of work)",
+   "rule": "R2",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/rocks-boulders/0",
+     "value": {
+      "block": "vegetation-short-grass",
+      "why": "prove it small first",
+      "kind": "base",
+      "params": {
+       "join": "surface"
+      }
+     }
+    }
+   ],
+   "expect": [
+    "R2 Short grass (vegetation-short-grass) -> Boulders (rocks-boulders): only a catalogue material can be a surface. \"Made of the same stone as\" or \"prove it small first\" is an order of work, not a part: remove the link, or link the material both wear"
+   ]
+  },
+  {
+   "name": "the sky hung on a thing",
+   "rule": "R2",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/rocks-boulders/-",
+     "value": {
+      "block": "sky-clouds",
+      "why": "clouds behind the rock",
+      "kind": "base",
+      "params": {
+       "join": "part"
+      }
+     }
+    }
+   ],
+   "expect": [
+    "R2 Clouds (sky-clouds) -> Boulders (rocks-boulders): the sky and its weather belong to a scene, never to a thing in it: link it from the scene itself",
+    "R6 Cave (terrain-cave): an enclosed scene has no sky block, but Clouds (sky-clouds) is in its tree"
+   ]
+  },
+  {
+   "name": "a sky block made of ground",
+   "rule": "R2",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/sky-dome/-",
+     "value": {
+      "block": "rocks-boulders",
+      "why": "rocks in the sky",
+      "kind": "scatter",
+      "params": {
+       "density": 0.1,
+       "scale": [
+        0.8,
+        1.2
+       ],
+       "lod": 60,
+       "impostor": 0
+      }
+     }
+    }
+   ],
+   "expect": [
+    "R2 Boulders (rocks-boulders) -> Sky dome (sky-dome): a sky block is made of sky blocks only (no ground, plants or rock in the sky)"
+   ]
+  },
+  {
+   "name": "a scene scattered inside a scene",
+   "rule": "R2",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/terrain-meadow-land/-",
+     "value": {
+      "block": "terrain-cave",
+      "why": "caves in the meadow",
+      "kind": "scatter",
+      "params": {
+       "density": 0.1,
+       "scale": [
+        0.8,
+        1.2
+       ],
+       "lod": 60,
+       "impostor": 0
+      }
+     }
+    }
+   ],
+   "expect": [
+    "R2 Cave (terrain-cave) -> Meadow land (terrain-meadow-land): a scene inside a scene is a base (merge or part), never a scatter"
+   ]
+  },
+  {
+   "name": "a scene as a surface",
+   "rule": "R2",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/terrain-meadow-land/-",
+     "value": {
+      "block": "terrain-cave",
+      "why": "the cave as ground",
+      "kind": "base",
+      "params": {
+       "join": "surface"
+      }
+     }
+    }
+   ],
+   "expect": [
+    "R2 Cave (terrain-cave) -> Meadow land (terrain-meadow-land): a scene can't be a surface",
+    "R2 Cave (terrain-cave) -> Meadow land (terrain-meadow-land): only a catalogue material can be a surface. \"Made of the same stone as\" or \"prove it small first\" is an order of work, not a part: remove the link, or link the material both wear"
+   ]
+  },
+  {
+   "name": "a mix that is scattered",
+   "rule": "R2",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/terrain-meadow-land/0",
+     "value": {
+      "block": "planned:turf",
+      "why": "the ground",
+      "kind": "scatter",
+      "params": {
+       "density": 0.1,
+       "scale": [
+        0.8,
+        1.2
+       ],
+       "lod": 60,
+       "impostor": 0
+      }
+     }
+    }
+   ],
+   "expect": [
+    "R2 Turf (planned:turf) -> Meadow land (terrain-meadow-land): a mix is laid on its parent (a layer, or a base merge), never a scatter"
+   ]
+  },
+  {
+   "name": "a behaviour as a part",
+   "rule": "R2",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/terrain-meadow-land/-",
+     "value": {
+      "block": "effects-wind",
+      "why": "wind in the grass",
+      "kind": "base",
+      "params": {
+       "join": "part"
+      }
+     }
+    }
+   ],
+   "expect": [
+    "R2 Wind (effects-wind) -> Meadow land (terrain-meadow-land): a behaviour (wind, currents, a rig) is not a part of anything: remove the link"
+   ]
+  },
+  {
+   "name": "a material with blocks of its own",
+   "rule": "R3",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/material:ground.soil",
+     "value": [
+      {
+       "block": "rocks-boulders",
+       "why": "stones in the soil",
+       "kind": "scatter",
+       "params": {
+        "density": 0.1,
+        "scale": [
+         0.8,
+         1.2
+        ],
+        "lod": 60,
+        "impostor": 0
+       }
+      }
+     ]
+    }
+   ],
+   "expect": [
+    "R3 Soil, dark loam (material:ground.soil): a material is always a leaf and can't have blocks of its own"
+   ]
+  },
+  {
+   "name": "a mix with one part",
+   "rule": "R4",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "remove",
+     "path": "/needs/planned:turf/1"
+    }
+   ],
+   "expect": [
+    "R10 Meadow land (terrain-meadow-land): view_frame.0.show names \"soil\" (the word of Soil, dark loam), which is not this block or one of its blocks. Take it out of the wording, or add the block to its tree",
+    "R4 Turf (planned:turf): a mix has two or more parts (with one part, link that part itself)"
+   ]
+  },
+  {
+   "name": "a mix that holds a sky block",
+   "rule": "R4",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/planned:turf/-",
+     "value": {
+      "block": "sky-clouds",
+      "why": "clouds over the turf",
+      "kind": "base",
+      "params": {
+       "join": "part"
+      }
+     }
+    }
+   ],
+   "expect": [
+    "R2 Clouds (sky-clouds) -> Turf (planned:turf): the sky and its weather belong to a scene, never to a thing in it: link it from the scene itself",
+    "R4 Turf (planned:turf): a mix can't hold a sky block (Clouds (sky-clouds))"
+   ]
+  },
+  {
+   "name": "a mix that holds a scene",
+   "rule": "R4",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/planned:turf/-",
+     "value": {
+      "block": "terrain-cave",
+      "why": "a cave in the turf",
+      "kind": "base",
+      "params": {
+       "join": "part"
+      }
+     }
+    }
+   ],
+   "expect": [
+    "R4 Turf (planned:turf): a mix can't hold a scene (Cave (terrain-cave))"
+   ]
+  },
+  {
+   "name": "a mix that holds another mix",
+   "rule": "R4",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/planned/lawn",
+     "value": {
+      "name": "Lawn"
+     }
+    },
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/planned:lawn",
+     "value": [
+      {
+       "block": "planned:turf",
+       "why": "turf",
+       "kind": "layer",
+       "params": {
+        "mask": [
+         {
+          "by": "slope",
+          "max": 20
+         }
+        ],
+        "blend": 1,
+        "falloff": 0.1
+       }
+      },
+      {
+       "block": "vegetation-flowers",
+       "why": "daisies",
+       "kind": "scatter",
+       "params": {
+        "density": 0.1,
+        "scale": [
+         0.8,
+         1.2
+        ],
+        "lod": 60,
+        "impostor": 0
+       }
+      }
+     ]
+    },
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/terrain-cave/-",
+     "value": {
+      "block": "planned:lawn",
+      "why": "a lawn",
+      "kind": "layer",
+      "params": {
+       "mask": [
+        {
+         "by": "slope",
+         "max": 20
+        }
+       ],
+       "blend": 1,
+       "falloff": 0.1
+      }
+     }
+    }
+   ],
+   "expect": [
+    "R4 Lawn (planned:lawn): a mix can't hold another mix (Turf (planned:turf)): list its parts here"
+   ]
+  },
+  {
+   "name": "two mixes with the same parts",
+   "rule": "R4",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/planned/cave-floor",
+     "value": {
+      "name": "Cave floor"
+     }
+    },
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/planned:cave-floor",
+     "value": [
+      {
+       "block": "material:ground.soil",
+       "why": "the floor's soil",
+       "kind": "base",
+       "params": {
+        "join": "surface"
+       }
+      },
+      {
+       "block": "vegetation-short-grass",
+       "why": "grass at the mouth",
+       "kind": "scatter",
+       "params": {
+        "density": 0.1,
+        "scale": [
+         0.8,
+         1.2
+        ],
+        "lod": 60,
+        "impostor": 0
+       }
+      }
+     ]
+    },
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/terrain-cave/-",
+     "value": {
+      "block": "planned:cave-floor",
+      "why": "the floor",
+      "kind": "layer",
+      "params": {
+       "mask": [
+        {
+         "by": "slope",
+         "max": 20
+        }
+       ],
+       "blend": 1,
+       "falloff": 0.1
+      }
+     }
+    }
+   ],
+   "expect": [
+    "R4 Turf (planned:turf) has the same parts as Cave floor (planned:cave-floor): they are one mix. Keep one; where and how it is laid belongs on each link"
+   ]
+  },
+  {
+   "name": "a mix named like another block",
+   "rule": "R5",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/planned/turf/name",
+     "value": "Short grass"
+    }
+   ],
+   "expect": [
+    "R5 Short grass (planned:turf): its name is already vegetation-short-grass's; a block needed in several places is one shared block, so link that one"
+   ]
+  },
+  {
+   "name": "a terrain asset that is not a scene",
+   "rule": "R6",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "remove",
+     "path": "/landscapes/terrain-cave"
+    },
+    {
+     "doc": "blocks",
+     "op": "remove",
+     "path": "/needs/terrain-cave"
+    }
+   ],
+   "expect": [
+    "R6 Cave (terrain-cave): every terrain asset is a scene, so it needs its tree: add it to landscapes and needs (node tools/procedural/gen_blocks.mjs --new-scene <spec.json>)"
+   ]
+  },
+  {
+   "name": "no atmosphere named",
+   "rule": "R6",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "remove",
+     "path": "/atmosphere"
+    }
+   ],
+   "expect": [
+    "R6 blocks.json atmosphere must name the sky and the fog blocks ({ sky, fog }: two sky assets)"
+   ]
+  },
+  {
+   "name": "a scene with no setting",
+   "rule": "R6",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "remove",
+     "path": "/landscapes/terrain-cave/setting"
+    }
+   ],
+   "expect": [
+    "R6 landscapes.terrain-cave: setting must be outdoor or enclosed"
+   ]
+  },
+  {
+   "name": "a scene made of sky only",
+   "rule": "R6",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/terrain-meadow-land",
+     "value": [
+      {
+       "block": "sky-dome",
+       "why": "the sky",
+       "kind": "base",
+       "params": {
+        "join": "part"
+       }
+      },
+      {
+       "block": "sky-fog",
+       "why": "the fog",
+       "kind": "base",
+       "params": {
+        "join": "part"
+       }
+      }
+     ]
+    },
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/terrain-cave/-",
+     "value": {
+      "block": "planned:turf",
+      "why": "keeps the turf in a tree",
+      "kind": "layer",
+      "params": {
+       "mask": [
+        {
+         "by": "slope",
+         "max": 20
+        }
+       ],
+       "blend": 1,
+       "falloff": 0.1
+      }
+     }
+    }
+   ],
+   "expect": [
+    "R10 Meadow land (terrain-meadow-land): show names \"boulders\" (the word of Boulders), which is not this block or one of its blocks. Take it out of the wording, or add the block to its tree",
+    "R10 Meadow land (terrain-meadow-land): show names \"grass\" (the word of Short grass), which is not this block or one of its blocks. Take it out of the wording, or add the block to its tree",
+    "R10 Meadow land (terrain-meadow-land): subjects.assets subject names \"boulders\" (the word of Boulders), which is not this block or one of its blocks. Take it out of the wording, or add the block to its tree",
+    "R10 Meadow land (terrain-meadow-land): subjects.assets subject names \"turf\" (the word of Turf), which is not this block or one of its blocks. Take it out of the wording, or add the block to its tree",
+    "R10 Meadow land (terrain-meadow-land): view_frame.0.show names \"soil\" (the word of Soil, dark loam), which is not this block or one of its blocks. Take it out of the wording, or add the block to its tree",
+    "R10 Meadow land (terrain-meadow-land): view_frame.0.show names \"turf\" (the word of Turf), which is not this block or one of its blocks. Take it out of the wording, or add the block to its tree",
+    "R6 Meadow land (terrain-meadow-land): a scene needs at least one block of its own ground (a surface, a cover, rocks or water), not only its sky"
+   ]
+  },
+  {
+   "name": "an outdoor scene without its fog",
+   "rule": "R6",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "remove",
+     "path": "/needs/terrain-meadow-land/3"
+    }
+   ],
+   "expect": [
+    "R10 Meadow land (terrain-meadow-land): show names \"haze\" (the word of Distance fog), which is not this block or one of its blocks. Take it out of the wording, or add the block to its tree",
+    "R6 Meadow land (terrain-meadow-land): an outdoor scene links the distance fog (sky-fog) itself: every scene is flown through, so its sky and far distance are always seen"
+   ]
+  },
+  {
+   "name": "an outdoor scene whose sky is not its own part",
+   "rule": "R6",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/terrain-meadow-land/2/params/join",
+     "value": "merge"
+    }
+   ],
+   "expect": [
+    "R6 Meadow land (terrain-meadow-land): the sky dome is its own part of the scene (kind base, join part)"
+   ]
+  },
+  {
+   "name": "an enclosed scene with a sky block",
+   "rule": "R6",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/terrain-cave/-",
+     "value": {
+      "block": "sky-clouds",
+      "why": "clouds in the cave",
+      "kind": "base",
+      "params": {
+       "join": "part"
+      }
+     }
+    }
+   ],
+   "expect": [
+    "R6 Cave (terrain-cave): an enclosed scene has no sky block, but Clouds (sky-clouds) is in its tree"
+   ]
+  },
+  {
+   "name": "an orphan block",
+   "rule": "R7",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/vegetation-flowers",
+     "value": [
+      {
+       "block": "material:ground.soil",
+       "why": "its soil",
+       "kind": "base",
+       "params": {
+        "join": "surface"
+       }
+      }
+     ]
+    }
+   ],
+   "expect": [
+    "R7 Wildflowers (vegetation-flowers): no scene uses it (an orphan): link it under a scene or remove it"
+   ]
+  },
+  {
+   "name": "a scene whose picture is not the player's view",
+   "rule": "R9",
+   "patch": [
+    {
+     "doc": "library",
+     "op": "set",
+     "path": "/categories/0/assets/1/ref_class",
+     "value": "object"
+    }
+   ],
+   "expect": [
+    "R9 Cave (terrain-cave): a scene is shown from the player's view, so its reference class must be scene (it is object)"
+   ]
+  },
+  {
+   "name": "a scene on a staging",
+   "rule": "R9",
+   "patch": [
+    {
+     "doc": "library",
+     "op": "set",
+     "path": "/categories/0/assets/1/staging",
+     "value": "isolated"
+    }
+   ],
+   "expect": [
+    "R9 Cave (terrain-cave): a scene is shown whole, in its place; take its staging (isolated) off in library.json"
+   ]
+  },
+  {
+   "name": "a block inside a scene shown as a landscape",
+   "rule": "R9",
+   "patch": [
+    {
+     "doc": "library",
+     "op": "remove",
+     "path": "/categories/1/assets/0/staging"
+    }
+   ],
+   "expect": [
+    "R9 Short grass (vegetation-short-grass): a block inside a scene is shown alone, but its picture is the player's view of a whole landscape (a skyline, sky and scenery). Give it a subject-only staging: staging in library.json and its staged entry in ref_classes.json"
+   ]
+  },
+  {
+   "name": "a staged block with no staged entry",
+   "rule": "R9",
+   "patch": [
+    {
+     "doc": "ref_classes",
+     "op": "remove",
+     "path": "/assets/vegetation-short-grass"
+    }
+   ],
+   "expect": [
+    "R9 Short grass (vegetation-short-grass): a block inside a scene is shown alone, but its picture is the player's view of a whole landscape (a skyline, sky and scenery). Give it a subject-only staging: staging in library.json and its staged entry in ref_classes.json"
+   ]
+  },
+  {
+   "name": "a leaf target that names the sky",
+   "rule": "R10",
+   "patch": [
+    {
+     "doc": "ref_classes",
+     "op": "set",
+     "path": "/assets/vegetation-short-grass/staged/show",
+     "value": "a field of short grass under a blue sky with clouds"
+    }
+   ],
+   "expect": [
+    "R10 Short grass (vegetation-short-grass): staged.show names \"clouds\" (the word of Clouds), which is not this block or one of its blocks. Take it out of the wording, or add the block to its tree",
+    "R10 Short grass (vegetation-short-grass): staged.show names \"sky\" (the word of Sky dome), which is not this block or one of its blocks. Take it out of the wording, or add the block to its tree"
+   ]
+  },
+  {
+   "name": "a scene's wording names a block its tree does not list",
+   "rule": "R10",
+   "patch": [
+    {
+     "doc": "ref_classes",
+     "op": "set",
+     "path": "/assets/terrain-meadow-land/show",
+     "value": "a meadow of short grass and wildflowers with boulders"
+    }
+   ],
+   "expect": [
+    "R10 Meadow land (terrain-meadow-land): show names \"wildflowers\" (the word of Wildflowers), which is not this block or one of its blocks. Take it out of the wording, or add the block to its tree"
+   ]
+  },
+  {
+   "name": "a scene's view names a block its tree does not list",
+   "rule": "R10",
+   "patch": [
+    {
+     "doc": "ref_classes",
+     "op": "set",
+     "path": "/assets/terrain-meadow-land/view_frame/0/show",
+     "value": "the turf with flowers in it"
+    }
+   ],
+   "expect": [
+    "R10 Meadow land (terrain-meadow-land): view_frame.0.show names \"flowers\" (the word of Wildflowers), which is not this block or one of its blocks. Take it out of the wording, or add the block to its tree"
+   ]
+  },
+  {
+   "name": "a scene's subject line names a block its tree does not list",
+   "rule": "R10",
+   "patch": [
+    {
+     "doc": "ref_classes",
+     "op": "set",
+     "path": "/subjects/assets/terrain-meadow-land/subject",
+     "value": "the turf and its flowers"
+    }
+   ],
+   "expect": [
+    "R10 Meadow land (terrain-meadow-land): subjects.assets subject names \"flowers\" (the word of Wildflowers), which is not this block or one of its blocks. Take it out of the wording, or add the block to its tree"
+   ]
+  },
+  {
+   "name": "a scene's category wording is checked when it has none of its own",
+   "rule": "R10",
+   "patch": [
+    {
+     "doc": "ref_classes",
+     "op": "set",
+     "path": "/categories/terrain/show",
+     "value": "the landform under drifting fog"
+    }
+   ],
+   "expect": [
+    "R10 Cave (terrain-cave): the terrain category's show names \"fog\" (the word of Distance fog), which is not this block or one of its blocks. Take it out of the wording, or add the block to its tree"
+   ]
+  },
+  {
+   "name": "a neutral prop is allowed on its own staging only",
+   "rule": "R10",
+   "patch": [
+    {
+     "doc": "library",
+     "op": "set",
+     "path": "/categories/3/assets/1/staging",
+     "value": "alone"
+    }
+   ],
+   "expect": [
+    "R10 Distance fog (sky-fog): staged.show names \"sky\" (the word of Sky dome), which is not this block or one of its blocks. Take it out of the wording, or add the block to its tree"
+   ]
+  },
+  {
+   "name": "a mix laid from a part that can't be built",
+   "rule": "R11",
+   "patch": [
+    {
+     "doc": "materials",
+     "op": "remove",
+     "path": "/rows/0/category"
+    }
+   ],
+   "expect": [
+    "R11 Soil, dark loam (material:ground.soil): can never be built: it is not a catalogue material with a name and a category, so no column, reference prompt or picture can be made for it",
+    "R11 Turf (planned:turf): can never be ready: its part Soil, dark loam (material:ground.soil) can't be built"
+   ]
+  },
+  {
+   "name": "a placeholder with no parts and no catalogue entry",
+   "rule": "R11",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/planned/bog",
+     "value": {
+      "name": "Bog",
+      "note": "To be made later."
+     }
+    },
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/terrain-cave/-",
+     "value": {
+      "block": "planned:bog",
+      "why": "a boggy corner",
+      "kind": "layer",
+      "params": {
+       "mask": [
+        {
+         "by": "slope",
+         "max": 20
+        }
+       ],
+       "blend": 1,
+       "falloff": 0.1
+      }
+     }
+    }
+   ],
+   "expect": [
+    "R11 Bog (planned:bog): can never be built: it has no parts and no catalogue entry of its own (a placeholder for an asset to be made later). Add the asset to the library and link that, or list the parts it is laid from",
+    "R4 Bog (planned:bog): a mix has two or more parts (with one part, link that part itself)"
+   ]
+  },
+  {
+   "name": "a link to a block that does not exist",
+   "rule": "R8",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/terrain-cave/-",
+     "value": {
+      "block": "rocks-nothing",
+      "why": "no such block",
+      "kind": "scatter",
+      "params": {
+       "density": 0.1,
+       "scale": [
+        0.8,
+        1.2
+       ],
+       "lod": 60,
+       "impostor": 0
+      }
+     }
+    }
+   ],
+   "expect": [
+    "R11 rocks-nothing: can never be built: it is not a library asset with a name, so no column, reference prompt or picture can be made for it"
+   ]
+  },
+  {
+   "name": "a block that needs itself",
+   "rule": "R8",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/rocks-boulders/-",
+     "value": {
+      "block": "rocks-boulders",
+      "why": "itself",
+      "kind": "scatter",
+      "params": {
+       "density": 0.1,
+       "scale": [
+        0.8,
+        1.2
+       ],
+       "lod": 60,
+       "impostor": 0
+      }
+     }
+    }
+   ],
+   "expect": []
+  },
+  {
+   "name": "a loop",
+   "rule": "R8",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/vegetation-short-grass",
+     "value": [
+      {
+       "block": "terrain-meadow-land",
+       "why": "loops back",
+       "kind": "base",
+       "params": {
+        "join": "part"
+       }
+      }
+     ]
+    }
+   ],
+   "expect": []
+  },
+  {
+   "name": "a scene that is not a library asset",
+   "rule": "R8",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/landscapes/terrain-nowhere",
+     "value": {
+      "evidence": "name",
+      "source": "test",
+      "setting": "outdoor"
+     }
+    },
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/terrain-nowhere",
+     "value": [
+      {
+       "block": "material:ground.soil",
+       "why": "ground",
+       "kind": "base",
+       "params": {
+        "join": "surface"
+       }
+      },
+      {
+       "block": "sky-dome",
+       "why": "sky",
+       "kind": "base",
+       "params": {
+        "join": "part"
+       }
+      },
+      {
+       "block": "sky-fog",
+       "why": "fog",
+       "kind": "base",
+       "params": {
+        "join": "part"
+       }
+      }
+     ]
+    }
+   ],
+   "expect": [
+    "R11 terrain-nowhere: can never be built: it is not a library asset with a name, so no column, reference prompt or picture can be made for it"
+   ]
+  }
+ ]
+}

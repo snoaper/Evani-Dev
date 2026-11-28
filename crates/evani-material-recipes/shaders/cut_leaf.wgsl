@@ -5,7 +5,9 @@
 // square's middle), each tip four to six long lobed oak leaves in a
 // rosette round it or alternate along a short shoot, each leaf its own angle, length and lobing; about one tip in six
 // is bare, so the spray has gaps. The card's whole uv cell picks the spray
-// (cards a whole unit apart differ); the fractional uv draws it. Only the
+// (cards a whole unit apart differ); the fractional uv draws it. A card in uv
+// row 2 or past it draws the hedgerow's broad toothed leaves instead
+// (rc_cut_broad, Evani.commons column 148); rows 0 and 1 are unchanged. Only the
 // foliage material's shader and the shadow pass carry this text, with
 // cut.wgsl spliced to reach it (shader.rs `leaf_cut`: rc_cut_kind's kind 7,
 // rc_cut_geo's call, rc_cut_cov's far fade at least g.top), so no other
@@ -30,6 +32,11 @@ fn rc_cut_h(c: vec2<f32>, j: u32) -> f32 {
 fn rc_cut_leaf(uv: vec2<f32>) -> RcCutG {
     var g: RcCutG;
     let c = floor(uv);
+    // A card in uv row 2 or past it: broad toothed leaves (rc_cut_broad).
+    // Rows 0 and 1 (every card before the hedgerow) draw the oak's sprays.
+    if (c.y > 1.5) {
+        return rc_cut_broad(uv, c);
+    }
     let sq = floor((uv - c) * 2.0);
     let id = vec2<f32>(c.x * 2.0 + sq.x, sq.y + 7.0);
     // The tip: its square's middle, nudged; its rosette turned at random.
@@ -80,5 +87,66 @@ fn rc_cut_leaf(uv: vec2<f32>) -> RcCutG {
     let tw = normalize(vec2<f32>(0.5, 0.95) - (uv - c));
     let along = dot(q, tw);
     g.m = min(g.m, max(abs(dot(q, vec2<f32>(-tw.y, tw.x))) * 0.5 - 0.004, max(-along, along - 0.6) * 0.5));
+    return g;
+}
+
+// A hedge shrub's leaf spray (Evani.commons column 148, the hedgerow): a
+// card whose uv row c.y is 2 or more. Four shoot tips as the oak's (the
+// card's 2x2 grid), each a short shoot with two or three simple broad leaves
+// alternate along it, each at its own angle, and one at its tip: ovate,
+// widest a third of the way up, a rounded base and a drawn-out point, the
+// midrib a little curved, the edge smooth (teeth this small only stepped into
+// a pixel fringe), as hazel, hornbeam and wild cherry in a field hedge. Every
+// leaf stays inside its square, so none is cut straight; about one tip in
+// twelve is bare. Same outputs as rc_cut_leaf, plus a mark for the colour
+// stage (only these leaves set it): g.nb.x 2 (no other pattern sets it
+// over 1), g.nb.y how far along its leaf
+// the pixel is (0 the stalk end, 1 the tip), for its veins; g.p.x the shoot's
+// edge-on limit (unused by kind 7 otherwise).
+fn rc_cut_broad(uv: vec2<f32>, c: vec2<f32>) -> RcCutG {
+    var g: RcCutG;
+    let sq = floor((uv - c) * 2.);
+    let id = vec2<f32>(c.x * 2. + sq.x, sq.y + 11. + c.y * 2.);
+    let q = (uv - c) * 2. - sq - vec2<f32>(.5) - (vec2<f32>(rc_cut_h(id, 20u), rc_cut_h(id, 21u)) - .5) * .05;
+    let rot = rc_cut_h(id, 22u) * 6.2832;
+    let tone = rc_cut_h(id, 24u);
+    g.m = 9.;
+    g.mc = .3;
+    g.top = .05;
+    g.nb = vec2<f32>(2., .5);
+    // The shoot's own edge-on limit (rc_cut_cov drops it whole, never
+    // dithered, once its card is seen nearer edge-on than this), each its
+    // own, so a card turning side-on to the eye thins out shoot by shoot.
+    g.p.x = .13 + .12 * tone;
+    if (rc_cut_h(id, 25u) < .08) {
+        return g;
+    }
+    let nl = 3u + u32(rc_cut_h(id, 26u) * 1.99);
+    let sd = vec2<f32>(sin(rot), -cos(rot));
+    for (var j = 0u; j < nl; j++) {
+        let tip = j + 1u == nl;
+        let side = select(-1., 1., (j & 1u) == 0u);
+        let a = rot + select(side * (.5 + .75 * rc_cut_h(id, j + 20u)), (rc_cut_h(id, j) - .5) * .5, tip);
+        let dir = vec2<f32>(sin(a), -cos(a));
+        let ln = select(.32 + .05 * rc_cut_h(id, j + 5u), .3 + .04 * rc_cut_h(id, j + 5u), tip);
+        // Its node along the shoot, from the shoot's foot to its tip.
+        let node = sd * mix(-.1, .07, f32(j) / f32(nl - 1u));
+        let p = q - node - dir * .015;
+        let y = dot(p, dir) / ln;
+        // The midrib a little curved, each leaf its own way.
+        let x = dot(p, vec2<f32>(-dir.y, dir.x)) / ln - (rc_cut_h(id, j + 30u) - .5) * .3 * y * y;
+        let yc = clamp(y, .0, 1.);
+        let w = max(.34 * pow(sin(3.1416 * pow(yc, .72)), .8), 1e-3);
+        let dl = max((abs(x) - w) * ln * .7, max(-y, y - 1.) * ln) * .5;
+        if (dl < g.m) {
+            g.m = dl;
+            g.na = dir;
+            g.d = vec2<f32>(clamp(x / w, -1., 1.), mix(tone, rc_cut_h(id, j + 15u), .6));
+            g.nb = vec2<f32>(2., yc);
+        }
+    }
+    // The shoot itself, thin, from its foot to its last node.
+    let along = dot(q, sd);
+    g.m = min(g.m, max(abs(dot(q, vec2<f32>(-sd.y, sd.x))) * .5 - .003, max(-along - .17, along - .07) * .5));
     return g;
 }

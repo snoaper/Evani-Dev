@@ -20,12 +20,14 @@ cargo xtask check [--app <id>].. [--full | --quick] [--strict] [--json]
                                                       clippy (warnings fail) and tests for only the crates changed since the last commit and their dependents
 cargo xtask check --app-dir <game app folder> [--full] [--strict] [--json]
                                                       the same per-game gate for one game kept outside the engine folder
-cargo xtask new-game <id> [--app-dir <folder>] [--look <look>] [--genre <genre>] [--effects <a,b,..|none>]
+cargo xtask new-game <id> [--app-dir <folder>] [--look <look>] [--genre <genre>] [--effects <a,b,..|none>] [--mechanic <starter>]
                                                       a new game (apps/<id> + kits/evani-kit-<id>) with its guidance; --app-dir makes it in its own
                                                       folder outside the engine (its own workspace, pinned to this engine). --genre checks the
                                                       look against the genre's compatible_looks (catalog/genres.json), takes its physics,
                                                       and writes kits/<id>/SPEC.md with the reference image prompt; --effects must exist
-                                                      in catalog/effects.json and fit the look's style
+                                                      in catalog/effects.json and fit the look's style; --mechanic starts it from a
+                                                      starter mechanic of catalog/mechanics/mechanics.json (explore, driving, rpg, ...:
+                                                      docs/MECHANICS.md) on the grey zone, in place of the example and without a genre
 cargo xtask catalog [--json]                          the genres ranked by most played (the catalog's reach_index)
 cargo xtask ai-eval --plan [--agent <cmd>] | --score <dir> [--full]
                                                       one-shot game-making evals: the plan, or a finished worktree's score";
@@ -313,20 +315,26 @@ pub fn check_mode(rest: &[String]) -> Result<CheckMode, String> {
 }
 
 fn cmd_new_game(rest: &[String]) -> Result<i32, String> {
-    let usage = "usage: cargo xtask new-game <id> [--app-dir <folder>] [--look <look>] [--genre <genre>] [--effects <a,b,..|none>]";
+    let usage = "usage: cargo xtask new-game <id> [--app-dir <folder>] [--look <look>] [--genre <genre>] [--effects <a,b,..|none>] [--mechanic <starter>]";
     let id = rest.first().filter(|a| !a.starts_with("--")).ok_or(usage)?;
-    known(&rest[1..], &[], &["--look", "--genre", "--effects", "--app-dir"])?;
+    known(&rest[1..], &[], &["--look", "--genre", "--effects", "--app-dir", "--mechanic"])?;
     let look = value(rest, "--look")?;
     let genre_id = value(rest, "--genre")?;
     let effects = value(rest, "--effects")?.map(|e| genre::parse_effects(&e));
     let root = root()?;
+    // A starter mechanic (docs/MECHANICS.md): its own templates, no genre.
+    let mechanic = match value(rest, "--mechanic")? {
+        Some(_) if genre_id.is_some() || effects.is_some() => return Err("--mechanic starts the game from a starter mechanic, which has no genre: leave out --genre and --effects (add effects to its evani.toml afterwards)".into()),
+        Some(m) => Some(crate::mechanics::starter(&root, &m)?),
+        None => None,
+    };
     if let Some(dest) = value(rest, "--app-dir")? {
         let dest = std::path::absolute(&dest).map_err(|e| format!("{dest}: {e}"))?;
         let (look, extras, notes) = if genre_id.is_none() && effects.is_none() {
-            (look.unwrap_or_else(|| "basic".into()), scaffold::Extras::default(), Vec::new())
+            (look.unwrap_or_else(|| "basic".into()), scaffold::Extras { mechanic: mechanic.clone(), ..Default::default() }, Vec::new())
         } else {
             let r = genre::resolve(&root, &genre::Request { genre: genre_id.clone(), look, effects })?;
-            (r.look.clone(), scaffold::Extras { physics: r.physics.clone(), effects: r.effects.clone(), spec: r.spec.clone() }, r.notes.clone())
+            (r.look.clone(), scaffold::Extras { physics: r.physics.clone(), effects: r.effects.clone(), spec: r.spec.clone(), mechanic: None }, r.notes.clone())
         };
         let written = scaffold::new_game_outside(&root, &dest, id, &look, &extras)?;
         for n in &notes {
@@ -339,11 +347,25 @@ fn cmd_new_game(rest: &[String]) -> Result<i32, String> {
             written.len(),
             crate::engine_version::running(&root)
         );
-        println!("next: replace the example spinners in {}, then `cargo xtask build --app-dir {}` and `cargo xtask check --app-dir {}`.", dest.join("kits").join(format!("evani-kit-{id}")).display(), app.display(), app.display());
+        let kit = dest.join("kits").join(format!("evani-kit-{id}"));
+        match &mechanic {
+            Some(m) => println!("it starts from the `{}` starter mechanic ({}). next: `cargo xtask build --app-dir {}`, play it, then build on it in {} and finish with `cargo xtask check --app-dir {}`.", m.id, m.name, app.display(), kit.display(), app.display()),
+            None => println!("next: replace the example spinners in {}, then `cargo xtask build --app-dir {}` and `cargo xtask check --app-dir {}`.", kit.display(), app.display(), app.display()),
+        }
         return Ok(0);
     }
     if in_pack(&root) {
         return Err(format!("{} is an installed engine pack, which is read-only: make the game in its own folder with `new-game {id} --app-dir <folder>`", root.display()));
+    }
+    if let Some(m) = mechanic {
+        let look = look.unwrap_or_else(|| "basic".into());
+        let written = scaffold::new_game_with(&root, id, &look, &scaffold::Extras { mechanic: Some(m.clone()), ..Default::default() })?;
+        println!("made the game `{id}` ({} files) from the `{}` starter mechanic ({}):", written.len(), m.id, m.name);
+        for w in written.iter().filter(|w| w.ends_with("Cargo.toml") || w.ends_with("AGENTS.md") || w.ends_with("evani.toml") || w.ends_with("lib.rs")) {
+            println!("  {w}");
+        }
+        println!("next: play it with `cargo xtask live --game {id}` (set kit.{}.autoplay to 1 to watch its own run), build on it in kits/evani-kit-{id} (docs/MECHANICS.md) and finish with `cargo xtask check --app {id}`.", id.replace('-', "_"));
+        return Ok(0);
     }
     // Without the new flags this is the plain scaffold, unchanged.
     if genre_id.is_none() && effects.is_none() {
@@ -353,7 +375,7 @@ fn cmd_new_game(rest: &[String]) -> Result<i32, String> {
         return Ok(0);
     }
     let r = genre::resolve(&root, &genre::Request { genre: genre_id.clone(), look, effects })?;
-    let extras = scaffold::Extras { physics: r.physics.clone(), effects: r.effects.clone(), spec: r.spec.clone() };
+    let extras = scaffold::Extras { physics: r.physics.clone(), effects: r.effects.clone(), spec: r.spec.clone(), mechanic: None };
     let written = scaffold::new_game_with(&root, id, &r.look, &extras)?;
     print_new_game(id, &written);
     for n in &r.notes {

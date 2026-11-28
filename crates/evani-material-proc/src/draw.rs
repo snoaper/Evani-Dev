@@ -43,6 +43,21 @@ pub struct ProcWorld {
     /// The sun direction, drift-time step and sky the sky records hold.
     #[cfg(feature = "sky")]
     sky_sent: Option<([f32; 3], i64, crate::sky::SkyParams)>,
+    /// The clouds' drift clock held at this time (s) instead of the sim
+    /// clock: while `Some`, the dome's clouds stand still there, so a
+    /// picture of it is a pure function of its params (a render service's
+    /// capture; 2026-11-14, the sky dome shot twice the same way differed on
+    /// 3.3% of its pixels as the clouds drifted on with the real time the
+    /// page had run). `None` (the default, every game): the sim clock.
+    #[cfg(feature = "sky")]
+    pub drift_held: Option<f64>,
+    /// The dome's radius (m; default [`crate::sky::RADIUS`]). The dome is
+    /// drawn into the depth like any mesh, so it hides whatever lies farther
+    /// from the eye: a scene whose land runs kilometres out (a mountain
+    /// range seen from its valley, with the camera's far plane set past it)
+    /// sets it past its farthest land, inside the far plane.
+    #[cfg(feature = "sky")]
+    pub sky_radius: f32,
     /// The sun and moon discs (feature `sky-discs`; off by default: the
     /// dome's own sun disc), their params and what the records hold.
     #[cfg(feature = "sky-discs")]
@@ -77,6 +92,10 @@ impl ProcWorld {
             sky_params: None,
             #[cfg(feature = "sky")]
             sky_sent: None,
+            #[cfg(feature = "sky")]
+            drift_held: None,
+            #[cfg(feature = "sky")]
+            sky_radius: crate::sky::RADIUS,
             #[cfg(feature = "sky-discs")]
             discs: crate::discs::SkyDiscs::default(),
             #[cfg(feature = "sky-discs")]
@@ -223,6 +242,13 @@ pub fn code_for(scene: &Scene, slots: (u32, u32, u32)) -> String {
     wgsl(slots.0, slots.1, slots.2)
 }
 
+/// The clouds' drift step (at [`crate::sky::TIME_HZ`]): the `held` time when
+/// there is one, else the sim clock's `sim` seconds, else 0.
+#[cfg(feature = "sky")]
+pub fn drift_step(held: Option<f64>, sim: Option<f64>) -> i64 {
+    held.filter(|t| t.is_finite()).or(sim).map_or(0, |t| (t * crate::sky::TIME_HZ).floor() as i64)
+}
+
 /// The system that paints and draws the world.
 pub fn system() -> SystemDesc {
     SystemDesc::new("material_proc.draw", Stage::Frame, draw_world)
@@ -259,10 +285,9 @@ fn sync_params(world: &World, pw: &mut ProcWorld, km: &mut KitMaterial, sky_on: 
             _ => (light, pw.sky),
         };
         pw.sky = params;
-        // The cloud drift clock, stepped (each change re-uploads kit_data).
-        let step = world
-            .try_res::<evani_core::time::Time>()
-            .map_or(0, |t| (t.sim_seconds * sky::TIME_HZ).floor() as i64);
+        // The cloud drift clock, stepped (each change re-uploads kit_data):
+        // the held time when there is one, else the sim clock.
+        let step = drift_step(pw.drift_held, world.try_res::<evani_core::time::Time>().map(|t| t.sim_seconds));
         let now = (sun, step, params);
         if pw.sky_sent != Some(now) && pw.data.len() >= sky::RECORD + 4 {
             // Wrapped daily, so the f32 time keeps its precision.
@@ -298,13 +323,17 @@ fn sync_params(world: &World, pw: &mut ProcWorld, km: &mut KitMaterial, sky_on: 
             pw.discs = discs;
             let at = crate::layout::SKY_DISCS;
             let n = crate::discs::RECORDS;
-            if pw.discs_sent != Some((discs, sun)) && pw.data.len() >= at + n {
+            let (at2, n2) = (crate::layout::SKY_DISCS_MORE, crate::discs::MORE);
+            if pw.discs_sent != Some((discs, sun)) && pw.data.len() >= (at + n).max(at2 + n2) {
                 let recs = discs.records(sun);
+                let more = discs.more_records();
                 pw.data[at..at + n].copy_from_slice(&recs);
+                pw.data[at2..at2 + n2].copy_from_slice(&more);
                 if pw.data_sent {
                     let d = km.data_mut();
-                    if d.len() >= at + n {
+                    if d.len() >= (at + n).max(at2 + n2) {
                         d[at..at + n].copy_from_slice(&recs);
+                        d[at2..at2 + n2].copy_from_slice(&more);
                     }
                 }
                 pw.discs_sent = Some((discs, sun));
@@ -318,8 +347,8 @@ fn sync_params(world: &World, pw: &mut ProcWorld, km: &mut KitMaterial, sky_on: 
 
 /// Feature `sky-horizon`: the header records it fills, with their index.
 #[cfg(feature = "sky-horizon")]
-fn horizon_records(params: &crate::sky::SkyParams) -> [(usize, [f32; 4]); 6] {
-    use crate::layout::{SKY_CLOUD_LIGHT, SKY_CLOUD_LOOK, SKY_CUMULUS, SKY_CUMULUS_LOOK, SKY_HORIZON, SKY_TONE};
+fn horizon_records(params: &crate::sky::SkyParams) -> [(usize, [f32; 4]); 8] {
+    use crate::layout::{SKY_CLOUD_LIGHT, SKY_CLOUD_LOOK, SKY_CUMULUS, SKY_CUMULUS_LOOK, SKY_GLOW, SKY_HORIZON, SKY_LOW, SKY_TONE};
     let h = &params.horizon;
     [
         (SKY_HORIZON, h.record()),
@@ -328,6 +357,8 @@ fn horizon_records(params: &crate::sky::SkyParams) -> [(usize, [f32; 4]); 6] {
         (SKY_CLOUD_LIGHT, h.light_record()),
         (SKY_CUMULUS, h.volume.record()),
         (SKY_CUMULUS_LOOK, h.volume.look_record()),
+        (SKY_GLOW, h.glow.record()),
+        (SKY_LOW, h.glow.low_record()),
     ]
 }
 
@@ -361,7 +392,7 @@ pub fn draw_world(world: &mut World) {
     if let Some((slot, base)) = ss.filter(|_| pw.sky.visible) {
         // The dome round the eye: unlit, its colour from the view direction.
         let mut m = MeshInstance::new(MeshId::SPHERE, rw.camera.eye);
-        m.scale = [2.0 * crate::sky::RADIUS; 3];
+        m.scale = [2.0 * pw.sky_radius.max(1.0); 3];
         m.material = slot;
         m.color = white(base);
         rw.draw_mesh(m);

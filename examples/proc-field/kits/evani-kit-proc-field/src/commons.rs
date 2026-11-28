@@ -12,6 +12,12 @@
 //! `cam_free`, `sun_free`, `subject_off`, `stats`, `view_preset`,
 //! `time_free`, `test_scene` and `measure` are 0.
 //!
+//! The same set-up always gives the same picture (2026-11-14): effects that
+//! drift with time (the sky dome's clouds, the distance fog's wisps) stand
+//! still at `anim_time_s` while `anim_hold` is 1 (the default; a test scene
+//! with `time_free` holds them at its `time_s`), so a picture never depends
+//! on how long the page ran before the shot. `anim_hold` 0 lets them drift.
+//!
 //! Staging (`staging`, 2026-11-11): an object is shot as its reference is
 //! made, alone on a seamless neutral grey studio sweep under a soft even key
 //! light (catalog/procedural/ref_classes.json class `object`: "neutral grey
@@ -21,6 +27,31 @@
 //! `view_preset` and no `test_scene`), 1 always the sweep, 2 always the sky.
 //! The orbit camera's lens is `cam_lens_deg` (vertical, default 50); the
 //! framing distance follows it, so the asset fills the frame the same.
+//!
+//! A submitted scene set-up (2026-11-14, Evani.App docs/evani-commons.md 2.4
+//! `staging.setup`; the owner: "this information should come from the
+//! submission so the server knows how to setup the scene") adds the scene's
+//! open-air stagings and its exposure, honoured in every view whatever the
+//! camera, the sun (`sun_free`) and the recipe:
+//! `stage_set` 1 (backdrop `isolated`): the air effects' neutral staging,
+//! flat featureless grey ground to the horizon and plain grey blocks and
+//! pillars at near, middle and far distance in front of the camera
+//! (src/fogstage.rs's layout for this build's air effect, else the fog's),
+//! under its sky colour and haze; 2 (backdrop `skyfield`): the sky over a
+//! thin, flat, featureless dark ground strip to the horizon (a sky recipe with
+//! its own land, the sun and moon discs', keeps that land and its tree line:
+//! its picture is the one it was scored on); 0 (the default) neither. A test
+//! scene keeps its own. `exposure` multiplies whatever exposure the look, the
+//! staging or the recipe set (1, the default, changes nothing).
+//!
+//! Where the player stands (`cam_free` 2, 2026-11-14, src/stand.rs): on the
+//! asset's own surface (a `cam_stand` of 1 or less is kept on it, so 1 is its
+//! edge, not the bounds' corner radius out on the bare floor), the eye
+//! `cam_eye_m` over the highest drawn surface under the player; a sky item is
+//! never ground, and one in the air (a cloud) is drawn at its own altitude
+//! ahead of the player, wholly in the picture, never round the eye. While
+//! `stats` is on, an `evani-field-eye` line says where the eye stands
+//! (tools/studio/asset-pair-check.mjs checks it).
 
 use evani_core::camera::CameraPose;
 use evani_core::ecs::World;
@@ -30,6 +61,7 @@ use evani_procedural::{Path, ProcScene, Registry, SpecKind, Value, Values};
 use evani_render::{MeshId, MeshInstance, RenderWorld};
 
 use crate::scenes;
+use crate::stand::{self, Ground};
 
 /// The field's fixed camera (lib.rs), which `cam_free` 0 keeps.
 const EYE: [f32; 3] = [0.0, 16.0, 34.0];
@@ -105,9 +137,39 @@ pub fn floor_gain(elevation: f32) -> f32 {
     FLOOR_SUN * elevation.sin().max(0.0) + FLOOR_SKY
 }
 
-/// The sweep's params the realism studio doesn't set: put back to their
-/// defaults when the sky staging returns.
+/// The sweep's params the realism studio doesn't set: put back to the
+/// studio's when the sky staging returns ([`put_back`]).
 const SWEEP_ONLY: [&str; 8] = ["render.sky.zenith", "render.sky.horizon", "render.sky.ground", "render.clear_color", "look.stylizedpbr.haze_near", "look.stylizedpbr.haze_far", "look.stylizedpbr.haze_curve", "fx.shadows.distance"];
+/// Every scene param a staging writes and the realism studio doesn't set
+/// ([`SWEEP_ONLY`] and [`ISOLATED_ONLY`]): their values once the studio is
+/// staged ([`stage`]) are what a staging's take-down puts back.
+const STUDIO_BASE: [&str; 9] = ["render.clear_color", "render.sky.zenith", "render.sky.horizon", "render.sky.ground", "render.fog.color", "look.stylizedpbr.haze_near", "look.stylizedpbr.haze_far", "look.stylizedpbr.haze_curve", "fx.shadows.distance"];
+
+/// Put `names` back to the studio's values (`base`, kept by [`stage`]).
+/// 2026-11-14 (staging-lost): a take-down used to `reset` them to their
+/// registered defaults, which are the engine's, not the look's: the film
+/// look sets `render.clear_color` (its sky) at start with `post_param`, which
+/// changes the value only, so after the grey sweep had been up once, a sky
+/// view showed the engine's near-black clear colour with no haze. A name
+/// the studio never had (not in this build) keeps the old reset.
+fn put_back(reg: &mut ParamRegistry, base: &[(&'static str, ParamValue)], names: &[&str]) {
+    for name in names {
+        let Some(id) = reg.id(name) else { continue };
+        match base.iter().find(|(n, _)| n == name) {
+            Some((_, v)) => {
+                let _ = reg.set(id, *v);
+            }
+            None => {
+                let _ = reg.reset(id);
+            }
+        }
+    }
+}
+
+/// The studio's values of [`STUDIO_BASE`] in this registry.
+fn studio_base(reg: &ParamRegistry) -> Vec<(&'static str, ParamValue)> {
+    STUDIO_BASE.iter().filter_map(|n| reg.id(n).and_then(|id| reg.value(id)).map(|v| (*n, v))).collect()
+}
 /// The fixed camera's pitch above its target: atan(15 / 34) in degrees.
 const PITCH0: f32 = 23.81;
 /// The player camera's preset (ref_classes.json viewpoint `player-inside`):
@@ -121,6 +183,19 @@ const FOV_H: f32 = 60.0;
 const OVERVIEW_YAW: f32 = 30.0;
 const OVERVIEW_PITCH: f32 = 45.0;
 const INSIDE_STAND: f32 = 0.3;
+/// A ground asset at least this many times longer across x than across z is
+/// a strip (a road, a boardwalk, a pavement): the player camera (`cam_free`
+/// 2) faces along it, as the two-view inside view does, so its yaw turns 90
+/// degrees ([`along`]). 2026-11-15: a boardwalk shot across from its edge
+/// had its deck below the picture, which showed nothing of it.
+const STRIP_RATIO: f32 = 3.0;
+
+/// The yaw (deg) added to the player camera's on a strip lying along x
+/// (half sizes `h`), so it faces along the strip; 0 for anything else (a
+/// strip along z is already faced along at yaw 0).
+pub fn along(h: [f32; 3]) -> f32 {
+    if h[2] > 0.0 && h[0] >= STRIP_RATIO * h[2] { 90.0 } else { 0.0 }
+}
 
 #[derive(Debug, Clone, Copy)]
 struct Knobs {
@@ -149,6 +224,98 @@ struct Knobs {
     backdrop: F32Param,
     floor_grey: F32Param,
     warmth: F32Param,
+    stage_set: F32Param,
+    exposure: F32Param,
+    anim_hold: F32Param,
+    anim_time: F32Param,
+    only: F32Param,
+    style: F32Param,
+}
+
+/// The open-air stagings' ground: half its width (m), wide enough to run to
+/// the horizon, and the far plane it needs.
+const OPEN_HALF: f32 = 4000.0;
+const OPEN_FAR: f32 = 6000.0;
+/// The skyfield's thin, flat, featureless dark ground strip (linear).
+pub const SKYFIELD_GROUND: [f32; 4] = [0.035, 0.035, 0.04, 1.0];
+/// The scene params the neutral staging sets (its sky, haze and fog colour),
+/// put back when it ends.
+const ISOLATED_ONLY: [&str; 7] = ["render.clear_color", "render.sky.horizon", "render.sky.ground", "render.sky.zenith", "render.fog.color", "look.stylizedpbr.haze_near", "look.stylizedpbr.haze_far"];
+/// The neutral staging's light colour and ambient (src/fogstage.rs's
+/// overcast ambient): neutral, so its grey ground and blocks show grey.
+pub const ISOLATED_LIGHT: [f32; 3] = [1.0, 1.0, 1.0];
+pub const ISOLATED_AMBIENT: [f32; 3] = [0.62, 0.63, 0.65];
+/// `kit.proc_field.exposure`'s range: Evani.App's `light.exposure`.
+pub const EXPOSURE_RANGE: (f32, f32) = (0.25, 4.0);
+/// The moment the drifting effects stand at by default (`anim_time_s`, s):
+/// about when the shoots' pictures used to land after their warm-up wait, so
+/// the held picture is the kind they showed (clouds and wisps where they were).
+pub const ANIM_TIME_S: f32 = 24.0;
+
+/// The drifting effects' clock (crate evani-procedural-lib `clock`): a test
+/// scene's own `time_s` while `time_free` (its frames show the drift), else
+/// `anim_time_s` while `anim_hold` (the default: a picture is a pure function
+/// of its params), else none (they drift with the clock).
+pub fn anim_clock(time_free: f32, time_s: f32, anim_hold: f32, anim_time_s: f32) -> Option<f64> {
+    if time_free >= 0.5 {
+        Some(f64::from(time_s))
+    } else if anim_hold >= 0.5 {
+        Some(f64::from(anim_time_s))
+    } else {
+        None
+    }
+}
+
+/// The open-air staging for a `stage_set` value: 1 the neutral grey blocks
+/// (`isolated`), 2 the sky over a thin dark strip (`skyfield`), else 0. A
+/// test scene (`scene` 1..4) keeps its own.
+pub fn stage_set_for(v: f32, scene: u32) -> u32 {
+    if scene >= 1 || !v.is_finite() { 0 } else { v.round().clamp(0.0, 2.0) as u32 }
+}
+
+/// The exposure for a multiplier `m` on the exposure `base` that the look,
+/// staging or recipe set (`m` clamped to [`EXPOSURE_RANGE`]; 1 leaves it).
+pub fn exposed(base: f32, m: f32) -> f32 {
+    if !m.is_finite() || m == 1.0 { base } else { base * m.clamp(EXPOSURE_RANGE.0, EXPOSURE_RANGE.1) }
+}
+
+/// The neutral staging's layout for this build: the src/fogstage.rs subject
+/// whose asset this build has (each lined up with its own reference), else
+/// the distance fog's.
+fn open_subject(world: &World) -> &'static crate::fogstage::Subject {
+    let has = |f: &str| world.try_res::<Registry>().is_some_and(|r| r.assets().any(|a| a.info().feature() == f));
+    crate::fogstage::SUBJECTS.iter().find(|s| has(s.asset)).unwrap_or(&crate::fogstage::SUBJECTS[0])
+}
+
+/// The neutral staging's blocks in front of a camera at `eye` looking along
+/// the horizontal `fwd` (x, z): each laid out as src/fogstage.rs places it
+/// in front of its reference's camera (x right, -z ahead), standing on the
+/// ground (y 0), turned to face the camera.
+pub fn open_blocks(blocks: &[crate::fogstage::Block], eye: [f32; 3], fwd: [f32; 2], material: u32) -> Vec<MeshInstance> {
+    let l = (fwd[0] * fwd[0] + fwd[1] * fwd[1]).sqrt();
+    let f = if l > 1e-4 { [fwd[0] / l, fwd[1] / l] } else { [0.0, -1.0] };
+    let right = [-f[1], f[0]];
+    let rot = evani_render::math::quat_axis_angle([0.0, 1.0, 0.0], (-f[0]).atan2(-f[1]));
+    blocks
+        .iter()
+        .map(|b| {
+            let (x, z) = (eye[0] + right[0] * b.x - f[0] * b.z, eye[2] + right[1] * b.x - f[1] * b.z);
+            let mut m = MeshInstance::new(MeshId::CUBE, [x, b.size[1] * 0.5 - 0.01, z]);
+            m.scale = b.size;
+            m.rotation = rot;
+            m.material = material;
+            m.color = crate::fogstage::GREY;
+            m
+        })
+        .collect()
+}
+
+/// One placement as measured: whether it is a sky item (in the air: never
+/// ground) and its bounds where lib.rs placed it.
+#[derive(Debug, Clone, Copy)]
+struct Part {
+    air: bool,
+    bounds: Option<([f32; 3], [f32; 3])>,
 }
 
 /// What the field measured and staged (once per placement set).
@@ -157,9 +324,18 @@ struct Field {
     staged: bool,
     key: String,
     bounds: Option<([f32; 3], [f32; 3])>,
-    /// The placed assets' upward-facing triangles (world), for the ground
-    /// under the player camera.
-    ground: Vec<[[f32; 3]; 3]>,
+    /// The placed assets' upward-facing triangles (world, where lib.rs
+    /// placed them), for the ground under the player camera (src/stand.rs).
+    ground: Ground,
+    /// Each placement as measured (same order as `ProcScene::placements`).
+    parts: Vec<Part>,
+    /// The last `evani-field-eye` line written.
+    eye_sent: String,
+    /// Each placement [`place_air`] moved: where to, and where from (home).
+    moved: Vec<Option<([f32; 3], [f32; 3])>>,
+    /// How far it moved the volumes in the air this frame, and which.
+    air_off: [f32; 3],
+    lifted: Vec<bool>,
     triangles: u64,
     vertices: u64,
     assets: usize,
@@ -172,6 +348,16 @@ struct Field {
     sweep_reach: Option<(f32, f32, f32)>,
     /// The sweep's backdrop colour last set (linear).
     sweep_back: Option<[f32; 3]>,
+    /// The open-air staging in force (`stage_set` 0, 1 or 2) and this
+    /// frame's camera (its eye and horizontal facing), where it stands.
+    open: Option<u32>,
+    open_at: Option<([f32; 3], [f32; 2])>,
+    /// The exposure the look, staging or recipe set, and the one written
+    /// over it for `exposure` (to tell their later changes from ours).
+    exposure: Option<(f32, f32)>,
+    /// The studio's values of the scene params a staging writes, kept when
+    /// the studio is first staged: what a staging's take-down puts back.
+    studio_base: Vec<(&'static str, ParamValue)>,
 }
 
 /// The test scene's state: the asset params a pose overrode (to put back),
@@ -182,6 +368,9 @@ pub struct Staging {
     sent: Option<u32>,
     /// The last measure line (also written to the console on the web).
     pub line: Option<String>,
+    /// The last `evani-field-eye` line (the player camera's, while the
+    /// stats are asked for).
+    pub eye: Option<String>,
     drawn: Option<(u32, u64, u64)>,
     pub instances: Vec<MeshInstance>,
 }
@@ -221,16 +410,442 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
         backdrop: knob(kit, "kit.proc_field.studio_backdrop", 0.0, 0.0, 255.0, "", "Grey studio sweep: the backdrop's grey as the picture shows it (8-bit sRGB luminance, a reference's `studio.backdrop_grey`); 0 the sweep's own")?,
         floor_grey: knob(kit, "kit.proc_field.studio_floor", 0.0, 0.0, 255.0, "", "Grey studio sweep: the lit floor's grey in front of the asset as the picture shows it (8-bit, `studio.floor_grey`), whatever the sun's height; 0 the sweep_floor colour")?,
         warmth: knob(kit, "kit.proc_field.studio_warmth", 0.0, -40.0, 40.0, "", "Grey studio sweep: the backdrop's and floor's red minus blue (8-bit, `studio.warmth`; + warm, - cool, 0 neutral grey)")?,
+        // A submitted scene set-up's open-air staging and exposure (Evani.App
+        // finds them by these words in the build: keep them literal).
+        stage_set: knob(kit, "kit.proc_field.stage_set", 0.0, 0.0, 2.0, "", "A scene set-up's open-air staging: 1 the air effects' neutral staging (flat grey ground to the horizon, plain grey blocks and pillars near, middle and far ahead; backdrop `isolated`), 2 the sky over a thin flat dark ground strip (backdrop `skyfield`); 0 neither (the default). Wins over `staging`; a test scene keeps its own")?,
+        exposure: knob(kit, "kit.proc_field.exposure", 1.0, EXPOSURE_RANGE.0, EXPOSURE_RANGE.1, "", "A scene set-up's exposure: a multiplier on the look's, staging's or recipe's own exposure (1 leaves it)")?,
+        // The same set-up always gives the same picture (2026-11-14: the sky
+        // dome's clouds and the distance fog's wisps drifted on with the real
+        // time a page had run, so two shots of one view differed).
+        anim_hold: knob(kit, "kit.proc_field.anim_hold", 1.0, 0.0, 1.0, "", "1 (the default): effects that drift with time (the sky dome's clouds, the distance fog's wisps) stand still at anim_time_s, so a picture depends only on its params; 0: they drift with the clock (a test scene with time_free 1 holds them at its time_s)")?,
+        anim_time: knob(kit, "kit.proc_field.anim_time_s", ANIM_TIME_S, 0.0, 600.0, "s", "The moment the drifting effects stand at while anim_hold is 1")?,
+        // A build of many assets (the engine's own sweeps) shows one at a time,
+        // as the server's one-asset build does (2026-11-15: a whole row framed
+        // by the orbit camera showed none of them).
+        only: knob(kit, "kit.proc_field.only", 0.0, 0.0, ONLY_MAX, "", "0 (the default): every asset the build lists; k: only the k-th of them (the stats line's `items`, in that order), placed alone at the centre as a one-asset build places it, for a sweep over a many-asset build")?,
+        // The art style the library's CPU assets are made in (2026-11-25, the
+        // fine-block courtyard scenes: Cinematic Pixel, WK10).
+        style: knob(kit, "kit.proc_field.style", 0.0, 0.0, 24.0, "", "The art style the build's CPU assets are generated in: 0 (the default) Cinematic Realism (WK24), k the style WKk (10 Cinematic Pixel); an asset that does not build it natively falls back to Realism")?,
     };
     kit.resource(k);
     kit.resource(Field::default());
     kit.resource(Staging::default());
+    // The engine modules that draw this build's asset (the sky dome, with the
+    // asset's own recipe), installed as a game does: without them a
+    // module-drawn asset shows nothing, or its CPU stand-in (2026-11-13).
+    let installed = evani_procedural_lib::hosts::install(kit, &evani_procedural_lib::registry()).map_err(|e| PluginError(format!("commons: the asset's engine module: {e}")))?;
+    // A module-drawn asset this app can't draw (a hand-made package; the
+    // export refuses one at pack): said plainly at render time, on the
+    // overlay, in the console (`evani-field-refused`) and in the stats line,
+    // never left as an empty picture without a reason.
+    // A community scene's grass is drawn by the module the procedural module
+    // hosts (it lays each ground's grass itself, community.rs): not missing there.
+    #[cfg(feature = "community")]
+    let missing: Vec<(String, &'static str)> = if kit.world.try_res::<crate::community::CommunityScene>().is_some() {
+        installed.missing.iter().filter(|(_, h)| !evani_procedural_lib::hosts::drawn_here(&kit.world, h)).cloned().collect()
+    } else {
+        installed.missing.clone()
+    };
+    #[cfg(not(feature = "community"))]
+    let missing = installed.missing.clone();
+    if let Some(why) = evani_procedural_lib::hosts::undrawable_reason(&missing) {
+        if let Some(mut log) = kit.world.try_res_mut::<evani_core::overlay::ErrorLog>() {
+            log.error(format!("Evani.commons render app: {why}."));
+        }
+        #[cfg(target_arch = "wasm32")]
+        evani_core::web::console_log(true, &refused_line(&why));
+    }
+    kit.resource(Hosts { installed, ..Hosts::default() });
     Ok(())
+}
+
+/// The engine modules installed for this build's asset ([`build`]).
+#[derive(Debug, Default)]
+pub struct Hosts {
+    pub installed: evani_procedural_lib::hosts::Installed,
+    /// The (vertical fov, rows, sun elevation, sun azimuth) the dome's
+    /// discs were last set for.
+    sky_for: Option<[f32; 4]>,
+    /// Whether the installed sky module shows (its dome and recipe: the
+    /// picture with the asset) or is left out (the picture without it).
+    sky_shown: Option<bool>,
+    /// The values the sky recipe's scene params had before the recipe first
+    /// set them (the studio's): what the picture without the asset puts back.
+    before_recipe: Vec<(&'static str, ParamValue)>,
+}
+
+/// The `evani-field-refused` console line for an asset the app can't draw
+/// (written on the web only).
+#[cfg(any(target_arch = "wasm32", test))]
+pub fn refused_line(why: &str) -> String {
+    format!("evani-field-refused {{\"reason\":\"{}\"}}", why.replace(['"', '\\'], "'"))
+}
+
+/// Whether this build installed the sky module.
+fn sky_installed(world: &World) -> bool {
+    world.try_res::<Hosts>().is_some_and(|h| h.installed.hosts.contains(&"sky"))
+}
+
+/// The picture without the asset, for a module-drawn one (2026-11-14: the
+/// server's mask pass hid only placed meshes, so a sky item's sky was in both
+/// pictures, they matched and every sky round was refused as "shows almost
+/// nothing of the asset"). The asset is all its module adds: with
+/// `subject_off` the sky module is left out as if it weren't installed: the
+/// dome (and the discs it draws) off, the recipe's grade, light, ambient and
+/// haze put back to the studio's, and (in [`sky_floor`] and [`recipe_sun`])
+/// its dusk land, tree line and own sun gone. Turned back on, the dome shows
+/// and [`module_sky`] lights it with its recipe again. Runs before the sweep,
+/// which then re-stages the grey studio if this frame wants it.
+fn module_off(world: &mut World) {
+    if !sky_installed(world) {
+        return;
+    }
+    let show = !subject_off(world);
+    if world.res::<Hosts>().sky_shown == Some(show) {
+        return;
+    }
+    let before = world.res::<Hosts>().before_recipe.clone();
+    {
+        let mut reg = world.res_mut::<ParamRegistry>();
+        if show {
+            if let Some(id) = reg.id("sky.visible") {
+                let _ = reg.reset(id);
+            }
+        } else {
+            set(&mut reg, "sky.visible", ParamValue::Bool(false));
+            // The scene as it was before the recipe lit it (the studio's
+            // light, ambient, haze and grade), exactly as if the module had
+            // never been installed.
+            for (name, v) in before.iter().cloned() {
+                if let Some(id) = reg.id(name) {
+                    let _ = reg.set(id, v);
+                }
+            }
+        }
+    }
+    {
+        let mut h = world.res_mut::<Hosts>();
+        h.sky_shown = Some(show);
+        // The recipe is lit again on the way back.
+        h.sky_for = None;
+    }
+    if !show {
+        // The studio was put back: the sweep re-stages itself if wanted.
+        let mut f = world.res_mut::<Field>();
+        f.sweep = None;
+        f.sweep_reach = None;
+        f.sweep_back = None;
+        // ...and the open-air staging its sky.
+        f.open = None;
+    }
+}
+
+/// The moon's distance from the sun on the sky (degrees) when the render
+/// app places it: straight above the sun, as the sun and moon discs'
+/// reference (a thin evening crescent 23.2 degrees over a low sun; measured
+/// in the `sunmoon` scene, kit src/sunmoon.rs: 25.14 - 1.9).
+pub const MOON_ELONGATION: f32 = 23.2;
+
+/// Whether `feature`'s CPU mesh is only a stand-in for a module this build
+/// installed (the field never places it).
+pub fn hosted(world: &World, feature: &str) -> bool {
+    evani_procedural_lib::hosts::is_stand_in(feature)
+        && world.try_res::<Hosts>().is_some_and(|h| {
+            let hs = &h.installed.hosts;
+            evani_procedural_lib::hosts::MODULE_PARTS.iter().any(|(f, host)| *f == feature && hs.contains(host))
+        })
+}
+
+/// The installed sky dome follows the render service's sun, its discs are
+/// sampled over this view's pixel, and the moon stands over the sun, as a
+/// game tells them (src/sunmoon.rs does the same for its reference view).
+fn module_sky(world: &mut World, pose: Option<&CameraPose>) {
+    let Some((on, was)) = world.try_res::<Hosts>().map(|h| (h.installed.hosts.contains(&"sky"), h.sky_for)) else { return };
+    if !on || subject_off(world) {
+        return;
+    }
+    let (rows, fov) = world.try_res::<RenderWorld>().map_or((1024.0, FOV), |r| (if r.viewport_css[1] > 0.0 { r.viewport_css[1] } else { 1024.0 }, pose.map_or(r.camera.fov_y_deg, |p| p.fov_y_deg)));
+    let sun = {
+        let reg = world.res::<ParamRegistry>();
+        reg.id("render.light.direction").and_then(|id| reg.value(id)).and_then(|v| match v {
+            ParamValue::Vec3(d) | ParamValue::Color(d) => Some(d),
+            _ => None,
+        })
+    };
+    let Some(sun) = sun else { return };
+    let el = sun[1].clamp(-1.0, 1.0).asin().to_degrees();
+    let az = sun[0].atan2(sun[2]).to_degrees();
+    let now = [fov, rows, el, az];
+    if was == Some(now) {
+        return;
+    }
+    let (mel, maz) = moon_over_sun(el, az);
+    let keep = world.try_res::<Hosts>().is_some_and(|h| h.before_recipe.is_empty());
+    // A community scene's time of day: the golden-hour recipe lights only its
+    // dawn and dusk; its other times keep the studio's daylight.
+    #[cfg(feature = "community")]
+    let time = crate::community::light(world);
+    #[cfg(not(feature = "community"))]
+    let time: Option<()> = None;
+    {
+        let mut reg = world.res_mut::<ParamRegistry>();
+        set(&mut reg, "sky.follow_light", ParamValue::Bool(true));
+        set(&mut reg, "sky.disc_pixel", ParamValue::F32(fov / rows.max(1.0)));
+        set(&mut reg, "sky.moon_elevation", ParamValue::F32(mel));
+        set(&mut reg, "sky.moon_azimuth", ParamValue::F32(maz));
+        // What the recipe overrides, kept once for the picture without the
+        // asset ([`module_off`]).
+        let before: Vec<(&'static str, ParamValue)> = if keep {
+            evani_procedural_lib::hosts::sky_recipe_params().into_iter().filter_map(|n| reg.id(n).and_then(|id| reg.value(id)).map(|v| (n, v))).collect()
+        } else {
+            vec![]
+        };
+        match &time {
+            #[cfg(feature = "community")]
+            Some(l) => {
+                if l.golden() {
+                    evani_procedural_lib::hosts::apply_sky_recipe(&mut reg);
+                } else {
+                    // The dome's own clear-day sky, not the golden hour's
+                    // (tuned to a sun on the skyline, white under a high one).
+                    for (name, v) in evani_procedural_lib::hosts::day_sky_params() {
+                        set(&mut reg, name, v);
+                    }
+                }
+                for (name, v) in crate::community::time_params(l) {
+                    set(&mut reg, name, v);
+                }
+            }
+            _ => {
+                evani_procedural_lib::hosts::apply_sky_recipe(&mut reg);
+            }
+        }
+        drop(reg);
+        if keep && let Some(mut h) = world.try_res_mut::<Hosts>() {
+            h.before_recipe = before;
+        }
+    }
+    if let Some(mut h) = world.try_res_mut::<Hosts>() {
+        h.sky_for = Some(now);
+    }
+}
+
+/// The sun for this frame (`(yaw, pitch)` degrees): the service's when it
+/// passes one (`sun_free`), at its height too, so its light-change view
+/// really changes the light; else the installed sky recipe's own elevation
+/// when it has one (the sun and moon discs: their low golden-hour sun, which
+/// their colours are fitted to and wash out above), at `yaw`; else the
+/// studio's (`None`). 2026-11-14: the server's view 0 passes the reference's
+/// sun (about 2 degrees for the discs, ref_classes.json), so the scored look
+/// holds; the recipe's 1.9 used to override every view, the light change
+/// included. Without the asset ([`module_off`]) the recipe has no say.
+fn recipe_sun(world: &World, sun: Option<(f32, f32)>, yaw: f32) -> Option<(f32, f32)> {
+    // A community scene is lit at its own time of day (community.rs `Light`).
+    #[cfg(feature = "community")]
+    if let Some(s) = crate::community::sun(world) {
+        return Some(s);
+    }
+    let recipe = (sky_installed(world) && !subject_off(world)).then(evani_procedural_lib::hosts::recipe_sun_elevation).flatten();
+    sun_for(sun, recipe, yaw)
+}
+
+/// The one rule for the sun: the passed sun (`sun_free` 1: yaw and pitch)
+/// whenever there is one, a sky recipe's included; else the recipe's own
+/// elevation (`recipe`) at `yaw`; else none (the studio's).
+pub fn sun_for(passed: Option<(f32, f32)>, recipe: Option<f32>, yaw: f32) -> Option<(f32, f32)> {
+    passed.or_else(|| recipe.map(|el| (yaw, el)))
+}
+
+/// The floor's colour under an installed sky recipe that has its own land
+/// (the discs' dark dusk fields), else `None` (the studio's stone floor).
+/// Without the asset ([`subject_off`]) it is `None`: the land and its tree
+/// line exist only for the recipe, so they go with it.
+pub fn sky_floor(world: &World) -> Option<[f32; 4]> {
+    // A community scene's land by day and by night (its dawn and dusk keep
+    // the recipe's dusk fields below).
+    #[cfg(feature = "community")]
+    if let Some(l) = crate::community::light(world).filter(|l| !l.golden()) {
+        return Some(if l.night() { crate::community::NIGHT_LAND } else { crate::community::DAY_LAND });
+    }
+    let sky = sky_installed(world) && !subject_off(world);
+    let c = sky.then(evani_procedural_lib::hosts::recipe_land).flatten()?;
+    Some([c[0], c[1], c[2], 1.0])
+}
+
+/// The distant tree line on a sky recipe's land: the render app's staging
+/// for a sky item has the land a player stands on, as the column's own
+/// scene (kit src/sunmoon.rs) and the reference have: wide, flat, dark
+/// crowns all round at 160 to 190 m (inside the 400 m floor, whose edge is
+/// the land's skyline), in woods with field gaps (about 80 percent covered).
+/// A wood shows 0.3 to 0.8 degrees over that skyline (the reference's far
+/// woods: a thin, ragged band), a few tall stands 1.2 to 1.6; its crowns are
+/// flattened and overlap into a noisy top, and their bases sink 0.5 m.
+const TREE_RING: f32 = 175.0;
+/// The woods' colour: near black against the dusk sky (the reference's
+/// woods are about 8 of 255).
+const TREE_COLOUR: [f32; 3] = [0.03, 0.03, 0.04];
+/// The dusk haze the farthest crowns lean toward (the skyline's warm grey).
+const TREE_HAZE: [f32; 3] = [0.30, 0.16, 0.13];
+/// The eye's height over the land (the website's player camera).
+const TREE_EYE: f32 = 1.7;
+/// Half the floor's width (lib.rs draws it 400 m across).
+const FLOOR_HALF: f32 = 200.0;
+
+/// Draw the tree line and the land's darker patches round the field when an
+/// installed sky recipe has its own land ([`sky_floor`]); nothing otherwise.
+/// `material` is the floor's.
+pub fn draw_sky_land(world: &mut World, material: u32) {
+    // The dusk tree line and patches belong to the golden-hour recipe only.
+    #[cfg(feature = "community")]
+    if crate::community::light(world).is_some_and(|l| !l.golden()) {
+        return;
+    }
+    let Some(land) = sky_floor(world) else { return };
+    let mut rw = world.res_mut::<RenderWorld>();
+    for m in land_patches(material, [land[0], land[1], land[2]]).into_iter().chain(tree_line(material)) {
+        rw.draw_mesh(m);
+    }
+}
+
+/// The land's skyline at `bearing` (radians): the floor's edge seen from the
+/// eye, in degrees under the horizontal (negative).
+fn skyline_deg(bearing: f32) -> f32 {
+    let edge = FLOOR_HALF / bearing.sin().abs().max(bearing.cos().abs());
+    -(TREE_EYE / edge).atan().to_degrees()
+}
+
+/// The tree line's meshes (fixed: the same every frame and every run).
+/// Woods 3 to 25 degrees long with field gaps of 0.5 to 6 between them
+/// (about 80 percent covered); each wood a row of overlapping, flattened
+/// crowns whose heights wander (a noisy top), lower at the wood's ends; about
+/// one wood in eight holds a tall stand.
+pub fn tree_line(material: u32) -> Vec<MeshInstance> {
+    let mut out = vec![];
+    let (mut bearing, mut wood) = (0.0f32, 0u32);
+    while bearing < 360.0 {
+        wood += 1;
+        let r = |k: u32| hash01(wood, 900 + k);
+        let (from, to) = (bearing, (bearing + 3.0 + 22.0 * r(1) * r(1)).min(360.0));
+        bearing = to + 0.5 + 5.5 * r(2) * r(2);
+        let d0 = TREE_RING + (r(3) - 0.5) * 24.0;
+        // The wood's usual height over the land's skyline, in degrees.
+        let usual = 0.35 + 0.35 * r(4);
+        // A tall stand: a mound 5 degrees across, peaking 1.2 to 1.6.
+        let stand = (r(5) < 0.125).then(|| (from + (to - from) * (0.2 + 0.6 * r(6)), 1.2 + 0.4 * r(7)));
+        let (mut at_deg, mut i) = (from, 0u32);
+        while at_deg < to {
+            i += 1;
+            let g = |k: u32| hash01(wood * 4096 + i, 1200 + k);
+            let edge = ((at_deg - from).min(to - at_deg) / 1.5).clamp(0.0, 1.0);
+            let mut shows = usual * (0.55 + 0.45 * edge) * (0.8 + 0.4 * g(1));
+            if let Some((at, peak)) = stand {
+                let x = ((at_deg - at) / 2.5).clamp(-1.0, 1.0);
+                shows = shows.max(peak * (1.0 - x * x).sqrt() * (0.8 + 0.2 * g(2)));
+            }
+            let d = d0 + (g(3) - 0.5) * 6.0;
+            let vh = d * shows.to_radians().tan();
+            let w = vh * (1.6 + 0.8 * g(4));
+            let b = at_deg.to_radians();
+            let top = TREE_EYE + d * (skyline_deg(b) + shows).to_radians().tan();
+            let (at, side) = ([b.sin() * d, 0.0, b.cos() * d], [b.cos(), -b.sin()]);
+            let rot = evani_render::math::quat_axis_angle([0.0, 1.0, 0.0], -side[1].atan2(side[0]));
+            // Far crowns lean a little toward the dusk haze.
+            let far = ((d - 160.0) / 30.0).clamp(0.0, 1.0) * 0.12;
+            let tint = |v: f32| {
+                let c = |k: usize| (TREE_COLOUR[k] + (TREE_HAZE[k] - TREE_COLOUR[k]) * far) * v;
+                [c(0), c(1), c(2), 1.0]
+            };
+            let piece = |mesh: MeshId, y: f32, scale: [f32; 3], v: f32| {
+                let mut m = MeshInstance::new(mesh, [at[0], y, at[2]]);
+                m.scale = scale;
+                m.rotation = rot;
+                m.material = material;
+                m.color = tint(v);
+                m
+            };
+            // The crown: a flattened lens whose top is the tree's top.
+            out.push(piece(MeshId::LOW_SPHERE, top - vh * 0.5, [w, vh, w * 0.8], 0.85 + 0.3 * g(6)));
+            // Underwood: the tree's base sinks 0.5 m into the land.
+            let fill = (top - vh * 0.5 + 0.5).max(0.1);
+            out.push(piece(MeshId::CUBE, -0.5 + fill * 0.5, [w * 0.8, fill, w * 0.4], 0.9));
+            // Crowns overlap more where they are tall, so a stand stays ragged.
+            let step = if shows > 0.9 { 0.25 } else { 0.45 };
+            at_deg += (w * (step + 0.2 * g(5)) / d).to_degrees();
+        }
+    }
+    out
+}
+
+/// A few large, flat, darker patches on the land (the reference's fields are
+/// not one flat colour): seeded, 15 to 45 m across, between 20 and 150 m out,
+/// a hair over the floor. `land` is the floor's colour.
+pub fn land_patches(material: u32, land: [f32; 3]) -> Vec<MeshInstance> {
+    (0..48u32)
+        .map(|i| {
+            let h = |k: u32| hash01(i, 700 + k);
+            let (b, d) = (h(1) * std::f32::consts::TAU, 20.0 + 130.0 * h(2).sqrt());
+            let size = 15.0 + 30.0 * h(3);
+            let mut m = MeshInstance::new(MeshId::PLANE, [b.sin() * d, 0.02 + 0.01 * (i % 4) as f32, b.cos() * d]);
+            m.scale = [size, 1.0, size * (0.4 + 0.5 * h(4))];
+            m.rotation = evani_render::math::quat_axis_angle([0.0, 1.0, 0.0], h(5) * std::f32::consts::PI);
+            m.material = material;
+            let v = 0.6 + 0.3 * h(6);
+            m.color = [land[0] * v, land[1] * v * (0.95 + 0.1 * h(7)), land[2] * v, 1.0];
+            m
+        })
+        .collect()
+}
+
+/// The moon's (elevation, azimuth) for a sun at (`el`, `az`) degrees.
+pub fn moon_over_sun(el: f32, az: f32) -> (f32, f32) {
+    ((el + MOON_ELONGATION).min(89.0), az)
 }
 
 fn scene_of(world: &World) -> u32 {
     let Some(k) = world.try_res::<Knobs>().map(|k| *k) else { return 0 };
     world.res::<ParamRegistry>().f32(k.scene).round().clamp(0.0, 4.0) as u32
+}
+
+/// `kit.proc_field.style`'s value as a style id: 0 (or anything outside
+/// 1..=24) Cinematic Realism, k `WKk` (two digits).
+pub fn style_id(v: f32) -> String {
+    let k = if v.is_finite() { v.round() as i32 } else { 0 };
+    if (1..=24).contains(&k) { format!("WK{k:02}") } else { evani_procedural::REALISM.to_string() }
+}
+
+/// The highest `only` (a build lists fewer assets than this).
+pub const ONLY_MAX: f32 = 512.0;
+
+/// The build's CPU assets the field places, in order (not those an engine
+/// module draws): what `kit.proc_field.only` counts and the stats line's
+/// `items` names.
+pub fn items(world: &World) -> Vec<String> {
+    match world.try_res::<Registry>() {
+        Some(r) => r.assets().filter(|a| a.info().path == Path::Cpu).map(|a| a.info().feature()).filter(|f| !hosted(world, f)).collect(),
+        None => Vec::new(),
+    }
+}
+
+/// `kit.proc_field.only`: 0 every asset, else the 1-based place of the one
+/// asset to show (clamped to the last).
+pub fn only(world: &World) -> usize {
+    let Some(k) = world.try_res::<Knobs>().map(|k| *k) else { return 0 };
+    pick_index(world.res::<ParamRegistry>().f32(k.only))
+}
+
+/// `only`'s value as a 1-based place (0: every asset).
+pub fn pick_index(v: f32) -> usize {
+    if v.is_finite() && v >= 0.5 { v.round().min(ONLY_MAX) as usize } else { 0 }
+}
+
+/// The assets to place for `only` (`k` 1-based, 0 all): the k-th alone
+/// (the last when k is past the end), else all of them.
+pub fn pick(features: Vec<String>, k: usize) -> Vec<String> {
+    if k == 0 || features.len() <= 1 {
+        return features;
+    }
+    let i = k.min(features.len()) - 1;
+    features.into_iter().nth(i).into_iter().collect()
 }
 
 /// True while the field should draw no asset: the mask pass, and the wind
@@ -273,27 +888,6 @@ fn orbit(t: [f32; 3], d: f32, yaw: f32, pitch: f32, fov_y_deg: f32) -> CameraPos
     CameraPose { eye: [t[0] + d * p.cos() * y.sin(), t[1] + d * p.sin(), t[2] + d * p.cos() * y.cos()], target: t, up: [0.0, 1.0, 0.0], fov_y_deg }
 }
 
-/// The ground height at `(x, z)`: the highest upward-facing triangle of
-/// the placed asset there, else the floor (0).
-fn ground_at(tris: &[[[f32; 3]; 3]], x: f32, z: f32) -> f32 {
-    let mut best: Option<f32> = None;
-    for [a, b, c] in tris {
-        let d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]);
-        if d.abs() < 1e-12 {
-            continue;
-        }
-        let l1 = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d;
-        let l2 = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d;
-        let l3 = 1.0 - l1 - l2;
-        if l1 < -1e-5 || l2 < -1e-5 || l3 < -1e-5 {
-            continue;
-        }
-        let y = l1 * a[1] + l2 * b[1] + l3 * c[1];
-        best = Some(best.map_or(y, |v: f32| v.max(y)));
-    }
-    best.unwrap_or(0.0)
-}
-
 /// What the cameras frame: the centre, the 3D and horizontal bounds radius
 /// and the half sizes; a test scene's own extent for the wind and current
 /// scenes.
@@ -319,16 +913,32 @@ fn framing(world: &World, scene: u32) -> ([f32; 3], f32, f32, [f32; 3]) {
 /// or `None` for the field's own.
 pub fn update(world: &mut World) -> Option<CameraPose> {
     let k = *world.try_res::<Knobs>()?;
-    let (m, yaw, pitch, dist, sun, stats) = {
+    let (m, yaw, pitch, dist, sun, stats, sun_yaw) = {
         let r = world.res::<ParamRegistry>();
         let sun = (r.f32(k.sun_free) >= 0.5).then(|| (r.f32(k.sun_yaw), r.f32(k.sun_pitch)));
-        (mode(r.f32(k.cam_free)), r.f32(k.yaw), r.f32(k.pitch), r.f32(k.dist), sun, r.f32(k.stats) >= 0.5)
+        (mode(r.f32(k.cam_free)), r.f32(k.yaw), r.f32(k.pitch), r.f32(k.dist), sun, r.f32(k.stats) >= 0.5, r.f32(k.sun_yaw))
     };
     let (stand, eye_m, fov_h, preset, staging, lens, aim) = {
         let r = world.res::<ParamRegistry>();
         (r.f32(k.stand), r.f32(k.eye), r.f32(k.fov), r.f32(k.preset).round() as u32, r.f32(k.staging).round() as u32, r.f32(k.lens).clamp(10.0, 90.0), r.f32(k.aim).clamp(-1.0, 1.0))
     };
     let scene = scene_of(world);
+    let (open, exposure) = {
+        let r = world.res::<ParamRegistry>();
+        (stage_set_for(r.f32(k.stage_set), scene), r.f32(k.exposure))
+    };
+    let held = {
+        let r = world.res::<ParamRegistry>();
+        anim_clock(r.f32(k.time_free), r.f32(k.time_s), r.f32(k.anim_hold), r.f32(k.anim_time))
+    };
+    evani_procedural_lib::clock::hold(world, held);
+    let style = style_id(world.res::<ParamRegistry>().f32(k.style));
+    if let Some(mut s) = world.try_res_mut::<ProcScene>()
+        && s.style != style
+    {
+        s.style = style;
+    }
+    let sun = recipe_sun(world, sun, sun_yaw);
     stage(world, sun);
     if m >= 1 || stats || preset >= 1 || scene >= 1 {
         measure(world);
@@ -343,12 +953,288 @@ pub fn update(world: &mut World) -> Option<CameraPose> {
             let long = if h[0] >= h[2] { 90.0 } else { 0.0 };
             if preset == 1 { (3, long + OVERVIEW_YAW + yaw, OVERVIEW_PITCH, 1.0, stand, eye_m, FOV_H) } else { (2, long + yaw, 0.0, dist, INSIDE_STAND, EYE_M, FOV_H) }
         }
+        // The player on a strip faces along it (never for a volume in the air).
+        _ if m == 2 && scene == 0 && !world.res::<Field>().parts.iter().any(|p| p.air) => {
+            let (_, _, _, h) = framing(world, scene);
+            (m, yaw + along(h), pitch, dist, stand, eye_m, fov_h)
+        }
         _ => (m, yaw, pitch, dist, stand, eye_m, fov_h),
     };
     let pose = free_camera(world, scene, aspect, (m, yaw, pitch, dist, stand, eye_m, fov_h, lens, aim));
-    reach(world, scene, pose.as_ref());
-    sweep(world, sweep_wanted(staging, m, preset, scene), scene, pose.as_ref());
+    place_air(world, if m == 2 && scene == 0 { pose.as_ref() } else { None }, yaw, pitch, aspect);
+    eye_report(world, stats && m == 2 && scene == 0, pose.as_ref(), [stand, eye_m, yaw, pitch, fov_h]);
+    // A community scene's flying camera sets its own far plane
+    // (community.rs `camera`); two owners would change it every frame.
+    #[cfg(feature = "community")]
+    let own_far = crate::community::active(world);
+    #[cfg(not(feature = "community"))]
+    let own_far = false;
+    if !own_far {
+        reach(world, scene, pose.as_ref(), open);
+    }
+    module_off(world);
+    open_air(world, open, pose.as_ref());
+    sweep(world, open == 0 && sweep_wanted(staging, m, preset, scene), scene, pose.as_ref());
+    module_sky(world, pose.as_ref());
+    expose(world, exposure);
+    shot_report(world);
     pose
+}
+
+/// The staging this frame stages (the word a shot script finds in
+/// `readyState().notes.staging`): `sweep` (the grey studio sweep), `sky` (the
+/// studio sky), `isolated` (`stage_set` 1) or `skyfield` (`stage_set` 2).
+pub fn staging_word(open: Option<u32>, sweep: Option<bool>) -> &'static str {
+    match (open, sweep) {
+        (Some(1), _) => "isolated",
+        (Some(2), _) => "skyfield",
+        (_, Some(true)) => "sweep",
+        _ => "sky",
+    }
+}
+
+/// What a shot script sees beside the ready answer (evani-render
+/// shot_ready.rs, docs/EVANI_COMMONS.md "Ready to shoot"): the staging this
+/// frame stages, its backdrop (`render.clear_color`, linear) and the look's
+/// haze (near,far), and a wait while the asset isn't placed yet. Only where
+/// the renderer reads it (its `hooks`).
+fn shot_report(world: &mut World) {
+    if world.try_res::<evani_render::ShotHold>().is_none() {
+        return;
+    }
+    let staging = {
+        let f = world.res::<Field>();
+        staging_word(f.open, f.sweep)
+    };
+    let (backdrop, haze) = {
+        let reg = world.res::<ParamRegistry>();
+        let get = |n: &str| reg.id(n).and_then(|id| reg.value(id));
+        let backdrop = match get("render.clear_color") {
+            Some(ParamValue::Color(c)) => Some(format!("{:.4},{:.4},{:.4}", c[0], c[1], c[2])),
+            _ => None,
+        };
+        // The look's haze in force (the sweep fades its floor into the backdrop with it).
+        let haze = match (get("look.stylizedpbr.haze_near"), get("look.stylizedpbr.haze_far")) {
+            (Some(ParamValue::F32(n)), Some(ParamValue::F32(f))) => Some(format!("{n},{f}")),
+            _ => None,
+        };
+        (backdrop, haze)
+    };
+    // A CPU asset to place (not one a module draws) and none placed yet.
+    let unplaced = !subject_off(world)
+        && world.try_res::<ProcScene>().is_some_and(|s| s.placements.is_empty())
+        && world.try_res::<Registry>().is_some_and(|r| r.assets().any(|a| a.info().path == Path::Cpu && !hosted(world, &a.info().feature())));
+    let mut h = world.res_mut::<evani_render::ShotHold>();
+    h.note("staging", staging);
+    if let Some(b) = backdrop {
+        h.note("backdrop", b);
+    }
+    if let Some(z) = haze {
+        h.note("haze", z);
+    }
+    if unplaced {
+        h.wait("the asset isn't placed yet");
+    }
+}
+
+/// Where a placement sits at home: where lib.rs placed it, before
+/// [`place_air`] moved it (`moved[i]`: where it moved it to, and from).
+fn home_of(moved: &[Option<([f32; 3], [f32; 3])>], i: usize, at: [f32; 3]) -> [f32; 3] {
+    match moved.get(i) {
+        Some(Some((to, home))) if *to == at => *home,
+        _ => at,
+    }
+}
+
+/// A volume in the air for the player camera `pose` (cam_free 2; `None`
+/// for every other view): every sky item whose box lies wholly above the
+/// eye is moved level, its altitude kept, to where the player looks at it
+/// (src/stand.rs [`stand::air_offset`]): never drawn round the eye. Any
+/// other view puts it back where lib.rs placed it.
+fn place_air(world: &mut World, pose: Option<&CameraPose>, yaw: f32, pitch: f32, aspect: f32) {
+    let (parts, mut moved) = {
+        let f = world.res::<Field>();
+        (f.parts.clone(), f.moved.clone())
+    };
+    let lifted: Vec<bool> = parts.iter().map(|p| pose.is_some_and(|c| p.air && p.bounds.is_some_and(|(lo, _)| lo[1] > c.eye[1]))).collect();
+    let mut b: Option<([f32; 3], [f32; 3])> = None;
+    for (p, _) in parts.iter().zip(&lifted).filter(|(_, l)| **l) {
+        if let Some((lo, hi)) = p.bounds {
+            b = Some(b.map_or((lo, hi), |(a, c)| (std::array::from_fn(|i| a[i].min(lo[i])), std::array::from_fn(|i| c[i].max(hi[i])))));
+        }
+    }
+    let off = match (pose, b) {
+        (Some(c), Some((lo, hi))) => stand::air_offset(lo, hi, c.eye, yaw, pitch, c.fov_y_deg, aspect),
+        _ => [0.0; 3],
+    };
+    if let Some(mut s) = world.try_res_mut::<ProcScene>()
+        && s.placements.len() == parts.len()
+    {
+        moved.resize(parts.len(), None);
+        for (i, p) in s.placements.iter_mut().enumerate() {
+            let home = home_of(&moved, i, p.position);
+            let to = if lifted[i] { [home[0] + off[0], home[1] + off[1], home[2] + off[2]] } else { home };
+            if p.position != to {
+                p.position = to;
+            }
+            moved[i] = (to != home).then_some((to, home));
+        }
+    }
+    let mut f = world.res_mut::<Field>();
+    f.moved = moved;
+    f.air_off = off;
+    f.lifted = lifted;
+}
+
+/// The `evani-field-eye` line (src/stand.rs [`stand::eye_line`]) for the
+/// player camera while `on` (the stats are asked for), measured on what is
+/// drawn: written to the console again whenever it changes and kept in
+/// [`Staging::eye`]; tools/studio/asset-pair-check.mjs reads it.
+fn eye_report(world: &mut World, on: bool, pose: Option<&CameraPose>, params: [f32; 5]) {
+    let line = match (on, pose) {
+        (true, Some(p)) => {
+            let f = world.res::<Field>();
+            let (parts, lifted, o) = (&f.parts, &f.lifted, f.air_off);
+            let air = |i: u32| parts.get(i as usize).is_some_and(|p| p.air);
+            let up = |i: u32| lifted.get(i as usize).copied().unwrap_or(false);
+            let (x, z) = (p.eye[0], p.eye[2]);
+            // Every asset where it is drawn: a lifted volume `o` along.
+            let surface = match (f.ground.top(x, z, |i| !up(i)), f.ground.top(x - o[0], z - o[2], up)) {
+                (Some(a), Some(b)) => Some(a.max(b + o[1])),
+                (a, b) => a.or(b.map(|b| b + o[1])),
+            };
+            let ground = f.ground.under(x, z, stand::FOOT_M, |i| !air(i));
+            let standable = f.ground.any(|i| !air(i));
+            let shift = |i: usize| if up(i as u32) { o } else { [0.0; 3] };
+            let vols: Vec<([f32; 3], [f32; 3])> = parts
+                .iter()
+                .enumerate()
+                .filter(|(_, p)| p.air)
+                .filter_map(|(i, p)| p.bounds.map(|(a, b)| (std::array::from_fn(|k| a[k] + shift(i)[k]), std::array::from_fn(|k| b[k] + shift(i)[k]))))
+                .collect();
+            stand::eye_line(p.eye, p.target, params, surface, ground, standable, &vols)
+        }
+        _ => String::new(),
+    };
+    if world.res::<Field>().eye_sent == line {
+        return;
+    }
+    #[cfg(target_arch = "wasm32")]
+    if !line.is_empty() {
+        evani_core::web::console_log(false, &line);
+    }
+    if let Some(mut s) = world.try_res_mut::<Staging>() {
+        s.eye = (!line.is_empty()).then(|| line.clone());
+    }
+    world.res_mut::<Field>().eye_sent = line;
+}
+
+/// Stage the open-air staging `kind` (0 none, 1 the neutral grey blocks, 2
+/// the skyfield's dark strip): the neutral staging's sky and haze when it
+/// starts (the grey studio sweep taken down first, so the sweep's own
+/// switch finds nothing to undo), the realism studio's back when it ends
+/// (the sweep and the sky recipe then re-stage themselves if wanted); and
+/// where this frame's camera stands, for the ground and blocks
+/// ([`open_floor`], [`draw_open_air`]). The skyfield changes no light or
+/// sky: only the ground.
+fn open_air(world: &mut World, kind: u32, pose: Option<&CameraPose>) {
+    let at = pose.map(|p| (p.eye, [p.target[0] - p.eye[0], p.target[2] - p.eye[2]])).unwrap_or(([EYE[0], EYE[1], EYE[2]], [TARGET[0] - EYE[0], TARGET[2] - EYE[2]]));
+    let (was, swept) = {
+        let mut f = world.res_mut::<Field>();
+        f.open_at = (kind > 0).then_some(at);
+        (f.open, f.sweep)
+    };
+    if was == Some(kind) {
+        return;
+    }
+    let sub = (kind == 1).then(|| open_subject(world));
+    let base = world.res::<Field>().studio_base.clone();
+    {
+        let mut reg = world.res_mut::<ParamRegistry>();
+        let studio = |reg: &mut ParamRegistry, names: &[&str]| {
+            let _ = evani_procedural::studio::apply(reg);
+            set(reg, "aq.enabled", ParamValue::Bool(false));
+            put_back(reg, &base, names);
+        };
+        if was == Some(1) {
+            studio(&mut reg, &ISOLATED_ONLY);
+        }
+        if let Some(s) = sub {
+            if swept == Some(true) {
+                studio(&mut reg, &SWEEP_ONLY);
+            }
+            for name in ["render.clear_color", "render.sky.horizon", "render.sky.ground", "render.fog.color"] {
+                set(&mut reg, name, ParamValue::Color(s.horizon));
+            }
+            set(&mut reg, "render.sky.zenith", ParamValue::Color(s.zenith));
+            // Neutral light (the studio's key is warm: its grey ground read
+            // brown), from the passed sun's direction as ever.
+            set(&mut reg, "render.light.color", ParamValue::Color(ISOLATED_LIGHT));
+            set(&mut reg, "render.ambient", ParamValue::Color(ISOLATED_AMBIENT));
+            set(&mut reg, "look.stylizedpbr.haze_near", ParamValue::F32(s.haze[0]));
+            set(&mut reg, "look.stylizedpbr.haze_far", ParamValue::F32(s.haze[1].max(s.haze[0] + 1.0)));
+        }
+    }
+    let mut f = world.res_mut::<Field>();
+    f.open = Some(kind);
+    if was == Some(1) || (sub.is_some() && swept == Some(true)) {
+        f.sweep = if sub.is_some() { Some(false) } else { None };
+        f.sweep_reach = None;
+        f.sweep_back = None;
+        drop(f);
+        if was == Some(1)
+            && let Some(mut h) = world.try_res_mut::<Hosts>()
+        {
+            h.sky_for = None;
+        }
+    }
+}
+
+/// The open-air staging's ground in place of the floor: its centre (under
+/// the camera), width and colour; `None` for the floor as it is (no open-air
+/// staging, or a skyfield over a sky recipe's own land: [`sky_floor`]).
+pub fn open_floor(world: &World) -> Option<([f32; 3], f32, [f32; 4])> {
+    let f = world.try_res::<Field>()?;
+    let (eye, _) = f.open_at?;
+    let colour = match f.open? {
+        1 => crate::fogstage::GREY,
+        2 if sky_floor(world).is_none() => SKYFIELD_GROUND,
+        _ => return None,
+    };
+    Some(([eye[0], -0.01, eye[2]], OPEN_HALF * 2.0, colour))
+}
+
+/// The neutral staging's grey blocks (`stage_set` 1), in front of this
+/// frame's camera; nothing otherwise.
+pub fn draw_open_air(world: &mut World, material: u32) {
+    let Some((eye, fwd)) = world.try_res::<Field>().filter(|f| f.open == Some(1)).and_then(|f| f.open_at) else { return };
+    let blocks = open_blocks(open_subject(world).blocks, eye, fwd, material);
+    let mut rw = world.res_mut::<RenderWorld>();
+    for m in blocks {
+        rw.draw_mesh(m);
+    }
+}
+
+/// `exposure` over the exposure the look, staging or recipe set this frame:
+/// a change of theirs (the value isn't the one last written) becomes the new
+/// base. At 1 nothing is written.
+fn expose(world: &mut World, m: f32) {
+    let last = world.res::<Field>().exposure;
+    let now = {
+        let mut reg = world.res_mut::<ParamRegistry>();
+        let Some(id) = reg.id("render.exposure") else { return };
+        let Some(ParamValue::F32(cur)) = reg.value(id) else { return };
+        let base = match last {
+            Some((base, written)) if written == cur => base,
+            _ => cur,
+        };
+        let want = exposed(base, m);
+        if want != cur {
+            let _ = reg.set(id, ParamValue::F32(want));
+        }
+        (base, want)
+    };
+    world.res_mut::<Field>().exposure = Some(now);
 }
 
 /// Whether the grey studio sweep stages this frame: `staging` 1 always, 2
@@ -435,7 +1321,9 @@ fn sweep(world: &mut World, on: bool, scene: u32, pose: Option<&CameraPose>) {
     if was == Some(on) && reach == reach_was && back == back_was {
         return;
     }
+    let taken_down = was == Some(true) && !on;
     {
+        let base = world.res::<Field>().studio_base.clone();
         let mut reg = world.res_mut::<ParamRegistry>();
         if was != Some(on) {
             if on {
@@ -445,11 +1333,7 @@ fn sweep(world: &mut World, on: bool, scene: u32, pose: Option<&CameraPose>) {
             } else if was.is_some() {
                 let _ = evani_procedural::studio::apply(&mut reg);
                 set(&mut reg, "aq.enabled", ParamValue::Bool(false));
-                for name in SWEEP_ONLY {
-                    if let Some(id) = reg.id(name) {
-                        let _ = reg.reset(id);
-                    }
-                }
+                put_back(&mut reg, &base, &SWEEP_ONLY);
             }
         }
         if let Some((near, far, shadow)) = reach {
@@ -469,6 +1353,11 @@ fn sweep(world: &mut World, on: bool, scene: u32, pose: Option<&CameraPose>) {
     f.sweep = Some(on);
     f.sweep_reach = reach;
     f.sweep_back = back;
+    drop(f);
+    // The studio is back: a sky recipe lights it again ([`module_sky`]).
+    if taken_down && let Some(mut h) = world.try_res_mut::<Hosts>() {
+        h.sky_for = None;
+    }
 }
 
 /// The far plane a pose needs to see all of what it frames: from the eye to
@@ -483,10 +1372,16 @@ pub fn far_for(eye: [f32; 3], centre: [f32; 3], radius: f32) -> f32 {
 }
 
 /// Sets `render.camera.far` (the render app's `camera-range`) for this
-/// frame's free camera; the field's own camera keeps the engine's planes.
-fn reach(world: &mut World, scene: u32, pose: Option<&CameraPose>) {
+/// frame's free camera; the field's own camera keeps the engine's planes
+/// (out to [`OPEN_FAR`] under an open-air staging, whose ground runs to the
+/// horizon).
+fn reach(world: &mut World, scene: u32, pose: Option<&CameraPose>, open: u32) {
     let (c, r, _, _) = framing(world, scene);
-    let far = pose.map_or(1000.0, |p| far_for(p.eye, c, r));
+    // A volume moved out in front of the player (`place_air`) is reached too.
+    let o = world.res::<Field>().air_off;
+    let far = pose.map_or(1000.0, |p| far_for(p.eye, c, r).max(far_for(p.eye, [c[0] + o[0], c[1] + o[1], c[2] + o[2]], r)));
+    // The open-air staging's ground runs to the horizon.
+    let far = if open > 0 { far.max(OPEN_FAR) } else { far };
     let mut reg = world.res_mut::<ParamRegistry>();
     let Some(id) = reg.id("render.camera.far") else { return };
     if !matches!(reg.value(id), Some(ParamValue::F32(v)) if (v - far).abs() <= far * 0.01) {
@@ -534,10 +1429,18 @@ fn free_camera(world: &World, scene: u32, aspect: f32, (m, yaw, pitch, dist, sta
             let (c, _, rh, _) = framing(world, scene);
             let y = yaw.to_radians();
             let (px, pz) = (c[0] + stand * rh * y.sin(), c[2] + stand * rh * y.cos());
-            let g = match scene {
-                1 => 0.0,
-                2 => if pz.abs() > 2.0 { 0.25 } else { 0.0 },
-                _ => ground_at(&world.res::<Field>().ground, px, pz),
+            let ((px, pz), g) = match scene {
+                1 => ((px, pz), 0.0),
+                2 => ((px, pz), if pz.abs() > 2.0 { 0.25 } else { 0.0 }),
+                // On the asset's own surface (its edge for stand 1), the eye
+                // over the highest drawn surface there; a sky item is never
+                // ground (src/stand.rs).
+                _ => {
+                    let f = world.res::<Field>();
+                    let parts = &f.parts;
+                    let ([x, z], g) = stand::stand_on(&f.ground, |i| parts.get(i as usize).is_some_and(|p| !p.air), c, rh, yaw, stand);
+                    ((x, z), g)
+                }
             };
             let p = pitch.to_radians();
             let eye = [px, g + eye_m, pz];
@@ -581,11 +1484,15 @@ fn stage(world: &mut World, sun: Option<(f32, f32)>) {
     if staged && prev == sun {
         return;
     }
+    let mut base = None;
     let keep = {
         let mut reg = world.res_mut::<ParamRegistry>();
         if !staged {
             let _ = evani_procedural::studio::apply(&mut reg);
             set(&mut reg, "aq.enabled", ParamValue::Bool(false));
+            // The studio as staged (the look's sky and haze under the
+            // realism studio): what every staging's take-down puts back.
+            base = Some(studio_base(&reg));
         }
         let id = reg.id("render.light.direction");
         match sun {
@@ -607,14 +1514,19 @@ fn stage(world: &mut World, sun: Option<(f32, f32)>) {
     f.staged = true;
     f.sun_set = sun;
     f.sun_saved = keep;
+    if let Some(b) = base {
+        f.studio_base = b;
+    }
 }
 
 /// The placed assets' bounds and mesh sizes, generated once per placement
 /// set. An empty set (the mask pass) keeps the last bounds, so the camera
-/// doesn't move between a view and its mask.
+/// doesn't move between a view and its mask. A volume [`place_air`] moved
+/// counts where lib.rs placed it (its home), so moving it never re-measures.
 fn measure(world: &mut World) {
+    let moved = world.res::<Field>().moved.clone();
     let places: Vec<(String, [f32; 3], f32)> = match world.try_res::<ProcScene>() {
-        Some(s) => s.placements.iter().map(|p| (p.feature.clone(), p.position, p.scale)).collect(),
+        Some(s) => s.placements.iter().enumerate().map(|(i, p)| (p.feature.clone(), home_of(&moved, i, p.position), p.scale)).collect(),
         None => return,
     };
     if places.is_empty() {
@@ -626,16 +1538,21 @@ fn measure(world: &mut World) {
     }
     let style = world.try_res::<ProcScene>().map(|s| s.style.clone()).unwrap_or_default();
     let (mut bounds, mut tri, mut ver) = (None::<([f32; 3], [f32; 3])>, 0u64, 0u64);
-    let mut ground = Vec::new();
+    let (mut ground, mut owner, mut parts) = (Vec::new(), Vec::new(), Vec::new());
     if let Some(lib) = world.try_res::<Registry>() {
         let reg = world.res::<ParamRegistry>();
-        for (feature, pos, scale) in &places {
-            let Some(g) = lib.generate(&reg, feature, &style) else { continue };
+        for (k, (feature, pos, scale)) in places.iter().enumerate() {
+            // A sky item is in the air: never ground (nobody stands on a cloud).
+            let air = lib.assets().find(|a| a.info().feature() == *feature).map_or(feature.starts_with("sky-"), |a| a.info().category == "sky");
+            let Some(g) = lib.generate(&reg, feature, &style) else {
+                parts.push(Part { air, bounds: None });
+                continue;
+            };
             tri += u64::from(g.output.triangles());
             ver += g.output.meshes().iter().map(|m| m.vertices.len() as u64).sum::<u64>();
-            if let Some((lo, hi)) = g.output.bounds() {
-                let lo = std::array::from_fn(|i| lo[i] * scale + pos[i]);
-                let hi = std::array::from_fn(|i| hi[i] * scale + pos[i]);
+            let own = g.output.bounds().map(|(lo, hi)| (std::array::from_fn(|i| lo[i] * scale + pos[i]), std::array::from_fn(|i| hi[i] * scale + pos[i])));
+            parts.push(Part { air, bounds: own });
+            if let Some((lo, hi)) = own {
                 bounds = Some(match bounds {
                     Some((a, b)) => (std::array::from_fn(|i| f32::min(a[i], lo[i])), std::array::from_fn(|i| f32::max(b[i], hi[i]))),
                     None => (lo, hi),
@@ -645,11 +1562,9 @@ fn measure(world: &mut World) {
                 let at = |i: u32| m.vertices.get(i as usize).map(|v| [v[0] * scale + pos[0], v[1] * scale + pos[1], v[2] * scale + pos[2]]);
                 for t in m.indices.as_chunks::<3>().0 {
                     let (Some(a), Some(b), Some(c)) = (at(t[0]), at(t[1]), at(t[2])) else { continue };
-                    let (u, v) = ([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]);
-                    let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-                    let l = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
-                    if l > 1e-12 && n[1] / l > 0.3 {
+                    if stand::faces_up(&[a, b, c]) {
                         ground.push([a, b, c]);
+                        owner.push(k as u32);
                     }
                 }
             }
@@ -658,7 +1573,8 @@ fn measure(world: &mut World) {
     let mut f = world.res_mut::<Field>();
     f.key = key;
     f.bounds = bounds;
-    f.ground = ground;
+    f.ground = Ground::new(ground, owner);
+    f.parts = parts;
     f.triangles = tri;
     f.vertices = ver;
     f.assets = places.len();
@@ -668,24 +1584,183 @@ fn measure(world: &mut World) {
 /// One console line with the stats while `stats` is on (again after a new
 /// placement set or after it was turned off and on).
 fn report(world: &mut World, stats: bool) {
+    // A module-drawn asset (the sky dome, the discs) places no CPU mesh: its
+    // build still reports, with the modules that draw it, so the shoot's
+    // stats step finds its line (2026-11-14: it waited 30 s for none).
+    let hosts: Vec<&'static str> = world.try_res::<Hosts>().map(|h| h.installed.hosts.clone()).unwrap_or_default();
+    let refused = world.try_res::<Hosts>().and_then(|h| evani_procedural_lib::hosts::undrawable_reason(&h.installed.missing));
+    let (listed, picked) = if stats { (items(world), only(world)) } else { (Vec::new(), 0) };
     let mut f = world.res_mut::<Field>();
     if !stats {
         f.stats_sent = false;
         return;
     }
-    if f.stats_sent || f.key.is_empty() {
+    if f.stats_sent || (f.key.is_empty() && hosts.is_empty() && refused.is_none()) {
         return;
     }
     f.stats_sent = true;
-    let (lo, hi) = f.bounds.unwrap_or(([0.0; 3], [0.0; 3]));
-    let line = format!(
-        "evani-field-stats {{\"triangles\":{},\"vertices\":{},\"assets\":{},\"bbox_min\":[{},{},{}],\"bbox_max\":[{},{},{}]}}",
-        f.triangles, f.vertices, f.assets, lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]
-    );
+    let line = with_items(stats_line(&f, &hosts, refused.as_deref()), &listed, picked);
     #[cfg(target_arch = "wasm32")]
     evani_core::web::console_log(false, &line);
     #[cfg(not(target_arch = "wasm32"))]
     let _ = line;
+}
+
+/// The `evani-field-stats` console line: the placed meshes' stats, plus
+/// `hosts` (the engine modules that draw the asset) when there are any and
+/// `refused` (why a module-drawn asset can't be drawn) when there is one; a
+/// CPU-only build's line is unchanged.
+fn stats_line(f: &Field, hosts: &[&str], refused: Option<&str>) -> String {
+    let (lo, hi) = f.bounds.unwrap_or(([0.0; 3], [0.0; 3]));
+    let hosts = if hosts.is_empty() {
+        String::new()
+    } else {
+        format!(",\"hosts\":[{}]", hosts.iter().map(|h| format!("\"{h}\"")).collect::<Vec<_>>().join(","))
+    };
+    let refused = refused.map_or(String::new(), |r| format!(",\"refused\":\"{}\"", r.replace(['"', '\\'], "'")));
+    format!(
+        "evani-field-stats {{\"triangles\":{},\"vertices\":{},\"assets\":{},\"bbox_min\":[{},{},{}],\"bbox_max\":[{},{},{}]{hosts}{refused}}}",
+        f.triangles, f.vertices, f.assets, lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]
+    )
+}
+
+/// The stats line of a many-asset build with its list (`only` counts in it)
+/// and the one shown: `,"items":[...],"only":k` before its closing brace. A
+/// one-asset build's line (the server's) is left as it is.
+fn with_items(mut line: String, items: &[String], only: usize) -> String {
+    if items.len() <= 1 || !line.ends_with('}') {
+        return line;
+    }
+    let list = items.iter().map(|f| format!("\"{}\"", f.replace(['"', '\\'], ""))).collect::<Vec<_>>().join(",");
+    line.pop();
+    line.push_str(&format!(",\"items\":[{list}],\"only\":{only}}}"));
+    line
+}
+
+#[cfg(test)]
+mod stats_tests {
+    use super::*;
+
+    /// A CPU build's line is what it was; a module-drawn build's names its
+    /// hosts and stays valid JSON.
+    #[test]
+    fn the_stats_line_names_the_modules() {
+        let f = Field { triangles: 12, vertices: 8, assets: 1, ..Field::default() };
+        assert_eq!(stats_line(&f, &[], None), "evani-field-stats {\"triangles\":12,\"vertices\":8,\"assets\":1,\"bbox_min\":[0,0,0],\"bbox_max\":[0,0,0]}");
+        let sky = stats_line(&Field::default(), &["sky"], None);
+        assert!(sky.ends_with(",\"hosts\":[\"sky\"]}"), "{sky}");
+        assert!(sky.starts_with("evani-field-stats {\"triangles\":0,"), "{sky}");
+        // An asset the app can't draw says why, quotes made safe.
+        let no = stats_line(&Field::default(), &[], Some("grass \"x\" can't"));
+        assert!(no.ends_with(",\"refused\":\"grass 'x' can't\"}"), "{no}");
+        assert_eq!(refused_line("a \"b\""), "evani-field-refused {\"reason\":\"a 'b'\"}");
+    }
+
+    /// `only` (2026-11-15): 0 places every asset; k the k-th alone (the last
+    /// past the end); a one-asset build (the server's) is the same for any k,
+    /// and its stats line has no list.
+    #[test]
+    fn the_style_knob_names_a_style_and_zero_is_realism() {
+        assert_eq!(style_id(0.0), evani_procedural::REALISM);
+        assert_eq!(style_id(10.0), "WK10");
+        assert_eq!(style_id(8.2), "WK08");
+        assert_eq!(style_id(31.0), evani_procedural::REALISM);
+        assert_eq!(style_id(f32::NAN), evani_procedural::REALISM);
+    }
+
+    #[test]
+    fn only_picks_one_asset_and_a_one_asset_build_is_unchanged() {
+        let three = || vec!["a".to_string(), "b".to_string(), "c".to_string()];
+        assert_eq!(pick(three(), 0), three());
+        assert_eq!(pick(three(), 2), vec!["b".to_string()]);
+        assert_eq!(pick(three(), 9), vec!["c".to_string()]);
+        assert_eq!(pick(vec!["x".to_string()], 3), vec!["x".to_string()]);
+        assert_eq!((pick_index(0.0), pick_index(0.4), pick_index(1.0), pick_index(2.6), pick_index(f32::NAN), pick_index(-3.0)), (0, 0, 1, 3, 0, 0));
+        let one = stats_line(&Field { assets: 1, ..Field::default() }, &[], None);
+        assert_eq!(with_items(one.clone(), &["x".to_string()], 0), one);
+        let many = with_items(stats_line(&Field::default(), &[], None), &three(), 2);
+        assert!(many.ends_with(",\"items\":[\"a\",\"b\",\"c\"],\"only\":2}"), "{many}");
+        assert!(many.starts_with("evani-field-stats {\"triangles\":0,"), "{many}");
+    }
+
+    /// The tree line stands all round inside the floor, low over the
+    /// skyline (under 2.5 degrees from the eye), the same every time, with gaps.
+    #[test]
+    fn the_tree_line_rings_the_field_low_and_broken() {
+        let t = tree_line(7);
+        assert_eq!(t.len(), tree_line(7).len());
+        assert!(t.len() > 300, "{}", t.len());
+        let mut quarters = [0u32; 4];
+        let mut over = vec![];
+        for m in &t {
+            let d = (m.position[0] * m.position[0] + m.position[2] * m.position[2]).sqrt();
+            assert!((150.0..200.0).contains(&d), "{d}");
+            let top = m.position[1] + m.scale[1] * 0.5;
+            assert!(((top - 1.7) / d).atan().to_degrees() < 2.5, "{top} at {d}");
+            let a = m.position[0].atan2(m.position[2]).rem_euclid(std::f32::consts::TAU);
+            quarters[(a / std::f32::consts::FRAC_PI_2) as usize % 4] += 1;
+            // How far each piece's top shows over the land's skyline.
+            over.push(((top - TREE_EYE) / d).atan().to_degrees() - skyline_deg(a));
+        }
+        assert!(quarters.iter().all(|q| *q > 30), "{quarters:?}");
+        // A thin band (8 to 15 rows at the website's 24 rows a degree): the
+        // pieces' tops mostly under 0.8 degrees, a few clumps to 1.6.
+        over.sort_by(f32::total_cmp);
+        let at = |q: f32| over[((over.len() - 1) as f32 * q) as usize];
+        assert!((0.15..0.65).contains(&at(0.75)), "75th percentile {}", at(0.75));
+        assert!(at(1.0) > 1.1 && at(1.0) < 1.7, "highest {}", at(1.0));
+        let tall = over.iter().filter(|o| **o > 1.0).count() as f32 / over.len() as f32;
+        assert!(tall > 0.005 && tall < 0.08, "share over a degree {tall}");
+    }
+
+    /// The passed sun wins, its height too, over a sky recipe's own (so the
+    /// server's light-change view moves the light); the recipe's 1.9 only
+    /// when none is passed; neither, the studio's.
+    #[test]
+    fn a_passed_sun_height_wins_over_the_recipes() {
+        assert_eq!(sun_for(Some((180.0, 2.0)), Some(1.9), 135.0), Some((180.0, 2.0)));
+        assert_eq!(sun_for(Some((300.0, 35.0)), Some(1.9), 135.0), Some((300.0, 35.0)));
+        assert_ne!(sun_for(Some((300.0, 35.0)), Some(1.9), 135.0), sun_for(Some((180.0, 2.0)), Some(1.9), 135.0));
+        assert_eq!(sun_for(None, Some(1.9), 135.0), Some((135.0, 1.9)));
+        assert_eq!(sun_for(None, None, 135.0), None);
+    }
+
+    /// The server's light view of a sky recipe (view 0's sun moved 90 to
+    /// 150 degrees round and up to 20 to 50: drawPlan's `light`) lights it
+    /// from another sun than view 0 (the discs' reference sun about 2 degrees
+    /// up in front of the player), for every recipe: the passed sun wins.
+    #[test]
+    fn the_light_view_moves_a_sky_recipes_sun() {
+        for recipe in [Some(1.9), None] {
+            let view0 = sun_for(Some((180.0, 2.0)), recipe, 135.0);
+            for (dy, p) in [(90.0, 20.0), (120.0, 35.0), (150.0, 50.0)] {
+                let light = sun_for(Some((180.0 + dy, p)), recipe, 135.0);
+                assert_ne!(light, view0);
+                assert_eq!(light, Some((180.0 + dy, p)));
+            }
+        }
+    }
+
+    /// The crowns are flattened: every lens at least 1.6 times as wide as tall.
+    #[test]
+    fn the_crowns_are_wide_and_flat() {
+        for m in tree_line(7).iter().filter(|m| m.mesh == MeshId::LOW_SPHERE) {
+            assert!(m.scale[0] >= m.scale[1] * 1.59, "{:?}", m.scale);
+        }
+    }
+
+    /// The land's patches lie flat a hair over the floor, darker than it.
+    #[test]
+    fn the_land_patches_lie_low_and_darker() {
+        let p = land_patches(7, [0.1, 0.08, 0.06]);
+        assert_eq!(p.len(), 48);
+        for m in &p {
+            assert!((0.015..0.06).contains(&m.position[1]), "{:?}", m.position);
+            assert!(m.color[0] < 0.1 && m.color[0] > 0.05, "{:?}", m.color);
+            let d = (m.position[0] * m.position[0] + m.position[2] * m.position[2]).sqrt();
+            assert!(d < 151.0, "{d}");
+        }
+    }
 }
 
 // ------------------------------------------------------------ test scenes
@@ -1058,6 +2133,101 @@ mod tests {
             assert!((g(deg) - want).abs() < 0.03, "{deg}: {} vs {want}", g(deg));
         }
         assert!((g(-10.0) - FLOOR_SKY).abs() < 1e-6, "a sun below the floor adds nothing");
+    }
+
+    /// Evani.App's server finds what the render app can draw by its param
+    /// words in the build, the packer by the same words in this source at
+    /// the engine commit: every word a set-up needs is a literal here.
+    #[test]
+    fn every_set_up_word_is_literal_in_the_source() {
+        let src = include_str!("commons.rs");
+        for w in ["staging", "stage_set", "exposure", "studio_backdrop", "cam_aim_y", "cam_lens_deg", "cam_eye_m", "cam_fov_deg", "cam_stand", "cam_free", "sun_free", "sun_yaw_deg", "sun_pitch_deg", "cam_dist_scale", "studio_floor", "studio_warmth"] {
+            assert!(src.contains(&format!("knob(kit, \"kit.proc_field.{w}\"")), "{w}");
+        }
+    }
+
+    /// A strip along x (a boardwalk 16 m long, 1.6 m wide) turns the player to
+    /// face along it; a square, a strip along z and a 2.5:1 field don't turn.
+    #[test]
+    fn the_player_faces_along_a_strip_not_across_it() {
+        assert_eq!(along([8.0, 0.3, 0.8]), 90.0);
+        assert_eq!(along([6.0, 0.3, 2.0]), 90.0);
+        assert_eq!(along([5.0, 2.0, 5.0]), 0.0);
+        assert_eq!(along([0.8, 0.3, 8.0]), 0.0);
+        assert_eq!(along([5.0, 1.0, 2.0]), 0.0);
+        assert_eq!(along([5.0, 1.0, 0.0]), 0.0);
+    }
+
+    /// The same set-up always gives the same picture: by default the
+    /// drifting effects stand at a fixed moment, whatever the clock (no
+    /// shooter has to set anything); a test scene's frames stand at its own
+    /// time; only `anim_hold` 0 lets them drift (2026-11-14, the sky dome and
+    /// the distance fog, shot twice the same way, differed).
+    #[test]
+    fn the_drifting_effects_stand_still_by_default() {
+        assert_eq!(anim_clock(0.0, 0.0, 1.0, ANIM_TIME_S), Some(f64::from(ANIM_TIME_S)));
+        assert_eq!(anim_clock(1.0, 1.5, 1.0, ANIM_TIME_S), Some(1.5), "a test scene's frame");
+        assert_eq!(anim_clock(1.0, 2.0, 0.0, ANIM_TIME_S), Some(2.0));
+        assert_eq!(anim_clock(0.0, 0.0, 0.0, ANIM_TIME_S), None, "drifting with the clock");
+        let src = include_str!("commons.rs");
+        assert!(src.contains("knob(kit, \"kit.proc_field.anim_hold\", 1.0,"), "held by default");
+        assert!(src.contains("knob(kit, \"kit.proc_field.anim_time_s\", ANIM_TIME_S,"));
+        assert!(src.contains("evani_procedural_lib::clock::hold(world, held);"), "held every frame");
+    }
+
+    /// `stage_set`: 0, 1 and 2 as sent (rounded, clamped), a test scene
+    /// keeps its own staging.
+    #[test]
+    fn stage_set_picks_the_open_air_staging_and_a_test_scene_keeps_its_own() {
+        assert_eq!([0.0, 1.0, 2.0, 0.4, 1.6, 7.0, -1.0, f32::NAN].map(|v| stage_set_for(v, 0)), [0, 1, 2, 0, 2, 2, 0, 0]);
+        for scene in 1..=4 {
+            assert_eq!(stage_set_for(1.0, scene), 0);
+            assert_eq!(stage_set_for(2.0, scene), 0);
+        }
+    }
+
+    /// `exposure` 1 leaves the look's own exactly; else a multiplier within
+    /// Evani.App's 0.25 to 4.
+    #[test]
+    fn exposure_multiplies_and_one_changes_nothing() {
+        for base in [0.62f32, 0.9, 1.0, 0.85] {
+            assert_eq!(exposed(base, 1.0).to_bits(), base.to_bits());
+            assert!((exposed(base, 2.0) - 2.0 * base).abs() < 1e-6);
+            assert!((exposed(base, 0.5) - 0.5 * base).abs() < 1e-6);
+            assert!((exposed(base, 10.0) - 4.0 * base).abs() < 1e-6 && (exposed(base, 0.01) - 0.25 * base).abs() < 1e-6);
+            assert_eq!(exposed(base, f32::NAN), base);
+        }
+        assert_eq!(EXPOSURE_RANGE, (0.25, 4.0));
+    }
+
+    /// The neutral staging's blocks stand in front of the camera as
+    /// src/fogstage.rs lays them out in front of its reference's: looking
+    /// down -z from the origin they are exactly its blocks; turned, they turn
+    /// with the camera and keep their distances.
+    #[test]
+    fn the_neutral_blocks_stand_ahead_of_the_camera_as_laid_out() {
+        let blocks = crate::fogstage::SUBJECTS[0].blocks;
+        let ms = open_blocks(blocks, [0.0, 1.7, 0.0], [0.0, -1.0], 7);
+        assert_eq!(ms.len(), blocks.len());
+        for (m, b) in ms.iter().zip(blocks) {
+            assert!((m.position[0] - b.x).abs() < 1e-4 && (m.position[2] - b.z).abs() < 1e-4, "{:?} vs {b:?}", m.position);
+            assert!((m.position[1] - (b.size[1] * 0.5 - 0.01)).abs() < 1e-5 && m.scale == b.size && m.material == 7);
+            assert_eq!(m.color, crate::fogstage::GREY);
+        }
+        // From x = 10 facing -x: a block straight ahead at 8 m is at x = 2.
+        let ms = open_blocks(&[crate::fogstage::Block { x: 0.0, z: -8.0, size: [1.0; 3], row: crate::fogstage::Row::Near }], [10.0, 1.7, 0.0], [-3.0, 0.0], 0);
+        assert!((ms[0].position[0] - 2.0).abs() < 1e-4 && ms[0].position[2].abs() < 1e-4, "{:?}", ms[0].position);
+        // Right of the camera (x +) is -z when it faces -x.
+        let ms = open_blocks(&[crate::fogstage::Block { x: 3.0, z: -8.0, size: [1.0; 3], row: crate::fogstage::Row::Near }], [10.0, 1.7, 0.0], [-1.0, 0.0], 0);
+        assert!((ms[0].position[2] + 3.0).abs() < 1e-4, "{:?}", ms[0].position);
+        // Looking straight down (no horizontal facing): laid out down -z.
+        let ms = open_blocks(blocks, [0.0, 1.7, 0.0], [0.0, 0.0], 0);
+        assert!((ms[0].position[2] - blocks[0].z).abs() < 1e-4);
+        // Every layout's blocks are ahead (the reference's view) and grey.
+        for s in crate::fogstage::SUBJECTS {
+            assert!(s.blocks.iter().all(|b| b.z < -1.0), "{}", s.asset);
+        }
+        assert!(SKYFIELD_GROUND[..3].iter().all(|v| *v < 0.1), "the skyfield strip is dark");
     }
 
     #[test]

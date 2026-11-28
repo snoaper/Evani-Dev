@@ -1,7 +1,7 @@
 {
   "schema": "evani-engine-pack-pins/1",
   "about": "Everything `cargo xtask engine-pack` puts in an engine pack, pinned. docs/ENGINE_PACK.md explains each field. A change to any pin is a new pack_version.",
-  "pack_version": "0.1.1",
+  "pack_version": "0.4.0",
   "live_protocol": "evani-live/1",
   "engine": {
     "include": [
@@ -43,6 +43,8 @@
       "tools/blender/",
       "tools/blender-addon/",
       "tools/bench-runner/",
+      "tools/mechanics/",
+      "tools/live-check/devtools-port.mjs",
       "tools/convert-runner/",
       "tools/smooth-bootstrap.mjs",
       "tools/bake-index.rs",
@@ -54,7 +56,8 @@
       "tests/fixtures/models/p10b.high.glb",
       "tests/fixtures/models/p10b.low.glb",
       "tests/fixtures/models/p10b.map.json",
-      "examples/ground-textures/kits/evani-kit-ground-textures/shaders/ground.wgsl"
+      "examples/ground-textures/kits/evani-kit-ground-textures/shaders/ground.wgsl",
+      "examples/mechanics/"
     ],
     "exclude": [
       "docs/model_research/",
@@ -89,6 +92,14 @@
       "crates/evani-material-layers",
       "crates/evani-material-character",
       "crates/evani-material-nature",
+      "crates/evani-material-recipes",
+      "crates/evani-construct",
+      "crates/evani-studio",
+      "crates/evani-style-geo",
+      "crates/evani-grass",
+      "crates/evani-procedural",
+      "crates/evani-procedural-lib",
+      "crates/evani-mechanics",
       "kits/evani-kit-example",
       "kits/evani-kit-kart-racer",
       "looks/evani-look-basic",
@@ -114,7 +125,8 @@
     ],
     "parts": {
       "engine-runtime": ["crates/evani-core/", "crates/evani-render/", "crates/evani-fx/", "crates/evani-physics/", "crates/evani-net/", "crates/evani-xr/", "crates/evani-live/", "crates/evani-gltf/", "crates/evani-ui/", "crates/evani-anim/", "crates/evani-combat/", "crates/evani-destruct/"],
-      "procedural-and-materials": ["crates/evani-material-proc/", "crates/evani-material-layers/", "crates/evani-material-character/", "crates/evani-material-nature/", "catalog/"],
+      "procedural-and-materials": ["crates/evani-material-proc/", "crates/evani-material-layers/", "crates/evani-material-character/", "crates/evani-material-nature/", "crates/evani-material-recipes/", "crates/evani-construct/", "crates/evani-studio/", "crates/evani-style-geo/", "crates/evani-grass/", "crates/evani-procedural/", "crates/evani-procedural-lib/", "catalog/"],
+      "mechanics": ["crates/evani-mechanics/", "examples/mechanics/", "tools/mechanics/", "catalog/mechanics/"],
       "evani-model": ["crates/evani-model/", "tools/evani-model/", "tools/evani-model-fur-locks/"],
       "looks-and-assets": ["looks/", "assets/"],
       "dev-tools-source": ["tools/", "apps/bench/", ".vibedeck/dev-harness/", "packaging/", ".mcp.json", "tests/fixtures/models/"],

@@ -12,13 +12,16 @@
 //!
 //! `kit.proc_field.sgrass_view`: 0 the reference view, 1 the ground at the
 //! player's feet (looking down), 2 low along the ground, 3 from the air.
+//! `kit.proc_field.sgrass_style`: the art style's number (24 Cinematic
+//! Realism, the pasture; 8 Voxel, column 82): the library's recipe for that
+//! style (`wrapped::short_grass_recipe`), set again whenever it changes.
 
 use evani_core::camera::CameraPose;
 use evani_core::ecs::World;
 use evani_core::params::{F32Param, ParamDef, ParamRegistry, ParamValue};
 use evani_core::plugin::{LookData, PluginContext, PluginError};
 use evani_procedural_lib::evani_grass::Grass;
-use evani_procedural_lib::wrapped::{short_grass_pasture, short_grass_patch};
+use evani_procedural_lib::wrapped::{short_grass_patch, short_grass_recipe};
 use evani_render::game_pass::{self, GamePass, PassParam, Stage};
 use evani_render::{MeshId, MeshInstance, RenderWorld};
 
@@ -40,6 +43,10 @@ pub struct ShortGrassScene {
     exposure: F32Param,
     haze_near: F32Param,
     haze_far: F32Param,
+    style: F32Param,
+    fov: F32Param,
+    /// The style whose recipe is set (NaN: none yet).
+    style_for: f32,
     /// The light the scene was last set up for (NaN: not yet).
     lit_for: [f32; 6],
     /// Whether the field's patch is with evani-grass, and the frames spent
@@ -60,6 +67,8 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     let exposure = kit.param_f32(p("exposure", 0.66, 0.05, 4.0, "The picture's exposure"))?;
     let haze_near = kit.param_f32(p("haze_near", 200.0, 0.0, 20000.0, "Where the distance haze begins (m)"))?;
     let haze_far = kit.param_f32(p("haze_far", 9000.0, 100.0, 100000.0, "Where the haze has hidden the land in the sky's colour (m)"))?;
+    let fov = kit.param_f32(p("fov", FOV_Y, 10.0, 90.0, "The reference view's vertical field of view (degrees; 36: 60 degrees across at 16:9, 42: at 3:2)"))?;
+    let style = kit.param_f32(p("style", 24.0, 1.0, 24.0, "The art style's number: 24 Cinematic Realism (the pasture), 8 Voxel (square columns on a voxel grid); any other falls back to Realism").step(1.0))?;
     // The rolling hills scene's sky: clear, deeper blue overhead, brighter
     // towards the sun, fair-weather clouds.
     game_pass::add(
@@ -74,7 +83,7 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
             .param(PassParam::f32("glow", 0.3, 0.0, 3.0).describe("How much brighter the sky is towards the sun"))
             .param(PassParam::f32("clouds", 0.66, 0.0, 1.2).describe("Where the clouds begin (higher: fewer clouds)")),
     )?;
-    kit.resource(ShortGrassScene { view, heading, pitch, sun_az, sun_el, exposure, haze_near, haze_far, lit_for: [f32::NAN; 6], grass: false, grass_wait: 0 });
+    kit.resource(ShortGrassScene { view, heading, pitch, sun_az, sun_el, exposure, haze_near, haze_far, style, fov, style_for: f32::NAN, lit_for: [f32::NAN; 6], grass: false, grass_wait: 0 });
     Ok(())
 }
 
@@ -84,6 +93,11 @@ fn set(reg: &mut ParamRegistry, name: &str, v: ParamValue) {
     {
         let _ = reg.set(id, v);
     }
+}
+
+/// The style id of an art style's number (8 -> `WK08`).
+fn style_id(n: f32) -> String {
+    format!("WK{:02}", n.clamp(1.0, 24.0) as u32)
 }
 
 /// A camera at `eye` looking `pitch` degrees down on heading `yaw` (degrees
@@ -96,21 +110,27 @@ fn look(eye: [f32; 3], yaw: f32, pitch: f32, fov: f32) -> CameraPose {
 
 pub fn draw(world: &mut World) {
     let mut g = *world.res::<ShortGrassScene>();
-    let (view, face, pitch, sun_az, sun_el, exposure, near, far, on) = {
+    let (view, face, pitch, sun_az, sun_el, exposure, near, far, on, style, fov) = {
         let reg = world.res::<ParamRegistry>();
         let on = !matches!(reg.id(ON).and_then(|id| reg.value(id)), Some(ParamValue::Bool(false)));
-        (reg.f32(g.view).round().clamp(0.0, 3.0), reg.f32(g.heading), reg.f32(g.pitch), reg.f32(g.sun_az), reg.f32(g.sun_el), reg.f32(g.exposure), reg.f32(g.haze_near), reg.f32(g.haze_far), on)
+        (reg.f32(g.view).round().clamp(0.0, 3.0), reg.f32(g.heading), reg.f32(g.pitch), reg.f32(g.sun_az), reg.f32(g.sun_el), reg.f32(g.exposure), reg.f32(g.haze_near), reg.f32(g.haze_far), on, reg.f32(g.style).round(), reg.f32(g.fov))
     };
+    // The asset's recipe for the style, as a game sets it: once, and again
+    // when the style changes (so a live change to any of its params
+    // afterwards stays).
+    if style != g.style_for {
+        let mut reg = world.res_mut::<ParamRegistry>();
+        for (name, v) in short_grass_recipe(&style_id(style)) {
+            set(&mut reg, name, v);
+        }
+        drop(reg);
+        g.style_for = style;
+    }
     let lit = [face, sun_az, sun_el, exposure, near, far];
     if lit != g.lit_for {
         let mut reg = world.res_mut::<ParamRegistry>();
         if g.lit_for[0].is_nan() {
             let _ = evani_procedural::studio::apply(&mut reg);
-            // The asset's pasture recipe, once, as a game sets it (so a live
-            // change to any of its params afterwards stays).
-            for (name, v) in short_grass_pasture() {
-                set(&mut reg, name, v);
-            }
         }
         set(&mut reg, "aq.enabled", ParamValue::Bool(false));
         // Outdoors, mid-morning: a warm white sun from the player's left, the
@@ -173,7 +193,7 @@ pub fn draw(world: &mut World) {
         2 => look([0.0, 0.45, 0.0], face - 6.0, 1.0, FOV_Y),
         // From the air, as a free-flying camera sees the field.
         3 => look([0.0, 30.0, 0.0], face, 24.0, 50.0),
-        _ => look(eye, face, pitch, FOV_Y),
+        _ => look(eye, face, pitch, fov),
     };
     let ground = RenderWorld::material(&world.res::<LookData>(), "grass");
     let mut rw = world.res_mut::<RenderWorld>();
@@ -191,6 +211,7 @@ mod tests {
     use super::*;
     use evani_core::App;
     use evani_core::plugin::KitPlugin;
+    use evani_procedural_lib::wrapped::short_grass_pasture;
 
     /// The short grass scene's parameters and sky pass alone.
     struct Scene;
@@ -222,6 +243,35 @@ mod tests {
         }
         let g = Grass::default();
         assert_eq!(g.add_patch(short_grass_patch([0.0, 0.0], FIELD_HALF, 0.0)), Some(0));
+    }
+
+    /// The voxel recipe names only params evani-grass registers, and the
+    /// style numbers name the library's style ids.
+    #[test]
+    fn voxel_recipe_names_real_params() {
+        let names = evani_procedural_lib::evani_grass::params::names();
+        for (name, _) in short_grass_recipe("WK08") {
+            assert!(names.iter().any(|n| n == name), "{name}");
+        }
+        assert_eq!(style_id(8.0), "WK08");
+        assert_eq!(style_id(24.0), "WK24");
+        assert_eq!(short_grass_recipe("WK24"), short_grass_pasture());
+    }
+
+    /// The voxel columns stay within the landscape budget at the High tier
+    /// from any camera: a near or middle column is 7 triangles (the 9
+    /// vertices of its strip), a far one 2 (its top).
+    #[test]
+    fn voxel_columns_fit_the_landscape_budget_at_high() {
+        let recipe = short_grass_recipe("WK08");
+        let f = |name: &str| match recipe.iter().find(|(n, _)| *n == name) {
+            Some((_, ParamValue::F32(v))) => *v,
+            _ => 1.0,
+        };
+        let high = evani_procedural_lib::evani_grass::plan::tier(3).scaled(f("material.grass.blades"), f("material.grass.segments"));
+        assert!(high.segs[0] >= 4 && high.segs[1] >= 4, "near and middle columns are whole boxes: {:?}", high.segs);
+        let tris = u64::from(high.caps[0]) * 7 + u64::from(high.caps[1]) * 7 + u64::from(high.caps[2]) * 2;
+        assert!(tris + 2 <= 500_000, "{tris} triangles");
     }
 
     /// The pasture's blades stay within the landscape budget at the High

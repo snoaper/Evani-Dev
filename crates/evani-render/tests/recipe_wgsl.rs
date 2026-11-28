@@ -473,7 +473,8 @@ fn body_of<'a>(src: &'a str, entry: &str) -> &'a str {
 fn material_keys() -> Vec<(u8, u32, u8, u8)> {
     use evani_material_recipes::split::{BLEND, GLASS, OPAQUE, see_built};
     let mut codes = vec![0u8];
-    codes.extend(rec::COMPILED.iter().map(|r| r.code).filter(|c| rec::stage_recipe(*c).is_some()));
+    // Each recipe once per piece (evani-material-recipes `split::keys_of`).
+    codes.extend(rec::COMPILED.iter().map(|r| r.code).filter(|c| rec::stage_recipe(*c).is_some()).flat_map(evani_material_recipes::split::keys_of));
     let kinds: &[u8] = if cfg!(feature = "char-materials") { &[0, 1, 2, 3] } else { &[0] };
     let mut keys = Vec::new();
     // The skinned pass draws the opaque text through the skinned vertex
@@ -531,8 +532,8 @@ fn this_build_compiles_the_patched_stage() {
             !(cut.contains("fn model_vs(") && cut.contains("fn model_skin_vs(")),
             "{label}: a material module has one vertex stage"
         );
-        let src = rec::COMPILED.iter().find(|r| r.code == code);
-        let stage = evani_material_recipes::split::stage_for(src, rec::LAYERS, rec::CUT_BUILT, cfg!(feature = "material-recipe-style"), text_see).len();
+        let src = rec::COMPILED.iter().find(|r| r.code == evani_material_recipes::split::key_recipe(code));
+        let stage = evani_material_recipes::split::stage_for(src, evani_material_recipes::split::key_piece(code), rec::LAYERS, rec::CUT_BUILT, cfg!(feature = "material-recipe-style"), text_see).len();
         let share = cut.len() - stage.min(cut.len());
         println!("SIZE {label} module={} stage={stage} share={share}", cut.len());        use evani_material_recipes::split::{CHAR_ALLOWANCE, CHAR_STAGE_BUDGET, STAGE_BUDGET, TEMPLATE_ALLOWANCE};
         let (allowance, stage_budget) = if kind == 0 { (TEMPLATE_ALLOWANCE, STAGE_BUDGET) } else { (CHAR_ALLOWANCE, CHAR_STAGE_BUDGET) };

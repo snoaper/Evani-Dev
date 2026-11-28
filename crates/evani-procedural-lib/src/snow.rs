@@ -13,8 +13,9 @@
 //! the floor shows (never a thin sheet). Loose snow stands off it as
 //! clumps: a soft round lump of snow (twenty faces, uneven, never a
 //! chip) with small crystals (soft double pyramids of one to three
-//! millimetres) standing off it and thin needles out of it, all taking
-//! the snow's own soft normal. Clumps of half a centimetre to two stand
+//! millimetres) standing off it and short branched sprigs out of it (a
+//! stem with a barb: round 5; round 3's long needles read as hoarfrost),
+//! all taking the snow's own soft normal. Clumps of half a centimetre to two stand
 //! along the foot's line, over its edge, two deep, in groups with gaps
 //! between, so the snow ends in a ragged frill with shade under it;
 //! small tufts of crystals lie in a band just above it, and crumbs
@@ -42,11 +43,12 @@ use evani_render::mesh::Mesh;
 
 /// The heap's base radius (m) at the default size.
 pub const RADIUS: f32 = 0.27;
-/// Its height (m).
-pub const HEIGHT: f32 = 0.118;
+/// Its height (m): low and broad, a spread of powder rather than a pile
+/// (round 5; round 3's 0.118 stood up as a peak).
+pub const HEIGHT: f32 = 0.095;
 /// Where the top stands off the base's centre (m: x, z), so one side is
 /// longer and gentler than the other.
-pub const PEAK: [f32; 2] = [-0.045, -0.035];
+pub const PEAK: [f32; 2] = [-0.03, -0.025];
 
 /// How many paints the heap uses.
 const TONES: usize = 2;
@@ -62,11 +64,12 @@ enum Tone {
     Loose = 1,
 }
 
-/// The powder's own colour (sRGB bytes): a white a shade cool.
-pub const SNOW: [u8; 3] = [250, 250, 252];
+/// The powder's own colour (sRGB bytes): a cool blue-white (round 5; the
+/// reference's snow is bluer than round 3's near-neutral white).
+pub const SNOW: [u8; 3] = [238, 244, 255];
 /// Its cool shade (sRGB bytes): the creases between its clumps and the
 /// faces turned from the light, where the light has come through the snow.
-pub const SHADE: [u8; 3] = [205, 216, 240];
+pub const SHADE: [u8; 3] = [190, 207, 242];
 /// Its crystals where they catch the light (sRGB bytes).
 pub const CRYSTAL: [u8; 3] = [255, 255, 255];
 
@@ -385,11 +388,21 @@ impl Frost {
             self.crystal(m, rng, at, axis, len, wide);
         }
         if lump {
-            for _ in 0..(3.0 + 0.8 * size) as usize {
+            // Round 5: short branched sprigs, not long needles (a needle as
+            // long as the clump read as hoarfrost): each a stem a third to
+            // three fifths of the clump's radius out of its lump, with one
+            // barb off its side, so the frill is a dense lace.
+            for _ in 0..(1.5 + 0.45 * size) as usize {
                 let d = out(rng);
-                let axis = norm(add(d, scale(rand3(rng), 0.35)));
-                let len = r * rng.range(0.7, 1.15);
-                self.needle(m, rng, add(c, scale(d, 0.5 * core)), axis, len, (0.14 * len).max(0.45 * mm));
+                let axis = norm(add(d, scale(rand3(rng), 0.45)));
+                let len = r * rng.range(0.35, 0.6) + core * 0.4;
+                let root = add(c, scale(d, 0.5 * core));
+                let wide = (0.16 * len).max(0.45 * mm);
+                self.needle(m, rng, root, axis, len, wide);
+                let at = add(root, scale(axis, len * rng.range(0.45, 0.7)));
+                let barb = norm(add(axis, scale(norm(cross(axis, rand3(rng))), 1.3)));
+                let blen = len * rng.range(0.35, 0.5);
+                self.needle(m, rng, sub(at, scale(barb, 0.1 * len)), barb, blen, 0.8 * wide);
             }
         }
     }

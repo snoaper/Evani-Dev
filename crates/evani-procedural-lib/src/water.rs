@@ -165,24 +165,15 @@ pub fn register(_r: &mut Registry) {
         _r.behaviours_mut().add_flow("water-water-currents", flow);
     }
 
-    basic!(_r, "water-wave-foam", "water", "wave-foam", "Wave foam", "glass",
-        [P::num("size", 8.0, 1.0, 60.0).unit("m").describe("Area width (m)"), P::num("bands", 4.0, 1.0, 12.0).step(1.0).describe("Bands of foam"), P::color("color", FOAM).describe("Foam colour"), P::color("water", WATER).describe("Water colour")],
-        |v: &Values, s: u32| {
-            let (size, n) = (v.f("size"), v.f("bands") as u32);
-            let half = size * 0.5;
-            let sheet = sh::water_sheet([size; 2], 0.1, 32, |x, z| 0.06 * (x * 1.3 + 0.4 * z).sin());
-            let mut foam = geo::Mesh::default();
-            for b in 0..n {
-                let x0 = -half + (b as f32 + 0.5) * size / n as f32;
-                for i in 0..24u32 {
-                    let z = -half + (i as f32 + sh::rnd(s, b * 50 + i, 1)) * size / 24.0;
-                    let x = x0 + 0.5 * (z * 0.7 + b as f32).sin();
-                    let k = size * 0.025 * sh::range(s, b * 50 + i, 2, 0.5, 1.4);
-                    geo::merge(&mut foam, &sh::blob([k * 1.4, k * 0.2, k], [x, 0.16, z], 0.9, s.wrapping_add(b * 50 + i), 1));
-                }
-            }
-            Output::Parts(vec![water(sheet, v.color("water")), Part::new(foam, v.color("color"))])
-        });
+    // Photoreal since Evani.commons column 143 (foam.rs): a fresh foam patch
+    // full of bubble holes along the front, thinning into lace and broken
+    // streaks behind it, on plain dark water.
+    #[cfg(feature = "water-wave-foam")]
+    _r.add(Box::new(evani_procedural::FnAsset {
+        info: evani_procedural::AssetInfo::cpu("water", "wave-foam", "Wave foam").material("glass"),
+        params: &crate::foam::PARAMS,
+        make: crate::foam::make,
+    }));
 
     // The rivers (Asset Studio column 20): their own file, crate::river.
     #[cfg(feature = "water-rivers")]

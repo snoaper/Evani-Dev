@@ -134,11 +134,23 @@ pub struct Patch {
     /// How far its height grid rises over `ground_y` (m; 0 on flat ground):
     /// the tiles' culling boxes reach it. Set by [`Grass::add_patch_on`].
     pub relief: f32,
+    /// The voxel style's edge light (0..1; 0: flat faces, as before): how
+    /// much lighter a column's top rim and upright corners are, as a bevelled
+    /// cube's edges catch the light.
+    pub edge: f32,
+    /// The voxel style's evenness (0..1; 0: as before, mostly short columns
+    /// among fewer tall ones): towards 1 every column stands about the kind's
+    /// height, so the ground's own swells and clumps shape the sward.
+    pub even: f32,
+    /// The voxel style's height light: how much lighter and yellower a
+    /// column is whose top stands higher, and darker lower (0..1; 0, the
+    /// default: off), between two world heights (m, low and high).
+    pub rise: [f32; 3],
 }
 
 impl Patch {
     pub fn new(kind: Kind, min: [f32; 2], max: [f32; 2]) -> Self {
-        Self { kind, min: [min[0].min(max[0]), min[1].min(max[1])], max: [min[0].max(max[0]), min[1].max(max[1])], ground_y: 0.0, feather: 1.5, density: 1.0, relief: 0.0 }
+        Self { kind, min: [min[0].min(max[0]), min[1].min(max[1])], max: [min[0].max(max[0]), min[1].max(max[1])], ground_y: 0.0, feather: 1.5, density: 1.0, relief: 0.0, edge: 0.0, even: 0.0, rise: [0.0; 3] }
     }
 
     pub fn at(mut self, ground_y: f32) -> Self {
@@ -153,6 +165,32 @@ impl Patch {
 
     pub fn density(mut self, d: f32) -> Self {
         self.density = evani_core::num::clamp(d, 0.0, 2.0);
+        self
+    }
+
+    /// The voxel style's edge light: a column's top rim and upright corners
+    /// lighter by up to `e` (0..1; 0, the default: flat faces). Only the
+    /// voxel style (the field's `voxel` over 0) draws it.
+    pub fn edge(mut self, e: f32) -> Self {
+        self.edge = evani_core::num::clamp(e, 0.0, 1.0);
+        self
+    }
+
+    /// The voxel style's evenness: towards 1 (`e`, 0..1; 0, the default: as
+    /// before) every column about the kind's height, within a tenth of it.
+    /// Only the voxel style draws it.
+    pub fn even(mut self, e: f32) -> Self {
+        self.even = evani_core::num::clamp(e, 0.0, 1.0);
+        self
+    }
+
+    /// The voxel style's height light: a column whose top stands at world
+    /// height `hi` (m) or over lighter and yellower by up to `k` (0..1; 0,
+    /// the default: off), one at `lo` or under darker by as much, between
+    /// them in step. Only the voxel style draws it.
+    pub fn rise(mut self, k: f32, lo: f32, hi: f32) -> Self {
+        let ok = lo.is_finite() && hi.is_finite() && hi > lo;
+        self.rise = if ok { [evani_core::num::clamp(k, 0.0, 1.0), lo, hi] } else { [0.0; 3] };
         self
     }
 
@@ -314,11 +352,18 @@ impl GrassModule {
     }
 }
 
-fn kind_rows(p: &GrassParams, reg: &ParamRegistry, kind: Kind, density: f32) -> [[f32; 4]; 9] {
-    let reach = plan::reach(p.kf(reg, kind, k::HEIGHT));
+/// How far a kind's blades are drawn against the tier's distance: its own
+/// `reach` when set, else by its height ([`plan::reach`]).
+fn kind_reach(p: &GrassParams, reg: &ParamRegistry, kind: Kind) -> f32 {
+    let own = p.kf(reg, kind, k::REACH);
+    if own > 0.001 { own.min(1.0) } else { plan::reach(p.kf(reg, kind, k::HEIGHT)) }
+}
+
+fn kind_rows(p: &GrassParams, reg: &ParamRegistry, kind: Kind, density: f32) -> [[f32; 4]; 15] {
+    let reach = kind_reach(p, reg, kind);
     let f = |i| p.kf(reg, kind, i);
     let c = |i| p.kc(reg, kind, i);
-    let (root, tip, dry, soil) = (c(k::ROOT), c(k::TIP), c(k::DRY), c(k::SOIL));
+    let (root, tip, dry, soil, weed) = (c(k::ROOT), c(k::TIP), c(k::DRY), c(k::SOIL), c(k::WEED));
     [
         [f(k::HEIGHT), f(k::HEIGHT_VAR), f(k::WIDTH), density],
         [f(k::LEAN), f(k::CURL), f(k::STIFFNESS), f(k::FLAT)],
@@ -328,7 +373,13 @@ fn kind_rows(p: &GrassParams, reg: &ParamRegistry, kind: Kind, density: f32) -> 
         [f(k::EAR_LENGTH), f(k::EAR_WIDTH), f(k::BARE), reach],
         [soil[0], soil[1], soil[2], f(k::MUD)],
         [f(k::HEADS), f(k::DROOP), f(k::TUFT), f(k::WEEDS)],
-        [f(k::FINE), f(k::MOTTLE), f(k::SHEEN), 0.0],
+        [f(k::FINE), f(k::MOTTLE), f(k::SHEEN), f(k::BLEND)],
+        [f(k::PATCH_LIGHT), f(k::PATCH_SAT), f(k::PATCH_HUE), f(k::CLUMP_TONE)],
+        [f(k::TIP_LIGHT), f(k::DRY_TIPS), f(k::GLOW), f(k::SOFT)],
+        [weed[0], weed[1], weed[2], f(k::ROOT_DARK)],
+        [f(k::UNEVEN), f(k::TALL), f(k::FADE), f(k::CALM)],
+        [f(k::PALE), f(k::LEE), f(k::TANGLE), f(k::SHADE)],
+        [f(k::LOW), f(k::OVERGROW), f(k::PLANTS), f(k::MIXED)],
     ]
 }
 
@@ -423,11 +474,15 @@ impl EngineModule for GrassModule {
             .iter()
             .map(|pt| {
                 let h = p.kf(&reg, pt.kind, k::HEIGHT);
-                PatchPlan { patch: *pt, density: p.kf(&reg, pt.kind, k::DENSITY) * pt.density * density, max_height: pt.relief + h * (1.0 + p.kf(&reg, pt.kind, k::HEIGHT_VAR)), reach: plan::reach(h) }
+                PatchPlan { patch: *pt, density: p.kf(&reg, pt.kind, k::DENSITY) * pt.density * density, max_height: pt.relief + h * (1.0 + p.kf(&reg, pt.kind, k::HEIGHT_VAR)), reach: kind_reach(&p, &reg, pt.kind) }
             })
             .collect();
         let mut jobs = core::mem::take(&mut sh.jobs);
-        let stats = plan::plan_jobs(&plans, cam.eye, culled.then_some(&planes), &cfg, max_dist, &mut jobs);
+        let stats = plan::plan_jobs_with(&plans, cam.eye, culled.then_some(&planes), &cfg, max_dist, p.f(&reg, g::FILL), &mut jobs);
+        // A fine sward's carpet carries it past its blades' reach (from the
+        // air, too): it is drawn even when no blade is near enough to plan.
+        // Every other kind is skipped then, as before.
+        let carpet_alone = p.on(&reg, g::GROUND) && field.patches.iter().any(|pt| p.kf(&reg, pt.kind, k::FINE) > 0.001);
         field.stats = stats;
         sh.jobs = jobs;
         // The generation uniform.
@@ -487,7 +542,9 @@ impl EngineModule for GrassModule {
         }
         self.prev = seen;
         field.tramplers.clear();
-        sim.put(plan::at::STAMPS_N, &[stamps as f32, 0.0, if culled { 1.0 } else { 0.0 }, 0.0]);
+        // (The voxel grid's edge rides in the stamps row's free second slot: 0
+        // draws the plain blades, as before.)
+        sim.put(plan::at::STAMPS_N, &[stamps as f32, p.f(&reg, g::VOXEL).max(0.0), if culled { 1.0 } else { 0.0 }, 0.0]);
         sim.put(plan::at::SCALES, &[stats.scales[0], stats.scales[1], stats.scales[2], 0.0]);
         let caps = cfg.caps;
         sim.put_u(plan::at::CAPS, &[caps[0], caps[1], caps[2], stats.jobs]);
@@ -539,12 +596,29 @@ impl EngineModule for GrassModule {
                 sh.fog_rev += 1;
             }
         }
-        sh.on = stats.jobs > 0;
+        sh.on = stats.jobs > 0 || carpet_alone;
     }
 
     fn status(&self, _world: &World, out: &mut String) {
         let f = self.grass.0.borrow();
-        let names = ["lite", "low", "medium", "high", "ultra"];
-        let _ = write!(out, "{} · {} tiles · {} blades", names.get(f.level).copied().unwrap_or("?"), f.stats.tiles, f.stats.candidates);
+        status_line(out, f.level, f.patches.len(), &f.stats);
+    }
+}
+
+/// The grass's overlay line: the level, the patches laid, and this frame's
+/// plan (tiles and candidate blades in reach of the camera and in view).
+/// The blades are made and drawn only within reach: from far off or high up
+/// there are none, and the overlay's `grass` pass (their generation) then
+/// costs nothing. Its draw time is inside the `forward` pass.
+fn status_line(out: &mut String, level: usize, patches: usize, stats: &PlanStats) {
+    let names = ["lite", "low", "medium", "high", "ultra"];
+    let level = names.get(level).copied().unwrap_or("?");
+    if patches == 0 {
+        let _ = write!(out, "{level} · no grass laid");
+        return;
+    }
+    let _ = write!(out, "{level} · {patches} patch{} · {} tiles · {} blades", if patches == 1 { "" } else { "es" }, stats.tiles, stats.candidates);
+    if stats.candidates == 0 {
+        out.push_str(" (none in reach of the camera)");
     }
 }

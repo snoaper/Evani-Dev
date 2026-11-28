@@ -48,6 +48,7 @@ pub mod rng;
 pub mod save;
 pub mod scene;
 pub mod slots;
+pub mod stop;
 pub mod tiers; #[cfg(not(target_arch = "wasm32"))] pub mod tier_switch; pub mod tier_settle;
 pub mod time;
 #[cfg(feature = "touch")]

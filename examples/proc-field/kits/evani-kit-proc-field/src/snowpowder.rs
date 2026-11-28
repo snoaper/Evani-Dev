@@ -51,18 +51,18 @@ pub struct SnowPowder {
 }
 
 /// The floor's colour by default (drawn at twice it): the reference's
-/// neutral grey, a shade cool.
-const FLOOR: [f32; 3] = [0.48, 0.5, 0.55];
+/// neutral grey, a shade cool (round 5: as light as the reference's floor).
+const FLOOR: [f32; 3] = [0.58, 0.6, 0.66];
 /// The backdrop behind the floor's far edge.
-const BACKDROP: [f32; 3] = [0.63, 0.66, 0.74];
+const BACKDROP: [f32; 3] = [0.88, 0.91, 1.0];
 /// The reference view: heading (degrees from +z towards +x), the heap's
 /// turn (degrees), aim height (m), elevation (degrees), distance (m),
 /// vertical field of view (degrees: a long lens).
 const YAW: f32 = 0.0;
 const TURN: f32 = 0.0;
-const AIM: f32 = 0.03;
-const EL: f32 = 27.0;
-const DIST: f32 = 1.55;
+const AIM: f32 = -0.005;
+const EL: f32 = 25.0;
+const DIST: f32 = 1.42;
 const FOV: f32 = 14.0;
 /// The key light's heading off the camera's (degrees; positive from the
 /// right) and elevation, its size (degrees) and strength, and the fill.
@@ -70,10 +70,10 @@ const SUN: f32 = 110.0;
 const SUN_EL: f32 = 55.0;
 const SOFT: f32 = 18.0;
 const LIGHT: f32 = 1.9;
-const FILL: f32 = 0.42;
+const FILL: f32 = 0.36;
 const CONTACT: f32 = 0.2;
 const EXPOSURE: f32 = 0.265;
-const WRAP: f32 = 0.6;
+const WRAP: f32 = 0.4;
 /// The heap's seed.
 const SEED: f32 = 76.0;
 

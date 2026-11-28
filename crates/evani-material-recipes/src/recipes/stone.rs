@@ -1,5 +1,13 @@
 //! Stone (recipe 6): granular, veined, layered and ore stone in world space.
-//! Shader: `shaders/rc_stone.wgsl` (feature `recipe-stone`).
+//! Shader: `shaders/rc_stone.wgsl` (feature `recipe-stone`), its common part,
+//! and one piece per paint family, each drawn with its own material shader
+//! and its own 32 KB stage share (`shader::ALL_PIECES`,
+//! docs/materials/SHADER_BUDGET.md "Recipe pieces"): granular
+//! (`rc_stone_granular.wgsl`, variants 0-8 and 10), crystalline
+//! (`rc_stone_crystalline.wgsl`, 9) and water-worn (`rc_stone_worn.wgsl`, 11),
+//! with stone; broken (`rc_stone_broken.wgsl`, 12, the medium rocks') is a
+//! part of its own (`stone-broken`). A new stone paint is a new piece, a part
+//! of its own (`stone-<piece>`).
 //!
 //! The schema row: what the shader reads from the block. A test holds it
 //! equal to `catalog/materials/recipes.json`.
@@ -11,7 +19,7 @@ pub const SCHEMA: Schema = Schema {
     code: 6,
     name: "stone",
     colours: &["colour_1", "colour_2", "vein"],
-    variants: &["granular", "veined", "layered", "ore", "porous", "ropy", "clastic", "flowstone", "terrazzo", "crystalline", "bedded", "water-worn"],
+    variants: &["granular", "veined", "layered", "ore", "porous", "ropy", "clastic", "flowstone", "terrazzo", "crystalline", "bedded", "water-worn", "broken"],
     numbers: &NUMBERS,
     extras: &["parallax", "glints", "translucency", "tiles"],
     light: "flat noise",

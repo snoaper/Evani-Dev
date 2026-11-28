@@ -24,7 +24,7 @@ use wasm_bindgen::closure::Closure;
 
 use crate::control::QualityDriver;
 use crate::world::RenderWorld;
-use crate::{GpuStatus, RenderParams, no_webgpu_message, no_webgpu_reason, secure_context, webgpu_available};
+use crate::{GpuStatus, RenderParams, secure_context, webgpu_available};
 
 /// Uncaptured GPU errors kept between frames (the rest are counted).
 const MAX_PENDING_ERRORS: usize = 16;
@@ -68,15 +68,29 @@ pub struct Renderer {
     /// Device generation; callbacks of older devices are ignored.
     epoch: Arc<AtomicU32>,
     recoveries: u32,
+    /// `performance.now()` of the last recovery.
+    recovered_at: Option<f64>,
+    /// An uncaptured out-of-memory error was seen (cleared when handled).
+    oom: Arc<AtomicBool>,
+    /// The reason screen is up: nothing more is drawn.
+    stopped: bool,
     #[cfg(feature = "hooks")]
     hooks: hooks::Hooks,
 }
 
-/// Show the right "no WebGPU" message for what the browser reports now.
-fn show_no_webgpu(has_gpu: bool, has_adapter: bool) {
-    if let Some((title, body)) = no_webgpu_message(no_webgpu_reason(secure_context(), has_gpu, has_adapter)) {
-        evani_core::web::show_message(title, body);
-    }
+/// A device lost again within this long after a recovery is explained
+/// instead of restarted (the game had just come back and fell over again).
+const RELOSS_WINDOW_MS: f64 = 120_000.0;
+
+/// Show the right reason for a GPU that cannot start ([`crate::start_failure`]).
+fn show_start_failure(has_gpu: bool, error: Option<&str>) {
+    let why = crate::start_failure(secure_context(), has_gpu, error, &user_agent());
+    evani_core::stop::show(&why.stop(error.unwrap_or(if has_gpu { "" } else { "navigator.gpu is missing" })));
+}
+
+/// `navigator.userAgent` ("" when it cannot be read).
+fn user_agent() -> String {
+    web_sys::window().and_then(|w| w.navigator().user_agent().ok()).unwrap_or_default()
 }
 
 impl Renderer {
@@ -90,7 +104,7 @@ impl Renderer {
         if !webgpu_available() {
             self.status = GpuStatus::Unavailable("navigator.gpu missing".into());
             world.res_mut::<ErrorLog>().error("WebGPU unavailable");
-            show_no_webgpu(false, false);
+            show_start_failure(false, None);
             return;
         }
         let Some(canvas) = find_canvas() else {
@@ -152,7 +166,22 @@ impl Renderer {
         if !self.started {
             return;
         }
+        if self.stopped {
+            world.res_mut::<RenderWorld>().clear();
+            return;
+        }
         self.drain_errors(world);
+        // Graphics memory ran out: step down to the lowest tier (kept for next time); already there, say why.
+        if self.oom.swap(false, Ordering::SeqCst) && self.gpu.is_some() && !self.driver.step_down_for_memory(world) {
+            let tier = world.res::<evani_core::tiers::Tiers>().active().id.clone();
+            self.stopped = true;
+            self.epoch.fetch_add(1, Ordering::SeqCst);
+            self.gpu = None;
+            self.status = GpuStatus::Unavailable("out of graphics memory".into());
+            evani_core::stop::show(&evani_core::stop::Why::GpuOutOfMemory.stop(format!("out of graphics memory at tier {tier}")));
+            world.res_mut::<RenderWorld>().clear();
+            return;
+        }
         #[cfg(feature = "hooks")]
         {
             if self.hooks.poll(world)
@@ -164,8 +193,21 @@ impl Renderer {
         }
         if self.lost.swap(false, Ordering::SeqCst) && self.gpu.is_some() {
             let msg = self.lost_msg.lock().map(|m| m.clone()).unwrap_or_default();
-            self.recoveries += 1;
+            let now = evani_core::web::performance_now();
             bump_lost(world);
+            // Recover once; lost again soon after that: say why instead of a frozen picture.
+            if self.recovered_at.is_some_and(|t| now - t < RELOSS_WINDOW_MS) {
+                world.res_mut::<ErrorLog>().error(format!("GPU device lost again ({msg}); not restarting"));
+                self.epoch.fetch_add(1, Ordering::SeqCst);
+                self.gpu = None;
+                self.status = GpuStatus::Unavailable(format!("device lost: {msg}"));
+                self.stopped = true;
+                evani_core::stop::show(&evani_core::stop::Why::DeviceLost.stop(format!("device lost twice: {msg}")));
+                world.res_mut::<RenderWorld>().clear();
+                return;
+            }
+            self.recoveries += 1;
+            self.recovered_at = Some(now);
             world.res_mut::<ErrorLog>().error(format!(
                 "GPU device lost ({msg}); recovering (#{})",
                 self.recoveries
@@ -185,15 +227,22 @@ impl Renderer {
                 Some(Err(e)) => {
                     world.res_mut::<ErrorLog>().error(format!("WebGPU start failed: {e}"));
                     if self.recoveries == 0 {
-                        show_no_webgpu(true, false);
+                        show_start_failure(true, Some(&e));
                     } else {
-                        // A failed recovery counts as another loss.
+                        // A failed recovery counts as another loss, and is the end of it.
                         bump_lost(world);
+                        evani_core::stop::show(&evani_core::stop::Why::DeviceLost.stop(format!("restart after a loss failed: {e}")));
                     }
                     self.status = GpuStatus::Unavailable(e);
+                    self.stopped = true;
                 }
                 None => {}
             }
+        }
+        // No device yet (start-up, or recovering from a loss): nothing drawn.
+        #[cfg(feature = "hooks")]
+        if self.gpu.is_none() {
+            hooks::note_not_drawn("the GPU device is starting");
         }
         self.upscale_filter(world, params);
         #[cfg_attr(not(feature = "pixel-art"), allow(unused_mut))]
@@ -268,7 +317,11 @@ impl Renderer {
     fn adopt(&mut self, init: Init, world: &mut World) {
         let epoch = self.epoch.load(Ordering::SeqCst);
         let errors = self.errors.clone();
+        let oom = self.oom.clone();
         init.device.on_uncaptured_error(Arc::new(move |e: wgpu::Error| {
+            if matches!(e, wgpu::Error::OutOfMemory { .. }) {
+                oom.store(true, Ordering::SeqCst);
+            }
             if let Ok(mut v) = errors.lock()
                 && v.len() < MAX_PENDING_ERRORS
             {
@@ -424,22 +477,8 @@ async fn init(canvas: web_sys::HtmlCanvasElement) -> Result<Init, String> {
         })
         .await
         .map_err(|e| format!("adapter: {e}"))?;
-    let timestamps = adapter.features().contains(wgpu::Features::TIMESTAMP_QUERY);
-    #[cfg(not(any(feature = "models", feature = "kit-textures")))] let (device, queue) = adapter
-        .request_device(&wgpu::DeviceDescriptor {
-            label: Some("evani"),
-            required_features: if timestamps {
-                wgpu::Features::TIMESTAMP_QUERY
-            } else {
-                wgpu::Features::empty()
-            },
-            required_limits: adapter.limits(),
-            experimental_features: Default::default(),
-            memory_hints: wgpu::MemoryHints::Performance,
-            trace: Default::default(),
-        })
-        .await
-        .map_err(|e| format!("device: {e}"))?; #[cfg(feature = "models")] let (device, queue) = models::request_device(&adapter, timestamps).await?; #[cfg(all(feature = "kit-textures", not(feature = "models")))] let (device, queue) = pipelines::kit_textures::request_device(&adapter, timestamps).await?;
+    let (device, queue) = request_device(&adapter).await?;
+    let timestamps = device.features().contains(wgpu::Features::TIMESTAMP_QUERY);
     let mut adapter_label = adapter.get_info().name;
     if adapter_label.trim().is_empty() {
         adapter_label = browser_adapter_label().await.unwrap_or_default();
@@ -452,6 +491,69 @@ async fn init(canvas: web_sys::HtmlCanvasElement) -> Result<Init, String> {
         queue,
         timestamps,
         adapter_label,
+    })
+}
+
+/// The device, asking only for what the engine uses ([`crate::DEVICE_LIMITS`],
+/// all at the WebGPU defaults every adapter offers, instead of every limit at
+/// the adapter's maximum): an adapter below one of them is refused with the
+/// limit named (`needs: ...`, the "can't run this game" reason). Optional
+/// features (timestamp queries; with `models` or `kit-textures` the block
+/// compression families the adapter samples) are asked for when the adapter
+/// has them, and dropped if the browser refuses the device with them.
+async fn request_device(adapter: &wgpu::Adapter) -> Result<(wgpu::Device, wgpu::Queue), String> {
+    let have = adapter.limits();
+    let mut limits = wgpu::Limits::default();
+    let mut short = Vec::new();
+    for ask in crate::DEVICE_LIMITS {
+        let Some((offered, field)) = limit_field(&have, &mut limits, ask.name) else { continue };
+        *field = ask.need;
+        if u64::from(offered) < u64::from(ask.need) {
+            short.push(format!("{} {} (this graphics card: {offered})", ask.name, ask.need));
+        }
+    }
+    if !short.is_empty() {
+        return Err(format!("needs: {}", short.join(", ")));
+    }
+    #[cfg_attr(not(any(feature = "models", feature = "kit-textures")), allow(unused_mut))]
+    let mut optional = adapter.features() & wgpu::Features::TIMESTAMP_QUERY;
+    #[cfg(any(feature = "models", feature = "kit-textures"))]
+    {
+        optional |= adapter.features()
+            & (wgpu::Features::TEXTURE_COMPRESSION_ASTC | wgpu::Features::TEXTURE_COMPRESSION_BC | wgpu::Features::TEXTURE_COMPRESSION_ETC2);
+    }
+    let desc = |features| wgpu::DeviceDescriptor {
+        label: Some("evani"),
+        required_features: features,
+        required_limits: limits.clone(),
+        experimental_features: Default::default(),
+        memory_hints: wgpu::MemoryHints::Performance,
+        trace: Default::default(),
+    };
+    match adapter.request_device(&desc(optional)).await {
+        Ok(d) => Ok(d),
+        Err(first) if !optional.is_empty() => adapter
+            .request_device(&desc(wgpu::Features::empty()))
+            .await
+            .map_err(|e| format!("device: {e} (with optional features: {first})")),
+        Err(e) => Err(format!("device: {e}")),
+    }
+}
+
+/// The adapter's value and the request's field for a limit named as in
+/// WebGPU (the names [`crate::DEVICE_LIMITS`] uses).
+fn limit_field<'a>(have: &wgpu::Limits, ask: &'a mut wgpu::Limits, name: &str) -> Option<(u32, &'a mut u32)> {
+    Some(match name {
+        "maxTextureDimension2D" => (have.max_texture_dimension_2d, &mut ask.max_texture_dimension_2d),
+        "maxBindGroups" => (have.max_bind_groups, &mut ask.max_bind_groups),
+        "maxSampledTexturesPerShaderStage" => (have.max_sampled_textures_per_shader_stage, &mut ask.max_sampled_textures_per_shader_stage),
+        "maxSamplersPerShaderStage" => (have.max_samplers_per_shader_stage, &mut ask.max_samplers_per_shader_stage),
+        "maxStorageBuffersPerShaderStage" => (have.max_storage_buffers_per_shader_stage, &mut ask.max_storage_buffers_per_shader_stage),
+        "maxColorAttachmentBytesPerSample" => (have.max_color_attachment_bytes_per_sample, &mut ask.max_color_attachment_bytes_per_sample),
+        "maxInterStageShaderVariables" => (have.max_inter_stage_shader_variables, &mut ask.max_inter_stage_shader_variables),
+        "maxVertexAttributes" => (have.max_vertex_attributes, &mut ask.max_vertex_attributes),
+        "maxVertexBuffers" => (have.max_vertex_buffers, &mut ask.max_vertex_buffers),
+        _ => return None,
     })
 }
 

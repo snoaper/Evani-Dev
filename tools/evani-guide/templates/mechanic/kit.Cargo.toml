@@ -1,0 +1,23 @@
+[package]
+name = "evani-kit-__ID__"
+description = "The gameplay of the game `__ID__`, started from the `__MECHANIC__` starter mechanic (__MECHANIC_NAME__)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "MIT"
+publish.workspace = true
+
+[dependencies]
+# `touch` and `touch-look`: the starter's on-screen controls (every key-driven
+# action has one, README "Touch controls"); `pointer-lock`: mouse look, asked
+# for only after the player's click.
+evani-core = { workspace = true, features = ["touch", "touch-look", "pointer-lock"] }
+# The grey zone and the placeholder are 3D, so the kit turns on the renderer's
+# 3D path (`forward`).
+evani-render = { workspace = true, features = ["forward"] }
+# The starter mechanic this game began from (docs/MECHANICS.md): the feature
+# is the one starter compiled in, so the others add no bytes.
+evani-mechanics = { workspace = true, features = ["__MECHANIC__"] }
+
+[lints]
+workspace = true

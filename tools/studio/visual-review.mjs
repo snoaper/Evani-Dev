@@ -126,15 +126,19 @@ const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n+
  * Is a captured frame usable? { ok, why?, width, height, mean, spread }.
  * Not usable: unreadable, the wrong size, Evani.App's "blank", black (mean luma under 4/255), or uniform
  * (luma spread under 1.5/255 over a sample grid: one flat colour, such as a cleared canvas).
+ * `opts.allowFlat`: for a shot that hides the asset on purpose (kit.proc_field.subject_off = 1, the server's asset
+ * mask shot), whose picture is rightly one flat colour. It is still unreadable, the wrong size, empty (no pixels)
+ * or black when it is not; only the "one flat colour" verdicts are waived.
  */
-export function usable(buf, want) {
+export function usable(buf, want, opts = {}) {
+  const allowFlat = !!opts.allowFlat;
   const facts = pngFacts(buf);
   if (!facts) return { ok: false, why: "not a readable PNG" };
   const base = { width: facts.width, height: facts.height };
   if (want && (facts.width !== want.width || facts.height !== want.height)) return { ...base, ok: false, why: `the wrong size: ${facts.width}x${facts.height}, not ${want.width}x${want.height}` };
-  if (facts.blank) return { ...base, ok: false, why: "blank (one flat colour)" };
+  if (facts.blank && !allowFlat) return { ...base, ok: false, why: "blank (one flat colour)" };
   const img = decodePng(buf);
-  if (!img) return { ...base, ok: true };
+  if (!img) return allowFlat && facts.blank ? { ...base, ok: false, why: "a flat picture that can't be decoded to check it isn't black" } : { ...base, ok: true };
   let n = 0, sum = 0, sq = 0;
   const sx = Math.max(1, Math.floor(img.width / 64)), sy = Math.max(1, Math.floor(img.height / 64));
   for (let y = 0; y < img.height; y += sy) for (let x = 0; x < img.width; x += sx) {
@@ -145,7 +149,7 @@ export function usable(buf, want) {
   const mean = sum / n, spread = Math.sqrt(Math.max(0, sq / n - mean * mean));
   const r = { ...base, mean: Math.round(mean * 10) / 10, spread: Math.round(spread * 10) / 10 };
   if (mean < 4) return { ...r, ok: false, why: `black (mean brightness ${r.mean} of 255)` };
-  if (spread < 1.5) return { ...r, ok: false, why: `uniform (brightness spread ${r.spread} of 255)` };
+  if (spread < 1.5 && !allowFlat) return { ...r, ok: false, why: `uniform (brightness spread ${r.spread} of 255)` };
   return { ...r, ok: true };
 }
 

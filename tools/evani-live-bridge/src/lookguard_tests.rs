@@ -263,7 +263,7 @@ async fn baseline_is_pending_until_approved_then_bakes_are_checked() {
     assert_eq!(manifest["check"], "passed");
     assert_eq!(manifest["seq"], 1);
     let changes = std::fs::read_to_string(fx.root.join(format!("looks/{LOOK}/CHANGES.md"))).unwrap();
-    assert!(changes.contains("Look check passed against Chris's approved limits"), "{changes}");
+    assert!(changes.contains("Look check passed against the project owner's approved limits"), "{changes}");
 
     // An AI-style exposure change: the check flags it in plain sentences.
     fx.bright.store(true, Ordering::SeqCst);
@@ -301,7 +301,7 @@ async fn baseline_is_pending_until_approved_then_bakes_are_checked() {
     assert_eq!(r["result"]["look_guard"]["approval_id"], flagged["approvalId"]);
     assert!(params_json(&fx).contains("1.5"));
     let changes = std::fs::read_to_string(fx.root.join(format!("looks/{LOOK}/CHANGES.md"))).unwrap();
-    assert!(changes.contains("Chris approved it"), "{changes}");
+    assert!(changes.contains("the project owner approved it"), "{changes}");
     let r = bake_now(&fx, 1.5).await;
     assert_eq!(r["error"]["code"], "look_flagged", "the approval can't be reused: {r}");
 

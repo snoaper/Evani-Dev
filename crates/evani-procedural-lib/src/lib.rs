@@ -32,6 +32,7 @@ macro_rules! basic {
     };
 }
 
+pub mod clock;
 pub mod geometry;
 mod generated;
 #[cfg(feature = "cat-effects")]
@@ -60,6 +61,12 @@ pub mod shore;
 // The river valley (the Asset Studio rivers session, column 20).
 #[cfg(feature = "water-rivers")]
 pub mod river;
+// The wave foam (Evani.commons column 143, photoreal).
+#[cfg(feature = "water-wave-foam")]
+pub mod foam;
+// Oceans built from their blocks (Evani.commons column 145, photoreal).
+#[cfg(feature = "water-oceans")]
+pub mod oceans;
 #[cfg(feature = "cat-trees")]
 pub mod trees;
 // The photoreal oak (the Asset Studio oak session); the rivers' bank oaks
@@ -99,6 +106,15 @@ pub mod river_rocks;
 // The rock piles (the Asset Studio rock piles session, column 26).
 #[cfg(feature = "rocks-rock-piles")]
 pub mod rock_piles;
+// The shrub group (Evani.commons column 101, photoreal).
+#[cfg(feature = "vegetation-shrubs")]
+pub mod shrubs;
+// The hedgerow (Evani.commons column 148, photoreal).
+#[cfg(feature = "trees-hedgerows")]
+pub mod hedgerows;
+// The moss patch (Evani.commons column 111, photoreal).
+#[cfg(feature = "vegetation-moss-patches")]
+pub mod moss;
 // The dark loam soil heap (the Asset Studio soil session, column 69).
 #[cfg(feature = "material-soil-dark-loam")]
 pub mod soil;
@@ -106,6 +122,156 @@ pub mod soil;
 // 76).
 #[cfg(feature = "material-snow-fresh-powder")]
 pub mod snow;
+// The pine bark slab (Evani.commons column 96).
+#[cfg(feature = "material-bark-pine")]
+pub mod pine_bark;
+// The cut pine twig of pine needles (Evani.commons column 108, photoreal).
+#[cfg(feature = "material-needles-pine")]
+pub mod pine_needles;
+// The paints the two pine blocks lend what is built from them (Evani.commons
+// column 98, Pine trees).
+#[cfg(any(feature = "material-bark-pine", feature = "material-needles-pine"))]
+pub mod pine_paint;
+// The photoreal pine trees, built from the pine bark and needles blocks
+// (Evani.commons column 98).
+#[cfg(feature = "trees-pine-trees")]
+pub mod pine;
+// The dense forest's needle floor, its trees the Pine trees block scattered
+// over it (Evani.commons column 99).
+#[cfg(feature = "trees-dense-forest-clusters")]
+pub mod forest;
+// The thick chunk of oak bark (Evani.commons column 121, photoreal).
+#[cfg(feature = "material-bark-oak")]
+pub mod oak_bark;
+/// The distance fog's scene params for art style `style` ([`fog::recipe`]),
+/// empty when this build has no distance fog: the render app's fog staging
+/// calls it in every Evani.commons build, most of which list another asset.
+pub fn fog_recipe(style: &str) -> Vec<(String, evani_core::params::ParamValue)> {
+    #[cfg(feature = "sky-distance-fog")]
+    return fog::recipe(style);
+    #[cfg(not(feature = "sky-distance-fog"))]
+    {
+        let _ = style;
+        Vec::new()
+    }
+}
+
+// Fine blocks (WK10): the OctoFight courtyard art crate's voxel kernel,
+// palette and objects, and the five courtyard scenes built from them. The
+// art crate's files name each other `crate::vox` and `crate::pal`;
+// these imports give them the same paths here.
+#[cfg(feature = "fine-blocks")]
+pub mod fine_blocks;
+#[cfg(feature = "fine-blocks")]
+use fine_blocks::{pal, vox};
+/// The catalogue-material items packed by Evani.commons (`material-<name>`: the
+/// heap of a catalogue material, drawn by the proc-field kit, not registered in
+/// [`registry`]): the feature keys compiled into this build.
+pub const MATERIAL_ITEMS: &[&str] = &[
+    #[cfg(feature = "material-soil-dark-loam")]
+    "material-soil-dark-loam",
+    #[cfg(feature = "material-snow-fresh-powder")]
+    "material-snow-fresh-powder",
+    #[cfg(feature = "material-bark-pine")]
+    "material-bark-pine",
+    #[cfg(feature = "material-needles-pine")]
+    "material-needles-pine",
+    #[cfg(feature = "material-bark-oak")]
+    "material-bark-oak",
+];
+
+/// The heap geometry of material item `key` at the seed and mesh density the
+/// Evani.commons field uses (the High tier, density 1), or `None` when `key`
+/// is no material item compiled into this build. `commons stats` counts it.
+#[allow(unused_variables)]
+pub fn material_heap(key: &str) -> Option<Vec<evani_procedural::Part>> {
+    #[cfg(feature = "material-soil-dark-loam")]
+    if key == "material-soil-dark-loam" {
+        return Some(soil::heap(soil::RADIUS, soil::HEIGHT, 69, 1.0));
+    }
+    #[cfg(feature = "material-snow-fresh-powder")]
+    if key == "material-snow-fresh-powder" {
+        return Some(snow::heap(snow::RADIUS, snow::HEIGHT, 76, 1.0));
+    }
+    #[cfg(feature = "material-bark-pine")]
+    if key == "material-bark-pine" {
+        return Some(pine_bark::piece(pine_bark::SEED, 1.0));
+    }
+    #[cfg(feature = "material-needles-pine")]
+    if key == "material-needles-pine" {
+        return Some(pine_needles::twig(pine_needles::SEED, 1.0));
+    }
+    #[cfg(feature = "material-bark-oak")]
+    if key == "material-bark-oak" {
+        return Some(oak_bark::piece(oak_bark::SEED, 1.0));
+    }
+    None
+}
+
+// Turf, a mix laid as an assembly of its finished parts, in two styles: the
+// voxel dark loam and the short grass (Evani.commons column 87, the Voxel
+// style), and the dark loam's paint and the short grass (column 88, the
+// photoreal style).
+#[cfg(feature = "mix-turf")]
+pub mod turf;
+// Stony soil scar, a mix laid as an assembly of its finished parts: the
+// dark loam's paint on a steep bank and the medium rocks sunk into it
+// (Evani.commons column 147, the photoreal style).
+#[cfg(feature = "mix-stony-scar")]
+pub mod stony_scar;
+
+/// The mixes compiled into this build (`mix-<name>`: a mix of the block tree,
+/// laid from its finished parts; not registered in [`registry`]).
+pub const MIX_ITEMS: &[&str] = &[
+    #[cfg(feature = "mix-turf")]
+    "mix-turf",
+    #[cfg(feature = "mix-stony-scar")]
+    "mix-stony-scar",
+];
+
+/// The laid geometry of mix item `key` in art style `style` (`None`: the
+/// style the build lays it in) that `commons stats` counts, or `None` when
+/// `key` is no mix compiled into this build; an error names a style it has
+/// no laying for.
+#[allow(unused_variables)]
+pub fn mix_parts(key: &str, style: Option<&str>) -> Option<Result<Vec<evani_procedural::Part>, String>> {
+    #[cfg(feature = "mix-turf")]
+    if key == turf::KEY {
+        return Some(turf::parts(style));
+    }
+    #[cfg(feature = "mix-stony-scar")]
+    if key == stony_scar::KEY {
+        return Some(stony_scar::parts(style));
+    }
+    None
+}
+
+/// The blocks a mix item is laid from (its parts, in the tree's order) and
+/// the engine module that draws its module-drawn part (`None`: no such part).
+pub fn mix_blocks(key: &str) -> Option<(&'static [&'static str], Option<&'static str>)> {
+    #[cfg(feature = "mix-turf")]
+    if key == turf::KEY {
+        return Some((&[turf::GRASS, turf::SOIL], Some("grass")));
+    }
+    #[cfg(feature = "mix-stony-scar")]
+    if key == stony_scar::KEY {
+        return Some((&[stony_scar::SOIL, stony_scar::ROCKS], None));
+    }
+    let _ = key;
+    None
+}
+
+/// A material item's heap in art style `style`: dark loam in the Voxel style
+/// (`WK08`, Asset Studio column 83) is its block of cubes
+/// (`soil::voxel::block`); every other style is [`material_heap`].
+pub fn material_heap_styled(key: &str, style: &str) -> Option<Vec<evani_procedural::Part>> {
+    #[cfg(feature = "material-soil-dark-loam")]
+    if key == "material-soil-dark-loam" && style == "WK08" {
+        return Some(soil::voxel::block(soil::voxel::CELLS, soil::voxel::SIZE, 83));
+    }
+    let _ = style;
+    material_heap(key)
+}
 #[cfg(feature = "cat-roads")]
 pub mod roads;
 #[cfg(feature = "cat-buildings")]
@@ -136,12 +302,19 @@ pub mod animals;
 pub mod weapons;
 pub mod template;
 pub mod terrain;
+// The flat terrain and its open plain (Asset Studio column 80).
+#[cfg(feature = "terrain-flat-terrain")]
+pub mod flat;
 // The red-rock canyons (the Asset Studio canyons session, column 12).
 #[cfg(feature = "terrain-canyons")]
 pub mod canyon;
 // The photoreal mountain massif (the Asset Studio mountains session, column 19).
 #[cfg(feature = "terrain-mountains")]
 pub mod mountain;
+// Mountain ranges built from their blocks, the Mountains massif merged in
+// as their central peak (Evani.commons column 120).
+#[cfg(feature = "terrain-mountain-ranges")]
+pub mod ranges;
 // The photoreal office building (the Asset Studio office buildings session,
 // column 13).
 #[cfg(feature = "buildings-office-buildings")]
@@ -154,7 +327,14 @@ pub mod townhouse;
 // session, column 22).
 #[cfg(feature = "humans-full-npc-body-variations")]
 pub mod npc;
+// The photoreal apartment block (the Asset Studio apartment buildings
+// sessions, columns 14 and 81).
+#[cfg(feature = "buildings-apartment-buildings")]
+pub mod apartment;
 pub mod wrapped;
+// Which engine module draws an asset (the sky dome, grass, water; the discs'
+// sky part), and installing it as a game does (Evani.commons' render app).
+pub mod hosts;
 
 #[cfg(test)]
 mod tests;
@@ -170,14 +350,25 @@ mod blocks_tests;
 pub mod blocks_table;
 #[cfg(test)]
 mod compose_tests;
+// The registry's worked example: the oak through discover, configure,
+// execute, validate and reproduce (docs/COMMONS_REGISTRY.md).
+#[cfg(test)]
+#[cfg(all(feature = "manifest", feature = "trees-oak-trees"))]
+mod registry_tests;
 
 /// The world resource that assembles each placed asset from its typed
 /// building-block links ([`evani_procedural::compose`]): add it with
 /// `ctx.resource(evani_procedural_lib::composition())`.
 #[cfg(feature = "compose")]
 pub fn composition() -> evani_procedural::compose::Composition {
-    evani_procedural::compose::Composition { graph: &blocks_table::GRAPH }
+    evani_procedural::compose::Composition { graph: &blocks_table::GRAPH, surface: linked::surface }
 }
+
+// Assembling an asset from its linked library blocks, each in its folded
+// version (the Turf mix's loam paint and short grass, the sky dome's and the
+// distance fog's recipes), for a scene or game that draws the asset itself.
+#[cfg(any(test, feature = "compose"))]
+pub mod linked;
 
 pub use evani_procedural as base;
 use evani_procedural::{ProcModule, Registry};
@@ -246,6 +437,9 @@ pub fn registry() -> Registry {
     animals::register(&mut r);
     #[cfg(feature = "cat-weapons")]
     weapons::register(&mut r);
+    // The OctoFight castle-courtyard scenes, in fine blocks (WK10).
+    #[cfg(feature = "fine-blocks")]
+    fine_blocks::register(&mut r);
     wrapped::register(&mut r);
     generated::placeholders(&mut r);
     r
@@ -294,4 +488,19 @@ pub fn module() -> ProcModule {
         m = m.host_drawing("fog", &[fog::FEATURE], Box::new(fog::DistanceFog::new()));
     }
     m
+}
+
+#[cfg(test)]
+mod material_item_tests {
+    /// Every material item compiled in has a heap, so `commons stats` counts it natively (and one that is not compiled in has none).
+    #[test]
+    fn a_material_item_has_a_counted_heap_and_others_have_none() {
+        for key in super::MATERIAL_ITEMS {
+            let parts = super::material_heap(key).unwrap_or_else(|| panic!("{key} has no heap"));
+            let tris: u64 = parts.iter().map(|p| u64::from(p.mesh.triangles())).sum();
+            assert!(tris > 1000, "{key}: {tris} triangles");
+        }
+        assert!(super::material_heap("rocks-pebbles").is_none());
+        assert!(super::material_heap("material-no-such-heap").is_none());
+    }
 }

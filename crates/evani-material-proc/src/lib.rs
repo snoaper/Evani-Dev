@@ -381,35 +381,53 @@ mod tests {
         {
             for (from, to) in shader::HORIZON_EDITS {
                 assert_eq!(shader::SKY.matches(from).count(), 1, "{from}");
-                assert!(shader::sky_source().contains(to), "{to}");
+                // (The glow edits, made afterwards, change the tone edit's line.)
+                let to = shader::GLOW_EDITS.iter().fold(to.to_string(), |t, (a, b)| t.replace(a, b));
+                assert!(shader::sky_source().contains(&shader::shipped(&to)), "{to}");
             }
             let src = shader::sky_source();
             // The notes go, the three.js licence ships whole (MIT).
             let licence_end = shader::SKY.find("DEALINGS IN THE SOFTWARE.").unwrap() + 25;
             assert!(src.starts_with(&shader::SKY[..licence_end]));
             assert!(!src.contains("// Records:") && !src.contains("// ---- sky cumulus"));
-            assert!(!src.contains("smoothstep(0.03, 0.27") && !src.contains("smoothstep(0.1, 0.4"));
+            // (Text checks read the code as it ships: packed with sky-discs.)
+            let sh = shader::shipped;
+            assert!(!src.contains(&sh("smoothstep(0.03, 0.27")) && !src.contains(&sh("smoothstep(0.1, 0.4")));
             assert!(src.contains("kit_data[8]") && layout::SKY_HORIZON == 8);
             assert!(src.contains("kit_data[9]") && layout::SKY_CLOUD_LOOK == 9);
             assert!(src.contains("kit_data[10]") && layout::SKY_TONE == 10);
-            assert!(!src.contains("thr + 0.16") && !src.contains("0.3 * main.z"));
+            assert!(!src.contains(&sh("thr + 0.16")) && !src.contains(&sh("0.3 * main.z")));
             assert!(src.contains("kit_data[11]") && layout::SKY_CLOUD_LIGHT == 11);
             assert!(src.contains("kit_data[12]") && layout::SKY_CUMULUS == 12);
             assert!(src.contains("kit_data[13]") && layout::SKY_CUMULUS_LOOK == 13);
+            // The glow edits: each made once, reading the glow and low band
+            // records where the layout has them.
+            for (from, to) in shader::GLOW_EDITS {
+                assert!(src.matches(&sh(to)).count() == 1 && !src.contains(&sh(from)), "{to}");
+            }
+            assert!(src.contains(&sh(&format!("kit_data[{}], arrayLength(&kit_data) > {}u", layout::SKY_GLOW, layout::SKY_LOW))));
+            assert!(src.contains(&sh(&format!("kit_data[{}], arrayLength(&kit_data) > {}u", layout::SKY_LOW, layout::SKY_LOW))));
             #[cfg(not(feature = "sky-discs"))]
-            assert_eq!(layout::HEADER, 14);
+            assert_eq!(layout::SKY_LOW + 1, layout::HEADER);
+            #[cfg(not(feature = "sky-discs"))]
+            assert_eq!(layout::SKY_GLOW, 14);
             // The disc part: its one edit made, its code spliced in and
             // reading its three records (feature `sky-discs`).
             #[cfg(feature = "sky-discs")]
             {
                 for (from, to) in shader::DISC_EDITS {
-                    assert!(src.matches(to).count() == 1 && src.matches(from).count() == usize::from(to.contains(from)), "{to}");
+                    assert!(src.matches(&sh(to)).count() == 1 && src.matches(&sh(from)).count() == usize::from(to.contains(from)), "{to}");
                 }
                 assert!(src.contains("fn mp_discs(") && src.contains("fn mp_dk_warm(") && !src.contains("// ---- sky discs"));
                 assert!(src.contains("fn mp_dk_grain(") && src.contains("fn mp_dk_air(") && src.contains("fn mp_dk_un("));
-                assert!(src.contains("kit_data[24]") && src.contains("fn mp_dk_haze(") && layout::SKY_DISCS == 14);
-                assert_eq!(layout::HEADER, 25);
-                assert_eq!(layout::SKY_DISCS + crate::discs::RECORDS, layout::HEADER);
+                assert!(src.contains("kit_data[26]") && src.contains("fn mp_dk_haze(") && layout::SKY_DISCS == 14);
+                assert_eq!(layout::HEADER, 31);
+                assert_eq!(layout::SKY_DISCS + crate::discs::RECORDS, layout::SKY_GLOW);
+                // Round 6's two records after the low band, the last of the
+                // header, read by the disc part only behind a length check.
+                assert_eq!(layout::SKY_LOW + 1, layout::SKY_DISCS_MORE);
+                assert_eq!(layout::SKY_DISCS_MORE + crate::discs::MORE, layout::HEADER);
+                assert!(src.contains("kit_data[29]") && src.contains("kit_data[30]") && src.contains(&sh("arrayLength(&kit_data) > 30u")));
             }
             let code = shader::sky_wgsl(4);
             validate(&format!(
@@ -473,6 +491,19 @@ mod tests {
             w.res::<KitMaterial>().data()[layout::SKY_CLOUD_LIGHT],
             [0.8, 0.4, 0.0, 0.0]
         );
+        // The glow and the low band start off: no deepening away from the
+        // sun, no broad lobe, no tint.
+        assert_eq!(w.res::<KitMaterial>().data()[layout::SKY_GLOW], [0.0, 0.0, 0.4, 0.0]);
+        assert_eq!(w.res::<KitMaterial>().data()[layout::SKY_LOW], [1.0, 1.0, 1.0, 0.15]);
+        {
+            let p = sky::SkyParams::default();
+            let (sun, dir) = (sky::sun_direction(20.0, 0.0), [0.6, 0.6, -0.5]);
+            let lit = sky::SkyParams { horizon: sky::CloudHorizon { glow: sky::SkyGlow { away: 0.8, spread: 0.5, low_tint: [0.9, 1.0, 1.05], ..Default::default() }, ..p.horizon }, ..p };
+            let (a, b) = (p.radiance(sun, dir), lit.radiance(sun, dir));
+            assert!(b[1] < a[1], "deeper away from the sun: {a:?} {b:?}");
+            let (a, b) = (p.radiance(sun, [0.0, 0.02, 1.0]), lit.radiance(sun, [0.0, 0.02, 1.0]));
+            assert!(b[0] / b[2] < a[0] / a[2], "the low band tinted: {a:?} {b:?}");
+        }
         {
             let mut reg = w.res_mut::<ParamRegistry>();
             for (n, v) in [

@@ -92,12 +92,14 @@ impl RecipesGpu {
         }
     }
 
-    /// The (recipe code, character kind) material `material` of model
+    /// The (recipe key, character kind) material `material` of model
     /// `model` draws with now (its block as the model or the last live edit
-    /// gave it; a material with no block is recipe 0).
+    /// gave it; a material with no block is recipe 0). The key is the
+    /// recipe code with the piece that draws the block's variant
+    /// (evani-material-recipes `split::key_code`).
     #[cfg(feature = "material-split")]
     pub(super) fn split_of(&self, model: usize, material: usize) -> (u8, u8) {
-        let code = self.blocks.get(model).and_then(|v| v.get(material)).and_then(Option::as_ref).map_or(0, |b| evani_material_recipes::split::key_code((b.1[0] & 0xff) as u8));
+        let code = self.blocks.get(model).and_then(|v| v.get(material)).and_then(Option::as_ref).map_or(0, |b| evani_material_recipes::split::key_code((b.1[0] & 0xff) as u8, ((b.1[0] >> 8) & 0xff) as u8));
         let kind = self.kinds.get(model).and_then(|v| v.get(material)).copied().unwrap_or(0);
         (code, kind)
     }

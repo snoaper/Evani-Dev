@@ -1,0 +1,127 @@
+{
+ "about": "Evani.app items whose website kind disagrees with the project's reference class (catalog/procedural/library.json ref_class, ref_classes.json cameras), read from the live stack on 2026-11-13 without writing anything (Evani.App's own read functions, the credentials its admin dry runs use). \"fix\": the website's picture is the project's catalogue picture (same SHA-256) and was looked at: a still from the player's camera, so only the kind, the locked prompt and the render size change, the picture stays (tools/procedural/kind_fix_seed.mjs writes the owner's seed; docs/BLOCK_TREE_AUDIT.md, \"Website kinds that disagree with the project\"). \"not_fixed\": why each is left as it is. Nothing here is applied: the owner's step on Evani.app does that.",
+ "read": "2026-11-13, stack EvaniPlatform, 43 items, 1 held version (read-only)",
+ "style": "photoreal",
+ "fix": {
+  "sky-sun-and-moon-discs": {
+   "lock": "86f0652e8a517d6dcaff159add9a4ef74409fba65ad0ffc0bc238db81624e38b",
+   "looked_at": "2026-11-13: a real golden-hour sky photo over dark flat fields with a thin far tree line along the bottom tenth (horizon about 12% up), the sun a small disc just above it and a thin crescent moon high up; a player's view tilted up, no studio, no backdrop. The audit kept this picture (docs/BLOCK_TREE_AUDIT.md).",
+   "held": "Its held round (d0c4a27a66bd, judged as a studio object) is gone from the website (no held version on 2026-11-14); the tab sends a new round against the scene kind.",
+   "words": "scene",
+   "pin": {
+    "what": "Sun and moon discs"
+   },
+   "pin_why": "The name alone as the subject, as Evani.App wrote the live prompt on 2026-11-13.",
+   "live": {
+    "read": "2026-11-14, after Evani.App re-applied this entry (stack EvaniPlatform, read only)",
+    "reference_sha256": "86f0652e8a517d6dcaff159add9a4ef74409fba65ad0ffc0bc238db81624e38b",
+    "size": "1536x864",
+    "framing": "scene",
+    "scene": {
+     "fov": 60,
+     "horizon": 0.12,
+     "pitch": 13.9,
+     "eye": 1.7,
+     "show": "the sun as a small bright disc low over the horizon with a soft glow around it, and a pale thin crescent moon higher up in the same sky; both discs at their true apparent size (about half a degree across, as a normal lens shows them), not enlarged",
+     "time": "Golden hour just before sunset, the sun about 2 degrees above the horizon, a clear sky warm orange near the sun fading to soft blue higher up"
+    },
+    "prompt": "Player-camera photo of Sun and moon discs: the sun as a small bright disc low over the horizon with a soft glow around it, and a pale thin crescent moon higher up in the same sky; both discs at their true apparent size (about half a degree across, as a normal lens shows them), not enlarged. Camera at a standing player's eye height (1.7 m) on the ground, tilted up about 14 degrees, 60 degree horizontal field of view, horizon low in the frame, about 12% up from the bottom, a thin dark strip of open fields and a distant tree line. Golden hour just before sunset, the sun about 2 degrees above the horizon, a clear sky warm orange near the sun fading to soft blue higher up. Natural light, everything at game scale and in its place in the world; no studio, no backdrop, no object on a table, no frame, no people, no text. Photoreal reference for a 3D game's procedural environment, as the player sees it."
+   },
+   "reapply": "Applied live on 2026-11-14 (horizon 0.12, pitch 13.9, the sun about 2 degrees up). Evani.App kept 'tilted up about 14 degrees' for the camera (the server shoots at pitch 13.9) and 'horizon low in the frame, about 12% up from the bottom, a thin dark strip...'; the catalogue's words and the scene template's {aim} now give exactly that text."
+  },
+  "sky-dynamic-sky-dome": {
+   "lock": "cfeaea7699f7c8fa77353da59e6863b7ad1432b3f3a9f173d809d5849486869e",
+   "looked_at": "2026-11-13: a real clear blue sky with scattered fair-weather cumulus over a thin strip of meadow and far low hills along the bottom tenth; a player's view tilted up, no studio. The audit kept this picture; the strip is staging, never scored.",
+   "words": "scene",
+   "scene_words": {
+    "horizon": "along the bottom tenth, a thin strip of open meadow and distant low hills"
+   },
+   "pin_why": "The picture (looked at 2026-11-13) has its thin meadow strip and far low hills along the bottom tenth, not the bottom fifth the catalogue's words give; the website's kind already puts the horizon at 0.1 (pitch 24.2), so only the words change to the picture's. The live prompt is the staged one, which says 'no meadow, no hills' against a picture that shows them: this seed corrects it to the scene template (Evani.App re-applies this entry).",
+   "live": {
+    "read": "2026-11-14 (stack EvaniPlatform, read only)",
+    "reference_sha256": "cfeaea7699f7c8fa77353da59e6863b7ad1432b3f3a9f173d809d5849486869e",
+    "size": "1536x864",
+    "framing": "scene",
+    "scene": {
+     "fov": 90,
+     "horizon": 0.1,
+     "pitch": 24.2,
+     "eye": 1.7,
+     "show": "the whole sky from the horizon to high overhead and nothing else: pale, milky blue-white along the horizon deepening to a clear deep blue towards the top of the frame, a few scattered fair-weather cumulus clouds in the middle sky, the sun out of frame to the upper left with its glow brightening that side of the sky",
+     "time": "Mid-morning, the sun out of frame to the upper left"
+    },
+    "prompt": "Photo of Dynamic sky dome (Sky, weather and atmosphere) shown alone, as the only subject of the picture: the whole sky from the horizon to high overhead and nothing else: pale, milky blue-white along the horizon deepening to a clear deep blue towards the top of the frame, a few scattered fair-weather cumulus clouds in the middle sky, the sun out of frame to the upper left with its glow brightening that side of the sky. Camera at a standing player's eye height (1.7 m), tilted up so the sky fills nine tenths of the frame, 90 degree horizontal field of view; the sky fills the frame; a thin, flat, featureless dark ground strip along the bottom tenth only places the horizon. Mid-morning, the sun out of frame to the upper left. Nothing else is in the picture: no meadow, no grass, no fields, no trees, no hills, no mountains, no buildings, no birds, no aircraft, no people, no animals, no text. Photoreal reference for a 3D game's procedural dynamic sky dome, subject-only framing."
+   },
+   "reapply": "The live prompt is the staged one, which says 'no meadow, no hills' against a picture that shows them; this entry's scene-template words correct it (the camera stays)."
+  },
+  "sky-distance-fog": {
+   "lock": "e64908f3c5c616eb1f281578cf7177d798543ca4f7bebbf0c400d0aa173cded3",
+   "looked_at": "2026-11-13: grey-block staging in fog from a standing player's eye, level, horizon near the middle (about 45% up): two near cubes, a middle block and pillar, far pillars fading; no studio backdrop.",
+   "words": "staged",
+   "words_why": "Its picture is the attribute's neutral staging (grey blocks and pillars on flat grey ground in fog), so the tab's staged description and the staged camera are the ones that describe it; the scene template's catalogue words (rolling country with hedges and hills) would not. Live holds exactly this.",
+   "live": {
+    "read": "2026-11-14 (stack EvaniPlatform, read only)",
+    "reference_sha256": "e64908f3c5c616eb1f281578cf7177d798543ca4f7bebbf0c400d0aa173cded3",
+    "size": "1536x886",
+    "framing": "scene",
+    "scene": {
+     "fov": 60,
+     "horizon": 0.5,
+     "pitch": 0,
+     "eye": 1.7,
+     "show": "a flat, featureless mid-grey ground plane running to the horizon, with plain matte mid-grey boxes and square pillars standing on it at three distances: a near pair of 1 m cubes about 6 m away, left and right of centre; a middle group of a 2 m block and a 4 m tall pillar about 30 m away; and a far line of 6 m tall pillars from about 80 m out to 300 m",
+     "time": "Overcast, soft even daylight, no hard shadows"
+    },
+    "prompt": "Photoreal render of Distance fog (Sky, weather and atmosphere) shown alone on neutral staging: a flat, featureless mid-grey ground plane running to the horizon, with plain matte mid-grey boxes and square pillars standing on it at three distances: a near pair of 1 m cubes about 6 m away, left and right of centre; a middle group of a 2 m block and a 4 m tall pillar about 30 m away; and a far line of 6 m tall pillars from about 80 m out to 300 m. The near blocks are crisp and dark, the middle ones clearly softened and paler, and the far pillars fade into an even, pale grey-white fog until the last are only faint shapes; the fog is a little thicker near the ground and thins with height, and the sky above is the same pale fog colour. Camera at a standing player's eye height (1.7 m), level, 60 degree horizontal field of view, horizon near the middle. Overcast, soft even daylight, no hard shadows. The staging is only plain matte mid-grey blocks and pillars on flat, featureless mid-grey ground, all one untextured material, so that nothing in the picture changes from near to far except the distance fog; no grass, no plants, no trees, no hedges, no hills, no rocks, no buildings, no water, no people, no text. Photoreal reference for a 3D game's procedural distance fog, on neutral attribute staging."
+   }
+  },
+  "terrain-caves": {
+   "lock": "cd27725eaaf67e64fb02197d22142c7490e1ba409f53e7bde8b63677aaddd5a1",
+   "looked_at": "2026-11-13: a real limestone cave passage from a standing player's eye just inside its mouth, level, looking deeper in; no studio.",
+   "words": "scene",
+   "live": {
+    "read": "2026-11-14 (stack EvaniPlatform, read only)",
+    "reference_sha256": "cd27725eaaf67e64fb02197d22142c7490e1ba409f53e7bde8b63677aaddd5a1",
+    "size": "1536x864",
+    "framing": "scene",
+    "scene": {
+     "fov": 70,
+     "horizon": 0.5,
+     "pitch": 0,
+     "eye": 1.7,
+     "show": "inside a cave passage, looking deeper in, rock walls and floor lit by daylight from the entrance behind the player",
+     "time": "Daylight from the entrance only"
+    },
+    "prompt": "Player-camera photo of Caves (Terrain and landforms): inside a cave passage, looking deeper in, rock walls and floor lit by daylight from the entrance behind the player. Camera at a standing player's eye height (1.7 m) on the ground, level, 70 degree horizontal field of view, horizon near the middle. Daylight from the entrance only. Natural light, everything at game scale and in its place in the world; no studio, no backdrop, no object on a table, no frame, no people, no text. Photoreal reference for a 3D game's procedural environment, as the player sees it."
+   }
+  }
+ },
+ "not_fixed": {
+  "vegetation-short-grass": {
+   "website_now": "2026-11-14: judged as a scene, horizon 1 (none in the frame), pitch -20, fov 60, size 1536x886, the new picture 4a58663d9629 locked with its subject-only prompt (Evani.App, 2026-11-13 10:06 UTC)",
+   "why": "Its picture changed: the two-picture swap (tools/procedural/audit/leaf_targets_2026_11_13/targets.json, swap_locked_target.mjs), applied in the project on 2026-11-14."
+  },
+  "rocks-scree-slopes": {
+   "website_now": "2026-11-14: judged as a scene, horizon 1 (none in the frame), pitch -20, fov 60, size 1536x886, the new picture 05837eabff43 locked with its subject-only prompt (Evani.App, 2026-11-13 10:06 UTC)",
+   "why": "Its picture changed: the two-picture swap (tools/procedural/audit/leaf_targets_2026_11_13/targets.json, swap_locked_target.mjs), applied in the project on 2026-11-14."
+  },
+  "sky-volumetric-looking-clouds": {
+   "website_now": "2026-11-14: judged as a studio object, pitch 17.1, horizon 0.2; size 1536x1024; picture 0384fea10808; locked prompt \"Studio photo of Volumetric-looking cloud…\"; 0 versions",
+   "why": "The website's picture is the project's catalogue picture, but looked at on 2026-11-13 it is a studio still (one cumulus on a plain grey backdrop), so being judged as a studio object is right for it. It needs a new picture made from its corrected description (grey-block staging, tilted up about 12 degrees): the owner's decision, like the two-picture swap."
+  },
+  "terrain-flat-terrain": {
+   "website_now": "2026-11-14: judged as a studio object, pitch -7.3, horizon 0.667; size 1536x1026; picture fe488f60737c; locked prompt \"Studio photo of Flat terrain (Terrain an…\"; 0 versions",
+   "why": "The website locks another picture (fe488f60737c) than the project's catalogue picture; its locked prompt is the studio wording, so its object kind matches that picture. Making it a scene needs the project's picture locked on the website (a picture swap, the owner's decision); Evani.App can say what its picture shows."
+  },
+  "water-shorelines": {
+   "website_now": "2026-11-14: judged as a studio object, pitch -7.3, horizon 0.667; size 1536x1024; picture 7c60e8b51a51; locked prompt \"Studio photo of Shorelines (Water and co…\"; 0 versions",
+   "why": "As Flat terrain: the website locks 7c60e8b51a51, not the project's picture; a picture swap first."
+  },
+  "terrain-rolling-hills": {
+   "website_now": "2026-11-14: judged as a studio object, pitch -7.3, horizon 0.667; size 1536x1024; picture fa6dedcfb43c; locked prompt \"Studio photo of Rolling hills (Terrain a…\"; 0 versions",
+   "why": "As Flat terrain: the website locks fa6dedcfb43c, not the project's two-view picture; a picture swap first (it would also become two views)."
+  }
+ },
+ "agree": "The other 33 items agree: 18 objects judged as objects (the core geometry, Oak trees, the rock objects, the buildings, Walls, Full NPC body variations); 15 two-view scenes judged as two-view scenes (Canyons, Mountains, Mountain ranges, Valleys, Cliffs, Plateaus, Craters, Sand dunes, Ravines, Terraced landscapes, Rivers, Lakes, Road intersections, Roundabouts, Islands). None the other way round (no project object judged as a scene on the website).",
+ "read_again": "2026-11-14, stack EvaniPlatform, 43 items, no held version (read-only): each fix's \"live\" is what the website holds now"
+}

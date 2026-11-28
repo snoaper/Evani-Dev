@@ -194,7 +194,9 @@ pub fn write(app: &AppDir, size: &BuildSize, dist: &Path) -> Result<(), String> 
     Ok(())
 }
 
-/// The kit crate (at `kit_dir`) calls `touch_controls(` somewhere in its source.
+/// The kit crate (at `kit_dir`) calls `touch_controls(` somewhere in its
+/// source, or is built on a starter mechanic (`evani-mechanics`, whose every
+/// starter declares its own touch layout: docs/MECHANICS.md).
 fn kit_has_touch(kit_dir: &Path) -> bool {
     fn scan(dir: &Path) -> bool {
         let Ok(rd) = std::fs::read_dir(dir) else { return false };
@@ -207,12 +209,28 @@ fn kit_has_touch(kit_dir: &Path) -> bool {
             }
         })
     }
-    scan(&kit_dir.join("src"))
+    scan(&kit_dir.join("src")) || on_starter_mechanic(&std::fs::read_to_string(kit_dir.join("Cargo.toml")).unwrap_or_default())
+}
+
+/// A kit Cargo.toml that depends on `evani-mechanics`.
+fn on_starter_mechanic(kit_cargo: &str) -> bool {
+    kit_cargo.parse::<toml::Table>().is_ok_and(|t| t.get("dependencies").and_then(toml::Value::as_table).is_some_and(|d| d.contains_key("evani-mechanics")))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_kit_on_a_starter_mechanic_has_touch_controls() {
+        assert!(on_starter_mechanic("[dependencies]
+evani-mechanics = { workspace = true, features = [\"explore\"] }
+"));
+        assert!(!on_starter_mechanic("[dependencies]
+evani-core.workspace = true
+"));
+        assert!(!on_starter_mechanic("not toml ["));
+    }
 
     fn manifest(net: bool) -> Manifest {
         let net = if net { "true" } else { "false" };

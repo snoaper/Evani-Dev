@@ -54,6 +54,10 @@ const FAR_T: f32 = 1.0e9;
 // The sea repeats every 300 s: each frequency is a whole multiple of W0.
 const W0: f32 = 0.0209439510;
 const WATER_F0: f32 = 0.02;
+// Wet sand against dry, per channel: about half as bright (the water in its
+// pores sends the light on into the grains), keeping its warm colour. The
+// swash's wet line and every bed under a beach's water wear it.
+const WET_SAND: vec3<f32> = vec3<f32>(0.58, 0.53, 0.47);
 
 // ---- per-pixel setup ------------------------------------------------------
 
@@ -403,7 +407,9 @@ fn breakers(p: vec2<f32>, full: bool) -> Br {
     let d = s * u.beach.x;
     let land = land_dir();
     let along = dot(p - u.centre.xz, vec2<f32>(-land.y, land.x));
-    let env = smoothstep(150.0, 55.0, s) * smoothstep(0.0, 0.35, d);
+    // (On a beach the swell rows stand only over the last hundred metres or so:
+    // further out the open sea's own waves carry on, short-crested.)
+    let env = smoothstep(110.0, 40.0, s) * smoothstep(0.0, 0.35, d);
     let shoal = clamp(pow(max(d, 0.05) / 14.0, -0.25), 0.3, 2.5);
     // Slow sets: groups of bigger waves drift along the beach.
     let group = 0.45 + 0.55 * drift_noise(along * 0.025, 1.0);
@@ -415,18 +421,28 @@ fn breakers(p: vec2<f32>, full: bool) -> Br {
     for (var j = 0; j < trains; j = j + 1) {
         let lam = breaker_len() * select(1.0, 0.61, j == 1);
         let w = br_w(lam);
-        let a = min(breaker_h() * env * shoal * group * select(1.0, 0.55, j == 1), room);
-        room = room - max(a, 0.0);
-        if (a <= 1e-4) {
-            continue;
-        }
         // Peeling: each cycle breaks early in some stretches.
         let off = (vn1(along * 0.018) - 0.5) * 4.5 + (vn1(along * 0.07 + 9.0) - 0.5) * 1.4 + 2.1 * f32(j);
         let ph = w * tau + TAU * br_turns(w) + off;
         let cyc = floor(ph / TAU);
+        // (Out past the surf the swell's crests are short: lengths of some
+        // 30 to 80 m, rising and dying away along the crest and offset from
+        // one wave to the next, not long rows parallel to the beach; they
+        // join into whole crests as they come in to break.)
+        let short = mix(1.0, 0.15 + 0.85 * vn1(along / 40.0 + cyc * 1.9 + f32(j) * 3.7 + 70.0), smoothstep(25.0, 60.0, s));
+        let a = min(breaker_h() * env * shoal * group * select(1.0, 0.55, j == 1) * short, room);
+        room = room - max(a, 0.0);
+        if (a <= 1e-4) {
+            continue;
+        }
         let e = vn1(along * 0.04 + cyc * 3.1 + f32(j) * 7.0);
         let rel = a / max(d, 0.05);
-        let brk = smoothstep(0.12 + 0.14 * e, 0.3 + 0.2 * e, rel);
+        // (A crest breaks in sections some 20 to 60 m long, staggered from
+        // one wave to the next, with unbroken green face between them: a
+        // swell spread over a few headings breaks in short lengths with
+        // many ends, never in one wall down the whole beach.)
+        let sect = smoothstep(0.3, 0.55, vn1(along / 38.0 + cyc * 2.7 + f32(j) * 5.1 + 40.0));
+        let brk = smoothstep(0.12 + 0.14 * e, 0.3 + 0.2 * e, rel) * sect;
         // Lean: the shoreward face steepens as it breaks.
         let lean = 0.62 * brk;
         let f = ph - lean * (1.0 - cos(ph));
@@ -445,7 +461,8 @@ fn breakers(p: vec2<f32>, full: bool) -> Br {
             o.white = max(o.white, brk * smoothstep(-0.45, 0.0, psi) * exp(-max(psi, 0.0) * 0.35));
             o.lip = max(o.lip, brk * pow(c, 5.0) * smoothstep(0.6, -0.2, psi));
             // Lace left in the surf zone after a wave has broken.
-            o.white = max(o.white, smoothstep(0.16, 0.36, rel) * (0.35 + 0.5 * exp(-0.3 * max(psi, 0.0))) * 0.75);
+            // (Sparse behind the lengths that rolled in unbroken.)
+            o.white = max(o.white, smoothstep(0.16, 0.36, rel) * (0.35 + 0.5 * exp(-0.3 * max(psi, 0.0))) * 0.25 * mix(0.15, 1.0, sect));
             o.brk = max(o.brk, brk);
         }
     }
@@ -834,6 +851,35 @@ fn cover(foam: f32, pat: f32) -> f32 {
     return smoothstep(1.05 - f, 1.3 - f, pat) * sqrt(f) * smoothstep(0.08, 0.25, f);
 }
 
+// Foam filaments (0..1): the thin lines a spent wave leaves on clear water,
+// the rims of its burst patches. Thin bright curves a few centimetres wide
+// (never thinner than the pixel `fp`, m) along the level lines of a warped
+// noise, broken into lengths of one to a few metres, with a finer, shorter
+// set among them: an open lace with clear water in its meshes, no cells.
+fn filaments(p: vec2<f32>, fp: f32, net_k: f32) -> f32 {
+    let q = p + vnoise(p * 0.23 + 4.1).yz * 0.9 + vnoise(p * 0.9 + 1.7).yz * 0.22;
+    let a = vnoise(q * 1.2);
+    let b = vnoise(q * 3.1 + vec2<f32>(3.3, 8.1));
+    // Distance to the level line (m): the value's gap over its slope.
+    let da = abs(a.x - 0.5) / max(length(a.yz) * 1.2, 0.25);
+    let db = abs(b.x - 0.5) / max(length(b.yz) * 3.1, 0.6);
+    let w = max(0.018, fp * 0.8);
+    let la = 1.0 - smoothstep(w * 0.4, w * 1.3, da);
+    let lb = 1.0 - smoothstep(w * 0.3, w * 0.9, db);
+    let keep_a = smoothstep(0.3, 0.55, vnoise(p * 0.8 + 9.1).x);
+    let keep_b = smoothstep(0.42, 0.65, vnoise(p * 1.9 + 2.6).x);
+    // Small patches of open net among them (`net_k`, 0..1): the thin white
+    // walls of burst foam cells some 30 to 50 cm across, bent by the warp,
+    // broken in places (white lines only, no dark rims), fading out where a
+    // pixel is too coarse to hold them.
+    var net = 0.0;
+    if (net_k > 0.0) {
+        let qn = q + vnoise(p * 2.1 + 3.9).yz * 0.12;
+        net = smoothstep(0.95, 0.99, cells(qn * 2.6)) * smoothstep(0.6, 0.8, vnoise(p * 0.45 + 6.6).x) * smoothstep(0.3, 0.6, vnoise(p * 3.7 + 1.1).x) * (1.0 - smoothstep(0.02, 0.06, fp)) * net_k;
+    }
+    return max(max(la * keep_a, 0.75 * lb * keep_b), 0.8 * net);
+}
+
 // ---- light ----------------------------------------------------------------------
 
 fn sky(dir: vec3<f32>) -> vec3<f32> {
@@ -902,7 +948,18 @@ fn glitter(p: vec2<f32>, fp: f32, d: f32, noh: f32, voh: f32, dist: f32) -> f32 
         }
         r[j] = min(n / max(lam, 1e-4), 6.0);
     }
-    let ratio = mix(r.x, r.y, fr);
+    var ratio = mix(r.x, r.y, fr);
+    // (At a beach the light of each cell's facets gathers into one sparkle
+    // at a random spot of the cell, of its own size, its mean over the cell
+    // still 1: a field of fine points of varied size and spacing, not a
+    // lattice of cell-sized dots in rows along the wave faces.)
+    if (u.beach.x > 0.0) {
+        let fc = p / cell - floor(p / cell);
+        let at = vec2<f32>(0.2, 0.2) + 0.6 * vec2<f32>(hash2(c + vec2<i32>(7, 3)), hash2(c + vec2<i32>(19, 41)));
+        let rad = 0.16 + 0.24 * hash2(c + vec2<i32>(5, 77));
+        let dd = length(fc - at) / rad;
+        ratio = ratio * exp(-2.0 * dd * dd) / (PI * rad * rad * 0.5);
+    }
     return mix(1.0, ratio, g * smoothstep(3.0, 20.0, dist));
 }
 
@@ -1190,7 +1247,9 @@ fn swash_shade(px: Px) -> Shade {
     let ps = u.eye + px.rd * px.ts;
     let s = shore_s(ps.xz);
     let e = ps.y - u.centre.y;
-    if (s > 2.0 || e < -0.05 || e > breaker_h() * 1.2 + 0.3) {
+    // (A bed that wanders off the beach's plane stands out of the water a
+    // few metres out in places: the swash runs up it there too.)
+    if (s > 6.0 || e < -0.05 || e > breaker_h() * 1.2 + 0.3) {
         return o;
     }
     let land = land_dir();
@@ -1198,34 +1257,59 @@ fn swash_shade(px: Px) -> Shade {
     let lam = breaker_len();
     let w = br_w(lam);
     let group = 0.45 + 0.55 * drift_noise(along * 0.025, 1.0);
-    let run = 0.55 * breaker_h() * group * 0.9;
+    // (Each run-up reaches its own way along the beach: further in some
+    // stretches a few metres long, shorter in others, so its edge scallops
+    // instead of running straight.)
+    let reach = 0.65 + 0.7 * vn1(along * 0.17 + 5.0);
+    // (Up to some 0.15 m, 2 to 3 m along a gentle beach, for half-metre
+    // breakers spent in a wide surf zone.)
+    let run = 0.22 * breaker_h() * group * 0.9 * reach;
+    // The set-up: the breaking waves pile the water up on the beach, more
+    // behind the bigger breakers and less between, so the water's edge never
+    // falls back to one straight line: even at the end of the backwash a
+    // thin sheet stays this high, curving in and out by a metre or a few
+    // along the beach.
+    let setup = breaker_h() * (0.02 + 0.12 * vn1(along / 14.0 + 2.0) + 0.08 * vn1(along / 5.0 + 7.0));
     let f = fract(br_turns(w) + ((vn1(along * 0.018) - 0.5) * 4.5 + (vn1(along * 0.07 + 9.0) - 0.5) * 1.4) / TAU);
     var eta = run * cos((f - 0.3) / 0.7 * PI * 0.5);
     if (f < 0.3) {
         eta = run * sin(f / 0.3 * PI * 0.5);
     }
-    let th = eta - e;
+    let th = setup + eta - e;
+    let eu = e - setup;
     // Time since the sheet last left this height (backwash), for the wet line.
-    let fe = 0.3 + 0.7 * (2.0 / PI) * acos(clamp(e / max(run, 1e-3), -1.0, 1.0));
+    let fe = 0.3 + 0.7 * (2.0 / PI) * acos(clamp(eu / max(run, 1e-3), -1.0, 1.0));
     let dry = select(0.0, (f - fe) * TAU / w, f > fe && f >= 0.3);
-    let wet = select(exp(-max(dry, 0.0) / 5.0), 1.0, th > 0.0) * smoothstep(run + 0.05, run * 0.7, e);
+    let wet = select(exp(-max(dry, 0.0) / 5.0), 1.0, th > 0.0) * smoothstep(run + 0.05, run * 0.7, eu);
     o.hit = wet > 0.002 || th > 0.0;
     if (!o.hit) {
         return o;
     }
     o.t = px.ts;
-    // Wet sand darkens; the sheet reflects the sky and carries a foam edge.
-    var m = mix(vec3<f32>(1.0), vec3<f32>(0.55, 0.58, 0.62), wet);
+    // Wet sand darkens to about half (the water in its pores sends the light
+    // on into the grains) and keeps its warm colour; the sheet reflects the
+    // sky and carries a foam edge.
+    var m = mix(vec3<f32>(1.0), WET_SAND, wet);
     var a = vec3<f32>(0.0);
     if (th > 0.0) {
         let film = clamp(th / 0.04, 0.0, 1.0);
         let fres = mix(0.02, 0.2, pow(1.0 - abs(px.rd.y), 5.0)) * film;
-        let edge = smoothstep(0.0, 0.03, th) * (1.0 - smoothstep(0.03, 0.12, th));
-        let pat = lace(ps.xz * 1.4, quality() < 2);
-        let fo = cover(edge * 1.1 + 0.15 * film * select(1.0, 0.0, f > 0.3), pat) * u.foam.w;
+        // Its front: one thin line of foam over its first centimetres of
+        // depth (some 0.3 to 0.6 m up the sand), softly torn; behind it
+        // filaments of lace over the clear sheet, gone as it deepens. While
+        // the sheet runs back down only a fainter line stays.
+        let fp = u.px * px.ts / max(abs(px.rd.y), 0.08);
+        let edge = smoothstep(0.0, 0.003, th) * (1.0 - smoothstep(0.008, 0.022, th));
+        let torn = 0.6 + 0.4 * smoothstep(0.3, 0.65, vnoise(ps.xz * 2.3 + 5.0).x);
+        var fil = 0.0;
+        if (quality() >= 2) {
+            fil = filaments(ps.xz, fp, 0.0) * smoothstep(0.003, 0.01, th) * (1.0 - smoothstep(0.02, 0.05, th));
+        }
+        let rising = select(0.6, 1.0, f <= 0.3);
+        let fo = clamp(max(edge * torn * rising, 0.85 * fil), 0.0, 1.0) * smoothstep(0.0, 0.25, u.foam.w);
         let amb = sky(vec3<f32>(0.0, 1.0, 0.0)) * 0.6;
         m = m * (1.0 - fres) * (1.0 - fo);
-        a = fres * sky(reflect(px.rd, vec3<f32>(0.0, 1.0, 0.0))) + fo * (amb + u.sun_col * max(u.sun.y, 0.0) * 0.8) * 0.95;
+        a = fres * sky(reflect(px.rd, vec3<f32>(0.0, 1.0, 0.0))) + fo * (amb * 1.15 + u.sun_col * max(u.sun.y, 0.0) * 1.0);
     }
     o.m = m;
     o.a = a;

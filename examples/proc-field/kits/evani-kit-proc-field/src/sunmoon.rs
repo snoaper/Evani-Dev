@@ -17,6 +17,13 @@
 //!
 //! `kit.proc_field.sunmoon_view`: 0 the reference's view, 1 a long lens on
 //! the moon (its crescent), 2 a long lens on the sun (its disc and glow).
+//!
+//! `kit.proc_field.sunmoon_style` (column 85, 2026-11-22): 0 the photoreal
+//! recipe in its meadow, 1 the Voxel recipe (`sunmoon::voxel`) staged as its
+//! reference: the sky over a thin, flat, featureless dark ground strip (no
+//! fields, grass, trees or flowers), the camera, sun and moon measured off
+//! that reference. Switching it writes that style's camera, discs' places,
+//! crescent and recipe into the live params once; each stays tunable after.
 
 use evani_core::camera::CameraPose;
 use evani_core::ecs::World;
@@ -46,10 +53,15 @@ pub struct SunMoon {
     light: F32Param,
     haze: Vec3Param,
     ambient: Vec3Param,
+    style: F32Param,
+    ground: Vec3Param,
+    /// The style the recipe and the scene's values were last set for.
+    style_for: f32,
     /// The (view, fov, rows, sun bearing, sun elevation, moon bearing, moon
     /// elevation, moon tilt, moon phase, light, haze rgb, ambient rgb, moon
-    /// size) the light, discs and haze were last set for (NaN: not yet).
-    set_for: [f32; 17],
+    /// size, tilt up) the light, discs and haze were last set for (NaN: not
+    /// yet).
+    set_for: [f32; 18],
     /// Whether the meadow ahead was handed to evani-grass (round 5), and
     /// how many frames it has waited for the module.
     grass: bool,
@@ -111,6 +123,39 @@ const HAZE: [f32; 3] = [0.06, 0.048, 0.065];
 /// backlit fields and woods (round 2: less blue, see `FIELD`).
 const AMBIENT: [f32; 3] = [0.22, 0.2, 0.23];
 
+/// The Voxel style's staging (column 85), measured off its locked
+/// reference (round 3; 1672 x 941, 60 degrees across) and checked on
+/// captures: the skyline at row 895 (95 percent down: tilted 16.4 degrees
+/// up), the sun's disc centred at (521.6, 844.2), 1.8 degrees up and 11.9
+/// to the left; the crescent's lit pixels centred at (1288.4, 231.4), 24.8
+/// degrees up and 18.5 to the right. Round 5: the thinner hard-block
+/// crescent sat 2 pixels right of and 2 above the reference's (its best
+/// overlap shifted so), so the moon is 0.085 degrees further left and 0.06
+/// lower. Round 6: the moon's centre on a pixel corner of the reference
+/// view (1278, 227), as its blocks' grid is anchored there (the smaller,
+/// even crescent's best overlap); the sun's is within a tenth of a pixel
+/// of one already (522, 845).
+const VOXEL_PITCH: f32 = 16.38;
+const VOXEL_SUN_AZ: f32 = 11.86;
+const VOXEL_MOON_AZ: f32 = -18.50509;
+const VOXEL_MOON_EL: f32 = 24.74909;
+/// The thin featureless strip under the Voxel sky: a flat warm near-black
+/// (the reference's 23, 15, 17 of 255), on the look's dirt material under
+/// the dusk's dim light (round 4, under the haze below: 1.0, 0.95, 1.22
+/// shows 26, 17, 19; round 3's 0.56, 0.45, 0.42 showed 23, 15, 18 under
+/// the old haze).
+const VOXEL_GROUND: [f32; 3] = [1.0, 0.95, 1.22];
+/// Round 4: the strip runs straight up to the skyline. The ground plane
+/// ends 450 m out, a fifth of a degree under the horizon, and the dome's
+/// own colour below the horizon showed there as a 6 pixel brown band
+/// (76, 39, 21) between the sky and the strip. Under the Voxel staging the
+/// dome is left open below the horizon (`sky.open_below`) and the distance
+/// haze, which shows there and veils the far strip, is the strip's own
+/// near-black, so the strip reaches the skyline as one flat colour (this
+/// haze shows 26, 18, 20 there and the strip below it 26, 17, 19: the
+/// reference's 26, 16, 17).
+const VOXEL_HAZE: [f32; 3] = [0.038, 0.026, 0.029];
+
 pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     let view = kit.param_f32(
         ParamDef::f32("kit.proc_field.sunmoon_view", 0.0)
@@ -134,6 +179,8 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     let light = kit.param_f32(ParamDef::f32("kit.proc_field.sunmoon_light", LIGHT).range(0.0, 10.0).describe("The low sun's light on the fields"))?;
     let haze = kit.param_vec3(ParamDef::color("kit.proc_field.sunmoon_haze", HAZE).range(0.0, 4.0).describe("The distance haze's colour (linear, the look's fog)"))?;
     let ambient = kit.param_vec3(ParamDef::color("kit.proc_field.sunmoon_ambient", AMBIENT).range(0.0, 4.0).describe("The dusk sky's ambient light on the fields and woods"))?;
+    let style = kit.param_f32(ParamDef::f32("kit.proc_field.sunmoon_style", 0.0).range(0.0, 1.0).step(1.0).describe("0 the photoreal recipe in its meadow, 1 the Voxel recipe over a bare dark ground strip (its reference's staging)"))?;
+    let ground = kit.param_vec3(ParamDef::color("kit.proc_field.sunmoon_ground", VOXEL_GROUND).range(0.0, 10.0).describe("The bare ground strip's colour (style 1)"))?;
     // The dome, as a game installs it: the sky alone, started with the
     // library's sun and moon recipe.
     let mut pw = mp::ProcWorld::sky_only().map_err(|e| PluginError(format!("sunmoon: {e}")))?;
@@ -145,7 +192,7 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     }
     kit.resource(pw);
     kit.system(mp::system());
-    kit.resource(SunMoon { view, pitch, fov, rows, sun_az, sun_el, moon_az, moon_el, moon_tilt, moon_phase, moon_size, tree_scale, field, trees, light, haze, ambient, set_for: [f32::NAN; 17], grass: false, grass_wait: 0 });
+    kit.resource(SunMoon { view, pitch, fov, rows, sun_az, sun_el, moon_az, moon_el, moon_tilt, moon_phase, moon_size, tree_scale, field, trees, light, haze, ambient, style, ground, style_for: 0.0, set_for: [f32::NAN; 18], grass: false, grass_wait: 0 });
     Ok(())
 }
 
@@ -212,8 +259,42 @@ fn tree(rw: &mut RenderWorld, at: [f32; 3], side: [f32; 2], height: f32, wide: f
     rw.draw_mesh(m);
 }
 
+/// Write a style's camera, discs' places, crescent and recipe into the live
+/// params (once, when `kit.proc_field.sunmoon_style` changes).
+fn set_style(reg: &mut ParamRegistry, voxel: bool) {
+    let f = |v: f32| ParamValue::F32(v);
+    let (pitch, sun_az, sun_el, moon_az, moon_el, tilt, phase, size) = if voxel {
+        (VOXEL_PITCH, VOXEL_SUN_AZ, sunmoon::VOXEL_SUN_ELEVATION, VOXEL_MOON_AZ, VOXEL_MOON_EL, sunmoon::VOXEL_MOON_TILT, sunmoon::VOXEL_MOON_PHASE, sunmoon::VOXEL_MOON_SIZE)
+    } else {
+        (PITCH, SUN_AZ, SUN_EL, MOON_AZ, MOON_EL, MOON_TILT, MOON_PHASE, MOON_SIZE)
+    };
+    for (name, v) in [
+        ("kit.proc_field.sunmoon_pitch", pitch),
+        ("kit.proc_field.sunmoon_sun_az", sun_az),
+        ("kit.proc_field.sunmoon_sun_el", sun_el),
+        ("kit.proc_field.sunmoon_moon_az", moon_az),
+        ("kit.proc_field.sunmoon_moon_el", moon_el),
+        ("kit.proc_field.sunmoon_moon_tilt", tilt),
+        ("kit.proc_field.sunmoon_moon_phase", phase),
+        ("kit.proc_field.sunmoon_moon_size", size),
+    ] {
+        set(reg, name, f(v));
+    }
+    let _ = if voxel { sunmoon::apply_voxel(reg) } else { sunmoon::apply_photoreal(reg) };
+    set(reg, "sky.open_below", ParamValue::Bool(voxel));
+    set(reg, "kit.proc_field.sunmoon_haze", ParamValue::Color(if voxel { VOXEL_HAZE } else { HAZE }));
+}
+
 pub fn draw(world: &mut World) {
     let mut g = *world.res::<SunMoon>();
+    let style = world.res::<ParamRegistry>().f32(g.style).round();
+    if style != g.style_for {
+        set_style(&mut world.res_mut::<ParamRegistry>(), style >= 1.0);
+        g.style_for = style;
+        g.set_for = [f32::NAN; 18];
+        *world.res_mut::<SunMoon>() = g;
+    }
+    let bare = style >= 1.0;
     let (view, pitch, fov, rows, sun_az, sun_el, moon_az, moon_el, moon_tilt, moon_phase, moon_size, tree_scale, light, haze, ambient, field, trees) = {
         let reg = world.res::<ParamRegistry>();
         (
@@ -242,7 +323,7 @@ pub fn draw(world: &mut World) {
         2 => (eye_camera(HEADING + sun_az, sun_el, 2.5), 2.5),
         _ => (eye_camera(HEADING, pitch, fov), fov),
     };
-    let now = [view, fov_now, rows, sun_az, sun_el, moon_az, moon_el, moon_tilt, moon_phase, light, haze[0], haze[1], haze[2], ambient[0], ambient[1], ambient[2], moon_size];
+    let now = [view, fov_now, rows, sun_az, sun_el, moon_az, moon_el, moon_tilt, moon_phase, light, haze[0], haze[1], haze[2], ambient[0], ambient[1], ambient[2], moon_size, pitch];
     if now != g.set_for {
         let sun = mp::sky::sun_direction(sun_el, HEADING + sun_az);
         let mut reg = world.res_mut::<ParamRegistry>();
@@ -261,6 +342,19 @@ pub fn draw(world: &mut World) {
         sunmoon::apply_photoreal_grade(&mut reg);
         // One pixel's angle in this view, as a game tells the discs.
         set(&mut reg, "sky.disc_pixel", ParamValue::F32(fov_now / rows.max(1.0)));
+        // Round 6: the Voxel staging lays the discs' blocks square on this
+        // view's picture (its tilt and heading, as a game tells the discs
+        // its camera), so 2 pixel blocks fall on the reference view's
+        // pixel grid and the sun steps the same on every side; the
+        // photoreal staging draws no blocks.
+        let (view_el, view_az) = match view as u32 {
+            1 => (moon_el, HEADING + moon_az),
+            2 => (sun_el, HEADING + sun_az),
+            _ => (pitch, HEADING),
+        };
+        set(&mut reg, "sky.disc_voxel_view", ParamValue::F32(if bare { 1.0 } else { 0.0 }));
+        set(&mut reg, "sky.disc_voxel_view_elevation", ParamValue::F32(view_el));
+        set(&mut reg, "sky.disc_voxel_view_azimuth", ParamValue::F32(wrap180(view_az)));
         // The distance haze and the dusk sky's ambient.
         set(&mut reg, "render.clear_color", ParamValue::Color(haze));
         set(&mut reg, "render.ambient", ParamValue::Color(ambient));
@@ -274,7 +368,17 @@ pub fn draw(world: &mut World) {
     // dry, straw-tipped ones in patches and seed heads, in clumps, out to
     // where the far fields take over; no carpet of its own (the fields are
     // the ground).
-    if !g.grass {
+    if bare {
+        // The Voxel staging: no meadow (handed back if it was).
+        if g.grass {
+            if let Some(gr) = world.try_res::<Grass>() {
+                gr.clear_patches();
+            }
+            g.grass = false;
+            g.grass_wait = 0;
+            *world.res_mut::<SunMoon>() = g;
+        }
+    } else if !g.grass {
         if let Some(gr) = world.try_res::<Grass>() {
             gr.clear_patches();
             // Round 6: the meadow stands on hummocks and hollows a metre to
@@ -307,8 +411,18 @@ pub fn draw(world: &mut World) {
         *world.res_mut::<SunMoon>() = g;
     }
     let ground = RenderWorld::material(&world.res::<LookData>(), "dirt");
+    let bare_ground = world.res::<ParamRegistry>().vec3(g.ground);
     let mut rw = world.res_mut::<RenderWorld>();
     rw.camera = cam;
+    if bare {
+        // One flat, featureless dark strip to the dome's edge, nothing on it.
+        let mut f = MeshInstance::new(MeshId::PLANE, [0.0, 0.0, 0.0]);
+        f.scale = [900.0, 1.0, 900.0];
+        f.material = ground;
+        f.color = [bare_ground[0], bare_ground[1], bare_ground[2], 1.0];
+        rw.draw_mesh(f);
+        return;
+    }
     // The fields out to the tree line (inside the dome's 500 m).
     let mut f = MeshInstance::new(MeshId::PLANE, [0.0, 0.0, 0.0]);
     f.scale = [900.0, 1.0, 900.0];

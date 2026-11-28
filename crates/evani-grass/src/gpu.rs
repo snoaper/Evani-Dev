@@ -254,7 +254,7 @@ impl WorldDraw for GrassDraw {
             return;
         };
         st.ran = false;
-        if self.failed.get() || !sh.on || sh.jobs.is_empty() || sh.cameras.is_empty() {
+        if self.failed.get() || !sh.on || sh.cameras.is_empty() {
             return;
         }
         let cfg = sh.cfg;
@@ -295,9 +295,13 @@ impl WorldDraw for GrassDraw {
             cp.dispatch_workgroups(g, g, 1);
         }
         let jobs = sh.jobs.len() as u32;
-        let x = jobs.min(65_535);
-        cp.set_pipeline(&st.compute.blades);
-        cp.dispatch_workgroups(x, jobs.div_ceil(x), 1);
+        // (No blade planned: only the carpet is drawn, a fine sward's past
+        // its blades' reach.)
+        if jobs > 0 {
+            let x = jobs.min(65_535);
+            cp.set_pipeline(&st.compute.blades);
+            cp.dispatch_workgroups(x, jobs.div_ceil(x), 1);
+        }
         cp.set_pipeline(&st.compute.finish);
         cp.dispatch_workgroups(1, 1, 1);
         drop(cp);

@@ -15,6 +15,7 @@
 //!   tools/bin/            our prebuilt tools (`evani` = xtask, `cargo-xtask`, reqcheck,
 //!                         live bridge, convert, model) and trunk, wasm-bindgen, wasm-opt
 //!   tools/convert/        the model-import and font helpers (`EVANI_TOOLS_DIR`)
+//!   starters/<id>/        each built starter mechanic as a ready web page, loader in it
 //!   LICENSE, THIRD_PARTY_NOTICES.md
 //! ```
 //! Reproducible: files come from git blobs and pinned copies, file order is
@@ -192,7 +193,7 @@ pub fn included(p: &str, include: &[String], exclude: &[String]) -> bool {
 pub fn part_of(path: &str, parts: &[(String, Vec<String>)]) -> String {
     let top = path.split('/').next().unwrap_or("");
     match top {
-        "toolchain" | "vendor" => return top.to_string(),
+        "toolchain" | "vendor" | STARTERS_DIR => return top.to_string(),
         "tools" if path.starts_with("tools/bin/") => return "tools-bin".into(),
         "tools" => return "tools-convert".into(),
         "engine" => {}
@@ -237,6 +238,70 @@ pub fn trim_workspace_toml(text: &str, members: &[String], include: &[String], e
         return Err("trimmed Cargo.toml: members did not round-trip".into());
     }
     Ok(out)
+}
+
+/// The main checkout folder (forward slashes) of the repository at `root`
+/// (a worktree's too): the folder the docs name when they name this PC's.
+pub fn main_checkout(root: &Path) -> String {
+    let common = Command::new("git").arg("-C").arg(root).args(["rev-parse", "--path-format=absolute", "--git-common-dir"]).output().ok().filter(|o| o.status.success()).map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string());
+    let dir = common.map(PathBuf::from).and_then(|c| c.parent().map(Path::to_path_buf)).unwrap_or_else(|| root.to_path_buf());
+    dir.display().to_string().replace('\\', "/").trim_end_matches('/').to_string()
+}
+
+/// One Markdown file for the pack, with this PC's folders rewritten as the
+/// public export does: the checkout `checkout` (forward slashes) becomes
+/// `C:/dev/evani-dev`, other folders beside it `../<folder>`, and any
+/// `<drive>:/Users/<name>/` becomes `C:/Users/<name>/` (both slash styles).
+pub fn scrub_markdown(text: &str, checkout: &str) -> String {
+    let mut out = text.to_string();
+    if checkout.len() > 3 {
+        let back = checkout.replace('/', "\\");
+        out = out.replace(checkout, "C:/dev/evani-dev").replace(&back, "C:\\dev\\evani-dev");
+        if let Some((parent, _)) = checkout.rsplit_once('/')
+            && parent.len() > 3
+        {
+            out = out.replace(&format!("{parent}/"), "../").replace(&format!("{}\\", parent.replace('/', "\\")), "..\\");
+        }
+    }
+    for sep in ['\\', '/'] {
+        let key = format!(":{sep}Users{sep}");
+        let mut res = String::with_capacity(out.len());
+        let mut rest = out.as_str();
+        while let Some(i) = rest.find(&key) {
+            let drive_ok = i >= 1 && rest.as_bytes()[i - 1].is_ascii_alphabetic();
+            let after = &rest[i + key.len()..];
+            let name_len = after.find(|c: char| c == sep || c.is_whitespace() || "`'\"<>|*?)]".contains(c)).unwrap_or(after.len());
+            if drive_ok && name_len > 0 && after[name_len..].starts_with(sep) {
+                res.push_str(&rest[..i - 1]);
+                res.push_str(&format!("C:{sep}Users{sep}<name>"));
+                rest = &after[name_len..];
+            } else {
+                res.push_str(&rest[..i + key.len()]);
+                rest = after;
+            }
+        }
+        res.push_str(rest);
+        out = res;
+    }
+    out
+}
+
+/// The root files whose `init-ai` pointer block is all the pack ships.
+pub const AI_POINTER_FILES: [&str; 2] = ["CLAUDE.md", "GEMINI.md"];
+
+/// An AI pointer file for the pack: its managed `evani-pointer` block (through
+/// the END line) and nothing after it, so the project notes a checkout keeps
+/// below the block never ship. A file without the block is kept as it is.
+pub fn pack_ai_pointer(text: &str) -> String {
+    const END: &str = "<!-- END:evani-pointer -->";
+    match text.find(END) {
+        Some(at) => {
+            let rest = &text[at + END.len()..];
+            let eol = if rest.starts_with("\r\n") { "\r\n" } else { "\n" };
+            format!("{}{eol}", &text[..at + END.len()])
+        }
+        None => text.to_string(),
+    }
 }
 
 /// The engine's `.cargo/config.toml` for the pack: the `xtask` alias (which
@@ -305,6 +370,14 @@ pub fn engine_root_from(env: Option<&std::ffi::OsStr>, exe: Option<&Path>, compi
         }
     }
     compiled.to_path_buf()
+}
+
+/// The first folder at or above `dir` that is an Evani.Dev checkout (a `Cargo.toml` and
+/// `tools/xtask/Cargo.toml`): where a program whose compiled-in checkout is gone runs.
+pub fn checkout_above(dir: &Path) -> Option<PathBuf> {
+    dir.ancestors()
+        .find(|d| d.join("Cargo.toml").is_file() && d.join("tools").join("xtask").join("Cargo.toml").is_file())
+        .map(Path::to_path_buf)
 }
 
 // ---------------------------------------------------------------- hashing
@@ -1105,7 +1178,30 @@ pub fn pack(root: &Path, pins: &Pins, o: &Opts) -> Result<PathBuf, String> {
         let text = std::fs::read_to_string(&cfg).map_err(|e| e.to_string())?;
         std::fs::write(&cfg, pack_cargo_config(&text)).map_err(|e| e.to_string())?;
     }
-    log.step(&format!("engine: {} files from git", items.len()));
+    // The root AI pointer files ship as their managed block only: a checkout's own
+    // project notes below it (owner workflow, imports of internal/) stay out of every install.
+    for name in AI_POINTER_FILES {
+        let f = stage.join("engine").join(name);
+        if f.is_file() {
+            let text = std::fs::read_to_string(&f).map_err(|e| e.to_string())?;
+            std::fs::write(&f, pack_ai_pointer(&text)).map_err(|e| e.to_string())?;
+        }
+    }
+    // This PC's folders and user name never ship: the Markdown is rewritten the way
+    // the public export does it (internal/export/PUBLIC_EXPORT.md "Rewritten").
+    let checkout = main_checkout(root);
+    let mut scrubbed = 0;
+    for (_, p) in &items {
+        if p.extension().is_some_and(|e| e == "md") {
+            let text = std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()))?;
+            let clean = scrub_markdown(&text, &checkout);
+            if clean != text {
+                std::fs::write(p, clean).map_err(|e| e.to_string())?;
+                scrubbed += 1;
+            }
+        }
+    }
+    log.step(&format!("engine: {} files from git ({scrubbed} Markdown files with this PC's folders rewritten)", items.len()));
 
     // 2. Cargo.lock for the trimmed workspace, then vendor/ (both offline).
     let rust = active_rust(&pins.rust)?;
@@ -1117,7 +1213,17 @@ pub fn pack(root: &Path, pins: &Pins, o: &Opts) -> Result<PathBuf, String> {
         "cargo metadata (trim Cargo.lock to the pack's workspace)",
     )?;
     // cargo vendor's progress goes to the console (a long silent step looks hung).
-    let st = Command::new(&cargo).args(["vendor", "--offline", "--locked", "--versioned-dirs", "--manifest-path"]).arg(&cargo_toml).arg(stage.join("vendor")).env("RUSTC", &rustc).stdout(Stdio::null()).status().map_err(|e| format!("cargo vendor: {e}"))?;
+    // The engine's own side workspaces that ship (the mechanics zone) have
+    // their own Cargo.lock: their crates are vendored too (`--sync`).
+    let mut vendor = Command::new(&cargo);
+    vendor.args(["vendor", "--offline", "--locked", "--versioned-dirs", "--manifest-path"]).arg(&cargo_toml);
+    for side in SIDE_WORKSPACES {
+        let m = stage.join("engine").join(side);
+        if m.is_file() {
+            vendor.arg("--sync").arg(m);
+        }
+    }
+    let st = vendor.arg(stage.join("vendor")).env("RUSTC", &rustc).stdout(Stdio::null()).status().map_err(|e| format!("cargo vendor: {e}"))?;
     if !st.success() {
         return Err(format!("cargo vendor failed ({st}); fix: build the engine once on this machine so every crate is in the local cache, then pack again"));
     }
@@ -1161,6 +1267,19 @@ pub fn pack(root: &Path, pins: &Pins, o: &Opts) -> Result<PathBuf, String> {
     }
     log.step(&format!("tools: {} placed, {} missing", tools_json.iter().filter(|j| j.get("missing").is_none()).count(), tools_json.iter().filter(|j| j.get("missing").is_some()).count()));
 
+    // 5b. starters/: every built starter mechanic as a ready web page with the
+    // standard loader, so opening one from an install builds nothing (no
+    // Build Tools, no minutes of compiling). Made with the pack's own trunk,
+    // toolchain and vendor folder, offline, from the build folder's copy.
+    let mut starters = Vec::new();
+    if !native || o.skip_prebuilt {
+        gaps.0.push(format!("starters: {}", if native { "skipped (--skip-prebuilt)".to_string() } else { format!("build on {}", o.platform) }));
+    } else if let Some(t) = tools_json.iter().find(|t| t["kind"] == "bin" && t.get("missing").is_some()) {
+        gaps.0.push(format!("starters: not built ({} is missing)", t["name"].as_str().unwrap_or("a build tool")));
+    } else {
+        starters = build_starters(&stage, o, &rustc, &log)?;
+    }
+
     // 6. LICENSE and notices.
     copy_file(&stage.join("engine").join("LICENSE"), &stage.join("LICENSE"))?;
     let notices = notices(&stage, &tools_json, &pins.rust)?;
@@ -1198,7 +1317,8 @@ pub fn pack(root: &Path, pins: &Pins, o: &Opts) -> Result<PathBuf, String> {
     if !o.allow_incomplete && gaps.0.iter().any(|g| !g.contains("--skip-prebuilt")) {
         return Err(format!("engine-pack: the pack would be incomplete (use --allow-incomplete to write it anyway):\n  {}", gaps.0.join("\n  ")));
     }
-    let manifest = manifest_json(&ManifestIn { pins, platform: &o.platform, host: &host, commit: &commit, created: &created, rust_commit: &rust.commit, wb_crate: &wb_crate, tools: &tools_json, prebuilt: &prebuilt, gaps: &gaps.0, files: &files, signing: &signing });
+    let mut manifest = manifest_json(&ManifestIn { pins, platform: &o.platform, host: &host, commit: &commit, created: &created, rust_commit: &rust.commit, wb_crate: &wb_crate, tools: &tools_json, prebuilt: &prebuilt, gaps: &gaps.0, files: &files, signing: &signing });
+    with_starters(&mut manifest, &starters);
     let text = serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())? + "\n";
     std::fs::write(stage.join("manifest.json"), text).map_err(|e| e.to_string())?;
     set_mtime(&stage.join("manifest.json"), mtime)?;
@@ -1431,6 +1551,110 @@ fn build_prebuilt(stage: &Path, pins: &Pins, o: &Opts, cargo: &Path, rustc: &Pat
         out.push(json!({ "package": p.package, "path": format!("tools/bin/{shipped}"), "sha256": sha, "bytes": bytes }));
     }
     log.step("prebuilt tools built");
+    Ok(out)
+}
+
+/// The engine's side workspaces that ship in the pack, each with its own
+/// Cargo.lock (vendored with `--sync`, built offline from the pack).
+pub const SIDE_WORKSPACES: [&str; 1] = ["examples/mechanics/Cargo.toml"];
+
+/// The pack folder of the ready-built starter mechanics (`starters/<id>/`).
+pub const STARTERS_DIR: &str = "starters";
+
+/// The `[loader]` table a ready-built starter's page is made with: the
+/// standard Evani loader, titled with the starter's catalogue name.
+pub fn starter_loader_toml(name: &str) -> String {
+    format!("[loader]\ntitle = {}\n", toml::Value::String(name.to_string()))
+}
+
+/// The manifest's `starters[]` and `layout.starters` (Evani.App opens
+/// `<pack>/<page>` for a starter instead of building it).
+pub fn with_starters(manifest: &mut Value, starters: &[Value]) {
+    manifest["starters"] = json!(starters);
+    manifest["layout"]["starters"] = json!(STARTERS_DIR);
+}
+
+/// Build every built starter mechanic (catalogue row with a crate feature)
+/// into `<stage>/starters/<id>/`: the mechanics zone with that one feature,
+/// `trunk build --release --offline --locked` with the pack's own trunk,
+/// wasm-bindgen and wasm-opt (on PATH), toolchain and vendored crates, from
+/// the build folder's copy of the engine that [`build_prebuilt`] made; then
+/// the standard loader put in ([`evani_guide::loader::install`]). Paths are
+/// remapped as for the prebuilt tools, so the wasm carries no build folder.
+fn build_starters(stage: &Path, o: &Opts, rustc: &Path, log: &Log) -> Result<Vec<Value>, String> {
+    use evani_guide::mechanics;
+    let b = std::path::absolute(&o.build_dir).map_err(|e| e.to_string())?;
+    let src = b.join("src");
+    let zone = src.join(mechanics::ZONE_APP);
+    if !zone.join("index.html").is_file() {
+        log.step("starters: no mechanics zone at this commit");
+        return Ok(Vec::new());
+    }
+    let have = mechanics::built(&src);
+    let list: Vec<mechanics::Starter> = mechanics::catalogue(&src)?.into_iter().filter(|m| have.contains(&m.id)).collect();
+    let fwd = |p: &Path| p.display().to_string().replace('\\', "/");
+    let sysroot = rustc.parent().and_then(Path::parent).map(Path::to_path_buf);
+    // The engine's wasm rustflags (.cargo/config.toml), which the encoded flags replace, plus the remaps.
+    let mut flags = vec!["--cfg=web_sys_unstable_apis".to_string()];
+    for (p, to) in [(Some(b.clone()), "/evani-pack"), (sysroot.clone(), "/evani-rust")] {
+        if let Some(p) = p {
+            for from in [p.display().to_string(), fwd(&p)] {
+                let f = format!("--remap-path-prefix={from}={to}");
+                if !flags.contains(&f) {
+                    flags.push(f);
+                }
+            }
+        }
+    }
+    let bin = stage.join("tools").join("bin");
+    let mut path = vec![bin.clone()];
+    path.extend(sysroot.iter().map(|s| s.join("bin")));
+    path.extend(std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect::<Vec<_>>()).unwrap_or_default());
+    let path = std::env::join_paths(path).map_err(|e| format!("PATH: {e}"))?;
+    let mut out = Vec::new();
+    for m in &list {
+        let dist = stage.join(STARTERS_DIR).join(&m.id);
+        let feature = format!("evani-mechanics/{}", m.id);
+        log.step(&format!("starter {}: trunk build --release --features {feature}", m.id));
+        let status = Command::new(bin.join(exe("trunk", &o.platform)))
+            .current_dir(&zone)
+            .args(["build", "--release", "--offline", "--locked", "--no-default-features", "--features", &feature, "--public-url", "./", "--dist"])
+            .arg(&dist)
+            .env("PATH", &path)
+            .env("CARGO_HOME", b.join("cargo-home"))
+            .env("CARGO_TARGET_DIR", b.join("target-starters"))
+            .env("CARGO_NET_OFFLINE", "true")
+            .env("RUSTC", rustc)
+            .env("CARGO_ENCODED_RUSTFLAGS", flags.join("\u{1f}"))
+            .env("CARGO_INCREMENTAL", "0")
+            .env_remove("RUSTFLAGS")
+            .env_remove("RUSTC_WRAPPER")
+            .env_remove("CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS")
+            .env_remove("NO_COLOR")
+            .stdout(Stdio::null())
+            .status()
+            .map_err(|e| format!("trunk (starter {}): {e}", m.id))?;
+        if !status.success() {
+            return Err(format!("building the starter mechanic `{}` failed ({status})", m.id));
+        }
+        let got = evani_guide::loader::install(&zone, &dist, &starter_loader_toml(&m.name)).map_err(|e| format!("starter {}: loader: {e}", m.id))?;
+        let files = list_files(&dist)?;
+        let mut bytes = 0;
+        for f in &files {
+            bytes += std::fs::metadata(dist.join(f)).map_err(|e| e.to_string())?.len();
+        }
+        log.step(&format!("starter {}: {} files, {:.2} MB, {}", m.id, files.len(), bytes as f64 / 1_048_576.0, got.line()));
+        out.push(json!({
+            "id": m.id,
+            "name": m.name,
+            "feature": feature,
+            "dir": format!("{STARTERS_DIR}/{}", m.id),
+            "page": format!("{STARTERS_DIR}/{}/index.html", m.id),
+            "loader": got.file,
+            "files": files.len(),
+            "bytes": bytes,
+        }));
+    }
     Ok(out)
 }
 
@@ -1900,6 +2124,104 @@ mod tests {
     }
 
     #[test]
+    fn the_pack_carries_the_starter_mechanics_and_what_builds_them() {
+        let p = parse_pins(&pins_text()).unwrap();
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        // Every side workspace ships, with its lock, and is a real workspace here.
+        for side in SIDE_WORKSPACES {
+            assert!(included(side, &p.include, &p.exclude), "{side}");
+            let lock = side.replace("Cargo.toml", "Cargo.lock");
+            assert!(included(&lock, &p.include, &p.exclude), "{lock}");
+            assert!(root.join(side).is_file() && root.join(&lock).is_file(), "{side}");
+        }
+        // The crate, its catalogue, the zone app, its run tools and the new-game template.
+        for f in ["crates/evani-mechanics/Cargo.toml", "catalog/mechanics/mechanics.json", "examples/mechanics/apps/mechanics-zone/index.html", "tools/mechanics/mech-run.mjs", "tools/bench-runner/chrome.mjs", "tools/evani-guide/templates/mechanic/kit.Cargo.toml", "tools/evani-guide/loader/evani-loader.js"] {
+            assert!(included(f, &p.include, &p.exclude), "{f}");
+            assert!(root.join(f).is_file(), "{f} is named here but not in the checkout");
+        }
+        // Every crate an engine Cargo.toml names by workspace path is a pack member (the lock and vendor folder follow the members).
+        let ws = std::fs::read_to_string(root.join("Cargo.toml")).unwrap();
+        for m in ["crates/evani-mechanics", "crates/evani-procedural-lib", "crates/evani-material-recipes", "crates/evani-construct", "crates/evani-studio", "crates/evani-style-geo", "crates/evani-grass", "crates/evani-procedural"] {
+            assert!(ws.contains(&format!("\"{m}\"")), "{m} is not an engine member");
+            assert!(p.members.iter().any(|x| x == m), "{m} is not in engine.workspace_members");
+        }
+    }
+
+    /// A pack script that imports a file the pack leaves out fails on the user's PC
+    /// (bench-runner's chrome.mjs needed tools/live-check/devtools-port.mjs: the
+    /// mechanics run and the upgrade pictures could not start from a 0.1.x pack).
+    #[test]
+    fn every_script_the_pack_carries_finds_the_scripts_it_imports() {
+        let p = parse_pins(&pins_text()).unwrap();
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let mut missing = Vec::new();
+        let mut checked = 0;
+        for top in ["tools", ".vibedeck/dev-harness"] {
+            for f in list_files(&root.join(top)).unwrap() {
+                let rel = format!("{top}/{f}");
+                if !(rel.ends_with(".mjs") || rel.ends_with(".js")) || !included(&rel, &p.include, &p.exclude) || rel.contains("/node_modules/") || rel.contains("/target/") {
+                    continue;
+                }
+                checked += 1;
+                let text = std::fs::read_to_string(root.join(&rel)).unwrap_or_default();
+                for q in ['\'', '"'] {
+                    for key in [format!("from {q}"), format!("import({q}")] {
+                        for (i, _) in text.match_indices(&key) {
+                            let spec: String = text[i + key.len()..].chars().take_while(|c| *c != q).collect();
+                            if !spec.starts_with('.') {
+                                continue;
+                            }
+                            let mut parts: Vec<&str> = rel.split('/').collect();
+                            parts.pop();
+                            for s in spec.split('/') {
+                                match s {
+                                    "." => {}
+                                    ".." => {
+                                        parts.pop();
+                                    }
+                                    s => parts.push(s),
+                                }
+                            }
+                            let target = parts.join("/");
+                            if !included(&target, &p.include, &p.exclude) || !root.join(&target).is_file() {
+                                missing.push(format!("{rel} imports {target}"));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(checked > 10, "only {checked} scripts found");
+        assert!(missing.is_empty(), "not in packaging/engine-pack.json engine.include:\n{}", missing.join("\n"));
+    }
+
+    #[test]
+    fn this_pcs_folders_and_user_name_are_rewritten_in_the_packs_markdown() {
+        let co = "D:/Work/Engine";
+        let md = "Run `node \"D:/Users/someone/AppData/run.mjs\"` in D:\\Work\\Engine\\tools, see D:/Work/Engine/docs and D:/Work/Other-copy, home C:\\Users\\someone\\.cargo\\registry; keep C:/Program Files/x and C:/Users/<name>/y.";
+        let out = scrub_markdown(md, co);
+        assert_eq!(out, "Run `node \"C:/Users/<name>/AppData/run.mjs\"` in C:\\dev\\evani-dev\\tools, see C:/dev/evani-dev/docs and ../Other-copy, home C:\\Users\\<name>\\.cargo\\registry; keep C:/Program Files/x and C:/Users/<name>/y.");
+        assert!(!out.contains("someone") && !out.contains("D:/Work"));
+        assert_eq!(scrub_markdown(&out, co), out, "safe to run twice");
+        assert_eq!(scrub_markdown("no paths here", co), "no paths here");
+    }
+
+    #[test]
+    fn a_starters_loader_is_titled_with_its_name_and_listed_in_the_manifest() {
+        let t = starter_loader_toml(r#"Drive "fast" \ far"#);
+        let s = evani_guide::loader::setting(&t).unwrap();
+        assert_eq!(s.kind, evani_guide::loader::Use::Evani);
+        assert_eq!(s.title.as_deref(), Some(r#"Drive "fast" \ far"#));
+        let mut m = json!({ "layout": { "engine": "engine" } });
+        with_starters(&mut m, &[json!({ "id": "explore", "page": "starters/explore/index.html" })]);
+        assert_eq!(m["layout"]["starters"], json!("starters"));
+        assert_eq!(m["starters"][0]["page"], json!("starters/explore/index.html"));
+        let mut empty = json!({ "layout": {} });
+        with_starters(&mut empty, &[]);
+        assert_eq!(empty["starters"], json!([]));
+    }
+
+    #[test]
     fn parts_and_sizes_are_grouped() {
         let p = parse_pins(&pins_text()).unwrap();
         assert_eq!(part_of("engine/crates/evani-core/src/lib.rs", &p.parts), "engine-runtime");
@@ -1914,6 +2236,10 @@ mod tests {
         assert_eq!(part_of("tools/bin/trunk.exe", &p.parts), "tools-bin");
         assert_eq!(part_of("tools/convert/ktx-4.4.2/bin/ktx.exe", &p.parts), "tools-convert");
         assert_eq!(part_of("manifest.json", &p.parts), "pack-files");
+        assert_eq!(part_of("starters/explore/index.html", &p.parts), "starters");
+        assert_eq!(part_of("engine/crates/evani-mechanics/src/lib.rs", &p.parts), "mechanics");
+        assert_eq!(part_of("engine/examples/mechanics/apps/mechanics-zone/src/main.rs", &p.parts), "mechanics");
+        assert_eq!(part_of("engine/catalog/mechanics/mechanics.json", &p.parts), "mechanics");
         let files = vec![
             FileEntry { path: "toolchain/a".into(), sha256: "x".into(), bytes: 10, gz: 4 },
             FileEntry { path: "toolchain/b".into(), sha256: "y".into(), bytes: 5, gz: 2 },
@@ -2002,6 +2328,26 @@ mod tests {
     }
 
     #[test]
+    fn checkout_above_finds_the_checkout_a_folder_is_in() {
+        let d = tmp("above");
+        let co = d.join("co");
+        std::fs::create_dir_all(co.join("tools/xtask")).unwrap();
+        std::fs::write(co.join("Cargo.toml"), "[workspace]\n").unwrap();
+        std::fs::write(co.join("tools/xtask/Cargo.toml"), "[package]\n").unwrap();
+        let deep = co.join(".evani").join("worktrees").join("gone");
+        std::fs::create_dir_all(&deep).unwrap();
+        assert_eq!(checkout_above(&deep), Some(co.clone()));
+        assert_eq!(checkout_above(&co), Some(co.clone()));
+        // A folder with only a Cargo.toml (a game, a crate) is not the checkout.
+        let game = co.join("apps").join("g");
+        std::fs::create_dir_all(&game).unwrap();
+        std::fs::write(game.join("Cargo.toml"), "[package]\n").unwrap();
+        assert_eq!(checkout_above(&game), Some(co.clone()));
+        // A folder beside it is not inside it (what lies above the temp folder depends on the machine).
+        assert_ne!(checkout_above(&d), Some(co));
+    }
+
+    #[test]
     fn vendor_config_points_cargo_at_the_pack() {
         let c = vendor_config().replace("{PACK}", "C:/Users/u/AppData/Local/Evani.App/evani-dev/engines/0.1.0");
         let t: toml::Table = c.parse().unwrap();
@@ -2069,6 +2415,23 @@ mod tests {
         // The real file keeps its wasm flag and loses the alias.
         let real = pack_cargo_config(&std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.cargo/config.toml")).unwrap());
         assert!(real.contains("web_sys_unstable_apis") && !real.contains("evani-xtask"), "{real}");
+    }
+
+    #[test]
+    fn the_pack_ships_only_the_ai_pointer_block() {
+        let block = "<!-- BEGIN:evani-pointer engine=0.1.0 sha=1 (managed) -->\n@AGENTS.md\n<!-- END:evani-pointer -->";
+        // Owner notes and imports below the block stay in the checkout.
+        assert_eq!(pack_ai_pointer(&format!("{block}\n\nOwner notes:\n@internal/owner/AGENT_NOTES.md\n")), format!("{block}\n"));
+        assert_eq!(pack_ai_pointer(&format!("{block}\r\n\r\n# Notes\r\n")), format!("{block}\r\n"));
+        assert_eq!(pack_ai_pointer(&format!("{block}\n")), format!("{block}\n"), "a pointer-only file is unchanged");
+        assert_eq!(pack_ai_pointer("# no block\n"), "# no block\n");
+        // The real root files keep their pointer and lose everything after it.
+        for name in AI_POINTER_FILES {
+            let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(name)).unwrap();
+            let packed = pack_ai_pointer(&text);
+            assert!(packed.contains("@AGENTS.md") || packed.contains("@./AGENTS.md"), "{name}: {packed}");
+            assert!(!packed.contains("internal/"), "{name} would ship a checkout's own notes: {packed}");
+        }
     }
 
     #[test]

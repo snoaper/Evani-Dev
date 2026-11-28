@@ -27,6 +27,23 @@
 //! A planned block (`planned:<id>`, no generator yet) is a grouping: its own
 //! links apply to the parent, inside the mask of the layer that brought it.
 //!
+//! A merged block with links of its own (a composite: the Mountains massif
+//! merged into Mountain ranges) brings them along: its parts keep their own
+//! look as parts of the parent ([`merge_parts`]), its own base joins are
+//! the parent's, and its layers and scatters dress the merged ground, so it
+//! looks inside its parent as it does alone. A leaf merges as before.
+//!
+//! A scene or game that draws the parent itself (its own module: the parent
+//! is [`Output::Module`]) still takes its links: its parts, the surfaces its
+//! mixes bring and the covers of module-drawn blocks come back in the
+//! [`Assembly`] for it to use, and a link that needs the parent's meshes says
+//! so plainly. [`assemble_in`] checks every block against the build
+//! ([`Build`]): a block that isn't compiled in is listed in
+//! [`Assembly::missing`], never drawn as a stand-in; a scatter of a block an
+//! engine module draws (grass) is a [`Cover`], laid by that module over the
+//! parent's ground, not copies; a material surface resolves to its folded
+//! paint ([`Build::surface`]).
+//!
 //! What has no engine path yet is listed in [`Assembly::missing`] instead of
 //! being guessed: a layer with no condition layer (blending a second
 //! catalogue material by a mask), a material named as a surface (the
@@ -128,6 +145,16 @@ pub enum Kind {
     Base(Join),
 }
 
+impl Kind {
+    /// The scatter's numbers, if it is a scatter link.
+    pub fn scatter(&self) -> Option<Scatter> {
+        match self {
+            Kind::Scatter(s) => Some(*s),
+            _ => None,
+        }
+    }
+}
+
 /// One typed link: the child block's id and how it is used.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Edge {
@@ -154,6 +181,30 @@ impl Graph {
     pub fn edges(&self, id: &str) -> &'static [Edge] {
         self.nodes.iter().find(|n| n.id == id).map_or(&[], |n| n.edges)
     }
+
+    /// Every block under `id`, at any depth (through planned mixes too),
+    /// each once, in the order first reached.
+    pub fn under(&self, id: &str) -> Vec<&'static str> {
+        let mut out: Vec<&'static str> = Vec::new();
+        let mut todo: Vec<&'static str> = self.edges(id).iter().rev().map(|e| e.block).collect();
+        while let Some(b) = todo.pop() {
+            if b == id || out.contains(&b) {
+                continue;
+            }
+            out.push(b);
+            todo.extend(self.edges(b).iter().rev().map(|e| e.block));
+        }
+        out
+    }
+
+    /// The top items of a build's assets (an Evani.commons load plan
+    /// compiles an item with every block under it): those that are not a
+    /// block of another one in `features`, in their order. With none
+    /// linked, all of them.
+    pub fn roots<'a>(&self, features: &'a [String]) -> Vec<&'a str> {
+        let below: Vec<&'static str> = features.iter().flat_map(|f| self.under(f)).collect();
+        features.iter().map(String::as_str).filter(|f| !below.contains(f)).collect()
+    }
 }
 
 /// The world resource that turns composition on in [`crate::ProcModule`]:
@@ -162,6 +213,74 @@ impl Graph {
 #[derive(Debug, Clone, Copy)]
 pub struct Composition {
     pub graph: &'static Graph,
+    /// A material block's folded paint in an art style (`None`: not compiled
+    /// in), so a surface link dresses the parent's bare parts in it.
+    pub surface: fn(&str, &str) -> Option<Surface>,
+}
+
+/// No material block resolves (a build with no material items).
+pub fn no_surface(_block: &str, _style: &str) -> Option<Surface> {
+    None
+}
+
+/// What the build holds, for [`assemble_in`].
+#[derive(Clone, Copy)]
+pub struct Build<'a> {
+    /// Whether a block is compiled into this build (a library asset key, or
+    /// `material:<id>` for a catalogue material's folded paint).
+    pub has: &'a dyn Fn(&str) -> bool,
+    /// Whether an engine module draws the block (a wrapped GPU asset: the
+    /// sky dome, grass), so a scatter of it is a [`Cover`], not copies.
+    pub module: &'a dyn Fn(&str) -> bool,
+    /// A material block's folded paint (`None`: not compiled in).
+    pub surface: &'a dyn Fn(&str) -> Option<Surface>,
+    /// Whether a block that isn't compiled in is reported. Off for
+    /// [`assemble`]'s open build, which knows nothing of the build.
+    pub strict: bool,
+}
+
+fn yes(_: &str) -> bool {
+    true
+}
+
+fn no(_: &str) -> bool {
+    false
+}
+
+fn none(_: &str) -> Option<Surface> {
+    None
+}
+
+impl Build<'static> {
+    /// Knows nothing of the build: every block counts as there, none is
+    /// module-drawn and no material resolves ([`assemble`]'s behaviour).
+    pub fn open() -> Self {
+        Build { has: &yes, module: &no, surface: &none, strict: false }
+    }
+}
+
+/// Whether `registry` compiles `block` in (a material: whether `surface`
+/// resolves it), for a [`Build`]'s `has`.
+pub fn compiled_in(registry: &crate::Registry, surface: &dyn Fn(&str) -> Option<Surface>, block: &str) -> bool {
+    if block.starts_with(MATERIAL) { surface(block).is_some() } else { registry.get(block).is_some() }
+}
+
+/// Whether an engine module draws `block` in `registry` (its path is a GPU
+/// host's), for a [`Build`]'s `module`.
+pub fn module_drawn(registry: &crate::Registry, block: &str) -> bool {
+    registry.get(block).is_some_and(|a| matches!(a.info().path, crate::asset::Path::Gpu { .. }))
+}
+
+/// A scatter link whose block an engine module draws: the module lays it
+/// over the parent's ground (where the link's bands and the masks of the
+/// mixes it sits in allow), at the block's own density; the link's density
+/// and scale are carried for the host.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Cover {
+    pub block: &'static str,
+    pub scatter: Scatter,
+    /// The masks of the planned layers it sits in.
+    pub mask: Vec<Term>,
 }
 
 /// How [`assemble`] runs.
@@ -218,7 +337,18 @@ pub struct Assembly {
     pub parts: Vec<&'static str>,
     /// Base children whose surface the parent wears ([`Join::Surface`]).
     pub surfaces: Vec<&'static str>,
-    /// What has no engine path yet, one plain line each.
+    /// Scatter links of module-drawn blocks, for their module to lay over
+    /// the parent's ground (only from [`assemble_in`] with a [`Build`] that
+    /// knows which blocks a module draws).
+    pub covers: Vec<Cover>,
+    /// Base merges of module-drawn blocks into a parent its engine module
+    /// draws too (Oceans' ocean waves: the spectral sea draws both): there
+    /// are no meshes to join, so the module draws the block as the parent's
+    /// own surface, in the block's folded recipe (only from [`assemble_in`]
+    /// with a [`Build`] that knows which blocks a module draws).
+    pub modules: Vec<&'static str>,
+    /// What has no engine path yet, or isn't compiled into this build, one
+    /// plain line each.
     pub missing: Vec<String>,
 }
 
@@ -265,22 +395,64 @@ pub fn conditions_of(s: &Surface) -> Vec<&'static str> {
 /// [`assemble`] without scatter: the parent's output with its layers and
 /// base joins (what [`crate::ProcModule`] draws under a [`Composition`]).
 pub fn apply(graph: &Graph, id: &str, parent: Output, child: &mut dyn FnMut(&str) -> Option<Output>) -> Output {
+    apply_in(graph, id, parent, child, &Build::open())
+}
+
+/// [`apply`] against `build` (a material surface link dresses the parent's
+/// bare parts in the material's folded paint when the build resolves it).
+pub fn apply_in(graph: &Graph, id: &str, parent: Output, child: &mut dyn FnMut(&str) -> Option<Output>, build: &Build) -> Output {
     if graph.edges(id).is_empty() {
         return parent;
     }
-    assemble(graph, id, parent, child, &Options { max_instances: 0, ..Options::default() }).output
+    assemble_in(graph, id, parent, child, build, &Options { max_instances: 0, ..Options::default() }).output
 }
 
 /// Assemble `id` from its links: `parent` is its own generated output,
 /// `child` generates a child asset by key (`None`: not compiled in).
-/// Deterministic for the same inputs and seed.
+/// Deterministic for the same inputs and seed. Knows nothing of the build
+/// ([`Build::open`]); [`assemble_in`] checks every block against it.
 pub fn assemble(graph: &Graph, id: &str, parent: Output, child: &mut dyn FnMut(&str) -> Option<Output>, opts: &Options) -> Assembly {
-    let mut c = Ctx { graph, opts: *opts, left: opts.max_instances, ground: None, a: Assembly { output: parent, layers: Vec::new(), instances: Vec::new(), parts: Vec::new(), surfaces: Vec::new(), missing: Vec::new() } };
-    if matches!(c.a.output, Output::Module) && !graph.edges(id).is_empty() {
-        c.a.missing.push(format!("{id}: drawn by its engine module, so its links can't change its meshes"));
-    }
+    assemble_in(graph, id, parent, child, &Build::open(), opts)
+}
+
+/// [`assemble`] against what `build` holds: a block that isn't compiled in is
+/// reported in [`Assembly::missing`] and left out (never a stand-in); a
+/// scatter of a module-drawn block is a [`Cover`]; a material surface link
+/// takes the material's folded paint. `parent` may be [`Output::Module`]: a
+/// scene or game that draws the parent itself takes its parts, surfaces and
+/// covers from the assembly, and each link that needs the parent's meshes
+/// (a merge of real geometry, a scatter of copies, a condition layer) says
+/// so plainly.
+pub fn assemble_in(graph: &Graph, id: &str, parent: Output, child: &mut dyn FnMut(&str) -> Option<Output>, build: &Build, opts: &Options) -> Assembly {
+    assemble_at(graph, id, parent, child, build, opts, None)
+}
+
+/// [`assemble_in`] with its scatter links laid only round a player's point:
+/// on the parent's ground within `near.1` m (plan) of `near.0` (x, z, in the
+/// parent's frame), at each link's own density, slope and height bands and
+/// masks (the height fractions still the whole parent's). For a parent too
+/// big to scatter whole (a mountain kilometres across): a game lays the
+/// copies round its player, as the procedural module has no LOD or
+/// impostor path yet. Layers, base joins and covers are as [`assemble_in`]'s.
+pub fn assemble_near(graph: &Graph, id: &str, parent: Output, child: &mut dyn FnMut(&str) -> Option<Output>, build: &Build, opts: &Options, near: ([f32; 2], f32)) -> Assembly {
+    assemble_at(graph, id, parent, child, build, opts, Some(near))
+}
+
+fn assemble_at(graph: &Graph, id: &str, parent: Output, child: &mut dyn FnMut(&str) -> Option<Output>, build: &Build, opts: &Options, near: Option<([f32; 2], f32)>) -> Assembly {
+    let mut c = Ctx {
+        graph,
+        opts: *opts,
+        build: *build,
+        left: opts.max_instances,
+        ground: None,
+        scatter_ground: None,
+        merged: Vec::new(),
+        a: Assembly { output: parent, layers: Vec::new(), instances: Vec::new(), parts: Vec::new(), surfaces: Vec::new(), covers: Vec::new(), modules: Vec::new(), missing: Vec::new() },
+    };
     c.shape(id, child, 0);
-    c.ground = Some(Ground::of(&c.a.output));
+    let g = Ground::of(&c.a.output);
+    c.scatter_ground = near.map(|(p, r)| g.near(p, r));
+    c.ground = Some(g);
     c.dress(id, &[], 0);
     c.a
 }
@@ -292,8 +464,15 @@ const MATERIAL: &str = "material:";
 struct Ctx<'g> {
     graph: &'g Graph,
     opts: Options,
+    build: Build<'g>,
     left: usize,
     ground: Option<Ground>,
+    /// The ground round a player's point, when the scatter is laid only
+    /// there ([`assemble_near`]).
+    scatter_ground: Option<Ground>,
+    /// The composite blocks merged in (pass 1), whose own layers and
+    /// scatters dress the merged ground in pass 2.
+    merged: Vec<&'static str>,
     a: Assembly,
 }
 
@@ -310,22 +489,64 @@ impl Ctx<'_> {
                 Kind::Base(Join::Merge | Join::Part) | Kind::Layer(_) if planned => self.shape(e.block, child, depth + 1),
                 Kind::Base(Join::Merge) => match (material, child(e.block)) {
                     (true, _) => self.a.missing.push(format!("{}: a material has no geometry to merge", e.block)),
+                    // Both drawn by an engine module (Oceans and its ocean
+                    // waves, the spectral sea): the module draws the block as
+                    // the parent's own surface. Only a build that knows which
+                    // blocks a module draws says so; an open one reports it.
+                    (false, Some(Output::Module)) if matches!(self.a.output, Output::Module) && (self.build.module)(e.block) => {
+                        if !self.a.modules.contains(&e.block) {
+                            self.a.modules.push(e.block);
+                        }
+                    }
                     (false, Some(o)) => {
-                        if let Some(why) = merge_into(&mut self.a.output, o) {
-                            self.a.missing.push(format!("{}: not merged ({why})", e.block));
+                        // A composite keeps its parts' own looks and brings
+                        // its links (its base joins now, the rest in pass 2).
+                        let composite = !self.graph.edges(e.block).is_empty();
+                        let why = if composite { merge_parts(&mut self.a.output, o) } else { merge_into(&mut self.a.output, o) };
+                        match why {
+                            Some(why) => self.a.missing.push(format!("{}: not merged ({why})", e.block)),
+                            None if composite && !self.merged.contains(&e.block) => {
+                                self.merged.push(e.block);
+                                self.shape(e.block, child, depth + 1);
+                            }
+                            None => {}
                         }
                     }
                     (false, None) => self.a.missing.push(format!("{}: not compiled into this build, so it can't be merged", e.block)),
                 },
-                Kind::Base(Join::Part) => self.a.parts.push(e.block),
-                Kind::Base(Join::Surface) => {
-                    self.a.surfaces.push(e.block);
-                    if material {
-                        if has_bare(&self.a.output) {
-                            self.a.missing.push(format!("{}: the catalogue row's block isn't compiled into the engine, so the bare parts stay flat", e.block));
+                Kind::Base(Join::Part) => {
+                    if (self.build.has)(e.block) {
+                        // One draw for a part both the parent and a block it
+                        // merged link (the sky dome, the distance fog).
+                        if !self.a.parts.contains(&e.block) {
+                            self.a.parts.push(e.block);
                         }
-                    } else if !planned && let Some(s) = child(e.block).as_ref().and_then(first_surface) {
-                        dress_bare(&mut self.a.output, s);
+                    } else if self.build.strict {
+                        self.a.missing.push(format!("{}: not compiled into this build, so it isn't drawn", e.block));
+                    }
+                }
+                Kind::Base(Join::Surface) => {
+                    if material {
+                        match (self.build.surface)(e.block) {
+                            Some(s) => {
+                                self.a.surfaces.push(e.block);
+                                dress_bare(&mut self.a.output, s);
+                            }
+                            None if self.build.strict => self.a.missing.push(format!("{}: its folded paint isn't compiled into this build, so nothing wears it", e.block)),
+                            None => {
+                                self.a.surfaces.push(e.block);
+                                if has_bare(&self.a.output) {
+                                    self.a.missing.push(format!("{}: the catalogue row's block isn't compiled into the engine, so the bare parts stay flat", e.block));
+                                }
+                            }
+                        }
+                    } else if self.build.strict && !planned && !(self.build.has)(e.block) {
+                        self.a.missing.push(format!("{}: not compiled into this build, so nothing wears its surface", e.block));
+                    } else {
+                        self.a.surfaces.push(e.block);
+                        if !planned && let Some(s) = child(e.block).as_ref().and_then(first_surface) {
+                            dress_bare(&mut self.a.output, s);
+                        }
                     }
                 }
                 Kind::Layer(_) | Kind::Scatter(_) => {}
@@ -346,13 +567,23 @@ impl Ctx<'_> {
                     let mut m = mask.to_vec();
                     m.extend_from_slice(l.mask);
                     let coverage = self.ground.as_ref().map_or(0.0, |g| g.coverage(&m, l.falloff, self.opts.seed));
-                    let drawn = l.condition.is_some_and(|c| layer_parts(&mut self.a.output, c, l.blend));
+                    // A parent in several painted parts (a massif in height
+                    // bands and covers) wears the layer part by part: each at
+                    // the link's blend times its own share of the mask, so a
+                    // height, curvature or noise term is drawn too. A
+                    // one-part parent wears it whole at the blend, as before.
+                    // The snow shader lays its own slope cut pixel by pixel
+                    // (the amount reaches down to steeper faces), so a snow
+                    // layer's share leaves its slope terms to it.
+                    let by_part: Vec<Term> = if l.condition == Some("snow") { m.iter().filter(|t| t.by != Mask::Slope).copied().collect() } else { m.clone() };
+                    let shares = self.ground.as_ref().filter(|_| painted_parts(&self.a.output) >= 2).map(|g| g.coverage_by_mesh(&self.a.output, &by_part, l.falloff, self.opts.seed));
+                    let drawn = l.condition.is_some_and(|c| layer_parts(&mut self.a.output, c, l.blend, shares.as_deref()));
                     match l.condition {
                         Some(c) if !drawn => self.a.missing.push(format!("{}: its {c} layer needs catalogue-material parts; this parent has none", e.block)),
                         None if !planned => self.a.missing.push(format!("{}: no shader layer draws it yet (blending a second catalogue material by a mask has no engine path)", e.block)),
                         _ => {}
                     }
-                    if drawn && l.mask.iter().any(|t| t.by != Mask::Slope) {
+                    if drawn && shares.is_none() && l.mask.iter().any(|t| t.by != Mask::Slope) {
                         self.note_once("the condition shader masks by slope only (global material.cond.snow.angle); height, curvature and noise terms are carried in the assembly but not drawn per link yet");
                     }
                     self.a.layers.push(LayerUse { block: e.block, condition: l.condition, amount: l.blend, mask: m.clone(), falloff: l.falloff, coverage, drawn });
@@ -361,10 +592,25 @@ impl Ctx<'_> {
                     }
                 }
                 Kind::Base(Join::Merge | Join::Part) if planned => self.dress(e.block, mask, depth + 1),
+                // A merged composite's own layers and scatters dress the
+                // merged ground, as it is dressed alone.
+                Kind::Base(Join::Merge) if self.merged.contains(&e.block) => self.dress(e.block, mask, depth + 1),
                 Kind::Base(_) => {}
                 Kind::Scatter(s) => {
                     if planned || e.block.starts_with(MATERIAL) {
                         self.a.missing.push(format!("{}: has no generator to scatter yet", e.block));
+                    } else if !(self.build.has)(e.block) {
+                        if self.build.strict {
+                            self.a.missing.push(format!("{}: not compiled into this build, so it isn't scattered", e.block));
+                        }
+                    } else if (self.build.module)(e.block) {
+                        // Its engine module lays it over the ground (grass):
+                        // a cover, not copies.
+                        if !self.a.covers.iter().any(|c| c.block == e.block) {
+                            self.a.covers.push(Cover { block: e.block, scatter: s, mask: mask.to_vec() });
+                        }
+                    } else if matches!(self.a.output, Output::Module) {
+                        self.a.missing.push(format!("{}: the parent draws through its engine module, so there is no ground here to scatter its copies on", e.block));
                     } else if self.left > 0 {
                         let salt = noise::hash((depth as u32).wrapping_mul(0x9e37_79b9) ^ (k as u32).wrapping_mul(0x85eb_ca6b) ^ fnv(e.block));
                         self.scatter(e.block, &s, mask, salt);
@@ -381,6 +627,11 @@ impl Ctx<'_> {
     }
 
     fn scatter(&mut self, block: &'static str, s: &Scatter, mask: &[Term], salt: u32) {
+        if let Some(g) = self.scatter_ground.take() {
+            self.scatter_on(&g, block, s, mask, salt);
+            self.scatter_ground = Some(g);
+            return;
+        }
         let Some(g) = self.ground.take() else { return };
         self.scatter_on(&g, block, s, mask, salt);
         self.ground = Some(g);
@@ -505,6 +756,46 @@ impl Ground {
         Self { sites, tris, cum }
     }
 
+    /// The same ground with only the triangles whose middle lies within `r`
+    /// m (plan) of `c` left to scatter on: the sites (and so every height
+    /// fraction) stay the whole parent's.
+    fn near(&self, c: [f32; 2], r: f32) -> Self {
+        let r2 = r.max(0.0).powi(2);
+        let mut tris = Vec::new();
+        let mut cum = Vec::new();
+        let mut total = 0.0f32;
+        for (k, t) in self.tris.iter().enumerate() {
+            let p = |i: usize| self.sites.get(t[i]).map_or([f32::MAX; 3], |s| s.p);
+            let (a, b, d) = (p(0), p(1), p(2));
+            let (x, z) = ((a[0] + b[0] + d[0]) / 3.0, (a[2] + b[2] + d[2]) / 3.0);
+            if (x - c[0]).powi(2) + (z - c[1]).powi(2) > r2 {
+                continue;
+            }
+            let area = self.cum.get(k).copied().unwrap_or(0.0) - if k == 0 { 0.0 } else { self.cum.get(k - 1).copied().unwrap_or(0.0) };
+            if area > 0.0 {
+                total += area;
+                tris.push(*t);
+                cum.push(total);
+            }
+        }
+        Self { sites: self.sites.clone(), tris, cum }
+    }
+
+    /// The mean mask weight over each mesh's own vertices, in mesh order
+    /// (the sites are laid down mesh by mesh).
+    fn coverage_by_mesh(&self, out: &Output, mask: &[Term], falloff: f32, seed: u32) -> Vec<f32> {
+        let mut at = 0usize;
+        out.meshes()
+            .iter()
+            .map(|m| {
+                let n = m.vertices.len();
+                let sites = self.sites.get(at..at + n).unwrap_or(&[]);
+                at += n;
+                if sites.is_empty() { 0.0 } else { sites.iter().map(|s| mask_weight(mask, s, falloff, seed)).sum::<f32>() / sites.len() as f32 }
+            })
+            .collect()
+    }
+
     /// The site at barycentric `w` in a triangle (slope from its face).
     fn site_in(&self, t: &[usize; 3], w: [f32; 3]) -> Site {
         let s = |i: usize| self.sites.get(t[i]).copied().unwrap_or(Site { p: [0.0; 3], slope: 0.0, height: 0.0, curvature: 0.0 });
@@ -574,16 +865,32 @@ fn mask_weight(mask: &[Term], s: &Site, falloff: f32, seed: u32) -> f32 {
         .product()
 }
 
+/// How many surfaced, non-card parts `out` has (the parts a layer paints).
+fn painted_parts(out: &Output) -> usize {
+    match out {
+        Output::Parts(ps) => ps.iter().filter(|p| p.surface.is_some_and(|s| !s.card)).count(),
+        _ => 0,
+    }
+}
+
 /// Turn condition `layer` on every surfaced, non-card part at `amount` (or
-/// the part's own amount if larger). Whether any part took it.
-fn layer_parts(out: &mut Output, layer: &str, amount: f32) -> bool {
+/// the part's own amount if larger). With `shares` (one per part, in part
+/// order: its share of the layer's mask), each part at `amount` times its
+/// share, and a part with no share of it is left without the layer. Whether
+/// any part took it.
+fn layer_parts(out: &mut Output, layer: &str, amount: f32, shares: Option<&[f32]>) -> bool {
     let Some(i) = CONDITIONS.iter().position(|c| *c == layer) else { return false };
     let Output::Parts(ps) = out else { return false };
     let mut any = false;
-    for p in ps.iter_mut() {
+    for (k, p) in ps.iter_mut().enumerate() {
+        let share = shares.map_or(1.0, |s| s.get(k).copied().unwrap_or(0.0).clamp(0.0, 1.0));
+        let a = amount * share;
+        if a < 0.5 / 255.0 {
+            continue;
+        }
         if let Some(s) = p.surface.as_mut().filter(|s| !s.card) {
             let cur = s.block.get(24 + i).map_or(0.0, |b| f32::from(*b) / 255.0);
-            *s = s.condition(layer, amount.max(cur));
+            *s = s.condition(layer, a.max(cur));
             any = true;
         }
     }
@@ -620,6 +927,26 @@ fn dress_bare(out: &mut Output, s: Surface) {
     }
 }
 
+/// [`merge_into`] for a composite block (one with links of its own): a child
+/// part goes into the parent part with the same surface (and no uvs of its
+/// own), else it stays a part of its own with its look, so the block's own
+/// layers lay on it part by part (the massif's snow in its height bands).
+fn merge_parts(out: &mut Output, child: Output) -> Option<&'static str> {
+    let Output::Parts(ps) = out else { return merge_into(out, child) };
+    let Output::Parts(cs) = child else { return merge_into(out, child) };
+    if ps.is_empty() {
+        return Some("the parent has no parts");
+    }
+    for c in cs {
+        let same = ps.iter().position(|p| p.surface.is_some() && p.surface == c.surface && p.uvs.is_empty() && c.uvs.is_empty() && p.material == c.material);
+        match same.and_then(|at| ps.get_mut(at)) {
+            Some(p) => crate::geo::merge(&mut p.mesh, &c.mesh),
+            None => ps.push(c),
+        }
+    }
+    None
+}
+
 /// Join the child's meshes into the parent's parts: a child part goes into
 /// the parent part with the same surface, else into the parent's first part
 /// (taking its look). Never adds a mesh. `Some(why)` when it can't.
@@ -652,9 +979,20 @@ fn merge_into(out: &mut Output, child: Output) -> Option<&'static str> {
 /// path: each copy is a [`ProcScene`] placement of the child asset).
 /// Returns the assembly, or `None` when `feature` is not compiled in.
 pub fn place(graph: &Graph, registry: &crate::Registry, reg: &evani_core::params::ParamRegistry, feature: &str, at: [f32; 3], opts: &Options, scene: &mut ProcScene) -> Option<Assembly> {
+    place_in(graph, registry, reg, feature, at, &Build::open(), opts, scene)
+}
+
+/// [`place`] against what `build` holds ([`assemble_in`]): a scatter of a
+/// block an engine module draws (the turf's short grass) comes back as a
+/// [`Cover`] for that module to lay over the ground, not as copies no CPU
+/// path draws, and a block not compiled in is not scattered. A community
+/// scene places its blocks so (2026-11-25: through [`place`] the rolling
+/// hills' grass became about 4000 placements nothing drew, and no cover).
+#[allow(clippy::too_many_arguments)]
+pub fn place_in(graph: &Graph, registry: &crate::Registry, reg: &evani_core::params::ParamRegistry, feature: &str, at: [f32; 3], build: &Build, opts: &Options, scene: &mut ProcScene) -> Option<Assembly> {
     let g = registry.generate(reg, feature, &scene.style)?;
     let style = scene.style.clone();
-    let a = assemble(graph, feature, g.output, &mut |f| registry.generate(reg, f, &style).map(|g| g.output), opts);
+    let a = assemble_in(graph, feature, g.output, &mut |f| registry.generate(reg, f, &style).map(|g| g.output), build, opts);
     scene.place(feature, at);
     a.place(scene, at);
     Some(a)
@@ -717,6 +1055,29 @@ mod tests {
         assert_eq!(a.place(&mut scene, [5.0, 0.0, 0.0]), 1 + a.instances.len());
     }
 
+    /// A module-drawn block merged into a parent a module draws (Oceans'
+    /// ocean waves): a build that knows the module draws it lists it in
+    /// `modules`; an open build, or a block no module draws, is still
+    /// reported, and a mesh parent is untouched by the rule.
+    #[test]
+    fn a_module_block_merges_into_a_module_parent_only_where_a_module_draws_it() {
+        static SEA: Graph = Graph {
+            nodes: &[Node { id: "ocean", edges: &[Edge { block: "waves", kind: Kind::Base(Join::Merge) }, Edge { block: "sky", kind: Kind::Base(Join::Part) }] }],
+        };
+        let mut module = |f: &str| (f == "waves").then_some(Output::Module);
+        let yes_b = |_: &str| true;
+        let waves = |b: &str| b == "waves";
+        let built = Build { has: &yes_b, module: &waves, surface: &none, strict: true };
+        let a = assemble_in(&SEA, "ocean", Output::Module, &mut module, &built, &Options::default());
+        assert_eq!(a.modules, vec!["waves"], "{a:?}");
+        assert!(a.missing.is_empty(), "{:?}", a.missing);
+        assert_eq!(a.parts, vec!["sky"]);
+        let open = assemble(&SEA, "ocean", Output::Module, &mut module, &Options::default());
+        assert!(open.modules.is_empty() && open.missing.iter().any(|m| m.starts_with("waves: not merged")), "{open:?}");
+        let mesh = assemble_in(&SEA, "ocean", hill(), &mut module, &built, &Options::default());
+        assert!(mesh.modules.is_empty() && mesh.missing.iter().any(|m| m.starts_with("waves: not merged")), "{mesh:?}");
+    }
+
     #[test]
     fn a_surface_link_dresses_bare_parts() {
         let m = geo::segmented_box([2.0; 3], 2);
@@ -738,5 +1099,22 @@ mod tests {
         let band = Term { by: Mask::Height, min: Some(0.2), max: Some(0.6), scale: 1.0 };
         assert_eq!(term_weight(&band, 0.4, 0.0), 1.0);
         assert_eq!(term_weight(&band, 0.7, 0.0), 0.0);
+    }
+
+    /// A load plan builds an item with every block under it: the item is the
+    /// one top item, its blocks (through mixes too) are not; an unlinked
+    /// asset stays a top item.
+    #[test]
+    fn the_top_items_of_a_build_are_those_no_other_one_is_built_from() {
+        let under = G.under("land");
+        for b in ["material:snow", "rocks", "sky", "boulder", "planned:nothing"] {
+            assert!(under.contains(&b), "{b} is under land: {under:?}");
+        }
+        assert!(G.under("rocks").is_empty());
+        assert_eq!(G.under("bare"), vec!["stone"]);
+        let build: Vec<String> = ["rocks", "land", "sky", "lamp"].iter().map(|s| s.to_string()).collect();
+        assert_eq!(G.roots(&build), vec!["land", "lamp"]);
+        let one = vec!["rocks".to_string()];
+        assert_eq!(G.roots(&one), vec!["rocks"], "a one-asset build (the server's) keeps its asset");
     }
 }

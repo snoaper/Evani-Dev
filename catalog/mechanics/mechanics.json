@@ -1,0 +1,673 @@
+{
+  "format": "evani-mechanics/1",
+  "about": "The starter mechanics of Evani.commons: code-only items (no reference picture), each a Cargo feature of crates/evani-mechanics, shown on the neutral grey zone with grey rigid boxes and a primitive placeholder. Reviewed on code by a trusted model, with an automatic run in the 3D viewport. A row with \"status\": \"awaiting round 1\" is listed but not built yet: it has no feature or module, and its Evani.commons column writes them in round 1 (docs/MECHANICS_GAPS.md). docs/MECHANICS.md.",
+  "review": {
+    "kind": "code",
+    "checks": [
+      { "id": "run", "what": "The automatic run passes: the player or vehicle moves on the grey ground, reaches the boxes and physics knocks at least one over (the item's run marks)." },
+      { "id": "deterministic", "what": "Fixed 60 Hz step and the seeded Pcg32 only: no rand crate, no wall-clock time; the same script gives the same telemetry twice." },
+      { "id": "params", "what": "Every value worth tuning is a registered parameter under the kit's prefix, with a range, a unit and a description." },
+      { "id": "touch", "what": "Every key-driven action has a touch control on the same action (TouchLayout), and a pause button." },
+      { "id": "rules", "what": "Engine rules hold: no unwrap or expect outside tests, no dependency on a look crate, WebGPU only, free roam supported, placeholder visuals only (neutral grey, primitive shapes)." }
+    ]
+  },
+  "scenes": {
+    "shared": "The shared grey zone: flat grey ground with a grid, a ramp, a step and a few grey rigid boxes (single boxes and a small stack).",
+    "airfield": "The grey zone made larger, with a runway strip, box stacks beside it and a row of stacks past its far end.",
+    "water": "A grey basin of water: a surface to sail on and a volume to dive in, with floating and sunken grey boxes.",
+    "dig": "A grey ground made of blocks that can be dug away, with boxes resting on it.",
+    "space": "No ground and no pull: grey boxes hanging in open space, still until something hits them, over a grid of lines that marks the level.",
+    "track": "A straight grey track of three lanes with low boxes to jump, stacks and tall boxes to run into and bars to slide under."
+  },
+  "mechanics": [
+    {
+      "id": "explore", "name": "Explore (third person)", "group": "On foot", "stage": 1,
+      "summary": "Walk, run and jump around in third person with an orbit camera: the start of an adventure or exploration game.",
+      "feature": "evani-mechanics/explore", "scene": "shared", "placeholder": "biped",
+      "controls": ["W A S D or left stick: move", "Shift: run", "Space: jump", "Mouse or right pad: look"],
+      "spec": [
+        "The biped accelerates to walk speed, runs while the run action is held, and turns to face where it moves.",
+        "Jump leaves the ground once per press, with coyote time and a jump buffer; gravity brings it back.",
+        "It stands on the ground, the ramp, the step and on top of boxes, and never passes through them.",
+        "Walking or jumping into a free box pushes it; a tall box tips over.",
+        "The camera orbits the biped and never goes under the ground."
+      ],
+      "run": { "moved_m": 8, "boxes_knocked": 1, "landed_on_box": true }
+    },
+    {
+      "id": "driving", "name": "Driving (arcade car)", "group": "Vehicles", "stage": 1,
+      "summary": "Drive a simple car: throttle, steering, brake and handbrake, with a chase camera: the start of a racing or driving game.",
+      "feature": "evani-mechanics/driving", "scene": "shared", "placeholder": "vehicle",
+      "controls": ["W or right trigger: throttle", "S: brake and reverse", "A D or left stick: steer", "Space: handbrake"],
+      "spec": [
+        "Throttle accelerates up to top speed; braking slows, then reverses; drag stops a coasting car.",
+        "Steering turns less at speed; the handbrake lets the rear slide.",
+        "The car stays on the ground and the ramp, and stops against static blocks.",
+        "Driving into free boxes knocks them over and slows the car.",
+        "The chase camera follows behind with a smooth lag."
+      ],
+      "run": { "moved_m": 20, "boxes_knocked": 2, "landed_on_box": false }
+    },
+    {
+      "id": "rpg", "name": "RPG basics", "group": "On foot", "stage": 1,
+      "summary": "Stats, movement and interaction: health, stamina, experience and level, with an interact action on things nearby: the start of a role-playing game.",
+      "feature": "evani-mechanics/rpg", "scene": "shared", "placeholder": "biped",
+      "controls": ["W A S D or left stick: move", "Shift: sprint (uses stamina)", "E: interact", "Space: jump"],
+      "spec": [
+        "Stats are data: health, stamina, experience and level, each with a maximum; level rises when experience reaches the next threshold.",
+        "Sprinting drains stamina and stamina refills at rest; with none left the biped walks.",
+        "Interact acts on the nearest interactable in reach and in front; each kind (shrine heals, chest gives experience, lever toggles) changes stats or the world once per use.",
+        "Movement, standing on boxes and pushing them work as in Explore.",
+        "No quests, inventory, dialogue or combat."
+      ],
+      "run": { "moved_m": 8, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "flight", "name": "Flight", "group": "Air and space", "stage": 2,
+      "summary": "Fly a simple plane: throttle, pitch, roll and yaw, take off and land: the start of a flying game.",
+      "feature": "evani-mechanics/flight", "scene": "airfield", "placeholder": "plane",
+      "controls": ["W S: pitch", "A D: roll", "Q E: yaw", "Shift and Z (or R and F): throttle up and down"],
+      "spec": [
+        "Lift grows with speed; below stall speed the nose drops.",
+        "Roll banks the plane and a banked plane turns.",
+        "It takes off from the runway under throttle and can land again without bouncing through the ground.",
+        "Flying low into box stacks knocks them over."
+      ],
+      "run": { "moved_m": 60, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "submersible", "name": "Submersible", "group": "Water", "stage": 2,
+      "summary": "Pilot a small submarine: thrust, turn, dive and surface with ballast: the start of an underwater game.",
+      "feature": "evani-mechanics/submersible", "scene": "water", "placeholder": "submarine",
+      "controls": ["W S: thrust", "A D: turn", "Space: rise", "C: dive"],
+      "spec": [
+        "Ballast sets buoyancy: it rises, sinks or holds depth, and never leaves the water volume.",
+        "Water drag limits speed and stops it when thrust ends.",
+        "Sunken boxes are pushed and tipped when rammed; floating boxes bob."
+      ],
+      "run": { "moved_m": 12, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "digging", "name": "Underground digging", "group": "On foot", "stage": 2,
+      "summary": "Dig down and sideways through ground made of blocks: the start of a mining or tunnelling game.",
+      "feature": "evani-mechanics/digging", "scene": "dig", "placeholder": "biped",
+      "controls": ["W A S D or left stick: move", "E: dig ahead", "C: dig down", "Space: jump"],
+      "spec": [
+        "The ground is a grid of blocks; digging removes the block ahead or below, after a dig time.",
+        "The biped falls into dug space and walks in tunnels; it cannot dig the bedrock layer.",
+        "A box resting on a dug-away block falls with physics."
+      ],
+      "run": { "moved_m": 4, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "platformer", "name": "Platformer (side view)", "group": "On foot", "stage": 3,
+      "summary": "Run and jump seen from the side: coyote time, jump buffer and a double jump: the start of a platform game.",
+      "feature": "evani-mechanics/platformer", "scene": "shared", "placeholder": "biped",
+      "controls": ["A D or left stick: run", "Space or W: jump, again in the air: double jump"],
+      "spec": [
+        "Movement is held to one plane; the camera looks from the side.",
+        "Variable jump height (a short press is a short hop), coyote time, a jump buffer and one double jump.",
+        "It lands on boxes and pushes them."
+      ],
+      "run": { "moved_m": 8, "boxes_knocked": 1, "landed_on_box": true }
+    },
+    {
+      "id": "topdown", "name": "Top-down movement", "group": "On foot", "stage": 3,
+      "summary": "Move seen from above and face where you aim: the start of a top-down action or adventure game.",
+      "feature": "evani-mechanics/topdown", "scene": "shared", "placeholder": "biped",
+      "controls": ["W A S D or left stick: move", "Mouse or right stick: aim", "Space: dash"],
+      "spec": [
+        "The camera looks down from above and follows the biped.",
+        "The biped faces the aim point; a dash gives a short burst with a cooldown.",
+        "Dashing into a free box knocks it over."
+      ],
+      "run": { "moved_m": 8, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "firstperson", "name": "First person", "group": "On foot", "stage": 3,
+      "summary": "Walk, run, jump and look through the player's eyes: the start of a first-person game.",
+      "feature": "evani-mechanics/firstperson", "scene": "shared", "placeholder": "biped",
+      "controls": ["W A S D or left stick: move", "Mouse or right pad: look", "Shift: run", "Space: jump"],
+      "spec": [
+        "Mouse look through the pointer lock, asked for only after a click; a look pad on touch.",
+        "Movement, jumping, standing on boxes and pushing them as in Explore."
+      ],
+      "run": { "moved_m": 8, "boxes_knocked": 1, "landed_on_box": true }
+    },
+    {
+      "id": "climbing", "name": "Climbing", "group": "On foot", "stage": 3,
+      "summary": "Grab ledges, pull up and climb a wall: the start of a climbing or parkour game.",
+      "feature": "evani-mechanics/climbing", "scene": "shared", "placeholder": "biped",
+      "controls": ["W A S D or left stick: move and climb", "Shift: run", "Space: jump or let go", "E: grab a ledge or the wall"],
+      "spec": [
+        "Near a ledge at reach height the biped grabs it and pulls up onto the top.",
+        "On the climbing wall it moves up, down and sideways, with stamina that runs down.",
+        "Letting go falls under gravity; it climbs onto the big boxes."
+      ],
+      "run": { "moved_m": 6, "boxes_knocked": 1, "landed_on_box": true }
+    },
+    {
+      "id": "boat", "name": "Boat", "group": "Water", "stage": 3,
+      "summary": "Steer a boat on the water with throttle and rudder: the start of a sailing or boating game.",
+      "feature": "evani-mechanics/boat", "scene": "water", "placeholder": "boat",
+      "controls": ["W S: throttle", "A D: rudder"],
+      "spec": [
+        "The hull floats on the surface and bobs; the rudder turns it only while it moves.",
+        "Water drag slows it; it drifts on after the throttle is released.",
+        "Floating boxes are pushed aside and tipped."
+      ],
+      "run": { "moved_m": 15, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "spaceship", "name": "Spaceship", "group": "Air and space", "stage": 3,
+      "summary": "Fly freely in all six directions with no gravity: the start of a space game.",
+      "feature": "evani-mechanics/spaceship", "scene": "space", "placeholder": "ship",
+      "controls": ["W S: thrust", "A D: strafe", "Space and C: up and down", "Mouse, arrow keys or right pad: turn", "Q E: roll"],
+      "spec": [
+        "Thrust adds velocity; with flight assist on, the ship slows to a stop when the controls are released.",
+        "It turns about all three axes.",
+        "Drifting boxes are knocked away and spin when hit."
+      ],
+      "run": { "moved_m": 20, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "runner", "name": "Lane runner", "group": "On foot", "stage": 3,
+      "summary": "Run forward by itself, change lane, jump and slide: the start of an endless runner.",
+      "feature": "evani-mechanics/runner", "scene": "track", "placeholder": "biped",
+      "controls": ["A D or the Left and Right buttons: change lane", "Space or W: jump", "S: slide"],
+      "spec": [
+        "The biped runs forward at a speed that rises slowly; lanes change with a short glide.",
+        "Jump clears low boxes and a slide passes under a bar; running into a box stack knocks it over and slows the run.",
+        "In free roam nothing ends the run."
+      ],
+      "run": { "moved_m": 30, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "strategy", "name": "Tower view", "group": "Command", "stage": 3,
+      "summary": "Look down from a tower-view camera, select units and send them somewhere: the start of a strategy game.",
+      "feature": "evani-mechanics/strategy", "scene": "shared", "placeholder": "biped",
+      "controls": ["W A S D or left stick: pan", "Wheel, = and - or the + and - buttons: zoom", "Click or tap a unit: select it; Q: select all", "Right click, or a tap on the ground: move there", "E or Space: move to the middle of the view"],
+      "spec": [
+        "The camera pans, zooms and stays inside the zone.",
+        "A click selects the unit under the pointer; a move order walks the selected units there, steering round static blocks.",
+        "Units push free boxes they walk into."
+      ],
+      "run": { "moved_m": 8, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "hover", "name": "Hover vehicle", "group": "Vehicles", "stage": 3,
+      "summary": "Glide a hover vehicle that floats above the ground and drifts through turns: the start of a hover racing game.",
+      "feature": "evani-mechanics/hover", "scene": "shared", "placeholder": "hover craft",
+      "controls": ["W: thrust", "S: brake and back up", "A D or left stick: turn", "Space: boost"],
+      "spec": [
+        "Springs hold it at a ride height above the ground and the ramp.",
+        "It keeps sideways drift through turns; boost adds thrust for a short time.",
+        "Hitting free boxes knocks them over."
+      ],
+      "run": { "moved_m": 20, "boxes_knocked": 2, "landed_on_box": false }
+    },
+    {
+      "id": "shooting", "name": "Shooting", "group": "Combat", "stage": 3,
+      "summary": "Aim and fire a gun in first person: hitscan and projectile shots, a magazine and reload, recoil and spread: the start of a shooter.",
+      "feature": "evani-mechanics/shooting", "scene": "shared", "placeholder": "biped",
+      "controls": ["W A S D or left stick: move", "Mouse or right pad: look and aim", "Left click or the Fire button: fire", "R: reload", "Right click or the Aim button: aim down the sight", "Q: switch between the hitscan gun and the projectile gun"],
+      "spec": [
+        "Two grey placeholder guns: one fires hitscan rays that hit the first block or box on the line at once; the other fires grey projectiles that travel with speed and drop and hit what they reach.",
+        "A hit on a free box pushes it at the point struck (an impulse along the shot), so a tall box tips and a stack comes apart; a hit on a static block leaves it as it is.",
+        "Each gun has a magazine; firing uses a round, an empty magazine fires nothing, reload takes a reload time and refills it.",
+        "Firing kicks the aim up (recoil) that settles back; spread grows while moving and firing fast and shrinks when still; aiming down the sight narrows spread and the view.",
+        "Camera: first person as in First person (mouse look by the pointer lock, a look pad on touch), with a centre crosshair whose size shows the spread.",
+        "Tunable, each a parameter <prefix>.shooting.<name> with a range, a unit and a description: fire interval, magazine size, reload time, hitscan range, projectile speed, projectile drop, shot impulse, recoil kick, recoil return, base spread, moving spread, sight zoom.",
+        "Automatic run: walk forward, fire hitscan at the tall box until it tips, reload, switch guns and fire projectiles into the stack of three; both plays end the same.",
+        "Not in it: enemies, health, damage numbers, weapon pickups or cover."
+      ],
+      "run": { "moved_m": 4, "boxes_knocked": 2, "landed_on_box": false }
+    },
+    {
+      "id": "building", "name": "Building", "group": "Life and crafting", "stage": 3,
+      "summary": "Place, turn and remove grey building pieces on a snap grid with a preview: the start of a building, base-building or creator game.",
+      "feature": "evani-mechanics/building", "scene": "shared", "placeholder": "biped",
+      "controls": ["W A S D or left stick: move", "Mouse or right pad: look", "Left click or the Place button: place the piece", "Right click or the Remove button: remove the piece aimed at", "R: turn the piece", "Shift or the Run button: run", "Space or the Jump button: jump", "1 2 3 4 or the Floor, Wall, Ramp and Pillar buttons: pick a piece"],
+      "spec": [
+        "Four piece kinds (floor, wall, ramp, pillar) as grey blocks on a 1 m grid; the piece shows as a see-through preview where it would go, lighter when it can go there and darker when it cannot.",
+        "A piece snaps to the grid cell and to the edges of pieces already placed, and turns in quarter turns.",
+        "A piece can go only where it touches the ground or a placed piece that is held up (support), and never inside a block, a box or the biped.",
+        "Removing a piece that holds others removes what is no longer held up; a free box resting on a removed piece falls with physics.",
+        "The biped walks and stands on what it built (stairs of ramps, a floor on pillars).",
+        "Camera: the Explore orbit camera, with the aim point where the preview goes.",
+        "Tunable, each a parameter <prefix>.building.<name> with a range, a unit and a description: grid size, reach, place interval, preview opacity, support depth.",
+        "The start: the low wide box sits on a deck of the starter's own pieces (two stacked pillars and three floors, two levels up), placed under the same rules, so there is a built floor under a free box to take away.", "Automatic run: build a floor and a wall, build a stair of two ramps up to the deck and climb it, then remove the deck's middle floor from below so the floor past it goes too and the low wide box tips off the deck; both plays end the same.",
+        "Not in it: resources, costs, build timers or saving the build."
+      ],
+      "run": { "moved_m": 4, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "melee", "name": "Melee combat", "group": "Combat", "stage": 3,
+      "summary": "Fight up close: light and heavy attacks in combos, a block, a dodge and a lock-on, with stamina: the start of an action or action-RPG game.",
+      "feature": "evani-mechanics/melee", "scene": "shared", "placeholder": "biped",
+      "controls": ["W A S D or left stick: move", "Left click or the Attack button: light attack", "Right click or the Heavy button: heavy attack", "Shift or the Block button: block", "Space or the Dodge button: dodge", "Tab or the Lock button: lock on to the nearest target"],
+      "spec": [
+        "Attacks are data: each has a wind-up, an active window and a recovery in steps, and a hit area in front of the biped that is live only in the active window.",
+        "A light attack pressed again within its combo window chains into the next of three; a heavy attack is slower and hits harder.",
+        "Block holds a guard in front that stops hits from the front; a dodge moves the biped a short way with invincible steps; attacks, blocks taken and dodges use stamina, which refills when idle.",
+        "Grey training dummies (tall boxes on a stand) take hits: a hit pushes a free box away from the biped, harder with the heavy attack and the combo's last blow.",
+        "Lock-on keeps the biped facing the chosen target and the camera framing both; it lets go when the target is out of range.",
+        "Camera: the Explore orbit camera, framing the biped and its target while locked on.",
+        "Tunable, each a parameter <prefix>.melee.<name> with a range, a unit and a description: attack steps for each attack, combo window, hit range, hit impulse, heavy multiplier, dodge distance, dodge invincible steps, stamina maximum, stamina costs, stamina refill, lock-on range.",
+        "Automatic run: walk to the boxes, lock on, a light combo of three into the tall box until it tips, dodge, a heavy attack into the row of cubes; both plays end the same.",
+        "Not in it: enemy attacks, health, weapons to pick up or magic."
+      ],
+      "run": { "moved_m": 6, "boxes_knocked": 2, "landed_on_box": false }
+    },
+    {
+      "id": "crafting", "name": "Gather and craft", "group": "Life and crafting", "stage": 3,
+      "summary": "Gather from grey resource nodes into an inventory and craft new items from recipes: the start of a survival or crafting game.",
+      "feature": "evani-mechanics/crafting", "scene": "shared", "placeholder": "biped",
+      "controls": ["W A S D or left stick: move", "E or the Gather button: gather from the node in front", "I or the Bag button: open the inventory", "C or the Craft button: craft the chosen recipe", "Q and E in the inventory, the < and > buttons, or tap or click a recipe: choose"],
+      "spec": [
+        "Grey resource nodes (a tall box for wood, a low block for stone, a small cube for fibre) give items when gathered, a few uses each with a gather time; a tall node used up tips over as a free box.",
+        "The inventory is data: a fixed number of slots, each one item kind and a count up to its stack size; a full inventory gathers nothing more.",
+        "Recipes are data (inputs to outputs, for example wood and fibre to a rope); crafting takes the inputs, waits the craft time and puts the output in the inventory; a recipe without its inputs is refused in plain words.",
+        "Items and recipes are read from the starter's own JSON data, not written in code.",
+        "Camera: the Explore orbit camera; the inventory is a simple grey panel of slots drawn over the zone.",
+        "Tunable, each a parameter <prefix>.crafting.<name> with a range, a unit and a description: gather time, uses per node, slot count, stack size, craft time, reach.",
+        "Automatic run: walk to the nodes, gather wood until the tall node tips, gather fibre, craft one rope; both plays end with the same inventory.",
+        "Not in it: tools that wear out, hunger, building or trading."
+      ],
+      "run": { "moved_m": 8, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "abilities", "name": "Abilities", "group": "Combat", "stage": 3,
+      "summary": "Cast abilities from slots, each with its cooldown and its cost from a mana pool: a bolt, a blast, a dash and a shield: the start of a hero or action-RPG game.",
+      "feature": "evani-mechanics/abilities", "scene": "shared", "placeholder": "biped",
+      "controls": ["W A S D or left stick: move", "Mouse or right stick: aim", "1 2 3 4 or the four ability buttons: cast"],
+      "spec": [
+        "Four slots, each an ability from data: a bolt (a projectile that flies to the aim and pushes what it hits), a blast (an area round a point that pushes every free box in it outwards), a dash (a fast move toward the aim) and a shield (a short time where pushes and hits are ignored).",
+        "Each ability has a cooldown and a mana cost; it cannot be cast while cooling down or without the mana; mana refills over time.",
+        "Casting has a short cast time before the effect and the biped keeps moving at a slower pace while it casts.",
+        "Camera: the Top-down camera, with the aim point under the pointer or the right stick, and each slot's cooldown shown as a grey bar.",
+        "Tunable, each a parameter <prefix>.abilities.<name> with a range, a unit and a description: cooldown and cost of each ability, cast time, mana maximum, mana refill, bolt speed, bolt impulse, blast radius, blast impulse, dash distance, shield time.",
+        "Automatic run: walk toward the boxes, a bolt at the tall box until it tips, a blast in the row of cubes, a dash, then a shield; both plays end the same.",
+        "Not in it: levels, skill trees, enemies or items."
+      ],
+      "run": { "moved_m": 6, "boxes_knocked": 2, "landed_on_box": false }
+    },
+    {
+      "id": "ballgame", "name": "Ball game", "group": "Sports", "stage": 3,
+      "summary": "Dribble, pass and shoot a ball at a goal with a teammate and against one opponent: the start of a football or other team ball game.",
+      "feature": "evani-mechanics/ballgame", "scene": "shared", "placeholder": "biped",
+      "controls": ["W A S D or left stick: move", "Shift: sprint", "Space or the Pass button: pass to the teammate", "Left click or the Shoot button: shoot (hold for power)", "E or the Switch button: control the other player"],
+      "spec": [
+        "The ball is the starter's own sphere: it rolls with friction, bounces off the ground, blocks and boxes with a set bounce, and a free box it hits is pushed.",
+        "A player close to a loose ball takes it and dribbles it ahead at its feet; a pass sends it along the ground to the teammate; a shot sends it toward the goal, harder the longer it is held.",
+        "Two grey goals (frames of blocks) stand at the ends of a pitch marked on the zone; a ball wholly past a goal line scores and the ball goes back to the middle.",
+        "The teammate and the opponent are simple AI bipeds: the teammate runs into space ahead, the opponent goes for the ball and takes it when close.",
+        "Camera: a side-on broadcast camera that follows the ball along the pitch.",
+        "Tunable, each a parameter <prefix>.ballgame.<name> with a range, a unit and a description: ball friction, ball bounce, dribble distance, pass speed, shot speed, shot charge time, take distance, AI run speed.",
+        "Automatic run: dribble up the pitch, pass to the teammate, take the return, shoot into the goal; then a shot wide that hits the box stack beside the goal; both plays end the same.",
+        "Not in it: full teams, fouls, a match clock or rules beyond a goal."
+      ],
+      "run": { "moved_m": 15, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "fallingblocks", "name": "Falling blocks", "group": "Puzzle and rhythm", "stage": 3,
+      "summary": "Pieces of grey cubes fall into a well: move them, turn them and drop them; a full row clears: the start of a block puzzle.",
+      "feature": "evani-mechanics/fallingblocks", "scene": "shared", "placeholder": "blocks",
+      "controls": ["A D or left stick: move the piece", "W or the Turn button: turn", "S: drop faster", "Space or the Drop button: drop at once"],
+      "spec": [
+        "The well is a grid 10 cells wide and 20 high standing upright on the grey zone, of 1 m grey cubes; the falling piece is the player.",
+        "Pieces are the seven shapes of four cubes, drawn from a seeded bag of all seven (Pcg32): each bag holds each shape once.",
+        "A piece falls one cell each fall interval; it moves and turns only into empty cells, and a turn blocked by a wall or a cube is tried one cell to each side (a wall kick).",
+        "A piece that cannot fall locks after a lock delay; every full row clears: its cubes are thrown out of the well as free grey boxes that tumble onto the zone, and the rows above come down.",
+        "Camera: fixed in front of the well, a little above, so the whole well is in view.",
+        "Tunable, each a parameter <prefix>.fallingblocks.<name> with a range, a unit and a description: fall interval, soft drop speed, lock delay, well width, well height, clear throw impulse.",
+        "Automatic run: a fixed seed and a fixed list of moves that fills and clears at least one row, whose cubes tumble out and tip; both plays end with the same well.",
+        "Not in it: scoring, levels, a next-piece preview, holding a piece or versus play."
+      ],
+      "run": { "moved_m": 10, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "enterexit", "name": "Get in and out", "group": "Vehicles", "stage": 3,
+      "summary": "Walk up to a car, get in, drive it, get out and walk on: the start of an open-world game where the player goes on foot and drives.",
+      "feature": "evani-mechanics/enterexit", "scene": "shared", "placeholder": "biped and vehicle",
+      "controls": ["W A S D or left stick: move or drive", "E or the Enter button: get in or out", "Space: jump on foot, handbrake in the car"],
+      "spec": [
+        "On foot the biped moves as in Explore; in the car the car drives as in Driving; one action changes which controller the input drives.",
+        "Getting in works only within reach of the car's door side; the biped walks to the door, then is seated and hidden; getting out puts it beside the car at the first clear spot, never inside a block or a box.",
+        "A car left behind coasts to a stop and stays where it was left, with its speed kept if it is still moving.",
+        "The camera blends from the orbit camera to the chase camera and back over a short time, never cutting through the ground.",
+        "Tunable, each a parameter <prefix>.enterexit.<name> with a range, a unit and a description: enter reach, enter time, exit time, camera blend time.",
+        "Automatic run: walk to the car, get in, drive into the row of cubes, stop, get out and walk away from the car; both plays end the same.",
+        "Not in it: traffic, more than one car, passengers or stealing from a driver."
+      ],
+      "run": { "moved_m": 20, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "turnbattle", "name": "Turn-based battle", "group": "Command", "stage": 3, "status": "awaiting round 1",
+      "summary": "A party of three meets a group of grey foes: a turn order, a command each turn, damage from stats: the start of a turn-based role-playing or monster-collecting game.",
+      "feature": "evani-mechanics/turnbattle", "scene": "shared", "placeholder": "biped (party)",
+      "controls": ["W A S D or left stick: walk to a foe group", "Up and Down or tap: choose a command", "Enter, Space or the OK button: confirm", "Escape or the Back button: back"],
+      "spec": [
+        "Walking into a foe group (tall grey boxes on the zone) starts a battle: the party and the foes line up facing each other on the spot.",
+        "Turn order is by speed, from the stats data; each party member's turn gives a menu of commands (attack, a skill that costs points, an item, defend); foes pick theirs by a simple seeded rule (Pcg32).",
+        "Damage comes from a formula over attack, defence and the skill's power, with a seeded variation; defend halves the damage taken until its next turn.",
+        "A foe with no health left falls over (its box is pushed and tips); the battle ends when one side has none left, and the party walks on.",
+        "Stats, skills and foes are the starter's own JSON data.",
+        "Camera: the Explore orbit camera while walking; a fixed side view of both lines in battle, with the menu as a grey panel.",
+        "Tunable, each a parameter <prefix>.turnbattle.<name> with a range, a unit and a description: variation, defend factor, skill point maximum, encounter reach, menu repeat.",
+        "Automatic run: walk to the foe group, fight with a fixed list of commands until every foe has fallen, walk on; both plays end with the same health on each side.",
+        "Not in it: experience, catching, equipment, an overworld or running away."
+      ],
+      "run": { "moved_m": 4, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "dialogue", "name": "Talk and quests", "group": "Life and crafting", "stage": 3, "status": "awaiting round 1",
+      "summary": "Talk to grey characters: branching dialogue from data, choices that set flags, and a quest log: the start of a story-led role-playing or adventure game.",
+      "feature": "evani-mechanics/dialogue", "scene": "shared", "placeholder": "biped",
+      "controls": ["W A S D or left stick: move", "E or the Talk button: talk", "Up and Down or tap: choose a reply", "Space or the OK button: go on", "J or the Log button: quest log"],
+      "spec": [
+        "Two grey characters (bipeds standing still) can be talked to within reach and in front; talking shows their line and the replies there are.",
+        "Dialogue is a tree in the starter's own JSON data: lines, replies and where each reply leads; a reply can need a flag and can set flags.",
+        "Quests are data too: each has states (not started, active, done); a reply or something done in the zone moves a quest on, and the log lists the active and done quests.",
+        "One quest asks the biped to knock over the marked tall box; knocking it over sets its flag and the character's next line changes.",
+        "Camera: the Explore orbit camera, turning to frame the biped and the character while they talk; the dialogue is a grey panel.",
+        "Tunable, each a parameter <prefix>.dialogue.<name> with a range, a unit and a description: talk reach, text speed, reply repeat.",
+        "Automatic run: talk to the first character, pick the reply that starts the quest, walk to the marked box and knock it over, go back and finish the quest; both plays end with the same flags.",
+        "Not in it: voices, portraits, shops, combat or saving."
+      ],
+      "run": { "moved_m": 8, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "tactics", "name": "Grid tactics", "group": "Command", "stage": 3, "status": "awaiting round 1",
+      "summary": "Turn-based squads on a grid: move within a range, spend action points, take cover, attack, then the enemy's turn: the start of a tactics game.",
+      "feature": "evani-mechanics/tactics", "scene": "shared", "placeholder": "biped (squads)",
+      "controls": ["Click or tap a unit: select it", "Click or tap a tile: move there or attack what is on it", "Tab or the Next button: next unit", "Enter or the End button: end the turn", "W A S D or left stick: pan"],
+      "spec": [
+        "The zone is laid out as a grid of 2 m tiles; blocks are cover and walls, free boxes are things to knock over.",
+        "Each unit has action points each turn: a move costs points by the path's length (found round blocks), an attack costs a fixed amount; the tiles a unit can reach are shown.",
+        "An attack's hit chance falls with distance and when the target is behind cover, rolled with Pcg32; a hit on a free box pushes it so it can tip.",
+        "When the player ends the turn, the enemy squad moves and attacks by a simple rule (nearest target, prefer cover), then the turn is the player's again.",
+        "Camera: the Tower view camera, panning and zooming inside the zone.",
+        "Tunable, each a parameter <prefix>.tactics.<name> with a range, a unit and a description: tile size, action points, move cost, attack cost, hit chance base, distance fall-off, cover penalty, hit impulse.",
+        "Automatic run: a fixed seed and a fixed list of orders over three turns: move a unit to cover, attack the tall box until it tips, end the turn, let the enemy turn play; both plays end the same.",
+        "Not in it: classes, levels, fog of war or permanent death."
+      ],
+      "run": { "moved_m": 6, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "needs", "name": "Needs and moods", "group": "Life and crafting", "stage": 3, "status": "awaiting round 1",
+      "summary": "Grey agents whose needs run down choose what to do next; the player places the objects they use and can give an order: the start of a life, colony or pet game.",
+      "feature": "evani-mechanics/needs", "scene": "shared", "placeholder": "biped (agents)",
+      "controls": ["Click or tap an agent: select it", "Click or tap an object: send the selected agent to use it", "1 2 3 or the object buttons: place a bed, a food box or a play box", "W A S D or left stick: pan", "Space or the Speed button: speed up time"],
+      "spec": [
+        "Each agent has needs as data (hunger, energy, fun), each falling at its own rate; mood is a weighted mean of them.",
+        "An agent with no order picks the object that best answers its most pressing need, weighed by how far it is, walks there round blocks and uses it for a use time, which refills that need.",
+        "The player can place objects (grey boxes of three kinds) on the zone and can order an agent to use one; an order wins over the agent's own choice.",
+        "Agents push free boxes they walk into.",
+        "Time runs on the fixed step, and the speed control multiplies how many steps a game minute takes.",
+        "Camera: the Tower view camera.",
+        "Tunable, each a parameter <prefix>.needs.<name> with a range, a unit and a description: fall rate of each need, refill of each object, use time, need weights, walk speed, minute length, speed multiplier.",
+        "Automatic run: three agents left to choose for themselves for a fixed time, one ordered across the zone through the row of cubes; both plays end with the same needs.",
+        "Not in it: relationships, jobs, building rooms or money."
+      ],
+      "run": { "moved_m": 8, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "farming", "name": "Farming", "group": "Life and crafting", "stage": 3, "status": "awaiting round 1",
+      "summary": "Till, plant, water and harvest crops on a tile field over in-game days, with energy that tools use: the start of a farming game.",
+      "feature": "evani-mechanics/farming", "scene": "shared", "placeholder": "biped",
+      "controls": ["W A S D or left stick: move", "E or the Use button: use the tool on the tile in front", "1 2 3 4 or the Tool button: hoe, seeds, watering can, hands", "N or the Sleep button: sleep to the next day"],
+      "spec": [
+        "A field of 1 m tiles beside the zone's blocks; each tile has a state (grass, tilled, seeded, growing, ripe) and whether it was watered today.",
+        "The hoe tills grass, seeds plant a tilled tile, the can waters it, hands harvest a ripe crop; each use costs energy and an action time.",
+        "A seeded tile watered on a day grows one stage overnight; a crop is ripe after its growth days; a tile not watered that day does not grow.",
+        "Days run on the fixed step (a day is a set number of steps), and sleeping ends the day at once and refills energy; crops and growth days are the starter's own JSON data.",
+        "Camera: the Explore orbit camera, pulled back and looking down more steeply, with the tile in front marked.",
+        "Tunable, each a parameter <prefix>.farming.<name> with a range, a unit and a description: day length, energy maximum, energy per tool, action time, growth days, reach.",
+        "Automatic run: till, seed and water a row, sleep, water, sleep until ripe, harvest, then walk through the box row; both plays end with the same field.",
+        "Not in it: seasons, selling, animals or characters to befriend."
+      ],
+      "run": { "moved_m": 6, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "carry", "name": "Grab and throw", "group": "On foot", "stage": 3, "status": "awaiting round 1",
+      "summary": "Pick up a box, carry it, put it down, stack it and throw it: the start of a physics-puzzle or puzzle-platform game.",
+      "feature": "evani-mechanics/carry", "scene": "shared", "placeholder": "biped",
+      "controls": ["W A S D or left stick: move", "E or the Grab button: pick up or put down", "Left click or the Throw button: throw", "Space: jump"],
+      "spec": [
+        "A free box small enough (by its weight) within reach and in front can be picked up; it is held in front of the biped as a body that still collides, and the biped is slower the heavier it is.",
+        "Putting it down sets it where it is held, on the ground or on top of another box or block, at rest; throwing gives it a speed forward and up.",
+        "A thrown box flies under gravity, pushes and tips what it hits, and comes to rest with physics.",
+        "The biped can jump and stand on boxes it stacked, as in Explore.",
+        "Camera: the Explore orbit camera, kept from going inside the held box.",
+        "Tunable, each a parameter <prefix>.carry.<name> with a range, a unit and a description: reach, carry weight limit, slow-down per weight, hold distance, throw speed, throw lift.",
+        "Automatic run: pick up a cube, carry it to the low wide box, put it down on it, climb onto them, pick up another cube and throw it into the stack of three; both plays end the same.",
+        "Not in it: ragdolls, joints, welding or carrying other characters."
+      ],
+      "run": { "moved_m": 6, "boxes_knocked": 1, "landed_on_box": true }
+    },
+    {
+      "id": "riding", "name": "Riding", "group": "Vehicles", "stage": 3, "status": "awaiting round 1",
+      "summary": "Mount a four-legged animal and ride it in gaits, with stamina for the gallop and a jump over low boxes: the start of a game with riding.",
+      "feature": "evani-mechanics/riding", "scene": "shared", "placeholder": "biped and mount",
+      "controls": ["W A S D or left stick: walk on foot; on the mount, W again to go up a gait and S to go down", "A D or left stick: turn", "Shift or the Gallop button: gallop (uses stamina)", "Space or the Jump button: jump", "E or the Mount button: mount or get off"],
+      "spec": [
+        "The mount is a grey placeholder of primitive boxes (a body, four legs, a neck and head); the biped mounts it from either side within reach and sits on it.",
+        "Riding has gaits (stand, walk, trot, gallop), each a set speed reached over a short time; turning is slower the faster the gait.",
+        "Galloping drains stamina; with none left the mount drops to a trot until it has rested.",
+        "A jump at trot or gallop clears a low box; the mount stops short of a block it cannot jump and pushes free boxes it runs into.",
+        "Getting off puts the biped beside the mount at a clear spot; the mount stands where it was left.",
+        "Camera: the Explore orbit camera, further back while riding.",
+        "Tunable, each a parameter <prefix>.riding.<name> with a range, a unit and a description: speed of each gait, gait change time, turn rate at each gait, stamina maximum, gallop drain, rest refill, jump height, mount reach.",
+        "Automatic run: walk to the mount, mount it, walk, trot, gallop round the zone, jump a low box, gallop into the row of cubes, stop and get off; both plays end the same.",
+        "Not in it: taming, feeding, combat from the saddle or a second rider."
+      ],
+      "run": { "moved_m": 25, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "powershot", "name": "Aim and power shot", "group": "Sports", "stage": 3, "status": "awaiting round 1",
+      "summary": "Aim, set the power on a meter and strike a ball that rolls on slopes and bounces off blocks, one stroke at a time: the start of a golf, pool or launch game.",
+      "feature": "evani-mechanics/powershot", "scene": "shared", "placeholder": "ball",
+      "controls": ["A D or left stick: aim", "Space, or hold the Shot button: start the power meter, then press again to strike", "Q E or the Club button: a low or a high shot"],
+      "spec": [
+        "The ball is the starter's own sphere and the player: it rolls with friction, speeds up down slopes and the ramp, slows up them, and bounces off blocks and boxes with a set bounce.",
+        "A stroke: turn the aim, start the meter that runs up and down, strike when it is where wanted; the ball leaves at that power along the aim, low along the ground or high in an arc.",
+        "A free box the ball hits is pushed and can tip; the ball comes to rest when slow enough, and only then can the next stroke start.",
+        "A cup (a grey ring set in the ground) takes a ball rolling slowly enough over it; strokes are counted.",
+        "Camera: behind the ball along the aim while aiming, following the ball while it moves, with an aim line on the ground.",
+        "Tunable, each a parameter <prefix>.powershot.<name> with a range, a unit and a description: meter speed, maximum power, high shot angle, roll friction, bounce, rest speed, cup capture speed.",
+        "Automatic run: three strokes with fixed aims and powers: one up the ramp, one off a block, one into the tall box so it tips; both plays end with the ball at the same place.",
+        "Not in it: wind, clubs to pick, a course of holes or a scorecard."
+      ],
+      "run": { "moved_m": 10, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "towers", "name": "Tower defence", "group": "Command", "stage": 3, "status": "awaiting round 1",
+      "summary": "Foes walk a path in waves; place towers beside it that pick a target and fire: the start of a tower defence game.",
+      "feature": "evani-mechanics/towers", "scene": "shared", "placeholder": "biped (foes) and towers",
+      "controls": ["W A S D or left stick: move the build cursor; click or tap a build spot: place a tower there", "1 2 or the tower buttons: pick a fast tower or a heavy tower", "Right click or the Sell button: remove a tower", "Space or the Wave button: send the next wave now"],
+      "spec": [
+        "A path of grey tiles winds across the zone from a start to an end; build spots are set squares beside it; the player is a grey build cursor that moves over the zone from spot to spot.",
+        "Waves are data: how many foes, which kind and how far apart; foes are grey boxes driven along the path (each step's pull toward the next corner), so a hit pushes them and a hard enough one tips them over, out of the wave.",
+        "A tower turns to and fires at a foe in its range, picked by its priority (first along the path, nearest or strongest); a fast tower fires small shots often, a heavy one a big shot slowly.",
+        "A foe that reaches the end is counted as through.",
+        "Camera: the Tower view camera.",
+        "Tunable, each a parameter <prefix>.towers.<name> with a range, a unit and a description: foe speed, foe weight, wave gap, tower range, fire interval and shot impulse of each tower, turn rate, build spot count.",
+        "Automatic run: move the cursor to two spots and place one tower of each kind, send two waves, let the towers knock foes over; both plays end with the same foes through.",
+        "Not in it: money, upgrades, mazes built by the player or many maps."
+      ],
+      "run": { "moved_m": 2, "boxes_knocked": 2, "landed_on_box": false }
+    },
+    {
+      "id": "stealth", "name": "Stealth", "group": "Combat", "stage": 3, "status": "awaiting round 1",
+      "summary": "Sneak past grey guards that see in a cone and hear noise: crouch, keep to the shadow, throw a noise to draw them off: the start of a stealth game.",
+      "feature": "evani-mechanics/stealth", "scene": "shared", "placeholder": "biped",
+      "controls": ["W A S D or left stick: move", "C or the Crouch button: crouch", "Shift: run (loud)", "Left click or the Throw button: throw a noise", "Space: jump"],
+      "spec": [
+        "Two grey guards (bipeds) walk set patrol routes; each sees in a cone of a range and an angle, blocked by blocks and boxes, and sees less far in the zone's marked shadow.",
+        "Noise is a circle that spreads from a sound: running is loud, walking quiet, crouching quieter; a box knocked over or a thrown noise makes a loud one; a guard inside a noise hears it.",
+        "Each guard has states: patrol, suspicious (turns to and walks toward what it saw or heard), alert (heads for the biped), search (looks round the last place), then back to patrol; seeing grows suspicion over time, not at once.",
+        "Being seen while alert for long enough puts the biped back at the start (in free roam it only resets the guards).",
+        "Camera: the Explore orbit camera, with each guard's cone drawn on the ground in grey.",
+        "Tunable, each a parameter <prefix>.stealth.<name> with a range, a unit and a description: cone range, cone angle, shadow factor, noise radius for each move and for a knock, suspicion rise and fall, search time, patrol speed.",
+        "Automatic run: crouch past the first guard's cone, throw a noise that draws the second guard away, knock the tall box over behind it to keep it searching, slip by to the far side; both plays end with the guards in the same states.",
+        "Not in it: takedowns, weapons, hiding bodies or disguises."
+      ],
+      "run": { "moved_m": 10, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "horde", "name": "Horde survival", "group": "Combat", "stage": 3, "status": "awaiting round 1",
+      "summary": "A growing crowd of chasers closes in; weapons fire on their own; pick up experience and choose an upgrade when levelling up: the start of a horde-survival game.",
+      "feature": "evani-mechanics/horde", "scene": "shared", "placeholder": "biped",
+      "controls": ["W A S D or left stick: move", "1 2 3 or tap: choose an upgrade"],
+      "spec": [
+        "Chasers are small grey boxes that spawn in a ring outside the view at a rate that rises, from a seeded spawner (Pcg32), and are pulled toward the biped each step; they are many (at least 200 at once), kept cheap by a spatial grid for their pushes.",
+        "Weapons fire by themselves on a timer at the nearest chaser: a bolt, then a ring that spins round the biped; a hit pushes a chaser and a hard enough one tips it, and a tipped chaser drops an experience gem.",
+        "Walking over a gem collects it; enough experience is a level, which pauses the run and offers three upgrades drawn with Pcg32 (more damage, faster fire, a new weapon, more speed).",
+        "A chaser touching the biped costs health; in free roam none is lost.",
+        "Camera: the Top-down camera, high enough to show the crowd round the biped.",
+        "Tunable, each a parameter <prefix>.horde.<name> with a range, a unit and a description: spawn rate and its rise, chaser speed, chaser cap, weapon interval, hit impulse, gem pick-up range, experience per level.",
+        "Automatic run: a fixed seed and a fixed path of moves for a fixed time, a fixed upgrade pick at each level; both plays end with the same count of chasers tipped.",
+        "Not in it: bosses, a shop between runs or saving progress."
+      ],
+      "run": { "moved_m": 12, "boxes_knocked": 2, "landed_on_box": false }
+    },
+    {
+      "id": "fighting", "name": "One-on-one fighting", "group": "Combat", "stage": 3, "status": "awaiting round 1",
+      "summary": "Two fighters face each other on one line: attacks with frame data, hitstun and blockstun, and an input buffer that reads motion commands: the start of a fighting game.",
+      "feature": "evani-mechanics/fighting", "scene": "shared", "placeholder": "biped (two fighters)",
+      "controls": ["A D or left stick: walk back and forward (back blocks)", "S: crouch", "W: jump", "J K or the Punch and Kick buttons: attacks", "S, then S and D, then D with J (a quarter circle), or the Special button: a special move"],
+      "spec": [
+        "Both fighters stay on one line facing each other and turn round when they pass; the step is the fixed 60 Hz frame and all timings are in frames.",
+        "Every attack is data: start-up, active and recovery frames, a hitbox, a hurtbox, damage, hitstun and blockstun; a hit puts the other fighter in hitstun, a blocked one in blockstun.",
+        "Inputs go into a buffer of recent frames; a motion command (a quarter circle then a button) is read from the buffer within a window, so a special comes out on the frame it is finished.",
+        "The other fighter is a training dummy that stands, blocks or crouches by a set rule; a hit at the edge of the stage knocks it back into a free box there, which tips.",
+        "Camera: a side view that keeps both fighters in frame and zooms with the distance between them.",
+        "Tunable, each a parameter <prefix>.fighting.<name> with a range, a unit and a description: walk speed, jump height, buffer length, motion window, frame data of each attack, pushback, dummy rule.",
+        "Automatic run: walk in, a punch, a blocked kick, a special from the motion command that knocks the dummy back into the box at the stage's edge; both plays end with the same state to the frame.",
+        "Not in it: health bars, rounds, throws, a second player online or rollback netcode."
+      ],
+      "run": { "moved_m": 3, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "tank", "name": "Tank", "group": "Vehicles", "stage": 3, "status": "awaiting round 1",
+      "summary": "Drive a tank on tracks that steer by speed difference, turn its turret on its own, lift the gun and fire shells in an arc: the start of a tank game.",
+      "feature": "evani-mechanics/tank", "scene": "shared", "placeholder": "tank",
+      "controls": ["W S or left stick: tracks forward and back", "A D: turn the hull (one track faster)", "Mouse or right stick: turn the turret and lift the gun", "Left click or the Fire button: fire"],
+      "spec": [
+        "Two tracks, each with its own speed; the same speed drives straight, a difference turns the hull, opposite speeds turn it on the spot.",
+        "The turret turns toward the aim at a set traverse rate, apart from the hull; the gun lifts and dips within its limits at its own rate.",
+        "A shell leaves the barrel at a set speed and falls under gravity in an arc; it pushes and tips what it hits; the gun reloads for a reload time.",
+        "The tank climbs the ramp, stops against static blocks and shoves free boxes it drives into.",
+        "Camera: behind and above the turret, turning with the aim, not with the hull.",
+        "Tunable, each a parameter <prefix>.tank.<name> with a range, a unit and a description: track top speed, track acceleration, turn rate, turret traverse rate, gun lift limits and rate, shell speed, shell impulse, reload time.",
+        "Automatic run: drive forward, turn on the spot, turn the turret to the stack of three and fire until it falls, drive into the row of cubes; both plays end the same.",
+        "Not in it: armour, damage, crew or a second tank."
+      ],
+      "run": { "moved_m": 15, "boxes_knocked": 2, "landed_on_box": false }
+    },
+    {
+      "id": "bike", "name": "Two-wheeler", "group": "Vehicles", "stage": 3, "status": "awaiting round 1",
+      "summary": "Ride a two-wheeler that leans into turns and has to keep its balance: wheelies, jumps off the ramp, and a fall when it tips too far: the start of a bike game.",
+      "feature": "evani-mechanics/bike", "scene": "shared", "placeholder": "bike",
+      "controls": ["W or right trigger: throttle", "S: brake", "A D or left stick: steer and lean", "Shift or the Lean button with W S: lean the rider back or forward"],
+      "spec": [
+        "The bike leans into a turn; how far it leans follows its speed and how tight the turn is; at a standstill it is held up by the rider's foot.",
+        "Leaning the rider back lifts the front wheel (a wheelie) and forward lowers it; in the air the lean turns the bike's pitch.",
+        "Landing on both wheels within an angle rides on; landing past it, or leaning past the fall angle, drops the bike and rider over, and they are set upright again after a short time.",
+        "The bike climbs the ramp, jumps off its top and shoves free boxes it rides into.",
+        "Camera: a chase camera behind and above that leans a little with the bike.",
+        "Tunable, each a parameter <prefix>.bike.<name> with a range, a unit and a description: top speed, acceleration, brake, steer rate, lean gain, fall angle, wheelie lift, landing angle, reset time.",
+        "Automatic run: ride up the ramp and jump off it, land on both wheels, ride into the tall box so it tips, a wheelie along the edge; both plays end the same.",
+        "Not in it: gears, fuel, tricks or a track editor."
+      ],
+      "run": { "moved_m": 20, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "pushing", "name": "Block pushing", "group": "Puzzle and rhythm", "stage": 3, "status": "awaiting round 1",
+      "summary": "Step tile by tile and push crates onto the marked squares, with undo for any move: the start of a block-pushing puzzle.",
+      "feature": "evani-mechanics/pushing", "scene": "shared", "placeholder": "biped",
+      "controls": ["W A S D, arrow keys or the arrow buttons: step", "Z or the Undo button: undo", "R or the Restart button: restart the puzzle"],
+      "spec": [
+        "A puzzle floor of 1 m tiles is laid on the zone from the starter's own level data (walls, crates, marked squares, the start).",
+        "Each step moves the biped one tile; stepping into a crate pushes it one tile if the tile beyond is free; two crates in a row or a crate against a wall do not move.",
+        "Every step and push is kept, so undo goes back one step at a time to the start; restart puts the puzzle as built.",
+        "When every marked square has a crate on it the puzzle is solved and says so; one edge of the floor is open, and a crate pushed off it falls to the zone as a free box.",
+        "Camera: above and behind the floor, looking down so the whole puzzle is in view.",
+        "Tunable, each a parameter <prefix>.pushing.<name> with a range, a unit and a description: step time, push time, undo limit.",
+        "Automatic run: a fixed list of steps that solves the puzzle with two undos on the way, then pushes the spare crate off the open edge so it falls and tips; both plays end the same.",
+        "Not in it: ice, switches, more than one level or a level editor."
+      ],
+      "run": { "moved_m": 5, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "rhythm", "name": "On the beat", "group": "Puzzle and rhythm", "stage": 3, "status": "awaiting round 1",
+      "summary": "Move and strike on a steady beat: every input is judged against the beat, and staying on it builds a combo: the start of a rhythm game.",
+      "feature": "evani-mechanics/rhythm", "scene": "shared", "placeholder": "biped",
+      "controls": ["W A S D, arrow keys or the arrow buttons: step on the beat", "Space or the Hit button: strike on the beat"],
+      "spec": [
+        "The beat clock runs on the fixed step: a beat every set number of steps (from a tempo), with an offset to line it up with what the player hears.",
+        "Each input is judged by how far it is from the nearest beat: perfect, good or miss, by windows in steps; a move off the beat is a miss and does not move.",
+        "On the beat the biped steps one tile on a grid laid on the zone, or strikes the tile in front, which pushes a free box there over.",
+        "Hits in a row build a combo that a miss breaks; the beat is shown as a grey pulse on the ground and a tick in the corner.",
+        "Camera: the Top-down camera, close in, with the grid shown.",
+        "Tunable, each a parameter <prefix>.rhythm.<name> with a range, a unit and a description: tempo, offset, perfect window, good window, step time, strike impulse.",
+        "Automatic run: a fixed list of inputs, most on the beat and two off it, that walks to the boxes and strikes two of them over; both plays end with the same judgements.",
+        "Not in it: music files, note charts, an editor or latency tests on a device."
+      ],
+      "run": { "moved_m": 6, "boxes_knocked": 2, "landed_on_box": false }
+    },
+    {
+      "id": "fishing", "name": "Fishing", "group": "Water", "stage": 3, "status": "awaiting round 1",
+      "summary": "Cast a line from the basin's edge, wait for a bite and keep the line's tension in its band while reeling in: the start of a fishing game.",
+      "feature": "evani-mechanics/fishing", "scene": "water", "placeholder": "biped",
+      "controls": ["W A S D or left stick: move along the jetty", "Hold and let go of Space, or the Cast button: cast (held longer, further)", "Left click or the Reel button: reel in", "A D: pull the rod left and right"],
+      "spec": [
+        "The biped walks on a grey jetty of its own at the basin's edge; a cast sends a float out along the aim, further the longer it was held, and it floats on the water.",
+        "Fish are the starter's own simple movers under the water; one near the float bites after a wait drawn with Pcg32 and pulls the float down.",
+        "Hooked, the fish pulls in its own direction; reeling raises the line's tension, letting off lowers it; the fish is landed when it is reeled in with the tension kept between too slack (it slips off) and too tight (the line snaps).",
+        "A cast that lands on a floating box pushes it, and can tip the tall buoy.",
+        "Camera: behind and above the biped looking out over the water, with the tension shown as a grey bar.",
+        "Tunable, each a parameter <prefix>.fishing.<name> with a range, a unit and a description: cast power, cast range, bite wait range, fish pull, reel rate, slack and snap limits, rod pull.",
+        "Automatic run: walk along the jetty, a fixed cast onto the tall buoy so it tips, a second cast, a bite, reel in keeping the tension in its band until the fish is landed; both plays end the same.",
+        "Not in it: lures, kinds of fish, a catch journal or a boat."
+      ],
+      "run": { "moved_m": 3, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "gliding", "name": "Gliding", "group": "Air and space", "stage": 3, "status": "awaiting round 1",
+      "summary": "Open a glider in a fall and trade height for speed, ride updrafts to climb, then land and close it: the start of a game with gliding.",
+      "feature": "evani-mechanics/gliding", "scene": "airfield", "placeholder": "biped",
+      "controls": ["W A S D or left stick: move on foot; in the air, W S to dive and flare, A D to bank", "Space: jump; in the air, open or close the glider", "Shift: climb the launch tower's ladder faster"],
+      "spec": [
+        "A grey launch tower of its own stands on the airfield, with a ladder of steps to climb; the biped walks, climbs and jumps off as in Explore.",
+        "With the glider open the biped always comes down: diving trades height for speed, flaring slows it and its sink rate falls; banking turns it.",
+        "Updrafts (grey rings on the ground) lift a glider that flies through the column above them.",
+        "Touching down slowly enough closes the glider and the biped walks on; too fast and it tumbles and stops; flying into a box stack knocks it over.",
+        "Camera: the Explore orbit camera on foot, a chase camera behind and above while gliding.",
+        "Tunable, each a parameter <prefix>.gliding.<name> with a range, a unit and a description: glide ratio, minimum and maximum speed, dive gain, flare drag, bank turn rate, updraft lift, safe landing speed.",
+        "Automatic run: climb the tower, jump, open the glider, ride an updraft, glide down the airfield into a box stack, land and walk; both plays end the same.",
+        "Not in it: an engine, stamina, a wingsuit or flying with others."
+      ],
+      "run": { "moved_m": 60, "boxes_knocked": 1, "landed_on_box": false }
+    },
+    {
+      "id": "skate", "name": "Skateboard", "group": "Sports", "stage": 3, "status": "awaiting round 1",
+      "summary": "Push a board, ollie, grind a rail, hold a manual and land tricks into a combo with a multiplier: the start of a skating game.",
+      "feature": "evani-mechanics/skate", "scene": "shared", "placeholder": "biped on a board",
+      "controls": ["W or right trigger: push", "S: brake", "A D or left stick: turn", "Space or the Ollie button: ollie (hold to crouch, let go to pop)", "E or the Grind button near a rail: grind", "W and S in a quick pair: manual"],
+      "spec": [
+        "The board keeps its speed on the flat, loses it uphill and gains it down the ramp; a push adds speed up to a top speed; turning carves.",
+        "An ollie pops the board up, higher the longer the crouch was held; it lands on the ground, the ramp or the low wide box.",
+        "A grey rail of its own stands on the zone: near it and in the air, grind snaps the board onto it and it slides along it with balance that drifts and has to be held; past the balance limit it bails.",
+        "Tricks (an ollie, a grind, a manual) each add points; tricks chained without touching down with the board flat add to a combo whose multiplier grows; landing ends the combo and banks it, a bail loses it.",
+        "Riding into a free box shoves it and can tip it.",
+        "Camera: a chase camera behind and above, pulling back with speed.",
+        "Tunable, each a parameter <prefix>.skate.<name> with a range, a unit and a description: push speed, top speed, slope gain, turn rate, ollie height and charge, grind snap distance, balance drift, bail limit, trick points, multiplier step.",
+        "Automatic run: push, ollie onto the low wide box, ride off it, ollie onto the rail and grind it, a manual on landing, then ride into the tall box so it tips; both plays end with the same score.",
+        "Not in it: flip tricks by name, a park editor or other skaters."
+      ],
+      "run": { "moved_m": 20, "boxes_knocked": 1, "landed_on_box": true }
+    }
+  ]
+}

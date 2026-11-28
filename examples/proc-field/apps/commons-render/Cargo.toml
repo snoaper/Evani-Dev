@@ -16,6 +16,16 @@ publish.workspace = true
 [features]
 default = []
 live = ["dep:evani-live", "evani-render/capture", "evani-procedural-lib/capture"]
+# An Evani.commons load plan (docs/EVANI_COMMONS.md "Load in Evani.dev"):
+# the item with every block under it, composition on (the field places the
+# top item assembled from its typed links). The server never turns it on.
+compose = ["evani-procedural-lib/compose"]
+# A community scene (docs/SCENES.md "Community scenes"; `cargo xtask commons
+# scene compose` builds it): the owner's own scene, its blocks placed where
+# the scene says, with a free-flying camera. The scene's run lines come from
+# the page (`<script id="evani-scene">`, written by xtask into the build's
+# index.html) or, natively, from the file named by `EVANI_SCENE_RUN`.
+community = ["compose", "evani-kit-proc-field/community"]
 
 [dependencies]
 evani-core.workspace = true
@@ -23,24 +33,44 @@ evani-core.workspace = true
 # lighting, the studio sky), the dev hooks (window.__engine.paramSet) and
 # every recipe a library asset paints with.
 evani-render = { workspace = true, features = [
-    "models", "look-surface", "material-recipes", "material-recipes-cut", "ibl", "gtao",
+    # `material-recipes-blend`: the see-through pass (glazing, lamp covers,
+    # windscreens: a material with glTF alphaMode BLEND); without it glass
+    # draws as a solid pane (2026-11-21, Column 81).
+    "models", "look-surface", "material-recipes", "material-recipes-cut", "material-recipes-blend", "ibl", "gtao",
     "pcss-stable", "shadow-cascades", "studio-sky", "contact-shadows", "hooks",
+    # The far plane follows what the camera frames (kit commons.rs `reach`):
+    # a landform kilometres across is cut off at the engine's default 1 km.
+    "camera-range",
 ] }
 evani-kit-proc-field = { workspace = true, features = ["commons"] }
 # `behaviour`: the wind gusts' wind and the water currents' flow for the
 # kit's test scenes (dev only: no game lists it).
 evani-procedural-lib = { workspace = true, features = ["behaviour"] }
 evani-look-stylizedpbr = { workspace = true, features = ["film", "pcss", "gtao"] }
-evani-fx = { workspace = true, features = ["shadows"] }
+evani-fx = { workspace = true, features = ["shadows", "camera-range"] }
+# Every recipe a library asset paints with (2026-11-21, Column 81: the render
+# app had only plaster, stone, wood, bark, foliage and ground, so brick and
+# block drew one flat colour, glass was solid and lamps didn't glow on every
+# building): the buildings' masonry, metal, glass, glow, paint and cloth (the
+# dev scenes' `office` and `townhouse` sets), and the leather, plastic, ice and
+# fire a few library assets name. A recipe the asset doesn't use is never
+# compiled into its pipelines (material-split).
 evani-material-recipes = { workspace = true, features = [
-    "recipe-plaster", "recipe-stone", "recipe-wood", "recipe-bark", "recipe-foliage", "recipe-ground",
+    "recipe-plaster", "recipe-stone-all", "recipe-wood", "recipe-bark", "recipe-foliage", "recipe-ground",
+    "recipe-masonry", "recipe-metal", "recipe-glass", "recipe-glow", "recipe-paint", "recipe-cloth",
+    "recipe-leather", "recipe-plastic", "recipe-ice", "recipe-fire",
     "cutout", "cond-dust", "cond-mud",
 ] }
 evani-live = { workspace = true, optional = true }
+# The photoreal daylight look, for an asset an engine module draws in the
+# sky (its `sky` material draws the dome: the sky dome, the sun and moon
+# discs; evani-procedural-lib hosts.rs): picked at start-up, as the sky's
+# own Asset Studio scenes use it. Every other asset keeps the film look.
+evani-look-photoreal.workspace = true
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen.workspace = true
-web-sys = { workspace = true, features = ["Window", "Location", "Document"] }
+web-sys = { workspace = true, features = ["Window", "Location", "Document", "Element", "Node"] }
 
 [lints]
 workspace = true

@@ -1,0 +1,27 @@
+# The module manifest of the game `__ID__`. `cargo xtask build __ID__` turns
+# this into Cargo features of the evani-__ID__ crate; anything not listed is
+# not built.
+name = "__ID__"
+kit = "__ID__"      # crate kits/evani-kit-__ID__ (the `__MECHANIC__` starter mechanic, docs/MECHANICS.md)
+look = "__LOOK__"       # crate looks/evani-look-__LOOK__
+effects = []   # each is an evani-fx feature; [] = no fx module
+
+[modules]
+physics = "none"   # "simple" | "rigid" | "none" (the starter's rigid boxes are kit code, not this module)
+live = true        # dev only; `--ship` builds always drop it
+# Off until the game needs them (README "evani.toml"): models = true for .glb
+# models, anim = true for skinned ones (implies models), ui = true for fonts
+# and menus, net = true, xr = true.
+
+# What a reviewer should try (`cargo xtask review` puts it on the card).
+[review]
+try = [
+  "__TRY_PLAY__",
+  "On a phone: the same actions are on-screen controls, with a pause button top right.",
+  "Push or drive into the grey boxes: they slide, fall and tip over.",
+]
+
+# A playground for the Evani.app library: it must support free roam
+# (docs/PLAYGROUNDS.md). Remove this table if the game isn't for the library.
+[playground]
+free_roam = true

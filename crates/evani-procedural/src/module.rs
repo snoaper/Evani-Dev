@@ -167,6 +167,15 @@ impl EngineModule for ProcModule {
         if let Some(e) = &self.error {
             out.push_str(&format!(" ({e})"));
         }
+        // The hosted modules' own lines (the grass: patches laid and blades
+        // in reach), which the app's module list never reaches: they are
+        // inside this one.
+        for h in &self.hosts {
+            out.push_str(" · ");
+            out.push_str(h.key);
+            out.push_str(": ");
+            h.module.status(world, out);
+        }
     }
 }
 
@@ -221,8 +230,15 @@ impl ProcModule {
                     // Typed building-block links (a game that adds the
                     // `Composition` resource): layers and base joins on the
                     // asset's own parts, never an extra mesh.
+                    // A material surface link (the Turf mix's loam) dresses
+                    // the asset's bare parts in the material's folded paint.
                     let output = match world.try_res::<crate::compose::Composition>() {
-                        Some(c) => crate::compose::apply(c.graph, &p.feature, g.output, &mut |f| registry.generate_at(&reg, f, &scene.style, density).map(|g| g.output)),
+                        Some(c) => {
+                            let (surface, style) = (c.surface, scene.style.as_str());
+                            let paint = move |b: &str| surface(b, style);
+                            let build = crate::compose::Build { surface: &paint, ..crate::compose::Build::open() };
+                            crate::compose::apply_in(c.graph, &p.feature, g.output, &mut |f| registry.generate_at(&reg, f, &scene.style, density).map(|g| g.output), &build)
+                        }
                         None => g.output,
                     };
                     let triangles = output.triangles();
@@ -306,7 +322,7 @@ impl ProcModule {
                 for (id, color, material) in &c.parts {
                     let mut m = MeshInstance::new(*id, p.position);
                     m.scale = [p.scale; 3];
-                    m.rotation = evani_render::math::quat_axis_angle([0.0, 1.0, 0.0], p.yaw);
+                    m.rotation = p.rotation();
                     let name = if material.is_empty() { a.info().material } else { material };
                     m.material = look.as_ref().map_or(0, |l| RenderWorld::material(l, name));
                     m.color = color.unwrap_or([col[0], col[1], col[2], 1.0]);
@@ -353,7 +369,7 @@ impl ProcModule {
         for (p, on) in scene.placements.iter().zip(on) {
             let Some(id) = self.cache.iter().find(|c| c.feature == p.feature).and_then(|c| c.model) else { continue };
             if on {
-                let q = evani_render::math::quat_axis_angle([0.0, 1.0, 0.0], p.yaw);
+                let q = p.rotation();
                 models.draw(evani_render::model::ModelInstance::new(id, p.position).rotation(q).scale([p.scale; 3]));
             }
         }

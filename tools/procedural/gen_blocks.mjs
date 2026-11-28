@@ -8,10 +8,14 @@
 // node tools/procedural/gen_blocks.mjs          write both
 // node tools/procedural/gen_blocks.mjs --check  fail (exit 1) when any is out of date or the graph is wrong
 // node tools/procedural/gen_blocks.mjs --migrate  upgrade an older list (links without kinds) to typed links, backing it up first
-// The checks are checkBlocks() below; tools/procedural/gen_blocks.test.mjs tests them (node --test).
+// node tools/procedural/gen_blocks.mjs --new-scene <spec.json>  add a new scene's tree (sceneTree() below): it is checked against
+//   the graph checks and the decomposition rules first and refused when it breaks one; with --check nothing is written
+// The checks are checkBlocks() below and checkRules() in block_rules.mjs (the decomposition rules); tools/procedural/gen_blocks.test.mjs
+// and tools/procedural/block_rules.test.mjs test them (node --test).
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkRules, rolesOf } from "./block_rules.mjs";
 
 const WHY_MAX = 200;
 const KINDS = { material: "material:", planned: "planned:" };
@@ -26,7 +30,7 @@ const KINDS = { material: "material:", planned: "planned:" };
    - scatter: instanced copies: params { density (per m2), scale [min, max], lod (m), impostor (m, 0 = none, else at least lod),
               slope? [min, max] degrees, height? [min, max] 0..1, avoid_water? }.
    - base:    geometry or base shape: params { join: merge (joined into the parent's own meshes) | part (its own draw: sky, sea,
-              a separate piece) | surface (the parent wears its surface: a material, or the stone a rock is proven on) }. */
+              a separate piece) | surface (the parent wears its surface: always a catalogue material, rule R2) }. */
 export const EDGE_KINDS = ["layer", "scatter", "base"];
 export const MASKS = { slope: { lo: 0, hi: 90, unit: "°" }, height: { lo: 0, hi: 1, unit: "" }, curvature: { lo: -1, hi: 1, unit: "" }, noise: { lo: 0, hi: 1, unit: "" } };
 export const CONDITIONS = ["wet", "mud", "dust", "snow", "wear", "oxide", "growth", "blood"];
@@ -86,7 +90,7 @@ const LAYER_PLANNED = {
   "meadow": { mask: [{ by: "slope", max: 20 }, { by: "height", max: 0.5 }], blend: 1, falloff: 0.15 },
   "dry-wash": { mask: [{ by: "height", max: 0.1 }, { by: "curvature", max: -0.2 }], blend: 1, falloff: 0.1 },
   "dune-grass": { mask: [{ by: "height", min: 0.3 }, { by: "noise", min: 0.4, scale: 0.2 }], blend: 1, falloff: 0.2 },
-  "cave-floor": { mask: [{ by: "slope", max: 25 }], blend: 1, falloff: 0.1 },
+  "barren-ground": { mask: [{ by: "slope", max: 25 }], blend: 1, falloff: 0.1 },
 };
 const sc = (density, scale, lod, impostor, more) => Object.assign({ density, scale, lod, impostor }, more || {});
 const SCATTER = {
@@ -119,7 +123,6 @@ export function defaultEdge(parent, child, childKind) {
   }
   if (childKind === "planned") { const p = LAYER_PLANNED[child.slice(KINDS.planned.length)]; return p ? { kind: "layer", params: copy(p) } : { kind: "base", params: { join: "merge" } }; }
   if (child === "vegetation-moss-patches") return { kind: "layer", params: copy(MOSS) };
-  if (/^rocks-/.test(parent) && child === "rocks-pebbles") return { kind: "base", params: { join: "surface" } }; // rock chain by size: the stone proven small
   if (PART.test(child)) return { kind: "base", params: { join: "part" } };
   if (MERGE.test(child)) return { kind: "base", params: { join: "merge" } };
   return { kind: "scatter", params: copy(SCATTER[child] || sc(0.1, [0.8, 1.2], 60, 0)) };
@@ -133,13 +136,54 @@ export function migrateBlocks(data) {
   if (migrated || !d.version || d.version < 2) d.version = 2;
   return { data: d, migrated };
 }
+/* A new scene's tree, right by construction (DECISIONS.md "Building-block trees: decomposition rules"; rule R6). The spec:
+     { key, setting: "outdoor" | "enclosed", evidence: "picture" | "framing" | "name", source,
+       links:   [{ block, why, kind?, params? }],                      the scene's own blocks (its ground, the things on it, its water)
+       planned: { <id>: { name, note?, parts: [link...] } },           optional: new mixes, each with its parts
+       blocks:  { <block id>: [link...] } }                            optional: the parts of a block that has no tree yet
+   key is the scene's library asset key. An outdoor scene gets the sky dome and the distance fog (blocks.json atmosphere) linked by
+   itself; a link without a kind gets its default (defaultEdge). Returns { data, problems }: data is a copy of the catalogue with
+   the scene added, problems every line the graph checks (checkBlocks) and the decomposition rules (checkRules) give for it. A tree
+   with problems is never written: fix the spec (or the scene's wording in ref_classes.json) and run it again. */
+export function sceneTree(spec, data, lib, mats, rc) {
+  const s = spec && typeof spec === "object" ? spec : {}, d = copy(data || {}), problems = [];
+  d.landscapes = d.landscapes || {}; d.needs = d.needs || {}; d.planned = d.planned || {};
+  if (typeof s.key !== "string" || !s.key) return { data: d, problems: ["new scene: the spec needs a key (the scene's library asset key, <category>-<asset>)"] };
+  if (d.landscapes[s.key]) return { data: d, problems: [`new scene: ${s.key} is a scene already (change its tree in catalog/procedural/blocks.json)`] };
+  const typed = (parent, x) => {
+    const y = { block: x.block, why: x.why }, def = typeof x.block === "string" ? defaultEdge(parent, x.block, childKindOf(x.block)) : null;
+    const kind = x.kind !== undefined ? x.kind : def ? def.kind : undefined, params = x.params !== undefined ? x.params : def && def.kind === kind ? def.params : undefined;
+    if (kind !== undefined) y.kind = kind;
+    if (params !== undefined) y.params = params;
+    return y;
+  };
+  const add = (id, links, what) => {
+    if (!Array.isArray(links) || !links.length) { problems.push(`new scene: ${what} must list one or more links ({ block, why })`); return; }
+    d.needs[id] = (d.needs[id] || []).concat(links.map(x => typed(id, x && typeof x === "object" ? x : {})));
+  };
+  for (const [pid, p] of Object.entries(s.planned || {})) {
+    if (d.planned[pid]) { problems.push(`new scene: the mix planned:${pid} exists already: link it (a block needed in several places is one shared block, rule R5)`); continue; }
+    d.planned[pid] = p && p.note ? { name: p.name, note: p.note } : { name: p && p.name };
+    add(KINDS.planned + pid, p && p.parts, `planned.${pid}.parts`);
+  }
+  for (const [id, links] of Object.entries(s.blocks || {})) {
+    if (d.needs[id]) problems.push(`new scene: ${id} has its blocks already (a block has one tree, shared by every scene that uses it, rule R5)`);
+    else add(id, links, `blocks.${id}`);
+  }
+  const links = Array.isArray(s.links) ? s.links.slice() : [], atm = d.atmosphere || {};
+  if (s.setting === "outdoor") for (const [id, why] of [[atm.sky, "the sky over the scene, seen from everywhere in it"], [atm.fog, "the far distance fades into the air"]]) if (id && !links.some(x => x && x.block === id)) links.push({ block: id, why, kind: "base", params: { join: "part" } });
+  add(s.key, links, "links");
+  d.landscapes[s.key] = { evidence: s.evidence, source: s.source, setting: s.setting };
+  problems.push(...checkBlocks(d, lib, mats).problems, ...checkRules(d, lib, mats, rc));
+  return { data: d, problems };
+}
 /* blocks.json as written: one landscape, planned block or link per line. */
 const compact = v => (Array.isArray(v) ? "[" + v.map(compact).join(", ") + "]" : v && typeof v === "object" ? "{ " + Object.entries(v).map(([k, x]) => JSON.stringify(k) + ": " + compact(x)).join(", ") + " }" : JSON.stringify(v));
 export function formatBlocks(d) {
   const keys = Object.keys(d), out = ["{"];
   keys.forEach((k, i) => {
     const v = d[k], end = i < keys.length - 1 ? "," : "";
-    if (["landscapes", "planned"].includes(k) && v && typeof v === "object") { const e = Object.entries(v); out.push(` ${JSON.stringify(k)}: {`, ...e.map(([id, x], j) => `  ${JSON.stringify(id)}: ${compact(x)}${j < e.length - 1 ? "," : ""}`), ` }${end}`); }
+    if (["landscapes", "planned", "rules", "families"].includes(k) && v && typeof v === "object") { const e = Object.entries(v); out.push(` ${JSON.stringify(k)}: {`, ...e.map(([id, x], j) => `  ${JSON.stringify(id)}: ${compact(x)}${j < e.length - 1 ? "," : ""}`), ` }${end}`); }
     else if (k === "needs" && v && typeof v === "object") { const e = Object.entries(v); out.push(` "needs": {`, ...e.map(([id, l], j) => `  ${JSON.stringify(id)}: [\n` + l.map((x, m) => `   ${compact(x)}${m < l.length - 1 ? "," : ""}`).join("\n") + `\n  ]${j < e.length - 1 ? "," : ""}`), ` }${end}`); }
     else out.push(` ${JSON.stringify(k)}: ${JSON.stringify(v)}${end}`);
   });
@@ -272,7 +316,7 @@ export function tabCopy(g, data) {
   for (const [id, n] of Object.entries(g.nodes)) nodes[id] = n.kind === "planned" ? { kind: "planned", name: n.name, note: n.note } : { kind: n.kind, name: n.name, t: n.t, c: n.c, n: n.n };
   const needs = {};
   for (const [id, l] of Object.entries(g.needs)) needs[id] = l.map(x => ({ block: x.block, why: x.why, kind: x.kind, params: x.params, use: edgeLabel(x) }));
-  return { version: data.version, built_from: "catalog/procedural/blocks.json + library.json + catalog/materials/materials.json", draft: data.draft || "", rule: data.rule || "", landscapes: g.landscapes, nodes, needs };
+  return { version: data.version, built_from: "catalog/procedural/blocks.json + library.json + catalog/materials/materials.json", draft: data.draft || "", rule: data.rule || "", landscapes: g.landscapes, nodes, needs, roles: rolesOf(data), rules: data.rules || {} }; // roles (scene, mix, composite, leaf) and rules: added in version 3, additive
 }
 /* Per landscape: its direct links by kind. */
 const kindCount = (g, k) => { const c = { layer: 0, scatter: 0, base: 0 }; (g.needs[k] || []).forEach(x => { c[x.kind]++; }); return c; };
@@ -294,8 +338,23 @@ function main() {
     } else console.log("building blocks: every link already has a kind");
     data = m.data;
   }
+  const rc = JSON.parse(rd("catalog/procedural/ref_classes.json"));
+  const NS = process.argv.indexOf("--new-scene");
+  if (NS >= 0) { // a new scene's tree: checked first, written only when it keeps every rule
+    const file = process.argv[NS + 1];
+    if (!file || file.startsWith("--")) { console.error("building blocks: --new-scene needs the spec file (see sceneTree in tools/procedural/gen_blocks.mjs)"); process.exit(1); }
+    const spec = JSON.parse(fs.readFileSync(path.resolve(file), "utf8")), r = sceneTree(spec, data, lib, mats, rc);
+    if (r.problems.length) { console.error(`building blocks: the new scene ${spec && spec.key} is refused, ${r.problems.length} problem(s) (nothing written)\n  ` + r.problems.join("\n  ")); process.exit(1); }
+    if (CHECK) { console.log(`building blocks: the new scene ${spec.key} keeps every rule (--check: nothing written)`); return; }
+    fs.writeFileSync(path.join(ROOT, BJ), formatBlocks(r.data));
+    console.log(`building blocks: added the scene ${spec.key} to ${BJ}`);
+    data = r.data;
+  }
   const g = checkBlocks(data, lib, mats);
   if (g.problems.length) { console.error("building blocks: " + g.problems.length + " problem(s)\n  " + g.problems.join("\n  ")); process.exit(1); }
+  // The decomposition rules (block_rules.mjs): nothing is written from a tree that breaks one.
+  const broken = checkRules(data, lib, mats, rc);
+  if (broken.length) { console.error("building blocks: " + broken.length + " broken rule(s) (the rules: blocks.json `rules`; docs/ASSET_STUDIO_GUIDE.md \"Building blocks\")\n  " + broken.join("\n  ")); process.exit(1); }
   const js = "/* Asset Studio building blocks: written by tools/procedural/gen_blocks.mjs from catalog/procedural/blocks.json (with library.json and\n" +
     "   catalog/materials/materials.json). Do not edit by hand: change the catalogue and run the script. */\n" +
     "window.ASBLOCKS = " + JSON.stringify(tabCopy(g, data)) + ";\n";

@@ -1,54 +1,52 @@
-// Packaging step for a published playground (docs/PUBLISHING.md): rewrites the Trunk bootstrap in
-// <folder>/index.html so the engine starts after the loader's logo has dropped in.
+// Packaging step for a folder built outside cargo xtask (docs/PUBLISHING.md; a Trunk game in its own
+// repository runs it as a post_build hook): swaps the Trunk bootstrap in <folder>/index.html for the engine's
+// smooth start, the same text `cargo xtask build` writes (evani_guide::loader::with_smooth_start, one source:
+// tools/evani-guide/loader/evani-start.js). The smooth start downloads with a stall limit and one retry, and
+// shows the reason with a Try again button when a game cannot load or crashes.
 //   node smooth-bootstrap.mjs publish/kart-racer publish/match-3 ...
-// Safe to run twice. Only the inline `import init ... await init(...)` module script changes.
+// Safe to run twice. Only the inline `import init ... TrunkApplicationStarted` module script changes.
 import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const MARK = '// evani-smooth-start';
-for (const dir of process.argv.slice(2)) {
-  const file = dir.replace(/[\/]+$/, '') + '/index.html';
-  const html = fs.readFileSync(file, 'utf8');
-  if (html.includes(MARK)) { console.log(file + ': already done'); continue; }
-  const m = html.match(/import init, \* as bindings from '(\.\/[^']+\.js)';\r?\nconst wasm = await init\(\{ module_or_path: '(\.\/[^']+\.wasm)' \}\);/);
-  if (!m) throw new Error(file + ': the Trunk bootstrap was not found (is it a ship build with relative ./ paths?)');
-  const boot = `import init, * as bindings from '${m[1]}';
-${MARK}
-// Fetch and compile the wasm at once (off the main thread), but start the engine only after the loader's logo
-// has landed: engine start-up on the main thread and GPU used to stall the logo's entrance. Then hold the
-// loader until frames flow again, so it fades to the game and not to an empty canvas. Without the loader's
-// landed and hold (an older loader) the game starts at once, as before.
-const wasmUrl = '${m[2]}';
-const compiled = WebAssembly.compileStreaming(fetch(wasmUrl))
-  .catch(() => fetch(wasmUrl).then((r) => r.arrayBuffer()).then((b) => WebAssembly.compile(b)));
-const loader = window.EvaniLoader;
-const release = loader && loader.landed && loader.hold ? loader.hold() : null;
-if (release) await loader.landed;
-let wasm;
-try {
-  wasm = await init({ module_or_path: await compiled });
-  window.wasmBindings = bindings;
-  dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
-  if (release) {
-    await new Promise((done) => {
-      const began = performance.now();
-      let last = began;
-      let smooth = 0;
-      const step = (t) => {
-        smooth = t - last < 34 ? smooth + 1 : 0;
-        last = t;
-        if ((smooth >= 5 && t - began > 400) || t - began > 4000) done();
-        else requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
-      setTimeout(done, 4500);
-    });
+const here = path.dirname(fileURLToPath(import.meta.url));
+const TEMPLATE = fs.readFileSync(path.join(here, 'evani-guide', 'loader', 'evani-start.js'), 'utf8').replace(/\r\n/g, '\n');
+const IMPORT = "import init, * as bindings from '";
+const INIT = "const wasm = await init({ module_or_path: '";
+const STARTED = 'dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));';
+
+/** The smooth start for the game's script `js` and wasm `wasm` (no boot-group wait). */
+export function smoothBoot(js, wasm) {
+  return TEMPLATE.replace('__EVANI_JS__', js).replace('__EVANI_WASM__', wasm).replace('/*__EVANI_BOOT_WAIT__*/', '').trimEnd();
+}
+
+/** `html` with Trunk's bootstrap swapped for the smooth start; null when it has none. */
+export function withSmoothStart(html) {
+  if (html.includes(MARK)) return html;
+  const src = html.replace(/\r\n/g, '\n');
+  const start = src.indexOf(IMPORT);
+  if (start < 0) return null;
+  const jsEnd = src.indexOf("';\n", start + IMPORT.length);
+  const after = jsEnd + 3;
+  if (jsEnd < 0 || !src.startsWith(INIT, after)) throw new Error('the Trunk bootstrap is not in the form the smooth start knows');
+  const wasmStart = after + INIT.length;
+  const wasmEnd = src.indexOf("' });", wasmStart);
+  const started = src.indexOf(STARTED, wasmEnd);
+  if (wasmEnd < 0 || started < 0) throw new Error('the Trunk bootstrap is not in the form the smooth start knows');
+  const between = src.slice(wasmEnd + 5, started).replace('window.wasmBindings = bindings;', '');
+  if (between.trim()) throw new Error('unexpected text in the Trunk bootstrap; the smooth start would drop it');
+  return src.slice(0, start) + smoothBoot(src.slice(start + IMPORT.length, jsEnd), src.slice(wasmStart, wasmEnd)) + src.slice(started + STARTED.length);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  for (const dir of process.argv.slice(2)) {
+    const file = dir.replace(/[\\/]+$/, '') + '/index.html';
+    const html = fs.readFileSync(file, 'utf8');
+    if (html.includes(MARK)) { console.log(file + ': already done'); continue; }
+    const out = withSmoothStart(html);
+    if (out === null) throw new Error(file + ': the Trunk bootstrap was not found');
+    fs.writeFileSync(file, out);
+    console.log(file + ': bootstrap rewritten (smooth start with retry and reason screens)');
   }
-} finally {
-  if (release) release();
-}`;
-  // keep the rest of the original script (window.wasmBindings / TrunkApplicationStarted are now in boot)
-  const rest = html.slice(m.index + m[0].length).replace(/^\s*\r?\n\s*\r?\n\s*window\.wasmBindings = bindings;\s*\r?\n\s*\r?\n\s*\r?\n\s*dispatchEvent\(new CustomEvent\("TrunkApplicationStarted", \{detail: \{wasm\}\}\)\);\s*\r?\n/, '\n');
-  if (rest === html.slice(m.index + m[0].length)) throw new Error(file + ': unexpected text after the bootstrap');
-  fs.writeFileSync(file, html.slice(0, m.index) + boot + rest);
-  console.log(file + ': bootstrap rewritten');
 }

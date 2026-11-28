@@ -1,0 +1,48 @@
+# The mechanics zone (docs/MECHANICS.md): the small game Evani.commons opens a
+# starter mechanic in ("Load in Evani.dev") and the automatic run plays it in.
+# Kept outside the engine's workspace, the way the procedural proof field is:
+# it is a dev scene, never a game. The engine crates are path dependencies of
+# this checkout.
+#
+#   cargo run -p evani-mechanics-zone --features evani-mechanics/explore
+#   (in apps/mechanics-zone) trunk build --release --features evani-mechanics/explore --public-url ./ --dist <dist>
+
+[workspace]
+resolver = "3"
+members = ["apps/mechanics-zone"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+license = "MIT"
+publish = false
+
+# The engine's exact pins, so Cargo unifies them.
+[workspace.dependencies]
+wasm-bindgen = "=0.2.129"
+web-sys = "=0.3.106"
+js-sys = "=0.3.106"
+evani-core = { path = "../../crates/evani-core" }
+evani-render = { path = "../../crates/evani-render" }
+evani-mechanics = { path = "../../crates/evani-mechanics" }
+evani-look-basic = { path = "../../looks/evani-look-basic" }
+# Dev only (the app's `live` feature): the live control API.
+evani-live = { path = "../../crates/evani-live", default-features = false }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.dev.package."*"]
+opt-level = 1

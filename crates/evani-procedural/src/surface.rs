@@ -310,6 +310,8 @@ pub mod presets {
     pub const GROUND_SOIL_ASH_VOLCANIC: Surface = Surface::hex("090002c91c1c1e3a3a3e58585cf203590024404d0000006b0000000000000000", 0.949, 0.0);
     /// `bark.oak`
     pub const BARK_OAK: Surface = Surface::hex("050001cd5a52481e1a168a8a70e6cc1f2fb60000000000600000000000000000", 0.902, 0.0);
+    /// `bark.pine` (Evani.commons column 96, the pine bark slab)
+    pub const BARK_PINE: Surface = Surface::hex("050101cd8a4e302a1a12a86a48e6b3241a491a00000000a10000000000000000", 0.902, 0.0);
     /// `glass.window.clear`
     pub const GLASS_WINDOW_CLEAR: Surface = Surface::hex("1800011de4f0f83a3c400000001a000d218000000000004c0000000000000000", 0.05, 0.0);
     /// `metal.aluminium`
@@ -320,6 +322,8 @@ pub mod presets {
     pub const GLOW_LAMP_WARM: Surface = Surface::hex("1d000104ffb060ffffff000000400d0d001a0000000000170000000000000000", 0.5, 0.0);
     /// `brick.red.common` (Asset Studio column 37, the townhouses' brick)
     pub const BRICK_RED_COMMON: Surface = Surface::hex("070003dda85a42b8b2a48a4a382f0c2a80d99999000000d60000000000000000", 0.851, 0.0);
+    /// `concrete.block` (the masonry recipe; Asset Studio column 14)
+    pub const CONCRETE_BLOCK: Surface = Surface::hex("070103dd8c8c8a7a7a787e7e7c5b2a2a1af24d80000000010000000000000000", 0.949, 0.0);
     /// `leaf.oak`
     /// Jersey knit (a heather of two greys): the NPC line-up's cotton.
     pub const CLOTH_KNIT_JERSEY: Surface = Surface::hex("0a02079f686a74a8aab48a3a2a2c26cc26e60000000000db0000000000000000", 0.902, 0.0);

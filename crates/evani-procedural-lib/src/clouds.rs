@@ -392,6 +392,74 @@ pub fn cumulus(w: f32, h: f32, tower: f32, s: u32) -> Cumulus {
     c
 }
 
+/// The voxel style's heap (Asset Studio column 84, round 4; its locked
+/// reference is a stack of round voxel domes on a broad, flat-bottomed
+/// skirt): a big crown dome over a second one, smaller balls round them,
+/// a ring of middle domes, and the skirt, a wide, low oval of half-buried
+/// domes whose flat underside is the base. Every lobe is a plain sphere (no
+/// billows, no vapour, no wisps), so on the voxel grid each dome reads as
+/// a ball of stepped rings. Same frame as [`cumulus`]: centred on x = z = 0,
+/// the long side along x, the front towards +z; the crown's top about
+/// `tower` widths over the base `h`.
+pub fn domes(w: f32, h: f32, tower: f32, s: u32) -> Cumulus {
+    let t = tower / 0.6;
+    let mut lobes: Vec<Lobe> = Vec::new();
+    let mut k = 0u32;
+    // (across, up over the base, depth, radius), fractions of w; each a
+    // little moved and resized by the seed.
+    let mut add = |x: f32, y: f32, z: f32, r: f32| {
+        let jx = sh::range(s, 300 + k, 0, -0.012, 0.012);
+        let jz = sh::range(s, 300 + k, 1, -0.012, 0.012);
+        let jr = sh::range(s, 300 + k, 2, 0.93, 1.07);
+        k += 1;
+        lobes.push([(x + jx) * w, h + y * w, (z + jz) * w, r * jr * w]);
+    };
+    // The crown and the dome under it, a little left of the middle.
+    add(-0.06, 0.43 * t, -0.04, 0.17);
+    add(-0.03, 0.27 * t, 0.04, 0.14);
+    // Balls round them: one each side, smaller ones behind.
+    add(-0.32, 0.17 * t, 0.06, 0.09);
+    add(0.24, 0.18 * t, 0.04, 0.095);
+    add(-0.2, 0.26 * t, -0.06, 0.075);
+    add(0.13, 0.24 * t, -0.02, 0.07);
+    add(0.1, 0.33 * t, -0.1, 0.08);
+    // The middle tier: smaller domes on the skirt, so the crown and the
+    // side balls stand out over them.
+    add(-0.16, 0.13 * t, 0.1, 0.08);
+    add(0.05, 0.12 * t, 0.15, 0.08);
+    add(0.17, 0.11 * t, 0.12, 0.075);
+    add(-0.08, 0.15 * t, 0.0, 0.1);
+    add(0.31, 0.09 * t, -0.04, 0.07);
+    add(-0.27, 0.09 * t, -0.05, 0.07);
+    add(0.0, 0.12 * t, -0.14, 0.09);
+    // The skirt: a broad, low oval of small half-buried domes in three
+    // rings (the outer ones cut flat at the base) round a low middle.
+    for (q, n, r, y) in [(1.0f32, 26u32, 0.055f32, 0.035f32), (0.72, 18, 0.065, 0.06), (0.42, 10, 0.075, 0.08)] {
+        let off = sh::range(s, 400 + n, 3, 0.0, std::f32::consts::TAU);
+        for i in 0..n {
+            let a = off + i as f32 * std::f32::consts::TAU / n as f32;
+            add(0.48 * q * a.cos(), y, 0.28 * q * a.sin(), r);
+        }
+    }
+    add(0.0, 0.07, 0.0, 0.12);
+    // A flat plate under it all: spheres sunk under the base so only a low
+    // lens of each (0.04 of the width) rises over it, filling the gaps
+    // between the skirt's domes, so the underside is one flat oval.
+    for i in 0..7 {
+        for j in 0..3 {
+            let (x, z) = (-0.4 + i as f32 * 0.4 / 3.0, -0.12 + j as f32 * 0.12);
+            if (x / 0.48).powi(2) + (z / 0.28).powi(2) < 0.85 {
+                add(x, -0.08, z, 0.12);
+            }
+        }
+    }
+    Cumulus {
+        lobes,
+        vapour: Vec::new(),
+        wisps: Vec::new(),
+    }
+}
+
 fn smooth(a: f32, b: f32, x: f32) -> f32 {
     let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
@@ -414,8 +482,9 @@ const LIGHT_DIMS: [u32; 3] = [96, 64, 48];
 /// Records before the lobes in each pass's `data`: the box's low corner
 /// and the lobe count, its high corner and the width, the colour and the
 /// base height, the dense, vapour and wisp lobes' counts (in that order
-/// after the header).
-const HEADER: usize = 4;
+/// after the header), and the styles' record: the voxel edge (cloud
+/// widths; 0 the soft volume), the field's cover and its clouds' size.
+const HEADER: usize = 5;
 
 /// The shared WGSL: hashes and the cloud's box.
 const COMMON_WGSL: &str = "
@@ -509,20 +578,20 @@ fn pass_main(id: vec3<u32>) -> vec4<f32> {
     // narrower again, crisper creases).
     let k = 0.007 * w;
     for (var i = 0u; i < nd; i++) {
-        let l = data[4u + i];
+        let l = data[5u + i];
         let di = length(p - l.xyz) - l.w;
         let h = clamp(0.5 + 0.5 * (di - d) / k, 0.0, 1.0);
         d = mix(di, d, h) - k * h * (1.0 - h);
     }
     any_d = d;
     for (var i = nd; i < nd + nv; i++) {
-        let l = data[4u + i];
+        let l = data[5u + i];
         let q = (p - l.xyz) / (l.w * vec3<f32>(1.3, 0.95, 1.1));
         vap = max(vap, 1.0 - dot(q, q));
         any_d = min(any_d, length(p - l.xyz) - l.w * 1.3);
     }
     for (var i = nd + nv; i < nd + nv + nw; i++) {
-        let l = data[4u + i];
+        let l = data[5u + i];
         let q = (p - l.xyz) / (l.w * vec3<f32>(1.15, 0.9, 1.0));
         wisp = max(wisp, 1.0 - dot(q, q));
         any_d = min(any_d, length(p - l.xyz) - l.w * 1.15);
@@ -643,6 +712,7 @@ fn cd_density(p: vec3<f32>, detail: f32) -> vec3<f32> {
 }
 fn pass_main(uv: vec2<f32>, px: vec2<f32>) -> vec4<f32> {
     if (data[0].w < 0.5) { return vec4<f32>(0.0); }
+    if (data[4].x > 0.0) { return vx_main(uv, px); }
     let bmin = data[0].xyz;
     let bmax = data[1].xyz;
     let w = max(data[1].w, 1e-3);
@@ -761,6 +831,292 @@ fn pass_main(uv: vec2<f32>, px: vec2<f32>) -> vec4<f32> {
 }
 ";
 
+/// The voxel style (Asset Studio column 84, `voxel` over 0): the heap built
+/// of cubes on one world grid, walked cell by cell along each ray (a grid
+/// walk, so every cube has crisp faces), and a field of smaller voxel
+/// cumulus round it (`field` over 0) on the same flat base, out to the
+/// horizon. Round 4 (its locked reference: round voxel domes of stepped
+/// rings on a flat grey underside): the heap is [`domes`], a cube is whole
+/// where its centre is inside a dome (no see-through cubes, no billow
+/// noise), and its faces are lit as their dome is round: each face's light
+/// leans from its own turn towards its dome's (`vround`), so a dome reads as
+/// a lit ball with stepped rings; the domes above shade the ones below with a
+/// soft shadow (`vpen`), creases between domes are darker (`vao`), the sky
+/// light is cool (`vshade`); the flat underside takes no sun, only the sky
+/// from the side and the ground's bounce (`vunder`). The field's clouds are
+/// small heaps of the same kind (a crown, two shoulders and a ring of low
+/// domes), lit the same way, laid out by the seed. Far clouds pale into the
+/// air; far cubes grow in steps of two so each stays about a pixel or more.
+const VOXEL_WGSL: &str = "
+struct VxOut { c: vec3<f32>, tr: f32, t: f32 };
+fn vx_sun() -> vec3<f32> { return normalize(frame.sun.xyz + vec3<f32>(0.0, 1e-4, 0.0)); }
+fn vx_inv(rd: vec3<f32>) -> vec3<f32> { return 1.0 / select(rd, vec3<f32>(1e-6), abs(rd) < vec3<f32>(1e-6)); }
+fn vx_step(rd: vec3<f32>) -> vec3<f32> { return select(vec3<f32>(-1.0), vec3<f32>(1.0), rd >= vec3<f32>(0.0)); }
+// The heap's signed distance at p (cloud widths): the domes' baked union,
+// and past the box the distance to it.
+fn vx_sd(p: vec3<f32>) -> f32 {
+    let q = clamp(p, data[0].xyz, data[1].xyz);
+    let s = textureSampleLevel(shape, samp, cl_box_uvw(q), 0.0).r;
+    return s + length(p - q) / max(data[1].w, 1e-3);
+}
+// The domes' own roundness at p (their distance's slope).
+fn vx_nrm(p: vec3<f32>, e: f32) -> vec3<f32> {
+    let x = vec3<f32>(e, 0.0, 0.0);
+    let y = vec3<f32>(0.0, e, 0.0);
+    let z = vec3<f32>(0.0, 0.0, e);
+    let g = vec3<f32>(vx_sd(p + x) - vx_sd(p - x), vx_sd(p + y) - vx_sd(p - y), vx_sd(p + z) - vx_sd(p - z));
+    return normalize(g + vec3<f32>(0.0, 1e-6, 0.0));
+}
+// The sun's light left at p after the domes towards it (a soft shadow).
+fn vx_soft(p: vec3<f32>, w: f32, cs: f32) -> f32 {
+    let l = vx_sun();
+    var sh = 1.0;
+    var tt = 1.5 * cs;
+    for (var k = 0; k < 18; k++) {
+        let d = vx_sd(p + l * tt) * w;
+        sh = min(sh, clamp(param_vpen() * d / tt, 0.0, 1.0));
+        if (sh < 0.02 || tt > 0.9 * w) { break; }
+        tt += clamp(d, cs, 0.1 * w);
+    }
+    return sh;
+}
+// How open p is along its dome's normal (the creases between domes shade).
+fn vx_occ(p: vec3<f32>, sn: vec3<f32>, w: f32) -> f32 {
+    var occ = 0.0;
+    var sc = 1.0;
+    for (var k = 1; k <= 4; k++) {
+        let hh = f32(k) * 0.028 * w;
+        let d = vx_sd(p + sn * hh) * w;
+        occ += clamp((hh - d) / hh, 0.0, 1.0) * sc;
+        sc *= 0.6;
+    }
+    return clamp(1.0 - param_vao() * occ / 2.18, 0.0, 1.0);
+}
+// One cube face: n its normal, nn the normal it is lit by (leaning to its
+// dome's), hp where the ray met it, ctr the cube's centre, cs the cube's
+// edge, sv the sun's light left there, ao how open it is, under 1 on the
+// flat underside, t its distance.
+fn vx_shade(n: vec3<f32>, nn: vec3<f32>, hp: vec3<f32>, ctr: vec3<f32>, cs: f32, sv: f32, ao: f32, under: f32, t: f32) -> vec3<f32> {
+    let l = vx_sun();
+    let sunc = frame.sun_color.rgb * frame.sun.w * param_sun();
+    let sky = frame.ambient.rgb * param_sky();
+    let lam = clamp(dot(nn, l) * param_vlam() + (1.0 - param_vlam()), 0.0, 1.0);
+    let up = nn.y * 0.5 + 0.5;
+    let amb = sky * param_vshade() * mix(0.75, 1.1, up) * ao + sky * param_ground() * (1.0 - up);
+    let low = sky * param_vshade() * param_vunder() + sky * param_ground();
+    let a = mix(amb, low, under);
+    let f = fract(hp / cs);
+    let e3 = min(f, vec3<f32>(1.0) - f);
+    let an = abs(n);
+    let e = min(select(e3.x, 1.0, an.x > 0.5), min(select(e3.y, 1.0, an.y > 0.5), select(e3.z, 1.0, an.z > 0.5)));
+    let edge = mix(mix(1.0 - param_vedge(), 1.0, smoothstep(0.0, 0.2, e)), 1.0, under);
+    let jit = 1.0 + (cl_hash(vec3<i32>(floor(ctr / cs))) - 0.5) * param_vjit() * (1.0 - under);
+    let lit = data[2].rgb * (sunc * lam * sv * (1.0 - under) + a) * edge * jit;
+    // The air between: far cubes pale towards the sky low down.
+    let air = 1.0 - exp(-t / param_vhaze());
+    return mix(lit, frame.background.rgb, air);
+}
+// The big heap: a grid walk through its box; the first cube inside a dome
+// is drawn whole.
+fn vx_heap(ro: vec3<f32>, rd: vec3<f32>, tlim: f32) -> VxOut {
+    var o = VxOut(vec3<f32>(0.0), 1.0, 1e9);
+    let w = max(data[1].w, 1e-3);
+    let inv = vx_inv(rd);
+    let ta = (data[0].xyz - ro) * inv;
+    let tb = (data[1].xyz - ro) * inv;
+    let tn = min(ta, tb);
+    let tf = max(ta, tb);
+    var t = max(max(max(tn.x, tn.y), tn.z), 0.0);
+    let t1 = min(min(min(tf.x, tf.y), tf.z), tlim);
+    if (t1 <= t) { return o; }
+    let cs = data[4].x * w;
+    let base = data[2].w;
+    let st = vx_step(rd);
+    let dl = abs(cs * inv);
+    var c = floor((ro + rd * (t + 1e-3 * cs)) / cs);
+    var tm = ((c + max(st, vec3<f32>(0.0))) * cs - ro) * inv;
+    var n = vec3<f32>(0.0, -st.y, 0.0);
+    if (tn.x >= tn.y && tn.x >= tn.z) { n = vec3<f32>(-st.x, 0.0, 0.0); } else if (tn.z >= tn.y) { n = vec3<f32>(0.0, 0.0, -st.z); }
+    let steps = i32(param_steps());
+    for (var i = 0; i < steps; i++) {
+        if (t >= t1) { break; }
+        let ctr = (c + 0.5) * cs;
+        let d = vx_sd(ctr);
+        if (d < 0.0 && ctr.y > base) {
+            let under = select(0.0, 1.0, n.y < -0.5 && ctr.y - base < cs);
+            let sn = vx_nrm(ctr, 0.012 * w);
+            let nn = normalize(mix(n, sn, param_vround()));
+            let sh = vx_soft(ctr + sn * (1.2 * cs), w, cs);
+            let sv = 1.0 - (1.0 - sh) * min(param_vshadow(), 1.0);
+            let ao = vx_occ(ctr, sn, w);
+            o.c = vx_shade(n, nn, ro + rd * t, ctr, cs, sv, ao, under, t);
+            o.tr = 0.0;
+            o.t = t;
+            break;
+        }
+        // Empty air: jump by the distance to the domes, less two cubes.
+        let jump = d * w - 2.0 * cs;
+        if (jump > cs) {
+            t += jump;
+            c = floor((ro + rd * t) / cs);
+            tm = ((c + max(st, vec3<f32>(0.0))) * cs - ro) * inv;
+            continue;
+        }
+        if (tm.x < tm.y && tm.x < tm.z) {
+            t = tm.x; c.x += st.x; tm.x += dl.x; n = vec3<f32>(-st.x, 0.0, 0.0);
+        } else if (tm.y < tm.z) {
+            t = tm.y; c.y += st.y; tm.y += dl.y; n = vec3<f32>(0.0, -st.y, 0.0);
+        } else {
+            t = tm.z; c.z += st.z; tm.z += dl.z; n = vec3<f32>(0.0, 0.0, -st.z);
+        }
+    }
+    return o;
+}
+// A small cumulus of the field, the heap's kind: a crown a little off the
+// middle, two shoulders and a ring of low domes, cut flat at the base. cc:
+// its centre on the base; r: its half width; hg: its height.
+fn vx_puff(p: vec3<f32>, cc: vec3<f32>, r: f32, hg: f32, sd: f32) -> f32 {
+    let rc = r * mix(0.36, 0.46, fract(sd * 13.1));
+    let cx = cc.x + (fract(sd * 7.7) - 0.5) * 0.3 * r;
+    var d = length(p - vec3<f32>(cx, cc.y + hg - rc, cc.z + (fract(sd * 3.3) - 0.5) * 0.2 * r)) - rc;
+    for (var i = 0; i < 2; i++) {
+        let fi = f32(i);
+        let rs = r * mix(0.24, 0.34, fract(sd * 5.1 + fi * 0.37));
+        let q = vec3<f32>(cx + (fi * 2.0 - 1.0) * r * mix(0.34, 0.46, fract(sd * 9.3 + fi * 0.61)), cc.y + max(hg * 0.55 - rs * 0.4, rs * 0.4), cc.z + (fract(sd * 2.9 + fi * 0.53) - 0.5) * 0.3 * r);
+        d = min(d, length(p - q) - rs);
+    }
+    for (var i = 0; i < 6; i++) {
+        let fi = f32(i);
+        let a = fi * 1.0472 + sd * 6.283;
+        let rr = r * mix(0.24, 0.3, fract(sd * 4.3 + fi * 0.29));
+        d = min(d, length(p - vec3<f32>(cc.x + cos(a) * r * 0.66, cc.y + rr * 0.35, cc.z + sin(a) * r * 0.5)) - rr);
+    }
+    let nz = textureSampleLevel(noise, samp_wrap, p / (r * 0.9) + vec3<f32>(sd), 0.0);
+    d += (0.5 - nz.g) * 0.04 * r;
+    return max(d, cc.y - p.y);
+}
+fn vx_field(ro: vec3<f32>, rd: vec3<f32>, tlim: f32, pxa: f32) -> VxOut {
+    var o = VxOut(vec3<f32>(0.0), 1.0, 1e9);
+    let cover = data[4].y;
+    if (cover <= 0.0 || abs(rd.y) < 1e-5) { return o; }
+    let base = data[2].w;
+    let u = max(base, 20.0) * data[4].z;
+    let sp = 3.2 * u;
+    let top = base + 0.75 * sp;
+    let ya = (base - ro.y) / rd.y;
+    let yb = (top - ro.y) / rd.y;
+    var t = max(min(ya, yb), 0.0);
+    let t1 = min(min(max(ya, yb), tlim), param_vreach() * u);
+    if (t1 <= t) { return o; }
+    let l = vx_sun();
+    let w = max(data[1].w, 1e-3);
+    let cs0 = data[4].x * w;
+    let s2 = select(vec2<f32>(-1.0), vec2<f32>(1.0), rd.xz >= vec2<f32>(0.0));
+    let i2 = 1.0 / select(rd.xz, vec2<f32>(1e-6), abs(rd.xz) < vec2<f32>(1e-6));
+    var g = floor((ro.xz + rd.xz * t) / sp);
+    var tm = ((g + max(s2, vec2<f32>(0.0))) * sp - ro.xz) * i2;
+    let dl = abs(sp * i2);
+    // The heap's own ground: no field cloud there.
+    let hlo = data[0].xz - vec2<f32>(0.4 * sp);
+    let hhi = data[1].xz + vec2<f32>(0.4 * sp);
+    let seed = i32(data[4].w);
+    for (var k = 0; k < 160; k++) {
+        if (t >= t1 || o.tr < 0.01) { break; }
+        let tn = min(min(tm.x, tm.y), t1);
+        let gi = vec3<i32>(i32(g.x), 911 + seed, i32(g.y));
+        let sc = (g + 0.5) * sp;
+        let near = length(sc - ro.xz) < 1.2 * sp;
+        let inheap = all(sc > hlo) && all(sc < hhi);
+        if (cl_hash(gi) < cover && !near && !inheap) {
+            let sd = cl_hash(gi + vec3<i32>(3, 5, 7));
+            // Mostly middling heaps, a few broad ones; about as tall as
+            // they are wide at the base, widest at the flat base.
+            let rs = cl_hash(gi + vec3<i32>(11, 13, 17));
+            let r = sp * mix(0.14, 0.4, rs * rs);
+            let hg = r * mix(0.8, 1.2, cl_hash(gi + vec3<i32>(19, 23, 29)));
+            let jx = (cl_hash(gi + vec3<i32>(31, 37, 41)) - 0.5) * (sp - 2.0 * r);
+            let jz = (cl_hash(gi + vec3<i32>(43, 47, 53)) - 0.5) * (sp - 2.0 * r);
+            let cc = vec3<f32>(sc.x + jx, base, sc.y + jz);
+            let bmin = vec3<f32>(cc.x - 1.04 * r, base, cc.z - 1.04 * r);
+            let bmax = vec3<f32>(cc.x + 1.04 * r, base + hg * 1.1, cc.z + 1.04 * r);
+            let inv = vx_inv(rd);
+            let ta = (bmin - ro) * inv;
+            let tb = (bmax - ro) * inv;
+            let bn = min(ta, tb);
+            let bf = max(ta, tb);
+            var u0 = max(max(max(bn.x, bn.y), bn.z), t);
+            let u1 = min(min(min(bf.x, bf.y), bf.z), tn);
+            if (u1 > u0) {
+                // Cubes about a pixel or more: far ones grow in steps of two.
+                let cs = cs0 * exp2(max(floor(log2(max(u0 * pxa * 1.2 / cs0, 1.0))), 0.0));
+                let st = vx_step(rd);
+                let cdl = abs(cs * inv);
+                var c = floor((ro + rd * (u0 + 1e-3 * cs)) / cs);
+                var cm = ((c + max(st, vec3<f32>(0.0))) * cs - ro) * inv;
+                var n = vec3<f32>(0.0, -st.y, 0.0);
+                if (bn.x >= bn.y && bn.x >= bn.z) { n = vec3<f32>(-st.x, 0.0, 0.0); } else if (bn.z >= bn.y) { n = vec3<f32>(0.0, 0.0, -st.z); }
+                for (var j = 0; j < 128; j++) {
+                    if (u0 >= u1) { break; }
+                    let ctr = (c + 0.5) * cs;
+                    let dd = vx_puff(ctr, cc, r, hg, sd);
+                    if (dd < 0.0) {
+                        let e = max(0.7 * cs, 0.02 * r);
+                        let ex = vec3<f32>(e, 0.0, 0.0);
+                        let ey = vec3<f32>(0.0, e, 0.0);
+                        let ez = vec3<f32>(0.0, 0.0, e);
+                        let gr = vec3<f32>(
+                            vx_puff(ctr + ex, cc, r, hg, sd) - vx_puff(ctr - ex, cc, r, hg, sd),
+                            vx_puff(ctr + ey, cc, r, hg, sd) - vx_puff(ctr - ey, cc, r, hg, sd),
+                            vx_puff(ctr + ez, cc, r, hg, sd) - vx_puff(ctr - ez, cc, r, hg, sd));
+                        let sn = normalize(gr + vec3<f32>(0.0, 1e-6, 0.0));
+                        let nn = normalize(mix(n, sn, param_vround()));
+                        let under = select(0.0, 1.0, n.y < -0.5 && ctr.y - base < cs);
+                        // The sun: two probes towards it from just outside.
+                        let p0 = ctr + sn * cs;
+                        let q1 = vx_puff(p0 + l * (0.22 * r), cc, r, hg, sd);
+                        let q2 = vx_puff(p0 + l * (0.55 * r), cc, r, hg, sd);
+                        let sh = clamp(min(q1 / (0.1 * r), q2 / (0.2 * r)), 0.0, 1.0);
+                        let sv = 1.0 - (1.0 - sh) * min(param_vshadow(), 1.0);
+                        let qo = vx_puff(ctr + sn * (0.2 * r), cc, r, hg, sd);
+                        let ao = clamp(1.0 - param_vao() * 0.6 * clamp((0.2 * r - qo) / (0.2 * r), 0.0, 1.0), 0.0, 1.0);
+                        o.c = vx_shade(n, nn, ro + rd * u0, ctr, cs, sv, ao, under, u0);
+                        o.tr = 0.0;
+                        o.t = u0;
+                        break;
+                    }
+                    if (cm.x < cm.y && cm.x < cm.z) {
+                        u0 = cm.x; c.x += st.x; cm.x += cdl.x; n = vec3<f32>(-st.x, 0.0, 0.0);
+                    } else if (cm.y < cm.z) {
+                        u0 = cm.y; c.y += st.y; cm.y += cdl.y; n = vec3<f32>(0.0, -st.y, 0.0);
+                    } else {
+                        u0 = cm.z; c.z += st.z; cm.z += cdl.z; n = vec3<f32>(0.0, 0.0, -st.z);
+                    }
+                }
+            }
+        }
+        t = tn;
+        if (tm.x < tm.y) { g.x += s2.x; tm.x += dl.x; } else { g.y += s2.y; tm.y += dl.y; }
+    }
+    return o;
+}
+fn vx_main(uv: vec2<f32>, px: vec2<f32>) -> vec4<f32> {
+    let ro = frame.camera.xyz;
+    let rd = view_ray(uv);
+    var tlim = 1e9;
+    let dz = textureLoad(depth, vec2<i32>(px), 0);
+    if (dz > 0.0) { tlim = length(world_at(uv, dz) - ro); }
+    let pxa = length(view_ray(uv + vec2<f32>(frame.size.z, 0.0)) - rd);
+    let h = vx_heap(ro, rd, tlim);
+    let f = vx_field(ro, rd, tlim, pxa);
+    // Whichever is met first lies in front.
+    var c = h.c + h.tr * f.c;
+    if (f.t < h.t) { c = f.c + f.tr * h.c; }
+    let alpha = 1.0 - h.tr * f.tr;
+    if (alpha <= 1e-4) { return vec4<f32>(0.0); }
+    return vec4<f32>(c / alpha, alpha);
+}
+";
+
 /// Each placed cloud's position, yaw and scale.
 type Placed = Vec<([f32; 3], f32, f32)>;
 
@@ -829,7 +1185,7 @@ impl EngineModule for CloudVolume {
         )?;
         game_pass::add(
             ctx,
-            GamePass::fullscreen(DRAW_PASS, format!("{COMMON_WGSL}{DRAW_WGSL}"))
+            GamePass::fullscreen(DRAW_PASS, format!("{COMMON_WGSL}{DRAW_WGSL}{VOXEL_WGSL}"))
                 .at(Stage::AfterOpaque)
                 .reads("shape", SHAPE)
                 .reads("light", LIGHT)
@@ -930,6 +1286,50 @@ impl EngineModule for CloudVolume {
                 )
                 .param(
                     PassParam::f32("steps", 480.0, 16.0, 640.0).describe("Most steps per pixel"),
+                )
+                .param(
+                    PassParam::f32("vround", 0.45, 0.0, 1.0)
+                        .describe("Voxel style: how much each cube face is lit as its dome is round (0: by its own turn alone; 1: a smooth ball)"),
+                )
+                .param(
+                    PassParam::f32("vpen", 5.0, 1.0, 30.0)
+                        .describe("Voxel style: how sharp the shadows the upper domes cast on the lower ones are"),
+                )
+                .param(
+                    PassParam::f32("vao", 0.7, 0.0, 1.5)
+                        .describe("Voxel style: how much darker the creases between domes are"),
+                )
+                .param(
+                    PassParam::f32("vunder", 0.15, 0.0, 1.5)
+                        .describe("Voxel style: the sky's light on the flat underside (times the sky's)"),
+                )
+                .param(
+                    PassParam::color("vshade", [0.86, 0.92, 1.0])
+                        .describe("Voxel style: the tint of the sky's light in the shade (cool)"),
+                )
+                .param(
+                    PassParam::f32("vedge", 0.06, 0.0, 0.5)
+                        .describe("Voxel style: how much darker each cube's rim is (the cubes read as cubes)"),
+                )
+                .param(
+                    PassParam::f32("vjit", 0.0, 0.0, 0.4)
+                        .describe("Voxel style: how much each cube's brightness is its own"),
+                )
+                .param(
+                    PassParam::f32("vlam", 0.5, 0.0, 1.0)
+                        .describe("Voxel style: how much a face's turn to the sun lights it (0: every face alike)"),
+                )
+                .param(
+                    PassParam::f32("vshadow", 0.5, 0.0, 3.0)
+                        .describe("Voxel style: how much the heap's depth sunward shades its cubes"),
+                )
+                .param(
+                    PassParam::f32("vhaze", 30000.0, 1000.0, 200000.0)
+                        .describe("Voxel style: the air's distance (m) that pales far clouds into the low sky"),
+                )
+                .param(
+                    PassParam::f32("vreach", 160.0, 10.0, 400.0)
+                        .describe("Voxel style: how far the field of clouds reaches (times its base height)"),
                 ),
         )?;
         self.ready = true;
@@ -1007,14 +1407,23 @@ impl CloudVolume {
         // reads them in that order by the counts in the fourth record).
         let mut kinds: [Vec<Lobe>; 3] = Default::default();
         let (mut w, mut base, mut color) = (1.0f32, f32::MAX, [0.95, 0.947, 0.942]);
+        let mut style = [0.0f32; 4];
         if let (Some(registry), Some(reg)) = (
             world.try_res::<Registry>(),
             world.try_res::<ParamRegistry>(),
         ) && registry.is_on(&reg, FEATURE)
             && let Some((v, seed)) = registry.values(&reg, FEATURE)
         {
-            let local = cumulus(v.f("size"), v.f("height"), v.f("tower"), seed as u32);
+            // The voxel style builds its heap of round domes (`domes`); the
+            // soft volume keeps the cumulus.
+            let local = if v.f("voxel") > 0.0 {
+                domes(v.f("size"), v.f("height"), v.f("tower"), seed as u32)
+            } else {
+                cumulus(v.f("size"), v.f("height"), v.f("tower"), seed as u32)
+            };
             color = v.color("color");
+            // The seed also lays out the voxel field's clouds.
+            style = [v.f("voxel"), v.f("field"), v.f("field_size"), (seed % 997) as f32];
             for &(at, yaw, scale) in placed {
                 let (sy, cy) = yaw.sin_cos();
                 w = w.max(v.f("size") * scale);
@@ -1062,6 +1471,7 @@ impl CloudVolume {
         d.push([hi[0] + m, hi[1] + m, hi[2] + m, w]);
         d.push([color[0], color[1], color[2], base]);
         d.push([counts[0] as f32, counts[1] as f32, counts[2] as f32, 0.0]);
+        d.push(style);
         for (ls, &c) in kinds.iter().zip(&counts) {
             d.extend_from_slice(&ls[..c]);
         }
@@ -1120,6 +1530,32 @@ mod tests {
             c.wisps.iter().any(|l| l[0].abs() > reach),
             "curls past the ends"
         );
+    }
+
+    /// The voxel style's heap: seeded, a few dozen plain domes standing on
+    /// the base, its crown about `tower` widths over it, and a skirt much
+    /// wider than it is deep or tall.
+    #[test]
+    fn the_voxel_heap_is_round_domes_on_a_wide_flat_skirt() {
+        let c = domes(8.0, 6.0, 0.6, 3);
+        assert_eq!(c, domes(8.0, 6.0, 0.6, 3), "deterministic");
+        assert_ne!(c, domes(8.0, 6.0, 0.6, 4), "the seed changes it");
+        assert!(c.vapour.is_empty() && c.wisps.is_empty());
+        assert!((40..120).contains(&c.lobes.len()), "{} domes", c.lobes.len());
+        assert!(c.lobes.iter().all(|l| l[1] + l[3] > 6.0 && l[3] > 0.0), "every dome rises over the base");
+        assert!(c.lobes.iter().all(|l| l[1] - l[3] > 6.0 - 0.21 * 8.0), "nothing far under the base");
+        let top = c.lobes.iter().map(|l| l[1] + l[3]).fold(f32::MIN, f32::max);
+        assert!((top - 6.0 - 0.6 * 8.0).abs() < 0.06 * 8.0, "crown top {top}");
+        let span = |k: usize| {
+            let lo = c.lobes.iter().map(|l| l[k] - l[3]).fold(f32::MAX, f32::min);
+            let hi = c.lobes.iter().map(|l| l[k] + l[3]).fold(f32::MIN, f32::max);
+            hi - lo
+        };
+        assert!(span(0) > 1.4 * span(2) && span(0) > 0.95 * 8.0,"wide skirt: {} by {}", span(0), span(2));
+        // The tower scales the upper domes, not the skirt.
+        let low = domes(8.0, 6.0, 0.3, 3);
+        let top_low = low.lobes.iter().map(|l| l[1] + l[3]).fold(f32::MIN, f32::max);
+        assert!(top_low < top - 1.0, "{top_low} vs {top}");
     }
 
     /// The gate for game passes: the four cloud passes are accepted and

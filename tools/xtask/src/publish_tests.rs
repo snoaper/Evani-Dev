@@ -174,7 +174,9 @@ fn package_html_puts_the_loader_first_and_the_smooth_start_in() {
     assert!(loader_first(&out).is_ok());
     assert!(out.contains(SMOOTH_MARK));
     assert!(out.contains("const wasmUrl = './evani-t-abc_bg.wasm';"));
-    assert!(out.contains("import init, * as bindings from './evani-t-abc.js';"));
+    // The game's script comes by dynamic import (a failed static import ran nothing at all).
+    assert!(out.contains("const jsUrl = './evani-t-abc.js';"));
+    assert!(!out.contains("import init, * as bindings from './"));
     assert!(!out.contains("const wasm = await init({ module_or_path: './"));
     // As the hand-made packages: the bootstrap ends, then a blank line, then </script>.
     assert!(out.contains("  if (release) release();\n}\n\n</script>"));
@@ -232,6 +234,8 @@ fn local_refs_finds_page_files_only() {
         + "<a href=\"https://evani.app\">x</a><img src=\"data:,\"><a href=\"#top\"></a><style>b{background:url(img/bg.png)}</style>";
     let refs = local_refs(&html);
     assert_eq!(refs, ["evani-loader.js", "evani-t-abc.js", "evani-t-abc_bg.wasm", "img/bg.png"]);
+    // The start-up script's own names are enough, with no preload link beside them.
+    assert_eq!(local_refs("const jsUrl = './g-1.js';\nconst wasmUrl = './g-1_bg.wasm';"), ["g-1.js", "g-1_bg.wasm"]);
 }
 
 #[test]

@@ -20,6 +20,8 @@ use std::rc::Rc;
 use evani_core::ecs::World;
 use evani_core::params::{ParamRegistry, ParamValue};
 use evani_core::slots::{RebuildHandle, ShaderSlots, SlotRebuilds};
+pub use crate::shot_ready::Facts;
+use crate::shot_ready::{READY_FRAMES, ReadyState, ReadyTracker};
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::{JsCast, JsValue};
 
@@ -33,12 +35,65 @@ struct HookReq {
 thread_local! {
     /// The renderer's last word on pipeline work (`pipelinesBusy()`).
     static BUSY: Cell<bool> = const { Cell::new(true) };
+    /// Ready to shoot (`readyToShoot()`, `readyState()`; shot_ready.rs).
+    static TRACKER: RefCell<ReadyTracker> = RefCell::new(ReadyTracker::default());
+    static READY: RefCell<ReadyState> = RefCell::new(ReadyState::default());
+    /// Pipelines that landed built from older slot bodies than those in
+    /// force and are being built again, and how many such landings so far
+    /// (`readyState().stale`, `stale_landed`).
+    static STALE: RefCell<(Vec<String>, u32)> = const { RefCell::new((Vec::new(), 0)) };
+}
+
+/// Called by the renderer as each pipeline build lands: `stale` when it was
+/// built from older slot bodies than those in force (it is built again; a
+/// later fresh landing of the same pipeline clears it).
+pub fn note_stale(label: &str, stale: bool) {
+    STALE.with(|s| {
+        let mut s = s.borrow_mut();
+        s.0.retain(|l| l != label);
+        if stale {
+            s.0.push(label.to_string());
+            s.1 += 1;
+        }
+    });
 }
 
 /// Called once a frame by the renderer: whether pipeline work is queued or
 /// running (shader compiles, pipeline builds, slot rebuilds).
 pub fn note_busy(busy: bool) {
     BUSY.with(|b| b.set(busy));
+}
+
+/// Called once a drawn frame by the renderer with what it saw.
+pub fn note_drawn(facts: Facts, notes: Vec<(&'static str, String)>) {
+    let s = TRACKER.with(|t| t.borrow_mut().drawn(facts, notes));
+    READY.with(|r| *r.borrow_mut() = s);
+}
+
+/// Called on a frame that drew nothing (no GPU device yet, or it was lost).
+pub fn note_not_drawn(why: &str) {
+    let s = TRACKER.with(|t| t.borrow_mut().not_drawn(why));
+    READY.with(|r| *r.borrow_mut() = s);
+}
+
+/// `readyState()`'s object: the last frame's answer, not ready while a
+/// script's params or slot bodies still wait in the hooks' own queues.
+fn ready_js(queued: bool) -> JsValue {
+    READY.with(|r| {
+        let s = r.borrow();
+        let mut waiting = s.waiting.clone();
+        if queued {
+            waiting.insert(0, "params sent and not applied yet".to_string());
+        }
+        let notes: serde_json::Map<String, serde_json::Value> = s.notes.iter().map(|(k, v)| ((*k).to_string(), serde_json::Value::String(v.clone()))).collect();
+        let (stale, stale_landed) = STALE.with(|x| x.borrow().clone());
+        let v = serde_json::json!({
+            "ready": s.ready && !queued, "settled": s.settled, "need": READY_FRAMES,
+            "frame": s.frame, "waiting": waiting, "notes": notes,
+            "stale": stale, "stale_landed": stale_landed,
+        });
+        js_sys::JSON::parse(&v.to_string()).unwrap_or(JsValue::NULL)
+    })
 }
 
 #[derive(Default)]
@@ -109,6 +164,15 @@ impl Hooks {
         let busy_fn = Closure::<dyn FnMut() -> bool>::new(|| BUSY.with(Cell::get));
         let _ = js_sys::Reflect::set(&obj, &JsValue::from_str("pipelinesBusy"), busy_fn.as_ref().unchecked_ref());
         self.keep.push(busy_fn.into_js_value());
+        // Ready to shoot (shot_ready.rs): true only once the picture is final.
+        let (pq, sq) = (self.params.clone(), self.queue.clone());
+        let ready_fn = Closure::<dyn FnMut() -> bool>::new(move || pq.borrow().is_empty() && sq.borrow().is_empty() && READY.with(|r| r.borrow().ready));
+        let _ = js_sys::Reflect::set(&obj, &JsValue::from_str("readyToShoot"), ready_fn.as_ref().unchecked_ref());
+        self.keep.push(ready_fn.into_js_value());
+        let (pq, sq) = (self.params.clone(), self.queue.clone());
+        let state_fn = Closure::<dyn FnMut() -> JsValue>::new(move || ready_js(!pq.borrow().is_empty() || !sq.borrow().is_empty()));
+        let _ = js_sys::Reflect::set(&obj, &JsValue::from_str("readyState"), state_fn.as_ref().unchecked_ref());
+        self.keep.push(state_fn.into_js_value());
         let _ = js_sys::Reflect::set(&obj, &JsValue::from_str("slotRebuild"), rebuild.as_ref().unchecked_ref());
         let _ = js_sys::Reflect::set(&obj, &JsValue::from_str("loseDevice"), lose_fn.as_ref().unchecked_ref());
         self.keep.push(rebuild.into_js_value());

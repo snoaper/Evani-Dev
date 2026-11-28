@@ -44,8 +44,11 @@ pub struct Bridge {
     synced: BTreeMap<String, ParamValue>,
     /// The catalogue row (index) asked for and not opened yet.
     waiting: Option<usize>,
-    /// The bridge set `cat.open` (put back to none when the studio leaves).
-    set_open: bool,
+    /// The `cat.open` option the bridge set, put back to none when the studio
+    /// leaves, but only while it is still that option: a row the library
+    /// opened meanwhile (a click in the drawer, Load in Evani.dev's start
+    /// address, evani-live) is the user's and stays open.
+    set_open: Option<u32>,
     light: Option<String>,
     viewer_light: Option<usize>,
     quality: Option<String>,
@@ -176,6 +179,15 @@ fn set_open(reg: &mut ParamRegistry, k: u32) -> bool {
     reg.set(id, ParamValue::Enum(k)).is_ok_and(|o| o.previous != o.value)
 }
 
+/// Close the row the bridge opened, if `cat.open` still shows it.
+fn close_own(world: &mut World, b: &mut Bridge) {
+    let Some(k) = b.set_open.take() else { return };
+    let mut reg = world.res_mut::<ParamRegistry>();
+    if reg.id(OPEN).and_then(|id| reg.value(id)) == Some(ParamValue::Enum(k)) {
+        set_open(&mut reg, 0);
+    }
+}
+
 /// Open `material`'s catalogue row (or wait for the catalogue to open it).
 fn engage(world: &mut World, b: &mut Bridge, material: &str) {
     b.baseline.clear();
@@ -190,13 +202,11 @@ fn engage(world: &mut World, b: &mut Bridge, material: &str) {
     let found = lib.find(material).map(|(i, _)| i).filter(|&i| lib.openable(i));
     let (Some(k), Some(i)) = (option, found) else {
         // Not a catalogue row this build can open: nothing to lay edits on.
-        if b.set_open {
-            set_open(&mut world.res_mut::<ParamRegistry>(), 0);
-        }
+        close_own(world, b);
         return;
     };
     let k = u32::try_from(k).unwrap_or(0);
-    b.set_open = true;
+    b.set_open = Some(k);
     if set_open(&mut world.res_mut::<ParamRegistry>(), k) {
         b.waiting = Some(i);
         return;
@@ -301,9 +311,7 @@ pub fn sync(world: &mut World, _c: &Catalogs) {
     if !active {
         if let Some(old) = b.record.take() {
             store_camera(world, &old);
-            if b.set_open {
-                set_open(&mut world.res_mut::<ParamRegistry>(), 0);
-            }
+            close_own(world, &mut b);
             b = Bridge::default();
         }
         world.insert_resource(b);

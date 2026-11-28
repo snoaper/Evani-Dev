@@ -222,9 +222,19 @@ async fn files(State(app): State<Shared>, method: Method, req: Request) -> Respo
         r.start_if_stale(true).await;
     }
     let build = app.hub.build();
+    // The standard loader (README "Loading screen"): for the holding page while
+    // the game builds, and for a build that has no copy of its own (a dx build
+    // for live code swapping is not Trunk's, so `install` never ran on it).
+    let holding_loader = app.page.as_ref().and_then(|p| holding_loader(p.app_dir()));
+    if path == "/evani-loader.js"
+        && (build.phase != "idle" || !app.dist().join(evani_guide::loader::FILE).is_file())
+        && let Some(js) = holding_loader.clone()
+    {
+        return ([(axum::http::header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (axum::http::header::CACHE_CONTROL, "no-store")], js).into_response();
+    }
     if build.phase != "idle" {
         return if is_index {
-            html(holding_page(build.phase, build.error.as_deref()))
+            html(holding_page(build.phase, build.error.as_deref(), holding_loader.is_some()))
         } else {
             (StatusCode::SERVICE_UNAVAILABLE, "The game is building").into_response()
         };
@@ -259,6 +269,11 @@ async fn files(State(app): State<Shared>, method: Method, req: Request) -> Respo
         let page = match &app.page {
             Some(p) => p.served(&built),
             None => built.into_owned(),
+        };
+        // Every page of a game on the standard loader leads with it, whatever built it.
+        let page = match holding_loader {
+            Some(_) => evani_guide::loader::with_tag(&page, evani_guide::loader::TAG).unwrap_or(page),
+            None => page,
         };
         let page = crate::baked::inject(&page, &app.baked_changes().await);
         let mut r = html(inject_token(&page, &app.token));
@@ -547,30 +562,60 @@ pub fn inject_token(index: &str, token: &str) -> String {
     }
 }
 
-fn holding_page(phase: &str, error: Option<&str>) -> String {
+/// The standard Evani loader for the holding page, titled for the game; `None`
+/// when the game opts out (`[loader] use = "none"` or its own loader).
+fn holding_loader(app_dir: &std::path::Path) -> Option<String> {
+    let toml = std::fs::read_to_string(app_dir.join("evani.toml")).ok()?;
+    let s = evani_guide::loader::setting(&toml).ok()?;
+    if s.kind != evani_guide::loader::Use::Evani {
+        return None;
+    }
+    let page = std::fs::read_to_string(app_dir.join("index.html")).unwrap_or_default();
+    let title = s.title.or_else(|| evani_guide::loader::page_title(&page)).unwrap_or_else(|| "Evani".to_string());
+    Some(evani_guide::loader::script_for(&title))
+}
+
+/// While the game builds: the standard loader (when the game uses it) in its
+/// `building` stage, handed over to the game page when the build is up, so the
+/// tab shows the drop-in at once and the game's page does not play it twice.
+/// A failed build shows its error plainly.
+fn holding_page(phase: &str, error: Option<&str>, loader: bool) -> String {
     let (title, body) = if phase == "error" {
         ("The game didn't build", error.unwrap_or("See the live server's output."))
     } else {
         ("Building the gameâ€¦", "This page reloads by itself when it's ready.")
     };
     let esc = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+    let loader = loader && phase != "error";
+    let (head, start, ready) = if loader {
+        (
+            "<script src=\"/evani-loader.js\"></script>\n<style>html{overflow:hidden}</style>\n",
+            "if (window.EvaniLoader) EvaniLoader.stage('building');\n",
+            "if (window.EvaniLoader) EvaniLoader.handoff(); ",
+        )
+    } else {
+        ("", "", "")
+    };
     format!(
         r#"<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Evani.Dev live</title>
+<html lang="en"><head>{head}<meta charset="utf-8"><title>Evani.Dev live</title>
 <style>html,body{{margin:0;height:100%;background:#0d0f14;color:#d6dae3;font:15px system-ui,sans-serif}}
 main{{max-width:52rem;margin:18vh auto;padding:0 1.5rem}}h1{{font-weight:600;font-size:1.4rem}}
 pre{{white-space:pre-wrap;color:#e7a0a0;font-size:12px}}</style></head>
 <body><main><h1>{title}</h1><pre>{body}</pre></main>
 <script>
-setInterval(async () => {{
+{start}setInterval(async () => {{
   try {{
     const s = await (await fetch('/live/status', {{ cache: 'no-store' }})).json();
-    if (s.phase === 'idle') location.reload();
+    if (s.phase === 'idle') {{ {ready}location.reload(); }}
   }} catch (_) {{}}
 }}, 1000);
 </script></body></html>"#,
         title = title,
         body = esc(body),
+        head = head,
+        start = start,
+        ready = ready,
     )
 }
 
@@ -786,6 +831,27 @@ async fn approve(State(hub): State<Arc<Hub>>, method: Method, headers: HeaderMap
 mod tests {
     use super::*;
     use crate::hub::{BuildState, HubInfo};
+
+    /// The building page leads with the standard loader in its `building`
+    /// stage and hands over to the game; a failed build shows its error plainly.
+    #[test]
+    fn the_building_page_shows_the_standard_loader_and_hands_over() {
+        let p = holding_page("building", None, true);
+        assert!(p.starts_with("<!DOCTYPE html>\n<html lang=\"en\"><head><script src=\"/evani-loader.js\"></script>"), "{p}");
+        assert!(p.contains("EvaniLoader.stage('building')") && p.contains("EvaniLoader.handoff(); location.reload();"));
+        let off = holding_page("building", None, false);
+        assert!(!off.contains("evani-loader") && off.contains("location.reload();"));
+        let err = holding_page("error", Some("rustc said no"), true);
+        assert!(!err.contains("evani-loader") && err.contains("rustc said no"));
+        let dir = std::env::temp_dir().join(format!("evani-holding-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("index.html"), "<html><head><title>Kart</title></head></html>").unwrap();
+        std::fs::write(dir.join("evani.toml"), "name = \"kart\"\n").unwrap();
+        assert_eq!(evani_guide::loader::loader_title(&holding_loader(&dir).unwrap()).as_deref(), Some("Kart"));
+        std::fs::write(dir.join("evani.toml"), "name = \"kart\"\n[loader]\nuse = \"none\"\n").unwrap();
+        assert!(holding_loader(&dir).is_none());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
     use tokio_tungstenite::tungstenite::client::IntoClientRequest;
     use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
 

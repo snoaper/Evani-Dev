@@ -4,6 +4,12 @@
 //! sun, mask and stats params (the kit's `commons` feature,
 //! docs/EVANI_COMMONS.md). Evani.App's server check builds it from the engine
 //! at a version's commit with that version's patch and shoots its own views.
+//!
+//! With `compose` (an Evani.commons load plan, docs/EVANI_COMMONS.md "Load in
+//! Evani.dev") it builds an item with every block under it: composition is
+//! on, the field places only the top item, assembled from its typed links,
+//! and a native run ends with one `evani-load {json}` line (what was
+//! compiled, placed and logged) for `cargo xtask commons load`.
 
 use evani_core::App;
 use evani_kit_proc_field::ProcFieldKit;
@@ -20,7 +26,75 @@ pub fn build_app() -> App {
     {
         app = app.with_module(evani_live::LiveModule::new());
     }
-    app.with_kit(ProcFieldKit).with_look(evani_look_stylizedpbr::film::FilmLook)
+    #[cfg(feature = "compose")]
+    app.world.insert_resource(evani_procedural_lib::composition());
+    // A community scene: handed to the kit before it is built, so it sets
+    // up its flying camera and places the scene's blocks.
+    #[cfg(feature = "community")]
+    match scene_text().map(|t| evani_kit_proc_field::community::parse(&t)) {
+        Some(Ok(mut scene)) => {
+            // The stats overlay is off over a scene unless the page asks
+            // (`?overlay=1`); round pictures and `commons stats` don't build
+            // this feature, so they keep the engine's default.
+            scene.overlay = overlay_asked();
+            app.world.insert_resource(scene)
+        }
+        Some(Err(why)) => app.world.res_mut::<evani_core::overlay::ErrorLog>().error(format!("community scene: {why}")),
+        None => app.world.res_mut::<evani_core::overlay::ErrorLog>().error("community scene: this build has no scene run lines (an `evani-scene` script in the page, or EVANI_SCENE_RUN natively)"),
+    }
+    let app = app.with_kit(ProcFieldKit);
+    // An asset an engine module draws in the sky (the sky dome, the sun and
+    // moon discs) needs the look's `sky` material: the photoreal daylight
+    // look, as the sky's own Asset Studio scenes (kit src/skydome.rs,
+    // src/sunmoon.rs). Every other asset keeps the realism studio's film look.
+    if evani_procedural_lib::hosts::needs_sky_look(&evani_procedural_lib::registry()) {
+        app.with_look(evani_look_photoreal::daylight::DaylightLook)
+    } else {
+        app.with_look(evani_look_stylizedpbr::film::FilmLook)
+    }
+}
+
+/// The load report of a run (`compose` builds): every compiled asset (CPU ones
+/// and those an engine module draws: the sky dome, the grass), the top items,
+/// what the field placed and the errors logged, as one JSON line.
+#[cfg(all(feature = "compose", not(target_arch = "wasm32")))]
+fn load_report(app: &App) -> String {
+    use evani_procedural_lib::base::{ProcScene, Registry};
+    let q = |v: &[String]| v.iter().map(|s| format!("\"{}\"", s.replace(['"', '\\'], ""))).collect::<Vec<_>>().join(",");
+    let compiled: Vec<String> = app.world.try_res::<Registry>().map(|r| r.assets().map(|a| a.info().feature()).collect()).unwrap_or_default();
+    let roots: Vec<String> = evani_procedural_lib::composition().graph.roots(&compiled).into_iter().map(String::from).collect();
+    let mut placed: Vec<String> = app.world.try_res::<ProcScene>().map(|s| s.placements.iter().map(|p| p.feature.clone()).collect()).unwrap_or_default();
+    placed.sort();
+    placed.dedup();
+    let errors: Vec<String> = app.world.res::<evani_core::overlay::ErrorLog>().entries().filter(|e| e.severity == evani_core::overlay::Severity::Error).map(|e| e.message.clone()).collect();
+    format!("{{\"compiled\":[{}],\"roots\":[{}],\"placed\":[{}],\"errors\":[{}]}}", q(&compiled), q(&roots), q(&placed), q(&errors))
+}
+
+/// The scene's run lines, from the page `cargo xtask commons scene compose`
+/// wrote (`<script type="text/plain" id="evani-scene">`).
+#[cfg(all(feature = "community", target_arch = "wasm32"))]
+fn scene_text() -> Option<String> {
+    web_sys::window()?.document()?.get_element_by_id("evani-scene")?.text_content()
+}
+
+/// The scene's run lines, natively: the file `EVANI_SCENE_RUN` names (`cargo
+/// xtask commons scene compose --verify`).
+#[cfg(all(feature = "community", not(target_arch = "wasm32")))]
+fn scene_text() -> Option<String> {
+    std::fs::read_to_string(std::env::var_os("EVANI_SCENE_RUN")?).ok()
+}
+
+/// Whether the page address asks for the stats overlay over the scene
+/// (`?overlay=1`).
+#[cfg(all(feature = "community", target_arch = "wasm32"))]
+fn overlay_asked() -> bool {
+    web_sys::window().and_then(|w| w.location().search().ok()).is_some_and(|q| evani_kit_proc_field::community::overlay_asked(&q))
+}
+
+/// Natively: `EVANI_SCENE_OVERLAY=1`.
+#[cfg(all(feature = "community", not(target_arch = "wasm32")))]
+fn overlay_asked() -> bool {
+    std::env::var("EVANI_SCENE_OVERLAY").is_ok_and(|v| evani_kit_proc_field::community::overlay_asked(&format!("overlay={v}")))
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -33,4 +107,8 @@ fn main() {
     let mut app = build_app();
     app.run_headless(60, 1000.0 / 60.0);
     println!("{}", app.world.res::<evani_core::overlay::Overlay>().text());
+    #[cfg(feature = "compose")]
+    println!("evani-load {}", load_report(&app));
+    #[cfg(feature = "community")]
+    println!("evani-scene {}", evani_kit_proc_field::community::report_line(&app.world));
 }

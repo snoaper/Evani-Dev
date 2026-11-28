@@ -38,6 +38,10 @@ pub mod world; #[cfg(feature = "point-lights")] pub mod light; #[cfg(feature = "
 
 #[cfg(target_arch = "wasm32")]
 mod gpu;
+// Ready to shoot: an app's hold, and the renderer's settled-frames answer
+// behind `hooks` (window.__engine.readyToShoot, docs/EVANI_COMMONS.md).
+pub mod shot_ready;
+pub use shot_ready::ShotHold;
 
 use core::fmt::Write;
 
@@ -93,6 +97,55 @@ pub fn no_webgpu_message(reason: NoWebgpuReason) -> Option<(&'static str, &'stat
         NoWebgpuReason::Available => None,
         NoWebgpuReason::InsecureContext => Some((INSECURE_TITLE, INSECURE_BODY)),
         NoWebgpuReason::Unsupported => Some((NO_WEBGPU_TITLE, NO_WEBGPU_BODY)),
+    }
+}
+
+/// One device limit the renderer asks the graphics card for, by its WebGPU
+/// name: exactly `need`, and an adapter that offers less is refused with
+/// the limit named.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LimitNeed {
+    pub name: &'static str,
+    pub need: u32,
+}
+
+/// What the renderer asks for (fix 4 of the M1 Air load report, 2026-11-20):
+/// the WebGPU defaults, which every WebGPU adapter offers, for the limits its
+/// passes use; every other limit is left at its default too. Before, it
+/// asked for every limit at the adapter's maximum (`adapter.limits()`). A
+/// limit the renderer comes to need above its default goes here, with a
+/// reason, and is checked against the adapter before the device is asked.
+pub const DEVICE_LIMITS: &[LimitNeed] = &[
+    // Render targets (clamped to it), shadow maps (Ultra 4096), model textures.
+    LimitNeed { name: "maxTextureDimension2D", need: 8192 },
+    // Frame, material, kit and model groups.
+    LimitNeed { name: "maxBindGroups", need: 4 },
+    LimitNeed { name: "maxSampledTexturesPerShaderStage", need: 16 },
+    LimitNeed { name: "maxSamplersPerShaderStage", need: 16 },
+    LimitNeed { name: "maxStorageBuffersPerShaderStage", need: 8 },
+    // The HDR colour target (Rgba16Float) plus the extra targets of the forward pass.
+    LimitNeed { name: "maxColorAttachmentBytesPerSample", need: 32 },
+    LimitNeed { name: "maxInterStageShaderVariables", need: 16 },
+    LimitNeed { name: "maxVertexAttributes", need: 16 },
+    LimitNeed { name: "maxVertexBuffers", need: 8 },
+];
+
+/// Why the GPU could not start, from what the browser reports: no
+/// `navigator.gpu` (by browser), not a secure page, no adapter
+/// (`adapter: ...`), or a refused device or surface (`device: ...`,
+/// `needs: ...`, `surface: ...`; the error text is the details line).
+pub fn start_failure(secure: bool, has_gpu: bool, error: Option<&str>, user_agent: &str) -> evani_core::stop::Why {
+    use evani_core::stop::{Browser, Why};
+    if !secure && !has_gpu {
+        return Why::InsecurePage;
+    }
+    if !has_gpu {
+        return Why::NoWebgpu(Browser::from_user_agent(user_agent));
+    }
+    match error {
+        Some(e) if e.starts_with("adapter") => Why::NoAdapter,
+        Some(_) => Why::DeviceRefused,
+        None => Why::NoAdapter,
     }
 }
 
@@ -313,6 +366,10 @@ impl EngineModule for RenderModule {
         ctx.resource(RenderWorld::default()); #[cfg(feature = "models")] ctx.resource(model::Models::default()); #[cfg(feature = "relief")] ctx.world.res_mut::<evani_core::slots::ShaderSlots>().declare(evani_core::slots::MICRO_DETAIL); #[cfg(all(feature = "look-surface", not(feature = "relief")))] { let mut s = ctx.world.res_mut::<evani_core::slots::ShaderSlots>(); s.declare(model::surface::SPECULAR); s.declare(model::surface::SURFACE_PARAMS); } #[cfg(feature = "kit-material")] ctx.resource(kit_material::KitMaterial::default()); #[cfg(feature = "kit-textures")] ctx.resource(kit_textures::KitTextures::default()); #[cfg(feature = "pseudo3d")] pseudo3d::register(ctx)?; #[cfg(all(feature = "material-layers", not(feature = "relief")))] evani_material_layers::register(ctx)?; #[cfg(feature = "char-materials")] evani_material_character::install(ctx)?; #[cfg(all(feature = "material-recipes", not(feature = "relief")))] { evani_material_recipes::params::register(ctx)?; ctx.resource(model::recipes::BlockEdits::default()); }
         #[cfg(feature = "hooks")]
         param_hooks::register(ctx);
+        // What the app still stages before a shot (shot_ready.rs): read by
+        // the hooks' ready answer only.
+        #[cfg(feature = "hooks")]
+        ctx.resource(ShotHold::default());
         ctx.resource(PostEffects::default()); #[cfg(feature = "pcss")] ctx.world.res_mut::<evani_core::slots::ShaderSlots>().declare(shadow_ext::PCSS_PARAMS); #[cfg(feature = "shadow-cascades")] shadow_ext::register(ctx)?; #[cfg(feature = "ambient")] ambient::register(ctx)?; #[cfg(feature = "frustum-cull")] ctx.resource(cull::CullStats::default()); #[cfg(feature = "camera-range")] camera_range::register(ctx)?; #[cfg(feature = "shadow-fit")] shadow_fit::register(ctx)?; #[cfg(feature = "game-passes")] ctx.resource(game_pass::GamePasses::default()); #[cfg(feature = "studio-passes")] studio_passes::register(ctx)?;
         // The shared particle system drains the core queue from now on.
         #[cfg(feature = "particles")]
@@ -511,6 +568,23 @@ impl EngineModule for RenderModule {
 mod tests {
     use super::*;
     use evani_core::App;
+
+    #[test]
+    fn every_gpu_start_failure_gets_its_own_reason() {
+        use evani_core::stop::{Browser, Why};
+        let safari = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Safari/605.1.15";
+        assert_eq!(start_failure(true, false, None, safari), Why::NoWebgpu(Browser::Safari));
+        assert_eq!(start_failure(false, false, None, safari), Why::InsecurePage);
+        assert_eq!(start_failure(true, true, Some("adapter: no adapter"), ""), Why::NoAdapter);
+        assert_eq!(start_failure(true, true, Some("device: OperationError"), ""), Why::DeviceRefused);
+        assert_eq!(start_failure(true, true, Some("needs: maxTextureDimension2D 8192 (this graphics card: 4096)"), ""), Why::DeviceRefused);
+        // the limits asked for are WebGPU defaults (every adapter has them), each named once
+        let mut names: Vec<&str> = DEVICE_LIMITS.iter().map(|l| l.name).collect();
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), DEVICE_LIMITS.len());
+        assert!(DEVICE_LIMITS.iter().any(|l| l.name == "maxTextureDimension2D" && l.need == 8192));
+    }
 
     #[test]
     fn no_webgpu_reason_covers_every_case() {

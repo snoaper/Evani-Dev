@@ -45,7 +45,7 @@ const fn c(name: &'static str, d: [f32; 3], desc: &'static str) -> Def {
 }
 
 /// Field-wide settings, in [`G`] order (`material.grass.<name>`).
-static GLOBAL: [Def; 27] = [
+static GLOBAL: [Def; 29] = [
     b("enabled", true, "Grass on or off"),
     f("quality", -1.0, -1.0, 4.0, 1.0, "", "Grass quality: -1 by the device tier, else 0 Lite, 1 Low (phones), 2 Medium, 3 High, 4 Ultra"),
     f("density", 1.0, 0.0, 2.0, 0.01, "x", "Blades per square metre against each kind's own density"),
@@ -73,6 +73,8 @@ static GLOBAL: [Def; 27] = [
     c("soil", [0.16, 0.125, 0.09], "Colour of the ground round the patches: each patch's own soil fades into it at the patch's edge (linear)"),
     f("blades", 1.0, 0.05, 1.0, 0.01, "x", "Most blades drawn a frame, against the tier's own caps (a short sward needs fewer)"),
     f("segments", 1.0, 0.1, 1.0, 0.01, "x", "Segments along a blade, against the tier's own (short blades need fewer)"),
+    f("fill", 0.0, 0.0, 1.5, 0.01, "", "How full each distance band's share of the blades is planned, counting the blades in view (0 = by whole tiles, as before: the near grass is thinned more than it need be; over 1 only where bare ground and tufts thin the sward)"),
+    f("voxel", 0.0, 0.0, 0.5, 0.005, "m", "Voxel style: the edge of the voxel grid (m). Over 0 every blade is a straight square column with a flat top on that grid, in whole voxel steps of height, flat-shaded (0 = the plain bent blades, as before)"),
 ];
 
 /// Indices into [`GLOBAL`].
@@ -104,11 +106,13 @@ pub mod g {
     pub const SOIL: usize = 24;
     pub const BLADES: usize = 25;
     pub const SEGMENTS: usize = 26;
+    pub const FILL: usize = 27;
+    pub const VOXEL: usize = 28;
 }
 
 /// Per-kind settings, in [`k`] order (`material.grass.<kind>.<name>`); the
 /// defaults are per kind ([`kind_default`]).
-const KIND_FIELDS: [(&str, Ty, f32, f32, f32, &str, &str); 26] = [
+const KIND_FIELDS: [(&str, Ty, f32, f32, f32, &str, &str); 50] = [
     ("height", Ty::F, 0.0, 2.0, 0.005, "m", "Blade height"),
     ("height_var", Ty::F, 0.0, 1.0, 0.01, "", "How much blade heights vary"),
     ("width", Ty::F, 0.001, 0.05, 0.0005, "m", "Blade width at the root"),
@@ -132,9 +136,33 @@ const KIND_FIELDS: [(&str, Ty, f32, f32, f32, &str, &str); 26] = [
     ("droop", Ty::F, 0.0, 1.5, 0.01, "", "How far long leaves sag over at the tip under their own weight"),
     ("tuft", Ty::F, 0.0, 1.0, 0.01, "", "How far the sward grows in tussocks: long blades fanning out of each tuft, short grazed grass between, each tuft shading its lee (0 = an even sward)"),
     ("weeds", Ty::F, 0.0, 1.0, 0.01, "", "Broadleaf weeds: the share of 0.55 m plots carrying a rosette of broad, deeper green leaves, growing in clusters (0 = none)"),
-    ("fine", Ty::F, 0.0, 1.0, 0.01, "", "How fine the sward is: each blade a tiller of a few thin leaves fanning out of one foot, lying in sprays, over matted fine undergrowth; it grows rank in patches of every size, on to the horizon; its tufts are of every size and are drawn as low mounds past the blades' reach, and its bare soil lies open in irregular openings (0 = the plain blade and ground)"),
+    ("fine", Ty::F, 0.0, 1.0, 0.01, "", "How fine the sward is: each blade a tiller of a few thin leaves fanning out of one foot, lying in sprays, over matted fine undergrowth; it grows rank in patches of every size, on to the horizon; its tufts are of every size, its standing leaves are drawn in the carpet past the blades' reach (single leaves, then bunches of them, on to the far field), and its bare soil lies open in irregular openings (0 = the plain blade and ground)"),
     ("mottle", Ty::F, 0.0, 1.0, 0.01, "", "Patches of deeper green, olive and straw across the sward, from a hand's width to a few metres (0 = an even colour)"),
     ("sheen", Ty::F, 0.0, 1.0, 0.01, "", "How much lighter and paler the sward turns seen at a low angle, far off (0 = the same from every angle)"),
+    ("pale", Ty::F, 0.0, 1.0, 0.01, "", "How much paler (less green) the sheen turns the far sward (0 = it stays as green as the near grass)"),
+    ("blend", Ty::F, 0.0, 1.0, 0.01, "", "How far each blade takes its colour from the ground under it, so blades and ground are one green (0 = its own root and tip colours)"),
+    ("tip_light", Ty::F, 0.0, 1.0, 0.01, "", "Under blend: how much lighter a blade is at its tip than the ground's green"),
+    ("dry_tips", Ty::F, 0.0, 1.0, 0.01, "", "Bleached, straw-coloured tips against the dryness's own share (1 = as the dryness gives, 0 = none)"),
+    ("weed", Ty::C, 0.0, 1.0, 0.01, "", "Broadleaf weeds' leaf colour against the grass's tip colour (linear)"),
+    ("patch_light", Ty::F, 0.0, 1.0, 0.01, "", "Patches of the same grass lighter and darker, a stride to a hundred metres across (0 = even)"),
+    ("patch_sat", Ty::F, 0.0, 1.0, 0.01, "", "Patches of the same grass lusher and more faded (saturation; 0 = even)"),
+    ("patch_hue", Ty::F, 0.0, 1.0, 0.01, "", "How far the patches' hue drifts, a little yellower or bluer (0 = one hue)"),
+    ("clump_tone", Ty::F, 0.0, 1.0, 0.01, "", "How much one clump of blades differs from the next in lightness (0 = alike)"),
+    ("glow", Ty::F, 0.0, 3.0, 0.01, "x", "Sunlight glowing through a leaf lit from the side or behind, against the field's translucency"),
+    ("root_dark", Ty::F, 0.0, 1.0, 0.01, "", "How much darker a blade is at its foot than its own root colour (0 = the field's occlusion alone)"),
+    ("soft", Ty::F, 0.0, 1.0, 0.01, "", "How far the blades' normals turn to the ground's, so the field takes the light as one soft surface (0 = each blade its own)"),
+    ("reach", Ty::F, 0.0, 1.0, 0.01, "x", "How far the blades are drawn, as a share of the tier's distance (0 = by the blade's height)"),
+    ("fade", Ty::F, 0.2, 0.95, 0.01, "x", "Where a blade begins to shrink away into the ground, as a share of its reach"),
+    ("uneven", Ty::F, 0.0, 1.0, 0.01, "", "How uneven the sward is: height and lean in patches a hand to a few strides across (0 = as before)"),
+    ("tall", Ty::F, 0.0, 1.0, 0.01, "", "Share of the weeds that are tall plants standing over the sward (thistles, docks in stem)"),
+    ("calm", Ty::F, 0.0, 1.0, 0.01, "", "How far the far sward's fine detail softens with distance (0 = as sharp as near)"),
+    ("lee", Ty::F, 0.0, 1.0, 0.01, "", "How deep the shade in a tuft's lee and beside a weed is (1 = as the sun gives it, 0 = none)"),
+    ("tangle", Ty::F, 0.0, 1.0, 0.01, "", "How far a fine sward's tillers leave the even fan: fewer, broader leaves of unequal length that cross, each tuft leaning its own way (0 = even fans)"),
+    ("shade", Ty::F, 0.0, 1.0, 0.01, "", "How deep a fine sward's leaves stand in each other's shade: each leaf its own, the inside of a tall tuft dark (0 = as before)"),
+    ("low", Ty::F, 0.0, 1.0, 0.01, "", "How low the broadleaf weeds lie in the sward: narrower leaves arcing to the ground, each its own bend (0 = standing leaves)"),
+    ("overgrow", Ty::F, 0.0, 1.0, 0.01, "", "How far the sward overgrows its bare openings: ragged margins and clumps of grass on the soil (0 = a clean edge and even sprigs)"),
+    ("plants", Ty::F, 0.0, 1.0, 0.01, "", "How far the broadleaf weeds grow as plants in the sward: bigger crowns of overlapping leaves of every size lifting out of the grass, each plant its own muted green, seen on into the middle distance (0 = small rosettes, as before)"),
+    ("mixed", Ty::F, 0.0, 1.0, 0.01, "", "How mixed a fine sward is: thin tapered leaves of every length among the broad ones, more of them to a tiller, thin stems standing over them, and patches of matted dead stems and straw (0 = as before)"),
 ];
 
 /// Indices into the per-kind fields.
@@ -165,7 +193,31 @@ pub mod k {
     pub const FINE: usize = 23;
     pub const MOTTLE: usize = 24;
     pub const SHEEN: usize = 25;
-    pub const COUNT: usize = 26;
+    pub const PALE: usize = 26;
+    pub const BLEND: usize = 27;
+    pub const TIP_LIGHT: usize = 28;
+    pub const DRY_TIPS: usize = 29;
+    pub const WEED: usize = 30;
+    pub const PATCH_LIGHT: usize = 31;
+    pub const PATCH_SAT: usize = 32;
+    pub const PATCH_HUE: usize = 33;
+    pub const CLUMP_TONE: usize = 34;
+    pub const GLOW: usize = 35;
+    pub const ROOT_DARK: usize = 36;
+    pub const SOFT: usize = 37;
+    pub const REACH: usize = 38;
+    pub const FADE: usize = 39;
+    pub const UNEVEN: usize = 40;
+    pub const TALL: usize = 41;
+    pub const CALM: usize = 42;
+    pub const LEE: usize = 43;
+    pub const TANGLE: usize = 44;
+    pub const SHADE: usize = 45;
+    pub const LOW: usize = 46;
+    pub const OVERGROW: usize = 47;
+    pub const PLANTS: usize = 48;
+    pub const MIXED: usize = 49;
+    pub const COUNT: usize = 50;
 }
 
 /// The default of per-kind field `i` for `kind` (colours as `[r, g, b]`,
@@ -251,6 +303,14 @@ pub fn kind_default(kind: Kind, i: usize) -> [f32; 3] {
         (Kind::Wheat, k::EAR_WIDTH) => n(0.012),
         (Kind::Wheat, k::SOIL) => [0.17, 0.13, 0.09],
         (Kind::Wheat, k::DROOP) => n(0.1),
+        // Every kind: the look as it was before these were params.
+        (_, k::PALE) => n(0.5),
+        (_, k::TIP_LIGHT) => n(0.15),
+        (_, k::DRY_TIPS) => n(1.0),
+        (_, k::WEED) => [0.5, 0.63, 0.58],
+        (_, k::GLOW) => n(1.0),
+        (_, k::FADE) => n(0.78),
+        (_, k::LEE) => n(1.0),
         _ => n(0.0),
     }
 }

@@ -6,6 +6,7 @@
   "styles": [
     {
       "id": "WK01", "num": 1, "name": "Bright Toon", "short": "Toon", "mood": "Glossy candy colours, chunky round shapes and a hard sparkle highlight", "refs": "WK01-bright-toon",
+      "style_ref": {"image": "catalog/styles/refs/WK01.webp", "sha256": "f9410dd935c2bc71202cf3a68d18fe6daee47973b336b657ef67514651db4082", "url": "https://evani.app/styles#WK01", "image_url": "https://evani.app/style-gallery/img/WK01.webp"},
       "status": "draft", "look": null,
       "note": "The engine has its own toon look; the shapes here draw this viewer's version of it, and the material numbers are draft settings.",
       "render": {"label": "Toon light bands with a hard highlight", "fidelity": "true", "bands": 3, "shadow": 0.5, "shadow_hue": [0.9,0.9,1.1], "highlight": 0.95},
@@ -19,6 +20,7 @@
     },
     {
       "id": "WK02", "num": 2, "name": "Soft Cosy", "short": "Cosy", "mood": "Pastel, rounded and softly lit, like a toy village at tea time", "refs": "WK02-soft-cosy",
+      "style_ref": {"image": "catalog/styles/refs/WK02.webp", "sha256": "37174d6b3adecc1cc545e99881c50c666e15f7dbfef1f4aec248c87ea76119e2", "url": "https://evani.app/styles#WK02", "image_url": "https://evani.app/style-gallery/img/WK02.webp"},
       "status": "draft", "look": null,
       "note": "Rough starter settings; not art-directed yet.",
       "render": {"label": "Soft four-step toon light with warm shadows", "fidelity": "true", "bands": 4, "shadow": 0.6, "shadow_hue": [1.15,0.95,0.85]},
@@ -32,6 +34,7 @@
     },
     {
       "id": "WK03", "num": 3, "name": "Cel-Shaded Adventure", "short": "Cel", "mood": "Two-tone light bands, wind-swept painted skies and bold silhouettes", "refs": "WK03-cel-shaded-adventure",
+      "style_ref": {"image": "catalog/styles/refs/WK03.webp", "sha256": "cdd39dc000df82c2590b821eb0cff3a96a3cbfc381bfa6956bb50adc627cdc88", "url": "https://evani.app/styles#WK03", "image_url": "https://evani.app/style-gallery/img/WK03.webp"},
       "status": "draft", "look": null,
       "note": "Rough starter settings; not art-directed yet.",
       "render": {"label": "Two-tone cel light, blue shadows and ink outlines", "fidelity": "true", "bands": 2, "shadow": 0.5, "shadow_hue": [0.75,0.85,1.3], "outline": 0.035, "side_light": 75},
@@ -46,6 +49,7 @@
     },
     {
       "id": "WK04", "num": 4, "name": "Anime", "short": "Anime", "mood": "Clean ink lines, crisp shadow shapes and bright skin and hair tones", "refs": "WK04-anime",
+      "style_ref": {"image": "catalog/styles/refs/WK04.webp", "sha256": "a2d6c130871ed4fdbd032cbe27b8b0415b43105d8f310475a540264646c7dc6d", "url": "https://evani.app/styles#WK04", "image_url": "https://evani.app/style-gallery/img/WK04.webp"},
       "status": "draft", "look": null,
       "note": "Rough starter settings; not art-directed yet.",
       "render": {"label": "Two-tone anime light, cool shadows, a hard shine and thin lines", "fidelity": "true", "bands": 2, "shadow": 0.62, "shadow_hue": [0.85,0.85,1.2], "highlight": 0.8, "outline": 0.02},
@@ -59,6 +63,7 @@
     },
     {
       "id": "WK05", "num": 5, "name": "Painterly 3D", "short": "Painterly", "mood": "Brush-textured surfaces, warm light and saturated hand-painted colour", "refs": "WK05-painterly-3d",
+      "style_ref": {"image": "catalog/styles/refs/WK05.webp", "sha256": "4567110b285bbca4a561c73b1d62d041bb302b79492a2119c58dca47693a675d", "url": "https://evani.app/styles#WK05", "image_url": "https://evani.app/style-gallery/img/WK05.webp"},
       "status": "look", "look": "stylizedpbr",
       "note": "These materials come live from the film look built into this viewer; the numbers here are only a fallback.",
       "render": {"label": "The engine's own film look, built into this viewer", "fidelity": "true"},
@@ -73,6 +78,7 @@
     },
     {
       "id": "WK06", "num": 6, "name": "Minimal Low-Poly", "short": "Low-poly", "mood": "Flat-shaded facets, few colours and soft daylight", "refs": "WK06-minimal-low-poly",
+      "style_ref": {"image": "catalog/styles/refs/WK06.webp", "sha256": "4384b938107aa9b8202e02731911c320beb968187950f0d6d74f3eeaea9c80ef", "url": "https://evani.app/styles#WK06", "image_url": "https://evani.app/style-gallery/img/WK06.webp"},
       "status": "draft", "look": null,
       "note": "Rough starter settings; not art-directed yet.",
       "render": {"label": "Low-poly flat facets", "fidelity": "true", "cluster": 0.32, "facets": true},
@@ -86,6 +92,7 @@
     },
     {
       "id": "WK07", "num": 7, "name": "Miniature Diorama", "short": "Diorama", "mood": "A tilt-shift tabletop world of felt, painted wood and tiny props", "refs": "WK07-diorama",
+      "style_ref": {"image": "catalog/styles/refs/WK07.webp", "sha256": "bd16ad8b9ecea64e41a97f3701f8ae61122edbc76a01b3991316b2dda9f1b4ba", "url": "https://evani.app/styles#WK07", "image_url": "https://evani.app/style-gallery/img/WK07.webp"},
       "status": "draft", "look": null,
       "note": "Rough starter settings; not art-directed yet.",
       "render": {"label": "Soft toy-like light steps (no tilt-shift blur)", "fidelity": "approx", "bands": 4, "shadow": 0.62, "shadow_hue": [1.05,0.95,1], "mottle": 0.06},
@@ -100,6 +107,7 @@
     },
     {
       "id": "WK08", "num": 8, "name": "Voxel", "short": "Voxel", "mood": "Everything built from small cubes, lit like a real scale model", "refs": "WK08-voxel",
+      "style_ref": {"image": "catalog/styles/refs/WK08.webp", "sha256": "f19468b584193acabb2a609ca56a9fdb65525fdd456bc2e14e1ddee09b27de01", "url": "https://evani.app/styles#WK08", "image_url": "https://evani.app/style-gallery/img/WK08.webp"},
       "status": "draft", "look": null,
       "note": "Rough starter settings; not art-directed yet.",
       "render": {"label": "Built from voxel cubes", "fidelity": "true", "voxel": 0.12},
@@ -113,6 +121,7 @@
     },
     {
       "id": "WK09", "num": 9, "name": "Classic Pixel", "short": "Pixel", "mood": "Chunky pixels, a small palette and crisp dark outlines", "refs": "WK09-pixel",
+      "style_ref": {"image": "catalog/styles/refs/WK09.webp", "sha256": "68a4c9f4c92e152004f781aa23be2adc4131059bd9457e78742cb0d28d71f223", "url": "https://evani.app/styles#WK09", "image_url": "https://evani.app/style-gallery/img/WK09.webp"},
       "status": "draft", "look": null,
       "note": "The engine has its own pixel16 look; the shapes here draw this viewer's stand-in for it, and the material numbers are draft settings.",
       "render": {"label": "Chunky blocks, three flat tones and a dark outline (stands in for a pixel grid)", "fidelity": "approx", "voxel": 0.16, "bands": 3, "shadow": 0.45, "posterize": 5, "outline": 0.03},
@@ -126,6 +135,7 @@
     },
     {
       "id": "WK10", "num": 10, "name": "Cinematic Pixel", "short": "Pixel HD", "mood": "Pixel-art figures in a lit 3D diorama with soft focus and glow", "refs": "WK10-hd2d",
+      "style_ref": {"image": "catalog/styles/refs/WK10.webp", "sha256": "0346767aed115598d22de7645ae98174038fcb8e8da85115342b770009d05e35", "url": "https://evani.app/styles#WK10", "image_url": "https://evani.app/style-gallery/img/WK10.webp"},
       "status": "draft", "look": null,
       "note": "The engine has its own pixelhd look; the shapes here draw this viewer's stand-in for it, and the material numbers are draft settings.",
       "render": {"label": "Fine blocks with four light steps (no depth-of-field blur)", "fidelity": "approx", "voxel": 0.08, "bands": 4, "shadow": 0.4, "highlight": 0.4},
@@ -139,6 +149,7 @@
     },
     {
       "id": "WK11", "num": 11, "name": "Retro Early-Console 3D", "short": "Retro 3D", "mood": "Few polygons, wobbly low-resolution textures, fog and a murky palette", "refs": "WK11-retro3d",
+      "style_ref": {"image": "catalog/styles/refs/WK11.webp", "sha256": "5ed4cc4a57d80be39bc6c734c9fc949b678e9fd55d33536cd081ebb19d261f35", "url": "https://evani.app/styles#WK11", "image_url": "https://evani.app/style-gallery/img/WK11.webp"},
       "status": "draft", "look": null,
       "note": "Rough starter settings; not art-directed yet.",
       "render": {"label": "Low-poly faces in few colours", "fidelity": "approx", "cluster": 0.22, "facets": true, "bands": 5, "shadow": 0.35, "posterize": 6},
@@ -152,6 +163,7 @@
     },
     {
       "id": "WK12", "num": 12, "name": "Rubber-Hose Cartoon", "short": "Rubber-hose", "mood": "Old ink cartoon: thick outlines, cream paper and film grain", "refs": "WK12-rubberhose",
+      "style_ref": {"image": "catalog/styles/refs/WK12.webp", "sha256": "186dd5ba10f423704975673fe6048790fe12b57de48cd7d1b1ea9e07bd0b900e", "url": "https://evani.app/styles#WK12", "image_url": "https://evani.app/style-gallery/img/WK12.webp"},
       "status": "draft", "look": null,
       "note": "Rough starter settings; not art-directed yet.",
       "render": {"label": "Two-tone cartoon, thick ink lines, aged sepia", "fidelity": "approx", "bands": 2, "shadow": 0.55, "shadow_hue": [1.1,0.95,0.75], "outline": 0.06, "desaturate": 0.55, "mottle": 0.08},
@@ -165,6 +177,7 @@
     },
     {
       "id": "WK13", "num": 13, "name": "Illustrated Storybook", "short": "Storybook", "mood": "Gouache-painted pages, soft edges and warm muted colour", "refs": "WK13-storybook",
+      "style_ref": {"image": "catalog/styles/refs/WK13.webp", "sha256": "58ffed5ae55b4c9fcf30efc455fa3b34111b754640c1748fd2ca6b3a9a113e02", "url": "https://evani.app/styles#WK13", "image_url": "https://evani.app/style-gallery/img/WK13.webp"},
       "status": "draft", "look": null,
       "note": "Rough starter settings; not art-directed yet.",
       "render": {"label": "Three soft bands, patchy colour and brown lines", "fidelity": "approx", "bands": 3, "shadow": 0.55, "shadow_hue": [1.05,0.95,1.05], "outline": 0.025, "outline_color": [0.22,0.12,0.06], "mottle": 0.12},
@@ -178,6 +191,7 @@
     },
     {
       "id": "WK14", "num": 14, "name": "Watercolour", "short": "Watercolour", "mood": "Colour washes that bleed past their edges on textured paper", "refs": "WK14-watercolour",
+      "style_ref": {"image": "catalog/styles/refs/WK14.webp", "sha256": "ccd1120ae2a0e57bbdb67d981fc1ef8483dfcd27dc85e0577515ad675d6380aa", "url": "https://evani.app/styles#WK14", "image_url": "https://evani.app/style-gallery/img/WK14.webp"},
       "status": "draft", "look": null,
       "note": "Rough starter settings; not art-directed yet.",
       "render": {"label": "Pale washes with patchy pigment (no paper bleed)", "fidelity": "approx", "bands": 4, "shadow": 0.62, "shadow_hue": [0.95,0.95,1.15], "desaturate": 0.25, "mottle": 0.18, "value": 1.1},
@@ -191,6 +205,7 @@
     },
     {
       "id": "WK15", "num": 15, "name": "Ink Brush", "short": "Ink", "mood": "Black ink brush strokes on rice paper with a few touches of colour", "refs": "WK15-ink-brush",
+      "style_ref": {"image": "catalog/styles/refs/WK15.webp", "sha256": "5fad0e905fc131b178cebaf3e1346466d8eb899299a113f6cd801c75aad4225f", "url": "https://evani.app/styles#WK15", "image_url": "https://evani.app/style-gallery/img/WK15.webp"},
       "status": "draft", "look": null,
       "note": "Rough starter settings; not art-directed yet.",
       "render": {"label": "Grey ink washes and heavy brush lines", "fidelity": "approx", "bands": 2, "shadow": 0.45, "desaturate": 0.85, "outline": 0.065, "mottle": 0.1},
@@ -204,6 +219,7 @@
     },
     {
       "id": "WK16", "num": 16, "name": "Gothic Hand-Drawn", "short": "Gothic", "mood": "Dark hand-drawn shapes, pale highlights and gloomy depth", "refs": "WK16-gothic-hand-drawn",
+      "style_ref": {"image": "catalog/styles/refs/WK16.webp", "sha256": "f807929c2928d4c7332ed5b275263b99e8ba368ada7d3a25358c6d5d8d4f9fc6", "url": "https://evani.app/styles#WK16", "image_url": "https://evani.app/style-gallery/img/WK16.webp"},
       "status": "draft", "look": null,
       "note": "Rough starter settings; not art-directed yet.",
       "render": {"label": "Dark two-tone shapes with ink lines", "fidelity": "approx", "bands": 2, "shadow": 0.35, "shadow_hue": [0.85,0.85,1.15], "outline": 0.04, "desaturate": 0.3, "value": 0.7},
@@ -217,6 +233,7 @@
     },
     {
       "id": "WK17", "num": 17, "name": "Comic Line Art", "short": "Comic", "mood": "Flat colour fields held by strong ink lines", "refs": "WK17-comic-line-art",
+      "style_ref": {"image": "catalog/styles/refs/WK17.webp", "sha256": "fbc6f009599006b87ceeed9fc7ba20a6ad7123e88c595cda3ab0e93a1e1a7b33", "url": "https://evani.app/styles#WK17", "image_url": "https://evani.app/style-gallery/img/WK17.webp"},
       "status": "draft", "look": null,
       "note": "Rough starter settings; not art-directed yet.",
       "render": {"label": "Flat two-tone comic colour with bold ink lines", "fidelity": "true", "bands": 2, "shadow": 0.5, "posterize": 6, "outline": 0.05},
@@ -230,6 +247,7 @@
     },
     {
       "id": "WK18", "num": 18, "name": "Papercraft", "short": "Paper", "mood": "Folded and cut paper with crisp edges and soft shadows", "refs": "WK18-papercraft",
+      "style_ref": {"image": "catalog/styles/refs/WK18.webp", "sha256": "42514e26d010fe77626ab925c2f291617fba407b1135afe0b53b5f01902631d4", "url": "https://evani.app/styles#WK18", "image_url": "https://evani.app/style-gallery/img/WK18.webp"},
       "status": "draft", "look": null,
       "note": "Rough starter settings; not art-directed yet.",
       "render": {"label": "Folded paper facets with soft light steps", "fidelity": "approx", "cluster": 0.28, "facets": true, "bands": 3, "shadow": 0.6, "desaturate": 0.1},
@@ -243,6 +261,7 @@
     },
     {
       "id": "WK19", "num": 19, "name": "Yarn / Fabric / Felt", "short": "Yarn", "mood": "Knitted, stitched and felted surfaces, soft and fuzzy", "refs": "WK19-yarn",
+      "style_ref": {"image": "catalog/styles/refs/WK19.webp", "sha256": "a9f002d85c2e5068952332ba38b7753741f2314ffdb32c30e186cc7969ec87f4", "url": "https://evani.app/styles#WK19", "image_url": "https://evani.app/style-gallery/img/WK19.webp"},
       "status": "draft", "look": null,
       "note": "Rough starter settings; not art-directed yet.",
       "render": {"label": "Knitted ridges and fibre-coloured patches", "fidelity": "approx", "ridges": 0.035, "mottle": 0.08},
@@ -256,6 +275,7 @@
     },
     {
       "id": "WK20", "num": 20, "name": "Clay / Stop-Motion", "short": "Clay", "mood": "Hand-pressed clay with thumbprints and choppy frame-by-frame charm", "refs": "WK20-clay",
+      "style_ref": {"image": "catalog/styles/refs/WK20.webp", "sha256": "44bf9bbc33bacf01578ee30abb249c572d203aacd430aae114d8d3b33b7e9f9f", "url": "https://evani.app/styles#WK20", "image_url": "https://evani.app/style-gallery/img/WK20.webp"},
       "status": "draft", "look": null,
       "note": "Rough starter settings; not art-directed yet.",
       "render": {"label": "Hand-pressed lumps in the silhouette", "fidelity": "approx", "lumpy": 0.07, "mottle": 0.04},
@@ -269,6 +289,7 @@
     },
     {
       "id": "WK21", "num": 21, "name": "Monochrome Dither / Engraving", "short": "Dither", "mood": "One-colour dithered shading like an old engraving", "refs": "WK21-dither",
+      "style_ref": {"image": "catalog/styles/refs/WK21.webp", "sha256": "1cc2f4ed4fbcd1b96eaf5707f23a71a6bc00a105288fb86853cea71704540c0b", "url": "https://evani.app/styles#WK21", "image_url": "https://evani.app/style-gallery/img/WK21.webp"},
       "status": "draft", "look": null,
       "note": "Rough starter settings; not art-directed yet.",
       "render": {"label": "Two-tone ink-and-paper dither with outlines", "fidelity": "approx", "dither": true, "outline": 0.025, "outline_color": [0.015,0.015,0.02], "paper": [0.86,0.85,0.78], "side_light": 75},
@@ -282,6 +303,7 @@
     },
     {
       "id": "WK22", "num": 22, "name": "Silhouette and Atmosphere", "short": "Silhouette", "mood": "Black shapes against glowing fog and back light", "refs": "WK22-silhouette",
+      "style_ref": {"image": "catalog/styles/refs/WK22.webp", "sha256": "dcafd6b46e804f4da8a10108bc4748b074733e6a6bae3245c129c419037693f8", "url": "https://evani.app/styles#WK22", "image_url": "https://evani.app/style-gallery/img/WK22.webp"},
       "status": "draft", "look": null,
       "note": "Rough starter settings; not art-directed yet.",
       "render": {"label": "Flat dark silhouette (no fog backdrop)", "fidelity": "approx", "bands": 1, "value": 0.12, "desaturate": 0.6},
@@ -295,6 +317,7 @@
     },
     {
       "id": "WK23", "num": 23, "name": "Neon Geometric", "short": "Neon", "mood": "Glowing edges on dark glossy shapes in a synthetic night", "refs": "WK23-neon",
+      "style_ref": {"image": "catalog/styles/refs/WK23.webp", "sha256": "5dc3154f0eb6675c53474e02c424cd492b1e742a7052ab4f67536be3b8f93b44", "url": "https://evani.app/styles#WK23", "image_url": "https://evani.app/style-gallery/img/WK23.webp"},
       "status": "draft", "look": null,
       "note": "Rough starter settings; not art-directed yet.",
       "render": {"label": "Dark bodies with glowing coloured outlines", "fidelity": "approx", "bands": 2, "shadow": 0.4, "value": 0.5, "outline": 0.045, "outline_color": [0.15,0.95,1], "outline_glow": true},
@@ -308,6 +331,7 @@
     },
     {
       "id": "WK24", "num": 24, "name": "Cinematic Realism", "short": "Realism", "mood": "Film-like lighting, rich detail and natural colour", "refs": "WK24-realism",
+      "style_ref": {"image": "catalog/styles/refs/WK24.webp", "sha256": "536f5462a8267005978839cdde5ba867399c4f7e8db22f8d0756bb6aa2be19fb", "url": "https://evani.app/styles#WK24", "image_url": "https://evani.app/style-gallery/img/WK24.webp"},
       "status": "draft", "look": null,
       "note": "The photoreal look's daylight preset is for world surfaces, not per-material presets; these are draft settings.",
       "render": {"label": "The engine's own physically based light", "fidelity": "true"},

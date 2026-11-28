@@ -10,6 +10,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { aimWords, horizonShare, WORDS_SIZE } from "./swap_locked_target.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const rd = p => fs.readFileSync(path.join(ROOT, p), "utf8");
@@ -58,8 +59,13 @@ for (const c of LIB.categories) {
         if ((STG[a.staging].review || []).some(x => String(x).includes("{compare}")) && (typeof st.compare !== "string" || !st.compare.trim())) problems.push(`ref_classes.json assets.${key}.staged.compare: staging ${a.staging}'s reviewer lines take each asset's own comparison line`);
         for (const g of ["author"]) if (st[g] != null && (typeof st[g] !== "string" || !st[g].trim())) problems.push(`ref_classes.json assets.${key}.staged.${g}: needs plain text`);
         if (st.camera && st.camera.aim != null && (typeof st.camera.aim !== "string" || !st.camera.aim.trim())) problems.push(`ref_classes.json assets.${key}.staged.camera.aim: needs plain text (how the camera points, e.g. "tilted up about 12 degrees"; "level" when left out)`);
-        if (!Number.isInteger(st.scene_subject) || st.scene_subject < 0) problems.push(`ref_classes.json assets.${key}.staged.scene_subject: the subject number of the asset in the staging's engine scene (${STG[a.staging].engine_scene}) is needed`);
-        else if (Object.keys(stagingOf).some(o => (RC.assets[o].staged || {}).scene_subject === st.scene_subject)) problems.push(`ref_classes.json assets.${key}.staged.scene_subject ${st.scene_subject}: another staged asset has it`);
+        // Only a staging with an engine scene of its own (the grey-block `fogstage`) numbers its subjects. A staging without
+        // one (`alone`: each block alone in the frame) takes the asset's own kind, frame and exclusion list instead.
+        if (!STG[a.staging].engine_scene) {
+          if (!(STG[a.staging].kinds || {})[st.kind]) problems.push(`ref_classes.json assets.${key}.staged.kind ${JSON.stringify(st.kind)} is not one of staging ${a.staging}'s kinds (${Object.keys(STG[a.staging].kinds || {}).join(", ")})`);
+          for (const g of ["frame", "exclude"]) if (String(STG[a.staging].template).includes("{" + g + "}") && (typeof st[g] !== "string" || !st[g].trim())) problems.push(`ref_classes.json assets.${key}.staged.${g}: staging ${a.staging}'s prompt takes each asset's own ${g}`);
+        } else if (!Number.isInteger(st.scene_subject) || st.scene_subject < 0) problems.push(`ref_classes.json assets.${key}.staged.scene_subject: the subject number of the asset in the staging's engine scene (${STG[a.staging].engine_scene}) is needed`);
+        else if (Object.keys(stagingOf).some(o => stagingOf[o] === a.staging && (RC.assets[o].staged || {}).scene_subject === st.scene_subject)) problems.push(`ref_classes.json assets.${key}.staged.scene_subject ${st.scene_subject}: another staged asset has it`);
         stagingOf[key] = a.staging;
       }
     }
@@ -111,6 +117,56 @@ for (const [id, e] of Object.entries(SJ.categories || {})) { sjCheck("categories
 for (const id of Object.keys(RC.categories)) if (!(SJ.categories || {})[id]) problems.push(`subjects.categories.${id}: a scene category needs its own subject and context`);
 for (const [key, e] of Object.entries(SJ.assets || {})) { sjCheck("assets." + key, e); if (!names[key]) problems.push(`subjects.assets.${key}: no such asset in library.json`); }
 const multi = Object.keys(RC.assets).filter(k => viewsOf(k).length > 1);
+// How each one-view scene asset's camera points, for the scene template's {aim} (the tab's classPrompt and the website
+// seeds fill it the same way, swap_locked_target.mjs aimWords): "level" only when its horizon needs a pitch under a degree,
+// else "tilted up/down about N degrees" at the scene pictures' 16:9 frame (WORDS_SIZE); a camera's own aim words win.
+if (!String(RC.classes.scene.template || "").includes("{aim}")) problems.push("classes.scene.template: needs {aim} (how the camera points: level, or tilted up or down about N degrees)");
+// The reference picture's real size (ref_classes.json ref_sizes, measured; 2026-11-14): the tilt is worked out at that shape, never
+// at an assumed one (Evani.App's seed once used 1536x1024 for every tilt; the two-view words once assumed 1536x512 for every two-view
+// item). Each entry names its picture; a bundled one is measured again here.
+const RS = RC.ref_sizes || {}, refSize = {};
+const picSize = b => { if (b.length > 24 && b.readUInt32BE(0) === 0x89504e47) return [b.readUInt32BE(16), b.readUInt32BE(20)]; if (b[0] !== 0xff || b[1] !== 0xd8) return null; let i = 2; while (i + 9 < b.length) { if (b[i] !== 0xff) return null; const m = b[i + 1]; if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; i += 2 + b.readUInt16BE(i + 2); } return null; };
+for (const [key, e] of Object.entries(RS)) {
+  if (key === "about") continue;
+  if (!names[key]) { problems.push(`ref_sizes.${key}: no such asset in library.json`); continue; }
+  if (clsOf(key) !== "scene") problems.push(`ref_sizes.${key}: sizes are for scene assets (its class is ${clsOf(key)})`);
+  if (!e || !/^\d{2,5}x\d{2,5}$/.test(String(e.size || ""))) { problems.push(`ref_sizes.${key}.size: needs the picture's pixel size as WxH`); continue; }
+  const m = /^(locked [0-9a-f]{12}|bundled (\S+))$/.exec(String(e.picture || ""));
+  if (!m) { problems.push(`ref_sizes.${key}.picture: say which picture was measured ("locked <first 12 of its SHA-256>" or "bundled <path under apps/material-view/assets>")`); continue; }
+  if (m[2]) {
+    let got = null; try { got = picSize(fs.readFileSync(path.join(ROOT, "apps/material-view/assets", m[2]))); } catch { got = null; }
+    if (!got) problems.push(`ref_sizes.${key}: its bundled picture ${m[2]} can't be read`);
+    else if (got.join("x") !== e.size) problems.push(`ref_sizes.${key}: its bundled picture ${m[2]} is ${got.join("x")}, not ${e.size}`);
+  }
+  refSize[key] = e.size;
+}
+const sceneAim = {};
+for (const key of byClass.scene) if (viewsOf(key).length === 1 && !stagingOf[key]) { // a staged asset takes its staged camera's aim
+  const cam = { ...((RC.categories[key.split("-")[0]] || {}).camera || {}), ...((RC.assets[key] || {}).camera || {}) };
+  sceneAim[key] = aimWords(cam, refSize[key] || WORDS_SIZE);
+}
+// A two-view scene asset's inside panel gets the same words by the same path (aimWords / pitchFor), at the panel's own shape:
+// the reference's real size (ref_sizes, measured; else an asset's own `size`, else layouts.<layout>.words_size) divided into one
+// panel per view, so the aspect is (W/H)/views (Rolling hills: 768x256, two views, 3:2 panels, horizon 0.667 at fov 60 = pitch
+// -7.3; Rivers: 1774x887, square panels, its measured horizon 0.65 = pitch -9.8). Only when the panel's horizon words say where the horizon IS ("on the upper third",
+// "near the middle"): words like "hidden by the canyon walls, a strip of sky in the top third" place no horizon, so those
+// panels keep the camera's own words. The horizon then also names its place as a percentage ("about 67% up from the bottom"),
+// as Evani.App's live prompt for Rolling hills does (it reads "%" the same way).
+// v1.5.86: words that give the horizon's measured place ("a little above the middle, about 58% up from the bottom") place it too.
+const placedHorizon = w => (/^(on|along|near)\b/i.test(String(w || "").trim()) || /\d\s*%\s*up from the bottom/i.test(String(w || ""))) && horizonShare(w) != null && horizonShare(w) < 1;
+const sceneHorizon = {};
+for (const key of byClass.scene) {
+  const vs = viewsOf(key), A = RC.assets[key] || {};
+  if (vs.length < 2 || !vs.includes("player-inside") || stagingOf[key]) continue;
+  const vf = (A.view_frame || {})["player-inside"] || {}, cam = { fov: 60, horizon: "on the upper third", ...((RC.categories[key.split("-")[0]] || {}).camera || {}), ...(A.camera || {}) };
+  const words = String(vf.horizon || cam.horizon || ""), fov = Number(vf.fov ?? cam.fov), L = LY[A.layout] || {}, size = refSize[key] || A.size || L.words_size;
+  if (!placedHorizon(words) || !Number.isFinite(fov)) continue;
+  if (!/^\d+x\d+$/.test(String(size || ""))) { problems.push(`assets.${key}: a two-view scene needs the reference's size (layouts.${A.layout}.words_size, or its own size) to work out the inside panel's tilt`); continue; }
+  const [W, H] = size.split("x").map(Number);
+  sceneAim[key] = aimWords({ fov, horizon: words }, Math.round(W / vs.length) + "x" + H);
+  const share = horizonShare(words), first = /^[^,;:]*/.exec(words)[0], rest = words.slice(first.length);
+  sceneHorizon[key] = /%/.test(words) ? words : first + ", about " + Math.round(share * 100) + "% up from the bottom" + rest;
+}
 
 const out = {
   version: RC.version,
@@ -118,7 +174,7 @@ const out = {
   classes: RC.classes, categories: RC.categories, assets: RC.assets, test_scenes: RC.test_scenes, flag: RC.flag,
   viewpoints: VP, layouts: LY, subjects: { regions: SR, classes: SJ.classes || {}, categories: SJ.categories || {}, assets: SJ.assets || {} },
   cat_class: catClass, over,
-  staging: STG, staging_of: stagingOf,
+  staging: STG, staging_of: stagingOf, scene_aim: sceneAim, scene_horizon: sceneHorizon, ref_size: refSize,
 };
 const js = "/* Asset Studio reference classes: written by tools/procedural/gen_ref_classes.mjs from catalog/procedural/library.json (ref_class)\n" +
   "   and catalog/procedural/ref_classes.json. Do not edit by hand: change the catalogue and run the script. */\n" +
@@ -142,7 +198,12 @@ const table = [
   "",
   `**Behaviour (c), ${byClass.behaviour.length}:** ` + byClass.behaviour.map(k => nm(k) + ", test scene `" + RC.assets[k].test_scene + "`, " + RC.assets[k].spec.length + " checks").join("; ") + ".",
   "",
-  `**Volumetric air effects (FX) on neutral staging, ${Object.keys(stagingOf).length}** (set by hand with \`staging\` in library.json; they keep their class): ` + (Object.keys(stagingOf).length ? Object.keys(stagingOf).map(k => nm(k) + ", `" + stagingOf[k] + "`").join("; ") : "none") + ".",
+  // one line per staging: the air effects on grey blocks (`isolated`), the blocks shown alone in the frame (`alone`)
+  ...STAGINGS.slice().sort((x, y) => (x === "isolated" ? -1 : y === "isolated" ? 1 : 0)).flatMap((sid, i) => {
+    const ks = Object.keys(stagingOf).filter(k => stagingOf[k] === sid);
+    const line = `**${sid === "isolated" ? "Volumetric air effects (FX) on neutral staging" : STG[sid].label}, ${ks.length}** (set by hand with \`staging\` in library.json; they keep their class): ` + (ks.length ? ks.map(k => nm(k) + ", `" + sid + "`").join("; ") : "none") + ".";
+    return i ? ["", line] : [line];
+  }),
   "<!-- /ref-classes:table -->",
 ].join("\n");
 

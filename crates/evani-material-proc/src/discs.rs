@@ -86,12 +86,53 @@
 //! `sky.horizon_haze_green`, `sky.horizon_haze_blue`, `sky.disc_broad`,
 //! `sky.disc_broad_width`, `sky.disc_glow_low`, `sky.uneven`,
 //! `sky.horizon_haze_sun_red`, `sky.horizon_haze_sun_green`,
-//! `sky.horizon_haze_sun_blue`, `sky.horizon_haze_sun_width`.
+//! `sky.horizon_haze_sun_blue`, `sky.horizon_haze_sun_width`,
+//! `sky.disc_voxel`, `sky.moon_tint_red`, `sky.moon_tint_green`,
+//! `sky.moon_tint_blue`, `sky.disc_glow_tint_red`, `sky.disc_glow_tint_green`,
+//! `sky.disc_glow_tint_blue`, `sky.disc_glow_tint_reach`,
+//! `sky.disc_voxel_angle`, `sky.disc_voxel_view`, `sky.disc_voxel_view_elevation`,
+//! `sky.disc_voxel_view_azimuth`, `sky.moon_flat`, `sky.disc_rim`,
+//! `sky.disc_rim_width`, `sky.disc_rim_green`, `sky.disc_rim_blue`.
+//!
+//! - **Voxel blocks, the moon's tint** (column 85): `voxel` draws the sun's
+//!   disc and the moon in square blocks that many pixels across, each the
+//!   mean of the disc over it (the Voxel style's small steps; a thin
+//!   crescent stays one continuous stepped arc); `moon_tint` multiplies the
+//!   moon's light per colour; `glow_tint` the sun's aureole's (a stylised
+//!   sky's yellower glow, the wider sky left as it is), and with
+//!   `glow_tint_reach` (round 4) that share of it its skirt and broad lobe's
+//!   too (a stylised sky's wide gold halo; 0: the tight core only).
+//!   `voxel_angle` (round 5) fixes the blocks on the sky instead (degrees
+//!   across, whatever the view: a long lens shows them larger, as the
+//!   style's built discs) and draws them hard: each block of the sun wholly
+//!   in or out, each of the moon wholly lit (the lit part's mean light) when
+//!   at least half of it is lit, else dark, so the outlines step in clean
+//!   blocks with no soft fringe.
+//!   `voxel_view` (round 6) lays the blocks square on the picture of a
+//!   camera looking along `voxel_view_elevation` / `voxel_view_azimuth`
+//!   (no roll; a game sets it to its camera's, as it sets `pixel`), each
+//!   disc's grid anchored at its own centre: with a block a whole number of
+//!   that camera's pixels the blocks fall on its pixel grid, and the sun is
+//!   a circle on that picture, so its outline steps the same on every side
+//!   (round 5's blocks lay across each disc on the sky, a little skewed
+//!   against a picture they are off the middle of: stray pixels at the
+//!   sun's edge). `moon_flat` gives every lit block of a hard-block moon
+//!   the same light (1: an even crescent; 0: shaded as before), and
+//!   `rim` adds a thin pale fringe round the sun's disc, between it and
+//!   the aureole: that much light (as `glow`) of the colour (1,
+//!   `rim_tint`) times the sun's red, falling off over `rim_width`
+//!   degrees outside the disc (0: none).
+//!
+//! Records [`crate::layout::SKY_DISCS_MORE`] and on ([`SkyDiscs::more_records`]):
+//! the voxel view and the moon's flatness, then the rim.
 
 use evani_core::params::{BoolParam, F32Param, ParamDef, ParamError, ParamRegistry};
 
 /// The records the part fills, from [`crate::layout::SKY_DISCS`].
-pub const RECORDS: usize = 11;
+pub const RECORDS: usize = 13;
+
+/// The records the part fills from [`crate::layout::SKY_DISCS_MORE`] (round 6).
+pub const MORE: usize = 2;
 
 /// The sun's and moon's discs.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -218,6 +259,46 @@ pub struct SkyDiscs {
     /// off the sun (degrees; 0: `haze_tint` all round, as before).
     pub haze_sun: [f32; 3],
     pub haze_sun_width: f32,
+    /// Voxel blocks (column 85, the Voxel style): the size, in pixels, of
+    /// the square blocks the sun's disc and the moon are drawn in (each
+    /// block the mean of the disc over it, so a thin crescent stays one
+    /// continuous stepped arc; 0: smooth, as before). The glow stays
+    /// smooth.
+    pub voxel: f32,
+    /// Voxel blocks fixed on the sky (round 5): their size in degrees
+    /// across, in place of `voxel`'s pixels, drawn hard (each block of the
+    /// sun wholly in or out, each of the moon wholly lit or dark); 0: off,
+    /// `voxel` as before.
+    pub voxel_angle: f32,
+    /// The moon's tint: a multiplier on its light per colour (1, 1, 1: the
+    /// sun's light through the air, as before; a little more blue: the
+    /// pale neutral moon of a stylised sky).
+    pub moon_tint: [f32; 3],
+    /// The aureole's tint: a multiplier on the sun's glow per colour (1,
+    /// 1, 1: the sun's light through the air, as before; more green and
+    /// blue: the yellow-orange halo of a stylised sky). The disc and the
+    /// wider sky are left as they are.
+    pub glow_tint: [f32; 3],
+    /// How far the aureole's tint colours its skirt and broad lobe too (0:
+    /// the tight core only, as before; 1: the whole aureole), so a stylised
+    /// sky's wide halo can be gold rather than the low sun's deep orange.
+    pub glow_tint_reach: f32,
+    /// Round 6: lay the voxel blocks square on the picture of a camera
+    /// looking along `voxel_view_elevation` / `voxel_view_azimuth`
+    /// (degrees; above 0.5: on), each disc's grid anchored at its centre;
+    /// 0: across each disc on the sky, as before.
+    pub voxel_view: f32,
+    pub voxel_view_elevation: f32,
+    pub voxel_view_azimuth: f32,
+    /// Hard-block moon: how far every lit block takes the same light (1: an
+    /// even crescent; 0: each the mean light of its lit part, as before).
+    pub moon_flat: f32,
+    /// A thin pale fringe round the sun's disc (as `glow`; 0: none), its
+    /// width (degrees outside the disc it falls off over) and its colour's
+    /// green and blue (its red 1, times the sun's red).
+    pub rim: f32,
+    pub rim_width: f32,
+    pub rim_tint: [f32; 2],
 }
 
 impl Default for SkyDiscs {
@@ -264,6 +345,18 @@ impl Default for SkyDiscs {
             uneven: 0.0,
             haze_sun: [1.0; 3],
             haze_sun_width: 0.0,
+            voxel: 0.0,
+            voxel_angle: 0.0,
+            moon_tint: [1.0; 3],
+            glow_tint: [1.0; 3],
+            glow_tint_reach: 0.0,
+            voxel_view: 0.0,
+            voxel_view_elevation: 0.0,
+            voxel_view_azimuth: 0.0,
+            moon_flat: 0.0,
+            rim: 0.0,
+            rim_width: 0.3,
+            rim_tint: [1.0; 2],
         }
     }
 }
@@ -284,7 +377,9 @@ impl SkyDiscs {
     /// haze's colour, its share on the skyline]`, `[the aureole's broad
     /// lobe, its width (rad), the glow's share of the sun's own colour
     /// below the sun, the haze's unevenness]`, `[the haze's light towards
-    /// the sun, the angle it gives way over (rad; 0: none)]`, with the sun
+    /// the sun, the angle it gives way over (rad; 0: none)]`, `[the voxel
+    /// blocks' size (rad; 0: smooth; below 0: that size, drawn hard), the
+    /// moon's tint]`, `[the aureole's tint, its reach]`, with the sun
     /// towards `sun`. All zero when off.
     pub fn records(&self, sun: [f32; 3]) -> [[f32; 4]; RECORDS] {
         if !self.on {
@@ -294,6 +389,9 @@ impl SkyDiscs {
         let m = crate::sky::sun_direction(self.moon_elevation, self.moon_azimuth);
         let moon_r = if self.moon { half(self.moon_size) } else { 0.0 };
         let l = self.moon_light(sun);
+        // The blocks' size on the sky: fixed and hard, or that many of this
+        // view's pixels and soft.
+        let block = if self.voxel_angle > 0.0 { -self.voxel_angle.min(5.0).to_radians() } else { self.voxel.clamp(0.0, 16.0) * self.pixel.max(0.0).to_radians() };
         [
             [half(self.sun_size), self.limb.clamp(0.0, 0.8), self.glow.max(0.0) * 0.04, self.glow_width.max(0.01).to_radians()],
             [m[0], m[1], m[2], moon_r],
@@ -306,6 +404,23 @@ impl SkyDiscs {
             [self.haze_tint[0].clamp(0.0, 400.0), self.haze_tint[1].clamp(0.0, 400.0), self.haze_tint[2].clamp(0.0, 400.0), self.haze.clamp(0.0, 1.0)],
             [self.broad.clamp(0.0, 1.0), self.broad_width.clamp(1.0, 90.0).to_radians(), self.glow_low.clamp(0.0, 1.0), self.uneven.clamp(0.0, 0.5)],
             [self.haze_sun[0].clamp(0.0, 400.0), self.haze_sun[1].clamp(0.0, 400.0), self.haze_sun[2].clamp(0.0, 400.0), self.haze_sun_width.clamp(0.0, 90.0).to_radians()],
+            [block, self.moon_tint[0].clamp(0.0, 4.0), self.moon_tint[1].clamp(0.0, 4.0), self.moon_tint[2].clamp(0.0, 4.0)],
+            [self.glow_tint[0].clamp(0.0, 4.0), self.glow_tint[1].clamp(0.0, 4.0), self.glow_tint[2].clamp(0.0, 4.0), self.glow_tint_reach.clamp(0.0, 1.0)],
+        ]
+    }
+
+    /// The `kit_data` records from [`crate::layout::SKY_DISCS_MORE`] (round
+    /// 6): `[the voxel view (unit, the way the camera looks; zero: none),
+    /// the moon's flatness]`, `[the rim (times 0.04, as the glow), its
+    /// width (rad), its green, its blue]`. All zero when off.
+    pub fn more_records(&self) -> [[f32; 4]; MORE] {
+        if !self.on {
+            return [[0.0; 4]; MORE];
+        }
+        let v = if self.voxel_view > 0.5 { crate::sky::sun_direction(self.voxel_view_elevation.clamp(-89.0, 89.0), self.voxel_view_azimuth) } else { [0.0; 3] };
+        [
+            [v[0], v[1], v[2], self.moon_flat.clamp(0.0, 1.0)],
+            [self.rim.max(0.0) * 0.04, self.rim_width.clamp(0.01, 10.0).to_radians(), self.rim_tint[0].clamp(0.0, 4.0), self.rim_tint[1].clamp(0.0, 4.0)],
         ]
     }
 
@@ -372,10 +487,10 @@ const WARM_FALL: f32 = 25.0;
 
 /// `(suffix, min, max, step, description)` per float param, in
 /// [`SkyDiscs`] field order (the two switches left out).
-const FLOATS: [(&str, f32, f32, f32, &str); 42] = [
+const FLOATS: [(&str, f32, f32, f32, &str); 59] = [
     ("disc_size", 0.05, 10.0, 0.01, "The sun's apparent diameter (degrees; 0.53 is the real sun)"),
     ("disc_limb", 0.0, 0.8, 0.01, "The sun's limb darkening (0: a flat disc; 0.6: the real sun's)"),
-    ("disc_glow", 0.0, 60.0, 0.01, "The aureole round the sun: the haze's bright glow close to it"),
+    ("disc_glow", 0.0, 400.0, 0.01, "The aureole round the sun: the haze's bright glow close to it"),
     ("disc_glow_width", 0.05, 20.0, 0.01, "How far the aureole's core reaches from the sun (degrees)"),
     ("disc_skirt", 1.0, 30.0, 0.01, "How many times wider the aureole's skirt is than its core"),
     ("disc_skirt_share", 0.0, 1.0, 0.01, "The skirt's share of the aureole"),
@@ -415,6 +530,23 @@ const FLOATS: [(&str, f32, f32, f32, &str); 42] = [
     ("horizon_haze_sun_green", 0.0, 400.0, 0.01, "The green of the haze's own light towards the sun (the sky's own units)"),
     ("horizon_haze_sun_blue", 0.0, 400.0, 0.01, "The blue of the haze's own light towards the sun (the sky's own units)"),
     ("horizon_haze_sun_width", 0.0, 90.0, 0.1, "The angle off the sun the haze's sunward light gives way to its light all round over (degrees; 0: the same light all round)"),
+    ("disc_voxel", 0.0, 16.0, 0.05, "Voxel blocks: the size in pixels of the square blocks the sun's disc and the moon are drawn in (0: smooth)"),
+    ("moon_tint_red", 0.0, 4.0, 0.01, "The moon's tint: a multiplier on its red (1: the sun's light through the air)"),
+    ("moon_tint_green", 0.0, 4.0, 0.01, "The moon's tint: a multiplier on its green"),
+    ("moon_tint_blue", 0.0, 4.0, 0.01, "The moon's tint: a multiplier on its blue"),
+    ("disc_glow_tint_red", 0.0, 4.0, 0.01, "The sun's glow's tint: a multiplier on its red (1: the sun's light through the air)"),
+    ("disc_glow_tint_green", 0.0, 4.0, 0.01, "The sun's glow's tint: a multiplier on its green"),
+    ("disc_glow_tint_blue", 0.0, 4.0, 0.01, "The sun's glow's tint: a multiplier on its blue"),
+    ("disc_glow_tint_reach", 0.0, 1.0, 0.01, "How far the sun's glow's tint colours its wide skirt and broad lobe too (0: its tight core only)"),
+    ("disc_voxel_angle", 0.0, 5.0, 0.001, "Voxel blocks fixed on the sky: their size in degrees, drawn hard, whatever the view (0: off, disc_voxel's pixels)"),
+    ("disc_voxel_view", 0.0, 1.0, 1.0, "Lay the voxel blocks square on the picture of a camera looking along disc_voxel_view_elevation and _azimuth (1; a game sets them to its camera's), each disc's grid at its centre (0: across each disc on the sky)"),
+    ("disc_voxel_view_elevation", -89.0, 89.0, 0.01, "The voxel blocks' camera: its tilt up (degrees)"),
+    ("disc_voxel_view_azimuth", -360.0, 360.0, 0.01, "The voxel blocks' camera: its heading (degrees from +z towards +x)"),
+    ("moon_flat", 0.0, 1.0, 0.01, "A hard-block moon: how far every lit block takes the same light (1: an even crescent; 0: shaded)"),
+    ("disc_rim", 0.0, 400.0, 0.01, "A thin pale fringe round the sun's disc, between it and the aureole (as disc_glow; 0: none)"),
+    ("disc_rim_width", 0.01, 10.0, 0.005, "How far outside the sun's disc its pale fringe falls off over (degrees)"),
+    ("disc_rim_green", 0.0, 4.0, 0.01, "The sun's pale fringe's green (its red 1, times the sun's red)"),
+    ("disc_rim_blue", 0.0, 4.0, 0.01, "The sun's pale fringe's blue (its red 1, times the sun's red)"),
 ];
 
 /// The registry handles of the disc params.
@@ -422,7 +554,7 @@ const FLOATS: [(&str, f32, f32, f32, &str); 42] = [
 pub struct DiscHandles {
     on: BoolParam,
     moon: BoolParam,
-    f: [F32Param; 42],
+    f: [F32Param; 59],
 }
 
 impl DiscHandles {
@@ -479,18 +611,35 @@ impl DiscHandles {
             s.haze_sun[1],
             s.haze_sun[2],
             s.haze_sun_width,
+            s.voxel,
+            s.moon_tint[0],
+            s.moon_tint[1],
+            s.moon_tint[2],
+            s.glow_tint[0],
+            s.glow_tint[1],
+            s.glow_tint[2],
+            s.glow_tint_reach,
+            s.voxel_angle,
+            s.voxel_view,
+            s.voxel_view_elevation,
+            s.voxel_view_azimuth,
+            s.moon_flat,
+            s.rim,
+            s.rim_width,
+            s.rim_tint[0],
+            s.rim_tint[1],
         ];
         let mut f = Vec::with_capacity(FLOATS.len());
         for (i, (suffix, min, max, step, describe)) in FLOATS.into_iter().enumerate() {
             f.push(reg.register_f32(ParamDef::f32(&format!("sky.{suffix}"), v[i]).range(min, max).step(step).describe(describe).owner(owner))?);
         }
-        let f: [F32Param; 42] = f.try_into().map_err(|_| ParamError::Unknown("sky.discs".into()))?;
+        let f: [F32Param; 59] = f.try_into().map_err(|_| ParamError::Unknown("sky.discs".into()))?;
         Ok(DiscHandles { on, moon, f })
     }
 
     /// The current discs.
     pub fn read(&self, reg: &ParamRegistry) -> SkyDiscs {
-        let [sun_size, limb, glow, glow_width, skirt, skirt_share, skirt_flat, glow_sun, pixel, core, core_size, disc_bright, warmth, warmth_height, warmth_sun, warmth_round, warm_green, warm_blue, grain, moon_elevation, moon_azimuth, moon_size, moon_bright, earthshine, maria, moon_tilt, moon_phase, moon_soft, moon_horns, haze, haze_height, haze_red, haze_green, haze_blue, broad, broad_width, glow_low, uneven, haze_sun_red, haze_sun_green, haze_sun_blue, haze_sun_width] =
+        let [sun_size, limb, glow, glow_width, skirt, skirt_share, skirt_flat, glow_sun, pixel, core, core_size, disc_bright, warmth, warmth_height, warmth_sun, warmth_round, warm_green, warm_blue, grain, moon_elevation, moon_azimuth, moon_size, moon_bright, earthshine, maria, moon_tilt, moon_phase, moon_soft, moon_horns, haze, haze_height, haze_red, haze_green, haze_blue, broad, broad_width, glow_low, uneven, haze_sun_red, haze_sun_green, haze_sun_blue, haze_sun_width, voxel, tint_red, tint_green, tint_blue, glow_red, glow_green, glow_blue, glow_tint_reach, voxel_angle, voxel_view, voxel_view_elevation, voxel_view_azimuth, moon_flat, rim, rim_width, rim_green, rim_blue] =
             self.f.map(|h| reg.f32(h));
         SkyDiscs {
             on: reg.bool(self.on),
@@ -533,6 +682,18 @@ impl DiscHandles {
             uneven,
             haze_sun: [haze_sun_red, haze_sun_green, haze_sun_blue],
             haze_sun_width,
+            voxel,
+            moon_tint: [tint_red, tint_green, tint_blue],
+            glow_tint: [glow_red, glow_green, glow_blue],
+            glow_tint_reach,
+            voxel_angle,
+            voxel_view,
+            voxel_view_elevation,
+            voxel_view_azimuth,
+            moon_flat,
+            rim,
+            rim_width,
+            rim_tint: [rim_green, rim_blue],
         }
     }
 }
@@ -580,6 +741,40 @@ mod tests {
         let dusk = SkyDiscs { on: true, glow_low: 0.6, uneven: 0.04, haze_sun: [3.0, 0.5, 0.2], haze_sun_width: 5.0, ..SkyDiscs::default() };
         assert_eq!(dusk.records(sun)[9][2..], [0.6, 0.04]);
         assert_eq!(dusk.records(sun)[10], [3.0, 0.5, 0.2, 5f32.to_radians()]);
+        // Voxel blocks and the moon's tint: smooth and untinted until set.
+        assert_eq!(r[11], [0.0, 1.0, 1.0, 1.0]);
+        // The blocks' size goes in as an angle: that many of the view's
+        // pixels, or (round 5) a fixed size on the sky, negative: hard.
+        let blocky = SkyDiscs { on: true, voxel: 2.5, moon_tint: [0.95, 1.0, 1.2], ..SkyDiscs::default() };
+        let b = blocky.records(sun)[11];
+        assert!((b[0] - 2.5 * 0.036f32.to_radians()).abs() < 1e-7);
+        assert_eq!(b[1..], [0.95, 1.0, 1.2]);
+        let built = SkyDiscs { on: true, voxel: 2.5, voxel_angle: 0.075, ..SkyDiscs::default() };
+        assert!((built.records(sun)[11][0] + 0.075f32.to_radians()).abs() < 1e-7);
+        // The aureole's tint: untinted until set.
+        assert_eq!(r[12], [1.0, 1.0, 1.0, 0.0]);
+        let yellow = SkyDiscs { on: true, glow_tint: [1.0, 1.5, 1.6], ..SkyDiscs::default() };
+        assert_eq!(yellow.records(sun)[12], [1.0, 1.5, 1.6, 0.0]);
+        let gold = SkyDiscs { on: true, glow_tint: [1.0, 1.5, 1.6], glow_tint_reach: 0.7, ..SkyDiscs::default() };
+        assert_eq!(gold.records(sun)[12], [1.0, 1.5, 1.6, 0.7]);
+    }
+
+    /// Round 6: the voxel view, the moon's flatness and the sun's rim are
+    /// off (zero) until set, and all zero with the discs off; the view is
+    /// the unit vector a camera at that tilt and heading looks along.
+    #[test]
+    fn more_records_are_off_until_set() {
+        assert_eq!(SkyDiscs::default().more_records(), [[0.0; 4]; MORE]);
+        let d = SkyDiscs { on: true, ..SkyDiscs::default() };
+        assert_eq!(d.more_records()[0], [0.0; 4]);
+        assert_eq!(d.more_records()[1][0], 0.0);
+        let v = SkyDiscs { on: true, voxel_view: 1.0, voxel_view_elevation: 16.0, voxel_view_azimuth: 180.0, moon_flat: 0.8, rim: 3.0, rim_width: 0.2, rim_tint: [0.9, 0.7], ..SkyDiscs::default() };
+        let r = v.more_records();
+        let a = crate::sky::sun_direction(16.0, 180.0);
+        assert_eq!(r[0], [a[0], a[1], a[2], 0.8]);
+        assert!((r[1][0] - 0.12).abs() < 1e-6 && (r[1][1] - 0.2f32.to_radians()).abs() < 1e-7);
+        assert_eq!(r[1][2..], [0.9, 0.7]);
+        assert_eq!(SkyDiscs { on: false, ..v }.more_records(), [[0.0; 4]; MORE]);
     }
 
     /// The phase follows the angle to the sun: new beside it, half at 90
@@ -632,7 +827,7 @@ mod tests {
     #[test]
     fn params_round_trip() {
         let mut reg = ParamRegistry::default();
-        let start = SkyDiscs { on: true, moon_elevation: 24.9, glow: 2.5, skirt_flat: 2.5, glow_sun: 0.5, grain: 0.03, core_size: 0.7, warmth: 0.7, warmth_round: 0.15, moon_tilt: -20.0, moon_phase: 50.0, moon_soft: 2.0, moon_horns: 1.5, haze: 0.4, haze_height: 0.03, haze_tint: [0.9, 0.8, 1.1], broad: 0.02, broad_width: 30.0, glow_low: 0.6, uneven: 0.04, haze_sun: [3.0, 0.5, 0.2], haze_sun_width: 5.0, ..SkyDiscs::default() };
+        let start = SkyDiscs { on: true, moon_elevation: 24.9, glow: 2.5, skirt_flat: 2.5, glow_sun: 0.5, grain: 0.03, core_size: 0.7, warmth: 0.7, warmth_round: 0.15, moon_tilt: -20.0, moon_phase: 50.0, moon_soft: 2.0, moon_horns: 1.5, haze: 0.4, haze_height: 0.03, haze_tint: [0.9, 0.8, 1.1], broad: 0.02, broad_width: 30.0, glow_low: 0.6, uneven: 0.04, haze_sun: [3.0, 0.5, 0.2], haze_sun_width: 5.0, voxel_view: 1.0, voxel_view_elevation: 16.38, voxel_view_azimuth: 180.0, moon_flat: 0.9, rim: 2.0, rim_width: 0.25, rim_tint: [0.95, 0.75], ..SkyDiscs::default() };
         let h = DiscHandles::register(&mut reg, &start);
         assert!(h.is_ok());
         let Ok(h) = h else { return };

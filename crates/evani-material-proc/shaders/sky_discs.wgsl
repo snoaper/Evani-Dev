@@ -1,7 +1,7 @@
 // ---- sky discs ----------------------------------------------------------------
 //
 // Feature `sky-discs` (src/discs.rs): the sun and the moon at their true
-// apparent size, and the low sun's warmth on the sky. Records 14-24:
+// apparent size, and the low sun's warmth on the sky. Records 14-26:
 // [sun radius (rad), limb darkening, glow (times 0.04), glow width (rad)],
 // [moon direction (unit, towards it), moon radius (rad); 0 no moon], [moon
 // radiance, earthshine, maria, one pixel (rad)], [warmth, warmth height,
@@ -20,13 +20,18 @@
 // angle it falls off over (rad), how far the aureole keeps the sun's own
 // colour below the sun's height too, the haze's unevenness], [the haze's
 // own light towards the sun, the angle off the sun it gives way to the
-// haze's light all round over (rad; 0: the same light all round)]. Record 14.x zero:
+// haze's light all round over (rad; 0: the same light all round)], [the
+// voxel blocks' size (rad; 0: smooth; below 0: hard), the moon's tint (rgb)], [the tint of the aureole's tight core (rgb), the share of it on the skirt and broad lobe too]. Records 29 and 30
+// (round 6, after the sky's glow and low band; read only when the data
+// reaches them): [the voxel blocks' view (unit, the way a camera looks;
+// zero: none), the hard-block moon's flatness], [the sun's pale rim (light,
+// as the glow), its width (rad), its green, its blue]. Record 14.x zero:
 // off, the dome draws its own sun disc and sky. Angles off a disc's centre come from the cross product (the
 // sine), not acos of the dot product, which loses its precision this close
 // to 1. The code is kept short: a sky-only scene ships it whole.
 
 fn mp_dk_on() -> bool {
-    return arrayLength(&kit_data) > 24u && kit_data[14].x > .0;
+    return arrayLength(&kit_data) > 26u && kit_data[14].x > .0;
 }
 
 // The haze's unevenness (1 when off): it does not lie the same all round
@@ -91,6 +96,29 @@ fn mp_dk_cdf(t: f32) -> f32 {
     return .5 + c - .5 * c * abs(c);
 }
 
+// Voxel blocks (|kit_data[25].x| rad across; 0: smooth; below 0: hard,
+// each block wholly in or out): `p`, a point on the sky round a disc's
+// centre in a frame `e1`, `e2` across it (angles), moved to the middle of
+// its block, so a disc is drawn in square steps.
+fn mp_dk_vx(p: vec2f) -> vec2f {
+    let v = abs(kit_data[25].x);
+    return select(p, (floor(p / max(v, 1e-9)) + .5) * v, v > .0);
+}
+
+// Round 6: the voxel blocks' view (kit_data[29].xyz, the way a camera
+// looks; zero: none).
+fn mp_dk_pa() -> vec3f {
+    return select(vec3f(), kit_data[29].xyz, arrayLength(&kit_data) > 30u);
+}
+
+// `d` on the picture of a camera looking along `a` (no roll): right and up
+// over forward, a pinhole picture's own units, so blocks of one size there
+// are square and the same number of its pixels anywhere on it.
+fn mp_dk_pq(d: vec3f, a: vec3f) -> vec2f {
+    let x = normalize(vec3f(-a.z, .0, a.x) + 1e-5);
+    return vec2f(dot(d, x), dot(d, cross(x, a))) / max(dot(d, a), 1e-3);
+}
+
 // The sun disc (limb-darkened, through the air along this line) and its
 // aureole, then the sunlit moon, as light added to the clear sky (the
 // dome's units, before its brightness). `sc` is the sun's light reaching
@@ -103,9 +131,17 @@ fn mp_discs(d: vec3f, s: vec3f, sc: vec3f, fex: vec3f, on: f32, un: f32) -> vec3
     let n = kit_data[20];
     let q = kit_data[23];
     var o = vec3f();
+    let pa = mp_dk_pa();
+    let pv = dot(pa, pa) > .5;
     if dot(d, s) > .0 {
         let a = length(cross(d, s));
-        let x = a / rs.x;
+        // The disc is drawn at its voxel block's middle (mp_dk_vx), so its
+        // outline, white core and limb step in blocks; the glow is not.
+        // With a view (round 6) the blocks lie square on its picture, their
+        // grid at the disc's centre there, and the disc is a circle on it:
+        // the same steps on every side.
+        let f1 = normalize(vec3f(-s.z, .0, s.x) + 1e-5);
+        let x = length(select(mp_dk_vx(vec2f(dot(d, f1), dot(d, cross(f1, s)))), mp_dk_vx(mp_dk_pq(d, pa) - mp_dk_pq(s, pa)), pv)) / rs.x;
         // The disc: limb darkening by the cosine of the photosphere's
         // slope (u = rs.y), the rim a little redder (its light leaves
         // through more of the sun's own atmosphere), a white core out to
@@ -117,8 +153,8 @@ fn mp_discs(d: vec3f, s: vec3f, sc: vec3f, fex: vec3f, on: f32, un: f32) -> vec3
         // two pixels or at least 0.15 of its radius, so a disc no brighter
         // than a few times white (kit_data[19].w) runs from its white
         // middle through yellow into the orange glare, as a lens draws a
-        // burnt-out sun.
-        let e = max(lk.w / rs.x, .15);
+        // burnt-out sun. Hard blocks: no smoothing, each block in or out.
+        let e = select(max(lk.w / rs.x, .15), 1e-3, kit_data[25].x < .0);
         let u = max(1. - x * x, .0);
         o = 760. * kit_data[19].w * (min(sc, vec3f(80.)) + sc.x * kit_data[17].w * (1. - smoothstep(n.w - .12, n.w + .12, x))) * (1. - rs.y * (1. - sqrt(u)) * vec3f(.85, 1., 1.25)) * (1. - smoothstep(1. - e, 1. + e, x)) * on;
         // The aureole: the haze's forward glow, a tight core and a wider
@@ -142,7 +178,18 @@ fn mp_discs(d: vec3f, s: vec3f, sc: vec3f, fex: vec3f, on: f32, un: f32) -> vec3
         let w = sqrt(max(g * g - v * v, .0) / max(n.x * n.x, 1.) + v * v);
         let ar = mp_dk_air(s.y) / mp_dk_air(d.y) - 1.;
         let c = sc * pow(max(fex, vec3f(1e-9)), vec3f(select(q.z, n.y, ar > .0) * ar));
-        o += rs.z * c * ((1. - sk.w) * exp(-g / rs.w) + sk.w * exp(-w / (rs.w * sk.z)) + q.x * exp(-g / q.y)) * mp_dk_warm(d, s, un) * un;
+        // The aureole's tint (kit_data[26].xyz) colours its tight core, and
+        // with kit_data[26].w that share of it the skirt and the broad lobe
+        // too (0: they stay the wider sky's light).
+        let tt = kit_data[26];
+        o += rs.z * c * ((1. - sk.w) * exp(-g / rs.w) * tt.xyz + (sk.w * exp(-w / (rs.w * sk.z)) + q.x * exp(-g / q.y)) * mix(vec3f(1.), tt.xyz, tt.w)) * mp_dk_warm(d, s, un) * un;
+        // Round 6: a thin pale rim round the disc, between it and the
+        // aureole (kit_data[30]: its light, as the glow's, of the colour
+        // (1, green, blue) times the sun's red; falling off over its width
+        // outside the disc's edge), as a photograph's cream-white fringe
+        // round a low sun before its yellow glare.
+        let rr = select(vec4f(), kit_data[30], arrayLength(&kit_data) > 30u);
+        o += rr.x * sc.x * vec3f(1., rr.zw) * exp(-max(g - rs.x, .0) / max(rr.y, 1e-6));
     }
     let m = rm.xyz;
     let t = d - m * dot(d, m);
@@ -151,9 +198,21 @@ fn mp_discs(d: vec3f, s: vec3f, sc: vec3f, fex: vec3f, on: f32, un: f32) -> vec3
     // units (b.y pixels: 1.3 a crisp line, 2 a phone camera's soft one).
     let e1 = normalize(vec3f(-m.z, .0, m.x) + 1e-5);
     let e2 = cross(e1, m);
-    let p = vec2f(dot(t, e1), dot(t, e2)) / rm.w;
+    // In voxel blocks the point is each block's middle and the tent is at
+    // least half a block wide, so each block is the mean of the moon over
+    // it and a thin crescent stays one continuous stepped arc.
+    var p = mp_dk_vx(vec2f(dot(t, e1), dot(t, e2))) / rm.w;
+    // With a view (round 6): the block's middle on its picture, the grid at
+    // the moon's centre there, taken back onto the sky.
+    if pv {
+        let qm = mp_dk_pq(m, pa);
+        let qb = qm + mp_dk_vx(mp_dk_pq(d, pa) - qm);
+        let xa = normalize(vec3f(-pa.z, .0, pa.x) + 1e-5);
+        let db = normalize(pa + qb.x * xa + qb.y * cross(xa, pa));
+        p = vec2f(dot(db, e1), dot(db, e2)) / rm.w;
+    }
     let b = kit_data[21];
-    let r = b.y * lk.w / rm.w;
+    let r = max(b.y * lk.w, .5 * abs(kit_data[25].x)) / rm.w;
     if rm.w <= .0 || dot(d, m) <= .0 || length(p) > 1. + 1.5 * r {
         return o;
     }
@@ -178,6 +237,7 @@ fn mp_discs(d: vec3f, s: vec3f, sc: vec3f, fex: vec3f, on: f32, un: f32) -> vec3
     let lq = vec2f(-lp.y, lp.x);
     let a = dot(p, lp);
     var f = .0;
+    var cv = .0;
     for (var i = 0; i < 6; i++) {
         let k = (f32(i) + .5) / 3. - 1.;
         let y = dot(p, lq) + k * r;
@@ -186,7 +246,16 @@ fn mp_discs(d: vec3f, s: vec3f, sc: vec3f, fex: vec3f, on: f32, un: f32) -> vec3
         let z = sqrt(max(1. - x * x - y * y, .0));
         let v = max(x * sqrt(max(1. - c * c, .0)) - z * c, .0);
         let n1 = mp_dk_cdf((c * w - a) / r);
-        f += (1. - abs(k)) * ((1.6 * v / (v + max(z, .05)) + .4 * v) * (mp_dk_cdf((w - a) / r) - n1) * pow(max(w, 1e-4), b.z * max(c, .0)) + lk.y * (n1 - mp_dk_cdf((-w - a) / r))) * (1. - lk.z * smoothstep(.0, .5, mp_sky_noise((lp * x + lq * y) * 2.2 + 5.)));
+        let lit = mp_dk_cdf((w - a) / r) - n1;
+        cv += (1. - abs(k)) * lit;
+        f += (1. - abs(k)) * ((1.6 * v / (v + max(z, .05)) + .4 * v) * lit * pow(max(w, 1e-4), b.z * max(c, .0)) + lk.y * (n1 - mp_dk_cdf((-w - a) / r))) * (1. - lk.z * smoothstep(.0, .5, mp_sky_noise((lp * x + lq * y) * 2.2 + 5.)));
     }
-    return o + f / 3. * lk.x * fex;
+    // Hard blocks: a block at least half lit shows the lit part's own mean
+    // light all over, any other is dark, so the crescent steps in clean
+    // blocks with no shaded edge. Round 6: with the moon's flatness
+    // (kit_data[29].w) every lit block takes the same light instead (1: the
+    // sunlit face's own, an even crescent with no dimmer inner band).
+    let fl = select(.0, kit_data[29].w, arrayLength(&kit_data) > 30u);
+    f = select(f, 3. * mix(f / max(cv, 1e-4), 1., fl) * step(1.5, cv), kit_data[25].x < .0);
+    return o + f / 3. * lk.x * fex * kit_data[25].yzw;
 }

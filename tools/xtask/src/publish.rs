@@ -56,16 +56,9 @@ use super::{
 use crate::size_report::{LIMIT_BYTES, brotli_len};
 use evani_guide::playground as pg;
 
-/// The loading screen every playground carries (docs/PUBLISHING.md).
-pub const LOADER_FILE: &str = "evani-loader.js";
-/// The loader's script tag: the first script in `<head>`.
-pub const LOADER_TAG: &str = "<script src=\"evani-loader.js\"></script>";
-/// No favicon request (and no 404) from the page.
-const ICON_TAG: &str = "<link rel=\"icon\" href=\"data:,\">";
-/// The line in the loader that names the playground.
-const TITLE_VAR: &str = "var EVANI_BIOME_TITLE = ";
-/// Marks the smooth-start bootstrap (tools/smooth-bootstrap.mjs does the same).
-pub const SMOOTH_MARK: &str = "// evani-smooth-start";
+// The loading screen every game carries: the engine's one standard loader
+// (evani_guide::loader, README "Loading screen"); the build puts it in.
+pub use evani_guide::loader::{FILE as LOADER_FILE, SMOOTH_MARK, TAG as LOADER_TAG, js_string, loader_first, loader_title, page_title, set_loader_title};
 /// How a package README's licence line starts; `assemble` swaps any older
 /// line that starts this way for [`pg::README_LICENCE_LINE`] when it carries
 /// a README over (docs/LICENSING.md).
@@ -97,7 +90,8 @@ pub const DEFAULT_PORT: u16 = 8114;
 pub const SUMMARY_SCHEMA: &str = "evani.publish.summary/1";
 
 pub fn usage() -> String {
-    "  cargo xtask publish <id> [--dry-run] [--serve] [--port 8114] [--out <dir>] [--from <dir>] [--quick]\n  cargo xtask publish <id> --mark-published vN [--out <dir>]   record the package folder as the live version\n  cargo xtask publish --app-dir <game app folder> [same options]   a game outside the engine folder".to_string()
+    "  cargo xtask publish-evani-app <id> [same options as publish]   the Evani.app library package (opt-in integration; never uploads). `publish` is the same command, kept as its alias
+  cargo xtask publish <id> [--dry-run] [--serve] [--port 8114] [--out <dir>] [--from <dir>] [--quick]\n  cargo xtask publish <id> --mark-published vN [--out <dir>]   record the package folder as the live version\n  cargo xtask publish --app-dir <game app folder> [same options]   a game outside the engine folder".to_string()
 }
 
 // ---- package manifest (path -> SHA-256 -> size) ------------------------------------
@@ -277,161 +271,12 @@ pub fn diff(old: &PackageManifest, new: &PackageManifest) -> Diff {
 
 // ---- the page and the loader -------------------------------------------------------
 
-/// The game's title: the `<title>` of `apps/<id>/index.html`.
-pub fn page_title(html: &str) -> Option<String> {
-    let start = html.find("<title>")? + "<title>".len();
-    let end = html[start..].find("</title>")? + start;
-    let t = html[start..end]
-        .trim()
-        .replace("&#39;", "'")
-        .replace("&apos;", "'")
-        .replace("&quot;", "\"")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&amp;", "&");
-    (!t.is_empty()).then_some(t)
-}
-
-/// The title the loader shows (`var EVANI_BIOME_TITLE = '...';`).
-pub fn loader_title(js: &str) -> Option<String> {
-    let line = js.lines().find(|l| l.trim_start().starts_with(TITLE_VAR))?;
-    let rest = line.trim_start()[TITLE_VAR.len()..].trim_start();
-    let quote = rest.chars().next().filter(|c| *c == '\'' || *c == '"')?;
-    let mut out = String::new();
-    let mut chars = rest[1..].chars();
-    while let Some(c) = chars.next() {
-        match c {
-            '\\' => out.push(chars.next()?),
-            c if c == quote => return Some(out),
-            c => out.push(c),
-        }
-    }
-    None
-}
-
-/// A JS string literal for `title`: single quotes unless it holds one.
-fn js_string(title: &str) -> String {
-    let quote = if title.contains('\'') && !title.contains('"') { '"' } else { '\'' };
-    let mut s = String::from(quote);
-    for c in title.chars() {
-        if c == '\\' || c == quote {
-            s.push('\\');
-        }
-        s.push(c);
-    }
-    s.push(quote);
-    s
-}
-
-/// The loader with its title line naming `title` (unchanged when it already does).
-pub fn set_loader_title(js: &str, title: &str) -> Result<String, String> {
-    if loader_title(js).as_deref() == Some(title) {
-        return Ok(js.to_string());
-    }
-    let start = js
-        .find(TITLE_VAR)
-        .ok_or_else(|| format!("{LOADER_FILE} has no `{TITLE_VAR}...` line (is it the Evani loading screen?)"))?;
-    let end = js[start..].find(['\r', '\n']).map_or(js.len(), |e| start + e);
-    Ok(format!("{}{TITLE_VAR}{};{}", &js[..start], js_string(title), &js[end..]))
-}
-
-/// The smooth start (docs/PUBLISHING.md): the wasm is fetched and compiled at
-/// once, the engine starts after the loader's logo has landed, and the loader
-/// is held until frames flow. Same text as tools/smooth-bootstrap.mjs.
-fn smooth_boot(js: &str, wasm: &str) -> String {
-    format!(
-        "import init, * as bindings from '{js}';
-{SMOOTH_MARK}
-// Fetch and compile the wasm at once (off the main thread), but start the engine only after the loader's logo
-// has landed: engine start-up on the main thread and GPU used to stall the logo's entrance. Then hold the
-// loader until frames flow again, so it fades to the game and not to an empty canvas. Without the loader's
-// landed and hold (an older loader) the game starts at once, as before.
-const wasmUrl = '{wasm}';
-const compiled = WebAssembly.compileStreaming(fetch(wasmUrl))
-  .catch(() => fetch(wasmUrl).then((r) => r.arrayBuffer()).then((b) => WebAssembly.compile(b)));
-const loader = window.EvaniLoader;
-const release = loader && loader.landed && loader.hold ? loader.hold() : null;
-if (release) await loader.landed;
-let wasm;
-try {{
-  wasm = await init({{ module_or_path: await compiled }});
-  window.wasmBindings = bindings;
-  dispatchEvent(new CustomEvent(\"TrunkApplicationStarted\", {{detail: {{wasm}}}}));
-  if (release) {{
-    await new Promise((done) => {{
-      const began = performance.now();
-      let last = began;
-      let smooth = 0;
-      const step = (t) => {{
-        smooth = t - last < 34 ? smooth + 1 : 0;
-        last = t;
-        if ((smooth >= 5 && t - began > 400) || t - began > 4000) done();
-        else requestAnimationFrame(step);
-      }};
-      requestAnimationFrame(step);
-      setTimeout(done, 4500);
-    }});
-  }}
-}} finally {{
-  if (release) release();
-}}"
-    )
-}
-
 /// The published page from Trunk's: line ends LF, the loader as the first
 /// script in `<head>` (and the empty favicon), and the smooth start in place
-/// of Trunk's bootstrap. Safe to run on its own output. A loader tag already
-/// in the page but not first is moved to the top of `<head>`.
+/// of Trunk's bootstrap (evani_guide::loader). Safe to run on its own output,
+/// so a ship build that already has them passes unchanged.
 pub fn package_html(trunk_html: &str) -> Result<String, String> {
-    let mut html = trunk_html.replace("\r\n", "\n");
-    if html.contains(LOADER_TAG) && loader_first(&html).is_err() {
-        // A loader tag that is not the first script in <head>: take it out
-        // (with its own line when it has one) and put it back first below.
-        while let Some(at) = html.find(LOADER_TAG) {
-            let line_start = html[..at].rfind('\n').map_or(0, |i| i + 1);
-            let end = at + LOADER_TAG.len();
-            let own_line = html[line_start..at].trim().is_empty() && (html[end..].starts_with('\n') || end == html.len());
-            if own_line {
-                html.replace_range(line_start..(end + 1).min(html.len()), "");
-            } else {
-                html.replace_range(at..end, "");
-            }
-        }
-    }
-    if !html.contains(LOADER_TAG) {
-        let at = html.find("<head>").ok_or("index.html has no <head>")? + "<head>".len();
-        let at = if html[at..].starts_with('\n') { at + 1 } else { at };
-        let mut add = format!("  {LOADER_TAG}\n");
-        if !html.contains("rel=\"icon\"") {
-            add.push_str(&format!("  {ICON_TAG}\n"));
-        }
-        html.insert_str(at, &add);
-    }
-    if html.contains(SMOOTH_MARK) {
-        return Ok(html);
-    }
-    const IMPORT: &str = "import init, * as bindings from '";
-    const INIT: &str = "const wasm = await init({ module_or_path: '";
-    const STARTED: &str = "dispatchEvent(new CustomEvent(\"TrunkApplicationStarted\", {detail: {wasm}}));";
-    let missing = "index.html: the Trunk bootstrap was not found (is it a ship build with relative ./ paths?)";
-    let start = html.find(IMPORT).ok_or(missing)?;
-    let js_end = html[start + IMPORT.len()..].find("';\n").ok_or(missing)? + start + IMPORT.len();
-    let js = html[start + IMPORT.len()..js_end].to_string();
-    let after_import = js_end + "';\n".len();
-    if !html[after_import..].starts_with(INIT) {
-        return Err(missing.to_string());
-    }
-    let wasm_start = after_import + INIT.len();
-    let wasm_end = html[wasm_start..].find("' });").ok_or(missing)? + wasm_start;
-    let wasm = html[wasm_start..wasm_end].to_string();
-    let rest_start = wasm_end + "' });".len();
-    let started = html[rest_start..].find(STARTED).ok_or(missing)? + rest_start;
-    let between = html[rest_start..started].replace("window.wasmBindings = bindings;", "");
-    if !between.trim().is_empty() {
-        return Err("index.html: unexpected text in the Trunk bootstrap; the smooth start would drop it".to_string());
-    }
-    let end = started + STARTED.len();
-    Ok(format!("{}{}{}", &html[..start], smooth_boot(&js, &wasm), &html[end..]))
+    evani_guide::loader::page_with_loader(trunk_html, 0)
 }
 
 /// Local files the page loads: `src`/`href` attributes, module imports, the
@@ -439,7 +284,7 @@ pub fn package_html(trunk_html: &str) -> Result<String, String> {
 pub fn local_refs(html: &str) -> Vec<String> {
     let mut out = Vec::new();
     let pats = [
-        "src=\"", "src='", "href=\"", "href='", " from '", " from \"", "module_or_path: '", "wasmUrl = '", "url(\"", "url('",
+        "src=\"", "src='", "href=\"", "href='", " from '", " from \"", "module_or_path: '", "wasmUrl = '", "jsUrl = '", "url(\"", "url('",
         "url(",
     ];
     for pat in pats {
@@ -469,22 +314,6 @@ pub fn local_refs(html: &str) -> Vec<String> {
     out.sort();
     out.dedup();
     out
-}
-
-/// Where the loader's script tag sits: Ok when it is the first `<script` of
-/// the page and inside `<head>`.
-pub fn loader_first(html: &str) -> Result<(), String> {
-    let head = html.find("<head").ok_or("index.html has no <head>")?;
-    let head_end = html.find("</head>").ok_or("index.html has no </head>")?;
-    let first = html.find("<script").ok_or("index.html has no script")?;
-    let loader = html.find(LOADER_TAG).ok_or_else(|| format!("index.html does not load {LOADER_FILE}"))?;
-    if loader != first {
-        return Err(format!("another script comes before {LOADER_FILE}"));
-    }
-    if loader < head || loader > head_end {
-        return Err(format!("{LOADER_FILE} is not inside <head>"));
-    }
-    Ok(())
 }
 
 // ---- assembling and swapping -------------------------------------------------------
@@ -542,6 +371,11 @@ pub fn assemble(root: &Path, dist: &Path, carry: Option<&Path>, staging: &Path, 
     for name in CARRY_OVER {
         let src = carry.map(|c| c.join(name)).filter(|p| p.is_file());
         let dst = staging.join(name);
+        if name == LOADER_FILE && dst.is_file() {
+            // The ship build already carries the engine's standard loader, titled: it wins over an older copy.
+            notes.push(format!("{LOADER_FILE}: the engine's standard loader (from the ship build)"));
+            continue;
+        }
         match (name, src) {
             (LOADER_FILE, Some(src)) => {
                 let js = std::fs::read_to_string(&src).map_err(|err| format!("{}: {err}", src.display()))?;
@@ -777,10 +611,10 @@ pub fn preflight(dir: &Path, e: &Expect) -> Vec<Check> {
     let loader_problem = match &loader {
         None => Some((
             format!("{LOADER_FILE} is missing"),
-            format!("Download https://evani.app/evani-loader.js into the previous package, or run again with `--from <main checkout>/publish/{id}`; the publish command sets its title line."),
+            format!("Evani.app packages carry the standard Evani loader, which the ship build puts in: remove `[loader] use = \"none\"` (or an own loader) from apps/{id}/evani.toml and run `cargo xtask publish {id}` again (README \"Loading screen\")."),
         )),
         Some(js) => match loader_title(js) {
-            None => Some((format!("{LOADER_FILE} has no title line"), "Use the Evani loading screen from https://evani.app/evani-loader.js.".to_string())),
+            None => Some((format!("{LOADER_FILE} has no title line"), "Use the engine's standard loader: run `cargo xtask publish <id>` again (the ship build writes it).".to_string())),
             Some(t) if t != e.title => Some((
                 format!("{LOADER_FILE} names \"{t}\", the game is \"{}\"", e.title),
                 format!("Run `cargo xtask publish {id}` again (it sets the title line from apps/{id}/index.html)."),
@@ -1395,7 +1229,8 @@ fn expect_for(root: &Path, app: &AppDir) -> Result<Expect, String> {
         app: app.name.clone(),
         kit: app.manifest.kit.clone(),
         look: app.manifest.look.clone(),
-        title: page_title(&page).unwrap_or_else(|| app.manifest.name.clone()),
+        // The loader's title: `[loader] title`, else the page's <title> (as the ship build writes it).
+        title: evani_guide::loader::setting(&toml).ok().and_then(|s| s.title).or_else(|| page_title(&page)).unwrap_or_else(|| app.manifest.name.clone()),
         free_roam,
         playground_problems: match &app.external {
             None => pg::problems(root, &app.name, &app.manifest.kit, &toml),

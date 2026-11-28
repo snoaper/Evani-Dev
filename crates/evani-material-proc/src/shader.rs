@@ -98,6 +98,45 @@ fn mp_cloud(",
     ),
 ];
 
+/// The glow edit's text for the glow record `$g` and the low band's `$l`
+/// (their places differ with feature `sky-discs`).
+#[cfg(feature = "sky-horizon")]
+macro_rules! glow_read {
+    ($g:literal, $l:literal) => {
+        concat!(
+            "let gl = select(vec4<f32>(0.0), kit_data[", $g, "], arrayLength(&kit_data) > ", $l, "u); ",
+            "let lw = select(vec4<f32>(1.0), kit_data[", $l, "], arrayLength(&kit_data) > ", $l, "u); ",
+            "let m_phase = mix(0.07957747154594767 * (1.0 - g * g) / pow(1.0 - 2.0 * g * cos_t + g * g, 1.5), ",
+            "0.07957747154594767 * (1.0 - gl.z * gl.z) / pow(1.0 - 2.0 * gl.z * cos_t + gl.z * gl.z, 1.5), gl.y);"
+        )
+    };
+}
+
+/// Feature `sky-horizon`: the edits (made after [`HORIZON_EDITS`]) that give
+/// the clear sky its glow record ([`crate::layout::SKY_GLOW`]: a second,
+/// broad lobe of the aerosol glow, and a zenith deepening that grows on the
+/// side away from the sun) and its low band ([`crate::layout::SKY_LOW`]: a
+/// colour multiplier on the lowest sky). With the records at their defaults
+/// every value is the one the sky part gives without them.
+#[cfg(feature = "sky-horizon")]
+pub const GLOW_EDITS: [(&str, &str); 2] = [
+    (
+        "let m_phase = 0.07957747154594767 * (1.0 - g * g) / pow(1.0 - 2.0 * g * cos_t + g * g, 1.5);",
+        #[cfg(not(feature = "sky-discs"))]
+        glow_read!(14, 15),
+        // After the thirteen disc records (14-26): column 85 round 2 added
+        // records 25 and 26 and moved the glow to 27 but this still read 25
+        // and 26, so the voxel block size became the away-from-sun deepening
+        // (round 4 found and fixed it).
+        #[cfg(feature = "sky-discs")]
+        glow_read!(27, 28),
+    ),
+    (
+        "tn.xyz * (1.0 - tn.w * yy * yy)",
+        "tn.xyz * max(1.0 - (tn.w + gl.x * (0.5 - 0.5 * cos_t)) * yy * yy, 0.0) * (1.0 + (lw.xyz - 1.0) * exp(-yy * yy / (lw.w * lw.w)))",
+    ),
+];
+
 /// Feature `sky-horizon`: the clouds as a real volume (fair-weather cumulus
 /// marched through a layer with a flat base, lit through themselves, with
 /// a faint cirrus layer), drawn in place of the flat clouds while record
@@ -146,13 +185,25 @@ pub fn sky_source() -> String {
     for (from, to) in HORIZON_EDITS {
         s = s.replacen(from, to, 1);
     }
+    for (from, to) in GLOW_EDITS {
+        s = s.replacen(from, to, 1);
+    }
     #[cfg(feature = "sky-discs")]
     for (from, to) in DISC_EDITS {
         s = s.replacen(from, to, 1);
     }
     let keep = s.find(LICENCE_END).map_or(0, |i| i + LICENCE_END.len());
     let mut out = s[..keep].to_string();
+    #[cfg(not(feature = "sky-discs"))]
     out.push_str(&strip_comments(&s[keep..], false));
+    // With the disc part the sky's own code ships packed too ([`pack`];
+    // column 85 round 6: the disc part grew, and a sky-only scene's code
+    // stays under a third of the whole painter's).
+    #[cfg(feature = "sky-discs")]
+    {
+        out.push('\n');
+        out.push_str(&pack(&strip_comments(&s[keep..], true)));
+    }
     out.push('\n');
     #[cfg(not(feature = "sky-discs"))]
     out.push_str(&strip_comments(SKY_CUMULUS, true));
@@ -195,6 +246,20 @@ fn pack(src: &str) -> String {
         }
     }
     out
+}
+
+/// A snippet of the sky part as [`sky_source`] ships it (for the tests'
+/// checks of its edits): packed with feature `sky-discs`.
+#[cfg(all(test, feature = "sky-discs"))]
+pub(crate) fn shipped(t: &str) -> String {
+    pack(&strip_comments(t, true)).trim_end().to_string()
+}
+
+/// A snippet of the sky part as [`sky_source`] ships it: as written
+/// without feature `sky-discs`.
+#[cfg(all(test, feature = "sky-horizon", not(feature = "sky-discs")))]
+pub(crate) fn shipped(t: &str) -> String {
+    t.to_string()
 }
 
 /// The last words of the three.js licence in [`SKY`].

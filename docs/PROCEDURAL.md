@@ -17,6 +17,39 @@ vehicles and creatures (vehicles, aircraft, boats, humans, clothing,
 animals, weapons). Speed over quality: the architecture first; each later
 quality pass replaces a function, not the interface.
 
+2026-11-25: 362 assets. Five more, all `done`: the OctoFight castle-courtyard
+scenes in fine blocks (see "Fine blocks" below), one each in buildings,
+architecture, props, water and sky.
+
+## Fine blocks (Evani Cinematic Pixel, WK10)
+
+`src/fine_blocks/` (feature `fine-blocks`, turned on by each courtyard
+asset): objects built in code from shapes (signed distance functions)
+filled into 5 cm cubes, each cube carrying a palette material and a
+shading bias from its surface pattern (mortar joints, plank gaps, lit
+lips). `vox.rs`, `pal.rs` and `objects/` are the OctoFight courtyard art
+crate's own files, byte for byte (`OctoFight/assets/scenes/castle-courtyard/
+art/src/`); its `tools/sync-engine-copy.mjs` checks and copies them, and
+their own tests run here. `mesh.rs` turns cubes into a mesh: every face open
+to the air, greedy-merged into the largest rectangles of one colour, one
+part per material and bias. In WK10 each part is one of its material's four
+palette steps; Realism is the same cubes in smooth tones between the steps
+(other styles fall back to Realism). `courtyard.rs` lays out the five
+scenes as the game does (world metres, the 2D scenes' own coordinates) on a
+cobble floor of the same cubes:
+
+| Asset | Sliders | Triangles (defaults) |
+|---|---|---|
+| buildings-castle-walls-tower-gate | wall run past the keep, braziers, cobbles in front | about 169,000 |
+| architecture-griffin-statue-plaza | plaza half-width, lamp posts, raised beds | about 97,000 |
+| props-market-corner-breakables | crates, barrels, sacks | about 55,000 |
+| water-harbour-dock-pier | water reach, boat, crane | about 73,000 |
+| sky-sunset-sky-cliffs-backdrop | island width, waterfalls, far castle | about 119,000 |
+
+The 2D pixel sprites the game draws stay the art crate's export; these are
+the Evani.commons items (class object: the orbit camera from above, like
+the game's 3/4 view).
+
 ## Pieces
 
 | Piece | Where | What |
@@ -165,7 +198,7 @@ ground), people and clothing face +z on a grey mannequin, animals face +x,
 weapons lie in side view (length along x, the side facing +z). The rigs
 are data plus a debug view: the skeletal rig draws the shared bone list;
 the expression morphs blend the shared targets by their four weights. The
-library's tests check that no asset of the 357 is a stand-in (in the
+library's tests check that no asset of the 362 is a stand-in (in the
 manifest, in this build and in the generated table), and that every
 batch-C asset switches off and on and changes with every slider at its far
 end, other styles falling back to Realism
@@ -174,7 +207,7 @@ end, other styles falling back to Realism
 
 ## Realism: catalogue surfaces and the shared realism base
 
-The realism pass (2026-11-04, docs/procedural-realism-progress.md) makes the
+The realism pass (2026-11-04, internal/archive/docs/procedural-realism-progress.md) makes the
 library's assets look real under Cinematic Realism, two at a time. Its
 shared base, in evani-procedural, is used by every realism asset:
 
@@ -344,7 +377,7 @@ library shows"):
 The proof is the proof game's parity scene (examples/proc-field, feature
 `wall`; `tools/procedural/parity.mjs`, then `parity_diff.py` against the
 library's shot): the same cube under the same camera in a game and in the
-library, compared pixel by pixel (docs/procedural-realism-progress.md,
+library, compared pixel by pixel (internal/archive/docs/procedural-realism-progress.md,
 round 8). What the library adds round it is only a photograph's: its
 camera and framing, the backdrop and haze, and the depth of field (the
 studio's miniature pass, evani-render `studio-passes`, at `grade` 0).
@@ -405,9 +438,14 @@ world.res_mut::<evani_procedural::ProcScene>().place("terrain-rolling-hills", [0
 
 ## Composition from typed links
 
-The building-block graph (`catalog/procedural/blocks.json`, version 2;
+The building-block graph (`catalog/procedural/blocks.json`, version 3;
 docs/ASSET_STUDIO_GUIDE.md "Building blocks") says what each landscape and
-block is made of and how each child feeds its parent: **layer** (a material
+block is made of and how each child feeds its parent. Every tree keeps the
+decomposition rules written in the file's `rules` (one subject per block,
+true parts only, every scene built the same way; checked by
+`tools/procedural/block_rules.mjs` and by `cargo xtask check`), and a new
+scene's tree is made with `node tools/procedural/gen_blocks.mjs --new-scene
+<spec.json>`, which refuses one that breaks a rule. A link's kind: **layer** (a material
 blended into the parent's surface by a mask), **scatter** (instanced copies)
 or **base** (the parent's shape: `merge`, `part` or `surface`).
 `tools/procedural/gen_blocks.mjs` writes it as engine data
@@ -419,7 +457,12 @@ or **base** (the parent's shape: `merge`, `part` or `surface`).
   surfaced parts, at the link's `blend`: a layer never adds a mesh or a
   draw. Its mask is evaluated on the CPU (`LayerUse::coverage`) and carried
   in the assembly. A planned block brought in by a layer (the alpine meadow)
-  applies its own links inside that layer's mask.
+  applies its own links inside that layer's mask. A mix (`planned:<id>`) has
+  no generator of its own and is built as an assembly of its parts: assembled
+  as the top id over a patch of ground, its own links lay its parts there
+  (`every_mix_assembles_from_its_own_parts_on_a_test_patch`); its Asset
+  Studio column tunes only those links (docs/ASSET_STUDIO_GUIDE.md "Mixes:
+  built as an assembly").
 - **scatter** links become seeded placements of the child asset over the
   parent's ground (density per m², scale range, slope and height bands,
   water). Only scatter links make instances.
@@ -450,6 +493,72 @@ don't remake a composed parent until its own params change. The test
 `compose_tests` proves that Mountains, with its snow and its alpine meadow's
 moss, assembles as one mesh with two material layers and that only scatter
 links make instances.
+
+### A scene that draws its own asset (its linked blocks, folded)
+
+The owner's rule (2026-11-23, on Flat terrain: "why does flat terrain not
+contain fog"): a landscape is made from its blocks, and each block looks in a
+game exactly as in the library. A scene or game that draws the asset itself
+(an Asset Studio dev scene, a game with its own terrain code) still takes
+its links, through `evani_procedural_lib::linked` (feature `compose`):
+
+```rust
+let a = evani_procedural_lib::linked::assemble(&registry, &params, "terrain-flat-terrain",
+    evani_procedural::Output::Module, &style, &Options { max_instances: 0, ..Default::default() });
+for line in &a.missing { log.error(line.clone()); }          // a block this build lacks: said, never faked
+evani_procedural_lib::linked::apply_recipes(&mut params, &a, &style); // each block's folded recipe
+a.place(&mut scene, at);                                     // its parts: the sky dome, the fog (its floor = at.y)
+// a.surfaces: the mix's loam, drawn on the asset's bare parts by the module
+//   under `composition()`; a.covers: the mix's short grass, laid by evani-grass.
+```
+
+- `compose::assemble_in` checks every block against a `Build` (what is
+  compiled in, which blocks an engine module draws, a material's folded
+  paint). A missing block is one plain line in `Assembly::missing` and is
+  left out: no stand-in mesh, paint or placement. `assemble` keeps its old,
+  build-blind behaviour (`Build::open`).
+- The parent may be `Output::Module` (the caller draws it): parts, surfaces
+  and covers still come back; a link that needs the parent's meshes (a
+  merge of real geometry, copies scattered on its ground, a condition layer)
+  says so in `missing` instead of the old blanket "drawn by its engine
+  module" line.
+- A scatter of a module-drawn block (grass) is a `Cover`, not copies: its
+  module lays the block over the parent's ground at the block's own folded
+  density; the link's density and scale ride along for the host.
+- A material surface link resolves to the material's folded paint
+  (`linked::surface`: `material:ground.soil.loam` is column 69's dark loam,
+  `soil::ground`); `Composition::surface` lets the procedural module dress a
+  placed asset's bare parts in it.
+- Folded recipes (`linked::recipe`): the sky dome's photoreal sky, the
+  distance fog's style recipe, the short grass's pasture (Voxel versions
+  where they exist).
+
+Flat terrain is the first user: composed, it draws bare land for its Turf
+mix to dress (`linked::draw_from_blocks` sets its `blocks` param; a build
+that doesn't compose it, such as the served Material library, keeps the
+patchy turf and loam it always had, vertex for vertex and paint for paint:
+`flat::tests::uncomposed_tile_is_unchanged` pins that tile), and its dev
+scene installs the dome, places the fog and lays the Turf mix's short grass
+over the whole plain (`Flat::cover`: fine tiles round the player, coarse
+ones out to the horizon carrying the grass's carpet). The scene has no haze
+of its own: it sets three of the fog block's own params for a 9 km plain
+(start 40 m, visibility 300 m, 0.08 of it aloft: a ground haze the far land
+dissolves into, under the dome's own sky) and leaves the rest of the fog to
+its folded recipe. Mountains and Rivers link the same sky dome and fog, and
+Rolling hills the same Turf mix, so their scenes take the same path when
+they move to their blocks. Tests: `compose_tests`
+(`flat_terrain_assembles_from_its_three_blocks`,
+`a_missing_block_is_reported_never_faked`,
+`the_real_flat_terrain_takes_its_folded_blocks` with every block compiled
+in) and the scene's `the_scene_is_made_from_its_blocks` and
+`the_fog_reaches_its_pass_in_the_running_scene`.
+
+A round's count names the blocks it was built from. `cargo xtask commons
+stats` builds a composite's count with `compose` and every block's own
+feature, the library's counter assembles the asset with `linked::assemble`,
+and the stats file gets `linked: [{ block, key, version }]` (each block's
+version from the checkout's local index) and `left_out: [{ block, why }]`
+(docs/EVANI_COMMONS.md "A composite's count names its blocks").
 
 ## Features and evani.toml
 

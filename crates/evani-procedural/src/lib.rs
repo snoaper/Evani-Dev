@@ -40,6 +40,10 @@ pub mod build;
 pub mod craft;
 pub mod geo;
 pub mod land;
+// The generator registry interface: discover, configure, execute, validate,
+// reproduce (docs/COMMONS_REGISTRY.md). Off unless a tool asks for it.
+#[cfg(feature = "manifest")]
+pub mod manifest;
 pub mod module;
 pub mod noise;
 pub mod placeholder;

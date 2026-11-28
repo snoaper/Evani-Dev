@@ -1,0 +1,22 @@
+{
+  "format": "evani-mechanics-crafting/1",
+  "about": "Gather and craft (crates/evani-mechanics/src/crafting.rs, docs/MECHANICS.md): the items, the grey resource nodes on the zone and the recipes. This is the starter's own default data, shared by every game built on the engine crate: a game with items and recipes of its own keeps its own copy and passes it in with evani_mechanics::build_with and crafting::build_from(kit, prefix, Data::parse(include_str!(...))?), not by editing this file. items: id, name (shown in the bag), grey (its mark in a slot, 0 black to 1 white). nodes: the item it gives, its shape (tall: a post of wood that tips over once used up; low: a block of stone; small: a cube of fibre), where it stands on the ground ([x, z] in metres) and how many items one gather gives. recipes: id, name, inputs and outputs as [item, count] pairs. How many uses a node has, the gather and craft times, the slot count and the stack size are parameters (kit.<id>.crafting.*).",
+  "items": [
+    { "id": "wood", "name": "Wood", "grey": 0.55 },
+    { "id": "stone", "name": "Stone", "grey": 0.32 },
+    { "id": "fibre", "name": "Fibre", "grey": 0.9 },
+    { "id": "rope", "name": "Rope", "grey": 0.72 },
+    { "id": "plank", "name": "Plank", "grey": 0.64 },
+    { "id": "slab", "name": "Slab", "grey": 0.44 }
+  ],
+  "nodes": [
+    { "item": "wood", "shape": "tall", "at": [-4.0, -10.0], "gives": 1 },
+    { "item": "stone", "shape": "low", "at": [4.5, -6.5], "gives": 1 },
+    { "item": "fibre", "shape": "small", "at": [3.0, -11.0], "gives": 1 }
+  ],
+  "recipes": [
+    { "id": "rope", "name": "Rope", "inputs": [["wood", 1], ["fibre", 2]], "outputs": [["rope", 1]] },
+    { "id": "plank", "name": "Plank", "inputs": [["wood", 2]], "outputs": [["plank", 1]] },
+    { "id": "slab", "name": "Slab", "inputs": [["stone", 2]], "outputs": [["slab", 1]] }
+  ]
+}

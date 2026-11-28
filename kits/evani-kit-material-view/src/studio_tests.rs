@@ -479,6 +479,39 @@ fn the_studio_leaves_the_legacy_viewer_alone() {
     assert_eq!((open_row(&a).as_deref(), a.world.res::<Viewer>().light), (Some(GREY), 3));
 }
 
+/// Leaving the studio closes only the row the studio itself opened: a row
+/// the library opened on the way out (Load in Evani.dev's start address, a
+/// click in the library drawer, evani-live) stays open. 2026-11-18: the
+/// start address opened Soil, dark loam from the studio's first screen, the
+/// page went to the styles scene, and the bridge's "put back to none" closed
+/// it again, so the library page never showed it.
+#[test]
+fn leaving_the_studio_keeps_a_row_the_library_opened() {
+    const SOIL: &str = "ground.soil.loam";
+    let set_open = |a: &mut App, id: &str| {
+        a.world.res_mut::<ParamRegistry>().set_json(OPEN, &serde_json::Value::String(id.into())).unwrap();
+    };
+    // In the same frame as the studio leaves.
+    let mut a = app();
+    assert_eq!(open_row(&a).as_deref(), Some(BAY), "the studio opened its record's row");
+    set_open(&mut a, SOIL);
+    a.world.res_mut::<Studio>().active = false;
+    a.run_headless(3, DT);
+    assert_eq!(open_row(&a).as_deref(), Some(SOIL));
+    // A frame before it leaves.
+    let mut b = app();
+    set_open(&mut b, SOIL);
+    b.run_headless(1, DT);
+    b.world.res_mut::<Studio>().active = false;
+    b.run_headless(3, DT);
+    assert_eq!(open_row(&b).as_deref(), Some(SOIL));
+    // Its own row is still closed on the way out (the test above).
+    let mut c = app();
+    c.world.res_mut::<Studio>().active = false;
+    c.run_headless(2, DT);
+    assert_eq!(open_row(&c), None);
+}
+
 /// One decision of tools/materials/belongs_on.json (the same rule as
 /// tools/materials/belongs_on.mjs): the longest matching id key, else the
 /// row's subcategory.

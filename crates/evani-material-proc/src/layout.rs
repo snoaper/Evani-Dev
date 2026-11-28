@@ -12,7 +12,8 @@
 //! | 8 | feature `sky-horizon` only: `[cloud fade low, fade high, layer curve, haze]` (`CloudHorizon::record`) |
 //! | 9-11 | feature `sky-horizon` only: the clouds' look, the clear sky's tone, the clouds' light (`[up bias, body shade, volume on, seed]`) |
 //! | 12-13 | feature `sky-horizon` only: the cloud volume (`CloudVolume::record`, `look_record`) |
-//! | 14-19 | feature `sky-discs` only: the sun and moon discs, the low sun's warmth and the light on the moon (`SkyDiscs::records`) |
+//! | 14-26 | feature `sky-discs` only: the sun and moon discs, the low sun's warmth and the light on the moon (`SkyDiscs::records`) |
+//! | 14-15 (27-28 with `sky-discs`) | feature `sky-horizon` only: the clear sky's glow (`[deepening away from the sun, broad lobe share, broad lobe g, 0]`) and its low band (`[tint rgb, height]`; `SkyGlow::record`, `low_record`) |
 //! | tune | 2 per surface id from the tune base: `[colour multiplier rgb, wear]`, `[grime, streaks, 0, 0]` |
 //! | regions | 2 each: `[x0, z0, x1, z1]`, `[wall, floor, variant, 0]` (the last is a catch-all) |
 //! | boxes | 9 each: `[centre, flags]`, `[quat]`, `[half, seed]`, 6 faces `[ao index or -1, nu, nv, surface + 256 * edges]` |
@@ -38,16 +39,39 @@ pub const NORMAL_MIN: f32 = 0.7;
 /// [`SKY_HORIZON`] record).
 #[cfg(not(feature = "sky-horizon"))]
 pub const HEADER: usize = 8;
-/// Records in the header (six more with feature `sky-horizon`: the
+/// Records in the header (eight more with feature `sky-horizon`: the
 /// [`SKY_HORIZON`], [`SKY_CLOUD_LOOK`], [`SKY_TONE`], [`SKY_CLOUD_LIGHT`],
-/// [`SKY_CUMULUS`] and [`SKY_CUMULUS_LOOK`] records).
+/// [`SKY_CUMULUS`], [`SKY_CUMULUS_LOOK`], [`SKY_GLOW`] and [`SKY_LOW`]
+/// records).
 #[cfg(all(feature = "sky-horizon", not(feature = "sky-discs")))]
-pub const HEADER: usize = 14;
-/// Records in the header (eleven more with feature `sky-discs`: the
-/// [`SKY_DISCS`] records).
+pub const HEADER: usize = 16;
+/// Records in the header (fifteen more with feature `sky-discs`: the
+/// [`SKY_DISCS`] records, before [`SKY_GLOW`] and [`SKY_LOW`], and the
+/// [`SKY_DISCS_MORE`] records after them).
 #[cfg(feature = "sky-discs")]
-pub const HEADER: usize = 25;
-/// The first of the eleven header records with the sun and moon discs
+pub const HEADER: usize = 31;
+/// The two header records with the discs' round 6 settings (feature
+/// `sky-discs`: `SkyDiscs::more_records`: the voxel blocks' view and the
+/// moon's flatness, the sun's rim), after [`SKY_LOW`] so every earlier
+/// record keeps its place; zero until the draw system fills them.
+#[cfg(feature = "sky-discs")]
+pub const SKY_DISCS_MORE: usize = 29;
+/// The header record with the clear sky's glow (feature `sky-horizon`:
+/// `SkyGlow::record`: how much the sky deepens away from the sun, the
+/// aerosol glow's broad lobe and how forward it leans). After the cloud
+/// volume's records, or after the disc records with feature `sky-discs`
+/// (theirs keep their places).
+#[cfg(all(feature = "sky-horizon", not(feature = "sky-discs")))]
+pub const SKY_GLOW: usize = 14;
+/// The header record with the clear sky's glow, after the disc records.
+#[cfg(feature = "sky-discs")]
+pub const SKY_GLOW: usize = 27;
+/// The header record with the clear sky's low band (feature `sky-horizon`:
+/// `SkyGlow::low_record`: a colour multiplier on the lowest sky and the
+/// height it fades over).
+#[cfg(feature = "sky-horizon")]
+pub const SKY_LOW: usize = SKY_GLOW + 1;
+/// The first of the thirteen header records with the sun and moon discs
 /// (feature `sky-discs`: `SkyDiscs::records`; zero until the draw system
 /// fills them, which leaves the dome's own sun disc).
 #[cfg(feature = "sky-discs")]

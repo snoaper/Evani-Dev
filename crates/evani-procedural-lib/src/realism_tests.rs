@@ -47,6 +47,7 @@ const PRESETS: &[(&str, &str, Surface)] = &[
     ("GROUND_SOIL_CLAY_RED", "ground.soil.clay_red", p::GROUND_SOIL_CLAY_RED),
     ("GROUND_SOIL_ASH_VOLCANIC", "ground.soil.ash_volcanic", p::GROUND_SOIL_ASH_VOLCANIC),
     ("BARK_OAK", "bark.oak", p::BARK_OAK),
+    ("BARK_PINE", "bark.pine", p::BARK_PINE),
     ("LEAF_OAK", "leaf.oak", p::LEAF_OAK),
     ("GLASS_WINDOW_CLEAR", "glass.window.clear", p::GLASS_WINDOW_CLEAR),
     ("METAL_ALUMINIUM", "metal.aluminium", p::METAL_ALUMINIUM),
@@ -54,6 +55,7 @@ const PRESETS: &[(&str, &str, Surface)] = &[
     ("GLOW_LAMP_WARM", "glow.lamp.warm", p::GLOW_LAMP_WARM),
     ("CLOTH_KNIT_JERSEY", "cloth.knit.jersey", p::CLOTH_KNIT_JERSEY),
     ("BRICK_RED_COMMON", "brick.red.common", p::BRICK_RED_COMMON),
+    ("CONCRETE_BLOCK", "concrete.block", p::CONCRETE_BLOCK),
 ];
 
 /// The row's block hex, roughness and metallic as the catalogue writes them.

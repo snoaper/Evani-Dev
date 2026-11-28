@@ -313,6 +313,13 @@ struct Page {
     focus_search: bool,
     #[cfg(all(feature = "material-nature", feature = "material-playground"))]
     proc: super::proc_page::ProcPage,
+    /// The address's library asset (`?asset=`, start.rs), opened once a few
+    /// frames in, as a click on its Library row.
+    #[cfg(all(feature = "material-nature", feature = "material-playground"))]
+    start: crate::start::Pending,
+    /// The address's asset until it has stayed on screen (start.rs `Watch`).
+    #[cfg(all(feature = "material-nature", feature = "material-playground"))]
+    start_want: Option<crate::start::Watch>,
 }
 
 fn get(root: &Element, sel: &str) -> Result<Element, String> {
@@ -595,6 +602,52 @@ fn frame(world: &mut World, dom: &Dom, page: &mut Page, queue: &Queue, stored: &
         read_idb(stored);
         if has_scene && let Some(mut v) = world.try_res_mut::<Viewer>() {
             v.push(Command::Scene(SCENE.into()));
+        }
+        #[cfg(all(feature = "material-nature", feature = "material-playground"))]
+        {
+            page.start = crate::start::Pending::until_shown(crate::start::from_page().asset);
+        }
+    }
+    #[cfg(all(feature = "material-nature", feature = "material-playground"))]
+    {
+        // Asked again while it isn't shown, done once it has stayed on
+        // screen; a key this library can't open says so plainly (start.rs).
+        use super::proc_view::ProcState;
+        let found = |world: &World, key: &str| world.try_res::<ProcState>().and_then(|s| s.lib.item(key).map(|it| (it.ready, it.name.clone())));
+        if let Some(key) = page.start.tick() {
+            match found(world, &key) {
+                Some((true, _)) => page.start_want = Some(crate::start::Watch::new(key)),
+                Some((false, name)) => {
+                    crate::start::show_line(&key, &crate::start::missing_line(Some(&name), &key));
+                    page.start.done();
+                }
+                None => {
+                    crate::start::show_line(&key, &crate::start::missing_line(None, &key));
+                    page.start.done();
+                }
+            }
+        }
+        if let Some(mut w) = page.start_want.take() {
+            let on = scene == super::proc_view::PROC_SCENE && world.try_res::<ProcState>().is_some_and(|s| s.item == w.id);
+            match w.step(on) {
+                crate::start::Step::Opened => {
+                    crate::start::mark("__evaniStartOpened", &w.id);
+                    page.start.opened();
+                }
+                crate::start::Step::GaveUp => {
+                    let name = found(world, &w.id).map_or_else(|| w.id.clone(), |(_, n)| n);
+                    crate::start::show_line(&w.id, &crate::start::stuck_line(&name));
+                    page.start.done();
+                }
+                crate::start::Step::Ask => {
+                    let mut q = queue.borrow_mut();
+                    q.push(("mode".into(), "lib".into(), String::new()));
+                    q.push(("lib-open".into(), w.id.clone(), String::new()));
+                    drop(q);
+                    page.start_want = Some(w);
+                }
+                crate::start::Step::Wait => page.start_want = Some(w),
+            }
         }
     }
     if let Some(found) = stored.borrow_mut().take().flatten()

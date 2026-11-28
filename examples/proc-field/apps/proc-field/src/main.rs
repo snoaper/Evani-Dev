@@ -28,17 +28,18 @@ pub fn build_app() -> App {
     }
     // The sky dome scene: the photoreal look's daylight preset (its `sky`
     // material draws the dome).
-    #[cfg(all(feature = "skydome", not(feature = "river")))]
+    #[cfg(all(feature = "skydome", not(any(feature = "river", feature = "flat", feature = "mountains", feature = "oceans"))))]
     return app.with_kit(ProcFieldKit).with_look(evani_look_photoreal::daylight::DaylightLook);
-    // The rivers' sky dome and daylight: the photoreal look's daylight
-    // preset over the film look, as the Material library layers them.
-    #[cfg(feature = "river")]
+    // The rivers', the flat terrain's, the mountains' and the oceans' sky
+    // dome and daylight: the photoreal look's daylight preset over the film
+    // look, as the Material library layers them.
+    #[cfg(any(feature = "river", feature = "flat", feature = "mountains", feature = "oceans"))]
     {
         let mut app = app.with_kit(ProcFieldKit).with_look(evani_look_stylizedpbr::film::FilmLook);
         app.add_look(&evani_look_photoreal::daylight::DaylightLook);
         return app;
     }
-    #[cfg(all(any(feature = "wall", feature = "facet", feature = "granite", feature = "oak", feature = "cone", feature = "cube", feature = "pebbles", feature = "oaktree", feature = "clouds", feature = "shore", feature = "canyon", feature = "office", feature = "mountain", feature = "npc"), not(any(feature = "skydome", feature = "river"))))]
+    #[cfg(all(any(feature = "wall", feature = "facet", feature = "granite", feature = "oak", feature = "cone", feature = "cube", feature = "pebbles", feature = "oaktree", feature = "clouds", feature = "shore", feature = "canyon", feature = "office", feature = "mountain", feature = "npc"), not(any(feature = "skydome", feature = "river", feature = "flat", feature = "mountains", feature = "oceans"))))]
     return app.with_kit(ProcFieldKit).with_look(evani_look_stylizedpbr::film::FilmLook);
     #[cfg(not(any(feature = "wall", feature = "facet", feature = "granite", feature = "oak", feature = "cone", feature = "cube", feature = "pebbles", feature = "oaktree", feature = "clouds", feature = "shore", feature = "canyon", feature = "office", feature = "skydome", feature = "mountain", feature = "river", feature = "npc")))]
     app.with_kit(ProcFieldKit).with_look(BasicLook)

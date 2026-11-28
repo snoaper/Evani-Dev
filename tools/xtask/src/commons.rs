@@ -6,10 +6,15 @@
 //! and the pictures. This module packs one into a small `evani-commons/1`
 //! folder (`export`), checks one (`verify`), adopts one into a project
 //! (`import`: a 3-way merge per file, all or nothing) and answers the share
-//! hint (`gate`: the server's own render and score decide).
+//! hint (`gate`).
 //!
-//! Nothing here uploads anything: Evani.App's Share card does, and only on the
-//! owner's click. Package pictures stay in the package folder: the importer
+//! Trusted models replace the server's scoring (2026-11-17, docs/EVANI_COMMONS.md
+//! section 4): `export` packs only a CERTIFIED round, made and scored by models
+//! on the one allowlist (`tools/evani-commons-tab/trusted-models.js`, read by
+//! `commons_trust.rs`) against the item's reference picture. Evani.app takes it
+//! as a user upload that waits for the owner's approval on the website.
+//!
+//! Nothing here uploads anything: Evani.App does, and only through the tab. Package pictures stay in the package folder: the importer
 //! writes only source files, so they never reach a game's download.
 
 use serde_json::{Map, Value, json};
@@ -19,9 +24,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 pub const FORMAT: &str = "evani-commons/1";
-const ADOPTED_FORMAT: &str = "evani-commons-adopted/1";
-/// The share floor when nothing is published for an asset x style yet.
-pub const FLOOR: f64 = 3.0;
+pub(crate) const ADOPTED_FORMAT: &str = "evani-commons-adopted/1";
 const MAX_FILES: usize = 64;
 const MAX_FILE: u64 = 2 * 1024 * 1024;
 const MAX_ORIGINAL: u64 = 8 * 1024 * 1024;
@@ -72,7 +75,9 @@ const DENY: &[(&str, &str)] = &[
 const DENY_STD_GROUP: &[&str] = &["process", "net", "fs", "env", "os", "ffi"];
 
 pub fn usage() -> &'static str {
-    "  cargo xtask commons export --asset <key> [--style photoreal] [--commit <ref>|--branch <ref>] [--onto <ref>] [--base <ref>]\n                 --score <0-5> --independent --reviewer-model <m> [--reviewer-account <a>] [--reviewed-at <iso>] [--author-model <m>] [--summary <s>]\n                 [--column N] [--round N] [--reference <png|jpg>] [--reference-original <png>] [--reference-generator <g>] [--reference-prompt <p>] [--reference-made <iso>]\n                 [--picture [r<R>v<V>=]<png|jpg>]... [--params <json file>] [--scene <feature> --view-param <p> --views 0,1 --size WxH]\n                 [--area official|community] [--based-on <hash12>] [--author <name>] [--out <folder>]\n                 [--stats <asset-shoot stats.json>] [--leave-out <examples/proc-field/... file>]... [--categories <round categories.json>] [--dry-run]   (Evani.commons: pack one asset version, with the server's preflight; a round already folded into the main branch packs as the main-branch commit that holds it; never uploads)\n  cargo xtask commons verify <folder>   (content hash, allowed paths, code safety, patch consistency)\n  cargo xtask commons import <folder> [--root <project>] [--dry-run] [--server-score <x>] [--version-id <hash12>] [--check|--no-check]   (adopt: 3-way merge per file, all or nothing)\n  cargo xtask commons gate --score <x> [--independent] [--published <y>|none] [--floor 3.0]   (the share hint; the server decides)\n  cargo xtask commons locked-ref --asset <key> [--style photoreal] --sha256 <hex> [--site <api>]   (Evani.app's locked reference into .evani/commons/locked/<asset>/<style>/: from the project's history, else read from the public API; checked by hash, never uploads)"
+    "  cargo xtask commons export --asset <key> [--style photoreal] [--commit <ref>|--branch <ref>] [--onto <ref>] [--base <ref>]\n                 --score <0-5> --independent --reviewer-model <m> [--reviewer-account <a>] [--reviewed-at <iso>] --author-model <m|unknown> [--summary <s>]\n                 [--column N] [--round N] [--reference <png|jpg>] [--reference-original <png>] [--reference-generator <g>] [--reference-prompt <p>] [--reference-made <iso>]\n                 --locked-sha256 <hex> --prompt-id <id> --prompt-version <n> --prompt-sha256 <hex> [--reviewer-thread <t>] [--author-thread <t>]   (tab 1.5.89: certified = a trusted reviewer, the certified prompt, the locked image)\n                 [--picture [r<R>v<V>=]<png|jpg>]... [--params <json file>] [--scene <feature> --view-param <p> --views 0,1 --size WxH]\n                 [--area official|community] [--based-on <hash12>] [--author <name>] [--out <folder>]\n                 [--stats <stats.json from `commons stats`> (left out: export counts natively, same count)] [--triangle-budget <n> --budget-kind <object|landscape|sky-water> (the item card's)] [--leave-out <examples/proc-field/... file>]... [--categories <round categories.json>] [--setup <round<N>-setup.json from tools/studio/scene-setup.mjs> [--judged-as object|scene|behaviour] [--item <the item card json>]] [--dry-run] [--local-only: for Load in Evani.dev, not certified, never sent]   (Evani.commons: pack one asset version, with the server's preflight; a round already folded into the main branch packs as the main-branch commit that holds it; never uploads)\n  cargo xtask commons load-plan <package folder> | --material <id> [--style photoreal] [--out <folder>]   (the item's load plan beside its package: how to open it in Evani.dev with every block under it; export writes it with each package)\n  cargo xtask commons load <plan.load.json | package folder>... [--no-repair]   (load each plan in the engine: the render app built natively with its features, the item placed with its blocks, no error logged; a missing, stale or unusable plan is written anew first)\n  cargo xtask commons load-scan [--repair] [<pack output folder>...]   (every package's and material's load plan checked by the rules Evani.App's load uses, app.features included; --repair writes each bad one anew)\n  cargo xtask commons submission <package folder> [--write] [--json]   (the check Evani.App's submit tool runs: the package verified, proved importable at its own engine commit, and its pending-approval record with the trust block, or the refusal; never uploads)\n  cargo xtask commons importable <folder> [--at <commit>] [--json]   (what packs, imports: the importer's own plan against that commit's files read from git, default the package's own engine commit; no checkout, no build)\n  cargo xtask commons verify <folder>   (content hash, allowed paths, code safety, patch consistency)\n  cargo xtask commons import <folder> [--worktree <checkout>|--root <project>] [--dry-run] [--server-score <x>] [--version-id <hash12>] [--check|--no-check] [--json]   (adopt: 3-way merge per file, all or nothing; importing the same version again answers `already` and writes nothing)\n  cargo xtask commons pack --round <bundle.json> [--out <folder>] [--dry-run] [--json]   (one round packed from its own record, Evani.App's round bundle: the code from its recorded commit and merge base, so the same before and after its fold; the pictures and the reference by the hashes it recorded; its recorded triangle count, never counted here. --dry-run on a bundle with no review yet is the build's preflight. No local mode; never uploads)\n  cargo xtask commons fold --round <bundle.json> | --package <folder> [--server-score <x>] [--version-id <hash12>]  [--main <branch>] [--no-check] [--json]   (one round, or with --package one version downloaded from Evani.app, folded into the main branch by one command: one lock a dead fold can't leave behind, the merge in a worktree of its own, the project's check, the branch moved by compare-and-swap, the main checkout's files updated only where nothing is uncommitted, the block's entry in catalog/procedural/commons.json and the DECISIONS line. Run twice it answers `already`; it decides nothing about quality)\n  cargo xtask commons status [--json]   (the local index: every block the library holds, with its recorded version, the main-branch commit that holds it and its score; read only. With --json every commons answer is one JSON line, the last of standard output: docs/EVANI_COMMONS.md \"One answer\")
+  cargo xtask commons locked-ref --asset <key> [--style photoreal] --sha256 <hex> [--site <api>]   (Evani.app's locked reference into .evani/commons/locked/<asset>/<style>/: from the project's history, else read from the public API; checked by hash, never uploads)\n  cargo xtask commons stats --asset <key> [--style WK01..WK24] [--root <checkout>] --out <round<N>-stats.json>   (the triangle count for --stats, counted natively: no render app, no browser)
+  cargo xtask commons stats --asset <key> [--style WK01..WK24] [--root <checkout>] --out <round<N>-stats.json>   (the triangle count for --stats, counted natively: no render app, no browser)"
 }
 
 pub fn cmd_commons(root: &Path, args: &[String]) -> Result<(), String> {
@@ -102,26 +107,16 @@ pub fn cmd_commons(root: &Path, args: &[String]) -> Result<(), String> {
             Ok(())
         }
         Some("import") => {
-            let dir = positional(rest).ok_or("commons import <folder> [--root <project>]")?;
-            let target = opt(rest, "--root")
-                .map(PathBuf::from)
-                .unwrap_or_else(|| root.to_path_buf());
-            // `--no-check` states the default out loud (Evani.App's library
-            // builder passes it; `library build` checks the result after).
-            if has(rest, "--check") && has(rest, "--no-check") {
-                return Err("commons import: --check and --no-check together".into());
+            // One answer (docs/EVANI_COMMONS.md "One answer"): what Evani.App's sync reads.
+            if has(rest, "--json") {
+                let (o, text) = match import_args(root, rest) {
+                    Ok((dir, o)) => import_outcome(&dir, &o, &run_check),
+                    Err(e) => (crate::commons_outcome::Outcome::from_words(crate::commons_outcome::Cmd::Import, &e), String::new()),
+                };
+                std::process::exit(crate::commons_outcome::finish(&o, true, &text))
             }
-            let o = ImportOpts {
-                root: target,
-                dry_run: has(rest, "--dry-run"),
-                server_score: opt(rest, "--server-score")
-                    .map(|s| parse_score(&s))
-                    .transpose()?,
-                version_id: opt(rest, "--version-id"),
-                check: has(rest, "--check"),
-                when: opt(rest, "--when"),
-            };
-            let r = import(Path::new(&dir), &o, &run_check)?;
+            let (dir, o) = import_args(root, rest)?;
+            let r = import(&dir, &o, &run_check)?;
             println!("{}", r.report);
             println!(
                 "commons import: {} written, {} already as the version, {} merged",
@@ -131,20 +126,63 @@ pub fn cmd_commons(root: &Path, args: &[String]) -> Result<(), String> {
             );
             Ok(())
         }
-        Some("gate") => {
-            let score = opt(rest, "--score").map(|s| parse_score(&s)).transpose()?;
-            let published = match opt(rest, "--published").as_deref() {
-                None | Some("none") => None,
-                Some(v) => Some(parse_score(v)?),
-            };
-            let floor = opt(rest, "--floor")
-                .map(|s| parse_score(&s))
-                .transpose()?
-                .unwrap_or(FLOOR);
-            let g = gate(score, has(rest, "--independent"), published, floor);
-            println!("{}", json!({ "likely": g.likely, "reason": g.reason }));
+        Some("submission") => crate::commons_trust::cmd_submission(root, rest),
+        Some("importable") => {
+            let dir = positional(rest).ok_or("commons importable <folder> [--at <commit>] [--json]")?;
+            let at = opt(rest, "--at");
+            let r = importable(root, Path::new(&dir), at.as_deref());
+            if has(rest, "--json") {
+                let v = match &r {
+                    Ok(i) => json!({ "importable": true, "at": i.at, "at_base": i.at_base, "written": i.written, "already": i.already, "merged": i.merged }),
+                    Err(e) => json!({ "importable": false, "why": e }),
+                };
+                println!("{v}");
+                return r.map(|_| ());
+            }
+            let i = r?;
+            println!(
+                "commons importable: yes at engine {}{}: {} file(s) written, {} already as the version, {} merged",
+                &i.at[..12],
+                if i.at_base { " (its own engine commit)" } else { "" },
+                i.written.len(),
+                i.already.len(),
+                i.merged.len()
+            );
             Ok(())
         }
+        Some("stats") => crate::commons_stats::cmd(root, rest),
+        // One round, packed from its own record (docs/EVANI_COMMONS.md "Pack a round").
+        Some("pack") => {
+            let (o, text) = crate::commons_pack::run(root, rest);
+            std::process::exit(crate::commons_outcome::finish(&o, has(rest, "--json"), &text))
+        }
+        // One round, folded into the main branch (docs/EVANI_COMMONS.md "Fold a round").
+        Some("fold") => {
+            let (o, text) = crate::commons_fold::run(root, rest);
+            std::process::exit(crate::commons_outcome::finish(&o, has(rest, "--json"), &text))
+        }
+        // This PC's copy of a block kept as its local version when live can't be taken over it.
+        Some("keep-local") => {
+            let (o, text) = crate::commons_keep::run(root, rest);
+            std::process::exit(crate::commons_outcome::finish(&o, has(rest, "--json"), &text))
+        }
+        // One name per block: resolve an id, or bring the project's record to one name.
+        Some("ids") => {
+            let (o, text) = crate::commons_fold::run_ids(root, rest);
+            std::process::exit(crate::commons_outcome::finish(&o, has(rest, "--json"), &text))
+        }
+        // The local index (docs/EVANI_COMMONS.md "One answer"): read only.
+        Some("status") => {
+            let o = crate::commons_outcome::status(root);
+            std::process::exit(crate::commons_outcome::finish(&o, has(rest, "--json"), &crate::commons_outcome::status_words(&o)))
+        }
+        // The generator registry (docs/COMMONS_REGISTRY.md): manifests, configure, run, versions, records.
+        Some("registry") => crate::commons_registry_cli::cmd(root, rest),
+        Some("load-plan") => crate::commons_load::cmd(root, rest),
+        Some("load") => crate::commons_load::cmd_load(root, rest),
+        Some("load-scan") => crate::commons_load::cmd_scan(root, rest),
+        // Community scenes (docs/SCENES.md "Community scenes"): the owner's own scene, composed into a free-fly build.
+        Some("scene") => crate::commons_scene::cmd(root, rest),
         Some("locked-ref") => {
             let asset = opt(rest, "--asset").ok_or("commons locked-ref --asset <key> [--style photoreal] --sha256 <hex> [--site <api>]")?;
             let style = opt(rest, "--style").unwrap_or_else(|| "photoreal".into());
@@ -155,7 +193,14 @@ pub fn cmd_commons(root: &Path, args: &[String]) -> Result<(), String> {
             println!("commons locked-ref: {} ({})", r.path, r.from);
             Ok(())
         }
-        _ => Err(format!("usage:\n{}", usage())),
+        _ => Err(format!(
+            "usage:\n{}\n  cargo xtask {}   (one name per block: a material's short library id is an alias of its long catalogue id)\n  cargo xtask {}   (this PC's copy kept as the block's local version when live can't be taken over it; never packed or sent)\n{}\n{}",
+            usage(),
+            crate::commons_fold::MIGRATE_USAGE,
+            crate::commons_keep::USAGE,
+            crate::commons_registry_cli::usage(),
+            crate::commons_scene::usage()
+        )),
     }
 }
 
@@ -183,14 +228,46 @@ fn positional(args: &[String]) -> Option<String> {
             continue;
         }
         if a.starts_with("--") {
-            skip = !matches!(a.as_str(), "--dry-run" | "--check" | "--independent");
+            skip = !matches!(a.as_str(), "--dry-run" | "--check" | "--no-check" | "--json" | "--independent");
             continue;
         }
         return Some(a.clone());
     }
     None
 }
-fn parse_score(s: &str) -> Result<f64, String> {
+/// `commons import`'s arguments: the package folder and how to adopt it.
+/// `--worktree <dir>` (or the older `--root`) is the checkout it imports into.
+pub fn import_args(root: &Path, rest: &[String]) -> Result<(PathBuf, ImportOpts), String> {
+    let dir = positional(rest).ok_or("usage: commons import <folder> [--worktree <checkout>|--root <project>] [--dry-run] [--server-score <x>] [--version-id <hash12>] [--check|--no-check] [--json]")?;
+    let target = opt(rest, "--worktree")
+        .or_else(|| opt(rest, "--root"))
+        .map(PathBuf::from)
+        .unwrap_or_else(|| root.to_path_buf());
+    // `--no-check` states the default out loud (Evani.App's library
+    // builder passes it; `library build` checks the result after).
+    if has(rest, "--check") && has(rest, "--no-check") {
+        return Err("commons import: --check and --no-check together".into());
+    }
+    // E-12: taking a version over a differing copy, and saying why it differs, are the
+    // main branch's (one commit, the owner's uncommitted files guarded): fold --package.
+    if has(rest, "--over-local") || has(rest, "--explain") {
+        return Err("commons import: --over-local and --explain are options of `commons fold --package <folder>`, which adopts into the main branch".into());
+    }
+    let o = ImportOpts {
+        root: target,
+        dry_run: has(rest, "--dry-run"),
+        server_score: opt(rest, "--server-score")
+            .map(|s| parse_score(&s))
+            .transpose()?,
+        version_id: opt(rest, "--version-id"),
+        check: has(rest, "--check"),
+        when: opt(rest, "--when"),
+        over_local: false,
+    };
+    Ok((PathBuf::from(dir), o))
+}
+
+pub(crate) fn parse_score(s: &str) -> Result<f64, String> {
     let v: f64 = s
         .trim()
         .parse()
@@ -199,51 +276,6 @@ fn parse_score(s: &str) -> Result<f64, String> {
         return Err(format!("score `{s}`: 0 to 5 in half stars"));
     }
     Ok(v)
-}
-
-// ---------- the share hint ----------
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct Gate {
-    pub likely: bool,
-    pub reason: String,
-}
-
-/// The client-side share hint: likely to pass when this version's independent
-/// score beats the server's score of the published version (or reaches the
-/// floor when nothing is published). The server's own check decides.
-pub fn gate(score: Option<f64>, independent: bool, published: Option<f64>, floor: f64) -> Gate {
-    let no = |r: String| Gate {
-        likely: false,
-        reason: r,
-    };
-    let Some(s) = score else {
-        return no("no independent score yet".into());
-    };
-    if !independent {
-        return no("only an independent reviewer's score counts, never the author's own".into());
-    }
-    match published {
-        Some(p) if s > p => Gate {
-            likely: true,
-            reason: format!(
-                "likely to pass: {s} beats the published {p} (the server's own check decides)"
-            ),
-        },
-        Some(p) if s == p => no(format!(
-            "{s} equals the published {p}: only a higher score can replace it"
-        )),
-        Some(p) => no(format!("{s} is below the published {p}")),
-        None if s >= floor => Gate {
-            likely: true,
-            reason: format!(
-                "likely to pass: nothing is published yet and {s} reaches the floor {floor}"
-            ),
-        },
-        None => no(format!(
-            "{s} is below the floor {floor} for a first version"
-        )),
-    }
 }
 
 // ---------- paths and code safety ----------
@@ -454,27 +486,14 @@ pub fn triangle_budget(kind: &str, live: bool) -> u64 {
 }
 
 /// The server's triangle refusal, in its words (`triangleProblem`).
+#[cfg(test)]
 pub fn triangle_problem(triangles: u64, kind: &str, live: bool) -> Option<String> {
     let limit = triangle_budget(kind, live);
     if triangles <= limit {
         return None;
     }
-    let n = |x: u64| {
-        let s = x.to_string();
-        let mut out = String::new();
-        for (i, c) in s.chars().enumerate() {
-            if i > 0 && (s.len() - i).is_multiple_of(3) {
-                out.push(',');
-            }
-            out.push(c);
-        }
-        out
-    };
-    let what = match kind {
-        "landscape" => "a landscape",
-        "sky-water" => "a sky, atmosphere or water surface",
-        _ => "an object",
-    };
+    let n = group3;
+    let what = kind_words(kind);
     Some(if live {
         format!(
             "The asset has {} triangles; the limit for {what} at the High tier is {}.",
@@ -488,6 +507,58 @@ pub fn triangle_problem(triangles: u64, kind: &str, live: bool) -> Option<String
             n(limit)
         )
     })
+}
+
+/// The kind's name in plain words (`BUDGET_KIND_LABELS`).
+pub fn kind_words(kind: &str) -> &'static str {
+    match kind {
+        "landscape" => "a landscape",
+        "sky-water" => "a sky, atmosphere or water surface",
+        _ => "an object",
+    }
+}
+
+/// The packer's whole triangle gate: no count, or a count over the limit, is a
+/// refusal (the server refuses it for good and a package costs one of the
+/// day's three checks). `limit` is the item card's own number when the tab
+/// read it, else the built-in table's. Ok(note) for the report.
+pub fn triangle_gate(
+    triangles: Option<u64>,
+    kind: &str,
+    limit: Option<u64>,
+    live: bool,
+) -> Result<String, String> {
+    let limit = limit.unwrap_or_else(|| triangle_budget(kind, live));
+    let what = kind_words(kind);
+    let Some(n) = triangles else {
+        return Err(format!(
+            "commons export refused (server preflight): no triangle count. The server refuses {what} over {} triangles at the {RENDER_TIER} tier for good, so the count is made first: export counts it natively when no --stats is given (the same count as `cargo xtask commons stats --asset <key> --out <file>`: no render app, no browser), or pass --stats <stats.json> from that command.",
+            group3(limit)
+        ));
+    };
+    if n > limit {
+        return Err(format!(
+            "commons export refused (server preflight): {} triangles; the limit for {what} is {}. The server refuses it for good, so it is not packed. The column must bring the asset within the budget; never cut it down by hand to pass.",
+            group3(n),
+            group3(limit)
+        ));
+    }
+    Ok(format!(
+        "triangles: {n} at the {RENDER_TIER} tier, within the server's {limit} for {kind}"
+    ))
+}
+
+/// 1234567 -> "1,234,567".
+fn group3(x: u64) -> String {
+    let s = x.to_string();
+    let mut out = String::new();
+    for (i, c) in s.chars().enumerate() {
+        if i > 0 && (s.len() - i).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    out
 }
 
 /// Why an engine base can't go to the server: it is older than the render
@@ -1098,11 +1169,17 @@ fn git(root: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
     }
     Ok(out.stdout)
 }
-fn git_s(root: &Path, args: &[&str]) -> Result<String, String> {
+pub(crate) fn git_s(root: &Path, args: &[&str]) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&git(root, args)?)
         .trim()
         .to_string())
 }
+/// A file at a commit, for the load plans (`commons_load.rs`): `None` when
+/// the commit or the file is not there.
+pub(crate) fn git_show_pub(root: &Path, commit: &str, path: &str) -> Option<Vec<u8>> {
+    git_show(root, commit, path).ok().flatten()
+}
+
 fn git_show(root: &Path, commit: &str, path: &str) -> Result<Option<Vec<u8>>, String> {
     let spec = format!("{commit}:{path}");
     let out = Command::new("git")
@@ -1225,6 +1302,29 @@ fn blank_hash(m: &str) -> Result<String, String> {
 }
 
 // ---------- pictures ----------
+
+/// The largest round JPEG kept exactly as the author sent it: the server's
+/// shot sizes go up to 2048 px a side, and its file limit is `MAX_FILE`.
+const ROUND_KEEP_MAX_SIDE: u32 = 2048;
+
+/// A round's picture as its package carries it (2026-11-21, the owner: "we
+/// run a trust system we do not need to check anything in the server"): the
+/// author's own studio shot, never a re-shoot. A JPEG the server can take as
+/// it is (up to `ROUND_KEEP_MAX_SIDE` px a side and `MAX_FILE` bytes) is kept
+/// byte for byte; a PNG (the server shows only JPEG pictures) becomes one
+/// JPEG of the author's own pixels, as before. Returns the bytes, the size and
+/// whether they are the author's exact bytes.
+pub fn round_picture(bytes: &[u8]) -> Result<(Vec<u8>, u32, u32, bool), String> {
+    if bytes.starts_with(&[0xFF, 0xD8]) && bytes.len() as u64 <= MAX_FILE {
+        let (w, h) = jpeg_size(bytes).ok_or("a JPEG without a readable size")?;
+        if w.max(h) <= ROUND_KEEP_MAX_SIDE {
+            return Ok((bytes.to_vec(), w, h, true));
+        }
+    }
+    let (j, w, h) = picture_jpeg(bytes, ROUND_MAX_SIDE)?;
+    let same = j == bytes;
+    Ok((j, w, h, same))
+}
 
 /// A small JPEG of a PNG or JPEG picture, longest side at most `max_side`.
 /// A JPEG already small enough is kept byte for byte.
@@ -1456,7 +1556,15 @@ pub fn locked_reference(
     scored: &[u8],
 ) -> Result<(String, f64), String> {
     let path = catalogue_ref_path(asset);
-    let Some((from, b)) = find_locked(root, asset, locked)? else {
+    // Under the block's one name, else an alias it was kept under before.
+    let mut found = None;
+    for a in crate::commons_ids::Ids::at(root).spellings(asset) {
+        found = find_locked(root, &a, locked)?;
+        if found.is_some() {
+            break;
+        }
+    }
+    let Some((from, b)) = found else {
         return Err(format!(
             "made against a different reference: Evani.app's locked reference for {asset} is {}, the round was scored against {}, and the locked picture isn't in this project's history ({path}); the server would refuse it. Not packed: the owner gives the item the new reference, or the round is scored against the locked one",
             &locked[..12],
@@ -1488,6 +1596,17 @@ fn catalogue_ref_path(asset: &str) -> String {
 /// it in the git history. (where it was found, bytes), or None.
 pub fn find_locked(root: &Path, asset: &str, locked: &str) -> Result<Option<(String, Vec<u8>)>, String> {
     let path = catalogue_ref_path(asset);
+    // The checkout's own top folder, not `root` as given (2026-11-12, Townhouses r5 and nine
+    // more): a share tool built in a leftover, empty folder inside the project ran git there,
+    // and git read the history path relative to that empty folder, found nothing, and the
+    // export refused rounds whose locked picture is in the history ("isn't in this project's
+    // history").
+    let top = git_s(root, &["rev-parse", "--show-toplevel"])
+        .ok()
+        .filter(|t| !t.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| root.to_path_buf());
+    let root = top.as_path();
     if let Ok(b) = std::fs::read(root.join(&path))
         && sha_hex(&b) == locked
     {
@@ -1707,6 +1826,24 @@ pub fn categories_value(text: &str, score: Option<f64>) -> Result<Value, String>
 
 // ---------- export ----------
 
+/// The round's author model as the export takes it (Evani.commons 1.5.72): the tab's record of the
+/// author helper's model, or `unknown` when the tab can't know it. It must be given and readable; since
+/// tab 1.5.89 it is only recorded (any model, `unknown` included): `commons_trust::certify_problem`
+/// checks the reviewer's model, the certified prompt and the locked reference image, never the author.
+pub fn author_model_problem(author_model: &str) -> Option<String> {
+    let m = author_model.trim();
+    if m.is_empty() {
+        return Some("commons export: --author-model is missing or empty. A version is packed only when the model that made it and the model that scored it are both trusted (tools/evani-commons-tab/trusted-models.js). Pass the author model exactly as the tab's packer brief gives it (for example \"Opus 5.5 xhigh\"), or \"unknown\" when the brief says the tab can't know it (then the round is an own version and is not packed).".into());
+    }
+    if m.len() > 120 || m.chars().any(|c| c.is_control()) {
+        return Some(format!(
+            "commons export: --author-model `{}` can't be read (at most 120 plain characters); pass it exactly as the tab's packer brief gives it",
+            m.chars().take(60).collect::<String>()
+        ));
+    }
+    None
+}
+
 pub struct ExportOpts {
     pub root: PathBuf,
     pub asset: String,
@@ -1733,6 +1870,13 @@ pub struct ExportOpts {
     /// export finds that file in the catalogue's history and packs it only if
     /// it is the same picture the round was scored against.
     pub locked_sha256: Option<String>,
+    /// The item's certified reference prompt (tab 1.5.89: `--prompt-id`, `--prompt-version`,
+    /// `--prompt-sha256`, Evani.app's item card): written to `reference`, needed to certify.
+    pub prompt: Option<crate::commons_trust::PromptRef>,
+    /// The helper threads the tab started (`--reviewer-thread`, `--author-thread`): written to
+    /// `score` so Evani.App confirms the reviewer's model from its own session.
+    pub reviewer_thread: String,
+    pub author_thread: String,
     /// (round, view, file)
     pub pictures: Vec<(Option<u32>, Option<u32>, PathBuf)>,
     pub params: Option<PathBuf>,
@@ -1750,15 +1894,40 @@ pub struct ExportOpts {
     /// The asset's mesh stats from the render app (asset-shoot.mjs --stats):
     /// its triangle count is checked against the server's budget.
     pub stats: Option<PathBuf>,
+    /// The limit and kind from Evani.app's item card (`--triangle-budget N`,
+    /// `--budget-kind object|landscape|sky-water`): when the tab read them,
+    /// they stand in for the built-in table (the server's own numbers).
+    pub triangle_budget: Option<u64>,
+    pub budget_kind: Option<String>,
     /// A categories round's five scores and reasons (Asset Studio v1.5.36,
     /// the radar chart's data: `{scores, reasons, total}`): checked, its total
     /// worked out again, and written to `commons.json` as `score.categories`.
     pub categories: Option<PathBuf>,
+    /// The round's scene set-up record (`round<N>-setup.json`, written by
+    /// tools/studio/scene-setup.mjs shoot beside its view-0 picture): checked
+    /// with the server's rules and written as `staging.setup` (commons_setup.rs).
+    /// None: the round was shot the old way and is packed without a set-up.
+    pub setup: Option<PathBuf>,
+    /// How Evani.app judges the item (its card's `judged_as`): object, scene or behaviour.
+    pub judged_as: Option<String>,
+    /// The tab's copy of Evani.app's item card (`{judged_as, ref_class, reference_views, shot}`):
+    /// its `shot` (the server's own reference camera, studio, size, scene framing) wins over the catalogue.
+    pub item: Option<PathBuf>,
     /// The commit that brought in the server's render app (RENDER_APP_COMMIT;
     /// tests name one of their own).
     pub render_app: String,
     /// `--dry-run`: every check and the package's hash, nothing kept.
     pub dry_run: bool,
+    /// `--local-only` (2026-11-21): a pack for this project only (Load in
+    /// Evani.dev), never sent: the certification check is skipped, every other
+    /// check runs, commons.json says `"local_only": true`, it goes to
+    /// `.evani/commons/local` unless `--out` says otherwise, and
+    /// `commons submission` (the check before any upload) refuses it.
+    pub local_only: bool,
+    /// How the triangles are counted when `--stats` is not given (2026-11-22):
+    /// None is the native counter (`commons stats`, no render app, no browser);
+    /// a test gives its own so it never builds the library.
+    pub counter: Option<crate::commons_stats::Counter>,
 }
 
 impl ExportOpts {
@@ -1797,7 +1966,8 @@ impl ExportOpts {
             root: opt(a, "--root")
                 .map(PathBuf::from)
                 .unwrap_or_else(|| root.to_path_buf()),
-            asset: opt(a, "--asset").ok_or("commons export: --asset <library key> is needed")?,
+            // One name per block: a material's short library key is an alias of its long catalogue key.
+            asset: crate::commons_ids::Ids::at(&opt(a, "--root").map_or_else(|| root.to_path_buf(), PathBuf::from)).asset(&opt(a, "--asset").ok_or("commons export: --asset <library key> is needed")?),
             style: opt(a, "--style").unwrap_or_else(|| "photoreal".into()),
             commit,
             onto: opt(a, "--onto"),
@@ -1826,6 +1996,9 @@ impl ExportOpts {
                     }
                 })
                 .transpose()?,
+            prompt: crate::commons_trust::PromptRef::from_parts(opt(a, "--prompt-id"), opt(a, "--prompt-version"), opt(a, "--prompt-sha256"))?,
+            reviewer_thread: thread_arg(a, "--reviewer-thread")?,
+            author_thread: thread_arg(a, "--author-thread")?,
             pictures,
             params: opt(a, "--params").map(PathBuf::from),
             scene: opt(a, "--scene"),
@@ -1842,13 +2015,58 @@ impl ExportOpts {
                 .map(|p| p.replace('\\', "/"))
                 .collect(),
             stats: opt(a, "--stats").map(PathBuf::from),
+            triangle_budget: opt(a, "--triangle-budget")
+                .map(|v| {
+                    v.parse::<u64>()
+                        .ok()
+                        .filter(|n| *n > 0)
+                        .ok_or_else(|| format!("--triangle-budget {v}: a whole number above 0"))
+                })
+                .transpose()?,
+            budget_kind: opt(a, "--budget-kind")
+                .map(|v| {
+                    if TRIANGLE_BUDGETS.iter().any(|(k, _)| *k == v) {
+                        Ok(v)
+                    } else {
+                        Err(format!("--budget-kind {v}: object, landscape or sky-water"))
+                    }
+                })
+                .transpose()?,
             categories: opt(a, "--categories").map(PathBuf::from),
+            setup: opt(a, "--setup").map(PathBuf::from),
+            judged_as: opt(a, "--judged-as")
+                .map(|v| {
+                    if ["object", "scene", "behaviour"].contains(&v.as_str()) {
+                        Ok(v)
+                    } else {
+                        Err(format!("--judged-as {v}: object, scene or behaviour (the item card's judged_as)"))
+                    }
+                })
+                .transpose()?,
+            item: opt(a, "--item").map(PathBuf::from),
             render_app: RENDER_APP_COMMIT.to_string(),
             dry_run: has(a, "--dry-run"),
+            local_only: has(a, "--local-only"),
+            counter: None,
             out: opt(a, "--out")
                 .map(PathBuf::from)
-                .unwrap_or_else(|| root.join(".evani").join("commons").join("out")),
+                .unwrap_or_else(|| root.join(".evani").join("commons").join(if has(a, "--local-only") { "local" } else { "out" })),
         })
+    }
+}
+
+/// A helper thread id as the tab records it (letters, digits, `.`, `_`, `:`, `-`; at most 80), or "".
+fn thread_arg(a: &[String], k: &str) -> Result<String, String> {
+    match opt(a, k) {
+        None => Ok(String::new()),
+        Some(t) => {
+            let t = t.trim().to_string();
+            if !t.is_empty() && t.len() <= 80 && t.bytes().all(|b| b.is_ascii_alphanumeric() || b"._:-".contains(&b)) {
+                Ok(t)
+            } else {
+                Err(format!("{k} `{t}`: the helper thread id exactly as the tab's packer brief gives it"))
+            }
+        }
     }
 }
 
@@ -1856,6 +2074,16 @@ pub struct ExportResult {
     pub dir: PathBuf,
     pub content_hash: String,
     pub report: String,
+    /// The package's size in bytes, every file.
+    pub bytes: u64,
+    /// The SHA-256 of the package's `patch.diff`: the round's code change (the same
+    /// whatever the review says, so a build's preflight and its pack can be compared).
+    pub code_sha256: String,
+    /// How many files the round's change holds.
+    pub files: usize,
+    /// The main-branch commit that folded the round in, when it was packed as a
+    /// folded round (`commons pack --legacy-folded`).
+    pub fold: Option<String>,
 }
 
 fn valid_key(s: &str, max: usize) -> bool {
@@ -1891,7 +2119,7 @@ fn has_render_app(root: &Path, render_app: &str, base: &str) -> Option<bool> {
 }
 
 /// Whether `a` is an ancestor of (or is) `b`: None when git can't tell.
-fn is_ancestor(root: &Path, a: &str, b: &str) -> Option<bool> {
+pub(crate) fn is_ancestor(root: &Path, a: &str, b: &str) -> Option<bool> {
     let st = Command::new("git")
         .arg("-C")
         .arg(root)
@@ -1905,7 +2133,7 @@ fn is_ancestor(root: &Path, a: &str, b: &str) -> Option<bool> {
     }
 }
 
-fn default_onto(root: &Path) -> Result<String, String> {
+pub(crate) fn default_onto(root: &Path) -> Result<String, String> {
     // The branch the project's main checkout is on (the first worktree).
     let wl = git_s(root, &["worktree", "list", "--porcelain"])?;
     for l in wl.lines() {
@@ -1928,15 +2156,19 @@ fn default_onto(root: &Path) -> Result<String, String> {
 // render app. Such a round travels as the main-branch commit that holds it:
 // the first one after the fold that also has the render app and whose copy of
 // every file the round changed is still the round's own (checked file by
-// file). The patch is empty, the files are in code/base, and the manifest
+// file; a file other items share may also hold the main branch's own changes
+// the fold merged in beside the round's, when it is exactly that clean merge).
+// The patch is empty, the files are in code/base, and the manifest
 // names the round's commit, the fold and the engine commit. A round whose
 // files were changed again on the main branch since (a later round folded over
 // it, say) has no such commit and is refused: it is no longer what the main
 // branch holds.
 
 /// The library entry's fields that are the review's record (score, status,
-/// notes), written by folds after the round was scored, never what is built.
-const LIBRARY_RECORD_FIELDS: &[&str] = &["realism", "notes", "status"];
+/// notes), written by folds after the round was scored, never what is built;
+/// and its registry block (`generator`: docs/COMMONS_REGISTRY.md), metadata
+/// about the code that a later registration may add or update.
+pub(crate) const LIBRARY_RECORD_FIELDS: &[&str] = &["realism", "notes", "status", "generator"];
 
 /// Where a folded round joined the main branch.
 pub struct FoldPoint {
@@ -1952,7 +2184,7 @@ pub struct FoldPoint {
 }
 
 /// The first index in `line[lo..]` where `test` holds (it holds from there on).
-fn first_true(
+pub(crate) fn first_true(
     line: &[String],
     lo: usize,
     test: &dyn Fn(&str) -> Result<bool, String>,
@@ -2002,7 +2234,9 @@ pub struct FoldedFile {
     pub status: &'static str,
     /// "file" (the same bytes), "library entry" (the asset's own entry in
     /// library.json, less its review record), "features" (the Cargo features
-    /// the round changed), "dev scene" (never in the server's build; noted).
+    /// the round changed), "merged" (a shared file: the clean merge of the
+    /// round's copy with the main branch's own changes made alongside it before
+    /// the fold), "dev scene" (never in the server's build; noted).
     pub compared: &'static str,
     /// The file at the engine commit, when it is carried in code/base.
     pub copy: Option<Vec<u8>>,
@@ -2046,6 +2280,7 @@ fn folded_file_problem(
     asset: &str,
     path: &str,
     round_base: &str,
+    main_before: &str,
     commit: &str,
     engine: &str,
 ) -> Result<(Option<String>, &'static str), String> {
@@ -2086,10 +2321,36 @@ fn folded_file_problem(
         ));
     }
     let (r, e) = (blob_at(root, commit, path), blob_at(root, engine, path));
+    if r == e {
+        return Ok((None, "file"));
+    }
+    // A file several items share (sky.rs holds every sky asset, say): the main
+    // branch may have changed other parts of it alongside the round, before the
+    // fold, so the fold's copy is both changes merged and never the round's
+    // blob. That copy still holds exactly what was scored when it is the clean
+    // three-way merge of the round's file with the main branch's own just
+    // before the fold, and nothing changed it since (column 84 round 1,
+    // 2026-11-23: the voxel clouds' params beside the voxel distance fog's).
+    if let Some(m) = merged_with_main(root, path, round_base, commit, main_before)
+        && git_show(root, engine, path)?.as_deref() == Some(m.as_slice())
+    {
+        return Ok((None, "merged"));
+    }
     Ok((
-        (r != e).then(|| format!("{path} at {short} isn't the round's file (changed again on the main branch since)")),
+        Some(format!("{path} at {short} isn't the round's file (changed again on the main branch since)")),
         "file",
     ))
+}
+
+/// The round's copy of `path` merged with the main branch's copy just before
+/// the fold (`main_before`), on the engine the round was made on: the bytes,
+/// or None when the file is missing from one of the three or the merge has a
+/// conflict (git merge-file exits with the number of conflicts).
+fn merged_with_main(root: &Path, path: &str, round_base: &str, commit: &str, main_before: &str) -> Option<Vec<u8>> {
+    let ours = blob_at(root, main_before, path)?;
+    let base = blob_at(root, round_base, path)?;
+    let theirs = blob_at(root, commit, path)?;
+    git(root, &["merge-file", "--object-id", "-p", &ours, &base, &theirs]).ok()
 }
 
 /// The engine commit for a folded round: the first main-branch commit from
@@ -2132,18 +2393,21 @@ pub fn folded_engine(
         let refs: Vec<&str> = a.iter().map(String::as_str).collect();
         candidates.extend(git_s(root, &refs)?.lines().map(str::to_string));
     }
+    // The main branch just before the fold (what the fold merged the round with).
+    let main_before = git_s(root, &["rev-parse", "--verify", &format!("{}^1", fp.fold)])?;
     let mut first_problems = vec![];
     for c in &candidates {
         let mut problems = vec![];
         let mut files = vec![];
         for (p, status) in paths {
-            let (why, compared) = folded_file_problem(root, asset, p, &fp.round_base, commit, c)?;
+            let (why, compared) =
+                folded_file_problem(root, asset, p, &fp.round_base, &main_before, commit, c)?;
             if let Some(w) = why {
                 problems.push(w);
                 continue;
             }
             let engine_blob = blob_at(root, c, p);
-            let copy = if compared == "file" && engine_blob.is_some() {
+            let copy = if matches!(compared, "file" | "merged") && engine_blob.is_some() {
                 git_show(root, c, p)?
             } else {
                 None
@@ -2193,6 +2457,17 @@ pub fn export(o: &ExportOpts) -> Result<ExportResult, String> {
     }
     if !o.independent {
         return Err("commons export: the score must come from an independent reviewer (--independent), never the author's own".into());
+    }
+    if let Some(why) = author_model_problem(&o.author_model) {
+        return Err(why);
+    }
+    // Trusted models replace the server's scoring: only a certified round is packed (commons_trust.rs).
+    // Tab 1.5.89: only the reviewer must be trusted; the certified prompt and the locked image are needed.
+    // A local-only pack (Load in Evani.dev) skips it: it is marked and can never be sent.
+    if !o.local_only
+        && let Some(why) = crate::commons_trust::certify_problem(&o.reviewer_model, o.prompt.as_ref(), &o.reference_prompt, o.locked_sha256.as_deref(), o.reference.is_some(), &crate::commons_trust::list()?)
+    {
+        return Err(why);
     }
     let categories = match &o.categories {
         Some(p) => {
@@ -2421,34 +2696,107 @@ pub fn export(o: &ExportOpts) -> Result<ExportResult, String> {
     let ref_class = lib_after
         .as_deref()
         .and_then(|t| library_ref_class(t, &o.asset));
-    let kind = budget_kind(ref_class.as_deref(), &category, &o.asset);
-    let triangles_note = match &o.stats {
+    let kind: &str = match o.budget_kind.as_deref() {
+        Some(k) => TRIANGLE_BUDGETS
+            .iter()
+            .map(|(n, _)| *n)
+            .find(|n| *n == k)
+            .unwrap_or("object"),
+        None => budget_kind(ref_class.as_deref(), &category, &o.asset),
+    };
+    // The staging the round was scored with (commons.json `staging`). What the server's old
+    // render app could draw is only a note now (2026-11-21): the round is certified (checked
+    // above), the server renders nothing and shows the maker's own pictures (commons_staging.rs).
+    let staging = crate::commons_staging::staging_at(root, &engine, &o.asset, ref_class.as_deref(), &o.reference_prompt);
+    let staging_note = staging.render_note(&o.asset, &engine);
+    // The scene set-up the round's view 0 was shot with (commons_setup.rs): checked with the
+    // server's own rules, or none for a round shot the old way (never invented).
+    let mut staging_json = staging.json();
+    let setup_note = match &o.setup {
+        Some(p) => {
+            let read_json = |f: &Path, what: &str| -> Result<Value, String> {
+                let t = std::fs::read_to_string(f).map_err(|e| format!("{what} {}: {e}", f.display()))?;
+                serde_json::from_str(&t).map_err(|e| format!("{what} {}: {e}", f.display()))
+            };
+            let rec = read_json(p, "--setup")?;
+            let card = o.item.as_deref().map(|f| read_json(f, "--item")).transpose()?;
+            let judged = o
+                .judged_as
+                .clone()
+                .or_else(|| card.as_ref().and_then(|c| c["judged_as"].as_str()).filter(|j| ["object", "scene", "behaviour"].contains(j)).map(String::from))
+                .unwrap_or_else(|| staging.framing.clone());
+            let item = crate::commons_setup::item_shot(root, &o.asset, &category, &judged, card.as_ref());
+            let view0 = o
+                .pictures
+                .iter()
+                .enumerate()
+                .find(|(k, (_, v, _))| v.unwrap_or(*k as u32) == 0)
+                .map(|(_, (_, _, f))| std::fs::read(f).map(|b| sha_hex(&b)).map_err(|e| format!("--picture {}: {e}", f.display())))
+                .transpose()?;
+            let src = crate::commons_setup::kit_source_at(root, &engine);
+            let caps = crate::commons_setup::capabilities(&src);
+            let check = crate::commons_setup::Check { asset: &o.asset, picture_sha256: view0.as_deref(), judged_as: &judged, item: &item, caps: &caps, engine: &engine };
+            let (setup, framing) = crate::commons_setup::checked(&rec, &check)?;
+            let note = crate::commons_setup::summary(&setup);
+            staging_json["framing"] = json!(framing);
+            staging_json["setup"] = setup;
+            note
+        }
+        None => "scene set-up: none (the round's own studio shot; a certified round needs none): its own pictures travel as they are and the server renders nothing".to_string(),
+    };
+    let mut counted_natively = false;
+    let stats_triangles = match &o.stats {
         Some(f) => {
-            let t = std::fs::read_to_string(f).map_err(|e| format!("--stats {}: {e}", f.display()))?;
-            let n = serde_json::from_str::<Value>(&t)
-                .ok()
-                .and_then(|v| v.get("triangles").and_then(Value::as_u64))
-                .ok_or_else(|| {
-                    format!(
-                        "--stats {}: the render app's stats ({{\"triangles\": n, ...}}, asset-shoot.mjs --stats)",
-                        f.display()
-                    )
-                })?;
-            if let Some(why) = triangle_problem(n, kind, KIND_BUDGETS_LIVE) {
-                return Err(format!(
-                    "commons export refused (server preflight): {why} The column must bring the asset within the budget; never cut it down by hand to pass."
-                ));
-            }
-            format!(
-                "triangles: {n} at the {RENDER_TIER} tier, within the server's {} for {kind}",
-                triangle_budget(kind, KIND_BUDGETS_LIVE)
+            let t = std::fs::read_to_string(f)
+                .map_err(|e| format!("--stats {}: {e}", f.display()))?;
+            Some(
+                serde_json::from_str::<Value>(&t)
+                    .ok()
+                    .and_then(|v| v.get("triangles").and_then(Value::as_u64))
+                    .ok_or_else(|| {
+                        format!(
+                            "--stats {}: the render app's stats ({{\"triangles\": n, ...}}, asset-shoot.mjs --stats)",
+                            f.display()
+                        )
+                    })?,
             )
         }
-        None => format!(
-            "WARN: the triangle count wasn't checked (no --stats): the server's limit for {kind} is {}",
-            triangle_budget(kind, KIND_BUDGETS_LIVE)
-        ),
+        // No file: the library's own native counter, on the round's code (the
+        // same count `commons stats` writes). The limit below is as strict as ever.
+        None => {
+            let at = folded.as_ref().map_or(commit.as_str(), |(e, _)| e.as_str());
+            let mats = git_show(root, at, "catalog/materials/materials.json")?;
+            let c = crate::commons_stats::Count {
+                root,
+                commit: at,
+                key: crate::commons_stats::counter_key(mats.as_deref(), &o.asset),
+                style: crate::commons_stats::art_style(&o.style),
+            };
+            let counted = match &o.counter {
+                Some(f) => f(&c),
+                None => crate::commons_stats::count_native(&c),
+            };
+            match counted {
+                Ok(n) => {
+                    counted_natively = true;
+                    Some(n)
+                }
+                Err(why) => {
+                    let none = triangle_gate(None, kind, o.triangle_budget, KIND_BUDGETS_LIVE).err().unwrap_or_default();
+                    return Err(format!("{none}\n  The native count failed: {why}"));
+                }
+            }
+        }
     };
+    let mut triangles_note = triangle_gate(
+        stats_triangles,
+        kind,
+        o.triangle_budget,
+        KIND_BUDGETS_LIVE,
+    )?;
+    if counted_natively {
+        triangles_note.push_str(" (counted natively: no --stats was given)");
+    }
     let area = o.area.clone().unwrap_or_else(|| {
         if in_base {
             "official".into()
@@ -2480,7 +2828,7 @@ pub fn export(o: &ExportOpts) -> Result<ExportResult, String> {
     // Build in a fresh staging folder, then rename to <asset>@<style>-<hash12>.
     // --dry-run: the same package, made in the temp folder and removed after.
     let out_dir = if o.dry_run {
-        std::env::temp_dir().join(format!("evani-commons-dry-run-{}", std::process::id()))
+        std::env::temp_dir().join(format!("evani-commons-dry-run-{}-{}", std::process::id(), DRY_N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)))
     } else {
         o.out.clone()
     };
@@ -2563,6 +2911,10 @@ pub fn export(o: &ExportOpts) -> Result<ExportResult, String> {
             reference["file"] = json!("reference.jpg");
             reference["sha256"] = json!(item_sha);
             reference["source_sha256"] = json!(scored);
+            if o.locked_sha256.is_some() {
+                // checked above: the package names Evani.app's locked reference image (tab 1.5.89 needs it)
+                reference["locked"] = json!(true);
+            }
         } else if o.locked_sha256.is_some() {
             return Err(
                 "--locked-sha256 needs --reference (the picture the round was scored against)"
@@ -2606,7 +2958,7 @@ pub fn export(o: &ExportOpts) -> Result<ExportResult, String> {
                 return Err(format!("two pictures for round {round} view {view}"));
             }
             let b = std::fs::read(f).map_err(|e| format!("{}: {e}", f.display()))?;
-            let (j, w, h) = picture_jpeg(&b, ROUND_MAX_SIDE)
+            let (j, w, h, as_sent) = round_picture(&b)
                 .map_err(|e| format!("--picture {}: {e}", f.display()))?;
             let file = if view == 0 {
                 format!("rounds/round{round}.jpg")
@@ -2614,19 +2966,22 @@ pub fn export(o: &ExportOpts) -> Result<ExportResult, String> {
                 format!("rounds/round{round}-v{view}.jpg")
             };
             write_file(&stage.join(&file), &j)?;
-            pics.push(json!({ "file": file, "round": round, "view": view, "sha256": sha_hex(&j), "width": w, "height": h }));
+            // The author's own picture (2026-11-21): `as_sent` true is its exact bytes;
+            // `source_sha256` is the file the author sent, either way. Never a re-shoot.
+            pics.push(json!({ "file": file, "round": round, "view": view, "sha256": sha_hex(&j), "width": w, "height": h, "source_sha256": sha_hex(&b), "as_sent": as_sent }));
         }
         let year = made.get(..4).unwrap_or("2026").to_string();
         write_file(&stage.join("LICENSE"), mit(&year, &author).as_bytes())?;
         let score = o.score.unwrap_or(0.0);
         let readme = format!(
-            "# {name} ({style})\n\nAn Evani.commons asset version: the procedural code of the library asset `{key}` in the `{style}` style, as Asset Studio round {round} left it.\n\n- Independent review: {score} of 5 ({rm}). The server renders and scores every shared version itself; this is the maker's review.\n- Built on Evani.Dev {ev} ({c12}).\n- Code: {code}\n\nAdopt it: `cargo xtask commons import <this folder>`, then `cargo xtask check`.\n\nLicence: MIT (see LICENSE).\n",
+            "# {name} ({style})\n\nAn Evani.commons asset version: the procedural code of the library asset `{key}` in the `{style}` style, as Asset Studio round {round} left it.\n\n- Independent review: {score} of 5 ({rm}), made by {am}: both trusted models, scored against the item's reference picture. Evani.app shows it only after its owner approves it.\n- Built on Evani.Dev {ev} ({c12}).\n- Code: {code}\n\nAdopt it: `cargo xtask commons import <this folder>`, then `cargo xtask check`.\n\nLicence: MIT (see LICENSE).\n",
             name = name,
             style = o.style,
             key = o.asset,
             round = o.round.map_or("?".into(), |r| r.to_string()),
             score = score,
             rm = o.reviewer_model,
+            am = o.author_model,
             ev = engine_version,
             c12 = &engine[..12.min(engine.len())],
             code = match (&folded, &fold_pt) {
@@ -2643,17 +2998,20 @@ pub fn export(o: &ExportOpts) -> Result<ExportResult, String> {
             }
         );
         write_file(&stage.join("README.md"), readme.as_bytes())?;
+        // The library's Cargo feature for the asset: a material's short key (its long
+        // catalogue key, the package's `asset.key`, names no feature).
+        let feature = crate::commons_ids::Ids::at_commit(&o.root, &commit).feature(&o.asset);
         let render = json!({
             "app": "examples/proc-field/apps/proc-field",
             "scene_feature": o.scene,
-            "asset_feature": format!("evani-procedural-lib/{}", o.asset),
+            "asset_feature": format!("evani-procedural-lib/{feature}"),
             "view_param": o.view_param,
             "views": o.views,
             "size": o.size,
         });
         let mut manifest = json!({
             "format": FORMAT,
-            "asset": { "key": o.asset, "category": category, "name": name, "style": o.style, "feature": format!("evani-procedural-lib/{}", o.asset) },
+            "asset": { "key": o.asset, "category": category, "name": name, "style": o.style, "feature": format!("evani-procedural-lib/{feature}") },
             "area": area,
             "based_on": o.based_on,
             "version": { "column": o.column, "round": o.round, "branch": branch, "commit": commit, "made": made,
@@ -2671,9 +3029,25 @@ pub fn export(o: &ExportOpts) -> Result<ExportResult, String> {
             "pictures": pics,
             "content_hash": "",
         });
+        if o.local_only {
+            manifest["local_only"] = json!(true);
+        }
+        // Tab 1.5.89: the certified reference prompt and the helper threads (additive fields).
+        if let Some(p) = &o.prompt {
+            manifest["reference"]["prompt_id"] = json!(p.id);
+            manifest["reference"]["prompt_version"] = json!(p.version);
+            manifest["reference"]["prompt_sha256"] = json!(p.sha256);
+        }
+        if !o.reviewer_thread.is_empty() {
+            manifest["score"]["reviewer_thread"] = json!(o.reviewer_thread);
+        }
+        if !o.author_thread.is_empty() {
+            manifest["score"]["author_thread"] = json!(o.author_thread);
+        }
         if !folded_json.is_null() {
             manifest["code"]["folded"] = folded_json.clone();
         }
+        manifest["staging"] = staging_json.clone();
         if let Some(c) = &categories {
             // v1.5.36: a categories round carries its five scores and reasons (the radar chart's data)
             manifest["score"]["categories"] = c.clone();
@@ -2690,6 +3064,12 @@ pub fn export(o: &ExportOpts) -> Result<ExportResult, String> {
             1,
         );
         write_file(&stage.join("commons.json"), filled.as_bytes())?;
+        // What packs, imports: the package just made is imported (planned) at its own
+        // engine commit by the importer's own planner before it is kept, so a package the
+        // library build can't take in is never left in the out folder.
+        importable(root, &stage, None).map_err(|e| {
+            format!("commons export refused (it would not import): {}", e.replace(&stage.display().to_string(), "the package"))
+        })?;
         let hex = hash.trim_start_matches("sha256:");
         let dir = out_dir.join(format!("{}@{}-{}", o.asset, o.style, &hex[..12]));
         // The same content hash: the folder is this package already. A copy that no longer
@@ -2705,6 +3085,24 @@ pub fn export(o: &ExportOpts) -> Result<ExportResult, String> {
         }
         let pkg = verify(&dir)?;
         let mut report = pkg.summary();
+        // The load plan beside the package (commons_load.rs): never inside it (the
+        // server checks the package's file list) and never a reason to refuse it.
+        if !o.dry_run {
+            let at = Some(commit.as_str());
+            let lib = crate::commons_load::source_at(&o.root, at, "catalog/procedural/library.json").unwrap_or_default();
+            let blk = crate::commons_load::source_at(&o.root, at, "catalog/procedural/blocks.json").unwrap_or_default();
+            let refs = crate::commons_load::source_at(&o.root, at, "catalog/procedural/ref_classes.json");
+            let mats = crate::commons_load::source_at(&o.root, at, "catalog/materials/materials.json");
+            let src = crate::commons_load::Sources { library: &lib, blocks: &blk, ref_classes: refs.as_deref(), materials: mats.as_deref() };
+            let folder = dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            let code = folded.is_none() && !fps.is_empty();
+            let plan = crate::commons_load::library_plan(&src, &o.asset, &o.style, Some((&folder, &hash)), Some((&engine, code)));
+            let path = crate::commons_load::plan_path(&dir);
+            match crate::commons_load::write(&path, &plan) {
+                Ok(()) => report.push_str(&format!("\n{}", crate::commons_load::summary(&path, &plan))),
+                Err(e) => report.push_str(&format!("\nload plan NOT written ({e}); the package and its sending are not affected")),
+            }
+        }
         if !left_out.is_empty() {
             report.push_str(&format!(
                 "\nleft out (not library code): {}",
@@ -2715,6 +3113,10 @@ pub fn export(o: &ExportOpts) -> Result<ExportResult, String> {
             report.push_str(&format!("\n{n}"));
         }
         report.push_str(&format!("\n{triangles_note}"));
+        report.push_str(&format!("\n{setup_note}"));
+        if let Some(n) = &staging_note {
+            report.push_str(&format!("\n{n}"));
+        }
         for w in &warnings {
             report.push_str(&format!("\nWARN: {w}"));
         }
@@ -2737,6 +3139,10 @@ pub fn export(o: &ExportOpts) -> Result<ExportResult, String> {
             dir,
             content_hash: hash,
             report,
+            bytes: pkg.bytes,
+            code_sha256: sha_hex(&patch),
+            files: fps.len(),
+            fold: fold_pt.as_ref().filter(|_| folded.is_some()).map(|fp| fp.fold.clone()),
         })
     })();
     if res.is_err() && stage.exists() {
@@ -2748,45 +3154,65 @@ pub fn export(o: &ExportOpts) -> Result<ExportResult, String> {
     res
 }
 
+static DRY_N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
 fn mit(year: &str, author: &str) -> String {
     format!(
         "MIT License\n\nCopyright (c) {year} {author}\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
     )
 }
 
+/// The most params a version may carry (the website's `paramsProblem`).
+pub const MAX_PARAMS: usize = 200;
+
+/// The website's `paramsProblem` (Evani.App platform/protocol/commons.ts), verdict
+/// for verdict: at most [`MAX_PARAMS`] entries, each named `kit.<id>.<name>`, a
+/// number, and none of the render app's params the server sets itself. The
+/// website refuses a package for good on any of these, so the build's preflight
+/// and the packer say so first (BUGS F-46). `tools/studio/commons-static-rules.json`
+/// holds this copy and the website's code to the same cases
+/// (`preflight_equals_server_static_rules`).
 fn params_problem(p: &Map<String, Value>) -> Option<String> {
+    if p.len() > MAX_PARAMS {
+        return Some(format!("params.json: {} params; a version may carry at most {MAX_PARAMS}", p.len()));
+    }
     for (k, v) in p {
-        if k.is_empty()
-            || k.len() > 120
-            || !k
-                .bytes()
-                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'.' || b == b'_')
-        {
+        if !kit_param_name(k) {
             return Some(format!(
-                "params.json: `{k}` is not a param name (kit.<id>.<name>)"
+                "params.json: `{k}` is not a param name the website takes (kit.<id>.<name>: three parts of lower-case letters, digits and _; a library param `procedural.<...>` is not one)"
+            ));
+        }
+        if server_owned(k) {
+            return Some(format!(
+                "params.json: `{k}` is the server's to set (its cameras, sun, staging, studio, test scene and probes); leave it out"
             ));
         }
         if !v.as_f64().is_some_and(f64::is_finite) {
             return Some(format!("params.json: `{k}` is not a finite number"));
         }
-        if server_owned(k) {
-            return Some(format!(
-                "params.json: `{k}` is the server's to set (its cameras, sun, staging and studio); leave it out"
-            ));
-        }
     }
     None
 }
 
+/// `kit.<id>.<name>`: exactly three parts, the last two of lower-case letters,
+/// digits and `_` (the website's `^kit\.[a-z0-9_]+\.[a-z0-9_]+$`).
+fn kit_param_name(k: &str) -> bool {
+    let word = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
+    let mut parts = k.split('.');
+    parts.next() == Some("kit") && parts.next().is_some_and(word) && parts.next().is_some_and(word) && parts.next().is_none()
+}
+
+/// How the names of the render app's params the server sets itself begin, after
+/// `kit.proc_field.` (the website's list, each a beginning: `staging` also
+/// covers any longer name that starts with it).
+pub(crate) const SERVER_PARAMS: [&str; 12] = ["cam_", "sun_", "subject_off", "stats", "test_scene", "time_", "pose", "measure", "staging", "sweep_", "view_preset", "studio_"];
+
 /// The render app's params the server sets itself on every view (its
-/// cameras, sun, staging, grey studio sweep and per-object studio): a
-/// version may not set them (Evani.App's server refuses one that does,
-/// 2026-11-11), so the exporter never writes them.
+/// cameras, sun, clock, staging, grey studio sweep, per-object studio, test
+/// scene and probes): a version may not set them (Evani.App's server refuses
+/// one that does, 2026-11-11), so the exporter never writes them.
 pub(crate) fn server_owned(k: &str) -> bool {
-    let Some(rest) = k.strip_prefix("kit.proc_field.") else {
-        return false;
-    };
-    ["cam_", "sun_", "sweep_", "studio_"].iter().any(|p| rest.starts_with(p)) || matches!(rest, "staging" | "view_preset")
+    k.strip_prefix("kit.proc_field.").is_some_and(|rest| SERVER_PARAMS.iter().any(|p| rest.starts_with(p)))
 }
 
 /// Every safety problem of one file's change.
@@ -2814,6 +3240,10 @@ pub fn code_problems(fp: &FilePatch, base: Option<&[u8]>, after: Option<&[u8]>) 
 }
 
 // ---------- verify ----------
+
+/// Why a package with an empty patch and no `code.folded` is not a version (verify's words;
+/// the tab and Evani.App's checks match on "it changes no code").
+pub const NO_CHANGE: &str = "it changes no code: patch.diff is empty and it is not a round already folded into the main branch (no code.folded), so importing it would change nothing (a version is its round's code change; settings alone never make one)";
 
 pub struct Package {
     pub manifest: Value,
@@ -2962,6 +3392,19 @@ fn allowed_package_file(f: &str) -> bool {
     false
 }
 
+/// The first package file holding private-key material (a PEM or OpenSSH
+/// private key block), if any.
+fn key_material(dir: &Path, files: &[String]) -> Option<String> {
+    const MARKS: &[&[u8]] = &[b"PRIVATE KEY-----", b"OPENSSH PRIVATE KEY"];
+    files.iter().find_map(|f| {
+        let b = std::fs::read(dir.join(f)).ok()?;
+        MARKS
+            .iter()
+            .any(|m| b.windows(m.len()).any(|w| w == *m))
+            .then(|| f.clone())
+    })
+}
+
 /// Check a package folder: names and sizes, the content hash, the licence, the
 /// params, the patch (allowed paths, code safety, every file rebuilt exactly).
 pub fn verify(dir: &Path) -> Result<Package, String> {
@@ -3014,6 +3457,14 @@ pub fn verify(dir: &Path) -> Result<Package, String> {
     let text = std::fs::read_to_string(dir.join("commons.json"))
         .map_err(|e| bad(format!("commons.json: {e}")))?;
     let m: Value = serde_json::from_str(&text).map_err(|e| bad(format!("commons.json: {e}")))?;
+    // Trusted models replace the server's scoring (docs/EVANI_COMMONS.md section 4): nothing in a package is
+    // signed, and no package ever holds a key.
+    if m.get("review_attestation").is_some() {
+        return Err(bad("commons.json holds a review_attestation: nothing in a package is signed (Evani.commons trusts the allowlisted models that made and scored the round, recorded in score.author_model and score.reviewer_model); pack it again".into()));
+    }
+    if let Some(f) = key_material(dir, &files) {
+        return Err(bad(format!("`{f}` holds a private key: keys never go in a package")));
+    }
     if m["format"].as_str() != Some(FORMAT) {
         return Err(bad(format!(
             "format is {} (this engine reads {FORMAT})",
@@ -3061,8 +3512,15 @@ pub fn verify(dir: &Path) -> Result<Package, String> {
         .unwrap_or_default();
     let in_patch: BTreeSet<&str> = patches.iter().map(|p| p.path.as_str()).collect();
     let folded_meta = m["code"]["folded"].as_object().cloned();
-    if listed != in_patch || (patches.is_empty() && folded_meta.is_none()) {
+    if listed != in_patch {
         return Err(bad("the files in patch.diff don't match code.paths".into()));
+    }
+    // What packs, imports (docs/EVANI_COMMONS.md "What packs, imports"): a version is
+    // its round's code change, or a round already folded into the main branch. Settings
+    // alone (params.json) never reach the library: the importer and the library build
+    // don't apply them, so a version with neither changes nothing anywhere.
+    if patches.is_empty() && folded_meta.is_none() {
+        return Err(bad(NO_CHANGE.into()));
     }
     // A folded round: no patch; code/base holds the files it changed, as they
     // are at the engine commit (the round's own, checked when it was packed).
@@ -3178,6 +3636,11 @@ pub struct ImportOpts {
     pub check: bool,
     /// The adoption time to record (tests pin it; default: the package's own date).
     pub when: Option<String>,
+    /// `--over-local` (E-12): every file of the package becomes the version's own
+    /// file, over this project's differing copy (never merged, never refused for
+    /// it). Only `commons fold --package --over-local` sets it, after its own
+    /// guards (uncommitted copies, shared files, the check).
+    pub over_local: bool,
 }
 
 pub struct ImportResult {
@@ -3185,6 +3648,54 @@ pub struct ImportResult {
     pub already: Vec<String>,
     pub merged: Vec<String>,
     pub report: String,
+    /// The package's own `<asset>@<style>` (a material's short id in an older package).
+    pub given: String,
+    /// `<asset>@<style>` under the block's one name, the version's id and its content hash.
+    pub key: String,
+    pub version: String,
+    pub content_hash: String,
+    /// The project had this version already, files and record: nothing was written.
+    pub adopted_before: bool,
+    /// With `over_local`: the files whose own differing copy was replaced.
+    pub taken: Vec<String>,
+}
+
+/// `commons import` as one answer (docs/EVANI_COMMONS.md "One answer"): done
+/// with what was written, `already` when the project had the version (not one
+/// byte changes), or the refusal with its code.
+pub fn import_outcome(dir: &Path, o: &ImportOpts, check: &dyn Fn(&Path) -> i32) -> (crate::commons_outcome::Outcome, String) {
+    use crate::commons_outcome::{Cmd, Outcome};
+    match import(dir, o, check) {
+        Err(words) => (Outcome::from_words(Cmd::Import, &words), String::new()),
+        Ok(r) => {
+            let proof = json!({
+                "block": r.key, "block_id": crate::commons_ids::Ids::at(&o.root).named(&r.given),
+                "version": r.version, "content_hash": r.content_hash, "source": "import",
+                "written": r.written, "already": r.already.len(), "merged": r.merged,
+                "recorded": !o.dry_run && !r.adopted_before, "dry_run": o.dry_run,
+                "root": o.root.to_string_lossy().replace('\\', "/"),
+            });
+            let text = format!("{}\ncommons import: {} written, {} already as the version, {} merged", r.report, r.written.len(), r.already.len(), r.merged.len());
+            (if r.adopted_before { Outcome::Already(proof) } else { Outcome::Done(proof) }, text)
+        }
+    }
+}
+
+/// Whether the project's record already names exactly this adoption (the
+/// importer's own record and the block's current local version).
+fn adopted_before(catalog: &Path, pkg: &Package, o: &ImportOpts, version: &str) -> bool {
+    let Some(v) = std::fs::read_to_string(catalog).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) else {
+        return false;
+    };
+    // The record under the block's one name or an alias it was kept under before.
+    let ids = crate::commons_ids::Ids::at(&o.root);
+    let key = pkg.key();
+    let hash = Some(pkg.content_hash.as_str());
+    let adopted = ids.entries(&v["adopted"], &key).into_iter().any(|(_, a)| {
+        a["content_hash"].as_str() == hash && a["version_id"].as_str() == Some(version) && o.server_score.is_none_or(|s| a["server_score"].as_f64() == Some(s))
+    });
+    let local = ids.entries(&v["local"], &key).into_iter().any(|(_, l)| l["content_hash"].as_str() == hash && l["version"].as_str() == Some(version));
+    adopted && local
 }
 
 enum Plan {
@@ -3247,24 +3758,52 @@ pub fn run_check(root: &Path) -> i32 {
 /// and nothing is written unless every file merges cleanly. With `check`,
 /// the project gate runs after, and a check that was clean before and isn't
 /// after undoes the whole import.
-pub fn import(
-    dir: &Path,
-    o: &ImportOpts,
-    check: &dyn Fn(&Path) -> i32,
-) -> Result<ImportResult, String> {
-    let pkg = verify(dir)?;
-    let root = &o.root;
+/// What adopting a package would do, file by file: the one planner `import` and
+/// `importable` share, so what the check passes is exactly what the import does.
+struct ImportPlan {
+    plans: Vec<(String, Plan, bool)>,
+    already: Vec<String>,
+    merged: Vec<String>,
+    conflicts: Vec<String>,
+    folded_off: Vec<String>,
+    /// Each file's state, in the package's order (`commons fold --package --explain`).
+    states: Vec<FileState>,
+    /// With `take`: the files whose own differing copy the version's file replaces.
+    taken: Vec<String>,
+}
+
+/// One file of a package against a project's copy (E-12): `as-version` (already
+/// the version's), `as-base` (the version's base: it takes the version's file),
+/// `merges` (changed here elsewhere: a clean 3-way merge), `conflict` (changed
+/// here where the version changes it, or missing, or a different file already
+/// there: the plain reason is `why`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct FileState {
+    pub path: String,
+    pub state: &'static str,
+    pub why: Option<String>,
+}
+
+/// A project's file at a path (None: no file there).
+type ReadFile<'a> = dyn Fn(&str) -> Result<Option<Vec<u8>>, String> + 'a;
+
+/// Plan adopting `pkg` into a project whose file at a path reads as `read(path)`
+/// (None: no file there).
+/// With `take` (`--over-local`), a file this project changed is not merged or
+/// refused: the version's own file replaces it, and it is listed in `taken`.
+fn plan_import(
+    pkg: &Package,
+    read: &ReadFile<'_>,
+    take: bool,
+) -> Result<ImportPlan, String> {
     let mut plans: Vec<(String, Plan, bool)> = vec![];
     let (mut already, mut merged, mut conflicts) = (vec![], vec![], vec![]);
+    let (mut states, mut taken) = (vec![], vec![]);
+    let state = |path: &str, state: &'static str, why: Option<&str>| FileState { path: path.to_string(), state, why: why.map(str::to_string) };
     for fp in &pkg.patches {
         let base = pkg.bases.get(&fp.path).map(Vec::as_slice);
         let theirs = apply(base, fp)?;
-        let target = root.join(&fp.path);
-        let ours_raw = if target.exists() {
-            Some(std::fs::read(&target).map_err(|e| format!("{}: {e}", target.display()))?)
-        } else {
-            None
-        };
+        let ours_raw = read(&fp.path)?;
         let (ours, crlf) = match &ours_raw {
             Some(b) => {
                 let (x, c) = lf(b);
@@ -3272,74 +3811,228 @@ pub fn import(
             }
             None => (None, false),
         };
+        // The version's own file, as it is: what `take` writes over a differing copy.
+        let own = || match theirs.as_deref() {
+            Some(t) => Plan::Write(t.to_vec()),
+            None => Plan::Delete,
+        };
         let plan = match (fp.status, ours.as_deref(), theirs.as_deref()) {
             (_, o2, t) if o2 == t => {
                 already.push(fp.path.clone());
+                states.push(state(&fp.path, "as-version", None));
                 continue;
             }
-            (Status::Added, None, Some(t)) => Plan::Write(t.to_vec()),
-            (Status::Deleted, Some(x), None) if Some(x) == base => Plan::Delete,
-            (Status::Modified, Some(x), Some(t)) if Some(x) == base => Plan::Write(t.to_vec()),
+            (Status::Added, None, Some(t)) => {
+                states.push(state(&fp.path, "as-base", None));
+                Plan::Write(t.to_vec())
+            }
+            (Status::Deleted, Some(x), None) if Some(x) == base => {
+                states.push(state(&fp.path, "as-base", None));
+                Plan::Delete
+            }
+            (Status::Modified, Some(x), Some(t)) if Some(x) == base => {
+                states.push(state(&fp.path, "as-base", None));
+                Plan::Write(t.to_vec())
+            }
             (Status::Modified, Some(x), Some(t)) => match merge3(x, base.unwrap_or(b""), t)? {
+                Some(_) if take => {
+                    states.push(state(&fp.path, "merges", Some("changed here elsewhere in the file")));
+                    taken.push(fp.path.clone());
+                    own()
+                }
                 Some(m) => {
                     merged.push(fp.path.clone());
+                    states.push(state(&fp.path, "merges", Some("changed here elsewhere in the file")));
                     Plan::Write(m)
                 }
                 None => {
-                    conflicts.push(format!("{} (changed here in the same places)", fp.path));
-                    continue;
+                    let why = "changed here in the same places";
+                    states.push(state(&fp.path, "conflict", Some(why)));
+                    if !take {
+                        conflicts.push(format!("{} ({why})", fp.path));
+                        continue;
+                    }
+                    taken.push(fp.path.clone());
+                    own()
                 }
             },
-            (Status::Modified, None, _) => {
-                conflicts.push(format!("{} (missing in this project)", fp.path));
-                continue;
-            }
-            (Status::Added, Some(_), _) => {
-                conflicts.push(format!(
-                    "{} (this project already has a different file there)",
-                    fp.path
-                ));
-                continue;
-            }
-            _ => {
-                conflicts.push(format!(
-                    "{} (changed here since the version's base)",
-                    fp.path
-                ));
-                continue;
+            (s, o2, _) => {
+                let why = match (s, o2) {
+                    (Status::Modified, None) => "missing in this project",
+                    (Status::Added, Some(_)) => "this project already has a different file there",
+                    _ => "changed here since the version's base",
+                };
+                states.push(state(&fp.path, "conflict", Some(why)));
+                if !take {
+                    conflicts.push(format!("{} ({why})", fp.path));
+                    continue;
+                }
+                taken.push(fp.path.clone());
+                own()
             }
         };
         plans.push((fp.path.clone(), plan, crlf));
     }
-    let c12 = pkg.manifest["engine"]["commit"]
-        .as_str()
-        .map(|c| c[..12.min(c.len())].to_string())
-        .unwrap_or_default();
     // A folded round is part of its engine commit: adopted when this project's
     // files are that commit's; never written over a different copy (there is
     // no older base to merge with).
     let mut folded_off = vec![];
     for (path, copy) in &pkg.folded {
-        let target = root.join(path);
-        let ours = std::fs::read(&target).ok().map(|b| lf(&b).0);
+        let raw = read(path).ok().flatten();
+        let crlf = raw.as_deref().is_some_and(|b| lf(b).1);
+        let ours = raw.map(|b| lf(&b).0);
         let theirs = copy.as_deref().map(|b| lf(b).0);
         if ours == theirs {
             already.push(path.clone());
+            states.push(state(path, "as-version", None));
         } else {
-            folded_off.push(path.clone());
+            states.push(state(path, "conflict", Some("this project's copy is not the one of the engine commit the version was folded into")));
+            if take {
+                taken.push(path.clone());
+                plans.push((path.clone(), theirs.map_or(Plan::Delete, Plan::Write), crlf));
+            } else {
+                folded_off.push(path.clone());
+            }
         }
     }
-    if !folded_off.is_empty() {
-        return Err(format!(
+    Ok(ImportPlan { plans, already, merged, conflicts, folded_off, states, taken })
+}
+
+/// Each file of `pkg` against a project's files as they are at `commit` (read
+/// from git; nothing is checked out or written): the importer's own planner, so
+/// what `--explain` says is what the import does (E-12).
+pub fn file_states_at(root: &Path, commit: &str, pkg: &Package) -> Result<Vec<FileState>, String> {
+    let read = |p: &str| git_show(root, commit, p);
+    Ok(plan_import(pkg, &read, false)?.states)
+}
+
+/// One file `--over-local` would write (or delete), as [`over_local_files_at`]
+/// sees it: this project's copy at a commit, the version's own file, the
+/// version's base copy (all with LF line ends), and the file's state.
+#[derive(Debug, Clone)]
+pub struct OverFile {
+    pub path: String,
+    pub state: &'static str,
+    pub ours: Option<Vec<u8>>,
+    pub theirs: Option<Vec<u8>>,
+    pub base: Option<Vec<u8>>,
+    /// The base copy's git blob id as the package records it (`engine.base_blobs`).
+    pub base_blob: Option<String>,
+}
+
+/// Every file taking `pkg` over this project's copy at `commit` would write,
+/// by the importer's own planner with `--over-local` (read from git; nothing
+/// is checked out or written): what `commons fold --package --explain` weighs
+/// for `over_local.breaks`.
+pub fn over_local_files_at(root: &Path, commit: &str, pkg: &Package) -> Result<Vec<OverFile>, String> {
+    let read = |p: &str| git_show(root, commit, p);
+    let ImportPlan { plans, states, .. } = plan_import(pkg, &read, true)?;
+    let mut out = vec![];
+    for (path, plan, _) in &plans {
+        let state = states.iter().find(|s| s.path == *path).map_or("as-base", |s| s.state);
+        let theirs = match plan {
+            Plan::Write(b) => Some(lf(b).0),
+            Plan::Delete => None,
+        };
+        let ours = read(path)?.map(|b| lf(&b).0);
+        let base = pkg.bases.get(path).map(|b| lf(b).0);
+        let base_blob = pkg.manifest["engine"]["base_blobs"][path.as_str()].as_str().map(str::to_string);
+        out.push(OverFile { path: path.clone(), state, ours, theirs, base, base_blob });
+    }
+    Ok(out)
+}
+
+fn engine12(pkg: &Package) -> String {
+    pkg.manifest["engine"]["commit"]
+        .as_str()
+        .map(|c| c[..12.min(c.len())].to_string())
+        .unwrap_or_default()
+}
+
+/// The import's refusal for a plan that can't be adopted, or None.
+fn plan_refusal(pkg: &Package, p: &ImportPlan) -> Option<String> {
+    let c12 = engine12(pkg);
+    if !p.folded_off.is_empty() {
+        return Some(format!(
             "This version is part of engine commit {c12} (its round was folded into Evani.Dev's main branch), and this project's copy differs. Nothing was changed.\n  {}\n  fix: update this project's engine to {c12} or later",
-            folded_off.join("\n  ")
+            p.folded_off.join("\n  ")
         ));
     }
-    if !conflicts.is_empty() {
-        return Err(format!(
+    if !p.conflicts.is_empty() {
+        return Some(format!(
             "This version can't be adopted into this project: its code was made on engine {c12} and this project's copy differs where it changes things. Nothing was changed.\n  {}\n  fix: update this project's engine to {c12} or later, or pick a version made on your engine",
-            conflicts.join("\n  ")
+            p.conflicts.join("\n  ")
         ));
+    }
+    None
+}
+
+/// What [`importable`] proved.
+#[derive(Debug)]
+pub struct Importable {
+    /// The engine commit it was checked at (full SHA).
+    pub at: String,
+    /// True when `at` is the package's own engine commit (its declared base).
+    pub at_base: bool,
+    pub written: Vec<String>,
+    pub already: Vec<String>,
+    pub merged: Vec<String>,
+}
+
+/// Can this package be imported (`commons import`, what the library build runs) into a
+/// clean checkout of `at` (default: its own engine commit)? Cheaply, with no checkout and
+/// no build: the package is verified, then the importer's own planner runs against the
+/// files of that commit read from git. At its declared base it must adopt cleanly with
+/// nothing merged (its base copies are that commit's files) and change at least one file
+/// (or, folded, find every file already as the version). Proves: the import at that commit
+/// writes exactly the round's files and refuses nothing. Doesn't prove: that the result
+/// builds (the round's own build and `library build` do that) or how it sits on a later
+/// base with other versions (the library builder's clash hold-back).
+pub fn importable(root: &Path, dir: &Path, at: Option<&str>) -> Result<Importable, String> {
+    let pkg = verify(dir)?;
+    let own = pkg.manifest["engine"]["commit"].as_str().unwrap_or("").to_string();
+    let want = at.map(str::to_string).unwrap_or_else(|| own.clone());
+    let commit = git_s(root, &["rev-parse", "--verify", "--quiet", &format!("{want}^{{commit}}")])
+        .map_err(|_| format!("commons: {} can't be checked for import: its engine commit {} isn't in this project's history, so nothing can prove it imports (fetch Evani.Dev's main branch, then check again)", dir.display(), &want[..12.min(want.len())]))?;
+    let at_base = commit == own;
+    let read = |p: &str| git_show(root, &commit, p);
+    let plan = plan_import(&pkg, &read, false)?;
+    let no = |why: String| format!("commons: {} can't be imported at engine {}: {why}", dir.display(), &commit[..12]);
+    if let Some(r) = plan_refusal(&pkg, &plan) {
+        return Err(no(r));
+    }
+    if at_base && !plan.merged.is_empty() {
+        return Err(no(format!(
+            "its base copies aren't the files of its own engine commit ({}), so code/base and engine.commit disagree; pack it again",
+            plan.merged.join(", ")
+        )));
+    }
+    let written: Vec<String> = plan.plans.iter().map(|(p, _, _)| p.clone()).collect();
+    // (a folded round is part of its engine commit: there it is "already", whatever it lists)
+    if at_base && written.is_empty() && !pkg.manifest["code"]["folded"].is_object() {
+        return Err(no("at its own engine commit it would change no file: the round's change is already there".into()));
+    }
+    Ok(Importable { at: commit, at_base, written, already: plan.already, merged: plan.merged })
+}
+
+pub fn import(
+    dir: &Path,
+    o: &ImportOpts,
+    check: &dyn Fn(&Path) -> i32,
+) -> Result<ImportResult, String> {
+    let pkg = verify(dir)?;
+    let root = &o.root;
+    let read = |p: &str| -> Result<Option<Vec<u8>>, String> {
+        let target = root.join(p);
+        if target.exists() {
+            Ok(Some(std::fs::read(&target).map_err(|e| format!("{}: {e}", target.display()))?))
+        } else {
+            Ok(None)
+        }
+    };
+    let ImportPlan { plans, already, merged, conflicts, folded_off, taken, .. } = plan_import(&pkg, &read, o.over_local)?;
+    if let Some(r) = plan_refusal(&pkg, &ImportPlan { plans: vec![], already: vec![], merged: vec![], conflicts, folded_off, states: vec![], taken: vec![] }) {
+        return Err(r);
     }
     let written: Vec<String> = plans.iter().map(|(p, _, _)| p.clone()).collect();
     let mut report = format!(
@@ -3355,14 +4048,33 @@ pub fn import(
             merged.join(", ")
         ));
     }
+    let catalog = root.join("catalog").join("procedural").join("commons.json");
+    let version = o.version_id.clone().unwrap_or_else(|| pkg.hash12());
+    // One name per block: a package keyed by a material's short id is recorded under its long one.
+    let ids = crate::commons_ids::Ids::at(root);
+    let key = ids.block(&pkg.key());
+    // Running it twice is once: every file is the version's already and the
+    // project's record names this very adoption, so nothing is written at all.
+    let was_adopted = written.is_empty() && adopted_before(&catalog, &pkg, o, &version);
+    let result = |report: String, written: Vec<String>, already: Vec<String>, merged: Vec<String>| ImportResult {
+        written,
+        already,
+        merged,
+        report,
+        given: pkg.key(),
+        key: key.clone(),
+        version: version.clone(),
+        content_hash: pkg.content_hash.clone(),
+        adopted_before: was_adopted,
+        taken: taken.clone(),
+    };
     if o.dry_run {
         report.push_str("\ncommons import --dry-run: nothing written");
-        return Ok(ImportResult {
-            written,
-            already,
-            merged,
-            report,
-        });
+        return Ok(result(report, written, already, merged));
+    }
+    if was_adopted {
+        report.push_str(&format!("\ncommons import: {key} ({version}) is adopted already; nothing written"));
+        return Ok(result(report, written, already, merged));
     }
     let before_clean = if o.check {
         Some(check(root) == 0)
@@ -3370,7 +4082,6 @@ pub fn import(
         None
     };
     // Write: keep every original in memory so a failure puts them all back.
-    let catalog = root.join("catalog").join("procedural").join("commons.json");
     let refs = root
         .join("catalog")
         .join("procedural")
@@ -3387,10 +4098,14 @@ pub fn import(
             };
         }
     };
+    // Each file as it was and as it is written: the version's history keeps
+    // both hashes and the earlier copy, so a rollback can put it back.
+    let mut changed: Vec<crate::commons_registry_cli::Changed> = vec![];
     let res = (|| -> Result<(), String> {
         for (path, plan, crlf) in &plans {
             let target = root.join(path);
-            undo.push((target.clone(), std::fs::read(&target).ok()));
+            let before = std::fs::read(&target).ok();
+            undo.push((target.clone(), before.clone()));
             match plan {
                 Plan::Write(b) => {
                     let bytes = if *crlf { to_crlf(b) } else { b.clone() };
@@ -3398,16 +4113,22 @@ pub fn import(
                     write_file(&tmp, &bytes)?;
                     std::fs::rename(&tmp, &target)
                         .map_err(|e| format!("{}: {e}", target.display()))?;
+                    changed.push((path.clone(), before, Some(bytes)));
                 }
-                Plan::Delete => std::fs::remove_file(&target)
-                    .map_err(|e| format!("{}: {e}", target.display()))?,
+                Plan::Delete => {
+                    std::fs::remove_file(&target)
+                        .map_err(|e| format!("{}: {e}", target.display()))?;
+                    changed.push((path.clone(), before, None));
+                }
             }
         }
-        record_adoption(&pkg, o, &catalog, &written)?;
+        record_adoption(&pkg, &key, &ids, o, &catalog, &written, &changed)?;
         if let Ok(t) = std::fs::read_to_string(&refs) {
             let score = o.server_score.or(pkg.score());
-            if let (Some(s), Some(key)) = (score, pkg.manifest["asset"]["key"].as_str())
-                && let Some(nt) = set_reference_score(&t, key, s)
+            // The library's reference scores are keyed by the asset under any of its names.
+            let named = pkg.manifest["asset"]["key"].as_str().map(|a| ids.spellings(a)).unwrap_or_default();
+            if let Some(s) = score
+                && let Some(nt) = named.iter().find_map(|a| set_reference_score(&t, a, s))
             {
                 std::fs::write(&refs, nt).map_err(|e| format!("{}: {e}", refs.display()))?;
             }
@@ -3432,24 +4153,23 @@ pub fn import(
             "\ncheck: not clean (it wasn't clean before the import either)"
         });
     }
+    // Final: keep each changed file's earlier copy for `commons registry version rollback --restore`.
+    crate::commons_registry_cli::keep_before_copies(root, &key, &version, &changed);
     report.push_str(&format!(
-        "\ncommons import: adopted {} ({}), recorded in catalog/procedural/commons.json",
-        pkg.key(),
+        "\ncommons import: adopted {key} ({}), recorded in catalog/procedural/commons.json",
         pkg.hash12()
     ));
-    Ok(ImportResult {
-        written,
-        already,
-        merged,
-        report,
-    })
+    Ok(result(report, written, already, merged))
 }
 
 fn record_adoption(
     pkg: &Package,
+    key: &str,
+    ids: &crate::commons_ids::Ids,
     o: &ImportOpts,
     catalog: &Path,
     written: &[String],
+    changed: &[crate::commons_registry_cli::Changed],
 ) -> Result<(), String> {
     let mut v: Value = match std::fs::read_to_string(catalog) {
         Ok(t) => serde_json::from_str(&t).map_err(|e| format!("{}: {e}", catalog.display()))?,
@@ -3475,7 +4195,27 @@ fn record_adoption(
         .get_mut("adopted")
         .and_then(Value::as_object_mut)
         .ok_or_else(|| format!("{}: no \"adopted\" object", catalog.display()))?;
-    adopted.insert(pkg.key(), rec);
+    adopted.insert(key.to_string(), rec.clone());
+    // The block's current local version, as `commons fold` records its own
+    // (what `commons status` reads; docs/EVANI_COMMONS.md "One answer").
+    let categories = &m["score"]["categories"];
+    let local = json!({
+        "version": rec["version_id"], "content_hash": pkg.content_hash, "source": "import",
+        "round": Value::Null, "round_commit": m["version"]["commit"],
+        "score": { "stars": o.server_score.or(pkg.score()), "total": categories["total"], "cats": categories["scores"] },
+        "at": rec["adopted_at"],
+    });
+    if !v["local"].is_object() {
+        v["local"] = json!({});
+    }
+    v["local"][key] = local;
+    // A record still under an alias of this block goes to `merged`, whole (one name per block).
+    let at = rec["adopted_at"].as_str().unwrap_or("").to_string();
+    crate::commons_ids::retire_aliases(&mut v, ids, key, &at, crate::commons_ids::WHY);
+    // The version lifecycle (docs/COMMONS_REGISTRY.md): the adopted version is the
+    // item's published, current version, its parent the one it improves; the one
+    // before stays in the history for a rollback. `adopted` above is unchanged.
+    crate::commons_registry_cli::record_adoption_version(&o.root, &mut v, pkg, key, &rec, changed)?;
     write_file(
         catalog,
         format!(

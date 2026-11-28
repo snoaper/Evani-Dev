@@ -1,0 +1,54 @@
+{
+ "about": "New target pictures for two blocks shown alone (rule R9: a block inside a scene is the only subject of its picture). The owner approved replacing both locked targets on 2026-11-13 (card: \"Yes, replace both\"). They are STAGED, NOT ACTIVE: the catalogue, the tab and the packer keep scoring against the old pictures, because Evani.app locks each item's reference by its SHA-256 and a local picture that differs from the website's lock makes every pack refuse. The swap is one step, done only after the website's lock names the new picture: node tools/procedural/swap_locked_target.mjs (docs/BLOCK_TREE_AUDIT.md, \"Replacing the two locked targets\").",
+ "approved": "2026-11-13, the owner's card: Yes, replace both (new target pictures made from the corrected descriptions; the old ones set aside, not deleted; existing rounds scored again against the new targets)",
+ "style": "photoreal",
+ "targets": {
+  "vegetation-short-grass": {
+   "name": "Short grass",
+   "category": "vegetation",
+   "status": "active",
+   "staged": "staged/vegetation-short-grass.png",
+   "sha256": "4a58663d96296329e02257881ed3ab803b80e833d5b8347d844b2a3ab9d79eb8",
+   "bytes": 4002402,
+   "width": 1651,
+   "height": 953,
+   "generator": "OpenAI (ChatGPT image)",
+   "made": "2026-11-13",
+   "prompt": "Photo of Short grass (Grass, plants and ground vegetation) shown alone, as the only subject of the picture: a level field of short grass and nothing else: along the bottom edge single blades about 2 m from the player's feet, each blade readable; in the middle of the frame the grass 5 to 15 m away as fine clumps and tufts with soft lighter and darker patches; along the top edge the same grass about 50 m away as one even green texture. Camera at a standing player's eye height (1.7 m), pitched down about 20 degrees, 60 degree horizontal field of view; the camera looks down at the ground ahead, so the short grass fills the frame from about 2 m in front of the player's feet along the bottom edge to about 50 m away along the top edge; the horizon and the sky are above the top of the frame and never in the picture. Mid-morning sun from one side, soft shadows between the blades. Nothing else is in the picture: no sky, no horizon, no skyline, no clouds, no trees, no bushes, no hedges, no hills, no rocks, no flowers, no weeds, no bare patches of soil, no paths, no fences, no buildings, no people, no animals, no text. Photoreal reference for a 3D game's procedural short grass, subject-only framing.",
+   "looked_at": "2026-11-13, first try kept: short grass only from the bottom edge to the top (single blades near, clumps and soft patches in the middle, one even texture far); no sky, horizon, trees, weeds or soil; looking down ahead from eye height; photoreal; no text.",
+   "old": {
+    "catalogue": "apps/material-view/assets/proc-refs/vegetation-short-grass.jpg",
+    "sha256": "236342f0de951a71deb827548a2661185db79b3211a7be906681eb569cf22441",
+    "shows": "a field under a sky that fills its top third, with tree lines, bushes, weeds and bare soil patches"
+   },
+   "after": {
+    "references_note": "Short grass shown alone, the only subject of the picture (rule R9): a level field of short grass from a standing player's eye height (1.7 m), pitched down about 20 degrees, single blades along the bottom edge, fine clumps and soft patches 5 to 15 m away, one even green texture about 50 m away along the top edge; no sky or skyline; mid-morning sun from one side. Made on 2026-11-13 from the corrected description (OpenAI ChatGPT image) and locked on Evani.app the same way; it replaced the earlier picture (a field under a sky with tree lines, kept in tools/procedural/audit/leaf_targets_2026_11_13/superseded/). Scores before the swap were against that picture: the tab re-scores those rounds against this one."
+   },
+   "superseded": "superseded/vegetation-short-grass.jpg"
+  },
+  "rocks-scree-slopes": {
+   "name": "Scree slopes",
+   "category": "rocks",
+   "status": "active",
+   "staged": "staged/rocks-scree-slopes.png",
+   "sha256": "05837eabff431cf1094a71047d0338f283b876fda965977ea8c3c328dfb41d3c",
+   "bytes": 4451113,
+   "width": 1651,
+   "height": 953,
+   "generator": "OpenAI (ChatGPT image)",
+   "made": "2026-11-13",
+   "prompt": "Photo of Scree slopes (Rocks, minerals and geology) shown alone, as the only subject of the picture: a scree slope and nothing else: a steep, even slope of loose, angular broken rock lying at its angle of rest; along the bottom edge single blocks and plates about 2 m away with sharp edges, flat fracture faces and dark gaps between them; in the middle of the frame the scree 5 to 15 m away sorted into bands of larger and smaller stones; along the top edge the same slope about 40 m away as one rough grey texture. Camera at a standing player's eye height (1.7 m), pitched down about 20 degrees, looking across the slope, 60 degree horizontal field of view; the camera stands on the slope and looks across and down it, so the scree fills the frame from about 2 m away along the bottom edge to about 40 m away along the top edge; the skyline and the sky are above the top of the frame and never in the picture. Mid-morning sun from one side, hard shadows in the gaps. Nothing else is in the picture: no sky, no skyline, no peaks, no cliffs, no grass, no moss, no plants, no snow, no water, no people, no animals, no text. Photoreal reference for a 3D game's procedural scree slopes, subject-only framing.",
+   "looked_at": "2026-11-13, first try kept: scree only from the bottom edge to the top (big angular blocks with flat fracture faces and dark gaps near, bands of smaller stones in the middle, one rough grey texture far); no sky, peaks, cliffs, grass, moss or snow; looking across and down the slope from eye height; hard side light; photoreal; no text.",
+   "old": {
+    "catalogue": "apps/material-view/assets/proc-refs/rocks-scree-slopes.jpg",
+    "sha256": "4499f86c59316ea43369caff60e85396e899c7888a030e86a517fe408da681cb",
+    "shows": "a scree slope with sky, far peaks, a cliff, snow patches and tufts of grass in about a third of the frame"
+   },
+   "after": {
+    "references_note": "Scree slopes shown alone, the only subject of the picture (rule R9): a steep, even slope of loose angular broken rock seen by a player standing on it (eye height 1.7 m, pitched down about 20 degrees, looking across and down the slope), blocks with sharp edges and dark gaps along the bottom edge, bands of larger and smaller stones 5 to 15 m away, one rough grey texture about 40 m away along the top edge; no sky, skyline, peaks or cliffs; mid-morning sun from one side. Made on 2026-11-13 from the corrected description (OpenAI ChatGPT image) and locked on Evani.app the same way; it replaced the earlier picture (a scree slope under a cliff with peaks and sky, kept in tools/procedural/audit/leaf_targets_2026_11_13/superseded/). Scores before the swap (column 27, best 3.0) were against that picture: the tab re-scores those rounds against this one.",
+    "reference_status": "ready (OpenAI ChatGPT image, 2026-11-13: the scree slope alone, from a standing player's eye looking across and down it, no sky or skyline)"
+   },
+   "superseded": "superseded/rocks-scree-slopes.jpg"
+  }
+ }
+}

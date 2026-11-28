@@ -95,6 +95,10 @@ pub const UNDER_BIT: u32 = 1 << 21;
 /// The foam view's switch in the spray word (dev builds: `foam_debug`;
 /// sea_field_debug.wgsl).
 pub const FOAM_DEBUG_BIT: u32 = 1 << 16;
+/// The fine ripples' share (`material.nature.water.fine_ripples`) in the
+/// spray word, in steps of 0.01 from this bit up (7 bits: 0 to 1.27; the
+/// shader's `fd_fine`).
+pub const FINE_SHIFT: u32 = 17;
 
 /// The field table the wave textures read (`spectrum::field_table_wgsl`).
 pub const FIELD_TABLE_WGSL: &str = include_str!("../../shaders/sea_field_table.wgsl");
@@ -327,7 +331,9 @@ impl Field {
         // Spray and the breaking chance share a word, in steps of 0.01.
         let q = |v: f32, max: u32| ((v.max(0.0) / 0.01).round() as u32).min(max);
         // (Dev builds: the foam view's switch above them, bit 16.)
-        w[31] = (q(s.spray, 255) + 256 * q(brk_chance(s), 255) + if s.foam_debug > 0.5 { FOAM_DEBUG_BIT } else { 0 }) as f32;
+        // (The fine ripples' share above them, bits 17 to 23: the word stays
+        // under 2^24, exact as an f32.)
+        w[31] = (q(s.spray, 255) + 256 * q(brk_chance(s), 255) + if s.foam_debug > 0.5 { FOAM_DEBUG_BIT } else { 0 } + (q(s.fine_ripples, 127) << FINE_SHIFT)) as f32;
         w[38] = lam;
         w[39] = hi0;
         w[40] = lamf;

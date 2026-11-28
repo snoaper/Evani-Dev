@@ -99,6 +99,11 @@ pub struct CloudHorizon {
     /// wide the soft band at a cloud's outline is (0.16; lower: crisper
     /// edges), how deeply the lobes bite into the outline (1: cauliflower
     /// edges as drawn; higher: deeper) and the clouds' brightness (1).
+    /// With the cloud volume on, two of them serve its heaps instead: the
+    /// bite above 1 tears their margins into wisps (2: most; the base
+    /// flatter, no loose flecks), and the edge above 0.16 thins their skin
+    /// out over a wider band (translucent margins). At 1 and 0.16 or less
+    /// the heaps are as they were.
     pub lobe_shade: f32,
     pub edge: f32,
     pub bite: f32,
@@ -113,11 +118,72 @@ pub struct CloudHorizon {
     /// how far the lit side leans along the view, away from the eye (0.8;
     /// below 0 it leans towards the eye, which puts the light on the
     /// crowns, the upper side on screen, of clouds seen from the ground),
-    /// and how strongly each heap shades like a ball (0.4).
+    /// and how strongly each heap shades like a ball (0.4). With the cloud
+    /// volume on, the body shade above 1 is the billows' relief instead
+    /// (2: each billow's sunward side bright, its far side in blue-grey
+    /// shade; 1 or less: none).
     pub up_bias: f32,
     pub body_shade: f32,
     /// The clouds as a real volume (off: the flat clouds above).
     pub volume: CloudVolume,
+    /// The clear sky's glow and low band (off by default).
+    pub glow: SkyGlow,
+}
+
+/// The clear sky's glow and its low band (feature `sky-horizon`; the
+/// defaults leave the sky exactly as the model and the tone give it). A
+/// photographed clear sky differs from the model's in three ways this sets:
+/// it is deepest high up on the side away from the sun (`away`: the tone's
+/// zenith deepening grows by this much from the sun's side to the far side),
+/// the haze brightens the sky over tens of degrees round the sun, not only
+/// close to it (`spread`: that share of the aerosol glow in a second, broad
+/// lobe that leans forward by `wide_g`), and the pale band along the
+/// horizon has its own colour (`low_tint`: a multiplier on the lowest sky,
+/// fading out in a bell over `low_height`, the sine of the elevation).
+#[cfg(feature = "sky-horizon")]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SkyGlow {
+    pub away: f32,
+    pub spread: f32,
+    pub wide_g: f32,
+    pub low_tint: [f32; 3],
+    pub low_height: f32,
+}
+
+#[cfg(feature = "sky-horizon")]
+impl Default for SkyGlow {
+    fn default() -> Self {
+        SkyGlow {
+            away: 0.0,
+            spread: 0.0,
+            wide_g: 0.4,
+            low_tint: [1.0; 3],
+            low_height: 0.15,
+        }
+    }
+}
+
+#[cfg(feature = "sky-horizon")]
+impl SkyGlow {
+    /// The glow record ([`crate::layout::SKY_GLOW`]).
+    pub fn record(&self) -> [f32; 4] {
+        [
+            self.away.clamp(0.0, 2.0),
+            self.spread.clamp(0.0, 1.0),
+            self.wide_g.clamp(0.0, 0.95),
+            0.0,
+        ]
+    }
+
+    /// The low band's record ([`crate::layout::SKY_LOW`]).
+    pub fn low_record(&self) -> [f32; 4] {
+        [
+            self.low_tint[0].max(0.0),
+            self.low_tint[1].max(0.0),
+            self.low_tint[2].max(0.0),
+            self.low_height.max(0.01),
+        ]
+    }
 }
 
 /// The clouds as a real volume (feature `sky-horizon`; `on` false by
@@ -130,9 +196,11 @@ pub struct CloudHorizon {
 /// a thin rim to a rounded crown, billows heap the crown and fray the rims,
 /// the base stays flat. Lit by the sun through the cloud (multiple
 /// scattering), the sky from above and the ground from below; the clouds'
-/// haze (`sky.cloud_horizon_haze`) hides far ones into the horizon. A faint
-/// high cirrus layer (`cirrus`) lies behind them. Coverage, density, speed
-/// and the clouds' gain are the dome's own params.
+/// haze (`sky.cloud_horizon_haze`) hides far ones into the horizon. A few
+/// faint feathered patches of cirrus (`cirrus`) lie far behind them,
+/// brightest towards the sun. Coverage, density, speed and the clouds' gain
+/// are the dome's own params; `sky.cloud_bite` above 1 and `sky.cloud_edge`
+/// above 0.16 tear and thin the heaps' margins (see [`CloudHorizon`]).
 #[cfg(feature = "sky-horizon")]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CloudVolume {
@@ -142,7 +210,7 @@ pub struct CloudVolume {
     pub base: f32,
     pub depth: f32,
     pub size: f32,
-    /// Faint cirrus streaks far up (0 none, 1 most).
+    /// Faint feathered cirrus patches far up (0 none, 1 most).
     pub cirrus: f32,
     /// How high the billows heap (1.4), how soft the surface is (0.05,
     /// a share of the depth), how dark the base is under its sky light
@@ -213,6 +281,7 @@ impl Default for CloudHorizon {
             up_bias: 0.8,
             body_shade: 0.4,
             volume: CloudVolume::default(),
+            glow: SkyGlow::default(),
         }
     }
 }
@@ -263,12 +332,16 @@ impl CloudHorizon {
     }
 
     /// The tone's factor on the scattered light looking along a direction
-    /// `y` up (the sine of the elevation), per channel.
-    pub fn tone(&self, y: f32) -> [f32; 3] {
-        let r = self.tone_record();
+    /// `y` up (the sine of the elevation) at `cos_t` from the sun (the
+    /// cosine of the angle between them), per channel: the tint, the
+    /// deepening towards the zenith (more on the side away from the sun by
+    /// the glow's `away`) and the low band's tint.
+    pub fn tone(&self, y: f32, cos_t: f32) -> [f32; 3] {
+        let (r, g, l) = (self.tone_record(), self.glow.record(), self.glow.low_record());
         let y = y.max(0.0);
-        let k = 1.0 - r[3] * y * y;
-        [r[0] * k, r[1] * k, r[2] * k]
+        let k = (1.0 - (r[3] + g[0] * (0.5 - 0.5 * cos_t)) * y * y).max(0.0);
+        let low = (-y * y / (l[3] * l[3])).exp();
+        std::array::from_fn(|i| r[i] * k * (1.0 + (l[i] - 1.0) * low))
     }
 
     /// How much cloud shows at height `y` (the shader's horizon fade, 0..1).
@@ -361,9 +434,15 @@ impl SkyParams {
         let cos_t = d[0] * s[0] + d[1] * s[1] + d[2] * s[2];
         let r_phase = rayleigh_phase(cos_t * 0.5 + 0.5);
         let m_phase = hg_phase(cos_t, self.mie_directional_g);
+        // The glow's broad lobe (feature `sky-horizon`).
+        #[cfg(feature = "sky-horizon")]
+        let m_phase = {
+            let g = self.horizon.glow.record();
+            m_phase + (hg_phase(cos_t, g[2]) - m_phase) * g[1]
+        };
         let fade = (1.0 - s[1]).powi(5).clamp(0.0, 1.0);
         #[cfg(feature = "sky-horizon")]
-        let tone = self.horizon.tone(d[1]);
+        let tone = self.horizon.tone(d[1], cos_t);
         #[cfg(not(feature = "sky-horizon"))]
         let tone = [1.0f32; 3];
         std::array::from_fn(|i| {
@@ -537,7 +616,21 @@ pub struct SkyHandles {
     volume_on: BoolParam,
     #[cfg(feature = "sky-horizon")]
     volume: [F32Param; 9],
+    #[cfg(feature = "sky-horizon")]
+    glow: [F32Param; 4],
+    #[cfg(feature = "sky-horizon")]
+    low_tint: Vec3Param,
 }
+
+/// `(suffix, min, max, step, description)` per glow param: [`SkyGlow`]'s
+/// `away`, `spread`, `wide_g` and `low_height` (feature `sky-horizon`).
+#[cfg(feature = "sky-horizon")]
+const GLOW: [(&str, f32, f32, f32, &str); 4] = [
+    ("away_deep", 0.0, 2.0, 0.01, "How much more the clear sky deepens high up on the side away from the sun (0: the same all round)"),
+    ("glow_spread", 0.0, 1.0, 0.01, "The share of the aerosol glow in a second, broad lobe: the haze's brightening of the whole sky on the sun's side (0: none)"),
+    ("glow_wide_g", 0.0, 0.95, 0.01, "How forward the glow's broad lobe leans (0.4)"),
+    ("low_height", 0.01, 1.0, 0.005, "The height the low band's tint fades out over (sine of the elevation)"),
+];
 
 /// `(suffix, min, max, step, description)` per cloud volume param, in
 /// [`CloudVolume`] field order after `on` (feature `sky-horizon`).
@@ -547,7 +640,7 @@ const VOLUME: [(&str, f32, f32, f32, &str); 9] = [
     ("cloud_base", 0.2, 5.0, 0.05, "The cloud volume's flat base (km up)"),
     ("cloud_depth", 0.1, 4.0, 0.05, "How tall the volume's tallest heaps are (km)"),
     ("cloud_size", 0.3, 20.0, 0.1, "The volume's heap field size (km; heaps a third to half of it across)"),
-    ("cirrus", 0.0, 1.0, 0.01, "Faint cirrus streaks far up, behind the volume's heaps (0: none)"),
+    ("cirrus", 0.0, 1.0, 0.01, "Faint feathered cirrus patches far up, behind the volume's heaps (0: none)"),
     ("cloud_billow", 0.0, 3.0, 0.01, "How high the volume's billows heap on the crowns (1.4)"),
     ("cloud_soft", 0.01, 0.5, 0.005, "How soft the volume's cloud surface is (0.05)"),
     ("cloud_base_shade", 0.0, 1.0, 0.01, "How much sky light reaches the volume's flat bases (0.2)"),
@@ -598,14 +691,14 @@ const HORIZON: [(&str, f32, f32, f32, &str); 11] = [
         0.005,
         0.5,
         0.005,
-        "How wide the soft band at a cloud's outline is (0.16; lower: crisper edges)",
+        "How wide the soft band at a cloud's outline is (0.16; lower: crisper edges); with the cloud volume on, above 0.16: the heaps' skin thins out over a wider band (translucent margins)",
     ),
     (
         "cloud_bite",
         0.0,
         3.0,
         0.01,
-        "How deeply the lobes bite into a cloud's outline (1; higher: deeper cauliflower edges)",
+        "How deeply the lobes bite into a cloud's outline (1; higher: deeper cauliflower edges); with the cloud volume on, above 1: the heaps' margins torn into wisps (2: most)",
     ),
     (
         "cloud_gain",
@@ -633,7 +726,7 @@ const HORIZON: [(&str, f32, f32, f32, &str); 11] = [
         0.0,
         2.0,
         0.01,
-        "How strongly each cloud heap shades like a ball (0.4)",
+        "How strongly each cloud heap shades like a ball (0.4); with the cloud volume on, above 1: the billows' relief (lit sunward sides, shaded far sides)",
     ),
 ];
 
@@ -762,6 +855,34 @@ impl SkyHandles {
                 .map_err(|_| ParamError::Unknown("sky.cloud_volume".into()))?;
             out
         };
+        #[cfg(feature = "sky-horizon")]
+        let glow = {
+            let g = start.horizon.glow;
+            let v = [g.away, g.spread, g.wide_g, g.low_height];
+            let mut out = Vec::with_capacity(GLOW.len());
+            for (i, (suffix, min, max, step, describe)) in GLOW.into_iter().enumerate() {
+                out.push(
+                    reg.register_f32(
+                        ParamDef::f32(&format!("sky.{suffix}"), v[i])
+                            .range(min, max)
+                            .step(step)
+                            .describe(describe)
+                            .owner(owner),
+                    )?,
+                );
+            }
+            let out: [F32Param; 4] = out
+                .try_into()
+                .map_err(|_| ParamError::Unknown("sky.glow".into()))?;
+            out
+        };
+        #[cfg(feature = "sky-horizon")]
+        let low_tint = reg.register_vec3(
+            ParamDef::color("sky.low_tint", start.horizon.glow.low_tint)
+                .range(0.0, 2.0)
+                .describe("A colour multiplier on the lowest clear sky, the pale band along the horizon (1, 1, 1: as the model gives it)")
+                .owner(owner),
+        )?;
         Ok(SkyHandles {
             f,
             sun_disc,
@@ -778,6 +899,10 @@ impl SkyHandles {
             volume_on,
             #[cfg(feature = "sky-horizon")]
             volume,
+            #[cfg(feature = "sky-horizon")]
+            glow,
+            #[cfg(feature = "sky-horizon")]
+            low_tint,
         })
     }
 
@@ -835,6 +960,16 @@ impl SkyHandles {
                         powder,
                     }
                 },
+                glow: {
+                    let [away, spread, wide_g, low_height] = self.glow.map(|h| reg.f32(h));
+                    SkyGlow {
+                        away,
+                        spread,
+                        wide_g,
+                        low_tint: reg.vec3(self.low_tint),
+                        low_height,
+                    }
+                },
             };
         }
         s
@@ -854,6 +989,20 @@ impl SkyHandles {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A held drift clock stands the clouds at that moment whatever the sim
+    /// clock says (a capture is a pure function of its params); without one
+    /// the clouds follow the sim clock as before.
+    #[test]
+    fn a_held_drift_clock_ignores_the_sim_clock() {
+        use crate::draw::drift_step;
+        let held = Some(24.0);
+        assert_eq!(drift_step(held, Some(3.0)), drift_step(held, Some(31.7)));
+        assert_eq!(drift_step(held, None), (24.0 * TIME_HZ) as i64);
+        assert_eq!(drift_step(None, Some(31.7)), (31.7 * TIME_HZ).floor() as i64);
+        assert_eq!(drift_step(None, None), 0);
+        assert_eq!(drift_step(Some(f64::NAN), Some(2.0)), drift_step(None, Some(2.0)));
+    }
 
     /// The sky at known sun angles: a blue midday zenith, a warm low sun
     /// towards the sun, a dark sky after sunset, pinned values at 30 degrees.

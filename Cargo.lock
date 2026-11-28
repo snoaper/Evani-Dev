@@ -540,28 +540,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "evani-base-building-rts"
-version = "0.1.0"
-dependencies = [
- "evani-anim",
- "evani-core",
- "evani-fx",
- "evani-gltf",
- "evani-kit-base-building-rts",
- "evani-live",
- "evani-look-stylizedpbr",
- "evani-material-nature",
- "evani-material-recipes",
- "evani-net",
- "evani-physics",
- "evani-render",
- "evani-ui",
- "evani-xr",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
 name = "evani-bench"
 version = "0.1.0"
 dependencies = [
@@ -753,16 +731,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "evani-kit-base-building-rts"
-version = "0.1.0"
-dependencies = [
- "evani-core",
- "evani-render",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "evani-kit-example"
 version = "0.1.0"
 dependencies = [
@@ -826,27 +794,6 @@ dependencies = [
  "evani-core",
  "evani-procedural-lib",
  "evani-render",
-]
-
-[[package]]
-name = "evani-kit-tactical-fps"
-version = "0.1.0"
-dependencies = [
- "evani-core",
- "evani-net",
- "evani-render",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "evani-kit-top-down-action-adventure"
-version = "0.1.0"
-dependencies = [
- "evani-core",
- "evani-render",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -1058,6 +1005,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "evani-mechanics"
+version = "0.1.0"
+dependencies = [
+ "evani-core",
+ "evani-mechanics",
+ "evani-physics",
+ "evani-render",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "evani-model"
 version = "0.1.0"
 dependencies = [
@@ -1119,6 +1078,26 @@ name = "evani-physics"
 version = "0.1.0"
 dependencies = [
  "evani-core",
+]
+
+[[package]]
+name = "evani-pixelhd-fixture"
+version = "0.1.0"
+dependencies = [
+ "evani-anim",
+ "evani-core",
+ "evani-fx",
+ "evani-gltf",
+ "evani-kit-example",
+ "evani-live",
+ "evani-look-pixelhd",
+ "evani-material-nature",
+ "evani-material-recipes",
+ "evani-net",
+ "evani-physics",
+ "evani-render",
+ "evani-ui",
+ "evani-xr",
 ]
 
 [[package]]
@@ -1229,49 +1208,6 @@ dependencies = [
  "flate2",
  "serde",
  "serde_json",
-]
-
-[[package]]
-name = "evani-tactical-fps"
-version = "0.1.0"
-dependencies = [
- "evani-anim",
- "evani-core",
- "evani-fx",
- "evani-gltf",
- "evani-kit-tactical-fps",
- "evani-live",
- "evani-look-photoreal",
- "evani-look-toon",
- "evani-material-nature",
- "evani-material-recipes",
- "evani-net",
- "evani-physics",
- "evani-render",
- "evani-ui",
- "evani-xr",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
-name = "evani-top-down-action-adventure"
-version = "0.1.0"
-dependencies = [
- "evani-anim",
- "evani-core",
- "evani-fx",
- "evani-gltf",
- "evani-kit-top-down-action-adventure",
- "evani-live",
- "evani-look-pixelhd",
- "evani-material-nature",
- "evani-material-recipes",
- "evani-net",
- "evani-physics",
- "evani-render",
- "evani-ui",
- "evani-xr",
 ]
 
 [[package]]

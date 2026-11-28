@@ -1,0 +1,15 @@
+{
+ "WK06": "Per-face flat shading, no textures, gradient sky.",
+ "WK08": "Every object, the ground, trees, car and character are built from small visible cubes like a real scale model.",
+ "WK09": "Rendered as true low-resolution pixel art with a visible pixel grid. The hero is an original small robot with a round antenna. No capped plumber-like figures, no question blocks, no mushrooms.",
+ "WK10": "Pixel-art sprites and textures inside a lit 3D diorama with soft depth of field and glowing lights.",
+ "WK11": "Like a late-1990s home console 3D game.",
+ "WK12": "Black-and-white-era cartoon look with sepia tint, film grain and thick ink outlines. The hero is an original bean-shaped cat with a striped scarf and white gloves; no mice, no round black ears, no rabbits.",
+ "WK15": "Mostly black ink on cream rice paper, colour only in small vermilion accents.",
+ "WK21": "Strictly one ink colour on bone-white paper, shaded only with dither dots and engraved hatching.",
+ "WK22": "Foreground shapes are solid black silhouettes against glowing fog and backlight.",
+ "WK23": "Night scenes, dark glossy shapes outlined by glowing cyan and magenta edges.",
+ "WK24": "Looks like a high-end modern game with film-like lighting, physically based materials and natural colour, near photographic.",
+ "WK01": "The hero is an original round fox-like creature in a green hoodie. No castles, no floating question or star blocks, no capped plumber-like figures, no mushrooms.",
+ "WK07": "Everything is a handmade miniature on a tabletop: felt grass, painted wooden trees and houses, a toy car, a felt doll hero; strong tilt-shift blur at the top and bottom of each panel, visible table surface and fabric texture."
+}

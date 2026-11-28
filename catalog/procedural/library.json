@@ -3,7 +3,7 @@
  "version": 1,
  "about": "Every procedural asset the library plans, by category, with the source each one is modelled on (reading material for maths and structure only: no code is copied). Imported from the owner's list (\"Each asset has a clickable source reference next to it\", 2026-11-03) by tools/procedural/import_docx.py; tools/procedural/gen_library.py writes crates/evani-procedural-lib's Cargo features and placeholder table from this file. status: todo (not built), placeholder (a simple stand-in made from its name), basic (the simplest real procedural version, batch A's \"1 out of 10\" pass: one idea, basic maths, noise and scatter over the shared base), done (a fuller generator or a wrapped engine module). path: cpu (a mesh made on the CPU) or gpu (an engine module that draws itself). styles: the art styles (WK01..WK24, the material library's style bar) an asset builds natively; every other style falls back to Cinematic Realism (WK24), the style every asset is built for first. A game lists categories or assets in evani.toml: [modules] procedural = [\"terrain\", \"geometry-cube\"]. docs/PROCEDURAL.md.",
  "licence_note": "licence is what the source document states; licence_known is a well-known licence the document does not state (three.js is MIT). Only MIT sources are named as inspiration for a built asset (inspired_by).",
- "count": 357,
+ "count": 362,
  "categories": [
   {
    "id": "geometry",
@@ -501,11 +501,11 @@
      ],
      "realism": {
       "pair": 3,
-      "reference_status": "ready (Evani Cloud picture, best of 3: Clearest mix of green, dry-yellow and bare-soil patches with visible tufts and edge shadows.)",
+      "reference_status": "ready (OpenAI ChatGPT image, 2026-11-14: level turf from a standing player's eye, horizon about 74% up, no studio)",
       "score": null,
       "status": "in review",
       "rounds": 1,
-      "note": "Level field of fine turf over gently uneven, lumpy ground: soil between the blades, dry-grass patches and worn bare soil patches (new \"bare\" slider).",
+      "note": "Flat terrain as a standing player sees it (reference class scene): a wide, level expanse of fine short turf over gently uneven ground with drier yellowed patches and worn bare soil, readable blades and tufts at the player's feet, flattening into one even band toward a straight horizon about 74% up the frame (eye height 1.7 m, tilted down about 9 degrees, 60 degree field of view); nothing stands on it; mid-morning sun, light haze. Made on 2026-11-14 from the class words (OpenAI ChatGPT image) and locked on Evani.app the same way; it replaced the studio still of a grass tile on a grey floor (kept in tools/procedural/audit/scene_targets_2026_11_14/superseded/). Scores before the swap were against that picture: the tab re-scores those rounds against this one.",
       "reference": "proc-refs/terrain-flat-terrain.jpg",
       "studio": {
        "backdrop_grey": 171.5,
@@ -1130,6 +1130,7 @@
      "id": "scree-slopes",
      "name": "Scree slopes",
      "feature": "rocks-scree-slopes",
+     "staging": "alone",
      "ref_class": "scene",
      "param_prefix": "procedural.rocks.scree_slopes",
      "source": {
@@ -1153,11 +1154,11 @@
      ],
      "realism": {
       "pair": null,
-      "reference_status": "ready (Asset Studio, OpenAI ChatGPT image: a player-camera photo of a scree slope under a rock outcrop, a cirque and snowy peaks beyond)",
+      "reference_status": "ready (OpenAI ChatGPT image, 2026-11-13: the scree slope alone, from a standing player's eye looking across and down it, no sky or skyline)",
       "score": 3.0,
       "status": "in review",
       "rounds": 3,
-      "note": "A talus slope at its angle of repose under a continuous broken wall of foliated schist (beds of uneven thickness stepped back, joints cutting blocks with deep fissures, an uneven crest with buttresses and bays tapering away at the slope's ends), seen by a player standing on it; its foot may bend round a cirque's bowl (curve) and runs out into a hummocky debris apron (apron); the blocks, the talus heaped at the wall's foot and the rock ribs are broken slabs (polyhedra of fracture planes with stepped sheets and chipped corners, rust or quartz in patches); slabs, chunks and sharp chips lie clast on clast round the player, thinning smoothly outwards, far stones as four-faced stones; every stone on the drawn ground, each stone class its own share of the triangle budget; grey, dark veined, rust-patched and pale stone in the stone recipe's variant 11, a grit bed near the player and the ground recipe's scree gravel further out. Asset Studio column 27 round 3, independent scored review 3.0 (round 2: 2.5; round 1: 2.0; the library scree before it: unscored).",
+      "note": "Scree slopes shown alone, the only subject of the picture (rule R9): a steep, even slope of loose angular broken rock seen by a player standing on it (eye height 1.7 m, pitched down about 20 degrees, looking across and down the slope), blocks with sharp edges and dark gaps along the bottom edge, bands of larger and smaller stones 5 to 15 m away, one rough grey texture about 40 m away along the top edge; no sky, skyline, peaks or cliffs; mid-morning sun from one side. Made on 2026-11-13 from the corrected description (OpenAI ChatGPT image) and locked on Evani.app the same way; it replaced the earlier picture (a scree slope under a cliff with peaks and sky, kept in tools/procedural/audit/leaf_targets_2026_11_13/superseded/). Scores before the swap (column 27, best 3.0) were against that picture: the tab re-scores those rounds against this one.",
       "reference": "proc-refs/rocks-scree-slopes.jpg"
      }
     },
@@ -1165,6 +1166,7 @@
      "id": "rock-walls",
      "name": "Rock walls",
      "feature": "rocks-rock-walls",
+     "staging": "alone",
      "ref_class": "scene",
      "param_prefix": "procedural.rocks.rock_walls",
      "source": {
@@ -1331,6 +1333,7 @@
      "id": "short-grass",
      "name": "Short grass",
      "feature": "vegetation-short-grass",
+     "staging": "alone",
      "ref_class": "scene",
      "param_prefix": "procedural.vegetation.short_grass",
      "source": {
@@ -1359,6 +1362,7 @@
      "id": "long-grass",
      "name": "Long grass",
      "feature": "vegetation-long-grass",
+     "staging": "alone",
      "ref_class": "scene",
      "param_prefix": "procedural.vegetation.long_grass",
      "source": {
@@ -1659,6 +1663,224 @@
        "floor_grey": 149.0,
        "warmth": 2.3
       }
+     },
+     "generator": {
+      "format": "evani-generator/1",
+      "version": "1.0.0",
+      "description": "A broad, open-grown oak: a short buttressed trunk with carved bark fissures on rounded roots, a fork at about 45% of the height into crooked unequal scaffold limbs, and a lifted dome of lobed-leaf sprays on cut-out cards; grove adds smaller oaks behind the first (seen from +z).",
+      "source": {
+       "code": [
+        "crates/evani-procedural-lib/src/oak.rs",
+        "crates/evani-procedural-lib/src/trees.rs"
+       ],
+       "register": "trees::register: basic!(trees-oak-trees) -> oak::make"
+      },
+      "params": [
+       {
+        "default": 1.0,
+        "describe": "Seed: another number gives another variation of the same asset",
+        "max": 9999.0,
+        "min": 0.0,
+        "name": "seed",
+        "step": 1.0,
+        "type": "number",
+        "unit": "",
+        "whole": true
+       },
+       {
+        "default": 13.0,
+        "describe": "Tree height (m)",
+        "max": 40.0,
+        "min": 2.0,
+        "name": "height",
+        "step": 0.38,
+        "type": "number",
+        "unit": "m",
+        "whole": false
+       },
+       {
+        "default": 1.25,
+        "describe": "Crown width over the height",
+        "max": 2.0,
+        "min": 0.5,
+        "name": "spread",
+        "step": 0.015,
+        "type": "number",
+        "unit": "",
+        "whole": false
+       },
+       {
+        "default": 2.0,
+        "describe": "Big limbs off the trunk below the fork (four leaders grow from the fork too)",
+        "max": 10.0,
+        "min": 0.0,
+        "name": "branches",
+        "step": 1.0,
+        "type": "number",
+        "unit": "",
+        "whole": true
+       },
+       {
+        "default": 1.0,
+        "describe": "Leaf sprays per clump, over the usual",
+        "max": 2.0,
+        "min": 0.2,
+        "name": "leaves",
+        "step": 0.018,
+        "type": "number",
+        "unit": "",
+        "whole": false
+       },
+       {
+        "default": 0.6,
+        "describe": "How crooked the limbs grow (0 straight)",
+        "max": 1.0,
+        "min": 0.0,
+        "name": "gnarl",
+        "step": 0.01,
+        "type": "number",
+        "unit": "",
+        "whole": false
+       },
+       {
+        "default": 1.0,
+        "describe": "Oaks in the group (the extra, smaller ones stand behind the first, seen from +z)",
+        "max": 5.0,
+        "min": 1.0,
+        "name": "grove",
+        "step": 1.0,
+        "type": "number",
+        "unit": "",
+        "whole": true
+       },
+       {
+        "default": [
+         0.08,
+         0.13,
+         0.032
+        ],
+        "describe": "Leaf colour",
+        "name": "color",
+        "type": "color"
+       },
+       {
+        "default": [
+         0.058,
+         0.053,
+         0.045
+        ],
+        "describe": "Bark colour",
+        "name": "bark",
+        "type": "color"
+       }
+      ],
+      "constraints": [
+       {
+        "expr": "grove * 24500 + grove * branches * 2500 + grove * leaves * 19100 + grove * branches * leaves * 3750 <= 95000",
+        "why": "keeps the High mesh under the 100,000-triangle object budget: fitted to the worst of seeds 1-6 over grove 1-2, branches 0-10 and leaves 0.2-2 (2026-11-22, measured counts within 4.5% of the fit), height, spread and gnarl at their defaults; the validate step's budget check stays the guard"
+       }
+      ],
+      "seed": {
+       "param": "seed",
+       "min": 0,
+       "max": 9999,
+       "whole": true,
+       "deterministic": true,
+       "how": "seeded hashes (evani_procedural::shapes::rnd) only: no rand crate, no clock; the same version, settings, seed and quality give the same structure"
+      },
+      "dependencies": {
+       "requires": {
+        "material:bark.oak": "*",
+        "material:leaf.oak": "*"
+       }
+      },
+      "outputs": {
+       "geometry": "parts",
+       "parts": [
+        "wood (oak bark, uvs along each branch)",
+        "leaves (cut-out leaf cards)"
+       ],
+       "glb": true
+      },
+      "quality": {
+       "low": {
+        "density": 0.45
+       },
+       "medium": {
+        "density": 0.7
+       },
+       "high": {
+        "density": 1.0
+       },
+       "custom": {
+        "density_min": 0.1,
+        "density_max": 2.0,
+        "note": "the oak's own detail stops at density 1: above it, the High mesh"
+       }
+      },
+      "compat": {
+       "engine": ">=0.1.0",
+       "api": "evani-procedural/1"
+      },
+      "validation": {
+       "triangle_budget": 100000,
+       "budget_kind": "object",
+       "max_degenerate": 0.08,
+       "degenerate_note": "the wood's tubes close to a point at every branch tip, so 3-8% of all triangles have no area (none in the leaves; measured 2026-11-22 over 288 settings and seeds): harmless to draw, a clean-up for the oak's next round. The default limit for a generator is 0.1%.",
+       "tolerance": "structural/1"
+      },
+      "examples": [
+       {
+        "name": "The oak at its defaults, High",
+        "params": {
+         "seed": 1
+        },
+        "style": "WK24",
+        "quality": "high",
+        "expect": {
+         "parts": 2,
+         "triangles": 57888,
+         "vertices": 75266
+        }
+       },
+       {
+        "name": "A gnarled oak with four low limbs, Medium",
+        "params": {
+         "seed": 7,
+         "gnarl": 1,
+         "branches": 4,
+         "leaves": 0.8
+        },
+        "style": "WK24",
+        "quality": "medium",
+        "expect": {
+         "parts": 2,
+         "triangles": 35448,
+         "vertices": 36970
+        }
+       },
+       {
+        "name": "The oak at its defaults, Low",
+        "params": {
+         "seed": 1
+        },
+        "style": "WK24",
+        "quality": "low",
+        "expect": {
+         "parts": 2,
+         "triangles": 29278,
+         "vertices": 31277
+        }
+       }
+      ],
+      "performance": {
+       "profile": "high",
+       "triangles": 57888,
+       "vertices": 75266,
+       "mesh_bytes": 3103168,
+       "generation_ms": 16,
+       "measured": "2026-11-22, the owner's PC, unoptimised (debug) build of the example commons_registry, one run"
+      }
      }
     },
     {
@@ -1681,7 +1903,7 @@
       ],
       "fallback": "WK24"
      },
-     "inspired_by": "three.js ConeGeometry (MIT) idea: a straight trunk with stacked, shrinking, drooping cone tiers; written fresh"
+     "inspired_by": "SeedThree's and threejs-trees' ideas (a trunk and recursive branches, foliage at the tips) and three.js (MIT) TubeGeometry's rings along a path; written fresh (Evani.commons column 98: whorls of drooping boughs clothed in needle sprays, built from the pine bark and pine needles blocks)"
     },
     {
      "id": "birch-trees",
@@ -1907,6 +2129,7 @@
      "id": "tree-canopies",
      "name": "Tree canopies",
      "feature": "trees-tree-canopies",
+     "staging": "alone",
      "ref_class": "scene",
      "param_prefix": "procedural.trees.tree_canopies",
      "source": {
@@ -1946,12 +2169,13 @@
       ],
       "fallback": "WK24"
      },
-     "inspired_by": "three.js SphereGeometry (MIT) idea: leafy crowns overlapping along a line into a hedge; written fresh"
+     "inspired_by": "three.js TubeGeometry (MIT) and threejs-trees' idea of stems branching into leafy tips, GPU Gems 3 chapter 16's double-sided, darker-inside foliage: a row of shrubs grown into one hedge; written fresh (Evani.commons column 148)"
     },
     {
      "id": "dense-forest-clusters",
      "name": "Dense forest clusters",
      "feature": "trees-dense-forest-clusters",
+     "staging": "alone",
      "ref_class": "scene",
      "param_prefix": "procedural.trees.dense_forest_clusters",
      "source": {
@@ -1969,7 +2193,7 @@
       ],
       "fallback": "WK24"
      },
-     "inspired_by": "three.js ConeGeometry/SphereGeometry (MIT) idea, as threejs-scatter places instances: conifers and broadleaves scattered, taller in the middle; written fresh"
+     "inspired_by": "threejs-scatter's idea (instances scattered over a ground); written fresh (Evani.commons column 99: a round needle-litter floor in the foliage recipe's litter, its trees the Pine trees block scattered over it by the composition)"
     }
    ]
   },
@@ -2185,6 +2409,7 @@
      "id": "ocean-waves",
      "name": "Ocean waves",
      "feature": "water-ocean-waves",
+     "staging": "alone",
      "param_prefix": "procedural.water.ocean_waves",
      "source": {
       "label": "threejs-water",
@@ -2213,6 +2438,7 @@
      "id": "wave-foam",
      "name": "Wave foam",
      "feature": "water-wave-foam",
+     "staging": "alone",
      "param_prefix": "procedural.water.wave_foam",
      "source": {
       "label": "Three.js WebGPU Ocean",
@@ -2340,6 +2566,34 @@
       "fallback": "WK24"
      },
      "inspired_by": "three.js IcosahedronGeometry (MIT) idea: flat, flat-cut noise-pushed floes floating on a water sheet; written fresh"
+    },
+    {
+     "id": "harbour-dock-pier",
+     "name": "Harbour dock (Pixel HD)",
+     "feature": "water-harbour-dock-pier",
+     "param_prefix": "procedural.water.harbour_dock_pier",
+     "source": {
+      "label": "OctoFight castle courtyard art crate (own work, built in code)",
+      "url": "https://evani.app/styles#WK10",
+      "type": "Own"
+     },
+     "licence": "MIT",
+     "licence_known": true,
+     "status": "done",
+     "path": "cpu",
+     "styles": {
+      "native": [
+       "WK24",
+       "WK10"
+      ],
+      "fallback": "WK24"
+     },
+     "notes": "The harbour wall edge with mooring rings and bollards, a rope-post fence along the quay, a wooden pier on posts with rope rails, animated water, a moored boat with a crossed-swords sail and a dock crane with a hanging cargo net. Cinematic Pixel (WK10) sprite scene for OctoFight map 1, every object built in code: ../OctoFight/assets/scenes/castle-courtyard (art crate, scene.json, preview). Reference prompt and picture: assets/scenes/castle-courtyard/commons/. Built in 3D for Evani.commons: the same objects in 5 cm fine blocks on a cobble floor (crates/evani-procedural-lib/src/fine_blocks, shared byte for byte with the art crate); WK10 draws each face in one of its material's four palette steps, Realism the same cubes in smooth tones. The 2D pixel bakes stay the game's export.",
+     "cargo": [
+      "fine-blocks"
+     ],
+     "inspired_by": "OctoFight castle courtyard art crate (own work, MIT): shapes as signed distance functions filled into 5 cm cubes, greedy-meshed one part per palette step; written fresh",
+     "ref_class": "object"
     }
    ]
   },
@@ -2355,6 +2609,7 @@
      "id": "dynamic-sky-dome",
      "name": "Dynamic sky dome",
      "feature": "sky-dynamic-sky-dome",
+     "staging": "alone",
      "param_prefix": "procedural.sky.dynamic_sky_dome",
      "source": {
       "label": "pmndrs/sky",
@@ -2382,6 +2637,7 @@
      "id": "sun-and-moon-discs",
      "name": "Sun and moon discs",
      "feature": "sky-sun-and-moon-discs",
+     "staging": "alone",
      "param_prefix": "procedural.sky.sun_and_moon_discs",
      "source": {
       "label": "pmndrs/sky",
@@ -2691,6 +2947,34 @@
       "fallback": "WK24"
      },
      "inspired_by": "three.js PlaneGeometry (MIT) idea: waving glowing curtains along a curve, a coloured fringe above; written fresh"
+    },
+    {
+     "id": "sunset-sky-cliffs-backdrop",
+     "name": "Sunset sky and cliffs backdrop (Pixel HD)",
+     "feature": "sky-sunset-sky-cliffs-backdrop",
+     "param_prefix": "procedural.sky.sunset_sky_cliffs_backdrop",
+     "source": {
+      "label": "OctoFight castle courtyard art crate (own work, built in code)",
+      "url": "https://evani.app/styles#WK10",
+      "type": "Own"
+     },
+     "licence": "MIT",
+     "licence_known": true,
+     "status": "done",
+     "path": "cpu",
+     "styles": {
+      "native": [
+       "WK24",
+       "WK10"
+      ],
+      "fallback": "WK24"
+     },
+     "notes": "A warm evening sky with banded clouds and a low sun, a distant castle on a cliff island, waterfalls and the sea: the backdrop layer behind the castle walls. Cinematic Pixel (WK10) sprite scene for OctoFight map 1, every object built in code: ../OctoFight/assets/scenes/castle-courtyard (art crate, scene.json, preview). Reference prompt and picture: assets/scenes/castle-courtyard/commons/. Built in 3D for Evani.commons: the same objects in 5 cm fine blocks on a cobble floor (crates/evani-procedural-lib/src/fine_blocks, shared byte for byte with the art crate); WK10 draws each face in one of its material's four palette steps, Realism the same cubes in smooth tones. The 2D pixel bakes stay the game's export.",
+     "cargo": [
+      "fine-blocks"
+     ],
+     "inspired_by": "OctoFight castle courtyard art crate (own work, MIT): shapes as signed distance functions filled into 5 cm cubes, greedy-meshed one part per palette step; written fresh",
+     "ref_class": "object"
     }
    ]
   },
@@ -3246,7 +3530,10 @@
       ],
       "fallback": "WK24"
      },
-     "inspired_by": "three.js ExtrudeGeometry/BoxGeometry (MIT) idea: a block with a window grid and a railed balcony on every front bay; written fresh"
+     "inspired_by": "three.js ExtrudeGeometry/BoxGeometry (MIT) idea: a footprint split into a projecting centre and recessed bays, walls cut round framed openings, a slab and railing on every bay floor; written fresh",
+     "cargo": [
+      "realism"
+     ]
     },
     {
      "id": "high-rise-towers",
@@ -3379,6 +3666,33 @@
       "fallback": "WK24"
      },
      "inspired_by": "three.js ExtrudeGeometry/BoxGeometry (MIT) idea: curtain walls with merlons, round corner towers with conical roofs, a crenellated keep and a pointed gate; written fresh"
+    },
+    {
+     "id": "castle-walls-tower-gate",
+     "name": "Castle walls, tower and gate (Pixel HD)",
+     "feature": "buildings-castle-walls-tower-gate",
+     "param_prefix": "procedural.buildings.castle_walls_tower_gate",
+     "source": {
+      "label": "OctoFight castle courtyard art crate (own work, built in code)",
+      "url": "https://evani.app/styles#WK10",
+      "type": "Own"
+     },
+     "licence": "MIT",
+     "licence_known": true,
+     "status": "done",
+     "path": "cpu",
+     "styles": {
+      "native": [
+       "WK24",
+       "WK10"
+      ],
+      "fallback": "WK24"
+     },
+     "notes": "Stone curtain walls with crenellations, a massive round corner tower with a slate cone roof, an arched gate with iron-banded wooden doors, a long stone stair to the wall walk, an arcade of open arches, the keep door with twin stairs, red crossed-swords banners, lanterns, animated fire braziers and ivy. Cinematic Pixel (WK10) sprite scene for OctoFight map 1, every object built in code: ../OctoFight/assets/scenes/castle-courtyard (art crate, scene.json, preview). Reference prompt and picture: assets/scenes/castle-courtyard/commons/. Built in 3D for Evani.commons: the same objects in 5 cm fine blocks on a cobble floor (crates/evani-procedural-lib/src/fine_blocks, shared byte for byte with the art crate); WK10 draws each face in one of its material's four palette steps, Realism the same cubes in smooth tones. The 2D pixel bakes stay the game's export.",
+     "cargo": [
+      "fine-blocks"
+     ],
+     "inspired_by": "OctoFight castle courtyard art crate (own work, MIT): shapes as signed distance functions filled into 5 cm cubes, greedy-meshed one part per palette step; written fresh"
     }
    ]
   },
@@ -3719,6 +4033,33 @@
       "fallback": "WK24"
      },
      "inspired_by": "three.js BoxGeometry/ExtrudeGeometry (MIT) idea: a five-bar gate of stiles, rails and a diagonal brace swung on its hinge between posts; written fresh"
+    },
+    {
+     "id": "griffin-statue-plaza",
+     "name": "Griffin statue plaza (Pixel HD)",
+     "feature": "architecture-griffin-statue-plaza",
+     "param_prefix": "procedural.architecture.griffin_statue_plaza",
+     "source": {
+      "label": "OctoFight castle courtyard art crate (own work, built in code)",
+      "url": "https://evani.app/styles#WK10",
+      "type": "Own"
+     },
+     "licence": "MIT",
+     "licence_known": true,
+     "status": "done",
+     "path": "cpu",
+     "styles": {
+      "native": [
+       "WK24",
+       "WK10"
+      ],
+      "fallback": "WK24"
+     },
+     "notes": "The cobbled courtyard floor with the griffin statue on a tall stepped plinth hung with crossed-swords banners, corner flower beds, raised stone flower beds, lamp posts, crate and barrel piles and a low battlement along the front edge: the landmark fighters circle. Cinematic Pixel (WK10) sprite scene for OctoFight map 1, every object built in code: ../OctoFight/assets/scenes/castle-courtyard (art crate, scene.json, preview). Reference prompt and picture: assets/scenes/castle-courtyard/commons/. Built in 3D for Evani.commons: the same objects in 5 cm fine blocks on a cobble floor (crates/evani-procedural-lib/src/fine_blocks, shared byte for byte with the art crate); WK10 draws each face in one of its material's four palette steps, Realism the same cubes in smooth tones. The 2D pixel bakes stay the game's export.",
+     "cargo": [
+      "fine-blocks"
+     ],
+     "inspired_by": "OctoFight castle courtyard art crate (own work, MIT): shapes as signed distance functions filled into 5 cm cubes, greedy-meshed one part per palette step; written fresh"
     }
    ]
   },
@@ -4399,6 +4740,33 @@
       "fallback": "WK24"
      },
      "inspired_by": "three.js BoxGeometry (MIT) idea: bottom boards, nine blocks, stringer boards and a seven-board deck, stacked and nudged by seed; written fresh"
+    },
+    {
+     "id": "market-corner-breakables",
+     "name": "Market corner with breakable props (Pixel HD)",
+     "feature": "props-market-corner-breakables",
+     "param_prefix": "procedural.props.market_corner_breakables",
+     "source": {
+      "label": "OctoFight castle courtyard art crate (own work, built in code)",
+      "url": "https://evani.app/styles#WK10",
+      "type": "Own"
+     },
+     "licence": "MIT",
+     "licence_known": true,
+     "status": "done",
+     "path": "cpu",
+     "styles": {
+      "native": [
+       "WK24",
+       "WK10"
+      ],
+      "fallback": "WK24"
+     },
+     "notes": "A striped red and cream market stall with goods and potions, a covered cart, crates, barrels, planters, flower boxes, sacks and a weapon rack, each with intact, damaged and broken states and debris pieces, plus crate piles and a raised flower bed. Cinematic Pixel (WK10) sprite scene for OctoFight map 1, every object built in code: ../OctoFight/assets/scenes/castle-courtyard (art crate, scene.json, preview). Reference prompt and picture: assets/scenes/castle-courtyard/commons/. Built in 3D for Evani.commons: the same objects in 5 cm fine blocks on a cobble floor (crates/evani-procedural-lib/src/fine_blocks, shared byte for byte with the art crate); WK10 draws each face in one of its material's four palette steps, Realism the same cubes in smooth tones. The 2D pixel bakes stay the game's export.",
+     "cargo": [
+      "fine-blocks"
+     ],
+     "inspired_by": "OctoFight castle courtyard art crate (own work, MIT): shapes as signed distance functions filled into 5 cm cubes, greedy-meshed one part per palette step; written fresh"
     }
    ]
   },
@@ -7487,6 +7855,7 @@
      "id": "crop-rows",
      "name": "Crop rows",
      "feature": "agriculture-crop-rows",
+     "staging": "alone",
      "ref_class": "scene",
      "param_prefix": "procedural.agriculture.crop_rows",
      "source": {

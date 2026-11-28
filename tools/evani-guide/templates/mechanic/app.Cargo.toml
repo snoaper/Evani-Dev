@@ -1,0 +1,56 @@
+[package]
+name = "evani-__ID__"
+description = "Evani.Dev __ID__: a game started from the `__MECHANIC__` starter mechanic (__MECHANIC_NAME__)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "MIT"
+publish.workspace = true
+
+# Module switches. `cargo xtask build __ID__` reads evani.toml and turns it
+# into exactly these features (with --no-default-features), so a module the
+# game doesn't list is an absent optional dependency: zero bytes. `default`
+# mirrors evani.toml so a plain `trunk serve` matches it.
+[features]
+default = ["live"]
+# Effects (evani.toml `effects = [..]`): each is an evani-fx feature. Add a
+# line here for any other catalogue effect the game lists.
+fx = ["dep:evani-fx"]
+bloom = ["fx", "evani-fx/bloom"]
+vignette = ["fx", "evani-fx/vignette"]
+shadows = ["fx", "evani-fx/shadows"]
+fog = ["fx", "evani-fx/fog"]
+particles = ["fx", "evani-fx/particles"]
+# The physics module (evani.toml `[modules] physics`). The starter's own
+# rigid boxes are part of the kit (evani-mechanics), not this module.
+physics-simple = ["dep:evani-physics", "evani-physics/simple"]
+physics-rigid = ["dep:evani-physics", "evani-physics/rigid"]
+net = ["dep:evani-net"]
+xr = ["dep:evani-xr"]
+# `models` for .glb models, `anim` for skinned ones, `ui` for sharp text and
+# box layout (README "evani.toml"): off until evani.toml lists them.
+models = ["dep:evani-gltf", "evani-core/texture-budget", "evani-render/models", "evani-live?/models"]
+anim = ["models", "dep:evani-anim", "evani-render/skinning"]
+ui = ["evani-render/msdf", "dep:evani-ui"]
+# Dev only; `--ship` builds always drop it.
+live = ["dep:evani-live", "evani-render/hooks", "evani-render/capture"]
+
+[dependencies]
+evani-core.workspace = true
+evani-render.workspace = true
+evani-kit-__ID__.workspace = true
+evani-look-__LOOK__.workspace = true
+evani-fx = { workspace = true, optional = true }
+evani-physics = { workspace = true, optional = true }
+evani-net = { workspace = true, optional = true }
+evani-xr = { workspace = true, optional = true }
+evani-live = { workspace = true, optional = true }
+evani-gltf = { workspace = true, optional = true }
+evani-anim = { workspace = true, optional = true }
+evani-ui = { workspace = true, optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen.workspace = true
+
+[lints]
+workspace = true

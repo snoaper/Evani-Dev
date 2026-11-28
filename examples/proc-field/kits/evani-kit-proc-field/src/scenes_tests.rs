@@ -184,6 +184,103 @@ fn the_player_camera_stands_on_the_ground_at_cam_stand() {
     assert!(near(c.eye[0], 0.0, 1e-3) && near(c.eye[1], 4.0, 1e-3) && c.target[2] < c.eye[2], "{c:?}");
 }
 
+/// A cloud in miniature: a box 8 m wide whose base is 6 m up (the library's
+/// cumulus at its defaults), in the sky category.
+fn puff(_v: &Values, _s: u32) -> Output {
+    Output::Parts(vec![Part::new(cuboid([-4.0, 6.0, -1.5], [4.0, 11.0, 1.5]), [0.9; 3])])
+}
+
+fn sky_app(make: fn(&Values, u32) -> Output) -> App {
+    let mut r = Registry::new();
+    r.add_category(Category { id: "sky", name: "Sky" });
+    r.add(Box::new(FnAsset { info: AssetInfo::cpu("sky", "puff", "Puff"), params: &[], make }));
+    let mut a = App::new("t").with_module(RenderModule::new()).with_module(ProcModule::new(r)).with_kit(ProcFieldKit);
+    a.start();
+    a
+}
+
+fn player(a: &mut App, yaw: f32, pitch: f32, stand: f32, fov: f32) {
+    for (k, v) in [("cam_free", 2.0), ("cam_yaw_deg", yaw), ("cam_pitch_deg", pitch), ("cam_stand", stand), ("cam_fov_deg", fov), ("cam_eye_m", 1.7)] {
+        set(a, &format!("kit.proc_field.{k}"), v);
+    }
+}
+
+/// The eye report's number for `key` (`null` as None).
+fn eye_num(line: &str, key: &str) -> Option<f32> {
+    let at = line.find(&format!("\"{key}\":"))? + key.len() + 3;
+    let v: String = line[at..].chars().take_while(|c| *c != ',' && *c != '}').collect();
+    v.parse().ok()
+}
+
+#[test]
+fn at_stand_1_the_player_stands_on_the_assets_edge_not_beside_it() {
+    // Shorelines, Scree slopes, Flat terrain (2026-11-14): stand 1 is the
+    // bounds radius, the half diagonal (11.2 m here); along +z the slab ends
+    // at 5 m, so the player stood 6 m out on the floor, its eye 1.7 m over
+    // y = 0, under the slab's 2 m top. Now it stands on the top at its edge.
+    let mut a = app_with(asset("slab", &[], slab));
+    set(&mut a, "kit.proc_field.stats", 1.0);
+    for yaw in [0.0, 90.0, 180.0, 30.0] {
+        player(&mut a, yaw, -9.1, 1.0, 60.0);
+        a.run_headless(2, 1000.0 / 60.0);
+        let c = camera(&a);
+        assert!(c.eye[0].abs() <= 10.0 && c.eye[2].abs() <= 5.0, "yaw {yaw}: off the slab {c:?}");
+        assert!(near(c.eye[1], 3.7, 1e-3), "yaw {yaw}: eye {c:?}");
+        // At its edge, facing in.
+        let y = yaw.to_radians();
+        let out = c.eye[0] * y.sin() + c.eye[2] * y.cos();
+        let edge = (10.0 / y.sin().abs().max(1e-6)).min(5.0 / y.cos().abs().max(1e-6));
+        assert!(out > edge - 0.6 && out <= edge, "yaw {yaw}: {out} from the middle, its edge {edge}");
+        let line = a.world.res::<Staging>().eye.clone().unwrap_or_default();
+        assert!(line.contains("\"inside\":false") && line.contains("\"standable\":true"), "{line}");
+        assert!(near(eye_num(&line, "ground").unwrap_or(-1.0), 2.0, 1e-3), "{line}");
+    }
+    // Over 1 is out on the floor, as before.
+    player(&mut a, 0.0, 0.0, 2.0, 60.0);
+    a.run_headless(1, 1000.0 / 60.0);
+    let c = camera(&a);
+    assert!(near(c.eye[2], 2.0 * 125f32.sqrt(), 1e-3) && near(c.eye[1], 1.7, 1e-3), "{c:?}");
+}
+
+#[test]
+fn a_cloud_is_drawn_in_the_air_ahead_never_round_the_eye() {
+    // Volumetric-looking clouds (2026-11-14): the player stood in the middle
+    // (stand 0), the cloud's top counted as ground, so the eye stood on the
+    // cloud, inside its volume. Now the player stands on the floor and the
+    // cloud, at its own altitude, is drawn ahead, wholly in the picture.
+    let mut a = sky_app(puff);
+    set(&mut a, "kit.proc_field.stats", 1.0);
+    player(&mut a, 0.0, 17.3, 0.0, 75.0);
+    a.run_headless(3, 1000.0 / 60.0);
+    let c = camera(&a);
+    assert!(near(c.eye[1], 1.7, 1e-3) && near(c.eye[0], 0.0, 1e-3) && near(c.eye[2], 0.0, 1e-3), "{c:?}");
+    let at = a.world.res::<evani_procedural::ProcScene>().placements[0].position;
+    assert_eq!(at[1], 0.0, "its altitude is its own");
+    assert!(at[2] < -8.0 && near(at[0], 0.0, 1e-3), "ahead of the player (-z): {at:?}");
+    let aspect = 1.5;
+    assert!(crate::stand::box_in_view([at[0] - 4.0, 6.0, at[2] - 1.5], [at[0] + 4.0, 11.0, at[2] + 1.5], c.eye, 0.0, 17.3, c.fov_y_deg, aspect));
+    let line = a.world.res::<Staging>().eye.clone().unwrap_or_default();
+    assert!(line.contains("\"inside\":false") && line.contains("\"standable\":false") && line.contains("\"surface\":null"), "{line}");
+    // The mask (no asset) keeps the camera, and the cloud comes back ahead.
+    set(&mut a, "kit.proc_field.subject_off", 1.0);
+    a.run_headless(2, 1000.0 / 60.0);
+    assert_eq!(camera(&a).eye, c.eye);
+    set(&mut a, "kit.proc_field.subject_off", 0.0);
+    a.run_headless(2, 1000.0 / 60.0);
+    assert_eq!(a.world.res::<evani_procedural::ProcScene>().placements[0].position, at);
+    assert_eq!(camera(&a).eye, c.eye);
+    // Turned round, it is ahead again (+x for yaw 270).
+    player(&mut a, 270.0, 17.3, 0.0, 75.0);
+    a.run_headless(2, 1000.0 / 60.0);
+    let at = a.world.res::<evani_procedural::ProcScene>().placements[0].position;
+    assert!(at[0] > 8.0 && near(at[2], 0.0, 1e-3), "{at:?}");
+    // The orbit (an object's views) frames it where the library put it.
+    set(&mut a, "kit.proc_field.cam_free", 1.0);
+    a.run_headless(2, 1000.0 / 60.0);
+    assert_eq!(a.world.res::<evani_procedural::ProcScene>().placements[0].position, [0.0; 3]);
+    assert_eq!(camera(&a).target[1], 8.5);
+}
+
 #[test]
 fn the_two_view_presets_frame_the_landform_from_above_and_inside() {
     let mut a = app_with(asset("slab", &[], slab));
@@ -395,4 +492,295 @@ fn the_library_wind_and_current_pass_their_spec() {
         }
     }
     assert!(fails.is_empty(), "{fails:#?}\nall: {all:?}");
+}
+
+// ---- A submitted scene set-up (Evani.App docs/evani-commons.md 2.4) ----
+// Every camera, backdrop and light value of `staging.setup` is honoured in
+// every view, whatever the rig and the open-air staging; `stage_set` and
+// `exposure` (kit src/commons.rs) are new and change nothing at their
+// defaults.
+
+fn value(a: &App, name: &str) -> Option<ParamValue> {
+    let reg = a.world.res::<ParamRegistry>();
+    reg.id(name).and_then(|id| reg.value(id))
+}
+
+fn vec3(a: &App, name: &str) -> [f32; 3] {
+    match value(a, name) {
+        Some(ParamValue::Color(c) | ParamValue::Vec3(c)) => c,
+        v => panic!("{name}: {v:?}"),
+    }
+}
+
+fn set_all(a: &mut App, ps: &[(&str, f32)]) {
+    for (k, v) in ps {
+        set(a, &format!("kit.proc_field.{k}"), *v);
+    }
+    a.run_headless(2, 1000.0 / 60.0);
+}
+
+const ORBIT: &[(&str, f32)] = &[("cam_free", 1.0), ("cam_yaw_deg", 30.0), ("cam_pitch_deg", 20.0), ("cam_dist_scale", 1.0), ("cam_aim_y", 0.0), ("cam_lens_deg", 50.0), ("sun_free", 1.0), ("sun_yaw_deg", 135.0), ("sun_pitch_deg", 40.0)];
+const PLAYER: &[(&str, f32)] = &[("cam_free", 2.0), ("cam_yaw_deg", 0.0), ("cam_pitch_deg", 13.9), ("cam_fov_deg", 60.0), ("cam_eye_m", 1.7), ("cam_stand", 1.0), ("sun_free", 1.0), ("sun_yaw_deg", 180.0), ("sun_pitch_deg", 2.0)];
+
+#[test]
+fn every_camera_value_of_a_set_up_moves_the_camera_in_both_rigs_and_every_staging() {
+    let mut a = app_with(asset("slab", &[], slab));
+    type Steps = &'static [(&'static str, f32)];
+    let rigs: [(Steps, Steps); 2] = [
+        (ORBIT, &[("cam_yaw_deg", 40.0), ("cam_pitch_deg", 25.0), ("cam_dist_scale", 1.2), ("cam_aim_y", 0.2), ("cam_lens_deg", 35.0)]),
+        (PLAYER, &[("cam_yaw_deg", 10.0), ("cam_pitch_deg", 10.0), ("cam_fov_deg", 75.0), ("cam_eye_m", 2.2), ("cam_stand", 0.5)]),
+    ];
+    for (base, moves) in rigs {
+        let mut staged = vec![];
+        for open in [0.0, 1.0, 2.0] {
+            set_all(&mut a, &[("stage_set", open)]);
+            set_all(&mut a, base);
+            let at = camera(&a);
+            staged.push(at);
+            for (k, v) in moves {
+                set_all(&mut a, &[(k, *v)]);
+                assert_ne!(camera(&a), at, "{k} = {v} moves the camera (stage_set {open})");
+                set_all(&mut a, base);
+                assert_eq!(camera(&a), at, "{k} back: the same camera again");
+            }
+        }
+        // The open-air staging never moves the camera.
+        assert!(staged.windows(2).all(|w| w[0] == w[1]), "{staged:?}");
+    }
+    set_all(&mut a, &[("stage_set", 0.0)]);
+}
+
+#[test]
+fn the_light_view_changes_the_light_in_both_rigs_and_every_staging() {
+    let mut a = app_with(asset("slab", &[], slab));
+    for base in [ORBIT, PLAYER] {
+        for open in [0.0, 1.0, 2.0] {
+            set_all(&mut a, &[("stage_set", open)]);
+            set_all(&mut a, base);
+            let d0 = vec3(&a, "render.light.direction");
+            // drawPlan's light view: the sun 90 to 150 degrees round, 20 to 50 up.
+            let sun_yaw = base.iter().find(|(k, _)| *k == "sun_yaw_deg").map_or(0.0, |(_, v)| *v);
+            set_all(&mut a, &[("sun_yaw_deg", sun_yaw + 120.0), ("sun_pitch_deg", 30.0)]);
+            let d1 = vec3(&a, "render.light.direction");
+            assert!((d0[0] - d1[0]).abs() + (d0[1] - d1[1]).abs() + (d0[2] - d1[2]).abs() > 0.5, "{d0:?} vs {d1:?} (stage_set {open})");
+            assert!((d1[1] - 30f32.to_radians().sin()).abs() < 1e-4, "{d1:?}");
+            set_all(&mut a, base);
+            assert_eq!(vec3(&a, "render.light.direction"), d0);
+        }
+    }
+}
+
+#[test]
+fn exposure_scales_whatever_the_staging_set_and_one_leaves_it() {
+    let mut a = app_with(asset("slab", &[], slab));
+    set_all(&mut a, PLAYER);
+    // Untouched: the realism studio's own (0.62).
+    let studio = get(&a, "render.exposure");
+    assert!((studio - 0.62).abs() < 1e-6, "{studio}");
+    set_all(&mut a, &[("exposure", 2.0)]);
+    assert!((get(&a, "render.exposure") - 2.0 * studio).abs() < 1e-6);
+    // The object's sweep sets its own (0.9): the multiplier follows it.
+    set_all(&mut a, ORBIT);
+    assert!((get(&a, "render.exposure") - 1.8).abs() < 1e-5, "{}", get(&a, "render.exposure"));
+    set_all(&mut a, &[("exposure", 0.5)]);
+    assert!((get(&a, "render.exposure") - 0.45).abs() < 1e-5);
+    // Back at 1: the staging's own exactly.
+    set_all(&mut a, &[("exposure", 1.0)]);
+    assert_eq!(get(&a, "render.exposure"), 0.9);
+    set_all(&mut a, PLAYER);
+    assert_eq!(get(&a, "render.exposure"), studio);
+    // Out of range is refused or held to 0.25..4, never more.
+    let mut reg = a.world.res_mut::<ParamRegistry>();
+    let id = reg.id("kit.proc_field.exposure").unwrap_or_else(|| panic!("no exposure"));
+    if reg.set(id, ParamValue::F32(9.0)).is_ok() {
+        drop(reg);
+        a.run_headless(2, 1000.0 / 60.0);
+        assert!(get(&a, "render.exposure") <= 4.0 * studio + 1e-5);
+    }
+}
+
+#[test]
+fn stage_set_stages_the_neutral_blocks_and_the_skyfield_and_puts_everything_back() {
+    use crate::commons::{SKYFIELD_GROUND, open_floor};
+    use crate::fogstage::{GREY, SUBJECTS};
+    let mut a = app_with(asset("slab", &[], slab));
+    set_all(&mut a, PLAYER);
+    let sky = vec3(&a, "render.clear_color");
+    // The far plane (the render app's `camera-range` feature; absent here).
+    let far = |a: &App| match value(a, "render.camera.far") {
+        Some(ParamValue::F32(v)) => Some(v),
+        _ => None,
+    };
+    let far0 = far(&a);
+    let exp0 = get(&a, "render.exposure");
+    assert!(open_floor(&a.world).is_none());
+    // 1: the neutral staging (the fog's layout: this build has no air
+    // effect): its pale sky, flat grey ground to the horizon under the eye.
+    set_all(&mut a, &[("stage_set", 1.0)]);
+    assert_eq!(vec3(&a, "render.clear_color"), SUBJECTS[0].horizon);
+    let warm = [1.0, 0.87, 0.72];
+    assert_eq!(vec3(&a, "render.light.color"), crate::commons::ISOLATED_LIGHT, "neutral light on the grey staging");
+    let Some((at, size, colour)) = open_floor(&a.world) else { panic!("no ground") };
+    let eye = camera(&a).eye;
+    assert!(colour == GREY && size >= 8000.0 && (at[0] - eye[0]).abs() < 1e-4 && (at[2] - eye[2]).abs() < 1e-4, "{at:?} {size} {colour:?}");
+    assert!(far(&a).is_none_or(|v| v >= 6000.0));
+    // 2: the sky as it was over a thin flat dark strip.
+    set_all(&mut a, &[("stage_set", 2.0)]);
+    assert_eq!(vec3(&a, "render.clear_color"), sky);
+    assert_eq!(vec3(&a, "render.light.color"), warm, "the studio's light back");
+    assert!(open_floor(&a.world).is_some_and(|(_, _, c)| c == SKYFIELD_GROUND));
+    // 0: everything back.
+    set_all(&mut a, &[("stage_set", 0.0)]);
+    assert!(open_floor(&a.world).is_none());
+    assert_eq!(vec3(&a, "render.clear_color"), sky);
+    assert_eq!(far(&a), far0);
+    assert_eq!(get(&a, "render.exposure"), exp0);
+    // The object's sweep gives way to the neutral staging and comes back.
+    set_all(&mut a, ORBIT);
+    let sweep = vec3(&a, "render.clear_color");
+    assert_eq!(sweep, crate::commons::SWEEP_BACKDROP);
+    set_all(&mut a, &[("stage_set", 1.0)]);
+    assert_eq!(vec3(&a, "render.clear_color"), SUBJECTS[0].horizon);
+    set_all(&mut a, &[("stage_set", 0.0)]);
+    a.run_headless(2, 1000.0 / 60.0);
+    assert_eq!(vec3(&a, "render.clear_color"), sweep);
+    assert_eq!(get(&a, "render.exposure"), 0.9);
+}
+
+// ---- The studio's sky survives every take-down (2026-11-14, staging-lost) --
+// The film look sets the sky (`render.clear_color`) at start with
+// `post_param`: a value over the engine's default, never the default itself.
+// Taking the grey sweep (or the neutral staging) down used to reset its
+// params to their registered defaults, so a sky view after a sweep showed the
+// engine's near-black clear colour with no haze; and the server's shooter
+// sent each param in its own call, so a sky view's `cam_free 1` landed a frame
+// before its `staging 2` and put the sweep up for that frame. These tests set
+// the look's sky as the look does (before the first frame), which the tests
+// above never did: their "sky" was the engine's default, so a reset passed.
+
+/// The film look's sky (looks/evani-look-stylizedpbr, its `post_param`).
+const LOOK_SKY: [f32; 3] = [0.5, 0.64, 0.82];
+
+/// A field app with the look's sky set over the engine's default, as the look
+/// sets it at start (before the kit's first frame stages the studio).
+fn looked_app() -> App {
+    let mut a = app_with(asset("slab", &[], slab));
+    {
+        let mut reg = a.world.res_mut::<ParamRegistry>();
+        let id = reg.id("render.clear_color").unwrap_or_else(|| panic!("no clear colour"));
+        reg.set(id, ParamValue::Color(LOOK_SKY)).unwrap_or_else(|e| panic!("{e:?}"));
+    }
+    a.run_headless(1, 1000.0 / 60.0);
+    a
+}
+
+/// A sky view as the server sends it: the orbit camera with the studio sky.
+const SKY_ORBIT: &[(&str, f32)] = &[("cam_free", 1.0), ("cam_yaw_deg", 30.0), ("cam_pitch_deg", 20.0), ("cam_dist_scale", 1.0), ("sun_free", 1.0), ("sun_yaw_deg", 135.0), ("sun_pitch_deg", 40.0), ("staging", 2.0)];
+
+/// Every param's value, by name.
+fn all_values(a: &App) -> Vec<(String, Option<ParamValue>)> {
+    let reg = a.world.res::<ParamRegistry>();
+    reg.defs().iter().map(|d| (d.name.clone(), reg.id(&d.name).and_then(|id| reg.value(id)))).collect()
+}
+
+#[test]
+fn the_looks_sky_comes_back_after_the_sweep_is_taken_down() {
+    let mut a = looked_app();
+    assert_eq!(vec3(&a, "render.clear_color"), LOOK_SKY);
+    // The sky view's camera lands a frame before its staging: the sweep goes
+    // up for that frame (staging 0 is the object's sweep for the orbit)...
+    set(&mut a, "kit.proc_field.cam_free", 1.0);
+    a.run_headless(1, 1000.0 / 60.0);
+    assert_eq!(vec3(&a, "render.clear_color"), crate::commons::SWEEP_BACKDROP);
+    // ...and comes down the next: the look's sky, not the engine's default.
+    set(&mut a, "kit.proc_field.staging", 2.0);
+    a.run_headless(1, 1000.0 / 60.0);
+    assert_eq!(vec3(&a, "render.clear_color"), LOOK_SKY, "the look's sky after the sweep");
+    // The neutral staging's take-down puts the look's sky back too.
+    set_all(&mut a, &[("stage_set", 1.0)]);
+    assert_ne!(vec3(&a, "render.clear_color"), LOOK_SKY);
+    set_all(&mut a, &[("stage_set", 0.0)]);
+    assert_eq!(vec3(&a, "render.clear_color"), LOOK_SKY, "the look's sky after stage_set 1 -> 0");
+    // Sweep, neutral staging, sweep, sky: still the look's.
+    set_all(&mut a, &[("staging", 1.0)]);
+    set_all(&mut a, &[("stage_set", 1.0)]);
+    set_all(&mut a, &[("stage_set", 0.0)]);
+    set_all(&mut a, &[("staging", 2.0)]);
+    assert_eq!(vec3(&a, "render.clear_color"), LOOK_SKY);
+}
+
+#[test]
+fn a_views_params_give_the_same_scene_landing_one_per_frame_or_all_at_once() {
+    let mut once = looked_app();
+    let mut spread = looked_app();
+    for (k, v) in SKY_ORBIT {
+        set(&mut once, &format!("kit.proc_field.{k}"), *v);
+    }
+    once.run_headless(SKY_ORBIT.len() as u32 + 2, 1000.0 / 60.0);
+    for (k, v) in SKY_ORBIT {
+        set(&mut spread, &format!("kit.proc_field.{k}"), *v);
+        spread.run_headless(1, 1000.0 / 60.0);
+    }
+    spread.run_headless(2, 1000.0 / 60.0);
+    let (a, b) = (all_values(&once), all_values(&spread));
+    let differ: Vec<_> = a.iter().zip(&b).filter(|(x, y)| x != y).map(|(x, y)| format!("{}: {:?} vs {:?}", x.0, x.1, y.1)).collect();
+    assert!(differ.is_empty(), "landing one per frame changed the scene:\n{}", differ.join("\n"));
+    assert_eq!(vec3(&spread, "render.clear_color"), LOOK_SKY);
+    assert_eq!(camera(&once), camera(&spread));
+}
+
+#[test]
+fn the_ready_report_names_the_staging_drawn_and_its_backdrop() {
+    use crate::commons::staging_word;
+    use evani_render::ShotHold;
+    assert_eq!(
+        [staging_word(None, None), staging_word(Some(0), Some(true)), staging_word(Some(0), Some(false)), staging_word(Some(1), Some(true)), staging_word(Some(2), None)],
+        ["sky", "sweep", "sky", "isolated", "skyfield"]
+    );
+    let mut a = looked_app();
+    // The renderer's `hooks` add the hold; this test app has none: no report.
+    assert!(a.world.try_res::<ShotHold>().is_none());
+    a.world.insert_resource(ShotHold::default());
+    let report = |a: &mut App, ps: &[(&str, f32)]| {
+        set_all(a, ps);
+        let (waiting, notes) = a.world.res_mut::<ShotHold>().take();
+        let note = |k: &str| notes.iter().find(|(n, _)| *n == k).map(|(_, v)| v.clone());
+        (waiting, note("staging"), note("backdrop"))
+    };
+    // Placed, the field's sky: nothing waited on.
+    let (w, s, b) = report(&mut a, &[("cam_free", 2.0)]);
+    assert!(w.is_empty(), "{w:?}");
+    assert_eq!((s.as_deref(), b.as_deref()), (Some("sky"), Some("0.5000,0.6400,0.8200")));
+    let (_, s, _) = report(&mut a, &[("cam_free", 1.0)]);
+    assert_eq!(s.as_deref(), Some("sweep"));
+    let (_, s, b) = report(&mut a, &[("staging", 2.0)]);
+    assert_eq!((s.as_deref(), b.as_deref()), (Some("sky"), Some("0.5000,0.6400,0.8200")));
+    let (_, s, _) = report(&mut a, &[("stage_set", 1.0)]);
+    assert_eq!(s.as_deref(), Some("isolated"));
+    let (_, s, _) = report(&mut a, &[("stage_set", 2.0)]);
+    assert_eq!(s.as_deref(), Some("skyfield"));
+}
+
+/// 2026-11-23 (BUGS F-49, `round-picture-records-the-real-tier`): a shot
+/// script asked for the High tier with a key the engine never read, so round
+/// pictures came out at whatever tier the warm-up picked and nothing said so.
+/// The ready report names the tier each frame is really drawn at
+/// (`readyState().notes.tier`), and it follows a change of tier.
+#[test]
+fn the_ready_report_names_the_tier_drawn() {
+    use evani_core::tiers::Tiers;
+    use evani_render::ShotHold;
+    let mut a = looked_app();
+    a.world.insert_resource(ShotHold::default());
+    let tier = |a: &mut App| {
+        a.run_headless(1, 1000.0 / 60.0);
+        let (_, notes) = a.world.res_mut::<ShotHold>().take();
+        notes.iter().find(|(k, _)| *k == "tier").map(|(_, v)| v.clone())
+    };
+    let now = a.world.res::<Tiers>().active().id.clone();
+    assert_eq!(tier(&mut a), Some(now));
+    for id in ["high", "low", "medium"] {
+        assert!(a.world.res_mut::<Tiers>().set_active(id), "{id}");
+        assert_eq!(tier(&mut a).as_deref(), Some(id));
+    }
 }

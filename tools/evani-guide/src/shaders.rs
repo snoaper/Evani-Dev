@@ -14,6 +14,10 @@
 //!   [`TEMPLATE_ALLOWANCE`] ([`CHAR_ALLOWANCE`] with a character kind's
 //!   shading, whose stage share is [`CHAR_STAGE_BUDGET`]) by evani-render's
 //!   recipe shader test, which builds every real module.
+//! - **Pieces.** A recipe split into pieces (stone: granular, crystalline,
+//!   water-worn) draws each piece with its own shader, so each piece's stage
+//!   is sized on its own against the share and counts as its own shader; a
+//!   piece that is a part of its own counts only when the game lists it.
 //! - **Count.** A game lists at most [`GAME_PERMUTATIONS`] distinct material
 //!   shaders (each is built once or twice, at 1x and 4x MSAA, in the
 //!   background); a tool app (`kind = "tool"`, the material viewer, which
@@ -21,7 +25,7 @@
 //!
 //! Native and text-only (the recipe crate's shader text, no engine, no wgpu).
 
-use evani_material_recipes::shader::{ALL_LAYERS, ALL_RECIPES, LayerSrc, ORGANIC_PLAIN, RecipeSrc, WOOD_PLANKS};
+use evani_material_recipes::shader::{ALL_LAYERS, ALL_PIECES, ALL_RECIPES, LayerSrc, ORGANIC_PLAIN, RecipeSrc, WOOD_PLANKS};
 use evani_material_recipes::split::{self, BLEND, CHAR_ALLOWANCE, CHAR_STAGE_BUDGET, GLASS, GAME_PERMUTATIONS, MODULE_BUDGET, OPAQUE, STAGE_BUDGET, TEMPLATE_ALLOWANCE, TOOL_PERMUTATIONS};
 
 use crate::check::Severity;
@@ -35,11 +39,13 @@ const SEE_THROUGH: [&str; 5] = ["glass", "fire", "glow", "gem", "organic"];
 const REFRACTING: [&str; 1] = ["glass"];
 
 /// One material shader the game can build: recipe (`None`: no recipe, the
-/// plain materials and every code without a stage case), character kind
-/// name (`None`: plain) and pass.
+/// plain materials and every code without a stage case), its piece (number
+/// and name; `None` for a recipe without pieces), character kind name
+/// (`None`: plain) and pass.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Permutation {
     pub recipe: Option<String>,
+    pub piece: Option<(u8, &'static str)>,
     pub kind: Option<&'static str>,
     pub see: u8,
 }
@@ -53,7 +59,10 @@ impl Permutation {
 
     fn label(&self) -> String {
         let what = match (&self.recipe, self.kind) {
-            (Some(r), _) => format!("`{r}`"),
+            (Some(r), _) => match self.piece {
+                Some((_, p)) => format!("`{r}` ({p} piece)"),
+                None => format!("`{r}`"),
+            },
             (None, Some(k)) => format!("the {k} shading"),
             (None, None) => "the no-recipe material".to_string(),
         };
@@ -80,21 +89,38 @@ pub fn permutations(listed: &Listed) -> Vec<Permutation> {
         .collect();
     let blend = f.iter().any(|x| x == materials::FEATURE_BLEND);
     let refract = f.iter().any(|x| x == materials::FEATURE_REFRACT);
-    let mut out = vec![Permutation { recipe: None, kind: None, see: OPAQUE }];
-    out.extend(stage.iter().map(|r| Permutation { recipe: Some(r.clone()), kind: None, see: OPAQUE }));
+    let plain = |recipe: Option<String>, kind: Option<&'static str>, see: u8| Permutation { recipe, piece: None, kind, see };
+    let mut out = vec![plain(None, None, OPAQUE)];
+    for r in &stage {
+        let pieces = pieces_listed(r, listed);
+        if pieces.is_empty() {
+            out.push(plain(Some(r.clone()), None, OPAQUE));
+        }
+        out.extend(pieces.into_iter().map(|p| Permutation { recipe: Some(r.clone()), piece: Some(p), kind: None, see: OPAQUE }));
+    }
     for (n, r) in materials::RECIPES {
         if r == Route::Character && listed.has_recipe(n) {
-            out.push(Permutation { recipe: None, kind: Some(n), see: OPAQUE });
+            out.push(plain(None, Some(n), OPAQUE));
         }
     }
     if blend {
-        out.push(Permutation { recipe: None, kind: None, see: BLEND });
-        out.extend(stage.iter().filter(|r| SEE_THROUGH.contains(&r.as_str())).map(|r| Permutation { recipe: Some(r.clone()), kind: None, see: BLEND }));
+        out.push(plain(None, None, BLEND));
+        out.extend(stage.iter().filter(|r| SEE_THROUGH.contains(&r.as_str())).map(|r| plain(Some(r.clone()), None, BLEND)));
     }
     if refract {
-        out.extend(stage.iter().filter(|r| REFRACTING.contains(&r.as_str())).map(|r| Permutation { recipe: Some(r.clone()), kind: None, see: GLASS }));
+        out.extend(stage.iter().filter(|r| REFRACTING.contains(&r.as_str())).map(|r| plain(Some(r.clone()), None, GLASS)));
     }
     out
+}
+
+/// The pieces of recipe `name` the game builds (number and name): each that
+/// comes with the recipe, and each that is a part of its own when listed.
+/// Empty for a recipe without pieces.
+fn pieces_listed(name: &str, listed: &Listed) -> Vec<(u8, &'static str)> {
+    let Some(code) = materials::RECIPES.iter().position(|(n, _)| *n == name).and_then(|i| u8::try_from(i + 1).ok()) else {
+        return Vec::new();
+    };
+    ALL_PIECES.iter().filter(|p| p.code == code && p.part.is_none_or(|part| listed.recipes.iter().any(|x| x == part))).map(|p| (p.id, p.name)).collect()
 }
 
 /// The recipe text the game compiles for `name` (wood without its layouts
@@ -121,7 +147,7 @@ pub fn stage_bytes(p: &Permutation, listed: &Listed, style: bool) -> usize {
         .collect();
     let cut = listed.recipes.iter().any(|r| r == materials::CUTOUT);
     let src = p.recipe.as_deref().and_then(|r| recipe_src(r, listed));
-    split::stage_for(src.as_ref(), &layers, cut, style, p.see).len()
+    split::stage_for(src.as_ref(), p.piece.map_or(0, |(id, _)| id), &layers, cut, style, p.see).len()
 }
 
 /// `(severity, what, fix)` for each shader over budget and for too many
@@ -197,11 +223,16 @@ mod tests {
         assert!(p.iter().any(|x| x.see == GLASS && x.recipe.as_deref() == Some("glass")));
         // A part is not a shader of its own.
         assert_eq!(permutations(&listed(&["wood", "wood-layouts"], &[])).len(), 2);
+        // Each piece of a recipe is: stone's granular, crystalline and
+        // water-worn paints, beside the no-recipe shader.
+        let stone = permutations(&listed(&["stone"], &[]));
+        assert_eq!(stone.len(), 1 + 3, "{stone:?}");
+        assert!(stone.iter().any(|p| p.piece == Some((1, "crystalline")) && p.label().contains("`stone` (crystalline piece)")));
     }
 
     #[test]
     fn every_recipe_stage_is_under_its_share() {
-        let all: Vec<&str> = materials::RECIPES.iter().map(|(n, _)| *n).chain(["wood-layouts", "organic-food", "cutout", "blend", "refraction"]).collect();
+        let all: Vec<&str> = materials::RECIPES.iter().map(|(n, _)| *n).chain(materials::part_names()).chain(["cutout", "blend", "refraction"]).collect();
         let l = listed(&all, &CONDITIONS);
         for p in permutations(&l) {
             let n = stage_bytes(&p, &l, true);
@@ -211,14 +242,14 @@ mod tests {
 
     #[test]
     fn an_oversized_shader_is_an_error_with_a_fix() {
-        let plain = Permutation { recipe: Some("wood".to_string()), kind: None, see: OPAQUE };
+        let plain = Permutation { recipe: Some("wood".to_string()), piece: None, kind: None, see: OPAQUE };
         assert!(size_problem("g", &plain, STAGE_BUDGET).is_none(), "at the budget is fine");
         let (s, what, fix) = size_problem("g", &plain, STAGE_BUDGET + 1).expect("one byte over is an error");
         assert!(s == Severity::Error);
         assert!(what.contains("`wood`") && what.contains("60 KB budget"), "{what}");
         assert!(fix.contains("apps/g/evani.toml") && fix.contains("SHADER_BUDGET.md"), "{fix}");
         // A character kind's stage has the smaller share.
-        let skin = Permutation { recipe: None, kind: Some("skin"), see: OPAQUE };
+        let skin = Permutation { recipe: None, piece: None, kind: Some("skin"), see: OPAQUE };
         assert!(size_problem("g", &skin, CHAR_STAGE_BUDGET + 1).is_some());
         const { assert!(CHAR_STAGE_BUDGET < STAGE_BUDGET && STAGE_BUDGET + TEMPLATE_ALLOWANCE == MODULE_BUDGET && CHAR_STAGE_BUDGET + CHAR_ALLOWANCE == MODULE_BUDGET) };
     }

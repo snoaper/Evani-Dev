@@ -29,6 +29,12 @@ pub const CONTENTS_FILE: &str = "library-contents.json";
 pub const CONTENTS_FORMAT: &str = "evani-library-contents/1";
 /// The page Evani.App opens.
 pub const ENTRY: &str = "index.html";
+/// The start address the viewer honours (apps/material-view/src/start.rs,
+/// whose test checks these are its keys): Load in Evani.dev opens
+/// `<entry>?open=<material id>` or `<entry>?asset=<asset key>` to show one item
+/// with no build at all. The stamp records it as `start`, so Evani.App can
+/// tell a library that honours it from an older one (which ignores it).
+pub const START: [(&str, &str); 2] = [("material", "open"), ("asset", "asset")];
 /// Where Evani.App looks for a built library on this PC (its `materialsSubdirs`, first
 /// choice): the default `--out`.
 pub const DEFAULT_OUT: [&str; 3] = [".evani", "serve", APP];
@@ -272,6 +278,7 @@ pub fn write_contents(dir: &Path, stamp: &Stamp, l: &Lists) -> Result<Value, Str
         "engine": { "name": "Evani.Dev", "version": stamp.engine_version },
         "built_at": stamp.built_at,
         "entry": ENTRY,
+        "start": START.iter().map(|(k, v)| ((*k).to_string(), json!(v))).collect::<serde_json::Map<String, Value>>(),
         "included": l.included,
         "already": l.already,
         "in_base": l.in_base,
@@ -634,6 +641,8 @@ mod tests {
         let c: Value = serde_json::from_str(&std::fs::read_to_string(d.join(CONTENTS_FILE)).unwrap()).unwrap();
         assert_eq!(c["format"], CONTENTS_FORMAT);
         assert_eq!(c["entry"], "index.html");
+        // The start address Load in Evani.dev uses (start.rs).
+        assert_eq!(c["start"], json!({ "material": "open", "asset": "asset" }));
         let stage = |p: &str| c["files"].as_array().unwrap().iter().find(|f| f["path"] == p).map(|f| f["stage"].clone());
         assert_eq!(stage("models/cow.glb"), Some(json!(2)));
         assert_eq!(stage("proc-refs/rocks-pebbles.jpg"), Some(json!(3)));

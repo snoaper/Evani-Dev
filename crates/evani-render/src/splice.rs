@@ -177,6 +177,18 @@ impl Spliced {
     }
 }
 
+/// A pipeline build spliced as `built` has just landed; `now` is the same
+/// key spliced from the bodies in force. The source to build it again from
+/// when a body changed after it was spliced (builds land in any order and a
+/// body can be set while one is in flight), else `None`: an older body must
+/// never stay drawn while nothing is left to build.
+pub fn rebuild_for(built: &Spliced, now: Option<Result<Spliced, SpliceError>>) -> Option<Spliced> {
+    match now {
+        Some(Ok(sp)) if sp.source != built.source => Some(sp),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -212,6 +224,54 @@ mod tests {
         // In another slot's body.
         let m = s.message(Some(tm), "error", "oops", exp as u32, 1, 1);
         assert!(m.text.starts_with("slot exposure line 1"), "{}", m.text);
+    }
+
+    /// The order that left the commons render app's grey sweep un-hazed in
+    /// most runs of one set-up (2026-11-15), replayed frame by frame, no
+    /// clock. A pipeline that uses the `fog` slot is spliced (and passes its
+    /// last re-splice) with the look's light haze; the next frame the kit
+    /// sets the studio haze, the look writes the body and asks for a rebuild,
+    /// which takes the body at once because that pipeline isn't installed
+    /// yet; then its build lands. Before: installed as built, the old haze
+    /// drawn for good with nothing left to build. Now: built again.
+    #[test]
+    fn a_build_that_lands_after_its_body_changed_is_built_again() {
+        const F: &str = "//@slot fog\n@fragment\nfn fs_main() -> @location(0) vec4<f32> {\n    return vec4<f32>(slot_fog(1.0, 0.0));\n}\n";
+        let now = |s: &ShaderSlots| Some(splice(F, s, Bodies::Current));
+        let light = "    return 0.0;";
+        let studio = |near: f32| format!("    // studio haze from {near}\n    let t = clamp((distance - {near}) / 7250.0, 0.0, 1.0);\n    return t * t * (3.0 - 2.0 * t);");
+        let mut slots = ShaderSlots::with_builtins();
+        let fog = slots.id("fog").unwrap();
+        slots.set_body(fog, light).unwrap();
+        // Frame 1 (pump): spliced from the bodies in force and compiling.
+        let in_flight = splice(F, &slots, Bodies::Current).unwrap();
+        // Frame 2 (update): the look writes the studio haze.
+        slots.set_body(fog, &studio(250.0)).unwrap();
+        // Frame 3 (poll): the build lands. Installed as built it would draw
+        // the light haze; it is built again from the studio haze.
+        let again = rebuild_for(&in_flight, now(&slots)).expect("a stale build is built again");
+        assert!(again.source.contains("studio haze from 250") && !in_flight.source.contains("studio haze"));
+        // That build lands: it is current, nothing more to build.
+        assert_eq!(rebuild_for(&again, now(&slots)), None);
+
+        // Two changes in flight, landing in the other order: the newer one
+        // first (current: kept), the older one last (stale: built again, so
+        // the newer body is what stays drawn).
+        let first = splice(F, &slots, Bodies::Current).unwrap();
+        slots.set_body(fog, &studio(870.0)).unwrap();
+        let second = splice(F, &slots, Bodies::Current).unwrap();
+        assert_eq!(rebuild_for(&second, now(&slots)), None);
+        let last = rebuild_for(&first, now(&slots)).expect("the older build landing last is built again");
+        assert_eq!(last, second);
+
+        // A body set and set back before the build lands: nothing to do.
+        let back = splice(F, &slots, Bodies::Current).unwrap();
+        slots.set_body(fog, light).unwrap();
+        slots.set_body(fog, &studio(870.0)).unwrap();
+        assert_eq!(rebuild_for(&back, now(&slots)), None);
+        // No template, or one that no longer splices: never a rebuild loop.
+        assert_eq!(rebuild_for(&back, None), None);
+        assert_eq!(rebuild_for(&back, Some(splice("//@slot nope\n", &slots, Bodies::Current))), None);
     }
 
     #[test]

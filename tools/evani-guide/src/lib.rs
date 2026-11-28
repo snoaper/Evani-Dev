@@ -29,6 +29,9 @@
 //! - [`clipblock`]: the compact animation clip block evani-convert bakes and
 //!   S3-8's decoder reads (reference reader and writer; the model check uses it).
 //! - [`scaffold`]: `new-game`, which also writes the new game's guidance.
+//! - [`mechanics`]: the starter mechanics of Evani.commons: the catalogue,
+//!   the crate's features and modules and the zone app agree (`check`), and
+//!   the starter `new-game --mechanic` begins a game from.
 //! - [`genre`]: `new-game --genre/--effects` checked against the catalog, the
 //!   kit's SPEC.md with the reference image prompt, and `catalog --json`.
 //! - [`evals`]: the one-shot "make a game" eval plan and scorer (stub).
@@ -40,6 +43,8 @@
 pub mod app_dir;
 pub mod appkind;
 pub mod block;
+pub mod block_rules;
+pub mod scene_systems;
 pub mod check;
 pub mod cli;
 pub mod clipblock;
@@ -54,8 +59,11 @@ pub mod game_passes;
 pub mod genre;
 pub mod groundtex;
 pub mod manifest;
+pub mod launch_summary;
+pub mod loader;
 pub mod materials;
 pub mod mcpbin;
+pub mod mechanics;
 pub mod modelcheck;
 pub mod playground;
 pub mod quick;
@@ -67,6 +75,7 @@ pub mod scaffold;
 pub mod shaders;
 pub mod size_targets;
 pub mod stream;
+pub mod style_refs;
 pub mod targets;
 pub mod tier_fetch;
 pub mod watch;

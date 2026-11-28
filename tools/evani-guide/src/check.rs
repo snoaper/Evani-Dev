@@ -364,6 +364,10 @@ fn check_game(root: &Path, g: &Game, cat: &Catalog, trust: &evani_lookguard::ver
     for p in playground {
         out.push(Issue::new(Severity::Error, "playground", a, p.what, p.fix, "docs/PLAYGROUNDS.md"));
     }
+    // The standard Evani loader is on unless evani.toml says otherwise (README "Loading screen").
+    for p in crate::loader::problems(dir, shown, evani_toml) {
+        out.push(Issue::new(Severity::Error, "loader", a, p.what, p.fix, crate::loader::DOC));
+    }
     for p in crate::appkind::problems(root, app, &m.kit, text.as_deref().unwrap_or_default()) {
         out.push(Issue::new(Severity::Error, "app kind", a, p.what, p.fix, "DECISIONS.md"));
     }
@@ -1440,8 +1444,13 @@ pub fn run(root: &Path, opts: &Options) -> Report {
     }
     check_size_targets(root, &mut issues);
     check_reference_cameras(root, &mut issues);
+    check_block_rules(root, &mut issues);
+    check_scene_systems(root, &mut issues);
+    check_mechanics(root, &mut issues);
     check_studio(root, &mut issues);
+    check_style_refs(root, &mut issues);
     check_guide_size(root, &mut issues);
+    check_launch_summaries(root, &mut issues);
     check_blender_addon_isolation(root, &mut issues);
     check_retired_licence_wording(root, &mut issues);
     if !opts.skip_guidance {
@@ -1529,6 +1538,32 @@ fn check_studio(root: &Path, issues: &mut Vec<Issue>) {
     }
 }
 
+/// Each art style's official style reference (catalog/styles/refs, the
+/// `style_ref` of every style in kits/evani-kit-material-view/data/styles.json):
+/// present, and its hash matches the picture (tools/evani-guide/src/style_refs.rs).
+fn check_style_refs(root: &Path, issues: &mut Vec<Issue>) {
+    for p in crate::style_refs::problems(root) {
+        issues.push(Issue::new(Severity::Error, "catalog", None, p.what, p.fix, "docs/ASSET_STUDIO_GUIDE.md"));
+    }
+}
+
+/// The two launch summaries in `docs/ASSET_STUDIO_GUIDE.md`: each must fit what
+/// the Evani.commons tab pastes into a helper's first prompt, so no line of it is
+/// cut without anyone noticing (tools/evani-guide/src/launch_summary.rs).
+fn check_launch_summaries(root: &Path, issues: &mut Vec<Issue>) {
+    let Ok(text) = std::fs::read_to_string(root.join("docs").join("ASSET_STUDIO_GUIDE.md")) else { return };
+    for p in crate::launch_summary::problems(&text) {
+        issues.push(Issue::new(
+            Severity::Error,
+            "guidance",
+            None,
+            p,
+            "In docs/ASSET_STUDIO_GUIDE.md shorten the wording of the summary's lines (never drop a rule), or move lines that do not prevent harm below its `<!-- launch-summary-optional -->` divider, until the summary fits the tab's limit.",
+            "docs/ASSET_STUDIO_GUIDE.md",
+        ));
+    }
+}
+
 /// The per-asset reference cameras in `catalog/procedural/references.json`
 /// (the Evani.commons server's view 0 for object-judged items): only the
 /// five known values, each inside the range Evani.App's seed script accepts.
@@ -1543,6 +1578,47 @@ fn check_reference_cameras(root: &Path, issues: &mut Vec<Issue>) {
             "Set the asset's `realism.camera` in catalog/procedural/library.json to keys cam_yaw_deg (-360..360), cam_pitch_deg (-10..85), cam_dist_scale (0.3..3), sun_yaw_deg (-360..360), sun_pitch_deg (5..89), then run tools/procedural/gen_library.py.",
             "docs/ASSET_STUDIO_GUIDE.md",
         ));
+    }
+}
+
+/// The building-block trees in `catalog/procedural/blocks.json` (what each
+/// scene and each block is made of): the graph is sound and every tree keeps
+/// the decomposition rules (one subject per block, true parts only, every
+/// scene built the same way, every block inside a scene shown alone).
+fn check_block_rules(root: &Path, issues: &mut Vec<Issue>) {
+    for p in crate::block_rules::problems_at(root) {
+        issues.push(Issue::new(
+            Severity::Error,
+            "catalog",
+            None,
+            p,
+            "Fix the tree in catalog/procedural/blocks.json (or the block's wording in catalog/procedural/ref_classes.json, or its `staging` in library.json) as the line says, then run `node tools/procedural/gen_blocks.mjs`. The rules are in blocks.json `rules`; a new scene's tree is made with `node tools/procedural/gen_blocks.mjs --new-scene <spec.json>`.",
+            "docs/ASSET_STUDIO_GUIDE.md",
+        ));
+    }
+}
+
+/// The staged scene systems (catalog/procedural/scene_systems.json): scenes designed and prompted but not
+/// started, laid over the live catalogue and held to the same decomposition rules.
+fn check_scene_systems(root: &Path, issues: &mut Vec<Issue>) {
+    for p in crate::scene_systems::problems_at(root) {
+        issues.push(Issue::new(
+            Severity::Error,
+            "catalog",
+            None,
+            p,
+            "Fix the staged tree or wording in catalog/procedural/scene_systems.json as the line says, then run `node tools/procedural/scene_systems.mjs` (it checks the staged file and rewrites its prompt drafts).",
+            "docs/SCENE_SYSTEMS.md",
+        ));
+    }
+}
+
+/// The starter mechanics of Evani.commons (docs/MECHANICS.md): the catalogue
+/// `catalog/mechanics/mechanics.json`, the features and modules of
+/// `crates/evani-mechanics` and the zone app name the same starters.
+fn check_mechanics(root: &Path, issues: &mut Vec<Issue>) {
+    for p in crate::mechanics::problems(root) {
+        issues.push(Issue::new(Severity::Error, "catalog", None, p.what, p.fix, "docs/MECHANICS.md"));
     }
 }
 

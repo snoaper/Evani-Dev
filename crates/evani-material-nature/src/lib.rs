@@ -407,7 +407,10 @@ impl NatureModule {
         st.camera.set(ns.camera.get());
         #[cfg(feature = "capture")]
         st.jitter.set(ns.jitter.get());
-        if let Some(t) = world.try_res::<Time>() {
+        // A held sea (a studio still) stands at its moment.
+        if let Some(h) = st.held.get() {
+            st.time.set(h);
+        } else if let Some(t) = world.try_res::<Time>() {
             st.time.set(t.render_seconds());
         }
         let draw = enabled && st.sea.get().is_some();

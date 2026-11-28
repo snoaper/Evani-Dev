@@ -1072,6 +1072,36 @@ fn the_foam_view_is_dev_only() {
     }
 }
 
+/// The fine ripples (Evani.commons column 144, ocean waves) are off by
+/// default, so every other sea draws as before; on, their share rides the
+/// spray word's bits 17 to 23 and leaves spray, the breaking chance and the
+/// foam view's switch as they were; the word stays exact in an f32.
+#[test]
+fn the_fine_ripples_are_off_by_default_and_ride_their_own_bits() {
+    let (r, p) = field_reg(false);
+    let s = p.settings(&r);
+    assert_eq!(s.fine_ripples, 0.0, "off by default");
+    let fr = frame(3, [0.0, 9.0, 0.0], [0.0, 8.0, -30.0], 5.0);
+    let off = field::Field::new(&s, &fr);
+    assert_eq!((off.words[31] as u32) >> field::FINE_SHIFT, 0, "no ripples drawn unless asked");
+    let mut on = s;
+    on.breaking = 0.8;
+    on.foam_debug = 1.0;
+    let base = field::Field::new(&on, &fr);
+    on.fine_ripples = 0.85;
+    let f = field::Field::new(&on, &fr);
+    let w = f.words[31] as u32;
+    assert_eq!(w >> field::FINE_SHIFT, 85, "the share in steps of 0.01");
+    assert_eq!(w & ((1 << field::FINE_SHIFT) - 1), base.words[31] as u32, "spray, breaking and the foam view as they were");
+    on.fine_ripples = 5.0;
+    let top = field::Field::new(&on, &fr);
+    assert_eq!((top.words[31] as u32) >> field::FINE_SHIFT, 127, "capped at 1.27");
+    assert!(top.words[31] < 16_777_216.0, "exact in f32");
+    let mesh = SHADERS[MESH].source;
+    assert!(mesh.contains(">> 17u) & 127u) * 0.01"), "the shader reads the same bits");
+    assert!(mesh.contains("if (fine > 0.0) {"), "and draws them only when on");
+}
+
 /// Fine bands never alias along the view (the dotted rows of streaks a
 /// grazing view showed) and keep their detail across it (round 6 r1: the
 /// earlier fix faded every band by a stretched footprint and blurred the fine

@@ -141,6 +141,52 @@ impl QualityDriver {
         self.last_tier = Some(world.res::<Tiers>().active_index());
     }
 
+    /// Save the active tier as the one to start with next time (not while a
+    /// live capture, bench or A/B run drives the tiers).
+    fn keep_tier(world: &mut World) {
+        #[cfg(feature = "capture")]
+        if world
+            .try_res::<evani_core::capture::CaptureQueue>()
+            .is_some_and(|q| q.has_pending() || q.overriding())
+        {
+            return;
+        }
+        let id = world.res::<Tiers>().active().id.clone();
+        if world.res::<Tiers>().active().stereo {
+            return;
+        }
+        let saved = world.try_res_mut::<SaveData>().map(|mut s| s.save_raw(SAVED_TIER_KEY, &id));
+        let line = match saved {
+            Some(Err(e)) => format!("tier: {id} (chosen; not saved: {e})"),
+            _ => format!("tier: {id} (chosen, kept for next time)"),
+        };
+        world.res_mut::<ErrorLog>().note(line);
+    }
+
+    /// Graphics memory ran out: step down to the lowest tier and keep it.
+    /// `false` when it is already there (then nothing lower can help).
+    pub fn step_down_for_memory(&mut self, world: &mut World) -> bool {
+        let (active, lowest) = {
+            let t = world.res::<Tiers>();
+            (t.active_index(), evani_core::quality::lowest_auto_tier(&t))
+        };
+        let Some(lowest) = lowest.filter(|&l| l != active) else {
+            return false;
+        };
+        self.warmup = None;
+        self.warm_expect = None;
+        self.switch_tier(world, lowest);
+        Self::keep_tier(world);
+        self.last_tier = Some(lowest);
+        if let Some(mut q) = world.try_res_mut::<QualityState>() {
+            q.reset();
+            q.disturb();
+        }
+        let id = world.res::<Tiers>().active().id.clone();
+        world.res_mut::<ErrorLog>().error(format!("GPU out of memory: stepped down to tier {id}"));
+        true
+    }
+
     fn switch_tier(&mut self, world: &mut World, idx: usize) {
         let id = world.res::<Tiers>().presets().get(idx).map(|p| p.id.clone());
         if let Some(id) = id {
@@ -163,7 +209,7 @@ impl QualityDriver {
             if self.warm_expect != Some(active) {
                 world
                     .res_mut::<ErrorLog>()
-                    .note("tier warm-up stopped: tier changed by hand (not saved)");
+                    .note("tier warm-up stopped: tier changed by hand (the choice is kept)");
                 self.warm_expect = None;
             } else {
                 // Judge work (CPU + GPU ms), not the vsync-bound interval
@@ -215,6 +261,10 @@ impl QualityDriver {
         }
 
         if self.last_tier != Some(active) {
+            // The player (or the game's settings) chose another tier: keep it for the next visit.
+            if self.last_tier.is_some() {
+                Self::keep_tier(world);
+            }
             self.last_tier = Some(active);
             self.aq.clear();
             if let Some(mut q) = world.try_res_mut::<QualityState>() {
@@ -249,6 +299,10 @@ impl QualityDriver {
             let reg = world.res::<ParamRegistry>();
             params.policy(&reg, world.res::<Tiers>().active().frame_budget_ms())
         };
+        // Switched off: back to the tier's own quality, as `QualityState::reset` says ("controller off"). Before, a cut
+        // made while it was on stayed for good (the commons render app: a busy start-up's cut kept when the studio
+        // switched it off, so one set-up gave one of two final pictures, 2026-11-15).
+        if !policy.enabled && let Some(mut q) = world.try_res_mut::<QualityState>() && q.is_degraded() { q.reset(); }
         // A pipeline rebuild, tier switch or live change since the last
         // frame: drop the window and wait out the grace time.
         let disturbances = world.try_res::<QualityState>().map_or(0, |q| q.disturbances());
@@ -430,6 +484,28 @@ mod tests {
         assert_eq!(a.world.res::<Tiers>().active().id, first);
     }
 
+    #[test]
+    fn a_tier_chosen_by_hand_is_kept_for_the_next_visit_and_memory_steps_down() {
+        let mut a = app();
+        let mut d = QualityDriver::new(None);
+        d.begin(&mut a.world, 8192);
+        step(&mut a, &mut d, 4.0, 2000);
+        assert!(!d.warming_up());
+        a.world.res_mut::<Tiers>().set_active("ultra");
+        step(&mut a, &mut d, 4.0, 2);
+        let saved = a.world.res::<SaveData>().load_raw(SAVED_TIER_KEY).unwrap();
+        assert_eq!(saved.as_deref(), Some("ultra"));
+        let mut d2 = QualityDriver::new(None);
+        a.world.res_mut::<Tiers>().set_active("low");
+        d2.begin(&mut a.world, 8192);
+        assert_eq!(a.world.res::<Tiers>().active().id, "ultra");
+        // Out of graphics memory: down to Lite, kept; at Lite there is nothing lower.
+        assert!(d2.step_down_for_memory(&mut a.world));
+        assert_eq!(a.world.res::<Tiers>().active().id, "lite");
+        assert_eq!(a.world.res::<SaveData>().load_raw(SAVED_TIER_KEY).unwrap().as_deref(), Some("lite"));
+        assert!(!d2.step_down_for_memory(&mut a.world));
+    }
+
     /// One frame with a frame interval and a separate CPU + GPU work time.
     fn step_work(a: &mut App, d: &mut QualityDriver, interval_ms: f32, cpu: f32, gpu: f32, n: u32) {
         for _ in 0..n {
@@ -497,7 +573,9 @@ mod tests {
     }
 
     #[test]
-    fn manual_tier_change_stops_warmup_without_saving() {
+    /// A tier chosen during the warm-up stops it, and (since the M1 Air load
+    /// fixes, 2026-11-20) is the player's choice: kept for the next visit.
+    fn manual_tier_change_stops_warmup_and_is_kept() {
         let mut a = app();
         let mut d = QualityDriver::new(None);
         d.begin(&mut a.world, 8192);
@@ -506,7 +584,7 @@ mod tests {
         step(&mut a, &mut d, 4.0, 1);
         assert!(!d.warming_up());
         assert_eq!(a.world.res::<Tiers>().active().id, "low");
-        assert_eq!(a.world.res::<SaveData>().load_raw(SAVED_TIER_KEY).unwrap(), None);
+        assert_eq!(a.world.res::<SaveData>().load_raw(SAVED_TIER_KEY).unwrap().as_deref(), Some("low"));
     }
 
     #[test]
@@ -621,6 +699,35 @@ mod tests {
         step(&mut a, &mut d, 40.0, 1);
         assert!(a.world.res::<QualityState>().settling);
         assert!(!a.world.res::<QualityState>().is_degraded(), "reset by the switch");
+    }
+
+    /// Switched off, it gives the tier's own quality back: a cut made while
+    /// it was on must not stay for good (the commons render app switches it
+    /// off when it stages its studio, sometimes after a busy start-up had
+    /// cut: one set-up, two final pictures, 2026-11-15). Off, it cuts nothing.
+    #[test]
+    fn switching_it_off_gives_full_quality_back() {
+        use evani_core::params::ParamValue;
+        let mut a = app();
+        let p = AqParams::register(&mut a.world.res_mut::<ParamRegistry>()).unwrap();
+        a.world
+            .res_mut::<SaveData>()
+            .save_raw(SAVED_TIER_KEY, "high")
+            .unwrap();
+        let mut d = QualityDriver::new(Some(p));
+        d.begin(&mut a.world, 8192);
+        step(&mut a, &mut d, 16.0, 120);
+        step(&mut a, &mut d, 40.0, 300);
+        assert!(a.world.res::<QualityState>().is_degraded());
+        let rev = a.world.res::<QualityState>().revision();
+        a.world.res_mut::<ParamRegistry>().set_by_name("aq.enabled", ParamValue::Bool(false)).unwrap();
+        step(&mut a, &mut d, 40.0, 1);
+        {
+            let q = a.world.res::<QualityState>();
+            assert!(!q.is_degraded() && q.revision() > rev, "{q:?}");
+        }
+        step(&mut a, &mut d, 40.0, 300);
+        assert!(!a.world.res::<QualityState>().is_degraded());
     }
 
     /// Capture and held-clock runs stall frames on purpose: no effect is

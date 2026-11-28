@@ -6,7 +6,7 @@
 //! noise (fBm); written fresh here on evani-procedural's noise and grid.
 
 #[cfg(feature = "terrain-rolling-hills")]
-pub use hills::{Hills, RollingHills, ground as hills_ground};
+pub use hills::{Hills, RollingHills, ground as hills_ground, placed_ground as hills_placed_ground};
 #[cfg(feature = "hills-grass")]
 pub use hills::meadow_grass as hills_meadow_grass;
 
@@ -327,6 +327,34 @@ mod hills {
         (l.size, n, l.mesh.vertices.iter().take(n * n).map(|p| p[1]).collect())
     }
 
+    /// The hills' ground for evani-grass when the plot is placed turned
+    /// `turn` degrees about y and scaled `scale` (a community scene's block;
+    /// a point `p` of the plot lands at `Ry(turn) * p * scale`). evani-grass
+    /// lays square, unturned patches, so this is the largest square, square
+    /// to the world axes, that lies on the turned plot: the whole plot at a
+    /// quarter turn, half of it at 45 degrees (never past its edge, where
+    /// blades would float or sink). Returns its side (m), `n` (the plot's own
+    /// grid count, at most `max_n`) and `n` x `n` heights in the placement's
+    /// frame (scaled; add the placement's y), row by row from the square's
+    /// -x, -z corner, each the drawn ground under that point. At turn 0 and
+    /// scale 1 the points are the plot's own grid, as [`ground`].
+    pub fn placed_ground(v: &Values, seed: u64, turn: f32, scale: f32, max_n: usize) -> (f32, usize, Vec<f32>) {
+        let l = Hills::new(v, seed);
+        let (s, c) = turn.to_radians().sin_cos();
+        let side = l.size * scale / (s.abs() + c.abs());
+        let n = l.n.min(max_n).max(2);
+        let mut h = Vec::with_capacity(n * n);
+        for j in 0..n {
+            for i in 0..n {
+                let (x, z) = ((i as f32 / (n - 1) as f32 - 0.5) * side, (j as f32 / (n - 1) as f32 - 0.5) * side);
+                // Back into the plot's own frame: turned back, unscaled.
+                let (px, pz) = ((x * c - z * s) / scale, (x * s + z * c) / scale);
+                h.push(l.ground(px, pz) * scale);
+            }
+        }
+        (side, n, h)
+    }
+
     /// Meadow grass on the hills between `min` and `max` (plan m, the
     /// asset's own frame) for evani-grass (feature `hills-grass`, Asset
     /// Studio column 28): a long-meadow patch on the hills' own ground, the
@@ -360,40 +388,17 @@ pub fn register(_r: &mut evani_procedural::Registry) {
     const SIZE: P = P::num("size", 30.0, 4.0, 400.0).unit("m").describe("Width of the square (m)");
     const RES: u32 = 96;
 
-    // Realism: a level field of short grass over gently uneven ground, with
-    // worn patches of bare soil and a fine lumpy turf.
-    const FLAT_GRASS: [f32; 3] = [0.07, 0.13, 0.03];
     /// The landforms' grass where their colour param is the rock's.
     const GRASS_GREEN: [f32; 3] = [0.07, 0.13, 0.03];
-    basic!(_r, "terrain-flat-terrain", "terrain", "flat-terrain", "Flat terrain", "ground",
-        [SIZE, P::num("bumps", 0.05, 0.0, 2.0).unit("m").describe("Height of the gentle bumps (m)"), P::color("color", FLAT_GRASS).describe("Grass colour"),
-         P::num("bare", 0.25, 0.0, 1.0).describe("Bare, worn soil patches (0: all grass)"),
-         P::num("edge", 0.3, 0.0, 3.0).unit("m").describe("Depth of the soil sides (m; 0: none, for a terrain set into a world)")],
-        |v: &Values, s: u32| {
-            use evani_procedural::surface::presets as sp;
-            let b = v.f("bumps");
-            let size = v.f("size");
-            let cells = ((size / 0.3).round() as u32).clamp(RES, 200);
-            let mut m = geo::height_grid([size; 2], cells, |x, z| {
-                b * (noise::fbm(x * 0.12, z * 0.12, s, 4, 2.0, 0.5) * 0.5 + 0.5) + 0.035 * noise::fbm(x * 1.9, z * 1.9, s ^ 0x77, 3, 2.0, 0.5)
-            });
-            sh::to_ground(&mut m);
-            // Realism (round 6): one patchy turf (its dry-grass and worn-soil
-            // patches drawn smoothly by the turf shader, the bare share from
-            // the slider) and soil sides, so the plot reads as a cut block of
-            // ground on the floor.
-            let grass = evani_procedural::land::patchy(evani_procedural::land::turf(sp::GROUND_GRASS_LAWN.tint(v.color("color")).seed(s)), v.f("bare").clamp(0.0, 1.0));
-            let depth = v.f("edge").max(0.0);
-            let mut parts = Vec::new();
-            if depth > 0.0 {
-                for p in &mut m.vertices {
-                    p[1] += depth;
-                }
-                parts.push(Part::surfaced(evani_procedural::land::soil_sides(&m, cells, 0.0), sp::GROUND_SOIL_LOAM.tint([0.13, 0.09, 0.06]).seed(s).scale(0.8)));
-            }
-            parts.push(Part::surfaced(m, grass));
-            Output::Parts(parts)
-        });
+    // Flat terrain (Asset Studio column 80): its own file, crate::flat. A
+    // level field of short grass over gently uneven ground with worn patches
+    // of bare soil; with its `horizon` an open plain to a straight skyline.
+    #[cfg(feature = "terrain-flat-terrain")]
+    _r.add(Box::new(evani_procedural::FnAsset {
+        info: evani_procedural::AssetInfo::cpu("terrain", "flat-terrain", "Flat terrain").material("ground"),
+        params: &crate::flat::PARAMS,
+        make: crate::flat::generate,
+    }));
 
     // The mountains (Asset Studio column 19): their own file, crate::mountain.
     #[cfg(feature = "terrain-mountains")]
@@ -403,26 +408,16 @@ pub fn register(_r: &mut evani_procedural::Registry) {
         make: crate::mountain::generate,
     }));
 
-    basic!(_r, "terrain-mountain-ranges", "terrain", "mountain-ranges", "Mountain ranges", "ground",
-        [P::num("size", 80.0, 10.0, 400.0).unit("m").describe("Width of the square (m)"), P::num("height", 18.0, 2.0, 200.0).unit("m").describe("Tallest peaks (m)"), P::num("peak_spacing", 18.0, 3.0, 200.0).unit("m").describe("Distance between peaks along the range (m)"), P::color("color", [0.25, 0.24, 0.21]).describe("Rock colour"), P::num("rock", 0.55, 0.0, 1.0).describe("Bare rock: from only the steepest faces (0) to most of the ground (1)"), P::num("snow", 0.3, 0.0, 1.0).describe("Snow: how far down from the top it lies (0: none)")],
-        |v: &Values, s: u32| {
-            let (half, h, f) = (v.f("size") * 0.5, v.f("height"), 1.0 / v.f("peak_spacing").max(0.5));
-            let mut m = geo::height_grid([v.f("size"); 2], RES, |x, z| {
-                // A ridge line along x, wandering in z, falling off across it.
-                let line = z - half * 0.25 * (noise::value2(x * f * 0.4, 3.0, s) - 0.5) * 2.0;
-                let across = (1.0 - (line / (half * 0.6)).abs()).max(0.0);
-                let edge = (1.0 - (x / half).abs()).clamp(0.0, 0.25) * 4.0;
-                h * across * across * edge * noise::ridged2(x * f, z * f, s, 5)
-            });
-            sh::to_ground(&mut m);
-            {
-                // Realism (round 7): rock, grass and snow by slope and
-                // height, the mix live (rock, snow; presets Rocky, Grassy,
-                // Snow-capped).
-                use evani_procedural::surface::presets as sp;
-                Output::Parts(evani_procedural::land::landform(&m, sp::ROCK_GRANITE_GREY.tint(v.color("color")).seed(s).scale(3.0), evani_procedural::land::patchy(evani_procedural::land::turf(sp::GROUND_GRASS_LAWN.tint(GRASS_GREEN).seed(s)), 0.2), v.f("rock"), v.f("snow"), s))
-            }
-        });
+    // Mountain ranges (Evani.commons column 120): their own file,
+    // crate::ranges. The range's own land, kilometres across, built from its
+    // blocks: the Mountains massif merged in as its central peak (replacing
+    // the 80 m model range drawn here before).
+    #[cfg(feature = "terrain-mountain-ranges")]
+    _r.add(Box::new(evani_procedural::FnAsset {
+        info: evani_procedural::AssetInfo::cpu("terrain", "mountain-ranges", "Mountain ranges").material("ground"),
+        params: &crate::ranges::PARAMS,
+        make: crate::ranges::generate,
+    }));
 
     basic!(_r, "terrain-valleys", "terrain", "valleys", "Valleys", "ground",
         [SIZE, P::num("depth", 6.0, 0.5, 80.0).unit("m").describe("How far the sides rise over the floor (m)"), P::num("floor_width", 0.25, 0.05, 0.8).describe("Share of the width that is flat floor"), P::color("color", [0.16, 0.25, 0.09]).describe("Ground colour"), P::num("rock", 0.3, 0.0, 1.0).describe("Bare rock: from only the steepest faces (0) to most of the ground (1)"), P::num("snow", 0.0, 0.0, 1.0).describe("Snow: how far down from the top it lies (0: none)")],

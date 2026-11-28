@@ -213,6 +213,17 @@ pub fn build_tags(dist_index: &str) -> Option<String> {
     ok.then(|| format!("<script type=\"module\" src=\"{src}\"></script>\n"))
 }
 
+/// The served page with the build's loader tag (evani_guide::loader, put in
+/// the build by `install`) first in `<head>`: the composed page starts from
+/// the game's own page source, which has none. A build without a loader
+/// (`[loader] use = "none"`) leaves the page as it is.
+pub fn with_build_loader(page: &str, dist_index: &str) -> String {
+    match evani_guide::loader::tag_in(dist_index) {
+        Some(tag) => evani_guide::loader::with_tag(page, &tag).unwrap_or_else(|_| page.to_string()),
+        None => page.to_string(),
+    }
+}
+
 /// The page to serve at `/`: the current page source with each `<style>`
 /// marked (`data-evani-style="style:N"`), each linked stylesheet inlined as a
 /// marked `<style>` (`data-evani-style="<href>"`), Trunk's consumed links
@@ -557,6 +568,11 @@ impl PageHot {
         self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
+    /// The game's app folder.
+    pub fn app_dir(&self) -> &Path {
+        &self.app_dir
+    }
+
     pub fn tag(&self, rev: u64) -> String {
         format!("{}:{rev}", self.session)
     }
@@ -584,7 +600,8 @@ impl PageHot {
             let g = self.lock();
             (g.rev, g.sources.get(&g.rev).cloned().unwrap_or_default())
         };
-        compose(&src, dist_index, &self.tag(rev)).unwrap_or_else(|| dist_index.to_string())
+        let page = compose(&src, dist_index, &self.tag(rev)).unwrap_or_else(|| dist_index.to_string());
+        with_build_loader(&page, dist_index)
     }
 
     /// The file on disk for `url_path` (`/models/x.glb`) when the page copies
@@ -806,6 +823,19 @@ mod tests {
         assert_eq!(compose(&src(INDEX, CSS), "<html><head></head></html>", "t"), None);
         let icon = INDEX.replace("</head>", "<link data-trunk rel=\"icon\" href=\"i.png\"></head>");
         assert_eq!(compose(&src(&icon, CSS), DIST, "t"), None);
+    }
+
+    /// The build's standard loader (evani_guide::loader::install) leads the
+    /// served page too; a build that opted out serves none.
+    #[test]
+    fn the_served_page_carries_the_build_loader_first() {
+        let built = evani_guide::loader::with_tag(DIST, evani_guide::loader::TAG).unwrap();
+        let page = compose(&src(INDEX, CSS), &built, "s-1:5").unwrap();
+        assert!(!page.contains(evani_guide::loader::FILE), "the page source has no loader of its own");
+        let served = with_build_loader(&page, &built);
+        assert!(evani_guide::loader::loader_first(&served).is_ok(), "{served}");
+        assert_eq!(with_build_loader(&served, &built), served);
+        assert_eq!(with_build_loader(&page, DIST), page, "no loader in the build: none served");
     }
 
     /// A dx build (live code swapping) puts its self-starting script at the

@@ -203,7 +203,7 @@ fn frame(world: &mut World) {
 /// rig's back kick and wrap and cut its fill, bounce and reflections; round
 /// 7 measured the shadow sides darker but the whole picture dimmer.
 ///
-/// Round 8 (the research plan, docs/procedural-realism-progress.md) puts a
+/// Round 8 (the research plan, internal/archive/docs/procedural-realism-progress.md) puts a
 /// photo studio in its place, measured first: the viewer had no soft
 /// shadows and no shadow cascades built at all (the hard, stepped edges of
 /// every round), and the film's two-colour sky lit the shadow sides blue.
@@ -748,6 +748,11 @@ pub fn sea_of(item: &str, s: Staging) -> Option<Sea> {
 /// Open item `id`: the current item's values kept, `id`'s own put back (or
 /// its first preset on first open).
 fn open(world: &mut World, st: &mut ProcState, id: &str, entering: bool) {
+    // A library asset is framed the first time it opens (proc_data `fit`).
+    #[cfg(feature = "procedural")]
+    if let Some(r) = world.try_res::<evani_procedural_lib::base::Registry>() {
+        st.lib.fit(id, &r);
+    }
     let Some(it) = st.lib.item(id).cloned() else { return };
     if !entering && st.on && id != st.item {
         let now = pd::read(&world.res::<ParamRegistry>(), &st.open_item().map(Item::params).unwrap_or_default());

@@ -63,25 +63,6 @@ const SHADOW_INSTANCE_ATTRS: [wgpu::VertexAttribute; 5] = wgpu::vertex_attr_arra
     8 => Float32x4,
 ];
 
-/// The device the renderer runs on: the same request as without models,
-/// plus every block-compression family the adapter can sample.
-pub async fn request_device(adapter: &wgpu::Adapter, timestamps: bool) -> Result<(wgpu::Device, wgpu::Queue), String> {
-    let mut features = if timestamps { wgpu::Features::TIMESTAMP_QUERY } else { wgpu::Features::empty() };
-    features |= adapter.features()
-        & (wgpu::Features::TEXTURE_COMPRESSION_ASTC | wgpu::Features::TEXTURE_COMPRESSION_BC | wgpu::Features::TEXTURE_COMPRESSION_ETC2);
-    adapter
-        .request_device(&wgpu::DeviceDescriptor {
-            label: Some("evani"),
-            required_features: features,
-            required_limits: adapter.limits(),
-            experimental_features: Default::default(),
-            memory_hints: wgpu::MemoryHints::Performance,
-            trace: Default::default(),
-        })
-        .await
-        .map_err(|e| format!("device: {e}"))
-}
-
 /// The material group (group 1 of model.wgsl): uniform, base, normal and
 /// emissive maps, sampler. Layouts with the same entries are
 /// interchangeable, so the pipeline and the bind groups each make one.
@@ -550,7 +531,7 @@ impl ModelGpu {
             let tier = world.res::<Tiers>().active().id.clone();
             models.sync_tier(&tier);
             let boot = models.stream.boot_plan(&tier);
-            self.fetch_group(boot, false);
+            boot_mark::first(boot.len() as u32); self.fetch_group(boot, false);
             let states = models.states();
             let later = models.stream.later_plan(&tier, &states);
             self.fetch_group(later, true); #[cfg(feature = "level-groups")] self.fetch_group(models.stream.take_level_prefetch(&tier, self.dev_tex), true);
@@ -576,8 +557,14 @@ impl ModelGpu {
                 Msg::Boot(r) => {
                     if let Err(e) = r {
                         world.res_mut::<ErrorLog>().error(format!("boot file: {e}"));
+                        // A file the game needs to start did not arrive, even after its retry: say why
+                        // (a live build only logs it: a model being reworked must not block the page).
+                        #[cfg(not(feature = "capture"))]
+                        let why = evani_core::stop::Download::from_error(&e);
+                        #[cfg(not(feature = "capture"))]
+                        evani_core::stop::show(&evani_core::stop::Why::Download(why).stop(format!("{e} · tried twice")));
                     }
-                    models.stream.boot_left = models.stream.boot_left.saturating_sub(1);
+                    models.stream.boot_left = models.stream.boot_left.saturating_sub(1); boot_mark::left(models.stream.boot_left);
                 }
                 Msg::Glb(id, Ok(b)) => self.reads.push(id, b),
                 Msg::Glb(id, Err(e)) => {
@@ -1119,5 +1106,39 @@ impl ModelGpu {
     pub(super) fn settling(&self, models: &Models) -> bool {
         let drawn = |mi: usize| models.draws.iter().any(|d| d.model.0 as usize == mi);
         !self.reads.is_empty() || !self.loading.is_empty() || self.ready.iter().enumerate().any(|(mi, g)| g.as_ref().is_some_and(|g| g.next.is_some() || !g.shown) && drawn(mi))
+    }
+}
+
+// Appended (standard-loader, 2026-11-18; no shipped line moves): the boot
+// group's progress on the page, `<html data-evani-boot="done/total">`, which
+// the standard Evani loader's bar follows and the smooth start waits for
+// (README "Loading screen"). Written when the group is first planned for the
+// settled tier (`0/0`: no boot files) and as each file arrives.
+mod boot_mark {
+    use std::cell::Cell;
+
+    thread_local! {
+        static TOTAL: Cell<Option<u32>> = const { Cell::new(None) };
+    }
+
+    fn write(done: u32, total: u32) {
+        if let Some(el) = web_sys::window().and_then(|w| w.document()).and_then(|d| d.document_element()) {
+            let _ = el.set_attribute("data-evani-boot", &format!("{done}/{total}"));
+        }
+    }
+
+    /// The boot group was planned (only the first call counts).
+    pub(super) fn first(total: u32) {
+        if TOTAL.with(Cell::get).is_none() {
+            TOTAL.with(|t| t.set(Some(total)));
+            write(0, total);
+        }
+    }
+
+    /// Boot files still downloading.
+    pub(super) fn left(left: u32) {
+        if let Some(total) = TOTAL.with(Cell::get) {
+            write(total.saturating_sub(left), total);
+        }
     }
 }

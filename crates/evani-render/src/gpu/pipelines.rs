@@ -132,7 +132,7 @@ struct Batch {
     body: String,
     requested_ms: f64,
     expected: usize,
-    built: Vec<(Key, wgpu::RenderPipeline)>,
+    built: Vec<(Key, wgpu::RenderPipeline, Spliced)>,
     failed: bool,
     messages: Vec<SlotMessage>,
 }
@@ -759,7 +759,7 @@ impl Pipelines {
                                 Self::label(o.key, &fx)
                             ));
                         }
-                        self.install(o.key, o.pipeline);
+                        self.install(o.key, o.pipeline); if !fallback { self.rebuild_if_stale(o.key, &o.spliced, &fx, &world.res::<ShaderSlots>()); }
                         continue;
                     }
                     let label = Self::label(o.key, &fx);
@@ -780,7 +780,7 @@ impl Pipelines {
                         b.failed = true;
                     }
                     o.slot_messages(Some(b.slot), &mut b.messages);
-                    b.built.push((o.key, o.pipeline));
+                    b.built.push((o.key, o.pipeline, o.spliced));
                     if b.built.len() < b.expected {
                         continue;
                     }
@@ -802,9 +802,9 @@ impl Pipelines {
         let result = match set {
             Some(Ok(_)) => {
                 let mut names = Vec::with_capacity(b.built.len());
-                for (k, p) in b.built {
+                for (k, p, sp) in b.built {
                     names.push(Self::label(k, fx));
-                    self.install(k, p);
+                    self.install(k, p); self.rebuild_if_stale(k, &sp, fx, &world.res::<ShaderSlots>());
                 }
                 world
                     .res_mut::<ErrorLog>()
@@ -1254,5 +1254,41 @@ impl Pipelines {
         let see = evani_material_recipes::split::OPAQUE;
         let _ = self.material(see, ms, code, kind);
         self.material_ready(see, ms, code, kind) || !split::has_text(Key::ModelSplit(see, ms, code, kind))
+    }
+}
+
+/// A build that lands after its slot bodies changed is built again
+/// (2026-11-15, the commons render app: the grey sweep's floor drawn without
+/// the studio haze in most runs of one set-up, though every flag was idle).
+impl Pipelines {
+    /// `key` was just installed from `built`. When a slot body changed after
+    /// it was spliced (the look writes a body while the build is in flight:
+    /// the slot request takes it at once for a pipeline not installed yet, so
+    /// nothing else rebuilds it; or another slot's batch lands first), build
+    /// it again from the bodies in force. It draws as built meanwhile and
+    /// counts as building, so `readyToShoot` waits for the rebuild. A stand-in
+    /// whose full pipeline is in is not drawn again; a material pipeline not
+    /// drawn lately is dropped and built from the new bodies when next drawn
+    /// (as a live edit does, `with_split_keys`).
+    fn rebuild_if_stale(&mut self, key: Key, built: &Spliced, fx: &PostEffects, slots: &ShaderSlots) {
+        #[cfg(feature = "hooks")]
+        let note = |stale: bool| super::hooks::note_stale(&Self::label(key, fx), stale);
+        #[cfg(not(feature = "hooks"))]
+        let note = |_: bool| {};
+        let Some(sp) = splice::rebuild_for(built, Self::splice_key(key, fx, slots, Bodies::Current)) else {
+            return note(false);
+        };
+        if key.full() != key && self.installed(key.full()) {
+            return note(false);
+        }
+        #[cfg(feature = "material-split")]
+        if matches!(key, Key::ModelSplit(..)) && !self.q.drawn_lately(key) {
+            self.split.retain(|e| e.0 != key);
+            self.split_asked.borrow_mut().retain(|k| *k != key);
+            return note(false);
+        }
+        note(true);
+        self.q.want(key);
+        self.q.push(queue::Job { key, purpose: Purpose::Initial { fallback: false }, spliced: sp, current: true });
     }
 }

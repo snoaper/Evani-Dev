@@ -234,6 +234,10 @@ pub fn draw(world: &mut World) {
         set(&mut reg, "procedural.terrain.mountains.focus_z", ParamValue::F32(g.stand[2]));
         set(&mut reg, "procedural.terrain.mountains.focus_radius", ParamValue::F32(FOCUS_RADIUS));
         set(&mut reg, "procedural.terrain.mountains.horizon", ParamValue::F32(HORIZON));
+        // The column 19 drawing, with its own cover and trees (the asset is
+        // drawn from its blocks by default since column 119; the `mountains`
+        // scene shows that).
+        set(&mut reg, "procedural.terrain.mountains.blocks", ParamValue::F32(0.0));
         set(&mut reg, "aq.enabled", ParamValue::Bool(false));
         // Outdoors: the sun from the camera's left a little behind it,
         // mid-morning, warm white; the sky's blue as the ambient and its

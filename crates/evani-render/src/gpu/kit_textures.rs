@@ -56,25 +56,6 @@ pub fn set_settled(on: bool) {
     SETTLED.set(on);
 }
 
-/// The device: the plain request plus every block-compression family the
-/// adapter can sample (the same request as with `models`).
-#[cfg(not(feature = "models"))]
-pub async fn request_device(adapter: &wgpu::Adapter, timestamps: bool) -> Result<(wgpu::Device, wgpu::Queue), String> {
-    let mut features = if timestamps { wgpu::Features::TIMESTAMP_QUERY } else { wgpu::Features::empty() };
-    features |= adapter.features() & (wgpu::Features::TEXTURE_COMPRESSION_ASTC | wgpu::Features::TEXTURE_COMPRESSION_BC | wgpu::Features::TEXTURE_COMPRESSION_ETC2);
-    adapter
-        .request_device(&wgpu::DeviceDescriptor {
-            label: Some("evani"),
-            required_features: features,
-            required_limits: adapter.limits(),
-            experimental_features: Default::default(),
-            memory_hints: wgpu::MemoryHints::Performance,
-            trace: Default::default(),
-        })
-        .await
-        .map_err(|e| format!("device: {e}"))
-}
-
 /// The kit group layout with the texture bindings (15 to 23).
 pub fn layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
     let e = |binding, ty| wgpu::BindGroupLayoutEntry { binding, visibility: wgpu::ShaderStages::FRAGMENT, ty, count: None };

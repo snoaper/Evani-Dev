@@ -86,7 +86,7 @@ fn the_uniform_words_match_the_wgsl_layout() {
 #[test]
 fn every_param_is_a_material_grass_name_and_registers_once() {
     let names = params::names();
-    assert_eq!(names.len(), 27 + 4 * params::k::COUNT);
+    assert_eq!(names.len(), 29 + 4 * params::k::COUNT);
     for n in &names {
         assert!(n.starts_with("material.grass."), "{n}");
         assert!(evani_core::params::is_valid_param_name(n), "{n}");
@@ -198,6 +198,34 @@ fn the_plan_thins_with_distance_keeps_the_budget_and_repeats() {
     let lawn = [PatchPlan { reach: plan::reach(0.085), ..patches[0] }];
     let st5 = plan::plan_jobs(&lawn, cam.eye, Some(&pl), &cfg, cfg.max_dist, &mut all);
     assert!(st5.tiles * 3 < st.tiles);
+}
+
+/// `material.grass.fill`: the buckets are thinned by the blades in view, so
+/// the near grass keeps more of its density than by whole tiles; at 0 the
+/// plan is the plain one.
+#[test]
+fn fill_plans_each_bucket_by_the_blades_in_view() {
+    let cfg = plan::tier(3).scaled(0.445, 0.4);
+    let cam = CameraPose { eye: [0.0, 1.7, 0.0], target: [0.0, -6.75, -99.6], up: [0.0, 1.0, 0.0], fov_y_deg: 36.0 };
+    let vp = evani_render::shaders::view_proj(&cam, 16.0 / 9.0);
+    let pl = plan::planes(&vp);
+    let patches = [PatchPlan { patch: Patch::new(Kind::Lawn, [-1500.0, -1500.0], [1500.0, 1500.0]), density: 2400.0, max_height: 0.21, reach: 1.0 }];
+    let (mut plain, mut same, mut jobs) = (Vec::new(), Vec::new(), Vec::new());
+    let st0 = plan::plan_jobs(&patches, cam.eye, Some(&pl), &cfg, cfg.max_dist * 0.6, &mut plain);
+    let st1 = plan::plan_jobs_with(&patches, cam.eye, Some(&pl), &cfg, cfg.max_dist * 0.6, 0.0, &mut same);
+    assert_eq!((st0, &plain), (st1, &same), "fill 0 is the plain plan");
+    let st = plan::plan_jobs_with(&patches, cam.eye, Some(&pl), &cfg, cfg.max_dist * 0.6, 0.9, &mut jobs);
+    assert!(st.scales[0] > st0.scales[0] * 1.5 && st.scales[0] <= 1.0, "{:?} against {:?}", st.scales, st0.scales);
+    assert!(st.candidates <= cfg.budget * 3 + st.tiles && st.jobs as usize == jobs.len());
+    // The near bucket's blades in view, at its scale, fit its cap: the
+    // field of view's sector from the screen's foot (4 m) to the bucket's end.
+    let lod0 = cfg.lod0 * 0.6;
+    let in_view = 2400.0 * (60.0f32.to_radians() * 0.5) * (lod0 * lod0 - 16.0);
+    assert!(in_view * st.scales[0] <= cfg.caps[0] as f32, "{} blades at {:?}", in_view, st.scales);
+    // Without a view to cull by there is nothing to count: the plain plan.
+    let st2 = plan::plan_jobs_with(&patches, cam.eye, None, &cfg, cfg.max_dist * 0.6, 0.9, &mut jobs);
+    let st3 = plan::plan_jobs(&patches, cam.eye, None, &cfg, cfg.max_dist * 0.6, &mut same);
+    assert_eq!(st2, st3);
 }
 
 #[test]
@@ -333,4 +361,35 @@ fn the_trample_window_stays_in_front_of_the_camera_when_the_walker_leaves() {
     // In front of the eye: the window's middle is between the eye and the target.
     let mid_z = (first[1] + sh.cfg.trample_n as f32 / 2.0) * sh.cfg.trample_cell;
     assert!(mid_z > 0.0 && mid_z < 8.0, "{mid_z}");
+}
+
+/// The overlay's grass line says what is laid and what this view draws:
+/// no patch, patches with blades in reach, and patches the camera is too
+/// far from (the `grass` pass then makes nothing: 0.00 is the truth).
+#[test]
+fn the_status_line_says_what_is_laid_and_in_reach() {
+    let mut s = String::new();
+    status_line(&mut s, 2, 0, &PlanStats::default());
+    assert_eq!(s, "medium · no grass laid");
+    s.clear();
+    let near = PlanStats { tiles: 12, jobs: 30, candidates: 48_000, ..PlanStats::default() };
+    status_line(&mut s, 3, 1, &near);
+    assert_eq!(s, "high · 1 patch · 12 tiles · 48000 blades");
+    s.clear();
+    status_line(&mut s, 3, 2, &PlanStats::default());
+    assert_eq!(s, "high · 2 patches · 0 tiles · 0 blades (none in reach of the camera)");
+}
+
+/// The module's own status is that line, from its field: a patch laid with
+/// no plan yet reads as none in reach.
+#[test]
+fn the_module_status_reads_its_field() {
+    let m = GrassModule::new();
+    let mut s = String::new();
+    m.status(&evani_core::ecs::World::new(), &mut s);
+    assert!(s.ends_with("· no grass laid"), "{s}");
+    assert!(m.grass().add_patch(Patch::new(Kind::Lawn, [-4.0, -4.0], [4.0, 4.0])).is_some());
+    s.clear();
+    m.status(&evani_core::ecs::World::new(), &mut s);
+    assert!(s.ends_with("· 1 patch · 0 tiles · 0 blades (none in reach of the camera)"), "{s}");
 }

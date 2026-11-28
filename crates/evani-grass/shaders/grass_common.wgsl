@@ -25,8 +25,37 @@ struct Kind {
     // how fine the sward is (thin pointed blades that twist, over matted
     // fine undergrowth; 0: the plain blade and ground), patches of deeper
     // green, olive and straw (0: an even colour), how much lighter and paler
-    // it turns seen at a low angle (0: none), unused
+    // it turns seen at a low angle (0: none), how far a blade takes its
+    // colour from the ground under it (0: its own root and tip colours)
     look: vec4<f32>,
+    // the sward's patches, the same grass in other conditions: how much they
+    // differ in lightness, in saturation and in hue (0: an even sward), and
+    // how much one clump of blades differs from the next
+    tone: vec4<f32>,
+    // a blade's tip against the ground's colour (lighter by this share,
+    // under `look.w`), the share of bleached tips against the dryness's own
+    // (1: as before), the light a leaf lets through against the field's
+    // translucency (1: the field's), how far a blade's normal turns to the
+    // ground's (0: its own)
+    leaf: vec4<f32>,
+    // a weed's leaf colour against the tip colour, how dark a blade is at
+    // its foot (0: the field's occlusion alone)
+    weed: vec4<f32>,
+    // how uneven the sward's height and lean are (0: as before), the share
+    // of weeds that are tall plants, where a blade begins to fade into the
+    // ground (share of its reach), how far the far sward's detail softens
+    grow: vec4<f32>,
+    // how much paler the sward turns under its sheen, how deep the shade in
+    // a tuft's lee and beside a weed is (1: as the sun gives it), how far a
+    // fine sward's tillers leave the even fan (0: even fans), how deep its
+    // leaves stand in each other's shade (0: as before)
+    far: vec4<f32>,
+    // how low the weeds lie in the sward (0: standing leaves), how far the
+    // sward overgrows its bare openings (0: a clean edge), how far the weeds
+    // grow as plants (bigger crowns of overlapping leaves; 0: small
+    // rosettes), how mixed a fine sward is (thin leaves, stems and dead
+    // patches among the broad leaves; 0: as before)
+    edge: vec4<f32>,
 };
 
 struct Patch {
@@ -35,8 +64,12 @@ struct Patch {
     // ground height, edge feather (m), kind index, density scale
     info: vec4<f32>,
     // height grid: first word in `ground`, samples a side (0: flat),
-    // its top over the ground height, unused
+    // its top over the ground height; the voxel style's edge light (0: off)
     hf: vec4<f32>,
+    // the voxel style's columns: how even their heights are (0: as before),
+    // how much lighter and yellower the higher ones are and darker the lower
+    // (0: off), between world heights lo and hi (m)
+    vox: vec4<f32>,
 };
 
 struct Sim {
@@ -58,7 +91,8 @@ struct Sim {
     trample: vec4<f32>,
     // last frame's origin cell x, z, relax factor this frame, unused
     trample2: vec4<f32>,
-    // stamps, unused, frustum culling on (1), unused
+    // stamps, the voxel grid's edge (m; 0: plain blades), frustum culling
+    // on (1), unused
     stamps_n: vec4<f32>,
     // bucket capacities (near, middle, far), jobs this frame
     caps: vec4<u32>,
@@ -181,6 +215,45 @@ fn mottled(c: vec3<f32>, dryc: vec3<f32>, m: vec3<f32>, k: f32) -> vec3<f32> {
     var o = c * mix(vec3<f32>(1.0), mix(vec3<f32>(1.13, 1.05, 0.86), vec3<f32>(0.86, 0.96, 1.04), smoothstep(0.25, 0.75, m.x)), k);
     o = mix(o, o * vec3<f32>(0.6, 0.72, 0.64), m.y * k * 0.75);
     return mix(o, dryc * 0.85, m.z * k * 0.2);
+}
+
+// The same grass in other conditions across a sward (a kind's `tone`): x
+// lighter or darker, y lusher or more faded, z a little yellower or bluer
+// (each about -1..1, mostly near 0), in patches of five sizes, a stride to a
+// few hundred metres across (the broad ones fainter). `px` is the ground one pixel covers (m, the
+// longer way; 0 for a blade): a size of patch fades to its mean before it is
+// finer than the pixels. The blades (compute) and the carpet (draw) read the
+// same field, so they agree.
+fn vary(xz: vec2<f32>, px: f32) -> vec3<f32> {
+    var v = vec3<f32>(0.0);
+    var f = 0.45;
+    for (var o = 0; o < 5; o += 1) {
+        let see = (1.0 - smoothstep(0.35, 1.2, px * f)) * (0.95 - 0.1 * f32(o));
+        if (see > 0.002) {
+            let q = xz * f + vec2<f32>(f32(o) * 31.7 + 3.0, f32(o) * 12.9 + 57.0);
+            v.x += (vnoise(q) - 0.5) * see;
+            if ((o & 1) == 0) {
+                v.y += (vnoise(q.yx + vec2<f32>(23.0, 61.0)) - 0.5) * see * 1.3;
+            } else {
+                v.z += (vnoise(q.yx + vec2<f32>(23.0, 61.0)) - 0.5) * see * 1.6;
+            }
+        }
+        f *= 0.3;
+    }
+    return v;
+}
+
+// A sward colour `c` in those conditions (`v` from [`vary`], `t` the kind's
+// `tone`): lightness and saturation, and a small turn of hue.
+fn toned(c: vec3<f32>, v: vec3<f32>, t: vec4<f32>) -> vec3<f32> {
+    let l = dot(c, vec3<f32>(0.2126, 0.7152, 0.0722));
+    let h = 0.3 * t.z * v.z;
+    return mix(vec3<f32>(l), c, 1.0 + 0.7 * t.y * v.y) * vec3<f32>(1.0 + h, 1.0, 1.0 - h) * (1.0 + 0.7 * t.x * v.x);
+}
+
+// One clump of blades against the next (a hand's breadth; -0.5..0.5).
+fn clumpy(xz: vec2<f32>) -> f32 {
+    return vnoise(xz * 4.7 + vec2<f32>(9.0, 4.0)) - 0.5;
 }
 
 // ---- a fine sward's ground plan (a kind's `fine`) ---------------------------
@@ -313,6 +386,15 @@ fn tuft_height(p: f32, k: f32) -> f32 {
     return mix(1.0, 0.7 + 1.45 * p, k);
 }
 
+// Patches of dead, matted growth in a fine sward (a kind's `mixed`): 0 in
+// the living sward .. 1 in a patch's heart. Patches a hand to a stride
+// across, irregular, some run together; most of the field is free of them.
+// The blades (compute) and the carpet (draw) read the same field.
+fn dead_at(xz: vec2<f32>) -> f32 {
+    let q = bent(xz * 0.7);
+    return smoothstep(0.66, 0.8, vnoise(q * 1.9 + vec2<f32>(77.0, 31.0)) * 0.6 + vnoise(q * 5.1 + vec2<f32>(13.0, 59.0)) * 0.4);
+}
+
 // A fine sward lies in sprays: the blades of a hand's breadth of ground
 // lean one way (a unit vector on the ground), the next spray another.
 fn spray_dir(xz: vec2<f32>) -> vec2<f32> {
@@ -342,7 +424,9 @@ const WEED_CELL: f32 = 0.55;
 
 // The rosette of plot `q`, if it carries one: the offset from `xz` to its
 // heart (xy, m), its radius (z, m; 0: none) and its own random number (w).
-fn weed_cell(q: vec2<i32>, xz: vec2<f32>, share: f32) -> vec4<f32> {
+// `pl` is the kind's `plants`: crowns a hand to a stride across (the big
+// ones run into their neighbours), in place of small rosettes.
+fn weed_cell(q: vec2<i32>, xz: vec2<f32>, share: f32, pl: f32) -> vec4<f32> {
     let h = hash_u((u32(q.x) * 22695477u) ^ hash_u(u32(q.y) + 40503u));
     // (Its cluster: a block of 4 x 4 plots, most blocks nearly empty, a few
     // crowded.)
@@ -355,16 +439,16 @@ fn weed_cell(q: vec2<i32>, xz: vec2<f32>, share: f32) -> vec4<f32> {
     let h4 = hash_u(h3);
     let o = (vec2<f32>(q) + vec2<f32>(unit_f(h2), unit_f(h3))) * WEED_CELL - xz;
     let ru = unit_f(h4);
-    return vec4<f32>(o, 0.07 + 0.26 * ru * ru, unit_f(hash_u(h4)));
+    return vec4<f32>(o, mix(0.065 + 0.2 * ru * sqrt(ru), 0.085 + 0.3 * ru * sqrt(ru), pl), unit_f(hash_u(h4)));
 }
 
-fn weed_at(xz: vec2<f32>, share: f32) -> vec4<f32> {
+fn weed_at(xz: vec2<f32>, share: f32, pl: f32) -> vec4<f32> {
     let c = vec2<i32>(floor(xz / WEED_CELL));
     var best = vec4<f32>(0.0);
     var bd = 1e9;
     for (var j = -1; j <= 1; j += 1) {
         for (var i = -1; i <= 1; i += 1) {
-            let wc = weed_cell(c + vec2<i32>(i, j), xz, share);
+            let wc = weed_cell(c + vec2<i32>(i, j), xz, share, pl);
             let d = length(wc.xy);
             if (d < wc.z && d < bd) {
                 bd = d;

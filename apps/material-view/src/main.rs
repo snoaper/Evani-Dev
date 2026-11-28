@@ -18,6 +18,7 @@ mod panel;
 #[cfg(feature = "material-catalogue")]
 mod masks;
 mod scenes;
+mod start;
 #[cfg(feature = "material-styles")]
 mod shapes;
 #[cfg(feature = "material-studio")]

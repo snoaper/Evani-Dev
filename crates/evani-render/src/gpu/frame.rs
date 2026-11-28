@@ -798,6 +798,30 @@ impl Gpu {
         }
         #[cfg(feature = "hooks")]
         super::hooks::note_busy(self.pipes.in_flight() || world.res::<evani_core::slots::SlotRebuilds>().has_pending());
+        // Ready to shoot (shot_ready.rs): what this frame draws with.
+        #[cfg(feature = "hooks")]
+        {
+            let (app, mut notes) = world.try_res_mut::<crate::shot_ready::ShotHold>().map(|mut h| h.take()).unwrap_or_default();
+            let quality_revision = world.try_res::<QualityState>().map_or(0, |q| {
+                notes.push(("quality", format!("scale {:.2}; paused [{}]", q.scale, q.shed.join(","))));
+                q.revision()
+            });
+            #[cfg(feature = "models")]
+            let models_loading = world.try_res::<crate::model::Models>().is_some_and(|m| m.files_loading());
+            #[cfg(not(feature = "models"))]
+            let models_loading = false;
+            let facts = super::hooks::Facts {
+                pipelines: self.pipes.in_flight(),
+                slot_rebuilds: world.res::<evani_core::slots::SlotRebuilds>().has_pending(),
+                stand_in: self.pipes.stand_in_shown(),
+                models_loading,
+                params_pending: world.try_res::<crate::param_hooks::ParamSets>().is_some_and(|s| !s.0.is_empty()),
+                param_revision: world.res::<evani_core::params::ParamRegistry>().revision(),
+                quality_revision,
+                app,
+            };
+            super::hooks::note_drawn(facts, notes);
+        }
         self.timer.collect(&mut world.res_mut::<RenderStats>()); #[cfg(feature = "swatches")] self.swatch_poll(world);
         #[cfg(feature = "capture")]
         self.readbacks.poll(world);

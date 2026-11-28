@@ -137,7 +137,18 @@ fn rc_ice_pb(b: RecBlock, w: vec3<f32>, kb: vec4<f32>, sizes: u32) -> RcIcePb {
     var lo = 0.0;
     for (var k = 0u; k < sizes; k = k + 1u) {
         let nz = rc_ice_nd(p, b.seed + 11u + k);
-        o = o + (a * kv[k]) * vec4<f32>(nz.x - 0.5, nz.yzw * m);
+        var v = vec4<f32>(nz.x - 0.5, nz.yzw * m);
+        if (k == 0u) {
+            // Round 5: the largest size is airy clusters: where the noise
+            // is lowest it falls twice as steeply, so the gaps between
+            // clusters are shallow pockets apart from one another (never a
+            // network of creases, which read as crazed plaster; deeper ones
+            // read as grey specks of dirt), the tops broad.
+            let t = -.14 - v.x;
+            let e = sqrt(t * t + .0016);
+            v = vec4<f32>(v.x - .5 * (e + t), (1. + .5 * (t / e + 1.)) * v.yzw);
+        }
+        o = o + (a * kv[k]) * v;
         if (k == 1u) {
             lo = o.x;
         }
@@ -160,9 +171,10 @@ fn rc_ice_c(w: vec3<f32>, seed: u32) -> vec4<f32> {
     return vec4<f32>(r, 1.0 - smoothstep(0.2, 0.48, length(w - c - vec3<f32>(0.5) - r * 0.4)));
 }
 
-// Fresh powder (round 3): loose clumps of every size from 5 mm down to half
-// a millimetre (the crack scale is the lumps per metre; a clump is round on
-// top, the gaps between clumps are small cool pockets, never an outline),
+// Fresh powder (rounds 3 and 5): loose clumps of every size from 5 mm down to
+// half a millimetre (the crack scale is the lumps per metre; a clump is round
+// on top, the gaps between clumps are small cool pockets, never an outline;
+// the largest size is airy clusters with shallow cool pockets between),
 // a slight relief with its own shade towards a low light, and a crisp grain of
 // crystals of two sizes under a millimetre, each with its own tilt: it turns
 // the light a little, and where its mirror direction comes near the view it
@@ -213,9 +225,10 @@ fn rc_ice_p(b: RecBlock, f: MatFrame, i: MatIn, q: u32) -> MatOut {
     let pore = (1.0 - smoothstep(-0.13, -0.03, fine)) * (1.0 - 0.5 * smoothstep(0.4, 0.7, s));
     let away = 1.0 - smoothstep(-0.25, 0.45, dot(n, l));
     let cool = clamp(0.7 * pore + 0.5 * shade + 0.8 * away + 0.3 * (1.0 - smoothstep(0.2, 0.5, s)), 0.0, 1.0);
-    var col = mix(b.col_a, b.col_b, 0.27 * cool);
+    var col = mix(b.col_a, b.col_b, 0.4 * cool);
     col = mix(col, b.col_c, 0.5 * smoothstep(0.5, 0.9, s));
-    col = col * (1.0 - 0.03 * pore) * (1.0 - 0.06 * shade) * (0.985 + 0.03 * smoothstep(0.25, 0.75, s)) * (1.0 + 0.09 * (ga.w + 0.6 * gb.w));
+    // Round 5: a cluster's crease sits a little deeper in its own shade.
+    col = col * (1.0 - 0.03 * pore) * (1.0 - 0.07 * shade) * (0.965 + 0.05 * smoothstep(0.2, 0.75, s)) * (1.0 + 0.09 * (ga.w + 0.6 * gb.w));
     var o = rc_out(i, col, 0.9, 0.0);
     o.n = n;
     o.occ = i.occ * (1.0 - 0.12 * pore);

@@ -365,6 +365,13 @@ impl Pipelines {
         }
     }
 
+    /// A stand-in pipeline drew in the last frame (the page's
+    /// `data-evani-stand-in`): its full pipeline is still building.
+    #[cfg(feature = "hooks")]
+    pub fn stand_in_shown(&self) -> bool {
+        self.q.shown.get().is_some_and(|s| s.1)
+    }
+
     /// Whether the 4x model pipelines a 4x forward pass would draw with are
     /// ready (full or stand-in), for the models drawn so far. Asks for them.
     #[cfg_attr(not(feature = "forward"), allow(dead_code))] pub fn ms_models_ready(&self) -> bool {

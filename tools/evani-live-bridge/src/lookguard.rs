@@ -366,7 +366,7 @@ impl LookGuard {
 
     fn waiting(&self, p: &Pending) -> Value {
         let approvals = self.status();
-        let mut message = "Waiting for Chris to approve it in Evani.App; nothing changes until then.".to_string();
+        let mut message = "Waiting for the project owner to approve it (in Evani.App); nothing changes until then.".to_string();
         if approvals["approvals"] == "disabled" {
             message = format!(
                 "Recorded, but approvals are off ({}), so it can't be approved in this session.",
@@ -393,7 +393,7 @@ impl LookGuard {
                 self.audit("approve_refused", json!({ "code": "forbidden", "origin": source, "via": c }));
                 Err(fail(
                     "forbidden",
-                    "Only Chris approves look limits and flagged bakes, in Evani.App. Propose the change and wait for him.",
+                    "Only the project owner approves look limits and flagged bakes (in Evani.App). Propose the change and wait for them.",
                 ))
             }
             other => Err(fail("unknown_command", format!("unknown command {other}"))),
@@ -440,7 +440,7 @@ impl LookGuard {
         let Some(g) = self.load_guard(&look)? else {
             return Err(fail(
                 "no_limits",
-                format!("{look} has no look limits yet. Propose a baseline with look_baseline_propose; Chris approves it in Evani.App."),
+                format!("{look} has no look limits yet. Propose a baseline with look_baseline_propose; the project owner approves it (in Evani.App)."),
             ));
         };
         let verdict = self.verify(&look).await;
@@ -470,7 +470,7 @@ impl LookGuard {
     fn cmd_limits_propose(&self, hub: &Hub, source: &str, params: &Value, note: &str) -> Result<Value, Fail> {
         let look = self.look_of(params)?;
         if note.trim().is_empty() {
-            return Err(fail("bad_request", "A limits proposal needs a note saying why (Chris sees it)."));
+            return Err(fail("bad_request", "A limits proposal needs a note saying why (the project owner sees it)."));
         }
         let Some(g) = self.load_guard(&look)? else {
             return Err(fail(
@@ -520,7 +520,7 @@ impl LookGuard {
     async fn cmd_baseline_propose(&self, hub: &Hub, source: &str, params: &Value, note: &str) -> Result<Value, Fail> {
         let look = self.look_of(params)?;
         if note.trim().is_empty() {
-            return Err(fail("bad_request", "A baseline proposal needs a note saying why (Chris sees it)."));
+            return Err(fail("bad_request", "A baseline proposal needs a note saying why (the project owner sees it)."));
         }
         let old = self.load_guard(&look)?;
         let moments = match params.get("moments").filter(|v| !v.is_null()) {
@@ -615,7 +615,7 @@ impl LookGuard {
                 return Err(Fail {
                     code: "look_unapproved".into(),
                     message: format!(
-                        "{look} has no approved look limits yet, so this bake can't be checked. Propose a baseline with look_baseline_propose and have Chris approve it in Evani.App, then bake."
+                        "{look} has no approved look limits yet, so this bake can't be checked. Propose a baseline with look_baseline_propose and have the project owner approve it (in Evani.App), then bake."
                     ),
                     data: Some(json!({ "look": look, "reason": "unguarded" })),
                 });
@@ -686,7 +686,7 @@ impl LookGuard {
         );
         let approvals = self.status();
         let mut message = format!(
-            "The look check flagged {} on {look}: {}. Chris must approve this bake in Evani.App; then run the same bake again within 5 minutes.",
+            "The look check flagged {} on {look}: {}. The project owner must approve this bake (in Evani.App); then run the same bake again within 5 minutes.",
             if sentences.len() == 1 { "1 thing".to_string() } else { format!("{} things", sentences.len()) },
             sentences.join("; ")
         );
@@ -729,13 +729,13 @@ impl LookGuard {
         if let Some(cm) = out["result"]["changes_md"].as_str() {
             let line = match pass.check {
                 "approved" => format!(
-                    "\nLook check flagged this bake; Chris approved it (approval {}, limits {}…, key {}).\n",
+                    "\nLook check flagged this bake; the project owner approved it (approval {}, limits {}…, key {}).\n",
                     pass.approval_id.as_deref().unwrap_or("?"),
                     &pass.v.hash[..12],
                     pass.v.key_id
                 ),
                 _ => format!(
-                    "\nLook check passed against Chris's approved limits {}… (seq {}, key {}).\n",
+                    "\nLook check passed against the project owner's approved limits {}… (seq {}, key {}).\n",
                     &pass.v.hash[..12],
                     pass.v.seq,
                     pass.v.key_id
