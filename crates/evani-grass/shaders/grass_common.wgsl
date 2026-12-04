@@ -64,12 +64,8 @@ struct Patch {
     // ground height, edge feather (m), kind index, density scale
     info: vec4<f32>,
     // height grid: first word in `ground`, samples a side (0: flat),
-    // its top over the ground height; the voxel style's edge light (0: off)
+    // its top over the ground height, unused
     hf: vec4<f32>,
-    // the voxel style's columns: how even their heights are (0: as before),
-    // how much lighter and yellower the higher ones are and darker the lower
-    // (0: off), between world heights lo and hi (m)
-    vox: vec4<f32>,
 };
 
 struct Sim {

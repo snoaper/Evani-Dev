@@ -41,7 +41,7 @@ pub const SCALE_RANGE: (f64, f64) = (0.01, 100.0);
 const LOCK_STALE_S: u64 = 3 * 3600;
 
 pub fn usage() -> &'static str {
-    "  cargo xtask commons scene styles --json   (every style a scene may be made in, with its blocks here; or the scene's own: custom_style)\n  cargo xtask commons scene blocks [--style s] [--no-params] --json   (every block a scene may use, with its settings)\n  cargo xtask commons scene new --out <file> [--from <Evani scene key>] [--name \"<words>\"] [--id <id>] [--style s|custom-<id> | --custom-style '{\"id\",\"name\",\"description\",\"references\"}'] [--reference <picture>]... [--reference-source \"owner upload\"] [--time dawn|morning|noon|afternoon|dusk|night] [--force] --json\n  cargo xtask commons scene check <file> [--own <own-items.json>] --json\n  cargo xtask commons scene needs <file> [--own <own-items.json>] --json   (blocks it needs that don't exist yet, bottom-up)\n  cargo xtask commons scene compose <file> [--out <dir>] [--verify] --json   (the free-fly web build; --verify also runs it natively)\n  cargo xtask commons scene edit <file> --op '<json op or list>' [--compose [--out <dir>] [--verify]] --json"
+    "  cargo xtask commons scene styles --json   (every style a scene may be made in, with its blocks here; or the scene's own: custom_style)\n  cargo xtask commons scene blocks [--style s] [--no-params] --json   (every block a scene may use, with its settings)\n  cargo xtask commons scene new --out <file> [--from <Evani scene key>] [--name \"<words>\"] [--id <id>] [--style s|custom-<id> | --custom-style '{\"id\",\"name\",\"description\",\"references\"}'] [--reference <picture>]... [--reference-source \"owner upload\"] [--time dawn|morning|noon|afternoon|dusk|night] [--force] --json\n  cargo xtask commons scene check <file> [--own <own-items.json>] --json\n  cargo xtask commons scene needs <file> [--own <own-items.json>] --json   (blocks it needs that don't exist yet, bottom-up)\n  cargo xtask commons scene compose <file> [--out <dir>] [--verify] --json   (the free-fly web build; --verify also runs it natively)\n  cargo xtask commons scene edit <file> --op '<json op or list>' [--compose [--out <dir>] [--verify]] --json   (ops: add, remove, move, tune, rename, describe, camera, light, ground {on: true|false|null}, style, custom-style, add-reference, remove-reference, set-references)"
 }
 
 /// The catalogue a scene is checked against.
@@ -577,6 +577,9 @@ pub fn problems(def: &Value, cat: &Catalogue, own: &[Value]) -> Vec<Value> {
             }
         }
     }
+    if def.get("ground").is_some_and(|g| !g.is_boolean() && !g.is_null()) {
+        out.push(problem("format", None, "ground must be true or false (the `ground` op sets it; leave it out for the default: on, unless a sea covers it)"));
+    }
     let Some(needs) = def.get("needs").and_then(Value::as_array) else {
         out.push(problem("format", None, "needs must be a list of blocks"));
         return out;
@@ -787,8 +790,22 @@ fn build_order(cat: &Catalogue, own: &[Value], style: &str, key: &str, done: &mu
     }
 }
 
+/// Whether `key` is a not-started block a scene's picture asked for (its
+/// library entry carries `from_scenes`) with no recorded version of its own
+/// in `style`: inside a block that has a recorded version it is listed, not
+/// compiled in, so the recorded version builds and draws as it was recorded
+/// (DECISIONS.md "A part with no recorded version is listed, not drawn").
+pub fn held_part(cat: &Catalogue, key: &str, style: &str) -> bool {
+    let picture_block = cat.asset(key).is_some_and(|(a, _)| a.get("from_scenes").is_some());
+    let style = cat.style(style).map_or(style, |st| st.id.as_str());
+    picture_block && cat.version(key, style).is_none()
+}
+
 /// The library features a scene's build needs: each drawable block with
-/// every block under it (the load plan's own rule, `commons_load::library_plan`).
+/// every block under it (the load plan's own rule, `commons_load::library_plan`),
+/// except, under a block with a recorded version, a [`held_part`] and the
+/// blocks it brings: those are listed by the composer (not compiled into this
+/// build, so not drawn), never drawn as a rough starting shape.
 pub fn features(def: &Value, cat: &Catalogue) -> Vec<String> {
     let style = def.get("style").and_then(Value::as_str).unwrap_or("photoreal");
     let lib = serde_json::to_vec(&cat.library).unwrap_or_default();
@@ -804,8 +821,19 @@ pub fn features(def: &Value, cat: &Catalogue) -> Vec<String> {
             continue;
         }
         let plan = commons_load::library_plan(&src, key, style, None, None);
+        // The walk lists each block once, a parent before its children.
+        let mut held: BTreeSet<&str> = BTreeSet::new();
+        if matches!(state_of(cat, &[], key, style), State::Ready(_)) {
+            for b in plan.get("blocks").and_then(Value::as_array).into_iter().flatten() {
+                let (Some(id), parent) = (b.get("id").and_then(Value::as_str), b.get("parent").and_then(Value::as_str).unwrap_or("")) else { continue };
+                if held.contains(parent) || held_part(cat, id, style) {
+                    held.insert(id);
+                }
+            }
+        }
+        let held_features: BTreeSet<String> = held.iter().map(|id| format!("{LIB_FEATURE}{id}")).collect();
         for f in plan.pointer("/app/features").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str) {
-            if f.starts_with(LIB_FEATURE) {
+            if f.starts_with(LIB_FEATURE) && !held_features.contains(f) {
                 out.insert(f.to_string());
             }
         }
@@ -860,8 +888,12 @@ pub fn run_lines(def: &Value, cat: &Catalogue) -> String {
     {
         out.push(format!("camera {} {} {} {} {} {}", fmt_num(e[0]), fmt_num(e[1]), fmt_num(e[2]), fmt_num(l[0]), fmt_num(l[1]), fmt_num(l[2])));
     }
-    if def.get("ground") == Some(&json!(false)) {
-        out.push("ground 0".into());
+    // The field's floor: as the definition says (the `ground` op), else the
+    // kit's default (on, unless a block it places lays a sea over it).
+    match def.get("ground") {
+        Some(Value::Bool(false)) => out.push("ground 0".into()),
+        Some(Value::Bool(true)) => out.push("ground 1".into()),
+        _ => {}
     }
     out.join("\n") + "\n"
 }
@@ -1022,6 +1054,22 @@ fn apply_extra(d: &mut Value, op: &Value, kind: &str, base: Option<&Path>) -> Re
             }
             words
         }
+        "ground" => {
+            // The field's floor under the scene: on, off, or null for the
+            // default (on, unless a block lays a sea over it: the kit drops
+            // it then, as a sea covers the ground).
+            match op.get("on") {
+                Some(Value::Bool(on)) => {
+                    obj.insert("ground".into(), json!(on));
+                    if *on { "the floor turned on".to_string() } else { "the floor turned off".to_string() }
+                }
+                Some(Value::Null) => {
+                    obj.remove("ground");
+                    "the floor back to its default (on, unless a sea covers it)".to_string()
+                }
+                _ => return Err("op ground needs on: true, false, or null for the default (on, unless a sea covers it)".into()),
+            }
+        }
         _ => return Ok(None),
     }))
 }
@@ -1124,7 +1172,7 @@ pub fn apply_ops_in(def: &Value, ops: &[Value], base: Option<&Path>) -> Result<(
                 d["camera"] = json!({ "eye": op.get("eye").cloned().unwrap_or(Value::Null), "look": op.get("look").cloned().unwrap_or(Value::Null) });
                 changed.push("start camera moved".into());
             }
-            other => return Err(format!("`{other}` is not a scene edit (add, remove, move, tune, rename, describe, camera, light, style, custom-style, add-reference, remove-reference, set-references)")),
+            other => return Err(format!("`{other}` is not a scene edit (add, remove, move, tune, rename, describe, camera, light, ground, style, custom-style, add-reference, remove-reference, set-references)")),
         }
     }
     Ok((d, changed, added))
@@ -1353,12 +1401,32 @@ pub fn compose(root: &Path, def: &Value, cat: &Catalogue, own: &[Value], out: &P
     let left_out: Vec<Value> = report.iter().filter(|b| b["state"] == "missing").map(|b| json!({ "ref": b["ref"], "block": b["block"], "why": b["why"] })).collect();
     let placed: Vec<Value> = report.iter().filter(|b| b["state"] != "missing").map(|b| b["ref"].clone()).collect();
     let verified = if verify { Some(verify_native(root, &feats, &out.join("scene.run")).map_err(|e| Outcome::no("build-failed", e))?) } else { None };
+    // A block an engine module draws that the run handed to nothing (its
+    // module missing, or no hand-over for it in a scene) would show as
+    // nothing at all: refused loudly, never a quiet empty spot.
+    if let Some(words) = verified.as_ref().and_then(undrawn_words) {
+        return Err(Outcome::no("block-not-drawn", words));
+    }
     Ok(json!({
         "scene": def, "dir": site, "index": index, "open": "index.html?mode=free",
         "rebuilt": !fresh, "features": feats, "placed": placed, "left_out": left_out,
         "verify": verified, "seconds": t0.elapsed().as_secs(),
         "serve": "Serve dir as static files on a localhost port of your own (never 8096) and open index.html?mode=free; nothing is uploaded",
     }))
+}
+
+/// The plain words for a native run's `undrawn` blocks (placed, drawn by an
+/// engine module, but handed to nothing, so nothing of them shows), `None`
+/// when every placed block draws.
+pub fn undrawn_words(verified: &Value) -> Option<String> {
+    let list: Vec<String> = verified
+        .get("undrawn")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .map(|u| format!("{} ({}): {}", u["ref"].as_str().unwrap_or("?"), u["block"].as_str().unwrap_or("?"), u["why"].as_str().unwrap_or("its module draws nothing for it")))
+        .collect();
+    (!list.is_empty()).then(|| format!("the scene places blocks an engine module draws, but nothing of them would show: {}", list.join("; ")))
 }
 
 /// Run the scene natively (headless, 60 frames) and read its `evani-scene` line.

@@ -807,7 +807,7 @@ mod tests {
     }
     use super::*;
 
-    /// With the procedural library built in, its 24 categories and all 362
+    /// With the procedural library built in, its 24 categories and all 378
     /// assets are in the list, each asset once, each with its switch.
     #[test]
     fn the_procedural_library_joins_with_every_category_and_asset() {
@@ -815,11 +815,11 @@ mod tests {
         lib.add_library(&evani_procedural_lib::registry());
         assert_eq!(lib.categories.len(), 24);
         let assets: Vec<&str> = lib.ready().filter_map(|i| i.asset.as_deref()).collect();
-        assert_eq!(assets.len(), 362, "every asset is listed");
+        assert_eq!(assets.len(), 378, "every asset is listed");
         let mut once = assets.clone();
         once.sort_unstable();
         once.dedup();
-        assert_eq!(once.len(), 362, "each asset once");
+        assert_eq!(once.len(), 378, "each asset once");
         for it in lib.ready().filter(|i| i.asset.is_some()) {
             assert!(it.on_param.as_deref().is_some_and(|p| p.starts_with("procedural.") && p.ends_with(".on")), "{}: its switch", it.id);
             assert!(lib.categories.iter().any(|(c, _)| *c == it.category), "{}: its category", it.id);

@@ -503,3 +503,129 @@ fn the_render_app_compiles_for_the_web_with_no_block_features() {
         );
     }
 }
+
+/// The `ground` op turns the field's floor on and off, and null puts it back
+/// to the default (on, unless a block lays a sea over it: the kit decides,
+/// so the run lines then say nothing). A ground that isn't true or false is
+/// a broken definition.
+#[test]
+fn the_ground_op_turns_the_floor_on_and_off_and_back_to_its_default() {
+    let c = cat();
+    let d = good();
+    assert!(!run_lines(&d, &c).contains("ground"), "the default leaves it to the kit");
+    let (off, changed, _) = apply_ops(&d, &[json!({ "op": "ground", "on": false })]).unwrap();
+    assert_eq!(changed, vec!["the floor turned off"]);
+    assert_eq!(off["ground"], json!(false));
+    assert!(run_lines(&off, &c).ends_with("ground 0\n"), "{}", run_lines(&off, &c));
+    let (on, changed, _) = apply_ops(&off, &[json!({ "op": "ground", "on": true })]).unwrap();
+    assert_eq!(changed, vec!["the floor turned on"]);
+    assert!(run_lines(&on, &c).ends_with("ground 1\n"), "kept on even over a sea: {}", run_lines(&on, &c));
+    let (back, _, _) = apply_ops(&on, &[json!({ "op": "ground", "on": null })]).unwrap();
+    assert!(back.get("ground").is_none() && !run_lines(&back, &c).contains("ground"));
+    assert_eq!(problems(&on, &c, &[]), Vec::<Value>::new());
+    assert!(apply_ops(&d, &[json!({ "op": "ground" })]).unwrap_err().contains("op ground needs on"));
+    assert!(apply_ops(&d, &[json!({ "op": "ground", "on": "no" })]).is_err());
+    let mut bad = d.clone();
+    bad["ground"] = json!("off");
+    assert_eq!(codes(&problems(&bad, &c, &[])), vec!["format"]);
+}
+
+/// A native run that names a block it placed but could hand to no module is
+/// refused loudly by `compose --verify`, in plain words naming the block;
+/// a run that draws every block is not.
+#[test]
+fn a_placed_block_that_draws_nothing_is_refused_by_verify() {
+    assert_eq!(undrawn_words(&json!({ "placed": ["yacht"], "module": ["ocean"], "undrawn": [] })), None);
+    assert_eq!(undrawn_words(&json!({ "placed": ["yacht"] })), None, "an older kit's line has no undrawn list");
+    let w = undrawn_words(&json!({ "undrawn": [{ "ref": "lake", "block": "water-lakes", "why": "no hand-over" }] })).unwrap_or_default();
+    assert!(w.contains("lake (water-lakes): no hand-over") && w.contains("nothing of them would show"), "{w}");
+}
+
+/// The blocks a scene's picture asked for (library entries with
+/// `from_scenes`, and the two catalogue materials) as their `new:` records.
+fn picture_blocks_as_new(c: &Catalogue) -> BTreeMap<String, String> {
+    let mut m: BTreeMap<String, String> = BTreeMap::new();
+    for cat in c.library["categories"].as_array().unwrap() {
+        for a in cat["assets"].as_array().unwrap() {
+            if a.get("from_scenes").is_some() {
+                m.insert(a["feature"].as_str().unwrap().to_string(), format!("new:{}", a["id"].as_str().unwrap()));
+            }
+        }
+    }
+    m.insert("material:barnacle.crust".into(), "new:barnacles".into());
+    m.insert("material:paving.tactile".into(), "new:tactile-paving".into());
+    m
+}
+
+/// Protect approved work: with the not-started blocks scene pictures asked
+/// for in the library and the block table, every recorded scene version
+/// (folded or adopted) builds exactly the features it built while those
+/// blocks were `new:` placeholders, so it draws as it was recorded; and the
+/// held parts are still listed under it.
+#[test]
+fn recorded_scene_versions_build_as_before_the_picture_blocks_were_added() {
+    let now = cat();
+    let new_ids = picture_blocks_as_new(&now);
+    assert_eq!(new_ids.len(), 17, "15 objects and 2 materials");
+    // Before: the 15 not in the library, and every edge to one of the 17 a `new:` record.
+    let mut before = cat();
+    for c in before.library["categories"].as_array_mut().unwrap() {
+        c["assets"].as_array_mut().unwrap().retain(|a| a.get("from_scenes").is_none());
+    }
+    let mut swapped = 0;
+    for edges in before.blocks["needs"].as_object_mut().unwrap().values_mut() {
+        for e in edges.as_array_mut().into_iter().flatten() {
+            if let Some(n) = e["block"].as_str().and_then(|b| new_ids.get(b)) {
+                e["block"] = json!(n);
+                swapped += 1;
+            }
+        }
+    }
+    assert!(swapped > 0, "the block table lists the picture blocks under their scenes");
+    let mut recorded: BTreeSet<String> = BTreeSet::new();
+    for part in ["local", "adopted", "versions"] {
+        for k in now.commons.get(part).and_then(Value::as_object).into_iter().flatten().map(|(k, _)| k) {
+            if let Some((key, _)) = k.split_once('@')
+                && now.kind(key) == "scene"
+            {
+                recorded.insert(k.clone());
+            }
+        }
+    }
+    assert!(recorded.contains("roads-concrete-roads@gothic"), "{recorded:?}");
+    for item in &recorded {
+        let (key, style) = item.split_once('@').unwrap();
+        let def = json!({ "style": style, "needs": [{ "ref": "scene", "block": key }] });
+        assert_eq!(features(&def, &now), features(&def, &before), "{item}: builds the same features as before");
+    }
+    // Concrete roads (36ab2e31fead, Gothic): its picture's cypresses, ruined
+    // arches and wayside shrine are listed under it, none has a recorded
+    // version, and none is compiled into its build.
+    let edges: Vec<&str> = now.blocks["needs"]["roads-concrete-roads"].as_array().unwrap().iter().filter_map(|e| e["block"].as_str()).collect();
+    let gothic = json!({ "style": "gothic", "needs": [{ "ref": "scene", "block": "roads-concrete-roads" }] });
+    let feats = features(&gothic, &now);
+    const PICTURE: [&str; 3] = ["trees-cypress-trees", "architecture-ruined-arches", "architecture-wayside-shrines"];
+    for b in PICTURE {
+        assert!(edges.contains(&b), "{b}: listed under Concrete roads");
+        assert!(held_part(&now, b, "gothic"), "{b}: no recorded version of its own");
+        assert!(!feats.iter().any(|f| f.ends_with(&format!("/{b}"))), "{b}: not compiled into the recorded version's build");
+    }
+    // The rule itself, where the scene block draws: under a recorded version
+    // (here one recorded in Photoreal) the held parts stay out and every other
+    // part stays in; with no recorded version the library's own scene draws
+    // the starting shapes.
+    let photoreal = json!({ "style": "photoreal", "needs": [{ "ref": "scene", "block": "roads-concrete-roads" }] });
+    let mut open = cat();
+    open.commons = json!({});
+    let fresh = features(&photoreal, &open);
+    let mut kept = cat();
+    kept.commons = json!({ "local": { "roads-concrete-roads@photoreal": { "version": "000000000000", "source": "local" } } });
+    assert!(matches!(state_of(&kept, &[], "roads-concrete-roads", "photoreal"), State::Ready(_)));
+    let held = features(&photoreal, &kept);
+    for b in PICTURE {
+        let f = format!("{LIB_FEATURE}{b}");
+        assert!(fresh.contains(&f) && !held.contains(&f), "{b}: drawn only where there is no recorded version");
+    }
+    let rest: Vec<&String> = fresh.iter().filter(|f| !PICTURE.iter().any(|b| f.ends_with(&format!("/{b}")))).collect();
+    assert_eq!(held.iter().collect::<Vec<_>>(), rest, "every other part is compiled in as before");
+}

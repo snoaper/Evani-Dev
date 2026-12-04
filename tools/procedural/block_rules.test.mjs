@@ -46,7 +46,7 @@ test("the whole catalogue: no cycles, every link resolves, no orphans, and the d
   assert.deepEqual(checkRules(DATA, LIB, MATS, RC), [], "every rule holds");
   // The same three things again, worked out here on their own (not through the checker):
   const assets = new Set(LIB.categories.flatMap(c => c.assets.map(a => c.id + "-" + a.id))), mats = new Set(MATS.rows.map(r => r.id));
-  const real = id => (id.startsWith("material:") ? mats.has(id.slice(9)) : id.startsWith("planned:") ? !!DATA.planned[id.slice(8)] : assets.has(id));
+  const real = id => (id.startsWith("material:") ? mats.has(id.slice(9)) : id.startsWith("planned:") ? !!DATA.planned[id.slice(8)] : id.startsWith("new:") ? !!(DATA.new_blocks || {})[id.slice(4)] : assets.has(id)); // new: a block a scene's picture shows, not in the library yet
   const reached = new Set(Object.keys(DATA.landscapes)), walk = id => (DATA.needs[id] || []).forEach(x => { if (!reached.has(x.block)) { reached.add(x.block); walk(x.block); } });
   Object.keys(DATA.landscapes).forEach(walk);
   let links = 0;
@@ -109,17 +109,20 @@ test("every block can be built: each asset and material has its catalogue entry,
     assert.ok(parts.length >= 2, id + " is laid from two or more parts");
     for (const p of parts) assert.ok(p.startsWith("material:") ? mats.get(p.slice(9)) && mats.get(p.slice(9)).name && mats.get(p.slice(9)).category : assets.get(p) && assets.get(p).name, `${id}: its part ${p} has a catalogue entry (a column can be made for it)`);
   }
-  for (const [id, role] of Object.entries(roles)) if (role !== "mix") assert.ok(id.startsWith("material:") ? mats.get(id.slice(9)).category : assets.get(id).name, id + " can have a column");
+  // a new block (new:<id>, blocks.json new_blocks: found in a scene's picture, not in the library yet) has its name, category and kind
+  const fresh = DATA.new_blocks || {};
+  for (const [id, role] of Object.entries(roles)) if (role !== "mix") assert.ok(id.startsWith("material:") ? mats.get(id.slice(9)).category : id.startsWith("new:") ? fresh[id.slice(4)] && fresh[id.slice(4)].name && fresh[id.slice(4)].category && ["object", "material"].includes(fresh[id.slice(4)].kind) : assets.get(id).name, id + " can have a column");
 });
 
-// Floating ice: a library asset that is not a scene yet.
-const KEY = "water-floating-ice";
+// Irrigation channels: a scene-class library asset with no tree, in a category with no scene type (blocks.json scene_types), used here
+// only as a key for the new-scene mechanics (its links are test data). Floating ice and Puddles, used before, have trees since 2026-12-01.
+const KEY = "agriculture-irrigation-channels";
 const ICE = { key: KEY, setting: "outdoor", evidence: "framing", source: "ref_classes.json: broken plates of ice floating on dark water from the shore",
   links: [{ block: "material:ice.sea_ice", why: "the broken plates are sea ice" }, { block: "material:water.lake.deep", why: "the dark water between the plates" }, { block: "rocks-rounded-river-rocks", why: "the stones of the shore the player stands on" }] };
 const spec = () => JSON.parse(JSON.stringify(ICE));
 
 test("a tree made by the new-scene path passes the same checks as the catalogue", () => {
-  assert.equal(DATA.landscapes[KEY], undefined, "floating ice is not a scene yet (pick another asset for this test if it becomes one)");
+  assert.equal(DATA.landscapes[KEY], undefined, "irrigation channels is not a scene yet (pick another asset for this test if it becomes one)");
   const r = sceneTree(spec(), DATA, LIB, MATS, RC);
   assert.deepEqual(r.problems, []);
   assert.deepEqual(checkBlocks(r.data, LIB, MATS).problems, []);
@@ -149,9 +152,11 @@ test("the new-scene path refuses a tree that breaks a rule, and says which", () 
   bad(s => { s.setting = "enclosed"; s.links.push({ block: "sky-dynamic-sky-dome", why: "a sky", kind: "base", params: { join: "part" } }); }, /^R6 .*an enclosed scene has no sky block/);
   bad(s => { s.links.push({ block: "vegetation-nothing", why: "no such block" }); }, /is not a library asset/);
   bad(s => { s.links[1].why = ""; }, /needs a one-line why/);
-  // The scene's own wording is held to its tree too: puddles "on a wet path ... reflecting the sky and trees" with no path and no trees listed.
-  bad(s => { s.key = "water-puddles"; }, /^R10 Puddles \(water-puddles\): show names "trees"/);
-  bad(s => { s.key = "water-puddles"; }, /^R10 Puddles \(water-puddles\): show names "path"/);
+  // The scene's own wording is held to its tree too: "over a country lane and fields ... against the darker trees" with no lane and no
+  // trees listed (Rain's wording before 2026-12-01; Rain is a weather scene now, so the words are set on the test key here).
+  const RC2 = JSON.parse(JSON.stringify(RC)); RC2.assets[KEY] = Object.assign({}, RC2.assets[KEY], { show: "rain falling over a country lane and fields, against the darker trees" });
+  const p2 = sceneTree(spec(), DATA, LIB, MATS, RC2).problems;
+  assert.ok(p2.some(l => /^R10 Irrigation channels \(agriculture-irrigation-channels\): show names "trees"/.test(l)) && p2.some(l => /^R10 .*show names "lane"/.test(l)), p2.join("\n") || "no problems");
   bad(s => { s.planned = { turf: { name: "Turf", parts: s.links } }; }, /the mix planned:turf exists already/);
   bad(s => { s.planned = { "pack-ice": { name: "Pack ice", parts: [s.links[0]] } }; s.links = [{ block: "planned:pack-ice", why: "the ice" }, s.links[2]]; }, /^R4 .*a mix has two or more parts/);
   bad(s => { s.blocks = { "terrain-flat-terrain": [s.links[0]] }; }, /has its blocks already/);
@@ -178,7 +183,7 @@ test("the command line: --new-scene with --check says whether the tree would pas
     const run = spec => { const f = path.join(dir, "spec.json"); fs.writeFileSync(f, JSON.stringify(spec)); return spawnSync(process.execPath, [path.join(HERE, "gen_blocks.mjs"), "--new-scene", f, "--check"], { encoding: "utf8", windowsHide: true }); };
     const ok = run(spec());
     assert.equal(ok.status, 0, ok.stderr);
-    assert.match(ok.stdout, /the new scene water-floating-ice keeps every rule/);
+    assert.match(ok.stdout, new RegExp("the new scene " + KEY + " keeps every rule"));
     const s = spec(); s.setting = "enclosed"; s.links.push({ block: "sky-distance-fog", why: "fog", kind: "base", params: { join: "part" } });
     const no = run(s);
     assert.equal(no.status, 1);

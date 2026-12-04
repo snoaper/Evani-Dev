@@ -92,7 +92,8 @@
 //! `sky.disc_glow_tint_blue`, `sky.disc_glow_tint_reach`,
 //! `sky.disc_voxel_angle`, `sky.disc_voxel_view`, `sky.disc_voxel_view_elevation`,
 //! `sky.disc_voxel_view_azimuth`, `sky.moon_flat`, `sky.disc_rim`,
-//! `sky.disc_rim_width`, `sky.disc_rim_green`, `sky.disc_rim_blue`.
+//! `sky.disc_rim_width`, `sky.disc_rim_green`, `sky.disc_rim_blue`,
+//! `sky.strokes`, `sky.stroke_size`, `sky.stroke_angle`, `sky.stroke_length`.
 //!
 //! - **Voxel blocks, the moon's tint** (column 85): `voxel` draws the sun's
 //!   disc and the moon in square blocks that many pixels across, each the
@@ -123,8 +124,18 @@
 //!   `rim_tint`) times the sun's red, falling off over `rim_width`
 //!   degrees outside the disc (0: none).
 //!
+//! - **Hand-drawn strokes** (Gothic Hand-Drawn, Evani.commons column 208):
+//!   `strokes` lays a faint pattern of thin painted strokes over the whole
+//!   sky and its discs, each colour that share lighter or darker along a
+//!   stroke (0: none, the default, so every other recipe is unchanged).
+//!   The strokes are fixed on the sky (bearing and height, so they stay put
+//!   as the camera turns), `stroke_size` degrees apart, rising at
+//!   `stroke_angle` degrees from the horizontal, broken into dabs about
+//!   `stroke_length` degrees long, and wave a little along their length, as
+//!   a brush laid in one direction over a flat wash.
+//!
 //! Records [`crate::layout::SKY_DISCS_MORE`] and on ([`SkyDiscs::more_records`]):
-//! the voxel view and the moon's flatness, then the rim.
+//! the voxel view and the moon's flatness, then the rim, then the strokes.
 
 use evani_core::params::{BoolParam, F32Param, ParamDef, ParamError, ParamRegistry};
 
@@ -132,7 +143,7 @@ use evani_core::params::{BoolParam, F32Param, ParamDef, ParamError, ParamRegistr
 pub const RECORDS: usize = 13;
 
 /// The records the part fills from [`crate::layout::SKY_DISCS_MORE`] (round 6).
-pub const MORE: usize = 2;
+pub const MORE: usize = 3;
 
 /// The sun's and moon's discs.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -299,6 +310,14 @@ pub struct SkyDiscs {
     pub rim: f32,
     pub rim_width: f32,
     pub rim_tint: [f32; 2],
+    /// Hand-drawn strokes over the sky (a share of each colour, lighter or
+    /// darker along a stroke; 0: none), how far apart they lie (degrees),
+    /// the angle they rise at (degrees from the horizontal) and the length
+    /// of each dab (degrees).
+    pub strokes: f32,
+    pub stroke_size: f32,
+    pub stroke_angle: f32,
+    pub stroke_length: f32,
 }
 
 impl Default for SkyDiscs {
@@ -357,6 +376,10 @@ impl Default for SkyDiscs {
             rim: 0.0,
             rim_width: 0.3,
             rim_tint: [1.0; 2],
+            strokes: 0.0,
+            stroke_size: 0.25,
+            stroke_angle: 20.0,
+            stroke_length: 2.5,
         }
     }
 }
@@ -412,7 +435,9 @@ impl SkyDiscs {
     /// The `kit_data` records from [`crate::layout::SKY_DISCS_MORE`] (round
     /// 6): `[the voxel view (unit, the way the camera looks; zero: none),
     /// the moon's flatness]`, `[the rim (times 0.04, as the glow), its
-    /// width (rad), its green, its blue]`. All zero when off.
+    /// width (rad), its green, its blue]`, `[the strokes' share, their
+    /// spacing (rad), their angle (rad), a dab's length (rad)]`. All zero
+    /// when off.
     pub fn more_records(&self) -> [[f32; 4]; MORE] {
         if !self.on {
             return [[0.0; 4]; MORE];
@@ -421,6 +446,7 @@ impl SkyDiscs {
         [
             [v[0], v[1], v[2], self.moon_flat.clamp(0.0, 1.0)],
             [self.rim.max(0.0) * 0.04, self.rim_width.clamp(0.01, 10.0).to_radians(), self.rim_tint[0].clamp(0.0, 4.0), self.rim_tint[1].clamp(0.0, 4.0)],
+            [self.strokes.clamp(0.0, 0.5), self.stroke_size.clamp(0.01, 10.0).to_radians(), self.stroke_angle.clamp(-90.0, 90.0).to_radians(), self.stroke_length.clamp(0.05, 60.0).to_radians()],
         ]
     }
 
@@ -487,7 +513,7 @@ const WARM_FALL: f32 = 25.0;
 
 /// `(suffix, min, max, step, description)` per float param, in
 /// [`SkyDiscs`] field order (the two switches left out).
-const FLOATS: [(&str, f32, f32, f32, &str); 59] = [
+const FLOATS: [(&str, f32, f32, f32, &str); 63] = [
     ("disc_size", 0.05, 10.0, 0.01, "The sun's apparent diameter (degrees; 0.53 is the real sun)"),
     ("disc_limb", 0.0, 0.8, 0.01, "The sun's limb darkening (0: a flat disc; 0.6: the real sun's)"),
     ("disc_glow", 0.0, 400.0, 0.01, "The aureole round the sun: the haze's bright glow close to it"),
@@ -547,6 +573,10 @@ const FLOATS: [(&str, f32, f32, f32, &str); 59] = [
     ("disc_rim_width", 0.01, 10.0, 0.005, "How far outside the sun's disc its pale fringe falls off over (degrees)"),
     ("disc_rim_green", 0.0, 4.0, 0.01, "The sun's pale fringe's green (its red 1, times the sun's red)"),
     ("disc_rim_blue", 0.0, 4.0, 0.01, "The sun's pale fringe's blue (its red 1, times the sun's red)"),
+    ("strokes", 0.0, 0.5, 0.001, "Hand-drawn strokes over the sky: how much lighter or darker each colour is along a stroke (0: none)"),
+    ("stroke_size", 0.01, 10.0, 0.001, "How far apart the hand-drawn strokes lie (degrees)"),
+    ("stroke_angle", -90.0, 90.0, 0.1, "The angle the hand-drawn strokes rise at (degrees from the horizontal)"),
+    ("stroke_length", 0.05, 60.0, 0.01, "How long each hand-drawn stroke's dab is (degrees)"),
 ];
 
 /// The registry handles of the disc params.
@@ -554,7 +584,7 @@ const FLOATS: [(&str, f32, f32, f32, &str); 59] = [
 pub struct DiscHandles {
     on: BoolParam,
     moon: BoolParam,
-    f: [F32Param; 59],
+    f: [F32Param; 63],
 }
 
 impl DiscHandles {
@@ -628,18 +658,22 @@ impl DiscHandles {
             s.rim_width,
             s.rim_tint[0],
             s.rim_tint[1],
+            s.strokes,
+            s.stroke_size,
+            s.stroke_angle,
+            s.stroke_length,
         ];
         let mut f = Vec::with_capacity(FLOATS.len());
         for (i, (suffix, min, max, step, describe)) in FLOATS.into_iter().enumerate() {
             f.push(reg.register_f32(ParamDef::f32(&format!("sky.{suffix}"), v[i]).range(min, max).step(step).describe(describe).owner(owner))?);
         }
-        let f: [F32Param; 59] = f.try_into().map_err(|_| ParamError::Unknown("sky.discs".into()))?;
+        let f: [F32Param; 63] = f.try_into().map_err(|_| ParamError::Unknown("sky.discs".into()))?;
         Ok(DiscHandles { on, moon, f })
     }
 
     /// The current discs.
     pub fn read(&self, reg: &ParamRegistry) -> SkyDiscs {
-        let [sun_size, limb, glow, glow_width, skirt, skirt_share, skirt_flat, glow_sun, pixel, core, core_size, disc_bright, warmth, warmth_height, warmth_sun, warmth_round, warm_green, warm_blue, grain, moon_elevation, moon_azimuth, moon_size, moon_bright, earthshine, maria, moon_tilt, moon_phase, moon_soft, moon_horns, haze, haze_height, haze_red, haze_green, haze_blue, broad, broad_width, glow_low, uneven, haze_sun_red, haze_sun_green, haze_sun_blue, haze_sun_width, voxel, tint_red, tint_green, tint_blue, glow_red, glow_green, glow_blue, glow_tint_reach, voxel_angle, voxel_view, voxel_view_elevation, voxel_view_azimuth, moon_flat, rim, rim_width, rim_green, rim_blue] =
+        let [sun_size, limb, glow, glow_width, skirt, skirt_share, skirt_flat, glow_sun, pixel, core, core_size, disc_bright, warmth, warmth_height, warmth_sun, warmth_round, warm_green, warm_blue, grain, moon_elevation, moon_azimuth, moon_size, moon_bright, earthshine, maria, moon_tilt, moon_phase, moon_soft, moon_horns, haze, haze_height, haze_red, haze_green, haze_blue, broad, broad_width, glow_low, uneven, haze_sun_red, haze_sun_green, haze_sun_blue, haze_sun_width, voxel, tint_red, tint_green, tint_blue, glow_red, glow_green, glow_blue, glow_tint_reach, voxel_angle, voxel_view, voxel_view_elevation, voxel_view_azimuth, moon_flat, rim, rim_width, rim_green, rim_blue, strokes, stroke_size, stroke_angle, stroke_length] =
             self.f.map(|h| reg.f32(h));
         SkyDiscs {
             on: reg.bool(self.on),
@@ -694,6 +728,10 @@ impl DiscHandles {
             rim,
             rim_width,
             rim_tint: [rim_green, rim_blue],
+            strokes,
+            stroke_size,
+            stroke_angle,
+            stroke_length,
         }
     }
 }
@@ -775,6 +813,13 @@ mod tests {
         assert!((r[1][0] - 0.12).abs() < 1e-6 && (r[1][1] - 0.2f32.to_radians()).abs() < 1e-7);
         assert_eq!(r[1][2..], [0.9, 0.7]);
         assert_eq!(SkyDiscs { on: false, ..v }.more_records(), [[0.0; 4]; MORE]);
+        // Column 208: no hand-drawn strokes until set; set, the share and
+        // the angles in radians.
+        assert_eq!(d.more_records()[2][0], 0.0);
+        let g = SkyDiscs { on: true, strokes: 0.04, stroke_size: 0.25, stroke_angle: 18.0, stroke_length: 3.0, ..SkyDiscs::default() };
+        let r = g.more_records()[2];
+        assert!((r[0] - 0.04).abs() < 1e-7 && (r[1] - 0.25f32.to_radians()).abs() < 1e-7);
+        assert!((r[2] - 18f32.to_radians()).abs() < 1e-7 && (r[3] - 3f32.to_radians()).abs() < 1e-7);
     }
 
     /// The phase follows the angle to the sun: new beside it, half at 90
@@ -827,7 +872,7 @@ mod tests {
     #[test]
     fn params_round_trip() {
         let mut reg = ParamRegistry::default();
-        let start = SkyDiscs { on: true, moon_elevation: 24.9, glow: 2.5, skirt_flat: 2.5, glow_sun: 0.5, grain: 0.03, core_size: 0.7, warmth: 0.7, warmth_round: 0.15, moon_tilt: -20.0, moon_phase: 50.0, moon_soft: 2.0, moon_horns: 1.5, haze: 0.4, haze_height: 0.03, haze_tint: [0.9, 0.8, 1.1], broad: 0.02, broad_width: 30.0, glow_low: 0.6, uneven: 0.04, haze_sun: [3.0, 0.5, 0.2], haze_sun_width: 5.0, voxel_view: 1.0, voxel_view_elevation: 16.38, voxel_view_azimuth: 180.0, moon_flat: 0.9, rim: 2.0, rim_width: 0.25, rim_tint: [0.95, 0.75], ..SkyDiscs::default() };
+        let start = SkyDiscs { on: true, moon_elevation: 24.9, glow: 2.5, skirt_flat: 2.5, glow_sun: 0.5, grain: 0.03, core_size: 0.7, warmth: 0.7, warmth_round: 0.15, moon_tilt: -20.0, moon_phase: 50.0, moon_soft: 2.0, moon_horns: 1.5, haze: 0.4, haze_height: 0.03, haze_tint: [0.9, 0.8, 1.1], broad: 0.02, broad_width: 30.0, glow_low: 0.6, uneven: 0.04, haze_sun: [3.0, 0.5, 0.2], haze_sun_width: 5.0, voxel_view: 1.0, voxel_view_elevation: 16.38, voxel_view_azimuth: 180.0, moon_flat: 0.9, rim: 2.0, rim_width: 0.25, rim_tint: [0.95, 0.75], strokes: 0.035, stroke_size: 0.3, stroke_angle: 15.0, stroke_length: 4.0, ..SkyDiscs::default() };
         let h = DiscHandles::register(&mut reg, &start);
         assert!(h.is_ok());
         let Ok(h) = h else { return };

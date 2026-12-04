@@ -148,6 +148,10 @@ pub fn photoreal() -> SkyDiscs {
         rim: 0.0,
         rim_width: 0.3,
         rim_tint: [1.0; 2],
+        strokes: 0.0,
+        stroke_size: 0.25,
+        stroke_angle: 20.0,
+        stroke_length: 2.5,
     }
 }
 
@@ -369,6 +373,146 @@ pub fn apply_voxel(reg: &mut ParamRegistry) -> Vec<&'static str> {
     apply_pairs(reg, voxel_params())
 }
 
+/// The Gothic Hand-Drawn art style's sky (Evani.commons column 208,
+/// 2026-12-03): the same clear evening as [`photoreal_sky`], drawn as the
+/// style draws its skies: a gloomy, greyed slate blue overhead (about 54,
+/// 61, 75 of 255 at the top of the reference), through a dull mauve-grey
+/// middle to a muted salmon-orange along the skyline, brightest round the
+/// sun; little saturation anywhere (the style's "dark hand-drawn shapes,
+/// pale highlights and gloomy depth"), fitted on real captures of the
+/// scene to the column's locked reference: five sweeps of the tint, the
+/// skyline's veil ([`GOTHIC_HAZE`]), the low band and the glow, 45 sky
+/// boxes from the zenith to the skyline 8.7 levels RMS (the first try's
+/// 34.4) and the fan round the sun 9.7 (57.1).
+pub fn gothic_sky() -> SkyParams {
+    SkyParams {
+        rayleigh: GOTHIC_SKY[0],
+        brightness: GOTHIC_SKY[1],
+        horizon: CloudHorizon {
+            tint: [GOTHIC_SKY[2], GOTHIC_SKY[3], GOTHIC_SKY[4]],
+            deep: GOTHIC_SKY[5],
+            volume: CloudVolume { on: false, ..CloudVolume::default() },
+            glow: SkyGlow { low_tint: [GOTHIC_SKY[6], GOTHIC_SKY[7], GOTHIC_SKY[8]], low_height: GOTHIC_SKY[9], ..SkyGlow::default() },
+            ..CloudHorizon::default()
+        },
+        ..photoreal_sky()
+    }
+}
+
+/// The Gothic sky's fitted values: rayleigh, brightness, the tint (rgb),
+/// the zenith's deepening, the low band's tint (rgb) and its height.
+pub const GOTHIC_SKY: [f32; 10] = [2.239, 2.0, 0.77, 0.44, 0.40, 0.3, 1.0, 1.25, 2.0, 0.3];
+
+/// The Gothic Hand-Drawn art style's discs (Evani.commons column 208): the
+/// sun a small, flat, pale cream disc (the style's pale highlight: no
+/// burnt-out white blot and no limb darkening), a little larger than the
+/// real sun as the reference draws it, in a soft warm glow that spreads
+/// along the skyline; the moon a thin, crisp, pale cream crescent high up,
+/// lit on its lower right with its horns at about one and seven o'clock;
+/// the skyline veiled in a muted salmon. Over the whole sky the style's hand-drawn strokes
+/// (`strokes`): thin painted strokes a quarter of a degree apart rising
+/// gently to the right, a few levels lighter or darker than the wash, as
+/// the reference's brushed sky (a game that wants the clean disc and wash
+/// alone sets `sky.strokes` to 0). The dome's own `sky.*` params, as
+/// [`photoreal`]'s.
+pub fn gothic() -> SkyDiscs {
+    SkyDiscs {
+        sun_size: GOTHIC_SUN_SIZE,
+        disc_bright: GOTHIC_DISC_BRIGHT,
+        core: 0.8,
+        core_size: 1.0,
+        limb: 0.0,
+        glow: GOTHIC_GLOW[0],
+        glow_width: GOTHIC_GLOW[1],
+        skirt: GOTHIC_GLOW[2],
+        skirt_share: GOTHIC_GLOW[3],
+        skirt_flat: GOTHIC_GLOW[4],
+        glow_sun: GOTHIC_GLOW[5],
+        broad: GOTHIC_GLOW[6],
+        broad_width: GOTHIC_GLOW[7],
+        warmth: GOTHIC_WARM[0],
+        warmth_height: GOTHIC_WARM[1],
+        warmth_sun: GOTHIC_WARM[2],
+        warmth_round: GOTHIC_WARM[3],
+        warm_green: GOTHIC_WARM[4],
+        warm_blue: GOTHIC_WARM[5],
+        haze: GOTHIC_HAZE[0],
+        haze_height: GOTHIC_HAZE[1],
+        haze_tint: [GOTHIC_HAZE[2], GOTHIC_HAZE[3], GOTHIC_HAZE[4]],
+        haze_sun: [GOTHIC_HAZE[5], GOTHIC_HAZE[6], GOTHIC_HAZE[7]],
+        haze_sun_width: GOTHIC_HAZE[8],
+        glow_low: 0.9,
+        uneven: 0.0,
+        grain: 0.03,
+        moon_size: GOTHIC_MOON_SIZE,
+        moon_bright: GOTHIC_MOON_BRIGHT,
+        moon_soft: 0.9,
+        moon_horns: 0.3,
+        maria: 0.0,
+        earthshine: 0.0,
+        moon_tint: GOTHIC_MOON_TINT,
+        glow_tint: [1.0, 1.25, 1.3],
+        glow_tint_reach: 0.3,
+        rim: 0.0,
+        strokes: GOTHIC_STROKES[0],
+        stroke_size: GOTHIC_STROKES[1],
+        stroke_angle: GOTHIC_STROKES[2],
+        stroke_length: GOTHIC_STROKES[3],
+        ..photoreal()
+    }
+}
+
+/// The Gothic glow: strength, core width, skirt (times the core's), skirt
+/// share, skirt flattening, the sun line's colour share, the broad lobe and
+/// its width (degrees).
+pub const GOTHIC_GLOW: [f32; 8] = [14.0, 1.0, 4.0, 0.3, 2.5, 0.6, 0.01, 14.0];
+/// The Gothic skyline's veil: its share on the skyline, the height it fades
+/// over, its light all round (rgb, the sky's units), its light towards the
+/// sun (rgb) and the angle it gives way over (degrees). The dome's own air
+/// reddens the lowest sky to a deep sunset red; the style's reference keeps
+/// a muted salmon there (about 155, 110, 95 away from the sun, 207, 140, 94
+/// under it), so the veil carries the skyline's colour.
+pub const GOTHIC_HAZE: [f32; 9] = [0.85, 0.1, 0.36, 0.16, 0.12, 1.2, 0.37, 0.13, 12.0];
+/// The sun's brightness under the veil: a cream disc 18 pixels across, as
+/// bright as the reference's (its middle about 253, 237, 215).
+pub const GOTHIC_DISC_BRIGHT: f32 = 0.008;
+/// The Gothic warmth: strength, height, its gathering towards the sun, its
+/// share all round, its green and blue.
+pub const GOTHIC_WARM: [f32; 6] = [0.15, 0.25, 0.4, 0.35, 0.62, 0.15];
+/// The Gothic reference's sun: an 18 pixel cream disc on a 60 degree view
+/// of 1672 pixels (about 0.69 degrees across its soft edge).
+pub const GOTHIC_SUN_SIZE: f32 = 0.66;
+/// The Gothic reference's crescent: its horns about 38 pixels apart (1.4
+/// degrees), larger than the real moon as the style draws it.
+pub const GOTHIC_MOON_SIZE: f32 = 1.4;
+/// Its brightness and warm cream tint (the reference's brightest crescent
+/// pixel 220, 198, 182).
+pub const GOTHIC_MOON_BRIGHT: f32 = 1.85;
+pub const GOTHIC_MOON_TINT: [f32; 3] = [1.25, 1.05, 0.95];
+/// Its crescent's lit side (lower right) and thickness (degrees,
+/// `sky.moon_tilt` / `sky.moon_phase`).
+pub const GOTHIC_MOON_TILT: f32 = -36.0;
+pub const GOTHIC_MOON_PHASE: f32 = 30.0;
+/// The hand-drawn strokes: their share, spacing (degrees), angle (degrees
+/// up from the horizontal, rising to the right) and a dab's length
+/// (degrees): the reference's strokes about 6 pixels apart, rising about
+/// 20 degrees, in dabs 40 to 80 pixels long.
+pub const GOTHIC_STROKES: [f32; 4] = [0.05, 0.24, 20.0, 2.4];
+/// The sun's elevation the Gothic recipe was fitted at (degrees): its
+/// reference's sun sits just under a degree over the skyline.
+pub const GOTHIC_SUN_ELEVATION: f32 = 0.9;
+
+/// The Gothic recipe as `(param, value)` pairs (the dome's `sky.*` params).
+pub fn gothic_params() -> Vec<(&'static str, ParamValue)> {
+    params_of(&gothic_sky(), &gothic())
+}
+
+/// Set the dome's live params to the Gothic recipe (the moon's place is
+/// left as it is). Returns the params this build doesn't have.
+pub fn apply_gothic(reg: &mut ParamRegistry) -> Vec<&'static str> {
+    apply_pairs(reg, gothic_params())
+}
+
 /// The recipe as `(param, value)` pairs (the dome's `sky.*` params).
 pub fn photoreal_params() -> Vec<(&'static str, ParamValue)> {
     params_of(&photoreal_sky(), &photoreal())
@@ -459,6 +603,10 @@ fn params_of(s: &SkyParams, d: &SkyDiscs) -> Vec<(&'static str, ParamValue)> {
     out.push(("sky.moon_bright", ParamValue::F32(d.moon_bright)));
     out.push(("sky.moon_earthshine", ParamValue::F32(d.earthshine)));
     out.push(("sky.moon_maria", ParamValue::F32(d.maria)));
+    out.push(("sky.strokes", ParamValue::F32(d.strokes)));
+    out.push(("sky.stroke_size", ParamValue::F32(d.stroke_size)));
+    out.push(("sky.stroke_angle", ParamValue::F32(d.stroke_angle)));
+    out.push(("sky.stroke_length", ParamValue::F32(d.stroke_length)));
     out
 }
 
@@ -624,6 +772,30 @@ mod tests {
         // view's middle shows a tenth smaller there than on the sky).
         assert!((0.9..1.2).contains(&want.sun_size), "the sun as the Voxel reference draws it, about a degree");
         assert!(want.voxel > 0.0, "voxel blocks");
+    }
+
+    /// The Gothic recipe sets every param it names and reads back as itself,
+    /// with its hand-drawn strokes on (the other recipes' off).
+    #[test]
+    fn the_gothic_recipe_sets_its_params_in_range() {
+        let mut reg = ParamRegistry::default();
+        let sky = SkyHandles::register(&mut reg, &SkyParams::default());
+        let discs = DiscHandles::register(&mut reg, &SkyDiscs::default());
+        assert!(sky.is_ok() && discs.is_ok());
+        let missing = apply_gothic(&mut reg);
+        assert!(missing.is_empty(), "{missing:?}");
+        let (Ok(sky), Ok(discs)) = (sky, discs) else { return };
+        assert_eq!(sky.read(&reg), gothic_sky());
+        let mut want = gothic();
+        let start = SkyDiscs::default();
+        want.moon_elevation = start.moon_elevation;
+        want.moon_azimuth = start.moon_azimuth;
+        assert_eq!(discs.read(&reg), want);
+        assert!(want.strokes > 0.0 && want.voxel == 0.0 && want.voxel_angle == 0.0);
+        assert!(photoreal().strokes == 0.0 && voxel().strokes == 0.0, "only the Gothic recipe draws strokes");
+        // Back to the photoreal recipe: the strokes go off again.
+        let _ = apply_photoreal(&mut reg);
+        assert_eq!(discs.read(&reg).strokes, 0.0);
     }
 
     /// Both discs are drawn at their true apparent size.

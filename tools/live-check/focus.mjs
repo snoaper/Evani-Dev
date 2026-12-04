@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { waitDevToolsUrl } from './devtools-port.mjs';
+import { CdpSocket } from './cdp-socket.mjs';
 const args = {};
 for (let i = 2; i < process.argv.length; i++) { const a = process.argv[i]; if (a.startsWith('--')) args[a.slice(2)] = process.argv[++i]; }
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
@@ -58,7 +59,7 @@ class Cdp {
     });
   }
   static async connect(url) {
-    const ws = new WebSocket(url);
+    const ws = new CdpSocket(url);
     await new Promise((res, rej) => {
       ws.addEventListener('open', res, { once: true });
       ws.addEventListener('error', () => rej(new Error('cannot connect to ' + url)), { once: true });

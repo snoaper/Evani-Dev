@@ -4,7 +4,7 @@
 //! it after a thread ends) is `docs/TIDY.md`.
 //!
 //! ```text
-//! cargo xtask tidy worktree <path-or-branch> [--abandoned] [--force-recent] [--also <dir>].. [--dry-run]
+//! cargo xtask tidy worktree <path-or-branch> [--abandoned] [--force-recent] [--builds-only] [--also <dir>].. [--dry-run]
 //! cargo xtask tidy sweep [--dry-run | --apply] [--junk] [--older-than-days N]
 //! cargo xtask tidy report [--threshold-gb N] [--fail-over]
 //! (all: --root <dir>.. --main <branch> --repo <dir> --json)
@@ -56,7 +56,7 @@ const ROOTS_ENV: &str = "EVANI_TIDY_ROOTS";
 const THRESHOLD_ENV: &str = "EVANI_TIDY_THRESHOLD_GB";
 
 pub fn usage() -> &'static str {
-    "  cargo xtask tidy worktree <path-or-branch> [--abandoned] [--force-recent] [--also <dir>].. [--dry-run]
+    "  cargo xtask tidy worktree <path-or-branch> [--abandoned] [--force-recent] [--builds-only] [--also <dir>].. [--dry-run]
   cargo xtask tidy sweep [--dry-run | --apply] [--junk] [--older-than-days N] [--force-recent]
   cargo xtask tidy report [--threshold-gb N] [--fail-over]
     all: [--root <dir>].. [--main <branch>] [--repo <dir>] [--json]   (docs/TIDY.md)"
@@ -98,6 +98,9 @@ pub struct Ctx {
 pub struct Policy {
     pub abandoned: bool,
     pub force_recent: bool,
+    /// Clear only the worktree's build and temp folders (`target-*`, `tmp-*`, `--also`): the
+    /// worktree and its branch stay, so an unmerged round can still be cleaned up.
+    pub builds_only: bool,
 }
 
 #[derive(Default)]
@@ -105,6 +108,7 @@ struct Opts {
     positional: Vec<String>,
     abandoned: bool,
     force_recent: bool,
+    builds_only: bool,
     apply: bool,
     dry_run: bool,
     junk: bool,
@@ -126,6 +130,7 @@ fn parse(args: &[String]) -> Result<Opts, Fail> {
         match a.as_str() {
             "--abandoned" => o.abandoned = true,
             "--force-recent" => o.force_recent = true,
+            "--builds-only" => o.builds_only = true,
             "--apply" => o.apply = true,
             "--dry-run" => o.dry_run = true,
             "--junk" => o.junk = true,
@@ -149,6 +154,9 @@ fn parse(args: &[String]) -> Result<Opts, Fail> {
     }
     if o.apply && o.dry_run {
         return Err(Fail::Error("--apply and --dry-run together: pick one".into()));
+    }
+    if o.builds_only && o.abandoned {
+        return Err(Fail::Error("--builds-only keeps the worktree and its branch and --abandoned throws them away: pick one".into()));
     }
     Ok(o)
 }
@@ -699,6 +707,13 @@ pub struct WtPlan {
     pub extras: Vec<Item>,
     pub bytes: u64,
     pub merged: bool,
+    /// Only the build and temp folders go; the worktree and its branch stay.
+    pub builds_only: bool,
+}
+
+/// `col<digits>`: the column number word in a build folder's name.
+fn col_word(t: &BTreeSet<String>) -> Option<String> {
+    t.iter().find(|w| w.strip_prefix("col").is_some_and(|d| !d.is_empty() && d.chars().all(|c| c.is_ascii_digit()))).cloned()
 }
 
 /// Build and temp folders that belong to a worktree: `target-<name>`,
@@ -728,10 +743,18 @@ fn sibling_extras(ctx: &Ctx, wt: &Wt, all: &[Wt]) -> Vec<PathBuf> {
         let n = e.file_name().to_string_lossy().into_owned();
         let Some(rest) = n.strip_prefix("target-").or_else(|| n.strip_prefix("tmp-")) else { continue };
         let t = tokens(rest);
-        if t.len() < 2 || !t.is_subset(&mine) || out.iter().any(|x| same(x, &e.path())) {
+        // `target-col<N>-<run>` / `tmp-col<N>-<run>` (docs/ASSET_STUDIO_GUIDE.md 1.1): the run word
+        // is not in the worktree's name, so the column number alone claims it, when exactly one
+        // worktree carries that number.
+        let col = col_word(&t).filter(|c| mine.contains(c));
+        if ((t.len() < 2 || !t.is_subset(&mine)) && col.is_none()) || out.iter().any(|x| same(x, &e.path())) {
             continue;
         }
-        let others = all.iter().filter(|o| !same(&canon(&o.path), &canon(&wt.path))).filter(|o| t.is_subset(&names_of(o))).count();
+        let claims = |o: &Wt| match &col {
+            Some(c) => names_of(o).contains(c),
+            None => t.is_subset(&names_of(o)),
+        };
+        let others = all.iter().filter(|o| !same(&canon(&o.path), &canon(&wt.path))).filter(|o| claims(o)).count();
         if others == 0 && e.file_type().is_ok_and(|ft| ft.is_dir()) {
             out.push(e.path());
         }
@@ -793,20 +816,22 @@ fn plan_for(ctx: &Ctx, all: &[Wt], wt: &Wt, pol: Policy, also: &[PathBuf]) -> Re
     }
     // Merged into the main branch (or, with no branch, its commit is).
     let tip = wt.branch.as_ref().map_or_else(|| wt.head.clone(), |b| format!("refs/heads/{b}"));
-    let merged = is_ancestor(&ctx.repo, &tip, &ctx.main_ref)?;
+    // `--builds-only` never touches the worktree or its branch, so what it holds is not at risk.
+    let bo = pol.builds_only;
+    let merged = !bo && is_ancestor(&ctx.repo, &tip, &ctx.main_ref)?;
     // A missing folder holds no work: forgetting its git entry loses nothing (the branch stays unless merged).
-    if exists && !merged && !pol.abandoned {
+    if exists && !bo && !merged && !pol.abandoned {
         return refuse(format!(
             "{} is not merged into {}: its work would be lost. Merge it, or pass --abandoned to throw that work away",
             wt.branch.as_deref().unwrap_or("this detached worktree"),
             ctx.main_ref.trim_start_matches("refs/heads/")
         ));
     }
-    if exists && !pol.abandoned && status_dirty(&c) {
+    if exists && !bo && !pol.abandoned && status_dirty(&c) {
         return refuse(format!("{} has uncommitted or untracked files; commit or discard them, or pass --abandoned", c.display()));
     }
     // A round's record is never thrown away with the copy that made it, `--abandoned` or not.
-    if exists && let Some(hit) = find_recorded(&c) {
+    if exists && !bo && let Some(hit) = find_recorded(&c) {
         return refuse(format!(
             "{} holds a recorded round artefact ({}): {RECORDED_WORDS}. Move it into the main folder's `.evani` first, then run this again",
             c.display(),
@@ -816,6 +841,7 @@ fn plan_for(ctx: &Ctx, all: &[Wt], wt: &Wt, pol: Policy, also: &[PathBuf]) -> Re
     // Source files git does not hold (git-ignored code, recipes, packages, round pictures
     // under `.evani/shots`) would be lost with the folder: kept, unless thrown away on purpose.
     if exists
+        && !bo
         && !pol.abandoned
         && let Some(hit) = find_unsaved_source(&c, Some(&tracked_files(&c)), false)
     {
@@ -826,7 +852,7 @@ fn plan_for(ctx: &Ctx, all: &[Wt], wt: &Wt, pol: Policy, also: &[PathBuf]) -> Re
         ));
     }
     let cutoff = ctx.recent_cutoff();
-    if exists && !pol.force_recent && any_newer(&c, cutoff) {
+    if exists && !bo && !pol.force_recent && any_newer(&c, cutoff) {
         return refuse(format!("{} was changed in the last {RECENT_HOURS} hours (a job may still be using it); pass --force-recent if it is yours and finished", c.display()));
     }
     let admin_recent = |w: &Wt| -> bool {
@@ -835,7 +861,7 @@ fn plan_for(ctx: &Ctx, all: &[Wt], wt: &Wt, pol: Policy, also: &[PathBuf]) -> Re
         let dir = ctx.repo.join(".git").join("worktrees").join(name);
         dir.is_dir() && any_newer(&dir, cutoff)
     };
-    if exists && !pol.force_recent && admin_recent(wt) {
+    if exists && !bo && !pol.force_recent && admin_recent(wt) {
         return refuse(format!("git used {} in the last {RECENT_HOURS} hours; pass --force-recent if it is yours and finished", c.display()));
     }
 
@@ -863,12 +889,14 @@ fn plan_for(ctx: &Ctx, all: &[Wt], wt: &Wt, pol: Policy, also: &[PathBuf]) -> Re
         }
         extras.push(Item { bytes: dir_size(&ce), path: ce });
     }
-    let bytes = if exists { dir_size(&c) } else { 0 };
+    let bytes = if exists && !bo { dir_size(&c) } else { 0 };
     // The branch goes only when merged (or abandoned), and never the main branch or one in use elsewhere.
-    let delete_branch = (merged || pol.abandoned) && wt.branch.as_ref().is_some_and(|b| {
-        format!("refs/heads/{b}") != ctx.main_ref && !all.iter().any(|o| !same(&canon(&o.path), &cpath) && o.branch.as_deref() == Some(b))
-    });
-    Ok(WtPlan { path: c, missing: !exists, branch: wt.branch.clone(), delete_branch, extras, bytes, merged })
+    let delete_branch = !bo
+        && (merged || pol.abandoned)
+        && wt.branch.as_ref().is_some_and(|b| {
+            format!("refs/heads/{b}") != ctx.main_ref && !all.iter().any(|o| !same(&canon(&o.path), &cpath) && o.branch.as_deref() == Some(b))
+        });
+    Ok(WtPlan { path: c, missing: !exists, branch: wt.branch.clone(), delete_branch, extras, bytes, merged, builds_only: bo })
 }
 
 #[derive(Default, Debug)]
@@ -888,7 +916,9 @@ pub fn apply_worktree(ctx: &Ctx, plan: &WtPlan, out: &mut Outcome) {
         let _ = std::env::set_current_dir(&ctx.repo);
     }
     let mut folder_gone = true;
-    if !plan.missing {
+    if plan.builds_only {
+        out.lines.push(format!("kept worktree {} and its branch (builds only)", plan.path.display()));
+    } else if !plan.missing {
         let (f, errs) = remove_tree(&plan.path);
         out.freed += f;
         folder_gone = !plan.path.exists();
@@ -897,7 +927,9 @@ pub fn apply_worktree(ctx: &Ctx, plan: &WtPlan, out: &mut Outcome) {
         }
         out.errors.extend(errs);
     }
-    if folder_gone {
+    if plan.builds_only {
+        // Nothing more to say: the worktree and its branch were never in play.
+    } else if folder_gone {
         // `--force --force` also forgets a missing or locked entry.
         let _ = git(&ctx.repo, &["worktree", "remove", "--force", "--force", &plan.path.to_string_lossy()]);
         if let (true, Some(b)) = (plan.delete_branch, &plan.branch) {
@@ -1255,7 +1287,7 @@ fn run_inner(args: &[String], cwd: &Path, ctx_hook: &dyn Fn(&mut Ctx)) -> Result
     let pub_o = PublicOpts { repo: o.repo.clone(), main: o.main.clone(), roots: o.roots.clone(), days: o.days };
     let mut ctx = Ctx::new(cwd, &pub_o)?;
     ctx_hook(&mut ctx);
-    let pol = Policy { abandoned: o.abandoned, force_recent: o.force_recent };
+    let pol = Policy { abandoned: o.abandoned, force_recent: o.force_recent, builds_only: o.builds_only };
     let mut r = Report { code: EXIT_OK, ..Report::default() };
     match sub {
         "worktree" => {
@@ -1264,7 +1296,11 @@ fn run_inner(args: &[String], cwd: &Path, ctx_hook: &dyn Fn(&mut Ctx)) -> Result
             let plan = plan_worktree(&ctx, target, pol, &o.also.iter().map(|p| if p.is_absolute() { p.clone() } else { cwd.join(p) }).collect::<Vec<_>>())?;
             let total = plan.bytes + plan.extras.iter().map(|x| x.bytes).sum::<u64>();
             if o.dry_run {
-                r.lines.push(format!("would remove worktree {} ({})", plan.path.display(), human(plan.bytes)));
+                if plan.builds_only {
+                    r.lines.push(format!("would keep worktree {} and its branch (builds only)", plan.path.display()));
+                } else {
+                    r.lines.push(format!("would remove worktree {} ({})", plan.path.display(), human(plan.bytes)));
+                }
                 for x in &plan.extras {
                     r.lines.push(format!("would remove {} ({})", x.path.display(), human(x.bytes)));
                 }

@@ -819,6 +819,11 @@ pub fn ground() -> Surface {
 /// (1 = the default: about 4.6 mm between the body's corners, the whole heap
 /// under 100,000 triangles; more goes over that).
 pub fn heap(radius: f32, height: f32, seed: u32, density: f32) -> Vec<Part> {
+    painted(radius, height, seed, density, surfaces(seed))
+}
+
+/// The heap's geometry in `paints` (one per [`Tone`]).
+fn painted(radius: f32, height: f32, seed: u32, density: f32, paints: [Surface; TONES]) -> Vec<Part> {
     let h = Heap::new(radius, height, seed);
     let mut bins: [Mesh; TONES] = Default::default();
     h.surface(density, &mut bins);
@@ -826,7 +831,52 @@ pub fn heap(radius: f32, height: f32, seed: u32, density: f32) -> Vec<Part> {
     h.flecks(density, &mut bins[Tone::Fleck as usize]);
     h.leaves(density, &mut bins);
     h.twigs(density, &mut bins[Tone::Twig as usize]);
-    bins.into_iter().zip(surfaces(seed)).filter(|(m, _)| !m.indices.is_empty()).map(|(m, s)| Part::surfaced(m, s)).collect()
+    bins.into_iter().zip(paints).filter(|(m, _)| !m.indices.is_empty()).map(|(m, s)| Part::surfaced(m, s)).collect()
+}
+
+/// Dark loam in the Gothic Hand-Drawn style (Evani.commons column 183,
+/// `WK16`, 2026-12-03): the same heap as [`heap`] (the same geometry and
+/// triangles: its clods, lumps, crumbs, grains, fibres and twigs), painted
+/// as its locked reference draws it: a near-black, cold blue-grey loam
+/// (measured on the reference: the shaded body about 38, 41, 48 and the lit
+/// clod tops 55 to 76, 58 to 80, 66 to 92 as drawn), pale blue-grey grains
+/// for the style's pale highlights, and the fibres and twigs as pale bone
+/// roots. The scene adds the style's ink outline on every edge.
+pub mod gothic {
+    use super::*;
+
+    /// The Gothic loam's colours (sRGB bytes): the body, the clods (a little
+    /// lighter, so their faces catch the key), the damp crumbs, the pale
+    /// roots (fibres and twigs) and the grains (colour B of the crumb, kept
+    /// close to the earth so the surface reads as fine pen texture, not
+    /// salt): a near-neutral charcoal, which the crumb paint and the cold
+    /// set draw about half as bright and a little blue.
+    pub const BODY: [u8; 3] = [91, 90, 93];
+    pub const CLOD: [u8; 3] = [112, 111, 114];
+    pub const DAMP: [u8; 3] = [70, 69, 72];
+    pub const ROOT: [u8; 3] = [150, 150, 154];
+    pub const GRAIN: [[u8; 3]; 3] = [[104, 103, 108], [124, 123, 128], [82, 81, 85]];
+
+    /// The paint of each part (index = [`Tone`]): the same crumb recipe as
+    /// the photoreal heap in the Gothic colours; the dry leaves read as dark
+    /// flakes of the soil itself (the reference has no leaves) and the
+    /// fibres and twigs as pale roots.
+    pub fn surfaces(seed: u32) -> [Surface; TONES] {
+        let plain = |c: [u8; 3], clump: f32| col(loam(seed), 0, c).extras(0).number(6, clump);
+        [
+            crumb(seed, BODY, GRAIN[0], 1.0),
+            crumb(seed, CLOD, GRAIN[1], 0.85),
+            crumb(seed, DAMP, GRAIN[2], 1.0),
+            plain(ROOT, 0.3),
+            crumb(seed, DAMP, GRAIN[2], 0.85),
+            plain(ROOT, 0.2),
+        ]
+    }
+
+    /// The Gothic heap: [`heap`]'s geometry in [`surfaces`].
+    pub fn heap(radius: f32, height: f32, seed: u32, density: f32) -> Vec<Part> {
+        painted(radius, height, seed, density, surfaces(seed))
+    }
 }
 
 /// Dark loam in the Voxel style (the Asset Studio dark loam session, column
@@ -1234,6 +1284,15 @@ pub mod voxel {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_gothic_heap_is_the_same_geometry_in_its_own_paint() {
+        let (a, b) = (super::heap(super::RADIUS, super::HEIGHT, 69, 1.0), super::gothic::heap(super::RADIUS, super::HEIGHT, 69, 1.0));
+        let tris = |p: &[super::Part]| p.iter().map(|p| p.mesh.triangles()).sum::<u32>();
+        assert_eq!(tris(&a), tris(&b), "the Gothic heap is counted as the heap");
+        assert_eq!(a.len(), b.len());
+        assert!(tris(&b) < 100_000, "under the object budget");
+    }
+
     use super::*;
 
     #[test]

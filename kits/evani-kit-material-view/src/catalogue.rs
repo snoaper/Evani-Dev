@@ -807,11 +807,11 @@ mod tests {
         let all: Vec<usize> = (0..l.cat.rows.len()).collect();
         let t = l.tree(&all);
         let want = [
-            ("animals", 283),
+            ("animals", 284),
             ("people", 94),
             ("clothing", 104),
             ("weapons_tools", 62),
-            ("buildings", 102),
+            ("buildings", 104),
             ("land", 90),
             ("plants", 98),
             ("household", 120),
@@ -820,11 +820,11 @@ mod tests {
             ("fantasy_scifi", 30),
         ];
         assert_eq!(t.iter().map(|c| (c.id.as_str(), c.total)).collect::<Vec<_>>(), want);
-        assert_eq!(t.iter().map(|c| c.total).sum::<usize>(), 1054);
+        assert_eq!(t.iter().map(|c| c.total).sum::<usize>(), 1057);
         let animals = &t[0];
         assert_eq!(animals.subs[0].name, "Horse coats");
         assert_eq!(animals.subs[0].total, 40);
-        assert_eq!(animals.subs.iter().map(|s| s.total).sum::<usize>(), 283);
+        assert_eq!(animals.subs.iter().map(|s| s.total).sum::<usize>(), 284);
         for c in &t {
             assert_eq!(c.subs.iter().map(|s| s.ready).sum::<usize>(), c.ready, "{}", c.id);
             assert!(c.ready <= c.total);

@@ -3,7 +3,7 @@
  "version": 1,
  "about": "Every procedural asset the library plans, by category, with the source each one is modelled on (reading material for maths and structure only: no code is copied). Imported from the owner's list (\"Each asset has a clickable source reference next to it\", 2026-11-03) by tools/procedural/import_docx.py; tools/procedural/gen_library.py writes crates/evani-procedural-lib's Cargo features and placeholder table from this file. status: todo (not built), placeholder (a simple stand-in made from its name), basic (the simplest real procedural version, batch A's \"1 out of 10\" pass: one idea, basic maths, noise and scatter over the shared base), done (a fuller generator or a wrapped engine module). path: cpu (a mesh made on the CPU) or gpu (an engine module that draws itself). styles: the art styles (WK01..WK24, the material library's style bar) an asset builds natively; every other style falls back to Cinematic Realism (WK24), the style every asset is built for first. A game lists categories or assets in evani.toml: [modules] procedural = [\"terrain\", \"geometry-cube\"]. docs/PROCEDURAL.md.",
  "licence_note": "licence is what the source document states; licence_known is a well-known licence the document does not state (three.js is MIT). Only MIT sources are named as inspiration for a built asset (inspired_by).",
- "count": 362,
+ "count": 378,
  "categories": [
   {
    "id": "geometry",
@@ -1007,7 +1007,7 @@
       ],
       "fallback": "WK24"
      },
-     "inspired_by": "three.js IcosahedronGeometry (MIT) idea: a big noise-pushed icosphere with two smaller rocks settled against it; written fresh"
+     "inspired_by": "three.js IcosahedronGeometry (MIT) idea: a big noise-pushed icosphere with two smaller rocks settled against it; a heap of Gothic boulders drawn in ink and wash (each a box hewn by flat tangent planes into big broken faces, hatching, cracks, pale lichen, blue quartz veins, a crystal cluster and rubble round the foot; the plain boulder is its `photoreal` 1); written fresh"
     },
     {
      "id": "jagged-rock-formations",
@@ -1607,6 +1607,58 @@
       "fallback": "WK24"
      },
      "inspired_by": "three.js PlaneGeometry (MIT) idea: many small low rosettes of leaf cards over a patch; written fresh"
+    },
+    {
+     "id": "water-lilies",
+     "name": "Water lilies",
+     "feature": "vegetation-water-lilies",
+     "param_prefix": "procedural.vegetation.water_lilies",
+     "source": {
+      "label": "Water lilies (Nymphaeaceae): round notched leaves floating on still water, with cup flowers",
+      "url": "https://en.wikipedia.org/wiki/Nymphaeaceae",
+      "type": "Direct reference"
+     },
+     "licence": null,
+     "licence_known": null,
+     "status": "basic",
+     "path": "cpu",
+     "styles": {
+      "native": [
+       "WK24"
+      ],
+      "fallback": "WK24"
+     },
+     "inspired_by": "three.js ShapeGeometry and ExtrudeGeometry (MIT) ideas: notched round pads extruded thin and laid flat, star-shaped cups for the flowers; written fresh",
+     "notes": "Lily pads floating on still, shallow water: round leaves with a notch cut to the centre, lying flat, and a few cup-shaped flowers among them (the Marshes picture). The smallest starting version for Evani.commons.",
+     "from_scenes": [
+      "water-marshes"
+     ]
+    },
+    {
+     "id": "creeping-ground-plants",
+     "name": "Creeping ground plants",
+     "feature": "vegetation-creeping-ground-plants",
+     "param_prefix": "procedural.vegetation.creeping_ground_plants",
+     "source": {
+      "label": "White clover (Trifolium repens): a low creeping plant with three-part leaves",
+      "url": "https://en.wikipedia.org/wiki/Trifolium_repens",
+      "type": "Direct reference"
+     },
+     "licence": null,
+     "licence_known": null,
+     "status": "basic",
+     "path": "cpu",
+     "styles": {
+      "native": [
+       "WK24"
+      ],
+      "fallback": "WK24"
+     },
+     "inspired_by": "three.js PlaneGeometry (MIT) idea: three small flat leaflets per stem, scattered low over a disc, with a few round flower heads; written fresh",
+     "notes": "Low creeping ground cover such as clover, trefoil and wild strawberry: a mat of small three-part leaves close to the ground with a few round white flower heads (the Ground-cover plants picture). The smallest starting version for Evani.commons.",
+     "from_scenes": [
+      "vegetation-ground-cover-plants"
+     ]
     }
    ]
   },
@@ -2194,6 +2246,58 @@
       "fallback": "WK24"
      },
      "inspired_by": "threejs-scatter's idea (instances scattered over a ground); written fresh (Evani.commons column 99: a round needle-litter floor in the foliage recipe's litter, its trees the Pine trees block scattered over it by the composition)"
+    },
+    {
+     "id": "cypress-trees",
+     "name": "Cypress trees",
+     "feature": "trees-cypress-trees",
+     "param_prefix": "procedural.trees.cypress_trees",
+     "source": {
+      "label": "Italian cypress (Cupressus sempervirens): a tall, narrow evergreen column",
+      "url": "https://en.wikipedia.org/wiki/Cupressus_sempervirens",
+      "type": "Direct reference"
+     },
+     "licence": null,
+     "licence_known": null,
+     "status": "basic",
+     "path": "cpu",
+     "styles": {
+      "native": [
+       "WK24"
+      ],
+      "fallback": "WK24"
+     },
+     "inspired_by": "three.js IcosahedronGeometry (MIT) idea: seeded lumpy balls stacked up a short trunk into a narrow spire; written fresh",
+     "notes": "A tall, narrow, dark-green cypress: a short trunk under a dense column of foliage, widest about a third of the way up and closing to a point (the Concrete roads Gothic picture). The smallest starting version for Evani.commons: its own column designs it.",
+     "from_scenes": [
+      "roads-concrete-roads"
+     ]
+    },
+    {
+     "id": "juniper-trees",
+     "name": "Juniper trees",
+     "feature": "trees-juniper-trees",
+     "param_prefix": "procedural.trees.juniper_trees",
+     "source": {
+      "label": "Juniper (Juniperus): small, bushy, often multi-stemmed dryland trees",
+      "url": "https://en.wikipedia.org/wiki/Juniperus",
+      "type": "Direct reference"
+     },
+     "licence": null,
+     "licence_known": null,
+     "status": "basic",
+     "path": "cpu",
+     "styles": {
+      "native": [
+       "WK24"
+      ],
+      "fallback": "WK24"
+     },
+     "inspired_by": "three.js CylinderGeometry and IcosahedronGeometry (MIT) ideas: a few leaning stems, each ending in a dense uneven clump; written fresh",
+     "notes": "A small, bushy juniper of dry ground: two or three twisted stems from one base, each carrying a dense, uneven blue-green clump (the Plateaus picture). The smallest starting version for Evani.commons.",
+     "from_scenes": [
+      "terrain-plateaus"
+     ]
     }
    ]
   },
@@ -2458,6 +2562,30 @@
      "inspired_by": "three.js PlaneGeometry (MIT) idea: bands of flat foam lumps on a gently waved water sheet; written fresh"
     },
     {
+     "id": "yacht-wake",
+     "name": "Yacht wake",
+     "feature": "water-yacht-wake",
+     "staging": "alone",
+     "param_prefix": "procedural.water.yacht_wake",
+     "source": {
+      "label": "Kelvin wake (the V-shaped wave pattern behind a moving vessel, half-angle about 19.5 degrees)",
+      "url": "https://en.wikipedia.org/wiki/Kelvin_wake",
+      "type": "Direct reference"
+     },
+     "licence": null,
+     "licence_known": null,
+     "status": "basic",
+     "path": "cpu",
+     "styles": {
+      "native": [
+       "WK24"
+      ],
+      "fallback": "WK24"
+     },
+     "inspired_by": "three.js PlaneGeometry (MIT) idea: flat strips laid along a Kelvin V (two arms at about 19.5 degrees either side of the track, a darker churned band between them) over a water sheet, foam opacity fading with age; written fresh",
+     "notes": "The wake a moving boat leaves on open water: two white foam arms spreading from the stern in a Kelvin V (about 19.5 degrees half-angle), a darker churned band between them, foam about 0.8 opaque at the stern fading to nothing with age (4 to 8 s of travel), its length growing with the vessel's speed, lying on top of the sea surface. A smallest starting version for Evani.commons: its look is designed in a column's rounds."
+    },
+    {
      "id": "shorelines",
      "name": "Shorelines",
      "feature": "water-shorelines",
@@ -2548,6 +2676,7 @@
     {
      "id": "floating-ice",
      "name": "Floating ice",
+     "staging": "alone",
      "feature": "water-floating-ice",
      "param_prefix": "procedural.water.floating_ice",
      "source": {
@@ -2594,6 +2723,61 @@
      ],
      "inspired_by": "OctoFight castle courtyard art crate (own work, MIT): shapes as signed distance functions filled into 5 cm cubes, greedy-meshed one part per palette step; written fresh",
      "ref_class": "object"
+    },
+    {
+     "id": "seashells",
+     "name": "Seashells",
+     "feature": "water-seashells",
+     "ref_class": "object",
+     "param_prefix": "procedural.water.seashells",
+     "source": {
+      "label": "Seashell: the hard shells of sea molluscs, washed up on a shore",
+      "url": "https://en.wikipedia.org/wiki/Seashell",
+      "type": "Direct reference"
+     },
+     "licence": null,
+     "licence_known": null,
+     "status": "basic",
+     "path": "cpu",
+     "styles": {
+      "native": [
+       "WK24"
+      ],
+      "fallback": "WK24"
+     },
+     "inspired_by": "three.js IcosahedronGeometry and ConeGeometry (MIT) ideas: flattened domes for cockles and scallops and lying cones for whelks, scattered on a disc; written fresh",
+     "notes": "Shells scattered on a beach or shore: small fan-shaped cockles and scallops and a few spiral whelks lying on their sides (the Beaches and Oceans pictures). The smallest starting version for Evani.commons.",
+     "from_scenes": [
+      "terrain-beaches",
+      "water-oceans"
+     ]
+    },
+    {
+     "id": "coral-reefs",
+     "name": "Coral reefs",
+     "feature": "water-coral-reefs",
+     "ref_class": "object",
+     "param_prefix": "procedural.water.coral_reefs",
+     "source": {
+      "label": "Coral reef: colonies of stony corals in shallow tropical water",
+      "url": "https://en.wikipedia.org/wiki/Coral_reef",
+      "type": "Direct reference"
+     },
+     "licence": null,
+     "licence_known": null,
+     "status": "basic",
+     "path": "cpu",
+     "styles": {
+      "native": [
+       "WK24"
+      ],
+      "fallback": "WK24"
+     },
+     "inspired_by": "three.js IcosahedronGeometry and CylinderGeometry (MIT) ideas: lumpy domes for brain corals and forked rods for branching corals, scattered over a patch; written fresh",
+     "notes": "A patch of coral reef in shallow tropical water: rounded brain-coral heads and branching corals growing from the sea floor (the Islands picture). The smallest starting version for Evani.commons.",
+     "from_scenes": [
+      "terrain-islands"
+     ]
     }
    ]
   },
@@ -2796,6 +2980,7 @@
      "id": "hail",
      "name": "Hail",
      "feature": "sky-hail",
+     "single_block": "one subject: hail falling and lying where it lands; the storm sky is its light and the field its setting, not parts",
      "param_prefix": "procedural.sky.hail",
      "source": {
       "label": "webgpu-vfx",
@@ -2864,6 +3049,7 @@
      "id": "sandstorms",
      "name": "Sandstorms",
      "feature": "sky-sandstorms",
+     "single_block": "one subject: sand blown through the air; the dunes it streams off are its setting, not a part",
      "param_prefix": "procedural.sky.sandstorms",
      "source": {
       "label": "webgpu-vfx",
@@ -2886,6 +3072,7 @@
      "id": "lightning",
      "name": "Lightning",
      "feature": "sky-lightning",
+     "single_block": "one subject: the bolt and the glow it gives the cloud it leaves; the storm and the country are its setting, not parts",
      "param_prefix": "procedural.sky.lightning",
      "source": {
       "label": "threejs-weathering",
@@ -2908,6 +3095,7 @@
      "id": "rainbows",
      "name": "Rainbows",
      "feature": "sky-rainbows",
+     "single_block": "one subject: the bow of light; the shower behind it and the fields under it are its setting, not parts",
      "param_prefix": "procedural.sky.rainbows",
      "source": {
       "label": "Three.js TSL",
@@ -2930,6 +3118,7 @@
      "id": "aurora-effects",
      "name": "Aurora effects",
      "feature": "sky-aurora-effects",
+     "single_block": "one subject: the curtains of light; the starry night and the snowy land are its setting, not parts",
      "param_prefix": "procedural.sky.aurora_effects",
      "source": {
       "label": "Three.js TSL",
@@ -2989,6 +3178,7 @@
     {
      "id": "dirt-roads",
      "name": "Dirt roads",
+     "staging": "alone",
      "feature": "roads-dirt-roads",
      "param_prefix": "procedural.roads.dirt_roads",
      "source": {
@@ -3011,6 +3201,7 @@
     {
      "id": "gravel-roads",
      "name": "Gravel roads",
+     "staging": "alone",
      "feature": "roads-gravel-roads",
      "param_prefix": "procedural.roads.gravel_roads",
      "source": {
@@ -3033,6 +3224,7 @@
     {
      "id": "cobblestone-roads",
      "name": "Cobblestone roads",
+     "staging": "alone",
      "feature": "roads-cobblestone-roads",
      "param_prefix": "procedural.roads.cobblestone_roads",
      "source": {
@@ -3077,6 +3269,7 @@
     {
      "id": "asphalt-roads",
      "name": "Asphalt roads",
+     "staging": "alone",
      "feature": "roads-asphalt-roads",
      "param_prefix": "procedural.roads.asphalt_roads",
      "source": {
@@ -3121,6 +3314,7 @@
     {
      "id": "wooden-boardwalks",
      "name": "Wooden boardwalks",
+     "staging": "alone",
      "feature": "roads-wooden-boardwalks",
      "param_prefix": "procedural.roads.wooden_boardwalks",
      "source": {
@@ -3143,6 +3337,7 @@
     {
      "id": "railway-tracks",
      "name": "Railway tracks",
+     "staging": "alone",
      "feature": "roads-railway-tracks",
      "param_prefix": "procedural.roads.railway_tracks",
      "source": {
@@ -3210,6 +3405,7 @@
     {
      "id": "pavements",
      "name": "Pavements",
+     "staging": "alone",
      "feature": "roads-pavements",
      "param_prefix": "procedural.roads.pavements",
      "source": {
@@ -3483,7 +3679,10 @@
       ],
       "fallback": "WK24"
      },
-     "inspired_by": "three.js ExtrudeGeometry/BoxGeometry (MIT) idea: a shopfront of glass, a sign band and a striped sloping awning under upper-floor windows; written fresh"
+     "inspired_by": "three.js ExtrudeGeometry/BoxGeometry (MIT) idea: walls laid as panels on each wall's own frame, openings cut through them, one gable-roof routine laid in slate; a Gothic shop drawn in ink and wash (a timber stall wing under a striped awning, a stone porch wing, piers and pinnacles, a cobbled plot); written fresh",
+     "cargo": [
+      "realism"
+     ]
     },
     {
      "id": "office-buildings",
@@ -3530,7 +3729,7 @@
       ],
       "fallback": "WK24"
      },
-     "inspired_by": "three.js ExtrudeGeometry/BoxGeometry (MIT) idea: a footprint split into a projecting centre and recessed bays, walls cut round framed openings, a slab and railing on every bay floor; written fresh",
+     "inspired_by": "three.js ExtrudeGeometry/BoxGeometry (MIT) idea: a footprint split into a projecting centre and recessed bays, walls cut round framed openings, a slab and railing on every bay floor; a Gothic mansion block drawn in ink and wash (ranges split into storeys and bays, an entrance bay with a portal and a great window, an arcade, balconies, stepped buttresses, dormers and stacks; the photoreal brick block is its `photoreal` 1); written fresh",
      "cargo": [
       "realism"
      ]
@@ -3665,7 +3864,7 @@
       ],
       "fallback": "WK24"
      },
-     "inspired_by": "three.js ExtrudeGeometry/BoxGeometry (MIT) idea: curtain walls with merlons, round corner towers with conical roofs, a crenellated keep and a pointed gate; written fresh"
+     "inspired_by": "three.js ExtrudeGeometry/BoxGeometry (MIT) idea: curtain walls with merlons, round corner towers with conical roofs, a crenellated keep and a pointed gate; a Gothic castle drawn in ink and wash (a crenellated curtain wall on a battered plinth with corbelled parapets and square towers, a gatehouse with a portcullised portal under a crocketed gablet and steps, a great hall with a traceried great window, flying buttresses with pinnacles, a crossing tower and slated spires with crockets and crosses; the plain castle is its `photoreal` 1); written fresh"
     },
     {
      "id": "castle-walls-tower-gate",
@@ -3724,7 +3923,7 @@
       ],
       "fallback": "WK24"
      },
-     "inspired_by": "three.js BoxGeometry/ExtrudeGeometry (MIT) idea: running-bond bricks laid course by course over a mortar core, each nudged by the seed; written fresh"
+     "inspired_by": "three.js BoxGeometry/ExtrudeGeometry (MIT) idea: running-bond bricks laid course by course over a mortar core, each nudged by the seed; a Gothic wall drawn in ink and wash (bays of blind bar tracery set out with compasses between pairs of shafts, a frieze of cusped arches under a saddled coping, coursed ashlar, two corner buttresses with niches, a set-off and fleur-de-lis pinnacles; the plain brick wall is its `photoreal` 1); written fresh"
     },
     {
      "id": "floors",
@@ -3878,7 +4077,10 @@
       ],
       "fallback": "WK24"
      },
-     "inspired_by": "three.js BoxGeometry/ExtrudeGeometry (MIT) idea: a cantilevered slab on triangular brackets with a railing of balusters on a wall with a glazed door; written fresh"
+     "inspired_by": "three.js BoxGeometry/ExtrudeGeometry (MIT) idea: a cantilevered slab on triangular brackets with a railing of balusters on a wall with a glazed door; a Gothic stone balcony drawn in ink and wash (a floor on fins with hanging pendants and pointed arches, an arcaded balustrade between panelled piers under pinnacles, a traceried window in stepped orders; the plain slab balcony is its `photoreal` 1); written fresh",
+     "cargo": [
+      "realism"
+     ]
     },
     {
      "id": "porches",
@@ -3944,7 +4146,7 @@
       ],
       "fallback": "WK24"
      },
-     "inspired_by": "three.js LatheGeometry/ExtrudeGeometry (MIT) idea: a plinth, a lathed base and capital, a fluted shaft extruded from a scalloped outline; written fresh"
+     "inspired_by": "three.js LatheGeometry/ExtrudeGeometry (MIT) idea: a plinth, a lathed base and capital, a fluted shaft extruded from a scalloped outline; a row of Gothic clustered columns drawn in ink and wash (stepped octagonal plinths, panelled pedestals with blind cusped lancets, compound piers banded by annulets, stiff-leaf capitals, foliage corbels under square canopies with traceried gables round glowing quatrefoils, crockets and fleur-de-lis pinnacles; the plain fluted column is its `photoreal` 1); written fresh"
     },
     {
      "id": "structural-beams",
@@ -4060,6 +4262,84 @@
       "fine-blocks"
      ],
      "inspired_by": "OctoFight castle courtyard art crate (own work, MIT): shapes as signed distance functions filled into 5 cm cubes, greedy-meshed one part per palette step; written fresh"
+    },
+    {
+     "id": "ruined-arches",
+     "name": "Ruined arches",
+     "feature": "architecture-ruined-arches",
+     "param_prefix": "procedural.architecture.ruined_arches",
+     "source": {
+      "label": "Ruins: a free-standing masonry arch with part of its voussoirs fallen",
+      "url": "https://en.wikipedia.org/wiki/Ruins",
+      "type": "Direct reference"
+     },
+     "licence": null,
+     "licence_known": null,
+     "status": "basic",
+     "path": "cpu",
+     "styles": {
+      "native": [
+       "WK24"
+      ],
+      "fallback": "WK24"
+     },
+     "inspired_by": "three.js ExtrudeGeometry and BoxGeometry (MIT) ideas: coursed pier blocks and wedge voussoirs extruded on a half circle, the fallen ones lying at the foot; written fresh",
+     "notes": "A free-standing ruined stone arch: two coursed piers, one crumbled lower, and a round arch of wedge stones with its far part fallen to the ground (the Concrete roads Gothic picture). The smallest starting version for Evani.commons.",
+     "from_scenes": [
+      "roads-concrete-roads"
+     ]
+    },
+    {
+     "id": "wayside-shrines",
+     "name": "Wayside shrines",
+     "feature": "architecture-wayside-shrines",
+     "param_prefix": "procedural.architecture.wayside_shrines",
+     "source": {
+      "label": "Wayside shrine: a small roadside shrine on a pillar, with a niche for an image",
+      "url": "https://en.wikipedia.org/wiki/Wayside_shrine",
+      "type": "Direct reference"
+     },
+     "licence": null,
+     "licence_known": null,
+     "status": "basic",
+     "path": "cpu",
+     "styles": {
+      "native": [
+       "WK24"
+      ],
+      "fallback": "WK24"
+     },
+     "inspired_by": "three.js BoxGeometry and ConeGeometry (MIT) ideas: a stepped plinth, a shaft, a house with a dark niche and a four-sided spire; written fresh",
+     "notes": "A small carved stone shrine beside a road: a stepped plinth, a square shaft, a little house with a deep niche on its front and a pointed spire (the Concrete roads Gothic picture). The smallest starting version for Evani.commons.",
+     "from_scenes": [
+      "roads-concrete-roads"
+     ]
+    },
+    {
+     "id": "vent-grilles",
+     "name": "Vent grilles",
+     "feature": "architecture-vent-grilles",
+     "param_prefix": "procedural.architecture.vent_grilles",
+     "source": {
+      "label": "Grille: a framed panel of slats over a ventilation opening",
+      "url": "https://en.wikipedia.org/wiki/Grille",
+      "type": "Direct reference"
+     },
+     "licence": null,
+     "licence_known": null,
+     "status": "basic",
+     "path": "cpu",
+     "styles": {
+      "native": [
+       "WK24"
+      ],
+      "fallback": "WK24"
+     },
+     "inspired_by": "three.js BoxGeometry (MIT) idea: a frame of four bars round angled louvre slats over a dark opening; written fresh",
+     "notes": "A ventilation grille set into a wall: a metal frame round angled louvre slats with the dark opening behind them (the Tunnels picture). The smallest starting version for Evani.commons.",
+     "from_scenes": [
+      "roads-tunnels"
+     ]
     }
    ]
   },
@@ -5107,6 +5387,32 @@
       "fallback": "WK24"
      },
      "inspired_by": "three.js CylinderGeometry/BoxGeometry (MIT) idea: standards, ledgers, transoms and braces as tubes with boards on every lift; written fresh"
+    },
+    {
+     "id": "tunnel-jet-fans",
+     "name": "Tunnel jet fans",
+     "feature": "industrial-tunnel-jet-fans",
+     "param_prefix": "procedural.industrial.tunnel_jet_fans",
+     "source": {
+      "label": "Jet fans: pairs of cylindrical fans hung from a road tunnel's ceiling to move its air",
+      "url": "https://en.wikipedia.org/wiki/Tunnel",
+      "type": "Direct reference"
+     },
+     "licence": null,
+     "licence_known": null,
+     "status": "basic",
+     "path": "cpu",
+     "styles": {
+      "native": [
+       "WK24"
+      ],
+      "fallback": "WK24"
+     },
+     "inspired_by": "three.js LatheGeometry and BoxGeometry (MIT) ideas: a lathed open casing with bell mouths, a hub and blades inside, hung on two bars; written fresh",
+     "notes": "A pair of jet fans hung from a road tunnel's ceiling: long cylindrical casings with flared ends, a hub and blades inside each, side by side on hanger bars (the Tunnels picture). The smallest starting version for Evani.commons.",
+     "from_scenes": [
+      "roads-tunnels"
+     ]
     }
    ]
   },
@@ -5447,6 +5753,110 @@
       "fallback": "WK24"
      },
      "inspired_by": "three.js ExtrudeGeometry/TubeGeometry (MIT) idea: a W-beam section swept along a bend on C-section posts; written fresh"
+    },
+    {
+     "id": "overhead-line-wires",
+     "name": "Overhead line wires",
+     "feature": "city-overhead-line-wires",
+     "param_prefix": "procedural.city.overhead_line_wires",
+     "source": {
+      "label": "Overhead line: the contact wire and catenary that feed trams from above",
+      "url": "https://en.wikipedia.org/wiki/Overhead_line",
+      "type": "Direct reference"
+     },
+     "licence": null,
+     "licence_known": null,
+     "status": "basic",
+     "path": "cpu",
+     "styles": {
+      "native": [
+       "WK24"
+      ],
+      "fallback": "WK24"
+     },
+     "inspired_by": "three.js TubeGeometry (MIT) idea: a sagging messenger wire and a level contact wire swept along their curves, hung from droppers between two poles with arms; written fresh",
+     "notes": "The overhead contact wires of a tram line: two poles beside the track with arms reaching over it, a sagging messenger wire, the level contact wire below it and thin droppers between them (the Tram tracks picture). The smallest starting version for Evani.commons.",
+     "from_scenes": [
+      "roads-tram-tracks"
+     ]
+    },
+    {
+     "id": "tree-grates",
+     "name": "Tree grates",
+     "feature": "city-tree-grates",
+     "param_prefix": "procedural.city.tree_grates",
+     "source": {
+      "label": "Grating: an iron grille laid over a street tree's pit",
+      "url": "https://en.wikipedia.org/wiki/Grating",
+      "type": "Direct reference"
+     },
+     "licence": null,
+     "licence_known": null,
+     "status": "basic",
+     "path": "cpu",
+     "styles": {
+      "native": [
+       "WK24"
+      ],
+      "fallback": "WK24"
+     },
+     "inspired_by": "three.js RingGeometry and BoxGeometry (MIT) ideas: a square frame, a ring round the trunk hole and radial bars between them; written fresh",
+     "notes": "An iron grate round the pit of a street tree: a square frame flush with the pavement, a ring round the trunk hole and radial bars between them over dark soil (the Tram tracks picture). The smallest starting version for Evani.commons.",
+     "from_scenes": [
+      "roads-tram-tracks"
+     ]
+    },
+    {
+     "id": "tunnel-lights",
+     "name": "Tunnel lights",
+     "feature": "city-tunnel-lights",
+     "param_prefix": "procedural.city.tunnel_lights",
+     "source": {
+      "label": "Tunnel lighting: a row of floodlight fittings along a road tunnel's wall",
+      "url": "https://en.wikipedia.org/wiki/Tunnel",
+      "type": "Direct reference"
+     },
+     "licence": null,
+     "licence_known": null,
+     "status": "basic",
+     "path": "cpu",
+     "styles": {
+      "native": [
+       "WK24"
+      ],
+      "fallback": "WK24"
+     },
+     "inspired_by": "three.js BoxGeometry (MIT) idea: rounded box housings on brackets in an evenly spaced row, each with a glowing lens; written fresh",
+     "notes": "Floodlights in a row along a road tunnel's wall: long rounded housings on short brackets at an even spacing, each with a glowing lens underneath (the Tunnels picture). The smallest starting version for Evani.commons.",
+     "from_scenes": [
+      "roads-tunnels"
+     ]
+    },
+    {
+     "id": "road-studs",
+     "name": "Road studs",
+     "feature": "city-road-studs",
+     "param_prefix": "procedural.city.road_studs",
+     "source": {
+      "label": "Cat's eye (road): small reflective studs set in a road along its lane lines",
+      "url": "https://en.wikipedia.org/wiki/Cat%27s_eye_(road)",
+      "type": "Direct reference"
+     },
+     "licence": null,
+     "licence_known": null,
+     "status": "basic",
+     "path": "cpu",
+     "styles": {
+      "native": [
+       "WK24"
+      ],
+      "fallback": "WK24"
+     },
+     "inspired_by": "three.js BoxGeometry (MIT) idea: low rounded bodies in a spaced line, each with a reflector at both ends; written fresh",
+     "notes": "Reflective road studs (cat's eyes) along the lane lines: low rounded bodies set in a line at an even spacing, each with a reflector facing the traffic both ways (the Tunnels picture). The smallest starting version for Evani.commons.",
+     "from_scenes": [
+      "roads-tunnels"
+     ]
     }
    ]
   },
@@ -8188,6 +8598,32 @@
       "fallback": "WK24"
      },
      "inspired_by": "three.js SphereGeometry/TubeGeometry (MIT) idea: a squashed lump scored across the top, a round boule and a baguette tube; written fresh"
+    },
+    {
+     "id": "plant-stakes",
+     "name": "Plant stakes",
+     "feature": "agriculture-plant-stakes",
+     "param_prefix": "procedural.agriculture.plant_stakes",
+     "source": {
+      "label": "Trellis and stakes: wooden supports that hold up growing plants",
+      "url": "https://en.wikipedia.org/wiki/Trellis_(architecture)",
+      "type": "Direct reference"
+     },
+     "licence": null,
+     "licence_known": null,
+     "status": "basic",
+     "path": "cpu",
+     "styles": {
+      "native": [
+       "WK24"
+      ],
+      "fallback": "WK24"
+     },
+     "inspired_by": "three.js BoxGeometry and PlaneGeometry (MIT) ideas: square stakes in a row with a tie each and a leafy stem climbing beside it; written fresh",
+     "notes": "Wooden stakes holding up plants in a row: square stakes at an even spacing, each with a tie and a leafy stem climbing beside it (the Terraced landscapes picture). The smallest starting version for Evani.commons.",
+     "from_scenes": [
+      "terrain-terraced-landscapes"
+     ]
     }
    ]
   },

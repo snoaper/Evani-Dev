@@ -245,9 +245,7 @@ fn vs_voxel(in: BladeIn, segs: u32) -> BladeOut {
     o.uv = vec2<f32>(0.0, top);
     o.cols = in.e.xyz;
     o.info = vec4<f32>(0.0, in.d.w, len, f32((in.e.z >> 24u) & 3u));
-    // (The patch's edge light, and the column's half breadth it is measured
-    // in from.)
-    o.lit = vec2<f32>(f32((in.e.z >> 27u) & 15u) / 15.0, h);
+    o.lit = vec2<f32>(0.0);
     o.rb = vec3<f32>(unit_f(hash_u(in.e.w ^ 912367u)), unit_f(hash_u(in.e.w ^ 40291u)), p0.y);
     o.far = vec4<f32>(0.0);
     return o;
@@ -286,21 +284,6 @@ fn fs_voxel(in: BladeOut) -> vec4<f32> {
     let hv = normalize(l + v);
     let spec = pow(max(dot(n, hv), 0.0), 24.0) * 0.08 * view.sun_color.w * up * ndl;
     var c = alb * (sky * ao + lc * ndl * sun_ao * ao * side_k) + bounce * ao + lc * spec;
-    // The patch's edge light (0: off): the top's rim and the upright corners
-    // lighter, a band a seventh of the voxel wide, as a bevelled cube's edges
-    // catch the light; down a side, each cube of the column (on the voxel
-    // grid's own heights) its top edge lighter and its foot a thin shade, so
-    // a column reads as cubes stacked.
-    if (in.lit.x > 0.0) {
-        let vx = max(sim.stamps_n.y, 1e-4);
-        let d = abs(in.world.xz - (floor(in.world.xz / vx) + 0.5) * vx);
-        let w = vx * 0.14;
-        let rim = 1.0 - smoothstep(0.0, w, in.lit.y - max(d.x, d.y));
-        let lip = max(1.0 - smoothstep(0.0, w, (1.0 - t) * in.info.z), 1.0 - smoothstep(0.0, w, in.lit.y - min(d.x, d.y)));
-        let fy = fract(in.world.y / vx);
-        let ring = smoothstep(0.84, 0.98, fy) * 0.8 - (1.0 - smoothstep(0.0, 0.1, fy)) * 0.5;
-        c = c * max(1.0 + 0.6 * in.lit.x * (mix(lip, rim, up) + ring * (1.0 - up)), 0.2);
-    }
     // Far off the blocks hand over to the sward as one surface (the carpet's
     // own colour and light), so no line shows where they end.
     let kd = sim.kinds[min(u32(in.info.w), 3u)];

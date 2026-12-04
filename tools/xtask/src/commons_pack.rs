@@ -39,7 +39,7 @@ use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-pub const USAGE: &str = "commons pack --round <bundle.json> [--out <folder>] [--dry-run] [--json]  |  commons pack --legacy-folded <commons export's arguments> [--json] (a round folded before the rebuild)";
+pub const USAGE: &str = "commons pack --round <bundle.json> [--out <folder>] [--dry-run] [--require-closeup] [--json]  |  commons pack --legacy-folded <commons export's arguments> [--json] (a round folded before the rebuild)";
 
 pub struct PackOpts {
     pub root: PathBuf,
@@ -49,6 +49,9 @@ pub struct PackOpts {
     pub dry_run: bool,
     /// The commit that brought in the server's render app (tests name their own).
     pub render_app: Option<String>,
+    /// `--require-closeup`: the round must carry its close-up match evidence
+    /// even when its bundle doesn't say so (commons_closeup.rs).
+    pub require_closeup: bool,
 }
 
 fn bad(words: String) -> Outcome {
@@ -216,6 +219,14 @@ fn pack_inner(o: &PackOpts) -> Result<(Outcome, String), Outcome> {
     if let Some(no) = named.as_deref().and_then(|v| crate::commons_keep::is_kept(&o.root, &block, v)) {
         return Err(no);
     }
+    // An own-copy version (`commons own-copy`) is this PC's own copy, never a reviewed round:
+    // a bundle that says so, or one that names the version of a recorded own-copy row.
+    if b.v["own_copy"] == json!(true) || b.v["source"].as_str() == Some(crate::commons_own::SOURCE) {
+        return Err(crate::commons_own::refusal(&block, named.as_deref().unwrap_or("?")));
+    }
+    if let Some(no) = named.as_deref().and_then(|v| crate::commons_own::is_own(&o.root, &block, v)) {
+        return Err(no);
+    }
     let commit = b.need(&["build", "commit"])?.to_string();
     let merge_base = b.need(&["build", "merge_base"])?.to_string();
     let build = &b.v["build"];
@@ -293,6 +304,10 @@ fn pack_inner(o: &PackOpts) -> Result<(Outcome, String), Outcome> {
     let picture = b.path("picture")?.ok_or_else(|| bad(format!("the round bundle {} has no `paths.picture`", b.file.display())))?;
     let picture_sha = b.need(&["build", "picture_sha256"])?.to_ascii_lowercase();
     hashed("picture", &picture, &picture_sha)?;
+    // The close-up match evidence (docs/ASSET_STUDIO_GUIDE.md "Close-up match before hand-in"):
+    // required for a round marked `closeup_required` (or --require-closeup), checked when present,
+    // never part of the package.
+    let closeup = crate::commons_closeup::check(&b, o.require_closeup, &picture_sha)?;
     x.pictures = vec![(x.round, Some(0), picture)];
     let views: Vec<&str> = b.v["paths"]["views"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
     let view_shas: Vec<&str> = build["views_sha256"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
@@ -390,6 +405,9 @@ fn pack_inner(o: &PackOpts) -> Result<(Outcome, String), Outcome> {
         "round": round, "block": block, "block_id": block_id, "commit": commit, "merge_base": merge_base, "engine_base": base,
         "triangles": triangles, "code_sha256": r.code_sha256, "files": r.files, "dry_run": o.dry_run,
     });
+    if let Some(c) = closeup {
+        proof["closeup"] = c;
+    }
     let text = if preflight {
         proof["preflight"] = json!(true);
         format!("{}\ncommons pack --dry-run: round {round} of {block} passes the build's preflight ({} file(s), {triangles} triangles); no review yet, so no version is named and nothing is kept", r.report, r.files)
@@ -455,5 +473,5 @@ pub fn run(root: &Path, rest: &[String]) -> (Outcome, String) {
     let Some(bundle) = opt("--round") else {
         return (Outcome::no("bad-arguments", format!("usage: cargo xtask {USAGE}")), String::new());
     };
-    pack(&PackOpts { root: root.to_path_buf(), bundle: PathBuf::from(bundle), out: opt("--out").map(PathBuf::from), dry_run: has("--dry-run"), render_app: None })
+    pack(&PackOpts { root: root.to_path_buf(), bundle: PathBuf::from(bundle), out: opt("--out").map(PathBuf::from), dry_run: has("--dry-run"), render_app: None, require_closeup: has("--require-closeup") })
 }

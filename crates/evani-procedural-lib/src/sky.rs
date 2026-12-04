@@ -56,7 +56,7 @@ pub fn register(_r: &mut Registry) {
         });
 
     basic!(_r, "sky-volumetric-looking-clouds", "sky", "volumetric-looking-clouds", "Volumetric-looking clouds", "ground",
-        [P::num("size", 8.0, 1.0, 100.0).unit("m").describe("Cloud width (m)"), P::num("height", 6.0, 0.0, 100.0).unit("m").describe("Height of its base (m)"), P::num("tower", 0.6, 0.15, 1.2).describe("How high its tallest heap rises over the base (times its width)"), P::color("color", [0.95, 0.947, 0.942]).describe("Cloud colour"), P::num("voxel", 0.0, 0.0, 0.05).describe("Voxel style: the cubes' edge (times its width); over 0 the cloud is built of cubes on one grid (0: the soft volume)"), P::num("field", 0.0, 0.0, 1.0).describe("Voxel style: how much of the sky round it holds smaller cumulus on the same base, out to the horizon (0: none)"), P::num("field_size", 1.0, 0.3, 3.0).describe("Voxel style: the field's clouds' size (times its base height)")],
+        [P::num("size", 8.0, 1.0, 100.0).unit("m").describe("Cloud width (m)"), P::num("height", 6.0, 0.0, 100.0).unit("m").describe("Height of its base (m)"), P::num("tower", 0.6, 0.15, 1.2).describe("How high its tallest heap rises over the base (times its width)"), P::color("color", [0.95, 0.947, 0.942]).describe("Cloud colour"), P::num("voxel", 0.0, 0.0, 0.05).describe("Voxel style: the cubes' edge (times its width); over 0 the cloud is built of cubes on one grid (0: the soft volume)"), P::num("field", 0.0, 0.0, 1.0).describe("Voxel and Gothic styles: how much of the sky round it holds smaller cumulus on the same base, out to the horizon (0: none)"), P::num("field_size", 1.0, 0.3, 3.0).describe("Voxel and Gothic styles: the field's clouds' size (times its base height)"), P::num("gothic", 0.0, 0.0, 1.0).describe("Gothic Hand-Drawn style: over 0 the cloud is drawn in ink and wash (inked billows, toned washes, cirrus curls; 0: the soft volume or the voxel style)")],
         |v: &Values, s: u32| {
             // A cumulus (crate::clouds): heaps, the tallest to one side, on a
             // flat base. Games draw it as a ray-marched volume (the procedural
@@ -92,20 +92,42 @@ pub fn register(_r: &mut Registry) {
         _r.add(Box::new(crate::fog::Styled(fog, crate::fog::STYLES)));
     }
 
-    basic!(_r, "sky-ground-mist", "sky", "ground-mist", "Ground mist", "ground",
-        [AREA, P::num("puffs", 40.0, 4.0, 200.0).step(1.0).describe("Wisps"), P::color("color", [0.82, 0.84, 0.86]).describe("Mist colour")],
-        |v: &Values, s: u32| {
-            let a = v.f("area");
-            let n = v.f("puffs") as u32;
-            let pts: Vec<[f32; 3]> = sh::scatter_rect(n, [a * 0.5; 2], s).into_iter().map(|p| [p[0], 0.15, p[1]]).collect();
-            let r: Vec<f32> = (0..n).map(|i| a * 0.07 * sh::range(s, i, 1, 0.6, 1.3)).collect();
-            let mut m = sh::puffs(&pts, &r, s);
-            for vx in &mut m.vertices {
-                vx[1] = (vx[1] * 0.25).max(0.0);
-            }
-            geo::smooth_normals(&mut m);
-            Output::Parts(vec![Part::new(m, v.color("color")).alpha(0.5)])
-        });
+    // Ground mist: by default the low flattened puffs it always had; with a
+    // `density` above 0 the procedural module's mist pass draws a low layer
+    // marched along every view ray (crate::mist, column 205; its Gothic recipe
+    // sets the puffs to 0 and the pass on).
+    #[cfg(feature = "sky-ground-mist")]
+    {
+        const PARAMS: &[evani_procedural::ParamSpec] = &[
+            AREA,
+            P::num("puffs", crate::mist::PUFFS, 0.0, 200.0).step(1.0).describe("Wisps (the low puffs drawn when the mist pass is off; 0: none)"),
+            P::color("color", crate::mist::COLOR).describe("Mist colour (the pass: its lit top; deeper in the layer it is darker)"),
+            P::num("density", crate::mist::DENSITY, 0.0, 2.0).describe("The mist pass's density in its layer (1/m; 0: the pass is off and the puffs show)"),
+            P::num("top", crate::mist::TOP, 0.1, 30.0).unit("m").describe("How high the mist's soft top lies, from a few eye-lengths out (m)"),
+            P::num("near_top", crate::mist::NEAR_TOP, 0.05, 30.0).unit("m").describe("How deep the mist's thin edge is round the viewer (m)"),
+            P::num("clear", crate::mist::CLEAR, 0.1, 200.0).unit("m").describe("How far round the viewer the mist is only its thin edge (m); whole by four times this"),
+        ];
+        let mist = evani_procedural::FnAsset {
+            info: evani_procedural::AssetInfo::cpu("sky", "ground-mist", "Ground mist").material("ground"),
+            params: PARAMS,
+            make: |v: &Values, s: u32| {
+                let a = v.f("area");
+                let n = v.f("puffs").max(0.0) as u32;
+                if n == 0 {
+                    return Output::Parts(Vec::new());
+                }
+                let pts: Vec<[f32; 3]> = sh::scatter_rect(n, [a * 0.5; 2], s).into_iter().map(|p| [p[0], 0.15, p[1]]).collect();
+                let r: Vec<f32> = (0..n).map(|i| a * 0.07 * sh::range(s, i, 1, 0.6, 1.3)).collect();
+                let mut m = sh::puffs(&pts, &r, s);
+                for vx in &mut m.vertices {
+                    vx[1] = (vx[1] * 0.25).max(0.0);
+                }
+                geo::smooth_normals(&mut m);
+                Output::Parts(vec![Part::new(m, v.color("color")).alpha(0.5)])
+            },
+        };
+        _r.add(Box::new(crate::mist::Styled(mist)));
+    }
 
     basic!(_r, "sky-rain", "sky", "rain", "Rain", "ground",
         [AREA, P::num("drops", 400.0, 20.0, 3000.0).step(1.0).describe("Raindrops"), P::num("slant", 0.15, 0.0, 1.0).describe("How far the wind tilts them"), P::color("color", [0.22, 0.3, 0.4]).describe("Rain colour")],

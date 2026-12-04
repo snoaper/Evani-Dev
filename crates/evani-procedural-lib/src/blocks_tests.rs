@@ -225,9 +225,15 @@ fn the_building_block_graph_names_real_blocks_and_says_why() {
         .keys()
         .cloned()
         .collect();
+    // A new block (blocks.json `new_blocks`, `new:<id>`): a thing a scene's picture shows that is not in the library yet.
+    let fresh: BTreeSet<String> = blocks["new_blocks"]
+        .as_object()
+        .map(|o| o.keys().cloned().collect())
+        .unwrap_or_default();
     let known = |id: &str| match id.split_once(':') {
         Some(("material", m)) => materials.contains(m),
         Some(("planned", p)) => planned.contains(p),
+        Some(("new", n)) => fresh.contains(n),
         Some(_) => false,
         None => assets.contains(id),
     };
@@ -241,7 +247,7 @@ fn the_building_block_graph_names_real_blocks_and_says_why() {
             let b = x["block"].as_str().unwrap();
             assert!(
                 known(b),
-                "needs.{id}: {b} is not a library asset, material:<id> or planned:<id>"
+                "needs.{id}: {b} is not a library asset, material:<id>, planned:<id> or new:<id>"
             );
             assert_ne!(b, id, "needs.{id}: a block can't need itself");
             assert!(seen.insert(b), "needs.{id}: {b} is listed twice");

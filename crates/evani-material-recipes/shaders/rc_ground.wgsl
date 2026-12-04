@@ -38,6 +38,20 @@
 // full of hollows (in patches, with closer earth between), just over 0.8 a
 // clod's compact face (low lumps, few pores). From medium the relief, and its own shade: a lump standing between
 // a point and the sun darkens it. No parallax, no grazing glint.
+// Grain (Evani.commons column 151, beach sand; no new number or extra, and no
+// sand row has cracks with clump over 0.8, so every row draws as before): on
+// sand, cracks with clump over 0.8 draw no plates but the sand's own grains,
+// a pattern in space: packed grains a seventeenth of a plate wide, each a tone
+// of its own, with grains standing out of them, a few dark mineral ones in
+// colour A and pale ones in the stone colour, and coarse grains (bits of
+// shell and quartz, a sixth of a plate, in patches) standing proud. From medium their
+// relief; from high, with sparkle, a grain here and there mirrors the sun
+// (its own facet, so the glints are few and stay put). The ripple's bands
+// follow the ripple amount (none at 0: a tipped heap). Round 2: the grain is
+// softer (its relief and tone contrast cut by two fifths), the pale and dark
+// grains are few and nearer the sand's tone, and the sand lies in soft
+// clumps a fifth of a plate wide and broader (a tone and a low swell of
+// their own).
 
 // How much of the ground is stone, for the variant.
 fn rc_ground_sa(b: RecBlock) -> f32 {
@@ -112,6 +126,11 @@ fn rc_ground_cm(b: RecBlock) -> bool {
     return b.variant == 0u && b.nb.z > 0.8 && rc_extra(b, RC_X_GROUND, 2u);
 }
 
+// Sand whose grains are drawn (cracks with clump over 0.8).
+fn rc_ground_sm(b: RecBlock) -> bool {
+    return b.variant == 1u && b.nb.z > 0.8 && rc_extra(b, RC_X_GROUND, 2u);
+}
+
 // The crumb's grains: balls anywhere in the cells of p's lattice, each with a
 // radius of its own under half a cell (so the 8 cells round p hold every
 // ball that reaches it). x the tallest cap at p (0: none reaches it), y that
@@ -167,12 +186,43 @@ fn rc_ground_cb(b: RecBlock, w: vec3<f32>, kb: vec3<f32>, full: bool) -> vec4<f3
     );
 }
 
+// The sand's grains at world point w: x the tone, y how far it is a pale
+// grain (the stone colour), z the relief in metres, w how far a dark one
+// (colour A). k says how much of the coarse and the fine grains survive the
+// anti-alias fade; full: with the tones (the relief alone needs none).
+fn rc_ground_sg(b: RecBlock, w: vec3<f32>, k: vec2<f32>, full: bool) -> vec4<f32> {
+    let cs = rc_range(b.nb.w, 1.0, 50.0);
+    let q = w * cs;
+    // The packed sand: blobs a grain wide, each lying a little higher or
+    // lower than the next and a tone of its own.
+    let n = smoothstep(0.25, 0.75, 0.6 * rc_vnoise3(q.yzx * 17.0, b.seed + 35u) + 0.4 * rc_vnoise3(q.zxy * 29.0 + vec3<f32>(4.1, 0.0, 8.3), b.seed + 36u));
+    let g = rc_ground_gr(q * 16.0 + vec3<f32>(1.7, 0.0, 0.0), b.seed + 31u);
+    let c = rc_ground_gr(q.zxy * 6.0 + vec3<f32>(0.0, 5.3, 0.0), b.seed + 32u);
+    // Coarse grains lie in patches: more of them here, hardly any there.
+    let pt = rc_vnoise3(q * 0.9 + vec3<f32>(0.0, 0.0, 2.3), b.seed + 33u);
+    let cg = step(mix(0.985, 0.88, smoothstep(0.4, 0.8, pt)), c.y) * c.x * k.x;
+    // Soft clumps: the sand packs a little closer here, a little looser
+    // there.
+    let cl = (0.4 * rc_vnoise3(q.yzx * 5.5 + vec3<f32>(0.0, 0.0, 5.9), b.seed + 39u) + 0.37 * rc_vnoise3(q * 2.6 + vec3<f32>(7.1, 0.0, 0.0), b.seed + 37u) + 0.23 * rc_vnoise3(q.zxy * 1.1 + vec3<f32>(0.0, 3.3, 0.0), b.seed + 38u) - 0.5) * k.x;
+    let z = ((0.01 * (n - 0.5) + 0.004 * g.x) * k.y + 0.022 * cg + 0.07 * cl + 0.04 * (pt - 0.5)) / cs;
+    if (!full) {
+        return vec4<f32>(0.0, 0.0, z, 0.0);
+    }
+    // The grains that stand out of the packed sand: most a shade lighter,
+    // the largest pale (shell, clear quartz), the smallest dark (mineral).
+    let has = step(1e-4, g.x) * k.y;
+    let t = (1.0 + 0.2 * (n - 0.5) * k.y) * (0.95 + 0.1 * pt) * (1.0 + 0.04 * has) * (1.0 + 0.42 * cl);
+    let pale = max(step(0.93, g.y) * has * 0.4, step(1e-4, cg) * (0.18 + 0.22 * fract(c.y * 7.3)));
+    let dark = step(g.y, 0.06) * has * 0.5 * (1.0 - step(1e-4, cg));
+    return vec4<f32>(t, pale, z, dark);
+}
+
 // The height at p in metres: stone domes, ripples and clods (soil and mud),
 // less the crack gaps.
 fn rc_ground_h(b: RecBlock, p: vec2<f32>) -> f32 {
     let clump = select(0.0, b.nb.z, b.variant == 0u || b.variant == 3u);
     var h = rc_ground_k(b, p).x * rc_range(b.na.y, 0.005, 0.5) * 0.35 + rc_ground_r(b, p) * 0.006 * b.na.w + smoothstep(0.35, 0.65, rc_fbm2(p * 14.0, b.seed + 3u, 3u)) * 0.02 * clump;
-    if (rc_extra(b, RC_X_GROUND, 2u)) {
+    if (rc_extra(b, RC_X_GROUND, 2u) && !rc_ground_sm(b)) {
         h = h - rc_ground_cr(b, p).x * 0.012;
     }
     return h;
@@ -205,7 +255,7 @@ fn rc_ground_c(b: RecBlock, p: vec2<f32>, kg: f32, kr: f32, kc: f32) -> vec4<f32
         st = st * (1.0 - 0.75 * b.nb.z * rc_fade(smoothstep(0.55, 0.65, rc_vnoise2(p / rc_range(b.na.y, 0.005, 0.5) * 2.5, b.seed + 8u)), 0.0, kg));
     }
     c = mix(c, st, rc_fade(k.z, 0.5 * rc_ground_sa(b), kg));
-    if (rc_extra(b, RC_X_GROUND, 2u) && !rc_ground_cm(b)) {
+    if (rc_extra(b, RC_X_GROUND, 2u) && !rc_ground_cm(b) && !rc_ground_sm(b)) {
         // Cracks: each plate shaded alone (the crust colour at high sparkle),
         // dark in the gaps.
         let x = rc_ground_cr(b, p);
@@ -230,13 +280,17 @@ fn rc_ground(b: RecBlock, f: MatFrame, i: MatIn, q: u32) -> MatOut {
     let rs = rc_range(b.nb.x, 1.0, 50.0);
     let v = b.variant;
     let kg = rc_aa_world(f, ssz);
-    let kr = rc_aa_world(f, 1.0 / rs);
-    let cx = rc_extra(b, RC_X_GROUND, 2u);
+    let sm = rc_ground_sm(b);
+    // Drawn grains: the ripple's bands follow the ripple amount.
+    let kr = rc_aa_world(f, 1.0 / rs) * select(1.0, b.na.w, sm);
+    let cx = rc_extra(b, RC_X_GROUND, 2u) && !sm;
     let cs = rc_range(b.nb.w, 1.0, 50.0);
     let kc = rc_aa_world(f, 1.0 / cs);
     let cm = rc_ground_cm(b);
     // The crumb's lumps, crumbs and grains: 0.3, 0.16 and 0.07 of a plate.
     let kb = vec3<f32>(rc_aa_world(f, 0.3 / cs), rc_aa_world(f, 0.16 / cs), rc_aa_world(f, 0.07 / cs));
+    // The sand's coarse and fine grains: 0.2 and 0.06 of a plate.
+    let ks = vec2<f32>(rc_aa_world(f, 0.2 / cs), rc_aa_world(f, 0.06 / cs));
     if (q >= 3u && !cm && ((rc_extra(b, RC_X_GROUND, 0u) && rc_ground_sa(b) > 0.0) || cx) && (q == 4u || f.dist < 8.0)) {
         // Parallax, two steps: the view slides across stones standing proud
         // (or into the cracks).
@@ -263,6 +317,13 @@ fn rc_ground(b: RecBlock, f: MatFrame, i: MatIn, q: u32) -> MatOut {
         cb = rc_ground_cb(b, w, kb, true);
         s = vec4<f32>(mix(s.rgb * cb.y, b.col_b * 0.85, cb.w) * cb.x * mix(vec3<f32>(0.85, 1.0, 1.2), vec3<f32>(1.0), cb.x), s.w);
     }
+    var sg = vec4<f32>(0.0);
+    if (sm) {
+        // Grains: each its own tone, the pale ones in the stone's colour,
+        // the dark ones in colour A.
+        sg = rc_ground_sg(b, w, ks, true);
+        s = vec4<f32>(mix(mix(s.rgb * sg.x, b.col_b, sg.y), b.col_a, sg.w), s.w);
+    }
     let fx = rc_extra(b, RC_X_GROUND, 3u);
     let kf = rc_aa(f, 0.1 / rc_range(b.nc.x, 1.0, 50.0));
     if (fx) {
@@ -278,8 +339,16 @@ fn rc_ground(b: RecBlock, f: MatFrame, i: MatIn, q: u32) -> MatOut {
     }
     var o = rc_out(i, s.rgb, mix(select(b.na.x, min(b.na.x, 0.3), v == 3u), 0.04, s.w), 0.0);
     if (q >= 2u) {
-        let near = rc_near(f) * max(max(kg, kr), select(0.0, kb.y, cm));
-        if (near > 0.0 && cm) {
+        let near = rc_near(f) * max(max(kg, kr), max(select(0.0, kb.y, cm), select(0.0, ks.x, sm)));
+        if (near > 0.0 && sm) {
+            // The grains' relief (the step is a fifth of a fine grain).
+            let t = rc_tw(ng);
+            let e = 0.012 / cs;
+            let d = vec2<f32>(rc_ground_sg(b, w + t[0] * e, ks, false).z, rc_ground_sg(b, w + t[1] * e, ks, false).z) - vec2<f32>(sg.z);
+            o.n = rc_bump(i.n, t, d * (near / e));
+            // No grain shows a grazing glint (as the crumb).
+            o.n = normalize(o.n + f.v * max(0.3 - dot(o.n, f.v), 0.0));
+        } else if (near > 0.0 && cm) {
             // The crumb's relief (the step is a grain's rim), and its own
             // shade: two looks towards the light, 0.06 and 0.175 of a plate
             // off; a lump standing over the line to the light shades the
@@ -318,7 +387,15 @@ fn rc_ground(b: RecBlock, f: MatFrame, i: MatIn, q: u32) -> MatOut {
         // Its shade is a little cool, as the pores are.
         o.base = vec4<f32>(o.base.rgb * (vec3<f32>(1.0) - vec3<f32>(0.8, 0.75, 0.68) * shade), o.base.a);
     }
-    if (q >= 3u && rc_extra(b, RC_X_GROUND, 1u) && b.nb.y > 0.0) {
+    if (q >= 3u && sm && rc_extra(b, RC_X_GROUND, 1u) && b.nb.y > 0.0) {
+        // Sparkle on drawn grains: a grain mirrors the sun to the eye when
+        // its own facet (a lean of its own off the surface) lies right, so
+        // the glints are few, bright and stay on their grains.
+        let h = rc_hash3(vec3<i32>(floor(w * cs * 16.0)), b.seed + 34u);
+        let fc = normalize(o.n + (vec3<f32>(vec3<u32>(h, h >> 10u, h >> 20u) & vec3<u32>(1023u)) / 1023.0 - vec3<f32>(0.5)) * 1.1);
+        let rv = max(dot(reflect(-frame.light_dir.xyz, fc), f.v), 0.0);
+        o.glint = vec3<f32>(pow(rv, 48.0) * b.nb.y * 1.6 * ks.y * step(0.6, rc_u01(rc_pcg(h))));
+    } else if (q >= 3u && rc_extra(b, RC_X_GROUND, 1u) && b.nb.y > 0.0) {
         // Sparkle: grains of mica and quartz catch the sun from some angles.
         let r = rc_u01(rc_hash2(vec2<i32>(floor(rc_proj(w, ng) * 180.0)), b.seed + 7u));
         let tw = step(1.0 - 0.12 * b.nb.y, fract(r * 13.0 + dot(f.v, vec3<f32>(3.1, 5.3, 7.7))));

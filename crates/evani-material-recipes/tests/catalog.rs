@@ -43,12 +43,12 @@ fn plan_table(what: &str) -> BTreeMap<String, usize> {
 #[test]
 fn counts_equal_plan_section_12() {
     let c = load();
-    assert_eq!(c.rows.len(), 1054);
+    assert_eq!(c.rows.len(), 1057);
     assert_eq!(c.recipes.len(), 29);
 
     let cats = plan_table("category");
     assert_eq!(cats.len(), 11);
-    assert_eq!(cats.values().sum::<usize>(), 1054);
+    assert_eq!(cats.values().sum::<usize>(), 1057);
     assert_eq!(c.count_by(|r| r.category.clone()), cats);
 
     let batches = plan_table("batch");

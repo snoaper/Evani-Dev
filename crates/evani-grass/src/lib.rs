@@ -134,23 +134,11 @@ pub struct Patch {
     /// How far its height grid rises over `ground_y` (m; 0 on flat ground):
     /// the tiles' culling boxes reach it. Set by [`Grass::add_patch_on`].
     pub relief: f32,
-    /// The voxel style's edge light (0..1; 0: flat faces, as before): how
-    /// much lighter a column's top rim and upright corners are, as a bevelled
-    /// cube's edges catch the light.
-    pub edge: f32,
-    /// The voxel style's evenness (0..1; 0: as before, mostly short columns
-    /// among fewer tall ones): towards 1 every column stands about the kind's
-    /// height, so the ground's own swells and clumps shape the sward.
-    pub even: f32,
-    /// The voxel style's height light: how much lighter and yellower a
-    /// column is whose top stands higher, and darker lower (0..1; 0, the
-    /// default: off), between two world heights (m, low and high).
-    pub rise: [f32; 3],
 }
 
 impl Patch {
     pub fn new(kind: Kind, min: [f32; 2], max: [f32; 2]) -> Self {
-        Self { kind, min: [min[0].min(max[0]), min[1].min(max[1])], max: [min[0].max(max[0]), min[1].max(max[1])], ground_y: 0.0, feather: 1.5, density: 1.0, relief: 0.0, edge: 0.0, even: 0.0, rise: [0.0; 3] }
+        Self { kind, min: [min[0].min(max[0]), min[1].min(max[1])], max: [min[0].max(max[0]), min[1].max(max[1])], ground_y: 0.0, feather: 1.5, density: 1.0, relief: 0.0 }
     }
 
     pub fn at(mut self, ground_y: f32) -> Self {
@@ -165,32 +153,6 @@ impl Patch {
 
     pub fn density(mut self, d: f32) -> Self {
         self.density = evani_core::num::clamp(d, 0.0, 2.0);
-        self
-    }
-
-    /// The voxel style's edge light: a column's top rim and upright corners
-    /// lighter by up to `e` (0..1; 0, the default: flat faces). Only the
-    /// voxel style (the field's `voxel` over 0) draws it.
-    pub fn edge(mut self, e: f32) -> Self {
-        self.edge = evani_core::num::clamp(e, 0.0, 1.0);
-        self
-    }
-
-    /// The voxel style's evenness: towards 1 (`e`, 0..1; 0, the default: as
-    /// before) every column about the kind's height, within a tenth of it.
-    /// Only the voxel style draws it.
-    pub fn even(mut self, e: f32) -> Self {
-        self.even = evani_core::num::clamp(e, 0.0, 1.0);
-        self
-    }
-
-    /// The voxel style's height light: a column whose top stands at world
-    /// height `hi` (m) or over lighter and yellower by up to `k` (0..1; 0,
-    /// the default: off), one at `lo` or under darker by as much, between
-    /// them in step. Only the voxel style draws it.
-    pub fn rise(mut self, k: f32, lo: f32, hi: f32) -> Self {
-        let ok = lo.is_finite() && hi.is_finite() && hi > lo;
-        self.rise = if ok { [evani_core::num::clamp(k, 0.0, 1.0), lo, hi] } else { [0.0; 3] };
         self
     }
 

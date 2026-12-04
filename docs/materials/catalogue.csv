@@ -1,5 +1,5 @@
 id,name,category,subcategory,recipe,search_words,look_note,batch,exists_today,conditions
-horse.coat.bay,"Horse coat, bay",animals,horse_coats,fur,"bay, brown horse, reddish brown, black points","Warm red-brown body, black legs, short glossy coat",1,,wet mud dust snow blood
+horse.coat.bay,"Horse coat, bay",animals,horse_coats,fur,"bay, brown horse, reddish brown, black points","Deep red-brown body, black legs, short sleek coat with a satin shine",1,,wet mud dust snow blood
 horse.coat.dark_bay,"Horse coat, dark bay",animals,horse_coats,fur,"dark bay, mahogany, brown horse",Deep brown body fading to black on legs,5,,wet mud dust snow blood
 horse.coat.blood_bay,"Horse coat, blood bay",animals,horse_coats,fur,"blood bay, red bay, bright bay",Rich red body with black points,5,,wet mud dust snow blood
 horse.coat.chestnut,"Horse coat, chestnut",animals,horse_coats,fur,"chestnut, red horse, copper horse","Even copper-red coat, legs the same colour",5,,wet mud dust snow blood
@@ -267,6 +267,7 @@ clam.shell,Clam shell,animals,fish_sea,keratin,"clam, seashell, shell, beach",Ri
 shell.nacre,Mother-of-pearl,animals,fish_sea,keratin,"nacre, mother of pearl, oyster, abalone",Rainbow shimmer inside a shell,7,,wet blood
 starfish.skin,Starfish,animals,fish_sea,hide,"starfish, sea star",Orange bumpy surface,7,,wet blood
 coral.living,"Coral, living",animals,fish_sea,stone,"coral, reef",Pink-orange branching with tiny polyps,7,,wet blood
+barnacle.crust,Barnacles,animals,fish_sea,keratin,"barnacles, barnacle crust, tide rocks, sea rocks, shoreline","Crowded little chalky white-grey cones with dark slit tops, crusting wet sea rocks in patches",7,,wet dust
 beetle.black,"Beetle shell, black",animals,insects,keratin,"beetle, bug, black beetle, carapace",Glossy black hard shell,1,,wet dust
 beetle.green,"Beetle shell, iridescent green",animals,insects,keratin,"green beetle, jewel beetle, scarab",Metallic green-gold shell,7,,wet dust
 ladybird.shell,Ladybird shell,animals,insects,keratin,"ladybird, ladybug, red beetle","Red with black spots, high gloss",7,,wet dust
@@ -450,7 +451,7 @@ leather.tooled,"Leather, tooled",clothing,leather,leather,"tooled, carved, flora
 leather.patent,Patent leather,clothing,leather,leather,"patent, glossy shoes, shiny",Mirror-glossy black,4,,wet mud dust snow wear blood
 leather.embossed_scale,"Leather, embossed scale",clothing,leather,leather,"embossed, scale print, exotic","Pressed scale pattern, glossy",4,,wet mud dust snow wear blood
 leather.snake,Snakeskin leather,clothing,leather,scales,"snakeskin, boots, exotic",Fine scale leather with patterned bands,4,,wet mud dust snow wear blood
-leather.cracked_old,"Leather, old cracked",clothing,leather,leather,"old leather, cracked, aged",Dry dark leather with crazed cracks,4,,wet mud dust snow wear blood
+leather.cracked_old,"Leather, old cracked",clothing,leather,leather,"old leather, cracked, aged","Dry dark leather with fine crazed cracks (look changed, bug fix: the cracks were drawn far too big)",4,,wet mud dust snow wear blood
 trim.fur.fox,"Fur trim, fox",clothing,fur_trims,fur,"fur collar, fox fur, trim",Fluffy orange-red collar fur,9,,wet mud dust snow blood
 trim.fur.rabbit,"Fur trim, rabbit",clothing,fur_trims,fur,"rabbit fur, hood trim, soft",Short soft grey-white fur,9,,wet mud dust snow blood
 trim.fur.sheepskin,Sheepskin,clothing,fur_trims,fur,"sheepskin, shearling, coat lining",Cream curly wool on a suede back,1,,wet mud dust snow blood
@@ -474,7 +475,7 @@ fit.bead.glass,Glass beads,clothing,beads_misc,glass,"beads, seed beads, beadwor
 fit.bead.wood,Wooden beads,clothing,beads_misc,wood,"wood beads, prayer beads",Small rounded polished wood,9,,dust wear
 fit.quillwork,Quillwork,clothing,beads_misc,keratin,"quill embroidery, dyed quills",Flattened dyed quills in bands,9,,dust wear
 fit.ribbon,"Ribbon, satin",clothing,beads_misc,cloth,"ribbon, bow, hat band",Narrow glossy satin strip,9,,dust wear
-fit.straw_hat,"Straw, woven hat",clothing,beads_misc,foliage,"straw hat, sun hat, boater, weave",Woven pale straw,9,,dust wear
+fit.straw_hat,"Straw, woven hat",clothing,beads_misc,cloth,"straw hat, sun hat, boater, weave",Woven pale straw,9,,dust wear
 fit.cork_sole,Cork sole,clothing,beads_misc,wood,"cork, sandal sole",Tan cork grain,9,,dust wear
 fit.rubber_sole,Rubber sole,clothing,beads_misc,plastic,"rubber sole, boot sole, tread",Matte black rubber with tread,9,,dust wear
 fit.celluloid,Celluloid,clothing,beads_misc,plastic,"celluloid, collar, early plastic",Ivory-like smooth plastic,9,,dust wear
@@ -578,6 +579,8 @@ concrete.aggregate,"Concrete, exposed aggregate",buildings,plaster_concrete,plas
 concrete.polished,"Concrete, polished",buildings,plaster_concrete,plaster,"polished concrete, floor",Smooth sheen with soft mottling,3,,wet dust snow wear growth blood
 asphalt.road,Asphalt,buildings,plaster_concrete,ground,"asphalt, road, blacktop",Dark grey with small stones,3,,wet dust snow wear growth blood
 asphalt.cracked,"Asphalt, cracked",buildings,plaster_concrete,ground,"cracked road, old asphalt",Grey asphalt with tar-filled cracks,3,,wet dust snow wear growth blood
+road.marking.paint,Road marking paint,buildings,plaster_concrete,paint,"road markings, lane lines, zebra crossing, road paint, line paint","Flat white and yellow lines painted on a road surface, slightly raised, worn grey where tyres run",3,,wet dust snow wear
+paving.tactile,Tactile paving,buildings,plaster_concrete,plaster,"tactile paving, blister paving, raised dots, crossing paving, kerb ramp","Square buff or yellow concrete slabs covered in rows of small raised round domes, set at a pedestrian crossing",3,,wet dust snow wear growth
 wood.plank.deck,Plank deck,buildings,wood_build,wood,"planks, boardwalk, deck, porch",Long planks with gaps and nail heads,1,yes:playground,wet mud dust snow wear growth blood
 wood.plank.weathered,Weathered grey boards,buildings,wood_build,wood,"barn wood, weathered, silver wood",Sun-greyed boards with raised grain,1,,wet mud dust snow wear growth blood
 wood.plank.painted,"Painted boards, flaking",buildings,wood_build,wood,"painted wood, chipped paint, clapboard",Paint peeling to bare wood,3,,wet mud dust snow wear growth blood
@@ -596,7 +599,7 @@ wood.crate,Wooden crate,buildings,wood_build,wood,"crate, box, pallet",Rough pin
 wood.lattice,Lattice,buildings,wood_build,wood,"lattice, trellis, screen",Thin crossed slats,3,,wet mud dust snow wear growth blood
 wood.bamboo,Bamboo,buildings,wood_build,wood,"bamboo, cane, poles",Jointed glossy green-yellow poles,3,,wet mud dust snow wear growth blood
 roof.tile.terracotta,"Roof tiles, terracotta",buildings,roofing,ceramic,"terracotta, clay tiles, spanish roof",Curved orange clay tiles,3,,wet dust snow wear growth
-roof.tile.slate,Slate roof,buildings,roofing,stone,"slate, roof slate, grey roof",Thin overlapping blue-grey slates,3,,wet dust snow wear growth
+roof.tile.slate,Slate roof,buildings,roofing,masonry,"slate, roof slate, grey roof",Thin overlapping blue-grey slates,3,,wet dust snow wear growth
 roof.tile.flat_clay,"Roof tiles, flat clay",buildings,roofing,ceramic,"plain tiles, red roof",Small flat red-brown tiles,3,,wet dust snow wear growth
 roof.tin_corrugated,Corrugated tin,buildings,roofing,metal,"corrugated iron, tin roof, shed",Wavy galvanised sheet,1,,wet dust snow wear growth
 roof.tin_standing,Standing-seam metal roof,buildings,roofing,metal,"metal roof, seam roof",Painted sheets with raised seams,3,,wet dust snow wear growth
@@ -720,7 +723,7 @@ ground.snow.slush,Slush,land,snow_ice_ground,ice,"slush, melting snow, wet snow"
 ground.snow.dirty,"Snow, roadside grey",land,snow_ice_ground,ice,"dirty snow, old snow, town snow",Grey-brown speckled old snow,2,,dust mud blood
 ground.ice.lake,Lake ice,land,snow_ice_ground,ice,"frozen lake, ice sheet, pond ice",Dark clear ice with white cracks and bubbles,2,,dust mud blood
 ground.ice.glacier,Glacier ice,land,snow_ice_ground,ice,"glacier, blue ice, ice cave",Deep blue compressed ice,2,,dust mud blood
-ground.ice.sheet_road,Black ice,land,snow_ice_ground,ground,"black ice, glaze, icy road",Thin invisible glossy layer,2,,wet dust snow wear growth blood
+ground.ice.sheet_road,Black ice,land,snow_ice_ground,ice,"black ice, glaze, icy road",Thin invisible glossy layer,2,,dust mud blood
 ground.permafrost,Frozen ground,land,snow_ice_ground,ground,"permafrost, frozen earth, tundra",Hard grey earth with frost crystals,2,,dust mud blood
 ground.ash.volcanic,Volcanic ash,land,special_ground,ground,"ash, ash fall, grey dust",Soft fine grey powder,10,,wet snow dust
 ground.sulphur,Sulphur crust,land,special_ground,ground,"sulphur, sulfur, hot spring, vent",Bright yellow crystal crust,10,,wet snow dust
@@ -910,12 +913,12 @@ plastic.foam,Foam,household,toys_plastic,plastic,"foam, sponge, padding",Soft op
 plastic.marble_toy,Glass marble,household,toys_plastic,glass,"marble, toy marble, cat's eye",Clear sphere with a coloured twist inside,8,,dust wear wet blood
 food.bread.crust,Bread crust,household,food,organic,"bread, loaf, crust",Golden-brown crust with flour dust,1,,wet dust blood
 food.bread.crumb,Bread crumb,household,food,organic,"bread inside, crumb",Airy pale soft inside,8,,wet dust blood
-food.meat.raw,"Meat, raw",household,food,organic,"raw meat, steak, beef",Red muscle with white fat marbling,8,,wet dust blood
+food.meat.raw,"Meat, raw",household,food,organic,"raw meat, steak, beef",Deep red muscle grain with small flecks of creamy fat,8,,wet dust blood
 food.meat.cooked,"Meat, roasted",household,food,organic,"roast, cooked meat, grilled",Browned crisp outside,8,,wet dust blood
 food.meat.bacon,Bacon,household,food,organic,"bacon, ham, cured meat",Pink and white streaks,8,,wet dust blood
-food.meat.jerky,Jerky,household,food,organic,"jerky, dried meat",Dark red-brown leathery strips,8,,wet dust blood
-food.fish.cooked,"Fish, cooked",household,food,organic,"cooked fish, fillet","White flaky flesh, golden skin",8,,wet dust blood
-food.cheese.hard,"Cheese, hard",household,food,organic,"cheese, cheddar-like, wheel",Pale yellow with a waxy rind,8,,wet dust blood
+food.meat.jerky,Jerky,household,food,organic,"jerky, dried meat",Dark red-brown leathery strips with a fibrous grain,8,,wet dust blood
+food.fish.cooked,"Fish, cooked",household,food,organic,"cooked fish, fillet","White flaky flesh, the flakes parted by soft shadows",8,,wet dust blood
+food.cheese.hard,"Cheese, hard",household,food,organic,"cheese, cheddar-like, wheel",Pale yellow block with a few small holes,8,,wet dust blood
 food.cheese.holes,Cheese with holes,household,food,organic,"holey cheese, swiss-like",Pale yellow with round holes,8,,wet dust blood
 food.egg,Egg,household,food,keratin,"egg, eggshell, brown egg","Matte brown shell, glossy yolk inside",8,,wet dust blood
 food.apple,Apple,household,food,thin,"apple, fruit, red apple",Waxy red skin with a speckled shine,8,,wet dust blood
@@ -927,15 +930,15 @@ food.carrot,Carrot,household,food,organic,"carrot, root vegetable",Bright orange
 food.corn_cob,Corn cob,household,food,organic,"corn, maize cob",Shiny yellow kernels in rows,8,,wet dust blood
 food.beans,Beans in sauce,household,food,organic,"beans, baked beans, stew",Glossy brown beans in sauce,8,,wet dust blood
 food.stew,Stew,household,food,water,"stew, soup, chili",Thick brown liquid with chunks,8,,wet dust blood
-food.pie,Fruit pie,household,food,organic,"pie, pastry, tart","Flaky golden pastry, red filling",8,,wet dust blood
+food.pie,Fruit pie,household,food,organic,"pie, pastry, tart",Golden lattice crust over a glossy red fruit filling,8,,wet dust blood
 food.cake,Iced cake,household,food,organic,"cake, icing, frosting","Smooth white icing, soft sponge",8,,wet dust blood
 food.chocolate,Chocolate,household,food,organic,"chocolate, cocoa",Glossy dark brown with a snap edge,8,,wet dust blood
 food.honey,Honey,household,food,glass,"honey, syrup, golden",Thick clear golden liquid,8,,wet dust blood
 food.coffee,Coffee,household,food,water,"coffee, black coffee",Dark brown liquid with crema,8,,wet dust blood
 food.milk,Milk,household,food,water,"milk, cream",Opaque soft white liquid,8,,wet dust blood
-food.whiskey,Whiskey,household,food,water,"whiskey, liquor, spirits",Clear amber liquid,8,,wet dust blood
+food.whiskey,Whiskey,household,food,glass,"whiskey, liquor, spirits",Clear amber liquid,8,,wet dust blood
 food.beer,Beer with foam,household,food,water,"beer, ale, foam",Golden liquid with white foam,8,,wet dust blood
-food.wine,Red wine,household,food,water,"wine, red wine",Deep ruby liquid,8,,wet dust blood
+food.wine,Red wine,household,food,glass,"wine, red wine",Deep ruby liquid,8,,wet dust blood
 misc.tobacco,"Tobacco, cut",household,misc_props,organic,"tobacco, pipe tobacco, cigar",Shredded brown leaf,8,,wet dust wear
 misc.cigar_ash,Cigar ash,household,misc_props,ground,"ash, cigarette ash, cigar",Grey flaky ash,8,,wet dust wear
 misc.coal_lump,Coal lumps,household,misc_props,stone,"coal, fuel, stove coal",Black shiny lumps,8,,wet dust wear
@@ -1042,7 +1045,7 @@ magic.forcefield,Force field,fantasy_scifi,magic,glow,"shield, force field, barr
 magic.cursed,Dark cursed aura,fantasy_scifi,magic,fire,"curse, shadow, dark magic",Black smoke with violet edges,11,,dust
 magic.holy,Holy light,fantasy_scifi,magic,glow,"holy, divine, radiant",Warm white-gold radiance,11,,dust
 magic.potion,Potion liquid,fantasy_scifi,magic,water,"potion, elixir, magic liquid",Glowing coloured liquid in glass,11,,dust
-magic.slime,Slime,fantasy_scifi,magic,thin,"slime, ooze, goo",Glossy translucent green jelly,11,,dust
+magic.slime,Slime,fantasy_scifi,magic,organic,"slime, ooze, goo",Glossy translucent green jelly,11,,dust
 sf.hull.panel,Spaceship hull panel,fantasy_scifi,scifi,paint,"hull, spaceship, panels, sci-fi",Pale grey panels with fine seams and decals,11,,dust wear oxide blood
 sf.alien_skin,Alien skin,fantasy_scifi,scifi,hide,"alien, creature skin, extraterrestrial",Glossy blue-grey with pulsing patterns,11,,dust wear oxide blood
 sf.chitin,Alien chitin,fantasy_scifi,scifi,keratin,"chitin, carapace, bug alien",Dark iridescent armour plates,11,,dust wear oxide blood

@@ -76,6 +76,7 @@ cargo xtask commons fold --package <folder> [--server-score <x>] [--version-id <
 cargo xtask commons fold --package <folder> --explain [--json]   (read only: why it would or wouldn't adopt, file by file; 2026-11-24)
 cargo xtask commons fold --package <folder> --over-local [--shared] [--server-score <x>] [--json]   (the version over this project's own differing copy, one commit; 2026-11-24)
 cargo xtask commons status [--json]   (the local index: every block the library holds; read only)
+cargo xtask commons own-copy <block> --reason <words> [--files <path,path...>] [--main <branch>] [--dry-run] [--json]   (this PC's own copy of a block's own files, recorded with no round and no approved version; 2026-12-01)
 ```
 
 - **locked-ref** (v1.5.48) puts Evani.app's locked reference for an item into the project at `.evani/commons/locked/<asset>/<style>/locked-<sha12>.<jpg|png|webp>` (under `.evani`: never committed, never in a download): already there, else the catalogue file `apps/material-view/assets/proc-refs/<asset>.jpg` or any version of it in the git history, else read-only from the public API (`--site`, default the live API: `GET <site>/public/commons/<asset>/<style>/reference`). It writes the file only when its SHA-256 is exactly `--sha256`, and never uploads, replaces or changes anything on the website. Asset Studio scores a locked item's column against it (docs/ASSET_STUDIO_GUIDE.md 2.5). Tested: `locked_ref_puts_the_locked_picture_in_the_project` (history, already there, a `file://` copy of the API, a wrong picture refused with nothing written, no answer, bad keys).
@@ -125,6 +126,8 @@ one reason, and offers no retry. `final: false` means something around the call 
 | `local-only` | refused, final | a local pack is never a hand-in |
 | `bad-bundle` | refused, final | the round bundle can't be read or lacks a field |
 | `kept-local` | refused, final | `pack`, `submission`: a kept-local version is this PC's copy kept over live, not a reviewed round; it is never packed or sent |
+| `no-closeup` | refused, final | `pack`: a new round (`closeup_required`, or `--require-closeup`) has no close-up match evidence, or its evidence is refused; it goes back to its author (docs/ASSET_STUDIO_GUIDE.md "Close-up match before hand-in") |
+| `own-copy` | refused, final | `pack`, `submission`: an own-copy version is this PC's own copy of a block's files, not a reviewed round; it is never packed or sent |
 | `merge-conflict` | refused, final | the round does not merge into the main branch; it goes back to its author |
 | `check-failed` | refused, final | the project's check is not clean with the round merged in |
 | `main-checkout-overlap` | wait | the fold would change a file the owner has uncommitted in the main checkout |
@@ -135,14 +138,27 @@ one reason, and offers no retry. `final: false` means something around the call 
 | `changes-no-code` | refused, final | the package changes no code, so importing it would change nothing |
 | `local-uncommitted` | refused, may pass later | `--over-local`: a file of the version has uncommitted changes in the main checkout |
 | `shared-file` | refused, final | `--over-local` would replace a copy of a file other blocks or crates use; `--shared` allows it |
+| `not-own-file` | refused, final | `own-copy`: a file is not the block's own (a shared file, a crate root or manifest, another block's file, a file no fold or import of the block changed) |
+| `known-version` | refused, final | `own-copy`: the copy's id is one the block already has (the live version downloaded here, a recorded round, an import, a package, a round bundle) |
+| `same-as-recorded` | refused, final | `own-copy`: a file the record's round changed is still as that round left it (or all are, when it changed none): a recorded, turned-down round is never relabelled an own copy |
+| `own-copy-recorded` | refused, final | `fold --round`: the block's record is this PC's own copy, and the round is already in the main history: it is never recorded over the own copy; fold a new round |
 | `invalid-scene` | refused, final | `scene`: the definition is broken (`refused.problems` lists each: format, certified, unknown-block, not-placeable, bad-placement, bad-setting, duplicate-ref, unknown-style, custom-style, bad-reference, bad-light). The scene's optional fields `references` (its pictures: `[{path, sha256, source, note?, added?}]`, a local record that uploads nothing), `custom_style` (`{id, name, description, references}`) and `light` (`{time, sun_elevation?, sun_azimuth?}`, noon when absent), and `scene styles`: docs/SCENES.md "Community scenes" |
 | `scene-exists` | refused, final | `scene new`: a file is already there and `--force` was not given |
 | `built-in` | refused, final | `scene`: the built-in Evani scenes and the catalogue are read only |
 | `bad-op` | refused, final | `scene edit`: an op the engine doesn't know, or a ref the scene doesn't have; `scene new`/`edit`: a reference picture that isn't there or whose SHA-256 doesn't match the one given |
 | `build-failed` | refused, may pass later | `scene compose`: the web build (or `--verify`'s native run) failed |
 | `build-busy` | wait | `scene compose`: another compose of the same scene is running |
+| `recipe-not-live` | refused, may pass later | `recipe apply --strict`: a pinned block has no approved version yet (without `--strict` it is left out and named under `not_used`) |
+| `recipe-unknown-block` | refused, final | the recipe names an id that is no block id, or a block this engine doesn't hold |
+| `recipe-engine-differs` | refused, may pass later | this engine holds another version of a pinned block (a newer local fold, a kept-local copy, a turned-down round still folded, none), or a composite was built with another part version; fold the approved one first |
+| `recipe-hash-mismatch` | refused, final | a pinned version's hashes disagree: its ref names another block, or the full content hash is not that version's |
+| `recipe-unversioned-part` | refused, may pass later | a pinned composite's block has no recorded version |
+| `recipe-part-conflict` | refused, final | the recipe pins a composite's part at another version than the composite was built with |
+| `recipe-bad-format` | refused, final | the recipe is not an `evani-recipe/1` file this engine can read (format, a kind word, an approved ref) |
+| `recipe-app-not-ready` | refused, may pass later | the game's crate has no `procedural` feature (or kit) to switch the blocks on in |
+| `lock-mismatch` | refused, may pass later | `recipe check`: the game, its `evani-commons.lock` and its recipe disagree, or the lock does not parse |
 | `bad-arguments` | refused, final | the command was called with arguments it can't use |
-| `unknown-flag` | refused, final | `fold`, `keep-local`: an option the command doesn't know (an older engine, or a typo: a mistyped `--over-local` is never a plain adopt) |
+| `unknown-flag` | refused, final | `fold`, `keep-local`, `own-copy`: an option the command doesn't know (an older engine, or a typo: a mistyped `--over-local` is never a plain adopt) |
 | `no-library` | refused, final | this folder is not an Evani.Dev checkout with a procedural library |
 | `count-failed` | refused, may pass later | the triangle count could not be made (the build or the counter failed) |
 | `error` | refused, may pass later | git, cargo or the disk failed; the same call may work later |
@@ -153,7 +169,19 @@ Every sentence the older `export`, `verify` and `import` can refuse with has one
 - **status** (`cargo xtask commons status [--json]`) is the local index Evani.App's heartbeat compares with Evani.app.
   Read only. Proof: `{ format: "evani-commons-status/1", engine: { commit, branch }, counts: { blocks, with_version },
   blocks: [...] }`, one row per block: `{ block: "<asset>@<style>", asset, style, name, category, kind, needs,
-  in_library, version, content_hash, commit, round, round_commit, source: "library"|"import"|"fold", at, score }`.
+  in_library, version, content_hash, commit, round, round_commit, source: "library"|"import"|"fold"|"kept-local"|"local", at, score }`
+  (`"local"`: an own copy, "This PC's own copy" below).
+  Timing (2026-12-03): status starts three git processes in all, whatever the number of blocks; it reads the main
+  line's history once (`git rev-list --parents HEAD`, `MainLine` in `commons.rs`) to find the commit that holds each
+  round. Before, it ran a binary search of `git merge-base --is-ancestor` per recorded block (~11 each, ~600 for 54
+  blocks), and since each git start costs 1-5 s on a busy Windows PC a call took ~10-12 minutes on ~10 s of CPU.
+  The test `status_git_calls_do_not_grow_with_recorded_blocks` keeps it so. Measured on this PC under load (417
+  blocks, 59 recorded): the status program itself took 65 s to ~10 min before, 2-3 s after, with the same output.
+  `cargo xtask` also no longer waits on other builds: Cargo locks a build folder while it builds, and `--quiet` hid
+  "Blocking waiting for file lock", so a status sat behind a fold's whole build. The alias builds the launcher in
+  `target/xtask-launch`, and in a main checkout the launcher builds evani-xtask in `<target>/xtask`, which only other
+  `cargo xtask` launches lock, for seconds (`EVANI_XTASK_OWN_TARGET=1|0` forces it on or off; a linked worktree
+  defaults to the shared folder). The first call after a change to the tool builds it there once.
   A block with a recorded local version comes from `catalog/procedural/commons.json`: its map `local` (the current
   local version of each block, written by `commons fold` and `commons import`) and, older, the importer's `adopted`.
   `commit` is the main-branch commit that holds the round. A library asset with no recorded version is one row in the
@@ -184,6 +212,16 @@ round record Evani.App keeps, written beside the round's files in `<project>/.ev
 `paths` are plain file names beside the bundle. Also read when present: `budget { triangles, kind }` and `judged_as`
 (the item card's), `leave_out` (dev-scene files), `area`, `author` (the licence name), `verdict.why` (the summary),
 `paths.reference_original`. Unknown fields are ignored.
+
+- **The close-up match evidence (2026-12-03)** is `paths.closeup` (the author's `round<N>-closeup.json`,
+  `evani-closeup/1`, made by `tools/studio/closeup-crops.mjs`) with its crop pictures beside it under the plain names
+  it gives (`commons_closeup.rs`; the rules: docs/ASSET_STUDIO_GUIDE.md "Close-up match before hand-in"). A bundle with
+  `closeup_required: true` (Evani.App sets it for rounds started under the rule), or a run with `--require-closeup`,
+  without it or with evidence that breaks a rule is refused `no-closeup` (final: the round goes back to its author),
+  the build's preflight included. A bundle without the flag packs exactly as before (rounds queued before the rule);
+  evidence that is present is checked either way. The evidence is never packed, so the content hash is the same with
+  or without it; the proof names it: `closeup { format, outcome, crops, verdicts, evidence_sha256,
+  remaining_differences }`. Test: `a_new_round_without_closeup_evidence_goes_back_and_old_rounds_pack_as_before`.
 
 - **The code is the change from the round's engine to `build.commit`.** The engine is `build.merge_base`, moved
   forward to the newest commit of the main branch's first-parent line that `build.commit` holds (answered as
@@ -513,6 +551,89 @@ lookup, pack and submission refused, a changed copy a new id, an uncommitted fil
 `keep_local_takes_a_short_id_and_records_the_long_one` (and `unknown-flag`). Real data, read only:
 `.evani/tmp/commons-keep-local/` (both live packages).
 
+### This PC's own copy (2026-12-01)
+
+The case (Stony scar, column 147): the owner turned down rounds 2 to 5 after they were folded, and their code was
+reverted, so the block's own files are again the approved round 1's; but round 1's live package can no longer be
+folded back (a later block's fold changed the shared crate root beside its lines: `fold --package --explain` says
+`conflict`, correctly), and the record still named round 5. Nothing recorded the truth: these files are this PC's own
+copy. Code: `tools/xtask/src/commons_own.rs`.
+
+**`cargo xtask commons own-copy <block> --reason <words> [--files <path,path...>] [--main <branch>] [--dry-run]
+[--json]`** records it, one block per run, with no force flag of any kind. **It asserts only that the block's own
+files, as they stand at the main branch's tip, are this PC's copy. It says nothing about approval**: it names no
+round and no approved version, is never packed or sent, and Evani.app's live version stays the bar. **Run it only
+when the owner asks for it**, never on a timer or as an automatic way to unstick a column: its guard compares exact
+files with the recorded round only, so after any committed edit a turned-down round's files could be recorded as an
+own copy.
+
+- **Its files**: the block's own files by the engine's rule for them, the one explain's `owned` uses (a `.rs` file
+  directly in `crates/evani-procedural-lib/src/` or `examples/proc-field/kits/evani-kit-proc-field/src/`, not a
+  crate root or manifest, that no other block's fold or import names and no other library file calls into), judged
+  both ways from the main line: **this block's** when a main-line commit that changed it is a fold, import or join of
+  this block (its subject starts `Fold: `, `Import: `, `Import over the local copy: `, `Keep local: ` or `Join
+  asset-studio/col` and names the block, never a `Revert`), or brought in a round commit a record of this block ever
+  named; **not this block's alone** when any main-line commit that changed it, or any commit such a merge brought in
+  that changed it, names another block in its subject (anywhere, so a column's join counts), or brought in another
+  block's recorded round commit. Records are read at every commit that changed `catalog/procedural/commons.json`.
+  `--files` must name exactly that whole set (an own copy never leaves one of the block's own files out); anything
+  else is refused `not-own-file`. An own file with uncommitted changes in the checkout it is aimed at:
+  `local-uncommitted`.
+- **Never a recorded round relabelled**: when a file the round in the block's current record changed (at that
+  round's fold, or the commit that wrote an import's record) is still as the round left it, or every own file is when
+  the round changed none, it is refused `same-as-recorded`: a turned-down round's files become an own copy only once
+  they are reverted or changed. (Stony scar: refused on round 5's files; recorded once its files are round 1's.)
+- **One branch**: it writes only on the branch of the checkout it runs in; `--main` naming any other branch (one
+  checked out elsewhere, a column branch, none) is refused `bad-arguments`. The files are judged at the tip it
+  starts from; if the branch moves before the lock is taken, it answers `main-moved` (run it again).
+- **Its version id**: keep-local's content id (12 hex of the block and each file's git blob at the tip): the same
+  copy is the same id. It may **never** equal an id the block has had: any id the block's records named at any
+  commit that changed `catalog/procedural/commons.json` (each row and the rows it sat on, the importer's `adopted`
+  and `versions`, merged records and the rows they sat on; earlier own copies excepted, as the same files are the
+  same copy), a live version downloaded here (`.evani/commons/registry/<block>/<id>`), a package (`<block>-<id>`
+  under `.evani/commons/out` or `evani/commons/out`) or a round bundle's ids (`.evani/commons/rounds/*/bundle.json`:
+  its base, fold, pack and send); otherwise `known-version`, nothing written. So it can never pose as the live
+  version, a round or a package. (The id is made in keep-local's own hash domain, so this check is defence in depth.)
+- **Written like a fold**: the folds' one lock, their worktree at the main branch, the project's check, one commit
+  `Record: <block> is this PC's own copy <id> (cargo xtask commons own-copy)` with a DECISIONS section, the branch
+  moved by compare-and-swap; only `catalog/procedural/commons.json` and `DECISIONS.md` change. `--dry-run` runs every
+  refusal and prints the row it would write; nothing is locked or written.
+- **The row**, `local[<block>]`: `{ version, content_hash: "sha256:<of the block and the path/blob list>", source:
+  "local", round: null, round_commit: null, score: null, commit: <40 hex: the tip, which holds the copy>, files: [{
+  path, blob }], reason, at, local_before: <the row it replaced, whole> }`. Never `kept_local`, never source
+  `kept-local` or `import`.
+- **Proof**: `{ block, block_id, version_id, version, content_hash, source: "local", commit, recorded, reason, files,
+  row, main, checkout, dry_run, ... }`; the same copy again: `already`, nothing written.
+
+`commons status` shows the row as the block's version with `source: "local"` (`kept_local: false`, `kept: null`, the
+shape of every other row). `commons pack` refuses a bundle that says it is an own copy (`own_copy: true` or
+`source: "local"`) or names an own-copy row's version, and `commons submission` a package that says so or whose
+version is one (`own-copy`, final); a round that only starts from the own copy (its `base`) is an ordinary round.
+What really keeps an own copy from being sent is the chain before it: a send needs a certified review of a round.
+A composite's linked blocks (`commons stats`' `linked`) carry `own_copy: true` for a part recorded as an own copy
+(no other row changes). Explain and the plain fold are unchanged: the plain fold of the live package still refuses
+with `conflict` (Evani.App builds on the own copy only when it sees that code). Over an own copy (also with
+`keep-local` rows recorded on top of it), `commons fold --round` refuses a round already in the main history (`own-copy-recorded`: a turned-down round, or the live round,
+is never written back over it without a content check); a new round folds as always, and the owner's next approved
+round replaces the row by that ordinary fold.
+
+Tested (`tools/xtask/src/commons_own_tests.rs`, a repository shaped like Stony scar's history):
+`own_copy_records_this_pcs_copy_and_nothing_else` (the dry run's row, the written row exactly, one commit with only
+the record and the log, `already`, the status row and its shape, `conflict` before and after, explain unchanged for
+this block and another, pack refused by id and by the bundle's fields, a round based on it not refused, submission
+refused, the composite's marker, a changed copy, an earlier own copy's id coming back),
+`own_copy_refuses_known_ids_shared_files_and_unsaved_work` (a package id in both out folders, a live download, a
+round recorded once, a shared file, a crate root, a manifest, another block's file, a file the block never changed,
+an uncommitted file, `unknown-flag` for `--force` and `--over-local`, one block per run, a reason),
+`own_copy_never_relabels_a_recorded_round` (round 2 unreverted, half reverted, `--files` naming a subset, then
+fully reverted), `fold_round_never_records_over_an_own_copy` (round 2 and round 1 re-folded after one and after two
+own copies), `fold_round_never_records_over_an_own_copy_kept_local` (keep-local over the own copy, then round 2
+re-folded), `own_files_are_judged_by_records_and_joins_both_ways` (another column's join, another block's recorded
+round brought in by a plain merge, a hand commit and a revert that only mention the block's column) and
+`own_copy_writes_only_on_this_checkouts_branch` (a branch checked out elsewhere, a column branch, none). Each of
+the four after the first (not counting the kept-local one), and the hand-in and composite parts of the first, fail
+on the first version of the command (99f99a221); the kept-local one fails on the reviewed version (11ff86f1b).
+
 ### One name per block (2026-11-25)
 
 A catalogue material has two ids: the long catalogue key `material-<category>-<subcategory>-<name>`
@@ -545,6 +666,74 @@ Tested: `commons_ids::tests` (both ways, every catalogue material, pass-through,
 `a_fold_under_either_id_leaves_one_record_and_status_shows_one_block`,
 `a_live_long_id_version_imports_over_a_short_id_record_and_old_short_packages_still_read`,
 `the_records_migration_merges_a_double_record_once`, `a_composites_linked_material_gets_its_one_current_version`.
+
+### Pinned recipes (2026-11-28)
+
+The owner pins blocks to the chat in Evani.App ("Pin to chat" on a block) and asks for a game; the game must use exactly
+those blocks, each at the version approved on evani.app, never a newer local one or a stand-in. Evani.App writes the
+list as `<project>/.evani/recipes/current.json` (`evani-recipe/1`: `blocks: [{ id, name, kind, category, approved,
+engine? }]`, `approved` = `<asset>@<style>#<hash12>` or `null` for not live yet, `engine: true` for a code mechanic) and
+appends readable `BEGIN GAME RECIPE` lines to the message; the tools read only the file. The model is Cargo's
+`--locked` and Go's `go.sum` (ideas only): the recipe is the manifest, `evani-commons.lock` is the lock, and the check
+never writes. Code: `tools/xtask/src/commons_recipe.rs` (apply), `tools/evani-guide/src/recipe.rs` (formats, the one
+lock serialiser, the engine's record of each block, the check).
+
+```text
+cargo xtask commons recipe apply <recipe.json> [<game id> | --app-dir <app folder>] [--strict] [--prune] [--offline] [--dry-run] [--json]
+cargo xtask commons recipe check [<game id> | --app-dir <app folder>] [--json]
+```
+
+A game kept outside the engine (not under `apps/`) gives its app folder instead of an id, e.g. `cargo xtask commons recipe apply
+<recipe.json> --app-dir <game>/apps/<id>`; its `evani-commons.lock` is written in that game's own workspace folder, never in the
+engine checkout. `--app-dir` is accepted by `commons recipe apply|check` only; every other `commons` command works on the
+engine's own checkout and refuses it. Test: `tools/xtask/tests/recipe_app_dir.rs`.
+
+- **apply** resolves and verifies every block before writing anything: the id rule (`^[a-z0-9][a-z0-9-]{1,60}@[a-z0-9][a-z0-9-]{1,30}$`), the
+  kind word (one table, `KINDS`: `model`, `material`, `mix`, `mechanic`, `""`; the engine's kind is the truth), the
+  approved hash12 equal to this checkout's recorded version (`catalog/procedural/commons.json` `local`, then `adopted`;
+  a material by its long id or short alias), a kept-local record refused, the record's full `content_hash` starting
+  with that version, and any package folder this PC holds for it (`.evani/commons/out|cache/<asset>@<style>-<hash12>`)
+  verified to the same full hash. A composite brings its blocks (`blocks.json` `needs` for a library asset, as `commons
+  stats` links them; the library feature for a mix), each at the version its round's stats say it was built with
+  (`.evani/commons/rounds/<round>/`), else the engine's record; none is `recipe-unversioned-part`. A block not live yet
+  is left out and named (`not_used`), never replaced; `--strict` refuses the whole recipe for it. Any other refusal
+  writes nothing.
+- **What it writes**: `[modules] procedural` of the game's `evani.toml` becomes exactly the pinned blocks' own
+  asset-level parts (and `compose` plus the parts of a composite); parts no pinned block or other lock entry needs,
+  and whole categories, are taken out (`removed`). The app crate gets a `procedural-<part>` feature per part and its
+  `default` mirrors the list. A pinned mechanic becomes a feature of the kit's `evani-mechanics` dependency (a kit
+  mechanic nothing pins is reported, never taken out: kit code uses it). Each file through a temporary file, all put
+  back if one write fails. Run twice it answers `already` and writes nothing, also on a later engine commit.
+- **The lock** `evani-commons.lock` (`evani-commons-lock/1`) beside the game's `evani.toml` (a game outside this
+  repository: its project folder). Evani.App's register writes the same file, so apply re-reads it just before its
+  write and upserts only its own entries: every other entry (`mine:`/`lib:` ids, `auto`, `via: scene|download|...`)
+  and every unknown field is kept; on one id the same ref keeps its `since`, a newer `since` wins a changed revision,
+  `used_in` lists are joined. Layout (byte for byte Evani.App's `formatCommonsLock`, held by a fixture test): `format`,
+  `note`, `items`, one compact entry per line sorted by id, keys `id, ref, name, kind, source, approved, since, via,
+  used_in, recipe, auto, content_hash, engine_commit`, then others by name. Apply writes `via: "recipe"` for a pin and
+  `via: "part-of:<composite id>"` for a pulled-in part, `used_in: ["evani.toml"]`, the full `content_hash` and the
+  `engine_commit` it was verified at. A mechanic is an engine block: `source: "engine"`, `approved: null`, ref
+  `<id>#<commit12>`, `spec_hash` (`sha256:` + the catalogue's spec hash) and `content_hash` (its source file).
+  Entries the recipe no longer pins stay (`stale`) until `--prune`.
+- **check** (also part of `cargo xtask check` for every game with a lock or a recipe; a game with neither costs two
+  file looks) never writes and needs no network or build. ERRORs, each with a `fix:` line and a code: the lock does
+  not parse, is unsorted or names an id twice; a ref differs from the engine's record or the recipe's approved hash;
+  a full content hash differs (`recipe-hash-mismatch`); the game switches on a part, mechanic or `[materials]` recipe
+  family no lock entry pins, or a whole category (`unlisted-block`); a locked block is not switched on; a `used_in`
+  path is missing; a recipe pin is not in the lock or a recipe entry is no longer pinned; a mechanic's spec or code
+  changed since it was locked; a not-live block switched on anyway. Not-live pins are notes. A `via: "download"`
+  entry (a later slice: Evani.App fetches the package into `evani/commons/<asset>/<style>/<hash12>`) satisfies the
+  list; when this engine doesn't hold that version it is a warning, `recipe-engine-lacks-version` ("build against an
+  engine that holds it"): listed and locked is one fact, drawable is another. `--json` answers `{ games, problems,
+  notes, listed: [{ game, lock, items: [{ id, ref, kind, source, via, on }] }] }` (for Evani.App's reconcile).
+- **Offline**: slice 1 downloads nothing (`--offline` is accepted and is the only mode); it uses what this engine
+  checkout holds. A game outside this repository works today when it builds against this checkout.
+
+Tested (`cargo test -p evani-xtask commons_recipe`, `cargo test -p evani-guide recipe`): a five-block recipe applied,
+checked clean and `already` twice; the five real blocks (distance fog, pebbles, shrubs, oak bark and the pine trees
+with their bark and needles) on a copy of this engine's records, and the kept-local sky dome refused; one refusal per
+code, each writing nothing; a composite's parts; the check on an unlisted block, a category, a switched-off block and
+each hand edit of the lock; not live; a mechanic; the two writers; Evani.App's lock and recipe samples.
 
 ### What packs, imports (2026-11-19)
 

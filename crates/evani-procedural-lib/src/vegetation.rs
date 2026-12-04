@@ -11,6 +11,58 @@ pub fn register(_r: &mut Registry) {
     use evani_procedural::{Output, ParamSpec as P, Part, Values, geo, noise, shapes as sh};
     const LEAF: [f32; 3] = [0.1, 0.24, 0.05];
 
+    // Not started: found in a scene's picture (catalog/procedural/scene_elements.json). The smallest
+    // honest starting shapes; their own Evani.commons columns design them.
+    // Water lilies (`vegetation-water-lilies`): round pads with a notch cut to the centre, lying flat at the
+    // water line (y = 0), and a star-shaped cup flower on every third pad.
+    basic!(_r, "vegetation-water-lilies", "vegetation", "water-lilies", "Water lilies", "grass",
+        [P::num("pads", 8.0, 2.0, 24.0).step(1.0).describe("Lily pads"), P::num("size", 0.3, 0.1, 0.6).unit("m").describe("Pad radius (m)"), P::num("spread", 1.5, 0.5, 4.0).unit("m").describe("Patch radius (m)"), P::color("color", [0.14, 0.32, 0.1]).describe("Pad colour"), P::color("flower", [0.95, 0.82, 0.86]).describe("Flower colour")],
+        |v: &Values, s: u32| {
+            use evani_procedural::build as b;
+            let (n, size, r) = (v.f("pads").round().max(1.0) as u32, v.f("size"), v.f("spread"));
+            let (mut pads, mut flowers) = (geo::Mesh::default(), geo::Mesh::default());
+            for (i, p) in sh::scatter_disc(n, r, s).iter().enumerate() {
+                let i = i as u32;
+                let k = size * sh::range(s, i, 1, 0.7, 1.2);
+                let yaw = sh::range(s, i, 2, 0.0, sh::PI * 2.0);
+                let mut outline = vec![[0.0f32, 0.0f32]];
+                outline.extend((0..=16).map(|j| {
+                    let a = 0.3 + (sh::PI * 2.0 - 0.6) * j as f32 / 16.0;
+                    [k * a.cos(), k * a.sin()]
+                }));
+                let mut pad = b::extrude(&outline, 0.012);
+                sh::rotate(&mut pad, [1.0, 0.0, 0.0], -sh::PI * 0.5);
+                geo::merge(&mut pads, &sh::place(&pad, 1.0, yaw, 0.0, [p[0], 0.008, p[1]]));
+                if i.is_multiple_of(3) {
+                    let mut cup = b::extrude(&b::star(8, k * 0.3, 0.45), k * 0.12);
+                    sh::rotate(&mut cup, [1.0, 0.0, 0.0], -sh::PI * 0.5);
+                    geo::merge(&mut flowers, &sh::place(&cup, 1.0, yaw, 0.0, [p[0], 0.014 + k * 0.06, p[1]]));
+                }
+            }
+            Output::Parts(vec![Part::new(pads, v.color("color")), Part::new(flowers, v.color("flower"))])
+        });
+
+    // Creeping ground plants (`vegetation-creeping-ground-plants`): a low mat of three-leaflet clusters
+    // (clover, trefoil) close to the ground, with a round white flower head on every seventh.
+    basic!(_r, "vegetation-creeping-ground-plants", "vegetation", "creeping-ground-plants", "Creeping ground plants", "grass",
+        [P::num("spread", 0.6, 0.2, 1.5).unit("m").describe("Mat radius (m)"), P::num("leaves", 40.0, 10.0, 120.0).step(1.0).describe("Leaf clusters"), P::color("color", [0.16, 0.34, 0.1]).describe("Leaf colour"), P::color("flower", [0.92, 0.9, 0.86]).describe("Flower colour")],
+        |v: &Values, s: u32| {
+            let (r, n) = (v.f("spread"), v.f("leaves").round().max(1.0) as u32);
+            let (mut leaves, mut flowers) = (geo::Mesh::default(), geo::Mesh::default());
+            let leaflet = sh::leaf(0.03, 0.026);
+            for (i, p) in sh::scatter_disc(n, r, s).iter().enumerate() {
+                let i = i as u32;
+                let (h, yaw) = (sh::range(s, i, 1, 0.02, 0.07), sh::range(s, i, 2, 0.0, sh::PI * 2.0));
+                for j in 0..3 {
+                    geo::merge(&mut leaves, &sh::place(&leaflet, 1.0, yaw + j as f32 * 2.094, -0.15, [p[0], h, p[1]]));
+                }
+                if i.is_multiple_of(7) {
+                    geo::merge(&mut flowers, &sh::blob([0.012, 0.012, 0.012], [p[0] + 0.01, h + 0.03, p[1]], 0.3, s.wrapping_add(i), 1));
+                }
+            }
+            Output::Parts(vec![Part::new(leaves, v.color("color")), Part::new(flowers, v.color("flower"))])
+        });
+
     basic!(_r, "vegetation-wildflowers", "vegetation", "wildflowers", "Wildflowers", "grass",
         [P::num("count", 40.0, 1.0, 300.0).step(1.0).describe("Flowers"), P::num("spread", 1.0, 0.2, 6.0).unit("m").describe("Patch radius (m)"), P::color("color", [0.75, 0.2, 0.35]).describe("Petal colour"), P::color("stem", LEAF).describe("Stem colour")],
         |v: &Values, s: u32| {
@@ -31,21 +83,21 @@ pub fn register(_r: &mut Registry) {
             Output::Parts(vec![Part::new(stems, v.color("stem")), Part::new(heads, v.color("color"))])
         });
 
+    // Gothic Hand-Drawn since Evani.commons column 172 (crate::flower_beds): a
+    // ring of rough-hewn stones round a mound of soil, with glowing bell
+    // flowers on crooked stems, strap leaves, leafy stems, spikes of buds,
+    // grass, a boulder and ivy spilling over the stones.
     basic!(_r, "vegetation-flower-beds", "vegetation", "flower-beds", "Flower beds", "grass",
-        [P::num("length", 2.4, 0.5, 20.0).unit("m").describe("Bed length (m)"), P::num("width", 1.0, 0.3, 6.0).unit("m").describe("Bed width (m)"), P::color("color", [0.8, 0.55, 0.1]).describe("Flower colour"), P::color("soil", [0.12, 0.07, 0.04]).describe("Soil colour")],
-        |v: &Values, s: u32| {
-            let (l, w) = (v.f("length"), v.f("width"));
-            let soil = sh::block([l, 0.12, w], [0.0, 0.0, 0.0]);
-            let (mut leaves, mut flowers) = (geo::Mesh::default(), geo::Mesh::default());
-            let n = ((l * w) * 30.0) as u32;
-            for (i, p) in sh::scatter_rect(n.max(4), [l * 0.45, w * 0.42], s).into_iter().enumerate() {
-                let i = i as u32;
-                let k = sh::range(s, i, 1, 0.07, 0.12);
-                geo::merge(&mut leaves, &sh::blob([k, k * 0.7, k], [p[0], 0.12 + k * 0.5, p[1]], 0.6, s.wrapping_add(i), 1));
-                geo::merge(&mut flowers, &sh::blob([k * 0.45; 3], [p[0], 0.12 + k * 1.3, p[1]], 0.3, s.wrapping_add(i * 3), 1));
-            }
-            Output::Parts(vec![Part::new(soil, v.color("soil")).material("ground"), Part::new(leaves, LEAF), Part::new(flowers, v.color("color"))])
-        });
+        [P::num("length", crate::flower_beds::LENGTH, 0.5, 20.0).unit("m").describe("Bed length over its stones (m)"),
+         P::num("width", crate::flower_beds::WIDTH, 0.3, 6.0).unit("m").describe("Bed width over its stones (m)"),
+         P::num("wall", crate::flower_beds::WALL, 0.05, 0.6).unit("m").describe("The stones' height (m)"),
+         P::num("growth", crate::flower_beds::GROWTH, 0.2, 2.0).describe("The plants' size (1: as drawn)"),
+         P::num("ivy", crate::flower_beds::IVY, 0.0, 2.0).describe("How much ivy creeps over the bed (1: as drawn)"),
+         P::color("color", crate::flower_beds::LIGHT).describe("The bells' light"),
+         P::color("leaf", crate::flower_beds::LEAF).describe("The pale leaves' colour"),
+         P::color("stone", crate::flower_beds::STONE).describe("Stone colour"),
+         P::color("soil", crate::flower_beds::SOIL).describe("Soil colour")],
+        crate::flower_beds::make);
 
     basic!(_r, "vegetation-weeds", "vegetation", "weeds", "Weeds", "grass",
         [P::num("count", 6.0, 1.0, 40.0).step(1.0).describe("Weeds"), P::num("size", 0.25, 0.05, 1.0).unit("m").describe("Leaf length (m)"), P::color("color", [0.16, 0.3, 0.07]).describe("Leaf colour")],
@@ -90,14 +142,17 @@ pub fn register(_r: &mut Registry) {
             Output::Mesh(m)
         });
 
+    // Gothic Hand-Drawn since Evani.commons column 193 (crate::bushes): a
+    // patch of undergrowth, a thorny bramble arching over broad ribbed
+    // leaves, strap grass, glowing bluebells and sprigs on low ground.
     basic!(_r, "vegetation-bushes", "vegetation", "bushes", "Bushes", "grass",
-        [P::num("size", 1.2, 0.2, 6.0).unit("m").describe("Bush width (m)"), P::num("lumps", 9.0, 2.0, 30.0).step(1.0).describe("Leafy lumps"), P::color("color", [0.09, 0.22, 0.05]).describe("Leaf colour")],
-        |v: &Values, s: u32| {
-            let k = v.f("size");
-            let mut m = sh::crown([k * 0.5, k * 0.38, k * 0.5], [0.0, k * 0.35, 0.0], v.f("lumps") as u32, s);
-            sh::to_ground(&mut m);
-            Output::Mesh(m)
-        });
+        [P::num("height", crate::bushes::HEIGHT, 0.3, 6.0).unit("m").describe("The bramble's height to its highest leaf (m)"),
+         P::num("leaves", crate::bushes::LEAVES, 0.2, 1.5).describe("How leafy it is (1: as its reference)"),
+         P::num("bells", crate::bushes::BELLS, 0.0, 8.0).step(1.0).describe("Bluebells among the plants"),
+         P::color("color", crate::bushes::COLOR).describe("Leaf colour"),
+         P::color("stem", crate::bushes::STEM).describe("Cane colour"),
+         P::color("light", crate::bushes::LIGHT).describe("The bluebells' light")],
+        crate::bushes::make);
 
     // Photoreal since Evani.commons column 101 (shrubs.rs): a shrub group on
     // its mound, with the long grass, herbs, flowers and stones under it.
@@ -124,29 +179,32 @@ pub fn register(_r: &mut Registry) {
 
     // Photoreal since Evani.commons column 111 (moss.rs): moss cushions on a
     // thin slab of soil, with the small plants that grow through them.
-    basic!(_r, "vegetation-moss-patches", "vegetation", "moss-patches", "Moss patches", "grass",
-        [P::num("spread", crate::moss::SPREAD, 0.1, 8.0).unit("m").describe("Patch half width (m)"), P::num("patches", 12.0, 1.0, 40.0).step(1.0).describe("Moss cushions"), P::num("plants", 1.0, 0.0, 1.0).describe("Grass, strawberry, sprigs, dead leaves and stones in the moss (0: the moss alone)"), P::color("color", crate::moss::MOSS).describe("Moss colour")],
-        |v: &Values, s: u32| crate::moss::make(v, s));
+    // Gothic Hand-Drawn (WK16) since Evani.commons column 210: the same
+    // asset's second native style, crate::moss_gothic (a raised patch of
+    // dark earth with a slab rim, frosted moss cushions, strap grass, bells,
+    // fiddleheads and pale leaves, drawn in ink and wash); Cinematic Realism
+    // and every other style's fallback stay the photoreal moss.
+    #[cfg(feature = "vegetation-moss-patches")]
+    {
+        const PARAMS: &[evani_procedural::ParamSpec] = &[P::num("spread", crate::moss::SPREAD, 0.1, 8.0).unit("m").describe("Patch half width (m)"), P::num("patches", 12.0, 1.0, 40.0).step(1.0).describe("Moss cushions"), P::num("plants", 1.0, 0.0, 1.0).describe("Grass, strawberry, sprigs, dead leaves and stones in the moss (0: the moss alone)"), P::color("color", crate::moss::MOSS).describe("Moss colour")];
+        _r.add(Box::new(crate::moss_gothic::Styled(evani_procedural::FnAsset {
+            info: evani_procedural::AssetInfo::cpu("vegetation", "moss-patches", "Moss patches").material("grass"),
+            params: PARAMS,
+            make: crate::moss::make,
+        })));
+    }
 
+    // Gothic Hand-Drawn since Evani.commons column 173 (crate::vines): an old
+    // ivy, two rope-like stems twined up out of a mound of leaves and bent
+    // over into an arching limb with hanging runners, bluebells under it.
     basic!(_r, "vegetation-vines", "vegetation", "vines", "Vines", "grass",
-        [P::num("height", 2.0, 0.5, 8.0).unit("m").describe("Height they climb (m)"), P::num("turns", 3.0, 0.5, 10.0).describe("Turns round the post"), P::color("color", [0.1, 0.25, 0.05]).describe("Leaf colour"), P::color("post", [0.35, 0.26, 0.16]).describe("Post colour")],
-        |v: &Values, s: u32| {
-            let (h, turns) = (v.f("height"), v.f("turns"));
-            let post = sh::frustum(0.05, 0.045, h * 1.05, 8);
-            let pts: Vec<[f32; 3]> = (0..=48).map(|j| {
-                let t = j as f32 / 48.0;
-                let a = t * turns * sh::TAU;
-                [a.cos() * 0.07, t * h, a.sin() * 0.07]
-            }).collect();
-            let vine = sh::tube(&pts, |_| 0.008, 4);
-            let mut leaves = geo::Mesh::default();
-            for (j, p) in pts.iter().enumerate().step_by(2) {
-                let mut lf = sh::leaf(0.09, 0.06);
-                sh::rotate(&mut lf, [0.0, 0.0, 1.0], -0.6);
-                geo::merge(&mut leaves, &sh::place(&lf, 1.0, j as f32 * 0.9 + sh::rnd(s, j as u32, 1), 0.0, *p));
-            }
-            Output::Parts(vec![Part::new(post, v.color("post")).material("ground"), Part::new(vine, [0.12, 0.16, 0.05]), Part::new(leaves, v.color("color"))])
-        });
+        [P::num("height", crate::vines::HEIGHT, 0.5, 8.0).unit("m").describe("Height to its highest leaf (m)"),
+         P::num("leaves", crate::vines::LEAVES, 0.2, 1.5).describe("How leafy it is (1: as its reference)"),
+         P::num("bells", crate::vines::BELLS, 0.0, 6.0).step(1.0).describe("Bluebells in the mound"),
+         P::color("color", crate::vines::COLOR).describe("Leaf colour"),
+         P::color("stem", crate::vines::STEM).describe("Stem colour"),
+         P::color("light", crate::vines::LIGHT).describe("The bluebells' light")],
+        crate::vines::make);
 
     basic!(_r, "vegetation-ground-cover-plants", "vegetation", "ground-cover-plants", "Ground cover plants", "grass",
         [P::num("spread", 1.5, 0.2, 10.0).unit("m").describe("Patch radius (m)"), P::num("plants", 30.0, 2.0, 200.0).step(1.0).describe("Plants"), P::color("color", [0.11, 0.28, 0.07]).describe("Leaf colour")],

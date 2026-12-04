@@ -73,6 +73,8 @@ pub const CODES: &[Code] = &[
     refusal("local-only", true, "a local pack is never a hand-in"),
     refusal("bad-bundle", true, "the round bundle can't be read or lacks a field"),
     refusal("kept-local", true, "a kept-local version is this PC's copy kept over live, not a reviewed round: it is never packed or sent"),
+    refusal("no-closeup", true, "a new round has no close-up match evidence, or its evidence is refused: it goes back to its author to complete"),
+    refusal("own-copy", true, "an own-copy version is this PC's own copy of a block's files, not a reviewed round: it is never packed or sent"),
     // fold
     refusal("merge-conflict", true, "the round does not merge into the main branch; it goes back to its author"),
     refusal("check-failed", true, "the project's check is not clean with the round merged in"),
@@ -85,6 +87,11 @@ pub const CODES: &[Code] = &[
     refusal("changes-no-code", true, "the package changes no code, so importing it would change nothing"),
     refusal("local-uncommitted", false, "a file the version would take over this project's copy of has uncommitted changes in the main checkout"),
     refusal("shared-file", true, "--over-local would replace a copy of a file other blocks or crates use; --shared allows it"),
+    // own-copy (docs/EVANI_COMMONS.md "This PC's own copy")
+    refusal("not-own-file", true, "own-copy: a file is not the block's own (a shared file, a crate root or manifest, another block's file)"),
+    refusal("known-version", true, "own-copy: the copy's id is one the block already has (the live version, a round, an import or a package)"),
+    refusal("same-as-recorded", true, "own-copy: the block's own files are still as the round its record names left them; a recorded round is never relabelled an own copy"),
+    refusal("own-copy-recorded", true, "fold --round: the block's record is this PC's own copy, and a round already in the main history is never recorded over it; fold a new round"),
     // scene (community scenes, docs/SCENES.md "Community scenes")
     refusal("invalid-scene", true, "the scene definition is broken: a block, a placement or a setting the engine can't use"),
     refusal("scene-exists", true, "a scene file is already there and --force was not given"),
@@ -92,6 +99,16 @@ pub const CODES: &[Code] = &[
     refusal("bad-op", true, "a scene edit names something the scene doesn't have, or an op the engine doesn't know"),
     refusal("build-failed", false, "the scene's web build failed; the same call may work later"),
     wait("build-busy", "another compose of the same scene is running"),
+    // recipe (docs/EVANI_COMMONS.md "Pinned recipes")
+    refusal("recipe-not-live", false, "--strict: a pinned block has no approved version on evani.app yet; it may pass once it is live"),
+    refusal("recipe-unknown-block", true, "the recipe names an id that is no block, or a block this engine doesn't hold"),
+    refusal("recipe-engine-differs", false, "this engine holds another version of a pinned block (a newer local fold, a kept-local copy, a turned-down round still folded, or none); fold the approved one first"),
+    refusal("recipe-hash-mismatch", true, "a pinned version's hashes disagree: its ref names another block, or the full content hash is not that version's"),
+    refusal("recipe-unversioned-part", false, "a pinned composite's block has no recorded version, so what it was built with is unknown"),
+    refusal("recipe-part-conflict", true, "the recipe pins a composite's block at another version than the composite was built with"),
+    refusal("recipe-bad-format", true, "the recipe is not an evani-recipe/1 file this engine can read (format, a kind word, an approved ref)"),
+    refusal("recipe-app-not-ready", false, "the game's crate has no procedural feature (or kit) to switch the pinned blocks on in yet"),
+    refusal("lock-mismatch", false, "the game, its evani-commons.lock and its recipe disagree (recipe check), or the lock does not parse"),
     // any command
     refusal("bad-arguments", true, "the command was called with arguments it can't use"),
     refusal("unknown-flag", true, "the command was given an option it doesn't know (an older engine, or a typo)"),
@@ -376,11 +393,9 @@ fn status_proof(root: &Path) -> Result<Value, (&'static str, String)> {
     let head = crate::commons::git_s(root, &["rev-parse", "HEAD"]).ok();
     let branch = crate::commons::git_s(root, &["rev-parse", "--abbrev-ref", "HEAD"]).ok();
     // The main line, oldest first: where a folded round joined it is "the commit that holds it".
-    let line: Vec<String> = crate::commons::git_s(root, &["rev-list", "--first-parent", "--reverse", "HEAD"]).map(|t| t.lines().map(str::to_string).collect()).unwrap_or_default();
-    let holds = |round_commit: &str| -> Option<String> {
-        let test = |c: &str| crate::commons::is_ancestor(root, round_commit, c).ok_or_else(|| "git".to_string());
-        crate::commons::first_true(&line, 0, &test).ok().flatten().map(|i| line[i].clone())
-    };
+    // Read once (one git process), never a git call per block: see `MainLine`.
+    let main = head.as_deref().map(|h| crate::commons::MainLine::read(root, h));
+    let holds = |round_commit: &str| -> Option<String> { main.as_ref().and_then(|m| m.holder(root, round_commit)) };
 
     let mut rows: BTreeMap<String, Value> = BTreeMap::new();
     // 1. Every asset the library lists, with the library's own score.

@@ -264,7 +264,7 @@ fn git_lines(root: &Path, args: &[&str]) -> Vec<String> {
 }
 
 /// `git cat-file --batch` for `<commit>:<path>` specs: each one's bytes (None: no file).
-fn cat_files(root: &Path, specs: &[String]) -> Vec<Option<Vec<u8>>> {
+pub(crate) fn cat_files(root: &Path, specs: &[String]) -> Vec<Option<Vec<u8>>> {
     let Ok(mut child) = Command::new("git").arg("-C").arg(root).args(["cat-file", "--batch"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn() else {
         return specs.iter().map(|_| None).collect();
     };
@@ -907,6 +907,14 @@ pub fn find(c: &Ctx, files: &[OverFile]) -> Found {
     };
     f.breaks.sort_by_key(|b| rank(b.kind));
     Found { breaks: f.breaks, history }
+}
+
+/// `commons own-copy` (commons_own.rs): the block a commit subject names, read
+/// exactly as [`block_files`] and the other-block breaks read it (read only).
+pub(crate) fn subject_reader<'a>(c: &Ctx<'a>) -> impl Fn(&str) -> Option<String> + 'a {
+    let k = Known::at(c);
+    let ids = c.ids;
+    move |s: &str| k.subject_block(ids, s)
 }
 
 /// A block's own code files at the tip: every file the main line's folds and

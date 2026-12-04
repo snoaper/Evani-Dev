@@ -28,8 +28,8 @@ fn the_manifest_lists_24_categories_and_360_assets_each_with_a_source() {
     let m = manifest();
     let cats = m["categories"].as_array().unwrap();
     assert_eq!(cats.len(), 24);
-    assert_eq!(assets(&m).len(), 362);
-    assert_eq!(m["count"].as_u64(), Some(362));
+    assert_eq!(assets(&m).len(), 378);
+    assert_eq!(m["count"].as_u64(), Some(378));
     for c in cats {
         for a in c["assets"].as_array().unwrap() {
             let f = a["feature"].as_str().unwrap();
@@ -279,7 +279,7 @@ fn every_basic_generator_follows_its_live_params() {
 /// Batch B, the built world: the 8 categories every built-world asset lives in.
 const BUILT_WORLD: [&str; 8] = ["geometry", "roads", "buildings", "architecture", "furniture", "props", "industrial", "city"];
 
-/// No stand-in is left in the built world: all 123 assets are real
+/// No stand-in is left in the built world: all 131 assets are real
 /// generators in the manifest, and every one compiled into this build is.
 #[test]
 fn the_built_world_has_no_stand_ins_left() {
@@ -299,7 +299,7 @@ fn the_built_world_has_no_stand_ins_left() {
         }
     }
     assert!(stand_ins.is_empty(), "stand-ins left: {stand_ins:?}");
-    assert_eq!(real, 123, "8 categories of 15, and the three courtyard scenes in buildings, architecture and props");
+    assert_eq!(real, 131, "8 categories of 15, the three courtyard scenes in buildings, architecture and props, and the 8 not-started blocks scene pictures show (3 architecture, 1 industrial, 4 city)");
     let r = crate::registry();
     for a in r.assets().filter(|a| BUILT_WORLD.contains(&a.info().category)) {
         assert!(!is_placeholder(a), "{}: compiled in as a stand-in", a.info().feature());
@@ -366,14 +366,14 @@ fn every_built_world_asset_switches_and_its_sliders_change_it() {
         checked += 1;
     }
     if BUILT_WORLD.iter().all(|c| r.categories().iter().any(|k| k.id == *c)) {
-        assert_eq!(checked, 122, "every built-world asset but the reference cuboid");
+        assert_eq!(checked, 130, "every built-world asset but the reference cuboid");
     }
 }
 
 /// Batch C, vehicles and creatures: the last 7 categories.
 const BATCH_C: [&str; 7] = ["vehicles", "aircraft", "boats", "humans", "clothing", "animals", "weapons"];
 
-/// No stand-in is left anywhere: all 362 assets in the manifest are built
+/// No stand-in is left anywhere: all 378 assets in the manifest are built
 /// (`basic` or `done`, wrapped modules included), none is a placeholder,
 /// every basic one names its MIT inspiration and builds Realism only, and
 /// no asset compiled into this build is a stand-in.
@@ -395,7 +395,7 @@ fn the_library_has_no_stand_ins_left() {
         }
     }
     assert!(stand_ins.is_empty(), "{} stand-ins left: {stand_ins:?}", stand_ins.len());
-    assert_eq!(built, 362);
+    assert_eq!(built, 378);
     let r = crate::registry();
     let compiled: Vec<String> = r.assets().filter(|a| is_placeholder(*a)).map(|a| a.info().feature()).collect();
     assert!(compiled.is_empty(), "compiled in as stand-ins: {compiled:?}");

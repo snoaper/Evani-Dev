@@ -198,11 +198,11 @@ These tables are read by the check script (`.evani-tmp-matcat/check.mjs`); keep 
 
 | Category | Count |
 |---|---|
-| animals | 283 |
+| animals | 284 |
 | people | 94 |
 | clothing | 104 |
 | weapons_tools | 62 |
-| buildings | 102 |
+| buildings | 104 |
 | land | 90 |
 | plants | 98 |
 | household | 120 |
@@ -216,11 +216,11 @@ These tables are read by the check script (`.evani-tmp-matcat/check.mjs`); keep 
 |---|---|
 | 1 | 106 |
 | 2 | 98 |
-| 3 | 90 |
+| 3 | 92 |
 | 4 | 120 |
 | 5 | 95 |
 | 6 | 74 |
-| 7 | 96 |
+| 7 | 97 |
 | 8 | 129 |
 | 9 | 106 |
 | 10 | 80 |
@@ -231,13 +231,13 @@ These tables are read by the check script (`.evani-tmp-matcat/check.mjs`); keep 
 | Recipe | Count |
 |---|---|
 | metal | 76 |
-| paint | 29 |
+| paint | 30 |
 | plastic | 21 |
 | wood | 54 |
 | bark | 16 |
 | stone | 34 |
 | masonry | 21 |
-| plaster | 12 |
+| plaster | 13 |
 | ground | 44 |
 | cloth | 74 |
 | leather | 18 |
@@ -248,7 +248,7 @@ These tables are read by the check script (`.evani-tmp-matcat/check.mjs`); keep 
 | skin | 50 |
 | hair | 34 |
 | eye | 13 |
-| keratin | 40 |
+| keratin | 41 |
 | foliage | 59 |
 | thin | 50 |
 | organic | 24 |

@@ -35,6 +35,53 @@ pub fn register(_r: &mut Registry) {
         (banks, sheet, mid)
     }
 
+    // Not started: found in a scene's picture (catalog/procedural/scene_elements.json). The smallest
+    // honest starting shapes; their own Evani.commons columns design them.
+    // Seashells (`water-seashells`): fan shells (flattened domes) and a whelk every third (a cone lying on
+    // its side), scattered over a disc of shore.
+    basic!(_r, "water-seashells", "water", "seashells", "Seashells", "stone",
+        [P::num("count", 14.0, 3.0, 40.0).step(1.0).describe("Shells"), P::num("size", 0.06, 0.02, 0.15).unit("m").describe("Shell size (m)"), P::num("spread", 0.8, 0.3, 2.0).unit("m").describe("Spread radius (m)"), P::color("color", [0.86, 0.8, 0.7]).describe("Shell colour")],
+        |v: &Values, s: u32| {
+            let (n, size, r) = (v.f("count").round().max(1.0) as u32, v.f("size"), v.f("spread"));
+            let mut shells = geo::Mesh::default();
+            for (i, p) in sh::scatter_disc(n, r, s).iter().enumerate() {
+                let i = i as u32;
+                let k = size * sh::range(s, i, 1, 0.6, 1.2);
+                let yaw = sh::range(s, i, 2, 0.0, sh::PI * 2.0);
+                if i % 3 == 2 {
+                    let mut c = sh::frustum(k * 0.45, 0.0, k * 1.4, 8);
+                    sh::rotate(&mut c, [0.0, 0.0, 1.0], 1.45);
+                    geo::merge(&mut shells, &sh::place(&c, 1.0, yaw, 0.0, [p[0], k * 0.3, p[1]]));
+                } else {
+                    geo::merge(&mut shells, &sh::blob([k * 0.5, k * 0.2, k * 0.45], [p[0], k * 0.06, p[1]], 0.2, s.wrapping_add(i * 7), 1));
+                }
+            }
+            Output::Parts(vec![Part::new(shells, v.color("color"))])
+        });
+
+    // Coral reefs (`water-coral-reefs`): coral heads over a patch of sea floor, every other one a lumpy
+    // brain-coral dome, the rest branching corals of forked rods from one base.
+    basic!(_r, "water-coral-reefs", "water", "coral-reefs", "Coral reefs", "stone",
+        [P::num("heads", 9.0, 3.0, 25.0).step(1.0).describe("Coral heads"), P::num("size", 0.6, 0.2, 1.5).unit("m").describe("Head size (m)"), P::num("spread", 2.5, 1.0, 8.0).unit("m").describe("Patch radius (m)"), P::color("color", [0.78, 0.45, 0.38]).describe("Branching coral colour"), P::color("brain", [0.66, 0.6, 0.38]).describe("Brain coral colour")],
+        |v: &Values, s: u32| {
+            let (n, size, r) = (v.f("heads").round().max(2.0) as u32, v.f("size"), v.f("spread"));
+            let (mut branch, mut brain) = (geo::Mesh::default(), geo::Mesh::default());
+            for (i, p) in sh::scatter_disc(n, r, s).iter().enumerate() {
+                let i = i as u32;
+                let k = size * sh::range(s, i, 1, 0.6, 1.3);
+                if i.is_multiple_of(2) {
+                    geo::merge(&mut brain, &sh::blob([k * 0.6, k * 0.4, k * 0.6], [p[0], k * 0.15, p[1]], 0.5, s.wrapping_add(i * 11), 2));
+                } else {
+                    for j in 0..5u32 {
+                        let a = j as f32 * 1.26 + sh::range(s, i * 8 + j, 3, -0.3, 0.3);
+                        let tip = [p[0] + k * 0.5 * a.cos(), k * sh::range(s, i * 8 + j, 4, 0.6, 1.0), p[1] + k * 0.5 * a.sin()];
+                        geo::merge(&mut branch, &evani_procedural::build::rod([p[0], 0.0, p[1]], tip, k * 0.06, 5));
+                    }
+                }
+            }
+            Output::Parts(vec![Part::new(branch, v.color("color")), Part::new(brain, v.color("brain"))])
+        });
+
     basic!(_r, "water-streams", "water", "streams", "Streams", "glass",
         [P::num("length", 12.0, 2.0, 100.0).unit("m").describe("Stream length (m)"), P::num("width", 1.2, 0.2, 10.0).unit("m").describe("Stream width (m)"), P::color("color", WATER).describe("Water colour"), P::color("bank", BANK).describe("Bank colour")],
         |v: &Values, s: u32| {
@@ -174,6 +221,50 @@ pub fn register(_r: &mut Registry) {
         params: &crate::foam::PARAMS,
         make: crate::foam::make,
     }));
+
+    // The yacht wake (`water-yacht-wake`): the smallest starting version, to be
+    // designed in an Evani.commons column's rounds. The stern is at the origin and
+    // the boat's track runs along -x; two foam arms leave it in a Kelvin V (about
+    // 19.5 degrees either side), a darker churned band lies between them, and
+    // the foam's opacity falls from about 0.8 at the stern to nothing at the
+    // wake's end (speed x age metres astern). Flat strips on a water sheet.
+    basic!(_r, "water-yacht-wake", "water", "yacht-wake", "Yacht wake", "glass",
+        [P::num("speed", 8.0, 2.0, 25.0).unit("m/s").describe("Vessel speed (m/s): the wake is as long as the vessel travels while its foam lasts"), P::num("age", 6.0, 2.0, 12.0).unit("s").describe("Seconds the foam lasts before it has faded away"), P::color("color", WATER).describe("Water colour"), P::color("foam", FOAM).describe("Foam colour")],
+        |v: &Values, s: u32| {
+            let (len, tan) = (v.f("speed") * v.f("age"), (19.5f32).to_radians().tan());
+            const BANDS: u32 = 8;
+            // The strip between `d0` and `d1` metres astern, centred `zc` either side of the track at d0 and d1 with half-widths `w0`, `w1`.
+            let strip = |d0: f32, d1: f32, z0: [f32; 2], z1: [f32; 2], y: f32| {
+                let mut b = geo::MeshBuilder::new();
+                let up = [0.0, 1.0, 0.0];
+                let q = [b.vertex([-d0, y, z0[0]], up), b.vertex([-d0, y, z0[1]], up), b.vertex([-d1, y, z1[1]], up), b.vertex([-d1, y, z1[0]], up)];
+                b.quad(q[3], q[2], q[1], q[0]);
+                b.finish()
+            };
+            // The edge of a band wobbles a little with the seed: foam is never ruled.
+            let wob = |d: f32, side: f32| 0.75 + 0.5 * noise::value2(d * 0.35, side * 7.0, s);
+            let mut parts = Vec::new();
+            let (sx, sz) = (len + 8.0, 2.0 * (len * tan * 1.2 + 4.0));
+            let mut sea = sh::water_sheet([sx, sz], 0.0, 12, |_, _| 0.0);
+            geo::transform(&mut sea, [1.0; 3], [-(len - 4.0) * 0.5 - 0.0, 0.0, 0.0]);
+            parts.push(water(sea, v.color("color")));
+            for i in 0..BANDS {
+                let (t0, t1) = (i as f32 / BANDS as f32, (i + 1) as f32 / BANDS as f32);
+                let (d0, d1) = (t0 * len, t1 * len);
+                let fade = 0.8 * (1.0 - (t0 + t1) * 0.5);
+                // The arms: foam bands along the two lines of the V, wider and fainter astern.
+                for side in [-1.0f32, 1.0] {
+                    let (c0, c1) = (side * d0 * tan, side * d1 * tan);
+                    let (w0, w1) = ((0.5 + 0.06 * d0) * wob(d0, side), (0.5 + 0.06 * d1) * wob(d1, side));
+                    parts.push(Part::new(strip(d0, d1, [c0 - w0, c0 + w0], [c1 - w1, c1 + w1], 0.04), v.color("foam")).alpha(fade).material("glass"));
+                }
+                // The churned band between the arms: dark, narrower than the V.
+                let (h0, h1) = ((0.45 + 0.35 * d0 * tan) * wob(d0, 0.0), (0.45 + 0.35 * d1 * tan) * wob(d1, 0.0));
+                let churn = [v.color("color")[0] * 0.5, v.color("color")[1] * 0.6, v.color("color")[2] * 0.6];
+                parts.push(Part::new(strip(d0, d1, [-h0, h0], [-h1, h1], 0.02), churn).alpha(fade * 0.75).material("glass"));
+            }
+            Output::Parts(parts)
+        });
 
     // The rivers (Asset Studio column 20): their own file, crate::river.
     #[cfg(feature = "water-rivers")]

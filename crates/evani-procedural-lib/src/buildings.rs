@@ -92,12 +92,16 @@ pub fn register(_r: &mut Registry) {
     // The townhouses (Asset Studio column 37): their own file,
     // crate::townhouse (a terrace of brick, stone and stucco houses under
     // one slate roof, sash windows, fanlit doors up stone steps).
+    // Gothic Hand-Drawn (WK16) since Evani.commons column 159: the same
+    // asset's second native style, crate::townhouse_gothic (a short row of
+    // timber-gabled and stone houses as an ink-and-wash drawing); Cinematic
+    // Realism and every other style's fallback stay the photoreal terrace.
     #[cfg(feature = "buildings-townhouses")]
-    _r.add(Box::new(evani_procedural::FnAsset {
+    _r.add(Box::new(crate::townhouse_gothic::Styled(evani_procedural::FnAsset {
         info: evani_procedural::AssetInfo::cpu("buildings", "townhouses", "Townhouses").material("stone"),
         params: &crate::townhouse::PARAMS,
         make: crate::townhouse::generate,
-    }));
+    })));
 
     basic!(_r, "buildings-farmhouses", "buildings", "farmhouses", "Farmhouses", "stone",
         [P::num("width", 10.0, 6.0, 20.0).unit("m").describe("Width (m)"), P::num("floors", 2.0, 1.0, 3.0).step(1.0).describe("Floors"), P::color("color", [0.78, 0.75, 0.68]).describe("Wall colour")],
@@ -179,33 +183,15 @@ pub fn register(_r: &mut Registry) {
             Output::Parts(vec![Part::new(walls, v.color("color")), Part::new(roof, SLATE), glass(lights), Part::new(door, [0.18, 0.28, 0.32])])
         });
 
-    basic!(_r, "buildings-shops", "buildings", "shops", "Shops", "stone",
-        [P::num("width", 8.0, 4.0, 20.0).unit("m").describe("Frontage (m)"), P::num("floors", 2.0, 1.0, 5.0).step(1.0).describe("Floors"), P::color("color", [0.7, 0.66, 0.58]).describe("Wall colour"), P::color("awning", [0.12, 0.3, 0.2]).describe("Awning colour")],
-        |v: &Values, _s: u32| {
-            let (w, f) = (v.f("width"), v.f("floors").round() as u32);
-            let (d, fh) = (10.0, 3.2);
-            let h = f as f32 * fh;
-            let mut walls = sh::block([w, h, d], [0.0; 3]);
-            geo::merge(&mut walls, &sh::block([w + 0.3, 0.5, d + 0.3], [0.0, h, 0.0]));
-            let z = d * 0.5;
-            let mut win = b::cbox([w * 0.62, 2.2, 0.08], [-w * 0.12, 1.5, z + 0.02]);
-            geo::merge(&mut win, &b::cbox([1.1, 2.4, 0.08], [w * 0.36, 1.2, z + 0.02]));
-            if f > 1 {
-                geo::merge(&mut win, &b::windows(w, d, fh, f - 1, fh, 3, [1.0, 1.5]));
-            }
-            let sign = b::cbox([w * 0.9, 0.6, 0.12], [0.0, 2.95, z + 0.06]);
-            // A sloping awning in stripes.
-            let (mut aw, mut stripes) = (geo::Mesh::default(), geo::Mesh::default());
-            let k = (w * 0.9 / 0.5) as u32;
-            for i in 0..k {
-                let x = (i as f32 + 0.5) / k as f32 * w * 0.9 - w * 0.45;
-                let mut slat = b::cbox([w * 0.9 / k as f32, 0.04, 1.6], [0.0; 3]);
-                sh::rotate(&mut slat, [1.0, 0.0, 0.0], 0.35);
-                let slat = moved(slat, [x, 2.4, z + 0.75]);
-                geo::merge(if i % 2 == 0 { &mut aw } else { &mut stripes }, &slat);
-            }
-            Output::Parts(vec![Part::new(walls, v.color("color")), glass(win), Part::new(sign, [0.08, 0.08, 0.1]), Part::new(aw, v.color("awning")).material("ground"), Part::new(stripes, TRIM).material("ground")])
-        });
+    // The shops: Gothic Hand-Drawn since Evani.commons column 160, their own
+    // file, crate::shop_gothic (a timber stall wing and a stone porch wing
+    // as an ink-and-wash drawing on a cobbled plot).
+    #[cfg(feature = "buildings-shops")]
+    _r.add(Box::new(evani_procedural::FnAsset {
+        info: evani_procedural::AssetInfo::cpu("buildings", "shops", "Shops").material("stone"),
+        params: &crate::shop_gothic::PARAMS,
+        make: crate::shop_gothic::generate,
+    }));
 
     // The office building (Asset Studio column 13): its own file,
     // crate::office (stone-clad wings, a glass tower, real interiors).
@@ -216,13 +202,15 @@ pub fn register(_r: &mut Registry) {
         make: crate::office::generate,
     }));
 
-    // The apartment block (Asset Studio column 14): its own file,
-    // crate::apartment (block ground floor, brick floors, balcony bays).
+    // The apartment buildings: Gothic Hand-Drawn since Evani.commons column
+    // 170, their own file, crate::apartment_gothic (a Gothic Revival
+    // mansion block as an ink-and-wash drawing). The photoreal brick block
+    // (columns 14 and 81, crate::apartment) is its `photoreal` 1.
     #[cfg(feature = "buildings-apartment-buildings")]
     _r.add(Box::new(evani_procedural::FnAsset {
         info: evani_procedural::AssetInfo::cpu("buildings", "apartment-buildings", "Apartment buildings").material("stone"),
-        params: &crate::apartment::PARAMS,
-        make: crate::apartment::generate,
+        params: &crate::apartment_gothic::PARAMS,
+        make: crate::apartment_gothic::generate,
     }));
 
     basic!(_r, "buildings-high-rise-towers", "buildings", "high-rise-towers", "High-rise towers", "glass",
@@ -368,37 +356,14 @@ pub fn register(_r: &mut Registry) {
             Output::Parts(vec![Part::new(walls, v.color("color")), Part::new(trim, [0.75, 0.74, 0.7]), glass(win)])
         });
 
-    basic!(_r, "buildings-castles", "buildings", "castles", "Castles", "stone",
-        [P::num("size", 30.0, 15.0, 80.0).unit("m").describe("Side of the walls (m)"), P::num("wall", 8.0, 4.0, 20.0).unit("m").describe("Wall height (m)"), P::color("color", [0.5, 0.48, 0.44]).describe("Stone colour")],
-        |v: &Values, _s: u32| {
-            let (s, h) = (v.f("size"), v.f("wall"));
-            let hs = s * 0.5;
-            let t = 2.0;
-            let mut stone = geo::Mesh::default();
-            let corners = [[-hs, -hs], [hs, -hs], [hs, hs], [-hs, hs]];
-            for i in 0..4 {
-                let (a, c) = (corners[i], corners[(i + 1) % 4]);
-                let mid = [(a[0] + c[0]) * 0.5, (a[1] + c[1]) * 0.5];
-                let size = if a[0] == c[0] { [t, h, s] } else { [s, h, t] };
-                geo::merge(&mut stone, &sh::block(size, [mid[0], 0.0, mid[1]]));
-                // The parapet's merlons, on the wall's outer edge.
-                let out = |p: [f32; 2]| [p[0] * (1.0 + t * 0.4 / hs), p[1] * (1.0 + t * 0.4 / hs)];
-                geo::merge(&mut stone, &merlons(out(a), out(c), h, 0.6));
-            }
-            // Round corner towers with conical roofs, a keep in the middle.
-            let mut roofs = geo::Mesh::default();
-            let (tr, th) = (s * 0.1 + 1.0, h + 4.0);
-            for c in corners {
-                geo::merge(&mut stone, &moved(sh::frustum(tr * 1.08, tr, th, 20), [c[0], 0.0, c[1]]));
-                geo::merge(&mut roofs, &moved(sh::frustum(tr * 1.2, 0.0, tr * 1.6, 20), [c[0], th, c[1]]));
-            }
-            let k = s * 0.32;
-            geo::merge(&mut stone, &sh::block([k, h * 2.2, k], [0.0; 3]));
-            for (a, c) in [([-k * 0.5, -k * 0.5], [k * 0.5, -k * 0.5]), ([k * 0.5, -k * 0.5], [k * 0.5, k * 0.5]), ([k * 0.5, k * 0.5], [-k * 0.5, k * 0.5]), ([-k * 0.5, k * 0.5], [-k * 0.5, -k * 0.5])] {
-                geo::merge(&mut stone, &merlons(a, c, h * 2.2, 0.6));
-            }
-            let gate = b::extrude(&[[-2.0, 0.0], [2.0, 0.0], [2.0, 3.5], [0.0, 5.0], [-2.0, 3.5]], 0.2);
-            let gate = moved(gate, [0.0, 0.0, hs + t * 0.5 + 0.05]);
-            Output::Parts(vec![Part::new(stone, v.color("color")), Part::new(roofs, SLATE), Part::new(gate, DOOR)])
-        });
+    // The castles: Gothic Hand-Drawn since Evani.commons column 199, their
+    // own file, crate::castle_gothic (a curtain wall and towers, a
+    // gatehouse and a great hall with flying buttresses and spires, as an
+    // ink-and-wash drawing). The plain castle is its `photoreal` 1.
+    #[cfg(feature = "buildings-castles")]
+    _r.add(Box::new(evani_procedural::FnAsset {
+        info: evani_procedural::AssetInfo::cpu("buildings", "castles", "Castles").material("stone"),
+        params: &crate::castle_gothic::PARAMS,
+        make: crate::castle_gothic::generate,
+    }));
 }

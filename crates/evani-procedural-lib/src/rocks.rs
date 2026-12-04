@@ -52,19 +52,16 @@ pub fn register(_r: &mut Registry) {
             Output::Parts(crate::medium_rocks::group(v.f("count").round().max(1.0) as u32, v.f("size"), v.color("color"), v.f("roughness"), v.f("mix"), v.f("wear"), s, v.density()))
         });
 
-    basic!(_r, "rocks-large-boulders", "rocks", "large-boulders", "Large boulders", "stone",
-        [P::num("size", 3.0, 1.0, 15.0).unit("m").describe("Boulder size (m)"), P::num("roughness", 0.5, 0.0, 1.0).describe("Smooth to craggy"), P::color("color", [0.32, 0.3, 0.27]).describe("Rock colour")],
-        |v: &Values, s: u32| {
-            let k = v.f("size");
-            let mut m = sh::rock([k, k * 0.72, k * 0.9], s, v.f("roughness"), false);
-            // Two smaller rocks settled against it.
-            for i in 0..2u32 {
-                let a = sh::range(s, i, 4, 0.0, sh::TAU);
-                let r = sh::rock([k * 0.35, k * 0.25, k * 0.3], s.wrapping_add(i + 5), v.f("roughness"), false);
-                geo::merge(&mut m, &sh::place(&r, 1.0, a, 0.0, [a.cos() * k * 0.55, 0.0, a.sin() * k * 0.5]));
-            }
-            Output::Mesh(m)
-        });
+    // Large boulders: Gothic Hand-Drawn since Evani.commons column 194,
+    // their own file, crate::boulders_gothic (a heap of big hewn boulders
+    // with quartz veins, a crystal cluster, lichen and rubble, drawn in ink
+    // and wash). The plain boulder is its `photoreal` 1.
+    #[cfg(feature = "rocks-large-boulders")]
+    _r.add(Box::new(evani_procedural::FnAsset {
+        info: evani_procedural::AssetInfo::cpu("rocks", "large-boulders", "Large boulders").material("stone"),
+        params: &crate::boulders_gothic::PARAMS,
+        make: crate::boulders_gothic::generate,
+    }));
 
     // Realism (the Asset Studio jagged rock formations session, column 24,
     // 2026-11-07): an outcrop of foliated grey schist broken into leaning

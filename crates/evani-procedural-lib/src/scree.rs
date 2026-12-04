@@ -47,6 +47,21 @@
 //! tree (Medium rocks, `catalog/procedural/blocks.json`) are scattered over it
 //! by the engine's composition, never drawn here.
 
+//!
+//! Evani.commons column 186, round 1 (2026-12-01; column 95's round left
+//! bare bed between the stones, no sorting to be seen and slabs too big): the
+//! stones lie on lattices of their own sizes ([`SIZES`]), one stone to a
+//! lattice point, so stones of a size lie clast against clast and cover the
+//! bed; [`Slope::stone_size`] sorts them: bands of blocks and of small
+//! stones down the fall line and a run-out of the biggest blocks at the toe
+//! ([`Slope::runout`]); rubble fills some of the gaps between the blocks,
+//! the rest stay dark. Round the player every stone has all its breaks and
+//! some slabs carry what is left of the bed above them ([`stepped`]);
+//! further out they are plainer blocks, then chips of three or four faces
+//! ([`tent`]), thinning over the bed's painted stones ([`Rings`]). The
+//! covered radius is `focus_radius`, or as much of it as the budget of
+//! 100,000 triangles allows ([`fit`]). No stone draws its bed side.
+
 use evani_procedural::geo::{self, Mesh};
 use evani_procedural::shapes as sh;
 use evani_procedural::surface::{Surface, presets};
@@ -80,7 +95,7 @@ pub const PARAMS: [P; 16] = [
 pub const BUDGET: usize = 96_000;
 
 /// The most cells in the ground's lattice (its triangles are twice this).
-const CELLS: f32 = 4_500.0;
+const CELLS: f32 = 3_000.0;
 
 /// The slope's layout, from its params.
 #[derive(Clone)]
@@ -207,12 +222,41 @@ impl Slope {
     /// (1) and of smaller ones (0).
     pub fn band(&self, x: f32, z: f32) -> f32 {
         let s = self.seed;
-        let ph = x / 5.6
+        // Column 186: a band every 4.6 m (5.6 before), their edges closer
+        // drawn, the bands of small stones a little the wider.
+        let ph = x / 4.6
             + 1.4 * noise::fbm2(x / 19.0, z / 15.0, s ^ 0xb4d5, 2, 2.0, 0.5)
             + 0.5 * noise::fbm2(z / 8.0, x / 30.0, s ^ 0xb4d6, 2, 2.0, 0.5);
         let w = (ph * sh::TAU).sin() * 0.5 + 0.5;
-        let t = ((w - 0.3) / 0.45).clamp(0.0, 1.0);
+        let t = ((w - 0.42) / 0.3).clamp(0.0, 1.0);
         t * t * (3.0 - 2.0 * t)
+    }
+
+    /// The run-out at the toe (column 186): the last metres of the run and
+    /// the apron, where the biggest blocks come to rest (1), none of it
+    /// higher up (0); its upper edge wanders along the foot.
+    pub fn runout(&self, x: f32, z: f32) -> f32 {
+        let up = self.length * 0.5 - x;
+        let w = 1.3 * noise::fbm2(z / 6.0, x / 9.0, self.seed ^ 0x70e5, 2, 2.0, 0.5);
+        let t = ((8.4 + w - up) / 1.6).clamp(0.0, 1.0);
+        t * t * (3.0 - 2.0 * t)
+    }
+
+    /// The length (m) of the stones lying at (x, z) (column 186): small
+    /// stones of a hand or two in the fine bands, blocks to the knee in the
+    /// coarse ones (bigger the further down: fall sorting), the biggest
+    /// blocks (towards `big`, the largest) in the run-out at the toe; patches
+    /// a few stones across lie a little coarser or finer than their band.
+    pub fn stone_size(&self, x: f32, z: f32, big: f32) -> f32 {
+        let s = self.seed;
+        let fine = 0.2f32.min(big * 0.4);
+        let coarse = (big * (0.26 + 0.08 * self.t(x))).max(fine);
+        let run = (big * 0.35).max(coarse);
+        let mut len = fine * (coarse / fine).powf(self.band(x, z));
+        len *= (run / len).powf(self.runout(x, z));
+        let n = 0.6 * noise::fbm2(x / 1.9, z / 1.9, s ^ 0x51ce, 2, 2.0, 0.5)
+            + 0.4 * noise::fbm2(x / 0.45, z / 0.45, s ^ 0x51cf, 1, 2.0, 0.5);
+        len * 2.0f32.powf(0.4 * n)
     }
 
     /// The x a rock rib between chutes `i - 1` and `i` comes down at its
@@ -423,7 +467,11 @@ fn stone(
 /// mottled with rusty lichen and iron patches (only with `rust`), a pale
 /// grey one. Neutral greys, a breath cool, as the reference's (its scree
 /// measures R, G and B within 2 of each other).
-fn stones() -> [Surface; 4] {
+fn stones() -> [Surface; ROCKS] {
+    // Column 186: two more of the limestone, both with its bedding drawn
+    // (the foliation) and calcite veins: a mid grey and a pale one, so the
+    // stones of one tone don't all show the same streaks the same way.
+    let bedded = |s: Surface, foliation: f32| s.number(9, foliation);
     [
         stone(
             [128, 128, 127],
@@ -465,6 +513,32 @@ fn stones() -> [Surface; 4] {
             0.75,
             0.3,
         ),
+        bedded(
+            stone(
+                [122, 122, 123],
+                [76, 76, 78],
+                [214, 213, 209],
+                [0.05, 0.03],
+                0.45,
+                [0.6, 9.0],
+                0.8,
+                0.35,
+            ),
+            0.8,
+        ),
+        bedded(
+            stone(
+                [146, 146, 145],
+                [96, 96, 97],
+                [222, 221, 217],
+                [0.04, 0.04],
+                0.5,
+                [0.7, 6.0],
+                0.78,
+                0.25,
+            ),
+            0.7,
+        ),
     ]
 }
 
@@ -483,7 +557,6 @@ fn dot3(a: [f32; 3], b: [f32; 3]) -> f32 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
-#[cfg(test)]
 fn cross3(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
     [
         a[1] * b[2] - a[2] * b[1],
@@ -588,9 +661,13 @@ fn broken(len: f32, wide: f32, thick: f32, s: u32, sides: u32, cuts: u32) -> Mes
     let half = [len * 0.5, thick * 0.5, wide * 0.5];
     let support = |n: [f32; 3]| n[0].abs() * half[0] + n[1].abs() * half[1] + n[2].abs() * half[2];
     let mut planes: Vec<([f32; 3], f32)> = Vec::with_capacity((2 + sides + cuts) as usize);
+    // Column 186: the bedding faces half the stone's thickness from its
+    // middle (set against its whole outline before, a thin plate came out
+    // twice as thick as asked), tilted less the thinner it is.
+    let dip = 0.35 * (3.0 * thick / len.max(1e-3)).min(1.0);
     for (k, up) in [(1u32, 1.0f32), (4, -1.0)] {
-        let n = geo::normalize([(r(k) - 0.5) * 0.35, up, (r(k + 1) - 0.5) * 0.35]);
-        planes.push((n, support(n) * (0.9 + 0.1 * r(k + 2))));
+        let n = geo::normalize([(r(k) - 0.5) * dip, up, (r(k + 1) - 0.5) * dip]);
+        planes.push((n, half[1] * (0.82 + 0.18 * r(k + 2))));
     }
     let sides = sides.max(3);
     let a0 = r(8) * sh::TAU;
@@ -751,6 +828,99 @@ fn slab(len: f32, wide: f32, thick: f32, s: u32, sub: u32, full: bool, wear: f32
     m
 }
 
+/// [`broken`] without the faces that look down: a stone lying sunk among
+/// the others never shows its bed side.
+fn broken_top(len: f32, wide: f32, thick: f32, s: u32, sides: u32, cuts: u32) -> Mesh {
+    let m = broken(len, wide, thick, s, sides, cuts);
+    let mut o = Mesh::default();
+    let mut map = vec![u32::MAX; m.vertices.len()];
+    for t in m.indices.as_chunks::<3>().0 {
+        if m.vertices[t[0] as usize][4] < -0.8 {
+            continue;
+        }
+        for i in t {
+            let i = *i as usize;
+            if map[i] == u32::MAX {
+                map[i] = o.vertices.len() as u32;
+                o.vertices.push(m.vertices[i]);
+            }
+            o.indices.push(map[i]);
+        }
+    }
+    o
+}
+
+/// A near slab with what is left of the bed that lay on it (column 186): a
+/// second, thinner sheet broken back from its edges, on its top face; the
+/// step between them is the limestone's bedding.
+fn stepped(len: f32, wide: f32, thick: f32, s: u32, sides: u32, cuts: u32) -> Mesh {
+    let r = |k: u32| sh::rnd(s, 17, k);
+    let low = thick * (0.6 + 0.15 * r(0));
+    let mut m = broken_top(len, wide, low, s, sides, cuts);
+    let up = thick - low * 0.75;
+    let mut t = broken_top(
+        len * (0.45 + 0.3 * r(1)),
+        wide * (0.5 + 0.3 * r(2)),
+        up,
+        s ^ 0x5bd1_e995,
+        5,
+        2,
+    );
+    sh::rotate(&mut t, [0.0, 1.0, 0.0], (r(3) - 0.5) * 0.6);
+    geo::transform(
+        &mut t,
+        [1.0; 3],
+        [
+            (r(4) - 0.5) * 0.3 * len,
+            low * 0.42 + up * 0.22,
+            (r(5) - 0.5) * 0.25 * wide,
+        ],
+    );
+    geo::merge(&mut m, &t);
+    m
+}
+
+/// A far stone (column 186): `n` flat faces from its corners on the bed up
+/// to one point off its middle. A few pixels from the player an angular chip
+/// needs no more: each face takes the light its own way.
+fn tent(len: f32, wide: f32, thick: f32, s: u32, n: u32) -> Mesh {
+    let r = |k: u32| sh::rnd(s, 13, k);
+    let n = n.clamp(3, 5);
+    let a0 = r(0) * sh::TAU;
+    let top = [
+        (r(1) - 0.5) * 0.45 * len,
+        thick * 0.5,
+        (r(2) - 0.5) * 0.45 * wide,
+    ];
+    let corner = |i: u32| {
+        let i = i % n;
+        let a = a0 + (i as f32 + (r(10 + i) - 0.5) * 0.5) * sh::TAU / n as f32;
+        let k = 0.8 + 0.3 * r(20 + i);
+        [
+            a.cos() * len * 0.5 * k,
+            -thick * 0.5,
+            a.sin() * wide * 0.5 * k,
+        ]
+    };
+    let mut m = Mesh::default();
+    for i in 0..n {
+        let (mut p, mut q) = (corner(i), corner(i + 1));
+        let side = |a: [f32; 3]| [a[0] - top[0], a[1] - top[1], a[2] - top[2]];
+        let mut nn = cross3(side(p), side(q));
+        if nn[1] < 0.0 {
+            std::mem::swap(&mut p, &mut q);
+            nn = [-nn[0], -nn[1], -nn[2]];
+        }
+        let nn = geo::normalize(nn);
+        let base = m.vertices.len() as u32;
+        for v in [top, p, q] {
+            m.vertices.push([v[0], v[1], v[2], nn[0], nn[1], nn[2]]);
+        }
+        m.indices.extend_from_slice(&[base, base + 1, base + 2]);
+    }
+    m
+}
+
 /// A stone lying on the bed at (x, z): `m` (its thickness up its own y, round
 /// its middle) turned `yaw` off the fall line, tilted a little, then set on
 /// the bed's slope with `rise` of it over the drawn ground.
@@ -772,54 +942,53 @@ fn lay(sl: &Slope, mut m: Mesh, x: f32, z: f32, yaw: f32, tilt: [f32; 2], rise: 
     m
 }
 
-/// One stone class: its length range (m), how many per square metre, where
-/// (a disc round the focus, or the whole scree), its mesh detail and seed.
-struct Class {
-    lo: f32,
-    hi: f32,
-    per_m2: f32,
-    /// Density by distance from the focus: full inside `full`, none past
-    /// `none` (m); `none` 0: the whole scree and apron.
-    full: f32,
-    none: f32,
-    /// Fading in from none at `fade_in[0]` to full at `fade_in[1]` (m; both
-    /// 0: no fade in), for a class that takes over from a nearer one.
-    fade_in: [f32; 2],
-    /// The talus at the wall's foot: thickest just under the wall.
-    foot: bool,
-    /// The stone's breaks by distance from the focus: (radius m, side
-    /// breaks, corner cuts), the first whose radius the stone is inside,
-    /// else the last ([`broken`]).
-    levels: [(f32, u32, u32); 3],
-    key: u32,
-    /// Its share of the stones' triangle budget (round 2: shares, so the
-    /// near stones can't leave the far ones none).
-    share: f32,
-    /// How many of them are plates (thin, bedded flat) rather than blocks.
-    plates: f32,
-    /// How strongly the slope's bands sort it (0 not at all, 1 fully).
-    banded: f32,
+/// How many rocks the stones are painted in ([`stones`]).
+const ROCKS: usize = 6;
+
+/// The stones' sizes (column 186): the length (m) of each lattice's stones,
+/// coarse to fine, each 1.4 times the next. A stone lies on the lattice of
+/// its size (`PITCH` of its length apart), so stones of a size lie clast
+/// against clast and cover the bed; the last lattice also fills the gaps the
+/// bigger stones leave with rubble.
+const SIZES: [f32; 7] = [1.5, 1.07, 0.77, 0.55, 0.39, 0.28, 0.2];
+const PITCH: f32 = 0.72;
+/// The first lattice of small stones (plain chips from a few metres off).
+const SMALL: usize = 5;
+
+/// The lattice whose stones are `len` long.
+fn lattice(len: f32) -> usize {
+    let k = (SIZES[0] / len.max(0.01)).ln() / 1.4f32.ln();
+    (k.round().max(0.0) as usize).min(SIZES.len() - 1)
 }
 
-/// Where the player looks from the focus (column 95): the stones of the
-/// classes round the player lie in this wedge only (all round by default).
+/// Where the player looks from the focus (column 95): the stones round the
+/// player lie in this wedge only (all round by default). The wedge opens
+/// from 3 m behind the player, so the stones at the player's feet are in it.
 #[derive(Clone, Copy)]
 struct Look {
-    /// The wedge's middle as an angle in the slope's (x, z) plane, and its
-    /// half width (radians; pi all round).
+    /// The wedge's middle as an angle in the slope's (x, z) plane, its half
+    /// width (radians; pi all round) and its point.
     dir: f32,
     half: f32,
+    apex: [f32; 2],
 }
 
 impl Look {
-    fn new(v: &Values) -> Self {
+    fn new(v: &Values, focus: [f32; 2]) -> Self {
         let heading = v.f("focus_heading").to_radians();
         let half = (v.f("focus_cone").clamp(60.0, 360.0) * 0.5).to_radians();
         // Heading 0 looks straight up the slope (towards -x), positive
         // towards +z.
+        let dir = std::f32::consts::PI - heading;
+        let back = if half < std::f32::consts::PI - 1e-3 {
+            3.0
+        } else {
+            0.0
+        };
         Self {
-            dir: std::f32::consts::PI - heading,
+            dir,
             half,
+            apex: [focus[0] - back * dir.cos(), focus[1] - back * dir.sin()],
         }
     }
 
@@ -827,129 +996,383 @@ impl Look {
     fn share(&self) -> f32 {
         self.half / std::f32::consts::PI
     }
+
+    /// Whether (x, z) lies in the wedge.
+    fn sees(&self, x: f32, z: f32) -> bool {
+        if self.half >= std::f32::consts::PI - 1e-3 {
+            return true;
+        }
+        let a = (z - self.apex[1]).atan2(x - self.apex[0]) - self.dir;
+        let a = (a + std::f32::consts::PI).rem_euclid(sh::TAU) - std::f32::consts::PI;
+        a.abs() <= self.half
+    }
 }
 
-/// Every stone of class `c` into the four rocks' meshes.
-fn scatter(
-    sl: &Slope,
-    c: &Class,
+/// How the stones lie round the player (column 186), by distance from the
+/// focus: to `near` every stone with all its breaks; to `full` the stones
+/// lie clast on clast and cover the bed; to `mid` the bands' blocks still
+/// cover it while the small stones thin out over the bed's painted ones; to
+/// `far` only the bands' blocks, plainer and thinner; past it the bed alone.
+#[derive(Clone, Copy)]
+struct Rings {
     focus: [f32; 2],
     look: Look,
-    rust: f32,
-    out: &mut [Mesh; 4],
-    budget: &mut usize,
-) {
-    let s = sl.seed ^ c.key.wrapping_mul(0x9e37_79b9);
-    let run = if c.foot {
-        15.0f32.min(sl.length)
-    } else {
-        sl.length + sl.apron * 0.85
-    };
-    let area = if c.none > 0.0 {
-        std::f32::consts::PI * c.none * c.none * look.share()
-    } else {
-        sl.size * run
-    };
-    let n = (c.per_m2 * area).round() as u32;
-    let smooth = |a: f32, b: f32, x: f32| {
-        let t = ((x - a) / (b - a).max(1e-4)).clamp(0.0, 1.0);
-        t * t * (3.0 - 2.0 * t)
-    };
-    let rust_p = 0.42 * rust;
-    let big = c.lo > 0.45;
-    for i in 0..n {
-        let r = |k: u32| sh::rnd(s, i, k);
-        let (x, z) = if c.none > 0.0 {
-            // From the focus outwards, so a class cut short by its budget
-            // loses its outermost, thinnest stones; in the wedge the player
-            // looks into.
-            let (rr, a) = (
-                c.none * ((i as f32 + r(1)) / n as f32).sqrt(),
-                look.dir + (r(2) - 0.5) * 2.0 * look.half,
-            );
-            (focus[0] + rr * a.cos(), focus[1] + rr * a.sin())
-        } else {
-            (-sl.length * 0.5 + r(1) * run, (r(2) - 0.5) * sl.size)
-        };
-        if !sl.on_scree(x, z) {
-            continue;
+    near: f32,
+    full: f32,
+    mid: f32,
+    far: f32,
+    /// The largest block (m) and how thickly the stones lie (0..1).
+    big: f32,
+    amount: f32,
+}
+
+impl Rings {
+    /// The rings for a covered radius `r` (m).
+    fn new(v: &Values, r: f32) -> Self {
+        let focus = [v.f("focus_x"), v.f("focus_z")];
+        Self {
+            focus,
+            look: Look::new(v, focus),
+            near: 0.4 * r,
+            full: r,
+            mid: 2.1 * r,
+            far: 4.6 * r,
+            big: v.f("block").max(0.35),
+            amount: v.f("stones").clamp(0.0, 1.0),
         }
-        let t = sl.t(x);
-        let past = x > sl.length * 0.5;
-        // Fall sorting: the blocks further down and out on the apron, the
-        // small stones thinner there.
-        let mut keep = if big {
-            (0.4 + 1.2 * t).min(1.0) * if past { 1.0 } else { 0.8 }
-        } else if past {
+    }
+
+    /// A stone's level of detail at `d` m from the player: 0 (all its
+    /// breaks) to 3 (a far chip).
+    fn level(&self, d: f32) -> u32 {
+        if d < self.near {
+            0
+        } else if d < self.full {
+            1
+        } else if d < self.mid {
+            2
+        } else {
+            3
+        }
+    }
+}
+
+/// One stone to lie on the scree.
+#[derive(Clone, Copy)]
+struct Stone {
+    /// Where (the slope's frame), and how far from the player (m, a little
+    /// off stone by stone, so no ring shows as a line).
+    x: f32,
+    z: f32,
+    d: f32,
+    /// Its lattice ([`SIZES`]), length and width (m) and its turn off the
+    /// fall line.
+    k: usize,
+    len: f32,
+    wide: f32,
+    yaw: f32,
+    /// Rubble in a gap between bigger stones (it lies low).
+    fill: bool,
+    seed: u32,
+}
+
+/// What a stone is built as.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Shape {
+    /// [`stepped`]: side breaks and corner cuts.
+    Stepped(u32, u32),
+    /// [`broken_top`]: side breaks and corner cuts.
+    Block(u32, u32),
+    /// [`tent`]: faces.
+    Tent(u32),
+}
+
+impl Stone {
+    fn shape(&self, level: u32) -> Option<Shape> {
+        let r = |k: u32| sh::rnd(self.seed, 23, k);
+        let big = self.k < SMALL;
+        Some(match (big, level) {
+            (true, 0) => {
+                let (sides, cuts) = (6 + (r(0) * 2.0) as u32, 3 + (r(1) * 3.0) as u32);
+                if self.len > 0.5 && r(2) < 0.45 {
+                    Shape::Stepped(sides, cuts)
+                } else {
+                    Shape::Block(sides, cuts)
+                }
+            }
+            (true, 1) => Shape::Block(5, 2),
+            (true, 2) => Shape::Block(3 + (r(0) * 2.0) as u32, 0),
+            (true, _) => Shape::Tent(3 + (r(0) * 2.0) as u32),
+            (false, 0) if self.fill => Shape::Block(4, 0),
+            (false, 0) => Shape::Block(4 + (r(0) * 2.0) as u32, 1),
+            (false, 1) if self.fill => Shape::Tent(4),
+            (false, 1) => Shape::Block(3 + (r(0) * 1.5) as u32, 0),
+            (false, 2) => Shape::Tent(3 + (r(0) * 2.0) as u32),
+            (false, _) => return None,
+        })
+    }
+
+    /// Its triangles at most, for the budget.
+    fn cost(&self, level: u32) -> usize {
+        match self.shape(level) {
+            Some(Shape::Stepped(s, c)) => broken_cost(s, c) + broken_cost(5, 2),
+            Some(Shape::Block(s, c)) => broken_cost(s, c),
+            Some(Shape::Tent(n)) => n as usize,
+            None => 0,
+        }
+    }
+
+    /// The stone, lying on the slope.
+    fn mesh(&self, sl: &Slope, level: u32) -> Option<Mesh> {
+        let r = |k: u32| sh::rnd(self.seed, 29, k);
+        let shape = self.shape(level)?;
+        let big = self.k < SMALL;
+        // Plates (thin, bedded flat) and blocks.
+        let plate = r(0) < if big { 0.3 } else { 0.35 };
+        let thick = self.len
+            * if plate {
+                0.24 + 0.14 * r(1)
+            } else {
+                0.4 + 0.3 * r(1)
+            };
+        // Far stones lie lower and flatter (their shadows would darken the
+        // far scree more than the gaps of real stones do).
+        let (thick, flat) = if level >= 2 {
+            (thick * 0.7, 0.5)
+        } else {
+            (thick, 1.0)
+        };
+        let s = self.seed;
+        let m = match shape {
+            Shape::Stepped(a, b) => stepped(self.len, self.wide, thick * 1.25, s, a, b),
+            Shape::Block(a, b) => broken_top(self.len, self.wide, thick, s, a, b),
+            Shape::Tent(n) => tent(self.len, self.wide, thick * 0.6, s, n),
+        };
+        // Plates bedded on the slope, blocks tilted off it as they lean on
+        // each other, a few propped up on a neighbour; the rubble low in the
+        // gaps; all a little sunk among their neighbours.
+        let propped = big && !self.fill && r(2) < 0.14;
+        let lean = if propped {
+            1.0
+        } else if plate {
             0.3
         } else {
-            0.8 + 0.2 * t
+            0.6
         };
-        let d = ((x - focus[0]).powi(2) + (z - focus[1]).powi(2)).sqrt();
-        if c.none > 0.0 {
-            keep *= 1.0 - smooth(c.full, c.none, d);
+        let lean = lean * flat;
+        let tilt = [(r(3) - 0.5) * lean, (r(4) - 0.5) * lean * 0.8];
+        let rise = thick
+            * 0.5
+            * if self.fill {
+                -0.3 + 0.6 * r(5)
+            } else if propped {
+                0.7 + 0.5 * r(5)
+            } else {
+                0.3 + 0.6 * r(5)
+            };
+        Some(lay(sl, m, self.x, self.z, self.yaw, tilt, rise))
+    }
+}
+
+/// What the stones laid so far cover, for the rubble in their gaps: a grid
+/// over the square round the player out to the covered radius.
+struct Cover {
+    lo: [f32; 2],
+    cell: f32,
+    n: usize,
+    on: Vec<bool>,
+}
+
+impl Cover {
+    fn new(focus: [f32; 2], half: f32) -> Self {
+        let n = ((2.0 * half / 0.07).ceil() as usize).clamp(8, 900);
+        Self {
+            lo: [focus[0] - half, focus[1] - half],
+            cell: 2.0 * half / n as f32,
+            n,
+            on: vec![false; n * n],
         }
-        if c.fade_in[1] > 0.0 {
-            keep *= smooth(c.fade_in[0], c.fade_in[1], d);
+    }
+
+    fn at(&self, x: f32, z: f32) -> Option<usize> {
+        let (i, j) = (
+            ((x - self.lo[0]) / self.cell).floor(),
+            ((z - self.lo[1]) / self.cell).floor(),
+        );
+        (i >= 0.0 && j >= 0.0 && (i as usize) < self.n && (j as usize) < self.n)
+            .then(|| j as usize * self.n + i as usize)
+    }
+
+    fn covered(&self, x: f32, z: f32) -> bool {
+        self.at(x, z).is_some_and(|i| self.on[i])
+    }
+
+    /// Mark a stone's footprint: an ellipse a little inside its outline.
+    fn mark(&mut self, s: &Stone) {
+        let (a, b) = (s.len * 0.43, s.wide * 0.43);
+        let (sn, cs) = s.yaw.sin_cos();
+        let reach = a.max(b);
+        let steps = (reach / self.cell).ceil() as i32;
+        for j in -steps..=steps {
+            for i in -steps..=steps {
+                let (dx, dz) = (i as f32 * self.cell, j as f32 * self.cell);
+                // Into the stone's own frame (its length along its yaw).
+                let (u, w) = (dx * cs - dz * sn, dx * sn + dz * cs);
+                if (u / a).powi(2) + (w / b).powi(2) <= 1.0
+                    && let Some(q) = self.at(s.x + dx, s.z + dz)
+                {
+                    self.on[q] = true;
+                }
+            }
         }
-        if c.foot {
-            keep = (-(x - sl.head().0 - 0.5).max(0.0) / 4.0).exp();
+    }
+}
+
+/// Every stone of the scree round the player, for the rings `g`: each
+/// lattice in turn, coarse to fine; a lattice's point takes a stone where the
+/// scree's sorting ([`Slope::stone_size`]) asks for its size, and the small
+/// lattices also fill what the bigger stones left open.
+fn stones_of(sl: &Slope, g: &Rings) -> Vec<Stone> {
+    let mut out = Vec::new();
+    if g.amount <= 0.0 {
+        return out;
+    }
+    let mut cover = Cover::new(g.focus, g.full * 1.02);
+    let fall = |a: f32, b: f32, x: f32| 1.0 - ((x - a) / (b - a).max(1e-4)).clamp(0.0, 1.0);
+    for (k, len0) in SIZES.iter().enumerate() {
+        let big = k < SMALL;
+        let reach = if big { g.far } else { g.mid };
+        // The blocks a little apart (dark gaps between them, rubble in
+        // some), the small stones close.
+        let pitch = len0 * if big { 1.05 } else { PITCH };
+        let cells = |c: f32| {
+            (
+                ((c - reach) / pitch).floor() as i32,
+                ((c + reach) / pitch).ceil() as i32,
+            )
+        };
+        let ((i0, i1), (j0, j1)) = (cells(g.focus[0]), cells(g.focus[1]));
+        for j in j0..=j1 {
+            for i in i0..=i1 {
+                let cs = noise::hash(
+                    sl.seed
+                        ^ (k as u32).wrapping_mul(0x9e37_79b9)
+                        ^ noise::hash((i as u32).wrapping_mul(0x85eb_ca6b) ^ noise::hash(j as u32)),
+                );
+                let r = |q: u32| sh::rnd(cs, 3, q);
+                // The lattice's rows are set half a step off each other, each
+                // point a little off its own place.
+                let x = (i as f32 + 0.5 * (j & 1) as f32 + 0.62 * (r(0) - 0.5)) * pitch;
+                let z = (j as f32 + 0.62 * (r(1) - 0.5)) * pitch;
+                let d0 = ((x - g.focus[0]).powi(2) + (z - g.focus[1]).powi(2)).sqrt();
+                if d0 > reach || !g.look.sees(x, z) || !sl.on_scree(x, z) {
+                    continue;
+                }
+                let d = d0 * (0.9 + 0.2 * r(2));
+                let want = lattice(sl.stone_size(x, z, g.big));
+                let fill = want != k;
+                let mut keep = g.amount;
+                if fill {
+                    // Rubble: only where the scree is coarser than this
+                    // lattice, round the player, in a gap.
+                    let coarser = if big { want + 2 <= k } else { want < k };
+                    if !coarser || d > g.full || cover.covered(x, z) {
+                        continue;
+                    }
+                    let share = if k + 1 == SIZES.len() { 0.6 } else { 0.35 };
+                    keep *= share * fall(0.85 * g.full, g.full, d);
+                } else if big {
+                    keep *= 0.45 + 0.55 * fall(g.mid, g.far, d);
+                } else {
+                    // The small stones thin out over the bed's painted ones.
+                    keep *= if d < 1.25 * g.full {
+                        0.3 + 0.7 * fall(0.85 * g.full, 1.25 * g.full, d)
+                    } else {
+                        0.08 + 0.22 * fall(1.25 * g.full, g.mid, d)
+                    };
+                }
+                if r(3) >= keep {
+                    continue;
+                }
+                // Long axes mostly down the fall line.
+                let len = len0 * (0.92 + 0.42 * r(4));
+                let s = Stone {
+                    x,
+                    z,
+                    d,
+                    k,
+                    len,
+                    wide: len * (0.6 + 0.32 * r(5)),
+                    yaw: (r(6) - 0.5) * if r(7) < 0.55 { 1.2 } else { sh::TAU },
+                    fill,
+                    seed: cs ^ 0x2545_f491,
+                };
+                if k + 1 < SIZES.len() && d0 < g.full * 1.02 {
+                    cover.mark(&s);
+                }
+                out.push(s);
+            }
         }
-        // The sorting bands (column 95): the bigger stones of a class lie in
-        // the coarse bands, its smaller ones in the fine bands between.
-        let u = r(4).powf(1.6);
-        let b = sl.band(x, z);
-        let sorted = (1.0 - b) * (1.0 - 0.8 * u) + b * (0.45 + 0.55 * u);
-        keep *= 1.0 - c.banded * (1.0 - sorted);
-        if r(3) > keep {
-            continue;
+    }
+    out
+}
+
+/// The rings and their stones fitted to `budget` triangles: the covered
+/// radius the params ask for (`focus_radius`), or as much of it as the
+/// budget pays for.
+fn fit(sl: &Slope, v: &Values, budget: usize) -> (Rings, Vec<Stone>) {
+    let want = v.f("focus_radius").max(1.0);
+    // The first guess: the radius a 76 degree wedge of 14 m asks for pays
+    // for about the budget.
+    let look = Look::new(v, [0.0; 2]);
+    let mut r =
+        want.min(1.1 * 14.0 * (0.211 / look.share()).sqrt() * (budget as f32 / 86_000.0).sqrt());
+    let mut tries = 0;
+    loop {
+        let g = Rings::new(v, r);
+        let list = stones_of(sl, &g);
+        let cost: usize = list.iter().map(|s| s.cost(g.level(s.d))).sum();
+        tries += 1;
+        if cost <= budget - budget / 25 || r < 1.5 || tries >= 8 {
+            break (g, list);
         }
-        let len =
-            c.lo * (c.hi / c.lo).powf(u) * (0.8 + 0.3 * t) * (1.0 + c.banded * 0.35 * (b - 0.4));
-        let (_, sides, cuts) = c
-            .levels
-            .iter()
-            .find(|(rad, _, _)| d < *rad)
-            .copied()
-            .unwrap_or(c.levels[2]);
-        if *budget < broken_cost(sides, cuts) {
+        r *= (budget as f32 / cost as f32).sqrt().max(0.5) * 0.97;
+    }
+}
+
+/// The scree's stones into the rocks' meshes: the rings fitted to `budget`
+/// triangles (the covered radius the params ask for, or as much of it as the
+/// budget pays for), every stone built at its distance's level, the nearest
+/// first. Returns the covered radius (m).
+fn scatter(sl: &Slope, v: &Values, out: &mut [Mesh; ROCKS], budget: &mut usize) -> f32 {
+    let rust_p = 0.42 * v.f("rust").clamp(0.0, 1.0);
+    let (g, mut list) = fit(sl, v, *budget);
+    list.sort_by(|a, b| a.d.total_cmp(&b.d));
+    for s in &list {
+        let level = g.level(s.d);
+        if *budget < s.cost(level) + 24 {
             break;
         }
-        let ss = s ^ i.wrapping_mul(0x85eb_ca6b);
-        let plate = r(14) < c.plates;
-        let (wide, thick) = (
-            len * (0.5 + 0.4 * r(5)),
-            len * if plate {
-                0.15 + 0.12 * r(6)
-            } else {
-                0.3 + 0.22 * r(6)
-            },
-        );
-        let m = broken(len, wide, thick, ss, sides, cuts);
-        // Long axes mostly down the fall line; plates bedded on the slope,
-        // blocks tilted off it as they lean on each other, all a little sunk
-        // among their neighbours.
-        let yaw = (r(8) - 0.5) * if r(9) < 0.6 { 1.1 } else { sh::TAU };
-        let lean = if plate { 0.25 } else { 0.55 };
-        let tilt = [(r(10) - 0.5) * lean, (r(11) - 0.5) * lean * 0.8];
-        let rise = thick * 0.5 * (0.05 + 0.55 * r(12));
-        let m = lay(sl, m, x, z, yaw, tilt, rise);
+        let Some(m) = s.mesh(sl, level) else { continue };
         *budget = budget.saturating_sub(m.indices.len() / 3);
         // Its rock: rust in patches (only with `rust`), the veined and pale
         // limestones scattered through the grey.
-        let patch = noise::fbm2(x / 9.0, z / 9.0, sl.seed ^ 0x2a57, 2, 2.0, 0.5);
-        let q = r(13);
-        let k = if q < rust_p * (0.5 + 1.2 * patch.max(0.0) + 0.3) {
+        let patch = noise::fbm2(s.x / 9.0, s.z / 9.0, sl.seed ^ 0x2a57, 2, 2.0, 0.5);
+        let q = sh::rnd(s.seed, 31, 0);
+        let k = if q < rust_p * (0.8 + 1.2 * patch.max(0.0)) {
             2
-        } else if q > 0.8 {
-            3
-        } else if q > 0.5 {
-            1
         } else {
-            0
+            match (sh::rnd(s.seed, 31, 1) * 100.0) as u32 {
+                0..=27 => 0,
+                28..=45 => 1,
+                46..=63 => 3,
+                64..=84 => 4,
+                _ => 5,
+            }
         };
         geo::merge(&mut out[k], &m);
     }
+    g.full
 }
 
 /// The wall's face: one continuous surface of foliated schist over the
@@ -1050,7 +1473,7 @@ fn ribs(
     focus: [f32; 2],
     radius: f32,
     wear: f32,
-    out: &mut [Mesh; 4],
+    out: &mut [Mesh; ROCKS],
     budget: &mut usize,
 ) {
     if sl.cliff <= 0.0 {
@@ -1170,7 +1593,7 @@ pub fn generate(v: &Values, seed: u32) -> Output {
     // wall and over it.
     let grid = sl.grid();
     budget = budget.saturating_sub(grid.indices.len() / 3);
-    let mut rocks: [Mesh; 4] = Default::default();
+    let mut rocks: [Mesh; ROCKS] = Default::default();
     let wear = 1.0;
     let mut face = if sl.cliff > 0.0 {
         wall_face(&sl, focus, radius)
@@ -1181,139 +1604,16 @@ pub fn generate(v: &Values, seed: u32) -> Output {
     ribs(&sl, focus, radius, wear, &mut rocks, &mut budget);
     let mut mats = mats(&sl, v.f("moss").clamp(0.0, 1.0), focus, radius);
     budget = budget.saturating_sub(mats.indices.len() / 3);
-    if stones_k > 0.0 {
-        let big = v.f("block").max(0.35);
-        let cob = (big * 0.3).max(0.3);
-        let r = radius;
-        let foot = if sl.cliff > 0.0 { 0.3 } else { 0.0 };
-        // Column 95: every stone an exact broken block, more breaks the
-        // nearer it lies; plates and blocks clast on clast round the player,
-        // the stones sorted into bands, thinning outwards to the far scree,
-        // where the bed's crushed stone carries the texture.
-        let classes = [
-            // The blocks over the whole scree and its apron.
-            Class {
-                lo: cob,
-                hi: big,
-                per_m2: 0.012 * stones_k,
-                full: 0.0,
-                none: 0.0,
-                fade_in: [0.0; 2],
-                foot: false,
-                levels: [(r * 0.5, 7, 5), (r * 1.6, 6, 2), (0.0, 4, 1)],
-                key: 1,
-                share: 0.06,
-                plates: 0.45,
-                banded: 0.4,
-            },
-            // The talus heaped at a wall's foot (only under a wall).
-            Class {
-                lo: cob,
-                hi: big * 0.8,
-                per_m2: foot * stones_k,
-                full: 0.0,
-                none: 0.0,
-                fade_in: [0.0; 2],
-                foot: true,
-                levels: [(r * 0.5, 6, 3), (r * 1.6, 5, 2), (0.0, 4, 1)],
-                key: 7,
-                share: 0.04,
-                plates: 0.4,
-                banded: 0.0,
-            },
-            // Round the player, clast on clast: plates and blocks up to a
-            // metre and more, their faces and edges in full.
-            Class {
-                lo: 0.3,
-                hi: big * 0.8,
-                per_m2: 3.2 * stones_k,
-                full: r * 0.35,
-                none: r * 0.5,
-                fade_in: [0.0; 2],
-                foot: false,
-                levels: [(r * 0.35, 7, 4), (0.0, 6, 3), (0.0, 6, 3)],
-                key: 2,
-                share: 0.14,
-                plates: 0.6,
-                banded: 0.6,
-            },
-            // The stones between and under them, close by.
-            Class {
-                lo: 0.08,
-                hi: 0.32,
-                per_m2: 12.0 * stones_k,
-                full: r * 0.3,
-                none: r * 0.45,
-                fade_in: [0.0; 2],
-                foot: false,
-                levels: [(r * 0.2, 5, 2), (0.0, 4, 1), (0.0, 4, 1)],
-                key: 4,
-                share: 0.12,
-                plates: 0.45,
-                banded: 0.5,
-            },
-            // The middle distance: stones of a hand to a knee, sorted into
-            // their bands, taking over as the near stones thin.
-            Class {
-                lo: 0.12,
-                hi: 0.6,
-                per_m2: 8.0 * stones_k,
-                full: r * 0.95,
-                none: r * 1.15,
-                fade_in: [r * 0.25, r * 0.4],
-                foot: false,
-                levels: [(r * 0.7, 5, 2), (0.0, 4, 1), (0.0, 4, 1)],
-                key: 5,
-                share: 0.4,
-                plates: 0.4,
-                banded: 1.0,
-            },
-            // Further out, to three times the focus radius: the bigger stones
-            // of the bands as small plain blocks (a few pixels from the
-            // player, they need no more).
-            Class {
-                lo: 0.15,
-                hi: 0.6,
-                per_m2: 2.2 * stones_k,
-                full: r * 2.4,
-                none: r * 3.0,
-                fade_in: [r * 0.85, r * 1.15],
-                foot: false,
-                levels: [(0.0, 3, 0); 3],
-                key: 6,
-                share: 0.2,
-                plates: 0.35,
-                banded: 1.0,
-            },
-            // A few plain cobbles over the rest of the scree and the apron.
-            Class {
-                lo: 0.2,
-                hi: cob * 1.6,
-                per_m2: 0.03 * stones_k,
-                full: 0.0,
-                none: 0.0,
-                fade_in: [0.0; 2],
-                foot: false,
-                levels: [(0.0, 4, 0); 3],
-                key: 3,
-                share: 0.04,
-                plates: 0.3,
-                banded: 0.5,
-            },
-        ];
-        // Each class its share of what is left for stones, what one leaves
-        // passed on to the next.
-        let look = Look::new(v);
-        let pool = budget as f32;
-        let mut spare = 0usize;
-        for c in &classes {
-            let give = ((pool * c.share) as usize + spare).min(budget);
-            let mut local = give;
-            scatter(&sl, c, focus, look, v.f("rust"), &mut rocks, &mut local);
-            budget -= give - local;
-            spare = local;
-        }
-    }
+    // Column 186: the stones lie on the lattices of their sizes, clast on
+    // clast round the player, sorted into bands of blocks and of small
+    // stones, the biggest blocks in the run-out at the toe; further out the
+    // small stones thin over the bed's painted ones and the bands' blocks go
+    // on as plain chips.
+    let covered = if stones_k > 0.0 {
+        scatter(&sl, v, &mut rocks, &mut budget)
+    } else {
+        0.0
+    };
     // Bent round the bowl, nothing under the ground.
     for m in rocks.iter_mut().chain([&mut face, &mut mats]) {
         sl.bend(m);
@@ -1345,7 +1645,7 @@ pub fn generate(v: &Values, seed: u32) -> Output {
     } else {
         f32::MAX
     };
-    let face_parts = detail::split_by(&face, 4, |c, _| {
+    let face_parts = detail::split_by(&face, ROCKS, |c, _| {
         let r = 0.7 * noise::fbm3([c[0] / 7.0, c[1] / 5.0, c[2] / 7.0], seed ^ 0xa511, 3)
             + 0.35 * noise::fbm3([c[0] / 1.6, c[1] / 1.6, c[2] / 1.6], seed ^ 0x5a17, 2);
         if r > rust_at {
@@ -1379,16 +1679,19 @@ pub fn generate(v: &Values, seed: u32) -> Output {
         0.3,
     );
     let crushed = presets::GROUND_GRAVEL_SCREE
-        .set_colour(0, [0.03, 0.03, 0.031])
-        .set_colour(1, [0.2, 0.2, 0.203])
-        .set_colour(2, [0.34, 0.34, 0.335])
+        .set_colour(0, [0.12, 0.12, 0.121])
+        .set_colour(1, [0.25, 0.25, 0.252])
+        .set_colour(2, [0.4, 0.4, 0.396])
         .number(1, 0.17)
         .seed(seed)
         .scale(0.22);
+    // Column 186: the grit lies only under the stones that cover it (inside
+    // the covered radius); where the small stones thin out, the bed is
+    // already the painted stones.
     let bed_parts = detail::split_by(&grid, 2, |c, _| {
         let d = ((c[0] - focus[0]).powi(2) + (c[2] - focus[1]).powi(2)).sqrt();
-        let edge =
-            radius * (0.55 + 0.25 * noise::fbm2(c[0] / 4.0, c[2] / 4.0, seed ^ 0x6e, 2, 2.0, 0.5));
+        let edge = covered
+            * (0.72 + 0.12 * noise::fbm2(c[0] / 4.0, c[2] / 4.0, seed ^ 0x6e, 2, 2.0, 0.5));
         usize::from(d > edge)
     });
     let mut bed_parts = bed_parts.into_iter();
@@ -1482,16 +1785,35 @@ mod tests {
             ("size", 120.0),
             ("length", 80.0),
             ("apron", 10.0),
-            ("focus_x", 33.0),
+            ("focus_x", 35.0),
             ("focus_z", 0.0),
-            ("focus_radius", 16.0),
-            ("focus_cone", 110.0),
+            ("focus_radius", 14.0),
+            ("focus_cone", 76.0),
+            ("focus_heading", -10.0),
         ] {
             scene.set(n, Value::F32(x));
         }
         let o = generate(&scene, 1);
         check(&o);
         println!("scree, the dev scene's: {} triangles at High", tris(&o));
+        // What the dev scene's stones are: by lattice and level.
+        let sl = Slope::new(&scene, 1);
+        let (g, list) = fit(&sl, &scene, 87_000);
+        let mut n = [[0usize; 4]; SIZES.len()];
+        let mut cost = [0usize; 4];
+        for s in &list {
+            let l = g.level(s.d) as usize;
+            n[s.k][l] += 1;
+            cost[l] += s.cost(l as u32);
+        }
+        println!(
+            "dev scene: covered {:.1} m, {} stones, cost by level {cost:?}",
+            g.full,
+            list.len()
+        );
+        for (k, row) in n.iter().enumerate() {
+            println!("  {:.2} m: {row:?}", SIZES[k]);
+        }
         let mut wall = v.clone();
         for (n, x) in [("cliff", 14.0), ("moss", 0.4), ("rust", 0.35)] {
             wall.set(n, Value::F32(x));

@@ -1,4 +1,4 @@
-<!-- BEGIN:evani-folder-rules engine=0.1.0 sha=0774698773ca704e (managed by `cargo xtask init-ai`; edits inside are replaced) -->
+<!-- BEGIN:evani-folder-rules engine=0.1.0 sha=6441d90e271e595d (managed by `cargo xtask init-ai`; edits inside are replaced) -->
 # Game `material-view`
 
 The engine rules and tools are in the AGENTS.md at the repository root; paths below are from there.
@@ -7,5 +7,6 @@ The engine rules and tools are in the AGENTS.md at the repository root; paths be
 - Gameplay belongs in the game's kit crate (`kit = ...` in `evani.toml`), not in `src/`; `src/` only assembles the `App`.
 - Run it: `cargo xtask live --game material-view`. Check it: `cargo xtask check --app material-view` (add `--full` before hand-over). Ship it: `cargo xtask build material-view --ship`.
 - `[playground]` marks a game for the Evani.app library. A playground must support free roam (`free_roam = true`, the kit's declaration and its free-roam test); `check` and `build --ship` refuse it otherwise (docs/PLAYGROUNDS.md). A game's whole ship folder must also stay under 10 MB uncompressed; `build --ship` prints the total and fails over it. The 10 MB download cap applies only to games (and playgrounds, which are game examples); the library, Scenes, viewers and tools have no size cap.
+- A game recipe (the owner's pinned blocks: `BEGIN GAME RECIPE` ... `END GAME RECIPE` lines in a message, or `.evani/recipes/current.json`) is a hard list. Before any game code run `cargo xtask commons recipe apply <recipe.json> material-view`: it checks each block is the version approved on evani.app and wires exactly those blocks (and a composite's parts) into `evani.toml`, the features and `evani-commons.lock`. Build with exactly those blocks at the version shown, never a newer local one and never a stand-in. A block not live yet is left out and named: tell the owner, never replace it. A refusal stops the job: report its words. Never hand-write or regenerate `evani-commons.lock`; only add the kit files that use a block to its `used_in`. End with Used / Not used and a reason for each. `cargo xtask check` verifies the lock (docs/EVANI_COMMONS.md "Pinned recipes").
 - `[review] try` says what a person should try; `[review] moments` names the signature moments the kit can stage for captures (docs/KIT_PROCESS.md step 6).
 <!-- END:evani-folder-rules -->

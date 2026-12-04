@@ -1,5 +1,5 @@
 //! Turf's live scene (feature `turf`, Evani.commons column 87, Turf in the
-//! Voxel style, rounds 4 to 9, 2026-11-26): a mix, laid as an assembly of
+//! Voxel style, rounds 4 to 6, 2026-11-25): a mix, laid as an assembly of
 //! its finished parts by the library's `turf` (docs/ASSET_STUDIO_GUIDE.md
 //! "Mixes: built as an assembly"), as its reference shows it: a square slab of
 //! voxel turf, a low, gently swelling sward of short grass over red-brown
@@ -14,10 +14,9 @@
 //!   `turf::voxel::slab`).
 //! * The grass is the library's short grass in its Voxel recipe (column 82)
 //!   laid at the turf's scale (`turf::voxel::grass_recipe`: the soil's cube
-//!   as its voxel, even columns in rounded clumps, olive, lighter on the
-//!   cushions' tops: `turf::voxel::EVEN`, `turf::voxel::RISE`), drawn by
-//!   evani-grass over the slab's top and a ring a cube wide round it, worn
-//!   open in one main patch and strips round it, its rim's tufts hanging over
+//!   as its voxel, one to three cubes high, olive), drawn by evani-grass over
+//!   the slab's top and a ring a cube wide round it, worn open in strips where
+//!   the composer's copies of it are thinnest, its rim's tufts hanging over
 //!   the cut in runs (`turf::voxel::grass_ground`), laid `layers` times over
 //!   (each patch its own blades) so the carpet is dense.
 //!
@@ -48,7 +47,7 @@ const AIM: f32 = -0.06;
 const FOV: f32 = 19.0;
 /// The key light's heading off the camera's (degrees; negative: from the
 /// left), elevation, size (degrees), strength, and the even fill.
-const SUN: f32 = -60.0;
+const SUN: f32 = -45.0;
 const SUN_EL: f32 = 55.0;
 const SOFT: f32 = 12.0;
 const LIGHT: f32 = 3.4;
@@ -56,8 +55,8 @@ const FILL: f32 = 0.85;
 const EXPOSURE: f32 = 0.5;
 /// The studio's warm mid grey (linear, before the exposure): the backdrop,
 /// and the floor (drawn at twice it).
-const BACK: [f32; 3] = [0.298, 0.287, 0.315];
-const FLOOR: [f32; 3] = [0.15, 0.141, 0.157];
+const BACK: [f32; 3] = [0.363, 0.342, 0.389];
+const FLOOR: [f32; 3] = [0.176, 0.165, 0.19];
 /// The grass's height grid's samples along a side (evani-grass's most).
 const GRID: usize = 129;
 
@@ -211,9 +210,7 @@ fn lay_grass(gr: &Grass, depth: usize, lay: Lay, layers: usize) -> usize {
     let ground = voxel::grass_ground(&tops, GRID, lay);
     gr.clear_patches();
     let h = voxel::grass_half();
-    let [lo, hi] = voxel::rise_band(depth, lay);
-    let patch = Patch::new(Kind::Lawn, [-h, -h], [h, h]).feather(0.0).density(2.0).edge(voxel::EDGE).even(voxel::EVEN).rise(voxel::RISE, lo, hi);
-    let laid = (0..layers.clamp(1, 4)).filter(|_| gr.add_patch_on(patch, GRID, &ground).is_some()).count();
+    let laid = (0..layers.clamp(1, 4)).filter(|_| gr.add_patch_on(Patch::new(Kind::Lawn, [-h, -h], [h, h]).feather(0.0).density(2.0), GRID, &ground).is_some()).count();
     note(&format!("turf: the short grass laid {laid} times over the soil, the sward over {:.0}% of it", voxel::cover(lay) * 100.0));
     laid
 }

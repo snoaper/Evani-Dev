@@ -257,7 +257,7 @@ pub(crate) fn aimed_checkout(root: &Path, main: Option<&str>) -> Result<(PathBuf
 }
 
 /// The first commit of the main line that holds `commit`.
-fn holder(root: &Path, commit: &str, tip: &str) -> Option<String> {
+pub(crate) fn holder(root: &Path, commit: &str, tip: &str) -> Option<String> {
     let line: Vec<String> = git_s(root, &["rev-list", "--first-parent", "--reverse", tip]).ok()?.lines().map(str::to_string).collect();
     let test = |c: &str| is_ancestor(root, commit, c).ok_or_else(|| "git".to_string());
     crate::commons::first_true(&line, 0, &test).ok().flatten().map(|i| line[i].clone())
@@ -295,12 +295,27 @@ fn already(root: &Path, ids: &Ids, main: &str, tip: &str, block: &str, round: &s
     }
     let cat: Value = serde_json::from_slice(&crate::commons::git_show_pub(root, tip, CATALOG)?).ok()?;
     // The round recorded under the block's one name or an alias an older fold used.
-    // (A kept-local record keeps the round it sat on under `local_before`: the round is still folded.)
-    let (_, e) = ids.entries(&cat["local"], block).into_iter().find(|(_, e)| e["round"].as_str() == Some(round) || e["local_before"]["round"].as_str() == Some(round))?;
+    // (A kept-local record keeps the round it sat on under `local_before`: the round is still folded.
+    //  An own copy's `local_before` is never read so: `fold_inner` refuses before this.)
+    let (_, e) = ids.entries(&cat["local"], block).into_iter().find(|(_, e)| e["round"].as_str() == Some(round) || (e["kept_local"] == json!(true) && e["local_before"]["round"].as_str() == Some(round)))?;
     Some(json!({
         "round": round, "block": ids.block(block), "round_commit": round_commit, "main": main,
         "commit": holder(root, round_commit, tip), "version": e["version"], "content_hash": e["content_hash"],
     }))
+}
+
+/// Is the block's current record at `tip` an own-copy row (`commons own-copy`), or kept-local
+/// rows (`commons keep-local`) sitting on one? A kept row nests the row it replaced under
+/// `local_before`, so the own copy is looked for under every kept row.
+fn own_copy_row(root: &Path, ids: &Ids, tip: &str, block: &str) -> bool {
+    let Some(cat) = crate::commons::git_show_pub(root, tip, CATALOG).and_then(|b| serde_json::from_slice::<Value>(&b).ok()) else { return false };
+    ids.entries(&cat["local"], block).into_iter().next().is_some_and(|(_, e)| {
+        let mut e = e;
+        while e["kept_local"] == json!(true) {
+            e = &e["local_before"];
+        }
+        crate::commons_own::is_own_row(e)
+    })
 }
 
 /// The paths with uncommitted changes in a checkout (`git status --porcelain -z`):
@@ -362,6 +377,15 @@ fn fold_inner(o: &FoldOpts, check: &dyn Fn(&Path) -> i32) -> Result<(Outcome, St
     let (main_dir, main) = main_checkout(root, o.main.as_deref())?;
     let main_ref = format!("refs/heads/{main}");
     let old = git_s(root, &["rev-parse", "--verify", "--quiet", &main_ref]).map_err(|_| Outcome::no("bad-arguments", format!("this project has no branch `{main}` to fold into")))?;
+    // 0. Over this PC's own copy (`commons own-copy`) a round already in the main history is never
+    //    recorded again: its files may no longer be the round's (it was turned down, reverted, or
+    //    the live round no longer merges here), and the record must not say otherwise.
+    if is_ancestor(root, &round_commit, &old) == Some(true) && own_copy_row(root, &ids, &old, &block) {
+        return Err(Outcome::no(
+            "own-copy-recorded",
+            format!("{block}'s record says this PC's own copy; round {round} is already in {main}'s history, and a round already folded is never recorded over an own copy (its files may no longer be the round's). Fold a new round instead. Nothing was changed"),
+        ));
+    }
     // 1. The proof first: running it twice is once.
     if let Some(mut p) = already(root, &ids, &main, &old, &block, &round, &round_commit) {
         p["block_id"] = ids.named(&format!("{asset}@{style}"));
@@ -369,7 +393,7 @@ fn fold_inner(o: &FoldOpts, check: &dyn Fn(&Path) -> i32) -> Result<(Outcome, St
         return Ok((Outcome::Already(p), text));
     }
     // 2. The round as a hand-in: what it will be packed as. A round that can't be packed is not folded.
-    let (packed, _) = crate::commons_pack::pack(&PackOpts { root: root.clone(), bundle: o.bundle.clone(), out: None, dry_run: true, render_app: o.render_app.clone() });
+    let (packed, _) = crate::commons_pack::pack(&PackOpts { root: root.clone(), bundle: o.bundle.clone(), out: None, dry_run: true, render_app: o.render_app.clone(), require_closeup: false });
     let pack = match packed {
         Outcome::Done(p) | Outcome::Already(p) => p,
         no => return Err(no),
@@ -920,6 +944,29 @@ const MAX_USERS: usize = 20;
 
 fn file_name(path: &str) -> &str {
     path.rsplit('/').next().unwrap_or(path)
+}
+
+/// Could `path` be one block's own file by its place: a `.rs` file directly in
+/// one of [`OWN_FOLDERS`], not [`STRUCTURAL`]?
+pub(crate) fn in_own_folder(path: &str) -> bool {
+    let name = file_name(path);
+    OWN_FOLDERS.iter().any(|f| path.strip_prefix(*f).is_some_and(|rest| !rest.contains('/'))) && name.ends_with(".rs") && !STRUCTURAL.contains(&name)
+}
+
+/// `commons own-copy` (commons_own.rs): why `path` is not a block's own file at
+/// `tip` by the rule explain's `owned` uses (a `.rs` file directly in one of
+/// [`OWN_FOLDERS`], not [`STRUCTURAL`], with no other user: [`users`]); None
+/// when it is. Read only; explain itself is unchanged.
+pub(crate) fn not_own_file(root: &Path, ids: &Ids, main_dir: &Path, main: &str, tip: &str, block: &str, path: &str) -> Option<String> {
+    if !in_own_folder(path) {
+        return Some(format!("{path} is not a block's own file: a block owns only .rs files directly in {}, never a crate root, a manifest or another crate's file", OWN_FOLDERS.join(" or ")));
+    }
+    let recorded: Option<Value> = crate::commons::git_show_pub(root, tip, CATALOG).and_then(|b| serde_json::from_slice(&b).ok());
+    let cat = recorded.map(|c| crate::commons_ids::canonical_store(&c, ids, "", crate::commons_ids::WHY).0).unwrap_or_default();
+    let block = ids.block(block);
+    let place = Place { root, ids, main_dir, main, old: tip, block: &block, cat };
+    let u = users(&place, path);
+    (!u.is_empty()).then(|| format!("{path} is shared: {}", u.iter().map(|x| format!("{} ({})", x["name"].as_str().unwrap_or("?"), x["why"].as_str().unwrap_or("?"))).collect::<Vec<_>>().join("; ")))
 }
 
 /// `git grep -l` at a commit: the matching paths (without the `<commit>:` prefix).

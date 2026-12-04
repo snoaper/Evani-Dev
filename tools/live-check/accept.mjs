@@ -50,6 +50,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inflateSync } from 'node:zlib';
 import { waitDevToolsUrl } from './devtools-port.mjs';
+import { CdpSocket } from './cdp-socket.mjs';
 
 const MODE = process.argv[2];
 const args = {};
@@ -100,7 +101,7 @@ class Cdp {
     });
   }
   static async connect(url) {
-    const ws = new WebSocket(url);
+    const ws = new CdpSocket(url);
     await new Promise((res, rej) => {
       ws.addEventListener('open', res, { once: true });
       ws.addEventListener('error', rej, { once: true });

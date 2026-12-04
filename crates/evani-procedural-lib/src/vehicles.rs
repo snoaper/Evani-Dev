@@ -246,44 +246,17 @@ pub fn register(_r: &mut Registry) {
             ])
         });
 
+    // Gothic Hand-Drawn since Evani.commons column 163 (crate::bicycle): a
+    // wrought-iron cruiser with tracery in its frame, spired mudguards and
+    // glowing quatrefoil lights.
     basic!(_r, "vehicles-bicycles", "vehicles", "bicycles", "Bicycles", "accent",
-        [P::num("frame", 0.54, 0.4, 0.65).unit("m").describe("Frame size (m)"), P::num("wheel", 0.34, 0.25, 0.37).unit("m").describe("Wheel radius (m)"), P::num("spokes", 16.0, 6.0, 32.0).step(1.0).describe("Spokes"), P::color("color", [0.0, 0.42, 0.3]).describe("Frame colour")],
-        |v: &Values, _s: u32| {
-            let (f, r, n) = (v.f("frame"), v.f("wheel"), v.f("spokes").round() as u32);
-            let wb = r * 3.0;
-            let (fh, rh) = ([wb * 0.5, r, 0.0], [-wb * 0.5, r, 0.0]);
-            let (t1, r1) = c::wheel(fh, r, 0.035, n);
-            let (t2, r2) = c::wheel(rh, r, 0.035, n);
-            let mut tyres = t1;
-            geo::merge(&mut tyres, &t2);
-            let mut rims = r1;
-            geo::merge(&mut rims, &r2);
-            // The diamond: seat tube, top tube, down tube, stays and fork.
-            let bb = [0.0, r * 0.85, 0.0];
-            let seat = [-f * 0.3, bb[1] + f, 0.0];
-            let head = [wb * 0.5 - r * 0.35, bb[1] + f * 0.92, 0.0];
-            let head_lo = [head[0] + 0.04, head[1] - 0.15, 0.0];
-            let mut frame = Mesh::default();
-            for (a, z) in [(bb, seat), (seat, head), (bb, head_lo), (head_lo, head)] {
-                geo::merge(&mut frame, &b::rod(a, z, 0.018, 8));
-            }
-            for zz in [-0.05, 0.05] {
-                geo::merge(&mut frame, &b::rod([rh[0], r, zz], [bb[0], bb[1], 0.0], 0.01, 6));
-                geo::merge(&mut frame, &b::rod([rh[0], r, zz], [seat[0], seat[1], 0.0], 0.01, 6));
-                geo::merge(&mut frame, &b::rod([fh[0], r, zz], head_lo, 0.012, 6));
-            }
-            let mut parts = b::rod(seat, [seat[0] - 0.03, seat[1] + 0.12, 0.0], 0.012, 6);
-            geo::merge(&mut parts, &b::rounded_box([0.26, 0.05, 0.12], 0.02, 2, [seat[0] - 0.05, seat[1] + 0.12, 0.0]));
-            geo::merge(&mut parts, &b::rod(head, [head[0] - 0.05, head[1] + 0.12, 0.0], 0.014, 6));
-            geo::merge(&mut parts, &b::rod([head[0] - 0.05, head[1] + 0.12, -0.25], [head[0] - 0.05, head[1] + 0.12, 0.25], 0.012, 6));
-            geo::merge(&mut parts, &b::rod([0.0, bb[1], -0.06], [0.0, bb[1], 0.06], 0.1, 16));
-            Output::Parts(vec![
-                Part::new(frame, v.color("color")).material("accent"),
-                Part::new(parts, DARK),
-                Part::new(tyres, RUBBER).material("ground"),
-                Part::new(rims, RIM).material("metal"),
-            ])
-        });
+        [P::num("frame", crate::bicycle::FRAME, 0.4, 0.65).unit("m").describe("Frame size: the seat tube's length (m)"),
+         P::num("wheel", crate::bicycle::WHEEL, 0.25, 0.37).unit("m").describe("Wheel radius (m)"),
+         P::num("spokes", crate::bicycle::SPOKES, 6.0, 32.0).step(2.0).describe("Spokes of one wheel"),
+         P::num("steer", crate::bicycle::STEER, -45.0, 45.0).unit("deg").describe("How far the front wheel is turned (degrees, to its left)"),
+         P::color("color", crate::bicycle::COLOR).describe("Iron colour"),
+         P::color("light", crate::bicycle::LIGHT).describe("The lights' colour")],
+        crate::bicycle::make);
 
     basic!(_r, "vehicles-quad-bikes", "vehicles", "quad-bikes", "Quad bikes", "accent",
         [P::num("size", 1.0, 0.6, 1.4).describe("Size"), P::num("wheel", 0.3, 0.22, 0.42).unit("m").describe("Wheel radius (m)"), P::color("color", [0.7, 0.32, 0.02]).describe("Body colour")],

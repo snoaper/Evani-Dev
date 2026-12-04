@@ -45,6 +45,7 @@
       "tools/bench-runner/",
       "tools/mechanics/",
       "tools/live-check/devtools-port.mjs",
+      "tools/live-check/cdp-socket.mjs",
       "tools/convert-runner/",
       "tools/smooth-bootstrap.mjs",
       "tools/bake-index.rs",

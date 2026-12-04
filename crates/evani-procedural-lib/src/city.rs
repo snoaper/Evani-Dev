@@ -24,31 +24,98 @@ pub fn register(_r: &mut Registry) {
         sh::frustum(r0, r1, h, 14)
     }
 
-    basic!(_r, "city-electricity-poles", "city", "electricity-poles", "Electricity poles", "ground",
-        [P::num("height", 9.0, 5.0, 16.0).unit("m").describe("Height (m)"), P::num("arms", 1.0, 1.0, 3.0).step(1.0).describe("Cross-arms"), P::num("sag", 0.5, 0.0, 2.0).unit("m").describe("Wire sag (m)"), P::color("color", [0.3, 0.22, 0.14]).describe("Pole colour")],
+    // Not started: found in a scene's picture (catalog/procedural/scene_elements.json). The smallest
+    // honest starting shapes; their own Evani.commons columns design them.
+    // Overhead line wires (`city-overhead-line-wires`): two poles 3 m to the side of a track along x, arms
+    // reaching over it, a sagging messenger wire, the level contact wire below and droppers between them.
+    basic!(_r, "city-overhead-line-wires", "city", "overhead-line-wires", "Overhead line wires", "metal",
+        [P::num("span", 25.0, 10.0, 50.0).unit("m").describe("Span between the poles (m)"), P::num("height", 6.0, 4.5, 8.0).unit("m").describe("Contact wire height (m)"), P::num("sag", 0.3, 0.0, 1.5).unit("m").describe("Messenger wire sag (m)"), P::color("color", [0.3, 0.32, 0.3]).describe("Pole colour")],
         |v: &Values, _s: u32| {
-            let (h, n, sag) = (v.f("height"), v.f("arms").round() as u32, v.f("sag"));
-            let mut wood = pole(0.16, 0.11, h);
-            let (mut insul, mut wires) = (geo::Mesh::default(), geo::Mesh::default());
+            let (span, h, sag) = (v.f("span"), v.f("height"), v.f("sag"));
+            let (x0, x1, off) = (-span * 0.5, span * 0.5, 3.0f32);
+            let (mut steel, mut wires) = (geo::Mesh::default(), geo::Mesh::default());
+            for x in [x0, x1] {
+                geo::merge(&mut steel, &moved(pole(0.14, 0.1, h + 1.6), [x, 0.0, -off]));
+                geo::merge(&mut steel, &b::bar([x, h + 1.2, -off], [x, h + 1.2, 0.4], 0.08, 0.08));
+                geo::merge(&mut steel, &b::bar([x, h + 0.05, -off], [x, h + 0.05, 0.0], 0.05, 0.05));
+            }
+            let messenger = b::catenary([x0, h + 1.15, 0.0], [x1, h + 1.15, 0.0], sag, 24);
+            geo::merge(&mut wires, &b::sweep(&messenger, &b::circle(0.012, 5), true));
+            geo::merge(&mut wires, &b::rod([x0, h, 0.0], [x1, h, 0.0], 0.012, 6));
+            for p in messenger.iter().skip(2).step_by(3).take_while(|p| p[0] < x1 - 0.5) {
+                geo::merge(&mut wires, &b::rod(*p, [p[0], h, 0.0], 0.005, 4));
+            }
+            Output::Parts(vec![Part::new(steel, v.color("color")), Part::new(wires, DARK)])
+        });
+
+    // Tree grates (`city-tree-grates`): flush with the pavement (y = 0), a square iron frame, a ring round
+    // the trunk hole and radial bars between them over dark soil.
+    basic!(_r, "city-tree-grates", "city", "tree-grates", "Tree grates", "metal",
+        [P::num("size", 1.2, 0.8, 2.0).unit("m").describe("Grate width (m)"), P::num("hole", 0.25, 0.12, 0.4).unit("m").describe("Trunk hole radius (m)"), P::num("bars", 16.0, 8.0, 32.0).step(1.0).describe("Radial bars"), P::color("color", [0.12, 0.12, 0.13]).describe("Iron colour")],
+        |v: &Values, _s: u32| {
+            let (w, hole, n) = (v.f("size"), v.f("hole"), v.f("bars").round().max(3.0) as u32);
+            let (t, f, half) = (0.03f32, 0.06f32, v.f("size") * 0.5);
+            let mut iron = geo::Mesh::default();
+            for (a, c) in [([w, t, f], [0.0, -t * 0.5, half - f * 0.5]), ([w, t, f], [0.0, -t * 0.5, -half + f * 0.5]), ([f, t, w], [half - f * 0.5, -t * 0.5, 0.0]), ([f, t, w], [-half + f * 0.5, -t * 0.5, 0.0])] {
+                geo::merge(&mut iron, &b::cbox(a, c));
+            }
+            let ring = |r: f32| b::revolve(&[[r, -t], [r + 0.04, -t], [r + 0.04, 0.0], [r, 0.0], [r, -t]], 28);
+            geo::merge(&mut iron, &ring(hole));
+            geo::merge(&mut iron, &ring((hole + half) * 0.5));
             for i in 0..n {
-                let y = h - 0.4 - i as f32 * 0.9;
-                geo::merge(&mut wood, &b::cbox([0.1, 0.1, 2.0], [0.0, y, 0.0]));
-                for z in [-0.85f32, -0.3, 0.3, 0.85] {
-                    let ins = b::revolve(&[[0.0, 0.0], [0.05, 0.0], [0.07, 0.05], [0.04, 0.1], [0.07, 0.15], [0.03, 0.22], [0.0, 0.22]], 10);
-                    geo::merge(&mut insul, &moved(ins, [0.0, y + 0.05, z]));
-                    // Wires running off both ways along x, sagging between poles.
-                    let top = [0.0, y + 0.25, z];
-                    for dir in [-1.0f32, 1.0] {
-                        // A short span each way, cut where the next pole would stand.
-                        let far = [dir * 3.5, y + 0.25, z];
-                        let path = b::catenary(top, far, sag, 16);
-                        geo::merge(&mut wires, &b::sweep(&path, &b::circle(0.012, 5), true));
-                    }
+                let a = i as f32 / n as f32 * sh::PI * 2.0;
+                let reach = (half - f) / a.cos().abs().max(a.sin().abs());
+                geo::merge(&mut iron, &b::bar([(hole + 0.04) * a.cos(), -t * 0.5, (hole + 0.04) * a.sin()], [reach * a.cos(), -t * 0.5, reach * a.sin()], 0.025, t));
+            }
+            let soil = b::cbox([w - 2.0 * f, 0.02, w - 2.0 * f], [0.0, -0.06, 0.0]);
+            Output::Parts(vec![Part::new(iron, v.color("color")), Part::new(soil, [0.1, 0.07, 0.05]).material("ground")])
+        });
+
+    // Tunnel lights (`city-tunnel-lights`): a row along x on a wall face (z = 0, fittings toward +z): long
+    // rounded housings on short brackets, each with a glowing lens underneath.
+    basic!(_r, "city-tunnel-lights", "city", "tunnel-lights", "Tunnel lights", "metal",
+        [P::num("count", 6.0, 2.0, 12.0).step(1.0).describe("Lights in the row"), P::num("spacing", 4.0, 2.0, 10.0).unit("m").describe("Spacing (m)"), P::num("height", 4.0, 2.5, 6.0).unit("m").describe("Mounting height (m)"), P::color("color", [0.55, 0.57, 0.58]).describe("Housing colour"), P::color("light", [1.0, 0.9, 0.7]).describe("Light colour")],
+        |v: &Values, _s: u32| {
+            let (n, gap, h) = (v.f("count").round().max(1.0) as u32, v.f("spacing"), v.f("height"));
+            let (mut housing, mut lens) = (geo::Mesh::default(), geo::Mesh::default());
+            for i in 0..n {
+                let x = (i as f32 - (n - 1) as f32 * 0.5) * gap;
+                geo::merge(&mut housing, &b::cbox([0.08, 0.08, 0.06], [x, h - 0.1, 0.03]));
+                geo::merge(&mut housing, &b::rounded_box([0.9, 0.2, 0.18], 0.03, 2, [x, h - 0.2, 0.15]));
+                geo::merge(&mut lens, &b::cbox([0.8, 0.01, 0.14], [x, h - 0.205, 0.15]));
+            }
+            Output::Parts(vec![Part::new(housing, v.color("color")), Part::new(lens, v.color("light")).material("glow")])
+        });
+
+    // Road studs (`city-road-studs`): cat's eyes in a line along x on the road (y = 0): low rounded bodies,
+    // each with a reflector at both ends facing the traffic.
+    basic!(_r, "city-road-studs", "city", "road-studs", "Road studs", "metal",
+        [P::num("count", 10.0, 3.0, 30.0).step(1.0).describe("Studs in the line"), P::num("spacing", 2.0, 1.0, 6.0).unit("m").describe("Spacing (m)"), P::color("color", [0.85, 0.85, 0.82]).describe("Body colour"), P::color("light", [1.0, 0.95, 0.75]).describe("Reflector colour")],
+        |v: &Values, _s: u32| {
+            let (n, gap) = (v.f("count").round().max(1.0) as u32, v.f("spacing"));
+            let (mut body, mut glass) = (geo::Mesh::default(), geo::Mesh::default());
+            for i in 0..n {
+                let x = (i as f32 - (n - 1) as f32 * 0.5) * gap;
+                geo::merge(&mut body, &b::rounded_box([0.1, 0.02, 0.12], 0.008, 2, [x, 0.0, 0.0]));
+                for e in [-1.0f32, 1.0] {
+                    geo::merge(&mut glass, &b::cbox([0.004, 0.012, 0.08], [x + e * 0.052, 0.01, 0.0]));
                 }
             }
-            geo::merge(&mut wood, &b::bar([0.0, h - 1.6, 0.0], [0.0, h - 0.45, 0.7], 0.06, 0.06));
-            Output::Parts(vec![Part::new(wood, v.color("color")), Part::new(insul, [0.55, 0.62, 0.6]).material("glass"), Part::new(wires, DARK)])
+            Output::Parts(vec![Part::new(body, v.color("color")), Part::new(glass, v.color("light")).material("glow")])
         });
+
+    // Gothic Hand-Drawn since Evani.commons column 161 (crate::electricity_poles):
+    // two cast-iron poles on stone plinths, turned from the line they carry,
+    // with tracery braces, pin insulators, a lantern and the wires between.
+    basic!(_r, "city-electricity-poles", "city", "electricity-poles", "Electricity poles", "stone",
+        [P::num("height", crate::electricity_poles::HEIGHT, 5.0, 16.0).unit("m").describe("The main pole's height (m)"),
+         P::num("arms", crate::electricity_poles::ARMS, 1.0, 3.0).step(1.0).describe("The main pole's tiers of cross-arms"),
+         P::num("sag", crate::electricity_poles::SAG, 0.0, 2.0).unit("m").describe("Wire sag (m)"),
+         P::num("spacing", crate::electricity_poles::SPACING, 3.0, 30.0).unit("m").describe("The distance between the two poles (m)"),
+         P::num("turn", crate::electricity_poles::TURN, 0.0, 90.0).unit("deg").describe("How far each pole is turned from the line (degrees; 90: arms square to it)"),
+         P::color("color", crate::electricity_poles::COLOR).describe("Iron colour"),
+         P::color("stone", crate::electricity_poles::STONE).describe("Stone colour")],
+        crate::electricity_poles::make);
 
     basic!(_r, "city-streetlights", "city", "streetlights", "Streetlights", "metal",
         [P::num("height", 8.0, 3.0, 14.0).unit("m").describe("Height (m)"), P::num("reach", 1.6, 0.3, 4.0).unit("m").describe("Arm reach (m)"), P::color("color", [0.35, 0.37, 0.38]).describe("Pole colour"), P::color("light", LAMP).describe("Lamp colour")],
@@ -154,21 +221,18 @@ pub fn register(_r: &mut Registry) {
             Output::Parts(vec![Part::new(frame, v.color("color")), Part::new(roof, [0.3, 0.3, 0.32]), Part::new(glass, [0.5, 0.6, 0.62]).alpha(0.35).material("glass")])
         });
 
+    // Gothic Hand-Drawn since Evani.commons column 166 (crate::bollards): a
+    // six-sided stone and iron bollard as Gothic micro-architecture, a tall
+    // one with a lesser one to either side.
     basic!(_r, "city-bollards", "city", "bollards", "Bollards", "metal",
-        [P::num("count", 5.0, 1.0, 16.0).step(1.0).describe("Bollards in the row"), P::num("height", 0.9, 0.4, 1.4).unit("m").describe("Height (m)"), P::color("color", [0.08, 0.08, 0.09]).describe("Bollard colour")],
-        |v: &Values, _s: u32| {
-            let (n, h) = (v.f("count").round() as u32, v.f("height"));
-            let r = 0.1;
-            let one = b::revolve(&[[0.0, 0.0], [r * 1.25, 0.0], [r * 1.25, 0.08], [r, 0.12], [r, h * 0.88], [r * 1.15, h * 0.9], [r * 1.05, h * 0.95], [r * 0.6, h], [0.0, h]], 20);
-            let band = b::revolve(&[[r + 0.003, h * 0.75], [r + 0.003, h * 0.8]], 20);
-            let (mut m, mut bands) = (geo::Mesh::default(), geo::Mesh::default());
-            for i in 0..n {
-                let x = (i as f32 - (n - 1) as f32 * 0.5) * 1.4;
-                geo::merge(&mut m, &moved(one.clone(), [x, 0.0, 0.0]));
-                geo::merge(&mut bands, &moved(band.clone(), [x, 0.0, 0.0]));
-            }
-            Output::Parts(vec![Part::new(m, v.color("color")), Part::new(bands, [0.85, 0.8, 0.6])])
-        });
+        [P::num("count", crate::bollards::COUNT, 1.0, 16.0).step(1.0).describe("Bollards in the row"),
+         P::num("height", crate::bollards::HEIGHT, 0.4, 1.4).unit("m").describe("The middle bollard's height to its spike's tip (m)"),
+         P::num("spacing", crate::bollards::SPACING, 0.3, 3.0).unit("m").describe("From one bollard to the next along the row (m)"),
+         P::num("bow", crate::bollards::BOW, 0.0, 3.0).unit("m").describe("How far the row's ends stand back from its middle (m)"),
+         P::num("flank", crate::bollards::FLANK, 0.4, 1.0).describe("The other bollards' size as a share of the middle one's"),
+         P::color("color", crate::bollards::COLOR).describe("Iron colour"),
+         P::color("light", crate::bollards::LIGHT).describe("The jewels' light")],
+        crate::bollards::make);
 
     basic!(_r, "city-fire-hydrants", "city", "fire-hydrants", "Fire hydrants", "metal",
         [P::num("height", 0.8, 0.4, 1.2).unit("m").describe("Height (m)"), P::num("outlets", 2.0, 1.0, 3.0).step(1.0).describe("Hose outlets"), P::color("color", [0.6, 0.05, 0.03]).describe("Hydrant colour")],
@@ -247,28 +311,15 @@ pub fn register(_r: &mut Registry) {
             Output::Parts(vec![Part::new(body, v.color("color")), Part::new(glass, [0.6, 0.7, 0.72]).alpha(0.35).material("glass"), Part::new(sign, [0.95, 0.92, 0.8]).material("glow")])
         });
 
+    // Gothic Hand-Drawn since Evani.commons column 167 (crate::drain_grate):
+    // two cast-iron tracery panels in a rim inside a surround of kerb
+    // stones, over a dark wet pit.
     basic!(_r, "city-drainage-grates", "city", "drainage-grates", "Drainage grates", "metal",
-        [P::num("length", 0.6, 0.3, 1.5).unit("m").describe("Length (m)"), P::num("bars", 9.0, 3.0, 30.0).step(1.0).describe("Bars across"), P::color("color", [0.1, 0.1, 0.1]).describe("Iron colour")],
-        |v: &Values, _s: u32| {
-            let (l, n) = (v.f("length"), v.f("bars").round() as u32);
-            let w = 0.4;
-            // A kerb-side slab with the grate frame set into it.
-            let mut slab = sh::block([l + 1.0, 0.08, w + 0.8], [0.0, 0.0, 0.0]);
-            geo::merge(&mut slab, &sh::block([l + 1.0, 0.15, 0.2], [0.0, 0.0, -(w + 0.8) * 0.5 - 0.1]));
-            let mut iron = geo::Mesh::default();
-            for (sx, sz) in [(l, 0.04f32), (0.04, w)] {
-                for k in [-1.0f32, 1.0] {
-                    let at = if sx > 0.1 { [0.0, 0.08, k * (w * 0.5 - 0.02)] } else { [k * (l * 0.5 - 0.02), 0.08, 0.0] };
-                    geo::merge(&mut iron, &sh::block([sx, 0.012, sz], at));
-                }
-            }
-            for i in 0..n {
-                let x = ((i as f32 + 0.5) / n as f32 - 0.5) * (l - 0.08);
-                geo::merge(&mut iron, &sh::block([(l - 0.08) / n as f32 * 0.55, 0.01, w - 0.06], [x, 0.08, 0.0]));
-            }
-            let hole = sh::block([l - 0.06, 0.002, w - 0.06], [0.0, 0.08, 0.0]);
-            Output::Parts(vec![Part::new(iron, v.color("color")), Part::new(slab, [0.42, 0.41, 0.38]).material("stone"), Part::new(hole, [0.01, 0.01, 0.01])])
-        });
+        [P::num("length", crate::drain_grate::LENGTH, 1.0, 3.0).unit("m").describe("Length of the whole piece (m); everything scales with it"),
+         P::num("surround", 1.0, 0.0, 1.0).step(1.0).describe("The kerb-stone surround (0: the grating and its rim alone)"),
+         P::color("color", crate::drain_grate::IRON).describe("Iron colour"),
+         P::color("stone", crate::drain_grate::STONE).describe("Stone colour")],
+        crate::drain_grate::make);
 
     basic!(_r, "city-manhole-covers", "city", "manhole-covers", "Manhole covers", "metal",
         [P::num("radius", 0.35, 0.2, 0.8).unit("m").describe("Radius (m)"), P::num("rings", 4.0, 1.0, 10.0).step(1.0).describe("Raised rings on the lid"), P::color("color", [0.12, 0.11, 0.1]).describe("Iron colour")],

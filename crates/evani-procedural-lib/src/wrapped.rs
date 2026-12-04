@@ -322,6 +322,109 @@ pub fn short_grass_patch(centre: [f32; 2], half: f32, ground_y: f32) -> evani_gr
     evani_grass::Patch::new(evani_grass::Kind::Lawn, [centre[0] - h, centre[1] - h], [centre[0] + h, centre[1] + h]).at(ground_y).feather((h * 0.05).clamp(0.5, 8.0))
 }
 
+/// The long grass as an uncut summer meadow, its photoreal recipe
+/// (Evani.commons column 152): the meadow kind's own live params
+/// (`material.grass.meadow.*`), by name. A dense stand of knee-high grass:
+/// long, fairly broad leaves that lean and arc over, clump by clump, standing
+/// taller and leaning one way in swathes a few strides across with shorter
+/// growth between them; a fresh mid green, deep and dark at the foot, lighter
+/// and yellower at the lit tips, the same grass a little lighter and darker
+/// swathe by swathe; nearly a third of the stalks stand over the leaves
+/// carrying a pale straw-gold seed head that catches the sun; hardly a dry
+/// leaf, no weeds, no flowers and no bare soil. The blades run to the whole
+/// of the field's reach and shrink away over its last two fifths into the
+/// module's carpet. A game sets them once in its param registry and hands
+/// evani-grass [`long_grass_patch`]; the kind's defaults are untouched.
+#[cfg(feature = "vegetation-long-grass")]
+pub fn long_grass_meadow() -> Vec<(&'static str, evani_core::params::ParamValue)> {
+    use evani_core::params::ParamValue::{Color, F32};
+    vec![
+        // Knee-high, of every height, broad enough to read as leaves from a
+        // standing eye, dense.
+        ("material.grass.meadow.height", F32(0.55)),
+        ("material.grass.meadow.height_var", F32(0.5)),
+        ("material.grass.meadow.width", F32(0.012)),
+        ("material.grass.meadow.density", F32(800.0)),
+        // Leaning and arcing over, the long leaves sagging at the tip, each
+        // clump one way.
+        ("material.grass.meadow.lean", F32(0.45)),
+        ("material.grass.meadow.curl", F32(1.1)),
+        ("material.grass.meadow.droop", F32(0.55)),
+        ("material.grass.meadow.clump", F32(0.8)),
+        // Swathes: taller here, shorter there, each leaning its own way.
+        ("material.grass.meadow.uneven", F32(0.8)),
+        // A fresh mid green from a deep foot to a lighter tip; the dry colour
+        // is the seed heads' pale straw gold (hardly a leaf is dry).
+        ("material.grass.meadow.root", Color([0.015, 0.045, 0.008])),
+        ("material.grass.meadow.tip", Color([0.10, 0.25, 0.045])),
+        ("material.grass.meadow.dry", Color([0.62, 0.52, 0.22])),
+        ("material.grass.meadow.dryness", F32(0.05)),
+        ("material.grass.meadow.variation", F32(0.6)),
+        // The same grass lighter and darker swathe by swathe and clump by
+        // clump.
+        ("material.grass.meadow.patch_light", F32(0.7)),
+        ("material.grass.meadow.clump_tone", F32(0.5)),
+        // Seed heads on nearly a third of the stalks.
+        ("material.grass.meadow.heads", F32(0.3)),
+        // Light: a darker foot, a little less of the sun glowing through
+        // (so the lit leaves stay green, not lime), a faint lighter far field.
+        ("material.grass.meadow.root_dark", F32(0.4)),
+        ("material.grass.meadow.glow", F32(0.8)),
+        ("material.grass.meadow.sheen", F32(0.1)),
+        ("material.grass.meadow.pale", F32(0.2)),
+        // The blades run to the field's whole reach and shrink away over its
+        // last two fifths.
+        ("material.grass.meadow.reach", F32(1.0)),
+        ("material.grass.meadow.fade", F32(0.6)),
+    ]
+}
+
+/// The field-wide grass params the long grass's recipe needs
+/// (`material.grass.*`, shared by every kind in a field): the blades drawn to
+/// 0.85 of the tier's distance (53 m at High, the near band to 11 m), each
+/// distance band planned full by the blades in view, 0.36 of the tier's
+/// blades with half its segments (four along a near blade, two and one
+/// further off): at most 489,600 triangles at High, from any camera; deep
+/// shade in the sward; the carpet under the blades and past their reach.
+#[cfg(feature = "vegetation-long-grass")]
+pub fn long_grass_field() -> Vec<(&'static str, evani_core::params::ParamValue)> {
+    use evani_core::params::ParamValue::{Bool, F32};
+    vec![
+        ("material.grass.distance", F32(0.85)),
+        ("material.grass.density", F32(1.0)),
+        ("material.grass.blades", F32(0.36)),
+        ("material.grass.segments", F32(0.5)),
+        ("material.grass.fill", F32(1.0)),
+        ("material.grass.ao", F32(0.75)),
+        ("material.grass.ground", Bool(true)),
+        // Plain bent blades (the field's own default; a voxel recipe sets it).
+        ("material.grass.voxel", F32(0.0)),
+    ]
+}
+
+/// The long grass's recipe for art style `style`: the meadow's own params
+/// ([`long_grass_meadow`]) and then the field-wide ones
+/// ([`long_grass_field`]). It has the one recipe, Cinematic Realism's, which
+/// every other style falls back to.
+#[cfg(feature = "vegetation-long-grass")]
+pub fn long_grass_recipe(style: &str) -> Vec<(&'static str, evani_core::params::ParamValue)> {
+    let _ = style;
+    let mut r = long_grass_meadow();
+    r.extend(long_grass_field());
+    r
+}
+
+/// The long grass's patch for evani-grass: a square of the meadow kind
+/// `half` metres each way round `centre` (plan x, z) on level ground at
+/// `ground_y`, thinning out to bare ground over its outer twentieth. A game
+/// hands it to `Grass::add_patch`; with [`long_grass_recipe`] set it is the
+/// uncut meadow.
+#[cfg(feature = "vegetation-long-grass")]
+pub fn long_grass_patch(centre: [f32; 2], half: f32, ground_y: f32) -> evani_grass::Patch {
+    let h = half.max(1.0);
+    evani_grass::Patch::new(evani_grass::Kind::Meadow, [centre[0] - h, centre[1] - h], [centre[0] + h, centre[1] + h]).at(ground_y).feather((h * 0.05).clamp(0.5, 8.0))
+}
+
 /// The evani-grass blades a library terrain wears over its turf (procedural
 /// realism round 8: real blades from the existing grass module, no new
 /// grass shader): for the flat field (`terrain-flat-terrain`), a lawn patch

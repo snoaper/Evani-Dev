@@ -24,6 +24,10 @@
 //! fields, grass, trees or flowers), the camera, sun and moon measured off
 //! that reference. Switching it writes that style's camera, discs' places,
 //! crescent and recipe into the live params once; each stays tunable after.
+//! 2 (Evani.commons column 208, 2026-12-03) the Gothic Hand-Drawn recipe
+//! (`sunmoon::gothic`, with its hand-drawn strokes) staged as its locked
+//! reference: the same bare dark strip, its camera, sun and moon measured
+//! off that picture.
 
 use evani_core::camera::CameraPose;
 use evani_core::ecs::World;
@@ -156,6 +160,23 @@ const VOXEL_GROUND: [f32; 3] = [1.0, 0.95, 1.22];
 /// reference's 26, 16, 17).
 const VOXEL_HAZE: [f32; 3] = [0.038, 0.026, 0.029];
 
+/// The Gothic style's staging (column 208), measured off its locked
+/// reference (1672 x 941, 60 degrees across: 1448 pixels per unit on the
+/// picture plane): the skyline at row 877.5 (tilted 15.7 degrees up), the
+/// sun's cream disc centred at (835.5, 853.3), 0.9 degrees up and on the
+/// view's middle; the crescent's circle round (838, 168), 27.5 degrees up
+/// and a hair to the right.
+const GOTHIC_PITCH: f32 = 15.7;
+const GOTHIC_SUN_AZ: f32 = 0.02;
+const GOTHIC_MOON_AZ: f32 = -0.08;
+const GOTHIC_MOON_EL: f32 = 27.5;
+/// The thin featureless strip under the Gothic sky: a flat cool near-black
+/// (the reference's 20, 19, 23 of 255).
+const GOTHIC_GROUND: [f32; 3] = [0.8, 0.85, 1.2];
+/// The distance haze under the Gothic staging, the strip's own near-black,
+/// so the strip reaches the skyline as one flat colour.
+const GOTHIC_HAZE: [f32; 3] = [0.028, 0.026, 0.034];
+
 pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     let view = kit.param_f32(
         ParamDef::f32("kit.proc_field.sunmoon_view", 0.0)
@@ -179,8 +200,8 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     let light = kit.param_f32(ParamDef::f32("kit.proc_field.sunmoon_light", LIGHT).range(0.0, 10.0).describe("The low sun's light on the fields"))?;
     let haze = kit.param_vec3(ParamDef::color("kit.proc_field.sunmoon_haze", HAZE).range(0.0, 4.0).describe("The distance haze's colour (linear, the look's fog)"))?;
     let ambient = kit.param_vec3(ParamDef::color("kit.proc_field.sunmoon_ambient", AMBIENT).range(0.0, 4.0).describe("The dusk sky's ambient light on the fields and woods"))?;
-    let style = kit.param_f32(ParamDef::f32("kit.proc_field.sunmoon_style", 0.0).range(0.0, 1.0).step(1.0).describe("0 the photoreal recipe in its meadow, 1 the Voxel recipe over a bare dark ground strip (its reference's staging)"))?;
-    let ground = kit.param_vec3(ParamDef::color("kit.proc_field.sunmoon_ground", VOXEL_GROUND).range(0.0, 10.0).describe("The bare ground strip's colour (style 1)"))?;
+    let style = kit.param_f32(ParamDef::f32("kit.proc_field.sunmoon_style", 0.0).range(0.0, 2.0).step(1.0).describe("0 the photoreal recipe in its meadow, 1 the Voxel recipe over a bare dark ground strip (its reference's staging), 2 the Gothic Hand-Drawn recipe over a bare dark ground strip (its reference's staging)"))?;
+    let ground = kit.param_vec3(ParamDef::color("kit.proc_field.sunmoon_ground", VOXEL_GROUND).range(0.0, 10.0).describe("The bare ground strip's colour (styles 1 and 2; each style sets its own when chosen)"))?;
     // The dome, as a game installs it: the sky alone, started with the
     // library's sun and moon recipe.
     let mut pw = mp::ProcWorld::sky_only().map_err(|e| PluginError(format!("sunmoon: {e}")))?;
@@ -261,12 +282,12 @@ fn tree(rw: &mut RenderWorld, at: [f32; 3], side: [f32; 2], height: f32, wide: f
 
 /// Write a style's camera, discs' places, crescent and recipe into the live
 /// params (once, when `kit.proc_field.sunmoon_style` changes).
-fn set_style(reg: &mut ParamRegistry, voxel: bool) {
+fn set_style(reg: &mut ParamRegistry, style: u32) {
     let f = |v: f32| ParamValue::F32(v);
-    let (pitch, sun_az, sun_el, moon_az, moon_el, tilt, phase, size) = if voxel {
-        (VOXEL_PITCH, VOXEL_SUN_AZ, sunmoon::VOXEL_SUN_ELEVATION, VOXEL_MOON_AZ, VOXEL_MOON_EL, sunmoon::VOXEL_MOON_TILT, sunmoon::VOXEL_MOON_PHASE, sunmoon::VOXEL_MOON_SIZE)
-    } else {
-        (PITCH, SUN_AZ, SUN_EL, MOON_AZ, MOON_EL, MOON_TILT, MOON_PHASE, MOON_SIZE)
+    let (pitch, sun_az, sun_el, moon_az, moon_el, tilt, phase, size) = match style {
+        1 => (VOXEL_PITCH, VOXEL_SUN_AZ, sunmoon::VOXEL_SUN_ELEVATION, VOXEL_MOON_AZ, VOXEL_MOON_EL, sunmoon::VOXEL_MOON_TILT, sunmoon::VOXEL_MOON_PHASE, sunmoon::VOXEL_MOON_SIZE),
+        2 => (GOTHIC_PITCH, GOTHIC_SUN_AZ, sunmoon::GOTHIC_SUN_ELEVATION, GOTHIC_MOON_AZ, GOTHIC_MOON_EL, sunmoon::GOTHIC_MOON_TILT, sunmoon::GOTHIC_MOON_PHASE, sunmoon::GOTHIC_MOON_SIZE),
+        _ => (PITCH, SUN_AZ, SUN_EL, MOON_AZ, MOON_EL, MOON_TILT, MOON_PHASE, MOON_SIZE),
     };
     for (name, v) in [
         ("kit.proc_field.sunmoon_pitch", pitch),
@@ -280,21 +301,33 @@ fn set_style(reg: &mut ParamRegistry, voxel: bool) {
     ] {
         set(reg, name, f(v));
     }
-    let _ = if voxel { sunmoon::apply_voxel(reg) } else { sunmoon::apply_photoreal(reg) };
-    set(reg, "sky.open_below", ParamValue::Bool(voxel));
-    set(reg, "kit.proc_field.sunmoon_haze", ParamValue::Color(if voxel { VOXEL_HAZE } else { HAZE }));
+    let _ = match style {
+        1 => sunmoon::apply_voxel(reg),
+        2 => sunmoon::apply_gothic(reg),
+        _ => sunmoon::apply_photoreal(reg),
+    };
+    set(reg, "sky.open_below", ParamValue::Bool(style >= 1));
+    let (haze, ground) = match style {
+        1 => (VOXEL_HAZE, VOXEL_GROUND),
+        2 => (GOTHIC_HAZE, GOTHIC_GROUND),
+        _ => (HAZE, VOXEL_GROUND),
+    };
+    set(reg, "kit.proc_field.sunmoon_haze", ParamValue::Color(haze));
+    set(reg, "kit.proc_field.sunmoon_ground", ParamValue::Color(ground));
 }
 
 pub fn draw(world: &mut World) {
     let mut g = *world.res::<SunMoon>();
     let style = world.res::<ParamRegistry>().f32(g.style).round();
     if style != g.style_for {
-        set_style(&mut world.res_mut::<ParamRegistry>(), style >= 1.0);
+        set_style(&mut world.res_mut::<ParamRegistry>(), style.clamp(0.0, 2.0) as u32);
         g.style_for = style;
         g.set_for = [f32::NAN; 18];
         *world.res_mut::<SunMoon>() = g;
     }
     let bare = style >= 1.0;
+    // Only the Voxel staging lays the discs' blocks on the picture.
+    let blocks = style.round() == 1.0;
     let (view, pitch, fov, rows, sun_az, sun_el, moon_az, moon_el, moon_tilt, moon_phase, moon_size, tree_scale, light, haze, ambient, field, trees) = {
         let reg = world.res::<ParamRegistry>();
         (
@@ -352,7 +385,7 @@ pub fn draw(world: &mut World) {
             2 => (sun_el, HEADING + sun_az),
             _ => (pitch, HEADING),
         };
-        set(&mut reg, "sky.disc_voxel_view", ParamValue::F32(if bare { 1.0 } else { 0.0 }));
+        set(&mut reg, "sky.disc_voxel_view", ParamValue::F32(if blocks { 1.0 } else { 0.0 }));
         set(&mut reg, "sky.disc_voxel_view_elevation", ParamValue::F32(view_el));
         set(&mut reg, "sky.disc_voxel_view_azimuth", ParamValue::F32(wrap180(view_az)));
         // The distance haze and the dusk sky's ambient.

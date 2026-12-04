@@ -15,7 +15,7 @@ Evani.App orchestrator contract, one line: *when a thread ends for any reason (d
 ## Commands
 
 ```
-cargo xtask tidy worktree <path-or-branch> [--abandoned] [--force-recent] [--also <dir>].. [--dry-run]
+cargo xtask tidy worktree <path-or-branch> [--abandoned] [--force-recent] [--builds-only] [--also <dir>].. [--dry-run]
 cargo xtask tidy sweep    [--dry-run | --apply] [--junk] [--older-than-days N] [--force-recent]
 cargo xtask tidy report   [--threshold-gb N] [--fail-over]
 common:  [--root <dir>].. [--main <branch>] [--repo <dir>] [--json]
@@ -24,7 +24,9 @@ common:  [--root <dir>].. [--main <branch>] [--repo <dir>] [--json]
 Run it inside the main project folder (or any of its worktrees); `--repo <dir>` names the project explicitly.
 
 ### `tidy worktree`
-Removes one side worktree: its folder, git's entry for it, its build folders (`target-<name>`, `tmp-<name>`, `<name>-target`, `<name>-tmp` beside it, and any `target-`/`tmp-` folder whose words all belong to this worktree's name or branch and to no other's), plus every `--also <dir>`. The branch is deleted only if it is merged into the main branch (the branch the main folder is on, or `--main`), or `--abandoned` was given. Prints `tidy: freed <bytes> bytes (<human>)`. A worktree whose folder is already gone is simply forgotten.
+Removes one side worktree: its folder, git's entry for it, its build folders (`target-<name>`, `tmp-<name>`, `<name>-target`, `<name>-tmp` beside it, and any `target-`/`tmp-` folder whose words all belong to this worktree's name or branch and to no other's), plus every `--also <dir>`. The branch is deleted only if it is merged into the main branch (the branch the main folder is on, or `--main`), or `--abandoned` was given. Prints `tidy: freed <bytes> bytes (<human>)`. A worktree whose folder is already gone is simply forgotten. A build folder named `target-col<N>-<run>` or `tmp-col<N>-<run>` (docs/ASSET_STUDIO_GUIDE.md 1.1) belongs to the one worktree whose name carries `col<N>`; if two worktrees carry it, neither owns it (name it with `--also`).
+
+With `--builds-only` the worktree and its branch are never touched: only its build and temp folders (the beside-it ones and every `--also`) are removed, so a round that is not merged yet can still be cleaned up. The merged, uncommitted-files and unsaved-source checks on the worktree itself are skipped (nothing in it is deleted); a locked or in-use worktree is still refused, and every build folder still keeps all its guards (in use, changed in the last 6 hours, recorded round artefacts, source files). It cannot be combined with `--abandoned`.
 
 ### `tidy sweep`
 Looks for leftovers and lists each as `REMOVE` or `keep` with the reason. **Dry run unless `--apply`.** It examines:

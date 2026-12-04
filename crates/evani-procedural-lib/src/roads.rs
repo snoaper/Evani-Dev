@@ -130,25 +130,17 @@ pub fn register(_r: &mut Registry) {
             Output::Parts(vec![Part::new(road, v.color("color")), Part::new(paint, PAINT)])
         });
 
+    // Gothic Hand-Drawn since Evani.commons column 150 (crate::concrete_road):
+    // jointed slabs cut into flat tones, cracks, gutters with gratings,
+    // kerb stones and grassy verges.
     basic!(_r, "roads-concrete-roads", "roads", "concrete-roads", "Concrete roads", "stone",
-        [WIDTH, LENGTH, P::num("slab", 4.0, 1.0, 12.0).unit("m").describe("Slab length (m)"), P::color("color", [0.55, 0.54, 0.5]).describe("Concrete colour")],
-        |v: &Values, _s: u32| {
-            let w = v.f("width");
-            let path = b::s_path(v.f("length"), 1.5, 0.0, 60);
-            let total = b::path_len(&path);
-            let n = (total / v.f("slab")).round().max(1.0) as usize;
-            let mut slabs = geo::Mesh::default();
-            for i in 0..n {
-                // Each slab its own stretch of the path, 2 cm short at each end.
-                let (a, c) = ((i as f32 + 0.02 / v.f("slab")) / n as f32, (i as f32 + 1.0 - 0.02 / v.f("slab")) / n as f32);
-                let sub: Vec<[f32; 3]> = (0..=6).map(|k| b::along(&path, a + (c - a) * k as f32 / 6.0).0).collect();
-                for (x0, ww) in [(-w * 0.5, w * 0.5 - 0.01), (0.01, w * 0.5 - 0.01)] {
-                    geo::merge(&mut slabs, &strip(&sub, x0, ww, 0.0, 0.12));
-                }
-            }
-            let joints = strip(&path, -w * 0.5, w, 0.0, 0.1);
-            Output::Parts(vec![Part::new(slabs, v.color("color")), Part::new(joints, [0.12, 0.12, 0.11])])
-        });
+        [P::num("width", crate::concrete_road::WIDTH, 2.0, 14.0).unit("m").describe("Carriageway width (m)"),
+         P::num("length", crate::concrete_road::LENGTH, 6.0, 120.0).unit("m").describe("Length (m)"),
+         P::num("slab", crate::concrete_road::SLAB, 2.0, 12.0).unit("m").describe("Slab length (m)"),
+         P::num("curve", crate::concrete_road::CURVE, -40.0, 40.0).unit("m").describe("How far the far end swings to the right (m)"),
+         P::num("verge", crate::concrete_road::VERGE, 0.0, 12.0).unit("m").describe("Each verge's width (m; 0: the road, gutters and kerbs alone)"),
+         P::color("color", crate::concrete_road::COLOR).describe("Concrete colour")],
+        crate::concrete_road::make);
 
     basic!(_r, "roads-wooden-boardwalks", "roads", "wooden-boardwalks", "Wooden boardwalks", "ground",
         [P::num("width", 1.8, 0.6, 6.0).unit("m").describe("Walk width (m)"), P::num("length", 10.0, 2.0, 40.0).unit("m").describe("Length (m)"), P::num("height", 0.6, 0.1, 3.0).unit("m").describe("Deck height (m)"), P::color("color", [0.36, 0.24, 0.14]).describe("Wood colour")],

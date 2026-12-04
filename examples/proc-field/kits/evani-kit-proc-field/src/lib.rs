@@ -102,6 +102,87 @@ pub mod loam;
 // mix laid as an assembly of its finished parts).
 #[cfg(feature = "scar")]
 pub mod scar;
+// The concrete road's scene (feature `croad`, Evani.commons column 150,
+// Gothic Hand-Drawn; it turns on `pebbles` for its modules and scene slot,
+// the floor pass off).
+#[cfg(feature = "croad")]
+pub mod croad;
+// The beach sand's scene (feature `sandbeach`, Evani.commons column 151; it
+// turns on `pebbles` and with it the floor pass).
+#[cfg(feature = "sandbeach")]
+pub mod sandbeach;
+// The steel rail's scene (feature `steelrail`, Evani.commons column 156,
+// Gothic Hand-Drawn; it turns on `pebbles` and with it the floor pass).
+#[cfg(feature = "steelrail")]
+pub mod steelrail;
+// The drainage grate's scene (feature `dgrate`, Evani.commons column 167,
+// Gothic Hand-Drawn; it turns on `pebbles` for its modules and scene slot,
+// the floor pass off).
+#[cfg(feature = "dgrate")]
+pub mod dgrate;
+// The electricity poles' scene (feature `epoles`, Evani.commons column 161,
+// Gothic Hand-Drawn; it turns on `pebbles` and with it the floor pass).
+#[cfg(feature = "epoles")]
+pub mod epoles;
+// The bicycle's scene (feature `bicycle`, Evani.commons column 163, Gothic
+// Hand-Drawn; it turns on `pebbles` and with it the floor pass).
+#[cfg(feature = "bicycle")]
+pub mod bicycle;
+// The Gothic columns' scene (feature `gcolumns`, Evani.commons column 197,
+// Gothic Hand-Drawn; it turns on `pebbles` and with it the floor pass).
+#[cfg(feature = "gcolumns")]
+pub mod gcolumns;
+// The Gothic wall's scene (feature `gwall`, Evani.commons column 175,
+// Gothic Hand-Drawn; it turns on `pebbles` and with it the floor pass).
+#[cfg(feature = "gwall")]
+pub mod gwall;
+// The Gothic castle's scene (feature `gcastle`, Evani.commons column 199,
+// Gothic Hand-Drawn; it turns on `pebbles` and with it the floor pass).
+#[cfg(feature = "gcastle")]
+pub mod gcastle;
+// The flagstone paving's scene (feature `flagstonepaving`, Evani.commons
+// column 187, Gothic Hand-Drawn; it turns on `pebbles` and with it the floor
+// pass).
+#[cfg(feature = "flagstonepaving")]
+pub mod flagstonepaving;
+// The Gothic boulders' scene (feature `gboulders`, Evani.commons column 194,
+// Gothic Hand-Drawn; it turns on `pebbles` and with it the floor pass).
+#[cfg(feature = "gboulders")]
+pub mod gboulders;
+// The bollards' scene (feature `bollards`, Evani.commons column 166, Gothic
+// Hand-Drawn; it turns on `pebbles` and with it the floor pass).
+#[cfg(feature = "bollards")]
+pub mod bollards;
+// The cracked asphalt's scene (feature `asphaltcracked`, Evani.commons
+// column 164, Gothic Hand-Drawn; it turns on `pebbles` and with it the floor
+// pass).
+#[cfg(feature = "asphaltcracked")]
+pub mod asphaltcracked;
+// The Gothic smooth concrete's scene (feature `concretesmoothg`,
+// Evani.commons column 190, Gothic Hand-Drawn; it turns on `pebbles` and
+// with it the floor pass).
+#[cfg(feature = "concretesmoothg")]
+pub mod concretesmoothg;
+// The Gothic moss patch's scene (feature `mossg`, Evani.commons column 210,
+// Gothic Hand-Drawn; it turns on `pebbles` and with it the floor pass).
+#[cfg(feature = "mossg")]
+pub mod mossg;
+// The flower bed's scene (feature `flowerbed`, Evani.commons column 172,
+// Gothic Hand-Drawn; it turns on `pebbles` and with it the floor pass).
+#[cfg(feature = "flowerbed")]
+pub mod flowerbed;
+// The vines' scene (feature `vines`, Evani.commons column 173, Gothic
+// Hand-Drawn; it turns on `pebbles` and with it the floor pass).
+#[cfg(feature = "vines")]
+pub mod vines;
+// The bushes' scene (feature `bushes`, Evani.commons column 193, Gothic
+// Hand-Drawn; it turns on `pebbles` and with it the floor pass).
+#[cfg(feature = "bushes")]
+pub mod bushes;
+// The Gothic oak leaves' scene (feature `gleafoak`, Evani.commons column
+// 207, Gothic Hand-Drawn; it turns on `pebbles` and with it the floor pass).
+#[cfg(feature = "gleafoak")]
+pub mod gleafoak;
 // The fresh powder snow's scene (feature `snowpowder`, the Asset Studio
 // fresh powder session, column 76; it turns on `pebbles` and with it the
 // floor pass).
@@ -168,11 +249,31 @@ pub mod office;
 // for its modules), its own camera, light and placement.
 #[cfg(feature = "townhouse")]
 pub mod townhouse;
+// The Gothic townhouses' scene (feature `gtown`, Evani.commons column 159,
+// Gothic Hand-Drawn): in the photoreal townhouses' slot, the same asset
+// generated in art style WK16 under its own camera, light and ink.
+#[cfg(feature = "gtown")]
+pub mod gtown;
 // The apartment building's scene (feature `apartment`, the Asset Studio
 // apartment buildings session, column 81): in the office building's slot,
 // as the townhouses', its own camera, light and placement.
 #[cfg(feature = "apartment")]
 pub mod apartment;
+// The Gothic apartment building's scene (feature `gapart`, Evani.commons
+// column 170, Gothic Hand-Drawn): in the office building's slot, as the
+// townhouses', its own camera, light, ink and placement.
+#[cfg(feature = "gapart")]
+pub mod gapart;
+// The Gothic shop's scene (feature `shopgothic`, Evani.commons column 160,
+// Gothic Hand-Drawn): in the office building's slot, as the townhouses',
+// its own camera, light, ink and placement.
+#[cfg(feature = "shopgothic")]
+pub mod shopgothic;
+// The Gothic balcony's scene (feature `gbalcony`, Evani.commons column 171,
+// Gothic Hand-Drawn): in the office building's slot, as the townhouses',
+// its own camera, light, ink and placement.
+#[cfg(feature = "gbalcony")]
+pub mod gbalcony;
 
 // The mountains' scene (feature `mountain`, the Asset Studio mountains
 // session, column 19): the massif at the player's scale under a sky.
@@ -198,6 +299,10 @@ pub mod hills;
 // session, column 68): in the rolling hills scene's slot (its sky pass).
 #[cfg(feature = "sgrass")]
 pub mod shortgrass;
+// The long grass's scene (feature `lgrass`, Evani.commons column 152): in the
+// rolling hills scene's slot (its sky pass), as the short grass's.
+#[cfg(feature = "lgrass")]
+pub mod longgrass;
 // Turf's scene (feature `turf`, Evani.commons column 87, a mix laid as an
 // assembly): in the short grass scene's slot, which it takes over.
 #[cfg(all(feature = "turf", not(feature = "turf-photoreal")))]
@@ -206,6 +311,10 @@ pub mod turf;
 // Evani.commons column 88): in the same slot, in place of the Voxel one.
 #[cfg(feature = "turf-photoreal")]
 pub mod turf_photoreal;
+// The alpine meadow's scene (feature `ameadow`, Evani.commons column 155, a
+// mix laid as an assembly): in the same slot (a turf scene on too wins).
+#[cfg(feature = "ameadow")]
+pub mod ameadow;
 // The flat terrain's scene (feature `flat`, Asset Studio column 80): the open
 // plain from a standing player's eye, in the short grass scene's slot.
 #[cfg(feature = "flat")]
@@ -216,13 +325,18 @@ pub mod flat;
 pub mod cave;
 // The dynamic sky dome's scene (feature `skydome`, the Asset Studio sky dome
 // session, column 21).
-#[cfg(all(feature = "skydome", not(feature = "sunmoon")))]
+#[cfg(all(feature = "skydome", not(any(feature = "sunmoon", feature = "gskydome"))))]
 pub mod skydome;
 // The sun and moon discs' scene (feature `sunmoon`, the Asset Studio sun and
 // moon session, column 38): in the sky dome scene's slot (it turns on
 // `skydome`), golden hour over dark fields.
-#[cfg(feature = "sunmoon")]
+#[cfg(all(feature = "sunmoon", not(feature = "gskydome")))]
 pub mod sunmoon;
+// The sky dome in the Gothic Hand-Drawn style (feature `gskydome`,
+// Evani.commons column 179): in the sky dome scene's slot (it turns on
+// `skydome`), the dome with its linked Gothic discs and clouds.
+#[cfg(feature = "gskydome")]
+pub mod gskydome;
 // The rivers' scene (feature `river`, the Asset Studio rivers session,
 // column 20): outdoors under the sky dome, two cameras.
 #[cfg(feature = "river")]
@@ -275,7 +389,7 @@ impl KitPlugin for ProcFieldKit {
         forest::build(kit)?;
         #[cfg(feature = "fogstage")]
         fogstage::build(kit)?;
-        #[cfg(all(feature = "pebbles", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar"))))]
+        #[cfg(all(feature = "pebbles", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "flowerbed", feature = "vines", feature = "gwall", feature = "flagstonepaving", feature = "gleafoak", feature = "gboulders", feature = "concretesmoothg", feature = "mossg", feature = "gcastle", feature = "gcolumns"))))]
         pebbles::build(kit)?;
         #[cfg(all(feature = "mrocks", not(feature = "jrocks")))]
         mrocks::build(kit)?;
@@ -305,6 +419,44 @@ impl KitPlugin for ProcFieldKit {
         hedgerow::build(kit)?;
         #[cfg(all(feature = "scar", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam"))))]
         scar::build(kit)?;
+        #[cfg(all(feature = "croad", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar"))))]
+        croad::build(kit)?;
+        #[cfg(all(feature = "sandbeach", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad"))))]
+        sandbeach::build(kit)?;
+        #[cfg(all(feature = "dgrate", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach"))))]
+        dgrate::build(kit)?;
+        #[cfg(all(feature = "steelrail", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate"))))]
+        steelrail::build(kit)?;
+        #[cfg(all(feature = "epoles", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail"))))]
+        epoles::build(kit)?;
+        #[cfg(all(feature = "bicycle", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles"))))]
+        bicycle::build(kit)?;
+        #[cfg(all(feature = "bollards", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle"))))]
+        bollards::build(kit)?;
+        #[cfg(all(feature = "asphaltcracked", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards"))))]
+        asphaltcracked::build(kit)?;
+        #[cfg(feature = "concretesmoothg")]
+        concretesmoothg::build(kit)?;
+        #[cfg(all(feature = "vines", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "bushes"))))]
+        vines::build(kit)?;
+        #[cfg(all(feature = "bushes", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked"))))]
+        bushes::build(kit)?;
+        #[cfg(all(feature = "gwall", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "vines", feature = "bushes"))))]
+        gwall::build(kit)?;
+        #[cfg(all(feature = "gcastle", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "vines", feature = "gwall"))))]
+        gcastle::build(kit)?;
+        #[cfg(all(feature = "flagstonepaving", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "vines", feature = "gwall"))))]
+        flagstonepaving::build(kit)?;
+        #[cfg(all(feature = "gleafoak", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "vines", feature = "gwall", feature = "flagstonepaving"))))]
+        gleafoak::build(kit)?;
+        #[cfg(all(feature = "gboulders", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "vines", feature = "gwall"))))]
+        gboulders::build(kit)?;
+        #[cfg(all(feature = "mossg", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "vines", feature = "gwall"))))]
+        mossg::build(kit)?;
+        #[cfg(all(feature = "gcolumns", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "vines", feature = "gwall"))))]
+        gcolumns::build(kit)?;
+        #[cfg(all(feature = "flowerbed", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "vines", feature = "gwall"))))]
+        flowerbed::build(kit)?;
         #[cfg(feature = "clouds")]
         clouds::build(kit)?;
         #[cfg(all(feature = "shore", not(feature = "owaves")))]
@@ -315,12 +467,20 @@ impl KitPlugin for ProcFieldKit {
         oceans::build(kit)?;
         #[cfg(feature = "canyon")]
         canyon::build(kit)?;
-        #[cfg(all(feature = "office", not(any(feature = "townhouse", feature = "apartment"))))]
+        #[cfg(all(feature = "office", not(any(feature = "townhouse", feature = "apartment", feature = "gapart", feature = "shopgothic", feature = "gbalcony"))))]
         office::build(kit)?;
-        #[cfg(all(feature = "townhouse", not(feature = "apartment")))]
+        #[cfg(all(feature = "townhouse", not(any(feature = "apartment", feature = "gapart", feature = "gtown", feature = "shopgothic", feature = "gbalcony"))))]
         townhouse::build(kit)?;
-        #[cfg(feature = "apartment")]
+        #[cfg(all(feature = "gtown", not(any(feature = "apartment", feature = "gapart", feature = "shopgothic", feature = "gbalcony"))))]
+        gtown::build(kit)?;
+        #[cfg(all(feature = "apartment", not(any(feature = "gapart", feature = "shopgothic", feature = "gbalcony"))))]
         apartment::build(kit)?;
+        #[cfg(all(feature = "gapart", not(any(feature = "shopgothic", feature = "gbalcony"))))]
+        gapart::build(kit)?;
+        #[cfg(all(feature = "shopgothic", not(feature = "gbalcony")))]
+        shopgothic::build(kit)?;
+        #[cfg(feature = "gbalcony")]
+        gbalcony::build(kit)?;
         #[cfg(all(feature = "mountain", not(any(feature = "scree", feature = "hills", feature = "cave", feature = "mountains"))))]
         mountain::build(kit)?;
         #[cfg(all(feature = "mountains", not(any(feature = "scree", feature = "hills", feature = "cave", feature = "ranges"))))]
@@ -329,22 +489,28 @@ impl KitPlugin for ProcFieldKit {
         ranges::build(kit)?;
         #[cfg(all(feature = "scree", not(any(feature = "hills", feature = "cave"))))]
         scree::build(kit)?;
-        #[cfg(all(feature = "hills", not(any(feature = "cave", feature = "sgrass"))))]
+        #[cfg(all(feature = "hills", not(any(feature = "cave", feature = "sgrass", feature = "lgrass"))))]
         hills::build(kit)?;
+        #[cfg(all(feature = "lgrass", not(any(feature = "cave", feature = "sgrass"))))]
+        longgrass::build(kit)?;
         #[cfg(all(feature = "sgrass", not(any(feature = "cave", feature = "flat"))))]
         shortgrass::build(kit)?;
         #[cfg(all(feature = "turf", not(any(feature = "cave", feature = "flat", feature = "turf-photoreal"))))]
         turf::build(kit)?;
         #[cfg(all(feature = "turf-photoreal", not(any(feature = "cave", feature = "flat"))))]
         turf_photoreal::build(kit)?;
+        #[cfg(all(feature = "ameadow", not(any(feature = "cave", feature = "flat", feature = "turf", feature = "turf-photoreal"))))]
+        ameadow::build(kit)?;
         #[cfg(feature = "flat")]
         flat::build(kit)?;
         #[cfg(feature = "cave")]
         cave::build(kit)?;
-        #[cfg(all(feature = "skydome", not(feature = "sunmoon")))]
+        #[cfg(all(feature = "skydome", not(any(feature = "sunmoon", feature = "gskydome"))))]
         skydome::build(kit)?;
-        #[cfg(feature = "sunmoon")]
+        #[cfg(all(feature = "sunmoon", not(feature = "gskydome")))]
         sunmoon::build(kit)?;
+        #[cfg(feature = "gskydome")]
+        gskydome::build(kit)?;
         #[cfg(feature = "river")]
         river::build(kit)?;
         #[cfg(feature = "npc")]
@@ -477,7 +643,7 @@ fn draw(world: &mut World) {
 /// other scenes when several are on).
 #[cfg(all(feature = "pebbles", not(any(feature = "oaktree", feature = "clouds", feature = "shore", feature = "canyon", feature = "office", feature = "skydome", feature = "mountain", feature = "river", feature = "npc"))))]
 fn draw(world: &mut World) {
-    #[cfg(not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar")))]
+    #[cfg(not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "flowerbed", feature = "vines", feature = "gwall", feature = "flagstonepaving", feature = "gleafoak", feature = "gboulders", feature = "concretesmoothg", feature = "mossg", feature = "gcastle", feature = "gcolumns")))]
     pebbles::draw(world);
     // The medium rocks' scene takes the pebbles' place (feature `mrocks`),
     // the jagged rock formation's too (feature `jrocks`, which wins over it).
@@ -532,6 +698,80 @@ fn draw(world: &mut World) {
     // over it).
     #[cfg(all(feature = "scar", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam"))))]
     scar::draw(world);
+    // The concrete road's scene too (feature `croad`; the other fourteen win
+    // over it).
+    #[cfg(all(feature = "croad", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar"))))]
+    croad::draw(world);
+    // The beach sand's scene too (feature `sandbeach`; the other fifteen
+    // win over it).
+    #[cfg(all(feature = "sandbeach", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad"))))]
+    sandbeach::draw(world);
+    // The drainage grate's scene too (feature `dgrate`; the other sixteen
+    // win over it).
+    #[cfg(all(feature = "dgrate", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach"))))]
+    dgrate::draw(world);
+    // The steel rail's scene too (feature `steelrail`; the other seventeen
+    // win over it).
+    #[cfg(all(feature = "steelrail", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate"))))]
+    steelrail::draw(world);
+    // The electricity poles' scene too (feature `epoles`; the other eighteen
+    // win over it).
+    #[cfg(all(feature = "epoles", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail"))))]
+    epoles::draw(world);
+    // The bicycle's scene too (feature `bicycle`; the other nineteen win over
+    // it).
+    #[cfg(all(feature = "bicycle", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles"))))]
+    bicycle::draw(world);
+    // The bollards' scene too (feature `bollards`; the other twenty win over
+    // it).
+    #[cfg(all(feature = "bollards", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle"))))]
+    bollards::draw(world);
+    // The cracked asphalt's scene too (feature `asphaltcracked`; the other
+    // twenty-one win over it).
+    #[cfg(all(feature = "asphaltcracked", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards"))))]
+    asphaltcracked::draw(world);
+    // The Gothic smooth concrete's scene too (feature `concretesmoothg`;
+    // built on its own).
+    #[cfg(feature = "concretesmoothg")]
+    concretesmoothg::draw(world);
+    // The vines' scene too (feature `vines`; the others win over it).
+    #[cfg(all(feature = "vines", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "bushes"))))]
+    vines::draw(world);
+    // The bushes' scene too (feature `bushes`; the others win over it).
+    #[cfg(all(feature = "bushes", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked"))))]
+    bushes::draw(world);
+    // The Gothic wall's scene too (feature `gwall`; the other twenty-three
+    // win over it).
+    #[cfg(all(feature = "gwall", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "vines", feature = "bushes"))))]
+    gwall::draw(world);
+    // The Gothic castle's scene too (feature `gcastle`; the others win over
+    // it).
+    #[cfg(all(feature = "gcastle", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "vines", feature = "gwall"))))]
+    gcastle::draw(world);
+    // The flagstone paving's scene too (feature `flagstonepaving`; the
+    // other twenty-four win over it).
+    #[cfg(all(feature = "flagstonepaving", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "vines", feature = "gwall"))))]
+    flagstonepaving::draw(world);
+    // The Gothic oak leaves' scene too (feature `gleafoak`; the others win
+    // over it).
+    #[cfg(all(feature = "gleafoak", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "vines", feature = "gwall", feature = "flagstonepaving"))))]
+    gleafoak::draw(world);
+    // The Gothic boulders' scene too (feature `gboulders`; the others win
+    // over it).
+    #[cfg(all(feature = "gboulders", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "vines", feature = "gwall"))))]
+    gboulders::draw(world);
+    // The Gothic moss patch's scene too (feature `mossg`; the others win
+    // over it).
+    #[cfg(all(feature = "mossg", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "vines", feature = "gwall"))))]
+    mossg::draw(world);
+    // The Gothic columns' scene too (feature `gcolumns`; the others win
+    // over it).
+    #[cfg(all(feature = "gcolumns", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "vines", feature = "gwall"))))]
+    gcolumns::draw(world);
+    // The flower bed's scene too (feature `flowerbed`; the other twenty-four
+    // win over it).
+    #[cfg(all(feature = "flowerbed", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "vines", feature = "gwall"))))]
+    flowerbed::draw(world);
 }
 
 /// The oak trees scene draws its own (feature `oaktree`; it wins over the
@@ -588,26 +828,44 @@ fn draw(world: &mut World) {
 /// rivers' apart).
 #[cfg(all(feature = "office", not(any(feature = "skydome", feature = "mountain", feature = "river", feature = "npc"))))]
 fn draw(world: &mut World) {
-    #[cfg(not(any(feature = "townhouse", feature = "apartment")))]
+    #[cfg(not(any(feature = "townhouse", feature = "apartment", feature = "gapart", feature = "shopgothic", feature = "gbalcony")))]
     office::draw(world);
-    #[cfg(all(feature = "townhouse", not(feature = "apartment")))]
+    #[cfg(all(feature = "townhouse", not(any(feature = "apartment", feature = "gapart", feature = "gtown", feature = "shopgothic", feature = "gbalcony"))))]
     townhouse::draw(world);
-    #[cfg(feature = "apartment")]
+    #[cfg(all(feature = "gtown", not(any(feature = "apartment", feature = "gapart", feature = "shopgothic", feature = "gbalcony"))))]
+    gtown::draw(world);
+    #[cfg(all(feature = "apartment", not(any(feature = "gapart", feature = "shopgothic", feature = "gbalcony"))))]
     apartment::draw(world);
+    // The Gothic apartment building's scene wins over the other three (feature `gapart`).
+    #[cfg(all(feature = "gapart", not(any(feature = "shopgothic", feature = "gbalcony"))))]
+    gapart::draw(world);
+    // The Gothic shop's scene wins over the other four (feature `shopgothic`).
+    #[cfg(all(feature = "shopgothic", not(feature = "gbalcony")))]
+    shopgothic::draw(world);
+    // The Gothic balcony's scene wins over the other five (feature `gbalcony`).
+    #[cfg(feature = "gbalcony")]
+    gbalcony::draw(world);
 }
 
 /// The dynamic sky dome's scene draws its own (feature `skydome`; it wins
 /// over the other scenes when several are on, the rivers' apart).
-#[cfg(all(feature = "skydome", not(any(feature = "river", feature = "sunmoon"))))]
+#[cfg(all(feature = "skydome", not(any(feature = "river", feature = "sunmoon", feature = "gskydome"))))]
 fn draw(world: &mut World) {
     skydome::draw(world);
 }
 
 /// The sun and moon discs' scene draws its own (feature `sunmoon`, in the
 /// sky dome scene's slot).
-#[cfg(all(feature = "sunmoon", not(feature = "river")))]
+#[cfg(all(feature = "sunmoon", not(any(feature = "river", feature = "gskydome"))))]
 fn draw(world: &mut World) {
     sunmoon::draw(world);
+}
+
+/// The Gothic sky dome's scene draws its own (feature `gskydome`, in the
+/// sky dome scene's slot).
+#[cfg(all(feature = "gskydome", not(feature = "river")))]
+fn draw(world: &mut World) {
+    gskydome::draw(world);
 }
 
 /// The mountains' scene draws its own (feature `mountain`; it wins over
@@ -623,14 +881,18 @@ fn draw(world: &mut World) {
     ranges::draw(world);
     #[cfg(all(feature = "scree", not(any(feature = "hills", feature = "cave"))))]
     scree::draw(world);
-    #[cfg(all(feature = "hills", not(any(feature = "cave", feature = "sgrass"))))]
+    #[cfg(all(feature = "hills", not(any(feature = "cave", feature = "sgrass", feature = "lgrass"))))]
     hills::draw(world);
-    #[cfg(all(feature = "sgrass", not(any(feature = "cave", feature = "flat", feature = "turf", feature = "turf-photoreal"))))]
+    #[cfg(all(feature = "lgrass", not(any(feature = "cave", feature = "sgrass"))))]
+    longgrass::draw(world);
+    #[cfg(all(feature = "sgrass", not(any(feature = "cave", feature = "flat", feature = "turf", feature = "turf-photoreal", feature = "ameadow"))))]
     shortgrass::draw(world);
     #[cfg(all(feature = "turf", not(any(feature = "cave", feature = "flat", feature = "turf-photoreal"))))]
     turf::draw(world);
     #[cfg(all(feature = "turf-photoreal", not(any(feature = "cave", feature = "flat"))))]
     turf_photoreal::draw(world);
+    #[cfg(all(feature = "ameadow", not(any(feature = "cave", feature = "flat", feature = "turf", feature = "turf-photoreal"))))]
+    ameadow::draw(world);
     #[cfg(feature = "flat")]
     flat::draw(world);
     #[cfg(feature = "cave")]
@@ -718,6 +980,10 @@ fn draw(world: &mut World) {
         drop(rw);
         // A sky recipe's land: its distant tree line (commons.rs).
         commons::draw_sky_land(world, stone);
+        // The planes a community scene's handed-over blocks lay (Oceans'
+        // beach and the open sea's floor).
+        #[cfg(feature = "community")]
+        community::draw_grounds(world, stone);
         // The neutral staging's grey blocks (`stage_set` 1).
         commons::draw_open_air(world, stone);
         commons::draw_scene(world);

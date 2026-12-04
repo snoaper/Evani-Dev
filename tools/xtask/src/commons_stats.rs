@@ -197,7 +197,12 @@ pub fn with_versions(v: &mut Value, store: &Value, materials: Option<&[u8]>, sty
         .filter(|b| !left.iter().any(|l| l == b))
         .map(|b| {
             let key = ids.block(&format!("{}@{style}", block_key(b, materials).unwrap_or_else(|| b.to_string())));
-            serde_json::json!({ "block": b, "key": key, "version": version(&key) })
+            let mut row = serde_json::json!({ "block": b, "key": key, "version": version(&key) });
+            // A part recorded as this PC's own copy (`commons own-copy`) is marked: no reviewed or approved version.
+            if crate::commons_own::is_own_row(&store["local"][key.as_str()]) {
+                row["own_copy"] = Value::Bool(true);
+            }
+            row
         })
         .collect();
     v["linked"] = Value::Array(rows);

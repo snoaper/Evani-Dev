@@ -109,6 +109,7 @@ import { fileURLToPath } from 'node:url';
 import { waitDevToolsUrl } from './devtools-port.mjs';
 import { FRAME_HOOK, PAGE_NOW, cpuBySecondExpr, gapExpr, steadyExpr } from './frame-gaps.mjs';
 import { withStallRetry } from './stall-retry.mjs';
+import { CdpSocket } from './cdp-socket.mjs';
 
 const args = {};
 for (let i = 2; i < process.argv.length; i++) {
@@ -248,7 +249,7 @@ class Cdp {
     });
   }
   static async connect(url) {
-    const ws = new WebSocket(url);
+    const ws = new CdpSocket(url);
     await new Promise((res, rej) => {
       ws.addEventListener('open', res, { once: true });
       ws.addEventListener('error', () => rej(new Error('cannot connect to ' + url)), { once: true });

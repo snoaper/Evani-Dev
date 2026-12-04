@@ -4123,3 +4123,245 @@ The owner's words this serves: "feel free to invent another 30 or so Mechanics a
 ## Import: water-wave-foam@photoreal version 14474e6f28f5, 3 stars (2026-11-28)
 
 - import: water-wave-foam@photoreal version 14474e6f28f5, score 3 (sha256:14474e6f28f5592afe3d9920eaa7310f0da9cba85ad09cc4ec3394bbb477395d, made on engine f2034620ced7; 3 file(s) written, 3 merged with this project's own changes). Written by `cargo xtask commons fold --package`.
+
+## Import: mix-turf@voxel version 76a11cdf67bc, 4 stars (2026-11-29)
+
+- import: mix-turf@voxel version 76a11cdf67bc, score 4 (sha256:76a11cdf67bc5259176e5f3e8bb4338028c52c7a4a8ded2a0975a2a2914af6ff, made on engine 590fc29e17b0; 0 file(s) written, 0 merged with this project's own changes). Written by `cargo xtask commons fold --package`.
+
+## Fold: roads-concrete-roads@gothic round 1, 3 stars (2026-12-01)
+
+- fold: roads-concrete-roads@gothic round 1, score 3 (round r_01M8QG5HY4CCN61M6QEVPRSG7S, commit a8e77c18196e, reviewed by opus@5.5; version c3ffebbc1558). Written by `cargo xtask commons fold`.
+
+## Scene types: the blocks every scene of a kind has; every item on the Scenes list given its blocks (2026-12-01)
+
+- **Problem**: the Evani.commons Tree showed "No building blocks are listed for it yet" for most items on its Scenes list (Road intersections among them): 41 of the 67 items with a player's-view reference had fewer than two blocks. The trees covered only the terrain assets and ten water places (`scene_categories: ["terrain"]`, the 2026-11-13 audit's scope), and no rule said which blocks a scene of a given kind should have. Root cause and 5 Whys: the scene-blocks job's ROOT_CAUSE.md.
+- **Decision: a rule table per scene type, at the source** (`catalog/procedural/blocks.json` → `scene_types`). A type is a library category; every scene root of it gets the type's links on top of its own (a link the scene has is kept, nothing is removed; `settings` limits a link to outdoor or enclosed scenes). `roads`: kerbs, grass verges (turf), a car, wet weather (the Puddle material laid wet) and the overcast cloud deck, with the sky dome and the distance fog; `terrain`, `water`, `rocks`, `vegetation`: the sky dome and the fog (R6). `scene_types.hold` names the started scenes the rule never changes (a column, rounds or a recorded version), each with why. `node tools/procedural/gen_blocks.mjs --apply-types` applies it; `--new-scene` applies it by itself; a plain run only notes a scene that lacks its type's links. The owner chose no new failing gate in `cargo xtask check` ("review all scenes now and make all corrections and build robust rules"); `--scene-count` lists the items on the Scenes list with fewer than two blocks, for a one-off count.
+- **Places and blocks.** A place on the Scenes list becomes a scene root (Road intersections, Roundabouts, Tunnels (enclosed), Tram tracks, Brick roads, Stone arches, Ground-cover plants, Puddles). A single road kind is a block shown alone, as the owner's staged scene systems already framed them (2026-11-23): Dirt, Gravel, Cobblestone and Asphalt roads, Pavements, Railway tracks, Wooden boardwalks and Floating ice took their staged subject-only framing into the live catalogue (the move `scene_systems.mjs` promote makes for a restaged block) and their own parts (surface materials, markings, kerbs, sleepers and rails ...). Rock walls and Tree canopies got their parts. A block a started item reaches gets no new parts (they would hold back its rounds).
+- **One new catalogue entry**: Road marking paint (`road.marking.paint`, recipe paint, planned): lane lines, stop lines and zebra crossings; nothing in the catalogue painted a road. Its counts (1,055 rows; buildings 103, batch 3 91, paint 30) are updated in CATALOGUE_PLAN §12 and the tests that pin them.
+- **Left as they are**: the sky and weather effects are one subject each (R1) and a sky block is made of sky blocks only (R2), so Cloud layers, Ground mist, Rain, Snowfall, Hail, Dust storms, Sandstorms, Lightning, Rainbows and Aurora effects have no parts. Rain, Snowfall, Hail, Sandstorms, Lightning, Rainbows and Aurora can't be blocks inside a scene until the engine's air staging scene (`fogstage`) has a subject for them (R9); a road scene's wet weather is the Puddle material meanwhile. Started items are untouched.
+
+## Fold: material-land-sand-sand-beach@photoreal round 1, 3 stars (2026-12-01)
+
+- fold: material-land-sand-sand-beach@photoreal round 1, score 3 (round r_01M8QG6ZWJTM9A8HRDDT7643WX, commit cefd2aa486ea, reviewed by fable@5.2; version 90805a40cf85). Written by `cargo xtask commons fold`.
+
+## Fold: roads-concrete-roads@gothic round 2, 3 stars (2026-12-01)
+
+- fold: roads-concrete-roads@gothic round 2, score 3 (round r_01M8QKQ59M7AVK0NK3EHQW4TKZ, commit df083acf166d, reviewed by opus@5.5; version 161a9af8fc22). Written by `cargo xtask commons fold`.
+
+## Own copy: mix-stony-scar@photoreal version ad1dbb0185fa (2026-12-01)
+
+- own-copy: this PC holds its own copy of mix-stony-scar@photoreal (its files at db5ccd99e485, 2 file(s)), recorded as version ad1dbb0185fa: rounds 2 to 5 were turned down; own files equal approved round 1. It says only that these files are this PC's copy: not a reviewed round, not an approved version, never packed or sent. Written by `cargo xtask commons own-copy`.
+
+## Fold: material-land-sand-sand-beach@photoreal round 2, 3.5 stars (2026-12-01)
+
+- fold: material-land-sand-sand-beach@photoreal round 2, score 3.5 (round r_01M8QQ84CRCT6R2WKRGC84R9W0, commit 2fe9dc1e786c, reviewed by fable@5.2; version ff7a1073cb38). Written by `cargo xtask commons fold`.
+
+## Every scene's building blocks, second pass: weather scenes, single blocks, falling rain (2026-12-01)
+
+The owner (2026-12-01): "a scene is always made up of multiple blocks. End."; for a single sky or weather effect, both ways: list its parts if its reference really shows several things, else class it as a single block, not a scene, at the source.
+
+- **Decision: what counts as a scene is the catalogue's own marks, not a list.** The Scenes list (the tab's tree, `tree.js` `xtKindOf`, and `gen_blocks.mjs --scene-count`, both through `block_rules.mjs` `listedAsScene`) is the scene-class items that are neither shown alone (a `staging`: rule R9 says a scene never has one) nor marked `single_block` in library.json (one subject framed from the player's camera, with its reason; `gen_ref_classes.mjs` copies it to classes.js as `single_block_of` and refuses it without a reason, on another class or beside a staging). Those are blocks and are listed under Assets. R9 refuses a scene root that carries the mark. Nothing about the item's class, framing, prompt, budget or server checks changes.
+- **Decision: R2 lets a weather scene hold its ground.** "A sky block is made of sky blocks only" keeps the sky dome and its clouds clean of ground, but a weather scene is a place in the weather: rain wets the ground it falls on, snowfall covers it. So the rule now applies to sky blocks that are not scene roots. Rain (Puddle laid wet, Cloud layers) and Snowfall (Snow, fresh powder, Cloud layers) are scene roots, with the sky dome and the fog from the new `scene_types.sky`; their wording no longer names a lane or trees (R10; neither was started).
+- **Falling rain on the road scenes**: `scene_types.roads` lists Rain (a scene inside a scene: base part) for outdoor road scenes, so Road intersections, Roundabouts, Tram tracks and Brick roads have it as a not-started block; Tunnels (enclosed) has none. No engine feature was needed: as a scene root, rain is framed as the player sees it and R9's staging rule does not apply.
+- **Single blocks**: Hail, Sandstorms, Lightning, Rainbows and Aurora effects are marked `single_block` (one subject; their storm, dunes, shower or night is setting and light, not parts). Cloud layers, Ground mist and Dust storms were shown alone already.
+- **Started items**: a block list never feeds an approved version's content hash (a package is its round's own change; the load plan sits beside it and reads the trees at the round's commit). It does feed the next round's count (`commons stats` composes the linked blocks the build has), a pinned game recipe (a composite's parts need the version it was built with, else `recipe-unversioned-part`) and the tab (a started landscape's missing blocks become idle columns on the board). So a drawable part is never added to a started item; Crop rows (column 66, no recorded version) got its furrowed earth (a catalogue material no build draws yet). Concrete roads (column 150, running) and Irrigation channels (column 67) are held in `scene_types.hold` with what their road and field trees wait for; `gen_blocks.test.mjs` holds every scene on the list with fewer than two blocks to that list.
+
+## Keep local: mix-stony-scar@photoreal version 9fae1a56047e over live a108a6aea2a0 (2026-12-01)
+
+- keep-local: mix-stony-scar@photoreal kept as this PC's version 9fae1a56047e (its copy at 17d25e9e8717, 7 file(s)) over Evani.app's live a108a6aea2a0: Evani.app’s live version a108a6aea2a0 would break the build and 5 other blocks (material-land-sand-sand-beach@photoreal, trees-hedgerows@photoreal and 3 more): The live copy of crates/evani-procedural-lib/src/lib.rs leaves out `mod concrete_road;`, but crates/evani-procedural-lib/src/roads.rs, examp. Not a reviewed round: it is never packed or sent. Written by `cargo xtask commons keep-local`.
+
+## Fold: roads-concrete-roads@gothic round 4, 3.5 stars (2026-12-01)
+
+- fold: roads-concrete-roads@gothic round 4, score 3.5 (round r_01M8RD8C5J8KPA58TH8VNKD9R1, commit 042d4c19a42f, reviewed by fable@5.2; version 36ab2e31fead). Written by `cargo xtask commons fold`.
+
+## Scene elements: the block list comes from the picture (2026-12-01)
+
+The owner, on Concrete roads in Gothic: "this should have multiple multiple blocks underneath it ... we're doing it the other way round,
+seems to be causing gaps"; "Check every scene: each one gets a block for everything in its picture"; "Add the missing ones as new unbuilt
+blocks straight away"; "We're not fixing Gothic, we're fixing the process here". Relayed by the orchestrator: a base-style (Photoreal)
+master picture first, every other style that picture converted.
+
+- **Record, then list.** `catalog/procedural/scene_elements.json` holds every scene's elements (thing, where found: wording, picture,
+  both or kept, and its block); `gen_blocks.mjs` generates each scene's links from it (`applyElements`), so the two cannot drift. Owner's
+  choices taken: one block per distinct kind of thing, reusing an existing block wherever one fits; wording first, picture to confirm,
+  every item found in only one of them reported; a thing clearly seen in the picture is linked.
+- **One list per scene for every style.** Block ids carry no style and the tab, the engine and recipes read one list; with every style's
+  picture converted from the one master, the things in a scene are the scene's. A thing only one style's picture shows is linked once,
+  that style named in the record's pictures. Chosen over a per-style list because nothing in the data supports one and it would split
+  the engine's single graph.
+- **New not-started blocks are `new:<id>`** (blocks.json `new_blocks`: name, category, kind object or material, note), not library
+  entries: the library's tests require every asset to be built (no stand-ins). Rules R8 and R11 accept them (JS and Rust, shared cases);
+  the tab shows them "not started · new, not in the library yet", never queues them and never lets them hold a scene back.
+- **Started scenes are held and staged** (no prompt, locked picture, round, version record or content hash changes): their records'
+  lists wait for `gen_blocks.mjs --release <scene>`. Concrete roads (column 150, running) is one of them.
+- **A scene inside a scene** (hills, a waterfall, a castle's rocky heights behind a road) is linked as a base; loops are refused (Islands is
+  never linked from Oceans). The tab's tree windows show it as one card that opens its own tree.
+- **Report, not a gate** (the owner: no new failing gate): `--elements-report`, and `gen_blocks.test.mjs` holds every scene on the list to
+  a record that keeps every rule. Guide: docs/ASSET_STUDIO_GUIDE.md "Scene elements: picture first".
+
+## Scene release: held lists applied where no approved version changes; master pictures kept (2026-12-01)
+
+The owner asked that every scene gets a block for everything in its picture; the scene-elements step held 11 started scenes.
+
+- **Released** (`gen_blocks.mjs --release <scene>`): Concrete roads (column 150 ended: round 4 folded at 09:36Z, no fold lock, no
+  process), its 29 blocks from its Gothic picture; and Canyons, Caves, Rivers and Shorelines (old Asset Studio columns idle since
+  2026-11-06/09, no recorded version, no approved version reaches them, no kit draws them from the table).
+- **Still held, each reason in `scene_types.hold`**: Flat terrain (two catalogue materials only, but they would become parts of its
+  recorded version and log two "not drawn" errors in its view), Rolling hills (Concrete roads' recorded version merges it, so Dirt roads
+  would join that build), Mountains and Mountain ranges (drawing parts into their recorded versions, which the proc-field views and a
+  pinned recipe build from the current table), Oceans (column 145 running), Irrigation channels (column 67).
+- What a block list reaches (measured in code): never a package's content hash or a version's load plan (pinned engine commit); it does
+  reach a pinned game recipe's parts (`evani-guide` recipe.rs `parts`, merged bases followed), the proc-field kit views that assemble
+  from `blocks_table` (flat, mountains, ranges, oceans, forest, scree) and the next round's count.
+- **Concrete roads stays a scene**: the staged plan in scene_systems.json to re-stage it "alone" (a road and nothing else) was removed;
+  it would have changed its prompt and contradicts the picture-first list. Staged data only; nothing live changed.
+- **Master pictures**: the 15 Photoreal masters made up-front copied out of the 3-day temp folder to `.evani/refs/<scene>/photoreal/
+  master.png` (+ `master.json`; Brick roads' two style samples beside it), bytes and sha256 unchanged; the scene records point there.
+  Only the tab may store a reference, so adoption is its step (guide "Master pictures kept for adoption").
+
+## The 17 picture blocks become real blocks; a recorded scene version keeps its parts (2026-12-01)
+
+The owner asked that anything a scene's picture shows with no block yet is added "as new unbuilt blocks straight away"; the scene
+elements step recorded 17 as `new:<id>` placeholders, which the Evani.commons tab could not start a column for.
+
+- **Made real, the precedents' way.** 2 catalogue materials on existing recipes (Barnacles `barnacle.crust`, keratin; Tactile paving
+  `paving.tactile`, plaster) and 15 library objects with their Cargo feature, the smallest original generator (Realism, deterministic,
+  2 to 6 sliders), framing generated into the tab's classes, and words: Cypress and Juniper trees; Ruined arches, Wayside shrines and
+  Vent grilles (architecture); Seashells and Coral reefs (water, object framing); Water lilies and Creeping ground plants
+  (vegetation); Tunnel jet fans (industrial); Overhead line wires, Tree grates, Tunnel lights and Road studs (city); Plant stakes
+  (agriculture). Each library entry carries `from_scenes`. No `new:` id is left in the records; `new_blocks` is empty.
+- **No duplicates.** None matched a live block. The staged (not started) Underwater scene had its own Coral reefs plan
+  (`marine-coral-reefs`); it now links the live Coral reefs instead, its living-coral link kept as a staged link on that block.
+- **Protect approved work, at the source.** What reads today's block table: a package's load plan never does (pinned commit); a round
+  builds its column's own feature list; recipe apply refuses a part with no recorded version before and after; the proc-field views
+  (flat, mountains, ranges, oceans, forest, scree) reach none of the 17. The one path that would change a recorded version is a
+  community scene build (`commons_scene::features`), which compiles in every part under a placed block. Rule added there: under a block
+  with a recorded version, a `from_scenes` block with no recorded version of its own in the scene's style (and what it brings) is listed,
+  not compiled in, so the composer leaves it out exactly as it left out the `new:` placeholder. Only Concrete roads (36ab2e31fead,
+  Gothic) among recorded scene versions reaches any of the 17 (cypresses, ruined arches, wayside shrine). Proven by
+  `recorded_scene_versions_build_as_before_the_picture_blocks_were_added` (every recorded scene version builds the same features as
+  with the placeholders; the rule holds the starting shapes out only where a version is recorded). No existing check weakened.
+- **Words** (R10): each block's own words; `arch` and `ruin*` left out (staged Theme park and Ruined city wording uses them).
+
+## Fold: mix-alpine-meadow@photoreal round 1, 2.5 stars (2026-12-01)
+
+- fold: mix-alpine-meadow@photoreal round 1, score 2.5 (round r_01M8S5TD2GMMF81XRM8JY8YPZD, commit f9abb750e627, reviewed by fable@5.2; version ec0e09aa0903). Written by `cargo xtask commons fold`.
+
+## Fold: city-drainage-grates@gothic round 1, 3 stars (2026-12-01)
+
+- fold: city-drainage-grates@gothic round 1, score 3 (round r_01M8S8V1GE8WJYXV1BCP484NC3, commit 3d26760e0137, reviewed by fable@5.2; version 711170f9f2cb). Written by `cargo xtask commons fold`.
+
+## Fold: material-vehicles-metal-trim-steel-rail@gothic round 1, 3 stars (2026-12-01)
+
+- fold: material-vehicles-metal-trim-steel-rail@gothic round 1, score 3 (round r_01M8S686M8NCX5EBRFM3YRBQGE, commit 47305e0ab610, reviewed by fable@5.2; version db6a46d047e1). Written by `cargo xtask commons fold`.
+
+## Fold: buildings-shops@gothic round 1, 3 stars (2026-12-01)
+
+- fold: buildings-shops@gothic round 1, score 3 (round r_01M8S6D5FNPPRWM1BZVX68D4PM, commit 73c12ec742fa, reviewed by fable@5.2; version ba6cefd8a8c6). Written by `cargo xtask commons fold`.
+
+## Fold: city-electricity-poles@gothic round 1, 3.5 stars (2026-12-01)
+
+- fold: city-electricity-poles@gothic round 1, score 3.5 (round r_01M8S6G6X9JQ53TASPFEMB4608, commit ea884104d338, reviewed by fable@5.2; version 508d2c0beb1a). Written by `cargo xtask commons fold`.
+
+## Fold: vehicles-bicycles@gothic round 1, 4 stars (2026-12-01)
+
+- fold: vehicles-bicycles@gothic round 1, score 4 (round r_01M8S8PA7D6W3PNZ4YWR97NSAZ, commit c27a72637494, reviewed by fable@5.2; version 30605857944e). Written by `cargo xtask commons fold`.
+
+## Fold: city-bollards@gothic round 1, 3.5 stars (2026-12-01)
+
+- fold: city-bollards@gothic round 1, score 3.5 (round r_01M8S8RHGP9QK2NBSCMPS31PND, commit c5c5723f5ee9, reviewed by fable@5.2; version 1123f4da9cc4). Written by `cargo xtask commons fold`.
+
+## Fold: buildings-townhouses@gothic round 1, 3.5 stars (2026-12-01)
+
+- fold: buildings-townhouses@gothic round 1, score 3.5 (round r_01M8S6AWJ8BTT812MPW3S9P639, commit 7980e3b681a2, reviewed by fable@5.2; version c0265d76f190). Written by `cargo xtask commons fold`.
+
+## Fold: material-buildings-plaster-concrete-asphalt-cracked@gothic round 1, 3 stars (2026-12-01)
+
+- fold: material-buildings-plaster-concrete-asphalt-cracked@gothic round 1, score 3 (round r_01M8S8QD086ZDSFXFWRQQ54H97, commit 5f21d06b9384, reviewed by fable@5.2; version a5185962f956). Written by `cargo xtask commons fold`.
+
+## Fold: buildings-apartment-buildings@gothic round 1, 3 stars (2026-12-02)
+
+- fold: buildings-apartment-buildings@gothic round 1, score 3 (round r_01M8S8VVYVVYQJYCME7Z4YWK30, commit 72eaf14e62e8, reviewed by fable@5.2; version bb925a249239). Written by `cargo xtask commons fold`.
+
+## Fold: architecture-balconies@gothic round 1, 3 stars (2026-12-02)
+
+- fold: architecture-balconies@gothic round 1, score 3 (round r_01M8V78X0VKW87966022S7P8PC, commit 2c39e23cf832, reviewed by fable@5.2; version eeb2df40e183). Written by `cargo xtask commons fold`.
+
+## Fold: vegetation-vines@gothic round 1, 3.5 stars (2026-12-02)
+
+- fold: vegetation-vines@gothic round 1, score 3.5 (round r_01M8V7BAC82H7N8GJMXGNSHWEX, commit f67c7c2f67d2, reviewed by fable@5.2; version 56f2b591c69d). Written by `cargo xtask commons fold`.
+
+## Fold: architecture-walls@gothic round 1, 3.5 stars (2026-12-02)
+
+- fold: architecture-walls@gothic round 1, score 3.5 (round r_01M8VSDQ0D5YBCDFKYMD82QYC8, commit 5e2f1a23d13d, reviewed by opus@5.5; version 18ce562fc808). Written by `cargo xtask commons fold`.
+
+## Fold: material-land-soil-soil-dark-loam@gothic round 1, 2.5 stars (2026-12-03)
+
+- fold: material-land-soil-soil-dark-loam@gothic round 1, score 2.5 (round r_01M8WD6KVNXP1K13ANQ12HRTA7, commit 909d69c2cf88, reviewed by opus@5.5; version fb0734941bb5). Written by `cargo xtask commons fold`.
+
+## Fold: material-buildings-stonework-flagstone-paving@gothic round 1, 2.5 stars (2026-12-03)
+
+- fold: material-buildings-stonework-flagstone-paving@gothic round 1, score 2.5 (round r_01M8WDBDBHTTNS1S25BF8Z1W73, commit 2aa7391b13ab, reviewed by opus@5.5; version b0e46796bb64). Written by `cargo xtask commons fold`.
+
+## Fold: sky-volumetric-looking-clouds@gothic round 1, 2 stars (2026-12-03)
+
+- fold: sky-volumetric-looking-clouds@gothic round 1, score 2 (round r_01M8WF81FNBFKV6A90883NQ7JD, commit 31d100129855, reviewed by opus@5.5; version 528625144868). Written by `cargo xtask commons fold`.
+
+## Fold: material-plants-leaves-leaves-oak@gothic round 1, 3 stars (2026-12-03)
+
+- fold: material-plants-leaves-leaves-oak@gothic round 1, score 3 (round r_01M8WFAVV7NPH6YTDGK0C6H4VE, commit 91aab5b5734e, reviewed by opus@5.5; version 373d413ef840). Written by `cargo xtask commons fold`.
+
+## Fold: sky-ground-mist@gothic round 1, 2.5 stars (2026-12-03)
+
+- fold: sky-ground-mist@gothic round 1, score 2.5 (round r_01M8WF9CN98RFPYTA13V63QQA1, commit b432cef82cc3, reviewed by opus@5.5; version 0706c480f8c6). Written by `cargo xtask commons fold`.
+
+## Fold: vegetation-bushes@gothic round 1, 2.5 stars (2026-12-03)
+
+- fold: vegetation-bushes@gothic round 1, score 2.5 (round r_01M8WDMBKGNK6TE3TA6YHTC2MT, commit dcfb997e597f, reviewed by opus@5.5; version 72203140f26a). Written by `cargo xtask commons fold`.
+
+## Fold: rocks-large-boulders@gothic round 1, 2.5 stars (2026-12-03)
+
+- fold: rocks-large-boulders@gothic round 1, score 2.5 (round r_01M8WDX6Z999RPCMJ9N5GFGQE4, commit 2efe56b75e52, reviewed by opus@5.5; version e14147a69e50). Written by `cargo xtask commons fold`.
+
+## Fold: material-buildings-plaster-concrete-concrete-smooth@gothic round 1, 3.5 stars (2026-12-03)
+
+- fold: material-buildings-plaster-concrete-concrete-smooth@gothic round 1, score 3.5 (round r_01M8WDEK2PV3ZBV5W7XNT9NBTC, commit 5a17563f450a, reviewed by opus@5.5; version 888090b63b3b). Written by `cargo xtask commons fold`.
+
+## Fold: sky-sun-and-moon-discs@gothic round 1, 3.5 stars (2026-12-03)
+
+- fold: sky-sun-and-moon-discs@gothic round 1, score 3.5 (round r_01M8WFCTPTPYBBYT0C7JVZX3EK, commit a73e70e85fda, reviewed by opus@5.5; version c165b2d82921). Written by `cargo xtask commons fold`.
+
+## Fold: buildings-castles@gothic round 1, 3.5 stars (2026-12-03)
+
+- fold: buildings-castles@gothic round 1, score 3.5 (round r_01M8WF2KD6QE3V06S4PP1RRTW6, commit f82c3c8d4f97, reviewed by opus@5.5; version b6a072c3171d). Written by `cargo xtask commons fold`.
+
+## Fold: architecture-columns@gothic round 1, 2.5 stars (2026-12-03)
+
+- fold: architecture-columns@gothic round 1, score 2.5 (round r_01M8WERN86XY47H1Q4YB554205, commit a4d19dbb8f9f, reviewed by opus@5.5; version 47858fcfe930). Written by `cargo xtask commons fold`.
+
+## Fold: vegetation-moss-patches@gothic round 1, 2.5 stars (2026-12-03)
+
+- fold: vegetation-moss-patches@gothic round 1, score 2.5 (round r_01M8WFJ4MJ5G9FZ3ZJ7CN5P1RB, commit 7ae5d8566dff, reviewed by opus@5.5; version eba98a6a7e30). Written by `cargo xtask commons fold`.
+
+## Fold: sky-dynamic-sky-dome@gothic round 1, 3 stars (2026-12-03)
+
+- fold: sky-dynamic-sky-dome@gothic round 1, score 3 (round r_01M8X7YF8A3DCYZZS8FSZA7G8K, commit 1e9a59e98405, reviewed by opus@5.5; version aae6262d1404). Written by `cargo xtask commons fold`.
+
+## Evani.commons blocked items: who owns what, and Evani.app's text limits checked in the engine (2026-12-03)
+
+- The owner's Attention list showed "blocked 52 items · 51 need you". Rebuilt from the tab's own notices (the live `state` read refuses at over 1 MB), 53 columns from 1 to 3 Dec fall into ten causes: AI credit used up (10), a Claude usage limit stopping helper starts (13) or turns (3), an outage (5), Codex web searches not recorded at hand-in (5), engine commands that could not run (5), a missing reference picture (5), a missing trusted-model record for Codex seats (3), a references note over 240 characters (3) and a reference prompt over 1,500 characters (1). Report: `.evani/tmp/blocked-root-cause/REPORT.md`.
+- Ownership: the live board (Workshop, Attention list, the "failed 5 times" retry counter, build steps) is Evani.App's new flow, not this repository's tab (whose board is read only). So "waiting for credit" (the owner's choice: shown in the Workshop, not Attention; restarted only after the reset, never past the provider limit, Hold all respected), not counting temporary refusals, and the no-research loop are Evani.App requests (CORE_REQUESTS.md, R1 to R6), not engine changes.
+- Engine side: the catalogue's own wording made three sky prompts too long (Ground mist 1,509, Dust storms 1,566, Cloud layers 1,609; 68 prompts over across the 25 styles). Their staged wording is shortened (same subjects, distances and scored details), and `tools/studio/commons-text-limits.test.mjs` loads the tab's prompt code and measures every prompt the catalogue makes in every style against Evani.app's 40 to 1500 plain-text limit, run by `cargo xtask check` (`every_catalogue_prompt_fits_evani_apps_text_limits`). Authors check their references.json with `node tools/studio/commons-text-limits.mjs references <file>` before `round.built` (docs/ASSET_STUDIO_GUIDE.md). Only the limits confirmed by Evani.App's refusal texts are checked; the checks themselves stay Evani.App's.
+- Earlier engine fixes for the same list: f4a8229df (Chrome inside Codex's MXC sandbox), bee2657c2 (xtask runs a private copy; exit 70 can't start, 75 busy).
+
+## Fold: vegetation-flower-beds@gothic round 1, 3 stars (2026-12-04)
+
+- fold: vegetation-flower-beds@gothic round 1, score 3 (round r_01M8V7AA4XRTTQQ916RCS1TB2D, commit ff9b3ec8029a, reviewed by opus@5.5; version 49193c3ce82a). Written by `cargo xtask commons fold`.
+
+## Fold: rocks-scree-slopes@photoreal round 1, 2.5 stars (2026-12-04)
+
+- fold: rocks-scree-slopes@photoreal round 1, score 2.5 (round r_01M8S5V0VW3A70PJB68X8BG81K, commit 435736f51468, reviewed by fable@5.2; version 6bd777753b82). Written by `cargo xtask commons fold`.
+
+## Fold: vegetation-long-grass@photoreal round 1, 3 stars (2026-12-04)
+
+- fold: vegetation-long-grass@photoreal round 1, score 3 (round r_01M8QG7VJF83H7HXAYB0VBZ743, commit 874ce38e7bdf, reviewed by opus@5.5; version 35e4d82b8b2f). Written by `cargo xtask commons fold`.

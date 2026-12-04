@@ -250,7 +250,7 @@ fn a_recent_extra_folder_also_refuses() {
     // Old worktree, but the build folder is recent: the later "now" is applied to both,
     // so check with the real clock on a folder that is only just made.
     let ctx = f.ctx(false);
-    let e = plan_worktree(&ctx, &p(&w), Policy { abandoned: false, force_recent: true }, &[]).unwrap();
+    let e = plan_worktree(&ctx, &p(&w), Policy { force_recent: true, ..Policy::default() }, &[]).unwrap();
     assert_eq!(e.extras.len(), 1, "force-recent lets it through");
     match plan_worktree(&ctx, &p(&w), Policy::default(), &[]) {
         Err(Fail::Refused(m)) => assert!(m.contains("6 hours"), "{m}"),
@@ -907,4 +907,143 @@ fn name_words_match_a_build_folder_to_its_worktree() {
     let t = tokens("col23-kqbxye6");
     assert!(t.is_subset(&tokens("as-col23-medium-rocks-kqbxye6")));
     assert!(!t.is_subset(&tokens("as-col23-medium-rocks-snpsu6p")));
+}
+
+// ----------------------------------------------------------------- tidy worktree --builds-only
+
+#[test]
+fn builds_only_clears_the_build_folders_of_an_unmerged_worktree_and_keeps_it() {
+    if !git_ok() {
+        return;
+    }
+    let f = fx("bo-unmerged");
+    let w = f.wt("job1");
+    f.commit_in(&w);
+    // Untracked work of the round: a plain worktree removal would refuse; builds-only never looks at it.
+    write(&w.join("notes.md"), "mine\n");
+    blob(&f.side.join("target-job1/x.bin"), 50);
+    blob(&f.side.join("tmp-job1/y.bin"), 30);
+    blob(&f.side.join("elsewhere-build/z.bin"), 20);
+    let also = p(&f.side.join("elsewhere-build"));
+    let plain = f.run(&["worktree", &p(&w), "--also", &also], true);
+    assert_eq!(plain.code, EXIT_REFUSED, "without the flag an unmerged worktree is refused: {}", text(&plain));
+    let dry = f.run(&["worktree", &p(&w), "--builds-only", "--also", &also, "--dry-run"], true);
+    assert_eq!(dry.code, EXIT_OK, "{}", text(&dry));
+    assert!(text(&dry).contains("would keep worktree") && text(&dry).contains("target-job1"), "{}", text(&dry));
+    assert!(f.side.join("target-job1").exists(), "a dry run deletes nothing");
+    let r = f.run(&["worktree", &p(&w), "--builds-only", "--also", &also], true);
+    assert_eq!(r.code, EXIT_OK, "{}", text(&r));
+    assert!(!f.side.join("target-job1").exists() && !f.side.join("tmp-job1").exists() && !f.side.join("elsewhere-build").exists());
+    assert!(w.join("new.txt").exists() && w.join("notes.md").exists() && w.join("target/debug/big.bin").exists(), "the worktree is untouched");
+    assert!(f.branches().contains("work/job1") && f.listed().contains("job1"), "branch and git entry stay");
+    let freed = text(&r).lines().find_map(|l| l.strip_prefix("tidy: freed ")).unwrap().to_string();
+    let n: u64 = freed.split(' ').next().unwrap().parse().unwrap();
+    assert!(n >= (50 + 30 + 20) * 1024, "freed {n}");
+}
+
+#[test]
+fn builds_only_keeps_every_guard_on_the_build_folders() {
+    if !git_ok() {
+        return;
+    }
+    let f = fx("bo-guards");
+    let w = f.wt("job1");
+    f.commit_in(&w);
+    let go = |later: bool| f.run(&["worktree", &p(&w), "--builds-only"], later);
+    // In use: a marker in the folder, or the thread-owned list.
+    blob(&f.side.join("target-job1/x.bin"), 10);
+    write(&f.side.join("target-job1").join(IN_USE_MARKER), "");
+    let r = go(true);
+    assert_eq!(r.code, EXIT_REFUSED, "{}", text(&r));
+    assert!(text(&r).contains("in use"), "{}", text(&r));
+    fs::remove_file(f.side.join("target-job1").join(IN_USE_MARKER)).unwrap();
+    write(&f.repo.join(IN_USE_FILE), "target-job1\n");
+    let r = go(true);
+    assert_eq!(r.code, EXIT_REFUSED, "{}", text(&r));
+    assert!(text(&r).contains("in use"), "{}", text(&r));
+    fs::remove_file(f.repo.join(IN_USE_FILE)).unwrap();
+    // Changed in the last 6 hours (the real clock): refused, unless the caller says it is finished.
+    let r = go(false);
+    assert_eq!(r.code, EXIT_REFUSED, "{}", text(&r));
+    assert!(text(&r).contains("6 hours"), "{}", text(&r));
+    assert!(f.side.join("target-job1/x.bin").exists());
+    // A recorded round artefact in a temp folder is never deleted, whatever the flag.
+    write(&f.side.join("tmp-job1/.evani/commons/round.json"), "{}\n");
+    let r = f.run(&["worktree", &p(&w), "--builds-only", "--force-recent"], true);
+    assert_eq!(r.code, EXIT_REFUSED, "{}", text(&r));
+    assert!(text(&r).contains("recorded round artefact"), "{}", text(&r));
+    assert!(f.side.join("tmp-job1/.evani/commons/round.json").exists() && f.side.join("target-job1/x.bin").exists(), "nothing deleted");
+    fs::remove_dir_all(f.side.join("tmp-job1")).unwrap();
+    // A source file in a temp folder is never deleted.
+    write(&f.side.join("tmp-job1/recipe.ron"), "()\n");
+    let r = go(true);
+    assert_eq!(r.code, EXIT_REFUSED, "{}", text(&r));
+    assert!(text(&r).contains("source file"), "{}", text(&r));
+    assert!(f.side.join("tmp-job1/recipe.ron").exists() && f.side.join("target-job1/x.bin").exists());
+    fs::remove_dir_all(f.side.join("tmp-job1")).unwrap();
+    // A locked worktree, the main checkout and `--abandoned` together are refused too.
+    g(&f.repo, &["worktree", "lock", &p(&w)]);
+    let r = go(true);
+    assert_eq!(r.code, EXIT_REFUSED, "{}", text(&r));
+    assert!(text(&r).contains("locked"), "{}", text(&r));
+    g(&f.repo, &["worktree", "unlock", &p(&w)]);
+    let r = f.run(&["worktree", &p(&f.repo), "--builds-only"], true);
+    assert_eq!(r.code, EXIT_REFUSED, "{}", text(&r));
+    let r = f.run(&["worktree", &p(&w), "--builds-only", "--abandoned"], true);
+    assert_eq!(r.code, EXIT_ERROR, "{}", text(&r));
+    // With every guard satisfied it goes, and only the build folder.
+    let r = go(true);
+    assert_eq!(r.code, EXIT_OK, "{}", text(&r));
+    assert!(!f.side.join("target-job1").exists() && w.join("new.txt").exists() && f.branches().contains("work/job1"));
+}
+
+#[test]
+fn a_column_number_claims_its_target_col_and_tmp_col_run_folders() {
+    if !git_ok() {
+        return;
+    }
+    let f = fx("bo-col");
+    let w9 = f.wt("as-col9-foo-aa1");
+    let w7 = f.wt("as-col7-bar-bb2");
+    // Two runs of column 5 share the number: neither claims it.
+    let _w5a = f.wt("as-col5-baz-cc3");
+    let _w5b = f.wt("as-col5-baz-dd4");
+    for n in ["target-col9-run1", "tmp-col9-run1", "target-col7-run1", "target-col5-run1", "target-col6-run1"] {
+        blob(&f.side.join(n).join("x.bin"), 10);
+    }
+    let r = f.run(&["worktree", &p(&w9), "--builds-only"], true);
+    assert_eq!(r.code, EXIT_OK, "{}", text(&r));
+    assert!(!f.side.join("target-col9-run1").exists() && !f.side.join("tmp-col9-run1").exists(), "column 9's folders go");
+    for n in ["target-col7-run1", "target-col5-run1", "target-col6-run1"] {
+        assert!(f.side.join(n).exists(), "{n} belongs to another column (or to two) and stays");
+    }
+    let r = f.run(&["worktree", &p(&w7), "--builds-only"], true);
+    assert_eq!(r.code, EXIT_OK, "{}", text(&r));
+    assert!(!f.side.join("target-col7-run1").exists() && f.side.join("target-col5-run1").exists());
+    let r = f.run(&["worktree", "work/as-col5-baz-cc3", "--builds-only"], true);
+    assert_eq!(r.code, EXIT_OK, "{}", text(&r));
+    assert!(f.side.join("target-col5-run1").exists(), "two worktrees carry col5: neither is sure to own it");
+}
+
+#[test]
+fn the_guide_names_the_side_folder_for_round_build_and_temp_folders_and_sweep_finds_them() {
+    // The guide's section 1.1 says where the folders go...
+    let guide = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/ASSET_STUDIO_GUIDE.md")).unwrap();
+    for want in [r"E:\evani-wt\target-col<N>-<run>", r"E:\evani-wt\tmp-col<N>-<run>", "--builds-only", "never at the root of the E: drive"] {
+        assert!(guide.contains(want), "docs/ASSET_STUDIO_GUIDE.md 1.1 must say `{want}`");
+    }
+    assert!(!guide.contains("use your own folder names on E:"), "the old wording sent build folders to the drive root");
+    // ...and a folder with that name inside a side folder is found by `tidy sweep` (here, as an orphan).
+    if !git_ok() {
+        return;
+    }
+    let f = fx("bo-sweep");
+    blob(&f.side.join("target-col42-run7/x.bin"), 10);
+    blob(&f.side.join("tmp-col42-run7/y.bin"), 10);
+    let r = f.run(&["sweep", "--json"], true);
+    let v: Value = serde_json::from_str(&r.lines[0]).unwrap();
+    let remove: Vec<String> = v["items"].as_array().unwrap().iter().filter(|i| i["action"] == "remove").map(|i| i["path"].as_str().unwrap().to_string()).collect();
+    for n in ["target-col42-run7", "tmp-col42-run7"] {
+        assert!(remove.iter().any(|x| x.ends_with(n)), "sweep finds {n}: {remove:?}");
+    }
 }

@@ -49,8 +49,10 @@ pub struct CommunityScene {
     pub settings: Vec<(String, f32)>,
     /// The start camera (eye, look-at).
     pub camera: Option<([f32; 3], [f32; 3])>,
-    /// Whether the field's floor is drawn under the scene.
-    pub ground: bool,
+    /// Whether the field's floor is drawn under the scene: as the scene says
+    /// (`ground 0|1`), else on unless a block it places lays a sea over it
+    /// ([`ground`]).
+    pub ground: Option<bool>,
     /// The library style its blocks are made in (`WK01`..`WK24`; Realism when unset).
     pub style: Option<String>,
     /// Its time of day and sun.
@@ -104,8 +106,17 @@ impl Light {
 pub struct CommunityReport {
     /// Scene ids placed.
     pub placed: Vec<String>,
-    /// Scene ids an engine module draws (the sky dome, the fog, grass).
+    /// Scene ids an engine module draws (the sky dome, the sea, grass),
+    /// each handed to its module and drawn there.
     pub module: Vec<String>,
+    /// (scene id, block, why) placed blocks an engine module draws that it
+    /// draws nothing for (its module isn't installed, or a scene has no
+    /// hand-over for it): logged as an error, and `compose --verify` refuses
+    /// the scene, so nothing is ever placed silently with nothing to show.
+    pub undrawn: Vec<(String, String, String)>,
+    /// Whether a handed-over block lays a sea over the ground (the floor is
+    /// dropped then unless the scene keeps it).
+    pub covered: bool,
     /// (scene id, block, why) left out.
     pub left_out: Vec<(String, String, String)>,
     /// Settings this build has no param for.
@@ -139,7 +150,7 @@ pub fn parse(text: &str) -> Result<CommunityScene, String> {
     if lines.next() != Some(RUN_FORMAT) {
         return Err(format!("the scene's run lines don't start with {RUN_FORMAT}"));
     }
-    let mut s = CommunityScene { ground: true, ..CommunityScene::default() };
+    let mut s = CommunityScene::default();
     for (n, l) in lines.enumerate() {
         let w: Vec<&str> = l.split_whitespace().collect();
         let bad = || format!("line {}: `{l}` is not a scene run line", n + 2);
@@ -154,7 +165,7 @@ pub fn parse(text: &str) -> Result<CommunityScene, String> {
                 let v = nums::<6>(&w[1..7]).ok_or_else(bad)?;
                 s.camera = Some(([v[0], v[1], v[2]], [v[3], v[4], v[5]]));
             }
-            Some("ground") if w.len() == 2 => s.ground = w[1] != "0",
+            Some("ground") if w.len() == 2 => s.ground = Some(w[1] != "0"),
             Some("style") if w.len() == 2 && evani_procedural::style::is_style(w[1]) => s.style = Some(w[1].to_string()),
             Some("light") if w.len() == 4 => {
                 let v = nums::<2>(&w[2..4]).ok_or_else(bad)?;
@@ -228,9 +239,31 @@ pub fn active(world: &World) -> bool {
     world.try_res::<CommunityScene>().is_some()
 }
 
-/// Whether the field's floor is drawn (always, without a community scene).
+/// Whether the field's floor is drawn (always, without a community scene):
+/// as the scene says, else on unless a block it placed lays a sea over it
+/// (a floor a hair under the water would read as a puddle's bed).
 pub fn ground(world: &World) -> bool {
-    world.try_res::<CommunityScene>().is_none_or(|s| s.ground)
+    let covered = world.try_res::<CommunityReport>().is_some_and(|r| r.covered);
+    world.try_res::<CommunityScene>().is_none_or(|s| s.ground.unwrap_or(!covered))
+}
+
+/// The planes handed-over blocks lay under themselves (Oceans' beach and the
+/// open sea's floor; `evani_procedural_lib::hosts::Ground`), drawn every frame.
+#[derive(Debug, Clone, Default)]
+pub struct HandedGrounds(pub Vec<evani_procedural_lib::hosts::Ground>);
+
+/// Draw the [`HandedGrounds`] in `material` (the floor's).
+pub fn draw_grounds(world: &mut World, material: u32) {
+    let Some(list) = world.try_res::<HandedGrounds>().map(|g| g.0.clone()) else { return };
+    let Some(mut rw) = world.try_res_mut::<evani_render::RenderWorld>() else { return };
+    for g in list {
+        let mut m = evani_render::MeshInstance::new(evani_render::MeshId::PLANE, g.centre);
+        m.rotation = g.rotation;
+        m.scale = [g.size, 1.0, g.size];
+        m.material = material;
+        m.color = [g.color[0], g.color[1], g.color[2], 1.0];
+        rw.draw_mesh(m);
+    }
 }
 
 /// Turn `v` by `deg` about y and scale it.
@@ -271,6 +304,9 @@ pub fn place(world: &mut World) {
     }
     let graph = world.try_res::<Composition>().map(|c| c.graph);
     let mut covers: Vec<SceneBlock> = Vec::new();
+    // Blocks an engine module draws: handed to it below, once the scene's
+    // own placements are in.
+    let mut modules: Vec<SceneBlock> = Vec::new();
     {
         let (Some(lib), reg) = (world.try_res::<Registry>(), world.res::<ParamRegistry>()) else { return };
         let Some(mut s) = world.try_res_mut::<ProcScene>() else { return };
@@ -289,9 +325,11 @@ pub fn place(world: &mut World) {
                 report.left_out.push((b.id.clone(), b.block.clone(), "it isn't in this build (no version of it on this PC to build in)".into()));
                 continue;
             };
-            if matches!(asset.info().path, Path::Gpu { .. }) {
-                // Its engine module draws it (installed by the render app).
-                report.module.push(b.id.clone());
+            // Its engine module draws it (the sea, the sky dome, grass), or it
+            // is a CPU stand-in for a module part (the sun and moon discs,
+            // drawn by the sky dome): never placed as a mesh.
+            if matches!(asset.info().path, Path::Gpu { .. }) || evani_procedural_lib::hosts::is_stand_in(&b.block) {
+                modules.push(b.clone());
                 continue;
             }
             let n0 = s.placements.len();
@@ -327,6 +365,7 @@ pub fn place(world: &mut World) {
             report.placed.push(b.id.clone());
         }
     }
+    hand_modules(world, &scene, &modules, &mut report);
     // Grass on each block's own ground, by the library's own call for that
     // ground (the hills: their height grid), or the plain reason it can't.
     for b in &covers {
@@ -341,8 +380,61 @@ pub fn place(world: &mut World) {
     for (id, block, why) in &report.no_grass {
         world.res_mut::<evani_core::overlay::ErrorLog>().note(format!("community scene: block {id} ({block}) has no grass: {why}"));
     }
+    for (id, block, why) in &report.undrawn {
+        world.res_mut::<evani_core::overlay::ErrorLog>().error(format!("community scene: block {id} ({block}) is placed but nothing of it shows: {why}"));
+    }
     report.done = true;
     world.insert_resource(report);
+}
+
+/// Hand each block an engine module draws to that module, as a game does
+/// (`evani_procedural_lib::hosts::hand`: a sea its spectral sea in the
+/// block's own recipe, a grass block its patch; the sky dome and the sun and
+/// moon discs are the installed sky module's), place the CPU parts its
+/// layout puts down and keep the planes it lays; then check its module
+/// really draws something for it. One it can't hand over, or that draws
+/// nothing, goes to [`CommunityReport::undrawn`]. The scene's own settings
+/// are set again afterwards: they win over a block's recipe.
+fn hand_modules(world: &mut World, scene: &CommunityScene, modules: &[SceneBlock], report: &mut CommunityReport) {
+    if modules.is_empty() {
+        return;
+    }
+    let style = scene.style.clone().unwrap_or_else(|| evani_procedural::REALISM.to_string());
+    let mut grounds = Vec::new();
+    for b in modules {
+        match evani_procedural_lib::hosts::hand(world, &b.block, b.at, b.turn, b.scale, &style) {
+            Ok(h) => {
+                if let Some(mut s) = world.try_res_mut::<ProcScene>() {
+                    for p in &h.parts {
+                        let k = s.place(p.feature, p.at);
+                        if let Some(pl) = s.placements.get_mut(k) {
+                            pl.yaw = p.yaw;
+                            pl.normal = p.normal;
+                        }
+                    }
+                }
+                for line in &h.missing {
+                    world.res_mut::<evani_core::overlay::ErrorLog>().note(format!("community scene: block {} ({}): {line}", b.id, b.block));
+                }
+                if evani_procedural_lib::hosts::drawing(world, &b.block) {
+                    grounds.extend(h.grounds);
+                    report.covered |= h.covers_ground;
+                    report.module.push(b.id.clone());
+                } else {
+                    report.undrawn.push((b.id.clone(), b.block.clone(), format!("it was handed to the engine's `{}` module, which draws nothing for it", h.host)));
+                }
+            }
+            Err(why) => report.undrawn.push((b.id.clone(), b.block.clone(), why)),
+        }
+    }
+    // The scene's own settings win over a block's recipe.
+    {
+        let mut reg = world.res_mut::<ParamRegistry>();
+        for (name, v) in &scene.settings {
+            let _ = set(&mut reg, name, *v);
+        }
+    }
+    world.insert_resource(HandedGrounds(grounds));
 }
 
 /// The flying camera's actions.
@@ -602,16 +694,19 @@ pub fn report_line(world: &World) -> String {
     let q = |s: &str| format!("\"{}\"", s.replace(['"', '\\'], ""));
     let list = |v: &[String]| v.iter().map(|s| q(s)).collect::<Vec<_>>().join(",");
     let r = world.try_res::<CommunityReport>().map(|r| r.clone()).unwrap_or_default();
+    let undrawn: Vec<String> = r.undrawn.iter().map(|(id, b, why)| format!("{{\"ref\":{},\"block\":{},\"why\":{}}}", q(id), q(b), q(why))).collect();
     let left: Vec<String> = r.left_out.iter().map(|(id, b, why)| format!("{{\"ref\":{},\"block\":{},\"why\":{}}}", q(id), q(b), q(why))).collect();
     let n = world.try_res::<ProcScene>().map_or(0, |s| s.placements.len());
     let id = world.try_res::<CommunityScene>().map(|s| s.id.clone()).unwrap_or_default();
     let grass: Vec<String> = r.grass.iter().map(|(id, b)| format!("{{\"ref\":{},\"block\":{}}}", q(id), q(b))).collect();
     let no_grass: Vec<String> = r.no_grass.iter().map(|(id, b, why)| format!("{{\"ref\":{},\"block\":{},\"why\":{}}}", q(id), q(b), q(why))).collect();
     format!(
-        "{{\"scene\":{},\"placed\":[{}],\"module\":[{}],\"left_out\":[{}],\"unset\":[{}],\"grass\":[{}],\"no_grass\":[{}],\"placements\":{n}}}",
+        "{{\"scene\":{},\"placed\":[{}],\"module\":[{}],\"undrawn\":[{}],\"floor\":{},\"left_out\":[{}],\"unset\":[{}],\"grass\":[{}],\"no_grass\":[{}],\"placements\":{n}}}",
         q(&id),
         list(&r.placed),
         list(&r.module),
+        undrawn.join(","),
+        ground(world),
         left.join(","),
         list(&r.unset),
         grass.join(","),
@@ -633,7 +728,9 @@ mod tests {
         assert_eq!(s.blocks[1], SceneBlock { id: "b".into(), block: "rocks-pebbles".into(), at: [4.0, 0.0, -3.0], turn: 90.0, scale: 2.0 });
         assert_eq!(s.settings, vec![("procedural.rocks.pebbles.count".to_string(), 12.0)]);
         assert_eq!(s.camera, Some(([0.0, 20.0, 60.0], [0.0, 0.0, 0.0])));
-        assert!(!s.ground);
+        assert_eq!(s.ground, Some(false));
+        assert_eq!(parse("evani-scene-run/1\nground 1\n").map(|s| s.ground), Ok(Some(true)));
+        assert_eq!(parse("evani-scene-run/1\n").map(|s| s.ground), Ok(None), "left to the blocks: on unless a sea covers it");
     }
 
     #[test]
@@ -736,6 +833,51 @@ mod tests {
         let a = app(None);
         assert!(shown(&a));
         assert!(a.world.res::<ParamRegistry>().id(OVERLAY_PARAM).is_none());
+    }
+
+    /// Module-drawn blocks a scene can't hand over because they don't stand
+    /// alone (a material that dresses another block's panes).
+    const NOT_STANDING_ALONE: &[&str] = &["textures-glass"];
+
+    /// The render app's modules (the render module, the library's procedural
+    /// module with its hosted modules, the composition) and the kit, running
+    /// `run` a few frames.
+    fn scene_app(run: &str) -> evani_core::App {
+        let mut a = evani_core::App::new("t").with_module(evani_render::RenderModule::new()).with_module(evani_procedural_lib::module());
+        a.world.insert_resource(evani_procedural_lib::composition());
+        a.world.insert_resource(parse(run).unwrap_or_default());
+        let mut a = a.with_kit(crate::ProcFieldKit);
+        a.start();
+        a.run_headless(3, 1000.0 / 60.0);
+        a
+    }
+
+    /// The guard (2026-11-28: Oceans in a community scene was listed as
+    /// drawn by its module, but its sea was handed nothing, so the field's
+    /// plain floor showed where the water should be): every module-drawn
+    /// block this build compiles in, placed in a scene, is drawn by its
+    /// module; one that can't be (only a block that doesn't stand alone) is
+    /// named in `undrawn` with an error logged, never counted as drawn.
+    /// Run it with the blocks' features to cover them, e.g.
+    /// `--features community,evani-procedural-lib/water-oceans,...`.
+    #[test]
+    fn every_module_drawn_block_a_scene_places_is_drawn() {
+        let mut checked = 0;
+        for (f, _) in evani_procedural_lib::hosts::module_drawn(&evani_procedural_lib::registry()) {
+            let a = scene_app(&format!("evani-scene-run/1\nscene t\nblock b {f} 0 0 -20 0 1\n"));
+            let r = a.world.res::<CommunityReport>().clone();
+            let shows = evani_procedural_lib::hosts::drawing(&a.world, &f);
+            if NOT_STANDING_ALONE.contains(&f.as_str()) {
+                assert!(r.undrawn.iter().any(|(id, _, why)| id == "b" && !why.is_empty()), "{f}: {r:?}");
+                assert!(a.world.res::<evani_core::overlay::ErrorLog>().entries().any(|e| e.severity == evani_core::overlay::Severity::Error && e.message.contains(&f)), "{f}: refused without an error");
+            } else {
+                assert!(r.undrawn.is_empty(), "{f} is placed in a scene but nothing of it shows: {:?}", r.undrawn);
+                assert!(r.module == vec!["b".to_string()] && shows, "{f}: counted as drawn ({:?}) but its module draws {}", r.module, if shows { "it" } else { "nothing" });
+            }
+            assert!(r.placed.is_empty(), "{f} is never placed as a mesh (a module draws it): {r:?}");
+            checked += 1;
+        }
+        eprintln!("{checked} module-drawn blocks checked");
     }
 
     #[test]

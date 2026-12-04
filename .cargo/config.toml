@@ -1,6 +1,10 @@
 [alias]
-# `cargo xtask build sandbox`, `cargo xtask sizes`
-xtask = "run --quiet --package evani-xtask --"
+# `cargo xtask build sandbox`, `cargo xtask sizes`. The launcher builds
+# evani-xtask and runs a private copy, so a rebuild never fails on Windows while
+# another `cargo xtask` still runs (tools/evani-cargo-xtask/src/source.rs). The
+# launcher builds in a build folder of its own, so `cargo xtask` never waits on
+# another build's lock of target/ (source.rs, "No waiting on other builds").
+xtask = "run --quiet --config build.build-dir='{workspace-root}/target/xtask-launch' --package evani-cargo-xtask -- --evani-from-source"
 
 [target.wasm32-unknown-unknown]
 # web-sys gates the WebGPU (Gpu*) bindings behind this cfg.

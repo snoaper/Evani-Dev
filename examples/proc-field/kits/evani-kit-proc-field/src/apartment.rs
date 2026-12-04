@@ -253,6 +253,9 @@ pub fn draw(world: &mut World) {
         set(&mut reg, "kit.proc_field.facet_floor.contact", ParamValue::F32(0.0));
         set(&mut reg, "kit.proc_field.facet_floor.far", ParamValue::F32(0.0));
         set(&mut reg, "kit.proc_field.apartment_sweep.on", ParamValue::Bool(true));
+        // The library's default is the Gothic drawing since column 170: this
+        // scene is the photoreal brick block's.
+        set(&mut reg, "procedural.buildings.apartment_buildings.photoreal", ParamValue::F32(1.0));
         drop(reg);
         if view != g.set_for
             && let Some(mut s) = world.try_res_mut::<ProcScene>()

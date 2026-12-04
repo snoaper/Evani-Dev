@@ -30,7 +30,7 @@ fn obj(v: Value) -> serde_json::Map<String, Value> {
 fn every_catalogue_entry_reads_as_a_valid_manifest_and_only_the_oak_is_registered() {
     let (l, b) = (lib(), blocks());
     let all = entries(&l);
-    assert_eq!(all.len(), 362);
+    assert_eq!(all.len(), 378);
     let mut registered = Vec::new();
     for (k, c, a) in &all {
         let m = manifest_of(k, c, a, &b);

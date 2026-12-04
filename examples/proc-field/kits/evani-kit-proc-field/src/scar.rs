@@ -15,8 +15,9 @@
 //! mid grey.
 //!
 //! `kit.proc_field.scar_view`: 0 the reference view, 1 a close-up of the
-//! crest's outcrop at the back right (rock stood up out of the soil, its
-//! fragments), 2 down the worn track (its gullies, rills and grit).
+//! outcrop at the bank's shoulder (rock sunk in soil, its fragments), 2 low
+//! across the foot of the bank from the front corner (the rills, the grit and
+//! the thin cut side).
 
 use evani_core::camera::CameraPose;
 use evani_core::ecs::World;
@@ -31,51 +32,32 @@ use evani_render::{MeshId, MeshInstance, RenderWorld};
 /// 45 looks at the patch corner on), elevation (degrees), distance (m), aim
 /// height (m) and its plan offset (m, along x and z), its vertical field of
 /// view (degrees).
-/// Round 2: fitted to the reference's visible corners and edge lines (the
-/// front-left corner top and foot, the back corners, the front and right
-/// floor edges), then to its whole outline (overlap 0.96): the block seen
-/// mostly from its front, its right cut side nearly edge on, from about 26
-/// degrees up (round 1's three-corner fit, 36 degrees round, showed the right
-/// side as a broad dark wedge and the slab 12 points too small).
-const YAW: f32 = 27.0;
-const EL: f32 = 25.9;
-const DIST: f32 = 8.3;
-const AIM: f32 = 0.21;
-const AIM_X: f32 = -0.19;
-const AIM_Z: f32 = -0.05;
+/// Solved from the reference's three floor corners (front, left, right):
+/// the block seen a little off corner on, from about 24 degrees up.
+const YAW: f32 = 36.3;
+const EL: f32 = 23.7;
+const DIST: f32 = 7.51;
+const AIM: f32 = 0.08;
+const AIM_X: f32 = -0.09;
+const AIM_Z: f32 = 0.05;
 const FOV: f32 = 18.0;
 /// The key light's heading off the camera's (degrees; negative: from the
 /// left), elevation, size (degrees), strength, the even fill and the
-/// exposure. Round 2: high and from the left, as the reference's (its top
-/// lit, its front cut face in half shade, its right side in shade). Round 3
-/// (review: "the slab's cast shadow is weak"): a little further round to the
-/// left and stronger, over a weaker fill, so the block's shadow falls darker
-/// on the floor to its right. Round 4 (review: "a hard near-black wedge (L
-/// 53) hugs the right side face, where the reference's shadow is soft and
-/// mid-grey (95-113)"): a broad key (25 degrees across: a wide penumbra
-/// spreading right and to the front) and the shadow half as deep
-/// ([`SHADOW`], the shadow map's strength: measured 106 on the floor).
-const SUN: f32 = -118.0;
-/// Round 5 (review: "the reference's shadow spreads further right and
-/// forward (floor 95 there vs the round's 135)"): the key lower, so the
-/// shadow reaches further (floor 108 to 117 there, the reference's 113 to
-/// 115; the soil's lit tone 100, the reference's 100).
-const SUN_EL: f32 = 44.0;
-const SOFT: f32 = 25.0;
-const SHADOW: f32 = 0.5;
-const LIGHT: f32 = 6.6;
-const FILL: f32 = 0.72;
+/// exposure.
+const SUN: f32 = -62.0;
+const SUN_EL: f32 = 46.0;
+const SOFT: f32 = 10.0;
+const LIGHT: f32 = 4.6;
+const FILL: f32 = 1.35;
 const EXPOSURE: f32 = 0.5;
 /// How much the ambient occlusion darkens the soil round the rocks and in
 /// the rills.
-const AO: f32 = 0.85;
+const AO: f32 = 0.7;
 /// The studio's warm mid grey (linear, before the exposure): the backdrop,
 /// and the floor (drawn at twice it). The reference: backdrop about 124,
-/// 120, 119, floor 137 to 117. Round 3 (review: "floor too bright and warm,
-/// lit 148 against 134, red over blue 8 against 4"): darker, and a touch
-/// blue so the warm light draws it neutral (measured 136, 136, 134).
-const BACK: [f32; 3] = [0.478, 0.462, 0.462];
-const FLOOR: [f32; 3] = [0.106, 0.104, 0.111];
+/// 120, 119, floor 137 to 117.
+const BACK: [f32; 3] = [0.5, 0.476, 0.47];
+const FLOOR: [f32; 3] = [0.15, 0.143, 0.145];
 
 #[derive(Debug, Clone, Copy)]
 pub struct ScarScene {
@@ -90,7 +72,6 @@ pub struct ScarScene {
     sun: F32Param,
     sun_el: F32Param,
     soft: F32Param,
-    shadow: F32Param,
     light: F32Param,
     fill: F32Param,
     exposure: F32Param,
@@ -108,7 +89,7 @@ pub struct ScarScene {
     sink: F32Param,
     stones: F32Param,
     /// The light and view the scene was last set up for (NaN: not yet).
-    lit_for: [f32; 19],
+    lit_for: [f32; 18],
     /// The model and the placement it was laid for.
     model: Option<(ModelId, [f32; 10])>,
 }
@@ -116,7 +97,7 @@ pub struct ScarScene {
 pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     let p = |name: &str, v: f32, lo: f32, hi: f32, what: &str| ParamDef::f32(&format!("kit.proc_field.scar_{name}"), v).range(lo, hi).describe(what);
     let l = Lay::default();
-    let view = kit.param_f32(p("view", 0.0, 0.0, 2.0, "0 the stony soil scar's reference view (a three-quarter view from above, mostly from its front), 1 the crest's outcrop close up, 2 down the worn track").step(1.0))?;
+    let view = kit.param_f32(p("view", 0.0, 0.0, 2.0, "0 the stony soil scar's reference view (a three-quarter view from above, corner on), 1 the outcrop at the bank's shoulder close up, 2 low across the bank's foot").step(1.0))?;
     let yaw = kit.param_f32(p("yaw", YAW, -180.0, 180.0, "The camera's heading round the patch (degrees from +z towards +x)"))?;
     let el = kit.param_f32(p("el", EL, 0.0, 89.0, "The reference view's elevation (degrees above the floor)"))?;
     let dist = kit.param_f32(p("dist", DIST, 0.5, 30.0, "The reference view's distance from its aim (m)"))?;
@@ -127,7 +108,6 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     let sun = kit.param_f32(p("sun", SUN, -180.0, 180.0, "The key light's heading off the camera's (degrees; negative: from the left)"))?;
     let sun_el = kit.param_f32(p("sun_el", SUN_EL, 5.0, 89.0, "The key light's elevation (degrees)"))?;
     let soft = kit.param_f32(p("soft", SOFT, 1.0, 25.0, "The key light's size: how soft the shadows are (degrees)"))?;
-    let shadow = kit.param_f32(p("shadow", SHADOW, 0.0, 1.0, "How deep the key light's shadows are (1: black where the key is hidden)"))?;
     let light = kit.param_f32(p("light", LIGHT, 0.1, 8.0, "The key light's strength"))?;
     let fill = kit.param_f32(p("fill", FILL, 0.0, 2.0, "The studio's even fill light"))?;
     let exposure = kit.param_f32(p("exposure", EXPOSURE, 0.05, 4.0, "The picture's exposure"))?;
@@ -136,11 +116,11 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     let floor = kit.param_vec3(ParamDef::color("kit.proc_field.scar_floor", FLOOR).describe("The studio floor's colour"))?;
     let side = kit.param_f32(p("side", l.side, 0.5, 8.0, "The patch's length up the bank (m)"))?;
     let width = kit.param_f32(p("width", l.width, 0.5, 8.0, "The patch's width across the bank (m)"))?;
-    let base = kit.param_f32(p("base", l.base, 0.02, 0.5, "How high the bank's top stands at its toe (m): the front cut side"))?;
-    let rise = kit.param_f32(p("rise", l.rise, 0.0, 3.0, "How much higher the bank's back right corner stands than its toe (m)"))?;
+    let base = kit.param_f32(p("base", l.base, 0.02, 0.5, "How high the bank's top stands at its toe (m): the front and left cut sides"))?;
+    let rise = kit.param_f32(p("rise", l.rise, 0.0, 3.0, "How much higher the bank's shoulder at the right corner stands than its toe (m)"))?;
     let twist = kit.param_f32(p("twist", l.twist, 0.0, 1.0, "The share of the rise the back corner keeps"))?;
-    let rills = kit.param_f32(p("rills", l.rills, 0.0, 0.15, "How deep the deepest gully down the worn track is (m); the rills a third of it"))?;
-    let gap = kit.param_f32(p("gap", l.gap, 0.08, 1.0, "How far apart the gullies run (m)"))?;
+    let rills = kit.param_f32(p("rills", l.rills, 0.0, 0.12, "How deep the rills down the fall line are (m)"))?;
+    let gap = kit.param_f32(p("gap", l.gap, 0.08, 1.5, "How far apart the rills run (m)"))?;
     let rocks = kit.param_f32(p("rocks", l.rocks, 0.0, 30.0, "How many of the medium rocks stick out of the scar").step(1.0))?;
     let sink = kit.param_f32(p("sink", l.sink, 0.0, 0.8, "How deep the rocks are sunk into the bank: a share of each rock's height"))?;
     let stones = kit.param_f32(p("stones", l.stones, 0.0, 2.0, "How many broken fragments lie on the scar (1: the default count)"))?;
@@ -156,7 +136,6 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
         sun,
         sun_el,
         soft,
-        shadow,
         light,
         fill,
         exposure,
@@ -173,7 +152,7 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
         rocks,
         sink,
         stones,
-        lit_for: [f32::NAN; 19],
+        lit_for: [f32::NAN; 18],
         model: None,
     });
     Ok(())
@@ -226,7 +205,7 @@ fn model(world: &mut World, lay: Lay) -> Option<ModelId> {
 
 pub fn draw(world: &mut World) {
     let mut g = *world.res::<ScarScene>();
-    let (view, yaw, el, dist, aim, fov, sun, sun_el, soft, shadow, light, fill, exposure, ao, back, floor, lay) = {
+    let (view, yaw, el, dist, aim, fov, sun, sun_el, soft, light, fill, exposure, ao, back, floor, lay) = {
         let reg = world.res::<ParamRegistry>();
         (
             reg.f32(g.view).round().clamp(0.0, 2.0),
@@ -238,7 +217,6 @@ pub fn draw(world: &mut World) {
             reg.f32(g.sun),
             reg.f32(g.sun_el),
             reg.f32(g.soft),
-            reg.f32(g.shadow),
             reg.f32(g.light),
             reg.f32(g.fill),
             reg.f32(g.exposure),
@@ -259,7 +237,7 @@ pub fn draw(world: &mut World) {
             },
         )
     };
-    let lit = [view, yaw, el, dist, sun, sun_el, soft, light, fill, exposure, back[0], back[1], back[2], aim[0], aim[1], aim[2], fov, ao, shadow];
+    let lit = [view, yaw, el, dist, sun, sun_el, soft, light, fill, exposure, back[0], back[1], back[2], aim[0], aim[1], aim[2], fov, ao];
     if lit != g.lit_for {
         let mut reg = world.res_mut::<ParamRegistry>();
         let _ = evani_procedural::studio::apply(&mut reg);
@@ -267,8 +245,7 @@ pub fn draw(world: &mut World) {
         // A soft key from the camera's upper left, a broad neutral fill.
         let (e, az) = (sun_el.to_radians(), (yaw + sun).to_radians());
         set(&mut reg, "render.light.direction", ParamValue::Vec3([e.cos() * az.sin(), e.sin(), e.cos() * az.cos()]));
-        // A touch less red than white: the loam's paint is warm enough.
-        set(&mut reg, "render.light.color", ParamValue::Color([0.95, 1.0, 1.0]));
+        set(&mut reg, "render.light.color", ParamValue::Color([1.0, 1.0, 1.0]));
         set(&mut reg, "render.light.intensity", ParamValue::F32(light));
         // The fill a little cool, so the soil's shade stays a neutral brown.
         set(&mut reg, "render.ambient", ParamValue::Color([fill * 0.92, fill, fill * 1.12]));
@@ -296,7 +273,6 @@ pub fn draw(world: &mut World) {
         // metre high).
         set(&mut reg, "fx.shadows.distance", ParamValue::F32(5.0));
         set(&mut reg, "fx.shadows.bias", ParamValue::F32(0.0001));
-        set(&mut reg, "fx.shadows.strength", ParamValue::F32(shadow));
         set(&mut reg, "fx.shadows.normal_offset", ParamValue::F32(0.004));
         set(&mut reg, "look.stylizedpbr.pcss_light_deg", ParamValue::F32(soft));
         set(&mut reg, "look.stylizedpbr.pcss_search", ParamValue::F32(24.0));
@@ -319,14 +295,13 @@ pub fn draw(world: &mut World) {
     }
     let [hx, hz] = photoreal::half(&lay);
     let cam = match view as u32 {
-        // The crest's outcrop at the back right: rock stood up out of the
-        // soil, its fragments.
+        // The outcrop at the bank's shoulder: rock sunk in soil.
         1 => {
-            let at = [hx * 0.3, photoreal::top(hx * 0.3, -hz * 0.8, &lay) + 0.1, -hz * 0.8];
-            orbit(yaw + 8.0, 30.0, 2.6, at, 26.0)
+            let at = [hx * 0.4, photoreal::top(hx * 0.4, -hz * 0.6, &lay) + 0.08, -hz * 0.6];
+            orbit(yaw + 8.0, 30.0, 2.4, at, 26.0)
         }
-        // Down the worn track: its gullies and rills, the grit in them.
-        2 => orbit(yaw - 6.0, 22.0, 3.2, [-hx * 0.2, photoreal::top(-hx * 0.2, 0.0, &lay), 0.0], 30.0),
+        // Low across the bank's foot from the front corner.
+        2 => orbit(yaw - 6.0, 16.0, 3.0, [hx * 0.1, photoreal::top(hx * 0.1, hz * 0.3, &lay), hz * 0.3], 30.0),
         _ => orbit(yaw, el, dist, aim, fov),
     };
     if let Some(id) = model(world, lay)
@@ -363,7 +338,7 @@ mod tests {
     fn scar_views_look_at_the_patch() {
         let lay = Lay::default();
         let [hx, hz] = photoreal::half(&lay);
-        for (x, z) in [(hx * 0.3, -hz * 0.8), (-hx * 0.2, 0.0)] {
+        for (x, z) in [(hx * 0.4, -hz * 0.6), (hx * 0.1, hz * 0.3)] {
             let y = photoreal::top(x, z, &lay);
             assert!(y > 0.0 && y < lay.base + lay.rise + 0.2, "{y}");
         }

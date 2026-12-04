@@ -166,6 +166,11 @@ pub fn cmd_commons(root: &Path, args: &[String]) -> Result<(), String> {
             let (o, text) = crate::commons_keep::run(root, rest);
             std::process::exit(crate::commons_outcome::finish(&o, has(rest, "--json"), &text))
         }
+        // This PC's own copy of a block's files, recorded with no round and no approved version.
+        Some("own-copy") => {
+            let (o, text) = crate::commons_own::run(root, rest);
+            std::process::exit(crate::commons_outcome::finish(&o, has(rest, "--json"), &text))
+        }
         // One name per block: resolve an id, or bring the project's record to one name.
         Some("ids") => {
             let (o, text) = crate::commons_fold::run_ids(root, rest);
@@ -175,6 +180,11 @@ pub fn cmd_commons(root: &Path, args: &[String]) -> Result<(), String> {
         Some("status") => {
             let o = crate::commons_outcome::status(root);
             std::process::exit(crate::commons_outcome::finish(&o, has(rest, "--json"), &crate::commons_outcome::status_words(&o)))
+        }
+        // The owner's pinned blocks as a game's hard list (docs/EVANI_COMMONS.md "Pinned recipes").
+        Some("recipe") => {
+            let (o, text) = crate::commons_recipe::run(root, rest);
+            std::process::exit(crate::commons_outcome::finish(&o, has(rest, "--json"), &text))
         }
         // The generator registry (docs/COMMONS_REGISTRY.md): manifests, configure, run, versions, records.
         Some("registry") => crate::commons_registry_cli::cmd(root, rest),
@@ -194,10 +204,12 @@ pub fn cmd_commons(root: &Path, args: &[String]) -> Result<(), String> {
             Ok(())
         }
         _ => Err(format!(
-            "usage:\n{}\n  cargo xtask {}   (one name per block: a material's short library id is an alias of its long catalogue id)\n  cargo xtask {}   (this PC's copy kept as the block's local version when live can't be taken over it; never packed or sent)\n{}\n{}",
+            "usage:\n{}\n  cargo xtask {}\n  cargo xtask {}   (one name per block: a material's short library id is an alias of its long catalogue id)\n  cargo xtask {}   (this PC's copy kept as the block's local version when live can't be taken over it; never packed or sent)\n  cargo xtask {}   (this PC's own copy of a block's own files, recorded with no round and no approved version; never packed or sent)\n{}\n{}",
             usage(),
+            crate::commons_recipe::USAGE,
             crate::commons_fold::MIGRATE_USAGE,
             crate::commons_keep::USAGE,
+            crate::commons_own::USAGE,
             crate::commons_registry_cli::usage(),
             crate::commons_scene::usage()
         )),
@@ -1153,7 +1165,20 @@ pub fn sha_hex(b: &[u8]) -> String {
     d.iter().map(|x| format!("{x:02x}")).collect()
 }
 
+#[cfg(test)]
+thread_local! {
+    /// The git processes this thread started (tests count them: `commons status`
+    /// must not start one per recorded block, see [`MainLine`]).
+    pub(crate) static GIT_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+fn counted() {
+    #[cfg(test)]
+    GIT_CALLS.with(|c| c.set(c.get() + 1));
+}
+
 fn git(root: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
+    counted();
     let out = Command::new("git")
         .arg("-C")
         .arg(root)
@@ -2120,6 +2145,7 @@ fn has_render_app(root: &Path, render_app: &str, base: &str) -> Option<bool> {
 
 /// Whether `a` is an ancestor of (or is) `b`: None when git can't tell.
 pub(crate) fn is_ancestor(root: &Path, a: &str, b: &str) -> Option<bool> {
+    counted();
     let st = Command::new("git")
         .arg("-C")
         .arg(root)
@@ -2199,6 +2225,107 @@ pub(crate) fn first_true(
         }
     }
     Ok((lo < line.len()).then_some(lo))
+}
+
+/// A main branch's first-parent line and, for every commit it reaches, the
+/// first line commit that holds it: "which main commit holds this round" from
+/// one `git rev-list --parents` read, with no git process per round.
+///
+/// Why (2026-12-03): `commons status` found each recorded round's holder by a
+/// binary search of `git merge-base --is-ancestor` calls, about 11 per block on
+/// a 1,074-commit line: ~600 git processes, ~12 minutes on a busy Windows PC
+/// (each start costs 1-5 s there) for ~10 s of CPU. The answers are the same:
+/// a commit is held by `line[i]` exactly when it is reachable from it, and the
+/// first such `i` is what the binary search found.
+pub(crate) struct MainLine {
+    /// The first-parent line, oldest first (`git rev-list --first-parent --reverse <tip>`).
+    pub line: Vec<String>,
+    /// Commit -> index in `line` of the first line commit it is reachable from.
+    /// `None` when the history couldn't be read whole: [`MainLine::holder`]
+    /// then asks git per commit, as before.
+    first: Option<std::collections::HashMap<String, usize>>,
+}
+
+impl MainLine {
+    /// The line ending at `tip` (a full commit id, `git rev-parse` output).
+    pub(crate) fn read(root: &Path, tip: &str) -> MainLine {
+        match git_s(root, &["rev-list", "--parents", tip]) {
+            Ok(t) => Self::from_parents(&t, tip),
+            Err(_) => Self::by_git(root, tip),
+        }
+    }
+
+    /// The old way: the line from git, every holder asked of git.
+    fn by_git(root: &Path, tip: &str) -> MainLine {
+        let line = git_s(root, &["rev-list", "--first-parent", "--reverse", tip])
+            .map(|t| t.lines().map(str::to_string).collect())
+            .unwrap_or_default();
+        MainLine { line, first: None }
+    }
+
+    /// From `git rev-list --parents <tip>` output: one line per commit, the
+    /// commit then its parents (the first parent first).
+    pub(crate) fn from_parents(text: &str, tip: &str) -> MainLine {
+        let mut parents: std::collections::HashMap<&str, Vec<&str>> =
+            std::collections::HashMap::new();
+        for l in text.lines() {
+            let mut it = l.split_whitespace();
+            if let Some(c) = it.next() {
+                parents.insert(c, it.collect());
+            }
+        }
+        if !parents.contains_key(tip) {
+            return MainLine {
+                line: Vec::new(),
+                first: Some(Default::default()),
+            };
+        }
+        let mut line = Vec::new();
+        let mut at = Some(tip);
+        while let Some(c) = at {
+            line.push(c.to_string());
+            at = parents.get(c).and_then(|p| p.first().copied());
+        }
+        line.reverse();
+        // Walk from each line commit, oldest first; a commit already met is
+        // reachable from an older line commit, and so are all its parents.
+        let mut first = std::collections::HashMap::with_capacity(parents.len());
+        for (i, c) in line.iter().enumerate() {
+            let mut stack = vec![c.as_str()];
+            while let Some(x) = stack.pop() {
+                if first.contains_key(x) {
+                    continue;
+                }
+                first.insert(x.to_string(), i);
+                if let Some(ps) = parents.get(x) {
+                    stack.extend(ps.iter().copied());
+                }
+            }
+        }
+        MainLine {
+            line,
+            first: Some(first),
+        }
+    }
+
+    /// The first line commit that holds `commit` (`commit` is an ancestor of
+    /// it, or it), or `None` when no line commit does. A full commit id is
+    /// looked up; anything else (a short id, a ref name) is asked of git.
+    pub(crate) fn holder(&self, root: &Path, commit: &str) -> Option<String> {
+        let full = matches!(commit.len(), 40 | 64) && commit.bytes().all(|b| b.is_ascii_hexdigit());
+        match &self.first {
+            Some(first) if full => first
+                .get(&commit.to_ascii_lowercase())
+                .map(|&i| self.line[i].clone()),
+            _ => {
+                let test = |c: &str| is_ancestor(root, commit, c).ok_or_else(|| "git".to_string());
+                first_true(&self.line, 0, &test)
+                    .ok()
+                    .flatten()
+                    .map(|i| self.line[i].clone())
+            }
+        }
+    }
 }
 
 pub fn fold_point(root: &Path, commit: &str, onto: &str) -> Result<FoldPoint, String> {

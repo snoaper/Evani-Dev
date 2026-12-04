@@ -470,6 +470,149 @@
    ]
   },
   {
+   "name": "a weather scene wets its own ground and lies in another scene",
+   "rule": "",
+   "patch": [
+    {
+     "doc": "library",
+     "op": "set",
+     "path": "/categories/3/assets/-",
+     "value": {
+      "id": "rain",
+      "name": "Rain"
+     }
+    },
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/landscapes/sky-rain",
+     "value": {
+      "evidence": "framing",
+      "source": "test",
+      "setting": "outdoor"
+     }
+    },
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/sky-rain",
+     "value": [
+      {
+       "block": "material:ground.soil",
+       "why": "the ground the rain wets",
+       "kind": "layer",
+       "params": {
+        "mask": [
+         {
+          "by": "slope",
+          "max": 20
+         }
+        ],
+        "blend": 1,
+        "falloff": 0.1
+       }
+      },
+      {
+       "block": "sky-dome",
+       "why": "the sky",
+       "kind": "base",
+       "params": {
+        "join": "part"
+       }
+      },
+      {
+       "block": "sky-fog",
+       "why": "the fog",
+       "kind": "base",
+       "params": {
+        "join": "part"
+       }
+      }
+     ]
+    },
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/terrain-meadow-land/-",
+     "value": {
+      "block": "sky-rain",
+      "why": "rain falling over the meadow",
+      "kind": "base",
+      "params": {
+       "join": "part"
+      }
+     }
+    }
+   ],
+   "expect": []
+  },
+  {
+   "name": "a weather block that is not a scene can't hold ground",
+   "rule": "R2",
+   "patch": [
+    {
+     "doc": "library",
+     "op": "set",
+     "path": "/categories/3/assets/-",
+     "value": {
+      "id": "rain",
+      "name": "Rain",
+      "staging": "isolated"
+     }
+    },
+    {
+     "doc": "ref_classes",
+     "op": "set",
+     "path": "/assets/sky-rain",
+     "value": {
+      "staged": {
+       "show": "rain over plain grey blocks",
+       "focus": "the rain only",
+       "subject": "the rain"
+      }
+     }
+    },
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/sky-rain",
+     "value": [
+      {
+       "block": "material:ground.soil",
+       "why": "the ground the rain wets",
+       "kind": "layer",
+       "params": {
+        "mask": [
+         {
+          "by": "slope",
+          "max": 20
+         }
+        ],
+        "blend": 1,
+        "falloff": 0.1
+       }
+      }
+     ]
+    },
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/terrain-meadow-land/-",
+     "value": {
+      "block": "sky-rain",
+      "why": "rain falling over the meadow",
+      "kind": "base",
+      "params": {
+       "join": "part"
+      }
+     }
+    }
+   ],
+   "expect": [
+    "R2 Soil, dark loam (material:ground.soil) -> Rain (sky-rain): a sky block is made of sky blocks only (no ground, plants or rock in the sky)"
+   ]
+  },
+  {
    "name": "a scene scattered inside a scene",
    "rule": "R2",
    "patch": [
@@ -1026,6 +1169,21 @@
    ]
   },
   {
+   "name": "a single block made a scene",
+   "rule": "R9",
+   "patch": [
+    {
+     "doc": "library",
+     "op": "set",
+     "path": "/categories/0/assets/1/single_block",
+     "value": "one subject: a hole in the hill"
+    }
+   ],
+   "expect": [
+    "R9 Cave (terrain-cave): it is marked a single block (single_block in library.json), so it can't be a scene: take the mark off, or take it out of landscapes"
+   ]
+  },
+  {
    "name": "a block inside a scene shown as a landscape",
    "rule": "R9",
    "patch": [
@@ -1196,6 +1354,118 @@
    "expect": [
     "R11 Bog (planned:bog): can never be built: it has no parts and no catalogue entry of its own (a placeholder for an asset to be made later). Add the asset to the library and link that, or list the parts it is laid from",
     "R4 Bog (planned:bog): a mix has two or more parts (with one part, link that part itself)"
+   ]
+  },
+  {
+   "name": "a new block from a scene's picture, not started, can be built once its column starts",
+   "rule": "",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/new_blocks",
+     "value": {
+      "cypress-trees": {
+       "name": "Cypress trees",
+       "category": "vegetation",
+       "kind": "object",
+       "note": "tall narrow dark trees in the picture"
+      }
+     }
+    },
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/terrain-meadow-land/-",
+     "value": {
+      "block": "new:cypress-trees",
+      "why": "cypresses along the meadow",
+      "kind": "scatter",
+      "params": {
+       "density": 0.1,
+       "scale": [
+        0.8,
+        1.2
+       ],
+       "lod": 60,
+       "impostor": 0
+      }
+     }
+    }
+   ],
+   "expect": []
+  },
+  {
+   "name": "a new material block can be a surface",
+   "rule": "",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/new_blocks",
+     "value": {
+      "tactile-paving": {
+       "name": "Tactile paving",
+       "category": "land",
+       "kind": "material",
+       "note": "raised-dot paving"
+      }
+     }
+    },
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/terrain-meadow-land/-",
+     "value": {
+      "block": "new:tactile-paving",
+      "why": "paving at the meadow's gate",
+      "kind": "base",
+      "params": {
+       "join": "surface"
+      }
+     }
+    }
+   ],
+   "expect": []
+  },
+  {
+   "name": "a new block with no category can never be built",
+   "rule": "R11",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/new_blocks",
+     "value": {
+      "cypress-trees": {
+       "name": "Cypress trees",
+       "kind": "object",
+       "note": "tall narrow dark trees"
+      }
+     }
+    },
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/terrain-meadow-land/-",
+     "value": {
+      "block": "new:cypress-trees",
+      "why": "cypresses along the meadow",
+      "kind": "scatter",
+      "params": {
+       "density": 0.1,
+       "scale": [
+        0.8,
+        1.2
+       ],
+       "lod": 60,
+       "impostor": 0
+      }
+     }
+    }
+   ],
+   "expect": [
+    "R11 Cypress trees (new:cypress-trees): can never be built: it is not a new block with a name, a library category and a kind (object or material) in blocks.json new_blocks, so no column, reference prompt or picture can be made for it"
    ]
   },
   {

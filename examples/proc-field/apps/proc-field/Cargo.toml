@@ -183,6 +183,7 @@ loam = [
     "pebbles",
     "evani-procedural-lib/material-soil-dark-loam",
     "evani-kit-proc-field/loam",
+    "evani-fx/outline",
     "evani-fx/vignette",
     "evani-material-recipes/recipe-ground",
 ]
@@ -267,6 +268,20 @@ hedgerow = [
     "evani-material-recipes/cond-growth",
     "evani-material-recipes/cutout",
 ]
+# The concrete road's scene (Evani.commons column 150, 2026-12-01, Gothic
+# Hand-Drawn): the library's concrete road from a standing player's eye on
+# it, as its reference, in the pebbles' scene slot (it turns the pebbles'
+# scene on for its modules), with ink outlines on its edges. Dev only, as
+# `wall`.
+croad = [
+    "pebbles",
+    "evani-procedural-lib/roads-concrete-roads",
+    "evani-kit-proc-field/croad",
+    "evani-fx/outline",
+    "evani-material-recipes/recipe-plaster",
+    "evani-material-recipes/recipe-foliage",
+    "evani-material-recipes/cond-wet",
+]
 # The pine needles' scene (Evani.commons column 108, 2026-11-25): the
 # library's cut pine twig under its reference picture's camera and light,
 # in the pebbles' scene slot (it turns the pebbles' scene on for its modules
@@ -291,6 +306,261 @@ barkoak = [
     "evani-kit-proc-field/barkoak",
     "evani-fx/vignette",
     "evani-material-recipes/recipe-bark",
+]
+# The beach sand's scene (Evani.commons column 151, 2026-12-01): the
+# library's tipped heap of beach sand under its reference picture's camera
+# and light, in the pebbles' scene slot (it turns the pebbles' scene on for
+# its modules and floor pass), with the ground recipe. Dev only, as `wall`.
+sandbeach = [
+    "pebbles",
+    "evani-procedural-lib/material-sand-beach",
+    "evani-kit-proc-field/sandbeach",
+    "evani-fx/vignette",
+    "evani-material-recipes/recipe-ground",
+]
+# The steel rail's scene (Evani.commons column 156, 2026-12-01, Gothic
+# Hand-Drawn): the library's length of Gothic steel rail under its
+# reference picture's camera and light, in the pebbles' scene slot (it
+# turns the pebbles' scene on for its modules and floor pass), with the
+# metal recipe and ink outlines on its edges. Dev only, as `wall`.
+steelrail = [
+    "pebbles",
+    "evani-procedural-lib/material-steel-rail",
+    "evani-kit-proc-field/steelrail",
+    "evani-fx/outline",
+    "evani-fx/vignette",
+    "evani-material-recipes/recipe-metal",
+]
+# The drainage grate's scene (Evani.commons column 167, 2026-12-01, Gothic
+# Hand-Drawn): the library's drainage grate under its reference picture's
+# camera and light, in the pebbles' scene slot (it turns the pebbles' scene
+# on for its modules), with ink outlines on its edges. Dev only, as `wall`.
+dgrate = [
+    "pebbles",
+    "evani-procedural-lib/city-drainage-grates",
+    "evani-kit-proc-field/dgrate",
+    "evani-fx/outline",
+    "evani-material-recipes/recipe-plaster",
+]
+# The electricity poles' scene (Evani.commons column 161, 2026-12-01, Gothic
+# Hand-Drawn): the library's two Gothic electricity poles and their wires
+# under their reference picture's camera and light on the grey studio set,
+# in the pebbles' scene slot (it turns the pebbles' scene on for its
+# modules and floor pass), with the cast-concrete recipe for their stone
+# and ink outlines on their edges. Dev only, as `wall`.
+epoles = [
+    "pebbles",
+    "evani-procedural-lib/city-electricity-poles",
+    "evani-kit-proc-field/epoles",
+    "evani-fx/outline",
+    "evani-fx/vignette",
+    "evani-material-recipes/recipe-plaster",
+]
+# The bicycle's scene (Evani.commons column 163, 2026-12-01, Gothic
+# Hand-Drawn): the library's Gothic bicycle under its reference picture's
+# camera and light, in the pebbles' scene slot (it turns the pebbles' scene
+# on for its modules and floor pass), with ink outlines on its edges, the
+# plaster recipe for its iron, rubber and leather and the glow recipe for
+# its lights. Dev only, as `wall`.
+bicycle = [
+    "pebbles",
+    "evani-procedural-lib/vehicles-bicycles",
+    "evani-kit-proc-field/bicycle",
+    "evani-fx/outline",
+    "evani-fx/vignette",
+    "evani-material-recipes/recipe-plaster",
+    "evani-material-recipes/recipe-glow",
+]
+# The Gothic oak leaves' scene (Evani.commons column 207, 2026-12-03, Gothic
+# Hand-Drawn): the library's cut sprig of oak leaves drawn in ink, hung
+# before a plain grey ground under its reference picture's camera and light,
+# in the pebbles' scene slot (it turns the pebbles' scene on for its modules),
+# with ink outlines on its edges and the foliage, bark and wood recipes.
+# Dev only, as `wall`.
+gleafoak = [
+    "pebbles",
+    "evani-procedural-lib/material-leaves-oak",
+    "evani-kit-proc-field/gleafoak",
+    "evani-fx/outline",
+    "evani-fx/vignette",
+    "evani-material-recipes/recipe-foliage",
+    "evani-material-recipes/recipe-bark",
+    "evani-material-recipes/recipe-wood",
+]
+# The Gothic columns' scene (Evani.commons column 197, 2026-12-03, Gothic
+# Hand-Drawn): the library's row of three Gothic clustered columns under
+# their reference picture's camera and light, in the pebbles' scene slot (it
+# turns the pebbles' scene on for its modules and floor pass), with ink
+# outlines on its edges, the plaster recipe for its stone and the glow
+# recipe for its glass. Dev only.
+gcolumns = [
+    "pebbles",
+    "evani-procedural-lib/architecture-columns",
+    "evani-kit-proc-field/gcolumns",
+    "evani-fx/outline",
+    "evani-fx/vignette",
+    "evani-material-recipes/recipe-plaster",
+    "evani-material-recipes/recipe-glow",
+]
+# The Gothic wall's scene (Evani.commons column 175, 2026-12-02, Gothic
+# Hand-Drawn): the library's run of Gothic wall between two corner
+# buttresses under its reference picture's camera and light, in the
+# pebbles' scene slot (it turns the pebbles' scene on for its modules and
+# floor pass), with ink outlines on its edges, the plaster recipe for its
+# stone and the glow recipe for its glass. Dev only, as `wall`.
+gwall = [
+    "pebbles",
+    "evani-procedural-lib/architecture-walls",
+    "evani-kit-proc-field/gwall",
+    "evani-fx/outline",
+    "evani-fx/vignette",
+    "evani-material-recipes/recipe-plaster",
+    "evani-material-recipes/recipe-glow",
+]
+# The Gothic castle's scene (Evani.commons column 199, 2026-12-03, Gothic
+# Hand-Drawn): the library's Gothic castle under its reference picture's
+# camera and light, in the pebbles' scene slot (it turns the pebbles' scene
+# on for its modules and floor pass), with ink outlines on its edges, the
+# plaster recipe for its stone and slate and the glow recipe for its
+# windows. Dev only, as `wall`.
+gcastle = [
+    "pebbles",
+    "evani-procedural-lib/buildings-castles",
+    "evani-kit-proc-field/gcastle",
+    "evani-fx/outline",
+    "evani-fx/vignette",
+    "evani-material-recipes/recipe-plaster",
+    "evani-material-recipes/recipe-glow",
+]
+# The Gothic boulders' scene (Evani.commons column 194, 2026-12-03, Gothic
+# Hand-Drawn): the library's heap of large boulders under its reference
+# picture's camera and light, in the pebbles' scene slot (it turns the
+# pebbles' scene on for its modules and floor pass), with ink outlines on
+# its edges and the plaster recipe for its stone. Dev only, as `gwall`.
+gboulders = [
+    "pebbles",
+    "evani-procedural-lib/rocks-large-boulders",
+    "evani-kit-proc-field/gboulders",
+    "evani-fx/outline",
+    "evani-fx/vignette",
+    "evani-material-recipes/recipe-plaster",
+]
+# The bollards' scene (Evani.commons column 166, 2026-12-01, Gothic
+# Hand-Drawn): the library's three Gothic bollards under their reference
+# picture's camera and light, in the pebbles' scene slot (it turns the
+# pebbles' scene on for its modules and floor pass), with ink outlines on
+# their edges, the plaster recipe for their stone, iron and slate and the
+# glow recipe for their jewels. Dev only, as `wall`.
+bollards = [
+    "pebbles",
+    "evani-procedural-lib/city-bollards",
+    "evani-kit-proc-field/bollards",
+    "evani-fx/outline",
+    "evani-fx/vignette",
+    "evani-material-recipes/recipe-plaster",
+    "evani-material-recipes/recipe-glow",
+]
+# The cracked asphalt's scene (Evani.commons column 164, 2026-12-01, Gothic
+# Hand-Drawn): the library's slab of cracked asphalt under its reference
+# picture's camera and light, in the pebbles' scene slot (it turns the
+# pebbles' scene on for its modules and floor pass), with the ground recipe
+# and ink outlines on its edges. Dev only, as `wall`.
+asphaltcracked = [
+    "pebbles",
+    "evani-procedural-lib/material-asphalt-cracked",
+    "evani-kit-proc-field/asphaltcracked",
+    "evani-fx/outline",
+    "evani-fx/vignette",
+    "evani-material-recipes/recipe-ground",
+]
+# The flower bed's scene (Evani.commons column 172, 2026-12-02, Gothic
+# Hand-Drawn): the library's flower bed under its reference picture's camera
+# and light, in the pebbles' scene slot (it turns the pebbles' scene on for
+# its modules and floor pass), with ink outlines on its edges, a bloom round
+# its glowing bells, the plaster recipe for its stone, soil and leaves and
+# the glow recipe for its bells. Dev only, as `wall`.
+flowerbed = [
+    "pebbles",
+    "evani-procedural-lib/vegetation-flower-beds",
+    "evani-kit-proc-field/flowerbed",
+    "evani-fx/outline",
+    "evani-fx/vignette",
+    "evani-fx/bloom",
+    "evani-material-recipes/recipe-plaster",
+    "evani-material-recipes/recipe-glow",
+]
+# The Gothic smooth concrete's scene (Evani.commons column 190, 2026-12-03,
+# Gothic Hand-Drawn): the library's block of smooth concrete with its
+# pointed niche under its reference picture's camera and light, in the
+# pebbles' scene slot (it turns the pebbles' scene on for its modules and
+# floor pass), with the plaster recipe's cast concrete and ink outlines on
+# its edges. Dev only, as `wall`.
+concretesmoothg = [
+    "pebbles",
+    "evani-procedural-lib/material-concrete-smooth",
+    "evani-kit-proc-field/concretesmoothg",
+    "evani-fx/outline",
+    "evani-fx/vignette",
+    "evani-material-recipes/recipe-plaster",
+]
+# The flagstone paving's scene (Evani.commons column 187, 2026-12-02,
+# Gothic Hand-Drawn): the library's square of flagstone paving under its
+# reference picture's camera and light, in the pebbles' scene slot (it turns
+# the pebbles' scene on for its modules and floor pass), with the masonry
+# recipe and ink outlines on its edges. Dev only, as `wall`.
+flagstonepaving = [
+    "pebbles",
+    "evani-procedural-lib/material-flagstone-paving",
+    "evani-kit-proc-field/flagstonepaving",
+    "evani-fx/outline",
+    "evani-fx/vignette",
+    "evani-material-recipes/recipe-masonry",
+]
+# The vines' scene (Evani.commons column 173, 2026-12-02, Gothic
+# Hand-Drawn): the library's old ivy under its reference picture's camera
+# and light, in the pebbles' scene slot (it turns the pebbles' scene on for
+# its modules and floor pass), with ink outlines on its edges, the plaster
+# recipe for its stems and leaves and the glow recipe for its bluebells.
+# Dev only, as `wall`.
+vines = [
+    "pebbles",
+    "evani-procedural-lib/vegetation-vines",
+    "evani-kit-proc-field/vines",
+    "evani-fx/outline",
+    "evani-fx/vignette",
+    "evani-material-recipes/recipe-plaster",
+    "evani-material-recipes/recipe-glow",
+]
+# The bushes' scene (Evani.commons column 193, 2026-12-03, Gothic
+# Hand-Drawn): the library's patch of undergrowth under its reference
+# picture's camera and light, in the pebbles' scene slot (as `vines`), with
+# ink outlines on its edges, the plaster recipe for its canes, leaves,
+# ground and stones and the glow recipe for its bluebells. Dev only.
+bushes = [
+    "pebbles",
+    "evani-procedural-lib/vegetation-bushes",
+    "evani-kit-proc-field/bushes",
+    "evani-fx/outline",
+    "evani-fx/vignette",
+    "evani-material-recipes/recipe-plaster",
+    "evani-material-recipes/recipe-glow",
+]
+# The Gothic moss patch's scene (Evani.commons column 210, 2026-12-03,
+# Gothic Hand-Drawn): the library's moss patches drawn in art style WK16
+# under their reference picture's camera and light, in the pebbles' scene
+# slot (it turns the pebbles' scene on for its modules and floor pass), with
+# ink outlines on their edges, a soft bloom round the glowing bells and
+# berries, the plaster recipe for the earth, stone, moss and leaves and the
+# glow recipe for the bells. Dev only, as `wall`.
+mossg = [
+    "pebbles",
+    "evani-procedural-lib/vegetation-moss-patches",
+    "evani-kit-proc-field/mossg",
+    "evani-fx/outline",
+    "evani-fx/vignette",
+    "evani-fx/bloom",
+    "evani-material-recipes/recipe-plaster",
+    "evani-material-recipes/recipe-glow",
 ]
 # The volumetric clouds' scene (the Asset Studio clouds session,
 # 2026-11-06): the library's cumulus, drawn by its own ray-marched volume
@@ -372,6 +642,17 @@ townhouse = [
     "office", "evani-procedural-lib/buildings-townhouses", "evani-kit-proc-field/townhouse",
     "evani-material-recipes/recipe-masonry", "evani-material-recipes/recipe-paint", "evani-material-recipes/recipe-cloth", "evani-material-recipes/recipe-wood",
 ]
+# The Gothic townhouses' scene (Evani.commons column 159, 2026-12-01,
+# Gothic Hand-Drawn): the library's townhouses generated in art style WK16
+# (a short row of timber-gabled and stone houses as an ink-and-wash
+# drawing) under its reference picture's camera and light, in the photoreal
+# townhouses' slot (its modules, its floor pass), with ink outlines on its
+# edges. Dev only, as `wall`.
+gtown = [
+    "townhouse",
+    "evani-kit-proc-field/gtown",
+    "evani-fx/outline",
+]
 # The apartment building's scene (the Asset Studio apartment buildings
 # session, column 81, 2026-11-22): the library's apartment block under its
 # reference picture's camera and light, in the office building's slot (its
@@ -385,6 +666,38 @@ apartment = [
     "evani-material-recipes/recipe-paint",
     "evani-material-recipes/recipe-cloth",
     "evani-material-recipes/recipe-wood",
+]
+# The Gothic apartment building's scene (Evani.commons column 170,
+# 2026-12-01, Gothic Hand-Drawn): the library's apartment building under its
+# reference picture's camera and light, in the office building's slot (its
+# modules, its floor pass, the glow recipe for its glass and lanterns), with
+# ink outlines on its edges. Dev only, as `wall`.
+gapart = [
+    "office",
+    "evani-procedural-lib/buildings-apartment-buildings",
+    "evani-kit-proc-field/gapart",
+    "evani-fx/outline",
+]
+# The Gothic shop's scene (Evani.commons column 160, 2026-12-01, Gothic
+# Hand-Drawn): the library's shop under its reference picture's camera and
+# light, in the office building's slot (its modules, its floor pass, the
+# glow recipe for its glass and lanterns), with ink outlines on its edges.
+# Dev only, as `wall`.
+shopgothic = [
+    "office",
+    "evani-procedural-lib/buildings-shops",
+    "evani-kit-proc-field/shopgothic",
+    "evani-fx/outline",
+]
+# The Gothic balcony's scene (Evani.commons column 171, 2026-12-02, Gothic
+# Hand-Drawn): the library's balcony under its reference picture's camera and
+# light, in the office building's slot (its modules, its floor pass, the glow
+# recipe for its glass), with ink outlines on its edges. Dev only, as `wall`.
+gbalcony = [
+    "office",
+    "evani-procedural-lib/architecture-balconies",
+    "evani-kit-proc-field/gbalcony",
+    "evani-fx/outline",
 ]
 # The NPC body variations' scene (the Asset Studio full NPC body variations
 # session, column 22, 2026-11-07): the library's line-up of people under its
@@ -478,6 +791,16 @@ sgrass = [
     "evani-procedural-lib/vegetation-short-grass",
     "evani-kit-proc-field/sgrass",
 ]
+# The long grass's scene (Evani.commons column 152, 2026-12-01): the
+# library's long grass (evani-grass's meadow kind) as an uncut summer meadow
+# shown alone, from a standing player's eye looking down at the field ahead
+# under a mid-morning sun, in the rolling hills scene's slot (as `sgrass`).
+# Dev only, as `wall`.
+lgrass = [
+    "hills",
+    "evani-procedural-lib/vegetation-long-grass",
+    "evani-kit-proc-field/lgrass",
+]
 # Turf's scene (Evani.commons column 87, Turf in the Voxel style, a mix laid
 # as an assembly of its finished parts): the library's turf, the voxel short
 # grass over the voxel dark loam, a square patch of it on a grey studio set
@@ -499,6 +822,17 @@ turf-photoreal = [
     "sgrass",
     "evani-procedural-lib/mix-turf",
     "evani-kit-proc-field/turf-photoreal",
+]
+# The alpine meadow's scene (Evani.commons column 155, a mix laid as an
+# assembly of its finished parts): the library's alpine meadow, the short
+# grass's pasture with the shrubs and the moss patches on one slab of
+# mountain meadow, a square patch of it on a grey studio set from a
+# three-quarter view above, in the short grass scene's slot (as `sgrass`).
+# Dev only, as `wall`; a turf scene on too wins.
+ameadow = [
+    "sgrass",
+    "evani-procedural-lib/mix-alpine-meadow",
+    "evani-kit-proc-field/ameadow",
 ]
 # The flat terrain's scene (Asset Studio column 80, 2026-11-22): the library's
 # flat terrain as an open plain running level to a straight horizon, from a
@@ -537,6 +871,19 @@ skydome = [
 # photoreal recipe, a golden hour seen from a standing player's eye over dark
 # fields and a far tree line, in the sky dome scene's slot. Dev only.
 sunmoon = ["skydome", "evani-procedural-lib/sky-sun-and-moon-discs", "evani-kit-proc-field/sunmoon"]
+# The sky dome in the Gothic Hand-Drawn style (Evani.commons column 179,
+# 2026-12-03): the library's sky dome with its Gothic recipe, built from its
+# two linked Gothic blocks (the sun and moon discs, the dome's `sky-discs`
+# part; the volumetric-looking clouds, drawn by the procedural module's
+# cloud pass), over a bare dark ground strip, in the sky dome scene's slot.
+# Dev only.
+gskydome = [
+    "skydome",
+    "evani-procedural-lib/sky-sun-and-moon-discs",
+    "evani-procedural-lib/sky-volumetric-looking-clouds",
+    "evani-kit-proc-field/gskydome",
+    "evani-render/camera-range",
+]
 live = ["dep:evani-live", "evani-render/hooks", "evani-render/capture", "evani-procedural-lib?/capture"]
 # Models (needed by the material library; off unless evani.toml lists one).
 models = ["dep:evani-gltf", "evani-core/texture-budget", "evani-render/models", "evani-live?/models"]

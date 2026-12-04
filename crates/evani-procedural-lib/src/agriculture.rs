@@ -48,6 +48,31 @@ pub fn register(_r: &mut Registry) {
         m
     }
 
+    // Not started: found in a scene's picture (catalog/procedural/scene_elements.json). The smallest
+    // honest starting shape; its own Evani.commons column designs it.
+    // Plant stakes (`agriculture-plant-stakes`): square wooden stakes in a row along x, each with a tie
+    // and a leafy stem climbing beside it.
+    basic!(_r, "agriculture-plant-stakes", "agriculture", "plant-stakes", "Plant stakes", "ground",
+        [P::num("count", 5.0, 2.0, 12.0).step(1.0).describe("Stakes in the row"), P::num("height", 1.4, 0.6, 2.5).unit("m").describe("Stake height (m)"), P::num("spacing", 0.6, 0.3, 1.2).unit("m").describe("Spacing (m)"), P::color("color", [0.5, 0.36, 0.2]).describe("Wood colour"), P::color("plant", [0.14, 0.3, 0.08]).describe("Plant colour")],
+        |v: &Values, s: u32| {
+            use evani_procedural::build as b;
+            let (n, h, gap) = (v.f("count").round().max(1.0) as u32, v.f("height"), v.f("spacing"));
+            let (mut wood, mut plant) = (geo::Mesh::default(), geo::Mesh::default());
+            let leaf = sh::leaf(0.09, 0.05);
+            for i in 0..n {
+                let x = (i as f32 - (n - 1) as f32 * 0.5) * gap;
+                geo::merge(&mut wood, &b::bar([x, 0.0, 0.0], [x, h, 0.0], 0.03, 0.03));
+                geo::merge(&mut wood, &b::cbox([0.05, 0.02, 0.05], [x, h * 0.6, 0.0]));
+                let top = h * sh::range(s, i, 1, 0.6, 0.85);
+                geo::merge(&mut plant, &b::rod([x + 0.04, 0.0, 0.0], [x + 0.025, top, 0.0], 0.006, 5));
+                for k in 0..(top / 0.12) as u32 {
+                    let y = 0.1 + k as f32 * 0.12;
+                    geo::merge(&mut plant, &sh::place(&leaf, 1.0, if k % 2 == 0 { 0.4 } else { 2.7 }, -0.3, [x + 0.03, y, 0.0]));
+                }
+            }
+            Output::Parts(vec![Part::new(wood, v.color("color")), Part::new(plant, v.color("plant"))])
+        });
+
     basic!(_r, "agriculture-crop-rows", "agriculture", "crop-rows", "Crop rows", "ground",
         [P::num("length", 8.0, 1.0, 60.0).unit("m").describe("Row length (m)"), P::num("rows", 6.0, 1.0, 30.0).step(1.0).describe("Rows"), P::color("color", LEAF).describe("Crop colour"), P::color("soil", SOIL).describe("Soil colour")],
         |v: &Values, s: u32| {

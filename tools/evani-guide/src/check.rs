@@ -383,6 +383,14 @@ fn check_game(root: &Path, g: &Game, cat: &Catalog, trust: &evani_lookguard::ver
     check_geocheck(g, &kit_dir, &m, cat, sources, out);
     check_card(g, sources, out);
     check_look_guard(root, app, &m, trust, out);
+    // A pinned recipe and its lock (docs/EVANI_COMMONS.md "Pinned recipes"): only a game that has either.
+    let lock_dir = crate::recipe::lock_dir(dir, &g.home, g.is_outside());
+    if crate::recipe::active(&lock_dir) {
+        let rg = crate::recipe::Game { root, lock_dir: &lock_dir, shown, arg, procedural: m.procedural.as_deref(), families: &m.materials.recipes, kit_cargo: &kit_cargo };
+        for f in crate::recipe::check(&rg) {
+            out.push(Issue::new(if f.error { Severity::Error } else if f.warn { Severity::Warn } else { Severity::Note }, "recipe", a, format!("{} ({})", f.what, f.code), f.fix, crate::recipe::DOC));
+        }
+    }
     if full {
         check_full(root, g, &m, &cargo, &kit_dir, out);
     }

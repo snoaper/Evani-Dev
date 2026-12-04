@@ -290,8 +290,12 @@ pub fn submission_checked(root: &Path, dir: &Path, list: &[Trusted]) -> Result<V
         let block = format!("{}@{}", m["asset"]["key"].as_str().unwrap_or("?"), m["asset"]["style"].as_str().unwrap_or("?"));
         let version: String = m["content_hash"].as_str().unwrap_or("").trim_start_matches("sha256:").chars().take(12).collect();
         let kept = if m["kept_local"] == json!(true) { Some(crate::commons_keep::refusal(&block, &json!({ "version": version, "reason": "the package says it is a kept copy" }))) } else { crate::commons_keep::is_kept(root, &block, &version) };
+        // An own-copy version (`commons own-copy`) is never sent either: a package that says so,
+        // or one whose version is a recorded own-copy row's.
+        let says_own = m["own_copy"] == json!(true) || [&m["source"], &m["version"]["source"]].iter().any(|s| s.as_str() == Some(crate::commons_own::SOURCE));
+        let kept = kept.or_else(|| if says_own { Some(crate::commons_own::refusal(&block, &version)) } else { crate::commons_own::is_own(root, &block, &version) });
         if let Some(no) = kept {
-            return Err(format!("commons submission refused: {}. Nothing is uploaded", no.words().unwrap_or("a kept-local version is never sent")));
+            return Err(format!("commons submission refused: {}. Nothing is uploaded", no.words().unwrap_or("a kept-local or own-copy version is never sent")));
         }
     }
     let mut rec = submission_of(dir, list).map_err(|e| {

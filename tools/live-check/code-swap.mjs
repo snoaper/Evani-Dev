@@ -26,6 +26,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { waitDevToolsUrl } from './devtools-port.mjs';
+import { CdpSocket } from './cdp-socket.mjs';
 
 const args = {};
 for (let i = 2; i < process.argv.length; i++) if (process.argv[i].startsWith('--')) args[process.argv[i].slice(2)] = process.argv[++i];
@@ -104,7 +105,7 @@ process.on('exit', closeChrome);
 
 let wsUrl = await waitDevToolsUrl(profile);
 if (!wsUrl) { console.error('Chrome did not start'); process.exit(2); }
-const ws = new WebSocket(wsUrl);
+const ws = new CdpSocket(wsUrl);
 await new Promise((r) => ws.addEventListener('open', r, { once: true }));
 const cdp = new Cdp(ws);
 const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });

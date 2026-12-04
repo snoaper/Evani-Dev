@@ -85,11 +85,21 @@ pub fn recipe(block: &str, style: &str) -> Option<Vec<(String, ParamValue)>> {
     let _ = style;
     match block {
         #[cfg(feature = "sky-dynamic-sky-dome")]
-        "sky-dynamic-sky-dome" => Some(crate::skydome::photoreal_params().into_iter().map(|(n, v)| (n.to_string(), v)).collect()),
+        // The Gothic dome's own sky (Evani.commons column 179), every other
+        // style the photoreal one.
+        "sky-dynamic-sky-dome" => {
+            let list = if style == crate::skydome::GOTHIC { crate::skydome::gothic_params() } else { crate::skydome::photoreal_params() };
+            Some(list.into_iter().map(|(n, v)| (n.to_string(), v)).collect())
+        }
         #[cfg(feature = "sky-distance-fog")]
         "sky-distance-fog" => Some(crate::fog::recipe(style)),
         #[cfg(feature = "vegetation-short-grass")]
         "vegetation-short-grass" => Some(crate::wrapped::short_grass_recipe(style).into_iter().map(|(n, v)| (n.to_string(), v)).collect()),
+        // The long grass among other blocks: the meadow kind's own params
+        // only (the field-wide grass params are every kind's, and the short
+        // grass's recipe or the scene sets them).
+        #[cfg(feature = "vegetation-long-grass")]
+        "vegetation-long-grass" => Some(crate::wrapped::long_grass_meadow().into_iter().map(|(n, v)| (n.to_string(), v)).collect()),
         // The ocean waves merged into Oceans (both drawn by the spectral
         // sea): the sea's photoreal recipe, column 144's folded version.
         #[cfg(feature = "water-ocean-waves")]

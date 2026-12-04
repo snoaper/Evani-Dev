@@ -687,22 +687,8 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
         // even, low texture before the blocks end.
         let hr = rnd(&s);
         let fade = smoothstep(sim.lod.x * 0.5, far_d, dr);
-        // (The patch's evenness: towards 1 every column about the kind's
-        // height, within a tenth of it, so the ground's own shape reads.)
-        let ev = clamp(pa.vox.x, 0.0, 1.0);
-        len = kd.shape.x * mix(0.3 + 1.3 * hr * hr, 0.9 + 0.2 * hr, ev) * (1.0 - 0.55 * fade);
+        len = kd.shape.x * (0.3 + 1.3 * hr * hr) * (1.0 - 0.55 * fade);
         len = max(round(len / step), 1.0) * step;
-        // The patch's height light (0: off): a column whose top stands
-        // higher between the patch's two heights lighter and yellower, a
-        // lower one darker, as a mound's top catches the light and its
-        // hollows fall into shade.
-        if (pa.vox.y > 0.0) {
-            let lift = clamp((root.y + len - pa.vox.z) / max(pa.vox.w - pa.vox.z, 1e-4), 0.0, 1.0);
-            let k = clamp(pa.vox.y, 0.0, 1.0) * (lift * 2.0 - 1.0);
-            let hl = max(vec3<f32>(1.0 + 0.42 * k, 1.0 + 0.3 * k, 1.0 + 0.08 * k), vec3<f32>(0.2));
-            tipc = tipc * hl;
-            rootc = rootc * hl;
-        }
         bw = vx * (0.56 + 0.34 * rnd(&s));
         yaw = 0.0;
         p1 = vec3<f32>(0.0, len / 3.0, 0.0);
@@ -712,11 +698,10 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
     // Flags: ear start (share of the length, 8 bits), ear width as a
     // multiple of the stalk's (quarter steps), the bucket, a weed's leaf
     // (bit 18) and its rosette's kind (bits 19 and 20), a fine sward's tiller
-    // (bit 21), the kind, a dried tip, and for a voxel column its patch's
-    // edge light (bits 27 to 30, fifteenths; 0 for plain blades).
+    // (bit 21), the kind, a dried tip.
     let ear0 = select(0u, u32(clamp(1.0 - ear, 0.0, 1.0) * 255.0), ear > 0.0);
     let earw = u32(clamp(earw_m / max(bw, 1e-4) * 4.0, 0.0, 255.0));
-    let flags = ear0 | (earw << 8u) | (bk << 16u) | (select(0u, 1u | (min(u32(weed.w * 4.0), 3u) << 1u), leaf) << 18u) | (select(0u, 1u, tiller) << 21u) | (min(u32(pa.info.z), 3u) << 24u) | (select(0u, 1u, dry_tip) << 26u) | (select(0u, u32(clamp(pa.hf.w, 0.0, 1.0) * 15.0 + 0.5), vx > 0.0) << 27u);
+    let flags = ear0 | (earw << 8u) | (bk << 16u) | (select(0u, 1u | (min(u32(weed.w * 4.0), 3u) << 1u), leaf) << 18u) | (select(0u, 1u, tiller) << 21u) | (min(u32(pa.info.z), 3u) << 24u) | (select(0u, 1u, dry_tip) << 26u);
     let slot = atomicAdd(&args[bk * 4u + 1u], 1u);
     if (slot >= sim.caps[bk]) {
         return;

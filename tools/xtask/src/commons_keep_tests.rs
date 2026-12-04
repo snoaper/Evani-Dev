@@ -335,7 +335,7 @@ fn a_kept_copy_is_a_local_version_composites_use_and_is_never_sent() {
     for bundle in [json!({ "v": 1, "round": "r_KEPT", "block": "sky-clouds@photoreal", "kept_local": true }), json!({ "v": 1, "round": "r_X", "block": "sky-clouds@photoreal", "version": v })] {
         let f = r.join(".evani").join("bundle.json");
         std::fs::write(&f, bundle.to_string()).unwrap();
-        let (o, _) = crate::commons_pack::pack(&crate::commons_pack::PackOpts { root: r.clone(), bundle: f, out: None, dry_run: false, render_app: None });
+        let (o, _) = crate::commons_pack::pack(&crate::commons_pack::PackOpts { root: r.clone(), bundle: f, out: None, dry_run: false, render_app: None, require_closeup: false });
         assert!(matches!(&o, Outcome::Refused { code: "kept-local", is_final: true, .. }), "{o:?}");
         assert!(o.words().unwrap().contains("never packed or sent"), "{o:?}");
     }

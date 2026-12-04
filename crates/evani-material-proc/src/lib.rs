@@ -421,13 +421,15 @@ mod tests {
                 assert!(src.contains("fn mp_discs(") && src.contains("fn mp_dk_warm(") && !src.contains("// ---- sky discs"));
                 assert!(src.contains("fn mp_dk_grain(") && src.contains("fn mp_dk_air(") && src.contains("fn mp_dk_un("));
                 assert!(src.contains("kit_data[26]") && src.contains("fn mp_dk_haze(") && layout::SKY_DISCS == 14);
-                assert_eq!(layout::HEADER, 31);
+                assert_eq!(layout::HEADER, 32);
                 assert_eq!(layout::SKY_DISCS + crate::discs::RECORDS, layout::SKY_GLOW);
                 // Round 6's two records after the low band, the last of the
                 // header, read by the disc part only behind a length check.
                 assert_eq!(layout::SKY_LOW + 1, layout::SKY_DISCS_MORE);
                 assert_eq!(layout::SKY_DISCS_MORE + crate::discs::MORE, layout::HEADER);
                 assert!(src.contains("kit_data[29]") && src.contains("kit_data[30]") && src.contains(&sh("arrayLength(&kit_data) > 30u")));
+                // Column 208: the hand-drawn strokes' record, the header's last.
+                assert!(src.contains("kit_data[31]") && src.contains(&sh("arrayLength(&kit_data) > 31u")) && src.contains("fn mp_dk_st("));
             }
             let code = shader::sky_wgsl(4);
             validate(&format!(

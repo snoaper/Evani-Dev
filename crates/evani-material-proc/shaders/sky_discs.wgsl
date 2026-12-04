@@ -25,7 +25,9 @@
 // (round 6, after the sky's glow and low band; read only when the data
 // reaches them): [the voxel blocks' view (unit, the way a camera looks;
 // zero: none), the hard-block moon's flatness], [the sun's pale rim (light,
-// as the glow), its width (rad), its green, its blue]. Record 14.x zero:
+// as the glow), its width (rad), its green, its blue]; record 31 (column
+// 208, read only when the data reaches it): [the hand-drawn strokes' share,
+// spacing, angle, a dab's length (rad)]. Record 14.x zero:
 // off, the dome draws its own sun disc and sky. Angles off a disc's centre come from the cross product (the
 // sine), not acos of the dot product, which loses its precision this close
 // to 1. The code is kept short: a sky-only scene ships it whole.
@@ -87,7 +89,30 @@ fn mp_dk_haze(c: vec3f, d: vec3f, s: vec3f) -> vec3f {
 // grain instead of a drawn smoothness).
 fn mp_dk_grain(d: vec3f) -> vec3f {
     let p = d * 913.;
-    return 1. + select(.0, kit_data[20].z, mp_dk_on()) * (fract(sin(vec3f(dot(p, vec3f(12.99, 78.23, 37.72)), dot(p, vec3f(39.35, 11.14, 83.16)), dot(p, vec3f(73.16, 52.24, 9.15)))) * 43758.5) - .5);
+    return (1. + select(.0, kit_data[20].z, mp_dk_on()) * (fract(sin(vec3f(dot(p, vec3f(12.99, 78.23, 37.72)), dot(p, vec3f(39.35, 11.14, 83.16)), dot(p, vec3f(73.16, 52.24, 9.15)))) * 43758.5) - .5)) * mp_dk_st(d);
+}
+
+// Column 208: hand-drawn strokes (1 when off; kit_data[31]: their share,
+// spacing, angle and a dab's length, rad; read only when the data reaches
+// it). Rows of thin strokes fixed on the sky by bearing and height, rising
+// at the angle, each row waving a little along its length, broken into
+// dabs, each dab a little lighter or darker than the wash under it, as a
+// brush laid in one direction over a flat sky.
+fn mp_dk_st(d: vec3f) -> f32 {
+    let k = select(vec4f(), kit_data[31], arrayLength(&kit_data) > 31u);
+    if k.x <= .0 || !mp_dk_on() {
+        return 1.;
+    }
+    let b = vec2f(atan2(d.x, -d.z), asin(clamp(d.y, -1., 1.)));
+    let c = cos(k.z);
+    let s = sin(k.z);
+    let q = vec2f(c * b.x + s * b.y, c * b.y - s * b.x) / k.y;
+    let w = q.y + .45 * mp_sky_noise(vec2f(q.x * k.y / k.w * .6, q.y * .11));
+    let r = floor(w);
+    let h = fract(sin(r * 12.9898 + 4.1) * 43758.5);
+    let x = (fract(w) - .5) / (.16 + .2 * h);
+    let dab = smoothstep(-.15, .45, mp_sky_noise(vec2f(q.x * k.y / k.w + r * 7.31, r * 1.37)));
+    return 1. + k.x * (exp(-x * x) - .3) * dab * (h * 2. - 1. + sign(h - .5) * .4);
 }
 
 // How much of a tent of half width 1 lies below `t` (0 at -1, 1 at 1).

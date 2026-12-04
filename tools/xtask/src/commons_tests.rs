@@ -769,6 +769,27 @@ fn the_launch_summaries_end_in_a_proof_call_and_no_helper_folds() {
     }
 }
 
+/// An author found the limit on a `references.json` `learned` line only
+/// after Evani.App refused the round (2026-12-01: Long grass, Oak leaves,
+/// Streetlights). The author summary (pasted into every brief) and Part 1
+/// say it before the hand-in: one plain line, at most 240 characters, and
+/// that "recorded" can be followed by a refusal.
+#[test]
+fn the_author_summary_states_the_learned_limit_before_the_hand_in() {
+    let guide = std::fs::read_to_string(crate::workspace_root().join("docs/ASSET_STUDIO_GUIDE.md")).unwrap().replace("\r\n", "\n");
+    let (a, b) = ("<!-- launch-summary:author -->", "<!-- /launch-summary:author -->");
+    let i = guide.find(a).expect("the guide has the author summary");
+    let j = guide[i..].find(b).map(|j| i + j).expect("the author summary ends");
+    let summary = &guide[i..j];
+    let opt = summary.find("<!-- launch-summary-optional -->").expect("the summary has its optional divider");
+    let line = summary.lines().find(|l| l.contains("references.json") && l.contains("`learned`")).expect("the author summary names the `learned` rule");
+    assert!(summary.find(line).unwrap() < opt, "the `learned` rule is a required line (above the optional divider)");
+    for want in ["240 characters", "ONE plain line", "recorded", "custom_tab_read columns"] {
+        assert!(line.contains(want), "the summary's `learned` line lacks `{want}`: {line}");
+    }
+    assert!(guide.contains("**References check (before the hand-in"), "Part 1 keeps its references check paragraph");
+}
+
 #[test]
 fn content_hash_definition() {
     let d = tmp("hash");
@@ -1655,6 +1676,24 @@ fn the_with_without_check_fails_a_matching_pair() {
     assert!(text.contains("fail 0"), "{text}");
 }
 
+/// Evani.app's text limits on a round (tools/studio/commons-text-limits.mjs):
+/// every reference prompt the catalogue makes, in every style the tab offers,
+/// is plain text of 40 to 1500 characters (Ground mist, column 205, was
+/// refused at 1,503 on 2026-12-03 and its column was listed as blocked for the
+/// owner), and the references.json check authors run before the hand-in.
+/// Skipped without Node.
+#[test]
+fn every_catalogue_prompt_fits_evani_apps_text_limits() {
+    let root = crate::workspace_root();
+    let Ok(out) = Command::new("node").arg("--test").arg(root.join("tools/studio/commons-text-limits.test.mjs")).current_dir(&root).output() else {
+        eprintln!("node not found: the text-limit tests were skipped");
+        return;
+    };
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "node --test failed:\n{text}\n{}", String::from_utf8_lossy(&out.stderr));
+    assert!(text.contains("fail 0"), "{text}");
+}
+
 /// BUGS F-49 (`round-picture-records-the-real-tier`): a shot script set the
 /// tier under a name the engine never reads, so round pictures were drawn at
 /// the tier the engine's warm-up picked and nothing recorded which. The
@@ -1664,6 +1703,26 @@ fn a_round_picture_records_the_real_tier() {
     let root = crate::workspace_root();
     let Ok(out) = Command::new("node").arg("--test").arg(root.join("tools/studio/shoot-tier.test.mjs")).current_dir(&root).output() else {
         eprintln!("node not found: the shot tier tests were skipped");
+        return;
+    };
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "node --test failed:
+{text}
+{}", String::from_utf8_lossy(&out.stderr));
+    assert!(text.contains("fail 0"), "{text}");
+}
+
+/// A big DevTools answer (a screenshot over about 3.1 MB) cut the connection when the
+/// tools used Node's built-in WebSocket, which refuses any message over 4 MiB. The
+/// tools' own socket client reads them whole and says plainly when one is over its limit
+/// (tools/bench-runner/chrome-large.test.mjs: a headless Chrome shoots seeded noise at
+/// 1672x941 and 2560x1440; skipped inside the test when no browser is installed).
+/// Skipped here without Node.
+#[test]
+fn a_big_browser_screenshot_comes_through_whole() {
+    let root = crate::workspace_root();
+    let Ok(out) = Command::new("node").arg("--test").arg(root.join("tools/bench-runner/chrome-large.test.mjs")).current_dir(&root).output() else {
+        eprintln!("node not found: the big screenshot tests were skipped");
         return;
     };
     let text = String::from_utf8_lossy(&out.stdout);
@@ -2788,6 +2847,117 @@ fn status_lists_every_block_the_library_holds() {
     }
 }
 
+/// The main line read once gives, for every commit, the same holder as the
+/// binary search of `git merge-base --is-ancestor` calls it replaced: merged
+/// branches, a branch merged twice, a fast-forward, an unmerged branch, short
+/// ids and an unknown id.
+#[test]
+fn main_line_holders_match_git_merge_base() {
+    if !git_ok() {
+        return;
+    }
+    let r = tmp("main-line");
+    run(&r, &["init", "-q", "-b", "main"]);
+    run(&r, &["config", "user.email", "t@example.com"]);
+    run(&r, &["config", "user.name", "Test Maker"]);
+    let n = Cell::new(0);
+    let commit = |msg: &str| {
+        n.set(n.get() + 1);
+        put(&r, "f.txt", &format!("{}\n", n.get()));
+        run(&r, &["add", "-A"]);
+        run(&r, &["commit", "-q", "-m", msg]);
+    };
+    commit("m1");
+    run(&r, &["checkout", "-q", "-b", "a"]);
+    commit("a1");
+    commit("a2");
+    run(&r, &["checkout", "-q", "main"]);
+    put(&r, "g.txt", "main\n");
+    run(&r, &["add", "-A"]);
+    run(&r, &["commit", "-q", "-m", "m2"]);
+    run(&r, &["merge", "-q", "--no-ff", "-X", "theirs", "-m", "fold a", "a"]);
+    run(&r, &["checkout", "-q", "a"]);
+    commit("a3");
+    run(&r, &["checkout", "-q", "main"]);
+    run(&r, &["merge", "-q", "--no-ff", "-X", "theirs", "-m", "fold a again", "a"]);
+    run(&r, &["checkout", "-q", "-b", "ff"]);
+    commit("ff1");
+    run(&r, &["checkout", "-q", "main"]);
+    run(&r, &["merge", "-q", "--ff-only", "ff"]);
+    commit("m3");
+    run(&r, &["checkout", "-q", "-b", "open"]);
+    commit("never merged");
+    run(&r, &["checkout", "-q", "main"]);
+
+    let head = git_s(&r, &["rev-parse", "HEAD"]).unwrap();
+    let main = MainLine::read(&r, &head);
+    let old_line: Vec<String> = git_out(&r, &["rev-list", "--first-parent", "--reverse", "HEAD"]).lines().map(str::to_string).collect();
+    assert_eq!(main.line, old_line, "the line is git's first-parent line");
+    let old = |c: &str| {
+        let test = |x: &str| is_ancestor(&r, c, x).ok_or_else(|| "git".to_string());
+        first_true(&old_line, 0, &test).ok().flatten().map(|i| old_line[i].clone())
+    };
+    let all = git_out(&r, &["rev-list", "--all"]);
+    let mut held = 0;
+    for c in all.lines() {
+        let want = old(c);
+        held += usize::from(want.is_some());
+        assert_eq!(main.holder(&r, c), want, "holder of {c}");
+        assert_eq!(main.holder(&r, &c[..10]), want, "holder of the short id {}", &c[..10]);
+    }
+    assert!(held >= 8, "the history has held commits ({held})");
+    let open = git_s(&r, &["rev-parse", "open"]).unwrap();
+    assert_eq!(main.holder(&r, &open), None, "a branch never merged is held by no main commit");
+    assert_eq!(main.holder(&r, &"0".repeat(40)), None, "an unknown id is held by nothing");
+    let _ = std::fs::remove_dir_all(&r);
+}
+
+/// `commons status` reads the history once: its git processes don't grow with
+/// the recorded blocks (it once ran ~11 per block: ~12 minutes for 54 blocks
+/// on a busy Windows PC, 2026-12-03).
+#[test]
+fn status_git_calls_do_not_grow_with_recorded_blocks() {
+    if !git_ok() {
+        return;
+    }
+    let r = repo("status-git-calls", &|_| {});
+    let mut rounds = Vec::new();
+    for i in 0..6 {
+        run(&r, &["checkout", "-q", "-b", &format!("round-{i}"), "main"]);
+        put(&r, &format!("rounds/{i}.txt"), "round\n");
+        run(&r, &["add", "-A"]);
+        run(&r, &["commit", "-q", "-m", &format!("round {i}")]);
+        let rc = git_s(&r, &["rev-parse", "HEAD"]).unwrap();
+        run(&r, &["checkout", "-q", "main"]);
+        run(&r, &["merge", "-q", "--no-ff", "-m", &format!("fold round {i}"), &format!("round-{i}")]);
+        rounds.push((rc, git_s(&r, &["rev-parse", "HEAD"]).unwrap()));
+    }
+    let record = |n: usize| {
+        let local: Vec<String> = rounds[..n]
+            .iter()
+            .enumerate()
+            .map(|(i, (rc, _))| format!("\"rocks-pebbles@style{i}\": {{\"version\": \"v{i}\", \"source\": \"fold\", \"round\": \"r_{i}\", \"round_commit\": \"{rc}\"}}"))
+            .collect();
+        put(&r, "catalog/procedural/commons.json", &format!("{{\"format\": \"evani-commons-adopted/1\", \"adopted\": {{}}, \"local\": {{{}}}}}\n", local.join(", ")));
+    };
+    let calls = |n: usize| {
+        record(n);
+        let before = GIT_CALLS.with(Cell::get);
+        let o = outcome::status(&r);
+        let used = GIT_CALLS.with(Cell::get) - before;
+        let p = o.proof().expect("status answers").clone();
+        for (i, (_, fold)) in rounds[..n].iter().enumerate() {
+            let row = p["blocks"].as_array().unwrap().iter().find(|b| b["block"] == format!("rocks-pebbles@style{i}")).unwrap();
+            assert_eq!(row["commit"].as_str(), Some(fold.as_str()), "round {i} is held by its fold");
+        }
+        used
+    };
+    let (one, six) = (calls(1), calls(6));
+    assert_eq!(one, six, "git processes for 1 recorded block ({one}) and for 6 ({six})");
+    assert!(six <= 6, "status starts {six} git processes; it reads the history once");
+    let _ = std::fs::remove_dir_all(&r);
+}
+
 // ---------- E-3: `commons pack --round <bundle.json>` (one round, packed from its own record) ----------
 
 use crate::commons_pack::{PackOpts, pack};
@@ -2835,7 +3005,7 @@ fn bundle_at(r: &Path, edit: &dyn Fn(&mut Value)) -> PathBuf {
 }
 
 fn pack_to(r: &Path, bundle: &Path, out: &str, dry_run: bool) -> Outcome {
-    pack(&PackOpts { root: r.to_path_buf(), bundle: bundle.to_path_buf(), out: Some(r.join(out)), dry_run, render_app: None }).0
+    pack(&PackOpts { root: r.to_path_buf(), bundle: bundle.to_path_buf(), out: Some(r.join(out)), dry_run, render_app: None, require_closeup: false }).0
 }
 
 #[test]
@@ -4225,4 +4395,113 @@ fn forge_round_commit(dir: &Path, commit: &str) -> PathBuf {
     m["content_hash"] = json!(h);
     std::fs::write(to.join("commons.json"), serde_json::to_string_pretty(&m).unwrap()).unwrap();
     to
+}
+
+// ---------- Close-up match before hand-in (2026-12-03; commons_closeup.rs) ----------
+
+/// Writes a round's close-up evidence and its three crop pictures beside the
+/// bundle, as Evani.App keeps them, and names it in the bundle.
+fn closeup_beside(bundle: &Path, edit: &dyn Fn(&mut Value)) {
+    let d = bundle.parent().unwrap();
+    let mut b: Value = serde_json::from_str(&std::fs::read_to_string(bundle).unwrap()).unwrap();
+    let mut crops = Vec::new();
+    for (i, covers) in ["material", "material", "detail"].iter().enumerate() {
+        let pic = png(200 + i as u32, 96);
+        let name = format!("round4-crop{}.png", i + 1);
+        std::fs::write(d.join(&name), &pic).unwrap();
+        crops.push(json!({ "region": format!("region {}", i + 1), "covers": covers, "reference_box": [10, 10, 60, 40], "render_box": [20, 20, 90, 60], "file": name, "sha256": sha_hex(&pic), "verdict": "match" }));
+    }
+    let mut ev = json!({
+        "format": "evani-closeup/1", "round": 4, "picture": "round4.png", "picture_sha256": b["build"]["picture_sha256"], "reference_sha256": "c".repeat(64),
+        "crops": crops, "changes": ["Raised the pebbles' wet rims and matched their grain to crop 3"], "reused": ["Kept rc_stone variant 9: its grain matches crop 1"], "outcome": "matched",
+    });
+    edit(&mut ev);
+    std::fs::write(d.join("closeup.json"), serde_json::to_string_pretty(&ev).unwrap()).unwrap();
+    b["paths"]["closeup"] = json!("closeup.json");
+    std::fs::write(bundle, serde_json::to_string_pretty(&b).unwrap()).unwrap();
+}
+
+#[test]
+fn a_new_round_without_closeup_evidence_goes_back_and_old_rounds_pack_as_before() {
+    if !git_ok() {
+        return;
+    }
+    let r = repo("pack-closeup", &|_| {});
+    // A round handed in before the rule (no flag, no evidence: the queued Gothic hand-ins): packs as it always did.
+    let old = pack_to(&r, &bundle_at(&r, &|_| {}), "out", true);
+    let old_hash = old.proof().unwrap_or_else(|| panic!("{old:?}"))["content_hash"].clone();
+    assert!(old.proof().unwrap()["closeup"].is_null());
+    // A new round (Evani.App marks it) handed in without evidence: refused, final, back to its author. Preflight too.
+    for review in [true, false] {
+        let b = bundle_at(&r, &|v| {
+            v["closeup_required"] = json!(true);
+            if !review {
+                v["review"] = Value::Null;
+            }
+        });
+        let o = pack_to(&r, &b, "out", true);
+        assert!(matches!(&o, Outcome::Refused { code: "no-closeup", is_final: true, .. }), "{o:?}");
+        assert!(o.words().unwrap().contains("goes back to its author"), "{o:?}");
+    }
+    // `--require-closeup` asks the same of a bundle that doesn't say so.
+    let b = bundle_at(&r, &|_| {});
+    let o = crate::commons_pack::run(&r, &["--round".into(), b.to_string_lossy().into_owned(), "--dry-run".into(), "--require-closeup".into(), "--out".into(), r.join("out").to_string_lossy().into_owned()]).0;
+    assert_eq!(o.code(), Some("no-closeup"), "{o:?}");
+    // With its evidence: packs, the proof names it, and the package is byte for byte the one without it.
+    let b = bundle_at(&r, &|v| v["closeup_required"] = json!(true));
+    closeup_beside(&b, &|_| {});
+    let ok = pack_to(&r, &b, "out", true);
+    let p = ok.proof().unwrap_or_else(|| panic!("{ok:?}")).clone();
+    assert_eq!((p["closeup"]["outcome"].as_str(), p["closeup"]["crops"].as_u64()), (Some("matched"), Some(3)));
+    assert_eq!(p["content_hash"], old_hash, "the evidence never changes the package");
+    // A best-effort hand-in that names what still differs and why it stopped: accepted.
+    let b = bundle_at(&r, &|v| v["closeup_required"] = json!(true));
+    closeup_beside(&b, &|e| {
+        e["crops"][2]["verdict"] = json!("differs");
+        e["outcome"] = json!("best-effort");
+        e["remaining_differences"] = json!(["Crop 3: the chipped rims are still rounder than the reference's"]);
+        e["stopped_because"] = json!("round 6 of 6 and the 100,000 triangle budget");
+    });
+    let be = pack_to(&r, &b, "out", true);
+    assert_eq!(be.proof().unwrap_or_else(|| panic!("{be:?}"))["closeup"]["outcome"], "best-effort");
+    // Refused evidence: matched with a crop that differs; crops cut from another picture; a crop file changed; too few crops.
+    type Edit<'a> = &'a dyn Fn(&mut Value);
+    let cases: [(&str, Edit); 3] = [
+        ("still differs", &|e| e["crops"][0]["verdict"] = json!("differs")),
+        ("another picture", &|e| e["picture_sha256"] = json!("d".repeat(64))),
+        ("2 crop(s)", &|e| {
+            e["crops"].as_array_mut().unwrap().truncate(2);
+        }),
+    ];
+    for (why, edit) in cases {
+        let b = bundle_at(&r, &|v| v["closeup_required"] = json!(true));
+        closeup_beside(&b, edit);
+        let o = pack_to(&r, &b, "out", true);
+        assert!(o.code() == Some("no-closeup") && o.words().unwrap().contains(why), "{why}: {o:?}");
+    }
+    let b = bundle_at(&r, &|v| v["closeup_required"] = json!(true));
+    closeup_beside(&b, &|_| {});
+    std::fs::write(b.with_file_name("round4-crop2.png"), png(8, 8)).unwrap();
+    let o = pack_to(&r, &b, "out", true);
+    assert!(o.code() == Some("no-closeup") && o.words().unwrap().contains("crop 2 file"), "{o:?}");
+    // Evidence present on an old round is still checked.
+    let b = bundle_at(&r, &|_| {});
+    closeup_beside(&b, &|e| e["changes"] = json!([]));
+    assert_eq!(pack_to(&r, &b, "out", true).code(), Some("no-closeup"));
+    let _ = std::fs::remove_dir_all(&r);
+}
+
+/// The author's close-up tool (tools/studio/closeup-crops.mjs): crops cut from
+/// real pictures, the evidence written and checked, a hand-in with no evidence
+/// sent back, and the author's brief carrying the rule. Skipped without Node.
+#[test]
+fn the_closeup_tool_cuts_writes_and_refuses() {
+    let root = crate::workspace_root();
+    let Ok(out) = Command::new("node").arg("--test").arg(root.join("tools/studio/closeup-crops.test.mjs")).current_dir(&root).output() else {
+        eprintln!("node not found: the close-up tool tests were skipped");
+        return;
+    };
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "node --test failed:\n{text}\n{}", String::from_utf8_lossy(&out.stderr));
+    assert!(text.contains("fail 0"), "{text}");
 }

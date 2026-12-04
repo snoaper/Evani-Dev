@@ -28,6 +28,44 @@ pub fn register(_r: &mut Registry) {
         (wood, leaves)
     }
 
+    // Not started: found in a scene's picture (catalog/procedural/scene_elements.json). The smallest
+    // honest starting shapes; their own Evani.commons columns design them.
+    // Cypress trees (`trees-cypress-trees`): a short trunk under a narrow spire of seeded lumps, widest
+    // about a third of the way up and closing to a point.
+    basic!(_r, "trees-cypress-trees", "trees", "cypress-trees", "Cypress trees", "grass",
+        [P::num("height", 12.0, 4.0, 25.0).unit("m").describe("Tree height (m)"), P::num("width", 1.8, 0.6, 4.0).unit("m").describe("Crown width (m)"), P::color("color", [0.05, 0.14, 0.05]).describe("Foliage colour"), P::color("bark", [0.24, 0.16, 0.1]).describe("Bark colour")],
+        |v: &Values, s: u32| {
+            let (h, w) = (v.f("height"), v.f("width") * 0.5);
+            let wood = sh::frustum(h * 0.018 + 0.05, h * 0.01 + 0.03, h * 0.2, 8);
+            let mut leaves = geo::Mesh::default();
+            const LUMPS: u32 = 9;
+            for i in 0..LUMPS {
+                let t = (i as f32 + 0.5) / LUMPS as f32;
+                // Swelling to its widest at a third of the height, then tapering to the tip.
+                let r = w * (0.55 + 0.45 * (t / 0.33).min(1.0)) * (1.0 - ((t - 0.33) / 0.67).max(0.0).powf(1.4));
+                let r = r.max(w * 0.12);
+                geo::merge(&mut leaves, &sh::blob([r, h * 0.075, r], [0.0, h * (0.12 + 0.86 * t), 0.0], 0.5, s.wrapping_add(i * 13), 1));
+            }
+            Output::Parts(vec![Part::new(wood, v.color("bark")).material("ground"), Part::new(leaves, v.color("color"))])
+        });
+
+    // Juniper trees (`trees-juniper-trees`): two or three leaning stems from one base, each ending in a
+    // dense, uneven clump.
+    basic!(_r, "trees-juniper-trees", "trees", "juniper-trees", "Juniper trees", "grass",
+        [P::num("height", 3.0, 1.0, 7.0).unit("m").describe("Tree height (m)"), P::num("spread", 2.4, 0.8, 5.0).unit("m").describe("Crown spread (m)"), P::color("color", [0.12, 0.2, 0.12]).describe("Foliage colour"), P::color("bark", [0.3, 0.2, 0.13]).describe("Bark colour")],
+        |v: &Values, s: u32| {
+            let (h, sp) = (v.f("height"), v.f("spread") * 0.5);
+            let (mut wood, mut leaves) = (geo::Mesh::default(), geo::Mesh::default());
+            for i in 0..3u32 {
+                let a = i as f32 * 2.1 + sh::range(s, i, 1, -0.4, 0.4);
+                let lean = sp * sh::range(s, i, 2, 0.35, 0.6);
+                let top = [lean * a.cos(), h * sh::range(s, i, 3, 0.55, 0.75), lean * a.sin()];
+                geo::merge(&mut wood, &evani_procedural::build::rod([0.0, 0.0, 0.0], top, 0.04 + h * 0.012, 6));
+                geo::merge(&mut leaves, &sh::crown([sp * 0.55, h * 0.3, sp * 0.55], [top[0], top[1] + h * 0.08, top[2]], 4, s.wrapping_add(i * 17)));
+            }
+            Output::Parts(vec![Part::new(wood, v.color("bark")).material("ground"), Part::new(leaves, v.color("color"))])
+        });
+
     // Photoreal (the Asset Studio oak session): crate::oak.
     basic!(_r, "trees-oak-trees", "trees", "oak-trees", "Oak trees", "grass",
         [P::num("height", 13.0, 2.0, 40.0).unit("m").describe("Tree height (m)"),

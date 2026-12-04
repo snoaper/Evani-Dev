@@ -482,7 +482,7 @@ const LIGHT_DIMS: [u32; 3] = [96, 64, 48];
 /// Records before the lobes in each pass's `data`: the box's low corner
 /// and the lobe count, its high corner and the width, the colour and the
 /// base height, the dense, vapour and wisp lobes' counts (in that order
-/// after the header), and the styles' record: the voxel edge (cloud
+/// after the header) and the Gothic style's switch, and the styles' record: the voxel edge (cloud
 /// widths; 0 the soft volume), the field's cover and its clouds' size.
 const HEADER: usize = 5;
 
@@ -712,6 +712,7 @@ fn cd_density(p: vec3<f32>, detail: f32) -> vec3<f32> {
 }
 fn pass_main(uv: vec2<f32>, px: vec2<f32>) -> vec4<f32> {
     if (data[0].w < 0.5) { return vec4<f32>(0.0); }
+    if (data[3].w > 0.0) { return gt_main(uv, px); }
     if (data[4].x > 0.0) { return vx_main(uv, px); }
     let bmin = data[0].xyz;
     let bmax = data[1].xyz;
@@ -1117,6 +1118,358 @@ fn vx_main(uv: vec2<f32>, px: vec2<f32>) -> vec4<f32> {
 }
 ";
 
+/// The Gothic Hand-Drawn style (Evani.commons column 204, `gothic` over 0):
+/// the cumulus drawn as an ink-and-wash picture, not a lit volume. Its locked
+/// reference is a towering heap of cauliflower billows, every billow ringed
+/// by a thin dark ink line, the sunlit domes near white, the sides and the
+/// flat base in cool blue-grey washes with fine engraved strokes, a bank of
+/// smaller heaps on the same base out to the horizon and swirling cirrus
+/// curls in a slate-blue sky.
+///
+/// - The heap: the soft style's dense lobes (the baked union in `shape`),
+///   their billows pushed out by the billow noise's round caps, found by
+///   sphere tracing (an opaque surface, flat at the base).
+/// - Ink: where a ray passes within a line's width of a billow and goes on
+///   to meet something farther away (a billow's outline over the one behind,
+///   or over the sky), plus a thin rim where the surface turns away. The
+///   width is in pixels at every distance, wobbling a little as a pen does.
+/// - Wash: the light (its turn to the sun, the heap's own soft shadow, the
+///   height over the base) in a few soft-edged tones between `gshade` and
+///   `glit`; engraved strokes follow each billow's round (rings of its cap)
+///   in the shaded tones only.
+/// - The field (`field` over 0): smaller heaps of the same kind on the same
+///   base out to the horizon, inked and washed the same way, paling into the
+///   air with distance (`gair`).
+/// - The cirrus (`gcirrus`): swirling streaks on a high sheet, curled by a
+///   turning flow, with inked edges, behind the cumulus.
+///
+/// Written fresh; ideas from public write-ups on sphere tracing and soft
+/// shadows (Quilez), real-time hatching (Praun et al.) and toon clouds.
+const GOTHIC_WGSL: &str = "
+struct GtOut { c: vec3<f32>, a: f32, t: f32 };
+fn gt_sun() -> vec3<f32> { return normalize(frame.sun.xyz + vec3<f32>(0.0, 1e-4, 0.0)); }
+// The heap's baked distance (widths), no billows; past the box, to it.
+fn gt_raw(p: vec3<f32>) -> f32 {
+    let q = clamp(p, data[0].xyz, data[1].xyz);
+    let s = textureSampleLevel(shape, samp, cl_box_uvw(q), 0.0).r;
+    return s + length(p - q) / max(data[1].w, 1e-3);
+}
+fn gt_bill(p: vec3<f32>, w: f32) -> vec4<f32> {
+    return textureSampleLevel(noise, samp_wrap, (p - data[0].xyz) / w * param_scale(), 0.0);
+}
+// The heap's surface distance (m): billows pushed out, cut flat at the base.
+fn gt_heap(p: vec3<f32>, w: f32) -> f32 {
+    let s = gt_raw(p);
+    let flat_base = data[2].w - p.y;
+    if (s > 0.08) { return max((s - 0.04) * w, flat_base); }
+    let n = gt_bill(p, w);
+    let d = s - ((n.r - 0.45) * param_gbillow() + (n.g - 0.5) * param_gbillow() * 0.15);
+    return max(d * w, flat_base);
+}
+fn gt_heap_nrm(p: vec3<f32>, w: f32) -> vec3<f32> {
+    let e = 0.005 * w;
+    let x = vec3<f32>(e, 0.0, 0.0);
+    let y = vec3<f32>(0.0, e, 0.0);
+    let z = vec3<f32>(0.0, 0.0, e);
+    let g = vec3<f32>(gt_heap(p + x, w) - gt_heap(p - x, w), gt_heap(p + y, w) - gt_heap(p - y, w), gt_heap(p + z, w) - gt_heap(p - z, w));
+    return normalize(g + vec3<f32>(0.0, 1e-6, 0.0));
+}
+// The sun's light left at p after the heap towards it (a soft shadow).
+fn gt_soft(p: vec3<f32>, w: f32) -> f32 {
+    let l = gt_sun();
+    var sh = 1.0;
+    var tt = 0.01 * w;
+    for (var k = 0; k < 20; k++) {
+        let d = gt_raw(p + l * tt) * w;
+        sh = min(sh, clamp(3.0 * d / tt, 0.0, 1.0));
+        if (sh < 0.02 || tt > 0.9 * w) { break; }
+        tt += clamp(d, 0.01 * w, 0.12 * w);
+    }
+    return sh;
+}
+// A pen line's strength for a ray that passed e pixels from a surface.
+fn gt_line(e: f32, wob: f32) -> f32 {
+    let lw = param_gline() * (0.75 + 0.5 * wob);
+    return param_gink() * (1.0 - smoothstep(0.45 * lw, lw, e));
+}
+// The wash: k the light (0 to 1) in soft-edged tones, then the strokes.
+fn gt_wash(k: f32, cap: f32, nb: vec4<f32>, ndv: f32, t: f32, under: f32) -> vec3<f32> {
+    let bands = max(param_gbands(), 1.0);
+    let kk = clamp(k, 0.0, 0.999) * bands;
+    let kb = (floor(kk) + smoothstep(1.0 - param_gsoft(), 1.0, fract(kk))) / bands;
+    let dark = param_gshade() * 0.62;
+    var c = mix(dark, param_gshade(), clamp(kb * 2.0, 0.0, 1.0));
+    if (kb > 0.5) { c = mix(param_gshade(), param_glit(), kb * 2.0 - 1.0); }
+    // Engraved strokes round each billow (rings of its cap), in the shade.
+    let ring = fract(cap * 7.0 + (nb.b - 0.5) * 0.6);
+    let stroke = smoothstep(0.8, 0.9, ring) * (1.0 - smoothstep(0.9, 0.97, ring));
+    let shade = pow(clamp(1.0 - kb, 0.0, 1.0), 1.3);
+    c = mix(c, param_ginkc(), stroke * shade * param_ghatch());
+    // Where two billows meet (low on the cap): a short dark crease.
+    let crease = 1.0 - smoothstep(0.05, 0.14, cap);
+    c = mix(c, param_ginkc(), crease * param_ghatch() * mix(0.9, 0.4, kb));
+    // The rim, where the surface turns away from the eye (not the flat
+    // base, which is seen nearly edge on).
+    c = mix(c, param_ginkc(), (1.0 - smoothstep(0.06, 0.28, ndv)) * param_gink() * 0.85 * (1.0 - under));
+    // Far clouds pale into the air low down.
+    return mix(c, frame.background.rgb, 1.0 - exp(-t / param_gair()));
+}
+fn gt_trace_heap(ro: vec3<f32>, rd: vec3<f32>, tlim: f32, pxa: f32) -> GtOut {
+    var o = GtOut(vec3<f32>(0.0), 0.0, 1e9);
+    let w = max(data[1].w, 1e-3);
+    let m = vec3<f32>(0.05 * w);
+    let inv = 1.0 / select(rd, vec3<f32>(1e-6), abs(rd) < vec3<f32>(1e-6));
+    let ta = (data[0].xyz - m - ro) * inv;
+    let tb = (data[1].xyz + m - ro) * inv;
+    let tn = min(ta, tb);
+    let tf = max(ta, tb);
+    var t = max(max(max(tn.x, tn.y), tn.z), 0.0);
+    let t1 = min(min(min(tf.x, tf.y), tf.z), tlim);
+    if (t1 <= t) { return o; }
+    var prev = 1e9;
+    var ink_t = -1.0;
+    var ink_e = 1e9;
+    var hit = false;
+    for (var i = 0; i < 220; i++) {
+        if (t >= t1) { break; }
+        let p = ro + rd * t;
+        let d = gt_heap(p, w);
+        let pw = pxa * max(t, 1.0);
+        if (d < 0.3 * pw) { hit = true; break; }
+        let e = d / pw;
+        // A near miss: it came within a line's width and now draws away.
+        if (ink_t < 0.0 && e > prev && prev < param_gline()) { ink_t = t; ink_e = prev; }
+        prev = e;
+        t += max(d * 0.75, 0.25 * pw);
+    }
+    let wob = textureSampleLevel(noise, samp_wrap, rd * 9.0, 0.0).b;
+    if (hit) {
+        let p = ro + rd * t;
+        let n = gt_heap_nrm(p, w);
+        let l = gt_sun();
+        let base = data[2].w;
+        let sh = gt_soft(p + n * (0.008 * w), w);
+        let up = clamp((p.y - base) / (0.9 * w), 0.0, 1.0);
+        // Each billow lit from the sun and from above (its top pale, its
+        // underside in the wash), the heap's own shadow, brighter higher up.
+        var k = ((dot(n, l) * 0.5 + 0.5) * 0.4 + (n.y * 0.5 + 0.5) * 0.6) * mix(0.65, 1.0, sh) * mix(0.85, 1.12, up);
+        k = smoothstep(0.12, 0.92, k);
+        // The flat base and the undersides: an even grey wash, not black.
+        let under = smoothstep(-0.45, -0.85, n.y);
+        k = mix(k, 0.62, under);
+        let nb = gt_bill(p, w);
+        o.c = gt_wash(k, nb.r, nb, dot(n, -rd), t, under);
+        o.a = 1.0;
+        o.t = t;
+        // A billow's outline in front of this one.
+        if (ink_t > 0.0 && t - ink_t > 0.006 * w) {
+            o.c = mix(o.c, mix(param_ginkc(), frame.background.rgb, 1.0 - exp(-ink_t / param_gair())), gt_line(ink_e, wob));
+            o.t = ink_t;
+        }
+    } else if (ink_t > 0.0) {
+        o.c = mix(param_ginkc(), frame.background.rgb, 1.0 - exp(-ink_t / param_gair()));
+        o.a = gt_line(ink_e, wob);
+        o.t = ink_t;
+    }
+    return o;
+}
+// A small heap of the field: a crown off the middle, two shoulders, a ring
+// of low billows and three heads on the crown, cut flat at the base, its
+// billows pushed out by the noise. cc: its centre on the base; r: its half
+// width; hg: its height.
+fn gt_puff(p: vec3<f32>, cc: vec3<f32>, r: f32, hg: f32, sd: f32) -> f32 {
+    let rc = r * mix(0.36, 0.46, fract(sd * 13.1));
+    let cx = cc.x + (fract(sd * 7.7) - 0.5) * 0.3 * r;
+    let cr = vec3<f32>(cx, cc.y + hg - rc, cc.z + (fract(sd * 3.3) - 0.5) * 0.2 * r);
+    var d = length(p - cr) - rc;
+    for (var i = 0; i < 3; i++) {
+        let fi = f32(i);
+        let a = fi * 2.094 + sd * 4.0;
+        let rh = rc * mix(0.45, 0.6, fract(sd * 6.1 + fi * 0.41));
+        d = min(d, length(p - (cr + vec3<f32>(cos(a) * rc * 0.7, rc * 0.45, sin(a) * rc * 0.5))) - rh);
+    }
+    for (var i = 0; i < 2; i++) {
+        let fi = f32(i);
+        let rs = r * mix(0.24, 0.34, fract(sd * 5.1 + fi * 0.37));
+        let q = vec3<f32>(cx + (fi * 2.0 - 1.0) * r * mix(0.34, 0.46, fract(sd * 9.3 + fi * 0.61)), cc.y + max(hg * 0.55 - rs * 0.4, rs * 0.4), cc.z + (fract(sd * 2.9 + fi * 0.53) - 0.5) * 0.3 * r);
+        d = min(d, length(p - q) - rs);
+    }
+    for (var i = 0; i < 6; i++) {
+        let fi = f32(i);
+        let a = fi * 1.0472 + sd * 6.283;
+        let rr = r * mix(0.24, 0.3, fract(sd * 4.3 + fi * 0.29));
+        d = min(d, length(p - vec3<f32>(cc.x + cos(a) * r * 0.66, cc.y + rr * 0.35, cc.z + sin(a) * r * 0.5)) - rr);
+    }
+    let nz = textureSampleLevel(noise, samp_wrap, p / (r * 1.6) + vec3<f32>(sd), 0.0);
+    d -= (nz.r - 0.45) * 0.16 * r + (nz.g - 0.5) * 0.03 * r;
+    return max(d, cc.y - p.y);
+}
+fn gt_puff_nrm(p: vec3<f32>, cc: vec3<f32>, r: f32, hg: f32, sd: f32) -> vec3<f32> {
+    let e = 0.02 * r;
+    let x = vec3<f32>(e, 0.0, 0.0);
+    let y = vec3<f32>(0.0, e, 0.0);
+    let z = vec3<f32>(0.0, 0.0, e);
+    let g = vec3<f32>(
+        gt_puff(p + x, cc, r, hg, sd) - gt_puff(p - x, cc, r, hg, sd),
+        gt_puff(p + y, cc, r, hg, sd) - gt_puff(p - y, cc, r, hg, sd),
+        gt_puff(p + z, cc, r, hg, sd) - gt_puff(p - z, cc, r, hg, sd));
+    return normalize(g + vec3<f32>(0.0, 1e-6, 0.0));
+}
+fn gt_field(ro: vec3<f32>, rd: vec3<f32>, tlim: f32, pxa: f32) -> GtOut {
+    var o = GtOut(vec3<f32>(0.0), 0.0, 1e9);
+    let cover = data[4].y;
+    if (cover <= 0.0 || abs(rd.y) < 1e-5) { return o; }
+    let base = data[2].w;
+    let u = max(base, 20.0) * data[4].z;
+    let sp = 3.2 * u;
+    let top = base + 0.75 * sp;
+    let ya = (base - ro.y) / rd.y;
+    let yb = (top - ro.y) / rd.y;
+    var t = max(min(ya, yb), 0.0);
+    let t1 = min(min(max(ya, yb), tlim), param_vreach() * u);
+    if (t1 <= t) { return o; }
+    let l = gt_sun();
+    let s2 = select(vec2<f32>(-1.0), vec2<f32>(1.0), rd.xz >= vec2<f32>(0.0));
+    let i2 = 1.0 / select(rd.xz, vec2<f32>(1e-6), abs(rd.xz) < vec2<f32>(1e-6));
+    var g = floor((ro.xz + rd.xz * t) / sp);
+    var tm = ((g + max(s2, vec2<f32>(0.0))) * sp - ro.xz) * i2;
+    let dl = abs(sp * i2);
+    let hlo = data[0].xz - vec2<f32>(0.3 * sp);
+    let hhi = data[1].xz + vec2<f32>(0.3 * sp);
+    let seed = i32(data[4].w);
+    let wob = textureSampleLevel(noise, samp_wrap, rd * 9.0 + vec3<f32>(0.5), 0.0).b;
+    var ink_t = -1.0;
+    var ink_e = 1e9;
+    for (var k = 0; k < 160; k++) {
+        if (t >= t1) { break; }
+        let tn = min(min(tm.x, tm.y), t1);
+        let gi = vec3<i32>(i32(g.x), 911 + seed, i32(g.y));
+        let sc = (g + 0.5) * sp;
+        let near = length(sc - ro.xz) < 2.0 * sp;
+        let inheap = all(sc > hlo) && all(sc < hhi);
+        if (cl_hash(gi) < cover && !near && !inheap) {
+            let sd = cl_hash(gi + vec3<i32>(3, 5, 7));
+            let rs = cl_hash(gi + vec3<i32>(11, 13, 17));
+            let r = sp * mix(0.14, 0.38, rs * rs);
+            let hg = r * mix(0.85, 1.3, cl_hash(gi + vec3<i32>(19, 23, 29)));
+            let jx = (cl_hash(gi + vec3<i32>(31, 37, 41)) - 0.5) * (sp - 2.0 * r);
+            let jz = (cl_hash(gi + vec3<i32>(43, 47, 53)) - 0.5) * (sp - 2.0 * r);
+            let cc = vec3<f32>(sc.x + jx, base, sc.y + jz);
+            let bmin = vec3<f32>(cc.x - 1.1 * r, base, cc.z - 1.1 * r);
+            let bmax = vec3<f32>(cc.x + 1.1 * r, base + hg * 1.25, cc.z + 1.1 * r);
+            let inv = 1.0 / select(rd, vec3<f32>(1e-6), abs(rd) < vec3<f32>(1e-6));
+            let ta = (bmin - ro) * inv;
+            let tb = (bmax - ro) * inv;
+            let bn = min(ta, tb);
+            let bf = max(ta, tb);
+            var u0 = max(max(max(bn.x, bn.y), bn.z), t);
+            let u1 = min(min(min(bf.x, bf.y), bf.z), min(tn, tlim));
+            if (u1 > u0) {
+                var prev = 1e9;
+                var hit = false;
+                for (var j = 0; j < 64; j++) {
+                    if (u0 >= u1) { break; }
+                    let p = ro + rd * u0;
+                    let d = gt_puff(p, cc, r, hg, sd);
+                    let pw = pxa * max(u0, 1.0);
+                    if (d < 0.3 * pw) { hit = true; break; }
+                    let e = d / pw;
+                    if (ink_t < 0.0 && e > prev && prev < param_gline()) { ink_t = u0; ink_e = prev; }
+                    prev = e;
+                    u0 += max(d * 0.8, 0.25 * pw);
+                }
+                if (hit) {
+                    let p = ro + rd * u0;
+                    let n = gt_puff_nrm(p, cc, r, hg, sd);
+                    // The sun: two probes towards it from just outside.
+                    let p0 = p + n * (0.03 * r);
+                    let q1 = gt_puff(p0 + l * (0.25 * r), cc, r, hg, sd);
+                    let q2 = gt_puff(p0 + l * (0.6 * r), cc, r, hg, sd);
+                    let sh = clamp(min(q1 / (0.12 * r), q2 / (0.25 * r)), 0.0, 1.0);
+                    let up = clamp((p.y - base) / hg, 0.0, 1.0);
+                    var kl = ((dot(n, l) * 0.5 + 0.5) * 0.4 + (n.y * 0.5 + 0.5) * 0.6) * mix(0.5, 1.0, sh) * mix(0.85, 1.12, up);
+                    kl = smoothstep(0.12, 0.92, kl);
+                    let under = smoothstep(-0.45, -0.85, n.y);
+                    kl = mix(kl, 0.62, under);
+                    let nb = textureSampleLevel(noise, samp_wrap, p / (r * 1.6) + vec3<f32>(sd), 0.0);
+                    o.c = gt_wash(kl, nb.r, nb, dot(n, -rd), u0, under);
+                    o.a = 1.0;
+                    o.t = u0;
+                    if (ink_t > 0.0 && u0 - ink_t > 0.05 * r) {
+                        o.c = mix(o.c, mix(param_ginkc(), frame.background.rgb, 1.0 - exp(-ink_t / param_gair())), gt_line(ink_e, wob));
+                        o.t = ink_t;
+                    }
+                    return o;
+                }
+            }
+        }
+        t = tn;
+        if (tm.x < tm.y) { g.x += s2.x; tm.x += dl.x; } else { g.y += s2.y; tm.y += dl.y; }
+    }
+    if (ink_t > 0.0) {
+        o.c = mix(param_ginkc(), frame.background.rgb, 1.0 - exp(-ink_t / param_gair()));
+        o.a = gt_line(ink_e, wob);
+        o.t = ink_t;
+    }
+    return o;
+}
+// The cirrus: swirling streaks on a high sheet, curled by a turning flow,
+// their edges inked, thinning towards the horizon.
+fn gt_cirrus(ro: vec3<f32>, rd: vec3<f32>, tlim: f32) -> GtOut {
+    var o = GtOut(vec3<f32>(0.0), 0.0, 1e9);
+    if (param_gcirrus() <= 0.0 || rd.y < 0.02) { return o; }
+    let w = max(data[1].w, 1e-3);
+    let hc = data[2].w + 1.6 * w;
+    let t = (hc - ro.y) / rd.y;
+    if (t > tlim || t <= 0.0) { return o; }
+    let q = (ro + rd * t).xz / (2.0 * w);
+    let a1 = textureSampleLevel(noise, samp_wrap, vec3<f32>(q * 0.23, 0.17), 0.0).b;
+    let a2 = textureSampleLevel(noise, samp_wrap, vec3<f32>(q * 0.23 + vec2<f32>(0.31, 0.57), 0.71), 0.0).b;
+    let ang = (a1 - 0.5) * 9.0 + (a2 - 0.5) * 4.0;
+    let dir = vec2<f32>(cos(ang), sin(ang));
+    let qq = q + vec2<f32>(a1 - 0.5, a2 - 0.5) * 1.4;
+    let uu = vec2<f32>(dot(qq, dir), dot(qq, vec2<f32>(-dir.y, dir.x)));
+    // Flow lines: rings of a slow field read along the turning flow, each
+    // a pale streak with an inked lower edge, broken into brush strokes.
+    let s = textureSampleLevel(noise, samp_wrap, vec3<f32>(uu.x * 0.22, uu.y * 1.3, 0.43), 0.0).b;
+    let brk = textureSampleLevel(noise, samp_wrap, vec3<f32>(uu.x * 1.1, uu.y * 0.35, 0.77), 0.0).b;
+    let cov = smoothstep(0.5, 0.62, textureSampleLevel(noise, samp_wrap, vec3<f32>(q * 0.11, 0.91), 0.0).b) * smoothstep(0.42, 0.58, brk);
+    let f = fract(s * 5.0);
+    let body = (1.0 - smoothstep(0.04, 0.14, abs(f - 0.55))) * cov;
+    let edge = (1.0 - smoothstep(0.0, 0.035, abs(f - 0.36))) * cov;
+    let lines = smoothstep(0.8, 0.95, fract(s * 30.0)) * body;
+    var c = mix(param_gshade() * 1.6, param_glit() * 0.85, 1.0 - smoothstep(0.0, 0.16, abs(f - 0.58)));
+    c = mix(c, param_ginkc(), lines * 0.3 * param_ghatch());
+    let a = max(body * 0.95, edge * param_gink() * 0.9);
+    c = mix(c, param_ginkc(), clamp(edge * param_gink() / max(a, 1e-3), 0.0, 1.0) * (1.0 - body));
+    let fade = smoothstep(0.14, 0.42, rd.y) * exp(-t / (param_gair() * 3.0));
+    o.c = mix(c, frame.background.rgb, 1.0 - fade);
+    o.a = a * fade * param_gcirrus();
+    o.t = t;
+    return o;
+}
+fn gt_over(f: GtOut, b: GtOut) -> GtOut {
+    let a = f.a + (1.0 - f.a) * b.a;
+    let c = (f.c * f.a + b.c * b.a * (1.0 - f.a)) / max(a, 1e-4);
+    return GtOut(c, a, min(f.t, b.t));
+}
+fn gt_main(uv: vec2<f32>, px: vec2<f32>) -> vec4<f32> {
+    let ro = frame.camera.xyz;
+    let rd = view_ray(uv);
+    var tlim = 1e9;
+    let dz = textureLoad(depth, vec2<i32>(px), 0);
+    if (dz > 0.0) { tlim = length(world_at(uv, dz) - ro); }
+    let pxa = length(view_ray(uv + vec2<f32>(frame.size.z, 0.0)) - rd);
+    let h = gt_trace_heap(ro, rd, tlim, pxa);
+    let f = gt_field(ro, rd, tlim, pxa);
+    var o = gt_over(f, h);
+    if (h.t < f.t) { o = gt_over(h, f); }
+    o = gt_over(o, gt_cirrus(ro, rd, tlim));
+    if (o.a <= 1e-4) { return vec4<f32>(0.0); }
+    return vec4<f32>(o.c, o.a);
+}
+";
+
 /// Each placed cloud's position, yaw and scale.
 type Placed = Vec<([f32; 3], f32, f32)>;
 
@@ -1185,7 +1538,7 @@ impl EngineModule for CloudVolume {
         )?;
         game_pass::add(
             ctx,
-            GamePass::fullscreen(DRAW_PASS, format!("{COMMON_WGSL}{DRAW_WGSL}{VOXEL_WGSL}"))
+            GamePass::fullscreen(DRAW_PASS, format!("{COMMON_WGSL}{DRAW_WGSL}{VOXEL_WGSL}{GOTHIC_WGSL}"))
                 .at(Stage::AfterOpaque)
                 .reads("shape", SHAPE)
                 .reads("light", LIGHT)
@@ -1329,7 +1682,51 @@ impl EngineModule for CloudVolume {
                 )
                 .param(
                     PassParam::f32("vreach", 160.0, 10.0, 400.0)
-                        .describe("Voxel style: how far the field of clouds reaches (times its base height)"),
+                        .describe("Voxel and Gothic styles: how far the field of clouds reaches (times its base height)"),
+                )
+                .param(
+                    PassParam::f32("gbillow", 0.025, 0.0, 0.2)
+                        .describe("Gothic style: how far each billow's round cap bulges out of the heap (cloud widths)"),
+                )
+                .param(
+                    PassParam::f32("gline", 3.0, 0.3, 6.0)
+                        .describe("Gothic style: the ink line's width round each billow (pixels)"),
+                )
+                .param(
+                    PassParam::f32("gink", 0.9, 0.0, 1.0)
+                        .describe("Gothic style: how dark the ink lines are"),
+                )
+                .param(
+                    PassParam::f32("gbands", 3.0, 1.0, 8.0)
+                        .describe("Gothic style: how many wash tones the light falls into"),
+                )
+                .param(
+                    PassParam::f32("gsoft", 0.45, 0.02, 1.0)
+                        .describe("Gothic style: how soft the step between two wash tones is"),
+                )
+                .param(
+                    PassParam::f32("ghatch", 0.6, 0.0, 1.0)
+                        .describe("Gothic style: how strong the engraved strokes in the shaded tones are"),
+                )
+                .param(
+                    PassParam::f32("gcirrus", 0.8, 0.0, 1.0)
+                        .describe("Gothic style: how much of the high sky holds swirling cirrus curls"),
+                )
+                .param(
+                    PassParam::f32("gair", 60000.0, 1000.0, 400000.0)
+                        .describe("Gothic style: the air's distance (m) that pales far clouds into the low sky"),
+                )
+                .param(
+                    PassParam::color("glit", [1.7, 1.72, 1.85])
+                        .describe("Gothic style: the sunlit wash (near white)"),
+                )
+                .param(
+                    PassParam::color("gshade", [0.18, 0.235, 0.34])
+                        .describe("Gothic style: the shaded wash (cool blue-grey; the darkest tone is 0.62 of it)"),
+                )
+                .param(
+                    PassParam::color("ginkc", [0.012, 0.018, 0.035])
+                        .describe("Gothic style: the ink's colour"),
                 ),
         )?;
         self.ready = true;
@@ -1408,6 +1805,7 @@ impl CloudVolume {
         let mut kinds: [Vec<Lobe>; 3] = Default::default();
         let (mut w, mut base, mut color) = (1.0f32, f32::MAX, [0.95, 0.947, 0.942]);
         let mut style = [0.0f32; 4];
+        let mut gothic = 0.0f32;
         if let (Some(registry), Some(reg)) = (
             world.try_res::<Registry>(),
             world.try_res::<ParamRegistry>(),
@@ -1416,7 +1814,10 @@ impl CloudVolume {
         {
             // The voxel style builds its heap of round domes (`domes`); the
             // soft volume keeps the cumulus.
-            let local = if v.f("voxel") > 0.0 {
+            // The Gothic style draws the round domes (a heap stepping down
+            // from its crown to a broad skirt) as inked, billowed ink and wash.
+            gothic = v.f("gothic");
+            let local = if v.f("voxel") > 0.0 || gothic > 0.0 {
                 domes(v.f("size"), v.f("height"), v.f("tower"), seed as u32)
             } else {
                 cumulus(v.f("size"), v.f("height"), v.f("tower"), seed as u32)
@@ -1470,7 +1871,7 @@ impl CloudVolume {
         d.push([lo[0] - m, lo[1] - m, lo[2] - m, n as f32]);
         d.push([hi[0] + m, hi[1] + m, hi[2] + m, w]);
         d.push([color[0], color[1], color[2], base]);
-        d.push([counts[0] as f32, counts[1] as f32, counts[2] as f32, 0.0]);
+        d.push([counts[0] as f32, counts[1] as f32, counts[2] as f32, gothic]);
         d.push(style);
         for (ls, &c) in kinds.iter().zip(&counts) {
             d.extend_from_slice(&ls[..c]);

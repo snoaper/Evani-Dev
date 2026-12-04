@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { cellHtml, isDrawn, sheetCells } from './sheet_cells.mjs';
+import { CdpSocket } from '../live-check/cdp-socket.mjs';
 
 const argv = process.argv.slice(2);
 const [dist, out] = argv;
@@ -51,7 +52,7 @@ for (let i = 0; i < 200 && !ws; i++) {
   if (existsSync(f)) { const [p, path] = readFileSync(f, 'utf8').trim().split(/\r?\n/); if (p && path) ws = `ws://127.0.0.1:${p}${path}`; }
   if (!ws) await sleep(100);
 }
-const sock = new WebSocket(ws);
+const sock = new CdpSocket(ws);
 await new Promise((r) => sock.addEventListener('open', r, { once: true }));
 let id = 0; const pend = new Map(); const logs = [];
 sock.addEventListener('message', (e) => {

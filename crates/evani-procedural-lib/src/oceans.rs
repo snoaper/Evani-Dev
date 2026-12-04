@@ -293,6 +293,6 @@ mod tests {
             };
             assert!(ok, "{n} = {x}");
         }
-        assert!(FOG_FLOOR < 0.0);
+        const _: () = assert!(FOG_FLOOR < 0.0);
     }
 }

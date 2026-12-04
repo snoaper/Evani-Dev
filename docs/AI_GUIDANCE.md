@@ -140,6 +140,42 @@ Evani.App's project capture hook (`.vibedeck/visual-capture.json` -> `tools/stud
 shoots the views again from the `capture-recipe.json` left beside them. How: docs/ASSET_STUDIO_GUIDE.md,
 1.3 step 5c. The always-loaded block stays under its 8 KB cap, so it doesn't repeat this.
 
+## Blocks for a game: the pinned recipe
+
+When the owner pins blocks in Evani.App and asks for a game, the message carries `BEGIN GAME RECIPE` ...
+`END GAME RECIPE` lines and the project holds `.evani/recipes/current.json`. That list is binding, and the
+binding is in code, not only in words: the agent runs `cargo xtask commons recipe apply <recipe.json> <id>`
+before any game code (it verifies each block is the approved version this engine holds and wires exactly those
+blocks into the game and its `evani-commons.lock`), builds with exactly those blocks, never a newer local one or
+a stand-in, leaves a not-live block out and names it, never writes the lock by hand (only adds kit files to
+`used_in`), and ends with Used / Not used and a reason for each; `cargo xtask check` fails on an unlisted block
+or a hand-edited lock. The root block carries the short rule, a game's own `AGENTS.md` (`guide/app.md`) the
+full one; the commands, the lock and the refusal codes: docs/EVANI_COMMONS.md "Pinned recipes".
+
+## Close-up match: starting from Evani assets (2026-12-03)
+
+The owner (2026-12-03), on Evani.commons designers that reused stock materials and handed in once the overall tone
+looked acceptable: "Stop treating submit as done. Start from existing parts where they truly match, but within your
+capabilities you must improve materials, geometry, or lighting until close-up crops align with the reference, then
+submit", and that it is "a general rule when starting from Evani.dev or other evani assets". So, for any AI that
+starts from Evani assets (library blocks, catalogue materials, kits, Evani.commons items, examples) to make something
+that must look like a target reference (a reference picture, a sheet, a style picture):
+
+1. **Reuse only what truly matches.** Keep an existing asset or material only where it matches the reference up close;
+   close in overall tone is not a match. Say what you reused and why it matches.
+2. **Compare close-ups.** Cut 3 to 5 close-up crops, the same region in the reference and in your render: the main
+   materials and the most detailed part. `node tools/studio/closeup-crops.mjs crop --reference <ref> --picture <render>
+   --boxes <boxes.json>` cuts each as one reference|render pair.
+3. **Improve until they match.** While a crop differs, change materials, geometry or lighting (within the triangle and
+   download budgets; never a viewer-only look), render again and compare again. Only then call it done.
+4. **Say what still differs.** If it still differs after a real effort, stop, hand over, and list what differs crop by
+   crop and why you stopped. Never loop forever.
+
+Evani.commons rounds carry this as `round<N>-closeup.json` (written and checked by `closeup-crops.mjs`; a new round
+without it is sent back): docs/ASSET_STUDIO_GUIDE.md "Close-up match before hand-in". The always-loaded block holds
+the one-line rule (`tools/evani-guide/guide/AGENTS.md`, "Making a game"); the TMS and look-match skills ship with
+Evani.App and carry the same rule there.
+
 ## Eval harness (stub)
 
 Does the guidance make a one-shot "make me a game" request come out right? `guide/evals.toml` holds

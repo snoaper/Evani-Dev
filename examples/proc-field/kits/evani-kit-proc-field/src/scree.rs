@@ -15,6 +15,15 @@
 //! faked. It rides in the mountains scene's slot (`scree` turns `mountain`
 //! on for its modules and the camera's raised far plane).
 //!
+//! Evani.commons column 186, round 1 (2026-12-01): the player looks a
+//! little across the slope (heading -10: the fall line rises to the left of
+//! the view, so the far scree is furthest at the top right, as in the
+//! reference), from the upper edge of the run-out of big blocks at the toe;
+//! the library draws its stones in a 76 degree wedge round that heading; the
+//! camera's target is 13 m ahead so the shadow box holds the near and middle
+//! scree; the sun stands behind the player's left shoulder. Medium rocks are
+//! scattered over the slope's bed (its ground), not over the stones on it.
+//!
 //! `kit.proc_field.scree_view`: 0 the reference view, 1 the stones at the
 //! player's feet (looking down), 2 low along the slope, 3 a plan from
 //! overhead (the layout).
@@ -52,6 +61,7 @@ pub struct Scree {
     exposure: F32Param,
     ahead: F32Param,
     radius: F32Param,
+    blocks_seed: F32Param,
     /// The view and stand the scene was last set up for, and the light
     /// (NaN: not yet).
     set_for: [f32; 4],
@@ -94,7 +104,7 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     let view = kit.param_f32(p("view", 0.0, 0.0, 3.0, "0 the reference view (a standing player on the slope), 1 the stones at the player's feet, 2 low along the slope, 3 a plan from overhead (the layout)").step(1.0))?;
     let stand_u = kit.param_f32(p(
         "stand_u",
-        74.0,
+        75.5,
         1.0,
         120.0,
         "How far down from the slope's head the player stands (m, level)",
@@ -108,41 +118,51 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     ))?;
     let heading = kit.param_f32(p(
         "heading",
-        0.0,
+        -10.0,
         -90.0,
         90.0,
-        "The player's heading off straight up the fall line (degrees; positive: towards +z)",
+        "The player's heading off straight up the fall line (degrees; positive: towards +z, the player's left)",
     ))?;
     let pitch = kit.param_f32(p("pitch", 20.0, -30.0, 80.0, "How far the player looks down from along the slope's surface (degrees; 20: the reference's)"))?;
     let sun_az = kit.param_f32(p(
         "sun_az",
-        -100.0,
+        -125.0,
         -180.0,
         180.0,
         "The sun's bearing from the player's heading (degrees; negative: from the left)",
     ))?;
     let sun_el = kit.param_f32(p(
         "sun_el",
-        38.0,
+        42.0,
         5.0,
         89.0,
         "The sun's elevation (degrees; mid-morning)",
     ))?;
-    let exposure = kit.param_f32(p("exposure", 0.62, 0.05, 4.0, "The picture's exposure"))?;
+    let exposure = kit.param_f32(p("exposure", 0.54, 0.05, 4.0, "The picture's exposure"))?;
     let ahead = kit.param_f32(p(
         "ahead",
-        1.0,
+        0.0,
         -20.0,
         40.0,
         "How far up the slope from the player the library's detail is centred (m)",
     ))?;
     let radius = kit.param_f32(p(
         "radius",
-        16.0,
+        14.0,
         4.0,
         80.0,
         "The library's detail radius round that point (m, the asset's `focus_radius`)",
     ))?;
+    let blocks_seed = kit.param_f32(
+        p(
+            "blocks_seed",
+            1.0,
+            1.0,
+            999.0,
+            "The seed the engine's composition scatters the slope's blocks (Medium rocks) with",
+        )
+        .step(1.0),
+    )?;
     game_pass::add(
         kit,
         GamePass::fullscreen(SKY_PASS, SKY_WGSL)
@@ -174,6 +194,7 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
         exposure,
         ahead,
         radius,
+        blocks_seed,
         set_for: [f32::NAN; 4],
         lit_for: [f32::NAN; 4],
         eye: [0.0, 30.0, 40.0],
@@ -194,16 +215,18 @@ fn set(reg: &mut ParamRegistry, name: &str, v: ParamValue) {
 }
 
 /// A camera at `eye` looking `pitch` degrees down on heading `yaw` (degrees
-/// from -z towards +x), a vertical field of view `fov`.
+/// from -z towards +x), a vertical field of view `fov`. Its target is
+/// [`AIM`] m ahead: the shadow box is centred there, so the stones from the
+/// player's feet to the middle distance cast and take sharp shadows.
 fn look(eye: [f32; 3], yaw: f32, pitch: f32, fov: f32) -> CameraPose {
     let (y, p) = (yaw.to_radians(), pitch.to_radians());
     let d = [y.sin() * p.cos(), -p.sin(), -y.cos() * p.cos()];
     CameraPose {
         eye,
         target: [
-            eye[0] + d[0] * 100.0,
-            eye[1] + d[1] * 100.0,
-            eye[2] + d[2] * 100.0,
+            eye[0] + d[0] * AIM,
+            eye[1] + d[1] * AIM,
+            eye[2] + d[2] * AIM,
         ],
         up: [0.0, 1.0, 0.0],
         fov_y_deg: fov,
@@ -227,12 +250,17 @@ const FOV_Y: f32 = 36.87;
 const UPHILL: f32 = -90.0;
 
 /// The width of the wedge round the player's heading the library draws its
-/// stones in (degrees): the 60 degree view and a margin.
-const CONE: f32 = 110.0;
+/// stones in (degrees): the 60 degree view and a margin (the wedge opens
+/// from 3 m behind the player).
+const CONE: f32 = 76.0;
+
+/// How far ahead of the eye the camera's target is (m): the middle of the
+/// shadow box.
+const AIM: f32 = 13.0;
 
 /// The scree's block placements (the engine's composition of its links),
 /// added once after the slope itself is placed.
-fn place_blocks(world: &mut World) {
+fn place_blocks(world: &mut World, seed: u32) {
     let style = world
         .try_res::<ProcScene>()
         .map(|s| s.style.clone())
@@ -244,10 +272,24 @@ fn place_blocks(world: &mut World) {
         ) else {
             return;
         };
-        let Some(g) = r.generate(&reg, KEY, &style) else {
+        // Over the slope's ground (its bed, the lattice the library draws):
+        // the link's density is per square metre of ground, and the stones
+        // lying on the bed are not more ground.
+        let Some((v, s)) = r.values(&reg, KEY) else {
             return;
         };
-        linked::assemble(&r, &reg, KEY, g.output, &style, &Options::default())
+        let bed = evani_procedural::Output::Mesh(Slope::new(&v, s as u32).grid());
+        linked::assemble(
+            &r,
+            &reg,
+            KEY,
+            bed,
+            &style,
+            &Options {
+                seed,
+                ..Options::default()
+            },
+        )
     };
     if !a.missing.is_empty()
         && let Some(mut log) = world.try_res_mut::<evani_core::overlay::ErrorLog>()
@@ -263,7 +305,7 @@ fn place_blocks(world: &mut World) {
 
 pub fn draw(world: &mut World) {
     let mut g = *world.res::<Scree>();
-    let (view, u, z, heading, pitch, sun_az, sun_el, exposure, ahead, radius) = {
+    let (view, u, z, heading, pitch, sun_az, sun_el, exposure, ahead, radius, blocks) = {
         let reg = world.res::<ParamRegistry>();
         (
             reg.f32(g.view).round().clamp(0.0, 3.0),
@@ -276,10 +318,13 @@ pub fn draw(world: &mut World) {
             reg.f32(g.exposure),
             reg.f32(g.ahead),
             reg.f32(g.radius),
+            reg.f32(g.blocks_seed).round().max(1.0),
         )
     };
+    // The camera's yaw: positive headings turn towards +z (the player's left).
+    let yaw = UPHILL - heading;
     // The heading moves the library's wedge of stones too.
-    let key = [u, z, ahead, radius + heading * 1000.0];
+    let key = [u, z, ahead + blocks * 100.0, radius + heading * 1000.0];
     let lit = [heading, sun_az, sun_el, exposure];
     if key != g.set_for || lit != g.lit_for {
         let mut reg = world.res_mut::<ParamRegistry>();
@@ -301,7 +346,7 @@ pub fn draw(world: &mut World) {
         let x = sl.head().0 + u;
         g.eye = [x, sl.ground(x, z) + 1.7, z];
         // The slope's rise up the player's heading, over a few metres ahead.
-        let h = (UPHILL + heading).to_radians();
+        let h = yaw.to_radians();
         let (dx, dz) = (h.sin(), -h.cos());
         let run = 6.0;
         g.rise = ((sl.ground(x + dx * run, z + dz * run) - sl.ground(x, z)) / run)
@@ -333,10 +378,7 @@ pub fn draw(world: &mut World) {
         set(&mut reg, "aq.enabled", ParamValue::Bool(false));
         // Outdoors, mid-morning: a white sun from one side, the sky's cool
         // light as the ambient and in the shadows (no studio panels).
-        let (e, az) = (
-            sun_el.to_radians(),
-            (UPHILL + heading + sun_az).to_radians(),
-        );
+        let (e, az) = (sun_el.to_radians(), (yaw + sun_az).to_radians());
         // The light's direction is towards the sun; the camera's heading is
         // from -z towards +x.
         set(
@@ -423,7 +465,7 @@ pub fn draw(world: &mut World) {
         );
         set(&mut reg, "render.camera.near", ParamValue::F32(0.15));
         set(&mut reg, "render.camera.far", ParamValue::F32(4000.0));
-        set(&mut reg, "fx.shadows.distance", ParamValue::F32(70.0));
+        set(&mut reg, "fx.shadows.distance", ParamValue::F32(26.0));
         drop(reg);
         if key != g.set_for {
             if let Some(mut s) = world.try_res_mut::<ProcScene>() {
@@ -446,9 +488,8 @@ pub fn draw(world: &mut World) {
         if let Some(mut s) = world.try_res_mut::<ProcScene>() {
             s.place(KEY, [0.0, 0.0, 0.0]);
         }
-        place_blocks(world);
+        place_blocks(world, blocks as u32);
     }
-    let yaw = UPHILL + heading;
     let cam = match view as u32 {
         // The stones at the player's feet.
         1 => look(g.eye, yaw + 25.0, 48.0, 38.0),

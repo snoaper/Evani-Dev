@@ -327,6 +327,10 @@ pub mod presets {
     /// `leaf.oak`
     /// Jersey knit (a heather of two greys): the NPC line-up's cotton.
     pub const CLOTH_KNIT_JERSEY: Surface = Surface::hex("0a02079f686a74a8aab48a3a2a2c26cc26e60000000000db0000000000000000", 0.902, 0.0);
+    /// `asphalt.cracked` (the ground recipe's road; Evani.commons column 164)
+    pub const ASPHALT_CRACKED: Surface = Surface::hex("090406dd3030326a6a6c1a1a1cd9027300242600080000910000000000000000", 0.851, 0.0);
+    /// `stonework.flagstone` (the masonry recipe's flagstones; Evani.commons column 187)
+    pub const STONEWORK_FLAGSTONE: Surface = Surface::hex("070503dd9a94885a564e8a8478363a3566cc8080000000520000000000000000", 0.8, 0.0);
     pub const LEAF_OAK: Surface =Surface::hex("1400034d3f6a2a5e8a34a8c86059598c4d0d09004d00002e0000000000000000", 0.5, 0.0);
 }
 

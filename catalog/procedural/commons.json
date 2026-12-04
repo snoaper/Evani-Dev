@@ -56,6 +56,19 @@
       "server_score": 3.0,
       "version_id": "47816d26145f"
     },
+    "mix-turf@voxel": {
+      "adopted_at": "2026-11-29T03:07:03Z",
+      "area": "community",
+      "author": "Chris Pearson",
+      "content_hash": "sha256:76a11cdf67bc5259176e5f3e8bb4338028c52c7a4a8ded2a0975a2a2914af6ff",
+      "engine_commit": "590fc29e17b0818f368c7ea33adf9c2f5b11250f",
+      "files": [],
+      "reviewer_model": "opus@5.5",
+      "round": 6,
+      "score": 4.0,
+      "server_score": null,
+      "version_id": "76a11cdf67bc"
+    },
     "rocks-pebbles@photoreal": {
       "adopted_at": "2026-11-24T06:28:05Z",
       "area": "official",
@@ -123,6 +136,82 @@
   },
   "format": "evani-commons-adopted/1",
   "local": {
+    "architecture-balconies@gothic": {
+      "at": "2026-12-02T18:17:48Z",
+      "content_hash": "sha256:eeb2df40e183a9390df512aef5f2d7e659ff27bb2c208668720b9e1f6bf5ddcf",
+      "round": "r_01M8V78X0VKW87966022S7P8PC",
+      "round_commit": "2c39e23cf83270f7c00fe7774142a0e96424b2cc",
+      "score": {
+        "cats": {
+          "colour": 13,
+          "lighting": 12,
+          "material": 9,
+          "silhouette": 14,
+          "structure": 12
+        },
+        "stars": 3,
+        "total": 60.3
+      },
+      "source": "fold",
+      "version": "eeb2df40e183"
+    },
+    "architecture-columns@gothic": {
+      "at": "2026-12-03T06:05:46Z",
+      "content_hash": "sha256:47858fcfe9300d6a5fbf4954fde68163ece02590f2688dc82870bdc1eb89a45e",
+      "round": "r_01M8WERN86XY47H1Q4YB554205",
+      "round_commit": "a4d19dbb8f9f0cc3f1599169d6a38c82c7f93c54",
+      "score": {
+        "cats": {
+          "colour": 13,
+          "lighting": 12,
+          "material": 8,
+          "silhouette": 10,
+          "structure": 11
+        },
+        "stars": 2.5,
+        "total": 53
+      },
+      "source": "fold",
+      "version": "47858fcfe930"
+    },
+    "architecture-walls@gothic": {
+      "at": "2026-12-02T18:58:42Z",
+      "content_hash": "sha256:18ce562fc808040b03f158dde39c53bd35a2d631a8f9ee42ef9fa31f76aa344d",
+      "round": "r_01M8VSDQ0D5YBCDFKYMD82QYC8",
+      "round_commit": "5e2f1a23d13db36de9c1fa264606c764d5c56880",
+      "score": {
+        "cats": {
+          "colour": 13,
+          "lighting": 13,
+          "material": 10,
+          "silhouette": 15,
+          "structure": 15
+        },
+        "stars": 3.5,
+        "total": 67
+      },
+      "source": "fold",
+      "version": "18ce562fc808"
+    },
+    "buildings-apartment-buildings@gothic": {
+      "at": "2026-12-02T00:01:20Z",
+      "content_hash": "sha256:bb925a249239cb94c7cafd12756e8d67f77d56acfbdf2a0850dc9430570ff53a",
+      "round": "r_01M8S8VVYVVYQJYCME7Z4YWK30",
+      "round_commit": "72eaf14e62e89b5e1ca7eb202b0932fa665be8cb",
+      "score": {
+        "cats": {
+          "colour": 14,
+          "lighting": 9,
+          "material": 10,
+          "silhouette": 12,
+          "structure": 13
+        },
+        "stars": 3,
+        "total": 58.5
+      },
+      "source": "fold",
+      "version": "bb925a249239"
+    },
     "buildings-apartment-buildings@photoreal": {
       "at": "2026-11-25T22:24:57Z",
       "content_hash": "sha256:6ecf1ff98196bc78376891d4f2620a05c3df3429d7f2b8f246d6f9a0d5b12344",
@@ -142,6 +231,196 @@
       "source": "fold",
       "version": "6ecf1ff98196"
     },
+    "buildings-castles@gothic": {
+      "at": "2026-12-03T05:59:31Z",
+      "content_hash": "sha256:b6a072c3171d26da5012f93c3c02890f252ee648d427a257c44809c3b4d61105",
+      "round": "r_01M8WF2KD6QE3V06S4PP1RRTW6",
+      "round_commit": "f82c3c8d4f97ec41d26a30b8ae0a4c11ad6738ac",
+      "score": {
+        "cats": {
+          "colour": 15,
+          "lighting": 14,
+          "material": 12,
+          "silhouette": 12,
+          "structure": 13
+        },
+        "stars": 3.5,
+        "total": 65
+      },
+      "source": "fold",
+      "version": "b6a072c3171d"
+    },
+    "buildings-shops@gothic": {
+      "at": "2026-12-01T22:44:30Z",
+      "content_hash": "sha256:ba6cefd8a8c60f0ef120638eb0c2f375f2e789679f233f6eda602c4f50c06405",
+      "round": "r_01M8S6D5FNPPRWM1BZVX68D4PM",
+      "round_commit": "73c12ec742fada7d465431c5d6d34be12e6699be",
+      "score": {
+        "cats": {
+          "colour": 13,
+          "lighting": 11,
+          "material": 10,
+          "silhouette": 13,
+          "structure": 14
+        },
+        "stars": 3,
+        "total": 61.8
+      },
+      "source": "fold",
+      "version": "ba6cefd8a8c6"
+    },
+    "buildings-townhouses@gothic": {
+      "at": "2026-12-01T23:38:31Z",
+      "content_hash": "sha256:c0265d76f190fa4abbda10db6cd9dba9046e6ea56a56f5b471319e94fc8888cb",
+      "round": "r_01M8S6AWJ8BTT812MPW3S9P639",
+      "round_commit": "7980e3b681a262a44a4ce4aa79643b49ce344af7",
+      "score": {
+        "cats": {
+          "colour": 15,
+          "lighting": 12,
+          "material": 11,
+          "silhouette": 15,
+          "structure": 14
+        },
+        "stars": 3.5,
+        "total": 67.5
+      },
+      "source": "fold",
+      "version": "c0265d76f190"
+    },
+    "city-bollards@gothic": {
+      "at": "2026-12-01T23:19:11Z",
+      "content_hash": "sha256:1123f4da9cc483e45a558985307a0323a9642195cb983ba24edd9235f766668e",
+      "round": "r_01M8S8RHGP9QK2NBSCMPS31PND",
+      "round_commit": "c5c5723f5ee9b9ff36a6fe8dfc05730152f85a57",
+      "score": {
+        "cats": {
+          "colour": 13,
+          "lighting": 14,
+          "material": 11,
+          "silhouette": 16,
+          "structure": 13
+        },
+        "stars": 3.5,
+        "total": 67.5
+      },
+      "source": "fold",
+      "version": "1123f4da9cc4"
+    },
+    "city-drainage-grates@gothic": {
+      "at": "2026-12-01T21:36:22Z",
+      "content_hash": "sha256:711170f9f2cb644430b0fb6d503ab083e0f4ef163406c4bcd59a5607426d871a",
+      "round": "r_01M8S8V1GE8WJYXV1BCP484NC3",
+      "round_commit": "3d26760e013708444e43e1ab5138f8ddd5f91e31",
+      "score": {
+        "cats": {
+          "colour": 14,
+          "lighting": 11,
+          "material": 10,
+          "silhouette": 15,
+          "structure": 13
+        },
+        "stars": 3,
+        "total": 63.8
+      },
+      "source": "fold",
+      "version": "711170f9f2cb"
+    },
+    "city-electricity-poles@gothic": {
+      "at": "2026-12-01T22:53:14Z",
+      "content_hash": "sha256:508d2c0beb1ae45b7669fe96edd3b59d6da825f419f290da84d4fe1d2327f950",
+      "round": "r_01M8S6G6X9JQ53TASPFEMB4608",
+      "round_commit": "ea884104d338d8cc488bfc6f37f83eaf1bbb839a",
+      "score": {
+        "cats": {
+          "colour": 14,
+          "lighting": 12,
+          "material": 11,
+          "silhouette": 15,
+          "structure": 15
+        },
+        "stars": 3.5,
+        "total": 68
+      },
+      "source": "fold",
+      "version": "508d2c0beb1a"
+    },
+    "material-buildings-plaster-concrete-asphalt-cracked@gothic": {
+      "at": "2026-12-01T23:54:38Z",
+      "content_hash": "sha256:a5185962f956db4820b6160b9503da416a80fbe7b93dbc2101d48a12deadbdcb",
+      "round": "r_01M8S8QD086ZDSFXFWRQQ54H97",
+      "round_commit": "5f21d06b9384516428193d24aee9c6853b3a68d8",
+      "score": {
+        "cats": {
+          "colour": 15,
+          "lighting": 15,
+          "material": 9,
+          "silhouette": 14,
+          "structure": 10
+        },
+        "stars": 3,
+        "total": 61.5
+      },
+      "source": "fold",
+      "version": "a5185962f956"
+    },
+    "material-buildings-plaster-concrete-concrete-smooth@gothic": {
+      "at": "2026-12-03T05:45:47Z",
+      "content_hash": "sha256:888090b63b3b35ec089d970a5603ca8839792b704299142c76c06a1d5193cdce",
+      "round": "r_01M8WDEK2PV3ZBV5W7XNT9NBTC",
+      "round_commit": "5a17563f450ac7bfde0b1de1216013d3ad989564",
+      "score": {
+        "cats": {
+          "colour": 15,
+          "lighting": 12,
+          "material": 10,
+          "silhouette": 15,
+          "structure": 13
+        },
+        "stars": 3.5,
+        "total": 65.3
+      },
+      "source": "fold",
+      "version": "888090b63b3b"
+    },
+    "material-buildings-stonework-flagstone-paving@gothic": {
+      "at": "2026-12-03T04:25:36Z",
+      "content_hash": "sha256:b0e46796bb647a74a73089cf4f3a69709a6f5545be48a248ecefc8942b9704b4",
+      "round": "r_01M8WDBDBHTTNS1S25BF8Z1W73",
+      "round_commit": "2aa7391b13ab803a6ec6797d006fb740da8396f5",
+      "score": {
+        "cats": {
+          "colour": 10,
+          "lighting": 12,
+          "material": 9,
+          "silhouette": 12,
+          "structure": 11
+        },
+        "stars": 2.5,
+        "total": 54.3
+      },
+      "source": "fold",
+      "version": "b0e46796bb64"
+    },
+    "material-land-sand-sand-beach@photoreal": {
+      "at": "2026-12-01T03:15:08Z",
+      "content_hash": "sha256:ff7a1073cb38102a0ed9229a3b91526742ead12225e73259bf0ee85b7ecb9189",
+      "round": "r_01M8QQ84CRCT6R2WKRGC84R9W0",
+      "round_commit": "2fe9dc1e786c35506b19e091f532053a71c1a88d",
+      "score": {
+        "cats": {
+          "colour": 16,
+          "lighting": 14,
+          "material": 14,
+          "silhouette": 15,
+          "structure": 14
+        },
+        "stars": 3.5,
+        "total": 72.8
+      },
+      "source": "fold",
+      "version": "ff7a1073cb38"
+    },
     "material-land-snow-ice-ground-snow-fresh-powder@photoreal": {
       "at": "2026-11-25T15:23:54Z",
       "content_hash": "sha256:6c6584aa39eb5e0e4162778a02122a91affe8a5485de47db8ee19587983e2dcb",
@@ -160,6 +439,25 @@
       },
       "source": "import",
       "version": "6c6584aa39eb"
+    },
+    "material-land-soil-soil-dark-loam@gothic": {
+      "at": "2026-12-03T04:21:48Z",
+      "content_hash": "sha256:fb0734941bb52f11859bb66b76c1e417feb18e1f27ee05afcf0917733c4dbf54",
+      "round": "r_01M8WD6KVNXP1K13ANQ12HRTA7",
+      "round_commit": "909d69c2cf88ffda4a482ff96b2323f988b69fbb",
+      "score": {
+        "cats": {
+          "colour": 15,
+          "lighting": 10,
+          "material": 8,
+          "silhouette": 12,
+          "structure": 9
+        },
+        "stars": 2.5,
+        "total": 53
+      },
+      "source": "fold",
+      "version": "fb0734941bb5"
     },
     "material-land-soil-soil-dark-loam@photoreal": {
       "at": "2026-11-25T15:26:40Z",
@@ -218,6 +516,25 @@
       "source": "fold",
       "version": "fe5cc7ddbc29"
     },
+    "material-plants-leaves-leaves-oak@gothic": {
+      "at": "2026-12-03T04:59:23Z",
+      "content_hash": "sha256:373d413ef8402a890e07d783fa0311b777658cc355f358366baedf48da7ec699",
+      "round": "r_01M8WFAVV7NPH6YTDGK0C6H4VE",
+      "round_commit": "91aab5b5734ef0e41f5a5ceb29acad33efbf7bf0",
+      "score": {
+        "cats": {
+          "colour": 13,
+          "lighting": 11,
+          "material": 9,
+          "silhouette": 12,
+          "structure": 11
+        },
+        "stars": 3,
+        "total": 55.8
+      },
+      "source": "fold",
+      "version": "373d413ef840"
+    },
     "material-plants-needles-needles-pine@photoreal": {
       "at": "2026-11-26T13:00:35Z",
       "content_hash": "sha256:47816d26145f8b25b64a3b5a6988eaa83c268d9b3d69592dc1de7616f847c5e7",
@@ -237,24 +554,129 @@
       "source": "import",
       "version": "47816d26145f"
     },
-    "mix-stony-scar@photoreal": {
-      "at": "2026-11-28T12:52:37Z",
-      "content_hash": "sha256:d1c990d5ee4ef800e9b76644a18d65f89cff1ce3d18290112a121fb6b41ab990",
-      "round": "r_01M8H1RJ3SEQFV8YMHX1E3SC60",
-      "round_commit": "49b3ec259f1dc5dc131c3b4584b51ffaa68c5f3f",
+    "material-vehicles-metal-trim-steel-rail@gothic": {
+      "at": "2026-12-01T22:38:43Z",
+      "content_hash": "sha256:db6a46d047e1530b223a24e4009d87dedfcbaeabe5808907081c34dcce49a64c",
+      "round": "r_01M8S686M8NCX5EBRFM3YRBQGE",
+      "round_commit": "47305e0ab61015bcd90f1c26794bd756d143f273",
       "score": {
         "cats": {
-          "colour": 14,
-          "lighting": 15,
-          "material": 12,
+          "colour": 12,
+          "lighting": 12,
+          "material": 10,
           "silhouette": 17,
-          "structure": 16
+          "structure": 12
         },
-        "stars": 4,
-        "total": 75
+        "stars": 3,
+        "total": 64.3
       },
       "source": "fold",
-      "version": "d1c990d5ee4e"
+      "version": "db6a46d047e1"
+    },
+    "mix-alpine-meadow@photoreal": {
+      "at": "2026-12-01T21:34:43Z",
+      "content_hash": "sha256:ec0e09aa0903e62e8f0644684855da6661e2655c896c1c24c28044c4af4a7e5f",
+      "round": "r_01M8S5TD2GMMF81XRM8JY8YPZD",
+      "round_commit": "f9abb750e627a0c4f6a1f5c6997ea53d61fdb18f",
+      "score": {
+        "cats": {
+          "colour": 12,
+          "lighting": 11,
+          "material": 8,
+          "silhouette": 12,
+          "structure": 9
+        },
+        "stars": 2.5,
+        "total": 51.5
+      },
+      "source": "fold",
+      "version": "ec0e09aa0903"
+    },
+    "mix-stony-scar@photoreal": {
+      "at": "2026-12-01T03:46:40Z",
+      "commit": "17d25e9e8717e11d572bce939a6a49a0588bc664",
+      "content_hash": "sha256:9fae1a56047e81fa587e7bdc2368908359b6e98593d862284d3c720ff27860fb",
+      "files": [
+        {
+          "blob": "cf43d71a4940fc9bf7c64aa59e902e837d93ae92",
+          "path": "crates/evani-procedural-lib/Cargo.toml"
+        },
+        {
+          "blob": "513131883eb19ca59b2d5e9f2a0337430a89af49",
+          "path": "crates/evani-procedural-lib/src/lib.rs"
+        },
+        {
+          "blob": "99c69d742599cc156be8d5d6636e3f3bab241a2c",
+          "path": "crates/evani-procedural-lib/src/stony_scar.rs"
+        },
+        {
+          "blob": "71c5dc61a75a49ca0e13e5d4f78e82030cf920d9",
+          "path": "examples/proc-field/apps/proc-field/Cargo.toml"
+        },
+        {
+          "blob": "4218391e540a8ddd811d65bec536d678df5a8493",
+          "path": "examples/proc-field/kits/evani-kit-proc-field/Cargo.toml"
+        },
+        {
+          "blob": "1303c8eb6492766d368dcef2b969a06b7ffb9138",
+          "path": "examples/proc-field/kits/evani-kit-proc-field/src/lib.rs"
+        },
+        {
+          "blob": "4fd1f158744f4129f26a8ac10c1d11a896f67e9b",
+          "path": "examples/proc-field/kits/evani-kit-proc-field/src/scar.rs"
+        }
+      ],
+      "kept_local": true,
+      "local_before": {
+        "at": "2026-12-01T03:00:57Z",
+        "commit": "db5ccd99e485599bd2f43b072b0cf283df2431e3",
+        "content_hash": "sha256:ad1dbb0185fa52c4c3afea5312ca5af6bc2253c147ae0cc698d2d0a8dd55d600",
+        "files": [
+          {
+            "blob": "99c69d742599cc156be8d5d6636e3f3bab241a2c",
+            "path": "crates/evani-procedural-lib/src/stony_scar.rs"
+          },
+          {
+            "blob": "4fd1f158744f4129f26a8ac10c1d11a896f67e9b",
+            "path": "examples/proc-field/kits/evani-kit-proc-field/src/scar.rs"
+          }
+        ],
+        "local_before": {
+          "at": "2026-11-28T12:52:37Z",
+          "content_hash": "sha256:d1c990d5ee4ef800e9b76644a18d65f89cff1ce3d18290112a121fb6b41ab990",
+          "round": "r_01M8H1RJ3SEQFV8YMHX1E3SC60",
+          "round_commit": "49b3ec259f1dc5dc131c3b4584b51ffaa68c5f3f",
+          "score": {
+            "cats": {
+              "colour": 14,
+              "lighting": 15,
+              "material": 12,
+              "silhouette": 17,
+              "structure": 16
+            },
+            "stars": 4,
+            "total": 75
+          },
+          "source": "fold",
+          "version": "d1c990d5ee4e"
+        },
+        "reason": "rounds 2 to 5 were turned down; own files equal approved round 1",
+        "round": null,
+        "round_commit": null,
+        "score": null,
+        "source": "local",
+        "version": "ad1dbb0185fa"
+      },
+      "over_live": {
+        "content_hash": "sha256:a108a6aea2a04eed91b783e804b795a7eb720c077348563d0ae439b86e89e07f",
+        "version": "a108a6aea2a0"
+      },
+      "reason": "Evani.app’s live version a108a6aea2a0 would break the build and 5 other blocks (material-land-sand-sand-beach@photoreal, trees-hedgerows@photoreal and 3 more): The live copy of crates/evani-procedural-lib/src/lib.rs leaves out `mod concrete_road;`, but crates/evani-procedural-lib/src/roads.rs, examp",
+      "round": null,
+      "round_commit": null,
+      "score": null,
+      "source": "kept-local",
+      "version": "9fae1a56047e"
     },
     "mix-turf@photoreal": {
       "at": "2026-11-25T13:35:50Z",
@@ -276,23 +698,61 @@
       "version": "b58c773f99ca"
     },
     "mix-turf@voxel": {
-      "at": "2026-11-26T00:36:01Z",
-      "content_hash": "sha256:f13ab8cb45cc6e18df5796015556d932afa918bcf1d40fec127dd2fb2293cae6",
-      "round": "r_01M8AJP2HKTP5YPM0Q9Q2RH60Z",
-      "round_commit": "830ae541e50b5b3733957dbc575a313f711f8d22",
+      "at": "2026-11-29T03:07:03Z",
+      "content_hash": "sha256:76a11cdf67bc5259176e5f3e8bb4338028c52c7a4a8ded2a0975a2a2914af6ff",
+      "round": null,
+      "round_commit": "42a1eae096568b57c0e0d36fe86af3c01f149e08",
       "score": {
         "cats": {
-          "colour": 18,
-          "lighting": 18,
-          "material": 17,
-          "silhouette": 18,
-          "structure": 18
+          "colour": 17,
+          "lighting": 17,
+          "material": 15,
+          "silhouette": 17,
+          "structure": 15
         },
-        "stars": 4.5,
-        "total": 89
+        "stars": 4.0,
+        "total": 80.5
+      },
+      "source": "import",
+      "version": "76a11cdf67bc"
+    },
+    "roads-concrete-roads@gothic": {
+      "at": "2026-12-01T09:36:15Z",
+      "content_hash": "sha256:36ab2e31fead429b29f647f24e093f430451ee7225bd057b502a2e4dd64f9821",
+      "round": "r_01M8RD8C5J8KPA58TH8VNKD9R1",
+      "round_commit": "042d4c19a42f580ff3e6f1d7259d62e8674155ad",
+      "score": {
+        "cats": {
+          "colour": 16,
+          "lighting": 14,
+          "material": 12,
+          "silhouette": 15,
+          "structure": 14
+        },
+        "stars": 3.5,
+        "total": 70.8
       },
       "source": "fold",
-      "version": "f13ab8cb45cc"
+      "version": "36ab2e31fead"
+    },
+    "rocks-large-boulders@gothic": {
+      "at": "2026-12-03T05:35:15Z",
+      "content_hash": "sha256:e14147a69e503c472830b4af7ced6a36b9450cce82bbb26999436b373b3d7d55",
+      "round": "r_01M8WDX6Z999RPCMJ9N5GFGQE4",
+      "round_commit": "2efe56b75e529467a541a22858fb4ab150e96469",
+      "score": {
+        "cats": {
+          "colour": 13,
+          "lighting": 11,
+          "material": 8,
+          "silhouette": 11,
+          "structure": 10
+        },
+        "stars": 2.5,
+        "total": 52.3
+      },
+      "source": "fold",
+      "version": "e14147a69e50"
     },
     "rocks-medium-rocks@photoreal": {
       "at": "2026-11-25T11:53:58Z",
@@ -333,23 +793,23 @@
       "version": "479c7e1bfeaf"
     },
     "rocks-scree-slopes@photoreal": {
-      "at": "2026-11-25T21:23:17Z",
-      "content_hash": "sha256:cb156b22890c7b1c790776a86f5c1e0f53cbde313f1f512fb0a91125b338eda9",
-      "round": "r_01M8996YMNK4H9A94BS1V61TTS",
-      "round_commit": "f5a6bba78ba5a2a527ecd08b5d5e08c8213be16a",
+      "at": "2026-12-04T02:09:23Z",
+      "content_hash": "sha256:6bd777753b824fd13c60595e24a1106253509b54515664a78106083db65694a0",
+      "round": "r_01M8S5V0VW3A70PJB68X8BG81K",
+      "round_commit": "435736f514680a8426a6b34ab084f9727d82c1f3",
       "score": {
         "cats": {
-          "colour": 10,
-          "lighting": 10,
-          "material": 7,
-          "silhouette": 8,
-          "structure": 7
+          "colour": 13,
+          "lighting": 11,
+          "material": 8,
+          "silhouette": 9,
+          "structure": 9
         },
-        "stars": 2,
-        "total": 40.8
+        "stars": 2.5,
+        "total": 48.5
       },
       "source": "fold",
-      "version": "cb156b22890c"
+      "version": "6bd777753b82"
     },
     "sky-distance-fog@photoreal": {
       "at": "2026-11-25T11:24:04Z",
@@ -399,6 +859,25 @@
       },
       "source": "fold",
       "version": "1199f5e52d5c"
+    },
+    "sky-dynamic-sky-dome@gothic": {
+      "at": "2026-12-03T06:51:41Z",
+      "content_hash": "sha256:aae6262d140440668d872e0abd6cc5072e6469e3bcbf62ac6dcdb13cd7c34377",
+      "round": "r_01M8X7YF8A3DCYZZS8FSZA7G8K",
+      "round_commit": "1e9a59e984057ca48cf159347e4ddb23ec2349d1",
+      "score": {
+        "cats": {
+          "colour": 11,
+          "lighting": 11,
+          "material": 12,
+          "silhouette": 13,
+          "structure": 9
+        },
+        "stars": 3,
+        "total": 56
+      },
+      "source": "fold",
+      "version": "aae6262d1404"
     },
     "sky-dynamic-sky-dome@photoreal": {
       "at": "2026-11-26T12:55:02Z",
@@ -458,6 +937,44 @@
       "score": null,
       "source": "kept-local",
       "version": "b5bacba84c08"
+    },
+    "sky-ground-mist@gothic": {
+      "at": "2026-12-03T05:14:28Z",
+      "content_hash": "sha256:0706c480f8c6d93497548512c729a6dd22cd620c4b9f00cd521d67532df74d26",
+      "round": "r_01M8WF9CN98RFPYTA13V63QQA1",
+      "round_commit": "b432cef82cc3f6b9ac66969941cf4a1aaf3b5a17",
+      "score": {
+        "cats": {
+          "colour": 13,
+          "lighting": 13,
+          "material": 8,
+          "silhouette": 11,
+          "structure": 7
+        },
+        "stars": 2.5,
+        "total": 50
+      },
+      "source": "fold",
+      "version": "0706c480f8c6"
+    },
+    "sky-sun-and-moon-discs@gothic": {
+      "at": "2026-12-03T05:54:28Z",
+      "content_hash": "sha256:c165b2d829214a3e63a043f23d5083b3373617427e011c9875acc8f472093ad1",
+      "round": "r_01M8WFCTPTPYBBYT0C7JVZX3EK",
+      "round_commit": "a73e70e85fda8315312b5ec141d465b89f233203",
+      "score": {
+        "cats": {
+          "colour": 12,
+          "lighting": 15,
+          "material": 9,
+          "silhouette": 18,
+          "structure": 16
+        },
+        "stars": 3.5,
+        "total": 71.8
+      },
+      "source": "fold",
+      "version": "c165b2d82921"
     },
     "sky-sun-and-moon-discs@photoreal": {
       "at": "2026-11-25T17:22:51Z",
@@ -532,6 +1049,25 @@
       },
       "source": "fold",
       "version": "d9020620500f"
+    },
+    "sky-volumetric-looking-clouds@gothic": {
+      "at": "2026-12-03T04:28:05Z",
+      "content_hash": "sha256:52862514486860b6b7d6534ea5ad6724b497671913436adbf570d4021a5789c1",
+      "round": "r_01M8WF81FNBFKV6A90883NQ7JD",
+      "round_commit": "31d100129855a662b353f782c873fea35dc528dd",
+      "score": {
+        "cats": {
+          "colour": 12,
+          "lighting": 6,
+          "material": 6,
+          "silhouette": 8,
+          "structure": 7
+        },
+        "stars": 2,
+        "total": 38.3
+      },
+      "source": "fold",
+      "version": "528625144868"
     },
     "sky-volumetric-looking-clouds@photoreal": {
       "at": "2026-11-25T17:24:21Z",
@@ -689,6 +1225,82 @@
       "source": "fold",
       "version": "615e49b59a0c"
     },
+    "vegetation-bushes@gothic": {
+      "at": "2026-12-03T05:23:10Z",
+      "content_hash": "sha256:72203140f26ac1090c647bd92b264e05c895de6da4abd0962ab396940ae6eda1",
+      "round": "r_01M8WDMBKGNK6TE3TA6YHTC2MT",
+      "round_commit": "dcfb997e597f78fbe906b1831a84a36481b03dc1",
+      "score": {
+        "cats": {
+          "colour": 14,
+          "lighting": 12,
+          "material": 8,
+          "silhouette": 11,
+          "structure": 10
+        },
+        "stars": 2.5,
+        "total": 53.8
+      },
+      "source": "fold",
+      "version": "72203140f26a"
+    },
+    "vegetation-flower-beds@gothic": {
+      "at": "2026-12-04T01:51:55Z",
+      "content_hash": "sha256:49193c3ce82a19a9a42b72bc73899e5f03211f9e2193eb2c118f455660f08c0e",
+      "round": "r_01M8V7AA4XRTTQQ916RCS1TB2D",
+      "round_commit": "ff9b3ec8029a1a075c5d898f688fe1d0ba0ebae3",
+      "score": {
+        "cats": {
+          "colour": 10,
+          "lighting": 11,
+          "material": 8,
+          "silhouette": 12,
+          "structure": 13
+        },
+        "stars": 3,
+        "total": 55
+      },
+      "source": "fold",
+      "version": "49193c3ce82a"
+    },
+    "vegetation-long-grass@photoreal": {
+      "at": "2026-12-04T02:22:05Z",
+      "content_hash": "sha256:35e4d82b8b2f25d8a6415807edb68437cc2001e7ba086175f71bcf201c8e02bb",
+      "round": "r_01M8QG7VJF83H7HXAYB0VBZ743",
+      "round_commit": "874ce38e7bdf68d871fcdf9ca5cbfe1f462c8899",
+      "score": {
+        "cats": {
+          "colour": 12,
+          "lighting": 9,
+          "material": 10,
+          "silhouette": 14,
+          "structure": 11
+        },
+        "stars": 3,
+        "total": 57
+      },
+      "source": "fold",
+      "version": "35e4d82b8b2f"
+    },
+    "vegetation-moss-patches@gothic": {
+      "at": "2026-12-03T06:12:55Z",
+      "content_hash": "sha256:eba98a6a7e3029bb2b41492e082b6a7447c4e9a6e97421e280a052439072db18",
+      "round": "r_01M8WFJ4MJ5G9FZ3ZJ7CN5P1RB",
+      "round_commit": "7ae5d8566dff7c1f5345d3b059b46369740f33bc",
+      "score": {
+        "cats": {
+          "colour": 12,
+          "lighting": 13,
+          "material": 7,
+          "silhouette": 12,
+          "structure": 10
+        },
+        "stars": 2.5,
+        "total": 53.3
+      },
+      "source": "fold",
+      "version": "eba98a6a7e30"
+    },
     "vegetation-moss-patches@photoreal": {
       "at": "2026-11-24T22:30:17Z",
       "content_hash": "sha256:a6ded27c93f1cf4a1148e701c87abb82f5a89412aca1613a4d317c077979cca8",
@@ -803,6 +1415,44 @@
       },
       "source": "fold",
       "version": "65d520ac7ca3"
+    },
+    "vegetation-vines@gothic": {
+      "at": "2026-12-02T18:21:39Z",
+      "content_hash": "sha256:56f2b591c69dd7f827c9b02b5b26a1d32a714695473e6eb3d0cb94e7f9eeff4a",
+      "round": "r_01M8V7BAC82H7N8GJMXGNSHWEX",
+      "round_commit": "f67c7c2f67d2a29300962dee127506f5d64d9cc8",
+      "score": {
+        "cats": {
+          "colour": 14,
+          "lighting": 13,
+          "material": 11,
+          "silhouette": 15,
+          "structure": 13
+        },
+        "stars": 3.5,
+        "total": 66.3
+      },
+      "source": "fold",
+      "version": "56f2b591c69d"
+    },
+    "vehicles-bicycles@gothic": {
+      "at": "2026-12-01T22:59:05Z",
+      "content_hash": "sha256:30605857944e5caffc9406e82ffd95f5fc91579730515f3565587b42946a342e",
+      "round": "r_01M8S8PA7D6W3PNZ4YWR97NSAZ",
+      "round_commit": "c27a72637494752e65fb3e8c38fa74d3119063ee",
+      "score": {
+        "cats": {
+          "colour": 15,
+          "lighting": 15,
+          "material": 13,
+          "silhouette": 16,
+          "structure": 17
+        },
+        "stars": 4,
+        "total": 76.8
+      },
+      "source": "fold",
+      "version": "30605857944e"
     },
     "water-ocean-waves@photoreal": {
       "at": "2026-11-27T21:08:23Z",
@@ -1116,6 +1766,46 @@
           "transitions": [
             {
               "at": "2026-11-26T13:00:35Z",
+              "by": "commons import",
+              "to": "published",
+              "why": "adopted: a version Evani.app published with the owner's approval"
+            }
+          ],
+          "via": "commons import",
+          "visual": []
+        }
+      ]
+    },
+    "mix-turf@voxel": {
+      "current": "76a11cdf67bc",
+      "history": [
+        {
+          "adopted": {
+            "adopted_at": "2026-11-29T03:07:03Z",
+            "area": "community",
+            "author": "Chris Pearson",
+            "content_hash": "sha256:76a11cdf67bc5259176e5f3e8bb4338028c52c7a4a8ded2a0975a2a2914af6ff",
+            "engine_commit": "590fc29e17b0818f368c7ea33adf9c2f5b11250f",
+            "files": [],
+            "reviewer_model": "opus@5.5",
+            "round": 6,
+            "score": 4.0,
+            "server_score": null,
+            "version_id": "76a11cdf67bc"
+          },
+          "checks": [],
+          "content_hash": "sha256:76a11cdf67bc5259176e5f3e8bb4338028c52c7a4a8ded2a0975a2a2914af6ff",
+          "engine_commit": "590fc29e17b0818f368c7ea33adf9c2f5b11250f",
+          "files": [],
+          "generator_version": "0.0.0",
+          "id": "76a11cdf67bc",
+          "parent": null,
+          "provenance": null,
+          "schema_sha256": null,
+          "state": "published",
+          "transitions": [
+            {
+              "at": "2026-11-29T03:07:03Z",
               "by": "commons import",
               "to": "published",
               "why": "adopted: a version Evani.app published with the owner's approval"

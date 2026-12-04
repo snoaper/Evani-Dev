@@ -59,6 +59,41 @@ pub fn register(_r: &mut Registry) {
         m
     }
 
+    // Not started: found in a scene's picture (catalog/procedural/scene_elements.json). The smallest
+    // honest starting shape; its own Evani.commons column designs it.
+    // Tunnel jet fans (`industrial-tunnel-jet-fans`): a pair of open cylindrical casings with flared ends
+    // along x, side by side under a ceiling 6 m up, each with a hub and six blades inside and two hanger bars.
+    basic!(_r, "industrial-tunnel-jet-fans", "industrial", "tunnel-jet-fans", "Tunnel jet fans", "metal",
+        [P::num("length", 3.5, 2.0, 6.0).unit("m").describe("Fan length (m)"), P::num("diameter", 1.1, 0.6, 1.8).unit("m").describe("Fan diameter (m)"), P::num("gap", 1.6, 0.5, 4.0).unit("m").describe("Gap between the pair (m)"), P::color("color", [0.6, 0.62, 0.63]).describe("Casing colour")],
+        |v: &Values, _s: u32| {
+            let (l, r, gap) = (v.f("length"), v.f("diameter") * 0.5, v.f("gap"));
+            const CEILING: f32 = 6.0;
+            let cy = CEILING - 0.35 - r;
+            let along_x = |mut m: geo::Mesh, z: f32| {
+                sh::rotate(&mut m, [0.0, 0.0, 1.0], -sh::PI * 0.5);
+                moved(m, [-l * 0.5, cy, z])
+            };
+            let (mut casing, mut works) = (geo::Mesh::default(), geo::Mesh::default());
+            for side in [-1.0f32, 1.0] {
+                let z = side * (gap * 0.5 + r);
+                let shell = b::revolve(&[[r * 1.12, 0.0], [r, l * 0.1], [r, l * 0.9], [r * 1.12, l], [r * 0.92, l], [r * 0.92, 0.0], [r * 1.12, 0.0]], 20);
+                geo::merge(&mut casing, &along_x(shell, z));
+                // The hub, in the middle third of the casing.
+                let mut hub = sh::frustum(r * 0.16, r * 0.12, l * 0.3, 10);
+                sh::rotate(&mut hub, [0.0, 0.0, 1.0], -sh::PI * 0.5);
+                geo::merge(&mut works, &moved(hub, [-l * 0.15, cy, z]));
+                for k in 0..6 {
+                    let mut blade = b::cbox([0.02, r * 0.62, r * 0.18], [0.0, r * 0.46, 0.0]);
+                    sh::rotate(&mut blade, [1.0, 0.0, 0.0], k as f32 * sh::PI / 3.0);
+                    geo::merge(&mut works, &moved(blade, [-l * 0.5 + l * 0.15, cy, z]));
+                }
+                for x in [-l * 0.3, l * 0.3] {
+                    geo::merge(&mut casing, &b::bar([x, cy + r * 0.95, z], [x, CEILING, z], 0.06, 0.06));
+                }
+            }
+            Output::Parts(vec![Part::new(casing, v.color("color")), Part::new(works, [0.06, 0.06, 0.07]).material("ground")])
+        });
+
     basic!(_r, "industrial-conveyor-belts", "industrial", "conveyor-belts", "Conveyor belts", "ground",
         [P::num("length", 6.0, 1.5, 20.0).unit("m").describe("Length (m)"), P::num("height", 0.9, 0.4, 1.6).unit("m").describe("Belt height (m)"), P::color("color", RUBBER).describe("Belt colour"), P::color("frame", [0.16, 0.3, 0.45]).describe("Frame colour")],
         |v: &Values, _s: u32| {

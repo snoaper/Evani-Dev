@@ -12,14 +12,16 @@
 //!
 //! One plain line per broken rule, each starting with the rule's id:
 //! - R1 one subject per block (a family of like things is listed in `families`).
-//! - R2 a link is a true part, never an order of work.
+//! - R2 a link is a true part, never an order of work (a weather scene may wet
+//!   or cover its own ground; any other sky block is made of sky blocks only).
 //! - R3 a material is always a leaf.
 //! - R4 a mix (`planned:<id>`) has two or more parts; no two mixes are the same.
 //! - R5 shared, never copied.
 //! - R6 every scene is built the same way (its ground, and outdoors its sky and fog).
 //! - R7 no orphans: every block is reached from a scene.
 //! - R8 the graph is sound: every id exists, every link has its why and kind, no cycles.
-//! - R9 framing follows the role: a scene from the player's view, every other block alone.
+//! - R9 framing follows the role: a scene from the player's view, every other block alone;
+//!   an asset marked `single_block` is never a scene.
 //! - R10 a target description names only its own subject and its listed parts.
 //! - R11 every block can be built: an asset or material is a catalogue entry
 //!   the tab can make a column for; a mix has no generator of its own and is
@@ -35,6 +37,8 @@ use std::path::Path;
 
 const MATERIAL: &str = "material:";
 const PLANNED: &str = "planned:";
+/// A new block (`new:<id>`): found in a scene's reference, not started, its catalogue entry in blocks.json `new_blocks`.
+const NEW: &str = "new:";
 /// Where a scene is: under the sky, or closed in (a cave).
 pub const SETTINGS: [&str; 2] = ["outdoor", "enclosed"];
 /// The link kinds (how a block feeds its parent).
@@ -47,6 +51,7 @@ enum Kind {
     Asset,
     Material,
     Planned,
+    New,
 }
 
 fn kind_of(id: &str) -> Kind {
@@ -54,6 +59,8 @@ fn kind_of(id: &str) -> Kind {
         Kind::Material
     } else if id.starts_with(PLANNED) {
         Kind::Planned
+    } else if id.starts_with(NEW) {
+        Kind::New
     } else {
         Kind::Asset
     }
@@ -65,6 +72,8 @@ struct Asset {
     name: String,
     cls: String,
     staging: String,
+    /// library.json `single_block`: why it is one block and never a scene ("" when unmarked).
+    single: String,
 }
 
 fn obj_of(v: Option<&Value>) -> Option<&Map<String, Value>> {
@@ -112,6 +121,8 @@ struct Trees<'a> {
     needs: Option<&'a Map<String, Value>>,
     lands: Option<&'a Map<String, Value>>,
     planned: Option<&'a Map<String, Value>>,
+    /// blocks.json `new_blocks`: the not-started blocks found in scene references (name, category, kind).
+    new_blocks: Option<&'a Map<String, Value>>,
     /// Library assets by key, with the order they are listed in.
     assets: HashMap<String, Asset>,
     asset_order: Vec<String>,
@@ -134,7 +145,7 @@ impl<'a> Trees<'a> {
             for a in field(c, "assets").and_then(Value::as_array).into_iter().flatten() {
                 let key = format!("{cat}-{}", text(a, "id").unwrap_or_default());
                 let cls = text(a, "ref_class").or_else(|| text(c, "ref_class")).unwrap_or("object");
-                let asset = Asset { cat: cat.to_owned(), name: text(a, "name").unwrap_or_default().to_owned(), cls: cls.to_owned(), staging: text(a, "staging").unwrap_or_default().to_owned() };
+                let asset = Asset { cat: cat.to_owned(), name: text(a, "name").unwrap_or_default().to_owned(), cls: cls.to_owned(), staging: text(a, "staging").unwrap_or_default().to_owned(), single: text(a, "single_block").unwrap_or_default().to_owned() };
                 if assets.insert(key.clone(), asset).is_none() {
                     asset_order.push(key);
                 }
@@ -155,7 +166,7 @@ impl<'a> Trees<'a> {
         let sky = atm.and_then(|a| text(a, "sky")).unwrap_or_default().to_owned();
         let fog = atm.and_then(|a| text(a, "fog")).unwrap_or_default().to_owned();
         let sky_cat = assets.get(&sky).map(|a| a.cat.clone()).filter(|c| !c.is_empty()).unwrap_or_else(|| "sky".to_owned());
-        Self { needs: obj_of(field(blocks, "needs")), lands: obj_of(field(blocks, "landscapes")), planned: obj_of(field(blocks, "planned")), assets, asset_order, mat_names, mat_order, mat_cats, sky, fog, sky_cat }
+        Self { needs: obj_of(field(blocks, "needs")), lands: obj_of(field(blocks, "landscapes")), planned: obj_of(field(blocks, "planned")), new_blocks: obj_of(field(blocks, "new_blocks")), assets, asset_order, mat_names, mat_order, mat_cats, sky, fog, sky_cat }
     }
 
     /// A block's name, or its id when it has none.
@@ -163,6 +174,7 @@ impl<'a> Trees<'a> {
         let name = match kind_of(id) {
             Kind::Material => self.mat_names.get(&id[MATERIAL.len()..]).map(String::as_str),
             Kind::Planned => self.planned.and_then(|p| p.get(&id[PLANNED.len()..])).and_then(|p| text(p, "name")),
+            Kind::New => self.new_entry(id).and_then(|p| text(p, "name")),
             Kind::Asset => self.assets.get(id).map(|a| a.name.as_str()),
         };
         name.filter(|n| !n.is_empty()).unwrap_or(id).to_owned()
@@ -183,7 +195,22 @@ impl<'a> Trees<'a> {
         match kind_of(id) {
             Kind::Material => self.mat_names.contains_key(&id[MATERIAL.len()..]),
             Kind::Planned => self.planned.and_then(|p| p.get(&id[PLANNED.len()..])).is_some_and(|p| text(p, "name").is_some_and(|n| !n.trim().is_empty())),
+            Kind::New => self.new_entry(id).is_some_and(|p| text(p, "name").is_some_and(|n| !n.trim().is_empty())),
             Kind::Asset => self.assets.contains_key(id),
+        }
+    }
+
+    /// A new block's catalogue entry (blocks.json `new_blocks.<id>`).
+    fn new_entry(&self, id: &str) -> Option<&'a Value> {
+        id.strip_prefix(NEW).and_then(|k| self.new_blocks.and_then(|n| n.get(k)))
+    }
+
+    /// Is the block worn as a surface material: a catalogue material, or a new block of kind material?
+    fn is_material(&self, id: &str) -> bool {
+        match kind_of(id) {
+            Kind::Material => true,
+            Kind::New => self.new_entry(id).and_then(|p| text(p, "kind")) == Some("material"),
+            _ => false,
         }
     }
 
@@ -198,6 +225,8 @@ impl<'a> Trees<'a> {
                 self.mat_names.get(key).is_some_and(|n| !n.is_empty()) && self.mat_cats.get(key).is_some_and(|c| !c.is_empty())
             }
             Kind::Planned => false,
+            // A new block is built when its column starts: its entry names it, its library category and its kind.
+            Kind::New => self.new_entry(id).is_some_and(|p| text(p, "name").is_some_and(|n| !n.trim().is_empty()) && text(p, "category").is_some() && matches!(text(p, "kind"), Some("object" | "material"))),
         }
     }
 
@@ -273,7 +302,7 @@ pub fn graph_problems(blocks: &Value, library: &Value, materials: &Value) -> Vec
     let mut out = Vec::new();
     for id in sorted_keys(t.needs) {
         if !t.resolves(id) {
-            out.push(format!("R8 needs.{id}: no such block (a library asset key, material:<id> or planned:<id>)"));
+            out.push(format!("R8 needs.{id}: no such block (a library asset key, material:<id>, planned:<id> or new:<id>)"));
         }
         let list = t.needs.and_then(|n| n.get(id.as_str())).and_then(Value::as_array);
         let Some(list) = list.filter(|l| !l.is_empty()) else {
@@ -288,7 +317,7 @@ pub fn graph_problems(blocks: &Value, library: &Value, materials: &Value) -> Vec
                 continue;
             };
             if !t.resolves(block) {
-                out.push(format!("R8 {at}: {block} is not a library asset, catalogue material or planned block"));
+                out.push(format!("R8 {at}: {block} is not a library asset, catalogue material, planned block or new block"));
             }
             if block == id {
                 out.push(format!("R8 {at}: {} can't need itself", t.label(id)));
@@ -393,7 +422,11 @@ fn rule_buildable(t: &Trees<'_>, nodes: &BTreeSet<String>, out: &mut Vec<String>
                 }
             }
         } else if !t.buildable(id) {
-            let what = if kind == Kind::Material { "a catalogue material with a name and a category" } else { "a library asset with a name" };
+            let what = match kind {
+                Kind::Material => "a catalogue material with a name and a category",
+                Kind::New => "a new block with a name, a library category and a kind (object or material) in blocks.json new_blocks",
+                _ => "a library asset with a name",
+            };
             out.push(format!("R11 {}: can never be built: it is not {what}, so no column, reference prompt or picture can be made for it", t.label(id)));
         }
     }
@@ -424,13 +457,14 @@ fn rule_true_parts(t: &Trees<'_>, out: &mut Vec<String>) {
             let ck = kind_of(c);
             let at = format!("{} -> {}:", t.label(c), t.label(pid));
             let (kind, join) = kind_and_join(x);
-            if kind == "base" && join == "surface" && ck != Kind::Material {
+            if kind == "base" && join == "surface" && !t.is_material(c) {
                 out.push(format!("R2 {at} only a catalogue material can be a surface. \"Made of the same stone as\" or \"prove it small first\" is an order of work, not a part: remove the link, or link the material both wear"));
             }
             if t.is_sky(c) && !(t.is_root(pid) || t.is_sky(pid)) {
                 out.push(format!("R2 {at} the sky and its weather belong to a scene, never to a thing in it: link it from the scene itself"));
             }
-            if t.is_sky(pid) && !t.is_sky(c) {
+            // A weather scene (a sky asset that is a scene root: rain, snowfall) wets or covers its own ground.
+            if t.is_sky(pid) && !t.is_root(pid) && !t.is_sky(c) {
                 out.push(format!("R2 {at} a sky block is made of sky blocks only (no ground, plants or rock in the sky)"));
             }
             if t.is_root(c) && kind != "base" {
@@ -571,6 +605,9 @@ fn rule_framing_and_words(t: &Trees<'_>, blocks: &Value, rc: &Value, nodes: &BTr
             }
             if !a.staging.is_empty() {
                 out.push(format!("R9 {}: a scene is shown whole, in its place; take its staging ({}) off in library.json", t.label(id), a.staging));
+            }
+            if !a.single.is_empty() {
+                out.push(format!("R9 {}: it is marked a single block (single_block in library.json), so it can't be a scene: take the mark off, or take it out of landscapes", t.label(id)));
             }
         } else if a.cls == "scene" && staged(id).is_none() {
             out.push(format!("R9 {}: a block inside a scene is shown alone, but its picture is the player's view of a whole landscape (a skyline, sky and scenery). Give it a subject-only staging: staging in library.json and its staged entry in ref_classes.json", t.label(id)));

@@ -1,6 +1,6 @@
 [package]
 name = "evani-procedural-lib"
-description = "Evani.Dev procedural library: 24 categories and 362 assets (catalog/procedural/library.json), one Cargo feature per category and per asset so a game builds only what it lists; reference generators, the storm sea, ocean, water, glass, sky and grass wrapped as they are, and name-based placeholders for the rest"
+description = "Evani.Dev procedural library: 24 categories and 378 assets (catalog/procedural/library.json), one Cargo feature per category and per asset so a game builds only what it lists; reference generators, the storm sea, ocean, water, glass, sky and grass wrapped as they are, and name-based placeholders for the rest"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -64,6 +64,32 @@ material-needles-pine = [
 material-bark-oak = [
     "realism",
 ]
+# The tipped heap of beach sand (Evani.commons column 151).
+material-sand-beach = [
+    "realism",
+]
+# The length of Gothic steel rail (Evani.commons column 156).
+material-steel-rail = [
+    "realism",
+]
+# The slab of cracked asphalt (Evani.commons column 164, Gothic Hand-Drawn).
+material-asphalt-cracked = [
+    "realism",
+]
+# The block of smooth concrete with its Gothic niche (Evani.commons column
+# 190, Gothic Hand-Drawn).
+material-concrete-smooth = [
+    "realism",
+]
+# The square of flagstone paving (Evani.commons column 187, Gothic Hand-Drawn).
+material-flagstone-paving = [
+    "realism",
+]
+# The cut sprig of oak leaves drawn in ink (Evani.commons column 207, Gothic
+# Hand-Drawn).
+material-leaves-oak = [
+    "realism",
+]
 # Turf (`planned:turf`, a mix of the block tree) laid from its finished
 # parts in two styles (`turf`): the voxel dark loam and the short grass's
 # voxel recipe (Evani.commons column 87, Voxel), and the dark loam's folded
@@ -81,6 +107,16 @@ mix-turf = [
 mix-stony-scar = [
     "material-soil-dark-loam",
     "rocks-medium-rocks",
+    "compose",
+]
+# Alpine meadow (`planned:alpine-meadow`, a mix of the block tree) laid from
+# its finished parts in the photoreal style (`alpine_meadow`, Evani.commons
+# column 155): the short grass's pasture, the shrubs and the moss patches on
+# one slab of mountain meadow: its item key, counted by `commons stats`.
+mix-alpine-meadow = [
+    "vegetation-short-grass",
+    "vegetation-shrubs",
+    "vegetation-moss-patches",
     "compose",
 ]
 # The flat terrain with the short grass that grows on it round a player
@@ -161,8 +197,8 @@ rocks-ore-veins = ["cat-rocks"]
 rocks-stalagmites = ["cat-rocks"]
 rocks-stalactites = ["cat-rocks"]
 
-# 4. Grass, plants and ground vegetation (12 assets)
-vegetation = ["vegetation-short-grass", "vegetation-long-grass", "vegetation-wildflowers", "vegetation-flower-beds", "vegetation-weeds", "vegetation-ferns", "vegetation-bushes", "vegetation-shrubs", "vegetation-reeds", "vegetation-moss-patches", "vegetation-vines", "vegetation-ground-cover-plants"]
+# 4. Grass, plants and ground vegetation (14 assets)
+vegetation = ["vegetation-short-grass", "vegetation-long-grass", "vegetation-wildflowers", "vegetation-flower-beds", "vegetation-weeds", "vegetation-ferns", "vegetation-bushes", "vegetation-shrubs", "vegetation-reeds", "vegetation-moss-patches", "vegetation-vines", "vegetation-ground-cover-plants", "vegetation-water-lilies", "vegetation-creeping-ground-plants"]
 cat-vegetation = []
 vegetation-short-grass = ["cat-vegetation", "host-grass"]
 vegetation-long-grass = ["cat-vegetation", "host-grass"]
@@ -176,9 +212,12 @@ vegetation-reeds = ["cat-vegetation"]
 vegetation-moss-patches = ["cat-vegetation", "realism"]
 vegetation-vines = ["cat-vegetation"]
 vegetation-ground-cover-plants = ["cat-vegetation"]
+# Not started: found in a scene's picture (catalog/procedural/scene_elements.json); a plain starting shape.
+vegetation-water-lilies = ["cat-vegetation"]
+vegetation-creeping-ground-plants = ["cat-vegetation"]
 
-# 5. Trees and forests (15 assets)
-trees = ["trees-oak-trees", "trees-pine-trees", "trees-birch-trees", "trees-palm-trees", "trees-willow-trees", "trees-fruit-trees", "trees-saplings", "trees-dead-trees", "trees-tree-stumps", "trees-fallen-trees", "trees-exposed-root-systems", "trees-branch-structures", "trees-tree-canopies", "trees-hedgerows", "trees-dense-forest-clusters"]
+# 5. Trees and forests (17 assets)
+trees = ["trees-oak-trees", "trees-pine-trees", "trees-birch-trees", "trees-palm-trees", "trees-willow-trees", "trees-fruit-trees", "trees-saplings", "trees-dead-trees", "trees-tree-stumps", "trees-fallen-trees", "trees-exposed-root-systems", "trees-branch-structures", "trees-tree-canopies", "trees-hedgerows", "trees-dense-forest-clusters", "trees-cypress-trees", "trees-juniper-trees"]
 cat-trees = []
 trees-oak-trees = ["cat-trees", "realism"]
 trees-pine-trees = ["cat-trees", "realism", "material-bark-pine", "material-needles-pine"]
@@ -195,9 +234,12 @@ trees-branch-structures = ["cat-trees"]
 trees-tree-canopies = ["cat-trees"]
 trees-hedgerows = ["cat-trees", "realism"]
 trees-dense-forest-clusters = ["cat-trees", "realism"]
+# Not started: found in a scene's picture (catalog/procedural/scene_elements.json); a plain starting shape.
+trees-cypress-trees = ["cat-trees"]
+trees-juniper-trees = ["cat-trees"]
 
-# 6. Water and coastal assets (16 assets)
-water = ["water-oceans", "water-lakes", "water-ponds", "water-rivers", "water-streams", "water-waterfalls", "water-rapids", "water-water-currents", "water-ocean-waves", "water-wave-foam", "water-shorelines", "water-tidal-pools", "water-puddles", "water-marshes", "water-floating-ice", "water-harbour-dock-pier"]
+# 6. Water and coastal assets (19 assets)
+water = ["water-oceans", "water-lakes", "water-ponds", "water-rivers", "water-streams", "water-waterfalls", "water-rapids", "water-water-currents", "water-ocean-waves", "water-wave-foam", "water-yacht-wake", "water-shorelines", "water-tidal-pools", "water-puddles", "water-marshes", "water-floating-ice", "water-harbour-dock-pier", "water-seashells", "water-coral-reefs"]
 cat-water = []
 water-oceans = ["cat-water", "host-nature", "evani-material-nature/spectral-sea"]
 water-lakes = ["cat-water", "host-nature"]
@@ -212,6 +254,7 @@ water-ocean-waves = ["cat-water", "host-nature", "evani-material-nature/spectral
 # piece (`stone-foam`, which paints the foam per pixel) through the realism
 # path; plain water without it.
 water-wave-foam = ["cat-water", "realism"]
+water-yacht-wake = ["cat-water"]
 # The shoreline: realism surfaces (sand, soil, granite) and the nature
 # pass for its water (src/shore.rs).
 water-shorelines = ["cat-water", "realism", "host-nature"]
@@ -220,6 +263,9 @@ water-puddles = ["cat-water"]
 water-marshes = ["cat-water"]
 water-floating-ice = ["cat-water"]
 water-harbour-dock-pier = ["cat-water", "fine-blocks"]
+# Not started: found in a scene's picture (catalog/procedural/scene_elements.json); a plain starting shape.
+water-seashells = ["cat-water"]
+water-coral-reefs = ["cat-water"]
 
 # 7. Sky, weather and atmosphere (16 assets)
 sky = ["sky-dynamic-sky-dome", "sky-sun-and-moon-discs", "sky-cloud-layers", "sky-volumetric-looking-clouds", "sky-distance-fog", "sky-ground-mist", "sky-rain", "sky-snowfall", "sky-hail", "sky-wind-gust-effects", "sky-dust-storms", "sky-sandstorms", "sky-lightning", "sky-rainbows", "sky-aurora-effects", "sky-sunset-sky-cliffs-backdrop"]
@@ -235,7 +281,8 @@ sky-volumetric-looking-clouds = ["cat-sky", "evani-render/game-passes"]
 sky-distance-fog = ["cat-sky",
     "evani-render/game-passes",
 ]
-sky-ground-mist = ["cat-sky"]
+# The ground mist's pass is a marched low layer (src/mist.rs): one game pass.
+sky-ground-mist = ["cat-sky", "evani-render/game-passes"]
 sky-rain = ["cat-sky"]
 sky-snowfall = ["cat-sky"]
 sky-hail = ["cat-sky"]
@@ -276,7 +323,8 @@ buildings-farmhouses = ["cat-buildings"]
 buildings-barns = ["cat-buildings"]
 buildings-warehouses = ["cat-buildings"]
 buildings-workshops = ["cat-buildings"]
-buildings-shops = ["cat-buildings"]
+# The Gothic shop: its own module (src/shop_gothic.rs); its glass and lanterns are realism surfaces.
+buildings-shops = ["cat-buildings", "realism"]
 # The office building: its own module (src/office.rs), realism surfaces only.
 buildings-office-buildings = ["cat-buildings", "realism"]
 # The apartment block: its own module (src/apartment.rs), realism surfaces only.
@@ -289,8 +337,8 @@ buildings-schools = ["cat-buildings"]
 buildings-castles = ["cat-buildings"]
 buildings-castle-walls-tower-gate = ["cat-buildings", "fine-blocks"]
 
-# 10. Architectural components (16 assets)
-architecture = ["architecture-walls", "architecture-floors", "architecture-roofs", "architecture-foundations", "architecture-doors", "architecture-windows", "architecture-staircases", "architecture-balconies", "architecture-porches", "architecture-chimneys", "architecture-columns", "architecture-structural-beams", "architecture-gutters", "architecture-fences", "architecture-gates", "architecture-griffin-statue-plaza"]
+# 10. Architectural components (19 assets)
+architecture = ["architecture-walls", "architecture-floors", "architecture-roofs", "architecture-foundations", "architecture-doors", "architecture-windows", "architecture-staircases", "architecture-balconies", "architecture-porches", "architecture-chimneys", "architecture-columns", "architecture-structural-beams", "architecture-gutters", "architecture-fences", "architecture-gates", "architecture-griffin-statue-plaza", "architecture-ruined-arches", "architecture-wayside-shrines", "architecture-vent-grilles"]
 cat-architecture = []
 architecture-walls = ["cat-architecture"]
 architecture-floors = ["cat-architecture"]
@@ -299,7 +347,8 @@ architecture-foundations = ["cat-architecture"]
 architecture-doors = ["cat-architecture"]
 architecture-windows = ["cat-architecture"]
 architecture-staircases = ["cat-architecture"]
-architecture-balconies = ["cat-architecture"]
+# The Gothic balcony: its own module (src/balcony_gothic.rs); its glass is a realism surface.
+architecture-balconies = ["cat-architecture", "realism"]
 architecture-porches = ["cat-architecture"]
 architecture-chimneys = ["cat-architecture"]
 architecture-columns = ["cat-architecture"]
@@ -308,6 +357,10 @@ architecture-gutters = ["cat-architecture"]
 architecture-fences = ["cat-architecture"]
 architecture-gates = ["cat-architecture"]
 architecture-griffin-statue-plaza = ["cat-architecture", "fine-blocks"]
+# Not started: found in a scene's picture (catalog/procedural/scene_elements.json); a plain starting shape.
+architecture-ruined-arches = ["cat-architecture"]
+architecture-wayside-shrines = ["cat-architecture"]
+architecture-vent-grilles = ["cat-architecture"]
 
 # 11. Interior furniture (15 assets)
 furniture = ["furniture-tables", "furniture-chairs", "furniture-stools", "furniture-sofas", "furniture-benches", "furniture-beds", "furniture-cabinets", "furniture-shelving-units", "furniture-wardrobes", "furniture-dressers", "furniture-desks", "furniture-kitchen-counters", "furniture-dining-sets", "furniture-kitchen-islands", "furniture-bunk-beds"]
@@ -348,8 +401,8 @@ props-rubbish-bags = ["cat-props"]
 props-wooden-pallets = ["cat-props"]
 props-market-corner-breakables = ["cat-props", "fine-blocks"]
 
-# 13. Industrial and factory assets (15 assets)
-industrial = ["industrial-conveyor-belts", "industrial-roller-conveyors", "industrial-overhead-cranes", "industrial-hoists", "industrial-gantry-cranes", "industrial-robotic-arms", "industrial-pumps", "industrial-electric-motors", "industrial-generators", "industrial-gearboxes", "industrial-pipe-networks", "industrial-valves", "industrial-storage-tanks", "industrial-silos", "industrial-scaffolding"]
+# 13. Industrial and factory assets (16 assets)
+industrial = ["industrial-conveyor-belts", "industrial-roller-conveyors", "industrial-overhead-cranes", "industrial-hoists", "industrial-gantry-cranes", "industrial-robotic-arms", "industrial-pumps", "industrial-electric-motors", "industrial-generators", "industrial-gearboxes", "industrial-pipe-networks", "industrial-valves", "industrial-storage-tanks", "industrial-silos", "industrial-scaffolding", "industrial-tunnel-jet-fans"]
 cat-industrial = []
 industrial-conveyor-belts = ["cat-industrial"]
 industrial-roller-conveyors = ["cat-industrial"]
@@ -366,9 +419,11 @@ industrial-valves = ["cat-industrial"]
 industrial-storage-tanks = ["cat-industrial"]
 industrial-silos = ["cat-industrial"]
 industrial-scaffolding = ["cat-industrial"]
+# Not started: found in a scene's picture (catalog/procedural/scene_elements.json); a plain starting shape.
+industrial-tunnel-jet-fans = ["cat-industrial"]
 
-# 14. City and public infrastructure (15 assets)
-city = ["city-electricity-poles", "city-streetlights", "city-traffic-lights", "city-road-signs", "city-bus-shelters", "city-bollards", "city-fire-hydrants", "city-parking-meters", "city-telephone-booths", "city-drainage-grates", "city-manhole-covers", "city-power-transformers", "city-utility-cabinets", "city-billboards", "city-crash-barriers"]
+# 14. City and public infrastructure (19 assets)
+city = ["city-electricity-poles", "city-streetlights", "city-traffic-lights", "city-road-signs", "city-bus-shelters", "city-bollards", "city-fire-hydrants", "city-parking-meters", "city-telephone-booths", "city-drainage-grates", "city-manhole-covers", "city-power-transformers", "city-utility-cabinets", "city-billboards", "city-crash-barriers", "city-overhead-line-wires", "city-tree-grates", "city-tunnel-lights", "city-road-studs"]
 cat-city = []
 city-electricity-poles = ["cat-city"]
 city-streetlights = ["cat-city"]
@@ -385,6 +440,11 @@ city-power-transformers = ["cat-city"]
 city-utility-cabinets = ["cat-city"]
 city-billboards = ["cat-city"]
 city-crash-barriers = ["cat-city"]
+# Not started: found in a scene's picture (catalog/procedural/scene_elements.json); a plain starting shape.
+city-overhead-line-wires = ["cat-city"]
+city-tree-grates = ["cat-city"]
+city-tunnel-lights = ["cat-city"]
+city-road-studs = ["cat-city"]
 
 # 15. Ground vehicles (15 assets)
 vehicles = ["vehicles-sedans", "vehicles-hatchbacks", "vehicles-pickup-trucks", "vehicles-heavy-trucks", "vehicles-delivery-vans", "vehicles-buses", "vehicles-motorcycles", "vehicles-bicycles", "vehicles-quad-bikes", "vehicles-tractors", "vehicles-trailers", "vehicles-train-carriages", "vehicles-tanks", "vehicles-off-road-buggies", "vehicles-emergency-vehicles"]
@@ -521,8 +581,8 @@ weapons-turrets = ["cat-weapons"]
 weapons-pickaxes = ["cat-weapons"]
 weapons-shovels = ["cat-weapons"]
 
-# 22. Agriculture, crops and food (15 assets)
-agriculture = ["agriculture-crop-rows", "agriculture-wheat-plants", "agriculture-corn-plants", "agriculture-potato-plants", "agriculture-pumpkin-plants", "agriculture-grape-vines", "agriculture-orchard-trees", "agriculture-irrigation-channels", "agriculture-greenhouses", "agriculture-hay-bales", "agriculture-haystacks", "agriculture-grain-piles", "agriculture-fruit", "agriculture-vegetables", "agriculture-bread-loaves"]
+# 22. Agriculture, crops and food (16 assets)
+agriculture = ["agriculture-crop-rows", "agriculture-wheat-plants", "agriculture-corn-plants", "agriculture-potato-plants", "agriculture-pumpkin-plants", "agriculture-grape-vines", "agriculture-orchard-trees", "agriculture-irrigation-channels", "agriculture-greenhouses", "agriculture-hay-bales", "agriculture-haystacks", "agriculture-grain-piles", "agriculture-fruit", "agriculture-vegetables", "agriculture-bread-loaves", "agriculture-plant-stakes"]
 cat-agriculture = []
 agriculture-crop-rows = ["cat-agriculture"]
 agriculture-wheat-plants = ["cat-agriculture", "host-grass"]
@@ -539,6 +599,8 @@ agriculture-grain-piles = ["cat-agriculture"]
 agriculture-fruit = ["cat-agriculture"]
 agriculture-vegetables = ["cat-agriculture"]
 agriculture-bread-loaves = ["cat-agriculture"]
+# Not started: found in a scene's picture (catalog/procedural/scene_elements.json); a plain starting shape.
+agriculture-plant-stakes = ["cat-agriculture"]
 
 # 23. Procedural textures and materials (15 assets)
 textures = ["textures-wood", "textures-metal", "textures-stone", "textures-brick", "textures-concrete", "textures-dirt", "textures-sand", "textures-grass", "textures-fabric", "textures-leather", "textures-plastic", "textures-glass", "textures-ice", "textures-snow", "textures-surface-damage-wear-and-noise"]

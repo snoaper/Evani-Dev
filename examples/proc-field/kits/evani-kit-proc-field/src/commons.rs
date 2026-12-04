@@ -696,8 +696,10 @@ const FLOOR_HALF: f32 = 200.0;
 /// `material` is the floor's.
 pub fn draw_sky_land(world: &mut World, material: u32) {
     // The dusk tree line and patches belong to the golden-hour recipe only.
+    // ...and to the field's floor they stand on: a scene without its floor
+    // (a sea over the ground) has no land for them.
     #[cfg(feature = "community")]
-    if crate::community::light(world).is_some_and(|l| !l.golden()) {
+    if crate::community::light(world).is_some_and(|l| !l.golden()) || !crate::community::ground(world) {
         return;
     }
     let Some(land) = sky_floor(world) else { return };

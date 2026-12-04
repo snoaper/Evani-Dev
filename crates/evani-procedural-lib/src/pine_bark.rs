@@ -620,6 +620,8 @@ impl Puzzle {
 /// spoke round it, its thickness, paint, curl and seed.
 struct Flake {
     c: [f32; 2],
+    // Read only by the plates test (which counts the base flakes).
+    #[cfg_attr(not(test), allow(dead_code))]
     layer: usize,
     reach: Vec<f32>,
     thick: f32,

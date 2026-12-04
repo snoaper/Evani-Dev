@@ -1,7 +1,9 @@
 // Shared headless-Chrome helpers for the Evani.Dev runners (the bench runner
 // and the converter's quality-gate runner, tools/convert-runner): find a
 // Chrome, start it muted and headless on a throwaway profile, and talk raw
-// CDP over Node's built-in WebSocket. Node built-ins only, no npm packages.
+// CDP over a small WebSocket client of our own (tools/live-check/cdp-socket.mjs: Node's
+// built-in WebSocket drops any DevTools message over 4 MiB, such as a big screenshot).
+// Node built-ins only, no npm packages.
 //
 // Safety: `startChrome` hands back a `stop()` that only ever kills the Chrome
 // it started itself (by its own PID, with its children).
@@ -11,6 +13,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { waitDevToolsUrl } from '../live-check/devtools-port.mjs';
+import { CdpSocket } from '../live-check/cdp-socket.mjs';
 import { acquireGpuLock } from './gpu-lock.mjs';
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -58,13 +61,15 @@ export class Cdp {
         for (const h of this.handlers) h(msg);
       }
     });
-    ws.addEventListener('close', () => {
-      for (const p of this.pending.values()) p.reject(new Error('browser connection closed'));
+    ws.addEventListener('close', (ev) => {
+      // Say why: a message over the client's size limit (close code 1009) names its size.
+      const why = ev && ev.reason ? ` (close code ${ev.code}: ${ev.reason})` : ev && ev.code && ev.code !== 1006 && ev.code !== 1000 ? ` (close code ${ev.code})` : '';
+      for (const p of this.pending.values()) p.reject(new Error('browser connection closed' + why));
       this.pending.clear();
     });
   }
   static async connect(url) {
-    const ws = new WebSocket(url);
+    const ws = new CdpSocket(url);
     await new Promise((resolve, reject) => {
       ws.addEventListener('open', resolve, { once: true });
       ws.addEventListener('error', () => reject(new Error('cannot connect to ' + url)), { once: true });
@@ -105,19 +110,19 @@ export const STUBS = `(() => {
 })();`;
 
 /**
- * Start a headless, muted Chrome with WebGPU on a throwaway profile and
- * connect to it. `flags` are added to the common ones. Returns
- * `{ cdp, path, version, stop }`; `stop()` closes it (by its own PID only)
- * and removes the profile.
+ * True when this process already runs inside an outer sandbox that contains
+ * Chrome: Codex's MXC Windows sandbox (`EVANI_SANDBOX=mxc`) or any AppContainer
+ * (LOCALAPPDATA ends in `\Packages\<name>\AC`). Chrome's own sandbox cannot
+ * start in there (it exits 0xFFFF7001 or 0x80000003 before CDP), so the
+ * launcher turns it off. Never true on a normal seat.
  */
-export async function startChrome({ chrome, width = 1920, height = 1080, flags = [], prefix = 'evani-chrome-' } = {}) {
-  const path = findChrome(chrome);
-  if (!path) throw new Error('no Chrome found (set EVANI_CHROME or pass --chrome)');
-  // One rendering Chrome at a time on this PC: wait for the GPU capture lock
-  // (tools/bench-runner/gpu-lock.mjs); stop() gives it back.
-  const releaseGpu = await acquireGpuLock(prefix);
-  const isShell = /headless_shell|chrome-headless-shell/.test(path);
-  const profile = mkdtempSync(join(tmpdir(), prefix));
+export function insideOuterSandbox(env = process.env) {
+  if (env?.EVANI_SANDBOX === 'mxc') return true;
+  return /\\Packages\\[^\\]+\\AC$/i.test(String(env?.LOCALAPPDATA ?? '').replace(/[\\/]+$/, ''));
+}
+
+/** The Chrome command line: the common flags, plus `--no-sandbox` only inside an outer sandbox. */
+export function chromeArgs({ profile, width = 1920, height = 1080, flags = [], isShell = false, env = process.env } = {}) {
   const all = [
     `--user-data-dir=${profile}`,
     '--remote-debugging-port=0',
@@ -134,6 +139,28 @@ export async function startChrome({ chrome, width = 1920, height = 1080, flags =
     'about:blank',
   ];
   if (!isShell) all.unshift('--headless=new');
+  if (insideOuterSandbox(env) && !all.includes('--no-sandbox')) all.unshift('--no-sandbox');
+  return all;
+}
+
+/**
+ * Start a headless, muted Chrome with WebGPU on a throwaway profile and
+ * connect to it. `flags` are added to the common ones. Returns
+ * `{ cdp, path, version, stop }`; `stop()` closes it (by its own PID only)
+ * and removes the profile.
+ */
+export async function startChrome({ chrome, width = 1920, height = 1080, flags = [], prefix = 'evani-chrome-' } = {}) {
+  const path = findChrome(chrome);
+  if (!path) throw new Error('no Chrome found (set EVANI_CHROME or pass --chrome)');
+  // One rendering Chrome at a time on this PC: wait for the GPU capture lock
+  // (tools/bench-runner/gpu-lock.mjs); stop() gives it back.
+  const releaseGpu = await acquireGpuLock(prefix);
+  const isShell = /headless_shell|chrome-headless-shell/.test(path);
+  const profile = mkdtempSync(join(tmpdir(), prefix));
+  const all = chromeArgs({ profile, width, height, flags, isShell });
+  if (all.includes('--no-sandbox')) {
+    console.log("asset-shoot: inside an outer sandbox (mxc); Chrome's own sandbox off");
+  }
   let proc;
   try {
     proc = spawn(path, all, { stdio: 'ignore', windowsHide: true });

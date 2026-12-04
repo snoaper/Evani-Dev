@@ -177,6 +177,10 @@ pub fn drawn_here(world: &evani_core::ecs::World, host: &str) -> bool {
     match host {
         #[cfg(feature = "host-grass")]
         "grass" => world.try_res::<evani_grass::Grass>().is_some(),
+        // The nature pass (the spectral sea, lakes and ponds): a community
+        // scene hands its water over ([`hand`]).
+        #[cfg(feature = "host-nature")]
+        "nature" => world.try_res::<evani_material_nature::NatureSurfaces>().is_some(),
         _ => {
             let _ = world;
             false
@@ -214,7 +218,7 @@ pub fn lay_grass(world: &evani_core::ecs::World, feature: &str, at: [f32; 3], tu
             return Err("this build's grass module (evani-grass) isn't installed".into());
         };
         // Read only by a ground with a grass call compiled in.
-        let _ = (at, turn, scale);
+        let _ = (&grass, at, turn, scale);
         match feature {
             #[cfg(feature = "terrain-rolling-hills")]
             "terrain-rolling-hills" => {
@@ -263,6 +267,319 @@ pub fn install(ctx: &mut evani_core::plugin::PluginContext, registry: &Registry)
     Ok(out)
 }
 
+// ---- A module-drawn block placed in a scene, handed to its module ----
+//
+// A CPU block is drawn by the procedural module wherever it is placed. A
+// block an engine module draws ([`module_drawn`]) is drawn only once its
+// host hands the module something to draw: the spectral sea its sea, the
+// nature pass its water surface, evani-grass a patch (2026-11-28: a
+// community scene with Oceans placed it and handed the sea nothing, so a
+// yacht stood on the field's plain floor). [`hand`] is that hand-over for a
+// block placed at a point, turned and scaled, as a game hands it: the
+// block's own folded recipe, nothing restyled; [`drawing`] says whether the
+// module now draws something for it.
+
+/// The spectral sea's reach (m each way of its middle) for a sea block placed
+/// at scale 1: the ocean waves' and Oceans' own scenes' (columns 144, 145).
+pub const SEA_REACH: f32 = 3000.0;
+/// How far out to sea from Oceans' waterline its sea's middle lies (m at
+/// scale 1): the sea reaches [`SEA_REACH`] less this behind the waterline,
+/// under the beach (the sea's own `beach_distance`, at most 2000 m).
+pub const OCEANS_OUT: f32 = 1800.0;
+/// The open sea's floor under Oceans: this deep under the water (m), this
+/// dark (linear) and this wide (m a side), as its column's own staging lays
+/// it (kit oceans.rs `FLOOR_DEPTH`, `FLOOR` drawn at twice its value): every
+/// pixel of the sea has a ground behind it, so the distance fog reads the
+/// sea's distance and the clear shallows show a bed.
+pub const SEA_FLOOR_DEPTH: f32 = 3.0;
+pub const SEA_FLOOR: [f32; 3] = [0.07, 0.1, 0.11];
+pub const SEA_FLOOR_SIZE: f32 = 60_000.0;
+/// A grass block placed on its own: a patch this many metres each way of
+/// its point at scale 1 (unturned: evani-grass lays square patches).
+pub const GRASS_HALF: f32 = 25.0;
+/// A lake and a pond placed on their own: their water's half size (m, along
+/// x and z before the turn) at scale 1; the pond is the Material library's
+/// lake staging.
+pub const LAKE_HALF: [f32; 2] = [60.0, 40.0];
+pub const POND_HALF: [f32; 2] = [8.0, 5.5];
+
+/// A plane the host draws under a block it handed over (Oceans' beach and
+/// the open sea's floor): a `PLANE` mesh `size` metres a side, its middle,
+/// its tilt (a unit quaternion `[x, y, z, w]`) and its colour (linear), in
+/// the look's `stone` material, as the block's column draws it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Ground {
+    pub centre: [f32; 3],
+    pub rotation: [f32; 4],
+    pub size: f32,
+    pub color: [f32; 3],
+}
+
+/// A CPU part the host places for a handed-over block, where the block's
+/// own layout puts it (Oceans' wave foam on its bed under the shallows, its
+/// distance fog's floor under the water). `yaw` in radians.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Part {
+    pub feature: &'static str,
+    pub at: [f32; 3],
+    pub yaw: f32,
+    pub normal: [f32; 3],
+}
+
+/// A module-drawn block handed to its module ([`hand`]).
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Handed {
+    /// Its module's host (`sky`, `grass`, `nature`).
+    pub host: &'static str,
+    /// What the module now draws for it, in plain words.
+    pub what: String,
+    /// The CPU parts to place, and the planes to draw every frame.
+    pub parts: Vec<Part>,
+    pub grounds: Vec<Ground>,
+    /// It lays water over the ground round it (a sea): a scene drops its
+    /// plain floor then, unless told to keep it (a floor a hair under the
+    /// water reads as a puddle's bed).
+    pub covers_ground: bool,
+    /// Plain lines about what of it this build lacks (a block under it, a
+    /// param of its recipe): logged, never stood in for.
+    pub missing: Vec<String>,
+}
+
+/// Set `list` in the registry by name; the names it could not set (not in
+/// this build, or another kind of value). (Used by the sea and the short and
+/// long grass hand-overs only.)
+#[cfg_attr(not(any(feature = "vegetation-short-grass", feature = "vegetation-long-grass", feature = "water-oceans", feature = "water-ocean-waves")), allow(dead_code))]
+fn set_params<'a>(world: &evani_core::ecs::World, list: impl IntoIterator<Item = (&'a str, evani_core::params::ParamValue)>) -> Vec<String> {
+    let mut reg = world.res_mut::<evani_core::params::ParamRegistry>();
+    let mut lost = Vec::new();
+    for (name, v) in list {
+        let ok = match reg.id(name) {
+            Some(id) => reg.set(id, v).is_ok(),
+            None => false,
+        };
+        if !ok {
+            lost.push(name.to_string());
+        }
+    }
+    lost
+}
+
+/// One plain line for the recipe params `feature`'s module didn't take.
+#[cfg(any(feature = "water-oceans", feature = "water-ocean-waves"))]
+fn lost_line(feature: &str, lost: &[String]) -> Vec<String> {
+    if lost.is_empty() { Vec::new() } else { vec![format!("{feature}: {} of its recipe params aren't in this build ({})", lost.len(), lost.join(", "))] }
+}
+
+/// Hand `feature` (a module-drawn block, [`module_drawn`]) placed at `at`,
+/// turned `turn` degrees about up and scaled `scale`, to the engine module
+/// that draws it, as a game does: the sky dome is drawn by the installed sky
+/// module ([`install`]); a grass block becomes an evani-grass patch round its
+/// point; a sea (the ocean waves, Oceans) becomes the spectral sea in the
+/// block's folded recipe (Oceans with its own beach, foam and fog, its
+/// waterline through its point and the land behind it, along +z before the
+/// turn); a lake or pond a nature-pass water surface. `Err` with the plain
+/// reason when its module isn't installed here or a scene has no hand-over
+/// for it: then nothing of it shows, and the caller must say so loudly.
+pub fn hand(world: &evani_core::ecs::World, feature: &str, at: [f32; 3], turn: f32, scale: f32, style: &str) -> Result<Handed, String> {
+    let path = world.try_res::<Registry>().and_then(|r| r.get(feature).map(|a| a.info().path)).ok_or_else(|| format!("{feature} isn't in this build"))?;
+    let host = host_of(feature, path).ok_or_else(|| format!("{feature} isn't drawn by an engine module"))?;
+    if !(at.iter().all(|v| v.is_finite()) && turn.is_finite() && scale.is_finite() && scale > 0.0) {
+        return Err(format!("{feature} is placed at {at:?}, turn {turn}, scale {scale}: its module needs finite numbers and a positive scale"));
+    }
+    match host {
+        "sky" => hand_sky(world, feature),
+        "grass" => hand_grass(world, feature, at, scale, style),
+        "nature" => hand_nature(world, feature, at, turn, scale, style),
+        other => Err(format!("{feature} is drawn by the engine's `{other}` module, which a scene has no hand-over for yet")),
+    }
+}
+
+fn hand_sky(world: &evani_core::ecs::World, feature: &str) -> Result<Handed, String> {
+    #[cfg(feature = "host-sky")]
+    if world.try_res::<evani_material_proc::ProcWorld>().is_some() {
+        return Ok(Handed { host: "sky", what: format!("the sky module draws {feature} (installed with this build's sky recipe)"), ..Handed::default() });
+    }
+    let _ = world;
+    Err(format!("{feature} is drawn by the engine's sky module (evani-material-proc), which this build hasn't installed"))
+}
+
+fn hand_grass(world: &evani_core::ecs::World, feature: &str, at: [f32; 3], scale: f32, style: &str) -> Result<Handed, String> {
+    #[cfg(feature = "host-grass")]
+    {
+        let grass = world.try_res::<evani_grass::Grass>().map(|g| g.clone()).ok_or_else(|| format!("{feature} is drawn by the grass module (evani-grass), which this build hasn't installed"))?;
+        let kind = crate::wrapped::grass_kind(feature).ok_or_else(|| format!("{feature} has no grass kind in the library"))?;
+        let h = GRASS_HALF * scale;
+        let patch = evani_grass::Patch::new(kind, [at[0] - h, at[2] - h], [at[0] + h, at[2] + h]).at(at[1]).feather((h * 0.05).clamp(0.5, 8.0));
+        let held = grass.patches().len();
+        let full = held >= evani_grass::plan::MAX_PATCHES;
+        grass.add_patch(patch).ok_or_else(|| if full { format!("evani-grass holds no more patches (it takes {})", evani_grass::plan::MAX_PATCHES) } else { format!("evani-grass refused {feature}'s patch") })?;
+        #[allow(unused_mut)]
+        let mut missing = Vec::new();
+        // The short grass's folded recipe for the scene's style.
+        #[cfg(feature = "vegetation-short-grass")]
+        if feature == "vegetation-short-grass" {
+            let lost = set_params(world, crate::wrapped::short_grass_recipe(style));
+            if !lost.is_empty() {
+                missing.push(format!("{feature}: {} of its recipe params aren't in this build", lost.len()));
+            }
+        }
+        // The long grass's folded recipe: the meadow kind's own params, and
+        // the field-wide ones too when it is the field's first grass (they
+        // are every kind's, so a field another grass already set keeps its).
+        #[cfg(feature = "vegetation-long-grass")]
+        if feature == "vegetation-long-grass" {
+            let list = if held == 0 { crate::wrapped::long_grass_recipe(style) } else { crate::wrapped::long_grass_meadow() };
+            let lost = set_params(world, list);
+            if !lost.is_empty() {
+                missing.push(format!("{feature}: {} of its recipe params aren't in this build", lost.len()));
+            }
+        }
+        let _ = (style, held);
+        Ok(Handed { host: "grass", what: format!("evani-grass lays it {:.0} m square round its point", 2.0 * h), missing, ..Handed::default() })
+    }
+    #[cfg(not(feature = "host-grass"))]
+    {
+        let _ = (world, at, scale, style);
+        Err(format!("{feature} is drawn by the grass module (evani-grass), which this build doesn't carry"))
+    }
+}
+
+/// The spectral sea, free for one sea block (it draws one sea).
+#[cfg(any(feature = "water-oceans", feature = "water-ocean-waves"))]
+fn take_sea(world: &evani_core::ecs::World, feature: &str) -> Result<evani_material_nature::sea::SeaSurfaces, String> {
+    let sea = world.try_res::<evani_material_nature::sea::SeaSurfaces>().map(|s| s.clone()).ok_or_else(|| format!("{feature} is drawn by the spectral sea (evani-material-nature), which this build hasn't installed"))?;
+    if sea.get().is_some() {
+        return Err(format!("{feature}: the spectral sea draws one sea, and another block in the scene already holds it"));
+    }
+    Ok(sea)
+}
+
+fn hand_nature(world: &evani_core::ecs::World, feature: &str, at: [f32; 3], turn: f32, scale: f32, style: &str) -> Result<Handed, String> {
+    #[cfg(feature = "host-nature")]
+    match feature {
+        #[cfg(feature = "water-oceans")]
+        "water-oceans" => return hand_oceans(world, at, turn, scale, style),
+        #[cfg(feature = "water-ocean-waves")]
+        "water-ocean-waves" => {
+            let sea = take_sea(world, feature)?;
+            let lost = set_params(world, crate::wrapped::ocean_waves_photoreal());
+            let reach = SEA_REACH * scale;
+            sea.set(crate::wrapped::ocean_waves_sea(at[1], [at[0], at[2]], reach));
+            return Ok(Handed { host: "nature", what: format!("the spectral sea draws the open sea {reach:.0} m each way of its point"), covers_ground: true, missing: lost_line(feature, &lost), ..Handed::default() });
+        }
+        "water-lakes" | "water-ponds" => {
+            let ns = world.try_res::<evani_material_nature::NatureSurfaces>().map(|n| n.clone()).ok_or_else(|| format!("{feature} is drawn by the nature pass (evani-material-nature), which this build hasn't installed"))?;
+            let h = if feature == "water-lakes" { LAKE_HALF } else { POND_HALF };
+            let mut list = ns.list();
+            list.push(evani_material_nature::Surface::new(evani_material_nature::Kind::WaterEllipse, at, [h[0] * scale, 0.0, h[1] * scale]).with_yaw(turn.to_radians()));
+            ns.set(&list);
+            return Ok(Handed { host: "nature", what: format!("the nature pass draws its water {:.0} by {:.0} m round its point", 2.0 * h[0] * scale, 2.0 * h[1] * scale), ..Handed::default() });
+        }
+        _ => {}
+    }
+    let _ = (world, at, turn, scale, style);
+    Err(format!("{feature} is drawn by the engine's nature module, which has no hand-over for it in a scene (a material such as glass dresses another block's panes; it doesn't stand alone)"))
+}
+
+/// Oceans: the spectral sea in its own recipe (the ocean waves' merged in,
+/// its edge's breakers, shore foam and clarity), its straight beach through
+/// its point with the land behind it (+z before the turn), the sea opening
+/// out the other way; its wave foam on the bed under the shallows and its
+/// distance fog's floor under the water, as its column lays them; the bed
+/// and the open sea's floor as planes for the host to draw. The sky dome
+/// under it is the installed sky module's, lit by the scene's own sky
+/// recipe and time of day (the dome's daytime recipe would fight them).
+#[cfg(all(feature = "water-oceans", any(test, feature = "compose")))]
+fn hand_oceans(world: &evani_core::ecs::World, at: [f32; 3], turn: f32, scale: f32, style: &str) -> Result<Handed, String> {
+    use crate::oceans::{self, Edge};
+    use evani_core::params::{ParamRegistry, ParamValue};
+    const KEY: &str = "water-oceans";
+    let sea = take_sea(world, KEY)?;
+    let e = Edge::new([at[0], at[2]], -turn, oceans::SLOPE);
+    let reach = SEA_REACH * scale;
+    let out = (OCEANS_OUT * scale).min(1900.0);
+    let centre = [at[0] - e.land[0] * out, at[2] - e.land[1] * out];
+    let a = {
+        let (Some(r), Some(reg)) = (world.try_res::<Registry>(), world.try_res::<ParamRegistry>()) else {
+            return Err(format!("{KEY}: this build has no library registry"));
+        };
+        crate::linked::assemble(&r, &reg, KEY, evani_procedural::Output::Module, style, &evani_procedural::compose::Options { max_instances: 0, ..evani_procedural::compose::Options::default() })
+    };
+    let mut missing: Vec<String> = a.missing.iter().map(|m| format!("{KEY}: {m}")).collect();
+    let mut list: Vec<(String, ParamValue)> = Vec::new();
+    for b in a.modules.iter().chain(a.parts.iter()) {
+        if *b == "sky-dynamic-sky-dome" {
+            continue;
+        }
+        if let Some(r) = crate::linked::recipe(b, style) {
+            list.extend(r);
+        }
+    }
+    list.extend(e.sea_params(centre).into_iter().chain(oceans::sea_edge()).chain(oceans::foam_link()).map(|(n, v)| (n.to_string(), v)));
+    if a.parts.contains(&"sky-distance-fog") {
+        list.extend(oceans::FOG.iter().map(|(n, x)| (n.to_string(), ParamValue::F32(*x))));
+    }
+    let lost = set_params(world, list.iter().map(|(n, v)| (n.as_str(), *v)));
+    missing.extend(lost_line(KEY, &lost));
+    let module_part = |p: &str| world.try_res::<Registry>().is_some_and(|r| r.get(p).is_some_and(|x| x.info().path != Path::Cpu));
+    let mut parts = Vec::new();
+    for &p in &a.parts {
+        match p {
+            "water-wave-foam" => {
+                let (pos, yaw, normal) = e.foam([at[0], at[2]], oceans::FOAM_FRONT, oceans::FOAM_SIZE, oceans::FOAM_SINK);
+                parts.push(Part { feature: p, at: [pos[0], pos[1] + at[1], pos[2]], yaw, normal });
+            }
+            "sky-distance-fog" => parts.push(Part { feature: p, at: [at[0], at[1] + oceans::FOG_FLOOR, at[2]], yaw: 0.0, normal: [0.0, 1.0, 0.0] }),
+            // The sky dome: the installed sky module's, never a CPU part.
+            q if module_part(q) => {}
+            _ => parts.push(Part { feature: p, at, yaw: turn.to_radians(), normal: [0.0, 1.0, 0.0] }),
+        }
+    }
+    // The bed reaches as far behind the waterline as the sea does (so no
+    // water shows past its far edge), the sea's floor out past the horizon.
+    let bed = 2.0 * (reach - out).max(0.0) + 200.0 * scale;
+    let grounds = vec![
+        Ground { centre: at, rotation: e.bed_rotation(), size: bed, color: oceans::BED },
+        Ground { centre: [at[0], at[1] - SEA_FLOOR_DEPTH, at[2]], rotation: [0.0, 0.0, 0.0, 1.0], size: SEA_FLOOR_SIZE, color: SEA_FLOOR },
+    ];
+    sea.set(evani_material_nature::sea::Sea::new(at[1], centre, reach));
+    Ok(Handed { host: "nature", what: format!("the spectral sea draws it {reach:.0} m each way, its beach through its point"), parts, grounds, covers_ground: true, missing })
+}
+
+/// Oceans without the composition: its blocks can't be laid.
+#[cfg(all(feature = "water-oceans", not(any(test, feature = "compose"))))]
+fn hand_oceans(world: &evani_core::ecs::World, at: [f32; 3], turn: f32, scale: f32, style: &str) -> Result<Handed, String> {
+    let _ = (world, at, turn, scale, style);
+    Err("water-oceans is built from its blocks, and this build has no composition (the library's `compose` feature)".into())
+}
+
+/// Whether `world`'s modules draw something for `feature` now (the sky
+/// module installed; the spectral sea holding a sea; the nature pass a water
+/// surface; evani-grass a patch). `false` for a CPU block and for a module
+/// this build lacks.
+pub fn drawing(world: &evani_core::ecs::World, feature: &str) -> bool {
+    let Some(path) = world.try_res::<Registry>().and_then(|r| r.get(feature).map(|a| a.info().path)) else { return false };
+    let host = host_of(feature, path);
+    #[cfg(feature = "host-sky")]
+    if host == Some("sky") {
+        return world.try_res::<evani_material_proc::ProcWorld>().is_some();
+    }
+    #[cfg(feature = "host-grass")]
+    if host == Some("grass") {
+        return world.try_res::<evani_grass::Grass>().is_some_and(|g| !g.patches().is_empty());
+    }
+    #[cfg(feature = "host-nature")]
+    if host == Some("nature") {
+        #[cfg(any(feature = "water-oceans", feature = "water-ocean-waves"))]
+        if matches!(feature, "water-oceans" | "water-ocean-waves") {
+            return world.try_res::<evani_material_nature::sea::SeaSurfaces>().is_some_and(|s| s.get().is_some());
+        }
+        return world.try_res::<evani_material_nature::NatureSurfaces>().is_some_and(|n| !n.list().is_empty());
+    }
+    let _ = (world, host);
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -287,6 +604,88 @@ mod tests {
         for h in RENDERABLE_HOSTS {
             assert!(LEFT_OUT_HOSTS.contains(h), "{h}");
         }
+    }
+
+    /// Module-drawn blocks a scene can't hand over because they don't stand
+    /// alone (a material that dresses another block's panes).
+    const NOT_STANDING_ALONE: &[&str] = &["textures-glass"];
+
+    /// A test app with the render module and the procedural module (its
+    /// hosted modules: the nature pass, evani-grass), and the sky module as
+    /// the render app installs it for `feature`.
+    fn app_for(feature: &str) -> evani_core::App {
+        #[allow(unused_mut)]
+        let mut a = evani_core::App::new("t").with_module(evani_render::RenderModule::new()).with_module(crate::module());
+        #[cfg(feature = "host-sky")]
+        if let Ok((pw, _)) = sky_world(&[feature.to_string()]) {
+            a.world.insert_resource(pw);
+        }
+        let _ = feature;
+        a.start();
+        a
+    }
+
+    /// The guard (2026-11-28: Oceans placed in a community scene, its sea
+    /// handed nothing, the field's plain floor where the water should be):
+    /// every module-drawn block this build compiles in, placed with its
+    /// module installed, is handed to that module and drawn there. Only a
+    /// block that doesn't stand alone is refused, in plain words; nothing is
+    /// placed silently with nothing to show. One app per block: the
+    /// spectral sea draws one sea.
+    #[test]
+    fn every_module_drawn_block_a_scene_places_is_drawn() {
+        for (f, h) in module_drawn(&crate::registry()) {
+            let a = app_for(&f);
+            if h != "sky" {
+                assert!(!drawing(&a.world, &f), "{f}: drawn before it was handed over");
+            }
+            match hand(&a.world, &f, [5.0, 0.0, -10.0], 30.0, 1.0, evani_procedural::REALISM) {
+                Ok(got) => {
+                    assert_eq!(got.host, h, "{f}");
+                    assert!(drawing(&a.world, &f), "{f} was handed to the `{h}` module, which draws nothing for it");
+                }
+                Err(why) => assert!(NOT_STANDING_ALONE.contains(&f.as_str()) && !why.is_empty(), "{f} (drawn by the `{h}` module) is placed in a scene but handed to nothing: {why}"),
+            }
+        }
+        // A CPU block is no module's, and an unknown one isn't in the build.
+        let a = app_for("");
+        assert!(hand(&a.world, "no-such-block", [0.0; 3], 0.0, 1.0, "").is_err_and(|e| e.contains("isn't in this build")));
+    }
+
+    /// Oceans placed at a point: the spectral sea in its own recipe, its
+    /// waterline through the point and the land behind it (+z before the
+    /// turn), the sea opening out the other way; its foam on the bed under
+    /// the shallows, its fog's floor under the water, its bed and the open
+    /// sea's floor to draw, the plain floor to drop. A second sea is refused
+    /// (the spectral sea draws one).
+    #[cfg(all(feature = "water-oceans", feature = "water-ocean-waves", feature = "water-wave-foam", feature = "sky-distance-fog"))]
+    #[test]
+    fn oceans_are_handed_to_the_spectral_sea_with_their_own_edge() {
+        use evani_material_nature::sea::SeaSurfaces;
+        let a = app_for("water-oceans");
+        let got = hand(&a.world, "water-oceans", [0.0, 0.0, 300.0], 0.0, 1.0, evani_procedural::REALISM).unwrap_or_else(|e| panic!("{e}"));
+        assert!(got.covers_ground && got.missing.is_empty(), "{got:?}");
+        let sea = a.world.res::<SeaSurfaces>().get().unwrap_or_else(|| panic!("no sea"));
+        assert_eq!(sea.level, 0.0);
+        assert!((sea.centre[0]).abs() < 1e-3 && (sea.centre[1] - (300.0 - OCEANS_OUT)).abs() < 1e-2, "{sea:?}");
+        assert_eq!(sea.half, [SEA_REACH, SEA_REACH]);
+        let reg = a.world.res::<evani_core::params::ParamRegistry>();
+        let f = |n: &str| reg.id(n).and_then(|id| reg.value(id));
+        assert_eq!(f("material.nature.water.beach_distance"), Some(evani_core::params::ParamValue::F32(OCEANS_OUT)));
+        assert_eq!(f("material.nature.water.beach_slope"), Some(evani_core::params::ParamValue::F32(crate::oceans::SLOPE)), "its edge, over the ocean waves' open sea");
+        assert_eq!(f("material.nature.water.wind_speed"), Some(evani_core::params::ParamValue::F32(12.0)), "the ocean waves' folded recipe");
+        drop(reg);
+        let foam = got.parts.iter().find(|p| p.feature == "water-wave-foam").unwrap_or_else(|| panic!("{:?}", got.parts));
+        assert!(foam.at[2] < 300.0 && foam.at[1] < 0.0, "the foam lies out to sea, under the water: {foam:?}");
+        assert!(got.parts.iter().any(|p| p.feature == "sky-distance-fog" && p.at[1] == crate::oceans::FOG_FLOOR));
+        assert!(!got.parts.iter().any(|p| p.feature == "sky-dynamic-sky-dome"), "the dome is the sky module's");
+        assert_eq!(got.grounds.len(), 2);
+        assert!(hand(&a.world, "water-oceans", [0.0; 3], 0.0, 1.0, "").is_err_and(|e| e.contains("one sea")));
+        // Turned a quarter: the land lies along +x, the sea out along -x.
+        let b = app_for("water-oceans");
+        assert!(hand(&b.world, "water-oceans", [0.0, 0.0, 300.0], 90.0, 1.0, evani_procedural::REALISM).is_ok());
+        let s = b.world.res::<SeaSurfaces>().get().unwrap_or_else(|| panic!("no sea"));
+        assert!((s.centre[0] + OCEANS_OUT).abs() < 1e-2 && (s.centre[1] - 300.0).abs() < 1e-2, "{s:?}");
     }
 
     /// The reason names the asset, its module and what the app can draw;

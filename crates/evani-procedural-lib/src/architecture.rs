@@ -34,29 +34,96 @@ pub fn register(_r: &mut Registry) {
         vec![[-a, -c], [a, -c], [a, -c + t], [web, -c + t], [web, c - t], [a, c - t], [a, c], [-a, c], [-a, c - t], [-web, c - t], [-web, -c + t], [-a, -c + t]]
     }
 
-    basic!(_r, "architecture-walls", "architecture", "walls", "Walls", "stone",
-        [P::num("length", 4.0, 1.0, 12.0).unit("m").describe("Length (m)"), P::num("height", 2.4, 0.5, 6.0).unit("m").describe("Height (m)"), P::num("thickness", 0.22, 0.1, 0.6).unit("m").describe("Thickness (m)"), P::color("color", [0.45, 0.19, 0.12]).describe("Brick colour")],
+    // Not started: found in a scene's picture (catalog/procedural/scene_elements.json). The smallest
+    // honest starting shapes; their own Evani.commons columns design them.
+    // Ruined arches (`architecture-ruined-arches`): two coursed piers across the x axis, the right one
+    // crumbled lower, and a round arch of wedge stones with its last `broken` part fallen to the foot.
+    basic!(_r, "architecture-ruined-arches", "architecture", "ruined-arches", "Ruined arches", "stone",
+        [P::num("span", 4.0, 2.0, 8.0).unit("m").describe("Opening width (m)"), P::num("height", 4.5, 2.5, 9.0).unit("m").describe("Pier height (m)"), P::num("broken", 0.35, 0.0, 0.8).describe("How much of the arch has fallen (0 whole .. 0.8 mostly gone)"), P::color("color", [0.55, 0.52, 0.46]).describe("Stone colour")],
         |v: &Values, s: u32| {
-            let (l, h, t) = (v.f("length"), v.f("height"), v.f("thickness"));
-            let core = sh::block([l - 0.02, h - 0.01, t - 0.02], [0.0; 3]);
-            let (bl, bh) = (0.215, 0.065);
-            let (rows, cols) = ((h / (bh + 0.01)).floor() as u32, (l / (bl + 0.01)).ceil() as u32 + 1);
-            let mut bricks = geo::Mesh::default();
-            for j in 0..rows {
-                let off = if j % 2 == 0 { 0.0 } else { (bl + 0.01) * 0.5 };
-                for i in 0..cols {
-                    let x0 = -l * 0.5 + i as f32 * (bl + 0.01) - off;
-                    let (a, c) = (x0.max(-l * 0.5), (x0 + bl).min(l * 0.5));
-                    if c - a < 0.02 {
-                        continue;
-                    }
-                    let k = j * 131 + i;
-                    let depth = t + sh::range(s, k, 1, -0.006, 0.004);
-                    geo::merge(&mut bricks, &sh::block([c - a, bh, depth], [(a + c) * 0.5, j as f32 * (bh + 0.01), sh::range(s, k, 2, -0.002, 0.002)]));
+            let (span, ph, broken) = (v.f("span"), v.f("height"), v.f("broken"));
+            let (pw, d, half) = (0.9f32, 0.9f32, span * 0.5);
+            let mut stone = geo::Mesh::default();
+            for (k, (side, top)) in [(-1.0f32, ph), (1.0, ph * (1.0 - 0.45 * broken))].into_iter().enumerate() {
+                let x = side * (half + pw * 0.5);
+                let courses = (top / 0.45).ceil().max(1.0) as u32;
+                let ch = top / courses as f32;
+                for c in 0..courses {
+                    let j = sh::range(s, c + k as u32 * 100, 1, -0.04, 0.04);
+                    geo::merge(&mut stone, &b::cbox([pw + j, ch * 0.96, d + j], [x, (c as f32 + 0.5) * ch, 0.0]));
                 }
             }
-            Output::Parts(vec![Part::new(bricks, v.color("color")), Part::new(core, [0.55, 0.53, 0.5])])
+            // Voussoirs from the left springing over the top; the fallen ones are left out.
+            const STONES: u32 = 13;
+            let (r0, r1) = (half, half + 0.6);
+            let keep = ((1.0 - broken) * STONES as f32).round() as u32;
+            for i in 0..keep.min(STONES) {
+                let (a0, a1) = (sh::PI * (1.0 - i as f32 / STONES as f32), sh::PI * (1.0 - (i + 1) as f32 / STONES as f32));
+                let poly = [[r0 * a1.cos(), r0 * a1.sin()], [r1 * a1.cos(), r1 * a1.sin()], [r1 * a0.cos(), r1 * a0.sin()], [r0 * a0.cos(), r0 * a0.sin()]];
+                let mut m = b::extrude(&poly, d * 0.96);
+                geo::transform(&mut m, [0.97; 3], [0.0, ph, 0.0]);
+                geo::merge(&mut stone, &m);
+            }
+            // The fallen stones at the foot of the broken side.
+            for i in 0..(broken * 8.0).round() as u32 {
+                let rk = sh::rock([0.55, 0.35, 0.45], s.wrapping_add(i * 7), 0.4, true);
+                geo::merge(&mut stone, &moved(rk, [sh::range(s, i, 2, 0.0, half + 1.0), 0.0, sh::range(s, i, 3, -1.2, 1.2)]));
+            }
+            Output::Parts(vec![Part::new(stone, v.color("color"))])
         });
+
+    // Wayside shrines (`architecture-wayside-shrines`): a stepped plinth, a square shaft, a little house with
+    // a deep niche on its front (+z) and a four-sided spire.
+    basic!(_r, "architecture-wayside-shrines", "architecture", "wayside-shrines", "Wayside shrines", "stone",
+        [P::num("height", 2.6, 1.4, 4.5).unit("m").describe("Height to the spire's tip (m)"), P::num("width", 0.7, 0.4, 1.4).unit("m").describe("Width of the house (m)"), P::color("color", [0.6, 0.57, 0.5]).describe("Stone colour"), P::color("niche", [0.12, 0.1, 0.09]).describe("Niche colour")],
+        |v: &Values, _s: u32| {
+            let (h, w) = (v.f("height"), v.f("width"));
+            let mut stone = b::cbox([w * 1.5, h * 0.08, w * 1.5], [0.0, h * 0.04, 0.0]);
+            geo::merge(&mut stone, &b::cbox([w * 1.25, h * 0.06, w * 1.25], [0.0, h * 0.11, 0.0]));
+            geo::merge(&mut stone, &b::cbox([w * 0.7, h * 0.38, w * 0.7], [0.0, h * 0.33, 0.0]));
+            let (hy, hh) = (h * 0.52, h * 0.24);
+            geo::merge(&mut stone, &b::cbox([w, hh, w], [0.0, hy + hh * 0.5, 0.0]));
+            geo::merge(&mut stone, &b::cbox([w * 1.12, h * 0.03, w * 1.12], [0.0, hy + hh + h * 0.015, 0.0]));
+            let base = hy + hh + h * 0.03;
+            let mut spire = sh::frustum(w * 0.62, 0.0, h - base, 4);
+            sh::rotate(&mut spire, [0.0, 1.0, 0.0], sh::PI * 0.25);
+            geo::merge(&mut stone, &moved(spire, [0.0, base, 0.0]));
+            let niche = b::cbox([w * 0.5, hh * 0.7, 0.04], [0.0, hy + hh * 0.5, w * 0.5 + 0.005]);
+            Output::Parts(vec![Part::new(stone, v.color("color")), Part::new(niche, v.color("niche"))])
+        });
+
+    // Vent grilles (`architecture-vent-grilles`): a metal frame in a wall face (z = 0, facing +z) round
+    // angled louvre slats, the dark opening behind them.
+    basic!(_r, "architecture-vent-grilles", "architecture", "vent-grilles", "Vent grilles", "metal",
+        [P::num("width", 1.2, 0.4, 3.0).unit("m").describe("Width (m)"), P::num("height", 0.8, 0.3, 2.0).unit("m").describe("Height (m)"), P::num("slats", 8.0, 3.0, 20.0).step(1.0).describe("Slats"), P::color("color", [0.32, 0.33, 0.34]).describe("Metal colour")],
+        |v: &Values, _s: u32| {
+            let (w, h, n) = (v.f("width"), v.f("height"), v.f("slats").round().max(1.0) as u32);
+            let (y0, f) = (0.6f32, 0.06f32);
+            let mut metal = b::cbox([w, f, 0.08], [0.0, y0 + f * 0.5, 0.0]);
+            geo::merge(&mut metal, &b::cbox([w, f, 0.08], [0.0, y0 + h - f * 0.5, 0.0]));
+            for x in [-1.0f32, 1.0] {
+                geo::merge(&mut metal, &b::cbox([f, h, 0.08], [x * (w - f) * 0.5, y0 + h * 0.5, 0.0]));
+            }
+            let gap = (h - 2.0 * f) / n as f32;
+            for i in 0..n {
+                let mut slat = b::cbox([w - 2.0 * f, gap * 0.9, 0.012], [0.0, 0.0, 0.0]);
+                sh::rotate(&mut slat, [1.0, 0.0, 0.0], 0.7);
+                geo::merge(&mut metal, &moved(slat, [0.0, y0 + f + gap * (i as f32 + 0.5), 0.0]));
+            }
+            let back = b::cbox([w - 2.0 * f, h - 2.0 * f, 0.01], [0.0, y0 + h * 0.5, -0.05]);
+            Output::Parts(vec![Part::new(metal, v.color("color")), Part::new(back, [0.02, 0.02, 0.02]).material("ground")])
+        });
+
+    // The walls: Gothic Hand-Drawn since Evani.commons column 175, their own
+    // file, crate::wall_gothic (a run of Gothic wall with bays of blind
+    // tracery between two pinnacled corner buttresses, as an ink-and-wash
+    // drawing). The plain brick wall is its `photoreal` 1.
+    #[cfg(feature = "architecture-walls")]
+    _r.add(Box::new(evani_procedural::FnAsset {
+        info: evani_procedural::AssetInfo::cpu("architecture", "walls", "Walls").material("stone"),
+        params: &crate::wall_gothic::PARAMS,
+        make: crate::wall_gothic::generate,
+    }));
 
     basic!(_r, "architecture-floors", "architecture", "floors", "Floors", "ground",
         [P::num("width", 4.0, 1.0, 12.0).unit("m").describe("Width (m)"), P::num("depth", 3.0, 1.0, 12.0).unit("m").describe("Depth (m)"), P::num("board", 0.14, 0.05, 0.4).unit("m").describe("Board width (m)"), P::color("color", [0.5, 0.33, 0.18]).describe("Board colour")],
@@ -213,37 +280,17 @@ pub fn register(_r: &mut Registry) {
             Output::Parts(vec![Part::new(turn(&steps), v.color("color")), Part::new(turn(&rails), [0.3, 0.2, 0.12])])
         });
 
-    basic!(_r, "architecture-balconies", "architecture", "balconies", "Balconies", "stone",
-        [P::num("width", 3.0, 1.0, 8.0).unit("m").describe("Width (m)"), P::num("depth", 1.4, 0.6, 3.0).unit("m").describe("Depth (m)"), P::num("height", 3.0, 1.0, 10.0).unit("m").describe("Floor height above the ground (m)"), P::color("color", [0.15, 0.15, 0.16]).describe("Railing colour")],
-        |v: &Values, _s: u32| {
-            let (w, d, h) = (v.f("width"), v.f("depth"), v.f("height"));
-            let mut wall = sh::block([w + 2.0, h + 3.0, 0.3], [0.0, 0.0, -0.15]);
-            geo::merge(&mut wall, &sh::block([w, 0.18, d], [0.0, h - 0.18, d * 0.5]));
-            // Brackets under the slab (one each side).
-            let mut br = geo::Mesh::default();
-            for x in [-w * 0.4, w * 0.4] {
-                let m = b::extrude_x(&[[0.0, h - 0.18], [0.0, h - 0.18 - d * 0.7], [-d * 0.8, h - 0.18]], 0.12);
-                geo::merge(&mut br, &moved(m, [x, 0.0, 0.0]));
-            }
-            let mut rail = geo::Mesh::default();
-            let top = h + 1.0;
-            let corners = [[-w * 0.5 + 0.03, 0.02], [-w * 0.5 + 0.03, d - 0.03], [w * 0.5 - 0.03, d - 0.03], [w * 0.5 - 0.03, 0.02]];
-            for k in 0..3 {
-                let (a, c) = (corners[k], corners[k + 1]);
-                geo::merge(&mut rail, &b::bar([a[0], top, a[1]], [c[0], top, c[1]], 0.05, 0.05));
-                let len = ((c[0] - a[0]).powi(2) + (c[1] - a[1]).powi(2)).sqrt();
-                let n = (len / 0.12) as u32;
-                for i in 0..=n {
-                    let t = i as f32 / n.max(1) as f32;
-                    let (x, z) = (a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t);
-                    geo::merge(&mut rail, &b::bar([x, h, z], [x, top, z], 0.02, 0.02));
-                }
-            }
-            let door = b::cbox([0.9, 2.1, 0.06], [0.0, h + 1.05, 0.01]);
-            let mut m = wall;
-            geo::merge(&mut m, &br);
-            Output::Parts(vec![Part::new(m, [0.7, 0.66, 0.6]), Part::new(rail, v.color("color")).material("metal"), Part::new(door, GLASS).material("glass")])
-        });
+    // The balconies: Gothic Hand-Drawn since Evani.commons column 171, their
+    // own file, crate::balcony_gothic (a stone balcony on fins with hanging
+    // pendants, an arcaded balustrade between piers under pinnacles and a
+    // traceried window, as an ink-and-wash drawing). The plain slab balcony
+    // with an iron railing is its `photoreal` 1.
+    #[cfg(feature = "architecture-balconies")]
+    _r.add(Box::new(evani_procedural::FnAsset {
+        info: evani_procedural::AssetInfo::cpu("architecture", "balconies", "Balconies").material("stone"),
+        params: &crate::balcony_gothic::PARAMS,
+        make: crate::balcony_gothic::generate,
+    }));
 
     basic!(_r, "architecture-porches", "architecture", "porches", "Porches", "ground",
         [P::num("width", 4.0, 1.5, 10.0).unit("m").describe("Width (m)"), P::num("depth", 2.5, 1.0, 5.0).unit("m").describe("Depth (m)"), P::num("height", 0.6, 0.2, 1.5).unit("m").describe("Deck height (m)"), P::color("color", [0.82, 0.8, 0.75]).describe("Paint colour")],
@@ -285,31 +332,16 @@ pub fn register(_r: &mut Registry) {
             Output::Parts(vec![Part::new(stack, v.color("color")), Part::new(roof, [0.15, 0.15, 0.17]), Part::new(pots, [0.55, 0.3, 0.18])])
         });
 
-    basic!(_r, "architecture-columns", "architecture", "columns", "Columns", "stone",
-        [P::num("height", 4.0, 1.0, 12.0).unit("m").describe("Height (m)"), P::num("radius", 0.3, 0.1, 1.2).unit("m").describe("Shaft radius (m)"), P::num("flutes", 20.0, 0.0, 32.0).step(1.0).describe("Flutes round the shaft (0: smooth)"), P::color("color", [0.82, 0.8, 0.74]).describe("Stone colour")],
-        |v: &Values, _s: u32| {
-            let (h, r, f) = (v.f("height"), v.f("radius"), v.f("flutes").round() as u32);
-            let (pb, cap) = (r * 0.5, r * 0.6);
-            // Plinth, a lathed base, the shaft, a lathed capital, an abacus.
-            let mut m = sh::block([r * 2.8, pb * 0.5, r * 2.8], [0.0; 3]);
-            geo::merge(&mut m, &b::revolve(&[[0.0, pb * 0.5], [r * 1.3, pb * 0.5], [r * 1.35, pb * 0.75], [r * 1.15, pb], [r * 1.05, pb], [0.0, pb]], 32));
-            let shaft_h = h - pb - cap;
-            let plan = if f >= 4 {
-                (0..f * 6).map(|i| {
-                    let a = i as f32 / (f * 6) as f32 * sh::TAU;
-                    let dip = (a * f as f32 * 0.5).sin().abs();
-                    let k = r * (1.0 - 0.06 * (1.0 - dip));
-                    [k * a.cos(), k * a.sin()]
-                }).collect()
-            } else {
-                b::circle(r, 32)
-            };
-            geo::merge(&mut m, &b::prism(&plan, pb, shaft_h));
-            let y = pb + shaft_h;
-            geo::merge(&mut m, &b::revolve(&[[0.0, y], [r * 1.02, y], [r * 1.25, y + cap * 0.5], [r * 1.35, y + cap * 0.62], [0.0, y + cap * 0.62]], 32));
-            geo::merge(&mut m, &sh::block([r * 2.9, cap * 0.38, r * 2.9], [0.0, y + cap * 0.62, 0.0]));
-            Output::Mesh(m)
-        });
+    // The columns: Gothic Hand-Drawn since Evani.commons column 197, their
+    // own file, crate::column_gothic (a row of Gothic clustered columns on
+    // stepped octagonal plinths under gabled canopies, as an ink-and-wash
+    // drawing). The plain fluted column is its `photoreal` 1.
+    #[cfg(feature = "architecture-columns")]
+    _r.add(Box::new(evani_procedural::FnAsset {
+        info: evani_procedural::AssetInfo::cpu("architecture", "columns", "Columns").material("stone"),
+        params: &crate::column_gothic::PARAMS,
+        make: crate::column_gothic::generate,
+    }));
 
     basic!(_r, "architecture-structural-beams", "architecture", "structural-beams", "Structural beams", "metal",
         [P::num("span", 6.0, 2.0, 20.0).unit("m").describe("Span between the columns (m)"), P::num("height", 3.5, 2.0, 10.0).unit("m").describe("Column height (m)"), P::num("depth", 0.3, 0.12, 1.0).unit("m").describe("Beam depth (m)"), P::color("color", STEEL).describe("Steel colour")],

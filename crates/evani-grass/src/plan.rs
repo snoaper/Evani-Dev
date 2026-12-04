@@ -19,7 +19,7 @@ pub const JOB: u32 = 64;
 /// Largest full-density blade count of one tile (16 bits in a job).
 pub const MAX_TILE_BLADES: u32 = 65_535;
 /// Words of the generation uniform (`struct Sim`).
-pub const SIM_WORDS: usize = 708;
+pub const SIM_WORDS: usize = 644;
 /// Words of one draw uniform (`struct View`).
 pub const VIEW_WORDS: usize = 48;
 /// Bytes of one generated blade (5 x vec4).
@@ -416,7 +416,7 @@ pub mod at {
     pub const KINDS: usize = 212;
     pub const KIND_WORDS: usize = 60;
     pub const PATCHES: usize = 452;
-    pub const PATCH_WORDS: usize = 16;
+    pub const PATCH_WORDS: usize = 12;
 }
 
 impl Default for Sim {
@@ -464,8 +464,7 @@ impl Sim {
         let base = at::PATCHES + i * at::PATCH_WORDS;
         self.put(base, &[p.min[0], p.min[1], p.max[0], p.max[1]]);
         self.put(base + 4, &[p.ground_y, p.feather, p.kind as u32 as f32, p.density]);
-        self.put(base + 8, &[ground_at as f32, ground_n as f32, p.relief, p.edge]);
-        self.put(base + 12, &[p.even, p.rise[0], p.rise[1], p.rise[2]]);
+        self.put(base + 8, &[ground_at as f32, ground_n as f32, p.relief, 0.0]);
     }
 
     /// Stamp `i` (two vec4s).

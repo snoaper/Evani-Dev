@@ -20,9 +20,16 @@ const CHECK = process.argv.includes("--check");
 const problems = [];
 const CLASSES = Object.keys(RC.classes);
 
-const catClass = {}, over = {}, byClass = { object: [], scene: [], behaviour: [] }, names = {};
+const catClass = {}, over = {}, byClass = { object: [], scene: [], behaviour: [] }, names = {}, tabAlias = {};
+// The tab's own slug (tools/evani-commons-tab/as1.js `slug`): an item's key in the tab is its category + "-" + slug(name).
+const tabSlug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 // Attribute staging (ref_classes.json "staging"; the owner 2026-11-11): set by hand per asset with `staging` in library.json, never guessed.
 const STG = RC.staging || {}, STAGINGS = Object.keys(STG).filter(k => k !== "about"), stagingOf = {};
+// A single block framed from the player's camera (the owner, 2026-12-01: "an asset is one block ... a scene is always made up of
+// multiple blocks"): library.json `single_block` with why, set by hand on a scene-class asset that is one subject (hail, a rainbow).
+// It keeps its class, framing and prompt; only the tab's tree lists it as a block, not under Scenes (tree.js xtKindOf; the count's
+// listedAsScene in block_rules.mjs). An asset shown alone (staging) is a block already and needs no mark.
+const singleOf = {};
 for (const s of STAGINGS) {
   const T = STG[s] || {};
   for (const f of ["label", "reference", "template", "lead_photoreal", "lead_other", "marker", "author"]) if (typeof T[f] !== "string" || !T[f].trim()) problems.push(`staging.${s}.${f}: needs plain text`);
@@ -41,6 +48,12 @@ for (const c of LIB.categories) {
       else if (a.ref_class === c.ref_class) problems.push(`asset ${key}: ref_class repeats its category's default (leave it out)`);
       else { over[key] = a.ref_class; cls = a.ref_class; }
     }
+    // The tab names an item from its name when it reads library.json at run time (as3.js loadLiveCatalog keeps names only;
+    // as1.js assetKey is category + "-" + slug(name)). An asset whose id is not its name's slug, such as Harbour dock (Pixel HD)
+    // (id harbour-dock-pier, key water-harbour-dock-pixel-hd), would fall back to its category's class: an object in a
+    // scene category was listed under Scenes. Its own class is written under that key too (2026-12-01).
+    const tabKey = c.id + "-" + tabSlug(a.name);
+    if (tabKey !== key && over[key]) { over[tabKey] = over[key]; tabAlias[tabKey] = key; }
     (byClass[cls] || (byClass[cls] = [])).push(key);
     const f = RC.assets[key] || {};
     if (cls === "behaviour") {
@@ -49,6 +62,12 @@ for (const c of LIB.categories) {
       for (const s of f.spec || []) if (!s.id || !s.what || !Array.isArray(s.range) || s.range.length !== 2 || !(s.range[0] <= s.range[1])) problems.push(`asset ${key}: spec line ${JSON.stringify(s.id)} needs id, what and a [min, max] range`);
     }
     if (cls === "scene" && !RC.categories[c.id]) problems.push(`asset ${key}: class scene needs framing for category ${c.id} in ref_classes.json`);
+    if (a.single_block != null) {
+      if (typeof a.single_block !== "string" || !a.single_block.trim()) problems.push(`asset ${key}: single_block needs the reason it is one block (plain text)`);
+      else if (cls !== "scene") problems.push(`asset ${key}: single_block is for scene-class assets (its class is ${cls}; any other class is listed as a block already)`);
+      else if (a.staging != null) problems.push(`asset ${key}: single_block repeats its staging (an asset shown alone is a block already): leave single_block out`);
+      else singleOf[key] = a.single_block.trim();
+    }
     if (a.staging != null) {
       if (!STAGINGS.includes(a.staging)) problems.push(`asset ${key}: staging ${JSON.stringify(a.staging)} is not one of ref_classes.json staging (${STAGINGS.join(", ") || "none"})`);
       else if (cls === "behaviour") problems.push(`asset ${key}: staging is for assets you can photograph (its class is behaviour)`);
@@ -72,6 +91,7 @@ for (const c of LIB.categories) {
   }
 }
 for (const key of Object.keys(RC.assets)) if (RC.assets[key].staged && !stagingOf[key]) problems.push(`ref_classes.json assets.${key}.staged: the asset has no staging in library.json (set it there by hand)`);
+for (const [k, real] of Object.entries(tabAlias)) if (names[k]) problems.push(`asset ${real}: the tab names it ${k} (its category and name), which is another asset's key: rename one of them`);
 for (const key of Object.keys(RC.assets)) if (!names[key]) problems.push(`ref_classes.json assets.${key}: no such asset in library.json`);
 for (const key of Object.keys(RC.assets)) {
   const f = RC.assets[key], cls = over[key] || catClass[key.split("-")[0]];
@@ -174,7 +194,7 @@ const out = {
   classes: RC.classes, categories: RC.categories, assets: RC.assets, test_scenes: RC.test_scenes, flag: RC.flag,
   viewpoints: VP, layouts: LY, subjects: { regions: SR, classes: SJ.classes || {}, categories: SJ.categories || {}, assets: SJ.assets || {} },
   cat_class: catClass, over,
-  staging: STG, staging_of: stagingOf, scene_aim: sceneAim, scene_horizon: sceneHorizon, ref_size: refSize,
+  staging: STG, staging_of: stagingOf, single_block_of: singleOf, scene_aim: sceneAim, scene_horizon: sceneHorizon, ref_size: refSize,
 };
 const js = "/* Asset Studio reference classes: written by tools/procedural/gen_ref_classes.mjs from catalog/procedural/library.json (ref_class)\n" +
   "   and catalog/procedural/ref_classes.json. Do not edit by hand: change the catalogue and run the script. */\n" +

@@ -14,6 +14,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { CHROME_PATH, killTree } from "./commons-tab-test/browser.mjs";
+import { CdpSocket } from "../live-check/cdp-socket.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT = path.resolve(HERE, "..", "..");
@@ -43,7 +44,7 @@ const chrome = spawn(CHROME_PATH, ["--headless=new", "--mute-audio", "--enable-g
 const stop = () => { try { killTree(chrome.pid); } catch { /* gone */ } };
 process.on("exit", stop);
 const wsUrl = await new Promise((r, j) => { let buf = ""; const t = setTimeout(() => j(new Error("Chrome didn't start")), 30000); chrome.stderr.on("data", d => { buf += d; const m = /DevTools listening on (ws:\S+)/.exec(buf); if (m) { clearTimeout(t); r(m[1]); } }); });
-const ws = new WebSocket(wsUrl);
+const ws = new CdpSocket(wsUrl);
 await new Promise(r => ws.addEventListener("open", r, { once: true }));
 let seq = 0; const pending = new Map();
 ws.addEventListener("message", m => { const d = JSON.parse(m.data); if (d.id && pending.has(d.id)) { const p = pending.get(d.id); pending.delete(d.id); d.error ? p.j(new Error(d.error.message)) : p.r(d.result); } });

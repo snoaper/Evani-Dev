@@ -66,6 +66,7 @@ pub mod mcpbin;
 pub mod mechanics;
 pub mod modelcheck;
 pub mod playground;
+pub mod recipe;
 pub mod quick;
 pub mod reference_cameras;
 pub mod render;

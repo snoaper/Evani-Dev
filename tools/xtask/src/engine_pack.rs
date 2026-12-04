@@ -2414,7 +2414,7 @@ mod tests {
         assert_eq!(pack_cargo_config(other), "[alias]\nb = \"build\"\n");
         // The real file keeps its wasm flag and loses the alias.
         let real = pack_cargo_config(&std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.cargo/config.toml")).unwrap());
-        assert!(real.contains("web_sys_unstable_apis") && !real.contains("evani-xtask"), "{real}");
+        assert!(real.contains("web_sys_unstable_apis") && !real.contains("xtask =") && !real.contains("--evani-from-source"), "{real}");
     }
 
     #[test]

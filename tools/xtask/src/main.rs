@@ -43,12 +43,15 @@ mod build_facts;
 mod checks;
 mod commons;
 mod commons_breaks;
+mod commons_closeup;
 mod commons_fold;
 mod commons_ids;
 mod commons_keep;
 mod commons_load;
 mod commons_outcome;
+mod commons_own;
 mod commons_pack;
+mod commons_recipe;
 mod commons_registry;
 mod commons_registry_cli;
 mod commons_scene;
@@ -1970,7 +1973,23 @@ fn usage() -> String {
     )
 }
 
+/// `commons recipe apply|check` read `--app-dir <folder>` themselves (the game outside the
+/// engine, its lock in that game's workspace: commons_recipe.rs `target`), so they are routed
+/// before the shared `--app-dir` handling below. Every other `commons` command keeps being
+/// refused with `--app-dir` (`run_app_dir`): none of them works on a game folder.
+fn is_commons_recipe(args: &[String]) -> bool {
+    matches!((args.first().map(String::as_str), args.get(1).map(String::as_str)), (Some("commons"), Some("recipe")))
+}
+
 fn run(args: &[String]) -> Result<(), String> {
+    if is_commons_recipe(args) {
+        // The `--app-dir=<folder>` spelling the other commands take reads the same here.
+        let args: Vec<String> = args.iter().flat_map(|a| match a.strip_prefix("--app-dir=") {
+            Some(v) => vec!["--app-dir".to_string(), v.to_string()],
+            None => vec![a.clone()],
+        }).collect();
+        return commons::cmd_commons(&workspace_root(), &args[1..]);
+    }
     let (app_dir, args) = app_dir::take_arg(args)?;
     if let Some(dir) = app_dir {
         return run_app_dir(&dir, &args);
@@ -2049,6 +2068,10 @@ fn run_app_dir(dir: &Path, args: &[String]) -> Result<(), String> {
         let mut a = vec!["textures".to_string(), "--app-dir".to_string(), abs.to_string_lossy().into_owned()];
         a.extend(args[1..].iter().cloned());
         return cmd_convert(&a);
+    }
+    // `commons recipe` never gets here (run() routes it); the rest of `commons` is the engine's own.
+    if cmd == Some("commons") {
+        return Err("`cargo xtask commons` takes --app-dir only for `commons recipe apply|check <recipe> --app-dir <app folder>`; the other commons commands work on the engine's own checkout".into());
     }
     if let Some(e) = app_dir::positionals(&args[args.len().min(1)..], app_dir::value_options(cmd.unwrap_or(""))).first() {
         return Err(format!("`{e}`: with --app-dir the game is the folder; give no game id"));

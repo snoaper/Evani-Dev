@@ -191,9 +191,138 @@ pub fn photoreal() -> SkyParams {
 /// pale blue-white haze instead of a lavender grey).
 const GLOW: SkyGlow = SkyGlow { away: 0.717, spread: 0.377, wide_g: 0.444, low_tint: [0.835, 1.046, 1.075], low_height: 0.202 };
 
+/// The Gothic Hand-Drawn art style's sky dome (Evani.commons column 179,
+/// 2026-12-03): the same clear mid-morning as [`photoreal`], drawn as the
+/// style draws its skies (WK16: dark hand-drawn shapes, pale highlights,
+/// gloomy depth): a greyed slate blue overhead (about 45, 63, 87 of 255 at
+/// the top of its locked reference) through a muted steel blue in the middle
+/// sky to a pale, milky blue-white band along the horizon (about 160, 178,
+/// 206), the side towards the sun (out of frame, upper left) a pale wash
+/// brighter than the far side. Its own cloud volume is off: the clouds are
+/// its linked Gothic block, `sky-volumetric-looking-clouds` (inked, washed
+/// heaps and cirrus curls, [`GOTHIC_CLOUDS`] laid by [`GOTHIC_HEAPS`]), and
+/// the sun and its hand-drawn strokes over the whole sky are its linked
+/// Gothic `sky-sun-and-moon-discs` (`crate::sunmoon::gothic`, see
+/// [`gothic_discs`]).
+pub fn gothic() -> SkyParams {
+    let p = photoreal();
+    SkyParams {
+        turbidity: GOTHIC_AIR[0],
+        rayleigh: GOTHIC_AIR[1],
+        mie_coefficient: GOTHIC_AIR[2],
+        mie_directional_g: GOTHIC_AIR[3],
+        cloud_coverage: 0.0,
+        brightness: GOTHIC_SKY[0],
+        horizon: CloudHorizon {
+            tint: [GOTHIC_SKY[1], GOTHIC_SKY[2], GOTHIC_SKY[3]],
+            deep: GOTHIC_SKY[4],
+            volume: CloudVolume { on: false, cirrus: 0.0, ..p.horizon.volume },
+            glow: SkyGlow {
+                away: GOTHIC_GLOW[0],
+                spread: GOTHIC_GLOW[1],
+                wide_g: GOTHIC_GLOW[2],
+                low_tint: [GOTHIC_GLOW[3], GOTHIC_GLOW[4], GOTHIC_GLOW[5]],
+                low_height: GOTHIC_GLOW[6],
+            },
+            ..p.horizon
+        },
+        ..p
+    }
+}
+
+/// The Gothic Hand-Drawn style's id.
+pub const GOTHIC: &str = "WK16";
+
+/// The Gothic sky's air: turbidity, rayleigh, mie and its forward lobe (a
+/// weak, broad glow: the sun's own glow is the discs block's).
+///
+/// The values below were fitted on captures of the dev scene (`gskydome`,
+/// under its exposure 2.4) against the locked reference, 45 clear-sky boxes
+/// (five columns, nine rows from the top of the frame to the skyline, the
+/// clouds hidden): 95.8 levels RMS at the start, 12.4 at the end.
+pub const GOTHIC_AIR: [f32; 4] = [2.8, 2.17, 0.002, 0.7];
+/// The Gothic sky's light: brightness, the tint (rgb: greyed, a little
+/// warm, so the blue reads slate rather than cyan) and the zenith's
+/// deepening.
+pub const GOTHIC_SKY: [f32; 5] = [0.045, 1.1, 0.92, 0.85, 0.95];
+/// The Gothic sky's glow and low band: the deepening away from the sun, the
+/// broad lobe's share and its forward lobe, the low band's tint (rgb: a pale
+/// milky blue, no warm haze) and its height.
+pub const GOTHIC_GLOW: [f32; 7] = [1.2, 0.38, 0.44, 0.9, 1.0, 1.7, 0.2];
+/// The sun the Gothic recipe was fitted with: its bearing left of the view
+/// and its elevation (degrees): out of frame, upper left, where the linked
+/// discs block's glow brightens that corner of the sky as the reference's.
+pub const GOTHIC_SUN: [f32; 2] = [90.0, 50.0];
+
+/// The Gothic dome's sun and its hand-drawn strokes: the linked Gothic sun
+/// and moon discs block (`crate::sunmoon::gothic`, its folded version) as it
+/// is, but for the parts of it that colour the skyline, which belong to the
+/// dome's own sky at this hour (the block's are its low evening sun's: a
+/// salmon veil and a warm band along the horizon, none in a mid-morning sky).
+#[cfg(feature = "sky-sun-and-moon-discs")]
+pub fn gothic_discs() -> evani_material_proc::discs::SkyDiscs {
+    evani_material_proc::discs::SkyDiscs { haze: 0.0, warmth: 0.0, moon: false, ..crate::sunmoon::gothic() }
+}
+
+/// The linked Gothic clouds block's own recipe (Evani.commons column 204's
+/// folded version, as its staging sets it: inked heaps of round domes with a
+/// field of smaller ones on the same base and cirrus curls; the library's
+/// params of `sky-volumetric-looking-clouds`).
+pub const GOTHIC_CLOUDS: [(&str, f32); 7] = [
+    ("procedural.sky.volumetric_looking_clouds.size", 8.0),
+    ("procedural.sky.volumetric_looking_clouds.height", 0.7),
+    ("procedural.sky.volumetric_looking_clouds.tower", 0.75),
+    ("procedural.sky.volumetric_looking_clouds.voxel", 0.0),
+    ("procedural.sky.volumetric_looking_clouds.gothic", 1.0),
+    ("procedural.sky.volumetric_looking_clouds.field", 0.85),
+    ("procedural.sky.volumetric_looking_clouds.field_size", 2.2),
+];
+
+/// How the Gothic dome lays its clouds block (the link's params, not the
+/// block's look): `(bearing from the view's heading in degrees, right
+/// positive; elevation of the heap's base in degrees; distance m; scale)`.
+/// A few fair-weather heaps in the middle sky, as the reference draws them:
+/// the largest right of the middle, one to the left, one at the right edge
+/// and a small one low in the middle (low, so its flat base is seen nearly
+/// edge on), 3 km out.
+pub const GOTHIC_HEAPS: [(f32, f32, f32, f32); 4] = [(16.0, 28.0, 3000.0, 170.0), (-33.0, 24.0, 3000.0, 110.0), (-12.0, 7.0, 3000.0, 90.0), (40.0, 21.0, 3000.0, 95.0)];
+/// How much of the sky round the heaps holds the clouds block's smaller
+/// heaps (its `field` param, as the dome lays them): about half its own
+/// staging's, so the sky shows between the heaps and only a light bank of
+/// small ones sits along the horizon.
+pub const GOTHIC_FIELD: f32 = 0.5;
+
+/// Where each of [`GOTHIC_HEAPS`] sits for a view heading `heading` degrees
+/// (from +z towards +x) at eye `eye`: its position and scale.
+pub fn gothic_heap_places(heading: f32, eye: [f32; 3]) -> Vec<([f32; 3], f32)> {
+    GOTHIC_HEAPS
+        .iter()
+        .map(|&(bearing, elev, dist, scale)| {
+            let b = (heading - bearing).to_radians();
+            let up = dist * elev.to_radians().tan();
+            ([eye[0] + b.sin() * dist, eye[1] + up, eye[2] + b.cos() * dist], scale)
+        })
+        .collect()
+}
+
+/// The Gothic recipe as `(param, value)` pairs (the dome's `sky.*` params).
+pub fn gothic_params() -> Vec<(&'static str, ParamValue)> {
+    params_of(&gothic())
+}
+
+/// Set the dome's live params to the Gothic recipe. Returns the params this
+/// build doesn't have (none when the dome is installed).
+pub fn apply_gothic(reg: &mut ParamRegistry) -> Vec<&'static str> {
+    apply_pairs(reg, gothic_params())
+}
+
 /// The recipe as `(param, value)` pairs (the dome's `sky.*` params).
 pub fn photoreal_params() -> Vec<(&'static str, ParamValue)> {
-    let s = photoreal();
+    params_of(&photoreal())
+}
+
+/// A sky's `(param, value)` pairs (the dome's `sky.*` params).
+fn params_of(s: &SkyParams) -> Vec<(&'static str, ParamValue)> {
     let f = s.floats();
     let names = [
         "sky.turbidity",
@@ -244,8 +373,13 @@ pub fn photoreal_params() -> Vec<(&'static str, ParamValue)> {
 /// Set the dome's live params to the recipe. Returns the params this build
 /// doesn't have (none when the dome is installed).
 pub fn apply_photoreal(reg: &mut ParamRegistry) -> Vec<&'static str> {
+    apply_pairs(reg, photoreal_params())
+}
+
+/// Set `pairs` in `reg`; the names this build doesn't have.
+fn apply_pairs(reg: &mut ParamRegistry, pairs: Vec<(&'static str, ParamValue)>) -> Vec<&'static str> {
     let mut missing = Vec::new();
-    for (name, v) in photoreal_params() {
+    for (name, v) in pairs {
         match reg.id(name) {
             Some(id) => {
                 let _ = reg.set(id, v);
@@ -270,5 +404,25 @@ mod tests {
         assert!(missing.is_empty(), "{missing:?}");
         let Ok(h) = h else { return };
         assert_eq!(h.read(&reg), photoreal());
+    }
+
+    /// The Gothic recipe sets the dome exactly too, its own clouds off (the
+    /// clouds are the linked block's), and its heaps sit in the middle sky.
+    #[test]
+    fn the_gothic_recipe_round_trips_and_leaves_the_clouds_to_its_block() {
+        let mut reg = ParamRegistry::default();
+        let h = evani_material_proc::SkyHandles::register(&mut reg, &SkyParams::default());
+        assert!(h.is_ok());
+        assert!(apply_gothic(&mut reg).is_empty());
+        let Ok(h) = h else { return };
+        let g = gothic();
+        assert_eq!(h.read(&reg), g);
+        assert!(!g.horizon.volume.on);
+        assert_eq!(g.cloud_coverage, 0.0);
+        for (at, scale) in gothic_heap_places(180.0, [0.0, 1.7, 0.0]) {
+            let el = (at[1] - 1.7).atan2(at[0].hypot(at[2])).to_degrees();
+            assert!((5.0..60.0).contains(&el), "{el}");
+            assert!(scale > 0.0);
+        }
     }
 }

@@ -1654,27 +1654,6 @@
    ],
    "marine": [
     {
-     "id": "coral-reefs",
-     "name": "Coral reefs",
-     "feature": "marine-coral-reefs",
-     "param_prefix": "procedural.marine.coral_reefs",
-     "source": null,
-     "flags": [
-      "prior-art-pending"
-     ],
-     "licence": null,
-     "licence_known": null,
-     "status": "todo",
-     "path": "cpu",
-     "styles": {
-      "native": [
-       "WK24"
-      ],
-      "fallback": "WK24"
-     },
-     "notes": "A coral reef outcrop: branching, brain and plate corals growing together on a rock base."
-    },
-    {
      "id": "kelp",
      "name": "Kelp",
      "feature": "marine-kelp",
@@ -2401,17 +2380,7 @@
     }
    ]
   },
-  "staging": {
-   "roads-dirt-roads": "alone",
-   "roads-gravel-roads": "alone",
-   "roads-cobblestone-roads": "alone",
-   "roads-asphalt-roads": "alone",
-   "roads-concrete-roads": "alone",
-   "roads-pavements": "alone",
-   "roads-railway-tracks": "alone",
-   "roads-wooden-boardwalks": "alone",
-   "water-floating-ice": "alone"
-  }
+  "staging": {}
  },
  "blocks": {
   "scene_categories": [
@@ -2719,7 +2688,7 @@
      }
     }
    ],
-   "marine-coral-reefs": [
+   "water-coral-reefs": [
     {
      "block": "material:coral.living",
      "why": "the reef is living coral",
@@ -5275,7 +5244,7 @@
      }
     },
     {
-     "block": "marine-coral-reefs",
+     "block": "water-coral-reefs",
      "why": "coral outcrops make the reef",
      "kind": "scatter",
      "params": {
@@ -7726,16 +7695,6 @@
   },
   "planned": {},
   "terms": {
-   "roads-cobblestone-roads": [
-    "cobble*",
-    "setts"
-   ],
-   "roads-gravel-roads": [
-    "gravel"
-   ],
-   "roads-dirt-roads": [
-    "dirt"
-   ],
    "vegetation-flower-beds": [
     "flower*"
    ],
@@ -7774,10 +7733,6 @@
    ],
    "space-comets": [
     "comet*"
-   ],
-   "marine-coral-reefs": [
-    "coral*",
-    "reef*"
    ],
    "marine-kelp": [
     "kelp"
@@ -7961,177 +7916,6 @@
      "context": "anything else in the water: never scored",
      "compare": "Compare the ripple pattern, the bright round window's size and edge, and the shafts' angle and fade.",
      "author": "Capture the round with the game's own camera in open water about 8 m down, tilted up about 60 degrees, so that only the surface and its light are in the frame. Change only the surface."
-    }
-   },
-   "roads-dirt-roads": {
-    "staged": {
-     "kind": "cover",
-     "camera": {
-      "fov": 60,
-      "horizon": "above the top of the frame (never in the picture)",
-      "aim": "pitched down about 20 degrees"
-     },
-     "frame": "the camera looks down along the dirt road ahead, so it fills the frame from about 2 m in front of the player's feet along the bottom edge to about 50 m away along the top edge; the horizon and the sky are above the top of the frame and never in the picture",
-     "show": "a rural dirt road and nothing else, running straight away from the player: along the bottom edge the packed, rutted earth about 2 m away with tyre ruts, small chips pressed in and a bare raised hump between the ruts; in the middle of the frame the road 5 to 20 m away, its ruts and puddle-dark hollows; along the top edge the road about 50 m away as one even earthen band",
-     "exclude": "no sky, no horizon, no skyline, no buildings, no vehicles, no street furniture, no trees, no verges",
-     "time": "Overcast midday, soft even light",
-     "focus": "the dirt road only: the packed earth, its ruts and raised hump, its colour and dryness, and how it reads near to far",
-     "subject": "the dirt road only: its earth surface, ruts and hump, colour and wear, near to far",
-     "context": "anything beside the road that slips into the frame: never scored",
-     "compare": "Compare it band by band: the near ruts and surface grain, the middle distance (rut spacing, hollows) and the far road's colour and how its detail fades.",
-     "author": "Capture the round with the game's own camera at a standing player's eye height (1.7 m), pitched down about 20 degrees, so that only the dirt road is in the frame from about 2 m ahead to about 50 m: no sky, no skyline. Change only the dirt road."
-    }
-   },
-   "roads-gravel-roads": {
-    "staged": {
-     "kind": "cover",
-     "camera": {
-      "fov": 60,
-      "horizon": "above the top of the frame (never in the picture)",
-      "aim": "pitched down about 20 degrees"
-     },
-     "frame": "the camera looks down along the gravel road ahead, so it fills the frame from about 2 m in front of the player's feet along the bottom edge to about 50 m away along the top edge; the horizon and the sky are above the top of the frame and never in the picture",
-     "show": "a gravel road and nothing else, running away from the player: along the bottom edge loose angular gravel about 2 m away, two wheel tracks pressed smoother and a loose ridge between them; in the middle of the frame the road 5 to 20 m away, the tracks reading as two paler bands; along the top edge the road about 50 m away as one grey band",
-     "exclude": "no sky, no horizon, no skyline, no buildings, no vehicles, no street furniture, no trees, no verges",
-     "time": "Overcast midday, soft even light",
-     "focus": "the gravel road only: the gravel's size and colour, the two wheel tracks and the loose ridge, near to far",
-     "subject": "the gravel road only: its gravel, wheel tracks and ridge, near to far",
-     "context": "anything beside the road: never scored",
-     "compare": "Compare it band by band: the near gravel's size and shape, the middle tracks, and the far road's colour.",
-     "author": "Capture the round with the game's own camera at a standing player's eye height (1.7 m), pitched down about 20 degrees, so that only the gravel road is in the frame from about 2 m ahead to about 50 m: no sky, no skyline. Change only the gravel road."
-    }
-   },
-   "roads-cobblestone-roads": {
-    "staged": {
-     "kind": "cover",
-     "camera": {
-      "fov": 60,
-      "horizon": "above the top of the frame (never in the picture)",
-      "aim": "pitched down about 20 degrees"
-     },
-     "frame": "the camera looks down along the cobbled road ahead, so it fills the frame from about 2 m in front of the player's feet along the bottom edge to about 50 m away along the top edge; the horizon and the sky are above the top of the frame and never in the picture",
-     "show": "a cobbled road and nothing else, running away from the player: along the bottom edge rounded cobbles about 2 m away, each readable, with dark joints and worn, polished tops; in the middle of the frame the cobbles 5 to 20 m away as a fine knobbly pattern with a shallow camber; along the top edge the road about 50 m away as one even textured band",
-     "exclude": "no sky, no horizon, no skyline, no buildings, no vehicles, no street furniture, no trees, no pavements",
-     "time": "Overcast midday, soft even light, a faint sheen on the worn tops",
-     "focus": "the cobbled road only: the cobbles' size, shape and laying pattern, the joints, the polish of their tops, the camber, near to far",
-     "subject": "the cobbled road only: its cobbles, joints, polish and camber, near to far",
-     "context": "anything beside the road: never scored",
-     "compare": "Compare it band by band: the near cobbles (size, shape, joints, polish), the middle pattern and camber, and the far road's texture.",
-     "author": "Capture the round with the game's own camera at a standing player's eye height (1.7 m), pitched down about 20 degrees, so that only the cobbled road is in the frame from about 2 m ahead to about 50 m: no sky, no skyline. Change only the cobbled road."
-    }
-   },
-   "roads-asphalt-roads": {
-    "staged": {
-     "kind": "cover",
-     "camera": {
-      "fov": 60,
-      "horizon": "above the top of the frame (never in the picture)",
-      "aim": "pitched down about 20 degrees"
-     },
-     "frame": "the camera looks down along the asphalt road ahead, so it fills the frame from about 2 m in front of the player's feet along the bottom edge to about 50 m away along the top edge; the horizon and the sky are above the top of the frame and never in the picture",
-     "show": "a two-lane asphalt road and nothing else, running away from the player along its centre line: along the bottom edge the dark asphalt grain about 2 m away, a dashed white centre line and solid edge lines; in the middle of the frame the road 5 to 20 m away with patched repairs and tyre-polished lanes; along the top edge the road about 50 m away as a dark grey band with the lines drawing together",
-     "exclude": "no sky, no horizon, no skyline, no buildings, no vehicles, no street furniture, no trees, no pavements",
-     "time": "Overcast midday, soft even light",
-     "focus": "the asphalt road only: the asphalt's grain and colour, its white lines, repairs and wear, near to far",
-     "subject": "the asphalt road only: its surface, markings, repairs and wear, near to far",
-     "context": "anything beside the road: never scored",
-     "compare": "Compare it band by band: the near asphalt grain and line paint, the middle repairs and wear, and the far road's colour and how the lines converge.",
-     "author": "Capture the round with the game's own camera at a standing player's eye height (1.7 m), pitched down about 20 degrees, so that only the asphalt road is in the frame from about 2 m ahead to about 50 m: no sky, no skyline. Change only the asphalt road."
-    }
-   },
-   "roads-concrete-roads": {
-    "staged": {
-     "kind": "cover",
-     "camera": {
-      "fov": 60,
-      "horizon": "above the top of the frame (never in the picture)",
-      "aim": "pitched down about 20 degrees"
-     },
-     "frame": "the camera looks down along the concrete road ahead, so it fills the frame from about 2 m in front of the player's feet along the bottom edge to about 50 m away along the top edge; the horizon and the sky are above the top of the frame and never in the picture",
-     "show": "a concrete road and nothing else, running away from the player: along the bottom edge pale brushed concrete slabs about 2 m away with sealed joints between them; in the middle of the frame the slabs 5 to 20 m away, their joints in a regular grid and faint stains; along the top edge the road about 50 m away as a pale even band",
-     "exclude": "no sky, no horizon, no skyline, no buildings, no vehicles, no street furniture, no trees, no pavements",
-     "time": "Overcast midday, soft even light",
-     "focus": "the concrete road only: the slabs, their brushed finish and joints, stains and wear, near to far",
-     "subject": "the concrete road only: its slabs, finish, joints and stains, near to far",
-     "context": "anything beside the road: never scored",
-     "compare": "Compare it band by band: the near slab finish and joints, the middle joint grid, and the far road's tone.",
-     "author": "Capture the round with the game's own camera at a standing player's eye height (1.7 m), pitched down about 20 degrees, so that only the concrete road is in the frame from about 2 m ahead to about 50 m: no sky, no skyline. Change only the concrete road."
-    }
-   },
-   "roads-pavements": {
-    "staged": {
-     "kind": "cover",
-     "camera": {
-      "fov": 60,
-      "horizon": "above the top of the frame (never in the picture)",
-      "aim": "pitched down about 20 degrees"
-     },
-     "frame": "the camera looks down along the pavement ahead, so it fills the frame from about 2 m in front of the player's feet along the bottom edge to about 40 m away along the top edge; the horizon and the sky are above the top of the frame and never in the picture",
-     "show": "a town pavement and nothing else, running away from the player: along the bottom edge square paving slabs about 2 m away with fine joints, a kerb edge along one side; in the middle of the frame the slabs 5 to 20 m away with a few cracked and stained ones; along the top edge the pavement about 40 m away as one even pale band",
-     "exclude": "no sky, no horizon, no skyline, no buildings, no vehicles, no street furniture, no trees, no road surface beyond the kerb",
-     "time": "Overcast midday, soft even light",
-     "focus": "the pavement only: its slabs, joints, kerb edge, cracks and stains, near to far",
-     "subject": "the pavement only: its slabs, joints, kerb and wear, near to far",
-     "context": "anything beside the pavement: never scored",
-     "compare": "Compare it band by band: the near slabs and joints, the middle cracks and stains, and the far pavement's tone.",
-     "author": "Capture the round with the game's own camera at a standing player's eye height (1.7 m), pitched down about 20 degrees, so that only the pavement is in the frame from about 2 m ahead to about 40 m: no sky, no skyline. Change only the pavement."
-    }
-   },
-   "roads-railway-tracks": {
-    "staged": {
-     "kind": "cover",
-     "camera": {
-      "fov": 60,
-      "horizon": "above the top of the frame (never in the picture)",
-      "aim": "pitched down about 20 degrees"
-     },
-     "frame": "the camera looks down along the railway track ahead, so it fills the frame from about 2 m in front of the player's feet along the bottom edge to about 50 m away along the top edge; the horizon and the sky are above the top of the frame and never in the picture",
-     "show": "a railway track and nothing else, seen from between the rails: along the bottom edge timber sleepers on grey ballast about 2 m away, the two steel rails with bright worn tops and fastenings; in the middle of the frame the sleepers 5 to 20 m away in an even rhythm; along the top edge the rails about 50 m away drawing together",
-     "exclude": "no sky, no horizon, no skyline, no buildings, no vehicles, no street furniture, no trees, no platforms, no overhead wires",
-     "time": "Overcast midday, soft even light",
-     "focus": "the railway track only: rails, sleepers, fastenings and ballast at true gauge and spacing, near to far",
-     "subject": "the railway track only: its rails, sleepers, fastenings and ballast, near to far",
-     "context": "anything beside the track: never scored",
-     "compare": "Compare it band by band: the near rails, sleepers and ballast, the middle sleeper rhythm, and the far convergence.",
-     "author": "Capture the round with the game's own camera at a standing player's eye height (1.7 m), pitched down about 20 degrees, so that only the railway track is in the frame from about 2 m ahead to about 50 m: no sky, no skyline. Change only the railway track."
-    }
-   },
-   "roads-wooden-boardwalks": {
-    "staged": {
-     "kind": "cover",
-     "camera": {
-      "fov": 60,
-      "horizon": "above the top of the frame (never in the picture)",
-      "aim": "pitched down about 20 degrees"
-     },
-     "frame": "the camera looks down along the boardwalk ahead, so it fills the frame from about 2 m in front of the player's feet along the bottom edge to about 40 m away along the top edge; the horizon and the sky are above the top of the frame and never in the picture",
-     "show": "a wooden boardwalk and nothing else, running away from the player: along the bottom edge weathered planks about 2 m away laid across the walk with gaps and nail heads between them; in the middle of the frame the planks 5 to 20 m away, greyed and uneven; along the top edge the boardwalk about 40 m away as a narrow grey band",
-     "exclude": "no sky, no horizon, no skyline, no buildings, no vehicles, no street furniture, no trees, nothing under or beside the boardwalk",
-     "time": "Overcast midday, soft even light",
-     "focus": "the boardwalk only: its planks, gaps, nails, weathering and unevenness, near to far",
-     "subject": "the boardwalk only: its planks, gaps and weathering, near to far",
-     "context": "anything beside the boardwalk: never scored",
-     "compare": "Compare it band by band: the near planks and nails, the middle unevenness, and the far greyed band.",
-     "author": "Capture the round with the game's own camera at a standing player's eye height (1.7 m), pitched down about 20 degrees, so that only the boardwalk is in the frame from about 2 m ahead to about 40 m: no sky, no skyline. Change only the boardwalk."
-    }
-   },
-   "water-floating-ice": {
-    "staged": {
-     "kind": "cover",
-     "camera": {
-      "fov": 60,
-      "horizon": "above the top of the frame (never in the picture)",
-      "aim": "pitched down about 20 degrees"
-     },
-     "frame": "the camera looks down along the floating ice ahead, so it fills the frame from about 2 m in front of the player's feet along the bottom edge to about 50 m away along the top edge; the horizon and the sky are above the top of the frame and never in the picture",
-     "show": "broken plates of floating ice and the dark water between them and nothing else: along the bottom edge single plates about 2 m away with sharp broken edges, a white frosted crust on their tops and a blue-green rim under the water; in the middle of the frame plates 5 to 20 m away in a loose jigsaw with dark water leads; along the top edge the ice about 50 m away as a broken white field",
-     "exclude": "no sky, no horizon, no skyline, no land, no icebergs, no ships, no animals",
-     "time": "Low polar sun from one side, long soft shadows",
-     "focus": "the floating ice only: plate size, shape and edges, the frosted crust on top, the dark water leads, near to far",
-     "subject": "the floating ice only: its plates, edges and the water between them, near to far",
-     "context": "anything else that slips into the frame: never scored",
-     "compare": "Compare it band by band: the near plates' edges and underwater rims, the middle jigsaw of leads, and the far ice field.",
-     "author": "Capture the round with the game's own camera at a standing player's eye height (1.7 m), pitched down about 20 degrees, so that only the floating ice is in the frame from about 2 m ahead to about 50 m: no sky, no skyline. Change only the floating ice."
     }
    },
    "scenes-village": {
@@ -9162,14 +8946,6 @@
    "spec_lines": [
     "Arch at least 8 m tall",
     "A row of turnstiles under it"
-   ]
-  },
-  "marine-coral-reefs": {
-   "describe": "a coral reef outcrop: branching, brain and plate corals growing together on a rock base",
-   "focus": "the coral forms (branching, brain, plate), their colours and how they grow together",
-   "spec_lines": [
-    "Branching, brain and plate forms together",
-    "Colours varied but natural, not neon"
    ]
   },
   "marine-kelp": {
@@ -10920,25 +10696,6 @@
    "spec_lines": [
     "Arch at least 8 m tall",
     "A row of turnstiles under it"
-   ]
-  },
-  "marine-coral-reefs": {
-   "certified": false,
-   "status": "draft for the owner to certify (never uploaded by an agent)",
-   "class": "object",
-   "framing": "studio",
-   "photoreal": "Studio photo of Coral reefs (Underwater life and seabed): a coral reef outcrop: branching, brain and plate corals growing together on a rock base, whole object in frame, three-quarter view, neutral grey backdrop, soft key light, no text. Photoreal reference for a 3D procedural asset.",
-   "other": "{style} render of Coral reefs (Underwater life and seabed): a coral reef outcrop: branching, brain and plate corals growing together on a rock base, whole object in frame, three-quarter view, neutral grey backdrop, soft key light, no text. {style} reference for a 3D procedural asset.",
-   "subject": "the Coral reefs itself: its shape, proportions, surface, material, wear, and its light and contact shadow",
-   "context": "the backdrop, the floor and the studio set-up",
-   "focus": "the coral forms (branching, brain, plate), their colours and how they grow together",
-   "review": [
-    "Judge it as an object: silhouette and proportions, scale of detail, colour and value, roughness and sheen, wear, chips and cracks as real geometry, and the light and contact shadow match.",
-    "The capture must be framed and lit like the reference's studio view."
-   ],
-   "spec_lines": [
-    "Branching, brain and plate forms together",
-    "Colours varied but natural, not neon"
    ]
   },
   "marine-kelp": {
