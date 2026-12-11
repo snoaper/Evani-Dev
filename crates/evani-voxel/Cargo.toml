@@ -1,0 +1,18 @@
+[package]
+name = "evani-voxel"
+description = "Evani.Dev voxel blocks: the four block sizes, the palette rules (docs/VOXEL_STYLE.md P1 to P5), the block record, its face surface on the 16-texel grid and the greedy rectangle mesher. Plain Rust with no dependencies; a game reaches it only through a voxel block it lists (evani-procedural-lib's `voxel-blocks`)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "MIT"
+publish.workspace = true
+
+# Opt-in: no game depends on this crate unless it lists a voxel block
+# (`[modules] procedural = ["voxel-block-stone"]` or the `voxel` category),
+# which turns on evani-procedural-lib's `voxel-blocks`. docs/VOXEL_STYLE.md
+# "Voxel blocks as Evani.commons items".
+
+[dependencies]
+
+[lints]
+workspace = true

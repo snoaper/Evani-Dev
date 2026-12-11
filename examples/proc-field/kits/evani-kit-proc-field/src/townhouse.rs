@@ -1,3 +1,10 @@
+// evani-block slot: office 10
+// evani-block feature: townhouse
+// evani-block run: all(feature = "townhouse", not(any(feature = "apartment", feature = "gapart", feature = "gtown", feature = "shopgothic", feature = "gbalcony")))
+// The townhouses' scene (feature `townhouse`, the Asset Studio townhouses
+// session, column 37): in the office building's slot (it turns `office` on
+// for its modules), its own camera, light and placement.
+
 //! The townhouses' live scene (feature `townhouse`, the Asset Studio
 //! townhouses session, column 37, 2026-11-08): the procedural library's
 //! terrace of townhouses (`buildings-townhouses`) in the engine's realism

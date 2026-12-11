@@ -79,6 +79,8 @@ pub mod stream;
 pub mod style_refs;
 pub mod targets;
 pub mod tier_fetch;
+pub mod union_merge;
+pub mod voxel;
 pub mod watch;
 
 use std::path::{Path, PathBuf};

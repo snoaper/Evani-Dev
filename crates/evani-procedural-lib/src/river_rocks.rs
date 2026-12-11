@@ -31,9 +31,48 @@ use evani_procedural::geo::{self, Mesh};
 use evani_procedural::noise;
 use evani_procedural::shapes as sh;
 use evani_procedural::surface::{Surface, presets};
+use evani_procedural::{AssetInfo, Output, ParamSpec as P, Part, ProcAsset, Values, style::REALISM};
 
 /// The library colour param's default: at it every rock keeps its own tone.
 pub const COLOR: [f32; 3] = [0.34, 0.32, 0.3];
+pub const GOTHIC: &str = "WK16";
+
+pub struct RiverRocks;
+
+impl ProcAsset for RiverRocks {
+    fn info(&self) -> &AssetInfo {
+        static INFO: AssetInfo = AssetInfo::cpu("rocks", "rounded-river-rocks", "Rounded river rocks").material("stone");
+        &INFO
+    }
+
+    fn params(&self) -> &[P] {
+        static PARAMS: [P; 5] = [
+            P::num("count", 5.0, 1.0, 40.0).step(1.0).describe("Rocks"),
+            P::num("size", 0.4, 0.1, 3.0).unit("m").describe("Typical rock length (m)"),
+            P::color("color", COLOR).describe("Rock colour (at its default each rock keeps its own)"),
+            P::num("mix", 1.0, 0.0, 1.0).describe("Rock types mixed: 0 one dark stone (the colour), 1 greywacke, granite, sandstone, gneiss and a pale stone"),
+            P::num("wear", 1.0, 0.0, 2.0).describe("Smooth dents worn into the stones (0: none)"),
+        ];
+        &PARAMS
+    }
+
+    fn styles(&self) -> &[&'static str] {
+        &[REALISM, GOTHIC]
+    }
+
+    fn generate(&self, v: &Values, seed: u64, style: &str) -> Output {
+        Output::Parts(make_group(
+            v.f("count").round().max(1.0) as u32,
+            v.f("size"),
+            v.color("color"),
+            v.f("mix"),
+            v.f("wear"),
+            seed as u32,
+            v.density(),
+            style == GOTHIC,
+        ))
+    }
+}
 
 /// A rock type: its stone and its water-worn form.
 #[derive(Clone, Copy)]
@@ -348,6 +387,70 @@ type Placed = (f32, usize, Option<([f32; 2], f32)>);
 /// greywacke in `colour`, `wear` scales the dents.
 #[allow(clippy::too_many_arguments)]
 pub fn group(count: u32, size: f32, colour: [f32; 3], mix: f32, wear: f32, seed: u32, density: f32) -> Vec<evani_procedural::Part> {
+    make_group(count, size, colour, mix, wear, seed, density, false)
+}
+
+#[derive(Clone, Copy)]
+struct GothicPose {
+    center: [f32; 2],
+    yaw_deg: f32,
+    tilt: f32,
+    scale: f32,
+    seam: f32,
+}
+
+/// View 0 faces +Z. The long back cobble rises to the right, and the
+/// smallest cobble closes the group just in front of the right-hand one.
+const GOTHIC_LAYOUT: [GothicPose; 5] = [
+    GothicPose { center: [0.09, -0.25], yaw_deg: 4.0, tilt: 0.47, scale: 1.11, seam: 0.39 },
+    GothicPose { center: [-0.33, -0.01], yaw_deg: 4.0, tilt: -0.01, scale: 1.10, seam: 0.65 },
+    GothicPose { center: [0.34, 0.03], yaw_deg: -5.0, tilt: 0.23, scale: 0.95, seam: 0.71 },
+    GothicPose { center: [-0.105, 0.29], yaw_deg: -1.0, tilt: 0.19, scale: 1.08, seam: 0.50 },
+    GothicPose { center: [0.205, 0.38], yaw_deg: 6.0, tilt: -0.16, scale: 0.83, seam: -0.62 },
+];
+
+fn inked_stone(mut mesh: Mesh, len: f32, index: usize, colour: [f32; 3], seed: u32) -> Part {
+    let pose = GOTHIC_LAYOUT[index % GOTHIC_LAYOUT.len()];
+    let (sin, cos) = pose.tilt.sin_cos();
+    let (lo, hi) = geo::bounds(&mesh);
+    let mid_y = (lo[1] + hi[1]) * 0.5;
+    // Two oblique axes cross the stone without a texture seam. The vein
+    // follows the zero contour of the second axis, with smaller wiggles in paint.
+    let uvs = mesh.vertices.iter().map(|v| {
+        let u = v[0] / len;
+        let y = (v[1] - mid_y) / len;
+        let depth = v[2] / len;
+        [u + depth * 0.23, y - pose.seam * u + depth * 0.22 - 0.045]
+    }).collect();
+    for v in &mut mesh.vertices {
+        let y = v[1] - mid_y;
+        [v[0], v[1], v[2]] = [(v[0] * cos - y * sin) * pose.scale, (v[0] * sin + y * cos) * pose.scale, v[2] * pose.scale];
+        [v[3], v[4]] = [v[3] * cos - v[4] * sin, v[3] * sin + v[4] * cos];
+    }
+    sh::to_ground(&mut mesh);
+
+    let wash = match index % GOTHIC_LAYOUT.len() {
+        0 => [91, 97, 111],
+        1 => [96, 102, 116],
+        2 => [84, 91, 105],
+        3 => [91, 97, 111],
+        _ => [95, 101, 114],
+    };
+    let mut surface = srgb(
+        srgb(srgb(presets::ROCK_GRANITE_GREY.variant(14).extras(0), 0, wash), 1, [27, 30, 36]),
+        2,
+        [187, 185, 181],
+    ).seed(seed);
+    surface.scale = 1.0;
+    if colour != COLOR {
+        let base = surface.colour(0);
+        surface = surface.tint(std::array::from_fn(|i| base[i] * colour[i] / COLOR[i]));
+    }
+    Part::surfaced_uv(mesh, surface, uvs)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn make_group(count: u32, size: f32, colour: [f32; 3], mix: f32, wear: f32, seed: u32, density: f32, gothic: bool) -> Vec<Part> {
     let ks = kinds();
     let n = count.max(1);
     let scale = size / 0.4;
@@ -369,12 +472,15 @@ pub fn group(count: u32, size: f32, colour: [f32; 3], mix: f32, wear: f32, seed:
     let mut placed: Vec<([f32; 2], f32)> = Vec::new();
     let mut parts: Vec<Mesh> = vec![Mesh::default(); ks.len()];
     let mut yaws: [Option<f32>; 5] = [None; 5];
+    let mut inked = Vec::new();
     for (i, (len, kind, at)) in stones.iter().enumerate() {
         let i = i as u32;
         let s = seed.wrapping_mul(0x9e37_79b9) ^ i.wrapping_mul(0x85eb_ca6b);
         let m = stone(*len, &ks[*kind], s, wear, density, sub);
         let (lo, hi) = geo::bounds(&m);
         let foot = 0.5 * (hi[0] - lo[0]).max(hi[2] - lo[2]);
+        let gothic_at = GOTHIC_LAYOUT.get(i as usize).map(|pose| (pose.center.map(|c| c * scale), pose.yaw_deg.to_radians()));
+        let at = if gothic { gothic_at.as_ref() } else { at.as_ref() };
         let (p, yaw) = match at {
             Some((p, yaw)) => (*p, *yaw),
             None => {
@@ -394,10 +500,19 @@ pub fn group(count: u32, size: f32, colour: [f32; 3], mix: f32, wear: f32, seed:
             }
         };
         placed.push((p, foot));
+        if gothic {
+            let mut part = inked_stone(m, *len, i as usize, colour, s);
+            part.mesh = sh::place(&part.mesh, 1.0, yaw, 0.0, [p[0], 0.0, p[1]]);
+            inked.push(part);
+            continue;
+        }
         if yaws[*kind].is_none() {
             yaws[*kind] = Some(yaw);
         }
         geo::merge(&mut parts[*kind], &sh::place(&m, 1.0, yaw, 0.0, [p[0], 0.0, p[1]]));
+    }
+    if gothic {
+        return inked;
     }
     let tint = (0..3).any(|c| (colour[c] - COLOR[c]).abs() > 1e-3);
     parts
@@ -452,6 +567,20 @@ mod tests {
         for want in [[1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.7, 0.0, 0.7]] {
             let d = vein_dir(vein_seed(want) as u32);
             assert!(dot(d, geo::normalize(want)).abs() > 0.95, "{want:?}: {d:?}");
+        }
+    }
+
+    #[test]
+    fn gothic_cobbles_keep_the_round_mesh_budget_and_carry_their_ink_coordinates() {
+        let plain = group(5, 0.4, COLOR, 1.0, 1.0, 1, 1.0);
+        let gothic = make_group(5, 0.4, COLOR, 1.0, 1.0, 1, 1.0, true);
+        assert_eq!(gothic.len(), 5);
+        assert_eq!(tris(&gothic), tris(&plain));
+        for part in gothic {
+            assert_eq!(part.mesh.vertices.len(), part.uvs.len());
+            assert_eq!(part.surface.map(|s| s.block[1]), Some(14));
+            let (lo, _) = geo::bounds(&part.mesh);
+            assert!(lo[1].abs() < 1e-4);
         }
     }
 }

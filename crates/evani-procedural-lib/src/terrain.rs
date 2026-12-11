@@ -56,7 +56,16 @@ mod hills {
             &PARAMS
         }
 
-        fn generate(&self, v: &Values, seed: u64, _style: &str) -> Output {
+        /// Gothic Hand-Drawn since Evani.commons column 202
+        /// (crate::hills_gothic: the same land drawn bare for its blocks).
+        fn styles(&self) -> &[&'static str] {
+            &[evani_procedural::REALISM, crate::hills_gothic::STYLE]
+        }
+
+        fn generate(&self, v: &Values, seed: u64, style: &str) -> Output {
+            if style == crate::hills_gothic::STYLE {
+                return crate::hills_gothic::generate(v, seed);
+            }
             let land = Hills::new(v, seed);
             let (h, depth) = (land.h, land.depth);
             let m = &land.mesh;
@@ -394,30 +403,30 @@ pub fn register(_r: &mut evani_procedural::Registry) {
     // level field of short grass over gently uneven ground with worn patches
     // of bare soil; with its `horizon` an open plain to a straight skyline.
     #[cfg(feature = "terrain-flat-terrain")]
-    _r.add(Box::new(evani_procedural::FnAsset {
+    _r.add(Box::new(crate::flat::Styled(evani_procedural::FnAsset {
         info: evani_procedural::AssetInfo::cpu("terrain", "flat-terrain", "Flat terrain").material("ground"),
         params: &crate::flat::PARAMS,
         make: crate::flat::generate,
-    }));
+    })));
 
     // The mountains (Asset Studio column 19): their own file, crate::mountain.
     #[cfg(feature = "terrain-mountains")]
-    _r.add(Box::new(evani_procedural::FnAsset {
+    _r.add(Box::new(crate::mountain::Styled(evani_procedural::FnAsset {
         info: evani_procedural::AssetInfo::cpu("terrain", "mountains", "Mountains").material("ground"),
         params: &crate::mountain::PARAMS,
         make: crate::mountain::generate,
-    }));
+    })));
 
     // Mountain ranges (Evani.commons column 120): their own file,
     // crate::ranges. The range's own land, kilometres across, built from its
     // blocks: the Mountains massif merged in as its central peak (replacing
     // the 80 m model range drawn here before).
     #[cfg(feature = "terrain-mountain-ranges")]
-    _r.add(Box::new(evani_procedural::FnAsset {
+    _r.add(Box::new(crate::ranges::Styled(evani_procedural::FnAsset {
         info: evani_procedural::AssetInfo::cpu("terrain", "mountain-ranges", "Mountain ranges").material("ground"),
         params: &crate::ranges::PARAMS,
         make: crate::ranges::generate,
-    }));
+    })));
 
     basic!(_r, "terrain-valleys", "terrain", "valleys", "Valleys", "ground",
         [SIZE, P::num("depth", 6.0, 0.5, 80.0).unit("m").describe("How far the sides rise over the floor (m)"), P::num("floor_width", 0.25, 0.05, 0.8).describe("Share of the width that is flat floor"), P::color("color", [0.16, 0.25, 0.09]).describe("Ground colour"), P::num("rock", 0.3, 0.0, 1.0).describe("Bare rock: from only the steepest faces (0) to most of the ground (1)"), P::num("snow", 0.0, 0.0, 1.0).describe("Snow: how far down from the top it lies (0: none)")],
@@ -446,9 +455,13 @@ pub fn register(_r: &mut evani_procedural::Registry) {
         make: crate::canyon::generate,
     }));
 
-    basic!(_r, "terrain-cliffs", "terrain", "cliffs", "Cliffs", "ground",
-        [SIZE, P::num("height", 8.0, 1.0, 120.0).unit("m").describe("Cliff height (m)"), P::num("steepness", 0.8, 0.1, 1.0).describe("How sheer the face is"), P::color("color", [0.3, 0.28, 0.25]).describe("Rock colour"), P::num("rock", 0.6, 0.0, 1.0).describe("Bare rock: from only the steepest faces (0) to most of the ground (1)"), P::num("snow", 0.0, 0.0, 1.0).describe("Snow: how far down from the top it lies (0: none)")],
-        |v: &Values, s: u32| {
+    // Cliffs: the photoreal landform below; in the Gothic Hand-Drawn style
+    // its own file, crate::cliffs_gothic (Evani.commons column 203).
+    #[cfg(feature = "terrain-cliffs")]
+    _r.add(Box::new(crate::cliffs_gothic::Styled(evani_procedural::FnAsset {
+        info: evani_procedural::AssetInfo::cpu("terrain", "cliffs", "Cliffs").material("ground"),
+        params: const { &[SIZE, P::num("height", 8.0, 1.0, 120.0).unit("m").describe("Cliff height (m)"), P::num("steepness", 0.8, 0.1, 1.0).describe("How sheer the face is"), P::color("color", [0.3, 0.28, 0.25]).describe("Rock colour"), P::num("rock", 0.6, 0.0, 1.0).describe("Bare rock: from only the steepest faces (0) to most of the ground (1)"), P::num("snow", 0.0, 0.0, 1.0).describe("Snow: how far down from the top it lies (0: none)")] },
+        make: |v: &Values, s: u32| {
             let (h, st) = (v.f("height"), v.f("steepness"));
             let mut m = geo::height_grid([v.f("size"); 2], RES, |x, z| {
                 let edge = x + 2.0 * noise::fbm2(z * 0.15, 0.0, s, 3, 2.0, 0.5);
@@ -464,7 +477,8 @@ pub fn register(_r: &mut evani_procedural::Registry) {
                 use evani_procedural::surface::presets as sp;
                 Output::Parts(evani_procedural::land::landform(&m, sp::ROCK_LIMESTONE.tint(v.color("color")).seed(s).scale(3.0), evani_procedural::land::patchy(evani_procedural::land::turf(sp::GROUND_GRASS_LAWN.tint(GRASS_GREEN).seed(s)), 0.2), v.f("rock"), v.f("snow"), s))
             }
-        });
+        },
+    })));
 
     basic!(_r, "terrain-plateaus", "terrain", "plateaus", "Plateaus", "ground",
         [SIZE, P::num("height", 6.0, 1.0, 100.0).unit("m").describe("Plateau height (m)"), P::num("top_size", 0.5, 0.1, 0.9).describe("Share of the width the flat top covers"), P::color("color", [0.42, 0.26, 0.14]).describe("Rock colour"), P::num("rock", 0.6, 0.0, 1.0).describe("Bare rock: from only the steepest faces (0) to most of the ground (1)"), P::num("snow", 0.0, 0.0, 1.0).describe("Snow: how far down from the top it lies (0: none)")],

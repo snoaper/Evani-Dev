@@ -1,3 +1,10 @@
+// evani-block slot: pebbles 0
+// evani-block feature: pebbles
+// evani-block run: all(feature = "pebbles", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "flowerbed", feature = "vines", feature = "gwall", feature = "flagstonepaving", feature = "gleafoak", feature = "gboulders", feature = "concretesmoothg", feature = "mossg", feature = "gcastle", feature = "gcolumns", feature = "gkerb", feature = "leaflitter", feature = "packeddirt", feature = "leafoak", feature = "wildflowers")))
+// evani-block draw: not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "flowerbed", feature = "vines", feature = "gwall", feature = "flagstonepaving", feature = "gleafoak", feature = "gboulders", feature = "concretesmoothg", feature = "mossg", feature = "gcastle", feature = "gcolumns", feature = "gkerb", feature = "leaflitter", feature = "packeddirt", feature = "leafoak", feature = "wildflowers"))
+// The pebbles' scene (feature `pebbles`, the Asset Studio pebbles session;
+// it turns on `facet` for its floor pass).
+
 //! The pebbles' live scene (feature `pebbles`, the Asset Studio pebbles
 //! session, 2026-11-05): the procedural library's pebbles (`rocks-pebbles`)
 //! in the engine's realism studio under their reference picture's camera

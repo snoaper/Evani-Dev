@@ -331,6 +331,10 @@ pub mod presets {
     pub const ASPHALT_CRACKED: Surface = Surface::hex("090406dd3030326a6a6c1a1a1cd9027300242600080000910000000000000000", 0.851, 0.0);
     /// `stonework.flagstone` (the masonry recipe's flagstones; Evani.commons column 187)
     pub const STONEWORK_FLAGSTONE: Surface = Surface::hex("070503dd9a94885a564e8a8478363a3566cc8080000000520000000000000000", 0.8, 0.0);
+    /// `ground.leaf_litter` (the foliage recipe's litter; Evani.commons column 176)
+    pub const GROUND_LEAF_LITTER: Surface = Surface::hex("1406008fa0401ad08a283a2a1a8099001a4d0f00000000190000000000000000", 0.5, 0.0);
+    /// `stonework.cobble` (the masonry recipe's cobbles; Evani.commons column 188)
+    pub const STONEWORK_COBBLE: Surface = Surface::hex("070203dd7a78724a46408a867c181d604dcc80b3000000f20000000000000000", 0.8, 0.0);
     pub const LEAF_OAK: Surface =Surface::hex("1400034d3f6a2a5e8a34a8c86059598c4d0d09004d00002e0000000000000000", 0.5, 0.0);
 }
 

@@ -1,3 +1,10 @@
+// evani-block slot: shore 0
+// evani-block feature: shore
+// evani-block run: all(feature = "shore", not(feature = "owaves"))
+// evani-block draw: not(feature = "owaves")
+// The shoreline's scene (feature `shore`, the Asset Studio shorelines
+// session; it turns on `facet` for its floor pass).
+
 //! The shoreline's live scene (feature `shore`, the Asset Studio shorelines
 //! session, 2026-11-05): the procedural library's shoreline
 //! (`water-shorelines`) in the engine's realism studio under its reference

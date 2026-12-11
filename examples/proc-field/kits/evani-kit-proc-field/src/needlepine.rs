@@ -1,3 +1,9 @@
+// evani-block slot: pebbles 90
+// evani-block feature: needlepine
+// evani-block run: all(feature = "needlepine", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss")))
+// The pine needles' scene (feature `needlepine`, Evani.commons column 108;
+// it turns on `pebbles` and with it the floor pass).
+
 //! The pine needles' live scene (feature `needlepine`, Evani.commons column
 //! 108, 2026-11-25): the procedural library's cut pine twig
 //! (`evani_procedural_lib::pine_needles::twig`, the catalogue's
@@ -19,6 +25,7 @@
 //!
 //! `kit.proc_field.needlepine_view`: 0 the reference's view, 1 a close-up
 //! of the bundles on the main shoot, 2 low along the floor under the needles.
+//! The `needlepine-gothic` feature stages the WK16 shoot on the same sweep.
 
 use evani_core::camera::CameraPose;
 use evani_core::ecs::World;
@@ -94,6 +101,7 @@ const FILL: f32 = 0.7;
 const EXPOSURE: f32 = 0.29;
 const WRAP: f32 = 0.3;
 const CONTACT: f32 = 0.3;
+const GOTHIC: bool = cfg!(feature = "needlepine-gothic");
 
 pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     let f = |name: &str, v: f32, lo: f32, hi: f32, what: &str| {
@@ -111,35 +119,35 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     ))?;
     let turn = kit.param_f32(f(
         "kit.proc_field.needlepine_turn",
-        TURN,
+        if GOTHIC { 38.0 } else { TURN },
         -180.0,
         180.0,
         "The twig's turn on the floor (degrees; its main shoot runs along +x before it)",
     ))?;
     let aim = kit.param_f32(f(
         "kit.proc_field.needlepine_aim",
-        AIM,
+        if GOTHIC { 0.076 } else { AIM },
         -0.2,
         0.5,
         "The reference view's aim: the height the camera looks at (m)",
     ))?;
     let aim_x = kit.param_f32(f(
         "kit.proc_field.needlepine_aim_x",
-        AIM_X,
+        if GOTHIC { 0.015 } else { AIM_X },
         -0.5,
         0.5,
         "The reference view's aim across the frame (m, along the camera's right)",
     ))?;
     let el = kit.param_f32(f(
         "kit.proc_field.needlepine_el",
-        EL,
+        if GOTHIC { 35.0 } else { EL },
         0.0,
         85.0,
         "The reference view's elevation (degrees above the floor)",
     ))?;
     let dist = kit.param_f32(f(
         "kit.proc_field.needlepine_dist",
-        DIST,
+        if GOTHIC { 0.96 } else { DIST },
         0.3,
         12.0,
         "The reference view's distance from its aim (m)",
@@ -153,21 +161,21 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     ))?;
     let sun = kit.param_f32(f(
         "kit.proc_field.needlepine_sun",
-        SUN,
+        if GOTHIC { -55.0 } else { SUN },
         -180.0,
         180.0,
         "The key light's heading off the camera's (degrees; negative from the left)",
     ))?;
     let sun_el = kit.param_f32(f(
         "kit.proc_field.needlepine_sun_el",
-        SUN_EL,
+        if GOTHIC { 56.0 } else { SUN_EL },
         10.0,
         85.0,
         "The key light's elevation (degrees)",
     ))?;
     let soft = kit.param_f32(f(
         "kit.proc_field.needlepine_soft",
-        SOFT,
+        if GOTHIC { 17.0 } else { SOFT },
         1.0,
         20.0,
         "The key light's size: how soft the twig's shadow is (degrees)",
@@ -181,14 +189,14 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     ))?;
     let fill = kit.param_f32(f(
         "kit.proc_field.needlepine_fill",
-        FILL,
+        if GOTHIC { 0.90 } else { FILL },
         0.0,
         2.0,
         "The studio's even fill light",
     ))?;
     let exposure = kit.param_f32(f(
         "kit.proc_field.needlepine_exposure",
-        EXPOSURE,
+        if GOTHIC { 0.34 } else { EXPOSURE },
         0.05,
         4.0,
         "The camera's exposure",
@@ -210,7 +218,7 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     let seed = kit.param_f32(
         f(
             "kit.proc_field.needlepine_seed",
-            pine_needles::SEED as f32,
+            if GOTHIC { pine_needles::gothic::SEED } else { pine_needles::SEED } as f32,
             0.0,
             9999.0,
             "The twig's seed",
@@ -218,11 +226,11 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
         .step(1.0),
     )?;
     let floor = kit.param_vec3(
-        ParamDef::color("kit.proc_field.needlepine_floor", FLOOR)
+        ParamDef::color("kit.proc_field.needlepine_floor", if GOTHIC { [0.112, 0.121, 0.162] } else { FLOOR })
             .describe("The studio floor's colour under the twig"),
     )?;
     let backdrop = kit.param_vec3(
-        ParamDef::color("kit.proc_field.needlepine_backdrop", BACKDROP)
+        ParamDef::color("kit.proc_field.needlepine_backdrop", if GOTHIC { [0.25, 0.26, 0.31] } else { BACKDROP })
             .describe("The studio backdrop's colour behind the floor"),
     )?;
     kit.resource(NeedlePine {
@@ -285,7 +293,11 @@ fn orbit(yaw: f32, el: f32, dist: f32, target: [f32; 3], fov: f32) -> CameraPose
 fn model(world: &mut World, seed: f32) -> Option<ModelId> {
     let mut g = *world.res::<NeedlePine>();
     if g.model.is_none() || g.built_for != seed {
-        let parts = pine_needles::twig(seed as u32, 1.0);
+        let parts = if GOTHIC {
+            pine_needles::gothic::twig(seed as u32, 1.0)
+        } else {
+            pine_needles::twig(seed as u32, 1.0)
+        };
         let mut touch: Vec<[f32; 2]> = parts
             .iter()
             .flat_map(|p| p.mesh.vertices.iter())
@@ -356,6 +368,7 @@ pub fn draw(world: &mut World) {
         )
     };
     let cam = match view as u32 {
+        1 if GOTHIC => orbit(yaw + 8.0, 29.0, 0.4, [0.0, 0.065, 0.012], 19.0),
         1 => orbit(yaw + 15.0, 40.0, 0.28, [0.02, 0.03, -0.03], 16.0),
         2 => orbit(yaw - 15.0, 8.0, 0.9, [0.0, 0.02, 0.0], 18.0),
         _ => orbit(yaw, el, dist, [aim_x, aim, 0.0], fov),

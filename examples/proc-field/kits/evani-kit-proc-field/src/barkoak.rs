@@ -1,3 +1,9 @@
+// evani-block slot: pebbles 110
+// evani-block feature: barkoak
+// evani-block run: all(feature = "barkoak", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine")))
+// The oak bark's scene (feature `barkoak`, Evani.commons column 121; it
+// turns on `pebbles` and with it the floor pass).
+
 //! The oak bark's live scene (feature `barkoak`, Evani.commons column 121,
 //! 2026-11-25): the procedural library's chunk of oak bark
 //! (`evani_procedural_lib::oak_bark::piece`, the catalogue's `bark.oak` as

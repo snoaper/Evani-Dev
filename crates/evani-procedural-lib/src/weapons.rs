@@ -40,7 +40,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "weapons-swords", "weapons", "swords", "Swords", "metal",
         [P::num("length", 0.8, 0.4, 1.3).unit("m").describe("Blade length (m)"), P::num("width", 0.05, 0.025, 0.1).unit("m").describe("Blade width (m)"), P::num("guard", 0.2, 0.08, 0.35).unit("m").describe("Crossguard width (m)"), P::color("color", STEEL).describe("Blade colour"), P::color("grip", [0.25, 0.12, 0.06]).describe("Grip colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, w, g) = (v.f("length"), v.f("width"), v.f("guard"));
             let y = g * 0.5;
             let bl = blade(0.0, y, l, w, w * 0.18, 0.18);
@@ -54,7 +56,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "weapons-knives", "weapons", "knives", "Knives", "metal",
         [P::num("length", 0.15, 0.06, 0.35).unit("m").describe("Blade length (m)"), P::num("belly", 0.5, 0.0, 1.0).describe("Edge curve up to the tip"), P::color("color", [0.12, 0.1, 0.08]).describe("Handle colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, belly) = (v.f("length"), v.f("belly"));
             let w = l * 0.2;
             // A straight spine, the edge curving up to the point.
@@ -71,7 +75,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "weapons-axes", "weapons", "axes", "Axes", "ground",
         [P::num("haft", 0.75, 0.35, 1.2).unit("m").describe("Haft length (m)"), P::num("head", 0.18, 0.1, 0.32).unit("m").describe("Head size (m)"), P::num("bits", 1.0, 1.0, 2.0).step(1.0).describe("Bits (2 a double-bit axe)"), P::color("color", WOOD).describe("Haft colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, hs, n) = (v.f("haft"), v.f("head"), v.f("bits").round() as u32);
             // A gently curved haft along x; the head at its +x end, bit up.
             let path: Vec<[f32; 3]> = (0..8).map(|i| {
@@ -93,7 +99,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "weapons-spears", "weapons", "spears", "Spears", "ground",
         [P::num("length", 2.2, 1.2, 3.5).unit("m").describe("Length (m)"), P::num("head", 0.3, 0.12, 0.6).unit("m").describe("Head length (m)"), P::color("color", WOOD).describe("Shaft colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, hl) = (v.f("length"), v.f("head"));
             let y = 0.03;
             let shaft = b::rod([0.0, y, 0.0], [l - hl, y, 0.0], 0.016, 10);
@@ -112,7 +120,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "weapons-bows", "weapons", "bows", "Bows", "ground",
         [P::num("length", 1.6, 0.9, 2.0).unit("m").describe("Length tip to tip (m)"), P::num("draw", 0.0, 0.0, 0.7).unit("m").describe("String drawn back (m)"), P::num("bend", 0.15, 0.05, 0.3).describe("Limb bend at rest"), P::color("color", [0.45, 0.28, 0.12]).describe("Wood colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, dr, bend) = (v.f("length"), v.f("draw"), v.f("bend"));
             // Upright, the limbs curving forward (+x); drawn, they bend further.
             let k = bend + dr * 0.25;
@@ -131,7 +141,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "weapons-arrows", "weapons", "arrows", "Arrows", "ground",
         [P::num("length", 0.75, 0.4, 1.0).unit("m").describe("Length (m)"), P::num("vanes", 0.1, 0.04, 0.18).unit("m").describe("Fletching length (m)"), P::color("color", [0.6, 0.45, 0.25]).describe("Shaft colour"), P::color("fletch", [0.65, 0.08, 0.06]).describe("Fletching colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, vl) = (v.f("length"), v.f("vanes"));
             let y = 0.025;
             let shaft = b::rod([0.0, y, 0.0], [l, y, 0.0], 0.004, 8);
@@ -151,7 +163,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "weapons-shields", "weapons", "shields", "Shields", "ground",
         [P::num("size", 0.8, 0.4, 1.2).unit("m").describe("Height (m)"), P::num("shape", 0.0, 0.0, 2.0).step(1.0).describe("Shape: 0 round, 1 heater, 2 kite"), P::num("boss", 1.0, 0.0, 2.0).describe("Boss size"), P::color("color", [0.5, 0.08, 0.06]).describe("Face colour"), P::color("rim", STEEL).describe("Rim colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (s, shape, boss) = (v.f("size"), v.f("shape").round() as u32, v.f("boss"));
             // Standing on its rim, facing +z.
             let half = s * 0.5;
@@ -196,7 +210,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "weapons-pistols", "weapons", "pistols", "Pistols", "metal",
         [P::num("length", 0.19, 0.14, 0.3).unit("m").describe("Slide length (m)"), P::num("grip", 15.0, 0.0, 30.0).unit("deg").describe("Grip rake (degrees)"), P::color("color", GUN).describe("Frame colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, ga) = (v.f("length"), v.f("grip").to_radians());
             let y = 0.12;
             let slide = b::cbox([l, 0.032, 0.026], [l * 0.5, y + 0.016, 0.0]);
@@ -219,7 +235,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "weapons-rifles", "weapons", "rifles", "Rifles", "ground",
         [P::num("barrel", 0.6, 0.35, 0.9).unit("m").describe("Barrel length (m)"), P::num("scope", 1.0, 0.0, 1.0).step(1.0).describe("A scope (1) or iron sights (0)"), P::color("color", WOOD).describe("Stock colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (bl, scope) = (v.f("barrel"), v.f("scope") > 0.5);
             let y = 0.12;
             // A wooden stock and forend in side outline, a receiver, barrel, magazine.
@@ -244,7 +262,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "weapons-shotguns", "weapons", "shotguns", "Shotguns", "ground",
         [P::num("barrel", 0.7, 0.35, 0.8).unit("m").describe("Barrel length (m)"), P::num("barrels", 2.0, 1.0, 2.0).step(1.0).describe("Barrels side by side"), P::color("color", [0.42, 0.24, 0.1]).describe("Wood colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (bl, n) = (v.f("barrel"), v.f("barrels").round() as u32);
             let y = 0.12;
             let mut wood = flat(&[[-0.4, y - 0.1], [-0.08, y - 0.03], [0.02, y - 0.03], [0.02, y + 0.01], [-0.06, y + 0.01], [-0.4, y + 0.02]], 0.042);
@@ -260,7 +280,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "weapons-machine-guns", "weapons", "machine-guns", "Machine guns", "metal",
         [P::num("barrel", 0.6, 0.35, 1.0).unit("m").describe("Barrel length (m)"), P::num("spread", 30.0, 0.0, 60.0).unit("deg").describe("Bipod leg spread (degrees)"), P::color("color", [0.18, 0.2, 0.14]).describe("Body colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (bl, sp) = (v.f("barrel"), v.f("spread").to_radians());
             let y = 0.3;
             // Receiver and stock, a jacketed barrel, a bipod, a box and belt.
@@ -289,7 +311,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "weapons-cannons", "weapons", "cannons", "Cannons", "ground",
         [P::num("barrel", 2.0, 1.0, 3.5).unit("m").describe("Barrel length (m)"), P::num("lift", 8.0, -5.0, 30.0).unit("deg").describe("Elevation (degrees)"), P::num("wheel", 0.6, 0.35, 0.9).unit("m").describe("Wheel radius (m)"), P::color("color", [0.18, 0.18, 0.17]).describe("Barrel colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (bl, el, wr) = (v.f("barrel"), v.f("lift").to_radians(), v.f("wheel"));
             // A turned barrel with reinforcing rings and a cascabel, on a carriage.
             let r = bl * 0.08;
@@ -327,7 +351,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "weapons-turrets", "weapons", "turrets", "Turrets", "metal",
         [P::num("turn", 30.0, -180.0, 180.0).unit("deg").describe("Turn (degrees)"), P::num("lift", 10.0, -10.0, 60.0).unit("deg").describe("Elevation (degrees)"), P::num("barrels", 2.0, 1.0, 4.0).step(1.0).describe("Barrels"), P::color("color", [0.3, 0.33, 0.3]).describe("Housing colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (turn, el, n) = (v.f("turn").to_radians(), v.f("lift").to_radians(), v.f("barrels").round() as u32);
             // A turned pedestal; the housing and guns turn about it and raise.
             let base = b::revolve(&[[0.0, 0.0], [0.9, 0.0], [0.9, 0.15], [0.55, 0.3], [0.5, 1.2], [0.7, 1.3], [0.0, 1.3]], 32);
@@ -347,7 +373,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "weapons-pickaxes", "weapons", "pickaxes", "Pickaxes", "ground",
         [P::num("handle", 0.9, 0.4, 1.1).unit("m").describe("Handle length (m)"), P::num("span", 0.55, 0.3, 0.8).unit("m").describe("Head span (m)"), P::color("color", WOOD).describe("Handle colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, sp) = (v.f("handle"), v.f("span"));
             let handle = b::rod([0.0, 0.03, 0.0], [l, 0.03, 0.0], 0.018, 10);
             // A head curving down at both ends to points, across the handle's end.
@@ -362,7 +390,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "weapons-shovels", "weapons", "shovels", "Shovels", "ground",
         [P::num("length", 1.1, 0.6, 1.5).unit("m").describe("Shaft length (m)"), P::num("width", 0.22, 0.14, 0.32).unit("m").describe("Blade width (m)"), P::color("color", WOOD).describe("Shaft colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, w) = (v.f("length"), v.f("width"));
             let y = 0.03;
             let mut shaft = b::rod([0.0, y, 0.0], [l, y, 0.0], 0.017, 10);

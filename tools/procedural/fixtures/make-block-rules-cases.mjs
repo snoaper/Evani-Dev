@@ -21,6 +21,7 @@ const sound = {
     version: 3,
     scene_categories: ["terrain"],
     atmosphere: { sky: "sky-dome", fog: "sky-fog" },
+    props: { categories: ["vehicles"] },
     families: {},
     words: { terms: { "sky-dome": ["sky", "skies"], "sky-clouds": ["cloud*"], "sky-fog": ["fog*", "haze"], "vegetation-short-grass": ["grass*", "blade*"], "vegetation-flowers": ["flower*", "wildflower*"], "rocks-boulders": ["boulder*", "rock*"], "material:ground.soil": ["soil"], "material:rock": ["rock*", "limestone"], "planned:turf": ["turf"] } },
     landscapes: {
@@ -42,6 +43,7 @@ const sound = {
     { id: "rocks", name: "Rocks", ref_class: "object", assets: [{ id: "boulders", name: "Boulders" }] },
     { id: "sky", name: "Sky", ref_class: "scene", assets: [{ id: "dome", name: "Sky dome", staging: "alone" }, { id: "fog", name: "Distance fog", staging: "isolated" }, { id: "clouds", name: "Clouds", staging: "isolated" }] },
     { id: "effects", name: "Effects", ref_class: "object", assets: [{ id: "wind", name: "Wind", ref_class: "behaviour" }] },
+    { id: "vehicles", name: "Ground vehicles", ref_class: "object", assets: [{ id: "sedans", name: "Sedans" }] },
   ] },
   materials: { rows: [{ id: "ground.soil", name: "Soil, dark loam", category: "land" }, { id: "rock.lime", name: "Rock, limestone", category: "stone" }] },
   ref_classes: {
@@ -74,6 +76,11 @@ const cases = [
   C("a scene as a surface", "R2", set("blocks", "/needs/terrain-meadow-land/-", surf("terrain-cave", "the cave as ground"))),
   C("a mix that is scattered", "R2", set("blocks", "/needs/terrain-meadow-land/0", scat("planned:turf", "the ground"))),
   C("a behaviour as a part", "R2", set("blocks", "/needs/terrain-meadow-land/-", part("effects-wind", "wind in the grass"))),
+  // The owner, 2026-12-07: a road or a track never waits for a car. A movable prop (props.categories) is never a part of a place.
+  C("a car scattered on a scene (a movable prop as a part)", "R2", set("blocks", "/needs/terrain-meadow-land/-", scat("vehicles-sedans", "a car on the road"))),
+  C("a car on a thing in a scene (a movable prop as a part)", "R2", set("blocks", "/needs/rocks-boulders/-", scat("vehicles-sedans", "a car by the rock"))),
+  C("a car with its own parts stands alone, no orphan", "", set("blocks", "/needs/vehicles-sedans", [surf("material:rock.lime", "its stone body")])),
+  C("with no props list a car is an ordinary part", "", rm("blocks", "/props"), set("blocks", "/needs/terrain-meadow-land/-", scat("vehicles-sedans", "a car on the road"))),
   C("a material with blocks of its own", "R3", set("blocks", "/needs/material:ground.soil", [scat("rocks-boulders", "stones in the soil")])),
   C("a mix with one part", "R4", rm("blocks", "/needs/planned:turf/1")),
   C("a mix that holds a sky block", "R4", set("blocks", "/needs/planned:turf/-", part("sky-clouds", "clouds over the turf"))),

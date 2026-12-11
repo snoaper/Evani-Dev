@@ -39,21 +39,31 @@ pub fn register(_r: &mut Registry) {
             Output::Parts(vec![Part::new(sun, v.color("color")).material("glow"), Part::new(moon, v.color("moon")).material("ground"), Part::new(craters, [0.45, 0.45, 0.43]).material("ground")])
         });
 
-    basic!(_r, "sky-cloud-layers", "sky", "cloud-layers", "Cloud layers", "ground",
-        [P::num("area", 30.0, 4.0, 300.0).unit("m").describe("Width of the layer (m)"), P::num("height", 8.0, 1.0, 100.0).unit("m").describe("Height of the layer (m)"), P::num("cover", 0.6, 0.1, 1.0).describe("How much of the sky it covers"), P::color("color", [0.85, 0.86, 0.88]).describe("Cloud colour")],
-        |v: &Values, s: u32| {
-            let (a, h, c) = (v.f("area"), v.f("height"), v.f("cover"));
-            let n = (60.0 * c) as u32 + 4;
-            let pts: Vec<[f32; 3]> = sh::scatter_rect(n, [a * 0.5; 2], s).into_iter().enumerate().map(|(i, p)| [p[0], h + sh::range(s, i as u32, 1, -0.3, 0.3), p[1]]).collect();
-            let r: Vec<f32> = (0..n).map(|i| a * 0.06 * sh::range(s, i, 2, 0.6, 1.3)).collect();
-            let mut m = sh::puffs(&pts, &r, s);
-            // Flat bottoms and thin layers.
-            for vx in &mut m.vertices {
-                vx[1] = h + (vx[1] - h).max(-a * 0.01) * 0.35;
-            }
-            geo::smooth_normals(&mut m);
-            Output::Parts(vec![Part::new(m, v.color("color")).alpha(0.9)])
-        });
+    // The cloud layers list Realism and Gothic Hand-Drawn: Realism is the
+    // puffs below (unchanged); in the Gothic style a full-screen pass draws
+    // the two decks (crate::cloud_layers, Evani.commons column 178).
+    #[cfg(feature = "sky-cloud-layers")]
+    {
+        const PARAMS: &[evani_procedural::ParamSpec] = &[P::num("area", 30.0, 4.0, 300.0).unit("m").describe("Width of the layer (m)"), P::num("height", 8.0, 1.0, 100.0).unit("m").describe("Height of the layer (m)"), P::num("cover", 0.6, 0.1, 1.0).describe("How much of the sky it covers"), P::color("color", [0.85, 0.86, 0.88]).describe("Cloud colour")];
+        let layers = evani_procedural::FnAsset {
+            info: evani_procedural::AssetInfo::cpu("sky", "cloud-layers", "Cloud layers").material("ground"),
+            params: PARAMS,
+            make: |v: &Values, s: u32| {
+                let (a, h, c) = (v.f("area"), v.f("height"), v.f("cover"));
+                let n = (60.0 * c) as u32 + 4;
+                let pts: Vec<[f32; 3]> = sh::scatter_rect(n, [a * 0.5; 2], s).into_iter().enumerate().map(|(i, p)| [p[0], h + sh::range(s, i as u32, 1, -0.3, 0.3), p[1]]).collect();
+                let r: Vec<f32> = (0..n).map(|i| a * 0.06 * sh::range(s, i, 2, 0.6, 1.3)).collect();
+                let mut m = sh::puffs(&pts, &r, s);
+                // Flat bottoms and thin layers.
+                for vx in &mut m.vertices {
+                    vx[1] = h + (vx[1] - h).max(-a * 0.01) * 0.35;
+                }
+                geo::smooth_normals(&mut m);
+                Output::Parts(vec![Part::new(m, v.color("color")).alpha(0.9)])
+            },
+        };
+        _r.add(Box::new(crate::cloud_layers::Styled(layers)));
+    }
 
     basic!(_r, "sky-volumetric-looking-clouds", "sky", "volumetric-looking-clouds", "Volumetric-looking clouds", "ground",
         [P::num("size", 8.0, 1.0, 100.0).unit("m").describe("Cloud width (m)"), P::num("height", 6.0, 0.0, 100.0).unit("m").describe("Height of its base (m)"), P::num("tower", 0.6, 0.15, 1.2).describe("How high its tallest heap rises over the base (times its width)"), P::color("color", [0.95, 0.947, 0.942]).describe("Cloud colour"), P::num("voxel", 0.0, 0.0, 0.05).describe("Voxel style: the cubes' edge (times its width); over 0 the cloud is built of cubes on one grid (0: the soft volume)"), P::num("field", 0.0, 0.0, 1.0).describe("Voxel and Gothic styles: how much of the sky round it holds smaller cumulus on the same base, out to the horizon (0: none)"), P::num("field_size", 1.0, 0.3, 3.0).describe("Voxel and Gothic styles: the field's clouds' size (times its base height)"), P::num("gothic", 0.0, 0.0, 1.0).describe("Gothic Hand-Drawn style: over 0 the cloud is drawn in ink and wash (inked billows, toned washes, cirrus curls; 0: the soft volume or the voxel style)")],
@@ -73,8 +83,9 @@ pub fn register(_r: &mut Registry) {
             Output::Mesh(m)
         });
 
-    // The fog lists Realism and Voxel (its look per style is a param recipe,
-    // crate::fog::recipe; the CPU output, its bounds, is the same).
+    // The fog lists Realism, Voxel and Gothic Hand-Drawn (its look per style
+    // is a param recipe, crate::fog::recipe; the CPU output, its bounds, is
+    // the same).
     #[cfg(feature = "sky-distance-fog")]
     {
         const PARAMS: &[evani_procedural::ParamSpec] = &[P::num("visibility", crate::fog::VISIBILITY, 5.0, 2000.0).unit("m").describe("How far you can see along the ground before things are nearly lost in the fog (m)"), P::num("start", crate::fog::START, 0.0, 200.0).unit("m").describe("The clear air round the viewer before the fog begins (m)"), P::num("height", crate::fog::HEIGHT, 0.5, 200.0).unit("m").describe("How deep the thicker ground layer is: the fog thins by e every this many metres up (m)"), P::color("color", crate::fog::COLOR).describe("Fog colour (high up; it is a little darker along the horizon)")];
@@ -129,14 +140,24 @@ pub fn register(_r: &mut Registry) {
         _r.add(Box::new(crate::mist::Styled(mist)));
     }
 
-    basic!(_r, "sky-rain", "sky", "rain", "Rain", "ground",
-        [AREA, P::num("drops", 400.0, 20.0, 3000.0).step(1.0).describe("Raindrops"), P::num("slant", 0.15, 0.0, 1.0).describe("How far the wind tilts them"), P::color("color", [0.22, 0.3, 0.4]).describe("Rain colour")],
-        |v: &Values, s: u32| {
-            let a = v.f("area");
-            let pts = volume(v.f("drops") as u32, a * 0.5, 0.2, a * 0.6, s);
-            let m = sh::streaks(&pts, [v.f("slant"), -1.0, 0.0], 0.4, 0.02);
-            Output::Parts(vec![Part::new(m, v.color("color")).alpha(0.85)])
-        });
+    // The rain lists Realism and Gothic Hand-Drawn: Realism is the streak
+    // mesh below (unchanged); in the Gothic style a full-screen pass draws
+    // it (crate::rain_gothic, Evani.commons column 185).
+    #[cfg(feature = "sky-rain")]
+    {
+        const PARAMS: &[evani_procedural::ParamSpec] = &[AREA, P::num("drops", 400.0, 20.0, 3000.0).step(1.0).describe("Raindrops"), P::num("slant", 0.15, 0.0, 1.0).describe("How far the wind tilts them"), P::color("color", [0.22, 0.3, 0.4]).describe("Rain colour")];
+        let rain = evani_procedural::FnAsset {
+            info: evani_procedural::AssetInfo::cpu("sky", "rain", "Rain").material("ground"),
+            params: PARAMS,
+            make: |v: &Values, s: u32| {
+                let a = v.f("area");
+                let pts = volume(v.f("drops") as u32, a * 0.5, 0.2, a * 0.6, s);
+                let m = sh::streaks(&pts, [v.f("slant"), -1.0, 0.0], 0.4, 0.02);
+                Output::Parts(vec![Part::new(m, v.color("color")).alpha(0.85)])
+            },
+        };
+        _r.add(Box::new(crate::rain_gothic::Styled(rain)));
+    }
 
     basic!(_r, "sky-snowfall", "sky", "snowfall", "Snowfall", "ground",
         [AREA, P::num("flakes", 500.0, 20.0, 3000.0).step(1.0).describe("Snowflakes"), P::color("color", [0.95, 0.96, 0.98]).describe("Snow colour")],

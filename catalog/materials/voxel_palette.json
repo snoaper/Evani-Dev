@@ -1,0 +1,708 @@
+{
+ "format": "evani-voxel-blocks/1",
+ "style": "WK08",
+ "about": "The Voxel art style's own catalogue area (WK08, reset to the Satoshi's Deep standard on 2026-12-09): every block material as a four-step ramp, darkest first (shade, base, lit, highlight; a sunlit top shows the lit step). glow: the block gives its own light (0..1, unlit and haloed); light: its cell light level 0..15; dark: deliberately dark, its lit step may be under 0.40. The 48-material palette (catalog/materials/wk16.json) still applies to Voxel as to every style; this area adds the block ramps a Voxel model or world paints with. Checked by cargo xtask check's voxel palette rules (tools/evani-guide/src/voxel.rs, test the_voxel_styles_own_palette_passes). Rules: docs/VOXEL_STYLE.md; numbers: catalog/voxel-standard.json.",
+ "source": "Satoshi's Deep (../Jensen's Gold Rush) catalogue/blocks.json, format satoshis-deep-block-catalogue/2, its 60 block kinds; ramps measured from its storyboard (rule R2) and held by its palette test. Copied, not linked: a change there does not change this file.",
+ "block_sizes_m": [
+  1,
+  0.25,
+  0.0625,
+  0.03125
+ ],
+ "blocks": [
+  {
+   "id": "bedrock",
+   "name": "Bedrock",
+   "group": "stone",
+   "ramp": [
+    "#27222b",
+    "#352d38",
+    "#463b47",
+    "#594b57"
+   ],
+   "dark": true
+  },
+  {
+   "id": "stone",
+   "name": "Stone",
+   "group": "stone",
+   "ramp": [
+    "#6f5f73",
+    "#877486",
+    "#9c8794",
+    "#b59fa7"
+   ]
+  },
+  {
+   "id": "dirt",
+   "name": "Dirt",
+   "group": "ground",
+   "ramp": [
+    "#4f3128",
+    "#633f30",
+    "#78503a",
+    "#916949"
+   ]
+  },
+  {
+   "id": "grass",
+   "name": "Grass",
+   "group": "ground",
+   "ramp": [
+    "#344c22",
+    "#4c662b",
+    "#6b8033",
+    "#989e42"
+   ]
+  },
+  {
+   "id": "cobble",
+   "name": "Cobble road",
+   "group": "building",
+   "ramp": [
+    "#806a73",
+    "#947e83",
+    "#a89192",
+    "#c2aaa5"
+   ]
+  },
+  {
+   "id": "brick",
+   "name": "Brick",
+   "group": "building",
+   "ramp": [
+    "#947162",
+    "#ad8e79",
+    "#c7ad93",
+    "#deccad"
+   ]
+  },
+  {
+   "id": "plank",
+   "name": "Plank",
+   "group": "building",
+   "ramp": [
+    "#70402b",
+    "#8a5434",
+    "#a36c41",
+    "#bd8a53"
+   ]
+  },
+  {
+   "id": "roof",
+   "name": "Roof shingle",
+   "group": "building",
+   "ramp": [
+    "#4c2e26",
+    "#613b2f",
+    "#784a36",
+    "#996140"
+   ]
+  },
+  {
+   "id": "sand",
+   "name": "Sand",
+   "group": "ground",
+   "ramp": [
+    "#9e866f",
+    "#b8a281",
+    "#ccba91",
+    "#e0d5a6"
+   ]
+  },
+  {
+   "id": "gold-ore",
+   "name": "Gold ore",
+   "group": "ore",
+   "ramp": [
+    "#8c490e",
+    "#bf7213",
+    "#e69b1c",
+    "#ffcf40"
+   ],
+   "glow": 0.9,
+   "light": 5
+  },
+  {
+   "id": "coal-ore",
+   "name": "Coal ore",
+   "group": "ore",
+   "ramp": [
+    "#1a181f",
+    "#26242b",
+    "#35313b",
+    "#4a444f"
+   ],
+   "dark": true
+  },
+  {
+   "id": "lava",
+   "name": "Lava",
+   "group": "glow",
+   "ramp": [
+    "#993117",
+    "#d95411",
+    "#ff7708",
+    "#ffb219"
+   ],
+   "glow": 1,
+   "light": 15
+  },
+  {
+   "id": "gravel",
+   "name": "Gravel",
+   "group": "ground",
+   "ramp": [
+    "#61595e",
+    "#756c70",
+    "#8a7f80",
+    "#a19591"
+   ]
+  },
+  {
+   "id": "deep-stone",
+   "name": "Deep stone",
+   "group": "stone",
+   "ramp": [
+    "#4b394c",
+    "#5e485a",
+    "#705664",
+    "#876970"
+   ]
+  },
+  {
+   "id": "timber",
+   "name": "Mine timber",
+   "group": "building",
+   "ramp": [
+    "#4d271c",
+    "#633622",
+    "#7d4829",
+    "#996134"
+   ]
+  },
+  {
+   "id": "limestone",
+   "name": "Limestone",
+   "group": "stone",
+   "ramp": [
+    "#8f8678",
+    "#a8a18f",
+    "#c2bba7",
+    "#d9d4bd"
+   ]
+  },
+  {
+   "id": "sandstone",
+   "name": "Sandstone",
+   "group": "stone",
+   "ramp": [
+    "#755842",
+    "#917556",
+    "#b0956d",
+    "#cfb888"
+   ]
+  },
+  {
+   "id": "slate",
+   "name": "Slate",
+   "group": "stone",
+   "ramp": [
+    "#3f3a4c",
+    "#534c61",
+    "#6b6078",
+    "#867791"
+   ]
+  },
+  {
+   "id": "granite",
+   "name": "Granite",
+   "group": "stone",
+   "ramp": [
+    "#755662",
+    "#916c78",
+    "#b0868f",
+    "#cfa3a8"
+   ]
+  },
+  {
+   "id": "cracked-stone",
+   "name": "Cracked stone",
+   "group": "stone",
+   "ramp": [
+    "#6f5f73",
+    "#877486",
+    "#9c8794",
+    "#b59fa7"
+   ]
+  },
+  {
+   "id": "mossy-stone",
+   "name": "Mossy stone",
+   "group": "stone",
+   "ramp": [
+    "#6f5f73",
+    "#877486",
+    "#9c8794",
+    "#b59fa7"
+   ]
+  },
+  {
+   "id": "crate",
+   "name": "Crate",
+   "group": "building",
+   "ramp": [
+    "#66432b",
+    "#88613f",
+    "#aa8255",
+    "#cca66e"
+   ]
+  },
+  {
+   "id": "iron-plate",
+   "name": "Iron plate",
+   "group": "machine",
+   "ramp": [
+    "#42404c",
+    "#6d6879",
+    "#9991a5",
+    "#c7bcd1"
+   ]
+  },
+  {
+   "id": "steel-plate",
+   "name": "Steel plate",
+   "group": "machine",
+   "ramp": [
+    "#565f6b",
+    "#7b8793",
+    "#a2b1bb",
+    "#ccdce3"
+   ]
+  },
+  {
+   "id": "copper-plate",
+   "name": "Copper plate",
+   "group": "machine",
+   "ramp": [
+    "#612b23",
+    "#8b4d3b",
+    "#b67557",
+    "#e0a279"
+   ]
+  },
+  {
+   "id": "brass-casing",
+   "name": "Brass casing",
+   "group": "machine",
+   "ramp": [
+    "#523a1f",
+    "#7a6036",
+    "#a38b52",
+    "#ccb972"
+   ]
+  },
+  {
+   "id": "rig-casing",
+   "name": "Rig casing",
+   "group": "machine",
+   "ramp": [
+    "#421d1c",
+    "#693731",
+    "#90564a",
+    "#b87a67"
+   ]
+  },
+  {
+   "id": "fan-vent",
+   "name": "Fan vent",
+   "group": "machine",
+   "ramp": [
+    "#1e2422",
+    "#404b46",
+    "#64726a",
+    "#8a998e"
+   ]
+  },
+  {
+   "id": "grate-floor",
+   "name": "Grate floor",
+   "group": "machine",
+   "ramp": [
+    "#1d2029",
+    "#414a57",
+    "#697785",
+    "#96a7b2"
+   ]
+  },
+  {
+   "id": "cable-conduit",
+   "name": "Cable conduit",
+   "group": "machine",
+   "ramp": [
+    "#201c24",
+    "#433a49",
+    "#695b6e",
+    "#907c94"
+   ]
+  },
+  {
+   "id": "circuit-panel",
+   "name": "Circuit panel",
+   "group": "machine",
+   "ramp": [
+    "#102920",
+    "#285a40",
+    "#488b5c",
+    "#6dbd78"
+   ],
+   "glow": 0.8,
+   "light": 4
+  },
+  {
+   "id": "hash-rack",
+   "name": "Hash rack",
+   "group": "machine",
+   "ramp": [
+    "#12121a",
+    "#323142",
+    "#58546b",
+    "#817994"
+   ],
+   "glow": 0.9,
+   "light": 5
+  },
+  {
+   "id": "pipe",
+   "name": "Pipe",
+   "group": "machine",
+   "ramp": [
+    "#572a21",
+    "#814b38",
+    "#ac7254",
+    "#d69e74"
+   ]
+  },
+  {
+   "id": "boiler-plate",
+   "name": "Boiler plate",
+   "group": "machine",
+   "ramp": [
+    "#363d2b",
+    "#5c6449",
+    "#858b69",
+    "#afb28b"
+   ]
+  },
+  {
+   "id": "conveyor",
+   "name": "Conveyor",
+   "group": "machine",
+   "ramp": [
+    "#241e1b",
+    "#4b423b",
+    "#72685e",
+    "#999084"
+   ]
+  },
+  {
+   "id": "hazard-stripe",
+   "name": "Hazard stripe",
+   "group": "machine",
+   "ramp": [
+    "#756026",
+    "#99853b",
+    "#bdad56",
+    "#e0d675"
+   ]
+  },
+  {
+   "id": "lantern",
+   "name": "Lantern",
+   "group": "glow",
+   "ramp": [
+    "#4c1808",
+    "#88471a",
+    "#c38a38",
+    "#ffda61"
+   ],
+   "glow": 1,
+   "light": 14
+  },
+  {
+   "id": "glow-lamp",
+   "name": "Glow lamp",
+   "group": "glow",
+   "ramp": [
+    "#66401a",
+    "#99743b",
+    "#ccb169",
+    "#fff0a6"
+   ],
+   "glow": 1,
+   "light": 12
+  },
+  {
+   "id": "hash-lamp",
+   "name": "Hash lamp",
+   "group": "glow",
+   "ramp": [
+    "#1f4066",
+    "#477899",
+    "#81b8cc",
+    "#ccf8ff"
+   ],
+   "glow": 1,
+   "light": 12
+  },
+  {
+   "id": "brazier",
+   "name": "Brazier",
+   "group": "glow",
+   "ramp": [
+    "#520c07",
+    "#8b3014",
+    "#c5682a",
+    "#ffaf47"
+   ],
+   "glow": 1,
+   "light": 13
+  },
+  {
+   "id": "furnace",
+   "name": "Furnace",
+   "group": "machine",
+   "ramp": [
+    "#382e2b",
+    "#5f514b",
+    "#86786d",
+    "#ada092"
+   ],
+   "glow": 1,
+   "light": 10
+  },
+  {
+   "id": "forge",
+   "name": "Forge",
+   "group": "machine",
+   "ramp": [
+    "#1c1c24",
+    "#3c3b49",
+    "#605c6e",
+    "#877f94"
+   ],
+   "glow": 1,
+   "light": 9
+  },
+  {
+   "id": "tech-terminal",
+   "name": "Tech terminal",
+   "group": "machine",
+   "ramp": [
+    "#151c1f",
+    "#334346",
+    "#536c6d",
+    "#769492"
+   ],
+   "glow": 0.85,
+   "light": 4
+  },
+  {
+   "id": "dynamite-crate",
+   "name": "Dynamite crate",
+   "group": "building",
+   "ramp": [
+    "#4c2023",
+    "#723433",
+    "#975048",
+    "#bd715e"
+   ]
+  },
+  {
+   "id": "mud",
+   "name": "Mud",
+   "group": "ground",
+   "ramp": [
+    "#3d2d2f",
+    "#523d3e",
+    "#6e5553",
+    "#8f766f"
+   ]
+  },
+  {
+   "id": "clay",
+   "name": "Clay",
+   "group": "ground",
+   "ramp": [
+    "#7a4947",
+    "#945f59",
+    "#b07c71",
+    "#c99d8b"
+   ]
+  },
+  {
+   "id": "moss",
+   "name": "Moss",
+   "group": "ground",
+   "ramp": [
+    "#1d382a",
+    "#2c5237",
+    "#3f7044",
+    "#5f9157"
+   ]
+  },
+  {
+   "id": "tuff",
+   "name": "Tuff",
+   "group": "stone",
+   "ramp": [
+    "#75665e",
+    "#8f7f74",
+    "#a8998a",
+    "#c2b5a3"
+   ]
+  },
+  {
+   "id": "shale",
+   "name": "Shale",
+   "group": "stone",
+   "ramp": [
+    "#323c3d",
+    "#445251",
+    "#5b6b67",
+    "#73857e"
+   ]
+  },
+  {
+   "id": "copper-ore",
+   "name": "Copper ore",
+   "group": "ore",
+   "ramp": [
+    "#5c2d1f",
+    "#854b32",
+    "#b0724c",
+    "#d6a16f"
+   ]
+  },
+  {
+   "id": "iron-ore",
+   "name": "Iron ore",
+   "group": "ore",
+   "ramp": [
+    "#4c201d",
+    "#6b362d",
+    "#8c5443",
+    "#b07c63"
+   ]
+  },
+  {
+   "id": "quartz-ore",
+   "name": "Quartz ore",
+   "group": "ore",
+   "ramp": [
+    "#86818f",
+    "#a8a0ad",
+    "#c7bdc9",
+    "#e3d8e3"
+   ]
+  },
+  {
+   "id": "hashcrystal-ore",
+   "name": "Hashcrystal ore",
+   "group": "crystal",
+   "ramp": [
+    "#1d5566",
+    "#2f8aa3",
+    "#55c3db",
+    "#b0f3f7"
+   ],
+   "glow": 1,
+   "light": 10
+  },
+  {
+   "id": "amethyst",
+   "name": "Amethyst",
+   "group": "crystal",
+   "ramp": [
+    "#4b307c",
+    "#654b81",
+    "#8d50c3",
+    "#bf6eea"
+   ],
+   "glow": 0.5,
+   "light": 6
+  },
+  {
+   "id": "glowcap",
+   "name": "Glowcap",
+   "group": "plant",
+   "ramp": [
+    "#1f404c",
+    "#346a75",
+    "#52a3a0",
+    "#95dbc4"
+   ],
+   "glow": 0.6,
+   "light": 7
+  },
+  {
+   "id": "silver-ore",
+   "name": "Silver ore",
+   "group": "ore",
+   "ramp": [
+    "#6c717a",
+    "#8e959d",
+    "#b1b9c0",
+    "#d5dee3"
+   ]
+  },
+  {
+   "id": "coolant-crystal",
+   "name": "Coolant crystal",
+   "group": "crystal",
+   "ramp": [
+    "#293f5c",
+    "#567690",
+    "#91b3c5",
+    "#dcf3fa"
+   ],
+   "glow": 0.45,
+   "light": 5
+  },
+  {
+   "id": "sulfur",
+   "name": "Sulfur",
+   "group": "ore",
+   "ramp": [
+    "#435221",
+    "#6d7c37",
+    "#9aa752",
+    "#cbd171"
+   ]
+  },
+  {
+   "id": "rig-socket",
+   "name": "Rig socket",
+   "group": "machine",
+   "ramp": [
+    "#1b1c24",
+    "#383c47",
+    "#575e6b",
+    "#79838f"
+   ],
+   "glow": 1,
+   "light": 6
+  },
+  {
+   "id": "lift-pad",
+   "name": "Lift pad",
+   "group": "machine",
+   "ramp": [
+    "#475756",
+    "#6b7e7a",
+    "#90a59d",
+    "#b8ccc2"
+   ]
+  }
+ ]
+}

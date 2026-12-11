@@ -1,3 +1,7 @@
+// evani-block material: material-bark-oak 40
+// evani-block seed: oak_bark::SEED
+// evani-block heap: oak_bark::piece(seed, 1.0)
+// evani-block styled: oak_bark_gothic::STYLE => oak_bark_gothic::piece(oak_bark_gothic::SEED ^ (seed ^ oak_bark::SEED), 1.0)
 //! Oak bark (Evani.commons column 121, photoreal, 2026-11-25): the
 //! catalogue's `bark.oak` ("Bark, oak": deep grey furrows and ridges, the
 //! bark recipe's furrowed variant) shown the way a studio shows a loose

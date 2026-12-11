@@ -63,6 +63,7 @@ members = [
     "crates/evani-grass",
     "crates/evani-procedural",
     "crates/evani-procedural-lib",
+    "crates/evani-voxel",
     "crates/evani-mechanics",
 ]
 
@@ -134,6 +135,7 @@ evani-style-geo = { path = "crates/evani-style-geo" }
 evani-grass = { path = "crates/evani-grass" }
 evani-procedural = { path = "crates/evani-procedural" }
 evani-procedural-lib = { path = "crates/evani-procedural-lib" }
+evani-voxel = { path = "crates/evani-voxel" }
 evani-mechanics = { path = "crates/evani-mechanics" }
 
 [workspace.lints.rust]

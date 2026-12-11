@@ -19,7 +19,7 @@ pub struct Category {
 }
 
 /// The seed every CPU asset has (`<prefix>.seed`): whole numbers.
-pub const SEED: ParamSpec = ParamSpec::num("seed", 1.0, 0.0, 9999.0).step(1.0).describe("Seed: another number gives another variation of the same asset");
+pub const SEED: ParamSpec = ParamSpec::num("seed", crate::spec::DEFAULT_SEED as f32, 0.0, 9999.0).step(1.0).describe("Seed: another number gives another variation of the same asset");
 
 /// The categories and assets compiled into this build.
 #[derive(Default)]

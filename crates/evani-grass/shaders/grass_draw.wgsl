@@ -433,7 +433,7 @@ fn sward_albedo(kd: Kind, xz: vec2<f32>) -> vec3<f32> {
     let wdir = sim.wind.xy;
     let gn = vnoise(vec2<f32>(dot(xz, wdir) - view.extra.x * sim.wind2.x, dot(xz, vec2<f32>(-wdir.y, wdir.x)) * 0.55) / max(sim.wind2.y, 0.5));
     let wave = smoothstep(0.3, 0.85, gn) * min(sim.wind.w, 1.5);
-    return mix(mix(kd.root.rgb, kd.tip.rgb, 0.72), kd.dry.rgb, dry * 0.8) * (0.9 + 0.14 * wave);
+    return mix(mix(kd.root.rgb, kd.tip.rgb, 0.72), kd.dry.rgb, dry * 0.8) * (0.9 + 0.14 * wave) * swathe_k(kd, xz, wdir);
 }
 
 // A sward of upright blades seen from far off, as one surface: the blades
@@ -758,6 +758,25 @@ fn ear_shade(q: f32, u: f32) -> vec2<f32> {
     return vec2<f32>(mix(0.62, 1.12, grain) * bulge, awn);
 }
 
+// A loose, nodding panicle at `q` along it (0 at its foot) and `u` across
+// its strip (-1..1), `r` the blade's own random: its brightness and how much
+// of the strip it covers. Six spikelets, on either side in turn, each a
+// slender seed lying close along the thin stalk, pointing up it, smaller
+// towards the tip.
+fn panicle_shade(q: f32, u: f32, r: f32) -> vec2<f32> {
+    let rows = 6.0;
+    let i = floor(q * rows);
+    let g = fract(q * rows);
+    let side = select(-1.0, 1.0, fract((i + floor(r * 2.0)) * 0.5) > 0.25);
+    let size = mix(1.0, 0.6, q);
+    let du = (u - side * (0.18 + 0.32 * g) * size) / (0.34 * size);
+    let dg = (g - 0.5) / 0.55;
+    let seed = 1.0 - smoothstep(0.5, 1.0, du * du + dg * dg);
+    let stalk = 1.0 - smoothstep(0.08, 0.2, abs(u));
+    let c = max(seed, stalk);
+    return vec2<f32>(mix(0.85, 1.12, seed) * (0.94 + 0.12 * g), c);
+}
+
 struct BladeFrag {
     @location(0) color: vec4<f32>,
     // The pixel's samples the blade covers: a leaf cut out of its strip has
@@ -884,10 +903,23 @@ fn fs_blade(in: BladeOut) -> BladeFrag {
     var leafy = 0.0;
     if (ear0 > 0.0 && t > ear0) {
         let q = (t - ear0) / max(1.0 - ear0, 1e-3);
-        let es = ear_shade(q, ux);
-        alb = tip * es.x;
-        awn = es.y;
-        rounding *= 1.6;
+        if (kd.ear.x <= 0.0 && kd.ear.y > 0.0) {
+            // A loose panicle (a kind with no wheat ear but an ear width):
+            // a thin stalk with small spikelets hanging off it on either
+            // side in turn, fewer and smaller towards the drooping tip, the
+            // strip cut away between them.
+            let ps = panicle_shade(q, ux, rb.x);
+            if (ps.y <= 0.02) {
+                discard;
+            }
+            cov = min(cov, ps.y);
+            alb = mix(tip, kd.dry.rgb * 0.9, 0.6) * ps.x;
+        } else {
+            let es = ear_shade(q, ux);
+            alb = tip * es.x;
+            awn = es.y;
+            rounding *= 1.6;
+        }
     }
     // With distance the blades lose their deep shade (fk), then hand over
     // to the far sward's shading (fs), so the thinned field never speckles

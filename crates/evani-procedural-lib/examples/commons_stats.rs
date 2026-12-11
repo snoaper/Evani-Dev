@@ -48,8 +48,24 @@ fn main() {
 
 fn stats_line(feature: &str, style: &str) -> Result<String, String> {
     // A catalogue-material item (`material-soil-dark-loam`) is a heap the proc-field kit draws, not a registered asset: count its parts.
+    #[cfg(feature = "material-needles-pine")]
+    if feature == "material-needles-pine" {
+        use evani_procedural_lib::pine_needles::gothic;
+        if style == gothic::STYLE {
+            return Ok(heap_line(&gothic::twig(gothic::SEED, 1.0), style));
+        }
+    }
     // In the Voxel style dark loam is its block of cubes (column 83).
-    if let Some(parts) = evani_procedural_lib::material_heap_styled(feature, style).filter(|_| style == "WK08") {
+    // Gothic fresh powder (column 232) is its own drift, as Voxel loam is its block.
+    // In the Gothic style (`--style WK16`) oak leaves are the sprig drawn in ink (column 207).
+    // Gothic pine bark (column 229) is its upright fragment.
+    if let Some(parts) = evani_procedural_lib::material_heap_styled(feature, style)
+        .filter(|_| {
+            style == "WK08"
+                || (style == "WK16"
+                    && matches!(feature, "material-snow-fresh-powder" | "material-leaves-oak" | "material-bark-pine"))
+        })
+    {
         return Ok(heap_line(&parts, style));
     }
     if let Some(parts) = evani_procedural_lib::material_heap(feature) {

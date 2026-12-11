@@ -3360,60 +3360,6 @@
      }
     },
     {
-     "block": "vehicles-sedans",
-     "why": "cars fill the roads",
-     "kind": "scatter",
-     "params": {
-      "density": 0.003,
-      "scale": [
-       1,
-       1
-      ],
-      "lod": 120,
-      "impostor": 500,
-      "slope": [
-       0,
-       10
-      ]
-     }
-    },
-    {
-     "block": "vehicles-buses",
-     "why": "buses run on the main roads",
-     "kind": "scatter",
-     "params": {
-      "density": 0.0004,
-      "scale": [
-       1,
-       1
-      ],
-      "lod": 120,
-      "impostor": 500,
-      "slope": [
-       0,
-       10
-      ]
-     }
-    },
-    {
-     "block": "vehicles-delivery-vans",
-     "why": "vans park at the kerbs",
-     "kind": "scatter",
-     "params": {
-      "density": 0.0008,
-      "scale": [
-       1,
-       1
-      ],
-      "lod": 120,
-      "impostor": 500,
-      "slope": [
-       0,
-       10
-      ]
-     }
-    },
-    {
      "block": "trees-oak-trees",
      "why": "street trees line the main avenues",
      "kind": "scatter",
@@ -3691,24 +3637,6 @@
      }
     },
     {
-     "block": "vehicles-heavy-trucks",
-     "why": "lorries stand at the loading docks",
-     "kind": "scatter",
-     "params": {
-      "density": 0.0006,
-      "scale": [
-       1,
-       1
-      ],
-      "lod": 120,
-      "impostor": 500,
-      "slope": [
-       0,
-       10
-      ]
-     }
-    },
-    {
      "block": "material:ground.gravel.cinders",
      "why": "cinder gravel covers the waste ground between the yards",
      "kind": "layer",
@@ -3894,60 +3822,6 @@
       ],
       "lod": 50,
       "impostor": 0
-     }
-    },
-    {
-     "block": "vehicles-sedans",
-     "why": "cars fill the bays",
-     "kind": "scatter",
-     "params": {
-      "density": 0.006,
-      "scale": [
-       1,
-       1
-      ],
-      "lod": 120,
-      "impostor": 500,
-      "slope": [
-       0,
-       10
-      ]
-     }
-    },
-    {
-     "block": "vehicles-hatchbacks",
-     "why": "smaller cars fill the bays",
-     "kind": "scatter",
-     "params": {
-      "density": 0.004,
-      "scale": [
-       1,
-       1
-      ],
-      "lod": 120,
-      "impostor": 500,
-      "slope": [
-       0,
-       10
-      ]
-     }
-    },
-    {
-     "block": "vehicles-delivery-vans",
-     "why": "vans serve the units",
-     "kind": "scatter",
-     "params": {
-      "density": 0.0005,
-      "scale": [
-       1,
-       1
-      ],
-      "lod": 120,
-      "impostor": 500,
-      "slope": [
-       0,
-       10
-      ]
      }
     },
     {
@@ -4196,24 +4070,6 @@
       "slope": [
        0,
        30
-      ]
-     }
-    },
-    {
-     "block": "vehicles-tractors",
-     "why": "a tractor works the fields",
-     "kind": "scatter",
-     "params": {
-      "density": 0.0001,
-      "scale": [
-       1,
-       1
-      ],
-      "lod": 120,
-      "impostor": 500,
-      "slope": [
-       0,
-       10
       ]
      }
     },
@@ -4989,24 +4845,6 @@
      }
     },
     {
-     "block": "vehicles-race-cars",
-     "why": "race cars run on the circuit",
-     "kind": "scatter",
-     "params": {
-      "density": 0.0008,
-      "scale": [
-       1,
-       1
-      ],
-      "lod": 120,
-      "impostor": 500,
-      "slope": [
-       0,
-       10
-      ]
-     }
-    },
-    {
      "block": "sky-dynamic-sky-dome",
      "why": "the sky over the scene, seen from everywhere in it",
      "kind": "base",
@@ -5534,42 +5372,6 @@
      }
     },
     {
-     "block": "vehicles-hatchbacks",
-     "why": "cars park on the drives",
-     "kind": "scatter",
-     "params": {
-      "density": 0.002,
-      "scale": [
-       1,
-       1
-      ],
-      "lod": 120,
-      "impostor": 500,
-      "slope": [
-       0,
-       10
-      ]
-     }
-    },
-    {
-     "block": "vehicles-sedans",
-     "why": "cars park on the street",
-     "kind": "scatter",
-     "params": {
-      "density": 0.0015,
-      "scale": [
-       1,
-       1
-      ],
-      "lod": 120,
-      "impostor": 500,
-      "slope": [
-       0,
-       10
-      ]
-     }
-    },
-    {
      "block": "sky-dynamic-sky-dome",
      "why": "the sky over the scene, seen from everywhere in it",
      "kind": "base",
@@ -5915,24 +5717,6 @@
       ],
       "lod": 200,
       "impostor": 800
-     }
-    },
-    {
-     "block": "vehicles-baggage-tractors",
-     "why": "baggage tractors cross the apron",
-     "kind": "scatter",
-     "params": {
-      "density": 0.0005,
-      "scale": [
-       1,
-       1
-      ],
-      "lod": 120,
-      "impostor": 500,
-      "slope": [
-       0,
-       10
-      ]
      }
     },
     {
@@ -6636,24 +6420,6 @@
      }
     },
     {
-     "block": "vehicles-mine-carts",
-     "why": "carts stand on the rails",
-     "kind": "scatter",
-     "params": {
-      "density": 0.01,
-      "scale": [
-       1,
-       1
-      ],
-      "lod": 120,
-      "impostor": 500,
-      "slope": [
-       0,
-       10
-      ]
-     }
-    },
-    {
      "block": "rocks-ore-veins",
      "why": "ore veins run through the walls",
      "kind": "scatter",
@@ -6812,24 +6578,6 @@
       "slope": [
        0,
        15
-      ]
-     }
-    },
-    {
-     "block": "vehicles-wrecked-cars",
-     "why": "wrecked cars choke the roads",
-     "kind": "scatter",
-     "params": {
-      "density": 0.002,
-      "scale": [
-       1,
-       1
-      ],
-      "lod": 120,
-      "impostor": 500,
-      "slope": [
-       0,
-       10
       ]
      }
     },

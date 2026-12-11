@@ -1,3 +1,9 @@
+// evani-block slot: pebbles 250
+// evani-block feature: bushes
+// evani-block run: all(feature = "bushes", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked")))
+// The bushes' scene (feature `bushes`, Evani.commons column 193, Gothic
+// Hand-Drawn; it turns on `pebbles` and with it the floor pass).
+
 //! The bushes' live scene (feature `bushes`, Evani.commons column 193,
 //! Gothic Hand-Drawn, 2026-12-03): the procedural library's patch of
 //! undergrowth (`vegetation-bushes`) on a plain grey studio set under its

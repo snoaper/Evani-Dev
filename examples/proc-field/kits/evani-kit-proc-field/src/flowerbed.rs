@@ -1,3 +1,9 @@
+// evani-block slot: pebbles 330
+// evani-block feature: flowerbed
+// evani-block run: all(feature = "flowerbed", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "vines", feature = "gwall")))
+// The flower bed's scene (feature `flowerbed`, Evani.commons column 172,
+// Gothic Hand-Drawn; it turns on `pebbles` and with it the floor pass).
+
 //! The flower bed's live scene (feature `flowerbed`, Evani.commons column
 //! 172, Gothic Hand-Drawn, 2026-12-02): the procedural library's flower bed
 //! (`vegetation-flower-beds`) on a plain grey studio set under its reference

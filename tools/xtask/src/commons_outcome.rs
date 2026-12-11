@@ -14,9 +14,14 @@
 //! ```
 //!
 //! `final: true` means the same call can never succeed (the round itself must
-//! change): the caller stops once, with that one reason, and offers no retry.
-//! `final: false` means something around the call failed (git, cargo, the
-//! disk) and the same call may work later.
+//! change): the caller makes the same call no more. When the round's own author
+//! can change it (a merge, a close-up match, a check), the refusal also says
+//! `"next": "author"`: the round goes back to that author as its next task and
+//! comes back as a new hand-in; it is never the end of the round's road (the
+//! owner, 2026-12-04: "anything that's finished ... needs to get submitted").
+//! Without `next`, the caller stops once, with that one reason, and offers no
+//! retry. `final: false` means something around the call failed (git, cargo,
+//! the disk) and the same call may work later.
 //!
 //! Exit codes, as `cargo xtask tidy`'s: 0 done or already, 2 refused, 4 wait
 //! (1 stays "the tool itself could not run": bad usage outside `--json`).
@@ -40,15 +45,24 @@ pub struct Code {
     pub wait: bool,
     /// A refusal the same call can never get past.
     pub is_final: bool,
+    /// A final refusal the round's own author can clear (a merge, a close-up
+    /// match, a check): answered with `"next": "author"`, so the caller sends
+    /// the round back to its author instead of ending it.
+    pub to_author: bool,
     pub means: &'static str,
 }
 
 const fn refusal(code: &'static str, is_final: bool, means: &'static str) -> Code {
-    Code { code, wait: false, is_final, means }
+    Code { code, wait: false, is_final, to_author: false, means }
+}
+
+/// A final refusal whose fix is the round author's next task.
+const fn author(code: &'static str, means: &'static str) -> Code {
+    Code { code, wait: false, is_final: true, to_author: true, means }
 }
 
 const fn wait(code: &'static str, means: &'static str) -> Code {
-    Code { code, wait: true, is_final: false, means }
+    Code { code, wait: true, is_final: false, to_author: false, means }
 }
 
 /// Every code, in one place (docs/EVANI_COMMONS.md lists the same table).
@@ -73,11 +87,15 @@ pub const CODES: &[Code] = &[
     refusal("local-only", true, "a local pack is never a hand-in"),
     refusal("bad-bundle", true, "the round bundle can't be read or lacks a field"),
     refusal("kept-local", true, "a kept-local version is this PC's copy kept over live, not a reviewed round: it is never packed or sent"),
-    refusal("no-closeup", true, "a new round has no close-up match evidence, or its evidence is refused: it goes back to its author to complete"),
+    author("no-closeup", "a new round has no close-up match evidence, or its evidence is refused: it goes back to its author to complete"),
     refusal("own-copy", true, "an own-copy version is this PC's own copy of a block's files, not a reviewed round: it is never packed or sent"),
+    refusal("fly-module-undrawn", true, "`commons fly`: a scene has a part an engine module draws (grass, a sea, a lake) that the fly build can't show: its feature isn't in the plan, or the library has no hand-over or grass call for it there"),
+    refusal("fly-round-no-scene", true, "`commons fly`: the round's own scene (the feature that took its pictures) can't be found from its package or its engine commit, so its fly site can't be built from the round"),
+    refusal("fly-round-unbuildable", true, "`commons fly`: the round's own build can't be made (the engine commit or the patch, carrying free-fly onto it, or the web build of its render app), so its fly site isn't built (never from the library instead)"),
+    author("no-free-fly","a scene round's engine can't load it into the free-fly camera (an engine from before free-fly, or a round that takes it out); it goes back to its author to merge the main branch in"),
     // fold
-    refusal("merge-conflict", true, "the round does not merge into the main branch; it goes back to its author"),
-    refusal("check-failed", true, "the project's check is not clean with the round merged in"),
+    author("merge-conflict", "the round does not merge into the main branch; it goes back to its author to merge the main branch in (`one_time_merge`: only the shared registration lines clash, the one-time merge of a round made before 2026-12-04)"),
+    author("check-failed", "the project's check is not clean with the round merged in; it goes back to its author"),
     wait("main-checkout-overlap", "the fold would change a file the owner has uncommitted in the main checkout"),
     wait("lock-held", "another fold is running"),
     wait("main-moved", "the main branch moved while the fold ran"),
@@ -127,7 +145,9 @@ pub enum Outcome {
     Done(Value),
     Already(Value),
     Wait { reason: &'static str, words: String, retry_after_s: u64 },
-    Refused { code: &'static str, words: String, is_final: bool },
+    /// `extra`: more fields for the refusal's JSON object (`Value::Null` or an
+    /// object), such as a merge conflict's `files` and `one_time_merge`.
+    Refused { code: &'static str, words: String, is_final: bool, extra: Value },
 }
 
 impl Outcome {
@@ -137,9 +157,33 @@ impl Outcome {
         let words = one_line(&words.into());
         match code(c) {
             Some(k) if k.wait => Outcome::Wait { reason: k.code, words, retry_after_s: 60 },
-            Some(k) => Outcome::Refused { code: k.code, words, is_final: k.is_final },
-            None => Outcome::Refused { code: "error", words, is_final: false },
+            Some(k) => Outcome::Refused { code: k.code, words, is_final: k.is_final, extra: Value::Null },
+            None => Outcome::Refused { code: "error", words, is_final: false, extra: Value::Null },
         }
+    }
+
+    /// A refusal with one more field in its JSON object (a wait or a done is
+    /// returned as it is). `code`, `words`, `final` and `next` are never
+    /// replaced.
+    pub fn with(self, key: &str, value: Value) -> Outcome {
+        match self {
+            Outcome::Refused { code, words, is_final, mut extra } => {
+                if !["code", "words", "final", "next"].contains(&key) {
+                    if !extra.is_object() {
+                        extra = json!({});
+                    }
+                    extra[key] = value;
+                }
+                Outcome::Refused { code, words, is_final, extra }
+            }
+            other => other,
+        }
+    }
+
+    /// Whether the round goes back to its own author (a final refusal the
+    /// author can clear: `"next": "author"`).
+    pub fn to_author(&self) -> bool {
+        matches!(self, Outcome::Refused { code: c, is_final: true, .. } if code(c).is_some_and(|k| k.to_author))
     }
 
     /// A wait with its own time.
@@ -188,7 +232,18 @@ impl Outcome {
             Outcome::Done(p) => json!({ "ok": true, "proof": p }),
             Outcome::Already(p) => json!({ "ok": true, "already": true, "proof": p }),
             Outcome::Wait { reason, words, retry_after_s } => json!({ "ok": false, "wait": { "reason": reason, "words": words, "retry_after_s": retry_after_s } }),
-            Outcome::Refused { code, words, is_final } => json!({ "ok": false, "refused": { "code": code, "words": words, "final": is_final } }),
+            Outcome::Refused { code, words, is_final, extra } => {
+                let mut r = json!({ "code": code, "words": words, "final": is_final });
+                if self.to_author() {
+                    r["next"] = json!("author");
+                }
+                if let Some(m) = extra.as_object() {
+                    for (k, v) in m {
+                        r[k.as_str()] = v.clone();
+                    }
+                }
+                json!({ "ok": false, "refused": r })
+            }
         }
     }
 
@@ -304,7 +359,8 @@ pub fn classify(cmd: Cmd, words: &str) -> &'static str {
     if has("which shared library code may not do") || has("unsafe or out-of-bounds code") {
         return "unsafe-code";
     }
-    if has("server preflight: evani.app and the server would refuse it") {
+    // The reference prompt's length is the website's rule (40 to 1,500 characters; commons_trust.rs).
+    if has("server preflight: evani.app and the server would refuse it") || (has("the reference prompt is") && has("characters and evani.app takes")) {
         return "server-rules";
     }
     if has("the diff is not utf-8 text") || has("never travel") || has("only text source files travel") || has("outside the procedural library") || has("not a plain relative path") || has("not a usable path") || has("only plain letters, digits") {

@@ -57,13 +57,14 @@ test("the command line exits 0 on a clean file, 1 with one line per problem, 2 o
 });
 
 // The tab's own prompt code in a node sandbox (as dump-ref-prompts.mjs loads it), with the real style names.
-function tabPrompts() {
+// minName: pad every style's name to at least this many characters (a longer name makes every prompt longer: it is said in the lead and in the last line).
+function tabPrompts(minName = 0) {
   const as1 = fs.readFileSync(path.join(TAB, "as1.js"), "utf8");
   const a = as1.indexOf("const REF_KEY"), b = as1.indexOf("/* SHA-256", a), p = as1.indexOf("function refPrompt(k) {"), q = as1.indexOf("\nfunction newCol", p);
   assert.ok(a >= 0 && b > a && p >= 0 && q > p, "as1.js: the reference store or refPrompt was not found");
   const names = JSON.parse((as1.match(/STYLES = (\["Toon"[^\]]*\])/) || [])[1] || "null");
   assert.ok(Array.isArray(names) && names.length >= 20, "as1.js: the style name list was not found");
-  const NAME = Object.fromEntries([["photoreal", "Photoreal"], ...names.map(n => ["s-" + n.toLowerCase().replace(/[^a-z0-9]+/g, "-"), n])]);
+  const NAME = Object.fromEntries([["photoreal", "Photoreal".padEnd(minName, "x")], ...names.map(n => ["s-" + n.toLowerCase().replace(/[^a-z0-9]+/g, "-"), n.padEnd(minName, "x")])]);
   const lib = JSON.parse(rd("catalog/procedural/library.json")), cats = {};
   for (const c of lib.categories) cats[c.id] = c.name;
   const stubs = `
@@ -96,4 +97,19 @@ test("every reference prompt the catalogue makes, in every style the tab offers,
   assert.deepEqual(bad, [], `${bad.length} prompts outside the limit (shorten the item's wording in catalog/procedural/ref_classes.json, then node tools/procedural/gen_ref_classes.mjs):\n` + bad.slice(0, 20).join("\n"));
   const longest = out.reduce((m, e) => (e.prompt.length > m.prompt.length ? e : m));
   assert.ok(longest.prompt.length <= PROMPT_MAX, longest.key);
+});
+
+// The live tab (Evani.App's own copy) names styles by its own list ("Gothic Hand-Drawn", 17 characters; the older pick list had "Stylised / hand-painted",
+// 23), not this repo's. A longer name lengthens every prompt (it is said twice), so the catalogue keeps room for names up to 24 characters.
+test("every reference prompt still fits when a style's name is up to 24 characters long", () => {
+  const { out } = tabPrompts(24);
+  const bad = out.map(e => [e, promptProblems(e.prompt)]).filter(([, p]) => p.length).map(([e, p]) => e.key.replace(/ @.*/, "") + ": " + p.join("; "));
+  const families = [...new Set(bad)];
+  assert.deepEqual(families, [], `${bad.length} prompts outside the limit with 24-character style names (shorten the item's staged.show in catalog/procedural/ref_classes.json, then node tools/procedural/gen_ref_classes.mjs):\n` + families.slice(0, 20).join("\n"));
+});
+
+// The tab's own cap on a prompt it keeps or sends (as1.js REF_PROMPT_MAX, the owner's saved wording) is the same number, and so is the pack's (commons_trust.rs).
+test("the tab's and the pack's prompt cap is Evani.app's 1500", () => {
+  assert.match(fs.readFileSync(path.join(TAB, "as1.js"), "utf8"), new RegExp("const REF_PROMPT_MAX = " + PROMPT_MAX + ";"));
+  assert.match(rd("tools/xtask/src/commons_trust.rs"), new RegExp("REFERENCE_PROMPT_MAX: usize = " + PROMPT_MAX + ";"));
 });

@@ -58,6 +58,7 @@
       "tests/fixtures/models/p10b.low.glb",
       "tests/fixtures/models/p10b.map.json",
       "examples/ground-textures/kits/evani-kit-ground-textures/shaders/ground.wgsl",
+      "kits/evani-kit-material-view/data/styles.json",
       "examples/mechanics/"
     ],
     "exclude": [

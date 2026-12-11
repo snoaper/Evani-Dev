@@ -74,6 +74,25 @@ impl ParamSpec {
     }
 }
 
+/// The seed every CPU asset is built to by default (the registry's `seed`
+/// param, [`crate::SEED`]): studio and Evani.commons captures use it.
+pub const DEFAULT_SEED: u32 = 1;
+
+/// How far [`Values::varied`] moves a fixed-shape asset's sliders at another
+/// seed: up to this share of each slider's range either way.
+pub const VARY_SPREAD: f32 = 0.08;
+
+/// A seeded integer hash (no random source: the same seed and slot give the
+/// same number on every run).
+fn vary_hash(seed: u32, slot: u32) -> u32 {
+    let mut h = seed.wrapping_mul(0x9e37_79b9) ^ slot.wrapping_mul(0x85eb_ca6b) ^ 0x5eed_0001;
+    h ^= h >> 16;
+    h = h.wrapping_mul(0x7feb_352d);
+    h ^= h >> 15;
+    h = h.wrapping_mul(0x846c_a68b);
+    h ^ (h >> 16)
+}
+
 /// One param's value.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Value {
@@ -142,6 +161,37 @@ impl Values {
     pub fn with_density(mut self, d: f32) -> Self {
         self.density = d.clamp(0.1, 2.0);
         self
+    }
+
+    /// The values a fixed-shape generator (one with no random part of its
+    /// own: a car, a chair, a crane) builds from at `seed`, so the seed still
+    /// gives a game its own variation of the same asset in the same style
+    /// (DECISIONS.md "Blocks are built to a seed and can be re-seeded"). At
+    /// [`DEFAULT_SEED`] these values exactly, so the default output never
+    /// changes; at another seed each slider of `specs` moves by up to
+    /// [`VARY_SPREAD`] of its range round its value, snapped to its step and
+    /// kept in range. Colours and switches (a slider of under four steps)
+    /// stay as they are.
+    pub fn varied(&self, specs: &[ParamSpec], seed: u32) -> Values {
+        let mut out = self.clone();
+        if seed == DEFAULT_SEED {
+            return out;
+        }
+        for (i, s) in specs.iter().enumerate() {
+            let SpecKind::Num { min, max, step, .. } = s.kind else { continue };
+            let span = max - min;
+            if span <= 0.0 || (step > 0.0 && span / step < 4.0) {
+                continue;
+            }
+            let Some(Value::F32(x)) = out.get(s.name) else { continue };
+            let u = vary_hash(seed, i as u32) as f32 / u32::MAX as f32;
+            let mut y = (x + (u * 2.0 - 1.0) * VARY_SPREAD * span).clamp(min, max);
+            if step > 0.0 {
+                y = (min + ((y - min) / step).round() * step).clamp(min, max);
+            }
+            out.set(s.name, Value::F32(y));
+        }
+        out
     }
 
     /// Set one value (tests, previews); unknown names are ignored.

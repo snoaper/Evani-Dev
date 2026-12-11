@@ -87,6 +87,25 @@ pub(crate) struct TouchDom {
     drawn_active: bool,
 }
 
+/// Add `css` to the page as a constructed style sheet (`new CSSStyleSheet()`,
+/// `replaceSync`, `document.adoptedStyleSheets`); false when the browser
+/// can't.
+fn adopt_css(doc: &web_sys::Document, css: &str) -> bool {
+    use js_sys::{Array, Function, Reflect};
+    use wasm_bindgen::{JsCast, JsValue};
+    let Some(window) = web_sys::window() else { return false };
+    let Ok(ctor) = Reflect::get(&window, &JsValue::from_str("CSSStyleSheet")).and_then(|c| c.dyn_into::<Function>().map_err(JsValue::from)) else { return false };
+    let Ok(sheet) = Reflect::construct(&ctor, &Array::new()) else { return false };
+    let Ok(replace) = Reflect::get(&sheet, &JsValue::from_str("replaceSync")).and_then(|f| f.dyn_into::<Function>().map_err(JsValue::from)) else { return false };
+    if replace.call1(&sheet, &JsValue::from_str(css)).is_err() {
+        return false;
+    }
+    let Ok(list) = Reflect::get(doc, &JsValue::from_str("adoptedStyleSheets")).and_then(|l| l.dyn_into::<Array>().map_err(JsValue::from)) else { return false };
+    let next = Array::from(&list);
+    next.push(&sheet);
+    Reflect::set(doc, &JsValue::from_str("adoptedStyleSheets"), &next).unwrap_or(false)
+}
+
 fn html(doc: &web_sys::Document, tag: &str, class: &str) -> Option<web_sys::HtmlElement> {
     let el = doc.create_element(tag).ok()?;
     let _ = el.set_attribute("class", class);
@@ -155,9 +174,15 @@ pub(crate) fn install(world: &World, errors: &mut Vec<String>) -> Option<TouchDo
     {
         let _ = meta.set_attribute("content", &format!("{content}, viewport-fit=cover"));
     }
-    let style = doc.create_element("style").ok()?;
-    style.set_text_content(Some(CSS));
-    let _ = body.append_child(&style);
+    // A constructed style sheet, not a `<style>` element: a page under a CSP
+    // without 'unsafe-inline' for styles (Evani.app's scene frames,
+    // 2026-12-08) blocks the element and keeps the sheet. A browser without
+    // constructed sheets gets the element.
+    if !adopt_css(&doc, CSS) {
+        let style = doc.create_element("style").ok()?;
+        style.set_text_content(Some(CSS));
+        let _ = body.append_child(&style);
+    }
     let root = doc.create_element("div").ok()?;
     root.set_id("evani-touch");
     let q: TouchQueue = Rc::new(RefCell::new(Vec::with_capacity(32)));
@@ -178,7 +203,7 @@ pub(crate) fn install(world: &World, errors: &mut Vec<String>) -> Option<TouchDo
                 el.set_text_content(Some(&b.label));
                 let css = b.size.css();
                 let style = format!("{}width:{css};height:{css}", place_css(b.place));
-                let _ = el.set_attribute("style", &style);
+                super::set_style(&el, &style);
                 wire(&el, index, None, &q, errors);
                 let _ = root.append_child(&el);
                 parts.push(Part { el, class: "et-c et-b", style, knob: None, dynamic: false, held: false, knob_drawn: None });
@@ -192,13 +217,13 @@ pub(crate) fn install(world: &World, errors: &mut Vec<String>) -> Option<TouchDo
                 let knob = html(&doc, "div", "et-k")?;
                 let _ = ring.append_child(&knob);
                 let style = place_css(s.place);
-                let _ = ring.set_attribute("style", &style);
+                super::set_style(&ring, &style);
                 if dynamic {
                     let z = html(&doc, "div", "et-c et-z")?;
                     let _ = z.set_attribute("data-id", &format!("{}-zone", s.id));
                     let zn = s.zone;
-                    let _ = z.set_attribute(
-                        "style",
+                    super::set_style(
+                        &z,
                         &format!(
                             "left:{}%;top:{}%;width:{}%;height:{}%",
                             css(zn.x0 * 100.0),
@@ -325,13 +350,13 @@ impl TouchDom {
             match draw {
                 Some((base, k)) => {
                     let r = p.el.offset_width() as f32 / 2.0;
-                    let _ = knob.set_attribute(
-                        "style",
+                    super::set_style(
+                        &knob,
                         &format!("transform:translate({}px,{}px)", css(k[0] * r), css(k[1] * r)),
                     );
                     if p.dynamic {
-                        let _ = p.el.set_attribute(
-                            "style",
+                        super::set_style(
+                            &p.el,
                             &format!(
                                 "left:{}px;top:{}px;right:auto;bottom:auto",
                                 css(base[0] - r),
@@ -342,7 +367,7 @@ impl TouchDom {
                 }
                 None => {
                     let _ = knob.remove_attribute("style");
-                    let _ = p.el.set_attribute("style", &p.style);
+                    super::set_style(&p.el, &p.style);
                 }
             }
         }

@@ -4,7 +4,7 @@
 //   node tools/procedural/scene_systems.mjs                     check, then write the prompt drafts into scene_systems.json
 //   node tools/procedural/scene_systems.mjs --check             fail (exit 1) on any problem or stale prompt drafts
 //   node tools/procedural/scene_systems.mjs --overview <file>   also write the plain overview (markdown) to <file>
-//   node tools/procedural/scene_systems.mjs --promote <scene key> [--dry-run]
+//   node tools/procedural/scene_systems.mjs --promote <scene key | staged movable prop key> [--dry-run]   (a vehicle is no scene's part: it goes live on its own)
 //        move one scene and every staged block under it into the live catalogue (library.json, blocks.json,
 //        ref_classes.json), the first step of that scene's build; then run the three generators it prints.
 // The checks merge the staged file over the live catalogue (mergeStaged) and run the live rule code on the result:
@@ -83,6 +83,8 @@ export function stagedProblems(live, staged, mats) {
   { // every staged block is reached from a staged scene (R7 only sees blocks that are linked somewhere)
     const M0 = mergeStaged(live, S), reach = new Set(), go = id => arr(obj(M0.blocks.needs)[id]).forEach(x => { if (!reach.has(x.block)) { reach.add(x.block); go(x.block); } });
     Object.keys(obj(SB.landscapes)).forEach(k => { reach.add(k); go(k); });
+    const props = new Set(arr(obj(obj(live.blocks).props).categories)); // a movable prop stands alone: no scene lists it (rule R2)
+    for (const [k, a] of SA) if (props.has(a.cat)) { reach.add(k); go(k); }
     for (const k of SA.keys()) if (!reach.has(k)) out.push(`${k}: no staged scene uses it (link it under a scene or take it out)`);
   }
   for (const k of Object.keys(obj(SB.needs))) if (Object.prototype.hasOwnProperty.call(obj(live.blocks.needs), k)) out.push(`blocks.needs.${k}: has its tree in the live blocks.json already (one tree per block)`);
@@ -182,8 +184,10 @@ export function composePrompts(live, staged) {
 /* ---------- promotion: one scene and every staged block under it into the live catalogue ---------- */
 export function promote(live, staged, sceneKey) {
   const S = copy(staged), L = { lib: copy(live.lib), blocks: copy(live.blocks), rc: copy(live.rc) }, SB = obj(S.blocks), SR = obj(S.ref_classes), SL = obj(S.library);
-  if (!obj(SB.landscapes)[sceneKey]) return { problems: [`${sceneKey}: not a staged scene (staged: ${Object.keys(obj(SB.landscapes)).join(", ")})`] };
   const M = mergeStaged(live, staged), SA = stagedAssets(S);
+  // A movable prop (blocks.json props, rule R2: a vehicle) is part of no scene: it is promoted on its own, as its own root.
+  const isProp = SA.has(sceneKey) && arr(obj(obj(live.blocks).props).categories).includes(SA.get(sceneKey).cat);
+  if (!obj(SB.landscapes)[sceneKey] && !isProp) return { problems: [`${sceneKey}: not a staged scene or a staged movable prop (staged scenes: ${Object.keys(obj(SB.landscapes)).join(", ")})`] };
   const under = new Set([sceneKey]), go = id => arr(M.blocks.needs[id]).forEach(x => { if (!under.has(x.block)) { under.add(x.block); go(x.block); } }); go(sceneKey);
   const moving = [...under].filter(k => SA.has(k) || Object.prototype.hasOwnProperty.call(obj(SB.needs), k) || (k.startsWith("planned:") && obj(SB.planned)[k.slice(8)]));
   const restaged = [...under].filter(k => obj(SL.staging)[k]);

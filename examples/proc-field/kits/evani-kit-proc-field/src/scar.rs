@@ -1,3 +1,9 @@
+// evani-block slot: pebbles 140
+// evani-block feature: scar
+// evani-block run: all(feature = "scar", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam")))
+// The stony soil scar's scene (feature `scar`, Evani.commons column 147, a
+// mix laid as an assembly of its finished parts).
+
 //! The stony soil scar's live scene (feature `scar`, Evani.commons column
 //! 147, 2026-11-28): a mix, laid as an assembly of its finished parts by the
 //! library's `stony_scar` (docs/ASSET_STUDIO_GUIDE.md "Mixes: built as an

@@ -33,6 +33,10 @@ type Mesh = evani_render::mesh::Mesh;
 /// The rock colour (linear): the Mountains block's own weathered granite
 /// grey, so the range and its massif are one rock.
 pub const ROCK: [f32; 3] = [0.28, 0.285, 0.295];
+/// The Gothic Hand-Drawn style (Evani.commons column 212): the range in
+/// blue-grey ink, on its own coarser grid inside an object's 100 000
+/// triangles.
+pub const GOTHIC: &str = "WK16";
 
 pub const PARAMS: [P; 11] = [
     P::num("size", 90_000.0, 8_000.0, 120_000.0).unit("m").describe("Width of the square of land the range runs across (m): the plains round it run out to its edge"),
@@ -54,6 +58,11 @@ pub const PARAMS: [P; 11] = [
 const HALF_CELLS: f32 = 34.0;
 /// How fast the cells grow out past the range (each cell this much wider).
 const GROW: f32 = 1.1;
+/// The Gothic drawing's grid (column 212): about 150 m cells over the range,
+/// growing faster out to the plains, so the range's own land stays under
+/// 100 000 triangles (its ink lines read the large forms, not the small).
+const HALF_CELLS_GOTHIC: f32 = 14.0;
+const GROW_GOTHIC: f32 = 1.17;
 /// Height bands the land is cut into, as the massif's (its layers' masks
 /// read the height, so they are laid band by band).
 pub const BANDS: usize = 16;
@@ -101,21 +110,23 @@ pub struct Range {
     pub xs: Vec<f32>,
     pub zs: Vec<f32>,
     pub h: Vec<f32>,
+    /// Drawn in the Gothic style (taller, sharper peaks; a coarser grid).
+    pub gothic: bool,
 }
 
 
 /// Grid lines from `lo` to `hi`: `step` apart (on its multiples, so the
 /// massif's border lines are lines) over [`core_lo`, `core_hi`], growing by
-/// [`GROW`] a cell outside it.
-fn axis(lo: f32, hi: f32, core_lo: f32, core_hi: f32, step: f32) -> Vec<f32> {
+/// `grow` ([`GROW`]) a cell outside it.
+fn axis(lo: f32, hi: f32, core_lo: f32, core_hi: f32, step: f32, grow: f32) -> Vec<f32> {
     let step = step.max(1.0);
     let (k0, k1) = ((core_lo.max(lo) / step).ceil() as i64, (core_hi.min(hi) / step).floor() as i64);
     let mut out: Vec<f32> = Vec::new();
     let first = k0 as f32 * step;
     let (mut x, mut s) = (first, step);
     let mut below = Vec::new();
-    while x - s * GROW > lo + s * 0.5 {
-        s *= GROW;
+    while x - s * grow > lo + s * 0.5 {
+        s *= grow;
         x -= s;
         below.push(x);
     }
@@ -127,8 +138,8 @@ fn axis(lo: f32, hi: f32, core_lo: f32, core_hi: f32, step: f32) -> Vec<f32> {
     out.extend((k0..=k1).map(|k| k as f32 * step));
     let last = k1 as f32 * step;
     let (mut x, mut s) = (last, step);
-    while x + s * GROW < hi - s * 0.5 {
-        s *= GROW;
+    while x + s * grow < hi - s * 0.5 {
+        s *= grow;
         x += s;
         out.push(x);
     }
@@ -150,6 +161,13 @@ fn locate(a: &[f32], v: f32) -> (usize, f32) {
 
 impl Range {
     pub fn new(v: &Values, seed: u32) -> Self {
+        Self::new_styled(v, seed, "")
+    }
+
+    /// The range for a style: [`GOTHIC`] draws taller, sharper peaks on a
+    /// coarser grid; any other style is the photoreal range, unchanged.
+    pub fn new_styled(v: &Values, seed: u32, style: &str) -> Self {
+        let gothic = style == GOTHIC;
         let size = v.f("size").max(1000.0);
         let len = v.f("length").clamp(1000.0, size * 0.9);
         let spacing = v.f("peak_spacing").max(100.0);
@@ -189,13 +207,15 @@ impl Range {
             xs: Vec::new(),
             zs: Vec::new(),
             h: Vec::new(),
+            gothic,
         };
         let d = v.density().clamp(0.25, 1.0);
-        let step = if half > 1.0 { half / (HALF_CELLS * d).round().max(4.0) } else { 64.7 / d };
+        let (cells, grow) = if gothic { (HALF_CELLS_GOTHIC, GROW_GOTHIC) } else { (HALF_CELLS, GROW) };
+        let step = if half > 1.0 { half / (cells * d).round().max(4.0) } else { 64.7 / d };
         let s2 = size * 0.5;
         let back = r.back();
-        r.xs = axis(-s2, s2, -len * 0.5 - 1500.0, len * 0.5 + 1500.0, step);
-        r.zs = axis(-s2, s2, -back - 4600.0, half.max(2000.0) + 7000.0, step);
+        r.xs = axis(-s2, s2, -len * 0.5 - 1500.0, len * 0.5 + 1500.0, step, grow);
+        r.zs = axis(-s2, s2, -back - 4600.0, half.max(2000.0) + 7000.0, step, grow);
         let mut h = Vec::with_capacity(r.xs.len() * r.zs.len());
         for &z in &r.zs {
             for &x in &r.xs {
@@ -268,6 +288,30 @@ impl Range {
             return 0.0;
         }
         let env = self.envelope(x) * self.height;
+        if self.gothic {
+            // The Gothic range (column 212): steep pyramidal horns over deep
+            // passes, their flanks broken into buttresses and couloirs that
+            // run straight down from each summit (the reference's line of
+            // sharp peaks), the profile narrowing to a knife edge at the crest.
+            // Each peak a pyramid: its height falls off in straight-sided
+            // faces (a little concave) from its own summit on the crest, the
+            // highest horn at each point kept, over a low saddle ridge.
+            let mut horn = 0.0f32;
+            for p in &self.peaks {
+                let r = ((x - p[0]) / (p[2] * 1.05)).hypot(d / 1500.0);
+                horn = horn.max(p[1] * (1.0 - r).max(0.0).powf(1.25));
+            }
+            let fade = 1.0 - noise::smoothstep(0.72, 1.15, (x / (self.len * 0.5)).abs());
+            let horn = horn * fade * self.height * 1.6;
+            let spurs = noise::ridged2(x / 820.0, d / 1700.0, s ^ 0x31, 4);
+            let crags = noise::ridged2(x / 300.0, z / 300.0, s ^ 0x33, 3) - 0.5;
+            let gullies = noise::eroded(x / 1100.0, z / 1100.0, s ^ 0x35, 5);
+            // A connected line: the saddles stand at about half the horns,
+            // the faces cut by buttresses (the ridged spurs) and crags.
+            let main = horn * (0.66 + 0.55 * spurs) + env * 0.6 * prof * (0.45 + 0.55 * spurs);
+            let detail = env * (self.rug * 0.26 * crags * prof + self.rug * 0.24 * gullies * prof.sqrt());
+            return (main + detail).max(0.0);
+        }
         // Spurs: ridged noise stretched down the flanks, so its crests run
         // from the crest down to the valleys, gullies between them.
         let spurs = noise::ridged2(x / 1150.0, d / 2300.0, s ^ 0x31, 4);
@@ -414,7 +458,43 @@ impl Range {
 /// each height band its own part (the merged massif's layers read the
 /// height, so they lay band by band on the range too).
 pub fn generate(v: &Values, seed: u32) -> Output {
-    let r = Range::new(v, seed);
+    generate_styled(v, seed, "")
+}
+
+/// The Gothic covers (column 212), after the photoreal [`LAND`] ones: the
+/// snow on the highest summits, in the snow block's own Gothic surface.
+const L_SNOW: usize = LAND;
+
+/// The Gothic class at a triangle's middle `c` with face normal `n`: snow on
+/// the summits' gentler shelves and down their couloirs, the rock faces in
+/// blue-grey strata, the forest's dark litter below the tree line, stony
+/// soil and pale scree between, the gorge's water-worn gravel.
+fn gothic_class(r: &Range, c: [f32; 3], n: [f32; 3], top: f32) -> usize {
+    let (x, y, z) = (c[0], c[1], c[2]);
+    let slope = n[1].clamp(-1.0, 1.0).acos().to_degrees();
+    let wob = noise::fbm2(x / 260.0, z / 260.0, r.seed ^ 0x61, 3, 2.0, 0.5);
+    let hf = y / top.max(1.0);
+    if cfg!(feature = "material-snow-fresh-powder") && hf > 0.47 - 0.08 * wob && slope < 46.0 + 16.0 * (hf - 0.47) / 0.53 {
+        return L_SNOW;
+    }
+    if z > r.half - 300.0 && r.gorge_dist(x, z) < 90.0 + 40.0 * wob && y < 60.0 {
+        return L_GRAVEL;
+    }
+    let line = r.line + 110.0 * wob;
+    if slope > 33.0 - 10.0 * r.rock + 5.0 * wob || (y > line + 60.0 && slope > 20.0) {
+        let bed = ((y + 0.03 * x + 40.0 * wob) / 70.0).rem_euclid(1.0);
+        return if bed < 0.34 { L_ROCK_DARK } else { L_ROCK };
+    }
+    if y > line {
+        return L_STONY;
+    }
+    if r.forest_at(x, z) > 0.42 { L_FOREST } else { L_MEADOW }
+}
+
+/// The range in a style: [`GOTHIC`] in blue-grey ink on its coarser grid,
+/// any other the photoreal drawing.
+pub fn generate_styled(v: &Values, seed: u32, style: &str) -> Output {
+    let r = Range::new_styled(v, seed, style);
     let ground = r.mesh();
     let (mut lo, mut hi) = (f32::MAX, f32::MIN);
     for vx in &ground.vertices {
@@ -423,8 +503,32 @@ pub fn generate(v: &Values, seed: u32) -> Output {
     }
     let span = (hi - lo).max(1e-3);
     let band = |y: f32| (((y - lo) / span * BANDS as f32) as usize).min(BANDS - 1);
-    let split = evani_procedural::detail::split_by(&ground, LAND * BANDS, |c, n| r.class(c, n) * BANDS + band(c[1]));
+    let bins = (LAND + usize::from(r.gothic)) * BANDS;
+    let split = evani_procedural::detail::split_by(&ground, bins, |c, n| {
+        let class = if r.gothic { gothic_class(&r, c, n, hi) } else { r.class(c, n) };
+        class * BANDS + band(c[1])
+    });
     let paint = |k: usize, s: u32| -> Surface {
+        if r.gothic {
+            // The Gothic palette (WK16's blue-grey ink wash), matched to the
+            // merged Gothic Mountains massif's own paints so the range and
+            // its central peak read as one rock.
+            return match k {
+                #[cfg(feature = "material-snow-fresh-powder")]
+                L_SNOW => crate::snow::gothic::surface(s).scale(5.0),
+                L_ROCK => sp::ROCK_LIMESTONE.tint([0.105, 0.133, 0.177]).seed(s).scale(21.0),
+                L_ROCK_DARK => sp::ROCK_LIMESTONE.tint([0.076, 0.098, 0.135]).seed(s).scale(17.0),
+                L_STONY => sp::GROUND_SOIL_PACKED.tint([0.095, 0.118, 0.15]).seed(s).scale(5.0),
+                // Under the trees and on the meadows the massif's own ground:
+                // the dense forest's Gothic litter where that block is built
+                // in, else its blue-grey forest floor.
+                #[cfg(feature = "trees-dense-forest-clusters")]
+                L_FOREST | L_MEADOW | L_HUMUS => crate::forest_gothic::litter(s).scale(5.0),
+                #[cfg(not(feature = "trees-dense-forest-clusters"))]
+                L_FOREST | L_MEADOW | L_HUMUS => sp::GROUND_SOIL_FOREST_FLOOR.tint([0.043, 0.055, 0.067]).seed(s).scale(4.0),
+                _ => sp::GROUND_SOIL_PACKED.tint([0.16, 0.19, 0.235]).seed(s).scale(4.0),
+            };
+        }
         match k {
             L_ROCK => sp::ROCK_LIMESTONE.tint(v.color("color").map(|c| c * BARE_ROCK)).seed(seed).scale(40.0),
             L_ROCK_DARK => sp::ROCK_LIMESTONE.tint(ROCK_BED.map(|c| c * BARE_ROCK)).seed(seed ^ 0x56).scale(40.0),
@@ -442,6 +546,32 @@ pub fn generate(v: &Values, seed: u32) -> Output {
         .map(|(k, p)| Part::surfaced(p, paint(k / BANDS, seed ^ (0xa0 + (k / BANDS) as u32))))
         .collect();
     Output::Parts(parts)
+}
+
+/// The range registered with its styles: the photoreal drawing and the
+/// Gothic one (column 212), each from the same params.
+pub struct Styled(pub evani_procedural::FnAsset);
+
+impl evani_procedural::ProcAsset for Styled {
+    fn info(&self) -> &evani_procedural::AssetInfo {
+        self.0.info()
+    }
+
+    fn params(&self) -> &[evani_procedural::ParamSpec] {
+        self.0.params()
+    }
+
+    fn styles(&self) -> &[&'static str] {
+        &[evani_procedural::REALISM, GOTHIC]
+    }
+
+    fn generate(&self, v: &Values, seed: u64, style: &str) -> Output {
+        if style == GOTHIC {
+            evani_procedural::FnAsset { info: self.0.info, params: self.0.params, make: |v, s| generate_styled(v, s, GOTHIC) }.generate(v, seed, style)
+        } else {
+            self.0.generate(v, seed, style)
+        }
+    }
 }
 
 /// The short grass block's blades over the range between `min` and `max`
@@ -529,6 +659,39 @@ mod tests {
         // The upland in front, where a player stands under the range.
         let front = r.ground_at(6000.0, 5000.0);
         assert!(front > 120.0 && front < 700.0, "{front}");
+    }
+
+    /// The Gothic range (column 212): sharper peaks than the photoreal one,
+    /// still a line of peaks and passes with the massif's square open, inside
+    /// an object's 100 000 triangles at the High tier.
+    #[test]
+    fn the_gothic_range_fits_its_budget() {
+        let v = Values::defaults(&PARAMS);
+        let r = Range::new_styled(&v, 1, GOTHIC);
+        let o = generate_styled(&v, 1, GOTHIC);
+        assert!(o.is_valid());
+        let tris = o.triangles();
+        let top = r.top();
+        println!("gothic: {tris} triangles, top {top}");
+        assert!(tris < 100_000, "{tris} triangles");
+        assert!(top > 1000.0 && top < 2400.0, "{top}");
+        let crest: Vec<f32> = (-60..=60).map(|k| {
+            let x = k as f32 * 200.0;
+            (-1500..=1500).step_by(100).map(|d| r.ground_at(x, r.crest_z(x) + d as f32)).fold(0.0, f32::max)
+        }).collect();
+        let lowest_pass = crest[20..100].iter().copied().fold(f32::MAX, f32::min);
+        assert!(lowest_pass < top * 0.6, "passes {lowest_pass}");
+        let Output::Parts(ps) = o else { panic!("parts") };
+        for p in &ps {
+            for t in p.mesh.indices.as_chunks::<3>().0 {
+                let c = |k: usize| p.mesh.vertices[t[k] as usize];
+                let (cx, cz) = ((c(0)[0] + c(1)[0] + c(2)[0]) / 3.0, (c(0)[2] + c(1)[2] + c(2)[2]) / 3.0);
+                assert!(!r.in_massif(cx, cz), "a triangle in the massif's square at {cx} {cz}");
+            }
+        }
+        // The photoreal drawing is unchanged by the style.
+        assert_eq!(generate(&v, 1).triangles(), generate_styled(&v, 1, "").triangles());
+        assert!(!Range::new(&v, 1).gothic);
     }
 
     /// The drawn ground is what the grid's triangles draw.

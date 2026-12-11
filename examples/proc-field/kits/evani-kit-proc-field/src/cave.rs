@@ -1,3 +1,9 @@
+// evani-block slot: mountain 120
+// evani-block feature: cave
+// evani-block run: feature = "cave"
+// The caves' scene (feature `cave`, the Asset Studio caves session, column
+// 29): in the mountains scene's slot, as the hills'.
+
 //! The caves' live scene (feature `cave`, the Asset Studio caves session,
 //! column 29, 2026-11-08): the procedural library's limestone cave passage
 //! (`terrain-caves`) as a game shows it, from a player standing just inside

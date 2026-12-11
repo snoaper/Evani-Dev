@@ -1,3 +1,10 @@
+// evani-block slot: mountain 30
+// evani-block feature: scree
+// evani-block run: all(feature = "scree", not(any(feature = "hills", feature = "cave")))
+// The scree slopes' scene (feature `scree`, the Asset Studio scree slopes
+// session, column 27): in the mountains scene's slot (it turns `mountain`
+// on for its modules), its own camera, light and placements.
+
 //! The scree slopes' live scene (feature `scree`, the Asset Studio scree
 //! slopes session, column 27, 2026-11-08; Evani.commons column 95,
 //! 2026-11-25): the procedural library's scree slope (`rocks-scree-slopes`)
@@ -52,6 +59,7 @@ const APRON: f32 = 10.0;
 #[derive(Debug, Clone, Copy)]
 pub struct Scree {
     view: F32Param,
+    gothic: F32Param,
     stand_u: F32Param,
     stand_z: F32Param,
     heading: F32Param,
@@ -64,7 +72,7 @@ pub struct Scree {
     blocks_seed: F32Param,
     /// The view and stand the scene was last set up for, and the light
     /// (NaN: not yet).
-    set_for: [f32; 4],
+    set_for: [f32; 5],
     lit_for: [f32; 4],
     /// The player's eye, and the slope's angle up the player's heading
     /// (degrees).
@@ -102,6 +110,7 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
             .describe(what)
     };
     let view = kit.param_f32(p("view", 0.0, 0.0, 3.0, "0 the reference view (a standing player on the slope), 1 the stones at the player's feet, 2 low along the slope, 3 a plan from overhead (the layout)").step(1.0))?;
+    let gothic = kit.param_f32(p("gothic", 0.0, 0.0, 1.0, "1: draw the Gothic Hand-Drawn slate scree").step(1.0))?;
     let stand_u = kit.param_f32(p(
         "stand_u",
         75.5,
@@ -185,6 +194,7 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     )?;
     kit.resource(Scree {
         view,
+        gothic,
         stand_u,
         stand_z,
         heading,
@@ -195,7 +205,7 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
         ahead,
         radius,
         blocks_seed,
-        set_for: [f32::NAN; 4],
+        set_for: [f32::NAN; 5],
         lit_for: [f32::NAN; 4],
         eye: [0.0, 30.0, 40.0],
         rise: 0.0,
@@ -305,10 +315,11 @@ fn place_blocks(world: &mut World, seed: u32) {
 
 pub fn draw(world: &mut World) {
     let mut g = *world.res::<Scree>();
-    let (view, u, z, heading, pitch, sun_az, sun_el, exposure, ahead, radius, blocks) = {
+    let (view, gothic, u, z, heading, pitch, sun_az, sun_el, exposure, ahead, radius, blocks) = {
         let reg = world.res::<ParamRegistry>();
         (
             reg.f32(g.view).round().clamp(0.0, 3.0),
+            reg.f32(g.gothic),
             reg.f32(g.stand_u),
             reg.f32(g.stand_z),
             reg.f32(g.heading),
@@ -324,7 +335,8 @@ pub fn draw(world: &mut World) {
     // The camera's yaw: positive headings turn towards +z (the player's left).
     let yaw = UPHILL - heading;
     // The heading moves the library's wedge of stones too.
-    let key = [u, z, ahead + blocks * 100.0, radius + heading * 1000.0];
+    let key = [u, z, ahead + blocks * 100.0, radius + heading * 1000.0, gothic];
+    let gothic = gothic >= 0.5;
     let lit = [heading, sun_az, sun_el, exposure];
     if key != g.set_for || lit != g.lit_for {
         let mut reg = world.res_mut::<ParamRegistry>();
@@ -395,7 +407,7 @@ pub fn draw(world: &mut World) {
         set(
             &mut reg,
             "render.ambient",
-            ParamValue::Color([0.5, 0.55, 0.64]),
+            ParamValue::Color(if gothic { [0.24, 0.27, 0.33] } else { [0.5, 0.55, 0.64] }),
         );
         set(
             &mut reg,
@@ -435,12 +447,12 @@ pub fn draw(world: &mut World) {
         set(
             &mut reg,
             "render.clear_color",
-            ParamValue::Color([0.6, 0.8, 1.1]),
+            ParamValue::Color(if gothic { [0.09, 0.105, 0.13] } else { [0.6, 0.8, 1.1] }),
         );
         set(
             &mut reg,
             "kit.proc_field.scree_sky.on",
-            ParamValue::Bool(true),
+            ParamValue::Bool(!gothic),
         );
         // Hard shadows in the gaps: a small sun and a short, sharp shadow map.
         set(
@@ -486,9 +498,13 @@ pub fn draw(world: &mut World) {
     {
         // One straight slope, and its blocks over it.
         if let Some(mut s) = world.try_res_mut::<ProcScene>() {
+            s.style = if gothic { "WK16" } else { evani_procedural::REALISM }.to_owned();
             s.place(KEY, [0.0, 0.0, 0.0]);
         }
-        place_blocks(world, blocks as u32);
+        // The Gothic generator already places the linked slate at scree scale.
+        if !gothic {
+            place_blocks(world, blocks as u32);
+        }
     }
     let cam = match view as u32 {
         // The stones at the player's feet.

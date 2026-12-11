@@ -1,3 +1,9 @@
+// evani-block slot: mountain 80
+// evani-block feature: turf-photoreal
+// evani-block run: all(feature = "turf-photoreal", not(any(feature = "cave", feature = "flat", feature = "turf-gothic")))
+// Turf's scene in the photoreal style (feature `turf-photoreal`,
+// Evani.commons column 88): in the same slot, in place of the Voxel one.
+
 //! Turf's live scene in the photoreal style (feature `turf-photoreal`,
 //! Evani.commons column 88, 2026-11-25; the Voxel style's is `turf`): a mix,
 //! laid as an assembly of its finished parts by the library's `turf`

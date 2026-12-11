@@ -716,6 +716,116 @@ fn source_files_are_never_deleted_by_a_sweep_or_a_worktree_removal() {
     assert!(!w.exists());
 }
 
+/// A scene's generated fly-around page (`commons fly`: its `evani-fly.json`
+/// stamp) as `commons fly` writes it.
+fn fly_site(dir: &Path) {
+    write(&dir.join("index.html"), "<!doctype html><script type=\"module\" src=\"./app.js\"></script>\n");
+    write(&dir.join("app.js"), "export {}\n");
+    write(&dir.join("evani-loader.js"), "export {}\n");
+    write(&dir.join("snippets/x/inline0.js"), "export {}\n");
+    blob(&dir.join("app_bg.wasm"), 40);
+    write(&dir.join("evani-fly.json"), &json!({ "format": FLY_SITE_STAMP.1, "item": { "key": "terrain-rolling-hills" } }).to_string());
+}
+
+/// 2026-12-08: `tidy worktree` refused a scene job's copy because its temp
+/// folder held the generated fly pages (their page and scripts read as
+/// source), and a sweep never saw a temp folder named `<job>.tmp`. A fly
+/// page is build output; the engine's own test and tool folders and the
+/// job's own wrapper scripts in a temp folder are test junk; a `.tmp` temp
+/// folder beside a copy goes with it and a sweep lists one alone. Real
+/// source in the same temp folder is still kept, and a page folder without
+/// the stamp is still source.
+#[test]
+fn generated_fly_pages_and_a_jobs_test_junk_are_cleared_and_source_still_kept() {
+    if !git_ok() {
+        return;
+    }
+    let f = fx("fly-pages");
+    let w = f.wt("scene-fly");
+    let temp = f.side.join("scene-fly-tmp");
+    fly_site(&temp.join("hills-gothic"));
+    fly_site(&temp.join("rivers"));
+    write(&temp.join("hills-gothic.log"), "commons fly: ready\n");
+    blob(&temp.join("shots/hills.png"), 20);
+    // The engine's own test fixtures and a studio tool's folder.
+    write(&temp.join("evani-commons-test-merge-123/crates/lib/src/rocks.rs"), "// fixture\n");
+    write(&temp.join("evani-commons-test-merge-123/Cargo.toml"), "[workspace]\n");
+    write(&temp.join("visual-review-AbC123/spec.json"), "{}");
+    write(&temp.join("review-backup-x1/stub.mjs"), "export {}\n");
+    // The job's own wrapper scripts: they name this temp folder.
+    let tp = p(&temp).replace('\\', "/");
+    write(&temp.join("env.sh"), &format!("export TEMP={tp}\nexport TMP={tp}\n"));
+    write(&temp.join("run.sh"), &format!("#!/bin/bash\nsource {tp}/env.sh\n\"$@\"\n"));
+    let r = f.run(&["worktree", &p(&w), "--dry-run"], true);
+    assert_eq!(r.code, EXIT_OK, "{}", text(&r));
+    // A `.tmp` temp folder beside it is its own too, and is cleared with it.
+    let dot = f.side.join("scene-fly.tmp");
+    fly_site(&dot.join("flat"));
+    // A commons test's fixture round in its own folder there (the job's TEMP):
+    // test output, not a round's record.
+    write(&dot.join("evani-recipe-test-refuse-builtwith-48904/.evani/commons/rounds/r_test/stats.json"), "{}");
+    let r = f.run(&["worktree", &p(&w)], true);
+    assert_eq!(r.code, EXIT_OK, "{}", text(&r));
+    assert!(!w.exists() && !temp.exists() && !dot.exists(), "{}", text(&r));
+
+    // Real source in a temp folder still keeps it: a script that is not the
+    // job's own, a page folder without the stamp, a fixture-like name that
+    // is not the engine's.
+    for (name, file) in [("keep-a", "tool.mjs"), ("keep-b", "page/index.html"), ("keep-c", "my-test-1/lib.rs")] {
+        let w = f.wt(name);
+        let t = f.side.join(format!("{name}-tmp"));
+        fly_site(&t.join("site"));
+        write(&t.join(file), "// mine\n");
+        let r = f.run(&["worktree", &p(&w)], true);
+        assert_eq!(r.code, EXIT_REFUSED, "{name}: {}", text(&r));
+        assert!(text(&r).contains("never deleted") && t.join(file).exists(), "{}", text(&r));
+    }
+    // A round's record in a temp folder outside an engine test folder is
+    // never deleted, whatever flag is passed.
+    let w = f.wt("keep-e");
+    let t = f.side.join("keep-e-tmp");
+    fly_site(&t.join("site"));
+    write(&t.join("my-copy/.evani/commons/rounds/r_1/stats.json"), "{}");
+    let r = f.run(&["worktree", &p(&w), "--abandoned", "--force-recent"], true);
+    assert_eq!(r.code, EXIT_REFUSED, "{}", text(&r));
+    assert!(text(&r).contains("recorded round artefact") && t.join("my-copy/.evani/commons/rounds/r_1/stats.json").exists(), "{}", text(&r));
+    // A stamp that is not a fly site's does not make a folder build output.
+    let w = f.wt("keep-d");
+    let t = f.side.join("keep-d-tmp/site");
+    fly_site(&t);
+    write(&t.join("evani-fly.json"), "{\"format\":\"something-else\"}");
+    assert_eq!(f.run(&["worktree", &p(&w)], true).code, EXIT_REFUSED);
+
+    // A sweep lists a `<job>.tmp` whose copy is gone, and clears it.
+    let orphan = f.side.join("gone-job.tmp");
+    fly_site(&orphan.join("hills"));
+    write(&orphan.join("evani-library-test-ok-9/Cargo.toml"), "[package]\n");
+    write(&orphan.join("chk.sh"), &format!("source {}/env.sh\n", p(&orphan).replace('\\', "/")));
+    let dry = text(&f.run(&["sweep"], true));
+    assert!(dry.contains("gone-job.tmp"), "{dry}");
+    let r = f.run(&["sweep", "--apply"], true);
+    assert_eq!(r.code, EXIT_OK, "{}", text(&r));
+    assert!(!orphan.exists(), "{}", text(&r));
+}
+
+#[test]
+fn the_tool_temp_prefixes_are_the_ones_the_engine_writes() {
+    // Every studio script's prefix is one its own mkdtemp names (so the list
+    // never claims a folder nothing of ours makes).
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut studio = String::new();
+    for e in fs::read_dir(root.join("tools/studio")).into_iter().flatten().flatten() {
+        if e.path().extension().is_some_and(|x| x == "mjs") {
+            studio.push_str(&fs::read_to_string(e.path()).unwrap_or_default());
+        }
+    }
+    for pre in TOOL_TEMP_PREFIXES.iter().filter(|p| **p != "evani-") {
+        assert!(studio.contains(&format!("'{pre}'")) || studio.contains(&format!("\"{pre}\"")), "no studio script makes `{pre}` temp folders");
+    }
+    assert!(tool_temp_dir("evani-commons-test-merge-48904") && tool_temp_dir("visual-review-16zN4T") && !tool_temp_dir("evani-") && !tool_temp_dir("my-evani-x"));
+    assert!(temp_named("scene-fly-grass.tmp") && temp_named("x-tmp") && temp_named("tmp-x") && !temp_named("tmpl"));
+}
+
 #[test]
 fn a_worktree_elsewhere_is_managed_once_its_folder_is_a_listed_side_folder() {
     if !git_ok() {

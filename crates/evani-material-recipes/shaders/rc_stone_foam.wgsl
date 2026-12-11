@@ -8,6 +8,7 @@
 // It paints over the part's own uv: x metres across the plot, y metres back
 // from its front edge (the sheet's maker lays them so, one uv unit a metre).
 //   colours: A the water, B the foam
+//   number 4 selects the Gothic ink and silver foam paint.
 //   numbers: 0 the foam's roughness, 1 the fresh foam's depth (over 2: 1 is
 //            about 3 m), 2 the lace's width (over 2), 3 the reach (over 200 m)
 // What it draws: the foam lies along one winding line (the middle level of
@@ -142,7 +143,95 @@ fn rc_stone_fz(g: vec2f, p: vec2f, s: u32, lu: f32) -> f32 {
     return r * (2. - r) * h;
 }
 
+// A dome seen at a shallow angle, expressed in screen-facing strokes on the
+// sheet: a dark cap, a pale rim and a shorter reflected glint. The four
+// channels are interior, rim, reflection and the bubble's size.
+fn rc_foam_ink_bubble(p: vec2f, cell: f32, px: f32, seed: u32) -> vec4f {
+    let g = p / cell;
+    let id = vec2i(floor(g));
+    let h = rc_hash2(id, seed);
+    let size = rc_u01(rc_pcg(h));
+    let centre = .5 + rc_stone_f2(h) * .33;
+    let pt = (fract(g) - centre) * vec2f(1., 1.14);
+    let radius = .07 + .24 * size * size;
+    let edge = length(pt) / radius;
+    let aa = clamp(px / (cell * radius), .025, .24);
+    let dome = 1. - smoothstep(.96 - aa, .96 + aa, edge);
+    let rim = dome * smoothstep(.69 - aa, .86 + aa, edge);
+    let cap = pt / radius;
+    let light = length((cap - vec2f(-.26, -.4)) * vec2f(.71, 1.7));
+    let glint = dome * (1. - smoothstep(.14, .26 + aa, light)) * (.6 + .4 * size);
+    return vec4f(dome, rim * (.35 + .65 * smoothstep(-.4, .45, cap.x - cap.y)), glint, size);
+}
+
+fn rc_foam_ink(b: RecBlock, f: MatFrame, i: MatIn) -> MatOut {
+    let p = i.uv;
+    let seed = b.seed;
+    let px = max(f.uv_px, .001);
+    let depth = max(p.y, 0.);
+    let reach = max(200. * b.na.w, 1.);
+    let fresh = 2. * b.na.y;
+    let lace = 2. * b.na.z;
+
+    // Broad openings among the foam. Stretch along the swell, then pull the
+    // strands off their straight cell edges with two scales of drift.
+    let span = 1. + .115 * depth;
+    let flow = vec2f((p.x + .39 * depth) * .93 / span, 2.3 * log(span) / .115);
+    let drift = rc_stone_fw(flow * .64, seed + 71u) * .82
+              + rc_stone_fw(flow * 2.65 + 4., seed + 72u) * .29;
+    let cell = rc_voronoi2(flow + drift, seed + 73u, .94);
+    let grain = rc_vnoise2(flow * 8.5 + 2., seed + 74u);
+    let ribbon = rc_vnoise2(flow * 1.43 + 4.7, seed + 76u);
+    let tide = rc_vnoise2(flow * .35 + 17., seed + 77u);
+    let front = 1. - smoothstep(1.45 * fresh, 3.65 * fresh + .01, depth + .72 * (tide - .5));
+    let life = 1. - smoothstep(.5 * reach, reach, depth);
+    let seam = cell.z + .08 * (grain - .5);
+    let thin = lace * mix(.037, .145, ribbon) * smoothstep(.20, .58, tide + .28 * grain);
+    let width = front * mix(.19, .45, ribbon) + thin * life;
+    let edge_dist = width - seam;
+    let aa = clamp(px * 2.3 / span, .004, .16);
+    let presence = max(front, life * clamp(lace * 3., 0., 1.));
+    let body = smoothstep(-aa, aa, edge_dist) * presence;
+    let ink = smoothstep(-.031 - aa, -.011 + aa, edge_dist) * (1. - smoothstep(-.006 - aa, .014 + aa, edge_dist));
+    let lip = smoothstep(.002 - aa, .018 + aa, edge_dist) * (1. - smoothstep(.031 - aa, .069 + aa, edge_dist));
+    let pigment = mix(.38, .90, front) * (.79 + .21 * smoothstep(.32, .66, ribbon));
+
+    // Long strokes follow the water, with a second layer of short broken
+    // strokes. Fade the finest marks once they cover less than a pixel.
+    let wash = vec2f(p.x * .91 + .44 * depth, depth * 3.6 - .43 * p.x) / sqrt(span);
+    let brush = rc_fbm2(wash, seed + 81u, 3u);
+    let wash_line = vec2f(wash.x * 2.9, wash.y * 6.7 + 4. * brush);
+    let stroke = smoothstep(.46, .71, rc_vnoise2(wash_line, seed + 82u));
+    let wash_detail = 1. - smoothstep(.036, .17, px);
+    let water = b.col_a * vec3f(.64, .70, .83)
+              * (.62 + .60 * smoothstep(.21, .77, brush) + .13 * stroke * wash_detail);
+    let paper = b.col_b * vec3f(.95, .984, 1.08);
+    let fleck = rc_vnoise2(vec2f(p.x * 43. + depth * 17., depth * 86.), seed + 84u);
+    let powder = (1. - smoothstep(.003, .019, px)) * smoothstep(.52, .78, fleck);
+    let laid = paper * (pigment * (.66 + .14 * grain + .13 * powder) + .24 * lip);
+    var colour = mix(water * (1. - .35 * ink * presence), laid, body * mix(.58, .98, front));
+
+    // Large domes collect on the edges of the fresh raft. Smaller holes
+    // perforate the film, using independent spacing and filtered cut-outs.
+    if (depth < min(12., reach) && edge_dist > -.18 && presence > .02) {
+        let small = rc_foam_ink_bubble(p + vec2f(.031, .068), .067, px, seed + 86u);
+        let large = rc_foam_ink_bubble(p + vec2f(.163, .049), .31, px, seed + 87u);
+        let lace_holes = body * (1. - smoothstep(.007, .045, px))
+                       * (1. - .45 * smoothstep(.12, .48, edge_dist));
+        let small_cap = mix(water * .64, paper * .58, small.y) + paper * small.z * .52;
+        colour = mix(colour, small_cap, small.x * lace_holes * .88);
+        let pocket = (1. - smoothstep(.15, .41, edge_dist)) * smoothstep(-.15, .015, edge_dist);
+        let glass = mix(water * 1.27, paper * .59, large.y) + paper * large.z * .77;
+        colour = mix(colour, glass, large.x * smoothstep(.62, .84, large.w) * pocket * front);
+    }
+
+    return rc_out(i, colour, mix(.37, .82, body), 0.);
+}
+
 fn rc_stone_fm(b: RecBlock, f: MatFrame, i: MatIn, q: u32) -> MatOut {
+    if (b.nb.x > .5) {
+        return rc_foam_ink(b, f, i);
+    }
     let p = i.uv;
     let s = b.seed;
     let fresh = 2. * b.na.y;

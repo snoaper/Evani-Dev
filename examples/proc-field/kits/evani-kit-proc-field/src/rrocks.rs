@@ -1,3 +1,10 @@
+// evani-block slot: pebbles 30
+// evani-block feature: rrocks
+// evani-block run: all(feature = "rrocks", not(any(feature = "mrocks", feature = "jrocks")))
+// The rounded river rocks' scene (feature `rrocks`, the Asset Studio rounded
+// river rocks session, column 25; it turns on `pebbles` and with it the
+// floor pass).
+
 //! The rounded river rocks' live scene (feature `rrocks`, the Asset Studio
 //! rounded river rocks session, column 25, 2026-11-07): the procedural
 //! library's river rocks (`rocks-rounded-river-rocks`) in the engine's
@@ -18,6 +25,9 @@ use evani_core::params::{F32Param, ParamDef, ParamRegistry, ParamValue, Vec3Para
 use evani_core::plugin::{LookData, PluginContext, PluginError};
 use evani_procedural::ProcScene;
 use evani_render::{MeshId, MeshInstance, RenderWorld};
+use evani_procedural_lib::river_rocks;
+
+const GOTHIC_STUDIO: bool = cfg!(feature = "rrocks-gothic");
 
 #[derive(Debug, Clone, Copy)]
 pub struct RiverRocks {
@@ -44,16 +54,16 @@ pub struct RiverRocks {
 
 /// The floor's colour by default (drawn at twice it): a neutral studio grey.
 /// Round 2: cooler (round 1's review: the floor R-B 5.5 against 0.7).
-const FLOOR: [f32; 3] = [0.33, 0.336, 0.376];
+const FLOOR: [f32; 3] = if GOTHIC_STUDIO { [0.205, 0.216, 0.257] } else { [0.33, 0.336, 0.376] };
 
 /// The reference view: heading (degrees from +z towards +x), aim height
 /// (m), elevation (degrees), distance (m), vertical field of view
 /// (degrees) and the key light's heading off the camera's (degrees).
 const YAW: f32 = 0.0;
-const AIM: f32 = 0.16;
-const EL: f32 = 20.0;
-const DIST: f32 = 3.05;
-const FOV: f32 = 14.6;
+const AIM: f32 = if GOTHIC_STUDIO { 0.20 } else { 0.16 };
+const EL: f32 = if GOTHIC_STUDIO { 22.0 } else { 20.0 };
+const DIST: f32 = if GOTHIC_STUDIO { 2.67 } else { 3.05 };
+const FOV: f32 = if GOTHIC_STUDIO { 15.1 } else { 14.6 };
 const SUN: f32 = -62.0;
 /// Round 2 (round 1's review: soft, detached contact shadows with broad
 /// banded halos): no screen-space occlusion (its floor drew stepped rings
@@ -65,29 +75,29 @@ const AO: f32 = 0.0;
 const AO_R: f32 = 0.15;
 const GROUND: f32 = 0.12;
 /// The key light's size for the soft shadows (degrees).
-const SOFT: f32 = 8.0;
+const SOFT: f32 = if GOTHIC_STUDIO { 1.6 } else { 8.0 };
 /// Round 2: tight soft contact discs under each stone (the reference's dark
 /// line where every stone meets the floor), a row along its length, each a
 /// quarter wider than the stone so it fades out within a few centimetres of
 /// its edge (column 23's, 1.3 times wider and lighter, read as floating
 /// pads), sunk a little so they darken only the floor and the stone's lowest
 /// upward faces.
-const CONTACT: f32 = 0.9;
+const CONTACT: f32 = if GOTHIC_STUDIO { 0.0 } else { 0.9 };
 /// Round 3 (round 2's review: the stones look suspended over their
 /// shadows): the shadow test's normal offset is in metres, and at the
 /// engine's 6 cm the floor was tested 6 cm above itself, so each stone's
 /// shadow began a hand's width from its base (a lit gap under every stone in
 /// the low view). A small offset keeps the shadow at the contact.
-const NOFF: f32 = 0.008;
-const SBOX: f32 = 22.0;
+const NOFF: f32 = if GOTHIC_STUDIO { 0.004 } else { 0.008 };
+const SBOX: f32 = if GOTHIC_STUDIO { 12.0 } else { 22.0 };
 /// The key light's elevation (degrees) and how far its light wraps past
 /// the terminator. Round 3: 46 degrees and 0.7 lit the stones' downward
 /// faces, so each bottom edge read as a bright rim over its contact shadow
 /// (the review's "suspended"); a higher key wrapping less leaves each
 /// stone's lower front in its own shade down to the floor, as the
 /// reference's.
-const SUN_EL: f32 = 60.0;
-const WRAP: f32 = 0.3;
+const SUN_EL: f32 = if GOTHIC_STUDIO { 47.0 } else { 60.0 };
+const WRAP: f32 = if GOTHIC_STUDIO { 0.14 } else { 0.3 };
 const CONTACT_SINK: f32 = 0.08;
 const CONTACT_WIDE: f32 = 1.25;
 
@@ -96,7 +106,7 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
         ParamDef::f32("kit.proc_field.rrocks_view", 0.0)
             .range(0.0, 2.0)
             .step(1.0)
-            .describe("0 the river rocks' reference view, 1 a close-up of the big veined stone and the sandstone, 2 low along the ground"),
+            .describe("0 the river rocks' reference view, 1 a close-up of the back cobble, 2 low along the ground"),
     )?;
     let yaw = kit.param_f32(
         ParamDef::f32("kit.proc_field.rrocks_yaw", YAW)
@@ -253,13 +263,18 @@ pub fn draw(world: &mut World) {
         )
     };
     let cam = match view as u32 {
+        1 if GOTHIC_STUDIO => orbit(yaw + 9.0, 29.0, 1.45, [0.10, 0.25, -0.21], 25.0),
         1 => orbit(yaw + 12.0, 30.0, 1.5, [0.08, 0.13, -0.14], 18.0),
         2 => orbit(yaw + 6.0, 5.0, 2.8, [0.0, 0.08, 0.0], 16.0),
         _ => orbit(yaw, el, dist, [0.0, aim, 0.0], fov),
     };
     // Set up each time the view, or the light's heading, changes.
     let key = view * 1000.0 + sun + dist * 0.001 + ao * 7.1 + ao_r * 13.3 + ground * 17.7 + soft * 0.37 + noff * 91.0 + sbox * 0.011 + sun_el * 0.0031 + wrap * 23.9;
-    if key != g.set_for {
+    let outline_reset = GOTHIC_STUDIO && {
+        let reg = world.res::<ParamRegistry>();
+        !reg.id("fx.outline.enabled").and_then(|id| reg.value(id)).is_some_and(|v| matches!(v, ParamValue::Bool(true)))
+    };
+    if key != g.set_for || outline_reset {
         let mut reg = world.res_mut::<ParamRegistry>();
         let _ = evani_procedural::studio::apply(&mut reg);
         set(&mut reg, "aq.enabled", ParamValue::Bool(false));
@@ -365,6 +380,17 @@ pub fn draw(world: &mut World) {
             "kit.proc_field.facet_floor.far",
             ParamValue::F32(0.0),
         );
+        if GOTHIC_STUDIO {
+            set(&mut reg, "render.clear_color", ParamValue::Color([0.34, 0.35, 0.38]));
+            set(&mut reg, "look.stylizedpbr.env_spec", ParamValue::F32(0.03));
+            set(&mut reg, "look.stylizedpbr.spec", ParamValue::F32(0.08));
+            set(&mut reg, "fx.outline.enabled", ParamValue::Bool(true));
+            set(&mut reg, "fx.outline.thickness", ParamValue::F32(1.7));
+            set(&mut reg, "fx.outline.strength", ParamValue::F32(0.88));
+            set(&mut reg, "fx.outline.crease", ParamValue::F32(0.16));
+            set(&mut reg, "fx.outline.depth_sensitivity", ParamValue::F32(9.0));
+            set(&mut reg, "fx.outline.color", ParamValue::Color([0.009, 0.012, 0.019]));
+        }
         drop(reg);
         if g.set_for.is_nan()
             && let Some(mut s) = world.try_res_mut::<ProcScene>()
@@ -377,6 +403,9 @@ pub fn draw(world: &mut World) {
     if let Some(mut s) = world.try_res_mut::<ProcScene>()
         && s.placements.is_empty()
     {
+        if GOTHIC_STUDIO {
+            s.style = river_rocks::GOTHIC.to_owned();
+        }
         s.place("rocks-rounded-river-rocks", [0.0, 0.0, 0.0]);
     }
     let (rgb, contact) = {
@@ -393,7 +422,7 @@ pub fn draw(world: &mut World) {
     rw.draw_mesh(f);
     if contact > 0.0 {
         rw.blob_strength = contact;
-        for (c, half_l, half_w, yaw) in evani_procedural_lib::river_rocks::footprints(0.4) {
+        for (c, half_l, half_w, yaw) in river_rocks::footprints(0.4) {
             let ax = [yaw.cos(), -yaw.sin()];
             let n = ((half_l / half_w).round() as i32).max(1);
             for i in 0..=n {

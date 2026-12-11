@@ -29,7 +29,7 @@ use evani_render::{MeshId, MeshInstance, RenderWorld};
 /// to draw).
 const CLOUDS: &str = "sky-volumetric-looking-clouds";
 /// How many heaps the scene can lay (the library's layout fills the first).
-const HEAPS: usize = 4;
+const HEAPS: usize = skydome::GOTHIC_HEAPS.len();
 
 #[derive(Debug, Clone, Copy)]
 pub struct GSkyDome {
@@ -83,7 +83,7 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
         ParamDef::f32("kit.proc_field.gskydome_view", 0.0)
             .range(0.0, 2.0)
             .step(1.0)
-            .describe("0 the Gothic sky dome's reference view (a player's eye, the horizon low), 1 high overhead, 2 towards the sun's side"),
+            .describe("0 the Gothic sky dome's reference view (a player's eye, the horizon low), 1 high overhead (the zenith in view), 2 towards the sun's side"),
     )?;
     let pitch = kit.param_f32(ParamDef::f32("kit.proc_field.gskydome_pitch", PITCH).range(0.0, 89.0).unit("deg").describe("The reference view's tilt up (degrees; 24.6 puts the skyline at 90.6 percent of the frame's height)"))?;
     let fov = kit.param_f32(ParamDef::f32("kit.proc_field.gskydome_fov_y", FOV_Y).range(20.0, 120.0).unit("deg").describe("The vertical field of view (58.7: 90 degrees across at 16:9)"))?;
@@ -187,6 +187,11 @@ pub fn draw(world: &mut World) {
             // How much of the sky round the heaps holds its smaller ones
             // (the dome's laying of the block).
             set(&mut reg, "procedural.sky.volumetric_looking_clouds.field", ParamValue::F32(skydome::GOTHIC_FIELD));
+            // The field's reach, the far air and the curls (the link's
+            // params on the block's pass).
+            for (name, v) in skydome::GOTHIC_LAYING {
+                set(&mut reg, name, ParamValue::F32(v));
+            }
         }
         drop(reg);
         g.set_for = now;

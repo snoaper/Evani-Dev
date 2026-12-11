@@ -176,6 +176,11 @@ pub fn cmd_commons(root: &Path, args: &[String]) -> Result<(), String> {
             let (o, text) = crate::commons_fold::run_ids(root, rest);
             std::process::exit(crate::commons_outcome::finish(&o, has(rest, "--json"), &text))
         }
+        // A re-recorded block's old and new ids, proved one code (docs/EVANI_COMMONS.md "Recorded from: the code proof"): read only.
+        Some("recorded-from") => {
+            let (o, text) = crate::commons_recorded::run(root, rest);
+            std::process::exit(crate::commons_outcome::finish(&o, has(rest, "--json"), &text))
+        }
         // The local index (docs/EVANI_COMMONS.md "One answer"): read only.
         Some("status") => {
             let o = crate::commons_outcome::status(root);
@@ -191,6 +196,12 @@ pub fn cmd_commons(root: &Path, args: &[String]) -> Result<(), String> {
         Some("load-plan") => crate::commons_load::cmd(root, rest),
         Some("load") => crate::commons_load::cmd_load(root, rest),
         Some("load-scan") => crate::commons_load::cmd_scan(root, rest),
+        // A scene's fly-around web build from its load plan (docs/SCENES.md "Free-fly").
+        Some("fly") => {
+            // `--all-live`: every live scene's site and index.json (docs/SCENES.md "Every live scene's fly site").
+            let (o, text) = if has(rest, "--all-live") { crate::commons_fly_live::run(root, rest) } else { crate::commons_fly::run(root, rest) };
+            std::process::exit(crate::commons_outcome::finish(&o, has(rest, "--json"), &text))
+        }
         // Community scenes (docs/SCENES.md "Community scenes"): the owner's own scene, composed into a free-fly build.
         Some("scene") => crate::commons_scene::cmd(root, rest),
         Some("locked-ref") => {
@@ -204,14 +215,15 @@ pub fn cmd_commons(root: &Path, args: &[String]) -> Result<(), String> {
             Ok(())
         }
         _ => Err(format!(
-            "usage:\n{}\n  cargo xtask {}\n  cargo xtask {}   (one name per block: a material's short library id is an alias of its long catalogue id)\n  cargo xtask {}   (this PC's copy kept as the block's local version when live can't be taken over it; never packed or sent)\n  cargo xtask {}   (this PC's own copy of a block's own files, recorded with no round and no approved version; never packed or sent)\n{}\n{}",
+            "usage:\n{}\n  cargo xtask {}\n  cargo xtask {}   (one name per block: a material's short library id is an alias of its long catalogue id)\n  cargo xtask {}   (this PC's copy kept as the block's local version when live can't be taken over it; never packed or sent)\n  cargo xtask {}   (this PC's own copy of a block's own files, recorded with no round and no approved version; never packed or sent)\n{}\n{}\n{}",
             usage(),
             crate::commons_recipe::USAGE,
             crate::commons_fold::MIGRATE_USAGE,
             crate::commons_keep::USAGE,
             crate::commons_own::USAGE,
             crate::commons_registry_cli::usage(),
-            crate::commons_scene::usage()
+            crate::commons_scene::usage(),
+            crate::commons_recorded::USAGE
         )),
     }
 }
@@ -392,7 +404,12 @@ pub fn cargo_toml_problem(path: &str, base: Option<&[u8]>, after: Option<&[u8]>)
         (Some(_), Some(_)) => Some(format!(
             "`{path}`: a package may change only the [features] table of a Cargo.toml"
         )),
-        _ => Some(format!("`{path}`: not a readable Cargo.toml")),
+        // Which side: a base the main branch broke (a union merge that lost a
+        // line) is mended by merging the fixed main branch in, not in the round.
+        (None, _) => Some(format!(
+            "`{path}`: the base copy (the main-branch copy the change was built on) is not a readable Cargo.toml: merge the main branch in again once it parses there"
+        )),
+        _ => Some(format!("`{path}`: the changed copy is not a readable Cargo.toml")),
     }
 }
 
@@ -1747,7 +1764,7 @@ pub fn fetch_locked(root: &Path, asset: &str, style: &str, locked: &str, site: &
 }
 
 /// `curl` (Windows ships one in System32).
-fn curl_exe() -> PathBuf {
+pub fn curl_exe() -> PathBuf {
     if cfg!(windows) {
         let sys = std::env::var_os("SystemRoot").map_or_else(|| PathBuf::from("C:\\Windows"), PathBuf::from);
         let c = sys.join("System32").join("curl.exe");

@@ -1,3 +1,9 @@
+// evani-block slot: pebbles 100
+// evani-block feature: barkpine
+// evani-block run: all(feature = "barkpine", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine")))
+// The pine bark's scene (feature `barkpine`, Evani.commons column 96; it
+// turns on `pebbles` and with it the floor pass).
+
 //! The pine bark's live scene (feature `barkpine`, Evani.commons column 96,
 //! 2026-11-24): the procedural library's slab of pine bark
 //! (`evani_procedural_lib::pine_bark::piece`, the catalogue's `bark.pine` as
@@ -88,6 +94,8 @@ const EXPOSURE: f32 = 0.32;
 const WRAP: f32 = 0.35;
 const CONTACT: f32 = 0.35;
 
+const GOTHIC: bool = cfg!(feature = "barkpineg");
+
 pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     let f = |name: &str, v: f32, lo: f32, hi: f32, what: &str| {
         ParamDef::f32(name, v).range(lo, hi).describe(what)
@@ -97,7 +105,7 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     )?;
     let yaw = kit.param_f32(f(
         "kit.proc_field.barkpine_yaw",
-        YAW,
+        if GOTHIC { 28.0 } else { YAW },
         -180.0,
         180.0,
         "The camera's heading round the slab (degrees from +z towards +x)",
@@ -111,56 +119,56 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     ))?;
     let aim = kit.param_f32(f(
         "kit.proc_field.barkpine_aim",
-        AIM,
+        if GOTHIC { 0.56 } else { AIM },
         -0.2,
-        0.5,
+        if GOTHIC { 1.2 } else { 0.5 },
         "The reference view's aim: the height the camera looks at (m)",
     ))?;
     let aim_x = kit.param_f32(f(
         "kit.proc_field.barkpine_aim_x",
-        AIM_X,
+        if GOTHIC { 0.13 } else { AIM_X },
         -0.5,
         0.5,
         "The reference view's aim along the slab (m)",
     ))?;
     let el = kit.param_f32(f(
         "kit.proc_field.barkpine_el",
-        EL,
+        if GOTHIC { 8.0 } else { EL },
         0.0,
         85.0,
         "The reference view's elevation (degrees above the floor)",
     ))?;
     let dist = kit.param_f32(f(
         "kit.proc_field.barkpine_dist",
-        DIST,
+        if GOTHIC { 2.67 } else { DIST },
         0.3,
         12.0,
         "The reference view's distance from its aim (m)",
     ))?;
     let fov = kit.param_f32(f(
         "kit.proc_field.barkpine_fov",
-        FOV,
+        if GOTHIC { 26.0 } else { FOV },
         4.0,
         60.0,
         "The reference view's vertical field of view (degrees)",
     ))?;
     let sun = kit.param_f32(f(
         "kit.proc_field.barkpine_sun",
-        SUN,
+        if GOTHIC { -40.0 } else { SUN },
         -180.0,
         180.0,
         "The key light's heading off the camera's (degrees; negative from the left)",
     ))?;
     let sun_el = kit.param_f32(f(
         "kit.proc_field.barkpine_sun_el",
-        SUN_EL,
+        if GOTHIC { 73.0 } else { SUN_EL },
         10.0,
         85.0,
         "The key light's elevation (degrees)",
     ))?;
     let soft = kit.param_f32(f(
         "kit.proc_field.barkpine_soft",
-        SOFT,
+        if GOTHIC { 18.0 } else { SOFT },
         1.0,
         20.0,
         "The key light's size: how soft the slab's shadow is (degrees)",
@@ -174,7 +182,7 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     ))?;
     let fill = kit.param_f32(f(
         "kit.proc_field.barkpine_fill",
-        FILL,
+        if GOTHIC { 0.66 } else { FILL },
         0.0,
         2.0,
         "The studio's even fill light",
@@ -188,7 +196,7 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     ))?;
     let wrap = kit.param_f32(f(
         "kit.proc_field.barkpine_wrap",
-        WRAP,
+        if GOTHIC { 0.23 } else { WRAP },
         0.0,
         1.0,
         "How far the key light wraps round into the shade (the look's wrap)",
@@ -203,7 +211,11 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     let seed = kit.param_f32(
         f(
             "kit.proc_field.barkpine_seed",
-            pine_bark::SEED as f32,
+            if GOTHIC {
+                pine_bark::gothic::SEED as f32
+            } else {
+                pine_bark::SEED as f32
+            },
             0.0,
             9999.0,
             "The slab's seed",
@@ -211,12 +223,18 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
         .step(1.0),
     )?;
     let floor = kit.param_vec3(
-        ParamDef::color("kit.proc_field.barkpine_floor", FLOOR)
-            .describe("The studio floor's colour under the slab"),
+        ParamDef::color(
+            "kit.proc_field.barkpine_floor",
+            if GOTHIC { [0.265, 0.282, 0.325] } else { FLOOR },
+        )
+        .describe("The studio floor's colour under the slab"),
     )?;
     let backdrop = kit.param_vec3(
-        ParamDef::color("kit.proc_field.barkpine_backdrop", BACKDROP)
-            .describe("The studio backdrop's colour behind the floor"),
+        ParamDef::color(
+            "kit.proc_field.barkpine_backdrop",
+            if GOTHIC { [0.598, 0.612, 0.685] } else { BACKDROP },
+        )
+        .describe("The studio backdrop's colour behind the floor"),
     )?;
     kit.resource(BarkPine {
         view,
@@ -278,7 +296,11 @@ fn orbit(yaw: f32, el: f32, dist: f32, target: [f32; 3], fov: f32) -> CameraPose
 fn model(world: &mut World, seed: f32) -> Option<ModelId> {
     let mut g = *world.res::<BarkPine>();
     if g.model.is_none() || g.built_for != seed {
-        let parts = pine_bark::piece(seed as u32, 1.0);
+        let parts = if GOTHIC {
+            pine_bark::gothic::piece(seed as u32)
+        } else {
+            pine_bark::piece(seed as u32, 1.0)
+        };
         let mut touch: Vec<[f32; 2]> = parts
             .iter()
             .flat_map(|p| p.mesh.vertices.iter())
@@ -349,6 +371,8 @@ pub fn draw(world: &mut World) {
         )
     };
     let cam = match view as u32 {
+        1 if GOTHIC => orbit(yaw + 15.0, 14.0, 0.94, [0.19, 0.64, 0.05], 32.0),
+        2 if GOTHIC => orbit(yaw + 37.0, 15.0, 1.4, [0.23, 0.59, 0.0], 35.0),
         1 => orbit(yaw + 10.0, 38.0, 0.6, [-0.08, 0.14, 0.02], 16.0),
         2 => orbit(yaw - 10.0, 6.0, 1.3, [0.1, 0.06, 0.0], 18.0),
         _ => orbit(yaw, el, dist, [aim_x, aim, 0.0], fov),
@@ -380,7 +404,11 @@ pub fn draw(world: &mut World) {
         set(
             &mut reg,
             "render.light.color",
-            ParamValue::Color([1.0, 0.98, 0.95]),
+            ParamValue::Color(if GOTHIC {
+                [0.98, 0.99, 1.0]
+            } else {
+                [1.0, 0.98, 0.95]
+            }),
         );
         set(&mut reg, "render.light.intensity", ParamValue::F32(light));
         set(

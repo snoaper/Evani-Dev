@@ -8,6 +8,7 @@ license.workspace = true
 publish.workspace = true
 
 [features]
+clearpool = ["pebbles", "evani-procedural-lib/material-water-clear-pool"]
 default = []
 # Places the assets (the app's `procedural` feature).
 procedural = ["dep:evani-procedural"]
@@ -23,7 +24,12 @@ commons = ["procedural", "evani-procedural/surface", "evani-procedural/behaviour
 # mouse and touch. Evani.App's scene builder only: no game lists it.
 # The library's composition is on with it (the render app's `community` turns
 # it on anyway): a scene's composites are assembled from their blocks.
-community = ["commons", "evani-procedural-lib/compose", "evani-core/touch", "evani-core/touch-look", "evani-core/pointer-lock"]
+community = ["fly", "evani-procedural-lib/compose"]
+# Free-fly for every scene the field shows (src/scenefly.rs; docs/SCENES.md
+# "Free-fly"): the engine's free-fly camera (evani-core `fly`) owns the view
+# with no character, framed on the scene's bounds, unless a studio camera is
+# asked for. The server's check never turns it on.
+fly = ["commons", "evani-core/fly", "evani-core/touch", "evani-core/touch-look"]
 # The realism parity scene (src/wall.rs; the app's `wall` feature): the
 # library's concrete in the engine's realism studio. The gating proof never
 # turns it on.
@@ -75,6 +81,8 @@ fogstage = [
 # library's pebbles lit and framed as their reference, the faceted ball
 # scene's floor pass under them. Dev only.
 pebbles = ["facet"]
+waterfallsheet = ["pebbles", "dep:evani-procedural-lib", "evani-procedural-lib/material-waterfall-sheet"]
+gsplash = ["pebbles", "evani-procedural-lib/effects-water-splashes"]
 # The medium rocks' scene (src/mrocks.rs; the app's `mrocks` feature): the
 # library's medium rocks lit and framed as their reference, in the pebbles'
 # place (it turns `pebbles` on for its floor pass and scene slot). Dev only.
@@ -89,6 +97,7 @@ jrocks = ["pebbles"]
 # reference, in the pebbles' place (it turns `pebbles` on for its floor
 # pass and scene slot). Dev only.
 rrocks = ["pebbles", "dep:evani-procedural-lib", "evani-procedural-lib/rocks-rounded-river-rocks"]
+rrocks-gothic = ["rrocks"]
 # The rock pile's scene (src/rpiles.rs; the app's `rpiles` feature): the
 # library's rock pile lit and framed as its reference, in the pebbles'
 # place (it turns `pebbles` on for its floor pass and scene slot). Dev only.
@@ -108,11 +117,15 @@ scar = [
     "dep:evani-procedural-lib",
     "evani-procedural-lib/mix-stony-scar",
 ]
+scarg = ["pebbles", "dep:evani-procedural-lib", "evani-procedural-lib/mix-stony-scar"]
 snowpowder = [
     "pebbles",
     "dep:evani-procedural-lib",
     "evani-procedural-lib/material-snow-fresh-powder",
 ]
+# The Gothic fresh powder's scene (src/snowpowder.rs; the app's
+# `snowpowderg` feature, column 232). Dev only.
+snowpowderg = ["snowpowder"]
 # The shrubs' scene (src/shrubs.rs; the app's `shrubs` feature): the
 # library's shrub group lit and framed as its reference, in the pebbles'
 # place (it turns `pebbles` on for its floor pass and scene slot). Dev only.
@@ -125,6 +138,7 @@ barkpine = [
     "dep:evani-procedural-lib",
     "evani-procedural-lib/material-bark-pine",
 ]
+barkpineg = ["barkpine"]
 # The moss patch's scene (src/moss.rs; the app's `moss` feature): the
 # library's moss patch lit and framed as its reference, in the pebbles'
 # place (it turns `pebbles` on for its floor pass and scene slot). Dev only.
@@ -133,15 +147,17 @@ moss = ["pebbles"]
 # library's wave foam from a standing player's eye, as its reference, in the
 # pebbles' scene slot (its modules), the floor pass off. Dev only.
 foam = ["pebbles", "dep:evani-procedural-lib", "evani-procedural-lib/water-wave-foam"]
+foam-gothic = ["foam"]
 # The hedgerow's scene (src/hedgerow.rs; the app's `hedgerow` feature): the
 # library's hedgerow lit and framed as its reference, in the pebbles' place
 # (it turns `pebbles` on for its floor pass and scene slot). Dev only.
 hedgerow = ["pebbles"]
+hedgerow-gothic = ["hedgerow"]
 # The concrete road's scene (src/croad.rs; the app's `croad` feature): the
 # library's concrete road from a standing player's eye, as its Gothic
 # Hand-Drawn reference, in the pebbles' scene slot (its modules), the floor
 # pass off. Dev only.
-croad = ["pebbles", "dep:evani-procedural-lib", "evani-procedural-lib/roads-concrete-roads"]
+croad = ["mountain", "evani-procedural-lib/compose", "evani-procedural-lib/roads-concrete-roads", "evani-procedural-lib/material-concrete-smooth", "evani-procedural-lib/roads-road-kerbs", "evani-procedural-lib/city-drainage-grates", "evani-procedural-lib/material-puddle", "evani-procedural-lib/material-leaf-litter-autumn", "evani-procedural-lib/vegetation-long-grass", "evani-procedural-lib/vegetation-wildflowers", "evani-procedural-lib/vegetation-bushes", "evani-procedural-lib/vegetation-vines", "evani-procedural-lib/rocks-large-boulders", "evani-procedural-lib/trees-oak-trees", "evani-procedural-lib/material-bark-oak", "evani-procedural-lib/material-leaves-oak", "evani-procedural-lib/trees-cypress-trees", "evani-procedural-lib/architecture-ruined-arches", "evani-procedural-lib/architecture-columns", "evani-procedural-lib/architecture-wayside-shrines", "evani-procedural-lib/architecture-walls", "evani-procedural-lib/buildings-castles", "evani-procedural-lib/roads-bridges", "evani-procedural-lib/water-waterfalls", "evani-procedural-lib/material-waterfall-sheet", "evani-procedural-lib/material-water-clear-pool", "evani-procedural-lib/terrain-rolling-hills", "evani-procedural-lib/vegetation-short-grass", "evani-procedural-lib/material-soil-dark-loam", "evani-procedural-lib/rocks-medium-rocks", "evani-procedural-lib/trees-hedgerows", "evani-procedural-lib/sky-dynamic-sky-dome", "evani-procedural-lib/sky-distance-fog", "evani-procedural-lib/terrain-cliffs", "evani-procedural-lib/rocks-rock-walls", "evani-procedural-lib/material-limestone", "evani-procedural-lib/vegetation-moss-patches", "evani-procedural-lib/rocks-scree-slopes", "evani-procedural-lib/sky-volumetric-looking-clouds", "evani-procedural-lib/sky-ground-mist", "evani-procedural-lib/sky-cloud-layers", "evani-procedural-lib/sky-rain"]
 # The pine needles' scene (src/needlepine.rs; the app's `needlepine`
 # feature): the library's cut pine twig lit and framed as its reference, in
 # the pebbles' place (it turns `pebbles` on for its floor pass and scene
@@ -151,11 +167,22 @@ needlepine = [
     "dep:evani-procedural-lib",
     "evani-procedural-lib/material-needles-pine",
 ]
+needlepine-gothic = ["needlepine"]
 # The oak bark's scene (src/barkoak.rs; the app's `barkoak` feature): the
 # library's chunk of oak bark lit and framed as its reference, in the
 # pebbles' place (it turns `pebbles` on for its floor pass and scene slot).
 # Dev only.
 barkoak = [
+    "pebbles",
+    "dep:evani-procedural-lib",
+    "evani-procedural-lib/material-bark-oak",
+]
+# The Gothic oak bark's scene (src/barkoakg.rs; the app's `barkoakg`
+# feature, Evani.commons column 206, Gothic Hand-Drawn): the library's
+# trunk section clad in oak bark lit and framed as its reference, in the
+# pebbles' place (it turns `pebbles` on for its floor pass and scene slot).
+# Dev only.
+barkoakg = [
     "pebbles",
     "dep:evani-procedural-lib",
     "evani-procedural-lib/material-bark-oak",
@@ -192,6 +219,16 @@ epoles = [
     "dep:evani-procedural-lib",
     "evani-procedural-lib/city-electricity-poles",
 ]
+# The overhead line wires' scene (src/ohwires.rs; the app's `ohwires`
+# feature, Evani.commons column 165, Gothic Hand-Drawn): the library's span
+# of tram wires between two Gothic pillars lit and framed as its reference,
+# in the pebbles' place (it turns `pebbles` on for its floor pass and scene
+# slot). Dev only.
+ohwires = [
+    "pebbles",
+    "dep:evani-procedural-lib",
+    "evani-procedural-lib/city-overhead-line-wires",
+]
 # The bicycle's scene (src/bicycle.rs; the app's `bicycle` feature,
 # Evani.commons column 163, Gothic Hand-Drawn): the library's Gothic
 # bicycle lit and framed as its reference, in the pebbles' place (it turns
@@ -200,6 +237,24 @@ bicycle = [
     "pebbles",
     "dep:evani-procedural-lib",
     "evani-procedural-lib/vehicles-bicycles",
+]
+# The Gothic wayside shrine's scene (src/gshrine.rs; the app's `gshrine`
+# feature, Evani.commons column 198, Gothic Hand-Drawn): the library's Gothic
+# shrine lit and framed as its reference, in the pebbles' place (it turns
+# `pebbles` on for its floor pass and scene slot). Dev only.
+gshrine = [
+    "pebbles",
+    "dep:evani-procedural-lib",
+    "evani-procedural-lib/architecture-wayside-shrines",
+]
+# The ruined arches' scene (src/garches.rs; the app's `garches` feature,
+# Evani.commons column 196, Gothic Hand-Drawn): the library's ruined Gothic
+# arch lit and framed as its reference, in the pebbles' place (it turns
+# `pebbles` on for its floor pass and scene slot). Dev only.
+garches = [
+    "pebbles",
+    "dep:evani-procedural-lib",
+    "evani-procedural-lib/architecture-ruined-arches",
 ]
 # The Gothic columns' scene (src/gcolumns.rs; the app's `gcolumns` feature,
 # Evani.commons column 197, Gothic Hand-Drawn): the library's row of Gothic
@@ -210,6 +265,11 @@ gcolumns = [
     "dep:evani-procedural-lib",
     "evani-procedural-lib/architecture-columns",
 ]
+# The tree grate's scene (src/tgrate.rs; the app's `tgrate` feature,
+# Evani.commons column 168, Gothic Hand-Drawn): the library's tree grate lit
+# and framed as its reference, in the pebbles' scene slot (its modules), the
+# floor pass off. Dev only.
+tgrate = ["pebbles", "dep:evani-procedural-lib", "evani-procedural-lib/city-tree-grates"]
 # The Gothic wall's scene (src/gwall.rs; the app's `gwall` feature,
 # Evani.commons column 175, Gothic Hand-Drawn): the library's run of Gothic
 # wall lit and framed as its reference, in the pebbles' place (it turns
@@ -218,6 +278,48 @@ gwall = [
     "pebbles",
     "dep:evani-procedural-lib",
     "evani-procedural-lib/architecture-walls",
+]
+# The Gothic bridge's scene (src/gbridge.rs; the app's `gbridge` feature,
+# Evani.commons column 200, Gothic Hand-Drawn): the library's stone road
+# bridge lit and framed as its reference, in the pebbles' place (it turns
+# `pebbles` on for its floor pass and scene slot). Dev only.
+gbridge = [
+    "pebbles",
+    "dep:evani-procedural-lib",
+    "evani-procedural-lib/roads-bridges",
+]
+# The Gothic cobblestone roads' scene (src/gcobble.rs; the app's `gcobble`
+# feature, Evani.commons column 157, Gothic Hand-Drawn): the library's
+# cobbled road from a walker's eye as its reference, with its two blocks (the
+# cobblestones' paint, the packed dirt's grit) compiled in, in the pebbles'
+# place (it turns `pebbles` on for its modules and scene slot). Dev only.
+gcobble = ["pebbles", "dep:evani-procedural-lib", "evani-procedural-lib/roads-cobblestone-roads", "evani-procedural-lib/material-cobblestones", "evani-procedural-lib/material-packed-dirt"]
+# The Gothic dirt roads' scene (src/gdirt.rs; the app's `gdirt` feature,
+# Evani.commons column 209, Gothic Hand-Drawn): the library's dirt road from
+# a walker's eye as its reference, with its two blocks (the rutted dirt
+# road's paint, the small stones) compiled in, in the pebbles' place (it
+# turns `pebbles` on for its modules and scene slot). Dev only.
+gdirt = ["pebbles", "dep:evani-procedural-lib", "evani-procedural-lib/roads-dirt-roads", "evani-procedural-lib/material-dirt-road-with-ruts", "evani-procedural-lib/rocks-small-stones"]
+# The Gothic pavements' scene (src/gpave.rs; the app's `gpave` feature,
+# Evani.commons column 158, Gothic Hand-Drawn): the library's pavement from
+# a walker's eye as its reference, with its two blocks (the flagstone
+# paving's paint, the road kerbs' low kerb) compiled in, in the pebbles'
+# place (it turns `pebbles` on for its modules and scene slot). Dev only.
+gpave = [
+    "pebbles",
+    "dep:evani-procedural-lib",
+    "evani-procedural-lib/roads-pavements",
+    "evani-procedural-lib/roads-road-kerbs",
+    "evani-procedural-lib/material-flagstone-paving",
+]
+# The Gothic road kerbs' scene (src/gkerb.rs; the app's `gkerb` feature,
+# Evani.commons column 181, Gothic Hand-Drawn): the library's set of Gothic
+# kerbs lit and framed as its reference, in the pebbles' place (it turns
+# `pebbles` on for its floor pass and scene slot). Dev only.
+gkerb = [
+    "pebbles",
+    "dep:evani-procedural-lib",
+    "evani-procedural-lib/roads-road-kerbs",
 ]
 # The Gothic castle's scene (src/gcastle.rs; the app's `gcastle` feature,
 # Evani.commons column 199, Gothic Hand-Drawn): the library's Gothic castle
@@ -237,6 +339,26 @@ gboulders = [
     "dep:evani-procedural-lib",
     "evani-procedural-lib/rocks-large-boulders",
 ]
+glimestone = ["pebbles", "evani-procedural-lib/material-limestone"]
+grockwall = ["pebbles", "evani-procedural-lib/rocks-rock-walls", "evani-procedural-lib/vegetation-moss-patches", "evani-procedural-lib/compose"]
+# The Gothic cliffs built from their blocks (src/gcliffs.rs; the app's `gcliffs` feature, Evani.commons column 203). Dev only.
+gcliffs = ["mountain", "evani-procedural-lib/compose", "evani-procedural-lib/terrain-cliffs", "evani-procedural-lib/rocks-rock-walls", "evani-procedural-lib/material-limestone", "evani-procedural-lib/material-soil-dark-loam", "evani-procedural-lib/rocks-scree-slopes", "evani-procedural-lib/rocks-medium-rocks", "evani-procedural-lib/rocks-large-boulders", "evani-procedural-lib/vegetation-short-grass", "evani-procedural-lib/sky-dynamic-sky-dome", "evani-procedural-lib/sky-distance-fog"]
+# The Gothic waterfalls' scene (src/gwaterfalls.rs; Evani.commons column 201). Dev only.
+gwaterfalls = ["mountain", "evani-procedural-lib/compose", "evani-procedural-lib/water-waterfalls", "evani-procedural-lib/rocks-rock-walls", "evani-procedural-lib/material-limestone", "evani-procedural-lib/material-waterfall-sheet", "evani-procedural-lib/material-water-clear-pool", "evani-procedural-lib/effects-water-splashes", "evani-procedural-lib/water-wave-foam", "evani-procedural-lib/rocks-rounded-river-rocks", "evani-procedural-lib/rocks-large-boulders", "evani-procedural-lib/vegetation-moss-patches", "evani-procedural-lib/vegetation-ferns", "evani-procedural-lib/vegetation-shrubs", "evani-procedural-lib/trees-birch-trees", "evani-procedural-lib/trees-pine-trees", "evani-procedural-lib/terrain-mountains", "evani-procedural-lib/sky-volumetric-looking-clouds", "evani-procedural-lib/sky-dynamic-sky-dome", "evani-procedural-lib/sky-distance-fog"]
+# The Gothic tram tracks built from their blocks (Evani.commons column 153): dev only.
+gtram = ["mountain", "evani-procedural-lib/compose", "evani-procedural-lib/roads-tram-tracks", "evani-procedural-lib/material-steel-rail", "evani-procedural-lib/roads-cobblestone-roads", "evani-procedural-lib/material-cobblestones", "evani-procedural-lib/material-packed-dirt", "evani-procedural-lib/roads-pavements", "evani-procedural-lib/material-flagstone-paving", "evani-procedural-lib/roads-road-kerbs", "evani-procedural-lib/buildings-townhouses", "evani-procedural-lib/buildings-shops", "evani-procedural-lib/buildings-apartment-buildings", "evani-procedural-lib/city-electricity-poles", "evani-procedural-lib/city-streetlights", "evani-procedural-lib/material-asphalt-cracked", "evani-procedural-lib/city-overhead-line-wires", "evani-procedural-lib/city-bollards", "evani-procedural-lib/city-drainage-grates", "evani-procedural-lib/city-tree-grates", "evani-procedural-lib/trees-oak-trees", "evani-procedural-lib/material-bark-oak", "evani-procedural-lib/material-leaves-oak", "evani-procedural-lib/architecture-balconies", "evani-procedural-lib/vegetation-flower-beds", "evani-procedural-lib/vegetation-vines", "evani-procedural-lib/architecture-fences", "evani-procedural-lib/architecture-walls", "evani-procedural-lib/material-leaf-litter-autumn", "evani-procedural-lib/material-puddle", "evani-procedural-lib/sky-cloud-layers", "evani-procedural-lib/sky-dynamic-sky-dome", "evani-procedural-lib/sky-distance-fog", "evani-procedural-lib/vegetation-short-grass", "evani-procedural-lib/material-soil-dark-loam", "evani-procedural-lib/sky-rain"]
+gbirch = ["pebbles", "dep:evani-procedural-lib", "evani-procedural-lib/trees-birch-trees"]
+gstones = ["gboulders", "pebbles", "dep:evani-procedural-lib", "evani-procedural-lib/rocks-small-stones"]
+# The Gothic fence's scene (src/gfence.rs; the app's `gfence` feature,
+# Evani.commons column 174, Gothic Hand-Drawn): the library's Gothic
+# railings between two stone piers lit and framed as their reference, in
+# the pebbles' place (it turns `pebbles` on for its floor pass and scene
+# slot). Dev only.
+gfence = [
+    "pebbles",
+    "dep:evani-procedural-lib",
+    "evani-procedural-lib/architecture-fences",
+]
 # The bollards' scene (src/bollards.rs; the app's `bollards` feature,
 # Evani.commons column 166, Gothic Hand-Drawn): the library's three Gothic
 # bollards lit and framed as their reference, in the pebbles' place (it
@@ -246,6 +368,8 @@ bollards = [
     "dep:evani-procedural-lib",
     "evani-procedural-lib/city-bollards",
 ]
+# The Gothic rutted road material's studio (column 227).
+ruttedroad = ["pebbles", "evani-procedural-lib/material-dirt-road-with-ruts"]
 # The cracked asphalt's scene (src/asphaltcracked.rs; the app's
 # `asphaltcracked` feature, Evani.commons column 164, Gothic Hand-Drawn):
 # the library's slab of cracked asphalt lit and framed as its reference, in
@@ -255,6 +379,15 @@ asphaltcracked = [
     "pebbles",
     "dep:evani-procedural-lib",
     "evani-procedural-lib/material-asphalt-cracked",
+]
+# The rain puddle's scene (src/rainpuddle.rs; the app's `rainpuddle`
+# feature, Evani.commons column 177, Gothic Hand-Drawn): the library's
+# rain puddle lit and framed as its reference, in the pebbles' place (it
+# turns `pebbles` on for its floor pass and scene slot). Dev only.
+rainpuddle = [
+    "pebbles",
+    "dep:evani-procedural-lib",
+    "evani-procedural-lib/material-puddle",
 ]
 # The flower bed's scene (src/flowerbed.rs; the app's `flowerbed` feature,
 # Evani.commons column 172, Gothic Hand-Drawn): the library's flower bed lit
@@ -285,6 +418,24 @@ flagstonepaving = [
     "dep:evani-procedural-lib",
     "evani-procedural-lib/material-flagstone-paving",
 ]
+# The packed dirt's scene (src/packeddirt.rs; the app's `packeddirt`
+# feature, Evani.commons column 189, Gothic Hand-Drawn): the library's slab
+# of packed dirt lit and framed as its reference, in the pebbles' place (it
+# turns `pebbles` on for its floor pass and scene slot). Dev only.
+packeddirt = [
+    "pebbles",
+    "dep:evani-procedural-lib",
+    "evani-procedural-lib/material-packed-dirt",
+]
+# The cobblestones' scene (src/cobbles.rs; the app's `cobbles` feature,
+# Evani.commons column 188, Gothic Hand-Drawn): the library's slab of
+# cobblestones lit and framed as its reference, in the pebbles' place (it
+# turns `pebbles` on for its floor pass and scene slot). Dev only.
+cobbles = [
+    "pebbles",
+    "dep:evani-procedural-lib",
+    "evani-procedural-lib/material-cobblestones",
+]
 # The vines' scene (src/vines.rs; the app's `vines` feature, Evani.commons
 # column 173, Gothic Hand-Drawn): the library's old ivy lit and framed as
 # its reference, in the pebbles' place (it turns `pebbles` on for its floor
@@ -312,6 +463,15 @@ gleafoak = [
     "dep:evani-procedural-lib",
     "evani-procedural-lib/material-leaves-oak",
 ]
+# The oak leaves' scene (src/leafoak.rs; the app's `leafoak` feature,
+# Evani.commons column 154): the library's cut sprig of oak leaves lit and
+# framed as its reference, in the pebbles' place (it turns `pebbles` on for
+# its floor pass and scene slot). Dev only.
+leafoak = [
+    "pebbles",
+    "dep:evani-procedural-lib",
+    "evani-procedural-lib/material-leaves-oak",
+]
 # The Gothic moss patch's scene (src/mossg.rs; the app's `mossg` feature,
 # Evani.commons column 210, Gothic Hand-Drawn): the library's moss patches
 # in art style WK16, lit and framed as their reference, in the pebbles'
@@ -320,6 +480,39 @@ mossg = [
     "pebbles",
     "dep:evani-procedural-lib",
     "evani-procedural-lib/vegetation-moss-patches",
+]
+# The streetlight's scene (src/streetlight.rs; the app's `streetlight`
+# feature, Evani.commons column 162, Gothic Hand-Drawn): the library's
+# Gothic lamp standard lit and framed as its reference, in the pebbles'
+# place (it turns `pebbles` on for its floor pass and scene slot). Dev only.
+streetlight = ["pebbles", "dep:evani-procedural-lib", "evani-procedural-lib/city-streetlights"]
+# The Gothic cypress's scene (src/gcypress.rs; the app's `gcypress` feature,
+# Evani.commons column 195, Gothic Hand-Drawn): the library's cypress lit
+# and framed as its reference, in the pebbles' place (it turns `pebbles` on
+# for its floor pass and scene slot). Dev only.
+gcypress = [
+    "pebbles",
+    "dep:evani-procedural-lib",
+    "evani-procedural-lib/trees-cypress-trees",
+]
+fernsg = ["mossg", "evani-procedural-lib/vegetation-ferns"]
+# The leaf litter's scene (src/leaflitter.rs; the app's `leaflitter`
+# feature, Evani.commons column 176, Gothic Hand-Drawn): the library's patch
+# of autumn leaf litter lit and framed as its reference, in the pebbles'
+# place (it turns `pebbles` on for its floor pass and scene slot). Dev only.
+leaflitter = [
+    "pebbles",
+    "dep:evani-procedural-lib",
+    "evani-procedural-lib/material-leaf-litter-autumn",
+]
+# The wildflowers' scene (src/wildflowers.rs; the app's `wildflowers`
+# feature, Evani.commons column 192, Gothic Hand-Drawn): the library's wild
+# clump lit and framed as its reference, in the pebbles' place (it turns
+# `pebbles` on for its floor pass and scene slot). Dev only.
+wildflowers = [
+    "pebbles",
+    "dep:evani-procedural-lib",
+    "evani-procedural-lib/vegetation-wildflowers",
 ]
 # The volumetric clouds' scene (src/clouds.rs; the app's `clouds` feature):
 # the library's cumulus, drawn by its own ray-marched volume, lit and framed
@@ -419,6 +612,8 @@ mountains = [
 # blocks with it), the sky dome and the distance fog its parts, in the
 # mountains scene's slot. Dev only.
 ranges = ["mountains", "evani-procedural-lib/terrain-mountain-ranges"]
+granges = ["ranges", "evani-procedural-lib/material-snow-fresh-powder"]
+gmountains = ["mountains", "evani-procedural-lib/material-snow-fresh-powder"]
 # The scree slopes' scene (src/scree.rs; the app's `scree` feature): the
 # library's scree slope alone, from a player standing on it, its block Medium
 # rocks laid over it by the engine's composition, in the mountains scene's
@@ -438,6 +633,10 @@ sgrass = [
     "hills",
     "evani-procedural-lib/vegetation-short-grass",
 ]
+# The short grass in Gothic Hand-Drawn (Evani.commons column 182): the
+# short grass scene in art style WK16 by default, under the reference's
+# downward cover view, a cold slate light and ink outlines. Dev only.
+gsgrass = ["sgrass"]
 # The long grass's scene (src/longgrass.rs; the app's `lgrass` feature,
 # Evani.commons column 152): the library's long grass as an uncut meadow
 # shown alone from a standing player's eye, its own patch and recipe, in the
@@ -446,6 +645,10 @@ lgrass = [
     "hills",
     "evani-procedural-lib/vegetation-long-grass",
 ]
+# The long grass's Gothic Hand-Drawn scene (src/longgrass.rs; the app's
+# `lgrass-gothic` feature, Evani.commons column 191): the same field with the
+# grass's Gothic recipe under a cold, pale light, ink outlines on. Dev only.
+lgrass-gothic = ["lgrass"]
 # Turf's scene (src/turf.rs; the app's `turf` feature, Evani.commons column
 # 87, a mix laid as an assembly): the library's turf, the voxel short grass
 # over the voxel dark loam, on a grey studio set, in the short grass scene's
@@ -463,11 +666,21 @@ turf-photoreal = [
     "sgrass",
     "evani-procedural-lib/mix-turf",
 ]
+# Turf's scene in the Gothic Hand-Drawn style (src/turf_gothic.rs; the
+# app's `turf-gothic` feature, Evani.commons column 233, a mix laid as an
+# assembly): the photoreal turf's slab and copies in the Gothic dark loam's
+# paint and the short grass's pasture in the Gothic palette, with ink on its
+# edges, on a cold grey studio set. Dev only; with the other turf scenes on
+# too, this scene is the one drawn.
+turf-gothic = [
+    "turf-photoreal",
+]
 # The alpine meadow's scene (src/ameadow.rs; the app's `ameadow` feature,
 # Evani.commons column 155, a mix laid as an assembly): the library's alpine
 # meadow, the short grass's pasture with the shrubs and the moss patches on
 # one slab of ground, on a grey studio set, in the short grass scene's slot.
 # Dev only; a turf scene on too wins.
+ameadow-gothic = ["ameadow"]
 ameadow = [
     "sgrass",
     "evani-procedural-lib/mix-alpine-meadow",
@@ -478,6 +691,7 @@ ameadow = [
 # slot. Made from its library blocks (2026-11-23): its Turf mix (the dark
 # loam and the short grass), the dynamic sky dome and the distance fog, each
 # in its folded version (evani-procedural-lib's `linked`). Dev only.
+gflat = ["flat"]
 flat = [
     "sgrass",
     "evani-procedural-lib/terrain-flat-terrain",
@@ -507,6 +721,40 @@ sunmoon = ["skydome", "evani-procedural-lib/sky-sun-and-moon-discs", "evani-proc
 # with its two linked Gothic blocks, the sun and moon discs and the
 # volumetric-looking clouds, over a bare dark ground strip. Dev only.
 gskydome = ["skydome", "procedural", "evani-render/game-passes", "evani-procedural-lib/sky-sun-and-moon-discs", "evani-procedural-lib/sky-volumetric-looking-clouds"]
+# The Gothic oak trees' scene (src/goaktree.rs; the app's `goaktree` feature,
+# Evani.commons column 169, Gothic Hand-Drawn): the library's oak trees in
+# art style WK16, built from the Gothic oak bark and oak leaves blocks, lit
+# and framed as their reference, in the pebbles' place (it turns `pebbles`
+# on for its floor pass and scene slot). Dev only.
+goaktree = [
+    "pebbles",
+    "dep:evani-procedural-lib",
+    "evani-procedural-lib/trees-oak-trees",
+    "evani-procedural-lib/material-bark-oak",
+    "evani-procedural-lib/material-leaves-oak",
+]
+# The Gothic rolling hills built from their blocks (src/ghills.rs; the app's
+# `ghills` feature, Evani.commons column 202): the library's rolling hills in
+# art style WK16, the Gothic loam and short grass, medium rocks, hedgerows,
+# oak trees, sky dome and distance fog its linked blocks, in the mountains
+# scene's slot. Dev only.
+ghills = ["mountain", "evani-procedural-lib/compose", "evani-procedural-lib/terrain-rolling-hills", "evani-procedural-lib/vegetation-short-grass", "evani-procedural-lib/material-soil-dark-loam", "evani-procedural-lib/rocks-medium-rocks", "evani-procedural-lib/trees-hedgerows", "evani-procedural-lib/trees-oak-trees", "evani-procedural-lib/material-bark-oak", "evani-procedural-lib/material-leaves-oak", "evani-procedural-lib/sky-dynamic-sky-dome", "evani-procedural-lib/sky-distance-fog"]
+# The Gothic rain built from its blocks (src/grain.rs; the app's `grain`
+# feature, Evani.commons column 185): the rain's pass over the rolling hills,
+# the dirt road and its puddles, the meadow, flowers, boulders, trees, fence,
+# far ranges, the overcast deck, mist, fog and sky. Dev only.
+grain = ["mountain", "evani-procedural-lib/compose", "evani-procedural-lib/sky-rain", "evani-procedural-lib/terrain-rolling-hills", "evani-procedural-lib/vegetation-short-grass", "evani-procedural-lib/material-soil-dark-loam", "evani-procedural-lib/rocks-medium-rocks", "evani-procedural-lib/trees-hedgerows", "evani-procedural-lib/trees-oak-trees", "evani-procedural-lib/material-bark-oak", "evani-procedural-lib/material-leaves-oak", "evani-procedural-lib/sky-dynamic-sky-dome", "evani-procedural-lib/sky-distance-fog", "evani-procedural-lib/sky-cloud-layers", "evani-procedural-lib/sky-ground-mist", "evani-procedural-lib/roads-dirt-roads", "evani-procedural-lib/material-dirt-road-with-ruts", "evani-procedural-lib/rocks-small-stones", "evani-procedural-lib/vegetation-long-grass", "evani-procedural-lib/vegetation-wildflowers", "evani-procedural-lib/rocks-large-boulders", "evani-procedural-lib/vegetation-moss-patches", "evani-procedural-lib/architecture-fences", "evani-procedural-lib/trees-pine-trees", "evani-procedural-lib/material-bark-pine", "evani-procedural-lib/material-needles-pine", "evani-procedural-lib/terrain-mountain-ranges", "evani-procedural-lib/material-puddle"]
+
+# The Gothic pine trees' scene (src/gpinetree.rs; the app's `gpinetree`
+# feature, Evani.commons column 211, Gothic Hand-Drawn): the library's pine
+# trees in art style WK16, built from the Gothic pine bark and pine needles
+# blocks, lit and framed as their reference, in the pebbles' place. Dev only.
+gpinetree = ["pebbles", "dep:evani-procedural-lib", "evani-procedural-lib/trees-pine-trees", "evani-procedural-lib/material-bark-pine", "evani-procedural-lib/material-needles-pine"]
+# The Gothic dense forest's scene (src/gforest.rs; the app's `gforest`
+# feature, Evani.commons column 231, Gothic Hand-Drawn): the library's dense
+# forest cluster in art style WK16, its trees the Gothic pines, in the pine
+# trees scene's slot (it turns `forest` on for its view finder). Dev only.
+gforest = ["forest", "evani-procedural-lib/material-bark-pine", "evani-procedural-lib/material-needles-pine"]
 
 [dependencies]
 evani-core.workspace = true

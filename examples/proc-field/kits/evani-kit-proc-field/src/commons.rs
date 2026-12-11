@@ -442,12 +442,22 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     // hosts (it lays each ground's grass itself, community.rs): not missing there.
     #[cfg(feature = "community")]
     let missing: Vec<(String, &'static str)> = if kit.world.try_res::<crate::community::CommunityScene>().is_some() {
-        installed.missing.iter().filter(|(_, h)| !evani_procedural_lib::hosts::drawn_here(&kit.world, h)).cloned().collect()
+        installed.missing.iter().filter(|(_, h)| !evani_procedural_lib::hosts::drawn_here(kit.world, h)).cloned().collect()
     } else {
         installed.missing.clone()
     };
     #[cfg(not(feature = "community"))]
     let missing = installed.missing.clone();
+    // A load plan's build (composition on: an item with its blocks, a
+    // scene's fly build) hands each module-drawn block to the module the
+    // procedural module hosts (`hand_over`, which says loudly what doesn't
+    // show): not missing there. The server's one-asset check has no
+    // composition, so its refusal is unchanged.
+    let missing: Vec<(String, &'static str)> = if kit.world.try_res::<evani_procedural::compose::Composition>().is_some() {
+        missing.into_iter().filter(|(_, h)| !evani_procedural_lib::hosts::drawn_here(kit.world, h)).collect()
+    } else {
+        missing
+    };
     if let Some(why) = evani_procedural_lib::hosts::undrawable_reason(&missing) {
         if let Some(mut log) = kit.world.try_res_mut::<evani_core::overlay::ErrorLog>() {
             log.error(format!("Evani.commons render app: {why}."));
@@ -479,6 +489,249 @@ pub struct Hosts {
 #[cfg(any(target_arch = "wasm32", test))]
 pub fn refused_line(why: &str) -> String {
     format!("evani-field-refused {{\"reason\":\"{}\"}}", why.replace(['"', '\\'], "'"))
+}
+
+/// The blocks of a placed load plan (an Evani.commons item with every block
+/// under it, a scene's fly build) that an engine module draws, gathered as
+/// the field places its top items (lib.rs `place`) and handed over by
+/// [`hand_over`]: without it the turf's grass of a flown landscape was
+/// scattered as copies no module drew (2026-12-08).
+#[derive(Debug, Clone, Default)]
+pub struct HandOver {
+    /// Grounds with a grass cover (evani-grass lays it on their own ground):
+    /// `(ground, its cover's block, where the ground is placed)`.
+    pub covers: Vec<(String, String, [f32; 3])>,
+    /// Each cover's band on its ground (its link's slope band, and whether
+    /// it keeps out of the water), in [`Self::covers`]' order.
+    pub bands: Vec<([f32; 2], bool)>,
+    /// Each ground's up-facing triangles as the field draws it (its
+    /// assembly: its own parts with every merged block), for the library's
+    /// ground grass call (hosts.rs `lay_cover_on`).
+    pub grounds: Vec<(String, Vec<evani_procedural_lib::ground_grass::Tri>)>,
+    /// Module-drawn blocks handed to their module where they stand.
+    pub blocks: Vec<(String, [f32; 3])>,
+}
+
+impl HandOver {
+    /// What `a` (top item `root`'s assembly, placed at `at`) asks of the
+    /// engine modules: its grass covers and its module-drawn parts.
+    pub fn add(&mut self, lib: &Registry, root: &str, at: [f32; 3], a: &evani_procedural::compose::Assembly) {
+        let gpu = |f: &str| matches!(lib.get(f).map(|x| x.info().path), Some(Path::Gpu { .. }));
+        for c in &a.covers {
+            if gpu(c.block) && !self.covers.iter().any(|(g, b, _)| g == root && b == c.block) {
+                self.covers.push((root.to_string(), c.block.to_string(), at));
+                self.bands.push((c.scatter.slope, c.scatter.avoid_water));
+            }
+        }
+        if !a.covers.is_empty() && !self.grounds.iter().any(|(g, _)| g == root) {
+            let meshes = a.output.meshes();
+            let tris = evani_procedural_lib::ground_grass::up_tris(meshes.iter().map(|m| (&m.vertices[..], &m.indices[..])), at, 0.0, 1.0);
+            self.grounds.push((root.to_string(), tris));
+        }
+        for p in &a.parts {
+            if gpu(p) && !self.blocks.iter().any(|(f, _)| f == p) {
+                self.blocks.push((p.to_string(), at));
+            }
+        }
+    }
+
+    /// The grass covers of `a`'s parts (top item `root`, placed at `at`):
+    /// the composition places a part as its own plain mesh and never reads
+    /// its links, so the grass a part carries in its own planned mixes (a
+    /// stream's riverbank, the rain's roadside meadow, a plateau's flat top's
+    /// turf) was left undrawn (2026-12-08: ten of the grounds `commons fly`
+    /// listed). Each is laid on the part's own upward surface as drawn, or,
+    /// for a part in the air (the rain), on the top item's ground. A part an
+    /// engine module draws (a lake) has no surface of its own: its covers
+    /// stay named as undrawn.
+    pub fn add_parts(&mut self, lib: &Registry, graph: &evani_procedural::compose::Graph, reg: &ParamRegistry, style: &str, (root, at): (&str, [f32; 3]), a: &evani_procedural::compose::Assembly) {
+        let gpu = |f: &str| matches!(lib.get(f).map(|x| x.info().path), Some(Path::Gpu { .. }));
+        for part in &a.parts {
+            if gpu(part) {
+                continue;
+            }
+            let mut covers = Vec::new();
+            part_covers(graph, part, &gpu, &mut covers, 0);
+            if covers.is_empty() {
+                continue;
+            }
+            let air = lib.get(part).is_some_and(|x| x.info().category == "sky");
+            let ground = if air { root } else { part };
+            if !self.grounds.iter().any(|(g, _)| g == ground) {
+                let tris = if air {
+                    let meshes = a.output.meshes();
+                    evani_procedural_lib::ground_grass::up_tris(meshes.iter().map(|m| (&m.vertices[..], &m.indices[..])), at, 0.0, 1.0)
+                } else {
+                    let Some(g) = lib.generate(reg, part, style) else { continue };
+                    let meshes = g.output.meshes();
+                    evani_procedural_lib::ground_grass::up_tris(meshes.iter().map(|m| (&m.vertices[..], &m.indices[..])), at, 0.0, 1.0)
+                };
+                self.grounds.push((ground.to_string(), tris));
+            }
+            for (block, s) in covers {
+                if !self.covers.iter().any(|(g, b, _)| g == ground && b == block) {
+                    self.covers.push((ground.to_string(), block.to_string(), at));
+                    self.bands.push((s.slope, s.avoid_water));
+                }
+            }
+        }
+    }
+}
+
+/// The module-drawn grass scattered by `id` itself or through its planned
+/// mixes (the links the field would dress it with): `(block, its scatter)`.
+fn part_covers(graph: &evani_procedural::compose::Graph, id: &str, module: &dyn Fn(&str) -> bool, out: &mut Vec<(&'static str, evani_procedural::compose::Scatter)>, depth: usize) {
+    if depth > 8 {
+        return;
+    }
+    for e in graph.edges(id) {
+        match e.kind.scatter() {
+            Some(s) if module(e.block) => {
+                if !out.iter().any(|(b, _)| *b == e.block) {
+                    out.push((e.block, s));
+                }
+            }
+            _ if e.block.starts_with("planned:") => part_covers(graph, e.block, module, out, depth + 1),
+            _ => {}
+        }
+    }
+}
+
+/// What the field handed to the engine modules, and what of it shows: one
+/// `(block, what)` per block handed over, and `(block, why)` per block
+/// nothing of which shows (each logged as an error, never left quiet).
+#[derive(Debug, Clone, Default)]
+pub struct Handed {
+    pub done: bool,
+    /// The art style the grass was laid in (laid again in a new one).
+    pub style: String,
+    pub handed: Vec<(String, String)>,
+    pub undrawn: Vec<(String, String)>,
+}
+
+/// Whether the field has handed its module-drawn blocks over.
+pub fn handed(world: &World) -> bool {
+    world.try_res::<Handed>().is_some_and(|h| h.done)
+}
+
+/// Whether the field handed its blocks over in another art style than
+/// `style` (the page set `kit.proc_field.style` after the first frame): the
+/// item is placed and handed over again.
+pub fn handed_stale(world: &World, style: &str) -> bool {
+    world.try_res::<Handed>().is_some_and(|h| h.done && h.style != style)
+}
+
+/// Measure the placed scene again next frame (its land changed under the
+/// same placements: scenefly.rs `apply_land`).
+#[cfg(feature = "fly")]
+pub fn remeasure(world: &mut World) {
+    if let Some(mut f) = world.try_res_mut::<Field>() {
+        f.key.clear();
+    }
+}
+
+/// Take back what [`hand_over`] laid (the picture without the asset).
+pub fn clear_handed(world: &mut World) {
+    if world.try_res::<Handed>().is_some_and(|h| h.done) {
+        evani_procedural_lib::hosts::clear_grass(world);
+        world.insert_resource(Handed::default());
+    }
+}
+
+/// Hand every module-drawn block of the placed item to its engine module,
+/// as a game does (evani-procedural-lib `hosts`): each grass cover laid by
+/// the library's own call for its ground in the field's art style, each
+/// module-drawn part or top item handed where it stands (the sea, a lake,
+/// a grass patch; the sky dome is the installed sky module's); then every
+/// module-drawn block this build compiles in is checked: one its module
+/// draws nothing for is an error on the overlay and an
+/// `evani-field-undrawn {json}` console line, never an empty picture
+/// without a reason.
+pub fn hand_over(world: &mut World, mut hand: HandOver, style: &str) {
+    use evani_procedural_lib::hosts;
+    // Grass is laid afresh each time the field places its item.
+    hosts::clear_grass(world);
+    let mut out = Handed { done: true, style: style.to_string(), ..Handed::default() };
+    // Oceans draws the ocean waves merged into its own sea (one sea).
+    if hand.blocks.iter().any(|(f, _)| f == "water-oceans") {
+        hand.blocks.retain(|(f, _)| f != "water-ocean-waves");
+    }
+    // A water block handed over keeps a cover that avoids water out of it
+    // (the lake's, the pond's surface stands at its point's height).
+    let water = hand.blocks.iter().find(|(f, _)| f.starts_with("water-")).map(|(_, at)| at[1]);
+    let n = hand.covers.len().max(1);
+    for (i, (ground, cover, at)) in hand.covers.iter().enumerate() {
+        // A ground with a grass call of its own (GRASS_COVERS) keeps it;
+        // every other one gets the library's ground grass call on its
+        // surface as the field draws it (2026-12-08).
+        let own = cover == "vegetation-short-grass" && hosts::GRASS_COVERS.iter().any(|(g, c, _)| g == ground && c == cover);
+        let tris = hand.grounds.iter().find(|(g, _)| g == ground).map(|(_, t)| &t[..]).unwrap_or(&[]);
+        // A flown round's land running on to a horizon is grassed on its
+        // square (scenefly.rs `land_square`), never kilometres thin, and its
+        // start view stands over that ground.
+        #[cfg(feature = "fly")]
+        let tris = &crate::scenelook::on_square(tris, *at, crate::scenefly::land_square(world))[..];
+        #[cfg(feature = "fly")]
+        crate::scenefly::keep_square_ground(world, tris);
+        let laid = if own {
+            hosts::lay_grass(world, ground, *at, 0.0, 1.0, style)
+        } else {
+            let (slope, dry) = hand.bands.get(i).copied().unwrap_or(([0.0, 40.0], false));
+            let band = hosts::CoverBand { slope, water: if dry { water } else { None } };
+            // The patches left shared by the covers still to lay.
+            hosts::lay_cover_on(world, cover, tris, band, style, 1.0 / (n - i) as f32)
+        };
+        match laid {
+            Ok(k) => out.handed.push((cover.clone(), format!("evani-grass lays it on {ground} ({k} patches)"))),
+            Err(why) => out.undrawn.push((cover.clone(), format!("its cover on {ground}: {why}"))),
+        }
+    }
+    for (f, at) in &hand.blocks {
+        match hosts::hand(world, f, *at, 0.0, 1.0, style) {
+            Ok(h) => {
+                for line in &h.missing {
+                    world.res_mut::<evani_core::overlay::ErrorLog>().note(format!("{f}: {line}"));
+                }
+                if let Some(mut s) = world.try_res_mut::<ProcScene>() {
+                    for p in &h.parts {
+                        let k = s.place(p.feature, p.at);
+                        if let Some(pl) = s.placements.get_mut(k) {
+                            pl.yaw = p.yaw;
+                            pl.normal = p.normal;
+                        }
+                    }
+                }
+                out.handed.push((f.clone(), h.what));
+            }
+            Err(why) => out.undrawn.push((f.clone(), why)),
+        }
+    }
+    // Every module-drawn block compiled in must show (a stand-in part, the
+    // sun and moon discs, is the installed sky dome's).
+    let drawn = world.try_res::<Registry>().map(|r| hosts::module_drawn(&r)).unwrap_or_default();
+    for (f, h) in drawn {
+        if hosts::is_stand_in(&f) || out.undrawn.iter().any(|(b, _)| *b == f) {
+            continue;
+        }
+        if !hosts::drawing(world, &f) {
+            let why = if out.handed.iter().any(|(b, _)| *b == f) { format!("it was handed to the engine's `{h}` module, which draws nothing for it") } else { format!("nothing in the item places it for the engine's `{h}` module (no grass call for its ground, or no hand-over for it)") };
+            out.undrawn.push((f, why));
+        }
+    }
+    for (f, why) in &out.undrawn {
+        world.res_mut::<evani_core::overlay::ErrorLog>().error(format!("Evani.commons render app: {f} is compiled in but nothing of it shows: {why}"));
+        #[cfg(target_arch = "wasm32")]
+        evani_core::web::console_log(true, &undrawn_line(f, why));
+    }
+    world.insert_resource(out);
+}
+
+/// The `evani-field-undrawn` console line for a module-drawn block the
+/// field couldn't show (written on the web only).
+#[cfg(any(target_arch = "wasm32", test))]
+pub fn undrawn_line(block: &str, why: &str) -> String {
+    let q = |s: &str| s.replace(['"', '\\'], "'");
+    format!("evani-field-undrawn {{\"block\":\"{}\",\"reason\":\"{}\"}}", q(block), q(why))
 }
 
 /// Whether this build installed the sky module.
@@ -581,6 +834,8 @@ fn module_sky(world: &mut World, pose: Option<&CameraPose>) {
     }
     let (mel, maz) = moon_over_sun(el, az);
     let keep = world.try_res::<Hosts>().is_some_and(|h| h.before_recipe.is_empty());
+    #[cfg(feature = "fly")]
+    let flown_sky = crate::scenefly::sky_params(world);
     // A community scene's time of day: the golden-hour recipe lights only its
     // dawn and dusk; its other times keep the studio's daylight.
     #[cfg(feature = "community")]
@@ -617,7 +872,22 @@ fn module_sky(world: &mut World, pose: Option<&CameraPose>) {
                 }
             }
             _ => {
-                evani_procedural_lib::hosts::apply_sky_recipe(&mut reg);
+                // A flown scene by day: its style's daytime dome, not the
+                // golden hour's (scenelook.rs); else the installed recipe.
+                #[cfg(feature = "fly")]
+                let day = flown_sky.clone();
+                #[cfg(not(feature = "fly"))]
+                let day: Option<Vec<(&'static str, ParamValue)>> = None;
+                match day {
+                    Some(list) => {
+                        for (name, v) in list {
+                            set(&mut reg, name, v);
+                        }
+                    }
+                    None => {
+                        evani_procedural_lib::hosts::apply_sky_recipe(&mut reg);
+                    }
+                }
             }
         }
         drop(reg);
@@ -828,6 +1098,25 @@ pub fn items(world: &World) -> Vec<String> {
     }
 }
 
+/// The placed assets' measured box (`lo`, `hi`), once measured.
+#[cfg(all(feature = "fly", test))]
+pub fn field_bounds(world: &World) -> Option<([f32; 3], [f32; 3])> {
+    world.try_res::<Field>().and_then(|f| f.bounds)
+}
+
+/// The box of the scene's geometry, without the parts in the air (the sky,
+/// the distance fog's bank, a cloud volume): what a flown scene's start view
+/// frames. The whole box when every part is in the air (a sky item alone).
+#[cfg(feature = "fly")]
+fn ground_bounds(f: &Field) -> Option<([f32; 3], [f32; 3])> {
+    solid_bounds(f.parts.iter().map(|p| (p.air, p.bounds))).or(f.bounds)
+}
+
+/// The union of the boxes of the parts not in the air (`(air, box)` each).
+pub fn solid_bounds(parts: impl Iterator<Item = (bool, Option<([f32; 3], [f32; 3])>)>) -> Option<([f32; 3], [f32; 3])> {
+    parts.filter(|(air, _)| !air).filter_map(|(_, b)| b).reduce(|(a, b), (lo, hi)| (std::array::from_fn(|i| a[i].min(lo[i])), std::array::from_fn(|i| b[i].max(hi[i]))))
+}
+
 /// `kit.proc_field.only`: 0 every asset, else the 1-based place of the one
 /// asset to show (clamped to the last).
 pub fn only(world: &World) -> usize {
@@ -935,14 +1224,35 @@ pub fn update(world: &mut World) -> Option<CameraPose> {
     };
     evani_procedural_lib::clock::hold(world, held);
     let style = style_id(world.res::<ParamRegistry>().f32(k.style));
+    // A flown scene is drawn in its round's style (scenelook.rs), unless the
+    // page set one.
+    #[cfg(feature = "fly")]
+    let style = crate::scenefly::look_style(world, world.res::<ParamRegistry>().f32(k.style)).unwrap_or(style);
     if let Some(mut s) = world.try_res_mut::<ProcScene>()
         && s.style != style
     {
         s.style = style;
     }
+    let passed = sun.is_some();
     let sun = recipe_sun(world, sun, sun_yaw);
+    // A flown scene's sun is its round's, stood from the start view
+    // (scenelook.rs), unless the page passes one or a studio camera has the
+    // view (the server's views keep theirs).
+    #[cfg(feature = "fly")]
+    let sun = if passed || m >= 1 || preset >= 1 || scene >= 1 { sun } else { crate::scenefly::look_sun(world).or(sun) };
+    #[cfg(not(feature = "fly"))]
+    let _ = passed;
     stage(world, sun);
-    if m >= 1 || stats || preset >= 1 || scene >= 1 {
+    // A scene build flies free unless a studio camera is asked for
+    // (scenefly.rs): the server's views and the round pictures set one.
+    #[cfg(feature = "fly")]
+    let flying = {
+        let off = world.res::<ParamRegistry>().f32(k.subject_off) >= 0.5;
+        crate::scenefly::installed(world) && crate::scenefly::engage(world, m >= 1 || preset >= 1 || scene >= 1 || off)
+    };
+    #[cfg(not(feature = "fly"))]
+    let flying = false;
+    if m >= 1 || stats || preset >= 1 || scene >= 1 || flying {
         measure(world);
     }
     report(world, stats);
@@ -963,14 +1273,32 @@ pub fn update(world: &mut World) -> Option<CameraPose> {
         _ => (m, yaw, pitch, dist, stand, eye_m, fov_h),
     };
     let pose = free_camera(world, scene, aspect, (m, yaw, pitch, dist, stand, eye_m, fov_h, lens, aim));
+    // The free-fly camera, framed on the scene's bounds (its start view while
+    // nobody has flown, and its far plane's reach).
+    #[cfg(feature = "fly")]
+    let pose = if flying {
+        // Framed on the scene's geometry, never its air: the distance fog's
+        // bank is as wide as the fog sees, so a fog set to see kilometres
+        // would frame the start view kilometres out (2026-12-08).
+        let ground = ground_bounds(&world.res::<Field>());
+        // A round's land running on to a horizon is framed on its square,
+        // and the far plane reaches its horizon (scenefly.rs `apply_land`).
+        let b = crate::scenefly::framed_box(world, ground);
+        crate::scenefly::reach_horizon(world, ground);
+        crate::scenefly::fit_sky(world);
+        crate::scenefly::frame(world, b, aspect);
+        if let Some((lo, hi)) = b {
+            crate::scenefly::light(world, lo, hi);
+        }
+        crate::scenefly::camera(world)
+    } else {
+        pose
+    };
     place_air(world, if m == 2 && scene == 0 { pose.as_ref() } else { None }, yaw, pitch, aspect);
     eye_report(world, stats && m == 2 && scene == 0, pose.as_ref(), [stand, eye_m, yaw, pitch, fov_h]);
-    // A community scene's flying camera sets its own far plane
-    // (community.rs `camera`); two owners would change it every frame.
-    #[cfg(feature = "community")]
-    let own_far = crate::community::active(world);
-    #[cfg(not(feature = "community"))]
-    let own_far = false;
+    // The free-fly camera sets its own far plane (evani-core `fly::camera`);
+    // two owners would change it every frame.
+    let own_far = flying;
     if !own_far {
         reach(world, scene, pose.as_ref(), open);
     }
@@ -1541,12 +1869,32 @@ fn measure(world: &mut World) {
     let style = world.try_res::<ProcScene>().map(|s| s.style.clone()).unwrap_or_default();
     let (mut bounds, mut tri, mut ver) = (None::<([f32; 3], [f32; 3])>, 0u64, 0u64);
     let (mut ground, mut owner, mut parts) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut shapes, mut copies) = (Vec::new(), Vec::new());
     if let Some(lib) = world.try_res::<Registry>() {
         let reg = world.res::<ParamRegistry>();
+        // Each block is generated once however many copies of it are placed
+        // (its mesh doesn't depend on where it stands), and a block with
+        // several copies, each at a positive scale, is one shared shape of
+        // ground its copies point at (stand.rs `Ground::with_copies`).
+        // 2026-12-08: the flown rivers generated each of their 4,100 copies
+        // again (minutes of a frame; the mountains never got ready) and
+        // copied every upward face of every oak into 2.4 GB of ground, past
+        // a web page's memory ("capacity overflow"). A block placed once is
+        // measured exactly as before.
+        let mut generated: std::collections::HashMap<&str, Option<_>> = std::collections::HashMap::new();
+        // Per block: its copies' count and whether every one is at a
+        // positive scale; then its shape (u32::MAX until made).
+        let mut count: std::collections::HashMap<&str, (usize, bool)> = std::collections::HashMap::new();
+        for (feature, _, scale) in &places {
+            let e = count.entry(feature.as_str()).or_insert((0, true));
+            e.0 += 1;
+            e.1 &= scale.is_finite() && *scale > 0.0;
+        }
+        let mut shared: std::collections::HashMap<&str, u32> = count.into_iter().filter(|(_, (n, ok))| *n > 1 && *ok).map(|(f, _)| (f, u32::MAX)).collect();
         for (k, (feature, pos, scale)) in places.iter().enumerate() {
             // A sky item is in the air: never ground (nobody stands on a cloud).
             let air = lib.assets().find(|a| a.info().feature() == *feature).map_or(feature.starts_with("sky-"), |a| a.info().category == "sky");
-            let Some(g) = lib.generate(&reg, feature, &style) else {
+            let Some(g) = generated.entry(feature.as_str()).or_insert_with(|| lib.generate(&reg, feature, &style)).as_ref() else {
                 parts.push(Part { air, bounds: None });
                 continue;
             };
@@ -1559,6 +1907,24 @@ fn measure(world: &mut World) {
                     Some((a, b)) => (std::array::from_fn(|i| f32::min(a[i], lo[i])), std::array::from_fn(|i| f32::max(b[i], hi[i]))),
                     None => (lo, hi),
                 });
+            }
+            if let Some(shape) = shared.get_mut(feature.as_str()) {
+                if *shape == u32::MAX {
+                    let mut up = Vec::new();
+                    for m in g.output.meshes() {
+                        let at = |i: u32| m.vertices.get(i as usize).map(|v| [v[0], v[1], v[2]]);
+                        for t in m.indices.as_chunks::<3>().0 {
+                            let (Some(a), Some(b), Some(c)) = (at(t[0]), at(t[1]), at(t[2])) else { continue };
+                            if stand::faces_up(&[a, b, c]) {
+                                up.push([a, b, c]);
+                            }
+                        }
+                    }
+                    *shape = shapes.len() as u32;
+                    shapes.push(up);
+                }
+                copies.push(stand::Placed { shape: *shape, at: *pos, scale: *scale, part: k as u32 });
+                continue;
             }
             for m in g.output.meshes() {
                 let at = |i: u32| m.vertices.get(i as usize).map(|v| [v[0] * scale + pos[0], v[1] * scale + pos[1], v[2] * scale + pos[2]]);
@@ -1575,12 +1941,21 @@ fn measure(world: &mut World) {
     let mut f = world.res_mut::<Field>();
     f.key = key;
     f.bounds = bounds;
-    f.ground = Ground::new(ground, owner);
+    f.ground = if copies.is_empty() { Ground::new(ground, owner) } else { Ground::with_copies(ground, owner, shapes, &copies) };
     f.parts = parts;
     f.triangles = tri;
     f.vertices = ver;
     f.assets = places.len();
     f.stats_sent = false;
+}
+
+/// The field's measured ground: the upward triangles it keeps in memory and
+/// the ones it stands on (every copy of a shared block counted), stand.rs
+/// [`Ground::held`] and [`Ground::len`].
+#[cfg(test)]
+pub fn ground_size(world: &World) -> (usize, usize) {
+    let f = world.res::<Field>();
+    (f.ground.held(), f.ground.len())
 }
 
 /// One console line with the stats while `stats` is on (again after a new

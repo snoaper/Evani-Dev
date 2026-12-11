@@ -17,8 +17,8 @@ pub(super) fn install(
     let z = html(doc, "div", "et-c et-z")?;
     let _ = z.set_attribute("data-id", &l.id);
     let zn = l.zone;
-    let _ = z.set_attribute(
-        "style",
+    crate::web::set_style(
+        &z,
         &format!(
             "left:{}%;top:{}%;width:{}%;height:{}%",
             css(zn.x0 * 100.0),

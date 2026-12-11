@@ -54,11 +54,23 @@ impl ProcAsset for WrappedStyled {
 }
 
 /// The art styles the short grass has a recipe for: Cinematic Realism (the
-/// pasture) and Voxel (`WK08`, [`short_grass_voxel`]).
-pub const SHORT_GRASS_STYLES: &[&str] = &[evani_procedural::style::REALISM, VOXEL];
+/// pasture), Voxel (`WK08`, [`short_grass_voxel`]) and Gothic Hand-Drawn
+/// (`WK16`, [`short_grass_gothic`]).
+pub const SHORT_GRASS_STYLES: &[&str] = &[evani_procedural::style::REALISM, VOXEL, SHORT_GRASS_GOTHIC];
 
 /// The Voxel art style's id (kits/evani-kit-material-view/data/styles.json).
 pub const VOXEL: &str = "WK08";
+
+/// The Gothic Hand-Drawn art style's id (kits/evani-kit-material-view/data/styles.json).
+pub const GOTHIC: &str = "WK16";
+
+/// The art styles the long grass has a recipe for: Cinematic Realism (the
+/// summer meadow) and Gothic Hand-Drawn (`WK16`, [`long_grass_gothic`]).
+pub const LONG_GRASS_STYLES: &[&str] = &[evani_procedural::style::REALISM, GOTHIC];
+
+/// The Gothic Hand-Drawn art style's id, as the short grass names it
+/// (kits/evani-kit-material-view/data/styles.json).
+pub const SHORT_GRASS_GOTHIC: &str = "WK16";
 
 /// The wrapped module's params' prefixes.
 pub const WATER: &str = "material.nature.water";
@@ -83,7 +95,7 @@ pub fn register(_r: &mut Registry) {
     #[cfg(feature = "vegetation-short-grass")]
     _r.add(Box::new(WrappedStyled(AssetInfo::gpu("vegetation", "short-grass", "Short grass", "grass", GRASS), SHORT_GRASS_STYLES)));
     #[cfg(feature = "vegetation-long-grass")]
-    _r.add(Box::new(Wrapped(AssetInfo::gpu("vegetation", "long-grass", "Long grass", "grass", GRASS))));
+    _r.add(Box::new(WrappedStyled(AssetInfo::gpu("vegetation", "long-grass", "Long grass", "grass", GRASS), LONG_GRASS_STYLES)));
     #[cfg(feature = "agriculture-wheat-plants")]
     _r.add(Box::new(Wrapped(AssetInfo::gpu("agriculture", "wheat-plants", "Wheat plants", "grass", GRASS))));
 }
@@ -184,6 +196,9 @@ pub fn short_grass_pasture() -> Vec<(&'static str, evani_core::params::ParamValu
         ("material.grass.lawn.reach", F32(1.0)),
         ("material.grass.lawn.fade", F32(0.5)),
         ("material.grass.fill", F32(1.3)),
+        // The sun's highlight on the blades: the field's own default (the
+        // Gothic recipe dims it).
+        ("material.grass.specular", F32(1.0)),
         ("material.grass.distance", F32(0.6)),
         ("material.grass.density", F32(1.0)),
         ("material.grass.blades", F32(0.445)),
@@ -240,7 +255,7 @@ pub fn short_grass_voxel() -> Vec<(&'static str, evani_core::params::ParamValue)
     let voxel = |name: &str| -> Option<evani_core::params::ParamValue> {
         Some(match name {
             "material.grass.voxel" => F32(0.04),
-            "material.grass.lawn.height" => F32(0.17),
+            "material.grass.lawn.height" => F32(0.22),
             "material.grass.lawn.height_var" => F32(0.6),
             "material.grass.lawn.width" => F32(0.04),
             "material.grass.lawn.density" => F32(300.0),
@@ -305,11 +320,111 @@ pub fn short_grass_voxel() -> Vec<(&'static str, evani_core::params::ParamValue)
     short_grass_pasture().into_iter().map(|(name, v)| (name, voxel(name).unwrap_or(v))).collect()
 }
 
-/// The short grass's recipe for art style `style`: Voxel's ([`VOXEL`]) or
-/// else the pasture (Realism, and the fallback for every other style).
+/// The short grass in the Gothic Hand-Drawn art style (`WK16`, Evani.commons
+/// column 182): the same lawn patch drawn in ink and wash. A level field of
+/// short grass in one cold slate blue-grey, no green at all: broad,
+/// strap-like leaves a span high that sweep up out of small tufts and arch
+/// over, each tuft leaning its own way, a near-black blue in the sward's
+/// depths and a pale slate on the lit curve of each leaf; the same grass
+/// lighter and darker in soft swathes a few strides across, as brush washes,
+/// and clump against clump; on into the distance it thins into the module's
+/// carpet in the same slate, one even streaked grey. No weeds, no seed
+/// heads, no bare soil, no straw and no glow through a leaf (a drawing's
+/// leaves are opaque). Every name the pasture sets is set again here, so a
+/// game switches styles by setting the other list. The same blade budget as
+/// the pasture (three segments along a near blade): at most 498,400
+/// triangles at High from any camera, drawn on the GPU by evani-grass.
+#[cfg(feature = "vegetation-short-grass")]
+pub fn short_grass_gothic() -> Vec<(&'static str, evani_core::params::ParamValue)> {
+    use evani_core::params::ParamValue::{Bool, Color, F32};
+    let gothic = |name: &str| -> Option<evani_core::params::ParamValue> {
+        Some(match name {
+            // Broad leaves a pen draws as straps, a span high and of uneven
+            // height, rising out of tufts and arching over at the tip.
+            "material.grass.lawn.height" => F32(0.17),
+            "material.grass.lawn.height_var" => F32(0.5),
+            "material.grass.lawn.width" => F32(0.024),
+            "material.grass.lawn.density" => F32(1100.0),
+            "material.grass.lawn.lean" => F32(0.55),
+            "material.grass.lawn.curl" => F32(1.6),
+            "material.grass.lawn.stiffness" => F32(0.45),
+            "material.grass.lawn.droop" => F32(0.45),
+            "material.grass.lawn.clump" => F32(0.85),
+            "material.grass.lawn.tuft" => F32(0.45),
+            "material.grass.lawn.uneven" => F32(0.45),
+            // Ink and wash: a near-black blue foot, a slate leaf, a paler
+            // cold slate where the light catches it; the soil under the
+            // sward the depths' own dark slate (never brown).
+            "material.grass.lawn.root" => Color([0.075, 0.082, 0.094]),
+            "material.grass.lawn.tip" => Color([0.17, 0.185, 0.2]),
+            "material.grass.lawn.dry" => Color([0.22, 0.235, 0.25]),
+            "material.grass.lawn.dryness" => F32(0.08),
+            "material.grass.lawn.soil" => Color([0.08, 0.088, 0.1]),
+            "material.grass.lawn.bare" => F32(0.0),
+            "material.grass.lawn.mud" => F32(0.0),
+            "material.grass.lawn.heads" => F32(0.0),
+            "material.grass.lawn.fine" => F32(0.0),
+            // Lightness changes only, never hue: no green, no straw; the far
+            // sward lighter and softer at its low angle, as a wash fades.
+            "material.grass.lawn.variation" => F32(0.2),
+            "material.grass.lawn.sheen" => F32(0.45),
+            "material.grass.lawn.pale" => F32(0.0),
+            "material.grass.lawn.blend" => F32(0.0),
+            "material.grass.lawn.tip_light" => F32(0.0),
+            "material.grass.lawn.dry_tips" => F32(0.0),
+            "material.grass.lawn.weed" => Color([1.0, 1.0, 1.0]),
+            "material.grass.lawn.mottle" => F32(0.0),
+            // Soft lighter and darker swathes, as brush washes, and clump
+            // against clump.
+            "material.grass.lawn.patch_light" => F32(0.75),
+            "material.grass.lawn.patch_sat" => F32(0.0),
+            "material.grass.lawn.patch_hue" => F32(0.0),
+            "material.grass.lawn.clump_tone" => F32(0.8),
+            "material.grass.lawn.lee" => F32(0.6),
+            // A drawing's shade: opaque leaves (no glow), a dark foot, each
+            // leaf its own light.
+            "material.grass.lawn.glow" => F32(0.0),
+            "material.grass.lawn.root_dark" => F32(0.35),
+            "material.grass.lawn.soft" => F32(0.1),
+            "material.grass.ao" => F32(0.5),
+            // The far field calm: one even streaked grey, no shimmer. The
+            // blades run on to 0.85 of the tier's distance (about 53 m at
+            // High: past the top of the cover view) at full size nearly to
+            // the end, each distance band planned exactly full (over full,
+            // the far bands ran out of blades and left bare rings and
+            // patches); the sun's highlight dimmed to a pale sheen.
+            "material.grass.lawn.calm" => F32(0.8),
+            "material.grass.lawn.reach" => F32(1.0),
+            "material.grass.lawn.fade" => F32(0.95),
+            "material.grass.distance" => F32(0.85),
+            "material.grass.fill" => F32(1.0),
+            "material.grass.specular" => F32(0.4),
+            "material.grass.lawn.weeds" => F32(0.0),
+            "material.grass.lawn.tall" => F32(0.0),
+            "material.grass.lawn.tangle" => F32(0.0),
+            "material.grass.lawn.shade" => F32(0.0),
+            "material.grass.lawn.low" => F32(0.0),
+            "material.grass.lawn.overgrow" => F32(0.0),
+            "material.grass.lawn.plants" => F32(0.0),
+            "material.grass.lawn.mixed" => F32(0.0),
+            "material.grass.ground" => Bool(true),
+            "material.grass.soil" => Color([0.085, 0.095, 0.11]),
+            _ => return None,
+        })
+    };
+    short_grass_pasture().into_iter().map(|(name, v)| (name, gothic(name).unwrap_or(v))).collect()
+}
+
+/// The short grass's recipe for art style `style`: Voxel's ([`VOXEL`]),
+/// Gothic Hand-Drawn's ([`SHORT_GRASS_GOTHIC`]) or else the pasture
+/// (Realism, and the fallback for every other style).
 #[cfg(feature = "vegetation-short-grass")]
 pub fn short_grass_recipe(style: &str) -> Vec<(&'static str, evani_core::params::ParamValue)> {
-    if style == VOXEL { short_grass_voxel() } else { short_grass_pasture() }
+    match style {
+        VOXEL => short_grass_voxel(),
+        SHORT_GRASS_GOTHIC => short_grass_gothic(),
+        _ => short_grass_pasture(),
+    }
 }
 
 /// The short grass's patch for evani-grass: a square of the lawn kind `half`
@@ -329,11 +444,12 @@ pub fn short_grass_patch(centre: [f32; 2], half: f32, ground_y: f32) -> evani_gr
 /// taller and leaning one way in swathes a few strides across with shorter
 /// growth between them; a fresh mid green, deep and dark at the foot, lighter
 /// and yellower at the lit tips, the same grass a little lighter and darker
-/// swathe by swathe; nearly a third of the stalks stand over the leaves
-/// carrying a pale straw-gold seed head that catches the sun; hardly a dry
-/// leaf, no weeds, no flowers and no bare soil. The blades run to the whole
-/// of the field's reach and shrink away over its last two fifths into the
-/// module's carpet. A game sets them once in its param registry and hands
+/// swathe by swathe, in broad lit swathes with darker lanes between them
+/// lying across the wind and receding in bands (round 2); about one stalk in
+/// ten stands over the leaves carrying a loose, nodding, straw-green panicle
+/// that catches the sun (not a wheat-like ear); hardly a dry leaf, no weeds,
+/// no flowers and no bare soil. The blades run to the whole of the field's
+/// reach and shrink away over its last half into the module's carpet. A game sets them once in its param registry and hands
 /// evani-grass [`long_grass_patch`]; the kind's defaults are untouched.
 #[cfg(feature = "vegetation-long-grass")]
 pub fn long_grass_meadow() -> Vec<(&'static str, evani_core::params::ParamValue)> {
@@ -343,8 +459,8 @@ pub fn long_grass_meadow() -> Vec<(&'static str, evani_core::params::ParamValue)
         // standing eye, dense.
         ("material.grass.meadow.height", F32(0.55)),
         ("material.grass.meadow.height_var", F32(0.5)),
-        ("material.grass.meadow.width", F32(0.012)),
-        ("material.grass.meadow.density", F32(800.0)),
+        ("material.grass.meadow.width", F32(0.02)),
+        ("material.grass.meadow.density", F32(650.0)),
         // Leaning and arcing over, the long leaves sagging at the tip, each
         // clump one way.
         ("material.grass.meadow.lean", F32(0.45)),
@@ -352,30 +468,40 @@ pub fn long_grass_meadow() -> Vec<(&'static str, evani_core::params::ParamValue)
         ("material.grass.meadow.droop", F32(0.55)),
         ("material.grass.meadow.clump", F32(0.8)),
         // Swathes: taller here, shorter there, each leaning its own way.
-        ("material.grass.meadow.uneven", F32(0.8)),
+        ("material.grass.meadow.uneven", F32(0.9)),
         // A fresh mid green from a deep foot to a lighter tip; the dry colour
         // is the seed heads' pale straw gold (hardly a leaf is dry).
-        ("material.grass.meadow.root", Color([0.015, 0.045, 0.008])),
-        ("material.grass.meadow.tip", Color([0.10, 0.25, 0.045])),
+        ("material.grass.meadow.root", Color([0.02, 0.045, 0.016])),
+        ("material.grass.meadow.tip", Color([0.135, 0.23, 0.08])),
         ("material.grass.meadow.dry", Color([0.62, 0.52, 0.22])),
         ("material.grass.meadow.dryness", F32(0.05)),
         ("material.grass.meadow.variation", F32(0.6)),
         // The same grass lighter and darker swathe by swathe and clump by
         // clump.
-        ("material.grass.meadow.patch_light", F32(0.7)),
-        ("material.grass.meadow.clump_tone", F32(0.5)),
-        // Seed heads on nearly a third of the stalks.
-        ("material.grass.meadow.heads", F32(0.3)),
+        ("material.grass.meadow.patch_light", F32(1.0)),
+        ("material.grass.meadow.clump_tone", F32(0.6)),
+        // Broad lit swathes with darker lanes between them, lying across
+        // the wind a few strides apart, receding in bands.
+        ("material.grass.meadow.swathe", F32(1.0)),
+        ("material.grass.meadow.swathe_size", F32(3.5)),
+        // Seed heads on about one stalk in ten, spread evenly: loose nodding
+        // panicles three centimetres across (the ear width with no ear
+        // length), not wheat-like ears.
+        ("material.grass.meadow.heads", F32(0.1)),
+        ("material.grass.meadow.ear_width", F32(0.03)),
         // Light: a darker foot, a little less of the sun glowing through
         // (so the lit leaves stay green, not lime), a faint lighter far field.
-        ("material.grass.meadow.root_dark", F32(0.4)),
-        ("material.grass.meadow.glow", F32(0.8)),
-        ("material.grass.meadow.sheen", F32(0.1)),
-        ("material.grass.meadow.pale", F32(0.2)),
+        ("material.grass.meadow.root_dark", F32(0.2)),
+        ("material.grass.meadow.glow", F32(0.9)),
+        ("material.grass.meadow.sheen", F32(0.05)),
+        ("material.grass.meadow.pale", F32(0.1)),
         // The blades run to the field's whole reach and shrink away over its
         // last two fifths.
         ("material.grass.meadow.reach", F32(1.0)),
-        ("material.grass.meadow.fade", F32(0.6)),
+        ("material.grass.meadow.fade", F32(0.45)),
+        // The far field one soft, streaked surface.
+        ("material.grass.meadow.calm", F32(0.7)),
+        ("material.grass.meadow.soft", F32(0.3)),
     ]
 }
 
@@ -395,22 +521,117 @@ pub fn long_grass_field() -> Vec<(&'static str, evani_core::params::ParamValue)>
         ("material.grass.blades", F32(0.36)),
         ("material.grass.segments", F32(0.5)),
         ("material.grass.fill", F32(1.0)),
-        ("material.grass.ao", F32(0.75)),
+        ("material.grass.ao", F32(0.4)),
+        // Glossy long leaves catching the sun.
+        ("material.grass.specular", F32(1.6)),
+        // Gust waves rolling away from the eye.
+        ("material.grass.wind.direction", F32(265.0)),
+        ("material.grass.wind.gust", F32(1.6)),
+        ("material.grass.wind.gust_scale", F32(9.0)),
         ("material.grass.ground", Bool(true)),
         // Plain bent blades (the field's own default; a voxel recipe sets it).
         ("material.grass.voxel", F32(0.0)),
     ]
 }
 
+/// The long grass in the Gothic Hand-Drawn art style (`WK16`, Evani.commons
+/// column 191): the meadow kind's own live params, by name. The same uncut
+/// field drawn in ink and wash: a cold blue-grey from a near-black foot to a
+/// pale slate edge, no green at all; long, broad, strap-like leaves that
+/// sweep up and arc over, clump by clump, leaning one way in streaked
+/// swathes; nearly half the stalks standing clear of the leaves with a long,
+/// pale, almost white seed head that catches the light. Lighter and darker
+/// swathes run across the field as brush strokes; the far field is one
+/// soft, streaked grey. No weeds, flowers or soil. A game sets them once and
+/// hands evani-grass [`long_grass_patch`]; the kind's defaults are untouched.
+#[cfg(feature = "vegetation-long-grass")]
+pub fn long_grass_gothic() -> Vec<(&'static str, evani_core::params::ParamValue)> {
+    use evani_core::params::ParamValue::{Color, F32};
+    vec![
+        // Knee-high and of every height; broad leaves a pen draws as
+        // straps, a little less dense so each reads on its own.
+        ("material.grass.meadow.height", F32(0.62)),
+        ("material.grass.meadow.height_var", F32(0.45)),
+        ("material.grass.meadow.width", F32(0.04)),
+        ("material.grass.meadow.density", F32(340.0)),
+        // Sweeping up and arcing over, sagging at the tip; each clump leans
+        // its own way and the swathes lean together.
+        ("material.grass.meadow.lean", F32(0.5)),
+        ("material.grass.meadow.curl", F32(1.25)),
+        ("material.grass.meadow.droop", F32(0.6)),
+        ("material.grass.meadow.stiffness", F32(0.3)),
+        ("material.grass.meadow.clump", F32(0.85)),
+        ("material.grass.meadow.uneven", F32(0.85)),
+        // Ink and wash: a near-black blue foot, a slate leaf, the seed heads
+        // (the dry colour) a pale cold white. Hardly a dry leaf.
+        ("material.grass.meadow.root", Color([0.035, 0.04, 0.05])),
+        ("material.grass.meadow.tip", Color([0.09, 0.1, 0.12])),
+        ("material.grass.meadow.dry", Color([0.46, 0.49, 0.54])),
+        ("material.grass.meadow.soil", Color([0.05, 0.055, 0.065])),
+        ("material.grass.meadow.dryness", F32(0.03)),
+        ("material.grass.meadow.dry_tips", F32(0.0)),
+        // Lightness changes only, never hue: no green, no straw.
+        ("material.grass.meadow.variation", F32(0.35)),
+        ("material.grass.meadow.patch_sat", F32(0.0)),
+        ("material.grass.meadow.patch_hue", F32(0.0)),
+        ("material.grass.meadow.mottle", F32(0.0)),
+        // Swathes of the same grass lighter and darker, as brush strokes,
+        // and clump against clump.
+        ("material.grass.meadow.patch_light", F32(0.8)),
+        ("material.grass.meadow.clump_tone", F32(0.6)),
+        // Long pale seed heads on nearly half the stalks.
+        ("material.grass.meadow.heads", F32(0.3)),
+        // A wash drawing's shade: the sward's depths a dark slate, never black
+        // (the field-wide occlusion is lighter too, [`long_grass_field_for`]);
+        // no glow through a leaf (a drawing's leaves are opaque, and the
+        // module's glow is green); the far field calm, one soft grey.
+        ("material.grass.meadow.root_dark", F32(0.1)),
+        ("material.grass.meadow.glow", F32(0.0)),
+        ("material.grass.meadow.sheen", F32(0.1)),
+        ("material.grass.meadow.pale", F32(0.0)),
+        ("material.grass.meadow.calm", F32(0.6)),
+        // The blades run to the field's whole reach and shrink away over its
+        // last two fifths into the carpet.
+        ("material.grass.meadow.reach", F32(1.0)),
+        ("material.grass.meadow.fade", F32(0.6)),
+    ]
+}
+
+/// The meadow kind's own params for art style `style`: Gothic Hand-Drawn's
+/// ([`long_grass_gothic`]) or Cinematic Realism's ([`long_grass_meadow`]),
+/// which every other style falls back to.
+#[cfg(feature = "vegetation-long-grass")]
+pub fn long_grass_kind(style: &str) -> Vec<(&'static str, evani_core::params::ParamValue)> {
+    if style == GOTHIC { long_grass_gothic() } else { long_grass_meadow() }
+}
+
+/// The field-wide grass params the long grass needs in art style `style`:
+/// [`long_grass_field`], with Gothic Hand-Drawn's lighter occlusion deep in
+/// the sward (a wash drawing's shade is slate, not black), its matt leaves
+/// (the module's own sun highlight, not the photoreal meadow's gloss) and the
+/// module's own wind (the photoreal meadow's round-2 gusts are its own).
+#[cfg(feature = "vegetation-long-grass")]
+pub fn long_grass_field_for(style: &str) -> Vec<(&'static str, evani_core::params::ParamValue)> {
+    let mut f = long_grass_field();
+    if style == GOTHIC {
+        let own = [("material.grass.ao", 0.25), ("material.grass.specular", 1.0), ("material.grass.wind.direction", 35.0), ("material.grass.wind.gust", 0.9), ("material.grass.wind.gust_scale", 16.0)];
+        for (n, v) in &mut f {
+            if let Some((_, x)) = own.iter().find(|(m, _)| m == n) {
+                *v = evani_core::params::ParamValue::F32(*x);
+            }
+        }
+    }
+    f
+}
+
 /// The long grass's recipe for art style `style`: the meadow's own params
-/// ([`long_grass_meadow`]) and then the field-wide ones
-/// ([`long_grass_field`]). It has the one recipe, Cinematic Realism's, which
-/// every other style falls back to.
+/// ([`long_grass_kind`]) and then the field-wide ones
+/// ([`long_grass_field_for`]). Gothic Hand-Drawn has its own kind params; every
+/// other style falls back to Cinematic Realism's.
 #[cfg(feature = "vegetation-long-grass")]
 pub fn long_grass_recipe(style: &str) -> Vec<(&'static str, evani_core::params::ParamValue)> {
-    let _ = style;
-    let mut r = long_grass_meadow();
-    r.extend(long_grass_field());
+    let mut r = long_grass_kind(style);
+    r.extend(long_grass_field_for(style));
     r
 }
 

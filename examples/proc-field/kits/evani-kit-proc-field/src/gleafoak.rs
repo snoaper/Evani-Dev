@@ -1,3 +1,9 @@
+// evani-block slot: pebbles 290
+// evani-block feature: gleafoak
+// evani-block run: all(feature = "gleafoak", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "vines", feature = "gwall", feature = "flagstonepaving")))
+// The Gothic oak leaves' scene (feature `gleafoak`, Evani.commons column
+// 207, Gothic Hand-Drawn; it turns on `pebbles` and with it the floor pass).
+
 //! The Gothic oak leaves' live scene (feature `gleafoak`, Evani.commons
 //! column 207, Gothic Hand-Drawn, 2026-12-03): the procedural library's cut
 //! sprig of oak leaves drawn in ink (`evani_procedural_lib::oak_leaves_gothic`,

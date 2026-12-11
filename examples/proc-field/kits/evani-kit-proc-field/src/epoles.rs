@@ -1,3 +1,9 @@
+// evani-block slot: pebbles 190
+// evani-block feature: epoles
+// evani-block run: all(feature = "epoles", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail")))
+// The electricity poles' scene (feature `epoles`, Evani.commons column 161,
+// Gothic Hand-Drawn; it turns on `pebbles` and with it the floor pass).
+
 //! The electricity poles' live scene (feature `epoles`, Evani.commons column
 //! 161, Gothic Hand-Drawn, 2026-12-01): the procedural library's two Gothic
 //! electricity poles and their wires (`city-electricity-poles`) on a plain

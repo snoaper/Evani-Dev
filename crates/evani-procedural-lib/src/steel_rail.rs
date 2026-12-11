@@ -1,3 +1,6 @@
+// evani-block material: material-steel-rail 60
+// evani-block seed: steel_rail::SEED
+// evani-block heap: steel_rail::piece(seed, 1.0)
 //! Steel rail (Evani.commons column 156, Gothic Hand-Drawn, 2026-12-01): the
 //! catalogue's `car.rail` ("Steel rail", vehicles, metal trim) shown the way
 //! its reference shows it: one length of rail, about a metre long, lying on

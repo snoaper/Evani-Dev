@@ -51,6 +51,17 @@ pub const PENDING: &str = ".evani/commons/fold.pending";
 pub const FOLD_WORKTREE: &str = ".evani/worktrees/commons-fold";
 pub(crate) const CATALOG: &str = "catalog/procedural/commons.json";
 pub(crate) const DECISIONS: &str = "DECISIONS.md";
+/// The files every block used to register itself in by a shared line (until
+/// 2026-12-04, docs/ASSET_STUDIO_GUIDE.md "Where a new block is registered").
+/// A round made before then clashes in these files only, once: a fold that
+/// clashes in nothing else answers `one_time_merge: true`.
+pub(crate) const REGISTRATION_FILES: &[&str] = &[
+    "examples/proc-field/kits/evani-kit-proc-field/src/lib.rs",
+    "crates/evani-procedural-lib/src/lib.rs",
+    "examples/proc-field/apps/proc-field/Cargo.toml",
+    "examples/proc-field/kits/evani-kit-proc-field/Cargo.toml",
+    "crates/evani-procedural-lib/Cargo.toml",
+];
 /// A lock not renewed for this long is a dead fold's and is taken over.
 pub const LEASE_S: u64 = 120;
 const BEAT_S: u64 = 15;
@@ -580,7 +591,10 @@ fn merge_and_move(j: &Job, ids: &Ids, o: &FoldOpts, b: &Bundle, round_commit: &s
     j.open()?;
     let merged_before = is_ancestor(root, round_commit, old) == Some(true);
     if !merged_before {
-        let (ok, _, err) = git_run(wt, &["merge", "--no-ff", "--no-commit", round_commit])?;
+        // `diff3` style: git's union merge (`merge=union`, the round manifests)
+        // then keeps each side's new block whole instead of writing the lines
+        // both blocks end with once (the fences' fold lost a list's `]` so).
+        let (ok, _, err) = git_run(wt, &["-c", "merge.conflictStyle=diff3", "merge", "--no-ff", "--no-commit", round_commit])?;
         if !ok {
             let both: Vec<String> = git_ok(wt, &["diff", "--name-only", "--diff-filter=U"])?.lines().map(str::to_string).collect();
             if both.is_empty() {
@@ -595,13 +609,29 @@ fn merge_and_move(j: &Job, ids: &Ids, o: &FoldOpts, b: &Bundle, round_commit: &s
                 left.push(f.clone());
             }
             if !left.is_empty() {
+                let one_time = left.iter().all(|f| REGISTRATION_FILES.contains(&f.as_str()));
+                let how = if one_time {
+                    format!(
+                        "only the shared registration lines clash (a round made before blocks registered in their own files): its author merges {main} in once, as docs/ASSET_STUDIO_GUIDE.md \"Where a new block is registered\" says, and hands it in again"
+                    )
+                } else {
+                    format!("merge {main} into the round's branch, then build and review it again")
+                };
                 return Err(Outcome::no(
                     "merge-conflict",
-                    format!("{what} does not merge into {main}: {} changed on both sides. It goes back to its author: merge {main} into the round's branch, then build and review it again. Nothing was folded", left.join(", ")),
-                ));
+                    format!("{what} does not merge into {main}: {} changed on both sides. It goes back to its author: {how}. Nothing was folded", left.join(", ")),
+                )
+                .with("files", json!(left))
+                .with("one_time_merge", json!(one_time)));
             }
         }
     }
+    // Every union-merged manifest still parses, `--no-check` or not.
+    union_merged_parse(wt, &what)?;
+    // ... and the merge registers no block in a shared lib.rs line (the crates' `block_layout` rule, on the merged tree).
+    layout_guard(wt, old, main, &what)?;
+    // ... and every block it brings takes the caller's seed (DECISIONS.md "Blocks are built to a seed and can be re-seeded").
+    seed_guard(wt, old, main, &what)?;
     // The block's entry and the generated decisions line.
     let when = o.when.clone().unwrap_or_else(|| crate::model_import::iso_utc(SystemTime::now()));
     let review = &b.v["review"];
@@ -660,6 +690,210 @@ fn merge_and_move(j: &Job, ids: &Ids, o: &FoldOpts, b: &Bundle, round_commit: &s
     Ok((Outcome::Done(proof), text))
 }
 
+/// The merged tree's union-merged TOML files (`.gitattributes` `merge=union`)
+/// all parse; else the merge is undone and the fold refused with the fix.
+pub(crate) fn union_merged_parse(wt: &Path, what: &str) -> Result<(), Outcome> {
+    let bad = evani_guide::union_merge::problems(wt);
+    if bad.is_empty() {
+        return Ok(());
+    }
+    let _ = git_run(wt, &["merge", "--abort"]);
+    let files: Vec<&str> = bad.iter().map(|p| p.file.as_str()).collect();
+    let words: Vec<String> = bad.iter().map(|p| format!("{} Fix: {}", p.what, p.fix)).collect();
+    // The round's author merges the main branch in and mends the block: a
+    // `merge-conflict`, as any other clash.
+    Err(Outcome::no("merge-conflict", format!("{what}: the merge leaves a union-merged file that does not parse. {}. It goes back to its author: merge the main branch in, mend the file, build and hand it in again. Nothing was folded", words.join(" ")))
+        .with("files", json!(files))
+        .with("one_time_merge", json!(false)))
+}
+
+/// The shared `lib.rs` files a block never registers itself in (since
+/// 2026-12-04 a block's own file carries its `// evani-block` lines, read by
+/// its crate's build.rs; docs/ASSET_STUDIO_GUIDE.md "Where a new block is
+/// registered"), each with whether it also guards the features it names: the
+/// library's lib.rs declares no new module and no `MATERIAL_ITEMS` list; the
+/// kit's names no new feature and declares no new module. The crates'
+/// `block_layout` tests check the same on a checked-out tree, but the fold's
+/// own check did not run them, so a round that still declared its module in
+/// lib.rs landed (rocks-scree-slopes@gothic, a86e6f754) and broke the
+/// library's test on the main branch.
+pub(crate) const LAYOUT_LIB_RS: &[(&str, bool)] = &[
+    ("crates/evani-procedural-lib/src/lib.rs", false),
+    ("examples/proc-field/kits/evani-kit-proc-field/src/lib.rs", true),
+];
+
+/// The module a line declares (`mod x;`, `pub mod x;`, `pub(crate) mod x;`).
+fn declared_module(line: &str) -> Option<&str> {
+    let t = line.trim();
+    let t = t.strip_prefix("pub(crate) ").or_else(|| t.strip_prefix("pub(super) ")).or_else(|| t.strip_prefix("pub ")).unwrap_or(t);
+    t.strip_prefix("mod ")?.strip_suffix(';').map(str::trim).filter(|m| !m.is_empty() && !m.contains(char::is_whitespace))
+}
+
+/// Every `feature = "<name>"` a text names, once.
+fn feature_names(text: &str) -> std::collections::BTreeSet<String> {
+    text.split("feature = \"").skip(1).filter_map(|s| s.split('"').next()).map(String::from).collect()
+}
+
+/// What a merged `lib.rs` registers that the main branch's did not: the
+/// modules it declares, the features it names (the kit's), `MATERIAL_ITEMS`.
+pub(crate) fn lib_rs_registrations(before: &str, after: &str, names_features: bool) -> Vec<String> {
+    let before_mods: Vec<&str> = before.lines().filter_map(declared_module).collect();
+    let mut out: Vec<String> = after.lines().filter_map(declared_module).filter(|m| !before_mods.contains(m)).map(|m| format!("declares module `{m}`")).collect();
+    if names_features {
+        let had = feature_names(before);
+        out.extend(feature_names(after).into_iter().filter(|f| !had.contains(f)).map(|f| format!("names feature `{f}`")));
+    }
+    // A material's art-style heap arm (`key == "material-..."`, in `material_heap_styled`).
+    let styled = |t: &str| -> Vec<String> { t.split("key == \"material-").skip(1).filter_map(|s| s.split('"').next()).map(|k| format!("material-{k}")).collect() };
+    let had = styled(before);
+    for k in styled(after) {
+        if !had.contains(&k) {
+            out.push(format!("adds a styled heap arm for `{k}`"));
+        }
+    }
+    let list = "MATERIAL_ITEMS: &[&str] = &[";
+    if after.contains(list) && !before.contains(list) {
+        out.push("lists `MATERIAL_ITEMS`".to_string());
+    }
+    out
+}
+
+/// The merged tree (in the fold's worktree, merge not yet committed) adds no
+/// module, feature or material list to a shared `lib.rs`: the same rule as the
+/// crates' `block_layout` tests, applied to what the merge brings. Else the
+/// merge is undone and the fold refused as a `merge-conflict` that goes back to
+/// the round's author, who moves the registration into the block's own file.
+pub(crate) fn layout_guard(wt: &Path, old: &str, main: &str, what: &str) -> Result<(), Outcome> {
+    let mut found: Vec<(String, Vec<String>)> = vec![];
+    for (file, names_features) in LAYOUT_LIB_RS {
+        let (ok, after, _) = git_run(wt, &["show", &format!(":{file}")])?;
+        if !ok {
+            continue; // not in the merged tree: nothing is registered there
+        }
+        let (had, before, _) = git_run(wt, &["show", &format!("{old}:{file}")])?;
+        let added = lib_rs_registrations(if had { &before } else { "" }, &after, *names_features);
+        if !added.is_empty() {
+            found.push((file.to_string(), added));
+        }
+    }
+    if found.is_empty() {
+        return Ok(());
+    }
+    let _ = git_run(wt, &["merge", "--abort"]);
+    let files: Vec<&str> = found.iter().map(|(f, _)| f.as_str()).collect();
+    let words: Vec<String> = found.iter().map(|(f, a)| format!("{f} {}", a.join(", "))).collect();
+    Err(Outcome::no(
+        "merge-conflict",
+        format!(
+            "{what} registers its block in a shared lib.rs line ({}); a block registers itself in its own file instead. It goes back to its author: merge {main} in, remove those lines from lib.rs and give the block's own file its `// evani-block` lines (a library module: `// evani-block mod: feature = \"<its feature>\"`, a material's art-style heap `// evani-block styled: <style> => <expression>`; a scene: `// evani-block slot:` and `// evani-block feature:`), as docs/ASSET_STUDIO_GUIDE.md \"Where a new block is registered\" says, build it, run the crate's `block_layout` test and hand it in again. Nothing was folded",
+            words.join("; ")
+        ),
+    )
+    .with("files", json!(files))
+    .with("one_time_merge", json!(true)))
+}
+
+/// The library's block sources and its list of blocks that truly have no
+/// seed (`<key> | <reason>` per line; DECISIONS.md "Blocks are built to a
+/// seed and can be re-seeded").
+pub(crate) const SEED_SRC: &str = "crates/evani-procedural-lib/src/";
+pub(crate) const SEED_FREE: &str = "crates/evani-procedural-lib/seed_free.txt";
+
+/// What wall-clock time or an unseeded random source looks like in a block
+/// (`Instant` is left out: tests time themselves with it).
+const UNSEEDED: &[&str] = &["SystemTime::now", "thread_rng", "rand::random", "getrandom", "Math::random", "Date::now", "RandomState"];
+
+/// The keys a seed-free list names (`<key> | <reason>`; `#` lines are notes).
+pub(crate) fn seed_free_keys(text: &str) -> Vec<String> {
+    text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).filter_map(|l| l.split('|').next()).map(|k| k.trim().to_string()).collect()
+}
+
+/// Whether `text` names the identifier `word` (not as part of a longer one).
+fn names_word(text: &str, word: &str) -> bool {
+    let id = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    text.match_indices(word).any(|(i, _)| {
+        let before = text[..i].chars().next_back();
+        let after = text[i + word.len()..].chars().next();
+        !before.is_some_and(id) && !after.is_some_and(id)
+    })
+}
+
+/// What a block file, as the merge leaves it (`after`; `before`: the main
+/// branch's, empty when new), does against the seed rule: a material item
+/// with no default seed line or a heap that ignores `seed`, and new lines
+/// that throw a generator's seed away (`_seed`) or mix in wall-clock time or
+/// an unseeded random source.
+pub(crate) fn seed_problems(before: &str, after: &str) -> Vec<String> {
+    let mut out = vec![];
+    let tag = |l: &str, k: &str| l.trim().strip_prefix("// evani-block ").and_then(|r| r.strip_prefix(k)).map(|v| v.trim().to_string());
+    let material = after.lines().find_map(|l| tag(l, "material:")).and_then(|v| v.split_whitespace().next().map(String::from));
+    if let Some(key) = &material {
+        if !after.lines().any(|l| tag(l, "seed:").is_some()) {
+            out.push(format!("material item `{key}` names no default seed (`// evani-block seed: <expression>`)"));
+        }
+        for expr in after.lines().filter_map(|l| tag(l, "heap:").or_else(|| tag(l, "styled:"))) {
+            if !names_word(&expr, "seed") {
+                out.push(format!("`{key}`'s heap `{expr}` ignores the caller's `seed`"));
+            }
+        }
+    }
+    let had: std::collections::HashSet<&str> = before.lines().map(str::trim).collect();
+    for l in after.lines().map(str::trim).filter(|l| !had.contains(l) && !l.starts_with("//")) {
+        // A generator's own entry (`fn generate`, a `pub fn`, an asset's closure) that names its seed `_seed`.
+        if names_word(l, "_seed") && (l.contains("fn generate") || l.contains("pub fn") || l.contains('|')) {
+            out.push(format!("a generator throws its seed away (`{l}`)"));
+        }
+        if let Some(w) = UNSEEDED.iter().find(|w| l.contains(*w)) {
+            out.push(format!("`{w}` mixes wall-clock time or an unseeded random source into a block (`{l}`)"));
+        }
+    }
+    out
+}
+
+/// The merged tree (merge not yet committed) brings no block that ignores the
+/// caller's seed: every library source the merge changes passes
+/// [`seed_problems`], and the merge adds nothing to the seed-free list (only an
+/// engine change adds a truly seed-free block, with its reason). Else the merge
+/// is undone and the fold refused as `check-failed`, back to the round's author.
+/// The crate's `block_seeds` test is the same rule run on every block.
+pub(crate) fn seed_guard(wt: &Path, old: &str, main: &str, what: &str) -> Result<(), Outcome> {
+    let mut found: Vec<(String, Vec<String>)> = vec![];
+    let changed = git_ok(wt, &["diff", "--cached", "--name-only", old, "--", SEED_SRC, SEED_FREE])?;
+    for file in changed.lines().map(str::trim).filter(|f| !f.is_empty()) {
+        let (ok, after, _) = git_run(wt, &["show", &format!(":{file}")])?;
+        if !ok {
+            continue; // removed by the merge
+        }
+        let (had, before, _) = git_run(wt, &["show", &format!("{old}:{file}")])?;
+        let before = if had { before } else { String::new() };
+        let problems = if file == SEED_FREE {
+            let was = seed_free_keys(&before);
+            seed_free_keys(&after).into_iter().filter(|k| !was.contains(k)).map(|k| format!("adds `{k}` to the seed-free list")).collect()
+        } else if file.ends_with(".rs") && !file.ends_with("_tests.rs") && !file.ends_with("/tests.rs") {
+            seed_problems(&before, &after)
+        } else {
+            vec![]
+        };
+        if !problems.is_empty() {
+            found.push((file.to_string(), problems));
+        }
+    }
+    if found.is_empty() {
+        return Ok(());
+    }
+    let _ = git_run(wt, &["merge", "--abort"]);
+    let files: Vec<&str> = found.iter().map(|(f, _)| f.as_str()).collect();
+    let words: Vec<String> = found.iter().map(|(f, a)| format!("{f}: {}", a.join(", "))).collect();
+    Err(Outcome::no(
+        "check-failed",
+        format!(
+            "{what} brings a block that ignores the caller's seed ({}). Every block is built to a default seed and can be re-seeded: it goes back to its author: merge {main} in, take the seed from the caller (a material item: `// evani-block seed: <default>` and heap lines that pass `seed`; a registered asset: use the `seed` it is given, never a fixed number, the clock or an unseeded random source), run the crate's `block_seeds` test and hand it in again, as docs/ASSET_STUDIO_GUIDE.md \"Seeds\" says. Nothing was folded",
+            words.join("; ")
+        ),
+    )
+    .with("files", json!(files)))
+}
+
 /// Resolve a both-sides-added conflict in an add-only log by keeping both
 /// sides' lines (`git merge-file --union`). True when it is resolved and staged.
 fn union_merge(wt: &Path, file: &str) -> Result<bool, Outcome> {
@@ -677,7 +911,7 @@ fn union_merge(wt: &Path, file: &str) -> Result<bool, Outcome> {
         for (p, bytes) in [(&b, &base), (&o, &ours), (&t, &theirs)] {
             std::fs::write(p, bytes).map_err(|e| error(format!("{}: {e}", p.display())))?;
         }
-        let out = Command::new("git").args(["merge-file", "-p", "--union"]).arg(&o).arg(&b).arg(&t).output().map_err(|e| error(format!("git merge-file: {e}")))?;
+        let out = Command::new("git").args(["merge-file", "-p", "--diff3", "--union"]).arg(&o).arg(&b).arg(&t).output().map_err(|e| error(format!("git merge-file: {e}")))?;
         if !out.status.success() {
             return Ok(false);
         }
@@ -839,21 +1073,147 @@ fn fold_package_inner(o: &PackageOpts, check: &dyn Fn(&Path) -> i32, trial: &cra
 /// every file of the package, read at that commit with the importer's own
 /// planner, is already the version's (`as-version`). Answers
 /// `{ round, round_commit, was: { version, content_hash } }`.
+///
+/// Packed before the round was merged again (2026-12-07): the package's commit
+/// may also be an earlier commit of the round's own branch than the recorded
+/// round commit, when the round was packed and sent first and only then
+/// merged the main branch again (a fold clash) before its fold. That holds
+/// only when [`merged_again`] proves it: nothing but merges lie between the
+/// two on the round's first-parent line, and the block's own change at the
+/// recorded commit is the package's, line for line once the merges' noise is
+/// set aside. The answer then also names `packed_at` and `merges`.
 fn same_round(p: &Place, pkg: &crate::commons::Package) -> Option<Value> {
     let rc = pkg.manifest["version"]["commit"].as_str().filter(|c| c.len() == 40)?;
     let e = &p.cat["local"][p.block];
     let src = e["source"].as_str()?;
-    if !(src == "fold" || src == "import") || e["kept_local"].as_bool() == Some(true) || e["round_commit"].as_str() != Some(rc) {
+    let recorded = e["round_commit"].as_str()?;
+    if !(src == "fold" || src == "import") || e["kept_local"].as_bool() == Some(true) {
         return None;
     }
-    if is_ancestor(p.root, rc, p.old) != Some(true) {
+    if is_ancestor(p.root, recorded, p.old) != Some(true) {
         return None;
     }
+    // The package is its commit's code, file for file.
     let states = crate::commons::file_states_at(p.root, rc, pkg).ok()?;
     if states.is_empty() || states.iter().any(|s| s.state != "as-version") {
         return None;
     }
-    Some(json!({ "round": e["round"], "round_commit": rc, "was": { "version": e["version"], "content_hash": e["content_hash"] } }))
+    let was = json!({ "version": e["version"], "content_hash": e["content_hash"] });
+    if recorded == rc {
+        return Some(json!({ "round": e["round"], "round_commit": rc, "was": was }));
+    }
+    let merges = merged_again(p.root, pkg, rc, recorded)?;
+    Some(json!({ "round": e["round"], "round_commit": recorded, "packed_at": rc, "merges": merges, "was": was }))
+}
+
+/// A package packed at `packed`, an earlier commit of the round whose recorded
+/// commit is `recorded`, is that round merged again, or `None`:
+///
+/// - `packed` is on `recorded`'s first-parent line and every commit after it
+///   on that line is a merge (the author only merged, never edited);
+/// - the round's change at `recorded`, measured from the newest main-branch
+///   commit it merged in (the pack's own [`crate::commons_pack::engine_base`]),
+///   touches the package's files and no other file a package carries;
+/// - that change is the package's (base to version), line for line, once
+///   [`same_code_lines`] sets aside comments, blank lines, spacing, where a
+///   registration line sits and which other blocks a scene-precedence
+///   `any(feature = ...)` list names (they grow as other blocks are folded and
+///   merged in); and every file the package adds is the same code in the same
+///   order.
+///
+/// Answers how many merges lie between the two.
+fn merged_again(root: &Path, pkg: &crate::commons::Package, packed: &str, recorded: &str) -> Option<usize> {
+    let line = git_s(root, &["rev-list", "--first-parent", "--parents", &format!("{packed}..{recorded}")]).ok()?;
+    let rows: Vec<Vec<&str>> = line.lines().map(|l| l.split_whitespace().collect()).filter(|r: &Vec<&str>| !r.is_empty()).collect();
+    // Newest first; the oldest's first parent must be the packed commit, and each one a merge.
+    if rows.is_empty() || rows.last()?.get(1) != Some(&packed) || rows.iter().any(|r| r.len() < 3) {
+        return None;
+    }
+    let engine = pkg.manifest["engine"]["commit"].as_str()?;
+    let base = crate::commons_pack::engine_base(root, engine, recorded);
+    if base == recorded || is_ancestor(root, &base, recorded) != Some(true) {
+        return None;
+    }
+    let paths: std::collections::BTreeSet<&str> = pkg.patches.iter().map(|fp| fp.path.as_str()).collect();
+    let changed = git_s(root, &["diff", "--name-only", "--no-renames", &base, recorded]).ok()?;
+    if changed.lines().map(str::trim).filter(|l| !l.is_empty() && crate::commons::path_problem(l).is_none()).any(|l| !paths.contains(l)) {
+        return None;
+    }
+    let (mut theirs, mut ours) = (vec![], vec![]);
+    for fp in &pkg.patches {
+        let before = pkg.bases.get(&fp.path).map(Vec::as_slice);
+        let after = crate::commons::apply(before, fp).ok()?;
+        let (r_before, r_after) = (crate::commons::git_show_pub(root, &base, &fp.path), crate::commons::git_show_pub(root, recorded, &fp.path));
+        if before.is_none() && (r_before.is_some() || code_order(after.as_deref()) != code_order(r_after.as_deref())) {
+            return None;
+        }
+        theirs.push((fp.path.as_str(), before.map(<[u8]>::to_vec), after));
+        ours.push((fp.path.as_str(), r_before, r_after));
+    }
+    (same_code_lines(&theirs) == same_code_lines(&ours)).then_some(rows.len())
+}
+
+/// One file's change: (path, before, after); None for no file.
+pub(crate) type Change<'a> = (&'a str, Option<Vec<u8>>, Option<Vec<u8>>);
+
+/// The lines a set of file changes adds and removes, as one count per
+/// normalised line (`+1` added, `-1` removed; moved lines cancel out, within
+/// a file or between files: a registration line moved into the block's own
+/// file header is no change). Comments, blank lines and spacing are dropped,
+/// `#![cfg(...)]` reads as `#[cfg(...)]`, and every `any(...)` list of
+/// `feature = "..."` items reads as `any(...)`.
+pub(crate) fn same_code_lines(changes: &[Change<'_>]) -> std::collections::BTreeMap<String, i64> {
+    let mut count: std::collections::BTreeMap<String, i64> = std::collections::BTreeMap::new();
+    for (path, before, after) in changes {
+        for (text, sign) in [(before, -1), (after, 1)] {
+            for l in code_lines(path, text.as_deref()) {
+                *count.entry(l).or_default() += sign;
+            }
+        }
+    }
+    count.retain(|_, n| *n != 0);
+    count
+}
+
+/// A file's code lines in order, without its `cfg` lines (for a file the
+/// package adds: its code must be the same code in the same order).
+fn code_order(text: Option<&[u8]>) -> Vec<String> {
+    code_lines("x.rs", text).into_iter().filter(|l| !l.starts_with("#[cfg(")).collect()
+}
+
+/// A file's lines as [`same_code_lines`] weighs them.
+fn code_lines(path: &str, text: Option<&[u8]>) -> Vec<String> {
+    let Some(t) = text else { return vec![] };
+    let toml = path.ends_with(".toml");
+    String::from_utf8_lossy(t)
+        .lines()
+        .map(|l| l.split_whitespace().collect::<Vec<_>>().join(" "))
+        .filter(|l| !l.is_empty() && !l.starts_with("//") && !(toml && l.starts_with('#')))
+        .map(|l| any_list(&l.replace("#![cfg(", "#[cfg(")))
+        .collect()
+}
+
+/// `l` with every `any(...)` whose items are all `feature = "..."` read as `any(...)`.
+fn any_list(l: &str) -> String {
+    let mut out = String::new();
+    let mut rest = l;
+    while let Some(i) = rest.find("any(") {
+        let (head, tail) = rest.split_at(i + 4);
+        out.push_str(head);
+        let close = tail.find(')').unwrap_or(tail.len());
+        let inner = &tail[..close];
+        let only_features = !inner.trim().is_empty()
+            && !inner.contains('(')
+            && inner.split(',').map(str::trim).filter(|s| !s.is_empty()).all(|s| s.strip_prefix("feature").map(str::trim_start).and_then(|s| s.strip_prefix('=')).map(str::trim).is_some_and(|v| v.len() >= 2 && v.starts_with('"') && v.ends_with('"')));
+        if only_features {
+            out.push_str("...");
+            rest = &tail[close..];
+        } else {
+            rest = tail;
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 /// [`same_round`]'s record: the block's `local` entry keeps its round, round
@@ -882,8 +1242,17 @@ fn record_same_round(j: &Job, o: &PackageOpts, pkg: &crate::commons::Package, bl
     entry["content_hash"] = json!(pkg.content_hash);
     // `from` stays the first id the round was recorded under (the fold's), however often it is packed again;
     // `last` is the id just before this one.
-    let first = if entry["repacked"]["from"].is_object() { entry["repacked"]["from"].clone() } else { same["was"].clone() };
-    entry["repacked"] = json!({ "from": first, "last": same["was"], "at": when });
+    let mut first = if entry["repacked"]["from"].is_object() { entry["repacked"]["from"].clone() } else { same["was"].clone() };
+    // The code proof (2026-12-07, `commons recorded-from`): each id's code hashed with the
+    // fold's own normalisation, the new id's from this package, an earlier id's from its own
+    // package when it is still there, else from the round's code at the recorded commit.
+    let code = record_code(j.root, o, pkg, block, same, &first);
+    if first["code_hash"].is_null() {
+        first["code_hash"] = code["from"].clone();
+    }
+    let mut last = same["was"].clone();
+    last["code_hash"] = code["last"].clone();
+    entry["repacked"] = json!({ "from": first, "last": last, "at": when, "code_hash": code["new"], "code_norm": crate::commons_recorded::CODE_NORM });
     // Evani.app's score of the version, when given, as a plain import records it (so running it again is `already`).
     if let Some(s) = o.server_score {
         if !entry["score"].is_object() {
@@ -897,8 +1266,12 @@ fn record_same_round(j: &Job, o: &PackageOpts, pkg: &crate::commons::Package, bl
     let rc = same["round_commit"].as_str().unwrap_or("");
     let was = same["was"]["version"].as_str().unwrap_or("?");
     let round = same["round"].as_str().map_or_else(|| format!("commit {}", short(rc)), str::to_string);
+    // Packed before the round merged the main branch again: say where, and that only merges came after.
+    let before = same["packed_at"].as_str().map_or_else(String::new, |at| {
+        format!(" (packed at the round's earlier commit {}, before its {} merge(s) of the main branch; its own change is the same)", short(at), same["merges"].as_u64().unwrap_or(0))
+    });
     j.log(&format!(
-        "\n## Record: {block} round {round} is version {version} ({})\n\n- record: {block} is version {version} ({}), the same round as the recorded {was} (round commit {}), packed again; no file changed. Written by `cargo xtask commons fold --package`.\n",
+        "\n## Record: {block} round {round} is version {version} ({})\n\n- record: {block} is version {version} ({}), the same round as the recorded {was} (round commit {}), packed again{before}; no file changed. Written by `cargo xtask commons fold --package`.\n",
         when.get(..10).unwrap_or(&when),
         pkg.content_hash,
         short(rc),
@@ -909,13 +1282,37 @@ fn record_same_round(j: &Job, o: &PackageOpts, pkg: &crate::commons::Package, bl
     let (files, on_main) = j.land(&new, what)?;
     let proof = json!({
         "block": block, "block_id": block_id, "version": version, "content_hash": pkg.content_hash, "source": cat["local"][block]["source"],
-        "same_round": true, "round": same["round"], "round_commit": rc, "was": same["was"],
+        "same_round": true, "round": same["round"], "round_commit": rc, "was": same["was"], "packed_at": same["packed_at"], "merges": same["merges"],
         "main": main, "commit": new, "recorded": new, "checkout": slash(main_dir),
         "written": 0, "merged": [], "files": files, "checked": o.check,
         "main_checkout": checkout_words(on_main),
+        "code": { "norm": crate::commons_recorded::CODE_NORM, "new": code["new"], "last": code["last"], "from": code["from"], "match": code["match"] },
     });
     let text = format!("commons fold: {what} is the same round as the recorded {was}, packed again: recorded on {main} at {}; no code file written{}", short(&new), check_words(o.check));
     Ok((Outcome::Done(proof), text))
+}
+
+/// [`record_same_round`]'s code proof: `{ new, last, from, match }`, each a
+/// `sha256:` of the id's code as [`same_code_lines`] weighs it (null when it
+/// can't be read); `match` when all three are read and equal. The packages are
+/// looked for beside the given one and in the project's package folders.
+fn record_code(root: &Path, o: &PackageOpts, pkg: &crate::commons::Package, block: &str, same: &Value, first: &Value) -> Value {
+    let mut dirs: Vec<PathBuf> = o.package.parent().map(Path::to_path_buf).into_iter().collect();
+    dirs.extend(crate::commons_recorded::default_dirs(root));
+    let engine = pkg.manifest["engine"]["commit"].as_str();
+    let recorded = same["round_commit"].as_str();
+    let new = crate::commons_recorded::package_code_hash(pkg);
+    let old = |was: &Value| crate::commons_recorded::old_code(root, &dirs, block, was, engine, recorded)["code_hash"].clone();
+    let last = old(&same["was"]);
+    let from = if first["code_hash"].is_string() {
+        first["code_hash"].clone()
+    } else if first["version"] == same["was"]["version"] {
+        last.clone()
+    } else {
+        old(first)
+    };
+    let matched = new.is_some() && last.as_str() == new.as_deref() && from.as_str() == new.as_deref();
+    json!({ "new": new, "last": last, "from": from, "match": matched })
 }
 
 // ---------- why it does or doesn't adopt (E-12) ----------

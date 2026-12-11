@@ -1,3 +1,9 @@
+// evani-block slot: pebbles 260
+// evani-block feature: gwall
+// evani-block run: all(feature = "gwall", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "vines", feature = "bushes")))
+// The Gothic wall's scene (feature `gwall`, Evani.commons column 175,
+// Gothic Hand-Drawn; it turns on `pebbles` and with it the floor pass).
+
 //! The Gothic wall's live scene (feature `gwall`, Evani.commons column 175,
 //! Gothic Hand-Drawn, 2026-12-02): the procedural library's run of Gothic
 //! wall between two corner buttresses (`architecture-walls`) on a plain grey

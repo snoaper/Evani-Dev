@@ -1,3 +1,7 @@
+// evani-block material: material-snow-fresh-powder 10
+// evani-block seed: snow::SEED
+// evani-block heap: snow::heap(snow::RADIUS, snow::HEIGHT, seed, 1.0)
+// evani-block styled: "WK16" => snow::gothic::drift(1.0, snow::gothic::SEED ^ (seed ^ snow::SEED), 1.0)
 //! Fresh powder snow (the Asset Studio fresh powder session, column 76,
 //! 2026-11-11): the catalogue's `ground.snow.fresh` ("Snow, fresh powder":
 //! soft bright white with blue shadows and sparkle) shown the way a studio
@@ -41,8 +45,14 @@ use evani_procedural::noise::{fbm, hash, perlin2, perlin3, smoothstep};
 use evani_procedural::surface::{Surface, presets, srgb_to_linear};
 use evani_render::mesh::Mesh;
 
+/// The same powder in the Gothic Hand-Drawn style (`WK16`, column 232): a
+/// wind-swept drift drawn in ink.
+pub mod gothic;
+
 /// The heap's base radius (m) at the default size.
 pub const RADIUS: f32 = 0.27;
+/// The heap's default seed: what studio and Evani.commons captures build.
+pub const SEED: u32 = 76;
 /// Its height (m): low and broad, a spread of powder rather than a pile
 /// (round 5; round 3's 0.118 stood up as a peak).
 pub const HEIGHT: f32 = 0.095;

@@ -25,7 +25,34 @@
 //! The front of the plot is +z (the plot's `size` square is centred on the
 //! origin). Written fresh for Evani.Dev; nothing copied.
 
-use evani_procedural::{Output, ParamSpec as P, Part, Values, geo, noise, surface::Surface};
+use evani_procedural::{AssetInfo, FnAsset, Output, ParamSpec as P, Part, ProcAsset, Values, geo, noise, surface::Surface};
+
+/// Gothic Hand-Drawn uses the same water sheet and its own foam paint.
+pub const GOTHIC: &str = "WK16";
+
+pub struct Styled(pub FnAsset);
+
+impl ProcAsset for Styled {
+    fn info(&self) -> &AssetInfo {
+        self.0.info()
+    }
+
+    fn params(&self) -> &[P] {
+        self.0.params()
+    }
+
+    fn styles(&self) -> &[&'static str] {
+        &[evani_procedural::REALISM, GOTHIC]
+    }
+
+    fn generate(&self, values: &Values, seed: u64, style: &str) -> Output {
+        if style == GOTHIC {
+            FnAsset { make: make_gothic, ..self.0 }.generate(values, seed, style)
+        } else {
+            self.0.generate(values, seed, style)
+        }
+    }
+}
 
 /// Fresh foam (linear): a soft, neutral white, as wet foam under an
 /// overcast sky is.
@@ -137,9 +164,17 @@ fn sheet(half: f32, density: f32, seed: u32) -> (geo::Mesh, Vec<[f32; 2]>) {
 
 /// The asset: the water's sheet in the foam paint.
 pub fn make(v: &Values, seed: u32) -> Output {
+    painted_sheet(v, seed, paint(v, seed))
+}
+
+fn make_gothic(v: &Values, seed: u32) -> Output {
+    painted_sheet(v, seed, paint(v, seed).number(4, 1.0))
+}
+
+fn painted_sheet(v: &Values, seed: u32, paint: Surface) -> Output {
     let half = v.f("size").max(1.0) * 0.5;
     let (mesh, uvs) = sheet(half, v.density(), seed);
-    Output::Parts(vec![Part::surfaced_uv(mesh, paint(v, seed), uvs)])
+    Output::Parts(vec![Part::surfaced_uv(mesh, paint, uvs)])
 }
 
 #[cfg(test)]
@@ -206,5 +241,23 @@ mod tests {
         v.set("fresh", evani_procedural::Value::F32(0.0));
         assert_eq!(paint(&v, 1).number_of(1), 0.0);
         assert_ne!(paint(&values(), 2).shader_seed(), s.shader_seed());
+    }
+
+    #[test]
+    fn gothic_selects_ink_on_the_same_sheet() {
+        let base = FnAsset {
+            info: AssetInfo::cpu("water", "wave-foam", "Wave foam"),
+            params: &PARAMS,
+            make,
+        };
+        let styled = Styled(base);
+        let v = values();
+        let realism = styled.generate(&v, 3, evani_procedural::REALISM);
+        assert_eq!(realism, base.generate(&v, 3, evani_procedural::REALISM));
+        assert!(styled.styles().contains(&GOTHIC));
+        let gothic = styled.generate(&v, 3, GOTHIC);
+        assert_ne!(gothic, realism);
+        assert_eq!(gothic.meshes(), realism.meshes());
+        assert_eq!(gothic, styled.generate(&v, 3, GOTHIC));
     }
 }

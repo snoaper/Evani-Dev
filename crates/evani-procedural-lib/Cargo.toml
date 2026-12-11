@@ -1,6 +1,6 @@
 [package]
 name = "evani-procedural-lib"
-description = "Evani.Dev procedural library: 24 categories and 378 assets (catalog/procedural/library.json), one Cargo feature per category and per asset so a game builds only what it lists; reference generators, the storm sea, ocean, water, glass, sky and grass wrapped as they are, and name-based placeholders for the rest"
+description = "Evani.Dev procedural library: 25 categories and 379 assets (catalog/procedural/library.json), one Cargo feature per category and per asset so a game builds only what it lists; reference generators, the storm sea, ocean, water, glass, sky and grass wrapped as they are, and name-based placeholders for the rest"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -20,6 +20,7 @@ publish.workspace = true
 # its assets); `host-*` are internal (the wrapped engine modules, on only
 # with an asset that wraps them).
 [features]
+material-water-clear-pool = ["realism"]
 default = []
 # Dev builds with live capture: the wrapped modules follow a capture's
 # camera and jitter. Ship builds leave it off.
@@ -43,6 +44,25 @@ preview = ["realism"]
 # from its layer, scatter and base links (docs/PROCEDURAL.md "Composition
 # from typed links"). Off unless a game asks for it.
 compose = []
+# Official Gothic Surface palette. The existing folded sources retain
+# their defaults and can still be used by their original names.
+wk16-palette = [
+    "dep:evani-material-recipes",
+    "compose",
+    "realism",
+    "material-limestone",
+    "material-bark-oak",
+    "material-bark-pine",
+    "material-soil-dark-loam",
+    "material-leaves-oak",
+    "material-needles-pine",
+    "material-water-clear-pool",
+    "material-steel-rail",
+]
+# The Materials list of every art style as data for Evani.commons
+# (src/palette_index.rs, catalog/materials/palette_styles.json): dev and
+# tools only, no game lists it.
+palette-index = ["wk16-palette", "dep:serde_json"]
 # The generator registry interface (evani-procedural's `manifest`: discover,
 # configure, execute, validate, reproduce; docs/COMMONS_REGISTRY.md) for
 # `cargo xtask commons registry` and the registry tests. No game lists it.
@@ -50,6 +70,7 @@ manifest = ["evani-procedural/manifest"]
 material-soil-dark-loam = [
     "realism",
 ]
+material-dirt-road-with-ruts = ["realism"]
 material-snow-fresh-powder = [
     "realism",
 ]
@@ -85,11 +106,30 @@ material-concrete-smooth = [
 material-flagstone-paving = [
     "realism",
 ]
-# The cut sprig of oak leaves drawn in ink (Evani.commons column 207, Gothic
-# Hand-Drawn).
+# The cut sprig of oak leaves: photoreal (Evani.commons column 154) and drawn
+# in ink (column 207, Gothic Hand-Drawn).
 material-leaves-oak = [
     "realism",
 ]
+# A bedded limestone specimen for the Gothic material column.
+material-limestone = ["realism"]
+# The slab of packed dirt (Evani.commons column 189, Gothic Hand-Drawn).
+material-packed-dirt = [
+    "realism",
+]
+# The patch of autumn leaf litter (Evani.commons column 176, Gothic Hand-Drawn).
+material-leaf-litter-autumn = [
+    "realism",
+]
+# The rain puddle (Evani.commons column 177, Gothic Hand-Drawn).
+material-puddle = [
+    "realism",
+]
+# The slab of cobblestones (Evani.commons column 188, Gothic Hand-Drawn).
+material-cobblestones = [
+    "realism",
+]
+material-waterfall-sheet = ["realism"]
 # Turf (`planned:turf`, a mix of the block tree) laid from its finished
 # parts in two styles (`turf`): the voxel dark loam and the short grass's
 # voxel recipe (Evani.commons column 87, Voxel), and the dark loam's folded
@@ -130,6 +170,10 @@ flat-grass = [
 # crate's voxel kernel, palette and objects, and the cube mesher
 # (src/fine_blocks); every courtyard scene asset turns it on.
 fine-blocks = []
+# Voxel blocks (the `voxel` category, WK08): evani-voxel's block record,
+# surface and mesher, and src/voxel_blocks.rs, which draws and registers
+# every block file; every voxel block asset turns it on.
+voxel-blocks = ["dep:evani-voxel"]
 
 # BEGIN generated features (tools/procedural/gen_library.py)
 # 1. Core geometry and primitives (15 assets)
@@ -168,7 +212,7 @@ terrain-mountain-ranges = ["cat-terrain", "realism"]
 terrain-valleys = ["cat-terrain", "realism"]
 # The canyons: their own module (src/canyon.rs), realism surfaces only.
 terrain-canyons = ["cat-terrain", "realism"]
-terrain-cliffs = ["cat-terrain", "realism"]
+terrain-cliffs = ["cat-terrain", "realism", "rocks-rock-walls", "material-limestone", "material-soil-dark-loam"]
 terrain-plateaus = ["cat-terrain", "realism"]
 terrain-craters = ["cat-terrain", "realism"]
 terrain-sand-dunes = ["cat-terrain"]
@@ -188,8 +232,8 @@ rocks-large-boulders = ["cat-rocks"]
 rocks-jagged-rock-formations = ["cat-rocks", "realism"]
 rocks-rounded-river-rocks = ["cat-rocks", "realism"]
 rocks-rock-piles = ["cat-rocks", "realism"]
-rocks-scree-slopes = ["cat-rocks", "realism"]
-rocks-rock-walls = ["cat-rocks"]
+rocks-scree-slopes = ["cat-rocks", "realism", "rocks-medium-rocks"]
+rocks-rock-walls = ["cat-rocks", "material-limestone"]
 rocks-stone-arches = ["cat-rocks"]
 rocks-crystal-clusters = ["cat-rocks"]
 rocks-mineral-deposits = ["cat-rocks"]
@@ -246,7 +290,7 @@ water-lakes = ["cat-water", "host-nature"]
 water-ponds = ["cat-water", "host-nature"]
 water-rivers = ["cat-water", "realism", "host-nature", "host-grass"]
 water-streams = ["cat-water"]
-water-waterfalls = ["cat-water"]
+water-waterfalls = ["cat-water", "rocks-rock-walls", "material-limestone", "material-waterfall-sheet", "material-water-clear-pool"]
 water-rapids = ["cat-water"]
 water-water-currents = ["cat-water"]
 water-ocean-waves = ["cat-water", "host-nature", "evani-material-nature/spectral-sea"]
@@ -274,7 +318,7 @@ cat-sky = []
 # cameras) and its photoreal recipe (src/skydome.rs).
 sky-dynamic-sky-dome = ["cat-sky", "host-sky", "evani-material-proc/sky-horizon"]
 sky-sun-and-moon-discs = ["cat-sky", "host-sky", "evani-material-proc/sky-discs"]
-sky-cloud-layers = ["cat-sky"]
+sky-cloud-layers = ["cat-sky", "evani-render/game-passes"]
 # The clouds are a ray-marched volume (src/clouds.rs): four game passes.
 sky-volumetric-looking-clouds = ["cat-sky", "evani-render/game-passes"]
 # The distance fog is a depth-based height fog (src/fog.rs): one game pass.
@@ -283,7 +327,7 @@ sky-distance-fog = ["cat-sky",
 ]
 # The ground mist's pass is a marched low layer (src/mist.rs): one game pass.
 sky-ground-mist = ["cat-sky", "evani-render/game-passes"]
-sky-rain = ["cat-sky"]
+sky-rain = ["cat-sky", "evani-render/game-passes"]
 sky-snowfall = ["cat-sky"]
 sky-hail = ["cat-sky"]
 sky-wind-gust-effects = ["cat-sky"]
@@ -639,6 +683,11 @@ effects-water-droplets = ["cat-effects"]
 effects-steam = ["cat-effects"]
 effects-magical-particles = ["cat-effects"]
 effects-footprints-and-ground-decals = ["cat-effects"]
+
+# 25. Voxel blocks (1 assets)
+voxel = ["voxel-block-stone"]
+cat-voxel = []
+voxel-block-stone = ["cat-voxel", "voxel-blocks"]
 # END generated features
 
 [dependencies]
@@ -648,6 +697,10 @@ evani-procedural.workspace = true
 evani-material-nature = { workspace = true, optional = true }
 evani-grass = { workspace = true, optional = true }
 evani-material-proc = { workspace = true, optional = true }
+evani-material-recipes = { workspace = true, optional = true, features = ["gltf", "data"] }
+serde_json = { workspace = true, optional = true }
+# Voxel blocks (the `voxel` category): on only with a voxel block listed.
+evani-voxel = { workspace = true, optional = true }
 
 [dev-dependencies]
 serde_json.workspace = true
@@ -657,6 +710,10 @@ evani-render = { workspace = true, features = ["game-passes-check"] }
 evani-material-recipes = { workspace = true, features = ["gltf", "data"] }
 
 # One generator through the registry interface (`cargo xtask commons registry`).
+[[example]]
+name = "palette_index"
+required-features = ["palette-index"]
+
 [[example]]
 name = "commons_registry"
 required-features = ["manifest"]

@@ -1,3 +1,10 @@
+// evani-block slot: office 30
+// evani-block feature: apartment
+// evani-block run: all(feature = "apartment", not(any(feature = "gapart", feature = "shopgothic", feature = "gbalcony")))
+// The apartment building's scene (feature `apartment`, the Asset Studio
+// apartment buildings session, column 81): in the office building's slot,
+// as the townhouses', its own camera, light and placement.
+
 //! The apartment building's live scene (feature `apartment`, the Asset
 //! Studio apartment buildings session, column 81, 2026-11-22): the
 //! procedural library's apartment block (`buildings-apartment-buildings`) in

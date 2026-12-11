@@ -58,6 +58,8 @@ const PRESETS: &[(&str, &str, Surface)] = &[
     ("CONCRETE_BLOCK", "concrete.block", p::CONCRETE_BLOCK),
     ("ASPHALT_CRACKED", "asphalt.cracked", p::ASPHALT_CRACKED),
     ("STONEWORK_FLAGSTONE", "stonework.flagstone", p::STONEWORK_FLAGSTONE),
+    ("GROUND_LEAF_LITTER", "ground.leaf_litter", p::GROUND_LEAF_LITTER),
+    ("STONEWORK_COBBLE", "stonework.cobble", p::STONEWORK_COBBLE),
 ];
 
 /// The row's block hex, roughness and metallic as the catalogue writes them.

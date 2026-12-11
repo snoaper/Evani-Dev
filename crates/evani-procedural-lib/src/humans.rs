@@ -100,7 +100,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "humans-base-human-bodies", "humans", "base-human-bodies", "Base human bodies", "ground",
         [P::num("height", 1.75, 1.45, 2.05).unit("m").describe("Height (m)"), P::num("bulk", 1.0, 0.7, 1.5).describe("Build (1 average)"), P::num("legs", 0.5, 0.44, 0.56).describe("Leg length (share of the height)"), P::color("color", SKIN).describe("Skin colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let h = c::Human { height: v.f("height"), bulk: v.f("bulk"), legs: v.f("legs"), ..c::Human::default() };
             let body = c::body_mesh(&c::body(&h, 0.0));
             let hs = h.height * 0.062;
@@ -115,7 +117,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "humans-procedural-heads", "humans", "procedural-heads", "Procedural heads", "ground",
         [P::num("width", 1.0, 0.82, 1.2).describe("Head width"), P::num("jaw", 1.0, 0.6, 1.5).describe("Jaw width"), P::num("nose", 0.12, 0.04, 0.3).describe("Nose length (share of the head)"), P::color("color", SKIN).describe("Skin colour"), P::color("eyes", [0.2, 0.35, 0.5]).describe("Eye colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (w, jaw, nose) = (v.f("width"), v.f("jaw"), v.f("nose"));
             let hs = 0.12;
             let mut skin = skull(hs, w, jaw);
@@ -134,7 +138,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "humans-facial-structures", "humans", "facial-structures", "Facial structures", "ground",
         [P::num("cheeks", 1.0, 0.0, 2.0).describe("Cheekbone prominence"), P::num("brow", 1.0, 0.0, 2.0).describe("Brow ridge"), P::num("chin", 1.0, 0.3, 2.0).describe("Chin prominence"), P::color("color", [0.58, 0.4, 0.3]).describe("Skin colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (ch, br, chin) = (v.f("cheeks"), v.f("brow"), v.f("chin"));
             let hs = 0.12;
             // The head's planes and landmarks pushed out as params say.
@@ -210,7 +216,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "humans-eyes", "humans", "eyes", "Eyes", "ground",
         [P::num("size", 0.012, 0.009, 0.016).unit("m").describe("Eyeball radius (m)"), P::num("iris", 0.45, 0.3, 0.6).describe("Iris size (share of the eye)"), P::num("open", 0.7, 0.0, 1.0).describe("Lids open"), P::color("color", [0.18, 0.38, 0.55]).describe("Iris colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (r, ir, open) = (v.f("size"), v.f("iris"), v.f("open"));
             let c0 = [0.0, r * 1.1, 0.0];
             let white = c::ball([r; 3], c0);
@@ -234,7 +242,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "humans-noses", "humans", "noses", "Noses", "ground",
         [P::num("length", 0.05, 0.035, 0.075).unit("m").describe("Length (m)"), P::num("width", 1.0, 0.7, 1.5).describe("Width at the nostrils"), P::num("bridge", 0.5, 0.0, 1.0).describe("Bridge height"), P::color("color", SKIN).describe("Skin colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, w, br) = (v.f("length"), v.f("width"), v.f("bridge"));
             let hs = 0.12;
             // A face mask (the head's front) with the nose lofted down from the bridge.
@@ -265,7 +275,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "humans-ears", "humans", "ears", "Ears", "ground",
         [P::num("size", 0.065, 0.05, 0.08).unit("m").describe("Height (m)"), P::num("lobe", 1.0, 0.0, 2.0).describe("Lobe size"), P::num("out", 20.0, 0.0, 45.0).unit("deg").describe("Angle out from the head (degrees)"), P::color("color", SKIN).describe("Skin colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (h, lobe, out) = (v.f("size"), v.f("lobe"), v.f("out").to_radians());
             // In the xy plane facing +z: a flat shell, the helix rim curling
             // round the top and back, the bowl (concha) and the lobe.
@@ -290,7 +302,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "humans-mouths-and-lips", "humans", "mouths-and-lips", "Mouths and lips", "ground",
         [P::num("smile", 0.3, -1.0, 1.0).describe("Smile (-1 a frown)"), P::num("fullness", 1.0, 0.5, 1.8).describe("Lip fullness"), P::num("open", 0.0, 0.0, 1.0).describe("Mouth open"), P::color("color", LIP).describe("Lip colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (sm, full, op) = (v.f("smile"), v.f("fullness"), v.f("open"));
             let hs = 0.12;
             let mut face = keep(&skull(hs, 1.0, 1.0), |p| p[2] > hs * 0.1 && p[1] < hs * 0.05);
@@ -320,7 +334,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "humans-hands", "humans", "hands", "Hands", "ground",
         [P::num("curl", 0.2, 0.0, 1.4).describe("Finger curl"), P::num("spread", 0.3, 0.0, 1.0).describe("Finger spread"), P::num("size", 1.0, 0.7, 1.3).describe("Size"), P::color("color", SKIN).describe("Skin colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (curl, spread, k) = (v.f("curl"), v.f("spread"), v.f("size"));
             // Upright, the palm facing +z: wrist, palm, four fingers and a thumb.
             let mut skin = c::limb([0.0, 0.0, 0.0], [0.0, 0.05, 0.0], 0.026, 0.028, 12);
@@ -346,7 +362,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "humans-feet", "humans", "feet", "Feet", "ground",
         [P::num("length", 0.26, 0.2, 0.32).unit("m").describe("Length (m)"), P::num("width", 1.0, 0.75, 1.3).describe("Width"), P::num("ankle", 0.08, 0.03, 0.18).unit("m").describe("Ankle shown above the foot (m)"), P::color("color", SKIN).describe("Skin colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, w, an) = (v.f("length"), v.f("width"), v.f("ankle"));
             // Sections from heel to toes along +z; five toes at the front.
             let st: Vec<c::Station> = (0..9).map(|i| {
@@ -370,7 +388,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "humans-fingers", "humans", "fingers", "Fingers", "ground",
         [P::num("length", 0.08, 0.05, 0.11).unit("m").describe("Length (m)"), P::num("bend", 0.3, 0.0, 1.5).describe("Bend at each joint"), P::num("thickness", 0.009, 0.006, 0.013).unit("m").describe("Thickness (m)"), P::color("color", SKIN).describe("Skin colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, bend, r) = (v.f("length"), v.f("bend"), v.f("thickness"));
             // Upright from its knuckle, with crease rings at the joints.
             let (mut skin, nail) = finger([0.0, r, 0.0], [0.0, 1.0, 0.0], l, r, bend);
@@ -394,7 +414,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "humans-skeletal-rigs", "humans", "skeletal-rigs", "Skeletal rigs", "ground",
         [P::num("height", 1.75, 1.0, 2.2).unit("m").describe("Height (m)"), P::num("arms", 20.0, 0.0, 90.0).unit("deg").describe("Arms out (degrees)"), P::num("knees", 0.0, 0.0, 70.0).unit("deg").describe("Knee bend (degrees)"), P::color("color", [0.75, 0.62, 0.2]).describe("Bone colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let h = c::Human { height: v.f("height"), arms: v.f("arms").to_radians(), knees: v.f("knees").to_radians(), ..c::Human::default() };
             // The bone list (craft::HUMAN_BONES) drawn as the usual debug
             // shapes: an octahedron per bone, a ball per joint.
@@ -410,7 +432,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "humans-muscle-forms", "humans", "muscle-forms", "Muscle forms", "ground",
         [P::num("mass", 1.0, 0.3, 2.0).describe("Muscle mass"), P::num("height", 1.8, 1.5, 2.05).unit("m").describe("Height (m)"), P::num("definition", 0.6, 0.0, 1.0).describe("Definition"), P::color("color", [0.55, 0.16, 0.14]).describe("Muscle colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (mass, ht, def) = (v.f("mass"), v.f("height"), v.f("definition"));
             let h = c::Human { height: ht, bulk: 0.9 + 0.15 * mass, ..c::Human::default() };
             let base = c::body_mesh(&c::body(&h, 0.0));
@@ -442,7 +466,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "humans-facial-expression-morphs", "humans", "facial-expression-morphs", "Facial expression morphs", "ground",
         [P::num("smile", 0.5, -1.0, 1.0).describe("Smile (-1 a frown) weight"), P::num("open", 0.0, 0.0, 1.0).describe("Jaw open weight"), P::num("brows", 0.0, -1.0, 1.0).describe("Brows raised weight"), P::num("blink", 0.0, 0.0, 1.0).describe("Blink weight"), P::color("color", SKIN).describe("Skin colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let w = [v.f("smile"), v.f("open"), v.f("brows"), v.f("blink")];
             let hs = 0.12;
             // The morph targets (craft::face_morphs) blended on the head.

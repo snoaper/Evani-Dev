@@ -27,6 +27,7 @@ type Mesh = evani_render::mesh::Mesh;
 /// The default rock colour (linear): weathered pale grey granite (round 2:
 /// cooler, the reference's blue-grey faces).
 pub const ROCK: [f32; 3] = [0.28, 0.285, 0.295];
+pub const GOTHIC: &str = "WK16";
 /// The strata's darker beds and the path's packed soil (linear).
 const ROCK_BED: [f32; 3] = [0.24, 0.245, 0.258];
 const PATH_SOIL: [f32; 3] = [0.15, 0.12, 0.09];
@@ -142,6 +143,7 @@ pub struct Land {
     /// linked block's height mask (the snow on the high ground, the meadows
     /// and the forest below it) reads the massif's heights.
     low_ranges: bool,
+    gothic: bool,
 }
 
 /// Ridged multifractal noise in about [0, 0.7] (after F. K. Musgrave): sharp
@@ -432,7 +434,7 @@ const STEP: f32 = 0.06;
 /// cliff steps, a wider valley floor and side streams. `settle` flattens the
 /// square's border (so copies meet edge to edge); without it the land runs
 /// on past the square (`horizon`).
-fn shape(u: f32, w: f32, rug: f32, seed: u32, net: &Net, settle: bool) -> f32 {
+fn shape(u: f32, w: f32, rug: f32, seed: u32, net: &Net, settle: bool, gothic: bool) -> f32 {
     let (wu, ww) = noise::warp(u, w, seed ^ 0x3d1, 1.1, 0.04);
     let smax = |a: f32, b: f32, k: f32| {
         let h = (0.5 + 0.5 * (a - b) / k).clamp(0.0, 1.0);
@@ -443,9 +445,20 @@ fn shape(u: f32, w: f32, rug: f32, seed: u32, net: &Net, settle: bool) -> f32 {
     // across before it falls away steeply, its foot spreading wide.
     let s = SUMMIT;
     let r = ((wu - s[0]).powi(2) + (ww - s[1]).powi(2)).sqrt();
-    let mut m = 1.0 / (1.0 + (r / 0.23).powi(4)).sqrt();
+    let ridge_relief = if gothic { 0.89 } else { 1.0 };
+    let mut m = if gothic {
+        let dx = wu - s[0] - 0.14;
+        let dz = ww - s[1] + 0.07;
+        let along = dx * 0.82 - dz * 0.57;
+        let across = dx * 0.57 + dz * 0.82;
+        let reach = if along < 0.0 { 0.35 } else { 0.12 };
+        let crest = (along / reach).abs() + (across / 0.095).abs();
+        1.12 / (1.0 + crest.powf(1.5))
+    } else {
+        1.0 / (1.0 + (r / 0.23).powi(4)).sqrt()
+    };
     for rd in &net.ridges {
-        m = smax(m, rd.height(wu, ww), 0.04);
+        m = smax(m, ridge_relief * rd.height(wu, ww), 0.04);
     }
     // Cirques: amphitheatres under the summit, steep back walls (towards
     // the summit) over flatter floors that open out down the fall line.
@@ -483,7 +496,8 @@ fn shape(u: f32, w: f32, rug: f32, seed: u32, net: &Net, settle: bool) -> f32 {
     let x = (massif + tl) / STEP;
     let terraced = (x.floor() + noise::smoothstep(0.45, 1.0, x.fract())) * STEP - tl;
     let band = noise::smoothstep(0.18, 0.34, t) * (1.0 - noise::smoothstep(0.82, 0.94, t));
-    massif += (terraced - massif) * 0.6 * band;
+    let strata = if gothic { 0.9 } else { 0.6 };
+    massif += (terraced - massif) * strata * band;
     // Rolling, wooded foothills all round, more deeply cut.
     let foot = 0.075 * evani_procedural::land::rolling(u * 4.0, w * 4.0, seed ^ 0x2f, 5, 0.5) + 0.035 * rmf(u * 7.0, w * 7.0, seed ^ 0x91, 4);
     let mut h = massif + foot * (1.0 - 0.5 * t);
@@ -599,11 +613,18 @@ fn erode(hm: &mut [f32], n: usize, drops: usize, seed: u32) {
 impl Land {
     /// The land for these values (the grid finer on the higher tiers).
     pub fn new(v: &Values, seed: u32) -> Self {
+        Self::new_styled(v, seed, "")
+    }
+
+    /// The terrain itself and every scene sampling it use the same style.
+    pub fn new_styled(v: &Values, seed: u32, style: &str) -> Self {
+        let gothic = style == GOTHIC;
         let size = v.f("size").max(1.0);
         let top = v.f("height").max(0.1);
         // Round 3: an even count, so the foothills' half-resolution grid
         // (generate) lands on the land's own points.
-        let cells = ((160.0 + 96.0 * v.density().min(1.0)) as usize).clamp(96, 256) & !1;
+        let (base, extra) = if gothic { (112.0, 96.0) } else { (160.0, 96.0) };
+        let cells = ((base + extra * v.density().min(1.0)) as usize).clamp(96, 256) & !1;
         let n = cells + 1;
         let rug = v.f("ruggedness").clamp(0.0, 1.0);
         let net = Net::new(seed);
@@ -616,7 +637,7 @@ impl Land {
         for j in 0..n {
             for i in 0..n {
                 let (u, w) = (i as f32 / cells as f32 * 2.0 - 1.0, j as f32 / cells as f32 * 2.0 - 1.0);
-                hm[j * n + i] = shape(u, w, rug, seed, &net, horizon <= 0.0);
+                hm[j * n + i] = shape(u, w, rug, seed, &net, horizon <= 0.0, gothic);
                 let (wu, ww) = noise::warp(u, w, seed ^ 0x3d1, 1.1, 0.04);
                 spine[j * n + i] = net.ridges.iter().map(|r| r.closeness(wu, ww)).fold(0.0, f32::max);
             }
@@ -660,7 +681,7 @@ impl Land {
         }
         let c = (n - 1) as f32;
         let peak = [((at % n) as f32 / c - 0.5) * size, best, ((at / n) as f32 / c - 0.5) * size];
-        Self { size, n, h, dep, top, curv, spine, net, peak, seed, horizon, rug, unit: k / hi0, low_ranges: v.f("blocks") >= 0.5 }
+        Self { size, n, h, dep, top, curv, spine, net, peak, seed, horizon, rug, unit: k / hi0, low_ranges: v.f("blocks") >= 0.5, gothic }
     }
 
     /// Round 3: the land's height (m) at (x, z) past the square, out to
@@ -670,7 +691,7 @@ impl Land {
     /// big massif far behind.
     fn far_height(&self, x: f32, z: f32) -> f32 {
         let k = 2.0 / self.size;
-        let base = shape(x * k, z * k, self.rug, self.seed, &self.net, false) * self.unit;
+        let base = shape(x * k, z * k, self.rug, self.seed, &self.net, false, self.gothic) * self.unit;
         let half = self.size * 0.5;
         let out = (x.abs() - half).max(z.abs() - half).max(0.0);
         let ramp = noise::smoothstep(250.0, 5000.0, out);
@@ -694,7 +715,8 @@ impl Land {
             // the highest reach the snow block's height band (over 0.6 of
             // the land's span) and the far ranges read hazy and green-grey
             // with a few snowy crests, as the reference's.
-            let room = (0.72 * self.top - base).max(1.0);
+            let ceiling = if self.gothic { 0.53 } else { 0.72 };
+            let room = (ceiling * self.top - base).max(1.0);
             return base + room * (1.0 - (-ranges / room).exp());
         }
         base + ranges
@@ -1315,7 +1337,36 @@ fn spray(crown: &mut geo::MeshBuilder, at: [f32; 3], a: f32, len: f32, droop: f3
 
 /// The asset.
 pub fn generate(v: &Values, seed: u32) -> Output {
-    if v.f("blocks") >= 0.5 { bare(v, seed) } else { own(v, seed) }
+    if v.f("blocks") >= 0.5 { bare(v, seed, "") } else { own(v, seed) }
+}
+
+pub struct Styled(pub evani_procedural::FnAsset);
+
+impl evani_procedural::ProcAsset for Styled {
+    fn info(&self) -> &evani_procedural::AssetInfo {
+        self.0.info()
+    }
+
+    fn params(&self) -> &[evani_procedural::ParamSpec] {
+        self.0.params()
+    }
+
+    fn styles(&self) -> &[&'static str] {
+        &[evani_procedural::REALISM, GOTHIC]
+    }
+
+    fn generate(&self, v: &Values, seed: u64, style: &str) -> Output {
+        if style == GOTHIC {
+            evani_procedural::FnAsset {
+                info: self.0.info,
+                params: self.0.params,
+                make: |v, s| bare(v, s, GOTHIC),
+            }
+            .generate(v, seed, style)
+        } else {
+            self.0.generate(v, seed, style)
+        }
+    }
 }
 
 /// The land's ground as one mesh, and the cover class at every grid point:
@@ -1770,6 +1821,7 @@ fn own(v: &Values, seed: u32) -> Output {
 /// forest and the boulders are the mountain's linked blocks
 /// (catalog/procedural/blocks.json), never drawn here.
 const LAND: usize = 6;
+const L_POWDER: usize = LAND;
 const L_ROCK: usize = 0;
 const L_ROCK_DARK: usize = 1;
 const L_HUMUS: usize = 2;
@@ -1851,8 +1903,8 @@ impl Land {
 /// distance fog are parts drawn on their own; the boulders, the forest and
 /// the meadows' shrubs are scattered copies and the short grass a cover
 /// (docs/PROCEDURAL.md "Composition from typed links").
-fn bare(v: &Values, seed: u32) -> Output {
-    let land = Land::new(v, seed);
+fn bare(v: &Values, seed: u32, style: &str) -> Output {
+    let land = Land::new_styled(v, seed, style);
     let m = Mix::of(v);
     let (mut ground, _) = ground_grid(&land, &m);
     geo::smooth_normals(&mut ground);
@@ -1866,14 +1918,60 @@ fn bare(v: &Values, seed: u32) -> Output {
     }
     let span = (hi - lo).max(1e-3);
     let band = |y: f32| (((y - lo) / span * BANDS as f32) as usize).min(BANDS - 1);
-    let mut split = evani_procedural::detail::split_by(&ground, LAND * BANDS, |cc, _| land.bare_class(cc, &m) * BANDS + band(cc[1]));
+    let [summit_x, _, summit_z] = land.summit();
+    let bins = (LAND + usize::from(land.gothic)) * BANDS;
+    let mut split = evani_procedural::detail::split_by(&ground, bins, |cc, normal| {
+        let height = (cc[1] - lo) / span;
+        let class = if !land.gothic {
+            land.bare_class(cc, &m)
+        } else {
+            let [x, _, z] = cc;
+            // Snow stays on the shelf above the exposed cliffs and extends
+            // down gullies. Small changes in aspect break up the snowline.
+            let gully = 1.0 - land.lerp(&land.spine, x, z);
+            let wash = land.field(x, z, 180.0, 0x7d);
+            let snowline = 0.69 - 0.22 * gully + 0.058 * wash;
+            let slope_cut = if height > 0.79 { 0.34 } else { 0.66 };
+            let summit_shelf = height > 0.76 && x - summit_x < 0.24 * (z - summit_z) + 32.0 * wash;
+            if cfg!(feature = "material-snow-fresh-powder") && (summit_shelf || normal[1] > slope_cut && height > snowline) {
+                L_POWDER
+            } else if height > 0.27 + 0.09 * wash {
+                // Follow the same tilted beds as the heightfield. This keeps
+                // the breaks in the rock colour coherent across triangles.
+                let bed = (height + tilt(x / land.size * 2.0, z / land.size * 2.0, seed)) / STEP;
+                if bed.fract() > 0.68 { L_ROCK_DARK } else { L_ROCK }
+            } else if land.river(x, z) < 33.0 && height < 0.22 {
+                L_GRAVEL
+            } else if land.forest_at(v, x, z) > 0.46 {
+                L_HUMUS
+            } else {
+                L_STONY
+            }
+        };
+        class * BANDS + band(cc[1])
+    });
     if let Some(far) = &far {
-        let fs = evani_procedural::detail::split_by(far, LAND * BANDS, |cc, nn| land.bare_far_class(cc, nn) * BANDS + band(cc[1]));
+        let fs = evani_procedural::detail::split_by(far, bins, |cc, nn| land.bare_far_class(cc, nn) * BANDS + band(cc[1]));
         for (a, b) in split.iter_mut().zip(&fs) {
             geo::merge(a, b);
         }
     }
     let paint = |k: usize, s: u32| -> Surface {
+        if land.gothic {
+            return match k {
+                #[cfg(feature = "material-snow-fresh-powder")]
+                L_POWDER => crate::snow::gothic::surface(s).scale(5.0),
+                L_ROCK => sp::ROCK_LIMESTONE.tint([0.105, 0.133, 0.177]).seed(s).scale(21.0),
+                L_ROCK_DARK => sp::ROCK_LIMESTONE.tint([0.076, 0.098, 0.135]).seed(s).scale(17.0),
+                #[cfg(feature = "trees-dense-forest-clusters")]
+                L_HUMUS => crate::forest_gothic::litter(s).scale(5.0),
+                #[cfg(not(feature = "trees-dense-forest-clusters"))]
+                L_HUMUS => sp::GROUND_SOIL_FOREST_FLOOR.tint([0.043, 0.055, 0.067]).seed(s).scale(4.0),
+                L_STONY => sp::GROUND_SOIL_PACKED.tint([0.095, 0.118, 0.15]).seed(s).scale(5.0),
+                L_GRAVEL => sp::GROUND_SOIL_PACKED.tint([0.1, 0.124, 0.15]).seed(s).scale(4.0),
+                _ => sp::GROUND_SOIL_PACKED.tint([0.07, 0.087, 0.11]).seed(s).scale(0.6),
+            };
+        }
         match k {
             L_ROCK => sp::ROCK_LIMESTONE.tint(v.color("color").map(|c| c * BARE_ROCK)).seed(seed).scale(40.0),
             L_ROCK_DARK => sp::ROCK_LIMESTONE.tint(ROCK_BED.map(|c| c * BARE_ROCK)).seed(seed ^ 0x56).scale(40.0),

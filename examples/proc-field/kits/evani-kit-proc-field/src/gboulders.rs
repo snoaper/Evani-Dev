@@ -1,3 +1,9 @@
+// evani-block slot: pebbles 300
+// evani-block feature: gboulders
+// evani-block run: all(feature = "gboulders", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "vines", feature = "gwall")))
+// The Gothic boulders' scene (feature `gboulders`, Evani.commons column 194,
+// Gothic Hand-Drawn; it turns on `pebbles` and with it the floor pass).
+
 //! The Gothic boulders' live scene (feature `gboulders`, Evani.commons
 //! column 194, Gothic Hand-Drawn, 2026-12-03): the procedural library's heap
 //! of large boulders (`rocks-large-boulders`) on a plain grey studio set
@@ -11,6 +17,8 @@
 //! `kit.proc_field.gboulders_view`: 0 the reference's view, 1 a close-up of
 //! the crystals and the veins over the long slab, 2 the tall slab's lichened
 //! top, 3 the heap from behind and low.
+//! The `gstones` feature uses this set for the small-stone scatter, with
+//! its own camera and closely cropped view of the split slate.
 
 use evani_core::camera::CameraPose;
 use evani_core::ecs::World;
@@ -18,7 +26,6 @@ use evani_core::params::{F32Param, ParamDef, ParamRegistry, ParamValue, Vec3Para
 use evani_core::plugin::{LookData, PluginContext, PluginError};
 use evani_core::tiers::Tiers;
 use evani_procedural::ProcScene;
-use evani_procedural_lib::boulders_gothic as rocks;
 use evani_render::{MeshId, MeshInstance, RenderWorld};
 
 #[derive(Debug, Clone, Copy)]
@@ -89,17 +96,28 @@ const LINE: f32 = 2.0;
 const CREASE: f32 = 1.2;
 const DEPTH: f32 = 5.0;
 
+#[cfg(feature = "gstones")]
+const SUBJECT: (&str, f32) = ("rocks-small-stones", evani_procedural_lib::small_stones_gothic::SIZE);
+#[cfg(not(feature = "gstones"))]
+const SUBJECT: (&str, f32) = ("rocks-large-boulders", evani_procedural_lib::boulders_gothic::SIZE);
+
 pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
+    let small = cfg!(feature = "gstones");
+    let (heading, elevation, distance, lens, height, centre) = if small {
+        (-10.0, 15.0, 7.2 * SUBJECT.1, 25.0, 0.73 * SUBJECT.1, 0.01)
+    } else {
+        (YAW, EL, DIST, FOV, AIM, AIM_X)
+    };
     let f = |name: &str, v: f32, lo: f32, hi: f32, what: &str| ParamDef::f32(name, v).range(lo, hi).describe(what);
     let view = kit.param_f32(
-        f("kit.proc_field.gboulders_view", 0.0, 0.0, 3.0, "0 the heap's reference view, 1 the crystals and the veins over the long slab, 2 the tall slab's lichened top, 3 the heap from behind and low").step(1.0),
+        f("kit.proc_field.gboulders_view", 0.0, 0.0, 3.0, "0 reference view, 1 front slab close-up, 2 tall slab close-up, 3 low view from behind").step(1.0),
     )?;
-    let yaw = kit.param_f32(f("kit.proc_field.gboulders_yaw", YAW, -180.0, 180.0, "The camera's heading round the heap (degrees from +z towards +x)"))?;
-    let el = kit.param_f32(f("kit.proc_field.gboulders_el", EL, -5.0, 85.0, "The reference view's elevation (degrees above the floor)"))?;
-    let dist = kit.param_f32(f("kit.proc_field.gboulders_dist", DIST, 0.5, 40.0, "The reference view's distance from its aim (m)"))?;
-    let fov = kit.param_f32(f("kit.proc_field.gboulders_fov", FOV, 4.0, 60.0, "The reference view's vertical field of view (degrees)"))?;
-    let aim = kit.param_f32(f("kit.proc_field.gboulders_aim", AIM, 0.0, 6.0, "The height the reference view looks at (m)"))?;
-    let aim_x = kit.param_f32(f("kit.proc_field.gboulders_aim_x", AIM_X, -4.0, 4.0, "Where across the heap the reference view looks (m from its middle)"))?;
+    let yaw = kit.param_f32(f("kit.proc_field.gboulders_yaw", heading, -180.0, 180.0, "The camera's heading round the heap (degrees from +z towards +x)"))?;
+    let el = kit.param_f32(f("kit.proc_field.gboulders_el", elevation, -5.0, 85.0, "The reference view's elevation (degrees above the floor)"))?;
+    let dist = kit.param_f32(f("kit.proc_field.gboulders_dist", distance, 0.5, 40.0, "The reference view's distance from its aim (m)"))?;
+    let fov = kit.param_f32(f("kit.proc_field.gboulders_fov", lens, 4.0, 60.0, "The reference view's vertical field of view (degrees)"))?;
+    let aim = kit.param_f32(f("kit.proc_field.gboulders_aim", height, 0.0, 6.0, "The height the reference view looks at (m)"))?;
+    let aim_x = kit.param_f32(f("kit.proc_field.gboulders_aim_x", centre, -4.0, 4.0, "Where across the heap the reference view looks (m from its middle)"))?;
     let sun = kit.param_f32(f("kit.proc_field.gboulders_sun", SUN, -180.0, 180.0, "The key light's heading off the camera's (degrees; positive from the right)"))?;
     let sun_el = kit.param_f32(f("kit.proc_field.gboulders_sun_el", SUN_EL, 10.0, 85.0, "The key light's elevation (degrees)"))?;
     let soft = kit.param_f32(f("kit.proc_field.gboulders_soft", SOFT, 1.0, 20.0, "The key light's size: how soft the heap's shadows are (degrees)"))?;
@@ -115,7 +133,8 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     let crease = kit.param_f32(f("kit.proc_field.gboulders_crease", CREASE, 0.0, 3.0, "How readily the ink draws a crease between two faces"))?;
     let depth = kit.param_f32(f("kit.proc_field.gboulders_depth", DEPTH, 0.0, 20.0, "How readily the ink draws a step in depth"))?;
     let floor = kit.param_vec3(ParamDef::color("kit.proc_field.gboulders_floor", FLOOR).describe("The studio floor's colour under the heap"))?;
-    let backdrop = kit.param_vec3(ParamDef::color("kit.proc_field.gboulders_backdrop", BACKDROP).describe("The studio backdrop's colour behind the floor"))?;
+    let grey = if small { [0.420, 0.426, 0.450] } else { BACKDROP };
+    let backdrop = kit.param_vec3(ParamDef::color("kit.proc_field.gboulders_backdrop", grey).describe("The studio backdrop's colour behind the floor"))?;
     kit.resource(Gboulders { view, yaw, el, dist, fov, aim, aim_x, sun, sun_el, soft, light, fill, cool, exposure, wrap, room, shade, ink, line, crease, depth, floor, backdrop, set_for: f32::NAN, again: 0 });
     Ok(())
 }
@@ -173,8 +192,10 @@ pub fn draw(world: &mut World) {
     };
     let [view, yaw, el, dist, fov, aim, aim_x, sun, sun_el, soft, light, fill, cool, exposure, wrap, room, shade, ink, line, crease, depth] = k;
     // The heap's size: the views scale with it.
-    let z = rocks::SIZE;
+    let (asset, z) = SUBJECT;
     let (cam, off) = match view as u32 {
+        1 if cfg!(feature = "gstones") => (orbit(yaw - 16.0, 24.0, 2.8 * z, [-0.38 * z, 0.42 * z, 0.65 * z], 31.0), 2.8 * z),
+        2 if cfg!(feature = "gstones") => (orbit(yaw + 11.0, 26.0, 3.1 * z, [0.32 * z, 1.1 * z, -0.22 * z], 31.0), 3.1 * z),
         1 => (orbit(yaw + 12.0, 14.0, 0.95 * z, [0.12 * z, 0.32 * z, 0.3 * z], 30.0), 0.95 * z),
         2 => (orbit(yaw - 10.0, 32.0, 1.3 * z, [-0.08 * z, 0.85 * z, -0.2 * z], 30.0), 1.3 * z),
         3 => (orbit(yaw + 200.0, 6.0, dist, [-aim_x, aim, 0.0], fov), dist),
@@ -253,7 +274,7 @@ pub fn draw(world: &mut World) {
     if let Some(mut s) = world.try_res_mut::<ProcScene>()
         && s.placements.is_empty()
     {
-        s.place("rocks-large-boulders", [0.0, 0.0, 0.0]);
+        s.place(asset, [0.0, 0.0, 0.0]);
     }
     let stone = RenderWorld::material(&world.res::<LookData>(), "stone");
     let mut rw = world.res_mut::<RenderWorld>();

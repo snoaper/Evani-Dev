@@ -1,3 +1,9 @@
+// evani-block slot: pebbles 320
+// evani-block feature: gcolumns
+// evani-block run: all(feature = "gcolumns", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "vines", feature = "gwall")))
+// The Gothic columns' scene (feature `gcolumns`, Evani.commons column 197,
+// Gothic Hand-Drawn; it turns on `pebbles` and with it the floor pass).
+
 //! The Gothic columns' live scene (feature `gcolumns`, Evani.commons column
 //! 197, Gothic Hand-Drawn, 2026-12-03): the procedural library's row of
 //! three Gothic clustered columns (`architecture-columns`) on a plain grey

@@ -27,16 +27,25 @@ fn assets(m: &Value) -> Vec<(String, String, String)> {
 fn the_manifest_lists_24_categories_and_360_assets_each_with_a_source() {
     let m = manifest();
     let cats = m["categories"].as_array().unwrap();
-    assert_eq!(cats.len(), 24);
-    assert_eq!(assets(&m).len(), 378);
-    assert_eq!(m["count"].as_u64(), Some(378));
+    // The 24 categories of the owner's list, then the voxel blocks (25, 2026-12-10).
+    assert_eq!(cats.len(), 25);
+    assert_eq!(cats[24]["id"], "voxel");
+    // The count is the manifest's own: a voxel block round adds its entry and the count.
+    assert_eq!(m["count"].as_u64(), Some(assets(&m).len() as u64));
+    assert!(assets(&m).iter().filter(|(c, _, _)| c != "voxel").count() == 378);
     for c in cats {
         for a in c["assets"].as_array().unwrap() {
             let f = a["feature"].as_str().unwrap();
             assert!(matches!(a["status"].as_str(), Some("todo" | "placeholder" | "basic" | "done")), "{f}: status");
             assert!(a["source"]["url"].as_str().is_some_and(|u| u.starts_with("http")) || a["flags"].is_array(), "{f}: a source link or a flag");
             assert!(is_valid_param_name(a["param_prefix"].as_str().unwrap()), "{f}: param prefix");
-            assert!(a["styles"]["native"].as_array().is_some_and(|s| s.iter().any(|x| x == REALISM)), "{f}: built for Realism first");
+            // A voxel block is native in the Voxel style only (docs/VOXEL_STYLE.md).
+            let native_in = |s: &str| a["styles"]["native"].as_array().is_some_and(|n| n.iter().any(|x| x == s));
+            if c["id"] == "voxel" {
+                assert!(native_in("WK08") && a["cargo"].as_array().is_some_and(|x| x.iter().any(|x| x == "voxel-blocks")), "{f}: a voxel block, WK08, with voxel-blocks");
+            } else {
+                assert!(native_in(REALISM), "{f}: built for Realism first");
+            }
             if (a["status"] == "done" || a["status"] == "basic") && a["path"] == "cpu" {
                 assert!(a["inspired_by"].as_str().is_some_and(|s| s.contains("MIT")), "{f}: a built asset names its MIT source");
             }
@@ -279,12 +288,30 @@ fn every_basic_generator_follows_its_live_params() {
 /// Batch B, the built world: the 8 categories every built-world asset lives in.
 const BUILT_WORLD: [&str; 8] = ["geometry", "roads", "buildings", "architecture", "furniture", "props", "industrial", "city"];
 
+/// A basic block builds Realism first: Realism is among its native styles
+/// and is its fallback. It may also carry an art-style version an
+/// Evani.commons round built (the Gothic WK16 rounds of 2026-12-03 to 07 gave
+/// eleven basic blocks one): each such style is a known one, and where the
+/// block is compiled into this build it really builds every style the
+/// manifest lists, so no style is claimed that it does not build.
+fn assert_realism_first(a: &Value, r: &Registry) {
+    let f = a["feature"].as_str().unwrap_or("");
+    let native: Vec<&str> = a["styles"]["native"].as_array().map(|s| s.iter().filter_map(|x| x.as_str()).collect()).unwrap_or_default();
+    assert!(native.contains(&REALISM) && a["styles"]["fallback"] == REALISM, "{f}: Realism first ({native:?})");
+    assert!(native.iter().all(|s| evani_procedural::style::STYLES.contains(s)), "{f}: an unknown style in {native:?}");
+    if let Some(asset) = r.get(f) {
+        let built = asset.styles();
+        assert!(native.iter().all(|s| built.contains(s)), "{f}: the manifest lists {native:?}, it builds {built:?}");
+    }
+}
+
 /// No stand-in is left in the built world: all 131 assets are real
 /// generators in the manifest, and every one compiled into this build is.
 #[test]
 fn the_built_world_has_no_stand_ins_left() {
     use evani_procedural::placeholder::is_placeholder;
     let m = manifest();
+    let r = crate::registry();
     let (mut real, mut stand_ins) = (0, Vec::new());
     for c in m["categories"].as_array().unwrap().iter().filter(|c| BUILT_WORLD.contains(&c["id"].as_str().unwrap())) {
         for a in c["assets"].as_array().unwrap() {
@@ -294,13 +321,12 @@ fn the_built_world_has_no_stand_ins_left() {
             }
             if a["status"] == "basic" {
                 assert!(a["inspired_by"].as_str().is_some_and(|s| s.contains("MIT")), "{}: an MIT inspiration note", a["feature"]);
-                assert_eq!(a["styles"]["native"], serde_json::json!([REALISM]), "{}: Realism only", a["feature"]);
+                assert_realism_first(a, &r);
             }
         }
     }
     assert!(stand_ins.is_empty(), "stand-ins left: {stand_ins:?}");
     assert_eq!(real, 131, "8 categories of 15, the three courtyard scenes in buildings, architecture and props, and the 8 not-started blocks scene pictures show (3 architecture, 1 industrial, 4 city)");
-    let r = crate::registry();
     for a in r.assets().filter(|a| BUILT_WORLD.contains(&a.info().category)) {
         assert!(!is_placeholder(a), "{}: compiled in as a stand-in", a.info().feature());
     }
@@ -375,12 +401,14 @@ const BATCH_C: [&str; 7] = ["vehicles", "aircraft", "boats", "humans", "clothing
 
 /// No stand-in is left anywhere: all 378 assets in the manifest are built
 /// (`basic` or `done`, wrapped modules included), none is a placeholder,
-/// every basic one names its MIT inspiration and builds Realism only, and
-/// no asset compiled into this build is a stand-in.
+/// every basic one names its MIT inspiration and builds Realism first
+/// ([`assert_realism_first`]), and no asset compiled into this build is a
+/// stand-in.
 #[test]
 fn the_library_has_no_stand_ins_left() {
     use evani_procedural::placeholder::is_placeholder;
     let m = manifest();
+    let r = crate::registry();
     let (mut built, mut stand_ins) = (0, Vec::new());
     for c in m["categories"].as_array().unwrap() {
         for a in c["assets"].as_array().unwrap() {
@@ -390,13 +418,12 @@ fn the_library_has_no_stand_ins_left() {
             }
             if a["status"] == "basic" {
                 assert!(a["inspired_by"].as_str().is_some_and(|s| s.contains("MIT")), "{}: an MIT inspiration note", a["feature"]);
-                assert_eq!(a["styles"]["native"], serde_json::json!([REALISM]), "{}: Realism only", a["feature"]);
+                assert_realism_first(a, &r);
             }
         }
     }
     assert!(stand_ins.is_empty(), "{} stand-ins left: {stand_ins:?}", stand_ins.len());
-    assert_eq!(built, 378);
-    let r = crate::registry();
+    assert_eq!(Some(built), m["count"].as_u64());
     let compiled: Vec<String> = r.assets().filter(|a| is_placeholder(*a)).map(|a| a.info().feature()).collect();
     assert!(compiled.is_empty(), "compiled in as stand-ins: {compiled:?}");
     assert!(!include_str!("generated.rs").contains("Placeholder::new("), "the generated table has no placeholder left");

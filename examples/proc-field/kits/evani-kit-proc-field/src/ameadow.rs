@@ -1,3 +1,9 @@
+// evani-block slot: mountain 100
+// evani-block feature: ameadow
+// evani-block run: all(feature = "ameadow", not(any(feature = "cave", feature = "flat", feature = "turf", feature = "turf-photoreal")))
+// The alpine meadow's scene (feature `ameadow`, Evani.commons column 155, a
+// mix laid as an assembly): in the same slot (a turf scene on too wins).
+
 //! The alpine meadow's live scene (feature `ameadow`, Evani.commons column
 //! 155, 2026-12-01): a mix, laid as an assembly of its finished parts by the
 //! library's `alpine_meadow` (docs/ASSET_STUDIO_GUIDE.md "Mixes: built as an
@@ -38,9 +44,9 @@ use evani_render::{MeshId, MeshInstance, RenderWorld};
 /// distance (m), the plan point it looks at (m) and its height (m), and its
 /// vertical field of view (degrees).
 const YAW: f32 = 22.0;
-const EL: f32 = 51.8;
-const DIST: f32 = 7.46;
-const AIM: [f32; 3] = [0.05, 0.05, 0.34];
+const EL: f32 = if cfg!(feature = "ameadow-gothic") { 59.0 } else { 51.8 };
+const DIST: f32 = if cfg!(feature = "ameadow-gothic") { 7.72 } else { 7.46 };
+const AIM: [f32; 3] = if cfg!(feature = "ameadow-gothic") { [0.0, 0.06, 0.08] } else { [0.05, 0.05, 0.34] };
 const FOV: f32 = 26.9;
 /// The key light's heading off the camera's (degrees; negative: from the
 /// left), elevation, size (degrees), strength, and the even fill.
@@ -124,8 +130,9 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     let moss = kit.param_f32(p("moss", l.moss, 0.0, 9.0, "How many hollows carry a group of moss cushions").step(1.0))?;
     let stones = kit.param_f32(p("stones", l.stones, 0.0, 5.0, "How many stones lie in the patch").step(1.0))?;
     let flowers = kit.param_f32(p("flowers", l.flowers, 0.0, 1.0, "How many flowers bloom in it (1: every clump in full)"))?;
-    let layers = kit.param_f32(p("layers", 4.0, 1.0, 4.0, "How many times the grass is laid over the patch (each its own blades): the sward's thickness").step(1.0))?;
-    let density = kit.param_f32(p("density", 2.0, 0.1, 2.0, "Each laying's density against the grass's own"))?;
+    let (layers, density) = if cfg!(feature = "ameadow-gothic") { (2.0, 0.85) } else { (4.0, 2.0) };
+    let layers = kit.param_f32(p("layers", layers, 1.0, 4.0, "How many times the grass is laid over the patch (each its own blades): the sward's thickness").step(1.0))?;
+    let density = kit.param_f32(p("density", density, 0.1, 2.0, "Each laying's density against the grass's own"))?;
     kit.resource(MeadowScene {
         view,
         yaw,
@@ -183,6 +190,9 @@ fn orbit(yaw: f32, el: f32, dist: f32, target: [f32; 3], fov: f32) -> CameraPose
 /// and flowers), and the grass over it, `layers` patches on the same height
 /// grid at `density`.
 fn lay_out(world: &mut World, lay: Lay, layers: usize, density: f32, key: &[f32; 10]) -> Option<ModelId> {
+    #[cfg(feature = "ameadow-gothic")]
+    let laid = evani_procedural_lib::alpine_meadow::gothic::laid(lay);
+    #[cfg(not(feature = "ameadow-gothic"))]
     let laid = photoreal::laid(lay);
     let surfaced: Vec<_> = laid.parts.iter().filter_map(|p| p.surface.as_ref().map(|s| (&p.mesh, s, p.uvs.as_slice()))).collect();
     let bytes = evani_procedural::surface::glb_given(&surfaced)?;
@@ -239,8 +249,11 @@ pub fn draw(world: &mut World) {
     if !g.recipe {
         let scale = photoreal::links().grass[0];
         let mut reg = world.res_mut::<ParamRegistry>();
-        for (name, v) in short_grass_recipe(evani_procedural_lib::alpine_meadow::PHOTOREAL) {
+        let style = if cfg!(feature = "ameadow-gothic") { evani_procedural_lib::alpine_meadow::gothic::STYLE } else { evani_procedural_lib::alpine_meadow::PHOTOREAL };
+        for (name, v) in short_grass_recipe(style) {
             let v = match (name, v) {
+                ("material.grass.lawn.width", ParamValue::F32(x)) if cfg!(feature = "ameadow-gothic") => ParamValue::F32(x * scale * 0.48),
+                ("material.grass.lawn.height", ParamValue::F32(x)) if cfg!(feature = "ameadow-gothic") => ParamValue::F32(x * scale * 0.80),
                 ("material.grass.lawn.height" | "material.grass.lawn.width", ParamValue::F32(x)) => ParamValue::F32(x * scale),
                 (_, v) => v,
             };
@@ -281,6 +294,14 @@ pub fn draw(world: &mut World) {
         set(&mut reg, "render.ibl.strength", ParamValue::F32(0.6));
         set(&mut reg, "render.ibl.specular", ParamValue::F32(0.1));
         set(&mut reg, "render.exposure", ParamValue::F32(exposure));
+        if cfg!(feature = "ameadow-gothic") {
+            set(&mut reg, "fx.outline.enabled", ParamValue::Bool(true));
+            set(&mut reg, "fx.outline.strength", ParamValue::F32(0.82));
+            set(&mut reg, "fx.outline.thickness", ParamValue::F32(1.0));
+            set(&mut reg, "fx.outline.crease", ParamValue::F32(0.0));
+            set(&mut reg, "fx.outline.depth_sensitivity", ParamValue::F32(1.0));
+            set(&mut reg, "fx.outline.color", ParamValue::Color([0.008, 0.009, 0.014]));
+        }
         // No sky: the plain grey backdrop, the floor fading into it behind
         // (a seamless sweep).
         set(&mut reg, "render.clear_color", ParamValue::Color(back));

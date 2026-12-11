@@ -86,7 +86,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "aircraft-biplanes", "aircraft", "biplanes", "Biplanes", "accent",
         [P::num("span", 8.0, 6.0, 11.0).unit("m").describe("Wing span (m)"), P::num("gap", 1.4, 1.0, 2.0).unit("m").describe("Gap between the wings (m)"), P::color("color", [0.55, 0.06, 0.04]).describe("Fuselage colour"), P::color("wing", [0.75, 0.68, 0.45]).describe("Wing colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (span, gap) = (v.f("span"), v.f("gap"));
             let (l, r, y) = (6.5, 0.5, 1.6);
             let body = fuselage(l, r, y, 0.12, 0.5, 0.15);
@@ -119,7 +121,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "aircraft-light-aircraft", "aircraft", "light-aircraft", "Light aircraft", "accent",
         [P::num("span", 11.0, 8.0, 13.0).unit("m").describe("Wing span (m)"), P::num("length", 8.0, 6.5, 10.0).unit("m").describe("Length (m)"), P::color("color", [0.78, 0.79, 0.8]).describe("Body colour"), P::color("trim", [0.05, 0.15, 0.5]).describe("Trim colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (span, l) = (v.f("span"), v.f("length"));
             let (r, y) = (0.6, 1.3);
             // A high wing on a cabin; tricycle gear.
@@ -151,7 +155,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "aircraft-propeller-passenger-aircraft", "aircraft", "propeller-passenger-aircraft", "Propeller passenger aircraft", "accent",
         [P::num("length", 24.0, 16.0, 32.0).unit("m").describe("Length (m)"), P::num("span", 26.0, 18.0, 32.0).unit("m").describe("Wing span (m)"), P::color("color", [0.78, 0.79, 0.8]).describe("Body colour"), P::color("trim", [0.6, 0.06, 0.05]).describe("Tail colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, span) = (v.f("length"), v.f("span"));
             let (r, y) = (1.35, 2.0);
             let mut body = fuselage(l, r, y, 0.1, 0.3, 0.15);
@@ -185,7 +191,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "aircraft-commercial-jetliners", "aircraft", "commercial-jetliners", "Commercial jetliners", "accent",
         [P::num("length", 40.0, 30.0, 70.0).unit("m").describe("Length (m)"), P::num("span", 36.0, 28.0, 65.0).unit("m").describe("Wing span (m)"), P::num("engines", 2.0, 2.0, 4.0).step(2.0).describe("Engines"), P::color("color", [0.8, 0.8, 0.82]).describe("Body colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, span, n) = (v.f("length"), v.f("span"), v.f("engines").round() as u32);
             let r = l * 0.05;
             let y = r + 2.0;
@@ -225,7 +233,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "aircraft-cargo-aircraft", "aircraft", "cargo-aircraft", "Cargo aircraft", "ground",
         [P::num("length", 35.0, 25.0, 50.0).unit("m").describe("Length (m)"), P::num("span", 40.0, 30.0, 52.0).unit("m").describe("Wing span (m)"), P::color("color", [0.32, 0.36, 0.3]).describe("Body colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, span) = (v.f("length"), v.f("span"));
             let r = l * 0.065;
             let y = r + 1.2;
@@ -265,7 +275,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "aircraft-fighter-jets", "aircraft", "fighter-jets", "Fighter jets", "metal",
         [P::num("length", 16.0, 12.0, 22.0).unit("m").describe("Length (m)"), P::num("sweep", 40.0, 20.0, 65.0).unit("deg").describe("Wing sweep (degrees)"), P::num("fins", 2.0, 1.0, 2.0).step(1.0).describe("Tail fins"), P::color("color", [0.32, 0.35, 0.38]).describe("Paint colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, sw, n) = (v.f("length"), v.f("sweep").to_radians(), v.f("fins").round() as u32);
             let (r, y) = (l * 0.055, 1.9);
             // A pointed body with intakes either side; a swept wing near the back.
@@ -306,7 +318,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "aircraft-ground-attack-aircraft", "aircraft", "ground-attack-aircraft", "Ground-attack aircraft", "ground",
         [P::num("span", 17.5, 13.0, 22.0).unit("m").describe("Wing span (m)"), P::num("length", 16.0, 12.0, 20.0).unit("m").describe("Length (m)"), P::color("color", [0.38, 0.4, 0.4]).describe("Paint colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (span, l) = (v.f("span"), v.f("length"));
             let (r, y) = (0.75, 2.0);
             // A straight low wing, two engine pods high on the rear body and an H tail.
@@ -340,7 +354,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "aircraft-helicopters", "aircraft", "helicopters", "Helicopters", "accent",
         [P::num("blades", 4.0, 2.0, 7.0).step(1.0).describe("Main rotor blades"), P::num("rotor", 5.5, 3.5, 9.0).unit("m").describe("Rotor radius (m)"), P::num("size", 1.0, 0.7, 1.5).describe("Size"), P::color("color", [0.6, 0.06, 0.04]).describe("Body colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (n, rr, k) = (v.f("blades").round() as u32, v.f("rotor"), v.f("size"));
             let y = 1.6;
             // A rounded cabin, a tail boom with a fin and a tail rotor, skids.
@@ -376,7 +392,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "aircraft-quadcopter-drones", "aircraft", "quadcopter-drones", "Quadcopter drones", "accent",
         [P::num("arm", 0.25, 0.12, 0.6).unit("m").describe("Arm length (m)"), P::num("prop", 0.12, 0.05, 0.25).unit("m").describe("Propeller radius (m)"), P::color("color", [0.08, 0.08, 0.09]).describe("Body colour"), P::color("accent", [0.85, 0.3, 0.02]).describe("Motor colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (a, pr) = (v.f("arm"), v.f("prop"));
             let y = 0.12;
             let mut body = b::rounded_box([0.18, 0.06, 0.12], 0.02, 2, [0.0, y, 0.0]);
@@ -401,7 +419,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "aircraft-fixed-wing-drones", "aircraft", "fixed-wing-drones", "Fixed-wing drones", "ground",
         [P::num("span", 4.0, 1.5, 15.0).unit("m").describe("Wing span (m)"), P::num("booms", 1.0, 0.0, 1.0).step(1.0).describe("Twin tail booms (1) or a single tail (0)"), P::color("color", [0.6, 0.62, 0.62]).describe("Colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (span, twin) = (v.f("span"), v.f("booms") > 0.5);
             let k = span / 4.0;
             let (l, r, y) = (1.6 * k, 0.14 * k, 0.45 * k);
@@ -431,7 +451,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "aircraft-gliders", "aircraft", "gliders", "Gliders", "accent",
         [P::num("span", 18.0, 12.0, 26.0).unit("m").describe("Wing span (m)"), P::num("length", 7.0, 5.5, 9.0).unit("m").describe("Length (m)"), P::color("color", [0.85, 0.86, 0.86]).describe("Colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (span, l) = (v.f("span"), v.f("length"));
             let y = 0.65;
             // A slender pod tapering to a thin boom, very long thin wings, a T-tail.
@@ -446,7 +468,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "aircraft-seaplanes", "aircraft", "seaplanes", "Seaplanes", "accent",
         [P::num("span", 12.0, 9.0, 15.0).unit("m").describe("Wing span (m)"), P::num("floats", 6.5, 4.5, 8.5).unit("m").describe("Float length (m)"), P::color("color", [0.85, 0.65, 0.05]).describe("Body colour"), P::color("float", [0.78, 0.78, 0.78]).describe("Float colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (span, fl) = (v.f("span"), v.f("floats"));
             let (l, r, y) = (8.5, 0.62, 2.2);
             // A high-wing aircraft on two floats, each a small closed hull.
@@ -476,7 +500,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "aircraft-hot-air-balloons", "aircraft", "hot-air-balloons", "Hot-air balloons", "ground",
         [P::num("size", 9.0, 5.0, 16.0).unit("m").describe("Envelope radius (m)"), P::num("gores", 12.0, 6.0, 24.0).step(2.0).describe("Panels round the envelope"), P::color("color", [0.7, 0.08, 0.05]).describe("Panel colour"), P::color("second", [0.85, 0.65, 0.05]).describe("Second panel colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (rr, n) = (v.f("size"), (v.f("gores").round() as u32).max(2));
             // A teardrop envelope turned round its axis, its panels in two colours.
             let base = 3.0 + rr * 1.05;
@@ -536,7 +562,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "aircraft-rockets", "aircraft", "rockets", "Rockets", "accent",
         [P::num("height", 40.0, 10.0, 110.0).unit("m").describe("Height (m)"), P::num("stages", 2.0, 1.0, 3.0).step(1.0).describe("Stages"), P::num("fins", 4.0, 0.0, 6.0).step(1.0).describe("Fins"), P::color("color", [0.82, 0.82, 0.8]).describe("Body colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (h, n, nf) = (v.f("height"), v.f("stages").round() as u32, v.f("fins").round() as u32);
             let r = h * 0.045;
             let foot = h * 0.04;
@@ -579,7 +607,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "aircraft-space-shuttles", "aircraft", "space-shuttles", "Space shuttles", "accent",
         [P::num("length", 37.0, 28.0, 45.0).unit("m").describe("Orbiter length (m)"), P::num("stack", 1.0, 0.0, 1.0).step(1.0).describe("On its tank and boosters (1) or alone (0)"), P::color("color", [0.62, 0.3, 0.08]).describe("Tank colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, stack) = (v.f("length"), v.f("stack") > 0.5);
             let r = l * 0.075;
             // The orbiter built nose +x: a body, a double-delta wing, a tall fin.

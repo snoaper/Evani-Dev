@@ -1,3 +1,10 @@
+// evani-block slot: pebbles 220
+// evani-block feature: asphaltcracked
+// evani-block run: all(feature = "asphaltcracked", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards")))
+// The cracked asphalt's scene (feature `asphaltcracked`, Evani.commons
+// column 164, Gothic Hand-Drawn; it turns on `pebbles` and with it the floor
+// pass).
+
 //! The cracked asphalt's live scene (feature `asphaltcracked`, Evani.commons
 //! column 164, Gothic Hand-Drawn, 2026-12-01): the procedural library's slab
 //! of cracked asphalt (`evani_procedural_lib::asphalt::piece`, the

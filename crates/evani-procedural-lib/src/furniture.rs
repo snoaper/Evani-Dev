@@ -73,15 +73,25 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "furniture-tables", "furniture", "tables", "Tables", "ground",
         [P::num("width", 1.4, 0.4, 3.5).unit("m").describe("Width (m)"), P::num("depth", 0.8, 0.4, 1.6).unit("m").describe("Depth (m)"), P::num("height", 0.75, 0.4, 1.1).unit("m").describe("Height (m)"), P::color("color", WOOD).describe("Wood colour")],
-        |v: &Values, _s: u32| Output::Mesh(table(v.f("width"), v.f("depth"), v.f("height"))));
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
+            Output::Mesh(table(v.f("width"), v.f("depth"), v.f("height")))
+        });
 
     basic!(_r, "furniture-chairs", "furniture", "chairs", "Chairs", "ground",
         [P::num("seat", 0.45, 0.3, 0.7).unit("m").describe("Seat height (m)"), P::num("back", 0.95, 0.6, 1.4).unit("m").describe("Top of the back (m)"), P::color("color", WOOD).describe("Wood colour")],
-        |v: &Values, _s: u32| Output::Mesh(chair(v.f("seat"), v.f("back").max(v.f("seat") + 0.2))));
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
+            Output::Mesh(chair(v.f("seat"), v.f("back").max(v.f("seat") + 0.2)))
+        });
 
     basic!(_r, "furniture-stools", "furniture", "stools", "Stools", "ground",
         [P::num("height", 0.65, 0.3, 1.0).unit("m").describe("Seat height (m)"), P::num("legs", 3.0, 3.0, 4.0).step(1.0).describe("Legs"), P::color("color", WOOD).describe("Wood colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (h, n) = (v.f("height"), v.f("legs").round() as u32);
             let r = 0.17;
             let mut m = b::revolve(&[[0.0, h - 0.04], [r, h - 0.04], [r + 0.01, h - 0.01], [r - 0.01, h + 0.005], [0.0, h + 0.012]], 24);
@@ -123,7 +133,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "furniture-benches", "furniture", "benches", "Benches", "ground",
         [P::num("length", 1.8, 0.8, 4.0).unit("m").describe("Length (m)"), P::num("slats", 4.0, 2.0, 8.0).step(1.0).describe("Seat slats"), P::color("color", [0.42, 0.27, 0.15]).describe("Slat colour"), P::color("frame", [0.08, 0.09, 0.08]).describe("Frame colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, n) = (v.f("length"), v.f("slats").round() as u32);
             let mut slats = geo::Mesh::default();
             for i in 0..n {
@@ -147,7 +159,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "furniture-beds", "furniture", "beds", "Beds", "ground",
         [P::num("width", 1.5, 0.9, 2.0).unit("m").describe("Width (m)"), P::num("length", 2.1, 1.8, 2.4).unit("m").describe("Length (m)"), P::color("color", WOOD).describe("Frame colour"), P::color("sheet", [0.5, 0.58, 0.65]).describe("Duvet colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (w, l) = (v.f("width"), v.f("length"));
             let mut frame = sh::block([w + 0.08, 0.2, l], [0.0, 0.15, 0.0]);
             geo::merge(&mut frame, &legs(w + 0.08, l, 0.07, 0.15));
@@ -167,7 +181,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "furniture-cabinets", "furniture", "cabinets", "Cabinets", "ground",
         [P::num("width", 0.9, 0.4, 2.4).unit("m").describe("Width (m)"), P::num("height", 0.9, 0.4, 2.2).unit("m").describe("Height (m)"), P::color("color", [0.55, 0.5, 0.42]).describe("Cabinet colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (w, h) = (v.f("width"), v.f("height"));
             let d = 0.45;
             let mut body = sh::block([w, h - 0.08, d], [0.0, 0.08, 0.0]);
@@ -186,7 +202,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "furniture-shelving-units", "furniture", "shelving-units", "Shelving units", "ground",
         [P::num("width", 1.0, 0.4, 3.0).unit("m").describe("Width (m)"), P::num("height", 1.8, 0.5, 2.6).unit("m").describe("Height (m)"), P::num("shelves", 5.0, 2.0, 10.0).step(1.0).describe("Shelves"), P::color("color", [0.6, 0.45, 0.3]).describe("Wood colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (w, h, n) = (v.f("width"), v.f("height"), v.f("shelves").round() as u32);
             let (d, t) = (0.32, 0.022);
             let mut m = geo::Mesh::default();
@@ -204,7 +222,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "furniture-wardrobes", "furniture", "wardrobes", "Wardrobes", "ground",
         [P::num("width", 1.2, 0.6, 2.4).unit("m").describe("Width (m)"), P::num("height", 2.0, 1.6, 2.5).unit("m").describe("Height (m)"), P::color("color", [0.42, 0.26, 0.14]).describe("Wood colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (w, h) = (v.f("width"), v.f("height"));
             let d = 0.6;
             let mut body = sh::block([w, h - 0.1, d], [0.0, 0.1, 0.0]);
@@ -228,7 +248,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "furniture-dressers", "furniture", "dressers", "Dressers", "ground",
         [P::num("width", 1.0, 0.5, 2.0).unit("m").describe("Width (m)"), P::num("drawers", 4.0, 2.0, 7.0).step(1.0).describe("Drawers"), P::color("color", [0.5, 0.3, 0.16]).describe("Wood colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (w, n) = (v.f("width"), v.f("drawers").round() as u32);
             let (d, h) = (0.48, 0.18 * n as f32 + 0.18);
             let mut body = sh::block([w, h - 0.12, d], [0.0, 0.12, 0.0]);
@@ -241,7 +263,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "furniture-desks", "furniture", "desks", "Desks", "ground",
         [P::num("width", 1.4, 0.8, 2.4).unit("m").describe("Width (m)"), P::num("depth", 0.7, 0.5, 1.0).unit("m").describe("Depth (m)"), P::color("color", [0.52, 0.38, 0.24]).describe("Wood colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (w, d) = (v.f("width"), v.f("depth"));
             let h = 0.75;
             let mut body = sh::block([w, 0.03, d], [0.0, h - 0.03, 0.0]);
@@ -260,7 +284,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "furniture-kitchen-counters", "furniture", "kitchen-counters", "Kitchen counters", "ground",
         [P::num("units", 4.0, 1.0, 8.0).step(1.0).describe("Base units (60 cm each)"), P::num("sink", 2.0, 0.0, 8.0).step(1.0).describe("Which unit has the sink (0: none)"), P::color("color", [0.75, 0.75, 0.72]).describe("Door colour"), P::color("top", [0.18, 0.18, 0.19]).describe("Worktop colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (n, sink) = (v.f("units").round() as u32, v.f("sink").round() as u32);
             let (uw, d, h) = (0.6, 0.6, 0.9);
             let w = n as f32 * uw;
@@ -307,7 +333,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "furniture-kitchen-islands", "furniture", "kitchen-islands", "Kitchen islands", "ground",
         [P::num("length", 2.0, 1.0, 4.0).unit("m").describe("Length (m)"), P::num("stools", 3.0, 0.0, 6.0).step(1.0).describe("Stools along the overhang"), P::color("color", [0.18, 0.26, 0.3]).describe("Cabinet colour"), P::color("top", [0.82, 0.8, 0.76]).describe("Worktop colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, n) = (v.f("length"), v.f("stools").round() as u32);
             let (d, h) = (0.9, 0.92);
             let mut body = sh::block([l, h - 0.04, d - 0.3], [0.0, 0.0, -0.15]);
@@ -329,7 +357,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "furniture-bunk-beds", "furniture", "bunk-beds", "Bunk beds", "ground",
         [P::num("length", 2.0, 1.8, 2.3).unit("m").describe("Length (m)"), P::num("height", 1.7, 1.4, 2.0).unit("m").describe("Post height (m)"), P::color("color", [0.55, 0.42, 0.28]).describe("Wood colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, h) = (v.f("length"), v.f("height"));
             let w = 1.0;
             let mut frame = legs(l + 0.1, w + 0.1, 0.07, h);

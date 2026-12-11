@@ -1,3 +1,9 @@
+// evani-block slot: pebbles 80
+// evani-block feature: moss
+// evani-block run: all(feature = "moss", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs")))
+// The moss patch's scene (feature `moss`, Evani.commons column 111; it
+// turns on `pebbles` and with it the floor pass).
+
 //! The moss patch's live scene (feature `moss`, Evani.commons column 111,
 //! photoreal): the procedural library's moss patch (`vegetation-moss-patches`)
 //! in the engine's realism studio under its reference picture's camera and

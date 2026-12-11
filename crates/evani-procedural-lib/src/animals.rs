@@ -55,7 +55,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "animals-horses", "animals", "horses", "Horses", "ground",
         [P::num("size", 1.0, 0.6, 1.2).describe("Size (1 a 1.6 m horse)"), P::num("legs", 1.0, 0.8, 1.2).describe("Leg length"), P::num("neck", 0.85, 0.6, 1.1).unit("m").describe("Neck length (m)"), P::color("color", [0.32, 0.17, 0.08]).describe("Coat colour"), P::color("mane", [0.06, 0.04, 0.03]).describe("Mane and tail colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let q = c::Quad { len: 1.9, girth: 0.36, leg: 1.0 * v.f("legs"), leg_r: 0.055, neck: v.f("neck"), neck_up: 0.95, head: 0.6, snout: 0.55, tail: 0.0, tail_up: 0.0, ears: 0.12 };
             let body = c::quadruped(&q);
             // A mane down the top of the neck, a long hair tail.
@@ -67,14 +69,18 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "animals-dogs", "animals", "dogs", "Dogs", "ground",
         [P::num("size", 1.0, 0.4, 1.4).describe("Size (1 a 0.6 m dog)"), P::num("legs", 1.0, 0.6, 1.3).describe("Leg length"), P::num("ears", 0.09, 0.02, 0.16).unit("m").describe("Ear length (m)"), P::color("color", [0.55, 0.36, 0.16]).describe("Coat colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let q = c::Quad { len: 0.75, girth: 0.17, leg: 0.42 * v.f("legs"), leg_r: 0.032, neck: 0.25, neck_up: 0.8, head: 0.26, snout: 0.6, tail: 0.35, tail_up: 0.6, ears: v.f("ears") };
             animal(&q, v.color("color"), [0.2, 0.14, 0.08], vec![], v.f("size"))
         });
 
     basic!(_r, "animals-cats", "animals", "cats", "Cats", "ground",
         [P::num("size", 1.0, 0.6, 1.6).describe("Size (1 a house cat)"), P::num("tail", 0.42, 0.1, 0.6).unit("m").describe("Tail length (m)"), P::num("legs", 1.0, 0.7, 1.3).describe("Leg length"), P::color("color", [0.45, 0.42, 0.4]).describe("Coat colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let q = c::Quad { len: 0.45, girth: 0.1, leg: 0.22 * v.f("legs"), leg_r: 0.018, neck: 0.1, neck_up: 0.9, head: 0.13, snout: 0.15, tail: v.f("tail"), tail_up: 0.95, ears: 0.05 };
             animal(&q, v.color("color"), [0.3, 0.28, 0.27], vec![], v.f("size"))
         });
@@ -107,7 +113,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "animals-pigs", "animals", "pigs", "Pigs", "ground",
         [P::num("size", 1.0, 0.4, 1.4).describe("Size (1 a 1.2 m pig)"), P::num("girth", 1.0, 0.8, 1.35).describe("Girth"), P::num("legs", 1.0, 0.7, 1.4).describe("Leg length"), P::color("color", [0.85, 0.55, 0.5]).describe("Skin colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let q = c::Quad { len: 1.2, girth: 0.36 * v.f("girth"), leg: 0.3 * v.f("legs"), leg_r: 0.05, neck: 0.12, neck_up: 0.15, head: 0.38, snout: 0.45, tail: 0.15, tail_up: 0.8, ears: 0.12 };
             let body = c::quadruped(&q);
             // A flat snout disc at the nose's end.
@@ -133,7 +141,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "animals-deer", "animals", "deer", "Deer", "ground",
         [P::num("size", 1.0, 0.6, 1.4).describe("Size"), P::num("tines", 4.0, 0.0, 7.0).step(1.0).describe("Antler tines a side (0 a doe)"), P::num("legs", 1.0, 0.8, 1.2).describe("Leg length"), P::color("color", [0.45, 0.28, 0.14]).describe("Coat colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let n = v.f("tines").round() as u32;
             let q = c::Quad { len: 1.3, girth: 0.24, leg: 0.85 * v.f("legs"), leg_r: 0.03, neck: 0.55, neck_up: 1.0, head: 0.34, snout: 0.55, tail: 0.12, tail_up: 0.6, ears: 0.14 };
             let body = c::quadruped(&q);
@@ -161,7 +171,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "animals-wolves", "animals", "wolves", "Wolves", "ground",
         [P::num("size", 1.0, 0.7, 1.3).describe("Size"), P::num("legs", 1.0, 0.8, 1.2).describe("Leg length"), P::num("tail", 0.45, 0.2, 0.6).unit("m").describe("Tail length (m)"), P::color("color", [0.38, 0.36, 0.33]).describe("Coat colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let q = c::Quad { len: 1.1, girth: 0.21, leg: 0.6 * v.f("legs"), leg_r: 0.035, neck: 0.32, neck_up: 0.55, head: 0.32, snout: 0.7, tail: 0.0, tail_up: 0.0, ears: 0.1 };
             let body = c::quadruped(&q);
             // A bushy tail hanging low, a ruff at the throat.
@@ -172,7 +184,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "animals-bears", "animals", "bears", "Bears", "ground",
         [P::num("size", 1.0, 0.6, 1.5).describe("Size"), P::num("hump", 1.0, 0.0, 2.0).describe("Shoulder hump"), P::num("legs", 1.0, 0.8, 1.2).describe("Leg length"), P::color("color", [0.24, 0.14, 0.07]).describe("Fur colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let q = c::Quad { len: 1.5, girth: 0.48, leg: 0.5 * v.f("legs"), leg_r: 0.1, neck: 0.3, neck_up: 0.3, head: 0.45, snout: 0.35, tail: 0.0, tail_up: 0.0, ears: 0.07 };
             let body = c::quadruped(&q);
             let hump = c::ball([0.35, 0.16 * v.f("hump") + 0.02, 0.3], [body.withers[0] - 0.1, body.withers[1] - 0.08, 0.0]);
@@ -181,7 +195,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "animals-birds", "animals", "birds", "Birds", "ground",
         [P::num("size", 0.3, 0.1, 1.2).unit("m").describe("Body length (m)"), P::num("span", 2.2, 1.4, 3.5).describe("Wingspan (share of the body)"), P::num("spread", 0.3, 0.0, 1.0).describe("Wings spread (0 folded)"), P::color("color", [0.3, 0.33, 0.38]).describe("Plumage colour"), P::color("beak", [0.85, 0.6, 0.05]).describe("Beak and leg colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, span, sp) = (v.f("size"), v.f("span"), v.f("spread"));
             let leg = l * 0.35;
             let cy = leg + l * 0.18;
@@ -210,7 +226,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "animals-fish", "animals", "fish", "Fish", "ground",
         [P::num("length", 0.4, 0.1, 1.5).unit("m").describe("Length (m)"), P::num("depth", 0.32, 0.15, 0.6).describe("Body depth (share of the length)"), P::num("fins", 1.0, 0.5, 2.0).describe("Fin size"), P::color("color", [0.45, 0.5, 0.42]).describe("Body colour"), P::color("fin", [0.6, 0.35, 0.15]).describe("Fin colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, dp, f) = (v.f("length"), v.f("depth"), v.f("fins"));
             let y = l * dp * 0.6;
             // A body flattened side to side, a forked tail and fins.
@@ -234,7 +252,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "animals-sharks", "animals", "sharks", "Sharks", "ground",
         [P::num("length", 3.5, 1.2, 8.0).unit("m").describe("Length (m)"), P::num("dorsal", 1.0, 0.5, 1.8).describe("Dorsal fin size"), P::color("color", [0.32, 0.36, 0.4]).describe("Back colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, df) = (v.f("length"), v.f("dorsal"));
             let r = l * 0.1;
             let y = r * 1.1;
@@ -264,7 +284,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "animals-whales", "animals", "whales", "Whales", "ground",
         [P::num("length", 14.0, 5.0, 28.0).unit("m").describe("Length (m)"), P::num("girth", 1.0, 0.7, 1.4).describe("Girth"), P::num("flukes", 1.0, 0.6, 1.6).describe("Fluke span"), P::color("color", [0.14, 0.16, 0.19]).describe("Skin colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, g, fk) = (v.f("length"), v.f("girth"), v.f("flukes"));
             let r = l * 0.1 * g;
             let y = r;
@@ -286,7 +308,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "animals-insects", "animals", "insects", "Insects", "ground",
         [P::num("size", 0.03, 0.005, 0.12).unit("m").describe("Body length (m)"), P::num("legs", 1.0, 0.5, 2.0).describe("Leg length"), P::num("wings", 1.0, 0.0, 1.6).describe("Wing size (0 none)"), P::color("color", [0.12, 0.2, 0.1]).describe("Shell colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, lg, wg) = (v.f("size"), v.f("legs"), v.f("wings"));
             let y = l * 0.35 * lg;
             // Head, thorax and abdomen; six jointed legs; antennae; wings.
@@ -321,7 +345,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "animals-fantasy-creatures", "animals", "fantasy-creatures", "Fantasy creatures", "ground",
         [P::num("size", 1.0, 0.5, 3.0).describe("Size (1 a 4 m dragon)"), P::num("wings", 1.0, 0.0, 1.6).describe("Wingspan (0 none)"), P::num("horns", 0.35, 0.0, 0.8).unit("m").describe("Horn length (m)"), P::color("color", [0.18, 0.3, 0.12]).describe("Scale colour"), P::color("wing", [0.4, 0.12, 0.08]).describe("Wing membrane colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (wg, hl) = (v.f("wings"), v.f("horns"));
             // A dragon on the four-legged template: a long neck and tail, horns,
             // a row of spines and two bat wings of finger bones and membrane.

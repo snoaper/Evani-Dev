@@ -40,6 +40,11 @@ touch-look = ["touch"]
 # hidden tab, page unload, a fatal error, a panic and a stalled loop. Games
 # that don't turn it on carry none of it (no listeners, no timer, no code).
 pointer-lock = []
+# The free-fly spectator camera (`fly.rs`; docs/SCENES.md "Free-fly"): WASD,
+# mouse look through the pointer lock, Space up, Ctrl down, Shift faster; no
+# character, gravity or collision. A scene build turns it on (the render
+# app's `fly`); every other game carries none of it.
+fly = ["pointer-lock"]
 # Per-tier texture memory (`TierPreset::max_texture_memory`, megabytes). The
 # `models` module reads it for its texture budget, so only a game that lists
 # `models` turns it on (its app feature does); every other game's tier table

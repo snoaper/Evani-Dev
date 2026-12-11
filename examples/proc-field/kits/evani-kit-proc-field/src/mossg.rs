@@ -1,3 +1,9 @@
+// evani-block slot: pebbles 310
+// evani-block feature: mossg
+// evani-block run: all(feature = "mossg", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "vines", feature = "gwall")))
+// The Gothic moss patch's scene (feature `mossg`, Evani.commons column 210,
+// Gothic Hand-Drawn; it turns on `pebbles` and with it the floor pass).
+
 //! The Gothic moss patch's live scene (feature `mossg`, Evani.commons column
 //! 210, Gothic Hand-Drawn, 2026-12-03): the procedural library's moss
 //! patches (`vegetation-moss-patches`) generated in art style WK16 on a
@@ -7,7 +13,8 @@
 //! grey sweep), with the engine's ink outline on every edge and a soft bloom
 //! round the glowing bells and berries, so it can be tuned and shot beside
 //! the reference. Adapted from the flower bed's scene (column 172), in the
-//! pebbles' scene slot, whose floor pass it shares.
+//! pebbles' scene slot, whose floor pass it shares. The fern scene
+//! uses the same stage with its own camera and light.
 //!
 //! `kit.proc_field.mossg_view`: 0 the reference's view, 1 a close-up of the
 //! two front cushions, 2 low along the front rim, 3 the patch from behind
@@ -57,21 +64,23 @@ pub struct MossPatch {
 /// The floor's colour by default (drawn at twice it) and the backdrop
 /// behind its far edge: the reference's cold neutral grey.
 const FLOOR: [f32; 3] = [0.158, 0.162, 0.195];
-const BACKDROP: [f32; 3] = [0.38, 0.38, 0.45];
+const BACKDROP: [f32; 3] = if FERNS { [0.27, 0.28, 0.34] } else { [0.38, 0.38, 0.45] };
 /// The art style the patch is generated in: Gothic Hand-Drawn.
 const STYLE: &str = "WK16";
+const FERNS: bool = cfg!(feature = "fernsg");
+const SUBJECT: &str = if FERNS { "vegetation-ferns" } else { "vegetation-moss-patches" };
 /// The reference view: heading (degrees from +z towards +x: from in front),
 /// elevation (degrees), distance (m), vertical field of view (degrees: a
 /// long lens), the height the camera looks at (m) and how far across (m).
 const YAW: f32 = 0.0;
-const EL: f32 = 24.0;
-const DIST: f32 = 13.0;
-const FOV: f32 = 10.5;
-const AIM: f32 = 0.3;
+const EL: f32 = if FERNS { 13.0 } else { 24.0 };
+const DIST: f32 = if FERNS { 8.6 } else { 13.0 };
+const FOV: f32 = if FERNS { 13.55 } else { 10.5 };
+const AIM: f32 = if FERNS { 0.79 } else { 0.3 };
 const SIDE: f32 = 0.0;
 /// The key light's heading off the camera's (degrees; positive from the
 /// right) and elevation, its size (degrees) and strength, and the fill.
-const SUN: f32 = -60.0;
+const SUN: f32 = if FERNS { -39.0 } else { -60.0 };
 const SUN_EL: f32 = 55.0;
 const SOFT: f32 = 9.0;
 const LIGHT: f32 = 2.6;
@@ -87,17 +96,20 @@ const SHADE: f32 = 0.7;
 /// The ink outline: how dark, how wide (px), how readily a crease is
 /// drawn and how readily a step in depth.
 const INK: f32 = 0.92;
-const LINE: f32 = 2.0;
+const LINE: f32 = if FERNS { 1.45 } else { 2.0 };
 const CREASE: f32 = 1.4;
 const DEPTH: f32 = 5.0;
 /// How strongly the bells' and berries' glow blooms.
-const BLOOM: f32 = 0.35;
+const BLOOM: f32 = if FERNS { 0.0 } else { 0.35 };
 
 pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     let f = |name: &str, v: f32, lo: f32, hi: f32, what: &str| ParamDef::f32(name, v).range(lo, hi).describe(what);
-    let view = kit.param_f32(
-        f("kit.proc_field.mossg_view", 0.0, 0.0, 3.0, "0 the moss patch's reference view, 1 a close-up of its two front cushions, 2 low along its front rim, 3 from behind and above").step(1.0),
-    )?;
+    let (view_key, description) = if FERNS {
+        ("kit.proc_field.fernsg_view", "0 the fern's reference view, 1 the crown and fiddleheads, 2 low across the fronds, 3 from behind and above")
+    } else {
+        ("kit.proc_field.mossg_view", "0 the moss patch's reference view, 1 a close-up of its two front cushions, 2 low along its front rim, 3 from behind and above")
+    };
+    let view = kit.param_f32(f(view_key, 0.0, 0.0, 3.0, description).step(1.0))?;
     let yaw = kit.param_f32(f("kit.proc_field.mossg_yaw", YAW, -180.0, 180.0, "The camera's heading round the patch (degrees from +z towards +x)"))?;
     let el = kit.param_f32(f("kit.proc_field.mossg_el", EL, -5.0, 85.0, "The reference view's elevation (degrees above the floor)"))?;
     let dist = kit.param_f32(f("kit.proc_field.mossg_dist", DIST, 0.5, 30.0, "The reference view's distance from its aim (m)"))?;
@@ -178,10 +190,12 @@ pub fn draw(world: &mut World) {
         )
     };
     let [view, yaw, el, dist, fov, aim, sun, sun_el, soft, light, fill, cool, exposure, wrap, room, shade, ink, line, crease, depth, side, bloom] = k;
-    let cam = match view as u32 {
-        1 => orbit(yaw - 12.0, 22.0, 4.2, [-0.55, 0.3, 0.0], 15.0),
-        2 => orbit(yaw + 18.0, 6.0, 4.0, [-0.2, 0.15, 0.9], 18.0),
-        3 => orbit(yaw + 172.0, 36.0, dist, [0.0, aim, 0.0], fov),
+    let cam = match (view as u32, FERNS) {
+        (1, true) => orbit(yaw - 12.0, 16.0, 4.2, [0.09, 1.02, 0.18], 15.0),
+        (2, true) => orbit(yaw + 22.0, 6.0, 4.0, [0.0, 0.45, 0.4], 20.0),
+        (1, false) => orbit(yaw - 12.0, 22.0, 4.2, [-0.55, 0.3, 0.0], 15.0),
+        (2, false) => orbit(yaw + 18.0, 6.0, 4.0, [-0.2, 0.15, 0.9], 18.0),
+        (3, _) => orbit(yaw + 172.0, 36.0, dist, [0.0, aim, 0.0], fov),
         _ => orbit(yaw, el, dist, [side, aim, 0.0], fov),
     };
     // How far the camera stands off what it looks at in this view.
@@ -272,7 +286,7 @@ pub fn draw(world: &mut World) {
     {
         s.clear();
         s.style = STYLE.to_string();
-        s.place("vegetation-moss-patches", [0.0, 0.0, 0.0]);
+        s.place(SUBJECT, [0.0, 0.0, 0.0]);
     }
     let stone = RenderWorld::material(&world.res::<LookData>(), "stone");
     let mut rw = world.res_mut::<RenderWorld>();

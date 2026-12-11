@@ -91,7 +91,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "clothing-shirts", "clothing", "shirts", "Shirts", "ground",
         [P::num("sleeve", 0.35, 0.1, 1.0).describe("Sleeve length (share of the arm)"), P::num("fit", 0.008, 0.003, 0.03).unit("m").describe("Looseness (m)"), P::num("length", 0.15, 0.0, 0.35).describe("Hem height (share of the trunk)"), P::color("color", [0.2, 0.32, 0.55]).describe("Fabric colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (sl, g, hem) = (v.f("sleeve"), v.f("fit"), v.f("length"));
             let h = human();
             let j = h.frame();
@@ -111,7 +113,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "clothing-jackets", "clothing", "jackets", "Jackets", "ground",
         [P::num("length", 0.05, 0.0, 0.3).describe("Hem height (share of the trunk)"), P::num("puff", 0.018, 0.008, 0.045).unit("m").describe("Padding (m)"), P::num("sleeve", 1.0, 0.5, 1.0).describe("Sleeve length (share of the arm)"), P::color("color", [0.12, 0.14, 0.12]).describe("Fabric colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (hem, g, sl) = (v.f("length"), v.f("puff"), v.f("sleeve"));
             let h = human();
             let j = h.frame();
@@ -136,7 +140,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "clothing-coats", "clothing", "coats", "Coats", "ground",
         [P::num("length", 0.55, 0.2, 0.95).describe("Length below the waist (share of the leg)"), P::num("flare", 1.15, 1.0, 1.6).describe("Flare of the skirt"), P::color("color", [0.32, 0.22, 0.14]).describe("Fabric colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (len, fl) = (v.f("length"), v.f("flare"));
             let h = human();
             let j = h.frame();
@@ -163,7 +169,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "clothing-trousers", "clothing", "trousers", "Trousers", "ground",
         [P::num("length", 1.0, 0.55, 1.0).describe("Leg length (share of the leg)"), P::num("width", 0.012, 0.004, 0.04).unit("m").describe("Looseness (m)"), P::color("color", [0.12, 0.15, 0.25]).describe("Fabric colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (len, g) = (v.f("length"), v.f("width"));
             let h = human();
             let j = h.frame();
@@ -183,7 +191,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "clothing-shorts", "clothing", "shorts", "Shorts", "ground",
         [P::num("length", 0.35, 0.12, 0.7).describe("Leg length (share of the leg)"), P::num("width", 0.02, 0.005, 0.05).unit("m").describe("Looseness (m)"), P::color("color", [0.6, 0.45, 0.22]).describe("Fabric colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (len, g) = (v.f("length"), v.f("width"));
             let h = human();
             let mut sh_m = c::torso(&h, 0.0, 0.3, g * 0.6);
@@ -195,7 +205,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "clothing-skirts", "clothing", "skirts", "Skirts", "ground",
         [P::num("length", 0.5, 0.2, 0.95).describe("Length (share of the leg)"), P::num("flare", 1.3, 1.0, 2.0).describe("Flare at the hem"), P::num("pleats", 0.0, 0.0, 24.0).step(1.0).describe("Pleats round it"), P::color("color", [0.45, 0.08, 0.12]).describe("Fabric colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (len, fl, n) = (v.f("length"), v.f("flare"), v.f("pleats").round() as u32);
             let h = human();
             let j = h.frame();
@@ -209,7 +221,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "clothing-dresses", "clothing", "dresses", "Dresses", "ground",
         [P::num("length", 0.7, 0.3, 0.97).describe("Length (share of the leg)"), P::num("flare", 1.4, 1.0, 2.2).describe("Flare at the hem"), P::color("color", [0.1, 0.32, 0.3]).describe("Fabric colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (len, fl) = (v.f("length"), v.f("flare"));
             let h = human();
             let j = h.frame();
@@ -228,7 +242,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "clothing-boots", "clothing", "boots", "Boots", "ground",
         [P::num("shaft", 0.25, 0.08, 0.5).unit("m").describe("Shaft height (m)"), P::num("heel", 0.03, 0.0, 0.08).unit("m").describe("Heel height (m)"), P::num("toe", 0.2, 0.0, 1.0).describe("Toe point"), P::color("color", [0.25, 0.14, 0.07]).describe("Leather colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (shaft, heel, toe) = (v.f("shaft"), v.f("heel"), v.f("toe"));
             let len = 0.28;
             let (mut upper, mut sole) = (Mesh::default(), Mesh::default());
@@ -244,7 +260,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "clothing-shoes", "clothing", "shoes", "Shoes", "ground",
         [P::num("heel", 0.015, 0.0, 0.1).unit("m").describe("Heel height (m)"), P::num("toe", 0.3, 0.0, 1.0).describe("Toe point"), P::num("size", 0.27, 0.2, 0.32).unit("m").describe("Length (m)"), P::color("color", [0.08, 0.08, 0.09]).describe("Upper colour"), P::color("sole", [0.7, 0.68, 0.62]).describe("Sole colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (heel, toe, len) = (v.f("heel"), v.f("toe"), v.f("size"));
             let (mut upper, mut sole, mut laces) = (Mesh::default(), Mesh::default(), Mesh::default());
             for x in [-0.075f32, 0.075] {
@@ -268,7 +286,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "clothing-hats", "clothing", "hats", "Hats", "ground",
         [P::num("brim", 0.06, 0.0, 0.2).unit("m").describe("Brim width (m)"), P::num("crown", 0.12, 0.03, 0.25).unit("m").describe("Crown height (m)"), P::num("taper", 0.85, 0.5, 1.1).describe("Crown taper (top over base)"), P::color("color", [0.18, 0.15, 0.12]).describe("Felt colour"), P::color("band", [0.5, 0.1, 0.06]).describe("Band colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (br, cr, tp) = (v.f("brim"), v.f("crown"), v.f("taper"));
             let r = 0.095;
             // On a grey head stand: the crown turned up from the brim, a band.
@@ -291,7 +311,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "clothing-gloves", "clothing", "gloves", "Gloves", "ground",
         [P::num("cuff", 0.06, 0.02, 0.2).unit("m").describe("Cuff length (m)"), P::num("fingers", 1.0, 0.0, 1.0).describe("Finger length (0 a mitten)"), P::color("color", [0.3, 0.18, 0.08]).describe("Leather colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (cuff, fing) = (v.f("cuff"), v.f("fingers"));
             let mut glove = Mesh::default();
             // A pair, upright: a cuff, the padded palm, fingers (or a mitten) and a thumb.
@@ -316,7 +338,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "clothing-scarves", "clothing", "scarves", "Scarves", "ground",
         [P::num("length", 0.5, 0.1, 0.9).unit("m").describe("Length of the hanging ends (m)"), P::num("width", 0.18, 0.08, 0.3).unit("m").describe("Width (m)"), P::color("color", [0.55, 0.06, 0.06]).describe("Wool colour"), P::color("stripe", [0.85, 0.8, 0.65]).describe("Stripe colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (len, w) = (v.f("length"), v.f("width"));
             let h = human();
             let j = h.frame();
@@ -352,7 +376,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "clothing-belts", "clothing", "belts", "Belts", "ground",
         [P::num("waist", 0.85, 0.6, 1.2).unit("m").describe("Waist (m round)"), P::num("width", 0.035, 0.02, 0.06).unit("m").describe("Strap width (m)"), P::color("color", [0.22, 0.12, 0.06]).describe("Leather colour"), P::color("buckle", METAL).describe("Buckle colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (round, w) = (v.f("waist"), v.f("width"));
             // Buckled as worn: a strap round an oval, a buckle at the front, the tip through a keeper.
             let (rx, rz) = (round / sh::TAU * 1.15, round / sh::TAU * 0.85);
@@ -375,7 +401,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "clothing-backpacks", "clothing", "backpacks", "Backpacks", "ground",
         [P::num("size", 1.0, 0.6, 1.6).describe("Size (1 a day pack)"), P::num("pocket", 0.6, 0.0, 1.0).describe("Front pocket size"), P::color("color", [0.12, 0.28, 0.2]).describe("Fabric colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (k, pk) = (v.f("size"), v.f("pocket"));
             let (w, hgt, d) = (0.3, 0.45, 0.18);
             // The bag, its top flap, a front pocket, two shoulder straps at the back.

@@ -523,7 +523,7 @@ mod tests {
         }
         assert!(html.contains("data-cf=\"sub:horse_coats\""));
         assert!(!html.contains("data-cf=\"sub:skin_tones\""), "only the open category's subcategories");
-        assert!(html.contains("/ 283</span>"));
+        assert!(html.contains("/ 284</span>"), "the animals category's count (Barnacles joined it, bf60d62a1)");
     }
 
     /// A fur row's panel offers only its own conditions, its extras and

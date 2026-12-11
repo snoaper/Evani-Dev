@@ -1,3 +1,10 @@
+// evani-block slot: office 0
+// evani-block feature: office
+// evani-block run: all(feature = "office", not(any(feature = "townhouse", feature = "apartment", feature = "gapart", feature = "shopgothic", feature = "gbalcony")))
+// evani-block draw: not(any(feature = "townhouse", feature = "apartment", feature = "gapart", feature = "shopgothic", feature = "gbalcony"))
+// The office building's scene (feature `office`, the Asset Studio office
+// buildings session, column 13; it turns on `facet` for its floor pass).
+
 //! The office building's live scene (feature `office`, the Asset Studio
 //! office buildings session, column 13, 2026-11-06): the procedural
 //! library's office building (`buildings-office-buildings`) in the engine's

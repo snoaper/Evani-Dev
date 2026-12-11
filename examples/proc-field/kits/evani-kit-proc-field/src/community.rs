@@ -13,14 +13,9 @@
 //! out and named in [`CommunityReport::left_out`] (and logged as a warning),
 //! so the tab can start it as a community block.
 
-use evani_core::camera::CameraPose;
 use evani_core::ecs::World;
-use evani_core::input::{ActionDef, ActionId, Input};
-use evani_core::params::{F32Param, ParamDef, ParamRegistry, ParamValue};
+use evani_core::params::{ParamDef, ParamRegistry, ParamValue};
 use evani_core::plugin::{PluginContext, PluginError};
-use evani_core::pointer_lock::PointerLock;
-use evani_core::time::Time;
-use evani_core::touch::{Anchor, Button, LookPad, Stick, TouchControls, TouchLayout, Zone};
 use evani_procedural::compose::{Composition, Options};
 use evani_procedural::{Path, ProcScene, Registry};
 
@@ -367,9 +362,11 @@ pub fn place(world: &mut World) {
     }
     hand_modules(world, &scene, &modules, &mut report);
     // Grass on each block's own ground, by the library's own call for that
-    // ground (the hills: their height grid), or the plain reason it can't.
+    // ground (the hills: their height grid), or the plain reason it can't,
+    // in the scene's style.
+    let style = scene.style.clone().unwrap_or_else(|| evani_procedural::REALISM.to_string());
     for b in &covers {
-        match evani_procedural_lib::hosts::lay_grass(world, &b.block, b.at, b.turn, b.scale) {
+        match evani_procedural_lib::hosts::lay_grass(world, &b.block, b.at, b.turn, b.scale, &style) {
             Ok(_) => report.grass.push((b.id.clone(), b.block.clone())),
             Err(why) => report.no_grass.push((b.id.clone(), b.block.clone(), why)),
         }
@@ -437,126 +434,23 @@ fn hand_modules(world: &mut World, scene: &CommunityScene, modules: &[SceneBlock
     world.insert_resource(HandedGrounds(grounds));
 }
 
-/// The flying camera's actions.
-#[derive(Debug, Clone, Copy)]
-pub struct Actions {
-    pub move_x: ActionId,
-    pub move_y: ActionId,
-    pub look_x: ActionId,
-    pub look_y: ActionId,
-    pub aim_x: ActionId,
-    pub aim_y: ActionId,
-    pub rise: ActionId,
-    pub sink: ActionId,
-    pub fast: ActionId,
-    pub grab: ActionId,
-    pub pause: ActionId,
-}
+/// The engine's free-fly camera (evani-core `fly`), the one every scene build
+/// flies with.
+pub use evani_core::fly::Flyer;
 
-/// Its tunables (`kit.proc_field.fly_*`).
-#[derive(Debug, Clone, Copy)]
-pub struct Tune {
-    pub speed: F32Param,
-    pub fast: F32Param,
-    pub sens: F32Param,
-    pub rate: F32Param,
-    pub fov: F32Param,
-    pub far: F32Param,
-}
-
-/// The flying camera.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Flyer {
-    pub pos: [f32; 3],
-    /// Heading (degrees from +z towards +x).
-    pub yaw: f32,
-    /// Tilt up (degrees).
-    pub pitch: f32,
-    pub paused: bool,
-}
-
-impl Flyer {
-    /// Standing at `eye`, looking at `look`.
-    pub fn looking(eye: [f32; 3], look: [f32; 3]) -> Self {
-        let d = [look[0] - eye[0], look[1] - eye[1], look[2] - eye[2]];
-        let flat = (d[0] * d[0] + d[2] * d[2]).sqrt();
-        let yaw = if flat > 1e-4 { d[0].atan2(d[2]).to_degrees() } else { 180.0 };
-        let pitch = d[1].atan2(flat.max(1e-4)).to_degrees().clamp(-85.0, 85.0);
-        Self { pos: eye, yaw, pitch, paused: false }
-    }
-
-    pub fn forward(&self) -> [f32; 3] {
-        let (h, p) = (self.yaw.to_radians(), self.pitch.to_radians());
-        [h.sin() * p.cos(), p.sin(), h.cos() * p.cos()]
-    }
-}
-
-/// The start camera when the scene names none.
-pub const START: ([f32; 3], [f32; 3]) = ([0.0, 25.0, 80.0], [0.0, 0.0, 0.0]);
-/// How far the camera may fly from the middle, and how high (m).
-pub const RADIUS: f32 = 3000.0;
-pub const CEILING: f32 = 1500.0;
-
-#[derive(Debug, Clone, Copy)]
-struct Fly {
-    actions: Actions,
-    tune: Tune,
-}
-
-fn action(kit: &mut PluginContext, def: Result<ActionDef, evani_core::input::BindingParseError>, what: &str) -> Result<ActionId, PluginError> {
-    let def = def.map_err(|e| e.to_string())?;
-    Ok(kit.action(def.describe(what)))
-}
-
-/// The touch layout: a move stick on the left half, a look pad on the right
-/// half, Up and Down on the right, pause top right.
-pub fn touch_layout() -> TouchLayout {
-    TouchLayout::new()
-        .stick(Stick::two_axis("move", "move_x", "move_y").dynamic(Zone::LEFT_HALF).at(Anchor::BottomLeft, 8.0, 16.0).label("Fly"))
-        .look_pad(LookPad::new("look", "aim_x", "aim_y").zone(Zone::RIGHT_HALF).sensitivity(2.0))
-        .button(Button::hold("up", "rise", "Up").at(Anchor::BottomRight, 4.0, 26.0))
-        .button(Button::hold("down", "sink", "Down").at(Anchor::BottomRight, 4.0, 6.0))
-        .pause("pause")
-}
-
-/// The flying camera's actions, touch layout, params and systems; only when
-/// the app handed in a scene.
+/// The free-fly camera, its touch layout and params, and the overlay switch;
+/// only when the app handed in a scene. A scene that names its camera starts
+/// there; one that doesn't is framed from its bounds once they are measured
+/// (`scenefly::frame`).
 pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
-    let Some(start) = kit.world.try_res::<CommunityScene>().map(|s| s.camera.unwrap_or(START)) else { return Ok(()) };
-    let actions = Actions {
-        move_x: action(kit, ActionDef::axis("move_x", &["keys:KeyA/KeyD", "pad:axis:0"]), "Fly left and right.")?,
-        move_y: action(kit, ActionDef::axis("move_y", &["keys:KeyW/KeyS", "pad:axis:1"]), "Fly forward and back, along the view.")?,
-        look_x: action(kit, ActionDef::axis("look_x", &["keys:ArrowLeft/ArrowRight", "pad:axis:2"]), "Turn left and right.")?,
-        look_y: action(kit, ActionDef::axis("look_y", &["keys:ArrowUp/ArrowDown", "pad:axis:3"]), "Look up and down.")?,
-        aim_x: action(kit, ActionDef::axis("aim_x", &["mouse:dx"]), "Mouse turn (with the mouse held, or the pointer lock).")?,
-        aim_y: action(kit, ActionDef::axis("aim_y", &["mouse:dy"]), "Mouse look up and down.")?,
-        rise: action(kit, ActionDef::button("rise", &["key:Space", "key:KeyE", "pad:button:0"]), "Fly up.")?,
-        sink: action(kit, ActionDef::button("sink", &["key:KeyC", "key:KeyQ", "pad:button:1"]), "Fly down.")?,
-        fast: action(kit, ActionDef::button("fast", &["key:ShiftLeft", "key:ShiftRight", "pad:button:5"]), "Fly faster while held.")?,
-        grab: action(kit, ActionDef::button("grab", &["mouse:0"]), "Hold to look with the mouse; a click asks for the pointer lock.")?,
-        pause: action(kit, ActionDef::button("pause", &["key:Escape", "key:KeyP", "pad:button:9"]), "Pause: hold the flight.")?,
-    };
-    kit.touch_controls(touch_layout())?;
-    kit.pointer_lock();
-    let p = |n: &str| format!("kit.proc_field.fly_{n}");
-    let tune = Tune {
-        speed: kit.param_f32(ParamDef::f32(&p("speed"), 14.0).range(0.5, 200.0).unit("m/s").describe("Community scene: flying speed"))?,
-        fast: kit.param_f32(ParamDef::f32(&p("fast"), 5.0).range(1.0, 20.0).unit("x").describe("Community scene: speed multiplier while Shift is held"))?,
-        sens: kit.param_f32(ParamDef::f32(&p("mouse_sens"), 0.12).range(0.01, 1.0).unit("deg/px").describe("Community scene: mouse and look pad turn per pixel"))?,
-        rate: kit.param_f32(ParamDef::f32(&p("look_rate"), 80.0).range(10.0, 360.0).unit("deg/s").describe("Community scene: turn rate on the arrow keys"))?,
-        fov: kit.param_f32(ParamDef::f32(&p("fov_y"), 50.0).range(10.0, 100.0).unit("deg").describe("Community scene: the vertical field of view"))?,
-        far: kit.param_f32(ParamDef::f32(&p("far"), 6000.0).range(100.0, 20000.0).unit("m").describe("Community scene: how far the camera sees"))?,
-    };
+    let Some(start) = kit.world.try_res::<CommunityScene>().map(|s| s.camera) else { return Ok(()) };
+    evani_core::fly::install(kit, evani_core::fly::FlySetup { prefix: crate::scenefly::FLY_PREFIX, start, bounds: evani_core::fly::FlyBounds::OPEN, engaged: true })?;
     // The engine's stats overlay (evani-core `Overlay`, shown by default in
     // every app) covers the scene: a scene starts with it hidden, as the
     // games and viewers do, unless the page asked for it (`?overlay=1`).
     let shown = kit.world.try_res::<CommunityScene>().is_some_and(|s| s.overlay);
     let overlay = kit.param_bool(ParamDef::bool(OVERLAY_PARAM, shown).describe("Community scene: show the engine's stats overlay (fps, GPU passes, grass) over the scene"))?;
     kit.resource(OverlaySwitch { param: overlay, applied: None });
-    kit.resource(Fly { actions, tune });
-    kit.resource(Flyer::looking(start.0, start.1));
-    kit.system(evani_core::ecs::SystemDesc::new("proc_field.community.fly", evani_core::ecs::Stage::Update, fly_system));
-    kit.system(evani_core::ecs::SystemDesc::new("proc_field.community.lock", evani_core::ecs::Stage::Frame, lock_system));
     kit.system(evani_core::ecs::SystemDesc::new("proc_field.community.overlay", evani_core::ecs::Stage::Frame, overlay_system));
     Ok(())
 }
@@ -592,102 +486,6 @@ pub fn overlay_asked(query: &str) -> bool {
     })
 }
 
-fn touch_active(world: &World) -> bool {
-    world.try_res::<TouchControls>().is_some_and(|t| t.active())
-}
-
-/// One fixed step of flight (deterministic: the fixed step only).
-pub fn fly_system(world: &mut World) {
-    let Some(k) = world.try_res::<Fly>().map(|k| *k) else { return };
-    let dt = world.res::<Time>().fixed_dt;
-    let mut f = *world.res::<Flyer>();
-    let mouse_look = touch_active(world) || evani_core::pointer_lock::locked(world);
-    let (mx, my, lx, ly, ax, ay, rise, sink, fast, grab, pause) = {
-        let i = world.res::<Input>();
-        let a = k.actions;
-        (
-            i.value(a.move_x).clamp(-1.0, 1.0),
-            i.value(a.move_y).clamp(-1.0, 1.0),
-            i.value(a.look_x).clamp(-1.0, 1.0),
-            i.value(a.look_y).clamp(-1.0, 1.0),
-            i.value(a.aim_x),
-            i.value(a.aim_y),
-            i.down(a.rise),
-            i.down(a.sink),
-            i.down(a.fast),
-            i.down(a.grab),
-            i.just_pressed(a.pause),
-        )
-    };
-    if pause {
-        f.paused = !f.paused;
-    }
-    let (speed, boost, sens, rate) = {
-        let r = world.res::<ParamRegistry>();
-        (r.f32(k.tune.speed), r.f32(k.tune.fast), r.f32(k.tune.sens), r.f32(k.tune.rate))
-    };
-    if !f.paused {
-        let (mdx, mdy) = if mouse_look || grab { (ax, ay) } else { (0.0, 0.0) };
-        f.yaw = (f.yaw - lx * rate * dt - mdx * sens).rem_euclid(360.0);
-        f.pitch = (f.pitch - ly * rate * dt - mdy * sens).clamp(-85.0, 85.0);
-        let fw = f.forward();
-        let h = f.yaw.to_radians();
-        let right = [-h.cos(), 0.0, h.sin()];
-        let up = f32::from(u8::from(rise)) - f32::from(u8::from(sink));
-        let v = speed * if fast { boost } else { 1.0 } * dt;
-        let ahead = -my;
-        for (i, p) in f.pos.iter_mut().enumerate() {
-            *p += (fw[i] * ahead + right[i] * mx) * v + if i == 1 { up * v } else { 0.0 };
-        }
-        let (x, z) = (f.pos[0], f.pos[2]);
-        let d = (x * x + z * z).sqrt();
-        if d > RADIUS {
-            f.pos[0] = x / d * RADIUS;
-            f.pos[2] = z / d * RADIUS;
-        }
-        f.pos[1] = f.pos[1].clamp(0.3, CEILING);
-    }
-    *world.res_mut::<Flyer>() = f;
-}
-
-/// The pointer lock: asked for on a click in the scene, given back on pause.
-pub fn lock_system(world: &mut World) {
-    let Some(k) = world.try_res::<Fly>().map(|k| *k) else { return };
-    let clicked = world.res::<Input>().just_pressed(k.actions.grab);
-    let paused = world.res::<Flyer>().paused;
-    let touch = touch_active(world);
-    let Some(mut lock) = world.try_res_mut::<PointerLock>() else { return };
-    let _ = lock.take_loss();
-    if paused {
-        if lock.wanted() {
-            lock.release();
-        }
-    } else if clicked && !touch && !lock.wanted() && !lock.is_locked() {
-        lock.request();
-    }
-}
-
-/// The flying camera's pose this frame (and its far plane), `None` without
-/// a community scene.
-pub fn camera(world: &mut World) -> Option<CameraPose> {
-    let k = world.try_res::<Fly>().map(|k| *k)?;
-    let f = *world.try_res::<Flyer>()?;
-    let (fov, far) = {
-        let r = world.res::<ParamRegistry>();
-        (r.f32(k.tune.fov), r.f32(k.tune.far))
-    };
-    {
-        let mut reg = world.res_mut::<ParamRegistry>();
-        if let Some(id) = reg.id("render.camera.far")
-            && !matches!(reg.value(id), Some(ParamValue::F32(v)) if (v - far).abs() <= far * 0.01)
-        {
-            let _ = reg.set(id, ParamValue::F32(far));
-        }
-    }
-    let fw = f.forward();
-    Some(CameraPose { eye: f.pos, target: [f.pos[0] + fw[0], f.pos[1] + fw[1], f.pos[2] + fw[2]], up: [0.0, 1.0, 0.0], fov_y_deg: fov })
-}
-
 /// The native run's report line (`evani-scene {json}`), read by `cargo
 /// xtask commons scene compose --verify`.
 pub fn report_line(world: &World) -> String {
@@ -701,7 +499,7 @@ pub fn report_line(world: &World) -> String {
     let grass: Vec<String> = r.grass.iter().map(|(id, b)| format!("{{\"ref\":{},\"block\":{}}}", q(id), q(b))).collect();
     let no_grass: Vec<String> = r.no_grass.iter().map(|(id, b, why)| format!("{{\"ref\":{},\"block\":{},\"why\":{}}}", q(id), q(b), q(why))).collect();
     format!(
-        "{{\"scene\":{},\"placed\":[{}],\"module\":[{}],\"undrawn\":[{}],\"floor\":{},\"left_out\":[{}],\"unset\":[{}],\"grass\":[{}],\"no_grass\":[{}],\"placements\":{n}}}",
+        "{{\"scene\":{},\"placed\":[{}],\"module\":[{}],\"undrawn\":[{}],\"floor\":{},\"left_out\":[{}],\"unset\":[{}],\"grass\":[{}],\"no_grass\":[{}],\"placements\":{n},\"camera\":\"{}\",\"character\":false}}",
         q(&id),
         list(&r.placed),
         list(&r.module),
@@ -710,7 +508,8 @@ pub fn report_line(world: &World) -> String {
         left.join(","),
         list(&r.unset),
         grass.join(","),
-        no_grass.join(",")
+        no_grass.join(","),
+        if evani_core::fly::engaged(world) { "free-fly" } else { "studio" }
     )
 }
 

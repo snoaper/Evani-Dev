@@ -1,3 +1,10 @@
+// evani-block slot: pebbles 170
+// evani-block feature: dgrate
+// evani-block run: all(feature = "dgrate", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach")))
+// The drainage grate's scene (feature `dgrate`, Evani.commons column 167,
+// Gothic Hand-Drawn; it turns on `pebbles` for its modules and scene slot,
+// the floor pass off).
+
 //! The drainage grate's live scene (feature `dgrate`, Evani.commons column
 //! 167, Gothic Hand-Drawn, 2026-12-01): the procedural library's drainage
 //! grate (`city-drainage-grates`: two cast-iron tracery panels in a rim

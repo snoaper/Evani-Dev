@@ -46,7 +46,9 @@
 //!
 //! What has no engine path yet is listed in [`Assembly::missing`] instead of
 //! being guessed: a layer with no condition layer (blending a second
-//! catalogue material by a mask), a material named as a surface (the
+//! catalogue material by a mask; a parent whose own parts already wear that
+//! material's recipe and variant has laid the layer itself, part by part,
+//! and it counts as drawn), a material named as a surface (the
 //! catalogue row's block is not compiled in), per-edge height, curvature and
 //! noise masks in the shader (the condition shader masks snow by slope only,
 //! through the global `material.cond.snow.angle`), and the scatter's LOD and
@@ -577,10 +579,18 @@ impl Ctx<'_> {
                     // layer's share leaves its slope terms to it.
                     let by_part: Vec<Term> = if l.condition == Some("snow") { m.iter().filter(|t| t.by != Mask::Slope).copied().collect() } else { m.clone() };
                     let shares = self.ground.as_ref().filter(|_| painted_parts(&self.a.output) >= 2).map(|g| g.coverage_by_mesh(&self.a.output, &by_part, l.falloff, self.opts.seed));
-                    let drawn = l.condition.is_some_and(|c| layer_parts(&mut self.a.output, c, l.blend, shares.as_deref()));
+                    let mut drawn = l.condition.is_some_and(|c| layer_parts(&mut self.a.output, c, l.blend, shares.as_deref()));
+                    // A material layer the parent lays itself, part by part:
+                    // parts of its own already wear the layer material's
+                    // folded paint where its shape puts the layer (a cobbled
+                    // road's real joints wear the packed dirt), so no shader
+                    // blend is needed and nothing is added or changed.
+                    if l.condition.is_none() && !planned && e.block.starts_with(MATERIAL) && (self.build.surface)(e.block).is_some_and(|s| wears(&self.a.output, &s)) {
+                        drawn = true;
+                    }
                     match l.condition {
                         Some(c) if !drawn => self.a.missing.push(format!("{}: its {c} layer needs catalogue-material parts; this parent has none", e.block)),
-                        None if !planned => self.a.missing.push(format!("{}: no shader layer draws it yet (blending a second catalogue material by a mask has no engine path)", e.block)),
+                        None if !planned && !drawn => self.a.missing.push(format!("{}: no shader layer draws it yet (blending a second catalogue material by a mask has no engine path)", e.block)),
                         _ => {}
                     }
                     if drawn && shares.is_none() && l.mask.iter().any(|t| t.by != Mask::Slope) {
@@ -758,21 +768,31 @@ impl Ground {
 
     /// The same ground with only the triangles whose middle lies within `r`
     /// m (plan) of `c` left to scatter on: the sites (and so every height
-    /// fraction) stay the whole parent's.
+    /// fraction) stay the whole parent's. Each kept triangle is weighed by
+    /// its own area, never by the difference of the whole ground's running
+    /// f32 sum (see below).
     fn near(&self, c: [f32; 2], r: f32) -> Self {
         let r2 = r.max(0.0).powi(2);
         let mut tris = Vec::new();
         let mut cum = Vec::new();
         let mut total = 0.0f32;
-        for (k, t) in self.tris.iter().enumerate() {
+        for t in &self.tris {
             let p = |i: usize| self.sites.get(t[i]).map_or([f32::MAX; 3], |s| s.p);
             let (a, b, d) = (p(0), p(1), p(2));
             let (x, z) = ((a[0] + b[0] + d[0]) / 3.0, (a[2] + b[2] + d[2]) / 3.0);
             if (x - c[0]).powi(2) + (z - c[1]).powi(2) > r2 {
                 continue;
             }
-            let area = self.cum.get(k).copied().unwrap_or(0.0) - if k == 0 { 0.0 } else { self.cum.get(k - 1).copied().unwrap_or(0.0) };
-            if area > 0.0 {
+            // Each triangle's own area. The difference of the whole ground's
+            // running f32 sum loses it on a big ground: over 18 km of land
+            // that sum reaches 1.6e8 m2, where an f32 step is about 16 m2, so
+            // a 3 m2 triangle near the middle of one big grid read 0 and the
+            // square got no copies at all (2026-12-08, the Gothic hills
+            // flown). Since the owner's decision of 2026-12-08 every near
+            // scatter (round scenes, studio captures, flown builds) weighs
+            // so; there is no switch back to the sum (DECISIONS.md).
+            let area = 0.5 * len(cross(sub(b, a), sub(d, a)));
+            if area > 0.0 && area.is_finite() {
                 total += area;
                 tris.push(*t);
                 cum.push(total);
@@ -897,6 +917,15 @@ fn layer_parts(out: &mut Output, layer: &str, amount: f32, shares: Option<&[f32]
     any
 }
 
+/// Whether a part of `out` wears material `s`: the same recipe and variant
+/// (its colours, numbers and seed may be the part's own).
+fn wears(out: &Output, s: &Surface) -> bool {
+    match out {
+        Output::Parts(ps) => ps.iter().any(|p| p.surface.is_some_and(|w| !w.card && w.block[0] == s.block[0] && w.block[1] == s.block[1])),
+        _ => false,
+    }
+}
+
 fn has_bare(out: &Output) -> bool {
     match out {
         Output::Mesh(_) => true,
@@ -990,9 +1019,20 @@ pub fn place(graph: &Graph, registry: &crate::Registry, reg: &evani_core::params
 /// hills' grass became about 4000 placements nothing drew, and no cover).
 #[allow(clippy::too_many_arguments)]
 pub fn place_in(graph: &Graph, registry: &crate::Registry, reg: &evani_core::params::ParamRegistry, feature: &str, at: [f32; 3], build: &Build, opts: &Options, scene: &mut ProcScene) -> Option<Assembly> {
+    place_in_near(graph, registry, reg, feature, at, build, opts, None, scene)
+}
+
+/// [`place_in`] with its scatter laid only within `near.1` m (plan) of
+/// `near.0` (x, z, in the feature's own frame) when given
+/// ([`assemble_near`]): a land that runs on kilometres past the square a
+/// scene shows keeps its copies on that square, at each link's own density,
+/// instead of spending every copy thinly over the whole land (a flown
+/// round, 2026-12-08).
+#[allow(clippy::too_many_arguments)]
+pub fn place_in_near(graph: &Graph, registry: &crate::Registry, reg: &evani_core::params::ParamRegistry, feature: &str, at: [f32; 3], build: &Build, opts: &Options, near: Option<([f32; 2], f32)>, scene: &mut ProcScene) -> Option<Assembly> {
     let g = registry.generate(reg, feature, &scene.style)?;
     let style = scene.style.clone();
-    let a = assemble_in(graph, feature, g.output, &mut |f| registry.generate(reg, f, &style).map(|g| g.output), build, opts);
+    let a = assemble_at(graph, feature, g.output, &mut |f| registry.generate(reg, f, &style).map(|g| g.output), build, opts, near);
     scene.place(feature, at);
     a.place(scene, at);
     Some(a)
@@ -1053,6 +1093,62 @@ mod tests {
         assert!(none.instances.is_empty());
         let mut scene = ProcScene::default();
         assert_eq!(a.place(&mut scene, [5.0, 0.0, 0.0]), 1 + a.instances.len());
+    }
+
+    /// Scatter laid near a point (`assemble_near`, `place_in_near`): every
+    /// copy within the reach, at the link's own density there, so a land far
+    /// bigger than the part a scene shows keeps its copies on that part.
+    #[test]
+    fn scatter_near_a_point_stays_within_its_reach_at_its_own_density() {
+        let opts = Options { max_instances: 100_000, ..Options::default() };
+        let whole = assemble(&G, "land", hill(), &mut kid, &opts);
+        let near = assemble_near(&G, "land", hill(), &mut kid, &Build::open(), &opts, ([10.0, 10.0], 6.0));
+        assert!(!near.instances.is_empty(), "{near:?}");
+        // Triangle middles within 6 m: a copy within a cell (~1.7 m) more.
+        assert!(near.instances.iter().all(|i| (i.position[0] - 10.0).hypot(i.position[2] - 10.0) < 6.0 + 2.0), "{:?}", near.instances);
+        // About the share of the whole the reach covers (pi 36 of 1600 m2), not all of it.
+        assert!(near.instances.len() * 10 < whole.instances.len(), "{} near of {} in all", near.instances.len(), whole.instances.len());
+    }
+
+    /// A small ground after a huge one (an 18 km horizon summed before the
+    /// square in the middle): weighed by their own areas the square's
+    /// triangles are kept to scatter on; by the difference of the running
+    /// f32 sum (3.2e8 m2, a step of 32 m2) each read 0 and none was
+    /// (2026-12-08, the Gothic hills flown, no trees or hedges at all).
+    #[test]
+    fn a_small_ground_after_a_huge_one_keeps_its_triangles_near_a_point() {
+        let huge = geo::height_grid([18_000.0, 18_000.0], 1, |_, _| 0.0);
+        let square = geo::height_grid([2.0, 2.0], 1, |_, _| 0.0);
+        let out = Output::Parts(vec![Part::surfaced(huge, GREY), Part::surfaced(square, GREY)]);
+        let g = Ground::of(&out);
+        let near = g.near([0.0, 0.0], 10.0);
+        assert_eq!(near.tris.len(), 2);
+        assert!((near.cum.last().copied().unwrap_or(0.0) - 4.0).abs() < 1e-3, "{:?}", near.cum);
+        // Why the own areas: the whole ground's running sum gives the
+        // square's two triangles no area at all (what every near scatter
+        // read before 2026-12-08).
+        let n = g.cum.len();
+        assert_eq!(n, 4, "{:?}", g.cum);
+        let lost = |k: usize| g.cum.get(k).copied().unwrap_or(0.0) - g.cum.get(k - 1).copied().unwrap_or(0.0);
+        assert_eq!((lost(n - 2), lost(n - 1)), (0.0, 0.0), "{:?}", g.cum);
+    }
+
+    /// The round scenes' path (`assemble_near`, the Gothic hills' rocks,
+    /// the mountains', ranges' and grain's copies) scatters on a small
+    /// square after a huge ground at the link's own density: before the
+    /// owner's decision of 2026-12-08 only the flown builds weighed the
+    /// triangles by their own areas, and this square got no copies.
+    #[test]
+    fn a_round_scene_scatters_its_square_after_a_huge_ground() {
+        let huge = geo::height_grid([18_000.0, 18_000.0], 1, |_, _| 0.0);
+        let square = geo::height_grid([200.0, 200.0], 100, |_, _| 0.0);
+        let land = Output::Parts(vec![Part::surfaced(huge, GREY), Part::surfaced(square, GREY)]);
+        let opts = Options { max_instances: 100_000, ..Options::default() };
+        let a = assemble_near(&G, "land", land, &mut kid, &Build::open(), &opts, ([0.0, 0.0], 50.0));
+        let rocks: Vec<&Instance> = a.instances.iter().filter(|i| i.block == "rocks").collect();
+        // 0.05 a m2 over the reach's ~7850 m2: about 390 copies.
+        assert!((300..=480).contains(&rocks.len()), "{} rocks", rocks.len());
+        assert!(rocks.iter().all(|i| i.position[0].hypot(i.position[2]) < 50.0 + 3.0), "{rocks:?}");
     }
 
     /// A module-drawn block merged into a parent a module draws (Oceans'

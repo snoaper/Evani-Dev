@@ -4365,3 +4365,440 @@ elements step recorded 17 as `new:<id>` placeholders, which the Evani.commons ta
 ## Fold: vegetation-long-grass@photoreal round 1, 3 stars (2026-12-04)
 
 - fold: vegetation-long-grass@photoreal round 1, score 3 (round r_01M8QG7VJF83H7HXAYB0VBZ743, commit 874ce38e7bdf, reviewed by opus@5.5; version 35e4d82b8b2f). Written by `cargo xtask commons fold`.
+
+## Fold: material-land-grass-ground-leaf-litter-autumn@gothic round 1, 2.5 stars (2026-12-04)
+
+- fold: material-land-grass-ground-leaf-litter-autumn@gothic round 1, score 2.5 (round r_01M8V7MV2FJYCBKB8RTYNCTA0Z, commit 3e57c42d66db, reviewed by fable@5.2; version 2ffb47ce3ea5). Written by `cargo xtask commons fold`.
+
+## Fold: material-land-snow-ice-ground-snow-fresh-powder@gothic round 1, 2.5 stars (2026-12-04)
+
+- fold: material-land-snow-ice-ground-snow-fresh-powder@gothic round 1, score 2.5 (round r_01M8Z1NHT9RXT9PP46G5HFQG6P, commit dbf4e1a6cef6, reviewed by opus@5.5; version e2868d9f9d10). Written by `cargo xtask commons fold`.
+
+## Fold: vegetation-shrubs@gothic round 1, 3 stars (2026-12-04)
+
+- fold: vegetation-shrubs@gothic round 1, score 3 (round r_01M8XDNGG137ZXANWH0WN9ATCZ, commit 4545681e9ac8, reviewed by opus@5.5; version c0f841776aa7). Written by `cargo xtask commons fold`.
+
+## Fold: material-land-soil-packed-dirt@gothic round 1, 2.5 stars (2026-12-04)
+
+- fold: material-land-soil-packed-dirt@gothic round 1, score 2.5 (round r_01M8WDAJ0RBFCH88B4P6Y0K4ZR, commit a1b50ccee760, reviewed by opus@5.5; version a8ef7303491b). Written by `cargo xtask commons fold`.
+
+## Fold: vegetation-short-grass@gothic round 1, 2.5 stars (2026-12-04)
+
+- fold: vegetation-short-grass@gothic round 1, score 2.5 (round r_01M8WD5TAMYNGAPD31SB6QQNNG, commit d6215b570a3f, reviewed by opus@5.5; version 72b3e3829103). Written by `cargo xtask commons fold`.
+
+## Fold: mix-turf@gothic round 1, 2.5 stars (2026-12-04)
+
+- fold: mix-turf@gothic round 1, score 2.5 (round r_01M8Z03YWM97TQKXRV1F1C9000, commit ac78c752b331, reviewed by opus@5.5; version b82d0966c09c). Written by `cargo xtask commons fold`.
+
+## Fold: rocks-medium-rocks@gothic round 1, 2.5 stars (2026-12-04)
+
+- fold: rocks-medium-rocks@gothic round 1, score 2.5 (round r_01M8XDVB0RMTMKM58V0BJW7XM4, commit 1d95c595045f, reviewed by opus@5.5; version 03b864977127). Written by `cargo xtask commons fold`.
+
+## Fold: vegetation-long-grass@photoreal round 2, 3 stars (2026-12-04)
+
+- fold: vegetation-long-grass@photoreal round 2, score 3 (round r_01M8ZE1RZB49EQM4V7Z73ZDF0W, commit 3de65cc3c7b0, reviewed by opus@5.5; version 35d608012d80). Written by `cargo xtask commons fold`.
+
+## Fold: roads-road-kerbs@gothic round 1, 3.5 stars (2026-12-04)
+
+- fold: roads-road-kerbs@gothic round 1, score 3.5 (round r_01M8WD7Y243Q95SMW2W7FWKYR9, commit ccc60d0c77bf, reviewed by opus@5.5; version 3efa3ae4860e). Written by `cargo xtask commons fold`.
+
+## Blocks register themselves in their own files (2026-12-04)
+
+- Evani.commons rounds kept failing to fold or needing "merge again" (columns 154, 172, 176, 184, 206): every round appended its feature to the same one-line `not(any(feature = ...))` lists in the proc-field kit's lib.rs and inserted its module, `MATERIAL_ITEMS` entry and `material_heap` arm at the same places in the procedural library's lib.rs, so the first fold made every other branch conflict (30 recent merge-again commits replayed with `git merge-tree`: the kit lib.rs conflicted in 24, the app and kit Cargo.toml in 11 and 12, the library lib.rs in 8 and its Cargo.toml in 5). Now a block carries `// evani-block` lines in its own file and each crate's build.rs (no dependency) writes the module declarations, the slot build/draw calls and the material list into `$OUT_DIR/blocks.rs`; the 63 scene blocks and 13 material items registered before keep their exact conditions (the generated code is the old code, text for text). The three round manifests merge with `merge=union` (`.gitattributes`). Guards: `block_layout` tests in the kit and the library. How an author registers a block: docs/ASSET_STUDIO_GUIDE.md "Where a new block is registered".
+## Fold: vegetation-ferns@gothic round 1, 2.5 stars (2026-12-04)
+
+- fold: vegetation-ferns@gothic round 1, score 2.5 (round r_01M8XDPYSHPKV51NJG1NY8V499, commit 31576ef9e3b2, reviewed by opus@5.5; version e697dc01f8c2). Written by `cargo xtask commons fold`.
+
+## Fold: sky-cloud-layers@gothic round 1, 2 stars (2026-12-04)
+
+- fold: sky-cloud-layers@gothic round 1, score 2 (round r_01M8WCWX3GZ7FH4DC9C33JMX6H, commit 2129dd5b7d93, reviewed by opus@5.5; version 66750d4764b3). Written by `cargo xtask commons fold`.
+
+## Fold: material-plants-leaves-leaves-oak@photoreal round 1, 3 stars (2026-12-04)
+
+- fold: material-plants-leaves-leaves-oak@photoreal round 1, score 3 (round r_01M8S5RVFNFZ6AXG0DKZ370ZDK, commit b1100547566b, reviewed by opus@5.5; version 9b80347bf10a). Written by `cargo xtask commons fold`.
+
+## Fold: vegetation-wildflowers@gothic round 1, 3 stars (2026-12-04)
+
+- fold: vegetation-wildflowers@gothic round 1, score 3 (round r_01M8WDGZ5FBT1YTBPHBE9KSBNY, commit 8a582d630484, reviewed by opus@5.5; version 3a950b65e866). Written by `cargo xtask commons fold`.
+
+## Fold: vegetation-long-grass@gothic round 1, 2 stars (2026-12-04)
+
+- fold: vegetation-long-grass@gothic round 1, score 2 (round r_01M8WDDA1SNCSKHYQ82EP649DD, commit d5855d4e20f0, reviewed by opus@5.5; version a5a544dedf33). Written by `cargo xtask commons fold`.
+
+## Fold: mix-turf@gothic round 4, 3 stars (2026-12-04)
+
+- fold: mix-turf@gothic round 4, score 3 (round r_01M8ZSP9APWKY0FTNTG0CHJ9MD, commit 2c4632c42690, reviewed by opus@5.5; version 4031fad7235e). Written by `cargo xtask commons fold`.
+
+## Fold: mix-turf@gothic round 5, 3.5 stars (2026-12-04)
+
+- fold: mix-turf@gothic round 5, score 3.5 (round r_01M8ZTVMQWP49TY9ZHQMKE3JYN, commit e4efab3745d8, reviewed by opus@5.5; version 5d7a3f855daa). Written by `cargo xtask commons fold`.
+
+## Fold: roads-pavements@gothic round 1, 3 stars (2026-12-04)
+
+- fold: roads-pavements@gothic round 1, score 3 (round r_01M8ZNGMBCP7GXCZ1TXSEYY0RE, commit f2bb088992fa, reviewed by fable@5.2; version 199b0bdcfc04). Written by `cargo xtask commons fold`.
+
+## Fold: material-buildings-stonework-cobblestones@gothic round 1, 3 stars (2026-12-04)
+
+- fold: material-buildings-stonework-cobblestones@gothic round 1, score 3 (round r_01M8WDCD9WB59E4P1MF9E9C64Z, commit d44843abbad6, reviewed by opus@5.5; version a58ee20d2ddb). Written by `cargo xtask commons fold`.
+
+## Fold: architecture-ruined-arches@gothic round 1, 3 stars (2026-12-04)
+
+- fold: architecture-ruined-arches@gothic round 1, score 3 (round r_01M8YPHCNXXQW3YMVDPPXD45Y1, commit 5fd556cfc046, reviewed by opus@5.5; version a7113d422bd9). Written by `cargo xtask commons fold`.
+
+## Fold: rocks-small-stones@gothic round 1, 2.5 stars (2026-12-04)
+
+- fold: rocks-small-stones@gothic round 1, score 2.5 (round r_01M8XEKYEVGM767HBQBCWA9EP7, commit 0674cfe5c4d6, reviewed by opus@5.5; version 4324df5cd697). Written by `cargo xtask commons fold`.
+
+## Fold: material-plants-bark-bark-oak@gothic round 1, 2.5 stars (2026-12-04)
+
+- fold: material-plants-bark-bark-oak@gothic round 1, score 2.5 (round r_01M8WF9X0JERT6FB4EMSMS73KM, commit 5d49efd8634f, reviewed by opus@5.5; version 61790cf62f4b). Written by `cargo xtask commons fold`.
+
+## Fold: city-overhead-line-wires@gothic round 1, 3.5 stars (2026-12-04)
+
+- fold: city-overhead-line-wires@gothic round 1, score 3.5 (round r_01M8YMJM1PQ0W3P66APAENT207, commit aa7e19cadd25, reviewed by fable@5.2; version 5baa1c1a4a36). Written by `cargo xtask commons fold`.
+
+## Evani.commons: finished rounds are handed in, never left "ready, not submitted" (2026-12-04)
+
+- The owner: "anything that's finished ... needs to get submitted ... fix the root-cause". Report: `.evani/tmp/submit-rootcause/REPORT.md` (5 Whys per failure class).
+- Class 1, the shared registration lines (5 Whys): Why did Overhead wires (165), Wayside shrines (198) and Birch trees (219) stop at "ready, not submitted"? Their fold was refused at the last round of the run and the column went "Done: ... it could not be folded". Why refused? Every block used to add itself to the same feature lines in the proc-field kit's `lib.rs` and the `Cargo.toml`s, so the first fold made every other waiting round clash there. Why did the column end instead of going back to its author? The engine answered `merge-conflict` with `final: true`, and this repository's own contract (docs/EVANI_COMMONS.md "One answer") said a final answer means "the caller stops once ... and offers no retry". Why did nothing pick them up later? Evani.App has no pass that looks back for finished, unsent rounds; only a manual Submit restarts one, and the agent's Submit at 05:07 hit the same clash before the merge-again brief existed. Fixes: blocks register in their own files (a57c908ff, new rounds never clash); the contract now says a final refusal the author can clear carries `"next": "author"` (`merge-conflict`, `check-failed`, `no-closeup`) and the round goes back to its author at any round, a run's last included; `merge-conflict` names its `files` and says `one_time_merge: true` when only the registration files clash (the guide's one-time merge). Tests: `a_registration_only_clash_goes_back_to_its_author_as_the_one_time_merge`, `only_refusals_the_author_can_clear_say_next_author`, and the refusal-twice case in `a_fold_that_cannot_go_through_says_why_and_changes_nothing`.
+- Class 2, nothing reconciles (Evani.App): the Workshop's routing of `next: author`, a reconcile pass on every library sync and tab start, 3 tries with growing gaps then one Attention entry, and the hand-in check before "recorded" are Evani.App's (CORE_REQUESTS.md S1 to S4, its job a13af58de2fb18cd6). Submitting twice: Evani.App fc0d97c1b refuses a second pack or send of a live or awaiting round; the engine's fold, pack and import were already "twice is once" (`fold_twice_is_one_fold`, `the_same_round_packed_again_is_the_same_submission`).
+- Class 3, locked prompts over 1,500 characters (Cloud layers 178, Ground mist 205): the catalogue's wording was fixed on 2026-12-03 (99e2d5e5e); the two locked prompts are Evani.App's R6, in progress. They are not forced through. Follow-up (2026-12-04, branch sky-prompt-len): the 1,603 in the tab's refusal is exactly the pre-fix Gothic Cloud layers wording (measured through the tab's own prompt code on 99e2d5e5e^), so the repository was already right and the old text lives only in Evani.App's copies (its bundled tab data, `classes.js`, and the locked/certified prompt text). Here: three more families (Cloud layers, Volumetric-looking clouds, Dust clouds) lost a few words so every prompt fits with style names up to 24 characters (the live tab names the style "Gothic Hand-Drawn"), a test measures that, and `commons pack` refuses a reference prompt over 1500 characters before anything is packed (`REFERENCE_PROMPT_MAX`).
+- Class 4, "recorded" then refused (Streetlights 162, not-on-base): Evani.App's S4.
+- Owner-confirmed defaults taken: reconcile on every library sync and every tab start; 3 tries with growing gaps, then the Attention list.
+
+## Fold: trees-cypress-trees@gothic round 1, 2.5 stars (2026-12-04)
+
+- fold: trees-cypress-trees@gothic round 1, score 2.5 (round r_01M8YPE57ASTR7WS16C9C2TM23, commit 2b2eaa0931ff, reviewed by opus@5.5; version 278fbcc25a9d). Written by `cargo xtask commons fold`.
+
+## Fold: roads-bridges@gothic round 1, 3 stars (2026-12-04)
+
+- fold: roads-bridges@gothic round 1, score 3 (round r_01M8WF0GE5PT9QNDBYECHXQZED, commit d4281c1f9d24, reviewed by opus@5.5; version 35926228c900). Written by `cargo xtask commons fold`.
+
+## Fold: architecture-fences@gothic round 1, 3 stars (2026-12-04)
+
+- fold: architecture-fences@gothic round 1, score 3 (round r_01M8V7P423V6VAP2NW1KQNWC00, commit 53b00e146408, reviewed by fable@5.2; version 90334e9fbfb5). Written by `cargo xtask commons fold`.
+
+## Fold: city-tree-grates@gothic round 1, 3.5 stars (2026-12-04)
+
+- fold: city-tree-grates@gothic round 1, score 3.5 (round r_01M8YE86PANKPVPY2SKQVD1N39, commit 5240c27dd06f, reviewed by fable@5.2; version 88b4c465ec5f). Written by `cargo xtask commons fold`.
+
+## Fold: trees-birch-trees@gothic round 1, 2.5 stars (2026-12-04)
+
+- fold: trees-birch-trees@gothic round 1, score 2.5 (round r_01M8XDHR7N9810TJ767QT5Z70B, commit 043295da7f1d, reviewed by opus@5.5; version fdd24dcc2a63). Written by `cargo xtask commons fold`.
+
+## Fold: architecture-wayside-shrines@gothic round 1, 3.5 stars (2026-12-04)
+
+- fold: architecture-wayside-shrines@gothic round 1, score 3.5 (round r_01M8YPB19Q5G52VS2PYSZNFZ6V, commit 16c1ba72f821, reviewed by opus@5.5; version 7ffad9f22aa2). Written by `cargo xtask commons fold`.
+
+## Union-merged manifests keep whole blocks, and a broken one is an ERROR (2026-12-04)
+
+- The fences' fold (3d4f5304f) left `examples/proc-field/apps/proc-field/Cargo.toml` unparseable: `gstones` lost its closing `]`, and every `cargo metadata` and build of the proof game failed until the one-line fix `Fix proc-field Cargo.toml: restore the gstones feature list's closing bracket`. Cause (replayed with `git merge-file --union` on the fold's two parents): git's union merge, in its default conflict style, trims the lines two clashing new blocks share at their ends and writes them once, so two feature lists both ending in `]` keep one `]`. In `diff3` style git does not trim (it caps the merge level at "eager"), and the union keeps each side's block whole. `merge=union` stays (Cargo features must live in Cargo.toml, so the per-file registration lib.rs got cannot apply), and: `cargo xtask commons fold` merges with `-c merge.conflictStyle=diff3` (and its DECISIONS union with `--diff3`); the fold refuses, as a `merge-conflict` back to the author, a merged tree whose union-merged TOML does not parse, `--no-check` or not; `cargo xtask check` has an ERROR for every TOML file `.gitattributes` marks `merge=union` that does not parse, naming the line (tools/evani-guide/src/union_merge.rs); authors end each new multi-line feature list with its own closing line (`]  # end <feature>`, which git's default union merge keeps, tested) and merge main with `git -c merge.conflictStyle=diff3 merge` (docs/ASSET_STUDIO_GUIDE.md "Where a new block is registered"). The ~145 existing `]` lines are left as they are: rewriting them would clash with every open round's branch, and a union merge of that clash repeats lines. Column 169's rebase lost `gshrine`'s closing line the same way: rebases go through the same union driver. So this project's git is set to `merge.conflictStyle = diff3` (`git config`, the repository's own setting, shared by all its worktrees; undo with `git config --unset merge.conflictStyle`): every merge and rebase here, the authors' too, keeps both blocks whole. Tests: `union_merge` (guide), `fold_keeps_both_union_merged_blocks_whole`, `fold_refuses_a_union_merged_manifest_that_does_not_parse` (xtask).
+
+## Fold: trees-oak-trees@gothic round 1, 2.5 stars (2026-12-04)
+
+- fold: trees-oak-trees@gothic round 1, score 2.5 (round r_01M902NNVW1D4E70N73WNKZYS6, commit 76431b413cd6, reviewed by fable@5.2; version 37ff13be8e39). Written by `cargo xtask commons fold`.
+
+## Fold: material-elements-water-puddle@gothic round 1, 4 stars (2026-12-04)
+
+- fold: material-elements-water-puddle@gothic round 1, score 4 (round r_01M8V7PTHMRCS9TCH11XT7BJN6, commit b7ec0ae9e1b9, reviewed by fable@5.2; version b2928bcd347c). Written by `cargo xtask commons fold`.
+
+## Fold: sky-distance-fog@gothic round 1, 4 stars (2026-12-04)
+
+- fold: sky-distance-fog@gothic round 1, score 4 (round r_01M8V81T0JS0AGY2MSS9HRS4CZ, commit 3e7cc7a1e72f, reviewed by fable@5.2; version 1efcfb7ce3aa). Written by `cargo xtask commons fold`.
+
+## Fold: rocks-scree-slopes@gothic round 1, 3 stars (2026-12-04)
+
+- fold: rocks-scree-slopes@gothic round 1, score 3 (round r_01M8ZMBRST82JVVGE8W531K8N1, commit 42ee37685872, reviewed by sol@6.2; version 431d91c3bcf0). Written by `cargo xtask commons fold`.
+
+## Fold: material-land-rock-limestone@gothic round 1, 3 stars (2026-12-04)
+
+- fold: material-land-rock-limestone@gothic round 1, score 3 (round r_01M8XEEHYEZFNXB9DD3N2K41VB, commit 2c110e008c31, reviewed by sol@6.2; version 5f77d5bf9bb9). Written by `cargo xtask commons fold`.
+
+## Fold: city-streetlights@gothic round 1, 3.5 stars (2026-12-04)
+
+- fold: city-streetlights@gothic round 1, score 3.5 (round r_01M8S8M2BEYCFCHC7CCDNYKWWY, commit ffd90f97e682, reviewed by opus@5.5; version 923460e9ee8b). Written by `cargo xtask commons fold`.
+
+## Fold: roads-cobblestone-roads@gothic round 1, 3 stars (2026-12-04)
+
+- fold: roads-cobblestone-roads@gothic round 1, score 3 (round r_01M900XGEZ61GG96NTKX2PSDVX, commit b3363f23c19b, reviewed by fable@5.2; version 4696cc28fd65). Written by `cargo xtask commons fold`.
+
+## Fold: rocks-rounded-river-rocks@gothic round 1, 3.5 stars (2026-12-04)
+
+- fold: rocks-rounded-river-rocks@gothic round 1, score 3.5 (round r_01M8XC1F054JG46JW1YYH5B00F, commit 1a45ff9e0ac5, reviewed by sol@6.2; version a702aad8bee3). Written by `cargo xtask commons fold`.
+
+## Fold: effects-water-splashes@gothic round 1, 2.5 stars (2026-12-04)
+
+- fold: effects-water-splashes@gothic round 1, score 2.5 (round r_01M8XBZ4RAT9K4Z4SKS23WYB9N, commit f7486927509d, reviewed by sol@6.2; version 0a350e6b47d9). Written by `cargo xtask commons fold`.
+## Evani.commons assets are recipes, not exact copies (2026-12-04)
+
+- The owner: "when we use assets from Evani Commons in other projects, we're using the recipe, we're not necessarily saying we need to copy it exactly. It's just that this is the recipe for the work that you do." And: "I want this knowledge baked into Evani, so that Evani knows that no one is expecting you to just use the assets exactly, it's just a reference to make it easier for you to then create the geometry you want."
+- **The rule.** An Evani.commons asset is a *recipe*: generator code and parameters, plus the reference it was judged against. A project that uses one starts from it and may tune its parameters and adapt or extend its geometry and materials toward the project's own target. Nobody expects the shipped geometry, textures or pixels to equal the block's own output, and no check, reviewer or brief may ask for that. A Commons asset is a reference that makes the work easier, not a fixed output to copy vertex- or pixel-exactly.
+- **Two uses of the word "recipe" that don't clash.** A *pinned game recipe* (`BEGIN GAME RECIPE`, `.evani/recipes/current.json`, `cargo xtask commons recipe apply`; docs/EVANI_COMMONS.md "Pinned recipes") fixes *which version* of each block a game starts from: the approved one, never a newer local block or a stand-in, and the lock is never hand-written. That stays exactly as it is. It does not fix the result: a game may tune and adapt each pinned block toward its own target, and "uses exactly those blocks" means exactly those blocks and versions as the starting point.
+- **What stays unchanged.** (1) Evani.commons rounds are still judged against their own stored reference, by the same builders' and reviewers' checks (close-up crops, hand-in checks, scores); nothing here loosens them. (2) The fold, pack, publish and server-check pipeline is untouched. (3) "From Evani assets ... reuse only what truly matches the target reference; compare 3 to 5 close-up crops and improve materials, geometry or light until they match" (docs/AI_GUIDANCE.md "Close-up match") is the matching rule against the *consumer's own* target; it is this rule at work: adapt the recipe until it matches what the project needs.
+- Where it is written: this entry (the one rule), docs/EVANI_COMMONS.md "Using an asset in another project: a recipe" (the guide for projects that use Commons), docs/AI_GUIDANCE.md "Evani.commons assets are recipes" and the one line in the always-loaded block (`tools/evani-guide/guide/AGENTS.md`, "Making a game"; the root block is written from it by `cargo xtask init-ai`) and a game's own `AGENTS.md` (`guide/app.md`). Docs only: no code, schema or pipeline changed. A repo search for guidance telling a consuming project to reproduce a Commons asset exactly found none; the wording that could be read that way ("exactly those blocks") now says it means the version.
+- Owner-confirmed default taken: if the rule was not written down, a short DECISIONS entry plus one line in the guides and one line in the engine block.
+
+## Fold: trees-hedgerows@gothic round 1, 3 stars (2026-12-04)
+
+- fold: trees-hedgerows@gothic round 1, score 3 (round r_01M8XE1216R1ZBVCJF34JRDG4V, commit c46b669241b8, reviewed by sol@6.2; version f9c00cd81d00). Written by `cargo xtask commons fold`.
+
+## Fold: water-wave-foam@gothic round 1, 3 stars (2026-12-04)
+
+- fold: water-wave-foam@gothic round 1, score 3 (round r_01M8XDFR1HFSCHG7WHGCE8452B, commit a91fcde3d604, reviewed by sol@6.2; version 80c678c711d9). Written by `cargo xtask commons fold`.
+
+
+## The fold refuses a block registered in a shared lib.rs (2026-12-04)
+
+- The Gothic scree slopes fold (a86e6f754) landed `mod scree_gothic;` in the procedural library's lib.rs: its round had been made before blocks registered in their own files, git merged it without a clash, and the fold's check (`cargo xtask check`) does not run the crates' `block_layout` tests, so the main branch failed `cargo test -p evani-procedural-lib --lib block_layout`. `cargo xtask commons fold` now applies the same rule to what the merge brings (`layout_guard`, tools/xtask/src/commons_fold.rs): a module declared or a `MATERIAL_ITEMS` list added in the library's lib.rs, or a module or feature added in the proc-field kit's lib.rs, undoes the merge and answers `merge-conflict`, `next: author`, `one_time_merge: true`, naming the lines; the author moves them into the block's own file. Test: `a_fold_refuses_a_module_declared_in_a_shared_lib_rs`. No new dependency.
+
+## Fold: material-elements-water-waterfall-sheet@gothic round 1, 3 stars (2026-12-04)
+
+- fold: material-elements-water-waterfall-sheet@gothic round 1, score 3 (round r_01M8XDD3DJ03EVG10YB1B8XZN0, commit 1ebf05b755a9, reviewed by sol@6.2; version 6c5c97971569). Written by `cargo xtask commons fold`.
+
+## Correction: a new feature list goes on one line (2026-12-04)
+
+- The entry "Union-merged manifests keep whole blocks" (d47bf0dc7) told authors to end a multi-line feature list with `]  # end <feature>`. The pack's feature-line rule (`feature_line` in tools/xtask/src/commons.rs, `FEATURE_LINE` in the tab's preflight.js) accepts only a bare closing `]`, so a round that followed the advice was refused ("The patch changes more than the features in ...Cargo.toml"; column 157). The guide now says: write each new feature list on ONE line, `gname = ["a", "b"]`, which the pack accepts and which has no closing line for the union merge to drop. The rule is unchanged. Test: `the_guides_feature_list_example_passes_the_packs_feature_line_rule` (xtask) runs the guide's example through the same rule.
+
+## Fold: material-plants-needles-needles-pine@gothic round 1, 3 stars (2026-12-04)
+
+- fold: material-plants-needles-needles-pine@gothic round 1, score 3 (round r_01M8XEQ5TQMJ8BWNW4RF4M9CXX, commit 31cabc05fd5c, reviewed by sol@6.2; version 2bf9ee11db2e). Written by `cargo xtask commons fold`.
+
+## Fold: material-land-soil-dirt-road-with-ruts@gothic round 1, 3.5 stars (2026-12-04)
+
+- fold: material-land-soil-dirt-road-with-ruts@gothic round 1, score 3.5 (round r_01M8XEJG67V5BZTPWFKYH7XW22, commit 809afe36e5df, reviewed by sol@6.2; version 15e449e854cd). Written by `cargo xtask commons fold`.
+
+## Fold: material-elements-water-water-clear-pool@gothic round 1, 3 stars (2026-12-04)
+
+- fold: material-elements-water-water-clear-pool@gothic round 1, score 3 (round r_01M8XBVK7D2QRY8EVW0SYCBDM3, commit 455cb6c79931, reviewed by sol@6.2; version f703ab9ceb71). Written by `cargo xtask commons fold`.
+
+## Fold: rocks-rock-walls@gothic round 1, 3 stars (2026-12-04)
+
+- fold: rocks-rock-walls@gothic round 1, score 3 (round r_01M90J2JMN64601ZSPERVKFCR3, commit ce1235c66efc, reviewed by sol@6.2; version 0630dbc63b85). Written by `cargo xtask commons fold`.
+
+## Fold: material-plants-bark-bark-pine@gothic round 1, 3 stars (2026-12-04)
+
+- fold: material-plants-bark-bark-pine@gothic round 1, score 3 (round r_01M8XENGJACTKBWPDG63H42TKX, commit e149fbff2484, reviewed by sol@6.2; version 7bbffd386c0a). Written by `cargo xtask commons fold`.
+
+## Fold: terrain-cliffs@gothic round 1, 2 stars (2026-12-04)
+
+- fold: terrain-cliffs@gothic round 1, score 2 (round r_01M90S79JCTRDKQ7Y457MDH6NK, commit 9868c5dcc871, reviewed by opus@5.5; version 0b0558051dea). Written by `cargo xtask commons fold`.
+
+## Fold: roads-dirt-roads@gothic round 1, 2 stars (2026-12-04)
+
+- fold: roads-dirt-roads@gothic round 1, score 2 (round r_01M90R2RGH47FN1M3C7JX4GEXJ, commit d4b3f168ba1f, reviewed by opus@5.5; version ec4f448c1c67). Written by `cargo xtask commons fold`.
+
+## Fold: terrain-rolling-hills@gothic round 1, 2 stars (2026-12-04)
+
+- fold: terrain-rolling-hills@gothic round 1, score 2 (round r_01M90NFC0S7FXXP2B5GKCE4NX0, commit bc0ca8f3b0ce, reviewed by opus@5.5; version 9e90ea32a6b1). Written by `cargo xtask commons fold`.
+
+## Record: sky-ground-mist@gothic round r_01M8WF9CN98RFPYTA13V63QQA1 is version 84c88a431ee9 (2026-12-04)
+
+- record: sky-ground-mist@gothic is version 84c88a431ee9 (sha256:84c88a431ee92612caea53bab18e531ba924d74432006ac7bd4e6de78fcd636d), the same round as the recorded 0706c480f8c6 (round commit b432cef82cc3), packed again; no file changed. Written by `cargo xtask commons fold --package`.
+
+## Record: sky-cloud-layers@gothic round r_01M8WCWX3GZ7FH4DC9C33JMX6H is version 785b53c85af2 (2026-12-04)
+
+- record: sky-cloud-layers@gothic is version 785b53c85af2 (sha256:785b53c85af28d93ae3a3269aa50fe70f42e3911bfea6e591502b009128482b5), the same round as the recorded 66750d4764b3 (round commit 2129dd5b7d93), packed again; no file changed. Written by `cargo xtask commons fold --package`.
+
+## Fold: trees-pine-trees@gothic round 1, 2.5 stars (2026-12-04)
+
+- fold: trees-pine-trees@gothic round 1, score 2.5 (round r_01M90T0825FMZNVEZ8ZW2GPM6D, commit 522b995156cf, reviewed by opus@5.5; version 3af4e1c3d391). Written by `cargo xtask commons fold`.
+
+## Fold: trees-dense-forest-clusters@gothic round 1, 1.5 stars (2026-12-04)
+
+- fold: trees-dense-forest-clusters@gothic round 1, score 1.5 (round r_01M91BPSYB0NY8DV90QC1CR3J0, commit 45340616cf04, reviewed by opus@5.5; version c121caf757a9). Written by `cargo xtask commons fold`.
+
+## Fold: terrain-mountains@gothic round 1, 2 stars (2026-12-04)
+
+- fold: terrain-mountains@gothic round 1, score 2 (round r_01M91EB144FT9ZV3F65TTJP4TW, commit be6f6bd25bac, reviewed by sol@6.2; version aaa733403a8e). Written by `cargo xtask commons fold`.
+
+## Fold: terrain-mountain-ranges@gothic round 1, 1 stars (2026-12-04)
+
+- fold: terrain-mountain-ranges@gothic round 1, score 1 (round r_01M91JJHJHNHQA7WYMG41B9C0J, commit 7d4330320856, reviewed by opus@5.5; version 377ae11218a5). Written by `cargo xtask commons fold`.
+
+## Fold: water-waterfalls@gothic round 1, 1.5 stars (2026-12-04)
+
+- fold: water-waterfalls@gothic round 1, score 1.5 (round r_01M91JHR4PNAKA5417XX3SXGMK, commit 5b7cb8c077c3, reviewed by opus@5.5; version 03d89d743a64). Written by `cargo xtask commons fold`.
+
+## Fold: sky-rain@gothic round 1, 2.5 stars (2026-12-05)
+
+- fold: sky-rain@gothic round 1, score 2.5 (round r_01M91PAK19HE514PY0RAFDJ4VX, commit 1a90c357d530, reviewed by opus@5.5; version 57ef3533f7d9). Written by `cargo xtask commons fold`.
+
+## Fold: mix-stony-scar@gothic round 1, 2 stars (2026-12-05)
+
+- fold: mix-stony-scar@gothic round 1, score 2 (round r_01M91HSR87JW5Z344V7FWDY0VN, commit 6f8a82d667e6, reviewed by opus@5.5; version 59f857d954f7). Written by `cargo xtask commons fold`.
+
+## Fold: mix-stony-scar@gothic round 2, 2.5 stars (2026-12-05)
+
+- fold: mix-stony-scar@gothic round 2, score 2.5 (round r_01M91T3W9J831228483WSC15FJ, commit 9cc3386e44d7, reviewed by opus@5.5; version 8737cd9c3240). Written by `cargo xtask commons fold`.
+
+## Fold: terrain-flat-terrain@gothic round 1, 2 stars (2026-12-07)
+
+- fold: terrain-flat-terrain@gothic round 1, score 2 (round r_01M97ZGZXKK3KNC34QX6MAPBDY, commit c784672f3a36, reviewed by fable@5.2; version 826d49b5cf11). Written by `cargo xtask commons fold`.
+
+## Fold: mix-alpine-meadow@gothic round 1, 2 stars (2026-12-07)
+
+- fold: mix-alpine-meadow@gothic round 1, score 2 (round r_01M97ZHYMA9JP057R3HH00JQJX, commit beee7e2727e1, reviewed by fable@5.2; version e17a29805658). Written by `cargo xtask commons fold`.
+
+## Fold: terrain-flat-terrain@gothic round 2, 3 stars (2026-12-07)
+
+- fold: terrain-flat-terrain@gothic round 2, score 3 (round r_01M982DSZQE1NZFZYRTZM1RBVB, commit f2310103775c, reviewed by fable@5.2; version 2bbfbe816bfd). Written by `cargo xtask commons fold`.
+
+## Blocks are built to a seed and can be re-seeded (2026-12-07)
+
+- The owner: "It needs to be a rule that... whenever someone uses a block. For a new game. They choose their seed. They don't have to use the seed. ... when we build blocks, they are built to a seed, but they have the ability to be reseeded."
+- **The rule.** Every procedural block takes its seed from the caller. Studio rounds, Commons captures, references and folded versions build the block's default seed, so they stay reproducible; a game that uses the block may set its own seed for its own variation in the same style, or keep the default. A pinned recipe fixes the version, not the seed. A block never hard-codes its seed, never mixes in wall-clock time or an unseeded random source, and its default-seed output never changes because of the seed route. It builds on "Evani.commons assets are recipes, not exact copies" above.
+- **How a game sets it.** A registered asset: its live param `procedural.<category>.<asset>.seed` (default `evani_procedural::DEFAULT_SEED`, 1), baked like any tuned value in the kit's `params.json` (`{"procedural.rocks.pebbles.seed": 7}`; the procedural module registers its params before baked values apply). A material item: its file's `// evani-block seed: <default>` line (`material_seed`), built to another seed by `material_heap_seeded` / `material_heap_styled_seeded`; a mix: `mix_parts_seeded`. Kit code passes its own `kit.<id>.<name>_seed` param, as the proc-field kit already did. No new evani.toml or lock field: the existing param route was enough.
+- **What was fixed (audit 2026-12-07, 399 asset-styles, 19 material heaps, 9 mix layings).** 181 asset-styles gave one output for two seeds. 168 fixed-shape basic generators (vehicles, aircraft, boats, furniture, weapons, clothing, humans, animals, industrial, city, architecture, buildings, props, roads, two texture tiles, greenhouses) now vary their proportions with the seed (`Values::varied`: each slider up to 8% of its range, switches and colours kept). All 20 material items read their heap's seed from the caller (`seed:` lines; limestone's specimen took no seed at all, the fresh powder and dark loam heaps a bare number), and the five art-style heaps that lib.rs still hard-coded (Voxel loam, Gothic loam, snow, oak leaves, oak bark) moved into their own files' `styled:` lines, each derived from the caller's seed. The three mixes (turf, stony scar, alpine meadow) read their named seed constants through `evani_procedural::seed::shifted` inside `seed::scoped`. 20 entries are truly seed-free, each with its reason in `crates/evani-procedural-lib/seed_free.txt`: seven geometric primitives, the rainbow, the distance fog, the two Gothic full-screen passes (cloud layers, rain) and the nine GPU assets drawn by their wrapped modules. Catalogue materials already carry a seed byte in their 32-byte block.
+- **Proof.** Every block's default-seed output was hashed before and after (`tests/seed_hashes.rs`, 433 hashes): identical. `tests/block_seeds.rs` builds every block at two seeds and fails on one output unless the block is on the seed-free list (and fails a listed block that does respond). `cargo xtask commons fold` refuses a round whose block ignores its seed (`seed_guard`, next to `layout_guard`: a material item with no `seed:` line or a heap line without `seed`, a generator entry that names its seed `_seed`, the clock or an unseeded random source, or a new seed-free entry), as `check-failed` back to its author; test `a_fold_refuses_a_block_that_ignores_its_seed`.
+- Where it is written: this entry; docs/PROCEDURAL.md "Seeds"; docs/EVANI_COMMONS.md (the recipe section); docs/ASSET_STUDIO_GUIDE.md "Seeds"; one line in the engine block (`tools/evani-guide/guide/AGENTS.md`, written to the root by `cargo xtask init-ai`). No Commons record, capture or folded version changed.
+
+
+## Movable props are never parts of a place: roads stop waiting for Sedans (2026-12-07)
+
+- Chris (2026-12-07), on Evani.commons columns 150 (Concrete roads, Gothic) and 153 (Tram tracks, Gothic), both "Waiting for Sedans": a road surface or a tram track must not wait for a vehicle block. A column with its own reference builds from it; one without gets its reference the usual way.
+- Cause: `catalog/procedural/blocks.json` `scene_types.roads` added `vehicles-sedans` ("a car on the road: the traffic a player expects to see", a scatter) to every road scene, so Concrete roads, Tram tracks, Brick roads, Road intersections, Roundabouts and Tunnels listed Sedans as a building block (Tram tracks also Bicycles, Roundabouts also Delivery vans, from "kept" record lines not in their pictures). The tab and Evani.App wait for every block a column is built from, so both columns waited on Sedans, which has no version on this PC (its live Gothic round, column 184, 2026-12-02, predates blocks registering in their own files and clashes once in `examples/proc-field/apps/proc-field/Cargo.toml`; its own column does the one-time merge, docs/ASSET_STUDIO_GUIDE.md "Where a new block is registered").
+- Decision: rule R2 grows one clause. A movable prop, a block of a library category listed in `blocks.json` `props.categories` (now `vehicles`), is never a part of anything outside its own category: a game places it; it is not what a place is made of, so no column waits for one. The 8 vehicle links are gone from the six road scenes, the roads scene type adds no car, and the two "kept" vehicle lines left Tram tracks' and Roundabouts' records in `scene_elements.json`. Concrete roads' recorded version (36ab2e31fead) never compiled Sedans in (no Gothic version, `commons_scene::held_part`), so its build is unchanged.
+- The staged scene systems (`catalog/procedural/scene_systems.json`, nothing started) follow the same rule: their 14 vehicle links (City, Commercial, Suburbs, Industrial, Rural, Race track, Airport, Underground mine, Ruined city) are gone. A movable prop stands alone, so it is never an orphan (R7) and a staged one (Race cars, Wrecked cars, Mine carts, Baggage tractors) goes live on its own: `node tools/procedural/scene_systems.mjs --promote <its key>`.
+- Enforced by `tools/procedural/block_rules.mjs` and `tools/evani-guide/src/block_rules.rs` (`cargo xtask check`), with shared cases in `tools/procedural/fixtures/block-rules-cases.json`, and the test "no place is built from a movable prop" in `tools/procedural/gen_blocks.test.mjs`.
+
+## One 48-material palette for every style; the wider catalogue stays as data (2026-12-07)
+
+- **Owner's words (2026-12-07):** "Right, I see, but I wanted the 48 to apply to every style." The Evani.commons Materials list showed the whole catalogue (1,054 rows) under every style; he expected the 48. Via the orchestrator the same day: each style is its own catalogue area ("those 1,054 shouldn't go across every style"); the Commons-built materials and every material a tree uses must stay listed and keep working ("I don't want to lose this": Soil, dark loam, column 183, a part of Flat terrain); and two labels, **Surface** (a pure shader, texture-like material) and **Dressed material** (a Commons-built material that carries geometry on top of a surface), set from the data, with a filter for each.
+- **What:** the WK16 palette (`catalog/materials/wk16.json`, 48 materials in 12 families) is the material palette of every art style. It stays authored once, in its home style Gothic Hand-Drawn (`WK16`), which keeps the authored blocks byte for byte. Every other style converts the palette with its own existing material treatment, the style table's `render` (`kits/evani-kit-material-view/data/styles.json`: `desaturate`, `value`, `posterize`, and `dither` as full grey): the Gothic treatment is undone to natural colours, then the style's is applied (`evani_material_recipes::wk16::Material::in_style`). Only the colour slots change: recipe, variant, extras, numbers (so every control: seawater turbidity and the rest) and seed are the palette's own in every style. No 48 x 24 hand-made variants: 11 distinct colour treatments come from the table (Retro 3D and Comic share one, the 13 lighting-only styles share the natural colours and differ by their light).
+- **Games:** `evani_procedural_lib::wk16::surface(style, id, overrides)` and `material:wk16.<id>` links resolve in every style (before: Gothic only), on the folded source's mapping where there is one. A catalogue material the palette is made from (`rock.limestone`, `bark.oak`, `bark.pine`, `metal.steel.brushed`, `ground.soil.loam`, `leaf.oak`, `needle.pine`, `water.pool.clear`) linked as `material:<id>` now answers with the palette surface in every style that has no folded paint of its own (Voxel keeps its cubes-only rule; a folded paint always wins). The Concrete roads column (150) had found Cliffs' `material:rock.limestone` left out in Cinematic Realism; `cargo xtask commons stats` now compiles `wk16-palette` in for a composite that links such a material.
+- **The list:** `catalog/materials/palette_styles.json` (feature `palette-index` of evani-procedural-lib, dev only; `cargo run -p evani-procedural-lib --example palette_index --features palette-index,<every material-* feature> -- write`; a test fails when it is stale) holds, per style, the 48 blocks, the style's light treatment for a swatch, every material a building-block tree uses, and the Commons-built (dressed) materials with the styles they are folded in. A style's Materials list = the 48 + the tree materials + the dressed ones folded in that style (+ the tab's own material columns in that style). Label rule: dressed when the library builds the material as geometry (a catalogue-material item with a heap, `MATERIAL_ITEMS`), else surface. Gothic Hand-Drawn lists 48 + 50 tree parts + its folded dressed ones; Soil, dark loam is a dressed material there.
+- **Kept as data:** nothing in `materials.json` is deleted, renamed or changed; games and recipes that list a catalogue row, and `material:<id>` links, resolve exactly as before. The rows are just not listed under a style they don't belong to.
+- **The tab:** Evani.commons runs from Evani.App's own copy (v1.5.198, "part of Evani.App"), not from `tools/evani-commons-tab`, so the tab change is written out for Evani.App (the Materials list page, its swatch's style light, two CSS rules), not applied here; the checkout's tab files are untouched.
+- **Dependency:** `serde_json` (already a workspace dependency, pinned there) becomes an optional dependency of evani-procedural-lib behind `palette-index` only; no game lists that feature.
+
+## Record: vegetation-flower-beds@gothic round r_01M8V7AA4XRTTQQ916RCS1TB2D is version 13d4be481936 (2026-12-07)
+
+- record: vegetation-flower-beds@gothic is version 13d4be481936 (sha256:13d4be481936d340c3676e035226935f5ca402e006bbb4a9a0127db9b995127a), the same round as the recorded 49193c3ce82a (round commit ff9b3ec8029a), packed again (packed at the round's earlier commit 6b0425781543, before its 3 merge(s) of the main branch; its own change is the same); no file changed. Written by `cargo xtask commons fold --package`.
+
+## Record: material-land-grass-ground-leaf-litter-autumn@gothic round r_01M8V7MV2FJYCBKB8RTYNCTA0Z is version 3510e1d8e600 (2026-12-07)
+
+- record: material-land-grass-ground-leaf-litter-autumn@gothic is version 3510e1d8e600 (sha256:3510e1d8e600bf5c1ac017935ece83c6e62f49b286bc36154687243447200c2a), the same round as the recorded 2ffb47ce3ea5 (round commit 3e57c42d66db), packed again (packed at the round's earlier commit f79b22c37736, before its 4 merge(s) of the main branch; its own change is the same); no file changed. Written by `cargo xtask commons fold --package`.
+
+## Fold: roads-tram-tracks@gothic round 1, 2.5 stars (2026-12-07)
+
+- fold: roads-tram-tracks@gothic round 1, score 2.5 (round r_01M98T5ZYP63GYT1J3126S3E33, commit d9c8462de035, reviewed by fable@5.2; version c9998533972d). Written by `cargo xtask commons fold`.
+
+## Fold: trees-hedgerows@photoreal round 6, 3.5 stars (2026-12-07)
+
+- fold: trees-hedgerows@photoreal round 6, score 3.5 (round r_01M8HB965MXZCRKX7YZQN5PA66, commit 994fff69b23f, reviewed by opus@5.5; version aaa67845bdfc). Written by `cargo xtask commons fold`.
+
+## Fold: water-oceans@photoreal round 4, 2.5 stars (2026-12-07)
+
+- fold: water-oceans@photoreal round 4, score 2.5 (round r_01M8HBAE0RMM4S598CP37RMZG9, commit fb0f218cbd2b, reviewed by fable@5.2; version 959b80c850f8). Written by `cargo xtask commons fold`.
+
+## Fold: sky-dynamic-sky-dome@gothic round 2, 3.5 stars (2026-12-07)
+
+- fold: sky-dynamic-sky-dome@gothic round 2, score 3.5 (round r_01M8YCRF06GQYH80X7NSKK3ZH8, commit e40a4f6685f1, reviewed by fable@5.2; version 28b492fb10d9). Written by `cargo xtask commons fold`.
+
+## Fold: buildings-apartment-buildings@gothic round 2, 3.5 stars (2026-12-07)
+
+- fold: buildings-apartment-buildings@gothic round 2, score 3.5 (round r_01M8T0ZCD892DGG3MWW99K3YT9, commit b87b406927c3, reviewed by fable@5.2; version 50cc0bf10e72). Written by `cargo xtask commons fold`.
+
+## Every scene loads into one free-fly camera, in the engine (2026-12-07)
+
+- Chris (2026-12-07): "Every scene that we produce, or every scene that is produced that is uploaded to Evani, must load so that you can free roam, which means fly around it with the mouse and WASD. No character ... as an Evani.dev engine WASM", for certified and non-certified scenes, with fullscreen as the homepage games have and the Evani loading screen; a scene that can't is stopped, "part of Evani itself, not done at the website".
+- One camera: the community scenes' flyer (kit `community.rs`) moved into the engine as `evani_core::fly` (feature `fly`, needs `pointer-lock`): WASD, mouse look (held, or the pointer lock on a click; Esc always lets go), Space/E up, Ctrl/C/Q down (Ctrl was added; C and Q stay, since Ctrl+W closes a browser tab outside fullscreen), Shift faster, P pause, touch sticks. No character, gravity or collision. Its pure parts (the step, the bounds, the start view) are always compiled and tested in the default suite; a build that doesn't call them carries none of their bytes. No new dependency. The Sun and moon meadow's own `Flyer` (a published Scene with its own kit) is left as it is.
+- The default: the render app's `fly` feature (kit `scenefly.rs`) owns the view of any scene it shows, framed on the scene's measured box from outside it, unless a studio camera param asks for the view. It is a build feature, not a runtime switch, so the server's check build (`--no-default-features` and its own list) is byte for byte what it was and no score moves. Every scene's load plan lists `fly`; a plan without it is stale.
+- Live scenes need no re-upload: a Commons item is code, rebuilt by whoever shows it, so a scene opens in free-fly as soon as it is built on an engine with `fly` (`commons fly`, `commons load-scan --repair`). A Scene published as its own game (the meadow) carries its own engine and keeps its own camera until it is built again.
+- The gate: `commons pack` refuses a scene round whose engine can't fly it (`no-free-fly`, back to its author: merge the main branch in); `commons scene compose --verify` and `commons load` refuse a scene whose run is not in free-fly. Every scene build carries the engine's loader. Contract for Evani.App: docs/SCENES.md "Free-fly".
+
+## 2026-12-08: fly builds hand module-drawn blocks to their modules
+
+- Root cause of the flown rolling hills drawing no grass: the load-plan field (the plain field `commons fly` builds) placed its top item with the composer's open build, which knows no engine modules, so the turf's short grass was scattered as GPU copies that the procedural module skips, and nothing laid an evani-grass patch; `commons::build` also counted the hosted grass module as missing outside community scenes, hence "the Evani.commons render app can't draw ... (it draws: sky)". The modules were compiled in (the plan's features come from the blocks); they were never handed anything.
+- Now the field places with a module-aware build and hands every module-drawn block over (kit `commons::hand_over`): grass covers by the library's grass call for the scene's own ground in the field's style (`hosts::lay_grass`: rolling hills Realism and Gothic, flat terrain with `flat-grass`), parts and top items by `hosts::hand` (sky dome, sea, lakes, ponds, grass blocks); a compiled-in module-drawn block that still shows nothing is an error and an `evani-field-undrawn` console line. The server's one-asset check (no composition) and `RENDERABLE_HOSTS` are unchanged, so scores are unchanged.
+- `commons fly` reads hosts.rs `FLY_HOSTS`, `FLY_HANDED`, `GRASS_COVERS`: it turns on a call's extra feature, refuses with `fly-module-undrawn` a block whose module the build can't include, and lists under `undrawn` (result, `evani-fly.json`, WARNING lines) covers on grounds with no grass call yet (mountains, lakes, rivers, valleys and others; nested grounds) instead of refusing scenes that flew before.
+
+## 2026-12-08: a flown scene looks like its round
+
+- The owner flies into a scene on its approval page before it goes live, so the flown scene must look like its round. Its look comes from data already there, nothing new per scene: the round's style and set-up sun (`commons fly` writes them into the page), and for a landscape with an Asset Studio scene of its own the numbers that scene shoots with (kit `scenelook.rs` `ROUND_LOOKS`: sun, exposure, fog and land), checked against those scenes' sources by a test.
+- Root causes found on the way, each fixed where it lives: the land took its asset's defaults (the rolling hills a 24 m plot, 3 m tall), so it is shaped as its round before placement; the sky dome is drawn round the eye at the sky module's 500 m and depth-tested, so it hid every hill farther out behind a grey shell (the flown scene keeps it at nine tenths of the fly camera's reach, `hosts::set_sky_radius`); a 9 km horizon spent the composer's 4096 copies on rocks spread over 18 km, so trees and hedges are scattered on the round's square (`compose::place_in_near`, the reach `assemble_near` already had); the render app drew a sky-bearing scene in the daylight look alone, where the Gothic hills' exposure 2.0 whites out, so fly builds layer the film look with the daylight preset, as the round scenes do. The start view frames the ground without its air, and the round's square where the land runs on.
+- The server's check build has no `fly` feature: its look, camera, placement and scores are unchanged.
+- A round whose land runs on to a horizon starts low over its square (0.4 of its side out, 0.06 of it up, read off the land), not framed from 350 m up: from there the trees, hedges and grass of the square read as themselves, and over the square the grass draws its blades to twice its tier's distance (its own top).
+- `compose` weighs the near ground's triangles by their own areas for flown scenes only (`place_in_near`): the running f32 area sum of the Gothic hills' 18 km grid reaches 1.6e8 m2, so every triangle in its middle read 0 and the square got no hedges, oaks or rocks. The round scenes' `assemble_near` (the Gothic hills' rocks, grain, mountains, ranges) keeps the old sum on purpose, so their scored pictures do not move; they hit the same loss, and fixing it there is the owner's call, since it changes those rounds' pictures.
+- `scene-fly-check.mjs --start` shoots the untouched start view (its `--shot` was always taken after the W and mouse checks); `scene-look-check.mjs` compares that view with the round picture's brightness, colour, contrast and detail and fails on gross differences. A guard, not a likeness score.
+
+## Revert: trees-hedgerows@photoreal round 6, turned down by the owner (2026-12-08)
+
+- The owner turned down round 6 of Hedgerows (Evani.commons column 148, photoreal) on Evani.app ("The current live version has better shadows in the bush"); Evani.app's live version stays round 5, `8ef3cfc58a70`. Round 6 had already been folded (`cf7c3787a`), and its whole code change was `crates/evani-procedural-lib/src/hedgerows.rs`.
+- No commons command takes a turned-down fold back out: `fold --package <live> --over-local` is the tool's way to put live back, and `--explain` marks it as breaking `trees-hedgerows@gothic`. Its static rule counts any file that calls into `hedgerows.rs` as built from it, and `hedgerows_gothic.rs` reads only `LENGTH`, `HEIGHT` and `WIDTH` from it (to scale its own hedge). So the code is reverted by hand: `hedgerows.rs` goes back to the main line's file just before the fold (`cf7c3787a^1`, blob `4c2a6656`). That is byte for byte the live package's file (its `code/base` with its `patch.diff` applied) and round 5's own (`19fc45faf0fa`). Round 6 did not change those three constants, and the Gothic arm, `trees.rs` and every other file are untouched.
+- Proof: the commons registry fingerprint at the default seed (`commons_registry run trees-hedgerows`, `--repeat 2`) shows Gothic (WK16) identical before and after, and photoreal (WK24) back to round 5's output. The record then follows the code through the tool: `cargo xtask commons fold --package` of the live package (no hand edit of `commons.json`).
+
+## Import: trees-hedgerows@photoreal version 8ef3cfc58a70, 3.5 stars (2026-12-08)
+
+- import: trees-hedgerows@photoreal version 8ef3cfc58a70, score 3.5 (sha256:8ef3cfc58a7021a9838bc3911633aa4bca4f0d12b19efd370933bb92fa248095, made on engine 50b195c5f89d; 0 file(s) written, 0 merged with this project's own changes). Written by `cargo xtask commons fold --package`.
+
+## 2026-12-08: round scenes get their full scatter (the owner's decision)
+
+- **Decision (the owner, on a card, 2026-12-08: "Fix the rounds too").** The near scatter (`compose::assemble_near`, the scatter laid round a player's point) weighs every kept triangle by its own area in every build: round scenes, studio captures and flown builds alike. The flown-only switch (`exact`, added the same morning for `place_in_near`) is gone, so there is no way back to the old sum.
+- **Why.** The old weight was the difference of the whole ground's running f32 area sum. On a big ground that sum reaches 1.6e8 to 3.2e8 m2, where one f32 step is 16 to 32 m2, so a small triangle in the middle of the ground read 0 area and its piece of land got no copies: the Gothic hills lost their medium rocks, and the mountain meadows most of their shrubs, rocks and pines.
+- **What changes.** Only scenes that scatter round a point: the Gothic rolling hills (`ghills`: the rocks on the scarred banks; its hedgerows and oaks are laid along the field edges by the scene and do not move), Mountains, photoreal (`mountains`: rocks 443 to 386, shrubs 290 to 506, forest clusters 258 to 226, at the stand), Mountain ranges, photoreal (`ranges`: rocks 419 to 433, shrubs 421 to 458, forest clusters 270 to 278) and the rain scene's land rocks (`grain`). No library block changes: the default-seed dump (`tests/seed_hashes.rs`, 435 hashes) is identical before and after, as no registered block scatters near a point. Flown builds were already on own areas and do not change.
+- **Rounds and live versions.** These rounds' pictures change and are scored again on their next round; the Evani.commons tab picks the change up by itself (no column was restarted or re-handed in). Live versions on Evani.app are unchanged until a better round wins and is sent.
+- **Proof.** `compose` tests `a_small_ground_after_a_huge_one_keeps_its_triangles_near_a_point` (the running sum's difference reads 0 for the square's triangles; the own areas keep them) and `a_round_scene_scatters_its_square_after_a_huge_ground` (`assemble_near` lays about 390 copies on a 200 m square after an 18 km ground; before, none). Before and after captures of the Gothic hills and Mountains rounds: `.evani/shots/scatter-fix-rounds/`.
+
+## Fold: mix-stony-scar@photoreal round 8, 2.5 stars (2026-12-08)
+
+- fold: mix-stony-scar@photoreal round 8, score 2.5 (round r_01M8R90DFAV72G18WZFV97MG01, commit f77adc40e9c5, reviewed by fable@5.2; version 8c294dc2b1c7). Written by `cargo xtask commons fold`.
+
+## Fold: roads-concrete-roads@gothic round 5, 2.5 stars (2026-12-08)
+
+- fold: roads-concrete-roads@gothic round 5, score 2.5 (round r_01M98T4ZHM8JJ6G17MFWSM6TMN, commit a3f5b158f08b, reviewed by fable@5.2; version f351a528c291). Written by `cargo xtask commons fold`.
+
+## 2026-12-09: a scene's fly site is its round's own build (the owner's intent)
+
+- The owner, on the 26 live fly pages: "The render that took the image should be what we released in the fly around, and I would expect the starting position of the camera to be the starting position of that rendered image." The composed sites (the library's blocks in `commons-render` on the current engine) matched no round picture.
+- `commons fly <package>` and `--all-live` now build each site from the package's `render.app` at its `engine.commit` with its `patch.diff` (checked file by file), the round's scene feature plus `fly`, in a scratch worktree (docs/SCENES.md "A fly site is its round's own build"). No fallback: an item that can't be built this way is refused (`fly-round-no-scene`, `fly-round-unbuildable`).
+- Free-fly is carried onto the round's commit in the scratch build only: evani-core's `fly.rs` and `fly/run.rs` from this engine where the commit lacks them, and `tools/xtask/fly-carry/evani_fly_carry.rs` in the render app. Chosen over merging the engine forward (which changes the scene's rendering) and over a fly camera per scene (which edits the scene's code): the carry runs last in the frame and leaves the scene's own camera untouched until the first fly input, so the start frame is the round's view 0 and the scene's code is exactly as at its commit.
+- The page starts at the High tier, the round pictures' tier, unless the visitor saved one; the proof is a side-by-side of the start frame and the round's picture plus `scene-look-check.mjs` with a new layout grid (`--max-layout`).
+
+## 2026-12-09: the voxel quality standard, step 1 (the owner's decision)
+
+- Chris chose "Start now" for the voxel plan (`.evani/tmp/voxel-review/PLAN.md`, from Satoshi's Deep's proposal): an opt-in Stage 3 intake like the ChimpDuty materials; games without voxel blocks are unchanged and no gate box is ticked.
+- Step 1 adds `docs/VOXEL_STYLE.md`, `catalog/voxel-standard.json`, the corrected `voxel` line in `catalog/looks.json` (it now says the look crate is planned) and a palette check in `cargo xtask check` (`tools/evani-guide/src/voxel.rs`, area `voxel palette`) for any game with a `voxel-blocks.json`. No dependency, no engine code a game downloads.
+- Strictness: a rule whose `basis` is `code` fails (ERROR); `measured` and `proposed` rules warn until a second project confirms them (the plan's recommendation 5).
+- The pointer for agents is the voxel line in `catalog/looks.json` and one line in the looks guide, not the always-loaded root block (8,189 of 8,192 bytes; recommendation 4).
+- The WK08 Voxel style is left alone: its `cell` is relative to each model (radius-1 units), a different job from block worlds' 1 m / 25 cm / 6.25 cm sizes (recommendation 3). Later steps (the `evani-voxel` crate, render hooks, the voxel look, the test card, Commons blocks through the procedural library) are separate jobs.
+
+## 2026-12-09: a fly site's first frame is held (tier and clock) until it is shown
+
+- On a heavily loaded PC the first frame differed: under the website's sandbox storage throws, so the engine keeps settings in its frame store and never reads `evani-tier.js`; the first-run warm-up then picked by measured speed ("picked medium"), adaptive quality could cut the render scale, and the sim clock had run on by the time the page was ready. Evani.App's hidden check once saw the Gothic foam in its ordinary look. The owner: "slightly is fine but differ dramatically unacceptable".
+- Fix in the fly carry, on by default (`hold`; `?hold=0` off): until the first fly input, or 10 s after the engine's ready answer, the tier is pinned to the round's, adaptive quality is paused and `Time::render_seconds` stands at the round's capture time (`render.capture_seconds`, else 8 s). Chosen over a page-side virtual clock (wrapping `performance.now` and `requestAnimationFrame`), which would also have frozen the loader's own timing and the engine's wall-clock caps, and over recording a visitor tier into the frame store, which would outlive the start. The scene's code is still untouched.
+- The guard: `scene-look-check.mjs` gained a pattern grid (`--max-pattern 0.35`, 48 x 27 cells, 1 minus the correlation), which the fly check uses: the colour stats and the 16 x 9 layout grid both passed the foam's ordinary look drawn at the round's own camera (0.647 on the pattern grid; layout 0.101; the 26 live start frames 0 to 0.13).
+
+## 2026-12-09: the Voxel art style is reset to the Satoshi's Deep block standard (the owner's words)
+
+- **Owner's words (forwarded from Satoshi's Deep, 2026-12-09):** "I guess we need to reset the voxel catalogue and update to the style we are creating here in satoshis deep right", then "did you get the voxel instructions". This overrides choice 3 of the voxel plan (`.evani/tmp/voxel-review/PLAN.md`) and the step-1 line above that left WK08 alone.
+- **What changed:** the Voxel style (WK08) now follows `docs/VOXEL_STYLE.md`. `catalog/voxel-standard.json` gains `voxel_style`: the style id, its own catalogue area, the three Satoshi's Deep light presets (town, caves, depths, linear RGB, as its `data/areas.json`), the fog (haze from 70 m, density 0.006, at most 0.45) and the tone (PBR Neutral, no Fresnel offset, whitening 0.05 from 0.15, saturation 1.0 after it), plus the style's words. `catalog/materials/voxel_palette.json` is the Voxel style's own catalogue area: Satoshi's Deep's 60 block ramps (`evani-voxel-blocks/1`, copied, not linked), with the block sizes 1 m, 25 cm and 6.25 cm; the test `voxel::tests::the_voxel_styles_own_palette_passes` holds it to the palette rules and the standard's sizes and presets. In `kits/evani-kit-material-view/data/styles.json` WK08's mood, note, label and six swatches (the lit steps of grass, stone, plank, roof, masonry and lava) are the new style's; in `tools/style-previews/data/extra.json` its preview words are. The `voxel` line in `catalog/looks.json` names the palette and the presets.
+- **Kept:** the 48-material palette still applies to Voxel as to every style, with its Surface and Dressed material labels and the Commons-built materials (`catalog/materials/palette_styles.json` is unchanged: WK08's grade, the only input it takes from styles.json, is unchanged). Blocks stay built to a default seed and re-seedable. The studio voxeliser's relative cube (`geometry.cell` 0.12, radius-1 units) stays until real-size assets carry metres; that is the one part not on the fixed sizes.
+- **Not done here (the owner's):** the style's public preview `catalog/styles/refs/WK08.webp` (live at evani.app/styles#WK08) is the image input of every Voxel reference picture, so new references only come out in the new look once it is redone (`node tools/style-previews/jobs.mjs WK08`, the README's steps) and published; that is publishing over live material. Live Voxel versions on Evani.commons stay live until a new round beats them and the owner approves it. No column was reset or started.
+- **Missing blocks are built, never faked (the owner, 2026-12-10, via the orchestrator):** "if there's a texture that's not there, or there's a block that's not there, then the Evani Commons should be able to build that block to include it." The existing route covers voxel blocks and textures: a round asks the orchestrator, the block becomes a `new_blocks` entry, then a catalogue row (material) or library entry (object) linked under the item, the tab's gate adds its column in the item's style, it is built to the style's numbers and a default seed, and the item uses it once it reaches the goal. Written into docs/VOXEL_STYLE.md and docs/ASSET_STUDIO_GUIDE.md ("Missing blocks (voxel too)", and one clause in the author launch summary, which is at 8,993 of its 9,000 characters). The tab does not yet start that child column from the round by itself (an Evani.App change).
+
+## 2026-12-10: the voxel standard follows Satoshi's Deep's update; voxel blocks get an engine path
+
+- **Synced with the proposal of 2026-12-10** (`proposals/evani-dev-voxel/` in Satoshi's Deep): a fourth size, Tiny 3.125 cm (half of Fine; its own 32-texel grid, S1; corner shade 0.84, L5; foot shade over 5.66 cubes, L7, the square root of the edge; tone 0.45 only, S2; 58 Tiny cubes for a 1.8 m hero, F4; largest models L 256 m, M 64, F 16, T 8; every corner a whole 1/32 m); at most 128 materials a world (was 64, still a warning: the game's face id carries the kind in 7 bits); X1's test point is 1/64 m inside (half a Tiny cube). Kept as ours: P3's 1-degree tolerance for a colder step (the proposal's words say "never colder"; its own test and ours allow 1 degree), the `severity`, `voxel_style` and `lit_step` fields. `catalog/materials/voxel_palette.json` lists the four sizes.
+- **The engine path for voxel block items**: `crates/evani-voxel`, no dependencies, reached only through evani-procedural-lib's `voxel-blocks` feature, which every voxel block asset turns on; games without a voxel block download nothing new (the crate is in no other build). It holds the sizes, the palette rules (moved from `tools/evani-guide/src/voxel.rs`, which now uses it: one copy), the block record, the face surface and the greedy mesher. Chosen over moving Satoshi's Deep's whole crate now: the chunk, light and remesh code belongs with the world (plan step 2), the item needs only the block.
+- **Surface ported, not linked**: Satoshi's Deep `satoshis-deep-voxel/src/surface.rs` (MIT, the same owner), the common cell path and the Mottle family, with the kind in the salt replaced by the block's seed. Cross-checked against the game's own code: 41,472 texels of Stone (Large, Medium and Fine, all six face directions) identical at seed 2, the game's kind id; another seed gives another variation.
+- **A block is one file of plain data** (`src/voxel_block_<name>.rs`, `// evani-block mod:` and the new `// evani-block voxel:` line, which build.rs lists in `VOXEL_BLOCKS`), two feature lines and its `library.json` entry, so a Commons round of a block passes the strict package rules. New library category `voxel` (25th), so a block's key is `voxel-block-<name>`, the drafts' keys; native in WK08 only (the Realism-first test excepts this category). The library's counts in tests now read the manifest's `count`, so a block round never edits a file outside the allowed paths (`apps/material-view` lists the category).
+- `tools/procedural/gen_library.py` was not run for this: its generated feature block has drifted from hand-made changes (realism, hosts, block links) and it would rewrite `references.json` scores the folds keep; the voxel lines were added by hand in its format.
+- Sample: Stone (`voxel-block-stone`), 1 m, 2,050 triangles in 46 tones (2 x 2 x 2 blocks: 7,998).
+
+## 2026-12-10: the custom mesh limit is 1,024 (was 248)
+
+- **Why:** a streamed voxel world (Satoshi's Deep, request E1: about 4 km across, 32-cube sections, one mesh per section) needs far more than 248 live meshes; 248 capped the draw distance at about a 4-chunk radius. `mesh::MAX_CUSTOM_MESHES` is now 1,024 (`MAX_MESHES` 1,032 with the 8 built-ins). Freed slots are still reused, lowest first; ids are stable.
+- **Nothing on the GPU depends on the count.** No uniform, bind group or shader constant holds it; the shared vertex and index buffers still grow by doubling with one GPU copy, sized by the meshes' bytes, not by the slot count. So raising it adds no GPU memory.
+- **CPU cost, measured** (`mesh::store::tests::the_table_cost_of_a_full_library_is_small`, 1,032 slots): the renderer's per-slot tables (draw range, triangle count, instance count) 20,640 B (20 B a slot); the `MeshStore` tables 41,432 B; the library's slot records 58,368 B. About 120 KB in all for a full library, against about 30 KB at 256 slots. Games without feature `meshes` keep the 8-slot arrays and pay nothing. The tables are fixed arrays (`MESH_SLOTS`), not grown on demand: at these bytes a fixed table is the lighter code.
+- **Per-frame cost:** the instance pack (`shaders::pack_instances`) clears a 1,032-entry count array and a 1,032-entry cursor array each frame (about 4 KB and 8 KB), and each draw loop (forward, shadow, near cascade, ambient) walks 1,032 counts and issues a draw only for a mesh that has instances. That is a few microseconds on the CPU; the draw-call count is unchanged (one per mesh with instances), so a world of many sections costs one draw per visible section, as before.
+- **Not done (kept as is):** the first-person view model's per-frame copy of `counts` grows the same way (4 KB). Sections that are out of view are culled on the CPU before packing (`cull.rs`, feature `frustum-cull`), so they cost no draw.
+- **Test:** `mesh::store::tests::slots_past_the_old_248_allocate_free_and_reuse` (allocate to the limit, free scattered slots below and past 248, reuse lowest-first, a reuse uploads only its own mesh); `tests::the_full_custom_mesh_limit_draws_and_the_next_is_refused` (every slot packs, draws and counts; the next add is refused).
+
+## 2026-12-11: every Satoshi's Deep look family in evani-voxel
+
+- **All 24 families and every look extra ported** from Satoshi's Deep's `surface()` (MIT, the same owner), line for line: Plates, Courses, Grain, Veins, Blobs, Ore, Stripes, Weave, Speckle, Slots, Strata, Crystal, Traces, Cobble, Facets, Flecks, Molten, Pits, Rings, Shingle, Gills, Spines, Tufts (and Mottle), the accent, the four overlays (cracks, moss, soot, stamp) and the lip. `surface::sample` answers a texel's ramp, place and glow; `texel` (the place only) stays for one-ramp callers; the mesher paints one part a tone of a ramp and a glow.
+- **The record stays plain data, every ramp inline.** The game names other kinds (an accent, a host, the block below a lip, an overlay's ramp); the engine record carries their ramps (and for a host or lip block its seed and looks, `Other`) instead, and a stamp's 16 by 16 mark as 32 words. Chosen over references to other block files: a Commons package is one file, and a reference would tie one item's feature to another's. A lip block's seed moves with the block's re-seed.
+- **Tiny draws its record's look** on its own 32-texel grid (the game's `surface()` has no Tiny path; its Commons scene draws Tiny blades as plain cubes). Medium and Fine keep the game's small looks (Molten its own), so the game's texels still match there.
+- **Checked texel for texel**: `internal/voxel-crosscheck` (owner tool, outside the workspace, reads the game read only) turns each of the game's 121 block records into an engine record and compares 41,472 texels each (Large, Medium, Fine; six directions; 48 by 48): all 121 identical, 5,018,112 texels, ramp, place and glow bit for bit. It wrote `crates/evani-voxel/tests/satoshis_deep_texels.rs`: 29 blocks covering every family and extra, held to the game's checksums. The checksums use `sin`, `cos`, `atan2` and `sqrt` (Molten, Rings, Facets, Veins), so they are this PC's; another platform's libm could differ in the last bit.
+- **Rarity and legend stay out of the record.** A rarity rank is gameplay (worth, pick tier, hardness: kit data, as for models), and the record is the block's look and light; the legend line is a description, which goes in the Commons item's `notes` in `library.json` when the block is registered.

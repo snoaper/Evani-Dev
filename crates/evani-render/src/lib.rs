@@ -728,29 +728,30 @@ mod tests {
         assert_eq!(s.triangles, (2 + custom) * mesh::triangles_of(MeshId::CUBE) + mesh::triangles_of(MeshId::PLANE));
     }
 
-    /// The mesh limit is 248 custom meshes (256 slots less the 8 built-ins):
-    /// all 248 register, pack into their own slots, get their own draw
-    /// range and count as one draw each; the 249th is refused with a clear
-    /// message and changes nothing.
+    /// The mesh limit is 1,024 custom meshes (1,032 slots with the 8
+    /// built-ins): all of them register, pack into their own slots, get their
+    /// own draw range and count as one draw each; the 1,025th is refused with
+    /// a clear message and changes nothing.
     #[test]
-    fn two_hundred_forty_eight_custom_meshes_draw_and_the_next_is_refused() {
-        assert_eq!((mesh::MAX_MESHES, mesh::MAX_CUSTOM_MESHES), (256, 248));
+    fn the_full_custom_mesh_limit_draws_and_the_next_is_refused() {
+        let max = mesh::MAX_CUSTOM_MESHES;
+        assert_eq!((mesh::MAX_MESHES, max), (1032, 1024));
         let mut lib = MeshLibrary::default();
         let mut w = RenderWorld::default();
         for k in 0..mesh::MAX_CUSTOM_MESHES {
             let mut m = mesh::cube();
             m.vertices[0][0] += k as f32 * 1e-3; // each mesh is its own shape
-            let id = lib.add(m).expect("room for all 248");
+            let id = lib.add(m).expect("room for every custom mesh");
             assert_eq!(usize::from(id.0), mesh::BUILTIN_MESH_COUNT + k);
             w.draw_mesh(MeshInstance::new(id, [k as f32, 0.0, 0.0]));
         }
-        assert_eq!(lib.meshes().len(), 248);
+        assert_eq!(lib.meshes().len(), max);
         let cube_tris = mesh::triangles_of(MeshId::CUBE);
 
         // Draw calls and triangles the renderer would issue.
         let mut s = RenderStats::default();
         count_draws_with(&w, Some(&lib), &mut s);
-        let drawn = if cfg!(feature = "meshes") { 248 } else { 0 };
+        let drawn = if cfg!(feature = "meshes") { max as u32 } else { 0 };
         assert_eq!((s.draw_calls, s.triangles), (drawn, drawn * cube_tris));
 
         if cfg!(feature = "meshes") {
@@ -758,7 +759,7 @@ mod tests {
             let mut raw = Vec::new();
             let mut counts = [0u32; mesh::MESH_SLOTS];
             shaders::pack_instances(&w.meshes, &mut raw, &mut counts);
-            assert_eq!(raw.len(), 248);
+            assert_eq!(raw.len(), max);
             assert!(counts[mesh::BUILTIN_MESH_COUNT..].iter().all(|&c| c == 1) && counts[..mesh::BUILTIN_MESH_COUNT].iter().all(|&c| c == 0));
             // Every slot has its own index range, back to back, in the shared buffers.
             let b = mesh::mesh_buffers(Some(&lib));
@@ -771,12 +772,12 @@ mod tests {
             assert_eq!(b.ib.len(), next as usize * 4);
         }
 
-        // The 249th is refused: clear error, nothing changes.
+        // The next one is refused: clear error, nothing changes.
         let rev = lib.revision();
         let err = lib.try_add(mesh::cube()).unwrap_err().to_string();
-        assert!(err.contains("248") && err.contains("mesh library full"), "{err}");
+        assert!(err.contains("1024") && err.contains("mesh library full"), "{err}");
         assert!(lib.add(mesh::cube()).is_none());
-        assert_eq!((lib.meshes().len(), lib.revision()), (248, rev));
+        assert_eq!((lib.meshes().len(), lib.revision()), (max, rev));
     }
 
     /// The guard's message, in both builds: nothing with the 3D path or

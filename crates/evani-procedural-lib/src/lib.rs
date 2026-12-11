@@ -93,6 +93,8 @@ pub mod pebbles;
 // session, column 23).
 #[cfg(feature = "rocks-medium-rocks")]
 pub mod medium_rocks;
+#[cfg(feature = "rocks-medium-rocks")]
+mod medium_rocks_gothic;
 // The jagged rock formation's blades, spires and rubble (the Asset Studio
 // jagged rock formations session, column 24). The scree slopes' stones are
 // its blades too (column 27): built for either, its formation only for its
@@ -118,6 +120,8 @@ pub mod rock_piles;
 // The shrub group (Evani.commons column 101, photoreal).
 #[cfg(feature = "vegetation-shrubs")]
 pub mod shrubs;
+#[cfg(feature = "vegetation-shrubs")]
+mod shrubs_gothic;
 // The hedgerow (Evani.commons column 148, photoreal).
 #[cfg(feature = "trees-hedgerows")]
 pub mod hedgerows;
@@ -177,6 +181,12 @@ pub mod flagstone;
 // Hand-Drawn).
 #[cfg(feature = "material-leaves-oak")]
 pub mod oak_leaves_gothic;
+// The slab of packed dirt (Evani.commons column 189, Gothic Hand-Drawn).
+#[cfg(feature = "material-packed-dirt")]
+pub mod packed_dirt;
+// The patch of autumn leaf litter (Evani.commons column 176, Gothic Hand-Drawn).
+#[cfg(feature = "material-leaf-litter-autumn")]
+pub mod leaf_litter;
 /// The distance fog's scene params for art style `style` ([`fog::recipe`]),
 /// empty when this build has no distance fog: the render app's fog staging
 /// calls it in every Evani.commons build, most of which list another asset.
@@ -211,85 +221,18 @@ pub fn mist_recipe(style: &str) -> Vec<(String, evani_core::params::ParamValue)>
 pub mod fine_blocks;
 #[cfg(feature = "fine-blocks")]
 use fine_blocks::{pal, vox};
-/// The catalogue-material items packed by Evani.commons (`material-<name>`: the
-/// heap of a catalogue material, drawn by the proc-field kit, not registered in
-/// [`registry`]): the feature keys compiled into this build.
-pub const MATERIAL_ITEMS: &[&str] = &[
-    #[cfg(feature = "material-soil-dark-loam")]
-    "material-soil-dark-loam",
-    #[cfg(feature = "material-snow-fresh-powder")]
-    "material-snow-fresh-powder",
-    #[cfg(feature = "material-bark-pine")]
-    "material-bark-pine",
-    #[cfg(feature = "material-needles-pine")]
-    "material-needles-pine",
-    #[cfg(feature = "material-bark-oak")]
-    "material-bark-oak",
-    #[cfg(feature = "material-sand-beach")]
-    "material-sand-beach",
-    #[cfg(feature = "material-steel-rail")]
-    "material-steel-rail",
-    #[cfg(feature = "material-asphalt-cracked")]
-    "material-asphalt-cracked",
-    #[cfg(feature = "material-concrete-smooth")]
-    "material-concrete-smooth",
-    #[cfg(feature = "material-flagstone-paving")]
-    "material-flagstone-paving",
-    #[cfg(feature = "material-leaves-oak")]
-    "material-leaves-oak",
-];
-
-/// The heap geometry of material item `key` at the seed and mesh density the
-/// Evani.commons field uses (the High tier, density 1), or `None` when `key`
-/// is no material item compiled into this build. `commons stats` counts it.
-#[allow(unused_variables)]
-pub fn material_heap(key: &str) -> Option<Vec<evani_procedural::Part>> {
-    #[cfg(feature = "material-soil-dark-loam")]
-    if key == "material-soil-dark-loam" {
-        return Some(soil::heap(soil::RADIUS, soil::HEIGHT, 69, 1.0));
-    }
-    #[cfg(feature = "material-snow-fresh-powder")]
-    if key == "material-snow-fresh-powder" {
-        return Some(snow::heap(snow::RADIUS, snow::HEIGHT, 76, 1.0));
-    }
-    #[cfg(feature = "material-bark-pine")]
-    if key == "material-bark-pine" {
-        return Some(pine_bark::piece(pine_bark::SEED, 1.0));
-    }
-    #[cfg(feature = "material-needles-pine")]
-    if key == "material-needles-pine" {
-        return Some(pine_needles::twig(pine_needles::SEED, 1.0));
-    }
-    #[cfg(feature = "material-bark-oak")]
-    if key == "material-bark-oak" {
-        return Some(oak_bark::piece(oak_bark::SEED, 1.0));
-    }
-    #[cfg(feature = "material-sand-beach")]
-    if key == "material-sand-beach" {
-        return Some(sand::heap(sand::RADIUS, sand::HEIGHT, sand::SEED, 1.0));
-    }
-    #[cfg(feature = "material-steel-rail")]
-    if key == "material-steel-rail" {
-        return Some(steel_rail::piece(steel_rail::SEED, 1.0));
-    }
-    #[cfg(feature = "material-asphalt-cracked")]
-    if key == "material-asphalt-cracked" {
-        return Some(asphalt::piece(asphalt::SEED, 1.0));
-    }
-    #[cfg(feature = "material-concrete-smooth")]
-    if key == "material-concrete-smooth" {
-        return Some(concrete_gothic::piece(concrete_gothic::SEED, 1.0));
-    }
-    #[cfg(feature = "material-flagstone-paving")]
-    if key == "material-flagstone-paving" {
-        return Some(flagstone::piece(flagstone::SEED, 1.0));
-    }
-    #[cfg(feature = "material-leaves-oak")]
-    if key == "material-leaves-oak" {
-        return Some(oak_leaves_gothic::sprig(oak_leaves_gothic::SEED, 1.0));
-    }
-    None
-}
+// Voxel blocks (the `voxel` category): each block's file is plain data
+// (`// evani-block voxel:`), drawn and registered here (docs/VOXEL_STYLE.md
+// "Voxel blocks as Evani.commons items").
+#[cfg(feature = "voxel-blocks")]
+pub mod voxel_blocks;
+#[cfg(feature = "voxel-blocks")]
+pub use evani_voxel;
+// The catalogue-material items (`MATERIAL_ITEMS`, `material_heap`) and every
+// block module registered by `// evani-block` lines in its own file: build.rs
+// writes them (docs/ASSET_STUDIO_GUIDE.md "Where a new block is registered"),
+// so rounds adding different blocks never edit the same line here.
+include!(concat!(env!("OUT_DIR"), "/blocks.rs"));
 
 // Turf, a mix laid as an assembly of its finished parts, in two styles: the
 // voxel dark loam and the short grass (Evani.commons column 87, the Voxel
@@ -323,19 +266,30 @@ pub const MIX_ITEMS: &[&str] = &[
 /// style the build lays it in) that `commons stats` counts, or `None` when
 /// `key` is no mix compiled into this build; an error names a style it has
 /// no laying for.
-#[allow(unused_variables)]
 pub fn mix_parts(key: &str, style: Option<&str>) -> Option<Result<Vec<evani_procedural::Part>, String>> {
+    mix_parts_seeded(key, style, evani_procedural::DEFAULT_SEED)
+}
+
+/// [`mix_parts`] laid to the caller's `seed` (a game's own variation of the
+/// mix in the same style; at [`evani_procedural::DEFAULT_SEED`] it is
+/// [`mix_parts`] byte for byte): the mix's named seed constants are read
+/// through [`evani_procedural::seed::shifted`].
+#[allow(unused_variables)]
+pub fn mix_parts_seeded(key: &str, style: Option<&str>, seed: u32) -> Option<Result<Vec<evani_procedural::Part>, String>> {
+    let laid = |lay: fn(Option<&str>) -> Result<Vec<evani_procedural::Part>, String>| {
+        evani_procedural::seed::scoped(seed, evani_procedural::DEFAULT_SEED, || lay(style))
+    };
     #[cfg(feature = "mix-turf")]
     if key == turf::KEY {
-        return Some(turf::parts(style));
+        return Some(laid(turf::parts));
     }
     #[cfg(feature = "mix-stony-scar")]
     if key == stony_scar::KEY {
-        return Some(stony_scar::parts(style));
+        return Some(laid(stony_scar::parts));
     }
     #[cfg(feature = "mix-alpine-meadow")]
     if key == alpine_meadow::KEY {
-        return Some(alpine_meadow::parts(style));
+        return Some(laid(alpine_meadow::parts));
     }
     None
 }
@@ -359,24 +313,19 @@ pub fn mix_blocks(key: &str) -> Option<(&'static [&'static str], Option<&'static
     None
 }
 
-/// A material item's heap in art style `style`: dark loam in the Voxel style
-/// (`WK08`, Asset Studio column 83) is its block of cubes
-/// (`soil::voxel::block`); in the Gothic style (`WK16`, column 183) the heap
-/// in its Gothic paint (`soil::gothic::heap`); every other style is
-/// [`material_heap`].
+/// A material item's heap in art style `style` at its default seed: each
+/// block's own `// evani-block styled:` lines (build.rs; the Voxel dark loam's
+/// block of cubes, the Gothic snow drift, oak leaves and oak bark live in
+/// their own files), every other style [`material_heap`].
 pub fn material_heap_styled(key: &str, style: &str) -> Option<Vec<evani_procedural::Part>> {
-    #[cfg(feature = "material-soil-dark-loam")]
-    if key == "material-soil-dark-loam" && style == "WK08" {
-        return Some(soil::voxel::block(soil::voxel::CELLS, soil::voxel::SIZE, 83));
-    }
-    // In the Gothic Hand-Drawn style (`WK16`, column 183) it is the same heap
-    // in its Gothic paint: the same triangles as [`material_heap`].
-    #[cfg(feature = "material-soil-dark-loam")]
-    if key == "material-soil-dark-loam" && style == "WK16" {
-        return Some(soil::gothic::heap(soil::RADIUS, soil::HEIGHT, 69, 1.0));
-    }
-    let _ = style;
-    material_heap(key)
+    material_heap_styled_seeded(key, style, material_seed(key).unwrap_or(0))
+}
+
+/// [`material_heap_styled`] built to the caller's `seed`: a game's own
+/// variation in the same style (DECISIONS.md "Blocks are built to a seed and
+/// can be re-seeded").
+pub fn material_heap_styled_seeded(key: &str, style: &str, seed: u32) -> Option<Vec<evani_procedural::Part>> {
+    registered_styled_heap_seeded(key, style, seed).or_else(|| material_heap_seeded(key, seed))
 }
 #[cfg(feature = "cat-roads")]
 pub mod roads;
@@ -476,6 +425,11 @@ pub mod balcony_gothic;
 // library's default; the plain brick wall behind its `photoreal` param.
 #[cfg(feature = "architecture-walls")]
 pub mod wall_gothic;
+// The road kerbs in the Gothic Hand-Drawn style (Evani.commons column 181):
+// the library's default; the plain chamfered kerb behind its `photoreal`
+// param.
+#[cfg(feature = "roads-road-kerbs")]
+pub mod kerb_gothic;
 // The castles in the Gothic Hand-Drawn style (Evani.commons column 199): the
 // library's default; the plain castle behind its `photoreal` param.
 #[cfg(feature = "buildings-castles")]
@@ -497,6 +451,9 @@ pub mod hosts;
 mod tests;
 #[cfg(test)]
 mod realism_tests;
+// The guard: a new block registers itself in its own file, not here.
+#[cfg(test)]
+mod block_layout_tests;
 // The building-block graph (catalog/procedural/blocks.json): ids, whys, no cycles.
 #[cfg(test)]
 mod blocks_tests;
@@ -597,6 +554,9 @@ pub fn registry() -> Registry {
     // The OctoFight castle-courtyard scenes, in fine blocks (WK10).
     #[cfg(feature = "fine-blocks")]
     fine_blocks::register(&mut r);
+    // The voxel blocks (WK08), one asset each.
+    #[cfg(feature = "voxel-blocks")]
+    voxel_blocks::register(&mut r);
     wrapped::register(&mut r);
     generated::placeholders(&mut r);
     r
@@ -644,11 +604,24 @@ pub fn module() -> ProcModule {
     {
         m = m.host_drawing("fog", &[fog::FEATURE], Box::new(fog::DistanceFog::new()));
     }
+    // The cloud layers' Gothic decks: one full-screen pass. Hosted, not
+    // drawing: Realism's puffs stay the module's CPU mesh, and the pass draws
+    // only a placement in the Gothic style.
+    #[cfg(feature = "sky-cloud-layers")]
+    {
+        m = m.host_always("cloud_layers", Box::new(cloud_layers::CloudLayers::new()));
+    }
     // The ground mist's pass (off until its density is above 0; its puffs
     // are still the CPU mesh, so it is hosted, not drawn by the host).
     #[cfg(feature = "sky-ground-mist")]
     {
         m = m.host_always("mist", Box::new(mist::GroundMist::new()));
+    }
+    // The rain's Gothic pass (Realism's streaks stay the module's CPU mesh;
+    // the pass draws only a placement in the Gothic style).
+    #[cfg(feature = "sky-rain")]
+    {
+        m = m.host_always("rain", Box::new(rain_gothic::RainPass::new()));
     }
     m
 }

@@ -1,0 +1,8 @@
+# The Cargo.toml files every Evani.commons round adds its own feature block to
+# (docs/ASSET_STUDIO_GUIDE.md "Where a new block is registered"): two rounds
+# adding different blocks at the same place keep both, instead of stopping on
+# a conflict. A round edits only its own block there; an edit to the same
+# existing line on both sides shows up as a duplicate key cargo refuses.
+examples/proc-field/apps/proc-field/Cargo.toml merge=union
+examples/proc-field/kits/evani-kit-proc-field/Cargo.toml merge=union
+crates/evani-procedural-lib/Cargo.toml merge=union

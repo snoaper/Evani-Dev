@@ -10,7 +10,9 @@ is left. 24 categories and 357 assets are listed
 (catalog/procedural/library.json, imported from Chris's list "Each asset
 has a clickable source reference next to it"). 2 assets are the reference
 built generators, 10 are existing engine modules wrapped as they are, and
-345 are basic generators (status `basic`, Realism only, the "1 out of 10"
+345 are basic generators (status `basic`, Realism first (a basic block may
+also carry an art-style version an Evani.commons round built, such as the
+Gothic WK16 ones), the "1 out of 10"
 pass: the simplest real procedural version of each, one idea each): batch
 A's 121 nature assets, batch B's 119 built-world assets and batch C's 105
 vehicles and creatures (vehicles, aircraft, boats, humans, clothing,
@@ -121,7 +123,8 @@ lines over these; a later quality pass replaces the function, not the
 interface.
 
 Every basic asset has its seed, two to four params (size, one or two shape
-settings, its colours) and Realism as its only style (others fall back).
+settings, its colours) and Realism as its first style (others fall back;
+an Evani.commons round may add an art-style version, such as Gothic WK16).
 The manifest records it as `status: basic` with a one-line MIT inspiration
 note (`inspired_by`: the MIT source whose idea it uses, ideas only, written
 fresh; no code copied, no third-party crate). The library's tests check
@@ -407,6 +410,28 @@ A wrapped module keeps its own params as they were
 (`material.nature.water.*`, `material.grass.*`, `sky.*`); the library adds
 only its switch.
 
+## Seeds
+
+Every block is built to a default seed and can be re-seeded (2026-12-07; DECISIONS.md "Blocks are built to a seed and
+can be re-seeded"). Studio and Evani.commons captures build the default, so rounds and references stay reproducible; a game
+may choose its own seed for each block it uses and get its own variation in the same style, or keep the default.
+
+- **Which seed.** A registered asset: its `procedural.<category>.<asset>.seed` param (default `evani_procedural::DEFAULT_SEED`,
+  1). A material item: its file's `// evani-block seed: <default>` line, read by `material_seed`; build another with
+  `material_heap_seeded(key, seed)` or `material_heap_styled_seeded(key, style, seed)`. A mix: `mix_parts_seeded(key, style, seed)`.
+- **A game sets it** in its kit's baked `params.json`, as any tuned value: `{"procedural.rocks.pebbles.seed": 7}`. Kit code
+  that draws a material item or mix passes its own kit param (`kit.<id>.<name>_seed`, as the proc-field kit's do).
+- **A block never hard-codes its seed**: it builds from the seed it is given (a generator's `seed`, a heap line's `seed`),
+  never a fixed number, the clock or an unseeded random source. A fixed shape with no random part of its own (a car, a chair)
+  varies its proportions: `let v = &v.varied(PARAMS, s);` (each slider moves up to 8% of its range at another seed). Code
+  that builds from named seed constants reads them through `evani_procedural::seed::shifted` inside `seed::scoped` (the mixes).
+  Every way keeps the default-seed output byte for byte.
+- **The check**: `cargo test -p evani-procedural-lib --all-features --test block_seeds` builds every block at two seeds and fails
+  on one that gives the same output, unless `crates/evani-procedural-lib/seed_free.txt` lists it with its reason (a primitive,
+  a GPU-drawn asset, a fog pass); the Commons fold refuses a round whose block ignores its seed (`seed_guard`).
+- **Proving a seed change keeps the defaults**: `EVANI_SEED_HASHES=<file> cargo test -p evani-procedural-lib --all-features
+  --test seed_hashes` writes every block's default-seed hash; dump before and after the change and compare the two files.
+
 ## The module and the scene
 
 `evani_procedural_lib::module()` is the engine module
@@ -416,7 +441,7 @@ only its switch.
 - draws every placement in `ProcScene` whose asset is on, generating its
   meshes (one per part) into the engine's mesh library and regenerating
   them only when its params, seed or the scene's style change, and frees
-  the meshes of an asset no longer placed (the library has 248 custom
+  the meshes of an asset no longer placed (the library has 1,024 custom
   slots);
 - hosts the wrapped modules this build needs (the nature pass, the grass);
   an app that adds one itself says `.hosted_elsewhere(&["nature"])`;

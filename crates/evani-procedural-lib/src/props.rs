@@ -66,7 +66,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "props-barrels", "props", "barrels", "Barrels", "ground",
         [P::num("height", 0.9, 0.3, 1.6).unit("m").describe("Height (m)"), P::num("bulge", 0.12, 0.0, 0.3).describe("Bulge of the staves"), P::color("color", [0.4, 0.24, 0.12]).describe("Stave colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (h, bg) = (v.f("height"), v.f("bulge"));
             let r = h * 0.32;
             let prof: Vec<[f32; 2]> = (0..=12).map(|i| {
@@ -99,7 +101,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "props-baskets", "props", "baskets", "Baskets", "ground",
         [P::num("radius", 0.22, 0.08, 0.6).unit("m").describe("Radius (m)"), P::num("height", 0.25, 0.08, 0.6).unit("m").describe("Height (m)"), P::color("color", [0.5, 0.36, 0.2]).describe("Wicker colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (r, h) = (v.f("radius"), v.f("height"));
             let t = 0.012;
             let mut m = b::revolve(&[[0.0, 0.0], [r * 0.75, 0.0], [r, h], [r - t, h], [r * 0.75 - t, t], [0.0, t]], 28);
@@ -247,7 +251,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "props-lanterns", "props", "lanterns", "Lanterns", "metal",
         [P::num("height", 0.4, 0.15, 1.2).unit("m").describe("Height (m)"), P::num("bars", 4.0, 3.0, 8.0).step(1.0).describe("Cage bars"), P::color("color", [0.1, 0.1, 0.1]).describe("Iron colour"), P::color("glow", [1.0, 0.65, 0.25]).describe("Flame colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (h, n) = (v.f("height"), v.f("bars").round() as u32);
             let r = h * 0.22;
             let mut iron = b::revolve(&[[0.0, 0.0], [r * 1.1, 0.0], [r * 1.1, h * 0.08], [0.0, h * 0.08]], 16);
@@ -268,7 +274,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "props-cooking-pots", "props", "cooking-pots", "Cooking pots", "metal",
         [P::num("radius", 0.18, 0.06, 0.6).unit("m").describe("Radius (m)"), P::num("height", 0.18, 0.05, 0.6).unit("m").describe("Height (m)"), P::color("color", [0.12, 0.12, 0.12]).describe("Pot colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (r, h) = (v.f("radius"), v.f("height"));
             let t = r * 0.04;
             // A walled pot (open), a rolled rim, two loop handles, a lid on top.

@@ -555,12 +555,24 @@ mod tests {
             return;
         }
         // Stone: granular (0-8, 10) is the bare code, crystalline and water-worn their own.
-        for v in [0u8, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12] {
+        for v in [0u8, 1, 2, 3, 4, 5, 6, 7, 8, 10] {
             assert_eq!(key_code(6, v), 6, "variant {v}");
         }
-        assert_eq!(key_code(6, 9), 6 | (1 << PIECE_SHIFT));
-        assert_eq!(key_code(6, 11), 6 | (2 << PIECE_SHIFT));
-        assert_eq!(keys_of(6), vec![6, 6 | (1 << PIECE_SHIFT), 6 | (2 << PIECE_SHIFT)]);
+        let mut keys = vec![6];
+        for (variant, piece, enabled) in [
+            (9, 1, true),
+            (11, 2, true),
+            (12, 3, cfg!(feature = "recipe-stone-broken")),
+            (13, 4, cfg!(feature = "recipe-stone-foam")),
+            (14, 5, cfg!(feature = "recipe-stone-ink")),
+        ] {
+            let key = if enabled { 6 | (piece << PIECE_SHIFT) } else { 6 };
+            assert_eq!(key_code(6, variant), key, "variant {variant}");
+            if enabled {
+                keys.push(key);
+            }
+        }
+        assert_eq!(keys_of(6), keys);
         assert!(stage_one(6 | (7 << PIECE_SHIFT), OPAQUE).is_none(), "no piece 7");
         let gran = stage_one(6, OPAQUE).unwrap_or_default();
         let xtal = stage_one(key_code(6, 9), OPAQUE).unwrap_or_default();
@@ -568,6 +580,10 @@ mod tests {
         for (s, has, hasnt) in [(&gran, "fn rc_stone_bed(", ["fn rc_stone_gp(", "fn rc_stone_wb("]), (&xtal, "fn rc_stone_gp(", ["fn rc_stone_bed(", "fn rc_stone_wb("]), (&worn, "fn rc_stone_wb(", ["fn rc_stone_bed(", "fn rc_stone_gp("])] {
             assert!(s.contains(has) && hasnt.iter().all(|h| !s.contains(h)), "{has}");
             assert_eq!(s.matches("fn rc_stone(").count(), 1);
+        }
+        if cfg!(feature = "recipe-stone-ink") {
+            let ink = stage_one(key_code(6, 14), OPAQUE).unwrap_or_default();
+            assert!(ink.contains("let quartz") && !gran.contains("let quartz"));
         }
         // The all-in-one text keeps every piece's own code and no stand-in.
         let all = shader::stage_wgsl();

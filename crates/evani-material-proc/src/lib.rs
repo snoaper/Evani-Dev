@@ -505,6 +505,16 @@ mod tests {
             assert!(b[1] < a[1], "deeper away from the sun: {a:?} {b:?}");
             let (a, b) = (p.radiance(sun, [0.0, 0.02, 1.0]), lit.radiance(sun, [0.0, 0.02, 1.0]));
             assert!(b[0] / b[2] < a[0] / a[2], "the low band tinted: {a:?} {b:?}");
+            // The deepening's floor (column 179 round 2): without one a
+            // strong deepening is black straight up; with one the zenith
+            // keeps that share of its light and the sky still darkens all
+            // the way up, and low down the two are the same sky.
+            let deep = |floor: f32| sky::CloudHorizon { deep: 0.95, glow: sky::SkyGlow { away: 1.2, floor, ..Default::default() }, ..p.horizon };
+            let (black, kept) = (deep(0.0), deep(0.3));
+            assert_eq!(black.tone(1.0, -0.5), [0.0; 3], "no floor: black overhead");
+            let (top, mid, low) = (kept.tone(1.0, -0.5)[1], kept.tone(0.8, -0.5)[1], kept.tone(0.05, -0.5)[1]);
+            assert!(top > 0.3 && top < mid && mid < low, "the floor holds: {top} {mid} {low}");
+            assert!((low - black.tone(0.05, -0.5)[1]).abs() < 1e-3, "the same low sky");
         }
         {
             let mut reg = w.res_mut::<ParamRegistry>();

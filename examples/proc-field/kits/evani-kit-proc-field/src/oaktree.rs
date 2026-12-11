@@ -1,3 +1,9 @@
+// evani-block slot: oaktree 0
+// evani-block feature: oaktree
+// evani-block run: all(feature = "oaktree", not(any(feature = "fogstage", feature = "pinetree")))
+// evani-block draw: not(feature = "pinetree")
+// The oak trees scene (feature `oaktree`, the Asset Studio oak session).
+
 //! The oak trees scene (feature `oaktree`, the Asset Studio oak session,
 //! column 8): the procedural library's photoreal oaks, a group of three
 //! (`procedural.trees.oak_trees.grove`), in the engine's realism studio, lit

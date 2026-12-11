@@ -26,56 +26,38 @@ pub fn register(_r: &mut Registry) {
 
     // Not started: found in a scene's picture (catalog/procedural/scene_elements.json). The smallest
     // honest starting shapes; their own Evani.commons columns design them.
-    // Overhead line wires (`city-overhead-line-wires`): two poles 3 m to the side of a track along x, arms
-    // reaching over it, a sagging messenger wire, the level contact wire below and droppers between them.
-    basic!(_r, "city-overhead-line-wires", "city", "overhead-line-wires", "Overhead line wires", "metal",
-        [P::num("span", 25.0, 10.0, 50.0).unit("m").describe("Span between the poles (m)"), P::num("height", 6.0, 4.5, 8.0).unit("m").describe("Contact wire height (m)"), P::num("sag", 0.3, 0.0, 1.5).unit("m").describe("Messenger wire sag (m)"), P::color("color", [0.3, 0.32, 0.3]).describe("Pole colour")],
-        |v: &Values, _s: u32| {
-            let (span, h, sag) = (v.f("span"), v.f("height"), v.f("sag"));
-            let (x0, x1, off) = (-span * 0.5, span * 0.5, 3.0f32);
-            let (mut steel, mut wires) = (geo::Mesh::default(), geo::Mesh::default());
-            for x in [x0, x1] {
-                geo::merge(&mut steel, &moved(pole(0.14, 0.1, h + 1.6), [x, 0.0, -off]));
-                geo::merge(&mut steel, &b::bar([x, h + 1.2, -off], [x, h + 1.2, 0.4], 0.08, 0.08));
-                geo::merge(&mut steel, &b::bar([x, h + 0.05, -off], [x, h + 0.05, 0.0], 0.05, 0.05));
-            }
-            let messenger = b::catenary([x0, h + 1.15, 0.0], [x1, h + 1.15, 0.0], sag, 24);
-            geo::merge(&mut wires, &b::sweep(&messenger, &b::circle(0.012, 5), true));
-            geo::merge(&mut wires, &b::rod([x0, h, 0.0], [x1, h, 0.0], 0.012, 6));
-            for p in messenger.iter().skip(2).step_by(3).take_while(|p| p[0] < x1 - 0.5) {
-                geo::merge(&mut wires, &b::rod(*p, [p[0], h, 0.0], 0.005, 4));
-            }
-            Output::Parts(vec![Part::new(steel, v.color("color")), Part::new(wires, DARK)])
-        });
+    // Overhead line wires (`city-overhead-line-wires`): Gothic Hand-Drawn since Evani.commons column 165
+    // (crate::overhead_wires): one span of a tram line's wires between two cast-iron Gothic pillars on
+    // stone plinths, each reaching towards the other with a bracketed arm; a messenger rope hung as a
+    // catenary, the level contact wire below it and droppers between them.
+    basic!(_r, "city-overhead-line-wires", "city", "overhead-line-wires", "Overhead line wires", "stone",
+        [P::num("span", crate::overhead_wires::SPAN, 10.0, 50.0).unit("m").describe("Span between the pillars (m)"),
+         P::num("height", crate::overhead_wires::HEIGHT, 4.0, 8.0).unit("m").describe("Contact wire height (m); the pillars grow with it"),
+         P::num("sag", crate::overhead_wires::SAG, 0.0, 2.0).unit("m").describe("Messenger wire sag (m)"),
+         P::num("droppers", crate::overhead_wires::DROPPERS, 0.0, 12.0).step(1.0).describe("Droppers between the messenger and the contact wire"),
+         P::num("turn", crate::overhead_wires::TURN, 0.0, 30.0).unit("deg").describe("How far each pillar's front is turned towards the middle of the span (degrees)"),
+         P::color("color", crate::overhead_wires::COLOR).describe("Iron colour"),
+         P::color("stone", crate::overhead_wires::STONE).describe("Stone colour")],
+        crate::overhead_wires::make);
 
-    // Tree grates (`city-tree-grates`): flush with the pavement (y = 0), a square iron frame, a ring round
-    // the trunk hole and radial bars between them over dark soil.
+    // Gothic Hand-Drawn since Evani.commons column 168 (crate::tree_grate):
+    // a square cast-iron rose of twelve cusped petals round a riveted
+    // collar, in a surround of dressed stone over dark soil.
     basic!(_r, "city-tree-grates", "city", "tree-grates", "Tree grates", "metal",
-        [P::num("size", 1.2, 0.8, 2.0).unit("m").describe("Grate width (m)"), P::num("hole", 0.25, 0.12, 0.4).unit("m").describe("Trunk hole radius (m)"), P::num("bars", 16.0, 8.0, 32.0).step(1.0).describe("Radial bars"), P::color("color", [0.12, 0.12, 0.13]).describe("Iron colour")],
-        |v: &Values, _s: u32| {
-            let (w, hole, n) = (v.f("size"), v.f("hole"), v.f("bars").round().max(3.0) as u32);
-            let (t, f, half) = (0.03f32, 0.06f32, v.f("size") * 0.5);
-            let mut iron = geo::Mesh::default();
-            for (a, c) in [([w, t, f], [0.0, -t * 0.5, half - f * 0.5]), ([w, t, f], [0.0, -t * 0.5, -half + f * 0.5]), ([f, t, w], [half - f * 0.5, -t * 0.5, 0.0]), ([f, t, w], [-half + f * 0.5, -t * 0.5, 0.0])] {
-                geo::merge(&mut iron, &b::cbox(a, c));
-            }
-            let ring = |r: f32| b::revolve(&[[r, -t], [r + 0.04, -t], [r + 0.04, 0.0], [r, 0.0], [r, -t]], 28);
-            geo::merge(&mut iron, &ring(hole));
-            geo::merge(&mut iron, &ring((hole + half) * 0.5));
-            for i in 0..n {
-                let a = i as f32 / n as f32 * sh::PI * 2.0;
-                let reach = (half - f) / a.cos().abs().max(a.sin().abs());
-                geo::merge(&mut iron, &b::bar([(hole + 0.04) * a.cos(), -t * 0.5, (hole + 0.04) * a.sin()], [reach * a.cos(), -t * 0.5, reach * a.sin()], 0.025, t));
-            }
-            let soil = b::cbox([w - 2.0 * f, 0.02, w - 2.0 * f], [0.0, -0.06, 0.0]);
-            Output::Parts(vec![Part::new(iron, v.color("color")), Part::new(soil, [0.1, 0.07, 0.05]).material("ground")])
-        });
+        [P::num("size", crate::tree_grate::SIZE, 0.8, 2.0).unit("m").describe("Width of the whole piece (m); everything scales with it"),
+         P::num("hole", crate::tree_grate::HOLE, 0.1, 0.5).unit("m").describe("Trunk hole radius (m); the petals are set out again round it"),
+         P::color("color", crate::tree_grate::IRON).describe("Iron colour"),
+         P::color("stone", crate::tree_grate::STONE).describe("Stone colour"),
+         P::color("glass", crate::tree_grate::GLASS).describe("The colour of the glass in the four cartouches")],
+        crate::tree_grate::make);
 
     // Tunnel lights (`city-tunnel-lights`): a row along x on a wall face (z = 0, fittings toward +z): long
     // rounded housings on short brackets, each with a glowing lens underneath.
     basic!(_r, "city-tunnel-lights", "city", "tunnel-lights", "Tunnel lights", "metal",
         [P::num("count", 6.0, 2.0, 12.0).step(1.0).describe("Lights in the row"), P::num("spacing", 4.0, 2.0, 10.0).unit("m").describe("Spacing (m)"), P::num("height", 4.0, 2.5, 6.0).unit("m").describe("Mounting height (m)"), P::color("color", [0.55, 0.57, 0.58]).describe("Housing colour"), P::color("light", [1.0, 0.9, 0.7]).describe("Light colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (n, gap, h) = (v.f("count").round().max(1.0) as u32, v.f("spacing"), v.f("height"));
             let (mut housing, mut lens) = (geo::Mesh::default(), geo::Mesh::default());
             for i in 0..n {
@@ -91,7 +73,9 @@ pub fn register(_r: &mut Registry) {
     // each with a reflector at both ends facing the traffic.
     basic!(_r, "city-road-studs", "city", "road-studs", "Road studs", "metal",
         [P::num("count", 10.0, 3.0, 30.0).step(1.0).describe("Studs in the line"), P::num("spacing", 2.0, 1.0, 6.0).unit("m").describe("Spacing (m)"), P::color("color", [0.85, 0.85, 0.82]).describe("Body colour"), P::color("light", [1.0, 0.95, 0.75]).describe("Reflector colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (n, gap) = (v.f("count").round().max(1.0) as u32, v.f("spacing"));
             let (mut body, mut glass) = (geo::Mesh::default(), geo::Mesh::default());
             for i in 0..n {
@@ -117,28 +101,21 @@ pub fn register(_r: &mut Registry) {
          P::color("stone", crate::electricity_poles::STONE).describe("Stone colour")],
         crate::electricity_poles::make);
 
+    // Gothic Hand-Drawn since Evani.commons column 162 (crate::streetlight):
+    // a cast-iron standard as Gothic micro-architecture on a stone plinth,
+    // two traceried arms and a hanging lantern on each.
     basic!(_r, "city-streetlights", "city", "streetlights", "Streetlights", "metal",
-        [P::num("height", 8.0, 3.0, 14.0).unit("m").describe("Height (m)"), P::num("reach", 1.6, 0.3, 4.0).unit("m").describe("Arm reach (m)"), P::color("color", [0.35, 0.37, 0.38]).describe("Pole colour"), P::color("light", LAMP).describe("Lamp colour")],
-        |v: &Values, _s: u32| {
-            let (h, reach) = (v.f("height"), v.f("reach"));
-            let mut steel = pole(0.12, 0.06, h);
-            geo::merge(&mut steel, &b::revolve(&[[0.0, 0.0], [0.2, 0.0], [0.2, 0.5], [0.12, 0.6], [0.0, 0.6]], 16));
-            // The arm curves out from the top; the lamp head hangs at its end.
-            let arm: Vec<[f32; 3]> = (0..=12).map(|i| {
-                let t = i as f32 / 12.0;
-                let a = t * sh::PI * 0.5;
-                [reach * a.sin(), h - 0.3 + 0.5 * (1.0 - (1.0 - t).powi(2)) - 0.0, 0.0]
-            }).collect();
-            geo::merge(&mut steel, &b::sweep(&arm, &b::circle(0.045, 8), true));
-            let end = arm[arm.len() - 1];
-            geo::merge(&mut steel, &b::rounded_box([0.6, 0.12, 0.28], 0.04, 3, [end[0] + 0.2, end[1] - 0.08, 0.0]));
-            let lamp = b::cbox([0.5, 0.02, 0.22], [end[0] + 0.2, end[1] - 0.09, 0.0]);
-            Output::Parts(vec![Part::new(steel, v.color("color")), Part::new(lamp, v.color("light")).material("glow")])
-        });
+        [P::num("height", crate::streetlight::HEIGHT, 3.0, 14.0).unit("m").describe("Height to the spear's tip (m)"),
+         P::num("reach", crate::streetlight::REACH, 0.3, 4.0).unit("m").describe("How far each lantern hangs from the shaft (m)"),
+         P::color("color", crate::streetlight::COLOR).describe("Iron colour"),
+         P::color("light", crate::streetlight::LIGHT).describe("Lamp colour")],
+        crate::streetlight::make);
 
     basic!(_r, "city-traffic-lights", "city", "traffic-lights", "Traffic lights", "metal",
         [P::num("height", 3.4, 2.4, 6.0).unit("m").describe("Pole height (m)"), P::num("lit", 0.0, 0.0, 2.0).step(1.0).describe("Lit lamp (0 red, 1 amber, 2 green)"), P::color("color", [0.08, 0.08, 0.09]).describe("Housing colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (h, lit) = (v.f("height"), v.f("lit").round() as usize);
             let mut body = pole(0.07, 0.06, h - 0.9);
             let top = h - 0.9;
@@ -170,7 +147,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "city-road-signs", "city", "road-signs", "Road signs", "metal",
         [P::num("height", 2.4, 1.2, 4.0).unit("m").describe("Height (m)"), P::num("shape", 0.0, 0.0, 3.0).step(1.0).describe("Plate (0 round, 1 triangle, 2 octagon, 3 rectangle)"), P::num("size", 0.6, 0.3, 1.5).unit("m").describe("Plate size (m)"), P::color("color", [0.75, 0.05, 0.04]).describe("Sign colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (h, shape, k) = (v.f("height"), v.f("shape").round() as u32, v.f("size"));
             let post = b::rod([0.0, 0.0, 0.0], [0.0, h, 0.0], 0.03, 10);
             let r = k * 0.5;
@@ -198,7 +177,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "city-bus-shelters", "city", "bus-shelters", "Bus shelters", "metal",
         [P::num("length", 4.0, 2.0, 8.0).unit("m").describe("Length (m)"), P::num("height", 2.5, 2.1, 3.2).unit("m").describe("Height (m)"), P::color("color", [0.12, 0.2, 0.28]).describe("Frame colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, h) = (v.f("length"), v.f("height"));
             let d = 1.5;
             let mut frame = geo::Mesh::default();
@@ -236,7 +217,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "city-fire-hydrants", "city", "fire-hydrants", "Fire hydrants", "metal",
         [P::num("height", 0.8, 0.4, 1.2).unit("m").describe("Height (m)"), P::num("outlets", 2.0, 1.0, 3.0).step(1.0).describe("Hose outlets"), P::color("color", [0.6, 0.05, 0.03]).describe("Hydrant colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (h, n) = (v.f("height"), v.f("outlets").round() as u32);
             let r = h * 0.15;
             // A flanged foot, the barrel, a bonnet dome and its nut.
@@ -256,7 +239,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "city-parking-meters", "city", "parking-meters", "Parking meters", "metal",
         [P::num("height", 1.4, 1.0, 1.8).unit("m").describe("Height (m)"), P::num("heads", 1.0, 1.0, 2.0).step(1.0).describe("Meter heads"), P::color("color", [0.2, 0.22, 0.24]).describe("Meter colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (h, n) = (v.f("height"), v.f("heads").round() as u32);
             let mut m = b::rod([0.0, 0.0, 0.0], [0.0, h - 0.3, 0.0], 0.035, 10);
             let mut screens = geo::Mesh::default();
@@ -274,7 +259,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "city-telephone-booths", "city", "telephone-booths", "Telephone booths", "ground",
         [P::num("height", 2.5, 2.0, 3.0).unit("m").describe("Height (m)"), P::num("panes", 6.0, 3.0, 10.0).step(1.0).describe("Glass panes up each side"), P::color("color", [0.55, 0.03, 0.02]).describe("Booth colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (h, n) = (v.f("height"), v.f("panes").round() as u32);
             let w = 0.9;
             let mut body = sh::block([w + 0.1, 0.12, w + 0.1], [0.0; 3]);
@@ -323,7 +310,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "city-manhole-covers", "city", "manhole-covers", "Manhole covers", "metal",
         [P::num("radius", 0.35, 0.2, 0.8).unit("m").describe("Radius (m)"), P::num("rings", 4.0, 1.0, 10.0).step(1.0).describe("Raised rings on the lid"), P::color("color", [0.12, 0.11, 0.1]).describe("Iron colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (r, n) = (v.f("radius"), v.f("rings").round() as u32);
             let t = 0.012;
             let mut iron = b::revolve(&[[0.0, 0.0], [r, 0.0], [r, t], [0.0, t]], 40);
@@ -345,7 +334,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "city-power-transformers", "city", "power-transformers", "Power transformers", "metal",
         [P::num("size", 1.6, 0.8, 4.0).unit("m").describe("Tank size (m)"), P::num("fins", 10.0, 0.0, 24.0).step(1.0).describe("Radiator fins each side"), P::color("color", [0.36, 0.42, 0.38]).describe("Tank colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (k, n) = (v.f("size"), v.f("fins").round() as u32);
             let mut tank = sh::block([k, k * 1.1, k * 0.7], [0.0, 0.2, 0.0]);
             geo::merge(&mut tank, &sh::block([k * 1.05, 0.06, k * 0.75], [0.0, 0.2 + k * 1.1, 0.0]));
@@ -374,7 +365,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "city-utility-cabinets", "city", "utility-cabinets", "Utility cabinets", "metal",
         [P::num("width", 1.0, 0.4, 2.0).unit("m").describe("Width (m)"), P::num("height", 1.3, 0.6, 2.0).unit("m").describe("Height (m)"), P::color("color", [0.18, 0.3, 0.2]).describe("Cabinet colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (w, h) = (v.f("width"), v.f("height"));
             let d = 0.4;
             let mut m = sh::block([w, h, d], [0.0, 0.12, 0.0]);
@@ -416,7 +409,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "city-crash-barriers", "city", "crash-barriers", "Crash barriers", "metal",
         [P::num("length", 12.0, 2.0, 40.0).unit("m").describe("Length (m)"), P::num("curve", 1.5, 0.0, 8.0).unit("m").describe("How far it bends (m)"), P::num("posts", 2.0, 1.0, 4.0).unit("m").describe("Post spacing (m)"), P::color("color", [0.55, 0.57, 0.58]).describe("Steel colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, c, p) = (v.f("length"), v.f("curve"), v.f("posts"));
             let path = b::s_path(l, c, 0.55, 40);
             // A W-beam: two ridges and a valley, pressed from thin sheet.

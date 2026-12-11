@@ -345,6 +345,7 @@ fn check_game(root: &Path, g: &Game, cat: &Catalog, trust: &evani_lookguard::ver
     check_ground_textures(root, g, &cargo, &kit_cargo, &kit_dir, out);
     check_materials(root, &g.home, app, &m, &cargo, &scan, out);
     check_shaders(app, &m, &cargo, text.as_deref().unwrap_or_default(), out);
+    check_voxel_palette(root, g, &kit_dir, out);
     for (sev, what, fix) in material_problems(root, shown, &kit_shown, &m, &cargo, &kit_cargo) {
         out.push(Issue::new(sev, "manifest", a, what, fix, "README.md"));
     }
@@ -752,6 +753,16 @@ fn check_shaders(app: &str, m: &Modules, cargo: &str, evani_toml: &str, out: &mu
     let style = cargo.contains("evani-render/material-recipe-style");
     for (s, what, fix) in crate::shaders::problems(app, &m.materials, tool, style) {
         out.push(Issue::new(s, "shaders", Some(app), what, fix, "docs/materials/SHADER_BUDGET.md"));
+    }
+}
+
+/// The voxel palette (docs/VOXEL_STYLE.md P1 to P5): only a game with a block
+/// table (`voxel-blocks.json` in the app, or `data/` of its kit) is checked.
+fn check_voxel_palette(root: &Path, g: &Game, kit_dir: &Path, out: &mut Vec<Issue>) {
+    let Some(file) = crate::voxel::find(&g.dir, kit_dir) else { return };
+    let shown = file.strip_prefix(&g.home).map_or_else(|_| file.display().to_string(), |p| p.display().to_string().replace('\\', "/"));
+    for p in crate::voxel::file_problems(root, &file, &shown) {
+        out.push(Issue::new(p.severity, "voxel palette", Some(g.id.as_str()), p.what, p.fix, "docs/VOXEL_STYLE.md"));
     }
 }
 
@@ -1418,6 +1429,16 @@ fn check_retired_licence_wording(root: &Path, out: &mut Vec<Issue>) {
     }
 }
 
+/// Every TOML file `.gitattributes` merges with `merge=union` still parses:
+/// git's union merge can drop a feature list's closing `]` (the fences' fold,
+/// 2026-12-04), and then no build of the proof game starts
+/// (tools/evani-guide/src/union_merge.rs).
+fn check_union_merged(root: &Path, issues: &mut Vec<Issue>) {
+    for p in crate::union_merge::problems(root) {
+        issues.push(Issue::new(Severity::Error, "manifest", None, p.what, p.fix, "docs/ASSET_STUDIO_GUIDE.md"));
+    }
+}
+
 // ---- the whole project ----------------------------------------------------------
 
 /// Run the check on the project at `root`.
@@ -1461,6 +1482,7 @@ pub fn run(root: &Path, opts: &Options) -> Report {
     check_launch_summaries(root, &mut issues);
     check_blender_addon_isolation(root, &mut issues);
     check_retired_licence_wording(root, &mut issues);
+    check_union_merged(root, &mut issues);
     if !opts.skip_guidance {
         let d = crate::doctor::doctor(root, targets::Options::default());
         let lines = d.lines();

@@ -34,6 +34,41 @@ pub const RENDERABLE_HOSTS: &[&str] = &["sky"];
 /// source and refuses a module-drawn asset whose host isn't in it.
 pub const LEFT_OUT_HOSTS: &[&str] = &["sky"];
 
+/// The engine modules a scene's fly build installs for the module-drawn
+/// blocks it compiles in: the sky dome ([`install`]), evani-grass and the
+/// nature pass (hosted by [`crate::module`]). `cargo xtask commons fly`
+/// refuses a scene with a block drawn by any other module
+/// (`fly-module-undrawn`). Keep it on one line: xtask reads it from this file.
+pub const FLY_HOSTS: &[&str] = &["sky", "grass", "nature"];
+
+/// The module-drawn blocks a scene's field (a load plan's build, a fly
+/// build) hands to their module where they stand ([`hand`]; the sky dome is
+/// the installed sky module's). A module-drawn block that isn't here, and
+/// isn't a cover in [`GRASS_COVERS`], shows nothing in a flown scene:
+/// `cargo xtask commons fly` says so loudly (its `undrawn` list), and the
+/// page logs it. Keep it on one line: xtask reads it from this file.
+pub const FLY_HANDED: &[&str] = &["sky-dynamic-sky-dome", "vegetation-short-grass", "vegetation-long-grass", "agriculture-wheat-plants", "water-oceans", "water-ocean-waves", "water-lakes", "water-ponds"];
+
+/// The grass covers [`lay_grass`] lays on a ground's own surface: `(ground,
+/// the cover's block, the library feature its grass call needs besides the
+/// two, "" for none)`. `cargo xtask commons fly` turns that feature on for a
+/// scene that has both, and says loudly which grass covers grow on a ground
+/// not listed (no grass call yet). Keep it on one line: xtask reads it.
+pub const GRASS_COVERS: &[(&str, &str, &str)] = &[("terrain-rolling-hills", "vegetation-short-grass", ""), ("terrain-flat-terrain", "vegetation-short-grass", "flat-grass")];
+
+/// The grass covers the library's ground grass call ([`lay_cover_on`]) lays
+/// on any ground's own surface, as the scene draws it (2026-12-08: the
+/// mountains', lakes' and rivers' grass showed nothing in a flown scene):
+/// the short grass's lawn and the long grass's meadow, each in its folded
+/// recipe for the scene's style, on the ground's up-facing triangles inside
+/// the cover's slope band, kept out of the water. A ground in
+/// [`GRASS_COVERS`] keeps its own call. Keep it on one line: xtask reads it.
+pub const GROUND_COVERS: &[&str] = &["vegetation-short-grass", "vegetation-long-grass"];
+
+/// How far the flat terrain's fine short grass reaches each way of its
+/// middle when [`lay_grass`] lays it (m; its open plain's own scene, column 80).
+pub const FLAT_GRASS_NEAR: f32 = 39.0;
+
 /// Assets the registry carries as a CPU stand-in whose real look an engine
 /// module part draws: `(feature, host)`.
 pub const MODULE_PARTS: &[(&str, &str)] = &[("sky-sun-and-moon-discs", "sky")];
@@ -200,6 +235,19 @@ pub fn day_sky_params() -> Vec<(&'static str, evani_core::params::ParamValue)> {
     Vec::new()
 }
 
+/// The sky dome's daytime recipe in art style `style`: the Gothic dome's
+/// own (Evani.commons column 202's slate sky) for Gothic Hand-Drawn, else
+/// [`day_sky_params`]. A flown scene lit by day sets it over the installed
+/// recipe. Empty when the dome isn't compiled in.
+pub fn styled_day_sky_params(style: &str) -> Vec<(&'static str, evani_core::params::ParamValue)> {
+    #[cfg(feature = "sky-dynamic-sky-dome")]
+    if style == crate::skydome::GOTHIC {
+        return crate::skydome::gothic_params();
+    }
+    let _ = style;
+    day_sky_params()
+}
+
 /// Lay the evani-grass blades a placed library ground wears when its
 /// assembly has a grass cover (a community scene's terrain, placed at `at`,
 /// turned `turn` degrees and scaled `scale`), with the same library call a
@@ -211,19 +259,33 @@ pub fn day_sky_params() -> Vec<(&'static str, evani_core::params::ParamValue)> {
 /// reason it can't: this build has no grass module, the ground has no grass
 /// call in the library yet, the scale isn't a positive number, or the grass
 /// module refused the patch. Nothing is laid in place of what can't be.
-pub fn lay_grass(world: &evani_core::ecs::World, feature: &str, at: [f32; 3], turn: f32, scale: f32) -> Result<usize, String> {
+///
+/// `style` is the scene's art style: the short grass is set to its folded
+/// recipe for it (the Gothic short grass's ink-dark sward in Gothic
+/// Hand-Drawn), and the hills in Gothic Hand-Drawn, placed unturned at scale
+/// 1 (a load plan's field, a fly build), wear their round's own lawn
+/// ([`crate::hills_gothic::lawn`]: the whole square in tiles, the worn scars
+/// left bare), as the Gothic hills' scene lays it.
+pub fn lay_grass(world: &evani_core::ecs::World, feature: &str, at: [f32; 3], turn: f32, scale: f32, style: &str) -> Result<usize, String> {
     #[cfg(feature = "host-grass")]
     {
-        let Some(grass) = world.try_res::<evani_grass::Grass>() else {
+        let Some(grass) = world.try_res::<evani_grass::Grass>().map(|g| g.clone()) else {
             return Err("this build's grass module (evani-grass) isn't installed".into());
         };
         // Read only by a ground with a grass call compiled in.
-        let _ = (&grass, at, turn, scale);
+        let _ = (&grass, at, turn, scale, style);
+        // The cover's own folded recipe for the scene's style.
+        #[cfg(feature = "vegetation-short-grass")]
+        let _ = set_params(world, crate::wrapped::short_grass_recipe(style));
         match feature {
             #[cfg(feature = "terrain-rolling-hills")]
             "terrain-rolling-hills" => {
                 if !(scale.is_finite() && scale > 0.0 && turn.is_finite()) {
                     return Err(format!("the hills are placed at scale {scale} and turn {turn}: their grass needs a positive scale"));
+                }
+                #[cfg(feature = "vegetation-short-grass")]
+                if style == crate::hills_gothic::STYLE && scale == 1.0 && turn.rem_euclid(360.0) == 0.0 {
+                    return lay_gothic_lawn(world, &grass, at);
                 }
                 let reg = world.res::<evani_core::params::ParamRegistry>();
                 let (patch, n, h) = crate::wrapped::hills_grass_placed(&reg, at, turn, scale);
@@ -232,14 +294,158 @@ pub fn lay_grass(world: &evani_core::ecs::World, feature: &str, at: [f32; 3], tu
                     if full { format!("evani-grass holds no more patches (it takes {})", evani_grass::plan::MAX_PATCHES) } else { "evani-grass refused the hills' ground grid".to_string() }
                 })
             }
-            _ => Err(format!("{feature} has no grass call in the library yet (the rolling hills have one), so its grass cover is left off")),
+            // The flat terrain's open plain: its fine short grass round the
+            // middle and the carpet out to its edge, on the land as the
+            // style draws it (the Gothic plain's worn paths left bare).
+            #[cfg(feature = "flat-grass")]
+            "terrain-flat-terrain" => {
+                if !(scale == 1.0 && turn.rem_euclid(360.0) == 0.0) {
+                    return Err(format!("the flat terrain is placed at scale {scale} and turn {turn}: its grass is laid unturned at scale 1 only"));
+                }
+                let (v, seed) = {
+                    let (Some(r), reg) = (world.try_res::<Registry>(), world.res::<evani_core::params::ParamRegistry>()) else {
+                        return Err("this build has no library registry".into());
+                    };
+                    r.values(&reg, feature).ok_or("the flat terrain's params aren't in this build")?
+                };
+                let list = crate::flat::Flat::styled(&v, seed as u32, style).cover(FLAT_GRASS_NEAR, 3, at);
+                let max = evani_grass::plan::MAX_PATCHES;
+                if grass.patches().len() + list.len() > max {
+                    return Err(format!("evani-grass holds no more patches (it takes {max})"));
+                }
+                let laid = list.into_iter().filter(|(p, n, h)| grass.add_patch_on(*p, *n, h).is_some()).count();
+                if laid == 0 { Err("evani-grass refused the flat terrain's ground grid".into()) } else { Ok(laid) }
+            }
+            _ => Err(format!("{feature} has no grass call in the library yet (GRASS_COVERS lists the grounds that have one), so its grass cover is left off")),
         }
     }
     #[cfg(not(feature = "host-grass"))]
     {
-        let _ = (world, at, turn, scale);
+        let _ = (world, at, turn, scale, style);
         Err(format!("this build has no grass module (evani-grass), so {feature}'s grass cover is left off"))
     }
+}
+
+/// Where a grass cover may grow on its ground: the cover link's slope band
+/// (degrees) and, when it keeps out of the water, the water's level (m).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CoverBand {
+    pub slope: [f32; 2],
+    pub water: Option<f32>,
+}
+
+impl Default for CoverBand {
+    fn default() -> Self {
+        Self { slope: [0.0, 40.0], water: None }
+    }
+}
+
+/// Lay grass cover `cover` (one of [`GROUND_COVERS`]) on a ground's own
+/// surface: `tris`, its up-facing triangles where the scene draws them
+/// (world space), in its folded recipe for `style`, inside `band`; the
+/// ground's box in as many square tiles as evani-grass has room for, `share`
+/// of its free patches (a scene with two covers gives each half). `Ok(patches
+/// laid)`, or the plain reason it can't (no grass module, a cover the call
+/// doesn't lay, no ground, no room). Nothing is laid in place of what can't be.
+pub fn lay_cover_on(world: &evani_core::ecs::World, cover: &str, tris: &[crate::ground_grass::Tri], band: CoverBand, style: &str, share: f32) -> Result<usize, String> {
+    #[cfg(feature = "host-grass")]
+    {
+        let grass = world.try_res::<evani_grass::Grass>().map(|g| g.clone()).ok_or("this build's grass module (evani-grass) isn't installed")?;
+        if !GROUND_COVERS.contains(&cover) {
+            return Err(format!("{cover} isn't a cover the library's ground grass call lays (it lays {})", GROUND_COVERS.join(", ")));
+        }
+        let kind = crate::wrapped::grass_kind(cover).ok_or_else(|| format!("{cover} has no grass kind in the library"))?;
+        let index = crate::ground_grass::Index::new(tris.to_vec());
+        let (lo, hi) = index.bounds().ok_or("its ground has no up-facing surface in this scene")?;
+        let held = grass.patches().len();
+        let room = evani_grass::plan::MAX_PATCHES.saturating_sub(held);
+        let k = crate::ground_grass::tiles_for((room as f32 * share.clamp(0.0, 1.0)).floor() as usize);
+        if k == 0 {
+            return Err(format!("evani-grass holds no more patches (it takes {})", evani_grass::plan::MAX_PATCHES));
+        }
+        // The cover's own folded recipe for the scene's style (the long
+        // grass's field-wide params only when it is the field's first grass).
+        #[allow(unused_mut)]
+        let mut recipe: Vec<(&'static str, evani_core::params::ParamValue)> = Vec::new();
+        #[cfg(feature = "vegetation-short-grass")]
+        if cover == "vegetation-short-grass" {
+            recipe = crate::wrapped::short_grass_recipe(style);
+        }
+        #[cfg(feature = "vegetation-long-grass")]
+        if cover == "vegetation-long-grass" {
+            recipe = if held == 0 { crate::wrapped::long_grass_recipe(style) } else { crate::wrapped::long_grass_kind(style) };
+        }
+        let _ = (set_params(world, recipe), style);
+        let mut laid = 0;
+        for (min, max) in crate::ground_grass::tiles(lo, hi, k) {
+            let (h, grassy) = index.grid(min, max, crate::wrapped::GRASS_GRID_MAX, band.slope, band.water);
+            if grassy == 0 {
+                continue;
+            }
+            let patch = evani_grass::Patch::new(kind, min, max).feather(0.02);
+            if grass.add_patch_on(patch, crate::wrapped::GRASS_GRID_MAX, &h).is_some() {
+                laid += 1;
+            }
+        }
+        if laid == 0 { Err(format!("nothing of its ground lies inside {cover}'s slope band ({:.0} to {:.0} degrees) out of the water", band.slope[0], band.slope[1])) } else { Ok(laid) }
+    }
+    #[cfg(not(feature = "host-grass"))]
+    {
+        let _ = (world, tris, band, style, share);
+        Err(format!("this build has no grass module (evani-grass), so {cover}'s cover is left off"))
+    }
+}
+
+/// The Gothic hills' lawn over their whole square, in as many tiles as
+/// evani-grass has room for (4 by 4 in an empty field, its most), each on the
+/// hills' own ground with the worn scars left bare.
+#[cfg(all(feature = "host-grass", feature = "terrain-rolling-hills", feature = "vegetation-short-grass"))]
+fn lay_gothic_lawn(world: &evani_core::ecs::World, grass: &evani_grass::Grass, at: [f32; 3]) -> Result<usize, String> {
+    let max = evani_grass::plan::MAX_PATCHES;
+    let room = max.saturating_sub(grass.patches().len());
+    let tiles = (1..=4usize).rev().find(|k| k * k <= room).ok_or_else(|| format!("evani-grass holds no more patches (it takes {max})"))?;
+    let (v, seed) = {
+        let (Some(r), reg) = (world.try_res::<Registry>(), world.res::<evani_core::params::ParamRegistry>()) else {
+            return Err("this build has no library registry".into());
+        };
+        r.values(&reg, "terrain-rolling-hills").ok_or("the hills' params aren't in this build")?
+    };
+    let size = v.f("size");
+    let tile = size / tiles as f32;
+    let mut laid = 0;
+    for j in 0..tiles {
+        for i in 0..tiles {
+            let min = [-size * 0.5 + i as f32 * tile, -size * 0.5 + j as f32 * tile];
+            let (patch, n, h) = crate::hills_gothic::lawn(&v, seed, min, [min[0] + tile, min[1] + tile], at, crate::wrapped::GRASS_GRID_MAX);
+            if grass.add_patch_on(patch, n, &h).is_some() {
+                laid += 1;
+            }
+        }
+    }
+    if laid == 0 { Err("evani-grass refused every tile of the hills' ground grid".into()) } else { Ok(laid) }
+}
+
+/// How many patches evani-grass holds (0 without the grass module): the
+/// engine's own count of the grass it draws.
+pub fn grass_patches(world: &evani_core::ecs::World) -> usize {
+    #[cfg(feature = "host-grass")]
+    if let Some(g) = world.try_res::<evani_grass::Grass>() {
+        return g.patches().len();
+    }
+    let _ = world;
+    0
+}
+
+/// Take every grass patch out of the field (a field that places its scene
+/// again lays its grass again). False when this build has no grass module.
+pub fn clear_grass(world: &evani_core::ecs::World) -> bool {
+    #[cfg(feature = "host-grass")]
+    if let Some(g) = world.try_res::<evani_grass::Grass>() {
+        g.clear_patches();
+        return true;
+    }
+    let _ = world;
+    false
 }
 
 /// Install the engine module of every module-drawn asset `registry` holds
@@ -428,7 +634,7 @@ fn hand_grass(world: &evani_core::ecs::World, feature: &str, at: [f32; 3], scale
         // are every kind's, so a field another grass already set keeps its).
         #[cfg(feature = "vegetation-long-grass")]
         if feature == "vegetation-long-grass" {
-            let list = if held == 0 { crate::wrapped::long_grass_recipe(style) } else { crate::wrapped::long_grass_meadow() };
+            let list = if held == 0 { crate::wrapped::long_grass_recipe(style) } else { crate::wrapped::long_grass_kind(style) };
             let lost = set_params(world, list);
             if !lost.is_empty() {
                 missing.push(format!("{feature}: {} of its recipe params aren't in this build", lost.len()));
@@ -551,6 +757,24 @@ fn hand_oceans(world: &evani_core::ecs::World, at: [f32; 3], turn: f32, scale: f
 fn hand_oceans(world: &evani_core::ecs::World, at: [f32; 3], turn: f32, scale: f32, style: &str) -> Result<Handed, String> {
     let _ = (world, at, turn, scale, style);
     Err("water-oceans is built from its blocks, and this build has no composition (the library's `compose` feature)".into())
+}
+
+/// Set the installed sky dome's radius (m): the dome is drawn round the eye
+/// and depth-tested, so it hides everything farther out than its radius (the
+/// sky module's default is 500 m). A scene that sees farther sets it inside
+/// its far plane, as the round scenes set theirs (mountains.rs 65 km). The
+/// radius set, `None` without a sky module.
+pub fn set_sky_radius(world: &mut evani_core::ecs::World, radius: f32) -> Option<f32> {
+    #[cfg(feature = "host-sky")]
+    if let Some(mut pw) = world.try_res_mut::<evani_material_proc::ProcWorld>() {
+        let r = if radius.is_finite() { radius.max(1.0) } else { pw.sky_radius };
+        if (pw.sky_radius - r).abs() > 0.5 {
+            pw.sky_radius = r;
+        }
+        return Some(r);
+    }
+    let _ = (world, radius);
+    None
 }
 
 /// Whether `world`'s modules draw something for `feature` now (the sky
@@ -688,6 +912,30 @@ mod tests {
         assert!((s.centre[0] + OCEANS_OUT).abs() < 1e-2 && (s.centre[1] - 300.0).abs() < 1e-2, "{s:?}");
     }
 
+    /// The fly lists name only what has its call here (`commons fly` trusts
+    /// them): each `GRASS_COVERS` ground has its `lay_grass` arm, each
+    /// `FLY_HANDED` block a hand-over (the sky dome by its host, a grass
+    /// block by its grass kind, a water block by its nature arm), and each
+    /// host is one `hand` knows. Each is on one line, as xtask reads it.
+    #[test]
+    fn the_fly_lists_name_only_what_has_its_call() {
+        let src = include_str!("hosts.rs");
+        for name in ["FLY_HOSTS", "FLY_HANDED", "GRASS_COVERS"] {
+            assert!(src.lines().any(|l| l.starts_with(&format!("pub const {name}:")) && l.trim_end().ends_with("];")), "{name} is on one line");
+        }
+        for (ground, cover, _) in GRASS_COVERS {
+            assert!(src.contains(&format!("\"{ground}\" => {{")), "{ground} has a lay_grass arm");
+            assert_eq!(*cover, "vegetation-short-grass", "lay_grass lays the short grass's lawn");
+        }
+        for f in FLY_HANDED {
+            let ok = *f == "sky-dynamic-sky-dome" || include_str!("wrapped.rs").contains(&format!("\"{f}\" => Some(evani_grass::Kind")) || src.contains(&format!("\"{f}\" =>")) || src.contains(&format!("\"{f}\" |")) || src.contains(&format!("| \"{f}\""));
+            assert!(ok, "{f} has a hand-over");
+        }
+        for h in FLY_HOSTS {
+            assert!(src.contains(&format!("\"{h}\" => hand_")), "hand knows the `{h}` host");
+        }
+    }
+
     /// The reason names the asset, its module and what the app can draw;
     /// nothing missing, no reason.
     #[test]
@@ -718,13 +966,13 @@ mod tests {
     #[test]
     fn the_hills_grass_is_laid_on_their_own_ground_or_refused_plainly() {
         let mut w = evani_core::ecs::World::new();
-        assert!(lay_grass(&w, "terrain-rolling-hills", [0.0; 3], 0.0, 1.0).is_err_and(|e| e.contains("isn't installed")));
+        assert!(lay_grass(&w, "terrain-rolling-hills", [0.0; 3], 0.0, 1.0, evani_procedural::REALISM).is_err_and(|e| e.contains("isn't installed")));
         assert!(!drawn_here(&w, "grass"));
         let grass = evani_grass::Grass::default();
         w.insert_resource(grass.clone());
         assert!(drawn_here(&w, "grass") && !drawn_here(&w, "nature"));
         w.insert_resource(evani_core::params::ParamRegistry::default());
-        assert_eq!(lay_grass(&w, "terrain-rolling-hills", [10.0, 0.0, -5.0], 0.0, 1.0), Ok(1));
+        assert_eq!(lay_grass(&w, "terrain-rolling-hills", [10.0, 0.0, -5.0], 0.0, 1.0, evani_procedural::REALISM), Ok(1));
         let ps = grass.patches();
         assert_eq!(ps.len(), 1);
         assert!(ps[0].relief > 0.1, "the blades follow the hills, not a flat patch: relief {}", ps[0].relief);
@@ -732,15 +980,15 @@ mod tests {
         // Turned a quarter: the whole plot again. Turned 30 degrees and
         // doubled: the square on the plot, 2 / (sin 30 + cos 30) as wide,
         // and the hills (so their relief) twice as tall.
-        assert_eq!(lay_grass(&w, "terrain-rolling-hills", [0.0; 3], 90.0, 1.0), Ok(1));
-        assert_eq!(lay_grass(&w, "terrain-rolling-hills", [0.0, 2.0, 0.0], 30.0, 2.0), Ok(1));
+        assert_eq!(lay_grass(&w, "terrain-rolling-hills", [0.0; 3], 90.0, 1.0, evani_procedural::REALISM), Ok(1));
+        assert_eq!(lay_grass(&w, "terrain-rolling-hills", [0.0, 2.0, 0.0], 30.0, 2.0, evani_procedural::REALISM), Ok(1));
         let ps = grass.patches();
         assert!((ps[1].max[0] - ps[1].min[0] - side).abs() < 1e-3, "{:?}", ps[1]);
         let k = 2.0 / (0.5 + 0.75f32.sqrt());
         assert!((ps[2].max[0] - ps[2].min[0] - side * k).abs() < 1e-2 && (ps[2].max[1] - ps[2].min[1] - side * k).abs() < 1e-2, "{:?}", ps[2]);
         assert!(ps[2].relief > ps[0].relief * 1.2, "scaled hills, taller grass ground: {} vs {}", ps[2].relief, ps[0].relief);
-        assert!(lay_grass(&w, "terrain-rolling-hills", [0.0; 3], 0.0, 0.0).is_err_and(|e| e.contains("positive scale")));
-        assert!(lay_grass(&w, "terrain-canyons", [0.0; 3], 0.0, 1.0).is_err_and(|e| e.contains("no grass call")));
+        assert!(lay_grass(&w, "terrain-rolling-hills", [0.0; 3], 0.0, 0.0, evani_procedural::REALISM).is_err_and(|e| e.contains("positive scale")));
+        assert!(lay_grass(&w, "terrain-canyons", [0.0; 3], 0.0, 1.0, evani_procedural::REALISM).is_err_and(|e| e.contains("no grass call")));
         assert_eq!(grass.patches().len(), 3, "nothing laid in place of what can't be");
     }
 

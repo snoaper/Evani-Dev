@@ -120,6 +120,9 @@ fn rc_stone_wd(b: RecBlock) -> vec3f {
 }
 
 fn rc_stone(b: RecBlock, f: MatFrame, i: MatIn, q: u32) -> MatOut {
+    if (b.variant == 14u) {
+        return rc_stone_ink(b, f, i);
+    }
     if (b.variant == 13u) {
         // Wave foam (the foam piece): its own paint over the part's uv.
         return rc_stone_fm(b, f, i, q);

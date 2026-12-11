@@ -1,0 +1,26 @@
+# Blocks that truly have no seed: `<feature>[@<style>] | <one-line reason>`.
+# Every other block is built to a default seed and can be re-seeded (DECISIONS.md
+# "Blocks are built to a seed and can be re-seeded"); the `block_seeds` test
+# refuses a block that ignores its seed unless it is here, and refuses an entry
+# here that does respond to its seed. Only an engine change adds a line (the
+# Commons fold refuses a round that adds one): never to make a test pass.
+geometry-capsule | a geometric primitive: its shape is exactly its params, with nothing random in it
+geometry-disc-ring | a geometric primitive: its shape is exactly its params, with nothing random in it
+geometry-extruded-polygon | a geometric primitive: its shape is exactly its params, with nothing random in it
+geometry-plane-grid | a geometric primitive: its shape is exactly its params, with nothing random in it
+geometry-pyramid | a geometric primitive: its shape is exactly its params, with nothing random in it
+geometry-torus | a geometric primitive: its shape is exactly its params, with nothing random in it
+geometry-wedge-ramp | a geometric primitive: its shape is exactly its params, with nothing random in it
+sky-rainbows | an optical arc set by its radius and band width; a rainbow has no random part
+sky-distance-fog | a depth-and-height fog pass set by its params; its mesh is only the fog bank's bounds
+sky-cloud-layers@WK16 | the Gothic decks are drawn by their full-screen pass (no CPU mesh); Realism's puffs take the seed
+sky-rain@WK16 | the Gothic rain is drawn by its full-screen pass (no CPU mesh); Realism's streaks take the seed
+water-oceans | drawn by the wrapped nature module from its own params (a GPU asset, no CPU seed)
+water-ocean-waves | drawn by the wrapped nature module from its own params (a GPU asset, no CPU seed)
+water-lakes | drawn by the wrapped nature module from its own params (a GPU asset, no CPU seed)
+water-ponds | drawn by the wrapped nature module from its own params (a GPU asset, no CPU seed)
+textures-glass | drawn by the wrapped nature module from its own params (a GPU asset, no CPU seed)
+sky-dynamic-sky-dome | drawn by the wrapped sky module from its own params (a GPU asset, no CPU seed)
+vegetation-short-grass | drawn by the wrapped grass module from its own params (a GPU asset, no CPU seed)
+vegetation-long-grass | drawn by the wrapped grass module from its own params (a GPU asset, no CPU seed)
+agriculture-wheat-plants | drawn by the wrapped grass module from its own params (a GPU asset, no CPU seed)

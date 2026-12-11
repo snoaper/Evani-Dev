@@ -1,3 +1,9 @@
+// evani-block slot: pebbles 210
+// evani-block feature: bollards
+// evani-block run: all(feature = "bollards", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle")))
+// The bollards' scene (feature `bollards`, Evani.commons column 166, Gothic
+// Hand-Drawn; it turns on `pebbles` and with it the floor pass).
+
 //! The bollards' live scene (feature `bollards`, Evani.commons column 166,
 //! Gothic Hand-Drawn, 2026-12-01): the procedural library's three Gothic
 //! bollards (`city-bollards`) on a plain grey studio set under their

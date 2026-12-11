@@ -72,6 +72,8 @@ pub mod layout;
 pub mod params;
 pub mod recipes;
 pub mod shader;
+#[cfg(feature = "data")]
+pub mod wk16;
 #[cfg(feature = "split")]
 pub mod split;
 #[cfg(feature = "style")]

@@ -409,7 +409,7 @@ impl Slope {
     }
 
     /// Bend a whole mesh (positions and normals) round by `curve`.
-    fn bend(&self, m: &mut Mesh) {
+    pub(crate) fn bend(&self, m: &mut Mesh) {
         if self.kappa <= 0.0 {
             return;
         }

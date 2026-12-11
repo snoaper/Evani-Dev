@@ -89,7 +89,7 @@ pub fn procedural_features(procedural: Option<&[String]>) -> Vec<String> {
 
 /// The optional engine crates; a game may only carry them as optional
 /// dependencies behind features.
-pub const OPTIONAL_CRATES: &[&str] = &["evani-fx", "evani-physics", "evani-net", "evani-xr", "evani-live", "evani-gltf", "evani-anim", "evani-ui", "evani-material-proc", "evani-material-layers", "evani-material-nature", "evani-material-recipes", "evani-studio", "evani-style-geo", "evani-grass", "evani-procedural", "evani-procedural-lib"];
+pub const OPTIONAL_CRATES: &[&str] = &["evani-fx", "evani-physics", "evani-net", "evani-xr", "evani-live", "evani-gltf", "evani-anim", "evani-ui", "evani-material-proc", "evani-material-layers", "evani-material-nature", "evani-material-recipes", "evani-studio", "evani-style-geo", "evani-grass", "evani-procedural", "evani-procedural-lib", "evani-voxel"];
 
 impl Modules {
     pub fn parse(text: &str) -> Result<Self, String> {

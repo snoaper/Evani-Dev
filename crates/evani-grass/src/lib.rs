@@ -321,7 +321,7 @@ fn kind_reach(p: &GrassParams, reg: &ParamRegistry, kind: Kind) -> f32 {
     if own > 0.001 { own.min(1.0) } else { plan::reach(p.kf(reg, kind, k::HEIGHT)) }
 }
 
-fn kind_rows(p: &GrassParams, reg: &ParamRegistry, kind: Kind, density: f32) -> [[f32; 4]; 15] {
+fn kind_rows(p: &GrassParams, reg: &ParamRegistry, kind: Kind, density: f32) -> [[f32; 4]; 16] {
     let reach = kind_reach(p, reg, kind);
     let f = |i| p.kf(reg, kind, i);
     let c = |i| p.kc(reg, kind, i);
@@ -342,6 +342,7 @@ fn kind_rows(p: &GrassParams, reg: &ParamRegistry, kind: Kind, density: f32) -> 
         [f(k::UNEVEN), f(k::TALL), f(k::FADE), f(k::CALM)],
         [f(k::PALE), f(k::LEE), f(k::TANGLE), f(k::SHADE)],
         [f(k::LOW), f(k::OVERGROW), f(k::PLANTS), f(k::MIXED)],
+        [f(k::SWATHE), f(k::SWATHE_SIZE), 0.0, 0.0],
     ]
 }
 

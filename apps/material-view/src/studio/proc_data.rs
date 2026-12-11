@@ -807,19 +807,24 @@ mod tests {
     }
     use super::*;
 
-    /// With the procedural library built in, its 24 categories and all 378
-    /// assets are in the list, each asset once, each with its switch.
+    /// With the procedural library built in, every category and asset of
+    /// the manifest (25 categories since the voxel blocks; its `count`
+    /// grows with each block round) is in the list, each asset once, each
+    /// with its switch.
     #[test]
     fn the_procedural_library_joins_with_every_category_and_asset() {
         let mut lib = ProcLib::load().unwrap();
         lib.add_library(&evani_procedural_lib::registry());
-        assert_eq!(lib.categories.len(), 24);
+        let manifest: serde_json::Value = serde_json::from_str(include_str!("../../../../catalog/procedural/library.json")).unwrap();
+        let count = manifest["count"].as_u64().unwrap() as usize;
+        assert!(count >= 379);
+        assert_eq!(lib.categories.len(), manifest["categories"].as_array().unwrap().len());
         let assets: Vec<&str> = lib.ready().filter_map(|i| i.asset.as_deref()).collect();
-        assert_eq!(assets.len(), 378, "every asset is listed");
+        assert_eq!(assets.len(), count, "every asset is listed");
         let mut once = assets.clone();
         once.sort_unstable();
         once.dedup();
-        assert_eq!(once.len(), 378, "each asset once");
+        assert_eq!(once.len(), count, "each asset once");
         for it in lib.ready().filter(|i| i.asset.is_some()) {
             assert!(it.on_param.as_deref().is_some_and(|p| p.starts_with("procedural.") && p.ends_with(".on")), "{}: its switch", it.id);
             assert!(lib.categories.iter().any(|(c, _)| *c == it.category), "{}: its category", it.id);

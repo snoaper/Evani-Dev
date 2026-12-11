@@ -1,3 +1,9 @@
+// evani-block slot: mountain 40
+// evani-block feature: hills
+// evani-block run: all(feature = "hills", not(any(feature = "cave", feature = "sgrass", feature = "lgrass")))
+// The rolling hills' scene (feature `hills`, the Asset Studio rolling hills
+// session, column 28): in the mountains scene's slot, as the scree's.
+
 //! The rolling hills' live scene (feature `hills`, the Asset Studio rolling
 //! hills session, column 28, 2026-11-08): the procedural library's rolling
 //! hills (`terrain-rolling-hills`) at a walker's scale, as a game shows them,

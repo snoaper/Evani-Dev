@@ -33,12 +33,17 @@ fn mat_refract(c: vec3<f32>, o: MatOut, a: f32, pos: vec4<f32>, g: vec3<f32>, wo
     let p0 = frame.view_proj * vec4<f32>(world, 1.0);
     let p1 = frame.view_proj * vec4<f32>(world + d, 1.0);
     let uv = pos.xy / (half * 2.0) + (p1.xy / p1.w - p0.xy / p0.w) * vec2<f32>(0.5, -0.5);
+    let tint = pow(max(b.col_a, vec3<f32>(1e-3)), vec3<f32>(0.5 + 2.0 * th));
+    if (b.recipe == 24u && b.variant == 7u) {
+        // Clear shallow water keeps the detail of the scene copy.
+        let bed = textureSampleLevel(rc_refr, rc_refr_s, uv, 0.0).rgb;
+        return vec4<f32>(c + bed * (1.0 - a) * tint, 1.0);
+    }
     let lod = clamp((o.rough - 0.04) * 3.0, 0.0, 2.0);
     let r = exp2(lod) * (0.5 + lod * 0.35) / half;
     var s = textureSampleLevel(rc_refr, rc_refr_s, uv + vec2<f32>(r.x, r.y * 0.4), lod).rgb;
     s = s + textureSampleLevel(rc_refr, rc_refr_s, uv - vec2<f32>(r.x, r.y * 0.4), lod).rgb;
     s = s + textureSampleLevel(rc_refr, rc_refr_s, uv + vec2<f32>(-r.x * 0.4, r.y), lod).rgb;
     s = s + textureSampleLevel(rc_refr, rc_refr_s, uv + vec2<f32>(r.x * 0.4, -r.y), lod).rgb;
-    let tint = pow(max(b.col_a, vec3<f32>(1e-3)), vec3<f32>(0.5 + 2.0 * th));
     return vec4<f32>(c + s * (0.25 * (1.0 - a)) * tint, 1.0);
 }

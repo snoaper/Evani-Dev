@@ -1,3 +1,9 @@
+// evani-block slot: mountain 110
+// evani-block feature: flat
+// evani-block run: feature = "flat"
+// The flat terrain's scene (feature `flat`, Asset Studio column 80): the open
+// plain from a standing player's eye, in the short grass scene's slot.
+
 //! The flat terrain's live scene (feature `flat`, Asset Studio column 80,
 //! 2026-11-22): the procedural library's flat terrain (`terrain-flat-terrain`)
 //! as the open plain of its reference picture, as a game shows it, from a
@@ -50,16 +56,16 @@ const PREFIX: &str = "procedural.terrain.flat_terrain";
 /// 46 m out, where the coarse patches lifted it back over the land. The
 /// plain's unevenness is now the grass's own tussocks; its worn patches are
 /// bare loam over the carpet.
-const SIZE: f32 = 80.0;
-const HORIZON: f32 = 9000.0;
+const SIZE: f32 = if cfg!(feature = "gflat") { 30.0 } else { 80.0 };
+const HORIZON: f32 = if cfg!(feature = "gflat") { 1800.0 } else { 9000.0 };
 const BUMPS: f32 = 0.0;
 const LUMPS: f32 = 0.0;
-const WORN: f32 = 0.5;
+const WORN: f32 = if cfg!(feature = "gflat") { 0.65 } else { 0.5 };
 /// The short grass (the Turf mix's): fine tiles a side round the stand, out
 /// to this far each way (m), each with its own height grid (0.2 m between
 /// samples); past them coarse patches carry its carpet to the horizon.
 const TILES: usize = 3;
-const NEAR: f32 = 39.0;
+const NEAR: f32 = if cfg!(feature = "gflat") { 14.5 } else { 39.0 };
 /// The distance fog over the plain: three of the fog block's own registered
 /// params, set once at start-up for a 9 km plain under a dome; the rest of
 /// the fog is its folded recipe. Live-tunable under their own names.
@@ -73,7 +79,79 @@ const NEAR: f32 = 39.0;
 /// up the frame; the reference keeps its far ground in sight). At the
 /// recipe's 0.4 aloft the same fog greys the whole sky. The folded recipe
 /// as it is (48 m, for the fog's own staging) hides the plain 50 m out.
-pub const FOG: [(&str, f32); 3] = [("procedural.sky.distance_fog.start", 40.0), ("procedural.sky.distance_fog.visibility", 1600.0), ("procedural.distance_fog.aloft", 0.2)];
+///
+/// The Gothic plain (Evani.commons column 234 round 2, 2026-12-07): the
+/// fog's longest visibility and none of it aloft, so the far ground keeps
+/// its dark slate under a crisp skyline; the pale band over the skyline is
+/// the fog's own deeper layer ([`GOTHIC`]).
+pub const FOG: [(&str, f32); 3] = if cfg!(feature = "gflat") {
+    [("procedural.sky.distance_fog.start", 40.0), ("procedural.sky.distance_fog.visibility", 2000.0), ("procedural.distance_fog.aloft", 0.0)]
+} else {
+    [("procedural.sky.distance_fog.start", 40.0), ("procedural.sky.distance_fog.visibility", 1600.0), ("procedural.distance_fog.aloft", 0.2)]
+};
+/// The Gothic plain's blocks as its reference lays them (column 234 round
+/// 2), each a registered param of the block itself, set once at start-up and
+/// live-tunable under its own name; chosen by pictures and band-by-band
+/// measures against the locked reference (`.evani/tmp/col234`).
+///
+/// The fog: a 15 m layer covering the whole sky, paler along the horizon, so
+/// the sky runs from a pale band on the skyline to slate overhead, and a
+/// thin mist lying on the far ground from 40 m, so the plain lightens with
+/// distance; a fine faint pen line only. The dome: its slate darker
+/// overhead, no heaps (a dark one was cut by the frame's edge). The short
+/// grass: fewer, broader and longer leaves in strong tufts, each clump one
+/// tone, lighter feet (no black blades), a few dry clumps and straw tips,
+/// lighter at a low angle far off, its blades drawn 1.3 of the tier's
+/// distance; no carpet, since the Turf mix's loam is the ground between the
+/// clumps and on to the horizon (the carpet past the blades was the pale
+/// streaked strip under the skyline).
+const GOTHIC: [(&str, f32); 34] = [
+    ("procedural.sky.distance_fog.height", 15.0),
+    ("procedural.distance_fog.sky", 1.0),
+    ("procedural.distance_fog.horizon", -0.2),
+    ("procedural.distance_fog.lie", 0.4),
+    ("procedural.distance_fog.lie_start", 40.0),
+    ("procedural.distance_fog.lie_height", 5.0),
+    ("procedural.distance_fog.ink", 0.16),
+    ("procedural.distance_fog.ink_width", 0.8),
+    ("procedural.distance_fog.hatch", 0.08),
+    ("sky.brightness", 0.037),
+    ("sky.cirrus", 1.0),
+    ("sky.cloud_coverage", 0.0),
+    ("material.grass.distance", 1.3),
+    ("material.grass.ao", 0.3),
+    ("material.grass.lawn.height", 0.34),
+    ("material.grass.lawn.width", 0.026),
+    ("material.grass.lawn.density", 480.0),
+    ("material.grass.lawn.tuft", 1.0),
+    ("material.grass.lawn.clump", 1.0),
+    ("material.grass.lawn.clump_tone", 0.4),
+    ("material.grass.lawn.patch_light", 0.4),
+    ("material.grass.lawn.root_dark", 0.15),
+    ("material.grass.lawn.bare", 0.0),
+    ("material.grass.lawn.dryness", 0.17),
+    ("material.grass.lawn.dry_tips", 0.5),
+    ("material.grass.lawn.sheen", 0.45),
+    ("material.grass.lawn.fade", 0.65),
+    ("render.light.intensity", 2.4),
+    ("render.saturation", 0.7),
+    ("fx.shadows.distance", 30.0),
+    ("look.stylizedpbr.haze_near", 20_000.0),
+    ("look.stylizedpbr.haze_far", 120_000.0),
+    ("render.camera.near", 0.12),
+    ("render.camera.far", 80_000.0),
+];
+/// The Gothic plain's colours (linear): the fog's pale blue-white, the
+/// dome's greyed tint, the grass's lighter foot and its straw, a warm
+/// mid-morning sun from the side and a cool skylight.
+const GOTHIC_COLORS: [(&str, [f32; 3]); 6] = [
+    ("procedural.sky.distance_fog.color", [0.9, 0.94, 1.0]),
+    ("sky.tint", [1.0, 0.95, 0.9]),
+    ("material.grass.lawn.root", [0.11, 0.12, 0.135]),
+    ("material.grass.lawn.dry", [0.55, 0.46, 0.25]),
+    ("render.light.color", [1.0, 0.88, 0.70]),
+    ("render.ambient", [0.6, 0.66, 0.76]),
+];
 /// A 60 degree horizontal view at the reference's 1651x953 as a vertical
 /// field of view.
 const FOV_Y: f32 = 36.87;
@@ -109,16 +187,16 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     let p = |name: &str, v: f32, lo: f32, hi: f32, what: &str| ParamDef::f32(&format!("kit.proc_field.flat_{name}"), v).range(lo, hi).describe(what);
     let view = kit.param_f32(p("view", 0.0, 0.0, 3.0, "0 the reference view (a standing player on the plain), 1 the ground at the player's feet, 2 low along the ground, 3 from the air").step(1.0))?;
     let heading = kit.param_f32(p("heading", 0.0, -180.0, 180.0, "The player's heading (degrees from -z towards +x)"))?;
-    let pitch = kit.param_f32(p("pitch", 9.1, -30.0, 60.0, "How far the player looks down (degrees; 9.1: the horizon 74% up the frame)"))?;
-    let sun_az = kit.param_f32(p("sun_az", -75.0, -180.0, 180.0, "The sun's bearing from the player's heading (degrees; negative: from the left)"))?;
+    let pitch = kit.param_f32(p("pitch", if cfg!(feature = "gflat") { 9.9 } else { 9.1 }, -30.0, 60.0, "How far the player looks down (degrees; 9.1: the horizon 74% up the frame, 9.9: 75.5%)"))?;
+    let sun_az = kit.param_f32(p("sun_az", if cfg!(feature = "gflat") { 72.0 } else { -75.0 }, -180.0, 180.0, "The sun's bearing from the player's heading (degrees; negative: from the left)"))?;
     let sun_el = kit.param_f32(p("sun_el", 32.0, 5.0, 89.0, "The sun's elevation (degrees; mid-morning)"))?;
-    let exposure = kit.param_f32(p("exposure", 0.58, 0.05, 4.0, "The picture's exposure"))?;
+    let exposure = kit.param_f32(p("exposure", if cfg!(feature = "gflat") { 0.9 } else { 0.58 }, 0.05, 4.0, "The picture's exposure"))?;
     let fov = kit.param_f32(p("fov", FOV_Y, 10.0, 90.0, "The reference view's vertical field of view (degrees; 36.87: 60 degrees across at 1651x953)"))?;
     let blades = kit.param_f32(p("blades", 1.0, 0.0, 1.0, "1: the Turf mix's short grass grows on the land; 0: the land alone").step(1.0))?;
     // Its dynamic sky dome block, as a game installs it: the sky alone,
     // started with the dome's folded photoreal recipe.
     let mut pw = mp::ProcWorld::sky_only().map_err(|e| PluginError(format!("flat: the sky dome: {e}")))?;
-    pw.sky = skydome::photoreal();
+    pw.sky = if cfg!(feature = "gflat") { skydome::gothic() } else { skydome::photoreal() };
     {
         let mut reg = kit.world.res_mut::<ParamRegistry>();
         pw.register_params(&mut reg).map_err(|e| PluginError(format!("flat: the sky dome: {e}")))?;
@@ -177,6 +255,9 @@ pub fn draw(world: &mut World) {
         drop(reg);
         // Its blocks: the land is this scene's own drawing, so the asset is
         // assembled with its land as its own module's.
+        if cfg!(feature = "gflat") && let Some(mut scene) = world.try_res_mut::<ProcScene>() {
+            scene.style = skydome::GOTHIC.to_string();
+        }
         let style = world.try_res::<ProcScene>().map(|s| s.style.clone()).unwrap_or_default();
         let a = match (world.try_res::<Registry>(), world.try_res::<ParamRegistry>()) {
             (Some(r), Some(reg)) => Some(linked::assemble(&r, &reg, ASSET, Output::Module, &style, &Options { max_instances: 0, ..Options::default() })),
@@ -197,6 +278,16 @@ pub fn draw(world: &mut World) {
                 // The fog's reach over the plain (its own params).
                 for (n, v) in FOG {
                     set(&mut reg, n, ParamValue::F32(v));
+                }
+                if cfg!(feature = "gflat") {
+                    for (n, v) in GOTHIC {
+                        set(&mut reg, n, ParamValue::F32(v));
+                    }
+                    for (n, c) in GOTHIC_COLORS {
+                        set(&mut reg, n, ParamValue::Color(c));
+                    }
+                    set(&mut reg, "sky.cloud_volume", ParamValue::Bool(true));
+                    set(&mut reg, "material.grass.ground", ParamValue::Bool(false));
                 }
                 g.covered = a.covers.iter().any(|c| c.block == "vegetation-short-grass");
             }
@@ -246,6 +337,13 @@ pub fn draw(world: &mut World) {
         set(&mut reg, "look.stylizedpbr.rim", ParamValue::F32(0.0));
         set(&mut reg, "render.ibl.strength", ParamValue::F32(0.5));
         set(&mut reg, "render.exposure", ParamValue::F32(exposure));
+        if cfg!(feature = "gflat") {
+            // A warm side sun over a cool skylight: the lit leaves and the
+            // loam turn a little warm, the shade stays slate.
+            for (n, c) in GOTHIC_COLORS.iter().filter(|(n, _)| n.starts_with("render.")) {
+                set(&mut reg, n, ParamValue::Color(*c));
+            }
+        }
         // The sky is the dome block's (its sun follows the light); the haze
         // is the fog block's: none of the look's own studio haze.
         set(&mut reg, "sky.follow_light", ParamValue::Bool(true));
@@ -255,6 +353,13 @@ pub fn draw(world: &mut World) {
         set(&mut reg, "render.camera.near", ParamValue::F32(0.12));
         set(&mut reg, "render.camera.far", ParamValue::F32(80_000.0));
         set(&mut reg, "fx.shadows.distance", ParamValue::F32(if view == 3.0 { 400.0 } else { 120.0 }));
+        if cfg!(feature = "gflat") {
+            // (The light's own numbers of the Gothic set: its sun, its
+            // saturation, no look haze, near shadows for the tufts.)
+            for (n, v) in GOTHIC.iter().filter(|(n, _)| n.starts_with("render.") || n.starts_with("look.") || (n.starts_with("fx.") && view != 3.0)) {
+                set(&mut reg, n, ParamValue::F32(*v));
+            }
+        }
         drop(reg);
         g.lit_for = lit;
     }
@@ -279,7 +384,10 @@ pub fn draw(world: &mut World) {
         let key = [v.f("size"), v.f("bumps"), v.f("lumps"), v.f("worn"), v.f("edge"), v.f("horizon"), seed as f32, if g.covered { blades } else { 0.0 }];
         if key != g.grass_for {
             if let Some(gr) = world.try_res::<Grass>() {
-                let l = Flat::new(&v, seed as u32);
+                // (The land as the scene's art style draws it: the Gothic
+                // plain's worn ground is winding paths the grass leaves bare.)
+                let style = world.try_res::<ProcScene>().map(|s| s.style.clone()).unwrap_or_default();
+                let l = Flat::styled(&v, seed as u32, &style);
                 g.eye = [0.0, l.ground(0.0, 0.0) + 1.7, 0.0];
                 gr.clear_patches();
                 // The Turf mix's short grass over the whole land.

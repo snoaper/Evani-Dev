@@ -58,9 +58,12 @@ pub const FOAM_REACH: f32 = 12.0;
 pub const FOAM_FRESH: f32 = 0.0;
 /// The lace's width (the block's `lace`, 0 to 2): thin.
 pub const FOAM_LACE: f32 = 0.6;
-/// The foam sheet's water (linear): the bed's own sand, so its sheet
-/// vanishes into the bed (the sea wets both alike under the water).
-pub const FOAM_WATER: [f32; 3] = BED;
+/// The foam sheet's water (linear): the bed's own sand at about two fifths
+/// (the sheet is smooth and mirrors the sky, which a matte bed does not; in
+/// the bed's full tone it stood out of the bed as a pale band with a
+/// ruler-straight front), so its sheet vanishes into the bed under the
+/// water (the sea wets both alike).
+pub const FOAM_WATER: [f32; 3] = [0.15, 0.126, 0.092];
 /// The distance fog over the open sea: five of the fog block's own params
 /// (the rest is its folded recipe), each inside the block's own range (a
 /// visibility of at most 2 km, starting at most 200 m out: round 1 asked

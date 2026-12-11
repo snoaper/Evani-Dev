@@ -69,14 +69,17 @@ pub fn register(_r: &mut Registry) {
         m
     }
 
-    basic!(_r, "roads-dirt-roads", "roads", "dirt-roads", "Dirt roads", "ground",
-        [P::num("width", 3.5, 1.0, 12.0).unit("m").describe("Road width (m)"), LENGTH, CURVE, P::color("color", [0.17, 0.11, 0.06]).describe("Earth colour")],
-        |v: &Values, _s: u32| {
-            let w = v.f("width") * 0.5;
-            // A crowned track with two wheel ruts.
-            let prof = [[-w - 0.3, 0.0], [w + 0.3, 0.0], [w, 0.06], [w * 0.6, 0.09], [w * 0.45, 0.04], [w * 0.3, 0.1], [-w * 0.3, 0.1], [-w * 0.45, 0.04], [-w * 0.6, 0.09], [-w, 0.06]];
-            Output::Mesh(b::sweep(&line(v), &prof, true))
-        });
+    // The dirt roads: Gothic Hand-Drawn since Evani.commons column 209,
+    // their own file, crate::dirt_road_gothic (packed, rutted earth with a
+    // hump, tread-printed ruts and puddled hollows, in the dirt road block's
+    // paint, the small stones block's chips pressed in). The plain swept
+    // road is its `photoreal` 1.
+    #[cfg(feature = "roads-dirt-roads")]
+    _r.add(Box::new(evani_procedural::FnAsset {
+        info: evani_procedural::AssetInfo::cpu("roads", "dirt-roads", "Dirt roads"),
+        params: &crate::dirt_road_gothic::PARAMS,
+        make: crate::dirt_road_gothic::generate,
+    }));
 
     basic!(_r, "roads-gravel-roads", "roads", "gravel-roads", "Gravel roads", "stone",
         [P::num("width", 3.5, 1.0, 12.0).unit("m").describe("Road width (m)"), LENGTH, P::num("stones", 500.0, 20.0, 3000.0).step(10.0).describe("Loose stones on top"), P::color("color", [0.55, 0.52, 0.47]).describe("Gravel colour")],
@@ -95,17 +98,16 @@ pub fn register(_r: &mut Registry) {
             Output::Parts(vec![Part::new(bed, [0.16, 0.14, 0.12]), Part::new(stones, v.color("color"))])
         });
 
-    basic!(_r, "roads-cobblestone-roads", "roads", "cobblestone-roads", "Cobblestone roads", "stone",
-        [WIDTH, P::num("length", 8.0, 2.0, 40.0).unit("m").describe("Length (m)"), P::num("cobble", 0.2, 0.08, 0.5).unit("m").describe("Cobble size (m)"), P::color("color", [0.38, 0.36, 0.34]).describe("Stone colour")],
-        |v: &Values, s: u32| {
-            let (w, c) = (v.f("width"), v.f("cobble"));
-            let path = b::s_path(v.f("length"), 1.2, 0.0, 40);
-            let bed = strip(&path, -w * 0.5, w, 0.0, 0.05);
-            let cobbles = units(&path, w - 0.05, [c, c * 0.5, c * 0.85], c * 0.12, c * 0.22, s);
-            let mut lift = cobbles;
-            geo::transform(&mut lift, [1.0; 3], [0.0, 0.02, 0.0]);
-            Output::Parts(vec![Part::new(bed, [0.16, 0.15, 0.14]), Part::new(lift, v.color("color"))])
-        });
+    // The cobblestone roads: Gothic Hand-Drawn since Evani.commons column
+    // 157, their own file, crate::cobble_road_gothic (a broad field of worn
+    // setts in courses, in the cobblestone block's paint, the packed dirt
+    // block's grit in the joints). The plain road is its `photoreal` 1.
+    #[cfg(feature = "roads-cobblestone-roads")]
+    _r.add(Box::new(evani_procedural::FnAsset {
+        info: evani_procedural::AssetInfo::cpu("roads", "cobblestone-roads", "Cobblestone roads").material("stone"),
+        params: &crate::cobble_road_gothic::PARAMS,
+        make: crate::cobble_road_gothic::generate,
+    }));
 
     basic!(_r, "roads-brick-roads", "roads", "brick-roads", "Brick roads", "stone",
         [WIDTH, P::num("length", 8.0, 2.0, 40.0).unit("m").describe("Length (m)"), CURVE, P::color("color", [0.45, 0.17, 0.1]).describe("Brick colour")],
@@ -119,7 +121,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "roads-asphalt-roads", "roads", "asphalt-roads", "Asphalt roads", "stone",
         [WIDTH, LENGTH, CURVE, P::color("color", ASPHALT).describe("Asphalt colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let w = v.f("width");
             let path = line(v);
             let road = strip(&path, -w * 0.5, w, 0.0, 0.06);
@@ -171,7 +175,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "roads-railway-tracks", "roads", "railway-tracks", "Railway tracks", "stone",
         [LENGTH, CURVE, P::num("spacing", 0.65, 0.4, 1.5).unit("m").describe("Sleeper spacing (m)"), P::color("color", [0.25, 0.17, 0.11]).describe("Sleeper colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let path = line(v);
             let ballast = b::sweep(&path, &[[-1.8, 0.0], [1.8, 0.0], [1.3, 0.3], [-1.3, 0.3]], true);
             let total = b::path_len(&path);
@@ -190,54 +196,45 @@ pub fn register(_r: &mut Registry) {
             Output::Parts(vec![Part::new(ballast, [0.33, 0.31, 0.29]).material("stone"), Part::new(sleepers, v.color("color")).material("ground"), Part::new(rails, [0.3, 0.29, 0.28]).material("metal")])
         });
 
-    basic!(_r, "roads-tram-tracks", "roads", "tram-tracks", "Tram tracks", "stone",
-        [LENGTH, CURVE, P::num("width", 5.0, 3.0, 12.0).unit("m").describe("Street width (m)"), P::color("color", [0.3, 0.29, 0.28]).describe("Street colour")],
-        |v: &Values, _s: u32| {
-            let w = v.f("width");
-            let path = line(v);
-            let street = strip(&path, -w * 0.5, w, 0.0, 0.1);
-            let (mut rails, mut grooves) = (geo::Mesh::default(), geo::Mesh::default());
-            for c in [-0.72f32, 0.72] {
-                geo::merge(&mut rails, &strip(&path, c - 0.04, 0.05, 0.05, 0.106));
-                geo::merge(&mut grooves, &strip(&path, c + 0.01, 0.03, 0.05, 0.104));
-            }
-            Output::Parts(vec![Part::new(street, v.color("color")), Part::new(rails, [0.42, 0.41, 0.4]).material("metal"), Part::new(grooves, [0.03, 0.03, 0.03])])
-        });
+    // The tram tracks: Gothic Hand-Drawn since Evani.commons column 153,
+    // their own file, crate::tram_tracks_gothic (four grooved rails in the
+    // steel rail block's paint, sealed in the cracked asphalt block's, swept
+    // along a street that runs straight and then bends; the street itself is
+    // its linked blocks). The plain street is its `photoreal` 1.
+    #[cfg(feature = "roads-tram-tracks")]
+    _r.add(Box::new(evani_procedural::FnAsset {
+        info: evani_procedural::AssetInfo::cpu("roads", "tram-tracks", "Tram tracks").material("stone"),
+        params: &crate::tram_tracks_gothic::PARAMS,
+        make: crate::tram_tracks_gothic::generate,
+    }));
 
-    basic!(_r, "roads-road-kerbs", "roads", "road-kerbs", "Road kerbs", "stone",
-        [LENGTH, P::num("height", 0.15, 0.05, 0.4).unit("m").describe("Kerb height above the road (m)"), CURVE, P::color("color", KERB).describe("Kerb colour")],
-        |v: &Values, _s: u32| {
-            let h = v.f("height");
-            let path = line(v);
-            let total = b::path_len(&path);
-            let n = (total / 1.0).round().max(1.0) as usize;
-            let mut kerb = geo::Mesh::default();
-            // One-metre kerb stones, the road side chamfered.
-            for i in 0..n {
-                let (a, c) = ((i as f32 + 0.006) / n as f32, (i as f32 + 0.994) / n as f32);
-                let sub: Vec<[f32; 3]> = (0..=4).map(|k| b::along(&path, a + (c - a) * k as f32 / 4.0).0).collect();
-                geo::merge(&mut kerb, &b::sweep(&sub, &[[-0.15, 0.0], [0.0, 0.0], [0.0, 0.06 + h], [-0.12, 0.06 + h], [-0.15, 0.03 + h]], true));
-            }
-            let road = strip(&path, -1.6, 1.45, 0.0, 0.06);
-            let walk = strip(&path, 0.0, 1.4, 0.0, 0.05 + h);
-            Output::Parts(vec![Part::new(kerb, v.color("color")), Part::new(road, ASPHALT), Part::new(walk, [0.42, 0.4, 0.37])])
-        });
+    // The road kerbs: Gothic Hand-Drawn since Evani.commons column 181,
+    // their own file, crate::kerb_gothic (a paved road bend between a tall
+    // traceried kerb and a low one, and the kit's loose pieces, as an
+    // ink-and-wash drawing). The plain chamfered kerb is its `photoreal` 1.
+    #[cfg(feature = "roads-road-kerbs")]
+    _r.add(Box::new(evani_procedural::FnAsset {
+        info: evani_procedural::AssetInfo::cpu("roads", "road-kerbs", "Road kerbs").material("stone"),
+        params: &crate::kerb_gothic::PARAMS,
+        make: crate::kerb_gothic::generate,
+    }));
 
-    basic!(_r, "roads-pavements", "roads", "pavements", "Pavements", "stone",
-        [P::num("width", 2.4, 1.0, 8.0).unit("m").describe("Pavement width (m)"), P::num("length", 8.0, 2.0, 40.0).unit("m").describe("Length (m)"), P::num("slab", 0.6, 0.2, 1.2).unit("m").describe("Paving slab size (m)"), P::color("color", [0.5, 0.48, 0.45]).describe("Slab colour")],
-        |v: &Values, s: u32| {
-            let (w, k) = (v.f("width"), v.f("slab"));
-            let path = b::s_path(v.f("length"), 1.0, 0.0, 40);
-            let bed = strip(&path, -w * 0.5, w, 0.0, 0.08);
-            let mut slabs = units(&path, w, [k, 0.04, k], 0.008, 0.0, s);
-            geo::transform(&mut slabs, [1.0; 3], [0.0, 0.06, 0.0]);
-            let kerb = strip(&path, w * 0.5, 0.15, 0.0, 0.13);
-            Output::Parts(vec![Part::new(bed, [0.2, 0.2, 0.19]), Part::new(slabs, v.color("color")), Part::new(kerb, KERB)])
-        });
+    // The pavements: Gothic Hand-Drawn since Evani.commons column 158, their
+    // own file, crate::pavement_gothic (a broad stretch of square paving
+    // slabs in the flagstone block's paint, the kerb block's low kerb along
+    // one side). The plain pavement is its `photoreal` 1.
+    #[cfg(feature = "roads-pavements")]
+    _r.add(Box::new(evani_procedural::FnAsset {
+        info: evani_procedural::AssetInfo::cpu("roads", "pavements", "Pavements").material("stone"),
+        params: &crate::pavement_gothic::PARAMS,
+        make: crate::pavement_gothic::generate,
+    }));
 
     basic!(_r, "roads-road-intersections", "roads", "road-intersections", "Road intersections", "stone",
         [P::num("arm", 8.0, 3.0, 30.0).unit("m").describe("Arm length from the centre (m)"), WIDTH, P::num("stripes", 6.0, 0.0, 12.0).step(1.0).describe("Zebra stripes on each arm"), P::color("color", ASPHALT).describe("Asphalt colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (a, h) = (v.f("arm"), v.f("width") * 0.5);
             let plan = [[-a, -h], [-h, -h], [-h, -a], [h, -a], [h, -h], [a, -h], [a, h], [h, h], [h, a], [-h, a], [-h, h], [-a, h]];
             let road = b::prism(&plan, 0.0, 0.06);
@@ -264,7 +261,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "roads-roundabouts", "roads", "roundabouts", "Roundabouts", "stone",
         [P::num("radius", 9.0, 4.0, 30.0).unit("m").describe("Outer radius (m)"), P::num("arms", 4.0, 3.0, 6.0).step(1.0).describe("Roads joining"), P::num("lane", 4.5, 3.0, 9.0).unit("m").describe("Ring road width (m)"), P::color("color", ASPHALT).describe("Asphalt colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (r, lane) = (v.f("radius"), v.f("lane").min(v.f("radius") - 1.0));
             let ri = r - lane;
             let mut road = b::revolve(&[[ri, 0.0], [r, 0.0], [r, 0.06], [ri, 0.06], [ri, 0.0]], 72);
@@ -286,36 +285,16 @@ pub fn register(_r: &mut Registry) {
             Output::Parts(vec![Part::new(road, v.color("color")), Part::new(kerb, KERB), Part::new(island, [0.07, 0.13, 0.04]).material("ground"), Part::new(paint, PAINT)])
         });
 
-    basic!(_r, "roads-bridges", "roads", "bridges", "Bridges", "stone",
-        [P::num("span", 14.0, 4.0, 60.0).unit("m").describe("Arch span (m)"), P::num("height", 4.0, 1.5, 20.0).unit("m").describe("Deck height (m)"), P::num("width", 4.0, 1.5, 12.0).unit("m").describe("Deck width (m)"), P::color("color", [0.46, 0.43, 0.38]).describe("Stone colour")],
-        |v: &Values, _s: u32| {
-            let (span, h, w) = (v.f("span"), v.f("height"), v.f("width"));
-            let rise = h - 0.6;
-            // The arch: a ring segment swept from bank to bank.
-            let arc: Vec<[f32; 3]> = (0..=32).map(|i| {
-                let t = i as f32 / 32.0;
-                let x = (t - 0.5) * span;
-                [x, rise * (1.0 - (2.0 * t - 1.0).powi(2)), 0.0]
-            }).collect();
-            let mut m = b::sweep(&arc, &b::rect(w, 0.5), true);
-            // Deck, parapets, abutments and the columns between arch and deck.
-            let len = span + 4.0;
-            geo::merge(&mut m, &sh::block([len, 0.5, w], [0.0, h - 0.5, 0.0]));
-            for z in [-w * 0.5 + 0.15, w * 0.5 - 0.15] {
-                geo::merge(&mut m, &sh::block([len, 0.8, 0.3], [0.0, h, z]));
-            }
-            for x in [-span * 0.5 - 1.0, span * 0.5 + 1.0] {
-                geo::merge(&mut m, &sh::block([2.0, h - 0.5, w], [x, 0.0, 0.0]));
-            }
-            for i in 1..8 {
-                let x = (i as f32 / 8.0 - 0.5) * span;
-                let y = rise * (1.0 - (2.0 * x / span).powi(2));
-                if h - 0.5 - y > 0.2 {
-                    geo::merge(&mut m, &sh::block([0.4, h - 0.5 - y, w * 0.9], [x, y, 0.0]));
-                }
-            }
-            Output::Mesh(m)
-        });
+    // The bridges: Gothic Hand-Drawn since Evani.commons column 200, their
+    // own file, crate::bridge_gothic (a stone road bridge of pointed arches
+    // between two pinnacled towers, as an ink-and-wash drawing). The plain
+    // arch bridge is its `photoreal` 1.
+    #[cfg(feature = "roads-bridges")]
+    _r.add(Box::new(evani_procedural::FnAsset {
+        info: evani_procedural::AssetInfo::cpu("roads", "bridges", "Bridges").material("stone"),
+        params: &crate::bridge_gothic::PARAMS,
+        make: crate::bridge_gothic::generate,
+    }));
 
     basic!(_r, "roads-tunnels", "roads", "tunnels", "Tunnels", "stone",
         [P::num("width", 7.0, 3.0, 16.0).unit("m").describe("Opening width (m)"), P::num("length", 10.0, 4.0, 40.0).unit("m").describe("Tunnel length shown (m)"), P::num("hill", 6.0, 3.0, 20.0).unit("m").describe("Hill height over the road (m)"), P::color("color", [0.45, 0.43, 0.4]).describe("Portal stone colour")],

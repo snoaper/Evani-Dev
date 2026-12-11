@@ -1,12 +1,21 @@
+// evani-block slot: office 40
+// evani-block feature: gapart
+// evani-block run: all(feature = "gapart", not(any(feature = "shopgothic", feature = "gbalcony")))
+// The Gothic apartment building's scene (feature `gapart`, Evani.commons
+// column 170, Gothic Hand-Drawn): in the office building's slot, as the
+// townhouses', its own camera, light, ink and placement.
+
 //! The Gothic apartment building's live scene (feature `gapart`,
 //! Evani.commons column 170, Gothic Hand-Drawn, 2026-12-01): the procedural
 //! library's apartment building (`buildings-apartment-buildings`,
 //! crate::apartment_gothic: a Gothic Revival mansion block drawn in ink and
 //! wash) on a plain grey studio set under its reference picture's camera and
-//! light (a studio still: the whole building in frame, three-quarter from
-//! its front left and a little above through a long lens, a soft key from
-//! the front, one cold neutral grey behind and under it), with the engine's
-//! ink outline on every edge. In the office building's slot (its modules,
+//! light (a studio still: the whole building in frame with floor round its
+//! foot, three-quarter from its front left and a little above through a
+//! long lens, a key from the front right that lights the fronts, leaves the
+//! left end in half shade and lays a soft shadow on the floor to its left,
+//! one cold neutral grey behind and under it), with the engine's ink
+//! outline on every edge. In the office building's slot (its modules,
 //! its floor pass); set up as the Gothic shop's scene (column 160).
 //!
 //! `kit.proc_field.gapart_view`: 0 the reference's view, 1 the entrance bay
@@ -54,23 +63,23 @@ pub struct GApart {
 
 /// The floor's colour by default (drawn at twice it) and the backdrop
 /// behind its far edge: the reference's one cold neutral grey.
-const FLOOR: [f32; 3] = [0.19, 0.187, 0.215];
-const BACKDROP: [f32; 3] = [0.46, 0.452, 0.52];
+const FLOOR: [f32; 3] = [0.14, 0.148, 0.18];
+const BACKDROP: [f32; 3] = [0.394, 0.394, 0.436];
 /// The reference view: heading (degrees from +z towards +x), elevation
 /// (degrees), distance (m), vertical field of view (degrees: a long lens)
 /// and the point the camera looks at (m).
 const YAW: f32 = -34.0;
-const EL: f32 = 10.0;
-const DIST: f32 = 86.0;
+const EL: f32 = 8.0;
+const DIST: f32 = 89.0;
 const FOV: f32 = 15.5;
-const AIM: [f32; 3] = [-0.4, 8.45, -1.0];
+const AIM: [f32; 3] = [-1.7, 7.4, -1.9];
 /// The key light's heading off the camera's (degrees; negative: from the
 /// left) and elevation, its size (degrees) and strength, and the fill.
-const SUN: f32 = 20.0;
-const SUN_EL: f32 = 55.0;
+const SUN: f32 = 68.0;
+const SUN_EL: f32 = 45.0;
 const SOFT: f32 = 8.0;
-const LIGHT: f32 = 1.5;
-const FILL: f32 = 1.6;
+const LIGHT: f32 = 2.4;
+const FILL: f32 = 1.0;
 /// How cool the fill is (0: neutral).
 const COOL: f32 = 0.2;
 const EXPOSURE: f32 = 0.6;
@@ -78,8 +87,8 @@ const WRAP: f32 = 0.35;
 /// The room's own light on the building (the image-based fill), how dark its
 /// shadows are and how dark its corners.
 const ROOM: f32 = 0.8;
-const SHADE: f32 = 0.3;
-const OCCLUDE: f32 = 0.45;
+const SHADE: f32 = 0.85;
+const OCCLUDE: f32 = 0.8;
 /// The ink outline: how dark, how wide (px) and how readily a crease is
 /// drawn.
 const INK: f32 = 0.9;
@@ -339,9 +348,9 @@ pub fn draw(world: &mut World) {
     ] = k;
     let cam = match view as u32 {
         // The entrance bay: the steps, the portal, the balcony and the great window.
-        1 => orbit(yaw + 16.0, 8.0, 46.0, [-1.0, 7.4, 4.0], 20.0),
+        1 => orbit(yaw + 16.0, 8.0, 46.0, [-1.0, 7.0, 4.0], 20.0),
         // The left end and the left range's balconies, pent and dormer.
-        2 => orbit(yaw - 10.0, 9.0, 44.0, [-10.5, 7.0, 1.0], 20.0),
+        2 => orbit(yaw - 8.0, 9.0, 48.0, [-12.5, 7.4, 1.0], 20.0),
         // The arcade and the right wing's balconies.
         3 => orbit(yaw + 30.0, 9.0, 44.0, [7.2, 6.6, 3.0], 20.0),
         _ => orbit(yaw, el, dist, aim, fov),

@@ -580,11 +580,14 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
     // Wheat: the heavy ear nods over (more when wet).
     var ear = kd.ear.x;
     var earw_m = kd.ear.y;
+    // (A kind with no wheat ear but an ear width carries its seed heads as
+    // loose panicles that width across: longer and nodding further over.)
+    let panicle = head && kd.ear.x <= 0.0 && kd.ear.y > 0.0;
     if (head) {
-        ear = 0.17;
-        earw_m = bw * 2.6;
+        ear = select(0.17, 0.14, panicle);
+        earw_m = select(bw * 2.6, kd.ear.y, panicle);
     }
-    let nod = (0.45 + 0.8 * rnd(&s)) * (1.0 + wet * 1.2) * (1.0 - 0.7 * ta);
+    let nod = (0.45 + 0.8 * rnd(&s)) * (1.0 + wet * 1.2) * (1.0 - 0.7 * ta) * select(1.0, 1.3, panicle);
     if (ear > 0.0) {
         p3 += (b3 * 0.55 - up * 0.8) * len * ear * 0.6 * nod;
         p2 += (b3 * 0.3 - up * 0.2) * len * ear * 0.3 * nod;
@@ -612,7 +615,9 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
     agec = mix(vec3<f32>(1.0), agec, clamp(vr * 1.2, 0.0, 1.0));
     var tipc = mix(kd.tip.rgb * agec, kd.dry.rgb, dry) * br * vec3<f32>(1.0 + hue * 0.7, 1.0, 1.0 - hue * 0.9) * (1.0 + 0.1 * ta);
     if (head) {
-        tipc = mix(tipc, kd.dry.rgb * br, 0.65);
+        // (A panicle's stalk stays green; only the panicle itself is
+        // straw-green, drawn in the fragment shader.)
+        tipc = mix(tipc, kd.dry.rgb * br, select(0.65, 0.12, panicle));
     }
     var rootc = mix(kd.root.rgb * mix(vec3<f32>(1.0), agec, 0.5), kd.dry.rgb * 0.45, dry * 0.4) * br * (1.0 - 0.1 * ta);
     var dead = false;
@@ -650,6 +655,13 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
         let ct = 1.0 + 0.9 * kd.tone.w * clumpy(xz);
         tipc = toned(tipc, tv, kd.tone) * ct;
         rootc = toned(rootc, tv, kd.tone) * ct;
+    }
+    // Broad swathes lighter and darker across the wind (the kind's
+    // `swathe`).
+    if (kd.swath.x > 0.0) {
+        let sf = swathe_k(kd, xz, sim.wind.xy);
+        tipc *= sf;
+        rootc *= mix(1.0, sf, 0.7);
     }
     // Some blades have dried, bleached tips (the kind's `dry_tips`).
     let dry_tip = (rnd(&s) < kd.tip.w * mix(0.45, 0.3, fine) * calm * kd.leaf.y) && !leaf;

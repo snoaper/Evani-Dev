@@ -115,7 +115,8 @@ macro_rules! glow_read {
 /// Feature `sky-horizon`: the edits (made after [`HORIZON_EDITS`]) that give
 /// the clear sky its glow record ([`crate::layout::SKY_GLOW`]: a second,
 /// broad lobe of the aerosol glow, and a zenith deepening that grows on the
-/// side away from the sun) and its low band ([`crate::layout::SKY_LOW`]: a
+/// side away from the sun, levelling off at the record's floor when it has
+/// one) and its low band ([`crate::layout::SKY_LOW`]: a
 /// colour multiplier on the lowest sky). With the records at their defaults
 /// every value is the one the sky part gives without them.
 #[cfg(feature = "sky-horizon")]
@@ -133,7 +134,10 @@ pub const GLOW_EDITS: [(&str, &str); 2] = [
     ),
     (
         "tn.xyz * (1.0 - tn.w * yy * yy)",
-        "tn.xyz * max(1.0 - (tn.w + gl.x * (0.5 - 0.5 * cos_t)) * yy * yy, 0.0) * (1.0 + (lw.xyz - 1.0) * exp(-yy * yy / (lw.w * lw.w)))",
+        // Column 179 round 2: with the glow record's floor (gl.w; 0: off,
+        // the first branch, as before) the deepening levels off towards that
+        // share of the light instead of running on to black overhead.
+        "tn.xyz * (gl.w + (1.0 - gl.w) * select(max(1.0 - (tn.w + gl.x * (0.5 - 0.5 * cos_t)) * yy * yy, 0.0), exp((tn.w + gl.x * (0.5 - 0.5 * cos_t)) * yy * yy / (gl.w - 1.0)), gl.w > 0.0)) * (1.0 + (lw.xyz - 1.0) * exp(-yy * yy / (lw.w * lw.w)))",
     ),
 ];
 

@@ -49,6 +49,10 @@ mod commons_ids;
 mod commons_keep;
 mod commons_load;
 mod commons_outcome;
+mod commons_fly;
+mod commons_fly_live;
+mod commons_fly_round;
+mod commons_recorded;
 mod commons_own;
 mod commons_pack;
 mod commons_recipe;
@@ -869,10 +873,28 @@ fn workspace_root() -> PathBuf {
     }
 }
 
-/// The checkout this program was compiled in.
+/// The checkout this program was compiled in: the one `cargo run` (or the
+/// `cargo xtask` launcher) names at run time when it is an xtask folder of a
+/// checkout, else the one recorded at compile time. Cargo keeps a build
+/// script's output when a build folder is copied to another checkout, so the
+/// recorded folder can be the old one (2026-12-08: a worktree whose `target/`
+/// was seeded from an older worktree built that worktree's kit for every
+/// `commons fly`, and the pages never showed the new code).
 fn compiled_root() -> PathBuf {
     let here = PathBuf::from(env!("EVANI_COMPILED_DIR"));
-    here.ancestors().nth(2).map_or(here.clone(), Path::to_path_buf)
+    let built = here.ancestors().nth(2).map_or(here.clone(), Path::to_path_buf);
+    running_checkout(std::env::var_os("CARGO_MANIFEST_DIR").as_deref()).unwrap_or(built)
+}
+
+/// The checkout above `manifest` (the run-time `CARGO_MANIFEST_DIR`) when it
+/// is `<checkout>/tools/xtask` with both Cargo.toml files in place.
+fn running_checkout(manifest: Option<&std::ffi::OsStr>) -> Option<PathBuf> {
+    let m = PathBuf::from(manifest.filter(|m| !m.is_empty())?);
+    if !m.ends_with(Path::new("tools").join("xtask")) || !m.join("Cargo.toml").is_file() {
+        return None;
+    }
+    let root = m.ancestors().nth(2)?.to_path_buf();
+    root.join("Cargo.toml").is_file().then_some(root)
 }
 
 /// The engine when it was named (`EVANI_ENGINE_ROOT`) or found from an engine
@@ -2187,6 +2209,20 @@ fn main() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The checkout named at run time wins over a stale compile-time one; a
+    /// folder that isn't a checkout's `tools/xtask` names none.
+    #[test]
+    fn the_running_checkout_comes_from_the_run_time_manifest_folder() {
+        let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = here.ancestors().nth(2).unwrap();
+        assert_eq!(running_checkout(Some(here.as_os_str())).as_deref(), Some(root));
+        assert_eq!(compiled_root(), root, "cargo test names this checkout");
+        assert_eq!(running_checkout(Some(root.as_os_str())), None);
+        assert_eq!(running_checkout(Some(root.join("tools").join("evani-cargo-xtask").as_os_str())), None);
+        assert_eq!(running_checkout(Some(std::ffi::OsStr::new(""))), None);
+        assert_eq!(running_checkout(None), None);
+    }
 
     /// A copy of `apps/<game>` in its own Cargo workspace at `dest` (outside
     /// the engine folder): the engine's `[workspace.package]`,

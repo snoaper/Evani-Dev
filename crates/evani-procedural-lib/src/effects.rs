@@ -10,6 +10,9 @@
 
 use evani_procedural::Registry;
 
+#[cfg(feature = "effects-water-splashes")]
+mod splash_gothic;
+
 #[allow(unused_imports, dead_code)]
 pub fn register(_r: &mut Registry) {
     use evani_procedural::{Output, ParamSpec as P, Part, Values, geo, noise, shapes as sh};
@@ -214,9 +217,17 @@ pub fn register(_r: &mut Registry) {
             Output::Parts(vec![Part::new(wall, v.color("color")), Part::new(chips, [0.4, 0.38, 0.36])])
         });
 
-    basic!(_r, "effects-water-splashes", "effects", "water-splashes", "Water splashes", "glass",
-        [P::num("size", 0.6, 0.1, 5.0).unit("m").describe("Splash radius (m)"), P::num("droplets", 24.0, 4.0, 120.0).step(1.0).describe("Droplets"), P::color("color", [0.6, 0.75, 0.82]).describe("Water colour")],
-        |v: &Values, s: u32| {
+    #[cfg(feature = "effects-water-splashes")]
+    const SPLASH_PARAMS: &[P] = &[
+        P::num("size", 0.6, 0.1, 5.0).unit("m").describe("Splash radius (m)"),
+        P::num("droplets", 24.0, 4.0, 120.0).step(1.0).describe("Droplets"),
+        P::color("color", [0.6, 0.75, 0.82]).describe("Water colour"),
+    ];
+    #[cfg(feature = "effects-water-splashes")]
+    _r.add(Box::new(splash_gothic::Styled(evani_procedural::FnAsset {
+        info: evani_procedural::AssetInfo::cpu("effects", "water-splashes", "Water splashes").material("glass"),
+        params: SPLASH_PARAMS,
+        make: |v: &Values, s: u32| {
             let (k, n) = (v.f("size"), v.f("droplets") as u32);
             // A crown: an open lathed rim rising round the impact, droplets off its edge.
             let prof: Vec<[f32; 2]> = (0..=6).map(|j| { let t = j as f32 / 6.0; [k * (0.35 + 0.3 * t), k * 0.5 * t.powf(0.7)] }).collect();
@@ -231,7 +242,8 @@ pub fn register(_r: &mut Registry) {
                 geo::merge(&mut drops, &sh::blob([k * 0.03; 3], [a.cos() * d, y, a.sin() * d], 0.0, s, 1));
             }
             Output::Parts(vec![Part::new(pool, [0.08, 0.2, 0.26]).alpha(0.8), Part::new(crown, v.color("color")).alpha(0.7), Part::new(drops, v.color("color")).alpha(0.85)])
-        });
+        },
+    })));
 
     basic!(_r, "effects-bubbles", "effects", "bubbles", "Bubbles", "glass",
         [P::num("count", 30.0, 3.0, 200.0).step(1.0).describe("Bubbles"), P::num("height", 1.5, 0.2, 10.0).unit("m").describe("How high they rise (m)"), P::color("color", [0.8, 0.9, 0.95]).describe("Bubble colour")],

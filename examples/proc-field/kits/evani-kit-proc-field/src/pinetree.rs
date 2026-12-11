@@ -1,3 +1,10 @@
+// evani-block slot: oaktree 10
+// evani-block feature: pinetree
+// evani-block run: all(feature = "pinetree", not(any(feature = "fogstage", feature = "forest")))
+// evani-block draw: all(feature = "pinetree", not(feature = "forest"))
+// The pine trees scene (feature `pinetree`, Evani.commons column 98), in the
+// oak trees scene's slot (it turns on `oaktree`).
+
 //! The pine trees scene (feature `pinetree`, Evani.commons column 98,
 //! 2026-11-25): the procedural library's photoreal pines, the reference's
 //! group of three (the asset's default `grove`), built from their blocks (the

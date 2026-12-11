@@ -1,3 +1,10 @@
+// evani-block slot: pebbles 230
+// evani-block feature: concretesmoothg
+// evani-block run: feature = "concretesmoothg"
+// The Gothic smooth concrete's scene (feature `concretesmoothg`,
+// Evani.commons column 190, Gothic Hand-Drawn; it turns on `pebbles` and
+// with it the floor pass).
+
 //! The Gothic smooth concrete's live scene (feature `concretesmoothg`,
 //! Evani.commons column 190, Gothic Hand-Drawn, 2026-12-03): the procedural
 //! library's block of smooth concrete with its pointed niche

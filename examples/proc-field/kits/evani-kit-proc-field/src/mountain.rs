@@ -1,3 +1,10 @@
+// evani-block slot: mountain 0
+// evani-block feature: mountain
+// evani-block run: all(feature = "mountain", not(any(feature = "scree", feature = "hills", feature = "cave", feature = "mountains")))
+// evani-block draw: not(any(feature = "scree", feature = "hills", feature = "cave", feature = "mountains"))
+// The mountains' scene (feature `mountain`, the Asset Studio mountains
+// session, column 19): the massif at the player's scale under a sky.
+
 //! The mountains' live scene (feature `mountain`, the Asset Studio
 //! mountains session, column 19, 2026-11-07): the procedural library's
 //! mountain massif (`terrain-mountains`, 4.4 km across, its summit 1.2 km

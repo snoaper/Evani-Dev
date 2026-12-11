@@ -1,3 +1,9 @@
+// evani-block slot: pebbles 200
+// evani-block feature: bicycle
+// evani-block run: all(feature = "bicycle", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles")))
+// The bicycle's scene (feature `bicycle`, Evani.commons column 163, Gothic
+// Hand-Drawn; it turns on `pebbles` and with it the floor pass).
+
 //! The bicycle's live scene (feature `bicycle`, Evani.commons column 163,
 //! Gothic Hand-Drawn, 2026-12-01): the procedural library's Gothic bicycle
 //! (`vehicles-bicycles`) on a plain grey studio set under its reference

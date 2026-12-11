@@ -69,6 +69,19 @@ const RISE: f32 = 0.085;
 /// On the plain, how far in from the square's edge the worn patches stop
 /// (m): clear of the coarse cover patches round the fine ones.
 const WORN_IN: f32 = 4.0;
+/// The Gothic plain's worn paths ([`Flat::styled`]): how far a path's floor
+/// lies under the ground round it (m), how high the clods on that floor
+/// stand (m), how far under the land the blades on a path stand (m: out of
+/// sight, so a path is bare), how far in from the square's edge the paths
+/// stop (m), and how far from the middle the paths' floors are cut fine
+/// enough for their clods (m) and how fine (the longest edge, m).
+const PATH_DEEP: f32 = 0.035;
+const CLOD: f32 = 0.03;
+#[cfg(feature = "flat-grass")]
+const PATH_SINK: f32 = 0.6;
+const PATH_IN: f32 = 1.5;
+const PATH_FINE: f32 = 5.5;
+const CLOD_EDGE: f32 = 0.06;
 
 pub const PARAMS: [P; 10] = [
     P::num("size", 30.0, 4.0, 400.0).unit("m").describe("Width of the square (m)"),
@@ -111,10 +124,33 @@ pub struct Flat {
     seed: u32,
     /// The square's lowest ground before it is set on y = 0.
     lo: f32,
+    /// The worn ground as narrow winding paths ([`Flat::styled`]).
+    paths: bool,
 }
 
 impl Flat {
     pub fn new(v: &Values, seed: u32) -> Self {
+        Self::build(v, seed, false)
+    }
+
+    /// The land as art style `style` draws it: in Gothic Hand-Drawn (`WK16`)
+    /// the open plain's worn ground is narrow winding paths and small gaps
+    /// between the clumps of grass, not broad patches (Evani.commons column
+    /// 234 round 2, 2026-12-07: its reference's bare soil winds between the
+    /// tufts). A path is a shallow hollow with clods on its floor, real
+    /// geometry cut fine round the middle; the grass leaves it bare and its
+    /// Turf mix's loam is the ground between the clumps (see
+    /// [`Flat::cover`]). Every other style, and the plot, is [`Flat::new`].
+    pub fn styled(v: &Values, seed: u32, style: &str) -> Self {
+        Self::build(v, seed, style == "WK16" && v.f("horizon") > v.f("size") * 0.5 + 1.0 && v.f("worn") > 0.0)
+    }
+
+    /// Whether the worn ground is winding paths ([`Flat::styled`]).
+    pub fn pathed(&self) -> bool {
+        self.paths
+    }
+
+    fn build(v: &Values, seed: u32, paths: bool) -> Self {
         let size = v.f("size");
         let cells = ((size / 0.3).round() as u32).clamp(RES, 200);
         let horizon = v.f("horizon").max(0.0);
@@ -131,6 +167,7 @@ impl Flat {
             lumps: v.f("lumps").max(0.0),
             seed,
             lo: 0.0,
+            paths,
         };
         let mut m = geo::height_grid([size; 2], cells, |x, z| l.raw(x, z));
         let (lo, _) = geo::bounds(&m);
@@ -154,6 +191,11 @@ impl Flat {
         let h = self.base(x, z);
         if self.worn <= 0.0 {
             return h;
+        }
+        // A path: a shallow hollow, clods on its floor.
+        if self.paths {
+            let w = self.wear(x, z);
+            return h - PATH_DEEP * w + CLOD * self.clods(x, z) * noise::smoothstep(0.35, 0.85, w);
         }
         // On the plain a worn patch stands over the sward's carpet (see
         // `RISE`); on the plot it is a hollow.
@@ -198,6 +240,9 @@ impl Flat {
         if inner <= 0.0 {
             return 0.0;
         }
+        if self.paths {
+            return self.path(x, z) * noise::smoothstep(PATH_IN, PATH_IN + 2.0, inner);
+        }
         let s = self.seed;
         let (wx, wz) = noise::warp(x * 0.3, z * 0.3, s ^ 0x3a7, 0.8, 0.5);
         let f = noise::fbm(wx, wz, s ^ 0x9e1, 4, 2.0, 0.55) + 0.12 * noise::fbm(x * 2.3, z * 2.3, s ^ 0x9e2, 2, 2.0, 0.5);
@@ -206,6 +251,69 @@ impl Flat {
         let th = 0.62 - 0.34 * self.worn;
         let (a, b) = if self.plain() { (WORN_IN, WORN_IN + 2.0) } else { (0.0, 2.0) };
         noise::smoothstep(th, th + 0.1, f) * noise::smoothstep(a, b, inner)
+    }
+
+    /// The Gothic plain's worn ground at (x, z), 0 turf .. 1 a path's floor:
+    /// narrow paths that wind along the zero lines of a warped field, a
+    /// stride or two apart, wider here and thinner there, breaking off in
+    /// places, with a ragged edge; and small gaps between the clumps. More
+    /// and wider with `worn`.
+    fn path(&self, x: f32, z: f32) -> f32 {
+        let s = self.seed;
+        let (wx, wz) = noise::warp(x * 0.3, z * 0.3, s ^ 0x51d, 0.8, 0.6);
+        let f = noise::fbm(wx, wz, s ^ 0x7a3, 2, 2.0, 0.45);
+        let run = noise::smoothstep(-0.25, 0.15, noise::fbm(x * 0.19 + 40.0, z * 0.19, s ^ 0x2d1, 2, 2.0, 0.5));
+        let rag = 0.025 * noise::fbm(x * 4.3, z * 4.3, s ^ 0x9e2, 2, 2.0, 0.5);
+        let w = (0.02 + 0.1 * self.worn) * (0.45 + 0.9 * run);
+        let line = (1.0 - noise::smoothstep(w * 0.55, w, (f + rag).abs())) * noise::smoothstep(0.08, 0.3, run);
+        let g = noise::fbm(x * 1.6, z * 1.6, s ^ 0x6a9, 2, 2.0, 0.5) + rag * 2.0;
+        let th = 0.5 - 0.22 * self.worn;
+        line.max(noise::smoothstep(th, th + 0.07, g))
+    }
+
+    /// The clods on a path's floor at (x, z), 0..1: lumps a hand across with
+    /// cracks between them, and crumbs on them.
+    fn clods(&self, x: f32, z: f32) -> f32 {
+        let s = self.seed;
+        let (f1, f2) = noise::cells2(x * 9.0, z * 9.0, s ^ 0xc10d);
+        let lump = (1.0 - noise::smoothstep(0.1, 0.62, f1)) * noise::smoothstep(0.0, 0.16, f2 - f1);
+        let crumb = 0.5 + 0.5 * noise::fbm(x * 29.0, z * 29.0, s ^ 0x77c, 2, 2.0, 0.5);
+        0.72 * lump * (0.55 + 0.45 * noise::value2(x * 3.1, z * 3.1, s ^ 0x1f)) + 0.28 * crumb
+    }
+
+    /// The Gothic plain's ground as drawn: the land ([`Flat::far_mesh`]) with
+    /// its paths' floors cut fine round the middle (to [`CLOD_EDGE`] within
+    /// [`PATH_FINE`]; closed, no T-junctions), every point on the land's own
+    /// height, so the clods and the paths' ragged rims are real geometry.
+    pub fn pathed_mesh(&self) -> Mesh {
+        if !self.paths {
+            return if self.horizon > 0.0 { self.far_mesh() } else { self.mesh.clone() };
+        }
+        // (Level land past the square needs fewer cells: they grow faster
+        // there, and the triangles go to the paths.)
+        let mut m = self.far_grid(if self.relief() > 0.0 { 1.22 } else { 1.6 });
+        detail::refine_near(&mut m, CLOD_EDGE, 12, |c, len| {
+            if c[0].hypot(c[2]) > PATH_FINE {
+                return false;
+            }
+            let r = len * 0.55;
+            [(0.0, 0.0), (r, 0.0), (-r, 0.0), (0.0, r), (0.0, -r)].iter().any(|(dx, dz)| self.wear(c[0] + dx, c[2] + dz) > 0.03)
+        });
+        for p in &mut m.vertices {
+            if self.on_square(p[0], p[2], 0.0) {
+                p[1] = self.height(p[0], p[2]);
+            }
+        }
+        // Every face of the ground faces up (a cut face must not turn over).
+        let verts = &m.vertices;
+        for t in m.indices.as_chunks_mut::<3>().0 {
+            let (Some(a), Some(b), Some(c)) = (verts.get(t[0] as usize), verts.get(t[1] as usize), verts.get(t[2] as usize)) else { continue };
+            if (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) < 0.0 {
+                t.swap(1, 2);
+            }
+        }
+        geo::smooth_normals(&mut m);
+        m
     }
 
     /// Whether a worn hollow of bare soil lies at (x, z).
@@ -257,6 +365,12 @@ impl Flat {
     /// cells growing outwards (one and a half of the square's, a fifth more
     /// each step).
     pub fn far_mesh(&self) -> Mesh {
+        self.far_grid(1.22)
+    }
+
+    /// [`Flat::far_mesh`] with the cells past the square growing by `grow`
+    /// each step (1.22: a fifth more).
+    fn far_grid(&self, grow: f32) -> Mesh {
         let res = self.n - 1;
         let cell = self.size / res as f32;
         let mut out = Vec::new();
@@ -264,7 +378,7 @@ impl Flat {
         while x < self.horizon - 1.0 {
             x = (x + step).min(self.horizon);
             out.push(x);
-            step *= 1.22;
+            step *= grow.max(1.05);
         }
         let mut lines: Vec<f32> = out.iter().rev().map(|x| -x).collect();
         lines.extend((0..=res).map(|i| (i as f32 / res as f32 - 0.5) * self.size));
@@ -339,7 +453,10 @@ impl Flat {
                 // (sinking them would sink the patch's whole carpet, which
                 // lies at its lowest point, under the land).
                 if self.plain() {
-                    h.push(self.sward(x, z) + at[1] + 0.005);
+                    // (Gothic paths: the blades on a path stand out of
+                    // sight under the land, shorter at its rim.)
+                    let sink = if self.paths { PATH_SINK * noise::smoothstep(0.25, 0.7, self.wear(x, z)) } else { 0.0 };
+                    h.push(self.sward(x, z) + at[1] + 0.005 - sink);
                     continue;
                 }
                 let g = self.ground(x, z) + at[1];
@@ -386,7 +503,17 @@ impl Flat {
                     let x = min[0] + tile * (k % n) as f32 / (n - 1) as f32;
                     let z = min[1] + tile * (k / n) as f32 / (n - 1) as f32;
                     let into = near - x.abs().max(z.abs());
-                    *y += SWARD + lift * noise::smoothstep(ramp, 0.0, into);
+                    let sward = if self.paths { 0.0 } else { SWARD };
+                    *y += sward + lift * noise::smoothstep(ramp, 0.0, into);
+                }
+                // Gothic paths: round the player the Turf mix's loam is the
+                // ground between the clumps, so each fine patch's carpet
+                // (laid flat at its lowest point) lies under the land, as
+                // under a path.
+                if self.paths
+                    && let Some(y) = h.first_mut()
+                {
+                    *y = y.min(at[1] - PATH_SINK);
                 }
                 out.push((patch, n, h));
             }
@@ -410,6 +537,42 @@ impl Flat {
         }
         out
     }
+}
+
+/// Gothic terrain exposes the land for its linked grass and loam to dress.
+pub struct Styled(pub evani_procedural::FnAsset);
+
+impl evani_procedural::ProcAsset for Styled {
+    fn info(&self) -> &evani_procedural::AssetInfo {
+        self.0.info()
+    }
+
+    fn params(&self) -> &[P] {
+        self.0.params()
+    }
+
+    fn styles(&self) -> &[&'static str] {
+        &[evani_procedural::REALISM, "WK16"]
+    }
+
+    fn generate(&self, v: &Values, seed: u64, style: &str) -> Output {
+        if style != "WK16" {
+            return self.0.generate(v, seed, style);
+        }
+        evani_procedural::FnAsset { make: gothic_ground, ..self.0 }.generate(v, seed, style)
+    }
+}
+
+fn gothic_ground(v: &Values, seed: u32) -> Output {
+    let land = Flat::styled(v, seed, "WK16");
+    let mut parts = Vec::new();
+    if land.depth > 0.0 && land.horizon <= 0.0 {
+        parts.push(Part::new(soil_sides(&land.mesh, land.cells, 0.0), [0.075, 0.065, 0.064]));
+    }
+    // The grass cover exposes the same linked loam in every gap: one
+    // continuous top, its paths' floors cut fine for their clods.
+    parts.push(Part::new(land.pathed_mesh(), [0.125, 0.135, 0.13]));
+    Output::Parts(parts)
 }
 
 /// The flat terrain's parts: the soil sides of a cut plot (none with a
@@ -796,5 +959,115 @@ mod tests {
         let mut v = plain();
         v.set("horizon", Value::F32(0.0));
         assert_eq!(Flat::new(&v, 3).cover(39.0, 3, [0.0; 3]).len(), 9);
+    }
+    /// The Gothic plain as its dev scene sets it (column 234 round 2).
+    fn gothic_plain() -> Values {
+        let mut v = Values::defaults(&PARAMS);
+        for (name, x) in [("size", 30.0), ("bumps", 0.0), ("edge", 0.0), ("horizon", 1800.0), ("lumps", 0.0), ("worn", 0.65), ("blocks", 1.0)] {
+            v.set(name, Value::F32(x));
+        }
+        v
+    }
+
+    /// Only the Gothic open plain wears paths: narrow ones, a small share of
+    /// the ground, each a shallow hollow under the level turf; every other
+    /// style, and the plot, keeps its land as it was.
+    #[test]
+    fn the_gothic_plain_wears_narrow_winding_paths() {
+        let v = gothic_plain();
+        let l = Flat::styled(&v, 7, "WK16");
+        assert!(l.pathed());
+        assert!(!Flat::styled(&v, 7, "WK24").pathed() && !Flat::styled(&worn_plot(), 7, "WK16").pathed() && !Flat::new(&v, 7).pathed());
+        let (mut worn, mut all, mut low, mut turf) = (0usize, 0usize, 0.0f32, 0.0f32);
+        for j in 0..220 {
+            for i in 0..220 {
+                let (x, z) = (-11.0 + 0.1 * i as f32, -11.0 + 0.1 * j as f32);
+                all += 1;
+                if l.worn_at(x, z) {
+                    worn += 1;
+                    low += l.sward(x, z) - l.height(x, z);
+                } else if l.wear(x, z) <= 0.0 {
+                    turf = turf.max((l.height(x, z) - l.sward(x, z)).abs());
+                }
+            }
+        }
+        let share = worn as f32 / all as f32;
+        assert!((0.04..0.3).contains(&share), "paths are a small share of the ground: {share}");
+        assert!(low / worn as f32 > 0.005, "a path lies under the turf round it: {}", low / worn as f32);
+        assert!(turf < 1e-4, "the turf is level: {turf}");
+        // A path is narrow: from a point on one, turf lies within a stride
+        // some way (most paths are well under a metre across).
+        let mut narrow = 0usize;
+        let mut on = 0usize;
+        for j in 0..110 {
+            for i in 0..110 {
+                let (x, z) = (-11.0 + 0.2 * i as f32, -11.0 + 0.2 * j as f32);
+                if l.worn_at(x, z) {
+                    on += 1;
+                    if [(0.6, 0.0), (-0.6, 0.0), (0.0, 0.6), (0.0, -0.6)].iter().any(|(dx, dz)| !l.worn_at(x + dx, z + dz)) {
+                        narrow += 1;
+                    }
+                }
+            }
+        }
+        assert!(narrow as f32 > 0.7 * on as f32, "narrow paths, not broad patches: {narrow} of {on}");
+    }
+
+    /// The Gothic plain's drawn ground: one closed top with every face up,
+    /// its paths' floors cut fine round the middle, within the block's
+    /// triangle budget as the scene sets it.
+    #[test]
+    fn the_gothic_plain_draws_its_paths_within_the_triangle_budget() {
+        let v = gothic_plain();
+        let Output::Parts(ps) = gothic_ground(&v, 7) else { panic!("parts") };
+        assert_eq!(ps.len(), 1, "one continuous top");
+        let m = &ps[0].mesh;
+        let tris = m.indices.len() / 3;
+        let land = Flat::styled(&v, 7, "WK16");
+        let coarse = land.far_grid(1.6).indices.len() / 3;
+        assert!(coarse < Flat::new(&v, 7).far_mesh().indices.len() / 3, "level far land takes fewer cells");
+        assert!(tris > coarse + 20_000, "the paths are cut fine: {tris} against {coarse}");
+        assert!(tris < 100_000, "within the triangle budget: {tris}");
+        for t in m.indices.as_chunks::<3>().0 {
+            let (a, b, c) = (m.vertices[t[0] as usize], m.vertices[t[1] as usize], m.vertices[t[2] as usize]);
+            assert!((b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) >= 0.0, "every face up");
+        }
+        // The default Gothic plot (no horizon) has no paths: its tile's count
+        // is the plot's own.
+        let Output::Parts(plot) = gothic_ground(&Values::defaults(&PARAMS), 7) else { panic!("parts") };
+        assert_eq!(plot.iter().map(|p| p.mesh.indices.len() / 3).sum::<usize>(), 20_800);
+    }
+
+    /// On the Gothic plain the grass leaves a path bare (its blades stand
+    /// out of sight under the land) and stands on the land beside it; each
+    /// fine patch's carpet lies under the land, so the loam is the ground
+    /// between the clumps.
+    #[cfg(feature = "flat-grass")]
+    #[test]
+    fn on_the_gothic_plain_the_grass_leaves_the_paths_bare() {
+        let v = gothic_plain();
+        let l = Flat::styled(&v, 7, "WK16");
+        let cover = l.cover(14.5, 3, [0.0; 3]);
+        assert_eq!(cover.len(), 13);
+        let (mut sunk, mut stood) = (0usize, 0usize);
+        for (k, (patch, n, h)) in cover.iter().take(9).enumerate() {
+            let lo = h.iter().copied().fold(f32::MAX, f32::min);
+            assert!(lo < -0.5, "fine patch {k}: its carpet lies under the land ({lo})");
+            for j in 1..*n {
+                for i in 1..*n {
+                    let x = patch.min[0] + (patch.max[0] - patch.min[0]) * i as f32 / (*n - 1) as f32;
+                    let z = patch.min[1] + (patch.max[1] - patch.min[1]) * j as f32 / (*n - 1) as f32;
+                    let y = h[j * *n + i];
+                    if l.wear(x, z) > 0.9 {
+                        assert!(y < l.sward(x, z) - 0.5, "a blade on a path at {x}, {z}");
+                        sunk += 1;
+                    } else if l.wear(x, z) <= 0.0 && x.abs().max(z.abs()) < 11.0 {
+                        assert!((y - l.sward(x, z) - 0.005).abs() < 1e-4, "a blade on the turf at {x}, {z}: {y}");
+                        stood += 1;
+                    }
+                }
+            }
+        }
+        assert!(sunk > 500 && stood > 50_000, "{sunk} on paths, {stood} on turf");
     }
 }

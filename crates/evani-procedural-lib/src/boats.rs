@@ -78,7 +78,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "boats-canoes", "boats", "canoes", "Canoes", "ground",
         [P::num("length", 4.8, 3.0, 6.5).unit("m").describe("Length (m)"), P::num("beam", 0.9, 0.6, 1.2).unit("m").describe("Beam (m)"), P::num("seats", 2.0, 1.0, 3.0).step(1.0).describe("Seats"), P::color("color", [0.55, 0.12, 0.04]).describe("Hull colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, w, n) = (v.f("length"), v.f("beam"), v.f("seats").round() as u32);
             let d = 0.36;
             let hull = c::hull(l, w, d, 1.8, true, double_ended(0.12, 0.12));
@@ -96,7 +98,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "boats-kayaks", "boats", "kayaks", "Kayaks", "ground",
         [P::num("length", 4.2, 2.6, 5.5).unit("m").describe("Length (m)"), P::num("beam", 0.62, 0.5, 0.85).unit("m").describe("Beam (m)"), P::color("color", [0.85, 0.42, 0.0]).describe("Hull colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, w) = (v.f("length"), v.f("beam"));
             // A closed deck with a cockpit rim; a twin-bladed paddle across it.
             let hull = c::hull(l, w, 0.32, 2.0, false, double_ended(0.08, 0.06));
@@ -111,7 +115,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "boats-rowboats", "boats", "rowboats", "Rowboats", "ground",
         [P::num("length", 3.8, 2.5, 5.5).unit("m").describe("Length (m)"), P::num("oars", 20.0, -30.0, 60.0).unit("deg").describe("Oar sweep (degrees)"), P::color("color", [0.12, 0.3, 0.42]).describe("Hull colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, oa) = (v.f("length"), v.f("oars").to_radians());
             let (w, d) = (l * 0.38, 0.55);
             let hull = c::hull(l, w, d, 1.6, true, shape(0.55, 0.2, 0.1));
@@ -134,7 +140,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "boats-dinghies", "boats", "dinghies", "Dinghies", "ground",
         [P::num("length", 3.2, 2.2, 4.8).unit("m").describe("Length (m)"), P::num("tube", 0.22, 0.15, 0.32).unit("m").describe("Tube radius (m)"), P::color("color", [0.12, 0.13, 0.15]).describe("Tube colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, r) = (v.f("length"), v.f("tube"));
             let w = l * 0.48;
             // An inflatable: a tube swept round a U plan closed by the transom.
@@ -155,7 +163,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "boats-fishing-boats", "boats", "fishing-boats", "Fishing boats", "ground",
         [P::num("length", 12.0, 7.0, 20.0).unit("m").describe("Length (m)"), P::num("cabin", 2.4, 1.6, 3.5).unit("m").describe("Wheelhouse height (m)"), P::color("color", [0.12, 0.25, 0.42]).describe("Hull colour"), P::color("house", [0.8, 0.8, 0.78]).describe("Wheelhouse colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, ch) = (v.f("length"), v.f("cabin"));
             let (w, d) = (l * 0.33, l * 0.18);
             let hull = c::hull(l, w, d, 2.2, false, shape(0.7, d * 0.35, d * 0.25));
@@ -177,7 +187,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "boats-sailing-boats", "boats", "sailing-boats", "Sailing boats", "ground",
         [P::num("length", 9.0, 5.0, 16.0).unit("m").describe("Length (m)"), P::num("mast", 1.4, 1.0, 2.0).describe("Mast height (share of the length)"), P::color("color", [0.8, 0.8, 0.78]).describe("Hull colour"), P::color("sail", SAIL).describe("Sail colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, mh) = (v.f("length"), v.f("mast"));
             let (w, d) = (l * 0.32, l * 0.11);
             // A fin keel and rudder under a V hull (the keel stands on the ground).
@@ -206,7 +218,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "boats-speedboats", "boats", "speedboats", "Speedboats", "ground",
         [P::num("length", 6.5, 4.5, 10.0).unit("m").describe("Length (m)"), P::num("vee", 1.2, 0.8, 2.0).describe("Hull fullness (1 a deep V, 2 round)"), P::color("color", [0.75, 0.05, 0.04]).describe("Hull colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, p) = (v.f("length"), v.f("vee"));
             let (w, d) = (l * 0.36, l * 0.13);
             let hull = c::hull(l, w, d, p, false, shape(0.85, d * 0.4, d * 0.05));
@@ -228,7 +242,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "boats-yachts", "boats", "yachts", "Yachts", "ground",
         [P::num("length", 24.0, 14.0, 60.0).unit("m").describe("Length (m)"), P::num("decks", 2.0, 1.0, 4.0).step(1.0).describe("Decks above the hull"), P::color("color", [0.85, 0.85, 0.84]).describe("Hull colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, n) = (v.f("length"), v.f("decks").round() as u32);
             let (w, d) = (l * 0.22, l * 0.11);
             let hull = c::hull(l, w, d, 2.0, false, shape(0.8, d * 0.45, d * 0.15));
@@ -247,7 +263,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "boats-ferries", "boats", "ferries", "Ferries", "ground",
         [P::num("length", 60.0, 30.0, 140.0).unit("m").describe("Length (m)"), P::num("decks", 3.0, 1.0, 6.0).step(1.0).describe("Passenger decks"), P::color("color", [0.1, 0.18, 0.4]).describe("Hull colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, n) = (v.f("length"), v.f("decks").round() as u32);
             let (w, d) = (l * 0.2, l * 0.08);
             let hull = c::hull(l, w, d, 3.0, false, shape(0.9, d * 0.4, d * 0.05));
@@ -298,7 +316,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "boats-tugboats", "boats", "tugboats", "Tugboats", "ground",
         [P::num("length", 25.0, 15.0, 40.0).unit("m").describe("Length (m)"), P::num("house", 1.0, 0.7, 1.4).describe("Wheelhouse size"), P::color("color", [0.12, 0.12, 0.13]).describe("Hull colour"), P::color("house_color", [0.72, 0.1, 0.05]).describe("Wheelhouse colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, k) = (v.f("length"), v.f("house"));
             let (w, d) = (l * 0.38, l * 0.15);
             let hull = c::hull(l, w, d, 2.4, false, shape(0.8, d * 0.35, d * 0.25));
@@ -331,7 +351,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "boats-pirate-ships", "boats", "pirate-ships", "Pirate ships", "ground",
         [P::num("length", 30.0, 18.0, 50.0).unit("m").describe("Length (m)"), P::num("masts", 3.0, 1.0, 3.0).step(1.0).describe("Masts"), P::color("color", [0.28, 0.16, 0.07]).describe("Hull colour"), P::color("sail", [0.78, 0.74, 0.62]).describe("Sail colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, n) = (v.f("length"), v.f("masts").round() as u32);
             let (w, d) = (l * 0.28, l * 0.16);
             // A round hull with a high sterncastle and a bowsprit.
@@ -368,7 +390,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "boats-submarines", "boats", "submarines", "Submarines", "metal",
         [P::num("length", 70.0, 30.0, 170.0).unit("m").describe("Length (m)"), P::num("sail", 1.0, 0.5, 1.8).describe("Sail (tower) size"), P::color("color", [0.1, 0.1, 0.11]).describe("Hull colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, k) = (v.f("length"), v.f("sail"));
             let r = l * 0.055;
             // A cigar body on the ground, a sail with planes, cruciform tail, prop.
@@ -418,7 +442,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "boats-landing-craft", "boats", "landing-craft", "Landing craft", "metal",
         [P::num("length", 15.0, 9.0, 25.0).unit("m").describe("Length (m)"), P::num("ramp", 0.0, 0.0, 70.0).unit("deg").describe("Ramp lowered (degrees)"), P::color("color", [0.28, 0.32, 0.3]).describe("Hull colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, ra) = (v.f("length"), v.f("ramp").to_radians());
             let (w, d) = (l * 0.28, 2.2);
             // A flat-bottomed open box with high walls, a bow ramp hinged at the floor.

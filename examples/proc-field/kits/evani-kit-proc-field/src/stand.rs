@@ -72,7 +72,9 @@ pub fn faces_up(t: &Tri) -> bool {
 }
 
 /// The placed assets' upward-facing triangles, each with the index of the
-/// placement it came from, binned in a grid over x and z.
+/// placement it came from, binned in a grid over x and z; and copies: one
+/// block's triangles held once ([`Ground::with_copies`]), each copy only its
+/// placement's offset and scale.
 #[derive(Debug, Default, Clone)]
 pub struct Ground {
     tris: Vec<Tri>,
@@ -81,6 +83,30 @@ pub struct Ground {
     cell: f32,
     n: [usize; 2],
     cells: Vec<Vec<u32>>,
+    shapes: Vec<Ground>,
+    copies: Vec<CopyAt>,
+    /// The copies' boxes over x and z, binned as the triangles are.
+    copy_grid: Option<Box<Ground>>,
+}
+
+/// One copy of a shared shape: where its placement put it.
+#[derive(Debug, Clone, Copy)]
+struct CopyAt {
+    shape: u32,
+    at: [f32; 3],
+    scale: f32,
+    part: u32,
+}
+
+/// A copy of one block's upward-facing triangles placed at `at` (added to
+/// the block's own coordinates times `scale`, which is positive) for
+/// placement `part`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Placed {
+    pub shape: u32,
+    pub at: [f32; 3],
+    pub scale: f32,
+    pub part: u32,
 }
 
 impl Ground {
@@ -112,26 +138,92 @@ impl Ground {
                 }
             }
         }
-        Self { tris, part, lo, cell, n, cells }
+        Self { tris, part, lo, cell, n, cells, ..Self::default() }
     }
 
-    /// How many triangles it holds.
+    /// The ground of `tris` (`part[i]` naming triangle i's placement, as
+    /// [`Self::new`]) and of `copies` of `shapes` (each shape one block's
+    /// upward-facing triangles in its own coordinates, held once however
+    /// many copies stand on it). A copy answers as its triangles moved into
+    /// place would: a scattered forest of 4,100 copies is 4,100 offsets, not
+    /// 67 million triangles (2026-12-08: the flown rivers' 2.4 GB of copied
+    /// triangles was past a web page's memory, "capacity overflow").
+    pub fn with_copies(tris: Vec<Tri>, part: Vec<u32>, shapes: Vec<Vec<Tri>>, copies: &[Placed]) -> Self {
+        let mut g = Self::new(tris, part);
+        let shapes: Vec<Ground> = shapes.into_iter().map(|t| {
+            let n = t.len();
+            Self::new(t, vec![0; n])
+        }).collect();
+        let mut kept = Vec::new();
+        let mut boxes = Vec::new();
+        for c in copies {
+            let Some(sh) = shapes.get(c.shape as usize).filter(|s| !s.tris.is_empty()) else { continue };
+            if !(c.scale.is_finite() && c.scale > 0.0) {
+                continue;
+            }
+            // The copy's box over x and z, as two flat triangles: the copy
+            // grid is a ground of boxes, each naming its copy.
+            let (lo, hi) = (sh.lo, [sh.lo[0] + sh.cell * sh.n[0] as f32, sh.lo[1] + sh.cell * sh.n[1] as f32]);
+            let (x0, z0) = (lo[0] * c.scale + c.at[0], lo[1] * c.scale + c.at[2]);
+            let (x1, z1) = (hi[0] * c.scale + c.at[0], hi[1] * c.scale + c.at[2]);
+            let k = kept.len() as u32;
+            boxes.push(([[x0, 0.0, z0], [x0, 0.0, z1], [x1, 0.0, z0]], k));
+            boxes.push(([[x1, 0.0, z0], [x0, 0.0, z1], [x1, 0.0, z1]], k));
+            kept.push(CopyAt { shape: c.shape, at: c.at, scale: c.scale, part: c.part });
+        }
+        let (bt, bp): (Vec<Tri>, Vec<u32>) = boxes.into_iter().unzip();
+        g.copy_grid = Some(Box::new(Self::new(bt, bp)));
+        g.shapes = shapes;
+        g.copies = kept;
+        g
+    }
+
+    /// How many triangles it keeps in memory: its own and each shared
+    /// shape's once (against [`Self::len`], which counts every copy's).
+    pub fn held(&self) -> usize {
+        self.tris.len() + self.shapes.iter().map(|s| s.tris.len()).sum::<usize>()
+    }
+
+    /// How many triangles it holds (a copy's counted once per copy).
     pub fn len(&self) -> usize {
-        self.tris.len()
+        self.tris.len() + self.copies.iter().map(|c| self.shapes[c.shape as usize].tris.len()).sum::<usize>()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.tris.is_empty()
+        self.tris.is_empty() && self.copies.is_empty()
     }
 
     /// Whether any triangle of a placement `keep` accepts is there.
     pub fn any(&self, keep: impl Fn(u32) -> bool) -> bool {
-        self.part.iter().any(|&p| keep(p))
+        self.part.iter().any(|&p| keep(p)) || self.copies.iter().any(|c| keep(c.part))
     }
 
     /// The highest surface exactly at (x, z) among the placements `keep`
     /// accepts, if any lies there.
     pub fn top(&self, x: f32, z: f32, keep: impl Fn(u32) -> bool) -> Option<f32> {
+        let own = self.own_top(x, z, &keep);
+        if self.copies.is_empty() {
+            return own;
+        }
+        let Some(grid) = self.copy_grid.as_deref() else { return own };
+        let mut best = own;
+        // Each box triangle names its copy (two a copy: one may be asked twice).
+        for &i in grid.cell_at(x, z).unwrap_or(&[]) {
+            let c = &self.copies[grid.part[i as usize] as usize];
+            if !keep(c.part) {
+                continue;
+            }
+            let (lx, lz) = ((x - c.at[0]) / c.scale, (z - c.at[2]) / c.scale);
+            if let Some(y) = self.shapes[c.shape as usize].own_top(lx, lz, &|_| true) {
+                let y = y * c.scale + c.at[1];
+                best = Some(best.map_or(y, |b: f32| b.max(y)));
+            }
+        }
+        best
+    }
+
+    /// The triangles of the grid cell (x, z) falls in, if it is on the grid.
+    fn cell_at(&self, x: f32, z: f32) -> Option<&[u32]> {
         if self.tris.is_empty() {
             return None;
         }
@@ -139,7 +231,12 @@ impl Ground {
         if fx.is_nan() || fz.is_nan() || fx < 0.0 || fz < 0.0 || fx >= self.n[0] as f32 || fz >= self.n[1] as f32 {
             return None;
         }
-        let c = &self.cells[fz as usize * self.n[0] + fx as usize];
+        Some(&self.cells[fz as usize * self.n[0] + fx as usize])
+    }
+
+    /// [`Self::top`] of the triangles held directly (no copies).
+    fn own_top(&self, x: f32, z: f32, keep: &impl Fn(u32) -> bool) -> Option<f32> {
+        let c = self.cell_at(x, z)?;
         c.iter().filter(|&&i| keep(self.part[i as usize])).filter_map(|&i| tri_at(&self.tris[i as usize], x, z)).fold(None, |m: Option<f32>, y| Some(m.map_or(y, |v| v.max(y))))
     }
 
@@ -329,6 +426,37 @@ mod tests {
     /// The half diagonal of a square `half` wide.
     fn rh(half: f32) -> f32 {
         half * std::f32::consts::SQRT_2
+    }
+
+    /// A block's copies held once answer as its triangles copied into place:
+    /// the same surface at every point, the same placements, the same count
+    /// (2026-12-08: a flown scene's 4,100 copied oaks were 2.4 GB of ground).
+    #[test]
+    fn shared_copies_stand_as_their_triangles_moved_into_place() {
+        let bump = |x: f32, z: f32| 0.5 + 0.3 * (x * 0.7).sin() * (z * 0.4).cos();
+        let shape: Vec<Tri> = field(3.0, 6, bump).into_iter().filter(faces_up).collect();
+        let placed = [([10.0, 1.0, -4.0], 1.0), ([-7.5, 0.0, 6.0], 2.5), ([12.0, -2.0, 1.0], 0.5), ([0.0, 0.3, 0.0], 1.25)];
+        // One block placed alone (part 0) and the copies (parts 1..).
+        let alone = slab(0.0, -20.0, 5.0, 0.2);
+        let (mut t, mut p) = (alone.clone(), vec![0u32; alone.len()]);
+        for (k, (at, s)) in placed.iter().enumerate() {
+            for tri in &shape {
+                t.push(tri.map(|v| [v[0] * s + at[0], v[1] * s + at[1], v[2] * s + at[2]]));
+                p.push(k as u32 + 1);
+            }
+        }
+        let copied = Ground::new(t, p);
+        let copies: Vec<Placed> = placed.iter().enumerate().map(|(k, (at, s))| Placed { shape: 0, at: *at, scale: *s, part: k as u32 + 1 }).collect();
+        let shared = Ground::with_copies(alone.clone(), vec![0; alone.len()], vec![shape], &copies);
+        assert_eq!(shared.len(), copied.len());
+        let odd = |i: u32| i % 2 == 1;
+        for k in 0..2500 {
+            let (x, z) = (-20.0 + (k % 50) as f32 * 0.8, -26.0 + (k / 50) as f32 * 0.8);
+            for (a, b) in [(copied.top(x, z, ALL), shared.top(x, z, ALL)), (copied.top(x, z, odd), shared.top(x, z, odd)), (copied.under(x, z, FOOT_M, ALL), shared.under(x, z, FOOT_M, ALL))] {
+                assert!(a.is_some() == b.is_some() && a.zip(b).is_none_or(|(a, b)| (a - b).abs() < 1e-4), "({x}, {z}): {a:?} copied, {b:?} shared");
+            }
+        }
+        assert!(shared.any(|i| i == 4) && !shared.any(|i| i == 9));
     }
 
     #[test]

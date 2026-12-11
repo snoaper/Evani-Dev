@@ -1391,6 +1391,10 @@ pub fn compose(root: &Path, def: &Value, cat: &Catalogue, own: &[Value], out: &P
             return Err(Outcome::no("build-failed", format!("the scene's web build failed (trunk exit {:?}); its output is above", status.code())));
         }
     }
+    // Every scene carries the standard Evani loading screen (the engine's own
+    // loader, README "Loading screen"), titled with the scene's name.
+    let title = def.get("name").and_then(Value::as_str).unwrap_or("Evani scene");
+    crate::commons_fly::loader(root, &site, title)?;
     let run = run_lines(def, cat);
     let html = std::fs::read_to_string(&index).map_err(|e| Outcome::no("error", format!("{}: {e}", index.display())))?;
     std::fs::write(&index, with_scene(&html, &run)).map_err(|e| Outcome::no("error", format!("{}: {e}", index.display())))?;
@@ -1406,6 +1410,14 @@ pub fn compose(root: &Path, def: &Value, cat: &Catalogue, own: &[Value], out: &P
     // nothing at all: refused loudly, never a quiet empty spot.
     if let Some(words) = verified.as_ref().and_then(undrawn_words) {
         return Err(Outcome::no("block-not-drawn", words));
+    }
+    // Every scene loads into the engine's free-fly camera (docs/SCENES.md "Free-fly").
+    if let Some(v) = verified.as_ref().filter(|v| v["camera"].as_str() != Some("free-fly")) {
+        let id = def.get("id").and_then(Value::as_str).unwrap_or("?");
+        return Err(Outcome::no(
+            crate::commons_fly::CODE,
+            format!("scene {id}: its native run is not in the free-fly camera (camera `{}`), and every scene must load into free-fly with no character.\nfix: build the render app with its `community` feature (which brings `fly`) on an engine with free-fly (merge the main branch in), then compose again", v["camera"].as_str().unwrap_or("none")),
+        ));
     }
     Ok(json!({
         "scene": def, "dir": site, "index": index, "open": "index.html?mode=free",

@@ -603,11 +603,20 @@ fn recorded_scene_versions_build_as_before_the_picture_blocks_were_added() {
     // version, and none is compiled into its build.
     let edges: Vec<&str> = now.blocks["needs"]["roads-concrete-roads"].as_array().unwrap().iter().filter_map(|e| e["block"].as_str()).collect();
     let gothic = json!({ "style": "gothic", "needs": [{ "ref": "scene", "block": "roads-concrete-roads" }] });
-    let feats = features(&gothic, &now);
     const PICTURE: [&str; 3] = ["trees-cypress-trees", "architecture-ruined-arches", "architecture-wayside-shrines"];
     for b in PICTURE {
         assert!(edges.contains(&b), "{b}: listed under Concrete roads");
-        assert!(held_part(&now, b, "gothic"), "{b}: no recorded version of its own");
+        // The rule is about a part with no recorded version of its own. A part folded since
+        // (Gothic cypress trees, 2026-12) is weighed as it was then: the catalogue with its own
+        // Gothic record taken out, everything else (Concrete roads' record too) as it is now.
+        let mut then = cat();
+        for part in ["local", "adopted"] {
+            if let Some(o) = then.commons.get_mut(part).and_then(Value::as_object_mut) {
+                o.remove(&format!("{b}@gothic"));
+            }
+        }
+        assert!(held_part(&then, b, "gothic"), "{b}: no recorded version of its own");
+        let feats = features(&gothic, &then);
         assert!(!feats.iter().any(|f| f.ends_with(&format!("/{b}"))), "{b}: not compiled into the recorded version's build");
     }
     // The rule itself, where the scene block draws: under a recorded version

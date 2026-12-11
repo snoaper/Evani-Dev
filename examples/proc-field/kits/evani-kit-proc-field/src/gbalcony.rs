@@ -1,3 +1,10 @@
+// evani-block slot: office 60
+// evani-block feature: gbalcony
+// evani-block run: feature = "gbalcony"
+// The Gothic balcony's scene (feature `gbalcony`, Evani.commons column 171,
+// Gothic Hand-Drawn): in the office building's slot, as the townhouses',
+// its own camera, light, ink and placement.
+
 //! The Gothic balcony's live scene (feature `gbalcony`, Evani.commons column
 //! 171, Gothic Hand-Drawn, 2026-12-02): the procedural library's balcony
 //! (`architecture-balconies`, crate::balcony_gothic: a stone balcony on a

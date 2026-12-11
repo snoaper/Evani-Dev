@@ -76,6 +76,7 @@ cargo xtask commons fold --package <folder> [--server-score <x>] [--version-id <
 cargo xtask commons fold --package <folder> --explain [--json]   (read only: why it would or wouldn't adopt, file by file; 2026-11-24)
 cargo xtask commons fold --package <folder> --over-local [--shared] [--server-score <x>] [--json]   (the version over this project's own differing copy, one commit; 2026-11-24)
 cargo xtask commons status [--json]   (the local index: every block the library holds; read only)
+cargo xtask commons recorded-from [--block <id>] [--in <folder>]... [--json]   (each re-recorded block's old and new id with both code hashes re-computed and whether they match; read only; 2026-12-07)
 cargo xtask commons own-copy <block> --reason <words> [--files <path,path...>] [--main <branch>] [--dry-run] [--json]   (this PC's own copy of a block's own files, recorded with no round and no approved version; 2026-12-01)
 ```
 
@@ -102,8 +103,20 @@ standard output is one JSON object**; everything a person would read goes to sta
 ```
 
 Exit codes, as `cargo xtask tidy`'s: 0 done or already, 2 refused, 4 wait (1: the tool itself could not run).
-`final: true` means the same call can never succeed, the round itself must change: the caller stops once, with that
-one reason, and offers no retry. `final: false` means something around the call failed (git, cargo, the disk).
+`final: true` means the same call can never succeed, the round itself must change: the caller makes that call no more.
+When the round's own author can change it, the refusal says `"next": "author"` (`merge-conflict`, `check-failed`,
+`no-closeup`): **the round goes back to that author as its next task and is handed in again; it is never the end of the
+round, and a run's last round is no exception** (the owner, 2026-12-04: "anything that's finished ... needs to get
+submitted"; columns 165, 198 and 219 stopped at "Done ... it could not be folded" because this rule used to say "stop").
+`merge-conflict` also gives `"files"` (the paths changed on both sides) and `"one_time_merge"`: `true` when only the
+shared registration files clash (the one-time merge of a round made before blocks registered in their own files,
+docs/ASSET_STUDIO_GUIDE.md "Where a new block is registered"). Any other final refusal: the caller stops once, with
+that one reason, and offers no retry. `final: false` means something around the call failed (git, cargo, the disk).
+
+```text
+{ "ok": false, "refused": { "code": "merge-conflict", "words": "...", "final": true, "next": "author",
+                            "files": ["crates/evani-procedural-lib/Cargo.toml"], "one_time_merge": true } }
+```
 
 | Code | Kind | Means |
 |---|---|---|
@@ -126,10 +139,12 @@ one reason, and offers no retry. `final: false` means something around the call 
 | `local-only` | refused, final | a local pack is never a hand-in |
 | `bad-bundle` | refused, final | the round bundle can't be read or lacks a field |
 | `kept-local` | refused, final | `pack`, `submission`: a kept-local version is this PC's copy kept over live, not a reviewed round; it is never packed or sent |
-| `no-closeup` | refused, final | `pack`: a new round (`closeup_required`, or `--require-closeup`) has no close-up match evidence, or its evidence is refused; it goes back to its author (docs/ASSET_STUDIO_GUIDE.md "Close-up match before hand-in") |
+| `no-closeup` | refused, final, next author | `pack`: a new round (`closeup_required`, or `--require-closeup`) has no close-up match evidence, or its evidence is refused; it goes back to its author (docs/ASSET_STUDIO_GUIDE.md "Close-up match before hand-in") |
 | `own-copy` | refused, final | `pack`, `submission`: an own-copy version is this PC's own copy of a block's files, not a reviewed round; it is never packed or sent |
-| `merge-conflict` | refused, final | the round does not merge into the main branch; it goes back to its author |
-| `check-failed` | refused, final | the project's check is not clean with the round merged in |
+| `fly-module-undrawn` | refused, final | `commons fly`: a part of the scene an engine module draws (grass, a sea, a lake) whose module the fly build can't include: its feature isn't in the plan, or no fly build installs its module (evani-procedural-lib hosts.rs `FLY_HOSTS`; docs/SCENES.md "Free-fly") |
+| `no-free-fly` | refused, final, back to the author | `pack`: a scene round's engine can't load it into the free-fly camera (an engine from before free-fly, or a round that takes it out); the author merges the main branch in (docs/SCENES.md "Free-fly") |
+| `merge-conflict` | refused, final, next author | the round does not merge into the main branch; it goes back to its author (`files`, `one_time_merge`) |
+| `check-failed` | refused, final, next author | the project's check is not clean with the round merged in; it goes back to its author |
 | `main-checkout-overlap` | wait | the fold would change a file the owner has uncommitted in the main checkout |
 | `lock-held` | wait | another fold is running |
 | `main-moved` | wait | the main branch moved while the fold ran |
@@ -306,7 +321,7 @@ nothing about quality**: whether a round is good enough to fold is Evani.App's o
    process id is ever probed. A fold that refuses, or whose own code fails, gives the lock back as it ends.
 4. **The merge, in a worktree of its own** (`<main checkout>/.evani/worktrees/commons-fold`, made new each time; a
    dead fold's leftover is cleared first): `git merge --no-ff --no-commit <round commit>`. A file changed on both
-   sides is `merge-conflict`, final, with the files named: the round goes back to its author. One exception:
+   sides is `merge-conflict`, final, `next: author`, with the files named (`files`, `one_time_merge`): the round goes back to its author. One exception:
    `DECISIONS.md` is an add-only log, so when it is the conflict, both sides' lines are kept.
 5. **The record.** `catalog/procedural/commons.json` `local["<asset>@<style>"] = { version, content_hash, source:
    "fold", round, round_commit, score: { stars, total, cats }, at }` (what `commons status` reads), and one generated
@@ -457,9 +472,85 @@ import's shape with `same_round: true`, `round`, `round_commit`, `was`, `written
 files differ from the round's) is weighed exactly as before, so a real difference still refuses. `--explain` says
 `same_round: {round, round_commit, was}` and `adoptable: true`. `--over-local` is unchanged.
 
+**Packed before the round was merged again (2026-12-07).** A round can also go live from an *earlier* commit of its
+own branch than the fold recorded: Evani.App packed and sent it first, then its fold clashed with blocks folded
+meanwhile, the author merged the main branch into the round again (once or several times), and the fold took the round
+at that last merge. Same round, same code, two ids (Gothic flower beds: live `13d4be481936` packed at `6b04257`, fold
+`49193c3ce82a` at `ff9b3ec`; Gothic leaf litter: live `3510e1d8e600` at `f79b22c`, fold `2ffb47ce3ea5` at `3e57c42`;
+column 153's hand-in refused `blocks-mismatch`). The record's round commit then is not the package's `version.commit`,
+and the plain adopt refuses it (`conflict` in the shared crate roots and feature lists). `fold --package` records it
+the same way when, besides the record and the package being its commit's code: every commit after the package's
+commit on the recorded round commit's first-parent line is a merge (the author only merged); the round's change at the
+recorded commit, measured from the newest main-branch commit it merged in (the pack's own engine base), touches no
+other file a package carries; and that change is the package's, line for line, with comments, blank lines and spacing
+set aside, moved lines (a registration line in another place) cancelling out, and every `any(feature = ...)` list read
+as one (a scene-precedence list grows with every other block's scene merged in); every file the package adds is the
+same code in the same order. An edit commit after the pack, or a merge that changed the block's code, is weighed as
+before and still refuses. The proof and `same_round` also carry `packed_at` and `merges`, and the `DECISIONS.md` line
+says where it was packed.
+
 Tested: `the_same_round_packed_again_adopts_the_live_id_and_writes_no_file` (the explain, the record, no code file,
 `already` twice, the round's fold still `already`, a third pack keeping the first id; still refused: another
 round's package, a package naming the round's commit whose code differs, a kept-local record).
+
+### Recorded from: the code proof (2026-12-07)
+
+A re-recorded block has two ids for one round (above), and a composite built from the earlier id is labelled "built
+from an older version" until Evani.App reads the two as one. It may do so **only on the engine's proof that the code
+is the same**, never on `repacked.from` alone. The proof is a hash of each id's code, normalised exactly as the fold
+weighs it (`commons_fold::same_code_lines`: comments, blank lines and spacing dropped, moved lines cancelling out,
+`#![cfg(` read as `#[cfg(`, every `any(...)` list of only `feature = "..."` items read as `any(...)`), named
+`code_norm: "same-code-lines/1"`. The hash is `sha256:` of one line per normalised code line the change adds or
+removes, `<count>\t<line>\n`, in byte order (`count` +n added, -n removed; lines that cancel are left out).
+
+- **Each id's code.** The new id: its package (`<block>-<id>` under `.evani/commons/out` or `evani/commons/out`,
+  sealed with the record's content hash), every file from the package's base to its version. An earlier id: its own
+  package when it is still there (`from: "package"`), else the round's code at the record's `round_commit`, the code
+  the fold recorded that id for, measured from the same engine base `fold --package` measured it from (the newest
+  main-branch commit the round holds, from the package's engine commit), every file a package may carry
+  (`from: "round_commit"`).
+- **Stored by `fold --package`.** The record it writes carries `repacked.code_hash` (the new id),
+  `repacked.from.code_hash`, `repacked.last.code_hash` and `repacked.code_norm`; its proof carries
+  `code: { norm, new, last, from, match }`. Records written before 2026-12-07 (Gothic leaf litter
+  `2ffb47ce3ea5` → `3510e1d8e600`, flower beds `49193c3ce82a` → `13d4be481936`, and the earlier five) have no stored
+  hash: the command below derives them; nobody edits the record by hand.
+- **`cargo xtask commons recorded-from [--block <id>] [--in <folder>]... [--json]`**, read only. For every block whose
+  local record has `repacked` (or the one `--block` names; a block with none is refused `bad-arguments`), it
+  re-computes both hashes from the packages (`--in` adds a folder to look in, first), compares them, and checks any
+  stored hash against the re-computed one. With `--json` the last line of standard output is the one answer
+  ("One answer"); `proof` is:
+
+```json
+{
+  "format": "evani-commons-recorded-from/1",
+  "code_norm": "same-code-lines/1",
+  "all_match": true,
+  "blocks": [{
+    "block": "material-land-grass-ground-leaf-litter-autumn@gothic",
+    "round": "r_01M8V7MV2FJYCBKB8RTYNCTA0Z", "round_commit": "<40 hex>", "at": "<iso: when it was recorded again>",
+    "old":  { "version": "2ffb47ce3ea5", "content_hash": "sha256:...", "code_hash": "sha256:..." | null,
+              "from": "package" | "round_commit" | null, "package": "<folder>" | null },
+    "last": null | { ...as old: the id just before the current one, when it is not `old` },
+    "new":  { "version": "3510e1d8e600", "content_hash": "sha256:...", "code_hash": "sha256:..." | null,
+              "package": "<folder>" | null },
+    "match": true,
+    "stored": { "old": "sha256:..." | null, "last": "sha256:..." | null, "new": "sha256:..." | null },
+    "stored_agrees": true | false | null,
+    "problems": []
+  }]
+}
+```
+
+  `match` is true only when the new id's package was found and re-hashed and every earlier id's re-computed hash equals
+  it. Read it this way: **treat `old.version` (and `last.version`) as `new.version` only when `match` is true**; a
+  missing package or an unreadable round commit is `match: false` with a sentence in `problems`, never a guess.
+  `stored_agrees` is null when the record stored no hash, else whether every stored hash equals the re-computed one
+  (false means the record was changed by hand: do not alias). `all_match` is true when there is at least one block and
+  every one matches. Exit code 0 when it ran, whatever it found.
+
+Tested: `recorded_from_proves_the_same_code_and_refuses_different_code` (the stored hashes, the JSON shape, `--block`,
+no package means no match, a forged stored hash is caught, an old package of other code never matches, read only) and
+`code_hash_follows_the_folds_normalisation` (`commons_tests.rs`).
 
 ### Keep local when live can't be taken (2026-11-25)
 
@@ -667,10 +758,19 @@ Tested: `commons_ids::tests` (both ways, every catalogue material, pass-through,
 `a_live_long_id_version_imports_over_a_short_id_record_and_old_short_packages_still_read`,
 `the_records_migration_merges_a_double_record_once`, `a_composites_linked_material_gets_its_one_current_version`.
 
+### Using an asset in another project: a recipe (2026-12-04)
+
+An Evani.commons asset is a **recipe**: generator code and parameters, plus the reference it was judged against. A project that uses one (downloaded, adopted, or pinned into a game) starts from the recipe and may tune its parameters and adapt or extend its geometry and materials to make the geometry and look it wants. It is a reference that makes that work easier, not a fixed output to copy vertex- or pixel-exact, and nobody expects the shipped result to equal the block's own output. The owner's words and the one rule: DECISIONS.md "Evani.commons assets are recipes, not exact copies".
+
+- **Rounds are unchanged.** A Commons round is still judged against its *own* stored reference by the same author and reviewer checks (close-up crops, hand-in checks, scores), and the fold, pack and publish steps below are as they were. The recipe rule is about what a *consuming* project may do, not about how a round is judged.
+- **A pinned game recipe is a different thing.** "Pinned recipes" below fixes *which version* of each block a game starts from (the approved one, never a newer local block or a stand-in). It fixes the starting point, not the shipped output: the game may still tune and adapt each pinned block toward its own target (docs/AI_GUIDANCE.md "Close-up match" is the matching rule against that target).
+- **A block is built to a seed and can be re-seeded (2026-12-07).** Every round, reference and folded version is built at the block's default seed, so it stays reproducible; a game that uses the block may set its own seed (`{"procedural.rocks.pebbles.seed": 7}` in its kit's `params.json`) for its own variation in the same style, or keep the default. A pinned recipe fixes the version, not the seed. The fold refuses a block that ignores its seed. How: docs/PROCEDURAL.md "Seeds"; the rule: DECISIONS.md "Blocks are built to a seed and can be re-seeded".
+
 ### Pinned recipes (2026-11-28)
 
-The owner pins blocks to the chat in Evani.App ("Pin to chat" on a block) and asks for a game; the game must use exactly
-those blocks, each at the version approved on evani.app, never a newer local one or a stand-in. Evani.App writes the
+The owner pins blocks to the chat in Evani.App ("Pin to chat" on a block) and asks for a game; the game must start from exactly
+those blocks, each at the version approved on evani.app, never a newer local one or a stand-in (the version is pinned, the
+output is not: see "Using an asset in another project: a recipe" above). Evani.App writes the
 list as `<project>/.evani/recipes/current.json` (`evani-recipe/1`: `blocks: [{ id, name, kind, category, approved,
 engine? }]`, `approved` = `<asset>@<style>#<hash12>` or `null` for not live yet, `engine: true` for a code mechanic) and
 appends readable `BEGIN GAME RECIPE` lines to the message; the tools read only the file. The model is Cargo's

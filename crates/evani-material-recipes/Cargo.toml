@@ -78,6 +78,7 @@ recipe-stone-broken = ["recipe-stone"]
 # Without it `shaders/rc_stone_foam_stub.wgsl` stands in: variant 13 draws
 # plain water.
 recipe-stone-foam = ["recipe-stone"]
+recipe-stone-ink = ["recipe-stone"]
 recipe-masonry = ["layout"]
 recipe-plaster = []
 recipe-ground = []
@@ -153,6 +154,7 @@ recipe-stone-all = [
     "recipe-stone",
     "recipe-stone-broken",
     "recipe-stone-foam",
+    "recipe-stone-ink",
 ]
 
 [dependencies]

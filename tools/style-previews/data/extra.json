@@ -1,6 +1,6 @@
 {
  "WK06": "Per-face flat shading, no textures, gradient sky.",
- "WK08": "Every object, the ground, trees, car and character are built from small visible cubes like a real scale model.",
+ "WK08": "Painted block art: every object, the ground, trees, car and character are built from whole visible cubes in three fixed sizes (1 m blocks for ground and buildings, 25 cm and 6.25 cm cubes for props and the hero), each cube face showing a faint lighter upper edge and a darker seam. A warm golden sun with cool violet-blue shade, soft darker inner corners and a darker foot where things meet the ground; muted olive grass, mauve-grey stone, warm brown timber and roofs, cream masonry, never lime, neutral grey or primary colours; glowing lava, lanterns and crystals cast warm pools of light with a soft halo; a light haze towards the sky far away.",
  "WK09": "Rendered as true low-resolution pixel art with a visible pixel grid. The hero is an original small robot with a round antenna. No capped plumber-like figures, no question blocks, no mushrooms.",
  "WK10": "Pixel-art sprites and textures inside a lit 3D diorama with soft depth of field and glowing lights.",
  "WK11": "Like a late-1990s home console 3D game.",

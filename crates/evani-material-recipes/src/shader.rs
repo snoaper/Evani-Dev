@@ -493,6 +493,8 @@ const STONE_BROKEN: PieceSrc = PieceSrc { code: 6, id: 3, name: "broken", varian
 /// Stone's foam piece (variant 13, the wave foam's: foam painted on dark
 /// water over the part's own uv; Evani.commons column 143), a part of its own.
 const STONE_FOAM: PieceSrc = PieceSrc { code: 6, id: 4, name: "foam", variants: &[13], part: Some("stone-foam"), wgsl: stripped!("../shaders/rc_stone_foam.wgsl") };
+/// Stone's engraved river cobble (variant 14).
+const STONE_INK: PieceSrc = PieceSrc { code: 6, id: 5, name: "ink", variants: &[14], part: Some("stone-ink"), wgsl: stripped!("../shaders/rc_stone_ink.wgsl") };
 
 /// The pieces compiled into this build, one cfg'd row each (a piece with a
 /// part: `#[cfg(feature = "recipe-<part>")]`).
@@ -507,19 +509,22 @@ pub const PIECES: &[PieceSrc] = &[
     STONE_BROKEN,
     #[cfg(feature = "recipe-stone-foam")]
     STONE_FOAM,
+    #[cfg(feature = "recipe-stone-ink")]
+    STONE_INK,
 ];
 
 /// Every piece, whatever is compiled in (tests and tools: the budget check
 /// sizes each piece's shader).
-pub const ALL_PIECES: [PieceSrc; 5] = [STONE_GRANULAR, STONE_CRYSTALLINE, STONE_WORN, STONE_BROKEN, STONE_FOAM];
+pub const ALL_PIECES: [PieceSrc; 6] = [STONE_GRANULAR, STONE_CRYSTALLINE, STONE_WORN, STONE_BROKEN, STONE_FOAM, STONE_INK];
 
 /// Every piece's stand-in, in [`ALL_PIECES`] order.
-pub const STUBS: [StubSrc; 5] = [
+pub const STUBS: [StubSrc; 6] = [
     StubSrc { code: 6, id: 0, wgsl: stripped!("../shaders/rc_stone_granular_stub.wgsl") },
     StubSrc { code: 6, id: 1, wgsl: stripped!("../shaders/rc_stone_crystalline_stub.wgsl") },
     StubSrc { code: 6, id: 2, wgsl: stripped!("../shaders/rc_stone_worn_stub.wgsl") },
     StubSrc { code: 6, id: 3, wgsl: stripped!("../shaders/rc_stone_broken_stub.wgsl") },
     StubSrc { code: 6, id: 4, wgsl: stripped!("../shaders/rc_stone_foam_stub.wgsl") },
+    StubSrc { code: 6, id: 5, wgsl: stripped!("../shaders/rc_stone_ink_stub.wgsl") },
 ];
 
 /// The piece of recipe `code` that draws `variant` among `pieces`: the one

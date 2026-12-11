@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "style": "WK16",
+  "slug": "gothic",
+  "families": [
+    { "id": "stone", "name": "Stone", "recipe": "stone", "controls": ["rough","grain_scale"], "materials": [
+      { "id": "granite", "name": "Granite", "variant": "crystalline", "colours": ["526079","8995a8","c2cad6"], "numbers": {"rough":0.71,"grain_scale":22,"vein_amount":0.08,"glints":0.23,"pits":0.15}, "extras": ["parallax","glints"] },
+      { "id": "limestone", "name": "Limestone", "variant": "porous", "block": "060401dd9ba0aab8bac2ced1d8e800708f000000400000fa0000000000000000", "source": "rock.limestone", "scale": 2 },
+      { "id": "sandstone", "name": "Sandstone", "variant": "bedded", "colours": ["69594f","a88c71","d6baa0"], "numbers": {"rough":0.86,"grain_scale":61,"layering":0.89,"vein_scale":20,"pits":0.27}, "extras": ["parallax"] },
+      { "id": "slate", "name": "Slate", "variant": "layered", "colours": ["343d51","8798ad","536077"], "numbers": {"rough":0.76,"grain_scale":32,"layering":0.95,"vein_amount":0.41,"vein_scale":17}, "extras": ["parallax"] }
+    ] },
+    { "id": "wood", "name": "Wood", "recipe": "wood", "controls": ["rough","grain_scale","ring_contrast","knot_amount"], "materials": [
+      { "id": "oak", "name": "Oak", "variant": "quarter-sawn", "colours": ["665347","342b2c","a98a69"], "numbers": {"rough":0.66,"grain_scale":24,"ring_warp":0.25,"ring_contrast":0.66,"knot_amount":0.25,"fleck":0.84}, "extras": ["grain_relief"] },
+      { "id": "pine", "name": "Pine", "variant": "flat-sawn", "colours": ["9f8c70","584336","bcaa90"], "numbers": {"rough":0.67,"grain_scale":14,"ring_warp":0.69,"ring_contrast":0.81,"knot_amount":0.64,"fleck":0.05}, "extras": ["grain_relief"] },
+      { "id": "birch", "name": "Birch", "variant": "solid", "colours": ["b6ae9b","8b7b76","dcd8c8"], "numbers": {"rough":0.62,"grain_scale":52,"ring_warp":0.16,"ring_contrast":0.34,"knot_amount":0.05,"fleck":0.22}, "extras": ["grain_relief"] },
+      { "id": "walnut", "name": "Walnut", "variant": "flat-sawn", "colours": ["594448","2d2731","886d6a"], "numbers": {"rough":0.53,"grain_scale":36,"ring_warp":0.42,"ring_contrast":0.7,"knot_amount":0.1,"fleck":0.42}, "extras": ["grain_relief"] }
+    ] },
+    { "id": "bark", "name": "Bark", "recipe": "bark", "controls": ["rough","furrow_scale","furrow_depth"], "materials": [
+      { "id": "oak-bark", "name": "Oak bark", "variant": "plated", "block": "050101cd8c909c484a549ca0ace65963085000007f00003f0000000000000000", "source": "bark.oak", "scale": 0.08 },
+      { "id": "pine-bark", "name": "Pine bark", "variant": "plated", "block": "050101cd7d7d833e3d459596a1f759990af70000a30000930000000000000000", "source": "bark.pine", "scale": 0.1 },
+      { "id": "birch-bark", "name": "Birch bark", "variant": "peeling", "colours": ["c6c5cc","323844","9297a3"], "numbers": {"rough":0.84,"furrow_depth":0.34,"furrow_scale":20,"plate_size":0.25,"stretch":0.55,"peel":0.78,"far_detail":0.48}, "extras": ["parallax","marks"], "scale": 0.26 },
+      { "id": "beech-bark", "name": "Beech bark", "variant": "smooth", "colours": ["888997","4b4c5a","b8b9c1"], "numbers": {"rough":0.78,"furrow_depth":0.1,"furrow_scale":27,"plate_size":0.36,"stretch":1.6,"peel":0.04,"far_detail":0.43}, "extras": ["parallax"], "scale": 0.55, "controls": ["rough","furrow_scale"] }
+    ] },
+    { "id": "metal", "name": "Metal", "recipe": "metal", "controls": ["rough","metal","grain_scale","grain_strength"], "materials": [
+      { "id": "iron", "name": "Iron", "variant": "hammered", "colours": ["444755","757582","584046"], "numbers": {"rough":0.68,"metal":0.78,"aniso":0.07,"grain_scale":19,"grain_strength":0.68,"edge_polish":0.25}, "extras": ["grain","relief"] },
+      { "id": "steel", "name": "Steel", "variant": "brushed", "block": "010101bf62646bbabdc66a4a309e401f4dbf8000240000ed0000000000000000", "source": "metal.steel.brushed", "scale": 1, "controls": ["rough","metal","grain_scale"], "seed_control": false },
+      { "id": "copper", "name": "Copper", "variant": "cast", "colours": ["865953","c28b79","58756d"], "numbers": {"rough":0.55,"metal":0.78,"aniso":0.18,"grain_scale":62,"grain_strength":0.41,"edge_polish":0.38}, "extras": ["grain","relief"] },
+      { "id": "brass", "name": "Brass", "variant": "embossed", "colours": ["8f7855","c6b691","545449"], "numbers": {"rough":0.44,"metal":0.85,"aniso":0.28,"grain_scale":85,"grain_strength":0.24,"edge_polish":0.71,"engrave_depth":0.09,"engrave_scale":7}, "extras": ["grain","relief","engraving"], "controls": ["rough","metal","grain_scale"], "seed_control": false }
+    ] },
+    { "id": "brick", "name": "Brick and mortar", "recipe": "masonry", "controls": ["rough","unit_width","joint_width","joint_depth","unevenness"], "materials": [
+      { "id": "red-clay-brick", "name": "Red clay brick", "variant": "running bond", "colours": ["905e59","544f59","b08071"], "numbers": {"unit_width":0.22,"unit_height":0.065,"joint_width":0.012,"unevenness":0.27,"rough":0.84,"variation":0.47,"joint_depth":0.55,"fleck":0.38}, "extras": ["parallax","unit_variation","flecks"] },
+      { "id": "pale-sand-lime-brick", "name": "Pale sand-lime brick", "variant": "running bond", "colours": ["aaa3a0","686b77","c9c1ae"], "numbers": {"unit_width":0.28,"unit_height":0.085,"joint_width":0.007,"unevenness":0.08,"rough":0.75,"variation":0.25,"joint_depth":0.34,"fleck":0.19}, "extras": ["parallax","unit_variation","flecks"] },
+      { "id": "dark-engineering-brick", "name": "Dark engineering brick", "variant": "stack", "colours": ["44485a","333642","646a7c"], "numbers": {"unit_width":0.245,"unit_height":0.063,"joint_width":0.006,"unevenness":0.035,"rough":0.34,"variation":0.14,"joint_depth":0.24,"fleck":0.09}, "extras": ["parallax","unit_variation","glaze","flecks"] },
+      { "id": "rough-handmade-brick", "name": "Rough handmade brick", "variant": "running bond", "colours": ["745557","716d75","a87972"], "numbers": {"unit_width":0.19,"unit_height":0.052,"joint_width":0.024,"unevenness":0.81,"rough":0.93,"variation":0.72,"joint_depth":0.85,"fleck":0.65}, "extras": ["parallax","unit_variation","flecks"] }
+    ] },
+    { "id": "plaster", "name": "Plaster", "recipe": "plaster", "controls": ["rough","trowel_scale","trowel_amount","crack_amount"], "materials": [
+      { "id": "smooth-lime-plaster", "name": "Smooth lime plaster", "variant": "limewash", "colours": ["aaa5a2","817c83","c4c2c6"], "numbers": {"rough":0.81,"trowel_amount":0.23,"trowel_scale":9.4,"crack_amount":0.04,"aggregate":0.12,"stains":0.14}, "extras": ["cracks","trowel_relief","aggregate"] },
+      { "id": "rough-lime-plaster", "name": "Rough lime plaster", "variant": "limewash", "colours": ["89848c","686575","b3a8a0"], "numbers": {"rough":0.94,"trowel_amount":0.62,"trowel_scale":17,"crack_amount":0.31,"crack_scale":7,"aggregate":0.59,"aggregate_size":0.016,"stains":0.42}, "extras": ["cracks","trowel_relief","aggregate"] },
+      { "id": "gypsum-plaster", "name": "Gypsum plaster", "variant": "smooth", "colours": ["bbb8bd","8d8a99","dad7d4"], "numbers": {"rough":0.63,"trowel_amount":0.15,"trowel_scale":5,"crack_amount":0.18,"crack_scale":11,"aggregate":0.03,"stains":0.05}, "extras": ["cracks","trowel_relief"] },
+      { "id": "stucco", "name": "Stucco", "variant": "stucco", "colours": ["948d83","676672","bfb3a0"], "numbers": {"rough":0.93,"trowel_amount":0.67,"trowel_scale":26,"crack_amount":0.22,"aggregate":0.82,"chunk_amount":0.67,"aggregate_size":0.023,"stains":0.26}, "extras": ["cracks","trowel_relief","chunks","aggregate"] }
+    ] },
+    { "id": "ceramic", "name": "Ceramic", "recipe": "ceramic", "controls": ["glaze_gloss","glaze_depth","crackle_amount","crackle_scale"], "materials": [
+      { "id": "terracotta", "name": "Terracotta", "variant": "terracotta", "colours": ["8f6059","b88474","573c41"], "numbers": {"glaze_gloss":0.12,"glaze_depth":0.08,"crackle_amount":0.16,"crackle_scale":34,"speck_amount":0.61}, "extras": ["crackle","glaze_depth"], "controls": [["speck_amount","Iron specks"]] },
+      { "id": "glazed-earthenware", "name": "Glazed earthenware", "variant": "earthenware", "colours": ["475e70","86a1ab","6b5051"], "numbers": {"glaze_gloss":0.77,"glaze_depth":0.55,"crackle_amount":0.72,"crackle_scale":15,"speck_amount":0.24,"drip":0.43}, "extras": ["crackle","glaze_depth"] },
+      { "id": "stoneware", "name": "Stoneware", "variant": "stoneware", "colours": ["666677","9996a3","4a3e49"], "numbers": {"glaze_gloss":0.48,"glaze_depth":0.66,"crackle_amount":0.4,"crackle_scale":32,"speck_amount":0.63,"drip":0.11}, "extras": ["crackle","glaze_depth"] },
+      { "id": "porcelain", "name": "Porcelain", "variant": "porcelain", "colours": ["c9ccd7","e2e4e6","8d9ab4"], "numbers": {"glaze_gloss":0.91,"glaze_depth":0.82,"crackle_amount":0.07,"crackle_scale":52,"speck_amount":0.04,"lustre":0.18}, "extras": ["crackle","glaze_depth","lustre"] }
+    ] },
+    { "id": "soil", "name": "Soil", "recipe": "ground", "controls": ["rough","stone_size","stone_amount","clump"], "materials": [
+      { "id": "loam", "name": "Loam", "variant": "soil", "block": "090004c95b5a5d68676cc8b48aff0000002400ffff0000c80000000000000000", "source": "ground.soil.loam", "scale": 2 },
+      { "id": "clay", "name": "Clay", "variant": "mud", "colours": ["775959","a1756b","594953"], "numbers": {"rough":0.74,"stone_size":0.013,"stone_amount":0.08,"clump":0.45,"crack_scale":20,"furrow_scale":8}, "extras": ["parallax_pebbles","cracks"] },
+      { "id": "sand", "name": "Sand", "variant": "sand", "colours": ["9e9387","c7b8a2","6c6874"], "numbers": {"rough":0.83,"stone_size":0.007,"stone_amount":0.09,"clump":0.13,"ripple_amount":0.62,"ripple_scale":22,"sparkle":0.11}, "extras": ["parallax_pebbles","sparkle"], "controls": ["rough","stone_size","stone_amount","ripple_amount"] },
+      { "id": "peat", "name": "Peat", "variant": "soil", "colours": ["413841","635761","99877f"], "numbers": {"rough":0.92,"stone_size":0.015,"stone_amount":0.08,"clump":0.79,"cover":0.6}, "extras": ["parallax_pebbles","cover"] }
+    ] },
+    { "id": "foliage", "name": "Foliage", "recipe": "foliage", "controls": ["variation","gloss","blade_scale"], "materials": [
+      { "id": "broad-leaves", "name": "Broad leaves", "variant": "leaf", "block": "1400004d42434b393a4263646c7359001a000900990000050000000000000000", "source": "leaf.oak", "scale": 1, "controls": ["variation","gloss"] },
+      { "id": "pine-needles", "name": "Pine needles", "variant": "needle", "block": "1401000d444d5b2b32406069754da64d290dff00000000e70000000000000000", "source": "needle.pine", "scale": 1 },
+      { "id": "grass-blades", "name": "Grass blades", "variant": "grass", "colours": ["515763","86877a","949e9f"], "numbers": {"variation":0.72,"gloss":0.17,"thickness":0.27,"vein":0.34,"edge_dry":0.31,"blade_scale":28,"bare":0.24}, "extras": ["back_light","bare"], "scale": 1 },
+      { "id": "fern-fronds", "name": "Fern fronds", "variant": "fern", "colours": ["4d575e","35445a","9a9e97"], "numbers": {"variation":0.67,"gloss":0.25,"thickness":0.46,"vein":0.82,"blade_scale":18,"edge_dry":0.08,"underside":0.48}, "extras": ["back_light","veins"], "scale": 1 }
+    ] },
+    { "id": "fabric", "name": "Fabric", "recipe": "cloth", "controls": ["weave_scale","rough","sheen","fuzz"], "materials": [
+      { "id": "linen", "name": "Linen", "variant": "plain", "colours": ["9a9696","777b86","c1b9ad"], "numbers": {"weave_scale":116,"sheen":0.22,"sheen_rough":0.67,"fuzz":0.23,"rough":0.84,"slub":0.78}, "extras": ["sheen","weave_relief","fuzz_rim","slubs"], "seed_control": false },
+      { "id": "wool", "name": "Wool", "variant": "knit", "colours": ["646a78","424958","9198a2"], "numbers": {"weave_scale":57,"sheen":0.32,"sheen_rough":0.74,"fuzz":0.82,"rough":0.91,"slub":0.41}, "extras": ["sheen","weave_relief","fuzz_rim","slubs"] },
+      { "id": "canvas", "name": "Canvas", "variant": "flatweave", "colours": ["7c646a","574953","9c8a83"], "numbers": {"weave_scale":69,"sheen":0.16,"sheen_rough":0.55,"fuzz":0.27,"rough":0.88,"slub":0.36}, "extras": ["sheen","weave_relief","fuzz_rim","slubs"] },
+      { "id": "velvet", "name": "Velvet", "variant": "pile", "colours": ["4f4059","302d46","8a768b"], "numbers": {"weave_scale":195,"sheen":0.87,"sheen_rough":0.24,"fuzz":0.78,"rough":0.77,"slub":0.04}, "extras": ["sheen","weave_relief","fuzz_rim"] }
+    ] },
+    { "id": "glass", "name": "Glass", "recipe": "glass", "controls": ["thickness","frost","waviness","pane_scale"], "materials": [
+      { "id": "clear-glass", "name": "Clear glass", "variant": "window", "colours": ["c2d2db","464d5c"], "numbers": {"thickness":0.12,"frost":0.02,"waviness":0.18,"pane_scale":17}, "extras": [] },
+      { "id": "frosted-glass", "name": "Frosted glass", "variant": "window", "colours": ["bccbd7","4f5362"], "numbers": {"thickness":0.25,"frost":0.86,"waviness":0.34,"pane_scale":28}, "extras": [] },
+      { "id": "coloured-glass", "name": "Coloured glass", "variant": "stained", "colours": ["507c9f","303e60"], "numbers": {"thickness":0.59,"frost":0.14,"waviness":0.36,"pane_scale":19,"backlight":0.67,"swirl":0.23}, "extras": ["backlight"] },
+      { "id": "leaded-stained-glass", "name": "Leaded stained glass", "variant": "leaded", "colours": ["7674a6","292b37"], "numbers": {"thickness":0.55,"frost":0.15,"waviness":0.25,"pane_scale":7,"backlight":0.72}, "extras": ["backlight"] }
+    ] },
+    { "id": "water", "name": "Water", "recipe": "glass", "controls": [["thickness","Turbidity"],["frost","Roughness"],["waviness","Ripple relief"],["pane_scale","Ripple frequency"],["backlight","Foam"]], "materials": [
+      { "id": "clear-freshwater", "name": "Clear freshwater", "variant": "clear pool", "block": "18070000c6dce900000000000000000000000000000000000000000000000000", "source": "water.pool.clear", "scale": 1 },
+      { "id": "muddy-water", "name": "Muddy water", "variant": "silt water", "colours": ["786f6a","a99b8f"], "numbers": {"thickness":0.79,"frost":0.45,"waviness":0.37,"pane_scale":12,"backlight":0.2}, "extras": [], "scale": 1 },
+      { "id": "dark-peat-water", "name": "Dark peat water", "variant": "peat water", "colours": ["484858","796774"], "numbers": {"thickness":0.67,"frost":0.28,"waviness":0.27,"pane_scale":7,"backlight":0.05}, "extras": [], "scale": 1 },
+      { "id": "seawater", "name": "Seawater", "variant": "sea water", "colours": ["4a6886","b7ced6"], "numbers": {"thickness":0.37,"frost":0.3,"waviness":0.62,"pane_scale":13,"backlight":0.67}, "extras": [], "scale": 1 }
+    ] }
+  ]
+}

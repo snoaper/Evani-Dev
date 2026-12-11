@@ -1,3 +1,8 @@
+// evani-block material: material-soil-dark-loam 0
+// evani-block seed: soil::SEED
+// evani-block heap: soil::heap(soil::RADIUS, soil::HEIGHT, seed, 1.0)
+// evani-block styled: "WK08" => soil::voxel::block(soil::voxel::CELLS, soil::voxel::SIZE, soil::voxel::SEED ^ (seed ^ soil::SEED))
+// evani-block styled: "WK16" => soil::gothic::heap(soil::RADIUS, soil::HEIGHT, seed, 1.0)
 //! Dark loam (the Asset Studio dark loam session, column 69, 2026-11-10): the
 //! catalogue's `ground.soil.loam` ("Soil, dark loam": crumbly dark brown with
 //! small clods) shown the way a studio shows a soil, as a tipped heap on a
@@ -845,6 +850,9 @@ fn painted(radius: f32, height: f32, seed: u32, density: f32, paints: [Surface; 
 pub mod gothic {
     use super::*;
 
+    /// Gothic Hand-Drawn's style id.
+    pub const STYLE: &str = "WK16";
+
     /// The Gothic loam's colours (sRGB bytes): the body, the clods (a little
     /// lighter, so their faces catch the key), the damp crumbs, the pale
     /// roots (fibres and twigs) and the grains (colour B of the crumb, kept
@@ -873,6 +881,15 @@ pub mod gothic {
         ]
     }
 
+    /// The Gothic loam's paint for a ground it covers (the heap body's,
+    /// [`Tone::Body`] in [`surfaces`]): what a surface link to
+    /// `material:ground.soil.loam` dresses a Gothic parent's bare parts in
+    /// (the Gothic rolling hills, Evani.commons column 202), as
+    /// [`super::ground`] is the photoreal loam's.
+    pub fn ground() -> Surface {
+        crumb(SEED, BODY, GRAIN[0], 1.0)
+    }
+
     /// The Gothic heap: [`heap`]'s geometry in [`surfaces`].
     pub fn heap(radius: f32, height: f32, seed: u32, density: f32) -> Vec<Part> {
         painted(radius, height, seed, density, surfaces(seed))
@@ -890,6 +907,8 @@ pub mod voxel {
 
     /// Cubes along each side of the block by default.
     pub const CELLS: usize = 44;
+    /// The block's default seed (column 83's own).
+    pub const SEED: u32 = 83;
     /// One cube's edge (m): 1.6 cm, so the block is about 70 cm wide.
     pub const SIZE: f32 = 0.016;
 

@@ -1,3 +1,6 @@
+// evani-block material: material-concrete-smooth 80
+// evani-block seed: concrete_gothic::SEED
+// evani-block heap: concrete_gothic::piece(seed, 1.0)
 //! Smooth concrete, Gothic Hand-Drawn (Evani.commons column 190,
 //! 2026-12-03): the catalogue's `concrete.smooth` ("Concrete, smooth",
 //! buildings, plaster and concrete) shown the way its reference shows it:

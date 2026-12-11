@@ -1,3 +1,6 @@
+// evani-block material: material-flagstone-paving 90
+// evani-block seed: flagstone::SEED
+// evani-block heap: flagstone::piece(seed, 1.0)
 //! Flagstone paving (Evani.commons column 187, Gothic Hand-Drawn, 2026-12-02):
 //! the catalogue's `stonework.flagstone` ("Flagstone paving", buildings,
 //! stonework) shown the way its reference shows it: one square of laid

@@ -1,3 +1,10 @@
+// evani-block slot: office 50
+// evani-block feature: shopgothic
+// evani-block run: all(feature = "shopgothic", not(feature = "gbalcony"))
+// The Gothic shop's scene (feature `shopgothic`, Evani.commons column 160,
+// Gothic Hand-Drawn): in the office building's slot, as the townhouses',
+// its own camera, light, ink and placement.
+
 //! The Gothic shop's live scene (feature `shopgothic`, Evani.commons column
 //! 160, Gothic Hand-Drawn, 2026-12-01): the procedural library's shop
 //! (`buildings-shops`, crate::shop_gothic: a timber stall wing and a stone

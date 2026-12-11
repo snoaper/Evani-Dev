@@ -195,8 +195,12 @@ impl PromptRef {
     }
 }
 
+/// The longest reference prompt Evani.app takes, in characters (its own refusal text; the tab's check is commons-text-limits.mjs).
+pub const REFERENCE_PROMPT_MAX: usize = 1500;
+
 /// Why a round is not certified (an own version, never packed for Evani.app), or None.
 /// Only the reviewer's model must be trusted; the author's is recorded, never checked here.
+/// A reference prompt over Evani.app's limit is refused here too, before anything is packed.
 pub fn certify_problem(reviewer_model: &str, prompt: Option<&PromptRef>, prompt_text: &str, locked_sha256: Option<&str>, reference_given: bool, list: &[Trusted]) -> Option<String> {
     let own = |why: String| Some(format!("commons export refused: an own version, not certified: {why}. Only a round reviewed by a trusted model (tools/evani-commons-tab/trusted-models.js), whoever made it, against the item's certified reference prompt and locked reference image is packed for Evani.app; this one stays in the project"));
     if let Err(why) = trust_of(reviewer_model, list) {
@@ -207,6 +211,12 @@ pub fn certify_problem(reviewer_model: &str, prompt: Option<&PromptRef>, prompt_
     }
     if prompt_text.trim().is_empty() {
         return own("no reference prompt text (--reference-prompt: the certified prompt's words)".into());
+    }
+    // Evani.app takes a reference prompt of plain text, at most 1500 characters (tools/studio/commons-text-limits.mjs);
+    // a longer one is refused at the send and the column lands on the owner's Attention list (Gothic Cloud layers, 1,603).
+    let n = prompt_text.trim().chars().count();
+    if n > REFERENCE_PROMPT_MAX {
+        return Some(format!("commons export refused: the reference prompt is {n} characters and Evani.app takes plain text of 40 to {REFERENCE_PROMPT_MAX} characters. Shorten the item's wording in catalog/procedural/ref_classes.json (then node tools/procedural/gen_ref_classes.mjs) and make the reference again; nothing was packed"));
     }
     if !reference_given {
         return own("no reference picture (--reference): a certified round is scored against the item's locked reference image".into());

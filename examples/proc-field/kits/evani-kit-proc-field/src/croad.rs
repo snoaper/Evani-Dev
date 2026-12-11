@@ -1,397 +1,864 @@
-//! The concrete road's live scene (feature `croad`, Evani.commons column
-//! 150, Gothic Hand-Drawn): the procedural library's concrete road
-//! (`roads-concrete-roads`) as its reference shows it, from where a player
-//! stands on it: a standing eye 1.7 m over the slabs at the road's near
-//! end, by its middle joint, tilted down 6 degrees, a 60 degree view across,
-//! so the horizon sits on the upper third and the road leads away and bends
-//! right between its kerbs and verges. Overcast midday after rain: a dim
-//! light from high above and an even cold sky light; the road's concrete
-//! is painted by the recipe stage (a pebbled stone on the slabs' tops, the
-//! plaster recipe's cast concrete on the kerbs and gutters), damp in
-//! patches (the wet condition: darker, with small firm-edged damp spots
-//! and hardly a sheen, so the road is as bright far off as near; soft
-//! overcast shadows); the distance fades
-//! into a pale blue-grey mist, hill behind hill (the look's haze into the
-//! backdrop), and the engine's ink outline draws the kerb stones',
-//! boulders', leaves' and grasses' edges. In the pebbles' scene slot (its
-//! modules), the floor pass off.
+// evani-block slot: mountain 15000
+// evani-block feature: croad
+// The concrete road's scene (feature `croad`, Evani.commons column 150,
+// Gothic Hand-Drawn): in the mountains scene's slot (its modules).
+
+//! Concrete roads in Gothic Hand-Drawn, built from their blocks (feature
+//! `croad`, Evani.commons column 150, round 5, 2026-12-08): the procedural
+//! library's concrete road (`roads-concrete-roads`: its slabs, joints,
+//! cracks, gutters, puddles, fallen leaves, verge banks and the kerb block's
+//! own kerb run) as its reference shows it from a standing player's eye
+//! (1.7 m) on the road's middle, tilted down six degrees through a
+//! sixty-degree lens, under an overcast midday.
+//!
+//! The road is the asset's own output; everything that grows or stands
+//! beside it and everything beyond it is a linked block in its folded Gothic
+//! version (catalog/procedural/blocks.json `needs["roads-concrete-roads"]`),
+//! never drawn here, each laid on the road's own line
+//! ([`road::Line`], [`road::verge_height`]): the drain grates in the
+//! gutters; the long grass on the verges (evani-grass's meadow on the
+//! banks' own heights) and the short grass on the hills beyond; bluebells,
+//! brambles, ivy and boulders by the kerbs; the big oak over the left bank,
+//! the ruined arches, the capped pier and the low wall along it; the shrine
+//! and the arched wall on the right; cypresses along the road and out on the
+//! hills; the rolling hills as the land the road rides over, the cliffs far
+//! to the right with the castle on them, the waterfall under it and the
+//! bridges as viaducts across the valley; the ground mist in the valley, the
+//! cloud heaps, the cloud layers' overcast deck, the dynamic sky dome, the
+//! distance fog and a last thin rain as parts in their Gothic recipes. A
+//! block this build lacks is logged as an error, never drawn as a stand-in.
 //!
 //! `kit.proc_field.croad_view`: 0 the reference's view, 1 down onto the
-//! slabs at the player's feet (the joints, tones and cracks), 2 low along
-//! the left gutter, kerb and verge.
+//! slabs at the player's feet, 2 low along the left gutter, kerb and verge,
+//! 3 the far heights through a long lens (the castle on its cliffs, the
+//! waterfall under it, the viaducts).
 
 use evani_core::camera::CameraPose;
 use evani_core::ecs::World;
 use evani_core::params::{F32Param, ParamDef, ParamRegistry, ParamValue};
 use evani_core::plugin::{LookData, PluginContext, PluginError};
 use evani_core::tiers::Tiers;
-use evani_procedural::ProcScene;
+use evani_procedural::compose::{Composition, Edge, Graph, Join, Kind as Link, Node, Options};
+use evani_procedural::{ProcScene, Registry};
+use evani_procedural_lib::cliffs_gothic::Cliff;
 use evani_procedural_lib::concrete_road as road;
+use evani_procedural_lib::evani_grass::{Grass, Kind, Patch};
+use evani_procedural_lib::evani_material_proc as mp;
+use evani_procedural_lib::terrain::Hills;
+use evani_procedural_lib::{hills_gothic, linked, mist, rain_gothic, skydome};
 use evani_render::{MeshId, MeshInstance, RenderWorld};
 
+const KEY: &str = "roads-concrete-roads";
+const HILLS: &str = "terrain-rolling-hills";
+const CLIFFS: &str = "terrain-cliffs";
+const SCREE: &str = "rocks-scree-slopes";
+const CASTLE: &str = "buildings-castles";
+const FALLS: &str = "water-waterfalls";
+const BRIDGE: &str = "roads-bridges";
+const SKY: &str = "sky-dynamic-sky-dome";
+const DECK: &str = "sky-cloud-layers";
+const HEAPS: &str = "sky-volumetric-looking-clouds";
+const MIST: &str = "sky-ground-mist";
+const WALL: &str = "architecture-walls";
+const ARCH: &str = "architecture-ruined-arches";
+const PIER: &str = "architecture-columns";
+const SHRINE: &str = "architecture-wayside-shrines";
+const GRATE: &str = "city-drainage-grates";
+const BELLS: &str = "vegetation-wildflowers";
+const BRAMBLE: &str = "vegetation-bushes";
+const IVY: &str = "vegetation-vines";
+const ROCKS: &str = "rocks-large-boulders";
+const OAK: &str = "trees-oak-trees";
+const CYPRESS: &str = "trees-cypress-trees";
+const STYLE: &str = "WK16";
+const SEED: u32 = 1;
+/// The reference's frame (1672 x 941) and its camera.
+const ASPECT: f32 = 1672.0 / 941.0;
+const HFOV: f32 = 60.0;
+const PITCH: f32 = 6.0;
+/// Where the player stands: this far along the road (m) and across it (m to
+/// the right of its middle joint).
+const STAND: [f32; 2] = [1.4, -0.06];
+/// The kerb's back, from the road's middle (m): where the verges begin.
+const EDGE: f32 = road::WIDTH * 0.5 + road::GUTTER + road::KERB;
+/// How far out the road's own verge land reaches from the kerb's back (m).
+const REACH: f32 = 3.0 * road::VERGE;
+
+/// The linked blocks' own params, set to this road's roadside: the low
+/// coursed wall and arched parapet (the walls block at its lowest), one
+/// capped pier (the columns block's single column, short), the ruined arches
+/// a little under their default, boulders a walker's height, the bluebells
+/// as low as a verge's, less of them in the ivy and brambles, slim cypresses,
+/// long viaducts, and the hills at a walker's scale (the Gothic rolling
+/// hills' own scene's values).
+const BLOCK_SET: [(&str, f32); 25] = [
+    ("procedural.architecture.walls.height", 1.5),
+    ("procedural.architecture.walls.length", 8.0),
+    ("procedural.architecture.walls.thickness", 0.4),
+    ("procedural.architecture.walls.bays", 4.0),
+    ("procedural.architecture.columns.count", 1.0),
+    ("procedural.architecture.columns.height", 2.6),
+    ("procedural.architecture.ruined_arches.height", 3.4),
+    ("procedural.architecture.ruined_arches.span", 2.4),
+    ("procedural.rocks.large_boulders.size", 1.5),
+    ("procedural.rocks.large_boulders.veins", 0.3),
+    ("procedural.vegetation.wildflowers.growth", 0.55),
+    ("procedural.vegetation.vines.bells", 2.0),
+    ("procedural.vegetation.bushes.bells", 3.0),
+    ("procedural.vegetation.bushes.height", 1.3),
+    ("procedural.trees.cypress_trees.width", 2.6),
+    ("procedural.roads.bridges.arches", 7.0),
+    ("procedural.terrain.rolling_hills.size", 400.0),
+    ("procedural.terrain.rolling_hills.height", 40.0),
+    ("procedural.terrain.rolling_hills.feature_size", 160.0),
+    ("procedural.terrain.rolling_hills.roughness", 0.4),
+    ("procedural.terrain.rolling_hills.octaves", 5.0),
+    ("procedural.terrain.rolling_hills.resolution", 160.0),
+    ("procedural.terrain.rolling_hills.edge", 0.0),
+    ("procedural.terrain.rolling_hills.outcrops", 0.0),
+    ("procedural.terrain.rolling_hills.horizon", 9000.0),
+];
+/// The air, set after the blocks' Gothic recipes: the distance fog clear
+/// along the road and closing over the far hills; the overcast deck; the
+/// valley's mist as a deep layer under the road's level, no pen of its own;
+/// the last thin drizzle of a shower (the reference's overcast midday shows
+/// no streaks, only the wet's dull sheen).
+const AIR: [(&str, f32); 19] = [
+    ("procedural.sky.distance_fog.start", 60.0),
+    ("procedural.sky.distance_fog.visibility", 1500.0),
+    ("procedural.sky.distance_fog.height", 120.0),
+    ("procedural.sky.cloud_layers.cover", 1.0),
+    ("procedural.sky.ground_mist.puffs", 0.0),
+    ("procedural.sky.ground_mist.density", 0.012),
+    ("procedural.sky.ground_mist.top", 14.0),
+    ("procedural.sky.ground_mist.near_top", 6.0),
+    ("procedural.sky.ground_mist.clear", 60.0),
+    ("procedural.ground_mist.swirl", 0.0),
+    ("procedural.ground_mist.ink", 0.0),
+    ("procedural.ground_mist.hatch", 0.0),
+    ("procedural.ground_mist.size", 40.0),
+    ("procedural.rain.strength", 0.05),
+    ("procedural.rain.far_strength", 0.05),
+    ("procedural.rain.veil", 0.08),
+    ("procedural.rain.sheen", 0.1),
+    ("procedural.rain.darken", 0.0),
+    ("procedural.rain.flecks", 0.08),
+];
+const DECK_SCALE: f32 = 75.0;
+/// The kinds of block `kit.proc_field.croad_hide` leaves out, one at a time
+/// (1: the first).
+const HIDE: [&str; 16] = [CASTLE, FALLS, BRIDGE, HEAPS, DECK, MIST, CYPRESS, OAK, WALL, GRATE, PIER, IVY, BRAMBLE, BELLS, ROCKS, ARCH];
+/// How thick the long grass stands on the verges (the meadow's own density
+/// is 1): tufts with the bank's ground, the boulders and the flowers showing
+/// between them, as the reference's verges.
+const GRASS: f32 = 0.45;
+
+/// The copies beside the road: block, distance along the line (m), offset
+/// across it (m; negative: left), turn off facing the line's right (degrees:
+/// 0 faces the road from the left verge, 180 from the right, -90 back down
+/// the road at the player) and scale. Each stands on the verge's own ground
+/// there, or on the hills' beyond it.
+const COPIES: &[(&str, f32, f32, f32, f32)] = &[
+    // The big oak on the left bank, its crown over the road.
+    (OAK, 13.5, -8.4, 20.0, 0.62),
+    // Boulders by the left kerb and up the bank, ivy and bluebells at their feet.
+    // (Each within the reference's sixty-degree frame: a thing 4.5 m to the
+    // side shows from 8 m ahead of the player on.)
+    (ROCKS, 10.8, -5.4, 40.0, 0.9),
+    (ROCKS, 14.9, -5.7, 200.0, 1.0),
+    (ROCKS, 19.6, -5.5, 110.0, 0.85),
+    (ROCKS, 25.0, -6.8, 160.0, 1.0),
+    (IVY, 9.9, -4.5, 10.0, 1.0),
+    (IVY, 13.0, -5.5, -20.0, 1.0),
+    (IVY, 16.4, -4.6, 15.0, 0.9),
+    (BELLS, 8.1, -3.95, 0.0, 0.9),
+    (BELLS, 10.3, -3.9, 70.0, 1.0),
+    (BELLS, 12.5, -3.95, 140.0, 0.9),
+    (BELLS, 15.2, -4.05, 210.0, 1.0),
+    (BELLS, 17.9, -4.0, 290.0, 0.9),
+    (BELLS, 20.6, -4.1, 30.0, 1.0),
+    (BELLS, 23.4, -4.1, 100.0, 0.9),
+    (BELLS, 27.5, -4.2, 170.0, 0.9),
+    // The pier where the low wall begins, ivy on it; the ruined arches behind.
+    (PIER, 22.6, -5.3, 0.0, 1.0),
+    (IVY, 21.6, -5.9, -30.0, 1.0),
+    (IVY, 27.8, -6.3, 0.0, 1.0),
+    (ARCH, 27.6, -10.4, -50.0, 1.0),
+    (ARCH, 30.2, -8.3, -50.0, 1.0),
+    (ARCH, 32.8, -6.2, -50.0, 1.0),
+    (IVY, 29.0, -8.9, -50.0, 1.3),
+    (BRAMBLE, 33.5, -4.6, 0.0, 0.8),
+    (BRAMBLE, 41.0, -4.7, 60.0, 0.9),
+    (BRAMBLE, 25.0, -8.6, 120.0, 1.0),
+    (BRAMBLE, 55.0, -4.8, 200.0, 0.9),
+    // The right verge: the shrine, boulders, ivy, bluebells, brambles.
+    (SHRINE, 12.6, 5.3, 180.0, 1.15),
+    (ROCKS, 10.5, 5.5, 250.0, 0.8),
+    (ROCKS, 16.0, 5.6, 130.0, 0.9),
+    (ROCKS, 21.5, 7.4, 20.0, 1.0),
+    (IVY, 9.8, 4.5, 200.0, 0.9),
+    (IVY, 14.2, 4.7, 170.0, 1.0),
+    (BELLS, 8.0, 3.95, 20.0, 0.9),
+    (BELLS, 9.9, 3.9, 90.0, 1.0),
+    (BELLS, 11.7, 3.95, 160.0, 0.9),
+    (BELLS, 14.9, 4.0, 230.0, 1.0),
+    (BELLS, 17.8, 4.0, 300.0, 0.9),
+    (BELLS, 21.0, 4.1, 40.0, 0.9),
+    (BRAMBLE, 22.5, 7.2, 180.0, 0.8),
+    (BRAMBLE, 47.0, 6.6, 240.0, 0.9),
+    // Cypresses along the road, both sides.
+    (CYPRESS, 23.0, 12.6, 0.0, 1.2),
+    (CYPRESS, 36.0, -15.5, 40.0, 0.8),
+    (CYPRESS, 44.0, -12.5, 90.0, 0.95),
+    (CYPRESS, 50.0, -17.0, 130.0, 1.1),
+    (CYPRESS, 58.0, -12.0, 170.0, 0.8),
+    (CYPRESS, 66.0, -19.0, 210.0, 1.2),
+    (CYPRESS, 74.0, -13.0, 250.0, 1.0),
+    (CYPRESS, 84.0, -17.0, 290.0, 1.1),
+    (CYPRESS, 52.0, 13.5, 330.0, 0.9),
+    (CYPRESS, 64.0, 17.0, 10.0, 1.0),
+    (CYPRESS, 78.0, 12.5, 50.0, 1.1),
+    (CYPRESS, 88.0, 18.0, 100.0, 0.9),
+    // Drain grates in both gutters (their length along the road).
+    (GRATE, 8.0, -GRATE_AT, 90.0, GRATE_SCALE),
+    (GRATE, 11.7, -GRATE_AT, 90.0, GRATE_SCALE),
+    (GRATE, 42.0, -GRATE_AT, 90.0, GRATE_SCALE),
+    (GRATE, 14.9, GRATE_AT, 90.0, GRATE_SCALE),
+    (GRATE, 47.0, GRATE_AT, 90.0, GRATE_SCALE),
+];
+/// A drain grate: where it lies across the road (in the gutter's bed), its
+/// scale and its foot's height (its top level with the gutter).
+const GRATE_AT: f32 = road::WIDTH * 0.5 + 0.23;
+const GRATE_SCALE: f32 = 0.42;
+const GRATE_Y: f32 = 0.094;
+/// The walls: a bay's length as laid (the block's 8 m at [`WALL_SCALE`]),
+/// the low wall along the left bank from the pier on, the arched parapet
+/// along the right verge from the shrine on.
+const WALL_SCALE: f32 = 0.8;
+const WALL_BAY: f32 = 8.0 * WALL_SCALE;
+const WALL_LEFT: (f32, f32, usize) = (26.2, -5.7, 10);
+const WALL_RIGHT: (f32, f32, usize) = (19.0, 5.2, 11);
+/// Cypresses out on the hills: metres ahead of the player, to the right,
+/// scale.
+const FAR_TREES: &[(f32, f32, f32)] = &[
+    (104.0, -22.0, 1.1),
+    (112.0, -40.0, 1.2),
+    (118.0, 16.0, 1.0),
+    (128.0, -12.0, 1.3),
+    (136.0, -58.0, 1.2),
+    (142.0, 34.0, 1.1),
+    (150.0, -30.0, 1.3),
+    (158.0, 4.0, 1.2),
+    (166.0, -74.0, 1.4),
+    (176.0, 52.0, 1.3),
+    (184.0, -46.0, 1.4),
+    (196.0, -8.0, 1.3),
+    (208.0, 30.0, 1.4),
+    (220.0, -90.0, 1.5),
+    (236.0, -34.0, 1.5),
+    (250.0, 70.0, 1.5),
+];
+/// The far blocks: metres ahead of the player, to the right, turn off
+/// facing the player (degrees), scale and height over the hills' ground
+/// there (m).
+const HEIGHTS: (f32, f32, f32, f32, f32) = (330.0, 120.0, -12.0, 1.0, 0.0);
+const FALLS_AT: (f32, f32, f32, f32, f32) = (330.0, 62.0, 8.0, 0.4, -1.0);
+const VIADUCTS: &[(f32, f32, f32, f32, f32)] = &[(235.0, 18.0, 18.0, 2.0, -2.0), (300.0, 84.0, -20.0, 2.4, -2.0), (270.0, 190.0, 30.0, 2.0, -2.0)];
+/// Where the castle stands on the cliffs (the cliffs' own x, z: behind the
+/// edge, on the clifftop) and its scale.
+const CASTLE_ON: [f32; 2] = [10.0, -34.0];
+const CASTLE_SCALE: f32 = 0.85;
+
 #[derive(Debug, Clone, Copy)]
-pub struct Croad {
+pub struct CRoad {
     view: F32Param,
     pitch: F32Param,
-    hfov: F32Param,
+    yaw: F32Param,
     exposure: F32Param,
-    sun: F32Param,
-    sky: F32Param,
-    gloom: F32Param,
+    light: F32Param,
     ink: F32Param,
-    wet: F32Param,
-    sheen: F32Param,
-    sun_az: F32Param,
     line: F32Param,
-    spec: F32Param,
-    shade: F32Param,
-    spots: F32Param,
-    /// The set-up the scene last applied (NaN: not yet).
-    set_for: f32,
-    /// Frames the set-up is still applied on: it is made a few frames
-    /// running after any change, the tier's among them (a tier change puts
-    /// the effects back to the tier's own list, the ink outline off, in an
-    /// order the scene does not choose).
+    sky: F32Param,
+    crease: F32Param,
+    depth: F32Param,
+    colour: F32Param,
+    lens: F32Param,
+    hide: F32Param,
+    hidden: f32,
+    wait: u32,
+    placed: bool,
+    grass: bool,
+    grass_wait: u32,
+    lit_for: [f32; 10],
     again: u32,
 }
 
-/// The reference picture's width over its height (1672 x 941).
-const ASPECT: f32 = 1672.0 / 941.0;
-/// The road's near end (x, m) and how far along it the player stands (m).
-const START: f32 = -road::LENGTH * 0.5;
-const STAND: f32 = 1.4;
-/// The mist the distance fades into (linear): the overcast's pale
-/// blue-grey.
-const GLOOM: [f32; 3] = [0.25, 0.29, 0.365];
-/// The land behind the road (context, not the road): hills as low domes
-/// (x, z, their half sizes across, up and deep, m) that the mist layers by
-/// distance, each paler than the one before it, the nearest closing the
-/// view where the road bends out of sight.
-const HILLS: [[f32; 5]; 13] = [
-    [84.0, 58.0, 30.0, 7.0, 26.0],
-    [66.0, -66.0, 30.0, 8.0, 26.0],
-    [128.0, -64.0, 60.0, 15.0, 50.0],
-    [150.0, 96.0, 70.0, 16.0, 60.0],
-    [205.0, 10.0, 90.0, 22.0, 70.0],
-    [215.0, 75.0, 60.0, 30.0, 50.0],
-    [250.0, -150.0, 120.0, 34.0, 90.0],
-    [300.0, 190.0, 150.0, 40.0, 110.0],
-    [340.0, -20.0, 150.0, 46.0, 110.0],
-    [430.0, -260.0, 210.0, 70.0, 160.0],
-    [470.0, 170.0, 230.0, 78.0, 170.0],
-    [600.0, -40.0, 300.0, 110.0, 220.0],
-    [820.0, 240.0, 380.0, 150.0, 260.0],
-];
-/// Cypresses beside the road and out on the hills (context): how far
-/// along the road (m), how far to its side (m; negative: left) and their
-/// height (m).
-const TREES: [[f32; 3]; 30] = [
-    [30.0, -13.0, 8.0],
-    [36.0, -17.0, 10.0],
-    [43.0, -21.0, 13.0],
-    [47.0, -14.0, 7.0],
-    [58.0, -15.0, 10.0],
-    [63.0, -19.0, 8.0],
-    [70.0, -24.0, 12.0],
-    [84.0, -16.0, 11.0],
-    [48.0, 16.0, 9.0],
-    [55.0, 21.0, 12.0],
-    [61.0, 14.0, 7.0],
-    [72.0, 15.0, 10.0],
-    [80.0, 24.0, 13.0],
-    [90.0, 18.0, 12.0],
-    [104.0, -34.0, 14.0],
-    [112.0, -52.0, 16.0],
-    [120.0, 30.0, 14.0],
-    [126.0, -20.0, 12.0],
-    [138.0, 44.0, 15.0],
-    [146.0, -70.0, 17.0],
-    [150.0, -6.0, 13.0],
-    [164.0, 60.0, 16.0],
-    [176.0, -40.0, 15.0],
-    [188.0, 18.0, 15.0],
-    [204.0, -86.0, 18.0],
-    [214.0, 84.0, 18.0],
-    [232.0, -22.0, 16.0],
-    [250.0, 40.0, 18.0],
-    [270.0, -70.0, 19.0],
-    [296.0, 6.0, 19.0],
-];
-/// Banks of cloud low over the land (context): how far ahead (m), how far
-/// to the side (m), how high (m) and their half sizes ahead, up and across
-/// (m). The mist layers them as it does the hills.
-const CLOUDS: [[f32; 6]; 22] = [
-    [176.0, -70.0, 37.0, 30.0, 2.4, 80.0],
-    [200.0, -10.0, 44.0, 30.0, 2.6, 60.0],
-    [228.0, -130.0, 52.0, 36.0, 3.0, 100.0],
-    [244.0, -80.0, 58.0, 40.0, 3.0, 70.0],
-    [276.0, -10.0, 66.0, 46.0, 3.2, 60.0],
-    [296.0, -150.0, 74.0, 50.0, 3.6, 110.0],
-    [150.0, -80.0, 30.0, 26.0, 2.2, 60.0],
-    [160.0, 10.0, 34.0, 26.0, 2.0, 44.0],
-    [172.0, -150.0, 24.0, 30.0, 2.6, 70.0],
-    [186.0, -40.0, 42.0, 30.0, 2.4, 66.0],
-    [196.0, 170.0, 30.0, 30.0, 2.6, 50.0],
-    [204.0, -120.0, 46.0, 34.0, 3.0, 80.0],
-    [214.0, 6.0, 50.0, 30.0, 2.2, 40.0],
-    [224.0, -60.0, 26.0, 30.0, 2.2, 70.0],
-    [236.0, -170.0, 36.0, 40.0, 3.4, 90.0],
-    [246.0, 190.0, 44.0, 40.0, 3.0, 60.0],
-    [252.0, -20.0, 62.0, 44.0, 3.0, 70.0],
-    [262.0, -110.0, 58.0, 46.0, 3.6, 90.0],
-    [270.0, 210.0, 60.0, 46.0, 3.6, 70.0],
-    [280.0, -200.0, 30.0, 50.0, 3.4, 100.0],
-    [290.0, -60.0, 70.0, 50.0, 3.4, 90.0],
-    [300.0, 150.0, 74.0, 50.0, 3.4, 50.0],
-];
-/// The land's dark (linear).
-const DARK: [f32; 3] = [0.02, 0.023, 0.031];
-/// A castle on the far hill to the right (context): its parts as boxes
-/// (0), round towers (1) and spires (2): the kind, then where it stands
-/// from the castle's middle (ahead, to the right, m), its foot's height (m)
-/// and its size across and up (m; drawn at half these sizes).
-const CASTLE: [[f32; 6]; 15] = [
-    [0.0, 0.0, 0.0, 0.0, 46.0, 14.0],
-    [0.0, 0.0, -4.0, 14.0, 20.0, 18.0],
-    [0.0, 0.0, 12.0, 14.0, 12.0, 11.0],
-    [1.0, 0.0, -18.0, 0.0, 7.0, 26.0],
-    [2.0, 0.0, -18.0, 26.0, 8.0, 14.0],
-    [1.0, 0.0, 21.0, 0.0, 6.0, 22.0],
-    [2.0, 0.0, 21.0, 22.0, 7.0, 11.0],
-    [1.0, 0.0, -6.0, 32.0, 5.0, 12.0],
-    [2.0, 0.0, -6.0, 44.0, 6.0, 16.0],
-    [1.0, 0.0, 2.0, 32.0, 4.0, 7.0],
-    [2.0, 0.0, 2.0, 39.0, 5.0, 12.0],
-    [2.0, 0.0, 12.0, 25.0, 9.0, 9.0],
-    [1.0, 0.0, -29.0, 0.0, 5.0, 13.0],
-    [2.0, 0.0, -29.0, 13.0, 6.0, 8.0],
-    [0.0, 0.0, 34.0, 0.0, 16.0, 8.0],
-];
-/// Where the castle stands (ahead of the road's start, to the right, its
-/// foot's height, m).
-const CASTLE_AT: [f32; 3] = [236.0, 70.0, 21.0];
-
-fn knob(kit: &mut PluginContext, name: &'static str, d: f32, lo: f32, hi: f32, what: &'static str) -> Result<F32Param, PluginError> {
-    Ok(kit.param_f32(ParamDef::f32(name, d).range(lo, hi).describe(what))?)
+pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
+    let p = |name: &str, v: f32, lo: f32, hi: f32, what: &str| ParamDef::f32(&format!("kit.proc_field.croad_{name}"), v).range(lo, hi).describe(what);
+    let view = kit.param_f32(p("view", 0.0, 0.0, 3.0, "0 the reference's view (the player's eye on the road), 1 down onto the slabs at the player's feet, 2 low along the left gutter, kerb and verge, 3 the far heights through a long lens").step(1.0))?;
+    let pitch = kit.param_f32(p("pitch", PITCH, -30.0, 60.0, "How far the player looks down (degrees; 6: the horizon on the upper third)"))?;
+    let yaw = kit.param_f32(p("yaw", 0.0, -60.0, 60.0, "The player's heading off the road's (degrees; positive: to the right)"))?;
+    let exposure = kit.param_f32(p("exposure", 1.3, 0.05, 4.0, "The picture's exposure"))?;
+    let light = kit.param_f32(p("light", 1.5, 0.0, 6.0, "The sun's strength behind the overcast"))?;
+    let ink = kit.param_f32(p("ink", 0.8, 0.0, 1.0, "How dark the ink outlines are"))?;
+    let line = kit.param_f32(p("line", 1.2, 0.0, 4.0, "The ink outline's width (px)"))?;
+    let sky = kit.param_f32(p("sky", 2.0, 0.0, 4.0, "The overcast sky's even light"))?;
+    let crease = kit.param_f32(p("crease", 0.8, 0.0, 3.0, "How readily the ink draws a crease between two faces"))?;
+    let depth = kit.param_f32(p("depth", 2.0, 0.0, 20.0, "How readily the ink draws a step in depth"))?;
+    let colour = kit.param_f32(p("colour", 0.65, 0.0, 1.5, "How much colour the picture keeps (1: as painted)"))?;
+    let lens = kit.param_f32(p("lens", HFOV, 5.0, 100.0, "The player's lens across the frame (degrees; 60: the reference's)"))?;
+    let hide = kit.param_f32(p("hide", 0.0, 0.0, HIDE.len() as f32, "Leaves one kind of block out, to see what it draws (0: every block laid)").step(1.0))?;
+    // The dynamic sky dome block, as a game installs it: the sky alone,
+    // started with the dome's folded Gothic recipe.
+    let mut pw = mp::ProcWorld::sky_only().map_err(|e| PluginError(format!("croad: the sky dome: {e}")))?;
+    pw.sky = skydome::gothic();
+    {
+        let mut reg = kit.world.res_mut::<ParamRegistry>();
+        pw.register_params(&mut reg).map_err(|e| PluginError(format!("croad: the sky dome: {e}")))?;
+    }
+    kit.resource(pw);
+    kit.system(mp::system());
+    kit.resource(scene_links());
+    kit.resource(CRoad { view, pitch, yaw, exposure, light, ink, line, sky, crease, depth, colour, lens, hide, hidden: 0.0, wait: 3, placed: false, grass: false, grass_wait: 0, lit_for: [f32::NAN; 10], again: 0 });
+    Ok(())
 }
 
-pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
-    let view = kit.param_f32(
-        ParamDef::f32("kit.proc_field.croad_view", 0.0)
-            .range(0.0, 2.0)
-            .step(1.0)
-            .describe("0 the concrete road's reference view, 1 down onto the slabs at the player's feet, 2 low along the left kerb and verge"),
-    )?;
-    let scene = Croad {
-        view,
-        pitch: knob(kit, "kit.proc_field.croad_pitch", 6.0, -10.0, 89.0, "The reference view's pitch (degrees down)")?,
-        hfov: knob(kit, "kit.proc_field.croad_hfov", 60.0, 10.0, 120.0, "The reference view's horizontal field of view (degrees)")?,
-        exposure: knob(kit, "kit.proc_field.croad_exposure", 1.45, 0.05, 4.0, "The picture's exposure")?,
-        sun: knob(kit, "kit.proc_field.croad_sun", 4.0, 0.0, 10.0, "The overcast's light from high above")?,
-        sky: knob(kit, "kit.proc_field.croad_sky", 1.5, 0.0, 3.0, "The overcast sky's even light on everything")?,
-        gloom: knob(kit, "kit.proc_field.croad_gloom", 380.0, 20.0, 2000.0, "Where the distance has faded into the mist (m)")?,
-        ink: knob(kit, "kit.proc_field.croad_ink", 0.9, 0.0, 1.0, "How dark the ink outlines are")?,
-        wet: knob(kit, "kit.proc_field.croad_wet", 0.9, 0.0, 1.0, "How much of the damp concrete shows darker, firm-edged damp spots")?,
-        sheen: knob(kit, "kit.proc_field.croad_sheen", 0.05, 0.0, 1.0, "How strongly the wet concrete mirrors the sky")?,
-        sun_az: knob(kit, "kit.proc_field.croad_sun_az", 250.0, 0.0, 360.0, "Where the overcast's light comes from (degrees from ahead-left round to the right; behind the player, so the wet road does not glare)")?,
-        line: knob(kit, "kit.proc_field.croad_line", 1.5, 0.0, 4.0, "The ink outline's width (px)")?,
-        spec: knob(kit, "kit.proc_field.croad_spec", 0.05, 0.0, 2.0, "How strongly the overcast's light glances off the road (its highlight; low, so the road does not pale into the distance)")?,
-        shade: knob(kit, "kit.proc_field.croad_shade", 0.55, 0.0, 1.0, "How dark the overcast's soft shadows are")?,
-        spots: knob(kit, "kit.proc_field.croad_spots", 4.0, 0.05, 4.0, "The damp spots on the concrete, per metre (more is smaller)")?,
-        set_for: f32::NAN,
-        again: 0,
-    };
-    kit.resource(scene);
-    Ok(())
+/// The blocks' links as this scene draws them: the library's own, but the
+/// road's two merged lands (the rolling hills and the cliffs) left to the
+/// scene. Merged into the road they lie at the road's own origin, over the
+/// slabs and round the player; the scene lays them itself instead, the hills
+/// under the road so it rides over them and the cliffs far off under the
+/// castle ([`layout`], [`land_place`]). Every other link (each block's
+/// paints, parts and layers) is drawn as the library links it.
+fn scene_links() -> Composition {
+    let lib = evani_procedural_lib::composition();
+    let nodes: Vec<Node> = lib
+        .graph
+        .nodes
+        .iter()
+        .map(|n| {
+            if n.id != KEY {
+                return *n;
+            }
+            let edges: Vec<Edge> = n.edges.iter().filter(|e| !matches!(e.kind, Link::Base(Join::Merge))).copied().collect();
+            Node { id: n.id, edges: Box::leak(edges.into_boxed_slice()) }
+        })
+        .collect();
+    Composition { graph: Box::leak(Box::new(Graph { nodes: Box::leak(nodes.into_boxed_slice()) })), surface: lib.surface }
 }
 
 fn set(reg: &mut ParamRegistry, name: &str, v: ParamValue) {
     if let Some(id) = reg.id(name)
-        && let Some(v) = reg
-            .value(id)
-            .and_then(|like| evani_procedural::studio::coerce(like, v))
+        && let Some(v) = reg.value(id).and_then(|like| evani_procedural::studio::coerce(like, v))
     {
         let _ = reg.set(id, v);
     }
 }
 
-/// A camera at `eye` looking `pitch` degrees down along `heading` (degrees
-/// from -z towards +x), its vertical field of view from `hfov` at the
-/// reference's aspect.
-fn look(eye: [f32; 3], pitch: f32, heading: f32, hfov: f32) -> CameraPose {
-    let (p, h) = (pitch.to_radians(), heading.to_radians());
-    let dir = [p.cos() * h.sin(), -p.sin(), -p.cos() * h.cos()];
+/// A camera at `eye` looking `pitch` degrees down on heading `yaw` (degrees
+/// from -z towards +x), `hfov` degrees across the reference's frame.
+fn look(eye: [f32; 3], yaw: f32, pitch: f32, hfov: f32) -> CameraPose {
+    let (y, p) = (yaw.to_radians(), pitch.to_radians());
+    let d = [y.sin() * p.cos(), -p.sin(), -y.cos() * p.cos()];
     let fov_y = 2.0 * ((hfov.to_radians() * 0.5).tan() / ASPECT).atan();
-    CameraPose {
-        eye,
-        target: [eye[0] + dir[0], eye[1] + dir[1], eye[2] + dir[2]],
-        up: [0.0, 1.0, 0.0],
-        fov_y_deg: fov_y.to_degrees(),
+    CameraPose { eye, target: [eye[0] + d[0] * 100.0, eye[1] + d[1] * 100.0, eye[2] + d[2] * 100.0], up: [0.0, 1.0, 0.0], fov_y_deg: fov_y.to_degrees() }
+}
+
+/// The player's eye: on the road's middle, a little in from its near end.
+fn eye() -> [f32; 3] {
+    road::Line::standard().at(STAND[0], STAND[1], road::TOP + 1.7)
+}
+
+/// The hills, as this scene sets them ([`BLOCK_SET`]).
+pub fn hills_values() -> evani_procedural::Values {
+    let mut v = evani_procedural::Values::defaults(evani_procedural::ProcAsset::params(&evani_procedural_lib::terrain::RollingHills));
+    for (n, x) in BLOCK_SET {
+        if let Some(name) = n.strip_prefix("procedural.terrain.rolling_hills.") {
+            v.set(name, evani_procedural::Value::F32(x));
+        }
+    }
+    v
+}
+
+/// Whether the road's own land (its slabs, gutters, kerbs and verges) lies
+/// at the plan point (x, z), `margin` m round it counted in.
+fn on_road_land(line: &road::Line, x: f32, z: f32, margin: f32) -> bool {
+    let half = road::LENGTH * 0.5;
+    if x < -half - margin || x > half + margin {
+        return false;
+    }
+    let [_, a] = line.locate(x.clamp(-half, half), z);
+    a.abs() < EDGE + REACH + margin
+}
+
+/// Where the hills block is laid so the road rides over it: the place on
+/// the hills where the land under the road and its verges is nearest level
+/// and the land ahead rises over it (the road through a dale, the hills
+/// beyond it standing over its horizon as the reference's), the hills sunk
+/// until their highest ground there lies just under the road's.
+pub fn land_place(l: &Hills) -> [f32; 3] {
+    let line = road::Line::standard();
+    let total = line.total();
+    let mut foot: Vec<[f32; 2]> = Vec::new();
+    let mut s = 0.0;
+    while s <= total {
+        for a in [-(EDGE + REACH), -EDGE - 6.0, -EDGE, 0.0, EDGE, EDGE + 6.0, EDGE + REACH] {
+            let p = line.at(s, a, 0.0);
+            foot.push([p[0], p[2]]);
+        }
+        s += 3.0;
+    }
+    let e = eye();
+    let ahead: Vec<[f32; 2]> = (0..6).flat_map(|i| (0..5).map(move |j| [e[0] + 110.0 + 35.0 * i as f32, -70.0 + 45.0 * j as f32])).collect();
+    let mut best = ([0.0f32; 3], f32::MIN);
+    for i in -5..=5 {
+        for j in -5..=5 {
+            let (ox, oz) = (i as f32 * 28.0, j as f32 * 28.0);
+            if !foot.iter().all(|p| l.on_square(p[0] - ox, p[1] - oz, 12.0)) {
+                continue;
+            }
+            let (mut lo, mut hi) = (f32::MAX, f32::MIN);
+            for p in &foot {
+                let g = l.ground(p[0] - ox, p[1] - oz);
+                lo = lo.min(g);
+                hi = hi.max(g);
+            }
+            let far = ahead.iter().map(|p| l.ground(p[0] - ox, p[1] - oz)).sum::<f32>() / ahead.len() as f32;
+            let score = (far - hi).clamp(-12.0, 16.0) - 2.5 * (hi - lo);
+            if score > best.1 {
+                best = ([ox, -hi - 0.15, oz], score);
+            }
+        }
+    }
+    best.0
+}
+
+/// The ground at a point of the road's line: the verge's own bank within
+/// its reach, the hills beyond (`land`: the hills and where they are laid).
+fn ground(line: &road::Line, land: Option<(&Hills, [f32; 3])>, s: f32, across: f32) -> f32 {
+    let u = across.abs() - EDGE;
+    if u <= REACH {
+        return road::verge_height(s, u.max(0.0), across.signum(), road::VERGE, SEED);
+    }
+    let p = line.at(s, across, 0.0);
+    land.map_or(0.0, |(l, at)| l.ground(p[0] - at[0], p[2] - at[2]) + at[1])
+}
+
+/// A far block's place: `ahead` and `right` of the player's eye (m), turned
+/// `turn` degrees off facing the player.
+fn far(e: [f32; 3], ahead: f32, right: f32, turn: f32) -> ([f32; 2], f32) {
+    let p = [e[0] + ahead, e[2] + right];
+    ([p[0], p[1]], (e[0] - p[0]).atan2(e[2] - p[1]) + turn.to_radians())
+}
+
+/// A point of a block's own plan (x, z) in the world, the block laid at
+/// `at` with `yaw` and `scale`.
+fn out_of(at: [f32; 2], yaw: f32, scale: f32, p: [f32; 2]) -> [f32; 2] {
+    let (c, s) = (yaw.cos(), yaw.sin());
+    [at[0] + scale * (p[0] * c + p[1] * s), at[1] + scale * (-p[0] * s + p[1] * c)]
+}
+
+/// Every placement beside and beyond the road: (block, where, yaw, scale).
+pub fn layout(land: Option<(&Hills, [f32; 3])>) -> Vec<(&'static str, [f32; 3], f32, f32)> {
+    let line = road::Line::standard();
+    let mut out = Vec::new();
+    let at = |s: f32, across: f32, sink: f32| {
+        let mut p = line.at(s, across, 0.0);
+        p[1] = ground(&line, land, s, across) - sink;
+        p
+    };
+    for &(block, s, across, turn, scale) in COPIES {
+        let mut p = at(s, across, 0.06 * scale);
+        if block == GRATE {
+            p[1] = GRATE_Y;
+        }
+        out.push((block, p, -line.heading(s) + turn.to_radians(), scale));
+    }
+    for (start, across, bays, turn) in [(WALL_LEFT.0, WALL_LEFT.1, WALL_LEFT.2, 0.0f32), (WALL_RIGHT.0, WALL_RIGHT.1, WALL_RIGHT.2, std::f32::consts::PI)] {
+        for k in 0..bays {
+            let s = start + WALL_BAY * (k as f32 + 0.5);
+            if s > line.total() - 1.0 {
+                break;
+            }
+            out.push((WALL, at(s, across, 0.12), -line.heading(s) + turn, WALL_SCALE));
+        }
+    }
+    let e = eye();
+    let hill = |p: [f32; 2]| land.map_or(0.0, |(l, at)| l.ground(p[0] - at[0], p[1] - at[2]) + at[1]);
+    for &(ahead, right, scale) in FAR_TREES {
+        let p = [e[0] + ahead, e[2] + right];
+        out.push((CYPRESS, [p[0], hill(p) - 0.3, p[1]], ahead * 0.7, scale));
+    }
+    // The heights far to the right: the cliffs (their scree with them), the
+    // castle on their top, the waterfall under it.
+    let (p, yaw) = far(e, HEIGHTS.0, HEIGHTS.1, HEIGHTS.2);
+    let y = hill(p) + HEIGHTS.4;
+    out.push((CLIFFS, [p[0], y, p[1]], yaw, HEIGHTS.3));
+    out.push((SCREE, [p[0], y, p[1]], yaw, HEIGHTS.3));
+    let c = out_of(p, yaw, HEIGHTS.3, CASTLE_ON);
+    let top = Cliff::new(1.0, SEED).height(CASTLE_ON[0], CASTLE_ON[1]);
+    out.push((CASTLE, [c[0], y + HEIGHTS.3 * top - 1.0, c[1]], yaw, CASTLE_SCALE));
+    let (p, yaw) = far(e, FALLS_AT.0, FALLS_AT.1, FALLS_AT.2);
+    out.push((FALLS, [p[0], hill(p) + FALLS_AT.4, p[1]], yaw, FALLS_AT.3));
+    for &(ahead, right, turn, scale, up) in VIADUCTS {
+        let (p, yaw) = far(e, ahead, right, turn);
+        out.push((BRIDGE, [p[0], hill(p) + up, p[1]], yaw, scale));
+    }
+    out
+}
+
+/// The hills as the registry holds them, and where the scene lays them.
+fn land_of(world: &World) -> Option<(Hills, [f32; 3])> {
+    let r = world.try_res::<Registry>()?;
+    let reg = world.try_res::<ParamRegistry>()?;
+    let (v, seed) = r.values(&reg, HILLS)?;
+    let l = Hills::new(&v, seed);
+    let at = land_place(&l);
+    Some((l, at))
+}
+
+fn place(world: &mut World, hide: usize) {
+    let hidden = hide.checked_sub(1).and_then(|k| HIDE.get(k)).copied().unwrap_or_default();
+    let mut problems: Vec<String> = Vec::new();
+    let mut notes: Vec<String> = Vec::new();
+    let a = {
+        let (Some(r), Some(reg)) = (world.try_res::<Registry>(), world.try_res::<ParamRegistry>()) else { return };
+        let Some(g) = r.generate(&reg, KEY, STYLE) else { return };
+        linked::assemble(&r, &reg, KEY, g.output, STYLE, &Options { seed: SEED, max_instances: 0, ..Options::default() })
+    };
+    for m in &a.missing {
+        // The scene lays the copies itself (COPIES); a link the engine
+        // cannot blend yet is said, never stood in for.
+        if m.starts_with("scatter LOD") || m.contains("no shader layer draws it yet") || m.starts_with("the condition shader") {
+            notes.push(m.clone());
+        } else {
+            problems.push(m.clone());
+        }
+    }
+    let land = land_of(world);
+    if land.is_none() {
+        problems.push(format!("{HILLS}: not compiled into this build, so the road has no land beyond its verges"));
+    }
+    let mut placements = layout(land.as_ref().map(|(l, at)| (l, *at)));
+    {
+        let has = |b: &str| world.try_res::<Registry>().is_some_and(|r| r.get(b).is_some());
+        for b in placements.iter().map(|p| p.0).collect::<std::collections::BTreeSet<_>>() {
+            if !has(b) {
+                problems.push(format!("{b}: not compiled into this build, so it isn't laid"));
+            }
+        }
+        placements.retain(|p| has(p.0) && p.0 != hidden);
+    }
+    {
+        let mut reg = world.res_mut::<ParamRegistry>();
+        problems.extend(linked::apply_recipes(&mut reg, &a, STYLE));
+        // The blocks a module draws: the grasses' Gothic kinds, the mist's
+        // and the cloud heaps' Gothic recipes as the dome lays them.
+        for b in ["vegetation-short-grass", "vegetation-long-grass"] {
+            for (name, v) in linked::recipe(b, STYLE).unwrap_or_default() {
+                set(&mut reg, &name, v);
+            }
+        }
+        for (name, v) in mist::recipe(STYLE) {
+            set(&mut reg, &name, v);
+        }
+        for (name, v) in skydome::GOTHIC_CLOUDS {
+            set(&mut reg, name, ParamValue::F32(v));
+        }
+        set(&mut reg, "procedural.sky.volumetric_looking_clouds.field", ParamValue::F32(skydome::GOTHIC_FIELD));
+        for (n, x) in BLOCK_SET.iter().chain(AIR.iter()) {
+            set(&mut reg, n, ParamValue::F32(*x));
+        }
+    }
+    if let Some(mut log) = world.try_res_mut::<evani_core::overlay::ErrorLog>() {
+        for line in &problems {
+            log.error(format!("Gothic concrete road's blocks: {line}"));
+        }
+        for line in &notes {
+            log.note(format!("Gothic concrete road's blocks: {line}"));
+        }
+    }
+    // The rain falls on the road: no standing water of its own to ring.
+    world.insert_resource(rain_gothic::RainWater { sheets: Vec::new() });
+    let e = eye();
+    let land_at = land.as_ref().map_or([0.0, -1.0, 0.0], |(_, at)| *at);
+    let has = |b: &str| world.try_res::<Registry>().is_some_and(|r| r.get(b).is_some());
+    let hills = has(HILLS) && hidden != HILLS;
+    if let Some(mut s) = world.try_res_mut::<ProcScene>() {
+        s.clear();
+        s.style = STYLE.to_string();
+        s.place(KEY, [0.0; 3]);
+        if hills {
+            s.place(HILLS, land_at);
+        }
+        for p in a.parts.iter().filter(|p| **p != hidden) {
+            match *p {
+                DECK => {
+                    let k = s.place(p, [e[0], 0.0, e[2]]);
+                    if let Some(c) = s.placements.get_mut(k) {
+                        c.scale = DECK_SCALE;
+                    }
+                }
+                HEAPS => {
+                    for (at, scale) in skydome::gothic_heap_places(90.0, e) {
+                        let k = s.place(p, at);
+                        if let Some(c) = s.placements.get_mut(k) {
+                            c.scale = scale;
+                        }
+                    }
+                }
+                // The mist lies in the valley: its floor well under the road.
+                MIST => {
+                    s.place(p, [e[0], land_at[1] - 6.0, e[2]]);
+                }
+                // Laid beside and beyond the road below.
+                WALL | ARCH | PIER | SHRINE | FALLS | SCREE => {}
+                _ => {
+                    s.place(p, e);
+                }
+            }
+        }
+        for (f, at, yaw, scale) in &placements {
+            let k = s.place(f, *at);
+            if let Some(p) = s.placements.get_mut(k) {
+                p.yaw = *yaw;
+                p.scale = *scale;
+            }
+        }
     }
 }
 
+/// The grass: the long grass's meadow on the road's own verges (twelve
+/// tiles over the road's land, on the banks' own heights, none on the
+/// slabs, gutters and kerbs), and the hills' own short grass on the land
+/// beyond, in four tiles (none under the road's land).
+fn lay_grass(world: &World) -> bool {
+    let Some(gr) = world.try_res::<Grass>() else { return false };
+    let Some((l, at)) = land_of(world) else { return false };
+    let line = road::Line::standard();
+    let half = road::LENGTH * 0.5;
+    gr.clear_patches();
+    // No grass under the boulders, the shrine, the pier and the oak's foot,
+    // and a little room round the flowers.
+    let stands: Vec<([f32; 2], f32)> = COPIES
+        .iter()
+        .filter_map(|&(b, s, across, _, scale)| {
+            let r = match b {
+                ROCKS => 1.35 * scale,
+                SHRINE | PIER => 0.9 * scale,
+                OAK => 2.2 * scale,
+                BELLS => 0.4 * scale,
+                _ => return None,
+            };
+            let p = line.at(s, across, 0.0);
+            Some(([p[0], p[2]], r))
+        })
+        .collect();
+    let n = 129usize;
+    let (tile, x0, z0) = (25.0f32, -50.0f32, -25.0f32);
+    for j in 0..3 {
+        for i in 0..4 {
+            let min = [x0 + i as f32 * tile, z0 + j as f32 * tile];
+            let max = [min[0] + tile, min[1] + tile];
+            let mut h = Vec::with_capacity(n * n);
+            for jj in 0..n {
+                for ii in 0..n {
+                    let x = min[0] + tile * ii as f32 / (n - 1) as f32;
+                    let z = min[1] + tile * jj as f32 / (n - 1) as f32;
+                    let [s, a] = line.locate(x.clamp(-half, half), z);
+                    let u = a.abs() - EDGE;
+                    let on = x > -half && x < half && u > 0.12 && u < REACH - 0.3 && !stands.iter().any(|(c, r)| (x - c[0]).hypot(z - c[1]) < *r);
+                    h.push(if on { road::verge_height(s, u, a.signum(), road::VERGE, SEED) + 0.02 } else { -6.0 });
+                }
+            }
+            let _ = gr.add_patch_on(Patch::new(Kind::Meadow, min, max).feather(0.02).density(GRASS), n, &h);
+        }
+    }
+    let Some(r) = world.try_res::<Registry>() else { return true };
+    let Some(reg) = world.try_res::<ParamRegistry>() else { return true };
+    let Some((v, seed)) = r.values(&reg, HILLS) else { return true };
+    for (i, j) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+        let min = [-at[0] - 200.0 + 200.0 * i as f32, -at[2] - 200.0 + 200.0 * j as f32];
+        let (patch, n, mut h) = hills_gothic::lawn(&v, seed, min, [min[0] + 200.0, min[1] + 200.0], at, n);
+        for jj in 0..n {
+            for ii in 0..n {
+                let x = patch.min[0] + 200.0 * ii as f32 / (n - 1) as f32;
+                let z = patch.min[1] + 200.0 * jj as f32 / (n - 1) as f32;
+                if on_road_land(&line, x, z, 2.5)
+                    && let Some(g) = h.get_mut(jj * n + ii)
+                {
+                    *g = l.ground(x - at[0], z - at[2]) + at[1] - 6.0;
+                }
+            }
+        }
+        let _ = gr.add_patch_on(patch, n, &h);
+    }
+    true
+}
+
+/// Overcast midday in Gothic Hand-Drawn (the Gothic rain scene's light): a
+/// weak cold light from high up, a broad even blue-grey fill, slate shadows
+/// barely there, ink outlines on every edge the depth shows.
+fn overcast(reg: &mut ParamRegistry, [light, exposure, ink, line, sky, crease, depth, colour]: [f32; 8]) {
+    let (e, a) = (64.0f32.to_radians(), 55.0f32.to_radians());
+    set(reg, "aq.enabled", ParamValue::Bool(false));
+    set(reg, "render.light.direction", ParamValue::Vec3([e.cos() * a.sin(), e.sin(), -e.cos() * a.cos()]));
+    set(reg, "render.light.color", ParamValue::Color([0.86, 0.9, 0.98]));
+    set(reg, "render.light.intensity", ParamValue::F32(light));
+    set(reg, "render.ambient", ParamValue::Color([0.92 * sky, 0.965 * sky, 1.08 * sky]));
+    set(reg, "render.shadow_tint", ParamValue::Color([0.7, 0.75, 0.86]));
+    set(reg, "render.shadow_tint_strength", ParamValue::F32(0.35));
+    set(reg, "render.sky.studio", ParamValue::F32(0.0));
+    set(reg, "look.stylizedpbr.studio", ParamValue::F32(0.0));
+    set(reg, "sky.follow_light", ParamValue::Bool(true));
+    set(reg, "sky.open_below", ParamValue::Bool(false));
+    set(reg, "render.ibl.strength", ParamValue::F32(0.15));
+    set(reg, "render.ibl.specular", ParamValue::F32(0.0));
+    set(reg, "render.saturation", ParamValue::F32(colour));
+    set(reg, "render.exposure", ParamValue::F32(exposure));
+    set(reg, "render.ao.strength", ParamValue::F32(0.45));
+    set(reg, "render.ao.radius", ParamValue::F32(0.05));
+    set(reg, "fx.shadows.strength", ParamValue::F32(0.45));
+    set(reg, "look.stylizedpbr.env_spec", ParamValue::F32(0.0));
+    set(reg, "look.stylizedpbr.spec", ParamValue::F32(0.06));
+    set(reg, "look.stylizedpbr.wrap", ParamValue::F32(0.35));
+    set(reg, "look.stylizedpbr.fill", ParamValue::F32(0.15));
+    set(reg, "look.stylizedpbr.rim", ParamValue::F32(0.0));
+    set(reg, "look.stylizedpbr.haze_near", ParamValue::F32(20_000.0));
+    set(reg, "look.stylizedpbr.haze_far", ParamValue::F32(120_000.0));
+    set(reg, "render.clear_color", ParamValue::Color([0.3, 0.32, 0.36]));
+    set(reg, "render.camera.near", ParamValue::F32(0.1));
+    set(reg, "render.camera.far", ParamValue::F32(60_000.0));
+    set(reg, "fx.shadows.distance", ParamValue::F32(120.0));
+    set(reg, "fx.outline.enabled", ParamValue::Bool(ink > 0.0));
+    set(reg, "fx.outline.thickness", ParamValue::F32(line));
+    set(reg, "fx.outline.strength", ParamValue::F32(ink));
+    set(reg, "fx.outline.crease", ParamValue::F32(crease));
+    set(reg, "fx.outline.depth_sensitivity", ParamValue::F32(depth));
+    set(reg, "fx.outline.color", ParamValue::Color([0.03, 0.033, 0.046]));
+}
+
 pub fn draw(world: &mut World) {
-    let mut g = *world.res::<Croad>();
-    let k = {
+    let mut g = *world.res::<CRoad>();
+    let (view, pitch, yaw, lens, hide, lights) = {
         let reg = world.res::<ParamRegistry>();
-        [
-            reg.f32(g.view).round().clamp(0.0, 2.0),
-            reg.f32(g.pitch),
-            reg.f32(g.hfov),
-            reg.f32(g.exposure),
-            reg.f32(g.sun),
-            reg.f32(g.sky),
-            reg.f32(g.gloom),
-            reg.f32(g.ink),
-            reg.f32(g.wet),
-            reg.f32(g.sheen),
-            reg.f32(g.sun_az),
-            reg.f32(g.line),
-            reg.f32(g.spec),
-            reg.f32(g.shade),
-            reg.f32(g.spots),
-        ]
+        (reg.f32(g.view).round().clamp(0.0, 3.0), reg.f32(g.pitch), reg.f32(g.yaw), reg.f32(g.lens), reg.f32(g.hide).round().max(0.0), [g.light, g.exposure, g.ink, g.line, g.sky, g.crease, g.depth, g.colour].map(|p| reg.f32(p)))
     };
-    let [view, pitch, hfov, exposure, sun, sky, gloom, ink, wet, sheen, sun_az, line, spec, shade, spots] = k;
-    let stand = START + STAND;
-    let cam = match view as u32 {
-        1 => look([stand + 1.0, road::TOP + 1.7, -0.9], 30.0, 78.0, 55.0),
-        2 => look([stand + 1.0, road::TOP + 0.75, -road::WIDTH * 0.5 + 1.3], 9.0, 78.0, 55.0),
-        _ => look([stand, road::TOP + 1.7, -0.06], pitch, 90.0, hfov),
-    };
-    // Set up again whenever the view or a light knob changes.
-    let key = k.iter().enumerate().fold(0.0f32, |a, (i, v)| a + v * (1.0 + i as f32 * 0.37));
-    let key = key + world.try_res::<Tiers>().map_or(0.0, |t| t.active_index() as f32 * 13.7);
-    if key != g.set_for {
+    if g.placed && hide != g.hidden {
+        g.placed = false;
+    }
+    g.hidden = hide;
+    if !g.placed {
+        if g.wait == 3 {
+            let mut reg = world.res_mut::<ParamRegistry>();
+            let _ = evani_procedural::studio::apply(&mut reg);
+            for (n, v) in BLOCK_SET {
+                set(&mut reg, n, ParamValue::F32(v));
+            }
+            drop(reg);
+            if let Some(mut s) = world.try_res_mut::<ProcScene>() {
+                s.clear();
+                s.style = STYLE.to_string();
+            }
+        }
+        if g.wait > 0 {
+            g.wait -= 1;
+        } else {
+            place(world, hide as usize);
+            g.placed = true;
+        }
+    }
+    if g.placed && !g.grass {
+        if lay_grass(world) {
+            g.grass = true;
+        } else {
+            g.grass_wait += 1;
+            g.grass = g.grass_wait > 120;
+        }
+    }
+    let tier = world.try_res::<Tiers>().map_or(0.0, |t| t.active_index() as f32);
+    let lit = [view, tier, lights[0], lights[1], lights[2], lights[3], lights[4], lights[5], lights[6], lights[7]];
+    if lit != g.lit_for {
         g.again = 4;
+        g.lit_for = lit;
     }
     if g.again > 0 {
         g.again -= 1;
         let mut reg = world.res_mut::<ParamRegistry>();
-        let _ = evani_procedural::studio::apply(&mut reg);
-        set(&mut reg, "aq.enabled", ParamValue::Bool(false));
-        // Overcast midday: a dim, cold light from high above and behind the
-        // player, soft-edged, and an even cold sky light; no studio panels,
-        // no mirror of the room.
-        let (el, az) = (72f32.to_radians(), sun_az.to_radians());
-        set(&mut reg, "render.light.direction", ParamValue::Vec3([el.cos() * az.sin(), el.sin(), -el.cos() * az.cos()]));
-        set(&mut reg, "render.light.color", ParamValue::Color([0.93, 0.96, 1.0]));
-        set(&mut reg, "render.light.intensity", ParamValue::F32(sun));
-        set(&mut reg, "render.ambient", ParamValue::Color([sky * 0.95, sky * 0.975, sky * 1.04]));
-        set(&mut reg, "render.sky.studio", ParamValue::F32(0.0));
-        set(&mut reg, "look.stylizedpbr.studio", ParamValue::F32(0.0));
-        // The sky the wet mirrors: the mist's own blue-grey, darker overhead.
-        set(&mut reg, "render.sky.zenith", ParamValue::Color([GLOOM[0] * 0.6, GLOOM[1] * 0.6, GLOOM[2] * 0.6]));
-        set(&mut reg, "render.sky.horizon", ParamValue::Color(GLOOM));
-        set(&mut reg, "render.sky.ground", ParamValue::Color([0.05, 0.055, 0.07]));
-        set(&mut reg, "render.sky.sun_glow", ParamValue::F32(0.0));
-        // The sky's light is the ambient above; its mirror image is kept
-        // for the wet concrete's sheen.
-        set(&mut reg, "render.ibl.strength", ParamValue::F32(0.15));
-        set(&mut reg, "render.ibl.specular", ParamValue::F32(sheen));
-        set(&mut reg, "look.stylizedpbr.env_spec", ParamValue::F32(sheen));
-        // After rain: the damp concrete shows small, firm-edged darker spots.
-        set(&mut reg, "material.cond.wet.puddles", ParamValue::F32(wet));
-        set(&mut reg, "material.cond.wet.puddle_scale", ParamValue::F32(spots));
-        set(&mut reg, "render.ao.strength", ParamValue::F32(0.7));
-        set(&mut reg, "render.ao.radius", ParamValue::F32(0.25));
-        set(&mut reg, "look.stylizedpbr.wrap", ParamValue::F32(0.4));
-        set(&mut reg, "look.stylizedpbr.spec", ParamValue::F32(spec));
-        set(&mut reg, "look.stylizedpbr.pcss_light_deg", ParamValue::F32(12.0));
-        set(&mut reg, "look.stylizedpbr.pcss_search", ParamValue::F32(24.0));
-        set(&mut reg, "fx.shadows.distance", ParamValue::F32(60.0));
-        set(&mut reg, "fx.shadows.strength", ParamValue::F32(shade));
-        set(&mut reg, "render.exposure", ParamValue::F32(exposure));
-        set(&mut reg, "render.saturation", ParamValue::F32(1.0));
-        // The mist: the distance fades into the backdrop's blue-grey.
-        set(&mut reg, "render.clear_color", ParamValue::Color(GLOOM));
-        set(&mut reg, "look.stylizedpbr.haze_near", ParamValue::F32(40.0));
-        set(&mut reg, "look.stylizedpbr.haze_far", ParamValue::F32(gloom));
-        set(&mut reg, "look.stylizedpbr.haze_curve", ParamValue::F32(0.0));
-        // The ink: drawn lines on every edge the depth shows.
-        set(&mut reg, "fx.outline.enabled", ParamValue::Bool(ink > 0.0));
-        set(&mut reg, "fx.outline.thickness", ParamValue::F32(line));
-        set(&mut reg, "fx.outline.strength", ParamValue::F32(ink));
-        set(&mut reg, "fx.outline.crease", ParamValue::F32(1.0));
-        set(&mut reg, "fx.outline.color", ParamValue::Color([0.02, 0.022, 0.035]));
-        // The asset's own verges are the ground: no studio floor pass.
-        set(&mut reg, "kit.proc_field.facet_floor.on", ParamValue::Bool(false));
-        drop(reg);
-        if g.set_for.is_nan()
-            && let Some(mut s) = world.try_res_mut::<ProcScene>()
-        {
-            s.clear();
-        }
-        g.set_for = key;
-        *world.res_mut::<Croad>() = g;
+        overcast(&mut reg, lights);
     }
-    if let Some(mut s) = world.try_res_mut::<ProcScene>()
-        && s.placements.is_empty()
+    *world.res_mut::<CRoad>() = g;
+    let e = eye();
+    let cam = match view as u32 {
+        1 => look([e[0] + 1.0, e[1], e[2] - 0.85], 78.0, 30.0, 55.0),
+        2 => look([e[0] + 1.0, road::TOP + 0.75, -road::WIDTH * 0.5 + 1.3], 78.0, 9.0, 55.0),
+        3 => look(e, 109.0 + yaw, pitch - PITCH - 3.0, 20.0),
+        _ => look(e, 90.0 + yaw, pitch, lens),
+    };
+    // The sky dome round the camera, as a game keeps its sky.
+    if let Some(mut sc) = world.try_res_mut::<ProcScene>()
+        && let Some(p) = sc.placements.iter_mut().find(|p| p.feature == SKY)
+        && p.position != cam.eye
     {
-        s.place("roads-concrete-roads", [0.0, 0.0, 0.0]);
+        p.position = cam.eye;
     }
-    let floor = RenderWorld::material(&world.res::<LookData>(), "stone");
+    let below = world.try_res::<ProcScene>().and_then(|s| s.placements.iter().find(|p| p.feature == HILLS).map(|p| p.position[1])).unwrap_or(-1.0);
+    let ground = RenderWorld::material(&world.res::<LookData>(), "stone");
     let mut rw = world.res_mut::<RenderWorld>();
     rw.camera = cam;
-    // Dark land under and beyond the verges, on into the mist.
-    let mut f = MeshInstance::new(MeshId::PLANE, [0.0, -0.01, 0.0]);
-    f.scale = [2400.0, 1.0, 2400.0];
-    f.material = floor;
-    f.color = [0.024, 0.027, 0.036, 1.0];
+    // Far below the hills: the land's floor under the haze.
+    let mut f = MeshInstance::new(MeshId::PLANE, [0.0, below - 4.0, 0.0]);
+    f.scale = [120_000.0, 1.0, 120_000.0];
+    f.material = ground;
+    f.color = [0.06, 0.065, 0.075, 1.0];
     rw.draw_mesh(f);
-    // The mist's own share of a thing `d` metres off (over the look's
-    // haze): each hill and far tree is drawn a step paler than the one
-    // before it, as a wash drawing layers its distance.
-    let pale = |d: f32| {
-        let k = ((d - 40.0) / 420.0).clamp(0.0, 1.0).sqrt() * 0.8;
-        [DARK[0] + (GLOOM[0] * 0.5 - DARK[0]) * k, DARK[1] + (GLOOM[1] * 0.5 - DARK[1]) * k, DARK[2] + (GLOOM[2] * 0.5 - DARK[2]) * k, 1.0]
-    };
-    for h in HILLS {
-        let mut m = MeshInstance::new(MeshId::DOME, [h[0], -0.02, h[1]]);
-        m.scale = [h[2] * 2.0, h[3] * 2.0, h[4] * 2.0];
-        m.material = floor;
-        m.color = pale(h[0] - START);
-        rw.draw_mesh(m);
-    }
-    for c in CLOUDS {
-        let mut m = MeshInstance::new(MeshId::SPHERE, [START + c[0], c[2], c[1]]);
-        m.scale = [c[3] * 2.0, c[4] * 2.0, c[5] * 2.0];
-        m.material = floor;
-        m.color = [DARK[0] * 1.6, DARK[1] * 1.6, DARK[2] * 1.6, 1.0];
-        rw.draw_mesh(m);
-    }
-    for t in TREES {
-        // Beside the road's line where it has bent (as the asset bends
-        // it), and on beyond its end along its last heading.
-        let z = |x: f32| road::CURVE * road::bend((x / road::LENGTH - road::STRAIGHT) / (1.0 - road::STRAIGHT));
-        let (lean, h) = ((z(t[0] + 0.5) - z(t[0] - 0.5)).max(0.0), t[2]);
-        let l = (1.0 + lean * lean).sqrt();
-        let at = [START + t[0] - lean / l * t[1], h * 0.5, z(t[0]) + t[1] / l];
-        // A cypress in layers: a tall, narrow body, a lobe low on either
-        // side of it and a pointed crown, each tree its own girth and lean.
-        let k = 0.8 + 0.4 * ((t[0] * 12.9898 + t[1] * 78.233).sin() * 43_758.547).fract().abs();
-        let (w, p) = (h * 0.15 * k, pale(t[0]));
-        let c = [DARK[0] * 0.45 + (p[0] - DARK[0]) * 0.55, DARK[1] * 0.45 + (p[1] - DARK[1]) * 0.55, DARK[2] * 0.45 + (p[2] - DARK[2]) * 0.55, 1.0];
-        let mut part = |mesh: MeshId, dx: f32, dz: f32, y: f32, sx: f32, sy: f32| {
-            let mut m = MeshInstance::new(mesh, [at[0] + dx, y, at[2] + dz]);
-            m.scale = [sx, sy, sx];
-            m.material = floor;
-            m.color = c;
-            rw.draw_mesh(m);
-        };
-        part(MeshId::SPHERE, 0.0, 0.0, h * 0.4, w, h * 0.8);
-        part(MeshId::SPHERE, w * 0.3, w * 0.25, h * 0.27, w * 0.8, h * 0.5);
-        part(MeshId::SPHERE, -w * 0.25, -w * 0.3, h * 0.33, w * 0.7, h * 0.56 * k);
-        part(MeshId::CONE, w * 0.04, 0.0, h * 0.76, w * 0.62, h * 0.5);
-    }
-    // The castle: darker than its hill, a silhouette in the mist.
-    let c = [DARK[0] * 0.5, DARK[1] * 0.5, DARK[2] * 0.5, 1.0];
-    for p in CASTLE {
-        let mesh = if p[0] < 0.5 { MeshId::CUBE } else if p[0] < 1.5 { MeshId::CYLINDER } else { MeshId::CONE };
-        let mut m = MeshInstance::new(mesh, [START + CASTLE_AT[0] + p[1] * 0.5, CASTLE_AT[2] + (p[3] + p[5] * 0.5) * 0.5, CASTLE_AT[1] + p[2] * 0.5]);
-        m.scale = [p[4] * 0.5, p[5] * 0.5, if p[0] < 0.5 { p[4] * 0.25 } else { p[4] * 0.5 }];
-        m.material = floor;
-        m.color = c;
-        rw.draw_mesh(m);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The roadside is laid from the road's blocks on the road's own line:
+    /// every copy's block one of the road's links (or the cliffs' own scree,
+    /// laid with them), all of the road's links laid, drawn by a module or
+    /// cut into the road itself, the hills sunk under the road's land, and
+    /// the player stands on the road's middle.
+    #[test]
+    fn the_roadside_is_laid_from_the_roads_blocks() {
+        let l = Hills::new(&hills_values(), u64::from(SEED));
+        let at = land_place(&l);
+        let laid = layout(Some((&l, at)));
+        let links: Vec<&str> = evani_procedural_lib::blocks_table::GRAPH.edges(KEY).iter().map(|e| e.block).collect();
+        for p in &laid {
+            assert!(links.contains(&p.0) || p.0 == SCREE, "{} is no block of the concrete road", p.0);
+            assert!(p.1.iter().all(|x| x.is_finite()), "{p:?}");
+        }
+        // Laid by `place` from the road's parts, drawn by a module, or the
+        // road's own (its paints, and the kerb run cut from the kerb block).
+        let elsewhere = [HILLS, SKY, DECK, HEAPS, MIST, "sky-distance-fog", "sky-rain", "vegetation-long-grass", "vegetation-short-grass", "roads-road-kerbs"];
+        for b in &links {
+            assert!(b.starts_with("material:") || b.starts_with("planned:") || elsewhere.contains(b) || laid.iter().any(|p| p.0 == *b), "{b} is linked and never laid");
+        }
+        // The hills lie under the road's land everywhere, and not far under.
+        let line = road::Line::standard();
+        let (mut lo, mut hi) = (f32::MAX, f32::MIN);
+        let mut s = 0.0;
+        while s <= line.total() {
+            for a in [-(EDGE + REACH), -EDGE, 0.0, EDGE, EDGE + REACH] {
+                let p = line.at(s, a, 0.0);
+                let g = l.ground(p[0] - at[0], p[2] - at[2]) + at[1];
+                lo = lo.min(g);
+                hi = hi.max(g);
+            }
+            s += 1.5;
+        }
+        println!("hills at {at:?}: under the road's land from {lo:.2} to {hi:.2} m");
+        for p in laid.iter().filter(|p| [CLIFFS, CASTLE, FALLS, BRIDGE].contains(&p.0)) {
+            println!("{} at {:?} yaw {:.0} scale {}", p.0, p.1, p.2.to_degrees(), p.3);
+        }
+        assert!(hi < 0.0 && lo > -14.0, "{lo} {hi}");
+        let e = eye();
+        assert!((e[2] - STAND[1]).abs() < 0.01 && (e[1] - road::TOP - 1.7).abs() < 1e-3, "{e:?}");
+        assert!(on_road_land(&line, e[0], e[2], 0.0) && !on_road_land(&line, e[0] + 200.0, e[2], 0.0));
     }
 }

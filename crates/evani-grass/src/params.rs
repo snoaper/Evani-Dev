@@ -112,7 +112,7 @@ pub mod g {
 
 /// Per-kind settings, in [`k`] order (`material.grass.<kind>.<name>`); the
 /// defaults are per kind ([`kind_default`]).
-const KIND_FIELDS: [(&str, Ty, f32, f32, f32, &str, &str); 50] = [
+const KIND_FIELDS: [(&str, Ty, f32, f32, f32, &str, &str); 52] = [
     ("height", Ty::F, 0.0, 2.0, 0.005, "m", "Blade height"),
     ("height_var", Ty::F, 0.0, 1.0, 0.01, "", "How much blade heights vary"),
     ("width", Ty::F, 0.001, 0.05, 0.0005, "m", "Blade width at the root"),
@@ -129,7 +129,7 @@ const KIND_FIELDS: [(&str, Ty, f32, f32, f32, &str, &str); 50] = [
     ("clump", Ty::F, 0.0, 1.0, 0.01, "", "How much blades grow in clumps of similar height and direction"),
     ("bare", Ty::F, 0.0, 1.0, 0.01, "", "Bare patches of ground between the blades"),
     ("ear_length", Ty::F, 0.0, 0.6, 0.01, "", "Seed head (ear) as a share of the stalk; 0 = a plain blade"),
-    ("ear_width", Ty::F, 0.0, 0.05, 0.0005, "m", "Seed head (ear) width"),
+    ("ear_width", Ty::F, 0.0, 0.05, 0.0005, "m", "Seed head (ear) width; with no ear length, over 0 makes the seed heads loose nodding panicles this wide (0 = the small ears, as before)"),
     ("soil", Ty::C, 0.0, 1.0, 0.01, "", "Colour of the soil between the blades (linear)"),
     ("mud", Ty::F, 0.0, 1.0, 0.01, "", "How wet and muddy the bare soil is even without rain (puddles, sheen)"),
     ("heads", Ty::F, 0.0, 0.6, 0.01, "", "Share of stalks carrying a small seed head above the leaves"),
@@ -163,6 +163,8 @@ const KIND_FIELDS: [(&str, Ty, f32, f32, f32, &str, &str); 50] = [
     ("overgrow", Ty::F, 0.0, 1.0, 0.01, "", "How far the sward overgrows its bare openings: ragged margins and clumps of grass on the soil (0 = a clean edge and even sprigs)"),
     ("plants", Ty::F, 0.0, 1.0, 0.01, "", "How far the broadleaf weeds grow as plants in the sward: bigger crowns of overlapping leaves of every size lifting out of the grass, each plant its own muted green, seen on into the middle distance (0 = small rosettes, as before)"),
     ("mixed", Ty::F, 0.0, 1.0, 0.01, "", "How mixed a fine sward is: thin tapered leaves of every length among the broad ones, more of them to a tiller, thin stems standing over them, and patches of matted dead stems and straw (0 = as before)"),
+    ("swathe", Ty::F, 0.0, 1.0, 0.01, "", "Broad swathes of the same grass lighter and darker, lying across the wind and wandering along their length, as a gust-combed meadow shows them (0 = none)"),
+    ("swathe_size", Ty::F, 0.5, 30.0, 0.1, "m", "How far apart the swathes lie"),
 ];
 
 /// Indices into the per-kind fields.
@@ -217,7 +219,9 @@ pub mod k {
     pub const OVERGROW: usize = 47;
     pub const PLANTS: usize = 48;
     pub const MIXED: usize = 49;
-    pub const COUNT: usize = 50;
+    pub const SWATHE: usize = 50;
+    pub const SWATHE_SIZE: usize = 51;
+    pub const COUNT: usize = 52;
 }
 
 /// The default of per-kind field `i` for `kind` (colours as `[r, g, b]`,

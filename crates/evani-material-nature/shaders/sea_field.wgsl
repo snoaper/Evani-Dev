@@ -1092,9 +1092,16 @@ fn fd_shade(p0: vec2<f32>, p3: vec3<f32>, px: Px, bk: vec2<f32>, ngv: vec3<f32>,
         let edge_line = select(1.0 - smoothstep(0.004, 0.012 + 0.01 * u.foam.w, thick), 0.0, breakers_on());
         var fil = 0.0;
         if (level >= 2) {
-            fil = (1.0 - smoothstep(0.04, 0.15, thick)) * filaments(p3.xz, fp_iso, 0.7) * 0.85;
+            // (The lace reaches out over the clear shallows, thinning out by
+            // some 60 cm of depth, in patches: open water between them.)
+            let spread = smoothstep(0.3, 0.55, vnoise(p3.xz * 0.11 + 2.0).x);
+            fil = (1.0 - smoothstep(0.12, 0.6, thick)) * mix(0.45, 1.0, spread) * filaments(p3.xz, fp_iso, 0.6);
         }
         shore_lines = near_shore * max(edge_line * (0.7 + 0.3 * vnoise(p3.xz * 2.1 + 3.0).x), fil) * smoothstep(0.0, 0.25, u.foam.w);
+    }
+    // The lace a spent breaker leaves in the surf, as lace.
+    if (level >= 2 && br.lace > 0.02) {
+        shore_lines = max(shore_lines, br.lace * filaments(p3.xz * 0.8, fp_iso, 0.8) * smoothstep(0.0, 0.25, u.foam.w));
     }
     let shore = br.white * 1.15 * u.foam.w;
     foam = max(foam, shore);
@@ -1146,6 +1153,9 @@ fn fd_shade(p0: vec2<f32>, p3: vec3<f32>, px: Px, bk: vec2<f32>, ngv: vec3<f32>,
     // White water tears into clots a metre or two across, drawn out along the
     // wind, with finer ones in it while the pixel can resolve them: its edge is
     // ragged and soft, and even at its thickest some water shows through.
+    // A beach breaker's white water is white water: clots and streaks,
+    // solid where it has just broken, as bright as foam in the sun.
+    white = max(white, min(br.white * u.foam.w * 1.2, 1.0));
     var clots = 0.0;
     if (white > 0.01) {
         let fine_k = 1.0 - smoothstep(0.1, 0.5, fp_iso);
@@ -1191,7 +1201,7 @@ fn fd_shade(p0: vec2<f32>, p3: vec3<f32>, px: Px, bk: vec2<f32>, ngv: vec3<f32>,
             let spp = fract(u.tl * 100.0);
             let nz = vnoise(qp.xz * 1.3 + vec2<f32>(0.0, spp * 5.0)).x * vnoise(vec2<f32>(qp.y * 2.0 - spp * 7.0, qp.x * 0.7)).x * (1.0 - abs(2.0 * spp - 1.0))
                 + vnoise(qp.xz * 1.3 + vec2<f32>(9.0, fract(spp + 0.5) * 5.0)).x * vnoise(vec2<f32>(qp.y * 2.0 - fract(spp + 0.5) * 7.0, qp.x * 0.7 + 4.0)).x * abs(2.0 * spp - 1.0);
-            mist = mist + hb.brk * max(hb.lip, 0.35 * hb.white) * exp(-max(above_w, 0.0) / 1.4) * smoothstep(0.12, 0.55, nz) * 0.7;
+            mist = mist + hb.brk * max(hb.lip, 0.35 * max(hb.white, 0.25 * hb.lace)) * exp(-max(above_w, 0.0) / 1.4) * smoothstep(0.12, 0.55, nz) * 0.7;
         }
         mist = clamp(mist * spray_k, 0.0, 1.0);
     }

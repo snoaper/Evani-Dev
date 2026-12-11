@@ -31,12 +31,13 @@ pub mod ecs;
 pub mod effects;
 pub mod events;
 pub mod expr;
+pub mod fly;
 #[cfg(feature = "focus")]
 pub mod focus;
 pub mod formulas;
 #[cfg(feature = "hotpatch")]
 pub mod hotpatch;
-pub mod input; pub mod look_fx;
+pub mod input; pub mod look_fx; pub mod pad;
 pub mod num;
 pub mod overlay;
 pub mod params;

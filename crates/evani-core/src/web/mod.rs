@@ -71,11 +71,26 @@ pub fn init() {
             if let Some(el) = overlay_element() {
                 let msg = format!("Evani.Dev stopped: {info}");
                 el.set_text_content(Some(&msg));
-                let _ = el.set_attribute("style", &overlay_style(true, true));
+                set_style(&el, &overlay_style(true, true));
             }
             show_stop(&crate::stop::Why::Crashed.stop(info.to_string()));
         }));
     });
+}
+
+/// Set an element's inline style through the CSSOM (`style.cssText`), not its
+/// `style` attribute: a page under a content security policy without
+/// 'unsafe-inline' for styles (a sandboxed scene frame on Evani.app,
+/// 2026-12-08) blocks the attribute and keeps the CSSOM, so the canvas, the
+/// overlay, the reason screen and the touch controls keep their places there.
+pub(crate) fn set_style(el: &web_sys::Element, css: &str) {
+    use wasm_bindgen::JsCast;
+    match el.dyn_ref::<web_sys::HtmlElement>() {
+        Some(h) => h.style().set_css_text(css),
+        None => {
+            let _ = el.set_attribute("style", css);
+        }
+    }
 }
 
 pub(crate) fn overlay_style(visible: bool, error: bool) -> String {
@@ -97,7 +112,7 @@ pub(crate) fn overlay_element() -> Option<web_sys::Element> {
     }
     let el = doc.create_element("pre").ok()?;
     el.set_id(OVERLAY_ID);
-    let _ = el.set_attribute("style", &overlay_style(true, false));
+    set_style(&el, &overlay_style(true, false));
     doc.body()?.append_child(&el).ok()?;
     Some(el)
 }
@@ -161,8 +176,8 @@ fn own_stop_screen(doc: &web_sys::Document, stop: &crate::stop::Stop) {
     let Ok(el) = doc.create_element("div") else { return };
     el.set_id(MESSAGE_ID);
     let _ = el.set_attribute("role", "alert");
-    let _ = el.set_attribute(
-        "style",
+    set_style(
+        &el,
         "position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;\
          align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;\
          overflow:auto;text-align:center;background:#fff4d6;color:#111;\
@@ -171,7 +186,7 @@ fn own_stop_screen(doc: &web_sys::Document, stop: &crate::stop::Stop) {
     let add = |tag: &str, text: &str, style: &str| -> Option<web_sys::Element> {
         let e = doc.create_element(tag).ok()?;
         e.set_text_content(Some(text));
-        let _ = e.set_attribute("style", style);
+        set_style(&e, style);
         el.append_child(&e).ok()?;
         Some(e)
     };

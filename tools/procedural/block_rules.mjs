@@ -15,7 +15,9 @@
 //   R2  a link is a true part, never an order of work: a surface is a catalogue material; the sky and the fog hang
 //       only on a scene or on a sky block; a sky block is made of sky blocks only, except a weather scene (a sky asset
 //       that is a scene root: rain wets its ground, snowfall covers it); a scene inside a scene is a base;
-//       a mix is laid (layer or merge), never scattered; a behaviour (wind, currents) is never a part.
+//       a mix is laid (layer or merge), never scattered; a behaviour (wind, currents) is never a part; a movable prop
+//       (a block of a library category in blocks.json props.categories: vehicles) is never a part of anything outside
+//       its own category, so a road or a track never waits for its traffic (the owner, 2026-12-07).
 //   R3  a material is always a leaf.
 //   R4  a mix (planned:<id>) has two or more parts, none of them sky, a scene or another mix; no two mixes have the
 //       same parts (where and how a mix is laid belongs on the link).
@@ -85,6 +87,7 @@ export function checkRules(data, lib, mats, rc) {
   const atm = obj(D.atmosphere), SKY = atm.sky || "", FOG = atm.fog || "";
   const skyCat = catOf(SKY) || "sky";
   const isSky = id => kindOf(id) === "asset" && catOf(id) === skyCat;
+  const PROPS = new Set(arr(obj(D.props).categories).filter(x => typeof x === "string" && x)); // movable props (R2): blocks.json props.categories
   const nodes = new Set(Object.keys(needs)); Object.keys(lands).forEach(k => nodes.add(k)); for (const id of Object.keys(needs)) kids(id).forEach(x => nodes.add(x.block));
   const under = id => { const seen = new Set(), go = x => kids(x).forEach(k => { if (!seen.has(k.block)) { seen.add(k.block); go(k.block); } }); go(id); return seen; };
 
@@ -109,6 +112,7 @@ export function checkRules(data, lib, mats, rc) {
       if (isRoot(c) && x.kind === "base" && join === "surface") say("R2", `${at} a scene can't be a surface`);
       if (ck === "planned" && !(x.kind === "layer" || (x.kind === "base" && join === "merge"))) say("R2", `${at} a mix is laid on its parent (a layer, or a base merge), never ${x.kind === "base" ? "a base " + join : "a " + x.kind}`);
       if (ck === "asset" && (A.get(c) || {}).cls === "behaviour") say("R2", `${at} a behaviour (wind, currents, a rig) is not a part of anything: remove the link`);
+      if (PROPS.has(catOf(c)) && !PROPS.has(catOf(pid))) say("R2", `${at} a movable prop (${catOf(c)}) is placed by a game, never a part of a place: its parent's column would wait for it (a road for its traffic). Remove the link`);
     }
   }
 
@@ -153,6 +157,7 @@ export function checkRules(data, lib, mats, rc) {
 
   // ---- R7: no orphans
   const reached = new Set(Object.keys(lands)); for (const k of Object.keys(lands)) under(k).forEach(c => reached.add(c));
+  for (const id of nodes) if (PROPS.has(catOf(id))) { reached.add(id); under(id).forEach(c => reached.add(c)); } // a movable prop stands alone: a game places it (R2)
   for (const id of nodes) if (!reached.has(id)) say("R7", `${label(id)}: no scene uses it (an orphan): link it under a scene or remove it`);
 
   // ---- R11: every block can be built (a mix is built as an assembly of its parts, so only when its parts can be built)

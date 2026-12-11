@@ -217,10 +217,13 @@ fn in_recorded(p: &Path) -> bool {
 }
 
 /// The first file under `dir` that sits in a [`RECORDED`] folder. Links are never followed;
-/// build output and `.git` inside `dir` are not entered (`dir` itself always is).
+/// build output and `.git` inside `dir` are not entered (`dir` itself always is), nor,
+/// inside a temp folder, the engine's own test and tool folders ([`TOOL_TEMP_PREFIXES`]):
+/// a test's fixture round there (`evani-recipe-test-*/.evani/commons/rounds/r_test`, a
+/// job whose TEMP was that folder, 2026-12-08) is test output, not a round.
 fn find_recorded(dir: &Path) -> Option<PathBuf> {
-    let mut stack = vec![dir.to_path_buf()];
-    while let Some(d) = stack.pop() {
+    let mut stack = vec![(dir.to_path_buf(), temp_named(&name_of(dir)))];
+    while let Some((d, in_tmp)) = stack.pop() {
         let Ok(md) = fs::symlink_metadata(&d) else { continue };
         if is_link(&md) {
             continue;
@@ -234,10 +237,13 @@ fn find_recorded(dir: &Path) -> Option<PathBuf> {
         let Ok(rd) = fs::read_dir(&d) else { continue };
         for e in rd.flatten() {
             let p = e.path();
-            if e.file_type().is_ok_and(|t| t.is_dir()) && build_output_dir(&name_of(&p)) {
+            let n = name_of(&p);
+            let is_dir = e.file_type().is_ok_and(|t| t.is_dir());
+            if is_dir && (build_output_dir(&n) || (in_tmp && tool_temp_dir(&n))) {
                 continue;
             }
-            stack.push(p);
+            let tmp = in_tmp || (is_dir && temp_named(&n));
+            stack.push((p, tmp));
         }
     }
     None
@@ -334,7 +340,7 @@ fn remove_tree(p: &Path) -> (u64, Vec<String>) {
     let mut freed = 0;
     let mut errs = Vec::new();
     let mut kept = Some(0usize);
-    remove_rec(p, &mut freed, &mut errs, &mut kept);
+    remove_rec(p, &mut freed, &mut errs, &mut kept, Under::of_root(p));
     if let Some(n) = kept.filter(|n| *n > 0) {
         errs.push(format!("{}: {n} recorded round artefact file(s) left in place: {RECORDED_WORDS}", p.display()));
     }
@@ -346,12 +352,36 @@ fn remove_tree(p: &Path) -> (u64, Vec<String>) {
 fn remove_tree_all(p: &Path) -> (u64, Vec<String>) {
     let mut freed = 0;
     let mut errs = Vec::new();
-    remove_rec(p, &mut freed, &mut errs, &mut None);
+    remove_rec(p, &mut freed, &mut errs, &mut None, Under::Plain);
     (freed, errs)
 }
 
-/// `kept`: `Some(count)` steps over files in a [`RECORDED`] folder and counts them.
-fn remove_rec(p: &Path, freed: &mut u64, errs: &mut Vec<String>, kept: &mut Option<usize>) {
+/// Where a path sits below the folder being removed, for [`find_recorded`]'s one
+/// exception: a test fixture's round inside an engine test folder in a temp folder.
+#[derive(Clone, Copy, PartialEq)]
+enum Under {
+    Plain,
+    Temp,
+    TestFolder,
+}
+
+impl Under {
+    fn of_root(p: &Path) -> Self {
+        if temp_named(&name_of(p)) { Under::Temp } else { Under::Plain }
+    }
+    fn child(self, name: &str, is_dir: bool) -> Self {
+        match self {
+            Under::TestFolder => Under::TestFolder,
+            Under::Temp if is_dir && tool_temp_dir(name) => Under::TestFolder,
+            _ if is_dir && temp_named(name) => Under::Temp,
+            s => s,
+        }
+    }
+}
+
+/// `kept`: `Some(count)` steps over files in a [`RECORDED`] folder and counts them
+/// (not in an engine test folder inside a temp folder: [`find_recorded`]).
+fn remove_rec(p: &Path, freed: &mut u64, errs: &mut Vec<String>, kept: &mut Option<usize>, under: Under) {
     let md = match fs::symlink_metadata(p) {
         Ok(m) => m,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return,
@@ -370,7 +400,8 @@ fn remove_rec(p: &Path, freed: &mut u64, errs: &mut Vec<String>, kept: &mut Opti
         let before = *kept;
         if let Ok(rd) = fs::read_dir(p) {
             for e in rd.flatten() {
-                remove_rec(&e.path(), freed, errs, kept);
+                let c = under.child(&name_of(&e.path()), e.file_type().is_ok_and(|t| t.is_dir()));
+                remove_rec(&e.path(), freed, errs, kept, c);
             }
         }
         // A folder that still holds a kept file stays, without a second complaint.
@@ -383,6 +414,7 @@ fn remove_rec(p: &Path, freed: &mut u64, errs: &mut Vec<String>, kept: &mut Opti
         return;
     }
     if let Some(n) = kept.as_mut()
+        && under != Under::TestFolder
         && in_recorded(p)
     {
         *n += 1;
@@ -615,6 +647,66 @@ fn target_named(p: &Path) -> bool {
     build_output_dir(&n) || n.to_lowercase().ends_with("-target")
 }
 
+/// The stamp `cargo xtask commons fly` writes beside a scene's generated
+/// fly-around page (commons_fly.rs `SITE_FORMAT`).
+pub const FLY_SITE_STAMP: (&str, &str) = ("evani-fly.json", "evani-fly-site/1");
+
+/// A scene's generated fly-around page (2026-12-08): a folder `commons fly`
+/// built (its `evani-fly.json` stamp says `evani-fly-site/1`). Its page,
+/// scripts and wasm are the web build's output, made again by the same
+/// command, never source, wherever the folder sits.
+pub fn is_fly_site(dir: &Path) -> bool {
+    let stamp = dir.join(FLY_SITE_STAMP.0);
+    fs::symlink_metadata(&stamp).is_ok_and(|m| m.is_file() && m.len() < 1 << 20)
+        && fs::read(&stamp).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()).is_some_and(|v| v["format"].as_str() == Some(FLY_SITE_STAMP.1))
+}
+
+/// Name prefixes of the throwaway folders the engine's own tests and tools
+/// make in the system temp folder (`std::env::temp_dir()`, `os.tmpdir()`):
+/// every Rust test's begins `evani-`; the studio scripts' are
+/// tools/studio's `mkdtemp` prefixes. Inside a temp folder they are test
+/// output (fixture copies of the engine, review specs), not anyone's source.
+pub const TOOL_TEMP_PREFIXES: &[&str] = &["evani-", "visual-review-", "review-backup-", "scene-setup-dist-"];
+
+/// A folder the engine's tests or tools made in a temp folder.
+fn tool_temp_dir(name: &str) -> bool {
+    let l = name.to_lowercase();
+    TOOL_TEMP_PREFIXES.iter().any(|p| l.starts_with(p) && l.len() > p.len())
+}
+
+/// Script kinds a job writes to drive its commands (its `env.sh`, `run.sh`).
+const WRAPPER_EXT: &[&str] = &["sh", "ps1", "cmd", "bat"];
+
+/// A job's own wrapper script at the top of its temp folder `root`: a shell
+/// or PowerShell script there whose text names `root` itself (it sets the
+/// job's TEMP to it, or runs a sibling script from it). Job scratch, like the
+/// temp folder it drives.
+fn job_wrapper(root: &Path, file: &Path) -> bool {
+    let ext = file.extension().map(|x| x.to_string_lossy().to_lowercase()).unwrap_or_default();
+    if !WRAPPER_EXT.contains(&ext.as_str()) || fs::metadata(file).map_or(true, |m| m.len() > 64 * 1024) {
+        return false;
+    }
+    let Ok(text) = fs::read_to_string(file) else { return false };
+    let text = text.replace('\\', "/").to_lowercase();
+    let full = root.to_string_lossy().replace('\\', "/").to_lowercase();
+    let full = full.trim_start_matches("//?/").trim_end_matches('/');
+    let name = name_of(root).to_lowercase();
+    // The full path, or (from Git Bash) `/e/...` for `E:/...`, or a path
+    // ending in the folder's own name (a short or differently cased spelling
+    // of its parents).
+    let posix = full.split_once(":/").map(|(d, rest)| format!("/{d}/{rest}"));
+    let needle = format!("/{name}");
+    let names_it = !name.is_empty()
+        && text.match_indices(&needle).any(|(i, _)| text[i + needle.len()..].chars().next().is_none_or(|c| !(c.is_alphanumeric() || matches!(c, '.' | '-' | '_'))));
+    text.contains(full) || posix.is_some_and(|p| text.contains(&p)) || names_it
+}
+
+/// A temp folder's own name: `tmp`, `temp`, `tmp-x`, `x-tmp`, `x.tmp`.
+fn temp_named(n: &str) -> bool {
+    let l = n.to_lowercase();
+    l == "tmp" || l == "temp" || l.starts_with("tmp-") || l.ends_with("-tmp") || l.ends_with(".tmp")
+}
+
 /// First file in `dir` that must not be deleted: a source file (`SOURCE_EXT`), or a
 /// picture or data file outside scratch (`tmp`) folders, or any file under `.evani/shots`.
 /// Build output is skipped; links are never followed. With `tracked` (a worktree: the
@@ -624,6 +716,10 @@ fn find_unsaved_source(dir: &Path, tracked: Option<&BTreeSet<String>>, scratch: 
     if fs::symlink_metadata(dir).is_ok_and(|md| md.is_file()) {
         let ext = dir.extension().map(|x| x.to_string_lossy().to_lowercase()).unwrap_or_default();
         return (SOURCE_EXT.contains(&ext.as_str()) || (!scratch && EVIDENCE_EXT.contains(&ext.as_str()))).then(|| dir.to_path_buf());
+    }
+    // A generated fly-around page is build output as a whole.
+    if is_fly_site(dir) {
+        return None;
     }
     let mut stack: Vec<(PathBuf, String, bool, bool)> = vec![(dir.to_path_buf(), String::new(), scratch, false)];
     while let Some((d, rel, in_tmp, in_shots)) = stack.pop() {
@@ -641,12 +737,21 @@ fn find_unsaved_source(dir: &Path, tracked: Option<&BTreeSet<String>>, scratch: 
                 if build_output_dir(&n) {
                     continue;
                 }
+                // A generated fly-around page anywhere, and the engine's own
+                // test and tool folders in a temp folder: output, not source.
+                if !in_shots && (is_fly_site(&p) || (in_tmp && tool_temp_dir(&n))) {
+                    continue;
+                }
                 let shots = in_shots || (r.to_lowercase().ends_with(".evani/shots") || r.eq_ignore_ascii_case(".evani/shots"));
-                let tmp = in_tmp || nl == "tmp" || nl.starts_with("tmp-") || nl == "temp";
+                let tmp = in_tmp || temp_named(&nl);
                 stack.push((p, r, tmp, shots));
                 continue;
             }
             if tracked.is_some_and(|t| t.contains(&r)) {
+                continue;
+            }
+            // A job's own wrapper scripts at the top of its temp folder.
+            if in_tmp && !in_shots && d.as_path() == dir && job_wrapper(dir, &p) {
                 continue;
             }
             let ext = p.extension().map(|x| x.to_string_lossy().to_lowercase()).unwrap_or_default();
@@ -717,14 +822,14 @@ fn col_word(t: &BTreeSet<String>) -> Option<String> {
 }
 
 /// Build and temp folders that belong to a worktree: `target-<name>`,
-/// `tmp-<name>` (and `<name>-target`, `<name>-tmp`) beside it, plus any
+/// `tmp-<name>` (and `<name>-target`, `<name>-tmp`, `<name>.tmp`) beside it, plus any
 /// `target-`/`tmp-` folder whose words (two or more) all occur in this
 /// worktree's name or branch and in no other worktree's.
 fn sibling_extras(ctx: &Ctx, wt: &Wt, all: &[Wt]) -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = Vec::new();
     let Some(parent) = wt.path.parent() else { return out };
     let name = name_of(&wt.path);
-    for c in [format!("target-{name}"), format!("tmp-{name}"), format!("{name}-target"), format!("{name}-tmp")] {
+    for c in [format!("target-{name}"), format!("tmp-{name}"), format!("{name}-target"), format!("{name}-tmp"), format!("{name}.tmp")] {
         let p = parent.join(c);
         if p.exists() {
             out.push(p);
@@ -1098,7 +1203,8 @@ fn specs(ctx: &Ctx, all: &[Wt], junk: bool) -> Vec<Spec> {
                 continue;
             }
             let n = name_of(&p).to_lowercase();
-            let buildish = n.starts_with("target") || n.starts_with("tmp") || n.ends_with("-target") || n.ends_with("-tmp");
+            // (`<name>.tmp`: a job's TEMP folder named after its worktree, 2026-12-08.)
+            let buildish = n.starts_with("target") || n.starts_with("tmp") || n.ends_with("-target") || n.ends_with("-tmp") || n.ends_with(".tmp");
             if buildish {
                 let rest = n.strip_prefix("target-").or_else(|| n.strip_prefix("tmp-")).unwrap_or(&n);
                 let t = tokens(rest);

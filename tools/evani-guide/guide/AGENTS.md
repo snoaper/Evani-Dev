@@ -4,24 +4,24 @@ Evani.Dev is a Rust + WebGPU browser game engine; a game downloads only the modu
 
 ## Done means `cargo xtask check` is clean
 - Before calling any task done, run `cargo xtask check` (MCP: `evani_check`). Fix every `ERROR` by the `fix:` line under it; rerun until it prints `evani check: clean`.
-- Never weaken a check, delete a report or tag a geometry issue as intended to get a clean run.
+- Never weaken a check, delete a report or tag a geometry issue as intended to get clean.
 
 ## Work fast, check once
 - While you work, run `cargo xtask check --quick`: the plain check, fmt (advisory), clippy (warnings fail) and tests for crates changed since the last commit and their dependents. Z-fight scan: `cargo xtask geocheck <id> --zfight --report-only`.
-- Quick modes never replace the full ones: run `cargo xtask check --full` (tests, ship build) once before review or hand-over (and a full `geocheck <id>` where needed), not after every edit.
+- Quick modes never replace the full ones: run `cargo xtask check --full` (tests, ship build) once before review or hand-over, not after every edit.
 - A game outside `apps/`: `--app-dir <its app folder>` for `<id>` (every game command).
 - Never poll a log in a sleep loop; run long jobs in the background.
 
 ## Making a game
 - Start a new game with `cargo xtask new-game <id> [--look <look>]`; never copy folders by hand. Builds add the standard Evani loader; never copy it; opt out only by `[loader] use = "none"|"own"` (README "Loading screen").
-- `evani.toml` is the module list and build-time on/off is strict: every optional module (effects, physics, net, xr, live) is an optional Cargo dependency behind a same-named feature; nothing unlisted may reach the download. `live` is dev only; ship builds drop it. Online games draw via `evani-net/sync` (docs/NET_SYNC.md).
-- `[modules]` of `evani.toml`, off unless listed: `models = true` for `.glb` models, `anim = true` for skinned models (implies `models`), `ui = true` for sharp text (`[ui] fonts`, `TextStyle.font`, README "Sharp text"; the pixel font is render feature `text`) and box layout (docs/UI_LAYOUT.md). `nature = ["ocean"]` / `proc = ["sky"]`: evani-material-nature / -proc with those parts (README "evani.toml"); catalogue materials: `[materials] recipes`/`conditions` (README "Materials"; `convert --materials <map.json>` writes a model's blocks). Check flags a missing, unused or wrongly carried module. With `models`, tiers carry `max_texture_memory` (MB, `assets/tiers/*.json`).
+- `evani.toml` is the module list and build-time on/off is strict: every optional module (effects, physics, net, xr, live) is an optional Cargo dependency behind a same-named feature; nothing unlisted may reach the download. `live` is dev only; ship builds drop it. Online games: `evani-net/sync` (docs/NET_SYNC.md).
+- `[modules]` of `evani.toml`, off unless listed: `models = true` for `.glb` models, `anim = true` for skinned models (implies `models`), `ui = true` for sharp text (`[ui] fonts`, `TextStyle.font`, README "Sharp text"; the pixel font is render feature `text`) and box layout (docs/UI_LAYOUT.md). `nature = ["ocean"]` / `proc = ["sky"]`: evani-material-nature / -proc with those parts (README "evani.toml"); catalogue materials: `[materials] recipes`/`conditions` (README "Materials"; `convert --materials <map.json>` writes a model's blocks). With `models`, tiers carry `max_texture_memory` (MB, `assets/tiers/*.json`).
 - Draw models through handles: `models.handle("<id>")` returns at once; draw a placeholder while `models.resolve(h)` is `None`. A tier draws `<id>.<tier>.glb` if present, else `<id>.glb`. Models are render-only: gameplay data (anchors, sizes, collision) comes from kit data or the `boot` group. Variants (`Variant`, `draw_with`, `anchor_frame`): docs/CONTENT.md. After changing `assets/models/`, run `cargo xtask manifest <id>` (writes `stream.json`; `[stream] boot` is what the title waits for); check errors on a stale one. `cargo xtask netlog <id> --tier low,ultra` shows per-tier downloads.
 - Genres, looks, effects, tiers and physics come from `catalog/*.json`: a look from the genre's `compatible_looks`, its physics, and effects that fit the look's style. Never contradict the catalog; if it lacks something, say so.
-- Every playground (`[playground]` in `evani.toml`) has free roam: `free_roam = true`, `KitPlugin::free_roam` returns true and drops goals, timer, lives and fail state under `PlayMode::FreeRoam`, a test calls `evani_core::play::free_roam_test`. The 10 MB cap is for games only (`build --ship` fails over it); the library, Scenes, viewers and tools have none. docs/PLAYGROUNDS.md.
+- Every playground (`[playground]`) has free roam: `free_roam = true`, `KitPlugin::free_roam` returns true and drops goals, timer, lives and fail state under `PlayMode::FreeRoam`, a test calls `play::free_roam_test`. The 10 MB cap is games-only (`build --ship`). docs/PLAYGROUNDS.md. Scenes fly free, no character (docs/SCENES.md).
 - Procedural assets: docs/PROCEDURAL.md. A game recipe (`BEGIN GAME RECIPE` or `.evani/recipes/current.json`) is a hard list: run `cargo xtask commons recipe apply` first; never a stand-in or a newer local block; never hand-write `evani-commons.lock` (docs/EVANI_COMMONS.md "Pinned recipes").
 - Games must play on phones and tablets. If play needs keys, the kit turns on evani-core's `touch` feature and declares `kit.touch_controls(TouchLayout::new()...)`: each button or stick names an action the keys already drive (no separate touch path), plus `.pause("pause")`. README "Touch controls".
-- 3D is a build-time option: a kit that draws 3D turns on evani-render's `forward` feature, a 2D kit leaves it off; check flags a mismatch; a 3D draw without it is logged, not drawn. README "Render".
+- 3D is a build-time option: a kit that draws 3D turns on evani-render's `forward` feature, a 2D kit leaves it off; check flags a mismatch. README "Render".
 - Own GPU passes (haze, LUTs): `game_pass::add` (render `game-passes`); a kit test calls `game_pass::check`. docs/GAME_PASSES.md.
 ?tools/evani-convert/Cargo.toml - Models go in through `cargo xtask convert <file.glb|.gltf|.blend|<name>.<tier>.glb> [--id <id>]` (tier LODs, ASTC/BC7, size report), never hand-packed; check errors on a model the engine would refuse. docs/MODEL_FORMAT.md.
 ?tools/blender/rig_check.py - Rigged characters pass `tools/blender/rig_check.py`. docs/stage3/source-models.md.
@@ -31,12 +31,13 @@ Evani.Dev is a Rust + WebGPU browser game engine; a game downloads only the modu
 - WebGPU only: never add a WebGL or canvas fallback. No `unwrap`/`expect` outside tests (clippy denies them).
 - New dependencies are pinned exactly (`=x.y.z`) with a one-line reason in `DECISIONS.md`.
 - All content is original. Reference games are for mechanics only.
-- From Evani assets (blocks, materials, kits, examples) reuse only what truly matches the target reference; compare 3-5 close-up crops and improve materials, geometry or light until they match, else say what differs (docs/AI_GUIDANCE.md).
+- From Evani assets (blocks, materials, kits, examples) reuse only what truly matches the target reference; compare 3-5 close-up crops and improve materials, geometry or light until they match, else say what differs (docs/AI_GUIDANCE.md). A Commons asset is a recipe (code, parameters, a reference), not an output to copy: adapt it to your target; a pinned recipe fixes the version, not the result (DECISIONS.md).
+- Blocks are built to a default seed; a game may re-seed one (docs/PROCEDURAL.md "Seeds"); never hard-code a seed.
 - Licence: Evani.Dev is MIT (root `LICENSE`); games are their makers' (`new-game` writes its MIT `LICENSE`; `build --ship` adds `ENGINE-LICENSE.txt`). docs/LICENSING.md.
 
 ## Tools, in the order to use them
 1. `cargo xtask check` / MCP `evani_check`: the gate above.
-2. Live tuning, MCP server `evani-live`: start with `cargo xtask live --game <id>`, call `live_status` and `schema_get`, choose values with one `sweep_run` or `compare_ab` (off-screen), apply them in one `param_set` or `batch` with a note, look with `capture_frame`. Several live changes: `edit_begin` with the atomic edits, one parallel sub-agent per edit (`edit_stage`), then `edit_commit`; on a `conflict` the user picks the winner (`edit_resolve`). `bake_export` only when asked, `dry_run` first. docs/LIVE_API.md 6.31 and 11.
+2. Live tuning, MCP server `evani-live`: start with `cargo xtask live --game <id>`, call `live_status` and `schema_get`, choose values with one `sweep_run` or `compare_ab`, apply them in one `param_set` or `batch`, look with `capture_frame`. Several live changes: `edit_begin` with the atomic edits, one parallel sub-agent per edit (`edit_stage`), then `edit_commit`; on a `conflict` the user picks the winner (`edit_resolve`). `bake_export` only when asked, `dry_run` first. docs/LIVE_API.md 6.31 and 11.
 ?docs/LOOP_API.md 3. Evani Loop (`loop_*` MCP tools): fast sim runs, time control, repro bundles for gameplay bugs. docs/LOOP_API.md.
 4. Live code swap: `cargo xtask dev --hot <id>` swaps saved Rust changes into the running game. docs/LIVE_API.md 10.4.
 5. Geometry check: `cargo xtask geocheck <id>` (kit adapters: docs/GEOCHECK.md). Every untagged issue is a bug; live `debug_geometry` paints them.
@@ -47,7 +48,7 @@ Evani.Dev is a Rust + WebGPU browser game engine; a game downloads only the modu
 
 ## When something is off
 - `evani-live` tools missing or not connecting: run `cargo xtask doctor --fix`, then reconnect (`/mcp` in Claude Code).
-- A live tool answers `paused`: the Evani.dev tab is hidden or covered; ask the user to show it, retry. Not a bug.
+- A live tool answers `paused`: the Evani.dev tab is hidden or covered; ask the user to show it, retry.
 - This block or a file that points to it is out of date: `cargo xtask doctor --fix`.
 
 ## Docs for this engine version

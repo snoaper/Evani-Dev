@@ -10,6 +10,11 @@
     "sky": "sky-dome",
     "fog": "sky-fog"
    },
+   "props": {
+    "categories": [
+     "vehicles"
+    ]
+   },
    "families": {},
    "words": {
     "terms": {
@@ -260,6 +265,17 @@
        "id": "wind",
        "name": "Wind",
        "ref_class": "behaviour"
+      }
+     ]
+    },
+    {
+     "id": "vehicles",
+     "name": "Ground vehicles",
+     "ref_class": "object",
+     "assets": [
+      {
+       "id": "sedans",
+       "name": "Sedans"
       }
      ]
     }
@@ -712,6 +728,115 @@
    "expect": [
     "R2 Wind (effects-wind) -> Meadow land (terrain-meadow-land): a behaviour (wind, currents, a rig) is not a part of anything: remove the link"
    ]
+  },
+  {
+   "name": "a car scattered on a scene (a movable prop as a part)",
+   "rule": "R2",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/terrain-meadow-land/-",
+     "value": {
+      "block": "vehicles-sedans",
+      "why": "a car on the road",
+      "kind": "scatter",
+      "params": {
+       "density": 0.1,
+       "scale": [
+        0.8,
+        1.2
+       ],
+       "lod": 60,
+       "impostor": 0
+      }
+     }
+    }
+   ],
+   "expect": [
+    "R2 Sedans (vehicles-sedans) -> Meadow land (terrain-meadow-land): a movable prop (vehicles) is placed by a game, never a part of a place: its parent's column would wait for it (a road for its traffic). Remove the link"
+   ]
+  },
+  {
+   "name": "a car on a thing in a scene (a movable prop as a part)",
+   "rule": "R2",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/rocks-boulders/-",
+     "value": {
+      "block": "vehicles-sedans",
+      "why": "a car by the rock",
+      "kind": "scatter",
+      "params": {
+       "density": 0.1,
+       "scale": [
+        0.8,
+        1.2
+       ],
+       "lod": 60,
+       "impostor": 0
+      }
+     }
+    }
+   ],
+   "expect": [
+    "R2 Sedans (vehicles-sedans) -> Boulders (rocks-boulders): a movable prop (vehicles) is placed by a game, never a part of a place: its parent's column would wait for it (a road for its traffic). Remove the link"
+   ]
+  },
+  {
+   "name": "a car with its own parts stands alone, no orphan",
+   "rule": "",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/vehicles-sedans",
+     "value": [
+      {
+       "block": "material:rock.lime",
+       "why": "its stone body",
+       "kind": "base",
+       "params": {
+        "join": "surface"
+       }
+      }
+     ]
+    }
+   ],
+   "expect": []
+  },
+  {
+   "name": "with no props list a car is an ordinary part",
+   "rule": "",
+   "patch": [
+    {
+     "doc": "blocks",
+     "op": "remove",
+     "path": "/props"
+    },
+    {
+     "doc": "blocks",
+     "op": "set",
+     "path": "/needs/terrain-meadow-land/-",
+     "value": {
+      "block": "vehicles-sedans",
+      "why": "a car on the road",
+      "kind": "scatter",
+      "params": {
+       "density": 0.1,
+       "scale": [
+        0.8,
+        1.2
+       ],
+       "lod": 60,
+       "impostor": 0
+      }
+     }
+    }
+   ],
+   "expect": []
   },
   {
    "name": "a material with blocks of its own",

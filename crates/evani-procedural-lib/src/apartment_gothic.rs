@@ -4,9 +4,13 @@
 //! ground. A long three-storey range under one steep slated roof faces the
 //! front (+z), its ridge along x, with:
 //!
+//! * the cross gable at the left of the front, standing forward between
+//!   two buttresses: two storeys of windows under a great three-light
+//!   window with a six-lobed rose, blind tracery in its gable;
 //! * the left range: two storeys of coursed stone with two-light traceried
-//!   windows lit blue, balconies on corbels with arcaded balustrades, a
-//!   slated pent over them, a timber-framed top storey and a gabled dormer;
+//!   windows lit pale blue, balconies on corbels with arcaded balustrades,
+//!   a slated pent over them, a timber-framed top storey and a gabled
+//!   dormer over every bay;
 //! * the entrance bay standing forward between two tall stepped buttresses
 //!   with pinnacles: wide steps between lantern pedestals up to a portal of
 //!   three stepped orders on shafts under a gablet with a trefoil, crockets
@@ -15,21 +19,34 @@
 //!   with a foiled rose in a steep gable;
 //! * the arcade: a loggia of three pointed arches on shafts, a gallery with
 //!   an arcaded balustrade on posts over it under a slated pent, a timber
-//!   storey and a dormer;
+//!   storey and two dormers;
 //! * the right wing standing forward: a plain stone bay and, between two
 //!   buttresses, a bay of three balconies one over the other under a gable;
 //! * the left end: a stone gable wall of four windows one over the other
 //!   between buttresses, and a lower rear wing under its own gabled roof;
-//! * stone stacks with pots, an iron crest of spikes on every ridge, finials
-//!   on every gable, ivy on the walls and the buttresses, planters.
+//! * stone stacks with pots, an iron crest of spikes on every ridge, tall
+//!   slim pinnacles on every buttress and finials on every gable, hanging
+//!   clusters of ivy, planters of leafy plants.
 //!
 //! The drawing is real geometry, as the Gothic shop's (column 160): every
-//! stone, slate, timber and leaf is its own piece in a flat tone, standing a
-//! few centimetres proud of an ink-dark backing, so the joints read as pen
-//! lines from any side and the engine's ink outline (evani-fx `outline`)
-//! finds every edge; pen marks and pale edge highlights are thin strips on
-//! the pieces. Only the glass and the lanterns are surfaced (the catalogue's
-//! glow).
+//! stone, slate, timber and leaf is its own flat piece in a flat tone, a
+//! few centimetres before an ink-dark backing, so the joints read as pen
+//! lines from any side; pen marks and pale edge highlights are thin strips
+//! on the pieces. Only the glass and the lanterns are surfaced (the
+//! catalogue's glow).
+//!
+//! Round 2 (the review of round 1: flat, clean blocks, a plain roofscape):
+//! the drawing follows a light from the front right (`KEY`), the way a
+//! hatched drawing tells tone by its strokes. Stones turned to the light
+//! are left clean with pale worn edges on the lit side; stones turned from
+//! it, and those under an eave, a pent or a balcony (the kit's `shade`),
+//! are a tone darker and hatched with short parallel strokes of one pitch
+//! and lean, more of them the darker they stand; corners are chipped and
+//! some stones cracked. Neighbouring stones and slates keep close in tone
+//! (it drifts in patches), and the stone round the lanterns is drawn in
+//! their warm light. The window heads are plate tracery (a quatrefoil over
+//! two lights, a rose over three), the gables carry blind tracery, shafts
+//! have capitals and bases, and the copings stand on kneelers.
 //!
 //! The drawing toolkit (faces and solids, a wall's own frame, coursed
 //! stonework, timber framing, the two-light window, slating, the gable roof,
@@ -56,10 +73,10 @@ type V3 = [f32; 3];
 type P2 = [f32; 2];
 
 /// The wall stone's mid tone (linear).
-pub const COLOR: V3 = [0.132, 0.137, 0.175];
+pub const COLOR: V3 = [0.238, 0.247, 0.306];
 
 pub const PARAMS: [P; 5] = [
-    P::num("width", 26.0, 23.0, 34.0)
+    P::num("width", 29.0, 23.0, 36.0)
         .unit("m")
         .describe("Frontage (m): the left range grows with it"),
     P::num("depth", 7.0, 6.0, 9.0)
@@ -93,19 +110,23 @@ const IRON: usize = 17;
 const IVY: usize = 18;
 /// Pale edge highlights.
 const HI: usize = 20;
+/// Stone in a lantern's light: near it and further off.
+const WARM: usize = 21;
+/// Stone in the shade of an eave, a pent or a balcony.
+const SH: usize = 23;
 /// Glowing glass (bright panes, the deeper ground) and the lanterns.
-const GLASS: usize = 21;
-const GLASS_DEEP: usize = 22;
-const LAMP: usize = 23;
-const BINS: usize = 24;
+const GLASS: usize = 24;
+const GLASS_DEEP: usize = 25;
+const LAMP: usize = 26;
+const BINS: usize = 27;
 
-const TONES: [V3; 21] = [
-    [0.008, 0.009, 0.014],
-    [0.100, 0.105, 0.136],
-    [0.132, 0.137, 0.175],
-    [0.168, 0.175, 0.222],
-    [0.235, 0.243, 0.296],
-    [0.300, 0.310, 0.372],
+const TONES: [V3; 24] = [
+    [0.016, 0.017, 0.024],
+    [0.205, 0.213, 0.266],
+    [0.238, 0.247, 0.306],
+    [0.275, 0.285, 0.350],
+    [0.320, 0.331, 0.400],
+    [0.385, 0.397, 0.472],
     [0.200, 0.207, 0.255],
     [0.255, 0.263, 0.320],
     [0.320, 0.330, 0.396],
@@ -113,17 +134,24 @@ const TONES: [V3; 21] = [
     [0.072, 0.076, 0.100],
     [0.360, 0.372, 0.445],
     [0.300, 0.310, 0.375],
-    [0.069, 0.075, 0.101],
-    [0.092, 0.099, 0.132],
-    [0.120, 0.129, 0.170],
-    [0.330, 0.348, 0.430],
+    [0.100, 0.107, 0.142],
+    [0.118, 0.126, 0.166],
+    [0.138, 0.147, 0.192],
+    [0.380, 0.398, 0.485],
     [0.035, 0.038, 0.052],
-    [0.800, 0.830, 0.930],
-    [0.470, 0.500, 0.610],
+    [0.580, 0.605, 0.700],
+    [0.330, 0.350, 0.435],
     [0.760, 0.790, 0.920],
+    [0.520, 0.500, 0.465],
+    [0.300, 0.296, 0.292],
+    [0.150, 0.156, 0.198],
 ];
 /// The windows' glow (bright panes, the deeper ground) and the lanterns'.
-const GLOW: [V3; 3] = [[0.62, 0.84, 1.0], [0.20, 0.50, 0.86], [1.0, 0.95, 0.86]];
+const GLOW: [V3; 3] = [[0.80, 0.91, 1.0], [0.42, 0.64, 0.95], [1.0, 0.86, 0.60]];
+/// Where the drawing's light comes from (towards it): the front right,
+/// above. Walls turned to it get pale worn edges, walls turned from it and
+/// stones under an overhang are hatched.
+const KEY: V3 = [0.42, 0.68, 0.60];
 
 // ---- the sizes (m) -------------------------------------------------------
 
@@ -145,7 +173,7 @@ const OV: f32 = 0.4;
 const CX0: f32 = -4.0;
 const CX1: f32 = 2.0;
 const CD: f32 = 1.6;
-const CE: f32 = 12.4;
+const CE: f32 = 12.1;
 /// Its gable's slope.
 const CS: f32 = 1.5;
 /// The right wing: its sides, how far it stands forward, where its balcony
@@ -237,11 +265,42 @@ struct Kit {
     coarse: f32,
     /// How much ivy (the param, thinner on a lower tier).
     ivy: f32,
+    /// The lanterns: where each hangs and how far its light falls.
+    lamps: Vec<(V3, f32)>,
+    /// What stands over the wall being laid and shades it: (u, u, v, v)
+    /// bands of that wall, set by whoever lays it.
+    shade: Vec<[f32; 4]>,
 }
 
 impl Kit {
     fn b(&mut self, i: usize) -> &mut MeshBuilder {
         &mut self.m[i]
+    }
+
+    /// The tone a piece at `p` facing `n` is drawn in: `tone`, or a
+    /// lantern's warm light where one falls on it.
+    fn lit(&self, p: V3, n: V3, tone: usize) -> usize {
+        let mut near = f32::MAX;
+        for (l, reach) in &self.lamps {
+            let d = sub(*l, p);
+            if dot(d, n) > -0.05 {
+                near = near.min(dot(d, d).sqrt() / reach);
+            }
+        }
+        if near < 0.5 {
+            WARM
+        } else if near < 1.0 {
+            WARM + 1
+        } else {
+            tone
+        }
+    }
+
+    /// Whether the band `v0`..`v1` at `u` of the wall being laid is shaded.
+    fn shaded(&self, u: f32, v0: f32, v1: f32) -> bool {
+        self.shade
+            .iter()
+            .any(|s| u > s[0] && u < s[1] && v1 > s[2] && v0 < s[3])
     }
 }
 
@@ -635,30 +694,30 @@ struct Stone {
     plain: bool,
 }
 
-/// The walls' big ashlar, the buttresses' paler blocks, the plinth and the
+/// The walls' ashlar, the buttresses' paler blocks, the plinth and the
 /// troughs, the backs and the stacks.
 const ASHLAR: Stone = Stone {
     tones: [ST, ST + 1, ST + 2],
-    h: 0.5,
-    len: 0.84,
+    h: 0.3,
+    len: 0.5,
     proud: 0.05,
-    gap: 0.04,
+    gap: 0.046,
     plain: false,
 };
 const BUTT: Stone = Stone {
     tones: [ST + 2, DR, DR],
-    h: 0.6,
-    len: 1.05,
+    h: 0.36,
+    len: 0.62,
     proud: 0.06,
-    gap: 0.042,
+    gap: 0.046,
     plain: false,
 };
 const BASE: Stone = Stone {
     tones: [ST + 1, ST + 2, DR],
-    h: 0.52,
-    len: 0.95,
+    h: 0.34,
+    len: 0.6,
     proud: 0.06,
-    gap: 0.045,
+    gap: 0.048,
     plain: false,
 };
 const BACKS: Stone = Stone {
@@ -671,17 +730,26 @@ const BACKS: Stone = Stone {
 };
 const STACK: Stone = Stone {
     tones: [ST + 1, ST + 2, DR],
-    h: 0.44,
-    len: 0.62,
+    h: 0.3,
+    len: 0.44,
     proud: 0.05,
-    gap: 0.036,
-    plain: true,
+    gap: 0.04,
+    plain: false,
 };
 
-/// Coursed stones over `u` x `v` of the surface, each its own piece proud
-/// of an ink backing. `holes` are left free of stones (an opening's
-/// dressings go there), `voids` of the backing too (a way through);
-/// `outline` clips both (a gable).
+/// Coursed stones over `u` x `v` of the surface, each its own flat piece
+/// before an ink backing, so every joint is a pen line. `holes` are left
+/// free of stones (an opening's dressings go there), `voids` of the backing
+/// too (a way through); `outline` clips both (a gable).
+///
+/// The drawing on the stones follows the light (`KEY`), as a hatched
+/// drawing does: tone is told by how many strokes there are. A wall turned
+/// to the light gets pale worn edges on the side the light comes from and
+/// is left clean; a wall turned from it, and any stone under an overhang
+/// (the kit's `shade`), is drawn a tone darker and hatched with short
+/// parallel strokes; chips and cracks go anywhere. Neighbouring stones keep
+/// close in tone (it drifts in patches), and a lantern's light warms the
+/// stones near it.
 #[allow(clippy::too_many_arguments)]
 fn stonework(
     k: &mut Kit,
@@ -709,6 +777,9 @@ fn stonework(
     let rows = ((v[1] - v[0]) / h).round().max(1.0) as u32;
     let rh = (v[1] - v[0]) / rows as f32;
     let g = st.gap * 0.5;
+    // How the light meets this wall, and which upright edge it catches.
+    let facing = dot(f.n, KEY);
+    let right = dot(f.u, KEY) > 0.0;
     for row in 0..rows {
         let (y0, y1) = (v[0] + row as f32 * rh, v[0] + (row + 1) as f32 * rh);
         let mut x = u[0] - if row % 2 == 1 { len * 0.5 } else { 0.0 } - r.f() * len * 0.2;
@@ -727,9 +798,29 @@ fn stonework(
             if x0 - u[0] < 0.12 {
                 x0 = u[0];
             }
-            let tone = st.tones[r.pick(3)];
+            let (xm, ym) = ((x0 + x1) * 0.5, (y0 + y1) * 0.5);
+            let at = f.at(xm, ym, 0.0);
+            // The tone drifts in patches; a stone here and there is its own.
+            let drift = noise::value3(mul(at, 0.5), seed ^ 0x77);
+            let (own, pick) = (r.chance(0.14), r.pick(3));
+            let ti = if own {
+                pick
+            } else {
+                ((drift * 3.4 - 0.2).max(0.0) as usize).min(2)
+            };
+            let under = k.shaded(xm, y0, y1);
+            let tone = if !under {
+                st.tones[ti]
+            } else if ti == 0 {
+                SH
+            } else {
+                st.tones[ti - 1]
+            };
+            let tone = k.lit(at, f.n, tone);
             let proud = st.proud * r.r(0.72, 1.12);
-            let (mark, light, a, c) = (r.chance(0.5), r.chance(0.4), r.f(), r.f());
+            let (a, c, e) = (r.f(), r.f(), r.f());
+            let (edge, side, chip, crack) = (r.f(), r.f(), r.f(), r.f());
+            let (dash, hatch) = (r.f(), r.f());
             let full = [x0 + g, y0 + g, x1 - g, y1 - g];
             if full[2] - full[0] < 0.03 || full[3] - full[1] < 0.03 {
                 continue;
@@ -747,54 +838,102 @@ fn stonework(
                 if poly.len() < 3 || area(&poly) < 0.003 {
                     continue;
                 }
-                slab(k.b(tone), f, &poly, [0.0, proud]);
+                flat(k.b(tone), f, &poly, proud);
                 if !k.fine || cut || st.plain {
                     continue;
                 }
                 let (w, t) = (p[2] - p[0], p[3] - p[1]);
-                // A pale top edge where the light catches it, a pen mark or two.
-                if light && w > 0.2 {
+                if w < 0.18 || t < 0.12 {
+                    continue;
+                }
+                let d = proud + 0.003;
+                // Worn pale edges where the light catches them: the top,
+                // and the upright edge turned to the light.
+                if !under && edge < if facing > 0.0 { 0.7 } else { 0.18 } {
                     flat(
                         k.b(HI),
                         f,
                         &rect(
-                            [p[0] + 0.02, p[2] - w * 0.3 * a],
-                            [p[3] - 0.035, p[3] - 0.012],
+                            [p[0] + 0.015, p[2] - w * 0.4 * a],
+                            [p[3] - 0.048, p[3] - 0.006],
                         ),
-                        proud + 0.003,
+                        d,
                     );
                 }
-                if mark && w > 0.24 && t > 0.14 {
-                    let (mx, my) = (p[0] + w * (0.2 + 0.4 * a), p[1] + t * (0.25 + 0.4 * c));
-                    stroke(
+                if !under && facing > 0.0 && side < 0.38 {
+                    let s = if right {
+                        [p[2] - 0.048, p[2] - 0.006]
+                    } else {
+                        [p[0] + 0.006, p[0] + 0.048]
+                    };
+                    flat(k.b(HI), f, &rect(s, [p[1] + t * 0.35 * c, p[3] - 0.01]), d);
+                }
+                // A chipped corner.
+                if chip < 0.22 {
+                    let s = 0.07 + 0.07 * a;
+                    let (cx, sx) = if e < 0.5 { (p[0], 1.0) } else { (p[2], -1.0) };
+                    let (cy, sy) = if c < 0.5 { (p[1], 1.0) } else { (p[3], -1.0) };
+                    flat(
                         k.b(INK),
                         f,
-                        [mx, my],
-                        [mx + w * 0.26, my + t * (c - 0.5) * 0.3],
-                        0.02,
-                        proud + 0.003,
+                        &[[cx, cy], [cx + sx * s, cy], [cx, cy + sy * s * 0.8]],
+                        d,
                     );
-                    if c > 0.6 {
+                }
+                // A crack from the top edge.
+                if crack < 0.14 {
+                    let cx = p[0] + w * (0.15 + 0.7 * c);
+                    let (q0, q1, q2) = (
+                        [cx, p[3] - 0.012],
+                        [cx + 0.035, p[3] - t * 0.45],
+                        [cx - 0.015, p[3] - t * 0.82],
+                    );
+                    stroke(k.b(INK), f, q0, q1, 0.026, d);
+                    stroke(k.b(INK), f, q1, q2, 0.02, d);
+                }
+                // Hatching, the more of it the darker the stone stands.
+                let strokes = if under && hatch < 0.9 {
+                    3 + (a * 3.0) as u32
+                } else if facing < 0.0 && hatch < 0.7 {
+                    2 + (a * 3.0) as u32
+                } else if hatch < 0.14 {
+                    2
+                } else {
+                    0
+                };
+                if strokes == 0 {
+                    // A pen dash on a clean stone.
+                    if dash < 0.45 {
+                        let (mx, my) = (p[0] + w * (0.2 + 0.4 * a), p[1] + t * (0.25 + 0.4 * c));
                         stroke(
                             k.b(INK),
                             f,
-                            [mx + w * 0.05, my - 0.045],
-                            [mx + w * 0.2, my - 0.04],
-                            0.016,
-                            proud + 0.003,
+                            [mx, my],
+                            [mx + w * 0.26, my + t * (c - 0.5) * 0.3],
+                            0.028,
+                            d,
                         );
                     }
-                    if a > 0.62 {
-                        // A crack from the top edge.
-                        let cx = p[0] + w * (0.15 + 0.7 * c);
-                        let (q0, q1, q2) = (
-                            [cx, p[3] - 0.012],
-                            [cx + 0.035, p[3] - t * 0.45],
-                            [cx - 0.015, p[3] - t * 0.82],
-                        );
-                        stroke(k.b(INK), f, q0, q1, 0.016, proud + 0.003);
-                        stroke(k.b(INK), f, q1, q2, 0.012, proud + 0.003);
+                    continue;
+                }
+                let hl = t * (0.45 + 0.4 * c);
+                let pitch = 0.085;
+                let lean = hl * 0.4;
+                let start =
+                    p[0] + 0.05 + lean + (w - 0.1 - lean - pitch * strokes as f32).max(0.0) * e;
+                for i in 0..strokes {
+                    let hx = start + i as f32 * pitch;
+                    if hx > p[2] - 0.02 {
+                        break;
                     }
+                    stroke(
+                        k.b(INK),
+                        f,
+                        [hx, p[3] - 0.02],
+                        [hx - lean, p[3] - 0.02 - hl],
+                        0.026,
+                        d,
+                    );
                 }
             }
         }
@@ -1062,26 +1201,52 @@ impl Win {
     }
 }
 
-/// A foiled circle of bar tracery: a ring and `foils` cusps pointing in.
-fn roundel(k: &mut Kit, f: &Fr, c: P2, r: f32, foils: usize, tone: usize, d: P2) {
-    strip(k.b(tone), f, &circle(c, r, 12), r * 0.2, d);
-    for i in 0..foils {
-        let a = (i as f32 + 0.5) / foils as f32 * 2.0 * PI + PI * 0.5;
-        let (ca, sa) = (a.cos(), a.sin());
-        let w = r * 0.3;
-        let tri = [
-            [c[0] + ca * r - sa * w, c[1] + sa * r + ca * w],
-            [c[0] + ca * r + sa * w, c[1] + sa * r - ca * w],
-            [c[0] + ca * r * 0.34, c[1] + sa * r * 0.34],
-        ];
-        slab(k.b(tone), f, &tri, d);
+/// A foiled opening of plate tracery round `c`: a stone disc in an ink
+/// ring, pierced by `foils` round lobes about an eye (three: a trefoil,
+/// four: a quatrefoil, six: a rose, its eye a light of its own). `tones`:
+/// the stone, and what shows through it (glowing glass, or ink for a blind
+/// one).
+fn foil(k: &mut Kit, f: &Fr, c: P2, r: f32, foils: usize, tones: [usize; 2], d: f32) {
+    flat(k.b(INK), f, &circle(c, r + 0.03, 12)[..12], d - 0.003);
+    flat(k.b(tones[0]), f, &circle(c, r, 12)[..12], d);
+    let n = foils.max(3) as f32;
+    // The lobes just run into their neighbours, inside the disc's rim.
+    let s = (PI / n).sin();
+    let off = r * 0.9 / (1.0 + 1.1 * s);
+    let lr = off * s * 1.1;
+    for i in 0..foils.max(3) {
+        let a = i as f32 / n * 2.0 * PI + PI * 0.5;
+        flat(
+            k.b(tones[1]),
+            f,
+            &circle([c[0] + a.cos() * off, c[1] + a.sin() * off], lr, 8)[..8],
+            d + 0.004,
+        );
+    }
+    let eye = if foils >= 5 {
+        off - lr - r * 0.07
+    } else {
+        off * 0.6
+    };
+    flat(k.b(tones[1]), f, &circle(c, eye, 8)[..8], d + 0.004);
+}
+
+/// A band of flat wedge stones between two matching curves, `d` out.
+fn arch_flat(k: &mut Kit, f: &Fr, inner: &[P2], outer: &[P2], d: f32, tones: [usize; 2]) {
+    for i in 0..inner.len().min(outer.len()).saturating_sub(1) {
+        let q = [inner[i], inner[i + 1], outer[i + 1], outer[i]];
+        let c = centre(&q);
+        let poly = q.map(|p| [lerp(p[0], c[0], 0.06), lerp(p[1], c[1], 0.06)]);
+        flat(k.b(tones[i % 2]), f, &poly, d);
     }
 }
 
-/// A traceried window (two lights under a foiled circle, or three under a
-/// rose; one plain light on a back) in a dressed stone surround on a sill,
-/// its glass glowing. `proud`: how far the wall's own face stands out of
-/// the frame; `wall`: the wall's tone round its arch.
+/// A traceried window in a dressed stone surround on a sill, its glass
+/// glowing: plate tracery, a stone head pierced by the pointed heads of its
+/// lights and a foiled opening over them (two lights under a quatrefoil,
+/// three under a six-lobed rose; one plain light on a back). `proud`: how
+/// far the wall's own face stands out of the frame; `wall`: the wall's
+/// tone round its arch.
 fn window(k: &mut Kit, f: &Fr, w: &Win, proud: f32, wall: usize, seed: u32) {
     let mut r = Rng::new(seed);
     let n = if w.lights == 1 { 4 } else { 6 };
@@ -1098,20 +1263,7 @@ fn window(k: &mut Kit, f: &Fr, w: &Win, proud: f32, wall: usize, seed: u32) {
     let lw = w.hw / lights as f32;
     let light = |i: u32| w.cx - w.hw + (2 * i + 1) as f32 * lw;
     // Three lights' heads spring lower, to leave the rose its room.
-    let ls = if lights == 3 {
-        w.spring - lw * 0.6
-    } else {
-        w.spring
-    };
-    let rc = [
-        w.cx,
-        if lights == 3 {
-            w.spring + w.hw * 0.72
-        } else {
-            w.spring + w.hw * 1.03
-        },
-    ];
-    let rr = if lights == 3 { w.hw * 0.4 } else { w.hw * 0.3 };
+    let ls = if lights == 3 { w.spring - lw } else { w.spring };
     if lights == 1 {
         let mut pane = vec![
             [w.cx - w.hw + 0.05, w.sill + 0.05],
@@ -1119,39 +1271,30 @@ fn window(k: &mut Kit, f: &Fr, w: &Win, proud: f32, wall: usize, seed: u32) {
         ];
         pane.extend(arch(w.cx, w.spring, w.hw - 0.05, 3).iter().rev());
         flat(k.b(GLASS), f, &pane, 0.016);
-    } else {
-        for i in 0..lights {
-            let cx = light(i);
-            let mut pane = vec![
-                [cx - lw + 0.03, w.sill + 0.03],
-                [cx + lw - 0.03, w.sill + 0.03],
-            ];
-            pane.extend(arch(cx, ls, lw - 0.03, 3).iter().rev());
-            flat(k.b(GLASS), f, &pane, 0.016);
-        }
-        flat(k.b(GLASS), f, &circle(rc, rr, 10)[..10], 0.016);
     }
     // The surround: jamb stones in and out, wedge stones round the arch.
-    let dd = [0.0, proud + 0.05];
+    let dd = proud + 0.05;
     for s in [-1.0f32, 1.0] {
         let rows = ((w.spring - w.sill) / 0.36).round().max(1.0) as u32;
         let rh = (w.spring - w.sill) / rows as f32;
         for i in 0..rows {
             let tail = if i % 2 == 0 { TAIL } else { 0.0 };
             let (a, c) = (w.cx + s * w.hw, w.cx + s * (w.hw + SUR + tail));
-            fbox(
+            flat(
                 k.b(DR + (i as usize + r.pick(2)) % 2),
                 f,
-                [a.min(c), a.max(c)],
-                [
-                    w.sill + i as f32 * rh + 0.012,
-                    w.sill + (i + 1) as f32 * rh - 0.012,
-                ],
+                &rect(
+                    [a.min(c), a.max(c)],
+                    [
+                        w.sill + i as f32 * rh + 0.014,
+                        w.sill + (i + 1) as f32 * rh - 0.014,
+                    ],
+                ),
                 dd,
             );
         }
     }
-    arch_band(k, f, &inner, &outer, dd, [DR, DR + 1]);
+    arch_flat(k, f, &inner, &outer, dd, [DR, DR + 1]);
     // The wall round the arch, and beside the jambs' short stones.
     for s in [0usize, 1] {
         let x = if s == 0 { hole[0] } else { hole[2] };
@@ -1192,21 +1335,30 @@ fn window(k: &mut Kit, f: &Fr, w: &Win, proud: f32, wall: usize, seed: u32) {
             proud + 0.133,
         );
     }
-    // The tracery: mullions, the pointed lights and the foiled circle.
-    let td = [0.016, proud + 0.02];
-    for i in 1..lights {
-        let x = w.cx - w.hw + 2.0 * i as f32 * lw;
-        bar(k.b(DR), f, [x, w.sill], [x, ls + lw * 0.6], 0.06, td);
-    }
+    // The tracery: the stone head, the lights cut through it, the mullions
+    // and the foiled opening.
+    let td = proud + 0.02;
+    let mut head = vec![[w.cx - w.hw, ls], [w.cx + w.hw, ls]];
+    head.extend(inner.iter().rev());
+    flat(k.b(DR), f, &head, td);
     for i in 0..lights {
-        strip(k.b(DR), f, &arch(light(i), ls, lw - 0.01, 3), 0.05, td);
+        let cx = light(i);
+        let mut edge = vec![[cx - lw + 0.008, ls - 0.02], [cx + lw - 0.008, ls - 0.02]];
+        edge.extend(arch(cx, ls, lw - 0.008, 3).iter().rev());
+        flat(k.b(INK), f, &edge, td + 0.002);
+        let mut pane = vec![
+            [cx - lw + 0.035, w.sill + 0.03],
+            [cx + lw - 0.035, w.sill + 0.03],
+        ];
+        pane.extend(arch(cx, ls, lw - 0.035, 3).iter().rev());
+        flat(k.b(GLASS), f, &pane, td + 0.004);
     }
-    roundel(k, f, rc, rr * 1.1, if lights == 3 { 6 } else { 4 }, DR, td);
-    if lights == 3 {
-        // A second order round the great window's head.
-        let hood = arch(w.cx, w.spring, w.hw + SUR + 0.13, n);
-        arch_band(k, f, &outer, &hood, [0.0, proud + 0.11], [DR + 1, DR]);
-    }
+    let (rc, rr, foils) = if lights == 3 {
+        ([w.cx, w.spring + w.hw * 0.78], w.hw * 0.5, 6)
+    } else {
+        ([w.cx, w.spring + w.hw * 1.02], w.hw * 0.34, 4)
+    };
+    foil(k, f, rc, rr, foils, [DR + 1, GLASS], td + 0.004);
     if k.fine {
         // The glazing bars.
         let mut y = w.sill + 0.3;
@@ -1214,30 +1366,31 @@ fn window(k: &mut Kit, f: &Fr, w: &Win, proud: f32, wall: usize, seed: u32) {
             stroke(
                 k.b(INK),
                 f,
-                [w.cx - w.hw + 0.02, y],
-                [w.cx + w.hw - 0.02, y],
-                0.016,
-                0.02,
+                [w.cx - w.hw + 0.03, y],
+                [w.cx + w.hw - 0.03, y],
+                0.018,
+                td + 0.007,
             );
             y += 0.3;
         }
-        for i in 0..lights {
-            stroke(
-                k.b(INK),
-                f,
-                [light(i), w.sill + 0.02],
-                [light(i), ls + lw * 1.2],
-                0.014,
-                0.02,
-            );
-        }
+    }
+    for i in 1..lights {
+        let x = w.cx - w.hw + 2.0 * i as f32 * lw;
+        stroke(k.b(DR), f, [x, w.sill], [x, ls + lw * 0.5], 0.07, td + 0.01);
+    }
+    if lights == 3 {
+        // A second order round the great window's head.
+        let hood = arch(w.cx, w.spring, w.hw + SUR + 0.13, n);
+        arch_flat(k, f, &outer, &hood, proud + 0.1, [DR + 1, DR]);
     }
 }
 
 // ---- roofs -----------------------------------------------------------------
 
 /// Slates laid one by one in lapped courses over `w` x `l` of a slope, each
-/// tilted on the course below, over an ink underlay.
+/// tilted on the course below, over an ink underlay; every course's butt
+/// edge is a pale line. Neighbouring slates keep close in tone, as the
+/// stones do.
 fn slates(k: &mut Kit, f: &Fr, w: f32, l: f32, seed: u32) {
     fbox(k.b(INK), f, [0.0, w], [0.0, l], [-0.07, 0.0]);
     face(
@@ -1248,26 +1401,42 @@ fn slates(k: &mut Kit, f: &Fr, w: f32, l: f32, seed: u32) {
             f.at(w, l, -0.07),
             f.at(0.0, l, -0.07),
         ],
-        mul(f.n, -1.0),
+        mul(f.v, -1.0),
     );
     let mut r = Rng::new(seed);
-    let rows = (l / (0.37 * k.coarse)).round().max(1.0) as u32;
+    let rows = (l / (0.31 * k.coarse)).round().max(1.0) as u32;
     let g = l / rows as f32;
-    let sw = 0.44 * k.coarse;
+    let sw = 0.38 * k.coarse;
     for row in 0..rows {
         let v0 = row as f32 * g;
         let v1 = (v0 + g * 1.1).min(l);
+        face(
+            k.b(SLE),
+            &[
+                f.at(0.016, v0, 0.0),
+                f.at(w - 0.016, v0, 0.0),
+                f.at(w - 0.016, v0, 0.046),
+                f.at(0.016, v0, 0.046),
+            ],
+            mul(f.v, -1.0),
+        );
         let mut x = -r.f() * sw * 0.3 - if row % 2 == 1 { sw * 0.5 } else { 0.0 };
         while x < w {
             let ww = sw * r.r(0.78, 1.25);
-            let (x0, x1) = (x.max(0.0) + 0.016, (x + ww).min(w) - 0.016);
+            let (x0, x1) = (x.max(0.0) + 0.018, (x + ww).min(w) - 0.018);
             x += ww;
             if x1 - x0 < 0.07 {
                 continue;
             }
-            let lift = r.r(0.036, 0.062);
+            let lift = r.r(0.04, 0.056);
             let slip = if r.chance(0.07) { r.r(0.02, 0.06) } else { 0.0 };
-            let tone = SL + r.pick(3);
+            let drift = noise::value3(mul(f.at((x0 + x1) * 0.5, v0, 0.0), 0.45), seed ^ 0x55);
+            let tone = SL
+                + if r.chance(0.2) {
+                    r.pick(3)
+                } else {
+                    ((drift * 3.4 - 0.2).max(0.0) as usize).min(2)
+                };
             let (a, c) = ((v0 - slip).max(0.0), v1 - slip);
             let top = [
                 f.at(x0, a, lift),
@@ -1276,24 +1445,22 @@ fn slates(k: &mut Kit, f: &Fr, w: f32, l: f32, seed: u32) {
                 f.at(x0, c, 0.012),
             ];
             face_away(k.b(tone), &top, f.at((x0 + x1) * 0.5, (a + c) * 0.5, -1.0));
-            face(
-                k.b(SLE),
-                &[
-                    f.at(x0, a, 0.0),
-                    f.at(x1, a, 0.0),
-                    f.at(x1, a, lift),
-                    f.at(x0, a, lift),
-                ],
-                mul(f.v, -1.0),
-            );
-            if k.fine && r.chance(0.45) && x1 - x0 > 0.2 {
-                let (mx, my) = (lerp(x0, x1, r.r(0.2, 0.6)), lerp(a, c, r.r(0.3, 0.7)));
-                let p =
-                    |uu: f32, vv: f32| f.at(uu, vv, lerp(lift, 0.012, (vv - a) / (c - a)) + 0.004);
-                let (q0, q1) = ([mx, my], [mx + (x1 - x0) * 0.25, my - 0.06]);
-                let poly = bar_poly(q0, q1, 0.02);
+            if !k.fine || x1 - x0 < 0.2 {
+                continue;
+            }
+            let p = |uu: f32, vv: f32| f.at(uu, vv, lerp(lift, 0.012, (vv - a) / (c - a)) + 0.004);
+            let mark = r.f();
+            if mark < 0.42 {
+                // A pen mark down the slate.
+                let (mx, my) = (lerp(x0, x1, r.r(0.2, 0.7)), lerp(a, c, r.r(0.45, 0.8)));
+                let poly = bar_poly([mx, my], [mx + 0.03, my - (c - a) * 0.4], 0.026);
                 let pts: Vec<V3> = poly.iter().map(|q| p(q[0], q[1])).collect();
                 face(k.b(INK), &pts, f.n);
+            } else if mark < 0.6 {
+                // A worn pale corner at its foot.
+                let x2 = lerp(x0, x1, r.r(0.3, 0.6));
+                let pts = [p(x0, a + 0.008), p(x2, a + 0.008), p(x0, a + 0.05)];
+                face(k.b(SLE), &pts, f.n);
             }
         }
     }
@@ -1320,8 +1487,10 @@ impl Loc {
 
 /// A gabled roof: half its span, its eaves and apex heights, its ridge's
 /// ends (back, front), the flared foot below the eaves, which ends carry
-/// verges and a finial, whether its ridge is crested and whether its
-/// verges are stone copings (else timber barge boards).
+/// verges and a finial, whether its ridge is crested, whether its verges
+/// are stone copings (else timber barge boards), how far a verge's foot is
+/// tucked in from the eaves (a coping stands on the wall's corner, not over
+/// the eaves) and how big its finials are (1: 3 m).
 struct Roof {
     at: Loc,
     half: f32,
@@ -1332,20 +1501,23 @@ struct Roof {
     ends: [bool; 2],
     crest: bool,
     stone: bool,
+    tuck: f32,
+    fin: f32,
 }
 
+/// A gable's iron finial: a tall slim stem with two knops under a spike.
 const FINIAL: [P2; 11] = [
-    [0.0, 0.075],
-    [0.55, 0.075],
-    [0.57, 0.15],
-    [0.66, 0.15],
-    [0.69, 0.06],
-    [0.8, 0.06],
-    [0.9, 0.13],
-    [1.0, 0.11],
-    [1.08, 0.045],
-    [1.2, 0.07],
-    [1.55, 0.0],
+    [0.0, 0.06],
+    [1.0, 0.055],
+    [1.05, 0.14],
+    [1.2, 0.14],
+    [1.26, 0.05],
+    [1.55, 0.045],
+    [1.7, 0.11],
+    [1.86, 0.09],
+    [1.98, 0.04],
+    [2.2, 0.055],
+    [3.0, 0.0],
 ];
 
 fn roof(k: &mut Kit, r: &Roof, seed: u32) {
@@ -1395,12 +1567,12 @@ fn roof(k: &mut Kit, r: &Roof, seed: u32) {
             prism(
                 k.b(IRON),
                 &ngon(c, 0.05, 4, PI * 0.25),
-                &[[c[0], c[1] + 0.36, c[2]]; 4],
+                &[[c[0], c[1] + 0.4, c[2]]; 4],
             );
             z -= 0.5;
         }
     }
-    // The verges: barge boards and a finial.
+    // The verges: copings or barge boards, and a finial.
     for e in 0..2 {
         if !r.ends[e] {
             continue;
@@ -1412,7 +1584,11 @@ fn roof(k: &mut Kit, r: &Roof, seed: u32) {
         };
         for s in [-1.0f32, 1.0] {
             let (ox, oy) = (-s * rise / len * 0.1, -r.half / len * 0.1);
-            let (eave, apex) = ([s * r.half + ox, r.eave + oy], [ox * 0.3, r.apex + oy]);
+            let foot = r.half - r.tuck;
+            let (eave, apex) = (
+                [s * foot + ox, r.eave + r.tuck * rise / r.half + oy],
+                [ox * 0.3, r.apex + oy],
+            );
             bar(
                 k.b(if r.stone { DR } else { TI + 1 }),
                 &g,
@@ -1421,6 +1597,16 @@ fn roof(k: &mut Kit, r: &Roof, seed: u32) {
                 if r.stone { 0.28 } else { 0.24 },
                 [-0.14, 0.05],
             );
+            if r.stone && r.tuck > 0.0 {
+                // The kneeler the coping stands on.
+                fbox(
+                    k.b(DR + 1),
+                    &g,
+                    [s * foot - 0.2, s * foot + 0.2],
+                    [eave[1] - 0.3, eave[1] + 0.08],
+                    [-0.16, 0.08],
+                );
+            }
             if k.fine {
                 stroke(
                     k.b(HI),
@@ -1430,7 +1616,7 @@ fn roof(k: &mut Kit, r: &Roof, seed: u32) {
                         lerp(eave[0], apex[0], 0.7) - ox * 0.9,
                         lerp(eave[1], apex[1], 0.7) - oy * 0.9,
                     ],
-                    0.025,
+                    0.03,
                     0.053,
                 );
             }
@@ -1442,23 +1628,25 @@ fn roof(k: &mut Kit, r: &Roof, seed: u32) {
                 bar(k.b(TI), &g, foot, eave, 0.24, [-0.14, 0.045]);
             }
         }
-        let zf = if e == 1 { r.z[1] - 0.06 } else { r.z[0] + 0.06 };
-        turned(
-            k.b(IRON),
-            r.at.p(0.0, r.apex - 0.3, zf),
-            &FINIAL,
-            6,
-            0.0,
-            1.0,
-        );
+        if r.fin > 0.0 {
+            let zf = if e == 1 { r.z[1] - 0.06 } else { r.z[0] + 0.06 };
+            turned(
+                k.b(IRON),
+                r.at.p(0.0, r.apex - 0.2, zf),
+                &FINIAL,
+                6,
+                0.0,
+                r.fin,
+            );
+        }
     }
 }
 
 /// A stone pinnacle standing on `c`: a shaft with a pointed niche in each
-/// face, four gablets, a spire and a knob.
+/// face, four gablets, a tall slim spire with two collars and a knop.
 fn pinnacle(k: &mut Kit, c: V3, w: f32) {
     let h = w * 0.5;
-    let (shaft, spire) = (w * 2.1, w * 2.5);
+    let (shaft, spire) = (w * 2.9, w * 7.2);
     wbox(
         k.b(DR + 1),
         [c[0] - h - 0.05, c[0] + h + 0.05],
@@ -1485,28 +1673,45 @@ fn pinnacle(k: &mut Kit, c: V3, w: f32) {
         ([c[0] - h, 0.0, c[2] - h], Z),
     ] {
         let f = Fr::wall(o, u);
-        let (y0, y1) = (c[1] + 0.1 + shaft * 0.16, c[1] + 0.1 + shaft * 0.62);
-        let mut niche = vec![[h - w * 0.2, y0], [h + w * 0.2, y0]];
-        niche.extend(arch(h, y1, w * 0.2, 3).iter().rev());
-        flat(k.b(ST), &f, &niche, 0.004);
+        let (y0, y1) = (c[1] + 0.1 + shaft * 0.12, c[1] + 0.1 + shaft * 0.66);
+        let mut niche = vec![[h - w * 0.24, y0], [h + w * 0.24, y0]];
+        niche.extend(arch(h, y1, w * 0.24, 3).iter().rev());
+        flat(k.b(INK), &f, &niche, 0.004);
         slab(
             k.b(DR + 1),
             &f,
             &[
                 [-0.03, top - 0.02],
                 [w + 0.03, top - 0.02],
-                [h, top + w * 0.75],
+                [h, top + w * 0.9],
             ],
             [-0.02, 0.05],
         );
     }
-    let base = ngon([c[0], top + 0.07, c[2]], h * 1.25, 4, PI * 0.25);
+    let foot = h * 1.15;
+    let base = ngon([c[0], top + 0.07, c[2]], foot, 4, PI * 0.25);
     let tip = [c[0], top + 0.07 + spire, c[2]];
     prism(k.b(DR), &base, &[tip; 4]);
+    for t in [0.36f32, 0.66] {
+        let (y, rr) = (top + 0.07 + spire * t, foot * (1.0 - t) * 0.707 + 0.035);
+        wbox(
+            k.b(DR + 1),
+            [c[0] - rr, c[0] + rr],
+            [y, y + 0.07],
+            [c[2] - rr, c[2] + rr],
+        );
+    }
     turned(
         k.b(DR + 1),
-        [tip[0], tip[1] - 0.12, tip[2]],
-        &[[0.0, 0.02], [0.06, 0.075], [0.12, 0.03], [0.26, 0.0]],
+        [tip[0], tip[1] - 0.16, tip[2]],
+        &[
+            [0.0, 0.02],
+            [0.07, 0.085],
+            [0.14, 0.03],
+            [0.22, 0.06],
+            [0.28, 0.025],
+            [0.5, 0.0],
+        ],
         4,
         PI * 0.25,
         1.0,
@@ -1650,27 +1855,32 @@ const LEAF: [P2; 10] = [
 ];
 
 /// A five-lobed leaf at `c` in the plane of `ex` (across) and `ey` (to its
-/// tip).
+/// tip), inked round its edge, its ribs drawn.
 fn leaf(k: &mut Kit, c: V3, ex: V3, ey: V3, size: f32, tone: usize, both: bool) {
     let n = normalize(cross(ex, ey));
     let at =
         |x: f32, y: f32, d: f32| add(c, add(add(mul(ex, x * size), mul(ey, y * size)), mul(n, d)));
-    let mut pts = vec![at(0.0, 0.0, 0.0)];
-    pts.extend(LEAF.iter().map(|p| {
-        let a = p[0].to_radians();
-        at(a.sin() * p[1], a.cos() * p[1], 0.0)
-    }));
-    pts.push(pts[1]);
-    face(k.b(tone), &pts, n);
+    let outline = |grow: f32, d: f32| -> Vec<V3> {
+        let mut pts = vec![at(0.0, 0.0, d)];
+        pts.extend(LEAF.iter().map(|p| {
+            let a = p[0].to_radians();
+            at(a.sin() * p[1] * grow, a.cos() * p[1] * grow, d)
+        }));
+        pts.push(pts[1]);
+        pts
+    };
+    // The ink round it: the same leaf a little bigger, behind.
+    face(k.b(INK), &outline(1.0 + 0.045 / size, -0.004), n);
+    face(k.b(tone), &outline(1.0, 0.0), n);
     if both {
-        let back: Vec<V3> = pts.iter().map(|p| sub(*p, mul(n, 0.004))).collect();
-        face(k.b(IVY + 1), &back, mul(n, -1.0));
+        face(k.b(IVY + 1), &outline(1.0, -0.008), mul(n, -1.0));
     }
     if k.fine {
         // The midrib and two side veins, drawn.
-        let w = 0.025;
+        let w = 0.03;
+        let rib = if tone == IVY { IVY + 1 } else { INK };
         face(
-            k.b(IVY + 1 - (tone - IVY).min(1)),
+            k.b(rib),
             &[
                 at(-w, -0.1, 0.003),
                 at(w, -0.1, 0.003),
@@ -1680,10 +1890,10 @@ fn leaf(k: &mut Kit, c: V3, ex: V3, ey: V3, size: f32, tone: usize, both: bool) 
         );
         for s in [-1.0f32, 1.0] {
             face(
-                k.b(IVY + 1 - (tone - IVY).min(1)),
+                k.b(rib),
                 &[
                     at(0.0, 0.02, 0.003),
-                    at(s * 0.04, -0.03, 0.003),
+                    at(s * 0.05, -0.04, 0.003),
                     at(s * 0.62, 0.3, 0.003),
                 ],
                 n,
@@ -1692,57 +1902,81 @@ fn leaf(k: &mut Kit, c: V3, ex: V3, ey: V3, size: f32, tone: usize, both: bool) 
     }
 }
 
-/// Ivy along a line of points (u, v) on a surface: a stem, and `count`
-/// leaves scattered `spread` round it, each turned and tilted its own way,
-/// most with their tips down.
+/// One leaf on the surface `f` at (u, v), `d` out, its tip turned `turn`
+/// from straight up, tilted its own way.
 #[allow(clippy::too_many_arguments)]
-fn vine(
-    k: &mut Kit,
-    f: &Fr,
-    pts: &[P2],
-    d: f32,
-    spread: f32,
-    count: u32,
-    size: P2,
-    both: bool,
-    seed: u32,
-) {
+fn wall_leaf(k: &mut Kit, f: &Fr, r: &mut Rng, at: P2, d: f32, turn: f32, size: f32, both: bool) {
+    let (ca, sa) = (turn.cos(), turn.sin());
+    let ex = f.dir(ca, sa);
+    let ey = f.dir(-sa, ca);
+    let n = normalize(add(
+        f.n,
+        add(mul(ex, r.r(-0.4, 0.4)), mul(ey, r.r(-0.45, 0.2))),
+    ));
+    let ex = normalize(sub(ex, mul(n, dot(ex, n))));
+    let ey = cross(n, ex);
+    let tone = IVY + usize::from(r.chance(0.32));
+    leaf(k, f.at(at[0], at[1], d), ex, ey, size, tone, both);
+}
+
+/// A hanging cluster of ivy on the surface `f`: `count` big lobed leaves
+/// lapping one over the next like tiles, tips down, from `top` (u, v) down
+/// by `h`, `w` across at its widest, on a few stems.
+#[allow(clippy::too_many_arguments)]
+fn clump(k: &mut Kit, f: &Fr, top: P2, w: f32, h: f32, count: u32, d: f32, seed: u32) {
     let count = (count as f32 * k.ivy).round() as u32;
-    if count == 0 || pts.len() < 2 {
+    if count == 0 {
         return;
     }
     let mut r = Rng::new(seed);
-    strip(k.b(IVY + 1), f, pts, 0.03, [d - 0.03, d]);
-    let segs = pts.len() - 1;
+    // The cluster's half width down its length: full soon under its top,
+    // drawn out to a tail; it sways as it hangs.
+    let half = |t: f32| w * 0.5 * (0.3 + 0.7 * (PI * (t * 1.3).min(1.0)).sin()) * (1.0 - 0.55 * t);
+    let sway = |t: f32| (t * 2.6 + seed as f32).sin() * w * 0.16 * t;
+    for s in 0..3 {
+        let x = (s as f32 - 1.0) * w * 0.22;
+        let pts: Vec<P2> = (0..=4)
+            .map(|i| {
+                let t = i as f32 / 4.0 * (0.95 - 0.2 * (s as f32 - 1.0).abs());
+                [top[0] + x * (1.0 - t) + sway(t), top[1] - t * h]
+            })
+            .collect();
+        strip(k.b(IVY + 1), f, &pts, 0.03, [d - 0.02, d]);
+    }
+    // From the tail up, so each leaf laps the one below it.
+    for i in (0..count).rev() {
+        let t = (i as f32 + r.f()) / count as f32;
+        let at = [
+            top[0] + sway(t) + r.r(-1.0, 1.0) * half(t),
+            top[1] - t * h + r.r(-0.06, 0.06),
+        ];
+        let (turn, sz) = (PI + r.r(-0.55, 0.55), lerp(0.42, 0.24, t) * r.r(0.85, 1.2));
+        let out = d + 0.03 + (1.0 - t) * 0.16 + r.f() * 0.03;
+        wall_leaf(k, f, &mut r, at, out, turn, sz, false);
+    }
+}
+
+/// A tuft of leafy plants standing in a trough: `count` leaves fanning up
+/// and out from the line `a`..`c` (x), at `z`, from the height `y`.
+fn tuft(k: &mut Kit, x: P2, y: f32, z: f32, count: u32, seed: u32) {
+    let count = (count as f32 * k.ivy.max(0.5)).round() as u32;
+    let mut r = Rng::new(seed);
     for i in 0..count {
-        let t = (i as f32 + r.f()) / count as f32 * segs as f32;
-        let s = (t as usize).min(segs - 1);
-        let (p, q) = (pts[s], pts[s + 1]);
-        let tt = t - s as f32;
-        let (cu, cv) = (
-            lerp(p[0], q[0], tt) + r.r(-spread, spread),
-            lerp(p[1], q[1], tt) + r.r(-spread, spread) * 0.7,
-        );
-        let turn = PI + r.r(-0.9, 0.9);
-        let (ca, sa) = (turn.cos(), turn.sin());
-        let ex = f.dir(ca, sa);
-        let ey = f.dir(-sa, ca);
-        let n = normalize(add(
-            f.n,
-            add(mul(ex, r.r(-0.45, 0.45)), mul(ey, r.r(-0.5, 0.25))),
-        ));
-        let ex = normalize(sub(ex, mul(n, dot(ex, n))));
-        let ey = cross(n, ex);
-        let sz = r.r(size[0], size[1]) * 1.3;
-        leaf(
-            k,
-            f.at(cu, cv, d + r.r(0.01, 0.1)),
-            ex,
-            ey,
-            sz,
-            IVY + usize::from(r.chance(0.3)),
-            both,
-        );
+        let t = (i as f32 + r.f()) / count.max(1) as f32;
+        // Out to the sides at the ends, up in the middle, forward a little.
+        let side = (t - 0.5) * 2.0 + r.r(-0.3, 0.3);
+        let fwd = r.r(-0.2, 0.75);
+        let ey = normalize([side * 0.75, 1.0, fwd]);
+        let ex = normalize(cross(ey, [0.0, 0.2, 1.0]));
+        let ex = if dot(ex, ex) > 0.5 { ex } else { X };
+        let sz = r.r(0.26, 0.4);
+        let c = [
+            lerp(x[0], x[1], 0.12 + 0.76 * t),
+            y + sz * r.r(0.25, 0.6),
+            z + r.r(-0.1, 0.1) + fwd * 0.12,
+        ];
+        let tone = IVY + usize::from(r.chance(0.35));
+        leaf(k, c, ex, ey, sz, tone, true);
     }
 }
 
@@ -1802,7 +2036,7 @@ fn pier(k: &mut Kit, f: &Fr, u: P2, depth: f32, tops: &[f32], pin: bool, seed: u
                 &ring(a - 0.06, c + 0.06, d + 0.11, y1 + 0.1),
             );
             let m = f.at((a + c) * 0.5, y1 + 0.1, d * 0.5);
-            pinnacle(k, m, (c - a).min(d) * 0.78);
+            pinnacle(k, m, (c - a).min(d) * 0.62);
         } else {
             prism(
                 k.b(DR + 1),
@@ -1920,6 +2154,101 @@ fn gable(u: P2, eave: f32, s: f32) -> [P2; 5] {
         [m, eave + (u[1] - u[0]) * 0.5 * s],
         [u[0], eave],
     ]
+}
+
+/// Blind tracery in a gable's head on the wall `f`, under its `apex` (u, v)
+/// where the rakes fall at the slope `s`, filling `h` down from it: a mould
+/// inside each rake, a blind trefoil, and a blind pointed panel either side
+/// under it where there is room. `d`: how far out the wall's face stands.
+fn gable_tracery(k: &mut Kit, f: &Fr, apex: P2, s: f32, h: f32, d: f32) {
+    let inset = 0.3;
+    let foot = h / s - inset;
+    if foot < 0.35 {
+        return;
+    }
+    for sg in [-1.0f32, 1.0] {
+        stroke(
+            k.b(DR + 1),
+            f,
+            [apex[0] + sg * foot, apex[1] - h],
+            [apex[0], apex[1] - inset * s],
+            0.075,
+            d + 0.012,
+        );
+    }
+    let yc = apex[1] - h * 0.55;
+    let r = (h * 0.55 / s - inset - 0.14).min(0.46);
+    if r > 0.14 {
+        foil(k, f, [apex[0], yc], r, 3, [DR + 1, INK], d + 0.012);
+    }
+    // The side panels: pointed, a pale frame round an ink ground.
+    let (hw, px) = ((foot * 0.2).min(0.2), foot * 0.6);
+    let (sill, spring) = (apex[1] - h + 0.14, apex[1] - h + 0.14 + hw * 2.2);
+    let top = spring + arch_rise(hw + 0.05);
+    if hw > 0.09 && top < apex[1] - (px + hw + 0.05 + inset) * s {
+        for sg in [-1.0f32, 1.0] {
+            let cx = apex[0] + sg * px;
+            for (grow, tone, out) in [(0.05, DR + 1, 0.012), (0.0, INK, 0.015)] {
+                let mut p = vec![[cx - hw - grow, sill - grow], [cx + hw + grow, sill - grow]];
+                p.extend(arch(cx, spring, hw + grow, 3).iter().rev());
+                flat(k.b(tone), f, &p, d + out);
+            }
+        }
+    }
+}
+
+/// A shaft's capital on the surface `f` over `x`: a necking, a bell
+/// splaying up from the shaft's width `w` at `y`, and an abacus, `h` high
+/// in all. `d`: the shaft's back and front.
+fn capital(k: &mut Kit, f: &Fr, x: f32, w: f32, y: f32, h: f32, d: P2) {
+    let ring = |hw: f32, yy: f32, out: f32| {
+        [
+            f.at(x - hw, yy, d[0]),
+            f.at(x + hw, yy, d[0]),
+            f.at(x + hw, yy, d[1] + out),
+            f.at(x - hw, yy, d[1] + out),
+        ]
+    };
+    let hw = w * 0.5;
+    prism(
+        k.b(DR + 1),
+        &ring(hw + 0.03, y - 0.05, 0.03),
+        &ring(hw + 0.03, y, 0.03),
+    );
+    prism(
+        k.b(DR),
+        &ring(hw, y, 0.0),
+        &ring(hw + 0.08, y + h * 0.62, 0.08),
+    );
+    prism(
+        k.b(DR + 1),
+        &ring(hw + 0.11, y + h * 0.62, 0.11),
+        &ring(hw + 0.11, y + h, 0.11),
+    );
+}
+
+/// A shaft's base on the surface `f` over `x`: a block and a spreading
+/// roll on it, `h` high in all, from `y`. `d`: the shaft's back and front.
+fn shaft_base(k: &mut Kit, f: &Fr, x: f32, w: f32, y: f32, h: f32, d: P2) {
+    let ring = |hw: f32, yy: f32, out: f32| {
+        [
+            f.at(x - hw, yy, d[0]),
+            f.at(x + hw, yy, d[0]),
+            f.at(x + hw, yy, d[1] + out),
+            f.at(x - hw, yy, d[1] + out),
+        ]
+    };
+    let hw = w * 0.5;
+    prism(
+        k.b(DR + 1),
+        &ring(hw + 0.1, y, 0.1),
+        &ring(hw + 0.1, y + h * 0.5, 0.1),
+    );
+    prism(
+        k.b(DR),
+        &ring(hw + 0.07, y + h * 0.5, 0.07),
+        &ring(hw, y + h, 0.0),
+    );
 }
 
 /// A small stone bud (a crocket, a post's cap) round `c`.
@@ -2165,6 +2494,8 @@ fn dormer(k: &mut Kit, pl: &Plan, cx: f32, seed: u32) {
             ends: [false, true],
             crest: false,
             stone: false,
+            tuck: 0.0,
+            fin: 0.42,
         },
         seed ^ 0x5,
     );
@@ -2189,33 +2520,15 @@ fn planter(k: &mut Kit, x: P2, z: P2, h: f32, seed: u32) {
         ],
         UP,
     );
-    let w = x[1] - x[0];
     let zm = (z[0] + z[1]) * 0.5;
-    vine(
+    let n = ((x[1] - x[0]) * 9.0).round() as u32;
+    tuft(k, x, h + 0.1, zm, n, seed ^ 0x7);
+    tuft(
         k,
-        &Fr::wall([x[0], 0.0, zm], X),
-        &[
-            [0.1, h + 0.12],
-            [w * 0.35, h + 0.5],
-            [w * 0.7, h + 0.42],
-            [w - 0.1, h + 0.14],
-        ],
-        0.0,
-        0.2,
-        13,
-        [0.13, 0.22],
-        true,
-        seed ^ 0x7,
-    );
-    vine(
-        k,
-        &Fr::wall([x[1], 0.0, zm + 0.12], NX),
-        &[[0.15, h + 0.1], [w * 0.5, h + 0.34], [w - 0.15, h + 0.12]],
-        0.0,
-        0.16,
-        7,
-        [0.12, 0.2],
-        true,
+        [x[0] + 0.1, x[1] - 0.1],
+        h + 0.1,
+        zm + 0.12,
+        n / 2,
         seed ^ 0x9,
     );
 }
@@ -2240,6 +2553,7 @@ fn steps(k: &mut Kit, x: P2, z_top: f32, n: u32, seed: u32) {
                 c = x[1];
             }
             let tone = [PV, PV + 1, PV + 1, PV + 2][r.pick(4)];
+            let tone = k.lit([(a + c) * 0.5, y1, z1 - GOING * 0.5], UP, tone);
             let lift = r.r(-0.012, 0.006);
             wbox(
                 k.b(tone),
@@ -2323,31 +2637,22 @@ fn portal(k: &mut Kit, f: &Fr, pc: f32, seed: u32) {
         for (i, d) in deps.iter().enumerate() {
             let (a, c) = (pc + s * rr[i], pc + s * rr[i + 1]);
             let u = [a.min(c), a.max(c)];
-            fbox(k.b(ST + 2), &pf, u, [0.0, sp], *d);
-            // A shaft on a base under a cap.
+            // The jamb, in the lantern's light; a shaft on a base under
+            // a capital before it.
             let x = (a + c) * 0.5;
+            let jamb = k.lit(pf.at(x, 2.4, d[1]), pf.n, ST + 2);
+            fbox(k.b(jamb), &pf, u, [0.0, sp], *d);
+            let shaft = k.lit(pf.at(x, 2.4, d[1] + 0.07), pf.n, DR);
             bar(
-                k.b(DR),
+                k.b(shaft),
                 &pf,
-                [x, FLOOR + 0.32],
-                [x, sp - 0.2],
-                0.15,
+                [x, FLOOR + 0.3],
+                [x, sp - 0.26],
+                0.13,
                 [d[1], d[1] + 0.07],
             );
-            fbox(
-                k.b(DR + 1),
-                &pf,
-                [u[0] - 0.012, u[1] + 0.012],
-                [sp - 0.2, sp],
-                [d[1] - 0.2, d[1] + 0.1],
-            );
-            fbox(
-                k.b(DR + 1),
-                &pf,
-                [u[0] - 0.012, u[1] + 0.012],
-                [FLOOR, FLOOR + 0.3],
-                [d[1] - 0.2, d[1] + 0.1],
-            );
+            capital(k, &pf, x, 0.13, sp - 0.26, 0.26, [d[1] - 0.06, d[1] + 0.07]);
+            shaft_base(k, &pf, x, 0.13, FLOOR, 0.3, [d[1] - 0.06, d[1] + 0.07]);
             if k.fine {
                 stroke(
                     k.b(HI),
@@ -2414,10 +2719,9 @@ fn portal(k: &mut Kit, f: &Fr, pc: f32, seed: u32) {
     let mut glass = vec![[pc - rr[0], sp + 0.1], [pc + rr[0], sp + 0.1]];
     glass.extend(rings[0].iter().rev().filter(|p| p[1] > sp + 0.1));
     flat(k.b(GLASS_DEEP), &pf, &glass, dd + 0.012);
-    let rc = [pc, sp + 0.92];
-    flat(k.b(GLASS), &pf, &circle(rc, 0.3, 10)[..10], dd + 0.016);
+    let rc = [pc, sp + 0.94];
     let td = [dd + 0.016, dd + 0.07];
-    roundel(k, &pf, rc, 0.33, 4, DR, td);
+    foil(k, &pf, rc, 0.36, 4, [DR, GLASS], dd + 0.05);
     for s in [-1.0f32, 1.0] {
         let cx = pc + s * rr[0] * 0.5;
         let mut pane = vec![[cx - 0.4, sp + 0.13], [cx + 0.4, sp + 0.13]];
@@ -2457,8 +2761,7 @@ fn portal(k: &mut Kit, f: &Fr, pc: f32, seed: u32) {
     ];
     slab(k.b(ST + 2), &pf, &kite, [-PD, -0.035]);
     let tc = [pc, ay + 0.5];
-    flat(k.b(INK), &pf, &circle(tc, 0.24, 10)[..10], -0.03);
-    roundel(k, &pf, tc, 0.25, 3, DR + 1, [-0.035, 0.02]);
+    foil(k, &pf, tc, 0.3, 3, [DR + 1, INK], -0.03);
     for s in [-1.0f32, 1.0] {
         bar(
             k.b(DR),
@@ -2502,14 +2805,14 @@ fn portal(k: &mut Kit, f: &Fr, pc: f32, seed: u32) {
         k.b(DR + 1),
         pf.at(pc, apex - 0.02, -0.17),
         &[
-            [0.0, 0.09],
-            [0.08, 0.13],
-            [0.16, 0.06],
-            [0.3, 0.06],
-            [0.38, 0.14],
-            [0.46, 0.1],
-            [0.52, 0.04],
-            [1.0, 0.0],
+            [0.0, 0.08],
+            [0.08, 0.12],
+            [0.16, 0.05],
+            [0.5, 0.05],
+            [0.58, 0.13],
+            [0.68, 0.09],
+            [0.76, 0.035],
+            [1.5, 0.0],
         ],
         4,
         PI * 0.25,
@@ -2536,6 +2839,7 @@ fn entrance(k: &mut Kit, pl: &Plan, seed: u32) {
     };
     let sp = FLOOR + 2.1;
     let holes = [[pc - 2.2, 0.0, pc + 2.2, sp + 3.2], great.hole()];
+    k.shade = vec![[0.0, w, S2 - 1.1, S2 - 0.28]];
     stonework(
         k,
         &front,
@@ -2595,6 +2899,7 @@ fn entrance(k: &mut Kit, pl: &Plan, seed: u32) {
         &ASHLAR,
         seed ^ 0x2f,
     );
+    k.shade.clear();
     portal(k, &front, pc, seed ^ 0x22);
     window(
         k,
@@ -2604,10 +2909,15 @@ fn entrance(k: &mut Kit, pl: &Plan, seed: u32) {
         ASHLAR.tones[1],
         seed ^ 0x23,
     );
-    // A trefoil in the gable's head.
-    let tc = [pc, lerp(great.hole()[3], apex, 0.42)];
-    flat(k.b(INK), &front, &circle(tc, 0.33, 10)[..10], 0.052);
-    roundel(k, &front, tc, 0.34, 3, DR, [0.05, 0.11]);
+    // Blind tracery in the gable's head.
+    gable_tracery(
+        k,
+        &front,
+        [pc, apex - 0.25],
+        CS,
+        apex - 0.4 - great.hole()[3],
+        ASHLAR.proud,
+    );
     // The buttresses with their shields, the balcony between them.
     let tops = [1.5, 4.9, 8.6, 12.1];
     pier(k, &front, [-0.32, 0.74], 0.95, &tops, true, seed ^ 0x24);
@@ -2711,6 +3021,8 @@ fn entrance(k: &mut Kit, pl: &Plan, seed: u32) {
             ends: [false, true],
             crest: true,
             stone: true,
+            tuck: 0.3,
+            fin: 0.75,
         },
         seed ^ 0x2a,
     );
@@ -2795,6 +3107,12 @@ fn arcade(k: &mut Kit, pl: &Plan, seed: u32) {
         dc + dh + 0.16,
         ds + arch_rise(dh + 0.14) + 0.03,
     ]);
+    // The loggia's own shade, the gallery's and the pent's.
+    k.shade = vec![
+        [0.0, aw, AF, S1 - 0.1],
+        [0.0, aw, S1 + 0.1, S1 + 1.0],
+        [0.0, aw, pent - 0.8, pent],
+    ];
     stonework(
         k,
         &wf,
@@ -2806,6 +3124,7 @@ fn arcade(k: &mut Kit, pl: &Plan, seed: u32) {
         &ASHLAR,
         seed,
     );
+    k.shade.clear();
     for (i, w) in low.iter().chain(&mid).enumerate() {
         window(
             k,
@@ -2863,23 +3182,18 @@ fn arcade(k: &mut Kit, pl: &Plan, seed: u32) {
             k.b(DR),
             &af,
             [x - 0.26, x + 0.26],
-            [AF, AF + 0.42],
+            [AF, AF + 0.26],
             [-0.44, 0.08],
         );
+        shaft_base(k, &af, x, 0.24, AF + 0.26, 0.2, [-0.3, 0.0]);
         fbox(
             k.b(DR + 1),
             &af,
             [x - 0.12, x + 0.12],
-            [AF + 0.42, sp - 0.2],
+            [AF + 0.46, sp - 0.3],
             [-0.3, 0.0],
         );
-        fbox(
-            k.b(DR),
-            &af,
-            [x - 0.24, x + 0.24],
-            [sp - 0.2, sp],
-            [-0.42, 0.07],
-        );
+        capital(k, &af, x, 0.24, sp - 0.3, 0.3, [-0.3, 0.0]);
         if k.fine {
             stroke(
                 k.b(HI),
@@ -2925,13 +3239,7 @@ fn arcade(k: &mut Kit, pl: &Plan, seed: u32) {
     for i in 0..=3 {
         let x = (i as f32 * bw).clamp(0.12, aw - 0.12);
         fbox(k.b(DR), &af, [x - 0.1, x + 0.1], [gy, gt], [-0.2, 0.02]);
-        fbox(
-            k.b(DR + 1),
-            &af,
-            [x - 0.15, x + 0.15],
-            [gt - 0.9, gt - 0.76],
-            [-0.25, 0.06],
-        );
+        capital(k, &af, x, 0.2, gt - 0.94, 0.18, [-0.2, 0.02]);
     }
     fbox(k.b(DR + 1), &af, [0.0, aw], [gt, gt + 0.24], [-0.26, 0.06]);
     lean(k, &wf, [0.0, aw], pent + 0.05, AD + 0.42, 1.28, seed ^ 0x3e);
@@ -2951,7 +3259,9 @@ fn arcade(k: &mut Kit, pl: &Plan, seed: u32) {
         0.62,
         seed ^ 0x3f,
     );
-    dormer(k, pl, CX1 + aw * 0.5, seed ^ 0x40);
+    for (i, t) in [0.26f32, 0.74].into_iter().enumerate() {
+        dormer(k, pl, CX1 + aw * t, seed ^ (0x40 + i as u32));
+    }
 }
 
 /// A timber-framed storey over `u` of the wall `f` from `y` to the eaves,
@@ -2998,18 +3308,175 @@ fn timber_storey(k: &mut Kit, f: &Fr, u: P2, y: f32, wins: &[Win], seed: u32) {
 
 /// The buttresses' stages at a corner of the main range.
 const STAGES: [f32; 4] = [1.6, 5.0, 8.4, 11.3];
+/// The cross gable at the left of the front: its width, how far it stands
+/// forward, its walls' top under its gable and the gable's slope.
+const GW: f32 = 4.6;
+const GD: f32 = 0.5;
+const GE: f32 = 12.0;
+const GS: f32 = 1.55;
 
-/// The left range's front: two stone storeys of windows and balconies, a
-/// pent, the timber storey and a dormer.
+/// The cross gable at the left of the front: a stone bay standing forward
+/// between two buttresses, two storeys of windows under a great traceried
+/// window and blind tracery in its gable, its roof running back into the
+/// main one.
+fn cross_gable(k: &mut Kit, pl: &Plan, seed: u32) {
+    let zg = pl.zf + GD;
+    let f = Fr::wall([pl.x0, 0.0, zg], X);
+    let g = gable([0.0, GW], GE, GS);
+    let apex = g[3][1];
+    let c = GW * 0.5;
+    let wins = [
+        Win {
+            cx: c,
+            sill: 1.9,
+            hw: 0.62,
+            spring: 3.0,
+            lights: 2,
+        },
+        Win {
+            cx: c,
+            sill: 5.3,
+            hw: 0.62,
+            spring: 6.45,
+            lights: 2,
+        },
+        Win {
+            cx: c,
+            sill: 9.0,
+            hw: 0.95,
+            spring: 10.9,
+            lights: 3,
+        },
+    ];
+    plinth(k, &f, [0.8, GW - 0.5], seed ^ 0x1);
+    // The string courses shade the stones under them.
+    k.shade = vec![
+        [0.0, GW, S1 - 0.5, S1 - 0.08],
+        [0.0, GW, S2 - 0.5, S2 - 0.08],
+    ];
+    wall(
+        k,
+        &f,
+        [0.0, GW],
+        [PLINTH, apex],
+        &wins,
+        Some(&g),
+        &ASHLAR,
+        seed,
+    );
+    k.shade.clear();
+    for y in [S1, S2] {
+        string_course(k, &f, [0.9, GW - 0.55], y);
+    }
+    gable_tracery(
+        k,
+        &f,
+        [c, apex - 0.25],
+        GS,
+        apex - 0.4 - wins[2].hole()[3],
+        ASHLAR.proud,
+    );
+    pier(k, &f, [-0.12, 0.98], 1.0, &STAGES, true, seed ^ 0x2);
+    pier(
+        k,
+        &f,
+        [GW - 0.62, GW + 0.4],
+        0.9,
+        &[1.5, 4.9, 8.5, 11.6],
+        true,
+        seed ^ 0x3,
+    );
+    // Its sides: stone where they show, and the cheeks over the main roof.
+    let zs = pl.z_at(GE);
+    let (len, hid) = (zg - zs, pl.zf - zs);
+    let left = Fr::wall([pl.x0, 0.0, zs], Z);
+    stonework(
+        k,
+        &left,
+        [hid, len],
+        [0.0, GE],
+        &[],
+        &[],
+        None,
+        &ASHLAR,
+        seed ^ 0x4,
+    );
+    stonework(
+        k,
+        &left,
+        [0.0, hid],
+        [EV, GE],
+        &[],
+        &[],
+        Some(&[[0.0, GE], [hid, EV], [hid, GE]]),
+        &ASHLAR,
+        seed ^ 0x5,
+    );
+    let right = Fr::wall([pl.x0 + GW, 0.0, zg], NZ);
+    stonework(
+        k,
+        &right,
+        [0.0, len - hid],
+        [0.0, GE],
+        &[],
+        &[],
+        None,
+        &ASHLAR,
+        seed ^ 0x6,
+    );
+    stonework(
+        k,
+        &right,
+        [len - hid, len],
+        [EV, GE],
+        &[],
+        &[],
+        Some(&[[len - hid, EV], [len, GE], [len - hid, GE]]),
+        &ASHLAR,
+        seed ^ 0x7,
+    );
+    roof(
+        k,
+        &Roof {
+            at: Loc {
+                o: [pl.x0 + c, 0.0, 0.0],
+                ax: X,
+                az: Z,
+            },
+            half: c + 0.12,
+            eave: GE - 0.12 * GS,
+            apex,
+            z: [(pl.z_at(apex) - 0.1).max(0.1), zg + 0.36],
+            flare: 0.0,
+            ends: [false, true],
+            crest: true,
+            stone: true,
+            tuck: 0.12,
+            fin: 0.75,
+        },
+        seed ^ 0x8,
+    );
+}
+
+/// The left range's front: the cross gable at its left (a front long
+/// enough for one), then two stone storeys of windows and balconies, a
+/// pent, the timber storey and a dormer over every bay.
 fn left_range(k: &mut Kit, pl: &Plan, seed: u32) {
     let lw = CX0 - pl.x0;
     let f = Fr::wall([pl.x0, 0.0, pl.zf], X);
-    let n = ((lw - 1.4) / 3.8).round().max(1.0) as usize;
+    let gw = if lw >= 8.4 { GW } else { 0.0 };
+    // Where the bays start: clear of the cross gable's buttress, or of the
+    // corner's.
+    let m0 = if gw > 0.0 { gw + 0.6 } else { 1.2 };
+    let n = ((lw - m0 - 0.2) / 3.8).round().max(1.0) as usize;
     let cols: Vec<f32> = (0..n)
-        .map(|i| 1.2 + (lw - 1.4) * (i as f32 + 0.5) / n as f32)
+        .map(|i| m0 + (lw - m0 - 0.2) * (i as f32 + 0.5) / n as f32)
         .collect();
     let pent = 8.55;
+    let low = if gw > 0.0 { gw } else { 0.95 };
     let mut wins = Vec::new();
+    // The pent and the balconies shade the stones under them.
+    let mut shade = vec![[gw, lw, pent - 0.8, pent], [gw, lw, S1 - 0.45, S1 - 0.08]];
     for (i, &cx) in cols.iter().enumerate() {
         let bal = i % 2 == 0;
         wins.push(Win {
@@ -3026,17 +3493,24 @@ fn left_range(k: &mut Kit, pl: &Plan, seed: u32) {
             spring: 6.4,
             lights: 2,
         });
+        if bal {
+            for y in [1.52, S1 + 0.16] {
+                shade.push([cx - 1.0, cx + 1.0, y - 1.1, y - 0.28]);
+            }
+        }
     }
-    plinth(k, &f, [0.9, lw], seed ^ 0x1);
-    wall(k, &f, [0.0, lw], [PLINTH, pent], &wins, None, &ASHLAR, seed);
-    string_course(k, &f, [0.95, lw], S1);
+    k.shade = shade;
+    plinth(k, &f, [low.max(0.9), lw], seed ^ 0x1);
+    wall(k, &f, [gw, lw], [PLINTH, pent], &wins, None, &ASHLAR, seed);
+    k.shade.clear();
+    string_course(k, &f, [low, lw], S1);
     for (i, &cx) in cols.iter().enumerate() {
         if i % 2 == 0 {
             balcony(k, &f, [cx - 0.95, cx + 0.95], 1.52, 0.7);
             balcony(k, &f, [cx - 0.95, cx + 0.95], S1 + 0.16, 0.7);
         }
     }
-    lean(k, &f, [0.95, lw], pent + 0.05, 1.05, 0.85, seed ^ 0x2);
+    lean(k, &f, [low, lw], pent + 0.05, 1.05, 0.85, seed ^ 0x2);
     let top: Vec<Win> = cols
         .iter()
         .map(|&cx| Win {
@@ -3047,82 +3521,45 @@ fn left_range(k: &mut Kit, pl: &Plan, seed: u32) {
             lights: 2,
         })
         .collect();
-    timber_storey(k, &f, [0.0, lw], pent, &top, seed ^ 0x3);
-    pier(k, &f, [-0.12, 0.98], 1.0, &STAGES, true, seed ^ 0x4);
-    if let Some(&cx) = cols.last() {
-        dormer(k, pl, pl.x0 + cx, seed ^ 0x5);
+    timber_storey(k, &f, [gw, lw], pent, &top, seed ^ 0x3);
+    if gw > 0.0 {
+        cross_gable(k, pl, seed ^ 0x20);
+    } else {
+        pier(k, &f, [-0.12, 0.98], 1.0, &STAGES, true, seed ^ 0x4);
     }
-    // Ivy: up beside the balconies, over the pent's end, by the entrance.
+    for (i, &cx) in cols.iter().enumerate() {
+        dormer(k, pl, pl.x0 + cx, seed ^ (0x50 + i as u32));
+    }
+    // Ivy, in hanging clusters: off the balconies, down from the pent's
+    // left end, by the entrance and at the wall's foot.
     if let Some(&c0) = cols.first() {
-        vine(
+        let bf = f.out(0.7);
+        clump(
             k,
-            &f,
-            &[
-                [c0 - 1.1, 0.5],
-                [c0 - 1.2, 1.7],
-                [c0 - 1.0, 2.9],
-                [c0 - 1.18, 4.1],
-                [c0 - 1.05, 5.4],
-                [c0 - 1.2, 6.5],
-            ],
-            0.14,
-            0.3,
-            62,
-            [0.15, 0.26],
-            false,
+            &bf,
+            [c0 - 0.45, S1 + 0.5],
+            1.5,
+            2.5,
+            34,
+            0.05,
             seed ^ 0x6,
         );
-        vine(
-            k,
-            &f.out(0.7),
-            &[[c0 - 0.9, 1.6], [c0 - 0.3, 2.4], [c0 + 0.5, 2.5]],
-            0.1,
-            0.22,
-            20,
-            [0.15, 0.25],
-            false,
-            seed ^ 0x7,
-        );
-        vine(
-            k,
-            &f.out(0.7),
-            &[[c0 - 0.95, 4.6], [c0 - 0.5, 5.4], [c0 + 0.3, 5.5]],
-            0.1,
-            0.2,
-            14,
-            [0.14, 0.23],
-            false,
-            seed ^ 0x8,
-        );
-        vine(
+        clump(k, &bf, [c0 + 0.5, 1.75], 1.25, 1.6, 20, 0.05, seed ^ 0x7);
+        clump(
             k,
             &f,
-            &[[c0 + 0.9, 7.2], [c0 + 1.2, 7.8], [c0 + 1.9, 8.0]],
-            1.0,
-            0.3,
-            24,
-            [0.16, 0.27],
-            false,
-            seed ^ 0x9,
+            [low + 0.85, pent - 0.1],
+            1.5,
+            3.1,
+            36,
+            0.1,
+            seed ^ 0x8,
         );
     }
-    vine(
-        k,
-        &f,
-        &[
-            [lw - 0.9, 0.4],
-            [lw - 1.0, 1.6],
-            [lw - 0.8, 2.7],
-            [lw - 1.05, 3.8],
-            [lw - 0.85, 4.8],
-        ],
-        0.14,
-        0.3,
-        44,
-        [0.15, 0.26],
-        false,
-        seed ^ 0xa,
-    );
+    clump(k, &f, [lw - 0.8, 5.9], 1.35, 3.6, 38, 0.1, seed ^ 0xa);
+    if let Some(&c1) = cols.last() {
+        clump(k, &f, [c1 - 1.5, 2.5], 1.2, 2.0, 22, 0.1, seed ^ 0x9);
+    }
     planter(
         k,
         [CX0 - 2.3, CX0 - 0.9],
@@ -3183,13 +3620,20 @@ fn left_end(k: &mut Kit, pl: &Plan, seed: u32) {
     for y in [S1, S2, EV] {
         string_course(k, &f, [0.75, ew - 0.95], y);
     }
-    let tc = [cx, lerp(wins[3].hole()[3], pl.apex, 0.4)];
-    flat(k.b(INK), &f, &circle(tc, 0.2, 10)[..10], 0.052);
-    roundel(k, &f, tc, 0.21, 3, DR, [0.05, 0.1]);
+    gable_tracery(
+        k,
+        &f,
+        [cx, pl.apex - 0.3],
+        RS,
+        pl.apex - 0.45 - wins[3].hole()[3],
+        ASHLAR.proud,
+    );
+    // The front corner's buttress stands at the cross gable's front.
+    let gd = if CX0 - pl.x0 >= 8.4 { GD } else { 0.0 };
     pier(
         k,
         &f,
-        [ew - 0.98, ew + 0.12],
+        [ew + gd - 0.98, ew + gd + 0.12],
         1.0,
         &STAGES,
         true,
@@ -3204,22 +3648,7 @@ fn left_end(k: &mut Kit, pl: &Plan, seed: u32) {
         true,
         seed ^ 0x3,
     );
-    vine(
-        k,
-        &f,
-        &[
-            [ew - 1.15, 0.4],
-            [ew - 1.3, 1.5],
-            [ew - 1.1, 2.6],
-            [ew - 1.3, 3.6],
-        ],
-        0.12,
-        0.26,
-        26,
-        [0.15, 0.25],
-        false,
-        seed ^ 0x4,
-    );
+    clump(k, &f, [ew - 1.5, 4.0], 1.2, 2.7, 26, 0.1, seed ^ 0x4);
     // The rear wing: its end wall, its back and its roof.
     let rf = Fr::wall([pl.x0, 0.0, pl.zb - RD], Z);
     let rg = gable([0.0, RD], RE, RS);
@@ -3314,11 +3743,13 @@ fn left_end(k: &mut Kit, pl: &Plan, seed: u32) {
             half: rc + 0.3,
             eave: RE - 0.3 * RS,
             apex: rg[3][1],
-            z: [pl.x0 - 0.36, RX1 + 0.2],
+            z: [pl.x0 - 0.06, RX1 + 0.2],
             flare: 0.0,
             ends: [true, false],
             crest: true,
             stone: true,
+            tuck: 0.3,
+            fin: 0.6,
         },
         seed ^ 0xa,
     );
@@ -3356,10 +3787,14 @@ fn right_wing(k: &mut Kit, pl: &Plan, seed: u32) {
             lights: 2,
         },
     ];
+    let bc = (WB + w) * 0.5;
+    k.shade = vec![[0.0, WB, low - 0.75, low]];
+    for y in [S1 + 0.16, S2 + 0.12, 11.52] {
+        k.shade.push([bc - 1.0, bc + 1.0, y - 1.1, y - 0.28]);
+    }
     plinth(k, &f, [-0.14, w - 0.8], seed ^ 0x1);
     wall(k, &f, [0.0, WB], [PLINTH, low], &pw, None, &ASHLAR, seed);
     // The balcony bay under its gable.
-    let bc = (WB + w) * 0.5;
     let g = gable([WB, w], WE, 1.6);
     let apex = g[3][1];
     let bwin = [
@@ -3402,6 +3837,7 @@ fn right_wing(k: &mut Kit, pl: &Plan, seed: u32) {
         &ASHLAR,
         seed ^ 0x2,
     );
+    k.shade.clear();
     for y in [S1, S2] {
         string_course(k, &f, [0.0, WB - 0.4], y);
     }
@@ -3411,24 +3847,7 @@ fn right_wing(k: &mut Kit, pl: &Plan, seed: u32) {
     let tops = [1.5, 4.9, 8.5, 11.5];
     pier(k, &f, [WB - 0.45, WB + 0.45], 0.9, &tops, true, seed ^ 0x3);
     pier(k, &f, [w - 0.86, w + 0.12], 0.95, &tops, true, seed ^ 0x4);
-    vine(
-        k,
-        &f,
-        &[
-            [WB + 0.5, 0.4],
-            [WB + 0.62, 1.6],
-            [WB + 0.5, 2.8],
-            [WB + 0.7, 3.9],
-            [WB + 0.55, 5.0],
-            [WB + 0.7, 5.9],
-        ],
-        0.16,
-        0.28,
-        54,
-        [0.15, 0.26],
-        false,
-        seed ^ 0x5,
-    );
+    clump(k, &f, [WB + 0.75, 6.6], 1.3, 4.4, 44, 0.12, seed ^ 0x5);
     let rh = (w - WB) * 0.5 + 0.25;
     roof(
         k,
@@ -3446,6 +3865,8 @@ fn right_wing(k: &mut Kit, pl: &Plan, seed: u32) {
             ends: [false, true],
             crest: true,
             stone: true,
+            tuck: 0.25,
+            fin: 0.7,
         },
         seed ^ 0x6,
     );
@@ -3591,20 +4012,22 @@ fn building(k: &mut Kit, pl: &Plan, seed: u32) {
             half: pl.half,
             eave: pl.eave,
             apex: pl.apex,
-            z: [pl.x0 - 0.36, WX1 + 0.36],
+            z: [pl.x0 - 0.06, WX1 + 0.06],
             flare: 0.0,
             ends: [true, true],
             crest: true,
             stone: true,
+            tuck: OV + 0.1,
+            fin: 0.7,
         },
         seed ^ 0x3,
     );
     for (i, (x, z, top, pots)) in [
-        (pl.x0 + 4.4, -0.3, 17.6, 2),
-        (CX0 - 1.25, -1.3, 17.0, 3),
-        (CX1 + 1.5, -0.7, 17.1, 3),
+        (pl.x0 + 5.6, -0.4, 17.3, 2),
+        (CX0 - 1.4, -1.3, 16.9, 3),
+        (CX1 + 1.5, -0.7, 17.0, 3),
         (CX1 + 4.3, -1.5, 16.3, 3),
-        (WX0 + 1.5, 0.3, 17.8, 3),
+        (WX0 + 1.5, 0.3, 17.4, 3),
     ]
     .into_iter()
     .enumerate()
@@ -3635,9 +4058,26 @@ pub fn generate(v: &Values, seed: u32) -> Output {
         fine: dens >= 0.95,
         coarse: (1.0 / dens.clamp(0.2, 1.0)).sqrt(),
         ivy: v.f("ivy").clamp(0.0, 1.5) * dens.min(1.0),
+        lamps: Vec::new(),
+        shade: Vec::new(),
     };
-    let (width, depth) = (v.f("width").clamp(23.0, 34.0), v.f("depth").clamp(6.0, 9.0));
+    let (width, depth) = (v.f("width").clamp(23.0, 36.0), v.f("depth").clamp(6.0, 9.0));
     let half = depth * 0.5;
+    // The lanterns on the entrance's pedestals and the one in the arcade:
+    // the stone near them is drawn in their light.
+    let (ex, ez) = ((CX0 + CX1) * 0.5, half + CD + 1.41);
+    k.lamps = vec![
+        ([ex - 2.55, 3.05, ez], 2.5),
+        ([ex + 2.55, 3.05, ez], 2.5),
+        (
+            [
+                CX1 + (WX0 - CX1) * (2.5 / 3.0) - 0.62,
+                S1 - 0.8,
+                half + AD - 0.7,
+            ],
+            1.7,
+        ),
+    ];
     let pl = Plan {
         x0: WX1 - width,
         zf: half,
@@ -3652,7 +4092,7 @@ pub fn generate(v: &Values, seed: u32) -> Output {
     let stone = v.color("color");
     let tint = |i: usize| -> V3 {
         let t = TONES[i];
-        if (ST..TI).contains(&i) {
+        if (ST..TI).contains(&i) || i == SH {
             std::array::from_fn(|c| (t[c] * stone[c] / COLOR[c]).min(1.0))
         } else {
             t
@@ -3678,9 +4118,9 @@ pub fn generate(v: &Values, seed: u32) -> Output {
             p[1] = p[1].max(0.0);
         }
         parts.push(match i {
-            GLASS => Part::surfaced(m, glow(GLOW[0], 1.0, 1)),
-            GLASS_DEEP => Part::surfaced(m, glow(GLOW[1], 0.95, 2)),
-            LAMP => Part::surfaced(m, glow(GLOW[2], 1.3, 3)),
+            GLASS => Part::surfaced(m, glow(GLOW[0], 0.85, 1)),
+            GLASS_DEEP => Part::surfaced(m, glow(GLOW[1], 0.9, 2)),
+            LAMP => Part::surfaced(m, glow(GLOW[2], 1.6, 3)),
             _ => Part::new(m, tint(i)),
         });
     }
@@ -3712,10 +4152,11 @@ mod tests {
         );
         let (lo_b, hi_b) = hi.bounds().unwrap_or(([0.0; 3], [0.0; 3]));
         assert!(lo_b[1] > -1e-3, "base at {}", lo_b[1]);
-        // A 26 m frontage with its buttresses, a 7 m range, the rear wing
-        // behind it and the entrance's steps before it; the stacks about 18 m.
+        // A 29 m frontage with its buttresses, a 7 m range, the rear wing
+        // behind it and the entrance's steps before it; the stacks and the
+        // finials about 18 m.
         assert!(
-            hi_b[0] - lo_b[0] > 27.0 && hi_b[0] - lo_b[0] < 29.5,
+            hi_b[0] - lo_b[0] > 30.0 && hi_b[0] - lo_b[0] < 32.5,
             "length {}",
             hi_b[0] - lo_b[0]
         );
@@ -3729,7 +4170,7 @@ mod tests {
 
     #[test]
     fn every_size_builds_and_a_seed_gives_one_building() {
-        for (width, depth, ivy) in [(23.0, 6.0, 0.0), (26.0, 7.0, 1.0), (34.0, 9.0, 1.5)] {
+        for (width, depth, ivy) in [(23.0, 6.0, 0.0), (29.0, 7.0, 1.0), (36.0, 9.0, 1.5)] {
             let mut v = Values::defaults(&PARAMS);
             for (name, x) in [("width", width), ("depth", depth), ("ivy", ivy)] {
                 v.set(name, evani_procedural::spec::Value::F32(x));
@@ -3761,11 +4202,14 @@ mod tests {
             3,
             "blue glass twice and the lanterns"
         );
-        // The drawing's tones: cold (blue over red) and dark to pale.
+        // The drawing's tones: cold (blue over red) and dark to pale, but
+        // for the stone in the lanterns' warm light.
         let flat: Vec<&Part> = ps.iter().filter(|p| p.surface.is_none()).collect();
+        let warm = flat.iter().filter(|p| p.color[2] < p.color[0]).count();
         assert!(
-            flat.len() >= 18 && flat.iter().all(|p| p.color[2] >= p.color[0]),
-            "every flat tone is a cold grey"
+            flat.len() >= 20 && (1..=2).contains(&warm),
+            "every flat tone is a cold grey but the lamplit stone's: {warm} warm of {}",
+            flat.len()
         );
         assert!(
             flat.iter().any(|p| p.color[1] < 0.02) && flat.iter().any(|p| p.color[1] > 0.4),

@@ -53,6 +53,8 @@ pub const MOSS: &str = "vegetation-moss-patches";
 /// The art style this build lays the mix in (photoreal: Cinematic Realism).
 pub const PHOTOREAL: &str = evani_procedural::style::REALISM;
 
+pub mod gothic;
+
 /// The mix's parts as laid in art style `style` (`None`: photoreal, the
 /// style an item is counted in when none is named): the mesh `commons stats`
 /// counts. An error names a style the build has no laying for.
@@ -60,7 +62,8 @@ pub fn parts(style: Option<&str>) -> Result<Vec<Part>, String> {
     match style {
         None => Ok(photoreal::lay(photoreal::Lay::default())),
         Some(s) if s == PHOTOREAL => Ok(photoreal::lay(photoreal::Lay::default())),
-        Some(s) => Err(format!("{KEY}: this build lays the alpine meadow only in the photoreal style ({PHOTOREAL}), not {s}")),
+        Some(gothic::STYLE) => Ok(gothic::laid(photoreal::Lay::default()).parts),
+        Some(s) => Err(format!("{KEY}: no laying for style {s}")),
     }
 }
 
@@ -260,7 +263,7 @@ pub mod photoreal {
     /// middle), the hollows' edges wandering a little.
     fn hollow(x: f32, z: f32, lay: &Lay) -> f32 {
         let h = half(lay);
-        let (wx, wz) = noise::warp(x, z, SEED ^ 0x21, 1.6, 0.1);
+        let (wx, wz) = noise::warp(x, z, evani_procedural::seed::shifted(SEED) ^ 0x21, 1.6, 0.1);
         HOLLOWS.iter().fold(0.0_f32, |d, c| {
             let r = c[2] * h;
             let q = ((wx - c[0] * h).powi(2) + (wz - c[1] * h).powi(2)) / (r * r);
@@ -270,9 +273,9 @@ pub mod photoreal {
 
     /// The ground's top at plan point (x, z) (m over the floor).
     pub fn top(x: f32, z: f32, lay: &Lay) -> f32 {
-        let swell = lay.swell * noise::fbm(x * 0.55 + 1.3, z * 0.55 - 0.7, SEED, 3, 2.0, 0.5);
-        let lumps = 0.3 * lay.swell * noise::fbm(x * 2.3 - 0.4, z * 2.3 + 2.2, SEED ^ 0x13, 2, 2.0, 0.5);
-        let crumbs = 0.004 * noise::fbm(x * 11.0, z * 11.0, SEED ^ 7, 2, 2.0, 0.5);
+        let swell = lay.swell * noise::fbm(x * 0.55 + 1.3, z * 0.55 - 0.7, evani_procedural::seed::shifted(SEED), 3, 2.0, 0.5);
+        let lumps = 0.3 * lay.swell * noise::fbm(x * 2.3 - 0.4, z * 2.3 + 2.2, evani_procedural::seed::shifted(SEED) ^ 0x13, 2, 2.0, 0.5);
+        let crumbs = 0.004 * noise::fbm(x * 11.0, z * 11.0, evani_procedural::seed::shifted(SEED) ^ 7, 2, 2.0, 0.5);
         (lay.depth + lay.swell + swell + lumps - lay.hollow * hollow(x, z, lay) + crumbs).max(0.012)
     }
 
@@ -368,7 +371,7 @@ pub mod photoreal {
                         Mask::Slope => self.slope(x, z),
                         Mask::Height => self.height(x, z),
                         Mask::Curvature => self.curvature(x, z),
-                        Mask::Noise => noise::value2(x * t.scale, z * t.scale, SEED ^ 0x6d),
+                        Mask::Noise => noise::value2(x * t.scale, z * t.scale, evani_procedural::seed::shifted(SEED) ^ 0x6d),
                     };
                     term(t, v, f)
                 })
@@ -629,7 +632,7 @@ pub mod photoreal {
             .filter(|(_, b)| g.slope(b[0] * h, b[1] * h) <= g.links.shrub_slope)
             .map(|(i, b)| {
                 let i = i as u32;
-                Bush { at: [b[0] * h, b[1] * h], scale: lo + (hi - lo) * b[2].clamp(0.0, 1.0), yaw: sh::rnd(SEED, i, 61) * sh::TAU, seed: 0x0155_0000 ^ i.wrapping_mul(0x9e37_79b9) }
+                Bush { at: [b[0] * h, b[1] * h], scale: lo + (hi - lo) * b[2].clamp(0.0, 1.0), yaw: sh::rnd(evani_procedural::seed::shifted(SEED), i, 61) * sh::TAU, seed: 0x0155_0000 ^ i.wrapping_mul(0x9e37_79b9) }
             })
             .collect()
     }
@@ -678,7 +681,7 @@ pub mod photoreal {
             .map(|(i, c)| {
                 let i = i as u32;
                 let spread = c[2] * h * 0.5;
-                Cushions { at: [c[0] * h, c[1] * h], spread, count: (3.0 + spread * 10.0).round().clamp(3.0, 9.0) as u32, yaw: sh::rnd(SEED, i, 71) * sh::TAU, seed: 0x0111_0000 ^ i.wrapping_mul(0x85eb_ca6b) }
+                Cushions { at: [c[0] * h, c[1] * h], spread, count: (3.0 + spread * 10.0).round().clamp(3.0, 9.0) as u32, yaw: sh::rnd(evani_procedural::seed::shifted(SEED), i, 71) * sh::TAU, seed: 0x0111_0000 ^ i.wrapping_mul(0x85eb_ca6b) }
             })
             .collect()
     }
@@ -702,7 +705,7 @@ pub mod photoreal {
             .map(|(i, s)| {
                 let i = i as u32;
                 let len = s[2] * h / (SIDE * 0.5);
-                Stone { at: [s[0] * h, s[1] * h], size: [len, len * sh::range(SEED, i, 81, 0.5, 0.66), len * sh::range(SEED, i, 82, 0.62, 0.8)], seed: 0x0570_0000 ^ i.wrapping_mul(0x9e37_79b9) }
+                Stone { at: [s[0] * h, s[1] * h], size: [len, len * sh::range(evani_procedural::seed::shifted(SEED), i, 81, 0.5, 0.66), len * sh::range(evani_procedural::seed::shifted(SEED), i, 82, 0.62, 0.8)], seed: 0x0570_0000 ^ i.wrapping_mul(0x9e37_79b9) }
             })
             .collect()
     }
@@ -772,7 +775,7 @@ pub mod photoreal {
                 for r in 0..=ROWS {
                     let t = r as f32 / ROWS as f32;
                     let y = y0 * (1.0 - t);
-                    let push = if r == 0 { 0.0 } else { 0.006 * noise::fbm(x * 17.0 + z * 17.0, y * 60.0, SEED ^ 6, 2, 2.0, 0.5) };
+                    let push = if r == 0 { 0.0 } else { 0.006 * noise::fbm(x * 17.0 + z * 17.0, y * 60.0, evani_procedural::seed::shifted(SEED) ^ 6, 2, 2.0, 0.5) };
                     s.vertex([x + out[0] * push, y, z + out[2] * push], *out);
                 }
             }
@@ -796,8 +799,8 @@ pub mod photoreal {
         // Small stones set in the cut, half out of the soil.
         let mut grit = Mesh::default();
         for i in 0..10_u32 {
-            let side = (sh::rnd(SEED ^ 0x99, i, 50) * 4.0) as usize % 4;
-            let a = (sh::rnd(SEED ^ 0x99, i, 51) * 2.0 - 1.0) * (h - 0.04);
+            let side = (sh::rnd(evani_procedural::seed::shifted(SEED) ^ 0x99, i, 50) * 4.0) as usize % 4;
+            let a = (sh::rnd(evani_procedural::seed::shifted(SEED) ^ 0x99, i, 51) * 2.0 - 1.0) * (h - 0.04);
             let (x, z, out) = match side {
                 0 => (a, -h, outs[0]),
                 1 => (a, h, outs[1]),
@@ -805,17 +808,17 @@ pub mod photoreal {
                 _ => (h, a, outs[3]),
             };
             let wall = top(x, z, lay);
-            let size = 0.014 + 0.03 * sh::rnd(SEED ^ 0x99, i, 52).powi(2);
+            let size = 0.014 + 0.03 * sh::rnd(evani_procedural::seed::shifted(SEED) ^ 0x99, i, 52).powi(2);
             if wall < size * 1.8 {
                 continue;
             }
-            let y = sh::range(SEED ^ 0x99, i, 53, 0.0, wall - size * 1.5);
-            let r = sh::rock([size, size * 0.7, size * 0.85], SEED ^ i.wrapping_mul(977), 0.7, true);
-            geo::merge(&mut grit, &sh::place(&r, 1.0, sh::rnd(SEED ^ 0x99, i, 54) * sh::TAU, 0.0, [x + out[0] * size * 0.1, y, z + out[2] * size * 0.1]));
+            let y = sh::range(evani_procedural::seed::shifted(SEED) ^ 0x99, i, 53, 0.0, wall - size * 1.5);
+            let r = sh::rock([size, size * 0.7, size * 0.85], evani_procedural::seed::shifted(SEED) ^ i.wrapping_mul(977), 0.7, true);
+            geo::merge(&mut grit, &sh::place(&r, 1.0, sh::rnd(evani_procedural::seed::shifted(SEED) ^ 0x99, i, 54) * sh::TAU, 0.0, [x + out[0] * size * 0.1, y, z + out[2] * size * 0.1]));
         }
         let mut out = vec![sward, moss, Part::surfaced(sides, soil())];
         if !grit.indices.is_empty() {
-            out.push(Part::surfaced(grit, sp::ROCK_GRANITE_GREY.tint(mul(STONE, 0.8)).seed(SEED ^ 0x53).scale(0.15)));
+            out.push(Part::surfaced(grit, sp::ROCK_GRANITE_GREY.tint(mul(STONE, 0.8)).seed(evani_procedural::seed::shifted(SEED) ^ 0x53).scale(0.15)));
         }
         out.retain(|p| !p.mesh.indices.is_empty());
         out
@@ -847,20 +850,20 @@ pub mod photoreal {
     /// pasture opens the ground reads as moss among the grass, never bare.
     fn sward_floor() -> Surface {
         let c = MOSS_COLOUR;
-        sp::GROUND_MOSS_CARPET.set_colour(0, mul3(c, [0.2, 0.3, 0.7])).set_colour(1, mul3(c, [0.34, 0.42, 0.9])).set_colour(2, [0.035, 0.03, 0.016]).seed(SEED ^ 0x41).scale(0.12)
+        sp::GROUND_MOSS_CARPET.set_colour(0, mul3(c, [0.2, 0.3, 0.7])).set_colour(1, mul3(c, [0.34, 0.42, 0.9])).set_colour(2, [0.035, 0.03, 0.016]).seed(evani_procedural::seed::shifted(SEED) ^ 0x41).scale(0.12)
     }
 
     /// The moss layer's floor: the moss patch's own carpet paint (moss.rs),
     /// in the meadow's moss colour.
     fn moss_floor() -> Surface {
         let c = MOSS_COLOUR;
-        sp::GROUND_MOSS_CARPET.set_colour(0, mul3(c, [0.36, 0.45, 0.9])).set_colour(1, mul3(c, [0.55, 0.6, 1.1])).set_colour(2, [0.04, 0.03, 0.016]).seed(SEED ^ 0x55).scale(0.12)
+        sp::GROUND_MOSS_CARPET.set_colour(0, mul3(c, [0.36, 0.45, 0.9])).set_colour(1, mul3(c, [0.55, 0.6, 1.1])).set_colour(2, [0.04, 0.03, 0.016]).seed(evani_procedural::seed::shifted(SEED) ^ 0x55).scale(0.12)
     }
 
     /// The cut sides' soil: the parts' own loam (the shrub group's mound),
     /// dry.
     fn soil() -> Surface {
-        sp::GROUND_SOIL_LOAM.set_colour(0, [0.16, 0.12, 0.078]).set_colour(1, [0.25, 0.22, 0.18]).set_colour(2, [0.32, 0.26, 0.165]).condition("wet", 0.0).seed(SEED ^ 0x51).scale(0.4)
+        sp::GROUND_SOIL_LOAM.set_colour(0, [0.16, 0.12, 0.078]).set_colour(1, [0.25, 0.22, 0.18]).set_colour(2, [0.32, 0.26, 0.165]).condition("wet", 0.0).seed(evani_procedural::seed::shifted(SEED) ^ 0x51).scale(0.4)
     }
 
     /// The meadow laid, and what stands on its ground.
@@ -913,7 +916,7 @@ pub mod photoreal {
             }
         }
         if !rocks.indices.is_empty() {
-            parts.push(Part::surfaced(rocks, sp::ROCK_MOSSY_BOULDER.tint(STONE).seed(SEED ^ 0x52).scale(0.25)));
+            parts.push(Part::surfaced(rocks, sp::ROCK_MOSSY_BOULDER.tint(STONE).seed(evani_procedural::seed::shifted(SEED) ^ 0x52).scale(0.25)));
         }
         // The shrubs, each standing at its root.
         let bushes = bushes(&g);
@@ -951,7 +954,7 @@ pub mod photoreal {
             let n = (c[2] * amount).round() as u32;
             let radius = if kind == Bloom::Bell { 0.11 } else { 0.07 };
             for k in 0..n {
-                let s = SEED ^ ci.wrapping_mul(0x9e37_79b9) ^ k.wrapping_mul(0x85eb_ca6b);
+                let s = evani_procedural::seed::shifted(SEED) ^ ci.wrapping_mul(0x9e37_79b9) ^ k.wrapping_mul(0x85eb_ca6b);
                 let a = sh::rnd(s, k, 1) * sh::TAU;
                 let r = radius * sh::rnd(s, k, 2).sqrt();
                 let (x, z) = (c[0] * h + r * a.cos(), c[1] * h + r * a.sin());
@@ -967,10 +970,10 @@ pub mod photoreal {
             }
         }
         let flowers = fl.count;
-        parts.extend(fl.stalks.part(foliage([0.05, 0.09, 0.022], 0.3, 0.3, SEED ^ 0x68)));
-        parts.extend(fl.white.part(foliage([0.78, 0.78, 0.72], 0.05, 0.2, SEED ^ 0x79)));
-        parts.extend(fl.yellow.part(foliage([0.7, 0.48, 0.02], 0.05, 0.7, SEED ^ 0x7a)));
-        parts.extend(fl.violet.part(foliage([0.2, 0.17, 0.62], 0.05, 0.3, SEED ^ 0x7b)));
+        parts.extend(fl.stalks.part(foliage([0.05, 0.09, 0.022], 0.3, 0.3, evani_procedural::seed::shifted(SEED) ^ 0x68)));
+        parts.extend(fl.white.part(foliage([0.78, 0.78, 0.72], 0.05, 0.2, evani_procedural::seed::shifted(SEED) ^ 0x79)));
+        parts.extend(fl.yellow.part(foliage([0.7, 0.48, 0.02], 0.05, 0.7, evani_procedural::seed::shifted(SEED) ^ 0x7a)));
+        parts.extend(fl.violet.part(foliage([0.2, 0.17, 0.62], 0.05, 0.3, evani_procedural::seed::shifted(SEED) ^ 0x7b)));
         Laid { parts, rise, counts: [bushes.len() as u32, groups.len() as u32, stones.len() as u32, flowers] }
     }
 
@@ -997,7 +1000,7 @@ pub mod photoreal {
                 let k = (fz * (GRID - 1) as f32).round() as usize * GRID + (fx * (GRID - 1) as f32).round() as usize;
                 let stands = laid.rise.get(k).copied().unwrap_or(0.0);
                 let moss = g.moss(x, z);
-                let thin = noise::value2(x * 6.0 + 2.7, z * 6.0 - 5.1, SEED ^ 0x33) < 0.3 * smoothstep(0.5, 0.95, moss);
+                let thin = noise::value2(x * 6.0 + 2.7, z * 6.0 - 5.1, evani_procedural::seed::shifted(SEED) ^ 0x33) < 0.3 * smoothstep(0.5, 0.95, moss);
                 // A stone or a cushion stands here; the low moss carpet round
                 // the cushions lets the grass through.
                 out.push(if stands > 0.05 || thin { BURY } else { g.top(x, z) - ROOT });

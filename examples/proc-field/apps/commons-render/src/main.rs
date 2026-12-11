@@ -42,11 +42,30 @@ pub fn build_app() -> App {
         Some(Err(why)) => app.world.res_mut::<evani_core::overlay::ErrorLog>().error(format!("community scene: {why}")),
         None => app.world.res_mut::<evani_core::overlay::ErrorLog>().error("community scene: this build has no scene run lines (an `evani-scene` script in the page, or EVANI_SCENE_RUN natively)"),
     }
+    // A scene's fly build: its round's look (style, sun, exposure, fog),
+    // which `cargo xtask commons fly` writes into the page (kit scenelook.rs).
+    #[cfg(feature = "fly")]
+    match look_text().map(|t| evani_kit_proc_field::scenelook::parse(&t)) {
+        Some(Ok(look)) => app.world.insert_resource(look),
+        Some(Err(why)) => app.world.res_mut::<evani_core::overlay::ErrorLog>().error(format!("the scene's look: {why}")),
+        None => {}
+    }
     let app = app.with_kit(ProcFieldKit);
     // An asset an engine module draws in the sky (the sky dome, the sun and
     // moon discs) needs the look's `sky` material: the photoreal daylight
     // look, as the sky's own Asset Studio scenes (kit src/skydome.rs,
     // src/sunmoon.rs). Every other asset keeps the realism studio's film look.
+    // A flown scene is lit as its round scene lights it (kit scenelook.rs):
+    // the film look with the daylight preset over it for the sky, as the
+    // landscapes' own scenes layer them (proc-field's main.rs), so a round's
+    // exposure means what it meant there. Fly builds only: the server's check
+    // build keeps its look.
+    #[cfg(feature = "fly")]
+    if evani_procedural_lib::hosts::needs_sky_look(&evani_procedural_lib::registry()) {
+        let mut app = app.with_look(evani_look_stylizedpbr::film::FilmLook);
+        app.add_look(&evani_look_photoreal::daylight::DaylightLook);
+        return app;
+    }
     if evani_procedural_lib::hosts::needs_sky_look(&evani_procedural_lib::registry()) {
         app.with_look(evani_look_photoreal::daylight::DaylightLook)
     } else {
@@ -67,7 +86,25 @@ fn load_report(app: &App) -> String {
     placed.sort();
     placed.dedup();
     let errors: Vec<String> = app.world.res::<evani_core::overlay::ErrorLog>().entries().filter(|e| e.severity == evani_core::overlay::Severity::Error).map(|e| e.message.clone()).collect();
-    format!("{{\"compiled\":[{}],\"roots\":[{}],\"placed\":[{}],\"errors\":[{}]}}", q(&compiled), q(&roots), q(&placed), q(&errors))
+    // The camera that owns the view: `free-fly` (a scene: docs/SCENES.md
+    // "Free-fly", no character) or `studio` (the field's own and the server's).
+    #[cfg(feature = "fly")]
+    let camera = if evani_core::fly::engaged(&app.world) { "free-fly" } else { "studio" };
+    #[cfg(not(feature = "fly"))]
+    let camera = "studio";
+    // What the field handed to the engine modules (grass, sea, lakes) and
+    // what of it shows, with evani-grass's own patch count.
+    let (handed, undrawn) = app.world.try_res::<evani_kit_proc_field::Handed>().map(|h| (h.handed.iter().map(|(b, _)| b.clone()).collect::<Vec<_>>(), h.undrawn.iter().map(|(b, why)| format!("{b}: {why}")).collect::<Vec<_>>())).unwrap_or_default();
+    let grass = evani_procedural_lib::hosts::grass_patches(&app.world);
+    format!(
+        "{{\"compiled\":[{}],\"roots\":[{}],\"placed\":[{}],\"errors\":[{}],\"handed\":[{}],\"undrawn\":[{}],\"grass_patches\":{grass},\"camera\":\"{camera}\",\"character\":false}}",
+        q(&compiled),
+        q(&roots),
+        q(&placed),
+        q(&errors),
+        q(&handed),
+        q(&undrawn)
+    )
 }
 
 /// The scene's run lines, from the page `cargo xtask commons scene compose`
@@ -82,6 +119,19 @@ fn scene_text() -> Option<String> {
 #[cfg(all(feature = "community", not(target_arch = "wasm32")))]
 fn scene_text() -> Option<String> {
     std::fs::read_to_string(std::env::var_os("EVANI_SCENE_RUN")?).ok()
+}
+
+/// The scene's look lines, from the page `cargo xtask commons fly` wrote
+/// (`<script type="text/plain" id="evani-fly-look">`).
+#[cfg(all(feature = "fly", target_arch = "wasm32"))]
+fn look_text() -> Option<String> {
+    web_sys::window()?.document()?.get_element_by_id("evani-fly-look")?.text_content()
+}
+
+/// Natively: the file `EVANI_FLY_LOOK` names.
+#[cfg(all(feature = "fly", not(target_arch = "wasm32")))]
+fn look_text() -> Option<String> {
+    std::fs::read_to_string(std::env::var_os("EVANI_FLY_LOOK")?).ok()
 }
 
 /// Whether the page address asks for the stats overlay over the scene

@@ -182,7 +182,7 @@ impl EngineModule for ProcModule {
 impl ProcModule {
     /// Make (or remake) each placed asset's meshes, draw the placements
     /// whose asset is on, and free the meshes of assets no longer placed
-    /// (the mesh library has 248 custom slots).
+    /// (the mesh library has 1,024 custom slots).
     fn draw(&mut self, world: &mut World) {
         let Some(scene) = world.try_res::<ProcScene>().map(|s| s.clone()) else { return };
         let mut draws: Vec<MeshInstance> = Vec::new();

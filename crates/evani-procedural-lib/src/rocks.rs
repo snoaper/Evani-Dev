@@ -9,20 +9,12 @@ use evani_procedural::Registry;
 #[allow(unused_imports, dead_code)]
 pub fn register(_r: &mut Registry) {
     use evani_procedural::{Output, ParamSpec as P, Part, Values, geo, noise, shapes as sh};
-    const STONE: [f32; 3] = [0.3, 0.29, 0.27];
-
-    basic!(_r, "rocks-small-stones", "rocks", "small-stones", "Small stones", "stone",
-        [P::num("count", 14.0, 1.0, 80.0).step(1.0).describe("Stones"), P::num("spread", 1.2, 0.1, 10.0).unit("m").describe("Radius they lie in (m)"), P::num("size", 0.18, 0.02, 1.0).unit("m").describe("Typical stone size (m)"), P::color("color", STONE).describe("Stone colour")],
-        |v: &Values, s: u32| {
-            let n = v.f("count").round().max(1.0) as u32;
-            let mut m = geo::Mesh::default();
-            for (i, p) in sh::scatter_disc(n, v.f("spread"), s).into_iter().enumerate() {
-                let k = v.f("size") * sh::range(s, i as u32, 9, 0.6, 1.4);
-                let r = sh::rock([k, k * 0.6, k * 0.85], s.wrapping_add(i as u32 * 17), 0.5, true);
-                geo::merge(&mut m, &sh::place(&r, 1.0, sh::rnd(s, i as u32, 3) * sh::TAU, 0.0, [p[0], 0.0, p[1]]));
-            }
-            Output::Mesh(m)
-        });
+    #[cfg(feature = "rocks-small-stones")]
+    _r.add(Box::new(evani_procedural::FnAsset {
+        info: evani_procedural::AssetInfo::cpu("rocks", "small-stones", "Small stones").material("stone"),
+        params: &crate::small_stones_gothic::PARAMS,
+        make: crate::small_stones_gothic::generate,
+    }));
 
     // Realism (the Asset Studio pebbles session, 2026-11-05): a group of
     // water-worn stones of mixed rock, each in the stone recipe, with real
@@ -42,15 +34,21 @@ pub fn register(_r: &mut Registry) {
     // vein quartz, basalt, red sandstone, green schist), each in the stone
     // recipe, with crisp fracture faces, stepped bedding, shell-like breaks
     // and chips carved in (crate::medium_rocks).
-    basic!(_r, "rocks-medium-rocks", "rocks", "medium-rocks", "Medium rocks", "stone",
-        [P::num("size", 0.4, 0.1, 5.0).unit("m").describe("Typical rock length (m)"), P::num("roughness", 0.6, 0.0, 1.0).describe("Smooth to craggy: how uneven the broken faces are"),
+    #[cfg(feature = "rocks-medium-rocks")]
+    {
+        const PARAMS: &[P] = &[P::num("size", 0.4, 0.1, 5.0).unit("m").describe("Typical rock length (m)"), P::num("roughness", 0.6, 0.0, 1.0).describe("Smooth to craggy: how uneven the broken faces are"),
          P::color("color", crate::medium_rocks::COLOR).describe("Rock colour (at its default each rock keeps its own)"),
          P::num("count", 5.0, 1.0, 40.0).step(1.0).describe("Rocks"),
          P::num("mix", 1.0, 0.0, 1.0).describe("Rock types mixed: 0 one dark stone (the colour), 1 granite, quartz, basalt, sandstone and schist"),
-         P::num("wear", 1.0, 0.0, 2.0).describe("Chips and shell-like breaks carved into the rocks (0: none)")],
-        |v: &Values, s: u32| {
-            Output::Parts(crate::medium_rocks::group(v.f("count").round().max(1.0) as u32, v.f("size"), v.color("color"), v.f("roughness"), v.f("mix"), v.f("wear"), s, v.density()))
-        });
+         P::num("wear", 1.0, 0.0, 2.0).describe("Chips and shell-like breaks carved into the rocks (0: none)")];
+        _r.add(Box::new(crate::medium_rocks_gothic::Styled(evani_procedural::FnAsset {
+            info: evani_procedural::AssetInfo::cpu("rocks", "medium-rocks", "Medium rocks").material("stone"),
+            params: PARAMS,
+            make: |v: &Values, s| {
+                Output::Parts(crate::medium_rocks::group(v.f("count").round().max(1.0) as u32, v.f("size"), v.color("color"), v.f("roughness"), v.f("mix"), v.f("wear"), s, v.density()))
+            },
+        })));
+    }
 
     // Large boulders: Gothic Hand-Drawn since Evani.commons column 194,
     // their own file, crate::boulders_gothic (a heap of big hewn boulders
@@ -84,14 +82,8 @@ pub fn register(_r: &mut Registry) {
     // veined greywacke, a pale granite, a tan sandstone, a dark gneiss and a
     // pale speckled stone), each in the stone recipe, with broad worn facets
     // and smooth dents in the form (crate::river_rocks).
-    basic!(_r, "rocks-rounded-river-rocks", "rocks", "rounded-river-rocks", "Rounded river rocks", "stone",
-        [P::num("count", 5.0, 1.0, 40.0).step(1.0).describe("Rocks"), P::num("size", 0.4, 0.1, 3.0).unit("m").describe("Typical rock length (m)"),
-         P::color("color", crate::river_rocks::COLOR).describe("Rock colour (at its default each rock keeps its own)"),
-         P::num("mix", 1.0, 0.0, 1.0).describe("Rock types mixed: 0 one dark stone (the colour), 1 greywacke, granite, sandstone, gneiss and a pale stone"),
-         P::num("wear", 1.0, 0.0, 2.0).describe("Smooth dents worn into the stones (0: none)")],
-        |v: &Values, s: u32| {
-            Output::Parts(crate::river_rocks::group(v.f("count").round().max(1.0) as u32, v.f("size"), v.color("color"), v.f("mix"), v.f("wear"), s, v.density()))
-        });
+    #[cfg(feature = "rocks-rounded-river-rocks")]
+    _r.add(Box::new(crate::river_rocks::RiverRocks));
 
     // Realism (the Asset Studio rock piles session, column 26, 2026-11-08):
     // a heap of freshly broken rock (a big leaning grey schist block, slabs
@@ -116,15 +108,17 @@ pub fn register(_r: &mut Registry) {
     // gravel bed as real geometry, the blocks further down, mats of dwarf
     // shrub; in the stone and ground recipes (crate::scree).
     #[cfg(feature = "rocks-scree-slopes")]
-    _r.add(Box::new(evani_procedural::FnAsset {
+    _r.add(Box::new(crate::scree_gothic::Styled(evani_procedural::FnAsset {
         info: evani_procedural::AssetInfo::cpu("rocks", "scree-slopes", "Scree slopes").material("stone"),
         params: &crate::scree::PARAMS,
         make: crate::scree::generate,
-    }));
+    })));
 
-    basic!(_r, "rocks-rock-walls", "rocks", "rock-walls", "Rock walls", "stone",
-        [P::num("length", 4.0, 0.5, 40.0).unit("m").describe("Wall length (m)"), P::num("height", 1.0, 0.2, 5.0).unit("m").describe("Wall height (m)"), P::num("stone_size", 0.35, 0.1, 1.5).unit("m").describe("Stone size (m)"), P::color("color", [0.36, 0.34, 0.3]).describe("Stone colour")],
-        |v: &Values, s: u32| {
+    #[cfg(feature = "rocks-rock-walls")]
+    _r.add(Box::new(crate::rock_wall_gothic::Styled(evani_procedural::FnAsset {
+        info: evani_procedural::AssetInfo::cpu("rocks", "rock-walls", "Rock walls").material("stone"),
+        params: const { &[P::num("length", 4.0, 0.5, 40.0).unit("m").describe("Wall length (m)"), P::num("height", 1.0, 0.2, 5.0).unit("m").describe("Wall height (m)"), P::num("stone_size", 0.35, 0.1, 1.5).unit("m").describe("Stone size (m)"), P::color("color", [0.36, 0.34, 0.3]).describe("Stone colour")] },
+        make: |v: &Values, s: u32| {
             let (len, h, k) = (v.f("length"), v.f("height"), v.f("stone_size"));
             let rows = (h / (k * 0.6)).ceil().max(1.0) as u32;
             let cols = (len / k).ceil().max(1.0) as u32;
@@ -142,7 +136,8 @@ pub fn register(_r: &mut Registry) {
                 }
             }
             Output::Mesh(m)
-        });
+        },
+    })));
 
     basic!(_r, "rocks-stone-arches", "rocks", "stone-arches", "Stone arches", "stone",
         [P::num("span", 3.0, 0.5, 30.0).unit("m").describe("Width of the opening (m)"), P::num("thickness", 1.2, 0.2, 10.0).unit("m").describe("Depth of the arch (m)"), P::color("color", [0.42, 0.28, 0.17]).describe("Rock colour")],

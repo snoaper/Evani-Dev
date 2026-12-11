@@ -146,11 +146,22 @@ When the owner pins blocks in Evani.App and asks for a game, the message carries
 `END GAME RECIPE` lines and the project holds `.evani/recipes/current.json`. That list is binding, and the
 binding is in code, not only in words: the agent runs `cargo xtask commons recipe apply <recipe.json> <id>`
 before any game code (it verifies each block is the approved version this engine holds and wires exactly those
-blocks into the game and its `evani-commons.lock`), builds with exactly those blocks, never a newer local one or
+blocks into the game and its `evani-commons.lock`), starts from exactly those blocks (a pinned version, not a pinned output), never a newer local one or
 a stand-in, leaves a not-live block out and names it, never writes the lock by hand (only adds kit files to
 `used_in`), and ends with Used / Not used and a reason for each; `cargo xtask check` fails on an unlisted block
 or a hand-edited lock. The root block carries the short rule, a game's own `AGENTS.md` (`guide/app.md`) the
 full one; the commands, the lock and the refusal codes: docs/EVANI_COMMONS.md "Pinned recipes".
+
+## Evani.commons assets are recipes (2026-12-04)
+
+An Evani.commons asset is a recipe: generator code and parameters, plus a reference. A project that uses one may tune
+its parameters and adapt or extend its geometry and materials toward the project's own target; it is a reference that
+makes building the geometry easier, not a fixed output to copy vertex- or pixel-exact, and nobody is expecting that.
+The pinned recipe above fixes the version a game starts from, not the result it ships. Commons rounds themselves are
+still judged against their own reference, so builders' and reviewers' checks are unchanged, and the close-up match
+below is the matching rule against the consumer's own target. The one rule and the owner's words: DECISIONS.md
+"Evani.commons assets are recipes, not exact copies"; the guide for projects that use Commons: docs/EVANI_COMMONS.md
+"Using an asset in another project: a recipe". The always-loaded block holds one line of it.
 
 ## Close-up match: starting from Evani assets (2026-12-03)
 

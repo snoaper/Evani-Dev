@@ -83,6 +83,7 @@ default = [
     "procedural-agriculture",
     "procedural-textures",
     "procedural-effects",
+    "procedural-voxel",
 ]
 fx = ["dep:evani-fx"]
 bloom = ["fx", "evani-fx/bloom", "evani-fx/bloom-emitters"]
@@ -206,6 +207,7 @@ procedural-weapons = ["procedural", "evani-procedural-lib/weapons"]
 procedural-agriculture = ["procedural", "evani-procedural-lib/agriculture"]
 procedural-textures = ["procedural", "evani-procedural-lib/textures"]
 procedural-effects = ["procedural", "evani-procedural-lib/effects"]
+procedural-voxel = ["procedural", "evani-procedural-lib/voxel"]
 
 [dependencies]
 evani-core.workspace = true

@@ -1,3 +1,9 @@
+// evani-block slot: pebbles 130
+// evani-block feature: hedgerow
+// evani-block run: all(feature = "hedgerow", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam")))
+// The hedgerow's scene (feature `hedgerow`, Evani.commons column 148; it
+// turns on `pebbles` and with it the floor pass).
+
 //! The hedgerow's live scene (feature `hedgerow`, Evani.commons column 148,
 //! photoreal): the procedural library's hedgerow (`trees-hedgerows`) in the
 //! engine's realism studio under its reference picture's camera and light
@@ -56,6 +62,7 @@ const SUN: f32 = 75.0;
 /// right, as in the reference.
 const AIM_X: f32 = -0.85;
 const AIM_Z: f32 = -0.62;
+const GOTHIC: bool = cfg!(feature = "hedgerow-gothic");
 
 pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     let view = kit.param_f32(
@@ -65,40 +72,58 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
             .describe("0 the hedgerow's reference view, 1 a close-up of the near shrub's crown, 2 low along the foot at the front"),
     )?;
     let yaw = kit.param_f32(
-        ParamDef::f32("kit.proc_field.hedgerow_yaw", YAW)
-            .range(-180.0, 180.0)
-            .describe("The camera's heading round the hedge (degrees from +z towards +x)"),
+        ParamDef::f32(
+            "kit.proc_field.hedgerow_yaw",
+            if GOTHIC { -22.0 } else { YAW },
+        )
+        .range(-180.0, 180.0)
+        .describe("The camera's heading round the hedge (degrees from +z towards +x)"),
     )?;
     let aim = kit.param_f32(
-        ParamDef::f32("kit.proc_field.hedgerow_aim", AIM)
-            .range(-0.3, 4.0)
-            .unit("m")
-            .describe("The reference view's aim: the height the camera looks at (m)"),
+        ParamDef::f32(
+            "kit.proc_field.hedgerow_aim",
+            if GOTHIC { 1.27 } else { AIM },
+        )
+        .range(-0.3, 4.0)
+        .unit("m")
+        .describe("The reference view's aim: the height the camera looks at (m)"),
     )?;
     let el = kit.param_f32(
-        ParamDef::f32("kit.proc_field.hedgerow_el", EL)
+        ParamDef::f32("kit.proc_field.hedgerow_el", if GOTHIC { 15.5 } else { EL })
             .range(-10.0, 80.0)
             .describe("The reference view's elevation (degrees above the aim)"),
     )?;
     let dist = kit.param_f32(
-        ParamDef::f32("kit.proc_field.hedgerow_dist", DIST)
-            .range(0.5, 40.0)
-            .unit("m")
-            .describe("The reference view's distance from its aim (m)"),
+        ParamDef::f32(
+            "kit.proc_field.hedgerow_dist",
+            if GOTHIC { 10.65 } else { DIST },
+        )
+        .range(0.5, 40.0)
+        .unit("m")
+        .describe("The reference view's distance from its aim (m)"),
     )?;
     let fov = kit.param_f32(
-        ParamDef::f32("kit.proc_field.hedgerow_fov", FOV)
-            .range(5.0, 70.0)
-            .describe("The reference view's vertical field of view (degrees)"),
+        ParamDef::f32(
+            "kit.proc_field.hedgerow_fov",
+            if GOTHIC { 25.0 } else { FOV },
+        )
+        .range(5.0, 70.0)
+        .describe("The reference view's vertical field of view (degrees)"),
     )?;
     let sun = kit.param_f32(
-        ParamDef::f32("kit.proc_field.hedgerow_sun", SUN)
-            .range(-180.0, 180.0)
-            .describe("The key light's heading off the camera's (degrees; positive from the right)"),
+        ParamDef::f32(
+            "kit.proc_field.hedgerow_sun",
+            if GOTHIC { -32.0 } else { SUN },
+        )
+        .range(-180.0, 180.0)
+        .describe("The key light's heading off the camera's (degrees; positive from the right)"),
     )?;
     let floor = kit.param_vec3(
-        ParamDef::color("kit.proc_field.hedgerow_floor", FLOOR)
-            .describe("The studio floor's colour under the hedge"),
+        ParamDef::color(
+            "kit.proc_field.hedgerow_floor",
+            if GOTHIC { [0.177, 0.178, 0.197] } else { FLOOR },
+        )
+        .describe("The studio floor's colour under the hedge"),
     )?;
     kit.resource(Hedgerow {
         view,
@@ -154,13 +179,20 @@ pub fn draw(world: &mut World) {
         )
     };
     let cam = match view as u32 {
+        1 if GOTHIC => orbit(yaw + 15.0, 7.0, 4.8, [-2.7, 1.47, 0.26], 31.0),
+        2 if GOTHIC => orbit(yaw + 16.0, 20.0, 3.3, [-2.68, 0.48, 0.52], 27.0),
         1 => orbit(yaw + 10.0, 10.0, 3.4, [-3.1, 1.55, 0.1], 30.0),
         2 => orbit(yaw + 12.0, 5.0, 3.6, [-1.6, 0.35, 0.4], 30.0),
+        _ if GOTHIC => orbit(yaw, el, dist, [-0.61, aim, 0.04], fov),
         _ => orbit(yaw, el, dist, [AIM_X, aim, AIM_Z], fov),
     };
     // Set up each time the view, or the light's heading, changes.
     let key = view * 1000.0 + sun + dist * 0.001;
-    if key != g.set_for {
+    let outline_reset = GOTHIC && {
+        let reg = world.res::<ParamRegistry>();
+        reg.id("fx.outline.enabled").and_then(|id| reg.value(id)) == Some(ParamValue::Bool(false))
+    };
+    if key != g.set_for || outline_reset {
         let mut reg = world.res_mut::<ParamRegistry>();
         let _ = evani_procedural::studio::apply(&mut reg);
         set(&mut reg, "aq.enabled", ParamValue::Bool(false));
@@ -214,8 +246,16 @@ pub fn draw(world: &mut World) {
         );
         // The seamless sweep: the floor fades into the backdrop well behind
         // the row's far end.
-        set(&mut reg, "look.stylizedpbr.haze_near", ParamValue::F32(dist + 5.5));
-        set(&mut reg, "look.stylizedpbr.haze_far", ParamValue::F32(dist + 12.0));
+        set(
+            &mut reg,
+            "look.stylizedpbr.haze_near",
+            ParamValue::F32(dist + 5.5),
+        );
+        set(
+            &mut reg,
+            "look.stylizedpbr.haze_far",
+            ParamValue::F32(dist + 12.0),
+        );
         // A wide shadow box for the 8 m row.
         set(&mut reg, "fx.shadows.distance", ParamValue::F32(26.0));
         set(&mut reg, "fx.shadows.bias", ParamValue::F32(0.0001));
@@ -259,6 +299,57 @@ pub fn draw(world: &mut World) {
             "kit.proc_field.facet_floor.far",
             ParamValue::F32(0.0),
         );
+        if GOTHIC {
+            set(
+                &mut reg,
+                "render.clear_color",
+                ParamValue::Color([0.405, 0.411, 0.423]),
+            );
+            set(
+                &mut reg,
+                "render.light.color",
+                ParamValue::Color([0.97, 0.985, 1.0]),
+            );
+            set(&mut reg, "render.light.intensity", ParamValue::F32(3.0));
+            set(
+                &mut reg,
+                "render.ambient",
+                ParamValue::Color([0.32, 0.33, 0.36]),
+            );
+            set(&mut reg, "render.exposure", ParamValue::F32(0.7));
+            set(&mut reg, "look.stylizedpbr.wrap", ParamValue::F32(0.24));
+            set(&mut reg, "look.stylizedpbr.fill", ParamValue::F32(0.13));
+            set(
+                &mut reg,
+                "look.stylizedpbr.haze_near",
+                ParamValue::F32(dist + 2.0),
+            );
+            set(
+                &mut reg,
+                "look.stylizedpbr.haze_far",
+                ParamValue::F32(dist + 9.0),
+            );
+            set(
+                &mut reg,
+                "look.stylizedpbr.pcss_light_deg",
+                ParamValue::F32(3.0),
+            );
+            set(&mut reg, "fx.shadows.normal_offset", ParamValue::F32(0.012));
+            set(&mut reg, "fx.outline.enabled", ParamValue::Bool(true));
+            set(&mut reg, "fx.outline.thickness", ParamValue::F32(1.0));
+            set(&mut reg, "fx.outline.strength", ParamValue::F32(0.62));
+            set(&mut reg, "fx.outline.crease", ParamValue::F32(0.52));
+            set(
+                &mut reg,
+                "fx.outline.depth_sensitivity",
+                ParamValue::F32(2.0),
+            );
+            set(
+                &mut reg,
+                "fx.outline.color",
+                ParamValue::Color([0.015, 0.018, 0.024]),
+            );
+        }
         drop(reg);
         if g.set_for.is_nan()
             && let Some(mut s) = world.try_res_mut::<ProcScene>()
@@ -272,13 +363,20 @@ pub fn draw(world: &mut World) {
         && s.placements.is_empty()
     {
         s.place("trees-hedgerows", [0.0, 0.0, 0.0]);
+        if GOTHIC {
+            s.style = "WK16".to_string();
+        }
     }
     let rgb = world.res::<ParamRegistry>().vec3(g.floor);
     let floor = RenderWorld::material(&world.res::<LookData>(), "stone");
     let mut rw = world.res_mut::<RenderWorld>();
     rw.camera = cam;
     let mut f = MeshInstance::new(MeshId::PLANE, [0.0, -0.002, 0.0]);
-    f.scale = [400.0, 1.0, 400.0];
+    f.scale = if GOTHIC {
+        [40000.0, 1.0, 40000.0]
+    } else {
+        [400.0, 1.0, 400.0]
+    };
     f.material = floor;
     f.color = [rgb[0] * 2.0, rgb[1] * 2.0, rgb[2] * 2.0, 1.0];
     rw.draw_mesh(f);

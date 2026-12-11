@@ -1,3 +1,9 @@
+// evani-block slot: shore 10
+// evani-block feature: owaves
+// evani-block run: all(feature = "owaves", not(feature = "oceans"))
+// The ocean waves' scene (feature `owaves`, Evani.commons column 144): in
+// the shoreline scene's slot (it turns `shore` on), the spectral sea alone.
+
 //! The ocean waves' scene (feature `owaves`, Evani.commons column 144): the
 //! library's ocean waves (`water-ocean-waves`, the spectral sea) with their
 //! photoreal recipe (`evani_procedural_lib::wrapped::ocean_waves_photoreal`),

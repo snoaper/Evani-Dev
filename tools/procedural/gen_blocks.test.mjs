@@ -312,6 +312,20 @@ test("Concrete roads (Gothic): its list (released when column 150 ended) covers 
   for (const b of ["material:concrete.smooth", "roads-road-kerbs", "city-drainage-grates", "material:water.puddle", "material:ground.leaf_litter", "vegetation-long-grass", "vegetation-wildflowers", "vegetation-bushes", "vegetation-vines", "rocks-large-boulders", "trees-oak-trees", "trees-cypress-trees", "architecture-ruined-arches", "architecture-columns", "architecture-wayside-shrines", "architecture-walls", "buildings-castles", "roads-bridges", "water-waterfalls", "terrain-rolling-hills", "terrain-cliffs", "sky-volumetric-looking-clouds", "sky-dynamic-sky-dome", "sky-ground-mist", "sky-distance-fog"]) assert.ok(s.includes(b), "Concrete roads lists " + b);
   assert.equal(data.landscapes["roads-concrete-roads"].evidence, "picture");
 });
+// The owner, 2026-12-07 (columns 150 Concrete roads and 153 Tram tracks, both Gothic, waited for Sedans): a road or a track is never
+// built from a car. A movable prop (blocks.json props.categories) is no part of any place, its type's links add none, no record keeps one.
+test("no place is built from a movable prop: Concrete roads and Tram tracks never wait for Sedans", () => {
+  const data = rd("catalog/procedural/blocks.json"), rec = rd("catalog/procedural/scene_elements.json"), lib = rd("catalog/procedural/library.json");
+  const A = assetsOf(lib), props = new Set(data.props.categories), isProp = id => props.has((A.get(id) || {}).cat);
+  assert.ok(props.has("vehicles"), "vehicles are movable props");
+  for (const k of ["roads-concrete-roads", "roads-tram-tracks"]) assert.ok(!data.needs[k].some(x => x.block === "vehicles-sedans"), k + " is not built from Sedans");
+  for (const [p, l] of Object.entries(data.needs)) if (!isProp(p)) for (const x of l) assert.ok(!isProp(x.block), `${p} lists the movable prop ${x.block}`);
+  for (const [cat, t] of Object.entries(data.scene_types)) if (t && Array.isArray(t.links)) for (const x of t.links) assert.ok(!isProp(x.block), `scene type ${cat} adds the movable prop ${x.block}`);
+  for (const [k, r] of Object.entries(rec.scenes)) for (const e of r.elements) assert.ok(!isProp(e.block), `${k}'s record keeps the movable prop ${e.block}`);
+  const withCar = JSON.parse(JSON.stringify(data));
+  withCar.needs["roads-tram-tracks"].push({ block: "vehicles-sedans", why: "a car on the road", ...SC });
+  assert.ok(checkRules(withCar, lib, rd("catalog/materials/materials.json"), rd("catalog/procedural/ref_classes.json")).some(l => /^R2 Sedans \(vehicles-sedans\) -> Tram tracks \(roads-tram-tracks\): a movable prop \(vehicles\)/.test(l)), "the rules refuse a car under a track");
+});
 test("every scene still held names why and the one step that applies it", () => {
   const data = rd("catalog/procedural/blocks.json"), rec = rd("catalog/procedural/scene_elements.json"), staged = applyElements(data, rec).staged;
   for (const [k, why] of Object.entries(data.scene_types.hold)) {

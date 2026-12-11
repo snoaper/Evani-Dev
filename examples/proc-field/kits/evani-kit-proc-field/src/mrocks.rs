@@ -1,3 +1,9 @@
+// evani-block slot: pebbles 10
+// evani-block feature: mrocks
+// evani-block run: all(feature = "mrocks", not(feature = "jrocks"))
+// The medium rocks' scene (feature `mrocks`, the Asset Studio medium rocks
+// session, column 23; it turns on `pebbles` and with it the floor pass).
+
 //! The medium rocks' live scene (feature `mrocks`, the Asset Studio medium
 //! rocks session, column 23, 2026-11-07): the procedural library's medium
 //! rocks (`rocks-medium-rocks`) in the engine's realism studio under their
@@ -32,6 +38,7 @@ pub struct MediumRocks {
     fov: F32Param,
     sun: F32Param,
     floor: Vec3Param,
+    gothic: F32Param,
     /// The view the scene was last set up for (NaN: not yet).
     set_for: f32,
 }
@@ -182,6 +189,12 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
         ParamDef::color("kit.proc_field.mrocks_floor", FLOOR)
             .describe("The studio floor's colour under the rocks"),
     )?;
+    let gothic = kit.param_f32(
+        ParamDef::f32("kit.proc_field.mrocks_gothic", 0.0)
+            .range(0.0, 1.0)
+            .step(1.0)
+            .describe("1: draw the Gothic Hand-Drawn slate group"),
+    )?;
     game_pass::add(
         kit,
         GamePass::fullscreen(FLOOR_PASS, FLOOR_WGSL)
@@ -214,6 +227,7 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
         fov,
         sun,
         floor,
+        gothic,
         set_for: f32::NAN,
     });
     Ok(())
@@ -246,7 +260,7 @@ fn orbit(yaw: f32, el: f32, dist: f32, target: [f32; 3], fov: f32) -> CameraPose
 
 pub fn draw(world: &mut World) {
     let mut g = *world.res::<MediumRocks>();
-    let (view, yaw, aim, el, dist, fov, sun) = {
+    let (view, yaw, aim, el, dist, fov, sun, gothic) = {
         let reg = world.res::<ParamRegistry>();
         (
             reg.f32(g.view).round().clamp(0.0, 2.0),
@@ -256,15 +270,18 @@ pub fn draw(world: &mut World) {
             reg.f32(g.dist),
             reg.f32(g.fov),
             reg.f32(g.sun),
+            reg.f32(g.gothic) >= 0.5,
         )
     };
     let cam = match view as u32 {
+        1 if gothic => orbit(yaw - 12.0, 25.0, 1.71, [-0.15, 0.38, 0.0], 24.0),
+        2 if gothic => orbit(yaw + 11.0, 10.0, 2.8, [0.0, 0.2, 0.0], 23.0),
         1 => orbit(yaw - 20.0, 26.0, 1.9, [-0.2, 0.1, 0.1], 18.0),
         2 => orbit(yaw + 8.0, 6.0, 3.2, [0.0, 0.1, 0.0], 16.0),
         _ => orbit(yaw, el, dist, [0.03, aim, -0.02], fov),
     };
     // Set up each time the view, or the light's heading, changes.
-    let key = view * 1000.0 + sun + dist * 0.001;
+    let key = view * 1000.0 + sun + dist * 0.001 + if gothic { 3000.0 } else { 0.0 };
     if key != g.set_for {
         let mut reg = world.res_mut::<ParamRegistry>();
         let _ = evani_procedural::studio::apply(&mut reg);
@@ -319,7 +336,11 @@ pub fn draw(world: &mut World) {
         set(
             &mut reg,
             "render.clear_color",
-            ParamValue::Color([0.47, 0.458, 0.458]),
+            ParamValue::Color(if gothic {
+                [0.405, 0.415, 0.449]
+            } else {
+                [0.47, 0.458, 0.458]
+            }),
         );
         // The seamless sweep: the floor fades into the backdrop behind.
         set(
@@ -338,9 +359,17 @@ pub fn draw(world: &mut World) {
         // apart and the penumbra showed as stacked copies of each rock's
         // outline. The engine's own bias and normal offset (round 1's larger
         // ones, against acne, lifted the shadow off the contact).
-        set(&mut reg, "fx.shadows.distance", ParamValue::F32(SHADOW_BOX));
+        set(
+            &mut reg,
+            "fx.shadows.distance",
+            ParamValue::F32(if gothic { 5.0 } else { SHADOW_BOX }),
+        );
         set(&mut reg, "fx.shadows.bias", ParamValue::F32(0.0001));
-        set(&mut reg, "fx.shadows.normal_offset", ParamValue::F32(0.06));
+        set(
+            &mut reg,
+            "fx.shadows.normal_offset",
+            ParamValue::F32(if gothic { 0.016 } else { 0.06 }),
+        );
         // A broad soft studio light: a wide sun, a wide blocker search, a
         // wrapped terminator and a strong even ambient.
         set(
@@ -389,12 +418,25 @@ pub fn draw(world: &mut World) {
         g.set_for = key;
         *world.res_mut::<MediumRocks>() = g;
     }
-    if let Some(mut s) = world.try_res_mut::<ProcScene>()
-        && s.placements.is_empty()
-    {
-        s.place("rocks-medium-rocks", [0.0, 0.0, 0.0]);
+    if let Some(mut s) = world.try_res_mut::<ProcScene>() {
+        let style = if gothic {
+            "WK16"
+        } else {
+            evani_procedural::REALISM
+        };
+        if s.style != style {
+            s.clear();
+            s.style = style.to_owned();
+        }
+        if s.placements.is_empty() {
+            s.place("rocks-medium-rocks", [0.0, 0.0, 0.0]);
+        }
     }
-    let rgb = world.res::<ParamRegistry>().vec3(g.floor);
+    let rgb = if gothic {
+        [0.183, 0.190, 0.212]
+    } else {
+        world.res::<ParamRegistry>().vec3(g.floor)
+    };
     let floor = RenderWorld::material(&world.res::<LookData>(), "stone");
     let mut rw = world.res_mut::<RenderWorld>();
     rw.camera = cam;

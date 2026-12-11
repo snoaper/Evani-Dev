@@ -1,3 +1,9 @@
+// evani-block slot: pebbles 40
+// evani-block feature: rpiles
+// evani-block run: all(feature = "rpiles", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks")))
+// The rock pile's scene (feature `rpiles`, the Asset Studio rock piles
+// session, column 26; it turns on `pebbles` and with it the floor pass).
+
 //! The rock piles' live scene (feature `rpiles`, the Asset Studio rock piles
 //! session, column 26, 2026-11-08): the procedural library's rock pile
 //! (`rocks-rock-piles`) in the engine's realism studio under its reference

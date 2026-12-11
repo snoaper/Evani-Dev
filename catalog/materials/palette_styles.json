@@ -1,0 +1,4505 @@
+{
+  "about": "The Materials list of every art style (DECISIONS.md 2026-12-07: one 48-material palette for every style; the wider catalogue stays as data in materials.json). Written by `cargo run -p evani-procedural-lib --example palette_index --features palette-index,<every material-* feature> -- write`; do not edit by hand. A style lists the palette (in that style's blocks), every material a tree uses, and the Commons-built materials folded in that style; Evani.commons adds the materials it has a column for in that style. Each listed material has one kind: surface (a recipe block) or dressed (built as geometry).",
+  "dressed": [
+    {
+      "id": "asphalt.cracked",
+      "item": "material-asphalt-cracked",
+      "kind": "dressed",
+      "name": "Asphalt, cracked",
+      "styles": [
+        "WK24"
+      ]
+    },
+    {
+      "id": "bark.oak",
+      "item": "material-bark-oak",
+      "kind": "dressed",
+      "name": "Bark, oak",
+      "styles": [
+        "WK24",
+        "WK16"
+      ]
+    },
+    {
+      "id": "bark.pine",
+      "item": "material-bark-pine",
+      "kind": "dressed",
+      "name": "Bark, pine",
+      "styles": [
+        "WK24",
+        "WK16"
+      ]
+    },
+    {
+      "id": "stonework.cobble",
+      "item": "material-cobblestones",
+      "kind": "dressed",
+      "name": "Cobblestones",
+      "styles": [
+        "WK24"
+      ]
+    },
+    {
+      "id": "concrete.smooth",
+      "item": "material-concrete-smooth",
+      "kind": "dressed",
+      "name": "Concrete, smooth",
+      "styles": [
+        "WK24"
+      ]
+    },
+    {
+      "id": "ground.soil.wagon_ruts",
+      "item": "material-dirt-road-with-ruts",
+      "kind": "dressed",
+      "name": "Dirt road with ruts",
+      "styles": [
+        "WK24"
+      ]
+    },
+    {
+      "id": "stonework.flagstone",
+      "item": "material-flagstone-paving",
+      "kind": "dressed",
+      "name": "Flagstone paving",
+      "styles": [
+        "WK24"
+      ]
+    },
+    {
+      "id": "ground.leaf_litter",
+      "item": "material-leaf-litter-autumn",
+      "kind": "dressed",
+      "name": "Leaf litter, autumn",
+      "styles": [
+        "WK24"
+      ]
+    },
+    {
+      "id": "leaf.oak",
+      "item": "material-leaves-oak",
+      "kind": "dressed",
+      "name": "Leaves, oak",
+      "styles": [
+        "WK24",
+        "WK16"
+      ]
+    },
+    {
+      "id": "rock.limestone",
+      "item": "material-limestone",
+      "kind": "dressed",
+      "name": "Limestone",
+      "styles": [
+        "WK24"
+      ]
+    },
+    {
+      "id": "needle.pine",
+      "item": "material-needles-pine",
+      "kind": "dressed",
+      "name": "Needles, pine",
+      "styles": [
+        "WK24"
+      ]
+    },
+    {
+      "id": "ground.soil.packed",
+      "item": "material-packed-dirt",
+      "kind": "dressed",
+      "name": "Packed dirt",
+      "styles": [
+        "WK24"
+      ]
+    },
+    {
+      "id": "water.puddle",
+      "item": "material-puddle",
+      "kind": "dressed",
+      "name": "Puddle",
+      "styles": [
+        "WK24"
+      ]
+    },
+    {
+      "id": "ground.sand.beach",
+      "item": "material-sand-beach",
+      "kind": "dressed",
+      "name": "Sand, beach",
+      "styles": [
+        "WK24"
+      ]
+    },
+    {
+      "id": "ground.snow.fresh",
+      "item": "material-snow-fresh-powder",
+      "kind": "dressed",
+      "name": "Snow, fresh powder",
+      "styles": [
+        "WK24",
+        "WK16"
+      ]
+    },
+    {
+      "id": "ground.soil.loam",
+      "item": "material-soil-dark-loam",
+      "kind": "dressed",
+      "name": "Soil, dark loam",
+      "styles": [
+        "WK24",
+        "WK08",
+        "WK16"
+      ]
+    },
+    {
+      "id": "car.rail",
+      "item": "material-steel-rail",
+      "kind": "dressed",
+      "name": "Steel rail",
+      "styles": [
+        "WK24"
+      ]
+    },
+    {
+      "id": "water.pool.clear",
+      "item": "material-water-clear-pool",
+      "kind": "dressed",
+      "name": "Water, clear pool",
+      "styles": [
+        "WK24"
+      ]
+    },
+    {
+      "id": "water.waterfall",
+      "item": "material-waterfall-sheet",
+      "kind": "dressed",
+      "name": "Waterfall sheet",
+      "styles": [
+        "WK24"
+      ]
+    }
+  ],
+  "home_style": "WK16",
+  "labels": {
+    "dressed": "Dressed material",
+    "surface": "Surface"
+  },
+  "lists": {
+    "WK01": {
+      "dressed": 19,
+      "materials": 98,
+      "surface": 79
+    },
+    "WK02": {
+      "dressed": 19,
+      "materials": 98,
+      "surface": 79
+    },
+    "WK03": {
+      "dressed": 19,
+      "materials": 98,
+      "surface": 79
+    },
+    "WK04": {
+      "dressed": 19,
+      "materials": 98,
+      "surface": 79
+    },
+    "WK05": {
+      "dressed": 19,
+      "materials": 98,
+      "surface": 79
+    },
+    "WK06": {
+      "dressed": 19,
+      "materials": 98,
+      "surface": 79
+    },
+    "WK07": {
+      "dressed": 19,
+      "materials": 98,
+      "surface": 79
+    },
+    "WK08": {
+      "dressed": 19,
+      "materials": 98,
+      "surface": 79
+    },
+    "WK09": {
+      "dressed": 19,
+      "materials": 98,
+      "surface": 79
+    },
+    "WK10": {
+      "dressed": 19,
+      "materials": 98,
+      "surface": 79
+    },
+    "WK11": {
+      "dressed": 19,
+      "materials": 98,
+      "surface": 79
+    },
+    "WK12": {
+      "dressed": 19,
+      "materials": 98,
+      "surface": 79
+    },
+    "WK13": {
+      "dressed": 19,
+      "materials": 98,
+      "surface": 79
+    },
+    "WK14": {
+      "dressed": 19,
+      "materials": 98,
+      "surface": 79
+    },
+    "WK15": {
+      "dressed": 19,
+      "materials": 98,
+      "surface": 79
+    },
+    "WK16": {
+      "dressed": 19,
+      "materials": 98,
+      "surface": 79
+    },
+    "WK17": {
+      "dressed": 19,
+      "materials": 98,
+      "surface": 79
+    },
+    "WK18": {
+      "dressed": 19,
+      "materials": 98,
+      "surface": 79
+    },
+    "WK19": {
+      "dressed": 19,
+      "materials": 98,
+      "surface": 79
+    },
+    "WK20": {
+      "dressed": 19,
+      "materials": 98,
+      "surface": 79
+    },
+    "WK21": {
+      "dressed": 19,
+      "materials": 98,
+      "surface": 79
+    },
+    "WK22": {
+      "dressed": 19,
+      "materials": 98,
+      "surface": 79
+    },
+    "WK23": {
+      "dressed": 19,
+      "materials": 98,
+      "surface": 79
+    },
+    "WK24": {
+      "dressed": 19,
+      "materials": 98,
+      "surface": 79
+    }
+  },
+  "palette": {
+    "families": [
+      {
+        "id": "stone",
+        "name": "Stone"
+      },
+      {
+        "id": "wood",
+        "name": "Wood"
+      },
+      {
+        "id": "bark",
+        "name": "Bark"
+      },
+      {
+        "id": "metal",
+        "name": "Metal"
+      },
+      {
+        "id": "brick",
+        "name": "Brick and mortar"
+      },
+      {
+        "id": "plaster",
+        "name": "Plaster"
+      },
+      {
+        "id": "ceramic",
+        "name": "Ceramic"
+      },
+      {
+        "id": "soil",
+        "name": "Soil"
+      },
+      {
+        "id": "foliage",
+        "name": "Foliage"
+      },
+      {
+        "id": "fabric",
+        "name": "Fabric"
+      },
+      {
+        "id": "glass",
+        "name": "Glass"
+      },
+      {
+        "id": "water",
+        "name": "Water"
+      }
+    ],
+    "materials": [
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "060903005a72999bb0cee0edffb5141a1b003b00260000500000000000000000",
+          "WK02": "060903005a72999bb0cee0edffb5141a1b003b00260000500000000000000000",
+          "WK03": "060903005a72999bb0cee0edffb5141a1b003b00260000500000000000000000",
+          "WK04": "060903005a72999bb0cee0edffb5141a1b003b00260000500000000000000000",
+          "WK05": "060903005a72999bb0cee0edffb5141a1b003b00260000500000000000000000",
+          "WK06": "060903005a72999bb0cee0edffb5141a1b003b00260000500000000000000000",
+          "WK07": "060903005a72999bb0cee0edffb5141a1b003b00260000500000000000000000",
+          "WK08": "060903005a72999bb0cee0edffb5141a1b003b00260000500000000000000000",
+          "WK09": "0609030040808080bfbfffffffb5141a1b003b00260000500000000000000000",
+          "WK10": "060903005a72999bb0cee0edffb5141a1b003b00260000500000000000000000",
+          "WK11": "060903006666999999ccccffffb5141a1b003b00260000500000000000000000",
+          "WK12": "06090300677185a6afbde6ecf5b5141a1b003b00260000500000000000000000",
+          "WK13": "060903005a72999bb0cee0edffb5141a1b003b00260000500000000000000000",
+          "WK14": "06090300657797a7b7cfecf7ffb5141a1b003b00260000500000000000000000",
+          "WK15": "060903006e7178abaeb3eaecefb5141a1b003b00260000500000000000000000",
+          "WK16": "060903005260798995a8c2cad6b5141a1b003b00260000500000000000000000",
+          "WK17": "060903006666999999ccccffffb5141a1b003b00260000500000000000000000",
+          "WK18": "060903005c72969dafcbe1edfdb5141a1b003b00260000500000000000000000",
+          "WK19": "060903005a72999bb0cee0edffb5141a1b003b00260000500000000000000000",
+          "WK20": "060903005a72999bb0cee0edffb5141a1b003b00260000500000000000000000",
+          "WK21": "06090300717171aeaeaeecececb5141a1b003b00260000500000000000000000",
+          "WK22": "0609030023272e3d404557595cb5141a1b003b00260000500000000000000000",
+          "WK23": "0609030040526f718097a4aebcb5141a1b003b00260000500000000000000000",
+          "WK24": "060903005a72999bb0cee0edffb5141a1b003b00260000500000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "grain_scale",
+            "label": "grain scale",
+            "max": 200.0,
+            "min": 1.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "stone",
+        "id": "wk16.granite",
+        "kind": "surface",
+        "name": "Granite",
+        "recipe": "stone",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "060401ddb4bcccd7dae7f0f5ffe800708f000000400000fa0000000000000000",
+          "WK02": "060401ddb4bcccd7dae7f0f5ffe800708f000000400000fa0000000000000000",
+          "WK03": "060401ddb4bcccd7dae7f0f5ffe800708f000000400000fa0000000000000000",
+          "WK04": "060401ddb4bcccd7dae7f0f5ffe800708f000000400000fa0000000000000000",
+          "WK05": "060401ddb4bcccd7dae7f0f5ffe800708f000000400000fa0000000000000000",
+          "WK06": "060401ddb4bcccd7dae7f0f5ffe800708f000000400000fa0000000000000000",
+          "WK07": "060401ddb4bcccd7dae7f0f5ffe800708f000000400000fa0000000000000000",
+          "WK08": "060401ddb4bcccd7dae7f0f5ffe800708f000000400000fa0000000000000000",
+          "WK09": "060401ddbfbfbfbfbfffffffffe800708f000000400000fa0000000000000000",
+          "WK10": "060401ddb4bcccd7dae7f0f5ffe800708f000000400000fa0000000000000000",
+          "WK11": "060401ddccccccccccffffffffe800708f000000400000fa0000000000000000",
+          "WK12": "060401ddb8bcc3d9dae0f2f5f9e800708f000000400000fa0000000000000000",
+          "WK13": "060401ddb4bcccd7dae7f0f5ffe800708f000000400000fa0000000000000000",
+          "WK14": "060401ddbec4d1e1e3eefbffffe800708f000000400000fa0000000000000000",
+          "WK15": "060401ddbabcbedadadcf4f5f6e800708f000000400000fa0000000000000000",
+          "WK16": "060401dd9ba0aab8bac2ced1d8e800708f000000400000fa0000000000000000",
+          "WK17": "060401ddccccccccccffffffffe800708f000000400000fa0000000000000000",
+          "WK18": "060401ddb4bccbd7dae6f0f5fee800708f000000400000fa0000000000000000",
+          "WK19": "060401ddb4bcccd7dae7f0f5ffe800708f000000400000fa0000000000000000",
+          "WK20": "060401ddb4bcccd7dae7f0f5ffe800708f000000400000fa0000000000000000",
+          "WK21": "060401ddbcbcbcdadadaf5f5f5e800708f000000400000fa0000000000000000",
+          "WK22": "060401dd4445485152545c5d5fe800708f000000400000fa0000000000000000",
+          "WK23": "060401dd8389969da0aab0b4bce800708f000000400000fa0000000000000000",
+          "WK24": "060401ddb4bcccd7dae7f0f5ffe800708f000000400000fa0000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "grain_scale",
+            "label": "grain scale",
+            "max": 200.0,
+            "min": 1.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "stone",
+        "id": "wk16.limestone",
+        "kind": "surface",
+        "name": "Limestone",
+        "recipe": "stone",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "060a0100826856cfa271ffd8a9db33634de30000450000fd0000000000000000",
+          "WK02": "060a0100826856cfa271ffd8a9db33634de30000450000fd0000000000000000",
+          "WK03": "060a0100826856cfa271ffd8a9db33634de30000450000fd0000000000000000",
+          "WK04": "060a0100826856cfa271ffd8a9db33634de30000450000fd0000000000000000",
+          "WK05": "060a0100826856cfa271ffd8a9db33634de30000450000fd0000000000000000",
+          "WK06": "060a0100826856cfa271ffd8a9db33634de30000450000fd0000000000000000",
+          "WK07": "060a0100826856cfa271ffd8a9db33634de30000450000fd0000000000000000",
+          "WK08": "060a0100826856cfa271ffd8a9db33634de30000450000fd0000000000000000",
+          "WK09": "060a0100808040bfbf80ffbfbfdb33634de30000450000fd0000000000000000",
+          "WK10": "060a0100826856cfa271ffd8a9db33634de30000450000fd0000000000000000",
+          "WK11": "060a0100996666cc9966ffcc99db33634de30000450000fd0000000000000000",
+          "WK12": "060a0100776b64bca794eedbc9db33634de30000450000fd0000000000000000",
+          "WK13": "060a0100826856cfa271ffd8a9db33634de30000450000fd0000000000000000",
+          "WK14": "060a0100836e61d0ab88ffe3c1db33634de30000450000fd0000000000000000",
+          "WK15": "060a0100706c6ab1a9a3e3ddd7db33634de30000450000fd0000000000000000",
+          "WK16": "060a010069594fa88c71d6baa0db33634de30000450000fd0000000000000000",
+          "WK17": "060a0100996666cc9966ffcc99db33634de30000450000fd0000000000000000",
+          "WK18": "060a0100806859cca378fcd8b0db33634de30000450000fd0000000000000000",
+          "WK19": "060a0100826856cfa271ffd8a9db33634de30000450000fd0000000000000000",
+          "WK20": "060a0100826856cfa271ffd8a9db33634de30000450000fd0000000000000000",
+          "WK21": "060a01006d6d6daaaaaadedededb33634de30000450000fd0000000000000000",
+          "WK22": "060a0100292421453d3659534cdb33634de30000450000fd0000000000000000",
+          "WK23": "060a01005e4a3d987651bc9e7bdb33634de30000450000fd0000000000000000",
+          "WK24": "060a0100826856cfa271ffd8a9db33634de30000450000fd0000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "grain_scale",
+            "label": "grain scale",
+            "max": 200.0,
+            "min": 1.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "stone",
+        "id": "wk16.sandstone",
+        "kind": "surface",
+        "name": "Sandstone",
+        "recipe": "stone",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "0602010039496896b3d55c7296c2695328f20000000000730000000000000000",
+          "WK02": "0602010039496896b3d55c7296c2695328f20000000000730000000000000000",
+          "WK03": "0602010039496896b3d55c7296c2695328f20000000000730000000000000000",
+          "WK04": "0602010039496896b3d55c7296c2695328f20000000000730000000000000000",
+          "WK05": "0602010039496896b3d55c7296c2695328f20000000000730000000000000000",
+          "WK06": "0602010039496896b3d55c7296c2695328f20000000000730000000000000000",
+          "WK07": "0602010039496896b3d55c7296c2695328f20000000000730000000000000000",
+          "WK08": "0602010039496896b3d55c7296c2695328f20000000000730000000000000000",
+          "WK09": "0602010040408080bfbf408080c2695328f20000000000730000000000000000",
+          "WK10": "0602010039496896b3d55c7296c2695328f20000000000730000000000000000",
+          "WK11": "0602010033336699cccc666699c2695328f20000000000730000000000000000",
+          "WK12": "06020100434959a5b2c2687183c2695328f20000000000730000000000000000",
+          "WK13": "0602010039496896b3d55c7296c2695328f20000000000730000000000000000",
+          "WK14": "06020100414d66a4bbd6667794c2695328f20000000000730000000000000000",
+          "WK15": "0602010047494fadb1b76e7177c2695328f20000000000730000000000000000",
+          "WK16": "06020100343d518798ad536077c2695328f20000000000730000000000000000",
+          "WK17": "0602010033336699cccc666699c2695328f20000000000730000000000000000",
+          "WK18": "060201003b496699b3d25e7293c2695328f20000000000730000000000000000",
+          "WK19": "0602010039496896b3d55c7296c2695328f20000000000730000000000000000",
+          "WK20": "0602010039496896b3d55c7296c2695328f20000000000730000000000000000",
+          "WK21": "06020100494949b1b1b1717171c2695328f20000000000730000000000000000",
+          "WK22": "0602010014161c3d414723272dc2695328f20000000000730000000000000000",
+          "WK23": "0602010028334b6d839c41526dc2695328f20000000000730000000000000000",
+          "WK24": "0602010039496896b3d55c7296c2695328f20000000000730000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "grain_scale",
+            "label": "grain scale",
+            "max": 200.0,
+            "min": 1.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "stone",
+        "id": "wk16.slate",
+        "kind": "surface",
+        "name": "Slate",
+        "recipe": "stone",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "040101007f614b423335d1a061a83b40a840284dd600009f0000000000000000",
+          "WK02": "040101007f614b423335d1a061a83b40a840284dd600009f0000000000000000",
+          "WK03": "040101007f614b423335d1a061a83b40a840284dd600009f0000000000000000",
+          "WK04": "040101007f614b423335d1a061a83b40a840284dd600009f0000000000000000",
+          "WK05": "040101007f614b423335d1a061a83b40a840284dd600009f0000000000000000",
+          "WK06": "040101007f614b423335d1a061a83b40a840284dd600009f0000000000000000",
+          "WK07": "040101007f614b423335d1a061a83b40a840284dd600009f0000000000000000",
+          "WK08": "040101007f614b423335d1a061a83b40a840284dd600009f0000000000000000",
+          "WK09": "04010100808040404040bfbf80a83b40a840284dd600009f0000000000000000",
+          "WK10": "040101007f614b423335d1a061a83b40a840284dd600009f0000000000000000",
+          "WK11": "04010100666633333333cc9966a83b40a840284dd600009f0000000000000000",
+          "WK12": "0401010073645c3c3536bca58ea83b40a840284dd600009f0000000000000000",
+          "WK13": "040101007f614b423335d1a061a83b40a840284dd600009f0000000000000000",
+          "WK14": "040101007f6757423738d1a97da83b40a840284dd600009f0000000000000000",
+          "WK15": "040101006b6663383636b0a7a0a83b40a840284dd600009f0000000000000000",
+          "WK16": "04010100665347342b2ca98a69a83b40a840284dd600009f0000000000000000",
+          "WK17": "04010100666633333333cc9966a83b40a840284dd600009f0000000000000000",
+          "WK18": "040101007d614e413335cea16ba83b40a840284dd600009f0000000000000000",
+          "WK19": "040101007f614b423335d1a061a83b40a840284dd600009f0000000000000000",
+          "WK20": "040101007f614b423335d1a061a83b40a840284dd600009f0000000000000000",
+          "WK21": "04010100676767373737a9a9a9a83b40a840284dd600009f0000000000000000",
+          "WK22": "0401010027211e100e0e453c34a83b40a840284dd600009f0000000000000000",
+          "WK23": "040101005c45352e2324997445a83b40a840284dd600009f0000000000000000",
+          "WK24": "040101007f614b423335d1a061a83b40a840284dd600009f0000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "grain_scale",
+            "label": "grain scale",
+            "max": 100.0,
+            "min": 1.0
+          },
+          {
+            "byte": 16,
+            "id": "ring_contrast",
+            "label": "ring contrast",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 17,
+            "id": "knot_amount",
+            "label": "knot amount",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "wood",
+        "id": "wk16.oak",
+        "kind": "surface",
+        "name": "Oak",
+        "recipe": "wood",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "04000100c2a3706f4e36e4c698ab21b0cfa3284d0d0000680000000000000000",
+          "WK02": "04000100c2a3706f4e36e4c698ab21b0cfa3284d0d0000680000000000000000",
+          "WK03": "04000100c2a3706f4e36e4c698ab21b0cfa3284d0d0000680000000000000000",
+          "WK04": "04000100c2a3706f4e36e4c698ab21b0cfa3284d0d0000680000000000000000",
+          "WK05": "04000100c2a3706f4e36e4c698ab21b0cfa3284d0d0000680000000000000000",
+          "WK06": "04000100c2a3706f4e36e4c698ab21b0cfa3284d0d0000680000000000000000",
+          "WK07": "04000100c2a3706f4e36e4c698ab21b0cfa3284d0d0000680000000000000000",
+          "WK08": "04000100c2a3706f4e36e4c698ab21b0cfa3284d0d0000680000000000000000",
+          "WK09": "04000100bfbf80804040ffbf80ab21b0cfa3284d0d0000680000000000000000",
+          "WK10": "04000100c2a3706f4e36e4c698ab21b0cfa3284d0d0000680000000000000000",
+          "WK11": "04000100cc9966666633cccc99ab21b0cfa3284d0d0000680000000000000000",
+          "WK12": "04000100b4a692625249d6c8b6ab21b0cfa3284d0d0000680000000000000000",
+          "WK13": "04000100c2a3706f4e36e4c698ab21b0cfa3284d0d0000680000000000000000",
+          "WK14": "04000100c4ac876e5342e7d0aeab21b0cfa3284d0d0000680000000000000000",
+          "WK15": "04000100aca7a15a5451cecac4ab21b0cfa3284d0d0000680000000000000000",
+          "WK16": "040001009f8c70584336bcaa90ab21b0cfa3284d0d0000680000000000000000",
+          "WK17": "04000100cc9966666633cccc99ab21b0cfa3284d0d0000680000000000000000",
+          "WK18": "04000100c0a4786d4e3ae1c79eab21b0cfa3284d0d0000680000000000000000",
+          "WK19": "04000100c2a3706f4e36e4c698ab21b0cfa3284d0d0000680000000000000000",
+          "WK20": "04000100c2a3706f4e36e4c698ab21b0cfa3284d0d0000680000000000000000",
+          "WK21": "04000100a8a8a8555555cacacaab21b0cfa3284d0d0000680000000000000000",
+          "WK22": "04000100423c35201a16504b44ab21b0cfa3284d0d0000680000000000000000",
+          "WK23": "040001008e7751503725a7916fab21b0cfa3284d0d0000680000000000000000",
+          "WK24": "04000100c2a3706f4e36e4c698ab21b0cfa3284d0d0000680000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "grain_scale",
+            "label": "grain scale",
+            "max": 100.0,
+            "min": 1.0
+          },
+          {
+            "byte": 16,
+            "id": "ring_contrast",
+            "label": "ring contrast",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 17,
+            "id": "knot_amount",
+            "label": "knot amount",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "wood",
+        "id": "wk16.pine",
+        "kind": "surface",
+        "name": "Pine",
+        "recipe": "wood",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "040f0100d9ccaba98f87fffde29e8329570d284d3800006c0000000000000000",
+          "WK02": "040f0100d9ccaba98f87fffde29e8329570d284d3800006c0000000000000000",
+          "WK03": "040f0100d9ccaba98f87fffde29e8329570d284d3800006c0000000000000000",
+          "WK04": "040f0100d9ccaba98f87fffde29e8329570d284d3800006c0000000000000000",
+          "WK05": "040f0100d9ccaba98f87fffde29e8329570d284d3800006c0000000000000000",
+          "WK06": "040f0100d9ccaba98f87fffde29e8329570d284d3800006c0000000000000000",
+          "WK07": "040f0100d9ccaba98f87fffde29e8329570d284d3800006c0000000000000000",
+          "WK08": "040f0100d9ccaba98f87fffde29e8329570d284d3800006c0000000000000000",
+          "WK09": "040f0100bfbfbfbf8080ffffff9e8329570d284d3800006c0000000000000000",
+          "WK10": "040f0100d9ccaba98f87fffde29e8329570d284d3800006c0000000000000000",
+          "WK11": "040f0100cccc99999999ffffcc9e8329570d284d3800006c0000000000000000",
+          "WK12": "040f0100d2ccbf9e928ffdfcf09e8329570d284d3800006c0000000000000000",
+          "WK13": "040f0100d9ccaba98f87fffde29e8329570d284d3800006c0000000000000000",
+          "WK14": "040f0100dfd5bcac9791fffff39e8329570d284d3800006c0000000000000000",
+          "WK15": "040f0100cfcdc8989493fcfcf89e8329570d284d3800006c0000000000000000",
+          "WK16": "040f0100b6ae9b8b7b76dcd8c89e8329570d284d3800006c0000000000000000",
+          "WK17": "040f0100cccc99999999ffffcc9e8329570d284d3800006c0000000000000000",
+          "WK18": "040f0100d8ccafa79088fffde59e8329570d284d3800006c0000000000000000",
+          "WK19": "040f0100d9ccaba98f87fffde29e8329570d284d3800006c0000000000000000",
+          "WK20": "040f0100d9ccaba98f87fffde29e8329570d284d3800006c0000000000000000",
+          "WK21": "040f0100cdcdcd959595fcfcfc9e8329570d284d3800006c0000000000000000",
+          "WK22": "040f01004e4c4739343360605c9e8329570d284d3800006c0000000000000000",
+          "WK23": "040f01009f957d7b6861bcbaa69e8329570d284d3800006c0000000000000000",
+          "WK24": "040f0100d9ccaba98f87fffde29e8329570d284d3800006c0000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "grain_scale",
+            "label": "grain scale",
+            "max": 100.0,
+            "min": 1.0
+          },
+          {
+            "byte": 16,
+            "id": "ring_contrast",
+            "label": "ring contrast",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 17,
+            "id": "knot_amount",
+            "label": "knot amount",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "wood",
+        "id": "wk16.birch",
+        "kind": "surface",
+        "name": "Birch",
+        "recipe": "wood",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "04000100704e55382e3fa97d78875a6bb31a284d6b0000210000000000000000",
+          "WK02": "04000100704e55382e3fa97d78875a6bb31a284d6b0000210000000000000000",
+          "WK03": "04000100704e55382e3fa97d78875a6bb31a284d6b0000210000000000000000",
+          "WK04": "04000100704e55382e3fa97d78875a6bb31a284d6b0000210000000000000000",
+          "WK05": "04000100704e55382e3fa97d78875a6bb31a284d6b0000210000000000000000",
+          "WK06": "04000100704e55382e3fa97d78875a6bb31a284d6b0000210000000000000000",
+          "WK07": "04000100704e55382e3fa97d78875a6bb31a284d6b0000210000000000000000",
+          "WK08": "04000100704e55382e3fa97d78875a6bb31a284d6b0000210000000000000000",
+          "WK09": "04000100804040404040bf8080875a6bb31a284d6b0000210000000000000000",
+          "WK10": "04000100704e55382e3fa97d78875a6bb31a284d6b0000210000000000000000",
+          "WK11": "04000100666666333333996666875a6bb31a284d6b0000210000000000000000",
+          "WK12": "04000100635356353038988381875a6bb31a284d6b0000210000000000000000",
+          "WK13": "04000100704e55382e3fa97d78875a6bb31a284d6b0000210000000000000000",
+          "WK14": "0400010070555a3a323fa98682875a6bb31a284d6b0000210000000000000000",
+          "WK15": "040001005c56573331348e8686875a6bb31a284d6b0000210000000000000000",
+          "WK16": "040001005944482d2731886d6a875a6bb31a284d6b0000210000000000000000",
+          "WK17": "04000100666666333333996666875a6bb31a284d6b0000210000000000000000",
+          "WK18": "040001006e4f55382f3da67f7a875a6bb31a284d6b0000210000000000000000",
+          "WK19": "04000100704e55382e3fa97d78875a6bb31a284d6b0000210000000000000000",
+          "WK20": "04000100704e55382e3fa97d78875a6bb31a284d6b0000210000000000000000",
+          "WK21": "04000100575757323232888888875a6bb31a284d6b0000210000000000000000",
+          "WK22": "04000100201a1c0e0c0f362e2d875a6bb31a284d6b0000210000000000000000",
+          "WK23": "0400010051373c271f2b7b5a57875a6bb31a284d6b0000210000000000000000",
+          "WK24": "04000100704e55382e3fa97d78875a6bb31a284d6b0000210000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "grain_scale",
+            "label": "grain scale",
+            "max": 100.0,
+            "min": 1.0
+          },
+          {
+            "byte": 16,
+            "id": "ring_contrast",
+            "label": "ring contrast",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 17,
+            "id": "knot_amount",
+            "label": "knot amount",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "wood",
+        "id": "wk16.walnut",
+        "kind": "surface",
+        "name": "Walnut",
+        "recipe": "wood",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "050101cda3a9bd555868b5bccfe65963085000007f00003f0000000000000000",
+          "WK02": "050101cda3a9bd555868b5bccfe65963085000007f00003f0000000000000000",
+          "WK03": "050101cda3a9bd555868b5bccfe65963085000007f00003f0000000000000000",
+          "WK04": "050101cda3a9bd555868b5bccfe65963085000007f00003f0000000000000000",
+          "WK05": "050101cda3a9bd555868b5bccfe65963085000007f00003f0000000000000000",
+          "WK06": "050101cda3a9bd555868b5bccfe65963085000007f00003f0000000000000000",
+          "WK07": "050101cda3a9bd555868b5bccfe65963085000007f00003f0000000000000000",
+          "WK08": "050101cda3a9bd555868b5bccfe65963085000007f00003f0000000000000000",
+          "WK09": "050101cdbfbfbf404080bfbfbfe65963085000007f00003f0000000000000000",
+          "WK10": "050101cda3a9bd555868b5bccfe65963085000007f00003f0000000000000000",
+          "WK11": "050101cd9999cc666666cccccce65963085000007f00003f0000000000000000",
+          "WK12": "050101cda6a9b2575860b9bcc5e65963085000007f00003f0000000000000000",
+          "WK13": "050101cda3a9bd555868b5bccfe65963085000007f00003f0000000000000000",
+          "WK14": "050101cdacb1c05a5c69bfc4d4e65963085000007f00003f0000000000000000",
+          "WK15": "050101cda8a9ac58585bbbbcbfe65963085000007f00003f0000000000000000",
+          "WK16": "050101cd8c909c484a549ca0ace65963085000007f00003f0000000000000000",
+          "WK17": "050101cd9999cc666666cccccce65963085000007f00003f0000000000000000",
+          "WK18": "050101cda3a9bb555867b6bccee65963085000007f00003f0000000000000000",
+          "WK19": "050101cda3a9bd555868b5bccfe65963085000007f00003f0000000000000000",
+          "WK20": "050101cda3a9bd555868b5bccfe65963085000007f00003f0000000000000000",
+          "WK21": "050101cda9a9a9595959bcbcbce65963085000007f00003f0000000000000000",
+          "WK22": "050101cd3d3e411c1c1f444549e65963085000007f00003f0000000000000000",
+          "WK23": "050101cd767b8a3c3e4a848998e65963085000007f00003f0000000000000000",
+          "WK24": "050101cda3a9bd555868b5bccfe65963085000007f00003f0000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 15,
+            "id": "furrow_scale",
+            "label": "furrow scale",
+            "max": 50.0,
+            "min": 1.0
+          },
+          {
+            "byte": 14,
+            "id": "furrow_depth",
+            "label": "furrow depth",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "bark",
+        "id": "wk16.oak-bark",
+        "kind": "surface",
+        "name": "Oak bark",
+        "recipe": "bark",
+        "scale": 0.07999999821186066
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "050101cd93939d4a4956aeb0c2f759990af70000a30000930000000000000000",
+          "WK02": "050101cd93939d4a4956aeb0c2f759990af70000a30000930000000000000000",
+          "WK03": "050101cd93939d4a4956aeb0c2f759990af70000a30000930000000000000000",
+          "WK04": "050101cd93939d4a4956aeb0c2f759990af70000a30000930000000000000000",
+          "WK05": "050101cd93939d4a4956aeb0c2f759990af70000a30000930000000000000000",
+          "WK06": "050101cd93939d4a4956aeb0c2f759990af70000a30000930000000000000000",
+          "WK07": "050101cd93939d4a4956aeb0c2f759990af70000a30000930000000000000000",
+          "WK08": "050101cd93939d4a4956aeb0c2f759990af70000a30000930000000000000000",
+          "WK09": "050101cd808080404040bfbfbff759990af70000a30000930000000000000000",
+          "WK10": "050101cd93939d4a4956aeb0c2f759990af70000a30000930000000000000000",
+          "WK11": "050101cd9999993333669999ccf759990af70000a30000930000000000000000",
+          "WK12": "050101cd9393984a494fb0b1b9f759990af70000a30000930000000000000000",
+          "WK13": "050101cd93939d4a4956aeb0c2f759990af70000a30000930000000000000000",
+          "WK14": "050101cd9a9aa24e4c57b7b8c6f759990af70000a30000930000000000000000",
+          "WK15": "050101cd9494954a4a4cb1b1b4f759990af70000a30000930000000000000000",
+          "WK16": "050101cd7d7d833e3d459596a1f759990af70000a30000930000000000000000",
+          "WK17": "050101cd9999993333669999ccf759990af70000a30000930000000000000000",
+          "WK18": "050101cd93939c4a4955afb0c0f759990af70000a30000930000000000000000",
+          "WK19": "050101cd93939d4a4956aeb0c2f759990af70000a30000930000000000000000",
+          "WK20": "050101cd93939d4a4956aeb0c2f759990af70000a30000930000000000000000",
+          "WK21": "050101cd9494944a4a4ab1b1b1f759990af70000a30000930000000000000000",
+          "WK22": "050101cd353536161618404144f759990af70000a30000930000000000000000",
+          "WK23": "050101cd6b6b7234333d7f808ef759990af70000a30000930000000000000000",
+          "WK24": "050101cd93939d4a4956aeb0c2f759990af70000a30000930000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 15,
+            "id": "furrow_scale",
+            "label": "furrow scale",
+            "max": 50.0,
+            "min": 1.0
+          },
+          {
+            "byte": 14,
+            "id": "furrow_depth",
+            "label": "furrow depth",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "bark",
+        "id": "wk16.pine-bark",
+        "kind": "surface",
+        "name": "Pine bark",
+        "recipe": "bark",
+        "scale": 0.10000000149011612
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "05030300e8e6f2394356a9b2c5d657633c04c7007a0000b50000000000000000",
+          "WK02": "05030300e8e6f2394356a9b2c5d657633c04c7007a0000b50000000000000000",
+          "WK03": "05030300e8e6f2394356a9b2c5d657633c04c7007a0000b50000000000000000",
+          "WK04": "05030300e8e6f2394356a9b2c5d657633c04c7007a0000b50000000000000000",
+          "WK05": "05030300e8e6f2394356a9b2c5d657633c04c7007a0000b50000000000000000",
+          "WK06": "05030300e8e6f2394356a9b2c5d657633c04c7007a0000b50000000000000000",
+          "WK07": "05030300e8e6f2394356a9b2c5d657633c04c7007a0000b50000000000000000",
+          "WK08": "05030300e8e6f2394356a9b2c5d657633c04c7007a0000b50000000000000000",
+          "WK09": "05030300ffffff404040bfbfbfd657633c04c7007a0000b50000000000000000",
+          "WK10": "05030300e8e6f2394356a9b2c5d657633c04c7007a0000b50000000000000000",
+          "WK11": "05030300ffffff3333669999ccd657633c04c7007a0000b50000000000000000",
+          "WK12": "05030300e8e7ec3f434caeb1bad657633c04c7007a0000b50000000000000000",
+          "WK13": "05030300e8e6f2394356a9b2c5d657633c04c7007a0000b50000000000000000",
+          "WK14": "05030300f2f1fa3f4756b3b9c9d657633c04c7007a0000b50000000000000000",
+          "WK15": "05030300e8e7e9424346b0b1b4d657633c04c7007a0000b50000000000000000",
+          "WK16": "05030300c6c5cc3238449297a3d657633c04c7007a0000b50000000000000000",
+          "WK17": "05030300ffffff3333669999ccd657633c04c7007a0000b50000000000000000",
+          "WK18": "05030300e8e7f13a4355aab1c3d657633c04c7007a0000b50000000000000000",
+          "WK19": "05030300e8e6f2394356a9b2c5d657633c04c7007a0000b50000000000000000",
+          "WK20": "05030300e8e6f2394356a9b2c5d657633c04c7007a0000b50000000000000000",
+          "WK21": "05030300e8e8e8434343b1b1b1d657633c04c7007a0000b50000000000000000",
+          "WK22": "05030300585759121417404144d657633c04c7007a0000b50000000000000000",
+          "WK23": "05030300aaa9b2272f3d7b8190d657633c04c7007a0000b50000000000000000",
+          "WK24": "05030300e8e6f2394356a9b2c5d657633c04c7007a0000b50000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 15,
+            "id": "furrow_scale",
+            "label": "furrow scale",
+            "max": 50.0,
+            "min": 1.0
+          },
+          {
+            "byte": 14,
+            "id": "furrow_depth",
+            "label": "furrow depth",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "bark",
+        "id": "wk16.birch-bark",
+        "kind": "surface",
+        "name": "Birch bark",
+        "recipe": "bark",
+        "scale": 0.25999999046325684
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "050201009fa1b7585a70d7d9e6c71a8758500a006e0000160000000000000000",
+          "WK02": "050201009fa1b7585a70d7d9e6c71a8758500a006e0000160000000000000000",
+          "WK03": "050201009fa1b7585a70d7d9e6c71a8758500a006e0000160000000000000000",
+          "WK04": "050201009fa1b7585a70d7d9e6c71a8758500a006e0000160000000000000000",
+          "WK05": "050201009fa1b7585a70d7d9e6c71a8758500a006e0000160000000000000000",
+          "WK06": "050201009fa1b7585a70d7d9e6c71a8758500a006e0000160000000000000000",
+          "WK07": "050201009fa1b7585a70d7d9e6c71a8758500a006e0000160000000000000000",
+          "WK08": "050201009fa1b7585a70d7d9e6c71a8758500a006e0000160000000000000000",
+          "WK09": "0502010080bfbf404080bfbfffc71a8758500a006e0000160000000000000000",
+          "WK10": "050201009fa1b7585a70d7d9e6c71a8758500a006e0000160000000000000000",
+          "WK11": "050201009999cc666666ccccffc71a8758500a006e0000160000000000000000",
+          "WK12": "05020100a1a2ac5a5b66d8d9dfc71a8758500a006e0000160000000000000000",
+          "WK13": "050201009fa1b7585a70d7d9e6c71a8758500a006e0000160000000000000000",
+          "WK14": "05020100a7a8ba5d5f71e1e2edc71a8758500a006e0000160000000000000000",
+          "WK15": "05020100a2a2a65b5b5fd9d9dbc71a8758500a006e0000160000000000000000",
+          "WK16": "050201008889974b4c5ab8b9c1c71a8758500a006e0000160000000000000000",
+          "WK17": "050201009999cc666666ccccffc71a8758500a006e0000160000000000000000",
+          "WK18": "050201009fa1b5595a6fd7d9e5c71a8758500a006e0000160000000000000000",
+          "WK19": "050201009fa1b7585a70d7d9e6c71a8758500a006e0000160000000000000000",
+          "WK20": "050201009fa1b7585a70d7d9e6c71a8758500a006e0000160000000000000000",
+          "WK21": "05020100a2a2a25b5b5bd9d9d9c71a8758500a006e0000160000000000000000",
+          "WK22": "050201003a3b3f1d1d21515254c71a8758500a006e0000160000000000000000",
+          "WK23": "050201007475863f40519e9fa9c71a8758500a006e0000160000000000000000",
+          "WK24": "050201009fa1b7585a70d7d9e6c71a8758500a006e0000160000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 15,
+            "id": "furrow_scale",
+            "label": "furrow scale",
+            "max": 50.0,
+            "min": 1.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "bark",
+        "id": "wk16.beech-bark",
+        "kind": "surface",
+        "name": "Beech bark",
+        "recipe": "bark",
+        "scale": 0.550000011920929
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "010205004f546b89899f704953adc71217ad4000240000780000000000000000",
+          "WK02": "010205004f546b89899f704953adc71217ad4000240000780000000000000000",
+          "WK03": "010205004f546b89899f704953adc71217ad4000240000780000000000000000",
+          "WK04": "010205004f546b89899f704953adc71217ad4000240000780000000000000000",
+          "WK05": "010205004f546b89899f704953adc71217ad4000240000780000000000000000",
+          "WK06": "010205004f546b89899f704953adc71217ad4000240000780000000000000000",
+          "WK07": "010205004f546b89899f704953adc71217ad4000240000780000000000000000",
+          "WK08": "010205004f546b89899f704953adc71217ad4000240000780000000000000000",
+          "WK09": "01020500404080808080804040adc71217ad4000240000780000000000000000",
+          "WK10": "010205004f546b89899f704953adc71217ad4000240000780000000000000000",
+          "WK11": "01020500666666999999663366adc71217ad4000240000780000000000000000",
+          "WK12": "010205005355608a8a94624f54adc71217ad4000240000780000000000000000",
+          "WK13": "010205004f546b89899f704953adc71217ad4000240000780000000000000000",
+          "WK14": "0102050055596b9090a16e5057adc71217ad4000240000780000000000000000",
+          "WK15": "010205005455598b8b8e595254adc71217ad4000240000780000000000000000",
+          "WK16": "01020500444755757582584046adc71217ad4000240000780000000000000000",
+          "WK17": "01020500666666999999663366adc71217ad4000240000780000000000000000",
+          "WK18": "010205005054698a8a9d6d4a53adc71217ad4000240000780000000000000000",
+          "WK19": "010205004f546b89899f704953adc71217ad4000240000780000000000000000",
+          "WK20": "010205004f546b89899f704953adc71217ad4000240000780000000000000000",
+          "WK21": "010205005555558b8b8b545454adc71217ad4000240000780000000000000000",
+          "WK22": "010205001a1b1f31313520191aadc71217ad4000240000780000000000000000",
+          "WK23": "01020500383c4c63637350333badc71217ad4000240000780000000000000000",
+          "WK24": "010205004f546b89899f704953adc71217ad4000240000780000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "metal",
+            "label": "Metallic reflection",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "grain_scale",
+            "label": "grain scale",
+            "max": 200.0,
+            "min": 1.0
+          },
+          {
+            "byte": 17,
+            "id": "grain_strength",
+            "label": "grain strength",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "metal",
+        "id": "wk16.iron",
+        "kind": "surface",
+        "name": "Iron",
+        "recipe": "metal",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "010101bf737682d9deec87541a9e401f4dbf8000240000ed0000000000000000",
+          "WK02": "010101bf737682d9deec87541a9e401f4dbf8000240000ed0000000000000000",
+          "WK03": "010101bf737682d9deec87541a9e401f4dbf8000240000ed0000000000000000",
+          "WK04": "010101bf737682d9deec87541a9e401f4dbf8000240000ed0000000000000000",
+          "WK05": "010101bf737682d9deec87541a9e401f4dbf8000240000ed0000000000000000",
+          "WK06": "010101bf737682d9deec87541a9e401f4dbf8000240000ed0000000000000000",
+          "WK07": "010101bf737682d9deec87541a9e401f4dbf8000240000ed0000000000000000",
+          "WK08": "010101bf737682d9deec87541a9e401f4dbf8000240000ed0000000000000000",
+          "WK09": "010101bf808080bfbfff8040009e401f4dbf8000240000ed0000000000000000",
+          "WK10": "010101bf737682d9deec87541a9e401f4dbf8000240000ed0000000000000000",
+          "WK11": "010101bf666699ccccff9966339e401f4dbf8000240000ed0000000000000000",
+          "WK12": "010101bf75767cdbdee4745b4a9e401f4dbf8000240000ed0000000000000000",
+          "WK13": "010101bf737682d9deec87541a9e401f4dbf8000240000ed0000000000000000",
+          "WK14": "010101bf797c85e3e7f3855c399e401f4dbf8000240000ed0000000000000000",
+          "WK15": "010101bf767678dddee0675e599e401f4dbf8000240000ed0000000000000000",
+          "WK16": "010101bf62646bbabdc66a4a309e401f4dbf8000240000ed0000000000000000",
+          "WK17": "010101bf666699ccccff9966339e401f4dbf8000240000ed0000000000000000",
+          "WK18": "010101bf737681d9deeb8456289e401f4dbf8000240000ed0000000000000000",
+          "WK19": "010101bf737682d9deec87541a9e401f4dbf8000240000ed0000000000000000",
+          "WK20": "010101bf737682d9deec87541a9e401f4dbf8000240000ed0000000000000000",
+          "WK21": "010101bf767676dedede6060609e401f4dbf8000240000ed0000000000000000",
+          "WK22": "010101bf28292b535356271e189e401f4dbf8000240000ed0000000000000000",
+          "WK23": "010101bf53555e9fa2ad623c109e401f4dbf8000240000ed0000000000000000",
+          "WK24": "010101bf737682d9deec87541a9e401f4dbf8000240000ed0000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "metal",
+            "label": "Metallic reflection",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "grain_scale",
+            "label": "grain scale",
+            "max": 200.0,
+            "min": 1.0
+          }
+        ],
+        "family": "metal",
+        "id": "wk16.steel",
+        "kind": "surface",
+        "name": "Steel",
+        "recipe": "metal",
+        "scale": 1.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "01030500ab6358f59d7b5a8d808cc72e4e696100240000570000000000000000",
+          "WK02": "01030500ab6358f59d7b5a8d808cc72e4e696100240000570000000000000000",
+          "WK03": "01030500ab6358f59d7b5a8d808cc72e4e696100240000570000000000000000",
+          "WK04": "01030500ab6358f59d7b5a8d808cc72e4e696100240000570000000000000000",
+          "WK05": "01030500ab6358f59d7b5a8d808cc72e4e696100240000570000000000000000",
+          "WK06": "01030500ab6358f59d7b5a8d808cc72e4e696100240000570000000000000000",
+          "WK07": "01030500ab6358f59d7b5a8d808cc72e4e696100240000570000000000000000",
+          "WK08": "01030500ab6358f59d7b5a8d808cc72e4e696100240000570000000000000000",
+          "WK09": "01030500bf8040ff80804080808cc72e4e696100240000570000000000000000",
+          "WK10": "01030500ab6358f59d7b5a8d808cc72e4e696100240000570000000000000000",
+          "WK11": "01030500996666ff99666699998cc72e4e696100240000570000000000000000",
+          "WK12": "01030500916e6ad4a99d7388828cc72e4e696100240000570000000000000000",
+          "WK13": "01030500ab6358f59d7b5a8d808cc72e4e696100240000570000000000000000",
+          "WK14": "01030500a76d65f0aa926b91868cc72e4e696100240000570000000000000000",
+          "WK15": "01030500807473beafac7e85838cc72e4e696100240000570000000000000000",
+          "WK16": "01030500865953c28b7958756d8cc72e4e696100240000570000000000000000",
+          "WK17": "01030500996666ff99666699998cc72e4e696100240000570000000000000000",
+          "WK18": "01030500a7655cef9f825f8c808cc72e4e696100240000570000000000000000",
+          "WK19": "01030500ab6358f59d7b5a8d808cc72e4e696100240000570000000000000000",
+          "WK20": "01030500ab6358f59d7b5a8d808cc72e4e696100240000570000000000000000",
+          "WK21": "01030500777777b2b2b28383838cc72e4e696100240000570000000000000000",
+          "WK22": "010305003326244e3e3a28302d8cc72e4e696100240000570000000000000000",
+          "WK23": "010305007d473fb4725940665c8cc72e4e696100240000570000000000000000",
+          "WK24": "01030500ab6358f59d7b5a8d808cc72e4e696100240000570000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "metal",
+            "label": "Metallic reflection",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "grain_scale",
+            "label": "grain scale",
+            "max": 200.0,
+            "min": 1.0
+          },
+          {
+            "byte": 17,
+            "id": "grain_strength",
+            "label": "grain strength",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "metal",
+        "id": "wk16.copper",
+        "kind": "surface",
+        "name": "Copper",
+        "recipe": "metal",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "01050700b18c47efd59264645170d9476c3db5171f00002f0000000000000000",
+          "WK02": "01050700b18c47efd59264645170d9476c3db5171f00002f0000000000000000",
+          "WK03": "01050700b18c47efd59264645170d9476c3db5171f00002f0000000000000000",
+          "WK04": "01050700b18c47efd59264645170d9476c3db5171f00002f0000000000000000",
+          "WK05": "01050700b18c47efd59264645170d9476c3db5171f00002f0000000000000000",
+          "WK06": "01050700b18c47efd59264645170d9476c3db5171f00002f0000000000000000",
+          "WK07": "01050700b18c47efd59264645170d9476c3db5171f00002f0000000000000000",
+          "WK08": "01050700b18c47efd59264645170d9476c3db5171f00002f0000000000000000",
+          "WK09": "01050700bf8040ffbf8080804070d9476c3db5171f00002f0000000000000000",
+          "WK10": "01050700b18c47efd59264645170d9476c3db5171f00002f0000000000000000",
+          "WK11": "01050700999933ffcc9966666670d9476c3db5171f00002f0000000000000000",
+          "WK12": "01050700a08f77e2d6bc63635b70d9476c3db5171f00002f0000000000000000",
+          "WK13": "01050700b18c47efd59264645170d9476c3db5171f00002f0000000000000000",
+          "WK14": "01050700b19365f3dfae68685a70d9476c3db5171f00002f0000000000000000",
+          "WK15": "01050700979189dbd7ce63636070d9476c3db5171f00002f0000000000000000",
+          "WK16": "010507008f7855c6b69154544970d9476c3db5171f00002f0000000000000000",
+          "WK17": "01050700999933ffcc9966666670d9476c3db5171f00002f0000000000000000",
+          "WK18": "01050700ae8c53edd59b64645370d9476c3db5171f00002f0000000000000000",
+          "WK19": "01050700b18c47efd59264645170d9476c3db5171f00002f0000000000000000",
+          "WK20": "01050700b18c47efd59264645170d9476c3db5171f00002f0000000000000000",
+          "WK21": "01050700919191d7d7d763636370d9476c3db5171f00002f0000000000000000",
+          "WK22": "0105070039332a55504721211e70d9476c3db5171f00002f0000000000000000",
+          "WK23": "01050700816532af9c6a47473970d9476c3db5171f00002f0000000000000000",
+          "WK24": "01050700b18c47efd59264645170d9476c3db5171f00002f0000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "metal",
+            "label": "Metallic reflection",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "grain_scale",
+            "label": "grain scale",
+            "max": 200.0,
+            "min": 1.0
+          }
+        ],
+        "family": "metal",
+        "id": "wk16.brass",
+        "kind": "surface",
+        "name": "Brass",
+        "recipe": "metal",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "07001300b8685f655d6dde91752e093545d6788c610000710000000000000000",
+          "WK02": "07001300b8685f655d6dde91752e093545d6788c610000710000000000000000",
+          "WK03": "07001300b8685f655d6dde91752e093545d6788c610000710000000000000000",
+          "WK04": "07001300b8685f655d6dde91752e093545d6788c610000710000000000000000",
+          "WK05": "07001300b8685f655d6dde91752e093545d6788c610000710000000000000000",
+          "WK06": "07001300b8685f655d6dde91752e093545d6788c610000710000000000000000",
+          "WK07": "07001300b8685f655d6dde91752e093545d6788c610000710000000000000000",
+          "WK08": "07001300b8685f655d6dde91752e093545d6788c610000710000000000000000",
+          "WK09": "07001300bf8040804080bf80802e093545d6788c610000710000000000000000",
+          "WK10": "07001300b8685f655d6dde91752e093545d6788c610000710000000000000000",
+          "WK11": "07001300cc6666666666cc99662e093545d6788c610000710000000000000000",
+          "WK12": "070013009c7571625f66c19c912e093545d6788c610000710000000000000000",
+          "WK13": "07001300b8685f655d6dde91752e093545d6788c610000710000000000000000",
+          "WK14": "07001300b3736d69626fda9c892e093545d6788c610000710000000000000000",
+          "WK15": "07001300897b7a616062aea19e2e093545d6788c610000710000000000000000",
+          "WK16": "07001300905e59544f59b080712e093545d6788c610000710000000000000000",
+          "WK17": "07001300cc6666666666cc99662e093545d6788c610000710000000000000000",
+          "WK18": "07001300b36b63655d6cd9937b2e093545d6788c610000710000000000000000",
+          "WK19": "07001300b8685f655d6dde91752e093545d6788c610000710000000000000000",
+          "WK20": "07001300b8685f655d6dde91752e093545d6788c610000710000000000000000",
+          "WK21": "070013007e7e7e606060a4a4a42e093545d6788c610000710000000000000000",
+          "WK22": "07001300372927201f224638352e093545d6788c610000710000000000000000",
+          "WK23": "07001300864a4448424ea369542e093545d6788c610000710000000000000000",
+          "WK24": "07001300b8685f655d6dde91752e093545d6788c610000710000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 17,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 13,
+            "id": "unit_width",
+            "label": "unit width",
+            "max": 1.0,
+            "min": 0.05000000074505806
+          },
+          {
+            "byte": 15,
+            "id": "joint_width",
+            "label": "joint width",
+            "max": 0.05000000074505806,
+            "min": 0.0020000000949949026
+          },
+          {
+            "byte": 19,
+            "id": "joint_depth",
+            "label": "joint depth",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "unevenness",
+            "label": "unevenness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "brick",
+        "id": "wk16.red-clay-brick",
+        "kind": "surface",
+        "name": "Red clay brick",
+        "recipe": "masonry",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "07001300cabfba797e92efe2c13e0e1b14bf40573000007f0000000000000000",
+          "WK02": "07001300cabfba797e92efe2c13e0e1b14bf40573000007f0000000000000000",
+          "WK03": "07001300cabfba797e92efe2c13e0e1b14bf40573000007f0000000000000000",
+          "WK04": "07001300cabfba797e92efe2c13e0e1b14bf40573000007f0000000000000000",
+          "WK05": "07001300cabfba797e92efe2c13e0e1b14bf40573000007f0000000000000000",
+          "WK06": "07001300cabfba797e92efe2c13e0e1b14bf40573000007f0000000000000000",
+          "WK07": "07001300cabfba797e92efe2c13e0e1b14bf40573000007f0000000000000000",
+          "WK08": "07001300cabfba797e92efe2c13e0e1b14bf40573000007f0000000000000000",
+          "WK09": "07001300bfbfbf808080ffffbf3e0e1b14bf40573000007f0000000000000000",
+          "WK10": "07001300cabfba797e92efe2c13e0e1b14bf40573000007f0000000000000000",
+          "WK11": "07001300cccccc666699ffcccc3e0e1b14bf40573000007f0000000000000000",
+          "WK12": "07001300c5c0be7c7f88e8e2d53e0e1b14bf40573000007f0000000000000000",
+          "WK13": "07001300cabfba797e92efe2c13e0e1b14bf40573000007f0000000000000000",
+          "WK14": "07001300d1c8c4808494f6ecd33e0e1b14bf40573000007f0000000000000000",
+          "WK15": "07001300c2c1c07e7f82e5e3de3e0e1b14bf40573000007f0000000000000000",
+          "WK16": "07001300aaa3a0686b77c9c1ae3e0e1b14bf40573000007f0000000000000000",
+          "WK17": "07001300cccccc666699ffcccc3e0e1b14bf40573000007f0000000000000000",
+          "WK18": "07001300c9bfba7a7e90eee2c53e0e1b14bf40573000007f0000000000000000",
+          "WK19": "07001300cabfba797e92efe2c13e0e1b14bf40573000007f0000000000000000",
+          "WK20": "07001300cabfba797e92efe2c13e0e1b14bf40573000007f0000000000000000",
+          "WK21": "07001300c1c1c17f7f7fe3e3e33e0e1b14bf40573000007f0000000000000000",
+          "WK22": "070013004947462b2c2f5855503e0e1b14bf40573000007f0000000000000000",
+          "WK23": "07001300948b88575b6ab0a68d3e0e1b14bf40573000007f0000000000000000",
+          "WK24": "07001300cabfba797e92efe2c13e0e1b14bf40573000007f0000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 17,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 13,
+            "id": "unit_width",
+            "label": "unit width",
+            "max": 1.0,
+            "min": 0.05000000074505806
+          },
+          {
+            "byte": 15,
+            "id": "joint_width",
+            "label": "joint width",
+            "max": 0.05000000074505806,
+            "min": 0.0020000000949949026
+          },
+          {
+            "byte": 19,
+            "id": "joint_depth",
+            "label": "joint depth",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "unevenness",
+            "label": "unevenness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "brick",
+        "id": "wk16.pale-sand-lime-brick",
+        "kind": "surface",
+        "name": "Pale sand-lime brick",
+        "recipe": "masonry",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "07011b004f55723c4154737d9a3409150957243d170000300000000000000000",
+          "WK02": "07011b004f55723c4154737d9a3409150957243d170000300000000000000000",
+          "WK03": "07011b004f55723c4154737d9a3409150957243d170000300000000000000000",
+          "WK04": "07011b004f55723c4154737d9a3409150957243d170000300000000000000000",
+          "WK05": "07011b004f55723c4154737d9a3409150957243d170000300000000000000000",
+          "WK06": "07011b004f55723c4154737d9a3409150957243d170000300000000000000000",
+          "WK07": "07011b004f55723c4154737d9a3409150957243d170000300000000000000000",
+          "WK08": "07011b004f55723c4154737d9a3409150957243d170000300000000000000000",
+          "WK09": "07011b004040804040408080803409150957243d170000300000000000000000",
+          "WK10": "07011b004f55723c4154737d9a3409150957243d170000300000000000000000",
+          "WK11": "07011b006666663333666666993409150957243d170000300000000000000000",
+          "WK12": "07011b005356643f414a797d8b3409150957243d170000300000000000000000",
+          "WK13": "07011b004f55723c4154737d9a3409150957243d170000300000000000000000",
+          "WK14": "07011b00555a714044537b839a3409150957243d170000300000000000000000",
+          "WK15": "07011b0055565b4141447c7d823409150957243d170000300000000000000000",
+          "WK16": "07011b0044485a333642646a7c3409150957243d170000300000000000000000",
+          "WK17": "07011b006666663333666666993409150957243d170000300000000000000000",
+          "WK18": "07011b005056703c4152747d973409150957243d170000300000000000000000",
+          "WK19": "07011b004f55723c4154737d9a3409150957243d170000300000000000000000",
+          "WK20": "07011b004f55723c4154737d9a3409150957243d170000300000000000000000",
+          "WK21": "07011b005757574141417d7d7d3409150957243d170000300000000000000000",
+          "WK22": "07011b001a1b211213162a2c313409150957243d170000300000000000000000",
+          "WK23": "07011b00373c52292d3b535a703409150957243d170000300000000000000000",
+          "WK24": "07011b004f55723c4154737d9a3409150957243d170000300000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 17,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 13,
+            "id": "unit_width",
+            "label": "unit width",
+            "max": 1.0,
+            "min": 0.05000000074505806
+          },
+          {
+            "byte": 15,
+            "id": "joint_width",
+            "label": "joint width",
+            "max": 0.05000000074505806,
+            "min": 0.0020000000949949026
+          },
+          {
+            "byte": 19,
+            "id": "joint_depth",
+            "label": "joint depth",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "unevenness",
+            "label": "unevenness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "brick",
+        "id": "wk16.dark-engineering-brick",
+        "kind": "surface",
+        "name": "Dark engineering brick",
+        "recipe": "masonry",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "0700130093616487808dd4887c260675cfedb8d9a60000e20000000000000000",
+          "WK02": "0700130093616487808dd4887c260675cfedb8d9a60000e20000000000000000",
+          "WK03": "0700130093616487808dd4887c260675cfedb8d9a60000e20000000000000000",
+          "WK04": "0700130093616487808dd4887c260675cfedb8d9a60000e20000000000000000",
+          "WK05": "0700130093616487808dd4887c260675cfedb8d9a60000e20000000000000000",
+          "WK06": "0700130093616487808dd4887c260675cfedb8d9a60000e20000000000000000",
+          "WK07": "0700130093616487808dd4887c260675cfedb8d9a60000e20000000000000000",
+          "WK08": "0700130093616487808dd4887c260675cfedb8d9a60000e20000000000000000",
+          "WK09": "07001300808080808080bf8080260675cfedb8d9a60000e20000000000000000",
+          "WK10": "0700130093616487808dd4887c260675cfedb8d9a60000e20000000000000000",
+          "WK11": "07001300996666999999cc9966260675cfedb8d9a60000e20000000000000000",
+          "WK12": "0700130080686a848187b8948f260675cfedb8d9a60000e20000000000000000",
+          "WK13": "0700130093616487808dd4887c260675cfedb8d9a60000e20000000000000000",
+          "WK14": "0700130091696b8c8691d0948b260675cfedb8d9a60000e20000000000000000",
+          "WK15": "07001300746c6d838284a69998260675cfedb8d9a60000e20000000000000000",
+          "WK16": "07001300745557716d75a87972260675cfedb8d9a60000e20000000000000000",
+          "WK17": "07001300996666999999cc9966260675cfedb8d9a60000e20000000000000000",
+          "WK18": "070013008f626586808ccf8b80260675cfedb8d9a60000e20000000000000000",
+          "WK19": "0700130093616487808dd4887c260675cfedb8d9a60000e20000000000000000",
+          "WK20": "0700130093616487808dd4887c260675cfedb8d9a60000e20000000000000000",
+          "WK21": "070013006e6e6e8282829c9c9c260675cfedb8d9a60000e20000000000000000",
+          "WK22": "070013002c23242e2d2f433533260675cfedb8d9a60000e20000000000000000",
+          "WK23": "070013006a4547615c669b6359260675cfedb8d9a60000e20000000000000000",
+          "WK24": "0700130093616487808dd4887c260675cfedb8d9a60000e20000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 17,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 13,
+            "id": "unit_width",
+            "label": "unit width",
+            "max": 1.0,
+            "min": 0.05000000074505806
+          },
+          {
+            "byte": 15,
+            "id": "joint_width",
+            "label": "joint width",
+            "max": 0.05000000074505806,
+            "min": 0.0020000000949949026
+          },
+          {
+            "byte": 19,
+            "id": "joint_depth",
+            "label": "joint depth",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "unevenness",
+            "label": "unevenness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "brick",
+        "id": "wk16.rough-handmade-brick",
+        "kind": "surface",
+        "name": "Rough handmade brick",
+        "recipe": "masonry",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "08030b00c9c1bc9a919de6e3eacf3b2c0a101f00002400d80000000000000000",
+          "WK02": "08030b00c9c1bc9a919de6e3eacf3b2c0a101f00002400d80000000000000000",
+          "WK03": "08030b00c9c1bc9a919de6e3eacf3b2c0a101f00002400d80000000000000000",
+          "WK04": "08030b00c9c1bc9a919de6e3eacf3b2c0a101f00002400d80000000000000000",
+          "WK05": "08030b00c9c1bc9a919de6e3eacf3b2c0a101f00002400d80000000000000000",
+          "WK06": "08030b00c9c1bc9a919de6e3eacf3b2c0a101f00002400d80000000000000000",
+          "WK07": "08030b00c9c1bc9a919de6e3eacf3b2c0a101f00002400d80000000000000000",
+          "WK08": "08030b00c9c1bc9a919de6e3eacf3b2c0a101f00002400d80000000000000000",
+          "WK09": "08030b00bfbfbf808080ffffffcf3b2c0a101f00002400d80000000000000000",
+          "WK10": "08030b00c9c1bc9a919de6e3eacf3b2c0a101f00002400d80000000000000000",
+          "WK11": "08030b00cccccc999999ffccffcf3b2c0a101f00002400d80000000000000000",
+          "WK12": "08030b00c6c2c0979398e5e4e7cf3b2c0a101f00002400d80000000000000000",
+          "WK13": "08030b00c9c1bc9a919de6e3eacf3b2c0a101f00002400d80000000000000000",
+          "WK14": "08030b00d0cac69f98a2f0edf2cf3b2c0a101f00002400d80000000000000000",
+          "WK15": "08030b00c4c2c2959495e4e4e5cf3b2c0a101f00002400d80000000000000000",
+          "WK16": "08030b00aaa5a2817c83c4c2c6cf3b2c0a101f00002400d80000000000000000",
+          "WK17": "08030b00cccccc999999ffccffcf3b2c0a101f00002400d80000000000000000",
+          "WK18": "08030b00c9c1bd99929ce6e3e9cf3b2c0a101f00002400d80000000000000000",
+          "WK19": "08030b00c9c1bc9a919de6e3eacf3b2c0a101f00002400d80000000000000000",
+          "WK20": "08030b00c9c1bc9a919de6e3eacf3b2c0a101f00002400d80000000000000000",
+          "WK21": "08030b00c3c3c3949494e4e4e4cf3b2c0a101f00002400d80000000000000000",
+          "WK22": "08030b00494847363536565657cf3b2c0a101f00002400d80000000000000000",
+          "WK23": "08030b00938d8a706972a9a7abcf3b2c0a101f00002400d80000000000000000",
+          "WK24": "08030b00c9c1bc9a919de6e3eacf3b2c0a101f00002400d80000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 15,
+            "id": "trowel_scale",
+            "label": "trowel scale",
+            "max": 50.0,
+            "min": 1.0
+          },
+          {
+            "byte": 14,
+            "id": "trowel_amount",
+            "label": "trowel amount",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "crack_amount",
+            "label": "crack amount",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "plaster",
+        "id": "wk16.smooth-lime-plaster",
+        "kind": "surface",
+        "name": "Smooth lime plaster",
+        "recipe": "plaster",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "08030b00a39ba87b7690d6c4b7f09e534f1f96003e6b00e50000000000000000",
+          "WK02": "08030b00a39ba87b7690d6c4b7f09e534f1f96003e6b00e50000000000000000",
+          "WK03": "08030b00a39ba87b7690d6c4b7f09e534f1f96003e6b00e50000000000000000",
+          "WK04": "08030b00a39ba87b7690d6c4b7f09e534f1f96003e6b00e50000000000000000",
+          "WK05": "08030b00a39ba87b7690d6c4b7f09e534f1f96003e6b00e50000000000000000",
+          "WK06": "08030b00a39ba87b7690d6c4b7f09e534f1f96003e6b00e50000000000000000",
+          "WK07": "08030b00a39ba87b7690d6c4b7f09e534f1f96003e6b00e50000000000000000",
+          "WK08": "08030b00a39ba87b7690d6c4b7f09e534f1f96003e6b00e50000000000000000",
+          "WK09": "08030b00bf80bf808080bfbfbff09e534f1f96003e6b00e50000000000000000",
+          "WK10": "08030b00a39ba87b7690d6c4b7f09e534f1f96003e6b00e50000000000000000",
+          "WK11": "08030b00999999666699ccccccf09e534f1f96003e6b00e50000000000000000",
+          "WK12": "08030b00a09ca27a7884cec6c0f09e534f1f96003e6b00e50000000000000000",
+          "WK13": "08030b00a39ba87b7690d6c4b7f09e534f1f96003e6b00e50000000000000000",
+          "WK14": "08030b00a9a2ac817d91dccec3f09e534f1f96003e6b00e50000000000000000",
+          "WK15": "08030b009e9d9f7a797dcac7c5f09e534f1f96003e6b00e50000000000000000",
+          "WK16": "08030b0089848c686575b3a8a0f09e534f1f96003e6b00e50000000000000000",
+          "WK17": "08030b00999999666699ccccccf09e534f1f96003e6b00e50000000000000000",
+          "WK18": "08030b00a29ba77b778ed5c5b8f09e534f1f96003e6b00e50000000000000000",
+          "WK19": "08030b00a39ba87b7690d6c4b7f09e534f1f96003e6b00e50000000000000000",
+          "WK20": "08030b00a39ba87b7690d6c4b7f09e534f1f96003e6b00e50000000000000000",
+          "WK21": "08030b009d9d9d7a7a7ac7c7c7f09e534f1f96003e6b00e50000000000000000",
+          "WK22": "08030b003a383b2a2a2e4d4a48f09e534f1f96003e6b00e50000000000000000",
+          "WK23": "08030b0076707a5955699d8f85f09e534f1f96003e6b00e50000000000000000",
+          "WK24": "08030b00a39ba87b7690d6c4b7f09e534f1f96003e6b00e50000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 15,
+            "id": "trowel_scale",
+            "label": "trowel scale",
+            "max": 50.0,
+            "min": 1.0
+          },
+          {
+            "byte": 14,
+            "id": "trowel_amount",
+            "label": "trowel amount",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "crack_amount",
+            "label": "crack amount",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "plaster",
+        "id": "wk16.rough-lime-plaster",
+        "kind": "surface",
+        "name": "Rough lime plaster",
+        "recipe": "plaster",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "08000300dcd7dfa6a1bafffbf6a126152e340800000d00bf0000000000000000",
+          "WK02": "08000300dcd7dfa6a1bafffbf6a126152e340800000d00bf0000000000000000",
+          "WK03": "08000300dcd7dfa6a1bafffbf6a126152e340800000d00bf0000000000000000",
+          "WK04": "08000300dcd7dfa6a1bafffbf6a126152e340800000d00bf0000000000000000",
+          "WK05": "08000300dcd7dfa6a1bafffbf6a126152e340800000d00bf0000000000000000",
+          "WK06": "08000300dcd7dfa6a1bafffbf6a126152e340800000d00bf0000000000000000",
+          "WK07": "08000300dcd7dfa6a1bafffbf6a126152e340800000d00bf0000000000000000",
+          "WK08": "08000300dcd7dfa6a1bafffbf6a126152e340800000d00bf0000000000000000",
+          "WK09": "08000300bfbfbfbfbfbfffffffa126152e340800000d00bf0000000000000000",
+          "WK10": "08000300dcd7dfa6a1bafffbf6a126152e340800000d00bf0000000000000000",
+          "WK11": "08000300cccccc9999ccffffffa126152e340800000d00bf0000000000000000",
+          "WK12": "08000300dad8dca5a3aefdfcf9a126152e340800000d00bf0000000000000000",
+          "WK13": "08000300dcd7dfa6a1bafffbf6a126152e340800000d00bf0000000000000000",
+          "WK14": "08000300e5e1e7ada9bdffffffa126152e340800000d00bf0000000000000000",
+          "WK15": "08000300d9d9daa5a4a8fcfcfba126152e340800000d00bf0000000000000000",
+          "WK16": "08000300bbb8bd8d8a99dad7d4a126152e340800000d00bf0000000000000000",
+          "WK17": "08000300cccccc9999ccffffffa126152e340800000d00bf0000000000000000",
+          "WK18": "08000300dcd7dfa6a2b8fffcf7a126152e340800000d00bf0000000000000000",
+          "WK19": "08000300dcd7dfa6a1bafffbf6a126152e340800000d00bf0000000000000000",
+          "WK20": "08000300dcd7dfa6a1bafffbf6a126152e340800000d00bf0000000000000000",
+          "WK21": "08000300d9d9d9a4a4a4fcfcfca126152e340800000d00bf0000000000000000",
+          "WK22": "080003005251533c3b3f60605fa126152e340800000d00bf0000000000000000",
+          "WK23": "08000300a19ea4797588bcb9b5a126152e340800000d00bf0000000000000000",
+          "WK24": "08000300dcd7dfa6a1bafffbf6a126152e340800000d00bf0000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 15,
+            "id": "trowel_scale",
+            "label": "trowel scale",
+            "max": 50.0,
+            "min": 1.0
+          },
+          {
+            "byte": 14,
+            "id": "trowel_amount",
+            "label": "trowel amount",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "crack_amount",
+            "label": "crack amount",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "plaster",
+        "id": "wk16.gypsum-plaster",
+        "kind": "surface",
+        "name": "Gypsum plaster",
+        "recipe": "plaster",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "08010f00b1a5947a788be5d1b0edab823810d1ab664200ef0000000000000000",
+          "WK02": "08010f00b1a5947a788be5d1b0edab823810d1ab664200ef0000000000000000",
+          "WK03": "08010f00b1a5947a788be5d1b0edab823810d1ab664200ef0000000000000000",
+          "WK04": "08010f00b1a5947a788be5d1b0edab823810d1ab664200ef0000000000000000",
+          "WK05": "08010f00b1a5947a788be5d1b0edab823810d1ab664200ef0000000000000000",
+          "WK06": "08010f00b1a5947a788be5d1b0edab823810d1ab664200ef0000000000000000",
+          "WK07": "08010f00b1a5947a788be5d1b0edab823810d1ab664200ef0000000000000000",
+          "WK08": "08010f00b1a5947a788be5d1b0edab823810d1ab664200ef0000000000000000",
+          "WK09": "08010f00bfbf80808080ffbfbfedab823810d1ab664200ef0000000000000000",
+          "WK10": "08010f00b1a5947a788be5d1b0edab823810d1ab664200ef0000000000000000",
+          "WK11": "08010f00999999666699cccc99edab823810d1ab664200ef0000000000000000",
+          "WK12": "08010f00aba69f7a7982dcd3c5edab823810d1ab664200ef0000000000000000",
+          "WK13": "08010f00b1a5947a788be5d1b0edab823810d1ab664200ef0000000000000000",
+          "WK14": "08010f00b6ada07f7e8deadbc2edab823810d1ab664200ef0000000000000000",
+          "WK15": "08010f00a8a7a47a7a7dd6d3cfedab823810d1ab664200ef0000000000000000",
+          "WK16": "08010f00948d83676672bfb3a0edab823810d1ab664200ef0000000000000000",
+          "WK17": "08010f00999999666699cccc99edab823810d1ab664200ef0000000000000000",
+          "WK18": "08010f00b0a6967a788ae3d1b4edab823810d1ab664200ef0000000000000000",
+          "WK19": "08010f00b1a5947a788be5d1b0edab823810d1ab664200ef0000000000000000",
+          "WK20": "08010f00b1a5947a788be5d1b0edab823810d1ab664200ef0000000000000000",
+          "WK21": "08010f00a7a7a77a7a7ad4d4d4edab823810d1ab664200ef0000000000000000",
+          "WK22": "08010f003e3c3a2a2a2d524f4aedab823810d1ab664200ef0000000000000000",
+          "WK23": "08010f0081786c585665a89981edab823810d1ab664200ef0000000000000000",
+          "WK24": "08010f00b1a5947a788be5d1b0edab823810d1ab664200ef0000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 15,
+            "id": "trowel_scale",
+            "label": "trowel scale",
+            "max": 50.0,
+            "min": 1.0
+          },
+          {
+            "byte": 14,
+            "id": "trowel_amount",
+            "label": "trowel amount",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "crack_amount",
+            "label": "crack amount",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "plaster",
+        "id": "wk16.stucco",
+        "kind": "surface",
+        "name": "Stucco",
+        "recipe": "plaster",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "17030300b66b5ee895776f444d1f1429559c0000000000e10000000000000000",
+          "WK02": "17030300b66b5ee895776f444d1f1429559c0000000000e10000000000000000",
+          "WK03": "17030300b66b5ee895776f444d1f1429559c0000000000e10000000000000000",
+          "WK04": "17030300b66b5ee895776f444d1f1429559c0000000000e10000000000000000",
+          "WK05": "17030300b66b5ee895776f444d1f1429559c0000000000e10000000000000000",
+          "WK06": "17030300b66b5ee895776f444d1f1429559c0000000000e10000000000000000",
+          "WK07": "17030300b66b5ee895776f444d1f1429559c0000000000e10000000000000000",
+          "WK08": "17030300b66b5ee895776f444d1f1429559c0000000000e10000000000000000",
+          "WK09": "17030300bf8040ff80808040401f1429559c0000000000e10000000000000000",
+          "WK10": "17030300b66b5ee895776f444d1f1429559c0000000000e10000000000000000",
+          "WK11": "17030300cc6666ff99666633661f1429559c0000000000e10000000000000000",
+          "WK12": "170303009b7772c9a196604b4f1f1429559c0000000000e10000000000000000",
+          "WK13": "17030300b66b5ee895776f444d1f1429559c0000000000e10000000000000000",
+          "WK14": "17030300b2766de4a18c6d4b511f1429559c0000000000e10000000000000000",
+          "WK15": "17030300897d7bb5a7a3564e501f1429559c0000000000e10000000000000000",
+          "WK16": "170303008f6059b88474573c411f1429559c0000000000e10000000000000000",
+          "WK17": "17030300cc6666ff99666633661f1429559c0000000000e10000000000000000",
+          "WK18": "17030300b26d62e3977d6d454d1f1429559c0000000000e10000000000000000",
+          "WK19": "17030300b66b5ee895776f444d1f1429559c0000000000e10000000000000000",
+          "WK20": "17030300b66b5ee895776f444d1f1429559c0000000000e10000000000000000",
+          "WK21": "170303007f7f7fa9a9a95050501f1429559c0000000000e10000000000000000",
+          "WK22": "17030300372928493b371f17181f1429559c0000000000e10000000000000000",
+          "WK23": "17030300854d43aa6c56502f361f1429559c0000000000e10000000000000000",
+          "WK24": "17030300b66b5ee895776f444d1f1429559c0000000000e10000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 17,
+            "id": "speck_amount",
+            "label": "Iron specks",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "ceramic",
+        "id": "wk16.terracotta",
+        "kind": "surface",
+        "name": "Terracotta",
+        "recipe": "ceramic",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "1700030048718d91bfcf875b5dc48cb8243d6e00000000900000000000000000",
+          "WK02": "1700030048718d91bfcf875b5dc48cb8243d6e00000000900000000000000000",
+          "WK03": "1700030048718d91bfcf875b5dc48cb8243d6e00000000900000000000000000",
+          "WK04": "1700030048718d91bfcf875b5dc48cb8243d6e00000000900000000000000000",
+          "WK05": "1700030048718d91bfcf875b5dc48cb8243d6e00000000900000000000000000",
+          "WK06": "1700030048718d91bfcf875b5dc48cb8243d6e00000000900000000000000000",
+          "WK07": "1700030048718d91bfcf875b5dc48cb8243d6e00000000900000000000000000",
+          "WK08": "1700030048718d91bfcf875b5dc48cb8243d6e00000000900000000000000000",
+          "WK09": "1700030040808080bfbf804040c48cb8243d6e00000000900000000000000000",
+          "WK10": "1700030048718d91bfcf875b5dc48cb8243d6e00000000900000000000000000",
+          "WK11": "1700030033669999cccc996666c48cb8243d6e00000000900000000000000000",
+          "WK12": "170003005e6e7ca8bbc3776263c48cb8243d6e00000000900000000000000000",
+          "WK13": "1700030048718d91bfcf875b5dc48cb8243d6e00000000900000000000000000",
+          "WK14": "1700030057758ca3c6d3866364c48cb8243d6e00000000900000000000000000",
+          "WK15": "17000300686d72b3b9bc6c6565c48cb8243d6e00000000900000000000000000",
+          "WK16": "17000300475e7086a1ab6b5051c48cb8243d6e00000000900000000000000000",
+          "WK17": "1700030033669999cccc996666c48cb8243d6e00000000900000000000000000",
+          "WK18": "170003004c708a95becd845d5ec48cb8243d6e00000000900000000000000000",
+          "WK19": "1700030048718d91bfcf875b5dc48cb8243d6e00000000900000000000000000",
+          "WK20": "1700030048718d91bfcf875b5dc48cb8243d6e00000000900000000000000000",
+          "WK21": "170003006c6c6cb8b8b8676767c48cb8243d6e00000000900000000000000000",
+          "WK22": "170003001f252a3e4548282021c48cb8243d6e00000000900000000000000000",
+          "WK23": "17000300325166698c98624142c48cb8243d6e00000000900000000000000000",
+          "WK24": "1700030048718d91bfcf875b5dc48cb8243d6e00000000900000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "glaze_gloss",
+            "label": "glaze gloss",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "glaze_depth",
+            "label": "glaze depth",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 15,
+            "id": "crackle_amount",
+            "label": "crackle amount",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "crackle_scale",
+            "label": "crackle scale",
+            "max": 100.0,
+            "min": 1.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "ceramic",
+        "id": "wk16.glazed-earthenware",
+        "kind": "surface",
+        "name": "Glazed earthenware",
+        "recipe": "ceramic",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "17010300787893b4afc55c485a7aa86650a11c00000000f60000000000000000",
+          "WK02": "17010300787893b4afc55c485a7aa86650a11c00000000f60000000000000000",
+          "WK03": "17010300787893b4afc55c485a7aa86650a11c00000000f60000000000000000",
+          "WK04": "17010300787893b4afc55c485a7aa86650a11c00000000f60000000000000000",
+          "WK05": "17010300787893b4afc55c485a7aa86650a11c00000000f60000000000000000",
+          "WK06": "17010300787893b4afc55c485a7aa86650a11c00000000f60000000000000000",
+          "WK07": "17010300787893b4afc55c485a7aa86650a11c00000000f60000000000000000",
+          "WK08": "17010300787893b4afc55c485a7aa86650a11c00000000f60000000000000000",
+          "WK09": "17010300808080bfbfbf4040407aa86650a11c00000000f60000000000000000",
+          "WK10": "17010300787893b4afc55c485a7aa86650a11c00000000f60000000000000000",
+          "WK11": "17010300666699cc99cc6633667aa86650a11c00000000f60000000000000000",
+          "WK12": "17010300797986b3b1bb554c547aa86650a11c00000000f60000000000000000",
+          "WK13": "17010300787893b4afc55c485a7aa86650a11c00000000f60000000000000000",
+          "WK14": "170103007e7e94bcb8c95d4d5c7aa86650a11c00000000f60000000000000000",
+          "WK15": "170103007a7a7eb3b2b5514d507aa86650a11c00000000f60000000000000000",
+          "WK16": "170103006666779996a34a3e497aa86650a11c00000000f60000000000000000",
+          "WK17": "17010300666699cc99cc6633667aa86650a11c00000000f60000000000000000",
+          "WK18": "17010300787891b4b0c35b49597aa86650a11c00000000f60000000000000000",
+          "WK19": "17010300787893b4afc55c485a7aa86650a11c00000000f60000000000000000",
+          "WK20": "17010300787893b4afc55c485a7aa86650a11c00000000f60000000000000000",
+          "WK21": "170103007a7a7ab2b2b24e4e4e7aa86650a11c00000000f60000000000000000",
+          "WK22": "170103002a2a2f4241451b171a7aa86650a11c00000000f60000000000000000",
+          "WK23": "1701030056566b8480904133407aa86650a11c00000000f60000000000000000",
+          "WK24": "17010300787893b4afc55c485a7aa86650a11c00000000f60000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "glaze_gloss",
+            "label": "glaze gloss",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "glaze_depth",
+            "label": "glaze depth",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 15,
+            "id": "crackle_amount",
+            "label": "crackle amount",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "crackle_scale",
+            "label": "crackle scale",
+            "max": 100.0,
+            "min": 1.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "ceramic",
+        "id": "wk16.stoneware",
+        "kind": "surface",
+        "name": "Stoneware",
+        "recipe": "ceramic",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "17020b00eaefffffffff9fb5dfe8d112830a000000002e9b0000000000000000",
+          "WK02": "17020b00eaefffffffff9fb5dfe8d112830a000000002e9b0000000000000000",
+          "WK03": "17020b00eaefffffffff9fb5dfe8d112830a000000002e9b0000000000000000",
+          "WK04": "17020b00eaefffffffff9fb5dfe8d112830a000000002e9b0000000000000000",
+          "WK05": "17020b00eaefffffffff9fb5dfe8d112830a000000002e9b0000000000000000",
+          "WK06": "17020b00eaefffffffff9fb5dfe8d112830a000000002e9b0000000000000000",
+          "WK07": "17020b00eaefffffffff9fb5dfe8d112830a000000002e9b0000000000000000",
+          "WK08": "17020b00eaefffffffff9fb5dfe8d112830a000000002e9b0000000000000000",
+          "WK09": "17020b00ffffffffffff80bfbfe8d112830a000000002e9b0000000000000000",
+          "WK10": "17020b00eaefffffffff9fb5dfe8d112830a000000002e9b0000000000000000",
+          "WK11": "17020b00ffffffffffff99cccce8d112830a000000002e9b0000000000000000",
+          "WK12": "17020b00edeff6ffffffabb5c9e8d112830a000000002e9b0000000000000000",
+          "WK13": "17020b00eaefffffffff9fb5dfe8d112830a000000002e9b0000000000000000",
+          "WK14": "17020b00f5f9ffffffffacbddee8d112830a000000002e9b0000000000000000",
+          "WK15": "17020b00eeeff1ffffffb1b4bbe8d112830a000000002e9b0000000000000000",
+          "WK16": "17020b00c9ccd7e2e4e68d9ab4e8d112830a000000002e9b0000000000000000",
+          "WK17": "17020b00ffffffffffff99cccce8d112830a000000002e9b0000000000000000",
+          "WK18": "17020b00eaeffdffffffa1b5dbe8d112830a000000002e9b0000000000000000",
+          "WK19": "17020b00eaefffffffff9fb5dfe8d112830a000000002e9b0000000000000000",
+          "WK20": "17020b00eaefffffffff9fb5dfe8d112830a000000002e9b0000000000000000",
+          "WK21": "17020b00efefefffffffb4b4b4e8d112830a000000002e9b0000000000000000",
+          "WK22": "17020b005a5b5d6161613f424ae8d112830a000000002e9b0000000000000000",
+          "WK23": "17020b00acafbcbcbcbc7484a3e8d112830a000000002e9b0000000000000000",
+          "WK24": "17020b00eaefffffffff9fb5dfe8d112830a000000002e9b0000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "glaze_gloss",
+            "label": "glaze gloss",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "glaze_depth",
+            "label": "glaze depth",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 15,
+            "id": "crackle_amount",
+            "label": "crackle amount",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "crackle_scale",
+            "label": "crackle scale",
+            "max": 100.0,
+            "min": 1.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "ceramic",
+        "id": "wk16.porcelain",
+        "kind": "surface",
+        "name": "Porcelain",
+        "recipe": "ceramic",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "090004c96c6a6f7b7982f3d284ff0000002400ffff0000c80000000000000000",
+          "WK02": "090004c96c6a6f7b7982f3d284ff0000002400ffff0000c80000000000000000",
+          "WK03": "090004c96c6a6f7b7982f3d284ff0000002400ffff0000c80000000000000000",
+          "WK04": "090004c96c6a6f7b7982f3d284ff0000002400ffff0000c80000000000000000",
+          "WK05": "090004c96c6a6f7b7982f3d284ff0000002400ffff0000c80000000000000000",
+          "WK06": "090004c96c6a6f7b7982f3d284ff0000002400ffff0000c80000000000000000",
+          "WK07": "090004c96c6a6f7b7982f3d284ff0000002400ffff0000c80000000000000000",
+          "WK08": "090004c96c6a6f7b7982f3d284ff0000002400ffff0000c80000000000000000",
+          "WK09": "090004c9808080808080ffbf80ff0000002400ffff0000c80000000000000000",
+          "WK10": "090004c96c6a6f7b7982f3d284ff0000002400ffff0000c80000000000000000",
+          "WK11": "090004c9666666666699ffcc99ff0000002400ffff0000c80000000000000000",
+          "WK12": "090004c96c6b6d7b7a7ee3d4b7ff0000002400ffff0000c80000000000000000",
+          "WK13": "090004c96c6a6f7b7982f3d284ff0000002400ffff0000c80000000000000000",
+          "WK14": "090004c9717073807f86f6dca5ff0000002400ffff0000c80000000000000000",
+          "WK15": "090004c96b6b6c7b7a7cdad5ccff0000002400ffff0000c80000000000000000",
+          "WK16": "090004c95b5a5d68676cc8b48aff0000002400ffff0000c80000000000000000",
+          "WK17": "090004c9666666666699ffcc99ff0000002400ffff0000c80000000000000000",
+          "WK18": "090004c96c6b6f7b7a81f0d28fff0000002400ffff0000c80000000000000000",
+          "WK19": "090004c96c6a6f7b7982f3d284ff0000002400ffff0000c80000000000000000",
+          "WK20": "090004c96c6a6f7b7982f3d284ff0000002400ffff0000c80000000000000000",
+          "WK21": "090004c96b6b6b7a7a7ad5d5d5ff0000002400ffff0000c80000000000000000",
+          "WK22": "090004c92424252a2a2c554f45ff0000002400ffff0000c80000000000000000",
+          "WK23": "090004c94d4c5059575eb29a60ff0000002400ffff0000c80000000000000000",
+          "WK24": "090004c96c6a6f7b7982f3d284ff0000002400ffff0000c80000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "stone_size",
+            "label": "stone size",
+            "max": 0.5,
+            "min": 0.004999999888241291
+          },
+          {
+            "byte": 15,
+            "id": "stone_amount",
+            "label": "stone amount",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 19,
+            "id": "clump",
+            "label": "clump",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "soil",
+        "id": "wk16.loam",
+        "kind": "surface",
+        "name": "Loam",
+        "recipe": "ground",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "09030500966666cb84726f5565bd041400240073632400e30000000000000000",
+          "WK02": "09030500966666cb84726f5565bd041400240073632400e30000000000000000",
+          "WK03": "09030500966666cb84726f5565bd041400240073632400e30000000000000000",
+          "WK04": "09030500966666cb84726f5565bd041400240073632400e30000000000000000",
+          "WK05": "09030500966666cb84726f5565bd041400240073632400e30000000000000000",
+          "WK06": "09030500966666cb84726f5565bd041400240073632400e30000000000000000",
+          "WK07": "09030500966666cb84726f5565bd041400240073632400e30000000000000000",
+          "WK08": "09030500966666cb84726f5565bd041400240073632400e30000000000000000",
+          "WK09": "09030500808080bf8080804080bd041400240073632400e30000000000000000",
+          "WK10": "09030500966666cb84726f5565bd041400240073632400e30000000000000000",
+          "WK11": "09030500996666cc9966666666bd041400240073632400e30000000000000000",
+          "WK12": "09030500846d6db08e87655960bd041400240073632400e30000000000000000",
+          "WK13": "09030500966666cb84726f5565bd041400240073632400e30000000000000000",
+          "WK14": "09030500946e6ec88f826f5b68bd041400240073632400e30000000000000000",
+          "WK15": "090305007870709f94915f5b5ebd041400240073632400e30000000000000000",
+          "WK16": "09030500775959a1756b594953bd041400240073632400e30000000000000000",
+          "WK17": "09030500996666cc9966666666bd041400240073632400e30000000000000000",
+          "WK18": "09030500936767c686776d5564bd041400240073632400e30000000000000000",
+          "WK19": "09030500966666cb84726f5565bd041400240073632400e30000000000000000",
+          "WK20": "09030500966666cb84726f5565bd041400240073632400e30000000000000000",
+          "WK21": "090305007272729696965c5c5cbd041400240073632400e30000000000000000",
+          "WK22": "090305002d2525403330211d1fbd041400240073632400e30000000000000000",
+          "WK23": "090305006d49499460524f3c48bd041400240073632400e30000000000000000",
+          "WK24": "09030500966666cb84726f5565bd041400240073632400e30000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "stone_size",
+            "label": "stone size",
+            "max": 0.5,
+            "min": 0.004999999888241291
+          },
+          {
+            "byte": 15,
+            "id": "stone_amount",
+            "label": "stone amount",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 19,
+            "id": "clump",
+            "label": "clump",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "soil",
+        "id": "wk16.clay",
+        "kind": "surface",
+        "name": "Clay",
+        "recipe": "ground",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "09010300beac97efd7b1817a8ed401179e6d1c21000000480000000000000000",
+          "WK02": "09010300beac97efd7b1817a8ed401179e6d1c21000000480000000000000000",
+          "WK03": "09010300beac97efd7b1817a8ed401179e6d1c21000000480000000000000000",
+          "WK04": "09010300beac97efd7b1817a8ed401179e6d1c21000000480000000000000000",
+          "WK05": "09010300beac97efd7b1817a8ed401179e6d1c21000000480000000000000000",
+          "WK06": "09010300beac97efd7b1817a8ed401179e6d1c21000000480000000000000000",
+          "WK07": "09010300beac97efd7b1817a8ed401179e6d1c21000000480000000000000000",
+          "WK08": "09010300beac97efd7b1817a8ed401179e6d1c21000000480000000000000000",
+          "WK09": "09010300bfbf80ffbfbf808080d401179e6d1c21000000480000000000000000",
+          "WK10": "09010300beac97efd7b1817a8ed401179e6d1c21000000480000000000000000",
+          "WK11": "09010300cc9999ffcc99996699d401179e6d1c21000000480000000000000000",
+          "WK12": "09010300b6ada5e4d9c97f7c85d401179e6d1c21000000480000000000000000",
+          "WK13": "09010300beac97efd7b1817a8ed401179e6d1c21000000480000000000000000",
+          "WK14": "09010300c2b4a5f4e1c4858090d401179e6d1c21000000480000000000000000",
+          "WK15": "09010300b1aeabddd9d47e7d80d401179e6d1c21000000480000000000000000",
+          "WK16": "090103009e9387c7b8a26c6874d401179e6d1c21000000480000000000000000",
+          "WK17": "09010300cc9999ffcc99996699d401179e6d1c21000000480000000000000000",
+          "WK18": "09010300bdac9aedd7b5807a8cd401179e6d1c21000000480000000000000000",
+          "WK19": "09010300beac97efd7b1817a8ed401179e6d1c21000000480000000000000000",
+          "WK20": "09010300beac97efd7b1817a8ed401179e6d1c21000000480000000000000000",
+          "WK21": "09010300afafafdadada7d7d7dd401179e6d1c21000000480000000000000000",
+          "WK22": "0901030043403c56514c2c2b2ed401179e6d1c21000000480000000000000000",
+          "WK23": "090103008b7d6eb09d815d5867d401179e6d1c21000000480000000000000000",
+          "WK24": "09010300beac97efd7b1817a8ed401179e6d1c21000000480000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "stone_size",
+            "label": "stone size",
+            "max": 0.5,
+            "min": 0.004999999888241291
+          },
+          {
+            "byte": 15,
+            "id": "stone_amount",
+            "label": "stone amount",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "ripple_amount",
+            "label": "ripple amount",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "soil",
+        "id": "wk16.sand",
+        "kind": "surface",
+        "name": "Sand",
+        "recipe": "ground",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "09001100514251796576ba9d8feb0514002400c9000099380000000000000000",
+          "WK02": "09001100514251796576ba9d8feb0514002400c9000099380000000000000000",
+          "WK03": "09001100514251796576ba9d8feb0514002400c9000099380000000000000000",
+          "WK04": "09001100514251796576ba9d8feb0514002400c9000099380000000000000000",
+          "WK05": "09001100514251796576ba9d8feb0514002400c9000099380000000000000000",
+          "WK06": "09001100514251796576ba9d8feb0514002400c9000099380000000000000000",
+          "WK07": "09001100514251796576ba9d8feb0514002400c9000099380000000000000000",
+          "WK08": "09001100514251796576ba9d8feb0514002400c9000099380000000000000000",
+          "WK09": "09001100404040808080bf8080eb0514002400c9000099380000000000000000",
+          "WK10": "09001100514251796576ba9d8feb0514002400c9000099380000000000000000",
+          "WK11": "09001100663366666666cc9999eb0514002400c9000099380000000000000000",
+          "WK12": "090011004b444b726970aea09beb0514002400c9000099380000000000000000",
+          "WK13": "09001100514251796576ba9d8feb0514002400c9000099380000000000000000",
+          "WK14": "090011005246527b6c79bda69beb0514002400c9000099380000000000000000",
+          "WK15": "090011004846486d6a6da7a2a0eb0514002400c9000099380000000000000000",
+          "WK16": "0900110041384163576199877feb0514002400c9000099380000000000000000",
+          "WK17": "09001100663366666666cc9999eb0514002400c9000099380000000000000000",
+          "WK18": "09001100504250786675b89e91eb0514002400c9000099380000000000000000",
+          "WK19": "09001100514251796576ba9d8feb0514002400c9000099380000000000000000",
+          "WK20": "09001100514251796576ba9d8feb0514002400c9000099380000000000000000",
+          "WK21": "090011004646466b6b6ba3a3a3eb0514002400c9000099380000000000000000",
+          "WK22": "090011001714172623263f3a38eb0514002400c9000099380000000000000000",
+          "WK23": "09001100392e39574855887268eb0514002400c9000099380000000000000000",
+          "WK24": "09001100514251796576ba9d8feb0514002400c9000099380000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "stone_size",
+            "label": "stone size",
+            "max": 0.5,
+            "min": 0.004999999888241291
+          },
+          {
+            "byte": 15,
+            "id": "stone_amount",
+            "label": "stone amount",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 19,
+            "id": "clump",
+            "label": "clump",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "soil",
+        "id": "wk16.peat",
+        "kind": "surface",
+        "name": "Peat",
+        "recipe": "ground",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "1400004d4e505d4445527476837359001a000900990000050000000000000000",
+          "WK02": "1400004d4e505d4445527476837359001a000900990000050000000000000000",
+          "WK03": "1400004d4e505d4445527476837359001a000900990000050000000000000000",
+          "WK04": "1400004d4e505d4445527476837359001a000900990000050000000000000000",
+          "WK05": "1400004d4e505d4445527476837359001a000900990000050000000000000000",
+          "WK06": "1400004d4e505d4445527476837359001a000900990000050000000000000000",
+          "WK07": "1400004d4e505d4445527476837359001a000900990000050000000000000000",
+          "WK08": "1400004d4e505d4445527476837359001a000900990000050000000000000000",
+          "WK09": "1400004d4040404040408080807359001a000900990000050000000000000000",
+          "WK10": "1400004d4e505d4445527476837359001a000900990000050000000000000000",
+          "WK11": "1400004d6666663333666666997359001a000900990000050000000000000000",
+          "WK12": "1400004d4f505645464c76767c7359001a000900990000050000000000000000",
+          "WK13": "1400004d4e505d4445527476837359001a000900990000050000000000000000",
+          "WK14": "1400004d52545e4849537a7c867359001a000900990000050000000000000000",
+          "WK15": "1400004d5050524646487677797359001a000900990000050000000000000000",
+          "WK16": "1400004d42434b393a4263646c7359001a000900990000050000000000000000",
+          "WK17": "1400004d6666663333666666997359001a000900990000050000000000000000",
+          "WK18": "1400004d4e505c4445517576827359001a000900990000050000000000000000",
+          "WK19": "1400004d4e505d4445527476837359001a000900990000050000000000000000",
+          "WK20": "1400004d4e505d4445527476837359001a000900990000050000000000000000",
+          "WK21": "1400004d5050504646467777777359001a000900990000050000000000000000",
+          "WK22": "1400004d19191b14151728292b7359001a000900990000050000000000000000",
+          "WK23": "1400004d3738422f303a54555f7359001a000900990000050000000000000000",
+          "WK24": "1400004d4e505d4445527476837359001a000900990000050000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "variation",
+            "label": "variation",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "gloss",
+            "label": "gloss",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "foliage",
+        "id": "wk16.broad-leaves",
+        "kind": "surface",
+        "name": "Broad leaves",
+        "recipe": "foliage",
+        "scale": 1.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "1401000d4d5c72303c526d7d904da64d290dff00000000e70000000000000000",
+          "WK02": "1401000d4d5c72303c526d7d904da64d290dff00000000e70000000000000000",
+          "WK03": "1401000d4d5c72303c526d7d904da64d290dff00000000e70000000000000000",
+          "WK04": "1401000d4d5c72303c526d7d904da64d290dff00000000e70000000000000000",
+          "WK05": "1401000d4d5c72303c526d7d904da64d290dff00000000e70000000000000000",
+          "WK06": "1401000d4d5c72303c526d7d904da64d290dff00000000e70000000000000000",
+          "WK07": "1401000d4d5c72303c526d7d904da64d290dff00000000e70000000000000000",
+          "WK08": "1401000d4d5c72303c526d7d904da64d290dff00000000e70000000000000000",
+          "WK09": "1401000d4040804040408080804da64d290dff00000000e70000000000000000",
+          "WK10": "1401000d4d5c72303c526d7d904da64d290dff00000000e70000000000000000",
+          "WK11": "1401000d6666663333666666994da64d290dff00000000e70000000000000000",
+          "WK12": "1401000d555b66373c47757c854da64d290dff00000000e70000000000000000",
+          "WK13": "1401000d4d5c72303c526d7d904da64d290dff00000000e70000000000000000",
+          "WK14": "1401000d546072363f517682914da64d290dff00000000e70000000000000000",
+          "WK15": "1401000d595b5f3a3c40797b7e4da64d290dff00000000e70000000000000000",
+          "WK16": "1401000d444d5b2b32406069754da64d290dff00000000e70000000000000000",
+          "WK17": "1401000d6666663333666666994da64d290dff00000000e70000000000000000",
+          "WK18": "1401000d4e5c70323c516f7c8e4da64d290dff00000000e70000000000000000",
+          "WK19": "1401000d4d5c72303c526d7d904da64d290dff00000000e70000000000000000",
+          "WK20": "1401000d4d5c72303c526d7d904da64d290dff00000000e70000000000000000",
+          "WK21": "1401000d5b5b5b3c3c3c7b7b7b4da64d290dff00000000e70000000000000000",
+          "WK22": "1401000d1b1d220f1115282b2e4da64d290dff00000000e70000000000000000",
+          "WK23": "1401000d364152212a3a4e5a684da64d290dff00000000e70000000000000000",
+          "WK24": "1401000d4d5c72303c526d7d904da64d290dff00000000e70000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "variation",
+            "label": "variation",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "gloss",
+            "label": "gloss",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 18,
+            "id": "blade_scale",
+            "label": "blade scale",
+            "max": 200.0,
+            "min": 2.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "foliage",
+        "id": "wk16.pine-needles",
+        "kind": "surface",
+        "name": "Pine needles",
+        "recipe": "foliage",
+        "scale": 1.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "140205005d677b9e9f89aabbbcb845572b4f213d0000008c0000000000000000",
+          "WK02": "140205005d677b9e9f89aabbbcb845572b4f213d0000008c0000000000000000",
+          "WK03": "140205005d677b9e9f89aabbbcb845572b4f213d0000008c0000000000000000",
+          "WK04": "140205005d677b9e9f89aabbbcb845572b4f213d0000008c0000000000000000",
+          "WK05": "140205005d677b9e9f89aabbbcb845572b4f213d0000008c0000000000000000",
+          "WK06": "140205005d677b9e9f89aabbbcb845572b4f213d0000008c0000000000000000",
+          "WK07": "140205005d677b9e9f89aabbbcb845572b4f213d0000008c0000000000000000",
+          "WK08": "140205005d677b9e9f89aabbbcb845572b4f213d0000008c0000000000000000",
+          "WK09": "14020500408080808080bfbfbfb845572b4f213d0000008c0000000000000000",
+          "WK10": "140205005d677b9e9f89aabbbcb845572b4f213d0000008c0000000000000000",
+          "WK11": "1402050066666699999999ccccb845572b4f213d0000008c0000000000000000",
+          "WK12": "140205006367709e9e95b1b9b9b845572b4f213d0000008c0000000000000000",
+          "WK13": "140205005d677b9e9f89aabbbcb845572b4f213d0000008c0000000000000000",
+          "WK14": "14020500646c7ba5a695b5c2c3b845572b4f213d0000008c0000000000000000",
+          "WK15": "1402050065676a9e9e9bb5b8b8b845572b4f213d0000008c0000000000000000",
+          "WK16": "1402050051576386877a949e9fb845572b4f213d0000008c0000000000000000",
+          "WK17": "1402050066666699999999ccccb845572b4f213d0000008c0000000000000000",
+          "WK18": "140205005e67799e9f8cabbabcb845572b4f213d0000008c0000000000000000",
+          "WK19": "140205005d677b9e9f89aabbbcb845572b4f213d0000008c0000000000000000",
+          "WK20": "140205005d677b9e9f89aabbbcb845572b4f213d0000008c0000000000000000",
+          "WK21": "140205006767679e9e9eb7b7b7b845572b4f213d0000008c0000000000000000",
+          "WK22": "14020500212226393936414444b845572b4f213d0000008c0000000000000000",
+          "WK23": "14020500424a587374637c8889b845572b4f213d0000008c0000000000000000",
+          "WK24": "140205005d677b9e9f89aabbbcb845572b4f213d0000008c0000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "variation",
+            "label": "variation",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "gloss",
+            "label": "gloss",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 18,
+            "id": "blade_scale",
+            "label": "blade scale",
+            "max": 200.0,
+            "min": 2.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "foliage",
+        "id": "wk16.grass-blades",
+        "kind": "surface",
+        "name": "Grass blades",
+        "recipe": "foliage",
+        "scale": 1.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "14070300576873375274b4baafab75d1401415007a0000220000000000000000",
+          "WK02": "14070300576873375274b4baafab75d1401415007a0000220000000000000000",
+          "WK03": "14070300576873375274b4baafab75d1401415007a0000220000000000000000",
+          "WK04": "14070300576873375274b4baafab75d1401415007a0000220000000000000000",
+          "WK05": "14070300576873375274b4baafab75d1401415007a0000220000000000000000",
+          "WK06": "14070300576873375274b4baafab75d1401415007a0000220000000000000000",
+          "WK07": "14070300576873375274b4baafab75d1401415007a0000220000000000000000",
+          "WK08": "14070300576873375274b4baafab75d1401415007a0000220000000000000000",
+          "WK09": "14070300408080404080bfbfbfab75d1401415007a0000220000000000000000",
+          "WK10": "14070300576873375274b4baafab75d1401415007a0000220000000000000000",
+          "WK11": "14070300666666336666cccc99ab75d1401415007a0000220000000000000000",
+          "WK12": "140703005f676c465162b6b9b4ab75d1401415007a0000220000000000000000",
+          "WK13": "14070300576873375274b4baafab75d1401415007a0000220000000000000000",
+          "WK14": "140703005f6c75415571bdc2b9ab75d1401415007a0000220000000000000000",
+          "WK15": "140703006366684d5057b7b8b7ab75d1401415007a0000220000000000000000",
+          "WK16": "140703004d575e35445a9a9e97ab75d1401415007a0000220000000000000000",
+          "WK17": "14070300666666336666cccc99ab75d1401415007a0000220000000000000000",
+          "WK18": "140703005968723a5171b4bab0ab75d1401415007a0000220000000000000000",
+          "WK19": "14070300576873375274b4baafab75d1401415007a0000220000000000000000",
+          "WK20": "14070300576873375274b4baafab75d1401415007a0000220000000000000000",
+          "WK21": "14070300656565505050b8b8b8ab75d1401415007a0000220000000000000000",
+          "WK22": "140703001f2224151920434442ab75d1401415007a0000220000000000000000",
+          "WK23": "140703003e4a53263a5383887fab75d1401415007a0000220000000000000000",
+          "WK24": "14070300576873375274b4baafab75d1401415007a0000220000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "variation",
+            "label": "variation",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "gloss",
+            "label": "gloss",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 18,
+            "id": "blade_scale",
+            "label": "blade scale",
+            "max": 200.0,
+            "min": 2.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "foliage",
+        "id": "wk16.fern-fronds",
+        "kind": "surface",
+        "name": "Fern fronds",
+        "recipe": "foliage",
+        "scale": 1.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "0a002700b6b0b08a91a3e6d8c44938ab3bd600000000c7360000000000000000",
+          "WK02": "0a002700b6b0b08a91a3e6d8c44938ab3bd600000000c7360000000000000000",
+          "WK03": "0a002700b6b0b08a91a3e6d8c44938ab3bd600000000c7360000000000000000",
+          "WK04": "0a002700b6b0b08a91a3e6d8c44938ab3bd600000000c7360000000000000000",
+          "WK05": "0a002700b6b0b08a91a3e6d8c44938ab3bd600000000c7360000000000000000",
+          "WK06": "0a002700b6b0b08a91a3e6d8c44938ab3bd600000000c7360000000000000000",
+          "WK07": "0a002700b6b0b08a91a3e6d8c44938ab3bd600000000c7360000000000000000",
+          "WK08": "0a002700b6b0b08a91a3e6d8c44938ab3bd600000000c7360000000000000000",
+          "WK09": "0a002700bfbfbf8080bfffbfbf4938ab3bd600000000c7360000000000000000",
+          "WK10": "0a002700b6b0b08a91a3e6d8c44938ab3bd600000000c7360000000000000000",
+          "WK11": "0a002700cc9999999999ffcccc4938ab3bd600000000c7360000000000000000",
+          "WK12": "0a002700b4b1b18e9199dfd9d04938ab3bd600000000c7360000000000000000",
+          "WK13": "0a002700b6b0b08a91a3e6d8c44938ab3bd600000000c7360000000000000000",
+          "WK14": "0a002700bdb8b89297a6ece2d34938ab3bd600000000c7360000000000000000",
+          "WK15": "0a002700b2b1b1909194dcdad74938ab3bd600000000c7360000000000000000",
+          "WK16": "0a0027009a9696777b86c1b9ad4938ab3bd600000000c7360000000000000000",
+          "WK17": "0a002700cc9999999999ffcccc4938ab3bd600000000c7360000000000000000",
+          "WK18": "0a002700b6b0b08b91a1e4d9c64938ab3bd600000000c7360000000000000000",
+          "WK19": "0a002700b6b0b08a91a3e6d8c44938ab3bd600000000c7360000000000000000",
+          "WK20": "0a002700b6b0b08a91a3e6d8c44938ab3bd600000000c7360000000000000000",
+          "WK21": "0a002700b1b1b1919191dadada4938ab3bd600000000c7360000000000000000",
+          "WK22": "0a00270042414133343754524e4938ab3bd600000000c7360000000000000000",
+          "WK23": "0a002700858080646976a89f8f4938ab3bd600000000c7360000000000000000",
+          "WK24": "0a002700b6b0b08a91a3e6d8c44938ab3bd600000000c7360000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "weave_scale",
+            "label": "weave scale",
+            "max": 400.0,
+            "min": 1.0
+          },
+          {
+            "byte": 17,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "sheen",
+            "label": "sheen",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "fuzz",
+            "label": "fuzz",
+            "max": 1.0,
+            "min": 0.0
+          }
+        ],
+        "family": "fabric",
+        "id": "wk16.linen",
+        "kind": "surface",
+        "name": "Linen",
+        "recipe": "cloth",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "0a022700737d944b576fa7b3c32452bdd1e80000000069370000000000000000",
+          "WK02": "0a022700737d944b576fa7b3c32452bdd1e80000000069370000000000000000",
+          "WK03": "0a022700737d944b576fa7b3c32452bdd1e80000000069370000000000000000",
+          "WK04": "0a022700737d944b576fa7b3c32452bdd1e80000000069370000000000000000",
+          "WK05": "0a022700737d944b576fa7b3c32452bdd1e80000000069370000000000000000",
+          "WK06": "0a022700737d944b576fa7b3c32452bdd1e80000000069370000000000000000",
+          "WK07": "0a022700737d944b576fa7b3c32452bdd1e80000000069370000000000000000",
+          "WK08": "0a022700737d944b576fa7b3c32452bdd1e80000000069370000000000000000",
+          "WK09": "0a022700808080404080bfbfbf2452bdd1e80000000069370000000000000000",
+          "WK10": "0a022700737d944b576fa7b3c32452bdd1e80000000069370000000000000000",
+          "WK11": "0a02270066669933666699cccc2452bdd1e80000000069370000000000000000",
+          "WK12": "0a022700797d88525762adb2ba2452bdd1e80000000069370000000000000000",
+          "WK13": "0a022700737d944b576fa7b3c32452bdd1e80000000069370000000000000000",
+          "WK14": "0a0227007b8395525b6eb1bac72452bdd1e80000000069370000000000000000",
+          "WK15": "0a0227007c7d8155575bb0b2b52452bdd1e80000000069370000000000000000",
+          "WK16": "0a022700646a784249589198a22452bdd1e80000000069370000000000000000",
+          "WK17": "0a02270066669933666699cccc2452bdd1e80000000069370000000000000000",
+          "WK18": "0a022700747d924c576da8b3c22452bdd1e80000000069370000000000000000",
+          "WK19": "0a022700737d944b576fa7b3c32452bdd1e80000000069370000000000000000",
+          "WK20": "0a022700737d944b576fa7b3c32452bdd1e80000000069370000000000000000",
+          "WK21": "0a0227007d7d7d575757b2b2b22452bdd1e80000000069370000000000000000",
+          "WK22": "0a0227002a2c2f1a1c204041442452bdd1e80000000069370000000000000000",
+          "WK23": "0a022700535a6b353e507a838f2452bdd1e80000000069370000000000000000",
+          "WK24": "0a022700737d944b576fa7b3c32452bdd1e80000000069370000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "weave_scale",
+            "label": "weave scale",
+            "max": 400.0,
+            "min": 1.0
+          },
+          {
+            "byte": 17,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "sheen",
+            "label": "sheen",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "fuzz",
+            "label": "fuzz",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "fabric",
+        "id": "wk16.wool",
+        "kind": "surface",
+        "name": "Wool",
+        "recipe": "cloth",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "0a0527009a737d6c5565bea1952b298c45e0000000005c2a0000000000000000",
+          "WK02": "0a0527009a737d6c5565bea1952b298c45e0000000005c2a0000000000000000",
+          "WK03": "0a0527009a737d6c5565bea1952b298c45e0000000005c2a0000000000000000",
+          "WK04": "0a0527009a737d6c5565bea1952b298c45e0000000005c2a0000000000000000",
+          "WK05": "0a0527009a737d6c5565bea1952b298c45e0000000005c2a0000000000000000",
+          "WK06": "0a0527009a737d6c5565bea1952b298c45e0000000005c2a0000000000000000",
+          "WK07": "0a0527009a737d6c5565bea1952b298c45e0000000005c2a0000000000000000",
+          "WK08": "0a0527009a737d6c5565bea1952b298c45e0000000005c2a0000000000000000",
+          "WK09": "0a052700808080804080bfbf802b298c45e0000000005c2a0000000000000000",
+          "WK10": "0a0527009a737d6c5565bea1952b298c45e0000000005c2a0000000000000000",
+          "WK11": "0a052700996666666666cc99992b298c45e0000000005c2a0000000000000000",
+          "WK12": "0a0527008b797d635960b2a49f2b298c45e0000000005c2a0000000000000000",
+          "WK13": "0a0527009a737d6c5565bea1952b298c45e0000000005c2a0000000000000000",
+          "WK14": "0a0527009a7b836d5b68c0a9a02b298c45e0000000005c2a0000000000000000",
+          "WK15": "0a052700827c7d5e5b5daaa6a42b298c45e0000000005c2a0000000000000000",
+          "WK16": "0a0527007c646a5749539c8a832b298c45e0000000005c2a0000000000000000",
+          "WK17": "0a052700996666666666cc99992b298c45e0000000005c2a0000000000000000",
+          "WK18": "0a05270097747d6a5664bca1962b298c45e0000000005c2a0000000000000000",
+          "WK19": "0a0527009a737d6c5565bea1952b298c45e0000000005c2a0000000000000000",
+          "WK20": "0a0527009a737d6c5565bea1952b298c45e0000000005c2a0000000000000000",
+          "WK21": "0a0527007d7d7d5c5c5ca7a7a72b298c45e0000000005c2a0000000000000000",
+          "WK22": "0a052700312a2c201d1f413c3a2b298c45e0000000005c2a0000000000000000",
+          "WK23": "0a05270070535a4d3c488b756c2b298c45e0000000005c2a0000000000000000",
+          "WK24": "0a0527009a737d6c5565bea1952b298c45e0000000005c2a0000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "weave_scale",
+            "label": "weave scale",
+            "max": 400.0,
+            "min": 1.0
+          },
+          {
+            "byte": 17,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "sheen",
+            "label": "sheen",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "fuzz",
+            "label": "fuzz",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "fabric",
+        "id": "wk16.canvas",
+        "kind": "surface",
+        "name": "Canvas",
+        "recipe": "cloth",
+        "scale": 2.0
+      },
+      {
+        "blend": false,
+        "blocks": {
+          "WK01": "0a030700624a723a355ca988aa7cde3dc7c4000000000ac40000000000000000",
+          "WK02": "0a030700624a723a355ca988aa7cde3dc7c4000000000ac40000000000000000",
+          "WK03": "0a030700624a723a355ca988aa7cde3dc7c4000000000ac40000000000000000",
+          "WK04": "0a030700624a723a355ca988aa7cde3dc7c4000000000ac40000000000000000",
+          "WK05": "0a030700624a723a355ca988aa7cde3dc7c4000000000ac40000000000000000",
+          "WK06": "0a030700624a723a355ca988aa7cde3dc7c4000000000ac40000000000000000",
+          "WK07": "0a030700624a723a355ca988aa7cde3dc7c4000000000ac40000000000000000",
+          "WK08": "0a030700624a723a355ca988aa7cde3dc7c4000000000ac40000000000000000",
+          "WK09": "0a030700804080404040bf80bf7cde3dc7c4000000000ac40000000000000000",
+          "WK10": "0a030700624a723a355ca988aa7cde3dc7c4000000000ac40000000000000000",
+          "WK11": "0a0307006633663333669999997cde3dc7c4000000000ac40000000000000000",
+          "WK12": "0a0307005a4f623a384b9d8e9e7cde3dc7c4000000000ac40000000000000000",
+          "WK13": "0a030700624a723a355ca988aa7cde3dc7c4000000000ac40000000000000000",
+          "WK14": "0a0307006350703d3959ab91ac7cde3dc7c4000000000ac40000000000000000",
+          "WK15": "0a0307005552583a39409691967cde3dc7c4000000000ac40000000000000000",
+          "WK16": "0a0307004f4059302d468a768b7cde3dc7c4000000000ac40000000000000000",
+          "WK17": "0a0307006633663333669999997cde3dc7c4000000000ac40000000000000000",
+          "WK18": "0a030700614b6f3a3559a789a87cde3dc7c4000000000ac40000000000000000",
+          "WK19": "0a030700624a723a355ca988aa7cde3dc7c4000000000ac40000000000000000",
+          "WK20": "0a030700624a723a355ca988aa7cde3dc7c4000000000ac40000000000000000",
+          "WK21": "0a0307005353533a3a3a9292927cde3dc7c4000000000ac40000000000000000",
+          "WK22": "0a0307001d1920100f163833387cde3dc7c4000000000ac40000000000000000",
+          "WK23": "0a0307004634522824417b627c7cde3dc7c4000000000ac40000000000000000",
+          "WK24": "0a030700624a723a355ca988aa7cde3dc7c4000000000ac40000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "weave_scale",
+            "label": "weave scale",
+            "max": 400.0,
+            "min": 1.0
+          },
+          {
+            "byte": 17,
+            "id": "rough",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "sheen",
+            "label": "sheen",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "fuzz",
+            "label": "fuzz",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "fabric",
+        "id": "wk16.velvet",
+        "kind": "surface",
+        "name": "Velvet",
+        "recipe": "cloth",
+        "scale": 2.0
+      },
+      {
+        "blend": true,
+        "blocks": {
+          "WK01": "18000000dcf7ff505c740000001f052e698000000000000a0000000000000000",
+          "WK02": "18000000dcf7ff505c740000001f052e698000000000000a0000000000000000",
+          "WK03": "18000000dcf7ff505c740000001f052e698000000000000a0000000000000000",
+          "WK04": "18000000dcf7ff505c740000001f052e698000000000000a0000000000000000",
+          "WK05": "18000000dcf7ff505c740000001f052e698000000000000a0000000000000000",
+          "WK06": "18000000dcf7ff505c740000001f052e698000000000000a0000000000000000",
+          "WK07": "18000000dcf7ff505c740000001f052e698000000000000a0000000000000000",
+          "WK08": "18000000dcf7ff505c740000001f052e698000000000000a0000000000000000",
+          "WK09": "18000000bfffff4040800000001f052e698000000000000a0000000000000000",
+          "WK10": "18000000dcf7ff505c740000001f052e698000000000000a0000000000000000",
+          "WK11": "18000000ccffff6666660000001f052e698000000000000a0000000000000000",
+          "WK12": "18000000e9f5f8565c670000001f052e698000000000000a0000000000000000",
+          "WK13": "18000000dcf7ff505c740000001f052e698000000000000a0000000000000000",
+          "WK14": "18000000ecffff5760730000001f052e698000000000000a0000000000000000",
+          "WK15": "18000000eff3f45a5b5f0000001f052e698000000000000a0000000000000000",
+          "WK16": "18000000c2d2db464d5c0000001f052e698000000000000a0000000000000000",
+          "WK17": "18000000ccffff6666660000001f052e698000000000000a0000000000000000",
+          "WK18": "18000000dff7fe515c710000001f052e698000000000000a0000000000000000",
+          "WK19": "18000000dcf7ff505c740000001f052e698000000000000a0000000000000000",
+          "WK20": "18000000dcf7ff505c740000001f052e698000000000000a0000000000000000",
+          "WK21": "18000000f2f2f25b5b5b0000001f052e698000000000000a0000000000000000",
+          "WK22": "18000000585d5e1c1e220000001f052e698000000000000a0000000000000000",
+          "WK23": "18000000a1b6bc3841530000001f052e698000000000000a0000000000000000",
+          "WK24": "18000000dcf7ff505c740000001f052e698000000000000a0000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "thickness",
+            "label": "thickness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "frost",
+            "label": "frost",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 15,
+            "id": "waviness",
+            "label": "waviness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "pane_scale",
+            "label": "pane scale",
+            "max": 40.0,
+            "min": 1.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "glass",
+        "id": "wk16.clear-glass",
+        "kind": "surface",
+        "name": "Clear glass",
+        "recipe": "glass",
+        "scale": 2.0
+      },
+      {
+        "blend": true,
+        "blocks": {
+          "WK01": "18000000d6efff5c627a00000040db57b1800000000000240000000000000000",
+          "WK02": "18000000d6efff5c627a00000040db57b1800000000000240000000000000000",
+          "WK03": "18000000d6efff5c627a00000040db57b1800000000000240000000000000000",
+          "WK04": "18000000d6efff5c627a00000040db57b1800000000000240000000000000000",
+          "WK05": "18000000d6efff5c627a00000040db57b1800000000000240000000000000000",
+          "WK06": "18000000d6efff5c627a00000040db57b1800000000000240000000000000000",
+          "WK07": "18000000d6efff5c627a00000040db57b1800000000000240000000000000000",
+          "WK08": "18000000d6efff5c627a00000040db57b1800000000000240000000000000000",
+          "WK09": "18000000bfffff40808000000040db57b1800000000000240000000000000000",
+          "WK10": "18000000d6efff5c627a00000040db57b1800000000000240000000000000000",
+          "WK11": "18000000ccffff66666600000040db57b1800000000000240000000000000000",
+          "WK12": "18000000e2edf460636e00000040db57b1800000000000240000000000000000",
+          "WK13": "18000000d6efff5c627a00000040db57b1800000000000240000000000000000",
+          "WK14": "18000000e5f8ff62677a00000040db57b1800000000000240000000000000000",
+          "WK15": "18000000e8ecee62636700000040db57b1800000000000240000000000000000",
+          "WK16": "18000000bccbd74f536200000040db57b1800000000000240000000000000000",
+          "WK17": "18000000ccffff66666600000040db57b1800000000000240000000000000000",
+          "WK18": "18000000d8eefd5c627800000040db57b1800000000000240000000000000000",
+          "WK19": "18000000d6efff5c627a00000040db57b1800000000000240000000000000000",
+          "WK20": "18000000d6efff5c627a00000040db57b1800000000000240000000000000000",
+          "WK21": "18000000ebebeb63636300000040db57b1800000000000240000000000000000",
+          "WK22": "18000000565a5c20212500000040db57b1800000000000240000000000000000",
+          "WK23": "180000009cafbc41465800000040db57b1800000000000240000000000000000",
+          "WK24": "18000000d6efff5c627a00000040db57b1800000000000240000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "thickness",
+            "label": "thickness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "frost",
+            "label": "frost",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 15,
+            "id": "waviness",
+            "label": "waviness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "pane_scale",
+            "label": "pane scale",
+            "max": 40.0,
+            "min": 1.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "glass",
+        "id": "wk16.frosted-glass",
+        "kind": "surface",
+        "name": "Frosted glass",
+        "recipe": "glass",
+        "scale": 2.0
+      },
+      {
+        "blend": true,
+        "blocks": {
+          "WK01": "180301003f94ca314a7e00000096245c76ab3b00000000360000000000000000",
+          "WK02": "180301003f94ca314a7e00000096245c76ab3b00000000360000000000000000",
+          "WK03": "180301003f94ca314a7e00000096245c76ab3b00000000360000000000000000",
+          "WK04": "180301003f94ca314a7e00000096245c76ab3b00000000360000000000000000",
+          "WK05": "180301003f94ca314a7e00000096245c76ab3b00000000360000000000000000",
+          "WK06": "180301003f94ca314a7e00000096245c76ab3b00000000360000000000000000",
+          "WK07": "180301003f94ca314a7e00000096245c76ab3b00000000360000000000000000",
+          "WK08": "180301003f94ca314a7e00000096245c76ab3b00000000360000000000000000",
+          "WK09": "180301004080bf40408000000096245c76ab3b00000000360000000000000000",
+          "WK10": "180301003f94ca314a7e00000096245c76ab3b00000000360000000000000000",
+          "WK11": "180301003399cc33336600000096245c76ab3b00000000360000000000000000",
+          "WK12": "180301007290ac414a6600000096245c76ab3b00000000360000000000000000",
+          "WK13": "180301003f94ca314a7e00000096245c76ab3b00000000360000000000000000",
+          "WK14": "180301005f99c63b4e7900000096245c76ab3b00000000360000000000000000",
+          "WK15": "18030100858e98484b5500000096245c76ab3b00000000360000000000000000",
+          "WK16": "18030100507c9f303e6000000096245c76ab3b00000000360000000000000000",
+          "WK17": "180301003399cc33336600000096245c76ab3b00000000360000000000000000",
+          "WK18": "180301004c94c5344a7a00000096245c76ab3b00000000360000000000000000",
+          "WK19": "180301003f94ca314a7e00000096245c76ab3b00000000360000000000000000",
+          "WK20": "180301003f94ca314a7e00000096245c76ab3b00000000360000000000000000",
+          "WK21": "180301008d8d8d4b4b4b00000096245c76ab3b00000000360000000000000000",
+          "WK22": "1803010028333e13172100000096245c76ab3b00000000360000000000000000",
+          "WK23": "180301002c6c9421345b00000096245c76ab3b00000000360000000000000000",
+          "WK24": "180301003f94ca314a7e00000096245c76ab3b00000000360000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "thickness",
+            "label": "thickness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "frost",
+            "label": "frost",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 15,
+            "id": "waviness",
+            "label": "waviness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "pane_scale",
+            "label": "pane scale",
+            "max": 40.0,
+            "min": 1.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "glass",
+        "id": "wk16.coloured-glass",
+        "kind": "surface",
+        "name": "Coloured glass",
+        "recipe": "glass",
+        "scale": 2.0
+      },
+      {
+        "blend": true,
+        "blocks": {
+          "WK01": "180401008a86d43034470000008c264027b80000000000710000000000000000",
+          "WK02": "180401008a86d43034470000008c264027b80000000000710000000000000000",
+          "WK03": "180401008a86d43034470000008c264027b80000000000710000000000000000",
+          "WK04": "180401008a86d43034470000008c264027b80000000000710000000000000000",
+          "WK05": "180401008a86d43034470000008c264027b80000000000710000000000000000",
+          "WK06": "180401008a86d43034470000008c264027b80000000000710000000000000000",
+          "WK07": "180401008a86d43034470000008c264027b80000000000710000000000000000",
+          "WK08": "180401008a86d43034470000008c264027b80000000000710000000000000000",
+          "WK09": "180401008080bf4040400000008c264027b80000000000710000000000000000",
+          "WK10": "180401008a86d43034470000008c264027b80000000000710000000000000000",
+          "WK11": "180401009999cc3333330000008c264027b80000000000710000000000000000",
+          "WK12": "180401008c8bb233343e0000008c264027b80000000000710000000000000000",
+          "WK13": "180401008a86d43034470000008c264027b80000000000710000000000000000",
+          "WK14": "18040100918fcf3437460000008c264027b80000000000710000000000000000",
+          "WK15": "180401008e8d9c3435380000008c264027b80000000000710000000000000000",
+          "WK16": "180401007674a6292b370000008c264027b80000000000710000000000000000",
+          "WK17": "180401009999cc3333330000008c264027b80000000000710000000000000000",
+          "WK18": "180401008a87cf3134450000008c264027b80000000000710000000000000000",
+          "WK19": "180401008a86d43034470000008c264027b80000000000710000000000000000",
+          "WK20": "180401008a86d43034470000008c264027b80000000000710000000000000000",
+          "WK21": "180401008f8f8f3535350000008c264027b80000000000710000000000000000",
+          "WK22": "180401003231400d0d110000008c264027b80000000000710000000000000000",
+          "WK23": "1804010064619c2123320000008c264027b80000000000710000000000000000",
+          "WK24": "180401008a86d43034470000008c264027b80000000000710000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "thickness",
+            "label": "thickness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "frost",
+            "label": "frost",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 15,
+            "id": "waviness",
+            "label": "waviness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "pane_scale",
+            "label": "pane scale",
+            "max": 40.0,
+            "min": 1.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "glass",
+        "id": "wk16.leaded-stained-glass",
+        "kind": "surface",
+        "name": "Leaded stained glass",
+        "recipe": "glass",
+        "scale": 2.0
+      },
+      {
+        "blend": true,
+        "blocks": {
+          "WK01": "18070000deffff00000000000000000000000000000000000000000000000000",
+          "WK02": "18070000deffff00000000000000000000000000000000000000000000000000",
+          "WK03": "18070000deffff00000000000000000000000000000000000000000000000000",
+          "WK04": "18070000deffff00000000000000000000000000000000000000000000000000",
+          "WK05": "18070000deffff00000000000000000000000000000000000000000000000000",
+          "WK06": "18070000deffff00000000000000000000000000000000000000000000000000",
+          "WK07": "18070000deffff00000000000000000000000000000000000000000000000000",
+          "WK08": "18070000deffff00000000000000000000000000000000000000000000000000",
+          "WK09": "18070000bfffff00000000000000000000000000000000000000000000000000",
+          "WK10": "18070000deffff00000000000000000000000000000000000000000000000000",
+          "WK11": "18070000ccffff00000000000000000000000000000000000000000000000000",
+          "WK12": "18070000edfbfb00000000000000000000000000000000000000000000000000",
+          "WK13": "18070000deffff00000000000000000000000000000000000000000000000000",
+          "WK14": "18070000efffff00000000000000000000000000000000000000000000000000",
+          "WK15": "18070000f5f9f900000000000000000000000000000000000000000000000000",
+          "WK16": "18070000c6dce900000000000000000000000000000000000000000000000000",
+          "WK17": "18070000ccffff00000000000000000000000000000000000000000000000000",
+          "WK18": "18070000e1fefe00000000000000000000000000000000000000000000000000",
+          "WK19": "18070000deffff00000000000000000000000000000000000000000000000000",
+          "WK20": "18070000deffff00000000000000000000000000000000000000000000000000",
+          "WK21": "18070000f8f8f800000000000000000000000000000000000000000000000000",
+          "WK22": "180700005a606000000000000000000000000000000000000000000000000000",
+          "WK23": "18070000a3bcbc00000000000000000000000000000000000000000000000000",
+          "WK24": "18070000deffff00000000000000000000000000000000000000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "thickness",
+            "label": "Turbidity",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "frost",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 15,
+            "id": "waviness",
+            "label": "Ripple relief",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "pane_scale",
+            "label": "Ripple frequency",
+            "max": 40.0,
+            "min": 1.0
+          },
+          {
+            "byte": 17,
+            "id": "backlight",
+            "label": "Foam",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "water",
+        "id": "wk16.clear-freshwater",
+        "kind": "surface",
+        "name": "Clear freshwater",
+        "recipe": "glass",
+        "scale": 1.0
+      },
+      {
+        "blend": true,
+        "blocks": {
+          "WK01": "1808000091827accb5a0000000c9735e48330000000000e90000000000000000",
+          "WK02": "1808000091827accb5a0000000c9735e48330000000000e90000000000000000",
+          "WK03": "1808000091827accb5a0000000c9735e48330000000000e90000000000000000",
+          "WK04": "1808000091827accb5a0000000c9735e48330000000000e90000000000000000",
+          "WK05": "1808000091827accb5a0000000c9735e48330000000000e90000000000000000",
+          "WK06": "1808000091827accb5a0000000c9735e48330000000000e90000000000000000",
+          "WK07": "1808000091827accb5a0000000c9735e48330000000000e90000000000000000",
+          "WK08": "1808000091827accb5a0000000c9735e48330000000000e90000000000000000",
+          "WK09": "18080000808080bfbfbf000000c9735e48330000000000e90000000000000000",
+          "WK10": "1808000091827accb5a0000000c9735e48330000000000e90000000000000000",
+          "WK11": "18080000999966cccc99000000c9735e48330000000000e90000000000000000",
+          "WK12": "180800008b8480c2b7ae000000c9735e48330000000000e90000000000000000",
+          "WK13": "1808000091827accb5a0000000c9735e48330000000000e90000000000000000",
+          "WK14": "18080000948982d0beae000000c9735e48330000000000e90000000000000000",
+          "WK15": "18080000878583bcb8b5000000c9735e48330000000000e90000000000000000",
+          "WK16": "18080000786f6aa99b8f000000c9735e48330000000000e90000000000000000",
+          "WK17": "18080000999966cccc99000000c9735e48330000000000e90000000000000000",
+          "WK18": "1808000090827bcab5a3000000c9735e48330000000000e90000000000000000",
+          "WK19": "1808000091827accb5a0000000c9735e48330000000000e90000000000000000",
+          "WK20": "1808000091827accb5a0000000c9735e48330000000000e90000000000000000",
+          "WK21": "18080000858585b9b9b9000000c9735e48330000000000e90000000000000000",
+          "WK22": "18080000312e2d474440000000c9735e48330000000000e90000000000000000",
+          "WK23": "18080000695e58958475000000c9735e48330000000000e90000000000000000",
+          "WK24": "1808000091827accb5a0000000c9735e48330000000000e90000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "thickness",
+            "label": "Turbidity",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "frost",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 15,
+            "id": "waviness",
+            "label": "Ripple relief",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "pane_scale",
+            "label": "Ripple frequency",
+            "max": 40.0,
+            "min": 1.0
+          },
+          {
+            "byte": 17,
+            "id": "backlight",
+            "label": "Foam",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "water",
+        "id": "wk16.muddy-water",
+        "kind": "surface",
+        "name": "Muddy water",
+        "recipe": "glass",
+        "scale": 1.0
+      },
+      {
+        "blend": true,
+        "blocks": {
+          "WK01": "1809000055556f94778d000000ab4745270d00000000006d0000000000000000",
+          "WK02": "1809000055556f94778d000000ab4745270d00000000006d0000000000000000",
+          "WK03": "1809000055556f94778d000000ab4745270d00000000006d0000000000000000",
+          "WK04": "1809000055556f94778d000000ab4745270d00000000006d0000000000000000",
+          "WK05": "1809000055556f94778d000000ab4745270d00000000006d0000000000000000",
+          "WK06": "1809000055556f94778d000000ab4745270d00000000006d0000000000000000",
+          "WK07": "1809000055556f94778d000000ab4745270d00000000006d0000000000000000",
+          "WK08": "1809000055556f94778d000000ab4745270d00000000006d0000000000000000",
+          "WK09": "18090000404080808080000000ab4745270d00000000006d0000000000000000",
+          "WK10": "1809000055556f94778d000000ab4745270d00000000006d0000000000000000",
+          "WK11": "18090000666666996699000000ab4745270d00000000006d0000000000000000",
+          "WK12": "180900005656638a7c86000000ab4745270d00000000006d0000000000000000",
+          "WK13": "1809000055556f94778d000000ab4745270d00000000006d0000000000000000",
+          "WK14": "180900005a5a6e967f90000000ab4745270d00000000006d0000000000000000",
+          "WK15": "1809000057575b837e82000000ab4745270d00000000006d0000000000000000",
+          "WK16": "18090000484858796774000000ab4745270d00000000006d0000000000000000",
+          "WK17": "18090000666666996699000000ab4745270d00000000006d0000000000000000",
+          "WK18": "1809000055556d93788b000000ab4745270d00000000006d0000000000000000",
+          "WK19": "1809000055556f94778d000000ab4745270d00000000006d0000000000000000",
+          "WK20": "1809000055556f94778d000000ab4745270d00000000006d0000000000000000",
+          "WK21": "18090000575757808080000000ab4745270d00000000006d0000000000000000",
+          "WK22": "180900001b1b20302b2f000000ab4745270d00000000006d0000000000000000",
+          "WK23": "180900003c3c4f6c5666000000ab4745270d00000000006d0000000000000000",
+          "WK24": "1809000055556f94778d000000ab4745270d00000000006d0000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "thickness",
+            "label": "Turbidity",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "frost",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 15,
+            "id": "waviness",
+            "label": "Ripple relief",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "pane_scale",
+            "label": "Ripple frequency",
+            "max": 40.0,
+            "min": 1.0
+          },
+          {
+            "byte": 17,
+            "id": "backlight",
+            "label": "Foam",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "water",
+        "id": "wk16.dark-peat-water",
+        "kind": "surface",
+        "name": "Dark peat water",
+        "recipe": "glass",
+        "scale": 1.0
+      },
+      {
+        "blend": true,
+        "blocks": {
+          "WK01": "180a0000457cabccf3ff0000005e4d9e4eab0000000000380000000000000000",
+          "WK02": "180a0000457cabccf3ff0000005e4d9e4eab0000000000380000000000000000",
+          "WK03": "180a0000457cabccf3ff0000005e4d9e4eab0000000000380000000000000000",
+          "WK04": "180a0000457cabccf3ff0000005e4d9e4eab0000000000380000000000000000",
+          "WK05": "180a0000457cabccf3ff0000005e4d9e4eab0000000000380000000000000000",
+          "WK06": "180a0000457cabccf3ff0000005e4d9e4eab0000000000380000000000000000",
+          "WK07": "180a0000457cabccf3ff0000005e4d9e4eab0000000000380000000000000000",
+          "WK08": "180a0000457cabccf3ff0000005e4d9e4eab0000000000380000000000000000",
+          "WK09": "180a00004080bfbfffff0000005e4d9e4eab0000000000380000000000000000",
+          "WK10": "180a0000457cabccf3ff0000005e4d9e4eab0000000000380000000000000000",
+          "WK11": "180a0000336699ccffff0000005e4d9e4eab0000000000380000000000000000",
+          "WK12": "180a0000657a92dff0f50000005e4d9e4eab0000000000380000000000000000",
+          "WK13": "180a0000457cabccf3ff0000005e4d9e4eab0000000000380000000000000000",
+          "WK14": "180a00005981a7defcff0000005e4d9e4eab0000000000380000000000000000",
+          "WK15": "180a0000727881e8eeef0000005e4d9e4eab0000000000380000000000000000",
+          "WK16": "180a00004a6886b7ced60000005e4d9e4eab0000000000380000000000000000",
+          "WK17": "180a0000336699ccffff0000005e4d9e4eab0000000000380000000000000000",
+          "WK18": "180a00004c7ca7d0f3fd0000005e4d9e4eab0000000000380000000000000000",
+          "WK19": "180a0000457cabccf3ff0000005e4d9e4eab0000000000380000000000000000",
+          "WK20": "180a0000457cabccf3ff0000005e4d9e4eab0000000000380000000000000000",
+          "WK21": "180a0000787878ededed0000005e4d9e4eab0000000000380000000000000000",
+          "WK22": "180a0000222a33545b5d0000005e4d9e4eab0000000000380000000000000000",
+          "WK23": "180a0000305a7c95b3bc0000005e4d9e4eab0000000000380000000000000000",
+          "WK24": "180a0000457cabccf3ff0000005e4d9e4eab0000000000380000000000000000"
+        },
+        "controls": [
+          {
+            "byte": 13,
+            "id": "thickness",
+            "label": "Turbidity",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 14,
+            "id": "frost",
+            "label": "Roughness",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 15,
+            "id": "waviness",
+            "label": "Ripple relief",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 16,
+            "id": "pane_scale",
+            "label": "Ripple frequency",
+            "max": 40.0,
+            "min": 1.0
+          },
+          {
+            "byte": 17,
+            "id": "backlight",
+            "label": "Foam",
+            "max": 1.0,
+            "min": 0.0
+          },
+          {
+            "byte": 23,
+            "id": "seed",
+            "label": "Pattern seed",
+            "max": 255.0,
+            "min": 0.0
+          }
+        ],
+        "family": "water",
+        "id": "wk16.seawater",
+        "kind": "surface",
+        "name": "Seawater",
+        "recipe": "glass",
+        "scale": 1.0
+      }
+    ],
+    "source": "catalog/materials/wk16.json"
+  },
+  "styles": [
+    {
+      "grade": {
+        "desaturate": 0.0,
+        "posterize": 0,
+        "value": 1.0
+      },
+      "id": "WK01",
+      "name": "Bright Toon",
+      "render": {
+        "bands": 3,
+        "fidelity": "true",
+        "highlight": 0.95,
+        "label": "Toon light bands with a hard highlight",
+        "shadow": 0.5,
+        "shadow_hue": [
+          0.9,
+          0.9,
+          1.1
+        ]
+      },
+      "short": "Toon",
+      "tab_id": "toon"
+    },
+    {
+      "grade": {
+        "desaturate": 0.0,
+        "posterize": 0,
+        "value": 1.0
+      },
+      "id": "WK02",
+      "name": "Soft Cosy",
+      "render": {
+        "bands": 4,
+        "fidelity": "true",
+        "label": "Soft four-step toon light with warm shadows",
+        "shadow": 0.6,
+        "shadow_hue": [
+          1.15,
+          0.95,
+          0.85
+        ]
+      },
+      "short": "Cosy",
+      "tab_id": "cosy"
+    },
+    {
+      "grade": {
+        "desaturate": 0.0,
+        "posterize": 0,
+        "value": 1.0
+      },
+      "id": "WK03",
+      "name": "Cel-Shaded Adventure",
+      "render": {
+        "bands": 2,
+        "fidelity": "true",
+        "label": "Two-tone cel light, blue shadows and ink outlines",
+        "outline": 0.035,
+        "shadow": 0.5,
+        "shadow_hue": [
+          0.75,
+          0.85,
+          1.3
+        ],
+        "side_light": 75
+      },
+      "short": "Cel",
+      "tab_id": "cel"
+    },
+    {
+      "grade": {
+        "desaturate": 0.0,
+        "posterize": 0,
+        "value": 1.0
+      },
+      "id": "WK04",
+      "name": "Anime",
+      "render": {
+        "bands": 2,
+        "fidelity": "true",
+        "highlight": 0.8,
+        "label": "Two-tone anime light, cool shadows, a hard shine and thin lines",
+        "outline": 0.02,
+        "shadow": 0.62,
+        "shadow_hue": [
+          0.85,
+          0.85,
+          1.2
+        ]
+      },
+      "short": "Anime",
+      "tab_id": "anime"
+    },
+    {
+      "grade": {
+        "desaturate": 0.0,
+        "posterize": 0,
+        "value": 1.0
+      },
+      "id": "WK05",
+      "name": "Painterly 3D",
+      "render": {
+        "fidelity": "true",
+        "label": "The engine's own film look, built into this viewer"
+      },
+      "short": "Painterly",
+      "tab_id": "painterly"
+    },
+    {
+      "grade": {
+        "desaturate": 0.0,
+        "posterize": 0,
+        "value": 1.0
+      },
+      "id": "WK06",
+      "name": "Minimal Low-Poly",
+      "render": {
+        "cluster": 0.32,
+        "facets": true,
+        "fidelity": "true",
+        "label": "Low-poly flat facets"
+      },
+      "short": "Low-poly",
+      "tab_id": "lowpoly"
+    },
+    {
+      "grade": {
+        "desaturate": 0.0,
+        "posterize": 0,
+        "value": 1.0
+      },
+      "id": "WK07",
+      "name": "Miniature Diorama",
+      "render": {
+        "bands": 4,
+        "fidelity": "approx",
+        "label": "Soft toy-like light steps (no tilt-shift blur)",
+        "mottle": 0.06,
+        "shadow": 0.62,
+        "shadow_hue": [
+          1.05,
+          0.95,
+          1
+        ]
+      },
+      "short": "Diorama",
+      "tab_id": "diorama"
+    },
+    {
+      "grade": {
+        "desaturate": 0.0,
+        "posterize": 0,
+        "value": 1.0
+      },
+      "id": "WK08",
+      "name": "Voxel",
+      "render": {
+        "fidelity": "true",
+        "label": "Built from voxel cubes",
+        "voxel": 0.12
+      },
+      "short": "Voxel",
+      "tab_id": "voxel"
+    },
+    {
+      "grade": {
+        "desaturate": 0.0,
+        "posterize": 5,
+        "value": 1.0
+      },
+      "id": "WK09",
+      "name": "Classic Pixel",
+      "render": {
+        "bands": 3,
+        "fidelity": "approx",
+        "label": "Chunky blocks, three flat tones and a dark outline (stands in for a pixel grid)",
+        "outline": 0.03,
+        "posterize": 5,
+        "shadow": 0.45,
+        "voxel": 0.16
+      },
+      "short": "Pixel",
+      "tab_id": "pixel"
+    },
+    {
+      "grade": {
+        "desaturate": 0.0,
+        "posterize": 0,
+        "value": 1.0
+      },
+      "id": "WK10",
+      "name": "Cinematic Pixel",
+      "render": {
+        "bands": 4,
+        "fidelity": "approx",
+        "highlight": 0.4,
+        "label": "Fine blocks with four light steps (no depth-of-field blur)",
+        "shadow": 0.4,
+        "voxel": 0.08
+      },
+      "short": "Pixel HD",
+      "tab_id": "pixelhd"
+    },
+    {
+      "grade": {
+        "desaturate": 0.0,
+        "posterize": 6,
+        "value": 1.0
+      },
+      "id": "WK11",
+      "name": "Retro Early-Console 3D",
+      "render": {
+        "bands": 5,
+        "cluster": 0.22,
+        "facets": true,
+        "fidelity": "approx",
+        "label": "Low-poly faces in few colours",
+        "posterize": 6,
+        "shadow": 0.35
+      },
+      "short": "Retro 3D",
+      "tab_id": "retro3d"
+    },
+    {
+      "grade": {
+        "desaturate": 0.550000011920929,
+        "posterize": 0,
+        "value": 1.0
+      },
+      "id": "WK12",
+      "name": "Rubber-Hose Cartoon",
+      "render": {
+        "bands": 2,
+        "desaturate": 0.55,
+        "fidelity": "approx",
+        "label": "Two-tone cartoon, thick ink lines, aged sepia",
+        "mottle": 0.08,
+        "outline": 0.06,
+        "shadow": 0.55,
+        "shadow_hue": [
+          1.1,
+          0.95,
+          0.75
+        ]
+      },
+      "short": "Rubber-hose",
+      "tab_id": "rubberhose"
+    },
+    {
+      "grade": {
+        "desaturate": 0.0,
+        "posterize": 0,
+        "value": 1.0
+      },
+      "id": "WK13",
+      "name": "Illustrated Storybook",
+      "render": {
+        "bands": 3,
+        "fidelity": "approx",
+        "label": "Three soft bands, patchy colour and brown lines",
+        "mottle": 0.12,
+        "outline": 0.025,
+        "outline_color": [
+          0.22,
+          0.12,
+          0.06
+        ],
+        "shadow": 0.55,
+        "shadow_hue": [
+          1.05,
+          0.95,
+          1.05
+        ]
+      },
+      "short": "Storybook",
+      "tab_id": "storybook"
+    },
+    {
+      "grade": {
+        "desaturate": 0.25,
+        "posterize": 0,
+        "value": 1.100000023841858
+      },
+      "id": "WK14",
+      "name": "Watercolour",
+      "render": {
+        "bands": 4,
+        "desaturate": 0.25,
+        "fidelity": "approx",
+        "label": "Pale washes with patchy pigment (no paper bleed)",
+        "mottle": 0.18,
+        "shadow": 0.62,
+        "shadow_hue": [
+          0.95,
+          0.95,
+          1.15
+        ],
+        "value": 1.1
+      },
+      "short": "Watercolour",
+      "tab_id": "watercolour"
+    },
+    {
+      "grade": {
+        "desaturate": 0.8500000238418579,
+        "posterize": 0,
+        "value": 1.0
+      },
+      "id": "WK15",
+      "name": "Ink Brush",
+      "render": {
+        "bands": 2,
+        "desaturate": 0.85,
+        "fidelity": "approx",
+        "label": "Grey ink washes and heavy brush lines",
+        "mottle": 0.1,
+        "outline": 0.065,
+        "shadow": 0.45
+      },
+      "short": "Ink",
+      "tab_id": "ink"
+    },
+    {
+      "grade": {
+        "desaturate": 0.30000001192092896,
+        "posterize": 0,
+        "value": 0.699999988079071
+      },
+      "id": "WK16",
+      "name": "Gothic Hand-Drawn",
+      "render": {
+        "bands": 2,
+        "desaturate": 0.3,
+        "fidelity": "approx",
+        "label": "Dark two-tone shapes with ink lines",
+        "outline": 0.04,
+        "shadow": 0.35,
+        "shadow_hue": [
+          0.85,
+          0.85,
+          1.15
+        ],
+        "value": 0.7
+      },
+      "short": "Gothic",
+      "tab_id": "gothic"
+    },
+    {
+      "grade": {
+        "desaturate": 0.0,
+        "posterize": 6,
+        "value": 1.0
+      },
+      "id": "WK17",
+      "name": "Comic Line Art",
+      "render": {
+        "bands": 2,
+        "fidelity": "true",
+        "label": "Flat two-tone comic colour with bold ink lines",
+        "outline": 0.05,
+        "posterize": 6,
+        "shadow": 0.5
+      },
+      "short": "Comic",
+      "tab_id": "comic"
+    },
+    {
+      "grade": {
+        "desaturate": 0.10000000149011612,
+        "posterize": 0,
+        "value": 1.0
+      },
+      "id": "WK18",
+      "name": "Papercraft",
+      "render": {
+        "bands": 3,
+        "cluster": 0.28,
+        "desaturate": 0.1,
+        "facets": true,
+        "fidelity": "approx",
+        "label": "Folded paper facets with soft light steps",
+        "shadow": 0.6
+      },
+      "short": "Paper",
+      "tab_id": "paper"
+    },
+    {
+      "grade": {
+        "desaturate": 0.0,
+        "posterize": 0,
+        "value": 1.0
+      },
+      "id": "WK19",
+      "name": "Yarn / Fabric / Felt",
+      "render": {
+        "fidelity": "approx",
+        "label": "Knitted ridges and fibre-coloured patches",
+        "mottle": 0.08,
+        "ridges": 0.035
+      },
+      "short": "Yarn",
+      "tab_id": "yarn"
+    },
+    {
+      "grade": {
+        "desaturate": 0.0,
+        "posterize": 0,
+        "value": 1.0
+      },
+      "id": "WK20",
+      "name": "Clay / Stop-Motion",
+      "render": {
+        "fidelity": "approx",
+        "label": "Hand-pressed lumps in the silhouette",
+        "lumpy": 0.07,
+        "mottle": 0.04
+      },
+      "short": "Clay",
+      "tab_id": "clay"
+    },
+    {
+      "grade": {
+        "desaturate": 1.0,
+        "posterize": 0,
+        "value": 1.0
+      },
+      "id": "WK21",
+      "name": "Monochrome Dither / Engraving",
+      "render": {
+        "dither": true,
+        "fidelity": "approx",
+        "label": "Two-tone ink-and-paper dither with outlines",
+        "outline": 0.025,
+        "outline_color": [
+          0.015,
+          0.015,
+          0.02
+        ],
+        "paper": [
+          0.86,
+          0.85,
+          0.78
+        ],
+        "side_light": 75
+      },
+      "short": "Dither",
+      "tab_id": "dither"
+    },
+    {
+      "grade": {
+        "desaturate": 0.6000000238418579,
+        "posterize": 0,
+        "value": 0.11999999731779099
+      },
+      "id": "WK22",
+      "name": "Silhouette and Atmosphere",
+      "render": {
+        "bands": 1,
+        "desaturate": 0.6,
+        "fidelity": "approx",
+        "label": "Flat dark silhouette (no fog backdrop)",
+        "value": 0.12
+      },
+      "short": "Silhouette",
+      "tab_id": "silhouette"
+    },
+    {
+      "grade": {
+        "desaturate": 0.0,
+        "posterize": 0,
+        "value": 0.5
+      },
+      "id": "WK23",
+      "name": "Neon Geometric",
+      "render": {
+        "bands": 2,
+        "fidelity": "approx",
+        "label": "Dark bodies with glowing coloured outlines",
+        "outline": 0.045,
+        "outline_color": [
+          0.15,
+          0.95,
+          1
+        ],
+        "outline_glow": true,
+        "shadow": 0.4,
+        "value": 0.5
+      },
+      "short": "Neon",
+      "tab_id": "neon"
+    },
+    {
+      "grade": {
+        "desaturate": 0.0,
+        "posterize": 0,
+        "value": 1.0
+      },
+      "id": "WK24",
+      "name": "Cinematic Realism",
+      "render": {
+        "fidelity": "true",
+        "label": "The engine's own physically based light"
+      },
+      "short": "Realism",
+      "tab_id": "photoreal"
+    }
+  ],
+  "trees": [
+    {
+      "block": "material:algae.pond",
+      "id": "algae.pond",
+      "kind": "surface",
+      "name": "Pond algae"
+    },
+    {
+      "block": "material:asphalt.cracked",
+      "id": "asphalt.cracked",
+      "kind": "dressed",
+      "name": "Asphalt, cracked"
+    },
+    {
+      "block": "material:asphalt.road",
+      "id": "asphalt.road",
+      "kind": "surface",
+      "name": "Asphalt"
+    },
+    {
+      "block": "material:bark.oak",
+      "id": "bark.oak",
+      "kind": "dressed",
+      "name": "Bark, oak"
+    },
+    {
+      "block": "material:bark.pine",
+      "id": "bark.pine",
+      "kind": "dressed",
+      "name": "Bark, pine"
+    },
+    {
+      "block": "material:barnacle.crust",
+      "id": "barnacle.crust",
+      "kind": "surface",
+      "name": "Barnacles"
+    },
+    {
+      "block": "material:brick.herringbone",
+      "id": "brick.herringbone",
+      "kind": "surface",
+      "name": "Brick, herringbone path"
+    },
+    {
+      "block": "material:car.rail",
+      "id": "car.rail",
+      "kind": "dressed",
+      "name": "Steel rail"
+    },
+    {
+      "block": "material:concrete.smooth",
+      "id": "concrete.smooth",
+      "kind": "dressed",
+      "name": "Concrete, smooth"
+    },
+    {
+      "block": "material:ground.grass.dead",
+      "id": "ground.grass.dead",
+      "kind": "surface",
+      "name": "Grass, dead winter"
+    },
+    {
+      "block": "material:ground.grass.marsh",
+      "id": "ground.grass.marsh",
+      "kind": "surface",
+      "name": "Marsh grass"
+    },
+    {
+      "block": "material:ground.grass.prairie",
+      "id": "ground.grass.prairie",
+      "kind": "surface",
+      "name": "Grass, dry prairie"
+    },
+    {
+      "block": "material:ground.gravel.railway",
+      "id": "ground.gravel.railway",
+      "kind": "surface",
+      "name": "Railway ballast"
+    },
+    {
+      "block": "material:ground.gravel.road",
+      "id": "ground.gravel.road",
+      "kind": "surface",
+      "name": "Gravel road"
+    },
+    {
+      "block": "material:ground.ice.lake",
+      "id": "ground.ice.lake",
+      "kind": "surface",
+      "name": "Lake ice"
+    },
+    {
+      "block": "material:ground.leaf_litter",
+      "id": "ground.leaf_litter",
+      "kind": "dressed",
+      "name": "Leaf litter, autumn"
+    },
+    {
+      "block": "material:ground.mud.riverbank",
+      "id": "ground.mud.riverbank",
+      "kind": "surface",
+      "name": "Riverbank mud"
+    },
+    {
+      "block": "material:ground.mud.swamp",
+      "id": "ground.mud.swamp",
+      "kind": "surface",
+      "name": "Swamp mud"
+    },
+    {
+      "block": "material:ground.mud.tidal",
+      "id": "ground.mud.tidal",
+      "kind": "surface",
+      "name": "Tidal mudflat"
+    },
+    {
+      "block": "material:ground.sand.beach",
+      "id": "ground.sand.beach",
+      "kind": "dressed",
+      "name": "Sand, beach"
+    },
+    {
+      "block": "material:ground.sand.desert",
+      "id": "ground.sand.desert",
+      "kind": "surface",
+      "name": "Sand, desert dune"
+    },
+    {
+      "block": "material:ground.sand.river",
+      "id": "ground.sand.river",
+      "kind": "surface",
+      "name": "River sand"
+    },
+    {
+      "block": "material:ground.sand.wet",
+      "id": "ground.sand.wet",
+      "kind": "surface",
+      "name": "Sand, tide-packed"
+    },
+    {
+      "block": "material:ground.snow.fresh",
+      "id": "ground.snow.fresh",
+      "kind": "dressed",
+      "name": "Snow, fresh powder"
+    },
+    {
+      "block": "material:ground.soil.loam",
+      "id": "ground.soil.loam",
+      "kind": "dressed",
+      "name": "Soil, dark loam"
+    },
+    {
+      "block": "material:ground.soil.packed",
+      "id": "ground.soil.packed",
+      "kind": "dressed",
+      "name": "Packed dirt"
+    },
+    {
+      "block": "material:ground.soil.ploughed",
+      "id": "ground.soil.ploughed",
+      "kind": "surface",
+      "name": "Ploughed field"
+    },
+    {
+      "block": "material:ground.soil.wagon_ruts",
+      "id": "ground.soil.wagon_ruts",
+      "kind": "dressed",
+      "name": "Dirt road with ruts"
+    },
+    {
+      "block": "material:ice.frost",
+      "id": "ice.frost",
+      "kind": "surface",
+      "name": "Frost"
+    },
+    {
+      "block": "material:leaf.oak",
+      "id": "leaf.oak",
+      "kind": "dressed",
+      "name": "Leaves, oak"
+    },
+    {
+      "block": "material:lichen.crust",
+      "id": "lichen.crust",
+      "kind": "surface",
+      "name": "Lichen crust"
+    },
+    {
+      "block": "material:needle.pine",
+      "id": "needle.pine",
+      "kind": "dressed",
+      "name": "Needles, pine"
+    },
+    {
+      "block": "material:paving.tactile",
+      "id": "paving.tactile",
+      "kind": "surface",
+      "name": "Tactile paving"
+    },
+    {
+      "block": "material:road.marking.paint",
+      "id": "road.marking.paint",
+      "kind": "surface",
+      "name": "Road marking paint"
+    },
+    {
+      "block": "material:rock.limestone",
+      "id": "rock.limestone",
+      "kind": "dressed",
+      "name": "Limestone"
+    },
+    {
+      "block": "material:rock.sandstone.red",
+      "id": "rock.sandstone.red",
+      "kind": "surface",
+      "name": "Sandstone, red"
+    },
+    {
+      "block": "material:seaweed.kelp",
+      "id": "seaweed.kelp",
+      "kind": "surface",
+      "name": "Kelp"
+    },
+    {
+      "block": "material:stonework.cobble",
+      "id": "stonework.cobble",
+      "kind": "dressed",
+      "name": "Cobblestones"
+    },
+    {
+      "block": "material:stonework.flagstone",
+      "id": "stonework.flagstone",
+      "kind": "dressed",
+      "name": "Flagstone paving"
+    },
+    {
+      "block": "material:tile.glazed.white",
+      "id": "tile.glazed.white",
+      "kind": "surface",
+      "name": "Glazed tiles, white"
+    },
+    {
+      "block": "material:water.lake.deep",
+      "id": "water.lake.deep",
+      "kind": "surface",
+      "name": "Water, deep lake"
+    },
+    {
+      "block": "material:water.ocean.tropical",
+      "id": "water.ocean.tropical",
+      "kind": "surface",
+      "name": "Water, tropical shallows"
+    },
+    {
+      "block": "material:water.pool.clear",
+      "id": "water.pool.clear",
+      "kind": "dressed",
+      "name": "Water, clear pool"
+    },
+    {
+      "block": "material:water.puddle",
+      "id": "water.puddle",
+      "kind": "dressed",
+      "name": "Puddle"
+    },
+    {
+      "block": "material:water.rapids",
+      "id": "water.rapids",
+      "kind": "surface",
+      "name": "Water, white rapids"
+    },
+    {
+      "block": "material:water.river.flowing",
+      "id": "water.river.flowing",
+      "kind": "surface",
+      "name": "Water, flowing river"
+    },
+    {
+      "block": "material:water.waterfall",
+      "id": "water.waterfall",
+      "kind": "dressed",
+      "name": "Waterfall sheet"
+    },
+    {
+      "block": "material:wood.beam.oak",
+      "id": "wood.beam.oak",
+      "kind": "surface",
+      "name": "Oak beam"
+    },
+    {
+      "block": "material:wood.plank.weathered",
+      "id": "wood.plank.weathered",
+      "kind": "surface",
+      "name": "Weathered grey boards"
+    },
+    {
+      "block": "material:wood.railway_tie",
+      "id": "wood.railway_tie",
+      "kind": "surface",
+      "name": "Railway sleeper"
+    }
+  ],
+  "version": 1
+}

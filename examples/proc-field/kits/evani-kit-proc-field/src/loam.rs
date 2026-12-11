@@ -1,3 +1,9 @@
+// evani-block slot: pebbles 50
+// evani-block feature: loam
+// evani-block run: all(feature = "loam", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles")))
+// The dark loam soil's scene (feature `loam`, the Asset Studio soil
+// session, column 69; it turns on `pebbles` and with it the floor pass).
+
 //! The dark loam's live scene (feature `loam`, the Asset Studio dark loam
 //! session, column 69, 2026-11-10): the procedural library's heap of dark
 //! loam (`evani_procedural_lib::soil::heap`, the catalogue's

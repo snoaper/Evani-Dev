@@ -89,9 +89,13 @@ pub fn register(_r: &mut Registry) {
             Output::Parts(vec![Part::new(banks, v.color("bank")).material("ground"), water(sheet, v.color("color"))])
         });
 
-    basic!(_r, "water-waterfalls", "water", "waterfalls", "Waterfalls", "glass",
-        [P::num("height", 4.0, 0.5, 60.0).unit("m").describe("Drop height (m)"), P::num("width", 2.0, 0.2, 30.0).unit("m").describe("Fall width (m)"), P::color("color", [0.5, 0.65, 0.72]).describe("Falling water colour"), P::color("rock", [0.28, 0.26, 0.24]).describe("Rock colour")],
-        |v: &Values, s: u32| {
+    // Waterfalls: the photoreal fall below; in the Gothic Hand-Drawn style
+    // its own file, crate::waterfalls_gothic (Evani.commons column 201).
+    #[cfg(feature = "water-waterfalls")]
+    _r.add(Box::new(crate::waterfalls_gothic::Styled(evani_procedural::FnAsset {
+        info: evani_procedural::AssetInfo::cpu("water", "waterfalls", "Waterfalls").material("glass"),
+        params: const { &[P::num("height", 4.0, 0.5, 60.0).unit("m").describe("Drop height (m)"), P::num("width", 2.0, 0.2, 30.0).unit("m").describe("Fall width (m)"), P::color("color", [0.5, 0.65, 0.72]).describe("Falling water colour"), P::color("rock", [0.28, 0.26, 0.24]).describe("Rock colour")] },
+        make: |v: &Values, s: u32| {
             let (h, w) = (v.f("height"), v.f("width"));
             // A cliff with the lip at x = 0, the pool below it.
             let mut rock = sh::rock([w * 1.2, h * 1.05, w * 2.0], s, 0.35, true);
@@ -126,7 +130,8 @@ pub fn register(_r: &mut Registry) {
             let rads: Vec<f32> = (0..14u32).map(|i| w * 0.12 * sh::range(s, i, 3, 0.6, 1.2)).collect();
             let puffs = sh::puffs(&foam, &rads, s);
             Output::Parts(vec![Part::new(rock, v.color("rock")).material("stone"), Part::new(fall, v.color("color")).alpha(0.75).material("glass"), water(pool, WATER), Part::new(puffs, FOAM)])
-        });
+        },
+    })));
 
     basic!(_r, "water-rapids", "water", "rapids", "Rapids", "glass",
         [P::num("length", 10.0, 2.0, 80.0).unit("m").describe("Length of the run (m)"), P::num("roughness", 0.15, 0.0, 0.6).unit("m").describe("Height of the standing waves (m)"), P::color("color", [0.1, 0.25, 0.28]).describe("Water colour")],
@@ -216,11 +221,11 @@ pub fn register(_r: &mut Registry) {
     // full of bubble holes along the front, thinning into lace and broken
     // streaks behind it, on plain dark water.
     #[cfg(feature = "water-wave-foam")]
-    _r.add(Box::new(evani_procedural::FnAsset {
+    _r.add(Box::new(crate::foam::Styled(evani_procedural::FnAsset {
         info: evani_procedural::AssetInfo::cpu("water", "wave-foam", "Wave foam").material("glass"),
         params: &crate::foam::PARAMS,
         make: crate::foam::make,
-    }));
+    })));
 
     // The yacht wake (`water-yacht-wake`): the smallest starting version, to be
     // designed in an Evani.commons column's rounds. The stern is at the origin and

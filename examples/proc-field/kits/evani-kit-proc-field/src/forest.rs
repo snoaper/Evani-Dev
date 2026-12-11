@@ -1,3 +1,10 @@
+// evani-block slot: oaktree 20
+// evani-block feature: forest
+// evani-block run: all(feature = "forest", not(feature = "fogstage"))
+// evani-block draw: feature = "forest"
+// The dense forest's scene (feature `forest`, Evani.commons column 99), in
+// the pine trees scene's slot (it turns on `pinetree`).
+
 //! The dense forest's scene (feature `forest`, Evani.commons column 99,
 //! 2026-11-26): the procedural library's dense forest cluster
 //! (`trees-dense-forest-clusters`) as a game shows it, from a player standing

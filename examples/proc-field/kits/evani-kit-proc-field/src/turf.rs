@@ -1,3 +1,10 @@
+// evani-block slot: mountain 70
+// evani-block feature: turf
+// evani-block mod: all(feature = "turf", not(feature = "turf-photoreal"))
+// evani-block run: all(feature = "turf", not(any(feature = "cave", feature = "flat", feature = "turf-photoreal")))
+// Turf's scene (feature `turf`, Evani.commons column 87, a mix laid as an
+// assembly): in the short grass scene's slot, which it takes over.
+
 //! Turf's live scene (feature `turf`, Evani.commons column 87, Turf in the
 //! Voxel style, rounds 4 to 6, 2026-11-25): a mix, laid as an assembly of
 //! its finished parts by the library's `turf` (docs/ASSET_STUDIO_GUIDE.md

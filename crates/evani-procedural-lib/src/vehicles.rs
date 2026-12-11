@@ -89,7 +89,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "vehicles-sedans", "vehicles", "sedans", "Sedans", "accent",
         [P::num("length", 4.6, 3.6, 6.0).unit("m").describe("Length (m)"), P::num("roof", 1.45, 1.2, 1.8).unit("m").describe("Roof height (m)"), P::num("wheel", 0.33, 0.26, 0.5).unit("m").describe("Wheel radius (m)"), P::color("color", [0.45, 0.04, 0.04]).describe("Paint colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, h, r) = (v.f("length"), v.f("roof"), v.f("wheel"));
             let low = r * 0.75;
             Output::Parts(car(&Car { len: l, wid: 1.8, low, nose: low + 0.42, belt: low + 0.58, tail: low + 0.55, roof: h, g: [l * 0.2, l * 0.02, -l * 0.2, -l * 0.33], r, axles: [l * 0.32, -l * 0.3] }, v.color("color")))
@@ -97,7 +99,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "vehicles-hatchbacks", "vehicles", "hatchbacks", "Hatchbacks", "accent",
         [P::num("length", 3.9, 3.2, 4.6).unit("m").describe("Length (m)"), P::num("roof", 1.48, 1.3, 1.75).unit("m").describe("Roof height (m)"), P::num("rake", 0.15, 0.0, 0.5).unit("m").describe("Rear window lean (m)"), P::color("color", [0.05, 0.2, 0.45]).describe("Paint colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, h, rake) = (v.f("length"), v.f("roof"), v.f("rake"));
             let r = 0.3;
             let low = r * 0.75;
@@ -106,7 +110,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "vehicles-pickup-trucks", "vehicles", "pickup-trucks", "Pickup trucks", "accent",
         [P::num("bed", 1.8, 1.2, 2.6).unit("m").describe("Bed length (m)"), P::num("lift", 0.0, 0.0, 0.4).unit("m").describe("Suspension lift (m)"), P::color("color", [0.12, 0.13, 0.14]).describe("Paint colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (bed, lift) = (v.f("bed"), v.f("lift"));
             let r = 0.4;
             let low = r * 0.8 + lift;
@@ -128,7 +134,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "vehicles-heavy-trucks", "vehicles", "heavy-trucks", "Heavy trucks", "accent",
         [P::num("length", 7.0, 4.0, 12.0).unit("m").describe("Box length (m)"), P::num("axles", 2.0, 1.0, 4.0).step(1.0).describe("Rear axles"), P::color("color", [0.6, 0.06, 0.04]).describe("Cab colour"), P::color("box", [0.75, 0.74, 0.7]).describe("Box colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (bl, n) = (v.f("length"), v.f("axles").round() as u32);
             let r = 0.5;
             let (w, frame_y) = (2.45, r + 0.25);
@@ -163,7 +171,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "vehicles-delivery-vans", "vehicles", "delivery-vans", "Delivery vans", "accent",
         [P::num("length", 5.4, 4.4, 7.0).unit("m").describe("Length (m)"), P::num("roof", 2.4, 1.9, 2.9).unit("m").describe("Roof height (m)"), P::color("color", [0.75, 0.74, 0.7]).describe("Paint colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, h) = (v.f("length"), v.f("roof"));
             let r = 0.36;
             let low = r * 0.8;
@@ -176,7 +186,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "vehicles-buses", "vehicles", "buses", "Buses", "accent",
         [P::num("length", 12.0, 8.0, 18.0).unit("m").describe("Length (m)"), P::num("decks", 1.0, 1.0, 2.0).step(1.0).describe("Decks"), P::color("color", [0.7, 0.08, 0.05]).describe("Paint colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, d) = (v.f("length"), v.f("decks").round() as u32);
             let (w, r, low) = (2.55, 0.5, 0.35);
             let deck = 1.75;
@@ -210,7 +222,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "vehicles-motorcycles", "vehicles", "motorcycles", "Motorcycles", "accent",
         [P::num("wheelbase", 1.45, 1.2, 1.8).unit("m").describe("Wheelbase (m)"), P::num("wheel", 0.32, 0.25, 0.4).unit("m").describe("Wheel radius (m)"), P::num("rake", 25.0, 18.0, 40.0).unit("deg").describe("Fork rake (degrees)"), P::color("color", [0.05, 0.25, 0.6]).describe("Tank colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (wb, r, rake) = (v.f("wheelbase"), v.f("wheel"), v.f("rake").to_radians());
             let (fx, rx) = (wb * 0.5, -wb * 0.5);
             let (t1, r1) = c::wheel([fx, r, 0.0], r, 0.12, 0);
@@ -260,7 +274,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "vehicles-quad-bikes", "vehicles", "quad-bikes", "Quad bikes", "accent",
         [P::num("size", 1.0, 0.6, 1.4).describe("Size"), P::num("wheel", 0.3, 0.22, 0.42).unit("m").describe("Wheel radius (m)"), P::color("color", [0.7, 0.32, 0.02]).describe("Body colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (k, r) = (v.f("size"), v.f("wheel"));
             let (tyres, rims) = wheelset(&[0.6, -0.6], 0.5, r, 0.26, 0);
             let mut body = b::rounded_box([1.4, 0.32, 0.75], 0.12, 3, [0.0, r + 0.12, 0.0]);
@@ -287,7 +303,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "vehicles-tractors", "vehicles", "tractors", "Tractors", "accent",
         [P::num("rear", 0.8, 0.55, 1.1).unit("m").describe("Rear wheel radius (m)"), P::num("cab", 1.6, 1.2, 2.0).unit("m").describe("Cab height above the deck (m)"), P::color("color", [0.12, 0.38, 0.08]).describe("Body colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (rr, ch) = (v.f("rear"), v.f("cab"));
             let fr = rr * 0.55;
             let (t1, r1) = wheelset(&[-0.9], 0.85, rr, 0.5, 0);
@@ -321,7 +339,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "vehicles-trailers", "vehicles", "trailers", "Trailers", "accent",
         [P::num("length", 3.0, 1.5, 8.0).unit("m").describe("Bed length (m)"), P::num("sides", 0.4, 0.0, 1.5).unit("m").describe("Side wall height (m)"), P::num("axles", 1.0, 1.0, 3.0).step(1.0).describe("Axles"), P::color("color", [0.3, 0.32, 0.34]).describe("Colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, sw, n) = (v.f("length"), v.f("sides"), v.f("axles").round() as u32);
             let (w, r) = (1.6, 0.3);
             let deck = r * 2.0 + 0.1;
@@ -358,7 +378,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "vehicles-train-carriages", "vehicles", "train-carriages", "Train carriages", "accent",
         [P::num("length", 20.0, 10.0, 26.0).unit("m").describe("Length (m)"), P::num("windows", 10.0, 4.0, 16.0).step(1.0).describe("Windows a side"), P::color("color", [0.06, 0.24, 0.12]).describe("Body colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, n) = (v.f("length"), v.f("windows").round() as u32);
             let (w, low, h) = (2.8, 1.0, 2.9);
             // A boxy section with a rounded roof, lofted along the length.
@@ -406,7 +428,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "vehicles-tanks", "vehicles", "tanks", "Tanks", "ground",
         [P::num("barrel", 4.5, 2.0, 7.0).unit("m").describe("Gun length (m)"), P::num("turn", 20.0, -180.0, 180.0).unit("deg").describe("Turret turn (degrees)"), P::num("lift", 0.0, -5.0, 20.0).unit("deg").describe("Gun elevation (degrees)"), P::color("color", [0.2, 0.24, 0.12]).describe("Paint colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (gl, turn, lift) = (v.f("barrel"), v.f("turn").to_radians(), v.f("lift").to_radians());
             let (l, w) = (7.0, 3.6);
             // The hull: a side outline with a sloped glacis.
@@ -454,7 +478,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "vehicles-off-road-buggies", "vehicles", "off-road-buggies", "Off-road buggies", "accent",
         [P::num("wheel", 0.42, 0.3, 0.6).unit("m").describe("Wheel radius (m)"), P::num("ride", 0.35, 0.15, 0.7).unit("m").describe("Ride height (m)"), P::color("color", [0.85, 0.5, 0.0]).describe("Frame colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (r, ride) = (v.f("wheel"), v.f("ride"));
             let (l, w) = (2.8, 1.5);
             let (tyres, rims) = wheelset(&[l * 0.38, -l * 0.38], w * 0.5 + 0.15, r, 0.32, 0);
@@ -489,7 +515,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "vehicles-emergency-vehicles", "vehicles", "emergency-vehicles", "Emergency vehicles", "accent",
         [P::num("kind", 0.0, 0.0, 2.0).step(1.0).describe("Kind: 0 police car, 1 ambulance, 2 fire engine"), P::num("length", 1.0, 0.85, 1.25).describe("Length (share of the usual)"), P::color("color", [0.03, 0.12, 0.55]).describe("Stripe colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (kind, k) = (v.f("kind").round() as u32, v.f("length"));
             let r = if kind == 2 { 0.5 } else { 0.34 };
             let low = r * 0.78;

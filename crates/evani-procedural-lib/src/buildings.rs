@@ -105,7 +105,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "buildings-farmhouses", "buildings", "farmhouses", "Farmhouses", "stone",
         [P::num("width", 10.0, 6.0, 20.0).unit("m").describe("Width (m)"), P::num("floors", 2.0, 1.0, 3.0).step(1.0).describe("Floors"), P::color("color", [0.78, 0.75, 0.68]).describe("Wall colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (w, f) = (v.f("width"), v.f("floors").round() as u32);
             let (d, h) = (7.0, f as f32 * 2.8);
             let walls = sh::block([w, h, d], [0.0; 3]);
@@ -126,7 +128,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "buildings-barns", "buildings", "barns", "Barns", "ground",
         [P::num("length", 16.0, 8.0, 40.0).unit("m").describe("Length (m)"), P::num("width", 10.0, 6.0, 20.0).unit("m").describe("Width (m)"), P::color("color", [0.42, 0.09, 0.06]).describe("Barn colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, w) = (v.f("length"), v.f("width"));
             let (hw, wall) = (w * 0.5, w * 0.42);
             // A gambrel: steep lower slopes, shallow upper ones; the gable
@@ -148,7 +152,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "buildings-warehouses", "buildings", "warehouses", "Warehouses", "ground",
         [P::num("length", 30.0, 12.0, 80.0).unit("m").describe("Length (m)"), P::num("width", 18.0, 8.0, 40.0).unit("m").describe("Width (m)"), P::num("height", 7.0, 4.0, 14.0).unit("m").describe("Eaves height (m)"), P::color("color", [0.5, 0.53, 0.55]).describe("Cladding colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, w, h) = (v.f("length"), v.f("width"), v.f("height"));
             let mut walls = sh::block([l, h, w], [0.0; 3]);
             // Corrugated cladding: a rib every 0.6 m round the walls.
@@ -172,7 +178,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "buildings-workshops", "buildings", "workshops", "Workshops", "stone",
         [P::num("bays", 4.0, 1.0, 12.0).step(1.0).describe("Roof bays"), P::num("depth", 12.0, 6.0, 30.0).unit("m").describe("Depth (m)"), P::color("color", BRICK).describe("Brick colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (n, d) = (v.f("bays").round() as u32, v.f("depth"));
             let (bay, h) = (5.0f32, 4.0f32);
             let l = n as f32 * bay;
@@ -215,7 +223,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "buildings-high-rise-towers", "buildings", "high-rise-towers", "High-rise towers", "glass",
         [P::num("height", 120.0, 40.0, 400.0).unit("m").describe("Height (m)"), P::num("width", 24.0, 10.0, 60.0).unit("m").describe("Base width (m)"), P::num("tiers", 3.0, 1.0, 6.0).step(1.0).describe("Setback tiers"), P::color("color", [0.12, 0.16, 0.2]).describe("Glass colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (h, w, n) = (v.f("height"), v.f("width"), v.f("tiers").round() as u32);
             let (mut glass_m, mut frame) = (geo::Mesh::default(), geo::Mesh::default());
             let mut y = 0.0;
@@ -239,7 +249,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "buildings-aircraft-hangars", "buildings", "aircraft-hangars", "Aircraft hangars", "ground",
         [P::num("span", 40.0, 15.0, 100.0).unit("m").describe("Span (m)"), P::num("length", 50.0, 15.0, 120.0).unit("m").describe("Length (m)"), P::color("color", [0.52, 0.55, 0.56]).describe("Shell colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (s, l) = (v.f("span"), v.f("length"));
             let hgt = s * 0.36;
             let mut arch = vec![[-s * 0.5, 0.0], [s * 0.5, 0.0]];
@@ -269,7 +281,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "buildings-factories", "buildings", "factories", "Factories", "stone",
         [P::num("length", 30.0, 15.0, 80.0).unit("m").describe("Shed length (m)"), P::num("chimney", 25.0, 0.0, 60.0).unit("m").describe("Chimney height (m)"), P::color("color", BRICK).describe("Brick colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, c) = (v.f("length"), v.f("chimney"));
             let (d, h) = (20.0, 7.0);
             let n = (l / 6.0).round().max(1.0) as u32;
@@ -290,7 +304,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "buildings-churches", "buildings", "churches", "Churches", "stone",
         [P::num("length", 18.0, 10.0, 50.0).unit("m").describe("Nave length (m)"), P::num("tower", 22.0, 10.0, 60.0).unit("m").describe("Spire top height (m)"), P::color("color", [0.6, 0.57, 0.5]).describe("Stone colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, t) = (v.f("length"), v.f("tower"));
             let (w, h) = (9.0, 7.0);
             let mut walls = sh::block([w, h, l], [0.0; 3]);
@@ -328,7 +344,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "buildings-schools", "buildings", "schools", "Schools", "stone",
         [P::num("length", 36.0, 16.0, 80.0).unit("m").describe("Main wing length (m)"), P::num("floors", 2.0, 1.0, 4.0).step(1.0).describe("Floors"), P::color("color", [0.55, 0.3, 0.2]).describe("Brick colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, f) = (v.f("length"), v.f("floors").round() as u32);
             let (d, fh) = (12.0, 3.6);
             let h = f as f32 * fh;

@@ -30,6 +30,8 @@
 //!   condition layers on its own parts, scatters as placed copies.
 
 pub mod asset;
+// A caller's seed for builds from named seed constants (the mixes).
+pub mod seed;
 // Composition from typed building-block links (docs/PROCEDURAL.md).
 pub mod compose;
 // What an asset you can't photograph does to the world (Evani.commons'
@@ -66,6 +68,6 @@ pub use module::{Host, ProcModule};
 pub use placeholder::{Hint, Placeholder};
 pub use registry::{Category, Registry};
 pub use scene::{Placement, ProcScene};
-pub use spec::{ParamSpec, SpecKind, Value, Values};
+pub use spec::{DEFAULT_SEED, ParamSpec, SpecKind, VARY_SPREAD, Value, Values};
 pub use style::{Generated, REALISM, STYLES};
 pub use surface::{Surface, Uv};

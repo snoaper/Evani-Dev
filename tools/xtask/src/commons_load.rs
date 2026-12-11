@@ -36,6 +36,9 @@ pub const MECHANICS_AUTOPLAY: &str = "kit.mechanics.autoplay";
 pub const MECHANIC_STYLE: &str = "code";
 /// The most features a library plan may list (Evani.App's plan check takes 1 to this many).
 pub const MAX_FEATURES: usize = 64;
+/// The render app's feature a scene's plan lists: the scene opens in the
+/// engine's free-fly camera (docs/SCENES.md "Free-fly").
+pub const FLY_FEATURE: &str = "fly";
 
 /// One `app.features` name, by the rule our writer, `commons load`,
 /// `commons load-scan` and Evani.App's plan check share: a plain Cargo
@@ -176,6 +179,11 @@ fn walk(key: &str, src: &Value, lib: &Value, mats: Option<&Value>) -> (Vec<Value
         b.insert("id".into(), json!(id));
         b.insert("parent".into(), json!(parent));
         b.insert("use".into(), json!(link));
+        // How a base block joins its parent (merge, part, surface): a grass
+        // cover on a merged ground grows on its parent's (commons fly).
+        if let Some(j) = e.pointer("/params/join").and_then(Value::as_str).filter(|_| link == "base") {
+            b.insert("join".into(), json!(j));
+        }
         if let Some(p) = id.strip_prefix("planned:") {
             let name = src.get("planned").and_then(|x| x.get(p)).and_then(|x| x.get("name")).and_then(Value::as_str).unwrap_or(p);
             b.insert("kind".into(), json!("mix"));
@@ -255,14 +263,16 @@ pub fn library_plan(src: &Sources, key: &str, style: &str, package: Option<(&str
             features.push(f.to_string());
         }
     }
+    // Every scene opens in the engine's free-fly camera, framed on its bounds
+    // (docs/SCENES.md "Free-fly"): no camera params, which would take the view back.
+    if matches!(kind, "landscape" | "scene") {
+        features.push(FLY_FEATURE.to_string());
+    }
     // The writer keeps the rule it shares with Evani.App's check: a plan it would refuse is never written as usable.
     problems.extend(features_problem(Some(&json!(features))));
     let mut params = Map::new();
     match kind {
-        "landscape" | "scene" => {
-            // The aerial overview of the whole item (the server's own first view).
-            params.insert("kit.proc_field.view_preset".into(), json!(1));
-        }
+        "landscape" | "scene" => {}
         "behaviour" => {
             let ts = refs.as_ref().and_then(|r| r.get("assets")).and_then(|a| a.get(key)).and_then(|a| a.get("test_scene")).and_then(Value::as_str);
             match ts.and_then(test_scene_no) {
@@ -592,7 +602,18 @@ pub fn stale_problem(plan: &Value, pkg_dir: &Path) -> Option<String> {
     if item != want("/asset/key") || has("/item/style") != m.pointer("/asset/style").and_then(Value::as_str).unwrap_or("photoreal") {
         return Some(format!("it names `{item}@{}`, not the package's asset", has("/item/style")));
     }
+    if let Some(p) = no_fly_problem(plan) {
+        return Some(p);
+    }
     None
+}
+
+/// A scene's plan that doesn't open it in free-fly (written before free-fly,
+/// docs/SCENES.md "Free-fly"): `commons load-scan --repair` writes it anew.
+pub fn no_fly_problem(plan: &Value) -> Option<String> {
+    let scene = matches!(plan.pointer("/item/kind").and_then(Value::as_str), Some("landscape" | "scene"));
+    let flies = plan.pointer("/app/features").and_then(Value::as_array).is_some_and(|a| a.iter().any(|f| f.as_str() == Some(FLY_FEATURE)));
+    (scene && !flies).then(|| format!("it opens a scene without the free-fly camera (app.features lacks `{FLY_FEATURE}`): written before free-fly"))
 }
 
 /// Everything wrong with the plan file at `path` (none: it loads as far as
@@ -724,6 +745,11 @@ pub fn load_problems(plan: &Value, report: &Value) -> Vec<String> {
                 out.push(format!("block `{id}` is not in the build"));
             }
         }
+    }
+    // A scene opens in free-fly with no character (docs/SCENES.md "Free-fly").
+    let scene = matches!(plan.pointer("/item/kind").and_then(Value::as_str), Some("landscape" | "scene"));
+    if scene && report.get("camera").and_then(Value::as_str) != Some("free-fly") {
+        out.push(format!("the scene did not open in the free-fly camera (camera `{}`): its build lacks the `{FLY_FEATURE}` feature, or a camera param took the view", report.get("camera").and_then(Value::as_str).unwrap_or("none")));
     }
     for e in errors {
         out.push(format!("logged error: {e}"));
@@ -925,7 +951,13 @@ recipes = [\"{recipe}\"]
             assert_eq!(list.iter().filter(|b| b["id"] == e["block"]).count(), 1, "{e}");
         }
         assert_eq!(p["app"]["dir"], json!(RENDER_APP));
-        assert_eq!(p["app"]["params"]["kit.proc_field.view_preset"], json!(1));
+        // A scene opens in free-fly: the `fly` feature and no camera param that would take the view back.
+        assert_eq!(f.last().map(String::as_str), Some(FLY_FEATURE));
+        assert_eq!(p["app"]["params"], json!({}), "{p:#}");
+        assert_eq!(no_fly_problem(&p), None);
+        let mut old = p.clone();
+        old["app"]["features"] = json!(["compose", format!("{LIB_FEATURE}{key}")]);
+        assert!(no_fly_problem(&old).is_some_and(|w| w.contains("free-fly")), "a plan written before free-fly is stale");
         assert_eq!(p["engine"]["patch"], Value::Null, "a folded round's plan builds the engine as it is");
     }
 
@@ -987,7 +1019,7 @@ recipes = []
     fn the_sun_and_moon_plan_passes_the_shared_feature_rule_and_bad_lists_are_refused() {
         let p = plan("sky-sun-and-moon-discs");
         assert_eq!(p["ok"], json!(true), "{p:#}");
-        assert_eq!(features(&p), vec!["compose".to_string(), "evani-procedural-lib/sky-sun-and-moon-discs".to_string()], "the item with no blocks: its own base feature, never an empty list");
+        assert_eq!(features(&p), vec!["compose".to_string(), "evani-procedural-lib/sky-sun-and-moon-discs".to_string(), FLY_FEATURE.to_string()], "the item with no blocks: its own base feature, never an empty list; a scene flies free");
         assert!(plan_problems(&p).is_empty(), "{:?}", plan_problems(&p));
         assert!(feature_ok("compose") && feature_ok("evani-procedural-lib/sky-sun-and-moon-discs") && feature_ok("_x"));
         assert!(feature_ok(&format!("{}/{}", "a".repeat(80), "b".repeat(80))), "each half up to 80 characters (Evani.App's featureOk)");
@@ -1203,5 +1235,13 @@ recipes = []
         let bad = json!({ "compiled": ["land"], "roots": ["land"], "placed": [], "errors": ["boom"] });
         let probs = load_problems(&p, &bad);
         assert_eq!(probs.len(), 3, "{probs:?}");
+        // A scene must open in free-fly (docs/SCENES.md "Free-fly").
+        let s = json!({ "item": { "key": "land", "kind": "landscape" }, "blocks": [] });
+        let flying = json!({ "compiled": ["land"], "roots": ["land"], "placed": ["land"], "errors": [], "camera": "free-fly", "character": false });
+        assert!(load_problems(&s, &flying).is_empty());
+        let studio = json!({ "compiled": ["land"], "roots": ["land"], "placed": ["land"], "errors": [], "camera": "studio" });
+        assert!(load_problems(&s, &studio).iter().any(|w| w.contains("free-fly")));
+        let old = json!({ "compiled": ["land"], "roots": ["land"], "placed": ["land"], "errors": [] });
+        assert_eq!(load_problems(&s, &old).len(), 1, "a render app from before free-fly says no camera");
     }
 }

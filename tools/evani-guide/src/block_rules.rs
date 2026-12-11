@@ -13,7 +13,9 @@
 //! One plain line per broken rule, each starting with the rule's id:
 //! - R1 one subject per block (a family of like things is listed in `families`).
 //! - R2 a link is a true part, never an order of work (a weather scene may wet
-//!   or cover its own ground; any other sky block is made of sky blocks only).
+//!   or cover its own ground; any other sky block is made of sky blocks only;
+//!   a movable prop, a block of a category in `props.categories`, is never a
+//!   part of anything outside its category).
 //! - R3 a material is always a leaf.
 //! - R4 a mix (`planned:<id>`) has two or more parts; no two mixes are the same.
 //! - R5 shared, never copied.
@@ -134,6 +136,8 @@ struct Trees<'a> {
     sky: String,
     fog: String,
     sky_cat: String,
+    /// Movable props (R2): the library categories in blocks.json `props.categories` (vehicles).
+    props: BTreeSet<String>,
 }
 
 impl<'a> Trees<'a> {
@@ -166,7 +170,8 @@ impl<'a> Trees<'a> {
         let sky = atm.and_then(|a| text(a, "sky")).unwrap_or_default().to_owned();
         let fog = atm.and_then(|a| text(a, "fog")).unwrap_or_default().to_owned();
         let sky_cat = assets.get(&sky).map(|a| a.cat.clone()).filter(|c| !c.is_empty()).unwrap_or_else(|| "sky".to_owned());
-        Self { needs: obj_of(field(blocks, "needs")), lands: obj_of(field(blocks, "landscapes")), planned: obj_of(field(blocks, "planned")), new_blocks: obj_of(field(blocks, "new_blocks")), assets, asset_order, mat_names, mat_order, mat_cats, sky, fog, sky_cat }
+        let props = field(blocks, "props").and_then(|p| field(p, "categories")).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).filter(|c| !c.is_empty()).map(str::to_owned).collect();
+        Self { needs: obj_of(field(blocks, "needs")), lands: obj_of(field(blocks, "landscapes")), planned: obj_of(field(blocks, "planned")), new_blocks: obj_of(field(blocks, "new_blocks")), assets, asset_order, mat_names, mat_order, mat_cats, sky, fog, sky_cat, props }
     }
 
     /// A block's name, or its id when it has none.
@@ -399,6 +404,11 @@ pub fn rule_problems(blocks: &Value, library: &Value, materials: &Value, ref_cla
     for k in sorted_keys(t.lands) {
         reached.extend(t.under(k));
     }
+    // A movable prop stands alone: a game places it (R2), so it and its own parts are never orphans.
+    for id in nodes.iter().filter(|id| t.props.contains(t.cat_of(id))) {
+        reached.insert(id.clone());
+        reached.extend(t.under(id));
+    }
     for id in nodes.iter().filter(|id| !reached.contains(*id)) {
         out.push(format!("R7 {}: no scene uses it (an orphan): link it under a scene or remove it", t.label(id)));
     }
@@ -479,6 +489,11 @@ fn rule_true_parts(t: &Trees<'_>, out: &mut Vec<String>) {
             }
             if ck == Kind::Asset && t.assets.get(c).is_some_and(|a| a.cls == "behaviour") {
                 out.push(format!("R2 {at} a behaviour (wind, currents, a rig) is not a part of anything: remove the link"));
+            }
+            // A movable prop (a vehicle) is placed by a game: a road never waits for its traffic (the owner, 2026-12-07).
+            let cc = t.cat_of(c);
+            if t.props.contains(cc) && !t.props.contains(t.cat_of(pid)) {
+                out.push(format!("R2 {at} a movable prop ({cc}) is placed by a game, never a part of a place: its parent's column would wait for it (a road for its traffic). Remove the link"));
             }
         }
     }

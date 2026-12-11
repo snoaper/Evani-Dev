@@ -47,7 +47,7 @@ pub fn mode_of(b: &[u8; 32]) -> u8 {
         return OVER;
     }
     match (b[0], b[1]) {
-        (GLASS, 6) => REFRACT,
+        (GLASS, 6 | 7) => REFRACT,
         (GLASS, 0) if b[14] >= 26 || b[15] >= 51 => REFRACT,
         (GLASS, _) => OVER,
         (FIRE, 0) | (GLOW, 4) => ADD,
@@ -254,6 +254,7 @@ mod tests {
         assert_eq!(mode_of(&block(24, 3, 0, 0)), OVER, "stained");
         assert_eq!(mode_of(&block(24, 1, 0, 200)), OVER, "bottles never refract");
         assert_eq!(mode_of(&block(24, 6, 0, 0)), REFRACT, "glass block");
+        assert_eq!(mode_of(&block(24, 7, 0, 0)), REFRACT, "clear pool surface");
         assert_eq!(mode_of(&block(28, 0, 0, 0)), ADD, "flame");
         assert_eq!(mode_of(&block(28, 3, 0, 0)), OVER, "smoke");
         assert_eq!(mode_of(&block(28, 4, 0, 0)), OVER, "steam");

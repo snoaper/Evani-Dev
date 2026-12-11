@@ -56,6 +56,16 @@ test("every scene promotes in turn into a catalogue that keeps every rule, and t
     assert.ok(r.live.blocks.landscapes[k] && !r.staged.blocks.landscapes[k], k + " is live and no longer staged");
     L = r.live; S = r.staged;
   }
+  // A movable prop (a vehicle: blocks.json props, rule R2) is no scene's part: what is left goes live on its own.
+  const props = new Set(L.blocks.props.categories);
+  for (const [k, a] of stagedAssets(S)) {
+    assert.ok(props.has(a.cat), k + " is left over but is no movable prop");
+    const r = promote(L, S, k);
+    assert.deepEqual(r.problems, [], k);
+    assert.deepEqual(allProblems(r.live, r.staged, mats), [], "after promoting " + k);
+    L = r.live; S = r.staged;
+  }
+  assert.deepEqual(promote(L, S, "vehicles-sedans").problems.length, 1, "a live prop or a non-scene is refused");
   assert.equal(stagedAssets(S).size, 0);
   assert.equal(L.lib.count, n0 + total);
   assert.deepEqual(Object.keys(S.library.staging || {}), []);

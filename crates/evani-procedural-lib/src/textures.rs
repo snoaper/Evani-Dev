@@ -151,7 +151,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "textures-fabric", "textures", "fabric", "Fabric", "fabric",
         [SIZE, P::num("threads", 24.0, 4.0, 80.0).step(1.0).describe("Threads across the tile"), P::color("color", [0.12, 0.2, 0.45]).describe("Cloth colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let n = v.f("threads").max(1.0);
             Output::Mesh(tile(v.f("size"), 0.01, |u, w| {
                 // Plain weave: warp over weft, swapping every thread.
@@ -173,7 +175,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "textures-plastic", "textures", "plastic", "Plastic", "glass",
         [SIZE, P::num("ribs", 6.0, 0.0, 20.0).step(1.0).describe("Moulded ribs across the tile"), P::color("color", [0.75, 0.12, 0.08]).describe("Plastic colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let n = v.f("ribs");
             Output::Mesh(tile(v.f("size"), 0.02, |u, w| {
                 // A smooth panel, rounded at its edge, with moulded ribs.

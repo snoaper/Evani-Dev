@@ -55,6 +55,8 @@ pub fn categories(_r: &mut Registry) {
     _r.add_category(Category { id: "textures", name: "Procedural textures and materials" });
     #[cfg(feature = "cat-effects")]
     _r.add_category(Category { id: "effects", name: "Particles, effects and destruction" });
+    #[cfg(feature = "cat-voxel")]
+    _r.add_category(Category { id: "voxel", name: "Voxel blocks" });
 }
 
 /// A placeholder for every listed asset not built yet (status not `done`).

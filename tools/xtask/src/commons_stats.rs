@@ -161,7 +161,32 @@ fn compose_features_at(at: &Path, asset: &str) -> Vec<String> {
     let blocks: Option<Value> = text("catalog/procedural/blocks.json").and_then(|t| serde_json::from_str(&t).ok());
     let mats = std::fs::read(at.join("catalog/materials/materials.json")).ok();
     let (Some(toml), Some(counter)) = (text("crates/evani-procedural-lib/Cargo.toml"), text(COUNTER)) else { return Vec::new() };
-    compose_features(blocks.as_ref(), mats.as_deref(), &toml, &counter, asset)
+    let mut out = compose_features(blocks.as_ref(), mats.as_deref(), &toml, &counter, asset);
+    let palette: Option<Value> = text("catalog/materials/wk16.json").and_then(|t| serde_json::from_str(&t).ok());
+    if let (Some(blocks), Some(palette)) = (blocks.as_ref(), palette.as_ref())
+        && !out.is_empty()
+        && links_palette_source(blocks, palette, asset)
+        && toml.contains("\nwk16-palette = [")
+    {
+        out.push("wk16-palette".into());
+    }
+    out
+}
+
+/// Does `asset` link a catalogue material the 48-material palette is made
+/// from (`catalog/materials/wk16.json` `source`, e.g. `rock.limestone`)? Then
+/// its count compiles the palette in, so that material answers in every style
+/// with no folded paint of its own (DECISIONS.md 2026-12-07; the Concrete
+/// roads column found Cliffs' limestone left out in Cinematic Realism).
+pub fn links_palette_source(blocks: &Value, palette: &Value, asset: &str) -> bool {
+    let sources: Vec<&str> = palette["families"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|f| f["materials"].as_array().into_iter().flatten())
+        .filter_map(|m| m["source"].as_str())
+        .collect();
+    linked_blocks(blocks, asset).iter().any(|b| b.strip_prefix(MATERIAL).is_some_and(|id| sources.contains(&id)))
 }
 
 /// The pack style a count's art style stands for (the other way round from [`art_style`]).
@@ -597,6 +622,13 @@ mod tests {
         assert!(parts[2].1.contains("cargo xtask commons stats --asset <library key>"));
     }
 
+    /// The procedural library's sources, every `src/*.rs` file in one text.
+    fn library_sources(root: &Path) -> String {
+        let mut files: Vec<_> = std::fs::read_dir(root.join("crates/evani-procedural-lib/src")).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|x| x == "rs")).collect();
+        files.sort();
+        files.iter().map(|p| std::fs::read_to_string(p).unwrap()).collect::<Vec<_>>().join("\n")
+    }
+
     /// 2026-11-22: a material item (`material-soil-dark-loam`) is no registered
     /// asset, so the counter refused it and a helper counted the heap with a
     /// scratch program. The counter counts the heap natively; its key is a valid
@@ -606,11 +638,15 @@ mod tests {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let ex = std::fs::read_to_string(root.join("crates/evani-procedural-lib/examples/commons_stats.rs")).unwrap();
         assert!(ex.contains("evani_procedural_lib::material_heap(feature)") && ex.contains("native-heap"), "the counter must count a material item's heap");
-        let lib = std::fs::read_to_string(root.join("crates/evani-procedural-lib/src/lib.rs")).unwrap();
+        // Each material item registers itself in its own file (`// evani-block material:`
+        // and `heap:`); the library's build.rs writes MATERIAL_ITEMS and material_heap from them.
+        let lib = library_sources(&root);
+        let build = std::fs::read_to_string(root.join("crates/evani-procedural-lib/build.rs")).unwrap();
+        assert!(build.contains("pub const MATERIAL_ITEMS") && build.contains("pub fn material_heap(key: &str)"), "the library's build.rs writes MATERIAL_ITEMS and material_heap");
         for k in ["material-soil-dark-loam", "material-snow-fresh-powder"] {
             assert!(key_ok(k));
             assert_eq!(cargo_args(k, None).join(" "), format!("run -q -p evani-procedural-lib --example commons_stats --features {k} -- {k}"));
-            assert!(lib.contains(&format!("if key == \"{k}\"")) && lib.contains(&format!("    \"{k}\",")), "{k} is counted by material_heap and listed in MATERIAL_ITEMS");
+            assert!(lib.contains(&format!("// evani-block material: {k} ")), "{k} is counted by material_heap and listed in MATERIAL_ITEMS");
         }
         let v = parse("evani-field-stats {\"triangles\":94634,\"vertices\":9,\"assets\":1,\"bbox_min\":[0,0,0],\"bbox_max\":[1,1,1],\"counted\":\"native-heap\"}").unwrap();
         assert_eq!(v["counted"], "native-heap");
@@ -691,13 +727,30 @@ mod tests {
     #[test]
     fn the_legacy_counter_counts_as_the_librarys_own() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let lib = std::fs::read_to_string(root.join("crates/evani-procedural-lib/src/lib.rs")).unwrap();
+        let lib = library_sources(&root);
         for (key, module, seed) in [("material-soil-dark-loam", "soil", 69), ("material-snow-fresh-powder", "snow", 76)] {
-            assert!(lib.contains(&format!("{module}::heap({module}::RADIUS, {module}::HEIGHT, {seed}, 1.0)")), "{key}: the library's heap call");
+            // The library builds the heap from the caller's seed, its default the same number (DECISIONS.md "Blocks are built to a seed and can be re-seeded").
+            assert!(lib.contains(&format!("// evani-block seed: {module}::SEED")) && lib.contains(&format!("pub const SEED: u32 = {seed};")), "{key}: the library's default seed");
+            assert!(lib.contains(&format!("// evani-block heap: {module}::heap({module}::RADIUS, {module}::HEIGHT, seed, 1.0)")), "{key}: the library's heap call");
             assert!(LEGACY_COUNTER.contains(&format!("{module}::heap(evani_procedural_lib::{module}::RADIUS, evani_procedural_lib::{module}::HEIGHT, {seed}, 1.0)")), "{key}: the legacy counter's heap call");
         }
         assert!(LEGACY_COUNTER.contains("lib.generate(&reg, feature, style)") && LEGACY_COUNTER.contains("evani-field-stats"));
         let v = parse("evani-field-stats {\"triangles\":5,\"vertices\":3,\"assets\":1,\"bbox_min\":[0,0,0],\"bbox_max\":[1,1,1],\"counted\":\"native-legacy-heap\"}").unwrap();
         assert_eq!(v["triangles"], 5);
+    }
+
+    /// Cliffs link the limestone the palette is made from, so their count
+    /// compiles the palette in (limestone then answers in every style).
+    #[test]
+    fn a_composite_linking_a_palette_material_compiles_the_palette() {
+        let blocks: Value = serde_json::from_str(BLOCKS).unwrap();
+        let palette: Value = serde_json::from_str(include_str!("../../../catalog/materials/wk16.json")).unwrap();
+        assert!(links_palette_source(&blocks, &palette, "terrain-cliffs"));
+        assert!(!links_palette_source(&blocks, &palette, "sky-dynamic-sky-dome"));
+        assert!(LIB_TOML.contains("
+wk16-palette = ["));
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let f = compose_features_at(&root, "terrain-cliffs");
+        assert!(f.iter().any(|x| x == "wk16-palette") && f.iter().any(|x| x == "material-limestone"), "{f:?}");
     }
 }

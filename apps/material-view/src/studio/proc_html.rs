@@ -546,7 +546,8 @@ mod tests {
         assert!(html.contains("Coming soon") && html.contains("Lava"), "the planned items show as coming soon");
         assert_eq!(html.matches(r#"data-act="proc-item""#).count(), lib.ready().count());
         // The library's categories as folds, each asset with its switch.
-        assert_eq!(html.matches(r#"<details class="pc-cat""#).count(), 24);
+        assert_eq!(html.matches(r#"<details class="pc-cat""#).count(), lib.categories.len());
+        assert!(html.contains("Voxel blocks"), "the voxel blocks' category (25th)");
         assert!(html.contains("Terrain and landforms") && html.contains(r#"data-act="proc-on" data-v="terrain-rolling-hills""#));
         // Review round 3: a stand-in reads On like a built asset; each now
         // carries its "not built yet" badge, and no built asset does.

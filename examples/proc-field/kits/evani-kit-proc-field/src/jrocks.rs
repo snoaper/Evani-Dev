@@ -1,3 +1,10 @@
+// evani-block slot: pebbles 20
+// evani-block feature: jrocks
+// evani-block run: feature = "jrocks"
+// The jagged rock formation's scene (feature `jrocks`, the Asset Studio
+// jagged rock formations session, column 24; it turns on `pebbles` and with
+// it the floor pass).
+
 //! The jagged rock formation's live scene (feature `jrocks`, the Asset
 //! Studio jagged rock formations session, column 24, 2026-11-07): the
 //! procedural library's jagged rock formation

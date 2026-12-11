@@ -682,6 +682,7 @@ dependencies = [
  "evani-material-recipes",
  "evani-studio",
  "evani-style-geo",
+ "evani-voxel",
  "serde_json",
  "sha2",
  "toml",
@@ -1119,6 +1120,7 @@ dependencies = [
  "evani-material-recipes",
  "evani-procedural",
  "evani-render",
+ "evani-voxel",
  "serde_json",
 ]
 
@@ -1212,6 +1214,10 @@ dependencies = [
 
 [[package]]
 name = "evani-ui"
+version = "0.1.0"
+
+[[package]]
+name = "evani-voxel"
 version = "0.1.0"
 
 [[package]]

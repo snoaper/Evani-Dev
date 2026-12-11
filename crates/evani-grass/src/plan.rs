@@ -19,7 +19,7 @@ pub const JOB: u32 = 64;
 /// Largest full-density blade count of one tile (16 bits in a job).
 pub const MAX_TILE_BLADES: u32 = 65_535;
 /// Words of the generation uniform (`struct Sim`).
-pub const SIM_WORDS: usize = 644;
+pub const SIM_WORDS: usize = 660;
 /// Words of one draw uniform (`struct View`).
 pub const VIEW_WORDS: usize = 48;
 /// Bytes of one generated blade (5 x vec4).
@@ -414,8 +414,8 @@ pub mod at {
     pub const SCALES: usize = 80;
     pub const STAMPS: usize = 84;
     pub const KINDS: usize = 212;
-    pub const KIND_WORDS: usize = 60;
-    pub const PATCHES: usize = 452;
+    pub const KIND_WORDS: usize = 64;
+    pub const PATCHES: usize = 468;
     pub const PATCH_WORDS: usize = 12;
 }
 
@@ -446,8 +446,8 @@ impl Sim {
         self.words.get(at).map_or(0.0, |w| f32::from_bits(*w))
     }
 
-    /// Kind `k`'s fifteen vec4s.
-    pub fn put_kind(&mut self, kind: Kind, rows: &[[f32; 4]; 15]) {
+    /// Kind `k`'s sixteen vec4s.
+    pub fn put_kind(&mut self, kind: Kind, rows: &[[f32; 4]; 16]) {
         let base = at::KINDS + kind as usize * at::KIND_WORDS;
         for (r, row) in rows.iter().enumerate() {
             self.put(base + r * 4, row);

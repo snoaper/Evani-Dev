@@ -56,6 +56,9 @@ struct Kind {
     // rosettes), how mixed a fine sward is (thin leaves, stems and dead
     // patches among the broad leaves; 0: as before)
     edge: vec4<f32>,
+    // broad swathes of the same grass lighter and darker lying across the
+    // wind (0: none), how far apart they lie (m), unused, unused
+    swath: vec4<f32>,
 };
 
 struct Patch {
@@ -245,6 +248,26 @@ fn toned(c: vec3<f32>, v: vec3<f32>, t: vec4<f32>) -> vec3<f32> {
     let l = dot(c, vec3<f32>(0.2126, 0.7152, 0.0722));
     let h = 0.3 * t.z * v.z;
     return mix(vec3<f32>(l), c, 1.0 + 0.7 * t.y * v.y) * vec3<f32>(1.0 + h, 1.0, 1.0 - h) * (1.0 + 0.7 * t.x * v.x);
+}
+
+// Broad swathes of the same grass, lighter and darker, lying across the
+// wind heading `wdir` about `size` metres apart, wandering and breaking off
+// along their length (a kind's `swathe`; -0.5..0.5).
+fn swathe_at(xz: vec2<f32>, wdir: vec2<f32>, size: f32) -> f32 {
+    let d = select(vec2<f32>(1.0, 0.0), normalize(wdir), dot(wdir, wdir) > 1e-6);
+    let s = max(size, 0.5);
+    let a = dot(xz, d) / s;
+    let c = dot(xz, vec2<f32>(-d.y, d.x)) / s;
+    let w = a + 0.9 * (vnoise(vec2<f32>(c * 0.25, a * 0.15) + vec2<f32>(5.0, 9.0)) - 0.5);
+    return 0.65 * (vnoise(vec2<f32>(w, c * 0.18) + vec2<f32>(31.0, 17.0)) - 0.5) + 0.35 * (vnoise(vec2<f32>(w * 2.1, c * 0.4) + vec2<f32>(3.0, 71.0)) - 0.5);
+}
+
+// A kind's swathes as a lightness factor at `xz` (1: none).
+fn swathe_k(kd: Kind, xz: vec2<f32>, wdir: vec2<f32>) -> f32 {
+    if (kd.swath.x <= 0.0) {
+        return 1.0;
+    }
+    return max(1.0 + 1.6 * kd.swath.x * swathe_at(xz, wdir, kd.swath.y), 0.2);
 }
 
 // One clump of blades against the next (a hand's breadth; -0.5..0.5).

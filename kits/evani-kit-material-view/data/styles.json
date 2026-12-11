@@ -106,17 +106,19 @@
       ]
     },
     {
-      "id": "WK08", "num": 8, "name": "Voxel", "short": "Voxel", "mood": "Everything built from small cubes, lit like a real scale model", "refs": "WK08-voxel",
-      "style_ref": {"image": "catalog/styles/refs/WK08.webp", "sha256": "f19468b584193acabb2a609ca56a9fdb65525fdd456bc2e14e1ddee09b27de01", "url": "https://evani.app/styles#WK08", "image_url": "https://evani.app/style-gallery/img/WK08.webp"},
+      "id": "WK08", "num": 8, "name": "Voxel", "short": "Voxel", "mood": "Painted block art: whole cubes in three fixed sizes, a warm sun with cool violet shade, soft dark corners and muted olive and mauve colours", "refs": "WK08-voxel",
+      "style_ref": {"image": "catalog/styles/refs/WK08.webp", "sha256": "17472cdeb08554026fa103d9320538eae0362cdbdb760ef9239240a60ff64f6c", "url": "https://evani.app/styles#WK08", "image_url": "https://evani.app/style-gallery/img/WK08.webp"},
       "status": "draft", "look": null,
-      "note": "Rough starter settings; not art-directed yet.",
-      "render": {"label": "Built from voxel cubes", "fidelity": "true", "voxel": 0.12},
+      "note": "Reset 2026-12-09 to the Satoshi's Deep block standard (owner): block sizes 1 m, 25 cm and 6.25 cm, its own 60-ramp palette (catalog/materials/voxel_palette.json), light, fog and tone in catalog/voxel-standard.json `voxel_style`, rules in docs/VOXEL_STYLE.md. The studio voxeliser still sizes cubes per model until real-size assets carry metres.",
+      "render": {"label": "Built from 1 m, 25 cm and 6.25 cm blocks", "fidelity": "true", "voxel": 0.12},
       "studio": {"geometry": {"kind": "voxel", "cell": 0.12, "keep_thin": true}, "pass": {"kind": "none"}, "controls": ["geometry.cell"]},
       "materials": [
-        { "id": "brick", "name": "Brick", "color": [0.48, 0.16, 0.10], "roughness": 0.90, "metallic": 0.0, "bump": 0.4, "glow": 0.0 },
-        { "id": "concrete", "name": "Concrete", "color": [0.45, 0.45, 0.43], "roughness": 0.92, "metallic": 0.0, "bump": 0.35, "glow": 0.0 },
-        { "id": "plank", "name": "Plank", "color": [0.45, 0.28, 0.14], "roughness": 0.80, "metallic": 0.0, "bump": 0.3, "glow": 0.0 },
-        { "id": "steel_beam", "name": "Steel beam", "color": [0.40, 0.42, 0.45], "roughness": 0.50, "metallic": 0.9, "bump": 0.1, "glow": 0.0 }
+        { "id": "grass", "name": "Olive grass", "color": [0.147, 0.216, 0.033], "roughness": 0.90, "metallic": 0.0, "bump": 0.3, "glow": 0.0 },
+        { "id": "stone", "name": "Mauve stone", "color": [0.333, 0.242, 0.296], "roughness": 0.85, "metallic": 0.0, "bump": 0.35, "glow": 0.0 },
+        { "id": "plank", "name": "Warm plank", "color": [0.366, 0.150, 0.053], "roughness": 0.80, "metallic": 0.0, "bump": 0.3, "glow": 0.0 },
+        { "id": "roof", "name": "Brown roof shingle", "color": [0.188, 0.069, 0.037], "roughness": 0.85, "metallic": 0.0, "bump": 0.3, "glow": 0.0 },
+        { "id": "brick", "name": "Cream masonry", "color": [0.571, 0.418, 0.292], "roughness": 0.90, "metallic": 0.0, "bump": 0.4, "glow": 0.0 },
+        { "id": "lava", "name": "Glowing lava", "color": [1.0, 0.184, 0.002], "roughness": 0.60, "metallic": 0.0, "bump": 0.0, "glow": 1.0 }
       ]
     },
     {

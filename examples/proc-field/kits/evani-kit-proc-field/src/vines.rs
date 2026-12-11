@@ -1,3 +1,9 @@
+// evani-block slot: pebbles 240
+// evani-block feature: vines
+// evani-block run: all(feature = "vines", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "bushes")))
+// The vines' scene (feature `vines`, Evani.commons column 173, Gothic
+// Hand-Drawn; it turns on `pebbles` and with it the floor pass).
+
 //! The vines' live scene (feature `vines`, Evani.commons column 173, Gothic
 //! Hand-Drawn, 2026-12-02): the procedural library's old ivy
 //! (`vegetation-vines`) on a plain grey studio set under its reference

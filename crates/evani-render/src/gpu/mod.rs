@@ -456,9 +456,12 @@ fn find_canvas() -> Option<web_sys::HtmlCanvasElement> {
     }
     let el = doc.create_element("canvas").ok()?;
     el.set_id("evani-canvas");
-    let _ = el.set_attribute("style", "display:block;width:100vw;height:100vh");
     doc.body()?.append_child(&el).ok()?;
-    el.dyn_into().ok()
+    let canvas: web_sys::HtmlCanvasElement = el.dyn_into().ok()?;
+    // The CSSOM, not the `style` attribute: a page under a CSP without
+    // 'unsafe-inline' for styles (Evani.app's scene frames) blocks the attribute.
+    canvas.style().set_css_text("display:block;width:100vw;height:100vh");
+    Some(canvas)
 }
 
 async fn init(canvas: web_sys::HtmlCanvasElement) -> Result<Init, String> {

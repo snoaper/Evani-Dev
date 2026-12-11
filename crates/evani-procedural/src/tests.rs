@@ -97,3 +97,48 @@ fn helpers_make_valid_meshes() {
     assert!((-1.0..=1.0).contains(&f));
     assert_eq!(f, noise::fbm2(1.3, 2.7, 9, 5, 2.0, 0.5));
 }
+
+/// A game chooses a block's seed the way it bakes any tuned value: its kit's
+/// `params.json` names `procedural.<category>.<asset>.seed`, and the block is
+/// built to it (DECISIONS.md "Blocks are built to a seed and can be re-seeded").
+#[test]
+fn a_game_sets_a_blocks_seed_in_its_baked_params() {
+    use evani_core::prelude::{App, KitPlugin, PluginContext, PluginError};
+    static BAKED: &[(&str, &str)] = &[("params.json", r#"{"procedural.rocks.medium_rocks.seed": 7}"#)];
+    struct Game;
+    impl KitPlugin for Game {
+        fn name(&self) -> &'static str {
+            "seeded"
+        }
+        fn build(&self, kit: &mut PluginContext) -> Result<(), PluginError> {
+            kit.baked_files(BAKED);
+            Ok(())
+        }
+    }
+    let mut a = App::new("seeded").with_module(ProcModule::new(registry())).with_kit(Game);
+    a.start();
+    let reg = a.world.res::<ParamRegistry>();
+    let r = registry();
+    assert_eq!(r.values(&reg, "rocks-medium-rocks").map(|(_, s)| s), Some(7), "the game's seed");
+    let mine = r.generate(&reg, "rocks-medium-rocks", REALISM).unwrap().output;
+    let default = r.generate(&ParamRegistry::default(), "rocks-medium-rocks", REALISM).unwrap().output;
+    assert_ne!(mine, default, "its own variation");
+    assert_eq!(r.values(&ParamRegistry::default(), "rocks-medium-rocks").map(|(_, s)| s), Some(u64::from(DEFAULT_SEED)), "the default, when the game sets none");
+}
+
+/// A fixed shape's seed varies its proportions, never its switches or
+/// colours, and the default seed changes nothing.
+#[test]
+fn varied_values_keep_the_default_and_move_only_sliders() {
+    const SPECS: &[ParamSpec] = &[ParamSpec::num("length", 4.6, 3.6, 6.0), ParamSpec::num("photoreal", 0.0, 0.0, 1.0).step(1.0), ParamSpec::color("color", [0.4, 0.1, 0.1]), ParamSpec::num("count", 6.0, 2.0, 10.0).step(1.0)];
+    let v = Values::defaults(SPECS);
+    assert_eq!(v.varied(SPECS, DEFAULT_SEED), v, "the default seed changes nothing");
+    let seeds: Vec<Values> = (2..12).map(|s| v.varied(SPECS, s)).collect();
+    assert!(seeds.iter().any(|w| w.f("length") != 4.6), "another seed moves a slider");
+    for w in &seeds {
+        assert!((w.f("length") - 4.6).abs() <= VARY_SPREAD * 2.4 + 1e-4 && (3.6..=6.0).contains(&w.f("length")));
+        assert_eq!((w.f("photoreal"), w.color("color")), (0.0, [0.4, 0.1, 0.1]), "a switch and a colour stay");
+        assert_eq!(w.f("count").fract(), 0.0, "snapped to its step");
+    }
+    assert_eq!(v.varied(SPECS, 5), v.varied(SPECS, 5), "the same seed, the same values");
+}

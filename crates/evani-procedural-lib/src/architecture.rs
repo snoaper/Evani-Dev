@@ -34,69 +34,40 @@ pub fn register(_r: &mut Registry) {
         vec![[-a, -c], [a, -c], [a, -c + t], [web, -c + t], [web, c - t], [a, c - t], [a, c], [-a, c], [-a, c - t], [-web, c - t], [-web, -c + t], [-a, -c + t]]
     }
 
+    // Ruined arches: Gothic Hand-Drawn since Evani.commons column 196, their
+    // own file, crate::arch_gothic (a free-standing ruined Gothic arch: two
+    // coursed piers with paired shafts, carved capitals and imposts, a
+    // drop-pointed arch of two orders under a hood mould, its right half
+    // broken, a ragged spandrel wall, fallen stones and ivy, as an
+    // ink-and-wash drawing). The plain round ruined arch is its `photoreal` 1.
+    #[cfg(feature = "architecture-ruined-arches")]
+    _r.add(Box::new(evani_procedural::FnAsset {
+        info: evani_procedural::AssetInfo::cpu("architecture", "ruined-arches", "Ruined arches").material("stone"),
+        params: &crate::arch_gothic::PARAMS,
+        make: crate::arch_gothic::generate,
+    }));
+
+    // Wayside shrines: Gothic Hand-Drawn since Evani.commons column 198,
+    // their own file, crate::shrine_gothic (a Gothic column shrine: stepped
+    // base, panelled pedestal, a little house with a lit niche under a
+    // traceried gable and a stone spire, as an ink-and-wash drawing). The
+    // plain shrine is its `photoreal` 1.
+    #[cfg(feature = "architecture-wayside-shrines")]
+    _r.add(Box::new(evani_procedural::FnAsset {
+        info: evani_procedural::AssetInfo::cpu("architecture", "wayside-shrines", "Wayside shrines").material("stone"),
+        params: &crate::shrine_gothic::PARAMS,
+        make: crate::shrine_gothic::generate,
+    }));
+
     // Not started: found in a scene's picture (catalog/procedural/scene_elements.json). The smallest
     // honest starting shapes; their own Evani.commons columns design them.
-    // Ruined arches (`architecture-ruined-arches`): two coursed piers across the x axis, the right one
-    // crumbled lower, and a round arch of wedge stones with its last `broken` part fallen to the foot.
-    basic!(_r, "architecture-ruined-arches", "architecture", "ruined-arches", "Ruined arches", "stone",
-        [P::num("span", 4.0, 2.0, 8.0).unit("m").describe("Opening width (m)"), P::num("height", 4.5, 2.5, 9.0).unit("m").describe("Pier height (m)"), P::num("broken", 0.35, 0.0, 0.8).describe("How much of the arch has fallen (0 whole .. 0.8 mostly gone)"), P::color("color", [0.55, 0.52, 0.46]).describe("Stone colour")],
-        |v: &Values, s: u32| {
-            let (span, ph, broken) = (v.f("span"), v.f("height"), v.f("broken"));
-            let (pw, d, half) = (0.9f32, 0.9f32, span * 0.5);
-            let mut stone = geo::Mesh::default();
-            for (k, (side, top)) in [(-1.0f32, ph), (1.0, ph * (1.0 - 0.45 * broken))].into_iter().enumerate() {
-                let x = side * (half + pw * 0.5);
-                let courses = (top / 0.45).ceil().max(1.0) as u32;
-                let ch = top / courses as f32;
-                for c in 0..courses {
-                    let j = sh::range(s, c + k as u32 * 100, 1, -0.04, 0.04);
-                    geo::merge(&mut stone, &b::cbox([pw + j, ch * 0.96, d + j], [x, (c as f32 + 0.5) * ch, 0.0]));
-                }
-            }
-            // Voussoirs from the left springing over the top; the fallen ones are left out.
-            const STONES: u32 = 13;
-            let (r0, r1) = (half, half + 0.6);
-            let keep = ((1.0 - broken) * STONES as f32).round() as u32;
-            for i in 0..keep.min(STONES) {
-                let (a0, a1) = (sh::PI * (1.0 - i as f32 / STONES as f32), sh::PI * (1.0 - (i + 1) as f32 / STONES as f32));
-                let poly = [[r0 * a1.cos(), r0 * a1.sin()], [r1 * a1.cos(), r1 * a1.sin()], [r1 * a0.cos(), r1 * a0.sin()], [r0 * a0.cos(), r0 * a0.sin()]];
-                let mut m = b::extrude(&poly, d * 0.96);
-                geo::transform(&mut m, [0.97; 3], [0.0, ph, 0.0]);
-                geo::merge(&mut stone, &m);
-            }
-            // The fallen stones at the foot of the broken side.
-            for i in 0..(broken * 8.0).round() as u32 {
-                let rk = sh::rock([0.55, 0.35, 0.45], s.wrapping_add(i * 7), 0.4, true);
-                geo::merge(&mut stone, &moved(rk, [sh::range(s, i, 2, 0.0, half + 1.0), 0.0, sh::range(s, i, 3, -1.2, 1.2)]));
-            }
-            Output::Parts(vec![Part::new(stone, v.color("color"))])
-        });
-
-    // Wayside shrines (`architecture-wayside-shrines`): a stepped plinth, a square shaft, a little house with
-    // a deep niche on its front (+z) and a four-sided spire.
-    basic!(_r, "architecture-wayside-shrines", "architecture", "wayside-shrines", "Wayside shrines", "stone",
-        [P::num("height", 2.6, 1.4, 4.5).unit("m").describe("Height to the spire's tip (m)"), P::num("width", 0.7, 0.4, 1.4).unit("m").describe("Width of the house (m)"), P::color("color", [0.6, 0.57, 0.5]).describe("Stone colour"), P::color("niche", [0.12, 0.1, 0.09]).describe("Niche colour")],
-        |v: &Values, _s: u32| {
-            let (h, w) = (v.f("height"), v.f("width"));
-            let mut stone = b::cbox([w * 1.5, h * 0.08, w * 1.5], [0.0, h * 0.04, 0.0]);
-            geo::merge(&mut stone, &b::cbox([w * 1.25, h * 0.06, w * 1.25], [0.0, h * 0.11, 0.0]));
-            geo::merge(&mut stone, &b::cbox([w * 0.7, h * 0.38, w * 0.7], [0.0, h * 0.33, 0.0]));
-            let (hy, hh) = (h * 0.52, h * 0.24);
-            geo::merge(&mut stone, &b::cbox([w, hh, w], [0.0, hy + hh * 0.5, 0.0]));
-            geo::merge(&mut stone, &b::cbox([w * 1.12, h * 0.03, w * 1.12], [0.0, hy + hh + h * 0.015, 0.0]));
-            let base = hy + hh + h * 0.03;
-            let mut spire = sh::frustum(w * 0.62, 0.0, h - base, 4);
-            sh::rotate(&mut spire, [0.0, 1.0, 0.0], sh::PI * 0.25);
-            geo::merge(&mut stone, &moved(spire, [0.0, base, 0.0]));
-            let niche = b::cbox([w * 0.5, hh * 0.7, 0.04], [0.0, hy + hh * 0.5, w * 0.5 + 0.005]);
-            Output::Parts(vec![Part::new(stone, v.color("color")), Part::new(niche, v.color("niche"))])
-        });
-
     // Vent grilles (`architecture-vent-grilles`): a metal frame in a wall face (z = 0, facing +z) round
     // angled louvre slats, the dark opening behind them.
     basic!(_r, "architecture-vent-grilles", "architecture", "vent-grilles", "Vent grilles", "metal",
         [P::num("width", 1.2, 0.4, 3.0).unit("m").describe("Width (m)"), P::num("height", 0.8, 0.3, 2.0).unit("m").describe("Height (m)"), P::num("slats", 8.0, 3.0, 20.0).step(1.0).describe("Slats"), P::color("color", [0.32, 0.33, 0.34]).describe("Metal colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (w, h, n) = (v.f("width"), v.f("height"), v.f("slats").round().max(1.0) as u32);
             let (y0, f) = (0.6f32, 0.06f32);
             let mut metal = b::cbox([w, f, 0.08], [0.0, y0 + f * 0.5, 0.0]);
@@ -150,7 +121,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "architecture-roofs", "architecture", "roofs", "Roofs", "stone",
         [P::num("width", 6.0, 2.0, 16.0).unit("m").describe("Width along the ridge (m)"), P::num("depth", 5.0, 2.0, 14.0).unit("m").describe("Depth, eave to eave (m)"), P::num("pitch", 35.0, 10.0, 60.0).unit("deg").describe("Roof pitch (degrees)"), P::color("color", [0.38, 0.15, 0.09]).describe("Tile colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (w, d, p) = (v.f("width"), v.f("depth"), v.f("pitch").to_radians());
             let base = 0.3;
             let h = d * 0.5 * p.tan();
@@ -177,7 +150,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "architecture-foundations", "architecture", "foundations", "Foundations", "stone",
         [P::num("width", 8.0, 2.0, 30.0).unit("m").describe("Width (m)"), P::num("depth", 6.0, 2.0, 30.0).unit("m").describe("Depth (m)"), P::num("height", 0.6, 0.2, 2.0).unit("m").describe("Wall height above the footing (m)"), P::color("color", CONCRETE).describe("Concrete colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (w, d, h) = (v.f("width"), v.f("depth"), v.f("height"));
             let mut conc = geo::Mesh::default();
             let mut rebar = geo::Mesh::default();
@@ -200,7 +175,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "architecture-doors", "architecture", "doors", "Doors", "ground",
         [P::num("width", 0.9, 0.6, 2.0).unit("m").describe("Leaf width (m)"), P::num("height", 2.1, 1.6, 3.0).unit("m").describe("Leaf height (m)"), P::num("open", 25.0, 0.0, 100.0).unit("deg").describe("How far it stands open (degrees)"), P::color("color", [0.18, 0.28, 0.24]).describe("Door colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (w, h, open) = (v.f("width"), v.f("height"), v.f("open").to_radians());
             let t = 0.045;
             let mut frame = geo::Mesh::default();
@@ -227,7 +204,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "architecture-windows", "architecture", "windows", "Windows", "ground",
         [P::num("width", 1.2, 0.4, 3.0).unit("m").describe("Width (m)"), P::num("height", 1.4, 0.4, 3.0).unit("m").describe("Height (m)"), P::num("panes", 2.0, 1.0, 6.0).step(1.0).describe("Panes across (and up, by the shape)"), P::color("color", [0.85, 0.85, 0.82]).describe("Frame colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (w, h, n) = (v.f("width"), v.f("height"), v.f("panes").round() as u32);
             let y0 = 0.08;
             let mut frame = sh::block([w + 0.2, 0.05, 0.2], [0.0, 0.0, 0.03]);
@@ -253,7 +232,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "architecture-staircases", "architecture", "staircases", "Staircases", "ground",
         [P::num("steps", 12.0, 3.0, 30.0).step(1.0).describe("Steps"), P::num("width", 1.0, 0.6, 3.0).unit("m").describe("Width (m)"), P::num("rise", 0.18, 0.12, 0.24).unit("m").describe("Rise per step (m)"), P::color("color", WOOD).describe("Wood colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (n, w, rise) = (v.f("steps").round() as u32, v.f("width"), v.f("rise"));
             let run = 0.27;
             let mut steps = geo::Mesh::default();
@@ -294,7 +275,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "architecture-porches", "architecture", "porches", "Porches", "ground",
         [P::num("width", 4.0, 1.5, 10.0).unit("m").describe("Width (m)"), P::num("depth", 2.5, 1.0, 5.0).unit("m").describe("Depth (m)"), P::num("height", 0.6, 0.2, 1.5).unit("m").describe("Deck height (m)"), P::color("color", [0.82, 0.8, 0.75]).describe("Paint colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (w, d, h) = (v.f("width"), v.f("depth"), v.f("height"));
             let mut wall = sh::block([w + 1.0, h + 3.2, 0.25], [0.0, 0.0, -0.125]);
             geo::merge(&mut wall, &b::cbox([1.0, 2.1, 0.06], [0.0, h + 1.05, 0.02]));
@@ -315,7 +298,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "architecture-chimneys", "architecture", "chimneys", "Chimneys", "stone",
         [P::num("height", 2.0, 0.8, 6.0).unit("m").describe("Stack height above the roof (m)"), P::num("pots", 2.0, 1.0, 4.0).step(1.0).describe("Chimney pots"), P::color("color", [0.42, 0.2, 0.13]).describe("Brick colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (h, n) = (v.f("height"), v.f("pots").round() as u32);
             let roof = b::gable(3.0, 3.0, 1.0, 0.0, 0.0);
             let w = 0.35 + 0.3 * n as f32;
@@ -345,7 +330,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "architecture-structural-beams", "architecture", "structural-beams", "Structural beams", "metal",
         [P::num("span", 6.0, 2.0, 20.0).unit("m").describe("Span between the columns (m)"), P::num("height", 3.5, 2.0, 10.0).unit("m").describe("Column height (m)"), P::num("depth", 0.3, 0.12, 1.0).unit("m").describe("Beam depth (m)"), P::color("color", STEEL).describe("Steel colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (s, h, dp) = (v.f("span"), v.f("height"), v.f("depth"));
             let mut m = geo::Mesh::default();
             for x in [-s * 0.5, s * 0.5] {
@@ -360,7 +347,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "architecture-gutters", "architecture", "gutters", "Gutters", "metal",
         [P::num("length", 4.0, 1.0, 12.0).unit("m").describe("Length (m)"), P::num("radius", 0.06, 0.03, 0.15).unit("m").describe("Gutter radius (m)"), P::num("height", 3.0, 1.0, 8.0).unit("m").describe("Eaves height (m)"), P::color("color", [0.12, 0.12, 0.13]).describe("Gutter colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, r, h) = (v.f("length"), v.f("radius"), v.f("height"));
             let t = 0.004;
             // A half-round section, open on top, swept along the eaves.
@@ -390,33 +379,22 @@ pub fn register(_r: &mut Registry) {
             Output::Parts(vec![Part::new(m, v.color("color")), Part::new(wall, [0.72, 0.68, 0.6]).material("stone")])
         });
 
-    basic!(_r, "architecture-fences", "architecture", "fences", "Fences", "ground",
-        [P::num("length", 6.0, 1.0, 30.0).unit("m").describe("Length (m)"), P::num("height", 1.0, 0.4, 2.0).unit("m").describe("Picket height (m)"), P::num("gap", 0.05, 0.01, 0.2).unit("m").describe("Gap between pickets (m)"), P::color("color", [0.86, 0.85, 0.8]).describe("Paint colour")],
-        |v: &Values, s: u32| {
-            let (l, h, g) = (v.f("length"), v.f("height"), v.f("gap"));
-            let pw = 0.08;
-            let mut m = geo::Mesh::default();
-            let picket = b::extrude(&[[-pw * 0.5, 0.0], [pw * 0.5, 0.0], [pw * 0.5, h - pw * 0.6], [0.0, h], [-pw * 0.5, h - pw * 0.6]], 0.02);
-            let n = (l / (pw + g)).floor() as u32;
-            for i in 0..n {
-                let x = (i as f32 + 0.5) * (pw + g) - l * 0.5;
-                let lift = sh::range(s, i, 1, 0.03, 0.05);
-                geo::merge(&mut m, &moved(picket.clone(), [x, lift, 0.04]));
-            }
-            for y in [h * 0.25, h * 0.7] {
-                geo::merge(&mut m, &b::cbox([l, 0.08, 0.03], [0.0, y, 0.015]));
-            }
-            let posts = (l / 2.0).ceil() as u32;
-            for i in 0..=posts {
-                let x = (i as f32 / posts as f32 - 0.5) * l;
-                geo::merge(&mut m, &b::post(x, -0.04, 0.09, h * 0.9));
-            }
-            Output::Mesh(m)
-        });
+    // The fences: Gothic Hand-Drawn since Evani.commons column 174, their own
+    // file, crate::fence_gothic (a run of Gothic iron railings on a low stone
+    // wall between two stone piers, as an ink-and-wash drawing). The plain
+    // picket fence is its `photoreal` 1.
+    #[cfg(feature = "architecture-fences")]
+    _r.add(Box::new(evani_procedural::FnAsset {
+        info: evani_procedural::AssetInfo::cpu("architecture", "fences", "Fences").material("ground"),
+        params: &crate::fence_gothic::PARAMS,
+        make: crate::fence_gothic::generate,
+    }));
 
     basic!(_r, "architecture-gates", "architecture", "gates", "Gates", "ground",
         [P::num("width", 3.0, 1.0, 5.0).unit("m").describe("Gate width (m)"), P::num("height", 1.2, 0.8, 2.0).unit("m").describe("Height (m)"), P::num("open", 30.0, 0.0, 110.0).unit("deg").describe("How far it stands open (degrees)"), P::color("color", [0.5, 0.4, 0.28]).describe("Wood colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (w, h, open) = (v.f("width"), v.f("height"), v.f("open").to_radians());
             let y0 = 0.1;
             // A five-bar gate: stiles, five rails and a diagonal brace.

@@ -19,7 +19,7 @@ models = true        # the layered finishes' models, the head and the test shape
 materials = ["styles", "layers", "characters", "nature", "playground", "catalogue", "studio"]
 # The procedural library's categories (docs/PROCEDURAL.md): the Procedural
 # tab lists every category and asset, each with its switch and params.
-procedural = ["geometry", "terrain", "rocks", "vegetation", "trees", "water", "sky", "roads", "buildings", "architecture", "furniture", "props", "industrial", "city", "vehicles", "aircraft", "boats", "humans", "clothing", "animals", "weapons", "agriculture", "textures", "effects"]
+procedural = ["geometry", "terrain", "rocks", "vegetation", "trees", "water", "sky", "roads", "buildings", "architecture", "furniture", "props", "industrial", "city", "vehicles", "aircraft", "boats", "humans", "clothing", "animals", "weapons", "agriculture", "textures", "effects", "voxel"]
 
 # The catalogue's recipes and condition layers (the viewer draws them all;
 # P14). Each recipe turns on its app feature (recipe-<name>), cloth the

@@ -38,6 +38,13 @@
 //!   it, more the more fog there is (`soft`); only things far enough to be
 //!   well in the fog (past 0.6 of the visibility), and never into nearer
 //!   things, which stay sharp in front.
+//! - **In a drawn world it takes the pen first.** A hand-drawn style tells
+//!   distance by line weight: what stands near keeps its ink outlines and the
+//!   short hatching in its corners, and the fog takes those lines well before
+//!   it takes the tones (`ink`, `ink_width`, `ink_fade`, `ink_color`, `hatch`,
+//!   `hatch_size`; off in the other styles). The pass draws the lines itself,
+//!   under its fog, from the scene's depth ([`pen_left`]): an outline drawn
+//!   after the fog would stay black on a pillar the fog has all but taken.
 //!
 //! [`DistanceFog`] is hosted by the procedural module whenever the asset is
 //! compiled in (as the volumetric clouds' volume is), so a game that lists
@@ -106,12 +113,23 @@ pub const SKY: f32 = 1.0;
 pub const WISP_SIZE: f32 = 1.0;
 pub const SOFT: f32 = 0.003;
 pub const GRAIN: f32 = 0.009;
+/// The pen under the fog: none outside the drawn styles (the pass's
+/// defaults; [`gothic`] turns it on).
+pub const INK: f32 = 0.0;
+pub const INK_WIDTH: f32 = 2.0;
+pub const INK_FADE: f32 = 3.0;
+pub const INK_COLOR: [f32; 3] = [0.004, 0.005, 0.010];
+pub const HATCH: f32 = 0.0;
+pub const HATCH_SIZE: f32 = 28.0;
 
 /// The Voxel art style's id (kits/evani-kit-material-view/data/styles.json).
 pub const VOXEL: &str = "WK08";
+/// The Gothic Hand-Drawn art style's id.
+pub const GOTHIC: &str = "WK16";
 /// The art styles the fog has a recipe for: Cinematic Realism (the asset's
-/// own defaults, column 77) and Voxel (`WK08`, [`voxel`], column 86).
-pub const STYLES: &[&str] = &[evani_procedural::style::REALISM, VOXEL];
+/// own defaults, column 77), Voxel (`WK08`, [`voxel`], column 86) and Gothic
+/// Hand-Drawn (`WK16`, [`gothic`], Evani.commons column 180).
+pub const STYLES: &[&str] = &[evani_procedural::style::REALISM, VOXEL, GOTHIC];
 
 /// The asset's live params (`procedural.sky.distance_fog.*`).
 const ASSET_P: &str = "procedural.sky.distance_fog";
@@ -149,8 +167,108 @@ pub fn realism() -> Vec<(String, evani_core::params::ParamValue)> {
         (p("drift"), F32(DRIFT)),
         (p("soft"), F32(SOFT)),
         (p("grain"), F32(GRAIN)),
+        (p("ink"), F32(INK)),
+        (p("ink_width"), F32(INK_WIDTH)),
+        (p("ink_fade"), F32(INK_FADE)),
+        (p("ink_color"), Color(INK_COLOR)),
+        (p("hatch"), F32(HATCH)),
+        (p("hatch_size"), F32(HATCH_SIZE)),
     ]
 }
+
+/// The fog in the Gothic Hand-Drawn art style (`WK16`, Evani.commons column
+/// 180): the cold, still fog of an ink-and-wash drawing. One pale blue-grey
+/// (no warm light anywhere, the sky the same wash, a breath paler along the
+/// horizon), lying in a low layer: it is thick along the ground, which runs
+/// into it within ~50 m, and thin a few metres up, so a far pillar stands
+/// with its head clear and darker over a foot the fog has taken. The near
+/// blocks stay dark and crisp under a faint veil, the middle pair at ~20 m is
+/// about half lost, and the far pillars step back pale from 45 m on a long
+/// faint tail until the last, hundreds of metres out, are only faint shapes.
+/// And the fog takes the pen first: the near blocks keep their ink outlines
+/// and corner hatching, the middle pair a thin faint line, the far pillars
+/// none ([`pen_left`]).
+pub fn gothic() -> Vec<(String, evani_core::params::ParamValue)> {
+    use evani_core::params::ParamValue::{Color, F32};
+    let a = |n: &str| format!("{ASSET_P}.{n}");
+    let p = |n: &str| format!("{PASS}.{n}");
+    let set: Vec<(String, evani_core::params::ParamValue)> = vec![
+        (a("visibility"), F32(GOTHIC_VISIBILITY)),
+        (a("start"), F32(GOTHIC_START)),
+        (a("height"), F32(GOTHIC_HEIGHT)),
+        (a("color"), Color(GOTHIC_COLOR)),
+        (p("aloft"), F32(GOTHIC_ALOFT)),
+        (p("tail"), F32(GOTHIC_TAIL)),
+        (p("reach"), F32(GOTHIC_REACH)),
+        (p("horizon"), F32(GOTHIC_HORIZON)),
+        (p("rise"), F32(GOTHIC_RISE)),
+        (p("band"), F32(0.0)),
+        (p("ground"), F32(GOTHIC_GROUND)),
+        (p("dip"), F32(GOTHIC_DIP)),
+        (p("hug"), F32(GOTHIC_HUG)),
+        (p("lie"), F32(GOTHIC_LIE)),
+        (p("lie_height"), F32(GOTHIC_LIE_HEIGHT)),
+        (p("lie_start"), F32(GOTHIC_LIE_START)),
+        (p("near"), F32(GOTHIC_NEAR)),
+        (p("cool"), F32(0.0)),
+        (p("wisps"), F32(GOTHIC_WISPS)),
+        (p("glow"), F32(GOTHIC_GLOW)),
+        (p("soft"), F32(GOTHIC_SOFT)),
+        (p("ink"), F32(GOTHIC_INK)),
+        (p("ink_width"), F32(GOTHIC_INK_WIDTH)),
+        (p("ink_fade"), F32(GOTHIC_INK_FADE)),
+        (p("ink_color"), Color(GOTHIC_INK_COLOR)),
+        (p("hatch"), F32(GOTHIC_HATCH)),
+        (p("hatch_size"), F32(GOTHIC_HATCH_SIZE)),
+    ];
+    realism().into_iter().map(|(n, v)| match set.iter().find(|(m, _)| *m == n) {
+        Some((_, w)) => (n, *w),
+        None => (n, v),
+    }).collect()
+}
+
+/// The Gothic recipe's values (see [`gothic`]), fitted to its locked
+/// reference (c0650208) on its own staging: about 31 probes (sky rows,
+/// ground rows, each block's faces) within about 5 levels of grey on
+/// average; the sky, the ground and the near cubes within about 2.
+pub const GOTHIC_VISIBILITY: f32 = 40.0;
+pub const GOTHIC_START: f32 = 7.0;
+/// A low layer: the fog thins by e every 2 m up.
+pub const GOTHIC_HEIGHT: f32 = 2.0;
+/// Pale, cold blue-grey (the reference's fog sky is about 184, 189, 203).
+pub const GOTHIC_COLOR: [f32; 3] = [0.612, 0.648, 0.760];
+/// Little of it is left high up: enough to make the whole sky the fog.
+pub const GOTHIC_ALOFT: f32 = 0.05;
+/// A long faint tail: pillars hundreds of metres out are still faint shapes.
+pub const GOTHIC_TAIL: f32 = 0.15;
+pub const GOTHIC_REACH: f32 = 9.0;
+/// A breath paler along the horizon than high up (the picture's sky is
+/// about 1.5% lighter there).
+pub const GOTHIC_HORIZON: f32 = -0.015;
+pub const GOTHIC_RISE: f32 = 0.30;
+/// The wash a little darker close over the ground (only there: what stands
+/// in the fog keeps the pale wash in front of it), so the ground can lie in
+/// the low layer without going paler than the blocks standing on it.
+pub const GOTHIC_GROUND: f32 = 0.08;
+pub const GOTHIC_DIP: f32 = 0.07;
+pub const GOTHIC_HUG: f32 = 0.3;
+pub const GOTHIC_LIE: f32 = 0.0;
+pub const GOTHIC_LIE_HEIGHT: f32 = 0.6;
+pub const GOTHIC_LIE_START: f32 = 20.0;
+pub const GOTHIC_NEAR: f32 = 0.0;
+/// A still air: the wash is nearly even.
+pub const GOTHIC_WISPS: f32 = 0.04;
+pub const GOTHIC_GLOW: f32 = 0.01;
+pub const GOTHIC_SOFT: f32 = 0.002;
+/// The pen: near-black blue ink, lines about 4 px wide on a 941 px picture,
+/// lost well before the tones (a middle block half lost keeps about a
+/// fifth of its line); short hatching in the corners of what stands near.
+pub const GOTHIC_INK: f32 = 1.0;
+pub const GOTHIC_INK_WIDTH: f32 = 4.6;
+pub const GOTHIC_INK_FADE: f32 = 2.4;
+pub const GOTHIC_INK_COLOR: [f32; 3] = [0.004, 0.005, 0.010];
+pub const GOTHIC_HATCH: f32 = 0.75;
+pub const GOTHIC_HATCH_SIZE: f32 = 28.0;
 
 /// The fog in the Voxel art style (`WK08`, Asset Studio column 86): the
 /// clean, even fog of a block world. One pale grey-white with a faint cool
@@ -221,11 +339,22 @@ pub const VOXEL_DIP: f32 = 0.02;
 pub const VOXEL_NEAR: f32 = 0.5;
 pub const VOXEL_SOFT: f32 = 0.002;
 
-/// The fog's recipe for art style `style`: Voxel's ([`VOXEL`]) or else
-/// Realism's (the asset's own defaults, and the fallback for every other
-/// style).
+/// The fog's recipe for art style `style`: Voxel's ([`VOXEL`]), Gothic
+/// Hand-Drawn's ([`GOTHIC`]) or else Realism's (the asset's own defaults,
+/// and the fallback for every other style).
 pub fn recipe(style: &str) -> Vec<(String, evani_core::params::ParamValue)> {
-    if style == VOXEL { voxel() } else { realism() }
+    match style {
+        VOXEL => voxel(),
+        GOTHIC => gothic(),
+        _ => realism(),
+    }
+}
+
+/// How much of a pen line is left under a fog that covers `cover` of the
+/// thing it is drawn on: the fog takes a thin line `fade` times sooner than
+/// a tone (the pass's own sum, for tests and kits).
+pub fn pen_left(cover: f32, fade: f32) -> f32 {
+    (1.0 - cover.clamp(0.0, 1.0)).powf(fade.max(0.0))
 }
 
 /// A plain asset that lists more than one native art style (the fog: its
@@ -394,6 +523,134 @@ fn fog_wisps(ro: vec3<f32>, rd: vec3<f32>, l: f32, vis: f32, pix: f32) -> f32 {
     return s * 0.408;
 }
 
+// One over the view depth (1/m) at pixel `p` (0: the sky). Across a flat
+// face this is a straight line on the screen, whichever way the face lies,
+// so along a row or a column it bends only at an outline or a crease.
+fn fog_w(p: vec2<i32>, ro: vec3<f32>, fwd: vec3<f32>) -> f32 {
+    let q = clamp(p, vec2<i32>(0), vec2<i32>(frame.size.xy) - vec2<i32>(1));
+    let dz = textureLoad(depth, q, 0);
+    if (dz <= 0.0) { return 0.0; }
+    return 1.0 / max(dot(world_at((vec2<f32>(q) + vec2<f32>(0.5)) * frame.size.zw, dz) - ro, fwd), 1e-3);
+}
+
+// Whether pixel `q` is on the picture.
+fn fog_on(q: vec2<i32>) -> bool {
+    return all(q >= vec2<i32>(0)) && all(q < vec2<i32>(frame.size.xy));
+}
+
+// How far (as a share of the depth here) the thing `o` pixels away leaves
+// this pixel's own face, were the face to carry on there (`wc` here, sloping
+// by `g` a pixel): about 0 on the same face, more where the face ends or
+// folds, either way. Off the picture: 0 (no edge is made up at the border).
+fn fog_past(p: vec2<i32>, o: vec2<i32>, wc: f32, g: vec2<f32>, ro: vec3<f32>, fwd: vec3<f32>) -> f32 {
+    if (!fog_on(p + o)) { return 0.0; }
+    return abs(wc + dot(g, vec2<f32>(o)) - fog_w(p + o, ro, fwd)) / wc;
+}
+
+// How far (a share of `reach`, found in fifths; 1.2: none within it) the
+// nearest edge or fold of this pixel's face lies along `d`.
+fn fog_edge(p: vec2<i32>, d: vec2<i32>, reach: f32, wc: f32, g: vec2<f32>, ro: vec3<f32>, fwd: vec3<f32>) -> f32 {
+    for (var k = 1; k <= 5; k++) {
+        let o = d * max(i32(round(reach * f32(k) * 0.2)), 1);
+        if (!fog_on(p + o)) { return 1.2; }
+        if (fog_past(p, o, wc, g, ro, fwd) > 0.004) { return f32(k) * 0.2 - 0.1; }
+    }
+    return 1.2;
+}
+
+// The pen under the fog, for a pixel with something behind it (`wc`: one
+// over its view depth; `pix`: a pixel's angle; `creases`: how much of the
+// crease lines this far out). x: the ink line (0 to 1): the near side of an
+// outline, dark at the edge and feathered over its width, and every crease
+// between two faces, where it folds toward the eye and where it folds away
+// (a thing's foot on the ground). y: the hatching: short strokes that
+// radiate from the corners of an upright face and run in along its edges.
+fn fog_pen(px: vec2<f32>, wc: f32, ro: vec3<f32>, fwd: vec3<f32>, pix: f32, creases: f32) -> vec2<f32> {
+    let p = vec2<i32>(px);
+    // The pen's pressure: the line's width wanders by a quarter along it.
+    let width = max(param_ink_width() * (1.0 + 0.25 * fog_puff(vec3<f32>(px * 0.019, 3.7))), 0.0);
+    let r = max(width, 1.0);
+    let h = max(i32(round(r)), 1);
+    // Clear of the picture's border (a neighbour off it would read as an edge).
+    let m = i32(ceil(r)) + 1;
+    if (any(p < vec2<i32>(m)) || any(p >= vec2<i32>(frame.size.xy) - vec2<i32>(m))) { return vec2<f32>(0.0); }
+    // Outlines: along four axes, at four reaches out to the width, how many
+    // see the near side of a step in depth (what lies both ways well farther,
+    // as a share of the depth here, so the same step inks the same at any
+    // range; a plane seen at a slant never does). Nearer the edge more of
+    // them do, so the line is dark at the edge and feathers off over its width.
+    var seen = 0.0;
+    for (var a = 0; a < 4; a++) {
+        var dir = vec2<f32>(1.0, 0.0);
+        if (a == 1) { dir = vec2<f32>(0.0, 1.0); }
+        if (a == 2) { dir = vec2<f32>(0.7071, 0.7071); }
+        if (a == 3) { dir = vec2<f32>(0.7071, -0.7071); }
+        var n = 0.0;
+        for (var k = 1; k <= 4; k++) {
+            let o = vec2<i32>(round(dir * (r * f32(k) * 0.25)));
+            if (all(o == vec2<i32>(0))) { continue; }
+            let d2 = (2.0 * wc - fog_w(p + o, ro, fwd) - fog_w(p - o, ro, fwd)) / wc;
+            n += smoothstep(0.03, 0.09, d2);
+        }
+        seen = max(seen, n * 0.25);
+    }
+    var line = smoothstep(0.0, 0.55, seen);
+    let wl = fog_w(p - vec2<i32>(h, 0), ro, fwd);
+    let wr = fog_w(p + vec2<i32>(h, 0), ro, fwd);
+    let wu = fog_w(p - vec2<i32>(0, h), ro, fwd);
+    let wd = fog_w(p + vec2<i32>(0, h), ro, fwd);
+    // Creases: the bend over half the width, as an angle: about 1 or more
+    // where two faces meet square, far less between the facets of a round
+    // thing.
+    let c = max(i32(round(r * 0.5)), 1);
+    let bx = (2.0 * wc - fog_w(p - vec2<i32>(c, 0), ro, fwd) - fog_w(p + vec2<i32>(c, 0), ro, fwd)) / wc;
+    let by = (2.0 * wc - fog_w(p - vec2<i32>(0, c), ro, fwd) - fog_w(p + vec2<i32>(0, c), ro, fwd)) / wc;
+    let turn = f32(c) * max(pix, 1e-6);
+    let fold = max(bx, by);
+    // A fold away from the eye is a crease only while it is no step in depth
+    // (the far side of an outline is left clean).
+    let back = max(-bx, -by);
+    let crease = max(smoothstep(0.5, 1.1, fold / turn), smoothstep(0.5, 1.1, back / turn) * (1.0 - smoothstep(0.02, 0.04, back)));
+    line = max(line, crease * creases) * min(width, 1.0);
+    // Hatching: only inside an upright face (never on its lines, the ground
+    // or a top: those slope up the picture), near its edges and corners.
+    var hatch = 0.0;
+    let reach = param_hatch_size();
+    if (param_hatch() > 0.0 && reach > 2.0 && line < 0.5) {
+        // The face's slope each way, from the side that stays on it.
+        let g = vec2<f32>(
+            select(wc - wl, wr - wc, abs(wr - wc) < abs(wc - wl)),
+            select(wc - wu, wd - wc, abs(wd - wc) < abs(wc - wu)),
+        ) / f32(h);
+        if (abs(g.y) / wc < 0.0015) {
+            let el = fog_edge(p, vec2<i32>(-1, 0), reach, wc, g, ro, fwd);
+            let er = fog_edge(p, vec2<i32>(1, 0), reach, wc, g, ro, fwd);
+            let eu = fog_edge(p, vec2<i32>(0, -1), reach, wc, g, ro, fwd);
+            let ed = fog_edge(p, vec2<i32>(0, 1), reach, wc, g, ro, fwd);
+            let dx = min(el, er);
+            let dy = min(eu, ed);
+            let edge = min(dx, dy);
+            if (edge < 1.0) {
+                // Strokes radiate from the nearest corner: falling to the
+                // right from a top-left or bottom-right one, rising from the
+                // other two.
+                let slant = select(1.0, -1.0, (el <= er) == (eu <= ed));
+                let gap = max(0.2 * reach, 3.0);
+                let s = (px.x + slant * px.y) * 0.7071 / gap;
+                // Each stroke its own length: long into a corner, shorter and
+                // sparser along an edge, and one in seven not drawn.
+                let own = fog_cell(vec3<i32>(i32(floor(s)), i32(slant), 7));
+                let len = select(0.5 * own, 0.35 + 0.65 * own, dx < 1.0 && dy < 1.0);
+                if (own > 0.14 && edge < len) {
+                    let body = 1.0 - smoothstep(0.35, 1.1, abs(fract(s) - 0.5) * gap);
+                    hatch = body * pow(1.0 - edge / len, 0.6);
+                }
+            }
+        }
+    }
+    return vec2<f32>(line, hatch);
+}
+
 fn pass_main(uv: vec2<f32>, px: vec2<f32>) -> vec4<f32> {
     let here = textureSampleLevel(scene, samp, uv, 0.0);
     let head = data[0];
@@ -477,6 +734,19 @@ fn pass_main(uv: vec2<f32>, px: vec2<f32>) -> vec4<f32> {
         }
         seen = sum / n;
     }
+    // The pen under the fog (a drawn style): outlines, creases and corner
+    // hatching on what the ray ends on, drawn before the fog covers it and
+    // lost sooner than its tones (a thin line needs all its contrast).
+    if (dz > 0.0 && (param_ink() > 0.0 || param_hatch() > 0.0)) {
+        let lift = pow(1.0 - cover, max(param_ink_fade(), 0.0));
+        if (lift > 0.004) {
+            let fwd = view_ray(vec2<f32>(0.5));
+            let angle = length(view_ray(uv + vec2<f32>(frame.size.z, 0.0)) - rd);
+            let pen = fog_pen(px, fog_w(vec2<i32>(px), ro, fwd), ro, fwd, angle, 1.0 - smoothstep(0.5 * vis, vis, l));
+            let k = max(pen.x * param_ink(), pen.y * param_hatch()) * lift;
+            seen = mix(seen, param_ink_color(), clamp(k, 0.0, 1.0));
+        }
+    }
     return vec4<f32>(mix(seen, col, cover), here.a);
 }
 ";
@@ -541,7 +811,7 @@ impl EngineModule for DistanceFog {
                 .param(PassParam::f32("tail", TAIL, 0.0, 0.5).describe("The share of far things that stays faintly visible (the long soft tail)"))
                 .param(PassParam::f32("reach", REACH, 1.0, 30.0).describe("How many times farther the faint tail carries"))
                 .param(PassParam::f32("sky", SKY, 0.0, 1.0).describe("How much of the sky the fog covers"))
-                .param(PassParam::f32("horizon", HORIZON, 0.0, 0.8).describe("How much darker the fog is along the horizon than high up"))
+                .param(PassParam::f32("horizon", HORIZON, -0.2, 0.8).describe("How much darker the fog is along the horizon than high up (below 0: paler there)"))
                 .param(PassParam::f32("rise", RISE, 0.02, 1.0).describe("How high (the sine of the angle up) the fog reaches its full brightness"))
                 .param(PassParam::f32("band", BAND, 0.0, 0.3).describe("How far under the horizon (the sine of the angle down) the fog stays as pale as on it: the band the far ground and the feet of far things dissolve in"))
                 .param(PassParam::f32("ground", GROUND, 0.0, 0.8).describe("How much darker again the fog is looking down at the ground, under that band"))
@@ -557,7 +827,13 @@ impl EngineModule for DistanceFog {
                 .param(PassParam::f32("wisp_size", WISP_SIZE, 0.25, 4.0).describe("The wisps' size (1: from an eighth of the view across down to a few pixels)"))
                 .param(PassParam::f32("drift", DRIFT, 0.0, 5.0).describe("How fast the wisps drift on the wind (m/s; 0: still)"))
                 .param(PassParam::f32("soft", SOFT, 0.0, 0.02).describe("How far the fog blurs the edges of things well inside it (a share of the picture's height at full fog; 0: none)"))
-                .param(PassParam::f32("grain", GRAIN, 0.0, 0.05).describe("A fine grain that keeps the fog's smooth gradients from showing as bands (0: none)")),
+                .param(PassParam::f32("grain", GRAIN, 0.0, 0.05).describe("A fine grain that keeps the fog's smooth gradients from showing as bands (0: none)"))
+                .param(PassParam::f32("ink", INK, 0.0, 1.0).describe("A drawn style's pen under the fog: how dark the outlines and creases of things are drawn before the fog covers them (0: none; the fog then takes the lines of far things, which an outline drawn after it would keep black)"))
+                .param(PassParam::f32("ink_width", INK_WIDTH, 0.0, 6.0).describe("The pen line's width (px; it wanders by a third along the line; below 1 the line fades out)"))
+                .param(PassParam::f32("ink_fade", INK_FADE, 0.0, 8.0).describe("How much sooner the fog takes a pen line than a tone (1: together; 3: a thing half lost has an eighth of its lines left)"))
+                .param(PassParam::color("ink_color", INK_COLOR).describe("The ink's colour (linear)"))
+                .param(PassParam::f32("hatch", HATCH, 0.0, 1.0).describe("How dark the short pen strokes are that cut the corners of a near thing's faces (0: none); lost in the fog as the lines are"))
+                .param(PassParam::f32("hatch_size", HATCH_SIZE, 2.0, 80.0).describe("How far from a corner the hatching reaches (px); its strokes are about a quarter of this apart")),
         )?;
         self.ready = true;
         Ok(())
@@ -632,7 +908,84 @@ mod tests {
         // Pale grey-white with at most a faint cool cast (about 6 levels, as
         // the Voxel reference's fog sky).
         assert!(c[0] > 0.7 && c[2] - c[0] < 0.06 && (c[0] - c[1]).abs() < 0.01, "pale grey-white: {c:?}");
-        assert_eq!(STYLES, &[evani_procedural::style::REALISM, VOXEL]);
+        assert_eq!(STYLES, &[evani_procedural::style::REALISM, VOXEL, GOTHIC]);
+        // The pen is a drawn style's: Realism and Voxel draw none.
+        for none in [".ink", ".hatch"] {
+            assert_eq!((rget(none), get(none)), (Some(F32(0.0)), Some(F32(0.0))), "{none}");
+        }
+    }
+
+    /// The Gothic Hand-Drawn recipe (`WK16`, column 180) sets the same names
+    /// as the others and is its own: one cold blue-grey wash with no warm
+    /// light and no blue veil, a low layer under a nearly clear head height,
+    /// a long faint tail, and the pen on.
+    #[test]
+    fn the_gothic_recipe_is_a_cold_wash_with_the_pen_on() {
+        use evani_core::params::ParamValue::{Color, F32};
+        let (r, g) = (recipe(evani_procedural::style::REALISM), recipe(GOTHIC));
+        assert_eq!(g, gothic());
+        assert_eq!(r.iter().map(|(n, _)| n).collect::<Vec<_>>(), g.iter().map(|(n, _)| n).collect::<Vec<_>>());
+        assert!(g != r && g != recipe(VOXEL));
+        let get = |n: &str| g.iter().find(|(m, _)| m.ends_with(n)).map(|(_, x)| *x);
+        let Some(Color(c)) = get("distance_fog.color") else { panic!("colour") };
+        assert!(c[2] > c[1] + 0.05 && c[1] > c[0] && c[0] > 0.45, "pale, cold blue-grey: {c:?}");
+        assert_eq!(get(".cool"), Some(F32(0.0)), "one wash: no bluer veil");
+        assert!(matches!(get(".horizon"), Some(F32(x)) if (-0.05..=0.0).contains(&x)), "a breath paler along the horizon");
+        assert!(matches!(get(".aloft"), Some(F32(x)) if x > 0.0 && x < 0.2), "a low layer, yet the sky is all fog");
+        assert!(matches!(get(".tail"), Some(F32(x)) if x >= 0.1));
+        assert!(matches!(get(".ink"), Some(F32(x)) if x > 0.5));
+        assert!(matches!(get(".hatch"), Some(F32(x)) if x > 0.0));
+        assert!(matches!(get(".ink_fade"), Some(F32(x)) if x >= 2.0));
+        let Some(Color(ink)) = get(".ink_color") else { panic!("ink") };
+        assert!(ink.iter().all(|v| *v < 0.03) && ink[2] >= ink[0], "near-black, never warm: {ink:?}");
+    }
+
+    /// The Gothic recipe on its staging's rows, at its locked reference's
+    /// distances (column 180): the near cubes (7 m) keep nearly all their
+    /// shade, the middle pair (20 m) about half, the far pillars' heads go
+    /// from about half lost at 46 m to faint shapes hundreds of metres out,
+    /// never snapping out; the ground runs into the fog within ~50 m; and a
+    /// far pillar's foot is far more lost than its head (the low layer).
+    #[test]
+    fn the_gothic_fog_lies_low_and_fades_its_rows_as_its_picture() {
+        let k = density(GOTHIC_VISIBILITY, GOTHIC_START);
+        // The pass's sum with the Gothic recipe (no wisps).
+        let left_at = |l: f32, y: f32| {
+            let mean = GOTHIC_ALOFT + (1.0 - GOTHIC_ALOFT) * layer_mean(EYE, y, 0.0, GOTHIC_HEIGHT);
+            let s = ((l - GOTHIC_LIE_START) / GOTHIC_LIE_START).clamp(0.0, 1.0);
+            let lie = GOTHIC_LIE * (-y / GOTHIC_LIE_HEIGHT).exp() * s * s * (3.0 - 2.0 * s);
+            left(k * (reach(l, GOTHIC_START, GOTHIC_NEAR) * mean + l * lie), GOTHIC_TAIL, GOTHIC_REACH)
+        };
+        assert!(left_at(7.2, 0.5) > 0.9, "the near cubes stay dark and crisp: {}", left_at(7.2, 0.5));
+        assert!((0.35..0.7).contains(&left_at(20.6, 0.6)), "the middle pair about half lost: {}", left_at(20.6, 0.6));
+        let heads: Vec<f32> = [45.6, 70.4, 101.2, 194.6, 461.0, 800.0].iter().map(|&l| left_at(l, 5.5)).collect();
+        assert!(heads.windows(2).all(|w| w[1] < w[0]), "{heads:?}");
+        assert!((0.3..0.65).contains(&heads[0]) && (0.004..0.06).contains(&heads[5]), "{heads:?}");
+        assert!(left_at(50.0, 0.0) < 0.2, "the ground runs into the fog: {}", left_at(50.0, 0.0));
+        let (foot, head) = (left_at(45.6, 0.3), left_at(45.6, 5.5));
+        assert!(foot < head - 0.15, "the foot far more lost than the head: {foot} {head}");
+        let mut last = 1.0;
+        for i in 0..9000 {
+            let v = left_at(i as f32 * 0.1, 0.0);
+            assert!(v <= last + 1e-6 && last - v < 0.01, "at {} m: {last} -> {v}", i as f32 * 0.1);
+            last = v;
+        }
+    }
+
+    /// The fog takes the pen first: a line on a thing half lost is all but
+    /// gone; with no fog it is whole, and a fade of 1 loses it with the tone.
+    #[test]
+    fn the_fog_takes_the_pen_before_the_tone() {
+        assert_eq!(pen_left(0.0, GOTHIC_INK_FADE), 1.0);
+        assert_eq!(pen_left(1.0, GOTHIC_INK_FADE), 0.0);
+        assert!((pen_left(0.5, 1.0) - 0.5).abs() < 1e-6);
+        assert!(pen_left(0.07, GOTHIC_INK_FADE) > 0.75, "the near cubes keep their lines");
+        assert!(pen_left(0.5, GOTHIC_INK_FADE) < 0.2, "the middle pair a faint line");
+        assert!(pen_left(0.8, GOTHIC_INK_FADE) < 0.03, "the far pillars all but none");
+        // The pass draws the pen under the fog, with the same sum, and the
+        // other styles' defaults draw none.
+        assert!(FOG_WGSL.contains("pow(1.0 - cover, max(param_ink_fade(), 0.0))"));
+        const { assert!(INK == 0.0 && HATCH == 0.0) };
     }
 
     /// The Voxel recipe on its staging's rows (column 86 round 3, fitted to

@@ -140,6 +140,11 @@ pub struct CloudHorizon {
 /// lobe that leans forward by `wide_g`), and the pale band along the
 /// horizon has its own colour (`low_tint`: a multiplier on the lowest sky,
 /// fading out in a bell over `low_height`, the sine of the elevation).
+/// `floor` (Evani.commons column 179 round 2; 0: off, the deepening exactly
+/// as before) is the share of its light the deepened sky keeps overhead:
+/// above 0 the deepening levels off smoothly towards that share instead of
+/// running on down to black, so a strongly deepened sky (a drawn sky's dark
+/// top) stays a deep blue straight up, on the side away from the sun too.
 #[cfg(feature = "sky-horizon")]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SkyGlow {
@@ -148,6 +153,7 @@ pub struct SkyGlow {
     pub wide_g: f32,
     pub low_tint: [f32; 3],
     pub low_height: f32,
+    pub floor: f32,
 }
 
 #[cfg(feature = "sky-horizon")]
@@ -159,6 +165,7 @@ impl Default for SkyGlow {
             wide_g: 0.4,
             low_tint: [1.0; 3],
             low_height: 0.15,
+            floor: 0.0,
         }
     }
 }
@@ -171,7 +178,7 @@ impl SkyGlow {
             self.away.clamp(0.0, 2.0),
             self.spread.clamp(0.0, 1.0),
             self.wide_g.clamp(0.0, 0.95),
-            0.0,
+            self.floor.clamp(0.0, 0.9),
         ]
     }
 
@@ -339,7 +346,9 @@ impl CloudHorizon {
     pub fn tone(&self, y: f32, cos_t: f32) -> [f32; 3] {
         let (r, g, l) = (self.tone_record(), self.glow.record(), self.glow.low_record());
         let y = y.max(0.0);
-        let k = (1.0 - (r[3] + g[0] * (0.5 - 0.5 * cos_t)) * y * y).max(0.0);
+        let d = (r[3] + g[0] * (0.5 - 0.5 * cos_t)) * y * y;
+        // The floor (0: none): the deepening levels off towards it.
+        let k = if g[3] > 0.0 { g[3] + (1.0 - g[3]) * (d / (g[3] - 1.0)).exp() } else { (1.0 - d).max(0.0) };
         let low = (-y * y / (l[3] * l[3])).exp();
         std::array::from_fn(|i| r[i] * k * (1.0 + (l[i] - 1.0) * low))
     }
@@ -617,19 +626,21 @@ pub struct SkyHandles {
     #[cfg(feature = "sky-horizon")]
     volume: [F32Param; 9],
     #[cfg(feature = "sky-horizon")]
-    glow: [F32Param; 4],
+    glow: [F32Param; 5],
     #[cfg(feature = "sky-horizon")]
     low_tint: Vec3Param,
 }
 
 /// `(suffix, min, max, step, description)` per glow param: [`SkyGlow`]'s
-/// `away`, `spread`, `wide_g` and `low_height` (feature `sky-horizon`).
+/// `away`, `spread`, `wide_g`, `low_height` and `floor` (feature
+/// `sky-horizon`).
 #[cfg(feature = "sky-horizon")]
-const GLOW: [(&str, f32, f32, f32, &str); 4] = [
+const GLOW: [(&str, f32, f32, f32, &str); 5] = [
     ("away_deep", 0.0, 2.0, 0.01, "How much more the clear sky deepens high up on the side away from the sun (0: the same all round)"),
     ("glow_spread", 0.0, 1.0, 0.01, "The share of the aerosol glow in a second, broad lobe: the haze's brightening of the whole sky on the sun's side (0: none)"),
     ("glow_wide_g", 0.0, 0.95, 0.01, "How forward the glow's broad lobe leans (0.4)"),
     ("low_height", 0.01, 1.0, 0.005, "The height the low band's tint fades out over (sine of the elevation)"),
+    ("zenith_floor", 0.0, 0.9, 0.01, "The share of its light the deepened clear sky keeps overhead (0: none, the deepening runs on to black; above 0 it levels off smoothly towards this share)"),
 ];
 
 /// `(suffix, min, max, step, description)` per cloud volume param, in
@@ -858,7 +869,7 @@ impl SkyHandles {
         #[cfg(feature = "sky-horizon")]
         let glow = {
             let g = start.horizon.glow;
-            let v = [g.away, g.spread, g.wide_g, g.low_height];
+            let v = [g.away, g.spread, g.wide_g, g.low_height, g.floor];
             let mut out = Vec::with_capacity(GLOW.len());
             for (i, (suffix, min, max, step, describe)) in GLOW.into_iter().enumerate() {
                 out.push(
@@ -871,7 +882,7 @@ impl SkyHandles {
                     )?,
                 );
             }
-            let out: [F32Param; 4] = out
+            let out: [F32Param; 5] = out
                 .try_into()
                 .map_err(|_| ParamError::Unknown("sky.glow".into()))?;
             out
@@ -961,13 +972,14 @@ impl SkyHandles {
                     }
                 },
                 glow: {
-                    let [away, spread, wide_g, low_height] = self.glow.map(|h| reg.f32(h));
+                    let [away, spread, wide_g, low_height, floor] = self.glow.map(|h| reg.f32(h));
                     SkyGlow {
                         away,
                         spread,
                         wide_g,
                         low_tint: reg.vec3(self.low_tint),
                         low_height,
+                        floor,
                     }
                 },
             };

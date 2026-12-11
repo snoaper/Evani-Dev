@@ -1,3 +1,6 @@
+// evani-block material: material-needles-pine 30
+// evani-block seed: pine_needles::SEED
+// evani-block heap: pine_needles::twig(seed, 1.0)
 //! Pine needles (Evani.commons column 108, photoreal, 2026-11-25): the
 //! catalogue's `needle.pine` ("Needles, pine": long clustered dark green
 //! needles) shown the way a studio shows a material that grows on a plant:
@@ -45,6 +48,8 @@ use evani_procedural::Part;
 use evani_procedural::noise::{hash, perlin3, smoothstep};
 use evani_procedural::surface::{Surface, presets, srgb_to_linear};
 use evani_render::mesh::Mesh;
+
+pub mod gothic;
 
 /// The twig's default seed (the column's number).
 pub const SEED: u32 = 108;

@@ -1,3 +1,10 @@
+// evani-block slot: pebbles 280
+// evani-block feature: flagstonepaving
+// evani-block run: all(feature = "flagstonepaving", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad", feature = "sandbeach", feature = "dgrate", feature = "steelrail", feature = "epoles", feature = "bicycle", feature = "bollards", feature = "asphaltcracked", feature = "vines", feature = "gwall")))
+// The flagstone paving's scene (feature `flagstonepaving`, Evani.commons
+// column 187, Gothic Hand-Drawn; it turns on `pebbles` and with it the floor
+// pass).
+
 //! The flagstone paving's live scene (feature `flagstonepaving`, Evani.commons
 //! column 187, Gothic Hand-Drawn, 2026-12-02): the procedural library's
 //! square of flagstone paving (`evani_procedural_lib::flagstone::piece`, the

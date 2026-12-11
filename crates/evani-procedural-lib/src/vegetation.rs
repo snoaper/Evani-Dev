@@ -63,25 +63,18 @@ pub fn register(_r: &mut Registry) {
             Output::Parts(vec![Part::new(leaves, v.color("color")), Part::new(flowers, v.color("flower"))])
         });
 
+    // Gothic Hand-Drawn since Evani.commons column 192 (crate::wildflowers):
+    // a square mound of dark soil with two angular rocks, out of it a tall
+    // clump of grass, curling blades, pale lobed leaves, bud spikes and
+    // crooked stems that hang glowing bell flowers.
     basic!(_r, "vegetation-wildflowers", "vegetation", "wildflowers", "Wildflowers", "grass",
-        [P::num("count", 40.0, 1.0, 300.0).step(1.0).describe("Flowers"), P::num("spread", 1.0, 0.2, 6.0).unit("m").describe("Patch radius (m)"), P::color("color", [0.75, 0.2, 0.35]).describe("Petal colour"), P::color("stem", LEAF).describe("Stem colour")],
-        |v: &Values, s: u32| {
-            let (mut stems, mut heads) = (geo::Mesh::default(), geo::Mesh::default());
-            for (i, p) in sh::scatter_disc(v.f("count") as u32, v.f("spread"), s).into_iter().enumerate() {
-                let i = i as u32;
-                let h = sh::range(s, i, 1, 0.25, 0.5);
-                let bend = [sh::range(s, i, 2, -0.06, 0.06), sh::range(s, i, 3, -0.06, 0.06)];
-                geo::merge(&mut stems, &sh::place(&sh::blade(0.012, h, bend, 3), 1.0, sh::rnd(s, i, 4) * sh::TAU, 0.0, [p[0], 0.0, p[1]]));
-                let top = [p[0] + bend[0], h, p[1] + bend[1]];
-                for k in 0..5u32 {
-                    let a = k as f32 / 5.0 * sh::TAU;
-                    let mut pe = sh::leaf(0.035, 0.022);
-                    sh::rotate(&mut pe, [0.0, 1.0, 0.0], a);
-                    geo::merge(&mut heads, &sh::place(&pe, 1.0, 0.0, 0.0, top));
-                }
-            }
-            Output::Parts(vec![Part::new(stems, v.color("stem")), Part::new(heads, v.color("color"))])
-        });
+        [P::num("spread", crate::wildflowers::SPREAD, 0.15, 3.0).unit("m").describe("The mound's half size (m)"),
+         P::num("growth", crate::wildflowers::GROWTH, 0.2, 2.0).describe("The plants' size (1: as drawn)"),
+         P::color("color", crate::wildflowers::LIGHT).describe("The bells' light"),
+         P::color("leaf", crate::wildflowers::LEAF).describe("The pale leaves' colour"),
+         P::color("stone", crate::wildflowers::STONE).describe("Rock colour"),
+         P::color("soil", crate::wildflowers::SOIL).describe("Soil colour")],
+        crate::wildflowers::make);
 
     // Gothic Hand-Drawn since Evani.commons column 172 (crate::flower_beds): a
     // ring of rough-hewn stones round a mound of soil, with glowing bell
@@ -116,9 +109,14 @@ pub fn register(_r: &mut Registry) {
             Output::Mesh(m)
         });
 
-    basic!(_r, "vegetation-ferns", "vegetation", "ferns", "Ferns", "grass",
-        [P::num("size", 0.8, 0.1, 3.0).unit("m").describe("Frond length (m)"), P::num("fronds", 10.0, 3.0, 30.0).step(1.0).describe("Fronds"), P::color("color", [0.1, 0.27, 0.05]).describe("Frond colour")],
-        |v: &Values, s: u32| {
+    #[cfg(feature = "vegetation-ferns")]
+    {
+        const PARAMS: &[P] = &[
+            P::num("size", 0.8, 0.1, 3.0).unit("m").describe("Frond length (m)"),
+            P::num("fronds", 10.0, 3.0, 30.0).step(1.0).describe("Fronds"),
+            P::color("color", [0.1, 0.27, 0.05]).describe("Frond colour"),
+        ];
+        let make = |v: &Values, s: u32| {
             let (l, n) = (v.f("size"), v.f("fronds") as u32);
             let mut m = geo::Mesh::default();
             for i in 0..n {
@@ -140,7 +138,13 @@ pub fn register(_r: &mut Registry) {
                 geo::merge(&mut m, &sh::place(&fr, 1.0, yaw, 0.0, [0.0, 0.02, 0.0]));
             }
             Output::Mesh(m)
-        });
+        };
+        _r.add(Box::new(crate::ferns_gothic::Styled(evani_procedural::FnAsset {
+            info: evani_procedural::AssetInfo::cpu("vegetation", "ferns", "Ferns").material("grass"),
+            params: PARAMS,
+            make,
+        })));
+    }
 
     // Gothic Hand-Drawn since Evani.commons column 193 (crate::bushes): a
     // patch of undergrowth, a thorny bramble arching over broad ribbed
@@ -156,9 +160,15 @@ pub fn register(_r: &mut Registry) {
 
     // Photoreal since Evani.commons column 101 (shrubs.rs): a shrub group on
     // its mound, with the long grass, herbs, flowers and stones under it.
-    basic!(_r, "vegetation-shrubs", "vegetation", "shrubs", "Shrubs", "grass",
-        [P::num("height", 1.6, 0.3, 6.0).unit("m").describe("Shrub height (m)"), P::num("stems", 5.0, 1.0, 16.0).step(1.0).describe("Woody stems"), P::num("spread", crate::shrubs::SPREAD, 0.3, 6.0).unit("m").describe("Patch half width (m)"), P::num("undergrowth", 1.0, 0.0, 1.0).describe("Grass, herbs, flowers and stones under the shrubs (0: the shrubs alone)"), P::color("color", crate::shrubs::LEAF).describe("Leaf colour"), P::color("wood", crate::shrubs::WOOD).describe("Stem colour")],
-        |v: &Values, s: u32| crate::shrubs::make(v, s));
+    #[cfg(feature = "vegetation-shrubs")]
+    {
+        const PARAMS: &[evani_procedural::ParamSpec] = &[P::num("height", 1.6, 0.3, 6.0).unit("m").describe("Shrub height (m)"), P::num("stems", 5.0, 1.0, 16.0).step(1.0).describe("Woody stems"), P::num("spread", crate::shrubs::SPREAD, 0.3, 6.0).unit("m").describe("Patch half width (m)"), P::num("undergrowth", 1.0, 0.0, 1.0).describe("Grass, herbs, flowers and stones under the shrubs (0: the shrubs alone)"), P::color("color", crate::shrubs::LEAF).describe("Leaf colour"), P::color("wood", crate::shrubs::WOOD).describe("Stem colour")];
+        _r.add(Box::new(crate::shrubs_gothic::Styled(evani_procedural::FnAsset {
+            info: evani_procedural::AssetInfo::cpu("vegetation", "shrubs", "Shrubs").material("grass"),
+            params: PARAMS,
+            make: crate::shrubs::make,
+        })));
+    }
 
     basic!(_r, "vegetation-reeds", "vegetation", "reeds", "Reeds", "grass",
         [P::num("height", 1.8, 0.3, 4.0).unit("m").describe("Reed height (m)"), P::num("density", 70.0, 5.0, 400.0).step(1.0).describe("Reeds"), P::color("color", [0.22, 0.3, 0.1]).describe("Reed colour"), P::color("heads", [0.25, 0.14, 0.06]).describe("Seed head colour")],

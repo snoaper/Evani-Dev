@@ -704,6 +704,14 @@ fn cargo_toml_rules() {
     assert!(
         cargo_toml_problem("crates/evani-procedural-lib/Cargo.toml", None, Some(base)).is_some()
     );
+    // A base the main branch broke (a lost `]`) is named as the base, and the
+    // classifier still reads it as a Cargo.toml refusal.
+    let broken = format!("{LIB_TOML}gstones = [\n    \"a\",\n# next\ngfence = [\"b\"]\n");
+    let p = cargo_toml_problem("crates/evani-procedural-lib/Cargo.toml", Some(broken.as_bytes()), Some(feat.as_bytes())).unwrap();
+    assert!(p.contains("base copy") && p.contains("merge the main branch in"), "{p}");
+    assert!(p.to_lowercase().contains("not a readable cargo.toml"), "{p}");
+    let p = cargo_toml_problem("crates/evani-procedural-lib/Cargo.toml", Some(base), Some(broken.as_bytes())).unwrap();
+    assert!(p.contains("changed copy") && p.to_lowercase().contains("not a readable cargo.toml"), "{p}");
 }
 
 /// BUGS F-29 (`engine-has-no-score-bar`): what is good enough to fold or to
@@ -1173,6 +1181,38 @@ fn server_preflight_refuses_office_r2s_cargo_toml_lines() {
     ] {
         assert!(!feature_line(bad), "{bad}");
     }
+}
+
+/// The guide's advice on a new feature list and the pack's feature-line rule
+/// must not drift apart (2026-12-04: the guide said to end a list with
+/// `]  # end <feature>`, which the pack refuses, so rounds that followed it were
+/// refused). Every code span in the guide's "Features" bullet that is a feature
+/// list goes through the same `feature_line` and server preflight the pack uses,
+/// and no span may recommend a closing `]` with anything after it.
+#[test]
+fn the_guides_feature_list_example_passes_the_packs_feature_line_rule() {
+    let guide = std::fs::read_to_string(crate::workspace_root().join("docs/ASSET_STUDIO_GUIDE.md")).unwrap();
+    let guide = guide.replace("\r\n", "\n");
+    let bullet = guide
+        .lines()
+        .find(|l| l.starts_with("- **Features**:"))
+        .expect("the guide has its `- **Features**:` bullet");
+    let spans: Vec<&str> = bullet.split('`').skip(1).step_by(2).collect();
+    let examples: Vec<&str> = spans.iter().copied().filter(|s| s.contains(" = [")).collect();
+    assert!(!examples.is_empty(), "the Features bullet shows no example feature list: {bullet}");
+    for ex in &examples {
+        assert!(feature_line(ex), "the guide's example `{ex}` is refused by the pack's feature-line rule");
+        let d = one_file("examples/proc-field/apps/proc-field/Cargo.toml", &[ex]);
+        assert!(server_patch_problems(&d).is_empty(), "the pack refuses the guide's example `{ex}`: {:?}", server_patch_problems(&d));
+    }
+    for s in &spans {
+        if s.trim_start().starts_with(']') {
+            let forbidden = bullet.contains(&format!("never end a list with `{s}`"));
+            assert!(forbidden || feature_line(s), "the guide recommends `{s}`, which the pack refuses");
+        }
+    }
+    // The form the guide forbids really is refused (so the warning stays true).
+    assert!(!feature_line("]  # end gname"));
 }
 
 #[test]
@@ -2271,6 +2311,18 @@ fn export_packs_only_a_round_reviewed_by_a_trusted_model() {
         let e = export(&o).err().unwrap();
         assert!(e.contains("own version, not certified") && e.contains(want), "{what}: {e}");
     }
+    // Evani.app takes a reference prompt of at most 1500 characters: pack refuses a longer one up front
+    // (Gothic Cloud layers was 1,603 and its column could never be sent), and takes exactly 1500.
+    for (n, refused) in [(1500, false), (1501, true), (1603, true)] {
+        let mut o = opts(&r, &r.join("out"));
+        o.author_model = "claude-sonnet-5-5".into();
+        o.reference_prompt = "x".repeat(n);
+        let e = export(&o).err().unwrap_or_default();
+        assert_eq!(e.contains("Evani.app takes plain text of 40 to 1500"), refused, "{n} characters: {e}");
+        if refused {
+            assert!(e.contains(&format!("is {n} characters")) && e.contains("ref_classes.json"), "{e}");
+        }
+    }
     let _ = std::fs::remove_dir_all(&r);
 }
 
@@ -3365,6 +3417,68 @@ fn fold_twice_is_one_fold() {
     let _ = std::fs::remove_dir_all(&r);
 }
 
+/// A repo whose library manifest is union-merged (`.gitattributes`, as the
+/// real project's three round manifests are), the round's branch having
+/// merged that in, and the round's manifest written by `round_toml`.
+fn union_repo(name: &str, round_toml: &str) -> PathBuf {
+    let r = fold_repo(name, &|_| {});
+    commit_on(&r, "main", &[(".gitattributes", "crates/evani-procedural-lib/Cargo.toml merge=union\n")], "union-merge the manifest");
+    run(&r, &["checkout", "-q", "col"]);
+    run(&r, &["merge", "-q", "--no-edit", "main"]);
+    commit_on(&r, "col", &[("crates/evani-procedural-lib/Cargo.toml", round_toml)], "round 4's feature block");
+    run(&r, &["checkout", "-q", "main"]);
+    r
+}
+
+/// The fences' fold (3d4f5304f): two rounds each added a multi-line feature
+/// list at the same place, both ending in `]`; git's union merge wrote the
+/// shared `]` once and the first list lost it. The fold merges in `diff3`
+/// style, so each block comes through whole and the manifest parses.
+#[test]
+fn fold_keeps_both_union_merged_blocks_whole() {
+    if !git_ok() {
+        return;
+    }
+    let ours = "gfence = [\n    \"pebbles\",\n    \"evani-fx/outline\",\n    \"evani-fx/vignette\",\n    \"recipe-glow\",\n]\n";
+    let theirs = "gstones = [\n    \"pebbles\",\n    \"evani-fx/outline\",\n    \"evani-fx/vignette\",\n]\n";
+    let r = union_repo("fold-union-whole", &format!("{LIB_TOML}{theirs}"));
+    let b = bundle_at(&r, &app_fields);
+    commit_on(&r, "main", &[("crates/evani-procedural-lib/Cargo.toml", &format!("{LIB_TOML}{ours}"))], "another fold's feature block");
+    let (out, text) = fold(&fold_opts(&r, &b), &|_: &Path| 0);
+    assert!(matches!(out, Outcome::Done(_)), "{out:?} {text}");
+    let toml = String::from_utf8(git_show(&r, "main", "crates/evani-procedural-lib/Cargo.toml").unwrap().unwrap()).unwrap();
+    assert!(toml.contains(ours) && toml.contains(theirs), "a block lost a line:\n{toml}");
+    assert_eq!(evani_guide::union_merge::toml_problem("Cargo.toml", &toml), None, "{toml}");
+    nothing_left(&r);
+    let _ = std::fs::remove_dir_all(&r);
+}
+
+/// Both sides changed the same feature line: union keeps both, a duplicate key
+/// cargo refuses. The fold refuses it (back to the author), `--no-check` or not.
+#[test]
+fn fold_refuses_a_union_merged_manifest_that_does_not_parse() {
+    if !git_ok() {
+        return;
+    }
+    let r = union_repo("fold-union-broken", &LIB_TOML.replace("rocks-pebbles = []", "rocks-pebbles = [\"wet\"]"));
+    let b = bundle_at(&r, &app_fields);
+    let old = commit_on(&r, "main", &[("crates/evani-procedural-lib/Cargo.toml", &LIB_TOML.replace("rocks-pebbles = []", "rocks-pebbles = [\"dry\"]"))], "main edits the same line");
+    let mut o = fold_opts(&r, &b);
+    o.check = false;
+    let (out, text) = fold(&o, &|_: &Path| 0);
+    match &out {
+        Outcome::Refused { code, words, extra, .. } => {
+            assert_eq!(*code, "merge-conflict", "{words}");
+            assert!(words.contains("does not parse") && words.contains("Fix:"), "{words}");
+            assert_eq!(extra["files"], json!(["crates/evani-procedural-lib/Cargo.toml"]));
+        }
+        other => panic!("{other:?} {text}"),
+    }
+    assert_eq!(git_s(&r, &["rev-parse", "main"]).unwrap(), old, "nothing was folded");
+    nothing_left(&r);
+    let _ = std::fs::remove_dir_all(&r);
+}
+
 #[test]
 fn fold_crash_leaves_no_lock() {
     if !git_ok() {
@@ -3480,8 +3594,17 @@ fn a_fold_that_cannot_go_through_says_why_and_changes_nothing() {
     let (o, _) = fold(&fold_opts(&r, &b), &no_check);
     assert!(matches!(&o, Outcome::Refused { code: "merge-conflict", is_final: true, .. }), "{o:?}");
     assert!(o.words().unwrap().contains("rocks.rs") && o.words().unwrap().contains("back to its author"), "{o:?}");
+    // The answer routes it: back to its author (never the end of the round), with the files, not the one-time merge.
+    let j = o.json();
+    assert_eq!((j["refused"]["next"].as_str(), j["refused"]["one_time_merge"].as_bool()), (Some("author"), Some(false)), "{j}");
+    assert_eq!(j["refused"]["files"], json!(["crates/evani-procedural-lib/src/rocks.rs"]), "{j}");
     assert_eq!(git_s(&r, &["rev-parse", "main"]).unwrap(), old);
     assert!(git_s(&r, &["status", "--porcelain"]).unwrap().lines().all(|l| l.starts_with("??")), "the main checkout is as it was");
+    nothing_left(&r);
+    // Folding it again gives the same answer and still changes nothing (a retry is never a second fold).
+    let (again, _) = fold(&fold_opts(&r, &b), &no_check);
+    assert_eq!(again.json(), j);
+    assert_eq!(git_s(&r, &["rev-parse", "main"]).unwrap(), old);
     nothing_left(&r);
     // (b) main-checkout-overlap: the owner has an uncommitted change in a file the fold would change
     // (another place in it, so git could merge it; the fold still never touches it). A wait.
@@ -3534,6 +3657,239 @@ fn a_fold_that_cannot_go_through_says_why_and_changes_nothing() {
     for d in [r, r3] {
         let _ = std::fs::remove_dir_all(d);
     }
+}
+
+/// The owner, 2026-12-04: "anything that's finished ... needs to get submitted".
+/// Columns 165, 198 and 219 stopped at "Done: round 1 of 1 was the last of this
+/// run, and it could not be folded" because the fold's merge-conflict answer was
+/// final and the contract said a final answer stops. A round made before blocks
+/// registered in their own files clashes only in the shared registration lines:
+/// the answer says so (`one_time_merge`), names the files and sends the round
+/// back to its author (`next: author`) with the guide's steps.
+#[test]
+fn a_registration_only_clash_goes_back_to_its_author_as_the_one_time_merge() {
+    if !git_ok() {
+        return;
+    }
+    let r = fold_repo("fold-registration", &|_| {});
+    let b = bundle_at(&r, &|_| {});
+    // Another block's fold added its own feature on the same line the round added its feature to.
+    let old = commit_on(&r, "main", &[("crates/evani-procedural-lib/Cargo.toml", &format!("{LIB_TOML}another-block = []\n"))], "another block registers");
+    let (o, _) = fold(&fold_opts(&r, &b), &no_check);
+    assert!(o.to_author(), "{o:?}");
+    let j = o.json();
+    assert_eq!((j["ok"].as_bool(), j["refused"]["code"].as_str(), j["refused"]["final"].as_bool()), (Some(false), Some("merge-conflict"), Some(true)), "{j}");
+    assert_eq!((j["refused"]["next"].as_str(), j["refused"]["one_time_merge"].as_bool()), (Some("author"), Some(true)), "{j}");
+    assert_eq!(j["refused"]["files"], json!(["crates/evani-procedural-lib/Cargo.toml"]), "{j}");
+    assert!(o.words().unwrap().contains("Where a new block is registered"), "{o:?}");
+    assert_eq!(git_s(&r, &["rev-parse", "main"]).unwrap(), old);
+    nothing_left(&r);
+    let _ = std::fs::remove_dir_all(&r);
+}
+
+/// 2026-12-04: the Gothic scree slopes' fold (a86e6f754) landed a `mod scree_gothic;`
+/// line in the library's lib.rs, which the crate's own `block_layout` test refuses,
+/// because the fold's check never ran that test. The fold now applies the same rule
+/// to what the merge brings: a module declared in a shared lib.rs sends the round
+/// back to its author (the one-time merge: move the registration into its own file).
+#[test]
+fn a_fold_refuses_a_module_declared_in_a_shared_lib_rs() {
+    if !git_ok() {
+        return;
+    }
+    let lib = "crates/evani-procedural-lib/src/lib.rs";
+    let r = fold_repo("fold-lib-rs-mod", &|r: &Path| {
+        put(r, lib, "pub mod rocks;\n#[cfg(feature = \"rocks-pebbles\")]\nmod pebbles;\n");
+    });
+    let b = bundle_at(&r, &|_| {});
+    let old = git_s(&r, &["rev-parse", "main"]).unwrap();
+    let (o, _) = fold(&fold_opts(&r, &b), &no_check);
+    assert!(o.to_author(), "{o:?}");
+    let j = o.json();
+    assert_eq!((j["refused"]["code"].as_str(), j["refused"]["final"].as_bool(), j["refused"]["next"].as_str()), (Some("merge-conflict"), Some(true), Some("author")), "{j}");
+    assert_eq!(j["refused"]["one_time_merge"].as_bool(), Some(true), "{j}");
+    assert_eq!(j["refused"]["files"], json!([lib]), "{j}");
+    let words = o.words().unwrap();
+    assert!(words.contains("module `pebbles`") && words.contains("evani-block mod") && words.contains("Where a new block is registered"), "{words}");
+    // Nothing folded, nothing left behind.
+    assert_eq!(git_s(&r, &["rev-parse", "main"]).unwrap(), old);
+    nothing_left(&r);
+    // Folding it again gives the same answer (a retry is never a second fold).
+    let (again, _) = fold(&fold_opts(&r, &b), &no_check);
+    assert_eq!(again.json(), j);
+    let _ = std::fs::remove_dir_all(&r);
+    // The rule: only what the merge adds counts (the modules, and the kit's features, lib.rs already has stay).
+    use crate::commons_fold::lib_rs_registrations as added;
+    let before = "pub mod rocks;\nmod old_one;\n#[cfg(feature = \"cube\")]\npub mod cube;\n";
+    assert!(added(before, before, true).is_empty());
+    assert_eq!(added(before, &format!("{before}#[cfg(feature = \"rocks-scree-slopes\")]\nmod scree_gothic;\n"), false), ["declares module `scree_gothic`"]);
+    assert_eq!(added(before, &format!("{before}#[cfg(feature = \"gnew\")]\nfn x() {{}}\n"), true), ["names feature `gnew`"]);
+    assert!(added(before, &format!("{before}#[cfg(feature = \"gnew\")]\nfn x() {{}}\n"), false).is_empty(), "the library's lib.rs may name features; only the kit's is guarded");
+    assert_eq!(added(before, &format!("{before}pub const MATERIAL_ITEMS: &[&str] = &[\"a\"];\n"), false), ["lists `MATERIAL_ITEMS`"]);
+    let styled_before = "#[cfg(feature = \"material-bark-oak\")]\nif key == \"material-bark-oak\" && style == \"WK16\" {}\n";
+    assert!(added(styled_before, styled_before, false).is_empty());
+    assert_eq!(added(styled_before, &format!("{styled_before}if key == \"material-bark-pine\" && style == \"WK16\" {{}}\n"), false), ["adds a styled heap arm for `material-bark-pine`"]);
+    assert!(added(before, "pub mod rocks;\n#[cfg(test)]\nmod tests {\n}\n", false).is_empty(), "an inline module is not a registration");
+}
+
+/// 2026-12-07, the owner: blocks "are built to a seed, but they have the ability to
+/// be reseeded". A round whose block ignores the caller's seed (a material heap
+/// with no default seed line or a fixed number in its heap line, a generator that
+/// names its seed `_seed`, the clock) or that puts its block on the seed-free list
+/// goes back to its author; a block that takes its seed folds as before.
+#[test]
+fn a_fold_refuses_a_block_that_ignores_its_seed() {
+    if !git_ok() {
+        return;
+    }
+    let gravel = "crates/evani-procedural-lib/src/gravel.rs";
+    let fixed = "// evani-block mod: feature = \"material-gravel\"\n// evani-block material: material-gravel 25000\n// evani-block heap: gravel::piece(7, 1.0)\npub fn piece(seed: u32, d: f32) -> Vec<u8> { vec![seed as u8, d as u8] }\n";
+    let cases: [(&str, &str, &str, &str); 2] = [
+        ("fold-seed-heap", gravel, fixed, "names no default seed"),
+        ("fold-seed-thrown", gravel, "pub fn make(_v: &Values, _seed: u32) -> u32 { 1 }\n", "throws its seed away"),
+    ];
+    for (name, file, text, says) in cases {
+        let r = fold_repo(name, &|r: &Path| put(r, file, text));
+        let b = bundle_at(&r, &|_| {});
+        let old = git_s(&r, &["rev-parse", "main"]).unwrap();
+        let (o, _) = fold(&fold_opts(&r, &b), &no_check);
+        assert!(o.to_author(), "{name}: {o:?}");
+        let j = o.json();
+        assert_eq!((j["refused"]["code"].as_str(), j["refused"]["next"].as_str()), (Some("check-failed"), Some("author")), "{name}: {j}");
+        assert_eq!(j["refused"]["files"], json!([file]), "{name}: {j}");
+        let words = o.words().unwrap();
+        assert!(words.contains(says) && words.contains("block_seeds") && words.contains("Nothing was folded"), "{name}: {words}");
+        assert_eq!(git_s(&r, &["rev-parse", "main"]).unwrap(), old, "{name}: nothing folded");
+        nothing_left(&r);
+        let _ = std::fs::remove_dir_all(&r);
+    }
+    // A round never puts a block on the seed-free list: the pack refuses to carry the
+    // list at all, and the fold's guard would refuse a new entry too.
+    let r = fold_repo("fold-seed-free", &|r: &Path| put(r, crate::commons_fold::SEED_FREE, "# key | reason\nmaterial-gravel | it is gravel\n"));
+    let b = bundle_at(&r, &|_| {});
+    let old = git_s(&r, &["rev-parse", "main"]).unwrap();
+    let (o, _) = fold(&fold_opts(&r, &b), &no_check);
+    assert!(matches!(o, Outcome::Refused { .. }), "{o:?}");
+    assert_eq!(git_s(&r, &["rev-parse", "main"]).unwrap(), old, "nothing folded");
+    let _ = std::fs::remove_dir_all(&r);
+    use crate::commons_fold::seed_free_keys;
+    assert_eq!(seed_free_keys("# note\n\ngeometry-torus | a primitive\nsky-rain@WK16 | a pass\n"), ["geometry-torus", "sky-rain@WK16"]);
+    // The same block built to a default seed and passing the caller's on folds.
+    let seeded = "// evani-block mod: feature = \"material-gravel\"\n// evani-block material: material-gravel 25000\n// evani-block seed: gravel::SEED\n// evani-block heap: gravel::piece(seed, 1.0)\npub const SEED: u32 = 7;\n";
+    let r = fold_repo("fold-seed-ok", &|r: &Path| put(r, gravel, seeded));
+    let b = bundle_at(&r, &|_| {});
+    let (o, _) = fold(&fold_opts(&r, &b), &no_check);
+    assert!(matches!(o, Outcome::Done(_)), "{o:?}");
+    let _ = std::fs::remove_dir_all(&r);
+    // The rule itself: only what the merge brings counts.
+    use crate::commons_fold::seed_problems as problems;
+    assert!(problems("", seeded).is_empty());
+    assert_eq!(problems("", &seeded.replace("piece(seed,", "piece(7,")), ["`material-gravel`'s heap `gravel::piece(7, 1.0)` ignores the caller's `seed`"]);
+    assert!(problems("", &format!("{seeded}// evani-block styled: \"WK16\" => gravel::gothic(gravel::SEED)\n"))[0].contains("gravel::gothic(gravel::SEED)"), "a styled heap takes the seed too");
+    let old_stub = "fn stub(_t: u32, _seed: u32) {}\n";
+    assert!(problems(old_stub, old_stub).is_empty(), "lines the main branch already has are not the round's");
+    assert!(problems("", old_stub).is_empty(), "a private stub is no generator entry");
+    assert_eq!(problems("", "    fn generate(&self, v: &Values, _seed: u64, style: &str) -> Output {\n").len(), 1);
+    assert_eq!(problems("", "let t = std::time::SystemTime::now();\n").len(), 1);
+    assert!(problems("", "let t0 = std::time::Instant::now();\n").is_empty(), "tests time themselves");
+    assert!(problems("", "// the old _seed and SystemTime::now\n").is_empty(), "a comment is not code");
+}
+
+/// Which refusals go back to the round's author: exactly the ones it can clear
+/// (a merge, a close-up match, a check). Every other refusal, wait and done has
+/// no `next`, and no extra field can replace an answer's code, words or `final`.
+#[test]
+fn only_refusals_the_author_can_clear_say_next_author() {
+    let back: Vec<&str> = outcome::CODES.iter().filter(|k| k.to_author).map(|k| k.code).collect();
+    assert_eq!(back, ["no-closeup", "merge-conflict", "check-failed"]);
+    for k in outcome::CODES {
+        assert!(!(k.to_author && (k.wait || !k.is_final)), "{}: back to the author is a final refusal", k.code);
+        let o = Outcome::no(k.code, "x");
+        assert_eq!(o.json()["refused"]["next"].as_str() == Some("author"), k.to_author, "{}", k.code);
+    }
+    assert!(Outcome::no("error", "x").json()["refused"].get("next").is_none());
+    assert!(Outcome::Done(json!({})).json().get("refused").is_none());
+    let o = Outcome::no("merge-conflict", "x").with("code", json!("other")).with("final", json!(false)).with("next", json!("owner")).with("files", json!(["a"]));
+    let j = o.json();
+    assert_eq!((j["refused"]["code"].as_str(), j["refused"]["final"].as_bool(), j["refused"]["next"].as_str()), (Some("merge-conflict"), Some(true), Some("author")), "{j}");
+    assert_eq!(j["refused"]["files"], json!(["a"]));
+    // A wait is not a refusal: `with` leaves it as it is.
+    let w = Outcome::wait("lock-held", "x", 30).with("files", json!(["a"]));
+    assert_eq!(w.json(), Outcome::wait("lock-held", "x", 30).json());
+}
+
+/// 2026-12-07 (auto repair of blocked rounds): Evani.App's repair agent reads
+/// docs/ASSET_STUDIO_GUIDE.md Part 5. Every code the engine answers with has
+/// exactly one row there (what it means, a confirm command, a fix, what never to
+/// do), the table names no code the engine doesn't have, and Evani.App's own
+/// codes a round ends on have rows that say when the cause is not this
+/// repository's ("report and stop"). A new code without a row fails here.
+#[test]
+fn the_repair_guide_covers_every_code() {
+    let guide = std::fs::read_to_string(crate::workspace_root().join("docs/ASSET_STUDIO_GUIDE.md")).unwrap().replace("\r\n", "\n");
+    let part = |a: &str, b: &str| -> String {
+        let i = guide.find(a).unwrap_or_else(|| panic!("the guide has no {a}"));
+        let j = guide[i..].find(b).map(|j| i + j).unwrap_or_else(|| panic!("the guide has no {b} after {a}"));
+        guide[i + a.len()..j].to_string()
+    };
+    // Each table row: its code (the first cell's first `quoted` word, else the cell) and its five cells.
+    let rows = |table: &str| -> Vec<(String, Vec<String>)> {
+        table
+            .lines()
+            .filter(|l| l.starts_with("| ") && !l.starts_with("| Code |"))
+            .map(|l| {
+                let cells: Vec<String> = l.trim().trim_start_matches('|').trim_end_matches('|').split(" | ").map(|c| c.trim().to_string()).collect();
+                let code = cells[0].split('`').nth(1).unwrap_or(&cells[0]).to_string();
+                assert_eq!(cells.len(), 5, "repair row `{code}` has {} cells, not code, means, confirm, fix, never: {l}", cells.len());
+                for (name, c) in ["code", "means", "confirm", "fix", "never"].iter().zip(&cells) {
+                    assert!(!c.is_empty(), "repair row `{code}`: its {name} cell is empty");
+                }
+                (code, cells)
+            })
+            .collect()
+    };
+    let stop = |c: &str| c.to_ascii_lowercase().contains("report and stop");
+
+    // The engine's codes: one row each, a confirm command (in backticks) unless it is a wait, and nothing else.
+    let engine = rows(&part("<!-- repair:codes -->", "<!-- /repair:codes -->"));
+    let mut seen = BTreeSet::new();
+    for (code, cells) in &engine {
+        let k = outcome::code(code).unwrap_or_else(|| panic!("the repair guide has a row for `{code}`, which commons_outcome.rs doesn't answer with"));
+        assert!(seen.insert(code.as_str()), "the repair guide lists `{code}` twice");
+        assert!(k.wait || cells[2].contains('`'), "repair row `{code}`: its confirm cell names no command: {}", cells[2]);
+        if k.wait {
+            assert!(cells[1].starts_with("Wait"), "repair row `{code}` is a wait and says so first: {}", cells[1]);
+        }
+    }
+    let missing: Vec<&str> = outcome::CODES.iter().map(|k| k.code).filter(|c| !seen.contains(c)).collect();
+    assert!(missing.is_empty(), "docs/ASSET_STUDIO_GUIDE.md Part 5 (\"repair:codes\") has no row for {missing:?}: add each with its meaning, a confirm command, the fix and what never to do");
+
+    // Evani.App's own codes: the two blocks-mismatch cases, no-proof, start-failed; a cause outside this repository says "report and stop".
+    let app = rows(&part("<!-- repair:app-codes -->", "<!-- /repair:app-codes -->"));
+    let row = |code: &str, also: &str| -> &Vec<String> {
+        &app.iter().find(|(c, cells)| c == code && cells[0].contains(also)).unwrap_or_else(|| panic!("the repair guide has no app row `{code}` ({also})")).1
+    };
+    let same = row("blocks-mismatch", "same round");
+    assert!(same[2].contains("fold --package <pkg> --explain") && same[3].contains("fold --package <pkg>") && same[3].contains("stats --asset"), "blocks-mismatch (same round): confirm with --explain, record with fold --package, count again: {same:?}");
+    let real = row("blocks-mismatch", "real version difference");
+    assert!(stop(&real[3]), "blocks-mismatch (a real difference) is Evani.App's review decision: report and stop");
+    assert!(stop(&row("start-failed", "")[3]), "start-failed (a brief over its length, a helper start) is not this repository's: report and stop");
+    row("no-proof", "");
+    for (code, cells) in &app {
+        assert!(cells[2].contains('`') || stop(&cells[3]), "app repair row `{code}`: a confirm command or report and stop");
+    }
+
+    // The rules the summary (what Evani.App quotes into the repair brief) must carry.
+    let summary = part("<!-- launch-summary:repair -->", "<!-- /launch-summary:repair -->");
+    for want in ["Re-run only after the merge", "merged into <main>", "Report and stop", "catalog/procedural/commons.json", ".evani/commons/", ".evani/worktrees", "--over-local --shared", "weaken a check", "tidy worktree"] {
+        assert!(summary.contains(want), "the repair summary lacks `{want}`");
+    }
+    // The rules a row leans on are named with their real values.
+    assert_eq!(crate::commons_trust::REFERENCE_PROMPT_MAX, 1500, "the repair guide's server-rules row says 1,500: change both");
+    assert!(engine.iter().any(|(c, cells)| c == "server-rules" && cells[1].contains("1,500") && cells[1].contains("feature-line rule")), "server-rules names the feature-line rule and the reference prompt's limit");
+    assert!(engine.iter().any(|(c, cells)| c == "merge-conflict" && cells[1].contains("layout guard") && cells[1].contains("union-merged TOML")), "merge-conflict covers the layout guard and the union-merged TOML");
+    assert!(engine.iter().any(|(c, cells)| c == "check-failed" && cells[1].contains("seed rule") && cells[2].contains("block_seeds")), "check-failed covers the seed rule");
+    assert!(engine.iter().any(|(c, cells)| c == "no-closeup" && cells[2].contains("closeup-crops.mjs check")), "no-closeup confirms with the close-up checker");
 }
 
 // ---------- E-5: `commons import --json` (a code for every answer, twice is once) and `commons fold --package` ----------
@@ -4322,6 +4678,8 @@ fn the_same_round_packed_again_adopts_the_live_id_and_writes_no_file() {
     let p = done.proof().unwrap();
     assert_eq!((p["same_round"].as_bool(), p["version"].as_str(), p["written"].as_u64(), p["commit"].as_str(), checks.get()), (Some(true), Some(live_version.as_str()), Some(0), Some(new.as_str()), 1), "{p}");
     assert!(text.contains("same round") && text.contains("no code file written"), "{text}");
+    // The code proof: the fold's own package is not on disk, so its id is read at the round commit, and it is the live package's code.
+    assert_eq!((p["code"]["match"].as_bool(), p["code"]["new"].as_str().map(|h| h.starts_with("sha256:"))), (Some(true), Some(true)), "{p}");
     assert_eq!(git_s(&r, &["rev-parse", "main^"]).unwrap(), old);
     let changed = git_s(&r, &["diff", "--name-only", &old, &new]).unwrap();
     assert_eq!(changed, "DECISIONS.md\ncatalog/procedural/commons.json", "no code file changes");
@@ -4374,6 +4732,255 @@ fn the_same_round_packed_again_adopts_the_live_id_and_writes_no_file() {
     for d in [maker, odd, r] {
         let _ = std::fs::remove_dir_all(d);
     }
+}
+
+/// A shared scene file the round and another block both change (a scene-precedence list).
+const SCENES: &str = "examples/proc-field/kits/evani-kit-proc-field/src/scenes.rs";
+
+fn scenes(features: &[&str], comment: &str, wet: bool) -> String {
+    let list = features.iter().map(|f| format!("feature = \"{f}\"")).collect::<Vec<_>>().join(", ");
+    let wet = if wet { "\npub fn wet() -> u32 {\n    1\n}\n" } else { "" };
+    format!("pub fn build() {{\n    // {comment}\n    #[cfg(not(any({list})))]\n    floor();\n}}\n\npub fn floor() {{}}\n{wet}")
+}
+
+/// The round of 2026-12-02 (Gothic flower beds, leaf litter): packed and sent at
+/// its commit C1, then its fold clashed, so the author merged the main branch into
+/// the round again (C2, resolving the scene list another block changed beside its
+/// own), and the fold took the round at C2. `after_pack` runs on the round's branch
+/// between C1 and the merge; `resolved` is the merge's copy of the scene file.
+/// Returns (repo, the live package at C1, the fold's version id, C1, C2).
+fn merged_again_repo(name: &str, after_pack: &dyn Fn(&Path), resolved: &str) -> (PathBuf, PathBuf, String, String, String) {
+    let r = fold_repo(name, &|_| {});
+    // (the live package is written inside the repo; later commits must not take it in)
+    put(&r, ".git/info/exclude", ".evani/\nlive/\n");
+    let base = git_s(&r, &["rev-parse", "main"]).unwrap();
+    commit_on(&r, "main", &[(SCENES, &scenes(&["x"], "the floor's scene, unless another wins", false))], "engine: the scene list");
+    run(&r, &["checkout", "-q", "col"]);
+    run(&r, &["merge", "-q", "--no-ff", "-m", "Merge main into the round", "main"]);
+    // The round's own scene edit: its feature joins the list, with its own code.
+    let c1 = commit_on(&r, "col", &[(SCENES, &scenes(&["x", "pebbles"], "the other one wins over it", true))], "round 4: the pebbles' scene");
+    let at = |c: String| {
+        let b = base.clone();
+        move |v: &mut Value| {
+            v["build"]["commit"] = json!(c);
+            v["build"]["merge_base"] = json!(b);
+        }
+    };
+    let live_at = at(c1.clone());
+    // Packed from the project's main checkout, as Evani.App packs (the pack reads the main branch's line there).
+    run(&r, &["checkout", "-q", "main"]);
+    let live = pack_to(&r, &bundle_at(&r, &|v| {
+        live_at(v);
+        v["area"] = json!("community");
+    }), "live", false);
+    let live_dir = PathBuf::from(live.proof().unwrap_or_else(|| panic!("{live:?}"))["dir"].as_str().unwrap());
+    after_pack(&r);
+    // Another block's fold: the same scene list gains its feature, and the comment beside it changes.
+    commit_on(
+        &r,
+        "main",
+        &[(SCENES, &scenes(&["x", "other"], "the other two win over it", false)), ("crates/evani-procedural-lib/src/rocks.rs", &rocks(&[(15, "pub fn f15() -> f32 { 15.5 }")]))],
+        "Fold: other-block@gothic round 1",
+    );
+    run(&r, &["checkout", "-q", "col"]);
+    let _ = Command::new("git").arg("-C").arg(&r).args(["merge", "-q", "--no-ff", "-m", "Merge main into the round again", "main"]).output().unwrap();
+    put(&r, SCENES, resolved);
+    run(&r, &["add", "-A"]);
+    run(&r, &["commit", "-q", "--no-edit"]);
+    let c2 = git_s(&r, &["rev-parse", "HEAD"]).unwrap();
+    run(&r, &["checkout", "-q", "main"]);
+    let (folded, _) = fold(&fold_opts(&r, &bundle_at(&r, &at(c2.clone()))), &no_check);
+    assert!(matches!(folded, Outcome::Done(_)), "{folded:?}");
+    let fold_version = folded.proof().unwrap()["version"].as_str().unwrap().to_string();
+    (r, live_dir, fold_version, c1, c2)
+}
+
+/// 2026-12-07 (column 153's hand-in, `blocks-mismatch`): one round, two ids, because
+/// the live package was packed at the round's commit before the author merged the
+/// main branch into it again, and the fold recorded the later merge commit. `fold
+/// --package` records the live id as the same round, writing no file, when only
+/// merges follow the packed commit and the block's own change is the same once the
+/// merges' noise (scene-precedence lists, comments) is set aside. An edit after the
+/// pack, or a merge whose resolution changed the block's code, is still refused.
+#[test]
+fn a_round_packed_before_it_was_merged_again_records_the_live_id() {
+    if !git_ok() {
+        return;
+    }
+    let same = scenes(&["x", "other", "pebbles"], "the others win over it", true);
+    let (r, live_dir, fold_version, c1, c2) = merged_again_repo("merged-again", &|_| {}, &same);
+    let live = verify(&live_dir).unwrap();
+    let live_version = live.hash12();
+    assert_ne!(live_version, fold_version, "one round, two ids (the bug's shape)");
+    assert_eq!(live.manifest["version"]["commit"].as_str(), Some(c1.as_str()));
+    let cat: Value = serde_json::from_slice(&git_show(&r, "main", "catalog/procedural/commons.json").unwrap().unwrap()).unwrap();
+    assert_eq!(cat["local"]["rocks-pebbles@photoreal"]["round_commit"].as_str(), Some(c2.as_str()));
+    // --explain says so, read only.
+    let old = git_s(&r, &["rev-parse", "main"]).unwrap();
+    let (e, _) = fold_package(&PackageOpts { explain: true, ..package_opts(&r, &live_dir) }, &|_: &Path| panic!("--explain runs no check"));
+    let p = e.proof().unwrap();
+    assert_eq!(
+        (p["adoptable"].as_bool(), p["same_round"]["round_commit"].as_str(), p["same_round"]["packed_at"].as_str(), p["same_round"]["merges"].as_u64(), p["same_round"]["was"]["version"].as_str()),
+        (Some(true), Some(c2.as_str()), Some(c1.as_str()), Some(1), Some(fold_version.as_str())),
+        "{p}"
+    );
+    assert_eq!(git_s(&r, &["rev-parse", "main"]).unwrap(), old);
+    // The plain adopt: the record only, one commit.
+    let (done, text) = fold_package(&package_opts(&r, &live_dir), &no_check);
+    assert!(matches!(done, Outcome::Done(_)), "{done:?}");
+    let p = done.proof().unwrap();
+    assert_eq!((p["same_round"].as_bool(), p["version"].as_str(), p["written"].as_u64(), p["packed_at"].as_str()), (Some(true), Some(live_version.as_str()), Some(0), Some(c1.as_str())), "{p}");
+    assert!(text.contains("same round"), "{text}");
+    let new = git_s(&r, &["rev-parse", "main"]).unwrap();
+    assert_eq!(git_s(&r, &["diff", "--name-only", &old, &new]).unwrap(), "DECISIONS.md\ncatalog/procedural/commons.json", "no code file changes");
+    let cat: Value = serde_json::from_slice(&git_show(&r, "main", "catalog/procedural/commons.json").unwrap().unwrap()).unwrap();
+    let e = &cat["local"]["rocks-pebbles@photoreal"];
+    assert_eq!((e["version"].as_str(), e["round_commit"].as_str(), e["repacked"]["from"]["version"].as_str()), (Some(live_version.as_str()), Some(c2.as_str()), Some(fold_version.as_str())));
+    let log = String::from_utf8(git_show(&r, "main", "DECISIONS.md").unwrap().unwrap()).unwrap();
+    assert!(log.contains(&format!("packed at the round's earlier commit {}", &c1[..12])), "{log}");
+    nothing_left(&r);
+    let (twice, _) = fold_package(&package_opts(&r, &live_dir), &no_check);
+    assert!(matches!(twice, Outcome::Already(_)), "{twice:?}");
+    // Still refused: (a) the author edited the block's code after the pack (not only merges).
+    let edited = |r: &Path| {
+        commit_on(r, "col", &[("crates/evani-procedural-lib/src/pebbles.rs", "pub fn pebbles() -> u32 {\n    8\n}\n")], "round 4: more pebbles");
+    };
+    // (b) only merges, but the merge's resolution changed the block's own code.
+    let changed = scenes(&["x", "other", "pebbles"], "the others win over it", false).replace("pub fn floor() {}", "pub fn floor() {}\n\npub fn wet() -> u32 {\n    2\n}");
+    for (name, after, resolved) in [("merged-again-edited", &edited as &dyn Fn(&Path), same.as_str()), ("merged-again-changed", &|_: &Path| {}, changed.as_str())] {
+        let (r2, live2, _, _, _) = merged_again_repo(name, after, resolved);
+        let (e, _) = fold_package(&PackageOpts { explain: true, ..package_opts(&r2, &live2) }, &no_check);
+        assert!(e.proof().unwrap()["same_round"].is_null(), "{name}: {e:?}");
+        let before = git_s(&r2, &["rev-parse", "main"]).unwrap();
+        let (o, _) = fold_package(&package_opts(&r2, &live2), &no_check);
+        assert!(matches!(&o, Outcome::Refused { code: "conflict", .. }), "{name}: {o:?}");
+        assert_eq!(git_s(&r2, &["rev-parse", "main"]).unwrap(), before, "{name}");
+        nothing_left(&r2);
+        let _ = std::fs::remove_dir_all(r2);
+    }
+    let _ = std::fs::remove_dir_all(r);
+}
+
+/// 2026-12-07 (eight Gothic items flagged "built from an older version"): Evani.App may
+/// read a re-recorded block's old id and new id as one block only on the engine's proof
+/// that the code is the same. `fold --package` stores both code hashes in the record it
+/// writes, and `commons recorded-from` re-computes them from the packages (the old id's
+/// from the round commit when its package is gone), says whether they match, and checks
+/// the stored ones. Code that differs never matches.
+#[test]
+fn recorded_from_proves_the_same_code_and_refuses_different_code() {
+    use crate::commons_recorded::{recorded_from, CODE_NORM, FORMAT};
+    if !git_ok() {
+        return;
+    }
+    let same = scenes(&["x", "other", "pebbles"], "the others win over it", true);
+    let (r, live_dir, fold_version, _c1, c2) = merged_again_repo("recorded-from", &|_| {}, &same);
+    let live_version = verify(&live_dir).unwrap().hash12();
+    let (done, _) = fold_package(&package_opts(&r, &live_dir), &no_check);
+    let p = done.proof().unwrap_or_else(|| panic!("{done:?}")).clone();
+    let new_hash = p["code"]["new"].as_str().unwrap().to_string();
+    assert_eq!((p["code"]["match"].as_bool(), p["code"]["last"].as_str(), p["code"]["norm"].as_str()), (Some(true), Some(new_hash.as_str()), Some(CODE_NORM)), "{p}");
+    // The record stores both hashes and the normalisation.
+    let cat_path = "catalog/procedural/commons.json";
+    let cat: Value = serde_json::from_slice(&git_show(&r, "main", cat_path).unwrap().unwrap()).unwrap();
+    let rp = &cat["local"]["rocks-pebbles@photoreal"]["repacked"];
+    assert_eq!(
+        (rp["code_hash"].as_str(), rp["from"]["code_hash"].as_str(), rp["last"]["code_hash"].as_str(), rp["code_norm"].as_str(), rp["from"]["version"].as_str()),
+        (Some(new_hash.as_str()), Some(new_hash.as_str()), Some(new_hash.as_str()), Some(CODE_NORM), Some(fold_version.as_str())),
+        "{rp}"
+    );
+    // The command, read only: re-computed from the live package and the round commit; the JSON contract.
+    let dirs = vec![live_dir.parent().unwrap().to_path_buf()];
+    let head = git_s(&r, &["rev-parse", "main"]).unwrap();
+    std::fs::write(r.join(cat_path), format!("{}\n", serde_json::to_string_pretty(&cat).unwrap())).unwrap();
+    let o = recorded_from(&r, &dirs, None);
+    let a = o.proof().unwrap_or_else(|| panic!("{o:?}")).clone();
+    let keys = |v: &Value| v.as_object().unwrap().keys().cloned().collect::<Vec<_>>();
+    assert_eq!(keys(&a), ["all_match", "blocks", "code_norm", "format"]);
+    assert_eq!((a["format"].as_str(), a["code_norm"].as_str(), a["all_match"].as_bool(), a["blocks"].as_array().unwrap().len()), (Some(FORMAT), Some(CODE_NORM), Some(true), 1), "{a}");
+    let row = &a["blocks"][0];
+    assert_eq!(keys(row), ["at", "block", "last", "match", "new", "old", "problems", "round", "round_commit", "stored", "stored_agrees"]);
+    assert_eq!(keys(&row["old"]), ["code_hash", "content_hash", "from", "package", "version"]);
+    assert_eq!(keys(&row["new"]), ["code_hash", "content_hash", "package", "version"]);
+    assert_eq!(keys(&row["stored"]), ["last", "new", "old"]);
+    assert_eq!(
+        (row["block"].as_str(), row["old"]["version"].as_str(), row["new"]["version"].as_str(), row["round_commit"].as_str()),
+        (Some("rocks-pebbles@photoreal"), Some(fold_version.as_str()), Some(live_version.as_str()), Some(c2.as_str()))
+    );
+    assert_eq!(
+        (row["old"]["from"].as_str(), row["old"]["code_hash"].as_str(), row["new"]["code_hash"].as_str(), row["match"].as_bool(), row["stored_agrees"].as_bool(), row["last"].is_null()),
+        (Some("round_commit"), Some(new_hash.as_str()), Some(new_hash.as_str()), Some(true), Some(true), true),
+        "{row}"
+    );
+    assert_eq!(row["problems"], json!([]));
+    // --block names one block (its own key), and a block never recorded again is refused.
+    assert_eq!(recorded_from(&r, &dirs, Some("rocks-pebbles@photoreal")).proof().unwrap()["blocks"].as_array().unwrap().len(), 1);
+    assert!(matches!(recorded_from(&r, &dirs, Some("rocks-boulders@photoreal")), Outcome::Refused { code: "bad-arguments", .. }));
+    // Without the new id's package there is no proof: no match, and it says why.
+    let gone = recorded_from(&r, &[r.join("nowhere")], None);
+    let row = &gone.proof().unwrap()["blocks"][0];
+    assert_eq!((row["match"].as_bool(), row["new"]["code_hash"].is_null()), (Some(false), true), "{row}");
+    assert!(row["problems"][0].as_str().unwrap().contains("is not in"), "{row}");
+    // A stored hash is checked against the re-computed one, never trusted.
+    let mut forged = cat.clone();
+    forged["local"]["rocks-pebbles@photoreal"]["repacked"]["code_hash"] = json!(format!("sha256:{}", "0".repeat(64)));
+    std::fs::write(r.join(cat_path), format!("{}\n", serde_json::to_string_pretty(&forged).unwrap())).unwrap();
+    let row = recorded_from(&r, &dirs, None).proof().unwrap()["blocks"][0].clone();
+    assert_eq!((row["match"].as_bool(), row["stored_agrees"].as_bool()), (Some(true), Some(false)), "{row}");
+    // Different code never matches: the old id's own package, made from other code.
+    let odd = repo("recorded-from-odd", &|d| put(d, "crates/evani-procedural-lib/src/pebbles.rs", "pub fn pebbles() -> u32 {\n    9\n}\n"));
+    let other = verify(&export(&opts(&odd, &odd.join("out"))).unwrap().dir).unwrap();
+    let mut differs = cat.clone();
+    differs["local"]["rocks-pebbles@photoreal"]["repacked"]["from"] = json!({ "version": other.hash12(), "content_hash": other.content_hash });
+    std::fs::write(r.join(cat_path), format!("{}\n", serde_json::to_string_pretty(&differs).unwrap())).unwrap();
+    let a = recorded_from(&r, &[odd.join("out"), dirs[0].clone()], None).proof().unwrap().clone();
+    let row = &a["blocks"][0];
+    assert_eq!((row["old"]["from"].as_str(), row["match"].as_bool(), a["all_match"].as_bool()), (Some("package"), Some(false), Some(false)), "{row}");
+    assert_ne!(row["old"]["code_hash"], row["new"]["code_hash"]);
+    // Read only: no commit, and the record file back as it was.
+    assert_eq!(git_s(&r, &["rev-parse", "main"]).unwrap(), head);
+    run(&r, &["checkout", "-q", "--", cat_path]);
+    for d in [odd, r] {
+        let _ = std::fs::remove_dir_all(d);
+    }
+}
+
+/// The code hash weighs code the way the fold does: the merges' noise is the same
+/// hash, a changed line is another.
+#[test]
+fn code_hash_follows_the_folds_normalisation() {
+    use crate::commons_recorded::code_hash;
+    let ch = |p: &str, a: &str, b: &str| (p.to_string(), Some(a.as_bytes().to_vec()), Some(b.as_bytes().to_vec()));
+    let a = code_hash(&[ch("lib.rs", "pub mod a;\n", "pub mod a;\n// the bed\npub mod bed;\n"), ("bed.rs".into(), None, Some(b"pub fn bed() -> u32 { 1 }\n".to_vec()))]);
+    let b = code_hash(&[ch("lib.rs", "pub mod a;\n", "pub mod bed;\n  pub mod a;\n"), ("bed.rs".into(), None, Some(b"// evani-block: bed\npub fn bed() -> u32 {   1 }\n".to_vec()))]);
+    let c = code_hash(&[ch("lib.rs", "pub mod a;\n", "pub mod a;\npub mod bed;\n"), ("bed.rs".into(), None, Some(b"pub fn bed() -> u32 { 2 }\n".to_vec()))]);
+    assert_eq!(a, b);
+    assert_ne!(a, c);
+    assert!(a.starts_with("sha256:") && a.len() == 71, "{a}");
+}
+
+/// What the merges' noise is, and what it is not.
+#[test]
+fn same_code_lines_sets_aside_only_the_merges_noise() {
+    use crate::commons_fold::same_code_lines as lines;
+    let ch = |p: &'static str, a: &str, b: &str| (p, Some(a.as_bytes().to_vec()), Some(b.as_bytes().to_vec()));
+    let list = |fs: &str| format!("#[cfg(all(feature = \"pebbles\", not(any({fs}))))]\npebbles::build(kit)?;\n");
+    // A scene-precedence list that names other blocks too, and a reworded comment: the same change.
+    let pack = [ch("k/src/lib.rs", &format!("// the other two win\n{}", list("feature = \"a\"")), &format!("// the other two win\n{}", list("feature = \"a\", feature = \"bed\"")))];
+    let round = [ch("k/src/lib.rs", &format!("// the others win\n{}", list("feature = \"a\", feature = \"b\"")), &format!("// the others win now\n{}", list("feature = \"a\", feature = \"b\", feature = \"bed\"")))];
+    assert_eq!(lines(&pack), lines(&round));
+    // A registration line in another place (and `#![cfg]` in the block's own file header): the same change.
+    let a = [ch("lib.rs", "pub mod a;\n", "pub mod a;\n#[cfg(feature = \"bed\")]\npub mod bed;\n"), ("bed.rs", None, Some(b"pub fn bed() {}\n".to_vec()))];
+    let b = [ch("lib.rs", "pub mod a;\n", "pub mod bed;\npub mod a;\n"), ("bed.rs", None, Some(b"#![cfg(feature = \"bed\")]\n// evani-block: bed\npub fn bed() {}\n".to_vec()))];
+    assert_eq!(lines(&a), lines(&b));
+    // Real code is never noise: a number, a feature list that is not only features, an extra line.
+    let c = [ch("bed.rs", "", "pub fn bed() -> u32 { 1 }\n")];
+    let d = [ch("bed.rs", "", "pub fn bed() -> u32 { 2 }\n")];
+    assert_ne!(lines(&c), lines(&d));
+    let e = [ch("lib.rs", "", "#[cfg(any(feature = \"a\", test))]\n")];
+    let f = [ch("lib.rs", "", "#[cfg(any(feature = \"a\"))]\n")];
+    assert_ne!(lines(&e), lines(&f));
+    assert_ne!(lines(&c), lines(&[ch("bed.rs", "", "pub fn bed() -> u32 { 1 }\npub fn more() {}\n")]));
 }
 
 /// A copy of a package whose manifest names `commit` as its round commit, sealed

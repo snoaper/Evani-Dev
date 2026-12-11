@@ -53,7 +53,7 @@ pub fn framing<'a>(ref_class: &'a str, prompt: &str) -> &'a str {
 }
 
 /// Every string literal on `line`, in order.
-fn literals(line: &str) -> Vec<String> {
+pub(crate) fn literals(line: &str) -> Vec<String> {
     let mut out = vec![];
     let mut cur: Option<String> = None;
     let mut esc = false;

@@ -24,6 +24,7 @@ struct Runner {
     app: App,
     raw: RawQueue,
     pads_seen: Rc<Cell<bool>>,
+    pads_probed: bool,
     pending_hidden: Rc<Cell<Option<bool>>>,
     pending_reduced_motion: Rc<Cell<Option<bool>>>,
     overlay_el: Option<web_sys::Element>,
@@ -49,6 +50,10 @@ impl Runner {
         }
         {
             let mut input = self.app.world.res_mut::<Input>();
+            if !self.pads_probed {
+                self.pads_probed = true;
+                probe_pads_blocked(&mut input);
+            }
             let mut q = self.raw.borrow_mut();
             for ev in q.iter() {
                 input.handle(ev);
@@ -75,6 +80,7 @@ impl Runner {
         }
         #[cfg(not(feature = "hotpatch"))]
         self.app.frame(now);
+        play_rumble(&mut self.app.world.res_mut::<Input>());
         if !self.started {
             self.started = true;
             super::set_engine_status(true, None);
@@ -97,7 +103,7 @@ impl Runner {
         let o = self.app.world.res::<Overlay>();
         if o.enabled != self.overlay_shown {
             self.overlay_shown = o.enabled;
-            let _ = el.set_attribute("style", &overlay_style(o.enabled, false));
+            super::set_style(el, &overlay_style(o.enabled, false));
         }
         if o.enabled && o.revision() != self.overlay_rev {
             self.overlay_rev = o.revision();
@@ -106,18 +112,84 @@ impl Runner {
     }
 }
 
+/// The `name` of a thrown JS error (`"SecurityError"`, ...).
+fn error_name(e: &wasm_bindgen::JsValue) -> String {
+    js_sys::Reflect::get(e, &"name".into())
+        .ok()
+        .and_then(|v| v.as_string())
+        .unwrap_or_default()
+}
+
+/// Ask the browser once whether gamepads are allowed here: a page under
+/// `Permissions-Policy: gamepad=()` makes `getGamepads()` throw a
+/// `SecurityError`, which no `gamepadconnected` event would ever tell us.
+fn probe_pads_blocked(input: &mut Input) {
+    let Some(window) = web_sys::window() else { return };
+    if let Err(e) = window.navigator().get_gamepads() {
+        input.note_pad_poll_error(&error_name(&e));
+    }
+}
+
+/// Play the rumble the kit asked for through `Gamepad.vibrationActuator`
+/// (`playEffect("dual-rumble", ..)`, or `reset()` to stop). Reflection keeps
+/// web-sys' unstable haptics bindings out of the download; a browser
+/// without the actuator never gets here (`can_rumble` is false).
+fn play_rumble(input: &mut Input) {
+    if !input.rumble_pending() {
+        return;
+    }
+    let Some(window) = web_sys::window() else { return };
+    let Ok(pads) = window.navigator().get_gamepads() else { return };
+    let get = |o: &wasm_bindgen::JsValue, k: &str| js_sys::Reflect::get(o, &k.into()).unwrap_or(wasm_bindgen::JsValue::UNDEFINED);
+    for r in input.drain_rumble() {
+        let act = get(&pads.get(u32::from(r.pad)), "vibrationActuator");
+        if !act.is_object() {
+            continue;
+        }
+        let stop = r.duration_ms == 0 || (r.strong == 0.0 && r.weak == 0.0);
+        let (name, args) = if stop { ("reset", None) } else { ("playEffect", Some(js_sys::Object::new())) };
+        let Ok(f) = get(&act, name).dyn_into::<js_sys::Function>() else { continue };
+        let _ = match args {
+            None => f.call0(&act),
+            Some(p) => {
+                for (k, v) in [
+                    ("startDelay", 0.0),
+                    ("duration", f64::from(r.duration_ms)),
+                    ("strongMagnitude", f64::from(r.strong)),
+                    ("weakMagnitude", f64::from(r.weak)),
+                ] {
+                    let _ = js_sys::Reflect::set(&p, &k.into(), &v.into());
+                }
+                f.call2(&act, &"dual-rumble".into(), &p)
+            }
+        };
+    }
+}
+
 /// Fixed-size scratch for one pad (no allocation per poll).
 fn poll_pads(input: &mut Input) {
     let Some(window) = web_sys::window() else { return };
-    let Ok(pads) = window.navigator().get_gamepads() else {
-        return;
+    let pads = match window.navigator().get_gamepads() {
+        Ok(p) => p,
+        Err(e) => {
+            input.note_pad_poll_error(&error_name(&e));
+            return;
+        }
     };
+    input.set_pads_blocked(false);
     let mut buttons = [0f32; PAD_BUTTONS];
     let mut axes = [0f32; PAD_AXES];
     for i in 0..MAX_PADS {
         let pad = pads.get(i as u32).dyn_into::<web_sys::Gamepad>().ok();
         match pad {
             Some(p) if p.connected() => {
+                if !input.pad(i).is_some_and(|s| s.connected) {
+                    // Just plugged in: tell the input what it is.
+                    let (nb, na) = (p.buttons().length(), p.axes().length());
+                    let standard = js_sys::Reflect::get(&p, &"mapping".into()).ok().and_then(|m| m.as_string()).is_some_and(|m| m == "standard");
+                    let rumble = js_sys::Reflect::get(&p, &"vibrationActuator".into()).is_ok_and(|a| a.is_object());
+                    input.set_pad_info(i, &p.id(), standard, nb.min(255) as u8, na.min(255) as u8, rumble);
+                }
                 let bs = p.buttons();
                 for (b, slot) in buttons.iter_mut().enumerate() {
                     *slot = bs
@@ -217,6 +289,7 @@ pub fn run(mut app: App) {
         app,
         raw: raw.clone(),
         pads_seen: pads_seen.clone(),
+        pads_probed: false,
         pending_hidden: pending_hidden.clone(),
         pending_reduced_motion: pending_reduced_motion.clone(),
         overlay_el,

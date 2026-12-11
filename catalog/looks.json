@@ -459,8 +459,8 @@
       ],
       "cost_points": 2,
       "full_look_from_tier": "low",
-      "look": "Worlds and characters built from cubes.",
-      "render_rules": "Greedy-meshed chunks (16³ or 32³), per-vertex ambient occlusion, palette texture, chunk frustum and occlusion culling."
+      "look": "Painted block art: worlds and characters built from 1 m, 25 cm, 6.25 cm and 3.125 cm cubes, a warm sun with cool violet shade, soft dark corners, muted olive and mauve colours.",
+      "render_rules": "Greedy-meshed 32³ chunks with corner shading and sky and block light (0-15) baked into the vertices, a 4-step colour ramp per material (the Voxel style's own palette: catalog/materials/voxel_palette.json), a 16-texel grid drawn in the surface code, unlit glow with a halo, no screen-space shading; a warm key and cool ambient per area preset, a light haze from 70 m, the PBR Neutral tone curve with no saturation after it (catalog/voxel-standard.json voxel_style). Rules and numbers: docs/VOXEL_STYLE.md and catalog/voxel-standard.json (read them every time). The Evani Voxel art style (WK08) follows the same standard. The look crate is planned, not built yet."
     },
     {
       "id": "toybrick",

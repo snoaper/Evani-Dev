@@ -1,3 +1,10 @@
+// evani-block slot: mountain 20
+// evani-block feature: ranges
+// evani-block run: all(feature = "ranges", not(any(feature = "scree", feature = "hills", feature = "cave")))
+// Mountain ranges built from their blocks (feature `ranges`, Evani.commons
+// column 120): in the mountains scene's slot (it turns `mountains` on for
+// its modules), the range's land with the massif merged in.
+
 //! Mountain ranges built from their blocks (feature `ranges`, Evani.commons
 //! column 120, round 1, 2026-11-26): the procedural library's mountain
 //! range (`terrain-mountain-ranges`) drawn as a game gets it from its
@@ -38,7 +45,7 @@ use evani_procedural::{ProcScene, Registry, Values};
 use evani_procedural_lib::evani_grass::Grass;
 use evani_procedural_lib::evani_material_proc as mp;
 use evani_procedural_lib::mountain::Land;
-use evani_procedural_lib::ranges::Range;
+use evani_procedural_lib::ranges::{GOTHIC, Range};
 use evani_procedural_lib::{linked, skydome};
 use evani_render::RenderWorld;
 
@@ -68,6 +75,9 @@ pub const FOG: [(&str, f32); 4] = [
 /// left open below): out past the crest's farthest peaks in sight (about
 /// 12 km), inside the camera's far plane.
 const SKY_RADIUS: f32 = 15_000.0;
+/// The Gothic dome's radius (m): past the plains' edge (45 km), inside the
+/// camera's far plane (100 km), so it never hides land from either camera.
+const GOTHIC_SKY_RADIUS: f32 = 65_000.0;
 /// The fog's floor (m), its placement's height: its ground layer (200 m
 /// deep, its block's deepest) and ground mist lie under the land, so only
 /// its share aloft hazes a range kilometres across (at its floor, its
@@ -94,6 +104,8 @@ const FOV_Y: f32 = 42.1;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Ranges {
+    /// Drawn in the Gothic style (column 212: `granges`).
+    gothic: bool,
     view: F32Param,
     sun_az: F32Param,
     sun_el: F32Param,
@@ -128,22 +140,32 @@ pub struct RangesLaid {
 }
 
 pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
+    build_styled(kit, false)
+}
+
+/// The scene in a style: `gothic` (column 212) draws the range, its merged
+/// massif and their blocks in the Gothic Hand-Drawn style (WK16), its sky
+/// the dome's folded Gothic recipe, under cool light with ink outlines.
+pub(crate) fn build_styled(kit: &mut PluginContext, gothic: bool) -> Result<(), PluginError> {
     let p = |name: &str, v: f32, lo: f32, hi: f32, what: &str| ParamDef::f32(&format!("kit.proc_field.ranges_{name}"), v).range(lo, hi).describe(what);
+    let g = |photoreal: f32, gothic_v: f32| if gothic { gothic_v } else { photoreal };
     let view = kit.param_f32(p("view", 0.0, 0.0, 3.0, "0 the aerial overview (the reference's left panel), 1 the player's eye on the upland in front of the range (the right panel), 2 the peaks through a long lens, 3 the meadow at the player's feet").step(1.0))?;
-    let sun_az = kit.param_f32(p("sun_az", -105.0, -180.0, 180.0, "The sun's bearing from the player's heading (degrees; negative: from the left, past 90 a little behind)"))?;
+    let sun_az = kit.param_f32(p("sun_az", g(-105.0, -70.0), -180.0, 180.0, "The sun's bearing from the player's heading (degrees; negative: from the left, past 90 a little behind)"))?;
     let sun_el = kit.param_f32(p("sun_el", 34.0, 5.0, 89.0, "The sun's elevation (degrees; mid-morning)"))?;
-    let exposure = kit.param_f32(p("exposure", 0.62, 0.05, 4.0, "The picture's exposure"))?;
-    let trees = kit.param_f32(p("trees", TREES as f32, 0.0, 6000.0, "The most pine groups the forest lays round the player (nearest first)").step(1.0))?;
-    let air_pitch = kit.param_f32(p("air_pitch", 33.0, 5.0, 89.0, "The aerial camera's look down (degrees)"))?;
-    let air_dist = kit.param_f32(p("air_dist", 12_000.0, 2_000.0, 60_000.0, "The aerial camera's distance from the massif's summit along its view (m)"))?;
+    let exposure = kit.param_f32(p("exposure", g(0.62, 0.85), 0.05, 4.0, "The picture's exposure"))?;
+    let trees = kit.param_f32(p("trees", g(TREES as f32, 600.0), 0.0, 6000.0, "The most pine groups the forest lays round the player (nearest first)").step(1.0))?;
+    let air_pitch = kit.param_f32(p("air_pitch", g(33.0, 27.0), 5.0, 89.0, "The aerial camera's look down (degrees)"))?;
+    let air_dist = kit.param_f32(p("air_dist", g(12_000.0, 8_500.0), 2_000.0, 60_000.0, "The aerial camera's distance from the massif's summit along its view (m)"))?;
     let air_yaw = kit.param_f32(p("air_yaw", 14.0, -180.0, 180.0, "The aerial camera's bearing from the south (degrees towards +x)"))?;
-    let eye_pitch = kit.param_f32(p("eye_pitch", -3.0, -40.0, 40.0, "The player's camera: degrees down (negative: up)"))?;
-    let eye_turn = kit.param_f32(p("eye_turn", -4.0, -60.0, 60.0, "The player's camera: degrees right of the massif's summit"))?;
+    let eye_pitch = kit.param_f32(p("eye_pitch", g(-3.0, -11.0), -40.0, 40.0, "The player's camera: degrees down (negative: up)"))?;
+    let eye_turn = kit.param_f32(p("eye_turn", g(-4.0, -10.0), -60.0, 60.0, "The player's camera: degrees right of the massif's summit"))?;
     // Its dynamic sky dome block, as a game installs it: the sky alone,
-    // started with the dome's folded photoreal recipe.
+    // started with the dome's folded recipe in the scene's style.
     let mut pw = mp::ProcWorld::sky_only().map_err(|e| PluginError(format!("ranges: the sky dome: {e}")))?;
-    pw.sky = skydome::photoreal();
-    pw.sky_radius = SKY_RADIUS;
+    pw.sky = if gothic { skydome::gothic() } else { skydome::photoreal() };
+    // The dome is depth-tested: in the Gothic drawing it is kept closed
+    // below the horizon (its own look), so it stands out past the plains.
+    pw.sky_radius = if gothic { GOTHIC_SKY_RADIUS } else { SKY_RADIUS };
     {
         let mut reg = kit.world.res_mut::<ParamRegistry>();
         pw.register_params(&mut reg).map_err(|e| PluginError(format!("ranges: the sky dome: {e}")))?;
@@ -155,6 +177,7 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     kit.resource(evani_procedural_lib::composition());
     kit.resource(RangesLaid::default());
     kit.resource(Ranges {
+        gothic,
         view,
         sun_az,
         sun_el,
@@ -210,8 +233,11 @@ impl Ground {
         let r = world.try_res::<Registry>()?;
         let reg = world.try_res::<ParamRegistry>()?;
         let (v, seed) = r.values(&reg, KEY)?;
-        let massif = r.values(&reg, MASSIF).map(|(mv, ms)| (Land::new(&mv, ms as u32), mv));
-        Some(Self { range: Range::new(&v, seed as u32), massif })
+        // The scene's style: the Gothic range and massif are shaped as
+        // their Gothic drawings (taller, sharper), the land as drawn.
+        let style = if world.try_res::<Ranges>().is_some_and(|s| s.gothic) { GOTHIC } else { evani_procedural::REALISM };
+        let massif = r.values(&reg, MASSIF).map(|(mv, ms)| (Land::new_styled(&mv, ms as u32, style), mv));
+        Some(Self { range: Range::new_styled(&v, seed as u32, style), massif })
     }
 
     pub fn height(&self, x: f32, z: f32) -> f32 {
@@ -299,6 +325,12 @@ fn crest_marks(g: &Ground) -> Vec<[f32; 3]> {
 /// away from the gorge, the massif's summit and as many of the crest's
 /// peaks as can be in sight ahead, about 5 to 7 km from the summit.
 pub fn find_stand(g: &Ground, meadow: &[Term], turn: f32) -> ([f32; 3], [f32; 3]) {
+    find_stand_at(g, meadow, turn, 5000.0)
+}
+
+/// [`find_stand`] about `want` m from the massif's summit (the Gothic
+/// drawing stands nearer, 3.6 km, so the peaks fill the upper half).
+fn find_stand_at(g: &Ground, meadow: &[Term], turn: f32, want: f32) -> ([f32; 3], [f32; 3]) {
     let s = g.summit();
     let (lo, hi) = g.span();
     let span = (hi - lo).max(1.0);
@@ -342,7 +374,7 @@ pub fn find_stand(g: &Ground, meadow: &[Term], turn: f32) -> ([f32; 3], [f32; 3]
             + g.forest(x, z) * 3.0
             + (1.0 - ring(90.0)) * 1.5
             + sl * 0.25
-            + (dist - 5000.0).abs() / 900.0;
+            + (dist - want).abs() / 900.0;
         if score < best {
             best = score;
             at = [x, y, z];
@@ -499,6 +531,14 @@ fn place(world: &mut World, st: &mut Ranges) {
         for (n, x) in FOG {
             set(&mut reg, n, ParamValue::F32(x));
         }
+        if st.gothic {
+            // The Gothic fog block's own ink haze, light aloft (the
+            // reference's light haze in the distance), as the Gothic
+            // Mountains scene sets it.
+            set(&mut reg, "procedural.distance_fog.aloft", ParamValue::F32(0.004));
+            set(&mut reg, "procedural.distance_fog.ink_width", ParamValue::F32(1.25));
+            set(&mut reg, "procedural.distance_fog.hatch", ParamValue::F32(0.17));
+        }
     }
     if let Some(mut log) = world.try_res_mut::<evani_core::overlay::ErrorLog>() {
         for line in &problems {
@@ -569,12 +609,15 @@ pub fn draw(world: &mut World) {
                     _ => None,
                 })
                 .unwrap_or_default();
-            let (s, at) = find_stand(&g, &meadow, eye_turn);
+            let (s, at) = find_stand_at(&g, &meadow, eye_turn, if st.gothic { 3600.0 } else { 5000.0 });
             st.summit = s;
             st.stand = [at[0], g.height(at[0], at[2]) + 1.7, at[2]];
         }
         if let Some(mut s) = world.try_res_mut::<ProcScene>() {
             s.clear();
+            if st.gothic {
+                s.style = GOTHIC.to_owned();
+            }
         }
         st.set = true;
         st.wait = 3;
@@ -602,7 +645,7 @@ pub fn draw(world: &mut World) {
         }
         // The dome left open below the horizon in every view: its lower
         // half, 500 m round the eye, would stand in front of the whole range.
-        set(&mut reg, "sky.open_below", ParamValue::Bool(true));
+        set(&mut reg, "sky.open_below", ParamValue::Bool(!st.gothic));
         if view == 0.0 {
             set(&mut reg, "render.clear_color", ParamValue::Color(AIR_BACKDROP));
         }
@@ -627,6 +670,21 @@ pub fn draw(world: &mut World) {
         set(&mut reg, "render.camera.far", ParamValue::F32(100_000.0));
         set(&mut reg, "fx.shadows.distance", ParamValue::F32(if ground { 2000.0 } else { 16_000.0 }));
         set(&mut reg, "material.grass.ground", ParamValue::Bool(false));
+        if st.gothic {
+            // The Gothic Hand-Drawn light (WK16, as the Gothic Mountains
+            // scene sets it): cool white sun, blue-grey ambient, ink outlines
+            // on silhouettes and creases.
+            set(&mut reg, "render.light.color", ParamValue::Color([0.95, 0.97, 1.0]));
+            set(&mut reg, "render.light.intensity", ParamValue::F32(2.45));
+            set(&mut reg, "render.ambient", ParamValue::Color([0.56, 0.62, 0.74]));
+            set(&mut reg, "render.ibl.strength", ParamValue::F32(0.14));
+            set(&mut reg, "fx.outline.enabled", ParamValue::Bool(true));
+            set(&mut reg, "fx.outline.thickness", ParamValue::F32(1.0));
+            set(&mut reg, "fx.outline.strength", ParamValue::F32(0.3));
+            set(&mut reg, "fx.outline.crease", ParamValue::F32(0.8));
+            set(&mut reg, "fx.outline.depth_sensitivity", ParamValue::F32(4.0));
+            set(&mut reg, "fx.outline.color", ParamValue::Color([0.01, 0.013, 0.02]));
+        }
         drop(reg);
         st.lit_for = lit;
     }

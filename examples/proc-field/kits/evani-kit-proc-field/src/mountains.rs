@@ -1,3 +1,7 @@
+// evani-block slot: mountain 10
+// evani-block feature: mountains
+// evani-block run: all(feature = "mountains", not(any(feature = "scree", feature = "hills", feature = "cave", feature = "ranges")))
+
 //! The mountains built from their blocks (feature `mountains`, Evani.commons
 //! column 119, round 1, 2026-11-26): the procedural library's mountain massif
 //! (`terrain-mountains`, 4.4 km across, its summit 1.2 km up) drawn as a game
@@ -51,7 +55,7 @@ use evani_procedural::compose::{Instance, Mask, Options, Term};
 use evani_procedural::{Output, ProcScene, Registry, Values};
 use evani_procedural_lib::evani_grass::Grass;
 use evani_procedural_lib::evani_material_proc as mp;
-use evani_procedural_lib::mountain::Land;
+use evani_procedural_lib::mountain::{GOTHIC, Land};
 use evani_procedural_lib::{linked, skydome};
 use evani_render::RenderWorld;
 
@@ -108,6 +112,7 @@ const STANDS: u32 = 3;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Mountains {
+    gothic: bool,
     view: F32Param,
     yaw: F32Param,
     sun_az: F32Param,
@@ -143,6 +148,10 @@ pub struct Laid {
 }
 
 pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
+    build_styled(kit, false)
+}
+
+pub(crate) fn build_styled(kit: &mut PluginContext, gothic: bool) -> Result<(), PluginError> {
     let p = |name: &str, v: f32, lo: f32, hi: f32, what: &str| ParamDef::f32(&format!("kit.proc_field.mountains_{name}"), v).range(lo, hi).describe(what);
     let view = kit.param_f32(p("view", 0.0, 0.0, 3.0, "0 the aerial overview (the reference's left panel), 1 the player's eye at the mountain's foot (the right panel), 2 the upper slopes, 3 the meadow at the player's feet").step(1.0))?;
     // Round 1: the near side (0), the valley's gravel bed running down
@@ -151,14 +160,18 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     // (probe_stands_by_bearing), but its player's view looked into a nearer
     // rise with no massif in frame.
     let yaw = kit.param_f32(p("yaw", YAW, -180.0, 180.0, "The side the cameras look from (degrees from +z towards +x)"))?;
-    let sun_az = kit.param_f32(p("sun_az", -78.0, -180.0, 180.0, "The sun's bearing from the camera's heading (degrees; negative: from the camera's left)"))?;
+    let sun_az = kit.param_f32(p("sun_az", if gothic { -52.0 } else { -78.0 }, -180.0, 180.0, "The sun's bearing from the camera's heading (degrees; negative: from the camera's left)"))?;
     let sun_el = kit.param_f32(p("sun_el", 36.0, 5.0, 89.0, "The sun's elevation (degrees; mid-morning)"))?;
-    let exposure = kit.param_f32(p("exposure", 0.62, 0.05, 4.0, "The picture's exposure"))?;
-    let trees = kit.param_f32(p("trees", TREES as f32, 0.0, 6000.0, "The most pine groups the forest lays round the player (nearest first)").step(1.0))?;
+    let exposure = kit.param_f32(p("exposure", if gothic { 0.85 } else { 0.62 }, 0.05, 4.0, "The picture's exposure"))?;
+    let trees = kit.param_f32(p("trees", if gothic { 300.0 } else { TREES as f32 }, 0.0, 6000.0, "The most pine groups the forest lays round the player (nearest first)").step(1.0))?;
     // Its dynamic sky dome block, as a game installs it: the sky alone,
     // started with the dome's folded photoreal recipe.
     let mut pw = mp::ProcWorld::sky_only().map_err(|e| PluginError(format!("mountains: the sky dome: {e}")))?;
-    pw.sky = skydome::photoreal();
+    pw.sky = if gothic { skydome::gothic() } else { skydome::photoreal() };
+    if gothic {
+        // The dome is depth-tested. Keep it behind the massif from either camera.
+        pw.sky_radius = 65_000.0;
+    }
     {
         let mut reg = kit.world.res_mut::<ParamRegistry>();
         pw.register_params(&mut reg).map_err(|e| PluginError(format!("mountains: the sky dome: {e}")))?;
@@ -171,6 +184,7 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     kit.resource(evani_procedural_lib::composition());
     kit.resource(Laid::default());
     kit.resource(Mountains {
+        gothic,
         view,
         yaw,
         sun_az,
@@ -248,6 +262,10 @@ pub fn holds(mask: &[Term], hf: f32, slope: f32) -> bool {
 /// over lower ground (round 1: the first stand, high in the band and 1.5 km
 /// out, looked into a nearer ridge that hid the summit).
 pub fn find_stand(land: &Land, v: &Values, yaw: f32, meadow: &[Term], lo: f32, span: f32) -> ([f32; 3], [f32; 3]) {
+    find_stand_for(land, v, yaw, meadow, [lo, span], false)
+}
+
+fn find_stand_for(land: &Land, v: &Values, yaw: f32, meadow: &[Term], [lo, span]: [f32; 2], gothic: bool) -> ([f32; 3], [f32; 3]) {
     let s = land.summit();
     let half = land.size * 0.5 - 60.0;
     // Where in the band the stand is best (m): low in it, on the foothills.
@@ -255,7 +273,8 @@ pub fn find_stand(land: &Land, v: &Values, yaw: f32, meadow: &[Term], lo: f32, s
     let mid = lo + span * (0.85 * band[0] + 0.15 * band[1]);
     let width = (span * (band[1] - band[0]) * 0.5).max(1.0);
     let (mut best, mut at) = (f32::MAX, [s[0] + yaw.to_radians().sin() * 1800.0, 0.0, s[2] + yaw.to_radians().cos() * 1800.0]);
-    for k in 0..(39 * 26) {
+    let rows = if gothic { 48 } else { 39 };
+    for k in 0..(rows * 26) {
         let dist = 900.0 + 40.0 * (k / 26) as f32;
         let off = (k % 26) as f32 * 4.0 - 50.0;
         let b = (yaw + off).to_radians();
@@ -274,9 +293,17 @@ pub fn find_stand(land: &Land, v: &Values, yaw: f32, meadow: &[Term], lo: f32, s
         }).sum::<f32>() / 8.0;
         let river = if land.river(x, z) < 70.0 { 2.0 } else { 0.0 };
         // The summit and the upper face below it in sight over lower ground.
-        let hidden = (1.0 - summit_seen(land, [x, y + 1.7, z])) * 8.0;
+        let hidden = (1.0 - summit_seen(land, [x, y + 1.7, z])) * if gothic { 36.0 } else { 8.0 };
+        let distance_cost = if gothic { (dist - 2450.0).abs() / 190.0 } else { (dist - 1900.0).abs() / 600.0 };
+        let rise = if gothic {
+            let a = (s[0] - x).atan2(z - s[2]);
+            (land.height(x + 75.0 * a.sin(), z - 75.0 * a.cos()) - y).max(0.0) / 10.0
+        } else {
+            0.0
+        };
         let score = river
             + hidden
+            + rise
             + land.forest_at(v, x, z) * 3.0
             + ring(16.0) * 2.0
             + (1.0 - ring(60.0))
@@ -286,7 +313,7 @@ pub fn find_stand(land: &Land, v: &Values, yaw: f32, meadow: &[Term], lo: f32, s
             + (1.0 - n[1]) * 40.0
             + (y - mid).abs() / width * 1.5
             + off.abs() / 40.0
-            + (dist - 1900.0).abs() / 600.0;
+            + distance_cost;
         if score < best {
             best = score;
             at = [x, y, z];
@@ -397,7 +424,7 @@ fn place(world: &mut World, g: &mut Mountains) {
         let (Some(r), Some(reg)) = (world.try_res::<Registry>(), world.try_res::<ParamRegistry>()) else { return };
         let Some((v, seed)) = r.values(&reg, KEY) else { return };
         let Some(land_out) = r.generate(&reg, KEY, &style) else { return };
-        let land = Land::new(&v, seed as u32);
+        let land = Land::new_styled(&v, seed as u32, &style);
         let (lo, hi) = land_out.output.bounds().map_or((0.0, 1.0), |(a, b)| (a[1], b[1]));
         span = [lo, (hi - lo).max(1.0)];
         let opts = Options { seed: seed as u32, max_instances: 60_000, ..Options::default() };
@@ -433,9 +460,32 @@ fn place(world: &mut World, g: &mut Mountains) {
         let within = |i: &&Instance| d(i) <= if i.lod > 0.0 { i.lod } else { REACH }.min(REACH);
         notes.push("each scattered block is laid out to its link's detail distance (lod) round the player; past it the engine has no lower-detail or impostor path, so no copies are laid there".to_string());
         let clusters: Vec<Instance> = a.instances.iter().filter(|i| i.block == FOREST).filter(within).copied().collect();
-        let rest: Vec<Instance> = a.instances.iter().filter(|i| i.block != FOREST).filter(within).copied().collect();
+        let rest: Vec<Instance> = a.instances.iter()
+            .filter(|i| i.block != FOREST)
+            .filter(within)
+            .filter(|i| !g.gothic || d(i) > 20.0)
+            .copied()
+            .collect();
         for i in &rest {
             placements.push((i.block, i.position, i.yaw, i.scale));
+        }
+        if g.gothic {
+            // Foreground blocks frame the clearing on both sides. Large
+            // shrub meshes are left to the scatter beyond the player's stand.
+            let (sin, cos) = face.to_radians().sin_cos();
+            let foreground = [
+                ("rocks-medium-rocks", -4.7, 8.0, 1.55),
+                ("rocks-medium-rocks", 4.8, 14.0, 1.3),
+                ("vegetation-moss-patches", -5.0, 10.0, 0.65),
+                ("vegetation-moss-patches", 5.5, 17.0, 0.75),
+            ];
+            for (block, side, ahead, scale) in foreground {
+                if r.get(block).is_some() {
+                    let x = g.stand[0] + cos * side + sin * ahead;
+                    let z = g.stand[2] + sin * side - cos * ahead;
+                    placements.push((block, [x, land.ground_at(&v, x, z) - 0.035, z], 0.0, scale));
+                }
+            }
         }
         for b in ["rocks-medium-rocks", "vegetation-shrubs"] {
             counts.push((b, rest.iter().filter(|i| i.block == b).count()));
@@ -477,7 +527,8 @@ fn place(world: &mut World, g: &mut Mountains) {
                     let (dx, dz) = (x - g.stand[0], z - g.stand[2]);
                     let d = dx.hypot(dz);
                     let off = ((dx.atan2(-dz) - (face - 6.0).to_radians() + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI).abs();
-                    land.forest_at(&v, x, z) > 0.45 && d > 14.0 && !(d < CLEARING[0] && off < CLEARING[1].to_radians())
+                    let (near, ahead) = if g.gothic { (24.0, 165.0) } else { (14.0, CLEARING[0]) };
+                    land.forest_at(&v, x, z) > 0.45 && d > near && !(d < ahead && off < CLEARING[1].to_radians())
                 },
                 &|x, z| {
                     let s = slope_deg(land.normal(x, z));
@@ -494,6 +545,12 @@ fn place(world: &mut World, g: &mut Mountains) {
         problems.extend(linked::apply_recipes(&mut reg, &a, &style));
         for (n, x) in FOG {
             set(&mut reg, n, ParamValue::F32(x));
+        }
+        if g.gothic {
+            set(&mut reg, "procedural.sky.distance_fog.height", ParamValue::F32(38.0));
+            set(&mut reg, "procedural.distance_fog.aloft", ParamValue::F32(0.002));
+            set(&mut reg, "procedural.distance_fog.ink_width", ParamValue::F32(1.25));
+            set(&mut reg, "procedural.distance_fog.hatch", ParamValue::F32(0.17));
         }
     }
     if let Some(mut log) = world.try_res_mut::<evani_core::overlay::ErrorLog>() {
@@ -527,7 +584,8 @@ fn lay_grass(world: &World, g: &Mountains) -> bool {
     let laid = world.res::<Laid>();
     let Some((mask, band)) = laid.cover.clone() else { return true };
     let [lo, span] = laid.span;
-    let land = Land::new(&v, seed as u32);
+    let style = if g.gothic { GOTHIC } else { evani_procedural::REALISM };
+    let land = Land::new_styled(&v, seed as u32, style);
     gr.clear_patches();
     // Tiles 32 m a side, 4 by 4 round the stand.
     let (tile, tiles) = (32.0f32, 4usize);
@@ -548,6 +606,7 @@ fn lay_grass(world: &World, g: &Mountains) -> bool {
 
 pub fn draw(world: &mut World) {
     let mut g = *world.res::<Mountains>();
+    let style = if g.gothic { GOTHIC } else { evani_procedural::REALISM };
     let (view, yaw, sun_az, sun_el, exposure) = {
         let reg = world.res::<ParamRegistry>();
         (reg.f32(g.view).round().clamp(0.0, 3.0), reg.f32(g.yaw), reg.f32(g.sun_az), reg.f32(g.sun_el), reg.f32(g.exposure))
@@ -568,7 +627,7 @@ pub fn draw(world: &mut World) {
         // The player's stand, inside the alpine meadow's mask on the land's
         // height span (the land's own bounds: its square and its horizon).
         if let Some((v, seed)) = land_values(world) {
-            let land = Land::new(&v, seed as u32);
+            let land = Land::new_styled(&v, seed as u32, style);
             let meadow: Vec<Term> = evani_procedural_lib::blocks_table::GRAPH
                 .edges(KEY)
                 .iter()
@@ -579,7 +638,7 @@ pub fn draw(world: &mut World) {
                 })
                 .unwrap_or_default();
             let (lo, hi) = land.span();
-            let (s, at) = find_stand(&land, &v, yaw, &meadow, lo, (hi - lo).max(1.0));
+            let (s, at) = find_stand_for(&land, &v, yaw, &meadow, [lo, (hi - lo).max(1.0)], g.gothic);
             g.summit = s;
             g.stand = [at[0], land.ground_at(&v, at[0], at[2]) + 1.7, at[2]];
             let mut reg = world.res_mut::<ParamRegistry>();
@@ -589,12 +648,15 @@ pub fn draw(world: &mut World) {
             drop(reg);
             // The eye on the ground as refined round it.
             if let Some((v2, seed2)) = land_values(world) {
-                let l2 = Land::new(&v2, seed2 as u32);
+                let l2 = Land::new_styled(&v2, seed2 as u32, style);
                 g.stand[1] = l2.ground_at(&v2, at[0], at[2]) + 1.7;
             }
         }
         if let Some(mut s) = world.try_res_mut::<ProcScene>() {
             s.clear();
+            if g.gothic {
+                s.style = GOTHIC.to_owned();
+            }
         }
         g.set = true;
         g.wait = 3;
@@ -624,7 +686,7 @@ pub fn draw(world: &mut World) {
         // From the air the whole frame looks down: the sky dome is left open
         // below the horizon, so the land kilometres away is not hidden
         // behind the dome's lower half (500 m round the eye).
-        set(&mut reg, "sky.open_below", ParamValue::Bool(view == 0.0));
+        set(&mut reg, "sky.open_below", ParamValue::Bool(view == 0.0 && !g.gothic));
         if view == 0.0 {
             set(&mut reg, "render.clear_color", ParamValue::Color(AIR_BACKDROP));
         }
@@ -639,6 +701,18 @@ pub fn draw(world: &mut World) {
         set(&mut reg, "look.stylizedpbr.rim", ParamValue::F32(0.0));
         set(&mut reg, "render.ibl.strength", ParamValue::F32(0.4));
         set(&mut reg, "render.exposure", ParamValue::F32(exposure));
+        if g.gothic {
+            set(&mut reg, "render.light.color", ParamValue::Color([0.95, 0.97, 1.0]));
+            set(&mut reg, "render.light.intensity", ParamValue::F32(2.45));
+            set(&mut reg, "render.ambient", ParamValue::Color([0.56, 0.62, 0.74]));
+            set(&mut reg, "render.ibl.strength", ParamValue::F32(0.14));
+            set(&mut reg, "fx.outline.enabled", ParamValue::Bool(true));
+            set(&mut reg, "fx.outline.thickness", ParamValue::F32(1.0));
+            set(&mut reg, "fx.outline.strength", ParamValue::F32(0.22));
+            set(&mut reg, "fx.outline.crease", ParamValue::F32(0.8));
+            set(&mut reg, "fx.outline.depth_sensitivity", ParamValue::F32(4.0));
+            set(&mut reg, "fx.outline.color", ParamValue::Color([0.01, 0.013, 0.02]));
+        }
         // The haze is the fog block's alone. At 0 the film look lays its own
         // light haze (a third of the backdrop's beige past a kilometre, set
         // for scenes a few hundred metres across) over every slope of the
@@ -677,6 +751,7 @@ pub fn draw(world: &mut World) {
     let cam = match view as u32 {
         // Level at eye height, the summit a little right of the middle, the
         // horizon low: tilted up 12.5 degrees, a 60 degree view.
+        1 if g.gothic => look(at, face - 14.0, -5.0, 42.0),
         1 => look(at, face - 6.0, -12.5, 60.0),
         // The upper slopes: a long lens from the stand.
         2 => look(at, face, -24.0, 18.0),
@@ -686,8 +761,13 @@ pub fn draw(world: &mut World) {
         // foothills and the valley below it, the far ranges along the top.
         _ => {
             let (sy, cy) = yaw.to_radians().sin_cos();
-            let eye = [s[0] + sy * AERIAL_OUT, s[1] + AERIAL_OVER, s[2] + cy * AERIAL_OUT];
-            look(eye, -yaw + 2.0, AERIAL_PITCH, 60.0)
+            if g.gothic {
+                let eye = [s[0] + sy * 3850.0, s[1] + 150.0, s[2] + cy * 3850.0];
+                look(eye, -yaw - 9.0, 23.0, 51.0)
+            } else {
+                let eye = [s[0] + sy * AERIAL_OUT, s[1] + AERIAL_OVER, s[2] + cy * AERIAL_OUT];
+                look(eye, -yaw + 2.0, AERIAL_PITCH, 60.0)
+            }
         }
     };
     // The sky dome round the camera, as a game keeps its sky: a dome left at

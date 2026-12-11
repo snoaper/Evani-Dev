@@ -224,7 +224,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "agriculture-greenhouses", "agriculture", "greenhouses", "Greenhouses", "glass",
         [P::num("length", 6.0, 2.0, 40.0).unit("m").describe("Greenhouse length (m)"), P::num("width", 3.0, 1.0, 12.0).unit("m").describe("Greenhouse width (m)"), P::color("color", [0.85, 0.95, 0.92]).describe("Glass tint"), P::color("frame", [0.85, 0.85, 0.83]).describe("Frame colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, w) = (v.f("length"), v.f("width"));
             let (wall, ridge) = (w * 0.6, w * 0.95);
             let (mut frame, mut glass) = (geo::Mesh::default(), geo::Mesh::default());

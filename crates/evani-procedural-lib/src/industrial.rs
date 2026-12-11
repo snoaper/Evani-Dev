@@ -65,7 +65,9 @@ pub fn register(_r: &mut Registry) {
     // along x, side by side under a ceiling 6 m up, each with a hub and six blades inside and two hanger bars.
     basic!(_r, "industrial-tunnel-jet-fans", "industrial", "tunnel-jet-fans", "Tunnel jet fans", "metal",
         [P::num("length", 3.5, 2.0, 6.0).unit("m").describe("Fan length (m)"), P::num("diameter", 1.1, 0.6, 1.8).unit("m").describe("Fan diameter (m)"), P::num("gap", 1.6, 0.5, 4.0).unit("m").describe("Gap between the pair (m)"), P::color("color", [0.6, 0.62, 0.63]).describe("Casing colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, r, gap) = (v.f("length"), v.f("diameter") * 0.5, v.f("gap"));
             const CEILING: f32 = 6.0;
             let cy = CEILING - 0.35 - r;
@@ -96,7 +98,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "industrial-conveyor-belts", "industrial", "conveyor-belts", "Conveyor belts", "ground",
         [P::num("length", 6.0, 1.5, 20.0).unit("m").describe("Length (m)"), P::num("height", 0.9, 0.4, 1.6).unit("m").describe("Belt height (m)"), P::color("color", RUBBER).describe("Belt colour"), P::color("frame", [0.16, 0.3, 0.45]).describe("Frame colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, h) = (v.f("length"), v.f("height"));
             let w = 0.6;
             let frame = conveyor_frame(l, w, h);
@@ -115,7 +119,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "industrial-roller-conveyors", "industrial", "roller-conveyors", "Roller conveyors", "ground",
         [P::num("length", 4.0, 1.0, 16.0).unit("m").describe("Length (m)"), P::num("pitch", 0.12, 0.06, 0.4).unit("m").describe("Roller spacing (m)"), P::color("color", [0.5, 0.52, 0.55]).describe("Roller colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, p) = (v.f("length"), v.f("pitch"));
             let (w, h) = (0.6, 0.75);
             let frame = conveyor_frame(l, w, h);
@@ -130,7 +136,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "industrial-overhead-cranes", "industrial", "overhead-cranes", "Overhead cranes", "ground",
         [P::num("span", 10.0, 4.0, 30.0).unit("m").describe("Span between the runways (m)"), P::num("height", 7.0, 3.0, 15.0).unit("m").describe("Runway height (m)"), P::num("hook", 0.5, 0.0, 1.0).describe("Hook drop (share of the height)"), P::color("color", YELLOW).describe("Crane colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (s, h, drop) = (v.f("span"), v.f("height"), v.f("hook"));
             let run = s * 0.9;
             let mut steel = geo::Mesh::default();
@@ -156,7 +164,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "industrial-hoists", "industrial", "hoists", "Hoists", "ground",
         [P::num("chain", 1.5, 0.3, 4.0).unit("m").describe("Chain drop (m)"), P::num("size", 0.35, 0.15, 0.8).unit("m").describe("Hoist body size (m)"), P::color("color", [0.6, 0.12, 0.06]).describe("Body colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (c, k) = (v.f("chain"), v.f("size"));
             let top = c + k * 2.0 + 0.6;
             let mut steel = beam([-1.2, top, 0.0], [1.2, top, 0.0], 0.25);
@@ -187,7 +197,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "industrial-gantry-cranes", "industrial", "gantry-cranes", "Gantry cranes", "ground",
         [P::num("span", 12.0, 4.0, 40.0).unit("m").describe("Span (m)"), P::num("height", 9.0, 3.0, 25.0).unit("m").describe("Height (m)"), P::color("color", [0.62, 0.2, 0.05]).describe("Crane colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (s, h) = (v.f("span"), v.f("height"));
             let mut crane = geo::Mesh::default();
             // A-frame legs at each end on bogies running on rails.
@@ -217,7 +229,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "industrial-robotic-arms", "industrial", "robotic-arms", "Robotic arms", "accent",
         [P::num("shoulder", 35.0, -10.0, 90.0).unit("deg").describe("Shoulder angle up from level (degrees)"), P::num("elbow", -60.0, -150.0, 0.0).unit("deg").describe("Elbow bend (degrees)"), P::num("turn", 30.0, -180.0, 180.0).unit("deg").describe("Base turn (degrees)"), P::color("color", [0.85, 0.36, 0.04]).describe("Arm colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (sh_a, el, turn) = (v.f("shoulder").to_radians(), v.f("elbow").to_radians(), v.f("turn").to_radians());
             let base = b::revolve(&[[0.0, 0.0], [0.45, 0.0], [0.45, 0.15], [0.32, 0.25], [0.0, 0.25]], 28);
             // The arm in its own plane (x up), turned about y at the end.
@@ -246,7 +260,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "industrial-pumps", "industrial", "pumps", "Pumps", "ground",
         [P::num("size", 0.5, 0.2, 2.0).unit("m").describe("Casing size (m)"), P::num("pipe", 0.12, 0.04, 0.4).unit("m").describe("Pipe radius (m)"), P::color("color", [0.12, 0.25, 0.5]).describe("Pump colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (k, pr) = (v.f("size"), v.f("pipe").min(v.f("size") * 0.4));
             let mut skid = sh::block([k * 4.0, 0.08, k * 1.6], [0.0; 3]);
             geo::merge(&mut skid, &sh::block([k * 4.0, 0.08, 0.1], [0.0, 0.0, 0.0]));
@@ -267,7 +283,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "industrial-electric-motors", "industrial", "electric-motors", "Electric motors", "ground",
         [P::num("length", 0.6, 0.2, 2.0).unit("m").describe("Body length (m)"), P::num("radius", 0.2, 0.08, 0.6).unit("m").describe("Body radius (m)"), P::num("fins", 16.0, 0.0, 40.0).step(1.0).describe("Cooling fins"), P::color("color", [0.2, 0.32, 0.45]).describe("Motor colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, r, n) = (v.f("length"), v.f("radius"), v.f("fins").round() as u32);
             let cy = r * 1.2;
             let mut body = b::rod([-l * 0.5, cy, 0.0], [l * 0.5, cy, 0.0], r, 28);
@@ -294,7 +312,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "industrial-generators", "industrial", "generators", "Generators", "ground",
         [P::num("length", 3.0, 1.0, 8.0).unit("m").describe("Length (m)"), P::num("louvres", 12.0, 0.0, 30.0).step(1.0).describe("Louvres on each side"), P::color("color", [0.75, 0.6, 0.1]).describe("Canopy colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (l, n) = (v.f("length"), v.f("louvres").round() as u32);
             let (w, h) = (l * 0.4 + 0.4, l * 0.4 + 0.5);
             let skid = sh::block([l + 0.2, 0.15, w + 0.1], [0.0; 3]);
@@ -319,7 +339,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "industrial-gearboxes", "industrial", "gearboxes", "Gearboxes", "ground",
         [P::num("teeth", 24.0, 8.0, 60.0).step(1.0).describe("Teeth on the big gear"), P::num("size", 0.6, 0.2, 2.0).unit("m").describe("Housing size (m)"), P::color("color", [0.25, 0.3, 0.28]).describe("Housing colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (n, k) = (v.f("teeth").round() as u32, v.f("size"));
             let mut housing = b::rounded_box([k * 1.6, k, k * 0.7], k * 0.06, 4, [0.0; 3]);
             for x in [-k * 0.55, k * 0.55] {
@@ -380,7 +402,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "industrial-valves", "industrial", "valves", "Valves", "ground",
         [P::num("size", 0.3, 0.1, 1.2).unit("m").describe("Pipe bore radius (m)"), P::num("spokes", 4.0, 3.0, 8.0).step(1.0).describe("Handwheel spokes"), P::color("color", [0.1, 0.1, 0.11]).describe("Body colour"), P::color("wheel", [0.6, 0.08, 0.05]).describe("Handwheel colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (k, n) = (v.f("size"), v.f("spokes").round() as u32);
             let cy = k * 2.2;
             // A gate valve: a bulbous body between two bolted flanges, a bonnet, a stem.
@@ -414,7 +438,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "industrial-storage-tanks", "industrial", "storage-tanks", "Storage tanks", "ground",
         [P::num("radius", 3.0, 0.5, 15.0).unit("m").describe("Radius (m)"), P::num("height", 6.0, 1.0, 25.0).unit("m").describe("Shell height (m)"), P::color("color", [0.12, 0.21, 0.14]).describe("Tank colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (r, h) = (v.f("radius"), v.f("height"));
             // A shell on a ring plinth with a low domed roof.
             let mut prof = vec![[0.0, 0.3], [r, 0.3], [r, h]];
@@ -447,7 +473,9 @@ pub fn register(_r: &mut Registry) {
 
     basic!(_r, "industrial-silos", "industrial", "silos", "Silos", "ground",
         [P::num("height", 14.0, 4.0, 40.0).unit("m").describe("Shell height (m)"), P::num("radius", 3.0, 1.0, 10.0).unit("m").describe("Radius (m)"), P::color("color", [0.17, 0.18, 0.19]).describe("Shell colour")],
-        |v: &Values, _s: u32| {
+        |v: &Values, s: u32| {
+            // A fixed shape: the seed varies its proportions (Values::varied).
+            let v = &v.varied(PARAMS, s);
             let (h, r) = (v.f("height"), v.f("radius"));
             // A corrugated shell: the profile ripples every 0.4 m.
             let n = (h / 0.4) as u32;

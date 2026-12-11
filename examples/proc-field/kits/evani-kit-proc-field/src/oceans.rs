@@ -1,3 +1,9 @@
+// evani-block slot: shore 20
+// evani-block feature: oceans
+// evani-block run: feature = "oceans"
+// Oceans built from their blocks (feature `oceans`, Evani.commons column
+// 145): in the ocean waves scene's slot (it turns `owaves` on).
+
 //! Oceans built from their blocks (feature `oceans`, Evani.commons column
 //! 145, photoreal): the library's oceans (`water-oceans`) drawn as a game
 //! gets them from their building blocks (catalog/procedural/blocks.json),
@@ -58,28 +64,36 @@ const FOV_H: f32 = 60.0;
 const ASPECT: f32 = 1672.0 / 941.0;
 /// The waterline straight ahead of the player (m) and the way the land lies
 /// (degrees from behind the player towards the left): the reference's
-/// waterline runs from close on the right to far on the left.
-const WATERLINE: f32 = 6.5;
+/// waterline runs from close on the right to far on the left. (Far enough
+/// ahead that the swash's lobed front, which runs up to some 5 m up the sand
+/// from the still waterline, crosses the lower frame with dry sand this side
+/// of it, as the reference's does.)
+const WATERLINE: f32 = 8.3;
 const SHORE_TURN: f32 = 30.0;
 /// The sea's middle and half its size (m), as the ocean waves' scene.
 const SEA_CENTRE: [f32; 2] = [0.0, -150.0];
 const SEA_HALF: f32 = 3000.0;
 /// The moment the waves stand at.
-const TIME_S: f32 = 100.0;
+const TIME_S: f32 = 106.0;
 /// The picture's exposure: a photo of a bright coast in the morning sun,
 /// the sand a mid-tone and the sky a full blue.
 const EXPOSURE: f32 = 0.44;
 /// The sun: ahead on the right and fairly low, mid-morning (degrees from
 /// the way the player faces, and up), so its glitter lies on the right of
 /// the horizon as the reference's does.
-const SUN_AZ: f32 = 40.0;
-const SUN_EL: f32 = 26.0;
+const SUN_AZ: f32 = 32.0;
+const SUN_EL: f32 = 20.0;
 /// The open sea's floor: a level plane this far under the water (m) from
 /// where the shelf reaches it out past the horizon, so every pixel of the
 /// sea has a ground behind it and the fog block reads the sea's distance
 /// (with nothing behind them it takes the far sea for its horizon band and
 /// greys it from some 70 m out). Its tone (linear): the dark of deep water.
 const FLOOR_DEPTH: f32 = 3.0;
+/// The staging sand's tone against Oceans' own dry sand: a pale beach in
+/// the morning sun, as light as the foam sheet's water lies on it under the
+/// shallows (at 1 the look's matte ground drew it a dark brown, the wet
+/// zone near black and the foam sheet a pale band on it).
+const SAND: f32 = 2.6;
 const FLOOR: [f32; 3] = [0.035, 0.05, 0.055];
 /// The film look's own studio haze (m: where it starts, where it is whole):
 /// out past the horizon, so the fog block alone hazes the sea.
@@ -146,7 +160,7 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
         foam_tone: knob(kit, "foam_tone", 1.0, 0.1, 3.0, "The foam sheet's water (the wet bed's tone) against Oceans' own (1)")?,
         fog_floor: knob(kit, "fog_floor", oceans::FOG_FLOOR, -400.0, 0.0, "Where the distance fog's floor lies under the water (m): the deeper, the thinner the haze over the sea")?,
         fog_height: knob(kit, "fog_height", oceans::FOG_HEIGHT, 0.5, 200.0, "How deep the distance fog's layer is (m: it thins by e every this much over its floor)")?,
-        sand: knob(kit, "sand", 1.0, 0.1, 3.0, "The staging sand's tone against Oceans' own dry sand (1)")?,
+        sand: knob(kit, "sand", SAND, 0.1, 3.0, "The staging sand's tone against Oceans' own dry sand (1)")?,
         placed: [f32::NAN; 9],
         wait: 3,
         lit_for: [f32::NAN; 5],
@@ -331,7 +345,7 @@ pub fn draw(world: &mut World) {
     let aspect = world.try_res::<RenderWorld>().map(|r| r.viewport_css).filter(|v| v[0] > 0.0 && v[1] > 0.0).map_or(ASPECT, |v| v[0] / v[1]);
     let cam = match view as u32 {
         // Down at the waterline and its foam, a step nearer it.
-        1 => look([0.6, e.ground([0.6, -3.0]) + EYE_M, -3.0], 8.0, 38.0, fov_y(45.0, aspect)),
+        1 => look([0.6, e.ground([0.6, 3.5 - WATERLINE]) + EYE_M, 3.5 - WATERLINE], 8.0, 38.0, fov_y(45.0, aspect)),
         // Low along the water towards the sun side.
         2 => {
             let p = [1.5, -WATERLINE + 1.0];

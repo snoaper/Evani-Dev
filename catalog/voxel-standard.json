@@ -1,0 +1,640 @@
+{
+  "format": "evani-voxel-standard/1",
+  "status": "Adopted 2026-12-09 from the Satoshi's Deep proposal (step 1 of .evani/tmp/voxel-review/PLAN.md). The palette rules are checked by cargo xtask check (tools/evani-guide/src/voxel.rs) for every game with a voxel-blocks.json; the other rules are tested in the game that set them until the evani-voxel crate, the voxel look and the test card exist.",
+  "home": "catalog/voxel-standard.json, named by docs/VOXEL_STYLE.md",
+  "about": "The numbers of the voxel quality standard, one entry per rule. Every entry says where its number comes from (basis) and how it is tested. A check reads `band` (inclusive [low, high]; null for no limit on that side) or `value`; `per_size` keys are L (1 m), M (25 cm), F (6.25 cm), T (3.125 cm).",
+  "severity": "A rule whose basis starts with \"code\" fails work (ERROR); \"measured\" and \"proposed\" give a WARN until a second project confirms them.",
+  "basis_words": {
+    "code": "the value Satoshi's Deep runs with, held by a named unit test there",
+    "measured": "read from Satoshi's Deep pictures or its storyboard with a script (concept/voxel-quality-standard.md says which)",
+    "proposed": "a band set from one game only, or a value not yet measured anywhere: to be confirmed on a second project before it fails anyone's work"
+  },
+  "source_document": "Satoshi's Deep (../Jensen's Gold Rush), concept/voxel-quality-standard.md (rule ids below are that document's) and concept/voxel-modelling-rules.md",
+  "open_points": [
+    "Viewpoint: the player camera (first person, third person) is being researched separately. F3 (smallest readable feature) depends on it and is given for Satoshi's Deep's three-quarter camera only.",
+    "Speed: the budget is to be set after the optimisation pass. No speed number in this file fails anything."
+  ],
+  "voxel_style": {
+    "about": "The Evani Voxel art style (WK08, kits/evani-kit-material-view/data/styles.json) follows this standard since 2026-12-09 (the owner: reset the voxel catalogue to the style made in Satoshi's Deep). Its block sizes are `sizes` below, its own catalogue area is `palette`, and its light, fog and tone are the presets here. Asset Studio's voxeliser still sizes cubes relative to each model (`geometry.cell`, radius-1 units) until real-size assets carry their metre size; that is the only part not yet on the fixed sizes.",
+    "style_id": "WK08",
+    "palette": "catalog/materials/voxel_palette.json",
+    "basis": "code",
+    "source": "Satoshi's Deep kits/evani-kit-satoshis-deep/data/areas.json and src/look.rs (FOG_BODY, TONEMAP_BODY), 2026-12-09",
+    "light_presets": {
+      "about": "One preset per area (L14), linear RGB. sun_dir points towards the sun; ambient is the sky's light on what the sky sees (the colour of shade); fill is the light where the sky does not reach, on a face turned towards fill_dir, and fill_floor the share a face turned away keeps; pit_dark is the brightness left pit_depth metres below the player; block_light is the light of glowing blocks at full strength; bloom is the halo strength. Outdoor references use `town`; underground ones `caves` or `depths`.",
+      "town": { "sun_dir": [-0.50, 0.78, 0.37], "sun_color": [1.0, 0.866, 0.633], "sun_intensity": 1.05, "ambient": [0.22, 0.26, 0.42], "sky": [0.445, 0.434, 0.604], "shadow_tint": [0.35, 0.30, 0.55], "shadow_tint_strength": 0.35, "exposure": 1.0, "saturation": 1.0, "fill": [0.30, 0.27, 0.36], "fill_dir": [-0.50, 0.80, 0.25], "fill_floor": 0.35, "pit_dark": 0.25, "pit_depth": 14.0, "block_light": [1.0, 0.62, 0.30], "bloom": 0.6 },
+      "caves": { "sun_dir": [-0.50, 0.78, 0.37], "sun_color": [0.80, 0.82, 1.0], "sun_intensity": 0.0, "ambient": [0.30, 0.32, 0.46], "sky": [0.012, 0.011, 0.022], "shadow_tint": [0.35, 0.30, 0.55], "shadow_tint_strength": 0.0, "exposure": 1.0, "saturation": 1.0, "fill": [0.42, 0.44, 0.62], "fill_dir": [-0.50, 0.80, 0.25], "fill_floor": 0.30, "pit_dark": 0.15, "pit_depth": 12.0, "block_light": [1.5, 0.85, 0.36], "bloom": 1.3 },
+      "depths": { "sun_dir": [-0.50, 0.78, 0.37], "sun_color": [1.0, 0.60, 0.40], "sun_intensity": 0.0, "ambient": [0.32, 0.25, 0.30], "sky": [0.02, 0.008, 0.01], "shadow_tint": [0.35, 0.30, 0.55], "shadow_tint_strength": 0.0, "exposure": 1.0, "saturation": 1.0, "fill": [0.44, 0.34, 0.40], "fill_dir": [-0.50, 0.80, 0.25], "fill_floor": 0.30, "pit_dark": 0.12, "pit_depth": 10.0, "block_light": [2.0, 0.95, 0.30], "bloom": 1.0 }
+    },
+    "fog": {
+      "about": "A light haze far from the camera, towards the area's sky colour: haze = min(1 - exp(-max(d - start_m, 0) * density), most), d metres from the eye.",
+      "start_m": 70.0,
+      "density": 0.006,
+      "most": 0.45,
+      "towards": "the preset's sky colour"
+    },
+    "tone": {
+      "about": "Khronos PBR Neutral without its Fresnel offset and with its whitening of bright colours at 0.05 for 0.15 (P6): palette colours under 0.76 linear come out unchanged, only brighter values are compressed; no saturation after it (P9). Never a filmic curve that keeps brights saturated: that is what turned grass lime.",
+      "curve": "pbr-neutral",
+      "fresnel_offset": false,
+      "whitening": 0.05,
+      "whitening_start": 0.15,
+      "identity_below_linear": 0.76,
+      "saturation_after": 1.0,
+      "screen_space_shading": false
+    },
+    "words": "Painted block art: everything built from whole cubes on three fixed sizes (1 m, 25 cm, 6.25 cm); a warm golden sun from 51 degrees up with cool violet-blue shade; soft darker inner corners and a darker foot where blocks meet the ground; every material a four-step ramp that warms towards the light (olive grass, mauve-grey stone, warm brown timber and roofs, cream masonry), never lime, neutral grey or primary; glowing lava, lanterns and crystals drawn unlit, lighting their surroundings with a warm pool of light and a soft halo; a light haze towards the sky colour far away; muted, never oversaturated."
+  },
+  "sizes": {
+    "rule": "F1",
+    "basis": "code",
+    "value": [
+      {
+        "id": "L",
+        "name": "Large",
+        "edge_m": 1,
+        "per_large": 1
+      },
+      {
+        "id": "M",
+        "name": "Medium",
+        "edge_m": 0.25,
+        "per_large": 4
+      },
+      {
+        "id": "F",
+        "name": "Fine",
+        "edge_m": 0.0625,
+        "per_large": 16
+      },
+      {
+        "id": "T",
+        "name": "Tiny",
+        "edge_m": 0.03125,
+        "per_large": 32,
+        "added": "2026-12-10, for finer detail on models and heroes; half of Fine"
+      }
+    ],
+    "max_cubes_per_side": 256,
+    "largest_model_m": {
+      "L": 256,
+      "M": 64,
+      "F": 16,
+      "T": 8
+    },
+    "positions": "every corner of every size is a whole number of 1/32 m; a T model's pivot is placed on the F grid (1/16 m), so placement records keep F units",
+    "turns_deg": [
+      0,
+      90,
+      180,
+      270
+    ],
+    "pivot": "bottom-centre on the model's own grid; an odd width moves the pivot half a cube towards -x (or -z)",
+    "test": "satoshis-deep-voxel tier.rs and props.rs tests (exact 4x and 2x steps, nesting, pivots, snapping, quarter turns, whole cubes, tight box), tests/props.rs (all four sizes flush on the ground at every turn); engine: evani-voxel size tests"
+  },
+  "palette": {
+    "P1_ramp_steps": {
+      "value": 4,
+      "names": [
+        "shade",
+        "base",
+        "lit",
+        "highlight"
+      ],
+      "basis": "code",
+      "test": "blocks::tests::the_ramps_keep_the_palette_rules",
+      "lit_step": 2
+    },
+    "P1_world_materials_max": {
+      "band": [
+        null,
+        128
+      ],
+      "basis": "proposed; raised from 64 when Satoshi's Deep grew its block set (the face id carries the kind in 7 bits)",
+      "test": "palette script: count of distinct materials in a world's block table"
+    },
+    "P1_model_colours_max": {
+      "band": [
+        null,
+        255
+      ],
+      "basis": "code",
+      "note": "MagicaVoxel's limit, already a rule in the modelling rules",
+      "test": "palette script on the model's colour table"
+    },
+    "P2_value_rise_per_step": {
+      "band": [
+        0.045,
+        0.26
+      ],
+      "unit": "screen value (sRGB 0..1)",
+      "basis": "code",
+      "glowing_kinds": {
+        "band": [
+          0,
+          0.26
+        ],
+        "why": "a glowing ramp may reach full brightness and go on in hue alone"
+      },
+      "test": "blocks::tests::the_ramps_keep_the_palette_rules"
+    },
+    "P3_hue_shift_over_ramp_deg": {
+      "band": [
+        8,
+        60
+      ],
+      "direction": "towards yellow (60 degrees) as the ramp gets lighter; never colder by more than 1 degree between neighbouring steps",
+      "basis": "measured",
+      "measured": "storyboard stone 277 to 334, timber 16 to 23, cobble 358 to 8",
+      "test": "same test",
+      "colder_step_max_deg": 1
+    },
+    "P4_body_saturation_max": {
+      "value": 0.7,
+      "basis": "measured",
+      "measured": "storyboard stone 0.13 to 0.30, wood 0.5 to 0.7",
+      "except": "glowing kinds",
+      "test": "same test"
+    },
+    "P4_body_value_max": {
+      "value": 0.9,
+      "basis": "measured",
+      "measured": "storyboard bodies 0.2 to 0.75; only lava, gold, flames and crystals pass 0.9",
+      "except": "glowing kinds",
+      "test": "same test"
+    },
+    "P5_bright_and_strong": {
+      "rule": "no non-glowing step with saturation over 0.5 and value over 0.8",
+      "basis": "measured",
+      "test": "same test",
+      "saturation_over": 0.5,
+      "value_over": 0.8
+    },
+    "P5_lit_value_min": {
+      "value": 0.4,
+      "basis": "code",
+      "except": "glowing kinds and deliberately dark materials (bedrock, coal), each named",
+      "test": "same test"
+    },
+    "P6_tone_curve_identity_below": {
+      "value": 0.76,
+      "unit": "linear light",
+      "rule": "the tone curve returns palette colours unchanged below this; only brighter values are compressed",
+      "basis": "code",
+      "curve": "Khronos PBR Neutral without its Fresnel offset, whitening 0.05 (original 0.15)",
+      "test": "look::tests::the_tone_curve_keeps_palette_colours_and_compresses_only_the_bright_end"
+    },
+    "P7_lit_top_shows_lit_step": {
+      "band": [
+        null,
+        0.06
+      ],
+      "unit": "screen value difference a channel",
+      "basis": "code",
+      "test": "look::tests::the_town_sun_shows_the_lit_colour_on_top_and_tells_the_faces_apart"
+    },
+    "P8_variation_hue_spread_min_deg": {
+      "value": 3,
+      "rule": "the darkest and lightest texels of one face differ in hue (variation moves along the ramp)",
+      "basis": "proposed",
+      "test": "picture: one face crop"
+    },
+    "P9_added_saturation": {
+      "value": 1,
+      "rule": "render.saturation stays 1.0 in every area preset",
+      "basis": "code",
+      "test": "presets file"
+    }
+  },
+  "light": {
+    "L1_shade_blue_over_red_min": {
+      "value": 1.5,
+      "rule": "in shade, blue is at least 1.5 times red (shade is a colour, not grey)",
+      "basis": "code",
+      "test": "look::tests town test (cool shade); picture: a shaded pixel has hue 240 to 300"
+    },
+    "L2_key_to_ambient": {
+      "band": [
+        3,
+        5
+      ],
+      "unit": "sunlit top : shaded side, linear light",
+      "basis": "code",
+      "satoshis_deep": 3.8,
+      "test": "computed from the preset (engine_light)"
+    },
+    "L3_face_steps_min": {
+      "value": 0.05,
+      "unit": "screen value between neighbouring face directions (top, sun side, front, shade side)",
+      "basis": "code",
+      "satoshis_deep": {
+        "top": 0.99,
+        "sun_side": 0.87,
+        "front": 0.8,
+        "shade_side": 0.55
+      },
+      "test": "town test; test card: one cube on a plane"
+    },
+    "L4_underground_fill_by_face": {
+      "value": {
+        "top": 1,
+        "sun_side": 0.74,
+        "front": 0.52,
+        "away": 0.3
+      },
+      "min_step": 0.05,
+      "basis": "code",
+      "test": "look::tests::the_underground_presets_tell_the_faces_apart_without_a_sun"
+    },
+    "L5_corner_shading": {
+      "rule": "darkest inner corner as a share of the open brightness, seen on screen; weaker on smaller cubes; stored in linear light (screen value to the power 2.2)",
+      "per_size": {
+        "L": 0.55,
+        "M": 0.68,
+        "F": 0.8,
+        "T": 0.84
+      },
+      "middle_levels_share_of_the_way_up": [
+        0.38,
+        0.73
+      ],
+      "picture_tolerance": {
+        "value": 0.03,
+        "unit": "screen value, corner pixel against its size's level",
+        "basis": "proposed"
+      },
+      "basis": "code",
+      "test": "mesher::lit::tests::the_curve_is_weaker_for_smaller_cubes_and_open_is_always_full; test card corner pixel against the open face"
+    },
+    "L6_corner_lean_to_shade_step": {
+      "value": 0.6,
+      "unit": "0 = only darker, 1 = fully the shade step's hue",
+      "basis": "code",
+      "test": "picture: a corner pixel's hue is nearer the shade step than the open face's"
+    },
+    "L7_contact_shading": {
+      "value": 0.6,
+      "unit": "brightness at a model's foot",
+      "reach_cubes": {
+        "L": 1,
+        "M": 2,
+        "F": 4,
+        "T": 5.66
+      },
+      "reach_rule": "the square root of the cube edge in metres",
+      "basis": "code",
+      "test": "mesher::lit::tests::a_prop_is_darkened_at_its_foot_and_carries_no_block_light"
+    },
+    "L8_screen_space_shading": {
+      "value": "none",
+      "rule": "corner and soft shade live in the meshes; no screen-space shading pass",
+      "basis": "code",
+      "test": "evani.toml effects list"
+    },
+    "L9_light_levels": {
+      "band": [
+        0,
+        15
+      ],
+      "sky": "straight down without loss; minus 1 a step sideways",
+      "block": "minus 1 a step",
+      "stops_at": "solid blocks",
+      "bytes_per_cell": 1,
+      "basis": "code",
+      "test": "light::tests::open_sky_is_full_rock_is_dark_and_a_tunnel_fades_from_its_mouth, block_light_spreads_from_what_glows_and_a_wall_stops_it"
+    },
+    "L10_light_is_derived": {
+      "rule": "light is a pure function of the blocks: never saved, never sent",
+      "basis": "code",
+      "test": "light::tests::an_update_after_an_edit_equals_a_fresh_fill"
+    },
+    "L11_update_reach": {
+      "value": 16,
+      "unit": "cells sideways and up; all the way down",
+      "basis": "code",
+      "test": "light::tests::sync_follows_every_kind_of_edit_and_names_the_chunks_to_rebuild"
+    },
+    "L12_corner_light": {
+      "bits_per_number": 7,
+      "numbers_per_corner": 2,
+      "rule": "faces merge only when kind and all eight corner numbers are equal",
+      "basis": "code",
+      "test": "mesher::lit::tests::merged_faces_keep_the_light_of_every_cell_they_cover"
+    },
+    "L13_model_light": {
+      "rule": "a placed model takes the light of the 1 m cell its pivot is in (one colour per placed copy)",
+      "basis": "code",
+      "test": "kit test baked_light_is_in_the_meshes_follows_digs_and_lights_props"
+    },
+    "L14_area_presets": {
+      "rule": "one preset per area, in data, every field a registered parameter, blended by where the player stands",
+      "basis": "code",
+      "test": "look::tests::the_presets_file_has_every_field_for_every_area"
+    },
+    "L15_pit_floor_min": {
+      "value": 0.06,
+      "unit": "screen value of the darkest floor pixel of a deep pit",
+      "basis": "measured",
+      "test": "picture of a dug pit"
+    }
+  },
+  "surface": {
+    "S1_texels_per_m": {
+      "value": 16,
+      "tiny_texels_per_m": 32,
+      "rule": "one texel grid for the world and L, M, F: L 16 x 16 a face, M 4 x 4, F one texel; T (half a texel) on its own 32-to-the-metre grid, one texel a cube",
+      "basis": "code",
+      "test": "surface code constant; close picture of a 1 m block"
+    },
+    "S2_cell_detail": {
+      "unit": "ramp steps",
+      "per_size": {
+        "L": {
+          "tone": 0.5,
+          "edge": 0.6,
+          "seam": 1.2,
+          "line_texels": 1
+        },
+        "M": {
+          "tone": 0.4,
+          "edge": 0.3,
+          "seam": 0.9,
+          "line_texels": 0.5
+        },
+        "F": {
+          "tone": 0.45,
+          "edge": 0,
+          "seam": 0,
+          "line_texels": 0
+        },
+        "T": {
+          "tone": 0.45,
+          "edge": 0,
+          "seam": 0,
+          "line_texels": 0
+        }
+      },
+      "picture_seam_darker_min": 0.08,
+      "picture_top_edge_lighter_min": 0.03,
+      "basis": "code (amplitudes); proposed (the picture thresholds)",
+      "test": "test card close-up: the seam between two blocks is darker than both by 8 points, the top edge lighter by 3"
+    },
+    "S3_flat_face_spread": {
+      "band": [
+        0.015,
+        0.07
+      ],
+      "fail_below": 0.01,
+      "unit": "standard deviation of screen value over a 60 x 40 pixel crop of one flat face",
+      "basis": "measured",
+      "measured": "sunlit grass 0.046, cave floor 0.055 to 0.060, lava 0.035",
+      "test": "crop of the fixed views or the test card"
+    },
+    "S4_pattern_per_kind": {
+      "rule": "every material kind names one pattern; patterns are drawn on 1 m blocks only",
+      "basis": "code",
+      "test": "blocks::tests::every_kind_has_a_pattern_and_only_two_glow"
+    },
+    "S5_detail_fade_px": {
+      "full_at": 2.5,
+      "gone_at": 1,
+      "unit": "screen pixels a level of detail covers",
+      "picture_change_max": 0.04,
+      "basis": "code (fade); proposed (picture test)",
+      "test": "two pictures one pixel of camera movement apart: no far-face pixel changes by more than 4 points"
+    },
+    "S6_no_derivatives": {
+      "rule": "the surface code uses no derivative functions (the shadow pass compiles it alone); pixel size comes from the distance to the eye",
+      "basis": "code",
+      "test": "wgsl_check tests compile the code inside both engine shaders"
+    },
+    "S7_small_cubes_own_detail": {
+      "rule": "M, F and T cubes take tone per cube and edges, never a pattern from the 1 m grid",
+      "basis": "code",
+      "test": "surface code branch; crop pair"
+    }
+  },
+  "glow": {
+    "G1_glow_unlit": {
+      "rule": "what glows is drawn unlit and shows the same in sun and shade",
+      "picture_difference_max": 0.03,
+      "basis": "code",
+      "test": "kit test glowing_chunks_get_a_glow_draw_and_lanterns_and_lava_give_light"
+    },
+    "G2_halo_threshold": {
+      "value": 0.8,
+      "knee": 0.25,
+      "lit_surface_max": 0.78,
+      "basis": "code",
+      "test": "kit test only_what_glows_is_over_the_halo_threshold"
+    },
+    "G3_glow_brightness": {
+      "band": [
+        1,
+        1.5
+      ],
+      "unit": "brightest channel against white",
+      "satoshis_deep": {
+        "lava": 1.3,
+        "gold": 0.98
+      },
+      "whitening": 0.05,
+      "basis": "code",
+      "test": "same test (lava stays orange after the tone curve)"
+    },
+    "G4_glow_lights_surroundings": {
+      "source_levels": {
+        "lava": 15,
+        "lantern": 14,
+        "gold_ore": 5
+      },
+      "falloff": "level x (0.1 + 0.9 x level), level 0..1",
+      "picture_near_far_min": 0.2,
+      "basis": "code (levels, falloff); measured (picture)",
+      "test": "light tests; picture: rock 1 block from lava at least 20 points brighter than rock 10 blocks away"
+    },
+    "G6_point_lights": {
+      "max": 7,
+      "nearest_to": "the player",
+      "ranges_m": {
+        "lantern": 7,
+        "lava_pool": 10,
+        "carried": 9
+      },
+      "basis": "code",
+      "test": "kit glow test (MAX_LAMPS)"
+    },
+    "G7_halo_strength_per_area": {
+      "rule": "set per area preset",
+      "basis": "code",
+      "test": "presets file; look guard bloom band"
+    }
+  },
+  "darkness": {
+    "D1_turned_away_face_min": {
+      "value": 0.35,
+      "unit": "screen value of the fill on a face turned away, before the material colour",
+      "basis": "code",
+      "test": "underground presets test"
+    },
+    "D2_crushed": {
+      "band": [
+        0,
+        0.05
+      ],
+      "unit": "share of pixels under screen value 0.04 (empty background not counted)",
+      "satoshis_deep": "0.0 to 0.1 percent",
+      "basis": "measured; band proposed",
+      "test": "look guard crushed band; script on the fixed pictures"
+    },
+    "D2_clipped": {
+      "band": [
+        0,
+        0.05
+      ],
+      "unit": "share of pixels over screen value 0.98",
+      "satoshis_deep": "0.0 percent",
+      "basis": "measured; band proposed",
+      "test": "look guard clipped band"
+    },
+    "D3_mean_brightness": {
+      "outdoors": {
+        "band": [
+          0.4,
+          0.65
+        ]
+      },
+      "underground": {
+        "band": [
+          0.17,
+          0.45
+        ]
+      },
+      "brightest_minus_darkest_area_min": 0.15,
+      "unit": "mean screen value of a fixed picture",
+      "satoshis_deep": {
+        "town_square": 0.52,
+        "town_wide": 0.43,
+        "caves": 0.25,
+        "big_dig": 0.18,
+        "lava_pool": 0.39
+      },
+      "basis": "measured; bands proposed (one game)",
+      "test": "look guard mean_luma band per moment"
+    },
+    "D4_light_pool_ratio_min": {
+      "value": 1.3,
+      "unit": "screen value near a source : the same rock away from light",
+      "satoshis_deep": "0.31 : 0.24",
+      "basis": "measured; band proposed",
+      "test": "two boxes in a caves or lava picture"
+    }
+  },
+  "drawing_faults": {
+    "X1_no_test_on_a_face_plane": {
+      "inset_m": 0.015625,
+      "rule": "a face is hidden, kept or cut with its block: tests look at a point 1/64 m inside the block (half the smallest, Tiny, cube), never at the pixel on the face; no two drawn surfaces share a plane",
+      "basis": "code",
+      "test": "kit test a_face_is_cut_with_its_block_and_never_by_rounding; engine flicker scan (geocheck --zfight)"
+    },
+    "X2_solid_ground_never_shows_background": {
+      "rule": "faces seen from behind are painted one flat underground colour; the world's underside is closed",
+      "basis": "code",
+      "test": "kit tests opened_ground_is_filled_by_its_own_dark_draw, opened_ground_shows_one_colour_through_any_haze"
+    },
+    "X3_fixed_spot_proof": {
+      "background_pixels_max": 0,
+      "level_line_pixels_max": "2 x the same spot with the cut-away off, plus 150",
+      "dark_pixels_max_share": 0.05,
+      "size_px": [
+        1280,
+        720
+      ],
+      "walk": "12 steps of 0.3 m",
+      "must_fail_with_fixes_off": true,
+      "basis": "measured",
+      "test": "tools/glitch-build.sh in Satoshi's Deep"
+    }
+  },
+  "form": {
+    "F1_one_size_per_model": {
+      "rule": "one block size per model, whole cubes, tight box, on its grid, pivot bottom-centre, quarter turns",
+      "basis": "code",
+      "test": "tier.rs, props.rs tests; proposed engine grid check"
+    },
+    "F2_no_flat_lit_areas": {
+      "rule": "every visible face differs from its neighbours (L3, L4) and carries surface detail (S2, S3)",
+      "basis": "code",
+      "test": "test card; S3 spread check"
+    },
+    "F3_smallest_readable_feature_px": {
+      "value": 4,
+      "unit": "screen pixels at the default zoom",
+      "satoshis_deep_camera": {
+        "px_per_m_at_720p": {
+          "zoom_1": 29,
+          "zoom_0.64": 45,
+          "zoom_0.5": 58
+        },
+        "formula": "989 / distance pixels a metre at 720 pixels high"
+      },
+      "basis": "proposed",
+      "open": "depends on the viewpoint (being researched)",
+      "test": "compute from the camera numbers"
+    },
+    "F4_hero_height": {
+      "value_fine_cubes": 29,
+      "value_tiny_cubes": 58,
+      "range_m": [
+        1.625,
+        2.25
+      ],
+      "for_m": 1.8,
+      "basis": "code (this game's heroes)",
+      "test": "review item: a black-fill silhouette reads at the default zoom"
+    },
+    "F5_corner_weaker_on_small": {
+      "rule": "see L5",
+      "basis": "code"
+    }
+  },
+  "test_card": {
+    "status": "specified, not built",
+    "scene": "concept/voxel-quality-standard.md section 8: a 16 x 16 m plane; one free cube; an L wall with a corner block at each size; one model per size; a roof 4 deep; a tunnel 20 long; lava, gold ore and a lantern 10 m apart; a strip of every material",
+    "pictures": "one under each area preset, from one recorded camera",
+    "boxes": "a numbers file lists the pixel boxes to read and the band each must fall in (L3, L5, S2, S3, G1, G2, D2, D3, D4)"
+  },
+  "lowest_tier": {
+    "rule": "the look must not depend on shadow maps, the halo or point lights: a picture with those off still passes palette, light (L5 to L15), surface, glow G1 and G4, darkness and form",
+    "basis": "code",
+    "test": "the fixed pictures on the Lite tier (needs engine request: a tier override on the page address)"
+  },
+  "speed": {
+    "status": "to be set after the optimisation pass",
+    "satoshis_deep_measured": {
+      "fps_town_caves_dig": [
+        60,
+        60,
+        60
+      ],
+      "gpu_ms": [
+        2.93,
+        3.79,
+        3.77
+      ],
+      "engine_ms": [
+        1.02,
+        0.94,
+        1.27
+      ],
+      "relight_after_big_dig_ms": {
+        "mean": "41 to 51",
+        "max": "66 to 87"
+      },
+      "first_light_fill_ms": 199,
+      "light_memory_mb": 1.5,
+      "setup": "RTX 4060 Ti, hidden Chrome, 1280 x 720, 692 props"
+    },
+    "basis": "measured; no budget yet"
+  }
+}

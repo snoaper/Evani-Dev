@@ -1,3 +1,6 @@
+// evani-block material: material-sand-beach 50
+// evani-block seed: sand::SEED
+// evani-block heap: sand::heap(sand::RADIUS, sand::HEIGHT, seed, 1.0)
 //! Beach sand (Evani.commons column 151, photoreal, 2026-12-01): the
 //! catalogue's `ground.sand.beach` ("Sand, beach": fine pale gold sand) shown
 //! the way a studio shows a loose material, as a tipped heap on a floor, so a

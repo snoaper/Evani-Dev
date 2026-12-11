@@ -1,3 +1,7 @@
+// evani-block material: material-bark-pine 20
+// evani-block seed: pine_bark::SEED
+// evani-block heap: pine_bark::piece(seed, 1.0)
+// evani-block styled: "WK16" => pine_bark::gothic::piece(pine_bark::gothic::SEED ^ (seed ^ pine_bark::SEED))
 //! Pine bark (Evani.commons column 96, photoreal, 2026-11-24; round 2
 //! 2026-11-25): the catalogue's `bark.pine` ("Bark, pine": orange-brown
 //! flaking plates, the bark recipe's plated variant) shown the way a studio
@@ -40,6 +44,8 @@ use evani_procedural::Part;
 use evani_procedural::noise::{fbm2, hash, value2};
 use evani_procedural::surface::{Surface, presets, srgb_to_linear};
 use evani_render::mesh::Mesh;
+
+pub mod gothic;
 
 /// The slab's length along its spine (m).
 pub const LENGTH: f32 = 0.95;

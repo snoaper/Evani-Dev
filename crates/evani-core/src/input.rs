@@ -12,6 +12,7 @@
 
 use core::fmt;
 use std::collections::BTreeMap;
+use crate::pad::{PadEvent, PadEventKind, PadLayout, Rumble, StickShape, MAX_RUMBLE_MS};
 
 use serde::{Deserialize, Serialize};
 
@@ -84,6 +85,11 @@ pub enum Binding {
     PadNButton { pad: u8, button: u8 },
     /// `padP:axis:N`, `padP:axis:N:+`, `padP:axis:N:-` on one gamepad only.
     PadNAxis { pad: u8, axis: u8, sign: AxisSign },
+    /// A pad button with its own press and release values, in percent:
+    /// `pad:button:7@30/25` (down at 0.30, up at 0.25), `pad2:button:7@30`
+    /// (both 30) for one pad only. Digital: reads 1 while down, else 0.
+    /// `pad` is `None` for any pad, else the 0-based index.
+    PadButtonAt { pad: Option<u8>, button: u8, press: u8, release: u8 },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -93,6 +99,17 @@ impl fmt::Display for BindingParseError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "bad binding: {}", self.0)
     }
+}
+
+/// `7` or `7@30/25` or `7@30`: a button index and optional percent press and
+/// release values (press 1 to 100, release 0 to press).
+fn button_spec(s: &str) -> Option<(u8, Option<(u8, u8)>)> {
+    let Some((b, th)) = s.split_once('@') else {
+        return Some((s.parse().ok()?, None));
+    };
+    let (p, r) = th.split_once('/').unwrap_or((th, th));
+    let (p, r): (u8, u8) = (p.parse().ok()?, r.parse().ok()?);
+    (b.parse().ok().filter(|_| (1..=100).contains(&p) && r <= p)).map(|b| (b, Some((p, r))))
 }
 
 impl core::str::FromStr for Binding {
@@ -117,7 +134,12 @@ impl core::str::FromStr for Binding {
             ["mouse", "wheel"] => Binding::Mouse(MouseAxis::Wheel),
             ["mouse", n] => Binding::MouseButton(num(n)?),
             ["pointer"] => Binding::Pointer,
-            ["pad", "button", n] => Binding::PadButton(num(n)?),
+            ["pad", "button", n] => match button_spec(n).ok_or_else(err)? {
+                (b, None) => Binding::PadButton(b),
+                (button, Some((press, release))) => {
+                    Binding::PadButtonAt { pad: None, button, press, release }
+                }
+            },
             ["pad", "axis", n] => Binding::PadAxis {
                 axis: num(n)?,
                 sign: AxisSign::Both,
@@ -137,7 +159,12 @@ impl core::str::FromStr for Binding {
                 }
                 let pad = p - 1;
                 match (*kind, rest) {
-                    ("button", []) => Binding::PadNButton { pad, button: num(n)? },
+                    ("button", []) => match button_spec(n).ok_or_else(err)? {
+                        (button, None) => Binding::PadNButton { pad, button },
+                        (button, Some((press, release))) => {
+                            Binding::PadButtonAt { pad: Some(pad), button, press, release }
+                        }
+                    },
                     ("axis", []) => Binding::PadNAxis {
                         pad,
                         axis: num(n)?,
@@ -178,6 +205,16 @@ impl fmt::Display for Binding {
                 AxisSign::Negative => write!(f, "pad:axis:{axis}:-"),
             },
             Binding::PadNButton { pad, button } => write!(f, "pad{}:button:{button}", pad + 1),
+            Binding::PadButtonAt { pad, button, press, release } => {
+                match pad {
+                    None => write!(f, "pad:button:{button}@{press}")?,
+                    Some(p) => write!(f, "pad{}:button:{button}@{press}", p + 1)?,
+                }
+                if release != press {
+                    write!(f, "/{release}")?;
+                }
+                Ok(())
+            }
             Binding::PadNAxis { pad, axis, sign } => match sign {
                 AxisSign::Both => write!(f, "pad{}:axis:{axis}", pad + 1),
                 AxisSign::Positive => write!(f, "pad{}:axis:{axis}:+", pad + 1),
@@ -346,7 +383,9 @@ pub struct PrimaryPointer {
 }
 
 pub const MAX_PADS: usize = 4;
-pub const PAD_BUTTONS: usize = 17;
+/// Buttons held per pad: the 17 of the standard mapping (0 to 16) plus button
+/// 17 (Share, Create or the touchpad on some browsers).
+pub const PAD_BUTTONS: usize = 18;
 pub const PAD_AXES: usize = 4;
 const MAX_POINTERS: usize = 10;
 
@@ -356,6 +395,15 @@ pub struct PadState {
     pub connected: bool,
     pub buttons: [f32; PAD_BUTTONS],
     pub axes: [f32; PAD_AXES],
+    /// Family of controller, from its id (set by [`Input::set_pad_info`]).
+    pub layout: PadLayout,
+    /// The browser reports the "standard" mapping (else the layout may be unusual).
+    pub standard: bool,
+    /// Buttons and axes the browser reports (0 until [`Input::set_pad_info`]).
+    pub n_buttons: u8,
+    pub n_axes: u8,
+    /// The browser offers rumble on this pad.
+    pub can_rumble: bool,
     pressed_latch: [bool; PAD_BUTTONS],
 }
 
@@ -389,8 +437,23 @@ pub struct Input {
     primary_press_pos: [f32; 2],
     primary_kind: PointerKind,
     pads: [PadState; MAX_PADS],
-    /// Gamepad stick deadzone.
+    /// Gamepad stick deadzone: the hard per-axis cut (default 0.15). Ignored
+    /// while [`Input::stick_shape`] is set.
     pub deadzone: f32,
+    /// Optional smooth radial dead zone and curve for the sticks (axes 0/1
+    /// and 2/3 as pairs). `None` (the default) keeps the hard per-axis
+    /// [`Input::deadzone`]. See [`StickShape`].
+    pub stick_shape: Option<StickShape>,
+    /// The id string each pad reported when it connected.
+    pad_ids: [String; MAX_PADS],
+    /// Connects and disconnects since the last [`Input::end_tick`].
+    pad_events: Vec<PadEvent>,
+    /// `navigator.getGamepads()` was refused by the page's policy.
+    pads_blocked: bool,
+    /// Rumble requests waiting for the browser layer (one per pad).
+    rumble: Vec<Rumble>,
+    /// Threshold bindings currently down, as (action index, binding index).
+    hyst: Vec<(u16, u16)>,
     capture: Option<Capture>,
     last_capture: Option<CaptureResult>,
     /// On-screen touch controls (feature `touch`): one slot per action a
@@ -426,6 +489,12 @@ impl Default for Input {
             primary_kind: PointerKind::Mouse,
             pads: Default::default(),
             deadzone: 0.15,
+            stick_shape: None,
+            pad_ids: Default::default(),
+            pad_events: Vec::new(),
+            pads_blocked: false,
+            rumble: Vec::new(),
+            hyst: Vec::new(),
             capture: None,
             last_capture: None,
             #[cfg(feature = "touch")]
@@ -682,6 +751,10 @@ impl Input {
         let Some(mut pad) = self.pads.get(index).copied() else {
             return;
         };
+        if pad.connected != connected && self.pad_events.len() < 8 {
+            let kind = if connected { PadEventKind::Connected } else { PadEventKind::Disconnected };
+            self.pad_events.push(PadEvent { pad: index as u8, kind });
+        }
         pad.connected = connected;
         for i in 0..PAD_BUTTONS {
             let v = if connected {
@@ -705,6 +778,88 @@ impl Input {
             };
         }
         self.pads[index] = pad;
+    }
+
+    /// What the browser says about pad `index`: its `Gamepad.id`, whether its
+    /// mapping is "standard", how many buttons and axes it has, and whether
+    /// it can rumble. Call it just before the [`Input::set_pad`] that
+    /// connects the pad (the web runner does), so a connect event already
+    /// finds the layout. Kept after a disconnect, until the next connect.
+    pub fn set_pad_info(&mut self, index: usize, id: &str, standard: bool, n_buttons: u8, n_axes: u8, can_rumble: bool) {
+        let Some(pad) = self.pads.get_mut(index) else { return };
+        pad.layout = PadLayout::from_id(id);
+        pad.standard = standard;
+        pad.n_buttons = n_buttons;
+        pad.n_axes = n_axes;
+        pad.can_rumble = can_rumble;
+        self.pad_ids[index] = id.trim().chars().take(128).collect();
+    }
+
+    /// The id string pad `index` reported (empty before the first connect).
+    pub fn pad_id(&self, index: usize) -> &str {
+        self.pad_ids.get(index).map_or("", String::as_str)
+    }
+
+    /// Pads plugged in or out since the last tick ended, oldest first.
+    /// Cleared by [`Input::end_tick`] like a button's press edge.
+    pub fn pad_events(&self) -> &[PadEvent] {
+        &self.pad_events
+    }
+
+    /// `true` when the page this game is shown in forbids gamepads (a
+    /// `Permissions-Policy: gamepad=()` header): `navigator.getGamepads()`
+    /// throws a `SecurityError`. A kit can then say so in words. The web
+    /// runner sets it once at start and clears it if a later poll works.
+    pub fn pads_blocked(&self) -> bool {
+        self.pads_blocked
+    }
+
+    pub fn set_pads_blocked(&mut self, blocked: bool) {
+        self.pads_blocked = blocked;
+    }
+
+    /// Feed in the name of an error `getGamepads()` threw (`"SecurityError"`
+    /// sets [`Input::pads_blocked`]; any other name is not a policy block).
+    pub fn note_pad_poll_error(&mut self, error_name: &str) {
+        if crate::pad::is_blocked_error(error_name) {
+            self.pads_blocked = true;
+        }
+    }
+
+    /// Ask pad `index` (0-based) to rumble: `strong` is the low-frequency
+    /// motor and `weak` the high-frequency one (0 to 1), for `duration_ms`
+    /// (up to 5000) as the browser measures it; 0 length or both motors 0
+    /// stops it. A newer request for the same pad replaces an older one that
+    /// has not played yet. Returns `false` (and does nothing) when the pad is
+    /// not connected or the browser cannot rumble it, so a game can call it
+    /// freely. Output only: nothing in the simulation reads it back.
+    pub fn rumble(&mut self, index: usize, duration_ms: u16, strong: f32, weak: f32) -> bool {
+        if !self.can_rumble(index) {
+            return false;
+        }
+        let m = |v: f32| if v.is_finite() { v.clamp(0.0, 1.0) } else { 0.0 };
+        let r = Rumble { pad: index as u8, duration_ms: duration_ms.min(MAX_RUMBLE_MS), strong: m(strong), weak: m(weak) };
+        match self.rumble.iter_mut().find(|q| q.pad == r.pad) {
+            Some(q) => *q = r,
+            None => self.rumble.push(r),
+        }
+        true
+    }
+
+    /// Whether pad `index` is connected and the browser can rumble it.
+    pub fn can_rumble(&self, index: usize) -> bool {
+        self.pads.get(index).is_some_and(|p| p.connected && p.can_rumble)
+    }
+
+    /// Any rumble request waiting to be played?
+    pub fn rumble_pending(&self) -> bool {
+        !self.rumble.is_empty()
+    }
+
+    /// Take the rumble requests made since the last call (the browser layer
+    /// plays them after each frame).
+    pub fn drain_rumble(&mut self) -> impl Iterator<Item = Rumble> + '_ {
+        self.rumble.drain(..)
     }
 
     /// Touch layer: set an action's touch value (quantised, -127..127 for
@@ -809,6 +964,10 @@ impl Input {
             Binding::PadAxis { axis, sign } => self.eval_pad_axis(None, *axis, *sign),
             Binding::PadNButton { pad, button } => self.eval_pad_button(Some(*pad), *button),
             Binding::PadNAxis { pad, axis, sign } => self.eval_pad_axis(Some(*pad), *axis, *sign),
+            Binding::PadButtonAt { pad, button, press, .. } => {
+                let v = self.eval_pad_button(*pad, *button).0;
+                (f32::from(u8::from(v >= f32::from(*press) / 100.0)), false)
+            }
         }
     }
 
@@ -836,13 +995,21 @@ impl Input {
     fn eval_pad_axis(&self, only: Option<u8>, axis: u8, sign: AxisSign) -> (f32, bool) {
         let mut best = 0.0f32;
         for p in self.pads_for(only) {
-            let raw = p.axes.get(axis as usize).copied().unwrap_or(0.0);
+            let a = axis as usize;
+            let raw = p.axes.get(a).copied().unwrap_or(0.0);
+            // A set stick shape works on the whole stick (axes 0/1 or 2/3)
+            // and replaces the hard per-axis cut.
+            let shaped = self.stick_shape.filter(|_| a < PAD_AXES).map(|sh| {
+                let (x, y) = sh.apply(p.axes[a & !1], p.axes[a | 1]);
+                if a & 1 == 0 { x } else { y }
+            });
+            let raw = shaped.unwrap_or(raw);
             let v = match sign {
                 AxisSign::Both => raw,
                 AxisSign::Positive => raw.max(0.0),
                 AxisSign::Negative => (-raw).max(0.0),
             };
-            let v = self.deadzoned(v);
+            let v = if shaped.is_some() { v } else { self.deadzoned(v) };
             if v.abs() > best.abs() {
                 best = v;
             }
@@ -850,14 +1017,44 @@ impl Input {
         (best, false)
     }
 
+    /// A threshold binding: down from `press`% up to `release`%, remembered
+    /// per (action, binding) so it does not flicker between the two.
+    fn eval_pad_hysteresis(&mut self, key: (u16, u16), pad: Option<u8>, button: u8, press: u8, release: u8) -> (f32, bool) {
+        let v = self.eval_pad_button(pad, button).0;
+        let was = self.hyst.contains(&key);
+        let on = crate::pad::hysteresis(was, v, f32::from(press) / 100.0, f32::from(release) / 100.0);
+        match (was, on) {
+            (false, true) => self.hyst.push(key),
+            (true, false) => self.hyst.retain(|k| *k != key),
+            _ => {}
+        }
+        (f32::from(u8::from(on)), false)
+    }
+
     /// Recompute action states from raw state. Called once per frame before
     /// the simulation steps. Edges stay latched until [`Input::end_tick`].
     pub fn update(&mut self) {
+        if !self.hyst.is_empty() {
+            // Forget threshold bindings that were rebound to something else.
+            let defs = &self.defs;
+            self.hyst.retain(|&(a, b)| {
+                matches!(
+                    defs.get(usize::from(a)).and_then(|d| d.bindings.get(usize::from(b))),
+                    Some(Binding::PadButtonAt { .. })
+                )
+            });
+        }
         for i in 0..self.defs.len() {
             let mut value = 0.0f32;
             let mut latched = false;
-            for b in &self.defs[i].bindings {
-                let (v, l) = self.eval_binding(b);
+            for bi in 0..self.defs[i].bindings.len() {
+                let b = self.defs[i].bindings[bi];
+                let (v, l) = match b {
+                    Binding::PadButtonAt { pad, button, press, release } => {
+                        self.eval_pad_hysteresis((i as u16, bi as u16), pad, button, press, release)
+                    }
+                    _ => self.eval_binding(&b),
+                };
                 if v.abs() > value.abs() {
                     value = v;
                 }
@@ -911,6 +1108,7 @@ impl Input {
         for p in &mut self.pads {
             p.pressed_latch = [false; PAD_BUTTONS];
         }
+        self.pad_events.clear();
         self.mouse_delta = [0.0; 2];
         self.wheel = 0.0;
     }
@@ -1146,5 +1344,218 @@ mod tests {
         i.load_actions_json(r#"[{"name":"fire","kind":"button","bindings":["mouse:0"]}]"#)
             .unwrap();
         assert!(i.action_id("fire").is_some());
+    }
+
+    // ---- gamepad extras (docs: README "Gamepads") ------------------------
+
+    #[test]
+    fn defaults_are_unchanged() {
+        let i = Input::default();
+        assert_eq!(i.deadzone, 0.15);
+        assert!(i.stick_shape.is_none());
+        assert!(!i.pads_blocked());
+        assert!(i.pad_events().is_empty());
+        // Hard per-axis cut and the 0.5 button threshold still apply.
+        let (mut i, jump, mv) = setup();
+        i.set_pad(0, true, &[0.49], &[0.14, 0.0]);
+        i.update();
+        assert!(!i.down(jump) && i.value(mv) == 0.0);
+        i.set_pad(0, true, &[0.5], &[0.16, 0.0]);
+        i.update();
+        assert!(i.down(jump) && i.value(mv) == 0.16);
+    }
+
+    #[test]
+    fn pad_info_layout_and_connect_events() {
+        let mut i = Input::default();
+        i.set_pad_info(1, "Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 09cc)", true, 17, 4, true);
+        i.set_pad(1, true, &[], &[]);
+        assert_eq!(i.pad_events(), &[PadEvent { pad: 1, kind: PadEventKind::Connected }]);
+        let p = i.pad(1).unwrap();
+        assert_eq!((p.layout, p.standard, p.n_buttons, p.n_axes), (PadLayout::PlayStation, true, 17, 4));
+        assert!(i.pad_id(1).starts_with("Wireless Controller"));
+        assert_eq!(i.pad_id(0), "");
+        // A second poll with the pad still there is not a new event.
+        i.set_pad(1, true, &[], &[]);
+        assert_eq!(i.pad_events().len(), 1);
+        i.end_tick();
+        assert!(i.pad_events().is_empty(), "events live for one tick");
+        i.set_pad(1, false, &[], &[]);
+        assert_eq!(i.pad_events(), &[PadEvent { pad: 1, kind: PadEventKind::Disconnected }]);
+        // The name stays readable after the disconnect.
+        assert_eq!(i.pad(1).unwrap().layout, PadLayout::PlayStation);
+        // Out of range is ignored, not a panic.
+        i.set_pad_info(9, "x", false, 0, 0, false);
+        assert_eq!(i.pad_id(9), "");
+    }
+
+    #[test]
+    fn stick_shape_replaces_the_per_axis_cut_as_a_pair() {
+        let mut i = Input::default();
+        let x = i.add_action(ActionDef::axis("x", &["pad:axis:0"]).unwrap());
+        let y = i.add_action(ActionDef::axis("y", &["pad:axis:1"]).unwrap());
+        let ry = i.add_action(ActionDef::axis("ry", &["pad:axis:3:-"]).unwrap());
+        i.set_pad(0, true, &[], &[0.14, 0.4, 0.0, -0.6]);
+        i.update();
+        // Default: the 0.14 x snaps to 0.
+        assert_eq!((i.value(x), i.value(y)), (0.0, 0.4));
+        i.stick_shape = Some(StickShape { inner: 0.1, outer: 1.0, exponent: 1.0 });
+        i.update();
+        assert!(i.value(x) > 0.0 && i.value(y) > i.value(x), "diagonal kept: {} {}", i.value(x), i.value(y));
+        assert!(i.value(ry) > 0.0, "sign split works on shaped values");
+        // Full deflection reads exactly 1, centre reads 0.
+        i.set_pad(0, true, &[], &[1.0, 0.0, 0.0, 0.0]);
+        i.update();
+        assert!((i.value(x) - 1.0).abs() < 1e-6);
+        i.set_pad(0, true, &[], &[0.05, -0.05, 0.0, 0.0]);
+        i.update();
+        assert_eq!((i.value(x), i.value(y)), (0.0, 0.0));
+        // The old hard cut is back when the shape is cleared.
+        i.stick_shape = None;
+        i.set_pad(0, true, &[], &[0.14, 0.4, 0.0, 0.0]);
+        i.update();
+        assert_eq!(i.value(x), 0.0);
+    }
+
+    #[test]
+    fn threshold_binding_strings() {
+        for s in ["pad:button:7@30/25", "pad:button:7@30", "pad2:button:6@50/10", "pad1:button:0@100/0"] {
+            let b: Binding = s.parse().unwrap();
+            assert_eq!(b.to_string(), s);
+        }
+        // Equal press and release spelled with a slash reads back short.
+        assert_eq!("pad:button:7@30/30".parse::<Binding>().unwrap().to_string(), "pad:button:7@30");
+        assert_eq!(
+            "pad2:button:7@30/25".parse::<Binding>().unwrap(),
+            Binding::PadButtonAt { pad: Some(1), button: 7, press: 30, release: 25 }
+        );
+        // No threshold: the old variants, so old data is byte for byte as before.
+        assert_eq!("pad:button:7".parse::<Binding>().unwrap(), Binding::PadButton(7));
+        for bad in ["pad:button:7@0", "pad:button:7@101", "pad:button:7@30/31", "pad:button:7@x", "pad:button:7@", "pad:button:@30", "pad:axis:0@30"] {
+            assert!(bad.parse::<Binding>().is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn trigger_threshold_press_and_release_values() {
+        let mut i = Input::default();
+        let fire = i.add_action(ActionDef::button("fire", &["pad:button:7@30/25"]).unwrap());
+        let old = i.add_action(ActionDef::button("old", &["pad:button:7"]).unwrap());
+        let run = |i: &mut Input, v: f32| {
+            i.set_pad(0, true, &[0.0; 7].iter().copied().chain([v]).collect::<Vec<_>>(), &[]);
+            i.update();
+            let r = (i.down(fire), i.down(old));
+            i.end_tick();
+            r
+        };
+        assert_eq!(run(&mut i, 0.20), (false, false));
+        assert_eq!(run(&mut i, 0.31), (true, false), "a light pull counts; the old 0.5 does not");
+        assert_eq!(run(&mut i, 0.27), (true, false), "between release and press: held");
+        assert_eq!(run(&mut i, 0.28), (true, false));
+        assert_eq!(run(&mut i, 0.25), (false, false), "released at 0.25");
+        assert_eq!(run(&mut i, 0.28), (false, false), "no flicker back on below 0.30");
+        assert_eq!(run(&mut i, 0.60), (true, true));
+        // The default binding is still fixed at 0.5.
+        assert_eq!(run(&mut i, 0.49), (true, false));
+    }
+
+    #[test]
+    fn trigger_threshold_edges_and_disconnect() {
+        let mut i = Input::default();
+        let fire = i.add_action(ActionDef::button("fire", &["pad2:button:7@30/25"]).unwrap());
+        i.set_pad(1, true, &[0.0; 8], &[]);
+        i.update();
+        i.end_tick();
+        let mut b = [0.0f32; 8];
+        b[7] = 0.35;
+        i.set_pad(1, true, &b, &[]);
+        i.update();
+        assert!(i.just_pressed(fire) && i.down(fire));
+        i.end_tick();
+        // Pad 1 pulling does not matter for a pad-2 binding.
+        i.set_pad(0, true, &[1.0; 8], &[]);
+        i.update();
+        assert!(i.down(fire) && !i.just_pressed(fire));
+        // Unplugging releases it.
+        i.set_pad(1, false, &[], &[]);
+        i.update();
+        assert!(!i.down(fire) && i.state(fire).just_released);
+        // Rebinding the slot forgets the held state.
+        i.end_tick();
+        i.set_pad(1, true, &b, &[]);
+        i.update();
+        assert!(i.down(fire));
+        i.rebind(fire, 0, "key:Space".parse().unwrap());
+        i.update();
+        assert!(!i.down(fire));
+        i.rebind(fire, 0, "pad2:button:7@30/25".parse().unwrap());
+        b[7] = 0.27;
+        i.set_pad(1, true, &b, &[]);
+        i.update();
+        assert!(!i.down(fire), "0.27 is below press: stale held state is gone");
+    }
+
+    #[test]
+    fn rumble_requests_are_clamped_and_gated() {
+        let mut i = Input::default();
+        assert!(!i.can_rumble(0));
+        assert!(!i.rumble(0, 100, 1.0, 1.0), "no pad: a no-op");
+        i.set_pad_info(0, "Xbox pad", true, 17, 4, true);
+        assert!(!i.rumble(0, 100, 1.0, 1.0), "not connected yet");
+        i.set_pad(0, true, &[], &[]);
+        assert!(i.can_rumble(0));
+        assert!(i.rumble(0, 60_000, 2.0, f32::NAN));
+        assert!(i.rumble(0, 80, 0.5, 0.25), "a newer request replaces the old one");
+        i.set_pad_info(1, "Firefox pad", true, 17, 4, false);
+        i.set_pad(1, true, &[], &[]);
+        assert!(!i.rumble(1, 100, 1.0, 1.0), "the browser cannot rumble this pad");
+        let got: Vec<Rumble> = i.drain_rumble().collect();
+        assert_eq!(got, vec![Rumble { pad: 0, duration_ms: 80, strong: 0.5, weak: 0.25 }]);
+        assert_eq!(i.drain_rumble().count(), 0);
+        assert!(i.rumble(0, 60_000, 2.0, f32::NAN));
+        let r = i.drain_rumble().next().unwrap();
+        assert_eq!((r.duration_ms, r.strong, r.weak), (MAX_RUMBLE_MS, 1.0, 0.0));
+    }
+
+    #[test]
+    fn blocked_signal_from_a_stubbed_error() {
+        let mut i = Input::default();
+        assert!(!i.pads_blocked());
+        i.note_pad_poll_error("TypeError");
+        assert!(!i.pads_blocked(), "other errors are not a policy block");
+        // What the browser throws when Permissions-Policy: gamepad=() applies.
+        let stub: Result<(), &str> = Err("SecurityError");
+        if let Err(name) = stub {
+            i.note_pad_poll_error(name);
+        }
+        assert!(i.pads_blocked());
+        // A later poll that works clears it.
+        i.set_pads_blocked(false);
+        assert!(!i.pads_blocked());
+    }
+
+    #[test]
+    fn button_17_is_mapped() {
+        assert_eq!(PAD_BUTTONS, 18);
+        let mut i = Input::default();
+        let share = i.add_action(ActionDef::button("share", &["pad:button:17"]).unwrap());
+        let mut b = [0.0f32; 18];
+        i.set_pad(0, true, &b, &[]);
+        i.update();
+        assert!(!i.down(share));
+        b[17] = 1.0;
+        i.set_pad(0, true, &b, &[]);
+        i.update();
+        assert!(i.down(share) && i.just_pressed(share));
+        assert_eq!(i.pad(0).unwrap().buttons[17], 1.0);
+        // A browser that reports only 17 buttons leaves it up.
+        i.end_tick();
+        i.set_pad(0, true, &[0.0; 17], &[]);
+        i.update();
+        assert!(!i.down(share));
+        // It can be captured for rebinding like any other button.
+        i.start_capture(share, 0);
+        i.set_pad(0, true, &b, &[]);
+        assert_eq!(i.last_capture().unwrap().binding.to_string(), "pad:button:17");
     }
 }

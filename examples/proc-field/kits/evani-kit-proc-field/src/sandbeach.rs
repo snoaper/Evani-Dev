@@ -1,3 +1,9 @@
+// evani-block slot: pebbles 160
+// evani-block feature: sandbeach
+// evani-block run: all(feature = "sandbeach", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak", feature = "foam", feature = "hedgerow", feature = "scar", feature = "croad")))
+// The beach sand's scene (feature `sandbeach`, Evani.commons column 151; it
+// turns on `pebbles` and with it the floor pass).
+
 //! The beach sand's live scene (feature `sandbeach`, Evani.commons column
 //! 151, photoreal, 2026-12-01): the procedural library's tipped heap of
 //! beach sand (`evani_procedural_lib::sand::heap`, the catalogue's

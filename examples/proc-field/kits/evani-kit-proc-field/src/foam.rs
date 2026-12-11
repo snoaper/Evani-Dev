@@ -1,3 +1,9 @@
+// evani-block slot: pebbles 120
+// evani-block feature: foam
+// evani-block run: all(feature = "foam", not(any(feature = "mrocks", feature = "jrocks", feature = "rrocks", feature = "rpiles", feature = "loam", feature = "snowpowder", feature = "shrubs", feature = "moss", feature = "needlepine", feature = "barkpine", feature = "barkoak")))
+// The wave foam's scene (feature `foam`, Evani.commons column 143; it
+// turns on `pebbles` for its modules, the floor pass off).
+
 //! The wave foam's live scene (feature `foam`, Evani.commons column 143,
 //! photoreal): the procedural library's wave foam (`water-wave-foam`) seen as
 //! its reference is (a ground cover shown alone): a standing player's eye
@@ -171,6 +177,9 @@ pub fn draw(world: &mut World) {
     if let Some(mut s) = world.try_res_mut::<ProcScene>()
         && s.placements.is_empty()
     {
+        if cfg!(feature = "foam-gothic") {
+            s.style = evani_procedural_lib::foam::GOTHIC.to_string();
+        }
         s.place("water-wave-foam", [0.0, 0.0, 0.0]);
     }
     let floor = RenderWorld::material(&world.res::<LookData>(), "stone");

@@ -25,7 +25,16 @@ compose = ["evani-procedural-lib/compose"]
 # the scene says, with a free-flying camera. The scene's run lines come from
 # the page (`<script id="evani-scene">`, written by xtask into the build's
 # index.html) or, natively, from the file named by `EVANI_SCENE_RUN`.
-community = ["compose", "evani-kit-proc-field/community"]
+community = ["compose", "fly", "evani-kit-proc-field/community"]
+# Free-fly (docs/SCENES.md "Free-fly"): the scene opens in the engine's
+# free-fly camera (WASD, mouse look with the pointer lock, Space up, Ctrl
+# down, Shift faster; no character), framed on its bounds. Every scene's load
+# plan lists it (`commons load-plan`); a studio camera param (`cam_free`,
+# `view_preset`, `test_scene`, `subject_off`) still takes the view back. The
+# server's check build never turns it on.
+# The ink outline is Gothic Hand-Drawn's outdoor light (kit scenelook.rs):
+# fly builds only, so the server's check build is unchanged.
+fly = ["evani-kit-proc-field/fly", "evani-fx/outline"]
 
 [dependencies]
 evani-core.workspace = true

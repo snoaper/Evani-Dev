@@ -468,3 +468,66 @@ fn heap_blocks_coalesce_and_first_fit_picks_the_lowest() {
     assert_eq!(h.cap, 200, "doubled");
     assert!(h.alloc(45).is_some());
 }
+
+/// Past the old limit of 248: allocate to the new limit, free scattered slots
+/// and reuse them lowest-first, with every id stable and the store's tables
+/// in line with the library throughout.
+#[test]
+fn slots_past_the_old_248_allocate_free_and_reuse() {
+    const OLD_LIMIT: usize = 248;
+    const { assert!(MAX_CUSTOM_MESHES >= 1024, "the limit is at least 1,024") };
+    let mut rng = Rng(11);
+    let mut lib = MeshLibrary::default();
+    let (mut store, mut gpu) = (MeshStore::new(), Gpu::default());
+    gpu.sync(&mut store, &lib);
+    let ids: Vec<MeshId> = (0..MAX_CUSTOM_MESHES as u32).map(|t| lib.try_add(blob(t, 8, 4, &mut rng)).unwrap()).collect();
+    assert!(ids.len() > OLD_LIMIT);
+    for (k, id) in ids.iter().enumerate() {
+        assert_eq!(usize::from(id.0), BUILTIN_MESH_COUNT + k, "ids are slot order");
+    }
+    gpu.sync(&mut store, &lib);
+    gpu.check(&store, &lib);
+    let past = usize::from(ids[OLD_LIMIT + 10].0);
+    assert_eq!(store.ranges()[past].1, 12, "a slot past 248 has its own draw range");
+    assert_eq!(lib.try_add(cube()), Err(MeshLimitError), "full at the limit");
+
+    // Free some below and some past 248: the next adds take the lowest free slot first.
+    let freed = [OLD_LIMIT + 400, 5, OLD_LIMIT + 1, 700, 3];
+    for &k in &freed {
+        assert!(lib.remove(ids[k]));
+    }
+    assert_eq!(lib.live_count(), MAX_CUSTOM_MESHES - freed.len());
+    gpu.sync(&mut store, &lib);
+    gpu.check(&store, &lib);
+    let mut order = freed;
+    order.sort_unstable();
+    for &k in &order {
+        let id = lib.try_add(blob(5000 + k as u32, 8, 4, &mut rng)).unwrap();
+        assert_eq!(id, ids[k], "the lowest free slot is reused, ids stay in the table");
+    }
+    assert_eq!(lib.live_count(), MAX_CUSTOM_MESHES);
+    assert_eq!(lib.try_add(cube()), Err(MeshLimitError));
+    let s = gpu.sync(&mut store, &lib);
+    assert_eq!(s.bytes_uploaded(), freed.len() as u64 * (8 * 24 + 12 * 4), "a reuse uploads only that mesh");
+    gpu.check(&store, &lib);
+}
+
+/// The CPU tables a full library costs, measured (the figure in DECISIONS.md):
+/// the renderer's per-slot tables (a draw range, a triangle count and an
+/// instance count), the store's own, and the library's.
+#[test]
+fn the_table_cost_of_a_full_library_is_small() {
+    use std::mem::size_of;
+    let slots = BUILTIN_MESH_COUNT + MAX_CUSTOM_MESHES;
+    let renderer = slots * (size_of::<(u32, u32, i32)>() + size_of::<u32>() + size_of::<u32>());
+    assert_eq!(renderer / slots, 20, "20 bytes per slot in the frame's tables");
+    let store = size_of::<MeshStore>() + slots * (size_of::<super::StoreSlot>() + size_of::<(u32, u32, i32)>() + size_of::<u32>());
+    let mut lib = MeshLibrary::default();
+    let mut rng = Rng(12);
+    for t in 0..MAX_CUSTOM_MESHES as u32 {
+        lib.try_add(blob(t, 1, 1, &mut rng)).unwrap();
+    }
+    let library = lib.meshes().len() * (size_of::<Mesh>() + size_of::<bool>() + size_of::<u64>());
+    eprintln!("full library: {slots} slots, renderer tables {renderer} B, store tables {store} B, library slot records {library} B");
+    assert!(renderer + store + library < 256 * 1024, "the tables stay well under a quarter megabyte");
+}

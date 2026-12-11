@@ -40,7 +40,11 @@
 //! recipe for that style (`evani_procedural_lib::fog::recipe`), set again
 //! whenever it changes (the distance fog only). The Voxel fog has its own
 //! staging, solved from its own reference picture ([`VOXEL_FOG`], column 86
-//! round 3); every other subject and style keeps its own.
+//! round 3), and so has the Gothic Hand-Drawn fog (style 16, [`GOTHIC_FOG`],
+//! Evani.commons column 180: its middle and far blocks stand corner-on, its
+//! ground is a shade darker than its blocks, and its ink lines and corner
+//! hatching are the fog recipe's own pen, drawn under the fog); every other
+//! subject and style keeps its own.
 
 use evani_core::camera::CameraPose;
 // The staging's data above is read by the render app (feature `commons`) in
@@ -198,18 +202,162 @@ pub const VOXEL_FOG: Subject = Subject {
     ..SUBJECTS[0]
 };
 
+/// The Gothic Hand-Drawn fog's staging (Evani.commons column 180), solved
+/// the same way from its own locked reference picture (SHA-256 c0650208...,
+/// 1672 x 941): the camera level at 1.7 m, 60 degrees across, the horizon on
+/// the middle row. The near pair stands square to the eye: 0.94 m cubes,
+/// 1.28 m deep, their fronts 7.15 m out (ground line, sides and top from the
+/// picture's own lines). The middle pair and the far pillars are drawn
+/// corner-on (two faces show), so each is a square box turned about its
+/// upright ([`GOTHIC_FOG_TURNS`]), placed from its nearest corner: a 1.2 m
+/// block and a 0.77 m by 2.33 m pillar ~20 m out (their ground lines), then
+/// six 6 m pillars (as the wording; their feet are lost in the ground fog,
+/// so each is placed from its top and outline) stepping back from 46 m on
+/// the left to 800 m on the right. The last two are only faint shapes in the
+/// picture, hundreds of metres out by their tops.
+const GOTHIC_FOG_BLOCKS: &[Block] = &[
+    b(-1.959, -7.786, [0.938, 0.9375, 1.28], Row::Near),
+    b(1.952, -7.786, [0.938, 0.9375, 1.28], Row::Near),
+    b(-0.873, -21.42, [1.19, 1.081, 1.19], Row::Middle),
+    b(1.127, -20.14, [0.77, 2.33, 0.77], Row::Middle),
+    b(-21.03, -46.99, [2.03, 6.0, 2.03], Row::Far),
+    b(-18.51, -71.66, [2.06, 6.0, 2.06], Row::Far),
+    b(-10.97, -102.5, [2.06, 6.0, 2.06], Row::Far),
+    b(33.9, -196.4, [2.5, 6.0, 2.5], Row::Far),
+    b(142.6, -463.9, [4.06, 6.0, 4.06], Row::Far),
+    b(358.9, -804.4, [6.25, 6.0, 6.25], Row::Far),
+];
+
+/// How far each of the Gothic fog's blocks is turned about its upright
+/// (degrees, from above: its front toward +x), in [`GOTHIC_FOG_BLOCKS`]'
+/// order: the widths of the two faces each shows in the picture.
+pub const GOTHIC_FOG_TURNS: [f32; 10] = [0.0, 0.0, -33.3, 39.3, -29.8, -19.3, -20.5, 40.0, 45.0, 45.0];
+
+/// The Gothic fog staging's grey (linear): a cold blue-grey, as its picture's
+/// blocks read (a near cube's top about 135, 141, 155 of 255, its front
+/// about 96, 102, 114, the side turned from the light about 60, 65, 74).
+pub const GOTHIC_FOG_GREY: [f32; 4] = [0.300, 0.340, 0.420, 1.0];
+/// Its ground is the same grey a shade darker (the near ground reads about
+/// 108, 114, 127 where a cube's top reads 135, 141, 155).
+pub const GOTHIC_FOG_GROUND: [f32; 4] = [0.180, 0.205, 0.265, 1.0];
+
+/// The distance fog in the Gothic Hand-Drawn art style
+/// (`kit.proc_field.fogstage_style` 16): the fog's subject on its own
+/// staging, camera, grey and light.
+pub static GOTHIC_FOG: Subject = Subject {
+    pitch_deg: 0.0,
+    fov_y: FOV_Y,
+    size: [1672, 941],
+    light: Light::Pen,
+    blocks: GOTHIC_FOG_BLOCKS,
+    grey: GOTHIC_FOG_GREY,
+    ..SUBJECTS[0]
+};
+
+/// The Gothic fog staging's light ([`Light::Pen`]): its direction, its
+/// intensity and the ambient under it (linear).
+pub const PEN_LIGHT: ([f32; 3], f32, [f32; 3]) = ([0.0, 0.936, 0.351], 1.8, [0.39, 0.41, 0.455]);
+
 /// The staging drawn for a subject in a style: the Voxel fog and the Gothic
-/// ground mist have their own; every other pair is the subject's.
+/// fog, cloud layers and ground mist have their own; every other pair is the
+/// subject's.
 pub fn staged(subject_value: f32, style: f32) -> &'static Subject {
     let s = subject(subject_value);
     if s.asset == ASSET && style.round() == 8.0 {
         &VOXEL_FOG
+    } else if s.asset == ASSET && style.round() == 16.0 {
+        &GOTHIC_FOG
+    } else if s.asset == GOTHIC_LAYERS.asset && style.round() == 16.0 {
+        &GOTHIC_LAYERS
     } else if s.asset == GOTHIC_MIST.asset && style.round() == 16.0 {
         &GOTHIC_MIST
     } else {
         s
     }
 }
+
+/// The Gothic Hand-Drawn cloud layers' staging (Evani.commons column 178),
+/// solved from its own locked reference picture (SHA-256 7ba7e7e4...,
+/// 1672 x 941, 75 degrees across): the horizon on row 749, so the camera is
+/// tilted up 14.3 degrees. The near pair: 0.8 m blocks, 0.64 m high, their
+/// fronts 15.9 m out and 5.8 m either side (their ground lines and sides);
+/// the middle pair: 1.3 m by 3.7 m pillars 71 m out, 14.8 m either side; then
+/// an avenue of far pillars, an outer line 300 m either side from 445 m to
+/// 1.25 km and an inner one 150 m either side from 810 m to 2 km (their
+/// bearings and their tops over the horizon; their feet are lost on it).
+const GOTHIC_CLOUD_BLOCKS: &[Block] = &[
+    b(-5.84, -16.25, [0.80, 0.64, 0.80], Row::Near),
+    b(5.84, -16.25, [0.80, 0.64, 0.80], Row::Near),
+    b(-14.82, -71.56, [1.32, 3.73, 1.32], Row::Middle),
+    b(14.79, -71.56, [1.32, 3.73, 1.32], Row::Middle),
+    b(-300.0, -445.0, [4.4, 20.0, 4.4], Row::Far),
+    b(300.0, -445.0, [4.4, 20.0, 4.4], Row::Far),
+    b(-300.0, -555.0, [4.0, 19.5, 4.0], Row::Far),
+    b(300.0, -555.0, [4.0, 19.5, 4.0], Row::Far),
+    b(-300.0, -673.0, [4.0, 18.0, 4.0], Row::Far),
+    b(300.0, -673.0, [4.0, 18.0, 4.0], Row::Far),
+    b(-300.0, -800.0, [4.0, 16.5, 4.0], Row::Far),
+    b(300.0, -800.0, [4.0, 16.5, 4.0], Row::Far),
+    b(-300.0, -936.0, [4.0, 15.0, 4.0], Row::Far),
+    b(300.0, -936.0, [4.0, 15.0, 4.0], Row::Far),
+    b(-300.0, -1089.0, [4.0, 13.0, 4.0], Row::Far),
+    b(300.0, -1089.0, [4.0, 13.0, 4.0], Row::Far),
+    b(-300.0, -1250.0, [4.0, 10.0, 4.0], Row::Far),
+    b(300.0, -1250.0, [4.0, 10.0, 4.0], Row::Far),
+    b(-150.0, -811.0, [3.0, 11.0, 3.0], Row::Far),
+    b(150.0, -811.0, [3.0, 11.0, 3.0], Row::Far),
+    b(-150.0, -1055.0, [3.0, 12.5, 3.0], Row::Far),
+    b(150.0, -1055.0, [3.0, 12.5, 3.0], Row::Far),
+    b(-150.0, -1432.0, [3.0, 15.0, 3.0], Row::Far),
+    b(150.0, -1432.0, [3.0, 15.0, 3.0], Row::Far),
+    b(-150.0, -2054.0, [3.0, 14.0, 3.0], Row::Far),
+    b(150.0, -2054.0, [3.0, 14.0, 3.0], Row::Far),
+];
+
+/// The Gothic clouds staging's blocks (linear): a plain cool grey, their tops
+/// paler than the ground as the picture's (a near block's top about 163 of
+/// 255, its front about 112, the ground about 120).
+pub const GOTHIC_CLOUD_GREY: [f32; 4] = [0.55, 0.56, 0.60, 1.0];
+/// Its ground, a shade darker than the blocks.
+pub const GOTHIC_CLOUD_GROUND: [f32; 4] = [0.30, 0.31, 0.375, 1.0];
+
+/// The cloud layers in the Gothic Hand-Drawn style
+/// (`kit.proc_field.fogstage_subject` 3, `fogstage_style` 16): the library's
+/// cloud layers placed at the eye's foot at 125 times their size (their
+/// `height` 8 m: a deck based 1 km up), so their clearing is overhead, on
+/// their own staging, camera, sky and light; the scene's style is Gothic, so
+/// the library draws them with its pass.
+pub static GOTHIC_LAYERS: Subject = Subject {
+    asset: "sky-cloud-layers",
+    at: [0.0, 0.0, 0.0],
+    scale: 125.0,
+    pitch_deg: -14.34,
+    fov_y: 46.71,
+    size: [1672, 941],
+    light: Light::Engraving,
+    horizon: GOTHIC_LAYERS_SKY_HORIZON,
+    zenith: GOTHIC_LAYERS_SKY_ZENITH,
+    haze: [400.0, 30000.0],
+    blocks: GOTHIC_CLOUD_BLOCKS,
+    grey: GOTHIC_CLOUD_GREY,
+};
+
+/// The Gothic Hand-Drawn art style's id, as the scene's style.
+pub const GOTHIC_STYLE: &str = "WK16";
+
+/// The Gothic clouds' clear sky (linear): a muted blue-grey, pale along the
+/// horizon (the picture's about 167, 176, 191) and a deeper grey-blue
+/// overhead (about 97, 120, 149 at its top).
+pub const GOTHIC_LAYERS_SKY_HORIZON: [f32; 3] = [0.54, 0.60, 0.73];
+pub const GOTHIC_LAYERS_SKY_ZENITH: [f32; 3] = [0.10, 0.18, 0.34];
+/// How fast each channel of that sky falls off upwards (per the sine of the
+/// elevation; the staging's graded sky pass): red fastest, so it deepens to
+/// the picture's grey-blue overhead (about 117, 139, 165 at 27 degrees up).
+pub const GOTHIC_LAYERS_SKY_FALL: [f32; 3] = [0.55, 0.82, 1.25];
+
+/// The Gothic clouds staging's light ([`Light::Engraving`]): high and behind
+/// the eye, over a cool ambient (its direction, intensity, ambient).
+pub const ENGRAVING_LIGHT: ([f32; 3], f32, [f32; 3]) = ([0.0, 0.951, 0.31], 1.6, [0.30, 0.32, 0.37]);
 
 /// The Gothic ground mist's camera tilt (degrees down): its reference's
 /// horizon (the far pillars' feet in the band) lies 410 px down a 941 px
@@ -536,6 +684,15 @@ pub enum Light {
     /// Soft overcast from high overhead: the tops as light as the ground,
     /// the faces toward the eye well darker (the Voxel fog's).
     Overhead,
+    /// A drawing's flat grey day: light from overhead and a little toward
+    /// the eye over a low ambient, so a block shows three plain tones (top
+    /// pale, the face toward the eye mid, the side dark) and casts next to no
+    /// shadow (the Gothic Hand-Drawn fog's).
+    Pen,
+    /// An engraving's afternoon: the sun high behind the eye, the blocks'
+    /// tops pale and their faces mid-grey, faint shadows (the Gothic cloud
+    /// layers').
+    Engraving,
     /// An early morning's soft, even wash: a bright ambient and a low light
     /// from over the eye's shoulder, so the faces toward it are only a few
     /// tones under the tops and no shadow is hard (the Gothic ground mist's).
@@ -668,7 +825,7 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
         ParamDef::f32("kit.proc_field.fogstage_style", 24.0)
             .range(1.0, 24.0)
             .step(1.0)
-            .describe("The effect's art style: 24 Cinematic Realism, 8 Voxel, 16 Gothic Hand-Drawn (the library's recipe for it: the distance fog's, the ground mist's (column 205), and the volumetric-looking clouds' voxel recipe, column 84, and Gothic recipe, column 204)"),
+            .describe("The effect's art style: 24 Cinematic Realism, 8 Voxel, 16 Gothic Hand-Drawn (the library's recipe for it: the distance fog's, the ground mist's (column 205), the volumetric-looking clouds' voxel recipe, column 84, and Gothic recipe, column 204, and the cloud layers' Gothic decks, column 178)"),
     )?;
     let near = kit.param_f32(
         ParamDef::f32("kit.proc_field.fogstage_haze_near", HAZE_OFF[0])
@@ -759,14 +916,20 @@ pub fn draw(world: &mut World) {
     let sub = staging(sv, style);
     let voxel_sky = std::ptr::eq(sub, &VOXEL_STAGING);
     let gothic_sky = std::ptr::eq(sub, &GOTHIC_STAGING);
+    // The Gothic cloud layers: their own staging, and the scene's style is
+    // Gothic so the library draws them in it (its pass).
+    let gothic_layers = std::ptr::eq(sub, &GOTHIC_LAYERS);
     // Which staging was started: the subject's number, the Voxel and the
-    // Gothic clouds' own past them, and the Gothic ground mist's past those.
+    // Gothic clouds' own past them, the Gothic ground mist's past those, and
+    // the Gothic cloud layers' past those.
     let key = if voxel_sky {
         100.0 + sv
     } else if gothic_sky {
         200.0 + sv
     } else if std::ptr::eq(sub, &GOTHIC_MIST) {
         300.0 + sv
+    } else if gothic_layers {
+        400.0 + sv
     } else {
         sv
     };
@@ -777,8 +940,15 @@ pub fn draw(world: &mut World) {
         set(&mut reg, "kit.proc_field.fogstage_haze_near", ParamValue::F32(sub.haze[0]));
         set(&mut reg, "kit.proc_field.fogstage_haze_far", ParamValue::F32(sub.haze[1]));
         set(&mut reg, "kit.proc_field.fogstage_colour", ParamValue::Color(sub.horizon));
-        // The graded sky's start: the Gothic clouds' own, else the Voxel's.
-        let (sky_h, sky_f) = if gothic_sky { (GOTHIC_STAGING.horizon, GOTHIC_SKY_FALL) } else { (VOXEL_STAGING.horizon, VOXEL_SKY_FALL) };
+        // The graded sky's start: the Gothic clouds' own, the Gothic cloud
+        // layers' own, else the Voxel's.
+        let (sky_h, sky_f) = if gothic_sky {
+            (GOTHIC_STAGING.horizon, GOTHIC_SKY_FALL)
+        } else if gothic_layers {
+            (GOTHIC_LAYERS_SKY_HORIZON, GOTHIC_LAYERS_SKY_FALL)
+        } else {
+            (VOXEL_STAGING.horizon, VOXEL_SKY_FALL)
+        };
         set(&mut reg, "kit.proc_field.fogstage_sky.horizon", ParamValue::Color(sky_h));
         set(&mut reg, "kit.proc_field.fogstage_sky.fall", ParamValue::Vec3(sky_f));
         drop(reg);
@@ -827,11 +997,23 @@ pub fn draw(world: &mut World) {
             // Overcast from high overhead, a little toward the eye: the faces
             // toward it about 0.45 of the tops, as the Voxel fog's picture has them.
             Light::Overhead => ([0.15, 0.98, 0.30], [1.0, 1.0, 1.0], 1.1, [0.62, 0.63, 0.65], 0.25),
+            // Overhead and a third toward the eye, over a low cold ambient:
+            // the Gothic fog picture's three tones (a side about a fifth of
+            // a top, a front about half).
+            Light::Pen => (PEN_LIGHT.0, [1.0, 1.0, 1.0], PEN_LIGHT.1, PEN_LIGHT.2, 0.1),
+            // High behind the eye over a cool ambient (the Gothic clouds').
+            Light::Engraving => (ENGRAVING_LIGHT.0, [1.0, 1.0, 1.0], ENGRAVING_LIGHT.1, ENGRAVING_LIGHT.2, 0.15),
             // An even morning wash: the faces toward the eye a few tones
             // under the tops, the faintest shadows.
             Light::Wash => ([0.0, 0.9, 0.44], [1.0, 1.0, 1.0], 1.0, [0.95, 0.97, 1.0], 0.1),
         };
-        set(&mut reg, "kit.proc_field.fogstage_sky.on", ParamValue::Bool(voxel_sky || gothic_sky));
+        set(&mut reg, "kit.proc_field.fogstage_sky.on", ParamValue::Bool(voxel_sky || gothic_sky || gothic_layers));
+        // The Gothic cloud layers' graded sky keeps its own colours (the
+        // other graded skies are set once, when their staging starts).
+        if gothic_layers {
+            set(&mut reg, "kit.proc_field.fogstage_sky.horizon", ParamValue::Color(GOTHIC_LAYERS_SKY_HORIZON));
+            set(&mut reg, "kit.proc_field.fogstage_sky.fall", ParamValue::Vec3(GOTHIC_LAYERS_SKY_FALL));
+        }
         set(&mut reg, "render.light.direction", ParamValue::Vec3(dir));
         set(&mut reg, "render.light.color", ParamValue::Color(col));
         set(&mut reg, "render.light.intensity", ParamValue::F32(int));
@@ -886,6 +1068,13 @@ pub fn draw(world: &mut World) {
     *world.res_mut::<FogStage>() = g;
     let with_asset = world.res::<ParamRegistry>().f32(g.asset) > 0.5;
     if let Some(mut s) = world.try_res_mut::<ProcScene>() {
+        // The Gothic clouds' style, and back to Realism after them (every
+        // other staging draws in the scene's default style, as before).
+        if gothic_layers && s.style != GOTHIC_STYLE {
+            s.style = GOTHIC_STYLE.to_string();
+        } else if !gothic_layers && s.style == GOTHIC_STYLE {
+            s.style = evani_procedural::REALISM.to_string();
+        }
         let placed = s.placements.len() == 1
             && s.placements[0].feature == sub.asset
             && s.placements[0].position == sub.at
@@ -907,17 +1096,31 @@ pub fn draw(world: &mut World) {
     let mut f = MeshInstance::new(MeshId::PLANE, [0.0, 0.0, -1000.0]);
     f.scale = [4000.0, 1.0, 4000.0];
     f.material = grey;
-    f.color = sub.grey;
+    // The Gothic fog's ground is a shade darker than its blocks, and its
+    // middle and far blocks stand corner-on.
+    let gothic = std::ptr::eq(sub, &GOTHIC_FOG);
+    // The Gothic cloud layers' ground is a shade darker than their blocks.
+    f.color = if gothic {
+        GOTHIC_FOG_GROUND
+    } else if gothic_layers {
+        GOTHIC_CLOUD_GROUND
+    } else {
+        sub.grey
+    };
     if std::ptr::eq(sub, &GOTHIC_MIST) {
         let k = GOTHIC_MIST_GROUND;
         f.color = [sub.grey[0] * k, sub.grey[1] * k, sub.grey[2] * k, sub.grey[3]];
     }
     rw.draw_mesh(f);
-    for b in sub.blocks {
+    for (i, b) in sub.blocks.iter().enumerate() {
         let mut m = MeshInstance::new(MeshId::CUBE, [b.x, b.size[1] * 0.5, b.z]);
         m.scale = b.size;
         m.material = grey;
         m.color = sub.grey;
+        if gothic {
+            let turn = GOTHIC_FOG_TURNS.get(i).copied().unwrap_or(0.0);
+            m.rotation = evani_render::math::quat_axis_angle([0.0, 1.0, 0.0], turn.to_radians());
+        }
         rw.draw_mesh(m);
     }
 }
@@ -1148,12 +1351,46 @@ mod tests {
     /// 6 m pillars stepping back from 50 m to 210 m, all in view; every other
     /// subject and style keeps its staging.
     #[test]
+    fn the_gothic_cloud_layers_have_their_own_staging() {
+        // Subject 3 in style 16; every other pair keeps its staging.
+        let g = staging(3.0, 16.0);
+        assert!(std::ptr::eq(g, &GOTHIC_LAYERS) && std::ptr::eq(staged(3.0, 16.0), &GOTHIC_LAYERS));
+        assert_eq!(staging(3.0, 24.0), subject(3.0));
+        assert!(std::ptr::eq(staged(0.0, 16.0), &GOTHIC_FOG), "the Gothic fog has its own (column 180)");
+        assert!(std::ptr::eq(staging(4.0, 8.0), &VOXEL_STAGING));
+        assert_eq!((g.asset, g.size, g.light), ("sky-cloud-layers", [1672, 941], Light::Engraving));
+        // A deck based ~1 km up (the asset's 8 m height at 125 times), over
+        // the eye's foot so its clearing is overhead.
+        assert!((8.0 * g.scale - 1000.0).abs() < 1.0 && g.at == [0.0; 3]);
+        // 75 degrees across at the picture's size, the horizon on its row 749
+        // of 941 (tilted up 14.3 degrees).
+        let aspect = 1672.0 / 941.0;
+        let fov_h = 2.0 * ((g.fov_y * 0.5).to_radians().tan() * aspect).atan().to_degrees();
+        assert!((fov_h - 75.0).abs() < 0.2, "{fov_h}");
+        let row = 470.5 + (-g.pitch_deg).to_radians().tan() * 470.5 / (g.fov_y * 0.5).to_radians().tan();
+        assert!((row - 749.0).abs() < 2.0, "{row}");
+        assert_eq!(pose_for(g, 0.0).eye[1], EYE);
+        // Near cubes ~16 m, the middle pair ~71 m, far pillars 445 m to 2 km,
+        // all in front, inside the view and below the clouds.
+        let d = |r: Row| g.blocks.iter().filter(|x| x.row == r).map(|x| -x.z).collect::<Vec<_>>();
+        assert!(d(Row::Near).len() == 2 && d(Row::Near).iter().all(|z| (15.0..18.0).contains(z)));
+        assert!(d(Row::Middle).len() == 2 && d(Row::Middle).iter().all(|z| (65.0..80.0).contains(z)));
+        assert!(d(Row::Far).iter().all(|z| (400.0..2100.0).contains(z)) && d(Row::Far).len() >= 14);
+        let half = (fov_h * 0.5).to_radians().tan();
+        for x in g.blocks {
+            assert!(x.z < 0.0 && x.x.abs() + x.size[0] < -x.z * half && x.size[1] < 40.0, "{x:?}");
+        }
+        // The ground a shade darker than the blocks.
+        const { assert!(GOTHIC_CLOUD_GROUND[1] < GOTHIC_CLOUD_GREY[1] && GOTHIC_LAYERS_SKY_HORIZON[0] > GOTHIC_LAYERS_SKY_ZENITH[0]) };
+    }
+
+    #[test]
     fn the_gothic_mist_has_its_own_staging() {
         let g = staging(1.0, 16.0);
         assert!(std::ptr::eq(g, &GOTHIC_MIST));
         assert_eq!((g.asset, g.size, g.fov_y), ("sky-ground-mist", [1672, 941], FOV_Y));
         assert_eq!(*staging(1.0, 24.0), SUBJECTS[1], "the ground mist keeps its staging in every other style");
-        assert_eq!(*staging(0.0, 16.0), SUBJECTS[0], "the fog keeps its own");
+        assert!(std::ptr::eq(staging(0.0, 16.0), &GOTHIC_FOG), "the fog keeps its own (its Gothic staging, column 180)");
         let rows = |r: Row| g.blocks.iter().filter(|b| b.row == r).count();
         assert_eq!((rows(Row::Near), rows(Row::Middle)), (2, 2));
         assert!(rows(Row::Far) >= 6);
@@ -1192,6 +1429,48 @@ mod tests {
             assert!(x.z < 0.0 && x.x.abs() + x.size[0] * 0.5 < -x.z * half, "{x:?} is outside the view");
         }
         assert_eq!(pose_for(v, 0.0).eye[1], EYE);
+    }
+
+    /// The Gothic fog has its own staging (its own picture's layout): the fog
+    /// asset at the eye, level, 60 degrees across at 1672 x 941, near cubes
+    /// ~7 m out and square to the eye, the middle pair ~20 m and six 6 m
+    /// pillars stepping back from 46 m to 800 m, corner-on, all in view and
+    /// none hiding another; every other subject and style keeps its staging.
+    #[test]
+    fn the_gothic_fog_has_its_own_staging() {
+        let g = staged(0.0, 16.0);
+        assert!(std::ptr::eq(g, &GOTHIC_FOG) && std::ptr::eq(staging(0.0, 16.0), &GOTHIC_FOG));
+        assert_eq!((g.asset, g.at, g.scale, g.haze), (ASSET, [0.0; 3], 1.0, HAZE_OFF));
+        assert_eq!((g.size, g.fov_y, g.light, g.pitch_deg), ([1672, 941], FOV_Y, Light::Pen, 0.0));
+        assert_eq!(staged(0.0, 24.0), subject(0.0));
+        assert_eq!(staged(0.0, 8.0), &VOXEL_FOG);
+        assert_eq!(staged(4.0, 16.0), subject(4.0));
+        assert_eq!(g.blocks.len(), GOTHIC_FOG_TURNS.len());
+        let d = |r: Row| g.blocks.iter().filter(|x| x.row == r).map(|x| -x.z).collect::<Vec<_>>();
+        assert!(d(Row::Near).len() == 2 && d(Row::Near).iter().all(|z| (7.0..9.0).contains(z)));
+        assert!(d(Row::Middle).len() == 2 && d(Row::Middle).iter().all(|z| (19.0..23.0).contains(z)));
+        let far = d(Row::Far);
+        assert!(far.len() == 6 && far.windows(2).all(|w| w[1] > w[0]) && far[0] > 40.0 && far[5] > 300.0, "{far:?}");
+        assert!(g.blocks.iter().filter(|x| x.row == Row::Far).all(|x| x.size[1] == 6.0));
+        // The near pair square to the eye, lower than it; the rest corner-on.
+        for (x, turn) in g.blocks.iter().zip(GOTHIC_FOG_TURNS) {
+            assert_eq!(turn == 0.0, x.row == Row::Near, "{x:?}");
+            assert!(turn.abs() <= 45.0 && (x.row != Row::Near || x.size[1] < EYE));
+        }
+        // In view (a turned box reaches half its diagonal), and no block
+        // behind another: their bearings at least 2 degrees apart past the
+        // near pair.
+        let half = (g.fov_y * 0.5).to_radians().tan() * 1672.0 / 941.0;
+        for x in g.blocks {
+            assert!(x.z < 0.0 && x.x.abs() + x.size[0] * 0.71 < -x.z * half, "{x:?} is outside the view");
+        }
+        let mut bearings: Vec<f32> = g.blocks.iter().filter(|x| x.row != Row::Near).map(|x| (x.x / -x.z).atan().to_degrees()).collect();
+        bearings.sort_by(f32::total_cmp);
+        assert!(bearings.windows(2).all(|w| w[1] - w[0] >= 2.0), "{bearings:?}");
+        assert_eq!(pose_for(g, 0.0).eye[1], EYE);
+        // A cold grey, the ground a shade darker than the blocks.
+        const { assert!(GOTHIC_FOG_GREY[2] > GOTHIC_FOG_GREY[0] && GOTHIC_FOG_GROUND[1] < GOTHIC_FOG_GREY[1]) };
+        const { assert!(PEN_LIGHT.0[0] == 0.0 && PEN_LIGHT.0[1] > PEN_LIGHT.0[2] && PEN_LIGHT.0[2] > 0.0, "overhead, a little toward the eye, neither side favoured") };
     }
 
     /// Smoke and steam leave the top of the source pillar; the dust cloud

@@ -14,7 +14,7 @@
 //! | 12-13 | feature `sky-horizon` only: the cloud volume (`CloudVolume::record`, `look_record`) |
 //! | 14-26 | feature `sky-discs` only: the sun and moon discs, the low sun's warmth and the light on the moon (`SkyDiscs::records`) |
 //! | 29-31 | feature `sky-discs` only: the voxel view and the moon's flatness, the sun's rim, the hand-drawn strokes (`SkyDiscs::more_records`) |
-//! | 14-15 (27-28 with `sky-discs`) | feature `sky-horizon` only: the clear sky's glow (`[deepening away from the sun, broad lobe share, broad lobe g, 0]`) and its low band (`[tint rgb, height]`; `SkyGlow::record`, `low_record`) |
+//! | 14-15 (27-28 with `sky-discs`) | feature `sky-horizon` only: the clear sky's glow (`[deepening away from the sun, broad lobe share, broad lobe g, the deepening's floor]`) and its low band (`[tint rgb, height]`; `SkyGlow::record`, `low_record`) |
 //! | tune | 2 per surface id from the tune base: `[colour multiplier rgb, wear]`, `[grime, streaks, 0, 0]` |
 //! | regions | 2 each: `[x0, z0, x1, z1]`, `[wall, floor, variant, 0]` (the last is a catch-all) |
 //! | boxes | 9 each: `[centre, flags]`, `[quat]`, `[half, seed]`, 6 faces `[ao index or -1, nu, nv, surface + 256 * edges]` |

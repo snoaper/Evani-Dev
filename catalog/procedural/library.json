@@ -3,7 +3,7 @@
  "version": 1,
  "about": "Every procedural asset the library plans, by category, with the source each one is modelled on (reading material for maths and structure only: no code is copied). Imported from the owner's list (\"Each asset has a clickable source reference next to it\", 2026-11-03) by tools/procedural/import_docx.py; tools/procedural/gen_library.py writes crates/evani-procedural-lib's Cargo features and placeholder table from this file. status: todo (not built), placeholder (a simple stand-in made from its name), basic (the simplest real procedural version, batch A's \"1 out of 10\" pass: one idea, basic maths, noise and scatter over the shared base), done (a fuller generator or a wrapped engine module). path: cpu (a mesh made on the CPU) or gpu (an engine module that draws itself). styles: the art styles (WK01..WK24, the material library's style bar) an asset builds natively; every other style falls back to Cinematic Realism (WK24), the style every asset is built for first. A game lists categories or assets in evani.toml: [modules] procedural = [\"terrain\", \"geometry-cube\"]. docs/PROCEDURAL.md.",
  "licence_note": "licence is what the source document states; licence_known is a well-known licence the document does not state (three.js is MIT). Only MIT sources are named as inspiration for a built asset (inspired_by).",
- "count": 378,
+ "count": 379,
  "categories": [
   {
    "id": "geometry",
@@ -491,7 +491,8 @@
      "path": "cpu",
      "styles": {
       "native": [
-       "WK24"
+       "WK24",
+       "WK16"
       ],
       "fallback": "WK24"
      },
@@ -530,12 +531,13 @@
      "path": "cpu",
      "styles": {
       "native": [
+       "WK16",
        "WK24"
       ],
       "fallback": "WK24"
      },
      "notes": "Reference asset: a seeded fBm height grid with size, height, feature size, roughness and detail.",
-     "inspired_by": "THREE.Terrain (MIT): height-grid plus fractal noise (fBm) layering; written fresh in Rust",
+     "inspired_by": "THREE.Terrain (MIT): height-grid plus fractal noise (fBm) layering; Inigo Quilez's fBm article (gain and smoothness) and nolmoonen/terrain3 for the Gothic variant's land drawn bare for its blocks (column 202); written fresh in Rust",
      "cargo": [
       "realism"
      ],
@@ -1064,7 +1066,8 @@
      "path": "cpu",
      "styles": {
       "native": [
-       "WK24"
+       "WK24",
+       "WK16"
       ],
       "fallback": "WK24"
      },
@@ -1144,6 +1147,7 @@
      "path": "cpu",
      "styles": {
       "native": [
+       "WK16",
        "WK24"
       ],
       "fallback": "WK24"
@@ -1469,11 +1473,12 @@
      "path": "cpu",
      "styles": {
       "native": [
+       "WK16",
        "WK24"
       ],
       "fallback": "WK24"
      },
-     "inspired_by": "three.js TubeGeometry (MIT) idea: arching frond stems with paired leaflets along them, radiating; written fresh"
+     "inspired_by": "Realism: three.js TubeGeometry (MIT) idea, written fresh. Gothic: original geometry with arching rachises, attached pinnae and a shared crown."
     },
     {
      "id": "bushes",
@@ -1513,7 +1518,8 @@
      "path": "cpu",
      "styles": {
       "native": [
-       "WK24"
+       "WK24",
+       "WK16"
       ],
       "fallback": "WK24"
      },
@@ -1686,7 +1692,8 @@
      "path": "cpu",
      "styles": {
       "native": [
-       "WK24"
+       "WK24",
+       "WK16"
       ],
       "fallback": "WK24"
      },
@@ -1951,7 +1958,8 @@
      "path": "cpu",
      "styles": {
       "native": [
-       "WK24"
+       "WK24",
+       "WK16"
       ],
       "fallback": "WK24"
      },
@@ -1973,11 +1981,12 @@
      "path": "cpu",
      "styles": {
       "native": [
-       "WK24"
+       "WK24",
+       "WK16"
       ],
       "fallback": "WK24"
      },
-     "inspired_by": "three.js TubeGeometry (MIT) idea: a slender pale leaning trunk with steep thin branches and small crowns; written fresh"
+     "inspired_by": "The original tree was inspired by Three.js TubeGeometry (MIT). The Gothic grove uses original branching and papery bark informed by TreeGenerator, TreeForge and Kew's silver birch profile."
     },
     {
      "id": "palm-trees",
@@ -2217,11 +2226,12 @@
      "path": "cpu",
      "styles": {
       "native": [
+       "WK16",
        "WK24"
       ],
       "fallback": "WK24"
      },
-     "inspired_by": "three.js TubeGeometry (MIT) and threejs-trees' idea of stems branching into leafy tips, GPU Gems 3 chapter 16's double-sided, darker-inside foliage: a row of shrubs grown into one hedge; written fresh (Evani.commons column 148)"
+     "inspired_by": "three.js TubeGeometry (MIT), threejs-trees and GPU Gems 3 chapter 16 for the photoreal hedge (column 148); ProcTree.js, Runions et al. and Hedgelink for the Gothic variant's tapered branches and layered growth (column 224); written fresh"
     },
     {
      "id": "dense-forest-clusters",
@@ -2245,7 +2255,7 @@
       ],
       "fallback": "WK24"
      },
-     "inspired_by": "threejs-scatter's idea (instances scattered over a ground); written fresh (Evani.commons column 99: a round needle-litter floor in the foliage recipe's litter, its trees the Pine trees block scattered over it by the composition)"
+     "inspired_by": "three.js (MIT) webgl_instancing_scatter's idea (copies scattered over a mesh's surface with MeshSurfaceSampler, each triangle weighed by its area); ideas only, written fresh (Evani.commons column 99: a round needle-litter floor in the foliage recipe's litter, its trees the Pine trees block scattered over it by the composition)"
     },
     {
      "id": "cypress-trees",
@@ -2267,7 +2277,7 @@
       ],
       "fallback": "WK24"
      },
-     "inspired_by": "three.js IcosahedronGeometry (MIT) idea: seeded lumpy balls stacked up a short trunk into a narrow spire; written fresh",
+     "inspired_by": "three.js IcosahedronGeometry (MIT) idea: seeded lumpy balls stacked up a short trunk into a narrow spire; a Gothic cypress drawn in ink and wash (a flame crown of serrated, upward-curling clumps on a golden-angle spiral round a dark spindle, a fluted trunk with root buttresses, a mound with stones and grass; the plain cypress is its `photoreal` 1); written fresh",
      "notes": "A tall, narrow, dark-green cypress: a short trunk under a dense column of foliage, widest about a third of the way up and closing to a point (the Concrete roads Gothic picture). The smallest starting version for Evani.commons: its own column designs it.",
      "from_scenes": [
       "roads-concrete-roads"
@@ -2555,6 +2565,7 @@
      "path": "cpu",
      "styles": {
       "native": [
+       "WK16",
        "WK24"
       ],
       "fallback": "WK24"
@@ -3242,7 +3253,7 @@
       ],
       "fallback": "WK24"
      },
-     "inspired_by": "three.js ExtrudeGeometry/TubeGeometry (MIT) idea: rounded cobbles laid in offset rows in the path's frame over a mortar bed; written fresh"
+     "inspired_by": "three.js ExtrudeGeometry/TubeGeometry (MIT) idea: rounded cobbles laid in offset rows in the path's frame over a mortar bed; a Gothic cobbled road drawn in ink and wash (worn setts in courses of their own depth with broken joints, rounded corners, a worn arris and real joints, washes, facets, brush strokes and cracks as thin geometry that thin out with distance, a camber, in the cobblestones block's paint, the packed dirt block's grit in the joints; the plain road is its `photoreal` 1); written fresh"
     },
     {
      "id": "brick-roads",
@@ -3400,7 +3411,7 @@
       ],
       "fallback": "WK24"
      },
-     "inspired_by": "three.js ExtrudeGeometry/TubeGeometry (MIT) idea: a chamfered kerb profile swept in one-metre stones between road and pavement; written fresh"
+     "inspired_by": "three.js ExtrudeGeometry/TubeGeometry (MIT) idea: a chamfered kerb profile swept in one-metre stones between road and pavement; a Gothic kerb set drawn in ink and wash (a paved road bend between a tall kerb of blind-traceried bays, arches over cusped sub-arches and a foiled roundel, and a low kerb of big blocks, laid unit by unit along a straight and an arc, posts with glowing lancets, and the kit's loose straights, radius kerbs and angle piece; the plain kerb is its `photoreal` 1); written fresh"
     },
     {
      "id": "pavements",
@@ -3423,7 +3434,7 @@
       ],
       "fallback": "WK24"
      },
-     "inspired_by": "three.js ExtrudeGeometry/TubeGeometry (MIT) idea: square paving slabs laid in rows along the path with a kerb edge; written fresh"
+     "inspired_by": "three.js ExtrudeGeometry/TubeGeometry (MIT) idea: square paving slabs laid in rows along the path with a kerb edge; a Gothic pavement drawn in ink and wash (square flags on one straight grid with rounded corners, bevelled rims and real joints, wash blots, flaked patches, cracks and pen strokes as thin geometry that thin out with distance, in the flagstone paving block's paint, the road kerbs block's low kerb laid along one side; the plain pavement is its `photoreal` 1); written fresh"
     },
     {
      "id": "road-intersections",
@@ -3490,7 +3501,7 @@
       ],
       "fallback": "WK24"
      },
-     "inspired_by": "three.js ExtrudeGeometry/TubeGeometry (MIT) idea: a stone arch swept from bank to bank under a deck with parapets, abutments and spandrel columns; written fresh"
+     "inspired_by": "three.js ExtrudeGeometry/TubeGeometry (MIT) idea: a stone arch swept from bank to bank under a deck with parapets, abutments and spandrel columns; a Gothic road bridge drawn in ink and wash (slightly pointed arches of wedge voussoirs round glowing keystones, coursed spandrels, pinnacled pier buttresses and end towers with glowing lancets, a frieze of cusped arches, a pierced parapet, a cobbled cambered deck, stepped plinths and hanging ivy; the plain arch bridge is its `photoreal` 1); written fresh"
     },
     {
      "id": "tunnels",
@@ -4212,7 +4223,7 @@
       ],
       "fallback": "WK24"
      },
-     "inspired_by": "three.js BoxGeometry/ExtrudeGeometry (MIT) idea: pointed pickets extruded from their outline on two rails between posts; written fresh"
+     "inspired_by": "three.js BoxGeometry/ExtrudeGeometry (MIT) idea: pointed pickets extruded from their outline on two rails between posts; Gothic iron railings drawn in ink and wash (bays of bar tracery under spears between heavy standards, on a low stone wall between two stone piers with blind tracery, glowing quatrefoils and spires; the plain picket fence is its `photoreal` 1); written fresh"
     },
     {
      "id": "gates",
@@ -4283,7 +4294,7 @@
       ],
       "fallback": "WK24"
      },
-     "inspired_by": "three.js ExtrudeGeometry and BoxGeometry (MIT) ideas: coursed pier blocks and wedge voussoirs extruded on a half circle, the fallen ones lying at the foot; written fresh",
+     "inspired_by": "three.js ExtrudeGeometry and BoxGeometry (MIT) ideas: coursed pier blocks and wedge voussoirs extruded on a half circle, the fallen ones lying at the foot; a ruined Gothic arch drawn in ink and wash (coursed piers of chamfered ashlar on stepped plinths, paired shafts, capital bands with blind cusped arcades, imposts, a drop-pointed arch of two orders with a roll and a hood mould, its right half broken to a tilted stub, a ragged spandrel wall, fallen voussoirs and rubble, hanging ivy; the plain round arch is its `photoreal` 1); written fresh",
      "notes": "A free-standing ruined stone arch: two coursed piers, one crumbled lower, and a round arch of wedge stones with its far part fallen to the ground (the Concrete roads Gothic picture). The smallest starting version for Evani.commons.",
      "from_scenes": [
       "roads-concrete-roads"
@@ -4309,7 +4320,7 @@
       ],
       "fallback": "WK24"
      },
-     "inspired_by": "three.js BoxGeometry and ConeGeometry (MIT) ideas: a stepped plinth, a shaft, a house with a dark niche and a four-sided spire; written fresh",
+     "inspired_by": "three.js BoxGeometry and ConeGeometry (MIT) ideas: a stepped plinth, a shaft, a house with a dark niche and a four-sided spire; a Gothic column shrine drawn in ink and wash (two steps and a plinth block of rough ashlar, a pedestal with blind cusped lancets, a corbelled ledge, a little house with an open candlelit niche under a cusped arch on slim shafts, a traceried gable with knops and a small pinnacle, a coursed stone spire with corner pinnacles, lichen and a fleur-de-lis finial; the plain shrine is its `photoreal` 1); written fresh",
      "notes": "A small carved stone shrine beside a road: a stepped plinth, a square shaft, a little house with a deep niche on its front and a pointed spire (the Concrete roads Gothic picture). The smallest starting version for Evani.commons.",
      "from_scenes": [
       "roads-concrete-roads"
@@ -9198,7 +9209,8 @@
      "path": "cpu",
      "styles": {
       "native": [
-       "WK24"
+       "WK24",
+       "WK16"
       ],
       "fallback": "WK24"
      },
@@ -9314,6 +9326,44 @@
       "fallback": "WK24"
      },
      "inspired_by": "three.js PlaneGeometry (MIT) idea, in place of DecalGeometry: sole-shaped dips pressed into a ground grid along a walking line; written fresh"
+    }
+   ]
+  },
+  {
+   "id": "voxel",
+   "number": 25,
+   "name": "Voxel blocks",
+   "feature": "voxel",
+   "ref_class": "object",
+   "notes": [
+    "Block kinds for voxel worlds in the Voxel style (WK08): each one file of plain data (src/voxel_block_<name>.rs, a const evani_voxel::Block) drawn as its painted shell on the 16-texel grid; docs/VOXEL_STYLE.md \"Voxel blocks as Evani.commons items\"."
+   ],
+   "assets": [
+    {
+     "id": "block-stone",
+     "name": "Stone (voxel block)",
+     "feature": "voxel-block-stone",
+     "param_prefix": "procedural.voxel.block_stone",
+     "source": {
+      "label": "Satoshi's Deep block catalogue (block kind 2, Stone)",
+      "url": "https://evani.app/styles#WK08",
+      "type": "Direct"
+     },
+     "licence": "MIT",
+     "licence_known": "MIT",
+     "status": "done",
+     "path": "cpu",
+     "styles": {
+      "native": [
+       "WK08"
+      ],
+      "fallback": "WK08"
+     },
+     "notes": "A 1 m Stone block (mauve grey, never neutral grey; the host rock of the ores), the Mottle look on every face, from Satoshi's Deep (MIT). Default seed 2 (the game's kind id) gives the game's texels exactly; params: blocks across and high, seed.",
+     "inspired_by": "Satoshi's Deep (MIT, the same owner): its block record and surface code, ported in crates/evani-voxel",
+     "cargo": [
+      "voxel-blocks"
+     ]
     }
    ]
   }

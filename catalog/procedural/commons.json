@@ -99,6 +99,19 @@
       "server_score": 4.0,
       "version_id": "421774c7a59e"
     },
+    "trees-hedgerows@photoreal": {
+      "adopted_at": "2026-12-08T07:09:03Z",
+      "area": "community",
+      "author": "Chris Pearson",
+      "content_hash": "sha256:8ef3cfc58a7021a9838bc3911633aa4bca4f0d12b19efd370933bb92fa248095",
+      "engine_commit": "50b195c5f89d28264b54a9ea079291aa9c3b83e5",
+      "files": [],
+      "reviewer_model": "opus@5.5",
+      "round": 5,
+      "score": 3.5,
+      "server_score": null,
+      "version_id": "8ef3cfc58a70"
+    },
     "water-ocean-waves@photoreal": {
       "adopted_at": "2026-11-27T21:08:23Z",
       "area": "community",
@@ -174,6 +187,44 @@
       "source": "fold",
       "version": "47858fcfe930"
     },
+    "architecture-fences@gothic": {
+      "at": "2026-12-04T08:33:56Z",
+      "content_hash": "sha256:90334e9fbfb55623f1d1b33001def5ccbf743a67637134f7181deaee3fd232ab",
+      "round": "r_01M8V7P423V6VAP2NW1KQNWC00",
+      "round_commit": "53b00e146408506e4b0ae8b70940eb1bc16bc0a0",
+      "score": {
+        "cats": {
+          "colour": 13,
+          "lighting": 12,
+          "material": 9,
+          "silhouette": 14,
+          "structure": 13
+        },
+        "stars": 3,
+        "total": 61.5
+      },
+      "source": "fold",
+      "version": "90334e9fbfb5"
+    },
+    "architecture-ruined-arches@gothic": {
+      "at": "2026-12-04T08:02:15Z",
+      "content_hash": "sha256:a7113d422bd92b027573ce521f4748fa04405633d7b5d5eae5b09475cb12bb21",
+      "round": "r_01M8YPHCNXXQW3YMVDPPXD45Y1",
+      "round_commit": "5fd556cfc0463f48f51de7e9317673808cfca60c",
+      "score": {
+        "cats": {
+          "colour": 14,
+          "lighting": 13,
+          "material": 10,
+          "silhouette": 13,
+          "structure": 13
+        },
+        "stars": 3,
+        "total": 62.8
+      },
+      "source": "fold",
+      "version": "a7113d422bd9"
+    },
     "architecture-walls@gothic": {
       "at": "2026-12-02T18:58:42Z",
       "content_hash": "sha256:18ce562fc808040b03f158dde39c53bd35a2d631a8f9ee42ef9fa31f76aa344d",
@@ -193,24 +244,43 @@
       "source": "fold",
       "version": "18ce562fc808"
     },
-    "buildings-apartment-buildings@gothic": {
-      "at": "2026-12-02T00:01:20Z",
-      "content_hash": "sha256:bb925a249239cb94c7cafd12756e8d67f77d56acfbdf2a0850dc9430570ff53a",
-      "round": "r_01M8S8VVYVVYQJYCME7Z4YWK30",
-      "round_commit": "72eaf14e62e89b5e1ca7eb202b0932fa665be8cb",
+    "architecture-wayside-shrines@gothic": {
+      "at": "2026-12-04T08:43:09Z",
+      "content_hash": "sha256:7ffad9f22aa20e0429af3a704c64592cae9bea8df04c5e7ccb9e709e00fab435",
+      "round": "r_01M8YPB19Q5G52VS2PYSZNFZ6V",
+      "round_commit": "16c1ba72f821f9615551f41c9fca440a97ead37c",
       "score": {
         "cats": {
           "colour": 14,
-          "lighting": 9,
+          "lighting": 11,
           "material": 10,
-          "silhouette": 12,
-          "structure": 13
+          "silhouette": 16,
+          "structure": 15
         },
-        "stars": 3,
-        "total": 58.5
+        "stars": 3.5,
+        "total": 67.5
       },
       "source": "fold",
-      "version": "bb925a249239"
+      "version": "7ffad9f22aa2"
+    },
+    "buildings-apartment-buildings@gothic": {
+      "at": "2026-12-07T21:54:47Z",
+      "content_hash": "sha256:50cc0bf10e720f86bf8c0dc946c85c3c3e19f493eb1725f65bc5b4a8c746de90",
+      "round": "r_01M8T0ZCD892DGG3MWW99K3YT9",
+      "round_commit": "b87b406927c307956cd9eeaa5b8a260a8145f524",
+      "score": {
+        "cats": {
+          "colour": 13,
+          "lighting": 13,
+          "material": 12,
+          "silhouette": 15,
+          "structure": 14
+        },
+        "stars": 3.5,
+        "total": 67.8
+      },
+      "source": "fold",
+      "version": "50cc0bf10e72"
     },
     "buildings-apartment-buildings@photoreal": {
       "at": "2026-11-25T22:24:57Z",
@@ -345,6 +415,82 @@
       "source": "fold",
       "version": "508d2c0beb1a"
     },
+    "city-overhead-line-wires@gothic": {
+      "at": "2026-12-04T08:24:16Z",
+      "content_hash": "sha256:5baa1c1a4a368767fe43266a7acd0bee649866d5b6c8133749198e4ac36c2966",
+      "round": "r_01M8YMJM1PQ0W3P66APAENT207",
+      "round_commit": "aa7e19cadd25c630176c5b26adc36ff97a0ce707",
+      "score": {
+        "cats": {
+          "colour": 15,
+          "lighting": 14,
+          "material": 11,
+          "silhouette": 16,
+          "structure": 14
+        },
+        "stars": 3.5,
+        "total": 70.3
+      },
+      "source": "fold",
+      "version": "5baa1c1a4a36"
+    },
+    "city-streetlights@gothic": {
+      "at": "2026-12-04T12:54:50Z",
+      "content_hash": "sha256:923460e9ee8b8307f805e32299b0a53c354f666f9cf8fab93bcf69ee1d0f3061",
+      "round": "r_01M8S8M2BEYCFCHC7CCDNYKWWY",
+      "round_commit": "ffd90f97e68218efb75366a04ee16f26b0565427",
+      "score": {
+        "cats": {
+          "colour": 14,
+          "lighting": 12,
+          "material": 10,
+          "silhouette": 16,
+          "structure": 13
+        },
+        "stars": 3.5,
+        "total": 65.8
+      },
+      "source": "fold",
+      "version": "923460e9ee8b"
+    },
+    "city-tree-grates@gothic": {
+      "at": "2026-12-04T08:36:25Z",
+      "content_hash": "sha256:88b4c465ec5f78a5abb93f500f9e7766d4362deda217c89d5b80065f4020790b",
+      "round": "r_01M8YE86PANKPVPY2SKQVD1N39",
+      "round_commit": "5240c27dd06f436fd0636040813047d4f6df107d",
+      "score": {
+        "cats": {
+          "colour": 16,
+          "lighting": 15,
+          "material": 11,
+          "silhouette": 15,
+          "structure": 13
+        },
+        "stars": 3.5,
+        "total": 69.3
+      },
+      "source": "fold",
+      "version": "88b4c465ec5f"
+    },
+    "effects-water-splashes@gothic": {
+      "at": "2026-12-04T13:31:09Z",
+      "content_hash": "sha256:0a350e6b47d9a8c22232262da039f025a50efae23295f55e9666d5fd0c19036e",
+      "round": "r_01M8XBZ4RAT9K4Z4SKS23WYB9N",
+      "round_commit": "f7486927509d2e2b182682a16fe6a8dbced0aa7f",
+      "score": {
+        "cats": {
+          "colour": 12,
+          "lighting": 11,
+          "material": 7,
+          "silhouette": 13,
+          "structure": 10
+        },
+        "stars": 2.5,
+        "total": 53
+      },
+      "source": "fold",
+      "version": "0a350e6b47d9"
+    },
     "material-buildings-plaster-concrete-asphalt-cracked@gothic": {
       "at": "2026-12-01T23:54:38Z",
       "content_hash": "sha256:a5185962f956db4820b6160b9503da416a80fbe7b93dbc2101d48a12deadbdcb",
@@ -383,6 +529,25 @@
       "source": "fold",
       "version": "888090b63b3b"
     },
+    "material-buildings-stonework-cobblestones@gothic": {
+      "at": "2026-12-04T07:53:07Z",
+      "content_hash": "sha256:a58ee20d2ddbdaf5c612c61749d67c7cfa9b8e087b1eeae813db526ee773f1bd",
+      "round": "r_01M8WDCD9WB59E4P1MF9E9C64Z",
+      "round_commit": "d44843abbad69ef6497bc7b8e07cab45b9eb18bf",
+      "score": {
+        "cats": {
+          "colour": 13,
+          "lighting": 12,
+          "material": 8,
+          "silhouette": 12,
+          "structure": 11
+        },
+        "stars": 3,
+        "total": 55.5
+      },
+      "source": "fold",
+      "version": "a58ee20d2ddb"
+    },
     "material-buildings-stonework-flagstone-paving@gothic": {
       "at": "2026-12-03T04:25:36Z",
       "content_hash": "sha256:b0e46796bb647a74a73089cf4f3a69709a6f5545be48a248ecefc8942b9704b4",
@@ -401,6 +566,112 @@
       },
       "source": "fold",
       "version": "b0e46796bb64"
+    },
+    "material-elements-water-puddle@gothic": {
+      "at": "2026-12-04T10:46:16Z",
+      "content_hash": "sha256:b2928bcd347cea58468d6dcb97b3027cc08cc447a720c485f21d14f88fb54d44",
+      "round": "r_01M8V7PTHMRCS9TCH11XT7BJN6",
+      "round_commit": "b7ec0ae9e1b9dd93a46878cc4ecf2c29b0d42db3",
+      "score": {
+        "cats": {
+          "colour": 16,
+          "lighting": 15,
+          "material": 13,
+          "silhouette": 18,
+          "structure": 15
+        },
+        "stars": 4,
+        "total": 77.5
+      },
+      "source": "fold",
+      "version": "b2928bcd347c"
+    },
+    "material-elements-water-water-clear-pool@gothic": {
+      "at": "2026-12-04T14:47:17Z",
+      "content_hash": "sha256:f703ab9ceb71db06f1fdf597387b7b79d3fd8bb83a8a8bbe5b135a420aac26a8",
+      "round": "r_01M8XBVK7D2QRY8EVW0SYCBDM3",
+      "round_commit": "455cb6c7993133ef8749b84e82dc367bb3c73599",
+      "score": {
+        "cats": {
+          "colour": 15,
+          "lighting": 13,
+          "material": 11,
+          "silhouette": 14,
+          "structure": 12
+        },
+        "stars": 3,
+        "total": 64.5
+      },
+      "source": "fold",
+      "version": "f703ab9ceb71"
+    },
+    "material-elements-water-waterfall-sheet@gothic": {
+      "at": "2026-12-04T14:08:42Z",
+      "content_hash": "sha256:6c5c97971569a5b73389f45f620cb70d3e2affa37ff6f37413fa5cdadb8358b5",
+      "round": "r_01M8XDD3DJ03EVG10YB1B8XZN0",
+      "round_commit": "1ebf05b755a9d8c55b6ab9d0b72d6baf926f70e1",
+      "score": {
+        "cats": {
+          "colour": 15,
+          "lighting": 11,
+          "material": 10,
+          "silhouette": 15,
+          "structure": 11
+        },
+        "stars": 3,
+        "total": 62
+      },
+      "source": "fold",
+      "version": "6c5c97971569"
+    },
+    "material-land-grass-ground-leaf-litter-autumn@gothic": {
+      "at": "2026-12-04T02:44:37Z",
+      "content_hash": "sha256:3510e1d8e600bf5c1ac017935ece83c6e62f49b286bc36154687243447200c2a",
+      "repacked": {
+        "at": "2026-12-07T20:42:59Z",
+        "from": {
+          "content_hash": "sha256:2ffb47ce3ea5b76ad3917482c2331c9e0d661e4d22850dc4973700567db55986",
+          "version": "2ffb47ce3ea5"
+        },
+        "last": {
+          "content_hash": "sha256:2ffb47ce3ea5b76ad3917482c2331c9e0d661e4d22850dc4973700567db55986",
+          "version": "2ffb47ce3ea5"
+        }
+      },
+      "round": "r_01M8V7MV2FJYCBKB8RTYNCTA0Z",
+      "round_commit": "3e57c42d66dbd96d7a6018c1e2104dad83f763a8",
+      "score": {
+        "cats": {
+          "colour": 11,
+          "lighting": 12,
+          "material": 8,
+          "silhouette": 12,
+          "structure": 11
+        },
+        "stars": 2.5,
+        "total": 54
+      },
+      "source": "fold",
+      "version": "3510e1d8e600"
+    },
+    "material-land-rock-limestone@gothic": {
+      "at": "2026-12-04T12:50:40Z",
+      "content_hash": "sha256:5f77d5bf9bb9e4c741739005d3203f3a0c76897b2995c5c0c460fd36b4fccf29",
+      "round": "r_01M8XEEHYEZFNXB9DD3N2K41VB",
+      "round_commit": "2c110e008c316da72f8feb59712359e28f19ce3b",
+      "score": {
+        "cats": {
+          "colour": 13,
+          "lighting": 11,
+          "material": 9,
+          "silhouette": 14,
+          "structure": 10
+        },
+        "stars": 3,
+        "total": 57
+      },
+      "source": "fold",
+      "version": "5f77d5bf9bb9"
     },
     "material-land-sand-sand-beach@photoreal": {
       "at": "2026-12-01T03:15:08Z",
@@ -421,6 +692,25 @@
       "source": "fold",
       "version": "ff7a1073cb38"
     },
+    "material-land-snow-ice-ground-snow-fresh-powder@gothic": {
+      "at": "2026-12-04T03:08:44Z",
+      "content_hash": "sha256:e2868d9f9d1098b3c8102d4dd1b065f21c6b9af9b4df0b8dbe6a60ae3d585f19",
+      "round": "r_01M8Z1NHT9RXT9PP46G5HFQG6P",
+      "round_commit": "dbf4e1a6cef6fe70f2db973ccab5ce48d1dfb420",
+      "score": {
+        "cats": {
+          "colour": 12,
+          "lighting": 10,
+          "material": 8,
+          "silhouette": 9,
+          "structure": 8
+        },
+        "stars": 2.5,
+        "total": 45.8
+      },
+      "source": "fold",
+      "version": "e2868d9f9d10"
+    },
     "material-land-snow-ice-ground-snow-fresh-powder@photoreal": {
       "at": "2026-11-25T15:23:54Z",
       "content_hash": "sha256:6c6584aa39eb5e0e4162778a02122a91affe8a5485de47db8ee19587983e2dcb",
@@ -439,6 +729,44 @@
       },
       "source": "import",
       "version": "6c6584aa39eb"
+    },
+    "material-land-soil-dirt-road-with-ruts@gothic": {
+      "at": "2026-12-04T14:34:53Z",
+      "content_hash": "sha256:15e449e854cdb0ba84c7232069797875e92d6c961803e3a9ab610415426759e9",
+      "round": "r_01M8XEJG67V5BZTPWFKYH7XW22",
+      "round_commit": "809afe36e5dfd7663a6c9961d26ac14581641525",
+      "score": {
+        "cats": {
+          "colour": 16,
+          "lighting": 14,
+          "material": 12,
+          "silhouette": 16,
+          "structure": 13
+        },
+        "stars": 3.5,
+        "total": 70.8
+      },
+      "source": "fold",
+      "version": "15e449e854cd"
+    },
+    "material-land-soil-packed-dirt@gothic": {
+      "at": "2026-12-04T03:35:54Z",
+      "content_hash": "sha256:a8ef7303491b3f6e8bcad6f95fa2eda8574b5c7ec615ae7a2914fc1f48ffce67",
+      "round": "r_01M8WDAJ0RBFCH88B4P6Y0K4ZR",
+      "round_commit": "a1b50ccee76016d9899ceec2c7de4d2556d7602e",
+      "score": {
+        "cats": {
+          "colour": 12,
+          "lighting": 10,
+          "material": 9,
+          "silhouette": 13,
+          "structure": 10
+        },
+        "stars": 2.5,
+        "total": 54.3
+      },
+      "source": "fold",
+      "version": "a8ef7303491b"
     },
     "material-land-soil-soil-dark-loam@gothic": {
       "at": "2026-12-03T04:21:48Z",
@@ -478,6 +806,25 @@
       "source": "import",
       "version": "7babe3a58bab"
     },
+    "material-plants-bark-bark-oak@gothic": {
+      "at": "2026-12-04T08:21:15Z",
+      "content_hash": "sha256:61790cf62f4b52642048027e1d4131887a02c8c40e1788242891f34041c0178d",
+      "round": "r_01M8WF9X0JERT6FB4EMSMS73KM",
+      "round_commit": "5d49efd8634f01d1799bc1e0b5623f1422278883",
+      "score": {
+        "cats": {
+          "colour": 12,
+          "lighting": 11,
+          "material": 7,
+          "silhouette": 10,
+          "structure": 8
+        },
+        "stars": 2.5,
+        "total": 46.8
+      },
+      "source": "fold",
+      "version": "61790cf62f4b"
+    },
     "material-plants-bark-bark-oak@photoreal": {
       "at": "2026-11-25T23:29:51Z",
       "content_hash": "sha256:c68fa98cbfde7af0892b1a024fdb60ee5af32223c720c3695543a2fcaff725a6",
@@ -496,6 +843,25 @@
       },
       "source": "fold",
       "version": "c68fa98cbfde"
+    },
+    "material-plants-bark-bark-pine@gothic": {
+      "at": "2026-12-04T15:13:32Z",
+      "content_hash": "sha256:7bbffd386c0ad0e5481769cb9a1a3a831912d427d7886ee91c377504055a45eb",
+      "round": "r_01M8XENGJACTKBWPDG63H42TKX",
+      "round_commit": "e149fbff2484be0b6475b8b598bb14c09867c555",
+      "score": {
+        "cats": {
+          "colour": 14,
+          "lighting": 12,
+          "material": 10,
+          "silhouette": 15,
+          "structure": 11
+        },
+        "stars": 3,
+        "total": 62
+      },
+      "source": "fold",
+      "version": "7bbffd386c0a"
     },
     "material-plants-bark-bark-pine@photoreal": {
       "at": "2026-11-25T22:18:41Z",
@@ -535,6 +901,44 @@
       "source": "fold",
       "version": "373d413ef840"
     },
+    "material-plants-leaves-leaves-oak@photoreal": {
+      "at": "2026-12-04T05:00:22Z",
+      "content_hash": "sha256:9b80347bf10a662de69aa31681c7bcd13fcda0971c3545f3c6bbdcfb741528b3",
+      "round": "r_01M8S5RVFNFZ6AXG0DKZ370ZDK",
+      "round_commit": "b1100547566b3218c4750ce52acbcd19089402d1",
+      "score": {
+        "cats": {
+          "colour": 14,
+          "lighting": 13,
+          "material": 8,
+          "silhouette": 14,
+          "structure": 12
+        },
+        "stars": 3,
+        "total": 60.8
+      },
+      "source": "fold",
+      "version": "9b80347bf10a"
+    },
+    "material-plants-needles-needles-pine@gothic": {
+      "at": "2026-12-04T14:30:40Z",
+      "content_hash": "sha256:2bf9ee11db2e0b88a31c260ac116d19c5fab7880e6e515623900d9f45ae15000",
+      "round": "r_01M8XEQ5TQMJ8BWNW4RF4M9CXX",
+      "round_commit": "31cabc05fd5cb05c7b3e20baa5d073adbdbb3df7",
+      "score": {
+        "cats": {
+          "colour": 14,
+          "lighting": 11,
+          "material": 9,
+          "silhouette": 14,
+          "structure": 12
+        },
+        "stars": 3,
+        "total": 60.3
+      },
+      "source": "fold",
+      "version": "2bf9ee11db2e"
+    },
     "material-plants-needles-needles-pine@photoreal": {
       "at": "2026-11-26T13:00:35Z",
       "content_hash": "sha256:47816d26145f8b25b64a3b5a6988eaa83c268d9b3d69592dc1de7616f847c5e7",
@@ -573,6 +977,25 @@
       "source": "fold",
       "version": "db6a46d047e1"
     },
+    "mix-alpine-meadow@gothic": {
+      "at": "2026-12-07T11:13:27Z",
+      "content_hash": "sha256:e17a298056580e348beb1ee2602e13f038d2939bffe1d9edccd3a4a380b286fd",
+      "round": "r_01M97ZHYMA9JP057R3HH00JQJX",
+      "round_commit": "beee7e2727e192053adc4f52f9c3703aafa6c711",
+      "score": {
+        "cats": {
+          "colour": 11,
+          "lighting": 9,
+          "material": 6,
+          "silhouette": 10,
+          "structure": 6
+        },
+        "stars": 2,
+        "total": 41
+      },
+      "source": "fold",
+      "version": "e17a29805658"
+    },
     "mix-alpine-meadow@photoreal": {
       "at": "2026-12-01T21:34:43Z",
       "content_hash": "sha256:ec0e09aa0903e62e8f0644684855da6661e2655c896c1c24c28044c4af4a7e5f",
@@ -592,91 +1015,62 @@
       "source": "fold",
       "version": "ec0e09aa0903"
     },
+    "mix-stony-scar@gothic": {
+      "at": "2026-12-05T01:26:47Z",
+      "content_hash": "sha256:8737cd9c3240e8ea7dbedeb0eefbfd44e45bc35e37b92372117ba7686e11412c",
+      "round": "r_01M91T3W9J831228483WSC15FJ",
+      "round_commit": "9cc3386e44d763e49aa39966451689d2a5487e40",
+      "score": {
+        "cats": {
+          "colour": 11,
+          "lighting": 11,
+          "material": 7,
+          "silhouette": 12,
+          "structure": 11
+        },
+        "stars": 2.5,
+        "total": 52.3
+      },
+      "source": "fold",
+      "version": "8737cd9c3240"
+    },
     "mix-stony-scar@photoreal": {
-      "at": "2026-12-01T03:46:40Z",
-      "commit": "17d25e9e8717e11d572bce939a6a49a0588bc664",
-      "content_hash": "sha256:9fae1a56047e81fa587e7bdc2368908359b6e98593d862284d3c720ff27860fb",
-      "files": [
-        {
-          "blob": "cf43d71a4940fc9bf7c64aa59e902e837d93ae92",
-          "path": "crates/evani-procedural-lib/Cargo.toml"
+      "at": "2026-12-08T07:59:39Z",
+      "content_hash": "sha256:8c294dc2b1c722034c2ebe0f1a8a37449a5ddb671c18318d6dc9b61ec54ad52e",
+      "round": "r_01M8R90DFAV72G18WZFV97MG01",
+      "round_commit": "f77adc40e9c5216b953227cd86abac4e5e5b1d79",
+      "score": {
+        "cats": {
+          "colour": 11,
+          "lighting": 11,
+          "material": 6,
+          "silhouette": 11,
+          "structure": 10
         },
-        {
-          "blob": "513131883eb19ca59b2d5e9f2a0337430a89af49",
-          "path": "crates/evani-procedural-lib/src/lib.rs"
-        },
-        {
-          "blob": "99c69d742599cc156be8d5d6636e3f3bab241a2c",
-          "path": "crates/evani-procedural-lib/src/stony_scar.rs"
-        },
-        {
-          "blob": "71c5dc61a75a49ca0e13e5d4f78e82030cf920d9",
-          "path": "examples/proc-field/apps/proc-field/Cargo.toml"
-        },
-        {
-          "blob": "4218391e540a8ddd811d65bec536d678df5a8493",
-          "path": "examples/proc-field/kits/evani-kit-proc-field/Cargo.toml"
-        },
-        {
-          "blob": "1303c8eb6492766d368dcef2b969a06b7ffb9138",
-          "path": "examples/proc-field/kits/evani-kit-proc-field/src/lib.rs"
-        },
-        {
-          "blob": "4fd1f158744f4129f26a8ac10c1d11a896f67e9b",
-          "path": "examples/proc-field/kits/evani-kit-proc-field/src/scar.rs"
-        }
-      ],
-      "kept_local": true,
-      "local_before": {
-        "at": "2026-12-01T03:00:57Z",
-        "commit": "db5ccd99e485599bd2f43b072b0cf283df2431e3",
-        "content_hash": "sha256:ad1dbb0185fa52c4c3afea5312ca5af6bc2253c147ae0cc698d2d0a8dd55d600",
-        "files": [
-          {
-            "blob": "99c69d742599cc156be8d5d6636e3f3bab241a2c",
-            "path": "crates/evani-procedural-lib/src/stony_scar.rs"
-          },
-          {
-            "blob": "4fd1f158744f4129f26a8ac10c1d11a896f67e9b",
-            "path": "examples/proc-field/kits/evani-kit-proc-field/src/scar.rs"
-          }
-        ],
-        "local_before": {
-          "at": "2026-11-28T12:52:37Z",
-          "content_hash": "sha256:d1c990d5ee4ef800e9b76644a18d65f89cff1ce3d18290112a121fb6b41ab990",
-          "round": "r_01M8H1RJ3SEQFV8YMHX1E3SC60",
-          "round_commit": "49b3ec259f1dc5dc131c3b4584b51ffaa68c5f3f",
-          "score": {
-            "cats": {
-              "colour": 14,
-              "lighting": 15,
-              "material": 12,
-              "silhouette": 17,
-              "structure": 16
-            },
-            "stars": 4,
-            "total": 75
-          },
-          "source": "fold",
-          "version": "d1c990d5ee4e"
-        },
-        "reason": "rounds 2 to 5 were turned down; own files equal approved round 1",
-        "round": null,
-        "round_commit": null,
-        "score": null,
-        "source": "local",
-        "version": "ad1dbb0185fa"
+        "stars": 2.5,
+        "total": 48.8
       },
-      "over_live": {
-        "content_hash": "sha256:a108a6aea2a04eed91b783e804b795a7eb720c077348563d0ae439b86e89e07f",
-        "version": "a108a6aea2a0"
+      "source": "fold",
+      "version": "8c294dc2b1c7"
+    },
+    "mix-turf@gothic": {
+      "at": "2026-12-04T06:21:23Z",
+      "content_hash": "sha256:5d7a3f855daa5d466ff6e8cfec754ea7064b500dfeef249bb7f41f47e41ccc37",
+      "round": "r_01M8ZTVMQWP49TY9ZHQMKE3JYN",
+      "round_commit": "e4efab3745d850c2c9071d23a44e1db40c16ddc6",
+      "score": {
+        "cats": {
+          "colour": 13,
+          "lighting": 13,
+          "material": 10,
+          "silhouette": 15,
+          "structure": 14
+        },
+        "stars": 3.5,
+        "total": 65.8
       },
-      "reason": "Evani.app’s live version a108a6aea2a0 would break the build and 5 other blocks (material-land-sand-sand-beach@photoreal, trees-hedgerows@photoreal and 3 more): The live copy of crates/evani-procedural-lib/src/lib.rs leaves out `mod concrete_road;`, but crates/evani-procedural-lib/src/roads.rs, examp",
-      "round": null,
-      "round_commit": null,
-      "score": null,
-      "source": "kept-local",
-      "version": "9fae1a56047e"
+      "source": "fold",
+      "version": "5d7a3f855daa"
     },
     "mix-turf@photoreal": {
       "at": "2026-11-25T13:35:50Z",
@@ -716,24 +1110,138 @@
       "source": "import",
       "version": "76a11cdf67bc"
     },
+    "roads-bridges@gothic": {
+      "at": "2026-12-04T08:31:35Z",
+      "content_hash": "sha256:35926228c900e74b9c7d4d243643ddbc2418da2429b6285e72c20e8788599474",
+      "round": "r_01M8WF0GE5PT9QNDBYECHXQZED",
+      "round_commit": "d4281c1f9d241ff71bf5bda326ff78a5447b8ce1",
+      "score": {
+        "cats": {
+          "colour": 12,
+          "lighting": 10,
+          "material": 11,
+          "silhouette": 11,
+          "structure": 14
+        },
+        "stars": 3,
+        "total": 58.8
+      },
+      "source": "fold",
+      "version": "35926228c900"
+    },
+    "roads-cobblestone-roads@gothic": {
+      "at": "2026-12-04T12:59:31Z",
+      "content_hash": "sha256:4696cc28fd65a82dc902bb23cccabdabd6a60311e7b24a34b098ddeab4dc6355",
+      "round": "r_01M900XGEZ61GG96NTKX2PSDVX",
+      "round_commit": "b3363f23c19b3738c48fa8ebbbf6e8ac6120964e",
+      "score": {
+        "cats": {
+          "colour": 15,
+          "lighting": 13,
+          "material": 9,
+          "silhouette": 11,
+          "structure": 10
+        },
+        "stars": 3,
+        "total": 56.3
+      },
+      "source": "fold",
+      "version": "4696cc28fd65"
+    },
     "roads-concrete-roads@gothic": {
-      "at": "2026-12-01T09:36:15Z",
-      "content_hash": "sha256:36ab2e31fead429b29f647f24e093f430451ee7225bd057b502a2e4dd64f9821",
-      "round": "r_01M8RD8C5J8KPA58TH8VNKD9R1",
-      "round_commit": "042d4c19a42f580ff3e6f1d7259d62e8674155ad",
+      "at": "2026-12-08T16:18:29Z",
+      "content_hash": "sha256:f351a528c2919210ff0cb7fecc8cf2fe7c1f7edd2a1e4201b5e4eabeedc4cf37",
+      "round": "r_01M98T4ZHM8JJ6G17MFWSM6TMN",
+      "round_commit": "a3f5b158f08bcaf54fc859f638c6091ff2a0aa80",
+      "score": {
+        "cats": {
+          "colour": 10,
+          "lighting": 9,
+          "material": 9,
+          "silhouette": 12,
+          "structure": 10
+        },
+        "stars": 2.5,
+        "total": 50.8
+      },
+      "source": "fold",
+      "version": "f351a528c291"
+    },
+    "roads-dirt-roads@gothic": {
+      "at": "2026-12-04T16:40:07Z",
+      "content_hash": "sha256:ec4f448c1c670299cd29c619e3438ffdf97d73f60425fd4b07d9950de61f160a",
+      "round": "r_01M90R2RGH47FN1M3C7JX4GEXJ",
+      "round_commit": "d4b3f168ba1ff497d02c28b3dfd183e94b2aba1a",
+      "score": {
+        "cats": {
+          "colour": 13,
+          "lighting": 11,
+          "material": 6,
+          "silhouette": 8,
+          "structure": 6
+        },
+        "stars": 2,
+        "total": 41.5
+      },
+      "source": "fold",
+      "version": "ec4f448c1c67"
+    },
+    "roads-pavements@gothic": {
+      "at": "2026-12-04T06:47:46Z",
+      "content_hash": "sha256:199b0bdcfc043c64986446c05ef4f99d4f6bfd772ac2a1f98c750d8ed5e73c18",
+      "round": "r_01M8ZNGMBCP7GXCZ1TXSEYY0RE",
+      "round_commit": "f2bb088992fa4f2175e8d76f0719fcdb6743feed",
       "score": {
         "cats": {
           "colour": 16,
           "lighting": 14,
-          "material": 12,
-          "silhouette": 15,
-          "structure": 14
+          "material": 8,
+          "silhouette": 13,
+          "structure": 12
         },
-        "stars": 3.5,
-        "total": 70.8
+        "stars": 3,
+        "total": 61.8
       },
       "source": "fold",
-      "version": "36ab2e31fead"
+      "version": "199b0bdcfc04"
+    },
+    "roads-road-kerbs@gothic": {
+      "at": "2026-12-04T04:27:13Z",
+      "content_hash": "sha256:3efa3ae4860eae4283195c0809d87a4df5213e366e00639143bc4c9c3f2bb6fc",
+      "round": "r_01M8WD7Y243Q95SMW2W7FWKYR9",
+      "round_commit": "ccc60d0c77bf4f993ac83627dd7d2ebc86cf36e1",
+      "score": {
+        "cats": {
+          "colour": 14,
+          "lighting": 12,
+          "material": 11,
+          "silhouette": 14,
+          "structure": 15
+        },
+        "stars": 3.5,
+        "total": 66.8
+      },
+      "source": "fold",
+      "version": "3efa3ae4860e"
+    },
+    "roads-tram-tracks@gothic": {
+      "at": "2026-12-07T21:21:33Z",
+      "content_hash": "sha256:c9998533972d4a0a715e03fa01b16ed73a7840565b16ad5d717d73d20b694b40",
+      "round": "r_01M98T5ZYP63GYT1J3126S3E33",
+      "round_commit": "d9c8462de03508223dc3e4b12f05806636bc7178",
+      "score": {
+        "cats": {
+          "colour": 12,
+          "lighting": 11,
+          "material": 7,
+          "silhouette": 11,
+          "structure": 9
+        },
+        "stars": 2.5,
+        "total": 49.3
+      },
+      "source": "fold",
+      "version": "c9998533972d"
     },
     "rocks-large-boulders@gothic": {
       "at": "2026-12-03T05:35:15Z",
@@ -753,6 +1261,25 @@
       },
       "source": "fold",
       "version": "e14147a69e50"
+    },
+    "rocks-medium-rocks@gothic": {
+      "at": "2026-12-04T04:08:21Z",
+      "content_hash": "sha256:03b864977127908bf9a1727459cdc1cd20779670a3140b3699dd81c0d14584a4",
+      "round": "r_01M8XDVB0RMTMKM58V0BJW7XM4",
+      "round_commit": "1d95c595045f725dcbaf663201df131d3fc7044f",
+      "score": {
+        "cats": {
+          "colour": 10,
+          "lighting": 11,
+          "material": 8,
+          "silhouette": 10,
+          "structure": 10
+        },
+        "stars": 2.5,
+        "total": 48.8
+      },
+      "source": "fold",
+      "version": "03b864977127"
     },
     "rocks-medium-rocks@photoreal": {
       "at": "2026-11-25T11:53:58Z",
@@ -792,6 +1319,63 @@
       "source": "import",
       "version": "479c7e1bfeaf"
     },
+    "rocks-rock-walls@gothic": {
+      "at": "2026-12-04T14:52:28Z",
+      "content_hash": "sha256:0630dbc63b85c64db4740ef6ed4015d486e94f6e9a818bf2077a4f63b6ff900e",
+      "round": "r_01M90J2JMN64601ZSPERVKFCR3",
+      "round_commit": "ce1235c66efc9f3fff20404748f331e6db75ed0c",
+      "score": {
+        "cats": {
+          "colour": 16,
+          "lighting": 13,
+          "material": 10,
+          "silhouette": 14,
+          "structure": 12
+        },
+        "stars": 3,
+        "total": 64.3
+      },
+      "source": "fold",
+      "version": "0630dbc63b85"
+    },
+    "rocks-rounded-river-rocks@gothic": {
+      "at": "2026-12-04T13:23:09Z",
+      "content_hash": "sha256:a702aad8bee3f9405c8c09909fc46f89180407b530e3918e1d0d5ad07d885504",
+      "round": "r_01M8XC1F054JG46JW1YYH5B00F",
+      "round_commit": "1a45ff9e0ac5e333b72af084538e6a882872daf0",
+      "score": {
+        "cats": {
+          "colour": 15,
+          "lighting": 12,
+          "material": 11,
+          "silhouette": 16,
+          "structure": 16
+        },
+        "stars": 3.5,
+        "total": 71.3
+      },
+      "source": "fold",
+      "version": "a702aad8bee3"
+    },
+    "rocks-scree-slopes@gothic": {
+      "at": "2026-12-04T12:06:11Z",
+      "content_hash": "sha256:431d91c3bcf07a5609dc206096e4b396725599e9141995a9f905254d921036bc",
+      "round": "r_01M8ZMBRST82JVVGE8W531K8N1",
+      "round_commit": "42ee37685872086417b139343a8efda6bb168e59",
+      "score": {
+        "cats": {
+          "colour": 16,
+          "lighting": 12,
+          "material": 10,
+          "silhouette": 12,
+          "structure": 9
+        },
+        "stars": 3,
+        "total": 57.3
+      },
+      "source": "fold",
+      "version": "431d91c3bcf0"
+    },
     "rocks-scree-slopes@photoreal": {
       "at": "2026-12-04T02:09:23Z",
       "content_hash": "sha256:6bd777753b824fd13c60595e24a1106253509b54515664a78106083db65694a0",
@@ -810,6 +1394,74 @@
       },
       "source": "fold",
       "version": "6bd777753b82"
+    },
+    "rocks-small-stones@gothic": {
+      "at": "2026-12-04T08:16:48Z",
+      "content_hash": "sha256:4324df5cd697ada73dcba6ae53896b2de7cb32113c32be14f413dc73809084f2",
+      "round": "r_01M8XEKYEVGM767HBQBCWA9EP7",
+      "round_commit": "0674cfe5c4d6967faddd83be7f1cdf916792c6de",
+      "score": {
+        "cats": {
+          "colour": 11,
+          "lighting": 11,
+          "material": 7,
+          "silhouette": 11,
+          "structure": 10
+        },
+        "stars": 2.5,
+        "total": 49.8
+      },
+      "source": "fold",
+      "version": "4324df5cd697"
+    },
+    "sky-cloud-layers@gothic": {
+      "at": "2026-12-04T04:35:19Z",
+      "content_hash": "sha256:785b53c85af28d93ae3a3269aa50fe70f42e3911bfea6e591502b009128482b5",
+      "repacked": {
+        "at": "2026-12-04T17:03:13Z",
+        "from": {
+          "content_hash": "sha256:66750d4764b319bb7197fd7da8e7c7f16a7ed69d0cd9e4fcba406827cb7a426c",
+          "version": "66750d4764b3"
+        },
+        "last": {
+          "content_hash": "sha256:66750d4764b319bb7197fd7da8e7c7f16a7ed69d0cd9e4fcba406827cb7a426c",
+          "version": "66750d4764b3"
+        }
+      },
+      "round": "r_01M8WCWX3GZ7FH4DC9C33JMX6H",
+      "round_commit": "2129dd5b7d933dda522a999afd860049fe118faf",
+      "score": {
+        "cats": {
+          "colour": 11,
+          "lighting": 8,
+          "material": 4,
+          "silhouette": 8,
+          "structure": 6
+        },
+        "stars": 2,
+        "total": 35.8
+      },
+      "source": "fold",
+      "version": "785b53c85af2"
+    },
+    "sky-distance-fog@gothic": {
+      "at": "2026-12-04T10:49:54Z",
+      "content_hash": "sha256:1efcfb7ce3aa105742ee3d5c91bbd53ed8c44392310d51009ef47402bc048884",
+      "round": "r_01M8V81T0JS0AGY2MSS9HRS4CZ",
+      "round_commit": "3e7cc7a1e72f099d32a2c3bbd4c202669608b9ca",
+      "score": {
+        "cats": {
+          "colour": 18,
+          "lighting": 15,
+          "material": 13,
+          "silhouette": 16,
+          "structure": 14
+        },
+        "stars": 4,
+        "total": 75.3
+      },
+      "source": "fold",
+      "version": "1efcfb7ce3aa"
     },
     "sky-distance-fog@photoreal": {
       "at": "2026-11-25T11:24:04Z",
@@ -861,23 +1513,23 @@
       "version": "1199f5e52d5c"
     },
     "sky-dynamic-sky-dome@gothic": {
-      "at": "2026-12-03T06:51:41Z",
-      "content_hash": "sha256:aae6262d140440668d872e0abd6cc5072e6469e3bcbf62ac6dcdb13cd7c34377",
-      "round": "r_01M8X7YF8A3DCYZZS8FSZA7G8K",
-      "round_commit": "1e9a59e984057ca48cf159347e4ddb23ec2349d1",
+      "at": "2026-12-07T21:51:28Z",
+      "content_hash": "sha256:28b492fb10d96b773f500a59d97c71d27e183ab171d09f7b90e7ff8a71c6cf75",
+      "round": "r_01M8YCRF06GQYH80X7NSKK3ZH8",
+      "round_commit": "e40a4f6685f10ed57a56b3897986944f7b181688",
       "score": {
         "cats": {
-          "colour": 11,
-          "lighting": 11,
-          "material": 12,
+          "colour": 17,
+          "lighting": 14,
+          "material": 11,
           "silhouette": 13,
-          "structure": 9
+          "structure": 12
         },
-        "stars": 3,
-        "total": 56
+        "stars": 3.5,
+        "total": 65.5
       },
       "source": "fold",
-      "version": "aae6262d1404"
+      "version": "28b492fb10d9"
     },
     "sky-dynamic-sky-dome@photoreal": {
       "at": "2026-11-26T12:55:02Z",
@@ -940,7 +1592,18 @@
     },
     "sky-ground-mist@gothic": {
       "at": "2026-12-03T05:14:28Z",
-      "content_hash": "sha256:0706c480f8c6d93497548512c729a6dd22cd620c4b9f00cd521d67532df74d26",
+      "content_hash": "sha256:84c88a431ee92612caea53bab18e531ba924d74432006ac7bd4e6de78fcd636d",
+      "repacked": {
+        "at": "2026-12-04T16:58:07Z",
+        "from": {
+          "content_hash": "sha256:0706c480f8c6d93497548512c729a6dd22cd620c4b9f00cd521d67532df74d26",
+          "version": "0706c480f8c6"
+        },
+        "last": {
+          "content_hash": "sha256:0706c480f8c6d93497548512c729a6dd22cd620c4b9f00cd521d67532df74d26",
+          "version": "0706c480f8c6"
+        }
+      },
       "round": "r_01M8WF9CN98RFPYTA13V63QQA1",
       "round_commit": "b432cef82cc3f6b9ac66969941cf4a1aaf3b5a17",
       "score": {
@@ -955,7 +1618,26 @@
         "total": 50
       },
       "source": "fold",
-      "version": "0706c480f8c6"
+      "version": "84c88a431ee9"
+    },
+    "sky-rain@gothic": {
+      "at": "2026-12-05T00:21:16Z",
+      "content_hash": "sha256:57ef3533f7d9d160eb3fdfebaaaf5e5f8c8ad61c923d20bec1652e780a116dbb",
+      "round": "r_01M91PAK19HE514PY0RAFDJ4VX",
+      "round_commit": "1a90c357d530c313e24514b3ae10c6b7f93192bd",
+      "score": {
+        "cats": {
+          "colour": 9,
+          "lighting": 10,
+          "material": 8,
+          "silhouette": 13,
+          "structure": 10
+        },
+        "stars": 2.5,
+        "total": 51
+      },
+      "source": "fold",
+      "version": "57ef3533f7d9"
     },
     "sky-sun-and-moon-discs@gothic": {
       "at": "2026-12-03T05:54:28Z",
@@ -1111,6 +1793,44 @@
       "source": "fold",
       "version": "87e4e12f9f18"
     },
+    "terrain-cliffs@gothic": {
+      "at": "2026-12-04T16:36:58Z",
+      "content_hash": "sha256:0b0558051deac635bb843503b63c7cd2c40898b082cc2906afe10bf7f3349224",
+      "round": "r_01M90S79JCTRDKQ7Y457MDH6NK",
+      "round_commit": "9868c5dcc8716f4aa4fb2a01c48035cc18086204",
+      "score": {
+        "cats": {
+          "colour": 7,
+          "lighting": 7,
+          "material": 5,
+          "silhouette": 9,
+          "structure": 8
+        },
+        "stars": 2,
+        "total": 36.8
+      },
+      "source": "fold",
+      "version": "0b0558051dea"
+    },
+    "terrain-flat-terrain@gothic": {
+      "at": "2026-12-07T12:22:47Z",
+      "content_hash": "sha256:2bbfbe816bfd16d12c08bb9eeb20a8977ffe742952e93afcfc639eacaf75b433",
+      "round": "r_01M982DSZQE1NZFZYRTZM1RBVB",
+      "round_commit": "f2310103775c12c645cb470283dc008650e2841d",
+      "score": {
+        "cats": {
+          "colour": 11,
+          "lighting": 12,
+          "material": 11,
+          "silhouette": 13,
+          "structure": 11
+        },
+        "stars": 3,
+        "total": 58.3
+      },
+      "source": "fold",
+      "version": "2bbfbe816bfd"
+    },
     "terrain-flat-terrain@photoreal": {
       "at": "2026-11-25T23:37:16Z",
       "content_hash": "sha256:b8db9972a111a2a9c3dda21904c644d28c5fbea9b5521358b69e20924a90615d",
@@ -1129,6 +1849,25 @@
       },
       "source": "fold",
       "version": "b8db9972a111"
+    },
+    "terrain-mountain-ranges@gothic": {
+      "at": "2026-12-04T23:28:57Z",
+      "content_hash": "sha256:377ae11218a5f0861a8daa22e0b6b44bbfa2c6d0b5fca2a5958e1edef41977df",
+      "round": "r_01M91JJHJHNHQA7WYMG41B9C0J",
+      "round_commit": "7d433032085639f104a8192936ce353e7e5c1569",
+      "score": {
+        "cats": {
+          "colour": 9,
+          "lighting": 5,
+          "material": 3,
+          "silhouette": 4,
+          "structure": 3
+        },
+        "stars": 1,
+        "total": 22.3
+      },
+      "source": "fold",
+      "version": "377ae11218a5"
     },
     "terrain-mountain-ranges@photoreal": {
       "at": "2026-11-26T12:10:08Z",
@@ -1149,6 +1888,25 @@
       "source": "fold",
       "version": "d551fb831eaa"
     },
+    "terrain-mountains@gothic": {
+      "at": "2026-12-04T22:16:58Z",
+      "content_hash": "sha256:aaa733403a8ed481bd8fe1c31adeadd13fb6c2a3c7e4b88d92a065b2d432facf",
+      "round": "r_01M91EB144FT9ZV3F65TTJP4TW",
+      "round_commit": "be6f6bd25bacc07fa9462f492f6e45a38bea130b",
+      "score": {
+        "cats": {
+          "colour": 12,
+          "lighting": 7,
+          "material": 8,
+          "silhouette": 10,
+          "structure": 6
+        },
+        "stars": 2,
+        "total": 42.3
+      },
+      "source": "fold",
+      "version": "aaa733403a8e"
+    },
     "terrain-mountains@photoreal": {
       "at": "2026-11-26T07:27:56Z",
       "content_hash": "sha256:daab2b8727527c6ffb9365cde738f2bf9dc469df183b27f2359343d06a244d2a",
@@ -1167,6 +1925,82 @@
       },
       "source": "fold",
       "version": "daab2b872752"
+    },
+    "terrain-rolling-hills@gothic": {
+      "at": "2026-12-04T16:53:31Z",
+      "content_hash": "sha256:9e90ea32a6b13e201667abefb5ab2ba2dee7b022c4521a1fbc75a19d917ba0b5",
+      "round": "r_01M90NFC0S7FXXP2B5GKCE4NX0",
+      "round_commit": "bc0ca8f3b0ce132e8e5137fa8323daf1142c99e1",
+      "score": {
+        "cats": {
+          "colour": 8,
+          "lighting": 10,
+          "material": 6,
+          "silhouette": 11,
+          "structure": 8
+        },
+        "stars": 2,
+        "total": 43.3
+      },
+      "source": "fold",
+      "version": "9e90ea32a6b1"
+    },
+    "trees-birch-trees@gothic": {
+      "at": "2026-12-04T08:40:06Z",
+      "content_hash": "sha256:fdd24dcc2a632904ce4036f7b47fde993f002c585ad83aa88d61397287f1a6f8",
+      "round": "r_01M8XDHR7N9810TJ767QT5Z70B",
+      "round_commit": "043295da7f1db749c267c3c3e2bddd9e475f55f5",
+      "score": {
+        "cats": {
+          "colour": 12,
+          "lighting": 13,
+          "material": 7,
+          "silhouette": 10,
+          "structure": 9
+        },
+        "stars": 2.5,
+        "total": 49.5
+      },
+      "source": "fold",
+      "version": "fdd24dcc2a63"
+    },
+    "trees-cypress-trees@gothic": {
+      "at": "2026-12-04T08:28:47Z",
+      "content_hash": "sha256:278fbcc25a9d7b78d3a0b493f765f438d902b88302db7eb404b79199119d414a",
+      "round": "r_01M8YPE57ASTR7WS16C9C2TM23",
+      "round_commit": "2b2eaa0931ffb1490e208d41f30a61aa5bd857b7",
+      "score": {
+        "cats": {
+          "colour": 10,
+          "lighting": 10,
+          "material": 6,
+          "silhouette": 12,
+          "structure": 8
+        },
+        "stars": 2.5,
+        "total": 46
+      },
+      "source": "fold",
+      "version": "278fbcc25a9d"
+    },
+    "trees-dense-forest-clusters@gothic": {
+      "at": "2026-12-04T21:07:23Z",
+      "content_hash": "sha256:c121caf757a99186e829041d227a19d88a653b9aa746c3e1daa3e3cdd381c918",
+      "round": "r_01M91BPSYB0NY8DV90QC1CR3J0",
+      "round_commit": "45340616cf044ad535b4d94e62485dd647bb6f56",
+      "score": {
+        "cats": {
+          "colour": 9,
+          "lighting": 5,
+          "material": 5,
+          "silhouette": 4,
+          "structure": 4
+        },
+        "stars": 1.5,
+        "total": 25.5
+      },
+      "source": "fold",
+      "version": "c121caf757a9"
     },
     "trees-dense-forest-clusters@photoreal": {
       "at": "2026-11-26T00:39:44Z",
@@ -1187,10 +2021,29 @@
       "source": "fold",
       "version": "b2edb6dc0123"
     },
+    "trees-hedgerows@gothic": {
+      "at": "2026-12-04T13:40:32Z",
+      "content_hash": "sha256:f9c00cd81d00736dd7e5461ac6814b62b97ae72ca6416e24cc67b6910889807a",
+      "round": "r_01M8XE1216R1ZBVCJF34JRDG4V",
+      "round_commit": "c46b669241b8faa3e01afa13e6547e2f3c5da2b2",
+      "score": {
+        "cats": {
+          "colour": 15,
+          "lighting": 11,
+          "material": 7,
+          "silhouette": 13,
+          "structure": 12
+        },
+        "stars": 3,
+        "total": 57.8
+      },
+      "source": "fold",
+      "version": "f9c00cd81d00"
+    },
     "trees-hedgerows@photoreal": {
-      "at": "2026-11-28T15:06:12Z",
+      "at": "2026-12-08T07:09:03Z",
       "content_hash": "sha256:8ef3cfc58a7021a9838bc3911633aa4bca4f0d12b19efd370933bb92fa248095",
-      "round": "r_01M8H79MKJ39AYW6CVAMC0SADW",
+      "round": null,
       "round_commit": "19fc45faf0fa6a02e09f4fd46794a8a1be0628cb",
       "score": {
         "cats": {
@@ -1203,8 +2056,46 @@
         "stars": 3.5,
         "total": 74.3
       },
-      "source": "fold",
+      "source": "import",
       "version": "8ef3cfc58a70"
+    },
+    "trees-oak-trees@gothic": {
+      "at": "2026-12-04T10:13:11Z",
+      "content_hash": "sha256:37ff13be8e39d7821ead832057a48dd899ec2f18705ad64669b790ce6abbd015",
+      "round": "r_01M902NNVW1D4E70N73WNKZYS6",
+      "round_commit": "76431b413cd69020152ef16d7429fb2e2e2a0e5a",
+      "score": {
+        "cats": {
+          "colour": 14,
+          "lighting": 11,
+          "material": 6,
+          "silhouette": 10,
+          "structure": 8
+        },
+        "stars": 2.5,
+        "total": 47.3
+      },
+      "source": "fold",
+      "version": "37ff13be8e39"
+    },
+    "trees-pine-trees@gothic": {
+      "at": "2026-12-04T17:12:00Z",
+      "content_hash": "sha256:3af4e1c3d391a30e74d4d26e7981aa5d602fed24e2d6dc6378646d682653c286",
+      "round": "r_01M90T0825FMZNVEZ8ZW2GPM6D",
+      "round_commit": "522b995156cf96ce909d2b3504e2e5684917180e",
+      "score": {
+        "cats": {
+          "colour": 10,
+          "lighting": 12,
+          "material": 8,
+          "silhouette": 13,
+          "structure": 10
+        },
+        "stars": 2.5,
+        "total": 53.3
+      },
+      "source": "fold",
+      "version": "3af4e1c3d391"
     },
     "trees-pine-trees@photoreal": {
       "at": "2026-11-25T23:49:13Z",
@@ -1244,9 +2135,39 @@
       "source": "fold",
       "version": "72203140f26a"
     },
+    "vegetation-ferns@gothic": {
+      "at": "2026-12-04T04:32:04Z",
+      "content_hash": "sha256:e697dc01f8c2e04f7af8bf8a5c1c092a70cd8c5ebe47783df41de3aff8546567",
+      "round": "r_01M8XDPYSHPKV51NJG1NY8V499",
+      "round_commit": "31576ef9e3b21cb8e515a403920dc7938a97f973",
+      "score": {
+        "cats": {
+          "colour": 11,
+          "lighting": 11,
+          "material": 9,
+          "silhouette": 11,
+          "structure": 11
+        },
+        "stars": 2.5,
+        "total": 53
+      },
+      "source": "fold",
+      "version": "e697dc01f8c2"
+    },
     "vegetation-flower-beds@gothic": {
       "at": "2026-12-04T01:51:55Z",
-      "content_hash": "sha256:49193c3ce82a19a9a42b72bc73899e5f03211f9e2193eb2c118f455660f08c0e",
+      "content_hash": "sha256:13d4be481936d340c3676e035226935f5ca402e006bbb4a9a0127db9b995127a",
+      "repacked": {
+        "at": "2026-12-07T20:40:36Z",
+        "from": {
+          "content_hash": "sha256:49193c3ce82a19a9a42b72bc73899e5f03211f9e2193eb2c118f455660f08c0e",
+          "version": "49193c3ce82a"
+        },
+        "last": {
+          "content_hash": "sha256:49193c3ce82a19a9a42b72bc73899e5f03211f9e2193eb2c118f455660f08c0e",
+          "version": "49193c3ce82a"
+        }
+      },
       "round": "r_01M8V7AA4XRTTQQ916RCS1TB2D",
       "round_commit": "ff9b3ec8029a1a075c5d898f688fe1d0ba0ebae3",
       "score": {
@@ -1257,30 +2178,49 @@
           "silhouette": 12,
           "structure": 13
         },
-        "stars": 3,
+        "stars": 3.0,
         "total": 55
       },
       "source": "fold",
-      "version": "49193c3ce82a"
+      "version": "13d4be481936"
     },
-    "vegetation-long-grass@photoreal": {
-      "at": "2026-12-04T02:22:05Z",
-      "content_hash": "sha256:35e4d82b8b2f25d8a6415807edb68437cc2001e7ba086175f71bcf201c8e02bb",
-      "round": "r_01M8QG7VJF83H7HXAYB0VBZ743",
-      "round_commit": "874ce38e7bdf68d871fcdf9ca5cbfe1f462c8899",
+    "vegetation-long-grass@gothic": {
+      "at": "2026-12-04T05:33:09Z",
+      "content_hash": "sha256:a5a544dedf33727ddbbad6925b6ae0db4f6d37a66c7bd0db288c22b85eee461b",
+      "round": "r_01M8WDDA1SNCSKHYQ82EP649DD",
+      "round_commit": "d5855d4e20f09e23a476876c82dd962fb4fd1602",
       "score": {
         "cats": {
-          "colour": 12,
-          "lighting": 9,
-          "material": 10,
-          "silhouette": 14,
-          "structure": 11
+          "colour": 13,
+          "lighting": 10,
+          "material": 7,
+          "silhouette": 8,
+          "structure": 8
         },
-        "stars": 3,
-        "total": 57
+        "stars": 2,
+        "total": 44.3
       },
       "source": "fold",
-      "version": "35e4d82b8b2f"
+      "version": "a5a544dedf33"
+    },
+    "vegetation-long-grass@photoreal": {
+      "at": "2026-12-04T04:23:41Z",
+      "content_hash": "sha256:35d608012d80d703f5302213595350c2c1a5b8e3147139d1b45066d0ee83908d",
+      "round": "r_01M8ZE1RZB49EQM4V7Z73ZDF0W",
+      "round_commit": "3de65cc3c7b050e7ebdbbeead7f8a0eaba370e44",
+      "score": {
+        "cats": {
+          "colour": 14,
+          "lighting": 10,
+          "material": 13,
+          "silhouette": 15,
+          "structure": 12
+        },
+        "stars": 3,
+        "total": 64.8
+      },
+      "source": "fold",
+      "version": "35d608012d80"
     },
     "vegetation-moss-patches@gothic": {
       "at": "2026-12-03T06:12:55Z",
@@ -1330,6 +2270,25 @@
       },
       "source": "fold",
       "version": "a6ded27c93f1"
+    },
+    "vegetation-short-grass@gothic": {
+      "at": "2026-12-04T03:51:40Z",
+      "content_hash": "sha256:72b3e3829103c2bd3751e081724e60b9334fd98a356512a5d4c89f3aee4cb079",
+      "round": "r_01M8WD5TAMYNGAPD31SB6QQNNG",
+      "round_commit": "d6215b570a3f91fee94471cbda63f3c8725dc094",
+      "score": {
+        "cats": {
+          "colour": 13,
+          "lighting": 11,
+          "material": 8,
+          "silhouette": 10,
+          "structure": 8
+        },
+        "stars": 2.5,
+        "total": 48.5
+      },
+      "source": "fold",
+      "version": "72b3e3829103"
     },
     "vegetation-short-grass@photoreal": {
       "at": "2026-11-25T17:20:33Z",
@@ -1386,6 +2345,25 @@
       "source": "kept-local",
       "version": "eb86be9d8366"
     },
+    "vegetation-shrubs@gothic": {
+      "at": "2026-12-04T03:11:03Z",
+      "content_hash": "sha256:c0f841776aa78065c17f62fa3ede935a6e3eaf44680527a1ee0914105b7c1cd8",
+      "round": "r_01M8XDNGG137ZXANWH0WN9ATCZ",
+      "round_commit": "4545681e9ac8ea36f4ebf8c3bff3b0180b2f5cd3",
+      "score": {
+        "cats": {
+          "colour": 14,
+          "lighting": 11,
+          "material": 9,
+          "silhouette": 12,
+          "structure": 11
+        },
+        "stars": 3,
+        "total": 56.5
+      },
+      "source": "fold",
+      "version": "c0f841776aa7"
+    },
     "vegetation-shrubs@photoreal": {
       "at": "2026-11-24T20:25:20Z",
       "content_hash": "sha256:65d520ac7ca31f06f7d804e6ad1d8b4fc8f38518432033783201bf2867463d76",
@@ -1435,6 +2413,25 @@
       "source": "fold",
       "version": "56f2b591c69d"
     },
+    "vegetation-wildflowers@gothic": {
+      "at": "2026-12-04T05:24:25Z",
+      "content_hash": "sha256:3a950b65e8665b4dced38c9efcc996befc7efc321131074d017e087d09641353",
+      "round": "r_01M8WDGZ5FBT1YTBPHBE9KSBNY",
+      "round_commit": "8a582d63048488789988fef911e710287a59a69d",
+      "score": {
+        "cats": {
+          "colour": 14,
+          "lighting": 13,
+          "material": 10,
+          "silhouette": 13,
+          "structure": 12
+        },
+        "stars": 3,
+        "total": 61.5
+      },
+      "source": "fold",
+      "version": "3a950b65e866"
+    },
     "vehicles-bicycles@gothic": {
       "at": "2026-12-01T22:59:05Z",
       "content_hash": "sha256:30605857944e5caffc9406e82ffd95f5fc91579730515f3565587b42946a342e",
@@ -1474,23 +2471,61 @@
       "version": "eb0149606ab4"
     },
     "water-oceans@photoreal": {
-      "at": "2026-11-28T15:08:23Z",
-      "content_hash": "sha256:f87d81b2ff1ace6a2c5ddb458b2456d85542c9936432df94200be82952431421",
-      "round": "r_01M8GWVJ74VFAN0NHFVGC9HC91",
-      "round_commit": "311a4b55c42e1fff17734ada15c51d99e33c4470",
+      "at": "2026-12-07T21:49:07Z",
+      "content_hash": "sha256:959b80c850f8c5e66dc687b281a5bb7f4afd053c1956d7ad974a1f6683ced978",
+      "round": "r_01M8HBAE0RMM4S598CP37RMZG9",
+      "round_commit": "fb0f218cbd2b9b817a417973c25e9681315b0d65",
       "score": {
         "cats": {
           "colour": 13,
-          "lighting": 11,
-          "material": 9,
-          "silhouette": 11,
+          "lighting": 10,
+          "material": 10,
+          "silhouette": 12,
           "structure": 9
         },
         "stars": 2.5,
-        "total": 52
+        "total": 53.5
       },
       "source": "fold",
-      "version": "f87d81b2ff1a"
+      "version": "959b80c850f8"
+    },
+    "water-waterfalls@gothic": {
+      "at": "2026-12-04T23:51:17Z",
+      "content_hash": "sha256:03d89d743a64e3cf260dfe7e9fea055cfd55ff2d6e3ca2fa59e821eb20773af4",
+      "round": "r_01M91JHR4PNAKA5417XX3SXGMK",
+      "round_commit": "5b7cb8c077c33ee4e4ff1fbf8068b05df99ee8b2",
+      "score": {
+        "cats": {
+          "colour": 8,
+          "lighting": 6,
+          "material": 5,
+          "silhouette": 6,
+          "structure": 5
+        },
+        "stars": 1.5,
+        "total": 29.3
+      },
+      "source": "fold",
+      "version": "03d89d743a64"
+    },
+    "water-wave-foam@gothic": {
+      "at": "2026-12-04T13:46:36Z",
+      "content_hash": "sha256:80c678c711d9913990425f9aaf3da71c3bf8423c1d67f649b9475e97ae730142",
+      "round": "r_01M8XDFR1HFSCHG7WHGCE8452B",
+      "round_commit": "a91fcde3d604bd38933e65df34a3de310cfa1b2d",
+      "score": {
+        "cats": {
+          "colour": 15,
+          "lighting": 11,
+          "material": 10,
+          "silhouette": 12,
+          "structure": 10
+        },
+        "stars": 3,
+        "total": 57
+      },
+      "source": "fold",
+      "version": "80c678c711d9"
     },
     "water-wave-foam@photoreal": {
       "at": "2026-11-28T23:50:01Z",
@@ -1906,6 +2941,46 @@
           "transitions": [
             {
               "at": "2026-11-25T16:23:12Z",
+              "by": "commons import",
+              "to": "published",
+              "why": "adopted: a version Evani.app published with the owner's approval"
+            }
+          ],
+          "via": "commons import",
+          "visual": []
+        }
+      ]
+    },
+    "trees-hedgerows@photoreal": {
+      "current": "8ef3cfc58a70",
+      "history": [
+        {
+          "adopted": {
+            "adopted_at": "2026-12-08T07:09:03Z",
+            "area": "community",
+            "author": "Chris Pearson",
+            "content_hash": "sha256:8ef3cfc58a7021a9838bc3911633aa4bca4f0d12b19efd370933bb92fa248095",
+            "engine_commit": "50b195c5f89d28264b54a9ea079291aa9c3b83e5",
+            "files": [],
+            "reviewer_model": "opus@5.5",
+            "round": 5,
+            "score": 3.5,
+            "server_score": null,
+            "version_id": "8ef3cfc58a70"
+          },
+          "checks": [],
+          "content_hash": "sha256:8ef3cfc58a7021a9838bc3911633aa4bca4f0d12b19efd370933bb92fa248095",
+          "engine_commit": "50b195c5f89d28264b54a9ea079291aa9c3b83e5",
+          "files": [],
+          "generator_version": "0.1.0",
+          "id": "8ef3cfc58a70",
+          "parent": null,
+          "provenance": null,
+          "schema_sha256": null,
+          "state": "published",
+          "transitions": [
+            {
+              "at": "2026-12-08T07:09:03Z",
               "by": "commons import",
               "to": "published",
               "why": "adopted: a version Evani.app published with the owner's approval"

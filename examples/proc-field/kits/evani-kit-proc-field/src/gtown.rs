@@ -1,3 +1,10 @@
+// evani-block slot: office 20
+// evani-block feature: gtown
+// evani-block run: all(feature = "gtown", not(any(feature = "apartment", feature = "gapart", feature = "shopgothic", feature = "gbalcony")))
+// The Gothic townhouses' scene (feature `gtown`, Evani.commons column 159,
+// Gothic Hand-Drawn): in the photoreal townhouses' slot, the same asset
+// generated in art style WK16 under its own camera, light and ink.
+
 //! The Gothic townhouses' live scene (feature `gtown`, Evani.commons column
 //! 159, Gothic Hand-Drawn, 2026-12-01): the procedural library's townhouses
 //! (`buildings-townhouses`) generated in the Gothic Hand-Drawn art style

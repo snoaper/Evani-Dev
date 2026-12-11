@@ -41,15 +41,19 @@ impl MeshId {
 pub const BUILTIN_MESH_COUNT: usize = 8;
 
 /// Most meshes a game can draw: the built-ins plus custom meshes in the
-/// [`MeshLibrary`]. Each slot costs 20 bytes of CPU-side tables (a draw
-/// range, a triangle count and an instance count) and nothing on the GPU
-/// beyond the shared vertex and index buffers: no uniform, bind group or
-/// shader constant depends on it.
-pub const MAX_MESHES: usize = 256;
+/// [`MeshLibrary`]. Each slot costs 20 bytes of CPU-side tables in the
+/// renderer (a draw range, a triangle count and an instance count), about
+/// 40 more in the [`MeshStore`] and 4 in the first-person view model's
+/// counts, and nothing on the GPU beyond the shared vertex and index
+/// buffers: no uniform, bind group or shader constant depends on it. At
+/// 1032 slots that is about 66 KiB in all, and the draw loops walk the
+/// counts (1032 entries) once per pass, issuing a draw only for a mesh that
+/// has instances. Measured in DECISIONS.md.
+pub const MAX_MESHES: usize = BUILTIN_MESH_COUNT + MAX_CUSTOM_MESHES;
 
-/// Custom meshes a game can register: [`MAX_MESHES`] less the built-ins
-/// (248).
-pub const MAX_CUSTOM_MESHES: usize = MAX_MESHES - BUILTIN_MESH_COUNT;
+/// Custom meshes a game can register (1,024; it was 248): room for a
+/// streamed voxel world with one mesh per section and a long draw distance.
+pub const MAX_CUSTOM_MESHES: usize = 1024;
 
 /// Mesh slots the renderer packs instances into: the built-ins, plus the
 /// custom ones with feature `meshes` (so games without it keep the small
@@ -93,7 +97,7 @@ pub struct MeshLibrary {
 }
 
 impl MeshLibrary {
-    /// Add a mesh; `None` when [`MAX_CUSTOM_MESHES`] (248) custom meshes are
+    /// Add a mesh; `None` when [`MAX_CUSTOM_MESHES`] (1,024) custom meshes are
     /// in use. Use [`MeshLibrary::try_add`] for a message that says so.
     pub fn add(&mut self, m: Mesh) -> Option<MeshId> {
         self.try_add(m).ok()

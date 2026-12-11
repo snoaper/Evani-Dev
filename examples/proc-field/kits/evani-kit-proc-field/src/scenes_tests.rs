@@ -139,7 +139,24 @@ fn the_defaults_keep_the_fixed_camera_and_draw_nothing_new() {
     let mut a = app_with(asset("slab", &[], slab));
     a.run_headless(3, 1000.0 / 60.0);
     let c = camera(&a);
+    #[cfg(not(feature = "fly"))]
     assert_eq!((c.eye, c.target, c.fov_y_deg), ([0.0, 16.0, 34.0], [0.0, 1.0, 0.0], 50.0));
+    // A fly build (scenefly.rs, docs/SCENES.md "Free-fly") opens every scene
+    // in free-fly: its default view is the fly camera's start, outside the
+    // slab and looking at its middle.
+    #[cfg(feature = "fly")]
+    {
+        let f = *a.world.res::<evani_core::fly::Flyer>();
+        assert!(evani_core::fly::engaged(&a.world), "the fly camera has the view");
+        assert_eq!(c.eye, f.pos, "the view is the fly camera's");
+        assert!(f.pos[0].abs() > 10.0 || f.pos[1] > 2.0 || f.pos[2].abs() > 5.0, "the start {:?} is outside the slab", f.pos);
+        let unit = |v: [f32; 3]| {
+            let l = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
+            [v[0] / l, v[1] / l, v[2] / l]
+        };
+        let (look, mid) = (unit([c.target[0] - c.eye[0], c.target[1] - c.eye[1], c.target[2] - c.eye[2]]), unit([-c.eye[0], 1.0 - c.eye[1], -c.eye[2]]));
+        assert!(look[0] * mid[0] + look[1] * mid[1] + look[2] * mid[2] > 0.99, "it looks at the slab's middle: {c:?}");
+    }
     assert!(a.world.res::<Staging>().instances.is_empty());
     assert!(a.world.res::<Staging>().line.is_none());
     // The orbit is the one it was: framed on the bounds at the fixed pitch.

@@ -1,3 +1,6 @@
+// evani-block material: material-asphalt-cracked 70
+// evani-block seed: asphalt::SEED
+// evani-block heap: asphalt::piece(seed, 1.0)
 //! Cracked asphalt (Evani.commons column 164, Gothic Hand-Drawn, 2026-12-01):
 //! the catalogue's `asphalt.cracked` ("Asphalt, cracked", buildings, plaster
 //! and concrete) shown the way its reference shows it: one square slab of old
