@@ -646,3 +646,9 @@ Dev builds with `live = true` (never `--ship`) expose `window.evani.live` in the
 ## Licence
 
 Evani.Dev (the engine, its crates and tools), Evani.Model and the example games are open source under the MIT licence ([LICENSE](LICENSE), Copyright (c) 2026 Chris Pearson). Games you make with Evani.Dev are yours. Third-party code keeps its own licence ([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). Plain-language summary: [docs/LICENSING.md](docs/LICENSING.md).
+
+## Project governance
+
+[Chris Pearson (@snoaper)](https://github.com/snoaper) is the sole maintainer of this official repository. He sets the project's direction, decides which contributions to merge, appoints maintainers and publishes official releases.
+
+Community contributions are welcome. You can fork this project, maintain your own version and share it under the [MIT License](LICENSE). Independent forks are unofficial unless Chris explicitly endorses them.
