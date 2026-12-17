@@ -1,0 +1,1165 @@
+{
+  "schema_version": 1,
+  "rating": "Visual judgment out of 100. Order is composition /20, modelling /25, palette and light /20, finishes /20, detail /15. No pixel similarity measurement.",
+  "threshold": 95,
+  "studies": [
+    {
+      "style": "WK01",
+      "name": "Bright Toon",
+      "reference": "catalog/styles/refs/WK01.webp",
+      "targets": {
+        "A": {
+          "status": "regression-view-prior-score",
+          "dimensions": [
+            17,
+            22,
+            18,
+            16,
+            12
+          ],
+          "score": 85,
+          "gap": "The sunny overlook, bridge and cascade survive. A new square inlet and a gap in the orchard are more visible from the unchanged valley camera.",
+          "render_sha256": "f1ae68fefb7459bf85be98de7df722e47bb4be4a4ccbe584b9ac56de5c1eab52",
+          "rAF_fps": 60,
+          "p95_ms": 16.7,
+          "samples": 60,
+          "decoded_resource_bytes": 1478193,
+          "movement_check": true,
+          "round14_score": 85,
+          "score_round": 14,
+          "previous_sha256": "21d4b6ca3bee325ee2d1d954605586e60f378a7a3a1cc17ff6742a3abf255ff7"
+        },
+        "B": {
+          "status": "reviewed-below-target",
+          "dimensions": [
+            17,
+            22,
+            18,
+            17,
+            13
+          ],
+          "score": 87,
+          "gap": "The return loop opens into view on the left. The driver’s jacket, gold rims, moving highlights and exhaust trails need more separation at speed.",
+          "render_sha256": "07e1d20b1b41f9021b47951f03c00965808c8059a5bdfa01a27817d8ff25f37d",
+          "rAF_fps": 60,
+          "p95_ms": 16.8,
+          "samples": 60,
+          "decoded_resource_bytes": 1478193,
+          "movement_check": true,
+          "round14_score": 79,
+          "score_round": 15,
+          "previous_sha256": "5234e461e95e8147123fd0c8af90c9ee189d53d19166ac8ff728add72f7276cf",
+          "geometry_proof": "best-effort"
+        },
+        "C": {
+          "status": "reviewed-below-target",
+          "dimensions": [
+            16,
+            20,
+            16,
+            15,
+            11
+          ],
+          "score": 78,
+          "gap": "The foreground bank no longer cuts off the platform sides. The scallops, water and minted coins separate well. The fox needs a longer stride and the horizon needs more depth.",
+          "render_sha256": "fad19117dadbaf74c0065d875571a547d621588b3f488b13189f4c94c36d637f",
+          "rAF_fps": 60.0,
+          "p95_ms": 16.7,
+          "samples": 60,
+          "decoded_resource_bytes": 1478193,
+          "movement_check": true,
+          "round14_score": 78,
+          "score_round": 14,
+          "previous_sha256": "fad19117dadbaf74c0065d875571a547d621588b3f488b13189f4c94c36d637f"
+        },
+        "D": {
+          "status": "regression-view-prior-score",
+          "dimensions": [
+            17,
+            20,
+            17,
+            15,
+            12
+          ],
+          "score": 81,
+          "gap": "Lit arched entries, stacked fruit and a tiered fountain add depth. The façades remain repetitive and the market still lacks fine joinery.",
+          "render_sha256": "c91a52d3c4a1c53185bd80b8cd0b6f0cf28149da067f7b0a7f9fe31093a076da",
+          "rAF_fps": 60,
+          "p95_ms": 16.7,
+          "samples": 60,
+          "decoded_resource_bytes": 1478193,
+          "movement_check": true,
+          "round14_score": 81,
+          "score_round": 14,
+          "previous_sha256": "1c9535cd5915ca22d05cd3eb79ded3bfa3166f9e764ca39485ce834309e6eb93"
+        }
+      },
+      "status": "pilot-below-target",
+      "application": "bright-toon-isles",
+      "attempts": {
+        "A": 3,
+        "B": 3,
+        "C": 3,
+        "D": 3
+      },
+      "joint": "keep",
+      "selected_levels": {
+        "landscape": 3,
+        "road": 3,
+        "crossing": 3,
+        "town": 2,
+        "harmonize": true
+      },
+      "seed": 73019,
+      "render_commit": "2cad2871a7be1a5a4739d88e7226bb2e077cee54",
+      "review": "The lacquered shell now has continuous fenders, stitched seams, recessed exhausts and a supported wing. Grooves wrap the tyres. The driver is seated behind the wheel and the barriers follow the bend. The return loop opens into view on the left. The driver’s jacket, gold rims, moving highlights and exhaust trails need more separation at speed.",
+      "reference_sha256": "f9410dd935c2bc71202cf3a68d18fe6daee47973b336b657ef67514651db4082",
+      "round14": {
+        "previous_commit": "e8d88cc21247bd851e40847309d46dac4c534235",
+        "attempts": 1,
+        "decision": "keep",
+        "previous_scores": [
+          86,
+          70,
+          65,
+          77
+        ]
+      },
+      "previous_render_commit": "e465385bbf6010a0e9c21654163da834cd2410aa",
+      "geometry_proof": {
+        "target": "B",
+        "score_before": 79,
+        "score_after": 87,
+        "decision": "keep",
+        "worker_commit": "41030801dd34724e1c5d4b295df412edcd6d2886",
+        "remaining_gap": "The return loop opens into view on the left. The driver’s jacket, gold rims, moving highlights and exhaust trails need more separation at speed."
+      }
+    },
+    {
+      "style": "WK02",
+      "name": "Soft Cosy",
+      "reference": "catalog/styles/refs/WK02.webp",
+      "targets": {
+        "A": {
+          "status": "outside-pilot"
+        },
+        "B": {
+          "status": "outside-pilot"
+        },
+        "C": {
+          "status": "outside-pilot"
+        },
+        "D": {
+          "status": "outside-pilot"
+        }
+      }
+    },
+    {
+      "style": "WK03",
+      "name": "Cel-Shaded Adventure",
+      "reference": "catalog/styles/refs/WK03.webp",
+      "targets": {
+        "A": {
+          "status": "outside-pilot"
+        },
+        "B": {
+          "status": "outside-pilot"
+        },
+        "C": {
+          "status": "outside-pilot"
+        },
+        "D": {
+          "status": "outside-pilot"
+        }
+      }
+    },
+    {
+      "style": "WK04",
+      "name": "Anime",
+      "reference": "catalog/styles/refs/WK04.webp",
+      "targets": {
+        "A": {
+          "status": "regression-view-prior-score",
+          "dimensions": [
+            15,
+            17,
+            16,
+            13,
+            10
+          ],
+          "score": 71,
+          "gap": "The cape, longer hair and flowering meadow are more distinct. New ridges and a citadel add depth but the large aqueduct dominates and the waterfall is only partly visible.",
+          "render_sha256": "f984cd30b2f35c8073dc16c2d2cf1bff68b7657d7bd593f3505cd4f328d363c2",
+          "rAF_fps": 60.01,
+          "p95_ms": 16.7,
+          "samples": 60,
+          "decoded_resource_bytes": 1442506,
+          "movement_check": true,
+          "round14_score": 71,
+          "score_round": 14,
+          "previous_sha256": "7ab48bcaab31d614e05713ff0e9da33d1735715f0e8fc8c7d64ff548b3474315"
+        },
+        "B": {
+          "status": "regression-view-prior-score",
+          "dimensions": [
+            15,
+            19,
+            17,
+            15,
+            11
+          ],
+          "score": 77,
+          "gap": "The wing, gold diamond and violet trim are legible, with a much clearer lane. A banner crowds the right edge, and the rear tyres remain small.",
+          "render_sha256": "3579fc159d6db0b497ae0f91675c5bdc0c4ed4ac8a95d52ee9868f6afe95fad8",
+          "rAF_fps": 60.0,
+          "p95_ms": 16.7,
+          "samples": 60,
+          "decoded_resource_bytes": 1442506,
+          "movement_check": true,
+          "round14_score": 77,
+          "score_round": 14,
+          "previous_sha256": "ed86a6ae3bce903c7127d90a2f667565e2677a4716e72f3b80fb8a803ce34a1f"
+        },
+        "C": {
+          "status": "reviewed-below-target",
+          "dimensions": [
+            17,
+            22,
+            17,
+            17,
+            13
+          ],
+          "score": 86,
+          "gap": "The two playable ledges are still level. The target has a higher landing. Costume shadows and facial line work remain faint, and the water horizon is visible below the clouds.",
+          "render_sha256": "db260e56efcbf9154f399bf399d370ccd5f7969193df94be88f1502d99e979dd",
+          "rAF_fps": 60.01,
+          "p95_ms": 16.8,
+          "samples": 60,
+          "decoded_resource_bytes": 1442506,
+          "movement_check": true,
+          "round14_score": 74,
+          "score_round": 15,
+          "previous_sha256": "c3dae86bf9de2eed243f1e704ccc2dd6a490a1ce3e5ffb8bb336c893509dfeb2",
+          "geometry_proof": "best-effort"
+        },
+        "D": {
+          "status": "regression-view-prior-score",
+          "dimensions": [
+            17,
+            18,
+            17,
+            15,
+            12
+          ],
+          "score": 79,
+          "gap": "The stall is now on the right, with a compass, passers-by and framed windows. The scene still needs more trim, depth along the street and less repetition in the residents.",
+          "render_sha256": "0b58fabaaef5cd94c596a178e8a59b32383c8f9c4946d44631cd9a0d0713a586",
+          "rAF_fps": 60.01,
+          "p95_ms": 16.8,
+          "samples": 60,
+          "decoded_resource_bytes": 1442506,
+          "movement_check": true,
+          "round14_score": 79,
+          "score_round": 14,
+          "previous_sha256": "7632b218a3d1a726ac9f0890dfb48186197e49451784fe65eef821548d4e2791"
+        }
+      },
+      "status": "pilot-below-target",
+      "application": "anime-isles",
+      "attempts": {
+        "A": 3,
+        "B": 3,
+        "C": 3,
+        "D": 3
+      },
+      "joint": "keep",
+      "selected_levels": {
+        "landscape": 0,
+        "road": 3,
+        "crossing": 3,
+        "town": 3,
+        "harmonize": true
+      },
+      "seed": 32014,
+      "render_commit": "2cad2871a7be1a5a4739d88e7226bb2e077cee54",
+      "review": "The traveller now has a recognisable face, layered hair, boots, armour and a billowing cape. Gold tracery, columns, hanging wisteria and a smaller group of distant islands make this a far closer match than the earlier flat ledges. The two playable ledges are still level. The target has a higher landing. Costume shadows and facial line work remain faint, and the water horizon is visible below the clouds.",
+      "reference_sha256": "a2d6c130871ed4fdbd032cbe27b8b0415b43105d8f310475a540264646c7dc6d",
+      "round14": {
+        "previous_commit": "4627ac8971b765a5b70836efd07c9f9b410617f0",
+        "attempts": 1,
+        "decision": "keep",
+        "previous_scores": [
+          55,
+          62,
+          46,
+          61
+        ]
+      },
+      "previous_render_commit": "e465385bbf6010a0e9c21654163da834cd2410aa",
+      "geometry_proof": {
+        "target": "C",
+        "score_before": 74,
+        "score_after": 86,
+        "decision": "keep",
+        "worker_commit": "58229bf03c7c8aded5ec3a865e87de91e43095d6",
+        "remaining_gap": "The two playable ledges are still level. The target has a higher landing. Costume shadows and facial line work remain faint, and the water horizon is visible below the clouds."
+      }
+    },
+    {
+      "style": "WK05",
+      "name": "Painterly 3D",
+      "reference": "catalog/styles/refs/WK05.webp",
+      "targets": {
+        "A": {
+          "status": "outside-pilot"
+        },
+        "B": {
+          "status": "outside-pilot"
+        },
+        "C": {
+          "status": "outside-pilot"
+        },
+        "D": {
+          "status": "outside-pilot"
+        }
+      }
+    },
+    {
+      "style": "WK06",
+      "name": "Minimal Low-Poly",
+      "reference": "catalog/styles/refs/WK06.webp",
+      "targets": {
+        "A": {
+          "status": "outside-pilot"
+        },
+        "B": {
+          "status": "outside-pilot"
+        },
+        "C": {
+          "status": "outside-pilot"
+        },
+        "D": {
+          "status": "outside-pilot"
+        }
+      }
+    },
+    {
+      "style": "WK07",
+      "name": "Miniature Diorama",
+      "reference": "catalog/styles/refs/WK07.webp",
+      "targets": {
+        "A": {
+          "status": "outside-pilot"
+        },
+        "B": {
+          "status": "outside-pilot"
+        },
+        "C": {
+          "status": "outside-pilot"
+        },
+        "D": {
+          "status": "outside-pilot"
+        }
+      }
+    },
+    {
+      "style": "WK08",
+      "name": "Voxel",
+      "reference": "catalog/styles/refs/WK08.webp",
+      "targets": {
+        "A": {
+          "status": "regression-view-prior-score",
+          "dimensions": [
+            14,
+            16,
+            15,
+            13,
+            10
+          ],
+          "score": 68,
+          "gap": "A block sun, pine skyline, pack lantern and stepped path replace the blank distance. The mine wall remains conspicuous from above and the valley needs more terraces.",
+          "render_sha256": "17d2f6163a4a37f7fd57c589bc86392aae5b3ce39f29c0e135e57b9ba0d3d2f3",
+          "rAF_fps": 60.0,
+          "p95_ms": 16.7,
+          "samples": 60,
+          "decoded_resource_bytes": 1428956,
+          "movement_check": true,
+          "round14_score": 68,
+          "score_round": 14,
+          "previous_sha256": "ebdaf9b65f9be14ec12fe6023b4505f69a83efc18fe26504343c592bbdd14d72"
+        },
+        "B": {
+          "status": "regression-view-prior-score",
+          "dimensions": [
+            15,
+            17,
+            16,
+            14,
+            10
+          ],
+          "score": 72,
+          "gap": "Chevron signs, lights and a striped mechanical cart are readable. The closest lamp is too large and the junction and pale road reduce the sense of a continuous bend.",
+          "render_sha256": "9c5b74600f8bc3bfc0fceab04351586f76ab6f78f33d07a3bdd613035fc0fd92",
+          "rAF_fps": 60.01,
+          "p95_ms": 16.7,
+          "samples": 60,
+          "decoded_resource_bytes": 1428956,
+          "movement_check": true,
+          "round14_score": 72,
+          "score_round": 14,
+          "previous_sha256": "18e53dbfbd6e71da4534c35b8b482cee9d5e247ea7417947d220a33a97fe3fcb"
+        },
+        "C": {
+          "status": "regression-view-prior-score",
+          "dimensions": [
+            14,
+            17,
+            16,
+            14,
+            11
+          ],
+          "score": 72,
+          "gap": "Crystal clusters and lanterns now frame the jumper inside a real cave. The tiled water still reads as a floor and the roof sits close to the character.",
+          "render_sha256": "6e51065564125355757436d3cf70b1b1bb9a90148fe2af1bbb6f59c1cb084526",
+          "rAF_fps": 57.15,
+          "p95_ms": 16.7,
+          "samples": 60,
+          "decoded_resource_bytes": 1428956,
+          "movement_check": true,
+          "round14_score": 72,
+          "score_round": 14,
+          "previous_sha256": "4c65980cf93a40dc4714c4bc3d32e70c21db0097a8471812c7958efb6e244dc1"
+        },
+        "D": {
+          "status": "reviewed-below-target",
+          "dimensions": [
+            17,
+            22,
+            17,
+            17,
+            14
+          ],
+          "score": 87,
+          "gap": "The foreground lamps compete with the doorway. The central house needs a brighter interior and more space behind it. The player still stands in the centre of the composition.",
+          "render_sha256": "bdb28eb1f7dfc0c8ff3fd927fa0ecb8b97ab95536aca12739ef4ba82e4ef6a9a",
+          "rAF_fps": 60.01,
+          "p95_ms": 16.7,
+          "samples": 60,
+          "decoded_resource_bytes": 1428956,
+          "movement_check": true,
+          "round14_score": 76,
+          "score_round": 15,
+          "previous_sha256": "796be0f7335bd8ea09d4db275e72ec8ddca11594b8b1678de943bf7529e81c38",
+          "geometry_proof": "best-effort"
+        }
+      },
+      "status": "pilot-below-target",
+      "application": "voxel-isles",
+      "attempts": {
+        "A": 3,
+        "B": 3,
+        "C": 3,
+        "D": 3
+      },
+      "joint": "keep",
+      "selected_levels": {
+        "landscape": 0,
+        "road": 2,
+        "crossing": 3,
+        "town": 3,
+        "harmonize": true
+      },
+      "seed": 32197,
+      "render_commit": "2cad2871a7be1a5a4739d88e7226bb2e077cee54",
+      "review": "The market now has deep timber gables, dormers, hanging banners, painted stalls, traders and a lined well. The smaller blocks give the roof and the shop windows clearer edges, and light spreads through the square. The foreground lamps compete with the doorway. The central house needs a brighter interior and more space behind it. The player still stands in the centre of the composition.",
+      "reference_sha256": "17472cdeb08554026fa103d9320538eae0362cdbdb760ef9239240a60ff64f6c",
+      "round14": {
+        "previous_commit": "0ead12f4efda2f47705c9f2c9bfe5f9e01c0d9f0",
+        "attempts": 1,
+        "decision": "keep",
+        "previous_scores": [
+          51,
+          57,
+          54,
+          56
+        ]
+      },
+      "previous_render_commit": "e465385bbf6010a0e9c21654163da834cd2410aa",
+      "geometry_proof": {
+        "target": "D",
+        "score_before": 76,
+        "score_after": 87,
+        "decision": "keep",
+        "worker_commit": "c724e63ee0c1829d31be4cdd5a69fe2fdb945dbd",
+        "remaining_gap": "The foreground lamps compete with the doorway. The central house needs a brighter interior and more space behind it. The player still stands in the centre of the composition."
+      }
+    },
+    {
+      "style": "WK09",
+      "name": "Classic Pixel",
+      "reference": "catalog/styles/refs/WK09.webp",
+      "targets": {
+        "A": {
+          "status": "outside-pilot"
+        },
+        "B": {
+          "status": "outside-pilot"
+        },
+        "C": {
+          "status": "outside-pilot"
+        },
+        "D": {
+          "status": "outside-pilot"
+        }
+      }
+    },
+    {
+      "style": "WK10",
+      "name": "Cinematic Pixel",
+      "reference": "catalog/styles/refs/WK10.webp",
+      "targets": {
+        "A": {
+          "status": "outside-pilot"
+        },
+        "B": {
+          "status": "outside-pilot"
+        },
+        "C": {
+          "status": "outside-pilot"
+        },
+        "D": {
+          "status": "outside-pilot"
+        }
+      }
+    },
+    {
+      "style": "WK11",
+      "name": "Retro Early-Console 3D",
+      "reference": "catalog/styles/refs/WK11.webp",
+      "targets": {
+        "A": {
+          "status": "outside-pilot"
+        },
+        "B": {
+          "status": "outside-pilot"
+        },
+        "C": {
+          "status": "outside-pilot"
+        },
+        "D": {
+          "status": "outside-pilot"
+        }
+      }
+    },
+    {
+      "style": "WK12",
+      "name": "Rubber-Hose Cartoon",
+      "reference": "catalog/styles/refs/WK12.webp",
+      "targets": {
+        "A": {
+          "status": "outside-pilot"
+        },
+        "B": {
+          "status": "outside-pilot"
+        },
+        "C": {
+          "status": "outside-pilot"
+        },
+        "D": {
+          "status": "outside-pilot"
+        }
+      }
+    },
+    {
+      "style": "WK13",
+      "name": "Illustrated Storybook",
+      "reference": "catalog/styles/refs/WK13.webp",
+      "targets": {
+        "A": {
+          "status": "outside-pilot"
+        },
+        "B": {
+          "status": "outside-pilot"
+        },
+        "C": {
+          "status": "outside-pilot"
+        },
+        "D": {
+          "status": "outside-pilot"
+        }
+      }
+    },
+    {
+      "style": "WK14",
+      "name": "Watercolour",
+      "reference": "catalog/styles/refs/WK14.webp",
+      "targets": {
+        "A": {
+          "status": "reviewed-below-target",
+          "dimensions": [
+            18,
+            22,
+            18,
+            17,
+            14
+          ],
+          "score": 89,
+          "gap": "The foreground is a gentle slope rather than a sheer bluff. The bridge is prominent, the horizon has a straight dark seam and the town remains sparse.",
+          "render_sha256": "25d790325fe3aab7c74c6a1a160a10a39f928ca8ed3538f9fa40f6ab63f92873",
+          "rAF_fps": 60.01,
+          "p95_ms": 16.7,
+          "samples": 60,
+          "decoded_resource_bytes": 1448663,
+          "movement_check": true,
+          "round14_score": 77,
+          "score_round": 15,
+          "previous_sha256": "b2faf26e9e9f1446d4a7fdd2d71b743c3e116a996ffbf5cfbeb167e2a96450d5",
+          "geometry_proof": "best-effort"
+        },
+        "B": {
+          "status": "regression-view-prior-score",
+          "dimensions": [
+            15,
+            19,
+            17,
+            16,
+            11
+          ],
+          "score": 78,
+          "gap": "A rounded red touring car has a continuous white stripe with a readable bumper. The driver no longer clips the roof. The nearby banner dominates one side, with little sense of coastal spray.",
+          "render_sha256": "163d6835f57e4437fc3465c9407d4f18fd5c0b89d7e3206cb0ac46edd910a800",
+          "rAF_fps": 60,
+          "p95_ms": 16.8,
+          "samples": 60,
+          "decoded_resource_bytes": 1448663,
+          "movement_check": true,
+          "round14_score": 78,
+          "score_round": 14,
+          "previous_sha256": "422ae11774d45c41c8f34d38960be6bea2295ed19f869e479fb6353303da43c8"
+        },
+        "C": {
+          "status": "regression-view-prior-score",
+          "dimensions": [
+            16,
+            18,
+            17,
+            15,
+            11
+          ],
+          "score": 77,
+          "gap": "The scarf and stride read between the arches, with water visible below and a waterfall on the left. The banks still rise from shallow water instead of receding into clouds.",
+          "render_sha256": "9adb1abfac35426a0fb5a899dd79ad685ff567b9df55fd99bbcad856360ccd4b",
+          "rAF_fps": 60,
+          "p95_ms": 16.7,
+          "samples": 60,
+          "decoded_resource_bytes": 1448663,
+          "movement_check": true,
+          "round14_score": 77,
+          "score_round": 14,
+          "previous_sha256": "918721d554eb624bf5117c03b27f19fb45765fd6a9268eefd15497db7b9235bc"
+        },
+        "D": {
+          "status": "regression-view-prior-score",
+          "dimensions": [
+            17,
+            18,
+            17,
+            16,
+            12
+          ],
+          "score": 80,
+          "gap": "Stronger roof lines, a tiered fountain and clustered blossoms restore the street composition. The open lane lacks the staircase and street depth of the reference.",
+          "render_sha256": "bef774176d3a0a225b6b821564d0d3b0bdbb9965d2151ce6a193427ff09f982b",
+          "rAF_fps": 60.01,
+          "p95_ms": 16.8,
+          "samples": 60,
+          "decoded_resource_bytes": 1448663,
+          "movement_check": true,
+          "round14_score": 80,
+          "score_round": 14,
+          "previous_sha256": "e9c366400d31c732ca734461f1965ca4fa021e088fab42b41b0a1fe3fe666947"
+        }
+      },
+      "status": "pilot-below-target",
+      "application": "watercolour-isles",
+      "attempts": {
+        "A": 3,
+        "B": 3,
+        "C": 3,
+        "D": 3
+      },
+      "joint": "keep",
+      "selected_levels": {
+        "landscape": 3,
+        "road": 0,
+        "crossing": 3,
+        "town": 2,
+        "harmonize": true
+      },
+      "seed": 32197,
+      "render_commit": "2cad2871a7be1a5a4739d88e7226bb2e077cee54",
+      "review": "A twisting flowering cherry now frames the traveller. Custom petals, rocks, a layered scarf, tapered trees and a winding river create more distinct foreground and distance. The mountain and hilltop skyline are much closer to the concept. The foreground is a gentle slope rather than a sheer bluff. The bridge is prominent, the horizon has a straight dark seam and the town remains sparse.",
+      "reference_sha256": "ccd1120ae2a0e57bbdb67d981fc1ef8483dfcd27dc85e0577515ad675d6380aa",
+      "round14": {
+        "previous_commit": "85d0a35a32fc79bfeffb4a3a8d942d531f2876c8",
+        "attempts": 1,
+        "decision": "keep",
+        "previous_scores": [
+          67,
+          60,
+          59,
+          66
+        ]
+      },
+      "previous_render_commit": "e465385bbf6010a0e9c21654163da834cd2410aa",
+      "geometry_proof": {
+        "target": "A",
+        "score_before": 77,
+        "score_after": 89,
+        "decision": "keep",
+        "worker_commit": "4db12c8cc5e3028653d70b18328acdd21ed47159",
+        "remaining_gap": "The foreground is a gentle slope rather than a sheer bluff. The bridge is prominent, the horizon has a straight dark seam and the town remains sparse."
+      }
+    },
+    {
+      "style": "WK15",
+      "name": "Ink Brush",
+      "reference": "catalog/styles/refs/WK15.webp",
+      "targets": {
+        "A": {
+          "status": "outside-pilot"
+        },
+        "B": {
+          "status": "outside-pilot"
+        },
+        "C": {
+          "status": "outside-pilot"
+        },
+        "D": {
+          "status": "outside-pilot"
+        }
+      }
+    },
+    {
+      "style": "WK16",
+      "name": "Gothic Hand-Drawn",
+      "reference": "catalog/styles/refs/WK16.webp",
+      "targets": {
+        "A": {
+          "status": "outside-pilot"
+        },
+        "B": {
+          "status": "outside-pilot"
+        },
+        "C": {
+          "status": "outside-pilot"
+        },
+        "D": {
+          "status": "outside-pilot"
+        }
+      }
+    },
+    {
+      "style": "WK17",
+      "name": "Comic Line Art",
+      "reference": "catalog/styles/refs/WK17.webp",
+      "targets": {
+        "A": {
+          "status": "outside-pilot"
+        },
+        "B": {
+          "status": "outside-pilot"
+        },
+        "C": {
+          "status": "outside-pilot"
+        },
+        "D": {
+          "status": "outside-pilot"
+        }
+      }
+    },
+    {
+      "style": "WK18",
+      "name": "Papercraft",
+      "reference": "catalog/styles/refs/WK18.webp",
+      "targets": {
+        "A": {
+          "status": "outside-pilot"
+        },
+        "B": {
+          "status": "outside-pilot"
+        },
+        "C": {
+          "status": "outside-pilot"
+        },
+        "D": {
+          "status": "outside-pilot"
+        }
+      }
+    },
+    {
+      "style": "WK19",
+      "name": "Yarn / Fabric / Felt",
+      "reference": "catalog/styles/refs/WK19.webp",
+      "targets": {
+        "A": {
+          "status": "outside-pilot"
+        },
+        "B": {
+          "status": "outside-pilot"
+        },
+        "C": {
+          "status": "outside-pilot"
+        },
+        "D": {
+          "status": "outside-pilot"
+        }
+      }
+    },
+    {
+      "style": "WK20",
+      "name": "Clay / Stop-Motion",
+      "reference": "catalog/styles/refs/WK20.webp",
+      "targets": {
+        "A": {
+          "status": "outside-pilot"
+        },
+        "B": {
+          "status": "outside-pilot"
+        },
+        "C": {
+          "status": "outside-pilot"
+        },
+        "D": {
+          "status": "outside-pilot"
+        }
+      }
+    },
+    {
+      "style": "WK21",
+      "name": "Monochrome Dither / Engraving",
+      "reference": "catalog/styles/refs/WK21.webp",
+      "targets": {
+        "A": {
+          "status": "outside-pilot"
+        },
+        "B": {
+          "status": "outside-pilot"
+        },
+        "C": {
+          "status": "outside-pilot"
+        },
+        "D": {
+          "status": "outside-pilot"
+        }
+      }
+    },
+    {
+      "style": "WK22",
+      "name": "Silhouette and Atmosphere",
+      "reference": "catalog/styles/refs/WK22.webp",
+      "targets": {
+        "A": {
+          "status": "regression-view-prior-score",
+          "dimensions": [
+            15,
+            17,
+            18,
+            14,
+            10
+          ],
+          "score": 74,
+          "gap": "The scarf, brighter mist and more irregular water separate better. A large arcade now dominates where the reference has a small distant viaduct. The sky is too pale at the edges.",
+          "render_sha256": "8dfe2c5998e859ca7c320ca7a99d8d63c2c7f4193ab3dca7af402b74f0e985d3",
+          "rAF_fps": 60,
+          "p95_ms": 16.7,
+          "samples": 60,
+          "decoded_resource_bytes": 1437954,
+          "movement_check": true,
+          "round14_score": 74,
+          "score_round": 14,
+          "previous_sha256": "aa647024afedafb9f4f1085a5727b0db7e6baac89ad7ad6e6c4eadc2f1fa4ab8"
+        },
+        "B": {
+          "status": "reviewed-below-target",
+          "dimensions": [
+            18,
+            23,
+            18,
+            18,
+            13
+          ],
+          "score": 90,
+          "gap": "The car sits at an angle and the return lane is visible at left. The light is more diffuse than the target. Spray, wheel motion and soft speed blur are missing. The overlook also shows a horizontal transition in the fog.",
+          "render_sha256": "fd149f1194073023082b3703859b2393b595e5faca65d61fd0d61dfc59407bf3",
+          "rAF_fps": 60.01,
+          "p95_ms": 16.7,
+          "samples": 60,
+          "decoded_resource_bytes": 1437954,
+          "movement_check": true,
+          "round14_score": 78,
+          "score_round": 15,
+          "previous_sha256": "d14855a7cdbf85c68f6b6045f2d132ab4ff70c1399cfb05a3586afd70c8122c5",
+          "geometry_proof": "best-effort"
+        },
+        "C": {
+          "status": "regression-view-prior-score",
+          "dimensions": [
+            15,
+            17,
+            16,
+            14,
+            10
+          ],
+          "score": 72,
+          "gap": "The jumping figure is isolated in a lighter arch. Hanging roots and the irregular water give the ledges depth, but a bank still fills the distance and the drops are too shallow.",
+          "render_sha256": "3165d57bed644dee82f2a32708fa1bfa5b024942bea76a0854b607c3a0fa7e1b",
+          "rAF_fps": 60,
+          "p95_ms": 16.7,
+          "samples": 60,
+          "decoded_resource_bytes": 1437954,
+          "movement_check": true,
+          "round14_score": 72,
+          "score_round": 14,
+          "previous_sha256": "8265c956717cf1257cc23c3f08eda79fb3617ed523ca7fea371216f39377329b"
+        },
+        "D": {
+          "status": "regression-view-prior-score",
+          "dimensions": [
+            16,
+            17,
+            17,
+            15,
+            11
+          ],
+          "score": 76,
+          "gap": "The hanging light and reflected streaks give the street a centre. Roof levels, a stall and the silhouette are distinct. Bright flat doors still need thresholds and deeper interiors.",
+          "render_sha256": "d584c5b8d38805d5a6d447cd567b4daddded6dc4c5f4e23f1468f1fc88cc1216",
+          "rAF_fps": 60.01,
+          "p95_ms": 16.7,
+          "samples": 60,
+          "decoded_resource_bytes": 1437954,
+          "movement_check": true,
+          "round14_score": 76,
+          "score_round": 14,
+          "previous_sha256": "117c6606bd81e52ca656fc975569f7fbf44bbeb8e40e0ac6f47adbf055fcffc8"
+        }
+      },
+      "status": "pilot-below-target",
+      "application": "silhouette-isles",
+      "attempts": {
+        "A": 3,
+        "B": 3,
+        "C": 3,
+        "D": 3
+      },
+      "joint": "keep",
+      "selected_levels": {
+        "landscape": 0,
+        "road": 1,
+        "crossing": 3,
+        "town": 2,
+        "harmonize": true
+      },
+      "seed": 32466,
+      "render_commit": "2cad2871a7be1a5a4739d88e7226bb2e077cee54",
+      "review": "The roof and spoiler now have a continuous silhouette. Detailed branching and leaves replace flat discs. Pools of mist, paired lights and wet streaks trace the bend much more clearly. The car sits at an angle and the return lane is visible at left. The light is more diffuse than the target. Spray, wheel motion and soft speed blur are missing. The overlook also shows a horizontal transition in the fog.",
+      "reference_sha256": "dcafd6b46e804f4da8a10108bc4748b074733e6a6bae3245c129c419037693f8",
+      "round14": {
+        "previous_commit": "85d0a35a32fc79bfeffb4a3a8d942d531f2876c8",
+        "attempts": 1,
+        "decision": "keep",
+        "previous_scores": [
+          69,
+          70,
+          62,
+          56
+        ]
+      },
+      "previous_render_commit": "e465385bbf6010a0e9c21654163da834cd2410aa",
+      "geometry_proof": {
+        "target": "B",
+        "score_before": 78,
+        "score_after": 90,
+        "decision": "keep",
+        "worker_commit": "ff8850e453704dc4d0572a6556f22e21cfe0c311",
+        "remaining_gap": "The car sits at an angle and the return lane is visible at left. The light is more diffuse than the target. Spray, wheel motion and soft speed blur are missing. The overlook also shows a horizontal transition in the fog."
+      }
+    },
+    {
+      "style": "WK23",
+      "name": "Neon Geometric",
+      "reference": "catalog/styles/refs/WK23.webp",
+      "targets": {
+        "A": {
+          "status": "outside-pilot"
+        },
+        "B": {
+          "status": "outside-pilot"
+        },
+        "C": {
+          "status": "outside-pilot"
+        },
+        "D": {
+          "status": "outside-pilot"
+        }
+      }
+    },
+    {
+      "style": "WK24",
+      "name": "Cinematic Realism",
+      "reference": "catalog/styles/refs/WK24.webp",
+      "targets": {
+        "A": {
+          "status": "outside-pilot"
+        },
+        "B": {
+          "status": "outside-pilot"
+        },
+        "C": {
+          "status": "outside-pilot"
+        },
+        "D": {
+          "status": "outside-pilot"
+        }
+      }
+    }
+  ],
+  "coverage": {
+    "implemented": [
+      "typed isles definition and preview",
+      "arch and truss deck plans",
+      "bank warp and inverse",
+      "building tiers",
+      "per-look surface switches",
+      "development search"
+    ],
+    "partial": [
+      "settlement foundation validation",
+      "cross-style rendering",
+      "local regeneration planning",
+      "Voxel exterior shading",
+      "environment distribution",
+      "moving river",
+      "house forms"
+    ],
+    "missing": [
+      "arbitrary road graphs",
+      "independent terrain layouts",
+      "automatic incremental remeshing",
+      "lighthouse generator",
+      "Voxel chunk lighting",
+      "seed-by-seed visual proof",
+      "interiors"
+    ]
+  },
+  "recipes": [
+    {
+      "id": "geometry-bevelled-box",
+      "state": "experimental",
+      "supported": [
+        "WK01",
+        "WK04",
+        "WK08",
+        "WK14",
+        "WK22"
+      ],
+      "verified": "Pilot world integration only. Individual generator and style combinations need isolated checks."
+    },
+    {
+      "id": "terrain-rolling-hills",
+      "state": "experimental",
+      "supported": [
+        "WK01",
+        "WK04",
+        "WK08",
+        "WK14",
+        "WK22"
+      ],
+      "verified": "Pilot world integration only. Individual generator and style combinations need isolated checks."
+    },
+    {
+      "id": "trees-oak-trees",
+      "state": "experimental",
+      "supported": [
+        "WK01",
+        "WK04",
+        "WK08",
+        "WK14",
+        "WK22"
+      ],
+      "verified": "Pilot world integration only. Individual generator and style combinations need isolated checks."
+    },
+    {
+      "id": "water-rivers",
+      "state": "experimental",
+      "supported": [
+        "WK01",
+        "WK04",
+        "WK08",
+        "WK14",
+        "WK22"
+      ],
+      "verified": "Pilot world integration only. Individual generator and style combinations need isolated checks."
+    },
+    {
+      "id": "water-waterfalls",
+      "state": "experimental",
+      "supported": [
+        "WK01"
+      ],
+      "verified": "Pilot world integration only. Individual generator and style combinations need isolated checks."
+    },
+    {
+      "id": "roads-asphalt-roads",
+      "state": "experimental",
+      "supported": [
+        "WK01",
+        "WK04",
+        "WK08",
+        "WK14",
+        "WK22"
+      ],
+      "verified": "Pilot world integration only. Individual generator and style combinations need isolated checks."
+    },
+    {
+      "id": "roads-bridges",
+      "state": "experimental",
+      "supported": [
+        "WK01",
+        "WK04",
+        "WK08",
+        "WK14",
+        "WK22"
+      ],
+      "verified": "Pilot world integration only. Individual generator and style combinations need isolated checks."
+    },
+    {
+      "id": "buildings-townhouses",
+      "state": "experimental",
+      "supported": [
+        "WK01",
+        "WK04",
+        "WK08",
+        "WK14",
+        "WK22"
+      ],
+      "verified": "Pilot world integration only. Individual generator and style combinations need isolated checks."
+    }
+  ],
+  "checks": {
+    "world_files_valid": 5,
+    "route_simulation_passes": 7,
+    "browser_input_passes": 20,
+    "browser_continuous_route": "5 of 5 with three pickups each",
+    "reference_pairs": 20,
+    "motion": "staged captures plus separate keyboard traces and five continuous journeys",
+    "pilot_rounds": 65,
+    "visually_accepted": 0,
+    "follow_up_rounds": 5,
+    "rounds_total": 75,
+    "verified_previous_images": 20,
+    "geometry_proofs": 5,
+    "geometry_closeups": 15
+  }
+}

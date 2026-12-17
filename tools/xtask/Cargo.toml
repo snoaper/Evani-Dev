@@ -33,6 +33,8 @@ serde_json.workspace = true
 # `init-ai`, `doctor`, `check`, `new-game`, `ai-eval`: the AI guidance and the
 # check gate (docs/AI_GUIDANCE.md); also the shared evani.toml crate check.
 evani-guide = { path = "../evani-guide" }
+# `commons pack` and the check: a voxel block file is a plain record of one of the four sizes (docs/VOXEL_STYLE.md).
+evani-voxel.workspace = true
 # `style-bake`: the studio's geometry stage at build time (WP3); dev tool
 # crates, never in a game.
 evani-studio.workspace = true

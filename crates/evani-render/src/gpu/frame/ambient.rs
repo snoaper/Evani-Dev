@@ -172,7 +172,13 @@ impl super::Gpu {
                 rp.set_vertex_buffer(0, self.mesh_vb.slice(..));
                 rp.set_vertex_buffer(1, self.instances.buf.slice(..));
                 rp.set_index_buffer(self.mesh_ib.slice(..), wgpu::IndexFormat::Uint32);
+                #[cfg(feature = "view-lists")]
+                {
+                    draws += super::draw_mesh_runs(&mut rp, &self.mesh_ranges, self.view_lists.camera(), None).0;
+                }
+                #[cfg(not(feature = "view-lists"))]
                 let mut first = 0u32;
+                #[cfg(not(feature = "view-lists"))]
                 for (i, &n) in self.counts.iter().enumerate() {
                     if n > 0 {
                         let (fi, ic, bv) = self.mesh_ranges[i];

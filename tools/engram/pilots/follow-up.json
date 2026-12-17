@@ -1,0 +1,92 @@
+{
+  "baseline": "e3c5c968f4fd9b1252c6bc7c7e703a49bc7dc714",
+  "selected_build": "e465385bbf6010a0e9c21654163da834cd2410aa",
+  "previous_pilot_rounds": 65,
+  "additional_rounds": 5,
+  "threshold": 95,
+  "art_model": "gpt-6.3-astra",
+  "render": "Chromium 153, WebGPU, NVIDIA L4, 960 by 534, 60 animation intervals",
+  "review": "Separate non-author review passed the scope. No visual pass at 95.",
+  "decisions": {
+    "WK01": {
+      "worker_commit": "a2923921747d35c7b24218a1eeca08e6ba75e4a0",
+      "worth_improving": true,
+      "attempts": 1,
+      "change_request": {
+        "priority": "The racing, platform and town silhouettes lack the modelling quality of the valley.",
+        "guidance": "Sculpt wheel profiles and bodywork, scallop landings, emboss coins and vary shopfronts. Keep the existing valley camera, fox, density and cascade.",
+        "measure": "A clear road edge, visible tyre tread and rims, unclipped fox silhouette, supported fruit and readable fountain."
+      },
+      "decision": "keep",
+      "previous_mean": 74.5,
+      "new_mean": 80.75,
+      "feedback": "Keep the sculpted kart and separated landing lips. The overlook now reveals the cut bank of the pool. Regrade the far rim into the hillside, vary the flat cliff faces and extend the fox’s jump stride in a future pass.",
+      "end_coins": 3,
+      "continuous_route": true
+    },
+    "WK04": {
+      "worker_commit": "55966eb5d399afc8e4df09cd8621a2b15847deb2",
+      "worth_improving": true,
+      "attempts": 1,
+      "change_request": {
+        "priority": "Simple block forms undermine the white and gold fantasy architecture and traveller.",
+        "guidance": "Replace the basic resident with a caped traveller and flowing ponytail. Detail the racer, wisteria and citadel. Preserve the course, arched motif and violet foliage.",
+        "measure": "Traveller and extended jump distinct from the scenery, readable gold trim, grounded arches, less glare and a plaza compass."
+      },
+      "decision": "keep",
+      "previous_mean": 56.0,
+      "new_mean": 75.25,
+      "feedback": "Keep the swept ponytail, planted stone architecture and marketplace. Shorten the closest track banners, lower the far viaduct in the vista and deepen the painted cliff layers behind the jump.",
+      "end_coins": 3,
+      "continuous_route": true
+    },
+    "WK08": {
+      "worker_commit": "b1b572ed5a55ab065101459090c3e1eb866dba7a",
+      "worth_improving": true,
+      "attempts": 1,
+      "change_request": {
+        "priority": "The landscape is cold and empty compared with the lantern-lit terraced reference.",
+        "guidance": "Light the valley with a stepped sunset, plant block pines, replace the open cave with a layered grotto and separate paving from turf. Keep the block scale and walk surface.",
+        "measure": "Warm lamps, no grass breaking through town paving, crystal edges in the cave, functional truss and visible cart."
+      },
+      "decision": "keep",
+      "previous_mean": 54.5,
+      "new_mean": 72.0,
+      "feedback": "Keep the sunset, actual mine, paver height and lantern work. Make the dark cave roof merge into a hillside from the valley, angle the track signs toward approaching drivers and deepen the space under the ledges.",
+      "end_coins": 3,
+      "continuous_route": true
+    },
+    "WK14": {
+      "worker_commit": "26c3eeb3dca2286d137f57b4a926bd96dc79f8af",
+      "worth_improving": true,
+      "attempts": 1,
+      "change_request": {
+        "priority": "The scene loses too much detail to a uniform wash.",
+        "guidance": "Layer pigments, vary blossom silhouettes and keep the traveller and red car readable against broken edges. Keep the central fountain, scarf, creamy paper and coral palette.",
+        "measure": "Stronger contrast across ridges and buildings without losing the paint texture. No visible driver clipping the car."
+      },
+      "decision": "keep",
+      "previous_mean": 63.0,
+      "new_mean": 78.0,
+      "feedback": "Keep the distinct pigment washes, stronger silhouettes and rally stripe. The right banner is too close to the chase camera. The distant stonework and mountain edges should break up more naturally.",
+      "end_coins": 3,
+      "continuous_route": true
+    },
+    "WK22": {
+      "worker_commit": "3f9f7d2409eb9f1d0f1c6d3aa18872778e62d490",
+      "worth_improving": true,
+      "attempts": 1,
+      "change_request": {
+        "priority": "Evenly repeating stripes on wet surfaces destroy the sense of atmospheric depth.",
+        "guidance": "Replace grid highlights with broken directional reflections tied to scene lights. Keep the dark value grouping, luminous paired lights, traveller silhouette and haze.",
+        "measure": "Legible lantern reflections, clearer foreground in town, open silhouettes across the jump, greater depth without clipped lamps."
+      },
+      "decision": "keep",
+      "previous_mean": 64.25,
+      "new_mean": 75.0,
+      "feedback": "Keep the more legible traveller, broken highlights and lantern-lit street. The bright curved path and oversized arches still draw the eye away from the landscape, and the water below the jump needs more atmospheric depth.",
+      "end_coins": 3,
+      "continuous_route": true
+    }
+  }
+}

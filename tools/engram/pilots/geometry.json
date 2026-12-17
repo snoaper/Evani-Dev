@@ -1,0 +1,344 @@
+{
+  "prior_build": "e465385bbf6010a0e9c21654163da834cd2410aa",
+  "candidate": "2cad2871a7be1a5a4739d88e7226bb2e077cee54",
+  "threshold": 95,
+  "styles": {
+    "WK01": {
+      "shot": "B",
+      "name": "Bright Toon",
+      "previous": 79,
+      "score": 87,
+      "components": [
+        17,
+        22,
+        18,
+        17,
+        13
+      ],
+      "decision": "keep",
+      "critique": "The lacquered shell now has continuous fenders, stitched seams, recessed exhausts and a supported wing. Grooves wrap the tyres. The driver is seated behind the wheel and the barriers follow the bend.",
+      "next": "The return loop opens into view on the left. The driver’s jacket, gold rims, moving highlights and exhaust trails need more separation at speed.",
+      "prior_inventory": {
+        "instances": 6454,
+        "builtins": 5443,
+        "triangles": 2931256,
+        "custom_triangles": 1011846,
+        "unique": 39
+      },
+      "new_inventory": {
+        "instances": 6062,
+        "builtins": 4785,
+        "triangles": 7200478,
+        "custom_triangles": 5210928,
+        "unique": 116
+      },
+      "before_fps": 58.1,
+      "fps": 60,
+      "p95_ms": 16.8,
+      "coins": 3,
+      "continuous_route": true,
+      "staged_inputs": 4,
+      "sha256": "07e1d20b1b41f9021b47951f03c00965808c8059a5bdfa01a27817d8ff25f37d",
+      "prior_sha256": "5234e461e95e8147123fd0c8af90c9ee189d53d19166ac8ff728add72f7276cf",
+      "request": {
+        "target": "B",
+        "worker": "sculpt_kart",
+        "priority": "Fender and exhaust shapes still look like detached primitives.",
+        "brief": "Loft the kart panels, turn wheel and exhaust profiles, seat the driver and fit continuous rails. Preserve handling and the chase camera."
+      },
+      "worker_commit": "41030801dd34724e1c5d4b295df412edcd6d2886",
+      "closeups": [
+        {
+          "region": "Rear shell and exhaust collars",
+          "verdict": "close",
+          "note": "Paired exhaust collars and shaped hatch match the forms. Their steel is cooler and brighter.",
+          "evidence_sha256": "7162a72e453739875f915ce33f6344e311260ac3ab73e7760a1c8805b1339f2e"
+        },
+        {
+          "region": "Tyre edge and hub",
+          "verdict": "differs",
+          "note": "The tread groove wraps the tyre, but the gold hub is nearly hidden by the chase angle.",
+          "evidence_sha256": "baf0a9a28eb2e7e481045af6682328d5117cbca38b7233985df240d2b8df648f"
+        },
+        {
+          "region": "Driver and wing",
+          "verdict": "close",
+          "note": "Broad ears and a supported red wing read well. The folded jacket and steering arm are less pronounced.",
+          "evidence_sha256": "cb11854a228da2c5f4f81d0369d6abfe2d8d62f4c88818bf6ecc3349bfa92e0a"
+        }
+      ]
+    },
+    "WK04": {
+      "shot": "C",
+      "name": "Anime",
+      "previous": 74,
+      "score": 86,
+      "components": [
+        17,
+        22,
+        17,
+        17,
+        13
+      ],
+      "decision": "keep",
+      "critique": "The traveller now has a recognisable face, layered hair, boots, armour and a billowing cape. Gold tracery, columns, hanging wisteria and a smaller group of distant islands make this a far closer match than the earlier flat ledges.",
+      "next": "The two playable ledges are still level. The target has a higher landing. Costume shadows and facial line work remain faint, and the water horizon is visible below the clouds.",
+      "prior_inventory": {
+        "instances": 18671,
+        "builtins": 18659,
+        "triangles": 1908508,
+        "custom_triangles": 79870,
+        "unique": 18
+      },
+      "new_inventory": {
+        "instances": 17820,
+        "builtins": 17757,
+        "triangles": 3255868,
+        "custom_triangles": 1514810,
+        "unique": 69
+      },
+      "before_fps": 59.0,
+      "fps": 60.0,
+      "p95_ms": 16.8,
+      "coins": 3,
+      "continuous_route": true,
+      "staged_inputs": 4,
+      "sha256": "db260e56efcbf9154f399bf399d370ccd5f7969193df94be88f1502d99e979dd",
+      "prior_sha256": "c3dae86bf9de2eed243f1e704ccc2dd6a490a1ce3e5ffb8bb336c893509dfeb2",
+      "request": {
+        "target": "C",
+        "worker": "sculpt_traveller",
+        "priority": "The figure has articulated sticks and the garden ledges remain boxy.",
+        "brief": "Fit and layer the traveller’s garments and hair, sculpt the island undersides, gold details, and climbing flowers. Preserve the actual jump metrics."
+      },
+      "worker_commit": "58229bf03c7c8aded5ec3a865e87de91e43095d6",
+      "closeups": [
+        {
+          "region": "Hair, face and costume",
+          "verdict": "close",
+          "note": "Pointed locks, face and fitted boots survive at play scale. The dark line work is still soft.",
+          "evidence_sha256": "12b1b7ddf0563c4fdea706ecf7022bbd847649cda0eada50ee7a3b5890a1c044"
+        },
+        {
+          "region": "Arch capitals and hanging blossom",
+          "verdict": "close",
+          "note": "Capitals and purple clusters frame the gate, with fewer gold accent lines than in the target.",
+          "evidence_sha256": "9e433dcedf57fb32adfe4278749c64cf8769a0f47350dfe6145fe71f5e066e3c"
+        },
+        {
+          "region": "Gold trim and carved underside",
+          "verdict": "differs",
+          "note": "The spires taper under the lip. The arches are darker and the upper stone lacks some of the slab joints.",
+          "evidence_sha256": "3b42debaf37fe587aec4f413b4886c7c0737654e566f32b186b58b9d34346314"
+        }
+      ]
+    },
+    "WK08": {
+      "shot": "D",
+      "name": "Voxel",
+      "previous": 76,
+      "score": 87,
+      "components": [
+        17,
+        22,
+        17,
+        17,
+        14
+      ],
+      "decision": "keep",
+      "critique": "The market now has deep timber gables, dormers, hanging banners, painted stalls, traders and a lined well. The smaller blocks give the roof and the shop windows clearer edges, and light spreads through the square.",
+      "next": "The foreground lamps compete with the doorway. The central house needs a brighter interior and more space behind it. The player still stands in the centre of the composition.",
+      "prior_inventory": {
+        "instances": 6576,
+        "builtins": 6568,
+        "triangles": 508072,
+        "custom_triangles": 429266,
+        "unique": 10
+      },
+      "new_inventory": {
+        "instances": 5469,
+        "builtins": 4992,
+        "triangles": 578508,
+        "custom_triangles": 518614,
+        "unique": 479
+      },
+      "before_fps": 57.1,
+      "fps": 60.0,
+      "p95_ms": 16.7,
+      "coins": 3,
+      "continuous_route": true,
+      "staged_inputs": 4,
+      "sha256": "bdb28eb1f7dfc0c8ff3fd927fa0ecb8b97ab95536aca12739ef4ba82e4ef6a9a",
+      "prior_sha256": "796be0f7335bd8ea09d4db275e72ec8ddca11594b8b1678de943bf7529e81c38",
+      "request": {
+        "target": "D",
+        "worker": "sculpt_market",
+        "priority": "Coarse buildings and a blank canopy lack joinery, merchants and depth.",
+        "brief": "Use a shared fine cell grid, actual recesses and tiled roofs, a well and produce stalls in warm firelight. Preserve block identity and the path to the market."
+      },
+      "worker_commit": "c724e63ee0c1829d31be4cdd5a69fe2fdb945dbd",
+      "closeups": [
+        {
+          "region": "Entrance and hanging banners",
+          "verdict": "differs",
+          "note": "The banners and steps are present. The closed doorway loses the orange light spilling from the reference.",
+          "evidence_sha256": "83c2401f0e3c600cc6c08158951538b202a522beffc7e0cde4af11ce6678bbe4"
+        },
+        {
+          "region": "Timber roof and dormer",
+          "verdict": "close",
+          "note": "Stepped roof courses surround a recessed window. Contrast is lower at the ridge.",
+          "evidence_sha256": "8a1bd3d94fa94892df8e30c29e864ebc994529e009b2a64e442df3f1e1d2076a"
+        },
+        {
+          "region": "Covered stone well",
+          "verdict": "close",
+          "note": "The pitched canopy, bucket, supports and stone lip are visible, with darker timber and less rope detail.",
+          "evidence_sha256": "1d66e6e9912e0540a9962d269b65497208873f194a49543be9be56acb97990e9"
+        }
+      ]
+    },
+    "WK14": {
+      "shot": "A",
+      "name": "Watercolour",
+      "previous": 77,
+      "score": 89,
+      "components": [
+        18,
+        22,
+        18,
+        17,
+        14
+      ],
+      "decision": "keep",
+      "critique": "A twisting flowering cherry now frames the traveller. Custom petals, rocks, a layered scarf, tapered trees and a winding river create more distinct foreground and distance. The mountain and hilltop skyline are much closer to the concept.",
+      "next": "The foreground is a gentle slope rather than a sheer bluff. The bridge is prominent, the horizon has a straight dark seam and the town remains sparse.",
+      "prior_inventory": {
+        "instances": 13708,
+        "builtins": 13696,
+        "triangles": 1715568,
+        "custom_triangles": 79870,
+        "unique": 18
+      },
+      "new_inventory": {
+        "instances": 6684,
+        "builtins": 6616,
+        "triangles": 3031244,
+        "custom_triangles": 2308598,
+        "unique": 74
+      },
+      "before_fps": 60.0,
+      "fps": 60.0,
+      "p95_ms": 16.7,
+      "coins": 3,
+      "continuous_route": true,
+      "staged_inputs": 4,
+      "sha256": "25d790325fe3aab7c74c6a1a160a10a39f928ca8ed3538f9fa40f6ab63f92873",
+      "prior_sha256": "b2faf26e9e9f1446d4a7fdd2d71b743c3e116a996ffbf5cfbeb167e2a96450d5",
+      "request": {
+        "target": "A",
+        "worker": "sculpt_pigment",
+        "priority": "The dominant arcade and repeated crowns obscure the delicate painted landscape.",
+        "brief": "Make a winding trunk, layered blossom, organic rocks and a distant mountain panorama. Preserve the paper and the existing hilltop position."
+      },
+      "worker_commit": "4db12c8cc5e3028653d70b18328acdd21ed47159",
+      "closeups": [
+        {
+          "region": "Blossom and trunk",
+          "verdict": "close",
+          "note": "Dense layered petals wrap a curving trunk. The bark stripe is cleaner and darker than the pigment in the painting.",
+          "evidence_sha256": "d4065327bf77793523b5a2b39f5fcb7ebb9f48c23b71993945d9945c873fca3b"
+        },
+        {
+          "region": "Windblown scarf and boots",
+          "verdict": "differs",
+          "note": "The red scarf blows left. Its silhouette remains narrower than the painted cape and the gait is static.",
+          "evidence_sha256": "eb4e74b2ef9f963f5f7791eb43f858617c1ef18633d3574ef7b573cc718d478b"
+        },
+        {
+          "region": "Mountain layers and hilltop buildings",
+          "verdict": "close",
+          "note": "Mountain and towers align well at distance. A seam and excessive haze flatten the range.",
+          "evidence_sha256": "dd029b54b083e60305768d8e5cc73fa5e682146ad491ecad6e7ac201ec97aca3"
+        }
+      ]
+    },
+    "WK22": {
+      "shot": "B",
+      "name": "Silhouette and Atmosphere",
+      "previous": 78,
+      "score": 90,
+      "components": [
+        18,
+        23,
+        18,
+        18,
+        13
+      ],
+      "decision": "keep",
+      "critique": "The roof and spoiler now have a continuous silhouette. Detailed branching and leaves replace flat discs. Pools of mist, paired lights and wet streaks trace the bend much more clearly.",
+      "next": "The car sits at an angle and the return lane is visible at left. The light is more diffuse than the target. Spray, wheel motion and soft speed blur are missing. The overlook also shows a horizontal transition in the fog.",
+      "prior_inventory": {
+        "instances": 18368,
+        "builtins": 18356,
+        "triangles": 1462680,
+        "custom_triangles": 79870,
+        "unique": 18
+      },
+      "new_inventory": {
+        "instances": 10931,
+        "builtins": 10780,
+        "triangles": 17917723,
+        "custom_triangles": 17107237,
+        "unique": 34
+      },
+      "before_fps": 60.0,
+      "fps": 60.0,
+      "p95_ms": 16.7,
+      "coins": 3,
+      "continuous_route": true,
+      "staged_inputs": 4,
+      "sha256": "fd149f1194073023082b3703859b2393b595e5faca65d61fd0d61dfc59407bf3",
+      "prior_sha256": "d14855a7cdbf85c68f6b6045f2d132ab4ff70c1399cfb05a3586afd70c8122c5",
+      "request": {
+        "target": "B",
+        "worker": "sculpt_road",
+        "priority": "Flat tree clumps and simple car components lose their silhouette in the mist.",
+        "brief": "Create a sculpted coupe body, wing, rear window, continuous rails, oak branch detail and a light path across the wet bend. Keep four lights and usable steering."
+      },
+      "worker_commit": "ff8850e453704dc4d0572a6556f22e21cfe0c311",
+      "closeups": [
+        {
+          "region": "Spoiler and glass",
+          "verdict": "close",
+          "note": "An arched roof, spoiler and paired lamps read clearly, although the car is viewed slightly off axis.",
+          "evidence_sha256": "1ca425b9dd27400f7fd616a23ae22690cee4c6df87cadce08cbfb342f859134f"
+        },
+        {
+          "region": "Mist and guardrail",
+          "verdict": "close",
+          "note": "Rail and streaked surface turn into the same mist. The road needs a stronger specular strip.",
+          "evidence_sha256": "4d599651e6ac1fe6adf7016037f91a0abd95f82b244946a75bfe9808a386817b"
+        },
+        {
+          "region": "Branches and silhouette",
+          "verdict": "differs",
+          "note": "Irregular leaves form a detailed silhouette. Motion softness and the heavier foreground canopy are missing.",
+          "evidence_sha256": "de156426b54c5006b075738131cdd128e86ba195d57b6f6591c3225499510e75"
+        }
+      ]
+    }
+  },
+  "attempts": 5,
+  "models": "gpt-6.3-astra",
+  "effort": "persistent",
+  "prior_commit": "a9f3dea5397627ee2967ddc6964af0815880ef16",
+  "role_of_runpod": "Browser rendering and keyboard testing only",
+  "scope": "One representative view per style to prove the new detail level. Match first. Optimization later. Lightweight means modularity.",
+  "reviewer": "Independent Astra reviewer /root/review_proof",
+  "observed_regressions": {
+    "WK04 B": "The new traveller sits high in the kart.",
+    "WK14 D": "Blossom overlaps the stall awning.",
+    "WK22 A": "Path contrast is reduced by the new road surface."
+  }
+}

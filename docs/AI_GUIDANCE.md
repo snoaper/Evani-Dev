@@ -1,5 +1,7 @@
 # AI guidance that ships with the engine
 
+**Lightweight means modular.** Enable only the capabilities the game uses. Build the enabled style to match the approved reference first, then optimize with measured evidence. Never infer low-poly geometry or simplified materials from a request for a lightweight engine. See [style engine architecture](STYLE_ENGINE_ARCHITECTURE.md#lightweight-means-modular).
+
 Evani.Dev tells any AI coding agent (Claude Code, Codex, Cursor, Gemini, Copilot, anything that reads
 AGENTS.md) which tools exist, in which order to use them, and the rules it can't work out itself.
 It ships with the engine and is versioned with it. The source is `tools/evani-guide/guide/`; the

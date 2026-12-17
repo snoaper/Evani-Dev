@@ -1,0 +1,23 @@
+[package]
+name = "evani-kit-cinematic-isles"
+description = "Valdora valley routes, movement and timed comparisons"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "MIT"
+publish.workspace = true
+
+[features]
+default=[]
+expanse=["evani-world-engram/expanse"]
+
+[dependencies]
+evani-core = { workspace = true, features = ["touch","pointer-lock"] }
+evani-kit-kart-racer = { workspace = true, features = ["touring"] }
+evani-world-engram = { workspace = true, features = ["uplands"] }
+evani-render = { workspace = true, features = ["forward", "meshes"] }
+serde_json.workspace = true
+serde = {workspace=true,features=["derive"]}
+
+[lints]
+workspace = true

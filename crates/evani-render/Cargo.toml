@@ -44,6 +44,10 @@ shadows = ["forward"]
 # are dropped before they are packed and uploaded. Turned on by 3D kits with
 # big worlds; without it none of it ships.
 frustum-cull = ["forward"]
+# Pass-specific mesh and decal submissions. Keep one instance upload and
+# independently clip the camera union, far shadow map and near cascade.
+# With this off, frustum-cull retains its original shared draw list.
+view-lists = ["frustum-cull"]
 # Compute passes in the render graph (`PassKind::Compute`, buffer targets).
 # Turned on only by systems that need one (particles); without it the graph
 # has render passes only.
@@ -68,6 +72,8 @@ trails-screen = ["trails"]
 # generated meshes): the renderer uploads them and packs up to 256 mesh kinds (248 custom).
 # Games that only draw the built-in meshes leave it off. Needs `forward`.
 meshes = ["forward"]
+# Request the actual startup buffer requirement for dense procedural scenes.
+dense-mesh = ["meshes"]
 # Pixel-perfect canvas size for `render.pixel_art`: the backing store follows
 # the browser's exact device-pixel box (ResizeObserver
 # `devicePixelContentBoxSize`), so no row or column of art pixels is doubled
@@ -376,6 +382,8 @@ effect-mesh = []
 # the kit material hooks (bindings 16 to 23). Games without the feature are
 # byte for byte what they were.
 kit-textures = ["kit-material", "dep:serde_json", "web-sys/Response"]
+# A forward-mesh finish slot, without the model or texture pipelines.
+mesh-finish = ["forward"]
 # Module-drawn world geometry (`world_draw.rs`, CORE_REQUESTS `world-draws`,
 # asked for by evani-grass): a module puts a `WorldDraw` in the
 # `WorldDraws` resource; the renderer gives it one compute pass of its own

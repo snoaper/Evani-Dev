@@ -17,6 +17,10 @@
 //!   `kit_spec`: a GGX sun highlight and a faint sky reflection, both zero
 //!   from roughness 0.99 (fading from 0.85), so roughness 1 lights exactly
 //!   as `kit_material` alone.
+//! * A look with a surface may optionally add a late linear-colour term
+//!   `fn kit_atmosphere(p:vec3<f32>,nr:vec4<f32>,material:u32,lit:vec3<f32>,haze:vec3<f32>,fog:f32)->vec3<f32>`.
+//!   The function owns the final fog blend and runs before tone mapping.
+//!   It must also parse in the shadow module but is never called there.
 //! * Without `kit_surface` in the kit code nothing changes: the plain
 //!   kit-material splice stays as it is.
 //!
@@ -47,6 +51,10 @@ pub const SPEC_HOOKED: &str = "+ slot_rim(ndv, ndl, dist, base) + kit_spec(n, in
 /// `kit_spec`, appended to the forward module.
 pub const SPEC_WGSL: &str = include_str!("../shaders/kit_surface.wgsl");
 
+const ATMOSPHERE_FN: &str = "fn kit_atmosphere(";
+const FOG_HOOK: &str = "mix(c, frame.fog_color.rgb, f)";
+const FOG_HOOKED: &str = "kit_atmosphere(in.world, kit_nr, in.material, c, frame.fog_color.rgb, f)";
+
 /// Whether `kit_wgsl` asks for the surface splice.
 pub fn wants_surface(kit_wgsl: &str) -> bool {
     kit_wgsl.contains(SURFACE_FN)
@@ -60,11 +68,15 @@ pub fn patch(source: &mut String, kit_wgsl: &str) -> bool {
     if !wants_surface(kit_wgsl) || ![HOOKED, NORMAL_HOOK, SPEC_HOOK].iter().all(|h| source.contains(h)) {
         return false;
     }
+    let atmosphere = kit_wgsl.contains(ATMOSPHERE_FN);
+    if atmosphere && !source.contains(FOG_HOOK) {
+        return false;
+    }
     let s = source
         .replacen(HOOKED, HOOKED_SURFACE, 1)
         .replacen(NORMAL_HOOK, NORMAL_HOOKED, 1)
         .replacen(SPEC_HOOK, SPEC_HOOKED, 1);
-    *source = s;
+    *source = if atmosphere {s.replacen(FOG_HOOK, FOG_HOOKED, 1)} else {s};
     source.push('\n');
     source.push_str(SPEC_WGSL);
     true
@@ -162,5 +174,19 @@ mod tests {
         for h in ["frame.ambient.rgb + frame.light_color.rgb * diffuse", "frame.ambient.rgb + ", "frame.light_color.rgb * diffuse)"] {
             assert!(fwd.contains(h), "{h}");
         }
+    }
+    #[test]
+    fn atmosphere_is_opt_in_atomic_and_does_not_change_coverage() {
+        let lit = format!("{KIT}\nfn kit_atmosphere(p: vec3<f32>, nr: vec4<f32>, material: u32, light: vec3<f32>, haze: vec3<f32>, fog: f32) -> vec3<f32> {{ return mix(light, haze, fog); }}");
+        let mut fwd = patch_forward(&forward(), &lit).unwrap();
+        let mut partial = fwd.replace(FOG_HOOK, "c");
+        let before = partial.clone();
+        assert!(!patch(&mut partial, &lit));
+        assert_eq!(partial, before);
+        assert!(patch(&mut fwd, &lit));
+        assert!(fwd.contains(FOG_HOOKED));
+        assert!(fwd.contains("select(1.0, 0.0, in.color.a < 0.999)"));
+        validate(&fwd);
+        validate(&shadows_source(&lit));
     }
 }

@@ -139,6 +139,10 @@ mod tests {
             assert!(f.is_empty(), "{}: {f:#?}", b.key);
             let a = r.get(b.key).unwrap_or_else(|| panic!("{} is registered", b.key));
             assert_eq!((a.info().category, a.styles()), (CATEGORY, &[STYLE][..]));
+            // Whole cubes of its size, unscaled, one block and a box of them.
+            for cubes in [[1, 1, 1], [3, 2, 1]] {
+                assert_eq!(mesh::grid_problem(&mesh::shell(b, cubes, b.seed), b.size), None, "{} {cubes:?}", b.key);
+            }
         }
     }
 
@@ -209,6 +213,8 @@ mod tests {
             assert_eq!(lines.next(), Some(format!("// evani-block mod: feature = \"{feature}\"").as_str()), "{}", p.display());
             assert_eq!(lines.next(), Some(format!("// evani-block voxel: voxel_block_{name}::BLOCK").as_str()), "{}", p.display());
             assert_eq!(package_problem(&text), None, "{}", p.display());
+            // A plain block record of one of the four sizes, never scaled (the pack's `voxel-size`).
+            assert_eq!(evani_voxel::record::file_problem(&text), None, "{}", p.display());
             assert!(text.contains(&format!("key: \"{feature}\"")), "{}: its key is its feature", p.display());
             n += 1;
         }

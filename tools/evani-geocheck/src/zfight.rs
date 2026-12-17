@@ -75,6 +75,9 @@ use crate::report::{Check, Issue, Severity};
 use crate::scene::{Config, Item, Scene};
 use crate::shape::Face;
 
+#[cfg(not(target_arch = "wasm32"))]
+pub mod dense;
+
 /// f32 unit roundoff (half an ulp at 1).
 pub const UNIT_ROUNDOFF: f64 = 1.0 / 16_777_216.0;
 
@@ -286,6 +289,12 @@ impl View {
     fn ray(&self, q: [f64; 2]) -> V3 {
         add(self.f, add(mul(self.s, q[0]), mul(self.u, q[1])))
     }
+
+    fn error(&self, set: &DepthSetup, ray: V3, za: f64, zb: f64, snap: [f64; 2]) -> f64 {
+        let d = set.depth(za).abs().max(set.depth(zb).abs());
+        let xf = |z| set.transform_error(add(self.eye, mul(ray, z)), z, self.f, self.eye);
+        set.format.step(d) + xf(za) + xf(zb) + snap[0] + snap[1]
+    }
 }
 
 /// A face's plane as one viewer sees it.
@@ -300,10 +309,13 @@ struct Plane {
 
 impl Plane {
     fn new(set: &DepthSetup, v: &View, face: &Face, off: f64) -> Plane {
-        let dist = dot(face.n, sub(face.pts[0], v.eye));
-        let snap = 0.5 * 2f64.powi(-(set.subpixel_bits as i32)) * set.b.abs() * v.px * (dot(face.n, v.s).abs() + dot(face.n, v.u).abs())
+        Self::at(set, v, face.n, face.pts[0], off)
+    }
+    fn at(set: &DepthSetup, v: &View, n: V3, p: V3, off: f64) -> Plane {
+        let dist = dot(n, sub(p, v.eye));
+        let snap = 0.5 * 2f64.powi(-(set.subpixel_bits as i32)) * set.b.abs() * v.px * (dot(n, v.s).abs() + dot(n, v.u).abs())
             / dist.abs().max(1e-12);
-        Plane { n: face.n, dist, off, snap }
+        Plane { n, dist, off, snap }
     }
     /// 1 / view distance of the plane along ray r (f·r = 1).
     fn inv_z(&self, r: V3) -> f64 {
@@ -599,10 +611,7 @@ impl<'a> Detector<'a> {
             if ia <= 0.0 || ib <= 0.0 {
                 return 0.0;
             }
-            let (za, zb) = (1.0 / ia, 1.0 / ib);
-            let (qa, qb) = (add(v.eye, mul(r, za)), add(v.eye, mul(r, zb)));
-            let d = set.depth(za).abs().max(set.depth(zb).abs());
-            set.format.step(d) + set.transform_error(qa, za, v.f, v.eye) + set.transform_error(qb, zb, v.f, v.eye) + pa.snap + pb.snap
+            v.error(set, r, 1.0 / ia, 1.0 / ib, [pa.snap, pb.snap])
         };
         let fight = clip_half(&scr, &|q| delta(q) - eps(q));
         if fight.len() < 3 {

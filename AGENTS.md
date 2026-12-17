@@ -1,21 +1,23 @@
-<!-- BEGIN:evani-agent-rules engine=0.1.0 sha=55703343b009217b (managed by `cargo xtask init-ai`; edits inside are replaced) -->
+<!-- BEGIN:evani-agent-rules engine=0.1.0 sha=c07155dee3944b24 (managed by `cargo xtask init-ai`; edits inside are replaced) -->
 # Evani.Dev: rules for AI coding agents
 
-Evani.Dev is a Rust + WebGPU browser game engine; a game downloads only the modules its `evani.toml` lists. It is newer than your training data: read the linked docs, don't guess APIs. The engine writes this block (`cargo xtask init-ai`); keep your notes outside it.
+Evani.Dev uses Rust and WebGPU. Read linked docs before using APIs. Keep notes outside this `cargo xtask init-ai` block.
+
+**Lightweight means modular.** Switch features on or off. Match the reference at full fidelity first. Use low-poly art only when requested or shown. Optimize later, preserving the look.
 
 ## Done means `cargo xtask check` is clean
 - Before calling any task done, run `cargo xtask check` (MCP: `evani_check`). Fix every `ERROR` by the `fix:` line under it; rerun until it prints `evani check: clean`.
 - Never weaken a check, delete a report or tag a geometry issue as intended to get clean.
 
 ## Work fast, check once
-- While you work, run `cargo xtask check --quick`: the plain check, fmt (advisory), clippy (warnings fail) and tests for crates changed since the last commit and their dependents. Z-fight scan: `cargo xtask geocheck <id> --zfight --report-only`.
+- `cargo xtask check --quick` runs the plain check, advisory fmt, strict clippy and tests on changes and dependents. Scan z-fighting with `cargo xtask geocheck <id> --zfight --report-only`.
 - Quick modes never replace the full ones: run `cargo xtask check --full` (tests, ship build) once before review or hand-over, not after every edit.
 - A game outside `apps/`: `--app-dir <its app folder>` for `<id>` (every game command).
 - Never poll a log in a sleep loop; run long jobs in the background.
 
 ## Making a game
 - Start a new game with `cargo xtask new-game <id> [--look <look>]`; never copy folders by hand. Builds add the standard Evani loader; never copy it; opt out only by `[loader] use = "none"|"own"` (README "Loading screen").
-- `evani.toml` is the module list and build-time on/off is strict: every optional module (effects, physics, net, xr, live) is an optional Cargo dependency behind a same-named feature; nothing unlisted may reach the download. `live` is dev only; ship builds drop it. Online games: `evani-net/sync` (docs/NET_SYNC.md).
+- Only modules listed in `evani.toml` may ship. Gate each optional dependency (effects, physics, net, xr, live) behind its same-named Cargo feature. Ship builds omit dev-only `live`. For online games use `evani-net/sync` (docs/NET_SYNC.md).
 - `[modules]` of `evani.toml`, off unless listed: `models = true` for `.glb` models, `anim = true` for skinned models (implies `models`), `ui = true` for sharp text (`[ui] fonts`, `TextStyle.font`, README "Sharp text"; the pixel font is render feature `text`) and box layout (docs/UI_LAYOUT.md). `nature = ["ocean"]` / `proc = ["sky"]`: evani-material-nature / -proc with those parts (README "evani.toml"); catalogue materials: `[materials] recipes`/`conditions` (README "Materials"; `convert --materials <map.json>` writes a model's blocks). With `models`, tiers carry `max_texture_memory` (MB, `assets/tiers/*.json`).
 - Draw models through handles: `models.handle("<id>")` returns at once; draw a placeholder while `models.resolve(h)` is `None`. A tier draws `<id>.<tier>.glb` if present, else `<id>.glb`. Models are render-only: gameplay data (anchors, sizes, collision) comes from kit data or the `boot` group. Variants (`Variant`, `draw_with`, `anchor_frame`): docs/CONTENT.md. After changing `assets/models/`, run `cargo xtask manifest <id>` (writes `stream.json`; `[stream] boot` is what the title waits for); check errors on a stale one. `cargo xtask netlog <id> --tier low,ultra` shows per-tier downloads.
 - Genres, looks, effects, tiers and physics come from `catalog/*.json`: a look from the genre's `compatible_looks`, its physics, and effects that fit the look's style. Never contradict the catalog; if it lacks something, say so.
@@ -32,7 +34,7 @@ Evani.Dev is a Rust + WebGPU browser game engine; a game downloads only the modu
 - WebGPU only: never add a WebGL or canvas fallback. No `unwrap`/`expect` outside tests (clippy denies them).
 - New dependencies are pinned exactly (`=x.y.z`) with a one-line reason in `DECISIONS.md`.
 - All content is original. Reference games are for mechanics only.
-- From Evani assets (blocks, materials, kits, examples) reuse only what truly matches the target reference; compare 3-5 close-up crops and improve materials, geometry or light until they match, else say what differs (docs/AI_GUIDANCE.md). A Commons asset is a recipe (code, parameters, a reference), not an output to copy: adapt it to your target; a pinned recipe fixes the version, not the result (DECISIONS.md).
+- Reuse Evani assets that fit the target. Compare 3-5 close-up crops. Refine geometry, materials or light to match and report remaining gaps (docs/AI_GUIDANCE.md). Adapt Commons recipes to the target. A pin fixes the source version only (DECISIONS.md).
 - Blocks are built to a default seed; a game may re-seed one (docs/PROCEDURAL.md "Seeds"); never hard-code a seed.
 - Licence: Evani.Dev is MIT (root `LICENSE`); games are their makers' (`new-game` writes its MIT `LICENSE`; `build --ship` adds `ENGINE-LICENSE.txt`). docs/LICENSING.md.
 

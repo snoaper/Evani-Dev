@@ -249,20 +249,47 @@ impl MeshStore {
         out
     }
 
-    /// First sync: size both heaps for the built-ins and the library's
-    /// meshes (a power of two over what is needed, so the first meshes
-    /// cost no growth copy and a few more fit), and place the built-ins.
-    fn start(&mut self, lib: Option<&MeshLibrary>, out: &mut MeshSync) {
-        let builtins: Vec<Mesh> = (0..BUILTIN_MESH_COUNT).filter_map(|i| builtin(MeshId(i as u16))).collect();
+    fn initial_capacities(builtins: &[Mesh], lib: Option<&MeshLibrary>) -> (u32, u32) {
         let custom = lib.map_or(&[][..], MeshLibrary::meshes);
         let (mut nv, mut ni) = (0u64, 0u64);
         for m in builtins.iter().chain(custom).filter(|m| drawable(m)) {
             nv += m.vertices.len() as u64;
             ni += m.indices.len() as u64;
         }
-        let size = |n: u64, min: u32| u32::try_from(n.max(u64::from(min)).next_power_of_two()).unwrap_or(u32::MAX);
-        self.vh = Heap::new(size(nv, MIN_VERTICES));
-        self.ih = Heap::new(size(ni, MIN_INDICES));
+        (Self::initial_count(nv, MIN_VERTICES, VERTEX_BYTES), Self::initial_count(ni, MIN_INDICES, INDEX_BYTES))
+    }
+
+    fn initial_count(n: u64, min: u32, stride: u64) -> u32 {
+        let needed = n.max(u64::from(min));
+        let padded = needed.next_power_of_two();
+        // Keep ordinary games unchanged. On the dense path, do not disqualify an
+        // adapter just to reserve unused space beyond WebGPU's base buffer size.
+        let capacity = if cfg!(feature = "dense-mesh") && padded.saturating_mul(stride) > 256 * 1024 * 1024 {
+            needed.next_multiple_of(16384)
+        } else {
+            padded
+        };
+        u32::try_from(capacity).unwrap_or(u32::MAX)
+    }
+
+    /// The exact initial vertex and index allocations, in bytes. Use the same
+    /// calculation for adapter negotiation and placement, including the built-ins.
+    /// This does not allocate staging buffers or require a GPU.
+    #[cfg(feature = "dense-mesh")]
+    pub fn initial_sizes(lib: &MeshLibrary) -> (u64, u64) {
+        let builtins: Vec<Mesh> = (0..BUILTIN_MESH_COUNT).filter_map(|i| builtin(MeshId(i as u16))).collect();
+        let (v, i) = Self::initial_capacities(&builtins, Some(lib));
+        (u64::from(v) * VERTEX_BYTES, u64::from(i) * INDEX_BYTES)
+    }
+
+    /// First sync: size both heaps for the built-ins and the library's
+    /// meshes (normally rounded to a power of two, so the first meshes
+    /// cost no growth copy and a few more fit), and place the built-ins.
+    fn start(&mut self, lib: Option<&MeshLibrary>, out: &mut MeshSync) {
+        let builtins: Vec<Mesh> = (0..BUILTIN_MESH_COUNT).filter_map(|i| builtin(MeshId(i as u16))).collect();
+        let (nv, ni) = Self::initial_capacities(&builtins, lib);
+        self.vh = Heap::new(nv);
+        self.ih = Heap::new(ni);
         for (i, m) in builtins.iter().enumerate() {
             self.place(i, m, 0, out);
         }

@@ -529,5 +529,33 @@ fn the_table_cost_of_a_full_library_is_small() {
     }
     let library = lib.meshes().len() * (size_of::<Mesh>() + size_of::<bool>() + size_of::<u64>());
     eprintln!("full library: {slots} slots, renderer tables {renderer} B, store tables {store} B, library slot records {library} B");
-    assert!(renderer + store + library < 256 * 1024, "the tables stay well under a quarter megabyte");
+    assert!(renderer + store + library < 256 * MAX_CUSTOM_MESHES, "less than 256 bytes per custom mesh including built-ins");
+}
+
+#[cfg(feature = "dense-mesh")]
+#[test]
+fn startup_limits_predict_allocations_before_gpu_access() {
+    let mut lib = MeshLibrary::default();
+    for n in [0, 1, 200] {
+        for _ in 0..n {
+            lib.try_add(cube()).unwrap();
+        }
+        let sizes = MeshStore::initial_sizes(&lib);
+        let sync = MeshStore::new().sync(Some(&lib));
+        assert_eq!(sizes, (sync.vb_size, sync.ib_size));
+    }
+}
+
+#[test]
+fn dense_reservation_preserves_geometry_and_ordinary_defaults() {
+    let count = |n| u64::from(MeshStore::initial_count(n, MIN_VERTICES, VERTEX_BYTES));
+    assert_eq!(count(5200), 8192);
+    let additional = 8_388_609;
+    assert!(count(additional) >= additional);
+    if cfg!(feature = "dense-mesh") {
+        assert!(count(additional) * VERTEX_BYTES <= 256 * 1024 * 1024);
+        assert!(count(12_000_000) >= 12_000_000);
+    } else {
+        assert_eq!(count(additional), 16_777_216);
+    }
 }

@@ -6,6 +6,10 @@ Licence: [MIT](LICENSE). Copyright (c) 2026 Chris Pearson.
 
 > **This repository is the Evani.dev engine only.** Evani.app (the website, platform and desktop app that can host and publish games) is a separate product and is not part of this repository or its licence. Some docs mention it because the engine's tools can pack a game for its library and talk to its live-editing tab; nothing in here needs it to build or run a game.
 
+**Lightweight means modular.** Match the approved reference first, including its geometry, materials, lighting and composition. Use low-poly styling only where the reference or project explicitly calls for it. Profile and optimize after the visual match is established, preserving the approved appearance. See [visual fidelity and modularity](docs/STYLE_ENGINE_ARCHITECTURE.md#lightweight-means-modular).
+
+Try the six [procedural worlds](docs/GENERATED_ISLES.md) or start with the [Bright Toon guide](docs/BRIGHT_TOON.md).
+
 ## Quick start
 
 You need Rust (stable, 1.90 or newer) with the `wasm32-unknown-unknown` target, [Trunk](https://trunkrs.dev) for browser builds, and a browser with WebGPU (recent Chrome or Edge; Firefox and Safari as their WebGPU support allows).
@@ -53,9 +57,12 @@ Each example is a kit (gameplay) plus an app (the game), and all of them are MIT
 | Kart racer | `apps/kart-racer`, `kits/evani-kit-kart-racer` | toon |
 | 2D platformer | `apps/2d-platformer`, `kits/evani-kit-2d-platformer` | pixel16 |
 | Match-3 | `apps/match-3`, `kits/evani-kit-match-3` | cartoon2d |
-| Top-down action-adventure | `apps/top-down-action-adventure`, `kits/evani-kit-top-down-action-adventure` | pixelhd |
-| Base-building RTS | `apps/base-building-rts`, `kits/evani-kit-base-building-rts` | stylizedpbr |
-| Tactical FPS | `apps/tactical-fps`, `kits/evani-kit-tactical-fps` | photoreal |
+| Bright Toon Isles (procedural world) | `apps/bright-toon-isles`, `kits/evani-kit-bright-toon-isles` | bright-toon |
+| Anime Isles (procedural world) | `apps/anime-isles`, `kits/evani-kit-anime-isles` | anime |
+| Voxel Isles (procedural world) | `apps/voxel-isles`, `kits/evani-kit-voxel-isles` | voxel |
+| Watercolour Isles (procedural world) | `apps/watercolour-isles`, `kits/evani-kit-watercolour-isles` | watercolour |
+| Silhouette Isles (procedural world) | `apps/silhouette-isles`, `kits/evani-kit-silhouette-isles` | silhouette-atmosphere |
+| Cinematic Isles (procedural world) | `apps/cinematic-isles`, `kits/evani-kit-cinematic-isles` | cinematic-realism |
 | Sandbox (engine test scene) | `apps/sandbox`, `kits/evani-kit-example` | basic |
 
 `apps/bench` is the per-tier GPU bench and `apps/model-view` a model viewer page used by the live tools.

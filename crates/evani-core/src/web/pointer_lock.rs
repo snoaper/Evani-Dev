@@ -121,7 +121,11 @@ fn try_request(shared: &Rc<Shared>) {
 fn request_raw(shared: &Rc<Shared>, el: &web_sys::Element) {
     use wasm_bindgen::JsValue;
     let opts = js_sys::Object::new();
-    let set = js_sys::Reflect::set(&opts, &JsValue::from_str("unadjustedMovement"), &JsValue::TRUE);
+    let set = js_sys::Reflect::set(
+        &opts,
+        &JsValue::from_str("unadjustedMovement"),
+        &JsValue::TRUE,
+    );
     let f = js_sys::Reflect::get(el, &JsValue::from_str("requestPointerLock"))
         .ok()
         .and_then(|f| f.dyn_into::<js_sys::Function>().ok());
@@ -214,11 +218,25 @@ pub(crate) fn install(world: &World, errors: &mut Vec<String>) -> Option<LockDom
         errors.extend(r.err());
     }
 
+    // A game with clickable menus may request capture specifically on
+    // left clicks in the rendered scene. Keep other games' existing policy.
+    let scene_click = doc
+        .document_element()
+        .is_some_and(|e| e.has_attribute("data-evani-look"));
     // Take the lock at the next gesture while the kit wants it. Touch has no
     // cursor to hide, so only a mouse or pen press counts.
     {
         let s = shared.clone();
         let r = listen(win, "pointerdown", true, move |e: web_sys::PointerEvent| {
+            if scene_click
+                && (e.button() != 0
+                    || !e
+                        .target()
+                        .and_then(|el| el.dyn_into::<web_sys::Element>().ok())
+                        .is_some_and(|el| el.tag_name().eq_ignore_ascii_case("canvas")))
+            {
+                return;
+            }
             if e.pointer_type() != "touch" {
                 try_request(&s);
             }
@@ -228,7 +246,7 @@ pub(crate) fn install(world: &World, errors: &mut Vec<String>) -> Option<LockDom
         let r = listen(win, "keydown", true, move |e: web_sys::KeyboardEvent| {
             if e.code() == "Escape" {
                 exit(&s, LockLoss::Escape);
-            } else {
+            } else if !scene_click {
                 try_request(&s);
             }
         });
@@ -255,7 +273,9 @@ pub(crate) fn install(world: &World, errors: &mut Vec<String>) -> Option<LockDom
         });
         errors.extend(r.err());
         let s = shared.clone();
-        let r = listen(dt, "freeze", true, move |_: web_sys::Event| exit(&s, LockLoss::Hidden));
+        let r = listen(dt, "freeze", true, move |_: web_sys::Event| {
+            exit(&s, LockLoss::Hidden)
+        });
         errors.extend(r.err());
     }
 

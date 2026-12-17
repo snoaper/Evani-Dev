@@ -93,6 +93,9 @@ pub const CODES: &[Code] = &[
     refusal("fly-round-no-scene", true, "`commons fly`: the round's own scene (the feature that took its pictures) can't be found from its package or its engine commit, so its fly site can't be built from the round"),
     refusal("fly-round-unbuildable", true, "`commons fly`: the round's own build can't be made (the engine commit or the patch, carrying free-fly onto it, or the web build of its render app), so its fly site isn't built (never from the library instead)"),
     author("no-free-fly","a scene round's engine can't load it into the free-fly camera (an engine from before free-fly, or a round that takes it out); it goes back to its author to merge the main branch in"),
+    // Voxel blocks (docs/VOXEL_STYLE.md "Only the four sizes, never scaled", "The voxel registry"; the owner, 2026-12-10).
+    author("voxel-size", "a voxel round has a cube other than 1 m, 25 cm, 6.25 cm or 3.125 cm, or a scaled one: its block file is not a plain block record of one of the four sizes, or it changes the engine's voxel drawing; it goes back to its author"),
+    refusal("voxel-unregistered", true, "a voxel round's block is not in catalog/voxel-registry.json; a new voxel block or material id comes in only through Evani.App's block.needed call"),
     // fold
     author("merge-conflict", "the round does not merge into the main branch; it goes back to its author to merge the main branch in (`one_time_merge`: only the shared registration lines clash, the one-time merge of a round made before 2026-12-04)"),
     author("check-failed", "the project's check is not clean with the round merged in; it goes back to its author"),

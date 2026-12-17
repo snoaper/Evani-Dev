@@ -1,0 +1,71 @@
+<!doctype html>
+<html data-evani-look data-evani-game-keys lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Valdora · Cinematic Realism</title>
+  <style>
+    :root{font:15px/1.35 system-ui,sans-serif;color-scheme:dark;--sand:#f5dcad;--ink:#131911db}
+    body,html{width:100%;height:100%;padding:0;margin:0;overflow:hidden;background:#171b17}
+    #evani-canvas{display:block;width:100%;height:100%;touch-action:none}
+    html:not([data-debug]) #evani-overlay,html[data-clean] #cinematic-isles-hud,html[data-clean] .evani-touch{display:none!important}
+    header{position:absolute;inset:auto 0 0;padding:100px 3vw calc(25px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:end;gap:12px;pointer-events:none;background:linear-gradient(transparent,rgba(8,11,14,.67));text-shadow:0 2px 6px #000b}
+    h1{font:normal clamp(27px,2.6vw,42px)/1.07 Georgia,serif;letter-spacing:.025em;margin:4px 0 6px}
+    small{color:var(--sand);font-weight:620;letter-spacing:.23em;font-size:11px}
+    p{margin:0;color:#fffbefdb;font-size:13px;font-variant-numeric:tabular-nums}
+    #controls{display:flex;flex-direction:column;align-items:end;gap:12px}
+    nav{display:flex;flex-wrap:wrap;gap:5px;pointer-events:auto}
+    button{display:inline-flex;align-items:center;gap:7px;min-height:36px;background:var(--ink);border:1px solid #fff4;color:#fff4db;font:500 13px/1 system-ui;padding:6px 12px 6px 7px;border-radius:4px;box-shadow:0 3px 14px #0002;cursor:pointer}
+    button:hover,button:focus-visible,button[aria-current=true]{background:#f7e1b5;color:#201c16;text-shadow:none}
+    kbd{font:600 11px/1 system-ui;padding:4px 6px;border:1px solid #ccc9;border-radius:3px}
+    button[aria-current=true] kbd{border-color:#44342050}
+    @media(max-width:890px){header{display:block}nav{margin-top:8px}#controls{align-items:start}#controls p{font-size:11px}}
+    @media(pointer:coarse),(max-width:670px){header{inset:0 auto auto 0;padding:calc(10px + env(safe-area-inset-top)) 12px 52px;width:100%;background:linear-gradient(#0008,transparent)}header h1{font-size:22px}#controls p,small,kbd{display:none}nav button{padding:9px;font-size:12px;min-height:34px}}
+  </style>
+  <link data-trunk rel="copy-file" href="kit-textures.json">
+  <link data-trunk rel="rust" data-bin="evani-cinematic-isles" data-wasm-opt="z"
+        data-wasm-opt-params="--enable-bulk-memory --enable-bulk-memory-opt --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types --enable-multivalue --low-memory-unused"
+        data-type="main">
+</head>
+<body>
+<script>
+  const query = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  for (const k of ["world","seed","shot","offset","quality"]) if(query.has(k))root.setAttribute("data-evani-"+k,query.get(k));
+  addEventListener("keydown",ev=>{
+    if(ev.code==="KeyR" && !ev.repeat && !ev.ctrlKey && !ev.metaKey && !ev.altKey){
+      const params=new URLSearchParams(location.search);
+      params.set("seed",String(crypto.getRandomValues(new Uint32Array(1))[0]));
+      params.delete("shot");params.delete("offset");
+      location.search=params.toString();
+    }
+  });
+  if(query.has("debug"))root.setAttribute("data-debug","");
+  if(query.has("clean"))root.setAttribute("data-clean","");
+  addEventListener("keydown",ev=>{if(ev.code==="KeyH"&&!ev.repeat&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey)root.toggleAttribute("data-clean")});
+</script>
+<canvas id="evani-canvas" aria-label="Valdora, walkable river valley"></canvas>
+<header id="cinematic-isles-hud">
+  <div><small>VALDORA &nbsp; / &nbsp; SEED <span id="world-seed"></span></small><h1 id="area">Cambria Overlook</h1><p id="trail-status">Follow the east trail to the lakeside road.</p></div>
+  <div id="controls">
+    <nav aria-label="Travel to a landmark">
+      <button id="place0" data-code="Digit1"><kbd>1</kbd>Valley</button>
+      <button id="place1" data-code="Digit2"><kbd>2</kbd>Drive</button>
+      <button id="place2" data-code="Digit3"><kbd>3</kbd>Jump</button>
+      <button id="place3" data-code="Digit4"><kbd>4</kbd>Market</button>
+    </nav>
+    <p>WASD or arrows &nbsp; · &nbsp; Click to look &nbsp; · &nbsp; Esc release &nbsp; · &nbsp; Shift run &nbsp; · &nbsp; V camera &nbsp; · &nbsp; H hide &nbsp; · &nbsp; R new seed</p>
+  </div>
+</header>
+<script>
+ for(const b of document.querySelectorAll("nav button")){
+    b.onclick=()=>{
+       const options={code:b.dataset.code,key:b.dataset.code.slice(-1),bubbles:true,cancelable:true};
+       const canvas=document.getElementById("evani-canvas");
+       canvas.dispatchEvent(new KeyboardEvent("keydown", options));
+       setTimeout(()=>canvas.dispatchEvent(new KeyboardEvent("keyup",options)),110);
+       b.blur();
+    }
+ }
+</script>
+</body></html>

@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "name": "High Orchard",
+  "style": "WK01",
+  "seed": 991731,
+  "river": {
+    "center": -8.51,
+    "width": 7.6,
+    "drift": 0.16
+  },
+  "bridge": {
+    "family": "truss",
+    "bays": 7,
+    "width": 2.61,
+    "rise": 0.68
+  },
+  "relief": 1.26,
+  "density": 1.48,
+  "buildings": [
+    {
+      "id": "watch",
+      "at": [
+        6.23,
+        31.76
+      ],
+      "width": 3.12,
+      "form": "tower"
+    },
+    {
+      "id": "merchant",
+      "at": [
+        11.43,
+        36.1
+      ],
+      "width": 5.8,
+      "form": "shop"
+    },
+    {
+      "id": "studio",
+      "at": [
+        18.92,
+        32.23
+      ],
+      "width": 3.89,
+      "form": "cottage"
+    }
+  ],
+  "detail": {
+    "landscape": 3,
+    "road": 3,
+    "crossing": 3,
+    "town": 2,
+    "harmonize": true
+  }
+}

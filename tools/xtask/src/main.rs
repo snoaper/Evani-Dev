@@ -64,6 +64,7 @@ mod commons_staging;
 mod commons_stats;
 mod commons_trial;
 mod commons_trust;
+mod commons_voxel;
 mod construct;
 mod critic;
 mod engine_pack;
@@ -110,6 +111,10 @@ pub struct Manifest {
     pub ui: bool,
     /// `[modules] grass = true`: evani-grass (the app's `grass` feature).
     pub grass: bool,
+    /// Per-look procedural surface shader.
+    pub surface: bool,
+    /// A look may supply high-fidelity procedural meshes independently of its shader.
+    pub sculpt: bool,
     /// `[modules] nature = [..]` / `proc = [..]`: the material modules and
     /// their parts (evani_guide::manifest::MATERIAL_MODULES; `None`: off).
     pub nature: Option<Vec<String>>,
@@ -125,6 +130,8 @@ pub struct Manifest {
     /// the game ships (see [`MATERIAL_FAMILIES`]); each turns on the app
     /// feature `material-<family>`. Empty for every game that lists none.
     pub material_families: Vec<String>,
+    /// Independently selectable Bright Toon parts.
+    pub bright_toon: Vec<String>,
     /// Optional `[review] try = [..]`: what a reviewer should try in the demo
     /// (`cargo xtask review` puts it on the card). Never a Cargo feature.
     pub review_try: Vec<String>,
@@ -367,9 +374,9 @@ impl Manifest {
             },
         };
         for key in modules.into_iter().flat_map(|m| m.keys()) {
-            if !matches!(key.as_str(), "physics" | "net" | "xr" | "live" | "models" | "anim" | "ui" | "grass" | "nature" | "proc" | "procedural" | "materials") {
+            if !matches!(key.as_str(), "physics" | "net" | "xr" | "live" | "models" | "anim" | "ui" | "grass" | "nature" | "proc" | "procedural" | "materials" | "bright-toon" | "surface" | "sculpt") {
                 return Err(format!(
-                    "evani.toml: unknown module `{key}` (physics, net, xr, live, models, anim, ui, grass, nature, proc, procedural, materials)"
+                    "evani.toml: unknown module `{key}` (physics, net, xr, live, models, anim, ui, grass, nature, proc, procedural, materials, bright-toon, surface, sculpt)"
                 ));
             }
         }
@@ -380,10 +387,12 @@ impl Manifest {
             None => ReviewFields::default(),
             Some(v) => review_fields(v)?,
         };
+        let look = str_field(&t, "look")?;
+        let bright_toon = evani_guide::manifest::bright_toon_parts(modules, &look)?;
         Ok(Self {
             name: str_field(&t, "name")?,
             kit: str_field(&t, "kit")?,
-            look: str_field(&t, "look")?,
+            look,
             effects,
             physics,
             net: bool_field(modules, "net")?,
@@ -393,11 +402,14 @@ impl Manifest {
             anim,
             ui: bool_field(modules, "ui")?,
             grass: bool_field(modules, "grass")?,
+            surface: bool_field(modules, "surface")?,
+            sculpt: bool_field(modules, "sculpt")?,
             nature: evani_guide::manifest::parts(modules, "nature")?,
             proc: evani_guide::manifest::parts(modules, "proc")?,
             procedural: evani_guide::manifest::parts(modules, "procedural")?,
             materials,
             material_families: materials_field(modules)?,
+            bright_toon,
             review_try: review.tries,
             review_moments: review.moments,
             review_hud: review.hud,
@@ -428,7 +440,7 @@ impl Manifest {
             (self.models, "models"),
             (self.anim, "anim"),
             (self.ui, "ui"),
-            (self.grass, "grass"),
+            (self.grass, "grass"), (self.surface, "surface"), (self.sculpt, "sculpt"),
         ] {
             if on {
                 f.push(name.to_string());
@@ -438,6 +450,7 @@ impl Manifest {
         f.extend(evani_guide::manifest::procedural_features(self.procedural.as_deref()));
         f.extend(self.materials.features());
         f.extend(self.material_families.iter().map(|m| format!("material-{m}")));
+        f.extend(evani_guide::manifest::bright_toon_features(&self.bright_toon));
         f
     }
 
@@ -467,7 +480,7 @@ impl Manifest {
             m.physics = None;
             out.push(("physics".to_string(), m));
         }
-        for name in ["net", "xr", "live", "models", "anim", "ui", "grass"] {
+        for name in ["net", "xr", "live", "models", "anim", "ui", "grass", "surface", "sculpt"] {
             let mut m = self.clone();
             let flag = match name {
                 "net" => &mut m.net,
@@ -481,6 +494,8 @@ impl Manifest {
                 "anim" => &mut m.anim,
                 "ui" => &mut m.ui,
                 "grass" => &mut m.grass,
+                "surface" => &mut m.surface,
+                "sculpt" => &mut m.sculpt,
                 _ => &mut m.live,
             };
             if *flag {
@@ -522,6 +537,11 @@ impl Manifest {
             m.material_families.retain(|x| x != fam);
             out.push((format!("material-{fam}"), m));
         }
+        for part in &self.bright_toon {
+            let mut m = self.clone();
+            m.bright_toon.retain(|name| name != part);
+            out.push((format!("bright-toon.{part}"), m));
+        }
         out
     }
 
@@ -537,11 +557,14 @@ impl Manifest {
             anim: false,
             ui: false,
             grass: false,
+            surface: false,
+            sculpt: false,
             nature: None,
             proc: None,
             procedural: None,
             materials: evani_guide::materials::Listed::default(),
             material_families: Vec::new(),
+            bright_toon: Vec::new(),
             ..self.clone()
         }
     }
@@ -1757,7 +1780,7 @@ fn cmd_geocheck(args: &[String]) -> Result<(), String> {
         .map_err(|e| format!("cargo run -p evani-geocheck: {e}"))?;
     let report = if !args.iter().any(|a| a == "--zfight") {
         "report.md"
-    } else if args.iter().any(|a| a == "--sample") {
+    } else if app == "cinematic-isles" || args.iter().any(|a| a == "--sample") {
         "zfight-sample/zfight.md, a partial report"
     } else {
         "zfight/zfight.md"

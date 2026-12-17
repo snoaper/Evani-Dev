@@ -10,9 +10,8 @@
 //! * the shadow map's light box, when this frame has a shadow map: an
 //!   off-screen caster can still throw a shadow onto something on screen, so
 //!   it is judged by the light's frustum, never the camera's. (The shadow
-//!   pass and the forward pass read the same packed list, so a caster kept
-//!   only for the light is also submitted to the forward pass, where the GPU
-//!   clips it.)
+//!   pass and the forward pass normally read the same packed list. Optional
+//!   `view-lists` selects separate camera and cascade ranges in that buffer.)
 //!
 //! Bounds are spheres: built-in meshes use a fixed radius, custom meshes
 //! (`MeshLibrary`) one computed from their vertices when the library changes,
@@ -23,6 +22,9 @@
 //! not read yet, an unknown mesh id) is kept. Culling is render-only: it
 //! never touches the simulation, and the lists are rebuilt by the kit every
 //! frame, so nothing needs restoring.
+
+#[cfg(feature = "view-lists")]
+pub mod view_lists;
 
 use crate::math::Mat4;
 use crate::mesh::{BUILTIN_MESH_COUNT, MeshLibrary};
@@ -92,9 +94,15 @@ fn seen(see: &dyn Fn([f32; 3], f32) -> bool, pos: [f32; 3], rot: [f32; 4], scale
     if s[3] <= 0.0 {
         return true;
     }
+    let (centre, radius) = transformed(pos, rot, scale, s);
+    see(centre, radius * pad)
+}
+
+#[inline]
+fn transformed(pos: [f32; 3], rot: [f32; 4], scale: [f32; 3], s: [f32; 4]) -> ([f32; 3], f32) {
     let o = rotate(rot, [s[0] * scale[0], s[1] * scale[1], s[2] * scale[2]]);
     let k = scale[0].abs().max(scale[1].abs()).max(scale[2].abs());
-    see([pos[0] + o[0], pos[1] + o[1], pos[2] + o[2]], s[3] * k * pad)
+    ([pos[0] + o[0], pos[1] + o[1], pos[2] + o[2]], s[3] * k)
 }
 
 impl CullStats {
@@ -166,21 +174,24 @@ pub fn run(world: &World, rw: &mut RenderWorld, size: [u32; 2], light_vp: Option
     rw.meshes.retain(&keep);
     rw.decals.retain(&keep);
     let kept = (rw.meshes.len() + rw.decals.len()) as u32;
-    #[cfg_attr(not(feature = "models"), allow(unused_mut))]
-    let (mut judged, mut culled) = (before, before - kept);
+    stats.judged = before;
+    stats.culled = before - kept;
     #[cfg(feature = "models")]
+    cull_models(world, &mut stats, &see);
+}
+
+#[cfg(feature = "models")]
+fn cull_models(world: &World, stats: &mut CullStats, see: &dyn Fn([f32; 3], f32) -> bool) {
     if let Some(mut ms) = world.try_res_mut::<crate::model::Models>() {
-        judged += ms.draws.len() as u32;
-        culled += ms.retain_draws(&mut |d, s| {
+        stats.judged += ms.draws.len() as u32;
+        stats.culled += ms.retain_draws(&mut |d, s| {
             #[cfg(feature = "skinning")]
             let pad = if d.joints != 0 { POSED_PAD } else { 1.0 };
             #[cfg(not(feature = "skinning"))]
             let pad = 1.0;
-            seen(&see, d.position, d.rotation, d.scale, s, pad)
+            seen(see, d.position, d.rotation, d.scale, s, pad)
         });
     }
-    stats.judged = judged;
-    stats.culled = culled;
 }
 
 #[cfg(test)]

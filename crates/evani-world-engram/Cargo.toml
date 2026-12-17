@@ -1,0 +1,29 @@
+[package]
+name = "evani-world-engram"
+description = "Typed, seedable Evani world recipes and reusable structural plans"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+sculpt = []
+uplands = []
+expanse = []
+painting = ["evani-render/kit-material"]
+browser = ["dep:web-sys"]
+
+[dependencies]
+evani-core.workspace = true
+evani-render = { workspace = true, features = ["forward", "meshes"] }
+evani-procedural.workspace = true
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+web-sys = { workspace = true, optional = true, features = ["Window", "Document", "Element"] }
+
+[lints]
+workspace = true

@@ -262,6 +262,11 @@ fn rect_of(idx: &[u32], w: u32) -> Option<([u32; 4], [f64; 2])> {
 
 /// 4-connected components of `mask` (w x h).
 pub fn components(mask: &[bool], w: u32, h: u32) -> Vec<(Blob, Vec<u32>)> {
+    components_by(mask, w, h, |_, _| true)
+}
+
+/// Keep adjacent samples from different surface pairs in separate blobs.
+pub(crate) fn components_by(mask: &[bool], w: u32, h: u32, same: impl Fn(usize, usize) -> bool) -> Vec<(Blob, Vec<u32>)> {
     let mut seen = vec![false; mask.len()];
     let mut out = Vec::new();
     let mut stack = Vec::new();
@@ -287,7 +292,7 @@ pub fn components(mask: &[bool], w: u32, h: u32) -> Vec<(Blob, Vec<u32>)> {
             border |= x == 0 || y == 0 || x == w - 1 || y == h - 1;
             let mut push = |j: u32| {
                 let j = j as usize;
-                if mask[j] && !seen[j] {
+                if mask[j] && !seen[j] && same(start, j) {
                     seen[j] = true;
                     stack.push(j as u32);
                 }

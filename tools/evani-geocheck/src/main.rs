@@ -64,6 +64,8 @@ struct Args {
 const USAGE: &str = "usage: evani-geocheck <app> [--title-s 40] [--race-s 30] [--every 6] [--no-render] [--port 8095] [--highlights 40] [--keep-raw] [--zfight [--report-only] [--sample N]]
        evani-geocheck --model <folder|<id>.<tier>.glb> [--no-render]
 
+  cinematic-isles supports --zfight only. Always PARTIAL, native per-pixel depth samples and
+                  transparent annotations in zfight-sample/. No live capture. See docs/GEOCHECK.md.
   --model         one model's tier files outside any game (overlaps between its pieces, floating nodes, mesh
                   validation, z-fighting from orbit cameras); report in .vibedeck/geocheck/model-<id>/ with
                   pictures of every tier in views/ (skip them with --no-render).
@@ -465,15 +467,18 @@ fn run() -> Result<i32, String> {
         let (report, out, tag_list) = cli::model::run(&root, Path::new(m), args.render)?;
         return finish(&root, &out, report, &tag_list);
     }
+    if args.app == "cinematic-isles" {
+        return cli::cinematic::run(&args, &root);
+    }
     if args.app == "sandbox" {
         if args.report_only || args.sample.is_some() {
-            return Err("--report-only and --sample: only kart-racer has the cached --zfight scan".into());
+            return Err("--report-only and --sample: sandbox has no cached --zfight scan".into());
         }
         return run_sandbox(&args, &root);
     }
     if args.app == "material-view" {
         if args.report_only || args.sample.is_some() {
-            return Err("--report-only and --sample: only kart-racer has the cached --zfight scan".into());
+            return Err("--report-only and --sample: material-view has no cached --zfight scan".into());
         }
         return run_material_view(&args, &root);
     }

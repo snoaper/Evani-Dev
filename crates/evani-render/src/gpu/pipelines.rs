@@ -567,6 +567,10 @@ impl Pipelines {
     /// applied (`None`: no template for this key).
     fn splice_key(key: Key, fx: &PostEffects, slots: &ShaderSlots, bodies: Bodies) -> Option<Result<Spliced, splice::SpliceError>> {
         let template = Self::template(key, fx)?;
+        #[cfg(feature = "mesh-finish")]
+        let finished = crate::shaders::mesh_finish_template(template);
+        #[cfg(feature = "mesh-finish")]
+        let template = finished.as_ref();
         let r = splice::splice(template, slots, bodies).map(engine_patches); #[cfg(feature = "material-split")] let r = r.map(|sp| split::shaken(key, sp)); Some(r)
     }
 

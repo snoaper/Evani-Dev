@@ -540,6 +540,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "evani-anime-isles"
+version = "0.1.0"
+dependencies = [
+ "evani-core",
+ "evani-fx",
+ "evani-geocheck",
+ "evani-gltf",
+ "evani-kit-anime-isles",
+ "evani-live",
+ "evani-look-anime",
+ "evani-material-nature",
+ "evani-material-recipes",
+ "evani-physics",
+ "evani-render",
+ "evani-world-engram",
+ "web-sys",
+]
+
+[[package]]
 name = "evani-bench"
 version = "0.1.0"
 dependencies = [
@@ -557,8 +576,48 @@ dependencies = [
 ]
 
 [[package]]
+name = "evani-bright-toon-isles"
+version = "0.1.0"
+dependencies = [
+ "evani-core",
+ "evani-fx",
+ "evani-geocheck",
+ "evani-gltf",
+ "evani-kit-bright-toon-isles",
+ "evani-kit-kart-racer",
+ "evani-live",
+ "evani-look-bright-toon",
+ "evani-material-nature",
+ "evani-material-recipes",
+ "evani-physics",
+ "evani-render",
+ "evani-world-engram",
+ "web-sys",
+]
+
+[[package]]
 name = "evani-cargo-xtask"
 version = "0.1.0"
+
+[[package]]
+name = "evani-cinematic-isles"
+version = "0.1.0"
+dependencies = [
+ "evani-core",
+ "evani-fx",
+ "evani-geocheck",
+ "evani-gltf",
+ "evani-kit-cinematic-isles",
+ "evani-live",
+ "evani-look-cinematic-realism",
+ "evani-material-nature",
+ "evani-material-recipes",
+ "evani-physics",
+ "evani-render",
+ "evani-world-engram",
+ "serde_json",
+ "web-sys",
+]
 
 [[package]]
 name = "evani-combat"
@@ -732,6 +791,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "evani-kit-anime-isles"
+version = "0.1.0"
+dependencies = [
+ "evani-core",
+ "evani-kit-bright-toon-isles",
+]
+
+[[package]]
+name = "evani-kit-bright-toon-isles"
+version = "0.1.0"
+dependencies = [
+ "evani-core",
+ "evani-kit-kart-racer",
+ "evani-render",
+ "evani-world-engram",
+]
+
+[[package]]
+name = "evani-kit-cinematic-isles"
+version = "0.1.0"
+dependencies = [
+ "evani-core",
+ "evani-kit-kart-racer",
+ "evani-render",
+ "evani-world-engram",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "evani-kit-example"
 version = "0.1.0"
 dependencies = [
@@ -798,6 +887,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "evani-kit-silhouette-isles"
+version = "0.1.0"
+dependencies = [
+ "evani-core",
+ "evani-kit-bright-toon-isles",
+]
+
+[[package]]
+name = "evani-kit-voxel-isles"
+version = "0.1.0"
+dependencies = [
+ "evani-core",
+ "evani-kit-bright-toon-isles",
+]
+
+[[package]]
+name = "evani-kit-watercolour-isles"
+version = "0.1.0"
+dependencies = [
+ "evani-core",
+ "evani-kit-bright-toon-isles",
+]
+
+[[package]]
 name = "evani-live"
 version = "0.1.0"
 dependencies = [
@@ -837,6 +950,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "evani-look-anime"
+version = "0.1.0"
+dependencies = [
+ "evani-core",
+ "evani-render",
+ "evani-world-engram",
+]
+
+[[package]]
 name = "evani-look-basic"
 version = "0.1.0"
 dependencies = [
@@ -846,10 +968,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "evani-look-bright-toon"
+version = "0.1.0"
+dependencies = [
+ "evani-core",
+ "evani-look-toon",
+ "evani-procedural",
+ "evani-render",
+ "serde_json",
+]
+
+[[package]]
 name = "evani-look-cartoon2d"
 version = "0.1.0"
 dependencies = [
  "evani-core",
+ "naga",
+ "serde_json",
+]
+
+[[package]]
+name = "evani-look-cinematic-realism"
+version = "0.1.0"
+dependencies = [
+ "evani-core",
+ "evani-procedural",
+ "evani-render",
+ "evani-world-engram",
  "naga",
  "serde_json",
 ]
@@ -880,6 +1025,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "evani-look-silhouette-atmosphere"
+version = "0.1.0"
+dependencies = [
+ "evani-core",
+ "evani-render",
+ "evani-world-engram",
+]
+
+[[package]]
 name = "evani-look-stylizedpbr"
 version = "0.1.0"
 dependencies = [
@@ -894,6 +1048,25 @@ dependencies = [
  "evani-core",
  "naga",
  "serde_json",
+]
+
+[[package]]
+name = "evani-look-voxel"
+version = "0.1.0"
+dependencies = [
+ "evani-core",
+ "evani-render",
+ "evani-voxel",
+ "evani-world-engram",
+]
+
+[[package]]
+name = "evani-look-watercolour"
+version = "0.1.0"
+dependencies = [
+ "evani-core",
+ "evani-render",
+ "evani-world-engram",
 ]
 
 [[package]]
@@ -1194,6 +1367,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "evani-silhouette-isles"
+version = "0.1.0"
+dependencies = [
+ "evani-core",
+ "evani-fx",
+ "evani-geocheck",
+ "evani-gltf",
+ "evani-kit-silhouette-isles",
+ "evani-live",
+ "evani-look-silhouette-atmosphere",
+ "evani-material-nature",
+ "evani-material-recipes",
+ "evani-physics",
+ "evani-render",
+ "evani-world-engram",
+ "web-sys",
+]
+
+[[package]]
 name = "evani-studio"
 version = "0.1.0"
 dependencies = [
@@ -1221,6 +1413,56 @@ name = "evani-voxel"
 version = "0.1.0"
 
 [[package]]
+name = "evani-voxel-isles"
+version = "0.1.0"
+dependencies = [
+ "evani-core",
+ "evani-fx",
+ "evani-geocheck",
+ "evani-gltf",
+ "evani-kit-voxel-isles",
+ "evani-live",
+ "evani-look-voxel",
+ "evani-material-nature",
+ "evani-material-recipes",
+ "evani-physics",
+ "evani-render",
+ "evani-world-engram",
+ "web-sys",
+]
+
+[[package]]
+name = "evani-watercolour-isles"
+version = "0.1.0"
+dependencies = [
+ "evani-core",
+ "evani-fx",
+ "evani-geocheck",
+ "evani-gltf",
+ "evani-kit-watercolour-isles",
+ "evani-live",
+ "evani-look-watercolour",
+ "evani-material-nature",
+ "evani-material-recipes",
+ "evani-physics",
+ "evani-render",
+ "evani-world-engram",
+ "web-sys",
+]
+
+[[package]]
+name = "evani-world-engram"
+version = "0.1.0"
+dependencies = [
+ "evani-core",
+ "evani-procedural",
+ "evani-render",
+ "serde",
+ "serde_json",
+ "web-sys",
+]
+
+[[package]]
 name = "evani-xr"
 version = "0.1.0"
 dependencies = [
@@ -1242,6 +1484,7 @@ dependencies = [
  "evani-reqcheck",
  "evani-studio",
  "evani-style-geo",
+ "evani-voxel",
  "flate2",
  "jpeg-decoder",
  "jpeg-encoder",

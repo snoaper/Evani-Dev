@@ -1,0 +1,31 @@
+[package]
+name = "evani-look-cinematic-realism"
+description = "Cinematic Realism for Evani, calibrated against the WK24 gallery"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "MIT"
+publish.workspace = true
+
+[features]
+default = []
+sculpt = ["evani-world-engram/uplands", "evani-world-engram/expanse", "evani-render/dense-mesh", "evani-world-engram/sculpt", "dep:evani-procedural"]
+shutter = ["evani-render/game-passes"]
+river = ["evani-render/game-passes", "evani-world-engram/uplands"]
+bounce = ["evani-render/point-lights"]
+occlusion = ["evani-render/gtao"]
+surface = ["evani-render/kit-surface", "evani-render/kit-textures", "evani-render/fog-color", "evani-render/hdr-color"]
+
+[dependencies]
+evani-world-engram.workspace = true
+evani-core.workspace = true
+evani-render = { workspace = true, features = ["forward", "meshes"] }
+evani-procedural = { workspace = true, optional = true }
+serde_json.workspace = true
+
+[dev-dependencies]
+evani-render = {workspace=true, features=["game-passes-check"]}
+naga = { version = "=30.0.1", default-features = false, features = ["wgsl-in"] }
+
+[lints]
+workspace = true

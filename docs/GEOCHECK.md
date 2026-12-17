@@ -108,6 +108,49 @@ Exit code: 0 when every issue is tagged, 1 when any is untagged, 2 when the
 check could not run. `cargo xtask review` reads `report.json` (its
 `geo_issues` check).
 
+### Cinematic Isles (WK24) partial depth samples
+
+```
+cargo xtask geocheck cinematic-isles --zfight
+cargo xtask geocheck cinematic-isles --zfight --report-only
+cargo xtask geocheck cinematic-isles --zfight --sample 2
+```
+
+This adapter **always produces a partial diagnostic**, even with all eight
+views. It writes only to `.vibedeck/geocheck/cinematic-isles/zfight-sample/`.
+It cannot produce a full geometry report or satisfy a hand-over check.
+An untagged region returns a nonzero result. The ordinary full command
+without `--zfight` remains unsupported.
+
+The CLI invokes the app's native `geometry_check::wk24_depth_capture`
+test on a cache miss. This stages A through D with `Player::stage` frozen
+at offsets 0.0 and 0.6. Match browser captures at **1260 × 700, scale 1**.
+The adapter visits each submitted mesh and decal triangle in the real draw
+list, one frame at a time. At each pixel centre it compares only the two
+nearest hits, using the renderer's projection, decal offset and the
+Geocheck error bound below. Same-facing surfaces with matching colour and
+material are excluded. Four-connected centres for the same pair of draw
+slots form a region. The configured `zfight_px` minimum applies to that
+sample count. The check uses `zfight_angle` and `view_distance` as usual.
+
+Start with `zfight.md`, grouped by draw pair. Overlay the linked transparent
+PNG on its matching shot. Amber pixels mark opposed faces within one batch,
+magenta pixels mark two draws, and a cyan box locates the largest region
+in each pair. The JSON retains every region, with a top-left pixel box
+`[x,y,width,height]`, a representative sample near its centre, world
+position, depth delta and epsilon, and both mesh, material, draw and
+triangle IDs. Slots and triangle indices start at zero. The `groups`
+entries point to one-based rows in the `issues` list. Inspect the pair
+in the game before changing geometry. Two-sided foliage can produce
+coincident samples without visible flicker.
+
+The scan assumes opaque meshes. Subpixel contacts, third or deeper ties,
+shader effects, movement and other cameras can be missed. There is no
+live capture, even when `--no-render` is omitted. The standard cache key,
+seeded camera subset, report-time tags and `--report-only` rules above
+apply. The cached payload stores samples and region data instead of dense
+meshes or live screenshots.
+
 ### Kit adapters
 
 The library is generic: it reads what a game drew (`RenderWorld` mesh

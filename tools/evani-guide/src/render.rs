@@ -121,6 +121,8 @@ mod tests {
         assert!(body.len() < ROOT_LIMIT, "{} bytes", body.len());
         assert_eq!(root_over_limit(&r), None);
         assert!(body.contains("cargo xtask check"));
+        assert!(body.contains("Lightweight means modular"));
+        assert!(looks_body(&r).contains("Lightweight describes module selection"));
         assert!(!body.contains("{{"));
         assert!(!body.lines().any(|l| l.starts_with('?')));
         assert!(app_body(&r, "kart").contains("apps/kart/evani.toml"));

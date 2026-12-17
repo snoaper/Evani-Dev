@@ -3,6 +3,7 @@
 //! read and write, and the render phase (captures in the live game).
 
 pub mod cache;
+pub mod cinematic;
 pub mod kart;
 pub mod model;
 pub mod png;

@@ -4802,3 +4802,8 @@ elements step recorded 17 as `new:<id>` placeholders, which the Evani.commons ta
 - **Tiny draws its record's look** on its own 32-texel grid (the game's `surface()` has no Tiny path; its Commons scene draws Tiny blades as plain cubes). Medium and Fine keep the game's small looks (Molten its own), so the game's texels still match there.
 - **Checked texel for texel**: `internal/voxel-crosscheck` (owner tool, outside the workspace, reads the game read only) turns each of the game's 121 block records into an engine record and compares 41,472 texels each (Large, Medium, Fine; six directions; 48 by 48): all 121 identical, 5,018,112 texels, ramp, place and glow bit for bit. It wrote `crates/evani-voxel/tests/satoshis_deep_texels.rs`: 29 blocks covering every family and extra, held to the game's checksums. The checksums use `sin`, `cos`, `atan2` and `sqrt` (Molten, Rings, Facets, Veins), so they are this PC's; another platform's libm could differ in the last bit.
 - **Rarity and legend stay out of the record.** A rarity rank is gameplay (worth, pick tier, hardness: kit data, as for models), and the record is the block's look and light; the legend line is a description, which goes in the Commons item's `notes` in `library.json` when the block is registered.
+
+
+## Cinematic Realism, December 2026
+
+The WK24 look uses the engine’s existing pinned Naga 30.0.1 as a test-only dependency to check its combined WGSL forward and shadow programs before spending render time. The runtime has no new shader compiler.

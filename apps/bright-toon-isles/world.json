@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "name": "Valley Trail",
+  "style": "WK01",
+  "seed": 73019,
+  "river": {
+    "center": -7,
+    "width": 10,
+    "drift": 0
+  },
+  "bridge": {
+    "family": "arch",
+    "width": 2.38,
+    "rise": 0.81,
+    "bays": 4
+  },
+  "relief": 1,
+  "density": 1,
+  "buildings": [
+    {
+      "id": "inn",
+      "form": "cottage",
+      "at": [
+        9.91,
+        35.17
+      ],
+      "width": 5.03
+    },
+    {
+      "id": "bakery",
+      "form": "cottage",
+      "at": [
+        16.56,
+        35.61
+      ],
+      "width": 4.52
+    },
+    {
+      "id": "potter",
+      "form": "cottage",
+      "at": [
+        5.45,
+        34.26
+      ],
+      "width": 3.63
+    },
+    {
+      "id": "gate",
+      "form": "cottage",
+      "at": [
+        19.65,
+        39.16
+      ],
+      "width": 3.78
+    }
+  ],
+  "detail": {
+    "landscape": 3,
+    "road": 3,
+    "crossing": 3,
+    "town": 2,
+    "harmonize": true
+  }
+}

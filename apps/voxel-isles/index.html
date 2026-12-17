@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html data-evani-game-keys lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ember Reach · Voxel</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+    html, body { margin: 0; height: 100%; background: #198acf; overflow: hidden; }
+    #evani-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    #voxel-isles-hud { position: fixed; top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); display: grid; gap: 6px; padding: 11px 15px; border: 1px solid #fff4; border-radius: 12px; background: #392723dc; color: #fff7de; pointer-events: none; }
+    body:not([data-debug]) #evani-overlay { display: none !important; }
+    h1 { margin: 0; font-size: 15px; letter-spacing: .01em; }
+    p { margin: 0; color: #ecf8ff; font-size: 12px; }
+    kbd { color: #fff4c0; font: inherit; font-weight: 650; }
+    @media (pointer: coarse) { .keyboard { display: none; } }
+  </style>
+  <link data-trunk rel="rust" data-bin="evani-voxel-isles" data-wasm-opt="z"
+        data-wasm-opt-params="--enable-bulk-memory --enable-bulk-memory-opt --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types --enable-multivalue --low-memory-unused"
+        data-type="main">
+</head>
+<body>
+  <script>
+    const query = new URLSearchParams(location.search);
+    const root = document.documentElement;
+    if (query.has("world")) root.dataset.evaniWorld = query.get("world");
+    if (query.has("seed")) root.dataset.evaniSeed = query.get("seed");
+    if (query.has("framing")) root.dataset.evaniFraming = query.get("framing");
+    if (query.has("start")) root.dataset.evaniStart = query.get("start");
+    if (query.has("shot")) root.dataset.evaniShot = query.get("shot");
+    window.addEventListener("keydown", event => {
+      if (event.code !== "KeyR" || event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+      const url = new URL(location.href);
+      url.searchParams.delete("world");
+      url.searchParams.set("seed", String(crypto.getRandomValues(new Uint32Array(1))[0]));
+      location.replace(url);
+    });
+  </script>
+  <canvas id="evani-canvas" aria-label="Ember Reach · Voxel"></canvas>
+  <header id="voxel-isles-hud">
+    <h1>Ember Reach · Voxel</h1>
+    <p id="trail-status">Valley Trail · 0 of 3 crystals</p>
+    <p class="keyboard"><kbd>WASD</kbd> Move · <kbd>← →</kbd> Turn · <kbd>Space</kbd> Jump · <kbd>E</kbd> Kart</p>
+    <p class="keyboard"><kbd>Drag</kbd> Look · <kbd>R</kbd> New seed</p>
+    <p class="keyboard">Views · <kbd>1</kbd> Valley · <kbd>2</kbd> Sunbend · <kbd>3</kbd> Crossing · <kbd>4</kbd> Market</p>
+  </header>
+  <script>if (new URLSearchParams(location.search).has('debug')) document.body.dataset.debug = '';</script>
+</body>
+</html>

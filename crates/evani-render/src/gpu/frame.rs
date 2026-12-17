@@ -223,8 +223,10 @@ pub struct Gpu {
     #[cfg(feature = "forward")]
     frame_words: Box<[f32; FRAME_WORDS]>,
     /// Instances per mesh this frame, and where each run starts.
-    #[cfg(feature = "forward")]
+    #[cfg(all(feature = "forward", not(feature = "view-lists")))]
     counts: [u32; MESH_SLOTS],
+    #[cfg(feature = "view-lists")]
+    view_lists: crate::cull::view_lists::ViewLists,
     pub last_size: [u32; 2],
     ring_warned: bool, #[cfg(feature = "models")] models: super::models::ModelGpu, #[cfg(feature = "point-lights")] lights: super::lights::LightGpu, #[cfg(feature = "kit-material")] kit: pipelines::kit_material::KitGpu, #[cfg(feature = "view-model")] vm: view_model::VmGpu, #[cfg(feature = "ambient")] ambient: super::ambient::AmbientGpu, #[cfg(feature = "game-passes")] game: game_pass::GameGpu, #[cfg(feature = "swatches")] swatch: swatch::SwatchGpu,
     /// Live capture readbacks (feature `capture`, live builds only).
@@ -300,6 +302,27 @@ impl Shadows {
             None => &self.dummy_view,
         }
     }
+}
+
+/// Draw only this pass's runs from the one uploaded instance stream.
+/// As on the shared path, the triangle counter covers forward views only.
+#[cfg(feature = "view-lists")]
+fn draw_mesh_runs(
+    rp: &mut wgpu::RenderPass<'_>,
+    ranges: &[(u32, u32, i32); MESH_SLOTS],
+    runs: &[crate::cull::view_lists::Run],
+    counts: Option<&[u32; MESH_SLOTS]>,
+) -> (u32, u32) {
+    let mut triangles = 0u32;
+    for run in runs {
+        let (first, count, base) = ranges[run.slot];
+        rp.draw_indexed(first..first + count, base, run.instances.clone());
+        if let Some(counts) = counts {
+            let n = run.instances.end - run.instances.start;
+            triangles = triangles.saturating_add(n.saturating_mul(counts[run.slot]));
+        }
+    }
+    (runs.len() as u32, triangles)
 }
 
 #[cfg(feature = "shadows")]
@@ -512,8 +535,10 @@ impl Gpu {
             timer,
             #[cfg(feature = "forward")]
             frame_words: Box::new([0.0; FRAME_WORDS]),
-            #[cfg(feature = "forward")]
+            #[cfg(all(feature = "forward", not(feature = "view-lists")))]
             counts: [0; MESH_SLOTS],
+            #[cfg(feature = "view-lists")]
+            view_lists: Default::default(),
             last_size: [0, 0],
             ring_warned: false,
             #[cfg(feature = "capture")]
@@ -1028,7 +1053,9 @@ impl Gpu {
                 let plan: Option<shadow::ShadowPlan> = {
                     let _ = &self.shadow_params;
                     None
-                }; #[cfg(feature = "frustum-cull")] crate::cull::run(world, &mut rw, self.size, plan.as_ref().map(|sp| &sp.light_vp));
+                };
+                #[cfg(all(feature = "frustum-cull", not(feature = "view-lists")))]
+                crate::cull::run(world, &mut rw, self.size, plan.as_ref().map(|sp| &sp.light_vp));
                 // Plain materials (the geometry debug view) shade shadows grey: a
                 // look's coloured shadow tint (the toon look's violet) would show
                 // on the grey scene as patches that look like issues.
@@ -1092,7 +1119,26 @@ impl Gpu {
                     }
                 }
 
-                shaders::pack_instances_with_decals(&rw.meshes, &rw.decals, &mut self.instances.staging, &mut self.counts); #[cfg(feature = "models")] self.models.prepare(&self.device, &self.queue, world, &rw, driver.started() && !driver.warming_up(), cones_read); #[cfg(feature = "point-lights")] self.lights.prepare(&self.queue, world, &rw, &self.views); #[cfg(feature = "kit-material")] if self.kit.prepare(&self.device, &self.queue, &self.layouts, world) { self.pipes.relaunch_kit(&self.device, &self.layouts, self.formats, world); } #[cfg(feature = "view-model")] self.vm_prepare(&rw, &lighting, materials, depth_read); #[cfg(feature = "ambient")] self.ambient_prepare(world, &rw, &lighting, materials); #[cfg(feature = "kit-textures")] pipelines::kit_textures::set_settled(driver.started() && !driver.warming_up()); #[cfg(feature = "swatches")] self.swatch_take(world, &lighting, materials);
+                #[cfg(feature = "view-lists")]
+                {
+                    // Use the final atlas projections; fitting can move either
+                    // light box when a tier or the atlas resolution changes.
+                    let projections = crate::cull::view_lists::Projections {
+                        far: plan.as_ref().map(|sp| &sp.light_vp),
+                        #[cfg(feature = "shadow-cascades")]
+                        near: near.as_ref(),
+                        #[cfg(not(feature = "shadow-cascades"))]
+                        near: None,
+                        #[cfg(feature = "capture")]
+                        jitter,
+                        #[cfg(not(feature = "capture"))]
+                        jitter: None,
+                    };
+                    self.view_lists.prepare(world, &mut rw, self.size, projections, &mut self.instances.staging);
+                }
+                #[cfg(not(feature = "view-lists"))]
+                shaders::pack_instances_with_decals(&rw.meshes, &rw.decals, &mut self.instances.staging, &mut self.counts);
+                #[cfg(feature = "models")] self.models.prepare(&self.device, &self.queue, world, &rw, driver.started() && !driver.warming_up(), cones_read); #[cfg(feature = "point-lights")] self.lights.prepare(&self.queue, world, &rw, &self.views); #[cfg(feature = "kit-material")] if self.kit.prepare(&self.device, &self.queue, &self.layouts, world) { self.pipes.relaunch_kit(&self.device, &self.layouts, self.formats, world); } #[cfg(feature = "view-model")] self.vm_prepare(&rw, &lighting, materials, depth_read); #[cfg(feature = "ambient")] self.ambient_prepare(world, &rw, &lighting, materials); #[cfg(feature = "kit-textures")] pipelines::kit_textures::set_settled(driver.started() && !driver.warming_up()); #[cfg(feature = "swatches")] self.swatch_take(world, &lighting, materials);
             }
             rw.sort_sprites(); #[cfg(feature = "msdf")] self.msdf.frame(&self.device, &self.queue, &self.layouts.msdf, &mut rw, world);
             #[cfg(all(not(feature = "sprite-art"), not(feature = "msdf")))]
@@ -1149,7 +1195,13 @@ impl Gpu {
             rp.set_vertex_buffer(0, self.mesh_vb.slice(..));
             rp.set_vertex_buffer(1, self.instances.buf.slice(..));
             rp.set_index_buffer(self.mesh_ib.slice(..), wgpu::IndexFormat::Uint32);
+            #[cfg(feature = "view-lists")]
+            {
+                draws += draw_mesh_runs(&mut rp, &self.mesh_ranges, self.view_lists.far(), None).0;
+            }
+            #[cfg(not(feature = "view-lists"))]
             let mut first = 0u32;
+            #[cfg(not(feature = "view-lists"))]
             for (i, &n) in self.counts.iter().enumerate() {
                 // Ground planes receive shadows but never cast them.
                 if n > 0 && i != usize::from(mesh::MeshId::PLANE.0) {
@@ -1242,7 +1294,17 @@ impl Gpu {
                     for &(off, px) in &self.views {
                         rp.set_bind_group(0, frame_bg, &[off]);
                         rp.set_viewport(px[0], px[1], px[2], px[3], 0.0, 1.0);
+                        #[cfg(feature = "view-lists")]
+                        {
+                            let (calls, triangles) = draw_mesh_runs(
+                                &mut rp, &self.mesh_ranges, self.view_lists.camera(), Some(&self.mesh_tris),
+                            );
+                            draws += calls;
+                            tris = tris.saturating_add(triangles);
+                        }
+                        #[cfg(not(feature = "view-lists"))]
                         let mut first = 0u32;
+                        #[cfg(not(feature = "view-lists"))]
                         for (i, &n) in self.counts.iter().enumerate() {
                             if n == 0 {
                                 continue;

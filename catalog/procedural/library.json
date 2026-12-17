@@ -76,6 +76,7 @@
      "id": "bevelled-box",
      "name": "Bevelled box",
      "feature": "geometry-bevelled-box",
+     "world_recipe": {"version":"1.0.0","status":"experimental","module":"ledge","keywords":["platform","edge","jump","pickup"],"styles":["WK01","WK04","WK08","WK14","WK22"],"parameters":{"detail.crossing":[0,3,"integer",0]},"outputs":["walkable ledges","collectible markers"],"placement":"Use the platform end anchors and leave the jumping span clear.","related":["terrain-rolling-hills"],"example":"apps/bright-toon-isles/world.json","limitations":"One fixed playable gap.","validation":"catalog/world-pilots.json"},
      "param_prefix": "procedural.geometry.bevelled_box",
      "source": {
       "label": "Three.js RoundedBoxGeometry",
@@ -519,6 +520,7 @@
      "id": "rolling-hills",
      "name": "Rolling hills",
      "feature": "terrain-rolling-hills",
+     "world_recipe": {"version":"1.0.0","status":"experimental","module":"meadow::hillside","keywords":["terrain","hills","elevation","slope","overlook"],"styles":["WK01","WK04","WK08","WK14","WK22"],"parameters":{"relief":[0.65,1.35,"multiple",1],"seed":[0,4294967295,"integer",73019]},"outputs":["vertices","normals","height function"],"placement":"Use one height sampler for grass, surfaces and traversal.","related":["trees-oak-trees","water-rivers","roads-dirt-roads"],"example":"apps/bright-toon-isles/world.json","limitations":"The pilot terrain is a deterministic island field.","validation":"catalog/world-pilots.json"},
      "param_prefix": "procedural.terrain.rolling_hills",
      "source": {
       "label": "THREE.Terrain",
@@ -1680,6 +1682,7 @@
      "id": "oak-trees",
      "name": "Oak trees",
      "feature": "trees-oak-trees",
+     "world_recipe": {"version":"1.0.0","status":"experimental","module":"grove::orchard_tree","keywords":["forest","canopy","orchard","vegetation","tree"],"styles":["WK01","WK04","WK08","WK14","WK22"],"parameters":{"density":[0.25,1.6,"multiple",1]},"outputs":["trunk and crown meshes","seeded placement"],"placement":"Plant at terrain height, outside the trail corridor.","related":["terrain-rolling-hills"],"example":"apps/bright-toon-isles/world.json","limitations":"Placement is a lightweight authored orchard distribution.","validation":"catalog/world-pilots.json"},
      "param_prefix": "procedural.trees.oak_trees",
      "source": {
       "label": "SeedThree",
@@ -2405,6 +2408,7 @@
      "id": "rivers",
      "name": "Rivers",
      "feature": "water-rivers",
+     "world_recipe": {"version":"1.0.0","status":"experimental","module":"River","keywords":["channel","bank","waterfall","shoreline"],"styles":["WK01","WK04","WK08","WK14","WK22"],"parameters":{"river.width":[6,12,"m",10],"river.center":[-9,-5,"m",-7],"river.drift":[-0.25,0.25,"m/m",0]},"outputs":["warped bank coordinates","inverse collision mapping"],"placement":"Bank displacement tapers to zero at 16 metres from the crossing.","related":["roads-bridges","terrain-rolling-hills","water-waterfalls"],"example":"apps/bright-toon-isles/world.json","limitations":"One primary reach with fixed course endpoints.","validation":"catalog/world-pilots.json"},
      "param_prefix": "procedural.water.rivers",
      "source": {
       "label": "threejs-water",
@@ -2456,6 +2460,7 @@
      "id": "waterfalls",
      "name": "Waterfalls",
      "feature": "water-waterfalls",
+     "world_recipe": {"version":"1.0.0","status":"experimental","module":"water::curtain","keywords":["waterfall","cascade","spray","foam"],"styles":["WK01"],"parameters":{"side":[-0.5,0.5,"fraction",0],"phase":[0,1,"fraction",0],"detail.landscape":[0,3,"integer",0]},"outputs":["curved spill sheet","moving foam anchors"],"placement":"Align lip to rock shelf. Put the landing at the pool surface and check the complete bank span.","related":["water-rivers","terrain-rolling-hills","rocks-rounded-river-rocks"],"example":"apps/bright-toon-isles/world.json","limitations":"The curved sheet belongs to Bright Toon. Other interpretations may replace falling water with fog or clouds.","validation":"catalog/world-pilots.json"},
      "param_prefix": "procedural.water.waterfalls",
      "source": {
       "label": "Three.js WebGPU particles",
@@ -3282,6 +3287,7 @@
      "name": "Asphalt roads",
      "staging": "alone",
      "feature": "roads-asphalt-roads",
+     "world_recipe": {"version":"1.0.0","status":"experimental","module":"circuit","keywords":["race","road","kart","vehicle"],"styles":["WK01","WK04","WK08","WK14","WK22"],"parameters":{"detail.road":[0,3,"integer",0]},"outputs":["track dressing","vehicle assembly"],"placement":"Use the shared sampled road and perpendicular rails.","related":["vehicles-off-road-buggies"],"example":"apps/bright-toon-isles/world.json","limitations":"One driveable circuit.","validation":"catalog/world-pilots.json"},
      "param_prefix": "procedural.roads.asphalt_roads",
      "source": {
       "label": "threejs-props",
@@ -3484,6 +3490,7 @@
      "id": "bridges",
      "name": "Bridges",
      "feature": "roads-bridges",
+     "world_recipe": {"version":"1.0.0","status":"experimental","module":"bridge","keywords":["arch","truss","deck","anchor","railing","beam"],"styles":["WK01","WK04","WK08","WK14","WK22"],"parameters":{"bridge.family":["arch","truss"],"bridge.width":[1.6,3.2,"m",2.38],"bridge.rise":[0.25,1.2,"m",0.81],"bridge.bays":[3,12,"integer",4]},"outputs":["deck samples","supports","rail beams","walking surface"],"placement":"River bank pair, crossing at z=0. Deck height is used by the movement controller.","related":["water-rivers","architecture-structural-beams"],"example":"apps/bright-toon-isles/world.json","limitations":"Arch and alternating truss only.","validation":"catalog/world-pilots.json"},
      "ref_class": "object",
      "param_prefix": "procedural.roads.bridges",
      "source": {
@@ -3561,6 +3568,7 @@
      "id": "townhouses",
      "name": "Townhouses",
      "feature": "buildings-townhouses",
+     "world_recipe": {"version":"1.0.0","status":"experimental","module":"building::House","keywords":["architecture","house","shop","cottage","tower"],"styles":["WK01","WK04","WK08","WK14","WK22"],"parameters":{"buildings[].form":["cottage","shop","tower"],"buildings[].width":[2.5,9,"m",4]},"outputs":["footprint","storeys","window anchors"],"placement":"Use unique ids and non-overlapping footprints.","related":["architecture-windows","architecture-roofs"],"example":"apps/bright-toon-isles/world.json","limitations":"Exterior only. No generated interior or occupancy navigation.","validation":"catalog/world-pilots.json"},
      "param_prefix": "procedural.buildings.townhouses",
      "source": {
       "label": "Procedural Buildings Three.js",

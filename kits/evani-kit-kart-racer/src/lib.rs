@@ -42,6 +42,8 @@ pub mod finish;
 pub mod hull;
 pub mod items;
 pub mod kart;
+#[cfg(feature = "touring")]
+pub mod touring;
 #[cfg(feature = "net")]
 pub mod net;
 pub mod race;

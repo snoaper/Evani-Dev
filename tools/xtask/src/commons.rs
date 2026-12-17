@@ -181,6 +181,11 @@ pub fn cmd_commons(root: &Path, args: &[String]) -> Result<(), String> {
             let (o, text) = crate::commons_recorded::run(root, rest);
             std::process::exit(crate::commons_outcome::finish(&o, has(rest, "--json"), &text))
         }
+        // Evani.App's block.needed call: one new voxel block or material id into catalog/voxel-registry.json (the only way in).
+        Some("block-needed") => {
+            let (o, text) = crate::commons_voxel::run_needed(root, rest);
+            std::process::exit(crate::commons_outcome::finish(&o, has(rest, "--json"), &text))
+        }
         // The local index (docs/EVANI_COMMONS.md "One answer"): read only.
         Some("status") => {
             let o = crate::commons_outcome::status(root);

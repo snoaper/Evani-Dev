@@ -81,6 +81,7 @@ pub mod targets;
 pub mod tier_fetch;
 pub mod union_merge;
 pub mod voxel;
+pub mod voxel_registry;
 pub mod watch;
 
 use std::path::{Path, PathBuf};

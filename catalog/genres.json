@@ -51,7 +51,11 @@
         "noir",
         "vhs",
         "watercolor3d",
-        "hatched"
+        "hatched",
+        "anime",
+        "watercolour",
+        "silhouette-atmosphere",
+        "cinematic-realism"
       ]
     },
     {
@@ -1058,6 +1062,7 @@
       "multiplayer_by_nature": false,
       "image_scene": "A go-kart drifts around a candy-coloured mountain track throwing blue drift sparks, rivals dodging bouncing item bombs, floating item boxes ahead. HUD: race position, lap counter, item slot, minimap.",
       "compatible_looks": [
+        "bright-toon",
         "mode7",
         "spriteroad",
         "hd2d",
@@ -1315,6 +1320,7 @@
       "multiplayer_by_nature": false,
       "image_scene": "A lone traveller paraglides off a cliff over a vast valley of forests, ruins and a distant volcano, a shrine light glowing far away. Minimal HUD: stamina wheel and compass.",
       "compatible_looks": [
+        "bright-toon",
         "hd2d",
         "lowpoly",
         "ps1",
@@ -1339,7 +1345,11 @@
         "noir",
         "vhs",
         "watercolor3d",
-        "hatched"
+        "hatched",
+        "anime",
+        "watercolour",
+        "silhouette-atmosphere",
+        "cinematic-realism"
       ]
     },
     {
@@ -3596,6 +3606,7 @@
       "multiplayer_by_nature": false,
       "image_scene": "A dense modern city with highways, zoned districts, parks and a river, traffic flowing. HUD: budget, population, demand bars, tool toolbar.",
       "compatible_looks": [
+        "bright-toon",
         "onebit",
         "handheld",
         "pixel8",
@@ -3973,6 +3984,7 @@
       "multiplayer_by_nature": false,
       "image_scene": "A round-bodied explorer mid-jump between spinning platforms on a floating island hub, glowing collectible stars on ledges, a waterfall and windmill below, a soft shadow under the character. HUD: collectible counter and health petals.",
       "compatible_looks": [
+        "bright-toon",
         "hd2d",
         "lowpoly",
         "ps1",
@@ -3997,7 +4009,11 @@
         "noir",
         "vhs",
         "watercolor3d",
-        "hatched"
+        "hatched",
+        "anime",
+        "watercolour",
+        "silhouette-atmosphere",
+        "cinematic-realism"
       ]
     },
     {

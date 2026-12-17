@@ -1,0 +1,523 @@
+{
+  "WK01": {
+    "attempts": {
+      "A": 3,
+      "B": 3,
+      "C": 3,
+      "D": 3
+    },
+    "final": "closed",
+    "history": [
+      {
+        "batch": "base",
+        "brief": "Reproduce the protected world from the merged repository with frozen comparison moments."
+      },
+      {
+        "batch": "a",
+        "brief": "A1 taper the trail and vary the middle groves. A2 strengthen the bridge joints and hillside blooms. A3 widen the cascade. Preserve the hill and key sightlines."
+      },
+      {
+        "batch": "b",
+        "brief": "B1 dress the outer verges and rails. B2 give the lacquer flanks more volume. B3 test a squarer rear spoiler against the chase reference."
+      },
+      {
+        "batch": "c",
+        "brief": "C1 build a thicker soil and turf silhouette. C2 frame the gap with flowers. C3 extend the airborne stride with unaltered launch and landing."
+      },
+      {
+        "batch": "d",
+        "brief": "D1 test layered shutters and window planting, D2 ground the entrances with potted shrubs, D3 fill the produce display below the canopy."
+      },
+      {
+        "batch": "joint",
+        "brief": "Apply one cross-area warmth adjustment to timber and meadow materials from the village sample. Check all four stage moments for losses in shape, palette or focus."
+      }
+    ],
+    "selected": {
+      "A": {
+        "level": 3,
+        "reason": "Taper and scattered flowers restore midground scale. The broad fall now reads as a sheet with a distinct splash. Trail fork and vertical rear cliff faces remain."
+      },
+      "B": {
+        "level": 3,
+        "reason": "The squared wing and gold rear details read at chase distance, and the added trees frame the road. Near shrubs crowd the left rail. Driver pose and speed cues still differ."
+      },
+      "C": {
+        "level": 3,
+        "reason": "The thicker scalloped pads, flowers and extended pose help the gap read. The background hillside still competes with the jumper, and the coin faces need more shine."
+      },
+      "D": {
+        "level": 2,
+        "reason": "Keep the shutters and planters. Reject the extra fruit layer because its upper row floats above the counter. Windows and roof edging remain simpler than the concept."
+      }
+    },
+    "baseline": true,
+    "joint_decision": "keep",
+    "review": "Warm timber reads in both bridge and square, and meadow colour remains consistent. Keep the four views together. Trail fork, shadowed left platform and stationary kart framing remain visible gaps.",
+    "total": 13
+  },
+  "WK04": {
+    "attempts": {
+      "A": 3,
+      "B": 3,
+      "C": 3,
+      "D": 3
+    },
+    "final": "closed",
+    "history": [
+      {
+        "batch": "base",
+        "brief": "Read-only Anime baseline. Check the caped traveller, road, crossing and square against the downloaded Iris valley concept."
+      },
+      {
+        "batch": "a1",
+        "brief": "Bare hill and weak scale around the explorer. Seed flowers and grass and add depth to the grove.",
+        "score": 54,
+        "review": "Additional vegetation gives scale but individual stems appear spiky. The crown pattern is repetitive."
+      },
+      {
+        "batch": "a2",
+        "brief": "Test an intermediate stone aqueduct to span the empty valley and connect ruins.",
+        "score": 57,
+        "review": "A second row of arches ties the skyline together but some high arches still end in air."
+      },
+      {
+        "batch": "a3",
+        "brief": "Anchor the traveller with rocks and low planting at the edge.",
+        "score": 53,
+        "review": "Keep A2. Chunky square rock clusters interrupt the soft meadow and sit too regularly along the trail."
+      },
+      {
+        "batch": "b1",
+        "brief": "Frame the bend with roadside trees. Keep the centre line clear.",
+        "score": 57,
+        "review": "Purple canopies frame the car but a trunk on the left obstructs the road margin. Test flags."
+      },
+      {
+        "batch": "b2",
+        "brief": "Add roadside wayfinding that reads at chase distance.",
+        "score": 60,
+        "review": "The violet banners and gold edges improve the track. Rear body still reads as a slab."
+      },
+      {
+        "batch": "b3",
+        "brief": "Improve the rear silhouette with separated tail lights, bracing and lower exhausts.",
+        "score": 62,
+        "review": "Keep B3. The lower exhausts, bracing and gold supply the missing contrast. Rails and wheels remain crude."
+      },
+      {
+        "batch": "c1",
+        "brief": "Articulate the platform edges and undersides so the gap is easier to judge.",
+        "score": 3,
+        "review": "Newly added grove foliage occludes the side camera completely. Test framing at the next level before selecting a compatible landscape."
+      },
+      {
+        "batch": "c2",
+        "brief": "Try a tree and planting as a left frame for the jump.",
+        "score": 3,
+        "review": "Foreground foliage still hides the character. Restore the clear baseline grove and test the full stride, platform edge and gem accents."
+      },
+      {
+        "batch": "c3",
+        "brief": "Extend the airborne stride and put a specular accent on each crystal.",
+        "score": 46,
+        "review": "Keep C3 with original A. The stride and ledges read again, though purple crowns merge behind the traveller and the gap has ground beyond it."
+      },
+      {
+        "batch": "d1",
+        "brief": "Break up the bare facade with timber framing and planted windows.",
+        "score": 54,
+        "review": "Flower boxes help the cottage fronts. Square lacks the purple produce stall and foreground activity."
+      },
+      {
+        "batch": "d2",
+        "brief": "Add the market counter with canopy and produce.",
+        "score": 59,
+        "review": "The canopy and fruit introduce market scale but the stall is left instead of right. Test the street lamps."
+      },
+      {
+        "batch": "d3",
+        "brief": "Try street lamps and clustered planting at human scale.",
+        "score": 61,
+        "review": "Keep D3. Lamps break up the bare paving and guide approach to the entrance. Empty middle, oversized arch and missing residents remain."
+      },
+      {
+        "batch": "joint",
+        "brief": "Transfer the metal and architectural highlight contrast across the four views and check for lost shadow shapes."
+      }
+    ],
+    "selected": {
+      "A": {
+        "level": 0,
+        "reason": "The denser grove was incompatible with view C. Restore the original landscape without any further A attempts.",
+        "restored_from": {
+          "level": 2,
+          "reason": "Keep A2. Chunky square rock clusters interrupt the soft meadow and sit too regularly along the trail."
+        }
+      },
+      "B": {
+        "level": 3,
+        "reason": "Keep B3. The lower exhausts, bracing and gold supply the missing contrast. Rails and wheels remain crude."
+      },
+      "C": {
+        "level": 3,
+        "reason": "Keep C3 with original A. The stride and ledges read again, though purple crowns merge behind the traveller and the gap has ground beyond it."
+      },
+      "D": {
+        "level": 3,
+        "reason": "Keep D3. Lamps break up the bare paving and guide approach to the entrance. Empty middle, oversized arch and missing residents remain."
+      }
+    },
+    "baseline": true,
+    "joint_decision": "keep",
+    "review": "Gold against the cooler shadows reads better on the kart and arches. All four frames remain visible after restoring the grove. The avatar, ungrounded arches and overbright paving still fall well short of the illustration.",
+    "total": 13
+  },
+  "WK08": {
+    "attempts": {
+      "A": 3,
+      "B": 3,
+      "C": 3,
+      "D": 3
+    },
+    "final": "closed",
+    "history": [
+      {
+        "batch": "base",
+        "brief": "Assess Ember Reach against the approved block sunset, mine cart, cave and lantern market without changing the level."
+      },
+      {
+        "batch": "a1",
+        "brief": "Seed the foreground verge to improve the sense of scale.",
+        "score": 52,
+        "review": "Flowers add scale to the overlook. The background still reads as a block wall."
+      },
+      {
+        "batch": "a2",
+        "brief": "Connect distant landmarks with a stone arcade and increase the canopy density.",
+        "score": 52,
+        "review": "Distant arcade mostly hidden. The mine overhang hides the far ridge, so try nearer blocks."
+      },
+      {
+        "batch": "a3",
+        "brief": "Anchor the traveller with rocks and low planting at the edge.",
+        "score": 55,
+        "review": "Keep A3 for stone steps around the traveller. The distant mass still lacks terraced valley detail."
+      },
+      {
+        "batch": "b1",
+        "brief": "Frame the bend with roadside trees. Keep the centre line clear.",
+        "score": 52,
+        "review": "The extra trees tighten the bend but the barriers lack a clear line of warm light."
+      },
+      {
+        "batch": "b2",
+        "brief": "Add roadside wayfinding that reads at chase distance.",
+        "score": 57,
+        "review": "Lanterns add the reference warmth. Need more mechanical definition around the rear."
+      },
+      {
+        "batch": "b3",
+        "brief": "Improve the rear silhouette with separated tail lights, bracing and lower exhausts.",
+        "score": 55,
+        "review": "Keep B2. Bright cross braces project outside the cart and dilute the two lantern outlines."
+      },
+      {
+        "batch": "c1",
+        "brief": "Use seed 32197 after filtering protruding tree crowns out of the side camera corridor. Add trim on the ledge walls.",
+        "score": 0,
+        "review": "An arcade support fills the view. Keep the new grove seed but restore the baseline landscape before framing the cavern."
+      },
+      {
+        "batch": "c2",
+        "brief": "Try a tree and planting as a left frame for the jump.",
+        "score": 50,
+        "review": "The side view now clears both platforms. A longer stride should separate the limbs against the cave opening."
+      },
+      {
+        "batch": "c3",
+        "brief": "Extend the airborne stride and put a specular accent on each crystal.",
+        "score": 54,
+        "review": "Keep C3. Leg separation and the backpack are readable. The cave remains open to daylight and lacks crystal clusters."
+      },
+      {
+        "batch": "d1",
+        "brief": "Break up the bare facade with timber framing and planted windows.",
+        "score": 52,
+        "review": "Timber improves the silhouettes but stepped grass still covers the square. Check the market stall."
+      },
+      {
+        "batch": "d2",
+        "brief": "Add the market counter with canopy and produce.",
+        "score": 54,
+        "review": "Striped awning and stall visible, but dark compared with sunset. Lanterns can improve spacing and warmth."
+      },
+      {
+        "batch": "d3",
+        "brief": "Try street lamps and clustered planting at human scale.",
+        "score": 56,
+        "review": "Keep D3. The light pools read well as a visual rhythm. Bare facades and covered paving remain substantial gaps."
+      },
+      {
+        "batch": "joint",
+        "brief": "Warm the lamp faces and metal against deeper wood. Check the unobstructed crossing and compatible grove seed across all four."
+      }
+    ],
+    "selected": {
+      "A": {
+        "level": 0,
+        "reason": "The optional arcade places a support in the side-camera line. Restore the unmodified overlook for compatibility.",
+        "restored_from": {
+          "level": 3,
+          "reason": "Keep A3 for stone steps around the traveller. The distant mass still lacks terraced valley detail."
+        }
+      },
+      "B": {
+        "level": 2,
+        "reason": "Keep B2. Bright cross braces project outside the cart and dilute the two lantern outlines."
+      },
+      "C": {
+        "level": 3,
+        "reason": "Keep C3. Leg separation and the backpack are readable. The cave remains open to daylight and lacks crystal clusters."
+      },
+      "D": {
+        "level": 3,
+        "reason": "Keep D3. The light pools read well as a visual rhythm. Bare facades and covered paving remain substantial gaps."
+      }
+    },
+    "baseline": true,
+    "joint_decision": "keep",
+    "review": "Keep the stronger lantern highlights in three views and the revised grove around the cave. The rear skyline, too-dark timber, grass through the paving, missing enclosed cavern and sunset light still need work.",
+    "total": 13
+  },
+  "WK14": {
+    "attempts": {
+      "A": 3,
+      "B": 3,
+      "C": 3,
+      "D": 3
+    },
+    "final": "closed",
+    "history": [
+      {
+        "batch": "base",
+        "brief": "Compare the pale paper, blossom, running traveller, touring car and fountain town to the four Watercolour images."
+      },
+      {
+        "batch": "a1",
+        "brief": "Seed the foreground verge to improve the sense of scale.",
+        "score": 64,
+        "review": "Little pink flowers improve scale on the slope, but the centre distance fades too quickly."
+      },
+      {
+        "batch": "a2",
+        "brief": "Connect distant landmarks with a stone arcade and increase the canopy density.",
+        "score": 64,
+        "review": "The distant arcade has too little contrast to change the composition. Try a broken rocky edge to restore depth."
+      },
+      {
+        "batch": "a3",
+        "brief": "Anchor the traveller with rocks and low planting at the edge.",
+        "score": 66,
+        "review": "Keep A3. Olive grey stone gives the soft trail a frame. The route and washed-out hills fall short of the winding river and mountain skyline."
+      },
+      {
+        "batch": "b1",
+        "brief": "Frame the bend with roadside trees. Keep the centre line clear.",
+        "score": 54,
+        "review": "Added blossom crowns are too prominent, with a trunk on the road. Compare race flags against the unobstructed baseline."
+      },
+      {
+        "batch": "b2",
+        "brief": "Add roadside wayfinding that reads at chase distance.",
+        "score": 56,
+        "review": "The small coral flags blend into the crowns. Assess whether tail hardware separates the car from the road."
+      },
+      {
+        "batch": "b3",
+        "brief": "Improve the rear silhouette with separated tail lights, bracing and lower exhausts.",
+        "score": 51,
+        "review": "Restore B0. Gold bars disrupt the rounded rear body and the additional trees reduce the view of the road. The simple touring car is closer despite missing paint streaks."
+      },
+      {
+        "batch": "c1",
+        "brief": "Articulate the platform edges and undersides so the gap is easier to judge.",
+        "score": 52,
+        "review": "The ledge trim adds texture but the far tree behind the jump competes with the running silhouette. Try a stronger left frame."
+      },
+      {
+        "batch": "c2",
+        "brief": "Try a tree and planting as a left frame for the jump.",
+        "score": 56,
+        "review": "The overhanging tree frames the takeoff. Need a stronger airborne silhouette and a glint on the pale pickups."
+      },
+      {
+        "batch": "c3",
+        "brief": "Extend the airborne stride and put a specular accent on each crystal.",
+        "score": 59,
+        "review": "Keep C3. Separation between the legs makes the leap clearer. The dropped islands and hanging vines need stronger silhouettes and a less busy backdrop."
+      },
+      {
+        "batch": "d1",
+        "brief": "Break up the bare facade with timber framing and planted windows.",
+        "score": 60,
+        "review": "Window boxes and posts break up the plaster, but the square still needs a stall to balance the fountain."
+      },
+      {
+        "batch": "d2",
+        "brief": "Add the market counter with canopy and produce.",
+        "score": 65,
+        "review": "The stall is correctly on the right, but fruit shapes are even and large. Try lighting and planting in the middle space."
+      },
+      {
+        "batch": "d3",
+        "brief": "Try street lamps and clustered planting at human scale.",
+        "score": 60,
+        "review": "Restore D2. Isolated lamps leave dark caps against pale walls. The stall and central fountain are clearer without the extra posts."
+      },
+      {
+        "batch": "joint",
+        "brief": "Strengthen stone and timber values shared by market, platforms and roadside without losing the pale paper character."
+      }
+    ],
+    "selected": {
+      "A": {
+        "level": 3,
+        "reason": "Keep A3. Olive grey stone gives the soft trail a frame. The route and washed-out hills fall short of the winding river and mountain skyline."
+      },
+      "B": {
+        "level": 0,
+        "reason": "Restore B0. Gold bars disrupt the rounded rear body and the additional trees reduce the view of the road. The simple touring car is closer despite missing paint streaks."
+      },
+      "C": {
+        "level": 3,
+        "reason": "Keep C3. Separation between the legs makes the leap clearer. The dropped islands and hanging vines need stronger silhouettes and a less busy backdrop."
+      },
+      "D": {
+        "level": 2,
+        "reason": "Restore D2. Isolated lamps leave dark caps against pale walls. The stall and central fountain are clearer without the extra posts."
+      }
+    },
+    "baseline": true,
+    "joint_decision": "keep",
+    "review": "Keep the darker pigment values against paper and preserve the original car. The right-hand stall and fountain read well, while the far terrain, sky and structures lose too much contrast.",
+    "total": 13
+  },
+  "WK22": {
+    "attempts": {
+      "A": 3,
+      "B": 3,
+      "C": 3,
+      "D": 3
+    },
+    "final": "closed",
+    "history": [
+      {
+        "batch": "base",
+        "brief": "Inspect the monochrome valley, wet road, cliff gap and lantern market for readable edge contrast and depth at the four saved views."
+      },
+      {
+        "batch": "a1",
+        "brief": "Seed the foreground verge to improve the sense of scale.",
+        "score": 68,
+        "review": "Seeded grass adds a cleaner silhouette to the hill, though extra treetops start to obscure the arches."
+      },
+      {
+        "batch": "a2",
+        "brief": "Connect distant landmarks with a stone arcade and increase the canopy density.",
+        "score": 67,
+        "review": "The distant masonry blends into the fog. The foreground needs a ledge and better separation from the figure."
+      },
+      {
+        "batch": "a3",
+        "brief": "Anchor the traveller with rocks and low planting at the edge.",
+        "score": 66,
+        "review": "Keep A1. The finer edge fits the mist better than the blocky foreground rocks. The water still reads as a grid."
+      },
+      {
+        "batch": "b1",
+        "brief": "Frame the bend with roadside trees. Keep the centre line clear.",
+        "score": 70,
+        "review": "Tree silhouettes now arc over the road. Compare lanterns for orientation against the clean headlight composition."
+      },
+      {
+        "batch": "b2",
+        "brief": "Add roadside wayfinding that reads at chase distance.",
+        "score": 63,
+        "review": "Road lamps divert attention from the car. Extra tail accents must preserve the paired lights."
+      },
+      {
+        "batch": "b3",
+        "brief": "Improve the rear silhouette with separated tail lights, bracing and lower exhausts.",
+        "score": 62,
+        "review": "Keep B1. The four lights sit against dark trees without the distraction of tall lamps. The wet road pattern is too regular."
+      },
+      {
+        "batch": "c1",
+        "brief": "Articulate the platform edges and undersides so the gap is easier to judge.",
+        "score": 55,
+        "review": "Dark trees overlap the runner and the far shore flattens the drop. Keep testing the left silhouette."
+      },
+      {
+        "batch": "c2",
+        "brief": "Try a tree and planting as a left frame for the jump.",
+        "score": 56,
+        "review": "The overhanging tree frames takeoff but the background needs separation. Recover the sparser landscape and separate the feet."
+      },
+      {
+        "batch": "c3",
+        "brief": "Extend the airborne stride and put a specular accent on each crystal.",
+        "score": 62,
+        "review": "Keep C3 with the original sparse grove. The jump and eye catchlight are clear. The pool does not yet read as a deep chasm."
+      },
+      {
+        "batch": "d1",
+        "brief": "Break up the bare facade with timber framing and planted windows.",
+        "score": 52,
+        "review": "The brighter windows anchor the fa\u00e7ades but leave the square empty. Test the left market canopy."
+      },
+      {
+        "batch": "d2",
+        "brief": "Add the market counter with canopy and produce.",
+        "score": 56,
+        "review": "The stall has the correct placement but merges into the nearest facade. Street lamps could separate the foreground from the back street."
+      },
+      {
+        "batch": "d3",
+        "brief": "Try street lamps and clustered planting at human scale.",
+        "score": 54,
+        "review": "Keep D2. Too many bright points compete with the doorway at D3. The lower half is still too dark and missing long light reflections."
+      },
+      {
+        "batch": "joint",
+        "brief": "Test restrained highlights and cooler shadow materials across the mist. Preserve the silhouette of the jumping traveller with the sparse landscape."
+      }
+    ],
+    "selected": {
+      "A": {
+        "level": 0,
+        "reason": "The extra trees crossed the character silhouette in C. Restore a clear gap between the background arches.",
+        "restored_from": {
+          "level": 1,
+          "reason": "Keep A1. The finer edge fits the mist better than the blocky foreground rocks. The water still reads as a grid."
+        }
+      },
+      "B": {
+        "level": 1,
+        "reason": "Keep B1. The four lights sit against dark trees without the distraction of tall lamps. The wet road pattern is too regular."
+      },
+      "C": {
+        "level": 3,
+        "reason": "Keep C3 with the original sparse grove. The jump and eye catchlight are clear. The pool does not yet read as a deep chasm."
+      },
+      "D": {
+        "level": 2,
+        "reason": "Keep D2. Too many bright points compete with the doorway at D3. The lower half is still too dark and missing long light reflections."
+      }
+    },
+    "baseline": true,
+    "joint_decision": "keep",
+    "review": "Keep the light accents and cooler silhouettes. A and C retain legible negative space with reduced vegetation. The road reads clearly but patterned water and dark streets do not achieve natural wet reflections.",
+    "total": 13
+  }
+}

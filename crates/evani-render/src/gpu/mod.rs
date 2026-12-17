@@ -117,7 +117,7 @@ impl Renderer {
         self.canvas = Some(canvas);
         #[cfg(feature = "hooks")]
         self.hooks.install();
-        self.request_device();
+        self.request_device(world);
     }
 
     /// Track the canvas's CSS size (and, with the `pixel-art` feature, its
@@ -150,14 +150,23 @@ impl Renderer {
         }
     }
 
-    fn request_device(&mut self) {
+    fn request_device(&mut self, _world: &World) {
         let Some(canvas) = self.canvas.clone() else {
             return;
         };
         self.status = GpuStatus::Pending;
+        // A large authored scene may need a vertex or index buffer over
+        // WebGPU's default. Request only the actual largest startup allocation.
+        #[cfg(feature = "dense-mesh")]
+        let mesh_bytes = _world.try_res::<crate::mesh::MeshLibrary>().map_or(0, |lib| {
+            let (v, i) = crate::mesh::MeshStore::initial_sizes(&lib);
+            v.max(i)
+        });
+        #[cfg(not(feature = "dense-mesh"))]
+        let mesh_bytes = 0;
         let slot = self.pending.clone();
         wasm_bindgen_futures::spawn_local(async move {
-            let r = init(canvas).await;
+            let r = init(canvas, mesh_bytes).await;
             *slot.borrow_mut() = Some(r);
         });
     }
@@ -218,7 +227,7 @@ impl Renderer {
             }
             self.epoch.fetch_add(1, Ordering::SeqCst);
             self.gpu = None;
-            self.request_device();
+            self.request_device(world);
         }
         if self.gpu.is_none() {
             let ready = self.pending.borrow_mut().take();
@@ -464,7 +473,7 @@ fn find_canvas() -> Option<web_sys::HtmlCanvasElement> {
     Some(canvas)
 }
 
-async fn init(canvas: web_sys::HtmlCanvasElement) -> Result<Init, String> {
+async fn init(canvas: web_sys::HtmlCanvasElement, mesh_bytes: u64) -> Result<Init, String> {
     let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
     desc.backends = wgpu::Backends::BROWSER_WEBGPU;
     let instance = wgpu::Instance::new(desc);
@@ -480,7 +489,7 @@ async fn init(canvas: web_sys::HtmlCanvasElement) -> Result<Init, String> {
         })
         .await
         .map_err(|e| format!("adapter: {e}"))?;
-    let (device, queue) = request_device(&adapter).await?;
+    let (device, queue) = request_device(&adapter, mesh_bytes).await?;
     let timestamps = device.features().contains(wgpu::Features::TIMESTAMP_QUERY);
     let mut adapter_label = adapter.get_info().name;
     if adapter_label.trim().is_empty() {
@@ -504,10 +513,19 @@ async fn init(canvas: web_sys::HtmlCanvasElement) -> Result<Init, String> {
 /// features (timestamp queries; with `models` or `kit-textures` the block
 /// compression families the adapter samples) are asked for when the adapter
 /// has them, and dropped if the browser refuses the device with them.
-async fn request_device(adapter: &wgpu::Adapter) -> Result<(wgpu::Device, wgpu::Queue), String> {
+/// The optional dense-mesh path also checks the actual starting library's
+/// largest buffer, a per-scene value unknown at compile time.
+async fn request_device(adapter: &wgpu::Adapter, mesh_bytes: u64) -> Result<(wgpu::Device, wgpu::Queue), String> {
     let have = adapter.limits();
     let mut limits = wgpu::Limits::default();
     let mut short = Vec::new();
+    if mesh_bytes > limits.max_buffer_size {
+        if mesh_bytes > have.max_buffer_size {
+            short.push(format!("maxBufferSize {mesh_bytes} (this graphics card: {})", have.max_buffer_size));
+        } else {
+            limits.max_buffer_size = mesh_bytes;
+        }
+    }
     for ask in crate::DEVICE_LIMITS {
         let Some((offered, field)) = limit_field(&have, &mut limits, ask.name) else { continue };
         *field = ask.need;

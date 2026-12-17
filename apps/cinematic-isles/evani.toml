@@ -1,0 +1,24 @@
+name = "cinematic-isles"
+kit = "cinematic-isles"
+look = "cinematic-realism"
+effects = ["bloom", "shadows"]
+
+[modules]
+physics = "simple"
+live = true
+sculpt = true
+surface = true
+
+[review]
+try = [
+  "Walk past the oak and the drystone wall, then follow the path east to the coupé.",
+  "Press E, drive the shoreline bend and dismount at the saddle.",
+  "Follow the west trail, run east past the mill and jump to the timber deck.",
+  "Enter the square, walk around the well and inspect the produce stall.",
+  "Use 1 through 4 to return to the four landmarks."
+]
+hud = ["#cinematic-isles-hud"]
+
+[statement]
+game_licence = "MIT"
+third_party = ["CC0 texture inputs from Poly Haven by Greg Zaal, Dario Barresi and Rob Tuytel. Details in the Cinematic Realism look data/ORIGINS.md"]

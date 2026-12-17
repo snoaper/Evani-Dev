@@ -33,6 +33,8 @@
 
 use crate::texture::{DeviceTex, TexFormat};
 
+pub mod field;
+
 /// Texture sets (0 ground, 1 hero).
 pub const MAX_SETS: usize = 2;
 /// Layers per set (array layers).

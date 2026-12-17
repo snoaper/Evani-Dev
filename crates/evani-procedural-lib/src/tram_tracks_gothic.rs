@@ -495,6 +495,7 @@ fn puddles(bins: &mut Bins, lay: &Lay) {
     }
 }
 
+#[cfg(any(feature="material-steel-rail",feature="material-asphalt-cracked",feature="material-leaf-litter-autumn"))]
 fn lin3(c: [u8; 3], gain: f32) -> V3 {
     std::array::from_fn(|i| (evani_procedural::surface::srgb_to_linear(c[i]) * gain).clamp(0.0, 1.0))
 }

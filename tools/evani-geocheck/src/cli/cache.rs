@@ -661,14 +661,20 @@ fn prune(app_dir: &Path, keep: &Path) {
 
 /// Load the capture saved under `dir`.
 pub fn load(dir: &Path) -> Result<Capture, String> {
+    let v = load_json(dir)?;
+    Capture::from_json(&v).map_err(|e| format!("the saved capture at {} can't be read: {e}", dir.display()))
+}
+
+/// Dense scans retain surface samples only. They share the keyed archive
+/// and manifest with full replay captures, but use their own payload.
+pub fn load_json(dir: &Path) -> Result<Value, String> {
     if !dir.join("manifest.json").is_file() {
         return Err(format!("no saved capture at {}", dir.display()));
     }
     let bytes = std::fs::read(dir.join("capture.json.gz")).map_err(|e| format!("read {}: {e}", dir.join("capture.json.gz").display()))?;
     let mut text = Vec::new();
     flate2::read::GzDecoder::new(&bytes[..]).read_to_end(&mut text).map_err(|e| format!("unpack {}: {e}", dir.display()))?;
-    let v: Value = serde_json::from_slice(&text).map_err(|e| format!("parse {}: {e}", dir.display()))?;
-    Capture::from_json(&v).map_err(|e| format!("the saved capture at {} can't be read: {e}", dir.display()))
+    serde_json::from_slice(&text).map_err(|e| format!("parse {}: {e}", dir.display()))
 }
 
 /// Why `--report-only` has no capture to use: what differs from the newest

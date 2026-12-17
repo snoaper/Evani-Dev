@@ -1480,6 +1480,7 @@ pub fn run(root: &Path, opts: &Options) -> Report {
     check_style_refs(root, &mut issues);
     check_guide_size(root, &mut issues);
     check_launch_summaries(root, &mut issues);
+    check_voxel_registry(root, &mut issues);
     check_blender_addon_isolation(root, &mut issues);
     check_retired_licence_wording(root, &mut issues);
     check_union_merged(root, &mut issues);
@@ -1590,6 +1591,22 @@ fn check_launch_summaries(root: &Path, issues: &mut Vec<Issue>) {
             p,
             "In docs/ASSET_STUDIO_GUIDE.md shorten the wording of the summary's lines (never drop a rule), or move lines that do not prevent harm below its `<!-- launch-summary-optional -->` divider, until the summary fits the tab's limit.",
             "docs/ASSET_STUDIO_GUIDE.md",
+        ));
+    }
+}
+
+/// Every voxel block and Voxel palette material is in the voxel registry, and
+/// every block file is a plain record of one of the four sizes, never scaled
+/// (docs/VOXEL_STYLE.md; tools/evani-guide/src/voxel_registry.rs).
+fn check_voxel_registry(root: &Path, issues: &mut Vec<Issue>) {
+    for p in crate::voxel_registry::problems(root) {
+        issues.push(Issue::new(
+            Severity::Error,
+            "voxel registry",
+            None,
+            p,
+            "Register a new voxel block or material only through Evani.App's block.needed call (`cargo xtask commons block-needed`), never by hand; write a block file as a plain record with `size: Size::Large|Medium|Fine|Tiny` (docs/VOXEL_STYLE.md \"Only the four sizes, never scaled\", \"The voxel registry\").",
+            "docs/VOXEL_STYLE.md",
         ));
     }
 }

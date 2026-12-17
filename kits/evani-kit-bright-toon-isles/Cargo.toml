@@ -1,0 +1,20 @@
+[package]
+name = "evani-kit-bright-toon-isles"
+description = "Fixed-step walking, jumping and driving for Bright Toon Islets"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "MIT"
+publish.workspace = true
+
+[features]
+gallery = ["expanse"]
+expanse = ["evani-kit-kart-racer/touring", "dep:evani-render", "evani-world-engram/expanse"]
+
+[dependencies]
+evani-core = { workspace = true, features = ["touch"] }
+evani-kit-kart-racer.workspace = true
+evani-world-engram.workspace = true
+evani-render = { workspace = true, features = ["forward","meshes"], optional = true }
+[lints]
+workspace = true

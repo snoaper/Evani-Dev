@@ -1,0 +1,15 @@
+[package]
+name = "evani-kit-watercolour-isles"
+description = "Traversal and input for Apricot Coast"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "MIT"
+publish.workspace = true
+
+[dependencies]
+evani-core.workspace = true
+evani-kit-bright-toon-isles = { workspace = true, features = ["gallery"] }
+
+[lints]
+workspace = true

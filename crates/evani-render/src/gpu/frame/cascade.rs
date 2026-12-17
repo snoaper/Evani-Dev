@@ -5,6 +5,7 @@
 //! left (drawn by the existing shadow pass) and near on the right (drawn
 //! here, in the same pass, with its own uniform).
 
+#[cfg(not(feature = "view-lists"))]
 use crate::mesh;
 use crate::shadow_ext::WIDE;
 
@@ -48,7 +49,13 @@ impl super::Gpu {
         rp.set_vertex_buffer(1, self.instances.buf.slice(..));
         rp.set_index_buffer(self.mesh_ib.slice(..), wgpu::IndexFormat::Uint32);
         let mut draws = 0;
+        #[cfg(feature = "view-lists")]
+        {
+            draws += super::draw_mesh_runs(rp, &self.mesh_ranges, self.view_lists.near(), None).0;
+        }
+        #[cfg(not(feature = "view-lists"))]
         let mut first = 0u32;
+        #[cfg(not(feature = "view-lists"))]
         for (i, &n) in self.counts.iter().enumerate() {
             if n > 0 && i != usize::from(mesh::MeshId::PLANE.0) {
                 let (fi, ic, bv) = self.mesh_ranges[i];

@@ -13,7 +13,10 @@
 //!   (all 24 families, lips, accents and the four overlays); built to a
 //!   seed, re-seedable.
 //! - [`mesh`]: the greedy rectangle mesher (one quad per largest rectangle
-//!   of one colour) and the painted shell of a block, or of a box of blocks.
+//!   of one colour) and the painted shell of a block, or of a box of blocks;
+//!   [`mesh::grid_problem`] holds a shell to whole cubes of its size.
+//! - [`record`]: a block's file is a plain block record of one of the four
+//!   sizes, never scaled (`commons pack` refuses another: `voxel-size`).
 //!
 //! Plain Rust, no dependencies, deterministic (no clock, no randomness
 //! beyond the seeded hash). A game downloads it only when it lists a voxel
@@ -22,6 +25,7 @@
 pub mod block;
 pub mod mesh;
 pub mod palette;
+pub mod record;
 pub mod size;
 pub mod surface;
 

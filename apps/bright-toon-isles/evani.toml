@@ -1,0 +1,23 @@
+name = "bright-toon-isles"
+kit = "bright-toon-isles"
+look = "bright-toon"
+effects = ["bloom", "shadows"]
+
+[modules]
+physics = "simple"
+live = true
+bright-toon = ["geometry", "finish", "textures", "layering", "water", "effects"]
+
+[review]
+try = [
+  "Reach the bridge from the overlook and follow the path to the red kart.",
+  "Press E near the kart, drive the bend with W and A or D, then press E to dismount.",
+  "Walk to the river stepping platforms and jump to collect the gold coins.",
+  "Cross the bridge and follow the path south to the fountain square.",
+  "Press 1–4 to see the four comparison cameras. Move to return to the chase camera.",
+]
+hud = ["#bright-toon-isles-hud"]
+
+[statement]
+game_licence = "MIT"
+third_party = []

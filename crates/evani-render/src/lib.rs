@@ -363,6 +363,8 @@ impl EngineModule for RenderModule {
 
     fn build(&mut self, ctx: &mut PluginContext) -> Result<(), PluginError> {
         ctx.resource(RenderGraph::standard());
+        #[cfg(feature = "mesh-finish")]
+        ctx.world.res_mut::<evani_core::slots::ShaderSlots>().declare(shaders::MESH_FINISH);
         ctx.resource(RenderWorld::default()); #[cfg(feature = "models")] ctx.resource(model::Models::default()); #[cfg(feature = "relief")] ctx.world.res_mut::<evani_core::slots::ShaderSlots>().declare(evani_core::slots::MICRO_DETAIL); #[cfg(all(feature = "look-surface", not(feature = "relief")))] { let mut s = ctx.world.res_mut::<evani_core::slots::ShaderSlots>(); s.declare(model::surface::SPECULAR); s.declare(model::surface::SURFACE_PARAMS); } #[cfg(feature = "kit-material")] ctx.resource(kit_material::KitMaterial::default()); #[cfg(feature = "kit-textures")] ctx.resource(kit_textures::KitTextures::default()); #[cfg(feature = "pseudo3d")] pseudo3d::register(ctx)?; #[cfg(all(feature = "material-layers", not(feature = "relief")))] evani_material_layers::register(ctx)?; #[cfg(feature = "char-materials")] evani_material_character::install(ctx)?; #[cfg(all(feature = "material-recipes", not(feature = "relief")))] { evani_material_recipes::params::register(ctx)?; ctx.resource(model::recipes::BlockEdits::default()); }
         #[cfg(feature = "hooks")]
         param_hooks::register(ctx);
@@ -728,14 +730,15 @@ mod tests {
         assert_eq!(s.triangles, (2 + custom) * mesh::triangles_of(MeshId::CUBE) + mesh::triangles_of(MeshId::PLANE));
     }
 
-    /// The mesh limit is 1,024 custom meshes (1,032 slots with the 8
+    /// Standard scenes use 1,024 slots and dense scenes use 4,096 (plus 8
     /// built-ins): all of them register, pack into their own slots, get their
-    /// own draw range and count as one draw each; the 1,025th is refused with
+    /// own draw range and count as one draw each; the next mesh is refused with
     /// a clear message and changes nothing.
     #[test]
     fn the_full_custom_mesh_limit_draws_and_the_next_is_refused() {
         let max = mesh::MAX_CUSTOM_MESHES;
-        assert_eq!((mesh::MAX_MESHES, max), (1032, 1024));
+        let expected = if cfg!(feature = "dense-mesh") { 4096 } else { 1024 };
+        assert_eq!((mesh::MAX_MESHES, max), (8 + expected, expected));
         let mut lib = MeshLibrary::default();
         let mut w = RenderWorld::default();
         for k in 0..mesh::MAX_CUSTOM_MESHES {
@@ -754,7 +757,8 @@ mod tests {
         let drawn = if cfg!(feature = "meshes") { max as u32 } else { 0 };
         assert_eq!((s.draw_calls, s.triangles), (drawn, drawn * cube_tris));
 
-        if cfg!(feature = "meshes") {
+        #[cfg(feature = "meshes")]
+        {
             // Every custom mesh packs into its own slot, up to the last.
             let mut raw = Vec::new();
             let mut counts = [0u32; mesh::MESH_SLOTS];
@@ -775,7 +779,7 @@ mod tests {
         // The next one is refused: clear error, nothing changes.
         let rev = lib.revision();
         let err = lib.try_add(mesh::cube()).unwrap_err().to_string();
-        assert!(err.contains("1024") && err.contains("mesh library full"), "{err}");
+        assert!(err.contains(&max.to_string()) && err.contains("mesh library full"), "{err}");
         assert!(lib.add(mesh::cube()).is_none());
         assert_eq!((lib.meshes().len(), lib.revision()), (max, rev));
     }

@@ -266,7 +266,7 @@ fn outline_polygon(img: &mut Image, cam: &Camera, i: &Issue, c: [u8; 4]) -> Opti
 }
 
 /// A box kept inside the image, so one that runs off the edge still closes.
-fn draw_box(img: &mut Image, b: [f64; 4], c: [u8; 4]) {
+pub(super) fn draw_box(img: &mut Image, b: [f64; 4], c: [u8; 4]) {
     let (mx, my) = (f64::from(img.w.max(1) - 1), f64::from(img.h.max(1) - 1));
     if b[2] < 0.0 || b[0] > mx || b[3] < 0.0 || b[1] > my {
         return;

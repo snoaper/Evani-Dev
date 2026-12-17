@@ -51,9 +51,9 @@ pub const BUILTIN_MESH_COUNT: usize = 8;
 /// has instances. Measured in DECISIONS.md.
 pub const MAX_MESHES: usize = BUILTIN_MESH_COUNT + MAX_CUSTOM_MESHES;
 
-/// Custom meshes a game can register (1,024; it was 248): room for a
-/// streamed voxel world with one mesh per section and a long draw distance.
-pub const MAX_CUSTOM_MESHES: usize = 1024;
+/// Standard scenes retain 1,024 slots. Dense scenes reserve 4,096 so a
+/// detailed district and a rolling terrain window can coexist.
+pub const MAX_CUSTOM_MESHES: usize = if cfg!(feature = "dense-mesh") { 4096 } else { 1024 };
 
 /// Mesh slots the renderer packs instances into: the built-ins, plus the
 /// custom ones with feature `meshes` (so games without it keep the small
@@ -97,7 +97,7 @@ pub struct MeshLibrary {
 }
 
 impl MeshLibrary {
-    /// Add a mesh; `None` when [`MAX_CUSTOM_MESHES`] (1,024) custom meshes are
+    /// Add a mesh; `None` when [`MAX_CUSTOM_MESHES`] custom meshes are
     /// in use. Use [`MeshLibrary::try_add`] for a message that says so.
     pub fn add(&mut self, m: Mesh) -> Option<MeshId> {
         self.try_add(m).ok()

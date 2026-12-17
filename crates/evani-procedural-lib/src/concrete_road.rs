@@ -356,7 +356,7 @@ fn crack(b: &mut MeshBuilder, line: &Line, pts: &[P2], top: f32, w: f32, pinch: 
 /// turned by `turn` and drawn out `long` times one way.
 fn speck(b: &mut MeshBuilder, line: &Line, at: P2, y: f32, r: f32, turn: f32, long: f32) {
     let p = |a: f32, k: f32| line.at(at[0] + (turn + a).cos() * r * k, at[1] + (turn + a).sin() * r * k, y);
-    flat(b, &[p(0.0, long), p(1.6, 0.75), p(3.14, long * 0.8), p(4.7, 0.75)]);
+    flat(b, &[p(0.0, long), p(1.6, 0.75), p(std::f32::consts::PI, long * 0.8), p(4.7, 0.75)]);
 }
 
 /// A slab's cracks: a corner break on every other slab, two or three

@@ -268,8 +268,62 @@ pub fn write_frame(
             None => ([1.0; 4], [0.0; 3], false),
         };
         out[at..at + 4].copy_from_slice(&base);
+        #[cfg(feature = "mesh-finish")]
+        {
+            // The procedural forward pass uses this word for the finish. Its
+            // transparency still comes from the instance tint's alpha.
+            let (roughness, metallic) = materials.get(i).or(materials.last())
+                .map_or((1.0, 0.0), |material| (material.roughness, material.metallic));
+            out[at + 3] = finish_word(roughness, metallic);
+        }
         out[at + 4..at + 8].copy_from_slice(&[e[0], e[1], e[2], if unlit { 1.0 } else { 0.0 }]);
     }
+}
+
+#[cfg(feature = "mesh-finish")]
+fn finish_word(roughness: f32, metallic: f32) -> f32 {
+    let quantize = |value: f32| (value.clamp(0.0, 1.0) * 255.0).round() as u16;
+    f32::from((quantize(roughness) << 8) | quantize(metallic))
+}
+
+#[cfg(feature = "mesh-finish")]
+pub const MESH_FINISH: evani_core::slots::SlotSignature = evani_core::slots::SlotSignature {
+    name: "mesh_finish",
+    params: &[
+        ("n_dot_h", "f32"),
+        ("n_dot_l", "f32"),
+        ("sky_dot_h", "f32"),
+        ("n_dot_v", "f32"),
+        ("roughness", "f32"),
+        ("metalness", "f32"),
+        ("base", "vec3<f32>"),
+    ],
+    ret: "vec3<f32>",
+    description: "Procedural mesh sun and sky highlights using view angle, roughness, metallic and base colour",
+    default_body: "    return vec3<f32>(0.0);",
+};
+
+#[cfg(all(feature="mesh-finish",any(target_arch="wasm32",
+    all(test,not(feature="models"),not(feature="shadow-cascades"),not(feature="pcss")))))]
+pub(crate) fn mesh_finish_template(source: &str) -> std::borrow::Cow<'_, str> {
+    const TINT: &str = "c = mix(c, tc * tc, k);";
+    if !source.contains("fn blob_vis(") || !source.contains(TINT) {
+        return std::borrow::Cow::Borrowed(source);
+    }
+    // Apply within the mesh stage only. The model stages share the template
+    // and supply their own material uniforms and lighting.
+    std::borrow::Cow::Owned(source.replacen("fn blob_vis(", "//@slot mesh_finish\nfn blob_vis(", 1).replacen(TINT, concat!(
+        "let view = (frame.eye.xyz - in.world) / max(dist, 1e-4);\n",
+        "        let halfway = frame.light_dir.xyz + view;\n",
+        "        let nh = dot(n, halfway / max(length(halfway), 1e-4));\n",
+        "        let sky_half = vec3<f32>(0.35, 0.80, -0.48) + view;\n",
+        "        let sky_h = dot(n, sky_half / max(length(sky_half), 1e-4));\n",
+        "        let finish = u32(m.base.w);\n",
+        "        let rough = f32(finish >> 8u) / 255.0;\n",
+        "        let metal = f32(finish & 255u) / 255.0;\n",
+        "        c = mix(c, tc * tc, k);\n",
+        "        c += frame.light_color.rgb * slot_mesh_finish(nh, ndl * vis, sky_h, ndv, rough, metal, base);"
+    ), 1))
 }
 
 /// One mesh instance as the forward shader reads it (64 bytes, the layout of
@@ -643,7 +697,11 @@ mod tests {
         assert_eq!(&out[16..20], &[1.0, 2.0, 3.0, 1.0]);
         assert_eq!(&out[20..23], &[0.0, 1.0, 0.0]);
         assert_eq!(&out[24..27], &[2.0, 1.0, 0.5]);
-        assert_eq!(&out[36..40], &[0.2, 0.3, 0.4, 1.0]);
+        assert_eq!(&out[36..39], &[0.2, 0.3, 0.4]);
+        #[cfg(not(feature = "mesh-finish"))]
+        assert_eq!(out[39], 1.0);
+        #[cfg(feature = "mesh-finish")]
+        assert_eq!(out[39], finish_word(mats[0].roughness, mats[0].metallic));
         assert_eq!(&out[44..52], &[1.0, 0.5, 0.0, 1.0, 4.0, 2.0, 0.5, 1.0]);
         // Unused material slots repeat the last material.
         assert_eq!(&out[SHADING_AT - 8..SHADING_AT], &out[44..52]);
@@ -667,18 +725,28 @@ mod tests {
         assert_eq!(&out[at..at + 16], &math::IDENTITY);
         assert_eq!(&out[at + 16..at + 20], &[0.0, 1.0, 0.0, 0.0]);
         assert_eq!(&out[at + 20..at + 24], &[2.0, 0.6, 0.05, 0.002]);
-        assert_eq!(&out[at + 24..at + 32], &[1.0, 0.0, 2.0, 0.8, 3.0, 0.5, 4.0, 1.2]);
-        assert!(out[at + 32..FRAME_WORDS - 4].iter().all(|&w| w == 0.0));
+        #[cfg(feature = "contact-shadows")]
+        let reserved = CONTACT_FIRST;
+        #[cfg(not(feature = "contact-shadows"))]
+        let reserved = 0;
+        let first = at + 24 + 4 * reserved;
+        let data = [1.0, 0.0, 2.0, 0.8, 3.0, 0.5, 4.0, 1.2];
+        assert!(out[at + 24..first].iter().all(|&w| w == 0.0));
+        assert_eq!(&out[first..first + data.len()], &data);
+        assert!(out[first + data.len()..FRAME_WORDS - 4].iter().all(|&w| w == 0.0));
         // The shadow tint is the last vec4; off by default (strength 0).
         assert_eq!(&out[FRAME_WORDS - 4..], &[1.0, 1.0, 1.0, 0.0]);
-        // The shadow map replaces the blobs.
+        // With contact shadows enabled, both the map and the blobs remain active.
         s.shadow_map = true;
         s.texel = 1.0 / 1024.0;
         s.pcf_radius = 1;
         write_shading(&mut out, &s);
         assert_eq!(&out[at + 16..at + 20], &[1.0, 1.0, 1.0 / 1024.0, 1.0]);
-        assert_eq!(out[at + 20], 0.0);
-        assert!(out[at + 24..FRAME_WORDS - 4].iter().all(|&w| w == 0.0));
+        let retained = if cfg!(feature = "contact-shadows") { blobs.len() } else { 0 };
+        assert_eq!(out[at + 20], retained as f32);
+        assert!(out[at + 24..first].iter().all(|&w| w == 0.0));
+        assert_eq!(&out[first..first + 4 * retained], &data[..4 * retained]);
+        assert!(out[first + 4 * retained..FRAME_WORDS - 4].iter().all(|&w| w == 0.0));
         // A tint is written clamped to 0..1 strength.
         s.tint = [0.5, 0.25, 0.75];
         s.tint_strength = 2.0;
@@ -691,7 +759,7 @@ mod tests {
         s.shadow_map = false;
         s.blobs = &many;
         write_shading(&mut out, &s);
-        assert_eq!(out[at + 20], MAX_BLOBS as f32);
+        assert_eq!(out[at + 20], (MAX_BLOBS - reserved) as f32);
     }
 
     #[test]
@@ -1694,4 +1762,18 @@ mod gtao_noise_tests {
         assert!(AO_WGSL.contains("ign(frag.yx + vec2<f32>(1.0, 0.0))"));
         assert!(AO_WGSL.contains("f32((2 - abs(x)) * (2 - abs(y)))"), "the denoise is the 3 x 3 tent");
     }
+}
+
+#[cfg(all(test, feature = "mesh-finish", not(feature = "models"), not(feature = "shadow-cascades"), not(feature = "pcss")))]
+#[test]
+fn mesh_finish_splices_and_validates_the_forward_signature() {
+    use crate::splice::{Bodies, splice};
+    use evani_core::slots::ShaderSlots;
+
+    let mut slots = ShaderSlots::with_builtins();
+    slots.declare(MESH_FINISH);
+    slots.set_default("mesh_finish", "    return base * (sky_dot_h + n_dot_v);", "test").unwrap();
+    let source = mesh_finish_template(FORWARD.source);
+    let forward = splice(&source, &slots, Bodies::Current).unwrap();
+    naga::front::wgsl::parse_str(&forward.source).unwrap();
 }

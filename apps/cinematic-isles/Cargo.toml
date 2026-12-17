@@ -1,0 +1,91 @@
+[package]
+name = "evani-cinematic-isles"
+description = "Valdora, a connected Cinematic Realism study for WK24"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "MIT"
+publish.workspace = true
+
+[features]
+default = ["bloom", "shadows", "physics-simple", "live", "surface", "sculpt"]
+fx = ["dep:evani-fx"]
+bloom = ["fx", "evani-fx/bloom"]
+shadows = ["fx", "evani-fx/shadows", "evani-render/shadows", "evani-render/contact-shadows", "evani-render/shadow-fit", "evani-render/shadow-cascades", "evani-look-cinematic-realism/occlusion"]
+physics-simple = ["dep:evani-physics", "evani-physics/simple","evani-physics/collide"]
+live = ["dep:evani-live", "evani-render/hooks", "evani-render/capture"]
+surface = ["evani-look-cinematic-realism/surface","evani-look-cinematic-realism/shutter","evani-look-cinematic-realism/river","evani-look-cinematic-realism/bounce"]
+sculpt = ["evani-look-cinematic-realism/sculpt", "evani-render/view-lists","evani-kit-cinematic-isles/expanse","evani-world-engram/expanse"]
+
+# Standard opt-in Evani material catalogue. Omitted from the default build.
+models = ["dep:evani-gltf", "evani-core/texture-budget", "evani-render/models", "evani-live?/models"]
+material-recipes = ["models", "evani-render/material-recipes", "dep:evani-material-recipes"]
+recipe-metal = ["material-recipes", "evani-material-recipes/recipe-metal"]
+recipe-paint = ["material-recipes", "evani-material-recipes/recipe-paint"]
+recipe-plastic = ["material-recipes", "evani-material-recipes/recipe-plastic"]
+recipe-wood = ["material-recipes", "evani-material-recipes/recipe-wood"]
+recipe-wood-layouts = ["material-recipes", "evani-material-recipes/recipe-wood-layouts"]
+recipe-organic-food = ["material-recipes", "evani-material-recipes/recipe-organic-food"]
+# Cut-out holes (batch 3 B3-P2; `"cutout"` in `[materials] recipes`): grates,
+# chain-link, wire mesh and lattice, and the hole-aware shadow pipeline.
+material-cutout = ["material-recipes", "evani-render/material-recipes-cut"]
+# The see-through pass (batch 3 B3-P3; `"blend"` in `[materials] recipes`):
+# glass, smoke, steam, fire and holograms drawn blended, sorted far to near;
+# `"refraction"` adds the copy frosted, wavy and block glass bend and blur.
+material-blend = ["material-recipes", "evani-render/material-recipes-blend"]
+material-refract = ["material-blend", "evani-render/material-recipes-refract"]
+recipe-glass = ["material-recipes", "evani-material-recipes/recipe-glass"]
+recipe-bark = ["material-recipes", "evani-material-recipes/recipe-bark"]
+recipe-stone = ["material-recipes", "evani-material-recipes/recipe-stone"]
+recipe-masonry = ["material-recipes", "evani-material-recipes/recipe-masonry"]
+recipe-plaster = ["material-recipes", "evani-material-recipes/recipe-plaster"]
+recipe-ground = ["material-recipes", "evani-material-recipes/recipe-ground"]
+recipe-cloth = ["material-recipes", "evani-material-recipes/recipe-cloth"]
+recipe-leather = ["material-recipes", "evani-material-recipes/recipe-leather"]
+recipe-fur = ["material-recipes", "evani-material-recipes/recipe-fur"]
+recipe-feather = ["material-recipes", "evani-material-recipes/recipe-feather"]
+recipe-scales = ["material-recipes", "evani-material-recipes/recipe-scales"]
+recipe-hide = ["material-recipes", "evani-material-recipes/recipe-hide"]
+recipe-keratin = ["material-recipes", "evani-material-recipes/recipe-keratin"]
+recipe-thin = ["material-recipes", "evani-material-recipes/recipe-thin"]
+recipe-organic = ["material-recipes", "evani-material-recipes/recipe-organic"]
+recipe-ceramic = ["material-recipes", "evani-material-recipes/recipe-ceramic"]
+recipe-gem = ["material-recipes", "evani-material-recipes/recipe-gem"]
+recipe-ice = ["material-recipes", "evani-material-recipes/recipe-ice"]
+recipe-fire = ["material-recipes", "evani-material-recipes/recipe-fire"]
+recipe-glow = ["material-recipes", "evani-material-recipes/recipe-glow"]
+recipe-foliage = ["material-recipes", "evani-material-recipes/recipe-foliage"]
+cond-wet = ["material-recipes", "evani-material-recipes/cond-wet"]
+cond-mud = ["material-recipes", "evani-material-recipes/cond-mud"]
+cond-dust = ["material-recipes", "evani-material-recipes/cond-dust"]
+cond-snow = ["material-recipes", "evani-material-recipes/cond-snow"]
+cond-wear = ["material-recipes", "evani-material-recipes/cond-wear"]
+cond-oxide = ["material-recipes", "evani-material-recipes/cond-oxide"]
+cond-growth = ["material-recipes", "evani-material-recipes/cond-growth"]
+cond-blood = ["material-recipes", "evani-material-recipes/cond-blood"]
+material-layers = ["models", "evani-render/material-layers"]
+char-materials = ["models", "evani-render/char-materials"]
+material-nature = ["models", "dep:evani-material-nature"]
+
+[dependencies]
+evani-gltf = { workspace = true, optional = true }
+evani-material-recipes = { workspace = true, optional = true }
+evani-material-nature = { workspace = true, optional = true }
+evani-core.workspace = true
+evani-world-engram = { workspace = true, features = ["browser"] }
+evani-render = { workspace = true, features = ["forward", "meshes"] }
+evani-kit-cinematic-isles.workspace = true
+evani-look-cinematic-realism.workspace = true
+evani-fx = { workspace = true, optional = true }
+evani-physics = { workspace = true, optional = true }
+evani-live = { workspace = true, optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+web-sys = { workspace = true, features = ["Window", "Document", "Element"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+evani-geocheck = { path = "../../tools/evani-geocheck", default-features = false }
+serde_json.workspace = true
+
+[lints]
+workspace = true

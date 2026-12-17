@@ -13,6 +13,8 @@ build = "../../tools/bake-index.rs"
 # is only the race rules (race, karts, AI, items, track), the part a
 # headless multiplayer referee builds (apps/kart-racer/referee).
 default = ["render"]
+# Free-roaming road cars with per-wheel terrain input.
+touring = []
 render = ["dep:evani-render"]
 # Online play (evani.toml `net`): the race as a lockstep game for evani-net
 # (src/net.rs). The referee and the app's `net` feature turn it on.

@@ -1,0 +1,21 @@
+[package]
+name = "evani-look-silhouette-atmosphere"
+description = "Evani Silhouette and Atmosphere world interpretation"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+sculpt = ["evani-world-engram/sculpt"]
+surface = ["evani-world-engram/painting"]
+
+[dependencies]
+evani-world-engram.workspace = true
+evani-core.workspace = true
+evani-render = { workspace = true, features = ["forward", "meshes"] }
+
+[lints]
+workspace = true

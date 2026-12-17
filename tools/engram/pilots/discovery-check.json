@@ -1,0 +1,163 @@
+{
+  "bridge": {
+    "bytes": 741,
+    "ms": 31.001,
+    "results": [
+      {
+        "id": "roads-bridges",
+        "world": "experimental"
+      }
+    ]
+  },
+  "waterfall": {
+    "bytes": 1428,
+    "ms": 20.026,
+    "results": [
+      {
+        "id": "water-rivers",
+        "world": "experimental"
+      },
+      {
+        "id": "water-waterfalls",
+        "world": "experimental"
+      }
+    ]
+  },
+  "tower": {
+    "bytes": 689,
+    "ms": 22.661,
+    "results": [
+      {
+        "id": "buildings-townhouses",
+        "world": "experimental"
+      }
+    ]
+  },
+  "forest": {
+    "bytes": 620,
+    "ms": 22.107,
+    "results": [
+      {
+        "id": "trees-oak-trees",
+        "world": "experimental"
+      }
+    ]
+  },
+  "lighthouse": {
+    "bytes": 66,
+    "ms": 20.345,
+    "results": []
+  },
+  "WK01": {
+    "name": "Valley Trail",
+    "seed": 73019,
+    "style": "WK01",
+    "valid": true
+  },
+  "WK04": {
+    "name": "Iris Citadel",
+    "seed": 32014,
+    "style": "WK04",
+    "valid": true
+  },
+  "WK08": {
+    "name": "Ember Reach",
+    "seed": 32197,
+    "style": "WK08",
+    "valid": true
+  },
+  "WK14": {
+    "name": "Apricot Coast",
+    "seed": 32197,
+    "style": "WK14",
+    "valid": true
+  },
+  "WK22": {
+    "name": "Morrow Mist",
+    "seed": 32466,
+    "style": "WK22",
+    "valid": true
+  },
+  "seeds": [
+    {
+      "seed": 991731,
+      "compose_ms": 15.079,
+      "plan_ms": 16.449,
+      "plan_bytes": 2422,
+      "deck_count": 43,
+      "members": 58
+    },
+    {
+      "seed": 991732,
+      "compose_ms": 16.22,
+      "plan_ms": 15.398,
+      "plan_bytes": 2422,
+      "deck_count": 43,
+      "members": 58
+    },
+    {
+      "seed": 991733,
+      "compose_ms": 15.377,
+      "plan_ms": 16.559,
+      "plan_bytes": 2422,
+      "deck_count": 43,
+      "members": 58
+    },
+    {
+      "seed": 991734,
+      "compose_ms": 14.501,
+      "plan_ms": 15.507,
+      "plan_bytes": 2422,
+      "deck_count": 43,
+      "members": 58
+    },
+    {
+      "seed": 991735,
+      "compose_ms": 14.444,
+      "plan_ms": 15.808,
+      "plan_bytes": 2422,
+      "deck_count": 43,
+      "members": 58
+    },
+    {
+      "seed": 991736,
+      "compose_ms": 14.346,
+      "plan_ms": 16.08,
+      "plan_bytes": 2422,
+      "deck_count": 43,
+      "members": 58
+    },
+    {
+      "seed": 991737,
+      "compose_ms": 14.764,
+      "plan_ms": 21.544,
+      "plan_bytes": 2422,
+      "deck_count": 43,
+      "members": 58
+    },
+    {
+      "seed": 991738,
+      "compose_ms": 14.431,
+      "plan_ms": 25.949,
+      "plan_bytes": 2422,
+      "deck_count": 43,
+      "members": 58
+    },
+    {
+      "seed": 991739,
+      "compose_ms": 14.874,
+      "plan_ms": 15.297,
+      "plan_bytes": 2422,
+      "deck_count": 43,
+      "members": 58
+    },
+    {
+      "seed": 991740,
+      "compose_ms": 13.838,
+      "plan_ms": 15.967,
+      "plan_bytes": 2422,
+      "deck_count": 43,
+      "members": 58
+    }
+  ]
+}

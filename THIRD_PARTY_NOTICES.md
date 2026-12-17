@@ -103,3 +103,8 @@ Anything copied later keeps its own licence text and copyright notice next to it
 
 ## Evani.commons review record
 
+
+
+## Cinematic Realism surface
+
+Optional microtexture inputs are derived from four [Poly Haven CC0 assets](https://polyhaven.com/license) by Greg Zaal, Dario Barresi and Rob Tuytel. See [the source maps](looks/evani-look-cinematic-realism/data/ORIGINS.md) for individual credits and checksums.

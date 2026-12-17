@@ -1,0 +1,26 @@
+[package]
+name = "evani-look-bright-toon"
+description = "Evani.Dev Bright Toon look and optional procedural styling modules"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "MIT"
+publish.workspace = true
+
+[features]
+geometry = ["dep:evani-procedural", "dep:evani-render"]
+finish = ["dep:evani-render", "evani-render/mesh-finish"]
+textures = ["dep:evani-render", "evani-render/kit-material"]
+layering = ["dep:evani-render", "evani-render/kit-material"]
+water = []
+effects = []
+
+[dependencies]
+evani-core.workspace = true
+evani-procedural = { workspace = true, optional = true }
+evani-look-toon.workspace = true
+evani-render = { workspace = true, optional = true }
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -23,6 +23,10 @@ pub struct Modules {
     /// `grass = true`: evani-grass, the procedural grass and crops (the
     /// app's `grass` feature).
     pub grass: bool,
+    /// Per-look procedural surface shader.
+    pub surface: bool,
+    /// A look may supply high-fidelity procedural meshes independently of its shader.
+    pub sculpt: bool,
     /// `nature = ["ocean", ..]`: evani-material-nature with these of its
     /// parts (`None`: not listed, so not built). See [`MATERIAL_MODULES`].
     pub nature: Option<Vec<String>>,
@@ -38,6 +42,8 @@ pub struct Modules {
     /// `[modules] materials = ["layers", ..]`: material families, each the
     /// app feature `material-<family>`. Unknown names are xtask's error.
     pub material_families: Vec<String>,
+    /// Optional parts of the Bright Toon look.
+    pub bright_toon: Vec<String>,
 }
 
 /// The material modules of `[modules]`: key, engine crate. `key = [parts]`
@@ -87,6 +93,24 @@ pub fn procedural_features(procedural: Option<&[String]>) -> Vec<String> {
     std::iter::once("procedural".to_string()).chain(parts.iter().map(|p| format!("procedural-{p}"))).collect()
 }
 
+/// Bright Toon keeps its base look active when its optional parts are off.
+pub fn bright_toon_parts(modules: Option<&toml::Table>, look: &str) -> Result<Vec<String>, String> {
+    let Some(parts) = parts(modules, "bright-toon")? else { return Ok(Vec::new()) };
+    if look != "bright-toon" {
+        return Err("evani.toml: `modules.bright-toon` requires `look = \"bright-toon\"`".into());
+    }
+    for part in &parts {
+        if !matches!(part.as_str(), "geometry" | "finish" | "textures" | "layering" | "water" | "effects") {
+            return Err(format!("evani.toml: unknown Bright Toon part `{part}` (geometry, finish, textures, layering, water, effects)"));
+        }
+    }
+    Ok(parts)
+}
+
+pub fn bright_toon_features(parts: &[String]) -> impl Iterator<Item = String> + '_ {
+    parts.iter().map(|part| format!("bright-toon-{part}"))
+}
+
 /// The optional engine crates; a game may only carry them as optional
 /// dependencies behind features.
 pub const OPTIONAL_CRATES: &[&str] = &["evani-fx", "evani-physics", "evani-net", "evani-xr", "evani-live", "evani-gltf", "evani-anim", "evani-ui", "evani-material-proc", "evani-material-layers", "evani-material-nature", "evani-material-recipes", "evani-studio", "evani-style-geo", "evani-grass", "evani-procedural", "evani-procedural-lib", "evani-voxel"];
@@ -121,7 +145,9 @@ impl Modules {
                 material_families.push(name.to_string());
             }
         }
-        Ok(Self { name: s("name")?, kit: s("kit")?, look: s("look")?, effects, physics, net: b("net"), xr: b("xr"), live: b("live"), models: b("models") || anim || materials.is_active(), anim, ui: b("ui"), grass: b("grass"), nature, proc, procedural, materials, material_families })
+        let look = s("look")?;
+        let bright_toon = bright_toon_parts(m, &look)?;
+        Ok(Self { name: s("name")?, kit: s("kit")?, look, effects, physics, net: b("net"), xr: b("xr"), live: b("live"), models: b("models") || anim || materials.is_active(), anim, ui: b("ui"), grass: b("grass"), surface: b("surface"), sculpt: b("sculpt"), nature, proc, procedural, materials, material_families, bright_toon })
     }
 
     /// The game crate features this list turns on (the build always passes
@@ -135,7 +161,7 @@ impl Modules {
         if let Some(p) = &self.physics {
             f.push(format!("physics-{p}"));
         }
-        for (on, name) in [(self.net, "net"), (self.xr, "xr"), (self.live, "live"), (self.models, "models"), (self.anim, "anim"), (self.ui, "ui"), (self.grass, "grass")] {
+        for (on, name) in [(self.net, "net"), (self.xr, "xr"), (self.live, "live"), (self.models, "models"), (self.anim, "anim"), (self.ui, "ui"), (self.grass, "grass"), (self.surface, "surface"), (self.sculpt, "sculpt")] {
             if on {
                 f.push(name.to_string());
             }
@@ -144,6 +170,7 @@ impl Modules {
         f.extend(procedural_features(self.procedural.as_deref()));
         f.extend(self.materials.features());
         f.extend(self.material_families.iter().map(|m| format!("material-{m}")));
+        f.extend(bright_toon_features(&self.bright_toon));
         f
     }
 
@@ -229,6 +256,15 @@ mod tests {
     use super::*;
 
     const CARGO: &str = "[features]\ndefault = [\"bloom\", \"live\"]\nfx = []\nbloom = [\"fx\"]\nlive = [\"dep:evani-live\"]\n[dependencies]\nevani-kit-demo.workspace = true\nevani-look-basic.workspace = true\nevani-live = { workspace = true, optional = true }\nevani-fx.workspace = true\n";
+
+    #[test]
+    fn sculpt_and_surface_can_be_selected_independently() {
+        for (fields,expected) in [("",vec![]),("sculpt = true",vec!["sculpt"]),("surface = true",vec!["surface"]),("surface = true\nsculpt = true",vec!["surface","sculpt"])] {
+            let manifest = format!("name = \"isle\"\nkit = \"isle\"\nlook = \"anime\"\n[modules]\n{fields}\n");
+            let m=Modules::parse(&manifest).unwrap();
+            assert_eq!(m.features(),expected);
+        }
+    }
 
     #[test]
     fn reads_the_module_list() {

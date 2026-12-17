@@ -6,3 +6,4 @@
 examples/proc-field/apps/proc-field/Cargo.toml merge=union
 examples/proc-field/kits/evani-kit-proc-field/Cargo.toml merge=union
 crates/evani-procedural-lib/Cargo.toml merge=union
+looks/evani-look-cinematic-realism/data/*.rgba binary

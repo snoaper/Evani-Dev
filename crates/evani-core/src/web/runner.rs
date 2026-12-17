@@ -308,12 +308,25 @@ pub fn run(mut app: App) {
         }
     };
 
+    // A browser accelerator can consume the release. In opt-in game
+    // documents, end every held action before letting the browser process a
+    // shortcut. Text fields and games that use modifiers retain their defaults.
+    let game_keys=document.as_ref().and_then(|d|d.document_element())
+        .is_some_and(|root|root.has_attribute("data-evani-game-keys"));
     // Keyboard.
     {
         let (q, unlock) = (raw.clone(), unlock.clone());
         let r = listen(win, "keydown", false, move |e: web_sys::KeyboardEvent| {
             unlock();
             if let Some(code) = KeyCode::new(&e.code()) {
+                if game_keys && (e.ctrl_key() || e.meta_key() || e.alt_key()
+                    || matches!(code.as_str(),"ControlLeft" | "ControlRight" | "MetaLeft" | "MetaRight" | "AltLeft" | "AltRight")) {
+                    if !is_form_target(&e) && matches!(code.as_str(),"KeyW" | "KeyA" | "KeyS" | "KeyD" | "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown" | "Space") {
+                        e.prevent_default();
+                    }
+                    q.borrow_mut().push(RawEvent::Blur);
+                    return;
+                }
                 if !is_form_target(&e)
                     && matches!(
                         code.as_str(),
@@ -331,6 +344,9 @@ pub fn run(mut app: App) {
         let q = raw.clone();
         let r = listen(win, "keyup", false, move |e: web_sys::KeyboardEvent| {
             if let Some(code) = KeyCode::new(&e.code()) {
+                if game_keys && matches!(code.as_str(),"ControlLeft" | "ControlRight" | "AltLeft" | "AltRight" | "MetaLeft" | "MetaRight") {
+                    q.borrow_mut().push(RawEvent::Blur);
+                }
                 q.borrow_mut().push(RawEvent::Key { code, down: false });
             }
         });
@@ -425,8 +441,10 @@ pub fn run(mut app: App) {
     // Visibility: pause when hidden.
     if let Some(doc) = &document {
         let (rn, pending, d) = (runner.clone(), pending_hidden.clone(), doc.clone());
+        let visibility_keys=raw.clone();
         let r = listen(doc.as_ref(), "visibilitychange", true, move |_: web_sys::Event| {
             let hidden = d.hidden();
+            if game_keys && hidden { visibility_keys.borrow_mut().push(RawEvent::Blur); }
             match rn.try_borrow_mut() {
                 Ok(mut r) => r.app.set_hidden(hidden),
                 Err(_) => pending.set(Some(hidden)),

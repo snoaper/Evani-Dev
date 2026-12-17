@@ -1,0 +1,1035 @@
+{
+ "format": "evani-voxel-registry/1",
+ "style": "WK08",
+ "about": "Every voxel block and voxel material id the engine and Evani.commons take (docs/VOXEL_STYLE.md \"The voxel registry\"). A voxel block item (library category voxel, key voxel-block-<name>) and a Voxel palette material (catalog/materials/voxel_palette.json) must be listed here: cargo xtask check refuses an unregistered one in the library or the palette, and cargo xtask commons pack refuses a round of one (voxel-unregistered). A round can't change this file (it is outside the paths a version may carry). New ids come only through Evani.App's block.needed call, which runs cargo xtask commons block-needed and records via block.needed; never add one by hand. via seed: the first list, 2026-12-11, from the Voxel palette (60 materials) and Satoshi's Deep's commons/REGISTER.md (121 blocks).",
+ "materials": [
+  {
+   "id": "bedrock",
+   "name": "Bedrock",
+   "via": "seed"
+  },
+  {
+   "id": "stone",
+   "name": "Stone",
+   "via": "seed"
+  },
+  {
+   "id": "dirt",
+   "name": "Dirt",
+   "via": "seed"
+  },
+  {
+   "id": "grass",
+   "name": "Grass",
+   "via": "seed"
+  },
+  {
+   "id": "cobble",
+   "name": "Cobble road",
+   "via": "seed"
+  },
+  {
+   "id": "brick",
+   "name": "Brick",
+   "via": "seed"
+  },
+  {
+   "id": "plank",
+   "name": "Plank",
+   "via": "seed"
+  },
+  {
+   "id": "roof",
+   "name": "Roof shingle",
+   "via": "seed"
+  },
+  {
+   "id": "sand",
+   "name": "Sand",
+   "via": "seed"
+  },
+  {
+   "id": "gold-ore",
+   "name": "Gold ore",
+   "via": "seed"
+  },
+  {
+   "id": "coal-ore",
+   "name": "Coal ore",
+   "via": "seed"
+  },
+  {
+   "id": "lava",
+   "name": "Lava",
+   "via": "seed"
+  },
+  {
+   "id": "gravel",
+   "name": "Gravel",
+   "via": "seed"
+  },
+  {
+   "id": "deep-stone",
+   "name": "Deep stone",
+   "via": "seed"
+  },
+  {
+   "id": "timber",
+   "name": "Mine timber",
+   "via": "seed"
+  },
+  {
+   "id": "limestone",
+   "name": "Limestone",
+   "via": "seed"
+  },
+  {
+   "id": "sandstone",
+   "name": "Sandstone",
+   "via": "seed"
+  },
+  {
+   "id": "slate",
+   "name": "Slate",
+   "via": "seed"
+  },
+  {
+   "id": "granite",
+   "name": "Granite",
+   "via": "seed"
+  },
+  {
+   "id": "cracked-stone",
+   "name": "Cracked stone",
+   "via": "seed"
+  },
+  {
+   "id": "mossy-stone",
+   "name": "Mossy stone",
+   "via": "seed"
+  },
+  {
+   "id": "crate",
+   "name": "Crate",
+   "via": "seed"
+  },
+  {
+   "id": "iron-plate",
+   "name": "Iron plate",
+   "via": "seed"
+  },
+  {
+   "id": "steel-plate",
+   "name": "Steel plate",
+   "via": "seed"
+  },
+  {
+   "id": "copper-plate",
+   "name": "Copper plate",
+   "via": "seed"
+  },
+  {
+   "id": "brass-casing",
+   "name": "Brass casing",
+   "via": "seed"
+  },
+  {
+   "id": "rig-casing",
+   "name": "Rig casing",
+   "via": "seed"
+  },
+  {
+   "id": "fan-vent",
+   "name": "Fan vent",
+   "via": "seed"
+  },
+  {
+   "id": "grate-floor",
+   "name": "Grate floor",
+   "via": "seed"
+  },
+  {
+   "id": "cable-conduit",
+   "name": "Cable conduit",
+   "via": "seed"
+  },
+  {
+   "id": "circuit-panel",
+   "name": "Circuit panel",
+   "via": "seed"
+  },
+  {
+   "id": "hash-rack",
+   "name": "Hash rack",
+   "via": "seed"
+  },
+  {
+   "id": "pipe",
+   "name": "Pipe",
+   "via": "seed"
+  },
+  {
+   "id": "boiler-plate",
+   "name": "Boiler plate",
+   "via": "seed"
+  },
+  {
+   "id": "conveyor",
+   "name": "Conveyor",
+   "via": "seed"
+  },
+  {
+   "id": "hazard-stripe",
+   "name": "Hazard stripe",
+   "via": "seed"
+  },
+  {
+   "id": "lantern",
+   "name": "Lantern",
+   "via": "seed"
+  },
+  {
+   "id": "glow-lamp",
+   "name": "Glow lamp",
+   "via": "seed"
+  },
+  {
+   "id": "hash-lamp",
+   "name": "Hash lamp",
+   "via": "seed"
+  },
+  {
+   "id": "brazier",
+   "name": "Brazier",
+   "via": "seed"
+  },
+  {
+   "id": "furnace",
+   "name": "Furnace",
+   "via": "seed"
+  },
+  {
+   "id": "forge",
+   "name": "Forge",
+   "via": "seed"
+  },
+  {
+   "id": "tech-terminal",
+   "name": "Tech terminal",
+   "via": "seed"
+  },
+  {
+   "id": "dynamite-crate",
+   "name": "Dynamite crate",
+   "via": "seed"
+  },
+  {
+   "id": "mud",
+   "name": "Mud",
+   "via": "seed"
+  },
+  {
+   "id": "clay",
+   "name": "Clay",
+   "via": "seed"
+  },
+  {
+   "id": "moss",
+   "name": "Moss",
+   "via": "seed"
+  },
+  {
+   "id": "tuff",
+   "name": "Tuff",
+   "via": "seed"
+  },
+  {
+   "id": "shale",
+   "name": "Shale",
+   "via": "seed"
+  },
+  {
+   "id": "copper-ore",
+   "name": "Copper ore",
+   "via": "seed"
+  },
+  {
+   "id": "iron-ore",
+   "name": "Iron ore",
+   "via": "seed"
+  },
+  {
+   "id": "quartz-ore",
+   "name": "Quartz ore",
+   "via": "seed"
+  },
+  {
+   "id": "hashcrystal-ore",
+   "name": "Hashcrystal ore",
+   "via": "seed"
+  },
+  {
+   "id": "amethyst",
+   "name": "Amethyst",
+   "via": "seed"
+  },
+  {
+   "id": "glowcap",
+   "name": "Glowcap",
+   "via": "seed"
+  },
+  {
+   "id": "silver-ore",
+   "name": "Silver ore",
+   "via": "seed"
+  },
+  {
+   "id": "coolant-crystal",
+   "name": "Coolant crystal",
+   "via": "seed"
+  },
+  {
+   "id": "sulfur",
+   "name": "Sulfur",
+   "via": "seed"
+  },
+  {
+   "id": "rig-socket",
+   "name": "Rig socket",
+   "via": "seed"
+  },
+  {
+   "id": "lift-pad",
+   "name": "Lift pad",
+   "via": "seed"
+  }
+ ],
+ "blocks": [
+  {
+   "key": "voxel-block-bedrock",
+   "batch": "B1",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-stone",
+   "batch": "B1",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-dirt",
+   "batch": "B1",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-grass",
+   "batch": "B1",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-cobble-road",
+   "batch": "B1",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-brick",
+   "batch": "B1",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-plank",
+   "batch": "B1",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-roof-shingle",
+   "batch": "B1",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-sand",
+   "batch": "B1",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-gold-ore",
+   "batch": "B1",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-coal-ore",
+   "batch": "B1",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-lava",
+   "batch": "B1",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-gravel",
+   "batch": "B1",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-deep-stone",
+   "batch": "B1",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-mine-timber",
+   "batch": "B1",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-limestone",
+   "batch": "B2",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-sandstone",
+   "batch": "B2",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-slate",
+   "batch": "B2",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-granite",
+   "batch": "B2",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-cracked-stone",
+   "batch": "B2",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-mossy-stone",
+   "batch": "B2",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-crate",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-iron-plate",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-steel-plate",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-copper-plate",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-brass-casing",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-rig-casing",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-fan-vent",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-grate-floor",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-cable-conduit",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-circuit-panel",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-hash-rack",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-pipe",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-boiler-plate",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-conveyor",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-hazard-stripe",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-lantern",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-glow-lamp",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-hash-lamp",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-brazier",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-furnace",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-forge",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-tech-terminal",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-dynamite-crate",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-packed-earth-path",
+   "batch": "B4",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-log",
+   "batch": "B4",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-parquet",
+   "batch": "B4",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-beam",
+   "batch": "B4",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-thatch",
+   "batch": "B4",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-stone-brick",
+   "batch": "B4",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-flagstone",
+   "batch": "B4",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-plaster",
+   "batch": "B4",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-clay-roof-tile",
+   "batch": "B4",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-floor-tile-checker",
+   "batch": "B4",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-gold-inlay-tile",
+   "batch": "B4",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-workbench",
+   "batch": "B4",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-strongbox",
+   "batch": "B4",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-woven-cloth",
+   "batch": "B4",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-indigo-cloth",
+   "batch": "B4",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-violet-cloth",
+   "batch": "B4",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-moss-green-cloth",
+   "batch": "B4",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-ember-cloth",
+   "batch": "B4",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-bookshelf",
+   "batch": "B4",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-mud",
+   "batch": "B2",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-clay",
+   "batch": "B2",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-moss",
+   "batch": "B2",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-tuff",
+   "batch": "B2",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-shale",
+   "batch": "B2",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-copper-ore",
+   "batch": "B2",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-iron-ore",
+   "batch": "B2",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-quartz-ore",
+   "batch": "B2",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-hashcrystal-ore",
+   "batch": "B2",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-amethyst",
+   "batch": "B2",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-glowcap",
+   "batch": "B2",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-silver-ore",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-coolant-crystal",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-sulfur",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-rig-socket",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-lift-pad",
+   "batch": "B3",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-marble",
+   "batch": "B4",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-sooty-brick",
+   "batch": "B4",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-leaves",
+   "batch": "B4",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-ash",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-cinder",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-basalt",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-obsidian",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-magma-rock",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-hot-cracked-basalt",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-platinum-ore",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-magma-vein",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-spike-trap",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-lava-vent",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-arena-flag",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-genesis-stone",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-golem-rock",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-medallion-plate",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-gold-trim-stone",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-gold-bars",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-hash-crystal-block",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-coin-hoard",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-barricade",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-reinforced-wall",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-blast-gate",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-shield-pylon",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-alarm-beacon",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-repair-node",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-floodlight",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-bolt-turret",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-arc-coil",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-flame-vent",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-pressure-mine",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-hash-lance",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-coolant-sprayer",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-hum-decoy",
+   "batch": "B5",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-dark-loam",
+   "batch": "B6",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-grass-blades",
+   "batch": "B6",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-dry-grass-blades",
+   "batch": "B6",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-cloud",
+   "batch": "B6",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-water",
+   "batch": "B7",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-pine-needles",
+   "batch": "B7",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  },
+  {
+   "key": "voxel-block-deadwood",
+   "batch": "B7",
+   "from": "Satoshi's Deep",
+   "via": "seed"
+  }
+ ]
+}

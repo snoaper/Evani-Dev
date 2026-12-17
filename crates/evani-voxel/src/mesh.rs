@@ -185,6 +185,34 @@ pub fn shell(block: &Block, cubes: [u32; 3], seed: u32) -> Vec<Painted> {
     painted
 }
 
+/// Whether a shell is whole cubes of `size`, unscaled (docs/VOXEL_STYLE.md
+/// "Only the four sizes, never scaled"): its box spans a whole number of
+/// cube edges along each axis and every corner sits on its size's texel
+/// grid, measured from the box's own corner. `None`: it is; else what is off.
+pub fn grid_problem(parts: &[Painted], size: crate::Size) -> Option<String> {
+    let all = || parts.iter().flat_map(|p| p.quads.vertices.iter());
+    let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
+    for v in all() {
+        for k in 0..3 {
+            lo[k] = lo[k].min(v[k]);
+            hi[k] = hi[k].max(v[k]);
+        }
+    }
+    if lo[0] > hi[0] {
+        return Some("the shell has no faces".into());
+    }
+    let whole = |x: f32| (x - x.round()).abs() < 1e-3;
+    let axis = ["x", "y", "z"];
+    for k in 0..3 {
+        let cubes = (hi[k] - lo[k]) / size.edge_m();
+        if !whole(cubes) || cubes.round() < 1.0 {
+            return Some(format!("along {} it spans {} m, {cubes:.3} cubes of {} m: not whole cubes of its size", axis[k], hi[k] - lo[k], size.edge_m()));
+        }
+    }
+    let g = size.texels_per_m() as f32;
+    all().find_map(|v| (0..3).find(|&k| !whole((v[k] - lo[k]) * g)).map(|k| format!("a corner at {} = {} m is off the {} m grid", axis[k], v[k], 1.0 / g)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -281,5 +309,28 @@ mod tests {
     fn the_shell_is_built_to_its_seed() {
         assert_eq!(shell(&STONE, [1, 1, 1], 2), shell(&STONE, [1, 1, 1], 2));
         assert_ne!(shell(&STONE, [1, 1, 1], 2), shell(&STONE, [1, 1, 1], 5));
+    }
+
+    #[test]
+    fn a_shell_is_whole_cubes_of_its_size_and_a_scaled_one_is_not() {
+        for size in Size::ALL {
+            let b = Block { size, ..STONE };
+            for cubes in [[1, 1, 1], [3, 2, 1]] {
+                assert_eq!(grid_problem(&shell(&b, cubes, 7), size), None, "{size:?} {cubes:?}");
+            }
+        }
+        // Scaled by 1.2, or drawn at another size's edge: refused.
+        let mut scaled = shell(&STONE, [1, 1, 1], 7);
+        for p in &mut scaled {
+            for v in &mut p.quads.vertices {
+                for c in v.iter_mut() {
+                    *c *= 1.2;
+                }
+            }
+        }
+        assert!(grid_problem(&scaled, Size::Large).is_some_and(|w| w.contains("not whole cubes")));
+        assert!(grid_problem(&shell(&STONE, [1, 1, 1], 7), Size::Tiny).is_none(), "a 1 m box is 32 Tiny cubes");
+        assert!(grid_problem(&shell(&Block { size: Size::Tiny, ..STONE }, [3, 1, 1], 7), Size::Large).is_some());
+        assert!(grid_problem(&[], Size::Large).is_some());
     }
 }

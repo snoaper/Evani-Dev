@@ -3796,12 +3796,12 @@ fn a_fold_refuses_a_block_that_ignores_its_seed() {
 }
 
 /// Which refusals go back to the round's author: exactly the ones it can clear
-/// (a merge, a close-up match, a check). Every other refusal, wait and done has
+/// (a merge, a close-up match, a check, a free-fly load, a voxel cube size). Every other refusal, wait and done has
 /// no `next`, and no extra field can replace an answer's code, words or `final`.
 #[test]
 fn only_refusals_the_author_can_clear_say_next_author() {
     let back: Vec<&str> = outcome::CODES.iter().filter(|k| k.to_author).map(|k| k.code).collect();
-    assert_eq!(back, ["no-closeup", "merge-conflict", "check-failed"]);
+    assert_eq!(back, ["no-closeup", "no-free-fly", "voxel-size", "merge-conflict", "check-failed"]);
     for k in outcome::CODES {
         assert!(!(k.to_author && (k.wait || !k.is_final)), "{}: back to the author is a final refusal", k.code);
         let o = Outcome::no(k.code, "x");

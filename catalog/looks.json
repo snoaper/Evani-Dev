@@ -460,7 +460,7 @@
       "cost_points": 2,
       "full_look_from_tier": "low",
       "look": "Painted block art: worlds and characters built from 1 m, 25 cm, 6.25 cm and 3.125 cm cubes, a warm sun with cool violet shade, soft dark corners, muted olive and mauve colours.",
-      "render_rules": "Greedy-meshed 32³ chunks with corner shading and sky and block light (0-15) baked into the vertices, a 4-step colour ramp per material (the Voxel style's own palette: catalog/materials/voxel_palette.json), a 16-texel grid drawn in the surface code, unlit glow with a halo, no screen-space shading; a warm key and cool ambient per area preset, a light haze from 70 m, the PBR Neutral tone curve with no saturation after it (catalog/voxel-standard.json voxel_style). Rules and numbers: docs/VOXEL_STYLE.md and catalog/voxel-standard.json (read them every time). The Evani Voxel art style (WK08) follows the same standard. The look crate is planned, not built yet."
+      "render_rules": "Greedy-meshed 32³ chunks with corner shading and sky and block light (0-15) baked into the vertices, a 4-step colour ramp per material (the Voxel style's own palette: catalog/materials/voxel_palette.json), a 16-texel grid drawn in the surface code, unlit glow with a halo, no screen-space shading; a warm key and cool ambient per area preset, a light haze from 70 m, the PBR Neutral tone curve with no saturation after it (catalog/voxel-standard.json voxel_style). Rules and numbers: docs/VOXEL_STYLE.md and catalog/voxel-standard.json (read them every time). The Evani Voxel art style (WK08) follows the same standard. The pilot look implements the exterior subset. Chunk lighting remains in development."
     },
     {
       "id": "toybrick",
@@ -541,6 +541,23 @@
       "full_look_from_tier": "low",
       "look": "Hard-edged lighting bands and ink outlines, like an animated film.",
       "render_rules": "2 to 3 band ramp diffuse, specular blob, inverted-hull or post-process outlines, saturated palette."
+    },
+    {
+      "id": "bright-toon",
+      "name": "Bright Toon",
+      "type": "3D",
+      "style_class": "3d",
+      "cameras": [
+        "third-person",
+        "first-person",
+        "top-down",
+        "isometric",
+        "side"
+      ],
+      "cost_points": 2,
+      "full_look_from_tier": "low",
+      "look": "Saturated candy colours and rounded silhouettes in sunny daylight.",
+      "render_rules": "Three toon bands, crisp material-dependent highlights, clean silhouettes, and light distance haze."
     },
     {
       "id": "chibi",
@@ -772,6 +789,72 @@
       "full_look_from_tier": "low",
       "look": "Pen-and-ink illustration with hatched shading.",
       "render_rules": "Tonal art maps (hatching textures blended by light intensity), screen-space outlines, off-white paper background."
+    },
+    {
+      "id": "anime",
+      "name": "Anime",
+      "type": "3D",
+      "style_class": "3d",
+      "cameras": [
+        "third-person",
+        "first-person",
+        "top-down",
+        "isometric",
+        "side"
+      ],
+      "cost_points": 2,
+      "full_look_from_tier": "low",
+      "look": "Pearl ramparts and indigo foliage. Cel bands, fine gold edging and blue aerial perspective.",
+      "render_rules": "Pearl ramparts and indigo foliage. Cel bands, fine gold edging and blue aerial perspective."
+    },
+    {
+      "id": "watercolour",
+      "name": "Watercolour",
+      "type": "3D",
+      "style_class": "3d",
+      "cameras": [
+        "third-person",
+        "first-person",
+        "top-down",
+        "isometric",
+        "side"
+      ],
+      "cost_points": 2,
+      "full_look_from_tier": "low",
+      "look": "Granulated pigments, chalky washes, coral blossom and blue green masonry.",
+      "render_rules": "Granulated pigments, chalky washes, coral blossom and blue green masonry."
+    },
+    {
+      "id": "silhouette-atmosphere",
+      "name": "Silhouette and Atmosphere",
+      "type": "3D",
+      "style_class": "3d",
+      "cameras": [
+        "third-person",
+        "first-person",
+        "top-down",
+        "isometric",
+        "side"
+      ],
+      "cost_points": 2,
+      "full_look_from_tier": "low",
+      "look": "Near black foreground cutouts, mist layered ruins and isolated amber lights.",
+      "render_rules": "Near black foreground cutouts, mist layered ruins and isolated amber lights."
+    },
+    {
+      "id": "cinematic-realism",
+      "name": "Cinematic Realism",
+      "type": "3D",
+      "style_class": "3d",
+      "cameras": [
+        "third-person",
+        "first-person",
+        "side"
+      ],
+      "cost_points": 5,
+      "full_look_from_tier": "high",
+      "look": "Natural light, atmospheric depth, measured materials and detailed silhouettes.",
+      "render_rules": "Filmic response, daylight and practical light pools, layered relief, identifiable natural materials, grounded mass and playable scale."
     }
   ]
 }

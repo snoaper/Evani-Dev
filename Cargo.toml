@@ -4,6 +4,7 @@ resolver = "3"
 exclude = ["bridges"]
 members = [
     "crates/evani-core",
+    "crates/evani-world-engram",
     "crates/evani-render",
     "crates/evani-fx",
     "crates/evani-physics",
@@ -18,6 +19,12 @@ members = [
     "kits/evani-kit-match-3",
     "looks/evani-look-basic",
     "looks/evani-look-toon",
+    "looks/evani-look-cinematic-realism",
+    "looks/evani-look-anime",
+    "looks/evani-look-voxel",
+    "looks/evani-look-watercolour",
+    "looks/evani-look-silhouette-atmosphere",
+    "looks/evani-look-bright-toon",
     "looks/evani-look-cartoon2d",
     "apps/sandbox",
     "apps/kart-racer",
@@ -47,9 +54,21 @@ members = [
     "kits/evani-kit-model-view",
     "kits/evani-kit-material-view",
     "kits/evani-kit-scene-sunmoon-meadow",
+    "kits/evani-kit-bright-toon-isles",
+    "kits/evani-kit-anime-isles",
+    "kits/evani-kit-voxel-isles",
+    "kits/evani-kit-watercolour-isles",
+    "kits/evani-kit-silhouette-isles",
+    "kits/evani-kit-cinematic-isles",
     "apps/model-view",
     "apps/material-view",
     "apps/scene-sunmoon-meadow",
+    "apps/bright-toon-isles",
+    "apps/anime-isles",
+    "apps/voxel-isles",
+    "apps/watercolour-isles",
+    "apps/silhouette-isles",
+    "apps/cinematic-isles",
     "looks/evani-look-photoreal",
     "crates/evani-combat",
     "crates/evani-material-proc",
@@ -98,6 +117,7 @@ brotli = { version = "=9.0.0", default-features = false, features = ["std"] }
 
 # --- workspace crates ---
 evani-core = { path = "crates/evani-core" }
+evani-world-engram = { path = "crates/evani-world-engram" }
 evani-render = { path = "crates/evani-render" }
 evani-fx = { path = "crates/evani-fx", default-features = false }
 evani-physics = { path = "crates/evani-physics", default-features = false }
@@ -112,6 +132,12 @@ evani-kit-kart-racer = { path = "kits/evani-kit-kart-racer" }
 evani-kit-match-3 = { path = "kits/evani-kit-match-3" }
 evani-look-basic = { path = "looks/evani-look-basic" }
 evani-look-toon = { path = "looks/evani-look-toon" }
+evani-look-cinematic-realism = { path = "looks/evani-look-cinematic-realism" }
+evani-look-anime = { path = "looks/evani-look-anime" }
+evani-look-voxel = { path = "looks/evani-look-voxel" }
+evani-look-watercolour = { path = "looks/evani-look-watercolour" }
+evani-look-silhouette-atmosphere = { path = "looks/evani-look-silhouette-atmosphere" }
+evani-look-bright-toon = { path = "looks/evani-look-bright-toon" }
 evani-look-cartoon2d = { path = "looks/evani-look-cartoon2d" }
 evani-kit-2d-platformer = { path = "kits/evani-kit-2d-platformer" }
 evani-look-pixel16 = { path = "looks/evani-look-pixel16" }
@@ -123,6 +149,12 @@ evani-kit-model-view = { path = "kits/evani-kit-model-view" }
 evani-look-photoreal = { path = "looks/evani-look-photoreal" }
 evani-kit-material-view = { path = "kits/evani-kit-material-view" }
 evani-kit-scene-sunmoon-meadow = { path = "kits/evani-kit-scene-sunmoon-meadow" }
+evani-kit-bright-toon-isles = { path = "kits/evani-kit-bright-toon-isles" }
+evani-kit-anime-isles = { path = "kits/evani-kit-anime-isles" }
+evani-kit-voxel-isles = { path = "kits/evani-kit-voxel-isles" }
+evani-kit-watercolour-isles = { path = "kits/evani-kit-watercolour-isles" }
+evani-kit-silhouette-isles = { path = "kits/evani-kit-silhouette-isles" }
+evani-kit-cinematic-isles = { path = "kits/evani-kit-cinematic-isles" }
 evani-combat = { path = "crates/evani-combat" }
 evani-material-proc = { path = "crates/evani-material-proc" }
 evani-material-layers = { path = "crates/evani-material-layers" }

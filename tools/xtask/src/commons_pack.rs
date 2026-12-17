@@ -294,6 +294,8 @@ fn pack_inner(o: &PackOpts) -> Result<(Outcome, String), Outcome> {
     }
     // Every scene loads into the engine's free-fly camera (docs/SCENES.md "Free-fly").
     crate::commons_fly::gate(&o.root, &commit, &round, &block, asset, x.judged_as.as_deref())?;
+    // A voxel cube is one of four sizes, never scaled, and every voxel block is registered (docs/VOXEL_STYLE.md).
+    crate::commons_voxel::gate(&o.root, &base, &commit, &round, &block, asset)?;
     x.leave_out = b.v["leave_out"].as_array().into_iter().flatten().filter_map(Value::as_str).map(|p| p.replace('\\', "/")).collect();
     x.scene = b.text(&["render", "scene"]).map(str::to_string);
     x.view_param = b.text(&["render", "view_param"]).map(str::to_string);
