@@ -72,9 +72,11 @@ export class Streams{
   if(!map){map=new Map();graph.set(key,map)}
   const previous=map.get(program.id)
   if(previous){
+   if(previous.version!==undefined&&previous.version===g.layoutVersion&&
+     previous.matrix===node.instanceMatrix&&previous.color===node.instanceColor&&!node.morphTargetInfluences)return previous
    let valid=true
    for(const a of previous.checks)if(resolve(a.input,node,g)!==a.attr){valid=false;break}
-   if(valid)return previous
+   if(valid){previous.version=g.layoutVersion;return previous}
   }
   const slots=[],checks=[],packed=new Map()
   for(const a of program.attributes){
@@ -97,7 +99,8 @@ export class Streams{
   }
   if(slots.length>this.device.limits.maxVertexBuffers)this.interleave(slots)
   const buffers=slots.map(({attrs,stride,stepMode})=>({attributes:attrs,arrayStride:stride,stepMode}))
-  const result={slots,buffers,checks,key:JSON.stringify(buffers)}
+  const result={slots,buffers,checks,key:JSON.stringify(buffers),version:g.layoutVersion,
+   matrix:node.instanceMatrix,color:node.instanceColor}
   map.set(program.id,result)
   if(!this.owners.has(g)){
    const dispose=()=>{

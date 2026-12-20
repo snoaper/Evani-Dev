@@ -300,6 +300,14 @@ export function specialize(m,o,g,settings,renderer){
  const s={...(custom?m:ShaderLib[mode]),uniforms:custom?m.uniforms:{},defines:{...m.defines}}
  m.onBeforeCompile(s,renderer)
  const flags=s.defines
+ // Plain opaque depth needs no colour, normal, UV, or surface bindings.
+ // Keep authored deformation, alpha and skeletal paths in the full stage.
+ if(settings.depthOnly&&mode==='depth'&&!m.alphaTest&&!m.alphaMap&&!o.isSkinnedMesh&&!o.morphTargetInfluences&&
+   s.vertexShader===ShaderLib.depth.vertexShader&&s.fragmentShader===ShaderLib.depth.fragmentShader){
+  const vertex='void main(){gl_Position=projectionMatrix*(modelViewMatrix*('+
+   (o.isInstancedMesh?'instanceMatrix*':'')+'vec4(position,1.)));}'
+  return {vs:vertex,fs:'void main(){}',flags,lit:false,points:false,uniforms:s.uniforms,mode}
+ }
  if(o.isInstancedMesh)flags.USE_INSTANCING=1
  if(o.instanceColor)flags.USE_INSTANCING_COLOR=1
  if(m.vertexColors&&g.attributes.color)flags.USE_COLOR=1

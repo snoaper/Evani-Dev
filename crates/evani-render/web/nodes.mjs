@@ -29,7 +29,7 @@ export class Object3D extends Events{
  add(...nodes){
   for(const node of nodes){
    if(node===this)throw Error('Cannot parent a node to itself')
-   node.removeFromParent();node.parent=this;this.children.push(node)
+   node.removeFromParent();node.parent=this;node.matrixWorldNeedsUpdate=true;this.children.push(node)
    if(node.listeners)node.dispatchEvent({type:'added'})
   }
   return this
@@ -38,7 +38,7 @@ export class Object3D extends Events{
   for(const node of nodes){
    const i=this.children.indexOf(node)
    if(i<0)continue
-   this.children.splice(i,1);node.parent=null
+   this.children.splice(i,1);node.parent=null;node.matrixWorldNeedsUpdate=true
    if(node.listeners)node.dispatchEvent({type:'removed'})
   }
   return this
@@ -56,7 +56,22 @@ export class Object3D extends Events{
  getObjectByProperty(k,v){if(this[k]===v)return this;for(const child of this.children){const found=child.getObjectByProperty(k,v);if(found)return found}}
  traverse(fn){fn(this);for(const node of this.children)node.traverse(fn)}
  traverseVisible(fn){if(!this.visible)return;fn(this);for(const node of this.children)node.traverseVisible(fn)}
- updateMatrix(){this.matrix.compose(this.position,this.quaternion,this.scale);this.matrixWorldNeedsUpdate=true}
+ updateMatrix(){
+  this.matrix.compose(this.position,this.quaternion,this.scale)
+  this.matrixWorldNeedsUpdate=true
+  if(this.transformState)this.transformState[0]=NaN
+ }
+ // Automatic updates may revisit a stationary branch for an outline view,
+ // a mirror and both cascades. Never recompose an unchanged local matrix.
+ // Explicit updateMatrix and forced propagation still take precedence.
+ refreshMatrix(){
+  const p=this.position,q=this.quaternion,s=this.scale
+  let a=this.transformState
+  if(a&&a[0]===p.x&&a[1]===p.y&&a[2]===p.z&&a[3]===q.x&&a[4]===q.y&&a[5]===q.z&&a[6]===q.w&&a[7]===s.x&&a[8]===s.y&&a[9]===s.z)return
+  a??=this.transformState=new Float64Array(10)
+  a[0]=p.x;a[1]=p.y;a[2]=p.z;a[3]=q.x;a[4]=q.y;a[5]=q.z;a[6]=q.w;a[7]=s.x;a[8]=s.y;a[9]=s.z
+  this.matrix.compose(p,q,s);this.matrixWorldNeedsUpdate=true
+ }
  _place(){if(this.parent)this.matrixWorld.multiplyMatrices(this.parent.matrixWorld,this.matrix);else this.matrixWorld.copy(this.matrix);this.matrixWorldNeedsUpdate=false}
  updateMatrixWorld(force=false){
   if(this.matrixAutoUpdate)this.updateMatrix()
@@ -103,6 +118,7 @@ export class Object3D extends Events{
  onBeforeRender(){} onAfterRender(){} onBeforeShadow(){} onAfterShadow(){}
  intersectsFrustum(f){return f.intersectsObject(this)}
  copy(src,recursive=true){
+  if(this.transformState)this.transformState[0]=NaN
   this.name=src.name;this.layers.mask=src.layers.mask;this.animations=src.animations.slice()
   this.userData=Object.keys(src.userData).length?JSON.parse(JSON.stringify(src.userData)):{}
   this.rotation.order=src.rotation.order

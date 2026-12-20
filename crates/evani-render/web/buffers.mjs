@@ -124,14 +124,15 @@ function indexFor(indices){
 }
 export class BufferGeometry extends Events{
  id=++geometryNumber;uuid=unique();type='BufferGeometry';name=''
+ layoutVersion=0
  attributes={};index=null;groups=[];morphAttributes={};morphTargetsRelative=false
  drawRange={start:0,count:Infinity};boundingBox=null;boundingSphere=null;userData={}
  getIndex(){return this.index}
  setIndex(a){this.index=indexFor(a);return this}
  getAttribute(name){return this.attributes[name]}
  hasAttribute(name){return this.attributes[name]!==undefined}
- setAttribute(name,a){this.attributes[name]=a;return this}
- deleteAttribute(name){delete this.attributes[name];return this}
+ setAttribute(name,a){if(this.attributes[name]!==a)this.layoutVersion++;this.attributes[name]=a;return this}
+ deleteAttribute(name){if(name in this.attributes)this.layoutVersion++;delete this.attributes[name];return this}
  addGroup(start,count,materialIndex=0){this.groups.push({start,count,materialIndex});return this}
  clearGroups(){this.groups.length=0;return this}
  setDrawRange(start,count){this.drawRange.start=start;this.drawRange.count=count;return this}
@@ -141,6 +142,7 @@ export class BufferGeometry extends Events{
   return this.setAttribute('position',new BufferAttribute(a,3))
  }
  copy(g){
+  this.layoutVersion++
   this.name=g.name;this.index=g.index?.clone()??null;this.attributes={}
   const streams=new Map()
   for(const [name,a] of Object.entries(g.attributes))this.attributes[name]=a.clone(streams)

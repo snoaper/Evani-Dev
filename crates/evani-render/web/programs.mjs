@@ -169,14 +169,17 @@ export class Programs{
   return group
  }
  pipeline(program,m,o,streams,pass,inverted,prewarm=false){
+  const flags=+inverted+2*!!m.colorWrite+4*!!m.depthTest+8*!!m.depthWrite+16*m.side+64*m.depthFunc+1024*m.blending
+  let record=program.bindingCache.get(streams)
+  if(record?.flags===flags&&record.target===pass.signature&&record.pipeline&&
+     !m.polygonOffset&&!m.transparent)return record.pipeline
   const mode=o.isPoints?'triangle-strip':o.isLineLoop?'line-strip':o.isLine?'line-list':'triangle-list'
   const side=m.side===2||o.isPoints||o.isSprite||o.isLine?'none':m.side===1?'front':'back'
   const face=inverted!==!pass.screen?'cw':'ccw'
   const mask=m.colorWrite?15:0
   const bias=m.polygonOffset?Math.round(m.polygonOffsetUnits):0,slope=m.polygonOffset?m.polygonOffsetFactor:0
   const signature=pass.signature+'/'+mode+side+face+mask+Number(m.depthTest)+Number(m.depthWrite)+m.depthFunc+m.blending+'/'+bias+'/'+slope
-  let record=program.bindingCache.get(streams)
-  if(record?.signature===signature&&(record.pipeline||prewarm))return record
+  if(record?.pipeline?.signature===signature&&!m.transparent&&(record.pipeline.pipeline||prewarm))return record.pipeline
   const k=program.id+':'+signature+':'+streams.key+(m.transparent?JSON.stringify(blend(m)):'')
   record=this.pipelines.get(k)
   if(!record){
@@ -193,7 +196,7 @@ export class Programs{
    record=this.prepare(k,signature,desc,program,prewarm)
   }
   if(!prewarm&&!record.pipeline)record.pipeline=this.device.createRenderPipeline(record.desc)
-  program.bindingCache.set(streams,record)
+  if(!m.transparent)program.bindingCache.set(streams,{target:pass.signature,flags:m.polygonOffset?-1:flags,pipeline:record.pipeline?record:null})
   return record
  }
 }
