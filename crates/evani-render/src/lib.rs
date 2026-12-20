@@ -315,16 +315,27 @@ pub fn dropped_3d(forward_on: bool, rw: &RenderWorld, world_particles: bool) -> 
     ))
 }
 
+#[cfg(target_arch = "wasm32")]
+type Surface = gpu::Renderer;
+#[cfg(not(target_arch = "wasm32"))]
+type Surface = GpuStatus;
+
 /// The render module (`evani.module.render`).
-#[derive(Default)]
 pub struct RenderModule {
     params: Option<RenderParams>,
     /// The dropped-3D error was logged (once per run).
     warned_3d: bool,
-    #[cfg(target_arch = "wasm32")]
-    gpu: gpu::Renderer,
-    #[cfg(not(target_arch = "wasm32"))]
-    status: GpuStatus,
+    /// Absent if the game owns presentation and the device lifecycle.
+    surface: Option<Surface>,
+}
+
+impl Default for RenderModule {
+    fn default() -> Self {
+        Self {
+            surface: Some(Surface::default()),
+            ..Self::external_surface()
+        }
+    }
 }
 
 impl RenderModule {
@@ -332,18 +343,40 @@ impl RenderModule {
         Self::default()
     }
 
+    /// Register the render graph, look and tuning resources for a game
+    /// that already presents on its own GPU surface.
+    ///
+    /// The graph is compiled for authoring and validation. Evani leaves
+    /// the device, canvas, resizing and actual rendering to the game.
+    /// Register [`evani_core::draw::DrawCallback`] after this module to
+    /// present at the app's draw stage. The game supplies its own draw
+    /// data. Evani clears transient [`RenderWorld`] submissions each frame
+    /// without running the built-in GPU passes or reporting their costs.
+    pub fn external_surface() -> Self {
+        Self {
+            params: None,
+            warned_3d: false,
+            surface: None,
+        }
+    }
+
     pub fn params(&self) -> Option<RenderParams> {
         self.params
     }
 
+    /// Status of Evani's own adapter. It remains [`GpuStatus::NotStarted`]
+    /// when the game owns the surface.
     pub fn status(&self) -> GpuStatus {
+        let Some(surface) = &self.surface else {
+            return GpuStatus::NotStarted;
+        };
         #[cfg(target_arch = "wasm32")]
         {
-            self.gpu.status()
+            surface.status()
         }
         #[cfg(not(target_arch = "wasm32"))]
         {
-            self.status.clone()
+            surface.clone()
         }
     }
 }
@@ -484,13 +517,16 @@ impl EngineModule for RenderModule {
                 world.res_mut::<ErrorLog>().error(e);
             }
         }
+        let Some(surface) = &mut self.surface else {
+            return;
+        };
         #[cfg(not(target_arch = "wasm32"))]
         {
-            self.status = GpuStatus::Headless;
+            *surface = GpuStatus::Headless;
         }
         #[cfg(target_arch = "wasm32")]
         {
-            self.gpu.start(world, self.params);
+            surface.start(world, self.params);
         }
     }
 
@@ -512,10 +548,22 @@ impl EngineModule for RenderModule {
                 self.warned_3d = true;
             }
         }
+        if self.surface.is_none() {
+            world.res_mut::<RenderWorld>().clear();
+            #[cfg(feature = "models")]
+            if let Some(mut models) = world.try_res_mut::<model::Models>() {
+                models.draws.clear();
+            }
+            #[cfg(feature = "lights2d")]
+            if let Some(mut lights) = world.try_res_mut::<lights2d::Lights2d>() {
+                lights.clear();
+            }
+            return;
+        }
         #[cfg(target_arch = "wasm32")]
         {
-            if let Some(p) = self.params {
-                self.gpu.frame(world, &p);
+            if let (Some(surface), Some(p)) = (&mut self.surface, self.params) {
+                surface.frame(world, &p);
             } #[cfg(feature = "models")] if let Some(mut m) = world.try_res_mut::<model::Models>() { m.draws.clear(); }
         }
         #[cfg(not(target_arch = "wasm32"))]
@@ -537,7 +585,9 @@ impl EngineModule for RenderModule {
 
     fn visibility_changed(&mut self, _world: &mut World, _hidden: bool) {
         #[cfg(target_arch = "wasm32")]
-        self.gpu.visibility(_world, _hidden);
+        if let Some(surface) = &mut self.surface {
+            surface.visibility(_world, _hidden);
+        }
     }
 
     /// The frame step draws: it runs after every other module's.
@@ -546,6 +596,10 @@ impl EngineModule for RenderModule {
     }
 
     fn status(&self, world: &World, out: &mut String) {
+        if self.surface.is_none() {
+            out.push_str("external surface (game presents)");
+            return;
+        }
         match self.status() {
             GpuStatus::NotStarted => out.push_str("not started"),
             GpuStatus::Pending => out.push_str("webgpu: requesting adapter"),
@@ -560,7 +614,9 @@ impl EngineModule for RenderModule {
             GpuStatus::Headless => out.push_str("headless (no GPU natively)"),
         }
         #[cfg(target_arch = "wasm32")]
-        self.gpu.status_extra(out);
+        if let Some(surface) = &self.surface {
+            surface.status_extra(out);
+        }
         let passes = world.try_res::<RenderGraph>().map_or(0, |g| g.ordered().count());
         let _ = write!(out, " · passes {passes}"); #[cfg(feature = "frustum-cull")] if let Some(c) = world.try_res::<cull::CullStats>() { let _ = write!(out, " · culled {}/{}", c.culled, c.judged); }
     }
@@ -668,6 +724,42 @@ mod tests {
         assert!((reg.f32(strength) - 0.6).abs() < 1e-6);
         let _ = reg.set_by_name("render.shadow_tint_strength", ParamValue::F32(1.5));
         assert!(reg.f32(strength) <= 1.0, "strength above 1 is refused or clamped");
+    }
+
+    #[test]
+    fn external_surface_keeps_authoring_resources_and_leaves_presentation_to_the_game() {
+        use evani_core::draw::DrawCallback;
+        use std::{cell::RefCell, rc::Rc};
+
+        let times = Rc::new(RefCell::new(Vec::new()));
+        let drawn = Rc::clone(&times);
+        let mut app = App::new("external")
+            .with_module(RenderModule::external_surface())
+            .with_module(DrawCallback::new("evani.module.view", move |now| {
+                drawn.borrow_mut().push(now);
+            }));
+        app.start();
+        assert!(app.has_module("render"));
+        assert!(app.world.res::<RenderGraph>().is_compiled());
+        assert!(app.world.res::<RenderGraph>().pass("present").is_some());
+        assert!(app.world.res::<ParamRegistry>().f32_handle("render.exposure").is_some());
+        app.world.res_mut::<RenderWorld>().draw_sprite(Sprite {
+            pos: [8.0; 2],
+            size: [4.0; 2],
+            rotation: 0.0,
+            cell: 0,
+            color: [1.0; 4],
+            layer: 0,
+        });
+        app.frame(10.75);
+        assert!(app.world.res::<RenderWorld>().sprites.is_empty());
+        assert_eq!(app.world.res::<RenderStats>().draw_calls, 0);
+        app.set_hidden(true);
+        app.frame(42.0);
+        app.set_hidden(false);
+        app.frame(5000.25);
+        assert_eq!(*times.borrow(), [10.75, 5000.25]);
+        assert_eq!(app.world.res::<ErrorLog>().error_count(), 0);
     }
 
     #[test]

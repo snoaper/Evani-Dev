@@ -13,6 +13,7 @@
 //!   edits and that `bake.export` writes back. They live here because shipped
 //!   games read the baked values too.
 //! * [`plugin`]: `KitPlugin`, `LookPlugin`, `EngineModule`.
+//! * [`draw`]: dispatch a game-owned draw callback at the end of each frame.
 //! * [`play`]: the play mode (play, or free roam from `?mode=free` /
 //!   `#mode=free`), the fail events kits report, and the free-roam test
 //!   helper every playground's kit uses (docs/PLAYGROUNDS.md).
@@ -27,6 +28,7 @@ pub mod audio;
 pub mod camera;
 pub mod capture;
 pub mod curve;
+pub mod draw;
 pub mod ecs;
 pub mod effects;
 pub mod events;

@@ -151,6 +151,30 @@ Each frame runs input, then as many fixed 60 Hz ticks as are due (stages `First`
 
 **Frame order.** Module frame steps run in the order the modules were added, except that a module whose `EngineModule::draws` returns `true` (the render module) runs after all the others. So the picture is always drawn with what every module set in that same frame (the nature pass's camera copy, fog, effect switches, draws pushed by a module), even though the render module must be added first (the other modules add their passes to its graph when they are built). Build, start, the overlay and the version line keep the add order. A game-local module that only updates state needs nothing; one that draws the picture itself returns `true` from `draws`. Guarded by `drawing_modules_run_after_every_other_frame_step` (evani-core), `a_later_modules_draws_land_in_the_same_frame` (evani-render) and `the_ocean_is_drawn_with_this_frames_camera` (evani-material-nature).
 
+### Drawing on a surface the game already owns
+
+When a game already has a GPU device and presents its own frames, keep one frame loop and let Evani call its draw function.
+
+```rust
+use evani_core::{App, draw::DrawCallback};
+use evani_render::RenderModule;
+
+let app = App::new("my-game")
+    .with_module(RenderModule::external_surface())
+    .with_kit(MyKit)
+    .with_look(MyLook)
+    .with_module(DrawCallback::new("evani.module.my_view", move |now_ms| {
+        view.present(now_ms);
+    }));
+evani_core::web::run(app);
+```
+
+Declare the callback's stable module id in the app source. The callback runs synchronously once per visible frame after the fixed ticks, frame systems and non-drawing modules. It receives the original animation timestamp in milliseconds as an `f64`. Keep gameplay on the kit's fixed clock.
+
+`external_surface()` registers and validates the graph and exposes the usual render parameters for authoring. The game owns its draw data, device setup, resizing, presentation and recovery. Evani leaves the canvas alone, skips its built-in GPU passes and clears transient `RenderWorld` submissions each frame. A game that needs those passes uses `RenderModule::new()`.
+
+An embed with its own browser lifecycle can hold the app and forward each animation timestamp to `app.frame(now_ms)` in place of `web::run`. Forward the initial and subsequent document visibility to `app.set_hidden(document.hidden)`. Returning to the tab resets the fixed clock. At teardown, cancel pending frame requests, remove the page listeners and drop the app to release the callback.
+
 ## Building and running
 
 ```
