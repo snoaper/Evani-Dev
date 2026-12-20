@@ -191,7 +191,7 @@ export class Surface{
   const transfer=session.options.transfer??(
    /HeadlessChrome/.test(navigator.userAgent)&&/Linux/.test(navigator.userAgent))
   this.surface=this.domElement
-  if(transfer&&typeof OffscreenCanvas!=='undefined'){
+  if(transfer&&typeof OffscreenCanvas!=='undefined'&&!(this.domElement instanceof OffscreenCanvas)){
    this.presenter=this.domElement.getContext('bitmaprenderer',{alpha})
    if(this.presenter)this.surface=new OffscreenCanvas(this.domElement.width,this.domElement.height)
   }

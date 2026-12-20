@@ -85,4 +85,11 @@ test('Evani material compiler emits both WebGPU stages for each surface',async t
     void main(){gl_FragColor=layers(dirt,soil,vec2(sin(0.),cos(1.)));}`
  })
  assert.match(layer.frag,/layers\(evImage_dirt, evSampler_dirt, evImage_soil, evSampler_soil/)
+ const depth=compilePair(api,{mode:'custom',flags:{},
+  vs:'varying vec3 tint;void main(){tint=color;gl_Position=vec4(position,1.);}',
+  fs:'uniform sampler2D z;varying vec3 tint;void main(){gl_FragColor=tint.x*textureLod(z,vec2(.5),0.);}'},
+  {depthNames:new Set(['z']),colorSize:3})
+ assert.match(depth.frag,/texture_depth_2d/)
+ assert.match(depth.frag,/textureSampleLevel\(evImage_z, .*i32\(0f\)/)
+ assert.equal(depth.attributes.find(a=>a.name==='color').size,3)
 })

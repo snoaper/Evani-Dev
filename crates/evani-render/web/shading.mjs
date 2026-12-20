@@ -345,6 +345,8 @@ export function specialize(m,o,g,settings,renderer){
  const vary=custom?'':'varying vec3 vNormal,vViewPosition;varying vec2 vMapUv,vUv;varying vec4 vColor;varying float vFogDepth;\n'
  const vs=vary+expand(s.vertexShader,chunks)
  let fs=vary+(lit?lighting:'')+expand(s.fragmentShader,chunks)
+ if(/\bluminance\s*\(/.test(fs)&&!/(?:float|vec[234])\s+luminance\s*\(/.test(fs))
+  fs='float luminance(vec3 rgb){return dot(rgb,vec3(.2126,.7152,.0722));}\n'+fs
  for(const name of ['inverseTransformDirection','transformDirectionByInverseViewMatrix']){
   if(fs.includes(name+'('))fs='vec3 '+name+'(vec3 d,mat4 v){return normalize(d*mat3(v));}\n'+fs
  }

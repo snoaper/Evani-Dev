@@ -20,7 +20,7 @@ const hashFlags=(o,m,v,r)=>+!!o.isInstancedMesh+2*!!o.instanceColor+4*!!(m.verte
  16384*!!m.metalnessMap+32768*!!m.emissiveMap+65536*!!m.aoMap+131072*!!(m.clearcoat>0)+
  262144*!!m.transparent+524288*!!(m.side===1)+1048576*!!(r.toneMapping)+2097152*!!(m.side===2)
 function flags(o,m,v,r){
- const n=hashFlags(o,m,v,r)
+ const n=hashFlags(o,m,v,r)+4194304*!!(m.isShaderMaterial&&o.geometry.attributes.color?.itemSize===4)
  if(!o.isSkinnedMesh&&!o.morphTargetInfluences)return n
  return n+'-'+(o.skeleton?.bones.length??0)+'-'+(o.morphTargetInfluences?.length??0)
 }
@@ -107,7 +107,7 @@ export class Programs{
   const key=flags(o,m,v,this.r)
   let program=record.cards.get(key)
   if(program)return program
-  const config={fog:!!v.world?.fog,back:m.side===1,instanced:!!o.isInstancedMesh,tinted:!!o.instanceColor,clip:!!v.clip,
+  const config={fog:!!v.world?.fog,back:m.side===1,instanced:!!o.isInstancedMesh,tinted:!!o.instanceColor,clip:!!v.clip,colorSize:g.attributes.color?.itemSize,
    screen:!!v.screen,depthOnly:!!v.depthOnly,tone:!!this.r.toneMapping,joints:o.skeleton?.bones.length,depthNames:this.r.depthUniforms}
   const source=specialize(m,o,g,config,this.r)
   const codeKey=key+'|'+JSON.stringify(source.flags)+'|'+source.vs+'\n///\n'+source.fs

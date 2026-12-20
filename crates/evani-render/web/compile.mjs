@@ -172,11 +172,18 @@ function patchDepth(text,texture){
  const pattern=new RegExp('\\b(textureLoad|textureSampleLevel|textureSample)\\('+name+',','g')
  const changes=[]
  for(const m of s.matchAll(pattern)){
-  let i=m.index+m[0].length,n=1
-  while(n&&i<s.length){const c=s[i++];if(c==='(')n++;else if(c===')')n--}
-  changes.push({i:m.index,end:i})
+  let i=m.index+m[0].length,n=1,last=0
+  while(n&&i<s.length){
+   const ch=s[i++]
+   if(ch==='(')n++
+   else if(ch===')')n--
+   else if(ch===','&&n===1)last=i
+  }
+  const call=m[1]==='textureSampleLevel'?
+   s.slice(m.index,last)+' i32('+s.slice(last,i-1).trim()+'))':s.slice(m.index,i)
+  changes.push({i:m.index,end:i,call})
  }
- for(const c of changes.reverse())s=s.slice(0,c.i)+'vec4<f32>('+s.slice(c.i,c.end)+')'+s.slice(c.end)
+ for(const c of changes.reverse())s=s.slice(0,c.i)+'vec4<f32>('+c.call+')'+s.slice(c.end)
  return s
 }
 
@@ -251,6 +258,7 @@ export function compilePair(api,spec,settings={}){
  }
  if(vWords.has('evBones'))params.set('evBones',{type:'mat4',name:'evBones',count:settings.joints||64})
  const standard={...inputs}
+ if(custom)standard.color=settings.colorSize===4?'vec4':'vec3'
  if(settings.instanced)standard.instanceMatrix='mat4'
  if(settings.tinted)standard.instanceColor='vec3'
  for(const [name,type] of Object.entries(standard))if(vWords.has(name)&&!layoutInputs.has(name)){
