@@ -5,7 +5,7 @@ import {scenePipeline,viewQueues} from './scene.mjs'
 import {Maps} from './maps.mjs'
 import {Streams,drawRange} from './streams.mjs'
 import {Lights,lightBytes,prepareShadow,writeLights,writeDraw} from './view.mjs'
-import {Programs,UniformArena} from './programs.mjs'
+import {Programs,UniformArena,solidPrepass} from './programs.mjs'
 import {prime} from './library.mjs'
 import {Replay} from './replay.mjs'
 import {PagePass} from './pages.mjs'
@@ -332,7 +332,7 @@ export class Surface{
   const prog=this.programs.find(o,m,g,view),layout=this.streams.describe(prog,o,g)
   const range=drawRange(g,o,group)
   if(!range)return
-  const pipeline=this.programs.pipeline(prog,m,o,layout,view.destination,o.matrixWorld.determinant()<0)
+  const pipeline=this.programs.pipeline(prog,m,o,layout,view.destination,o.matrixWorld.determinant()<0,false,solidPrepass(o,m,view.clip||view.depthOnly))
   const compact=o.gpuInstances&&!group?view.instances?.get(o):null
   if(view.replay){
    if(!o.isBatchedMesh&&!o.isLine&&!o.isPoints&&this.replay.draw(view,o,m,g,prog,layout,pipeline,range,compact))return

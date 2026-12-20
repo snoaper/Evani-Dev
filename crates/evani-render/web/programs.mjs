@@ -4,6 +4,17 @@ import {lightBytes} from './view.mjs'
 import {NoBlending,AdditiveBlending,CustomBlending,OneFactor,OneMinusSrcAlphaFactor,GreaterDepth} from './surfaces.mjs'
 
 const drawBytes=16384
+// Use only for an explicitly solid mesh in a colour-masked prepass.
+// Keep the original vertex module, including all deformation and skinning.
+// A clipped, perforated, blended, or fragment-depth surface must retain
+// its real fragment shader even when all colour channels are masked.
+export function solidPrepass(o,m,clip){
+ return o.solidCoverage===true&&!clip&&!m.colorWrite&&m.depthTest&&m.depthWrite&&
+  !m.transparent&&!m.alphaTest&&!m.alphaMap&&!m.alphaToCoverage
+}
+export function fragmentFor(programs,program,signature){
+ return signature.endsWith('/solid')?programs.module('@fragment fn main() {}','Solid depth'):program.fragment
+}
 function factor(code){return code===OneFactor?'one':code===OneMinusSrcAlphaFactor?'one-minus-src-alpha':'src-alpha'}
 function blend(m){
  if(!m.transparent||m.blending===NoBlending)return undefined
@@ -170,9 +181,11 @@ export class Programs{
   program.sets.unshift({values:values.slice(0,n),group})
   return group
  }
- pipeline(program,m,o,streams,pass,inverted,prewarm=false){
-  const flags=+inverted+2*!!m.colorWrite+4*!!m.depthTest+8*!!m.depthWrite+16*m.side+64*m.depthFunc+1024*m.blending
-  let record=program.bindingCache.get(streams)
+ pipeline(program,m,o,streams,pass,inverted,prewarm=false,solid=false){
+  const flags=+inverted+2*!!m.colorWrite+4*!!m.depthTest+8*!!m.depthWrite+16*m.side+64*m.depthFunc+1024*m.blending+16777216*solid
+  const slot=+m.colorWrite
+  let pair=program.bindingCache.get(streams)
+  let record=pair?.[slot]
   if(record?.flags===flags&&record.target===pass.signature&&record.pipeline&&
      !m.polygonOffset&&!m.transparent)return record.pipeline
   const mode=o.isPoints?'triangle-strip':o.isLineLoop?'line-strip':o.isLine?'line-list':'triangle-list'
@@ -180,7 +193,7 @@ export class Programs{
   const face=inverted!==!pass.screen?'cw':'ccw'
   const mask=m.colorWrite?15:0
   const bias=m.polygonOffset?Math.round(m.polygonOffsetUnits):0,slope=m.polygonOffset?m.polygonOffsetFactor:0
-  const signature=pass.signature+'/'+mode+side+face+mask+Number(m.depthTest)+Number(m.depthWrite)+m.depthFunc+m.blending+'/'+bias+'/'+slope
+  const signature=pass.signature+'/'+mode+side+face+mask+Number(m.depthTest)+Number(m.depthWrite)+m.depthFunc+m.blending+'/'+bias+'/'+slope+(solid?'/solid':'')
   if(record?.pipeline?.signature===signature&&!m.transparent&&(record.pipeline.pipeline||prewarm))return record.pipeline
   const k=program.id+':'+signature+':'+streams.key+(m.transparent?JSON.stringify(blend(m)):'')
   record=this.pipelines.get(k)
@@ -188,7 +201,7 @@ export class Programs{
    const desc={
     label:program.label,layout:program.pipelineLayout,
     vertex:{module:program.vertex,entryPoint:'main',buffers:streams.buffers},
-    fragment:{module:program.fragment,entryPoint:'main',targets:pass.formats.map(format=>({format,blend:blend(m),writeMask:mask}))},
+    fragment:{module:fragmentFor(this,program,signature),entryPoint:'main',targets:pass.formats.map(format=>({format,blend:blend(m),writeMask:mask}))},
     primitive:{topology:mode,frontFace:face,cullMode:side},
     multisample:{count:pass.samples||1}
    }
@@ -198,7 +211,10 @@ export class Programs{
    record=this.prepare(k,signature,desc,program,prewarm)
   }
   if(!prewarm&&!record.pipeline)record.pipeline=this.device.createRenderPipeline(record.desc)
-  if(!m.transparent)program.bindingCache.set(streams,{target:pass.signature,flags:m.polygonOffset?-1:flags,pipeline:record.pipeline?record:null})
+  if(!m.transparent){
+   if(!pair){pair=[null,null];program.bindingCache.set(streams,pair)}
+   pair[slot]={target:pass.signature,flags:m.polygonOffset?-1:flags,pipeline:record.pipeline?record:null}
+  }
   return record
  }
 }

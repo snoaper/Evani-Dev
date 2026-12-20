@@ -58,3 +58,24 @@ test('a busy foreground can postpone work or retire a pending library without cr
  assert.deepEqual(await retry,{prepared:1,skipped:0})
  assert.equal(p.pipelines.size,1)
 })
+
+test('a solid depth-only fragment can be restored while other draws retain their exact material',async()=>{
+ const {solidPrepass,fragmentFor}=await import('./programs.mjs')
+ const p=setup(),book=encodeLibrary(recording())
+ const row=book.pipelines[0]={...state,signature:state.signature+'/solid',extra:state.extra+'/solid'}
+ row.targets=[{format:'rgba8unorm',writeMask:0}]
+ const empty={}
+ p.module=(s,label)=>{assert.match(s,/^@fragment fn main\(\) \{\}$/);return empty}
+ const m={colorWrite:false,depthTest:true,depthWrite:true}
+ const o={solidCoverage:true}
+ assert(solidPrepass(o,m,false))
+ for(const change of [{colorWrite:true},{alphaTest:.1},{depthTest:false},{depthWrite:false},{transparent:true},{alphaMap:{}},{alphaToCoverage:true}]){
+   assert(!solidPrepass(o,{...m,...change},false))
+ }
+ assert(!solidPrepass(o,m,true))
+ assert(!solidPrepass({},m,false))
+ await prime(p,book,'rgba8unorm')
+ assert.equal([...p.pipelines.values()][0].desc.fragment.module,empty)
+ const filled={fragment:{}}
+ assert.equal(fragmentFor(p,filled,state.signature),filled.fragment)
+})

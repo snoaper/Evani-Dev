@@ -1,3 +1,4 @@
+import {fragmentFor} from './programs.mjs'
 // Portable WGSL and pipeline descriptions. No opaque driver binaries or
 // application state. Keys include the full material source, defines, layouts
 // and pass formats, so an edited surface misses the cache and compiles anew.
@@ -91,7 +92,7 @@ export async function prime(programs,data,format,{cancelled=()=>false,available=
   const targets=screen?state.targets.map(t=>({...t,format})):state.targets
   const desc={label:program.label,layout:program.pipelineLayout,
    vertex:{module:program.vertex,entryPoint:'main',buffers:state.buffers},
-   fragment:{module:program.fragment,entryPoint:'main',targets},
+   fragment:{module:fragmentFor(programs,program,signature),entryPoint:'main',targets},
    primitive:state.primitive,depthStencil:state.depthStencil,multisample:state.multisample}
   const job=programs.prepare(k,signature,desc,program,true)
   jobs.push(job.pending.then(()=>{if(job.failure)programs.pipelines.delete(k)}))
