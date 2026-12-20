@@ -14,6 +14,8 @@ Try the six [procedural worlds](docs/GENERATED_ISLES.md) or start with the [Brig
 
 For water that drives a custom WebGPU draw, see [GPU ocean fields](docs/GPU_OCEAN.md). The optional `nature = ["gpu-ocean"]` part supplies displacement, slopes, vertical speed and persistent foam without a CPU readback.
 
+Games that already own a graphics device can use the [browser scene encoder](docs/BROWSER_SCENE.md) to submit several views from one selection, and [WebGPU visibility](docs/GPU_VISIBILITY.md) to compact instances and draw them indirectly. These opt-in modules leave the built-in renderer unchanged.
+
 You need Rust (stable, 1.90 or newer) with the `wasm32-unknown-unknown` target, [Trunk](https://trunkrs.dev) for browser builds, and a browser with WebGPU (recent Chrome or Edge; Firefox and Safari as their WebGPU support allows).
 
 ```sh

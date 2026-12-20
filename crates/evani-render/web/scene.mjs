@@ -1,0 +1,188 @@
+// Evani.Dev browser scene submission for application-owned GPU devices.
+// The adapter owns material compilation and GPU resources. The scene
+// encoder owns the pass graph, selection, ordering and per-view submission.
+// Each nesting level retains its scratch, including for probe rendering.
+
+const front=(a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||
+  a.material.id-b.material.id||a.materialVariant-b.materialVariant||a.z-b.z||a.id-b.id
+const back=(a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||b.z-a.z||a.id-b.id
+
+export class ViewQueue {
+  opaque=[]
+  transparent=[]
+  transmissive=[]
+  casters=[]
+  pool=[]
+  used=0
+  begin(){
+    this.used=0
+    this.opaque.length=this.transparent.length=this.transmissive.length=this.casters.length=0
+  }
+  add(object,geometry,material,groupOrder,z,group){
+    const row=this.pool[this.used]??=( {id:0,object:null,geometry:null,material:null,
+      groupOrder:0,renderOrder:0,materialVariant:0,z:0,group:null} )
+    this.used++
+    row.object=object;row.id=object.id;row.geometry=geometry;row.material=material
+    row.renderOrder=object.renderOrder;row.groupOrder=groupOrder;row.group=group
+    row.materialVariant=(object.isInstancedMesh?2:0)+(object.isSkinnedMesh?1:0)
+    row.z=z
+    return row
+  }
+  push(node,g,m,order,z,group){
+    const lane=m.transmission>0?this.transmissive:m.transparent?this.transparent:this.opaque
+    lane.push(this.add(node,g,m,order,z,group))
+  }
+  unshift(node,g,m,order,z,group){
+    const lane=m.transmission>0?this.transmissive:m.transparent?this.transparent:this.opaque
+    lane.unshift(this.add(node,g,m,order,z,group))
+  }
+  sort(solid=front,blend=back){
+    if(this.opaque.length>1)this.opaque.sort(solid||front)
+    if(this.transparent.length>1)this.transparent.sort(blend||back)
+    if(this.transmissive.length>1)this.transmissive.sort(blend||back)
+  }
+  end(){
+    // Release only entries that ceased to be visible this pass.
+    for(let i=this.used;i<this.pool.length;i++){
+      const row=this.pool[i]
+      if(!row.object)break
+      row.object=row.geometry=row.material=row.group=null
+    }
+    this.casters.length=0
+  }
+}
+
+export function viewQueues(){
+  let storage=new WeakMap()
+  return {get(world,level=0){
+    let stack=storage.get(world)
+    if(!stack){stack=[];storage.set(world,stack)}
+    return stack[level]??=new ViewQueue()
+  },dispose(){storage=new WeakMap()}}
+}
+
+// Only the clip-space Z coordinate participates in sorting. The affine
+// world transform has an implicit final row [0,0,0,1].
+export function sortDepth(node,geometry,clip){
+  const m=node.matrixWorld.elements
+  let x=m[12],y=m[13],z=m[14]
+  if(!node.isSprite){
+    const source=node.boundingSphere===undefined?geometry:node
+    if(source.boundingSphere===null)source.computeBoundingSphere()
+    const p=source.boundingSphere.center
+    x+=m[0]*p.x+m[4]*p.y+m[8]*p.z
+    y+=m[1]*p.x+m[5]*p.y+m[9]*p.z
+    z+=m[2]*p.x+m[6]*p.y+m[10]*p.z
+  }
+  return clip[2]*x+clip[6]*y+clip[10]*z+clip[14]
+}
+
+// Selection deliberately precedes camera clipping for the shadow list.
+// A building behind the viewer may still cast a shadow in front of it.
+// Never cache visibility across cameras, cuts, or destruction events.
+function collect(node,order,v){
+  if(node.visible===false)return
+  const mesh=node.isMesh||node.isLine||node.isPoints
+  if(v.shadows&&mesh&&(node.castShadow||v.receivers&&node.receiveShadow))v.queue.casters.push(node)
+  if(node.layers.mask&v.mask){
+    if(node.isGroup)order=node.renderOrder
+    else if(node.isLight){
+      v.lights.pushLight(node)
+      if(node.castShadow)v.lights.pushShadow(node)
+    }else if(node.isLOD){
+      if(node.autoUpdate)node.update(v.camera)
+    }else if((mesh||node.isSprite)&&(!node.frustumCulled||node.intersectsFrustum(v.frustum))){
+      const m=node.material
+      if(m.visible!==false){
+        const g=v.geometry.update(node)
+        const z=v.sorted?sortDepth(node,g,v.clip)*v.sign:0
+        if(Array.isArray(m)){
+          for(let i=0;i<g.groups.length;i++){
+            const part=g.groups[i],mat=m[part.materialIndex]
+            if(mat?.visible)v.queue.push(node,g,mat,order,z,part)
+          }
+        }else v.queue.push(node,g,m,order,z,null)
+      }
+    }
+  }
+  const children=node.children
+  for(let i=0;i<children.length;i++)collect(children[i],order,v)
+}
+
+export function shadowPass(queue,mask,frustum,emit){
+  // Replay only casters for each cascade. Their draw order and transforms
+  // are shared with the colour pass. The light owns its own clipping volume.
+  const list=queue.casters
+  for(let i=0;i<list.length;i++){
+    const node=list[i]
+    if(!(mask&node.layers.mask))continue
+    if(node.frustumCulled&&!node.intersectsFrustum(frustum))continue
+    emit(node)
+  }
+}
+
+export function submit(queue,world,eye,draw){
+  const override=world.overrideMaterial,mask=eye.layers.mask
+  for(let i=0;i<queue.length;i++){
+    const item=queue[i],node=item.object,material=item.material
+    if(mask&node.layers.mask)draw(node,world,eye,item.geometry,
+      override&&material.allowOverride?override:material,item.group)
+  }
+}
+
+export function scenePipeline(device){
+  const stack=[]
+  let depth=0
+  const stats={passes:0,shadowViews:0,visibleDraws:0}
+  function render(world,camera){
+    if(!camera?.isCamera)throw new TypeError('Expected a camera')
+    if(device.lost())return
+    const index=depth++
+    const v=stack[index]??=device.createView()
+    try{
+      if(world.matrixWorldAutoUpdate)world.updateMatrixWorld()
+      if(!camera.parent&&camera.matrixWorldAutoUpdate)camera.updateMatrixWorld()
+      device.begin(v,world,camera,index)
+      const queue=v.queue
+      queue.begin()
+      v.camera=camera
+      v.mask=camera.layers.mask
+      v.sign=camera.reversedDepth?-1:1
+      collect(world,0,v)
+      if(v.sorted)queue.sort(v.opaqueSort,v.blendSort)
+      device.background(v,world)
+      stats.passes++
+      stats.visibleDraws+=queue.opaque.length+queue.transparent.length+queue.transmissive.length
+      if(v.shadows&&v.lights.state.shadowsArray.length)device.depth(v,world,camera)
+      device.light(v)
+      if(queue.transmissive.length)device.transmit(v,world,camera)
+      device.clear(v,world)
+      if(camera.isArrayCamera){
+        for(const eye of camera.cameras)drawView(v,world,eye,eye.viewport)
+      }else drawView(v,world,camera)
+      device.resolve(v,world,camera)
+    }finally{
+      try{
+        if(v.active)device.end(v,index)
+      }finally{
+        v.queue?.end()
+        v.camera=v.queue=v.lights=v.geometry=null
+        depth--
+      }
+    }
+  }
+  function drawView(v,world,camera,viewport){
+    device.bind(v,camera,viewport)
+    const q=v.queue
+    if(q.opaque.length)submit(q.opaque,world,camera,device.draw)
+    if(q.transmissive.length)submit(q.transmissive,world,camera,device.draw)
+    if(q.transparent.length)submit(q.transparent,world,camera,device.draw)
+    device.unbind(v)
+  }
+  function shadow(mask,frustum,emit){
+    if(!depth)throw Error('Shadow pass outside an Evani view')
+    stats.shadowViews++
+    shadowPass(stack[depth-1].queue,mask,frustum,emit)
+  }
+  return {render,shadow,stats}
+}
