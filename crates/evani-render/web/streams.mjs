@@ -65,9 +65,12 @@ export class Streams{
   return this.constants.get(k)
  }
  describe(program,node,g){
-  let map=this.layouts.get(g)
-  if(!map){map=new Map();this.layouts.set(g,map)}
-  const previous=map.get(program)
+  let graph=this.layouts.get(g)
+  if(!graph){graph=new WeakMap();this.layouts.set(g,graph)}
+  const key=node.isInstancedMesh?node:g
+  let map=graph.get(key)
+  if(!map){map=new Map();graph.set(key,map)}
+  const previous=map.get(program.id)
   if(previous){
    let valid=true
    for(const a of previous.checks)if(resolve(a.input,node,g)!==a.attr){valid=false;break}
@@ -95,7 +98,7 @@ export class Streams{
   if(slots.length>this.device.limits.maxVertexBuffers)this.interleave(slots)
   const buffers=slots.map(({attrs,stride,stepMode})=>({attributes:attrs,arrayStride:stride,stepMode}))
   const result={slots,buffers,checks,key:JSON.stringify(buffers)}
-  map.set(program,result)
+  map.set(program.id,result)
   if(!this.owners.has(g)){
    const dispose=()=>{
     g.removeEventListener('dispose',dispose)
@@ -165,7 +168,9 @@ export class Streams{
   rec.slot=slot;rec.frame=this.sequence;rec.buffer=buf;rec.version=version;rec.src=data.array
   return buf
  }
+ changed(layout,g,prior){return this.bind(null,layout,g,prior)}
  bind(pass,layout,g,prior){
+  let changed=false
   const slots=layout.slots
   for(let i=0;i<slots.length;i++){
    const slot=slots[i]
@@ -179,12 +184,12 @@ export class Streams{
     }
    }
    const b=slot.constant?.buffer??this.get(slot.source,vertex,slot.expanded)
-   if(prior[i]!==b){pass.setVertexBuffer(i,b);prior[i]=b}
+   if(prior[i]!==b){pass?.setVertexBuffer(i,b);prior[i]=b;changed=true}
   }
   if(g.index){
    const b=this.get(g.index,index)
-   if(prior.index!==b){pass.setIndexBuffer(b,g.index.array instanceof Uint32Array?'uint32':'uint16');prior.index=b}
-   return b
+   if(prior.index!==b){pass?.setIndexBuffer(b,g.index.array instanceof Uint32Array?'uint32':'uint16');prior.index=b;changed=true}
   }
+  return changed
  }
 }

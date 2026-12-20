@@ -7,6 +7,7 @@ import {Streams,drawRange} from './streams.mjs'
 import {Lights,lightBytes,prepareShadow,writeLights,writeDraw} from './view.mjs'
 import {Programs,UniformArena} from './programs.mjs'
 import {prime} from './library.mjs'
+import {Replay} from './replay.mjs'
 
 // A session owns one hardware adapter and one device for every drawing
 // surface on this JS agent, including thumbnails, effects and the main view.
@@ -129,6 +130,7 @@ function pipeline(r){
      const cam=shadow.cameras[i]
      view.eye=cam
      pass.setViewport(i*width,0,width,view.height,0,1)
+     r.replay.begin(view)
      r.evani.shadow(camera.layers.mask,cam.casterVolume,node=>{
       const g=node.geometry,m=node.material
       node.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse,node.matrixWorld)
@@ -139,9 +141,10 @@ function pipeline(r){
        }
       }else if(m.visible)r.caster(node,camera,cam,g,m,null)
      })
+     r.replay.end(view)
     }
    }finally{
-    pass.end();view.pass=null;r.current=v
+    view.replay=null;pass.end();view.pass=null;r.current=v
    }
    s.needsUpdate=false;r.shadowMap.needsUpdate=false
   },
@@ -155,8 +158,8 @@ function pipeline(r){
   },
   transmit(){},
   clear(v){passFor(r,v,r.autoClear,r.autoClear)},
-  bind(v,cam){v.eye=cam},
-  unbind(){},
+  bind(v,cam){v.eye=cam;r.replay.begin(v)},
+  unbind(v){r.replay.end(v)},
   draw(node,world,cam,g,m,group){
    node.onBeforeRender(r,world,cam,g,m,group)
    node.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse,node.matrixWorld)
@@ -178,7 +181,7 @@ function pipeline(r){
   },
   end(v){
    if(v.pass){v.pass.end();v.pass=null}
-   r.current=v.prior;v.active=false
+   r.current=v.prior;v.active=false;v.replay=null
    v.prior=v.world=v.eye=v.destination=v.target=v.environment=v.atlas=v.group=v.bound=null
   }
  }
@@ -241,6 +244,7 @@ export class Surface{
    this.session.prepared=null
   }else this.programs=new Programs(this,this.session.compiler)
   this.arena=new UniformArena(device,this.programs.drawLayout)
+  this.replay=new Replay(this)
   this.encoder=null;this.shadowMap.needsUpdate=true
  }
  interrupt(){this.lost=true;this.abort();this.domElement.dispatchEvent(new Event('evanidevicelost'))}
@@ -252,11 +256,11 @@ export class Surface{
   }
   return this.encoder
  }
- abort(){this.encoder=null;this.dirty=false;this.arena.begin();this.streams.sequence++}
+ abort(){this.encoder=null;this.dirty=false;this.arena.begin();this.replay.flush(false);this.streams.sequence++}
  flush(){
   if(this.encoder){
    const enc=this.encoder;this.encoder=null
-   this.arena.flush();this.device.queue.submit([enc.finish()])
+   this.arena.flush();this.replay.flush(true);this.device.queue.submit([enc.finish()])
    if(this.presenter&&this.dirty)this.presenter.transferFromImageBitmap(this.surface.transferToImageBitmap())
    this.dirty=false
    this.streams.sequence++
@@ -299,6 +303,10 @@ export class Surface{
   const range=drawRange(g,o,group)
   if(!range)return
   const pipeline=this.programs.pipeline(prog,m,o,layout,view.destination,o.matrixWorld.determinant()<0)
+  if(view.replay){
+   if(!o.isBatchedMesh&&!o.isLine&&!o.isPoints&&this.replay.draw(view,o,m,g,prog,layout,pipeline,range))return
+   view.replay.send(view)
+  }
   if(view.bound!==pipeline){pass.setPipeline(pipeline.pipeline);view.bound=pipeline;view.group=null}
   const page=this.arena.allocate(prog.pack.bytes)
   writeDraw(page,page.at>>2,prog.pack,prog.uniforms,o,m,view,this)
