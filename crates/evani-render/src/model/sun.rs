@@ -128,11 +128,11 @@ const TIE: f32 = 1e-3;
 const NEAR_N: f32 = 0.64;
 const NEAR_D: f32 = 0.32;
 /// The near field's points inside a triangle longer than this many cells are
-/// at most this far apart (a texel is a cell; a smaller triangle's corners,
-/// the vertices, are close enough), and each reaches [`NEAR_SPLAT`] of a
-/// cell either side into the map, so points a cell apart leave no texel of
-/// a surface empty. Half a cell apart, the bust's skin and hair made ten
-/// times as many points as vertices.
+/// at most this many grid cells apart. Each point covers [`NEAR_SPLAT`]
+/// texels either side. The ordinary map has one texel per cell. Thin sets
+/// use finer texels for the same points to avoid joining distinct layers.
+/// Sampling at half a cell instead would generate ten times as many points
+/// as vertices on the bust's skin and hair.
 const SAMPLE: f32 = 1.0;
 const NEAR_SPLAT: f32 = 0.35;
 /// The near field's slope bias grows with the ray's lean (see
@@ -975,12 +975,23 @@ impl Bake {
         work + self.big.len() as u64
     }
 
+    /// Two thin, disconnected surfaces can land in the same near-field
+    /// texel and falsely shadow each other. When the short axis spans
+    /// less than a quarter of the grid, resolve these layers at a third
+    /// of a cell. Keep the main grid, work per point and ray bias intact.
+    fn near_scale(&self) -> usize {
+        let thin = (2.0 * PAD + GRID * 0.25) as usize;
+        if self.grid.dim.iter().any(|&extent| extent < thin) { 3 } else { 1 }
+    }
+
     /// Splats source `k` of the set's points into the current direction's
     /// near field map (see [`Other`]); returns the work.
     fn splat_source(&mut self, parts: &[Part], d: [f32; 3], k: usize) -> u64 {
         let Some(src) = self.sources.get(k).copied() else { return 1 };
         let Layout { u, v, u0, v0, w, h } = self.layout;
-        let inv = self.grid.inv;
+        let scale = self.near_scale();
+        let (w, h) = (w * scale, h * scale);
+        let inv = self.grid.inv * scale as f32;
         let (code, other) = (&self.code, &mut self.other);
         let mut splat = |q: [f32; 3], s: u8| {
             let (cu, cv) = ((dot(q, u) - u0) * inv, (dot(q, v) - v0) * inv);
@@ -1062,7 +1073,8 @@ impl Bake {
         // more than one surface: filled a source a step ([`Self::splat_source`]).
         self.other.clear();
         if !self.code.is_empty() {
-            self.other.resize(w * h, Other::NONE);
+            let scale = self.near_scale();
+            self.other.resize(w * h * scale * scale, Other::NONE);
         }
     }
 
@@ -1076,11 +1088,12 @@ impl Bake {
         let (cell, inv) = (self.grid.cell, self.grid.inv);
         let at = |p: [f32; 3]| ((dot(p, u) - u0) * inv, (dot(p, v) - v0) * inv);
         let clamp = |x: f32, n: usize| x.floor().clamp(0.0, (n - 1) as f32) as usize;
+        let scale = self.near_scale();
         let (from, normals, masks, map, code, other) = (&self.from, &self.normals, &mut self.masks, &self.map, &self.code, &self.other);
         // Open from `f` (a ray start [`START`] cells off a surface along
         // `n`, of surface byte `s`): nothing marked lies further along in its
         // texel, nor another surface's point further along than its near
-        // start. A texel is a cell wide, so a surface just under the start
+        // start. A texel is at most one cell wide, so a surface under the start
         // reaches past it in the texel when the ray leans: by up to the
         // texel's half width (and the points' splat) times the lean's
         // tangent, the slope bias a shadow map takes too.
@@ -1095,6 +1108,8 @@ impl Bake {
             let c = dot(n, d).max(1e-3);
             let bias = ((0.5 + NEAR_SPLAT) * cell * (1.0 - c * c).max(0.0).sqrt() / c).min(BIAS_CAP * cell);
             let (ou, ov) = at(o);
+            let (ou, ov) = (ou * scale as f32, ov * scale as f32);
+            let (w, h) = (w * scale, h * scale);
             other.get(clamp(ov, h) * w + clamp(ou, w)).is_none_or(|t| t.beyond(*s) <= dot(o, d) + bias)
         };
         for r in self.place.iter().filter(|p| p.set == set).map(|p| p.range.clone()) {
