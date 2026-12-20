@@ -4811,3 +4811,7 @@ elements step recorded 17 as `new:<id>` placeholders, which the Evani.commons ta
 ## Cinematic Realism, December 2026
 
 The WK24 look uses the engine’s existing pinned Naga 30.0.1 as a test-only dependency to check its combined WGSL forward and shadow programs before spending render time. The runtime has no new shader compiler.
+
+### Web scene materials
+
+The optional browser material compiler uses naga 30.0.1, the renderer's existing shader dependency, with GLSL input and WGSL output for application material expressions. It builds independently of the Rust game runtime. The optional JavaScript procedural geometry module uses earcut 3.0.2 (ISC) for tessellation of polygons with holes.

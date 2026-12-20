@@ -1,0 +1,15 @@
+{
+  "name": "@evani/web",
+  "type": "module",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "exports": {
+    ".": "./index.mjs",
+    "./*": "./*.mjs"
+  },
+  "sideEffects": false,
+  "dependencies": {
+    "earcut": "3.0.2"
+  }
+}

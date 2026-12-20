@@ -1,0 +1,18 @@
+[package]
+name = "evani-web-shaders"
+description = "Optional material source compiler for Evani's WebGPU browser scene module"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "MIT"
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+naga = { version = "=30.0.1", default-features = false, features = ["glsl-in", "wgsl-in", "wgsl-out"] }
+wasm-bindgen.workspace = true
+
+[lints]
+workspace = true

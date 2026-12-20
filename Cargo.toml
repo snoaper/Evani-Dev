@@ -45,6 +45,7 @@ members = [
     "tools/evani-geocheck",
     "tools/evani-geocheck-2d",
     "tools/evani-guide",
+    "tools/evani-web-shaders",
     "crates/evani-construct",
     "crates/evani-model",
     "tools/evani-model",
