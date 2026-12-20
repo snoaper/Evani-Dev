@@ -168,3 +168,31 @@ test('parameter plans refresh material values, signed, unsigned, vector and matr
  assert.deepEqual([...a.floats.subarray(20,23)],[.5,.25,.125])
  assert.equal(a.ints[23],-11)
 })
+
+test('GPU compaction accepts one contiguous instance payload and keeps unsupported layouts direct',async()=>{
+ const {instancePayload,instanceRequest}=await import('./instance-pass.mjs')
+ const count=2400,g=new E.BoxGeometry()
+ const batch=new E.InstancedMesh(g,new E.MeshStandardMaterial(),count)
+ batch.gpuInstances=true
+ assert.equal(instancePayload(batch),null)
+ const data=new E.InstancedInterleavedBuffer(new Float32Array(count*18),18)
+ g.setAttribute('signal',new E.InterleavedBufferAttribute(data,4,0))
+ g.setAttribute('marks',new E.InterleavedBufferAttribute(data,4,12))
+ assert.equal(instancePayload(batch),data)
+ const b=new ArrayBuffer(128),slot={f:new Float32Array(b),u:new Uint32Array(b),words:18}
+ const camera=new E.PerspectiveCamera()
+ instanceRequest(batch,camera,slot)
+ assert.equal(slot.u[29],18)
+ const original=slot.f[3]
+ batch.worldMargin=1.5
+ instanceRequest(batch,camera,slot)
+ assert(Math.abs(slot.f[3]-original-1.5)<.00001)
+ g.setAttribute('temperature',new E.InstancedBufferAttribute(new Float32Array(count),1))
+ assert.equal(instancePayload(batch),false)
+ g.deleteAttribute('temperature')
+ data.meshPerAttribute=2
+ assert.equal(instancePayload(batch),false)
+ data.meshPerAttribute=1
+ batch.material.transparent=true
+ assert.equal(instancePayload(batch),false)
+})

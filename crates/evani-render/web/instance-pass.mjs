@@ -2,12 +2,13 @@ import {Frustum} from './spatial.mjs'
 import {Matrix4} from './math.mjs'
 
 // Per-view compute filter for instanced opaque props with arbitrary
-// nonuniform scaling. Pack live matrix and colour streams together.
+// nonuniform scaling. Keep the matrix, colour and an optional packed
+// per-instance payload (e.g. joint damage, heat and weather) coherent.
 // Input order is preserved within and across each 128-instance window.
 export const instanceShader=`
 struct Request {
  planes:array<vec4f,6>,sphere:vec4f,
- count:u32,capacity:u32,triangles:u32,colours:u32
+ count:u32,words:u32,triangles:u32,colours:u32
 }
 struct Draw { count:u32,instances:u32,first:u32,base:i32,start:u32 }
 @group(0) @binding(0) var<uniform> view:Request;
@@ -16,6 +17,8 @@ struct Draw { count:u32,instances:u32,first:u32,base:i32,start:u32 }
 @group(0) @binding(3) var<storage,read_write> output:array<vec4f>;
 @group(0) @binding(4) var<storage,read_write> tint:array<f32>;
 @group(0) @binding(5) var<storage,read_write> draw:Draw;
+@group(0) @binding(6) var<storage,read> source:array<u32>;
+@group(0) @binding(7) var<storage,read_write> payload:array<u32>;
 
 var<workgroup> prefix:array<u32,128>;
 var<workgroup> first:u32;
@@ -66,6 +69,9 @@ fn visible(@builtin(local_invocation_index) lane:u32){
    output[dest*4u]=m[0];output[dest*4u+1u]=m[1];
    output[dest*4u+2u]=m[2];output[dest*4u+3u]=m[3];
    if(view.colours!=0u){for(var k=0u;k<3u;k++){tint[dest*3u+k]=rgb[i*3u+k];}}
+   for(var k=0u;k<view.words;k++){
+    payload[dest*view.words+k]=source[i*view.words+k];
+   }
   }
   workgroupBarrier();
   if(lane==0u){first+=sum;}
@@ -86,22 +92,29 @@ export function instanceRequest(object,camera,slot){
  const frustum=volume.setFromProjectionMatrix(pv.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
  for(let i=0;i<6;i++){
   const p=frustum.planes[i]
-  p.normal.toArray(f,i*4);f[i*4+3]=p.constant
+  p.normal.toArray(f,i*4);f[i*4+3]=p.constant+(object.worldMargin||0)
  }
  center.toArray(f,24);f[27]=radius+(object.cullMargin||0)
- u[28]=object.count;u[29]=slot.capacity;u[30]=g.index.count;u[31]=+!!object.instanceColor
+ u[28]=object.count;u[29]=slot.words;u[30]=g.index.count;u[31]=+!!object.instanceColor
 }
 
-function eligible(o){
+export function instancePayload(o){
  const g=o.geometry
  if(!o.gpuInstances||!o.isInstancedMesh||o.count<24||o.count>8192||!g.index||
     g.drawRange.start!==0||g.drawRange.count<g.index.count||g.index.count*o.count<60000||
-    o.material.transparent||Array.isArray(o.material)||!o.matrixWorld.equals(identity))return false
+    o.material.transparent||Array.isArray(o.material)||!o.matrixWorld.equals(identity)||
+    o.instanceMatrix.meshPerAttribute!==1||o.instanceColor&&(o.instanceColor.itemSize!==3||
+    o.instanceColor.meshPerAttribute!==1||!(o.instanceColor.array instanceof Float32Array)||o.instanceColor.count<o.count))return false
+ let payload=null
  for(const key in g.attributes){
   const a=g.attributes[key]
-  if(a.isInstancedBufferAttribute||a.data?.isInstancedInterleavedBuffer)return false
+  if(!a.isInstancedBufferAttribute&&!a.data?.isInstancedInterleavedBuffer)continue
+  const stream=a.data??a,n=stream.stride
+  if(payload&&payload!==stream||stream.meshPerAttribute!==1||!(stream.array instanceof Float32Array)||
+     stream.count<o.count||!Number.isInteger(n)||n<1||n>32)return false
+  payload=stream
  }
- return !o.instanceColor||o.instanceColor.itemSize===3&&o.instanceColor.array instanceof Float32Array
+ return payload
 }
 export class InstancePass{
  objects=new WeakMap();dispatches=0
@@ -112,7 +125,7 @@ export class InstancePass{
   this.kernel=d.createComputePipeline({layout:'auto',compute:{module,entryPoint:'visible'}})
   this.blank=d.createBuffer({size:16,usage:storage})
  }
- request(o,camera){
+ request(o,camera,payload){
   const d=this.device,r=this.r
   let views=this.objects.get(o)
   if(!views){views=new WeakMap();this.objects.set(o,views)}
@@ -120,24 +133,26 @@ export class InstancePass{
   if(result?.frame===r.streams.sequence)return null
   const capacity=o.instanceMatrix.count
   if(capacity>32768)return null
-  if(!result||capacity>result.capacity){
+  const words=payload?.stride??0
+  if(!result||capacity>result.capacity||words!==result.words){
    if(result)for(const b of result.owned)r.garbage.push(b)
    const owned=[]
    const make=(size,usage)=>{
     const b=d.createBuffer({size,usage:this.r.debugReadback?usage|4:usage});owned.push(b);return b
    }
    const data=new ArrayBuffer(128)
-   result={capacity,f:new Float32Array(data),u:new Uint32Array(data),owned,input:make(128,uniform|upload),
+   result={capacity,words,payload:make(Math.max(4,4*words*capacity),storage|vertex),f:new Float32Array(data),u:new Uint32Array(data),owned,input:make(128,uniform|upload),
     output:make(64*capacity,storage|vertex),tint:make(12*capacity,storage|vertex),args:make(20,storage|indirect)}
    views.set(camera,result)
   }
   result.frame=r.streams.sequence
   const pose=r.streams.get(o.instanceMatrix,vertex)
   const rgb=o.instanceColor?r.streams.get(o.instanceColor,vertex):this.blank
-  if(pose!==result.pose||rgb!==result.rgb){
-   result.pose=pose;result.rgb=rgb
+  const input=payload?r.streams.get(payload,vertex):this.blank
+  if(pose!==result.pose||rgb!==result.rgb||input!==result.source){
+   result.pose=pose;result.rgb=rgb;result.source=input
    result.group=d.createBindGroup({layout:this.kernel.getBindGroupLayout(0),
-    entries:[result.input,pose,rgb,result.output,result.tint,result.args].map((buffer,binding)=>({binding,resource:{buffer}}))})
+    entries:[result.input,pose,rgb,result.output,result.tint,result.args,input,result.payload].map((buffer,binding)=>({binding,resource:{buffer}}))})
   }
   instanceRequest(o,camera,result)
   d.queue.writeBuffer(result.input,0,result.f)
@@ -148,10 +163,11 @@ export class InstancePass{
   let pass=null,items
   for(const entry of list){
    const o=casters?entry:entry.object
-   if(!eligible(o)||items?.has(o))continue
+   const payload=instancePayload(o)
+   if(payload===false||items?.has(o))continue
    if(casters&&o.frustumCulled&&!o.intersectsFrustum(camera.casterVolume))continue
    if(!this.kernel)this.initialize()
-   const result=this.request(o,camera)
+   const result=this.request(o,camera,payload)
    if(!result)continue
    if(!pass){
     pass=this.r.commands().beginComputePass({label:'Cull prop instances'})

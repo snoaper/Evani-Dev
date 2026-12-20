@@ -157,7 +157,7 @@ export class Streams{
   let buf=rec.buffers[slot]
   const partial=buf&&slot===0&&rec.slot===0&&!expanded&&data.updateRanges?.length&&array===data.array
   if(!buf){
-   buf=this.device.createBuffer({size,usage:usage|upload|(usage===index||source.isInstancedBufferAttribute?storage:0)})
+   buf=this.device.createBuffer({size,usage:usage|upload|(usage===index||source.isInstancedBufferAttribute||source.isInstancedInterleavedBuffer?storage:0)})
    rec.buffers[slot]=buf
   }
   if(partial){
@@ -198,7 +198,7 @@ export class Streams{
      p.last=a.version;slot.source.version++
     }
    }
-   const b=compact&&slot.stepMode==='instance'?(slot.attribute.itemSize===16?compact.output:compact.tint):
+   const b=compact&&slot.stepMode==='instance'?(slot.source===layout.matrix?compact.output:slot.source===layout.color?compact.tint:compact.payload):
     slot.constant?.buffer??this.resolve(slot,slot.source,vertex,slot.expanded)
    if(prior[i]!==b){pass?.setVertexBuffer(i,b);prior[i]=b;changed=true}
   }

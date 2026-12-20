@@ -54,6 +54,7 @@ export async function checkPages(device){
 }
 
 import {InstancePass} from './instance-pass.mjs'
+import {InstancedInterleavedBuffer,InterleavedBufferAttribute} from './buffers.mjs'
 import {InstancedMesh} from './nodes.mjs'
 import {Matrix4,Color} from './math.mjs'
 import {Frustum,Sphere} from './spatial.mjs'
@@ -71,8 +72,10 @@ export async function checkInstances(device){
  let encoder
  const r={device,streams:new Streams(device,b=>b.destroy()),commands:()=>encoder,options:{gpuInstances:true},debugReadback:true,garbage:[]}
  const pass=new InstancePass(r),list=[{object:obj}]
- const bytes=capacity*12
- const read=device.createBuffer({size:bytes+20,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
+ const stride=18,signals=new InstancedInterleavedBuffer(new Float32Array(capacity*stride),stride)
+ for(let i=0;i<capacity;i++)for(let j=0;j<stride;j++)signals.array[stride*i+j]=i*32+j+.5
+ const bytes=capacity*12,payload=signals.array.byteLength
+ const read=device.createBuffer({size:bytes+payload+20,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
  let n=0
  for(let j=0;j<6;j++){
   const ids=[]
@@ -81,6 +84,11 @@ export async function checkInstances(device){
   eye.updateMatrixWorld(true)
   clip.setFromProjectionMatrix(pv.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse))
   obj.count=capacity-j*43
+  if(j===2){
+   g.setAttribute('signal',new InterleavedBufferAttribute(signals,4,0))
+   g.setAttribute('custom',new InterleavedBufferAttribute(signals,3,7))
+  }
+  if(j===4){signals.array.fill(-3.125,0,stride*200);signals.needsUpdate=true}
   if(j===3){obj.setMatrixAt(37,pose.makeTranslation(0,0,-12));obj.instanceMatrix.needsUpdate=true}
   for(let i=0;i<obj.count;i++){
    obj.getMatrixAt(i,pose)
@@ -91,14 +99,19 @@ export async function checkInstances(device){
   const batch=pass.select(list,eye).get(obj)
   encoder.copyBufferToBuffer(batch.args,0,read,0,20)
   encoder.copyBufferToBuffer(batch.tint,0,read,20,bytes)
+  if(j>=2)encoder.copyBufferToBuffer(batch.payload,0,read,20+bytes,payload)
   device.queue.submit([encoder.finish()])
   await read.mapAsync(GPUMapMode.READ)
   const data=read.getMappedRange(),args=new Uint32Array(data,0,5),colors=new Float32Array(data,20)
   if(args[0]!==36||args[1]<ids.length||args[1]>obj.count)throw Error('Incorrect visibility count '+args[1]+' '+ids.length)
   let k=0
+  const extra=new Float32Array(data,20+bytes)
   for(let i=0;i<args[1];i++){
    const id=colors[3*i]*4
    if(i&&colors[3*i]<=colors[3*i-3])throw Error('Instance order changed')
+   if(j>=2)for(let l=0;l<stride;l++){
+    if(extra[stride*i+l]!==signals.array[stride*id+l])throw Error('Packed instance data changed at '+[j,id,l])
+   }
    if(id===ids[k])k++
   }
   if(k!==ids.length)throw Error('Visible instance rejected at '+k)
