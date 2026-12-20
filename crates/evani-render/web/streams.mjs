@@ -135,6 +135,7 @@ export class Streams{
   if(!source)return
   const r=this.buffers.get(source)
   if(!r)return
+  r.retired=true
   for(const b of r.buffers)this.retire(b)
   this.buffers.delete(source)
  }
@@ -171,6 +172,17 @@ export class Streams{
   rec.slot=slot;rec.frame=this.sequence;rec.buffer=buf;rec.version=version;rec.src=data.array
   return buf
  }
+ // Layout slots already own their attribute identity. Remember the live
+ // allocation as well so a repeated view does not search weak tables once
+ // per channel. Always re-check the stream version, CPU array, and disposal.
+ resolve(slot,source,usage,expanded=false){
+  const rec=slot.stream
+  const data=source.data??source
+  if(rec&&!rec.retired&&slot.owner===source&&rec.version===data.version&&rec.src===data.array)return rec.buffer
+  const buffer=this.get(source,usage,expanded)
+  slot.owner=source;slot.stream=this.buffers.get(source)
+  return buffer
+ }
  changed(layout,g,prior,compact){return this.bind(null,layout,g,prior,compact)}
  bind(pass,layout,g,prior,compact){
   let changed=false
@@ -187,11 +199,11 @@ export class Streams{
     }
    }
    const b=compact&&slot.stepMode==='instance'?(slot.attribute.itemSize===16?compact.output:compact.tint):
-    slot.constant?.buffer??this.get(slot.source,vertex,slot.expanded)
+    slot.constant?.buffer??this.resolve(slot,slot.source,vertex,slot.expanded)
    if(prior[i]!==b){pass?.setVertexBuffer(i,b);prior[i]=b;changed=true}
   }
   if(g.index){
-   const b=this.get(g.index,index)
+   const b=this.resolve(layout,g.index,index)
    if(prior.index!==b){pass?.setIndexBuffer(b,g.index.array instanceof Uint32Array?'uint32':'uint16');prior.index=b;changed=true}
   }
   return changed

@@ -112,3 +112,59 @@ test('panorama capture uses six distinct outward cube views and restores the pre
  assert.equal(active,null)
  assert.equal(directions.size,6);assert.equal(faces.size,6)
 })
+
+test('resolved stream slots observe in-frame writes, release and new indices',async()=>{
+ const {Streams}=await import('./streams.mjs')
+ let allocations=0
+ const uploads=[],retired=[]
+ const streams=new Streams({
+  createBuffer:()=>({id:++allocations}),
+  queue:{writeBuffer:b=>uploads.push(b.id)}
+ },b=>retired.push(b.id))
+ const v=new E.Float32BufferAttribute([1,2,3],3)
+ const g={index:new E.Uint16BufferAttribute([0,1,2],1)}
+ const layout={slots:[{source:v}]},refs=[]
+ const check=()=>streams.changed(layout,g,refs)
+ assert(check())
+ assert.deepEqual(uploads,[1,2])
+ assert(!check())
+ v.needsUpdate=true
+ assert(check())
+ assert.equal(refs[0].id,3)
+ streams.sequence++
+ assert(!check())
+ v.needsUpdate=true
+ assert(check())
+ assert.equal(refs[0].id,1)
+ streams.release(v)
+ assert.deepEqual(retired,[1,3])
+ assert(check())
+ assert.equal(refs[0].id,4)
+ g.index=g.index.clone()
+ assert(check())
+ assert.equal(refs.index.id,5)
+ assert(!check())
+ assert.deepEqual(uploads,[1,2,3,1,4,5])
+})
+
+test('parameter plans refresh material values, signed, unsigned, vector and matrix slots',async()=>{
+ const {writeDraw}=await import('./view.mjs')
+ const b=new ArrayBuffer(512),a={floats:new Float32Array(b),ints:new Int32Array(b),uints:new Uint32Array(b)}
+ const eye=new E.PerspectiveCamera(),s=new E.Scene(),o=new E.Mesh(),m=new E.MeshStandardMaterial()
+ const v={eye,world:s},pack={fields:[
+  {name:'modelMatrix',offset:0},{name:'diffuse',offset:16},
+  {name:'delta',type:'int',stride:1,offset:19},{name:'counter',type:'uint',stride:1,offset:20},
+  {name:'offset',type:'vec2',stride:2,offset:22}]}
+ const uniforms={delta:{value:-7},counter:{value:4294967294},offset:{value:new E.Vector2(2,3)}}
+ writeDraw(a,4,pack,uniforms,o,m,v,{})
+ assert.equal(a.ints[23],-7)
+ assert.equal(a.uints[24],4294967294)
+ assert.deepEqual([...a.floats.subarray(26,28)],[2,3])
+ o.matrixWorld.setPosition(6,7,8)
+ m.color.setRGB(.5,.25,.125)
+ uniforms.delta.value=-11
+ writeDraw(a,4,pack,uniforms,o,m,v,{})
+ assert.deepEqual([...a.floats.subarray(16,19)],[6,7,8])
+ assert.deepEqual([...a.floats.subarray(20,23)],[.5,.25,.125])
+ assert.equal(a.ints[23],-11)
+})

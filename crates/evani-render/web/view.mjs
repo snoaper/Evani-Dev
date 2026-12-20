@@ -142,56 +142,91 @@ function array(buf,w,v,f){
   for(let j=0;j<f.count;j++)for(let i=0;i<a;i++)buf[w+f.stride*j+i]=v[j*a+i]??0
  }else for(let j=0;j<f.count;j++)store(buf,w+j*f.stride,v[j],a)
 }
+// Resolve parameter names and scalar representations once at link time.
+// This is data only: no generated JavaScript or dynamic code evaluation.
+const op=Object.freeze({
+ modelViewMatrix:1, modelMatrix:2, viewMatrix:3, projectionMatrix:4,
+ normalMatrix:5, cameraPosition:6, isOrthographic:7, evViewport:8,
+ toneMappingExposure:9, evClip:10, evPoint:11, evCenter:12,
+ evRotation:13, evBones:14, evWeights:15, evBind:16,
+ evBindInv:17, evReceives:18, evCoat:19, evSpecular:20,
+ mapTransform:21, diffuse:22, emissive:23, fogDensity:24,
+ fogColor:25
+})
+const layouts=new WeakMap()
+function drawLayout(pack){
+ const fields=pack.fields.map(f=>{
+  const t=f.type??''
+  return {...f,kind:op[f.name]||0,scalar:t==='int'||t==='bool'||t.startsWith('ivec')?1:t.startsWith('u')?2:0}
+ })
+ const simple=fields.length===2&&fields[0].kind===op.modelViewMatrix&&fields[1].kind===op.projectionMatrix
+ const result={fields,simple}
+ layouts.set(pack,result)
+ return result
+}
+function mat4(buf,w,m){
+ const e=m.elements
+ for(let j=0;j<16;j++)buf[w+j]=e[j]
+}
+function rgb(buf,w,c){
+ buf[w]=c.r;buf[w+1]=c.g;buf[w+2]=c.b
+}
 export function writeDraw(arena,address,pack,custom,o,m,v,renderer){
  const frame=arena.floats,cam=v.eye,scene=v.world
- for(let i=0;i<pack.fields.length;i++){
-  const f=pack.fields[i],key=f.name,w=address+f.offset
-  switch(key){
-  case 'modelViewMatrix':o.modelViewMatrix.toArray(frame,w);continue
-  case 'modelMatrix':o.matrixWorld.toArray(frame,w);continue
-  case 'viewMatrix':cam.matrixWorldInverse.toArray(frame,w);continue
-  case 'projectionMatrix':cam.projectionMatrix.toArray(frame,w);continue
-  case 'normalMatrix':store(frame,w,o.normalMatrix,12);continue
-  case 'cameraPosition':eyePos.setFromMatrixPosition(cam.matrixWorld).toArray(frame,w);continue
-  case 'isOrthographic':arena.ints[w]=+!!cam.isOrthographicCamera;continue
-  case 'evViewport':frame[w]=v.width;frame[w+1]=v.height;continue
-  case 'toneMappingExposure':frame[w]=renderer.toneMappingExposure;continue
-  case 'evClip':{
+ const plan=layouts.get(pack)??drawLayout(pack),fields=plan.fields
+ if(plan.simple){
+  mat4(frame,address+fields[0].offset,o.modelViewMatrix)
+  mat4(frame,address+fields[1].offset,cam.projectionMatrix)
+  return
+ }
+ for(let i=0;i<fields.length;i++){
+  const f=fields[i],w=address+f.offset
+  switch(f.kind){
+  case op.modelViewMatrix:mat4(frame,w,o.modelViewMatrix);continue
+  case op.modelMatrix:mat4(frame,w,o.matrixWorld);continue
+  case op.viewMatrix:mat4(frame,w,cam.matrixWorldInverse);continue
+  case op.projectionMatrix:mat4(frame,w,cam.projectionMatrix);continue
+  case op.normalMatrix:store(frame,w,o.normalMatrix,12);continue
+  case op.cameraPosition:eyePos.setFromMatrixPosition(cam.matrixWorld).toArray(frame,w);continue
+  case op.isOrthographic:arena.ints[w]=+!!cam.isOrthographicCamera;continue
+  case op.evViewport:frame[w]=v.width;frame[w+1]=v.height;continue
+  case op.toneMappingExposure:frame[w]=renderer.toneMappingExposure;continue
+  case op.evClip:{
    const clip=v.plane;clip.normal.toArray(frame,w);frame[w+3]=clip.constant;continue
   }
-  case 'evPoint':frame[w]=m.size*renderer.pixelRatio;frame[w+1]=+m.sizeAttenuation;continue
-  case 'evCenter':o.center.toArray(frame,w);continue
-  case 'evRotation':frame[w]=m.rotation;continue
-  case 'evBones':{
+  case op.evPoint:frame[w]=m.size*renderer.pixelRatio;frame[w+1]=+m.sizeAttenuation;continue
+  case op.evCenter:o.center.toArray(frame,w);continue
+  case op.evRotation:frame[w]=m.rotation;continue
+  case op.evBones:{
    const rig=o.skeleton
    if(rig.drawNumber!==v.drawNumber){rig.update();rig.drawNumber=v.drawNumber}
    frame.set(rig.boneMatrices,w);continue
   }
-  case 'evWeights':for(let j=0;j<4;j++)frame[w+j]=o.morphTargetInfluences[j]||0;continue
-  case 'evBind':(o.bindMatrix??identity).toArray(frame,w);continue
-  case 'evBindInv':(o.bindMatrixInverse??identity).toArray(frame,w);continue
-  case 'evReceives':frame[w]=+o.receiveShadow;continue
-  case 'evCoat':frame[w]=m.clearcoat??0;frame[w+1]=m.clearcoatRoughness??0;continue
-  case 'evSpecular':{
+  case op.evWeights:for(let j=0;j<4;j++)frame[w+j]=o.morphTargetInfluences[j]||0;continue
+  case op.evBind:(o.bindMatrix??identity).toArray(frame,w);continue
+  case op.evBindInv:(o.bindMatrixInverse??identity).toArray(frame,w);continue
+  case op.evReceives:frame[w]=+o.receiveShadow;continue
+  case op.evCoat:frame[w]=m.clearcoat??0;frame[w+1]=m.clearcoatRoughness??0;continue
+  case op.evSpecular:{
    const f0=m.ior?((m.ior-1)/(m.ior+1))**2:.04
    if(m.specularColor)spec.copy(m.specularColor).multiplyScalar(f0*m.specularIntensity)
    else spec.setScalar(f0)
-   spec.toArray(frame,w);continue
+   rgb(frame,w,spec);continue
   }
-  case 'mapTransform':{
+  case op.mapTransform:{
    const tex=m.map??m.normalMap??m.roughnessMap
    if(tex?.matrixAutoUpdate)tex.updateMatrix()
    store(frame,w,tex?.matrix??noUV,12);continue
   }
   }
-  if(!m.isShaderMaterial)switch(key){
-   case 'diffuse':(m.color??color.setScalar(1)).toArray(frame,w);continue
-   case 'emissive':color.copy(m.emissive??color.setScalar(0)).multiplyScalar(m.emissiveIntensity??0).toArray(frame,w);continue
-   case 'fogDensity':frame[w]=scene.fog.density;continue
-   case 'fogColor':scene.fog.color.toArray(frame,w);continue
+  if(!m.isShaderMaterial)switch(f.kind){
+   case op.diffuse:rgb(frame,w,m.color??color.setScalar(1));continue
+   case op.emissive:rgb(frame,w,color.copy(m.emissive??color.setScalar(0)).multiplyScalar(m.emissiveIntensity??0));continue
+   case op.fogDensity:frame[w]=scene.fog.density;continue
+   case op.fogColor:rgb(frame,w,scene.fog.color);continue
   }
-  const buf=f.type==='int'||f.type==='bool'||f.type.startsWith('ivec')?arena.ints:f.type.startsWith('u')?arena.uints:frame
-  const val=custom[key]?.value??m[key]
+  const buf=f.scalar===1?arena.ints:f.scalar===2?arena.uints:frame
+  const val=custom[f.name]?.value??m[f.name]
   if(f.count)array(buf,w,val,f)
   else store(buf,w,val,f.stride)
  }
