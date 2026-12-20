@@ -78,4 +78,11 @@ test('Evani material compiler emits both WebGPU stages for each surface',async t
   const out=compilePair(api,specialize(m,mesh,mesh.geometry,settings),settings)
   assert.match(out.vert,/@vertex/);assert.match(out.frag,/@fragment/)
  }
+ const layer=compilePair(api,{
+  mode:'custom',flags:{},vs:'void main(){gl_Position=vec4(position,1.);}',
+  fs:`uniform sampler2D dirt,soil;
+    vec4 layers(sampler2D a,sampler2D b,vec2 c){return texture2D(a,c)+texture2D(b,c);}
+    void main(){gl_FragColor=layers(dirt,soil,vec2(sin(0.),cos(1.)));}`
+ })
+ assert.match(layer.frag,/layers\(evImage_dirt, evSampler_dirt, evImage_soil, evSampler_soil/)
 })

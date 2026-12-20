@@ -139,16 +139,24 @@ function splitSamplers(source,textures){
   return ret+' '+fn+'('+params.join(',')+'){'
  })
  for(const {fn,indexes} of functions){
-  s=s.replace(new RegExp('\\b'+fn+'\\s*\\(([^(){};]*)\\)','g'),(match,body)=>{
-   if(/\bsampler\b/.test(body))return match
-   const args=body.split(',')
-   for(const i of indexes){
-    const id=args[i]?.trim()
-    if(!textures.has(id))return match
-    args[i]='evImage_'+id+',evSampler_'+id
+  // Calls can have nested constructors and function calls after the
+  // sampler arguments. Split only at commas at this call's own depth.
+  const changes=[]
+  for(const match of s.matchAll(new RegExp('\\b'+fn+'\\s*\\(','g'))){
+   let start=match.index+match[0].length,level=1,slot=0
+   for(let j=start;j<s.length&&level;j++){
+    const c=s[j]
+    if(level===1&&(c===','||c===')')){
+     const arg=s.slice(start,j).trim()
+     if(indexes.includes(slot)&&textures.has(arg))changes.push({start,end:j,arg})
+     slot++;start=j+1
+    }
+    if(c==='('||c==='[')level++
+    if(c===')'||c===']')level--
    }
-   return fn+'('+args.join(',')+')'
-  })
+  }
+  changes.sort((a,b)=>b.start-a.start)
+  for(const {start,end,arg} of changes)s=s.slice(0,start)+'evImage_'+arg+',evSampler_'+arg+s.slice(end)
  }
  return s.replace(/\b(texture(?:Grad|Lod|Size|Offset)?|texelFetch)\s*\(\s*(\w+)\s*,/g,(call,op,name)=>{
   const f=textures.get(name)
