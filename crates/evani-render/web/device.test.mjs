@@ -196,3 +196,19 @@ test('GPU compaction accepts one contiguous instance payload and keeps unsupport
  batch.material.transparent=true
  assert.equal(instancePayload(batch),false)
 })
+
+test('instance regions keep stable prefixes and version only real changes',async()=>{
+ const {InstanceRegions}=await import('./regions.mjs')
+ assert.throws(()=>new InstanceRegions([]),RangeError)
+ assert.throws(()=>new InstanceRegions([0,24]),RangeError)
+ const a=new InstanceRegions([128,257,9])
+ a.update()
+ assert.deepEqual([...a.blocks],[0,128,128,128,256,128,384,1,385,9])
+ const v=a.version
+ a.set(1,257);a.update()
+ assert.equal(a.version,v)
+ a.set(0,0);a.set(1,129);a.update()
+ assert.equal(a.version,v+1)
+ assert.deepEqual([...a.blocks.slice(0,2*a.length)],[128,128,256,1,385,9])
+ for(const n of [-1,.5,130,NaN])assert.throws(()=>a.set(0,n),RangeError)
+})

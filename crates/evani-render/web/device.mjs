@@ -333,9 +333,10 @@ export class Surface{
   const range=drawRange(g,o,group)
   if(!range)return
   const pipeline=this.programs.pipeline(prog,m,o,layout,view.destination,o.matrixWorld.determinant()<0,false,solidPrepass(o,m,view.clip||view.depthOnly))
-  const compact=o.gpuInstances&&!group?view.instances?.get(o):null
+  const compact=(o.gpuRegions||o.gpuInstances)&&!group?view.instances?.get(o):null
+  const directRanges=o.gpuRegions&&!compact
   if(view.replay){
-   if(!o.isBatchedMesh&&!o.isLine&&!o.isPoints&&this.replay.draw(view,o,m,g,prog,layout,pipeline,range,compact))return
+   if(!directRanges&&!o.isBatchedMesh&&!o.isLine&&!o.isPoints&&this.replay.draw(view,o,m,g,prog,layout,pipeline,range,compact))return
    view.replay.send(view)
   }
   if(view.bound!==pipeline){pass.setPipeline(pipeline.pipeline);view.bound=pipeline;view.group=null}
@@ -364,6 +365,18 @@ export class Surface{
    return
   }
   const {count,start,instances}=range
+  if(directRanges){
+   // A narrow device limit or a repeated eye can use the original ranges
+   // directly. Draw every enabled prefix, including the last partial one.
+   for(const region of o.gpuRegions.ranges){
+    const n=Math.min(region.count,instances-region.start)
+    if(n<=0)continue
+    if(g.index)pass.drawIndexed(count,n,start,0,region.start)
+    else pass.draw(count,n,start,region.start)
+    stats.calls++;stats.triangles+=n*count/3
+   }
+   return
+  }
   if(o.isPoints){pass.draw(4,count,0,start);stats.points+=count}
   else{
    if(compact)pass.drawIndexedIndirect(compact.args,0)

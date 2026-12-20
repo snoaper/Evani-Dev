@@ -1,3 +1,4 @@
+import {RegionPass} from './regions.mjs'
 import {Frustum} from './spatial.mjs'
 import {Matrix4} from './math.mjs'
 
@@ -118,7 +119,7 @@ export function instancePayload(o){
 }
 export class InstancePass{
  objects=new WeakMap();dispatches=0
- constructor(r){this.r=r;this.device=r.device}
+ constructor(r){this.r=r;this.device=r.device;this.regions=new RegionPass(r)}
  initialize(){
   const d=this.device
   const module=d.createShaderModule({label:'Instance stream compaction',code:instanceShader})
@@ -160,9 +161,10 @@ export class InstancePass{
  }
  select(list,camera,casters=false){
   if(!this.r.options.gpuInstances)return null
-  let pass=null,items
+  let pass=null,items,grouped
   for(const entry of list){
    const o=casters?entry:entry.object
+   if(o.gpuRegions){(grouped??=[]).push(entry);continue}
    const payload=instancePayload(o)
    if(payload===false||items?.has(o))continue
    if(casters&&o.frustumCulled&&!o.intersectsFrustum(camera.casterVolume))continue
@@ -177,7 +179,7 @@ export class InstancePass{
    items.set(o,result);this.dispatches++
   }
   pass?.end()
-  return items
+  return grouped?this.regions.select(grouped,camera,items,casters):items
  }
- dispose(){this.blank?.destroy()}
+ dispose(){this.blank?.destroy();this.regions.dispose()}
 }

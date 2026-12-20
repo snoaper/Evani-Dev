@@ -171,3 +171,67 @@ export async function checkLightTiles(device){
  if(masked!==cols*rows)throw Error('No effective tile-light rejection')
  return checked
 }
+
+import {InstanceRegions,RegionPass} from './regions.mjs'
+import {Box3} from './spatial.mjs'
+
+export async function checkRegions(device){
+ const atlas=new InstanceRegions([127,1,345,65536,77]),n=atlas.capacity
+ const g=new BoxGeometry(1,2,1.5),obj=new InstancedMesh(g,new MeshBasicMaterial(),n)
+ obj.gpuRegions=atlas
+ g.computeBoundingBox()
+ const cam=new PerspectiveCamera(65,1.73,.12,450),pv=new Matrix4(),clip=new Frustum(),box=new Box3()
+ const m=new Matrix4(),color=new Color()
+ for(let i=0;i<n;i++){
+  obj.setMatrixAt(i,m.makeScale(.4+i%5,.5,.5).setPosition(i%137-68,2+i%13,(i*43)%157-96))
+  obj.setColorAt(i,color.setRGB(i*.25,1,1))
+ }
+ let encoder
+ const r={device,streams:new Streams(device,b=>b.destroy()),commands:()=>encoder,options:{gpuInstances:true},debugReadback:true}
+ const pass=new RegionPass(r),list=[{object:obj}]
+ const bytes=12*n
+ const read=device.createBuffer({size:bytes+20+64*n,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
+ let total=0
+ for(let j=0;j<7;j++){
+  cam.position.set(j*7,6,6)
+  cam.rotation.y=(j-2.5)*.417
+  cam.updateMatrixWorld(true)
+  clip.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
+  atlas.set(3,j===1?29017:j===3?1:65536)
+  if(j===2){
+   obj.setMatrixAt(17,m.makeTranslation(0,0,-12))
+   obj.instanceMatrix.addUpdateRange(17*16,16);obj.instanceMatrix.needsUpdate=true
+  }
+  if(j===5||j===6)atlas.ranges.forEach((v,i)=>atlas.set(i,j===5?0:v.size))
+  const expected=[]
+  for(const a of atlas.ranges){
+   for(let i=a.start;i<a.start+a.count;i++){
+    obj.getMatrixAt(i,m)
+    if(clip.intersectsBox(box.copy(g.boundingBox).applyMatrix4(m)))expected.push(i)
+   }
+  }
+  encoder=device.createCommandEncoder()
+  const batch=pass.select(list,cam).get(obj)
+  if(pass.select(list,cam))throw Error('Repeated camera reused a live GPU slice')
+  encoder.copyBufferToBuffer(batch.args,0,read,0,20)
+  encoder.copyBufferToBuffer(batch.tint,0,read,20,bytes)
+  encoder.copyBufferToBuffer(batch.output,0,read,20+bytes,64*n)
+  device.queue.submit([encoder.finish()])
+  await read.mapAsync(GPUMapMode.READ)
+  const data=read.getMappedRange(),args=new Uint32Array(data,0,5),colors=new Float32Array(data,20,n*3),poses=new Float32Array(data,20+bytes)
+  if(args[0]!==36||args[1]<expected.length||args[1]>expected.length+100||!expected.length&&args[1]!==0)throw Error('Region count '+[j,args[1],expected.length])
+  let k=0
+  for(let i=0;i<args[1];i++){
+   const id=colors[3*i]*4
+   if(i&&colors[3*i]<=colors[3*i-3])throw Error('Unstable region order')
+   if(!atlas.ranges.some(row=>id>=row.start&&id<row.start+row.count))throw Error('Hidden region leaked')
+   for(let c=0;c<16;c++)if(poses[i*16+c]!==obj.instanceMatrix.array[id*16+c])throw Error('Region transform mismatch')
+   if(expected[k]===id)k++
+  }
+  if(k!==expected.length)throw Error('Visible part missing at '+[j,k,expected[k]])
+  total+=k
+  read.unmap();r.streams.sequence++
+ }
+ read.destroy();pass.dispose()
+ return total
+}
