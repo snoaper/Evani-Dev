@@ -8,6 +8,7 @@ import {Lights,lightBytes,prepareShadow,writeLights,writeDraw} from './view.mjs'
 import {Programs,UniformArena} from './programs.mjs'
 import {prime} from './library.mjs'
 import {Replay} from './replay.mjs'
+import {PagePass} from './pages.mjs'
 
 // A session owns one hardware adapter and one device for every drawing
 // surface on this JS agent, including thumbnails, effects and the main view.
@@ -113,7 +114,16 @@ function pipeline(r){
    if(r.info.autoReset)r.info.reset()
    v.drawNumber=++r.info.render.frame
   },
-  background(v){v.clip=v.clipping},
+  background(v){
+   v.clip=v.clipping
+   v.pages=null
+   if(r.options.gpuPages)for(const item of v.queue.opaque){
+    const node=item.object
+    if(!node.isBatchedMesh||!node.gpuPages||v.pages?.has(node)||v.target?.width<=8)continue
+    const result=r.pages.prepare(node,v.eye)
+    if(result)(v.pages??=new Map()).set(node,result)
+   }
+  },
   depth(v,world,camera){
    const light=v.lights.state.shadowsArray[0],s=light.shadow
    if(!s.autoUpdate&&!s.needsUpdate&&s.map)return
@@ -182,7 +192,7 @@ function pipeline(r){
   end(v){
    if(v.pass){v.pass.end();v.pass=null}
    r.current=v.prior;v.active=false;v.replay=null
-   v.prior=v.world=v.eye=v.destination=v.target=v.environment=v.atlas=v.group=v.bound=null
+   v.prior=v.world=v.eye=v.destination=v.target=v.environment=v.atlas=v.group=v.bound=v.pages=null
   }
  }
  return scenePipeline(device)
@@ -245,6 +255,7 @@ export class Surface{
   }else this.programs=new Programs(this,this.session.compiler)
   this.arena=new UniformArena(device,this.programs.drawLayout)
   this.replay=new Replay(this)
+  this.pages=new PagePass(this)
   this.encoder=null;this.shadowMap.needsUpdate=true
  }
  interrupt(){this.lost=true;this.abort();this.domElement.dispatchEvent(new Event('evanidevicelost'))}
@@ -298,7 +309,8 @@ export class Surface{
  }
  renderBufferDirect(camera,world,g,m,o,group){
   const view=this.current,pass=view.pass
-  if(!pass||!g.attributes.position||o.isBatchedMesh&&!o._multiDrawCount)return
+  const pages=o.isBatchedMesh&&view.pages?.get(o)
+  if(!pass||!g.attributes.position||o.isBatchedMesh&&!pages&&!o._multiDrawCount)return
   const prog=this.programs.find(o,m,g,view),layout=this.streams.describe(prog,o,g)
   const range=drawRange(g,o,group)
   if(!range)return
@@ -317,6 +329,13 @@ export class Surface{
   if(view.group!==group1){pass.setBindGroup(1,group1);view.group=group1}
   this.streams.bind(pass,layout,g,view.streams)
   const stats=this.info.render
+  if(pages){
+   pass.setIndexBuffer(pages.indices,'uint32')
+   view.streams.index=pages.indices
+   pass.drawIndexedIndirect(pages.args,m.colorWrite?0:20)
+   stats.calls++
+   return
+  }
   if(o.isBatchedMesh){
    for(let i=0;i<o._multiDrawCount;i++){
     const run=o.visiblePages[i]
