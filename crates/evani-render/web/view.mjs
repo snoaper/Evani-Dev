@@ -107,7 +107,8 @@ export function writeLights(out,start,lights,cam,scene,shadowEnabled,viewport=nu
  const k=start+104+maxLamps*16,proj=cam.projectionMatrix.elements
  out[k]=proj[0];out[k+1]=proj[5];out[k+2]=proj[8];out[k+3]=proj[9]
  out[k+4]=viewport?.width||1;out[k+5]=viewport?.height||1
- out[k+6]=Math.ceil(out[k+4]/16);out[k+7]=+!!viewport?.tiled
+ out[k+6]=Math.ceil(out[k+4]/16)
+ out[k+7]=viewport?.tiled?(viewport.depthBins?1+out[k+6]*Math.ceil(out[k+5]/16):1):0
  upper.setScalar(0);lower.setScalar(0);ray.set(0,1,0)
  for(const h of hemis){
   direction(h)

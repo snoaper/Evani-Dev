@@ -179,6 +179,7 @@ function pipeline(r){
    v.environment=null
    const page=r.arena.allocate(lightBytes)
    v.lightPage=page;v.lightOffset=page.at
+   v.depthBins=r.options.depthBins!==false
    v.tiled=!!r.tiles&&v.eye.isPerspectiveCamera&&!r.scissorTest&&v.width>8&&v.lights.points.length+v.lights.spots.length>=3
    writeLights(page.floats,page.at>>2,v.lights,v.eye,v.world,r.shadowMap.enabled,v)
    if(v.tiled)r.tiles.encode(r.commands(),v)

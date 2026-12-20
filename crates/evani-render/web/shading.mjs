@@ -93,6 +93,10 @@ export const localTiles=`
  if(evDimensions.w>.5){
   uvec2 evTile=uvec2(gl_FragCoord.xy)/16u;
   evTileBits=evMask[evTile.x+evTile.y*uint(evDimensions.z)];
+  if(evDimensions.w>1.){
+    uint evSlice=uint(clamp(64.+16.*log2(max(.001,-geometryPosition.z)),0.,255.));
+    evTileBits&=evMask[uint(evDimensions.w)-1u+evSlice];
+  }
  }
  int evPointCount=int(evLightCounts.x);
  int evLocalCount=evPointCount+int(evLightCounts.y);

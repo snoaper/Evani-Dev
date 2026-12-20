@@ -15,8 +15,31 @@ struct Lights {
 @group(0) @binding(0) var<uniform> src:Lights;
 @group(0) @binding(1) var<storage,read_write> tiles:array<vec2u>;
 
+// Factor the 3D light list into an XY mask and 256 logarithmic depth
+// masks. A fragment intersects the two bit sets before fetching any
+// full light records. The end slices are open towards the eye and infinity.
+fn depthMask(i:u32,count:u32)->vec2u{
+ let near=exp2((f32(i)-64.)*.0625);
+ let far=exp2((f32(i)-63.)*.0625);
+ var mask=vec2u(0);
+ for(var j=0u;j<count;j++){
+  let sphere=src.lamps[4u*j];
+  if(sphere.w>0.){
+   let r=sphere.w+.005+abs(sphere.z)*.00001;
+   if(i>0u&& -sphere.z+r<near){continue;}
+   if(i<255u&& -sphere.z-r>far){continue;}
+  }
+  mask[j>>5u]|=1u<<(j&31u);
+ }
+ return mask;
+}
 @compute @workgroup_size(8,8,1)
 fn lights(@builtin(global_invocation_id) id:vec3u){
+ let count=u32(src.counts.x+src.counts.y);
+ if(src.size.w>1.&&all(id.xy<vec2u(16))){
+  let i=id.x+id.y*16u;
+  tiles[u32(src.size.w)-1u+i]=depthMask(i,count);
+ }
  let pixel=id.xy*16u;
  if(any(pixel>=vec2u(src.size.xy))){return;}
  let scale=2./src.size.xy;
@@ -26,7 +49,6 @@ fn lights(@builtin(global_invocation_id) id:vec3u){
  let marginLo=sqrt(low*low+focal*focal);
  let marginHi=sqrt(high*high+focal*focal);
  var bits=vec2u(0);
- let count=u32(src.counts.x+src.counts.y);
  for(var j=0u;j<count;j++){
   let sphere=src.lamps[4u*j];
   let p=sphere.xy*focal;
@@ -49,7 +71,7 @@ export class LightTiles{
  constructor(device,readable=false){
   this.device=device
   const side=Math.ceil(device.limits.maxTextureDimension2D/16)
-  this.buffer=device.createBuffer({label:'Forward light masks',size:side*side*8,usage:128|(readable?4:0)})
+  this.buffer=device.createBuffer({label:'Forward light masks',size:(side*side+256)*8,usage:128|(readable?4:0)})
   const module=device.createShaderModule({label:'Evani tiled lights',code:tileShader})
   this.layout=device.createBindGroupLayout({entries:[
    {binding:0,visibility:4,buffer:{type:'uniform',hasDynamicOffset:true,minBindingSize:lightBytes}},
@@ -70,7 +92,7 @@ export class LightTiles{
   const pass=encoder.beginComputePass({label:'Screen light lists'})
   pass.setPipeline(this.pipeline)
   pass.setBindGroup(0,group,[v.lightOffset])
-  pass.dispatchWorkgroups(Math.ceil(v.width/128),Math.ceil(v.height/128))
+  pass.dispatchWorkgroups(Math.max(2,Math.ceil(v.width/128)),Math.max(2,Math.ceil(v.height/128)))
   pass.end()
  }
  dispose(){this.buffer.destroy()}
