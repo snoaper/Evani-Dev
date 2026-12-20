@@ -212,3 +212,24 @@ test('instance regions keep stable prefixes and version only real changes',async
  assert.deepEqual([...a.blocks.slice(0,2*a.length)],[128,128,256,1,385,9])
  for(const n of [-1,.5,130,NaN])assert.throws(()=>a.set(0,n),RangeError)
 })
+
+test('sparse texture uploads include only changed rows or adjacent array layers',async()=>{
+ const {Maps}=await import('./maps.mjs')
+ const calls=[],r={texture:{},version:0}
+ const target={device:{queue:{writeTexture:({origin},data,layout,size)=>calls.push({origin,length:data.byteLength,first:data[0],size})}}}
+ const u=new Float32Array(24*32).map((_,i)=>i)
+ const layer=new E.DataArrayTexture(u,4,6,32)
+ layer.format=E.RedFormat;layer.type=E.FloatType
+ for(const z of [8,2,4,3])layer.addLayerUpdate(z)
+ Maps.prototype.upload.call(target,layer,r)
+ assert.deepEqual(calls,[
+   {origin:[0,0,2],length:288,first:48,size:[4,6,3]},
+   {origin:[0,0,8],length:96,first:192,size:[4,6,1]}
+ ])
+ assert.equal(layer.layerUpdates.size,0)
+ const map=new E.DataTexture(u,4,48,E.RGBAFormat,E.FloatType)
+ map.addUpdateRange(17,2);map.addUpdateRange(47,4)
+ Maps.prototype.upload.call(target,map,r)
+ assert.deepEqual(calls.at(-1),{origin:[0,1],length:192,first:16,size:[4,3]})
+ assert.equal(map.updateRanges.length,0)
+})

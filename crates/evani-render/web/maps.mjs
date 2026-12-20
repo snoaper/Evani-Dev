@@ -183,11 +183,20 @@ export class Maps{
   const q=this.device.queue,k=channels(t),line=w*k,bytes=line*data.BYTES_PER_ELEMENT
   const layout={bytesPerRow:bytes,rowsPerImage:h}
   if(r.version>=0&&t.layerUpdates?.size){
-   for(const z of t.layerUpdates)q.writeTexture({texture,origin:[0,0,z]},data,{...layout,offset:z*h*bytes},[w,h])
+   // Pass only the bytes read by the transfer. Consecutive array layers
+   // use a single upload and retain the original row and image strides.
+   const indices=[...t.layerUpdates].sort((a,b)=>a-b)
+   const plane=h*line
+   for(let i=0;i<indices.length;){
+    const from=indices[i++]
+    let end=from+1
+    while(i<indices.length&&indices[i]===end){i++;end++}
+    q.writeTexture({texture,origin:[0,0,from]},data.subarray(from*plane,end*plane),layout,[w,h,end-from])
+   }
   }else if(r.version>=0&&t.updateRanges?.length&&!t.flipY&&d===1){
    const ranges=t.updateRanges.sort((a,b)=>a.start-b.start)
    let first=-1,last=-1
-   const send=()=>{if(first<last&&first>=0)q.writeTexture({texture,origin:[0,first]},data,{...layout,offset:first*bytes},[w,last-first])}
+   const send=()=>{if(first<last&&first>=0)q.writeTexture({texture,origin:[0,first]},data.subarray(first*line,last*line),layout,[w,last-first])}
    for(const {start,count} of ranges){
     const from=Math.floor(start/line),to=Math.min(h,Math.ceil((start+count)/line))
     if(from>last){send();first=from}
