@@ -9,6 +9,7 @@ import {Programs,UniformArena} from './programs.mjs'
 import {prime} from './library.mjs'
 import {Replay} from './replay.mjs'
 import {PagePass} from './pages.mjs'
+import {InstancePass} from './instance-pass.mjs'
 
 // A session owns one hardware adapter and one device for every drawing
 // surface on this JS agent, including thumbnails, effects and the main view.
@@ -125,6 +126,7 @@ function pipeline(r){
   },
   background(v){
    v.clip=v.clipping
+   v.instances=v.width>8?r.instances.select(v.queue.opaque,v.eye):null
    v.pages=null
    if(r.options.gpuPages)for(const item of v.queue.opaque){
     const node=item.object
@@ -141,6 +143,7 @@ function pipeline(r){
    const view=r.depthView
    view.target=shadow.map;view.destination=destination;view.world=r.emptyWorld
    view.width=shadow.map.width;view.height=shadow.map.height;view.drawNumber=v.drawNumber
+   const instances=r.options.gpuInstances&&shadow.cameras.map(cam=>r.instances.select(v.queue.casters,cam,true))
    const pass=passFor(r,view,false,true)
    const count=shadow.cameras.length,width=view.width/count
    r.current=view
@@ -148,6 +151,7 @@ function pipeline(r){
     for(let i=0;i<count;i++){
      const cam=shadow.cameras[i]
      view.eye=cam
+     view.instances=instances?.[i]
      pass.setViewport(i*width,0,width,view.height,0,1)
      r.replay.begin(view)
      r.evani.shadow(camera.layers.mask,cam.casterVolume,node=>{
@@ -163,7 +167,7 @@ function pipeline(r){
      r.replay.end(view)
     }
    }finally{
-    view.replay=null;pass.end();view.pass=null;r.current=v
+    view.replay=view.instances=null;pass.end();view.pass=null;r.current=v
    }
    s.needsUpdate=false;r.shadowMap.needsUpdate=false
   },
@@ -201,7 +205,7 @@ function pipeline(r){
   end(v){
    if(v.pass){v.pass.end();v.pass=null}
    r.current=v.prior;v.active=false;v.replay=null
-   v.prior=v.world=v.eye=v.destination=v.target=v.environment=v.atlas=v.group=v.bound=v.pages=null
+   v.prior=v.world=v.eye=v.destination=v.target=v.environment=v.atlas=v.group=v.bound=v.pages=v.instances=null
   }
  }
  return scenePipeline(device)
@@ -265,6 +269,7 @@ export class Surface{
   this.arena=new UniformArena(device,this.programs.drawLayout)
   this.replay=new Replay(this)
   this.pages=new PagePass(this)
+  this.instances=new InstancePass(this)
   this.encoder=null;this.shadowMap.needsUpdate=true
  }
  interrupt(){this.lost=true;this.abort();this.domElement.dispatchEvent(new Event('evanidevicelost'))}
@@ -324,8 +329,9 @@ export class Surface{
   const range=drawRange(g,o,group)
   if(!range)return
   const pipeline=this.programs.pipeline(prog,m,o,layout,view.destination,o.matrixWorld.determinant()<0)
+  const compact=o.gpuInstances&&!group?view.instances?.get(o):null
   if(view.replay){
-   if(!o.isBatchedMesh&&!o.isLine&&!o.isPoints&&this.replay.draw(view,o,m,g,prog,layout,pipeline,range))return
+   if(!o.isBatchedMesh&&!o.isLine&&!o.isPoints&&this.replay.draw(view,o,m,g,prog,layout,pipeline,range,compact))return
    view.replay.send(view)
   }
   if(view.bound!==pipeline){pass.setPipeline(pipeline.pipeline);view.bound=pipeline;view.group=null}
@@ -336,7 +342,7 @@ export class Surface{
   pass.setBindGroup(0,this.arena.bind(page,view.lightPage??page),offsets,0,2)
   const group1=this.programs.textures(prog,m,view)
   if(view.group!==group1){pass.setBindGroup(1,group1);view.group=group1}
-  this.streams.bind(pass,layout,g,view.streams)
+  this.streams.bind(pass,layout,g,view.streams,compact)
   const stats=this.info.render
   if(pages){
    pass.setIndexBuffer(pages.indices,'uint32')
@@ -356,7 +362,8 @@ export class Surface{
   const {count,start,instances}=range
   if(o.isPoints){pass.draw(4,count,0,start);stats.points+=count}
   else{
-   if(g.index)pass.drawIndexed(count,instances,start)
+   if(compact)pass.drawIndexedIndirect(compact.args,0)
+   else if(g.index)pass.drawIndexed(count,instances,start)
    else pass.draw(count,instances,start)
    if(o.isLine)stats.lines+=instances*count/2
    else stats.triangles+=instances*count/3
@@ -421,6 +428,6 @@ export class Surface{
   if(this.disposed)return
   this.flush();this.disposed=true;this.context.unconfigure()
   this.canvasTarget?.depth.texture.destroy();this.canvasTarget?.ms?.destroy()
-  this.arena.dispose();this.renderLists.dispose();this.session.surfaces.delete(this)
+  this.instances.dispose();this.arena.dispose();this.renderLists.dispose();this.session.surfaces.delete(this)
  }
 }

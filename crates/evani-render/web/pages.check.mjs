@@ -52,3 +52,59 @@ export async function checkPages(device){
  }
  return {compared,draws}
 }
+
+import {InstancePass} from './instance-pass.mjs'
+import {InstancedMesh} from './nodes.mjs'
+import {Matrix4,Color} from './math.mjs'
+import {Frustum,Sphere} from './spatial.mjs'
+
+export async function checkInstances(device){
+ const capacity=2049,g=new BoxGeometry(),obj=new InstancedMesh(g,new MeshBasicMaterial(),capacity)
+ obj.gpuInstances=true;g.computeBoundingSphere()
+ const eye=new PerspectiveCamera(65,1.77,.12,240),pv=new Matrix4(),clip=new Frustum()
+ const pose=new Matrix4(),tint=new Color(),bounds=new Sphere()
+ for(let i=0;i<capacity;i++){
+  const x=i%91-45,z=(i*41)%193-145
+  obj.setMatrixAt(i,pose.makeScale(.7,.7,.7).setPosition(x,.5,z))
+  obj.setColorAt(i,tint.setRGB(i*.25,1,1))
+ }
+ let encoder
+ const r={device,streams:new Streams(device,b=>b.destroy()),commands:()=>encoder,options:{gpuInstances:true},debugReadback:true,garbage:[]}
+ const pass=new InstancePass(r),list=[{object:obj}]
+ const bytes=capacity*12
+ const read=device.createBuffer({size:bytes+20,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
+ let n=0
+ for(let j=0;j<6;j++){
+  const ids=[]
+  eye.position.set(j*.11,1.6,4)
+  eye.rotation.y=(j-2.5)*.417
+  eye.updateMatrixWorld(true)
+  clip.setFromProjectionMatrix(pv.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse))
+  obj.count=capacity-j*43
+  if(j===3){obj.setMatrixAt(37,pose.makeTranslation(0,0,-12));obj.instanceMatrix.needsUpdate=true}
+  for(let i=0;i<obj.count;i++){
+   obj.getMatrixAt(i,pose)
+   bounds.copy(g.boundingSphere).applyMatrix4(pose)
+   if(clip.intersectsSphere(bounds))ids.push(i)
+  }
+  encoder=device.createCommandEncoder()
+  const batch=pass.select(list,eye).get(obj)
+  encoder.copyBufferToBuffer(batch.args,0,read,0,20)
+  encoder.copyBufferToBuffer(batch.tint,0,read,20,bytes)
+  device.queue.submit([encoder.finish()])
+  await read.mapAsync(GPUMapMode.READ)
+  const data=read.getMappedRange(),args=new Uint32Array(data,0,5),colors=new Float32Array(data,20)
+  if(args[0]!==36||args[1]<ids.length||args[1]>obj.count)throw Error('Incorrect visibility count '+args[1]+' '+ids.length)
+  let k=0
+  for(let i=0;i<args[1];i++){
+   const id=colors[3*i]*4
+   if(i&&colors[3*i]<=colors[3*i-3])throw Error('Instance order changed')
+   if(id===ids[k])k++
+  }
+  if(k!==ids.length)throw Error('Visible instance rejected at '+k)
+  n+=k
+  read.unmap();r.streams.sequence++
+ }
+ read.destroy();pass.dispose()
+ return n
+}

@@ -156,7 +156,7 @@ export class Streams{
   let buf=rec.buffers[slot]
   const partial=buf&&slot===0&&rec.slot===0&&!expanded&&data.updateRanges?.length&&array===data.array
   if(!buf){
-   buf=this.device.createBuffer({size,usage:usage|upload|(usage===index?storage:0)})
+   buf=this.device.createBuffer({size,usage:usage|upload|(usage===index||source.isInstancedBufferAttribute?storage:0)})
    rec.buffers[slot]=buf
   }
   if(partial){
@@ -171,8 +171,8 @@ export class Streams{
   rec.slot=slot;rec.frame=this.sequence;rec.buffer=buf;rec.version=version;rec.src=data.array
   return buf
  }
- changed(layout,g,prior){return this.bind(null,layout,g,prior)}
- bind(pass,layout,g,prior){
+ changed(layout,g,prior,compact){return this.bind(null,layout,g,prior,compact)}
+ bind(pass,layout,g,prior,compact){
   let changed=false
   const slots=layout.slots
   for(let i=0;i<slots.length;i++){
@@ -186,7 +186,8 @@ export class Streams{
      p.last=a.version;slot.source.version++
     }
    }
-   const b=slot.constant?.buffer??this.get(slot.source,vertex,slot.expanded)
+   const b=compact&&slot.stepMode==='instance'?(slot.attribute.itemSize===16?compact.output:compact.tint):
+    slot.constant?.buffer??this.get(slot.source,vertex,slot.expanded)
    if(prior[i]!==b){pass?.setVertexBuffer(i,b);prior[i]=b;changed=true}
   }
   if(g.index){

@@ -72,16 +72,16 @@ export class Replay{
   }
   this.active.length=0
  }
- draw(v,o,m,g,prog,layout,record,range){
+ draw(v,o,m,g,prog,layout,record,range,compact){
   const r=this.r,p=v.replay
   const item=p.slot(o,record,prog.pack.bytes)
   if(!item)return false
   const textures=r.programs.textures(prog,m,v)
   writeDraw(p,item.address>>2,prog.pack,prog.uniforms,o,m,v,r)
-  const changed=r.streams.changed(layout,g,item.refs)
+  const changed=r.streams.changed(layout,g,item.refs,compact)
   const {start,count,instances}=range
   if(changed||item.layout!==layout||record!==item.record||item.textures!==textures||
-      item.start!==start||item.count!==count||item.instances!==instances||!item.bundle){
+      item.start!==start||item.count!==count||item.compact!==compact||!compact&&item.instances!==instances||!item.bundle){
    const enc=r.device.createRenderBundleEncoder(p.desc)
    enc.setPipeline(record.pipeline)
    enc.setBindGroup(0,p.group,[item.address,0])
@@ -89,10 +89,11 @@ export class Replay{
    for(let i=0;i<layout.slots.length;i++)enc.setVertexBuffer(i,item.refs[i])
    if(g.index){
     enc.setIndexBuffer(item.refs.index,g.index.array instanceof Uint32Array?'uint32':'uint16')
-    enc.drawIndexed(count,instances,start)
+    if(compact)enc.drawIndexedIndirect(compact.args,0)
+    else enc.drawIndexed(count,instances,start)
    }else enc.draw(count,instances,start)
    item.layout=layout;item.record=record;item.textures=textures
-   item.start=start;item.count=count;item.instances=instances
+   item.start=start;item.count=count;item.instances=instances;item.compact=compact
    item.bundle=enc.finish();this.built++
   }else this.hits++
   p.bundles.push(item.bundle)

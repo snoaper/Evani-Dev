@@ -1,0 +1,167 @@
+import {Frustum} from './spatial.mjs'
+import {Matrix4} from './math.mjs'
+
+// Per-view compute filter for instanced opaque props with arbitrary
+// nonuniform scaling. Pack live matrix and colour streams together.
+// Input order is preserved within and across each 128-instance window.
+export const instanceShader=`
+struct Request {
+ planes:array<vec4f,6>,sphere:vec4f,
+ count:u32,capacity:u32,triangles:u32,colours:u32
+}
+struct Draw { count:u32,instances:u32,first:u32,base:i32,start:u32 }
+@group(0) @binding(0) var<uniform> view:Request;
+@group(0) @binding(1) var<storage,read> poses:array<mat4x4f>;
+@group(0) @binding(2) var<storage,read> rgb:array<f32>;
+@group(0) @binding(3) var<storage,read_write> output:array<vec4f>;
+@group(0) @binding(4) var<storage,read_write> tint:array<f32>;
+@group(0) @binding(5) var<storage,read_write> draw:Draw;
+
+var<workgroup> prefix:array<u32,128>;
+var<workgroup> first:u32;
+
+fn inside(m:mat4x4f)->bool{
+ let c=m*vec4f(view.sphere.xyz,1.);
+ for(var j=0u;j<6u;j++){
+  let h=view.planes[j];
+  let d=dot(c,h);
+  // Project the sphere on the transformed plane rather than stretching
+  // all three axes by the largest scale. This also handles shear.
+  let t=vec3f(dot(m[0].xyz,h.xyz),dot(m[1].xyz,h.xyz),dot(m[2].xyz,h.xyz));
+  let slack=.002+dot(abs(c),abs(h))*.000003;
+  if(d < -(view.sphere.w*length(t)+slack)){return false;}
+ }
+ return true;
+}
+@compute @workgroup_size(128)
+fn visible(@builtin(local_invocation_index) lane:u32){
+ if(lane==0u){first=0u;}
+ workgroupBarrier();
+ for(var base=0u;base<view.count;base+=128u){
+  let i=base+lane;
+  var m:mat4x4f;
+  var keep=false;
+  if(i<view.count){m=poses[i];keep=inside(m);}
+  prefix[lane]=select(0u,1u,keep);
+  workgroupBarrier();
+  for(var gap=1u;gap<128u;gap*=2u){
+   let j=(lane+1u)*2u*gap-1u;
+   if(j<128u){prefix[j]+=prefix[j-gap];}
+   workgroupBarrier();
+  }
+  let sum=prefix[127];
+  workgroupBarrier();
+  if(lane==0u){prefix[127]=0u;}
+  workgroupBarrier();
+  for(var gap=64u;gap>0u;gap/=2u){
+   let j=(lane+1u)*2u*gap-1u;
+   if(j<128u){
+    let x=prefix[j-gap];
+    prefix[j-gap]=prefix[j];prefix[j]+=x;
+   }
+   workgroupBarrier();
+  }
+  if(keep){
+   let dest=first+prefix[lane];
+   output[dest*4u]=m[0];output[dest*4u+1u]=m[1];
+   output[dest*4u+2u]=m[2];output[dest*4u+3u]=m[3];
+   if(view.colours!=0u){for(var k=0u;k<3u;k++){tint[dest*3u+k]=rgb[i*3u+k];}}
+  }
+  workgroupBarrier();
+  if(lane==0u){first+=sum;}
+  workgroupBarrier();
+ }
+ if(lane==0u){draw=Draw(view.triangles,first,0u,0i,0u);}
+}
+`
+
+const identity=new Matrix4(),pv=new Matrix4(),volume=new Frustum()
+const storage=128,upload=8,indirect=256,uniform=64,vertex=32
+
+export function instanceRequest(object,camera,slot){
+ const {geometry:g}=object
+ if(!g.boundingSphere)g.computeBoundingSphere()
+ const {center,radius}=g.boundingSphere
+ const {f,u}=slot
+ const frustum=volume.setFromProjectionMatrix(pv.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+ for(let i=0;i<6;i++){
+  const p=frustum.planes[i]
+  p.normal.toArray(f,i*4);f[i*4+3]=p.constant
+ }
+ center.toArray(f,24);f[27]=radius+(object.cullMargin||0)
+ u[28]=object.count;u[29]=slot.capacity;u[30]=g.index.count;u[31]=+!!object.instanceColor
+}
+
+function eligible(o){
+ const g=o.geometry
+ if(!o.gpuInstances||!o.isInstancedMesh||o.count<24||o.count>8192||!g.index||
+    g.drawRange.start!==0||g.drawRange.count<g.index.count||g.index.count*o.count<60000||
+    o.material.transparent||Array.isArray(o.material)||!o.matrixWorld.equals(identity))return false
+ for(const key in g.attributes){
+  const a=g.attributes[key]
+  if(a.isInstancedBufferAttribute||a.data?.isInstancedInterleavedBuffer)return false
+ }
+ return !o.instanceColor||o.instanceColor.itemSize===3&&o.instanceColor.array instanceof Float32Array
+}
+export class InstancePass{
+ objects=new WeakMap();dispatches=0
+ constructor(r){this.r=r;this.device=r.device}
+ initialize(){
+  const d=this.device
+  const module=d.createShaderModule({label:'Instance stream compaction',code:instanceShader})
+  this.kernel=d.createComputePipeline({layout:'auto',compute:{module,entryPoint:'visible'}})
+  this.blank=d.createBuffer({size:16,usage:storage})
+ }
+ request(o,camera){
+  const d=this.device,r=this.r
+  let views=this.objects.get(o)
+  if(!views){views=new WeakMap();this.objects.set(o,views)}
+  let result=views.get(camera)
+  if(result?.frame===r.streams.sequence)return null
+  const capacity=o.instanceMatrix.count
+  if(capacity>32768)return null
+  if(!result||capacity>result.capacity){
+   if(result)for(const b of result.owned)r.garbage.push(b)
+   const owned=[]
+   const make=(size,usage)=>{
+    const b=d.createBuffer({size,usage:this.r.debugReadback?usage|4:usage});owned.push(b);return b
+   }
+   const data=new ArrayBuffer(128)
+   result={capacity,f:new Float32Array(data),u:new Uint32Array(data),owned,input:make(128,uniform|upload),
+    output:make(64*capacity,storage|vertex),tint:make(12*capacity,storage|vertex),args:make(20,storage|indirect)}
+   views.set(camera,result)
+  }
+  result.frame=r.streams.sequence
+  const pose=r.streams.get(o.instanceMatrix,vertex)
+  const rgb=o.instanceColor?r.streams.get(o.instanceColor,vertex):this.blank
+  if(pose!==result.pose||rgb!==result.rgb){
+   result.pose=pose;result.rgb=rgb
+   result.group=d.createBindGroup({layout:this.kernel.getBindGroupLayout(0),
+    entries:[result.input,pose,rgb,result.output,result.tint,result.args].map((buffer,binding)=>({binding,resource:{buffer}}))})
+  }
+  instanceRequest(o,camera,result)
+  d.queue.writeBuffer(result.input,0,result.f)
+  return result
+ }
+ select(list,camera,casters=false){
+  if(!this.r.options.gpuInstances)return null
+  let pass=null,items
+  for(const entry of list){
+   const o=casters?entry:entry.object
+   if(!eligible(o)||items?.has(o))continue
+   if(casters&&o.frustumCulled&&!o.intersectsFrustum(camera.casterVolume))continue
+   if(!this.kernel)this.initialize()
+   const result=this.request(o,camera)
+   if(!result)continue
+   if(!pass){
+    pass=this.r.commands().beginComputePass({label:'Cull prop instances'})
+    pass.setPipeline(this.kernel);items=new Map()
+   }
+   pass.setBindGroup(0,result.group);pass.dispatchWorkgroups(1)
+   items.set(o,result);this.dispatches++
+  }
+  pass?.end()
+  return items
+ }
+ dispose(){this.blank?.destroy()}
+}
