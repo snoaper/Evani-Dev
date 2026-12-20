@@ -10,6 +10,7 @@ import {prime} from './library.mjs'
 import {Replay} from './replay.mjs'
 import {PagePass} from './pages.mjs'
 import {InstancePass} from './instance-pass.mjs'
+import {LightTiles} from './tile-lights.mjs'
 
 // A session owns one hardware adapter and one device for every drawing
 // surface on this JS agent, including thumbnails, effects and the main view.
@@ -50,7 +51,7 @@ export class Session{
   if(this.preparing)return this.preparing
   const generation=this.generation
   const owner=this.surfaces.values().next().value
-  const programs=owner?.programs??new Programs({device:this.device,info:counter()},this.compiler)
+  const programs=owner?.programs??new Programs({device:this.device,info:counter(),options:this.options},this.compiler)
   if(!owner)this.prepared=programs
   this.preparing=prime(programs,library,this.format,{cancelled:()=>generation!==this.generation})
   if(owner)owner.preparing=this.preparing
@@ -176,7 +177,9 @@ function pipeline(r){
    v.environment=null
    const page=r.arena.allocate(lightBytes)
    v.lightPage=page;v.lightOffset=page.at
-   writeLights(page.floats,page.at>>2,v.lights,v.eye,v.world,r.shadowMap.enabled)
+   v.tiled=!!r.tiles&&v.eye.isPerspectiveCamera&&!r.scissorTest&&v.width>8&&v.lights.points.length+v.lights.spots.length>=3
+   writeLights(page.floats,page.at>>2,v.lights,v.eye,v.world,r.shadowMap.enabled,v)
+   if(v.tiled)r.tiles.encode(r.commands(),v)
    r.depthView.lightPage=page;r.depthView.lightOffset=page.at
   },
   transmit(){},
@@ -219,7 +222,7 @@ export class Surface{
  emptyWorld={};depthView={screen:false,clip:false,depthOnly:true,lightPage:null,lightOffset:0}
  defaultDepth=new MeshDepthMaterial();garbage=[];dynamicOffsets=new Uint32Array(2)
  constructor(session,{canvas,alpha=false,antialias=true,depthUniforms=[],unfilteredUniforms=[],...options}={}){
-  this.session=session;this.options=options;this.debugShaders=!!session.options.debugShaders
+  this.session=session;this.options={...options,tiled:!!session.options.tiled};this.debugShaders=!!session.options.debugShaders
   this.inspect=session.options.inspect;this.reportShader=session.options.reportShader??((title,_,issues)=>console.error(title,issues.map(x=>x.message).join(' ')))
   this.domElement=canvas??document.createElement('canvas')
   // Headless Chromium with NVIDIA Vulkan can return valid swap-chain pixels
@@ -266,7 +269,8 @@ export class Surface{
    this.preparing=this.session.preparing
    this.session.prepared=null
   }else this.programs=new Programs(this,this.session.compiler)
-  this.arena=new UniformArena(device,this.programs.drawLayout)
+  this.tiles=this.options.tiled?new LightTiles(device):null
+  this.arena=new UniformArena(device,this.programs.drawLayout,this.tiles)
   this.replay=new Replay(this)
   this.pages=new PagePass(this)
   this.instances=new InstancePass(this)
@@ -428,6 +432,6 @@ export class Surface{
   if(this.disposed)return
   this.flush();this.disposed=true;this.context.unconfigure()
   this.canvasTarget?.depth.texture.destroy();this.canvasTarget?.ms?.destroy()
-  this.instances.dispose();this.arena.dispose();this.renderLists.dispose();this.session.surfaces.delete(this)
+  this.tiles?.dispose();this.instances.dispose();this.arena.dispose();this.renderLists.dispose();this.session.surfaces.delete(this)
  }
 }

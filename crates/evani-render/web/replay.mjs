@@ -20,7 +20,7 @@ class Page{
   this.bundles.length=0;this.frame=frame
   const p=v.destination
   this.desc={colorFormats:p.formats,depthStencilFormat:p.depth?'depth32float':undefined,sampleCount:p.samples}
-  if(!v.depthOnly)writeLights(this.floats,0,v.lights,v.eye,v.world,r.shadowMap.enabled)
+  if(!v.depthOnly)writeLights(this.floats,0,v.lights,v.eye,v.world,r.shadowMap.enabled,v)
   return true
  }
  slot(node,record,size){

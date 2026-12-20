@@ -27,7 +27,7 @@ function flags(o,m,v,r){
 
 export class UniformArena{
  pages=[];slot=0;limit=8*1024*1024
- constructor(device,layout){this.device=device;this.layout=layout;this.begin()}
+ constructor(device,layout,tiles){this.device=device;this.layout=layout;this.tiles=tiles;this.begin()}
  begin(){this.slot=0;for(const p of this.pages)p.used=0}
  allocate(bytes){
   const n=Math.ceil(bytes/256)*256
@@ -47,7 +47,8 @@ export class UniformArena{
   if(!group){
    group=this.device.createBindGroup({layout:this.layout,entries:[
     {binding:0,resource:{buffer:draw.buffer,size:drawBytes}},
-    {binding:1,resource:{buffer:lights.buffer,size:lightBytes}}
+    {binding:1,resource:{buffer:lights.buffer,size:lightBytes}},
+    ...(this.tiles?[{binding:2,resource:{buffer:this.tiles.buffer}}]:[])
    ]})
    draw.groups.set(lights,group)
   }
@@ -83,7 +84,8 @@ export class Programs{
   this.device=r.device
   this.drawLayout=r.device.createBindGroupLayout({label:'Evani parameter blocks',entries:[
    {binding:0,visibility:3,buffer:{type:'uniform',hasDynamicOffset:true}},
-   {binding:1,visibility:2,buffer:{type:'uniform',hasDynamicOffset:true}}
+   {binding:1,visibility:2,buffer:{type:'uniform',hasDynamicOffset:true}},
+   ...(r.options?.tiled?[{binding:2,visibility:2,buffer:{type:'read-only-storage'}}]:[])
   ]})
  }
  module(source,label){
@@ -126,7 +128,7 @@ export class Programs{
   const key=flags(o,m,v,this.r)
   let program=record.cards.get(key)
   if(program)return program
-  const config={fog:!!v.world?.fog,back:m.side===1,instanced:!!o.isInstancedMesh,tinted:!!o.instanceColor,clip:!!v.clip,colorSize:g.attributes.color?.itemSize,
+  const config={fog:!!v.world?.fog,back:m.side===1,instanced:!!o.isInstancedMesh,tinted:!!o.instanceColor,clip:!!v.clip,colorSize:g.attributes.color?.itemSize,tiled:this.r.options?.tiled,
    screen:!!v.screen,depthOnly:!!v.depthOnly,tone:!!this.r.toneMapping,joints:o.skeleton?.bones.length,depthNames:this.r.depthUniforms}
   const source=specialize(m,o,g,config,this.r)
   const codeKey=key+'|'+JSON.stringify(source.flags)+'|'+source.vs+'\n///\n'+source.fs

@@ -108,3 +108,53 @@ export async function checkInstances(device){
  read.destroy();pass.dispose()
  return n
 }
+
+import {LightTiles} from './tile-lights.mjs'
+import {Lights,lightBytes,writeLights} from './view.mjs'
+import {PointLight,Scene} from './nodes.mjs'
+import {Vector3} from './math.mjs'
+
+// A projected point inside a lamp's sphere must never land in a tile
+// that excludes that lamp, even at a partially occupied edge tile.
+export async function checkLightTiles(device){
+ const lights=new Lights(),width=797,height=445,cols=Math.ceil(width/16),rows=Math.ceil(height/16)
+ const camera=new PerspectiveCamera(66,width/height,.2,300)
+ camera.setViewOffset(width,height,12,7,width,height)
+ const points=[],p=new Vector3()
+ for(let i=0;i<64;i++){
+  const lamp=new PointLight(0xfffbde,2,i===63?0:1+i%6)
+  lamp.position.set((i*97)%41-20,((i*311)%21)-10,-(1+i*.7))
+  lamp.updateMatrixWorld(true)
+  points.push(lamp);lights.pushLight(lamp)
+ }
+ const floats=new Float32Array(lightBytes/4)
+ writeLights(floats,0,lights,camera,new Scene(),false,{width,height,tiled:true})
+ const buffer=device.createBuffer({size:lightBytes,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
+ device.queue.writeBuffer(buffer,0,floats)
+ const enc=device.createCommandEncoder()
+ const filter=new LightTiles(device,true)
+ filter.encode(enc,{lightPage:{buffer},lightOffset:0,width,height})
+ const result=device.createBuffer({size:cols*rows*8,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
+ enc.copyBufferToBuffer(filter.buffer,0,result,0,result.size)
+ device.queue.submit([enc.finish()])
+ await result.mapAsync(GPUMapMode.READ)
+ const values=new Uint32Array(result.getMappedRange())
+ let checked=0,masked=0
+ for(let k=0;k<rows*cols;k++){
+  if(!(values[k*2+1]&0x80000000))throw Error('Infinite lamp cut')
+  if(values[k*2]!==0xffffffff)masked++
+ }
+ for(let i=0;i<63;i++)for(let j=0;j<320;j++){
+  const lamp=points[i]
+  p.set(Math.cos(3.2*j),Math.sin(.25*j),Math.cos(6.7*j)).normalize().multiplyScalar(lamp.distance*.99).add(lamp.position)
+  if(p.z>-.2)continue
+  p.project(camera)
+  if(Math.abs(p.x)>=1||Math.abs(p.y)>=1)continue
+  const x=Math.floor((p.x+1)*width/32),y=Math.floor((p.y+1)*height/32)
+  if(!(values[2*(x+y*cols)+(i>>5)]&(1<<(i%32))))throw Error('Illuminated sample culled '+[i,x,y])
+  checked++
+ }
+ result.unmap();result.destroy();filter.dispose();buffer.destroy()
+ if(masked!==cols*rows)throw Error('No effective tile-light rejection')
+ return checked
+}

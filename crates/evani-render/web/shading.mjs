@@ -83,7 +83,34 @@ layout(set=0,binding=1,std140) uniform Lighting{
  vec4 evLower;
  vec4 evDirs[8];
  vec4 evLamps[256];
+ vec4 evProjection;
+ vec4 evDimensions;
 };
+`
+export const tilesBlock=`layout(set=0,binding=2,std430) readonly buffer TileIndex { uvec2 evMask[]; };`
+export const localTiles=`
+ uvec2 evTileBits=uvec2(0xffffffffu);
+ if(evDimensions.w>.5){
+  uvec2 evTile=uvec2(gl_FragCoord.xy)/16u;
+  evTileBits=evMask[evTile.x+evTile.y*uint(evDimensions.z)];
+ }
+ int evPointCount=int(evLightCounts.x);
+ int evLocalCount=evPointCount+int(evLightCounts.y);
+ for(int evWord=0;evWord<2;evWord++){
+  uint evSet=evTileBits[evWord];
+  if(evLocalCount<=evWord*32)break;
+  while(evSet!=0u){
+   int evID=evWord*32+int(findLSB(evSet));
+   evSet&=evSet-1u;
+   if(evID>=evLocalCount)break;
+   LocalLight evLamp=evReadLamp(evID);
+   vec3 evDelta=evLamp.position-geometryPosition;
+   if(evLamp.distance>0.&&dot(evDelta,evDelta)>=evLamp.distance*evLamp.distance)continue;
+   if(evID>=evPointCount)getSpotLightInfo(evLamp,geometryPosition,directLight);
+   else getPointLightInfo(evLamp,geometryPosition,directLight);
+   if(directLight.visible)RE_Direct(directLight,normal,evEye,material,reflectedLight);
+  }
+ }
 `
 const lighting=`
 uniform sampler2DShadow evAtlas;
@@ -198,6 +225,7 @@ const beforeLights=`
    directLight=Incident(directionalLights[i].direction,intensity,true);
    RE_Direct(directLight,normal,evEye,material,reflectedLight);
  }
+ if(evLightCounts.w>.5&&evLightCounts.z>1.)directionalLights[0]=directionalLights[1];
 `
 const ambient=`
  float evNV=clamp(dot(normal,evEye),0.,1.);
@@ -317,6 +345,7 @@ export function specialize(m,o,g,settings,renderer){
  if(m.clearcoat>0)flags.USE_CLEARCOAT=1
  if(mode==='lambert')flags.EV_LAMBERT=1
  flags.NUM_DIR_LIGHTS=lit?4:0
+ if(lit&&settings.tiled)flags.EV_TILED=1
  const display=settings.screen,points=!!o.isPoints
  const chunks={
   common:'',
@@ -341,7 +370,7 @@ export function specialize(m,o,g,settings,renderer){
   normal_fragment_maps:m.normalMap?normalMapping:'',
   emissivemap_fragment:m.emissiveMap?'totalEmissiveRadiance*=texture(emissiveMap,vMapUv).rgb;':'',
   lights_physical_fragment:response,lights_lambert_fragment:response,
-  lights_fragment_begin:beforeLights+ShaderChunk.lights_fragment_begin,
+  lights_fragment_begin:beforeLights+(settings.tiled?localTiles:ShaderChunk.lights_fragment_begin),
   lights_fragment_end:ambient,
   aomap_fragment:m.aoMap?'reflectedLight.indirectDiffuse*=mix(1.,texture(aoMap,vMapUv).r,aoMapIntensity);':'',
   opaque_fragment:'gl_FragColor=vec4(outgoingLight,'+(m.transparent?'diffuseColor.a':'1.')+');',

@@ -4,7 +4,7 @@ import {DepthTexture,RenderTarget} from './surfaces.mjs'
 import {maxLamps} from './shading.mjs'
 
 // A view's lighting is shared by opaque, cutout and transparent passes.
-export const lightBytes=4*(48+24+32+maxLamps*16)
+export const lightBytes=4*(48+24+32+maxLamps*16+8)
 export class Lights{
  state={shadowsArray:[]};direct=[];points=[];spots=[];hemis=[]
  init(){
@@ -89,7 +89,7 @@ function lamp(out,index,l,view){
   out[index+11]=Math.cos(l.angle);out[index+12]=Math.cos(l.angle*(1-l.penumbra))
  }
 }
-export function writeLights(out,start,lights,cam,scene,shadowEnabled){
+export function writeLights(out,start,lights,cam,scene,shadowEnabled,viewport=null){
  const {direct,points,spots,hemis}=lights,view=cam.matrixWorldInverse,s=direct[0]?.shadow
  const shadow=shadowEnabled&&direct[0]?.castShadow&&s?.map
  if(shadow){
@@ -103,7 +103,11 @@ export function writeLights(out,start,lights,cam,scene,shadowEnabled){
  else tmp.copy(cam.matrixWorld)
  tmp.toArray(out,start+32)
  const count=Math.min(maxLamps,points.length),cones=Math.min(maxLamps-count,spots.length),suns=Math.min(4,direct.length)
- out[start+56]=count;out[start+57]=cones;out[start+58]=suns
+ out[start+56]=count;out[start+57]=cones;out[start+58]=suns;out[start+59]=+!!direct[0]?.isSunLight
+ const k=start+104+maxLamps*16,proj=cam.projectionMatrix.elements
+ out[k]=proj[0];out[k+1]=proj[5];out[k+2]=proj[8];out[k+3]=proj[9]
+ out[k+4]=viewport?.width||1;out[k+5]=viewport?.height||1
+ out[k+6]=Math.ceil(out[k+4]/16);out[k+7]=+!!viewport?.tiled
  upper.setScalar(0);lower.setScalar(0);ray.set(0,1,0)
  for(const h of hemis){
   direction(h)

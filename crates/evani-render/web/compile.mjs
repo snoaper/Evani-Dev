@@ -1,7 +1,7 @@
 // Pipeline specialization and reflection. Input is authored material GLSL
 // or a built-in Evani surface. Output is a pair of WGSL modules and an
 // explicit WebGPU resource layout. The compiler runs only on a cache miss.
-import {lightBlock} from './shading.mjs'
+import {lightBlock,tilesBlock} from './shading.mjs'
 const words=source=>new Set(source.match(/[A-Za-z_]\w*/g))
 function conditional(s,defs){
  return s.split('||').some(group=>group.split('&&').every(expr=>{
@@ -319,7 +319,7 @@ export function compilePair(api,spec,settings={}){
  const maps=Array.from(textures.values())
  v=splitSamplers(vertexSamples(v),new Map(textures));f=splitSamplers(f,new Map(textures))
  const vertex=shared+vsHeader+v.replace(/\bvoid\s+main\s*\(\s*(?:void)?\s*\)/,'void evVertex()')+'\nvoid main(){'+init+'evVertex();'+end+'}\n'
- const fragment=shared+(spec.lit?lightBlock:'')+fsHeader+f
+ const fragment=shared+(spec.lit?lightBlock:'')+(spec.flags.EV_TILED?tilesBlock:'')+fsHeader+f
  if(settings.inspect)settings.inspect({vertex,fragment})
  const vert=translate(api,vertex,true,maps),frag=translate(api,fragment,false,maps)
  return {attributes,textures:maps,pack,vert,frag,locations:loc,interstage:next,outputCount:outputs.size}
