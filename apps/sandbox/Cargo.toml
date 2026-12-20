@@ -109,6 +109,9 @@ layers-proof = ["layers-before", "evani-render/material-layers", "dep:evani-mate
 # the film look's lit surface pass. Never in evani.toml, so the default and
 # ship builds are unchanged.
 char-proof = ["models", "lit-proof", "evani-render/char-materials"]
+# App forwarding for [modules] nature = ["gpu-ocean"]. Absent by default.
+nature = ["dep:evani-material-nature"]
+nature-gpu-ocean = ["nature", "evani-material-nature/gpu-ocean"]
 # The nature materials proof (`trunk build --features nature-proof`):
 # evani-material-nature's water, glass, foliage, grass, thin back-light and
 # lamp in a small garden under a low sun (proof_nature.rs). Never in

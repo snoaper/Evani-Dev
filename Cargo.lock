@@ -1124,10 +1124,13 @@ dependencies = [
 name = "evani-material-nature"
 version = "0.1.0"
 dependencies = [
+ "bytemuck",
  "evani-core",
  "evani-render",
  "naga",
  "serde_json",
+ "wasm-bindgen-futures",
+ "wgpu",
 ]
 
 [[package]]

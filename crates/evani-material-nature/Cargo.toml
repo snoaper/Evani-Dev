@@ -29,6 +29,9 @@ capture = ["evani-render/capture"]
 # the `SeaSurfaces` resource exist only with it; without it the crate, its
 # shaders and every water surface are byte for byte as before.
 spectral-sea = ["evani-render/effect-mesh"]
+# A separate, lazy FFT field provider for WorldDraw consumers. No new
+# terrain, water draw or GPU dependency for games without this feature.
+gpu-ocean = ["evani-render/world-draws", "dep:wgpu", "dep:bytemuck", "dep:wasm-bindgen-futures"]
 
 [dependencies]
 evani-core.workspace = true
@@ -36,6 +39,11 @@ evani-render = { workspace = true, features = ["forward"] }
 # glTF material extensions and `evani_kind` tags are read from the .glb's
 # JSON chunk (evani-gltf keeps extras but drops extensions).
 serde_json.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wgpu = { workspace = true, optional = true }
+bytemuck = { workspace = true, optional = true }
+wasm-bindgen-futures = { workspace = true, optional = true }
 
 [dev-dependencies]
 naga = { version = "=30.0.1", default-features = false, features = ["wgsl-in"] }

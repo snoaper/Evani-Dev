@@ -21,7 +21,11 @@ use evani_render::RenderModule;
 pub fn build_app() -> App {
     // Render first: fx adds its passes to the render graph render inserts.
     #[allow(unused_mut)]
-    let mut app = App::new("sandbox").with_module(RenderModule::new()); #[cfg(all(feature = "collide-proof", not(any(feature = "physics-simple", feature = "physics-rigid"))))] { app = app.with_module(evani_physics::PhysicsModule::new()); } #[cfg(all(feature = "combat-proof", not(any(feature = "collide-proof", feature = "physics-simple", feature = "physics-rigid"))))] { app = app.with_module(evani_physics::PhysicsModule::new()); } #[cfg(feature = "combat-proof")] { app = app.with_module(evani_combat::CombatModule::new()); } #[cfg(any(feature = "nature-proof", feature = "recipes-nature-proof"))] { app = app.with_module(evani_material_nature::NatureModule::new()); }
+    let mut app = App::new("sandbox").with_module(RenderModule::new()); #[cfg(all(feature = "collide-proof", not(any(feature = "physics-simple", feature = "physics-rigid"))))] { app = app.with_module(evani_physics::PhysicsModule::new()); } #[cfg(all(feature = "combat-proof", not(any(feature = "collide-proof", feature = "physics-simple", feature = "physics-rigid"))))] { app = app.with_module(evani_physics::PhysicsModule::new()); } #[cfg(feature = "combat-proof")] { app = app.with_module(evani_combat::CombatModule::new()); }
+    #[cfg(any(feature = "nature", feature = "nature-proof", feature = "recipes-nature-proof"))]
+    {
+        app = app.with_module(evani_material_nature::NatureModule::new());
+    }
     #[cfg(feature = "fx")]
     {
         app = app.with_module(evani_fx::FxModule::compiled());

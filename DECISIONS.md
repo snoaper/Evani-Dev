@@ -4,6 +4,10 @@ Every choice that isn't dictated by `docs/SPEC-M1.md`, with its reason. Newest s
 
 ## How each design pillar is enforced in code
 
+### Optional GPU ocean fields
+
+The `gpu-ocean` part uses the public `world-draws` prepare stage so a game can sample its wave textures without copying them to the CPU. The crate reuses the workspace pins for `wgpu` to encode the compute passes, `bytemuck` for the 64-byte parameter block and `wasm-bindgen-futures` for asynchronous device validation. They are optional wasm32 dependencies. A separate [browser binding](docs/GPU_OCEAN.md) shares the WGSL with the engine and adds no JavaScript dependency to a Rust game. The existing spectral sea stays independent.
+
 ### 1. AI is part of the engine
 
 - **One registry, in the core.** `evani_core::params::ParamRegistry`, `curve`, `expr`, `formulas`, `slots`, `tiers` and the budget calculator (`effects::plan_budget`) all live in `evani-core`, which every game ships. Shipped games read baked values from the same registry the live API edits, so there is nothing to translate at bake time. `evani-live` is only a door to that registry and is never in a shipped build.

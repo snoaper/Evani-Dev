@@ -12,6 +12,8 @@ Try the six [procedural worlds](docs/GENERATED_ISLES.md) or start with the [Brig
 
 ## Quick start
 
+For water that drives a custom WebGPU draw, see [GPU ocean fields](docs/GPU_OCEAN.md). The optional `nature = ["gpu-ocean"]` part supplies displacement, slopes, vertical speed and persistent foam without a CPU readback.
+
 You need Rust (stable, 1.90 or newer) with the `wasm32-unknown-unknown` target, [Trunk](https://trunkrs.dev) for browser builds, and a browser with WebGPU (recent Chrome or Edge; Firefox and Safari as their WebGPU support allows).
 
 ```sh
@@ -388,6 +390,7 @@ live = true                       # dev only; --ship always drops it
 # anim = true                     # Stage 3: skinned / animated models; implies models
 # ui = true                       # Stage 3: fonts and menus
 # nature = ["ocean"]              # evani-material-nature and these of its parts; [] = the crate alone
+# nature = ["gpu-ocean"]          # optional FFT wave fields for a custom WebGPU water draw
 # proc = ["sky"]                  # evani-material-proc and these of its parts (sky, relief)
 # grass = true                    # evani-grass: procedural grass and crops (README "Grass and crops")
 

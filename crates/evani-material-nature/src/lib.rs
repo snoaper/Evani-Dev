@@ -37,6 +37,8 @@ pub mod gltf;
 pub mod params;
 pub mod surface;
 pub mod water;
+#[cfg(feature = "gpu-ocean")]
+pub mod gpu_ocean;
 #[cfg(feature = "spectral-sea")]
 pub mod sea;
 
@@ -60,6 +62,10 @@ pub use effect::{Mode, NatureEffect};
 pub use gltf::GltfNature;
 pub use params::NatureParams;
 pub use surface::{Kind, NatureSurfaces, Surface, surfaces_from_json};
+#[cfg(feature = "gpu-ocean")]
+pub use gpu_ocean::GpuOcean;
+#[cfg(all(feature = "gpu-ocean", target_arch = "wasm32"))]
+pub use gpu_ocean::GpuOceanViews;
 #[cfg(feature = "spectral-sea")]
 pub use sea::{Sea, SeaEffect, SeaParams, SeaSurfaces};
 
@@ -87,6 +93,8 @@ pub struct NatureModule {
     sent: Option<String>,
     seen_rev: Option<u64>,
     pass_on: Option<bool>,
+    #[cfg(feature = "gpu-ocean")]
+    gpu_ocean: Option<GpuOcean>,
     /// The spectral sea (part `spectral-sea`): its resource, params and
     /// whether its pass is on.
     #[cfg(feature = "spectral-sea")]
@@ -275,6 +283,10 @@ impl EngineModule for NatureModule {
         }
         self.pass_on = Some(false);
         ctx.resource(self.surfaces.clone());
+        #[cfg(feature = "gpu-ocean")]
+        {
+            self.gpu_ocean = Some(GpuOcean::install(ctx)?);
+        }
         #[cfg(feature = "spectral-sea")]
         self.build_sea(ctx)?;
         Ok(())
@@ -333,6 +345,10 @@ impl EngineModule for NatureModule {
             self.pass_on = Some(draw);
         }
         self.sync_slot(world);
+        #[cfg(feature = "gpu-ocean")]
+        if let Some(ocean) = &self.gpu_ocean {
+            ocean.frame(world, on);
+        }
         #[cfg(feature = "spectral-sea")]
         self.frame_sea(world);
     }

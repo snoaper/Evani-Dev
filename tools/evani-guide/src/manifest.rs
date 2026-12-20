@@ -293,6 +293,23 @@ mod tests {
     }
 
     #[test]
+    fn gpu_ocean_is_opt_in_from_the_new_game_template() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let cargo = std::fs::read_to_string(root.join("apps/sandbox/Cargo.toml")).unwrap();
+        let game = "name = 'demo'\nkit = 'example'\nlook = 'basic'\n[modules]\n";
+        assert!(Modules::parse(game).unwrap().features().is_empty());
+        let selected = Modules::parse(&format!("{game}nature = ['gpu-ocean']\n")).unwrap();
+        assert_eq!(selected.features(), ["nature", "nature-gpu-ocean"]);
+        assert!(crate_problems(&selected.features(), "example", "basic", &cargo).is_empty());
+        let app = cargo.parse::<toml::Table>().unwrap();
+        let features = &app["features"];
+        let has = |feature: &str, part: &str| features[feature].as_array().unwrap().iter().any(|v| v.as_str() == Some(part));
+        assert!(!has("default", "nature-gpu-ocean"));
+        assert!(has("nature", "dep:evani-material-nature"));
+        assert!(has("nature-gpu-ocean", "evani-material-nature/gpu-ocean"));
+    }
+
+    #[test]
     fn crate_checks() {
         let f = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         assert!(crate_problems(&f(&["fx", "bloom", "live"]), "demo", "basic", CARGO).is_empty());
