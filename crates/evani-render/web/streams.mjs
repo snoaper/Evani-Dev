@@ -1,0 +1,190 @@
+// Attribute and index storage. Typed streams keep their original GPU
+// formats when possible. Unsupported three-channel packed formats are
+// expanded once at upload, leaving the collision buffers untouched.
+const vertex=32,index=16,upload=8,storage=128
+const round=n=>Math.ceil(n/4)*4
+function resolve(a,o,g){
+ if(a.name==='instanceMatrix')return o.instanceMatrix
+ if(a.name==='instanceColor')return o.instanceColor
+ if(a.name.startsWith('evMorph'))return g.morphAttributes.position[+a.name.slice(7)]
+ return g.attributes[a.name]
+}
+function describe(attribute,a,points){
+ const data=attribute.data??attribute
+ const n=attribute.itemSize,bytes=data.array.BYTES_PER_ELEMENT
+ const slots=n===16?4:1
+ let base='',expanded=!!points&&n===16
+ if(data.array instanceof Float32Array)base='float32'
+ else if(attribute.normalized&&[1,2].includes(bytes)&&[2,4].includes(n)&&attribute.stride*bytes%4===0){
+  base=(data.array instanceof Int16Array||data.array instanceof Int8Array?'snorm':'unorm')+String(bytes*8)
+ }else if(!attribute.normalized&&a.type.startsWith('u')&&data.array instanceof Uint32Array)base='uint32'
+ else {base='float32';expanded=true}
+ const stride=expanded?n*4:attribute.stride*bytes,offset=expanded?0:attribute.offset*bytes
+ const stepMode=points||data.isInstancedInterleavedBuffer||data.isInstancedBufferAttribute?'instance':'vertex'
+ const format=base+(slots>1?'x4':n>1?'x'+n:'')
+ const attrs=[]
+ for(let i=0;i<slots;i++)attrs.push({shaderLocation:a.location+i,offset:offset+16*i,format})
+ return {source:expanded?attribute:data,stepMode,stride,attrs,attribute,expanded,bytes}
+}
+function uploadBytes(q,buffer,data,offset=0,length=data.byteLength-offset){
+ if(!length)return
+ const lo=offset-offset%4,hi=round(offset+length)
+ if(hi<=data.byteLength){
+  q.writeBuffer(buffer,lo,data.buffer,data.byteOffset+lo,hi-lo)
+ }else{
+  const packed=new Uint8Array(hi-lo)
+  packed.set(new Uint8Array(data.buffer,data.byteOffset+lo,data.byteLength-lo))
+  q.writeBuffer(buffer,lo,packed)
+ }
+}
+function expand(attr){
+ const n=attr.itemSize
+ let array=new Float32Array(attr.count*n)
+ for(let i=0;i<attr.count;i++)for(let j=0;j<n;j++)array[i*n+j]=attr.getComponent(i,j)
+ return array
+}
+
+export function drawRange(g,node,group){
+ const start=Math.max(group?.start??0,g.drawRange.start,0)
+ const end=Math.min(g.index?.count??g.attributes.position?.count??0,g.drawRange.start+g.drawRange.count,group?group.start+group.count:Infinity)
+ const instances=node.isInstancedMesh?node.count:g.isInstancedBufferGeometry?Math.min(g.instanceCount,g._maxInstanceCount??Infinity):1
+ if(!(instances>0&&Number.isFinite(instances)&&end>start))return null
+ return {start,count:end-start,instances}
+}
+
+export class Streams{
+ buffers=new WeakMap();layouts=new WeakMap();constants=new Map();owners=new WeakMap();sequence=0
+ constructor(device,retire){this.device=device;this.retire=retire}
+ constant(name){
+  const k=name==='color'||name==='instanceColor'?'color':name==='normal'?'normal':'zero'
+  if(!this.constants.has(k)){
+   const buffer=this.device.createBuffer({size:64,usage:vertex|upload})
+   this.device.queue.writeBuffer(buffer,0,new Float32Array(k==='color'?[1,1,1,1]:k==='normal'?[0,0,1,0]:[0,0,0,1]))
+   this.constants.set(k,{buffer})
+  }
+  return this.constants.get(k)
+ }
+ describe(program,node,g){
+  let map=this.layouts.get(g)
+  if(!map){map=new Map();this.layouts.set(g,map)}
+  const previous=map.get(program)
+  if(previous){
+   let valid=true
+   for(const a of previous.checks)if(resolve(a.input,node,g)!==a.attr){valid=false;break}
+   if(valid)return previous
+  }
+  const slots=[],checks=[],packed=new Map()
+  for(const a of program.attributes){
+   const attr=resolve(a,node,g)
+   checks.push({input:a,attr})
+   if(!attr){
+    const attrs=[]
+    for(let i=0;i<(a.size===16?4:1);i++)attrs.push({shaderLocation:a.location+i,offset:i*16,format:'float32x4'})
+    slots.push({constant:this.constant(a.name),attrs,stride:0,stepMode:'vertex'})
+    continue
+   }
+   const slot=describe(attr,a,node.isPoints)
+   if(slot.stepMode==='instance'&&g.isInstancedBufferGeometry)g._maxInstanceCount=Math.min(g._maxInstanceCount??Infinity,attr.count)
+   const existing=packed.get(slot.source)
+   if(existing){
+    existing.attrs.push(...slot.attrs)
+   }else{
+    packed.set(slot.source,slot);slots.push(slot)
+   }
+  }
+  if(slots.length>this.device.limits.maxVertexBuffers)this.interleave(slots)
+  const buffers=slots.map(({attrs,stride,stepMode})=>({attributes:attrs,arrayStride:stride,stepMode}))
+  const result={slots,buffers,checks,key:JSON.stringify(buffers)}
+  map.set(program,result)
+  if(!this.owners.has(g)){
+   const dispose=()=>{
+    g.removeEventListener('dispose',dispose)
+    for(const entry of map.values())for(const slot of entry.slots)if(slot.source)this.release(slot.source)
+    this.release(g.index)
+    this.layouts.delete(g);this.owners.delete(g)
+   }
+   this.owners.set(g,dispose);g.addEventListener('dispose',dispose)
+  }
+  return result
+ }
+ interleave(slots){
+  for(const stepMode of ['vertex','instance']){
+   const list=slots.filter(s=>s.stepMode===stepMode&&!s.constant&&!s.attribute.isInterleavedBufferAttribute&&s.attribute.itemSize<=4)
+   if(list.length<2)continue
+   const stride=list.reduce((n,s)=>n+s.attribute.itemSize,0),count=Math.min(...list.map(s=>s.attribute.count))
+   const array=new Float32Array(stride*count),attrs=[]
+   let offset=0
+   for(const s of list){
+    const n=s.attribute.itemSize
+    attrs.push({shaderLocation:s.attrs[0].shaderLocation,offset:4*offset,format:'float32'+(n>1?'x'+n:'')})
+    s.packedOffset=offset;offset+=n
+    slots.splice(slots.indexOf(s),1)
+   }
+   slots.push({source:{version:0,array},packed:list,stepMode,stride:stride*4,attrs})
+   if(slots.length<=this.device.limits.maxVertexBuffers)break
+  }
+  if(slots.length>this.device.limits.maxVertexBuffers)throw Error('Vertex input exceeds device stream limit')
+ }
+ release(source){
+  if(!source)return
+  const r=this.buffers.get(source)
+  if(!r)return
+  for(const b of r.buffers)this.retire(b)
+  this.buffers.delete(source)
+ }
+ get(source,usage,expanded=false){
+  const attr=source,data=source.data??source,version=data.version
+  let rec=this.buffers.get(source)
+  if(rec?.version===version&&rec.src===data.array)return rec.buffer
+  let array=expanded?expand(attr):data.array
+  if(usage===index&&array instanceof Uint8Array)array=new Uint16Array(array)
+  const size=Math.max(4,round(array.byteLength))
+  if(!rec||rec.size!==size){
+   if(rec)this.release(source)
+   rec={size,buffers:[],frame:-1,version:-1,slot:0}
+   this.buffers.set(source,rec)
+  }
+  // Another view of the same frame can overwrite a dynamic stream. Give
+  // each such snapshot its own allocation until submission has completed.
+  const slot=rec.frame===this.sequence?rec.slot+1:0
+  let buf=rec.buffers[slot]
+  const partial=buf&&slot===0&&rec.slot===0&&!expanded&&data.updateRanges?.length&&array===data.array
+  if(!buf){
+   buf=this.device.createBuffer({size,usage:usage|upload|(usage===index?storage:0)})
+   rec.buffers[slot]=buf
+  }
+  if(partial){
+   const ranges=data.updateRanges
+   let start=Infinity,end=0
+   for(const r of ranges){start=Math.min(start,r.start);end=Math.max(end,r.start+r.count)}
+   const bytes=array.BYTES_PER_ELEMENT
+   end=Math.min(end,array.length)
+   if(end>start)uploadBytes(this.device.queue,buf,array,bytes*start,bytes*(end-start))
+  }else uploadBytes(this.device.queue,buf,array)
+  data.clearUpdateRanges?.();data.onUploadCallback?.()
+  rec.slot=slot;rec.frame=this.sequence;rec.buffer=buf;rec.version=version;rec.src=data.array
+  return buf
+ }
+ bind(pass,layout,g,prior){
+  const slots=layout.slots
+  for(let i=0;i<slots.length;i++){
+   const slot=slots[i]
+   if(slot.packed){
+    for(const p of slot.packed){
+     const a=p.attribute
+     if(p.last===a.version)continue
+     const array=slot.source.array,stride=slot.stride/4
+     for(let k=0;k<array.length/stride;k++)for(let c=0;c<a.itemSize;c++)array[stride*k+p.packedOffset+c]=a.getComponent(k,c)
+     p.last=a.version;slot.source.version++
+    }
+   }
+   const b=slot.constant?.buffer??this.get(slot.source,vertex,slot.expanded)
+   if(prior[i]!==b){pass.setVertexBuffer(i,b);prior[i]=b}
+  }
+  if(g.index){
+   const b=this.get(g.index,index)
+   if(prior.index!==b){pass.setIndexBuffer(b,g.index.array instanceof Uint32Array?'uint32':'uint16');prior.index=b}
+   return b
+  }
+ }
+}

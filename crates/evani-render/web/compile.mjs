@@ -184,6 +184,22 @@ function translate(api,source,vertex,textures){
  return result
 }
 
+// Vertex shaders have no implicit texture derivatives. A level-zero
+// lookup preserves the behaviour of authored vertex displacement maps.
+function vertexSamples(s){
+ const calls=[]
+ for(const match of s.matchAll(/\b(?:texture2D|texture)\s*\(/g)){
+  let i=match.index+match[0].length,level=1,separators=0
+  for(;i<s.length&&level;i++){
+   if(s[i]==='(')level++
+   else if(s[i]===')')level--
+   else if(s[i]===','&&level===1)separators++
+  }
+  if(separators===1)calls.push(i-1)
+ }
+ for(const i of calls.reverse())s=s.slice(0,i)+',0.'+s.slice(i)
+ return s.replace(/\b(?:texture2D|texture)\s*\(/g,'textureLod(')
+}
 function translateFields(s,f){
  if(!f.count||!['float','int','uint','vec2','ivec2','uvec2'].includes(f.type))return s
  const result=f.type.endsWith('2')?'.xy':'.x'
@@ -216,7 +232,7 @@ export function compilePair(api,spec,settings={}){
   f=f.replace(/\bgl_PointCoord\b/g,'evPointST')
   end+='vec2 evQuad=vec2(float(gl_VertexIndex&1),float((gl_VertexIndex>>1)&1));evPointST=vec2(evQuad.x,1.-evQuad.y);gl_Position.xy+=(evQuad*2.-1.)*max(1.,evDiameter)*gl_Position.w/evViewport;\n'
  }else if(v.includes('gl_PointSize'))vsHeader+='float gl_PointSize;\n'
- v=v.replace(/\bgl_InstanceID\b/g,'gl_InstanceIndex').replace(/\bgl_VertexID\b/g,point?'gl_InstanceIndex':'gl_VertexIndex')
+ v=v.replace(/\bgl_InstanceID\b/g,'int(gl_InstanceIndex)').replace(/\bgl_VertexID\b/g,point?'int(gl_InstanceIndex)':'int(gl_VertexIndex)')
  if(screen&&f.includes('gl_FragCoord'))f=f.replace(/\bgl_FragCoord\b/g,'(vec4(gl_FragCoord.x,evViewport.y-gl_FragCoord.y,gl_FragCoord.zw))')
  if(!screen)end+='gl_Position.y=-gl_Position.y;\n'
  end+='gl_Position.z=.5*(gl_Position.z+gl_Position.w);'
@@ -230,8 +246,6 @@ export function compilePair(api,spec,settings={}){
  if(settings.instanced)standard.instanceMatrix='mat4'
  if(settings.tinted)standard.instanceColor='vec3'
  for(const [name,type] of Object.entries(standard))if(vWords.has(name)&&!layoutInputs.has(name)){
-  // An authored parameter or local may reuse the standard attribute's name.
-  if(new RegExp('\\b(?:vec[234]|mat[234]|float)\\s+'+name+'\\b').test(v))continue
   layoutInputs.set(name,{name,type})
  }
  const attributes=[]
@@ -287,7 +301,7 @@ export function compilePair(api,spec,settings={}){
  const pack=layout(values)
  if(pack.fields.length)shared+='layout(set=0,binding=0,std140) uniform Draw{\n'+pack.fields.map(line).join('\n')+'\n};\n'
  const maps=Array.from(textures.values())
- v=splitSamplers(v,new Map(textures));f=splitSamplers(f,new Map(textures))
+ v=splitSamplers(vertexSamples(v),new Map(textures));f=splitSamplers(f,new Map(textures))
  const vertex=shared+vsHeader+v.replace(/\bvoid\s+main\s*\(\s*(?:void)?\s*\)/,'void evVertex()')+'\nvoid main(){'+init+'evVertex();'+end+'}\n'
  const fragment=shared+(spec.lit?lightBlock:'')+fsHeader+f
  if(settings.inspect)settings.inspect({vertex,fragment})

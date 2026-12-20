@@ -1,0 +1,368 @@
+import {Color,Matrix4,SRGBColorSpace} from './math.mjs'
+import {Frustum,Plane} from './spatial.mjs'
+import {MeshDepthMaterial,PCFShadowMap,DoubleSide,BackSide,FrontSide} from './surfaces.mjs'
+import {scenePipeline,viewQueues} from './scene.mjs'
+import {Maps} from './maps.mjs'
+import {Streams,drawRange} from './streams.mjs'
+import {Lights,lightBytes,prepareShadow,writeLights,writeDraw} from './view.mjs'
+import {Programs,UniformArena} from './programs.mjs'
+
+// A session owns one hardware adapter and one device for every drawing
+// surface on this JS agent, including thumbnails, effects and the main view.
+export class Session{
+ surfaces=new Set();generation=0
+ constructor(compiler,options={}){this.compiler=compiler;this.options=options}
+ async start(){
+  if(!navigator.gpu)throw Error('This game requires hardware WebGPU in a secure browser context.')
+  const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'})
+  if(!adapter||adapter.info?.isFallbackAdapter)throw Error('No hardware WebGPU adapter available')
+  const limits={}
+  for(const [name,n] of Object.entries({maxVertexBuffers:16,maxVertexAttributes:32,maxInterStageShaderVariables:32,maxTextureDimension2D:16384,
+   maxColorAttachmentBytesPerSample:64,maxSampledTexturesPerShaderStage:24,maxSamplersPerShaderStage:24})){
+   if(adapter.limits[name])limits[name]=Math.min(adapter.limits[name],n)
+  }
+  const features=['float32-filterable','float32-blendable','depth-clip-control','shader-f16']
+  if(this.options.timestamps)features.push('timestamp-query')
+  const device=await adapter.requestDevice({label:'Evani scene',requiredFeatures:features.filter(n=>adapter.features.has(n)),requiredLimits:limits})
+  this.device=device;this.adapter=adapter;this.format=navigator.gpu.getPreferredCanvasFormat()
+  const generation=++this.generation
+  device.addEventListener('uncapturederror',event=>{
+   if(generation!==this.generation)return
+   event.preventDefault()
+   if(this.options.error)this.options.error(event.error)
+   else console.error('Evani WebGPU',event.error.message)
+  })
+  device.lost.then(async info=>{
+   if(generation!==this.generation||!this.surfaces.size)return
+   for(const s of this.surfaces)s.interrupt()
+   try{
+    await this.start()
+    for(const s of this.surfaces)s.restore()
+   }catch(error){console.error('Evani graphics recovery',info.message,error)}
+  })
+  return this
+ }
+ create(options){if(!this.device)throw Error('Await the Evani GPU session before creating a surface');return new Surface(this,options)}
+ close(){
+  this.generation++
+  for(const r of this.surfaces)r.dispose()
+  this.device?.destroy();this.device=null
+ }
+}
+function counter(){
+ const render={calls:0,triangles:0,points:0,lines:0,frame:0}
+ return {render,programs:[],memory:{geometries:0,textures:0},autoReset:true,
+  reset(){render.calls=render.triangles=render.points=render.lines=0}}
+}
+function properties(images){
+ const props=new WeakMap()
+ return {get(m){if(!props.has(m))props.set(m,{});return props.get(m)},has(m){return images.has(m)||props.has(m)},remove(m){props.delete(m)}}
+}
+const atlasTargets={formats:[],signature:'shadow',depth:true,samples:1,depthOnly:true}
+function tint(c,a){return {r:c.r,g:c.g,b:c.b,a}}
+function passFor(r,v,clearColor,clearDepth){
+ const rt=v.destination,w=rt.w,h=rt.h
+ const clear=v.world?.background?.isColor?v.world.background:null
+ const value=tint(clear??r.clearColor,clear?1:r.clearAlpha)
+ const colors=rt.colors.map(c=>({view:c.first??c.view,loadOp:clear||clearColor?'clear':'load',storeOp:'store',clearValue:value}))
+ const desc={label:v.world?.name||v.target?.texture?.name||'Scene pass',colorAttachments:colors}
+ if(rt.resolve)colors[0].resolveTarget=rt.resolve
+ if(rt.depth)desc.depthStencilAttachment={view:rt.depth.view,depthLoadOp:clearDepth?'clear':'load',depthStoreOp:'store',depthClearValue:1}
+ const pass=r.commands().beginRenderPass(desc)
+ const vp=v.target?.viewport
+ if(vp&&(vp.x||vp.y||vp.z!==w||vp.w!==h))pass.setViewport(vp.x,vp.y,vp.z,vp.w,0,1)
+ v.pass=pass;v.streams=[];v.bound=null;v.group=null
+ return pass
+}
+
+function pipeline(r){
+ const device={
+  lost:()=>r.lost||r.disposed,
+  createView:()=>({frustum:new Frustum(),projection:new Matrix4(),plane:new Plane(),rig:new Lights()}),
+  begin(v,world,camera,level){
+   if(world.isScene)world.onBeforeRender(r,world,camera,r.target)
+   v.active=true;v.prior=r.current
+   v.world=world;v.eye=camera;v.target=r.target
+   v.destination=v.target?r.maps.target(v.target):r.screen()
+   v.screen=!v.target;v.depthOnly=false
+   v.width=v.destination.w;v.height=v.destination.h
+   v.sorted=r.sortObjects
+   v.lights=v.rig;v.rig.init()
+   v.clipping=r.clippingPlanes.length!==0
+   if(v.clipping)v.plane.copy(r.clippingPlanes[0]).applyMatrix4(camera.matrixWorldInverse)
+   v.queue=r.renderLists.get(world,level)
+   v.geometry=r.geometry
+   v.shadows=r.shadowMap.enabled&&(r.shadowMap.autoUpdate||r.shadowMap.needsUpdate)
+   v.receivers=false
+   v.clip=v.projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).elements
+   v.frustum.setFromProjectionMatrix(v.projection)
+   r.current=v
+   if(r.info.autoReset)r.info.reset()
+   v.drawNumber=++r.info.render.frame
+  },
+  background(v){v.clip=v.clipping},
+  depth(v,world,camera){
+   const light=v.lights.state.shadowsArray[0],s=light.shadow
+   if(!s.autoUpdate&&!s.needsUpdate&&s.map)return
+   const shadow=prepareShadow(light,camera,r.capabilities.maxTextureSize)
+   const destination=r.maps.target(shadow.map)
+   const view=r.depthView
+   view.target=shadow.map;view.destination=destination;view.world=r.emptyWorld
+   view.width=shadow.map.width;view.height=shadow.map.height;view.drawNumber=v.drawNumber
+   const pass=passFor(r,view,false,true)
+   const count=shadow.cameras.length,width=view.width/count
+   r.current=view
+   try{
+    for(let i=0;i<count;i++){
+     const cam=shadow.cameras[i]
+     view.eye=cam
+     pass.setViewport(i*width,0,width,view.height,0,1)
+     r.evani.shadow(camera.layers.mask,cam.casterVolume,node=>{
+      const g=node.geometry,m=node.material
+      node.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse,node.matrixWorld)
+      if(Array.isArray(m)){
+       for(const part of g.groups){
+        const src=m[part.materialIndex]
+        if(src?.visible)r.caster(node,camera,cam,g,src,part)
+       }
+      }else if(m.visible)r.caster(node,camera,cam,g,m,null)
+     })
+    }
+   }finally{
+    pass.end();view.pass=null;r.current=v
+   }
+   s.needsUpdate=false;r.shadowMap.needsUpdate=false
+  },
+  light(v){
+   v.atlas=r.shadowMap.enabled?v.lights.state.shadowsArray[0]?.shadow?.map?.depthTexture:null
+   v.environment=null
+   const page=r.arena.allocate(lightBytes)
+   v.lightPage=page;v.lightOffset=page.at
+   writeLights(page.floats,page.at>>2,v.lights,v.eye,v.world,r.shadowMap.enabled)
+   r.depthView.lightPage=page;r.depthView.lightOffset=page.at
+  },
+  transmit(){},
+  clear(v){passFor(r,v,r.autoClear,r.autoClear)},
+  bind(v,cam){v.eye=cam},
+  unbind(){},
+  draw(node,world,cam,g,m,group){
+   node.onBeforeRender(r,world,cam,g,m,group)
+   node.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse,node.matrixWorld)
+   node.normalMatrix.getNormalMatrix(node.modelViewMatrix)
+   m.onBeforeRender(r,world,cam,g,node,group)
+   try{
+    if(m.transparent&&m.side===DoubleSide&&!m.forceSinglePass){
+     try{
+      m.side=BackSide;r.renderBufferDirect(cam,world,g,m,node,group)
+      m.side=FrontSide;r.renderBufferDirect(cam,world,g,m,node,group)
+     }finally{m.side=DoubleSide}
+    }else r.renderBufferDirect(cam,world,g,m,node,group)
+   }finally{node.onAfterRender(r,world,cam,g,group)}
+  },
+  resolve(v,world,camera){
+   if(world.isScene)world.onAfterRender(r,world,camera)
+   v.pass.end();v.pass=null
+   if(v.target)for(const color of v.destination.colors)r.maps.downsample(r.commands(),color)
+  },
+  end(v){
+   if(v.pass){v.pass.end();v.pass=null}
+   r.current=v.prior;v.active=false
+   v.prior=v.world=v.eye=v.destination=v.target=v.environment=v.atlas=v.group=v.bound=null
+  }
+ }
+ return scenePipeline(device)
+}
+export class Surface{
+ info=counter();sortObjects=true;autoClear=true;pixelRatio=1;userData={};toneMapping=0;toneMappingExposure=1;outputColorSpace=SRGBColorSpace
+ clippingPlanes=[];shadowMap={enabled:false,type:PCFShadowMap,autoUpdate:true,needsUpdate:false}
+ clearColor=new Color(0);clearAlpha=0;target=null;current=null;disposed=false;lost=false
+ geometry={update:node=>node.geometry}
+ renderLists=viewQueues()
+ emptyWorld={};depthView={screen:false,clip:false,depthOnly:true,lightPage:null,lightOffset:0}
+ defaultDepth=new MeshDepthMaterial();garbage=[];dynamicOffsets=new Uint32Array(2)
+ constructor(session,{canvas,alpha=false,antialias=true,depthUniforms=[],unfilteredUniforms=[],...options}={}){
+  this.session=session;this.options=options;this.debugShaders=!!session.options.debugShaders
+  this.inspect=session.options.inspect;this.reportShader=session.options.reportShader??((title,_,issues)=>console.error(title,issues.map(x=>x.message).join(' ')))
+  this.domElement=canvas??document.createElement('canvas')
+  // Headless Chromium with NVIDIA Vulkan can return valid swap-chain pixels
+  // while omitting that layer from the compositor. On this host transfer
+  // ownership of the final GPU image to its presentation element. Every
+  // draw and effect still shares one WebGPU device and one command stream.
+  const transfer=session.options.transfer??(
+   /HeadlessChrome/.test(navigator.userAgent)&&/Linux/.test(navigator.userAgent))
+  this.surface=this.domElement
+  if(transfer&&typeof OffscreenCanvas!=='undefined'){
+   this.presenter=this.domElement.getContext('bitmaprenderer',{alpha})
+   if(this.presenter)this.surface=new OffscreenCanvas(this.domElement.width,this.domElement.height)
+  }
+  this.context=this.surface.getContext('webgpu')
+  if(!this.context)throw Error('Missing WebGPU presentation context')
+  this.width=this.domElement.width;this.height=this.domElement.height
+  this.alpha=alpha;this.antialias=antialias;this.clearAlpha=alpha?0:1
+  this.depthUniforms=new Set(depthUniforms);this.unfilteredUniforms=new Set(unfilteredUniforms)
+  this.resetDevice()
+  session.surfaces.add(this)
+  if(canvas?.dataset){canvas.dataset.renderer='Evani.dev';canvas.dataset.api='WebGPU'}
+  this.evani=pipeline(this)
+  this.render=(world,eye)=>{
+   if(!this.lost&&!this.disposed){
+    try{this.evani.render(world,eye)}
+    catch(e){this.abort();throw e}
+   }
+  }
+ }
+ resetDevice(){
+  const {device,format}=this.session
+  this.device=device;this.format=format;this.canvasTarget=null
+  this.context.configure({device,format,alphaMode:this.alpha?'premultiplied':'opaque',usage:16|1|4})
+  this.capabilities={maxTextureSize:device.limits.maxTextureDimension2D,isWebGPU:true}
+  this.info.programs.length=0
+  const retire=resource=>this.garbage.push(resource)
+  this.maps=new Maps(device,retire);this.streams=new Streams(device,retire)
+  this.properties=properties(this.maps.images)
+  this.programs=new Programs(this,this.session.compiler)
+  this.arena=new UniformArena(device,this.programs.drawLayout)
+  this.encoder=null;this.shadowMap.needsUpdate=true
+ }
+ interrupt(){this.lost=true;this.abort();this.domElement.dispatchEvent(new Event('evanidevicelost'))}
+ restore(){this.resetDevice();this.lost=false;this.domElement.dispatchEvent(new Event('evanidevicerestored'))}
+ commands(){
+  if(!this.encoder){
+   this.encoder=this.device.createCommandEncoder({label:'Evani scene frame'})
+   queueMicrotask(()=>this.flush())
+  }
+  return this.encoder
+ }
+ abort(){this.encoder=null;this.dirty=false;this.arena.begin();this.streams.sequence++}
+ flush(){
+  if(this.encoder){
+   const enc=this.encoder;this.encoder=null
+   this.arena.flush();this.device.queue.submit([enc.finish()])
+   if(this.presenter&&this.dirty)this.presenter.transferFromImageBitmap(this.surface.transferToImageBitmap())
+   this.dirty=false
+   this.streams.sequence++
+  }
+  if(this.garbage.length){for(const r of this.garbage)r.destroy();this.garbage.length=0}
+ }
+ screenTexture(){this.dirty=true;return this.context.getCurrentTexture()}
+ screen(){
+  if(this.redirect)return this.redirect
+  const {width:w,height:h}=this.domElement,samples=this.antialias?4:1
+  let rt=this.canvasTarget
+  if(!rt||rt.w!==w||rt.h!==h){
+   if(rt){rt.depth.texture.destroy();rt.ms?.destroy()}
+   const tex=format=>this.device.createTexture({size:[w,h],sampleCount:samples,format,usage:16})
+   const depth=tex('depth32float')
+   const ms=samples>1?tex(this.format):null
+   rt={w,h,screen:true,colors:[{view:ms?.createView()}],formats:[this.format],samples,ms,
+    signature:this.format+'/screen/'+samples,depth:{texture:depth,view:depth.createView()}}
+   this.canvasTarget=rt
+  }
+  const view=this.screenTexture().createView()
+  if(samples>1)rt.resolve=view
+  else rt.colors[0].view=view
+  return rt
+ }
+ caster(node,eye,cam,g,src,part){
+  const m=node.customDepthMaterial??this.defaultDepth
+  m.side=src.shadowSide??(src.side===DoubleSide?DoubleSide:src.side===FrontSide?BackSide:FrontSide)
+  if(m===this.defaultDepth){
+   m.map=src.alphaTest>0?src.map:null;m.alphaMap=src.alphaMap;m.alphaTest=src.alphaTest;m.opacity=src.opacity
+  }
+  node.onBeforeShadow(this,node,eye,cam,g,m,part)
+  try{this.renderBufferDirect(cam,null,g,m,node,part)}
+  finally{node.onAfterShadow(this,node,eye,cam,g,m,part)}
+ }
+ renderBufferDirect(camera,world,g,m,o,group){
+  const view=this.current,pass=view.pass
+  if(!pass||!g.attributes.position||o.isBatchedMesh&&!o._multiDrawCount)return
+  const prog=this.programs.find(o,m,g,view),layout=this.streams.describe(prog,o,g)
+  const range=drawRange(g,o,group)
+  if(!range)return
+  const pipeline=this.programs.pipeline(prog,m,o,layout,view.destination,o.matrixWorld.determinant()<0)
+  if(view.bound!==pipeline){pass.setPipeline(pipeline.pipeline);view.bound=pipeline;view.group=null}
+  const page=this.arena.allocate(prog.pack.bytes)
+  writeDraw(page,page.at>>2,prog.pack,prog.uniforms,o,m,view,this)
+  const offsets=this.dynamicOffsets
+  offsets[0]=page.at;offsets[1]=view.lightOffset||0
+  pass.setBindGroup(0,this.arena.bind(page,view.lightPage??page),offsets,0,2)
+  const group1=this.programs.textures(prog,m,view)
+  if(view.group!==group1){pass.setBindGroup(1,group1);view.group=group1}
+  this.streams.bind(pass,layout,g,view.streams)
+  const stats=this.info.render
+  if(o.isBatchedMesh){
+   for(let i=0;i<o._multiDrawCount;i++){
+    const run=o.visiblePages[i]
+    pass.drawIndexed(run.count,1,run.start)
+    stats.calls++;stats.triangles+=run.count/3
+   }
+   return
+  }
+  const {count,start,instances}=range
+  if(o.isPoints){pass.draw(4,count,0,start);stats.points+=count}
+  else{
+   if(g.index)pass.drawIndexed(count,instances,start)
+   else pass.draw(count,instances,start)
+   if(o.isLine)stats.lines+=instances*count/2
+   else stats.triangles+=instances*count/3
+  }
+  stats.calls++
+ }
+ compile(root,cam,scene=root){
+  const set=new Set(),destination=this.target?this.maps.target(this.target):this.screen()
+  root.traverse(o=>{
+   if(!o.geometry?.attributes.position)return
+   for(const m of Array.isArray(o.material)?o.material:[o.material]){
+    if(!m)continue
+    const depthOnly=!!m.isMeshDepthMaterial
+    const v={eye:cam,world:depthOnly?this.emptyWorld:scene,clip:!depthOnly&&!!this.clippingPlanes.length,screen:!depthOnly&&!this.target,depthOnly}
+    const prog=this.programs.find(o,m,o.geometry,v)
+    const inputs=this.streams.describe(prog,o,o.geometry)
+    if(!depthOnly&&prog.outputCount>destination.formats.length)continue
+    const p=this.programs.pipeline(prog,m,o,inputs,depthOnly?atlasTargets:destination,o.matrixWorld.determinant()<0,true)
+    set.add(p)
+   }
+  })
+  return set
+ }
+ async compileAsync(...args){
+  const programs=[...this.compile(...args)]
+  await Promise.all(programs.map(p=>p.pending))
+  for(const p of programs)if(p.failure)throw p.failure
+ }
+ getContext(){return this}
+ isContextLost(){return this.lost||this.disposed}
+ getRenderTarget(){return this.target}
+ setRenderTarget(t){this.target=t}
+ getActiveCubeFace(){return 0}
+ getActiveMipmapLevel(){return 0}
+ getCurrentViewport(target){return target.set(0,0,this.current?.width??this.domElement.width,this.current?.height??this.domElement.height)}
+ setClearColor(c,alpha=1){this.clearColor.set(c);this.clearAlpha=alpha}
+ getClearColor(out){return out.copy(this.clearColor)}
+ getClearAlpha(){return this.clearAlpha}
+ clear(color=true,depth=true){
+  if(this.lost)return
+  const destination=this.target?this.maps.target(this.target):this.screen()
+  passFor(this,{target:this.target,destination},color,depth).end()
+ }
+ clearDepth(){this.clear(false,true)}
+ setPixelRatio(d){this.pixelRatio=d;this.setSize(this.width,this.height,false)}
+ setSize(w,h,style=true){
+  this.width=w;this.height=h
+  const canvas=this.domElement
+  const x=Math.max(1,Math.floor(w*this.pixelRatio)),y=Math.max(1,Math.floor(h*this.pixelRatio))
+  if(canvas.width!==x||canvas.height!==y){
+   this.flush();canvas.width=x;canvas.height=y
+   if(this.presenter){this.surface.width=x;this.surface.height=y}
+  }
+  if(style&&canvas.style){canvas.style.width=w+'px';canvas.style.height=h+'px'}
+ }
+ initTexture(t){if(!this.lost&&t)this.maps.record(t)}
+ copyTextureToTexture(source,target,_,xy){if(!this.lost)this.maps.copy(source,target,xy)}
+ dispose(){
+  if(this.disposed)return
+  this.flush();this.disposed=true;this.context.unconfigure()
+  this.canvasTarget?.depth.texture.destroy();this.canvasTarget?.ms?.destroy()
+  this.arena.dispose();this.renderLists.dispose();this.session.surfaces.delete(this)
+ }
+}

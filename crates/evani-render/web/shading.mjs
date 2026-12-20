@@ -19,6 +19,7 @@ const start=`
 void main() {
  #include <clipping_planes_fragment>
  vec4 diffuseColor=vec4(diffuse,opacity);
+ vec3 totalEmissiveRadiance=emissive;
  #include <map_fragment>
  #include <color_fragment>
  #include <alphatest_fragment>
@@ -31,7 +32,6 @@ const finish=`
 }
 `
 const lit=`
- vec3 totalEmissiveRadiance=emissive;
  #include <roughnessmap_fragment>
  #include <metalnessmap_fragment>
  #include <normal_fragment_begin>
@@ -329,7 +329,7 @@ export function specialize(m,o,g,settings,renderer){
   metalnessmap_fragment:'float metalnessFactor=metalness'+(m.metalnessMap?'*texture(metalnessMap,vMapUv).b':'')+';',
   normal_fragment_begin:
    'float faceDirection=gl_FrontFacing?1.:-1.;vec3 normal='+
-   (m.flatShading?'normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)))':'normalize(vNormal)'+(m.side===2?'*faceDirection':''))+';',
+   (m.flatShading?'normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)))':'normalize(vNormal)'+(m.side===2?'*faceDirection':''))+'; vec3 nonPerturbedNormal=normal;',
   normal_fragment_maps:m.normalMap?normalMapping:'',
   emissivemap_fragment:m.emissiveMap?'totalEmissiveRadiance*=texture(emissiveMap,vMapUv).rgb;':'',
   lights_physical_fragment:response,lights_lambert_fragment:response,
@@ -345,6 +345,9 @@ export function specialize(m,o,g,settings,renderer){
  const vary=custom?'':'varying vec3 vNormal,vViewPosition;varying vec2 vMapUv,vUv;varying vec4 vColor;varying float vFogDepth;\n'
  const vs=vary+expand(s.vertexShader,chunks)
  let fs=vary+(lit?lighting:'')+expand(s.fragmentShader,chunks)
+ for(const name of ['inverseTransformDirection','transformDirectionByInverseViewMatrix']){
+  if(fs.includes(name+'('))fs='vec3 '+name+'(vec3 d,mat4 v){return normalize(d*mat3(v));}\n'+fs
+ }
  if(display&&/\bev(Tone|Encode)\(/.test(fs))fs=toneCurve+fs
  return {vs,fs,flags,lit,points,uniforms:s.uniforms,mode}
 }

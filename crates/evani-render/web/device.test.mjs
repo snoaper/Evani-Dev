@@ -1,0 +1,81 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
+import * as E from './index.mjs'
+import {gpuFormat} from './maps.mjs'
+import {drawRange} from './streams.mjs'
+import {compilePair} from './compile.mjs'
+import {specialize} from './shading.mjs'
+import {prepareShadow,writeLights,Lights,lightBytes} from './view.mjs'
+
+test('shadow tiles keep independent bounds and stable texel centres',()=>{
+ const light=new E.SunLight(),camera=new E.PerspectiveCamera(42,1.6,.12,650)
+ light.position.set(-1,4,0);light.castShadow=true;light.updateMatrixWorld()
+ light.shadow.mapSize.set(2048,2048)
+ light.shadow.camera.far=108;light.shadow.camera.near=.23
+ camera.position.set(1230,4,-751);camera.updateMatrixWorld()
+ const s=prepareShadow(light,camera,4096)
+ assert.equal(s.map.width,4096);assert.equal(s.map.height,2048)
+ const at=new E.Vector3(1230,4,-773)
+ const a=at.clone().applyMatrix4(s.getMatrix(0)),b=at.clone().applyMatrix4(s.getMatrix(1))
+ assert(a.x>0&&a.x<.5&&b.x>.5&&b.x<1)
+ assert(s.getCamera(0).casterVolume.containsPoint(at))
+ const l=new Lights();l.pushLight(light)
+ l.pushLight(new E.PointLight(0xff0000,4,10));l.pushLight(new E.PointLight(0xffffff,0,10))
+ const data=new Float32Array(lightBytes/4)
+ writeLights(data,0,l,camera,new E.Scene(),true)
+ assert.deepEqual([...data.slice(56,59)],[1,0,1])
+ assert(data.every(Number.isFinite))
+})
+test('resident targets keep depth, float and integer formats distinct',()=>{
+ const depth=new E.DepthTexture(2,2),t=new E.RenderTarget(2,2,{count:2,type:E.HalfFloatType,depthTexture:depth})
+ t.textures[1].format=E.RGFormat
+ assert.deepEqual(t.textures.map(gpuFormat),['rgba16float','rg16float'])
+ assert.equal(gpuFormat(depth),'depth32float')
+ assert.equal(gpuFormat(new E.DataTexture(new Uint32Array(2),1,1,E.RGIntegerFormat,E.UnsignedIntType)),'rg32uint')
+ t.setSize(300,101)
+ assert.equal(depth.image.width,300);assert.equal(t.texture.image.height,101)
+})
+test('page visibility respects the eye, explicit edits and original index units',()=>{
+ const o=new E.BatchedMesh(2,48,72,new E.MeshStandardMaterial())
+ const a=new E.BoxGeometry().translate(-1,0,-12),b=new E.BoxGeometry().translate(1,0,12)
+ for(const g of [a,b])o.addInstance(o.addGeometry(g))
+ const cam=new E.PerspectiveCamera()
+ cam.updateMatrixWorld();o.onBeforeRender(null,null,cam)
+ assert.equal(o._multiDrawCount,1);assert.equal(o._multiDrawStarts[0],0)
+ cam.rotation.y=Math.PI;cam.updateMatrixWorld();o.onBeforeRender(null,null,cam)
+ assert.equal(o._multiDrawCount,1);assert.equal(o._multiDrawStarts[0],72)
+ o.setVisibleAt(1,false);o.onBeforeRender(null,null,cam)
+ assert.equal(o._multiDrawCount,0)
+ o.geometry.setDrawRange(3,27)
+ assert.deepEqual(drawRange(o.geometry,o,{start:6,count:30}),{start:6,count:24,instances:1})
+})
+test('compiler link step preserves input locations, array stride and target count',()=>{
+ const inputs=[]
+ const api={material:(code,vs)=>{inputs.push(code);return vs?'@vertex':'@fragment'}}
+ const scene=new E.InstancedMesh(new E.BoxGeometry(),new E.MeshStandardMaterial(),4)
+ const spec=specialize(scene.material,scene,scene.geometry,{screen:false})
+ const result=compilePair(api,spec,{instanced:true})
+ assert.equal(inputs.length,2)
+ assert.equal(result.attributes.find(x=>x.name==='instanceMatrix').size,16)
+ assert(result.textures.some(t=>t.shadow))
+ assert.match(inputs[0],/gl_Position\.y=-gl_Position\.y/)
+ assert.match(inputs[0],/gl_Position\.z=\.5/)
+ assert.equal(result.pack.bytes%16,0)
+ const source={mode:'custom',flags:{},vs:'void main(){gl_Position=vec4(position,1.);}',fs:'uniform float m[7];layout(location=0) out vec4 first;layout(location=1) out vec4 second;void main(){first=vec4(m[1]);second=vec4(m[6]);}'}
+ const copy=compilePair(api,source)
+ assert.equal(copy.pack.bytes,112)
+ assert.match(inputs[3],/location=1/)
+})
+test('Evani material compiler emits both WebGPU stages for each surface',async t=>{
+ let api
+ try{api=await import('../../../target/browser-material/evani_web_shaders.js')}
+ catch(e){if(e.code!=='ERR_MODULE_NOT_FOUND')throw e;t.skip('build the browser material tool to test WASM translation');return}
+ api.initSync({module:await readFile(new URL('../../../target/browser-material/evani_web_shaders_bg.wasm',import.meta.url))})
+ const mesh=new E.InstancedMesh(new E.BoxGeometry(),new E.MeshStandardMaterial(),2)
+ for(const m of [mesh.material,new E.MeshLambertMaterial(),new E.MeshBasicMaterial(),new E.MeshDepthMaterial(),new E.MeshPhysicalMaterial({clearcoat:1})]){
+  const settings={screen:!m.isMeshDepthMaterial,tone:true,fog:true,instanced:true,depthOnly:!!m.isMeshDepthMaterial}
+  const out=compilePair(api,specialize(m,mesh,mesh.geometry,settings),settings)
+  assert.match(out.vert,/@vertex/);assert.match(out.frag,/@fragment/)
+ }
+})
