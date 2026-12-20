@@ -98,6 +98,25 @@ export class Programs{
   }
   return module
  }
+ link(result,label){
+  if(result.pack.bytes>drawBytes)throw Error('Uniform block exceeds '+drawBytes+' bytes')
+  const layout=mapLayout(this.device,result)
+  return {...result,label,id:this.cache.size,layout,
+   pipelineLayout:this.device.createPipelineLayout({bindGroupLayouts:[this.drawLayout,layout]}),
+   vertex:this.module(result.vert,label+' vertex'),fragment:this.module(result.frag,label+' fragment'),
+   outputCount:result.outputCount??(result.frag.split('@fragment')[0].match(/@location\(/g)||[]).length}
+ }
+ prepare(k,signature,desc,program,prewarm){
+  const record={id:++pipelineID,signature,desc,getUniforms:()=>program.pack.fields,isReady(){return !!this.pipeline||!!this.failure}}
+  this.pipelines.set(k,record);this.r.info.programs.push(record)
+  if(prewarm){
+   record.pending=this.device.createRenderPipelineAsync(desc).then(p=>{record.pipeline=p},e=>{
+    record.failure=e
+    this.r.reportShader?.(program.label,program.frag,[{message:e.message}])
+   })
+  }
+  return record
+ }
  find(o,m,g,v){
   let record=this.materials.get(m)
   if(!record||record.version!==m.version){
@@ -117,21 +136,16 @@ export class Programs{
    try{
     if(this.r.debugShaders)config.inspect=files=>this.r.inspect?.(label,files)
     const result=compilePair(this.api,source,config)
-    if(result.pack.bytes>drawBytes)throw Error('Uniform block exceeds '+drawBytes+' bytes')
     for(const field of result.textures)if(!this.device.features.has('float32-filterable')&&
       (source.uniforms[field.name]?.value?.type===1015||this.r.unfilteredUniforms.has(field.name)))field.unfiltered=true
-    const layout=mapLayout(this.device,result)
-    compiled={...result,label,id:this.cache.size,layout,
-     pipelineLayout:this.device.createPipelineLayout({bindGroupLayouts:[this.drawLayout,layout]}),
-     vertex:this.module(result.vert,label+' vertex'),fragment:this.module(result.frag,label+' fragment'),
-     outputCount:(result.frag.match(/@location\(\d+\) \w+: [^,]+,/g)||[]).length}
+    compiled=this.link(result,label)
    }catch(e){
     this.r.reportShader?.(label,e.source||source.fs,[{message:e.message}])
     throw Error(label+' '+e.message,{cause:e})
    }
    this.cache.set(codeKey,compiled)
   }
-  program=Object.assign(Object.create(compiled),{uniforms:source.uniforms,sets:[],bindingCache:new Map()})
+  program={...compiled,uniforms:source.uniforms,sets:[],bindingCache:new WeakMap()}
   record.cards.set(key,program)
   this.r.properties.get(m).uniforms=source.uniforms
   return program
@@ -176,14 +190,7 @@ export class Programs{
    if(mode==='line-strip'&&o.geometry.index)desc.primitive.stripIndexFormat=o.geometry.index.array instanceof Uint32Array?'uint32':'uint16'
    if(pass.depth)desc.depthStencil={format:'depth32float',depthWriteEnabled:m.depthWrite&&m.depthTest,
     depthCompare:!m.depthTest?'always':m.depthFunc===GreaterDepth?'greater':'less-equal',depthBias:bias,depthBiasSlopeScale:slope}
-   record={id:++pipelineID,signature,desc,getUniforms:()=>program.pack.fields,isReady(){return !!this.pipeline||!!this.failure}}
-   this.pipelines.set(k,record);this.r.info.programs.push(record)
-   if(prewarm){
-    record.pending=this.device.createRenderPipelineAsync(desc).then(p=>{record.pipeline=p},e=>{
-     record.failure=e
-     this.r.reportShader?.(program.label,program.frag,[{message:e.message}])
-    })
-   }
+   record=this.prepare(k,signature,desc,program,prewarm)
   }
   if(!prewarm&&!record.pipeline)record.pipeline=this.device.createRenderPipeline(record.desc)
   program.bindingCache.set(streams,record)

@@ -322,5 +322,5 @@ export function compilePair(api,spec,settings={}){
  const fragment=shared+(spec.lit?lightBlock:'')+fsHeader+f
  if(settings.inspect)settings.inspect({vertex,fragment})
  const vert=translate(api,vertex,true,maps),frag=translate(api,fragment,false,maps)
- return {attributes,textures:maps,pack,vert,frag,locations:loc,interstage:next}
+ return {attributes,textures:maps,pack,vert,frag,locations:loc,interstage:next,outputCount:outputs.size}
 }

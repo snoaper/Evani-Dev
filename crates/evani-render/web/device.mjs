@@ -6,6 +6,7 @@ import {Maps} from './maps.mjs'
 import {Streams,drawRange} from './streams.mjs'
 import {Lights,lightBytes,prepareShadow,writeLights,writeDraw} from './view.mjs'
 import {Programs,UniformArena} from './programs.mjs'
+import {prime} from './library.mjs'
 
 // A session owns one hardware adapter and one device for every drawing
 // surface on this JS agent, including thumbnails, effects and the main view.
@@ -42,10 +43,21 @@ export class Session{
   })
   return this
  }
+ prepare(library){
+  if(this.preparing)return this.preparing
+  const generation=this.generation
+  const owner=this.surfaces.values().next().value
+  const programs=owner?.programs??new Programs({device:this.device,info:counter()},this.compiler)
+  if(!owner)this.prepared=programs
+  this.preparing=prime(programs,library,this.format,{cancelled:()=>generation!==this.generation})
+  if(owner)owner.preparing=this.preparing
+  return this.preparing
+ }
  create(options){if(!this.device)throw Error('Await the Evani GPU session before creating a surface');return new Surface(this,options)}
  close(){
   this.generation++
   for(const r of this.surfaces)r.dispose()
+  this.preparing=this.prepared=null
   this.device?.destroy();this.device=null
  }
 }
@@ -220,7 +232,14 @@ export class Surface{
   const retire=resource=>this.garbage.push(resource)
   this.maps=new Maps(device,retire);this.streams=new Streams(device,retire)
   this.properties=properties(this.maps.images)
-  this.programs=new Programs(this,this.session.compiler)
+  const prepared=this.session.prepared
+  if(prepared?.device===device){
+   this.programs=prepared
+   this.info.programs=prepared.r.info.programs
+   this.programs.r=this
+   this.preparing=this.session.preparing
+   this.session.prepared=null
+  }else this.programs=new Programs(this,this.session.compiler)
   this.arena=new UniformArena(device,this.programs.drawLayout)
   this.encoder=null;this.shadowMap.needsUpdate=true
  }
