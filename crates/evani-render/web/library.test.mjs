@@ -42,3 +42,19 @@ test('unavailable features and excessive bindings leave the dynamic path active'
  assert.equal(p.pipelines.size,0)
  await assert.rejects(prime(p,{},'rgba8unorm'),/Invalid pipeline/)
 })
+test('a busy foreground can postpone work or retire a pending library without creating resources',async()=>{
+ const p=setup(),book=encodeLibrary(recording())
+ let paused=true,retired=false
+ const options={available:()=>!paused,cancelled:()=>retired}
+ const pending=prime(p,book,'rgba8unorm',options)
+ assert.equal(p.cache.size,0)
+ retired=true
+ assert.deepEqual(await pending,{prepared:0,skipped:0})
+ assert.equal(p.cache.size,0)
+ retired=false
+ const retry=prime(p,book,'rgba8unorm',options)
+ assert.equal(p.pipelines.size,0)
+ paused=false
+ assert.deepEqual(await retry,{prepared:1,skipped:0})
+ assert.equal(p.pipelines.size,1)
+})

@@ -47,13 +47,13 @@ export class Session{
   })
   return this
  }
- prepare(library){
+ prepare(library,options={}){
   if(this.preparing)return this.preparing
   const generation=this.generation
   const owner=this.surfaces.values().next().value
   const programs=owner?.programs??new Programs({device:this.device,info:counter(),options:this.options},this.compiler)
   if(!owner)this.prepared=programs
-  this.preparing=prime(programs,library,this.format,{cancelled:()=>generation!==this.generation})
+  this.preparing=prime(programs,library,this.format,{...options,cancelled:()=>generation!==this.generation})
   if(owner)owner.preparing=this.preparing
   return this.preparing
  }

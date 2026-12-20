@@ -52,7 +52,7 @@ function unpack(table,src){
  return result
 }
 
-export async function prime(programs,data,format,{cancelled=()=>false,slice=6}={}){
+export async function prime(programs,data,format,{cancelled=()=>false,available=()=>true,slice=6}={}){
  const device=programs.device,limits=device.limits
  if(data.revision!==revision||!Array.isArray(data.table)||!Array.isArray(data.pipelines)||!Array.isArray(data.shaders))throw Error('Invalid pipeline library')
  // Material sampler constraints can differ on mobile adapters. The regular
@@ -61,11 +61,12 @@ export async function prime(programs,data,format,{cancelled=()=>false,slice=6}={
  const jobs=[],linked=new Map()
  let until=performance.now()+slice,skipped=0
  for(const state of data.pipelines){
-  if(cancelled())break
   if(performance.now()>until){
    await new Promise(resolve=>setTimeout(resolve,0))
    until=performance.now()+slice
   }
+  while(!cancelled()&&!available())await new Promise(resolve=>setTimeout(resolve,150))
+  if(cancelled())break
   const input=data.shaders[state.id]
   if(!input||state.buffers.length>limits.maxVertexBuffers||input.locations>limits.maxVertexAttributes||
      input.interstage>limits.maxInterStageShaderVariables||
