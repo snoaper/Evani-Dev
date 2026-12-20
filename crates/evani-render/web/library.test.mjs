@@ -79,3 +79,15 @@ test('a solid depth-only fragment can be restored while other draws retain their
  const filled={fragment:{}}
  assert.equal(fragmentFor(p,filled,state.signature),filled.fragment)
 })
+
+test('only the presentation attachment follows the host display format',async()=>{
+ const p=setup(),src=recording()
+ src.pipelines[0]={...state,signature:'rgba8unorm/screen/1/history/rgba16float',
+  extra:':rgba8unorm/screen/1/history/rgba16float:[]',
+  targets:[{format:'rgba8unorm'},{format:'rgba16float'}]}
+ const book=encodeLibrary(src)
+ await prime(p,book,'bgra8unorm')
+ const entry=[...p.pipelines.values()][0]
+ assert.deepEqual(entry.desc.fragment.targets.map(t=>t.format),['bgra8unorm','rgba16float'])
+ assert.equal(entry.signature,'bgra8unorm/screen/1/history/rgba16float')
+})

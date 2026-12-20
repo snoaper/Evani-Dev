@@ -89,7 +89,7 @@ export async function prime(programs,data,format,{cancelled=()=>false,available=
   const signature=adjust(state.signature)
   const k=program.id+adjust(state.extra)
   if(programs.pipelines.has(k))continue
-  const targets=screen?state.targets.map(t=>({...t,format})):state.targets
+  const targets=screen?state.targets.map((t,i)=>i?t:{...t,format}):state.targets
   const desc={label:program.label,layout:program.pipelineLayout,
    vertex:{module:program.vertex,entryPoint:'main',buffers:state.buffers},
    fragment:{module:fragmentFor(programs,program,signature),entryPoint:'main',targets},

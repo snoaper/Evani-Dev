@@ -300,6 +300,20 @@ export class Surface{
   if(this.garbage.length){for(const r of this.garbage)r.destroy();this.garbage.length=0}
  }
  screenTexture(){this.dirty=true;return this.context.getCurrentTexture()}
+ // Fuse final full-pixel film work and a linear history side output.
+ // Use at the end of a scene that fills the whole canvas. Callers drawing
+ // a multisampled overlay subsequently must keep the normal resolve path.
+ presentWithHistory(scene,camera,history){
+  if(this.redirect||this.target||this.scissorTest)throw Error('History presentation requires the primary display')
+  const rt=this.maps.target(history)
+  if(rt.colors.length!==1||rt.samples!==1||rt.w!==this.domElement.width||rt.h!==this.domElement.height)
+   throw Error('Expected one screen-sized single-sample target')
+  const formats=[this.format,rt.formats[0]]
+  this.redirect={w:rt.w,h:rt.h,samples:1,screen:true,formats,
+   signature:this.format+'/screen/1/history/'+rt.formats[0],
+   colors:[{view:this.screenTexture().createView()},rt.colors[0]]}
+  try{this.render(scene,camera)}finally{this.redirect=null}
+ }
  screen(){
   if(this.redirect)return this.redirect
   const {width:w,height:h}=this.domElement,samples=this.antialias?4:1
