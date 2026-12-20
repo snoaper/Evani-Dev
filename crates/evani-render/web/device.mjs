@@ -331,6 +331,8 @@ export class Surface{
   const view=this.current,pass=view.pass
   const pages=o.isBatchedMesh&&view.pages?.get(o)
   if(!pass||!g.attributes.position||o.isBatchedMesh&&!pages&&!o._multiDrawCount)return
+  if(view.depthOnly&&view.replay&&!group&&m===this.defaultDepth&&!view.instances?.has(o)&&
+     this.options.fastDepth!==false&&this.replay.depth(view,o,g,m))return
   const prog=this.programs.find(o,m,g,view),layout=this.streams.describe(prog,o,g)
   const range=drawRange(g,o,group)
   if(!range)return

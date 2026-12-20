@@ -53,7 +53,7 @@ class Page{
  }
 }
 export class Replay{
- cameras=new WeakMap();active=[];hits=0;built=0
+ cameras=new WeakMap();active=[];hits=0;built=0;depthHits=0
  constructor(r){this.r=r}
  begin(v){
   const r=this.r
@@ -71,6 +71,38 @@ export class Replay{
    page.used=0;page.bundles.length=0
   }
   this.active.length=0
+ }
+ // Untextured depth bundles use only two matrices, a position stream,
+ // an optional instance stream, and an index. Validate all of them before
+ // taking the direct route. A different eye owns a different address book.
+ depth(v,o,g,m){
+  const page=v.replay,bank=page.slots.get(o)
+  if(!bank||bank.length!==1)return false
+  const item=bank[0],slot=item.depth
+  if(!slot||item.frame===page.frame||slot.geometry!==g||slot.material!==m||m.version!==slot.version||
+    m.alphaTest||m.alphaMap||m.map||m.side!==slot.side||m.polygonOffset||m.transparent||
+    m.depthFunc!==slot.func||!m.depthWrite||!m.depthTest||!m.colorWrite||
+    m.blending!==slot.blend||o.morphTargetInfluences||o.isSkinnedMesh||o.gpuRegions||
+    slot.destination!==v.destination.signature||g.layoutVersion!==slot.layoutVersion||
+    g.attributes.position!==slot.position||g.index!==slot.index||o.instanceMatrix!==slot.matrix||
+    g.drawRange.start!==slot.start||g.drawRange.count!==slot.count||(g.index??g.attributes.position).count!==slot.limit||
+    (o.isInstancedMesh?o.count:1)!==item.instances||slot.inverted!==(o.matrixWorld.determinant()<0))return false
+  if(this.r.streams.changed(item.layout,g,item.refs,null)){
+   // The reference array now contains the new stream. The ordinary draw
+   // must re-encode, even if its second check sees those same references.
+   item.bundle=item.depth=null
+   return false
+  }
+  item.frame=page.frame
+  const word=item.address>>2
+  o.modelViewMatrix.toArray(page.floats,word+slot.mv)
+  v.eye.projectionMatrix.toArray(page.floats,word+slot.projection)
+  page.used=Math.max(page.used,item.address+slot.bytes)
+  page.bundles.push(item.bundle)
+  this.hits++;this.depthHits++
+  const stats=this.r.info.render
+  stats.calls++;stats.triangles+=item.instances*item.count/3
+  return true
  }
  draw(v,o,m,g,prog,layout,record,range,compact){
   const r=this.r,p=v.replay
@@ -95,6 +127,18 @@ export class Replay{
    item.layout=layout;item.record=record;item.textures=textures
    item.start=start;item.count=count;item.instances=instances;item.compact=compact
    item.bundle=enc.finish();this.built++
+   item.depth=null
+   if(v.depthOnly&&m===r.defaultDepth&&!compact&&!g.isInstancedBufferGeometry&&
+      !o.isSkinnedMesh&&!o.morphTargetInfluences&&prog.textures?.length===0&&
+      prog.pack.fields.length===2&&!m.alphaTest&&!m.alphaMap&&!m.map&&
+      prog.pack.fields[0].name==='modelViewMatrix'&&prog.pack.fields[1].name==='projectionMatrix'&&
+      m.depthWrite&&m.depthTest&&m.colorWrite&&!m.transparent&&!m.polygonOffset&&range.start===g.drawRange.start&&
+      range.count===Math.min(g.drawRange.count,(g.index??g.attributes.position).count-g.drawRange.start)){
+    item.depth={geometry:g,material:m,version:m.version,layoutVersion:g.layoutVersion,position:g.attributes.position,index:g.index,
+     side:m.side,func:m.depthFunc,blend:m.blending,inverted:o.matrixWorld.determinant()<0,matrix:o.instanceMatrix,
+     destination:v.destination.signature,start:g.drawRange.start,count:g.drawRange.count,limit:(g.index??g.attributes.position).count,
+     mv:prog.pack.fields[0].offset,projection:prog.pack.fields[1].offset,bytes:prog.pack.bytes}
+   }
   }else this.hits++
   p.bundles.push(item.bundle)
   const stats=r.info.render

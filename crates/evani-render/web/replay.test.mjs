@@ -38,3 +38,47 @@ test('command replay updates dynamic matrices and preserves texture, stream and 
  cache.begin(view);assert.ok(view.replay);cache.end(view)
  cache.begin(view);assert(!view.replay)
 })
+
+test('depth replays refresh both matrices and invalidate changed buffers before normal submission',async()=>{
+ const {Mesh,PerspectiveCamera}=await import('./nodes.mjs')
+ const {BoxGeometry}=await import('./primitives.mjs')
+ const {MeshDepthMaterial}=await import('./surfaces.mjs')
+ const g=new BoxGeometry(),o=new Mesh(g),m=new MeshDepthMaterial()
+ const p={textures:[],pack:{bytes:128,fields:[{name:'modelViewMatrix',offset:0},{name:'projectionMatrix',offset:16}]}}
+ let serial=0,dirty=false
+ const tex={},record={pipeline:{}},stats={calls:0,triangles:0}
+ const r={options:{bundles:true},defaultDepth:m,streams:{sequence:0,changed(){
+  const result=dirty
+  dirty=false
+  return result
+ }},arena:{bind:()=>({})},programs:{textures:()=>tex},info:{render:stats},
+ device:{queue:{writeBuffer(){}},createBuffer:()=>({}),createRenderBundleEncoder(){
+  return {setPipeline(){},setBindGroup(){},setIndexBuffer(){},drawIndexed(){},finish:()=>++serial}
+ }}}
+ const v={eye:new PerspectiveCamera(),width:320,depthOnly:true,destination:{depth:true,formats:[],samples:1,signature:'sun'},
+  pass:{executeBundles(items){assert.deepEqual(items,[serial])}}}
+ const cache=new Replay(r),layout={slots:[]},range={start:0,count:g.index.count,instances:1}
+ const draw=()=>cache.draw(v,o,m,g,p,layout,record,range,null)
+ function end(){cache.end(v);cache.flush(true);r.streams.sequence++}
+ cache.begin(v);assert(draw());end()
+ cache.begin(v)
+ o.modelViewMatrix.makeTranslation(7,11,13)
+ v.eye.projectionMatrix.makeScale(2,3,4)
+ assert(cache.depth(v,o,g,m))
+ const item=v.replay.slots.get(o)[0],k=item.address/4
+ assert.equal(v.replay.floats[k+13],11)
+ assert.equal(v.replay.floats[k+21],3)
+ end()
+ cache.begin(v)
+ const other=new MeshDepthMaterial()
+ assert(!cache.depth(v,o,g,other))
+ m.alphaTest=.2;assert(!cache.depth(v,o,g,m));m.alphaTest=0
+ g.drawRange.count=12;assert(!cache.depth(v,o,g,m));g.drawRange.count=Infinity
+ dirty=true
+ assert(!cache.depth(v,o,g,m))
+ assert(draw())
+ end()
+ assert.equal(serial,2)
+ assert.equal(cache.depthHits,1)
+ assert.equal(stats.calls,3)
+})
