@@ -33,7 +33,7 @@ const hashFlags=(o,m,v,r)=>+!!o.isInstancedMesh+2*!!o.instanceColor+4*!!(m.verte
 function flags(o,m,v,r){
  const n=hashFlags(o,m,v,r)+4194304*!!(m.isShaderMaterial&&o.geometry.attributes.color?.itemSize===4)
  if(!o.isSkinnedMesh&&!o.morphTargetInfluences)return n
- return n+'-'+(o.skeleton?.bones.length??0)+'-'+(o.morphTargetInfluences?.length??0)
+ return n+'-'+(o.skeleton?.bones.length??0)+'-'+(o.morphTargetInfluences?.length??0)+'-'+(o.geometry.morphTargetsRelative?1:0)
 }
 
 export class UniformArena{

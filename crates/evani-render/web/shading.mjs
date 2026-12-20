@@ -340,6 +340,8 @@ export function specialize(m,o,g,settings,renderer){
  if(o.instanceColor)flags.USE_INSTANCING_COLOR=1
  if(m.vertexColors&&g.attributes.color)flags.USE_COLOR=1
  if(o.isSkinnedMesh)flags.EV_SKIN=1
+ const morph=Math.min(4,g.morphAttributes?.position?.length||0,o.morphTargetInfluences?.length||0)
+ if(morph&&!g.morphTargetsRelative)flags.EV_ABSOLUTE_POSES=morph
  if(settings.back)flags.EV_BACK=1
  if(settings.fog&&m.fog)flags.USE_FOG=1
  if(m.clearcoat>0)flags.USE_CLEARCOAT=1
@@ -354,7 +356,7 @@ export function specialize(m,o,g,settings,renderer){
   beginnormal_vertex:'vec3 objectNormal=normal;',
   view_normal:viewNormal,
   begin_vertex:'vec3 transformed=position;',
-  deform_vertex:(o.morphTargetInfluences?.length?Array.from({length:Math.min(4,o.morphTargetInfluences.length)},(_,i)=>
+  deform_vertex:(morph&&g.morphTargetsRelative?Array.from({length:morph},(_,i)=>
    'transformed+=evMorph'+i+'*evWeights['+i+'];').join('\n'):'')+(o.isSkinnedMesh?'\ntransformed=(evPose*vec4(transformed,1.)).xyz;':''),
   project_vertex:o.isSprite?sprite:project,
   view_vertex:'vViewPosition=-mvPosition.xyz; vFogDepth=-mvPosition.z;'+(points?'gl_PointSize=evPoint.x*mix(1.,evViewport.y*.5/max(.001,vFogDepth),evPoint.y);':''),

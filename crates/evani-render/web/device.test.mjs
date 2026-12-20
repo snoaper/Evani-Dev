@@ -12,9 +12,11 @@ test('shadow tiles keep independent bounds and stable texel centres',()=>{
  const light=new E.SunLight(),camera=new E.PerspectiveCamera(42,1.6,.12,650)
  light.position.set(-1,4,0);light.castShadow=true;light.updateMatrixWorld()
  light.shadow.mapSize.set(2048,2048)
- light.shadow.camera.far=108;light.shadow.camera.near=.23
+ light.shadow.camera.far=108;light.shadow.camera.near=.23;light.shadow.camera.layers.enable(7)
  camera.position.set(1230,4,-751);camera.updateMatrixWorld()
  const s=prepareShadow(light,camera,4096)
+ assert(!camera.layers.isEnabled(7))
+ for(const c of s.cameras)assert(c.layers.isEnabled(7))
  assert.equal(s.map.width,4096);assert.equal(s.map.height,2048)
  const at=new E.Vector3(1230,4,-773)
  const a=at.clone().applyMatrix4(s.getMatrix(0)),b=at.clone().applyMatrix4(s.getMatrix(1))
@@ -77,6 +79,24 @@ test('Evani material compiler emits both WebGPU stages for each surface',async t
   const settings={screen:!m.isMeshDepthMaterial,tone:true,fog:true,instanced:true,depthOnly:!!m.isMeshDepthMaterial}
   const out=compilePair(api,specialize(m,mesh,mesh.geometry,settings),settings)
   assert.match(out.vert,/@vertex/);assert.match(out.frag,/@fragment/)
+ }
+ // Authored material transforms can read position in any helper, not just
+ // inside the standard projection. Both passes see the same absolute pose.
+ const hull=new E.BoxGeometry()
+ const target=hull.attributes.position.clone()
+ target.setY(0,target.getY(0)+4)
+ hull.morphAttributes.position=[target]
+ const actor=new E.Mesh(hull)
+ actor.morphTargetInfluences[0]=.25
+ assert.equal(actor.getVertexPosition(0,new E.Vector3()).y,hull.attributes.position.getY(0)+1)
+ for(const m of [new E.MeshStandardMaterial(),new E.MeshDepthMaterial()]){
+  let pair
+  const settings={depthOnly:!!m.isMeshDepthMaterial,inspect:files=>pair=files}
+  const out=compilePair(api,specialize(m,actor,hull,settings),settings)
+  assert.match(out.vert,/@vertex/)
+  assert.match(pair.vertex,/position\+=\(evMorph0-evBasePosition\)\*evWeights\[0\]/)
+  assert(out.attributes.find(x=>x.name==='evMorph0'))
+  assert(out.pack.fields.find(x=>x.name==='evWeights'))
  }
  const layer=compilePair(api,{
   mode:'custom',flags:{},vs:'void main(){gl_Position=vec4(position,1.);}',

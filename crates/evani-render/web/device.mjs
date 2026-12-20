@@ -155,7 +155,9 @@ function pipeline(r){
      view.instances=instances?.[i]
      pass.setViewport(i*width,0,width,view.height,0,1)
      r.replay.begin(view)
-     r.evani.shadow(camera.layers.mask,cam.casterVolume,node=>{
+     // The light's camera can include shadow-only silhouettes that the
+     // street camera must never draw into the colour target.
+     r.evani.shadow(cam.layers.mask,cam.casterVolume,node=>{
       const g=node.geometry,m=node.material
       node.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse,node.matrixWorld)
       if(Array.isArray(m)){

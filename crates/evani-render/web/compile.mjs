@@ -252,6 +252,14 @@ export function compilePair(api,spec,settings={}){
  if(!screen)end+='gl_Position.y=-gl_Position.y;\n'
  end+='gl_Position.z=.5*(gl_Position.z+gl_Position.w);'
  const vWords=words(v+' '+end),fWords=words(f)
+ // Absolute target frames must feed the entire vertex program, including
+ // authored suspension, skinning, clipping and depth hooks. The same weights
+ // also drive Mesh.getVertexPosition on the CPU for hit detection.
+ const absolute=vWords.has('position')?spec.flags.EV_ABSOLUTE_POSES||0:0
+ if(absolute){
+  vWords.add('evWeights')
+  for(let i=0;i<absolute;i++)vWords.add('evMorph'+i)
+ }
  const fields=custom?builtin:{...builtin,...materialFields}
  for(const [name,type] of Object.entries(fields)){
   if((vWords.has(name)||fWords.has(name))&&!params.has(name))params.set(name,{name,type,count:0})
@@ -277,6 +285,10 @@ export function compilePair(api,spec,settings={}){
    }
    vsHeader+='mat4 '+a.name+';\n'
    init+=a.name+'=mat4('+cols.join(',')+');\n'
+  }else if(absolute&&a.name==='position'){
+   vsHeader+='layout(location='+(loc++)+') in vec3 evBasePosition;\nvec3 position;\n'
+   init+='position=evBasePosition;\n'
+   for(let i=0;i<absolute;i++)init+='position+=(evMorph'+i+'-evBasePosition)*evWeights['+i+'];\n'
   }else vsHeader+='layout(location='+(loc++)+') in '+a.type+' '+a.name+';\n'
   a.size=shape[a.type][0]
   attributes.push(a)
