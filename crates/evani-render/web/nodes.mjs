@@ -318,7 +318,7 @@ export class BatchedMesh extends Mesh{
   s.makeEmpty();for(const p of this.pages)s.union(p.sphere)
  }
  onBeforeRender(renderer,world,camera){
-  if(renderer.current?.pages?.has(this))return
+  if(renderer?.current?.pages?.has(this))return
   const list=this.visiblePages;list.length=0
   pageLocal.multiplyMatrices(camera.matrixWorldInverse,this.matrixWorld)
   pagesFrustum.setFromProjectionMatrix(pv.multiplyMatrices(camera.projectionMatrix,pageLocal))

@@ -93,3 +93,22 @@ test('Evani material compiler emits both WebGPU stages for each surface',async t
  assert.match(depth.frag,/textureSampleLevel\(evImage_z, .*i32\(0f\)/)
  assert.equal(depth.attributes.find(a=>a.name==='color').size,3)
 })
+
+test('panorama capture uses six distinct outward cube views and restores the previous target',()=>{
+ const cube=new E.CubeTarget(128,{type:E.HalfFloatType})
+ const capture=new E.CubeCamera(.1,50,cube)
+ capture.position.set(1,2,3)
+ const faces=new Set(),directions=new Set()
+ let active=null
+ capture.update({
+  getRenderTarget(){return active},
+  setRenderTarget(target,side){active=target;if(active)faces.add(side)},
+  render(s,c){
+    assert.equal(active,cube)
+    assert(c.position.equals(capture.position))
+    directions.add(c.getWorldDirection(new E.Vector3()).round().toArray().join(','))
+  }
+ },new E.Scene())
+ assert.equal(active,null)
+ assert.equal(directions.size,6);assert.equal(faces.size,6)
+})

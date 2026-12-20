@@ -78,11 +78,20 @@ function passFor(r,v,clearColor,clearDepth){
  const rt=v.destination,w=rt.w,h=rt.h
  const clear=v.world?.background?.isColor?v.world.background:null
  const value=tint(clear??r.clearColor,clear?1:r.clearAlpha)
- const colors=rt.colors.map(c=>({view:c.first??c.view,loadOp:clear||clearColor?'clear':'load',storeOp:'store',clearValue:value}))
+ const rect=rt.screen&&r.scissorTest&&r.viewport
+ const preserve=rect&&r.scissorStarted
+ if(rect)r.scissorStarted=true
+ const colors=rt.colors.map(c=>({view:c.sides?.[r.face]??c.first??c.view,loadOp:!preserve&&(clear||clearColor)?'clear':'load',storeOp:'store',clearValue:value}))
  const desc={label:v.world?.name||v.target?.texture?.name||'Scene pass',colorAttachments:colors}
  if(rt.resolve)colors[0].resolveTarget=rt.resolve
  if(rt.depth)desc.depthStencilAttachment={view:rt.depth.view,depthLoadOp:clearDepth?'clear':'load',depthStoreOp:'store',depthClearValue:1}
  const pass=r.commands().beginRenderPass(desc)
+ if(rect){
+  const [x,y,a,b]=rect
+  pass.setViewport(x,h-y-b,a,b,0,1)
+  const [left,bottom,width,height]=r.scissor??rect
+  pass.setScissorRect(Math.floor(left),Math.floor(h-bottom-height),Math.floor(width),Math.floor(height))
+ }
  const vp=v.target?.viewport
  if(vp&&(vp.x||vp.y||vp.z!==w||vp.w!==h))pass.setViewport(vp.x,vp.y,vp.z,vp.w,0,1)
  v.pass=pass;v.streams=[];v.bound=null;v.group=null
@@ -187,7 +196,7 @@ function pipeline(r){
   resolve(v,world,camera){
    if(world.isScene)world.onAfterRender(r,world,camera)
    v.pass.end();v.pass=null
-   if(v.target)for(const color of v.destination.colors)r.maps.downsample(r.commands(),color)
+   if(v.target&&(!v.target.faces||r.face===5))for(const color of v.destination.colors)r.maps.downsample(r.commands(),color)
   },
   end(v){
    if(v.pass){v.pass.end();v.pass=null}
@@ -379,8 +388,11 @@ export class Surface{
  getContext(){return this}
  isContextLost(){return this.lost||this.disposed}
  getRenderTarget(){return this.target}
- setRenderTarget(t){this.target=t}
- getActiveCubeFace(){return 0}
+ setRenderTarget(t,face=0){this.target=t;this.face=face}
+ setViewport(...rect){this.viewport=rect}
+ setScissor(...rect){this.scissor=rect}
+ setScissorTest(on){this.scissorTest=on;this.scissorStarted=false}
+ getActiveCubeFace(){return this.face||0}
  getActiveMipmapLevel(){return 0}
  getCurrentViewport(target){return target.set(0,0,this.current?.width??this.domElement.width,this.current?.height??this.domElement.height)}
  setClearColor(c,alpha=1){this.clearColor.set(c);this.clearAlpha=alpha}

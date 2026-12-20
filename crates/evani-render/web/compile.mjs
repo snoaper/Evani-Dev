@@ -114,7 +114,7 @@ function declarations(text,vertex,uniforms,attributes,vary,outputs){
 
 function textureBindings(f,binding){
  const {name,type}=f,shadow=type.endsWith('Shadow'),prefix=type.startsWith('u')?'u':type.startsWith('i')?'i':''
- const dim=type.includes('Array')?'2DArray':type.includes('3D')?'3D':'2D'
+ const dim=type.includes('Array')?'2DArray':type.includes('3D')?'3D':type.includes('Cube')?'Cube':'2D'
  f.dimension=dim==='2DArray'?'2d-array':dim.toLowerCase();f.shadow=shadow;f.integer=prefix;f.binding=binding
  const target='evImage_'+name,sampler='evSampler_'+name
  return 'layout(set=1,binding='+binding+') uniform '+prefix+'texture'+dim+' '+target+';\n'+
@@ -123,7 +123,7 @@ function textureBindings(f,binding){
 // GLSL allows texture + sampler pairs as function parameters. Split those
 // into separate resources to match the browser's binding model.
 function splitSamplers(source,textures){
- let s=source.replace(/\btexture2D\b/g,'texture')
+ let s=source.replace(/\btexture(?:2D|Cube)\b/g,'texture')
  const functions=[]
  s=s.replace(/\b(\w+)\s+(\w+)\s*\(([^{}();]*\bsampler(?:2D|3D)\b[^{}();]*)\)\s*\{/g,(_,ret,fn,args)=>{
   const params=args.split(','),indexes=[]

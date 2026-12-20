@@ -107,7 +107,7 @@ export class Maps{
   const key=dim+'-'+type
   if(!this.empty.has(key)){
    const format=type==='depth'?'depth32float':type==='uint'?'rgba8uint':'rgba8unorm'
-   const tex=this.allocate(1,1,1,format,dim,1,'Empty '+key)
+   const tex=this.allocate(1,1,dim==='cube'?6:1,format,dim,1,'Empty '+key)
    this.empty.set(key,this.wrap(tex,{},dim))
   }
   return this.empty.get(key)
@@ -115,11 +115,12 @@ export class Maps{
  target(t){
   let r=this.targets.get(t)
   if(r)return r
-  const w=t.width,h=t.height,dim='2d'
+  const w=t.width,h=t.height,dim=t.faces===6?'cube':'2d'
   const colors=t.depthOnly?[]:t.textures.map((map,i)=>{
-   const tex=this.allocate(w,h,1,gpuFormat(map),dim,map.generateMipmaps?levels(w,h):1,map.name||'Colour '+i,true)
-   const obj=this.wrap(tex,map);this.images.set(map,obj)
-   obj.first=tex.createView({mipLevelCount:1});return obj
+   const tex=this.allocate(w,h,t.faces||1,gpuFormat(map),dim,map.generateMipmaps?levels(w,h):1,map.name||'Colour '+i,true)
+   const obj=this.wrap(tex,map,dim);this.images.set(map,obj)
+   if(t.faces)obj.sides=Array.from({length:6},(_,z)=>tex.createView({baseArrayLayer:z,arrayLayerCount:1,dimension:'2d',mipLevelCount:1}))
+   obj.first=obj.sides?.[0]??tex.createView({mipLevelCount:1});return obj
   })
   let depth
   if(t.depthBuffer){
