@@ -243,6 +243,7 @@ rw.draw_lamp(Lamp::torch(torch, aim, 30.0));                                    
 
 - *`lamps`*: a cone that fades between two half angles (`Beam::Even`, or `Beam::Reflector` for a torch's hot core, corona and faint ring), a falloff exponent (2 is the real inverse square), a source size that keeps the light from burning out close by, and highlights on `look-surface` materials and on the surfaces a kit paints itself (`kit-surface`), through the look's own `specular` slot (`render.lamps.shine` scales them all). Plain lights keep working beside lamps and shade as they always did. Works with and without `clustered`, which then sorts each lamp by the ball round what it can light.
 - *`lamp-shadows`* (implies `lamps`, `shadows` and `frustum-cull`): the tier gives a number of depth maps (`lamp_shadow_faces`: Medium 4, High 16, Ultra 24, none on Lite, Low and VR) of one size (`lamp_shadow_size`: 512, 1024, 1024). A spot or torch takes one, a round lamp or a cone wider than 80 degrees six. The lamps nearest the camera get them (`Shade::priority` moves one forward), and a shadow fades out over `render.lamp_shadows.fade` metres before its lamp is too far (`distance`) or loses its place, so nothing pops while walking. A map is drawn again only when something in it moved: still lamps over still scenery cost one draw, then nothing. Meshes, models (cut-outs too) and skinned models cast; unlit things such as the glowing bulb do not. `strength`, `softness`, `bias` and `normal_offset` tune the look. `LampStats` (a world resource) says how many lamps, maps and redraws the last frame had.
+- *Models without a sun* (`lamps` with `models`): where the look's sun has no strength (`render.light.intensity` 0: a night, a closed hall), models show as soon as they are uploaded. They used to wait for the sun cone of every vertex, which nothing lit read. If the sun comes up later, the models in the picture stay and their cones are baked then.
 
 The sandbox shows both: `cd apps/sandbox && trunk serve --features lamps-proof`, then `?view=0..3`, `&shadow=0`, `&plain=1`, `&tier=<id>`.
 
@@ -303,6 +304,24 @@ Usage:
 ```rust
 let table: Vec<[f32; 4]> = pack_parcels_buildings_trees();   // one vec4 per parcel, building or tree
 kit_material.set_data(table).expect("kit_data over 32 MiB"); // Err(KitDataError) if over the cap
+```
+
+### Kit materials (`kit-materials`)
+
+Feature `kit-materials` of evani-render (it implies `kit-surface`; a game without it is byte for byte what it was) gives the surfaces a kit paints itself more of a real material:
+
+* **Material numbers up to 4095** (`kit_materials::MAX_KIT_MATERIALS`) on `MeshInstance::material`, passed to the kit's WGSL as they are, in the picture and in the shadow maps. Keep the kit's own table in `kit_data` and look it up by the number. The look's table keeps its 16 slots; a higher number takes its base colour, glow and unlit flag from the last one.
+* **Three values `kit_surface` may write** besides colour, normal and roughness. They start at 0, 1 and 1 for every pixel and change nothing when left alone: `kit_metal` (1 = bare metal: no diffuse colour, highlights in its base colour), `kit_ao` (the share of the ambient light that reaches the point, for joints and cracks; the sun and lamps don't take it) and `kit_sky` (the share of the sky a smooth surface mirrors, 0 indoors).
+* **`KitMaterial::set_live(first, records)`** changes a few records in place: a clock, a fade, the eye. Only those records are uploaded, and the lamps' shadow maps are kept. `data_mut` stands for "the scene changed": called every frame it uploads the whole table and draws every lamp's shadow map again. The kit's cut-outs (`kit_material`'s alpha) must not read a live record, because the shadows would not follow.
+
+```wgsl
+fn kit_surface(p: vec3<f32>, n: vec3<f32>, material: u32, nr: ptr<function, vec4<f32>>) -> vec4<f32> {
+    let m = kit_data[material];              // colour and metalness, one record a material
+    kit_metal = m.w;
+    kit_sky = 0.0;                           // a room
+    (*nr).w = 0.35;                          // roughness
+    return vec4<f32>(m.rgb, 1.0);
+}
 ```
 
 ## Bench

@@ -48,7 +48,7 @@ pub fn sync_wgsl(world: &World) {
 /// other shader).
 pub fn patch(mut sp: Spliced) -> Spliced {
     if let Some(s) = WGSL.with_borrow(|w| km::patch_forward(&sp.source, w)) {
-        sp.source = s; #[cfg(feature = "kit-surface")] WGSL.with_borrow(|w| crate::kit_surface::patch(&mut sp.source, w)); #[cfg(all(feature = "kit-surface", feature = "lamps"))] crate::lamp::wgsl::kit_lights(&mut sp.source); #[cfg(feature = "kit-textures")] super::kit_textures::note_source(sp.source.len());
+        sp.source = s; #[cfg(feature = "kit-surface")] WGSL.with_borrow(|w| crate::kit_surface::patch(&mut sp.source, w)); #[cfg(all(feature = "kit-surface", feature = "lamps"))] crate::lamp::wgsl::kit_lights(&mut sp.source); #[cfg(feature = "kit-materials")] crate::kit_materials::patch(&mut sp.source); #[cfg(feature = "kit-textures")] super::kit_textures::note_source(sp.source.len());
     }
     sp
 }
@@ -110,7 +110,7 @@ pub struct KitGpu {
     cap: usize,
     bg: wgpu::BindGroup,
     wgsl_gen: u64,
-    data_gen: u64,
+    data_gen: u64, #[cfg(feature = "kit-materials")] live_gen: u64,
     #[cfg(feature = "shadows")]
     shadow: Option<wgpu::RenderPipeline>,
     /// Code generation the shadow pipeline was last tried with.
@@ -164,7 +164,7 @@ impl KitGpu {
             cap: km::device_max_records(limits.max_storage_buffer_binding_size, limits.max_buffer_size),
             bg,
             wgsl_gen,
-            data_gen: 0,
+            data_gen: 0, #[cfg(feature = "kit-materials")] live_gen: 0,
             #[cfg(feature = "shadows")]
             shadow: None,
             #[cfg(feature = "shadows")]
@@ -198,7 +198,7 @@ impl KitGpu {
             if !data.is_empty() {
                 queue.write_buffer(&self.buf, 0, bytemuck::cast_slice(data));
             }
-        }
+        } #[cfg(feature = "kit-materials")] k.upload_live(&mut self.live_gen, self.records, |at, d| queue.write_buffer(&self.buf, at, bytemuck::cast_slice(d)));
         let changed = wgsl_gen != self.wgsl_gen; #[cfg(feature = "kit-textures")] if super::kit_textures::prepare(device, queue, world) { self.bg = super::kit_textures::bind_group(device, &layouts.kit.kit, &self.buf); }
         if changed {
             self.wgsl_gen = wgsl_gen;

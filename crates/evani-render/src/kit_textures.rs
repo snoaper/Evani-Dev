@@ -1003,6 +1003,9 @@ mod tests {
             }
             fwd.push('\n');
         }
+        // The lights' code is spliced in later (gpu/pipelines.rs): a stand-in.
+        #[cfg(feature = "point-lights")]
+        fwd.push_str("fn point_lights(p: vec3<f32>, n: vec3<f32>, frag: vec4<f32>) -> vec3<f32> { return n; }\n");
         fwd
     }
 

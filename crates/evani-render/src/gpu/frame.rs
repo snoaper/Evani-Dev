@@ -1082,7 +1082,7 @@ impl Gpu {
                         ..Shading::default()
                     },
                 };
-                shaders::write_shading(&mut self.frame_words, &shading); #[cfg(feature = "models")] let cones_read = plan.is_none(); #[cfg(feature = "shadow-cascades")] let (plan, near) = crate::shadow_ext::split(&reg, &world.res::<Tiers>(), &rw, lighting.light_dir, plan, self.max_dim, &mut self.frame_words); // no shadow map this frame: models read their baked sun cones
+                shaders::write_shading(&mut self.frame_words, &shading); #[cfg(feature = "models")] let cones_read = plan.is_none(); #[cfg(all(feature = "models", feature = "lamps"))] let cones_read = cones_read && lighting.intensity > 0.0; #[cfg(feature = "shadow-cascades")] let (plan, near) = crate::shadow_ext::split(&reg, &world.res::<Tiers>(), &rw, lighting.light_dir, plan, self.max_dim, &mut self.frame_words); // no shadow map this frame: models read their baked sun cones
                 #[cfg(feature = "shadows")]
                 {
                     shadow_draw = plan.map(|sp| {

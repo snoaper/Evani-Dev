@@ -154,7 +154,7 @@ pub fn shadows_source(kit_wgsl: &str) -> String {
     s.push('\n');
     s.push_str(BINDING_WGSL); #[cfg(feature = "kit-textures")] { s.push_str(crate::kit_textures::BINDING_WGSL); s.push_str(crate::kit_textures::SHADOW_FLAG_WGSL); }
     s.push_str(if kit_wgsl.trim().is_empty() { DEFAULT_WGSL } else { kit_wgsl });
-    s.push('\n');
+    s.push('\n'); #[cfg(feature = "kit-materials")] crate::kit_materials::patch_shadows(&mut s);
     s
 }
 
@@ -164,9 +164,9 @@ pub fn shadows_source(kit_wgsl: &str) -> String {
 #[derive(Debug, Clone, Default)]
 pub struct KitMaterial {
     wgsl: String,
-    data: Vec<[f32; 4]>,
+    pub(crate) data: Vec<[f32; 4]>,
     wgsl_gen: u64,
-    data_gen: u64,
+    data_gen: u64, #[cfg(feature = "kit-materials")] pub(crate) live: crate::kit_materials::Live,
 }
 
 impl KitMaterial {

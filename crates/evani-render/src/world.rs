@@ -23,7 +23,7 @@ pub struct MeshInstance {
     /// Unit quaternion `[x, y, z, w]` (see [`crate::math::quat_axis_angle`]).
     pub rotation: [f32; 4],
     pub scale: [f32; 3],
-    /// Index into the look's materials ([`LookData::materials`]).
+    /// Index into the look's materials ([`LookData::materials`]); a kit's own code can tell more apart (`kit-materials`).
     pub material: u32,
     /// Linear RGBA multiplied with the material's base colour.
     pub color: [f32; 4],
