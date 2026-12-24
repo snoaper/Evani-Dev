@@ -152,7 +152,7 @@ pub struct RenderWorld {
     /// ground at `(x, y, z)`. Drawn when the shadow map is off (Low, or a
     /// game without the `shadows` effect); the first
     /// [`crate::shaders::MAX_BLOBS`] count, so push the important ones first.
-    pub blobs: Vec<[f32; 4]>, #[cfg(feature = "point-lights")] pub lights: Vec<crate::light::Light>, #[cfg(feature = "view-model")] pub view_model: crate::view_model::ViewModel,
+    pub blobs: Vec<[f32; 4]>, #[cfg(feature = "point-lights")] pub lights: Vec<crate::light::Light>, #[cfg(feature = "lamps")] pub lamps: Vec<(u32, crate::lamp::Lamp)>, #[cfg(feature = "view-model")] pub view_model: crate::view_model::ViewModel,
     /// How dark a blob's centre is (0..1). Kits set it with their look.
     pub blob_strength: f32,
     /// The sprite layers (inclusive range) a kit draws its HUD on, when it
@@ -172,7 +172,7 @@ impl Default for RenderWorld {
             meshes: Vec::new(),
             decals: Vec::new(),
             sprites: Vec::new(), #[cfg(feature = "msdf")] fonts: Default::default(),
-            blobs: Vec::new(), #[cfg(feature = "point-lights")] lights: Vec::new(), #[cfg(feature = "view-model")] view_model: Default::default(),
+            blobs: Vec::new(), #[cfg(feature = "point-lights")] lights: Vec::new(), #[cfg(feature = "lamps")] lamps: Vec::new(), #[cfg(feature = "view-model")] view_model: Default::default(),
             blob_strength: DEFAULT_BLOB_STRENGTH,
             hud_layers: None,
         }
@@ -264,7 +264,7 @@ impl RenderWorld {
         self.meshes.clear();
         self.decals.clear();
         self.sprites.clear();
-        self.blobs.clear(); #[cfg(feature = "point-lights")] self.lights.clear(); #[cfg(feature = "view-model")] self.view_model.meshes.clear();
+        self.blobs.clear(); #[cfg(feature = "point-lights")] self.lights.clear(); #[cfg(feature = "lamps")] self.lamps.clear(); #[cfg(feature = "view-model")] self.view_model.meshes.clear();
         self.views.clear();
     }
 

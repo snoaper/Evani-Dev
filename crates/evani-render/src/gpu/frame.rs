@@ -1053,7 +1053,7 @@ impl Gpu {
                 let plan: Option<shadow::ShadowPlan> = {
                     let _ = &self.shadow_params;
                     None
-                };
+                }; #[cfg(feature = "lamp-shadows")] self.lamps_plan(world, &reg, &rw);
                 #[cfg(all(feature = "frustum-cull", not(feature = "view-lists")))]
                 crate::cull::run(world, &mut rw, self.size, plan.as_ref().map(|sp| &sp.light_vp));
                 // Plain materials (the geometry debug view) shade shadows grey: a
@@ -1138,7 +1138,7 @@ impl Gpu {
                 }
                 #[cfg(not(feature = "view-lists"))]
                 shaders::pack_instances_with_decals(&rw.meshes, &rw.decals, &mut self.instances.staging, &mut self.counts);
-                #[cfg(feature = "models")] self.models.prepare(&self.device, &self.queue, world, &rw, driver.started() && !driver.warming_up(), cones_read); #[cfg(feature = "point-lights")] self.lights.prepare(&self.queue, world, &rw, &self.views); #[cfg(feature = "kit-material")] if self.kit.prepare(&self.device, &self.queue, &self.layouts, world) { self.pipes.relaunch_kit(&self.device, &self.layouts, self.formats, world); } #[cfg(feature = "view-model")] self.vm_prepare(&rw, &lighting, materials, depth_read); #[cfg(feature = "ambient")] self.ambient_prepare(world, &rw, &lighting, materials); #[cfg(feature = "kit-textures")] pipelines::kit_textures::set_settled(driver.started() && !driver.warming_up()); #[cfg(feature = "swatches")] self.swatch_take(world, &lighting, materials);
+                #[cfg(feature = "models")] self.models.prepare(&self.device, &self.queue, world, &rw, driver.started() && !driver.warming_up(), cones_read); #[cfg(feature = "lamp-shadows")] self.lamps_faces(world, &rw, materials); #[cfg(feature = "point-lights")] self.lights.prepare(&self.queue, world, &rw, &self.views); #[cfg(feature = "kit-material")] if self.kit.prepare(&self.device, &self.queue, &self.layouts, world) { self.pipes.relaunch_kit(&self.device, &self.layouts, self.formats, world); } #[cfg(feature = "view-model")] self.vm_prepare(&rw, &lighting, materials, depth_read); #[cfg(feature = "ambient")] self.ambient_prepare(world, &rw, &lighting, materials); #[cfg(feature = "kit-textures")] pipelines::kit_textures::set_settled(driver.started() && !driver.warming_up()); #[cfg(feature = "swatches")] self.swatch_take(world, &lighting, materials);
             }
             rw.sort_sprites(); #[cfg(feature = "msdf")] self.msdf.frame(&self.device, &self.queue, &self.layouts.msdf, &mut rw, world);
             #[cfg(all(not(feature = "sprite-art"), not(feature = "msdf")))]
@@ -1211,7 +1211,7 @@ impl Gpu {
                 }
                 first += n;
             } #[cfg(feature = "models")] { draws += self.models.draw_shadows(&mut rp, &self.small_bg, off); } #[cfg(feature = "shadow-cascades")] { draws += self.draw_near_cascade(&mut rp, res); }
-        } #[cfg(feature = "ambient")] self.ambient_frame(&mut enc, &mut draws);
+        } #[cfg(feature = "lamp-shadows")] self.lamps_draw(&mut enc, &mut draws); #[cfg(feature = "ambient")] self.ambient_frame(&mut enc, &mut draws);
 
         // ---- graph walk ----
         let graph = world.res::<RenderGraph>();
@@ -2051,3 +2051,8 @@ fn record_mesh(rec: &mut Recorder<'_>, shader: usize, src: &str, field: &str, ds
     rp.draw(0..vertices, 0..1);
     *rec.draws += 1;
 }
+
+// The lamps' shadow maps (feature `lamp-shadows`), at the end so no line
+// above moves.
+#[cfg(feature = "lamp-shadows")]
+mod lamps;

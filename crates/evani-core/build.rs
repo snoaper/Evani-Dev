@@ -98,6 +98,15 @@ mod tiers {
             Some(v) => u32_of(v, "gtao")?,
         };
         let _ = writeln!(out, "        #[cfg(feature = \"gtao\")]\n        gtao: {gtao},");
+        // Lamp shadow maps, read only with `lamp-shadows` (evani-render's
+        // feature); optional, 0 = lamps cast no shadow on this tier.
+        for f in ["lamp_shadow_faces", "lamp_shadow_size"] {
+            let v = match o.get(f) {
+                None => 0,
+                Some(v) => u32_of(v, f)?,
+            };
+            let _ = writeln!(out, "        #[cfg(feature = \"lamp-shadows\")]\n        {f}: {v},");
+        }
         let _ = writeln!(out, "        msaa: {msaa},");
         for f in ["fps_max", "fps_floor", "shadow_map", "shadow_pcf"] {
             let v = match o.get(f) {

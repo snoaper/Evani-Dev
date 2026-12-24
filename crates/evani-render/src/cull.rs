@@ -24,7 +24,7 @@
 //! frame, so nothing needs restoring.
 
 #[cfg(feature = "view-lists")]
-pub mod view_lists;
+pub mod view_lists; #[cfg(feature = "lamp-shadows")] mod lamps;
 
 use crate::math::Mat4;
 use crate::mesh::{BUILTIN_MESH_COUNT, MeshLibrary};
@@ -58,7 +58,7 @@ pub struct CullStats {
     bounds: Vec<[f32; 4]>,
     /// The library slot revision each bound was computed at.
     slot_revs: Vec<u64>,
-    revision: u64,
+    revision: u64, #[cfg(feature = "lamp-shadows")] pub(crate) lamps: Vec<[f32; 4]>, // the balls this frame's lamp shadows cover: casters in them stay
 }
 
 /// The six clip planes of a column-major view-projection (WebGPU depth 0..1,
@@ -167,7 +167,7 @@ pub fn run(world: &World, rw: &mut RenderWorld, size: [u32; 2], light_vp: Option
         *c = planes(&view_proj(&v.camera, px[2] / px[3].max(1.0)));
     }
     let light = light_vp.map(planes);
-    let see = |c: [f32; 3], r: f32| cams[..n].iter().any(|p| inside(p, c, r)) || light.as_ref().is_some_and(|p| inside(p, c, r));
+    let see = |c: [f32; 3], r: f32| cams[..n].iter().any(|p| inside(p, c, r)) || light.as_ref().is_some_and(|p| inside(p, c, r)); #[cfg(feature = "lamp-shadows")] let lamps = core::mem::take(&mut stats.lamps); #[cfg(feature = "lamp-shadows")] let see = |c: [f32; 3], r: f32| see(c, r) || lamps.iter().any(|b| crate::lamp::shadow::touch(*b, [c[0], c[1], c[2], r]));
     stats.refresh(world.try_res::<MeshLibrary>().as_deref());
     let before = (rw.meshes.len() + rw.decals.len()) as u32;
     let keep = |m: &MeshInstance| seen(&see, m.position, m.rotation, m.scale, stats.mesh_sphere(m.mesh.0), 1.0);

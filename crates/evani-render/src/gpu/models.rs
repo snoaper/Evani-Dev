@@ -1142,3 +1142,8 @@ mod boot_mark {
         }
     }
 }
+
+/// Models in the lamps' shadow maps (feature `lamp-shadows`). Declared last:
+/// no line above moves.
+#[cfg(feature = "lamp-shadows")]
+mod lamp;

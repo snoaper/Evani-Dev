@@ -48,7 +48,7 @@ pub fn sync_wgsl(world: &World) {
 /// other shader).
 pub fn patch(mut sp: Spliced) -> Spliced {
     if let Some(s) = WGSL.with_borrow(|w| km::patch_forward(&sp.source, w)) {
-        sp.source = s; #[cfg(feature = "kit-surface")] WGSL.with_borrow(|w| crate::kit_surface::patch(&mut sp.source, w)); #[cfg(feature = "kit-textures")] super::kit_textures::note_source(sp.source.len());
+        sp.source = s; #[cfg(feature = "kit-surface")] WGSL.with_borrow(|w| crate::kit_surface::patch(&mut sp.source, w)); #[cfg(all(feature = "kit-surface", feature = "lamps"))] crate::lamp::wgsl::kit_lights(&mut sp.source); #[cfg(feature = "kit-textures")] super::kit_textures::note_source(sp.source.len());
     }
     sp
 }
@@ -382,5 +382,15 @@ impl Pipelines {
         for key in [Key::Engine(FORWARD), Key::EngineMs(FORWARD)] {
             self.launch_spliced(dev, layouts, formats, &graph, &fx, &slots, key, Bodies::Current, Purpose::Initial { fallback: false }, &mut log);
         }
+    }
+}
+
+// Lamp shadows (feature `lamp-shadows`) redraw a map when what casts into it
+// changed. Declared last: no line above moves.
+#[cfg(feature = "lamp-shadows")]
+impl KitGpu {
+    /// Changes with the kit's cut-outs: its code and its data (0: it has none).
+    pub fn shadow_key(&self) -> u64 {
+        if self.shadow.is_some() { crate::lamp::shadow::mix_words(self.data_gen, &[self.wgsl_gen as f32]) | 1 } else { 0 }
     }
 }

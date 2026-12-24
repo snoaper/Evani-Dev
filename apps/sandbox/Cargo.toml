@@ -149,6 +149,11 @@ recipes-proof = ["lit-proof", "evani-render/material-recipes", "evani-render/mat
 # Never in evani.toml or `default`, so the default and ship builds are
 # unchanged.
 trails-proof = ["trails", "particles", "evani-core/capture", "evani-render/trails-screen"]
+# The lamp proof (`trunk build --features lamps-proof`; proof_lamps.rs): a yard
+# at night with a street lamp, a bare bulb behind bars and a torch, all casting
+# shadows, over crates, a coated ball and the skinning proof's rigs. Never in
+# evani.toml or `default`, so the default and ship builds are unchanged.
+lamps-proof = ["skin-proof", "evani-render/look-surface", "evani-render/clustered", "evani-render/lamp-shadows"]
 # P10a: `?set=p10a`, the row-to-glTF adapter on real models (character heads,
 # the curtain, the coated ball) with the layers and character families on, and
 # the catalogue embedded (dev data, never in evani.toml or a ship build).

@@ -285,3 +285,22 @@ impl ModelGpu {
         }
     }
 }
+
+// What the lamps' shadow passes need (feature `lamp-shadows`). Declared last:
+// no line above moves.
+#[cfg(feature = "lamp-shadows")]
+impl SkinGpu {
+    /// Fold the pose of an instance (its `bones` matrices from `first`) into
+    /// `hash`: a figure that holds still keeps its shadow.
+    pub(super) fn pose_key(&self, hash: u64, first: usize, bones: usize) -> u64 {
+        self.staging.get(first..first + bones).map_or(hash, |m| crate::lamp::shadow::mix_words(hash, bytemuck::cast_slice(m)))
+    }
+
+    pub(super) fn shadow_pipe(&self) -> &wgpu::RenderPipeline {
+        &self.shadow
+    }
+
+    pub(super) fn joints(&self) -> &wgpu::BindGroup {
+        &self.bg
+    }
+}

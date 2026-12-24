@@ -297,6 +297,9 @@ mod tests {
         let models = app.world.res::<Models>();
         assert!(models.ready(skinned) && models.ready(still));
         assert!(proof.anim.is_some());
-        assert_eq!(app.world.res::<RenderWorld>().camera, camera());
+        // The lamp proof stands its yard round the rigs and holds the camera.
+        if !cfg!(feature = "lamps-proof") {
+            assert_eq!(app.world.res::<RenderWorld>().camera, camera());
+        }
     }
 }

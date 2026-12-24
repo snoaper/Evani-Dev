@@ -810,7 +810,7 @@ fn fallback_tiers() -> Tiers {
         max_draw_calls: 150,
         max_triangles: 100_000,
         max_sprites: 5_000,
-        max_particles: 2_000, #[cfg(feature = "texture-budget")] max_texture_memory: 96, #[cfg(feature = "point-lights")] max_point_lights: 0, #[cfg(feature = "shadow-cascades")] shadow_cascades: 1, #[cfg(feature = "ibl")] ibl_cube: 0, #[cfg(feature = "gtao")] gtao: 0,
+        max_particles: 2_000, #[cfg(feature = "texture-budget")] max_texture_memory: 96, #[cfg(feature = "point-lights")] max_point_lights: 0, #[cfg(feature = "shadow-cascades")] shadow_cascades: 1, #[cfg(feature = "ibl")] ibl_cube: 0, #[cfg(feature = "gtao")] gtao: 0, #[cfg(feature = "lamp-shadows")] lamp_shadow_faces: 0, #[cfg(feature = "lamp-shadows")] lamp_shadow_size: 0,
         points: 0,
         stereo: false,
         auto_select: true,

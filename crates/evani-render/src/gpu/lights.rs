@@ -44,7 +44,7 @@ const HOOKED: &str = "frame.ambient.rgb + point_lights(in.world, n, in.pos) + fr
 
 /// One light's contribution: a smooth window to zero at the range over an
 /// inverse-square core, through the look's toon ramp (lit side only).
-const LIGHT_WGSL: &str = r"
+#[cfg(not(feature = "lamps"))] const LIGHT_WGSL: &str = r"
 struct PointLight { pos_range: vec4<f32>, color: vec4<f32> }
 fn point_light(i: u32, p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
     let l = lights.list[i];
@@ -67,7 +67,7 @@ fn point_lights_linear(p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
 ";
 
 #[cfg(not(feature = "clustered"))]
-const PATH_WGSL: &str = r"
+#[cfg(not(feature = "lamps"))] const PATH_WGSL: &str = r"
 struct Lights { info: vec4<f32>, list: array<PointLight, 8> }
 @group(3) @binding(0) var<uniform> lights: Lights;
 fn point_lights(p: vec3<f32>, n: vec3<f32>, frag: vec4<f32>) -> vec3<f32> {
@@ -76,7 +76,7 @@ fn point_lights(p: vec3<f32>, n: vec3<f32>, frag: vec4<f32>) -> vec3<f32> {
 ";
 
 #[cfg(feature = "clustered")]
-const PATH_WGSL: &str = r"
+#[cfg(not(feature = "lamps"))] const PATH_WGSL: &str = r"
 struct LightView { rect: vec4<f32>, eye: vec4<f32>, right: vec4<f32>, up: vec4<f32>, fwd: vec4<f32> }
 struct Lights { info: vec4<f32>, views: array<LightView, 4>, list: array<PointLight, 256> }
 @group(3) @binding(0) var<uniform> lights: Lights;
@@ -112,8 +112,8 @@ fn point_lights(p: vec3<f32>, n: vec3<f32>, frag: vec4<f32>) -> vec3<f32> {
 
 /// Splice the light term into a forward-module source (a no-op for every
 /// other shader).
-pub fn patch(mut sp: Spliced) -> Spliced {
-    if sp.source.contains(HOOK) {
+pub fn patch(mut sp: Spliced) -> Spliced { #[cfg(feature = "lamps")] crate::lamp::wgsl::splice(&mut sp.source, HOOK, HOOKED);
+    #[cfg(not(feature = "lamps"))] if sp.source.contains(HOOK) {
         sp.source = sp.source.replace(HOOK, HOOKED);
         sp.source.push('\n');
         sp.source.push_str(LIGHT_WGSL);
@@ -144,7 +144,7 @@ impl LightLayouts {
             entries: &[
                 buffer(0, wgpu::BufferBindingType::Uniform),
                 #[cfg(feature = "clustered")]
-                buffer(1, wgpu::BufferBindingType::Storage { read_only: true }),
+                buffer(1, wgpu::BufferBindingType::Storage { read_only: true }), #[cfg(feature = "lamps")] buffer(2, wgpu::BufferBindingType::Uniform), #[cfg(feature = "lamp-shadows")] lamps::MAP, #[cfg(feature = "lamp-shadows")] lamps::CMP,
             ],
         });
         let pl_forward = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
@@ -167,7 +167,7 @@ pub struct LightGpu {
     scores: Vec<f32>,
     eyes: Vec<[f32; 3]>,
     #[cfg(feature = "clustered")]
-    bin: Bin,
+    bin: Bin, #[cfg(feature = "lamps")] pub(super) lamps: lamps::LampGpu,
 }
 
 impl LightGpu {
@@ -178,11 +178,11 @@ impl LightGpu {
             size: (WORDS * 4) as u64,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
-        });
+        }); #[cfg(feature = "lamps")] let lamps = lamps::LampGpu::new(device);
         #[cfg(feature = "clustered")]
-        let bin = Bin::new(device, &buf);
+        let bin = Bin::new(device, &buf, #[cfg(feature = "lamps")] &lamps.buf);
         let empty_bg = device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &l.empty, entries: &[] });
-        let bg = device.create_bind_group(&wgpu::BindGroupDescriptor {
+        #[cfg(not(feature = "lamps"))] let bg = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("evani.lights"),
             layout: &l.lights,
             entries: &[
@@ -190,7 +190,7 @@ impl LightGpu {
                 #[cfg(feature = "clustered")]
                 wgpu::BindGroupEntry { binding: 1, resource: bin.clusters.as_entire_binding() },
             ],
-        });
+        }); #[cfg(feature = "lamps")] let bg = lamps::group(device, l, &buf, #[cfg(feature = "clustered")] &bin.clusters, &lamps);
         Self {
             buf,
             empty_bg,
@@ -200,7 +200,7 @@ impl LightGpu {
             scores: Vec::new(),
             eyes: Vec::new(),
             #[cfg(feature = "clustered")]
-            bin,
+            bin, #[cfg(feature = "lamps")] lamps,
         }
     }
 
@@ -222,7 +222,7 @@ impl LightGpu {
             let c = l.color;
             let k = l.intensity;
             *dst = [l.position[0], l.position[1], l.position[2], l.range, c[0] * k, c[1] * k, c[2] * k, 0.0];
-        }
+        } #[cfg(feature = "lamps")] self.lamps.write(queue, world, rw, &self.pick, &mut w[LIST..]);
         #[cfg(feature = "clustered")]
         self.bin.views(w, rw, views, cap > MAX_LINEAR && !self.pick.is_empty());
         #[cfg(not(feature = "clustered"))]
@@ -270,7 +270,7 @@ struct Bin {
 
 #[cfg(feature = "clustered")]
 impl Bin {
-    fn new(device: &wgpu::Device, lights: &wgpu::Buffer) -> Self {
+    fn new(device: &wgpu::Device, lights: &wgpu::Buffer, #[cfg(feature = "lamps")] lamps: &wgpu::Buffer) -> Self {
         let clusters = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("evani.lights.clusters"),
             size: u64::from(CLUSTERS) * CLUSTER_WORDS * 4 * MAX_VIEWS as u64,
@@ -285,7 +285,7 @@ impl Bin {
         };
         let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("evani.layout.lights_bin"),
-            entries: &[entry(0, wgpu::BufferBindingType::Uniform), entry(1, wgpu::BufferBindingType::Storage { read_only: false })],
+            entries: &[entry(0, wgpu::BufferBindingType::Uniform), entry(1, wgpu::BufferBindingType::Storage { read_only: false }), #[cfg(feature = "lamps")] entry(2, wgpu::BufferBindingType::Uniform)],
         });
         let pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: None,
@@ -295,7 +295,7 @@ impl Bin {
         let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("evani.lights_bin"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("../../shaders/cluster_bin.wgsl").into()),
+            #[cfg(not(feature = "lamps"))] source: wgpu::ShaderSource::Wgsl(include_str!("../../shaders/cluster_bin.wgsl").into()), #[cfg(feature = "lamps")] source: wgpu::ShaderSource::Wgsl(crate::lamp::wgsl::bin_wgsl(include_str!("../../shaders/cluster_bin.wgsl")).into()),
         });
         let pipe = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
             label: Some("evani.lights_bin"),
@@ -318,7 +318,7 @@ impl Bin {
             layout: &layout,
             entries: &[
                 wgpu::BindGroupEntry { binding: 0, resource: lights.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 1, resource: clusters.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 1, resource: clusters.as_entire_binding() }, #[cfg(feature = "lamps")] wgpu::BindGroupEntry { binding: 2, resource: lamps.as_entire_binding() },
             ],
         });
         Self { clusters, pipe, bg, failed, binned: 0 }
@@ -375,3 +375,9 @@ impl LightGpu {
         &self.bg
     }
 }
+
+// Lamps (features `lamps` and `lamp-shadows`): their list, their shadow maps
+// and the group that binds them. Declared last: no line above moves.
+#[cfg(feature = "lamps")]
+#[path = "lights/lamps.rs"]
+pub(super) mod lamps;

@@ -16,6 +16,8 @@
   "max_point_lights": 8,
   "ibl_cube": 64,
   "gtao": 1,
+  "lamp_shadow_faces": 4,
+  "lamp_shadow_size": 512,
   "points": 11,
   "stereo": false,
   "auto_select": true,
