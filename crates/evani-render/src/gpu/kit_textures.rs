@@ -15,10 +15,10 @@
 //!   [`KitTextures::fade`] seconds of render time once its pair is in the
 //!   bound arrays. A change of tier, set or format drops the arrays and
 //!   loads again.
-//! * The macro array is RGBA8 with a full mip chain; each pending write
-//!   uploads its rect to level 0, then one small render pass per level
-//!   redraws only the rect's parent texels (bilinear at the 2 x 2 corner =
-//!   the box filter), all in one submission before the frame.
+//! * The macro array is RGBA8 with a full mip chain. Upload level 0 in
+//!   write order, then redraw only the changed parent texels in one pass
+//!   per dirty layer and level (bilinear at the 2 x 2 corner = the box
+//!   filter), all in one submission before the frame.
 //!
 //! State lives here in a thread local (like the kit code), so the hooks in
 //! the shared kit-material file stay one-liners.
@@ -122,11 +122,8 @@ pub fn prepare(device: &wgpu::Device, queue: &wgpu::Queue, world: &World) -> boo
 
 /// One array (all layers of one map of one set, or the macro).
 struct Arr {
-    _tex: wgpu::Texture,
+    tex: wgpu::Texture,
     view: wgpu::TextureView,
-    format: wgpu::TextureFormat,
-    size: (u32, u32),
-    levels: u32,
 }
 
 #[derive(Default)]
@@ -137,6 +134,8 @@ struct SetGpu {
     layers: u32,
     /// Its plan.
     stream: kt::SetStream,
+    /// Last planned (wanted layers, hold). Arrivals invalidate the plan.
+    demand: Option<(u16, bool)>,
     /// Per wave (boot, full), per map (AH, NRA).
     arrs: [[Option<Arr>; 2]; 2],
     /// Paths of its layers.
@@ -160,6 +159,15 @@ impl SetGpu {
         };
         self.arrs[wi(w)][mi(map)].as_ref()
     }
+
+    fn finish_swap(&mut self, kt: &mut KitTextures, s: usize) {
+        self.arrs[wi(Wave::Boot)] = [None, None];
+        let want = kt.wanted(s);
+        for l in 0..self.stream.layers {
+            kt.set_showing(s, l, self.stream.showing(l));
+            kt.set_stage(s, l, self.stream.stage(l, want));
+        }
+    }
 }
 
 struct MacroGpu {
@@ -167,6 +175,7 @@ struct MacroGpu {
     tex: wgpu::Texture,
     view: wgpu::TextureView,
     size: u32,
+    dirty: kt::mips::DirtyLayers,
     /// Per layer, per level: a one-level, one-layer view (render target and
     /// mip source).
     levels_views: Vec<Vec<wgpu::TextureView>>,
@@ -385,8 +394,9 @@ impl TexGpu {
                 Msg::File(f) => changed |= self.arrive(device, queue, &mut kt, f, &mut errs),
             }
         }
-        let tier = world.res::<Tiers>().active().id.clone();
-        let a = kt.anisotropy(&tier);
+        let tiers = world.res::<Tiers>();
+        let tier = tiers.active().id.as_str();
+        let a = kt.anisotropy(tier);
         if a != self.aniso {
             self.aniso = a;
             self.wrap = sampler(device, "evani.kit_wrap", wgpu::AddressMode::Repeat, a);
@@ -394,8 +404,10 @@ impl TexGpu {
         }
         if SETTLED.get() && kt.manifest == ManifestState::Done {
             kt.set_started();
+            let shipped = if kt.shipped().is_empty() { &[TexFormat::Astc4x4, TexFormat::Bc7, TexFormat::Rgba] } else { kt.shipped() };
+            let fmt = kt::pick_format(self.dev_tex, shipped);
             for s in 0..MAX_SETS {
-                changed |= self.sync_set(s, &tier, &mut kt);
+                changed |= self.sync_set(s, tier, fmt, &mut kt);
             }
         }
         let dt = world.try_res::<evani_core::time::Time>().map_or(1.0 / 60.0, |t| t.frame_dt);
@@ -423,10 +435,8 @@ impl TexGpu {
     /// Follow set `s`: (re)plan it when its description, the tier's size or
     /// the format changed, then start the fetches its plan allows now.
     /// Returns whether views were dropped.
-    fn sync_set(&mut self, s: usize, tier: &str, kt: &mut KitTextures) -> bool {
+    fn sync_set(&mut self, s: usize, tier: &str, fmt: TexFormat, kt: &mut KitTextures) -> bool {
         let (generation, desc) = kt.set_desc(s);
-        let shipped = if kt.shipped().is_empty() { vec![TexFormat::Astc4x4, TexFormat::Bc7, TexFormat::Rgba] } else { kt.shipped().to_vec() };
-        let fmt = kt::pick_format(self.dev_tex, &shipped);
         let size = desc.map_or(0, |d| d.size_for(tier));
         let boot = desc.map_or(0, |d| d.boot_for(tier));
         let key = (generation, size, boot, fmt);
@@ -442,8 +452,21 @@ impl TexGpu {
             }
             self.state_dirty = true;
         }
-        let want = kt.wanted(s);
-        let fetches = self.sets[s].stream.next(want, kt.held());
+        let demand = (kt.wanted(s), kt.held());
+        let set = &mut self.sets[s];
+        if set.demand == Some(demand) {
+            return dropped;
+        }
+        set.demand = Some(demand);
+        let (want, hold) = demand;
+        // A mission may stop wanting the last outstanding layer. Don't
+        // wait on that file before sharpening every remaining layer.
+        if set.stream.try_swap(want) {
+            set.finish_swap(kt, s);
+            self.state_dirty = true;
+            dropped = true;
+        }
+        let fetches = set.stream.next(want, hold);
         for f in fetches {
             let Some(path) = self.sets[s].paths.get(f.layer) else { continue };
             let url = kt::file_url(path, f.map, f.size, fmt);
@@ -469,6 +492,10 @@ impl TexGpu {
         }
         let want = kt.wanted(f.set);
         let set = &mut self.sets[f.set];
+        if f.wave == Wave::Boot && set.stream.bound() == Bound::Full {
+            return false; // a late boot file mustn't recreate the retired arrays
+        }
+        set.demand = None;
         let (created, swapped) = match upload(device, queue, set, &f) {
             Ok(created) => {
                 kt.add_loaded(f.bytes.as_ref().map_or(0, |b| b.len() as u64));
@@ -480,15 +507,14 @@ impl TexGpu {
             }
         };
         if swapped {
-            // Every wanted layer is in at the tier's size: free the boot arrays.
-            set.arrs[wi(Wave::Boot)] = [None, None];
-        }
-        for l in 0..set.stream.layers {
-            kt.set_showing(f.set, l, set.stream.showing(l));
-            kt.set_stage(f.set, l, set.stream.stage(l, want));
+            set.finish_swap(kt, f.set);
+        } else {
+            kt.set_showing(f.set, f.layer, set.stream.showing(f.layer));
+            kt.set_stage(f.set, f.layer, set.stream.stage(f.layer, want));
         }
         self.state_dirty = true;
-        created || swapped
+        // Full-size arrays are invisible until the swap.
+        swapped || (created && (f.wave == Wave::Boot || set.stream.bound() == Bound::Full))
     }
 }
 
@@ -497,6 +523,8 @@ impl TexGpu {
 fn upload(device: &wgpu::Device, queue: &wgpu::Queue, set: &mut SetGpu, f: &File) -> Result<bool, String> {
     let bytes = f.bytes.as_ref().map_err(Clone::clone)?;
     let k = texture::parse_ktx2(bytes).map_err(|e| e.to_string())?;
+    let (_, size, boot, requested) = f.key;
+    kt::check_layer(&k, requested, if f.wave == Wave::Boot { boot } else { size })?;
     let (Some(format), Some(block)) = (wgpu_format(k.vk_format, f.map.srgb()), texture::block_of(k.vk_format)) else {
         return Err("not BC7, ASTC 4x4 or RGBA8".into());
     };
@@ -518,15 +546,12 @@ fn upload(device: &wgpu::Device, queue: &wgpu::Queue, set: &mut SetGpu, f: &File
             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
             view_formats: &[],
         });
-        *slot = Some(Arr { view: array_view(&tex), _tex: tex, format, size: (k.width, k.height), levels });
+        *slot = Some(Arr { view: array_view(&tex), tex });
         created = true;
     }
     let Some(arr) = slot.as_ref() else {
         return Ok(created);
     };
-    if arr.format != format || arr.size != (k.width, k.height) || arr.levels != levels {
-        return Err("size, format or mip count differs from the set's other layers (every layer of a set must match)".into());
-    }
     let (bw, bb) = block;
     for (lvl, &(off, len)) in k.levels.iter().enumerate() {
         let (lw, lh) = ((k.width >> lvl).max(1), (k.height >> lvl).max(1));
@@ -534,7 +559,7 @@ fn upload(device: &wgpu::Device, queue: &wgpu::Queue, set: &mut SetGpu, f: &File
             continue;
         };
         queue.write_texture(
-            wgpu::TexelCopyTextureInfo { texture: &arr._tex, mip_level: lvl as u32, origin: wgpu::Origin3d { x: 0, y: 0, z: f.layer as u32 }, aspect: wgpu::TextureAspect::All },
+            wgpu::TexelCopyTextureInfo { texture: &arr.tex, mip_level: lvl as u32, origin: wgpu::Origin3d { x: 0, y: 0, z: f.layer as u32 }, aspect: wgpu::TextureAspect::All },
             data,
             wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(lw.div_ceil(bw) * bb), rows_per_image: Some(lh.div_ceil(bw)) },
             wgpu::Extent3d { width: lw.div_ceil(bw) * bw, height: lh.div_ceil(bw) * bw, depth_or_array_layers: 1 },
@@ -560,12 +585,10 @@ impl TexGpu {
         if writes.is_empty() {
             return changed;
         }
-        let Some(m) = &self.macro_ else {
+        let Some(m) = &mut self.macro_ else {
             return changed;
         };
-        let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("evani.kit_macro") });
-        let mipgen = self.mipgen.get_or_insert_with(|| MipGen::new(device));
-        for w in &writes {
+        for w in writes {
             let [x, y, ww, hh] = w.rect;
             if w.layer >= m.levels_views.len() as u32 {
                 errs.push(format!("kit textures: macro write to layer {} dropped", w.layer));
@@ -577,25 +600,39 @@ impl TexGpu {
                 wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(ww * 4), rows_per_image: Some(hh) },
                 wgpu::Extent3d { width: ww, height: hh, depth_or_array_layers: 1 },
             );
-            let l = w.layer as usize;
-            for (k, [rx, ry, rw, rh]) in kt::mip_rects(w.rect, m.size) {
-                let (Some(dst), Some(src)) = (m.levels_views[l].get(k as usize), m.src[l].get(k as usize - 1)) else {
-                    continue;
-                };
-                let mut rp = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
-                    label: Some("evani.kit_macro_mips"),
-                    color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: dst, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store } })],
-                    depth_stencil_attachment: None,
-                    timestamp_writes: None,
-                    occlusion_query_set: None,
-                    multiview_mask: None,
-                });
-                rp.set_pipeline(&mipgen.pipe);
-                rp.set_bind_group(0, src, &[]);
-                rp.set_scissor_rect(rx, ry, rw, rh);
-                rp.draw(0..3, 0..1);
+            if m.size > 1 {
+                m.dirty.add(w.layer, w.rect);
             }
         }
+        if m.size == 1 {
+            return changed;
+        }
+        let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("evani.kit_macro") });
+        let mipgen = self.mipgen.get_or_insert_with(|| MipGen::new(device));
+        m.dirty.drain(m.size, |l, k, rects, full| {
+            let dst = &m.levels_views[l][k as usize];
+            let src = &m.src[l][k as usize - 1];
+            // A full redraw needn't read the old tiles back into GPU memory.
+            let load = if full { wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT) } else { wgpu::LoadOp::Load };
+            let mut rp = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("evani.kit_macro_mips"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: dst, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load, store: wgpu::StoreOp::Store } })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            rp.set_pipeline(&mipgen.pipe);
+            rp.set_bind_group(0, src, &[]);
+            if full {
+                rp.draw(0..3, 0..1);
+            } else {
+                for &[x, y, w, h] in rects {
+                    rp.set_scissor_rect(x, y, w, h);
+                    rp.draw(0..3, 0..1);
+                }
+            }
+        });
         queue.submit([enc.finish()]);
         changed
     }
@@ -612,7 +649,6 @@ impl TexGpu {
             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::RENDER_ATTACHMENT,
             view_formats: &[],
         });
-        let mipgen = self.mipgen.get_or_insert_with(|| MipGen::new(device));
         let mut levels_views = Vec::with_capacity(d.layers as usize);
         let mut src = Vec::with_capacity(d.layers as usize);
         for layer in 0..d.layers {
@@ -633,6 +669,7 @@ impl TexGpu {
                     .iter()
                     .take(levels.saturating_sub(1) as usize)
                     .map(|v| {
+                        let mipgen = self.mipgen.get_or_insert_with(|| MipGen::new(device));
                         device.create_bind_group(&wgpu::BindGroupDescriptor {
                             label: Some("evani.kit_macro_mips"),
                             layout: &mipgen.layout,
@@ -643,6 +680,6 @@ impl TexGpu {
             );
             levels_views.push(views);
         }
-        MacroGpu { generation, view: array_view(&tex), tex, size: d.size, levels_views, src }
+        MacroGpu { generation, view: array_view(&tex), tex, size: d.size, dirty: Default::default(), levels_views, src }
     }
 }

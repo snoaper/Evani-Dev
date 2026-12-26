@@ -34,6 +34,8 @@
 use crate::texture::{DeviceTex, TexFormat};
 
 pub mod field;
+#[cfg(any(test, target_arch = "wasm32"))]
+pub(crate) mod mips;
 
 /// Texture sets (0 ground, 1 hero).
 pub const MAX_SETS: usize = 2;
@@ -119,6 +121,24 @@ pub fn pick_format(dev: DeviceTex, shipped: &[TexFormat]) -> TexFormat {
 /// The URL of one map of one layer at one size and format.
 pub fn file_url(path: &str, map: Map, size: u32, f: TexFormat) -> String {
     format!("{path}{}.{size}.{}.ktx2", map.suffix(), format_name(f))
+}
+
+/// Match the converter and evani-guide's groundtex::file_problem before
+/// the first downloaded layer can dictate an entire array's allocation.
+/// The map chooses sRGB or linear sampling independently of the block data.
+#[cfg(any(test, target_arch = "wasm32"))]
+pub(crate) fn check_layer(k: &crate::texture::Ktx2, format: TexFormat, size: u32) -> Result<(), &'static str> {
+    let side = if format == TexFormat::Rgba { size / 2 } else { size };
+    if crate::texture::family_of(k.vk_format) != Some(format) {
+        return Err("kit texture format differs from the requested set");
+    }
+    if (k.width, k.height) != (side, side) {
+        return Err("kit texture size differs from the requested tier or boot size");
+    }
+    if k.levels.len() != mip_levels(side) as usize {
+        return Err("kit texture needs a full mip chain down to 1x1");
+    }
+    Ok(())
 }
 
 /// The anisotropy a tier samples with when the game sets none.
@@ -307,17 +327,17 @@ impl SetStream {
         if self.size == 0 {
             return out;
         }
+        let boot_ok = self.boot > 0 && !self.swapped;
         let full_ok = self.boot == 0 || self.swapped || (!hold && self.boot_wave_done(want));
-        let wanted: Vec<usize> = self.wanted(want).filter(|l| !self.failed[*l]).collect();
-        for l in wanted {
-            let mut waves = Vec::with_capacity(2);
-            if self.boot > 0 && !self.swapped {
-                waves.push((Wave::Boot, self.boot));
+        // Only allocate for actual requests, even while a wave is held.
+        for l in 0..self.layers {
+            if want & (1 << l) == 0 || self.failed[l] {
+                continue;
             }
-            if full_ok {
-                waves.push((Wave::Full, self.size));
-            }
-            for (wave, size) in waves {
+            for (wave, size, allowed) in [(Wave::Boot, self.boot, boot_ok), (Wave::Full, self.size, full_ok)] {
+                if !allowed {
+                    continue;
+                }
                 for map in [Map::Ah, Map::Nra] {
                     let a = &mut self.asked[l][slot(map, wave)];
                     if !*a {
@@ -348,7 +368,7 @@ impl SetStream {
         self.try_swap(want)
     }
 
-    fn try_swap(&mut self, want: u16) -> bool {
+    pub(crate) fn try_swap(&mut self, want: u16) -> bool {
         if self.boot == 0 || self.swapped {
             return false;
         }
@@ -448,9 +468,17 @@ impl MacroArray {
         if rgba.len() as u64 != u64::from(w) * u64::from(h) * 4 {
             return Err(format!("macro write {w}x{h} needs {} bytes, got {}", u64::from(w) * u64::from(h) * 4, rgba.len()));
         }
-        // A write covering an earlier one's rect makes it moot.
-        self.pending.retain(|p| !(p.layer == layer && covers([x, y, w, h], p.rect)));
-        self.pending.push(MacroWrite { layer, rect: [x, y, w, h], data: rgba.to_vec() });
+        let rect = [x, y, w, h];
+        // Rewriting the most recent tile can reuse its pixels. Earlier
+        // writes still have to move to the end to win any partial overlap.
+        if let Some(last) = self.pending.last_mut()
+            && last.layer == layer && last.rect == rect
+        {
+            last.data.copy_from_slice(rgba);
+            return Ok(());
+        }
+        self.pending.retain(|p| !(p.layer == layer && covers(rect, p.rect)));
+        self.pending.push(MacroWrite { layer, rect, data: rgba.to_vec() });
         Ok(())
     }
 
@@ -479,17 +507,16 @@ pub fn mip_levels(size: u32) -> u32 {
 /// (its parent texels): `(level, [x, y, w, h])`, smallest last. These are
 /// the only texels the mip rebuild redraws.
 pub fn mip_rects(rect: [u32; 4], size: u32) -> Vec<(u32, [u32; 4])> {
-    let [x, y, w, h] = rect;
-    let (x1, y1) = (x + w, y + h);
     (1..mip_levels(size))
-        .map(|k| {
-            let side = (size >> k).max(1);
-            let (ax, ay) = (x >> k, y >> k);
-            let bx = x1.div_ceil(1 << k).min(side);
-            let by = y1.div_ceil(1 << k).min(side);
-            (k, [ax, ay, (bx - ax).max(1), (by - ay).max(1)])
-        })
+        .map(|k| (k, mip_rect(rect, k, (size >> k).max(1))))
         .collect()
+}
+
+fn mip_rect([x, y, w, h]: [u32; 4], k: u32, side: u32) -> [u32; 4] {
+    let (ax, ay) = (x >> k, y >> k);
+    let bx = (x + w).div_ceil(1 << k).min(side);
+    let by = (y + h).div_ceil(1 << k).min(side);
+    [ax, ay, (bx - ax).max(1), (by - ay).max(1)]
 }
 
 /// GPU bytes of one array layer of `size` with a full mip chain in a format
@@ -876,6 +903,22 @@ mod tests {
     }
 
     #[test]
+    fn kit_arrays_require_the_planned_format_size_and_complete_mips() {
+        let mut k = crate::texture::Ktx2 { vk_format: 158, width: 64, height: 64, levels: vec![(0, 0); 7] };
+        assert!(check_layer(&k, TexFormat::Astc4x4, 64).is_ok());
+        assert!(check_layer(&k, TexFormat::Bc7, 64).is_err());
+        assert!(check_layer(&k, TexFormat::Astc4x4, 32).is_err());
+        k.vk_format = 145;
+        assert!(check_layer(&k, TexFormat::Bc7, 64).is_ok());
+        k.vk_format = 43;
+        assert!(check_layer(&k, TexFormat::Rgba, 64).is_err());
+        assert!(check_layer(&k, TexFormat::Rgba, 128).is_ok());
+        k.levels.pop();
+        assert!(check_layer(&k, TexFormat::Rgba, 128).is_err());
+        assert!(Map::Ah.srgb() && !Map::Nra.srgb());
+    }
+
+    #[test]
     fn sets_validate() {
         assert!(TextureSetDesc::default().validate().is_err());
         assert!(TextureSetDesc::default().tier("high", 1000).layer("a", "a").validate().is_err());
@@ -926,6 +969,20 @@ mod tests {
         // Each frame's work is the rect and its parents, never the layer.
         let texels: u32 = mip_rects([512, 768, 256, 256], 2048).iter().map(|(_, r)| r[2] * r[3]).sum();
         assert!(texels < 256 * 256 / 2, "{texels}");
+    }
+
+    #[test]
+    fn replacing_a_patch_preserves_upload_order_across_partial_overlaps() {
+        let mut kt = KitTextures::default();
+        let m = kt.macro_array(MacroDesc { size: 8, layers: 1 }).unwrap();
+        m.write_rect(0, 0, 0, 4, 4, &[1; 64]).unwrap();
+        m.write_rect(0, 2, 2, 4, 4, &[2; 64]).unwrap();
+        m.write_rect(0, 0, 0, 4, 4, &[3; 64]).unwrap();
+        m.write_rect(0, 0, 0, 4, 4, &[4; 64]).unwrap();
+        let pending = m.take_pending();
+        assert_eq!(pending.len(), 2);
+        assert_eq!(pending[0].data, [2; 64]);
+        assert_eq!(pending[1].data, [4; 64]);
     }
 
     #[test]
@@ -1085,6 +1142,29 @@ fn kit_surface(p: vec3<f32>, n: vec3<f32>, material: u32, nr: ptr<function, vec4
         assert!(s.got(2, Map::Nra, Wave::Full, all), "the last pair swaps the set");
         assert_eq!(s.bound(), Bound::Full);
         assert!((0..3).all(|l| s.stage(l, all) == LayerStage::Full));
+    }
+
+    #[test]
+    fn dropping_the_last_outstanding_layer_releases_the_boot_arrays() {
+        let mut s = SetStream::new(1024, 64, 2);
+        assert_eq!(s.next(3, false).len(), 4);
+        for layer in 0..2 {
+            for map in [Map::Ah, Map::Nra] {
+                s.got(layer, map, Wave::Boot, 3);
+            }
+        }
+        assert_eq!(s.next(3, false).len(), 4);
+        for map in [Map::Ah, Map::Nra] {
+            s.got(0, map, Wave::Full, 3);
+        }
+        assert!(!s.try_swap(3));
+        assert_eq!(s.stage(0, 3), LayerStage::Coarse);
+        assert!(s.try_swap(1));
+        assert_eq!(s.stage(0, 1), LayerStage::Full);
+        assert_eq!(s.stage(1, 1), LayerStage::Off);
+        assert!(!s.showing(1));
+        assert!(!s.try_swap(1), "only one swap");
+        assert!(s.next(3, false).is_empty(), "the second layer is still in flight");
     }
 
     #[test]
