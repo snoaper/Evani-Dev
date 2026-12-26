@@ -1,5 +1,6 @@
 // Separate diagnostic runs. No API interception or query readback occurs
 // during the CPU, animation-frame or completed-batch measurements.
+import { renderGroups } from './pacing.mjs';
 
 // Different passes can run at the same time. Merge overlap in integer
 // nanoseconds before converting to milliseconds. Keep gaps out and retain
@@ -59,10 +60,10 @@ export async function webGpuProbe(device, draw, frames) {
       sample.writeCalls++;
       sample.writeBytes += size === undefined ? data.byteLength - offset * stride : size * stride;
     });
-    for (let frame = 0; frame < frames; ++frame) {
+    await renderGroups(frames, frame => {
       records.push({ first: cursor, submits: 0, writeCalls: 0, writeBytes: 0, textureWrites: 0, bundles: 0, passes: [] });
       draw(frame);
-    }
+    }, () => device.queue.onSubmittedWorkDone());
   } finally {
     for (const restore of undo) restore();
   }
@@ -90,34 +91,6 @@ export async function webGpuProbe(device, draw, frames) {
     querySet.destroy();
   }
   return { gpuMs, timer: querySet ? 'union of WebGPU render and compute intervals' : 'unavailable', records };
-}
-
-// Yield to a new task before polling. WebGL cannot signal completion while
-// the same script task is still running. MessageChannel avoids nested timer
-// clamping and does not wait a full refresh for each completed batch.
-export function webGlDrain(gl) {
-  const channel = new MessageChannel();
-  return async () => {
-    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-    if (!fence) throw new Error('Failed to create a WebGL fence');
-    gl.flush();
-    const deadline = performance.now() + 30000;
-    try {
-      for (;;) {
-        await new Promise(resolve => {
-          channel.port1.onmessage = resolve;
-          channel.port2.postMessage(null);
-        });
-        const status = gl.clientWaitSync(fence, 0, 0);
-        if (status === gl.ALREADY_SIGNALED || status === gl.CONDITION_SATISFIED) return;
-        if (status !== gl.TIMEOUT_EXPIRED) throw new Error('WebGL fence failed');
-        if (performance.now() > deadline) throw new Error('Timed out waiting for WebGL completion');
-      }
-    } finally {
-      channel.port1.onmessage = null;
-      gl.deleteSync(fence);
-    }
-  };
 }
 
 export function checkedGlTimes(samples, wallMs, frameWallMs) {

@@ -7,7 +7,8 @@ import { parseArgs } from 'node:util';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { startChrome } from '../bench-runner/chrome.mjs';
-import { order, visualMatch, stats } from './metrics.mjs';
+import { order, visualMatch, stats, pacingSummary } from './metrics.mjs';
+import { maxInFlight } from './pacing.mjs';
 import { scenes, allScenes, gridSize } from './scenes.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -36,6 +37,7 @@ if (args['auto-batch'] !== undefined && !['true', 'false'].includes(args['auto-b
   throw new Error('Use --auto-batch true or false');
 }
 const config = {
+  maxInFlight,
   engines: list('engines', [...(args.baseline ? ['base'] : []), 'evani', 'three', 'webgl']),
   scenes: list('scenes', allScenes, scenes), width: number('width', 1280, 4096), height: number('height', 720, 4096),
   rounds: number('rounds', smoke ? 1 : 3, 100), samples: number('samples', 1),
@@ -66,7 +68,7 @@ function add(url, path) {
   files.set(url, data);
   hashes[url] = createHash('sha256').update(data).digest('hex');
 }
-for (const name of ['browser.mjs', 'metrics.mjs', 'scenes.mjs', 'probes.mjs', 'commands.mjs']) {
+for (const name of ['browser.mjs', 'metrics.mjs', 'scenes.mjs', 'probes.mjs', 'commands.mjs', 'pacing.mjs']) {
   add('/' + name, join(here, name));
 }
 const web = 'crates/evani-render/web';
@@ -108,6 +110,9 @@ if (config.uncapped) flags.push('--disable-frame-rate-limit', '--disable-gpu-vsy
 if (process.platform === 'darwin') flags.push('--use-angle=metal');
 const report = { config, flags, hashes, created: new Date().toISOString(), runs: [], comparisons: [], instancingChecks: [] };
 report.warnings = [];
+if (config.seconds) {
+  report.warnings.push('--seconds can produce different animation tick counts per renderer. Omit for fixed-tick comparisons.');
+}
 if (config.tiled && !config.scenes.includes('harbor')) {
   report.warnings.push('--tiled has no eligible scene. Only harbor uses local lights.');
 }
@@ -227,16 +232,20 @@ try {
             for (const i of [0, 1]) deltas.push(await compare(result.images[i], prior.images[i]));
             const matched = result.valid && prior.valid && deltas.every(visualMatch) &&
               JSON.stringify(result.workload) === JSON.stringify(prior.workload);
-            report.comparisons.push({ round: result.round, scene, a: prior.engine, b: engine, matched, deltas });
+            const sameTicks = result.timings.rafMs.n === prior.timings.rafMs.n;
+            report.comparisons.push({ round: result.round, scene, a: prior.engine, b: engine, matched, sameTicks, deltas });
             if (!matched) console.warn('Unmatched', scene, prior.engine, engine, deltas);
           }
           trials.push(result);
           report.runs.push(result);
           write();
-          const ms = stat => stat ? [stat.median, stat.p95].map(v => v.toFixed(3)).join('/') : 'n/a';
+          const ms = stat => stat ? [stat.median, stat.p95, stat.p99].map(v => v.toFixed(3)).join('/') : 'n/a';
           const { cpuMs, gpuMs, rafMs, batchMs } = result.timings;
           console.log(result.round, scene, engine, 'CPU', ms(cpuMs), 'GPU', ms(gpuMs),
-            'rAF', ms(rafMs), 'batch/frame', ms(batchMs), 'ms median/p95', result.valid ? '' : 'INVALID');
+            'rAF', ms(rafMs), 'batch/frame', ms(batchMs), 'ms median/p95/p99',
+            result.rafMode, 'FPS incl. tail', result.rafCompletedFps.toFixed(1),
+            'batch FPS', result.completedFramesPerSecond.toFixed(1),
+            'rAF >25ms', result.rafStallRatePct.toFixed(2) + '%', result.valid ? '' : 'INVALID');
           for (const warning of result.warnings) console.warn(scene, engine, warning);
           if (!result.valid) console.warn(result.workload, result.actual, result.motion, result.directDeltas, result.badFrames);
         } catch (error) {
@@ -255,6 +264,7 @@ try {
   }
   const lines = ['scene,engine,rounds,valid,allPairsMatched,cpuMedianMs,cpuP95Ms,gpuMedianMs,gpuP95Ms,rafMedianMs,rafP95Ms,batchMedianMs,batchP95Ms,rafFps,completedFramesPerSecond,usedHeapBytes,backingStorageBytes,' +
     'cpuP99Ms,rafP99Ms,batchP99Ms,physicalDraws,instances,triangles,batchedDraws,instancingMatched'];
+  report.pacing = [];
   for (const scene of config.scenes) {
     for (const engine of config.engines) {
       const runs = report.runs.filter(run => run.engine === engine && run.scene === scene);
@@ -263,14 +273,19 @@ try {
         ['median', 'p95'].map(p => median(runs.map(run => run.timings[key]?.[p]))));
       const pairs = report.comparisons.filter(c => c.scene === scene && [c.a, c.b].includes(engine));
       const controls = report.instancingChecks.filter(c => c.engine === engine && ['draws', 'instances'].includes(scene));
+      const pacing = pacingSummary(runs);
+      report.pacing.push({ scene, engine, ...pacing });
+      if (lines.length === 1) lines[0] += ',' + Object.keys(pacing).join(',');
       lines.push([scene, engine, runs.length, runs.every(r => r.valid), pairs.length ? pairs.every(c => c.matched) : '',
         ...times, median(runs.map(r => r.rafFps)), median(runs.map(r => r.completedFramesPerSecond)),
         median(runs.map(r => r.heap.usedSize)), median(runs.map(r => r.heap.backingStorageSize)),
         ...['cpuMs', 'rafMs', 'batchMs'].map(k => median(runs.map(r => r.timings[k].p99))),
         ...['draws', 'instances', 'triangles'].map(k => median(runs.map(r => r.actual[k]))),
-        median(runs.map(r => r.rendererCounters.batchedDraws)), controls.length ? controls.every(c => c.matched) : ''].join(','));
+        median(runs.map(r => r.rendererCounters.batchedDraws)), controls.length ? controls.every(c => c.matched) : '',
+        ...Object.values(pacing).map(v => typeof v === 'number' && !Number.isInteger(v) ? v.toFixed(4) : v)].join(','));
     }
   }
+  write();
   writeFileSync(join(out, 'summary.csv'), lines.join('\n') + '\n');
   if (report.runs.some(run => !run.valid) || report.comparisons.some(c => !c.matched) ||
       report.instancingChecks.some(c => !c.matched)) process.exitCode = 1;

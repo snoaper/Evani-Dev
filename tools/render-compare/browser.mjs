@@ -1,6 +1,7 @@
 import { makeScene } from './scenes.mjs';
 import { stats, budget, pixels, verifyDraws, verifyCommands } from './metrics.mjs';
-import { webGpuProbe, webGlProbe, webGlDrain } from './probes.mjs';
+import { webGpuProbe, webGlProbe } from './probes.mjs';
+import { webGpuFence, webGlFence, measurePacing, renderGroups } from './pacing.mjs';
 import { inspectCommands } from './commands.mjs';
 
 const raf = () => new Promise(requestAnimationFrame);
@@ -70,7 +71,7 @@ function fixture(T, options) {
 
 export async function run(options) {
   if (!crossOriginIsolated || document.hidden || devicePixelRatio !== 1) throw new Error('Invalid test environment');
-  const { engine, scene: name, width, height, warmup, frames, batches, batchSize } = options;
+  const { engine, scene: name, width, height, batches, batchSize } = options;
   const warnings = [], preflight = [];
   if (options.uncapped) {
     // Chrome can throttle a completely unchanged page even with the two
@@ -99,7 +100,8 @@ export async function run(options) {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFShadowMap;
   }
-  const drain = device ? () => device.queue.onSubmittedWorkDone() : webGlDrain(gl);
+  const fence = device ? webGpuFence(device) : webGlFence(gl);
+  const drain = () => fence()();
   const actual = { draws: 0, triangles: 0, batchedDraws: 0 };
   let badFrames = 0, cachedFrames = 0;
   const draw = (frame, source = main, auto = options.autoBatch) => {
@@ -134,35 +136,17 @@ export async function run(options) {
   }
   if (gl && options.bundles && workload.draws >= 50) warnings.push('WebGL2 has no render bundles');
   if (gl && options.tiled && name === 'harbor') warnings.push('WebGL2 uses forward lighting');
-  for (let frame = 0; frame < warmup; ++frame) {
-    await raf();
-    draw(frame);
-  }
-  await drain();
-  const cpuMs = [], rafMs = [], rafTimestampMs = [], batchMs = [];
-  let previousStamp = await raf();
-  const startTime = now();
-  let previous = startTime;
-  for (let frame = 0; frame < frames || previous - startTime < options.seconds * 1000; ++frame) {
-    const start = now();
-    draw(frame);
-    cpuMs.push(now() - start);
-    const stamp = await raf();
-    const arrived = now();
-    rafMs.push(arrived - previous);
-    rafTimestampMs.push(stamp - previousStamp);
-    previous = arrived;
-    previousStamp = stamp;
-  }
-  await drain();
-  // One fence per fixed-size batch, including the last batch. This measures
-  // completed rendering work into the canvas, independent of presentation.
+  const { cpuMs, rafMs, rafTimestampMs, rafFps, rafCompletedFps, rafDrainTailMs } =
+    await measurePacing(options, draw, fence, raf, now);
+  checkContext();
+  const batchMs = [];
+  // Include all waits, also in batches larger than the in-flight limit.
   for (let i = 0; i < batches; ++i) {
     const start = now();
-    for (let j = 0; j < batchSize; ++j) draw(i * batchSize + j);
-    await drain();
+    await renderGroups(batchSize, j => draw(i * batchSize + j), drain);
     batchMs.push((now() - start) / batchSize);
   }
+  checkContext();
   const probe = device ? await webGpuProbe(device, draw, Math.min(60, cpuMs.length)) :
     await webGlProbe(gl, draw, Math.min(60, cpuMs.length), drain);
   const { gpuMs, timer, records, rejectedGpuMs, wallMs, frameWallMs } = probe;
@@ -196,13 +180,14 @@ export async function run(options) {
   // fresh bundle recordings and attachment views on the same live device.
   window.auditCommands = async () => {
     const source = gl ? main : fixture(T, options);
-    const commandFrames = inspectCommands(gl, () => {
+    const commandFrames = await inspectCommands(gl, () => {
       if (gl) return;
       renderer.setSize(width + 1, height, false);
       draw(0, source);
       renderer.setSize(width, height, false);
       draw(0, source);
       if (source.bundle) source.bundle.needsUpdate = true;
+      return drain();
     }, tick => draw(tick, source));
     await drain();
     checkContext();
@@ -217,13 +202,15 @@ export async function run(options) {
   if (options.uncapped && stats(preflight).median >= 12 && timings.rafMs.median >= 12) {
     warnings.push('Both rAF preflight and scene took at least 12 ms per tick. A frame cap remains possible.');
   }
-  const budget60Hz = { cpuMs: budget(cpuMs), rafMs: budget(rafMs), batchMs: budget(batchMs) };
+  const budget60Hz = { cpuMs: budget(cpuMs), rafMs: budget(rafMs), rafTimestampMs: budget(rafTimestampMs), batchMs: budget(batchMs) };
   return {
     engine, scene: name, gpu, initMs, firstFrameMs, workload, probeCounters, checkDirect,
     tiled, bundled: usesBundles, cachedFrames, warnings, preflightRafMs: preflight, budget60Hz,
     timer, timings, raw, records, rejectedGpuMs, queryWallMs: wallMs, queryFrameWallMs: frameWallMs,
     completion: gl ? 'WebGL2 fenceSync + flush + clientWaitSync' : 'WebGPU queue.onSubmittedWorkDone',
-    rafFps: 1000 / timings.rafMs.mean,
+    rafMode: options.uncapped ? 'uncapped-requested' : 'browser-paced',
+    rafFps, rafCompletedFps, rafDrainTailMs,
+    rafStallRatePct: 100 * budget60Hz.rafMs.stalls.total / rafMs.length,
     completedFramesPerSecond: 1000 / timings.batchMs.mean,
   };
 }

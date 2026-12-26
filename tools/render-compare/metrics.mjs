@@ -31,6 +31,38 @@ export function budget(values, hz = 60) {
   return { ms, over: counts(ms), stalls: counts(1.5 * ms) };
 }
 
+// Pool stall counts over the observed callback intervals. Never stitch
+// consecutive stalls across independent documents. Preserve the worst
+// trial even when a median across trials would hide it.
+export function pacingSummary(runs) {
+  const mode = runs[0]?.rafMode;
+  if (!mode || runs.some(r => r.rafMode !== mode)) throw new Error('Expected one pacing mode');
+  const median = fn => stats(runs.map(fn)).median;
+  const worst = runs.reduce((a, b) => {
+    const x = a.timings.rafMs, y = b.timings.rafMs;
+    return y.p99 > x.p99 || y.p99 === x.p99 && y.max > x.max ? b : a;
+  });
+  const rafSamples = runs.reduce((sum, r) => sum + r.timings.rafMs.n, 0);
+  const rafStalls = runs.reduce((sum, r) => sum + r.budget60Hz.rafMs.stalls.total, 0);
+  return {
+    rafMode: mode,
+    rafSamples,
+    rafCompletedFps: median(r => r.rafCompletedFps),
+    rafDrainTailMs: median(r => r.rafDrainTailMs),
+    rafTimestampP99Ms: median(r => r.timings.rafTimestampMs.p99),
+    rafStalls,
+    rafStallRatePct: 100 * rafStalls / rafSamples,
+    rafLongestStall: Math.max(...runs.map(r => r.budget60Hz.rafMs.stalls.longest)),
+    worstRafP99Round: worst.round,
+    worstRafP99Ms: worst.timings.rafMs.p99,
+    worstRafMaxMs: Math.max(...runs.map(r => r.timings.rafMs.max)),
+    worstRafDrainTailMs: Math.max(...runs.map(r => r.rafDrainTailMs)),
+    worstCpuP99Ms: Math.max(...runs.map(r => r.timings.cpuMs.p99)),
+    minRafCompletedFps: Math.min(...runs.map(r => r.rafCompletedFps)),
+    minCompletedFramesPerSecond: Math.min(...runs.map(r => r.completedFramesPerSecond)),
+  };
+}
+
 export function pixels(a, b) {
   if (!a.length || a.length % 4 || a.length !== b.length) throw new Error('Mismatched RGBA images');
   const count = a.length / 4;

@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import * as E from '../../crates/evani-render/web/index.mjs';
 import * as T from 'three/webgpu';
 import { makeScene, allScenes, gridSize } from './scenes.mjs';
-import { budget, order, pixels, stats, verifyDraws, verifyCommands, visualMatch } from './metrics.mjs';
+import { budget, order, pacingSummary, pixels, stats, verifyDraws, verifyCommands, visualMatch } from './metrics.mjs';
 import { checkedGlTimes, passTime } from './probes.mjs';
+import { frameQueue, maxInFlight, measurePacing, renderGroups, webGlFence, webGpuFence } from './pacing.mjs';
 import { inspectCommands, uploadBytes } from './commands.mjs';
 
 test('GPU time merges overlapping intervals, excludes idle gaps and preserves raw precision', () => {
@@ -106,7 +107,7 @@ test('WebGL byte ranges respect source view offsets and exclude storage allocati
   assert.equal(uploadBytes(8192), 0);
 });
 
-test('only submitted WebGPU commands count, including repeated executions of the same bundle', () => {
+test('only submitted WebGPU commands count, including repeated executions of the same bundle', async () => {
   class GPUTexture {
     width = 64;
     height = 32;
@@ -131,7 +132,8 @@ test('only submitted WebGPU commands count, including repeated executions of the
   const original = GPURenderPassEncoder.prototype.draw;
   const queue = new GPUQueue();
   let descriptor, bundle;
-  const frames = inspectCommands(null, () => {
+  const frames = await inspectCommands(null, async () => {
+    await Promise.resolve();
     descriptor = { colorAttachments: [{ view: new GPUTexture().createView(), resolveTarget: {} }] };
     const encoder = new GPURenderBundleEncoder();
     encoder.setBindGroup(0, {});
@@ -158,14 +160,17 @@ test('only submitted WebGPU commands count, including repeated executions of the
     assert.equal(f.passes[0].resolve, true);
   }
   assert.equal(GPURenderPassEncoder.prototype.draw, original);
-  assert.throws(() => inspectCommands(null, () => {}, () => {
+  await assert.rejects(inspectCommands(null, () => {}, () => {
     const pass = new GPUCommandEncoder().beginRenderPass(descriptor);
     pass.executeBundles([{}]);
   }, api), /Missing GPU bundle/);
   assert.equal(GPURenderPassEncoder.prototype.draw, original);
+  await assert.rejects(inspectCommands(null, async () => { throw new Error('preparation fence failed'); },
+    () => assert.fail('Unexpected render'), api), /preparation fence failed/);
+  assert.equal(GPURenderPassEncoder.prototype.draw, original);
 });
 
-test('WebGL diagnostic distinguishes framebuffer passes and accounts for uniform and buffer uploads', () => {
+test('WebGL diagnostic distinguishes framebuffer passes and accounts for uniform and buffer uploads', async () => {
   class WebGLRenderingContext {
     uniformMatrix4fv() {}
     bindFramebuffer() {}
@@ -181,7 +186,7 @@ test('WebGL diagnostic distinguishes framebuffer passes and accounts for uniform
     getParameter(key) { return key === this.VIEWPORT ? [0, 0, 960, 540] : key === this.SAMPLES ? 4 : null; }
   }
   const gl = new WebGL2RenderingContext();
-  const frames = inspectCommands(gl, () => {}, () => {
+  const frames = await inspectCommands(gl, () => {}, () => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, {});
     gl.drawElements(gl.TRIANGLES, 6);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -213,6 +218,132 @@ test('budget misses and consecutive stalls distinguish jitter from slow frames',
   assert.deepEqual(budget(values), { ms: 1000 / 60,
     over: { total: 5, longest: 4 }, stalls: { total: 3, longest: 2 } });
   assert.equal(stats(Array.from({ length: 100 }, (_, i) => i + 1)).p99, 99);
+});
+
+test('paced rendering waits on the oldest frame and reports completion beyond the final callback', async () => {
+  let time = 0, pending = 0, peak = 0;
+  const ticks = [];
+  const draw = frame => { ticks.push(frame); time++; };
+  const fence = () => {
+    peak = Math.max(peak, ++pending);
+    const complete = time + 50;
+    return async () => { time = Math.max(time, complete); pending--; };
+  };
+  const raf = async () => (time += 8);
+  const result = await measurePacing({ warmup: 2, frames: 4 }, draw, fence, raf, () => time);
+  assert.deepEqual(ticks, [-2, -1, 0, 1, 2, 3]);
+  assert.equal(peak, 3);
+  assert.equal(pending, 0);
+  assert.deepEqual(result.cpuMs, [1, 1, 1, 1]);
+  assert.deepEqual(result.rafMs, [9, 9, 41, 9]);
+  assert.deepEqual(result.rafTimestampMs, result.rafMs);
+  assert.equal(result.rafDrainTailMs, 42);
+  assert.equal(result.rafFps, 4000 / 68);
+  assert.equal(result.rafCompletedFps, 4000 / 110);
+});
+
+test('fixed-duration mode still observes the frame minimum and drains short trials', async () => {
+  for (const [seconds, frames, expected] of [[0, 1, 1], [1, 2, 4], [1, 5, 5]]) {
+    let time = 0, finished = 0;
+    const result = await measurePacing({ warmup: 0, frames, seconds }, () => {}, () => async () => { finished++; },
+      async () => (time += 250), () => time);
+    assert.equal(result.rafMs.length, expected);
+    assert.equal(finished, expected);
+    assert.equal(result.rafDrainTailMs, 0);
+    assert.equal(result.rafCompletedFps, 4);
+  }
+});
+
+test('throughput and query groups drain at most three frames, including a partial final group', async () => {
+  for (const count of [1, 3, 8, 60, 64]) {
+    let outstanding = 0;
+    const ticks = [], groups = [];
+    await renderGroups(count, tick => {
+      ticks.push(tick);
+      assert.ok(++outstanding <= 3);
+    }, async () => {
+      await Promise.resolve();
+      groups.push(outstanding);
+      outstanding = 0;
+    });
+    assert.equal(outstanding, 0);
+    assert.deepEqual(ticks, Array.from({ length: count }, (_, i) => i));
+    assert.equal(groups.length, Math.ceil(count / maxInFlight));
+    if (count === 8) assert.deepEqual(groups, [3, 3, 2]);
+  }
+  await assert.rejects(renderGroups(4, () => {}, async () => { throw new Error('device lost'); }), /device lost/);
+});
+
+test('WebGPU fences are issued on submit and surface early rejections when awaited', async () => {
+  let issued = 0;
+  const fence = webGpuFence({ queue: { onSubmittedWorkDone() {
+    issued++;
+    return issued === 1 ? Promise.reject(new Error('lost')) : Promise.resolve();
+  } } });
+  const queue = frameQueue(fence);
+  await queue.submitted();
+  assert.equal(issued, 1);
+  await queue.submitted();
+  await assert.rejects(queue.submitted(), /lost/);
+  await queue.finish();
+  assert.equal(issued, 3);
+});
+
+test('WebGL issues fences before polling, waits with zero timeout and deletes every sync', async t => {
+  // The benchmark page normally owns these ports until its tab closes.
+  // Node's MessagePort can keep a test worker alive after removing a listener.
+  const channel = new MessageChannel();
+  t.after(() => { channel.port1.close(); channel.port2.close(); });
+  t.mock.method(globalThis, 'MessageChannel', function () { return channel; });
+  let created = 0, flushed = 0;
+  const deleted = [], polled = [];
+  const gl = {
+    SYNC_GPU_COMMANDS_COMPLETE: 1, ALREADY_SIGNALED: 2, CONDITION_SATISFIED: 3, TIMEOUT_EXPIRED: 4,
+    fenceSync(kind, flags) {
+      assert.equal(kind, this.SYNC_GPU_COMMANDS_COMPLETE);
+      assert.equal(flags, 0);
+      return ++created;
+    },
+    flush() { flushed++; },
+    clientWaitSync(fence, flags, timeout) {
+      assert.equal(flags, 0);
+      assert.equal(timeout, 0);
+      polled.push(fence);
+      return polled.length === 1 ? this.TIMEOUT_EXPIRED : this.ALREADY_SIGNALED;
+    },
+    deleteSync(fence) { deleted.push(fence); },
+  };
+  const fence = webGlFence(gl);
+  const queue = frameQueue(fence);
+  await queue.submitted();
+  await queue.submitted();
+  assert.deepEqual(polled, []);
+  await queue.submitted();
+  assert.equal(flushed, 3);
+  assert.deepEqual(deleted, [1]);
+  await queue.finish();
+  assert.deepEqual(polled, [1, 1, 2, 3]);
+  assert.deepEqual(deleted, [1, 2, 3]);
+  gl.clientWaitSync = () => -1;
+  await assert.rejects(fence()(), /WebGL fence failed/);
+  assert.deepEqual(deleted, [1, 2, 3, 4]);
+});
+
+test('pacing summaries weight stall rates by samples and retain bad rounds and isolated hitches', () => {
+  const runs = [[16, 25, 30], [40, 35, 10, 10], [...Array(99).fill(16), 300]].map((values, i) => ({
+    round: i + 1, rafMode: 'browser-paced',
+    timings: { rafMs: stats(values), rafTimestampMs: stats(values), cpuMs: stats(values) },
+    budget60Hz: { rafMs: budget(values) },
+    rafCompletedFps: 60 - i, completedFramesPerSecond: 90 - i, rafDrainTailMs: i,
+  }));
+  assert.deepEqual(pacingSummary(runs), {
+    rafMode: 'browser-paced', rafSamples: 107, rafCompletedFps: 59, rafDrainTailMs: 1, rafTimestampP99Ms: 30,
+    rafStalls: 4, rafStallRatePct: 400 / 107, rafLongestStall: 2,
+    worstRafP99Round: 2, worstRafP99Ms: 40, worstRafMaxMs: 300, worstRafDrainTailMs: 2,
+    worstCpuP99Ms: 40, minRafCompletedFps: 58, minCompletedFramesPerSecond: 88,
+  });
+  assert.throws(() => pacingSummary([]));
+  assert.throws(() => pacingSummary([...runs, { ...runs[0], rafMode: 'uncapped-requested' }]));
 });
 
 function elements(a, b) {

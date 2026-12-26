@@ -136,7 +136,7 @@ function webgl(gl, hook, current, api) {
   }
 }
 
-export function inspectCommands(gl, prepare, render, api = globalThis) {
+export async function inspectCommands(gl, prepare, render, api = globalThis) {
   const restore = [];
   function hook(object, name, fn) {
     const original = object[name];
@@ -158,7 +158,9 @@ export function inspectCommands(gl, prepare, render, api = globalThis) {
   try {
     if (gl) webgl(gl, hook, () => frame, api);
     else webgpu(hook, () => frame, api);
-    prepare();
+    // Layout changes can queue two preparation renders. Finish them before
+    // submitting the three independent audit frames.
+    await prepare();
     return [0, 45, 90].map(tick => {
       frame = fresh();
       frame.tick = tick;
