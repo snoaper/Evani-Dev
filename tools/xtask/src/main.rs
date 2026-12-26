@@ -2296,18 +2296,22 @@ mod tests {
         app
     }
 
-    /// The content of each shipped `.wasm` / `.js` file of a ship folder, by
-    /// extension (Trunk's file names carry a hash of the build folder).
-    fn shipped(dist: &Path) -> Vec<(String, Vec<u8>)> {
-        let mut v: Vec<(String, Vec<u8>)> = std::fs::read_dir(dist)
-            .unwrap()
-            .flatten()
-            .map(|e| e.path())
-            .filter(|p| p.extension().is_some_and(|x| x == "wasm" || x == "js"))
-            .map(|p| (p.extension().unwrap().to_string_lossy().into_owned(), std::fs::read(&p).unwrap()))
-            .collect();
-        v.sort();
-        v
+    /// Trunk hashes the glue and wasm filenames. The standard loader has a
+    /// fixed name and must match exactly, even when wasm function numbers move.
+    fn shipped(dist: &Path) -> std::collections::BTreeMap<&'static str, Vec<u8>> {
+        let mut files = std::collections::BTreeMap::new();
+        for entry in std::fs::read_dir(dist).unwrap() {
+            let path = entry.unwrap().path();
+            let kind = match path.extension().and_then(|ext| ext.to_str()) {
+                Some("js") if path.ends_with(evani_guide::loader::FILE) => "loader",
+                Some("js") => "glue",
+                Some("wasm") => "wasm",
+                _ => continue,
+            };
+            assert!(files.insert(kind, std::fs::read(&path).unwrap()).is_none(), "extra {kind} in {}", dist.display());
+        }
+        assert_eq!(files.keys().copied().collect::<Vec<_>>(), ["glue", "loader", "wasm"], "{}", dist.display());
+        files
     }
 
     /// The source paths baked into a wasm's panic locations (`crates\...\x.rs`).
@@ -2490,7 +2494,7 @@ mod tests {
     /// package outside the workspace by its absolute folder, so the engine's
     /// crates get other `-C metadata` hashes there, and the linker orders
     /// their functions differently (a few bytes; function numbers shift).
-    /// What is equal: the JS glue apart from those function numbers, every
+    /// What is equal: the loader, the JS glue apart from those function numbers, every
     /// panic-location path (no builder folder, engine files read as in
     /// `apps/`), and the wasm size to 0.1%. Two release builds, so not in the
     /// normal run:
@@ -2508,11 +2512,9 @@ mod tests {
         cmd_build("match-3", true, false).unwrap();
         let out = shipped(&app.sizes_dir().join("match-3-ship"));
         let inside = shipped(&engine.join("target").join("evani-sizes").join("match-3-ship"));
-        assert_eq!(out.len(), 2, "one wasm and one js");
-        assert_eq!(inside.len(), 2, "one wasm and one js");
-        let (js_out, js_in) = (&out[0].1, &inside[0].1);
-        let (wasm_out, wasm_in) = (&out[1].1, &inside[1].1);
-        assert_eq!((out[0].0.as_str(), out[1].0.as_str()), ("js", "wasm"));
+        assert!(out["loader"] == inside["loader"], "the standard loader differs");
+        let (js_out, js_in) = (&out["glue"], &inside["glue"]);
+        let (wasm_out, wasm_in) = (&out["wasm"], &inside["wasm"]);
         assert!(js_without_func_numbers(js_out) == js_without_func_numbers(js_in), "js: outside {} B, inside {} B", js_out.len(), js_in.len());
         let (p_out, p_in) = (panic_paths(wasm_out), panic_paths(wasm_in));
         assert!(!p_in.is_empty());
