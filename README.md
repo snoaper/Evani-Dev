@@ -324,6 +324,26 @@ fn kit_surface(p: vec3<f32>, n: vec3<f32>, material: u32, nr: ptr<function, vec4
 }
 ```
 
+### Kit figures (`kit-figures`)
+
+Feature `kit-figures` of evani-render (it implies `kit-textures`, `shadows` and `frustum-cull`; a game without it is byte for byte what it was) draws skinned bodies that a kit **builds in memory while the game runs** and paints with its own WGSL: a crowd with no two alike, wounds and lost limbs, arms and guns before the camera. Models (`models`) stay the way to draw what comes from a `.glb`.
+
+* **Meshes from memory.** `KitFigures::add_mesh(FigureMesh)` takes vertices (40 bytes, four joints each), 16-bit indices and parts with up to 6 levels of detail; `remove_mesh` gives the room back. All meshes share two buffers, so a body that comes or goes uploads its own bytes only.
+* **Paints.** `add_paint(FigurePaint::new("skin", &[tex]))` is the kit's function `figure_skin(f: FigFragment) -> FigSurface` in the code given to `set_code(shared, paints)`. The engine lights what it returns with the sun, every lamp and its shadow, the ambient light and the look's fog. `.soft()` takes the edge from `FigSurface.alpha` (hair), `.both_sides()` draws back sides. Up to 64 paints, each with up to 6 texture arrays of its own (`add_texture`, read as `fig_tex0` and on), besides everything the kit's mesh code reads.
+* **Every frame** the kit writes a figure's joints and its own records with `push` and draws it with `draw(FigureDraw { .. })`. Figures cast into the sun's and the lamps' shadow maps and into the ambient occlusion; `still` with the same number as last frame keeps the lamps' maps that see it, 0 means it moves.
+* **Hands.** `hand: true` stands before the camera with a field of view of its own (`KitFigures::hand`), never goes into a wall, and is passed by a lamp less than half a metre from the eye (a torch in the other hand).
+* **Kit tests:** dev-dependency feature `kit-figures-check`: `kit_figures::check::check(&figures)` compiles the kit's code with naga inside the modules it ends up in.
+
+```rust
+let mut k = world.res_mut::<KitFigures>();
+let id = k.add_mesh(mesh)?;                       // once, when the body is made
+let joints = k.push(&rows);                       // every frame: three rows a joint
+let records = k.push(&own);                       // whatever its paints read as fig[f.figure + n]
+k.draw(FigureDraw { mesh: id, place, joints, records, parts: !0, lod: 0, far_lod: 2, open: false, ball, hand: false, casts: true, still: 0 });
+```
+
+`shaders/kit_figures.wgsl` and `shaders/kit_figures_lit.wgsl` say what a paint gets and gives and which other functions a kit may bring (`figure_point`, `figure_gone`, `figure_light`). Not yet: paints that blend (smoke, blood on glass) and unlit ones (a muzzle flash).
+
 ## Bench
 
 `apps/bench` spawns stress content sized from each tier's own limits and runs it on every tier (Lite, Low, Medium, High, Ultra, VR) along the fixed camera path. Per tier there are two phases, each with a settle part (drawn, not measured: pipelines, targets and the effect budget settle) and a measured part:

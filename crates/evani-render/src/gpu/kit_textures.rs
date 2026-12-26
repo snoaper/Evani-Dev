@@ -54,7 +54,7 @@ pub fn note_source(len: usize) {
 /// The frame's tier state: loads start once the tier has settled.
 pub fn set_settled(on: bool) {
     SETTLED.set(on);
-}
+} #[cfg(feature = "kit-figures")] pub(super) fn settled() -> bool { SETTLED.get() }
 
 /// The kit group layout with the texture bindings (15 to 23).
 pub fn layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
@@ -209,7 +209,7 @@ struct TexGpu {
     inbox: Rc<RefCell<Vec<Msg>>>,
 }
 
-fn sampler(device: &wgpu::Device, label: &str, mode: wgpu::AddressMode, aniso: u16) -> wgpu::Sampler {
+pub(super) fn sampler(device: &wgpu::Device, label: &str, mode: wgpu::AddressMode, aniso: u16) -> wgpu::Sampler {
     device.create_sampler(&wgpu::SamplerDescriptor {
         label: Some(label),
         address_mode_u: mode,
@@ -223,13 +223,13 @@ fn sampler(device: &wgpu::Device, label: &str, mode: wgpu::AddressMode, aniso: u
     })
 }
 
-fn array_view(tex: &wgpu::Texture) -> wgpu::TextureView {
+pub(super) fn array_view(tex: &wgpu::Texture) -> wgpu::TextureView {
     tex.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() })
 }
 
 /// The wgpu format of the KTX2 formats a set may hold (BC7, ASTC 4x4,
 /// RGBA8), in the map's colour space (the blocks are the same in both).
-fn wgpu_format(vk: u32, srgb: bool) -> Option<wgpu::TextureFormat> {
+pub(super) fn wgpu_format(vk: u32, srgb: bool) -> Option<wgpu::TextureFormat> {
     use wgpu::TextureFormat as F;
     let astc = |channel| F::Astc { block: wgpu::AstcBlock::B4x4, channel };
     let (u, s) = match vk {
@@ -242,7 +242,7 @@ fn wgpu_format(vk: u32, srgb: bool) -> Option<wgpu::TextureFormat> {
 }
 
 /// Fetch one file. `Ok(None)` for a 404 (a missing manifest is no error).
-async fn fetch(url: &str) -> Result<Option<Vec<u8>>, String> {
+pub(super) async fn fetch(url: &str) -> Result<Option<Vec<u8>>, String> {
     let win = web_sys::window().ok_or("no window")?;
     let resp: web_sys::Response = JsFuture::from(win.fetch_with_str(url)).await.map_err(evani_core::web::js_err)?.unchecked_into();
     if resp.status() == 404 {

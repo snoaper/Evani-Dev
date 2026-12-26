@@ -1131,7 +1131,7 @@ impl Pipelines {
         self.skin_lite.get(usize::from(ms)).and_then(Option::as_ref).inspect(|_| self.q.stand_in())
     }
 }
-#[cfg(feature = "kit-material")] #[path = "kit_material.rs"] pub mod kit_material; #[cfg(feature = "kit-textures")] #[path = "kit_textures.rs"] pub mod kit_textures; #[cfg(feature = "char-materials")] #[path = "char_material.rs"] mod char_material;
+#[cfg(feature = "kit-material")] #[path = "kit_material.rs"] pub mod kit_material; #[cfg(feature = "kit-textures")] #[path = "kit_textures.rs"] pub mod kit_textures; #[cfg(feature = "kit-figures")] #[path = "kit_figures.rs"] pub mod kit_figures; #[cfg(feature = "char-materials")] #[path = "char_material.rs"] mod char_material;
 
 /// The build queue: lazy, off-main-thread pipeline builds (startfix).
 /// Declared last: no line above moves.

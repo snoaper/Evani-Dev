@@ -228,7 +228,7 @@ pub struct Gpu {
     #[cfg(feature = "view-lists")]
     view_lists: crate::cull::view_lists::ViewLists,
     pub last_size: [u32; 2],
-    ring_warned: bool, #[cfg(feature = "models")] models: super::models::ModelGpu, #[cfg(feature = "point-lights")] lights: super::lights::LightGpu, #[cfg(feature = "kit-material")] kit: pipelines::kit_material::KitGpu, #[cfg(feature = "view-model")] vm: view_model::VmGpu, #[cfg(feature = "ambient")] ambient: super::ambient::AmbientGpu, #[cfg(feature = "game-passes")] game: game_pass::GameGpu, #[cfg(feature = "swatches")] swatch: swatch::SwatchGpu,
+    ring_warned: bool, #[cfg(feature = "models")] models: super::models::ModelGpu, #[cfg(feature = "point-lights")] lights: super::lights::LightGpu, #[cfg(feature = "kit-material")] kit: pipelines::kit_material::KitGpu, #[cfg(feature = "kit-figures")] figures: pipelines::kit_figures::FigureGpu, #[cfg(feature = "kit-figures")] hand: Option<(u32, [f32; 4])>, #[cfg(feature = "view-model")] vm: view_model::VmGpu, #[cfg(feature = "ambient")] ambient: super::ambient::AmbientGpu, #[cfg(feature = "game-passes")] game: game_pass::GameGpu, #[cfg(feature = "swatches")] swatch: swatch::SwatchGpu,
     /// Live capture readbacks (feature `capture`, live builds only).
     #[cfg(feature = "capture")]
     pub readbacks: super::capture::Readbacks,
@@ -494,7 +494,7 @@ impl Gpu {
             _instance: instance,
             #[cfg(feature = "forward")]
             instances: Stream::new(&device, "evani.instances", 64 * 1024),
-            sprites: Stream::new(&device, "evani.sprites", 32 * 1024), #[cfg(all(feature = "lights2d", not(feature = "msdf")))] lights2d: Default::default(), #[cfg(feature = "msdf")] msdf: super::msdf::GpuMsdf::new(&device, &layouts.msdf), #[cfg(feature = "models")] models: super::models::ModelGpu::new(&device, &queue, &layouts), #[cfg(feature = "point-lights")] lights: super::lights::LightGpu::new(&device, &layouts), #[cfg(feature = "kit-material")] kit: pipelines::kit_material::KitGpu::new(&device, &layouts, world), #[cfg(feature = "view-model")] vm: view_model::VmGpu::new(), #[cfg(feature = "ambient")] ambient: super::ambient::AmbientGpu::new(&device), #[cfg(feature = "pseudo3d")] road: Default::default(), #[cfg(feature = "game-passes")] game: game_pass::GameGpu::new(&device), #[cfg(feature = "swatches")] swatch: Default::default(),
+            sprites: Stream::new(&device, "evani.sprites", 32 * 1024), #[cfg(all(feature = "lights2d", not(feature = "msdf")))] lights2d: Default::default(), #[cfg(feature = "msdf")] msdf: super::msdf::GpuMsdf::new(&device, &layouts.msdf), #[cfg(feature = "models")] models: super::models::ModelGpu::new(&device, &queue, &layouts), #[cfg(feature = "point-lights")] lights: super::lights::LightGpu::new(&device, &layouts), #[cfg(feature = "kit-material")] kit: pipelines::kit_material::KitGpu::new(&device, &layouts, world), #[cfg(feature = "kit-figures")] figures: pipelines::kit_figures::FigureGpu::new(&device, &layouts), #[cfg(feature = "kit-figures")] hand: None, #[cfg(feature = "view-model")] vm: view_model::VmGpu::new(), #[cfg(feature = "ambient")] ambient: super::ambient::AmbientGpu::new(&device), #[cfg(feature = "pseudo3d")] road: Default::default(), #[cfg(feature = "game-passes")] game: game_pass::GameGpu::new(&device), #[cfg(feature = "swatches")] swatch: Default::default(),
             device,
             queue,
             surface,
@@ -1138,7 +1138,7 @@ impl Gpu {
                 }
                 #[cfg(not(feature = "view-lists"))]
                 shaders::pack_instances_with_decals(&rw.meshes, &rw.decals, &mut self.instances.staging, &mut self.counts);
-                #[cfg(feature = "models")] self.models.prepare(&self.device, &self.queue, world, &rw, driver.started() && !driver.warming_up(), cones_read); #[cfg(feature = "lamp-shadows")] self.lamps_faces(world, &rw, materials); #[cfg(feature = "point-lights")] self.lights.prepare(&self.queue, world, &rw, &self.views); #[cfg(feature = "kit-material")] if self.kit.prepare(&self.device, &self.queue, &self.layouts, world) { self.pipes.relaunch_kit(&self.device, &self.layouts, self.formats, world); } #[cfg(feature = "view-model")] self.vm_prepare(&rw, &lighting, materials, depth_read); #[cfg(feature = "ambient")] self.ambient_prepare(world, &rw, &lighting, materials); #[cfg(feature = "kit-textures")] pipelines::kit_textures::set_settled(driver.started() && !driver.warming_up()); #[cfg(feature = "swatches")] self.swatch_take(world, &lighting, materials);
+                #[cfg(feature = "models")] self.models.prepare(&self.device, &self.queue, world, &rw, driver.started() && !driver.warming_up(), cones_read); #[cfg(feature = "kit-figures")] self.figures_prepare(world, &rw, &lighting, materials); #[cfg(feature = "lamp-shadows")] self.lamps_faces(world, &rw, materials); #[cfg(feature = "point-lights")] self.lights.prepare(&self.queue, world, &rw, &self.views); #[cfg(feature = "kit-material")] if self.kit.prepare(&self.device, &self.queue, &self.layouts, world) { self.pipes.relaunch_kit(&self.device, &self.layouts, self.formats, world); } #[cfg(feature = "view-model")] self.vm_prepare(&rw, &lighting, materials, depth_read); #[cfg(feature = "ambient")] self.ambient_prepare(world, &rw, &lighting, materials); #[cfg(feature = "kit-textures")] pipelines::kit_textures::set_settled(driver.started() && !driver.warming_up()); #[cfg(feature = "swatches")] self.swatch_take(world, &lighting, materials);
             }
             rw.sort_sprites(); #[cfg(feature = "msdf")] self.msdf.frame(&self.device, &self.queue, &self.layouts.msdf, &mut rw, world);
             #[cfg(all(not(feature = "sprite-art"), not(feature = "msdf")))]
@@ -1210,7 +1210,7 @@ impl Gpu {
                     draws += 1;
                 }
                 first += n;
-            } #[cfg(feature = "models")] { draws += self.models.draw_shadows(&mut rp, &self.small_bg, off); } #[cfg(feature = "shadow-cascades")] { draws += self.draw_near_cascade(&mut rp, res); }
+            } #[cfg(feature = "models")] { draws += self.models.draw_shadows(&mut rp, &self.small_bg, off); } #[cfg(feature = "kit-figures")] { self.kit.bind(&mut rp); draws += self.figures.draw_shadows(&mut rp, &self.small_bg, off); } #[cfg(feature = "shadow-cascades")] { draws += self.draw_near_cascade(&mut rp, res); }
         } #[cfg(feature = "lamp-shadows")] self.lamps_draw(&mut enc, &mut draws); #[cfg(feature = "ambient")] self.ambient_frame(&mut enc, &mut draws);
 
         // ---- graph walk ----
@@ -1315,7 +1315,7 @@ impl Gpu {
                             draws += 1;
                             tris = tris.saturating_add(n.saturating_mul(self.mesh_tris[i]));
                         }
-                    } #[cfg(feature = "models")] { draws += self.models.draw(&mut rp, frame_bg, &self.views, msaa.is_some(), &self.pipes, &mut tris); } #[cfg(feature = "world-draws")] { draws += self.world_draw(world, &mut rp); }
+                    } #[cfg(feature = "models")] { draws += self.models.draw(&mut rp, frame_bg, &self.views, msaa.is_some(), &self.pipes, &mut tris); } #[cfg(feature = "kit-figures")] { draws += self.figures_draw(&mut rp, frame_bg, &mut tris); } #[cfg(feature = "world-draws")] { draws += self.world_draw(world, &mut rp); }
                     // World particles after every opaque mesh, view by view.
                     #[cfg(feature = "particles")]
                     for (&off, &(_, px)) in self.particles.world.iter().zip(&self.views) {
@@ -2056,3 +2056,6 @@ fn record_mesh(rec: &mut Recorder<'_>, shader: usize, src: &str, field: &str, ds
 // above moves.
 #[cfg(feature = "lamp-shadows")]
 mod lamps;
+// Skinned bodies from a kit's memory (feature `kit-figures`).
+#[cfg(feature = "kit-figures")]
+mod figures;
