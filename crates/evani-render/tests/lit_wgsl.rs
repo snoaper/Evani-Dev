@@ -10,7 +10,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)] // test code: a failed read is a failed test
 
 use evani_core::slots::ShaderSlots;
-use evani_render::model::surface::{SPECULAR, SURFACE_PARAMS, SURFACE_WORDS};
+use evani_render::model::surface::SURFACE_WORDS;
 use evani_render::splice::{Bodies, splice};
 
 const FORWARD: &str = include_str!("../shaders/forward.wgsl");
@@ -89,9 +89,7 @@ fn uniform_size(m: &naga::Module, name: &str) -> Option<u32> {
 }
 
 fn slots(film: bool) -> ShaderSlots {
-    let mut s = ShaderSlots::with_builtins();
-    s.declare(SPECULAR);
-    s.declare(SURFACE_PARAMS);
+    let mut s = evani_render::shaders::forward_slots();
     if film {
         s.set_default("surface_params", FILM_SURFACE_PARAMS, "test").unwrap();
         s.set_default("specular", SPECULAR_BODY, "test").unwrap();
@@ -133,21 +131,6 @@ fn film_body_reaches_the_spliced_source() {
     assert!(!d.source.contains("case 11u:"));
 }
 
-/// What the runtime patches add that the shipped glue calls, as stubs.
-fn runtime_stubs() -> String {
-    let mut s = String::new();
-    if cfg!(feature = "point-lights") {
-        s.push_str("\nfn point_lights(p: vec3<f32>, n: vec3<f32>, frag: vec4<f32>) -> vec3<f32> {\n    return vec3<f32>(0.0);\n}\n");
-    }
-    if cfg!(feature = "ambient") {
-        s.push_str("\nfn amb_occlusion(frag: vec4<f32>) -> f32 {\n    return 1.0;\n}\n");
-    }
-    if cfg!(feature = "ibl") {
-        s.push_str("\nstruct LitStubAmb {\n    sun_color: vec4<f32>,\n};\n@group(0) @binding(15) var<uniform> amb: LitStubAmb;\nfn amb_sh(n: vec3<f32>) -> vec3<f32> {\n    return n;\n}\nfn amb_env(r: vec3<f32>, rough: f32) -> vec3<f32> {\n    return r * rough;\n}\n");
-    }
-    s
-}
-
 #[test]
 fn shipped_forward_has_the_lit_stage() {
     let fwd = evani_render::shaders::FORWARD.source;
@@ -160,7 +143,7 @@ fn shipped_forward_has_the_lit_stage() {
     assert!(!lit.contains("frame.ambient.rgb + ") && !lit.contains("frame.light_color.rgb * diffuse)"));
     for film in [false, true] {
         let s = splice(fwd, &slots(film), Bodies::Current).unwrap();
-        let m = validate(&format!("shipped forward film={film}"), &(s.source + &runtime_stubs()));
+        let m = validate(&format!("shipped forward film={film}"), &(s.source + &evani_render::shaders::lit_test_stubs()));
         assert!(entry(&m, "model_lit_fs"));
         assert_eq!(entry(&m, "model_skin_vs"), cfg!(feature = "skinning"));
     }

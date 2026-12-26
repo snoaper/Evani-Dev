@@ -14,7 +14,7 @@ use evani_material_character::shader::{CHAR_PARAMS, DATA_BODY, patch_lit};
 /// The body the engine ships: the constants read from the char_live uniform.
 const DATA: Option<u32> = Some(u32::MAX);
 use evani_material_character::lut;
-use evani_render::model::surface::{SPECULAR, SURFACE_PARAMS, SURFACE_WORDS};
+use evani_render::model::surface::SURFACE_WORDS;
 use evani_render::splice::{Bodies, splice};
 
 const FORWARD: &str = include_str!("../shaders/forward.wgsl");
@@ -48,9 +48,7 @@ fn validate(name: &str, src: &str) -> naga::Module {
 }
 
 fn slots(quality: Option<u32>) -> ShaderSlots {
-    let mut s = ShaderSlots::with_builtins();
-    s.declare(SPECULAR);
-    s.declare(SURFACE_PARAMS);
+    let mut s = evani_render::shaders::forward_slots();
     s.declare(CHAR_PARAMS);
     if quality == DATA {
         s.set_default("char_params", DATA_BODY, "test").unwrap();
@@ -118,16 +116,7 @@ fn the_zero_body_turns_it_off_and_the_real_one_on() {
 #[test]
 fn shipped_forward_patches_and_validates() {
     let fwd = evani_render::shaders::FORWARD.source;
-    let mut stubs = String::new();
-    if cfg!(feature = "point-lights") {
-        stubs.push_str("\nfn point_lights(p: vec3<f32>, n: vec3<f32>, frag: vec4<f32>) -> vec3<f32> {\n    return vec3<f32>(0.0);\n}\n");
-    }
-    if cfg!(feature = "ambient") {
-        stubs.push_str("\nfn amb_occlusion(frag: vec4<f32>) -> f32 {\n    return 1.0;\n}\n");
-    }
-    if cfg!(feature = "ibl") {
-        stubs.push_str("\nstruct LitStubAmb {\n    sun_color: vec4<f32>,\n};\n@group(0) @binding(15) var<uniform> amb: LitStubAmb;\nfn amb_sh(n: vec3<f32>) -> vec3<f32> {\n    return n;\n}\nfn amb_env(r: vec3<f32>, rough: f32) -> vec3<f32> {\n    return r * rough;\n}\n");
-    }
+    let stubs = evani_render::shaders::lit_test_stubs();
     if cfg!(feature = "relief") {
         assert!(patch_lit(fwd, 1).is_none(), "the relief stage wins: nothing to patch");
         return;

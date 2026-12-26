@@ -191,25 +191,7 @@ fn relief_wgsl_validates_spliced_into_the_forward_and_shadow_modules() {
     assert_eq!(code.matches("fn kit_material(").count(), 1);
     assert_eq!(code.matches("fn kit_surface(").count(), 1);
     validate(&format!("{}{}", evani_render::kit_material::BINDING_WGSL, code));
-    let mut slots = evani_core::slots::ShaderSlots::with_builtins();
-    slots.declare(evani_core::slots::SlotSignature {
-        name: "pcss_params",
-        params: &[("i", "u32")],
-        ret: "vec4<f32>",
-        description: "Soft shadows (test stand-in)",
-        default_body: "    return vec4<f32>(0.02, 6.0, 1.0, 12.0);",
-    });
-    let mut fwd = String::new();
-    for line in evani_render::shaders::FORWARD.source.lines() {
-        match line.trim().strip_prefix("//@slot ") {
-            Some(name) => {
-                let id = slots.id(name.trim()).unwrap();
-                fwd.push_str(&slots.wgsl_function(id).unwrap());
-            }
-            None => fwd.push_str(line),
-        }
-        fwd.push('\n');
-    }
+    let fwd = evani_render::shaders::forward_for_validation().unwrap();
     let mut patched = evani_render::kit_material::patch_forward(&fwd, &code).unwrap();
     assert!(evani_render::kit_surface::patch(&mut patched, &code));
     validate(&patched);

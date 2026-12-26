@@ -9,7 +9,6 @@
 #![cfg(feature = "relief")]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)] // test code: a failed read is a failed test
 
-use evani_core::slots::{MICRO_DETAIL, ShaderSlots};
 use evani_render::splice::{Bodies, splice};
 
 const FORWARD: &str = include_str!("../shaders/forward.wgsl");
@@ -43,8 +42,7 @@ fn tail(src: &str, name: &str, from: &str) -> String {
 
 #[test]
 fn relief_wgsl_validates() {
-    let mut slots = ShaderSlots::with_builtins();
-    slots.declare(MICRO_DETAIL);
+    let slots = evani_render::shaders::forward_slots();
     for t in [NOSHADOW, SHADOWS] {
         let src = [FORWARD, MODEL, RELIEF, t].concat();
         for bodies in [Bodies::Current, Bodies::EngineDefaults] {
@@ -66,8 +64,7 @@ fn relief_wgsl_validates() {
     }
     // A pattern body that returns a real gradient splices and validates too
     // (the engine default returns zero).
-    let mut toonish = ShaderSlots::with_builtins();
-    toonish.declare(MICRO_DETAIL);
+    let mut toonish = evani_render::shaders::forward_slots();
     toonish.set_default("micro_detail", "    return vec2<f32>(cos(6.2831853 * uv.x), sin(pattern.y));", "test").unwrap();
     let s = splice(&[FORWARD, MODEL, RELIEF, SHADOWS].concat(), &toonish, Bodies::Current).unwrap();
     validate("relief with a pattern body", &s.source);

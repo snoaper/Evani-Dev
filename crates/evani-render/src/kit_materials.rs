@@ -153,19 +153,9 @@ mod tests {
     /// The forward module of this build with its lights in, as
     /// `gpu/pipelines.rs` has it when the kit's turn comes.
     fn forward() -> String {
-        use crate::splice::{Bodies, splice};
-        let mut slots = evani_core::slots::ShaderSlots::with_builtins();
-        #[cfg(feature = "look-surface")]
-        for s in [crate::model::surface::SPECULAR, crate::model::surface::SURFACE_PARAMS] {
-            slots.declare(s);
-        }
-        #[cfg(feature = "pcss")]
-        slots.declare(crate::shadow_ext::PCSS_PARAMS);
-        #[cfg(feature = "relief")]
-        slots.declare(evani_core::slots::MICRO_DETAIL);
-        let _ = &mut slots;
-        let mut src = splice(crate::shaders::FORWARD.source, &slots, Bodies::Current).unwrap().source;
-        let _ = &mut src;
+        let src = crate::shaders::forward_for_validation().unwrap();
+        #[cfg(feature = "point-lights")]
+        let mut src = src;
         #[cfg(feature = "point-lights")]
         {
             let (hook, hooked) = ("frame.ambient.rgb + frame.light_color.rgb * diffuse", "frame.ambient.rgb + point_lights(in.world, n, in.pos) + frame.light_color.rgb * diffuse");
@@ -213,7 +203,6 @@ mod tests {
             assert_eq!(s.matches(h).count(), 1, "the ambient splice finds {h}");
         }
         assert!(s.ends_with(stage(&painted(PLAIN).0).rsplit('\n').next().unwrap()), "the end of the stage is untouched");
-        #[cfg(not(any(feature = "ambient", feature = "ibl")))]
         validate("forward", &src);
         let shadow = shadows_source(KIT);
         assert!(shadow.contains(SHADOW_NUMBER.1) && !shadow.contains(SHADOW_NUMBER.0));

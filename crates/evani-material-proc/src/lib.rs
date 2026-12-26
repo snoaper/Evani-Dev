@@ -256,31 +256,6 @@ mod tests {
         );
     }
 
-    /// The forward module with the engine's built-in slots spliced in.
-    #[cfg(feature = "sky")]
-    fn forward_module() -> String {
-        let mut slots = evani_core::slots::ShaderSlots::with_builtins();
-        slots.declare(evani_core::slots::SlotSignature {
-            name: "pcss_params",
-            params: &[("i", "u32")],
-            ret: "vec4<f32>",
-            description: "Soft shadows (test stand-in)",
-            default_body: "    return vec4<f32>(0.02, 6.0, 1.0, 12.0);",
-        });
-        let mut fwd = String::new();
-        for line in evani_render::shaders::FORWARD.source.lines() {
-            match line.trim().strip_prefix("//@slot ") {
-                Some(name) => {
-                    let id = slots.id(name.trim()).unwrap();
-                    fwd.push_str(&slots.wgsl_function(id).unwrap());
-                }
-                None => fwd.push_str(line),
-            }
-            fwd.push('\n');
-        }
-        fwd
-    }
-
     /// A scene of no boxes ships only the sky part: it validates on its
     /// own and spliced into the forward and shadow modules, carries none of
     /// the surface painter, and is far smaller than the whole code.
@@ -301,7 +276,8 @@ mod tests {
             code.len(),
             shader::wgsl(0, 1, 4).len()
         );
-        let patched = evani_render::kit_material::patch_forward(&forward_module(), &code).unwrap();
+        let fwd = evani_render::shaders::forward_for_validation().unwrap();
+        let patched = evani_render::kit_material::patch_forward(&fwd, &code).unwrap();
         validate(&patched);
         validate(&evani_render::kit_material::shadows_source(&code));
         let empty = Scene {
@@ -437,7 +413,7 @@ mod tests {
                 evani_render::kit_material::BINDING_WGSL,
                 code
             ));
-            let fwd = forward_module();
+            let fwd = evani_render::shaders::forward_for_validation().unwrap();
             validate(&evani_render::kit_material::patch_forward(&fwd, &code).unwrap());
             validate(&evani_render::kit_material::shadows_source(&code));
         }
@@ -567,27 +543,7 @@ mod tests {
 
     #[test]
     fn wgsl_validates_spliced_into_the_forward_and_shadow_modules() {
-        let mut slots = evani_core::slots::ShaderSlots::with_builtins();
-        // With evani-render's `pcss` feature on (an app in the same build
-        // turns it on), forward.wgsl also calls the soft-shadow slot.
-        slots.declare(evani_core::slots::SlotSignature {
-            name: "pcss_params",
-            params: &[("i", "u32")],
-            ret: "vec4<f32>",
-            description: "Soft shadows (test stand-in)",
-            default_body: "    return vec4<f32>(0.02, 6.0, 1.0, 12.0);",
-        });
-        let mut fwd = String::new();
-        for line in evani_render::shaders::FORWARD.source.lines() {
-            match line.trim().strip_prefix("//@slot ") {
-                Some(name) => {
-                    let id = slots.id(name.trim()).unwrap();
-                    fwd.push_str(&slots.wgsl_function(id).unwrap());
-                }
-                None => fwd.push_str(line),
-            }
-            fwd.push('\n');
-        }
+        let fwd = evani_render::shaders::forward_for_validation().unwrap();
         let code = shader::wgsl(0, 1, 2);
         let patched = evani_render::kit_material::patch_forward(&fwd, &code).unwrap();
         validate(&patched);

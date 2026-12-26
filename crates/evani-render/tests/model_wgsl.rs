@@ -5,7 +5,6 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)] // test code: a failed read is a failed test
 
-use evani_core::slots::ShaderSlots;
 use evani_render::splice::{Bodies, splice};
 
 const FORWARD: &str = include_str!("../shaders/forward.wgsl");
@@ -27,29 +26,7 @@ fn entry(m: &naga::Module, name: &str) -> bool {
 
 #[test]
 fn wgsl_validates_with_and_without_models() {
-    #[cfg_attr(not(any(feature = "relief", feature = "pcss")), allow(unused_mut))]
-    let mut slots = ShaderSlots::with_builtins();
-    // A soft-shadow build's shipped source also calls the pcss_params slot
-    // (the engine declares it at startup; the signature is copied from
-    // shadow_ext::PCSS_PARAMS, which is private to the crate).
-    #[cfg(feature = "pcss")]
-    slots.declare(evani_core::slots::SlotSignature {
-        name: "pcss_params",
-        params: &[("i", "u32")],
-        ret: "vec4<f32>",
-        description: "Soft shadows: penumbra per metre, search radius, min and max filter radius (texels)",
-        default_body: "    return vec4<f32>(0.02, 6.0, 1.0, 12.0);",
-    });
-    // A relief build's shipped source also calls the micro_detail slot.
-    #[cfg(feature = "relief")]
-    slots.declare(evani_core::slots::MICRO_DETAIL);
-    // A lit surface build's shipped source also calls specular and
-    // surface_params (S5-R5b).
-    #[cfg(all(feature = "look-surface", not(feature = "relief")))]
-    {
-        slots.declare(evani_render::model::surface::SPECULAR);
-        slots.declare(evani_render::model::surface::SURFACE_PARAMS);
-    }
+    let slots = evani_render::shaders::forward_slots();
     for (with_model, tail) in [(false, NOSHADOW), (false, SHADOWS), (true, NOSHADOW), (true, SHADOWS)] {
         let src = [FORWARD, if with_model { MODEL } else { "" }, tail].concat();
         for bodies in [Bodies::Current, Bodies::EngineDefaults] {
@@ -80,7 +57,7 @@ fn wgsl_validates_with_and_without_models() {
     // What the build ships (the models build strips comments): it still
     // splices and validates.
     let s = splice(fwd, &slots, Bodies::Current).unwrap();
-    let m = validate("shipped forward", &(s.source + &lit_runtime_stubs()));
+    let m = validate("shipped forward", &(s.source + &evani_render::shaders::lit_test_stubs()));
     assert_eq!(entry(&m, "model_vs"), cfg!(feature = "models"));
     #[cfg(all(feature = "models", feature = "shadows"))]
     assert!(entry(&validate("shipped model_shadows", evani_render::shaders::MODEL_SHADOWS), "model_shadow_vs"));
@@ -261,8 +238,12 @@ fn models_cast_their_own_shadow_without_a_shadow_map() {
     }
     assert!(lazy.baked() && lazy.advance(sun::FRAME_UNITS).is_none());
     assert!(back.unwrap().iter().zip(&whole).all(|(a, b)| a.vertices == b.vertices));
+    // Above, exercise the configured renderer (including the viewer's
+    // fade). Below, compare the game bake with its model-relative casts.
+    #[cfg(feature = "sun-exact")]
+    sun::bake_game(&mut marshal);
     let mut overhang = overhang_parts();
-    sun::bake(&mut overhang);
+    sun::bake_game(&mut overhang);
 
     let norm = |a: [f32; 3]| {
         let l = (a[0] * a[0] + a[1] * a[1] + a[2] * a[2]).sqrt();
@@ -495,7 +476,7 @@ fn big_faces_get_no_diagonal_sun_smear() {
     use evani_render::model::{prepare, sun};
     let glb = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/fixtures/models/relief-tile.glb")).unwrap();
     let mut parts = prepare(&evani_gltf::Gltf::from_glb(&glb).unwrap()).unwrap().parts;
-    sun::bake(&mut parts);
+    sun::bake_game(&mut parts);
     for (name, l) in SUNS {
         let r = smear::report(&parts, smear::norm(l));
         println!("relief tile, {name}: {r}");
@@ -529,7 +510,7 @@ fn bake_does_not_depend_on_how_a_model_is_split() {
         let glb = std::fs::read(format!("{}/../../tests/fixtures/models/{file}", env!("CARGO_MANIFEST_DIR"))).unwrap();
         let parts = prepare(&evani_gltf::Gltf::from_glb(&glb).unwrap()).unwrap().parts;
         let mut whole = parts.clone();
-        sun::bake(&mut whole);
+        sun::bake_game(&mut whole);
         let halves = |p: &Part| {
             let cut = p.indices.len() / 6 * 3;
             [0..cut, cut..p.indices.len()]
@@ -542,7 +523,7 @@ fn bake_does_not_depend_on_how_a_model_is_split() {
                 shared.push(h);
             }
         }
-        sun::bake(&mut shared);
+        sun::bake_game(&mut shared);
         for (i, w) in whole.iter().enumerate() {
             for h in &shared[2 * i..2 * i + 2] {
                 assert!(h.vertices == w.vertices, "{file} part {i}: a half carrying the whole vertex buffer bakes other cones than the unsplit part");
@@ -581,7 +562,7 @@ fn bake_does_not_depend_on_how_a_model_is_split() {
                 packed.push(h);
             }
         }
-        sun::bake(&mut packed);
+        sun::bake_game(&mut packed);
         let decoded = |ps: &[Part]| -> Vec<([f32; 3], f32, [f32; 3])> {
             ps.iter()
                 .flat_map(|p| {
@@ -639,7 +620,7 @@ fn baked_sun_draws_no_smear_on_any_model() {
         if parts.iter().all(|p| p.indices.is_empty()) {
             continue;
         }
-        sun::bake(&mut parts);
+        sun::bake_game(&mut parts);
         checked += 1;
         // Each LOD level as it is drawn: the shared parts plus that level's,
         // never a hidden level's (no pass draws it, so the shadow map never
@@ -822,7 +803,7 @@ fn a_layer_close_over_a_surface_shades_it() {
         let inner = shell(r, core::f32::consts::PI, 24, 48);
         let cap = shell(r + gap, 1.9, 24, 48);
         let mut apart = vec![part(inner.clone()), part(cap.clone())];
-        sun::bake(&mut apart);
+        sun::bake_game(&mut apart);
         let n = inner.0.len() as u32;
         let one = part((
             inner.0.iter().chain(&cap.0).copied().collect(),
@@ -830,7 +811,7 @@ fn a_layer_close_over_a_surface_shades_it() {
             inner.2.iter().copied().chain(cap.2.iter().map(|i| i + n)).collect(),
         ));
         let mut one = vec![one];
-        sun::bake(&mut one);
+        sun::bake_game(&mut one);
         for (name, l) in &SUNS[..2] {
             let l = smear::norm(*l);
             let under = smear::report_of(&apart, l, |i| i == 0);
@@ -1347,24 +1328,4 @@ impl<'a> Caster<'a> {
             bv >= 0.0 && bu + bv <= 1.0 && f * dot(e2, q) > 0.0
         })
     }
-}
-
-/// A lit surface build's glue (S5-R5b) calls what the runtime point-light
-/// and ambient patches add; stubs for them, so the shipped source validates
-/// without the GPU patches. Empty in every other build.
-fn lit_runtime_stubs() -> String {
-    let mut s = String::new();
-    if !cfg!(all(feature = "look-surface", not(feature = "relief"))) {
-        return s;
-    }
-    if cfg!(feature = "point-lights") {
-        s.push_str("\nfn point_lights(p: vec3<f32>, n: vec3<f32>, frag: vec4<f32>) -> vec3<f32> {\n    return vec3<f32>(0.0);\n}\n");
-    }
-    if cfg!(feature = "ambient") {
-        s.push_str("\nfn amb_occlusion(frag: vec4<f32>) -> f32 {\n    return 1.0;\n}\n");
-    }
-    if cfg!(feature = "ibl") {
-        s.push_str("\nstruct LitStubAmb {\n    sun_color: vec4<f32>,\n};\n@group(0) @binding(15) var<uniform> amb: LitStubAmb;\nfn amb_sh(n: vec3<f32>) -> vec3<f32> {\n    return n;\n}\nfn amb_env(r: vec3<f32>, rough: f32) -> vec3<f32> {\n    return r * rough;\n}\n");
-    }
-    s
 }

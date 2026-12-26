@@ -10,7 +10,6 @@
 
 use evani_core::slots::ShaderSlots;
 use evani_material_layers::{BRDF_WGSL, FRAME_WORDS, LAYER_WORDS};
-use evani_render::model::surface::{SPECULAR, SURFACE_PARAMS};
 use evani_render::splice::{Bodies, splice};
 
 const FORWARD: &str = include_str!("../shaders/forward.wgsl");
@@ -67,9 +66,7 @@ fn uniform_size(m: &naga::Module, name: &str) -> Option<u32> {
 }
 
 fn slots(spec: bool) -> ShaderSlots {
-    let mut s = ShaderSlots::with_builtins();
-    s.declare(SPECULAR);
-    s.declare(SURFACE_PARAMS);
+    let mut s = evani_render::shaders::forward_slots();
     if spec {
         s.set_default("specular", SPECULAR_BODY, "test").unwrap();
     }
@@ -109,16 +106,7 @@ fn shipped_forward_has_the_layered_stage() {
     assert!(fwd.contains("fn model_layered_fs("));
     assert!(fwd.contains("fn ly_d_charlie(") && fwd.contains("fn ly_iridescence("));
     assert!(fwd.contains("// evani.shader.model_lit_layers") && !fwd.contains("// Layer order (three.js)"), "comments stripped, the marker kept");
-    let mut stubs = String::new();
-    if cfg!(feature = "point-lights") {
-        stubs.push_str("\nfn point_lights(p: vec3<f32>, n: vec3<f32>, frag: vec4<f32>) -> vec3<f32> {\n    return vec3<f32>(0.0);\n}\n");
-    }
-    if cfg!(feature = "ambient") {
-        stubs.push_str("\nfn amb_occlusion(frag: vec4<f32>) -> f32 {\n    return 1.0;\n}\n");
-    }
-    if cfg!(feature = "ibl") {
-        stubs.push_str("\nstruct LitStubAmb {\n    sun_color: vec4<f32>,\n};\n@group(0) @binding(15) var<uniform> amb: LitStubAmb;\nfn amb_sh(n: vec3<f32>) -> vec3<f32> {\n    return n;\n}\nfn amb_env(r: vec3<f32>, rough: f32) -> vec3<f32> {\n    return r * rough;\n}\n");
-    }
+    let stubs = evani_render::shaders::lit_test_stubs();
     for spec in [false, true] {
         let s = splice(fwd, &slots(spec), Bodies::Current).unwrap();
         let m = validate(&format!("shipped forward spec={spec}"), &(s.source + &stubs));

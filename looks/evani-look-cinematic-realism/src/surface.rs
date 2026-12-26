@@ -166,28 +166,15 @@ mod tests {
     }
     #[test]
     fn both_forward_and_shadow_stages_bind_the_material_correctly() {
-        let mut slots = evani_core::slots::ShaderSlots::with_builtins();
-        slots.declare(evani_core::slots::SlotSignature {
-            name: "pcss_params",
-            params: &[("i", "u32")],
-            ret: "vec4<f32>",
-            description: "Soft shadow controls",
-            default_body: "return vec4<f32>(0.02,6.0,1.0,12.0);",
-        });
-        let mut shader = String::new();
-        for line in shaders::FORWARD.source.lines() {
-            if let Some(key) = line.trim().strip_prefix("//@slot ") {
-                let id = slots.id(key.trim()).unwrap();
-                shader.push_str(&slots.wgsl_function(id).unwrap());
-            } else {
-                shader.push_str(line);
-            }
-            shader.push('\n');
-        }
+        let shader = shaders::forward_for_validation().unwrap();
         let mut main = kit_material::patch_forward(&shader, SOURCE).unwrap();
         assert!(kit_surface::patch(&mut main, SOURCE));
         assert!(main.contains("kit_atmosphere(in.world"));
-        assert!(main.len() < evani_render::kit_textures::MAX_SHADER_BYTES);
+        assert!(
+            main.len() < evani_render::kit_textures::MAX_SHADER_BYTES,
+            "{} bytes",
+            main.len()
+        );
         validate(&main);
         validate(&kit_material::shadows_source(SOURCE));
     }

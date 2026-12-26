@@ -6,7 +6,6 @@
 #![cfg(feature = "skinning")]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)] // test code: a failed read is a failed test
 
-use evani_core::slots::ShaderSlots;
 use evani_render::splice::{Bodies, splice};
 
 const FORWARD: &str = include_str!("../shaders/forward.wgsl");
@@ -39,13 +38,7 @@ fn joints_at(m: &naga::Module, group: u32) -> bool {
 
 #[test]
 fn skinning_wgsl_validates() {
-    let mut slots = ShaderSlots::with_builtins();
-    // A lit surface build (S5-R5b) also calls specular and surface_params.
-    #[cfg(all(feature = "look-surface", not(feature = "relief")))]
-    {
-        slots.declare(evani_render::model::surface::SPECULAR);
-        slots.declare(evani_render::model::surface::SURFACE_PARAMS);
-    }
+    let mut slots = evani_render::shaders::forward_slots();
     for tail in [NOSHADOW, SHADOWS] {
         let src = [FORWARD, MODEL, SKIN, tail].concat();
         for bodies in [Bodies::Current, Bodies::EngineDefaults] {
@@ -77,7 +70,7 @@ fn skinning_wgsl_validates() {
     let fwd = evani_render::shaders::FORWARD.source;
     assert!(fwd.contains("evani.shader.model_skin"));
     let s = splice(fwd, &slots, Bodies::Current).unwrap();
-    let m = validate("shipped forward", &(s.source + &lit_runtime_stubs()));
+    let m = validate("shipped forward", &(s.source + &evani_render::shaders::lit_test_stubs()));
     assert!(entry(&m, "model_vs") && entry(&m, "model_skin_vs"));
     #[cfg(feature = "shadows")]
     {
@@ -119,24 +112,4 @@ fn skin_error_codes_are_documented() {
         }
     }
     assert_eq!(documented, used, "MODEL_FORMAT.md's Skins table and the skin reader's codes differ");
-}
-
-/// A lit surface build's glue (S5-R5b) calls what the runtime point-light
-/// and ambient patches add; stubs for them, so the shipped source validates
-/// without the GPU patches. Empty in every other build.
-fn lit_runtime_stubs() -> String {
-    let mut s = String::new();
-    if !cfg!(all(feature = "look-surface", not(feature = "relief"))) {
-        return s;
-    }
-    if cfg!(feature = "point-lights") {
-        s.push_str("\nfn point_lights(p: vec3<f32>, n: vec3<f32>, frag: vec4<f32>) -> vec3<f32> {\n    return vec3<f32>(0.0);\n}\n");
-    }
-    if cfg!(feature = "ambient") {
-        s.push_str("\nfn amb_occlusion(frag: vec4<f32>) -> f32 {\n    return 1.0;\n}\n");
-    }
-    if cfg!(feature = "ibl") {
-        s.push_str("\nstruct LitStubAmb {\n    sun_color: vec4<f32>,\n};\n@group(0) @binding(15) var<uniform> amb: LitStubAmb;\nfn amb_sh(n: vec3<f32>) -> vec3<f32> {\n    return n;\n}\nfn amb_env(r: vec3<f32>, rough: f32) -> vec3<f32> {\n    return r * rough;\n}\n");
-    }
-    s
 }

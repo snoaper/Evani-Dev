@@ -303,8 +303,7 @@ pub const MESH_FINISH: evani_core::slots::SlotSignature = evani_core::slots::Slo
     default_body: "    return vec3<f32>(0.0);",
 };
 
-#[cfg(all(feature="mesh-finish",any(target_arch="wasm32",
-    all(test,not(feature="models"),not(feature="shadow-cascades"),not(feature="pcss")))))]
+#[cfg(all(feature = "mesh-finish", any(target_arch = "wasm32", test, feature = "kit-material")))]
 pub(crate) fn mesh_finish_template(source: &str) -> std::borrow::Cow<'_, str> {
     const TINT: &str = "c = mix(c, tc * tc, k);";
     if !source.contains("fn blob_vis(") || !source.contains(TINT) {
@@ -566,7 +565,6 @@ mod tests {
     use super::*;
     use crate::mesh::MeshId;
     use crate::splice::{Bodies, slot_names, splice};
-    use evani_core::slots::ShaderSlots;
 
     fn validate(name: &str, src: &str) -> naga::Module {
         let module = naga::front::wgsl::parse_str(src)
@@ -630,7 +628,7 @@ mod tests {
 
     #[test]
     fn engine_shaders_validate_with_every_body_set() {
-        let mut slots = ShaderSlots::with_builtins(); #[cfg(feature = "pcss")] slots.declare(crate::shadow_ext::PCSS_PARAMS); #[cfg(feature = "relief")] slots.declare(evani_core::slots::MICRO_DETAIL); #[cfg(all(feature = "look-surface", not(feature = "relief")))] { slots.declare(crate::model::surface::SPECULAR); slots.declare(crate::model::surface::SURFACE_PARAMS); }
+        let mut slots = forward_slots();
         // The build's list holds the forward shader only with `forward`;
         // every engine shader validates either way.
         assert_eq!(ENGINE_SHADERS.iter().any(|s| s.name == "forward"), cfg!(feature = "forward"));
@@ -669,10 +667,16 @@ mod tests {
     #[test]
     fn passes_use_the_required_slots() {
         let s = |sh: EngineShader| slot_names(sh.source).collect::<Vec<_>>();
-        // The soft-shadow tail (feature `pcss`) is declared last and adds one slot.
-        let mut want: Vec<&str> = if cfg!(feature = "relief") { vec!["toon_ramp", "fog", "rim", "micro_detail"] } else if cfg!(all(feature = "look-surface", not(feature = "relief"))) { vec!["toon_ramp", "fog", "rim", "specular", "surface_params"] } else { vec!["toon_ramp", "fog", "rim"] };
+        // Relief precedes the shadow lookup. The lit stage follows it.
+        let mut want = vec!["toon_ramp", "fog", "rim"];
+        if cfg!(feature = "relief") {
+            want.push("micro_detail");
+        }
         if cfg!(feature = "pcss") {
             want.push("pcss_params");
+        }
+        if cfg!(all(feature = "look-surface", not(feature = "relief"))) {
+            want.extend(["specular", "surface_params"]);
         }
         assert_eq!(s(FORWARD), want);
         assert_eq!(s(TONEMAP), ["exposure", "tonemap"]);
@@ -685,6 +689,8 @@ mod tests {
         let mut glow = MaterialDesc::new("glow", [1.0, 0.5, 0.0, 1.0]);
         glow.emissive = [4.0, 2.0, 0.5];
         glow.unlit = true;
+        glow.roughness = 0.25;
+        glow.metallic = 0.75;
         let mats = [MaterialDesc::new("a", [0.2, 0.3, 0.4, 1.0]), glow];
         let l = Lighting {
             light_dir: [0.0, 2.0, 0.0],
@@ -702,7 +708,9 @@ mod tests {
         assert_eq!(out[39], 1.0);
         #[cfg(feature = "mesh-finish")]
         assert_eq!(out[39], finish_word(mats[0].roughness, mats[0].metallic));
-        assert_eq!(&out[44..52], &[1.0, 0.5, 0.0, 1.0, 4.0, 2.0, 0.5, 1.0]);
+        // Alpha without mesh-finish, otherwise roughness and metallic as two UNORM8s.
+        let fourth = if cfg!(feature = "mesh-finish") { 64.0 * 256.0 + 191.0 } else { 1.0 };
+        assert_eq!(&out[44..52], &[1.0, 0.5, 0.0, fourth, 4.0, 2.0, 0.5, 1.0]);
         // Unused material slots repeat the last material.
         assert_eq!(&out[SHADING_AT - 8..SHADING_AT], &out[44..52]);
         assert_eq!(SHADING_AT * 4, 656);
@@ -1283,7 +1291,7 @@ const SHADOW_TAIL: &str = concat!(
 );
 
 /// Where `p` first starts in `s` (a compile error if it never does).
-#[cfg(any(feature = "shadow-cascades", feature = "pcss"))]
+#[cfg(any(feature = "shadow-cascades", feature = "pcss", all(feature = "kit-material", feature = "models")))]
 const fn find(s: &[u8], p: &[u8]) -> usize {
     let mut i = 0;
     while i < s.len() {
@@ -1292,7 +1300,7 @@ const fn find(s: &[u8], p: &[u8]) -> usize {
         }
         i += 1;
     }
-    panic!("shadow lookup marker not found")
+    panic!("forward shader marker not found")
 }
 
 #[cfg(any(feature = "shadow-cascades", feature = "pcss"))]
@@ -1400,8 +1408,8 @@ const FORWARD_LIT: &str = utf8(&FORWARD_LIT_BYTES);
 /// What the runtime patches add that the lit glue calls (point_lights,
 /// amb_occlusion, amb_sh, amb_env and the ambient uniform), as stubs, so
 /// the tests validate the spliced forward source without the GPU patches.
-#[cfg(test)]
-fn lit_test_stubs() -> String {
+#[doc(hidden)]
+pub fn lit_test_stubs() -> String {
     let mut s = String::new();
     if cfg!(all(feature = "look-surface", not(feature = "relief"), feature = "point-lights")) {
         s.push_str("\nfn point_lights(p: vec3<f32>, n: vec3<f32>, frag: vec4<f32>) -> vec3<f32> {\n    return vec3<f32>(0.0);\n}\n");
@@ -1437,7 +1445,6 @@ const SHADOW_TAIL: &str = concat!(
 mod pcss_stable_tests {
     use super::*;
     use crate::splice::{Bodies, splice};
-    use evani_core::slots::ShaderSlots;
 
     /// The forward source carries the stable lookup, not the hashed one.
     #[test]
@@ -1452,8 +1459,7 @@ mod pcss_stable_tests {
     /// slot defaults and the lit-surface stubs.
     #[test]
     fn stable_forward_validates() {
-        let mut slots = ShaderSlots::with_builtins();
-        slots.declare(crate::shadow_ext::PCSS_PARAMS); #[cfg(feature = "relief")] slots.declare(evani_core::slots::MICRO_DETAIL); #[cfg(all(feature = "look-surface", not(feature = "relief")))] { slots.declare(crate::model::surface::SPECULAR); slots.declare(crate::model::surface::SURFACE_PARAMS); }
+        let slots = forward_slots();
         for bodies in [Bodies::Current, Bodies::EngineDefaults] {
             let s = splice(FORWARD.source, &slots, bodies).unwrap();
             let src = s.source + &lit_test_stubs();
@@ -1764,18 +1770,21 @@ mod gtao_noise_tests {
     }
 }
 
-#[cfg(all(test, feature = "mesh-finish", not(feature = "models"), not(feature = "shadow-cascades"), not(feature = "pcss")))]
+#[cfg(all(test, feature = "mesh-finish"))]
 #[test]
 fn mesh_finish_splices_and_validates_the_forward_signature() {
     use crate::splice::{Bodies, splice};
-    use evani_core::slots::ShaderSlots;
 
-    let mut slots = ShaderSlots::with_builtins();
-    slots.declare(MESH_FINISH);
+    let mut slots = forward_slots();
     slots.set_default("mesh_finish", "    return base * (sky_dot_h + n_dot_v);", "test").unwrap();
     let source = mesh_finish_template(FORWARD.source);
     let forward = splice(&source, &slots, Bodies::Current).unwrap();
-    naga::front::wgsl::parse_str(&forward.source).unwrap();
+    let src = forward.source + &lit_test_stubs();
+    assert!(src.contains("return base * (sky_dot_h + n_dot_v);"));
+    let module = naga::front::wgsl::parse_str(&src).unwrap_or_else(|e| panic!("{}", e.emit_to_string(&src)));
+    naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::empty())
+        .validate(&module)
+        .unwrap();
 }
 
 // Lamps (feature `lamps`, src/lamp.rs): the light code that takes the place of
@@ -1802,3 +1811,85 @@ pub(crate) const LAMP_SHADOWS: &str = utf8(&LAMP_SHADOWS_BYTES);
 const LAST_MATERIAL: u32 = MAX_MATERIALS as u32 - 1;
 #[cfg(feature = "kit-materials")]
 const LAST_MATERIAL: u32 = crate::kit_materials::MAX_KIT_MATERIALS - 1;
+
+/// A kit paints meshes only. In builds with models, keep the same mesh and
+/// shadow code but omit the model stages from the kit's shader budget.
+/// Slice the shipped text once, before slot splicing, so the line map stays
+/// accurate and the download needs no second copy of the WGSL.
+#[cfg(all(feature = "kit-material", feature = "models"))]
+pub(crate) fn mesh_forward_source() -> &'static str {
+    const SRC: &str = FORWARD.source;
+    const MESH_END: usize = find(SRC.as_bytes(), b"// evani.shader.model");
+    #[cfg(feature = "shadows")]
+    const SHADOW: usize = find(SRC.as_bytes(), b"// evani.shader.shadows_sample");
+    #[cfg(not(feature = "shadows"))]
+    const SHADOW: usize = find(SRC.as_bytes(), b"fn shadow_vis(");
+    #[cfg(any(feature = "pcss", feature = "shadow-cascades"))]
+    const END: usize = FORWARD_EXT.len();
+    #[cfg(not(any(feature = "pcss", feature = "shadow-cascades")))]
+    const END: usize = FORWARD_SOURCE.len();
+
+    static MESH: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    MESH.get_or_init(|| {
+        // Lamps on a painted surface still use the look's specular lobe.
+        let lobe = if cfg!(all(feature = "lamps", feature = "kit-surface", feature = "look-surface", not(feature = "relief"))) {
+            "\n//@slot specular\n"
+        } else {
+            ""
+        };
+        [&SRC[..MESH_END], &SRC[SHADOW..END], lobe].concat()
+    })
+}
+
+/// The forward slots for native shader checks. The renderer knows the
+/// feature set selected by Cargo even when several kits share a test build.
+#[doc(hidden)]
+pub fn forward_slots() -> evani_core::slots::ShaderSlots {
+    let mut slots = evani_core::slots::ShaderSlots::with_builtins();
+    let extra: &[evani_core::slots::SlotSignature] = &[
+        #[cfg(feature = "mesh-finish")]
+        MESH_FINISH,
+        #[cfg(feature = "relief")]
+        evani_core::slots::MICRO_DETAIL,
+        #[cfg(all(feature = "look-surface", not(feature = "relief")))]
+        crate::model::surface::SPECULAR,
+        #[cfg(all(feature = "look-surface", not(feature = "relief")))]
+        crate::model::surface::SURFACE_PARAMS,
+        #[cfg(feature = "pcss")]
+        crate::shadow_ext::PCSS_PARAMS,
+    ];
+    for &slot in extra {
+        slots.declare(slot);
+    }
+    slots
+}
+
+/// Native kit checks use the same mesh template and built-in slot bodies
+/// as the renderer, before patching in the kit's own WGSL.
+#[cfg(feature = "kit-material")]
+#[doc(hidden)]
+pub fn forward_for_validation() -> Result<String, crate::splice::SpliceError> {
+    #[cfg(feature = "models")]
+    let mesh = mesh_forward_source();
+    #[cfg(not(feature = "models"))]
+    let mesh = FORWARD.source;
+    #[cfg(feature = "mesh-finish")]
+    let mesh = &mesh_finish_template(mesh);
+    Ok(crate::splice::splice(mesh, &forward_slots(), crate::splice::Bodies::Current)?.source)
+}
+
+#[cfg(all(test, feature = "kit-material", feature = "models"))]
+#[test]
+fn the_kit_mesh_keeps_its_shadows_without_model_stages() {
+    let source = forward_for_validation().unwrap();
+    let module = naga::front::wgsl::parse_str(&source).unwrap_or_else(|e| panic!("{}", e.emit_to_string(&source)));
+    naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::empty())
+        .validate(&module)
+        .unwrap();
+    let entries: Vec<_> = module.entry_points.iter().map(|e| e.name.as_str()).collect();
+    assert_eq!(entries, ["vs_main", "fs_main"]);
+    assert!(FORWARD.source.contains("fn model_vs("));
+    assert_eq!(source.contains("// evani.shader.shadows_sample"), cfg!(feature = "shadows"));
+    assert_eq!(source.contains("fn slot_pcss_params("), cfg!(feature = "pcss"));
+    assert_eq!(source.contains("fn slot_mesh_finish("), cfg!(feature = "mesh-finish"));
+}

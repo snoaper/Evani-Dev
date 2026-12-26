@@ -31,7 +31,6 @@ use evani_material_layers::BRDF_WGSL;
 use evani_material_recipes::shader as rec;
 #[cfg(all(feature = "char-materials", feature = "material-layers"))]
 use evani_material_recipes::shader::{LayerSrc, RecipeSrc};
-use evani_render::model::surface::{SPECULAR, SURFACE_PARAMS};
 use evani_render::splice::{Bodies, splice};
 
 #[cfg(all(feature = "char-materials", feature = "material-layers"))]
@@ -123,9 +122,9 @@ fn validate(name: &str, src: &str) -> naga::Module {
 }
 
 fn slots(with_char: bool) -> ShaderSlots {
-    let mut s = ShaderSlots::with_builtins();
-    s.declare(SPECULAR);
-    s.declare(SURFACE_PARAMS);
+    let s = evani_render::shaders::forward_slots();
+    #[cfg(feature = "char-materials")]
+    let mut s = s;
     #[cfg(not(feature = "char-materials"))]
     assert!(!with_char, "no character patch in this build");
     #[cfg(feature = "char-materials")]
@@ -436,22 +435,6 @@ fn the_frame_uniform_sizes_match() {
     }
 }
 
-/// Stubs for the hooks other features fill in, so the shipped module
-/// validates on its own.
-fn stubs(fwd: &str) -> String {
-    let mut stubs = String::new();
-    if fwd.contains("point_lights(") && !fwd.contains("fn point_lights(") {
-        stubs.push_str("\nfn point_lights(p: vec3<f32>, n: vec3<f32>, frag: vec4<f32>) -> vec3<f32> {\n    return vec3<f32>(0.0);\n}\n");
-    }
-    if fwd.contains("amb_occlusion(") && !fwd.contains("fn amb_occlusion(") {
-        stubs.push_str("\nfn amb_occlusion(frag: vec4<f32>) -> f32 {\n    return 1.0;\n}\n");
-    }
-    if fwd.contains("amb_sh(") && !fwd.contains("fn amb_sh(") {
-        stubs.push_str("\nstruct LitStubAmb {\n    sun_color: vec4<f32>,\n};\n@group(0) @binding(15) var<uniform> amb: LitStubAmb;\nfn amb_sh(n: vec3<f32>) -> vec3<f32> {\n    return n;\n}\nfn amb_env(r: vec3<f32>, rough: f32) -> vec3<f32> {\n    return r * rough;\n}\n");
-    }
-    stubs
-}
-
 /// The stage this build's model pipelines draw (gpu/models.rs `LIT_FS`).
 const DRAWN: &str = if cfg!(feature = "material-layers") {
     "model_layered_fs"
@@ -515,7 +498,7 @@ fn entries(see: u8) -> Vec<&'static str> {
 #[test]
 fn this_build_compiles_the_patched_stage() {
     use evani_material_recipes::split::{MODULE_BUDGET, OPAQUE, shake};
-    let fwd = evani_render::shaders::FORWARD.source;
+    let stubs = evani_render::shaders::lit_test_stubs();
     let with_char = cfg!(feature = "char-materials");
     let mut largest = (0, String::new());
     let mut over: Vec<String> = Vec::new();
@@ -527,7 +510,7 @@ fn this_build_compiles_the_patched_stage() {
             .unwrap_or_else(|| panic!("{label}: an anchor is missing"));
         let s = splice(&p, &slots(with_char), Bodies::Current)
             .unwrap_or_else(|e| panic!("{label}: {e:?}"));
-        let cut = shake(&(s.source.clone() + &stubs(fwd)), &entries(see));
+        let cut = shake(&(s.source.clone() + &stubs), &entries(see));
         assert!(
             !(cut.contains("fn model_vs(") && cut.contains("fn model_skin_vs(")),
             "{label}: a material module has one vertex stage"
@@ -552,7 +535,7 @@ fn this_build_compiles_the_patched_stage() {
         if see != OPAQUE || code != 0 {
             continue;
         }
-        let m = validate(&label, &(s.source.clone() + &stubs(fwd)));
+        let m = validate(&label, &(s.source.clone() + &stubs));
         assert_eq!(
             uniform_size(&m, "rc_mat"),
             Some(32),
@@ -608,7 +591,7 @@ const PATCH_MARGIN: usize = 4 * 1024;
 #[test]
 fn every_material_module_validates() {
     use evani_material_recipes::split::shake;
-    let fwd = evani_render::shaders::FORWARD.source;
+    let stubs = evani_render::shaders::lit_test_stubs();
     let with_char = cfg!(feature = "char-materials");
     for (see, msaa, code, kind) in material_keys() {
         let label = format!("pass {see} msaa={msaa} recipe {code} kind {kind}");
@@ -616,7 +599,7 @@ fn every_material_module_validates() {
         let p = evani_render::model::recipes::patched_material(msaa, code, text_see, kind).unwrap();
         let s = splice(&p, &slots(with_char), Bodies::Current).unwrap();
         let e = entries(see);
-        let cut = shake(&(s.source + &stubs(fwd)), &e);
+        let cut = shake(&(s.source + &stubs), &e);
         let m = validate(&label, &cut);
         assert!(m.entry_points.iter().any(|x| x.name == DRAWN), "{label}: {DRAWN} kept");
         assert!(m.entry_points.iter().any(|x| x.name == e[0]), "{label}: {} kept", e[0]);

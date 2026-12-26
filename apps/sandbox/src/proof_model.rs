@@ -205,9 +205,8 @@ mod tests {
     use evani_core::overlay::RenderStats;
 
     /// The shipped proof file streams in through the handle (placeholder
-    /// first), prepares with tangents and a normal map, lists only the base
-    /// and normal maps with their ASTC and BC7 sets, and its four copies are
-    /// counted in the frame's draws.
+    /// first), prepares with tangents and the maps used by this build's
+    /// model pass, and its four copies are counted in the frame's draws.
     #[test]
     fn proof_model_is_drawn_with_its_normal_map() {
         let mut app = crate::build_app();
@@ -225,18 +224,22 @@ mod tests {
         let p = evani_render::model::prepare(&g).unwrap();
         assert!(p.parts.iter().all(|x| x.tangents), "every part has tangents");
         assert!(p.materials.iter().any(|m| m.maps[1].is_some()), "a normal map is sampled");
-        // The lit surface pass (evani-render `look-surface`, pulled in by `lit-proof` and so by
-        // `layers-proof` and `char-proof`) also lists the metallic-roughness map: 3 textures, else 2.
-        if cfg!(feature = "lit-proof") {
+        // Other proofs and Cargo feature unification can enable the renderer's
+        // lit pass without `lit-proof`. Check the actual forward shader.
+        let forward = evani_render::shaders::FORWARD.source;
+        let lit = evani_render::splice::uses_slot(forward, "surface_params");
+        if cfg!(feature = "lit-proof") && !evani_render::splice::uses_slot(forward, "micro_detail") {
+            assert!(lit, "lit-proof needs the lit pass unless relief takes its bindings");
+        }
+        if lit {
             assert_eq!(p.textures.len(), 3, "base, normal and the lit pass's metallic-roughness");
+            assert_eq!(p.textures[2].uri.as_deref(), Some("proof-figure.mr.png"));
             assert!(!p.textures[2].srgb, "the third texture is metallic-roughness (linear data)");
+            assert!(p.textures[2].sets.is_empty(), "metallic-roughness lists no shipped sets");
         } else {
             assert_eq!(p.textures.len(), 2, "base and normal only: metallic-roughness is not listed without the lit pass");
         }
-        // Only base and normal ship ASTC and BC7 sets; the lit pass's metallic-roughness has none.
-        if cfg!(feature = "lit-proof") {
-            assert!(p.textures[2].sets.is_empty(), "metallic-roughness lists no shipped sets");
-        }
+        // Only base and normal ship ASTC and BC7 sets.
         for t in &p.textures[..2] {
             let mut sets: Vec<&str> = t.sets.iter().map(|s| s.0.as_str()).collect();
             sets.sort_unstable();

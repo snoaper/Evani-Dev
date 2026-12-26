@@ -472,6 +472,8 @@ impl Pipelines {
 
     fn template(key: Key, fx: &PostEffects) -> Option<&'static str> { #[cfg(feature = "material-split")] if let Some(t) = Self::split_template(key) { return t; } let key = key.full(); #[cfg(feature = "char-materials")] if let Some(t) = char_material::template(key) { return Some(t); }
         match key {
+            #[cfg(all(feature = "kit-material", feature = "models"))]
+            Key::Engine(FORWARD) | Key::EngineMs(FORWARD) => Some(crate::shaders::mesh_forward_source()),
             Key::Engine(i) => ENGINE_SHADERS.get(i).map(|s| s.source),
             #[cfg(feature = "forward")]
             Key::EngineMs(i) => ENGINE_SHADERS.get(i).map(|s| s.source),
@@ -571,7 +573,7 @@ impl Pipelines {
         let finished = crate::shaders::mesh_finish_template(template);
         #[cfg(feature = "mesh-finish")]
         let template = finished.as_ref();
-        let r = splice::splice(template, slots, bodies).map(engine_patches); #[cfg(feature = "material-split")] let r = r.map(|sp| split::shaken(key, sp)); Some(r)
+        let r = splice::splice(template, slots, bodies).map(|sp| engine_patches(key, sp)); #[cfg(feature = "material-split")] let r = r.map(|sp| split::shaken(key, sp)); Some(r)
     }
 
     /// Queue a build. Nothing is created here: [`Pipelines::pump`] starts
@@ -919,7 +921,20 @@ impl Pipelines {
 
 /// The engine's own patches over a spliced source (lights, kit code,
 /// ambient, contact shadows: whichever are built in).
-fn engine_patches(sp: Spliced) -> Spliced { #[cfg(feature = "point-lights")] let sp = super::lights::patch(sp); #[cfg(feature = "kit-material")] let sp = kit_material::patch(sp); #[cfg(feature = "ambient")] let sp = super::ambient::patch(sp); #[cfg(feature = "contact-shadows")] let sp = crate::shaders::contact_patch(sp);
+fn engine_patches(_key: Key, sp: Spliced) -> Spliced {
+    #[cfg(feature = "point-lights")]
+    let sp = super::lights::patch(sp);
+    // Model templates share the mesh entry point, but only mesh pipelines
+    // bind kit data and recompile when a kit changes its material.
+    #[cfg(feature = "kit-material")]
+    let sp = match _key {
+        Key::Engine(FORWARD) | Key::EngineMs(FORWARD) => kit_material::patch(sp),
+        _ => sp,
+    };
+    #[cfg(feature = "ambient")]
+    let sp = super::ambient::patch(sp);
+    #[cfg(feature = "contact-shadows")]
+    let sp = crate::shaders::contact_patch(sp);
     sp
 }
 
