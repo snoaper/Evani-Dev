@@ -169,6 +169,16 @@ point-lights = ["forward", "evani-core/point-lights"]
 # fragment's cluster list. Falls back to the 8-light path when the tier cap is
 # 8 or less or the binning pipeline is missing.
 clustered = ["point-lights", "compute"]
+# Lamps and torches: `RenderWorld::draw_lamp` (`Lamp`: a light with a cone, a
+# falloff, a size and highlights on `look-surface` materials) beside the plain
+# lights, on both light paths. Opt-in: the light code is spliced in at
+# pipeline build, so games without it are byte for byte what they were.
+lamps = ["point-lights"]
+# Shadows from lamps: the tier's `lamp_shadow_faces` depth maps go to the
+# lamps nearest the camera (one a spot or torch, six a round lamp), and a map
+# is drawn again only when something in it moved. Culls by lamp, so it brings
+# `frustum-cull`; needs no sun and works with or without the sun's own map.
+lamp-shadows = ["lamps", "shadows", "frustum-cull", "evani-core/lamp-shadows"]
 # Kit material (S5-E3): `KitMaterial` (a world resource) holds a kit's own
 # WGSL `kit_material(p, n, material) -> vec4` and a storage array of vec4
 # data it reads; the forward mesh pass multiplies the base colour by its rgb

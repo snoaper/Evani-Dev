@@ -1089,7 +1089,7 @@ const MODEL_SHADOWS_BYTES: [u8; wgsl_strip(MODEL_SHADOWS_FULL.as_bytes(), &mut [
 pub const MODEL_SHADOWS: &str = utf8(&MODEL_SHADOWS_BYTES);
 
 /// Does `s[i..]` start with `p`?
-#[cfg(any(feature = "models", feature = "msdf", feature = "shadow-cascades", feature = "pcss", feature = "lights2d"))]
+#[cfg(any(feature = "models", feature = "msdf", feature = "shadow-cascades", feature = "pcss", feature = "lights2d", feature = "lamps"))]
 const fn starts_at(s: &[u8], i: usize, p: &[u8]) -> bool {
     if i + p.len() > s.len() {
         return false;
@@ -1110,7 +1110,7 @@ const fn starts_at(s: &[u8], i: usize, p: &[u8]) -> bool {
 /// stay, so compiler line numbers still match the `.wgsl` files. WGSL has
 /// no string literals, so `//` always starts a comment. Writes what fits
 /// into `out` and returns the stripped length.
-#[cfg(any(feature = "models", feature = "msdf", feature = "shadow-cascades", feature = "pcss", feature = "lights2d"))]
+#[cfg(any(feature = "models", feature = "msdf", feature = "shadow-cascades", feature = "pcss", feature = "lights2d", feature = "lamps"))]
 const fn wgsl_strip(s: &[u8], out: &mut [u8]) -> usize {
     let (mut i, mut n) = (0, 0);
     while i < s.len() {
@@ -1129,7 +1129,7 @@ const fn wgsl_strip(s: &[u8], out: &mut [u8]) -> usize {
     n
 }
 
-#[cfg(any(feature = "models", feature = "msdf", feature = "shadow-cascades", feature = "pcss", feature = "lights2d"))]
+#[cfg(any(feature = "models", feature = "msdf", feature = "shadow-cascades", feature = "pcss", feature = "lights2d", feature = "lamps"))]
 const fn wgsl_stripped<const N: usize>(s: &[u8]) -> [u8; N] {
     let mut out = [0u8; N];
     let n = wgsl_strip(s, &mut out);
@@ -1138,7 +1138,7 @@ const fn wgsl_stripped<const N: usize>(s: &[u8]) -> [u8; N] {
 }
 
 /// A compile-time check that the stripped bytes are still text.
-#[cfg(any(feature = "models", feature = "msdf", feature = "shadow-cascades", feature = "pcss", feature = "lights2d"))]
+#[cfg(any(feature = "models", feature = "msdf", feature = "shadow-cascades", feature = "pcss", feature = "lights2d", feature = "lamps"))]
 const fn utf8(b: &'static [u8]) -> &'static str {
     match core::str::from_utf8(b) {
         Ok(s) => s,
@@ -1777,3 +1777,20 @@ fn mesh_finish_splices_and_validates_the_forward_signature() {
     let forward = splice(&source, &slots, Bodies::Current).unwrap();
     naga::front::wgsl::parse_str(&forward.source).unwrap();
 }
+
+// Lamps (feature `lamps`, src/lamp.rs): the light code that takes the place of
+// the plain point lights at pipeline build (src/lamp/wgsl.rs), and with
+// `lamp-shadows` the lookup into the lamps' shadow maps, both shipped without
+// comments. Declared last: no line above moves.
+#[cfg(feature = "lamps")]
+const LAMPS_FULL: &str = include_str!("../shaders/lamps.wgsl");
+#[cfg(feature = "lamps")]
+const LAMPS_BYTES: [u8; wgsl_strip(LAMPS_FULL.as_bytes(), &mut [])] = wgsl_stripped(LAMPS_FULL.as_bytes());
+#[cfg(feature = "lamps")]
+pub(crate) const LAMPS: &str = utf8(&LAMPS_BYTES);
+#[cfg(feature = "lamp-shadows")]
+const LAMP_SHADOWS_FULL: &str = include_str!("../shaders/lamp_shadows.wgsl");
+#[cfg(feature = "lamp-shadows")]
+const LAMP_SHADOWS_BYTES: [u8; wgsl_strip(LAMP_SHADOWS_FULL.as_bytes(), &mut [])] = wgsl_stripped(LAMP_SHADOWS_FULL.as_bytes());
+#[cfg(feature = "lamp-shadows")]
+pub(crate) const LAMP_SHADOWS: &str = utf8(&LAMP_SHADOWS_BYTES);

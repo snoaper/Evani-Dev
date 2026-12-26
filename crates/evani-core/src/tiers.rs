@@ -30,7 +30,7 @@ pub struct TierPreset {
     /// catalog's `max_particles`; the oldest is recycled at the cap). A
     /// game's `fx.particles.max` may set a lower cap of its own.
     pub max_particles: u32,
-    #[cfg(feature = "texture-budget")] #[serde(default)] pub max_texture_memory: u32, #[cfg(feature = "point-lights")] #[serde(default)] pub max_point_lights: u32, #[cfg(feature = "shadow-cascades")] #[serde(default)] pub shadow_cascades: u32, #[cfg(feature = "ibl")] #[serde(default)] pub ibl_cube: u32, #[cfg(feature = "gtao")] #[serde(default)] pub gtao: u32, // MB, 0 = not set; point lights per frame (evani-render `point-lights`), 0 = none; see DECISIONS.md (Stage 3 modules). Lines are kept count-neutral: panic locations are in the wasm.
+    #[cfg(feature = "texture-budget")] #[serde(default)] pub max_texture_memory: u32, #[cfg(feature = "point-lights")] #[serde(default)] pub max_point_lights: u32, #[cfg(feature = "shadow-cascades")] #[serde(default)] pub shadow_cascades: u32, #[cfg(feature = "ibl")] #[serde(default)] pub ibl_cube: u32, #[cfg(feature = "gtao")] #[serde(default)] pub gtao: u32, #[cfg(feature = "lamp-shadows")] #[serde(default)] pub lamp_shadow_faces: u32, #[cfg(feature = "lamp-shadows")] #[serde(default)] pub lamp_shadow_size: u32, // MB, 0 = not set; point lights per frame (evani-render `point-lights`), 0 = none; see DECISIONS.md (Stage 3 modules). Lines are kept count-neutral: panic locations are in the wasm.
     pub points: u32, // budget points shared by the look and its effects
     pub stereo: bool,
     /// Considered by the first-run warm-up auto-selection.
@@ -109,7 +109,7 @@ pub(crate) struct TierRow {
     max_draw_calls: u32,
     max_triangles: u32,
     max_sprites: u32,
-    max_particles: u32, #[cfg(feature = "texture-budget")] max_texture_memory: u32, #[cfg(feature = "point-lights")] max_point_lights: u32, #[cfg(feature = "shadow-cascades")] shadow_cascades: u32, #[cfg(feature = "ibl")] ibl_cube: u32, #[cfg(feature = "gtao")] gtao: u32,
+    max_particles: u32, #[cfg(feature = "texture-budget")] max_texture_memory: u32, #[cfg(feature = "point-lights")] max_point_lights: u32, #[cfg(feature = "shadow-cascades")] shadow_cascades: u32, #[cfg(feature = "ibl")] ibl_cube: u32, #[cfg(feature = "gtao")] gtao: u32, #[cfg(feature = "lamp-shadows")] lamp_shadow_faces: u32, #[cfg(feature = "lamp-shadows")] lamp_shadow_size: u32,
     points: u32,
     stereo: bool,
     auto_select: bool,
@@ -134,7 +134,7 @@ impl TierRow {
             max_draw_calls: self.max_draw_calls,
             max_triangles: self.max_triangles,
             max_sprites: self.max_sprites,
-            max_particles: self.max_particles, #[cfg(feature = "texture-budget")] max_texture_memory: self.max_texture_memory, #[cfg(feature = "point-lights")] max_point_lights: self.max_point_lights, #[cfg(feature = "shadow-cascades")] shadow_cascades: self.shadow_cascades, #[cfg(feature = "ibl")] ibl_cube: self.ibl_cube, #[cfg(feature = "gtao")] gtao: self.gtao,
+            max_particles: self.max_particles, #[cfg(feature = "texture-budget")] max_texture_memory: self.max_texture_memory, #[cfg(feature = "point-lights")] max_point_lights: self.max_point_lights, #[cfg(feature = "shadow-cascades")] shadow_cascades: self.shadow_cascades, #[cfg(feature = "ibl")] ibl_cube: self.ibl_cube, #[cfg(feature = "gtao")] gtao: self.gtao, #[cfg(feature = "lamp-shadows")] lamp_shadow_faces: self.lamp_shadow_faces, #[cfg(feature = "lamp-shadows")] lamp_shadow_size: self.lamp_shadow_size,
             points: self.points,
             stereo: self.stereo,
             auto_select: self.auto_select,

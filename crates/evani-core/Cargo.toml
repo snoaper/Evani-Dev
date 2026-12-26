@@ -70,6 +70,11 @@ ibl = []
 # evani-render's `gtao` feature turns it on; every other game's tier table is
 # unchanged.
 gtao = []
+# Lamp shadow maps per tier (`TierPreset::lamp_shadow_faces`, how many map
+# faces the lamps share: 1 a spot or torch, 6 a round lamp; and
+# `lamp_shadow_size`, texels a side). Only evani-render's `lamp-shadows`
+# feature turns it on; every other game's tier table is unchanged.
+lamp-shadows = []
 # Positional (3D) audio (S5-E2): sounds and looping voices placed in the world,
 # heard relative to a listener (pan + distance falloff; Web Audio PannerNode on
 # the web). Off, the audio code and the PannerNode bindings are not compiled,

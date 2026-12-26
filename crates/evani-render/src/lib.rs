@@ -34,7 +34,7 @@ pub mod splice;
 pub mod spline;
 #[cfg(feature = "text")] mod bitmap; #[cfg(any(feature = "text", feature = "msdf"))] // two lines, like before the split: later line numbers (panic locations) stay
 pub mod text; #[cfg(feature = "msdf")] pub mod msdf;
-pub mod world; #[cfg(feature = "point-lights")] pub mod light; #[cfg(feature = "kit-material")] pub mod kit_material; #[cfg(feature = "view-model")] pub mod view_model; #[cfg(any(feature = "shadow-cascades", feature = "pcss"))] mod shadow_ext; #[cfg(feature = "ambient")] mod ambient; #[cfg(feature = "hooks")] mod param_hooks; #[cfg(feature = "pseudo3d")] pub mod pseudo3d; #[cfg(feature = "camera-range")] pub mod camera_range; #[cfg(any(feature = "hdr-color", feature = "fog-color"))] pub mod color_ext; #[cfg(feature = "prewarm")] pub mod prewarm; #[cfg(feature = "shadow-fit")] pub mod shadow_fit; #[cfg(feature = "game-passes")] pub mod game_pass; #[cfg(feature = "studio-passes")] pub mod studio_passes;
+pub mod world; #[cfg(feature = "point-lights")] pub mod light; #[cfg(feature = "lamps")] pub mod lamp; #[cfg(feature = "kit-material")] pub mod kit_material; #[cfg(feature = "view-model")] pub mod view_model; #[cfg(any(feature = "shadow-cascades", feature = "pcss"))] mod shadow_ext; #[cfg(feature = "ambient")] mod ambient; #[cfg(feature = "hooks")] mod param_hooks; #[cfg(feature = "pseudo3d")] pub mod pseudo3d; #[cfg(feature = "camera-range")] pub mod camera_range; #[cfg(any(feature = "hdr-color", feature = "fog-color"))] pub mod color_ext; #[cfg(feature = "prewarm")] pub mod prewarm; #[cfg(feature = "shadow-fit")] pub mod shadow_fit; #[cfg(feature = "game-passes")] pub mod game_pass; #[cfg(feature = "studio-passes")] pub mod studio_passes;
 
 #[cfg(target_arch = "wasm32")]
 mod gpu;
@@ -405,7 +405,7 @@ impl EngineModule for RenderModule {
         // the hooks' ready answer only.
         #[cfg(feature = "hooks")]
         ctx.resource(ShotHold::default());
-        ctx.resource(PostEffects::default()); #[cfg(feature = "pcss")] ctx.world.res_mut::<evani_core::slots::ShaderSlots>().declare(shadow_ext::PCSS_PARAMS); #[cfg(feature = "shadow-cascades")] shadow_ext::register(ctx)?; #[cfg(feature = "ambient")] ambient::register(ctx)?; #[cfg(feature = "frustum-cull")] ctx.resource(cull::CullStats::default()); #[cfg(feature = "camera-range")] camera_range::register(ctx)?; #[cfg(feature = "shadow-fit")] shadow_fit::register(ctx)?; #[cfg(feature = "game-passes")] ctx.resource(game_pass::GamePasses::default()); #[cfg(feature = "studio-passes")] studio_passes::register(ctx)?;
+        ctx.resource(PostEffects::default()); #[cfg(feature = "pcss")] ctx.world.res_mut::<evani_core::slots::ShaderSlots>().declare(shadow_ext::PCSS_PARAMS); #[cfg(feature = "shadow-cascades")] shadow_ext::register(ctx)?; #[cfg(feature = "ambient")] ambient::register(ctx)?; #[cfg(feature = "frustum-cull")] ctx.resource(cull::CullStats::default()); #[cfg(feature = "lamps")] lamp::register(ctx)?; #[cfg(feature = "camera-range")] camera_range::register(ctx)?; #[cfg(feature = "shadow-fit")] shadow_fit::register(ctx)?; #[cfg(feature = "game-passes")] ctx.resource(game_pass::GamePasses::default()); #[cfg(feature = "studio-passes")] studio_passes::register(ctx)?;
         // The shared particle system drains the core queue from now on.
         #[cfg(feature = "particles")]
         {

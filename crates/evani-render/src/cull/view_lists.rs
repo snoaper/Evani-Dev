@@ -36,14 +36,14 @@ struct Frusta {
     len: usize,
     far: Option<Planes>,
     near: Option<Planes>,
-    active: u8,
+    active: u8, #[cfg(feature = "lamp-shadows")] lamps: Vec<[f32; 4]>,
 }
 
 impl Frusta {
     fn new(rw: &RenderWorld, size: [u32; 2], p: Projections<'_>) -> Self {
         let mut f = Self {
             views: [[[0.; 4]; 6]; MAX_VIEWS * 2],
-            len: 0,
+            len: 0, #[cfg(feature = "lamp-shadows")] lamps: Vec::new(),
             far: p.far.map(planes),
             near: p.near.map(planes),
             active: CAMERA
@@ -82,7 +82,7 @@ impl Frusta {
         let mut mask = 0;
         if self.views[..self.len].iter().any(|p| inside(p, c, r)) {
             mask |= CAMERA;
-        }
+        } #[cfg(feature = "lamp-shadows")] if self.lamps.iter().any(|b| crate::lamp::shadow::touch(*b, [c[0], c[1], c[2], r])) { mask |= CAMERA; }
         if self.far.as_ref().is_some_and(|p| inside(p, c, r)) {
             mask |= FAR;
         }
@@ -212,7 +212,7 @@ impl ViewLists {
         out: &mut Vec<InstanceRaw>,
     ) {
         let f = Frusta::new(rw, size, projections);
-        let mut stats = world.res_mut::<CullStats>();
+        let mut stats = world.res_mut::<CullStats>(); #[cfg(feature = "lamp-shadows")] let f = Frusta { lamps: core::mem::take(&mut stats.lamps), ..f }; // casters of the lamps' shadows join the camera's list
         if f.len != 0 {
             stats.refresh(world.try_res::<MeshLibrary>().as_deref());
         }
