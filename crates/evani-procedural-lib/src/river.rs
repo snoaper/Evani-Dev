@@ -1806,6 +1806,11 @@ pub fn bank_grass(va: &Valley, min: [f32; 2], max: [f32; 2], at: [f32; 3]) -> (e
     (patch, n, h)
 }
 
+/// High tier for the whole river valley, including its surround, oaks
+/// and hill forests (DECISIONS.md, rivers round 12).
+#[cfg(test)]
+pub(crate) const HIGH_TRIANGLE_LIMIT: u32 = 1_600_000;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1865,7 +1870,7 @@ mod tests {
         println!("rivers: {h} triangles at High, {l} at Low");
         let each: Vec<usize> = parts.iter().map(|p| p.mesh.indices.len() / 3).collect();
         println!("per part: {each:?}");
-        assert!(h < 1_600_000 && l <= h, "{h} / {l}");
+        assert!(h < HIGH_TRIANGLE_LIMIT as usize && l <= h, "{h} / {l}");
         assert_eq!(h, tris(&generate(&values().with_density(1.0), 3)));
     }
 }

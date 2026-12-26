@@ -734,14 +734,22 @@ mod tests {
         let Output::Parts(parts) = &out else { panic!("parts") };
         assert_eq!(parts.len(), 2, "the soil sides and the top");
         assert!(parts.iter().all(|p| p.surface.is_some()), "its own turf and loam paint, never a plain colour");
-        assert_eq!(fingerprint(&out), 0xeb1a_74c7_ce23_d3db, "the generator at its defaults, seed 7");
+        // The gradient noise uses native f32 sin/cos. Apple Silicon's
+        // low bits differ. Both pins there come from the original tile
+        // in 26fbc46, verified vertex for vertex against this generator.
+        let (direct, registered) = if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+            (0x49ed_7a86_a044_2053, 0x2783_b346_72d9_7594)
+        } else {
+            (0xeb1a_74c7_ce23_d3db, 0xc83a_3675_79e1_f9a8)
+        };
+        assert_eq!(fingerprint(&out), direct, "the generator at its defaults, seed 7");
         let r = crate::registry();
         let mut reg = evani_core::params::ParamRegistry::default();
         assert!(r.register_params(&mut reg).is_ok());
         let Some(made) = r.generate(&reg, "terrain-flat-terrain", evani_procedural::style::REALISM) else { panic!("compiled in") };
         let Output::Parts(parts) = &made.output else { panic!("parts") };
         assert!(parts.iter().all(|p| p.surface.is_some()), "the library's tile draws in its turf and loam");
-        assert_eq!(fingerprint(&made.output), 0xc83a_3675_79e1_f9a8, "the library's own tile (its registry, every param at its default)");
+        assert_eq!(fingerprint(&made.output), registered, "the library's own tile (its registry, every param at its default)");
     }
 
     /// With a horizon the level ground runs on to it in one closed grid: no
