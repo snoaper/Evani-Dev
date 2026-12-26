@@ -157,8 +157,8 @@ export const localTiles=`
  uvec2 evTileBits=uvec2(0xffffffffu);
  if(evDimensions.w>.5){
   uvec2 evTile=uvec2(gl_FragCoord.xy)/16u;
-  evTileBits=evMask[evTile.x+evTile.y*uint(evDimensions.z)];
-  if(evDimensions.w>1.){
+  evTileBits=evMask[evTile.x]&evMask[uint(evDimensions.z)+evTile.y];
+  if(evDimensions.w>1.&&any(notEqual(evTileBits,uvec2(0u)))){
     uint evSlice=uint(clamp(64.+16.*log2(max(.001,-geometryPosition.z)),0.,255.));
     evTileBits&=evMask[uint(evDimensions.w)-1u+evSlice];
   }
@@ -607,6 +607,7 @@ export function specialize(m,o,g,settings,renderer){
  const uv=name=>coords?.[name]??'vMapUv'
  const sample=name=>'texture('+name+','+(points&&name==='map'?'gl_PointCoord':uv(name))+')'
  const colored=!stock||'USE_COLOR' in flags||'USE_INSTANCING_COLOR' in flags
+ const tint=stock&&settings.flatTint&&!('USE_COLOR' in flags)
  const normals=!stock||lit||o.isSkinnedMesh
  // WGSL derivatives grow down the framebuffer. Offscreen passes already
  // invert clip Y in compilePair, so only the screen needs a sign change.
@@ -614,7 +615,7 @@ export function specialize(m,o,g,settings,renderer){
  const chunks={
   common:'',
   uv_vertex:coords?coords.vertex:ownUV?'vMapUv=uv;':mapped?(stock?'':'vUv=uv; ')+'vMapUv=(mapTransform*vec3(uv,1.)).xy;':'',
-  color_vertex:colored?colorVertex:'',
+  color_vertex:tint?'vColor=instanceColor;':colored?colorVertex:'',
   beginnormal_vertex:normals?'vec3 objectNormal=normal;':'',
   view_normal:normals?viewNormal:'',
   begin_vertex:'vec3 transformed=position;',
@@ -626,7 +627,7 @@ export function specialize(m,o,g,settings,renderer){
    (points?'gl_PointSize=evPoint.x*mix(1.,evViewport.y*.5/max(.001,vFogDepth),evPoint.y);':''),
   clipping_planes_fragment:settings.clip?'if(dot(vec4(-vViewPosition,1.),evClip)<0.)discard;':'',
   map_fragment:m.map?'diffuseColor*='+sample('map')+';':'',
-  color_fragment:colored?'diffuseColor*=vColor;':'',
+  color_fragment:tint?'diffuseColor.rgb*=vColor;':colored?'diffuseColor*=vColor;':'',
   alphatest_fragment:(m.alphaMap?'diffuseColor.a*='+sample('alphaMap')+'.g;':'')+(m.alphaTest>0?'if(diffuseColor.a<alphaTest)discard;':''),
   roughnessmap_fragment:orm?'vec3 evORM='+sample('roughnessMap')+'.rgb; float roughnessFactor=roughness*evORM.g;':
    'float roughnessFactor=roughness'+(m.roughnessMap?'*'+sample('roughnessMap')+'.g':'')+';',
@@ -646,7 +647,8 @@ export function specialize(m,o,g,settings,renderer){
   colorspace_fragment:display?'gl_FragColor.rgb=evEncode(gl_FragColor.rgb);':'',
   fog_fragment:flags.USE_FOG?'gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth));':''
  }
- const vary=custom?'':'varying vec3 vNormal,vViewPosition;varying vec2 vMapUv,vUv;varying vec4 vColor;varying float vFogDepth;\n'+(coords?.vary??'')
+ const colorVarying=tint?'flat varying vec3 vColor;':'varying vec4 vColor;'
+ const vary=custom?'':'varying vec3 vNormal,vViewPosition;varying vec2 vMapUv,vUv;'+colorVarying+'varying float vFogDepth;\n'+(coords?.vary??'')
  const vs=(shared?projectionBlock:'')+(coords?.inputs??'')+vary+expand(s.vertexShader,chunks)
  let fs=vary+(lit?lights.header:'')+expand(s.fragmentShader,chunks)
  if(/\bluminance\s*\(/.test(fs)&&!/(?:float|vec[234])\s+luminance\s*\(/.test(fs))

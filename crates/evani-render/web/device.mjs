@@ -470,6 +470,7 @@ export class Surface{
     if(!m)continue
     const depthOnly=!!m.isMeshDepthMaterial
     const v={eye:cam,world:depthOnly?this.emptyWorld:scene,clip:!depthOnly&&!!this.clippingPlanes.length,screen:!depthOnly&&!this.target,depthOnly}
+    v.destination=depthOnly?atlasTargets:destination
     v.multiHemi=lights.hemis.length>1
     v.sunOnly=lights.sunOnly&&!scene?.overrideMaterial
     if(!depthOnly&&cam&&!cam.isArrayCamera)v.sharedProjection=cam.projectionMatrix

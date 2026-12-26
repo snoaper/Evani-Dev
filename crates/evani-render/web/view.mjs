@@ -151,7 +151,8 @@ export function writeLights(out,start,lights,cam,scene,shadowEnabled,viewport=nu
  out[k]=proj[0];out[k+1]=proj[5];out[k+2]=proj[8];out[k+3]=proj[9]
  out[k+4]=viewport?.width||1;out[k+5]=viewport?.height||1
  out[k+6]=Math.ceil(out[k+4]/16)
- out[k+7]=viewport?.tiled?(viewport.depthBins?1+out[k+6]*Math.ceil(out[k+5]/16):1):0
+ // Zero bypasses masks, one uses XY alone, otherwise store the depth base plus one.
+ out[k+7]=viewport?.tiled?(viewport.depthBins?1+out[k+6]+Math.ceil(out[k+5]/16):1):0
  viewport?.sharedProjection?.toArray(out,k+8)
  // A constant environment adds the same irradiance to sky and ground.
  upper.setScalar(0)

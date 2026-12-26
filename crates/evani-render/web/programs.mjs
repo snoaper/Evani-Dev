@@ -128,11 +128,23 @@ function mapLayout(device,program){
  }
  return device.createBindGroupLayout({entries})
 }
+// Adjacent variants often differ in only one stage. Retain the last
+// translation of each exact source before applying depth-texture fixups.
+function stageCompiler(api){
+ const stages=[{},{}]
+ return {material(source,vertex){
+  const stage=stages[+vertex]
+  if(stage.source===source)return stage.code
+  const code=api.material(source,vertex)
+  stage.source=source;stage.code=code
+  return code
+ }}
+}
 let pipelineID=0
 export class Programs{
  materials=new WeakMap();cache=new Map();modules=new Map();pipelines=new Map()
  constructor(r,api){
-  this.r=r;this.api=api
+  this.r=r;this.api=stageCompiler(api)
   this.device=r.device
   this.drawLayout=r.device.createBindGroupLayout({label:'Evani parameter blocks',entries:[
    {binding:0,visibility:3,buffer:{type:'uniform',hasDynamicOffset:true}},
@@ -174,21 +186,31 @@ export class Programs{
  find(o,m,g,v,batch=false){
   let record=this.materials.get(m)
   if(!record||record.version!==m.version){
-   const stock=(m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshPhysicalMaterial)&&
-    m.onBeforeCompile===Material.prototype.onBeforeCompile&&stockSurface(m)
-   record={version:m.version,cards:new Map(),stock}
+   const plain=m.onBeforeCompile===Material.prototype.onBeforeCompile&&stockSurface(m)
+   const stock=plain&&(m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshPhysicalMaterial)
+   const tint=plain&&(!m.defines||!Object.hasOwn(m.defines,'USE_COLOR'))
+   record={version:m.version,cards:new Map(),stock,tint}
    this.materials.set(m,record)
   }
   const sunOnly=v.sunOnly&&record.stock
   // Keep the common directional-only variant in the signed small
   // integer range. The full mask is nonnegative, including zero.
   const mask=flags(o,m,v,this.r),n=sunOnly?-mask-1:mask
-  const key=batch?(batch==='paint'?'paint/':'batch/')+n:variant(o,n)
+  // A stock instanced mesh with a tint and no vertex colours can pass
+  // a constant RGB. Keep interpolation for per-vertex inputs and MSAA,
+  // where sample coverage at triangle edges can round differently.
+  let flatTint=false,code=n
+  if((mask&7)===3&&record.tint){
+   const color=o.instanceColor.data??o.instanceColor
+   if(!(v.destination?.samples>1)&&(color.isInstancedBufferAttribute||color.isInstancedInterleavedBuffer))flatTint=true
+   else code='smooth/'+n
+  }
+  const key=batch?(batch==='paint'?'paint/':'batch/')+n:variant(o,code)
   let program=record.cards.get(key)
   if(program)return program
   const config={fog:!!v.world?.fog,back:m.side===1,instanced:!!o.isInstancedMesh,tinted:!!o.instanceColor,clip:!!v.clip,colorSize:g.attributes.color?.itemSize,tiled:this.r.options?.tiled,
    screen:!!v.screen,depthOnly:!!v.depthOnly,tone:!!this.r.toneMapping,environment:!!v.world?.environment,shadows:!!this.r.shadowMap?.enabled,
-   sharedProjection:!!(mask&projectionFlag),multiHemi:mask>=multiHemiFlag,sunOnly,
+   flatTint,sharedProjection:!!(mask&projectionFlag),multiHemi:mask>=multiHemiFlag,sunOnly,
    joints:o.skeleton?.bones.length,depthNames:this.r.depthUniforms}
   if(batch)config.batch=batch
   const source=specialize(m,o,g,config,this.r)

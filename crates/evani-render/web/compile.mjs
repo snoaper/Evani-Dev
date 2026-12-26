@@ -14,11 +14,20 @@ function conditional(s,defs){
  }))
 }
 function specialize(source,flags){
- const defs=Object.assign(Object.create(null),flags),result=[],levels=[]
+ const defs=Object.assign(Object.create(null),flags),result=[],levels=[],pending=[]
+ // Only an active define or undef changes substitutions. Expand whole
+ // stretches of code together, often with no remaining macro names.
+ function commit(){
+  if(!pending.length)return
+  const body=pending.join('\n')
+  pending.length=0
+  result.push(Object.keys(defs).some(id=>body.includes(id))?
+   body.replace(/\b[A-Za-z_]\w*\b/g,id=>id in defs&&defs[id]!==''?String(defs[id]):id):body)
+ }
  for(const [k,v] of Object.entries(defs))if(v===false)delete defs[k]
  let on=true
  const code=source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,'').replace(/\bprecision\s+\w+\s+\w+\s*;/g,'').replace(/\b(?:highp|mediump|lowp)\s+/g,'')
- for(let line of code.split(/\r?\n/)){
+ for(const line of code.split(/\r?\n/)){
   const command=/^\s*#\s*(\w+)\s*(.*)$/.exec(line)
   if(command){
    const key=command[1],arg=command[2].trim()
@@ -32,16 +41,15 @@ function specialize(source,flags){
     last.hit||=on
    }else if(key==='endif')on=levels.pop().parent
    else if(on&&key==='define'){
+    commit()
     const name=arg.split(/\s/)[0];defs[name]=arg.slice(name.length).trim()||1
-   }else if(on&&key==='undef')delete defs[arg]
+   }else if(on&&key==='undef'){commit();delete defs[arg]}
    continue
   }
-  if(on&&line.trim()){
-   line=line.replace(/\b[A-Za-z_]\w*\b/g,id=>id in defs&&defs[id]!==''?String(defs[id]):id)
-   result.push(line)
-  }
+  if(on&&line.trim())pending.push(line)
  }
  if(levels.length)throw Error('Unclosed material condition')
+ commit()
  return result.join('\n')
 }
 const shape={
