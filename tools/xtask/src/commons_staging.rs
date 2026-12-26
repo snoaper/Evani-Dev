@@ -167,12 +167,12 @@ pub fn staging_at(root: &Path, engine: &str, asset: &str, ref_class: Option<&str
 /// scene or behaviour item with a reference records the wording that made
 /// it (`prompt`, with `prompt_sha256` the picture it belongs to) or says it
 /// isn't known (`prompt_unknown`), and no recorded wording is the studio's
-/// (Evani.app would judge the item as a studio object). `picture` reads a
-/// reference file (apps/material-view/assets/<reference>). Run over the real
+/// (Evani.app would judge the item as a studio object). `picture_hash` gives
+/// the SHA-256 of the referenced file or its published lock. Run over the real
 /// catalogue by `the_catalogue_records_every_scene_references_wording` (the
 /// xtask tests, so `cargo xtask check --full`).
 #[cfg(test)]
-pub fn catalogue_problems(library: &Value, references: &Value, picture: &dyn Fn(&str) -> Option<Vec<u8>>) -> Vec<String> {
+pub fn catalogue_problems(library: &Value, references: &Value, picture_hash: &dyn Fn(&str) -> Option<String>) -> Vec<String> {
     let mut class = std::collections::BTreeMap::new();
     for c in library["categories"].as_array().into_iter().flatten() {
         for a in c["assets"].as_array().into_iter().flatten() {
@@ -197,8 +197,8 @@ pub fn catalogue_problems(library: &Value, references: &Value, picture: &dyn Fn(
                 if studio_worded(p) {
                     out.push(format!("{where_}.prompt is the studio wording on a {c} item: Evani.app would judge it as a studio object, not from the player's camera"));
                 }
-                match (r["prompt_sha256"].as_str(), picture(file)) {
-                    (Some(s), Some(b)) if s == crate::commons::sha_hex(&b) => {}
+                match (r["prompt_sha256"].as_str(), picture_hash(file)) {
+                    (Some(s), Some(hash)) if s == hash => {}
                     (Some(_), Some(_)) => out.push(format!("{where_}.prompt_sha256 is not the reference picture's ({file}): the picture changed and its wording wasn't updated")),
                     (None, _) => out.push(format!("{where_}: a prompt needs prompt_sha256 (the picture it was made for)")),
                     (Some(_), None) => out.push(format!("{where_}: its reference picture {file} can't be read")),
@@ -215,6 +215,32 @@ pub fn catalogue_problems(library: &Value, references: &Value, picture: &dyn Fn(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // The public engine does not redistribute the reference pictures. Only a
+    // missing file may use its independent lock from the public Commons API.
+    // A changed file or a read error must still fail validation.
+    fn reference_hash(file: std::io::Result<Vec<u8>>, lock: &Value) -> Option<String> {
+        match file {
+            Ok(bytes) => Some(crate::commons::sha_hex(&bytes)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                let hash = lock["sha256"].as_str()?;
+                (hash.len() == 64 && hash.bytes().all(|c| c.is_ascii_hexdigit())).then(|| hash.to_owned())
+            }
+            Err(_) => None,
+        }
+    }
+
+    #[test]
+    fn only_a_missing_picture_can_use_its_published_hash() {
+        use std::io::ErrorKind::{NotFound, PermissionDenied};
+        let hash = crate::commons::sha_hex(b"published");
+        let lock = json!({ "sha256": hash });
+        assert_eq!(reference_hash(Err(NotFound.into()), &lock).as_ref(), Some(&hash));
+        assert_ne!(reference_hash(Ok(b"changed".to_vec()), &lock).as_ref(), Some(&hash));
+        assert_eq!(reference_hash(Err(PermissionDenied.into()), &lock), None);
+        assert_eq!(reference_hash(Err(NotFound.into()), &Value::Null), None);
+        assert_eq!(reference_hash(Err(NotFound.into()), &json!({"sha256":"abc"})), None);
+    }
 
     const WRAPPED: &str = include_str!("../../../crates/evani-procedural-lib/src/wrapped.rs");
     const HOSTS: &str = include_str!("../../../crates/evani-procedural-lib/src/hosts.rs");
@@ -267,7 +293,9 @@ mod tests {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let lib: Value = serde_json::from_str(include_str!("../../../catalog/procedural/library.json")).unwrap();
         let refs: Value = serde_json::from_str(include_str!("../../../catalog/procedural/references.json")).unwrap();
-        let read = |f: &str| std::fs::read(root.join("apps/material-view/assets").join(f)).ok();
+        let assets = root.join("apps/material-view/assets");
+        let index: Value = serde_json::from_slice(&std::fs::read(assets.join("proc-refs/index.json")).unwrap()).unwrap();
+        let read = |f: &str| reference_hash(std::fs::read(assets.join(f)), &index["references"][f]);
         let p = catalogue_problems(&lib, &refs, &read);
         assert!(p.is_empty(), "{}", p.join("\n"));
         // The sun and moon discs: their player-camera wording, not the studio's.
@@ -278,7 +306,7 @@ mod tests {
     #[test]
     fn the_catalogue_check_catches_each_gap() {
         let lib = json!({ "categories": [{ "id": "sky", "ref_class": "scene", "assets": [{ "feature": "sky-a" }, { "feature": "sky-b", "ref_class": "object" }] }] });
-        let pic = |_: &str| Some(b"picture".to_vec());
+        let pic = |_: &str| reference_hash(Ok(b"picture".to_vec()), &Value::Null);
         let sha = crate::commons::sha_hex(b"picture");
         let case = |r: Value| catalogue_problems(&lib, &json!({ "assets": { "sky-a": r } }), &pic);
         assert!(case(json!({ "reference": "a.jpg" }))[0].contains("neither its prompt"));

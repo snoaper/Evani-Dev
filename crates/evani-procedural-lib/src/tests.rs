@@ -110,7 +110,14 @@ fn every_compiled_in_asset_registers_and_generates() {
                 let (lo, hi) = o.bounds().unwrap();
                 assert!(lo[1] > -1e-3, "{f}: on the ground (lowest {})", lo[1]);
                 assert!((0..3).any(|k| hi[k] - lo[k] > 0.01), "{f}: has a size");
-                assert!(o.triangles() < 400_000, "{f}: {} triangles", o.triangles());
+                // The river is a whole valley scene. Check its own High
+                // budget here at the registry seed and in river.rs at seed 3.
+                let limit = match f.as_str() {
+                    #[cfg(feature = "water-rivers")]
+                    "water-rivers" => crate::river::HIGH_TRIANGLE_LIMIT,
+                    _ => 400_000,
+                };
+                assert!(o.triangles() < limit, "{f}: {} triangles (limit {limit})", o.triangles());
             }
             (Path::Gpu { .. }, Output::Module) => {}
             (p, o) => panic!("{f}: path {p:?} gave {o:?}"),
@@ -247,12 +254,104 @@ mod toml_lite {
     }
 }
 
+/// A live slider or colour must reach its generator. Some sliders need a
+/// companion setting before they have a visible effect. Compare with and
+/// without the edit at the same setting, then restore both.
+fn check_live_param(r: &Registry, reg: &mut ParamRegistry, f: &str, p: &evani_procedural::ParamSpec, base: &Output, check_fallback: bool) {
+    use evani_procedural::SpecKind;
+    let prefix = r.get(f).unwrap().info().prefix();
+    let name = format!("{prefix}.{}", p.name);
+    let id = reg.id(&name).unwrap();
+    let was = reg.value(id).unwrap();
+    let moved = match p.kind {
+        SpecKind::Num { default, min, max, .. } => ParamValue::F32(if max - default > default - min { max } else { min }),
+        // A single mesh takes its colour live, not in the mesh.
+        SpecKind::Color(_) if matches!(base, Output::Mesh(_)) => return,
+        // Move every channel, including mid-grey (its own complement).
+        SpecKind::Color(c) => ParamValue::Color(c.map(|x| if x < 0.5 { 1.0 } else { 0.0 })),
+    };
+    let setup = match (f, p.name) {
+        ("terrain-mountains", "focus_x" | "focus_z") => Some(("focus_radius", 260.0)),
+        // The reference group fixes the first ten stones' positions.
+        ("rocks-pebbles", "spread") => Some(("count", 11.0)),
+        ("rocks-scree-slopes", "focus_heading") => Some(("focus_cone", 90.0)),
+        // An arch's span is capped by the deck height.
+        ("roads-bridges", "span") => Some(("height", 16.0)),
+        _ => None,
+    };
+    let adjusted = setup.map(|(key, value)| {
+        let other = reg.id(&format!("{prefix}.{key}")).unwrap();
+        let original = reg.value(other).unwrap();
+        reg.set(other, ParamValue::F32(value)).unwrap();
+        (other, original, r.generate(reg, f, REALISM).unwrap().output)
+    });
+    let before = adjusted.as_ref().map_or(base, |(_, _, out)| out);
+    reg.set(id, moved).unwrap();
+    let (values, _) = r.values(reg, f).unwrap();
+    match moved {
+        ParamValue::F32(x) => assert_eq!(values.f(p.name), x, "{name} reaches the generator"),
+        ParamValue::Color(c) => assert_eq!(values.color(p.name), c, "{name} reaches the generator"),
+        _ => unreachable!(),
+    }
+    let out = r.generate(reg, f, REALISM).unwrap().output;
+    assert!(out.is_valid(), "{name} at its limit: a valid mesh");
+
+    // Shared recipes keep their live names in a build without the optional
+    // paint, scatter or preview. In that case the bare mesh must stay put.
+    // Sky pass controls are checked against the actual pass data below.
+    let affects_mesh = match (f, p.name) {
+        ("roads-cobblestone-roads", "tone" | "facet" | "lines" | "dashes" | "grain" | "polish") => cfg!(feature = "material-cobblestones"),
+        ("roads-pavements", "tone") => cfg!(feature = "material-flagstone-paving"),
+        ("roads-tram-tracks", "color") => cfg!(feature = "material-steel-rail"),
+        ("roads-dirt-roads", "stones") => cfg!(feature = "rocks-small-stones"),
+        (_, "preview") if f.starts_with("geometry-") => cfg!(feature = "preview"),
+        ("sky-volumetric-looking-clouds", "voxel" | "field" | "field_size" | "gothic") => false,
+        ("sky-ground-mist", "density" | "top" | "near_top" | "clear") => false,
+        _ => true,
+    };
+    assert_eq!(out != *before, affects_mesh, "{name}: expected mesh change = {affects_mesh}");
+    if check_fallback {
+        let other = r.generate(reg, f, "WK08").unwrap();
+        assert!(other.fallback && other.style == REALISM && other.output == out, "{f}: falls back to Realism");
+    }
+    reg.set(id, was).unwrap();
+    if let Some((other, original, _)) = adjusted {
+        reg.set(other, original).unwrap();
+    }
+}
+
+/// The CPU cloud lobes and mist puffs do not encode these controls. Each
+/// edit must update the corresponding shader record on the very next frame.
+#[cfg(any(feature = "sky-volumetric-looking-clouds", feature = "sky-ground-mist"))]
+#[test]
+fn sky_controls_reach_their_render_passes() {
+    use evani_render::game_pass::GamePasses;
+    let mut app = evani_core::App::new("sky").with_module(evani_render::RenderModule::new()).with_module(crate::module());
+    app.start();
+    let mut check = |feature: &str, pass: &str, edits: &[(&str, f32, usize, usize)]| {
+        let prefix = app.world.res::<Registry>().get(feature).unwrap().info().prefix();
+        app.world.res_mut::<evani_procedural::ProcScene>().place(feature, [0.0; 3]);
+        app.run_headless(1, 16.0);
+        for &(key, value, row, column) in edits {
+            let name = format!("{prefix}.{key}");
+            assert_ne!(app.world.res::<GamePasses>().data(pass)[row][column], value, "{name} starts at another value");
+            app.world.res_mut::<ParamRegistry>().set_by_name(&name, ParamValue::F32(value)).unwrap();
+            app.run_headless(1, 16.0);
+            assert_eq!(app.world.res::<GamePasses>().data(pass)[row][column], value, "{name} in {pass}");
+        }
+    };
+    #[cfg(feature = "sky-volumetric-looking-clouds")]
+    check(crate::clouds::FEATURE, crate::clouds::DRAW_PASS, &[("voxel", 0.025, 4, 0), ("field", 0.8, 4, 1), ("field_size", 2.0, 4, 2), ("gothic", 1.0, 3, 3)]);
+    #[cfg(feature = "sky-ground-mist")]
+    check(crate::mist::FEATURE, crate::mist::PASS, &[("density", 0.07, 1, 0), ("top", 2.0, 1, 1), ("near_top", 0.4, 1, 2), ("clear", 8.0, 2, 0)]);
+}
+
 /// Every basic generator (batch A): the same values give the same output,
 /// and every slider (and every colour of a multi-part asset) reaches what
 /// it makes, through the live params.
 #[test]
 fn every_basic_generator_follows_its_live_params() {
-    use evani_procedural::{SpecKind, placeholder::is_placeholder};
+    use evani_procedural::placeholder::is_placeholder;
     let r = crate::registry();
     let mut reg = ParamRegistry::default();
     r.register_params(&mut reg).unwrap();
@@ -263,24 +362,8 @@ fn every_basic_generator_follows_its_live_params() {
         assert!(!is_placeholder(a) && a.info().path == Path::Cpu, "{f}: a real CPU generator");
         let base = r.generate(&reg, f, REALISM).unwrap().output;
         assert_eq!(base, r.generate(&reg, f, REALISM).unwrap().output, "{f}: deterministic");
-        let prefix = a.info().prefix();
         for p in a.params() {
-            let name = format!("{prefix}.{}", p.name);
-            let id = reg.id(&name).unwrap();
-            let was = reg.value(id).unwrap();
-            let moved = match p.kind {
-                SpecKind::Num { default, min, max, .. } => ParamValue::F32(if (max - default).abs() > (default - min).abs() { max } else { min }),
-                SpecKind::Color(c) => match base {
-                    // A single mesh takes its colour live, not in the mesh.
-                    Output::Mesh(_) => continue,
-                    _ => ParamValue::Color([1.0 - c[0], 1.0 - c[1], 1.0 - c[2]]),
-                },
-            };
-            reg.set(id, moved).unwrap();
-            let out = r.generate(&reg, f, REALISM).unwrap().output;
-            assert!(out.is_valid(), "{name} at its limit: a valid mesh");
-            assert_ne!(out, base, "{name} changes the asset");
-            reg.set(id, was).unwrap();
+            check_live_param(&r, &mut reg, f, p, &base, false);
         }
     }
 }
@@ -333,9 +416,8 @@ fn the_built_world_has_no_stand_ins_left() {
 }
 
 /// Every built-world asset compiled in switches off and on through its live
-/// `.on` param, has a seed and two to four sliders, and each slider moved
-/// to its far end changes what it makes (every_basic_generator_follows_its_live_params
-/// checks the same for each colour).
+/// `.on` param, has a seed and two to six shape sliders. Move every
+/// slider, including detail and material controls, and check fallback.
 #[test]
 fn every_built_world_asset_switches_and_its_sliders_change_it() {
     use evani_procedural::SpecKind;
@@ -369,25 +451,26 @@ fn every_built_world_asset_switches_and_its_sliders_change_it() {
         const OAK: [&str; 10] = ["ring_mm", "warp", "contrast", "knots", "relief", "rays", "streaks", "rough", "pith_y", "pith_z"];
         // Nor are the garden cone's concrete sliders (the live cone session).
         const CONE: [&str; 9] = ["rough", "mottle", "aggregate", "pores", "weathering", "blowholes", "blotches", "coverage", "view"];
-        let shape_sliders = sliders
-            .iter()
-            .filter(|p| {
-                p.name != "preview" && !(f == "geometry-uv-sphere" && GRANITE.contains(&p.name)) && !(f == "geometry-icosphere" && FACET.contains(&p.name)) && !(f == "geometry-bevelled-box" && OAK.contains(&p.name)) && !(f == "geometry-cone" && CONE.contains(&p.name))
-            })
-            .count();
+        // A road's wear, surface and style controls are separate from
+        // its shape. Tram tracks also have their own gauge and placement.
+        let detail: &[&str] = match f.as_str() {
+            "geometry-uv-sphere" => &GRANITE,
+            "geometry-icosphere" => &FACET,
+            "geometry-bevelled-box" => &OAK,
+            "geometry-cone" => &CONE,
+            "roads-cobblestone-roads" => &["wear", "grit", "tone", "facet", "lines", "dashes", "grain", "polish", "photoreal"],
+            "roads-tram-tracks" => &["gauge", "centres", "wear", "leaves", "puddles", "photoreal"],
+            "roads-pavements" => &["wear", "tone", "photoreal"],
+            _ => &[],
+        };
+        for name in detail {
+            assert!(sliders.iter().any(|p| p.name == *name), "{f}: missing detail slider {name}");
+        }
+        let shape_sliders = sliders.iter().filter(|p| p.name != "preview" && !detail.contains(&p.name)).count();
         assert!((2..=6).contains(&shape_sliders), "{f}: {shape_sliders} sliders");
         let base = r.generate(&reg, &f, REALISM).unwrap().output;
         for p in sliders {
-            let SpecKind::Num { default, min, max, .. } = p.kind else { continue };
-            let name = format!("{prefix}.{}", p.name);
-            let far = if (max - default).abs() > (default - min).abs() { max } else { min };
-            reg.set_by_name(&name, ParamValue::F32(far)).unwrap();
-            let moved = r.generate(&reg, &f, REALISM).unwrap();
-            assert!(moved.output.is_valid() && moved.output != base, "{name}: changes {f}");
-            // Another style falls back to Realism, the only one built.
-            let other = r.generate(&reg, &f, "WK08").unwrap();
-            assert!(other.fallback && other.style == REALISM && other.output == moved.output, "{f}: falls back to Realism");
-            reg.set_by_name(&name, ParamValue::F32(default)).unwrap();
+            check_live_param(&r, &mut reg, &f, p, &base, true);
         }
         checked += 1;
     }

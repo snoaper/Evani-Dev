@@ -642,7 +642,7 @@ pub struct Bake {
     layout: Layout,
     /// The work units the last [`Self::step`] did (for the cost test: one
     /// item, a step of 1, must fit a frame).
-    last_units: u64, #[cfg(feature = "sun-exact")] tri_base: Vec<u32>, #[cfg(feature = "sun-exact")] shut: Vec<Shut>, #[cfg(feature = "sun-exact")] coarse: bool, #[cfg(feature = "sun-exact")] smoother: Smoother, #[cfg(feature = "sun-exact")] smoothed: bool,
+    last_units: u64, #[cfg(feature = "sun-exact")] exact: bool, #[cfg(feature = "sun-exact")] tri_base: Vec<u32>, #[cfg(feature = "sun-exact")] shut: Vec<Shut>, #[cfg(feature = "sun-exact")] coarse: bool, #[cfg(feature = "sun-exact")] smoother: Smoother, #[cfg(feature = "sun-exact")] smoothed: bool,
     stage: Stage,
 }
 
@@ -1194,7 +1194,7 @@ impl Bake {
                 Stage::Done => return (true, spent),
                 Stage::Mark { part, tri } => {
                     let Some(p) = parts.get(part) else {
-                        #[cfg(feature = "sun-exact")] self.grid.exact_index(); spent = spent.saturating_add(self.enter(parts, 0));
+                        #[cfg(feature = "sun-exact")] if self.exact { self.grid.exact_index(); } spent = spent.saturating_add(self.enter(parts, 0));
                         self.stage = Stage::Dir { set: 0, dir: 0, sub: 0 };
                         continue;
                     };
@@ -1208,7 +1208,7 @@ impl Bake {
                     let pos = &self.spaces[part].0;
                     let at = |i: u32| pos.get(i as usize).copied().unwrap_or_default();
                     let layer = self.place.get(part).map_or(0, |p| p.layer);
-                    spent = spent.saturating_add(MARK_UNITS * self.grid.mark(layer, [at(t[0]), at(t[1]), at(t[2])])); #[cfg(feature = "sun-exact")] { let id = self.tri_base.get(part).copied().unwrap_or(0) + tri as u32; spent = spent.saturating_add(MARK_UNITS * self.grid.note([at(t[0]), at(t[1]), at(t[2])], id)); }
+                    spent = spent.saturating_add(MARK_UNITS * self.grid.mark(layer, [at(t[0]), at(t[1]), at(t[2])])); #[cfg(feature = "sun-exact")] if self.exact { let id = self.tri_base.get(part).copied().unwrap_or(0) + tri as u32; spent = spent.saturating_add(MARK_UNITS * self.grid.note([at(t[0]), at(t[1]), at(t[2])], id)); }
                     self.stage = Stage::Mark { part, tri: tri + 1 };
                 }
                 Stage::Dir { set, dir, sub } => {
@@ -1246,14 +1246,14 @@ impl Bake {
                     } else if sub <= sources {
                         self.splat_source(parts, self.dirs[dir], sub - 1);
                     } else {
-                        #[cfg(not(feature = "sun-exact"))] self.dir_test(set, dir); #[cfg(feature = "sun-exact")] { self.dir_test(set, dir); self.note_shut(set, dir); } // the viewer casts the shut rays exactly later (see the end of the file)
+                        self.dir_test(set, dir); #[cfg(feature = "sun-exact")] if self.exact { self.note_shut(set, dir); } // the viewer casts the shut rays exactly later (see the end of the file)
                         self.stage = Stage::Dir { set, dir: dir + 1, sub: 0 };
                         continue;
                     }
                     self.stage = Stage::Dir { set, dir, sub: sub + 1 };
                 } #[cfg(feature = "sun-exact")] Stage::Refine { at } => { if self.shut.get(at).is_none() { (self.stage, self.smoothed) = (Stage::Cone { part: 0, vertex: 0, mask: 0 }, false); continue; } else if !go(0, &mut spent) { return (false, spent); } spent = spent.saturating_add(self.refine(parts, at)); self.stage = Stage::Refine { at: at + 1 }; } #[cfg(feature = "sun-exact")] Stage::Smooth => { if !go(SMOOTH_UNITS, &mut spent) || self.smoother.chunk(parts) && self.smoothed_now() { return (false, spent); } } // the viewer's exact casts, a ray at a time, and its smoothing, a chunk at a time (see the end of the file)
                 Stage::Cone { part, vertex, mask } => {
-                    let Some(p) = parts.get_mut(part) else { #[cfg(feature = "sun-exact")] if self.after_cones() { continue; } // the viewer smooths the cones first (see the end of the file)
+                    let Some(p) = parts.get_mut(part) else { #[cfg(feature = "sun-exact")] if self.exact && self.after_cones() { continue; } // the viewer smooths the cones first (see the end of the file)
                         // Done: the scratch goes now, not with the bake.
                         *self = Self { stage: Stage::Done, ..Self::new(&[]) };
                         return (true, spent);
@@ -2071,7 +2071,7 @@ impl Init {
         let Base { place, set_verts, grid, from, normals, #[cfg(feature = "sun-exact")] tri_base } = *self.base.take().unwrap_or_else(|| Box::new(base(&[], &[])));
         let (votes, first, ends) = self.voted.take().unwrap_or_default();
         let masks = vec![0; from.len()];
-        Bake { spaces, grid, dirs: dirs(), from, normals, marked: Vec::new(), masks, map: Vec::new(), place, set_verts, votes, first, ends, code, points: 0, other: Vec::new(), sources: Vec::new(), big: Vec::new(), layout: Layout::default(), last_units: 0, #[cfg(feature = "sun-exact")] tri_base, #[cfg(feature = "sun-exact")] shut: Vec::new(), #[cfg(feature = "sun-exact")] coarse: false, #[cfg(feature = "sun-exact")] smoother: Smoother::default(), #[cfg(feature = "sun-exact")] smoothed: false, stage: Stage::Mark { part: 0, tri: 0 } }
+        Bake { spaces, grid, dirs: dirs(), from, normals, marked: Vec::new(), masks, map: Vec::new(), place, set_verts, votes, first, ends, code, points: 0, other: Vec::new(), sources: Vec::new(), big: Vec::new(), layout: Layout::default(), last_units: 0, #[cfg(feature = "sun-exact")] exact: true, #[cfg(feature = "sun-exact")] tri_base, #[cfg(feature = "sun-exact")] shut: Vec::new(), #[cfg(feature = "sun-exact")] coarse: false, #[cfg(feature = "sun-exact")] smoother: Smoother::default(), #[cfg(feature = "sun-exact")] smoothed: false, stage: Stage::Mark { part: 0, tri: 0 } }
     }
 }
 
@@ -2116,4 +2116,23 @@ impl Lazy {
         }
         false
     }
+}
+
+impl Bake {
+    /// The game bake, even when a workspace build also enables the material
+    /// viewer's `sun-exact`. The viewer casts from a fixed 6 cm offset and
+    /// smooths across adjacent triangles. Games use model-relative offsets
+    /// so thin layers still cast shadows and split meshes bake identically.
+    pub fn for_game(parts: &[Part]) -> Self {
+        let bake = Self::new(parts);
+        #[cfg(feature = "sun-exact")]
+        let bake = Self { exact: false, ..bake };
+        bake
+    }
+}
+
+/// Run the game bake in one go (see [`Bake::for_game`]).
+pub fn bake_game(parts: &mut [Part]) {
+    let mut b = Bake::for_game(parts);
+    while !b.step(parts, u64::MAX) {}
 }

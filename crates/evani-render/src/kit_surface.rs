@@ -90,40 +90,8 @@ mod tests {
     /// A kit with both functions: rough brick-red, a normal tilted towards +x.
     const KIT: &str = "fn kit_surface(p: vec3<f32>, n: vec3<f32>, material: u32, nr: ptr<function, vec4<f32>>) -> vec4<f32> { *nr = vec4<f32>(normalize(n + vec3<f32>(0.2, 0.0, 0.0)), 0.6); return vec4<f32>(0.6, 0.3, 0.2, 1.0); }\nfn kit_material(p: vec3<f32>, n: vec3<f32>, material: u32) -> vec4<f32> { var nr = vec4<f32>(n, 1.0); return kit_surface(p, n, material, &nr); }";
 
-    /// The forward source with the builtin slot bodies spliced in.
     fn forward() -> String {
-        let mut slots = evani_core::slots::ShaderSlots::with_builtins();
-        slots.declare(evani_core::slots::SlotSignature {
-            name: "pcss_params",
-            params: &[("i", "u32")],
-            ret: "vec4<f32>",
-            description: "Soft shadows (test stand-in)",
-            default_body: "    return vec4<f32>(0.02, 6.0, 1.0, 12.0);",
-        });
-        // The look slots the lit and relief forward variants add (the same
-        // declarations as the engine's own forward slots, shaders.rs).
-        #[cfg(feature = "relief")]
-        slots.declare(evani_core::slots::MICRO_DETAIL);
-        #[cfg(all(feature = "look-surface", not(feature = "relief")))]
-        {
-            slots.declare(crate::model::surface::SPECULAR);
-            slots.declare(crate::model::surface::SURFACE_PARAMS);
-        }
-        let mut fwd = String::new();
-        for line in crate::shaders::FORWARD.source.lines() {
-            match line.trim().strip_prefix("//@slot ") {
-                Some(name) => match slots.id(name.trim()).and_then(|id| slots.wgsl_function(id)) {
-                    Some(f) => fwd.push_str(&f),
-                    None => panic!("no slot {name}"),
-                },
-                None => fwd.push_str(line),
-            }
-            fwd.push('\n');
-        }
-        // The lights' code is spliced in later (gpu/pipelines.rs): a stand-in.
-        #[cfg(feature = "point-lights")]
-        fwd.push_str("fn point_lights(p: vec3<f32>, n: vec3<f32>, frag: vec4<f32>) -> vec3<f32> { return n; }\n");
-        fwd
+        crate::shaders::forward_for_validation().unwrap()
     }
 
     fn validate(src: &str) {

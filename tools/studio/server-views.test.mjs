@@ -146,6 +146,23 @@ test("a held camera: view0 is it for every seed and the hidden views keep the se
   }
 });
 
+test("the public index supplies the shot size only when the picture is absent", () => {
+  const root = mkdtempSync(join(tmpdir(), "server-ref-"));
+  try {
+    const catalog = join(root, "catalog", "procedural");
+    const refs = join(root, "apps", "material-view", "assets", "proc-refs");
+    mkdirSync(catalog, { recursive: true });
+    mkdirSync(refs, { recursive: true });
+    const reference = "proc-refs/example.png";
+    writeFileSync(join(catalog, "references.json"), JSON.stringify({ assets: { example: { reference } } }));
+    assert.equal(referenceShotSize(root, "example"), SERVER_SIZE);
+    writeFileSync(join(refs, "index.json"), JSON.stringify({ references: { [reference]: { size: "1536x864" } } }));
+    assert.equal(referenceShotSize(root, "example"), "1536x864");
+    writeFileSync(join(refs, "example.png"), encodePng(8, 8, Buffer.alloc(8 * 8 * 4)));
+    assert.equal(referenceShotSize(root, "example"), "1536x1536");
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
 test("shoot and plan take the asset's camera, studio and shape from catalog/procedural/references.json", () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
   // Measured against each reference picture (2026-11-11, docs/EVANI_COMMONS.md "Per-object studio").

@@ -27,13 +27,13 @@ pub const SCHEMA: Schema = Schema {
     code: 20,
     name: "foliage",
     colours: &["colour_1", "colour_2", "back_light"],
-    variants: &["leaf", "needle", "grass", "straw", "turf", "moss", "litter"],
+    variants: &["leaf", "needle", "grass", "straw", "turf", "moss", "litter", "fern"],
     numbers: &NUMBERS,
     extras: &["back_light", "veins", "bare"],
     light: "flat, no back-light",
 };
 
-/// The numbers n0 to n8, in block order (the shader reads n0-n3 as `na`,
+/// The numbers n0 to n9, in block order (the shader reads n0-n3 as `na`,
 /// n4-n7 as `nb`, n8 as `nc.x`, n9 as `nc.y`). n0 and n1 kept their batch-1 slots.
 const NUMBERS: [Number; 10] = [
     num("variation", 0.0, 1.0, 0.3),

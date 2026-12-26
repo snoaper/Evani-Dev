@@ -94,13 +94,13 @@ fn adopt_css(doc: &web_sys::Document, css: &str) -> bool {
     use js_sys::{Array, Function, Reflect};
     use wasm_bindgen::{JsCast, JsValue};
     let Some(window) = web_sys::window() else { return false };
-    let Ok(ctor) = Reflect::get(&window, &JsValue::from_str("CSSStyleSheet")).and_then(|c| c.dyn_into::<Function>().map_err(JsValue::from)) else { return false };
+    let Ok(ctor) = Reflect::get(&window, &JsValue::from_str("CSSStyleSheet")).and_then(|c| c.dyn_into::<Function>()) else { return false };
     let Ok(sheet) = Reflect::construct(&ctor, &Array::new()) else { return false };
-    let Ok(replace) = Reflect::get(&sheet, &JsValue::from_str("replaceSync")).and_then(|f| f.dyn_into::<Function>().map_err(JsValue::from)) else { return false };
+    let Ok(replace) = Reflect::get(&sheet, &JsValue::from_str("replaceSync")).and_then(|f| f.dyn_into::<Function>()) else { return false };
     if replace.call1(&sheet, &JsValue::from_str(css)).is_err() {
         return false;
     }
-    let Ok(list) = Reflect::get(doc, &JsValue::from_str("adoptedStyleSheets")).and_then(|l| l.dyn_into::<Array>().map_err(JsValue::from)) else { return false };
+    let Ok(list) = Reflect::get(doc, &JsValue::from_str("adoptedStyleSheets")).and_then(|l| l.dyn_into::<Array>()) else { return false };
     let next = Array::from(&list);
     next.push(&sheet);
     Reflect::set(doc, &JsValue::from_str("adoptedStyleSheets"), &next).unwrap_or(false)
@@ -351,7 +351,7 @@ impl TouchDom {
                 Some((base, k)) => {
                     let r = p.el.offset_width() as f32 / 2.0;
                     super::set_style(
-                        &knob,
+                        knob,
                         &format!("transform:translate({}px,{}px)", css(k[0] * r), css(k[1] * r)),
                     );
                     if p.dynamic {

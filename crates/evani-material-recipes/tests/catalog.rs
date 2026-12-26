@@ -210,8 +210,8 @@ fn encode_then_decode_round_trips() {
             let back = evani_material_recipes::block::dequantise(f.numbers[i], n.min, n.max);
             assert!((back - want).abs() <= (n.max - n.min) / 255.0 * 0.5 + 1e-4, "{} {}", row.id, n.name);
         }
-        for i in recipe.numbers.len()..10 {
-            assert_eq!(f.numbers[i], 0, "unused number slots stay zero");
+        for &n in &f.numbers[recipe.numbers.len()..] {
+            assert_eq!(n, 0, "unused number slots stay zero");
         }
     }
 }

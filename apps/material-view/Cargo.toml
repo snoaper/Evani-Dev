@@ -29,6 +29,7 @@ default = [
     "material-blend",
     "material-refract",
     "recipe-glass",
+    "recipe-glass-water",
     "recipe-bark",
     "recipe-stone",
     "recipe-masonry",
@@ -154,6 +155,7 @@ recipe-scales = ["material-recipes", "evani-material-recipes/recipe-scales"]
 recipe-ceramic = ["material-recipes", "evani-material-recipes/recipe-ceramic"]
 recipe-gem = ["material-recipes", "evani-material-recipes/recipe-gem"]
 recipe-glass = ["material-recipes", "evani-material-recipes/recipe-glass"]
+recipe-glass-water = ["material-recipes", "evani-material-recipes/recipe-glass-water"]
 recipe-ice = ["material-recipes", "evani-material-recipes/recipe-ice"]
 recipe-paint = ["material-recipes", "evani-material-recipes/recipe-paint"]
 recipe-plastic = ["material-recipes", "evani-material-recipes/recipe-plastic"]

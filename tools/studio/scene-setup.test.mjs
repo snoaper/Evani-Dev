@@ -73,12 +73,38 @@ test("scene tilts are the website's live ones (its locked prompts' own words at 
   assert.equal(setupFor(itemShot(root, "sky-distance-fog", { judgedAs: "scene" })).backdrop.kind, "isolated");
 });
 
-// Every live scene item (fixture: the website's own public read, 2026-11-14). With its card the shot is the card's, exactly; without
+// Every live scene item (public cards with the picture locks measured on 2026-11-14). With its card the shot is the card's, exactly; without
 // it the catalogue fallback gives the same fov / horizon / pitch, except where the website still stores an older shape: every two-view
 // item but Rolling hills is stored at 1536x1024 (portrait halves), while its locked picture is wider (ref_sizes, measured). For those the
 // fallback works the tilt out at the real panel shape, and the test proves the stored pitch is the same words at the stored shape. Five
 // of them (held on Evani.App for the owner's yes) also take the horizon their real picture shows (measured; Evani.App's helper, fact 4).
 const LIVE = JSON.parse(readFileSync(join(here, "commons-tab-test", "fixtures", "live-scene-items.json"), "utf8")).items;
+test("the public picture index and scene cards agree with every catalogue lock", () => {
+  const load = path => JSON.parse(readFileSync(join(root, path), "utf8"));
+  const { references } = load("apps/material-view/assets/proc-refs/index.json");
+  const { assets } = load("catalog/procedural/references.json");
+  const { ref_sizes } = load("catalog/procedural/ref_classes.json");
+  const paths = Object.values(assets).map(row => row.reference).filter(Boolean);
+  assert.deepEqual(Object.keys(references).sort(), [...new Set(paths)].sort());
+  for (const [file, ref] of Object.entries(references)) {
+    assert.match(ref.sha256, /^[0-9a-f]{64}$/, file);
+    assert.match(ref.size, /^1536x[1-9]\d*$/, file);
+  }
+  const locked = Object.keys(ref_sizes).filter(id => ref_sizes[id].picture?.startsWith("locked "));
+  assert.deepEqual(LIVE.map(item => item.asset).sort(), locked.sort());
+  for (const item of LIVE) {
+    const { asset, reference_sha256, picture_size } = item;
+    assert.match(reference_sha256, /^[0-9a-f]{64}$/, asset);
+    assert.equal(ref_sizes[asset].picture, "locked " + reference_sha256.slice(0, 12), asset);
+    assert.equal(ref_sizes[asset].size, picture_size, asset);
+    // Shot dimensions and original picture dimensions can differ.
+    const ref = references[assets[asset]?.reference];
+    if (ref) {
+      assert.equal(ref.sha256, reference_sha256, asset);
+      assert.equal(ref.size, item.shot.size, asset);
+    }
+  }
+});
 const HELD = { "terrain-terraced-landscapes": [0.58, -3.5], "water-lakes": [0.63, -5.7], "water-rivers": [0.65, -9.8], "roads-road-intersections": [0.56, -4], "roads-roundabouts": [0.6, -4.4] };
 test("every live scene item: the card's shot when the tab has it; the catalogue fallback reproduces the live camera (table)", () => {
   assert.equal(LIVE.length, 25);

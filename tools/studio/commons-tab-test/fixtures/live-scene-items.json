@@ -1,0 +1,531 @@
+{
+  "source": "https://ytuxp3jeac.execute-api.eu-west-2.amazonaws.com/v1/public/commons",
+  "about": "Photoreal scene cards matching the 25 locked picture IDs in ref_classes.json. Shot and digest from the public API on 2026-12-26. Picture dimensions from ref_sizes (measured 2026-11-14).",
+  "items": [
+    {
+      "asset": "roads-road-intersections",
+      "ref_class": "scene",
+      "judged_as": "scene",
+      "reference_views": 2,
+      "shot": {
+        "camera": null,
+        "studio": null,
+        "size": "1536x1024",
+        "scene": {
+          "fov": 60,
+          "horizon": 0.667,
+          "pitch": -14.4,
+          "eye": 1.7,
+          "show": "the road from where a player stands on it, leading away into the distance, its verges either side",
+          "time": "Overcast midday, soft even light"
+        }
+      },
+      "reference_sha256": "94c8dcd2a89e6c3fa4d7ebd01a5488394e8f9f242e2480d8c00f9e8e69c0f16f",
+      "picture_size": "1774x887"
+    },
+    {
+      "asset": "roads-roundabouts",
+      "ref_class": "scene",
+      "judged_as": "scene",
+      "reference_views": 2,
+      "shot": {
+        "camera": null,
+        "studio": null,
+        "size": "1536x1024",
+        "scene": {
+          "fov": 60,
+          "horizon": 0.667,
+          "pitch": -14.4,
+          "eye": 1.7,
+          "show": "the road from where a player stands on it, leading away into the distance, its verges either side",
+          "time": "Overcast midday, soft even light"
+        }
+      },
+      "reference_sha256": "3bb79482f4541d9e5f04bd41e795a3c57f8e36286787a11d15f34b3356c90453",
+      "picture_size": "2172x724"
+    },
+    {
+      "asset": "rocks-scree-slopes",
+      "ref_class": "scene",
+      "judged_as": "scene",
+      "reference_views": 1,
+      "shot": {
+        "camera": null,
+        "studio": null,
+        "size": "1536x886",
+        "scene": {
+          "fov": 60,
+          "horizon": 1,
+          "pitch": -20,
+          "eye": 1.7,
+          "show": "a scree slope and nothing else: a steep, even slope of loose, angular broken rock lying at its angle of rest; along the bottom edge single blocks and plates about 2 m away with sharp edges, flat fracture faces and dark gaps between them; in the middle of the frame the scree 5 to 15 m away sorted into bands of larger and smaller stones",
+          "time": "Mid-morning sun from one side, hard shadows in the gaps"
+        }
+      },
+      "reference_sha256": "05837eabff431cf1094a71047d0338f283b876fda965977ea8c3c328dfb41d3c",
+      "picture_size": "1651x953"
+    },
+    {
+      "asset": "sky-distance-fog",
+      "ref_class": "scene",
+      "judged_as": "scene",
+      "reference_views": 1,
+      "shot": {
+        "camera": null,
+        "studio": null,
+        "size": "1536x886",
+        "scene": {
+          "fov": 60,
+          "horizon": 0.5,
+          "pitch": 0,
+          "eye": 1.7,
+          "show": "a flat, featureless mid-grey ground plane running to the horizon, with plain matte mid-grey boxes and square pillars standing on it at three distances: a near pair of 1 m cubes about 6 m away, left and right of centre; a middle group of a 2 m block and a 4 m tall pillar about 30 m away; and a far line of 6 m tall pillars from about 80 m out to 300 m",
+          "time": "Overcast, soft even daylight, no hard shadows"
+        }
+      },
+      "reference_sha256": "e64908f3c5c616eb1f281578cf7177d798543ca4f7bebbf0c400d0aa173cded3",
+      "picture_size": "1651x953"
+    },
+    {
+      "asset": "sky-dynamic-sky-dome",
+      "ref_class": "scene",
+      "judged_as": "scene",
+      "reference_views": 1,
+      "shot": {
+        "camera": null,
+        "studio": null,
+        "size": "1536x864",
+        "scene": {
+          "fov": 90,
+          "horizon": 0.1,
+          "pitch": 24.2,
+          "eye": 1.7,
+          "show": "the whole sky from the horizon to high overhead: pale, hazy blue-white at the horizon deepening to a clear deep blue towards the top of the frame, a few scattered fair-weather cumulus in the middle sky",
+          "time": "Mid-morning, the sun out of frame to the upper left, its glow brightening that side of the sky"
+        }
+      },
+      "reference_sha256": "cfeaea7699f7c8fa77353da59e6863b7ad1432b3f3a9f173d809d5849486869e",
+      "picture_size": "836x470"
+    },
+    {
+      "asset": "sky-sun-and-moon-discs",
+      "ref_class": "scene",
+      "judged_as": "scene",
+      "reference_views": 1,
+      "shot": {
+        "camera": null,
+        "studio": null,
+        "size": "1536x864",
+        "scene": {
+          "fov": 60,
+          "horizon": 0.12,
+          "pitch": 13.9,
+          "eye": 1.7,
+          "show": "the sun as a small bright disc low over the horizon with a soft glow around it, and a pale thin crescent moon higher up in the same sky; both discs at their true apparent size (about half a degree across, as a normal lens shows them), not enlarged",
+          "time": "Golden hour just before sunset, the sun about 2 degrees above the horizon, a clear sky warm orange near the sun fading to soft blue higher up"
+        }
+      },
+      "reference_sha256": "86f0652e8a517d6dcaff159add9a4ef74409fba65ad0ffc0bc238db81624e38b",
+      "picture_size": "800x450"
+    },
+    {
+      "asset": "sky-volumetric-looking-clouds",
+      "ref_class": "scene",
+      "judged_as": "scene",
+      "reference_views": 1,
+      "shot": {
+        "camera": null,
+        "studio": null,
+        "size": "1536x864",
+        "scene": {
+          "fov": 75,
+          "horizon": 0.14,
+          "pitch": 17.3,
+          "eye": 1.7,
+          "show": "flat, featureless mid-grey ground along the bottom seventh of the frame, with plain matte grey boxes and pillars on it for scale: a near pair of 1 m cubes about 23 m away, left and right of centre; a middle pair of 8 m pillars about 180 m away; and a far line of thin 40 m pillars about 2 km out along the horizon",
+          "time": "Mid-afternoon, the sun behind and to one side of the camera"
+        }
+      },
+      "reference_sha256": "37017a6ed830448b9351c5dedb8f68df5bb4a29cf18f4d4afd2dca4ac34b3890",
+      "picture_size": "1672x941"
+    },
+    {
+      "asset": "terrain-canyons",
+      "ref_class": "scene",
+      "judged_as": "scene",
+      "reference_views": 2,
+      "shot": {
+        "camera": null,
+        "studio": null,
+        "size": "1536x1024",
+        "scene": {
+          "fov": 60,
+          "horizon": 0.667,
+          "pitch": -14.4,
+          "eye": 1.7,
+          "show": "the landform filling the middle distance, with the ground at the player's feet in the foreground",
+          "time": "Mid-morning sun from one side, lighting one canyon wall and leaving the other in shade, a light haze in the distance"
+        }
+      },
+      "reference_sha256": "12cdfc15180c730d7ec5356f8fcde71377157ef8ad3f9434588f702907ce4015",
+      "picture_size": "1774x887"
+    },
+    {
+      "asset": "terrain-caves",
+      "ref_class": "scene",
+      "judged_as": "scene",
+      "reference_views": 1,
+      "shot": {
+        "camera": null,
+        "studio": null,
+        "size": "1536x864",
+        "scene": {
+          "fov": 70,
+          "horizon": 0.5,
+          "pitch": 0,
+          "eye": 1.7,
+          "show": "inside a cave passage, looking deeper in, rock walls and floor lit by daylight from the entrance behind the player",
+          "time": "Daylight from the entrance only"
+        }
+      },
+      "reference_sha256": "cd27725eaaf67e64fb02197d22142c7490e1ba409f53e7bde8b63677aaddd5a1",
+      "picture_size": "768x432"
+    },
+    {
+      "asset": "terrain-cliffs",
+      "ref_class": "scene",
+      "judged_as": "scene",
+      "reference_views": 2,
+      "shot": {
+        "camera": null,
+        "studio": null,
+        "size": "1536x1024",
+        "scene": {
+          "fov": 60,
+          "horizon": 0.667,
+          "pitch": -14.4,
+          "eye": 1.7,
+          "show": "the landform filling the middle distance, with the ground at the player's feet in the foreground",
+          "time": "Mid-morning sun from one side, a light haze in the distance"
+        }
+      },
+      "reference_sha256": "90a1a6dabc25b8c2cf963d2df68289717ec6caafcdac1f4877ca7177a16ca368",
+      "picture_size": "2172x724"
+    },
+    {
+      "asset": "terrain-craters",
+      "ref_class": "scene",
+      "judged_as": "scene",
+      "reference_views": 2,
+      "shot": {
+        "camera": null,
+        "studio": null,
+        "size": "1536x1024",
+        "scene": {
+          "fov": 60,
+          "horizon": 0.667,
+          "pitch": -14.4,
+          "eye": 1.7,
+          "show": "the landform filling the middle distance, with the ground at the player's feet in the foreground",
+          "time": "Mid-morning sun from one side, a light haze in the distance"
+        }
+      },
+      "reference_sha256": "a1a5324f2d45ca0b982ee6c1f26522b51765bb065a31ab19f66de8037b2307fe",
+      "picture_size": "2172x724"
+    },
+    {
+      "asset": "terrain-flat-terrain",
+      "ref_class": "scene",
+      "judged_as": "scene",
+      "reference_views": 1,
+      "shot": {
+        "camera": null,
+        "studio": null,
+        "size": "1536x886",
+        "scene": {
+          "fov": 60,
+          "horizon": 0.74,
+          "pitch": -9.1,
+          "eye": 1.7,
+          "show": "a wide, level expanse of open ground running flat to a straight, distant horizon with no hills: fine short turf over gently uneven, lumpy ground, with patches of drier, yellowed grass and a few worn patches of bare brown soil; at the player's feet single blades, tufts and the soil between them are readable; in the middle distance the patches blend into a mottled green and straw texture",
+          "time": "Mid-morning sun from one side, a light haze in the distance"
+        }
+      },
+      "reference_sha256": "e87e8c394b082ba5064ba214184c8880858264757afda4ede39ff5490a25bab4",
+      "picture_size": "1651x953"
+    },
+    {
+      "asset": "terrain-islands",
+      "ref_class": "scene",
+      "judged_as": "scene",
+      "reference_views": 2,
+      "shot": {
+        "camera": null,
+        "studio": null,
+        "size": "1536x1024",
+        "scene": {
+          "fov": 60,
+          "horizon": 0.5,
+          "pitch": 0,
+          "eye": 1.7,
+          "show": "an island seen from a beach across the water, its shore, slopes and trees",
+          "time": "Mid-morning sun from one side"
+        }
+      },
+      "reference_sha256": "8e87848bf77d66559c8e987563f18d2e5df17a9e80e448bbed6bb977e68b99d0",
+      "picture_size": "1774x887"
+    },
+    {
+      "asset": "terrain-mountain-ranges",
+      "ref_class": "scene",
+      "judged_as": "scene",
+      "reference_views": 2,
+      "shot": {
+        "camera": null,
+        "studio": null,
+        "size": "1536x1024",
+        "scene": {
+          "fov": 60,
+          "horizon": 0.667,
+          "pitch": -14.4,
+          "eye": 1.7,
+          "show": "the landform filling the middle distance, with the ground at the player's feet in the foreground",
+          "time": "Mid-morning sun from one side, a light haze in the distance"
+        }
+      },
+      "reference_sha256": "869bec5bfae39c90ef7113abc0bc05c4b8e49b16e536678d309577d22ffc0455",
+      "picture_size": "2172x724"
+    },
+    {
+      "asset": "terrain-mountains",
+      "ref_class": "scene",
+      "judged_as": "scene",
+      "reference_views": 2,
+      "shot": {
+        "camera": null,
+        "studio": null,
+        "size": "1536x1024",
+        "scene": {
+          "fov": 60,
+          "horizon": 0.667,
+          "pitch": -14.4,
+          "eye": 1.7,
+          "show": "the landform filling the middle distance, with the ground at the player's feet in the foreground",
+          "time": "Mid-morning sun from one side, a light haze in the distance"
+        }
+      },
+      "reference_sha256": "1bc9ce431134b9cdde65e26bf0311eacb312bdbe2f41e53b81e2a3bcea84b7fd",
+      "picture_size": "1774x887"
+    },
+    {
+      "asset": "terrain-plateaus",
+      "ref_class": "scene",
+      "judged_as": "scene",
+      "reference_views": 2,
+      "shot": {
+        "camera": null,
+        "studio": null,
+        "size": "1536x1024",
+        "scene": {
+          "fov": 60,
+          "horizon": 0.667,
+          "pitch": -14.4,
+          "eye": 1.7,
+          "show": "the landform filling the middle distance, with the ground at the player's feet in the foreground",
+          "time": "Mid-morning sun from one side, a light haze in the distance"
+        }
+      },
+      "reference_sha256": "0e1bead5dd690dd73c28a9054278f969c864b1c22cfd38ccfdf9f0ecba8710b9",
+      "picture_size": "1774x887"
+    },
+    {
+      "asset": "terrain-ravines",
+      "ref_class": "scene",
+      "judged_as": "scene",
+      "reference_views": 2,
+      "shot": {
+        "camera": null,
+        "studio": null,
+        "size": "1536x1024",
+        "scene": {
+          "fov": 60,
+          "horizon": 0.667,
+          "pitch": -14.4,
+          "eye": 1.7,
+          "show": "the landform filling the middle distance, with the ground at the player's feet in the foreground",
+          "time": "Mid-morning sun from one side, a light haze in the distance"
+        }
+      },
+      "reference_sha256": "e4b6662ff6f0bd962c34deebdb3f479253c73b0843c9a88ccbc9e2b99f9fb5bc",
+      "picture_size": "1774x887"
+    },
+    {
+      "asset": "terrain-rolling-hills",
+      "ref_class": "scene",
+      "judged_as": "scene",
+      "reference_views": 2,
+      "shot": {
+        "camera": null,
+        "studio": null,
+        "size": "1536x512",
+        "scene": {
+          "fov": 60,
+          "horizon": 0.667,
+          "pitch": -7.3,
+          "eye": 1.7,
+          "show": "standing on a grassy slope, the green hills rising and falling ahead in gentle rounded swells, hedges and scattered trees on the crests, a worn stony soil patch on a steeper bank, short grass at the player's feet",
+          "time": "Mid-morning sun from one side, a light haze in the distance"
+        }
+      },
+      "reference_sha256": "63358aaabcdeb34ca072b5d00055482e17d50872693eecb7b64840fbed5b1f8e",
+      "picture_size": "768x256"
+    },
+    {
+      "asset": "terrain-sand-dunes",
+      "ref_class": "scene",
+      "judged_as": "scene",
+      "reference_views": 2,
+      "shot": {
+        "camera": null,
+        "studio": null,
+        "size": "1536x1024",
+        "scene": {
+          "fov": 60,
+          "horizon": 0.667,
+          "pitch": -14.4,
+          "eye": 1.7,
+          "show": "the landform filling the middle distance, with the ground at the player's feet in the foreground",
+          "time": "Mid-morning sun from one side, a light haze in the distance"
+        }
+      },
+      "reference_sha256": "f34479030e028ea689d1e9eb80c8273960f8fced9cdc0c5809d46e66e12e88df",
+      "picture_size": "1774x887"
+    },
+    {
+      "asset": "terrain-terraced-landscapes",
+      "ref_class": "scene",
+      "judged_as": "scene",
+      "reference_views": 2,
+      "shot": {
+        "camera": null,
+        "studio": null,
+        "size": "1536x1024",
+        "scene": {
+          "fov": 60,
+          "horizon": 0.667,
+          "pitch": -14.4,
+          "eye": 1.7,
+          "show": "the landform filling the middle distance, with the ground at the player's feet in the foreground",
+          "time": "Mid-morning sun from one side, a light haze in the distance"
+        }
+      },
+      "reference_sha256": "776aa1225bc2c8c8f25ee5b2591bc411b0d6202a9a1297ac50e0130c923de485",
+      "picture_size": "2172x724"
+    },
+    {
+      "asset": "terrain-valleys",
+      "ref_class": "scene",
+      "judged_as": "scene",
+      "reference_views": 2,
+      "shot": {
+        "camera": null,
+        "studio": null,
+        "size": "1536x1024",
+        "scene": {
+          "fov": 60,
+          "horizon": 0.667,
+          "pitch": -14.4,
+          "eye": 1.7,
+          "show": "the landform filling the middle distance, with the ground at the player's feet in the foreground",
+          "time": "Mid-morning sun from one side, a light haze in the distance"
+        }
+      },
+      "reference_sha256": "fee18d82da660f29e580057eb39619878565287870c07a1dfff8e41139cc8203",
+      "picture_size": "1774x887"
+    },
+    {
+      "asset": "vegetation-short-grass",
+      "ref_class": "scene",
+      "judged_as": "scene",
+      "reference_views": 1,
+      "shot": {
+        "camera": null,
+        "studio": null,
+        "size": "1536x886",
+        "scene": {
+          "fov": 60,
+          "horizon": 1,
+          "pitch": -20,
+          "eye": 1.7,
+          "show": "a level field of short grass and nothing else: along the bottom edge single blades about 2 m from the player's feet, each blade readable; in the middle of the frame the grass 5 to 15 m away as fine clumps and tufts with soft lighter and darker patches; along the top edge the same grass about 50 m away as one even green texture",
+          "time": "Mid-morning sun from one side, soft shadows between the blades"
+        }
+      },
+      "reference_sha256": "4a58663d96296329e02257881ed3ab803b80e833d5b8347d844b2a3ab9d79eb8",
+      "picture_size": "1651x953"
+    },
+    {
+      "asset": "water-lakes",
+      "ref_class": "scene",
+      "judged_as": "scene",
+      "reference_views": 2,
+      "shot": {
+        "camera": null,
+        "studio": null,
+        "size": "1536x1024",
+        "scene": {
+          "fov": 60,
+          "horizon": 0.667,
+          "pitch": -14.4,
+          "eye": 1.7,
+          "show": "the water as a player standing at its edge sees it, the near edge in the foreground and the water reaching into the distance",
+          "time": "Mid-morning sun from one side, a light haze in the distance"
+        }
+      },
+      "reference_sha256": "c1d5c245e186fb351f3db9c0d4acc6132230a70066c8fde26e1544a16ba44513",
+      "picture_size": "2172x724"
+    },
+    {
+      "asset": "water-rivers",
+      "ref_class": "scene",
+      "judged_as": "scene",
+      "reference_views": 2,
+      "shot": {
+        "camera": null,
+        "studio": null,
+        "size": "1536x1024",
+        "scene": {
+          "fov": 60,
+          "horizon": 0.667,
+          "pitch": -14.4,
+          "eye": 1.7,
+          "show": "the water as a player standing at its edge sees it, the near edge in the foreground and the water reaching into the distance",
+          "time": "Mid-morning sun from one side, a light haze in the distance"
+        }
+      },
+      "reference_sha256": "33a2b32d524df25c6c1cf359f7b93e0e5cf371b035f4308d56a507b4dd3ed123",
+      "picture_size": "1774x887"
+    },
+    {
+      "asset": "water-shorelines",
+      "ref_class": "scene",
+      "judged_as": "scene",
+      "reference_views": 1,
+      "shot": {
+        "camera": null,
+        "studio": null,
+        "size": "1536x886",
+        "scene": {
+          "fov": 60,
+          "horizon": 0.74,
+          "pitch": -9.1,
+          "eye": 1.7,
+          "show": "standing on a gently sloping sandy shore a few metres from the water's edge, looking out along it: dry pale sand at the player's feet with fine wind ripples, a band of darker wet sand, the surf running up the slope and breaking into a thin line of white foam where the water meets the sand, the shoreline curving gently away ahead",
+          "time": "Mid-morning sun from one side, out of frame"
+        }
+      },
+      "reference_sha256": "ae68a9c4903c0e3e74f5391c32138b7520eeb4b27d4dbb7ea3b20e3eb33aab49",
+      "picture_size": "1651x953"
+    }
+  ]
+}

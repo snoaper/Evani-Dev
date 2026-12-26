@@ -62,7 +62,7 @@ pub fn refusal(round: &str, block: &str, missing: &[&str]) -> Outcome {
 }
 
 /// The gate: `Err` for a scene round whose engine can't fly it.
-pub fn gate(root: &Path, commit: &str, round: &str, block: &str, asset: &str, judged_as: Option<&str>) -> Result<(), Outcome> {
+pub fn require_free_fly(root: &Path, commit: &str, round: &str, block: &str, asset: &str, judged_as: Option<&str>) -> Result<(), Outcome> {
     if !is_scene(root, commit, asset, judged_as) {
         return Ok(());
     }

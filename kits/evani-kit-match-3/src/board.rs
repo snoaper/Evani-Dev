@@ -588,9 +588,7 @@ impl Board {
     }
 
     fn fill_no_matches(&mut self, rng: &mut Pcg32) {
-        for i in 0..self.len() {
-            self.cells[i] = None;
-        }
+        self.cells.fill(None);
         for i in 0..self.len() {
             if !self.mask[i] {
                 continue;

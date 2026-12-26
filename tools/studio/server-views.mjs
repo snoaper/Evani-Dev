@@ -149,8 +149,15 @@ export function pictureSize(buf) {
  *  1536x864), else the server's default. Evani.App's seed carries it as the item's `size`. */
 export function referenceShotSize(root, asset) {
   const ref = referenceEntry(root, asset)?.reference;
-  const file = ref && join(resolve(root), "apps", "material-view", "assets", ref);
-  if (!file || !existsSync(file)) return SERVER_SIZE;
+  if (!ref) return SERVER_SIZE;
+  const assets = join(resolve(root), "apps", "material-view", "assets");
+  const file = join(assets, ref);
+  if (!existsSync(file)) {
+    // The public export carries the server's shot sizes without the pictures.
+    const index = join(assets, "proc-refs", "index.json");
+    const size = existsSync(index) && JSON.parse(readFileSync(index, "utf8")).references?.[ref]?.size;
+    return /^1536x[1-9]\d*$/.test(size) ? size : SERVER_SIZE;
+  }
   const wh = pictureSize(readFileSync(file));
   if (!wh || !wh[0] || !wh[1]) return SERVER_SIZE;
   return `1536x${Math.round((1536 * wh[1]) / wh[0] / 2) * 2}`;

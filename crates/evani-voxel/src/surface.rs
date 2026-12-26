@@ -3,18 +3,19 @@
 //! its lip, an overlay's), the place on that ramp (0 shade to 3 highlight)
 //! and how strongly the texel glows.
 //!
-//! Ported line for line from Satoshi's Deep's surface code
+//! Ported from Satoshi's Deep's surface code
 //! (`satoshis-deep-voxel` `surface.rs`, the Rust twin of its `voxel.wgsl`
 //! `sd_surface`; MIT, the same owner; THIRD_PARTY_NOTICES.md): the PCG hash,
 //! the fades, the common cell path (each cell's own tone, the lighter
 //! upper-left edge, the dark lower-right seam, four-texel blotches,
 //! one-texel grain), all 24 families, the lip, the accent and the four
-//! overlays (cracks, moss, soot, stamp). Only the kind in the salt is
-//! replaced by the block's seed, and the game's kind ids (an accent, a host,
-//! the block below a lip, an overlay's ramp) by the ramps and looks the
-//! block record carries, so a block from that game at its default seed (its
-//! kind id) has the game's texels exactly, and any other seed is a new
-//! variation. The game's belt turning (`facing`) and its detail sliders are
+//! overlays (cracks, moss, soot, stamp). The surface waves use the same
+//! rounding on native and wasm for the game's reference texels. The salt
+//! uses the block's seed. The block record carries the ramps and looks
+//! for an accent, a host, the block below a lip and an overlay in place of
+//! their kind ids. A block at its default seed (the game's kind id) has
+//! the game's texels exactly, and any other seed is a new variation.
+//! The game's belt turning (`facing`) and its detail sliders are
 //! left out: the engine draws full detail, unturned.
 //!
 //! No derivative functions (S6): the screen footprint `w` (texels a screen
@@ -31,6 +32,43 @@ use crate::size::Size;
 const TURN: f32 = 6.2832;
 #[allow(clippy::approx_constant)]
 const DIAG: f32 = 0.7071;
+
+// Native f32 trig and wasm give different last bits, even for the same
+// seeded block. Match the reference texels (tests/satoshis_deep_texels.rs)
+// with the degree 9 sine and degree 10 cosine series on [-pi/4, pi/4],
+// evaluating in f64 and rounding once to f32.
+fn wave(angle: f32, cosine: bool) -> f32 {
+    // Outside this range f32 has already lost sub-radian precision. Use
+    // the library's full argument reduction for such large coordinates.
+    if angle.abs() >= 16_777_216.0 {
+        return if cosine { angle.cos() } else { angle.sin() };
+    }
+    let a = f64::from(angle);
+    let quarters = (a * std::f64::consts::FRAC_2_PI).round_ties_even();
+    // Split pi/2 at f32 precision so the first product is exact, even
+    // when the angle is very close to a multiple of pi/2.
+    const HALF_PI_HI: f64 = std::f32::consts::FRAC_PI_2 as f64;
+    const HALF_PI_LO: f64 = -4.371_139_000_186_242_6e-8;
+    let x = (a - quarters * HALF_PI_HI) - quarters * HALF_PI_LO;
+    let z = x * x;
+    let quadrant = (quarters as i32 + i32::from(cosine)) & 3;
+    let value = if quadrant & 1 == 0 {
+        let tail = 1.0 / 5040.0 - z * (1.0 / 362_880.0);
+        x * (1.0 - z * (1.0 / 6.0 - z * (1.0 / 120.0 - z * tail)))
+    } else {
+        let tail = 1.0 / 40_320.0 - z * (1.0 / 3_628_800.0);
+        1.0 - z * (0.5 - z * (1.0 / 24.0 - z * (1.0 / 720.0 - z * tail)))
+    };
+    (if quadrant < 2 { value } else { -value }) as f32
+}
+
+fn sin(angle: f32) -> f32 {
+    wave(angle, false)
+}
+
+fn cos(angle: f32) -> f32 {
+    wave(angle, true)
+}
 
 /// Texels a screen pixel for full detail (every fade fully on): Satoshi's
 /// Deep's tile pictures use the same.
@@ -268,9 +306,9 @@ pub fn sample_at(block: &Block, p: [f32; 3], tn: [f32; 3], axis: usize, w: f32, 
         let bx = (uv[0] / big).floor();
         let by = (uv[1] / big).floor();
         let ph0 = hash(bx as i32, by as i32, plane, salt + 7);
-        let slow = 0.5 + 0.5 * (time * (n[5] + n[6] * ph0) + ph0 * TURN).sin();
+        let slow = 0.5 + 0.5 * sin(time * (n[5] + n[6] * ph0) + ph0 * TURN);
         let ph = hash((uv[0] / nn).floor() as i32, (uv[1] / nn).floor() as i32, plane, salt);
-        let pulse = 0.5 + 0.5 * (time * (n[7] + ph) + ph * TURN).sin();
+        let pulse = 0.5 + 0.5 * sin(time * (n[7] + ph) + ph * TURN);
         let hot = hash(tex[0], tex[1], plane, salt + 5) - 0.5;
         let crust = if tier == 0 { band(uv[0] - bx * big, big - 1.0, big, w, big).max(band(uv[1] - by * big, big - 1.0, big, w, big)) } else { 0.0 };
         s.t = n[0] + n[1] * slow + n[2] * pulse * pulse + hot * n[3] * fade(1.0 / w) - n[4] * crust;
@@ -422,7 +460,7 @@ pub fn sample_at(block: &Block, p: [f32; 3], tn: [f32; 3], axis: usize, w: f32, 
                     3 => {
                         s.ramp = ov.ramp;
                         let h = hash((bx >> 1) as i32, (by >> 1) as i32, plane, salt + 152);
-                        let flick = 0.5 + 0.5 * (time * (3.0 + 2.0 * h) + h * TURN).sin();
+                        let flick = 0.5 + 0.5 * sin(time * (3.0 + 2.0 * h) + h * TURN);
                         s.t = on[3] + ov.wander * (flick - 0.5) + speck;
                         if glow > 0.0 {
                             s.glow = glow;
@@ -745,7 +783,7 @@ fn veins(c: &Cell, n: &[f32; 12], s: &mut Texel, d: &mut f32, base: &mut f32, kk
     let mut wuv = uv;
     if n[9] > 0.0 {
         // Bent by a slow wave: curved veins (marble).
-        wuv = [uv[0] + n[9] * (uv[1].floor() * 0.23 + plane as f32 * 0.37).sin(), uv[1] + n[9] * (uv[0].floor() * 0.19 + 1.3).sin()];
+        wuv = [uv[0] + n[9] * sin(uv[1].floor() * 0.23 + plane as f32 * 0.37), uv[1] + n[9] * sin(uv[0].floor() * 0.19 + 1.3)];
     }
     let tc = [wuv[0].floor() + 0.5, wuv[1].floor() + 0.5];
     let sc = [(wuv[0] / site).floor(), (wuv[1] / site).floor()];
@@ -822,7 +860,7 @@ fn facets(c: &Cell, n: &[f32; 12], s: &mut Texel) -> f32 {
     let o = [tc[0] - at[0], tc[1] - at[1]];
     let ang = hash(near.0, near.1, plane, salt + 203) * TURN;
     let shown = fade(1.0 / c.w);
-    let mut base = n[2] + n[1] * (o[0] * ang.cos() + o[1] * ang.sin()) / site * fade(site / c.w);
+    let mut base = n[2] + n[1] * (o[0] * cos(ang) + o[1] * sin(ang)) / site * fade(site / c.w);
     if n[7] > 1.5 {
         s.glow = c.glow;
     }
@@ -854,7 +892,9 @@ fn rings(c: &Cell, n: &[f32; 12], d: &mut f32, base: &mut f32) {
         let e = [b[0] - ctr[0], b[1] - ctr[1]];
         let ph = hash(bi, bj, plane, salt + 163) * TURN;
         let mut r = if n[0] < 0.5 { (e[0] * e[0] + e[1] * e[1]).sqrt() } else { e[0].abs().max(e[1].abs()) };
-        r += n[6] * (e[1].atan2(e[0]) * 3.0 + ph).sin();
+        // Round the polar angle to f32 before applying the game's phase.
+        let angle = f64::from(e[1]).atan2(f64::from(e[0])) as f32;
+        r += n[6] * sin(angle * 3.0 + ph);
         let q = r - (r / sp).floor() * sp;
         *base = n[3];
         *d += (q / sp - 0.5) * 0.35 * shown;
@@ -867,8 +907,9 @@ fn rings(c: &Cell, n: &[f32; 12], d: &mut f32, base: &mut f32) {
         if hash(bi, bj, plane, salt + 164) < n[8] {
             // A drying crack from the heart outwards.
             let a = hash(bi, bj, plane, salt + 165) * TURN;
-            let along = e[0] * a.cos() + e[1] * a.sin();
-            let across = (e[0] * a.sin() - e[1] * a.cos()).abs();
+            let (s, c) = (sin(a), cos(a));
+            let along = e[0] * c + e[1] * s;
+            let across = (e[0] * s - e[1] * c).abs();
             if along > 1.0 && across < 0.5 + 0.06 * along {
                 *base = mix(*base, n[5], shown);
             }
@@ -879,7 +920,7 @@ fn rings(c: &Cell, n: &[f32; 12], d: &mut f32, base: &mut f32) {
         }
     } else {
         let y = uv[1].floor();
-        let x = uv[0] + n[6] * (y * 0.5 + hash(bi, 0, plane, salt + 167) * TURN).sin();
+        let x = uv[0] + n[6] * sin(y * 0.5 + hash(bi, 0, plane, salt + 167) * TURN);
         let lane = (x / sp).floor();
         let q = x - lane * sp;
         let wid = n[4] * (0.6 + 0.8 * hash(lane as i32, (y / 4.0).floor() as i32, plane, salt + 168));
@@ -994,6 +1035,21 @@ mod tests {
 
     fn top(b: &Block, seed: u32) -> Vec<f32> {
         (0..256).map(|i| texel(b, [((i % 16) as f32 + 0.5) / 16.0, 1.0, ((i / 16) as f32 + 0.5) / 16.0], [0.0, 1.0, 0.0], 1, FULL, seed)).collect()
+    }
+
+    #[test]
+    fn surface_waves_stay_within_one_float_step_of_the_f64_reference() {
+        // Sample both sides of quadrant boundaries and the largest angles
+        // the surface reduces itself, including negative world coordinates.
+        for i in -1024..=1024 {
+            let a = i as f32 * std::f32::consts::FRAC_PI_4;
+            for x in [a.next_down(), a, a.next_up(), i as f32 * 16_383.0] {
+                let (s, c) = f64::from(x).sin_cos();
+                for (got, want) in [(sin(x), s as f32), (cos(x), c as f32)] {
+                    assert!((want.next_down()..=want.next_up()).contains(&got), "angle {x}: {got} vs {want}");
+                }
+            }
+        }
     }
 
     #[test]

@@ -31,7 +31,7 @@ Where it lives:
 **Old references**: a stored reference made with the studio wording for a scene or behaviour asset is flagged **needs new reference** in its column (and in the `references` read). It is kept, never deleted or replaced by itself, and its rounds and scores stay as they are. The owner's **Make new reference** makes the class's picture and keeps the old one as a backup. A column in a held category (sky, weather and atmosphere) whose reference is flagged is paused through the tab's own Stop (its rounds kept; a round its author posts meanwhile is kept and goes to the reviewer when it resumes), and the tab resumes it the moment its new reference is stored.
 
 <!-- ref-classes:table -->
-Written by `tools/procedural/gen_ref_classes.mjs` from the catalogue; 378 assets: 307 object (a), 67 scene (b), 4 behaviour (c). Materials are always object.
+Written by `tools/procedural/gen_ref_classes.mjs` from the catalogue; 379 assets: 308 object (a), 67 scene (b), 4 behaviour (c). Materials are always object.
 
 | Category | Assets | Class (default) | Exceptions |
 |---|---|---|---|
@@ -59,6 +59,7 @@ Written by `tools/procedural/gen_ref_classes.mjs` from the catalogue; 378 assets
 | Agriculture, crops and food | 16 | object | Crop rows: scene; Irrigation channels: scene |
 | Procedural textures and materials | 15 | object | none |
 | Particles, effects and destruction | 15 | object | none |
+| Voxel blocks | 1 | object | none |
 
 **Scene (b), 67:** Flat terrain (terrain), Rolling hills (terrain), Mountains (terrain), Mountain ranges (terrain), Valleys (terrain), Canyons (terrain), Cliffs (terrain), Plateaus (terrain), Craters (terrain), Sand dunes (terrain), Beaches (terrain), Islands (terrain), Caves (terrain), Ravines (terrain), Terraced landscapes (terrain), Scree slopes (rocks), Rock walls (rocks), Stone arches (rocks), Short grass (grass), Long grass (grass), Ground-cover plants (grass), Tree canopies (trees), Dense forest clusters (trees), Oceans (water), Lakes (water), Ponds (water), Rivers (water), Streams (water), Waterfalls (water), Rapids (water), Ocean waves (water), Wave foam (water), Yacht wake (water), Shorelines (water), Tidal pools (water), Puddles (water), Marshes (water), Floating ice (water), Dynamic sky dome (sky), Sun and moon discs (sky), Cloud layers (sky), Volumetric-looking clouds (sky), Distance fog (sky), Ground mist (sky), Rain (sky), Snowfall (sky), Hail (sky), Dust storms (sky), Sandstorms (sky), Lightning (sky), Rainbows (sky), Aurora effects (sky), Dirt roads (roads), Gravel roads (roads), Cobblestone roads (roads), Brick roads (roads), Asphalt roads (roads), Concrete roads (roads), Wooden boardwalks (roads), Railway tracks (roads), Tram tracks (roads), Pavements (roads), Road intersections (roads), Roundabouts (roads), Tunnels (roads), Crop rows (agriculture), Irrigation channels (agriculture).
 
@@ -303,7 +304,7 @@ Large landforms read differently from above and from inside, so a reference can 
 Every library asset with its required view(s) and why. Chris confirmed all 14 suggested landforms on 2026-11-06 ("Yes, all 14"), so their `views` moved into `assets` and `view_audit.suggested` is empty; any later suggestion stays a one-view asset until he confirms it. A stored picture of a switched asset is kept and flagged **Needs new reference**; only Chris's **Make new reference** makes the two-view one.
 
 <!-- ref-views:audit -->
-Written by `tools/procedural/gen_ref_classes.mjs` from `catalog/procedural/ref_classes.json` (`assets.<key>.views` in force, `view_audit` the reasons and suggestions); 378 assets: 362 with one view, 16 with two views in one picture (Canyons, Mountains, Mountain ranges, Valleys, Cliffs, Plateaus, Craters, Sand dunes, Ravines, Terraced landscapes, Rolling hills, Rivers, Lakes, Road intersections, Roundabouts, Islands), none waiting for Chris to confirm.
+Written by `tools/procedural/gen_ref_classes.mjs` from `catalog/procedural/ref_classes.json` (`assets.<key>.views` in force, `view_audit` the reasons and suggestions); 379 assets: 363 with one view, 16 with two views in one picture (Canyons, Mountains, Mountain ranges, Valleys, Cliffs, Plateaus, Craters, Sand dunes, Ravines, Terraced landscapes, Rolling hills, Rivers, Lakes, Road intersections, Roundabouts, Islands), none waiting for Chris to confirm.
 
 **Terrain and landforms** (15)
 
@@ -481,6 +482,12 @@ Written by `tools/procedural/gen_ref_classes.mjs` from `catalog/procedural/ref_c
 |---|---|---|
 | Smoke, Fire, Sparks, Embers, Explosions, Dust clouds, Destructible fragments, Projectile trails, Bullet impacts, Water splashes, Bubbles, Water droplets, Steam, Magical particles, Footprints and ground decals | Studio still | A standalone thing: one studio still shows all of it. |
 
+**Voxel blocks** (1)
+
+| Asset | View(s) in force | Reason |
+|---|---|---|
+| Stone (voxel block) | Studio still | A standalone thing: one studio still shows all of it. |
+
 <!-- /ref-views:audit -->
 
 ---
@@ -558,7 +565,7 @@ The evidence file (`evani-closeup/1`; crop files are plain names beside it):
 - Tab messages start with **COLUMN STATE** (the truth: if you're running, the column is meant to run; an older "stop" in chat doesn't apply; never ask whether to carry on), then **NOTES FOR THIS ROUND** (do them first). **PLATEAU** (no gain in 2 rounds): change approach on the named gap and start your steps with "Different this round: ... because ..."; 4 rounds without a gain stop the column.
 - **SUBJECT and CONTEXT ONLY**: work only on the SUBJECT; leave the context as it is; a review line about the context is not a task.
 - **Style reference**: before round 1 open `<project>\catalog\styles\refs\<style>.webp` (else `https://evani.app/style-gallery/img/<style>.webp`) beside the item's reference, and keep every round's look within it. Any picture you generate in a style passes it as an image input (`generate_image` `reference_images`, `browser_make_image` `template`), never the style name alone.
-- **Close-up match before hand-in**: an acceptable tone is not done; reuse only what truly matches. A missing one (voxel too): ask the orchestrator for a child item (guide "Missing blocks"); never fake it. Each round cut 3 to 5 close-up crops with `node <project>/tools/studio/closeup-crops.mjs crop`, judge each and improve materials, geometry or lighting until they match; `... write` makes `round<N>-closeup.json`. Until Evani.App's gate is live (temporary): keep it and the crops in the round's work folder, call `round_built` without `closeup`. A new round without it goes back to you. Still differing after a real effort within budget and rounds: hand in as `best-effort` listing what differs.
+- **Close-up match before hand-in**. Reuse parts only where they truly match. For missing parts, including voxels, request a child item (see "Missing blocks"). Never fake one. Each round cut 3 to 5 close-up crops with `node <project>/tools/studio/closeup-crops.mjs crop`, judge each and improve materials, geometry or lighting until they match; `... write` makes `round<N>-closeup.json`. Until Evani.App's gate is live (temporary): keep it and the crops in the round's work folder, call `round_built` without `closeup`. A new round without it goes back to you. Still differing after a real effort within budget and rounds: hand in as `best-effort` listing what differs.
 - **Voxel** (refused for good): cubes only 1 m, 25 cm, 6.25 cm or 3.125 cm, never scaled; a block file is only its plain `BLOCK` record; never edit `voxel_blocks.rs` (`voxel-size`). Ids only from `catalog/voxel-registry.json`; new ones via `block.needed` (`voxel-unregistered`).
 <!-- launch-summary-optional -->
 - Start from what exists (1.0), reusing only what truly matches: search the library, `catalog/procedural/*.json`, the recipes and modules, and read (never edit) other columns' worktrees `<worktrees>\as-col*`. Say what you reused and why it matches. Keep shared-code changes optional behind params.

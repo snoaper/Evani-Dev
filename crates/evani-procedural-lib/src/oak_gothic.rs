@@ -407,9 +407,9 @@ fn ridged(bins: &mut Bins, l: &Limb, ridges: usize, twist: f32, depth: f32, pale
                 SIDE
             };
             let mut prev: Option<[u32; 2]> = None;
-            for q in i..=end {
+            for (q, &arc) in l.arc[..=end].iter().enumerate().skip(i) {
                 let (a, b, n) = flank(q, j);
-                let v = l.arc[q] / PATTERN;
+                let v = arc / PATTERN;
                 let row = [bins[tone].vert(a, n, [angle(q, j) / TAU * girth / PATTERN, v]), bins[tone].vert(b, n, [angle(q, j + 1) / TAU * girth / PATTERN, v])];
                 if let Some(p) = prev {
                     bins[tone].quad(p[0], p[1], row[1], row[0]);

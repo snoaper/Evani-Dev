@@ -1612,7 +1612,17 @@ mod tests {
             assert_eq!(save.load_raw(KEY_SFX).unwrap().as_deref(), Some("0.60"));
         }
         let fx = GameUi::effects(&app.world);
-        assert_eq!(fx.iter().any(|(n, ..)| n == "outline"), cfg!(feature = "outline"));
+        // Cargo unifies evani-fx features across workspace members. The
+        // settings panel must list exactly the effects FxModule compiled.
+        #[cfg(feature = "fx")]
+        assert_eq!(
+            fx.iter()
+                .map(|(name, ..)| name.as_str())
+                .collect::<Vec<_>>(),
+            evani_fx::FxModule::COMPILED
+        );
+        #[cfg(not(feature = "fx"))]
+        assert!(fx.is_empty());
         #[cfg(feature = "speedlines")]
         {
             ui.push(UiCmd::Effect("speedlines".into(), false));

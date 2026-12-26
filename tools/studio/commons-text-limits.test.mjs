@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import vm from "node:vm";
+import { loadTab } from "./commons-tab-test/attribute-staging.mjs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { promptProblems, referencesProblems, PROMPT_MAX, LEARNED_MAX } from "./commons-text-limits.mjs";
@@ -56,38 +56,21 @@ test("the command line exits 0 on a clean file, 1 with one line per problem, 2 o
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-// The tab's own prompt code in a node sandbox (as dump-ref-prompts.mjs loads it), with the real style names.
-// minName: pad every style's name to at least this many characters (a longer name makes every prompt longer: it is said in the lead and in the last line).
+// Exercise the tab's actual catalogue and prompt code for every picker entry.
 function tabPrompts(minName = 0) {
-  const as1 = fs.readFileSync(path.join(TAB, "as1.js"), "utf8");
-  const a = as1.indexOf("const REF_KEY"), b = as1.indexOf("/* SHA-256", a), p = as1.indexOf("function refPrompt(k) {"), q = as1.indexOf("\nfunction newCol", p);
-  assert.ok(a >= 0 && b > a && p >= 0 && q > p, "as1.js: the reference store or refPrompt was not found");
-  const names = JSON.parse((as1.match(/STYLES = (\["Toon"[^\]]*\])/) || [])[1] || "null");
-  assert.ok(Array.isArray(names) && names.length >= 20, "as1.js: the style name list was not found");
-  const NAME = Object.fromEntries([["photoreal", "Photoreal".padEnd(minName, "x")], ...names.map(n => ["s-" + n.toLowerCase().replace(/[^a-z0-9]+/g, "-"), n.padEnd(minName, "x")])]);
-  const lib = JSON.parse(rd("catalog/procedural/library.json")), cats = {};
-  for (const c of lib.categories) cats[c.id] = c.name;
-  const stubs = `
-var STORE = {}; var window = { evani: { storage: { get: async k => STORE[k] === undefined ? null : JSON.parse(JSON.stringify(STORE[k])), set: async (k, v) => { STORE[k] = v; }, keys: async () => Object.keys(STORE) } } };
-var VIEW = false; var LOOP = { inboxDone: {} }; var S = { cols: [] }; var CATS = ${JSON.stringify(cats)}; var NAME = ${JSON.stringify(NAME)};
-function slug(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
-function subOf(k) { return k.sub || ""; }
-function assetKey(k) { return k.t === "Procedure" ? k.c + "-" + slug(k.n) : "material." + k.c + "." + (subOf(k) || "") + "." + slug(k.n); }
-function catName(k) { return CATS[k.c] || k.c; }
-function styleName(s) { return NAME[s] || s; }
-const canonStyle = s => s; const pretty = s => { const t = String(s).replace(/_/g, " "); return t.charAt(0).toUpperCase() + t.slice(1); };
-function esc(s) { return String(s); } function clip(s, n) { s = String(s || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
-`;
-  const code = stubs + fs.readFileSync(path.join(TAB, "classes.js"), "utf8") + "\n" + fs.readFileSync(path.join(TAB, "refclass.js"), "utf8") + "\n" + as1.slice(a, b) + "\n" + as1.slice(p, q) + "\n;globalThis.__T = { refPrompt };";
-  const ctx = { console, Math, JSON, Date, Set, Map, Object, Array, String, Number, Promise, setTimeout, RegExp, Error };
-  vm.createContext(ctx); vm.runInContext(code, ctx, { filename: "tab-scope.js" });
-  const MATS = (() => { const w = {}; vm.runInNewContext(fs.readFileSync(path.join(TAB, "data.js"), "utf8"), { window: w }); return w.ASDATA; })();
-  const cols = [];
-  for (const style of Object.keys(NAME)) {
-    for (const c of lib.categories) for (const x of c.assets) cols.push({ id: 1, t: "Procedure", c: c.id, n: x.name, style, rounds: [] });
-    for (const [cat, subs] of MATS.materials) for (const [sub, list] of subs) for (const n of String(list).split("|")) cols.push({ id: 2, t: "Material", c: cat, sub, n, style, rounds: [] });
+  const { STYLES, PROC, MAT, refPrompt } = loadTab(minName);
+  assert.ok(STYLES.length >= 24 && STYLES.some(([key]) => key === "photoreal"));
+  assert.equal(new Set(STYLES.map(([key]) => key)).size, STYLES.length);
+  const out = [];
+  for (const [style, label] of STYLES) {
+    for (const c of PROC) for (const n of c.items) {
+      out.push({ key: c.id + "-" + n + " @" + label, prompt: refPrompt({ t: "Procedure", c: c.id, n, style }) });
+    }
+    for (const c of MAT) for (const sub of c.subs) for (const n of sub.items) {
+      out.push({ key: c.id + "." + sub.id + "." + n + " @" + label, prompt: refPrompt({ t: "Material", c: c.id, n, style }) });
+    }
   }
-  return { names: Object.values(NAME), out: cols.map(k => ({ key: (k.t === "Procedure" ? k.c + "-" + k.n : k.c + "." + k.sub + "." + k.n) + " @" + NAME[k.style], prompt: ctx.__T.refPrompt(k) })) };
+  return { names: STYLES.map(([, label]) => label), out };
 }
 
 test("every reference prompt the catalogue makes, in every style the tab offers, fits Evani.app's plain-text limit", () => {

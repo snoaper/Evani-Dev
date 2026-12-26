@@ -484,7 +484,7 @@ pub fn web_build(r: &Round, at: &Path, features: &[String], out: &Path) -> Resul
 pub const TIER_FILE: &str = "evani-tier.js";
 
 /// The most the pixel floor multiplies the window's own pixels by.
-pub const PIXEL_FLOOR_MAX: f64 = 4.0;
+pub const MAX_PIXEL_MULTIPLIER: f64 = 4.0;
 
 /// The page's pixel floor (2026-12-10). A round's pictures were drawn at the
 /// reference's size (the Gothic tram 1672 x 941, the mountains' two-view sheet
@@ -494,12 +494,12 @@ pub const PIXEL_FLOOR_MAX: f64 = 4.0;
 /// joints, the mountains' black dashes, ridge line and rings). So the page never
 /// draws under the round's capture height: the device pixel ratio the engine
 /// reads is raised to `capture height / canvas CSS height` (at most
-/// [`PIXEL_FLOOR_MAX`] times the real one; the tier's DPR cap still applies) and
+/// [`MAX_PIXEL_MULTIPLIER`] times the real one; the tier's DPR cap still applies) and
 /// the browser scales the canvas down into the window, as the round picture
 /// was. A window already that many device pixels tall is untouched.
 pub fn pixel_floor_js(capture_h: u32) -> String {
     format!(
-        "// The round's pixel floor: its pictures were drawn {capture_h} px tall; the page never draws under that (cargo xtask commons fly, docs/SCENES.md \"The pixel floor\").\n(() => {{ try {{ const H = {capture_h}, MAX = {PIXEL_FLOOR_MAX:?}, w = window, d = Object.getOwnPropertyDescriptor(w, \"devicePixelRatio\"), g = d && d.get; if (!g || !d.configurable) return; Object.defineProperty(w, \"devicePixelRatio\", {{ configurable: true, enumerable: d.enumerable, get() {{ const real = Number(g.call(w)) || 1, c = document.getElementById(\"evani-canvas\"), h = (c && c.clientHeight) || w.innerHeight || H; return Math.max(real, Math.min(real * MAX, H / h)); }} }}); }} catch (e) {{ /* the browser's own ratio */ }} }})();\n"
+        "// The round's pixel floor: its pictures were drawn {capture_h} px tall; the page never draws under that (cargo xtask commons fly, docs/SCENES.md \"The pixel floor\").\n(() => {{ try {{ const H = {capture_h}, MAX = {MAX_PIXEL_MULTIPLIER:?}, w = window, d = Object.getOwnPropertyDescriptor(w, \"devicePixelRatio\"), g = d && d.get; if (!g || !d.configurable) return; Object.defineProperty(w, \"devicePixelRatio\", {{ configurable: true, enumerable: d.enumerable, get() {{ const real = Number(g.call(w)) || 1, c = document.getElementById(\"evani-canvas\"), h = (c && c.clientHeight) || w.innerHeight || H; return Math.max(real, Math.min(real * MAX, H / h)); }} }}); }} catch (e) {{ /* the browser's own ratio */ }} }})();\n"
     )
 }
 

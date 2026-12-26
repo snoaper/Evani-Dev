@@ -972,16 +972,15 @@ impl<'w> Sim<'w> {
                 continue;
             }
             let bp = bx.pos;
-            for i in 0..n {
-                let k = &self.karts[i];
+            for (i, k) in self.karts.iter_mut().enumerate() {
                 if dist_xz(k.pos, bp) > reach || (k.pos[1] + 0.5 - bp[1]).abs() > 2.0 {
                     continue;
                 }
                 bx.hidden = t.item_respawn_s;
-                if self.karts[i].slot == Slot::Empty {
-                    let v = band_value(self.karts[i].place, n);
+                if k.slot == Slot::Empty {
+                    let v = band_value(k.place, n);
                     let item = r.odds.draw(v, &mut r.rng);
-                    self.karts[i].slot = Slot::Rolling {
+                    k.slot = Slot::Rolling {
                         left: t.roulette_s,
                         item,
                     };
@@ -990,14 +989,14 @@ impl<'w> Sim<'w> {
                 break;
             }
         }
-        for i in 0..n {
-            if let Slot::Rolling { left, item } = self.karts[i].slot {
+        for (i, k) in self.karts.iter_mut().enumerate() {
+            if let Slot::Rolling { left, item } = k.slot {
                 let left = left - dt;
                 if left <= 0.0 {
-                    self.karts[i].slot = Slot::Holding(item);
+                    k.slot = Slot::Holding(item);
                     self.r.push_event(RaceEvent::ItemReady(i));
                 } else {
-                    self.karts[i].slot = Slot::Rolling { left, item };
+                    k.slot = Slot::Rolling { left, item };
                 }
             }
         }

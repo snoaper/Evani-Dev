@@ -96,6 +96,9 @@ recipe-gem = []
 # leaded, wired and block glass in the recipe stage (the nature family stays
 # its `also`). Leaded and block panes come from the shared layouts.
 recipe-glass = ["layout"]
+# Water using the glass pass (clear pool, silt, peat and sea). Games with
+# panes alone leave out this piece. The glass pass itself is unchanged.
+recipe-glass-water = ["recipe-glass"]
 recipe-ice = []
 recipe-paint = ["layout"]
 recipe-plastic = []

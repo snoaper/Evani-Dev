@@ -101,16 +101,7 @@ fn a_lamp_is_written_as_the_shader_reads_it() {
 
 fn module() -> String {
     use crate::splice::{Bodies, splice};
-    let mut slots = evani_core::slots::ShaderSlots::with_builtins();
-    #[cfg(feature = "look-surface")]
-    for s in [crate::model::surface::SPECULAR, crate::model::surface::SURFACE_PARAMS] {
-        slots.declare(s);
-    }
-    #[cfg(feature = "pcss")]
-    slots.declare(crate::shadow_ext::PCSS_PARAMS);
-    #[cfg(feature = "relief")]
-    slots.declare(evani_core::slots::MICRO_DETAIL);
-    let _ = &mut slots;
+    let slots = crate::shaders::forward_slots();
     splice(crate::shaders::FORWARD.source, &slots, Bodies::Current).unwrap().source
 }
 
@@ -166,8 +157,9 @@ fn a_kit_surface_shines_under_lamps() {
     const PLAIN: &str = "fn kit_material(p: vec3<f32>, n: vec3<f32>, material: u32) -> vec4<f32> { return vec4<f32>(1.0); }";
     const KIT: &str = "fn kit_surface(p: vec3<f32>, n: vec3<f32>, material: u32, nr: ptr<function, vec4<f32>>) -> vec4<f32> { (*nr).w = 0.2; return vec4<f32>(1.0); }\nfn kit_material(p: vec3<f32>, n: vec3<f32>, material: u32) -> vec4<f32> { return vec4<f32>(1.0); }";
     let lamps = || {
-        let mut src = module();
+        let mut src = crate::shaders::forward_for_validation().unwrap();
         wgsl::splice(&mut src, HOOK, HOOKED);
+        assert_eq!(src.contains("return slot_specular("), cfg!(all(feature = "look-surface", not(feature = "relief"))));
         src
     };
     let mut src = crate::kit_material::patch_forward(&lamps(), KIT).unwrap();
@@ -181,7 +173,6 @@ fn a_kit_surface_shines_under_lamps() {
     for h in ["frame.ambient.rgb + ", "frame.light_color.rgb * diffuse)"] {
         assert!(stage.contains(h), "the ambient patch still finds {h}");
     }
-    #[cfg(not(any(feature = "ambient", feature = "ibl")))]
     validate("kit surface", &src);
     let mut plain = crate::kit_material::patch_forward(&lamps(), PLAIN).unwrap();
     let was = plain.clone();

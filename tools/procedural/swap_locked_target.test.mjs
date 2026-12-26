@@ -8,11 +8,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { fileURLToPath } from "node:url";
+import { referenceFixture } from "./reference_fixture.mjs";
 import { parseArgs, plan, apply, seed, shotSize, websiteKind } from "./swap_locked_target.mjs";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const MAN = "tools/procedural/audit/leaf_targets_2026_11_13/targets.json";
+const MAN2 = "tools/procedural/audit/scene_targets_2026_11_14/targets.json";
+const ROOT = await referenceFixture([MAN, MAN2], ["geometry-cube-cuboid"]);
 const sha = f => crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex");
 const M = JSON.parse(fs.readFileSync(path.join(ROOT, MAN), "utf8"));
 const RC = JSON.parse(fs.readFileSync(path.join(ROOT, "catalog/procedural/ref_classes.json"), "utf8"));
@@ -145,7 +146,7 @@ test("the kind's pitch keeps the horizon out of the picture only at the picture'
 });
 
 test("the scene targets of 2026-11-14 are active: the catalogue holds the locked scene pictures, the old studio pictures are kept, and the swap says already active", () => {
-  const MAN2 = "tools/procedural/audit/scene_targets_2026_11_14/targets.json", D = path.join(ROOT, path.dirname(MAN2));
+  const D = path.join(ROOT, path.dirname(MAN2));
   const M2 = JSON.parse(fs.readFileSync(path.join(ROOT, MAN2), "utf8"));
   assert.deepEqual(Object.keys(M2.targets).sort(), ["sky-volumetric-looking-clouds", "terrain-flat-terrain", "water-shorelines"]);
   // what Evani.app locks for each item since 2026-11-14 (its owner's Yes on the card): the staged picture's fingerprint
@@ -172,11 +173,11 @@ test("the scene targets of 2026-11-14 are active: the catalogue holds the locked
   assert.deepEqual(Object.fromEntries(Object.entries(M2.targets).map(([a, T]) => { const s = websiteKind(ROOT, a, T.render_size).scene; return [a, [s.fov, s.horizon, s.pitch]]; })),
     { "terrain-flat-terrain": [60, 0.74, -9.1], "water-shorelines": [60, 0.74, -9.1], "sky-volumetric-looking-clouds": [75, 0.14, 17.3] });
   // the old locks are refused (the website no longer holds them); the new ones are "already active", nothing to do
-  const P = plan(parseArgs(["--manifest", MAN2, ...Object.entries(was).flatMap(([a, s]) => ["--locked", a + "=" + s])]));
+  const P = plan(parseArgs(["--root", ROOT, "--manifest", MAN2, ...Object.entries(was).flatMap(([a, s]) => ["--locked", a + "=" + s])]));
   assert.equal(P.steps.length, 0);
   assert.equal(P.refused.length, 3);
   for (const r of P.refused) assert.match(r, /still locks the old picture/);
-  const P2 = plan(parseArgs(["--manifest", MAN2, ...Object.entries(locked).flatMap(([a, s]) => ["--locked", a + "=" + s])]));
+  const P2 = plan(parseArgs(["--root", ROOT, "--manifest", MAN2, ...Object.entries(locked).flatMap(([a, s]) => ["--locked", a + "=" + s])]));
   assert.deepEqual([P2.refused, P2.steps, P2.done.length], [[], [], 3]);
 });
 

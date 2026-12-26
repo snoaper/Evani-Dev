@@ -409,15 +409,16 @@ pub fn sweep_result(env: &Value, events: Vec<Value>) -> CallToolResult {
 /// `<EVANI_STATE_DIR>/live` for a read-only engine pack).
 fn thumbs_dir(root: &Path, dir: Option<&str>, run: &str) -> Result<PathBuf, String> {
     let rel = match dir {
-        Some(d) => PathBuf::from(d),
+        // MCP callers can use either path separator, regardless of the host.
+        Some(d) => d.replace('\\', "/"),
         None => {
             let run: String = run.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').collect();
             return Ok(crate::session::live_dir(root).join("sweeps").join(if run.is_empty() { "sweep".into() } else { run }));
         }
     };
-    let inside = rel.components().all(|c| matches!(c, Component::Normal(_) | Component::CurDir));
-    if rel.as_os_str().is_empty() || !inside {
-        return Err(format!("thumbs.dir must be a folder inside the project root, not {}", rel.display()));
+    let inside = Path::new(&rel).components().all(|c| matches!(c, Component::Normal(_) | Component::CurDir));
+    if rel.is_empty() || rel.contains([':', '\0']) || !inside {
+        return Err(format!("thumbs.dir must be a folder inside the project root, not {rel}"));
     }
     Ok(root.join(rel))
 }
@@ -663,7 +664,8 @@ mod tests {
         let args = json!({"thumbs":{"dir":"shots/sweep"}});
         save_sweep_thumbs(&root, args.as_object().unwrap(), &mut env).unwrap();
         assert!(root.join("shots/sweep/row-0.png").is_file());
-        for bad in ["../out", "/abs", "C:/abs", ""] {
+        assert_eq!(thumbs_dir(&root, Some(r"shots\sweep"), "sw-3").unwrap(), root.join("shots/sweep"));
+        for bad in ["../out", "/abs", "C:/abs", "", r"shots\..\out", r"C:\abs", r"\\server\share", "d:relative"] {
             let mut env = sweep_env(true);
             let args = json!({"thumbs":{"dir":bad}});
             assert!(save_sweep_thumbs(&root, args.as_object().unwrap(), &mut env).is_err(), "{bad}");

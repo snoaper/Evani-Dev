@@ -770,8 +770,8 @@ impl Input {
             }
             pad.buttons[i] = v;
         }
-        for i in 0..PAD_AXES {
-            pad.axes[i] = if connected {
+        for (i, axis) in pad.axes.iter_mut().enumerate() {
+            *axis = if connected {
                 axes.get(i).copied().unwrap_or(0.0)
             } else {
                 0.0

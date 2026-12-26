@@ -1,5 +1,7 @@
 //! What the Lite and Low sun bake (`model::sun`) costs on every model the
-//! games ship: time in one go, frames at `FRAME_UNITS`, and the most scratch
+//! games ship. Use the game bake even if Cargo unifies in the viewer's
+//! `sun-exact`; `sun_exact_chunks` covers the viewer's extra work.
+//! Measure time in one go, frames at `FRAME_UNITS`, and the most scratch
 //! memory it holds at once beyond the model itself (`Bake::scratch_bytes`,
 //! read after every small step). Frames and memory do not depend on the
 //! build's opt level, so they are bounded here; the time is printed (run with
@@ -92,18 +94,20 @@ fn sun_bake_cost_on_shipped_models() {
 fn measure(name: &str, parts: &[Part]) -> (f64, usize, f32, usize, u64) {
     let mut whole = parts.to_vec();
     let t0 = std::time::Instant::now();
-    sun::bake(&mut whole);
+    sun::bake_game(&mut whole);
     let ms = t0.elapsed().as_secs_f64() * 1000.0;
     let mut split = parts.to_vec();
-    let mut bake = sun::Bake::new(&split);
+    let mut bake = sun::Bake::for_game(&split);
     let mut frames = 1;
     while !bake.step(&mut split, sun::FRAME_UNITS) {
+        #[cfg(feature = "sun-exact")]
+        assert_eq!(bake.shut_rays(), 0, "{name}: game bake queued the viewer's exact casts");
         frames += 1;
         assert!(frames < 10_000, "{name}: the bake does not finish");
     }
     assert!(split.iter().zip(&whole).all(|(a, b)| a.vertices == b.vertices), "{name}: a bake over frames wrote other bytes than one in one go");
     let mut fine = parts.to_vec();
-    let mut bake = sun::Bake::new(&fine);
+    let mut bake = sun::Bake::for_game(&fine);
     let cell = bake.cell();
     let mut peak = bake.scratch_bytes();
     let mut step = 0;

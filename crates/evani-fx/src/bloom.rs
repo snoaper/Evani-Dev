@@ -369,7 +369,8 @@ mod tests {
             assert!(reg.id(n).is_some(), "{n}");
         }
         let names: Vec<_> = a.world.res::<RenderGraph>().ordered().map(|p| p.name).collect();
-        // The forward pass is there only with the 3D path (feature `forward`).
+        // The renderer may also install its own studio passes after tonemapping.
+        let studio = reg.id("render.studio_pass.mode").is_some();
         let expected: Vec<_> = [
             "forward",
             "sprites",
@@ -377,10 +378,13 @@ mod tests {
             "bloom.blur",
             "bloom.composite",
             "tonemap",
+            "studio.apply",
+            "studio.back",
             "present",
         ]
         .into_iter()
         .filter(|&n| evani_render::FORWARD_PATH || n != "forward")
+        .filter(|&n| studio || !n.starts_with("studio."))
         .collect();
         assert_eq!(names, expected);
     }
