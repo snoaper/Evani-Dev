@@ -1,44 +1,34 @@
 import {FloatType,HalfFloatType,RedFormat,RedIntegerFormat,RGFormat,RGIntegerFormat,UnsignedIntType,
  NearestFilter,LinearMipmapLinearFilter,RepeatWrapping} from './surfaces.mjs'
+import {downsample,storageVolume} from './mip-filter.mjs'
 
 const linear='linear',nearest='nearest'
-const levels=(w,h)=>1+Math.floor(Math.log2(Math.max(w,h)))
+const levels=(w,h,d=1)=>1+Math.floor(Math.log2(Math.max(w,h,d)))
 const wrap=v=>v===RepeatWrapping?'repeat':'clamp-to-edge'
 function channels(t){return t.format===RedFormat||t.format===RedIntegerFormat?1:t.format===RGFormat||t.format===RGIntegerFormat?2:4}
+const float32=['','r32float','rg32float','','rgba32float'],float16=['','r16float','rg16float','','rgba16float']
+const uint32=['','r32uint','rg32uint','','rgba32uint'],unorm8=['','r8unorm','rg8unorm','','rgba8unorm']
 export function gpuFormat(t){
  if(t.isDepthTexture)return 'depth32float'
- const base=['','r','rg','','rgba'][channels(t)]
- if(t.type===FloatType)return base+'32float'
- if(t.type===HalfFloatType)return base+'16float'
- if(t.type===UnsignedIntType)return base+'32uint'
- if(t.format===RedIntegerFormat||t.format===RGIntegerFormat)return base+'8uint'
- return base+'8unorm'+(t.colorSpace==='srgb'&&base==='rgba'?'-srgb':'')
+ const k=channels(t)
+ if(t.type===FloatType)return float32[k]
+ if(t.type===HalfFloatType)return float16[k]
+ if(t.type===UnsignedIntType)return uint32[k]
+ if(t.format===RedIntegerFormat)return 'r8uint'
+ if(t.format===RGIntegerFormat)return 'rg8uint'
+ return t.colorSpace==='srgb'&&k===4?'rgba8unorm-srgb':unorm8[k]
 }
 
-const blit=`
-@group(0) @binding(0) var source:texture_2d<f32>;
-@group(0) @binding(1) var bilinear:sampler;
-struct Corner { @builtin(position) clip:vec4f, @location(0) uv:vec2f }
-@vertex fn corner(@builtin(vertex_index) k:u32)->Corner{
- let uv=vec2f(f32((k<<1u)&2u),f32(k&2u));
- return Corner(vec4f(uv*vec2f(2,-2)+vec2f(-1,1),0,1),uv);
+function flipped(data,line,h,d=1){
+ if(h===1)return data
+ const out=new data.constructor(line*h*d)
+ for(let z=0;z<d;z++)for(let y=0;y<h;y++){
+  const i=(z*h+y)*line;out.set(data.subarray(i,i+line),(z*h+h-y-1)*line)
+ }
+ return out
 }
-@fragment fn down2d(input:Corner)->@location(0) vec4f{
- return textureSampleLevel(source,bilinear,input.uv,0);
-}`
 
-const volumeFilter=`
-@group(0) @binding(0) var fromLevel:texture_3d<f32>;
-@group(0) @binding(1) var bilinear:sampler;
-@group(0) @binding(2) var toLevel:texture_storage_3d<rgba8unorm,write>;
-@compute @workgroup_size(4,4,4) fn down(@builtin(global_invocation_id) p:vec3u){
- let dims=textureDimensions(toLevel);
- if(any(p>=dims)){return;}
- let uv=(vec3f(p)+.5)/vec3f(dims);
- textureStore(toLevel,p,textureSampleLevel(fromLevel,bilinear,uv,0));
-}`
-
-// Importance-sampled GGX prefilter. The last mip is cosine-weighted diffuse
+// Importance-sampled GGX prefilter. The last layer is cosine-weighted diffuse
 // irradiance. Keep the highest band sharp for polished trim and glazing.
 const environment=`
 const PI=3.14159265359;
@@ -46,26 +36,42 @@ const PI=3.14159265359;
 @group(0) @binding(1) var linear:sampler;
 @group(0) @binding(2) var radiance:texture_storage_2d_array<rgba16float,write>;
 fn ll(n:vec3f)->vec2f{return vec2f(atan2(n.z,n.x)*.159154943+.5,asin(clamp(n.y,-1.,1.))*.318309886+.5);}
-@compute @workgroup_size(8,8,1) fn bake(@builtin(global_invocation_id) p:vec3u){
+var<workgroup> directions:array<vec4f,256>;
+@compute @workgroup_size(8,8,1) fn bake(@builtin(global_invocation_id) p:vec3u,
+ @builtin(workgroup_id) tile:vec3u,@builtin(local_invocation_index) lane:u32){
+ let band=tile.z;
+ let alpha=pow(f32(band)/7.,4.);
+ let samples=select(64u,256u,band>4u);
+ // For reflected GGX directions dot(l,n)=2*cosine^2-1. Beyond this
+ // cutoff every subsequent direction has zero weight. Keep the original
+ // Hammersley positions and every sample in the diffuse band.
+ let taps=select(u32(ceil(f32(samples)/(1.+alpha)-.5)),samples,band==8u);
+ if(band!=0u){
+  // The 64 pixels share a roughness band. Even lanes outside the image
+  // help build its table before the bounds check on the last tile.
+  for(var i=lane;i<taps;i+=64u){
+   let x=(f32(i)+.5)/f32(samples);
+   let phi=6.28318530718*(f32(reverseBits(i))*2.3283064365386963e-10);
+   let cosine=select(sqrt((1.-x)/(1.+(alpha-1.)*x)),sqrt(1.-x),band==8u);
+   directions[i]=vec4f(cosine,sqrt(max(0.,1.-cosine*cosine)),cos(phi),sin(phi));
+  }
+  workgroupBarrier();
+ }
  let dims=textureDimensions(radiance);
  if(any(p.xy>=dims)){return;}
  let uv=(vec2f(p.xy)+.5)/vec2f(dims);
+ if(band==0u){textureStore(radiance,p.xy,p.z,textureSampleLevel(sky,linear,uv,0));return;}
  let a=(uv.x-.5)*2.*PI;
  let h=(uv.y-.5)*PI;
  let n=vec3f(cos(a)*cos(h),sin(h),sin(a)*cos(h));
  let t=vec3f(-sin(a),0,cos(a));
  let b=cross(n,t);
- if(p.z==0u){textureStore(radiance,p.xy,p.z,textureSampleLevel(sky,linear,uv,0));return;}
  var light=vec3f(0);var weight=0.;
- let alpha=pow(f32(p.z)/7.,4.);
- let samples=select(64u,256u,p.z>4u);
- for(var i=0u;i<samples;i++){
-   let x=(f32(i)+.5)/f32(samples);
-   let phi=6.28318530718*(f32(reverseBits(i))*2.3283064365386963e-10);
-   let cosine=select(sqrt((1.-x)/(1.+(alpha-1.)*x)),sqrt(1.-x),p.z==8u);
-   let axis=cosine*n+sqrt(max(0.,1.-cosine*cosine))*(t*cos(phi)+b*sin(phi));
-   let l=select(reflect(-n,axis),axis,p.z==8u);
-   let k=select(max(0.,dot(l,n)),1.,p.z==8u);
+ for(var i=0u;i<taps;i++){
+   let d=directions[i];
+   let axis=d.x*n+d.y*(t*d.z+b*d.w);
+   let l=select(reflect(-n,axis),axis,band==8u);
+   let k=select(max(0.,dot(l,n)),1.,band==8u);
    light+=textureSampleLevel(sky,linear,ll(l),0).rgb*k;
    weight+=k;
  }
@@ -78,20 +84,34 @@ export class Maps{
  probes=new WeakMap();empty=new Map();next=0
  constructor(device,retire){
   this.device=device;this.retire=retire
-  this.filterSampler=device.createSampler({minFilter:linear,magFilter:linear})
+  this.filterSampler=this.sampler({},'rgba8unorm')
   this.comparison=device.createSampler({compare:'less-equal',minFilter:linear,magFilter:linear})
  }
  sampler(t,format){
-  const integer=format.endsWith('uint')||format.endsWith('sint')
-  const point=integer||format==='depth32float'||(format.endsWith('32float')&&!this.device.features.has('float32-filterable'))
-  const magFilter=point||t.magFilter===NearestFilter?nearest:linear
-  const minFilter=point||t.minFilter===NearestFilter?nearest:linear
-  const mipmapFilter=!point&&t.minFilter===LinearMipmapLinearFilter?linear:nearest
-  const maxAnisotropy=magFilter===linear&&minFilter===linear&&mipmapFilter===linear?Math.min(16,Math.max(1,t.anisotropy||1)):1
-  const addressModeU=wrap(t.wrapS),addressModeV=wrap(t.wrapT),addressModeW=wrap(t.wrapR)
-  const key=[addressModeU,addressModeV,addressModeW,magFilter,minFilter,mipmapFilter,maxAnisotropy].join('/')
-  if(!this.samplers.has(key))this.samplers.set(key,this.device.createSampler({addressModeU,addressModeV,addressModeW,magFilter,minFilter,mipmapFilter,maxAnisotropy}))
-  return this.samplers.get(key)
+  const point=format.endsWith('int')||format==='depth32float'||(format.endsWith('32float')&&!this.device.features.has('float32-filterable'))
+  const mag=!point&&t.magFilter!==NearestFilter,min=!point&&t.minFilter!==NearestFilter
+  const mip=!point&&t.minFilter===LinearMipmapLinearFilter
+  const maxAnisotropy=mag&&min&&mip?Math.min(16,Math.max(1,Math.floor(t.anisotropy||1))):1
+  // Six binary settings plus the effective integer anisotropy.
+  const key=(t.wrapS===RepeatWrapping)|((t.wrapT===RepeatWrapping)<<1)|((t.wrapR===RepeatWrapping)<<2)|
+   (mag<<3)|(min<<4)|(mip<<5)|(maxAnisotropy<<6)
+  let sampler=this.samplers.get(key)
+  if(!sampler){
+   sampler=this.device.createSampler({addressModeU:wrap(t.wrapS),addressModeV:wrap(t.wrapT),addressModeW:wrap(t.wrapR),
+    magFilter:mag?linear:nearest,minFilter:min?linear:nearest,mipmapFilter:mip?linear:nearest,maxAnisotropy})
+   this.samplers.set(key,sampler)
+  }
+  return sampler
+ }
+ refreshSampler(t,r){
+  const sampler=this.sampler(t,r.format)
+  // Programs cache bind groups by record identity. A new sampler invalidates
+  // that identity while keeping the texture, view and mip chain resident.
+  if(sampler!==r.sampler){
+   r={...r,id:++this.next,sampler}
+   this.images.set(t,r)
+  }
+  return r
  }
  wrap(texture,descriptor={},dimension='2d'){
   const format=texture.format,id=++this.next
@@ -99,8 +119,8 @@ export class Maps{
  }
  allocate(w,h,d,format,dim,mips,label,target=false){
   const volume=dim==='3d'
-  const flags=usage.sample|usage.upload|usage.copy|(!volume&&(!format.endsWith('uint')||target)?usage.target:0)|
-   (volume&&mips>1?usage.storage:0)
+  const write=volume&&mips>1&&storageVolume(format)?usage.storage:target||mips>1?usage.target:0
+  const flags=usage.sample|usage.upload|usage.copy|write
   return this.device.createTexture({label,size:[w,h,d],dimension:volume?'3d':'2d',format,mipLevelCount:mips,usage:flags})
  }
  placeholder(dim='2d',type='float'){
@@ -118,15 +138,15 @@ export class Maps{
   const w=t.width,h=t.height,dim=t.faces===6?'cube':'2d'
   const colors=t.depthOnly?[]:t.textures.map((map,i)=>{
    const tex=this.allocate(w,h,t.faces||1,gpuFormat(map),dim,map.generateMipmaps?levels(w,h):1,map.name||'Colour '+i,true)
-   const obj=this.wrap(tex,map,dim);this.images.set(map,obj)
+   const obj=this.wrap(tex,map,dim);obj.version=map.version;this.images.set(map,obj)
    if(t.faces)obj.sides=Array.from({length:6},(_,z)=>tex.createView({baseArrayLayer:z,arrayLayerCount:1,dimension:'2d',mipLevelCount:1}))
-   obj.first=obj.sides?.[0]??tex.createView({mipLevelCount:1});return obj
+   obj.first=obj.sides?.[0]??(tex.mipLevelCount===1?obj.view:tex.createView({mipLevelCount:1}));return obj
   })
   let depth
   if(t.depthBuffer){
    const tex=this.allocate(w,h,1,'depth32float',dim,1,'Scene depth',true)
    depth=this.wrap(tex,t.depthTexture||{})
-   if(t.depthTexture)this.images.set(t.depthTexture,depth)
+   if(t.depthTexture){depth.version=t.depthTexture.version;this.images.set(t.depthTexture,depth)}
   }
   r={colors,depth,w,h,samples:1,formats:colors.map(x=>x.format),signature:colors.map(x=>x.format).join('.')+(depth?'/depth':'')}
   this.targets.set(t,r)
@@ -135,23 +155,30 @@ export class Maps{
    for(const c of colors)this.retire(c.texture)
    if(depth)this.retire(depth.texture)
    this.targets.delete(t)
-   for(const a of t.textures)this.images.delete(a)
+   for(const a of t.textures){this.images.delete(a);this.releaseProbe(a)}
    if(t.depthTexture)this.images.delete(t.depthTexture)
   }
   t.addEventListener('dispose',dispose)
   return r
  }
  record(t){
-  if(t.target){this.target(t.target);return this.images.get(t)}
-  if(t.externalGPU)return t.externalGPU
-  let r=this.images.get(t)
+  if(t.externalGPU&&!t.target)return t.externalGPU
+  const r=this.images.get(t)
   if(r&&r.version===t.version)return r
+  return this.updateImage(t,r)
+ }
+ updateImage(t,r){
+  if(t.target){
+   if(!r){this.target(t.target);return this.images.get(t)}
+   r=this.refreshSampler(t,r);r.version=t.version
+   return r
+  }
   const im=t.image
   if(!im?.width||!im?.height)return this.placeholder()
   const w=im.width,h=im.height,d=im.depth||1,format=gpuFormat(t)
   const dim=t.isData3DTexture?'3d':t.isDataArrayTexture?'2d-array':'2d'
-  const mip=t.generateMipmaps?levels(w,h):1
-  if(!r||r.texture.width!==w||r.texture.height!==h||r.texture.depthOrArrayLayers!==d||r.format!==format||r.texture.mipLevelCount!==mip){
+  const mip=t.generateMipmaps?levels(w,h,dim==='3d'?d:1):1
+  if(!r||r.texture.width!==w||r.texture.height!==h||r.texture.depthOrArrayLayers!==d||r.dimension!==dim||r.format!==format||r.texture.mipLevelCount!==mip){
    if(r)this.retire(r.texture)
    else{
     const dispose=()=>{
@@ -159,112 +186,103 @@ export class Maps{
      const old=this.images.get(t)
      if(old)this.retire(old.texture)
      this.images.delete(t)
-     const probe=this.probes.get(t)
-     if(probe){this.retire(probe.record.texture);this.probes.delete(t)}
+     this.releaseProbe(t)
     }
     t.addEventListener('dispose',dispose)
    }
-   const tex=this.allocate(w,h,d,format,dim,mip,t.name||'Surface image')
+   // copyExternalImageToTexture needs RENDER_ATTACHMENT. Typed data without
+   // generated mips only needs the binding and transfer usages.
+   const tex=this.allocate(w,h,d,format,dim,mip,t.name||'Surface image',!t.isDataTexture)
    r=this.wrap(tex,t,dim);this.images.set(t,r)
-  }
-  if(im.data)this.upload(t,r)
-  else this.device.queue.copyExternalImageToTexture({source:im,flipY:!!t.flipY},{texture:r.texture,premultipliedAlpha:!!t.premultiplyAlpha},[w,h])
+  }else r=this.refreshSampler(t,r)
+  let layers
+  if(im.data)layers=this.upload(t,r)
+  else if(!t.isDataTexture)this.device.queue.copyExternalImageToTexture({source:im,flipY:!!t.flipY},{texture:r.texture,premultipliedAlpha:!!t.premultiplyAlpha},[w,h])
   r.version=t.version
-  if(mip>1){
-   const enc=this.device.createCommandEncoder()
-   this.downsample(enc,r)
-   this.device.queue.submit([enc.finish()])
-  }
+  if(mip>1&&(im.data||!t.isDataTexture))this.updateMips(r,layers)
   t.onUpdate?.(t)
   return r
+ }
+ updateMips(r,layers){
+  const enc=this.device.createCommandEncoder()
+  this.downsample(enc,r,layers)
+  this.device.queue.submit([enc.finish()])
  }
  upload(t,r){
   const {texture}=r,{data,width:w,height:h,depth:d=1}=t.image
   const q=this.device.queue,k=channels(t),line=w*k,bytes=line*data.BYTES_PER_ELEMENT
   const layout={bytesPerRow:bytes,rowsPerImage:h}
+  let indices
   if(r.version>=0&&t.layerUpdates?.size){
    // Pass only the bytes read by the transfer. Consecutive array layers
    // use a single upload and retain the original row and image strides.
-   const indices=[...t.layerUpdates].sort((a,b)=>a-b)
+   indices=[...t.layerUpdates].sort((a,b)=>a-b)
    const plane=h*line
    for(let i=0;i<indices.length;){
     const from=indices[i++]
     let end=from+1
     while(i<indices.length&&indices[i]===end){i++;end++}
-    q.writeTexture({texture,origin:[0,0,from]},data.subarray(from*plane,end*plane),layout,[w,h,end-from])
+    if(!Number.isInteger(from)||from<0||end>d)throw RangeError('Invalid texture layer')
+    const slice=data.subarray(from*plane,end*plane)
+    q.writeTexture({texture,origin:[0,0,from]},t.flipY?flipped(slice,line,h,end-from):slice,layout,[w,h,end-from])
    }
-  }else if(r.version>=0&&t.updateRanges?.length&&!t.flipY&&d===1){
+  }else if(r.version>=0&&t.updateRanges?.length&&d===1){
    const ranges=t.updateRanges.sort((a,b)=>a.start-b.start)
    let first=-1,last=-1
-   const send=()=>{if(first<last&&first>=0)q.writeTexture({texture,origin:[0,first]},data.subarray(first*line,last*line),layout,[w,last-first])}
+   const send=()=>{
+    if(first>=last||first<0)return
+    const rows=data.subarray(first*line,last*line)
+    q.writeTexture({texture,origin:[0,t.flipY?h-last:first]},t.flipY?flipped(rows,line,last-first):rows,layout,[w,last-first])
+   }
    for(const {start,count} of ranges){
     const from=Math.floor(start/line),to=Math.min(h,Math.ceil((start+count)/line))
     if(from>last){send();first=from}
     last=Math.max(last,to)
    }
    send()
-  }else if(t.flipY){
-   const buf=new data.constructor(data.length)
-   for(let z=0;z<d;z++)for(let y=0;y<h;y++){
-    const i=(z*h+y)*line;buf.set(data.subarray(i,i+line),(z*h+h-y-1)*line)
-   }
-   q.writeTexture({texture},buf,layout,[w,h,d])
-  }else q.writeTexture({texture},data,layout,[w,h,d])
+  }else q.writeTexture({texture},t.flipY?flipped(data,line,h,d):data,layout,[w,h,d])
   t.clearLayerUpdates?.();t.clearUpdateRanges()
+  return indices
  }
  copy(a,b,p){
-  const {data,width,height}=a.image,dst=this.record(b)
-  this.device.queue.writeTexture({texture:dst.texture,origin:[p?.x||0,p?.y||0]},data,{bytesPerRow:width*channels(a)*data.BYTES_PER_ELEMENT},[width,height])
+  const {data,width,height}=a.image,dst=this.record(b),z=p?.z??0
+  if(!Number.isInteger(z)||z<0||z>=dst.texture.depthOrArrayLayers)throw RangeError('Invalid texture layer')
+  this.device.queue.writeTexture({texture:dst.texture,origin:[p?.x||0,p?.y||0,z]},data,{bytesPerRow:width*channels(a)*data.BYTES_PER_ELEMENT},[width,height])
+  if(dst.texture.mipLevelCount>1)this.updateMips(dst,dst.dimension==='3d'?undefined:[z])
+  this.releaseProbe(b)
  }
- downsample(enc,r){
-  const t=r.texture,levels=t.mipLevelCount
-  if(levels<=1)return
-  const volume=t.dimension==='3d'
-  if(!r.chain){
-   const key=r.format+'-'+volume
-   if(!this.filters.has(key)){
-    const module=this.device.createShaderModule({code:volume?volumeFilter:blit})
-    this.filters.set(key,volume?
-     this.device.createComputePipeline({layout:'auto',compute:{module,entryPoint:'down'}}):
-     this.device.createRenderPipeline({layout:'auto',vertex:{module,entryPoint:'corner'},fragment:{module,entryPoint:'down2d',targets:[{format:t.format}]}}))
-   }
-   const pipeline=this.filters.get(key),list=[]
-   for(let z=0;z<(volume?1:t.depthOrArrayLayers);z++){
-    const level=m=>t.createView({dimension:volume?'3d':'2d',baseMipLevel:m,mipLevelCount:1,baseArrayLayer:z,arrayLayerCount:1})
-    let prior=level(0)
-    for(let i=1;i<levels;i++){
-     const target=level(i)
-     const entries=[{binding:0,resource:prior},{binding:1,resource:this.filterSampler}]
-     if(volume)entries.push({binding:2,resource:target})
-     const group=this.device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries})
-     list.push({target,group,pipeline,i});prior=target
-    }
-   }
-   r.chain=list
-  }
-  for(const {pipeline,group,target,i} of r.chain){
-   const pass=volume?enc.beginComputePass():enc.beginRenderPass({colorAttachments:[{view:target,loadOp:'clear',storeOp:'store'}]})
-   pass.setPipeline(pipeline);pass.setBindGroup(0,group)
-   if(volume)pass.dispatchWorkgroups(...[t.width,t.height,t.depthOrArrayLayers].map(n=>Math.ceil(Math.max(1,n>>i)/4)))
-   else pass.draw(3)
-   pass.end()
-  }
+ downsample(enc,r,layers){downsample(this,enc,r,layers)}
+ releaseProbe(t){
+  const probe=this.probes.get(t)
+  if(probe){this.retire(probe.record.texture);this.probes.delete(t)}
  }
  environment(t){
-  if(!t)return this.placeholder('2d-array')
+  if(!t?.image?.width||!t.image.height)return this.placeholder('2d-array')
   const old=this.probes.get(t)
   if(old&&old.version===t.version)return old.record
   const src=this.record(t),device=this.device
-  if(!this.bake){
-   const module=device.createShaderModule({code:environment,label:'Evani environment lighting'})
-   this.bake=device.createComputePipeline({layout:'auto',compute:{module,entryPoint:'bake'}})
+  const point=src.format.endsWith('32float')&&!device.features.has('float32-filterable')
+  const key=point?'probe-point':'probe'
+  let bake=this.filters.get(key)
+  if(!bake){
+   const module=this.probeModule??=device.createShaderModule({code:environment,label:'Evani environment lighting'})
+   // The automatic layout assumes filterable inputs. On a core-only
+   // adapter, pair a float32 panorama with its non-filtering sampler.
+   const layout=!point?'auto':device.createPipelineLayout({bindGroupLayouts:[device.createBindGroupLayout({entries:[
+    {binding:0,visibility:4,texture:{sampleType:'unfilterable-float'}},
+    {binding:1,visibility:4,sampler:{type:'non-filtering'}},
+    {binding:2,visibility:4,storageTexture:{format:'rgba16float',viewDimension:'2d-array'}}
+   ]})]})
+   const pipeline=device.createComputePipeline({layout,compute:{module,entryPoint:'bake'}})
+   bake={pipeline,layout:pipeline.getBindGroupLayout(0)}
+   this.filters.set(key,bake)
   }
-  const w=Math.min(t.image.width,512),h=w/2
+  const w=Math.min(t.image.width,512),h=Math.max(1,w>>1)
   const out=device.createTexture({label:'GGX illumination',size:[w,h,9],format:'rgba16float',usage:usage.storage|usage.sample})
-  const group=device.createBindGroup({layout:this.bake.getBindGroupLayout(0),entries:[
+  const group=device.createBindGroup({layout:bake.layout,entries:[
    {binding:0,resource:src.view},{binding:1,resource:src.sampler},{binding:2,resource:out.createView({dimension:'2d-array'})}]})
   const enc=device.createCommandEncoder(),pass=enc.beginComputePass()
-  pass.setPipeline(this.bake);pass.setBindGroup(0,group)
+  pass.setPipeline(bake.pipeline);pass.setBindGroup(0,group)
   pass.dispatchWorkgroups(Math.ceil(w/8),Math.ceil(h/8),9);pass.end()
   device.queue.submit([enc.finish()])
   const record=this.wrap(out,{wrapS:RepeatWrapping},'2d-array')
