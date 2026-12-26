@@ -83,13 +83,9 @@ fn culled() -> VsOut {
 
 // The curve at this vertex: a cubic through the two points along their shared
 // directions, sized by the segment's length so it never overshoots.
-fn shape(in: VsIn) -> Shape {
-    var along = array<f32, 6>(0.0, 0.0, 1.0, 1.0, 0.0, 1.0);
-    var across = array<f32, 6>(-1.0, 1.0, -1.0, -1.0, 1.0, 1.0);
-    let n = u32(max(u.steps, 1.0));
-    let q = (in.vi / 6u) % n;
-    let c = in.vi % 6u;
-    let s = (f32(q) + along[c]) / f32(n);
+fn shape(in: VsIn, vertex: u32) -> Shape {
+    // One pair of strip vertices per sample, including both endpoints.
+    let s = f32(vertex >> 1u) / max(u.steps, 1.0);
     let a = in.a_pw.xyz;
     let b = in.b_pw.xyz;
     let l = length(b - a);
@@ -110,7 +106,7 @@ fn shape(in: VsIn) -> Shape {
     out.w = mix(in.a_pw.w, in.b_pw.w, s);
     out.edge = mix(in.a_edge, in.b_edge, s);
     out.color = mix(in.a_color, in.b_color, s);
-    out.side = across[c];
+    out.side = select(-1.0, 1.0, (vertex & 1u) != 0u);
     return out;
 }
 
@@ -119,7 +115,22 @@ fn vs_world(in: VsIn) -> VsOut {
     if (in.a_key != u.key) {
         return culled();
     }
-    let g = shape(in);
+    // Keep the triangle list for MSAA. Sharing vertices can change the
+    // resolved color of thin strips at partially covered edges.
+    let corners = array<u32, 6>(0u, 1u, 2u, 2u, 1u, 3u);
+    return world(in, 2u * (in.vi / 6u) + corners[in.vi % 6u]);
+}
+
+@vertex
+fn vs_world_single(in: VsIn) -> VsOut {
+    if (in.a_key != u.key) {
+        return culled();
+    }
+    return world(in, in.vi);
+}
+
+fn world(in: VsIn, vertex: u32) -> VsOut {
+    let g = shape(in, vertex);
     var side = g.edge;
     if (dot(side, side) == 0.0) {
         // Across the strip as the eye sees it.

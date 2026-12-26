@@ -8,7 +8,8 @@ fn vs_screen(in: VsIn) -> VsOut {
     if (in.a_key != u.key) {
         return culled();
     }
-    let g = shape(in);
+    // A strip spans this segment only. Each sample has two sides.
+    let g = shape(in, in.vi);
     var side = g.edge.xy;
     if (dot(side, side) == 0.0) {
         let d = g.dir.xy;

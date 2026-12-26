@@ -170,13 +170,13 @@ impl GpuTrails {
         cp.dispatch_workgroups(self.trails, 1, 1);
     }
 
-    fn draw(&self, rp: &mut wgpu::RenderPass<'_>, pipe: &wgpu::RenderPipeline, bufs: &Buffers, atlas_bg: &wgpu::BindGroup, off: u32) -> u32 {
+    fn draw(&self, rp: &mut wgpu::RenderPass<'_>, pipe: &wgpu::RenderPipeline, bufs: &Buffers, atlas_bg: &wgpu::BindGroup, off: u32, msaa: bool) -> u32 {
         rp.set_pipeline(pipe);
         rp.set_bind_group(0, atlas_bg, &[off]);
         rp.set_vertex_buffer(0, bufs.verts.slice(..));
         rp.set_vertex_buffer(1, bufs.verts.slice(size_of::<Vert>() as u64..));
         // The last slot has no neighbour; it never starts a segment.
-        rp.draw(0..6 * self.steps, 0..(self.trails * POINTS).saturating_sub(1));
+        rp.draw(0..crate::trails::segment_vertices(self.steps, msaa), 0..(self.trails * POINTS).saturating_sub(1));
         1
     }
 
@@ -191,7 +191,7 @@ impl GpuTrails {
         let (true, Some(p), Some(b)) = (self.run, &self.pipes, &self.bufs) else {
             return 0;
         };
-        self.draw(rp, &p.screen, b, atlas_bg, off)
+        self.draw(rp, &p.screen, b, atlas_bg, off, false)
     }
 
     /// The world group for one view inside the forward pass (`msaa`: the
@@ -201,7 +201,7 @@ impl GpuTrails {
         let (true, Some(p), Some(b)) = (self.run, &self.pipes, &self.bufs) else {
             return 0;
         };
-        self.draw(rp, &p.world[usize::from(msaa)], b, atlas_bg, off)
+        self.draw(rp, &p.world[usize::from(msaa)], b, atlas_bg, off, msaa)
     }
 }
 
@@ -266,7 +266,10 @@ fn build_pipes(device: &wgpu::Device, layouts: &Layouts) -> Pipes {
                 compilation_options: Default::default(),
                 buffers: &buffers,
             },
-            primitive: wgpu::PrimitiveState::default(),
+            primitive: wgpu::PrimitiveState {
+                topology: if samples == 1 { wgpu::PrimitiveTopology::TriangleStrip } else { wgpu::PrimitiveTopology::TriangleList },
+                ..Default::default()
+            },
             depth_stencil: depth.then(|| wgpu::DepthStencilState {
                 format: wgpu::TextureFormat::Depth32Float,
                 depth_write_enabled: Some(false),
@@ -296,7 +299,7 @@ fn build_pipes(device: &wgpu::Device, layouts: &Layouts) -> Pipes {
         #[cfg(any(not(feature = "forward"), feature = "trails-screen"))]
         screen: draw("vs_screen", false, 1),
         #[cfg(feature = "forward")]
-        world: [draw("vs_world", true, 1), draw("vs_world", true, MSAA_SAMPLES)],
+        world: [draw("vs_world_single", true, 1), draw("vs_world", true, MSAA_SAMPLES)],
         layout,
         compute,
     }

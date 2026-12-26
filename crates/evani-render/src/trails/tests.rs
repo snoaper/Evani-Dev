@@ -191,8 +191,8 @@ fn layouts_match_the_wgsl() {
     assert_eq!(DRAW_WORDS * 4, 96);
     // One module: with and without the screen entry point, as builds join it.
     for (parts, eps) in [
-        (&[SIM_WGSL, DRAW_WGSL, SCREEN_WGSL][..], &["cs_main", "vs_world", "vs_screen", "fs_main"][..]),
-        (&[SIM_WGSL, DRAW_WGSL][..], &["cs_main", "vs_world", "fs_main"][..]),
+        (&[SIM_WGSL, DRAW_WGSL, SCREEN_WGSL][..], &["cs_main", "vs_world", "vs_world_single", "vs_screen", "fs_main"][..]),
+        (&[SIM_WGSL, DRAW_WGSL][..], &["cs_main", "vs_world", "vs_world_single", "fs_main"][..]),
     ] {
         let m = validate(&parts.concat());
         for ep in eps {
@@ -210,6 +210,21 @@ fn layouts_match_the_wgsl() {
     assert_eq!(layer_of(key_of(Space::Screen2d { layer: -7 })), Some(-7));
     assert_eq!(layer_of(KEY_WORLD), None);
     assert!(key_of(Space::Screen2d { layer: 2 }) > key_of(Space::Screen2d { layer: 1 }));
+}
+
+#[test]
+fn each_segment_strip_keeps_the_list_diagonal_and_winding() {
+    for tier in ["lite", "low", "medium", "vr", "high", "ultra"] {
+        let steps = tier_steps(tier);
+        // WebGPU reverses the first pair on odd strip triangles. Vertex
+        // 2*i is the left side of sample i and 2*i+1 is the right.
+        let strip = (0..segment_vertices(steps, false) - 2).flat_map(|i| {
+            if i % 2 == 0 { [i, i + 1, i + 2] } else { [i + 1, i, i + 2] }
+        });
+        let list = (0..steps).flat_map(|i| [0, 1, 2, 2, 1, 3].map(|corner| 2 * i + corner));
+        assert_eq!(list.clone().count(), segment_vertices(steps, true) as usize);
+        assert!(strip.eq(list), "{tier}");
+    }
 }
 
 /// Two segments meeting at a point use the same corners there, at every
