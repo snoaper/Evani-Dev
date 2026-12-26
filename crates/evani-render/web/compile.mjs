@@ -293,6 +293,21 @@ export function compilePair(api,spec,settings={}){
   a.size=shape[a.type][0]
   attributes.push(a)
  }
+ // Feed the same column-major, float32 view and inverse-transpose
+ // matrices to stock vertices. Keep the public shader expressions and
+ // operation order intact, including nonuniform scales and shear.
+ if(settings.batch)for(const [name,n] of [['modelViewMatrix',4],['normalMatrix',3]]){
+  if(!params.delete(name))continue
+  const type='mat'+n,columns=[]
+  attributes.push({name,type,location:loc,size:n*n,perObject:true})
+  for(let col=0;col<n;col++){
+   const input='evObject'+loc
+   vsHeader+='layout(location='+(loc++)+') in vec'+n+' '+input+';\n'
+   columns.push(input)
+  }
+  vsHeader+=type+' '+name+';\n'
+  init+=name+'='+type+'('+columns.join(',')+');\n'
+ }
  let next=0
  for(const {name,type,flat,vs,fs} of vary.values()){
   if(!fs||!fWords.has(name)){
@@ -305,6 +320,22 @@ export function compilePair(api,spec,settings={}){
   fsHeader+=slot+'in '+type+' '+name+';\n'
  }
  for(const [name,q] of outputs)fsHeader+='layout(location='+q.location+') out '+q.type+' '+name+';\n'
+ if(settings.batch==='paint'){
+  for(const name of ['diffuse','roughness','emissive','metalness'])params.delete(name)
+  for(const name of ['evAlbedoRough','evEmissionMetal']){
+   attributes.push({name,type:'vec4',location:loc,size:4,perObject:true})
+   vsHeader+='layout(location='+(loc++)+') in vec4 '+name+'Input;\n'
+   const binding='layout(location='+(next++)+') flat '
+   vsHeader+=binding+'out vec4 '+name+';\n'
+   fsHeader+=binding+'in vec4 '+name+';\n'
+   init+=name+'='+name+'Input;\n'
+  }
+  // Only the stock standard fragment uses this entry point. Keep the
+  // same PBR, texture and colour math, including ambient occlusion.
+  fsHeader+='vec3 diffuse,emissive; float roughness,metalness;\n'
+  f=f.replace(/\bvoid\s+main\s*\(\s*\)\s*\{/,m=>m+
+   'diffuse=evAlbedoRough.xyz;roughness=evAlbedoRough.w;emissive=evEmissionMetal.xyz;metalness=evEmissionMetal.w;\n')
+ }
  const textures=new Map(),values=new Map()
  let binding=0
  for(const field of params.values()){

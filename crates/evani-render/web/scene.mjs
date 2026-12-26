@@ -161,12 +161,16 @@ export function shadowPass(queue,mask,frustum,emit){
   }
 }
 
-export function submit(queue,world,eye,draw){
+export function submit(queue,world,eye,draw,batch){
   const override=world.overrideMaterial,mask=eye.layers.mask
   for(let i=0;i<queue.length;i++){
     const item=queue[i],node=item.object,material=item.material
-    if(mask&node.layers.mask)draw(node,world,eye,item.geometry,
-      override&&material.allowOverride?override:material,item.group)
+    if(!(mask&node.layers.mask))continue
+    if(batch&&!override){
+      const end=batch(queue,i,world,eye,mask)
+      if(end>i){i=end-1;continue}
+    }
+    draw(node,world,eye,item.geometry,override&&material.allowOverride?override:material,item.group)
   }
 }
 
@@ -214,7 +218,7 @@ export function scenePipeline(device){
   function drawView(v,world,camera,viewport){
     device.bind(v,camera,viewport)
     const q=v.queue
-    if(q.opaque.length)submit(q.opaque,world,camera,device.draw)
+    if(q.opaque.length)submit(q.opaque,world,camera,device.draw,device.batch)
     if(q.transmissive.length)submit(q.transmissive,world,camera,device.draw)
     if(q.transparent.length)submit(q.transparent,world,camera,device.draw)
     device.unbind(v)

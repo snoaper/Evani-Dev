@@ -7,18 +7,25 @@ import {maxLamps,hemiLimit} from './shading.mjs'
 // The optional projection fills the last 64 bytes of the aligned header.
 export const lightBytes=4*(48+24+32+maxLamps*16+8+16)
 export class Lights{
+ // Base specialization on light types, even when a local lamp has
+ // zero intensity. Dimming a light should only update the uniforms.
+ sunOnly=true
  state={shadowsArray:[]};direct=[];points=[];spots=[];hemis=[];ambient=[]
  init(){
+  this.sunOnly=true
   this.direct.length=this.points.length=this.spots.length=this.hemis.length=this.ambient.length=this.state.shadowsArray.length=0
  }
  pushLight(light){
   if(light.isSunLight||light.isDirectionalLight){
    if(light.castShadow)this.direct.unshift(light);else this.direct.push(light)
-  }else if(light.isHemisphereLight)this.hemis.push(light)
-  else if(light.isAmbientLight)this.ambient.push(light)
-  else if(light.intensity>0){
-   if(light.isSpotLight)this.spots.push(light)
-   else if(light.isPointLight)this.points.push(light)
+  }else{
+   this.sunOnly=false
+   if(light.isHemisphereLight)this.hemis.push(light)
+   else if(light.isAmbientLight)this.ambient.push(light)
+   else if(light.intensity>0){
+    if(light.isSpotLight)this.spots.push(light)
+    else if(light.isPointLight)this.points.push(light)
+   }
   }
  }
  pushShadow(light){if(light.isSunLight||light.isDirectionalLight)this.state.shadowsArray.push(light)}

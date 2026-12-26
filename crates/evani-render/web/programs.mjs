@@ -1,4 +1,4 @@
-import {sharedOrm,specialize,uvKey} from './shading.mjs'
+import {sharedOrm,specialize,stockSurface,uvKey} from './shading.mjs'
 import {compilePair} from './compile.mjs'
 import {lightBytes} from './view.mjs'
 import {Material,NoBlending,AdditiveBlending,CustomBlending,OneFactor,OneMinusSrcAlphaFactor,GreaterDepth} from './surfaces.mjs'
@@ -70,12 +70,12 @@ export class UniformArena{
  allocate(bytes){
   const n=Math.ceil(bytes/256)*256
   let page=this.pages[this.slot]
-  if(page&&page.used+n+drawBytes>page.floats.byteLength)page=this.pages[++this.slot]
+  while(page&&page.used+n+drawBytes>page.floats.byteLength)page=this.pages[++this.slot]
   if(!page){
    // Keep small surfaces small. Successive pages grow to 8 MiB and
    // never move, so encoded offsets and light bindings remain valid.
-   const size=Math.min(this.limit,this.slot?this.pages[this.slot-1].floats.byteLength*4:this.initial)
-   const buffer=this.device.createBuffer({label:'Evani view and draw arena',size,usage:64|8})
+   const size=Math.max(n+drawBytes,Math.min(this.limit,this.slot?this.pages[this.slot-1].floats.byteLength*4:this.initial))
+   const buffer=this.device.createBuffer({label:'Evani view and draw arena',size,usage:64|32|8})
    const data=new ArrayBuffer(size)
    // A direct draw can now reference the light page of a transient eye.
    page={used:0,buffer,floats:new Float32Array(data),ints:new Int32Array(data),uints:new Uint32Array(data),groups:new WeakMap()}
@@ -171,18 +171,26 @@ export class Programs{
   }
   return record
  }
- find(o,m,g,v){
+ find(o,m,g,v,batch=false){
   let record=this.materials.get(m)
   if(!record||record.version!==m.version){
-   record={version:m.version,cards:new Map()}
+   const stock=(m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshPhysicalMaterial)&&
+    m.onBeforeCompile===Material.prototype.onBeforeCompile&&stockSurface(m)
+   record={version:m.version,cards:new Map(),stock}
    this.materials.set(m,record)
   }
-  const mask=flags(o,m,v,this.r),key=variant(o,mask)
+  const sunOnly=v.sunOnly&&record.stock
+  // Keep the common directional-only variant in the signed small
+  // integer range. The full mask is nonnegative, including zero.
+  const mask=flags(o,m,v,this.r),n=sunOnly?-mask-1:mask
+  const key=batch?(batch==='paint'?'paint/':'batch/')+n:variant(o,n)
   let program=record.cards.get(key)
   if(program)return program
   const config={fog:!!v.world?.fog,back:m.side===1,instanced:!!o.isInstancedMesh,tinted:!!o.instanceColor,clip:!!v.clip,colorSize:g.attributes.color?.itemSize,tiled:this.r.options?.tiled,
    screen:!!v.screen,depthOnly:!!v.depthOnly,tone:!!this.r.toneMapping,environment:!!v.world?.environment,shadows:!!this.r.shadowMap?.enabled,
-   sharedProjection:!!(mask&projectionFlag),multiHemi:mask>=multiHemiFlag,joints:o.skeleton?.bones.length,depthNames:this.r.depthUniforms}
+   sharedProjection:!!(mask&projectionFlag),multiHemi:mask>=multiHemiFlag,sunOnly,
+   joints:o.skeleton?.bones.length,depthNames:this.r.depthUniforms}
+  if(batch)config.batch=batch
   const source=specialize(m,o,g,config,this.r)
   const codeKey=key+'|'+JSON.stringify(source.flags)+'|'+source.vs+'\n///\n'+source.fs
   let compiled=this.cache.get(codeKey)

@@ -8,7 +8,7 @@ import {ViewQueue} from './scene.mjs'
 import {writeDraw,lightBytes} from './view.mjs'
 import {Mesh,InstancedMesh,LineSegments,PointLight,PerspectiveCamera,Scene} from './nodes.mjs'
 import {BoxGeometry} from './primitives.mjs'
-import {DataTexture,MeshStandardMaterial,CustomBlending,OneFactor,OneMinusSrcAlphaFactor} from './surfaces.mjs'
+import {DataTexture,MeshStandardMaterial,MeshBasicMaterial,CustomBlending,OneFactor,OneMinusSrcAlphaFactor} from './surfaces.mjs'
 
 test('cached order follows camera cuts, material changes, stable ties and custom sorters',()=>{
  const q=new ViewQueue(),solid={id:1},glass={id:2,transparent:true}
@@ -80,6 +80,170 @@ function surface(pass){
  return new Surface({device,format:'bgra8unorm',surfaces:new Set(),options:{transfer:false},
   compiler:{material:(_,vs)=>vs?'@vertex':'@fragment'}},{canvas,antialias:false})
 }
+function repeated(n,m=new MeshStandardMaterial()){
+ const offsets=[],draws=[],addresses=[],scene=new Scene(),eye=new PerspectiveCamera()
+ const g=new BoxGeometry()
+ const r=surface({
+  setBindGroup(){},setPipeline(){},setIndexBuffer(){},end(){},
+  setVertexBuffer(i,buffer,offset,size){if(size)offsets.push({i,buffer,offset,size})},
+  drawIndexed(count,instances,start,base,first=0){draws.push([count,instances,start]);addresses.push(first)},
+  draw(count,instances,start,first=0){draws.push([count,instances,start]);addresses.push(first)}
+ })
+ r.sortObjects=false;eye.position.z=6
+ for(let i=0;i<n;i++){
+  const o=new Mesh(g,m)
+  o.frustumCulled=false;o.position.x=i*.11
+  o.rotation.y=.24*i;o.scale.y=1+.1*i
+  scene.add(o)
+ }
+ const render=()=>{draws.length=offsets.length=addresses.length=0;r.render(scene,eye)}
+ return {scene,eye,g,m,r,draws,offsets,addresses,render}
+}
+
+test('one opaque run preserves every public matrix and exact packed columns across repeated draws',async()=>{
+ const {scene,eye,g,r,draws,offsets,render}=repeated(128)
+ const [a,b]=scene.children
+ a.matrixAutoUpdate=false;a.matrix.elements[4]=.44;a.matrixWorldNeedsUpdate=true
+ b.scale.x=0
+ r.device.createRenderPipelineAsync=async d=>d
+ g.setDrawRange(3,27)
+ await r.compileAsync(scene,eye)
+ assert.equal(r.info.programs.length,2)
+ render()
+ assert.equal(r.info.programs.length,2)
+ assert.deepEqual(draws,[[27,128,3]])
+ assert.equal(r.info.render.triangles,1152)
+ assert.equal(r.info.render.calls,1)
+ assert.equal(r.info.render.batchedDraws,127)
+ const slot=offsets[0]
+ assert.equal(slot.size,128*100)
+ const data=r.arena.pages.find(p=>p.buffer===slot.buffer).floats
+ const packed=data.slice(slot.offset/4,(slot.offset+slot.size)/4)
+ const fields=()=>scene.children.flatMap(o=>[...o.modelViewMatrix.elements,...o.normalMatrix.elements])
+ const expected=fields()
+ assert.deepEqual(packed,Float32Array.from(expected))
+ r.options.autoBatch=false;render()
+ assert.equal(r.info.render.calls,128)
+ assert.equal(r.info.render.batchedDraws,0)
+ assert.deepEqual(fields(),expected)
+ r.options.autoBatch=true;eye.position.x=5;render()
+ assert.notDeepEqual(fields(),expected)
+ assert.deepEqual(data.slice(slot.offset/4,(slot.offset+slot.size)/4),packed)
+ r.dispose()
+})
+
+test('flat material fields track emission, tint and both BRDF parameters without crossing binding changes',async()=>{
+ const {scene,eye,r,m,draws,offsets,render}=repeated(24)
+ r.device.createRenderPipelineAsync=async d=>d
+ m.map=new DataTexture(new Uint8Array(4))
+ for(const [i,o] of scene.children.entries()){
+  const b=o.material=new MeshStandardMaterial({map:m.map,roughness:i/24,metalness:1-i/24,emissiveIntensity:2})
+  b.color.setRGB(i/24,.5,.125);b.emissive.setRGB(.25,.5,i/26)
+ }
+ await r.compileAsync(scene,eye)
+ const warm=r.info.programs.length
+ render()
+ assert.deepEqual(draws,[[36,24,0]])
+ assert.equal(warm,r.info.programs.length)
+ const verify=()=>{
+  const {buffer,offset,size}=offsets[0]
+  assert.equal(size,24*132)
+  const data=r.arena.pages.find(p=>p.buffer===buffer).floats
+  for(const [i,o] of scene.children.entries()){
+   const at=offset/4+i*33+25,{color:c,emissive:e,roughness,metalness}=o.material
+   assert.deepEqual(data.slice(at,at+8),Float32Array.of(c.r,c.g,c.b,roughness,2*e.r,2*e.g,2*e.b,metalness))
+  }
+ }
+ verify();r.flush()
+ const b=scene.children[8].material
+ b.roughness=.91;b.color.setRGB(.42,.87,.01);render();verify()
+ for(const [key,value] of [['map',m.map.clone()],['depthTest',false],['alphaTest',.4],['flatShading',true],
+    ['metalnessMap',m.map],['toneMapped',false],['onBeforeRender',()=>{}],['polygonOffset',true]]){
+  const saved=b[key];b[key]=value;render()
+  assert.deepEqual(draws.map(d=>d[1]),[8,1,15],key)
+  b[key]=saved
+ }
+ r.dispose()
+})
+
+test('mixed geometry keeps A-B-A order, ranges and first-instance offsets with one matrix upload',()=>{
+ const {scene,r,g,addresses,draws,offsets,render}=repeated(32)
+ const h=new BoxGeometry(),k=new BoxGeometry()
+ h.setIndex(null);h.setDrawRange(6,9)
+ k.setDrawRange(15,18)
+ for(let i=3;i<15;i++)scene.children[i].geometry=h
+ for(let i=20;i<28;i++)scene.children[i].geometry=k
+ render()
+ assert.deepEqual(addresses,[0,3,15,20,28])
+ assert.deepEqual(draws,[[36,3,0],[9,12,6],[36,5,0],[18,8,15],[36,4,0]])
+ assert.equal(offsets.length,1)
+ assert.equal(r.info.render.triangles,12*12+3*12+6*8)
+ assert.equal(r.info.render.batchedDraws,27)
+ g.setDrawRange(0,0);render()
+ assert.equal(r.info.render.triangles,3*12+6*8)
+ g.setDrawRange(0,36);h.attributes.position.onUpload(()=>{});render()
+ assert.equal(r.info.render.triangles,12*12+3*12+6*8)
+ assert.equal(draws.filter(d=>d[0]===9).length,12)
+ r.dispose()
+})
+
+test('a hook observes the preceding draw and can change later masks, winding and materials',()=>{
+ const {scene,r,draws,m,render}=repeated(48)
+ const list=scene.children,events=[]
+ list[8].onBeforeRender=()=>{
+  assert.equal(list[7].modelViewMatrix.elements[12],.11*7)
+  list[9].layers.disableAll()
+  list[18].matrixWorld.elements[0]*=-1
+  list[18].matrixWorld.elements[2]*=-1
+  list[27].receiveShadow=true
+  list[36].onBeforeRender=()=>{m.color.set(0x887766);events.push('next')}
+  events.push('before')
+ }
+ list[8].onAfterRender=()=>events.push('after')
+ render()
+ assert.deepEqual(events,['before','after','next'])
+ assert.deepEqual(draws.map(d=>d[1]),[8,1,8,1,8,1,8,1,11])
+ assert.equal(r.info.render.triangles,47*12)
+ assert.equal(r.info.render.batchedDraws,47-draws.length)
+ r.dispose()
+})
+
+test('only plain live meshes can batch, preserving callbacks and authored paths',()=>{
+ for(const change of [
+  ({m})=>{m.onBeforeCompile=()=>{}},
+  ({m})=>{m.onBeforeRender=()=>{}},
+  ({m})=>{m.transparent=true},
+  ({g})=>g.attributes.position.onUpload(()=>{}),
+  ({g})=>g.index.onUpload(()=>{}),
+  ({m})=>{m.map=new DataTexture(new Uint8Array(4));m.map.onUpdate=()=>{}},
+  ({scene,m})=>{scene.overrideMaterial=m},
+  ({r})=>{r.renderBufferDirect=r.renderBufferDirect.bind(r)},
+  ({scene,m})=>{for(const o of scene.children)o.material=Array(6).fill(m)}
+ ]){
+  const f=repeated(12)
+  change(f)
+  f.render()
+  assert.equal(f.r.info.render.batchedDraws,0,String(change))
+  assert.equal(f.r.info.render.triangles,144)
+  f.r.dispose()
+ }
+})
+
+test('non-indexed unlit batches spill safely after a small view and release prior streams',()=>{
+ const {scene,r,g,draws,offsets,render}=repeated(2048,new MeshBasicMaterial())
+ g.setIndex(null)
+ for(let i=1;i<scene.children.length;i++)scene.children[i].visible=false
+ render();r.flush()
+ for(const o of scene.children)o.visible=true
+ render()
+ assert.deepEqual(draws,[[24,2048,0]])
+ assert.equal(offsets[0].size,2048*64)
+ const page=r.arena.pages.find(p=>p.buffer===offsets[0].buffer)
+ assert.ok(page.used>=2048*64&&page.used<=page.floats.byteLength)
+ assert.equal(r.info.render.triangles,2048*8)
+ r.dispose()
+})
+
 test('adjacent materials share only live bindings across transforms, disposal and texture edits',()=>{
  const groups=[],faces=[]
  const r=surface({setBindGroup(i,g){if(i===1)groups.push(g)},setPipeline(p){faces.push(p.primitive.frontFace)},

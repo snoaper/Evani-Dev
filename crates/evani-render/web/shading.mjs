@@ -185,7 +185,8 @@ const lighting=`
 struct LocalLight {vec3 position;float distance;vec3 color;float decay;vec3 axis;float cone;float penumbra;};
 struct Incident {vec3 direction;vec3 color;bool visible;};
 struct Response {vec3 diffuse;vec3 f0;float rough;float clearcoat;float clearcoatRoughness;};
-struct Radiance {vec3 directDiffuse;vec3 directSpecular;vec3 indirectDiffuse;vec3 indirectSpecular;};
+struct Radiance {vec3 directDiffuse;vec3 directSpecular;vec3 indirectDiffuse;vec3 indirectSpecular;};`
+const localLighting=`
 LocalLight evReadLamp(int i){
  vec4 p=evLamps[4*i],c=evLamps[4*i+1],a=evLamps[4*i+2];
  return LocalLight(p.xyz,p.w,c.xyz,c.w,a.xyz,a.w,evLamps[4*i+3].x);
@@ -371,6 +372,12 @@ const beforeLights=`
 `
 // The array is available to authored layers. Stock materials can consume
 // each light in place and skip PCF when the light is behind the surface.
+const unrolledSuns=Array.from({length:4},(_,i)=>`
+ if(evLightCounts.z>${i}.){
+  directLight=Incident(evDirs[${2*i}].xyz,evDirs[${2*i+1}].xyz,true);
+  RE_Direct(directLight,normal,evEye,material,reflectedLight);
+ }
+`).join('')
 const sunLights=shadows=>`
  for(int i=0;i<int(evLightCounts.z);i++){
    vec3 evDir=evDirs[i*2].xyz;
@@ -448,23 +455,28 @@ const ambient=(reflection,glossyDome)=>`
  #endif
 `
 function lightingSources(stock,flags,settings,pbr){
- const multi=settings.multiHemi
+ const multi=settings.multiHemi,sunOnly=stock&&settings.sunOnly&&!multi
  const probe=!stock||settings.environment!==false
  const shadows=!stock||settings.shadows!==false
  // Authored layers retain the reflection locals even on Lambert. Only
  // physical and standard materials receive the glossy hemisphere.
- const glossyDome=pbr&&(!('EV_LAMBERT' in flags)||flags.EV_LAMBERT===false)
- const reflection=!stock||glossyDome
+ const glossy=pbr&&(!('EV_LAMBERT' in flags)||flags.EV_LAMBERT===false)
+ const glossyDome=glossy&&!sunOnly
+ const reflection=!stock||glossy
  const coat=!stock||'USE_CLEARCOAT' in flags
  const header=[
   stock?'':'struct Sun {vec3 direction;vec3 color;};\n',
-  lighting,reflection?ggxLighting:'',directLighting,
+  lighting,sunOnly?'':localLighting,reflection?ggxLighting:'',directLighting,
   shadows?shadowLighting:'',probe?probeLighting:'',
   probe||glossyDome?splitSum:'',probe||(glossyDome&&coat)?ambientSpec:'',
   multi?summedDome:'',glossyDome?(multi?multiHorizon:singleHorizon)+hemisphereScatter:''
  ].join('')
- const begin=beforeLights+(stock?sunLights(shadows):authoredSuns)+(settings.tiled?localTiles:ShaderChunk.lights_fragment_begin)
- const end=(multi?'vec3 evDome=evIrradiance(normal);':dome)+(glossyDome?hemisphere:'')+
+ // One uniform count covers zero through four suns, including live
+ // visibility changes. Probes and the first sun's PCF stay independent.
+ const local=sunOnly?'':settings.tiled?localTiles:ShaderChunk.lights_fragment_begin
+ const begin=beforeLights+(sunOnly&&!shadows?unrolledSuns:stock?sunLights(shadows):authoredSuns)+local
+ const sky=sunOnly?'vec3 evDome=vec3(0.);':multi?'vec3 evDome=evIrradiance(normal);':dome
+ const end=sunOnly&&!probe?'':sky+(glossyDome?hemisphere:'')+
   (probe?ambient(reflection,glossyDome):'reflectedLight.indirectDiffuse=evDome*material.diffuse;')
  return {header,begin,end,physical:response+(coat?coatResponse:'')}
 }
@@ -551,6 +563,12 @@ function expand(s,chunks){
 function kind(m){
  return m.isShaderMaterial?'custom':m.isMeshDepthMaterial?'depth':m.isMeshPhysicalMaterial?'physical':
   m.isMeshStandardMaterial?'standard':m.isMeshLambertMaterial?'lambert':m.isSpriteMaterial?'sprite':m.isPointsMaterial?'points':'basic'
+}
+// A batch can consume transforms as attributes only if the stock surface
+// owns the entire interface. Authored chunks may read arbitrary draw data.
+export function stockSurface(m){
+ const k=kind(m),s=ShaderLib[k]
+ return !!s&&s.vertexShader===vertex&&s.fragmentShader===stockFragments[k]&&ShaderChunk.lights_fragment_begin===stockLocalLights
 }
 export function specialize(m,o,g,settings,renderer){
  const mode=kind(m),pbr=mode==='standard'||mode==='physical',lit=pbr||mode==='lambert',custom=mode==='custom'

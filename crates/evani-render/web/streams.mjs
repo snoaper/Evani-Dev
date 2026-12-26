@@ -79,7 +79,17 @@ export class Streams{
    if(valid){previous.version=g.layoutVersion;return previous}
   }
   const slots=[],checks=[],packed=new Map()
+  let objects
   for(const a of program.attributes){
+   if(a.perObject){
+    objects??={arrayStride:0,attributes:[],stepMode:'instance'}
+    const n=a.type==='mat3'?3:4
+    for(let i=0;i<a.size/n;i++){
+     objects.attributes.push({shaderLocation:a.location+i,offset:objects.arrayStride,format:'float32x'+n})
+     objects.arrayStride+=n*4
+    }
+    continue
+   }
    const attr=resolve(a,node,g)
    checks.push({input:a,attr})
    if(!attr){
@@ -99,7 +109,8 @@ export class Streams{
   }
   if(slots.length>this.device.limits.maxVertexBuffers)this.interleave(slots)
   const buffers=slots.map(({attrs,stride,stepMode})=>({attributes:attrs,arrayStride:stride,stepMode}))
-  const result={slots,buffers,checks,key:JSON.stringify(buffers),version:g.layoutVersion,
+  if(objects)buffers.push(objects)
+  const result={slots,buffers,checks,key:JSON.stringify(buffers),version:g.layoutVersion,objectStride:objects?.arrayStride,
    matrix:node.instanceMatrix,color:node.instanceColor}
   map.set(program.id,result)
   if(!this.owners.has(g)){
