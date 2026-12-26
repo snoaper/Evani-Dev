@@ -135,7 +135,16 @@ pub fn seat(track: &Track, ring: &[f32], m: &mut MeshInstance, s_hint: f32) {
 /// How far [`seat`] would move `m` (m); `None` when no point is over the road.
 pub fn seat_lift(track: &Track, ring: &[f32], m: &MeshInstance, s_hint: f32, round: bool) -> Option<f32> {
     let (sx, sz) = (m.scale[0], m.scale[2]);
-    let mut local: Vec<[f32; 2]> = Vec::new();
+    let height = crate::trackmesh::road_sampler(track, ring, s_hint)?;
+    let mut need: Option<f32> = None;
+    let mut sample = |u: f32, v: f32| {
+        let o = crate::draw::quat_rotate(m.rotation, [u * sx, 0.0, v * sz]);
+        let p = [m.position[0] + o[0], m.position[1] + o[1], m.position[2] + o[2]];
+        if let Some(h) = height(p[0], p[2]) {
+            let d = h + ROAD_CLEAR - p[1];
+            need = Some(need.map_or(d, |n: f32| n.max(d)));
+        }
+    };
     if round {
         // Rings about 10 cm apart, points about 10 cm apart round each.
         let reach = 0.5 * sx.max(sz);
@@ -145,7 +154,7 @@ pub fn seat_lift(track: &Track, ring: &[f32], m: &MeshInstance, s_hint: f32, rou
             let n = if k == 0 { 1 } else { ((core::f32::consts::TAU * r * sx.max(sz) / 0.1).ceil() as usize).clamp(24, 256) };
             for a in 0..n {
                 let a = a as f32 / n as f32 * core::f32::consts::TAU;
-                local.push([r * a.cos(), r * a.sin()]);
+                sample(r * a.cos(), r * a.sin());
             }
         }
     } else {
@@ -153,17 +162,8 @@ pub fn seat_lift(track: &Track, ring: &[f32], m: &MeshInstance, s_hint: f32, rou
         let nv = ((sz / 0.1).ceil() as usize).clamp(1, 128);
         for i in 0..=nu {
             for j in 0..=nv {
-                local.push([i as f32 / nu as f32 - 0.5, j as f32 / nv as f32 - 0.5]);
+                sample(i as f32 / nu as f32 - 0.5, j as f32 / nv as f32 - 0.5);
             }
-        }
-    }
-    let mut need: Option<f32> = None;
-    for [u, v] in local {
-        let o = crate::draw::quat_rotate(m.rotation, [u * sx, 0.0, v * sz]);
-        let p = [m.position[0] + o[0], m.position[1] + o[1], m.position[2] + o[2]];
-        if let Some(h) = crate::trackmesh::road_top(track, ring, p[0], p[2], s_hint) {
-            let d = h + ROAD_CLEAR - p[1];
-            need = Some(need.map_or(d, |n: f32| n.max(d)));
         }
     }
     need

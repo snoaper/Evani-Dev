@@ -186,13 +186,11 @@ pub struct Scenery {
 /// when they already do, otherwise the old props are despawned and the new
 /// layout is spawned. Returns whether anything changed.
 pub fn spawn_props(world: &mut World, verge: f32, thin: bool) -> bool {
-    let (same, old) = match world.try_res::<Scenery>() {
-        Some(s) => (s.verge == verge && s.thin == thin && !s.props.is_empty(), s.props.clone()),
-        None => (false, Vec::new()),
+    let old = match world.try_res::<Scenery>() {
+        Some(s) if s.verge == verge && s.thin == thin && !s.props.is_empty() => return false,
+        Some(s) => s.props.clone(),
+        None => Vec::new(),
     };
-    if same {
-        return false;
-    }
     let props = {
         let race = world.res::<crate::race::Race>();
         layout(&race.track, verge, thin)

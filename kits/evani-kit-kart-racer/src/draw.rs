@@ -156,11 +156,15 @@ fn kart_fades(race: &RaceView, poses: &[CameraPose; 2], views: &[[f32; 4]], radi
 /// Per-frame state of the draw system (resource).
 #[derive(Debug, Clone, Default)]
 pub struct DrawState {
-    /// Look the cached meshes were built for (name, material count).
-    look_key: Option<(String, usize, u32, bool)>,
+    /// Look and material count used by the static meshes. The scenery
+    /// layout depends on the budget class (`lean`), not its exact limit.
+    look_key: Option<(String, usize)>,
     mats: Option<[Mat; 16]>,
     /// Track and scenery instances, built once per look.
     statics: Statics,
+    /// Fallback decals between the start grid and grass, hidden when the
+    /// shadow map is active. Toggling it leaves all geometry in place.
+    prop_shadows: core::ops::Range<usize>,
     /// Library ids of the track meshes (see [`Statics`]).
     track_ids: Vec<MeshId>,
     /// Library ids of the item box body and decor, and the shape they were
@@ -373,6 +377,19 @@ pub fn build_statics_parts(
     shadows: bool,
     st: &mut Statics,
 ) {
+    build_static_scene(track, mats, verge, props, patches_clear_of, shadows, st);
+}
+
+/// Return the contiguous range of prop shadow decals in the finished scene.
+fn build_static_scene(
+    track: &Track,
+    mats: &[Mat; 16],
+    verge: f32,
+    props: &[crate::scenery::Prop],
+    patches_clear_of: &[crate::scenery::Prop],
+    shadows: bool,
+    st: &mut Statics,
+) -> core::ops::Range<usize> {
     st.clear();
     let hw = track.half_width;
     let sc = &track.scenery;
@@ -470,6 +487,7 @@ pub fn build_statics_parts(
     for prop in props {
         prop.instances(track, mats, shadows, &mut parts);
     }
+    let first_shadow = st.decals.len();
     for m in parts {
         if crate::scenery::is_disc(&m) {
             st.decals.push(m);
@@ -477,7 +495,9 @@ pub fn build_statics_parts(
             out.push(m);
         }
     }
+    let prop_shadows = first_shadow..st.decals.len();
     grass_patches(track, verge, mats[role::GRASS], patches_clear_of, &mut st.decals);
+    prop_shadows
 }
 
 /// Grass variation: soft lobed blobs in three greens painted on the meadow
@@ -2076,18 +2096,28 @@ pub fn draw_system(world: &mut World) {
         }
         world.res_mut::<DrawState>().shadow_pcf_base = base;
     }
-    // Materials, prop entities and static meshes, once per look and tier
-    // (the small-budget tiers use the thin prop layout).
+    // Tiers with the same scenery layout can share all static meshes.
+    // The full budget still reaches dynamic draws on every frame.
     {
         let (max_tris, shadow_map) = world
             .try_res::<Tiers>()
             .map_or((u32::MAX, false), |t| (t.active().max_triangles, t.active().shadow_map.is_some()));
         let shadows = shadow_map && world.try_res::<EffectsStatus>().is_some_and(|e| e.is_on("shadows"));
         let lean = max_tris < THIN_TREES_BELOW_TRIANGLES;
-        let key = world.try_res::<LookData>().map(|l| (l.name.clone(), l.materials.len(), max_tris, shadows));
         let stale = {
             let st = world.res::<DrawState>();
-            st.look_key != key || st.mats.is_none()
+            let look = world.try_res::<LookData>();
+            let cached = st.look_key.as_ref().map(|(name, count)| (name.as_str(), *count));
+            st.mats.is_none() || st.lean != lean ||
+                cached != look.as_ref().map(|l| (l.name.as_str(), l.materials.len())) ||
+                // A preset can also supply different material values under
+                // the same name. Recheck those when the setting changes.
+                (st.budget != max_tris || st.shadows != shadows) && look.is_some_and(|l| {
+                    let mats = resolve_materials(&l);
+                    let decor = l.materials.get(mats[ITEM_BOX_DECOR_ROLE].index as usize)
+                        .map(|m| (m.base_color, m.emissive, m.unlit));
+                    st.mats != Some(mats) || st.decor_mat != decor
+                })
         };
         let moved = crate::scenery::spawn_props(world, t.verge_width, lean);
         if stale || moved {
@@ -2095,7 +2125,9 @@ pub fn draw_system(world: &mut World) {
             let props = crate::scenery::props(world);
             let mut st = world.res_mut::<DrawState>();
             let mut statics = core::mem::take(&mut st.statics);
-            build_statics_with(&world.res::<Race>().track, &mats, t.verge_width, &props, shadows, &mut statics);
+            // Always cache the fallback decals. Adaptive quality can switch
+            // the shadow map without changing the track or its mesh ids.
+            st.prop_shadows = build_static_scene(&world.res::<Race>().track, &mats, t.verge_width, &props, &props, false, &mut statics);
             add_road_marks(&world.res::<Race>().track, &mats, lean, t.verge_width, &mut statics);
             st.road_ring = crate::roadmarks::mesh_rings(&world.res::<Race>().track, t.verge_width);
             st.box_seats.clear();
@@ -2106,7 +2138,11 @@ pub fn draw_system(world: &mut World) {
                 for (k, m) in statics.meshes.iter().enumerate() {
                     match st.track_ids.get(k) {
                         Some(&id) => {
-                            lib.replace(id, m.clone());
+                            // A different prop layout can use the same track
+                            // geometry. Don't schedule unchanged GPU uploads.
+                            if lib.get(id) != Some(m) {
+                                lib.replace(id, m.clone());
+                            }
                         }
                         None => match lib.add(m.clone()) {
                             Some(id) => st.track_ids.push(id),
@@ -2115,7 +2151,7 @@ pub fn draw_system(world: &mut World) {
                     }
                 }
             }
-            let ids = st.track_ids.clone();
+            let ids = &st.track_ids;
             for m in statics.instances.iter_mut().chain(statics.decals.iter_mut()) {
                 if let Some(k) = usize::from(m.mesh.0).checked_sub(BUILTIN_MESH_COUNT) {
                     m.mesh = ids.get(k).copied().unwrap_or(m.mesh);
@@ -2126,7 +2162,7 @@ pub fn draw_system(world: &mut World) {
                 l.materials.get(mats[ITEM_BOX_DECOR_ROLE].index as usize).map(|m| (m.base_color, m.emissive, m.unlit))
             });
             st.mats = Some(mats);
-            st.look_key = key;
+            st.look_key = world.try_res::<LookData>().map(|l| (l.name.clone(), l.materials.len()));
         }
         let mut st = world.res_mut::<DrawState>();
         st.lean = lean;
@@ -2370,7 +2406,13 @@ pub fn draw_system(world: &mut World) {
         }
         if backdrop {
             rw.meshes.extend_from_slice(&st.statics.instances);
-            rw.decals.extend_from_slice(&st.statics.decals);
+            let decals = &st.statics.decals;
+            if st.shadows {
+                rw.decals.extend_from_slice(&decals[..st.prop_shadows.start]);
+                rw.decals.extend_from_slice(&decals[st.prop_shadows.end..]);
+            } else {
+                rw.decals.extend_from_slice(decals);
+            }
         }
         // Each item box's disc seat on the road mesh, worked out again when
         // a box moves.
@@ -2498,6 +2540,136 @@ fn soften_shadow_filter(tiers: &mut Tiers, base: &mut Vec<(String, Option<u32>)>
 #[cfg(test)]
 mod tests {
     use super::*;
+    use evani_core::effects::{EffectInfo, EffectState, EffectStatus, StyleClasses};
+
+    fn shadow_cache_world() -> World {
+        let mut app = evani_core::App::new("t").with_kit(crate::KartRacerPlugin);
+        app.start();
+        let mut world = app.world;
+        world.insert_resource(RenderWorld::default());
+        world.res_mut::<ParamRegistry>().set_by_name("kit.kart_racer.static_world", ParamValue::Bool(true)).unwrap();
+        assert!(world.res_mut::<Tiers>().set_active("medium"));
+        world.insert_resource(EffectsStatus {
+            effects: vec![EffectStatus {
+                info: &EffectInfo { name: "shadows", cost: 2, value: 0.9, styles: StyleClasses::THREE_D, vr_comfort_off: false, description: "" },
+                enabled: None, weight: None, passes: &[], state: EffectState::On,
+            }],
+        });
+        // Force a real remap from the builder's placeholder mesh ids.
+        world.res_mut::<MeshLibrary>().try_add(Mesh::default()).unwrap();
+        draw_system(&mut world);
+        world
+    }
+
+    #[test]
+    fn shadow_cache_preserves_draw_order_and_avoids_mesh_uploads_on_toggles() {
+        let mut world = shadow_cache_world();
+        let mut store = evani_render::mesh::MeshStore::new();
+        assert!(!store.sync(Some(&world.res::<MeshLibrary>())).is_empty());
+        let revision = world.res::<MeshLibrary>().revision();
+        let ids = world.res::<DrawState>().track_ids.clone();
+        let seats = world.res::<DrawState>().box_seats.as_ptr();
+        assert!(!world.res::<DrawState>().box_seats.is_empty());
+        // Compare with a fresh build for each setting, including the decals
+        // before and after the discs and the fixed start lights.
+        let reference = |world: &World, shadows| {
+            let race = RaceView::new(world);
+            let mats = resolve_materials(&world.res::<LookData>());
+            let verge = world.res::<crate::scenery::Scenery>().verge;
+            let budget = world.res::<Tiers>().active().max_triangles;
+            let mut scene = Statics::default();
+            build_statics(&race.track, &mats, verge, budget, shadows, &mut scene);
+            for m in scene.instances.iter_mut().chain(&mut scene.decals) {
+                if let Some(k) = usize::from(m.mesh.0).checked_sub(BUILTIN_MESH_COUNT) {
+                    m.mesh = ids[k];
+                }
+            }
+            let mut rw = RenderWorld { meshes: scene.instances, decals: scene.decals, ..RenderWorld::default() };
+            start_lights(&race, &mats, budget < THIN_TREES_BELOW_TRIANGLES, &mut rw);
+            rw
+        };
+        let on = reference(&world, true);
+        let off = reference(&world, false);
+        assert!(off.decals.len() > on.decals.len());
+        assert!(world.res::<RenderWorld>().decals == on.decals);
+        for (state, expected) in [(EffectState::OffByQuality, off), (EffectState::On, on)] {
+            world.res_mut::<EffectsStatus>().effects[0].state = state;
+            world.res_mut::<RenderWorld>().clear();
+            draw_system(&mut world);
+            let rw = world.res::<RenderWorld>();
+            assert!(rw.meshes == expected.meshes, "mesh order with shadows {state:?}");
+            assert!(rw.decals == expected.decals, "decal order with shadows {state:?}");
+            let st = world.res::<DrawState>();
+            assert_eq!(st.track_ids, ids);
+            assert_eq!(st.box_seats.as_ptr(), seats, "item box seats were rebuilt");
+            let lib = world.res::<MeshLibrary>();
+            assert_eq!(lib.revision(), revision);
+            assert!(store.sync(Some(&lib)).is_empty());
+        }
+    }
+
+    #[test]
+    fn shadow_cache_keeps_geometry_when_only_the_budget_changes() {
+        let mut world = shadow_cache_world();
+        let revision = world.res::<MeshLibrary>().revision();
+        let meshes = world.res::<RenderWorld>().meshes.clone();
+        let decals = world.res::<RenderWorld>().decals.clone();
+        for tier in ["high", "medium"] {
+            assert!(world.res_mut::<Tiers>().set_active(tier));
+            world.res_mut::<RenderWorld>().clear();
+            draw_system(&mut world);
+            assert_eq!(world.res::<DrawState>().budget, world.res::<Tiers>().active().max_triangles);
+            assert_eq!(world.res::<MeshLibrary>().revision(), revision);
+            assert!(world.res::<RenderWorld>().meshes == meshes);
+            assert!(world.res::<RenderWorld>().decals == decals);
+        }
+    }
+
+    #[test]
+    fn shadow_cache_refreshes_material_values_when_tiers_share_a_look() {
+        let mut world = shadow_cache_world();
+        let paint = evani_core::plugin::MaterialDesc::new("base", [1.0; 4]);
+        world.res_mut::<LookData>().materials = vec![paint];
+        world.res_mut::<RenderWorld>().clear();
+        draw_system(&mut world);
+        let before = world.res::<DrawState>().mats;
+        world.res_mut::<LookData>().materials[0].base_color[1] = 0.5;
+        assert!(world.res_mut::<Tiers>().set_active("high"));
+        world.res_mut::<RenderWorld>().clear();
+        draw_system(&mut world);
+        let after = world.res::<DrawState>().mats;
+        assert_ne!(before, after);
+        assert_eq!(after, Some(resolve_materials(&world.res::<LookData>())));
+    }
+
+    #[test]
+    fn shadow_cache_rebuilds_in_place_for_verge_look_and_tier_changes() {
+        let mut world = shadow_cache_world();
+        let ids = world.res::<DrawState>().track_ids.clone();
+        let redraw = |world: &mut World| {
+            world.res_mut::<RenderWorld>().clear();
+            draw_system(world);
+            assert_eq!(world.res::<DrawState>().track_ids, ids);
+        };
+        let before = world.res::<MeshLibrary>().revision();
+        let verge = world.res::<crate::scenery::Scenery>().verge + 1.0;
+        world.res_mut::<ParamRegistry>().set_by_name("kit.kart_racer.verge_width", ParamValue::F32(verge)).unwrap();
+        redraw(&mut world);
+        assert!(world.res::<MeshLibrary>().revision() > before);
+        assert_eq!(world.res::<crate::scenery::Scenery>().verge, verge);
+        let revision = world.res::<MeshLibrary>().revision();
+        let full = world.res::<RenderWorld>().meshes.len();
+        world.res_mut::<LookData>().name.push_str("-changed");
+        redraw(&mut world);
+        assert_eq!(world.res::<DrawState>().look_key.as_ref().unwrap().0, world.res::<LookData>().name);
+        assert_eq!(world.res::<MeshLibrary>().revision(), revision);
+        assert!(world.res_mut::<Tiers>().set_active("low"));
+        redraw(&mut world);
+        assert!(world.res::<RenderWorld>().meshes.len() < full);
+        assert_eq!(world.res::<MeshLibrary>().revision(), revision);
+        assert!(world.res::<crate::scenery::Scenery>().thin);
+        assert!(world.res::<RenderWorld>().decals.iter().any(crate::scenery::is_shadow_disc));
+    }
 
     #[test]
     fn shadow_soften_raises_single_tap_tiers_and_gives_them_back() {
