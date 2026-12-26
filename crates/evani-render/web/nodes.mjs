@@ -13,6 +13,12 @@ export class Layers{
 }
 const rotate=new Quaternion(),tmp=new Matrix4(),move=new V(),aim=new V(),size=new V()
 const east=new V(1,0,0),up=new V(0,1,0),south=new V(0,0,1)
+// A separate root loop lets the JS engine inline common leaf updates.
+// Below the root, recurse directly to keep one call frame per level.
+// Both loops honor overrides and changes to the child list during a visit.
+function updateRootChildren(list,force){
+ for(let i=0;i<list.length;i++)list[i].updateMatrixWorld(force)
+}
 export class Object3D extends Events{
  id=++nodeNumber;uuid=unique();type='Object3D';name='';parent=null;children=[]
  position=new V();scale=new V(1,1,1);up=new V(0,1,0);rotation=new Euler();quaternion=new Quaternion()
@@ -61,9 +67,8 @@ export class Object3D extends Events{
   this.matrixWorldNeedsUpdate=true
   if(this.transformState)this.transformState[0]=NaN
  }
- // Automatic updates may revisit a stationary branch for an outline view,
- // a mirror and both cascades. Never recompose an unchanged local matrix.
- // Explicit updateMatrix and forced propagation still take precedence.
+ // Opt-in local cache for callers that own the matrix. Automatic traversal
+ // must honor updateMatrix overrides and overwrite direct matrix edits.
  refreshMatrix(){
   const p=this.position,q=this.quaternion,s=this.scale
   let a=this.transformState
@@ -80,7 +85,8 @@ export class Object3D extends Events{
    this.matrixWorldNeedsUpdate=false;force=true
   }
   const list=this.children
-  for(let i=0;i<list.length;i++)list[i].updateMatrixWorld(force)
+  if(list.length&&!this.parent)updateRootChildren(list,force)
+  else for(let i=0;i<list.length;i++)list[i].updateMatrixWorld(force)
  }
  updateWorldMatrix(parents,children){
   if(parents&&this.parent)this.parent.updateWorldMatrix(true,false)
@@ -269,6 +275,10 @@ export class InstancedMesh extends Mesh{
   const s=this.boundingSphere??=new Sphere()
   if(!this.geometry.boundingSphere)this.geometry.computeBoundingSphere()
   s.makeEmpty()
+  if(this.getMatrixAt===matrixAt&&this.count>0){
+   unionInstances(s,this.geometry.boundingSphere,this.instanceMatrix.array,this.count)
+   return
+  }
   for(let i=0;i<this.count;i++){
    this.getMatrixAt(i,instMat)
    s.union(instBall.copy(this.geometry.boundingSphere).applyMatrix4(instMat))
@@ -281,6 +291,23 @@ export class InstancedMesh extends Mesh{
  }
 }
 InstancedMesh.prototype.isInstancedMesh=true
+const matrixAt=InstancedMesh.prototype.getMatrixAt
+
+// Read the columns directly to avoid copying a Matrix4 per instance.
+// Match Sphere.applyMatrix4's homogeneous divide and largest axis scale,
+// then preserve the ordered unions used for culling and depth sorting.
+function unionInstances(s,source,e,count){
+ const {center:{x,y,z},radius}=source
+ for(let j=0;j<count*16;j+=16){
+  const ax=e[j],ay=e[j+1],az=e[j+2]
+  const bx=e[j+4],by=e[j+5],bz=e[j+6]
+  const cx=e[j+8],cy=e[j+9],cz=e[j+10]
+  const k=1/(e[j+3]*x+e[j+7]*y+e[j+11]*z+e[j+15])
+  instBall.center.set((ax*x+bx*y+cx*z+e[j+12])*k,(ay*x+by*y+cy*z+e[j+13])*k,(az*x+bz*y+cz*z+e[j+14])*k)
+  instBall.radius=radius*Math.sqrt(Math.max(ax*ax+ay*ay+az*az,bx*bx+by*by+bz*bz,cx*cx+cy*cy+cz*cz))
+  s.union(instBall)
+ }
+}
 export class LOD extends Object3D{
  type='LOD';levels=[];autoUpdate=true
  addLevel(object,distance=0,hysteresis=0){this.levels.push({object,distance:Math.abs(distance),hysteresis});this.levels.sort((a,b)=>a.distance-b.distance);return this.add(object)}
