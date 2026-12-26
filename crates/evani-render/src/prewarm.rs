@@ -121,6 +121,12 @@ impl Prewarm {
     }
 }
 
+// The GPU module only builds on wasm. Exercise its scheduling logic in
+// the native prewarm suite without a browser or graphics device.
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "gpu/pipeline_queue/stand_ins.rs"]
+mod stand_ins;
+
 #[cfg(test)]
 mod tests {
     use super::*;

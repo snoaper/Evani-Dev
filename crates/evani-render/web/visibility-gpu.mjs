@@ -149,7 +149,8 @@ try {
             for (const n of [0,1,127,128,129,511,512,513,545,65537,count,127,0]) {
                 await check([[view, planes], [other, alt]], n)
             }
-            await check([[view, null]], 8193)
+            // Grow, shrink and extend a direct prefix after compaction.
+            for (const n of [8193,37,8100,8194]) await check([[view, null]], n)
             const away=planes.slice()
             away[3]=-100
             await check([[view,away]], count)
@@ -159,6 +160,8 @@ try {
             await check([[view,planes],[other,alt]], count)
             data.set(original)
             batch.update(0,original)
+            // Same camera and count, different resident spheres.
+            await check([[view,planes],[other,alt]], count)
             const frames=24
             async function time(mode,n) {
                 await device.queue.onSubmittedWorkDone()

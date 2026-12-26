@@ -4,6 +4,8 @@
 
 Evani uses WebGPU throughout. The [comparison tool](../tools/render-compare/README.md) runs Three.js 0.188.0 in separate WebGPU and WebGL 2 pages. Only the tool depends on Three.js. Browser scene results apply to the JavaScript adapter. The Rust renderer shares some techniques but has a different submission path.
 
+See also the [engine frame stability checks](FRAME_STABILITY.md) for stock Three.js objects, animated materials, sparse uploads, culling and quality recovery.
+
 ## What appeared on the 60 Hz timeline
 
 One five-second sample per renderer on an Apple M5 Max, Chrome 160 on macOS, 960 × 540 per view. The box scene uses Chrome's 4× CPU slowdown. The harbor uses normal CPU speed with four-sample antialiasing and moving shadows. Each renderer had the same camera path, geometry and material inputs. Times include animation, rendering and submission. A separate capture replayed the measured camera poses without charging image encoding to the renderer.

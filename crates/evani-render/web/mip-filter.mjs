@@ -92,7 +92,7 @@ fn reduce(p:${v}u,uv:${v}f)->${type}{
 }
 
 function chain(maps,t){
- const {device,filters}=maps,{format,width,height,depthOrArrayLayers:depth,mipLevelCount:levels}=t
+ const {device,filters,filterSampler}=maps,{format,width,height,depthOrArrayLayers:depth,mipLevelCount:levels}=t
  const volume=t.dimension==='3d',compute=volume&&storageVolume(format)
  const filtered=!format.endsWith('uint')&&(!format.endsWith('32float')||device.features.has('float32-filterable'))
  const odd=filtered&&!!((width&(width-1))|(height&(height-1))|(volume?depth&(depth-1):0))
@@ -105,14 +105,18 @@ function chain(maps,t){
   filter={pipeline,layout:pipeline.getBindGroupLayout(0)}
   filters.set(key,filter)
  }
- const steps=[]
- for(let z=0;z<(volume?1:depth);z++){
+ // A blank array can receive its first patch in any layer. Build that
+ // layer's views and bind groups on demand, then reuse them on later writes.
+ const layers=[]
+ function layer(z){
+  if(layers[z])return layers[z]
+  const steps=[]
   const level=m=>t.createView({dimension:t.dimension,baseMipLevel:m,mipLevelCount:1,baseArrayLayer:z,arrayLayerCount:1})
   let prior=level(0)
   for(let i=1;i<levels;i++){
    const target=level(i)
    const entries=[{binding:0,resource:prior}]
-   if(filtered)entries.push({binding:1,resource:maps.filterSampler})
+   if(filtered)entries.push({binding:1,resource:filterSampler})
    if(compute)entries.push({binding:2,resource:target})
    const group=device.createBindGroup({layout:filter.layout,entries})
    const slices=volume?Math.max(1,depth>>i):1
@@ -123,29 +127,27 @@ function chain(maps,t){
    }
    prior=target
   }
+  return layers[z]=steps
  }
- return {steps,pipeline:filter.pipeline,compute,volume}
+ return {layer,pipeline:filter.pipeline,compute,volume}
 }
 
 export function downsample(maps,enc,r,layers){
- const t=r.texture,count=t.mipLevelCount-1
- if(count<=0)return
- const {steps,pipeline,compute,volume}=r.chain??=chain(maps,t)
+ const t=r.texture
+ if(t.mipLevelCount<=1)return
+ const {layer,pipeline,compute,volume}=r.chain??=chain(maps,t)
  if(compute){
   // Each dispatch is a separate WebGPU usage scope. Rebind the next pair of
   // levels without closing the pass or rebinding its pipeline.
-  const pass=enc.beginComputePass()
+  const steps=layer(0),pass=enc.beginComputePass()
   pass.setPipeline(pipeline)
   for(const s of steps){pass.setBindGroup(0,s.group);pass.dispatchWorkgroups(s.x,s.y,s.z)}
   pass.end()
   return
  }
- // Steps are layer-major, so a sparse upload never walks untouched layers.
- const n=layers?layers.length:steps.length/count
+ const n=volume?1:layers?.length??t.depthOrArrayLayers
  for(let j=0;j<n;j++){
-  const start=(layers?layers[j]:j)*count
-  for(let i=start;i<start+count;i++){
-   const s=steps[i]
+  for(const s of layer(volume?0:layers?.[j]??j)){
    for(let z=0;z<s.slices;z++){
     if(volume)s.descriptor.colorAttachments[0].depthSlice=z
     const pass=enc.beginRenderPass(s.descriptor)

@@ -36,14 +36,18 @@ struct Frusta {
     len: usize,
     far: Option<Planes>,
     near: Option<Planes>,
-    active: u8, #[cfg(feature = "lamp-shadows")] lamps: Vec<[f32; 4]>,
+    active: u8,
+    #[cfg(feature = "lamp-shadows")]
+    lamps: Vec<[f32; 4]>,
 }
 
 impl Frusta {
     fn new(rw: &RenderWorld, size: [u32; 2], p: Projections<'_>) -> Self {
         let mut f = Self {
             views: [[[0.; 4]; 6]; MAX_VIEWS * 2],
-            len: 0, #[cfg(feature = "lamp-shadows")] lamps: Vec::new(),
+            len: 0,
+            #[cfg(feature = "lamp-shadows")]
+            lamps: Vec::new(),
             far: p.far.map(planes),
             near: p.near.map(planes),
             active: CAMERA
@@ -82,7 +86,17 @@ impl Frusta {
         let mut mask = 0;
         if self.views[..self.len].iter().any(|p| inside(p, c, r)) {
             mask |= CAMERA;
-        } #[cfg(feature = "lamp-shadows")] if self.lamps.iter().any(|b| crate::lamp::shadow::touch(*b, [c[0], c[1], c[2], r])) { mask |= CAMERA; }
+        }
+        // A lamp caster joins the camera list. A visible item is already there.
+        #[cfg(feature = "lamp-shadows")]
+        if mask == 0
+            && self
+                .lamps
+                .iter()
+                .any(|b| crate::lamp::shadow::touch(*b, [c[0], c[1], c[2], r]))
+        {
+            mask |= CAMERA;
+        }
         if self.far.as_ref().is_some_and(|p| inside(p, c, r)) {
             mask |= FAR;
         }
@@ -115,6 +129,40 @@ pub struct Run {
 // order. Never duplicate a record separately for both cascades.
 const PREFIX_RUNS: u8 = 3;
 
+// Most frames use only a fraction of the available mesh IDs. Track those
+// IDs in at most 520 bytes, and visit them in ascending order in both passes.
+struct Occupied([u64; MESH_SLOTS.div_ceil(64)]);
+
+impl Occupied {
+    fn new() -> Self {
+        Self([0; MESH_SLOTS.div_ceil(64)])
+    }
+
+    #[inline]
+    fn insert(&mut self, slot: usize) {
+        self.0[slot / 64] |= 1 << (slot % 64);
+    }
+
+    #[inline]
+    fn visit(&self, mut visit: impl FnMut(usize)) {
+        for (i, &bits) in self.0.iter().enumerate() {
+            let base = i * 64;
+            // A full word needs no per-slot bit scan.
+            if bits == u64::MAX {
+                for slot in base..base + 64 {
+                    visit(slot);
+                }
+            } else {
+                let mut word = bits;
+                while word != 0 {
+                    visit(base + word.trailing_zeros() as usize);
+                    word &= word - 1;
+                }
+            }
+        }
+    }
+}
+
 #[derive(Default, Clone, Copy)]
 struct Slot {
     // Camera prefix, far-only tail, shared tail, near-only tail.
@@ -127,10 +175,13 @@ struct Slot {
 }
 
 impl Slot {
-    fn count(&mut self, mask: u8) {
+    // Only the first item in each bucket needs to mark the slot occupied.
+    // This bounds bitmap writes to four per mesh even for huge instance runs.
+    fn count(&mut self, mask: u8) -> bool {
         if mask & CAMERA == 0 {
-            self.ends[bucket(mask)] += 1;
-            return;
+            let count = &mut self.ends[bucket(mask)];
+            *count += 1;
+            return *count == 1;
         }
         self.ends[0] += 1;
         if mask != CAMERA {
@@ -143,6 +194,7 @@ impl Slot {
             }
         }
         self.previous = mask;
+        self.ends[0] == 1
     }
 
     fn offsets(&mut self, total: &mut u32) {
@@ -225,13 +277,18 @@ impl ViewLists {
         out: &mut Vec<InstanceRaw>,
     ) -> bool {
         let f = Frusta::new(rw, size, projections);
-        let mut stats = world.res_mut::<CullStats>(); #[cfg(feature = "lamp-shadows")] let f = Frusta { lamps: core::mem::take(&mut stats.lamps), ..f }; // casters of the lamps' shadows join the camera's list
+        let mut stats = world.res_mut::<CullStats>();
+        #[cfg(feature = "lamp-shadows")]
+        let f = Frusta {
+            lamps: core::mem::take(&mut stats.lamps),
+            ..f
+        };
         if f.len != 0 {
             stats.refresh(world.try_res::<MeshLibrary>().as_deref());
         }
         let before = rw.meshes.len() + rw.decals.len();
         self.masks.clear();
-        self.cursors.clear();
+        let mut occupied = Occupied::new();
         self.cursors.resize(MESH_SLOTS, Slot::default());
         let mut keep = |m: &MeshInstance| {
             let mask = f.classify(m, &stats);
@@ -246,10 +303,9 @@ impl ViewLists {
                 mask
             };
             self.masks.push(mask);
-            if mask != 0
-                && let Some(slot) = self.cursors.get_mut(usize::from(m.mesh.0))
-            {
-                slot.count(mask);
+            let slot = usize::from(m.mesh.0);
+            if mask != 0 && slot < MESH_SLOTS && self.cursors[slot].count(mask) {
+                occupied.insert(slot);
             }
             true
         };
@@ -264,17 +320,25 @@ impl ViewLists {
             #[cfg(feature = "models")]
             super::cull_models(world, &mut stats, &|c, r| f.visibility(c, r) != 0);
         }
+        #[cfg(feature = "lamp-shadows")]
+        stats.recycle_lamps(f.lamps);
         drop(stats);
-        self.pack(rw, out, f.active)
+        self.pack(rw, out, f.active, &occupied)
     }
 
-    fn pack(&mut self, rw: &RenderWorld, out: &mut Vec<InstanceRaw>, active: u8) -> bool {
+    fn pack(
+        &mut self,
+        rw: &RenderWorld,
+        out: &mut Vec<InstanceRaw>,
+        active: u8,
+        occupied: &Occupied,
+    ) -> bool {
         // Counting sort. The same table holds counts, then write cursors
         // and finally the exclusive end of every bucket in slot order.
         let mut total = 0;
-        for row in &mut self.cursors {
-            row.offsets(&mut total);
-        }
+        occupied.visit(|slot| {
+            self.cursors[slot].offsets(&mut total);
+        });
         // All retained slots are assigned below, including compact copies.
         out.resize(total as usize, InstanceRaw::zeroed());
         let mut opaque = true;
@@ -311,11 +375,11 @@ impl ViewLists {
         self.far.clear();
         self.near.clear();
         let mut start = 0;
-        for (slot, row) in self.cursors.iter().enumerate() {
+        occupied.visit(|slot| {
+            // Reset just the rows used this frame, ready for the next count.
+            let row = std::mem::take(&mut self.cursors[slot]);
             let [end, far_only, both, next] = row.ends;
-            if start == next {
-                continue;
-            }
+            debug_assert!(start < next);
             if start < end {
                 self.camera.push(Run {
                     slot,
@@ -351,7 +415,7 @@ impl ViewLists {
                 );
             }
             start = next;
-        }
+        });
         opaque
     }
 }

@@ -5,8 +5,13 @@
 import {writeDraw,writeLights,lightBytes} from './view.mjs'
 
 const pageBytes=2<<20,base=256*Math.ceil(lightBytes/256),tail=16384
+// Stable slot addresses can leave large holes when the visible set changes.
+// Track eight coarse regions, independent of draw order. A draw straddling
+// a boundary contributes its full span to the region where it starts.
+const regionShift=18,regions=pageBytes>>regionShift
 class Page{
- slots=new WeakMap();bundles=[];end=base;used=0;frame=-1;reset=false
+ slots=new WeakMap();bundles=[];end=base;frame=-1;reset=false;header=false
+ first=new Uint32Array(regions);last=new Uint32Array(regions)
  constructor(r){
   const data=new ArrayBuffer(pageBytes)
   this.floats=new Float32Array(data);this.ints=new Int32Array(data);this.uints=new Uint32Array(data)
@@ -18,14 +23,30 @@ class Page{
   if(this.frame===frame)return false
   if(this.reset){this.slots=new WeakMap();this.end=base;this.reset=false}
   this.bundles.length=0;this.frame=frame
+  this.first.fill(pageBytes);this.last.fill(0)
   const p=v.destination
   this.desc={colorFormats:p.formats,depthStencilFormat:p.depth?'depth32float':undefined,sampleCount:p.samples}
-  if(!v.depthOnly){
-   writeLights(this.floats,0,v.lights,v.eye,v.world,r.shadowMap.enabled,v)
-   // Direct draws may read the header even when no draw can be bundled.
-   this.used=base
-  }
+  // Direct draws may read the header even when no draw can be bundled.
+  this.header=!v.depthOnly
+  if(this.header)writeLights(this.floats,0,v.lights,v.eye,v.world,r.shadowMap.enabled,v)
   return true
+ }
+ touch(address,bytes){
+  const i=address>>regionShift
+  this.first[i]=Math.min(this.first[i],address)
+  this.last[i]=Math.max(this.last[i],address+bytes)
+ }
+ upload(queue){
+  let lo=this.header?0:pageBytes,hi=this.header?base:0
+  for(let i=0;i<regions;i++){
+   if(!this.last[i])continue
+   if(hi&&this.first[i]-hi>=65536){
+    queue.writeBuffer(this.buffer,lo,this.floats.buffer,lo,hi-lo)
+    lo=this.first[i]
+   }else lo=Math.min(lo,this.first[i])
+   hi=Math.max(hi,this.last[i])
+  }
+  if(hi)queue.writeBuffer(this.buffer,lo,this.floats.buffer,lo,hi-lo)
  }
  slot(node,record,size){
   let bank=this.slots.get(node)
@@ -44,7 +65,7 @@ class Page{
    bank.push(item);this.end+=bytes
   }
   item.frame=this.frame
-  this.used=Math.max(this.used,item.address+size)
+  this.touch(item.address,size)
   return item
  }
  send(v){
@@ -71,8 +92,8 @@ export class Replay{
  end(v){v.replay?.send(v);v.replay=null}
  flush(submit){
   for(const page of this.active){
-   if(submit&&page.used)this.r.device.queue.writeBuffer(page.buffer,0,page.floats.buffer,0,page.used)
-   page.used=0;page.bundles.length=0
+   if(submit)page.upload(this.r.device.queue)
+   page.bundles.length=0
   }
   this.active.length=0
  }
@@ -101,7 +122,7 @@ export class Replay{
   const word=item.address>>2
   o.modelViewMatrix.toArray(page.floats,word+slot.mv)
   v.eye.projectionMatrix.toArray(page.floats,word+slot.projection)
-  page.used=Math.max(page.used,item.address+slot.bytes)
+  page.touch(item.address,slot.bytes)
   page.bundles.push(item.bundle)
   this.hits++;this.depthHits++
   const stats=this.r.info.render

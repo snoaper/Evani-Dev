@@ -56,6 +56,15 @@ export async function checkMaps(device){
   const dst=new DataTexture(null,4,4),target=upload(dst)
   maps.copy(new DataTexture(new Uint8Array(16).fill(255),2,2),dst,{x:2,y:2})
   pixel('copy',target,255/4)
+  // First use a high layer, then a lower one, then revisit the cached layer.
+  const sparse=new DataArrayTexture(null,8,8,8),atlas=upload(sparse)
+  const tile=new DataTexture(new Uint8Array(64).fill(255),4,4)
+  maps.copy(tile,sparse,{z:7})
+  maps.copy(tile,sparse,{z:2})
+  maps.copy(tile,sparse,{x:4,y:4,z:7})
+  pixel('sparse layer reused',atlas,255/2,1,Uint8Array,3,[0,0,7])
+  pixel('sparse layer independent',atlas,255/4,1,Uint8Array,3,[0,0,2])
+  pixel('sparse layer untouched',atlas,0,0,Uint8Array,3,[0,0,3])
   for(const [format,type,C,channels,white,expected] of [
    [RGBAFormat,UnsignedByteType,Uint8Array,4,255,255/8],
    [RedFormat,UnsignedByteType,Uint8Array,1,255,255/8],

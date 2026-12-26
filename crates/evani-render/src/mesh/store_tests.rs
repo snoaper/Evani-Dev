@@ -63,8 +63,15 @@ impl Gpu {
                 let got = u32::from_le_bytes(self.ib[at..at + 4].try_into().unwrap());
                 assert_eq!(got, want, "slot {slot} index {k}");
                 let vat = (base as usize + got as usize) * VERTEX_BYTES as usize;
-                let v: Vec<f32> = self.vb[vat..vat + 24].chunks(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect();
-                assert_eq!(v, m.vertices[got as usize].to_vec(), "slot {slot} vertex of index {k}");
+                let words = std::array::from_fn(|w| {
+                    let at = vat + w * 4;
+                    u32::from_le_bytes(self.vb[at..at + 4].try_into().unwrap())
+                });
+                assert_eq!(
+                    words,
+                    m.vertices[got as usize].map(f32::to_bits),
+                    "slot {slot} vertex of index {k}"
+                );
             }
             spans.push((true, base as u32, m.vertices.len() as u32));
             spans.push((false, first, count));
@@ -237,6 +244,143 @@ fn a_replace_that_is_not_bigger_writes_in_place() {
 }
 
 #[test]
+fn a_fixed_grid_replacement_uploads_only_vertex_words() {
+    let mut grid = Mesh {
+        vertices: vec![[0.0; 6]; 65 * 65],
+        indices: Vec::new(),
+    };
+    for row in 0..64 {
+        for col in 0..64 {
+            let a = row * 65 + col;
+            grid.indices.extend([a, a + 65, a + 66, a, a + 66, a + 1]);
+        }
+    }
+    let mut lib = MeshLibrary::default();
+    let id = lib.add(grid.clone()).unwrap();
+    let (mut store, mut gpu) = (MeshStore::new(), Gpu::default());
+    gpu.sync(&mut store, &lib);
+    let range = store.ranges()[usize::from(id.0)];
+    let before = mesh_bytes(&grid);
+    grid.vertices[0][1] = -0.0;
+    grid.vertices[1][1] = f32::from_bits(0x7fc00201);
+    grid.vertices.last_mut().unwrap()[1] = 18.0;
+    let rev = lib.revision();
+    assert!(lib.replace(id, grid));
+    assert_eq!((lib.revision(), lib.slot_revision(0)), (rev + 1, rev + 1));
+    let s = gpu.sync(&mut store, &lib);
+    assert_eq!((s.vb_copy, s.ib_copy), (0, 0));
+    assert_eq!(store.ranges()[usize::from(id.0)], range);
+    assert_eq!(s.writes.len(), 1);
+    assert_eq!(s.writes[0].buf, MeshBuf::Vertex);
+    assert_eq!((before, s.bytes_uploaded()), (199_704, 101_400));
+    eprintln!(
+        "fixed grid: {before} B in two writes before, {} B in one write after",
+        s.bytes_uploaded()
+    );
+    gpu.check(&store, &lib);
+    assert!(gpu.sync(&mut store, &lib).is_empty());
+}
+
+#[test]
+fn stores_that_skip_replacements_reuse_only_their_own_validated_indices() {
+    let mut lib = MeshLibrary::default();
+    let id = lib.add(cube()).unwrap();
+    let (mut fast, mut slow) = (MeshStore::new(), MeshStore::new());
+    let (mut a, mut b) = (Gpu::default(), Gpu::default());
+    a.sync(&mut fast, &lib);
+    b.sync(&mut slow, &lib);
+    let mut m = cube();
+    m.indices.swap(34, 35);
+    assert!(lib.replace(id, m.clone()));
+    assert_eq!(a.sync(&mut fast, &lib).bytes_uploaded(), mesh_bytes(&m));
+    for y in [2.0, 3.0] {
+        m.vertices[0][1] = y;
+        assert!(lib.replace(id, m.clone()));
+    }
+    assert_eq!(a.sync(&mut fast, &lib).writes.len(), 1);
+    assert_eq!(b.sync(&mut slow, &lib).bytes_uploaded(), mesh_bytes(&m));
+    a.check(&fast, &lib);
+    b.check(&slow, &lib);
+
+    // The same index words are invalid with fewer vertices.
+    let mut bad = m.clone();
+    bad.vertices.truncate(1);
+    assert!(lib.replace(id, bad));
+    assert_eq!(a.sync(&mut fast, &lib).bytes_uploaded(), 0);
+    a.check(&fast, &lib);
+    assert!(lib.replace(id, m.clone()));
+    assert_eq!(a.sync(&mut fast, &lib).bytes_uploaded(), mesh_bytes(&m));
+    a.check(&fast, &lib);
+
+    // Removal and reuse can happen between two renders.
+    assert!(lib.remove(id));
+    assert_eq!(lib.add(cube()), Some(id));
+    assert!(lib.replace(id, cube()));
+    assert_eq!(
+        b.sync(&mut slow, &lib).bytes_uploaded(),
+        mesh_bytes(&cube())
+    );
+    b.check(&slow, &lib);
+}
+
+#[test]
+fn mirrored_draw_tables_update_only_changed_slots_and_clear_on_library_swaps() {
+    let mut store = MeshStore::new();
+    let mut lib = MeshLibrary::default();
+    let mut ranges = vec![(0, 0, 0); MAX_MESHES];
+    let mut tris = vec![0; MAX_MESHES];
+    let mut update = |lib: Option<&MeshLibrary>| {
+        let (_, changed) = store.sync_tables(lib);
+        ranges[changed.clone()].copy_from_slice(&store.ranges()[changed.clone()]);
+        tris[changed.clone()].copy_from_slice(&store.tris()[changed.clone()]);
+        assert_eq!(ranges, store.ranges());
+        assert_eq!(tris, store.tris());
+        changed
+    };
+    let id = lib.add(cube()).unwrap();
+    lib.add(cube()).unwrap();
+    let slot = usize::from(id.0);
+    assert_eq!(update(Some(&lib)), 0..MAX_MESHES);
+    assert!(update(Some(&lib)).is_empty());
+    let mut other = lib.clone();
+    assert!(lib.remove(id));
+    assert_eq!(update(Some(&lib)), slot..slot + 1);
+    assert!(other.replace(id, cube()));
+    assert_eq!(other.revision(), lib.revision());
+    assert_eq!(update(Some(&other)), 0..MAX_MESHES);
+    assert_eq!(update(None), 0..MAX_MESHES);
+    assert!(update(None).is_empty());
+}
+
+#[test]
+fn a_divergent_library_with_matching_revisions_cannot_inherit_gpu_indices() {
+    let mut lib = MeshLibrary::default();
+    let id = lib.add(cube()).unwrap();
+    let mut other = lib.clone();
+    assert_eq!(lib, other);
+    let mut different = cube();
+    different.indices.swap(0, 1);
+    assert!(lib.replace(id, different));
+    assert!(other.replace(id, cube()));
+    assert_eq!(lib.revision(), other.revision());
+    let (mut store, mut gpu) = (MeshStore::new(), Gpu::default());
+    gpu.sync(&mut store, &lib);
+    assert_eq!(
+        gpu.sync(&mut store, &other).bytes_uploaded(),
+        mesh_bytes(&cube())
+    );
+    gpu.check(&store, &other);
+    assert!(store.sync(None).is_empty());
+    gpu.check(&store, &MeshLibrary::default());
+    assert!(lib.replace(id, cube()));
+    assert!(other.replace(id, cube()));
+    assert_eq!(
+        lib, other,
+        "private upload history does not affect public equality"
+    );
+}
+
+#[test]
 fn a_bigger_replace_moves_and_frees_the_old_range() {
     let mut rng = Rng(4);
     let mut lib = MeshLibrary::default();
@@ -358,11 +502,25 @@ fn the_full_library_errors_then_recovers_after_a_remove() {
     let (mut store, mut gpu) = (MeshStore::new(), Gpu::default());
     gpu.sync(&mut store, &lib);
     gpu.check(&store, &lib);
+    // At full capacity, a single replacement only visits the final slot.
+    let last = MAX_CUSTOM_MESHES - 1;
+    assert!(lib.replace(ids[last], blob(5000, 8, 4, &mut rng)));
+    assert_eq!(lib.try_add(cube()), Err(MeshLimitError));
+    assert_eq!(lib.candidates_since(store.seen), last..MAX_CUSTOM_MESHES);
+    eprintln!(
+        "single replacement: {} slots checked before, 1 after",
+        lib.meshes().len()
+    );
+    gpu.sync(&mut store, &lib);
+    assert!(lib.candidates_since(store.seen).is_empty());
+    gpu.check(&store, &lib);
     // Removing one makes room for exactly one.
     assert!(lib.remove(ids[100]));
+    assert_eq!(lib.candidates_since(store.seen), 100..101);
     let again = lib.try_add(blob(999, 8, 4, &mut rng)).unwrap();
     assert_eq!(again, ids[100]);
     assert_eq!(lib.try_add(cube()), Err(MeshLimitError));
+    assert_eq!(lib.candidates_since(store.seen), 0..MAX_CUSTOM_MESHES);
     let s = gpu.sync(&mut store, &lib);
     assert_eq!(s.bytes_uploaded(), 8 * 24 + 12 * 4);
     gpu.check(&store, &lib);
@@ -536,7 +694,7 @@ fn the_table_cost_of_a_full_library_is_small() {
     for t in 0..MAX_CUSTOM_MESHES as u32 {
         lib.try_add(blob(t, 1, 1, &mut rng)).unwrap();
     }
-    let library = lib.meshes().len() * (size_of::<Mesh>() + size_of::<bool>() + size_of::<u64>());
+    let library = lib.meshes().len() * (size_of::<Mesh>() + size_of::<bool>() + 2 * size_of::<u64>());
     eprintln!("full library: {slots} slots, renderer tables {renderer} B, store tables {store} B, library slot records {library} B");
     assert!(renderer + store + library < 256 * MAX_CUSTOM_MESHES, "less than 256 bytes per custom mesh including built-ins");
 }

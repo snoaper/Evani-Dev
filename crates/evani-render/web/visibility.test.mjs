@@ -144,6 +144,63 @@ test('small and empty draws dispatch nothing and correctly reset after compactio
     assert.equal(new Uint32Array(empty.args.raw)[1],0)
 })
 
+test('direct-only views omit compute resources and upload new IDs once per view',async t=>{
+    const {engine,encoder,buffers,writes,calls}=await setup(t)
+    const batch=engine.batch({capacity:513,threshold:513,indexCount:36})
+    const main=batch.view(),mirror=batch.view()
+    assert.equal(buffers.length,5) // shared spheres and two pairs of IDs and args
+    writes.length=0
+    main.encode(encoder,planes,0)
+    assert.equal(writes.length,0)
+    for (let i=1;i<=513;i++) main.encode(encoder,planes,i)
+    main.encode(encoder,null,0)
+    main.encode(encoder,null,513)
+    mirror.encode(encoder,null,129)
+    const ids=writes.filter(([label])=>label===main.ids.label)
+    assert.equal(ids.length,514)
+    for(let i=0;i<513;i++) assert.deepEqual(ids[i],[main.ids.label,4*i,4])
+    assert.deepEqual(ids[513],[mirror.ids.label,0,129*4])
+    assert.equal(calls.length,0)
+    for(const [view,n] of [[main,513],[mirror,129]]) {
+        assert.equal(new Uint32Array(view.args.raw)[1],n)
+        const values=new Uint32Array(view.ids.raw)
+        for(let i=0;i<n;i++) assert.equal(values[i],i)
+    }
+    batch.dispose()
+    assert.ok(buffers.every(b=>b.released===1))
+})
+
+test('stationary cameras reuse uniforms but still cull changing GPU bounds',async t=>{
+    const {engine,encoder,buffers,writes,calls}=await setup(t)
+    const view=engine.batch({capacity:1024,indexCount:12}).view()
+    const camera=buffers.find(b=>b.label==='Evani visibility camera')
+    const p=Array.from(planes)
+    writes.length=0
+    view.encode(encoder,p,512)
+    view.encode(encoder,planes,512)
+    view.encode(encoder,p,513)
+    assert.deepEqual(writes,[[camera.label,0,112],[camera.label,96,8]])
+    assert.deepEqual(calls,[['classify',1],['classify',1],['classify',2],['pageOffsets',1],['scatter',2]])
+    assert.deepEqual([...new Uint32Array(camera.raw,96,2)],[513,2])
+    p[3]=3
+    view.encode(encoder,p,513)
+    assert.equal(new Float32Array(camera.raw)[3],3)
+    assert.equal(writes.length,3)
+    const invalid=p.slice()
+    invalid[3]=12
+    invalid[20]=NaN
+    assert.throws(()=>view.encode(encoder,invalid,513))
+    view.encode(encoder,p,512)
+    assert.equal(new Float32Array(camera.raw)[3],3)
+    assert.deepEqual(writes.slice(2),[[camera.label,0,112],[camera.label,0,112]])
+    view.encode(encoder,null,300)
+    view.encode(encoder,p,512)
+    new Uint32Array(view.ids.raw).fill(995)
+    view.encode(encoder,null,200)
+    assert.deepEqual(writes.at(-2),[view.ids.label,0,800])
+    assert.equal(new Uint32Array(view.ids.raw)[199],199)
+})
+
 test('one dispatch and one counter clear for unordered compaction',async t=>{
     const {engine,encoder,clears,calls}=await setup(t)
     const view=engine.batch({bounds:input(4352),indexCount:12,threshold:0,order:'unordered'}).view()

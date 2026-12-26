@@ -526,7 +526,8 @@ pub struct AqController {
     fast_under_ms: f32,
     /// Steps a fast recovery still has to undo, one per frame.
     fast_left: u32,
-    /// When the last fast recovery finished (for its flap check).
+    /// Time of the last applied fast step, even if a readback gap cancels
+    /// the remaining steps before the next frame.
     fast_at_ms: Option<f64>,
     fast_backoff: u32,
     /// When the last step back up (any path) was taken.
@@ -610,18 +611,18 @@ impl AqController {
     /// Filling gaps with zero GPU cost would dilute a sparse, busy GPU.
     fn push(&mut self, p: &AqPolicy, dt: f32, cpu: f32, work: Option<f32>) -> Option<(f32, Option<f32>)> {
         let span = p.window_ms.max(1.0);
-        self.window.push_back((dt, cpu, work));
+        // Include this frame in the elapsed time, then evict before pushing.
+        // A full ring need not grow just to discard its oldest sample.
         self.window_ms += dt;
         while let Some(&(front, ..)) = self.window.front() {
-            if self.window.len() > MAX_WINDOW_FRAMES
-                || (self.window.len() > 1 && self.window_ms - front >= span)
-            {
+            if self.window.len() >= MAX_WINDOW_FRAMES || self.window_ms - front >= span {
                 self.window.pop_front();
                 self.window_ms -= front;
             } else {
                 break;
             }
         }
+        self.window.push_back((dt, cpu, work));
         if self.window_ms < span && self.window.len() < MAX_WINDOW_FRAMES {
             return None;
         }
@@ -665,13 +666,10 @@ impl AqController {
                 self.steps.pop();
                 self.after_action(s.now_ms);
                 self.restored_at_ms = Some(s.now_ms);
-                if self.fast_left == 0 {
-                    self.fast_at_ms = Some(s.now_ms);
-                }
+                self.fast_at_ms = Some(s.now_ms);
                 return Some(a);
             }
             self.fast_left = 0;
-            self.fast_at_ms = Some(s.now_ms);
         }
         if s.now_ms < self.ignore_until_ms {
             return None;
@@ -726,7 +724,8 @@ impl AqController {
             self.fast_at_ms = None;
             self.fast_backoff = 0;
         }
-        if judged < p.fast_line() {
+        let ample = p.fast_pct > 0.0 && judged < p.fast_line();
+        if ample {
             self.fast_under_ms += dt;
         } else {
             self.fast_under_ms = 0.0;
@@ -807,7 +806,7 @@ impl AqController {
                 });
             }
             a
-        } else if let Some(fit) = (!missing && state.is_degraded() && p.fast_pct > 0.0 && self.fast_under_ms >= fast_wait)
+        } else if let Some(fit) = (!missing && state.is_degraded() && ample && self.fast_under_ms >= fast_wait)
             .then(|| self.fast_fit(p, judged))
             .filter(|&n| n > 0)
         {
@@ -822,9 +821,7 @@ impl AqController {
                 self.probing = false;
                 self.restored_at_ms = Some(s.now_ms);
                 self.fast_left = fit - 1;
-                if self.fast_left == 0 {
-                    self.fast_at_ms = Some(s.now_ms);
-                }
+                self.fast_at_ms = Some(s.now_ms);
             }
             a
         } else if self.under >= p.upgrade_frames {
@@ -869,9 +866,6 @@ impl AqController {
             scale = next;
             self.steps.pop();
             self.fast_left -= 1;
-            if self.fast_left == 0 {
-                self.fast_at_ms = Some(s.now_ms);
-            }
         }
         Some(AqAction::Scale(scale))
     }
@@ -1119,6 +1113,33 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_full_judging_window_rolls_without_growing_its_ring() {
+        // The default span at 32 Hz, then the frame cap before a 5 s span.
+        for (span, dt, n) in [(500.0, 31.25, 16), (5000.0, 4.0, MAX_WINDOW_FRAMES)] {
+            let p = AqPolicy {
+                window_ms: span,
+                ..AqPolicy::default()
+            };
+            let mut c = AqController::default();
+            for i in 1..n {
+                assert_eq!(c.push(&p, dt, i as f32, None), None);
+            }
+            let rank = (p.percentile / 100.0 * n as f32).ceil();
+            assert_eq!(c.push(&p, dt, n as f32, None), Some((rank, None)));
+            let capacity = c.window.capacity();
+            assert_eq!(
+                c.push(&p, dt, (n + 1) as f32, None),
+                Some((rank + 1.0, None))
+            );
+            assert_eq!(c.window.len(), n);
+            assert_eq!(c.window.capacity(), capacity);
+            // A single frame can replace the whole window, including at the cap.
+            assert_eq!(c.push(&p, span, 3.0, None), Some((3.0, None)));
+            assert_eq!(c.window.len(), 1);
+        }
+    }
+
     /// Run frames of `frame_ms` interval and `work` ms work until an action
     /// or `max` frames.
     #[allow(clippy::too_many_arguments)]
@@ -1344,6 +1365,74 @@ mod tests {
         assert_eq!(c.update_for_render(&p, &busy, &st, &[]), None);
         let ready = AqSample { now_ms: 5116.7, ..fresh };
         assert_eq!(c.update_for_render(&p, &ready, &st, &[]), Some(AqAction::RestoreEffect("bloom")));
+    }
+
+    #[test]
+    fn a_readback_gap_preserves_backoff_for_an_applied_fast_restore() {
+        let p = AqPolicy {
+            target_ms: 20.0,
+            window_ms: 50.0,
+            fast_ms: 100.0,
+            degrade_frames: 1,
+            cooldown_ms: 0.0,
+            ..AqPolicy::default()
+        };
+        // A cut just inside the hold doubles the next wait to four frames.
+        // Exactly 10 s after the applied step the usual two frames suffice.
+        for (gaps, wait) in [(198, 4), (199, 2)] {
+            let mut c = AqController::default();
+            let mut st = QualityState::default();
+            st.apply(AqAction::Scale(0.8));
+            let mut now = 0.0;
+            let mut frame = |gpu_ms| {
+                now += 50.0;
+                let s = AqSample {
+                    gpu_ms,
+                    ..sample(50.0, 1.0, now)
+                };
+                let action = c.update_for_render(&p, &s, &st, &[]);
+                if let Some(a) = action {
+                    st.apply(a);
+                }
+                action
+            };
+            assert_eq!(frame(Some(1.0)), None);
+            assert_eq!(frame(Some(1.0)), Some(AqAction::Scale(1.0)));
+            for _ in 0..gaps {
+                assert_eq!(frame(None), None);
+            }
+            assert_eq!(frame(Some(20.0)), Some(AqAction::Scale(0.95)));
+            assert_eq!(frame(Some(14.0)), None); // Measure the cost of the cut.
+            for _ in 1..wait {
+                assert_eq!(frame(Some(1.0)), None);
+            }
+            assert_eq!(frame(Some(1.0)), Some(AqAction::Scale(1.0)));
+        }
+    }
+
+    #[test]
+    fn zero_fast_wait_still_requires_work_below_the_fast_line() {
+        let p = AqPolicy {
+            target_ms: 20.0,
+            window_ms: 50.0,
+            fast_ms: 0.0,
+            ..AqPolicy::default()
+        };
+        let mut st = QualityState::default();
+        st.apply(AqAction::Scale(0.8));
+        let mut c = AqController::default();
+        assert_eq!(
+            c.update_for_render(&p, &sample(50.0, 15.0, 50.0), &st, &[]),
+            None
+        );
+        assert_eq!(
+            c.update_for_render(&p, &sample(50.0, 10.0, 100.0), &st, &[]),
+            None
+        );
+        assert_eq!(
+            c.update_for_render(&p, &sample(50.0, 9.9, 150.0), &st, &[]),
+            Some(AqAction::Scale(1.0))
+        );
     }
 
     #[test]

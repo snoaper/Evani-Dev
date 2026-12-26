@@ -7,16 +7,77 @@ const front=(a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||
   a.material.id-b.material.id||a.materialVariant-b.materialVariant||a.z-b.z||a.id-b.id
 const back=(a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||b.z-a.z||a.id-b.id
 
+// When objects enter or leave a camera, later pool slots shift. Recover
+// the previous order by ID, using only live rows from this view. A hash
+// collision or a duplicate ID leaves the unmatched draw in the new tail.
+function align(rows,prior,queue){
+  const n=rows.length,capacity=2**Math.ceil(Math.log2(n*2)),mask=capacity-1
+  let slots=queue.idSlots
+  if(!slots||slots.length<capacity)queue.idSlots=slots=new Int32Array(capacity)
+  else slots.fill(0,0,capacity)
+  for(let i=0;i<n;i++){
+    const row=rows[i]
+    if(row.slot!==i||typeof row.id!=='number')return 0
+    slots[row.id&mask]=i+1
+  }
+  let count=0
+  for(let i=0;i<prior.length;i++){
+    const id=prior[i].orderId
+    if(typeof id!=='number')continue
+    const key=id&mask,slot=slots[key]
+    if(slot>0&&rows[slot-1].id===id){
+      prior[count++]=rows[slot-1]
+      slots[key]=-slot
+    }
+  }
+  // Keep the permutation valid if a material getter throws while sorting.
+  // Only refresh the saved IDs after reading the entire previous order.
+  let end=count
+  for(let i=0;i<n;i++){
+    const row=rows[i]
+    row.orderId=row.id
+    if(slots[row.id&mask]!==-i-1)prior[end++]=row
+  }
+  prior.length=n
+  return count
+}
+
+// The tail is in traversal order. Stable sort it independently and
+// merge using this frame's slots even when two draw keys are identical.
+function mergeAdded(rows,prior,keep,compare){
+  const added=prior.slice(keep).sort(compare)
+  let a=0,b=0,i=0
+  try{
+    while(a<keep&&b<added.length){
+      const x=prior[a],y=added[b]
+      rows[i++]=(compare(x,y)||x.slot-y.slot)<0?prior[a++]:added[b++]
+    }
+  }catch(error){
+    // A material getter can throw after we have written part of the list.
+    for(const row of prior)rows[row.slot]=row
+    throw error
+  }
+  while(a<keep)rows[i++]=prior[a++]
+  while(b<added.length)rows[i++]=added[b++]
+  for(i=0;i<rows.length;i++)prior[i]=rows[i]
+}
+
 // As the camera moves, a few neighbours can swap depth. Repair the last
 // order with a bounded insertion sort, using this frame's slots to break
-// ties. A cut, a new draw or a custom comparator uses the original list.
-function sortRows(rows,compare,prior){
+// ties. A cut or a custom comparator uses the original list.
+function sortRows(rows,compare,prior,queue){
   const n=rows.length
   if(n<2)return
   if(n<64||!prior){rows.sort(compare);return}
-  repair: if(prior.length===n&&rows[prior[0].slot]===prior[0]){
+  repair: if(prior.length){
+    let keep=n
+    if(prior.length!==n||rows[prior[0].slot]!==prior[0]||n>=256&&queue.shifted){
+      if(n<256||Math.abs(prior.length-n)>n/8)break repair
+      keep=align(rows,prior,queue)
+      if(keep<n-n/8)break repair
+    }
     let tail=prior[0],moved=0
-    for(let i=1;i<n;i++){
+    for(let i=1;i<keep;i++){
       const row=prior[i]
       if(rows[row.slot]!==row)break repair
       if((compare(tail,row)||tail.slot-row.slot)<0){tail=row;continue}
@@ -33,12 +94,13 @@ function sortRows(rows,compare,prior){
       for(let k=i;k>j;k--)prior[k]=prior[k-1]
       prior[j]=row
     }
-    for(let i=0;i<n;i++)rows[i]=prior[i]
+    if(keep<n)mergeAdded(rows,prior,keep,compare)
+    else for(let i=0;i<n;i++)rows[i]=prior[i]
     return
   }
   rows.sort(compare)
   prior.length=n
-  for(let i=0;i<n;i++)prior[i]=rows[i]
+  for(let i=0;i<n;i++){prior[i]=rows[i];rows[i].orderId=rows[i].id}
 }
 
 export class ViewQueue {
@@ -49,16 +111,22 @@ export class ViewQueue {
   pool=[]
   opaqueOrder=[]
   blendOrder=[]
+  shifted=false
+  idSlots=null
   used=0
   begin(){
     this.used=0
+    this.shifted=false
     this.opaque.length=this.transparent.length=this.transmissive.length=this.casters.length=0
   }
   add(object,geometry,material,groupOrder,z,group){
-    const row=this.pool[this.used]??=( {id:0,slot:-1,object:null,geometry:null,material:null,
+    const row=this.pool[this.used]??=( {id:0,orderId:0,slot:-1,object:null,geometry:null,material:null,
       groupOrder:0,renderOrder:0,materialVariant:0,z:0,group:null} )
     this.used++
-    row.object=object;row.id=object.id;row.geometry=geometry;row.material=material
+    row.object=object
+    const id=object.id
+    if(row.id!==id)this.shifted=true
+    row.id=id;row.geometry=geometry;row.material=material
     row.renderOrder=object.renderOrder;row.groupOrder=groupOrder;row.group=group
     row.materialVariant=(object.isInstancedMesh?2:0)+(object.isSkinnedMesh?1:0)
     row.z=z
@@ -77,8 +145,8 @@ export class ViewQueue {
     lane.unshift(row)
   }
   sort(solid=front,blend=back){
-    sortRows(this.opaque,solid||front,!solid||solid===front?this.opaqueOrder:null)
-    sortRows(this.transparent,blend||back,!blend||blend===back?this.blendOrder:null)
+    sortRows(this.opaque,solid||front,!solid||solid===front?this.opaqueOrder:null,this)
+    sortRows(this.transparent,blend||back,!blend||blend===back?this.blendOrder:null,this)
     if(this.transmissive.length>1)this.transmissive.sort(blend||back)
   }
   end(){

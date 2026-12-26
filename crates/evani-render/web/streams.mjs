@@ -12,14 +12,15 @@ function resolve(a,o,g){
 function describe(attribute,a,points){
  const data=attribute.data??attribute
  const n=attribute.itemSize,bytes=data.array.BYTES_PER_ELEMENT
+ const step=attribute.stride??data.stride??n
  const slots=n===16?4:1
  let base='',expanded=!!points&&n===16
  if(data.array instanceof Float32Array)base='float32'
- else if(attribute.normalized&&[1,2].includes(bytes)&&[2,4].includes(n)&&attribute.stride*bytes%4===0){
+ else if(attribute.normalized&&[1,2].includes(bytes)&&[2,4].includes(n)&&step*bytes%4===0){
   base=(data.array instanceof Int16Array||data.array instanceof Int8Array?'snorm':'unorm')+String(bytes*8)
  }else if(!attribute.normalized&&a.type.startsWith('u')&&data.array instanceof Uint32Array)base='uint32'
  else {base='float32';expanded=true}
- const stride=expanded?n*4:attribute.stride*bytes,offset=expanded?0:attribute.offset*bytes
+ const stride=expanded?n*4:step*bytes,offset=expanded?0:(attribute.offset??0)*bytes
  const stepMode=points||data.isInstancedInterleavedBuffer||data.isInstancedBufferAttribute?'instance':'vertex'
  const format=base+(slots>1?'x4':n>1?'x'+n:'')
  const attrs=[]
@@ -37,11 +38,25 @@ function uploadBytes(q,buffer,data,offset=0,length=data.byteLength-offset){
   q.writeBuffer(buffer,lo,packed)
  }
 }
-function expand(attr){
- const n=attr.itemSize
- let array=new Float32Array(attr.count*n)
- for(let i=0;i<attr.count;i++)for(let j=0;j<n;j++)array[i*n+j]=attr.getComponent(i,j)
- return array
+// Keep nearby edits in one queue call. For a few disjoint updates avoid
+// copying large untouched gaps. Bound both sorting work and queue traffic.
+function uploadRanges(q,buffer,array,ranges){
+ const bytes=array.BYTES_PER_ELEMENT
+ let splits=ranges.length<=64&&array.byteLength>16384?7:0
+ if(splits)for(let i=1;i<ranges.length;i++)if(ranges[i].start<ranges[i-1].start){
+  ranges=ranges.slice().sort((a,b)=>a.start-b.start);break
+ }
+ let start=Infinity,end=0
+ for(const r of ranges){
+  const lo=Math.max(0,r.start),hi=Math.min(array.length,r.start+r.count)
+  if(!(hi>lo))continue
+  if(splits&&end&&(lo-end)*bytes>=16384){
+   uploadBytes(q,buffer,array,start*bytes,(end-start)*bytes)
+   splits--;start=lo
+  }
+  start=Math.min(start,lo);end=Math.max(end,hi)
+ }
+ if(end>start)uploadBytes(q,buffer,array,start*bytes,(end-start)*bytes)
 }
 
 export function drawRange(g,node,group){
@@ -149,41 +164,55 @@ export class Streams{
   if(!source)return
   const r=this.buffers.get(source)
   if(!r)return
-  r.retired=true
+  r.retired=true;r.scratch=null
   for(const b of r.buffers)this.retire(b)
   this.buffers.delete(source)
  }
  get(source,usage,expanded=false){
   const attr=source,data=source.data??source,version=data.version
   let rec=this.buffers.get(source)
-  if(rec?.version===version&&rec.src===data.array)return rec.buffer
-  let array=expanded?expand(attr):data.array
-  if(usage===index&&array instanceof Uint8Array)array=new Uint16Array(array)
-  const size=Math.max(4,round(array.byteLength))
+  const src=data.array
+  if(rec&&rec.version===version&&rec.src===src){rec.seen=this.sequence;return rec.buffer}
+  const widen=!expanded&&usage===index&&src instanceof Uint8Array
+  const size=Math.max(4,round(expanded?attr.count*attr.itemSize*4:widen?src.length*2:src.byteLength))
   if(!rec||rec.size!==size){
    if(rec)this.release(source)
-   rec={size,buffers:[],frame:-1,version:-1,slot:0}
+   rec={size,buffers:[],frame:-1,seen:-1,version:-1,slot:-1}
    this.buffers.set(source,rec)
   }
-  // Another view of the same frame can overwrite a dynamic stream. Give
-  // each such snapshot its own allocation until submission has completed.
-  const slot=rec.frame===this.sequence?rec.slot+1:0
+  // writeBuffer snapshots its input synchronously. Reuse CPU conversion
+  // storage on repeated updates, without retaining a copy of static data.
+  let array=src
+  if(expanded||widen){
+   const Type=expanded?Float32Array:Uint16Array
+   array=rec.scratch instanceof Type?rec.scratch:new Type(size/Type.BYTES_PER_ELEMENT)
+   if(rec.buffer)rec.scratch=array
+   if(expanded){
+    const n=attr.itemSize
+    for(let i=0;i<attr.count;i++)for(let j=0;j<n;j++)array[i*n+j]=attr.getComponent(i,j)
+   }else{
+    array.set(src)
+    if(src.length<array.length)array[src.length]=0
+   }
+  }
+  // The first view may have read last frame's buffer without an upload.
+  // Reserve that slot and give each later edit a distinct snapshot until submit.
+  if(rec.frame!==this.sequence){
+   rec.frame=this.sequence;rec.next=0
+   rec.pinned=rec.seen===this.sequence?rec.slot:-1
+  }
+  const slot=rec.next===rec.pinned?rec.next+1:rec.next
   let buf=rec.buffers[slot]
-  const partial=buf&&slot===0&&rec.slot===0&&!expanded&&data.updateRanges?.length&&array===data.array
+  // Widening preserves element indices, unlike repacking an interleaved attribute.
+  const partial=buf&&slot===rec.slot&&rec.src===src&&!expanded&&data.updateRanges?.length
   if(!buf){
    buf=this.device.createBuffer({size,usage:usage|upload|(usage===index||source.isInstancedBufferAttribute||source.isInstancedInterleavedBuffer?storage:0)})
    rec.buffers[slot]=buf
   }
-  if(partial){
-   const ranges=data.updateRanges
-   let start=Infinity,end=0
-   for(const r of ranges){start=Math.min(start,r.start);end=Math.max(end,r.start+r.count)}
-   const bytes=array.BYTES_PER_ELEMENT
-   end=Math.min(end,array.length)
-   if(end>start)uploadBytes(this.device.queue,buf,array,bytes*start,bytes*(end-start))
-  }else uploadBytes(this.device.queue,buf,array)
+  if(partial)uploadRanges(this.device.queue,buf,array,data.updateRanges)
+  else uploadBytes(this.device.queue,buf,array)
+  rec.slot=slot;rec.next=slot+1;rec.buffer=buf;rec.version=version;rec.src=src
   data.clearUpdateRanges?.();data.onUploadCallback?.()
-  rec.slot=slot;rec.frame=this.sequence;rec.buffer=buf;rec.version=version;rec.src=data.array
   return buf
  }
  // Layout slots already own their attribute identity. Remember the live
@@ -192,7 +221,9 @@ export class Streams{
  resolve(slot,source,usage,expanded=false){
   const rec=slot.stream
   const data=source.data??source
-  if(rec&&!rec.retired&&slot.owner===source&&rec.version===data.version&&rec.src===data.array)return rec.buffer
+  if(rec&&!rec.retired&&slot.owner===source&&rec.version===data.version&&rec.src===data.array){
+   rec.seen=this.sequence;return rec.buffer
+  }
   const buffer=this.get(source,usage,expanded)
   slot.owner=source;slot.stream=this.buffers.get(source)
   return buffer

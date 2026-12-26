@@ -210,9 +210,6 @@ pub struct Gpu {
     mesh_ranges: [(u32, u32, i32); MESH_SLOTS],
     #[cfg(feature = "forward")]
     mesh_tris: [u32; MESH_SLOTS],
-    /// `MeshLibrary` revision the mesh buffers were built from.
-    #[cfg(feature = "meshes")]
-    mesh_rev: u64,
     /// Where every mesh lives in `mesh_vb` / `mesh_ib`.
     #[cfg(feature = "meshes")]
     mesh_store: mesh::MeshStore,
@@ -470,7 +467,7 @@ impl Gpu {
         // With `meshes` the layout lives in a `MeshStore` that later changes
         // update range by range; without it the buffers never change.
         #[cfg(feature = "meshes")]
-        let (mesh_store, mesh_vb, mesh_ib, mesh_ranges, mesh_tris, mesh_rev) = {
+        let (mesh_store, mesh_vb, mesh_ib, mesh_ranges, mesh_tris) = {
             let lib = world.try_res::<mesh::MeshLibrary>();
             let mut store = mesh::MeshStore::new();
             let sync = store.sync(lib.as_deref());
@@ -478,7 +475,7 @@ impl Gpu {
             let ib = mesh_gpu_buffer(&device, "evani.meshes.ib", sync.ib_size, wgpu::BufferUsages::INDEX);
             write_mesh_ranges(&queue, &vb, &ib, &sync);
             let (ranges, tris) = mesh_tables(&store);
-            (store, vb, ib, ranges, tris, lib.map_or(0, |l| l.revision()))
+            (store, vb, ib, ranges, tris)
         };
         #[cfg(all(feature = "forward", not(feature = "meshes")))]
         let (mesh_vb, mesh_ib, mesh_ranges, mesh_tris) = {
@@ -545,8 +542,6 @@ impl Gpu {
             mesh_ranges,
             #[cfg(feature = "forward")]
             mesh_tris,
-            #[cfg(feature = "meshes")]
-            mesh_rev,
             #[cfg(feature = "meshes")]
             mesh_store,
             nearest,
@@ -1533,14 +1528,11 @@ impl Gpu {
     /// chunks pays each chunk's own bytes). No work when nothing changed.
     #[cfg(feature = "meshes")]
     fn sync_meshes(&mut self, world: &World) {
-        let Some(lib) = world.try_res::<mesh::MeshLibrary>() else {
-            return;
-        };
-        if lib.revision() == self.mesh_rev {
+        let lib = world.try_res::<mesh::MeshLibrary>();
+        let (sync, changed) = self.mesh_store.sync_tables(lib.as_deref());
+        if changed.is_empty() {
             return;
         }
-        let sync = self.mesh_store.sync(Some(&lib));
-        self.mesh_rev = lib.revision();
         // A buffer that grew: a bigger one, the old contents copied across on
         // the GPU, submitted before any write so a write into a moved mesh's
         // range lands after the copy.
@@ -1563,7 +1555,9 @@ impl Gpu {
             self.queue.submit([enc.finish()]);
         }
         write_mesh_ranges(&self.queue, &self.mesh_vb, &self.mesh_ib, &sync);
-        (self.mesh_ranges, self.mesh_tris) = mesh_tables(&self.mesh_store);
+        self.mesh_ranges[changed.clone()]
+            .copy_from_slice(&self.mesh_store.ranges()[changed.clone()]);
+        self.mesh_tris[changed.clone()].copy_from_slice(&self.mesh_store.tris()[changed]);
     }
 }
 

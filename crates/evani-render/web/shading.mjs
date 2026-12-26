@@ -153,6 +153,21 @@ layout(set=0,binding=1,std140) uniform Lighting{
 export const lightBlock=lightingFields+'};\n'
 const projectionBlock=lightingFields+' mat4 evReplayProjection;\n};\n'
 export const tilesBlock=`layout(set=0,binding=2,std430) readonly buffer TileIndex { uvec2 evMask[]; };`
+// Both stock paths visit points before spots. Outside a finite radius the
+// smooth cutoff is zero, so skip falloff and shading even without tile masks.
+const shadeLamp=`   LocalLight evLamp=evReadLamp(evID);
+   vec3 evDelta=evLamp.position-geometryPosition;
+   if(evLamp.distance>0.&&dot(evDelta,evDelta)>=evLamp.distance*evLamp.distance)continue;
+   if(evID>=evPointCount)getSpotLightInfo(evLamp,geometryPosition,directLight);
+   else getPointLightInfo(evLamp,geometryPosition,directLight);
+   if(directLight.visible)RE_Direct(directLight,normal,evEye,material,reflectedLight);`
+const forwardLights=`
+ int evPointCount=int(evLightCounts.x);
+ int evLocalCount=evPointCount+int(evLightCounts.y);
+ for(int evID=0;evID<evLocalCount;evID++){
+${shadeLamp}
+ }
+`
 export const localTiles=`
  uvec2 evTileBits=uvec2(0xffffffffu);
  if(evDimensions.w>.5){
@@ -172,12 +187,7 @@ export const localTiles=`
    int evID=evWord*32+int(findLSB(evSet));
    evSet&=evSet-1u;
    if(evID>=evLocalCount)break;
-   LocalLight evLamp=evReadLamp(evID);
-   vec3 evDelta=evLamp.position-geometryPosition;
-   if(evLamp.distance>0.&&dot(evDelta,evDelta)>=evLamp.distance*evLamp.distance)continue;
-   if(evID>=evPointCount)getSpotLightInfo(evLamp,geometryPosition,directLight);
-   else getPointLightInfo(evLamp,geometryPosition,directLight);
-   if(directLight.visible)RE_Direct(directLight,normal,evEye,material,reflectedLight);
+${shadeLamp}
   }
  }
 `
@@ -473,7 +483,7 @@ function lightingSources(stock,flags,settings,pbr){
  ].join('')
  // One uniform count covers zero through four suns, including live
  // visibility changes. Probes and the first sun's PCF stay independent.
- const local=sunOnly?'':settings.tiled?localTiles:ShaderChunk.lights_fragment_begin
+ const local=sunOnly?'':settings.tiled?localTiles:stock?forwardLights:ShaderChunk.lights_fragment_begin
  const begin=beforeLights+(sunOnly&&!shadows?unrolledSuns:stock?sunLights(shadows):authoredSuns)+local
  const sky=sunOnly?'vec3 evDome=vec3(0.);':multi?'vec3 evDome=evIrradiance(normal);':dome
  const end=sunOnly&&!probe?'':sky+(glossyDome?hemisphere:'')+

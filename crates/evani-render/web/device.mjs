@@ -11,7 +11,7 @@ import {Replay} from './replay.mjs'
 import {PagePass} from './pages.mjs'
 import {InstancePass} from './instance-pass.mjs'
 import {LightTiles} from './tile-lights.mjs'
-import {autoBatch,batchMinimum,batchable,batchEnd,estimatePacked,packObjects,palette,drawShapes} from './auto-batch.mjs'
+import {autoBatch,batchMinimum,batchable,batchEnd,estimatePacked,packObjects,palette,drawShapes,captureBatchStock,stockFor} from './auto-batch.mjs'
 
 // A session owns one hardware adapter and one device for every drawing
 // surface on this JS agent, including thumbnails, effects and the main view.
@@ -142,7 +142,7 @@ function pipeline(r){
    if(!r.arena.pages.length&&!r.options.bundles){
     const q=v.queue,draws=q.used+q.casters.length
     if(q.opaque.length>=128&&autoBatch(r.options)&&r.renderBufferDirect===direct&&!v.world.overrideMaterial&&!v.eye.isArrayCamera)
-     estimatePacked(r.arena,draws,q.opaque,v.mask,v.world,inverted,v.shapes)
+     estimatePacked(r.arena,draws,q.opaque,v.mask,v.world,inverted,v.shapes,r.batchStock)
     else r.arena.estimate(draws)
    }
    v.instances=v.width>8?r.instances.select(v.queue.opaque,v.eye):null
@@ -222,7 +222,7 @@ function pipeline(r){
    if(!autoBatch(r.options)||r.renderBufferDirect!==direct)return i
    const shapes=r.current.shapes
    if(shapes.size)shapes.clear()
-   const end=batchEnd(rows,i,mask,world,inverted,shapes)
+   const end=batchEnd(rows,i,mask,world,inverted,shapes,r.batchStock)
    if(end>i){
     const item=rows[i]
     r.renderBufferDirect(cam,world,item.geometry,item.material,item.object,null,rows,i,end)
@@ -266,7 +266,8 @@ export class Surface{
  renderLists=viewQueues()
  emptyWorld={};depthView={screen:false,clip:false,depthOnly:true,lightPage:null,lightOffset:0}
  defaultDepth=new MeshDepthMaterial();garbage=[];dynamicOffsets=new Uint32Array(2)
- constructor(session,{canvas,alpha=false,antialias=true,depthUniforms=[],unfilteredUniforms=[],...options}={}){
+ constructor(session,{canvas,alpha=false,antialias=true,depthUniforms=[],unfilteredUniforms=[],batchStock,...options}={}){
+  this.batchStock=captureBatchStock(batchStock)
   this.session=session;this.options={...options,tiled:!!session.options.tiled};this.debugShaders=!!session.options.debugShaders
   this.inspect=session.options.inspect;this.reportShader=session.options.reportShader??((title,_,issues)=>console.error(title,issues.map(x=>x.message).join(' ')))
   this.domElement=canvas??document.createElement('canvas')
@@ -494,15 +495,15 @@ export class Surface{
     // an object is hidden or gains a draw hook on the next frame.
     if(batches&&!depthOnly&&o.isMesh&&!o.isInstancedMesh&&!o.isBatchedMesh&&!o.isSkinnedMesh&&
        !o.morphTargetInfluences&&!o.instanceColor&&o.material===m){
-     const g=o.geometry
-     if(!batchable(g,m,scene))continue
+     const g=o.geometry,stock=stockFor(o,this.batchStock)
+     if(!batchable(g,m,scene,stock))continue
      // A shared material can span several shapes. The direct pipeline
      // identifies the layout, winding and shader for each representative.
      let run=batches.get(m)
      if(!run)batches.set(m,run={count:0,types:new Map()})
      run.count++
      if(!run.types.has(p))run.types.set(p,{o,v})
-     if(palette(m)){
+     if(palette(m,stock)){
       // Traversal order can differ from sorted draw order. Interleaved
       // depth states or unseen objects must not reset a candidate run.
       // The actual draw still verifies every live texture and uniform.
