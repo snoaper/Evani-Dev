@@ -1,0 +1,12 @@
+{
+  "name": "@evani/render-compare",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test *.test.mjs",
+    "bench": "node run.mjs"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  }
+}
