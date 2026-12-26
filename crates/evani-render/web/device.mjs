@@ -75,6 +75,17 @@ function properties(images){
  return {get(m){if(!props.has(m))props.set(m,{});return props.get(m)},has(m){return images.has(m)||props.has(m)},remove(m){props.delete(m)}}
 }
 const atlasTargets={formats:[],signature:'shadow',depth:true,samples:1,depthOnly:true}
+// Affine world transforms need only the linear part to decide winding.
+// Retain the full determinant for user-supplied projective matrices.
+function inverted(world){
+ const e=world.elements
+ if(e[3]!==0||e[7]!==0||e[11]!==0||e[15]!==1)return world.determinant()<0
+ return (e[0]*e[5]-e[1]*e[4])*e[10]-(e[0]*e[6]-e[2]*e[4])*e[9]+(e[1]*e[6]-e[2]*e[5])*e[8]<0
+}
+function releaseBindings(v){
+ v.textureSet=v.emptyAtlas=null
+ if(v.textureValues)v.textureValues.length=0
+}
 function tint(c,a){return {r:c.r,g:c.g,b:c.b,a}}
 function passFor(r,v,clearColor,clearDepth){
  const rt=v.destination,w=rt.w,h=rt.h
@@ -127,6 +138,7 @@ function pipeline(r){
   },
   background(v){
    v.clip=v.clipping
+   if(!r.arena.pages.length&&!r.options.bundles)r.arena.estimate(v.queue.used+v.queue.casters.length)
    v.instances=v.width>8?r.instances.select(v.queue.opaque,v.eye):null
    v.pages=null
    if(r.options.gpuPages)for(const item of v.queue.opaque){
@@ -170,24 +182,34 @@ function pipeline(r){
      r.replay.end(view)
     }
    }finally{
+    releaseBindings(view)
     view.replay=view.instances=null;pass.end();view.pass=null;r.current=v
    }
    s.needsUpdate=false;r.shadowMap.needsUpdate=false
   },
   light(v){
+   v.multiHemi=v.lights.hemis.length>1
    v.atlas=r.shadowMap.enabled?v.lights.state.shadowsArray[0]?.shadow?.map?.depthTexture:null
    v.environment=null
-   const page=r.arena.allocate(lightBytes)
-   v.lightPage=page;v.lightOffset=page.at
    v.depthBins=r.options.depthBins!==false
    v.tiled=!!r.tiles&&v.eye.isPerspectiveCamera&&!r.scissorTest&&v.width>8&&v.lights.points.length+v.lights.spots.length>=3
-   writeLights(page.floats,page.at>>2,v.lights,v.eye,v.world,r.shadowMap.enabled,v)
+   // Bundles, tiled lights and direct draws can share the same eye's
+   // header. Array cameras still begin a separate replay for each eye.
+   v.sharedProjection=v.eye.isArrayCamera?null:v.projection.copy(v.eye.projectionMatrix)
+   if(!v.eye.isArrayCamera)r.replay.begin(v)
+   if(v.replay){
+    v.lightPage=v.replay;v.lightOffset=0
+   }else{
+    const page=r.arena.allocate(lightBytes)
+    v.lightPage=page;v.lightOffset=page.at
+    writeLights(page.floats,page.at>>2,v.lights,v.eye,v.world,r.shadowMap.enabled,v)
+   }
    if(v.tiled)r.tiles.encode(r.commands(),v)
-   r.depthView.lightPage=page;r.depthView.lightOffset=page.at
+   r.depthView.lightPage=v.lightPage;r.depthView.lightOffset=v.lightOffset
   },
   transmit(){},
   clear(v){passFor(r,v,r.autoClear,r.autoClear)},
-  bind(v,cam){v.eye=cam;r.replay.begin(v)},
+  bind(v,cam){v.eye=cam;if(v.camera.isArrayCamera)r.replay.begin(v)},
   unbind(v){r.replay.end(v)},
   draw(node,world,cam,g,m,group){
    node.onBeforeRender(r,world,cam,g,m,group)
@@ -211,6 +233,7 @@ function pipeline(r){
   end(v){
    if(v.pass){v.pass.end();v.pass=null}
    r.current=v.prior;v.active=false;v.replay=null
+   releaseBindings(v)
    v.prior=v.world=v.eye=v.destination=v.target=v.environment=v.atlas=v.group=v.bound=v.pages=v.instances=null
   }
  }
@@ -351,14 +374,20 @@ export class Surface{
   const prog=this.programs.find(o,m,g,view),layout=this.streams.describe(prog,o,g)
   const range=drawRange(g,o,group)
   if(!range)return
-  const pipeline=this.programs.pipeline(prog,m,o,layout,view.destination,o.matrixWorld.determinant()<0,false,solidPrepass(o,m,view.clip||view.depthOnly))
-  const compact=(o.gpuRegions||o.gpuInstances)&&!group?view.instances?.get(o):null
+  const pipeline=this.programs.pipeline(prog,m,o,layout,view.destination,inverted(o.matrixWorld),false,solidPrepass(o,m,view.clip||view.depthOnly))
+  let compact=(o.gpuRegions||o.gpuInstances)&&!group?view.instances?.get(o):null
+  // A draw hook may add, replace or edit the tint after either culling
+  // pass. Only the exact input stream can use the compacted colours.
+  if(compact&&o.instanceColor){
+   const color=o.instanceColor,stream=this.streams.buffers.get(color)
+   if(!stream||stream.buffer!==compact.rgb||stream.version!==color.version||stream.src!==color.array)compact=null
+  }
   const directRanges=o.gpuRegions&&!compact
   if(view.replay){
    if(!directRanges&&!o.isBatchedMesh&&!o.isLine&&!o.isPoints&&this.replay.draw(view,o,m,g,prog,layout,pipeline,range,compact))return
    view.replay.send(view)
   }
-  if(view.bound!==pipeline){pass.setPipeline(pipeline.pipeline);view.bound=pipeline;view.group=null}
+  if(view.bound!==pipeline){pass.setPipeline(pipeline.pipeline);view.bound=pipeline}
   const page=this.arena.allocate(prog.pack.bytes)
   writeDraw(page,page.at>>2,prog.pack,prog.uniforms,o,m,view,this)
   const offsets=this.dynamicOffsets
@@ -408,16 +437,21 @@ export class Surface{
  }
  compile(root,cam,scene=root){
   const set=new Set(),destination=this.target?this.maps.target(this.target):this.screen()
+  let hemis=0
+  const mask=cam?.layers?.mask??-1
+  scene?.traverseVisible?.(o=>{if(o.isHemisphereLight&&(o.layers.mask&mask))hemis++})
   root.traverse(o=>{
    if(!o.geometry?.attributes.position)return
    for(const m of Array.isArray(o.material)?o.material:[o.material]){
     if(!m)continue
     const depthOnly=!!m.isMeshDepthMaterial
     const v={eye:cam,world:depthOnly?this.emptyWorld:scene,clip:!depthOnly&&!!this.clippingPlanes.length,screen:!depthOnly&&!this.target,depthOnly}
+    v.multiHemi=hemis>1
+    if(!depthOnly&&cam&&!cam.isArrayCamera)v.sharedProjection=cam.projectionMatrix
     const prog=this.programs.find(o,m,o.geometry,v)
     const inputs=this.streams.describe(prog,o,o.geometry)
     if(!depthOnly&&prog.outputCount>destination.formats.length)continue
-    const p=this.programs.pipeline(prog,m,o,inputs,depthOnly?atlasTargets:destination,o.matrixWorld.determinant()<0,true)
+    const p=this.programs.pipeline(prog,m,o,inputs,depthOnly?atlasTargets:destination,inverted(o.matrixWorld),true)
     set.add(p)
    }
   })

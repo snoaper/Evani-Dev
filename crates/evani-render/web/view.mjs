@@ -1,19 +1,21 @@
 import {Matrix4,Matrix3,Vector3 as V,Color} from './math.mjs'
 import {Frustum} from './spatial.mjs'
 import {DepthTexture,RenderTarget} from './surfaces.mjs'
-import {maxLamps} from './shading.mjs'
+import {maxLamps,hemiLimit} from './shading.mjs'
 
 // A view's lighting is shared by opaque, cutout and transparent passes.
-export const lightBytes=4*(48+24+32+maxLamps*16+8)
+// The optional projection fills the last 64 bytes of the aligned header.
+export const lightBytes=4*(48+24+32+maxLamps*16+8+16)
 export class Lights{
- state={shadowsArray:[]};direct=[];points=[];spots=[];hemis=[]
+ state={shadowsArray:[]};direct=[];points=[];spots=[];hemis=[];ambient=[]
  init(){
-  this.direct.length=this.points.length=this.spots.length=this.hemis.length=this.state.shadowsArray.length=0
+  this.direct.length=this.points.length=this.spots.length=this.hemis.length=this.ambient.length=this.state.shadowsArray.length=0
  }
  pushLight(light){
   if(light.isSunLight||light.isDirectionalLight){
    if(light.castShadow)this.direct.unshift(light);else this.direct.push(light)
   }else if(light.isHemisphereLight)this.hemis.push(light)
+  else if(light.isAmbientLight)this.ambient.push(light)
   else if(light.intensity>0){
    if(light.isSpotLight)this.spots.push(light)
    else if(light.isPointLight)this.points.push(light)
@@ -89,6 +91,40 @@ function lamp(out,index,l,view){
   out[index+11]=Math.cos(l.angle);out[index+12]=Math.cos(l.angle*(1-l.penumbra))
  }
 }
+// A lamp's last vec4 uses only x (spot penumbra). Store additional
+// horizons in yzw and reserve the last four triples for exact diffuse
+// coefficients. Neither path displaces any of the 64 local lights.
+const sky=new Color(),ground=new Color(),delta=new V()
+const mean=new V(),alongX=new V(),alongY=new V(),alongZ=new V()
+function multipleHemispheres(out,start,hemis,view){
+ const tail=start+104+13
+ mean.set(upper.r,upper.g,upper.b)
+ alongX.setScalar(0);alongY.setScalar(0);alongZ.setScalar(0)
+ let count=0
+ for(const h of hemis){
+  if(!h.intensity)continue
+  sky.copy(h.color).multiplyScalar(h.intensity)
+  ground.copy(h.groundColor).multiplyScalar(h.intensity)
+  if(!(sky.r||sky.g||sky.b||ground.r||ground.g||ground.b))continue
+  const axis=direction(h).transformDirection(view)
+  if(!count){
+   axis.toArray(out,start+60)
+   upper.add(sky);lower.add(ground)
+  }else if(count<hemiLimit){
+   const i=tail+48*(count-1)
+   axis.toArray(out,i);sky.toArray(out,i+16);ground.toArray(out,i+32)
+  }
+  // mix(ground,sky,.5+.5*dot(axis,n)) is affine in the surface normal.
+  mean.x+=.5*(sky.r+ground.r);mean.y+=.5*(sky.g+ground.g);mean.z+=.5*(sky.b+ground.b)
+  delta.set(sky.r-ground.r,sky.g-ground.g,sky.b-ground.b).multiplyScalar(.5)
+  alongX.addScaledVector(delta,axis.x);alongY.addScaledVector(delta,axis.y);alongZ.addScaledVector(delta,axis.z)
+  count++
+ }
+ if(!count)ray.set(0,1,0).transformDirection(view).toArray(out,start+60)
+ const i=tail+16*(maxLamps-4)
+ mean.toArray(out,i);alongX.toArray(out,i+16);alongY.toArray(out,i+32);alongZ.toArray(out,i+48)
+ return count||+!!(upper.r||upper.g||upper.b)
+}
 export function writeLights(out,start,lights,cam,scene,shadowEnabled,viewport=null){
  const {direct,points,spots,hemis}=lights,view=cam.matrixWorldInverse,s=direct[0]?.shadow
  const shadow=shadowEnabled&&direct[0]?.castShadow&&s?.map
@@ -109,15 +145,25 @@ export function writeLights(out,start,lights,cam,scene,shadowEnabled,viewport=nu
  out[k+4]=viewport?.width||1;out[k+5]=viewport?.height||1
  out[k+6]=Math.ceil(out[k+4]/16)
  out[k+7]=viewport?.tiled?(viewport.depthBins?1+out[k+6]*Math.ceil(out[k+5]/16):1):0
- upper.setScalar(0);lower.setScalar(0);ray.set(0,1,0)
- for(const h of hemis){
-  direction(h)
-  upper.add(color.copy(h.color).multiplyScalar(h.intensity))
-  lower.add(color.copy(h.groundColor).multiplyScalar(h.intensity))
+ viewport?.sharedProjection?.toArray(out,k+8)
+ // A constant environment adds the same irradiance to sky and ground.
+ upper.setScalar(0)
+ if(lights.ambient?.length)for(const a of lights.ambient)upper.add(color.copy(a.color).multiplyScalar(a.intensity))
+ lower.copy(upper)
+ if(hemis.length>1)out[start+63]=multipleHemispheres(out,start,hemis,view)
+ else{
+  const h=hemis[0]
+  if(h){
+   direction(h)
+   upper.add(color.copy(h.color).multiplyScalar(h.intensity))
+   lower.add(color.copy(h.groundColor).multiplyScalar(h.intensity))
+  }else ray.set(0,1,0)
+  ray.transformDirection(view).toArray(out,start+60)
+  out[start+63]=+!!(upper.r||upper.g||upper.b||lower.r||lower.g||lower.b)
  }
- ray.transformDirection(view).toArray(out,start+60)
  upper.toArray(out,start+64);lower.toArray(out,start+68)
  out[start+67]=scene.environment?scene.environmentIntensity??1:0
+ out[start+71]=+!!cam.isOrthographicCamera
  for(let i=0;i<suns;i++){
   direction(direct[i]).transformDirection(view).toArray(out,start+72+8*i)
   color.copy(direct[i].color).multiplyScalar(direct[i].intensity).toArray(out,start+76+8*i)
@@ -125,7 +171,7 @@ export function writeLights(out,start,lights,cam,scene,shadowEnabled,viewport=nu
  for(let i=0;i<count;i++)lamp(out,start+104+i*16,points[i],view)
  for(let i=0;i<cones;i++)lamp(out,start+104+(count+i)*16,spots[i],view)
 }
-const eyePos=new V(),noUV=new Matrix3(),identity=new Matrix4(),spec=new Color()
+const eyePos=new V(),noUV=new Matrix3(),identity=new Matrix4()
 function store(buf,w,v,n){
  if(v==null){buf.fill(0,w,w+n);return}
  if(n===1){buf[w]=Number(v);return}
@@ -154,11 +200,17 @@ const op=Object.freeze({
  mapTransform:21, diffuse:22, emissive:23, fogDensity:24,
  fogColor:25
 })
+// Direct property reads for common scalar parameters. An authored array,
+// integer or vector using the same name still needs the general writer.
+const materialFloat=Object.freeze({
+ opacity:26,roughness:27,metalness:28,envMapIntensity:29,aoMapIntensity:30,alphaTest:31
+})
 const layouts=new WeakMap()
 function drawLayout(pack){
  const fields=pack.fields.map(f=>{
   const t=f.type??''
-  return {...f,kind:op[f.name]||0,scalar:t==='int'||t==='bool'||t.startsWith('ivec')?1:t.startsWith('u')?2:0}
+  const kind=f.uvMap?op.mapTransform:op[f.name]||(t==='float'&&!f.count&&materialFloat[f.name])||0
+  return {...f,kind,scalar:t==='int'||t==='bool'||t.startsWith('ivec')?1:t.startsWith('u')?2:0}
  })
  const simple=fields.length===2&&fields[0].kind===op.modelViewMatrix&&fields[1].kind===op.projectionMatrix
  const result={fields,simple}
@@ -171,6 +223,9 @@ function mat4(buf,w,m){
 }
 function rgb(buf,w,c){
  buf[w]=c.r;buf[w+1]=c.g;buf[w+2]=c.b
+}
+function radiance(buf,w,c,intensity){
+ buf[w]=c.r*intensity;buf[w+1]=c.g*intensity;buf[w+2]=c.b*intensity
 }
 export function writeDraw(arena,address,pack,custom,o,m,v,renderer){
  const frame=arena.floats,cam=v.eye,scene=v.world
@@ -210,19 +265,25 @@ export function writeDraw(arena,address,pack,custom,o,m,v,renderer){
   case op.evCoat:frame[w]=m.clearcoat??0;frame[w+1]=m.clearcoatRoughness??0;continue
   case op.evSpecular:{
    const f0=m.ior?((m.ior-1)/(m.ior+1))**2:.04
-   if(m.specularColor)spec.copy(m.specularColor).multiplyScalar(f0*m.specularIntensity)
-   else spec.setScalar(f0)
-   rgb(frame,w,spec);continue
+   if(m.specularColor)radiance(frame,w,m.specularColor,f0*m.specularIntensity)
+   else frame[w]=frame[w+1]=frame[w+2]=f0
+   continue
   }
   case op.mapTransform:{
-   const tex=m.map??m.normalMap??m.roughnessMap
+   const tex=f.uvMap?m[f.uvMap]:m.map??m.normalMap??m.roughnessMap
    if(tex?.matrixAutoUpdate)tex.updateMatrix()
    store(frame,w,tex?.matrix??noUV,12);continue
   }
   }
   if(!m.isShaderMaterial)switch(f.kind){
+   case materialFloat.opacity:frame[w]=Number(custom.opacity?.value??m.opacity??0);continue
+   case materialFloat.roughness:frame[w]=Number(custom.roughness?.value??m.roughness??0);continue
+   case materialFloat.metalness:frame[w]=Number(custom.metalness?.value??m.metalness??0);continue
+   case materialFloat.envMapIntensity:frame[w]=Number(custom.envMapIntensity?.value??m.envMapIntensity??0);continue
+   case materialFloat.aoMapIntensity:frame[w]=Number(custom.aoMapIntensity?.value??m.aoMapIntensity??0);continue
+   case materialFloat.alphaTest:frame[w]=Number(custom.alphaTest?.value??m.alphaTest??0);continue
    case op.diffuse:rgb(frame,w,m.color??color.setScalar(1));continue
-   case op.emissive:rgb(frame,w,color.copy(m.emissive??color.setScalar(0)).multiplyScalar(m.emissiveIntensity??0));continue
+   case op.emissive:radiance(frame,w,m.emissive??color.setScalar(0),m.emissiveIntensity??0);continue
    case op.fogDensity:frame[w]=scene.fog.density;continue
    case op.fogColor:rgb(frame,w,scene.fog.color);continue
   }

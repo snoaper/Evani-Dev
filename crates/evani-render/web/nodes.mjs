@@ -390,6 +390,8 @@ export class SunLight extends Light{
  constructor(color,intensity){super(color,intensity);this.type='SunLight';this.position.y=1;this.target=new Object3D();this.shadow=new Shadow(new OrthographicCamera(),2)}
 }
 SunLight.prototype.isSunLight=true
+export class AmbientLight extends Light{type='AmbientLight'}
+AmbientLight.prototype.isAmbientLight=true
 export class HemisphereLight extends Light{
  constructor(sky,ground,intensity){super(sky,intensity);this.groundColor=new Color(ground);this.position.y=1;this.type='HemisphereLight'}
 }

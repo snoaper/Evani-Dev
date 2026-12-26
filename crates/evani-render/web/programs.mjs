@@ -1,7 +1,7 @@
-import {specialize} from './shading.mjs'
+import {sharedOrm,specialize,uvKey} from './shading.mjs'
 import {compilePair} from './compile.mjs'
 import {lightBytes} from './view.mjs'
-import {NoBlending,AdditiveBlending,CustomBlending,OneFactor,OneMinusSrcAlphaFactor,GreaterDepth} from './surfaces.mjs'
+import {Material,NoBlending,AdditiveBlending,CustomBlending,OneFactor,OneMinusSrcAlphaFactor,GreaterDepth} from './surfaces.mjs'
 
 const drawBytes=16384
 // Use only for an explicitly solid mesh in a colour-masked prepass.
@@ -25,29 +25,60 @@ function blend(m){
  const dstFactor=m.blending===AdditiveBlending?'one':'one-minus-src-alpha'
  return {color:{srcFactor:m.premultipliedAlpha?'one':'src-alpha',dstFactor},alpha:{srcFactor:'one',dstFactor}}
 }
-const hashFlags=(o,m,v,r)=>+!!o.isInstancedMesh+2*!!o.instanceColor+4*!!(m.vertexColors&&o.geometry.attributes.color)+
- 8*!!v.screen+16*!!v.world?.fog+32*!!v.clip+64*!!v.depthOnly+128*!!o.isPoints+256*!!o.isSprite+
- 512*!!m.map+1024*!!(m.alphaTest>0)+2048*!!m.alphaMap+4096*!!m.normalMap+8192*!!m.roughnessMap+
- 16384*!!m.metalnessMap+32768*!!m.emissiveMap+65536*!!m.aoMap+131072*!!(m.clearcoat>0)+
- 262144*!!m.transparent+524288*!!(m.side===1)+1048576*!!(r.toneMapping)+2097152*!!(m.side===2)
+// Low 22 bits only. Keep the higher UV descriptor out of bitwise operations.
+const hashFlags=(o,m,v,r)=>
+ (o.isInstancedMesh?1:0)|(o.instanceColor?2:0)|(m.vertexColors&&o.geometry.attributes.color?4:0)|
+ (v.screen?8:0)|(v.world?.fog&&m.fog?16:0)|(v.clip?32:0)|(v.depthOnly?64:0)|(o.isPoints?128:0)|(o.isSprite?256:0)|
+ (m.map?512:0)|(m.alphaTest>0?1024:0)|(m.alphaMap?2048:0)|(m.normalMap?4096:0)|(m.roughnessMap?8192:0)|
+ (m.metalnessMap?16384:0)|(m.emissiveMap?32768:0)|(m.aoMap?65536:0)|(m.clearcoat>0?131072:0)|
+ (m.transparent?262144:0)|(m.side===1?524288:0)|(r.toneMapping&&m.toneMapped?1048576:0)|(m.side===2?2097152:0)
+const projectionFlag=268435456,multiHemiFlag=2**50
 function flags(o,m,v,r){
- const n=hashFlags(o,m,v,r)+4194304*!!(m.isShaderMaterial&&o.geometry.attributes.color?.itemSize===4)
+ // Changing the probe or unpacking an ORM map can change the binding
+ // layout even when all individual texture slots remain populated.
+ const lit=m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshPhysicalMaterial
+ // Bits 29..49 encode the UV layout, still an exact integer. Skip all
+ // texture inspection when the material has no map flags.
+ const base=hashFlags(o,m,v,r)
+ const mapped=base&(512|2048|4096|8192|16384|32768|65536)
+ const uv=mapped&&!m.isShaderMaterial?uvKey(m,lit):0
+ // Small lit draws already fit one aligned slot. The high bit of each
+ // three-bit UV descriptor marks a transform. Fog, clipping, normal maps,
+ // clearcoat and animated geometry can also push a draw past 256 bytes.
+ // A hook changing projection mid-pass must use the live per-draw value.
+ const shared=v.sharedProjection&&lit&&(uv&0x124924||base&(16|32|4096|131072)||o.isSkinnedMesh||o.morphTargetInfluences)&&
+  m.onBeforeCompile===Material.prototype.onBeforeCompile&&v.eye.projectionMatrix.equals(v.sharedProjection)
+ return base+projectionFlag*!!shared+4194304*!!(m.isShaderMaterial&&o.geometry.attributes.color?.itemSize===4)+
+  (lit?8388608*!!v.world?.environment+16777216*!!m.flatShading+33554432*sharedOrm(m)+134217728*!!r.shadowMap?.enabled:0)+
+  536870912*uv+(lit&&v.multiHemi?multiHemiFlag:0)
+}
+function variant(o,n){
  if(!o.isSkinnedMesh&&!o.morphTargetInfluences)return n
  return n+'-'+(o.skeleton?.bones.length??0)+'-'+(o.morphTargetInfluences?.length??0)+'-'+(o.geometry.morphTargetsRelative?1:0)
 }
 
 export class UniformArena{
- pages=[];slot=0;limit=8*1024*1024
+ pages=[];slot=0;limit=8*1024*1024;initial=64*1024
  constructor(device,layout,tiles){this.device=device;this.layout=layout;this.tiles=tiles;this.begin()}
  begin(){this.slot=0;for(const p of this.pages)p.used=0}
+ estimate(draws){
+  // Most draws take one or two 256-byte slots. Reserve the binding window
+  // past the final dynamic offset too. Custom packs can spill onto more pages.
+  const block=64*1024
+  this.initial=Math.ceil((draws*512+lightBytes+drawBytes)/block)*block
+ }
  allocate(bytes){
   const n=Math.ceil(bytes/256)*256
   let page=this.pages[this.slot]
-  if(page&&page.used+n+drawBytes>this.limit)page=this.pages[++this.slot]
+  if(page&&page.used+n+drawBytes>page.floats.byteLength)page=this.pages[++this.slot]
   if(!page){
-   const buffer=this.device.createBuffer({label:'Evani view and draw arena',size:this.limit,usage:64|8})
-   const data=new ArrayBuffer(this.limit)
-   page={used:0,buffer,floats:new Float32Array(data),ints:new Int32Array(data),uints:new Uint32Array(data),groups:new Map()}
+   // Keep small surfaces small. Successive pages grow to 8 MiB and
+   // never move, so encoded offsets and light bindings remain valid.
+   const size=Math.min(this.limit,this.slot?this.pages[this.slot-1].floats.byteLength*4:this.initial)
+   const buffer=this.device.createBuffer({label:'Evani view and draw arena',size,usage:64|8})
+   const data=new ArrayBuffer(size)
+   // A direct draw can now reference the light page of a transient eye.
+   page={used:0,buffer,floats:new Float32Array(data),ints:new Int32Array(data),uints:new Uint32Array(data),groups:new WeakMap()}
    this.pages.push(page)
   }
   page.at=page.used;page.used+=n
@@ -72,10 +103,20 @@ export class UniformArena{
 function textureFor(field,program,m,r,view){
  const maps=r.maps,name=field.name
  if(name==='evProbe')return view.environment??=maps.environment(view.world.environment)
+ if(name==='evAtlas'&&!view.atlas&&field.shadow&&field.dimension==='2d')
+  return view.emptyAtlas??=maps.placeholder('2d','depth')
  const t=name==='evAtlas'?view.atlas:program.uniforms[name]?.value??m[name]
  if(!t?.isTexture)return maps.placeholder(field.dimension,field.shadow||field.depth?'depth':field.integer?'uint':'float')
  if(t.target&&t.target===view.target)return maps.placeholder(field.dimension,field.shadow||field.depth?'depth':'float')
  return maps.record(t)
+}
+function sameTextures(saved,values,n){
+ for(let i=0;i<n;i++)if(saved.values[i]!==values[i])return false
+ return true
+}
+function remember(sets,saved){
+ if(sets.length>=6)sets.pop()
+ sets.unshift(saved)
 }
 function mapLayout(device,program){
  const entries=[]
@@ -89,13 +130,13 @@ function mapLayout(device,program){
 }
 let pipelineID=0
 export class Programs{
- materials=new WeakMap();cache=new Map();modules=new Map();bindings=[];pipelines=new Map()
+ materials=new WeakMap();cache=new Map();modules=new Map();pipelines=new Map()
  constructor(r,api){
   this.r=r;this.api=api
   this.device=r.device
   this.drawLayout=r.device.createBindGroupLayout({label:'Evani parameter blocks',entries:[
    {binding:0,visibility:3,buffer:{type:'uniform',hasDynamicOffset:true}},
-   {binding:1,visibility:2,buffer:{type:'uniform',hasDynamicOffset:true}},
+   {binding:1,visibility:3,buffer:{type:'uniform',hasDynamicOffset:true}},
    ...(r.options?.tiled?[{binding:2,visibility:2,buffer:{type:'read-only-storage'}}]:[])
   ]})
  }
@@ -136,11 +177,12 @@ export class Programs{
    record={version:m.version,cards:new Map()}
    this.materials.set(m,record)
   }
-  const key=flags(o,m,v,this.r)
+  const mask=flags(o,m,v,this.r),key=variant(o,mask)
   let program=record.cards.get(key)
   if(program)return program
   const config={fog:!!v.world?.fog,back:m.side===1,instanced:!!o.isInstancedMesh,tinted:!!o.instanceColor,clip:!!v.clip,colorSize:g.attributes.color?.itemSize,tiled:this.r.options?.tiled,
-   screen:!!v.screen,depthOnly:!!v.depthOnly,tone:!!this.r.toneMapping,joints:o.skeleton?.bones.length,depthNames:this.r.depthUniforms}
+   screen:!!v.screen,depthOnly:!!v.depthOnly,tone:!!this.r.toneMapping,environment:!!v.world?.environment,shadows:!!this.r.shadowMap?.enabled,
+   sharedProjection:!!(mask&projectionFlag),multiHemi:mask>=multiHemiFlag,joints:o.skeleton?.bones.length,depthNames:this.r.depthUniforms}
   const source=specialize(m,o,g,config,this.r)
   const codeKey=key+'|'+JSON.stringify(source.flags)+'|'+source.vs+'\n///\n'+source.fs
   let compiled=this.cache.get(codeKey)
@@ -149,6 +191,7 @@ export class Programs{
    try{
     if(this.r.debugShaders)config.inspect=files=>this.r.inspect?.(label,files)
     const result=compilePair(this.api,source,config)
+    if(source.uvMatrices)for(const f of result.pack.fields)if(source.uvMatrices[f.name])f.uvMap=source.uvMatrices[f.name]
     for(const field of result.textures)if(!this.device.features.has('float32-filterable')&&
       (source.uniforms[field.name]?.value?.type===1015||this.r.unfilteredUniforms.has(field.name)))field.unfiltered=true
     compiled=this.link(result,label)
@@ -164,39 +207,59 @@ export class Programs{
   return program
  }
  textures(program,m,v){
-  const fields=program.textures,values=this.bindings,n=fields.length
-  for(let i=0;i<n;i++)values[i]=textureFor(fields[i],program,m,this.r,v)
-  outer:for(let j=0;j<program.sets.length;j++){
-   const saved=program.sets[j]
-   for(let i=0;i<n;i++)if(saved.values[i]!==values[i])continue outer
+  // An upload callback can render another view during this lookup.
+  const fields=program.textures,values=v.textureValues??=[],n=fields.length*2
+  for(let i=0;i<fields.length;i++){
+   const f=fields[i],record=textureFor(f,program,m,this.r,v)
+   // External textures can replace a view or sampler on the same record.
+   values[i*2]=record.view
+   values[i*2+1]=f.shadow?this.r.maps.comparison:record.sampler
+  }
+  // Neighbouring materials can differ in their uniforms yet sample the
+  // same images. Resolve every live texture first, including replacements.
+  const prior=v.textureSet,sets=program.sets
+  if(prior&&prior.layout===program.layout&&sameTextures(prior,values,n)){
+   // The next view can visit these materials in the opposite order.
+   if(sets[0]!==prior&&!sets.includes(prior))remember(sets,prior)
+   return prior.group
+  }
+  for(let j=0;j<sets.length;j++){
+   const saved=sets[j]
+   if(!sameTextures(saved,values,n))continue
+   v.textureSet=saved
    return saved.group
   }
   const entries=[]
-  for(let i=0;i<n;i++){
-   const f=fields[i],record=values[i]
-   entries.push({binding:f.binding,resource:record.view},{binding:f.binding+1,resource:f.shadow?this.r.maps.comparison:record.sampler})
+  for(let i=0;i<fields.length;i++){
+   const f=fields[i]
+   entries.push({binding:f.binding,resource:values[i*2]},{binding:f.binding+1,resource:values[i*2+1]})
   }
   const group=this.device.createBindGroup({label:program.label,layout:program.layout,entries})
-  if(program.sets.length>=6)program.sets.pop()
-  program.sets.unshift({values:values.slice(0,n),group})
+  v.textureSet={layout:program.layout,values:values.slice(0,n),group}
+  remember(sets,v.textureSet)
   return group
  }
  pipeline(program,m,o,streams,pass,inverted,prewarm=false,solid=false){
-  const flags=+inverted+2*!!m.colorWrite+4*!!m.depthTest+8*!!m.depthWrite+16*m.side+64*m.depthFunc+1024*m.blending+16777216*solid
+  const flags=+inverted+2*!!m.colorWrite+4*!!m.depthTest+8*!!m.depthWrite+16*m.side+64*m.depthFunc+1024*m.blending+
+   16777216*solid+33554432*!!m.transparent+67108864*!!m.premultipliedAlpha
   const slot=+m.colorWrite
   let pair=program.bindingCache.get(streams)
-  let record=pair?.[slot]
-  if(record?.flags===flags&&record.target===pass.signature&&record.pipeline&&
-     !m.polygonOffset&&!m.transparent)return record.pipeline
+  const cached=pair?.[slot]
   const mode=o.isPoints?'triangle-strip':o.isLineLoop?'line-strip':o.isLine?'line-list':'triangle-list'
+  const strip=mode==='line-strip'&&o.geometry.index?(o.geometry.index.array instanceof Uint32Array?'uint32':'uint16'):''
+  const bias=m.polygonOffset?Math.round(m.polygonOffsetUnits):0,slope=m.polygonOffset?m.polygonOffsetFactor:0
+  // Check mutable blend and depth state before allocating a pipeline key.
+  // A prewarmed pipeline can still be pending on the first real draw.
+  if(cached?.flags===flags&&cached.target===pass.signature&&cached.mode===mode&&cached.strip===strip&&
+     cached.bias===bias&&cached.slope===slope&&(cached.record.pipeline||prewarm)&&
+     (m.blending!==CustomBlending||cached.src===m.blendSrc&&cached.dst===m.blendDst&&
+      cached.srcAlpha===m.blendSrcAlpha&&cached.dstAlpha===m.blendDstAlpha))return cached.record
   const side=m.side===2||o.isPoints||o.isSprite||o.isLine?'none':m.side===1?'front':'back'
   const face=inverted!==!pass.screen?'cw':'ccw'
   const mask=m.colorWrite?15:0
-  const bias=m.polygonOffset?Math.round(m.polygonOffsetUnits):0,slope=m.polygonOffset?m.polygonOffsetFactor:0
-  const signature=pass.signature+'/'+mode+side+face+mask+Number(m.depthTest)+Number(m.depthWrite)+m.depthFunc+m.blending+'/'+bias+'/'+slope+(solid?'/solid':'')
-  if(record?.pipeline?.signature===signature&&!m.transparent&&(record.pipeline.pipeline||prewarm))return record.pipeline
+  const signature=pass.signature+'/'+mode+strip+side+face+mask+Number(m.depthTest)+Number(m.depthWrite)+m.depthFunc+m.blending+'/'+bias+'/'+slope+(solid?'/solid':'')
   const k=program.id+':'+signature+':'+streams.key+(m.transparent?JSON.stringify(blend(m)):'')
-  record=this.pipelines.get(k)
+  let record=this.pipelines.get(k)
   if(!record){
    const desc={
     label:program.label,layout:program.pipelineLayout,
@@ -205,16 +268,15 @@ export class Programs{
     primitive:{topology:mode,frontFace:face,cullMode:side},
     multisample:{count:pass.samples||1}
    }
-   if(mode==='line-strip'&&o.geometry.index)desc.primitive.stripIndexFormat=o.geometry.index.array instanceof Uint32Array?'uint32':'uint16'
+   if(strip)desc.primitive.stripIndexFormat=strip
    if(pass.depth)desc.depthStencil={format:'depth32float',depthWriteEnabled:m.depthWrite&&m.depthTest,
     depthCompare:!m.depthTest?'always':m.depthFunc===GreaterDepth?'greater':'less-equal',depthBias:bias,depthBiasSlopeScale:slope}
    record=this.prepare(k,signature,desc,program,prewarm)
   }
   if(!prewarm&&!record.pipeline)record.pipeline=this.device.createRenderPipeline(record.desc)
-  if(!m.transparent){
-   if(!pair){pair=[null,null];program.bindingCache.set(streams,pair)}
-   pair[slot]={target:pass.signature,flags:m.polygonOffset?-1:flags,pipeline:record.pipeline?record:null}
-  }
+  if(!pair){pair=[null,null];program.bindingCache.set(streams,pair)}
+  pair[slot]={target:pass.signature,flags,mode,strip,bias,slope,record,
+   src:m.blendSrc,dst:m.blendDst,srcAlpha:m.blendSrcAlpha,dstAlpha:m.blendDstAlpha}
   return record
  }
 }

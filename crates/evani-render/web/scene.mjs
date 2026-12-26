@@ -7,19 +7,55 @@ const front=(a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||
   a.material.id-b.material.id||a.materialVariant-b.materialVariant||a.z-b.z||a.id-b.id
 const back=(a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||b.z-a.z||a.id-b.id
 
+// As the camera moves, a few neighbours can swap depth. Repair the last
+// order with a bounded insertion sort, using this frame's slots to break
+// ties. A cut, a new draw or a custom comparator uses the original list.
+function sortRows(rows,compare,prior){
+  const n=rows.length
+  if(n<2)return
+  if(n<64||!prior){rows.sort(compare);return}
+  repair: if(prior.length===n&&rows[prior[0].slot]===prior[0]){
+    let tail=prior[0],moved=0
+    for(let i=1;i<n;i++){
+      const row=prior[i]
+      if(rows[row.slot]!==row)break repair
+      if((compare(tail,row)||tail.slot-row.slot)<0){tail=row;continue}
+      // Stop early on a reversal. Keep the permutation intact if a
+      // user-defined property getter throws during the search.
+      let j=i-1
+      while(j>0){
+        const left=prior[j-1]
+        if((compare(left,row)||left.slot-row.slot)<0)break
+        --j
+      }
+      moved+=i-j
+      if(moved>i+64)break repair
+      for(let k=i;k>j;k--)prior[k]=prior[k-1]
+      prior[j]=row
+    }
+    for(let i=0;i<n;i++)rows[i]=prior[i]
+    return
+  }
+  rows.sort(compare)
+  prior.length=n
+  for(let i=0;i<n;i++)prior[i]=rows[i]
+}
+
 export class ViewQueue {
   opaque=[]
   transparent=[]
   transmissive=[]
   casters=[]
   pool=[]
+  opaqueOrder=[]
+  blendOrder=[]
   used=0
   begin(){
     this.used=0
     this.opaque.length=this.transparent.length=this.transmissive.length=this.casters.length=0
   }
   add(object,geometry,material,groupOrder,z,group){
-    const row=this.pool[this.used]??=( {id:0,object:null,geometry:null,material:null,
+    const row=this.pool[this.used]??=( {id:0,slot:-1,object:null,geometry:null,material:null,
       groupOrder:0,renderOrder:0,materialVariant:0,z:0,group:null} )
     this.used++
     row.object=object;row.id=object.id;row.geometry=geometry;row.material=material
@@ -30,15 +66,19 @@ export class ViewQueue {
   }
   push(node,g,m,order,z,group){
     const lane=m.transmission>0?this.transmissive:m.transparent?this.transparent:this.opaque
-    lane.push(this.add(node,g,m,order,z,group))
+    const row=this.add(node,g,m,order,z,group)
+    row.slot=lane.length
+    lane.push(row)
   }
   unshift(node,g,m,order,z,group){
     const lane=m.transmission>0?this.transmissive:m.transparent?this.transparent:this.opaque
-    lane.unshift(this.add(node,g,m,order,z,group))
+    const row=this.add(node,g,m,order,z,group)
+    row.slot=-1
+    lane.unshift(row)
   }
   sort(solid=front,blend=back){
-    if(this.opaque.length>1)this.opaque.sort(solid||front)
-    if(this.transparent.length>1)this.transparent.sort(blend||back)
+    sortRows(this.opaque,solid||front,!solid||solid===front?this.opaqueOrder:null)
+    sortRows(this.transparent,blend||back,!blend||blend===back?this.blendOrder:null)
     if(this.transmissive.length>1)this.transmissive.sort(blend||back)
   }
   end(){

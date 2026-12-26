@@ -311,7 +311,22 @@ export class Matrix3 extends Matrix{
    (m[1]*m[5]-m[2]*m[4])*i,(m[2]*m[3]-m[0]*m[5])*i,(m[0]*m[4]-m[1]*m[3])*i)
  }
  transpose(){const e=this.elements;return this.set(e[0],e[1],e[2],e[3],e[4],e[5],e[6],e[7],e[8])}
- getNormalMatrix(m){return this.setFromMatrix4(m).invert().transpose()}
+ getNormalMatrix(input){
+  // Preserve the initial rounding in caller-provided typed arrays.
+  if(!Array.isArray(this.elements))return this.setFromMatrix4(input).invert().transpose()
+  // The cofactor matrix divided by the determinant is the inverse
+  // transpose. Write directly in column order without two temporaries.
+  const m=input.elements
+  const a=m[0],b=m[4],c=m[8],d=m[1],e=m[5],f=m[9],g=m[2],h=m[6],i=m[10]
+  const x=e*i-f*h,y=g*f-d*i,z=d*h-g*e,k=a*x+b*y+c*z
+  if(!k){this.elements.fill(0);return this}
+  const s=1/k
+  const out=this.elements
+  out[0]=x*s;out[1]=(c*h-b*i)*s;out[2]=(b*f-e*c)*s
+  out[3]=y*s;out[4]=(a*i-g*c)*s;out[5]=(c*d-a*f)*s
+  out[6]=z*s;out[7]=(g*b-a*h)*s;out[8]=(a*e-d*b)*s
+  return this
+ }
  multiplyMatrices(a,b){
   const l=a.elements,r=b.elements
   for(let col=0;col<9;col+=3)for(let y=0;y<3;y++)temp9[col+y]=l[y]*r[col]+l[y+3]*r[col+1]+l[y+6]*r[col+2]
