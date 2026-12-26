@@ -147,11 +147,18 @@ impl super::Gpu {
 
     /// Draw the faces that changed, each into its own layer.
     pub(super) fn lamps_draw(&mut self, enc: &mut wgpu::CommandEncoder, draws: &mut u32) {
-        for (face, off) in &self.lights.lamps.maps.draw {
-            let Some(view) = self.lights.lamps.maps.targets.get(face.layer as usize) else {
-                continue;
-            };
-            let ts = self.timer.pass("lamp shadows");
+        let maps = &self.lights.lamps.maps;
+        let mut faces = maps.draw.iter().filter_map(|(face, off)| {
+            maps.targets.get(face.layer as usize).map(|view| (face, off, view))
+        }).peekable();
+        if faces.peek().is_none() {
+            return;
+        }
+        // Any number of changed faces consumes just one pair, leaving
+        // room to measure the forward pass and the rest of the graph.
+        let mut group = self.timer.group("lamp shadows");
+        while let Some((face, off, view)) = faces.next() {
+            let ts = group.pass(faces.peek().is_none());
             let mut rp = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("lamp shadows"),
                 color_attachments: &[],

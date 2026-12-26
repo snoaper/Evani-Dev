@@ -303,7 +303,11 @@ fn pipeline(
 }
 
 /// One fullscreen pass into `target` (cleared to 1 = unoccluded / far).
-fn pass<'e>(enc: &'e mut wgpu::CommandEncoder, target: &wgpu::TextureView) -> wgpu::RenderPass<'e> {
+fn pass<'e>(
+    enc: &'e mut wgpu::CommandEncoder,
+    target: &wgpu::TextureView,
+    timestamp_writes: Option<wgpu::RenderPassTimestampWrites<'_>>,
+) -> wgpu::RenderPass<'e> {
     enc.begin_render_pass(&wgpu::RenderPassDescriptor {
         label: Some("gtao"),
         color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -313,7 +317,7 @@ fn pass<'e>(enc: &'e mut wgpu::CommandEncoder, target: &wgpu::TextureView) -> wg
             ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::WHITE), store: wgpu::StoreOp::Store },
         })],
         depth_stencil_attachment: None,
-        timestamp_writes: None,
+        timestamp_writes,
         occlusion_query_set: None,
         multiview_mask: None,
     })
@@ -474,7 +478,7 @@ impl Gtao {
     }
 
     /// The passes after the depth prepass. Returns the draw count.
-    pub fn draw(&self, enc: &mut wgpu::CommandEncoder) -> u32 {
+    pub fn draw(&self, enc: &mut wgpu::CommandEncoder, group: &mut super::timing::Group<'_>) -> u32 {
         let Some(t) = self.t.as_ref() else {
             return 0;
         };
@@ -483,7 +487,7 @@ impl Gtao {
         }
         let mut draws = 0;
         for (m, target) in t.lin_mips.iter().enumerate() {
-            let mut rp = pass(enc, target);
+            let mut rp = pass(enc, target, None);
             rp.set_pipeline(if m == 0 { &self.lin_pipe } else { &self.mip_pipe });
             if let Some(bg) = t.bgs.get(m) {
                 rp.set_bind_group(0, bg, &[0]);
@@ -492,7 +496,7 @@ impl Gtao {
             }
         }
         if let Some(bg) = t.bgs.get(MIPS as usize) {
-            let mut rp = pass(enc, &t.raw);
+            let mut rp = pass(enc, &t.raw, None);
             rp.set_pipeline(&self.ao_pipe);
             for (i, &(_, r)) in self.views.iter().enumerate() {
                 rp.set_viewport(r[0], r[1], r[2], r[3], 0.0, 1.0);
@@ -502,7 +506,7 @@ impl Gtao {
             }
         }
         if let Some(bg) = t.bgs.get(MIPS as usize + 1) {
-            let mut rp = pass(enc, &t.fin);
+            let mut rp = pass(enc, &t.fin, group.pass(true));
             rp.set_pipeline(&self.den_pipe);
             rp.set_bind_group(0, bg, &[0]);
             rp.draw(0..3, 0..1);

@@ -1,5 +1,5 @@
-//! Per-pass GPU timing with timestamp queries: a begin/end pair on every
-//! render pass, resolved at the end of the frame and copied into one of
+//! Per-pass GPU timing with timestamp queries: a begin/end pair per pass
+//! or contiguous group, resolved at frame end and copied into one of
 //! six readback buffers, mapped asynchronously and merged per graph pass
 //! a frame or two later. Without `timestamp-query` it falls back to an
 //! estimate: the time from submit to `onSubmittedWorkDone`, one frame in
@@ -13,6 +13,24 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use evani_core::overlay::RenderStats;
 
 use crate::control::{READBACKS, timestamps};
+
+mod span;
+
+/// One graph operation can occupy several consecutive render passes.
+/// The first and last descriptors can write separate ends of one pair.
+pub(super) struct Group<'a>(Option<(&'a wgpu::QuerySet, span::Span<'a>)>);
+
+impl<'a> Group<'a> {
+    pub(super) fn pass(&mut self, last: bool) -> Option<wgpu::RenderPassTimestampWrites<'a>> {
+        let &mut (set, ref mut span) = self.0.as_mut()?;
+        let (start, end) = span.writes(last)?;
+        Some(wgpu::RenderPassTimestampWrites {
+            query_set: set,
+            beginning_of_pass_write_index: start,
+            end_of_pass_write_index: end,
+        })
+    }
+}
 
 /// Query pairs per frame (render passes timed).
 const MAX_PAIRS: u32 = timestamps::MAX_PAIRS as u32;
@@ -113,20 +131,21 @@ impl Timer {
         self.target = self.readbacks.iter().position(|r| r.state.get() == FREE);
     }
 
+    /// Reserve only after confirming the group will draw. End the group
+    /// before recording any other work on the encoder.
+    pub(super) fn group(&mut self, name: &'static str) -> Group<'_> {
+        if let Some(set) = self.set.as_ref()
+            && let Some(span) = span::Span::reserve(&mut self.target, self.names.len() as u32, MAX_PAIRS)
+        {
+            self.names.push(name);
+            return Group(Some((set, span)));
+        }
+        Group(None)
+    }
+
     /// Timestamp writes for the next render pass of graph pass `pass`.
     pub fn pass(&mut self, pass: &'static str) -> Option<wgpu::RenderPassTimestampWrites<'_>> {
-        self.target?;
-        let set = self.set.as_ref()?;
-        let i = self.names.len() as u32;
-        if i >= MAX_PAIRS {
-            return None;
-        }
-        self.names.push(pass);
-        Some(wgpu::RenderPassTimestampWrites {
-            query_set: set,
-            beginning_of_pass_write_index: Some(i * 2),
-            end_of_pass_write_index: Some(i * 2 + 1),
-        })
+        self.group(pass).pass(true)
     }
 
     /// Timestamp writes for a compute pass of graph pass `pass`.

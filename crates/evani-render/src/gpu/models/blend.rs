@@ -485,15 +485,17 @@ impl ModelGpu {
             entries: &[wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(hdr) }, wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(sampler) }],
         });
         let mut draws = 0;
+        let mut copy_time = timer.group("glass.copy");
         for m in 0..COPY_MIPS as usize {
             let src = if m == 0 { &from_hdr } else { &copy.src[m - 1] };
-            let ts = if m == 0 { timer.pass("glass.copy") } else { None };
+            let ts = copy_time.pass(m + 1 == COPY_MIPS as usize);
             let mut rp = begin(enc, &copy.mips[m], wgpu::LoadOp::Clear(wgpu::Color::BLACK), None, ts);
             rp.set_pipeline(blit);
             rp.set_bind_group(0, src, &[]);
             rp.draw(0..3, 0..1);
             draws += 1;
         }
+        drop(copy_time);
         let ts = timer.pass("glass");
         let mut rp = begin(enc, hdr, wgpu::LoadOp::Load, Some(depth), ts);
         rp.set_vertex_buffer(1, self.instances.slice(..));
