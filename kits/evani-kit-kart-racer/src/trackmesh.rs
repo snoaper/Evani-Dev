@@ -222,6 +222,17 @@ pub const ROAD_CLEAR: f32 = 0.001;
 /// [`crate::roadmarks::mesh_rings`]); only the quads within two of the one
 /// at `s_hint` are searched. `None` off the road.
 pub fn road_top(track: &Track, ring: &[f32], x: f32, z: f32, s_hint: f32) -> Option<f32> {
+    let quad = road_quads(track, ring, s_hint)?;
+    ROAD_OFFSETS.into_iter().find_map(|d| quad_height(quad(d), x, z))
+}
+
+type RoadQuad = [[f32; 3]; 4];
+const ROAD_OFFSETS: [isize; 5] = [0, 1, -1, 2, -2];
+
+// Walk the same triangles in the same order as the mesh. A single query
+// stops as soon as it finds a hit. For a group of decal samples, the
+// triangle positions only depend on the shared distance hint.
+fn road_quads<'a>(track: &'a Track, ring: &'a [f32], s_hint: f32) -> Option<impl Fn(isize) -> RoadQuad + 'a> {
     let n = ring.len().checked_sub(1)?;
     if n == 0 {
         return None;
@@ -229,6 +240,20 @@ pub fn road_top(track: &Track, ring: &[f32], x: f32, z: f32, s_hint: f32) -> Opt
     let hw = track.half_width;
     let s = track.wrap_s(s_hint);
     let i0 = ring.partition_point(|&r| r <= s).saturating_sub(1).min(n - 1);
+    Some(move |d: isize| {
+        let i = (i0 as isize + d).rem_euclid(n as isize) as usize;
+        let (s0, s1) = (ring[i], ring[i + 1]);
+        // Right edge is lateral -hw, left +hw.
+        [track.point_at(s0, -hw), track.point_at(s0, hw), track.point_at(s1, hw), track.point_at(s1, -hw)]
+    })
+}
+
+pub(crate) fn road_sampler(track: &Track, ring: &[f32], s_hint: f32) -> Option<impl Fn(f32, f32) -> Option<f32>> {
+    let quads = ROAD_OFFSETS.map(road_quads(track, ring, s_hint)?);
+    Some(move |x, z| quads.iter().find_map(|&q| quad_height(q, x, z)))
+}
+
+fn quad_height([a, b, c, d]: RoadQuad, x: f32, z: f32) -> Option<f32> {
     // Barycentric weights of (x, z) in the triangle (a, b, c), over the
     // ground; `None` outside it (with a hair of slack on the edges).
     let inside = |a: [f32; 3], b: [f32; 3], c: [f32; 3]| -> Option<f32> {
@@ -242,17 +267,7 @@ pub fn road_top(track: &Track, ring: &[f32], x: f32, z: f32, s_hint: f32) -> Opt
         let e = -1e-4;
         (wa >= e && wb >= e && wc >= e).then(|| wa * a[1] + wb * b[1] + wc * c[1])
     };
-    for d in [0isize, 1, -1, 2, -2] {
-        let i = (i0 as isize + d).rem_euclid(n as isize) as usize;
-        let (s0, s1) = (ring[i], ring[i + 1]);
-        // Right edge is lateral -hw, left +hw (the profile's x is to the right).
-        let (a, b) = (track.point_at(s0, -hw), track.point_at(s0, hw));
-        let (dd, c) = (track.point_at(s1, -hw), track.point_at(s1, hw));
-        if let Some(h) = inside(a, dd, c).or_else(|| inside(a, c, b)) {
-            return Some(h);
-        }
-    }
-    None
+    inside(a, d, c).or_else(|| inside(a, c, b))
 }
 
 /// `list` (ascending distances along the track, m) with every kept ring
@@ -302,13 +317,14 @@ fn top_strip(m: &mut Mesh, track: &Track, ring: &[f32], ss: &[f32], lat0: f32, l
         .map(|r| {
             let (a, b, d, c) = (pts[r][0], pts[r][1], pts[r + 1][0], pts[r + 1][1]);
             let s_mid = (ss[r] + ss[r + 1]) * 0.5;
+            let Some(height) = road_sampler(track, ring, s_mid) else { return 0.0 };
             let mut most = 0.0f32;
             for [p0, p1, p2] in [[a, d, c], [a, c, b]] {
                 for i in 0..=6 {
                     for k in 0..=6 - i {
                         let (u, w) = (i as f32 / 6.0, k as f32 / 6.0);
                         let p = [0, 1, 2].map(|e| p0[e] + (p1[e] - p0[e]) * u + (p2[e] - p0[e]) * w);
-                        if let Some(h) = road_top(track, ring, p[0], p[2], s_mid) {
+                        if let Some(h) = height(p[0], p[2]) {
                             most = most.max(h + ROAD_CLEAR - p[1]);
                         }
                     }
@@ -536,6 +552,23 @@ pub(crate) mod tests {
             assert_eq!(edges.get(&(*b, *a)), Some(&1), "open edge {a:?}-{b:?}");
         }
         (vol / 6.0) as f32
+    }
+
+    #[test]
+    fn road_sampler_matches_single_queries_across_seams_and_beyond_the_verge() {
+        let t = track();
+        let ring = crate::roadmarks::mesh_rings(&t, 7.0);
+        assert!(road_sampler(&t, &[], 0.0).is_none());
+        assert!(road_sampler(&t, &[0.0], 0.0).is_none());
+        for &s in &ring {
+            let sample = road_sampler(&t, &ring, s).unwrap();
+            for offset in [-9.0, -3.2, 0.0, 1.5, 7.0] {
+                for lat in [-20.0, -t.half_width, 0.0, t.half_width, 20.0] {
+                    let [x, _, z] = t.point_at(s + offset, lat);
+                    assert_eq!(sample(x, z), road_top(&t, &ring, x, z, s));
+                }
+            }
+        }
     }
 
     /// The road mesh's top triangles (facing up), for brute-force heights.
