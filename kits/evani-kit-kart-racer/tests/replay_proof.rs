@@ -1,9 +1,7 @@
 //! Replay proof for the race-rules split (multiplayer work, 2026-10-24):
 //! three scripted races (one player, two players split-screen, the all-AI
-//! title race) run through `race::tick`, hashed every tick. The hashes were
-//! recorded on the code from before the split (commit 75ffe349, the live
-//! game plus slipstream) by running this same file there; single-player
-//! must still match them exactly.
+//! title race) run through `race::tick`, hashed every tick. Each race must
+//! match the historical recording for the target exactly.
 //!
 //! Uses only the race's public API, which is the same before and after.
 
@@ -86,14 +84,29 @@ fn replay(players: Option<usize>, ticks: u32) -> u64 {
     h
 }
 
-/// Recorded on 75ffe349 (before the split).
-const ONE_PLAYER: u64 = 0xc1f2_cddc_e2c6_2cd0;
-const TWO_PLAYERS: u64 = 0x360d_cdc8_49b2_bd2b;
-const ALL_AI: u64 = 0x1ca2_9f8a_e85e_9d6e;
+// The race uses native f32 sin, cos and atan2. Their last bits vary by
+// platform (see evani-net's float_probe) and feed into subsequent ticks.
+// Always compare all three races against one fixed, target-specific run.
+const EXPECTED: [u64; 3] = if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+    // Recorded on the first public release (f362df2) on Apple Silicon,
+    // with the original replay_proof test and --no-default-features.
+    [
+        0x134f_0c13_ec77_190a,
+        0x7caa_b456_f38c_2cb1,
+        0x989a_72f0_9b8a_08ae,
+    ]
+} else {
+    // Original pre-split recording (75ffe349, the game plus slipstream).
+    [
+        0xc1f2_cddc_e2c6_2cd0,
+        0x360d_cdc8_49b2_bd2b,
+        0x1ca2_9f8a_e85e_9d6e,
+    ]
+};
 
 #[test]
 fn single_player_races_replay_exactly_as_before_the_split() {
     let got = [replay(Some(1), 3000), replay(Some(2), 3000), replay(None, 3000)];
     println!("replay hashes: one {:#018x} two {:#018x} ai {:#018x}", got[0], got[1], got[2]);
-    assert_eq!(got, [ONE_PLAYER, TWO_PLAYERS, ALL_AI]);
+    assert_eq!(got, EXPECTED);
 }

@@ -598,8 +598,12 @@ mod tests {
         let a = app(0);
         let pe = a.world.res::<PostEffects>();
         let names: Vec<_> = pe.effects.iter().map(|e| e.name()).collect();
-        assert_eq!(names, ["big", "small"]);
-        assert_eq!(pe.for_pass("small").map(|(i, _)| i), Some(1));
+        // A renderer built with studio-passes registers its own effect first.
+        let studio = a.world.res::<ParamRegistry>().id("render.studio_pass.mode").is_some();
+        let expected: &[&str] = if studio { &["studio_passes", "big", "small"] } else { &["big", "small"] };
+        assert_eq!(names, expected);
+        assert_eq!(pe.for_pass("big").map(|(i, _)| i), Some(usize::from(studio)));
+        assert_eq!(pe.for_pass("small").map(|(i, _)| i), Some(usize::from(studio) + 1));
     }
 
     #[test]

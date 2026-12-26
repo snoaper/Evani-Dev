@@ -30,14 +30,14 @@ pub struct TierPreset {
     /// catalog's `max_particles`; the oldest is recycled at the cap). A
     /// game's `fx.particles.max` may set a lower cap of its own.
     pub max_particles: u32,
-    #[cfg(feature = "texture-budget")] #[serde(default)] pub max_texture_memory: u32, #[cfg(feature = "point-lights")] #[serde(default)] pub max_point_lights: u32, #[cfg(feature = "shadow-cascades")] #[serde(default)] pub shadow_cascades: u32, #[cfg(feature = "ibl")] #[serde(default)] pub ibl_cube: u32, #[cfg(feature = "gtao")] #[serde(default)] pub gtao: u32, #[cfg(feature = "lamp-shadows")] #[serde(default)] pub lamp_shadow_faces: u32, #[cfg(feature = "lamp-shadows")] #[serde(default)] pub lamp_shadow_size: u32, // MB, 0 = not set; point lights per frame (evani-render `point-lights`), 0 = none; see DECISIONS.md (Stage 3 modules). Lines are kept count-neutral: panic locations are in the wasm.
+    #[cfg(feature = "texture-budget")] #[serde(default)] pub max_texture_memory: u32, #[cfg(feature = "point-lights")] #[serde(default)] pub max_point_lights: u32, #[cfg(feature = "shadow-cascades")] #[serde(default = "default_one")] pub shadow_cascades: u32, #[cfg(feature = "ibl")] #[serde(default)] pub ibl_cube: u32, #[cfg(feature = "gtao")] #[serde(default)] pub gtao: u32, #[cfg(feature = "lamp-shadows")] #[serde(default)] pub lamp_shadow_faces: u32, #[cfg(feature = "lamp-shadows")] #[serde(default)] pub lamp_shadow_size: u32, // MB, 0 = not set; point lights per frame (evani-render `point-lights`), 0 = none; see DECISIONS.md (Stage 3 modules). Lines are kept count-neutral: panic locations are in the wasm.
     pub points: u32, // budget points shared by the look and its effects
     pub stereo: bool,
     /// Considered by the first-run warm-up auto-selection.
     pub auto_select: bool,
     /// Forward-pass MSAA sample count: 1 (off) or 4. Missing in older
     /// files means 1.
-    #[serde(default = "default_msaa")]
+    #[serde(default = "default_one")]
     pub msaa: u32,
     /// Effects switched on when this tier activates (the budget calculator
     /// may still switch some off).
@@ -52,7 +52,7 @@ pub struct TierPreset {
     pub shadow_pcf: Option<u32>,
 }
 
-fn default_msaa() -> u32 {
+fn default_one() -> u32 {
     1
 }
 
@@ -421,6 +421,16 @@ mod tests {
         }
         assert_eq!(seen, 6);
         assert_eq!(megabytes("1.5 GB (streamed)"), 1536);
+    }
+
+    #[cfg(feature = "shadow-cascades")]
+    #[test]
+    fn older_presets_use_one_shadow_cascade() {
+        let mut j: serde_json::Value = serde_json::from_str(BUILTIN_TIER_JSON[0].1).unwrap();
+        j.as_object_mut().unwrap().remove("shadow_cascades");
+        assert_eq!(TierPreset::from_json(&j.to_string()).unwrap().shadow_cascades, 1);
+        j["shadow_cascades"] = serde_json::json!(2);
+        assert_eq!(TierPreset::from_json(&j.to_string()).unwrap().shadow_cascades, 2);
     }
 
     #[test]

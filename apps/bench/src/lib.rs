@@ -28,12 +28,21 @@ pub use check::{
 };
 pub use run::{BenchConfig, BenchRun, Report, STRESS_MEASURE_FRAMES};
 
-/// Build the bench app: render, fx (bloom, vignette), the basic look and
+/// Build the bench app: render, the benchmark effects, the basic look and
 /// the bench system.
 pub fn build_app(cfg: BenchConfig) -> App {
+    // Measure exactly the effects in this bench's Cargo.toml. Other workspace
+    // members can enable more FX features (e.g. trails would push particles
+    // out of Lite's budget), changing the workload between builds.
+    let fx = evani_fx::FxModule::new()
+        .with_effect(evani_fx::bloom::Bloom::default())
+        .with_effect(evani_fx::vignette::Vignette::default())
+        .with_effect(evani_fx::outline::Outline::default())
+        .with_effect(evani_fx::particles::Particles::default())
+        .with_effect(evani_fx::shadows::Shadows);
     let mut app = App::new("bench")
         .with_module(RenderModule::new())
-        .with_module(evani_fx::FxModule::compiled())
+        .with_module(fx)
         .with_look(BasicLook);
     let mut state = BenchRun::new(cfg);
     if state.config().device {
@@ -72,6 +81,14 @@ mod tests {
             app.run_headless(1, 1000.0 / 60.0);
         }
         app.world.res::<BenchRun>().report().clone()
+    }
+
+    #[test]
+    fn benchmark_effects_are_independent_of_other_apps() {
+        let app = build_app(quick());
+        let fx = app.world.res::<evani_fx::FxStatus>();
+        let names: Vec<_> = fx.effects.iter().map(|e| e.name()).collect();
+        assert_eq!(names, ["bloom", "vignette", "outline", "particles", "shadows"]);
     }
 
     #[test]
