@@ -1,0 +1,6 @@
+{
+  "about": "Recreate the requested review pictures from their capture recipes, with off-screen readback if browser capture fails.",
+  "command": "node",
+  "args": ["tools/studio/review-backup.mjs", "--out", "{out}", "--root", "{root}"],
+  "timeoutSec": 300
+}

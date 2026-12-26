@@ -27,7 +27,7 @@ pub const FORMAT: &str = "evani-mechanics/1";
 /// The Evani.commons tab's copy of the catalogue, from the engine root
 /// (written by `tools/mechanics/gen-mechdata.mjs`).
 pub const TAB_DATA: &str = "tools/evani-commons-tab/mechdata.js";
-const TAB_INDEX: &str = "tools/evani-commons-tab/index.html";
+const TAB_DIR: &str = "tools/evani-commons-tab";
 const TAB_FIX: &str = "Run `node tools/mechanics/gen-mechdata.mjs`: it writes the tab's copy from the catalogue and the crate's features.";
 const DOC_FIX: &str = "docs/MECHANICS.md \"Adding a starter\" lists the five places a starter is named.";
 /// The `status` of a catalogue row that has no code yet: listed, with its
@@ -234,7 +234,8 @@ fn catalogue_hash(text: &str) -> String {
 /// reaches the tab only when the generator ran. Nothing when the project has
 /// no tab (an engine pack, a game outside the engine).
 fn tab_problems(root: &Path, catalogue: &str, built_in_order: &[&str]) -> Vec<Problem> {
-    if !root.join(TAB_INDEX).is_file() {
+    // The public engine also carries the tab's catalogue without its desktop UI.
+    if !root.join(TAB_DIR).is_dir() {
         return Vec::new();
     }
     let Ok(js) = std::fs::read_to_string(root.join(TAB_DATA)) else {
@@ -421,7 +422,7 @@ mod tests {
         // No tab in the project: nothing to hold.
         assert_eq!(problems(&r), Vec::new());
         let w = |p: &str, s: &str| crate::write_file(&r.join(p), s).unwrap();
-        w(TAB_INDEX, "<!doctype html>");
+        std::fs::create_dir_all(r.join(TAB_DIR)).unwrap();
         let p = problems(&r);
         assert!(p.len() == 1 && p[0].what.contains("mechdata.js is missing") && p[0].fix.contains("gen-mechdata.mjs"), "{p:?}");
         let cat = std::fs::read_to_string(r.join(CATALOGUE)).unwrap();

@@ -31,7 +31,7 @@ pub const NEEDED_USAGE: &str = "commons block-needed --kind block|material --id 
 /// The pack's gate: a round of a voxel block (its key `voxel-...`, or any
 /// round that changes a voxel block file or the voxel drawing) keeps both
 /// rules. Rounds of anything else pass untouched.
-pub fn gate(root: &Path, base: &str, commit: &str, round: &str, block: &str, asset: &str) -> Result<(), Outcome> {
+pub fn check_voxel_block(root: &Path, base: &str, commit: &str, round: &str, block: &str, asset: &str) -> Result<(), Outcome> {
     let changed = crate::commons::git_s(root, &["diff", "--name-only", "--no-renames", base, commit])
         .map_err(|e| Outcome::no("error", format!("round {round} of {block}: the voxel check can't list the round's files ({e})")))?;
     let changed: Vec<String> = changed.lines().map(|l| l.trim().replace('\\', "/")).filter(|l| !l.is_empty()).collect();
@@ -227,22 +227,22 @@ mod tests {
             git(&d, &["rev-parse", "HEAD"])
         };
         let ok = commit(stone, "voxel_block_stone.rs");
-        assert!(gate(&d, &base, &ok, "r1", "voxel-block-stone@WK08", "voxel-block-stone").is_ok());
+        assert!(check_voxel_block(&d, &base, &ok, "r1", "voxel-block-stone@WK08", "voxel-block-stone").is_ok());
         // Another item that doesn't touch voxel files is never read.
-        assert!(gate(&d, &ok, &ok, "r1", "rocks-pebbles@WK08", "rocks-pebbles").is_ok());
+        assert!(check_voxel_block(&d, &ok, &ok, "r1", "rocks-pebbles@WK08", "rocks-pebbles").is_ok());
         let scaled = commit(&stone.replace("glow: 0.0", "glow: 0.0 * 1.2"), "voxel_block_stone.rs");
-        assert_eq!(gate(&d, &base, &scaled, "r2", "voxel-block-stone@WK08", "voxel-block-stone").unwrap_err().code(), Some("voxel-size"));
+        assert_eq!(check_voxel_block(&d, &base, &scaled, "r2", "voxel-block-stone@WK08", "voxel-block-stone").unwrap_err().code(), Some("voxel-size"));
         let huge = commit(&stone.replace("Size::Large", "Size::Huge"), "voxel_block_stone.rs");
-        assert_eq!(gate(&d, &base, &huge, "r3", "voxel-block-stone@WK08", "voxel-block-stone").unwrap_err().code(), Some("voxel-size"));
+        assert_eq!(check_voxel_block(&d, &base, &huge, "r3", "voxel-block-stone@WK08", "voxel-block-stone").unwrap_err().code(), Some("voxel-size"));
         let chalk = commit(&stone.replace("stone", "chalk"), "voxel_block_chalk.rs");
-        assert_eq!(gate(&d, &ok, &chalk, "r4", "voxel-block-chalk@WK08", "voxel-block-chalk").unwrap_err().code(), Some("voxel-unregistered"));
+        assert_eq!(check_voxel_block(&d, &ok, &chalk, "r4", "voxel-block-chalk@WK08", "voxel-block-chalk").unwrap_err().code(), Some("voxel-unregistered"));
         // A round of another item that slips in a voxel file is held to the same rules.
-        assert_eq!(gate(&d, &ok, &chalk, "r4", "rocks-pebbles@WK08", "rocks-pebbles").unwrap_err().code(), Some("voxel-unregistered"));
+        assert_eq!(check_voxel_block(&d, &ok, &chalk, "r4", "rocks-pebbles@WK08", "rocks-pebbles").unwrap_err().code(), Some("voxel-unregistered"));
         std::fs::write(d.join(DRAWING), "// drawing, scaled\n").unwrap();
         git(&d, &["add", "-A"]);
         git(&d, &["commit", "-qm", "drawing"]);
         let drawn = git(&d, &["rev-parse", "HEAD"]);
-        assert_eq!(gate(&d, &chalk, &drawn, "r5", "rocks-pebbles@WK08", "rocks-pebbles").unwrap_err().code(), Some("voxel-size"));
+        assert_eq!(check_voxel_block(&d, &chalk, &drawn, "r5", "rocks-pebbles@WK08", "rocks-pebbles").unwrap_err().code(), Some("voxel-size"));
         let _ = std::fs::remove_dir_all(&d);
     }
 }

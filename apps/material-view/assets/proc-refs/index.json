@@ -1,0 +1,130 @@
+{
+  "source": "https://ytuxp3jeac.execute-api.eu-west-2.amazonaws.com/v1/public/commons",
+  "about": "Official photoreal reference hashes and server shot sizes on 2026-12-26. The public engine export omits the pictures. Local files take precedence.",
+  "references": {
+    "proc-refs/geometry-cube-cuboid.jpg": {
+      "sha256": "bd9e35bec2a5822fae610ff59416a242fb7059f3146615d566f6c6e4778c1f7f",
+      "size": "1536x864"
+    },
+    "proc-refs/geometry-bevelled-box.jpg": {
+      "sha256": "2e89cf02d98ecd770eef13a24163ce4af8b3f731cb379aed593a1f966d2bcdc8",
+      "size": "1536x1026"
+    },
+    "proc-refs/geometry-uv-sphere.jpg": {
+      "sha256": "bc27cd4af9ddc5acfd1b68a9bb64a8547fe9627d5a37afa4b4a5c3aaf0aa2aab",
+      "size": "1536x864"
+    },
+    "proc-refs/geometry-icosphere.jpg": {
+      "sha256": "4c6cb41b5766aa2d7361d885b5abd77beed59d5e23901cde26a40307b6e57593",
+      "size": "1536x864"
+    },
+    "proc-refs/geometry-cylinder.jpg": {
+      "sha256": "cc8cd377ff64e11c8709ceca59c25c5fcbaa311675d5c09cae36a585ce914109",
+      "size": "1536x1026"
+    },
+    "proc-refs/geometry-cone.jpg": {
+      "sha256": "ba76e099d139d99db60ac07a6c4b8f7ec97aa377b42a7b2621e002296d6c0229",
+      "size": "1536x864"
+    },
+    "proc-refs/terrain-flat-terrain.jpg": {
+      "sha256": "e87e8c394b082ba5064ba214184c8880858264757afda4ede39ff5490a25bab4",
+      "size": "1536x886"
+    },
+    "proc-refs/terrain-rolling-hills.jpg": {
+      "sha256": "63358aaabcdeb34ca072b5d00055482e17d50872693eecb7b64840fbed5b1f8e",
+      "size": "1536x512"
+    },
+    "proc-refs/trees-oak-trees.jpg": {
+      "sha256": "c6d3f8c863f2aef2c40d21394e2b90e412adc35ead62b72073f727eadd1eac51",
+      "size": "1536x1024"
+    },
+    "proc-refs/rocks-pebbles.jpg": {
+      "sha256": "0fbe824bbff86573f880551f374503f3a00a788cad810a8dd08b0fb9e4f9b855",
+      "size": "1536x1024"
+    },
+    "proc-refs/sky-volumetric-looking-clouds.jpg": {
+      "sha256": "37017a6ed830448b9351c5dedb8f68df5bb4a29cf18f4d4afd2dca4ac34b3890",
+      "size": "1536x864"
+    },
+    "proc-refs/water-shorelines.jpg": {
+      "sha256": "ae68a9c4903c0e3e74f5391c32138b7520eeb4b27d4dbb7ea3b20e3eb33aab49",
+      "size": "1536x886"
+    },
+    "proc-refs/terrain-canyons.jpg": {
+      "sha256": "12cdfc15180c730d7ec5356f8fcde71377157ef8ad3f9434588f702907ce4015",
+      "size": "1536x1024"
+    },
+    "proc-refs/buildings-office-buildings.jpg": {
+      "sha256": "cc0d3395c75c2f8af739d9168ee9318af260cb17b45bf9069c6323405977f42a",
+      "size": "1536x1024"
+    },
+    "proc-refs/sky-dynamic-sky-dome.jpg": {
+      "sha256": "cfeaea7699f7c8fa77353da59e6863b7ad1432b3f3a9f173d809d5849486869e",
+      "size": "1536x864"
+    },
+    "proc-refs/terrain-mountains.jpg": {
+      "sha256": "1bc9ce431134b9cdde65e26bf0311eacb312bdbe2f41e53b81e2a3bcea84b7fd",
+      "size": "1536x1024"
+    },
+    "proc-refs/water-rivers.jpg": {
+      "sha256": "33a2b32d524df25c6c1cf359f7b93e0e5cf371b035f4308d56a507b4dd3ed123",
+      "size": "1536x1024"
+    },
+    "proc-refs/humans-full-npc-body-variations.jpg": {
+      "sha256": "a4e7f508d4b240a82ef4112205963ec2f91f622f359d0340a69cd6843a533712",
+      "size": "1536x768"
+    },
+    "proc-refs/rocks-medium-rocks.jpg": {
+      "sha256": "20e062ed9764cc69a6cdd30881edcb625f7d20b6df4b7ab8a1cde876001f9c06",
+      "size": "1536x1024"
+    },
+    "proc-refs/rocks-jagged-rock-formations.jpg": {
+      "sha256": "945071e91b81009230befeabf481e3297a0cb38684ce92c554afda83de741210",
+      "size": "1536x1024"
+    },
+    "proc-refs/rocks-rounded-river-rocks.jpg": {
+      "sha256": "2f5b33245b64ae91392237706fd52809c28d8159766d7c86eecfee01894f99ff",
+      "size": "1536x1024"
+    },
+    "proc-refs/rocks-rock-piles.jpg": {
+      "sha256": "bdc841e67d05deb03d6ed526fbc8cbc3b71a6d32874c5952a333b5c1bd12182f",
+      "size": "1536x1024"
+    },
+    "proc-refs/rocks-scree-slopes.jpg": {
+      "sha256": "05837eabff431cf1094a71047d0338f283b876fda965977ea8c3c328dfb41d3c",
+      "size": "1536x886"
+    },
+    "proc-refs/terrain-caves.jpg": {
+      "sha256": "cd27725eaaf67e64fb02197d22142c7490e1ba409f53e7bde8b63677aaddd5a1",
+      "size": "1536x864"
+    },
+    "proc-refs/sky-sun-and-moon-discs.jpg": {
+      "sha256": "86f0652e8a517d6dcaff159add9a4ef74409fba65ad0ffc0bc238db81624e38b",
+      "size": "1536x864"
+    },
+    "proc-refs/buildings-townhouses.jpg": {
+      "sha256": "13db47ae89047418f2a7215752bd6149ff3d585d71ec4a1ddace5d07277c5225",
+      "size": "1536x768"
+    },
+    "proc-refs/sky-distance-fog.jpg": {
+      "sha256": "e64908f3c5c616eb1f281578cf7177d798543ca4f7bebbf0c400d0aa173cded3",
+      "size": "1536x886"
+    },
+    "proc-refs/vegetation-short-grass.jpg": {
+      "sha256": "4a58663d96296329e02257881ed3ab803b80e833d5b8347d844b2a3ab9d79eb8",
+      "size": "1536x886"
+    },
+    "proc-refs/architecture-walls.jpg": {
+      "sha256": "ef456a25e0f50f9d1c3599fa43579f53ddf9c8ca91b1340bf104bd3600d2752e",
+      "size": "1536x1024"
+    },
+    "proc-refs/buildings-apartment-buildings.jpg": {
+      "sha256": "2e5ee51f80ad4d12134b9544277f4886bba584e1e3f94cc3877ab1f4b529d620",
+      "size": "1536x1024"
+    },
+    "proc-refs/buildings-shops.jpg": {
+      "sha256": "7eddea972d5f87b02d0da535be9d1d44bcbcdd5a06547f85314616b7e9277a27",
+      "size": "1536x1024"
+    }
+  }
+}

@@ -7,12 +7,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { fileURLToPath } from "node:url";
+import { referenceFixture } from "./reference_fixture.mjs";
 import { parseArgs, build, write, pictureSize, pictureFormat, nameBytesClash, scenePrompt } from "./kind_fix_seed.mjs";
 import { aimWords, websiteKind } from "./swap_locked_target.mjs";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const MAN = "tools/procedural/audit/kind_fix_2026_11_13/kinds.json";
+const ROOT = await referenceFixture([MAN]);
 const M = JSON.parse(fs.readFileSync(path.join(ROOT, MAN), "utf8"));
 const sha = f => crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex");
 const tmp = () => { const d = path.join(ROOT, ".evani", "tmp", "kind-fix-seed-test", String(process.pid)); fs.mkdirSync(d, { recursive: true }); return d; };
@@ -28,7 +28,7 @@ test("the reviewed list: every fix names the catalogue picture the website locks
 
 test("the seed: the same pictures, a scene kind from each picture's camera, the corrected prompt and the picture's own size", () => {
   const out = path.join(tmp(), "kind-fix-seed.json");
-  const B = build(parseArgs(["--manifest", MAN, "--seed", out]));
+  const B = build(parseArgs(["--root", ROOT, "--manifest", MAN, "--seed", out]));
   assert.deepEqual(B.refused, []);
   assert.deepEqual(write(B, M), []);
   const want = { "sky-sun-and-moon-discs": [60, 0.12, 13.9, "1536x864"], "sky-dynamic-sky-dome": [90, 0.1, 24.2, "1536x864"], "sky-distance-fog": [60, 0.5, 0, "1536x886"], "terrain-caves": [70, 0.5, 0, "1536x864"] };
@@ -47,14 +47,14 @@ test("the seed: the same pictures, a scene kind from each picture's camera, the 
 test("a picture that is not the website's lock is refused, and nothing is written", () => {
   const d = tmp(), man = path.join(d, "kinds.json"), out = path.join(d, "never.json");
   fs.writeFileSync(man, JSON.stringify({ ...M, fix: { "terrain-caves": { ...M.fix["terrain-caves"], lock: "0".repeat(64) } } }));
-  const B = build(parseArgs(["--manifest", man, "--seed", out]));
+  const B = build(parseArgs(["--root", ROOT, "--manifest", man, "--seed", out]));
   assert.equal(B.items.length, 0); assert.match(B.refused[0], /not the website's lock/);
   assert.equal(fs.existsSync(out), false);
 });
 
 test("every picture the seed names has a name that agrees with its bytes; Distance fog (a PNG saved as .jpg) is named by a .png copy", () => {
   const out = path.join(tmp(), "names", "kind-fix-seed.json");
-  const B = build(parseArgs(["--manifest", MAN, "--seed", out]));
+  const B = build(parseArgs(["--root", ROOT, "--manifest", MAN, "--seed", out]));
   assert.deepEqual(write(B, M), []);
   assert.deepEqual(B.copies.map(c => c.asset), ["sky-distance-fog"]);
   const fog = JSON.parse(fs.readFileSync(out, "utf8")).items.find(i => i.asset === "sky-distance-fog");
@@ -75,7 +75,7 @@ test("a picture whose name and bytes disagree is refused by name; one that is no
   assert.match(nameBytesClash("x/a.png", Buffer.from("not a picture at all")), /not a PNG, JPEG or WebP/);
   // A seed that would name the misnamed catalogue file itself is never written.
   const out = path.join(tmp(), "bad", "seed.json");
-  const B = build(parseArgs(["--manifest", MAN, "--seed", out]));
+  const B = build(parseArgs(["--root", ROOT, "--manifest", MAN, "--seed", out]));
   B.copies.length = 0;
   const fog = B.items.find(it => it.asset === "sky-distance-fog");
   fog.reference = path.relative(path.dirname(out), path.join(ROOT, "apps/material-view/assets/proc-refs/sky-distance-fog.jpg")).replace(/\\/g, "/");
@@ -91,7 +91,7 @@ test("a scene-class item gets the scene template (a still from the player's came
   // the same template text the tab carries (and Evani.App's copy of it, classes.js)
   assert.ok(fs.readFileSync(path.join(ROOT, "tools/evani-commons-tab/classes.js"), "utf8").includes(JSON.stringify(RC.classes.scene.template)));
   const out = path.join(tmp(), "scene", "kind-fix-seed.json");
-  const B = build(parseArgs(["--manifest", MAN, "--seed", out]));
+  const B = build(parseArgs(["--root", ROOT, "--manifest", MAN, "--seed", out]));
   assert.deepEqual(B.refused, []);
   for (const it of B.items) {
     const F = M.fix[it.asset], L = F.live;
@@ -156,7 +156,7 @@ test("staged words or pinned values without their reason are refused", () => {
   const fog = { ...M.fix["sky-distance-fog"] }; delete fog.words_why;
   const sun = { ...M.fix["sky-sun-and-moon-discs"] }; delete sun.pin_why;
   fs.writeFileSync(man, JSON.stringify({ ...M, fix: { "sky-distance-fog": fog, "sky-sun-and-moon-discs": sun } }));
-  const B = build(parseArgs(["--manifest", man, "--seed", path.join(d, "never2.json")]));
+  const B = build(parseArgs(["--root", ROOT, "--manifest", man, "--seed", path.join(d, "never2.json")]));
   assert.equal(B.items.length, 0);
   assert.ok(B.refused.some(x => /sky-distance-fog: .*words_why/.test(x)) && B.refused.some(x => /sky-sun-and-moon-discs: .*pin_why/.test(x)), B.refused.join("; "));
 });
