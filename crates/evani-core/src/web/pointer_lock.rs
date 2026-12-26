@@ -6,8 +6,8 @@
 //! release here runs inside the event handler that noticed the cause, never
 //! "at the next frame" (a hidden or stuck page has no next frame):
 //!
-//! - Esc, window blur, tab hidden or frozen, page hide, `beforeunload` and
-//!   `unload`: the listeners call `exitPointerLock` themselves.
+//! - Esc, window blur, tab hidden or frozen, page hide and `beforeunload`
+//!   call `exitPointerLock` directly.
 //! - A refused or failed lock (`pointerlockerror`), and a lock granted after
 //!   the kit stopped wanting it, are undone at once.
 //! - A panic (the hook in `web/mod.rs` calls [`exit_now`]) and a fatal engine
@@ -253,12 +253,13 @@ pub(crate) fn install(world: &World, errors: &mut Vec<String>) -> Option<LockDom
         errors.extend(r.err());
     }
 
-    // Every cause that must end the lock, released inside the handler.
+    // Release on pagehide, including navigation into the back/forward
+    // cache. Registering an additional unload listener violates the
+    // permissions policy in browsers that disable that event.
     for (name, cause) in [
         ("blur", LockLoss::Blur),
         ("pagehide", LockLoss::Unload),
         ("beforeunload", LockLoss::Unload),
-        ("unload", LockLoss::Unload),
     ] {
         let s = shared.clone();
         let r = listen(win, name, true, move |_: web_sys::Event| exit(&s, cause));
