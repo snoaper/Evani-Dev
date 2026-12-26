@@ -241,6 +241,28 @@ test('mixed geometry keeps A-B-A order, ranges and first-instance offsets with o
  r.dispose()
 })
 
+test('first arena reservation counts packed bytes and grows safely if a hook breaks predicted batches',()=>{
+ const group=repeated(4096)
+ group.render()
+ assert.equal(group.r.arena.pages.length,1)
+ assert.equal(group.r.arena.pages[0].floats.byteLength,7*65536)
+ assert.equal(group.r.info.render.calls,1)
+ group.r.dispose()
+ const plain=repeated(4096)
+ plain.r.options.autoBatch=false
+ plain.render()
+ assert.equal(plain.r.arena.pages[0].floats.byteLength,33*65536)
+ assert.equal(plain.r.info.render.calls,4096)
+ plain.r.dispose()
+ const late=repeated(1024)
+ late.scene.children[0].onBeforeRender=()=>{late.r.options.autoBatch=false}
+ late.render()
+ assert.equal(late.r.arena.pages.length,2)
+ assert.equal(late.r.info.render.calls,1024)
+ assert.equal(late.r.info.render.triangles,12288)
+ late.r.dispose()
+})
+
 test('a hook observes the preceding draw and can change later masks, winding and materials',()=>{
  const {scene,r,draws,m,render}=repeated(48)
  const list=scene.children,events=[]

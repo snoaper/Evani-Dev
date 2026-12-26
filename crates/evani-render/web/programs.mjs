@@ -61,11 +61,11 @@ export class UniformArena{
  pages=[];slot=0;limit=8*1024*1024;initial=64*1024
  constructor(device,layout,tiles){this.device=device;this.layout=layout;this.tiles=tiles;this.begin()}
  begin(){this.slot=0;for(const p of this.pages)p.used=0}
- estimate(draws){
+ estimate(draws,packedBytes=0){
   // Most draws take one or two 256-byte slots. Reserve the binding window
   // past the final dynamic offset too. Custom packs can spill onto more pages.
   const block=64*1024
-  this.initial=Math.ceil((draws*512+lightBytes+drawBytes)/block)*block
+  this.initial=Math.ceil((draws*512+packedBytes+lightBytes+drawBytes)/block)*block
  }
  allocate(bytes){
   const n=Math.ceil(bytes/256)*256

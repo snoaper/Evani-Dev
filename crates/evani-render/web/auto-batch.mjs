@@ -86,6 +86,26 @@ export function batchEnd(rows,start,mask,world,inverted,shapes){
  return j>last?j:start
 }
 
+// Only for the first arena allocation. Long runs store a packed object
+// stream instead of one aligned uniform block per mesh. Stop looking
+// after 16 candidates on irregular scenes. A subsequent hook can still
+// split a run, in which case the arena grows as for any other spill.
+export function estimatePacked(arena,draws,rows,mask,world,inverted,shapes){
+ let bytes=0
+ for(let i=0,tries=0;i<rows.length&&tries<16;tries++){
+  const end=batchEnd(rows,i,mask,world,inverted,shapes)
+  shapes.clear()
+  if(end===i){i++;continue}
+  const count=end-i
+  const painted=rows[i].material!==rows[i+batchMinimum-1].material
+  bytes+=count*(painted?132:100)
+  // Two regular draw estimates cover the shared header and alignment.
+  draws-=count-2
+  i=end
+ }
+ arena.estimate(draws,bytes)
+}
+
 // Different geometries can still use the same material constants, object
 // stream and bindings. Preserve the sorted sequence, issuing one physical
 // draw per contiguous geometry range, even when the sequence is A-B-A.

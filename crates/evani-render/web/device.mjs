@@ -11,7 +11,7 @@ import {Replay} from './replay.mjs'
 import {PagePass} from './pages.mjs'
 import {InstancePass} from './instance-pass.mjs'
 import {LightTiles} from './tile-lights.mjs'
-import {autoBatch,batchMinimum,batchable,batchEnd,packObjects,palette,drawShapes} from './auto-batch.mjs'
+import {autoBatch,batchMinimum,batchable,batchEnd,estimatePacked,packObjects,palette,drawShapes} from './auto-batch.mjs'
 
 // A session owns one hardware adapter and one device for every drawing
 // surface on this JS agent, including thumbnails, effects and the main view.
@@ -139,7 +139,12 @@ function pipeline(r){
   },
   background(v){
    v.clip=v.clipping
-   if(!r.arena.pages.length&&!r.options.bundles)r.arena.estimate(v.queue.used+v.queue.casters.length)
+   if(!r.arena.pages.length&&!r.options.bundles){
+    const q=v.queue,draws=q.used+q.casters.length
+    if(q.opaque.length>=128&&autoBatch(r.options)&&r.renderBufferDirect===direct&&!v.world.overrideMaterial&&!v.eye.isArrayCamera)
+     estimatePacked(r.arena,draws,q.opaque,v.mask,v.world,inverted,v.shapes)
+    else r.arena.estimate(draws)
+   }
    v.instances=v.width>8?r.instances.select(v.queue.opaque,v.eye):null
    v.pages=null
    if(r.options.gpuPages)for(const item of v.queue.opaque){
