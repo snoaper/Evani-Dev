@@ -181,6 +181,47 @@ test('fog and tone mapping can be toggled independently on a live material',()=>
 })
 
 const passThrough=s=>{s.fragmentShader+='\n// custom layer'}
+test('forward and tiled stock materials reject out-of-range lamps before falloff',()=>{
+ for(const Surface of [E.MeshLambertMaterial,E.MeshStandardMaterial,E.MeshPhysicalMaterial]){
+  const m=new Surface(),forward=pair(m),tiled=pair(m,{tiled:true})
+  assert.doesNotMatch(forward.frag,/evMask|evTileBits|evViewport/)
+  assert.match(forward.frag,/evLocalCount=evPointCount\+int\(evLightCounts\.y\)/)
+  assert.match(forward.frag,/for\(int evID=0;evID<evLocalCount;evID\+\+\)/)
+  const loop=forward.frag.match(/LocalLight evLamp=evReadLamp\(evID\);[^}]+/)[0].trim()
+  assert(tiled.frag.includes(loop))
+  assert.match(loop,/evLamp\.distance>0\.&&dot\(evDelta,evDelta\)>=evLamp\.distance\*evLamp\.distance\)continue;/)
+  assert.match(loop,/continue;\s*if\(evID>=evPointCount\)getSpotLightInfo/)
+  assert.match(loop,/else getPointLightInfo\([^;]+;\s*if\(directLight\.visible\)RE_Direct/)
+  // Authored layers can inspect directLight even after a zero contribution.
+  m.onBeforeCompile=passThrough
+  const authored=pair(m).frag
+  assert.match(authored,/getPointLightInfo\( pointLight,/)
+  assert.match(authored,/getSpotLightInfo\( spotLight,/)
+  assert.doesNotMatch(authored,/evDelta/)
+ }
+})
+
+test('packed lamp order and range test preserve the smooth cutoff and unlimited lights',()=>{
+ const lights=new Lights(),data=new Float32Array(lightBytes/4)
+ // Insertion order differs from draw order. Test just inside, exactly at,
+ // and just outside a radius, plus an unlimited lamp beyond all three.
+ for(const [Lamp,x,range] of [[E.SpotLight,5,5],[E.PointLight,4.999,5],[E.SpotLight,20,0],[E.PointLight,5.001,5]]){
+  const lamp=new Lamp(0xffffff,1,range)
+  lamp.position.set(x,0,0)
+  lamp.updateMatrixWorld()
+  lights.pushLight(lamp)
+ }
+ writeLights(data,0,lights,new E.PerspectiveCamera(),new E.Scene(),false)
+ const [points,spots]=data.slice(56,58),survivors=[]
+ for(let i=0;i<points+spots;i++){
+  const j=104+16*i,r=data[j+3],d2=data[j]**2
+  const cutoff=r>0?Math.max(0,1-(Math.max(d2,1e-6)/(r*r))**2):1
+  if(r>0&&d2>=r*r)assert.equal(cutoff,0)
+  else survivors.push([i>=points?'spot':'point',data[j]])
+ }
+ assert.deepEqual(survivors,[['point',Math.fround(4.999)],['spot',20]])
+})
+
 test('pass-through PBR hooks preserve hemisphere highlights on full metals and add probe lighting',()=>{
  for(const Surface of [E.MeshStandardMaterial,E.MeshPhysicalMaterial]){
   const m=new Surface({metalness:1})

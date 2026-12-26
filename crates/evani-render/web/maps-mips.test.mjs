@@ -5,7 +5,7 @@ import {DataTexture,DataArrayTexture,Data3DTexture,Texture,RenderTarget,RedForma
  HalfFloatType,FloatType,LinearFilter,LinearMipmapLinearFilter,RepeatWrapping} from './surfaces.mjs'
 
 function recorder(){
- const calls={writes:[],views:[],renders:[],dispatches:[],retired:[],passes:0,submits:0,layouts:0}
+ const calls={writes:[],views:[],renders:[],dispatches:[],retired:[],passes:0,submits:0,layouts:0,groups:0}
  const pipeline=()=>({getBindGroupLayout(){calls.layouts++;return {}}})
  const device={
   features:new Set(),
@@ -13,7 +13,7 @@ function recorder(){
    const [width,height,depthOrArrayLayers]=d.size
    return {...d,width,height,depthOrArrayLayers,createView(v){calls.views.push(v);return v}}
   },
-  createShaderModule:d=>d,createBindGroup:d=>d,createSampler:d=>d,
+  createShaderModule:d=>d,createBindGroup(d){calls.groups++;return d},createSampler:d=>d,
   createBindGroupLayout:d=>d,createPipelineLayout:d=>calls.explicitLayout=d,
   createRenderPipeline:pipeline,createComputePipeline:pipeline,
   queue:{
@@ -101,6 +101,35 @@ test('copying into a blank texture refreshes the destination layer through its l
  assert.equal(calls.submits,1)
  assert.throws(()=>maps.copy(new DataTexture(new Uint8Array(4)),t,{z:4}),RangeError)
  assert.equal(calls.writes.length,1)
+})
+
+test('a sparse array prepares mip bindings only for the layers actually touched',()=>{
+ const {maps,calls}=recorder()
+ const t=new DataArrayTexture(null,256,256,256)
+ t.generateMipmaps=true
+ const patch=new DataTexture(new Uint8Array(16),2,2)
+ const r=maps.record(t)
+ assert.equal(calls.views.length,1)
+ for(const [z,n] of [[255,1],[255,1],[2,2],[255,2]]){
+  maps.copy(patch,t,{z})
+  assert.deepEqual([calls.views.length,calls.groups],[1+9*n,8*n])
+  assert.deepEqual(calls.renders.slice(-8),Array.from({length:8},(_,i)=>[z,i+1,undefined]))
+ }
+ assert.equal(calls.layouts,1)
+ assert.equal(calls.submits,4)
+ t.dispose()
+ assert.deepEqual(calls.retired,[r.texture])
+})
+
+test('a full upload fills gaps in a partially populated mip cache in layer order',()=>{
+ const {maps,calls}=recorder()
+ const t=new DataArrayTexture(null,4,4,4)
+ t.generateMipmaps=true
+ maps.copy(new DataTexture(new Uint8Array(4)),t,{z:1})
+ t.image.data=new Uint8Array(4*4*4*4);t.needsUpdate=true
+ maps.record(t)
+ assert.deepEqual([calls.views.length,calls.groups],[13,8])
+ assert.deepEqual(calls.renders.slice(2),[0,1,2,3].flatMap(z=>[[z,1,undefined],[z,2,undefined]]))
 })
 
 test('volume depth controls mip count, compute dispatches share one pass, narrow formats use slices',()=>{

@@ -1,4 +1,4 @@
-import {RegionPass} from './regions.mjs'
+import {RegionPass,uploadRequest,visibleCaster} from './regions.mjs'
 import {Frustum} from './spatial.mjs'
 import {Matrix4} from './math.mjs'
 
@@ -147,7 +147,7 @@ export class InstancePass{
   instanceRequest(o,camera,result)
   // An upload callback can add or replace the tint stream after allocation.
   if(o.instanceColor!==color)return null
-  d.queue.writeBuffer(result.input,0,result.f)
+  uploadRequest(d.queue,result)
   return result
  }
  select(list,camera,casters=false){
@@ -158,7 +158,7 @@ export class InstancePass{
    if(o.gpuRegions){(grouped??=[]).push(entry);continue}
    const payload=instancePayload(o)
    if(payload===false||items?.has(o))continue
-   if(casters&&o.frustumCulled&&!o.intersectsFrustum(camera.casterVolume))continue
+   if(casters&&!visibleCaster(o,camera))continue
    if(!this.kernel)this.initialize()
    const result=this.request(o,camera,payload)
    if(!result)continue

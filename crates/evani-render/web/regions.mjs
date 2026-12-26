@@ -122,6 +122,28 @@ fn compact(@builtin(workgroup_id) g:vec3u,@builtin(local_invocation_index) i:u32
 
 const clip=new Frustum(),pv=new Matrix4()
 const uniform=64,storage=128,indirect=256,vertex=32,upload=8,readback=4
+const emptyDraw=new Uint32Array(5)
+
+// Match the shadow draw's layer, material and caster-volume tests before
+// allocating a per-eye output or dispatching any instance work.
+export function visibleCaster(o,cam){
+ return (o.layers.mask&cam.layers.mask)&&o.material.visible&&(!o.frustumCulled||o.intersectsFrustum(cam.casterVolume))
+}
+
+// Compare the packed words, including integer fields, so edits to a live
+// camera, bounds or count cannot be hidden by an unchanged object identity.
+export function uploadRequest(queue,rec){
+ const {u,previous}=rec
+ if(previous){
+  let i=0
+  while(i<u.length&&u[i]===previous[i])i++
+  if(i===u.length)return
+ }
+ queue.writeBuffer(rec.input,0,u)
+ if(previous)previous.set(u)
+ else rec.previous=u.slice()
+}
+
 function visibleRequest(o,cam,rec){
  const g=o.geometry,src=o.gpuRegions
  if(!g.boundingBox)g.computeBoundingBox()
@@ -156,10 +178,10 @@ export class RegionPass{
   const active=[]
   for(const row of list){
    const o=casters?row:row.object,regions=o.gpuRegions
-   if(!regions||items?.has(o))continue
+   if(!regions||items?.has(o)||casters&&!visibleCaster(o,cam))continue
    const batch=this.record(o,cam)
    if(!batch)continue
-   active.push(batch)
+   if(batch.u[32])active.push(batch)
    ;(items??=new Map()).set(o,batch)
   }
   if(active.length){
@@ -203,24 +225,43 @@ export class RegionPass{
    atlas.version=src.version
   }
   atlas.frame=r.streams.sequence
+  const color=o.instanceColor
   if(!rec){
    const make=(size,usage)=>d.createBuffer({size,usage:r.debugReadback?usage|readback:usage})
    const data=new ArrayBuffer(144)
    rec={f:new Float32Array(data),u:new Uint32Array(data),input:make(144,uniform|upload),
-    output:make(64*n,storage|vertex),tint:make(12*n,storage|vertex),
-    args:make(20,storage|indirect),runs:make(src.blocks.length*16,storage)}
+    output:make(64*n,storage|vertex),tint:make(color?12*n:4,storage|vertex),coloured:!!color,
+    args:make(20,storage|indirect|upload),runs:make(src.blocks.length*16,storage)}
    atlas.views.set(cam,rec)
+  }else if(color&&!rec.coloured){
+   r.garbage.push(rec.tint)
+   rec.tint=d.createBuffer({size:12*n,usage:storage|vertex|(r.debugReadback?readback:0)})
+   rec.coloured=true;rec.group=null
   }
   rec.frame=r.streams.sequence
   const transforms=r.streams.get(o.instanceMatrix,vertex)
-  const rgb=o.instanceColor?r.streams.get(o.instanceColor,vertex):this.blank
-  if(transforms!==rec.transforms||rgb!==rec.rgb){
+  const rgb=color?r.streams.get(color,vertex):this.blank
+  // An upload callback can add a colour stream after the output was sized.
+  if(o.instanceColor!==color)return null
+  if(!rec.group||transforms!==rec.transforms||rgb!==rec.rgb){
    rec.transforms=transforms;rec.rgb=rgb
    rec.group=d.createBindGroup({layout:this.layout,
     entries:[rec.input,atlas.blocks,transforms,rgb,rec.runs,rec.args,rec.output,rec.tint].map((buffer,binding)=>({binding,resource:{buffer}}))})
   }
-  visibleRequest(o,cam,rec)
-  d.queue.writeBuffer(rec.input,0,rec.u)
+  if(!src.length){
+   // Preserve the live indirect address for bundles and clear the previous
+   // instance count without a mark, scan or scatter dispatch.
+   rec.u[32]=0
+   if(rec.emptyCount!==g.index.count){
+    emptyDraw[0]=g.index.count
+    d.queue.writeBuffer(rec.args,0,emptyDraw)
+    rec.emptyCount=g.index.count
+   }
+  }else{
+   rec.emptyCount=null
+   visibleRequest(o,cam,rec)
+   uploadRequest(d.queue,rec)
+  }
   return rec
  }
  dispose(){this.blank?.destroy()}

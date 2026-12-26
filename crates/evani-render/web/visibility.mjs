@@ -154,16 +154,29 @@ export function frustumPlanes(matrix, out = new Float32Array(24), negativeOneToO
     return out
 }
 
-function cameraPlanes(planes, out) {
+function cameraPlanes(planes, out, previous) {
     if (planes.length !== 24) throw new RangeError('Supply six inward-facing frustum planes')
+    let changed = false
     for (let i = 0; i < 24; i += 4) {
-        const len = Math.hypot(planes[i], planes[i + 1], planes[i + 2])
-        if (!Number.isFinite(len) || !Number.isFinite(planes[i + 3])) throw new RangeError('Non-finite plane')
+        const x = planes[i], y = planes[i + 1], z = planes[i + 2], w = planes[i + 3]
+        if (x === previous[i] && y === previous[i + 1] &&
+            z === previous[i + 2] && w === previous[i + 3]) continue
+        changed = true
+        previous[i] = x
+        previous[i + 1] = y
+        previous[i + 2] = z
+        previous[i + 3] = w
+        const len = Math.hypot(x, y, z)
+        if (!Number.isFinite(len) || !Number.isFinite(w)) throw new RangeError('Non-finite plane')
         // The far plane of an infinite projection has no spatial normal.
         if (len <= 1e-12) { out.fill(0, i, i + 4); continue }
-        for (let j = i; j < i + 4; j++) out[j] = planes[j] / len
+        out[i] = x / len
+        out[i + 1] = y / len
+        out[i + 2] = z / len
+        out[i + 3] = w / len
         if (!Number.isFinite(out[i + 3])) throw new RangeError('Plane offset does not fit in f32')
     }
+    return changed
 }
 
 function integer(name, value, min, max) {
@@ -227,17 +240,21 @@ export async function createVisibility(device) {
 
         function view() {
             if (disposed) throw new Error('Batch disposed')
-            const input = new Float32Array(28), ints = new Uint32Array(input.buffer)
-            input[26] = margin
-            const camera = buffer('visibility camera', input.byteLength, usage.UNIFORM | usage.COPY_DST)
             const ids = buffer('visible indices', Math.max(4, capacity * 4), storage | usage.VERTEX | usage.COPY_SRC)
             const args = buffer('indexed draw', 20, storage | usage.INDIRECT | usage.COPY_SRC)
-            const scratch = buffer('visibility scratch', order === 'stable' && pages > 1 ? pages * 129 * 4 : 4, usage.STORAGE)
-            const group = device.createBindGroup({layout, entries:[camera,spheres,scratch,ids,args]
-                .map((buffer,binding)=>({binding,resource:{buffer}}))})
+            let input, ints, camera, scratch, group, lastPlanes
+            if (capacity > threshold) {
+                input = new Float32Array(28)
+                ints = new Uint32Array(input.buffer)
+                input[26] = margin
+                camera = buffer('visibility camera', input.byteLength, usage.UNIFORM | usage.COPY_DST)
+                scratch = buffer('visibility scratch', order === 'stable' && pages > 1 ? pages * 129 * 4 : 4, usage.STORAGE)
+                group = device.createBindGroup({layout, entries:[camera,spheres,scratch,ids,args]
+                    .map((buffer,binding)=>({binding,resource:{buffer}}))})
+            }
             const drawArgs = new Uint32Array([indexCount, 0, firstIndex, baseVertex, 0])
             device.queue.writeBuffer(args, 0, drawArgs)
-            let direct = -1, bundles = new WeakMap(), retired = false
+            let direct = 0, prefix = 0, bundles = new WeakMap(), retired = false
             function check() { if (retired) throw new Error('View disposed') }
 
             // Call before opening the render pass. Submit before encoding the
@@ -247,23 +264,35 @@ export async function createVisibility(device) {
                 integer('instance count', count, 0, capacity)
                 if (count <= threshold || planes === null) {
                     if (direct !== count) {
-                        if (direct < count && count) {
+                        // Shrinking a draw leaves its identity prefix intact.
+                        // Grow the shared CPU ramp geometrically, upload only new IDs.
+                        if (prefix < count) {
                             if (identity.length < count) {
-                                identity = new Uint32Array(count)
-                                for (let i = 0; i < count; i++) identity[i] = i
+                                identity = new Uint32Array(Math.min(capacity, Math.max(count, 2 * identity.length, 128)))
+                                for (let i = 0; i < identity.length; i++) identity[i] = i
                             }
-                            device.queue.writeBuffer(ids, 0, identity, 0, count)
+                            device.queue.writeBuffer(ids, prefix * 4, identity, prefix, count - prefix)
+                            prefix = count
                         }
                         drawArgs[1] = direct = count
                         device.queue.writeBuffer(args, 4, drawArgs, 1, 1)
                     }
                     return false
                 }
+                // Reuse only the camera upload. A preceding GPU simulation can
+                // change spheres without touching any JS-visible version.
+                const previous = lastPlanes ?? new Float64Array(24).fill(NaN)
+                lastPlanes = null // A rejected plane can leave a partially packed camera.
+                const changed = cameraPlanes(planes, input, previous)
+                if (changed || ints[24] !== count) {
+                    ints[24] = count
+                    ints[25] = Math.ceil(count / 512)
+                    if (changed) device.queue.writeBuffer(camera, 0, input)
+                    else device.queue.writeBuffer(camera, 96, ints, 24, 2)
+                }
+                lastPlanes = previous
                 direct = -1
-                cameraPlanes(planes, input)
-                ints[24] = count
-                ints[25] = Math.ceil(count / 512)
-                device.queue.writeBuffer(camera, 0, input)
+                prefix = 0
                 if (order === 'unordered') encoder.clearBuffer(args, 4, 4)
                 const pass = encoder.beginComputePass({label:'Evani visible instances'})
                 pass.setBindGroup(0, group)
@@ -304,7 +333,7 @@ export async function createVisibility(device) {
                 retired = true
                 views.delete(result)
                 invalidate()
-                for (const resource of [camera, ids, args, scratch]) resource.destroy()
+                for (const resource of [camera, ids, args, scratch]) resource?.destroy()
             }
             const result = {ids, args, encode, draw, bundle, invalidate, dispose}
             views.add(result)
