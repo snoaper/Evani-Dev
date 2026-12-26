@@ -86,11 +86,12 @@ pub struct QualityDriver {
     settle_until_ms: f64,
     /// [`QualityState::disturbances`] last seen.
     disturbances: u64,
-    /// Once the GPU is reporting, allow one readback pool's worth of
-    /// missing frames before falling back to CPU-only measurements.
-    wait_frames: usize,
-    /// Elapsed time across a short gap still paces the judging window.
+    /// During warm-up, allow one readback pool's worth of missing frames
+    /// before falling back to the frame interval.
+    skipped_frames: Option<usize>,
+    /// Elapsed time and CPU work across at most READBACKS warm-up frames.
     skipped_ms: f32,
+    skipped_cpu_ms: f32,
 }
 
 impl QualityDriver {
@@ -107,7 +108,7 @@ impl QualityDriver {
     /// effects already shed stay as they are.
     pub fn settle(&mut self, world: &World, ms: f64) {
         self.aq.reset();
-        self.skipped_ms = 0.0;
+        self.clear_warmup_gap();
         self.settle_until_ms = world.res::<Time>().now_ms + ms;
     }
 
@@ -212,21 +213,31 @@ impl QualityDriver {
         }
     }
 
-    /// Pace the window across a short gap without repeating the previous
-    /// GPU cost or mistaking a pending result for spare capacity. A device
-    /// with no readings still warms up and responds to CPU pressure.
-    fn measured_interval(&mut self, frame_ms: f32, gpu_ms: Option<f32>) -> Option<f32> {
-        if gpu_ms.is_some() {
-            self.wait_frames = READBACKS;
-            Some(frame_ms + std::mem::take(&mut self.skipped_ms))
-        } else if self.wait_frames > 0 {
-            self.wait_frames -= 1;
+    fn clear_warmup_gap(&mut self) {
+        self.skipped_frames = None;
+        self.skipped_ms = 0.0;
+        self.skipped_cpu_ms = 0.0;
+    }
+
+    /// Warm-up judges mean work. A short gap still contributes its elapsed
+    /// time and a CPU floor, without charging GPU time for each missing frame.
+    fn warmup_sample(&mut self, frame_ms: f32, cpu_ms: f32, gpu_ms: Option<f32>) -> Option<(f32, f32)> {
+        let cpu = cpu_ms.max(0.0);
+        if gpu_ms.is_none()
+            && let Some(skipped) = &mut self.skipped_frames
+            && *skipped < READBACKS
+        {
+            *skipped += 1;
             self.skipped_ms += frame_ms;
-            None
-        } else {
-            self.skipped_ms = 0.0;
-            Some(frame_ms)
+            self.skipped_cpu_ms += cpu;
+            return None;
         }
+        let elapsed = frame_ms + std::mem::take(&mut self.skipped_ms);
+        let frames = (self.skipped_frames.unwrap_or(0) + 1) as f32;
+        let floor = (cpu + std::mem::take(&mut self.skipped_cpu_ms)) / frames;
+        self.skipped_frames = gpu_ms.map(|_| 0);
+        let work = gpu_ms.map_or(elapsed / frames, |g| cpu + g.max(0.0));
+        Some((elapsed, work.max(floor)))
     }
 
     /// One rendered frame. `gpu_ms` is a new reading, if one arrived.
@@ -239,7 +250,6 @@ impl QualityDriver {
             (t.frame_dt * 1000.0, t.cpu_ms, t.now_ms)
         };
         let active = world.res::<Tiers>().active_index();
-        let elapsed_ms = self.measured_interval(frame_ms, gpu_ms);
 
         if let Some(mut w) = self.warmup.take() {
             if self.warm_expect != Some(active) {
@@ -248,15 +258,10 @@ impl QualityDriver {
                     .note("tier warm-up stopped: tier changed by hand (the choice is kept)");
                 self.warm_expect = None;
             } else {
-                let Some(elapsed_ms) = elapsed_ms else {
+                let Some((elapsed_ms, work_ms)) = self.warmup_sample(frame_ms, cpu_ms, gpu_ms) else {
                     self.warmup = Some(w);
                     return;
                 };
-                // Judge work (CPU + GPU ms), not the vsync-bound interval
-                // (which reads 16.7 ms at 60 Hz on every tier that holds
-                // the refresh). Without a GPU time yet, the interval is the
-                // conservative stand-in.
-                let work_ms = gpu_ms.map_or(frame_ms, |g| cpu_ms.max(0.0) + g.max(0.0));
                 let step = w.update_work(&world.res::<Tiers>(), elapsed_ms, work_ms);
                 match step {
                     WarmupStep::Continue => self.warmup = Some(w),
@@ -365,18 +370,15 @@ impl QualityDriver {
             }
         }
         let sample = AqSample {
-            frame_ms: elapsed_ms.unwrap_or(frame_ms),
+            frame_ms,
             cpu_ms,
             gpu_ms,
             now_ms,
             reduced_motion: world.try_res::<Platform>().is_some_and(|p| p.reduced_motion),
         };
         let action = match world.try_res::<QualityState>() {
-            Some(q) if elapsed_ms.is_some() || !policy.enabled => {
-                self.aq
-                    .update_for_render(&policy, &sample, &q, &self.on_effects)
-            }
-            _ => None,
+            Some(q) => self.aq.update_for_render(&policy, &sample, &q, &self.on_effects),
+            None => None,
         };
         if let Some(mut q) = world.try_res_mut::<QualityState>() {
             q.held = false;
@@ -427,7 +429,7 @@ impl QualityDriver {
     /// progress is dropped without saving; the next run measures again.
     pub fn visibility(&mut self, world: &mut World, hidden: bool) {
         self.aq.reset();
-        self.skipped_ms = 0.0;
+        self.clear_warmup_gap();
         if hidden && self.warmup.take().is_some() {
             self.warm_expect = None;
             world
@@ -588,6 +590,20 @@ mod tests {
     }
 
     #[test]
+    fn warmup_includes_cpu_work_between_gpu_readbacks() {
+        let mut a = app();
+        let mut d = QualityDriver::new(None);
+        d.begin(&mut a.world, 8192);
+        let first = a.world.res::<Tiers>().active_index();
+        for _ in 0..120 {
+            reading(&mut a, &mut d, 16.7, 1.0, Some(2.0));
+            reading(&mut a, &mut d, 50.0, 45.0, None);
+        }
+        assert!(!d.warming_up());
+        assert_ne!(a.world.res::<Tiers>().active_index(), first);
+    }
+
+    #[test]
     fn warmup_finishes_when_readbacks_stop() {
         let mut a = app();
         let mut d = QualityDriver::new(None);
@@ -620,6 +636,49 @@ mod tests {
         }
         assert_eq!(a.world.res::<QualityState>().scale, scale);
         assert_eq!(a.world.res::<QualityState>().work_ms, Some(14.0));
+    }
+
+    #[test]
+    fn cpu_pressure_between_readbacks_counts_but_a_single_spike_does_not() {
+        let mut a = app();
+        let p = AqParams::register(&mut a.world.res_mut::<ParamRegistry>()).unwrap();
+        a.world.res_mut::<SaveData>().save_raw(SAVED_TIER_KEY, "high").unwrap();
+        let mut d = QualityDriver::new(Some(p));
+        d.begin(&mut a.world, 8192);
+        for i in 0..120 {
+            reading(&mut a, &mut d, 16.7, 1.0, Some(2.0));
+            reading(&mut a, &mut d, 16.7, if i == 30 { 50.0 } else { 1.0 }, None);
+        }
+        assert!(!a.world.res::<QualityState>().is_degraded());
+        for _ in 0..120 {
+            reading(&mut a, &mut d, 16.7, 1.0, Some(2.0));
+            reading(&mut a, &mut d, 33.3, 30.0, None);
+        }
+        let q = a.world.res::<QualityState>();
+        assert!(q.is_degraded());
+        assert_eq!(q.work_ms, Some(30.0));
+    }
+
+    #[test]
+    fn sparse_busy_gpu_and_readback_outage_do_not_restore_quality() {
+        let mut a = app();
+        let p = AqParams::register(&mut a.world.res_mut::<ParamRegistry>()).unwrap();
+        a.world.res_mut::<SaveData>().save_raw(SAVED_TIER_KEY, "high").unwrap();
+        let mut d = QualityDriver::new(Some(p));
+        d.begin(&mut a.world, 8192);
+        for i in 0..360 {
+            reading(&mut a, &mut d, 16.7, 1.0, (i % 12 == 0).then_some(25.0));
+        }
+        let scale = a.world.res::<QualityState>().scale;
+        assert!(scale < 1.0);
+        assert_eq!(a.world.res::<QualityState>().work_ms, Some(26.0));
+        for _ in 0..360 {
+            reading(&mut a, &mut d, 16.7, 1.0, None);
+        }
+        assert_eq!(a.world.res::<QualityState>().scale, scale);
+        assert_eq!(a.world.res::<QualityState>().work_ms, Some(1.0));
+        step_work(&mut a, &mut d, 16.7, 1.0, 2.0, 180);
+        assert!(!a.world.res::<QualityState>().is_degraded());
     }
 
     #[test]
