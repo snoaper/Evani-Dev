@@ -44,7 +44,9 @@ fn lamp_lobe(ndh: f32, ndl: f32, s: LampSurface) -> vec3<f32> {
     let d = ndh * ndh * (a * a - 1.0) + 1.0;
     let vis = 0.5 / max(mix(2.0 * ndl * s.ndv, ndl + s.ndv, a), 1e-4);
     let f0 = mix(vec3<f32>(0.04), s.base, s.metal);
-    let fresnel = f0 + (1.0 - f0) * pow(1.0 - clamp(0.5 * (ndl + s.ndv) / max(ndh, 1e-3), 0.0, 1.0), 5.0);
+    let x = 1.0 - clamp(0.5 * (ndl + s.ndv) / max(ndh, 1e-3), 0.0, 1.0);
+    let x2 = x * x;
+    let fresnel = f0 + (1.0 - f0) * (x2 * x2 * x);
     return min(a * a / (3.14159265 * d * d) * vis * ndl * fresnel, vec3<f32>(64.0));
 }
 ";
@@ -59,7 +61,7 @@ const KIT_HOOK: &str = "c = base * (frame.ambient.rgb + point_lights(in.world, n
 const KIT_HOOKED: &str = "let lamplight = lamp_sum(in.world, n, normalize(in.normal), in.pos, LampSurface((frame.eye.xyz - in.world) / max(dist, 1e-4), max(ndv, 1e-3), base, kit_nr.w, 0.0), kit_nr.w < 0.99); c = lamplight.shine * (1.0 - smoothstep(0.85, 0.99, kit_nr.w)) + base * (frame.ambient.rgb + lamplight.diffuse";
 #[cfg(not(feature = "lamp-shadows"))]
 const VIS_WGSL: &str = r"
-fn lamp_vis(i: u32, at: vec4<f32>, p: vec3<f32>, g: vec3<f32>) -> f32 {
+fn lamp_vis(i: u32, ray: vec3<f32>, inv_dist: f32, far: f32, g: vec3<f32>) -> f32 {
     return 1.0;
 }
 ";

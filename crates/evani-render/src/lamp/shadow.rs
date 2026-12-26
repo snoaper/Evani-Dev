@@ -10,6 +10,14 @@ use super::{LAMP_WORDS, Lamp, MAX_SPOT_DEG};
 use crate::cull::{Planes, inside, planes};
 use crate::math::{Mat4, normalize};
 
+#[cfg(any(test, target_arch = "wasm32"))]
+mod batch;
+#[cfg(any(test, target_arch = "wasm32"))]
+pub(crate) use batch::FaceBatch;
+
+/// This face cannot shadow any receiver this frame. It has no physical map.
+const NO_MAP: u32 = u32::MAX;
+
 /// Defaults of the `render.lamp_shadows.*` params.
 pub const DISTANCE: f32 = 40.0;
 pub const FADE: f32 = 6.0;
@@ -113,42 +121,43 @@ pub struct Planned {
 /// hands is never seen.
 pub fn plan(lamps: &[(u32, Lamp)], eyes: &[[f32; 3]], s: &Setup, out: &mut Vec<Planned>) {
     out.clear();
-    let score = |l: &Lamp| -> Option<f32> {
-        let shade = l.shadow.filter(|h| h.strength > 0.0)?;
-        if l.faces() > s.faces {
-            return None;
+    // At most one lamp per face fits, and the first one left out sets the
+    // fade distance. Score each lamp once, keeping only that sorted prefix
+    // in the reusable output. Equal scores retain submission order.
+    let limit = (s.faces as usize).saturating_add(1);
+    for (lamp, (_, l)) in lamps.iter().enumerate() {
+        let Some(shade) = l.shadow.filter(|h| h.strength > 0.0) else { continue };
+        let faces = l.faces();
+        if faces > s.faces {
+            continue;
         }
         let far = eyes.iter().fold(f32::MAX, |best, e| {
             let d = [0, 1, 2].map(|k| l.light.position[k] - e[k]);
             best.min((d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt())
         });
-        Some(far - shade.priority)
-    };
+        let score = far - shade.priority;
+        if score >= s.distance {
+            continue;
+        }
+        if out.len() == limit {
+            if score >= out[limit - 1].strength {
+                continue;
+            }
+            out.pop();
+        }
+        let slot = out.partition_point(|p| p.strength <= score);
+        // The score, until the cut is known.
+        out.insert(slot, Planned { lamp, strength: score, faces });
+    }
     let mut left = s.faces;
     let mut cut = s.distance;
-    let mut last: Option<(f32, usize)> = None;
-    // Pick the nearest not yet taken, one at a time: a few picks over a short
-    // list, so no sort code in the download.
-    loop {
-        let next = lamps
-            .iter()
-            .enumerate()
-            .filter_map(|(i, (_, l))| score(l).map(|v| (v, i)))
-            .filter(|n| last.is_none_or(|l| *n > l))
-            .fold(None, |best: Option<(f32, usize)>, n| if best.is_none_or(|b| n < b) { Some(n) } else { best });
-        let Some((v, i)) = next else { break };
-        let faces = lamps[i].1.faces();
-        if v >= cut {
+    for (i, p) in out.iter().enumerate() {
+        if p.faces > left {
+            cut = p.strength;
+            out.truncate(i);
             break;
         }
-        if faces > left {
-            cut = v;
-            break;
-        }
-        left -= faces;
-        last = next;
-        // The score, until the cut is known.
-        out.push(Planned { lamp: i, strength: v, faces });
+        left -= p.faces;
     }
     for p in out.iter_mut() {
         let own = lamps[p.lamp].1.shadow.map_or(0.0, |h| h.strength.clamp(0.0, 1.0));
@@ -211,11 +220,15 @@ pub fn face_view_proj(l: &Lamp, face: u32, s: &Setup) -> Mat4 {
 /// Add a planned shadow to a lamp's record ([`super::write_lamp`]): the map's
 /// up axis and zoom, strength, near plane, faces and their layers.
 pub fn write_shadow(out: &mut [f32; LAMP_WORDS], l: &Lamp, p: &Planned, layers: &[u32], s: &Setup) {
+    if layers.iter().all(|&layer| layer == NO_MAP) {
+        out[12] = 0.0;
+        return;
+    }
     let up = face_axes(l, 0)[1];
     out[8..12].copy_from_slice(&[up[0], up[1], up[2], s.zoom(l.edge_deg().filter(|d| *d <= MAX_SPOT_DEG))]);
     out[12..15].copy_from_slice(&[p.strength, near(l), p.faces as f32]);
     for (o, layer) in out[16..22].iter_mut().zip(layers) {
-        *o = *layer as f32;
+        *o = if *layer == NO_MAP { -1.0 } else { *layer as f32 };
     }
 }
 
@@ -283,7 +296,13 @@ impl Face {
     /// The face's content as one number: it changes when anything in it moves,
     /// appears or goes, in whatever order the casters come.
     pub fn content(&self, vp: &Mat4, casters: &[Caster]) -> u64 {
-        casters.iter().filter(|c| self.sees(c)).fold(mix_words(1, vp), |h, c| h.wrapping_add(c.hash)) | 1
+        self.caster_hash(mix_words(1, vp), casters).0 | 1
+    }
+
+    // An empty face needs no clear pass. Track occupancy separately from the
+    // sum, since zero is a valid hash and two wrapping hashes can cancel.
+    fn caster_hash(&self, seed: u64, casters: &[Caster]) -> (u64, u64) {
+        casters.iter().filter(|c| self.sees(c)).fold((seed, 0), |(h, n), c| (h.wrapping_add(c.hash), n + 1))
     }
 }
 
@@ -364,6 +383,13 @@ impl Layers {
 
     pub fn is_empty(&self) -> bool {
         self.list.is_empty()
+    }
+
+    /// An idle array may stay cached only while the current tier can use
+    /// that many maps at that resolution.
+    #[cfg(any(test, target_arch = "wasm32"))]
+    pub(crate) fn fits_tier(&self, res: u32, tier: &TierPreset) -> bool {
+        res <= tier.lamp_shadow_size && self.len() as u32 <= tier.lamp_shadow_faces && tier.max_point_lights > 0
     }
 
     /// Give each wanted face (`keys`, one per lamp face, the same number for

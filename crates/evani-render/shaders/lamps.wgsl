@@ -20,7 +20,7 @@ struct LampShape {
     // Shadow strength (0: none), the map's near plane (m), its faces (1 or
     // 6), and 1 / tan of the cone's edge for a reflector beam (0: even).
     shade: vec4<f32>,
-    // The map layer of each face.
+    // The map layer of each face (-1: no casters on this side).
     layers: array<vec4<f32>, 2>,
     // The ball round everything it can light (the binning pass reads it).
     bound: vec4<f32>,
@@ -78,7 +78,8 @@ fn lamp_light(i: u32, p: vec3<f32>, n: vec3<f32>, g: vec3<f32>, s: LampSurface, 
     let d2 = dot(d, d);
     let q = d2 / max(l.pos_range.w * l.pos_range.w, 1e-6);
     let fall = clamp(1.0 - q * q, 0.0, 1.0);
-    let to = d * inverseSqrt(max(d2, 1e-8));
+    let inv_dist = inverseSqrt(max(d2, 1e-8));
+    let to = d * inv_dist;
     let ndl = dot(n, to);
     if (fall <= 0.0 || ndl <= 0.0) {
         return out;
@@ -90,15 +91,29 @@ fn lamp_light(i: u32, p: vec3<f32>, n: vec3<f32>, g: vec3<f32>, s: LampSurface, 
         if (k <= 0.0) {
             return out;
         }
-        k *= lamp_vis(i, l.pos_range, p, g) / (pow(d2, lamps.list[i].beam.y) + lamps.list[i].beam.z);
-        gloss = lamps.list[i].beam.w * lamps.more.y;
+        let vis = lamp_vis(i, -d, inv_dist, l.pos_range.w, g);
+        if (vis <= 0.0) {
+            return out;
+        }
+        // The default inverse-square lamp already has its denominator.
+        let beam = lamps.list[i].beam;
+        var decay = d2;
+        if (beam.y != 1.0) {
+            decay = pow(d2, beam.y);
+        }
+        k *= vis / (decay + beam.z);
+        gloss = beam.w * lamps.more.y;
     } else {
         // A plain light, as without lamps.
         k = k / (d2 + 1.0);
     }
     out.diffuse = l.color.rgb * (k * max(slot_toon_ramp(ndl), 0.0));
     if (shiny && gloss > 0.0) {
-        out.shine = l.color.rgb * (k * gloss) * lamp_lobe(max(dot(n, normalize(to + s.view)), 0.0), ndl, s);
+        // Opposed eye and lamp rays have no unit half-vector. Keep this
+        // finite at grazing angles and the GGX cosine in its valid range.
+        let h = to + s.view;
+        let ndh = clamp(dot(n, h * inverseSqrt(max(dot(h, h), 1e-12))), 0.0, 1.0);
+        out.shine = l.color.rgb * (k * gloss) * lamp_lobe(ndh, ndl, s);
     }
     return out;
 }

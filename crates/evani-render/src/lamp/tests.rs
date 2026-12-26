@@ -184,10 +184,71 @@ fn a_kit_surface_shines_under_lamps() {
 #[test]
 fn the_binning_pass_takes_the_lamps() {
     let plain = include_str!("../../shaders/cluster_bin.wgsl");
+    validate("plain bin", plain);
     let src = wgsl::bin_wgsl(plain);
     assert_eq!(src.matches("ball").count(), 4, "declared, its centre, its radius squared");
     assert!(!src.contains("l.pos_range.w * l.pos_range.w"));
     validate("bin", &src);
+}
+
+/// Both fragment readers consume packed bytes 1..=count. Cover all packing
+/// boundaries over dirty storage, including zero, a full bin, index 255,
+/// and more hits than the bin can hold.
+#[cfg(feature = "clustered")]
+#[test]
+fn clusters_ignore_stale_words_and_keep_the_first_31_hits() {
+    let src = include_str!("../../shaders/cluster_bin.wgsl");
+    assert!(src.contains("if (count == MAX_IN)") && src.contains("k <= count / 4u"));
+    let mut storage = [u32::MAX; 8];
+    for hits in (0..=256u32).rev() {
+        let mut words = [0u32; 8];
+        let mut count = 0usize;
+        // Simulate lanes arriving in reverse order, including the high bit
+        // of each 32-light mask.
+        let mut present = [0u32; 8];
+        for i in (256 - hits..256).rev() {
+            present[i as usize / 32] |= 1 << (i % 32);
+        }
+        'blocks: for (block, mut mask) in present.into_iter().enumerate() {
+            while mask != 0 {
+                let i = block as u32 * 32 + mask.trailing_zeros();
+                mask &= mask - 1;
+                count += 1;
+                words[count / 4] |= i << ((count % 4) * 8);
+                if count == 31 {
+                    break 'blocks;
+                }
+            }
+        }
+        words[0] |= count as u32;
+        storage[..=count / 4].copy_from_slice(&words[..=count / 4]);
+        let read = (1..=(storage[0] & 255) as usize).map(|k| (storage[k / 4] >> ((k % 4) * 8)) & 255);
+        assert!(read.eq((256 - hits..256).take(31)), "{hits} hits");
+    }
+}
+
+/// The group range is conservative even where a 64-lane group crosses a
+/// slice boundary (144 clusters per slice), including split-screen views.
+#[cfg(feature = "clustered")]
+#[test]
+fn each_cluster_fits_the_depth_mask_of_its_group() {
+    let src = include_str!("../../shaders/cluster_bin.wgsl");
+    for text in ["const LANES: u32 = 64u;", "const PER_VIEW: u32 = 2304u;", "first + LANES - 1u", "firstTrailingBit(mask)"] {
+        assert!(src.contains(text), "{text}");
+    }
+    let edge = |k| match k {
+        0 => 0.0_f32,
+        16 => 1e5,
+        _ => 0.5 * (600.0_f32).powf(k as f32 / 16.0),
+    };
+    for c in 0..4 * 2304 {
+        let group = c / 64;
+        let first = group * 64 % 2304;
+        let slice = c % 2304 / 144;
+        assert_eq!(group / (2304 / 64), c / 2304);
+        assert!(edge(first / 144) <= edge(slice));
+        assert!(edge((first + 63) / 144 + 1) >= edge(slice + 1));
+    }
 }
 
 #[cfg(feature = "lamp-shadows")]
@@ -230,6 +291,24 @@ mod shadows {
         assert_eq!(ids(&out), [4, 1]);
         // No shadow asked for, none given.
         assert!(planned(&[(0, Lamp::round(at([0.0; 3], 5.0)))], 0.0, &setup(24)).is_empty());
+    }
+
+    #[test]
+    fn shadow_budget_keeps_the_first_excluded_lamp_for_the_fade() {
+        let mut lamps: Vec<_> = (1..=256).rev().map(|x| lamp_at(x as f32)).collect();
+        let s = setup(4);
+        let picked = planned(&lamps, 0.0, &s);
+        assert_eq!(picked.len(), 4);
+        for (i, p) in picked.iter().enumerate() {
+            assert_eq!(p.lamp, 255 - i);
+            assert_eq!(p.strength, (4 - i) as f32 / s.fade);
+        }
+        // The extra lamp ties the last place. At exactly this distance
+        // neither tied lamp may cast a visible shadow.
+        lamps.push(lamp_at(4.0));
+        let picked = planned(&lamps, 0.0, &s);
+        assert_eq!(picked.len(), 3);
+        assert_eq!(picked[2].strength, 1.0 / s.fade);
     }
 
     /// Guard: walking past more lamps than there are maps never switches a
@@ -383,6 +462,72 @@ mod shadows {
         assert_ne!(out[0], out[1]);
     }
 
+    #[test]
+    fn empty_cube_sides_never_sample_a_stale_layer() {
+        let s = setup(6);
+        let lamp = Lamp::round(at([0.0; 3], 12.0)).shadow();
+        let p = Planned { lamp: 0, faces: 6, strength: 1.0 };
+        let mut cache = Layers::default();
+        cache.reset(1);
+        let mut batch = FaceBatch::default();
+        let mut frame = |seen, meshes: &[Caster], models: &[Caster], draws, expected_side: Option<usize>| {
+            batch.clear();
+            batch.push(&lamp, seen, &s, meshes, models);
+            assert_eq!(batch.needed(), u32::from(expected_side.is_some()));
+            let mut drawn = 0;
+            batch.assign(&mut cache, |_, _| drawn += 1);
+            assert_eq!(drawn, draws);
+            let mut w = [0.0; LAMP_WORDS];
+            write_lamp(&mut w, &lamp);
+            write_shadow(&mut w, &lamp, &p, batch.layers(), &s);
+            if let Some(side) = expected_side {
+                assert_eq!(w[12], 1.0);
+                for (i, &layer) in w[16..22].iter().enumerate() {
+                    assert_eq!(layer, if i == side { 0.0 } else { -1.0 });
+                }
+            } else {
+                assert_eq!(w[12], 0.0, "all empty: bypass the whole lookup");
+            }
+        };
+        let x = Caster { ball: [4.0, 0.0, 0.0, 0.2], hash: 0 };
+        let z = Caster { ball: [0.0, 0.0, -4.0, 0.2], hash: 17 };
+        frame(true, &[], &[], 0, None);
+        frame(true, &[x], &[], 1, Some(0));
+        frame(true, &[x], &[], 0, Some(0));
+        frame(true, &[x, x], &[], 1, Some(0)); // zero hashes still count
+        frame(true, &[x], &[], 1, Some(0));
+        frame(true, &[Caster::NONE], &[], 0, None);
+        frame(false, &[x], &[], 0, None);
+        frame(true, &[x], &[], 0, Some(0)); // still cached and identical
+        frame(true, &[], &[z], 1, Some(5)); // the other side reclaims the layer
+        frame(true, &[x], &[], 1, Some(0));
+        frame(true, &[], &[], 0, None);
+        frame(true, &[Caster { hash: 9, ..x }], &[], 1, Some(0));
+        let src = crate::shaders::LAMP_SHADOWS;
+        assert!(src.find("if (layer < 0)").unwrap() < src.find("lamp_soft(layer, uv, depth)").unwrap());
+    }
+
+    #[test]
+    fn hidden_and_empty_spots_leave_no_holes_in_physical_layers() {
+        let s = setup(4);
+        let mut batch = FaceBatch::default();
+        let lamp = lamp_at(0.0).1;
+        let caster = [Caster { ball: [0.0, 0.5, 0.0, 0.2], hash: 11 }];
+        for (seen, occupants) in [(false, &caster[..]), (true, &[]), (true, &caster[..])] {
+            batch.push(&lamp, seen, &s, occupants, &[]);
+        }
+        assert_eq!(batch.needed(), 1);
+        let mut cache = Layers::default();
+        cache.reset(1);
+        let mut draws = 0;
+        batch.assign(&mut cache, |face, _| {
+            assert_eq!(face.layer, 0);
+            draws += 1;
+        });
+        assert_eq!(draws, 1);
+        assert_eq!(batch.layers(), &[u32::MAX, u32::MAX, 0]);
+    }
+
     /// Guard: the ball of a turned, stretched box holds all its corners, and
     /// touches the furthest.
     #[test]
@@ -451,6 +596,15 @@ mod shadows {
         assert!(read("low", &reg).is_none() && read("lite", &reg).is_none());
         let (m, h, u) = (read("medium", &reg).unwrap(), read("high", &reg).unwrap(), read("ultra", &reg).unwrap());
         assert!(m.faces < h.faces && h.faces < u.faces && m.res < h.res);
+        let tier = |id: &str| tiers.presets().iter().find(|t| t.id == id).unwrap();
+        let mut cache = Layers::default();
+        cache.reset(u.faces);
+        assert!(cache.fits_tier(u.res, tier("ultra")));
+        assert!(!cache.fits_tier(u.res, tier("high")), "too many layers after a downgrade");
+        cache.reset(1);
+        assert!(cache.fits_tier(h.res, tier("high")));
+        assert!(!cache.fits_tier(h.res, tier("medium")), "too large even for one layer");
+        assert!(!cache.fits_tier(m.res, tier("low")), "no shadow maps on this tier");
         let mut head = [0.0; HEAD_WORDS];
         write_head(&mut head, Some(&m), 1.5);
         assert_eq!((head[0], head[4], head[5]), (1.0 / m.res as f32, 0.0, 1.5), "the narrow filter");

@@ -41,14 +41,14 @@ fn lamp_soft(layer: i32, uv: vec2<f32>, depth: f32) -> f32 {
     return (w0.y * top + 7.0 * mid + w2.y * low) / 144.0;
 }
 
-// How much of lamp `i` (`at`: position and reach) arrives at the point `p`
-// of a surface that faces `g`: 1 all of it, 0 none.
-fn lamp_vis(i: u32, at: vec4<f32>, p: vec3<f32>, g: vec3<f32>) -> f32 {
+// How much of lamp `i` arrives at a surface that faces `g`: 1 all of it,
+// 0 none. Reuse the fragment's lamp-to-surface vector and inverse distance.
+fn lamp_vis(i: u32, ray: vec3<f32>, inv_dist: f32, far: f32, g: vec3<f32>) -> f32 {
     let shade = lamps.list[i].shade;
     if (shade.x <= 0.0) {
         return 1.0;
     }
-    var v = p - at.xyz;
+    var v = ray;
     var fwd = lamps.list[i].dir.xyz;
     var up = lamps.list[i].up.xyz;
     var face = 0u;
@@ -69,11 +69,15 @@ fn lamp_vis(i: u32, at: vec4<f32>, p: vec3<f32>, g: vec3<f32>) -> f32 {
             face = select(5u, 4u, v.z > 0.0);
         }
     }
+    let layer = i32(lamps.list[i].layers[face / 4u][face % 4u]);
+    if (layer < 0) {
+        return 1.0;
+    }
     let zoom = lamps.list[i].up.w;
     // Step off the surface by about the filter's reach there, more the
     // flatter the light falls, so a surface does not shade itself.
     let texel = 2.0 * lamps.info.x * max(dot(v, fwd), 0.0) / zoom;
-    let c = dot(g, v) * inverseSqrt(max(dot(v, v), 1e-8));
+    let c = dot(g, v) * inv_dist;
     v += g * (texel * lamps.info.w * sqrt(max(1.0 - c * c, 0.0)));
     let z = dot(v, fwd);
     let near = shade.y;
@@ -83,8 +87,6 @@ fn lamp_vis(i: u32, at: vec4<f32>, p: vec3<f32>, g: vec3<f32>) -> f32 {
     }
     let ndc = vec2<f32>(dot(v, cross(fwd, up)), dot(v, up)) * (zoom / z);
     let uv = vec2<f32>(0.5 + 0.5 * ndc.x, 0.5 - 0.5 * ndc.y);
-    let far = at.w;
     let depth = far / (far - near) * (1.0 - near / to);
-    let layer = i32(lamps.list[i].layers[face / 4u][face % 4u]);
     return mix(1.0, lamp_soft(layer, uv, depth), shade.x);
 }

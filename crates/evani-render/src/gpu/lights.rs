@@ -163,7 +163,7 @@ pub struct LightGpu {
     empty_bg: wgpu::BindGroup,
     bg: wgpu::BindGroup,
     words: Box<[f32; WORDS]>,
-    pick: Vec<usize>,
+    pub(super) pick: Vec<usize>,
     scores: Vec<f32>,
     eyes: Vec<[f32; 3]>,
     #[cfg(feature = "clustered")]
@@ -204,19 +204,44 @@ impl LightGpu {
         }
     }
 
-    /// Pick this frame's lights (the tier cap, nearest the cameras first)
-    /// and upload them. `views` are the forward pass's views (uniform
-    /// offset, pixel rect), in the order of `rw.views` (or the one camera).
-    pub fn prepare(&mut self, queue: &wgpu::Queue, world: &World, rw: &RenderWorld, views: &[(u32, [f32; 4])]) {
+    /// With lamp shadows, select the lights before caster culling so a
+    /// light outside the tier's budget cannot trigger a shadow pass.
+    pub(super) fn select(&mut self, world: &World, rw: &RenderWorld) {
         let cap = (world.res::<Tiers>().active().max_point_lights as usize).min(MAX_LIGHTS);
         self.eyes.clear();
-        if rw.views.is_empty() {
-            self.eyes.push(rw.camera.eye);
-        } else {
-            self.eyes.extend(rw.views.iter().map(|v| v.camera.eye));
+        if rw.lights.len() > cap && cap > 0 {
+            if rw.views.is_empty() {
+                self.eyes.push(rw.camera.eye);
+            } else {
+                self.eyes.extend(rw.views.iter().map(|v| v.camera.eye));
+            }
         }
         light::nearest(&rw.lights, &self.eyes, cap, &mut self.pick, &mut self.scores);
+    }
+
+    /// Upload the selected lights. `views` are the forward pass's views
+    /// (uniform offset, pixel rect), in the order of `rw.views`.
+    pub fn prepare(&mut self, queue: &wgpu::Queue, world: &World, rw: &RenderWorld, views: &[(u32, [f32; 4])]) {
+        #[cfg(not(feature = "lamp-shadows"))]
+        self.select(world, rw);
+        #[cfg(all(feature = "lamps", not(feature = "lamp-shadows")))]
+        {
+            world.res_mut::<crate::lamp::LampStats>().lamps = rw.lamps.len() as u32;
+        }
         let w = &mut self.words;
+        if self.pick.is_empty() {
+            // WebGPU buffers start at zero. Invalidate the previous list and
+            // every view in one header write only on a lit -> empty change.
+            if w[0] != 0.0 {
+                w[..4].fill(0.0);
+                queue.write_buffer(&self.buf, 0, bytemuck::cast_slice(&w[..4]));
+            }
+            #[cfg(feature = "clustered")]
+            {
+                self.bin.binned = 0;
+            }
+            return;
+        }
         w[0] = self.pick.len() as f32;
         for (dst, l) in w[LIST..].as_chunks_mut::<8>().0.iter_mut().zip(self.pick.iter().filter_map(|&i| rw.lights.get(i))) {
             let c = l.color;
@@ -224,7 +249,7 @@ impl LightGpu {
             *dst = [l.position[0], l.position[1], l.position[2], l.range, c[0] * k, c[1] * k, c[2] * k, 0.0];
         } #[cfg(feature = "lamps")] self.lamps.write(queue, world, rw, &self.pick, &mut w[LIST..]);
         #[cfg(feature = "clustered")]
-        self.bin.views(w, rw, views, cap > MAX_LINEAR && !self.pick.is_empty());
+        self.bin.views(w, rw, views, world.res::<Tiers>().active().max_point_lights as usize > MAX_LINEAR);
         #[cfg(not(feature = "clustered"))]
         let _ = views;
         let used = LIST + self.pick.len() * 8;
