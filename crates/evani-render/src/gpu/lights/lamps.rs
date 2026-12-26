@@ -10,7 +10,7 @@ use evani_core::params::{F32Param, ParamRegistry};
 #[cfg(feature = "lamp-shadows")]
 use super::super::pipelines::Layouts;
 use super::{LightLayouts, MAX_LIGHTS};
-use crate::lamp::{self, HEAD_WORDS, LAMP_WORDS, LampStats};
+use crate::lamp::{self, HEAD_WORDS, LAMP_WORDS};
 use crate::world::RenderWorld;
 
 const _: () = assert!(lamp::wgsl::MAX_LAMPS == MAX_LIGHTS);
@@ -65,19 +65,23 @@ impl LampGpu {
             }
         }
         let records = list.as_chunks_mut::<LAMP_WORDS>().0.iter_mut();
-        for ((out, light), &i) in records.zip(lights.as_chunks_mut::<8>().0).zip(pick) {
+        let mut used = HEAD_WORDS;
+        for (slot, ((out, light), &i)) in records.zip(lights.as_chunks_mut::<8>().0).zip(pick).enumerate() {
             let Some(k) = lamp::lamp_of(&rw.lamps, i) else {
                 continue;
             };
             light[7] = 1.0;
+            used = HEAD_WORDS + (slot + 1) * LAMP_WORDS;
             let l = &rw.lamps[k].1;
             lamp::write_lamp(out, l);
             #[cfg(feature = "lamp-shadows")]
             self.maps.write(out, k, l);
         }
-        let used = HEAD_WORDS + pick.len().min(MAX_LIGHTS) * LAMP_WORDS;
-        queue.write_buffer(&self.buf, 0, bytemuck::cast_slice(&self.words[..used]));
-        world.res_mut::<LampStats>().lamps = rw.lamps.len() as u32;
+        // The shader tests light[7] before using a lamp record. Plain
+        // lights beyond the last selected lamp need no matching upload.
+        if used > HEAD_WORDS {
+            queue.write_buffer(&self.buf, 0, bytemuck::cast_slice(&self.words[..used]));
+        }
     }
 }
 
@@ -113,7 +117,7 @@ mod shadows {
     use super::{LAMP_WORDS, Layouts, group};
     use crate::cull::Planes;
     use crate::gpu::lights::LightGpu;
-    use crate::lamp::shadow::{Caster, Face, Layers, Planned, Setup, ShadeParams, write_shadow};
+    use crate::lamp::shadow::{Caster, Face, FaceBatch, Layers, Planned, Setup, ShadeParams, write_shadow};
     use crate::lamp::Lamp;
 
     const fn entry(binding: u32, ty: wgpu::BindingType) -> wgpu::BindGroupLayoutEntry {
@@ -149,10 +153,8 @@ mod shadows {
         pub(in crate::gpu) seen: Vec<bool>,
         pub(in crate::gpu) eyes: Vec<[f32; 3]>,
         pub(in crate::gpu) views: Vec<Planes>,
-        pub(in crate::gpu) keys: Vec<u64>,
         pub(in crate::gpu) layers: Layers,
-        /// The layer of every planned face, lamp after lamp.
-        pub(in crate::gpu) at: Vec<u32>,
+        pub(in crate::gpu) batch: FaceBatch,
         /// What may cast: the frame's mesh instances and model instances.
         pub(in crate::gpu) meshes: Vec<Caster>,
         #[cfg(feature = "models")]
@@ -195,9 +197,8 @@ mod shadows {
                 seen: Vec::new(),
                 eyes: Vec::new(),
                 views: Vec::new(),
-                keys: Vec::new(),
                 layers: Layers::default(),
-                at: Vec::new(),
+                batch: FaceBatch::default(),
                 meshes: Vec::new(),
                 #[cfg(feature = "models")]
                 models: Vec::new(),
@@ -230,6 +231,20 @@ mod shadows {
             true
         }
 
+        /// A lower tier can turn maps off altogether. In that case there is
+        /// no next `ensure` to replace the old depth array. Keep compatible
+        /// maps when lamps are merely out of view.
+        pub(in crate::gpu) fn release_if_over_budget(&mut self, device: &wgpu::Device, tier: &evani_core::tiers::TierPreset) -> bool {
+            if self.layers.fits_tier(self.res, tier) {
+                return false;
+            }
+            self.array = texture(device, 1, 1).1;
+            self.targets.clear();
+            self.res = 0;
+            self.layers.reset(0);
+            true
+        }
+
         /// Lamp `k`'s shadow into its record, if it has one this frame.
         pub(super) fn write(&self, out: &mut [f32; LAMP_WORDS], k: usize, l: &Lamp) {
             let Some(s) = &self.setup else {
@@ -239,7 +254,7 @@ mod shadows {
             for p in &self.plan {
                 let next = first + p.faces as usize;
                 if p.lamp == k {
-                    if let Some(at) = self.at.get(first..next) {
+                    if let Some(at) = self.batch.layers().get(first..next) {
                         write_shadow(out, l, p, at, s);
                     }
                     return;

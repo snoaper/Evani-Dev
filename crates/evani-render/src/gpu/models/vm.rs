@@ -16,6 +16,9 @@ impl ModelGpu {
     /// Stage this frame's first-person model draws, then clear them.
     pub(super) fn vm_stage(&mut self, models: &mut Models, rw: &RenderWorld) {
         self.vm_runs.clear();
+        if models.view_model_draws().is_empty() {
+            return;
+        }
         let cam = rw.views.first().map_or(rw.camera, |v| v.camera);
         for (mi, gm) in self.ready.iter().enumerate() {
             let Some(gm) = gm.as_ref().filter(|g| g.shown) else {
@@ -63,6 +66,7 @@ impl ModelGpu {
         rp.set_vertex_buffer(1, self.instances.slice(..));
         rp.set_bind_group(0, frame_bg, &[off]);
         let mut draws = 0;
+        let mut material = super::MaterialBinding::default();
         for r in &self.vm_runs {
             let Some(gm) = self.ready.get(r.model).and_then(Option::as_ref) else {
                 continue;
@@ -73,7 +77,8 @@ impl ModelGpu {
             let Some(mat) = gm.materials.get(p.part.material) else {
                 continue;
             };
-            #[cfg(feature = "material-split")] { let (code, kind) = self.recipes.split_of(r.model, p.part.material); let Some(pipe) = pipes.model_for(false, code, kind) else { continue; }; if !cur.is_some_and(|c| core::ptr::eq(c, pipe)) { rp.set_pipeline(pipe); cur = Some(pipe); } } rp.set_bind_group(1, mat, &[]);
+            #[cfg(feature = "material-split")] { let (code, kind) = self.recipes.split_of(r.model, p.part.material); let Some(pipe) = pipes.model_for(false, code, kind) else { continue; }; if !cur.is_some_and(|c| core::ptr::eq(c, pipe)) { rp.set_pipeline(pipe); cur = Some(pipe); } }
+            material.set(rp, mat);
             rp.set_vertex_buffer(0, p.vb.slice(..));
             rp.set_index_buffer(p.ib.slice(..), wgpu::IndexFormat::Uint32);
             rp.draw_indexed(0..p.count, 0, r.first..r.first + r.count);

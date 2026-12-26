@@ -9,7 +9,8 @@
 // it started itself (by its own PID, with its children).
 
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { once } from 'node:events';
+import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { waitDevToolsUrl } from '../live-check/devtools-port.mjs';
@@ -143,10 +144,72 @@ export function chromeArgs({ profile, width = 1920, height = 1080, flags = [], i
   return all;
 }
 
+// On POSIX, detached starts a new session and process group led by this Chrome.
+// Only ever address that group, including helpers that outlive the browser.
+const grouped = process.platform !== 'win32';
+function chromeTree(child) {
+  const { pid } = child;
+  if (!Number.isInteger(pid) || pid <= 1 || pid === process.pid) throw new Error('Invalid Chrome PID');
+  const exited = () => child.exitCode !== null || child.signalCode !== null;
+  let gone = false;
+  function signalGroup(signal) {
+    if (gone) return false;
+    try {
+      return process.kill(-pid, signal);
+    } catch (e) {
+      if (e.code !== 'ESRCH') throw e;
+      gone = true; // Never revisit a vanished group, even if its ID is reused.
+      return false;
+    }
+  }
+  async function waitForExit(ms) {
+    for (let left = ms; ; left -= 100) {
+      if (exited() && (!grouped || !signalGroup(0))) return true;
+      if (left <= 0) return false;
+      await sleep(100);
+    }
+  }
+  // gpu-lock exits synchronously on interruption. A detached Chrome would
+  // survive it, so stop our group before the lock's own exit/signal handlers.
+  const events = grouped ? ['exit', 'SIGINT', 'SIGTERM', 'SIGHUP'] : [];
+  function unhook() {
+    for (const event of events) process.off(event, interrupted);
+  }
+  function interrupted() {
+    unhook();
+    try { signalGroup('SIGKILL'); } catch { /* already exiting */ }
+  }
+  for (const event of events) process.prependOnceListener(event, interrupted);
+
+  async function close(cdp) {
+    try {
+      if (cdp) {
+        try {
+          if (!exited() && cdp.ws.readyState === CdpSocket.OPEN) {
+            await cdp.send('Browser.close', {}, undefined, 5000);
+          }
+        } catch { /* closing may drop the socket before answering */ }
+        try { cdp.ws.close(); } catch { /* socket already gone */ }
+      }
+      if (await waitForExit(cdp ? 5000 : 0)) return;
+      if (grouped) {
+        if (!signalGroup('SIGTERM') || await waitForExit(1500)) return;
+        signalGroup('SIGKILL');
+      } else {
+        spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
+      }
+      if (!await waitForExit(3000)) console.error(`Chrome PID ${pid} did not stop after forced shutdown`);
+    } finally {
+      unhook();
+    }
+  }
+  return { exited, close };
+}
+
 /**
  * Start a headless, muted Chrome with WebGPU on a throwaway profile and
  * connect to it. `flags` are added to the common ones. Returns
- * `{ cdp, path, version, stop }`; `stop()` closes it (by its own PID only)
+ * `{ cdp, path, version, pid, stop }`; `stop()` closes its own process tree
  * and removes the profile.
  */
 export async function startChrome({ chrome, width = 1920, height = 1080, flags = [], prefix = 'evani-chrome-' } = {}) {
@@ -155,46 +218,32 @@ export async function startChrome({ chrome, width = 1920, height = 1080, flags =
   // One rendering Chrome at a time on this PC: wait for the GPU capture lock
   // (tools/bench-runner/gpu-lock.mjs); stop() gives it back.
   const releaseGpu = await acquireGpuLock(prefix);
-  const isShell = /headless_shell|chrome-headless-shell/.test(path);
-  const profile = mkdtempSync(join(tmpdir(), prefix));
-  const all = chromeArgs({ profile, width, height, flags, isShell });
-  if (all.includes('--no-sandbox')) {
-    console.log("asset-shoot: inside an outer sandbox (mxc); Chrome's own sandbox off");
-  }
-  let proc;
-  try {
-    proc = spawn(path, all, { stdio: 'ignore', windowsHide: true });
-  } catch (e) {
-    releaseGpu();
-    throw e;
-  }
-  let exited = false;
-  proc.on('exit', () => (exited = true));
-  let cdp = null;
-  let stopped = false;
-  const stop = async () => {
-    if (stopped) return;
-    stopped = true;
-    if (cdp) {
-      try {
-        await cdp.send('Browser.close', {}, undefined, 5000);
-      } catch {
-        // closing may drop the socket before answering
-      }
-      cdp.ws.close();
-    }
-    for (let i = 0; i < 50 && !exited; i++) await sleep(100);
-    if (!exited) spawnSync('taskkill', ['/PID', String(proc.pid), '/T', '/F'], { stdio: 'ignore' });
-    await sleep(300);
+  let profile, tree, cdp, stopping;
+  const stop = () => stopping ??= Promise.resolve().then(cleanup);
+  async function cleanup() {
     try {
-      rmSync(profile, { recursive: true, force: true });
-    } catch {
-      // the profile is in the temp folder; leftovers are harmless
+      await tree?.close(cdp);
+    } catch (e) {
+      console.error('Chrome shutdown failed:', e.message);
+    } finally {
+      try {
+        if (profile) rmSync(profile, { recursive: true, force: true, maxRetries: 2 });
+      } catch { /* leftover temp profile */ }
+      releaseGpu();
     }
-    releaseGpu();
-  };
+  }
   try {
-    let wsUrl = await waitDevToolsUrl(profile, { exited: () => exited });
+    const isShell = /headless_shell|chrome-headless-shell/.test(path);
+    profile = mkdtempSync(join(tmpdir(), prefix));
+    const all = chromeArgs({ profile, width, height, flags, isShell });
+    if (all.includes('--no-sandbox')) {
+      console.log("asset-shoot: inside an outer sandbox (mxc); Chrome's own sandbox off");
+    }
+    const proc = spawn(path, all, { stdio: 'ignore', windowsHide: true, detached: grouped });
+    await once(proc, 'spawn'); // rejects on asynchronous launch errors, before we trust the PID
+    tree = chromeTree(proc);
+    proc.once('exit', stop); // promptly retire the group even if Chrome crashes mid-run
+    const wsUrl = await waitDevToolsUrl(profile, { exited: tree.exited });
     if (!wsUrl) throw new Error('Chrome did not open its debugging port');
     cdp = await Cdp.connect(wsUrl);
     const ver = await cdp.send('Browser.getVersion');

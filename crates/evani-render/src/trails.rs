@@ -81,6 +81,13 @@ pub fn tier_steps(tier: &str) -> u32 {
     }
 }
 
+/// One independent strip per segment. MSAA keeps the separate triangles so
+/// the fragment shader still evaluates partial coverage along their diagonal.
+#[cfg(any(target_arch = "wasm32", test))]
+pub(crate) fn segment_vertices(steps: u32, msaa: bool) -> u32 {
+    if msaa { 6 * steps } else { 2 * (steps + 1) }
+}
+
 /// The draw group of a space: world strips are one group, screen strips one
 /// per sprite layer (keys rise with the layer).
 pub fn key_of(space: Space) -> u32 {

@@ -79,7 +79,17 @@ export class Streams{
    if(valid){previous.version=g.layoutVersion;return previous}
   }
   const slots=[],checks=[],packed=new Map()
+  let objects
   for(const a of program.attributes){
+   if(a.perObject){
+    objects??={arrayStride:0,attributes:[],stepMode:'instance'}
+    const n=a.type==='mat3'?3:4
+    for(let i=0;i<a.size/n;i++){
+     objects.attributes.push({shaderLocation:a.location+i,offset:objects.arrayStride,format:'float32x'+n})
+     objects.arrayStride+=n*4
+    }
+    continue
+   }
    const attr=resolve(a,node,g)
    checks.push({input:a,attr})
    if(!attr){
@@ -97,9 +107,13 @@ export class Streams{
     packed.set(slot.source,slot);slots.push(slot)
    }
   }
-  if(slots.length>this.device.limits.maxVertexBuffers)this.interleave(slots)
+  // The packed object stream needs a real slot even though it lives in
+  // the uniform arena and is bound by the caller.
+  const limit=this.device.limits.maxVertexBuffers-(objects?1:0)
+  if(slots.length>limit)this.interleave(slots,limit)
   const buffers=slots.map(({attrs,stride,stepMode})=>({attributes:attrs,arrayStride:stride,stepMode}))
-  const result={slots,buffers,checks,key:JSON.stringify(buffers),version:g.layoutVersion,
+  if(objects)buffers.push(objects)
+  const result={slots,buffers,checks,key:JSON.stringify(buffers),version:g.layoutVersion,objectStride:objects?.arrayStride,
    matrix:node.instanceMatrix,color:node.instanceColor}
   map.set(program.id,result)
   if(!this.owners.has(g)){
@@ -113,7 +127,7 @@ export class Streams{
   }
   return result
  }
- interleave(slots){
+ interleave(slots,limit){
   for(const stepMode of ['vertex','instance']){
    const list=slots.filter(s=>s.stepMode===stepMode&&!s.constant&&!s.attribute.isInterleavedBufferAttribute&&s.attribute.itemSize<=4)
    if(list.length<2)continue
@@ -127,9 +141,9 @@ export class Streams{
     slots.splice(slots.indexOf(s),1)
    }
    slots.push({source:{version:0,array},packed:list,stepMode,stride:stride*4,attrs})
-   if(slots.length<=this.device.limits.maxVertexBuffers)break
+   if(slots.length<=limit)break
   }
-  if(slots.length>this.device.limits.maxVertexBuffers)throw Error('Vertex input exceeds device stream limit')
+  if(slots.length>limit)throw Error('Vertex input exceeds device stream limit')
  }
  release(source){
   if(!source)return
@@ -192,10 +206,10 @@ export class Streams{
    if(slot.packed){
     for(const p of slot.packed){
      const a=p.attribute
-     if(p.last===a.version)continue
+     if(p.last===a.version&&p.array===a.array)continue
      const array=slot.source.array,stride=slot.stride/4
      for(let k=0;k<array.length/stride;k++)for(let c=0;c<a.itemSize;c++)array[stride*k+p.packedOffset+c]=a.getComponent(k,c)
-     p.last=a.version;slot.source.version++
+     p.last=a.version;p.array=a.array;slot.source.version++
     }
    }
    const b=compact&&slot.stepMode==='instance'?(slot.source===layout.matrix?compact.output:slot.source===layout.color?compact.tint:compact.payload):

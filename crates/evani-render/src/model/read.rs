@@ -59,6 +59,11 @@ fn advance(s: Stage) -> Result<Next, Error> {
 }
 
 impl Reads {
+    #[cfg(all(feature = "level-groups", any(target_arch = "wasm32", test)))]
+    pub(crate) fn discard_released(&mut self, levels: &super::handle::level::Levels) {
+        self.queue.retain(|(id, _)| !levels.is_held(*id));
+    }
+
     /// File `id` arrived (a newer copy replaces one still being read).
     pub fn push(&mut self, id: ModelId, bytes: Vec<u8>) {
         self.queue.retain(|(at, _)| *at != id);
@@ -78,6 +83,9 @@ impl Reads {
     /// step runs when anything waits. Finished files go to `models` (parts
     /// to upload, or the reason they failed). Returns the steps run.
     pub fn run(&mut self, models: &mut Models, now: &dyn Fn() -> f64, budget_ms: f64) -> u32 {
+        if self.queue.is_empty() {
+            return 0;
+        }
         let start = now();
         let mut steps = 0;
         while !self.queue.is_empty() && (steps == 0 || now() - start < budget_ms) {
@@ -101,6 +109,18 @@ mod tests {
 
     fn bust() -> Vec<u8> {
         std::fs::read(format!("{}/../../apps/material-view/assets/models/char-head.high.glb", env!("CARGO_MANIFEST_DIR"))).unwrap()
+    }
+
+    #[test]
+    fn no_clock_read_when_the_queue_is_empty() {
+        let mut models = Models::default();
+        let mut reads = Reads::default();
+        let calls = Cell::new(0);
+        assert_eq!(reads.run(&mut models, &|| {
+            calls.set(calls.get() + 1);
+            0.0
+        }, BUDGET_MS), 0);
+        assert_eq!(calls.get(), 0);
     }
 
     #[test]

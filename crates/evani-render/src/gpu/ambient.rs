@@ -2,7 +2,7 @@
 //! is `crate::ambient`).
 //!
 //! * The forward frame group (group 0) grows from the shadow layout's three
-//!   bindings to: 0 frame uniform, 1 shadow map, 2 comparison sampler, 3 the
+//!   bindings to: 0 frame uniform, 1 shadow map, 2 shadow sampler, 3 the
 //!   ambient uniform (its own buffer, one for every view), 4 the sky cube
 //!   (`ibl`), 5 a linear mip sampler and 6 the AO texture (`gtao`). Groups 1
 //!   to 3 are all taken, so the frame group is the one that grows.
@@ -261,7 +261,7 @@ pub fn frame_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
                     multisampled: false,
                 },
             ),
-            entry(2, fs, wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Comparison)),
+            entry(2, fs, wgpu::BindingType::Sampler(super::frame::SHADOW_SAMPLER)),
             entry(3, fs, wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None }),
             #[cfg(feature = "ibl")]
             entry(4, fs, tex(wgpu::TextureViewDimension::Cube)),
@@ -370,8 +370,8 @@ impl AmbientGpu {
     /// Redraw the sky cube if the sky changed since it was drawn. Returns
     /// the draw count.
     #[cfg(feature = "ibl")]
-    pub fn draw_cube(&mut self, enc: &mut wgpu::CommandEncoder) -> u32 {
-        self.cube.draw(enc, self.sky.generation)
+    pub fn draw_cube(&mut self, enc: &mut wgpu::CommandEncoder, timer: &mut super::timing::Timer) -> u32 {
+        self.cube.draw(enc, self.sky.generation, timer)
     }
 
     /// (Re)build the forward frame group when the shadow map, cube or AO
@@ -542,15 +542,17 @@ impl Cube {
         self.tex.as_ref().map_or(&self.dummy_view, |t| &t.view)
     }
 
-    fn draw(&mut self, enc: &mut wgpu::CommandEncoder, sky: u32) -> u32 {
+    fn draw(&mut self, enc: &mut wgpu::CommandEncoder, sky: u32, timer: &mut super::timing::Timer) -> u32 {
         let Some(t) = self.tex.as_ref() else {
             return 0;
         };
-        if self.done == sky {
+        if self.done == sky || t.faces.is_empty() {
             return 0;
         }
         self.done = sky;
         let mut draws = 0;
+        // All six faces of every mip are consecutive on this encoder.
+        let mut group = timer.group("sky_cube");
         for (k, face) in (0u32..).zip(&t.faces) {
             let mut rp = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("sky_cube"),
@@ -561,7 +563,7 @@ impl Cube {
                     ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store },
                 })],
                 depth_stencil_attachment: None,
-                timestamp_writes: None,
+                timestamp_writes: group.pass(k as usize + 1 == t.faces.len()),
                 occlusion_query_set: None,
                 multiview_mask: None,
             });

@@ -116,7 +116,7 @@ fn blob_vis(world: vec3<f32>, n: vec3<f32>) -> f32 {
     // loop (and so does everything when there are no blobs).
     let up = clamp(n.y, 0.0, 1.0);
     let count = min(u32(max(frame.blob_info.x, 0.0)), 32u);
-    if (up <= 0.0 || count == 0u) {
+    if (up <= 0.0 || count == 0u || frame.blob_info.y == 0.0) {
         return 1.0;
     }
     var occ = 0.0;
@@ -138,11 +138,18 @@ fn blob_vis(world: vec3<f32>, n: vec3<f32>) -> f32 {
         }
         let k = floor(b.w / 16.0);
         let r = max(b.w - 16.0 * k, 1e-3);
-        let len = select(0.0, min(k * 0.05 * flat_sun / max(sun.y, 0.25), 8.0), cast_on);
         let dxz = world.xz - b.xz;
-        let t = clamp(dot(dxz, away) / max(len, 1e-4), 0.0, 1.0) * select(0.0, 1.0, len > 0.0);
-        let q = dxz - away * (len * t);
-        let rr = r * (1.0 - 0.3 * t);
+        // Most blobs are plain contact discs. Only height-bearing blobs
+        // without a shadow map need a projection onto the swept segment.
+        var q = dxz;
+        var rr = r;
+        var t = 0.0;
+        if (cast_on && k != 0.0) {
+            let len = min(k * 0.05 * flat_sun / max(sun.y, 0.25), 8.0);
+            t = clamp(dot(dxz, away) / max(len, 1e-4), 0.0, 1.0) * select(0.0, 1.0, len > 0.0);
+            q -= away * (len * t);
+            rr *= 1.0 - 0.3 * t;
+        }
         let d2 = dot(q, q);
         if (d2 >= rr * rr) {
             continue;
@@ -152,6 +159,21 @@ fn blob_vis(world: vec3<f32>, n: vec3<f32>) -> f32 {
         occ = max(occ, o);
     }
     return 1.0 - occ * up * frame.blob_info.y;
+}
+
+// Meshes and models share the same tint. Lit pixels and the default
+// strength of zero need neither square root nor the hue normalization.
+fn shadow_tinted(c: vec3<f32>, vis: f32) -> vec3<f32> {
+    let k = clamp(1.0 - vis, 0.0, 1.0) * clamp(frame.shadow_tint.w, 0.0, 1.0);
+    if (k == 0.0) {
+        return c;
+    }
+    let w = vec3<f32>(0.2126, 0.7152, 0.0722);
+    let ts = sqrt(max(frame.shadow_tint.rgb, vec3<f32>(0.0)));
+    let hs = ts / max(dot(ts, w), 1e-3);
+    let t = hs * dot(sqrt(max(c, vec3<f32>(0.0))), w);
+    let tc = t / max(1.0, max(t.r, max(t.g, t.b)));
+    return mix(c, tc * tc, k);
 }
 
 @fragment
@@ -182,17 +204,11 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         let ndl = dot(n, frame.light_dir.xyz);
         let vis = shadow_vis(in.world, n) * blob_vis(in.world, n);
         let diffuse = slot_toon_ramp(mix(min(ndl, -0.1), ndl, vis));
-        let ndv = dot(n, (frame.eye.xyz - in.world) / max(dist, 1e-4));
+        let view_dir = (frame.eye.xyz - in.world) / max(dist, 1e-4);
+        let ndv = dot(n, view_dir);
         c = base * (frame.ambient.rgb + frame.light_color.rgb * diffuse) + m.emissive_unlit.rgb
             + slot_rim(ndv, ndl, dist, base);
-        // Tint the shadowed part (see the header).
-        let k = clamp(1.0 - vis, 0.0, 1.0) * clamp(frame.shadow_tint.w, 0.0, 1.0);
-        let w = vec3<f32>(0.2126, 0.7152, 0.0722);
-        let ts = sqrt(max(frame.shadow_tint.rgb, vec3<f32>(0.0)));
-        let hs = ts / max(dot(ts, w), 1e-3);
-        let t = hs * dot(sqrt(max(c, vec3<f32>(0.0))), w);
-        let tc = t / max(1.0, max(t.r, max(t.g, t.b)));
-        c = mix(c, tc * tc, k);
+        c = shadow_tinted(c, vis);
     }
     let f = clamp(slot_fog(dist, in.world.y), 0.0, 1.0);
     // Alpha marks the pixels a screen-door fade kept (0; everything else 1):

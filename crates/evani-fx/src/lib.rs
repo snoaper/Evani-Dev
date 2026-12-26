@@ -730,6 +730,40 @@ mod tests {
     }
 
     #[test]
+    #[cfg(any(feature = "outline", feature = "vignette"))]
+    fn zero_strength_multiply_draws_are_skipped_and_resume_live() {
+        struct Count(usize);
+        impl PostRecorder for Count {
+            fn target_size(&self, _: &str) -> [f32; 2] {
+                [800.0, 450.0]
+            }
+            fn draw(&mut self, _: usize, _: Option<&str>, _: &str, _: &[f32]) {
+                self.0 += 1;
+            }
+        }
+        let mut a = App::new("t").with_module(RenderModule::new()).with_module(FxModule::compiled());
+        a.run_headless(1, 16.0);
+        let pe = a.world.res::<PostEffects>();
+        let mut reg = a.world.res_mut::<ParamRegistry>();
+        for (pass, param) in [
+            #[cfg(feature = "vignette")]
+            ("vignette", "fx.vignette.intensity"),
+            #[cfg(feature = "outline")]
+            ("outline", "fx.outline.strength"),
+            #[cfg(feature = "outline")]
+            ("outline", "fx.outline.thickness"),
+        ] {
+            let (_, effect) = pe.for_pass(pass).unwrap();
+            for (value, count) in [(0.0, 0), (0.25, 1)] {
+                reg.set_by_name(param, ParamValue::F32(value)).unwrap();
+                let mut rec = Count(0);
+                effect.record(pass, &reg, &mut rec);
+                assert_eq!(rec.0, count, "{param} = {value}");
+            }
+        }
+    }
+
+    #[test]
     fn graph_with_effects_compiles() {
         let mut g = RenderGraph::standard();
         g.add_target(TargetDesc::new("x", TargetKind::HdrColor)).unwrap();
@@ -746,7 +780,7 @@ mod tests {
         use evani_core::slots::ShaderSlots;
         let slots = ShaderSlots::with_builtins();
         for e in FxModule::compiled().entries.iter() {
-            for sh in e.effect.shaders() {
+            for (i, sh) in e.effect.shaders().iter().enumerate() {
                 assert!(
                     sh.source.starts_with(&format!("// evani.shader.{}", sh.name)),
                     "{} needs its marker line",
@@ -759,12 +793,18 @@ mod tests {
                     .source;
                 let module = naga::front::wgsl::parse_str(&src)
                     .unwrap_or_else(|err| panic!("{}: {}", sh.name, err.emit_to_string(&src)));
-                naga::valid::Validator::new(
+                let info = naga::valid::Validator::new(
                     naga::valid::ValidationFlags::all(),
                     naga::valid::Capabilities::empty(),
                 )
                 .validate(&module)
                 .unwrap_or_else(|err| panic!("{}: {err:?}", sh.name));
+                if e.effect.writes_entire_target(i) {
+                    assert_eq!(sh.blend, Blend::Replace);
+                    assert!(sh.slots.is_empty() && !src.contains("sample_mask"), "{}", sh.name);
+                    let fs = module.entry_points.iter().position(|p| p.name == "fs_main").unwrap();
+                    assert!(!info.get_entry_point(fs).may_kill, "{} discards pixels", sh.name);
+                }
                 let uniform_span = module
                     .global_variables
                     .iter()

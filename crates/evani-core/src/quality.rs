@@ -494,10 +494,15 @@ pub struct StepMeasure {
 /// [`Self::disturb`]) and `grace_ms` after it are not judged at all.
 #[derive(Debug, Clone, Default)]
 pub struct AqController {
-    /// `(frame ms, work ms)` of the frames in the judging window, oldest
-    /// first.
-    window: VecDeque<(f32, f32)>,
+    /// Frame interval, CPU time, and work including a fresh GPU reading
+    /// when available. Keep every CPU frame, including readback gaps.
+    window: VecDeque<(f32, f32, Option<f32>)>,
     window_ms: f32,
+    /// Once the renderer has reported GPU times, CPU alone can prove
+    /// overload but cannot establish headroom for a restore.
+    gpu_seen: bool,
+    /// Time since the previous judged sample, bounded by the window.
+    pending_ms: f32,
     /// Reused buffer for the percentile (no allocation once grown).
     scratch: Vec<f32>,
     judged: Option<f32>,
@@ -534,6 +539,7 @@ impl AqController {
     pub fn reset(&mut self) {
         self.window.clear();
         self.window_ms = 0.0;
+        self.pending_ms = 0.0;
         self.judged = None;
         self.over = 0;
         self.over_ms = 0.0;
@@ -563,6 +569,7 @@ impl AqController {
     pub fn disturb(&mut self, now_ms: f64, grace_ms: f32) {
         self.window.clear();
         self.window_ms = 0.0;
+        self.pending_ms = 0.0;
         self.over = 0;
         self.over_ms = 0.0;
         self.under = 0;
@@ -590,13 +597,22 @@ impl AqController {
         self.measured.take()
     }
 
-    /// Add one frame to the window; the judged percentile once the window
-    /// is full.
-    fn push(&mut self, p: &AqPolicy, dt: f32, work: f32) -> Option<f32> {
+    fn percentile(&mut self, p: &AqPolicy) -> f32 {
+        let n = self.scratch.len();
+        let rank = ((p.percentile.clamp(1.0, 100.0) / 100.0) * n as f32).ceil() as usize;
+        let k = rank.clamp(1, n) - 1;
+        let (_, v, _) = self.scratch.select_nth_unstable_by(k, f32::total_cmp);
+        *v
+    }
+
+    /// CPU is a lower bound on every frame. In a mixed window, take the
+    /// same percentile separately over the complete work measurements.
+    /// Filling gaps with zero GPU cost would dilute a sparse, busy GPU.
+    fn push(&mut self, p: &AqPolicy, dt: f32, cpu: f32, work: Option<f32>) -> Option<(f32, Option<f32>)> {
         let span = p.window_ms.max(1.0);
-        self.window.push_back((dt, work));
+        self.window.push_back((dt, cpu, work));
         self.window_ms += dt;
-        while let Some(&(front, _)) = self.window.front() {
+        while let Some(&(front, ..)) = self.window.front() {
             if self.window.len() > MAX_WINDOW_FRAMES
                 || (self.window.len() > 1 && self.window_ms - front >= span)
             {
@@ -610,12 +626,15 @@ impl AqController {
             return None;
         }
         self.scratch.clear();
+        self.scratch.extend(self.window.iter().filter_map(|w| w.2));
+        let measured = (!self.scratch.is_empty()).then(|| self.percentile(p));
+        // Every frame has a GPU reading. Work already includes its CPU.
+        if self.scratch.len() == self.window.len() {
+            return Some((0.0, measured));
+        }
+        self.scratch.clear();
         self.scratch.extend(self.window.iter().map(|w| w.1));
-        let n = self.scratch.len();
-        let rank = ((p.percentile.clamp(1.0, 100.0) / 100.0) * n as f32).ceil() as usize;
-        let k = rank.clamp(1, n) - 1;
-        let (_, v, _) = self.scratch.select_nth_unstable_by(k, f32::total_cmp);
-        Some(*v)
+        Some((self.percentile(p), measured))
     }
 
     /// One frame. `on_effects` are the effects currently on with their
@@ -631,6 +650,11 @@ impl AqController {
         if !p.enabled {
             self.fast_left = 0;
             return None;
+        }
+        let missing = self.gpu_seen && s.gpu_ms.is_none();
+        if missing {
+            // A fast batch must not restore effects on stale evidence.
+            self.fast_left = 0;
         }
         // A fast recovery already decided goes on one step per frame, even
         // through a disturbance (the decision is made; frames are only not
@@ -662,12 +686,31 @@ impl AqController {
             p.target_ms
         };
         // Only judge once a full window is measured.
-        let judged = self.push(p, dt, work)?;
+        let (cpu, measured) = self.push(p, dt, s.cpu_ms.max(0.0), s.gpu_ms.map(|_| work))?;
+        let judged = cpu.max(measured.unwrap_or(0.0));
         self.judged = Some(judged);
+        let degrade_line = p.degrade_line().max(p.safe_line());
+        if missing && cpu <= degrade_line {
+            // Wait for a new reading before advancing either streak.
+            // If all readings have aged out, start both streaks afresh.
+            if measured.is_none() {
+                self.over = 0;
+                self.over_ms = 0.0;
+                self.under = 0;
+                self.blocked = 0;
+                self.fast_under_ms = 0.0;
+                self.pending_ms = 0.0;
+            } else {
+                self.pending_ms += dt;
+            }
+            return None;
+        }
+        let dt = dt + std::mem::take(&mut self.pending_ms);
 
         // Step hysteresis: the first full window after a step measures what
         // it saved.
-        if let Some(last) = self.steps.last_mut()
+        if !missing
+            && let Some(last) = self.steps.last_mut()
             && last.after_ms.is_none()
         {
             last.after_ms = Some(judged);
@@ -689,7 +732,6 @@ impl AqController {
             self.fast_under_ms = 0.0;
         }
 
-        let degrade_line = p.degrade_line().max(p.safe_line());
         let mut probe = false;
         if judged > degrade_line {
             self.over += 1;
@@ -765,7 +807,7 @@ impl AqController {
                 });
             }
             a
-        } else if let Some(fit) = (state.is_degraded() && p.fast_pct > 0.0 && self.fast_under_ms >= fast_wait)
+        } else if let Some(fit) = (!missing && state.is_degraded() && p.fast_pct > 0.0 && self.fast_under_ms >= fast_wait)
             .then(|| self.fast_fit(p, judged))
             .filter(|&n| n > 0)
         {
@@ -802,10 +844,43 @@ impl AqController {
         action
     }
 
+    /// Like [`Self::update`], but for a renderer that rebuilds its targets
+    /// on a scale change. Apply consecutive scale increases approved by
+    /// the same fast recovery in one resize. Each effect still gets its
+    /// own frame. Slow upgrades and all cuts stay one step at a time.
+    pub fn update_for_render(
+        &mut self,
+        p: &AqPolicy,
+        s: &AqSample,
+        state: &QualityState,
+        on_effects: &[(&'static str, f32)],
+    ) -> Option<AqAction> {
+        self.gpu_seen |= s.gpu_ms.is_some();
+        let action = self.update(p, s, state, on_effects)?;
+        let AqAction::Scale(mut scale) = action else {
+            return Some(action);
+        };
+        // A scale upgrade means there are no higher-priority effects
+        // left to restore. Never cross the cost limit chosen by fast_fit.
+        while self.fast_left > 0
+            && scale > state.scale
+            && let Some(next) = Self::next_scale(p, scale)
+        {
+            scale = next;
+            self.steps.pop();
+            self.fast_left -= 1;
+            if self.fast_left == 0 {
+                self.fast_at_ms = Some(s.now_ms);
+            }
+        }
+        Some(AqAction::Scale(scale))
+    }
+
     /// Measure the new configuration from scratch after a step.
     fn after_action(&mut self, now_ms: f64) {
         self.window.clear();
         self.window_ms = 0.0;
+        self.pending_ms = 0.0;
         self.over = 0;
         self.over_ms = 0.0;
         self.under = 0;
@@ -851,11 +926,14 @@ impl AqController {
         }
     }
 
+    fn next_scale(p: &AqPolicy, scale: f32) -> Option<f32> {
+        (scale < 1.0 - 1e-4).then(|| snap((scale + p.step()).min(1.0)))
+    }
+
     /// The next step up: the reverse of [`Self::degrade`] (undo the most
     /// recent kind of step first).
     pub fn upgrade(p: &AqPolicy, state: &QualityState) -> Option<AqAction> {
-        let scale = (state.scale < 1.0 - 1e-4)
-            .then(|| AqAction::Scale(snap((state.scale + p.step()).min(1.0))));
+        let scale = Self::next_scale(p, state.scale).map(AqAction::Scale);
         let restore = state.shed.last().map(|n| AqAction::RestoreEffect(n));
         if p.scale_first {
             restore.or(scale)
@@ -1168,6 +1246,104 @@ mod tests {
         }
         assert_eq!(ups, [85, 90, 95, 100]);
         assert!(!st.is_degraded());
+    }
+
+    #[test]
+    fn one_resize_stops_at_the_last_scale_that_fits() {
+        let p = AqPolicy {
+            window_ms: 10.0,
+            fast_ms: 10.0,
+            target_ms: 20.0,
+            ..AqPolicy::default()
+        };
+        let s = sample(16.7, 5.0, 1000.0);
+        // The restore line is 18 ms. With 5 ms measured now and 20 ms
+        // measured after each cut, 4 ms saved then costs 1 ms now.
+        // Also check a cumulative limit: four 4 ms steps fit individually,
+        // but together they would need 21 ms, so only three may return.
+        for (savings, expected) in [
+            ([60.0, 4.0, 4.0, 4.0], None),
+            ([4.0, 60.0, 4.0, 4.0], Some(0.85)),
+            ([4.0, 4.0, 60.0, 4.0], Some(0.90)),
+            ([16.0; 4], Some(0.95)),
+            ([4.0; 4], Some(1.0)),
+        ] {
+            let mut st = QualityState::default();
+            st.apply(AqAction::Scale(0.8));
+            let mut c = AqController::default();
+            for saved in savings.into_iter().rev() {
+                c.steps.push(StepCost {
+                    before_ms: 20.0 + saved,
+                    after_ms: Some(20.0),
+                    confirmed: false,
+                });
+            }
+            let mut reference = c.clone();
+            let mut sequential = st.clone();
+            let mut last = None;
+            while let Some(a) = reference.update(&p, &s, &sequential, &[]) {
+                sequential.apply(a);
+                last = Some(a);
+            }
+            assert_eq!(last, expected.map(AqAction::Scale));
+            assert_eq!(c.update_for_render(&p, &s, &st, &[]), last);
+            assert_eq!(c.steps.len(), reference.steps.len());
+        }
+    }
+
+    #[test]
+    fn one_resize_keeps_effects_and_slow_upgrades_on_separate_frames() {
+        let p = AqPolicy {
+            window_ms: 10.0,
+            fast_ms: 10.0,
+            upgrade_frames: 1,
+            ..AqPolicy::default()
+        };
+        let s = sample(16.7, 4.0, 1000.0);
+        let mut st = QualityState::default();
+        st.apply(AqAction::ShedEffect("bloom"));
+        st.apply(AqAction::Scale(0.8));
+        let mut slow = AqController::default();
+        let no_fast = AqPolicy { fast_pct: 0.0, ..p };
+        assert_eq!(
+            slow.update_for_render(&no_fast, &s, &st, &[]),
+            Some(AqAction::Scale(0.85))
+        );
+        let mut fast = AqController::default();
+        let a = fast.update_for_render(&p, &s, &st, &[]).unwrap();
+        assert_eq!(a, AqAction::Scale(1.0));
+        st.apply(a);
+        let next = sample(16.7, 4.0, 1016.7);
+        assert_eq!(
+            fast.update_for_render(&p, &next, &st, &[]),
+            Some(AqAction::RestoreEffect("bloom"))
+        );
+    }
+
+    #[test]
+    fn a_readback_gap_cancels_pending_fast_restores() {
+        let p = AqPolicy {
+            window_ms: 10.0,
+            fast_ms: 10.0,
+            cooldown_ms: 0.0,
+            ..AqPolicy::default()
+        };
+        let mut st = QualityState::default();
+        st.apply(AqAction::ShedEffect("bloom"));
+        st.apply(AqAction::Scale(0.8));
+        let mut c = AqController::default();
+        let fresh = AqSample { gpu_ms: Some(2.0), ..sample(16.7, 1.0, 1000.0) };
+        let a = c.update_for_render(&p, &fresh, &st, &[]).unwrap();
+        assert_eq!(a, AqAction::Scale(1.0));
+        st.apply(a);
+        for i in 1..=240 {
+            let missing = sample(16.7, 1.0, 1000.0 + f64::from(i) * 16.7);
+            assert_eq!(c.update_for_render(&p, &missing, &st, &[]), None);
+        }
+        let busy = AqSample { gpu_ms: Some(25.0), now_ms: 5100.0, ..fresh };
+        assert_eq!(c.update_for_render(&p, &busy, &st, &[]), None);
+        let ready = AqSample { now_ms: 5116.7, ..fresh };
+        assert_eq!(c.update_for_render(&p, &ready, &st, &[]), Some(AqAction::RestoreEffect("bloom")));
     }
 
     #[test]

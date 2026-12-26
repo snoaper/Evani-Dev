@@ -14,11 +14,20 @@ function conditional(s,defs){
  }))
 }
 function specialize(source,flags){
- const defs=Object.assign(Object.create(null),flags),result=[],levels=[]
+ const defs=Object.assign(Object.create(null),flags),result=[],levels=[],pending=[]
+ // Only an active define or undef changes substitutions. Expand whole
+ // stretches of code together, often with no remaining macro names.
+ function commit(){
+  if(!pending.length)return
+  const body=pending.join('\n')
+  pending.length=0
+  result.push(Object.keys(defs).some(id=>body.includes(id))?
+   body.replace(/\b[A-Za-z_]\w*\b/g,id=>id in defs&&defs[id]!==''?String(defs[id]):id):body)
+ }
  for(const [k,v] of Object.entries(defs))if(v===false)delete defs[k]
  let on=true
  const code=source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,'').replace(/\bprecision\s+\w+\s+\w+\s*;/g,'').replace(/\b(?:highp|mediump|lowp)\s+/g,'')
- for(let line of code.split(/\r?\n/)){
+ for(const line of code.split(/\r?\n/)){
   const command=/^\s*#\s*(\w+)\s*(.*)$/.exec(line)
   if(command){
    const key=command[1],arg=command[2].trim()
@@ -32,16 +41,15 @@ function specialize(source,flags){
     last.hit||=on
    }else if(key==='endif')on=levels.pop().parent
    else if(on&&key==='define'){
+    commit()
     const name=arg.split(/\s/)[0];defs[name]=arg.slice(name.length).trim()||1
-   }else if(on&&key==='undef')delete defs[arg]
+   }else if(on&&key==='undef'){commit();delete defs[arg]}
    continue
   }
-  if(on&&line.trim()){
-   line=line.replace(/\b[A-Za-z_]\w*\b/g,id=>id in defs&&defs[id]!==''?String(defs[id]):id)
-   result.push(line)
-  }
+  if(on&&line.trim())pending.push(line)
  }
  if(levels.length)throw Error('Unclosed material condition')
+ commit()
  return result.join('\n')
 }
 const shape={
@@ -293,6 +301,21 @@ export function compilePair(api,spec,settings={}){
   a.size=shape[a.type][0]
   attributes.push(a)
  }
+ // Feed the same column-major, float32 view and inverse-transpose
+ // matrices to stock vertices. Keep the public shader expressions and
+ // operation order intact, including nonuniform scales and shear.
+ if(settings.batch)for(const [name,n] of [['modelViewMatrix',4],['normalMatrix',3]]){
+  if(!params.delete(name))continue
+  const type='mat'+n,columns=[]
+  attributes.push({name,type,location:loc,size:n*n,perObject:true})
+  for(let col=0;col<n;col++){
+   const input='evObject'+loc
+   vsHeader+='layout(location='+(loc++)+') in vec'+n+' '+input+';\n'
+   columns.push(input)
+  }
+  vsHeader+=type+' '+name+';\n'
+  init+=name+'='+type+'('+columns.join(',')+');\n'
+ }
  let next=0
  for(const {name,type,flat,vs,fs} of vary.values()){
   if(!fs||!fWords.has(name)){
@@ -305,6 +328,22 @@ export function compilePair(api,spec,settings={}){
   fsHeader+=slot+'in '+type+' '+name+';\n'
  }
  for(const [name,q] of outputs)fsHeader+='layout(location='+q.location+') out '+q.type+' '+name+';\n'
+ if(settings.batch==='paint'){
+  for(const name of ['diffuse','roughness','emissive','metalness'])params.delete(name)
+  for(const name of ['evAlbedoRough','evEmissionMetal']){
+   attributes.push({name,type:'vec4',location:loc,size:4,perObject:true})
+   vsHeader+='layout(location='+(loc++)+') in vec4 '+name+'Input;\n'
+   const binding='layout(location='+(next++)+') flat '
+   vsHeader+=binding+'out vec4 '+name+';\n'
+   fsHeader+=binding+'in vec4 '+name+';\n'
+   init+=name+'='+name+'Input;\n'
+  }
+  // Only the stock standard fragment uses this entry point. Keep the
+  // same PBR, texture and colour math, including ambient occlusion.
+  fsHeader+='vec3 diffuse,emissive; float roughness,metalness;\n'
+  f=f.replace(/\bvoid\s+main\s*\(\s*\)\s*\{/,m=>m+
+   'diffuse=evAlbedoRough.xyz;roughness=evAlbedoRough.w;emissive=evEmissionMetal.xyz;metalness=evEmissionMetal.w;\n')
+ }
  const textures=new Map(),values=new Map()
  let binding=0
  for(const field of params.values()){

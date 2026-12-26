@@ -20,7 +20,11 @@ class Page{
   this.bundles.length=0;this.frame=frame
   const p=v.destination
   this.desc={colorFormats:p.formats,depthStencilFormat:p.depth?'depth32float':undefined,sampleCount:p.samples}
-  if(!v.depthOnly)writeLights(this.floats,0,v.lights,v.eye,v.world,r.shadowMap.enabled,v)
+  if(!v.depthOnly){
+   writeLights(this.floats,0,v.lights,v.eye,v.world,r.shadowMap.enabled,v)
+   // Direct draws may read the header even when no draw can be bundled.
+   this.used=base
+  }
   return true
  }
  slot(node,record,size){

@@ -131,6 +131,15 @@ fn mesh_bytes(m: &Mesh) -> u64 {
     m.vertices.len() as u64 * VERTEX_BYTES + m.indices.len() as u64 * INDEX_BYTES
 }
 
+#[test]
+fn packed_uploads_keep_each_word_in_little_endian_order() {
+    let words = [0x80000000_u32, 0x7fc00201, 0x3f800000, 0xc1200000, 0x00112233, 0x11223344];
+    let vertices = [words.map(f32::from_bits)];
+    let expected: Vec<u8> = words.into_iter().flat_map(u32::to_le_bytes).collect();
+    assert_eq!(word_bytes(bytemuck::cast_slice(&vertices)), expected);
+    assert_eq!(word_bytes(&words), expected);
+}
+
 /// What the old code uploaded for any change: every mesh, both buffers
 /// (the built-ins from `mesh_buffers`, which only includes the library with
 /// feature `meshes`, so the library is added here whatever the features).

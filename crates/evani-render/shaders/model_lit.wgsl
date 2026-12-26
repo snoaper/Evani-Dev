@@ -22,7 +22,7 @@
 // fur and the tiling detail layer left out.
 
 struct ModelSurface {
-    // Metal factor, roughness factor, occlusion strength, unused.
+    // Metal factor, roughness factor, occlusion strength, map layout.
     pbr: vec4<f32>,
     spare0: vec4<f32>,
     spare1: vec4<f32>,
@@ -36,6 +36,21 @@ struct ModelSurface {
 
 //@slot specular
 //@slot surface_params
+
+// Packed glTF occlusion/roughness/metallic: one lookup when the two
+// references and UVs agree (-2). No MR map (-1) means white G and B.
+// The original zero layout reads separate maps. A missing AO map sets
+// strength to zero on upload, so the red channel is ignored in that case.
+fn lit_orm(uv: vec2<f32>) -> vec3<f32> {
+    var orm = vec3<f32>(1.0);
+    if (surface.pbr.w != -1.0) {
+        orm = textureSample(mr_map, map_sampler, uv).rgb;
+    }
+    if (surface.pbr.z > 0.0 && surface.pbr.w != -2.0) {
+        orm.r = textureSample(occlusion_map, map_sampler, uv).r;
+    }
+    return orm;
+}
 
 // Sky / ground hemisphere light for a direction (ambient and reflections).
 // Tints with w = 0 multiply the scene's ambient (lit_sky); with w = 1 they
@@ -130,23 +145,17 @@ fn model_lit_fs(in: ModelOut, @builtin(front_facing) facing: bool) -> @location(
     let uv = vec2<f32>(dot(model_mat.uv0.xyz, uv3), dot(model_mat.uv1.xyz, uv3));
     // Every map before any discard (uniform control flow).
     let tex = textureSample(base_map, map_sampler, uv);
-    let nm = textureSample(normal_map, map_sampler, uv).xyz;
-    let em = textureSample(emissive_map, map_sampler, uv).rgb;
-    let mr = textureSample(mr_map, map_sampler, uv);
-    let occ_tex = textureSample(occlusion_map, map_sampler, uv).r;
+    let nm = model_nm(uv);
+    let em = model_em(uv);
+    let mr = lit_orm(uv);
+    let occ_tex = mr.r;
     let base = tex * model_mat.base * vec4<f32>(in.color.rgb, 1.0);
     if ((!front && model_mat.flags.y < 0.5) || (model_mat.flags.x > 0.5 && base.a < model_mat.emissive_cutoff.w)) {
         discard;
     }
     let side = select(-1.0, 1.0, front);
     let ng = normalize(in.normal);
-    var n = ng;
-    if (model_mat.flags.z > 0.5 && abs(in.tangent.w) > 0.5) {
-        let t = normalize(in.tangent.xyz - ng * dot(ng, in.tangent.xyz));
-        let b = cross(ng, t) * in.tangent.w;
-        let m = (nm * 2.0 - 1.0) * vec3<f32>(model_mat.flags.w, model_mat.flags.w, 1.0);
-        n = normalize(t * m.x + b * m.y + ng * m.z);
-    }
+    var n = model_normal(ng, in.tangent, nm);
     n = n * side;
     let g = ng * side;
 
@@ -205,13 +214,7 @@ fn model_lit_fs(in: ModelOut, @builtin(front_facing) facing: bool) -> @location(
         + model_mat.emissive_cutoff.rgb * em + slot_rim(ndv, ndl, dist, base.rgb) * occ + lit_rig(n, v, diff_col, occ)
         + vec3<f32>(lit_catch(n, v, wet, occ));
     // Shadow tint, as model_fs does it.
-    let k = clamp(1.0 - vis, 0.0, 1.0) * clamp(frame.shadow_tint.w, 0.0, 1.0);
-    let w = vec3<f32>(0.2126, 0.7152, 0.0722);
-    let ts = sqrt(max(frame.shadow_tint.rgb, vec3<f32>(0.0)));
-    let hs = ts / max(dot(ts, w), 1e-3);
-    let tt = hs * dot(sqrt(max(c, vec3<f32>(0.0))), w);
-    let tc = tt / max(1.0, max(tt.r, max(tt.g, tt.b)));
-    c = mix(c, tc * tc, k);
+    c = shadow_tinted(c, vis);
     let f = clamp(slot_fog(dist, in.world.y), 0.0, 1.0);
     return vec4<f32>(mix(c, frame.fog_color.rgb, f), 1.0);
 }

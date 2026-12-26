@@ -21,8 +21,7 @@ struct Draw { count:u32,instances:u32,first:u32,base:i32,start:u32 }
 @group(0) @binding(6) var<storage,read> source:array<u32>;
 @group(0) @binding(7) var<storage,read_write> payload:array<u32>;
 
-var<workgroup> prefix:array<u32,128>;
-var<workgroup> first:u32;
+var<workgroup> mask:array<atomic<u32>,4>;
 
 fn inside(m:mat4x4f)->bool{
  let c=m*vec4f(view.sphere.xyz,1.);
@@ -39,34 +38,24 @@ fn inside(m:mat4x4f)->bool{
 }
 @compute @workgroup_size(128)
 fn visible(@builtin(local_invocation_index) lane:u32){
- if(lane==0u){first=0u;}
- workgroupBarrier();
+ let word=lane>>5u;
+ let bit=1u<<(lane&31u);
+ var first=0u;
  for(var base=0u;base<view.count;base+=128u){
+  if(lane<4u){atomicStore(&mask[lane],0u);}
   let i=base+lane;
   var m:mat4x4f;
   var keep=false;
   if(i<view.count){m=poses[i];keep=inside(m);}
-  prefix[lane]=select(0u,1u,keep);
   workgroupBarrier();
-  for(var gap=1u;gap<128u;gap*=2u){
-   let j=(lane+1u)*2u*gap-1u;
-   if(j<128u){prefix[j]+=prefix[j-gap];}
-   workgroupBarrier();
-  }
-  let sum=prefix[127];
+  if(keep){atomicOr(&mask[word],bit);}
   workgroupBarrier();
-  if(lane==0u){prefix[127]=0u;}
-  workgroupBarrier();
-  for(var gap=64u;gap>0u;gap/=2u){
-   let j=(lane+1u)*2u*gap-1u;
-   if(j<128u){
-    let x=prefix[j-gap];
-    prefix[j-gap]=prefix[j];prefix[j]+=x;
-   }
-   workgroupBarrier();
-  }
+  // Rank by source lane, independent of subgroup size or execution order.
+  let bits=vec4u(atomicLoad(&mask[0]),atomicLoad(&mask[1]),atomicLoad(&mask[2]),atomicLoad(&mask[3]));
+  let counts=countOneBits(bits);
   if(keep){
-   let dest=first+prefix[lane];
+   var dest=first+countOneBits(bits[word]&(bit-1u));
+   for(var k=0u;k<word;k++){dest+=counts[k];}
    output[dest*4u]=m[0];output[dest*4u+1u]=m[1];
    output[dest*4u+2u]=m[2];output[dest*4u+3u]=m[3];
    if(view.colours!=0u){for(var k=0u;k<3u;k++){tint[dest*3u+k]=rgb[i*3u+k];}}
@@ -74,8 +63,7 @@ fn visible(@builtin(local_invocation_index) lane:u32){
     payload[dest*view.words+k]=source[i*view.words+k];
    }
   }
-  workgroupBarrier();
-  if(lane==0u){first+=sum;}
+  first+=counts.x+counts.y+counts.z+counts.w;
   workgroupBarrier();
  }
  if(lane==0u){draw=Draw(view.triangles,first,0u,0i,0u);}
@@ -135,7 +123,8 @@ export class InstancePass{
   const capacity=o.instanceMatrix.count
   if(capacity>32768)return null
   const words=payload?.stride??0
-  if(!result||capacity>result.capacity||words!==result.words){
+  const color=o.instanceColor,coloured=!!color
+  if(!result||capacity>result.capacity||words!==result.words||coloured!==result.coloured){
    if(result)for(const b of result.owned)r.garbage.push(b)
    const owned=[]
    const make=(size,usage)=>{
@@ -143,12 +132,12 @@ export class InstancePass{
    }
    const data=new ArrayBuffer(128)
    result={capacity,words,payload:make(Math.max(4,4*words*capacity),storage|vertex),f:new Float32Array(data),u:new Uint32Array(data),owned,input:make(128,uniform|upload),
-    output:make(64*capacity,storage|vertex),tint:make(12*capacity,storage|vertex),args:make(20,storage|indirect)}
+    output:make(64*capacity,storage|vertex),coloured,tint:make(coloured?12*capacity:4,storage|vertex),args:make(20,storage|indirect)}
    views.set(camera,result)
   }
   result.frame=r.streams.sequence
   const pose=r.streams.get(o.instanceMatrix,vertex)
-  const rgb=o.instanceColor?r.streams.get(o.instanceColor,vertex):this.blank
+  const rgb=color?r.streams.get(color,vertex):this.blank
   const input=payload?r.streams.get(payload,vertex):this.blank
   if(pose!==result.pose||rgb!==result.rgb||input!==result.source){
    result.pose=pose;result.rgb=rgb;result.source=input
@@ -156,6 +145,8 @@ export class InstancePass{
     entries:[result.input,pose,rgb,result.output,result.tint,result.args,input,result.payload].map((buffer,binding)=>({binding,resource:{buffer}}))})
   }
   instanceRequest(o,camera,result)
+  // An upload callback can add or replace the tint stream after allocation.
+  if(o.instanceColor!==color)return null
   d.queue.writeBuffer(result.input,0,result.f)
   return result
  }

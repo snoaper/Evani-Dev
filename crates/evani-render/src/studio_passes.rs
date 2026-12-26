@@ -240,6 +240,10 @@ impl PostEffect for StudioPasses {
         &SHADERS
     }
 
+    fn writes_entire_target(&self, shader: usize) -> bool {
+        shader < SHADERS.len()
+    }
+
     /// `studio.apply`: the mode's shader, ldr -> studio.tmp; `studio.back`:
     /// the copy home. Nothing at all in mode `none`.
     fn record(&self, pass: &str, reg: &ParamRegistry, rec: &mut dyn PostRecorder) {
@@ -408,7 +412,22 @@ mod tests {
     #[test]
     fn shaders_are_small_marked_and_bound_as_the_renderer_binds_them() {
         let mut total = 0;
-        for s in &SHADERS {
+        let a = app();
+        let pe = a.world.res::<PostEffects>();
+        let (_, studio) = pe.for_pass("studio.apply").unwrap();
+        for (i, s) in SHADERS.iter().enumerate() {
+            assert!(studio.writes_entire_target(i));
+            assert_eq!(s.blend, Blend::Replace);
+            assert!(s.slots.is_empty() && !s.source.contains("sample_mask"), "{}", s.name);
+            let module = naga::front::wgsl::parse_str(s.source).unwrap();
+            let info = naga::valid::Validator::new(
+                naga::valid::ValidationFlags::all(),
+                naga::valid::Capabilities::empty(),
+            )
+            .validate(&module)
+            .unwrap();
+            let fs = module.entry_points.iter().position(|p| p.name == "fs_main").unwrap();
+            assert!(!info.get_entry_point(fs).may_kill, "{} discards pixels", s.name);
             assert!(s.source.len() < 8 * 1024, "{} is {} bytes", s.name, s.source.len());
             total += s.source.len();
             assert!(s.source.starts_with(&format!("// evani.shader.{}\n", s.name)), "{}", s.name);

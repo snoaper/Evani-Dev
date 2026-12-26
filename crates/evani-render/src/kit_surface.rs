@@ -46,7 +46,7 @@ pub const NORMAL_HOOKED: &str = "let n = normalize(kit_nr.xyz);";
 /// The end of the lit colour (after the rim term).
 pub const SPEC_HOOK: &str = "+ slot_rim(ndv, ndl, dist, base);";
 /// ... gains the highlight.
-pub const SPEC_HOOKED: &str = "+ slot_rim(ndv, ndl, dist, base) + kit_spec(n, in.world, kit_nr.w, vis);";
+pub const SPEC_HOOKED: &str = "+ slot_rim(ndv, ndl, dist, base) + kit_spec(n, view_dir, kit_nr.w, vis);";
 
 /// `kit_spec`, appended to the forward module.
 pub const SPEC_WGSL: &str = include_str!("../shaders/kit_surface.wgsl");

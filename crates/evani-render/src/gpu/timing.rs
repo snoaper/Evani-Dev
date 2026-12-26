@@ -1,6 +1,6 @@
-//! Per-pass GPU timing with timestamp queries: a begin/end pair on every
-//! render pass, resolved at the end of the frame and copied into one of
-//! six readback buffers, mapped asynchronously and summed per graph pass
+//! Per-pass GPU timing with timestamp queries: a begin/end pair per pass
+//! or contiguous group, resolved at frame end and copied into one of
+//! six readback buffers, mapped asynchronously and merged per graph pass
 //! a frame or two later. Without `timestamp-query` it falls back to an
 //! estimate: the time from submit to `onSubmittedWorkDone`, one frame in
 //! flight at a time, marked `gpu_estimated` (shown as `~` on the overlay).
@@ -10,14 +10,30 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use evani_core::overlay::{PassTiming, RenderStats};
+use evani_core::overlay::RenderStats;
+
+use crate::control::{READBACKS, timestamps};
+
+mod span;
+
+/// One graph operation can occupy several consecutive render passes.
+/// The first and last descriptors can write separate ends of one pair.
+pub(super) struct Group<'a>(Option<(&'a wgpu::QuerySet, span::Span<'a>)>);
+
+impl<'a> Group<'a> {
+    pub(super) fn pass(&mut self, last: bool) -> Option<wgpu::RenderPassTimestampWrites<'a>> {
+        let &mut (set, ref mut span) = self.0.as_mut()?;
+        let (start, end) = span.writes(last)?;
+        Some(wgpu::RenderPassTimestampWrites {
+            query_set: set,
+            beginning_of_pass_write_index: start,
+            end_of_pass_write_index: end,
+        })
+    }
+}
 
 /// Query pairs per frame (render passes timed).
-const MAX_PAIRS: u32 = 64;
-/// Readback buffers (1 KB each). Six, so a GPU-bound frame rate (the GPU a
-/// few frames behind) still times nearly every frame; with three, about
-/// two frames in five went untimed.
-const READBACKS: usize = 6;
+const MAX_PAIRS: u32 = timestamps::MAX_PAIRS as u32;
 
 const FREE: u8 = 0;
 const MAPPING: u8 = 1;
@@ -27,6 +43,7 @@ const FAILED: u8 = 3;
 struct Readback {
     buf: wgpu::Buffer,
     state: Rc<Cell<u8>>,
+    submission: u64,
     names: Vec<&'static str>,
 }
 
@@ -39,7 +56,7 @@ pub struct Timer {
     /// Readback chosen for this frame (when one is free).
     target: Option<usize>,
     period_ns: f32,
-    pub last_gpu_ms: Option<f32>,
+    readings: timestamps::Readings,
     /// Fallback estimate (no timestamps): submit time of the frame in
     /// flight, `None` when none is.
     est_start: Option<f64>,
@@ -61,7 +78,7 @@ impl Timer {
                 names: Vec::new(),
                 target: None,
                 period_ns: 1.0,
-                last_gpu_ms: None,
+                readings: Default::default(),
                 est_start: None,
                 est_done: Arc::new(AtomicU64::new(NO_DONE)),
             };
@@ -87,6 +104,7 @@ impl Timer {
                     mapped_at_creation: false,
                 }),
                 state: Rc::new(Cell::new(FREE)),
+                submission: 0,
                 names: Vec::with_capacity(MAX_PAIRS as usize),
             })
             .collect();
@@ -97,7 +115,7 @@ impl Timer {
             names: Vec::with_capacity(MAX_PAIRS as usize),
             target: None,
             period_ns: queue.get_timestamp_period(),
-            last_gpu_ms: None,
+            readings: Default::default(),
             est_start: None,
             est_done: Arc::new(AtomicU64::new(NO_DONE)),
         }
@@ -113,20 +131,21 @@ impl Timer {
         self.target = self.readbacks.iter().position(|r| r.state.get() == FREE);
     }
 
+    /// Reserve only after confirming the group will draw. End the group
+    /// before recording any other work on the encoder.
+    pub(super) fn group(&mut self, name: &'static str) -> Group<'_> {
+        if let Some(set) = self.set.as_ref()
+            && let Some(span) = span::Span::reserve(&mut self.target, self.names.len() as u32, MAX_PAIRS)
+        {
+            self.names.push(name);
+            return Group(Some((set, span)));
+        }
+        Group(None)
+    }
+
     /// Timestamp writes for the next render pass of graph pass `pass`.
     pub fn pass(&mut self, pass: &'static str) -> Option<wgpu::RenderPassTimestampWrites<'_>> {
-        self.target?;
-        let set = self.set.as_ref()?;
-        let i = self.names.len() as u32;
-        if i >= MAX_PAIRS {
-            return None;
-        }
-        self.names.push(pass);
-        Some(wgpu::RenderPassTimestampWrites {
-            query_set: set,
-            beginning_of_pass_write_index: Some(i * 2),
-            end_of_pass_write_index: Some(i * 2 + 1),
-        })
+        self.group(pass).pass(true)
     }
 
     /// Timestamp writes for a compute pass of graph pass `pass`.
@@ -176,9 +195,10 @@ impl Timer {
         let Some(t) = self.target.take() else {
             return;
         };
-        let Some(rb) = self.readbacks.get(t) else {
+        let Some(rb) = self.readbacks.get_mut(t) else {
             return;
         };
+        rb.submission = self.readings.submit();
         let n = rb.names.len() as u64;
         let state = rb.state.clone();
         state.set(MAPPING);
@@ -187,8 +207,9 @@ impl Timer {
         });
     }
 
-    /// Read finished readbacks into `stats` (per-pass ms and the total).
-    pub fn collect(&mut self, stats: &mut RenderStats) {
+    /// Return the newest fresh reading for quality control. The overlay
+    /// keeps showing the previous value when no new reading arrived.
+    pub fn collect(&mut self, stats: &mut RenderStats) -> Option<f32> {
         if self.set.is_none() {
             stats.passes.clear();
             stats.gpu_estimated = true;
@@ -201,9 +222,9 @@ impl Timer {
                 self.est_start = None;
                 stats.gpu_ms = Some(ms);
                 stats.gpu_samples += 1;
-                self.last_gpu_ms = Some(ms);
+                return Some(ms);
             }
-            return;
+            return None;
         }
         stats.gpu_estimated = false;
         for rb in &mut self.readbacks {
@@ -217,37 +238,24 @@ impl Timer {
                 _ => continue,
             }
             let n = rb.names.len() as u64;
-            let mut total = 0.0f32;
-            stats.passes.clear();
             if let Ok(view) = rb.buf.get_mapped_range(0..n * 16) {
-                for (i, name) in rb.names.iter().enumerate() {
-                    let at = i * 16;
-                    let rd = |o: usize| {
-                        let mut b = [0u8; 8];
-                        if let Some(s) = view.get(o..o + 8) {
-                            b.copy_from_slice(s);
-                        }
-                        u64::from_le_bytes(b)
-                    };
-                    // A pass that did not run (its pair was reserved, then the
-                    // pass returned early) left both timestamps unwritten: no
-                    // row, rather than a 0.00 reading.
-                    let Some(ms) = PassTiming::ms_from_ticks(rd(at), rd(at + 8), self.period_ns) else {
-                        continue;
-                    };
-                    total += ms;
-                    match stats.passes.iter_mut().find(|p| p.name == *name) {
-                        Some(p) => p.gpu_ms += ms,
-                        None => stats.passes.push(PassTiming { name, gpu_ms: ms }),
-                    }
-                }
+                self.readings.record(
+                    rb.submission,
+                    &rb.names,
+                    &view,
+                    self.period_ns,
+                    &mut stats.passes,
+                );
             }
             rb.buf.unmap();
             rb.state.set(FREE);
+        }
+        let newest = self.readings.take();
+        if let Some(total) = newest {
             stats.gpu_ms = Some(total);
             stats.gpu_samples += 1;
             stats.gpu_note = "";
-            self.last_gpu_ms = Some(total);
         }
+        newest
     }
 }

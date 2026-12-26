@@ -192,7 +192,7 @@ impl PostEffect for Speedlines {
         }
         if let Some(p) = self.params {
             let split = reg.f32(p.split) > 0.5;
-            if reg.f32(p.drive_a) <= 0.0 && (!split || reg.f32(p.drive_b) <= 0.0) {
+            if reg.f32(p.intensity) == 0.0 || (reg.f32(p.drive_a) <= 0.0 && (!split || reg.f32(p.drive_b) <= 0.0)) {
                 return;
             }
         }
@@ -201,6 +201,10 @@ impl PostEffect for Speedlines {
 
     fn pass_names(&self) -> &'static [&'static str] {
         PASSES
+    }
+
+    fn preserves_opaque_hdr(&self, shader: usize) -> bool {
+        shader == 0 // adds zero in the alpha channel
     }
 
     fn shaders(&self) -> &'static [EffectShader] {
@@ -294,6 +298,12 @@ mod tests {
             .unwrap();
         live.record("speedlines", &a.world.res::<ParamRegistry>(), &mut rec);
         assert_eq!(rec.0, 1);
+        a.world
+            .res_mut::<ParamRegistry>()
+            .set_by_name("fx.speedlines.intensity", ParamValue::F32(0.0))
+            .unwrap();
+        live.record("speedlines", &a.world.res::<ParamRegistry>(), &mut rec);
+        assert_eq!(rec.0, 1, "zero intensity skips the additive draw even at full drive");
     }
 
     #[test]

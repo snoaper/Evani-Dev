@@ -257,6 +257,7 @@ struct GpuPart {
 struct GpuModel {
     parts: Vec<GpuPart>,
     materials: Vec<wgpu::BindGroup>,
+    texture_bytes: u64,
     _textures: Vec<wgpu::Texture>,
     _uniforms: Vec<wgpu::Buffer>,
     /// The parts' bytes (as `parts`, in order) until the cones are baked.
@@ -267,11 +268,26 @@ struct GpuModel {
 
 /// Instances `first..first + count` of the instance buffer draw part
 /// `part` of model `model`.
+#[derive(Clone, Copy)]
 struct Run {
     model: usize,
     part: usize,
     first: u32,
     count: u32,
+}
+
+/// Group 1 remains bound between adjacent parts that use the same material.
+/// Local to each draw loop, so no reference survives a pass or a reload.
+#[derive(Default)]
+struct MaterialBinding<'a>(Option<&'a wgpu::BindGroup>);
+
+impl<'a> MaterialBinding<'a> {
+    fn set(&mut self, rp: &mut wgpu::RenderPass<'_>, group: &'a wgpu::BindGroup) {
+        if !self.0.is_some_and(|last| core::ptr::eq(last, group)) {
+            rp.set_bind_group(1, group, &[]);
+            self.0 = Some(group);
+        }
+    }
 }
 
 /// Owned by `Gpu`; `prepare` once a frame before the passes.
@@ -290,6 +306,7 @@ pub(super) struct ModelGpu {
     resident: u64,
     synced: bool,
     instances: wgpu::Buffer,
+    draw_index: model::draws::DrawIndex,
     staging: Vec<f32>, reads: model::read::Reads, bake_rate: f64,
     runs: Vec<Run>, #[cfg(feature = "relief")] relief: wgpu::Buffer, #[cfg(feature = "skinning")] skin: skin::SkinGpu, #[cfg(feature = "view-model-models")] vm_runs: Vec<Run>, #[cfg(all(feature = "material-layers", not(feature = "relief")))] layers: super::models_layers::LayersGpu, #[cfg(all(feature = "material-recipes", not(feature = "relief")))] recipes: super::models_recipes::RecipesGpu, #[cfg(all(feature = "char-materials", not(feature = "relief")))] chars: super::char_live::CharLiveGpu, #[cfg(all(feature = "shadows", any(feature = "material-recipes-cut", feature = "material-recipes-blend"), not(feature = "relief")))] cut: super::models_recipes::CutShadows, #[cfg(all(feature = "material-recipes-blend", not(feature = "relief")))] blend: blend::BlendGpu, #[cfg(feature = "swatches")] swatch_runs: Vec<Run>,
     /// This frame's before/after split (S3-14), copied from `Models.split`.
@@ -466,6 +483,7 @@ impl ModelGpu {
             resident: 0,
             synced: false,
             instances: instance_buffer(dev, (INSTANCE_WORDS * 4 * 64) as u64),
+            draw_index: model::draws::DrawIndex::default(),
             staging: Vec::new(), reads: model::read::Reads::default(), bake_rate: model::sun::START_RATE,
             runs: Vec::new(), #[cfg(feature = "relief")] relief: super::models_relief::frame_buffer(dev), #[cfg(feature = "skinning")] skin: skin::SkinGpu::new(dev, layouts), #[cfg(feature = "view-model-models")] vm_runs: Vec::new(), #[cfg(all(feature = "material-layers", not(feature = "relief")))] layers: super::models_layers::LayersGpu::new(dev, queue), #[cfg(all(feature = "material-recipes", not(feature = "relief")))] recipes: super::models_recipes::RecipesGpu::new(dev, queue), #[cfg(all(feature = "char-materials", not(feature = "relief")))] chars: super::char_live::CharLiveGpu::new(dev), #[cfg(all(feature = "shadows", any(feature = "material-recipes-cut", feature = "material-recipes-blend"), not(feature = "relief")))] cut: super::models_recipes::CutShadows::new(dev, &layouts.b), #[cfg(all(feature = "material-recipes-blend", not(feature = "relief")))] blend: blend::BlendGpu::new(dev), #[cfg(feature = "swatches")] swatch_runs: Vec::new(),
             #[cfg(feature = "hooks")]
@@ -511,6 +529,10 @@ impl ModelGpu {
         let Some(mut models) = world.try_res_mut::<Models>() else {
             return;
         };
+        // Free the previous level before processing late completions or
+        // choosing how many top mips this frame's new textures can keep.
+        #[cfg(feature = "level-groups")]
+        self.sweep_released(&mut models);
         #[cfg(feature = "hooks")]
         {
             self.split = models.split;
@@ -528,13 +550,14 @@ impl ModelGpu {
             self.post(async { Msg::Manifest(read_manifest().await) });
         }
         if settled && matches!(models.stream.manifest, Manifest::Ready(_) | Manifest::Missing) {
-            let tier = world.res::<Tiers>().active().id.clone();
-            models.sync_tier(&tier);
-            let boot = models.stream.boot_plan(&tier);
+            let tiers = world.res::<Tiers>();
+            let tier = tiers.active().id.as_str();
+            models.sync_tier(tier);
+            let boot = models.stream.boot_plan(tier);
             boot_mark::first(boot.len() as u32); self.fetch_group(boot, false);
-            let states = models.states();
-            let later = models.stream.later_plan(&tier, &states);
-            self.fetch_group(later, true); #[cfg(feature = "level-groups")] self.fetch_group(models.stream.take_level_prefetch(&tier, self.dev_tex), true);
+            self.fetch_group(models.later_plan(tier), true);
+            #[cfg(feature = "level-groups")]
+            self.fetch_group(models.stream.take_level_prefetch(tier, self.dev_tex), true);
         }
         let manifest = models.stream.shared();
         for id in core::mem::take(&mut models.fetch) {
@@ -566,6 +589,8 @@ impl ModelGpu {
                     }
                     models.stream.boot_left = models.stream.boot_left.saturating_sub(1); boot_mark::left(models.stream.boot_left);
                 }
+                #[cfg(feature = "level-groups")]
+                Msg::Glb(id, _) if models.stream.levels.is_held(id) => continue,
                 Msg::Glb(id, Ok(b)) => self.reads.push(id, b),
                 Msg::Glb(id, Err(e)) => {
                     world.res_mut::<ErrorLog>().error(format!("model {}: {e}", models.url(id).unwrap_or("?")));
@@ -599,12 +624,23 @@ impl ModelGpu {
                 i += 1;
                 continue;
             }
-            let l = self.loading.swap_remove(i);
-            let id = l.id; #[cfg(feature = "level-groups")] let before = self.resident;
+            let mut l = self.loading.swap_remove(i);
+            let id = l.id;
+            let at = id.0 as usize;
+            // These are also the parts that need sun cones. A replacement
+            // waiting on them keeps the displayed copy and its textures.
+            let materials = l.prepared.materials.len();
+            l.prepared.parts.retain(|p| !p.indices.is_empty() && p.material < materials);
+            let waits = cones_read && !l.prepared.parts.is_empty();
+            let old = self.ready.get(at).and_then(Option::as_ref);
+            let available = GpuModel::available(old, self.resident, budget, waits);
             let mut log = world.res_mut::<ErrorLog>();
-            match self.upload(dev, queue, l, budget, &mut log) {
-                Ok(mut m) => { #[cfg(feature = "level-groups")] models.stream.levels.uploaded(id, self.resident - before); #[cfg(feature = "swatches")] if let Some(mut s) = world.try_res_mut::<crate::swatch::Swatches>() { s.note_upload(id.0 as usize); }
-                    let at = id.0 as usize;
+            match self.upload(dev, queue, l, available, &mut log) {
+                Ok(mut m) => {
+                    #[cfg(feature = "swatches")]
+                    if let Some(mut s) = world.try_res_mut::<crate::swatch::Swatches>() {
+                        s.note_upload(at);
+                    }
                     if self.ready.len() <= at {
                         self.ready.resize_with(at + 1, || None);
                     }
@@ -612,28 +648,58 @@ impl ModelGpu {
                     if m.shown {
                         models.set_state(id, ModelState::Ready);
                     }
-                    keep_old(&mut self.ready[at], m);
+                    let _bytes = m.install(&mut self.ready[at], &mut self.resident);
+                    #[cfg(feature = "level-groups")]
+                    models.stream.levels.uploaded(id, _bytes);
                 }
                 Err(e) => {
                     log.error(format!("model {}: {e}", models.url(id).unwrap_or("?")));
                     models.set_state(id, ModelState::Failed(e));
                 }
             }
-        } #[cfg(feature = "level-groups")] self.sweep_released(&mut models);
+        }
         // The sun cones: one model's share a frame where they are read.
-        let drawn = |mi: usize| models.draws.iter().any(|d| d.model.0 as usize == mi) && !models.standing_in(ModelId(mi as u32)); // a handle's last tier while its own file loads is not baked
-        let next = model::sun::pick(cones_read, self.ready.iter().enumerate().map(|(mi, gm)| gm.as_ref().map(|g| g.next.as_deref().unwrap_or(g)).map_or((true, false, false), |g| (g.cones.baked(), !g.shown, drawn(mi))))); #[cfg(feature = "sun-exact")] let next = next.or_else(|| model::sun::pick(cones_read, self.ready.iter().enumerate().map(|(mi, gm)| gm.as_ref().map_or((true, false, false), |g| (g.cones.settled(), false, drawn(mi)))))); // then a drawn model whose exact casts or fade still run
-        let (units, t0) = (model::sun::frame_units(self.bake_rate), evani_core::time::now_ms());
-        if let Some(gm) = next.and_then(|mi| self.ready.get_mut(mi)).and_then(Option::as_mut).map(baking)
-            && let Some(baked) = gm.cones.advance(units)
-        { #[cfg(all(feature = "skinning", not(feature = "sun-exact")))] let baked = model::skin::unproxy(baked, &mut gm.skin.keep, &gm.skin.bind); #[cfg(all(feature = "skinning", feature = "sun-exact"))] let baked = if gm.cones.settled() { model::skin::unproxy(baked, &mut gm.skin.keep, &gm.skin.bind) } else { model::skin::unproxy(baked, &mut gm.skin.keep.clone(), &gm.skin.bind) }; // coarse and fade frames come back more than once
-            for (gp, p) in gm.parts.iter().zip(&baked) {
-                queue.write_buffer(&gp.vb, 0, &p.vertices);
+        self.draw_index.build(self.ready.len(), &models.draws);
+        // A handle's last tier while its own file loads is not baked. Only
+        // query the handle list when the model actually needs a bake.
+        let drawn = |mi: usize| self.draw_index.contains(mi, &models.draws) && !models.standing_in(ModelId(mi as u32));
+        let next = model::sun::pick(cones_read, self.ready.iter().enumerate().map(|(mi, gm)| {
+            gm.as_ref().map(|g| g.next.as_deref().unwrap_or(g)).map_or((true, false, false), |g| {
+                let baked = g.cones.baked();
+                (baked, !g.shown, !baked && g.shown && drawn(mi))
+            })
+        }));
+        #[cfg(feature = "sun-exact")]
+        let next = next.or_else(|| model::sun::pick(cones_read, self.ready.iter().enumerate().map(|(mi, gm)| {
+            let settled = gm.as_ref().is_none_or(|g| g.cones.settled());
+            (settled, false, !settled && drawn(mi))
+        })));
+        if let Some(gm) = next.and_then(|mi| self.ready.get_mut(mi)).and_then(Option::as_mut).map(baking) {
+            let (units, t0) = (model::sun::frame_units(self.bake_rate), evani_core::time::now_ms());
+            if let Some(baked) = gm.cones.advance(units) {
+                #[cfg(all(feature = "skinning", not(feature = "sun-exact")))]
+                let baked = model::skin::unproxy(baked, &mut gm.skin.keep, &gm.skin.bind);
+                #[cfg(all(feature = "skinning", feature = "sun-exact"))]
+                let baked = if gm.cones.settled() {
+                    model::skin::unproxy(baked, &mut gm.skin.keep, &gm.skin.bind)
+                } else {
+                    // Coarse and fade frames come back more than once.
+                    model::skin::unproxy(baked, &mut gm.skin.keep.clone(), &gm.skin.bind)
+                };
+                for (gp, p) in gm.parts.iter().zip(&baked) {
+                    queue.write_buffer(&gp.vb, 0, &p.vertices);
+                }
             }
-        } self.bake_rate = next.map_or(self.bake_rate, |_| model::sun::next_rate(self.bake_rate, units, evani_core::time::now_ms() - t0)); // the bake's time budget (sun::BAKE_MS)
+            self.bake_rate = model::sun::next_rate(self.bake_rate, units, evani_core::time::now_ms() - t0);
+        }
         // A model waiting for its cones shows once they are in, or at once
         // when the frame has a shadow map again (they are not read).
-        for (mi, gm) in self.ready.iter_mut().enumerate() { promote(gm, cones_read);
+        for (mi, gm) in self.ready.iter_mut().enumerate() {
+            let _promoted = GpuModel::promote_waiting(gm, cones_read, &mut self.resident);
+            #[cfg(feature = "level-groups")]
+            if let Some(bytes) = _promoted {
+                models.stream.levels.uploaded(ModelId(mi as u32), bytes);
+            }
             if let Some(gm) = gm
                 && !gm.shown
                 && (gm.cones.baked() || !cones_read)
@@ -641,27 +707,17 @@ impl ModelGpu {
                 gm.shown = true;
                 models.set_state(ModelId(mi as u32), ModelState::Ready);
             }
-        } #[cfg(feature = "capture")] baking::report(&self.ready, &models.draws);
-        // This frame's instances, one run per part of each drawn model: a
-        // shared part draws every instance, a level's part the instances
-        // at that level.
+        }
+        #[cfg(feature = "capture")]
+        baking::report(&self.ready, &self.draw_index, &models.draws);
         models.select_lods(rw); #[cfg(feature = "skinning")] self.skin.frame(dev, queue, &self.ready, &mut models, world);
-        for (mi, gm) in self.ready.iter().enumerate() {
-            let Some(gm) = gm.as_ref().filter(|g| g.shown) else {
-                continue;
-            };
-            if !models.draws.iter().any(|d| d.model.0 as usize == mi) {
-                continue;
-            }
-            for (pi, p) in gm.parts.iter().enumerate() {
-                let first = (self.staging.len() / INSTANCE_WORDS) as u32;
-                models.stage(mi, &p.part, &mut self.staging);
-                let count = (self.staging.len() / INSTANCE_WORDS) as u32 - first;
-                if count > 0 {
-                    self.runs.push(Run { model: mi, part: pi, first, count });
-                }
-            }
-        } #[cfg(feature = "swatches")] self.swatch_split(world); #[cfg(feature = "view-model-models")] self.vm_stage(&mut models, rw); #[cfg(all(feature = "material-recipes-blend", not(feature = "relief")))] self.blend_frame(world, rw);
+        self.stage_models(&models);
+        #[cfg(feature = "swatches")]
+        self.swatch_split(world);
+        #[cfg(feature = "view-model-models")]
+        self.vm_stage(&mut models, rw);
+        #[cfg(all(feature = "material-recipes-blend", not(feature = "relief")))]
+        self.blend_frame(world, rw);
         models.draws.clear(); #[cfg(feature = "skinning")] models.skin.clear();
         models.stream.frame();
         if self.staging.is_empty() {
@@ -674,18 +730,45 @@ impl ModelGpu {
         queue.write_buffer(&self.instances, 0, bytes);
     }
 
+    /// One run per part of each drawn model. A shared part draws every
+    /// instance, a level's part just the instances at that level.
+    fn stage_models(&mut self, models: &Models) {
+        if models.draws.is_empty() {
+            return;
+        }
+        for (mi, gm) in self.ready.iter().enumerate() {
+            let Some(gm) = gm.as_ref().filter(|g| g.shown) else {
+                continue;
+            };
+            if !self.draw_index.contains(mi, &models.draws) {
+                continue;
+            }
+            for (pi, p) in gm.parts.iter().enumerate() {
+                let first = (self.staging.len() / INSTANCE_WORDS) as u32;
+                self.draw_index.stage(models, mi, &p.part, &mut self.staging);
+                let count = (self.staging.len() / INSTANCE_WORDS) as u32 - first;
+                if count > 0 {
+                    self.runs.push(Run { model: mi, part: pi, first, count });
+                }
+            }
+        }
+    }
+
     /// Start fetching a parsed model's textures.
-    fn start(&mut self, id: ModelId, url: String, prepared: Prepared, s: &mut handle::Streaming) {
+    fn start(&mut self, id: ModelId, url: String, mut prepared: Prepared, s: &mut handle::Streaming) {
         self.loading.retain(|l| l.id != id);
         let folder = url.rfind('/').map_or("", |k| &url[..=k]).to_owned();
         let m = s.shared();
-        for (i, need) in prepared.textures.iter().enumerate() {
+        for (i, need) in prepared.textures.iter_mut().enumerate() {
             let src = match need.source(self.dev_tex) {
                 TexSource::Ktx2(u, _) => Source::Url(model::resolve_uri(&folder, u), true, m.clone()),
-                TexSource::Embedded(b) => Source::Bytes(b.to_vec()),
+                TexSource::Embedded(_) => Source::Bytes(need.image.take().unwrap_or_default()),
                 TexSource::Uri(u) => Source::Url(model::resolve_uri(&folder, u), false, m.clone()),
                 TexSource::None => Source::Missing,
             };
+            // A device-specific set can leave an unused embedded fallback.
+            // Upload only needs the colour-space flag from here on.
+            need.image = None;
             if let Source::Url(u, ..) = &src {
                 // Asked for now: the background plan leaves it out.
                 s.mark(u);
@@ -697,7 +780,7 @@ impl ModelGpu {
     }
 
     /// Put a model whose textures all arrived on the GPU.
-    fn upload(&mut self, dev: &wgpu::Device, queue: &wgpu::Queue, l: Loading, budget: u64, log: &mut ErrorLog) -> Result<GpuModel, String> {
+    fn upload(&mut self, dev: &wgpu::Device, queue: &wgpu::Queue, l: Loading, available: u64, log: &mut ErrorLog) -> Result<GpuModel, String> {
         let Loading { url, prepared, tex, .. } = l;
         let mut ups: Vec<Option<Upload<'_>>> = Vec::with_capacity(tex.len());
         for (t, need) in tex.iter().zip(&prepared.textures) {
@@ -723,7 +806,8 @@ impl ModelGpu {
         }
         // The tier's budget over every model's textures.
         let sizes: Vec<TexSize> = ups.iter().flatten().map(|u| u.size).collect();
-        let mut skips = texture::drop_top_mips(&sizes, budget.saturating_sub(self.resident)).into_iter();
+        let mut skips = texture::drop_top_mips(&sizes, available).into_iter();
+        let mut texture_bytes = 0;
         let mut textures = Vec::with_capacity(ups.len());
         let mut views: Vec<Option<wgpu::TextureView>> = Vec::with_capacity(ups.len());
         let mut dropped = 0;
@@ -732,15 +816,10 @@ impl ModelGpu {
                 views.push(None);
                 continue;
             };
-            let mut skip = skips.next().unwrap_or(0);
-            // A block-compressed top level must be whole blocks.
-            let (bw, _) = u.size.block;
-            while skip > 0 && !((u.size.width >> skip).is_multiple_of(bw) && (u.size.height >> skip).is_multiple_of(bw)) {
-                skip -= 1;
-            }
+            let skip = u.size.block_aligned_skip(skips.next().unwrap_or(0));
             dropped += u32::from(skip > 0);
             let (t, v) = self.upload_texture(dev, queue, u, skip);
-            self.resident += u.size.bytes(skip);
+            texture_bytes += u.size.bytes(skip);
             textures.push(t);
             views.push(Some(v));
         }
@@ -749,6 +828,8 @@ impl ModelGpu {
         }
         let mut materials = Vec::with_capacity(prepared.materials.len());
         let mut uniforms = Vec::with_capacity(prepared.materials.len());
+        #[cfg(all(feature = "shadows", any(feature = "material-recipes-cut", feature = "material-recipes-blend"), not(feature = "relief")))]
+        self.cut.start(l.id);
         for m in &prepared.materials {
             let view = |k: usize, d: usize| m.maps[k].and_then(|i| views.get(i)).and_then(Option::as_ref).unwrap_or(&self.defaults[d].1);
             let mut words: [f32; MATERIAL_WORDS] = m.words;
@@ -778,10 +859,7 @@ impl ModelGpu {
         }
         let mut parts = Vec::with_capacity(prepared.parts.len());
         let mut cpu = Vec::with_capacity(prepared.parts.len());
-        for mut p in prepared.parts {
-            if p.indices.is_empty() || p.material >= materials.len() {
-                continue;
-            }
+        for p in prepared.parts {
             let buf = |label, bytes: &[u8], usage| {
                 let b = dev.create_buffer(&wgpu::BufferDescriptor {
                     label: Some(label),
@@ -797,11 +875,17 @@ impl ModelGpu {
             let count = p.indices.len() as u32;
             // The drawn copy without its bytes; the full one waits for the
             // cone bake.
-            let (vertices, indices) = (core::mem::take(&mut p.vertices), core::mem::take(&mut p.indices));
-            parts.push(GpuPart { vb, ib, count, part: p.clone(), #[cfg(feature = "skinning")] sb });
-            cpu.push(Part { vertices, indices, ..p });
+            let part = Part {
+                vertices: Vec::new(),
+                indices: Vec::new(),
+                #[cfg(feature = "skinning")]
+                skin: Vec::new(),
+                ..p
+            };
+            parts.push(GpuPart { vb, ib, count, part, #[cfg(feature = "skinning")] sb });
+            cpu.push(p);
         } #[cfg(feature = "skinning")] let (cpu, keep) = model::skin::proxies(cpu, &prepared.bind);
-        Ok(GpuModel { parts, materials, _textures: textures, _uniforms: uniforms, cones: model::sun::Lazy::new(cpu), shown: false, next: None, #[cfg(feature = "skinning")] skin: skin::ModelSkin { bind: prepared.bind, keep } })
+        Ok(GpuModel { parts, materials, texture_bytes, _textures: textures, _uniforms: uniforms, cones: model::sun::Lazy::new(cpu), shown: false, next: None, #[cfg(feature = "skinning")] skin: skin::ModelSkin { bind: prepared.bind, keep } })
     }
 
     /// One texture with its top `skip` levels dropped.
@@ -893,6 +977,7 @@ impl ModelGpu {
         #[cfg(not(feature = "material-split"))] rp.set_pipeline(pipe);
         rp.set_vertex_buffer(1, self.instances.slice(..));
         let mut draws = 0;
+        let mut material = MaterialBinding::default();
         for &(off, px) in views {
             rp.set_bind_group(0, frame_bg, &[off]);
             rp.set_viewport(px[0], px[1], px[2], px[3], 0.0, 1.0);
@@ -906,7 +991,8 @@ impl ModelGpu {
                 let Some(mat) = gm.materials.get(p.part.material) else {
                     continue;
                 };
-                #[cfg(feature = "material-split")] { let (code, kind) = self.recipes.split_of(r.model, p.part.material); let Some(pipe) = pipes.model_for(ms, code, kind) else { continue; }; if !cur.is_some_and(|c| core::ptr::eq(c, pipe)) { rp.set_pipeline(pipe); cur = Some(pipe); } } rp.set_bind_group(1, mat, &[]);
+                #[cfg(feature = "material-split")] { let (code, kind) = self.recipes.split_of(r.model, p.part.material); let Some(pipe) = pipes.model_for(ms, code, kind) else { continue; }; if !cur.is_some_and(|c| core::ptr::eq(c, pipe)) { rp.set_pipeline(pipe); cur = Some(pipe); } }
+                material.set(rp, mat);
                 rp.set_vertex_buffer(0, p.vb.slice(..));
                 rp.set_index_buffer(p.ib.slice(..), wgpu::IndexFormat::Uint32);
                 #[cfg(feature = "hooks")]
@@ -1045,8 +1131,8 @@ mod baking {
         static SHOWN: Cell<Option<usize>> = const { Cell::new(None) };
     }
 
-    pub(super) fn report(ready: &[Option<super::GpuModel>], draws: &[crate::model::ModelInstance]) {
-        let n = ready.iter().enumerate().filter(|(mi, gm)| gm.as_ref().is_some_and(|g| !g.shown || g.next.is_some()) && draws.iter().any(|d| d.model.0 as usize == *mi)).count();
+    pub(super) fn report(ready: &[Option<super::GpuModel>], index: &crate::model::draws::DrawIndex, draws: &[crate::model::ModelInstance]) {
+        let n = ready.iter().enumerate().filter(|(mi, gm)| gm.as_ref().is_some_and(|g| !g.shown || g.next.is_some()) && index.contains(*mi, draws)).count();
         if SHOWN.with(Cell::get) == Some(n) {
             return;
         }
@@ -1064,7 +1150,13 @@ mod baking {
 // and the viewer's styled spheres vanished for seconds on Low.
 
 // The slot logic is `model::swap` (tested natively).
-use model::swap::{SlotCopy, keep_old, promote};
+use model::swap::{SlotCopy, TexturedCopy};
+
+impl TexturedCopy for GpuModel {
+    fn texture_bytes(&self) -> u64 {
+        self.texture_bytes
+    }
+}
 
 /// The copy whose cones bake ([`SlotCopy::baking`]).
 fn baking(gm: &mut GpuModel) -> &mut GpuModel {

@@ -219,12 +219,16 @@ impl ModelGpu {
         }; #[cfg(feature = "material-split")] let mut cur: Option<&wgpu::RenderPipeline> = None;
         let mut draws = 0;
         let mut set = false;
+        let mut material = super::MaterialBinding::default();
         for &(off, px) in views {
             for r in &self.runs {
                 let Some(gm) = self.ready.get(r.model).and_then(Option::as_ref) else {
                     continue;
                 };
-                let (Some(p), Some(sb)) = (gm.parts.get(r.part), gm.parts.get(r.part).and_then(|p| p.sb.as_ref())) else {
+                let Some(p) = gm.parts.get(r.part) else {
+                    continue;
+                };
+                let Some(sb) = p.sb.as_ref() else {
                     continue;
                 };
                 let Some(mat) = gm.materials.get(p.part.material) else {
@@ -238,7 +242,8 @@ impl ModelGpu {
                     rp.set_bind_group(0, frame_bg, &[off]);
                     rp.set_viewport(px[0], px[1], px[2], px[3], 0.0, 1.0);
                 }
-                #[cfg(feature = "material-split")] { let (code, kind) = self.recipes.split_of(r.model, p.part.material); let Some(pipe) = pipes.material(super::super::pipelines::SKIN_PASS, ms, code, kind) else { continue; }; if !cur.is_some_and(|c| core::ptr::eq(c, pipe)) { rp.set_pipeline(pipe); cur = Some(pipe); } } rp.set_bind_group(1, mat, &[]);
+                #[cfg(feature = "material-split")] { let (code, kind) = self.recipes.split_of(r.model, p.part.material); let Some(pipe) = pipes.material(super::super::pipelines::SKIN_PASS, ms, code, kind) else { continue; }; if !cur.is_some_and(|c| core::ptr::eq(c, pipe)) { rp.set_pipeline(pipe); cur = Some(pipe); } }
+                material.set(rp, mat);
                 rp.set_vertex_buffer(0, p.vb.slice(..));
                 rp.set_vertex_buffer(2, sb.slice(..));
                 rp.set_index_buffer(p.ib.slice(..), wgpu::IndexFormat::Uint32);

@@ -50,9 +50,17 @@ impl ModelGpu {
     /// Returns the draw count.
     pub(in crate::gpu) fn draw_lamp_face(&self, rp: &mut wgpu::RenderPass<'_>, bg: &wgpu::BindGroup, off: u32, face: &Face, casters: &[Caster]) -> u32 {
         let mut draws = 0;
-        // Which pipeline is set: 0 none, 1 whole, 2 cut-out, 3 skinned.
-        let mut set = 0u8;
-        for want in 1..=3u8 {
+        // Only walk the runs for pipelines present in this build.
+        let kinds = [
+            1u8,
+            #[cfg(all(any(feature = "material-recipes-cut", feature = "material-recipes-blend"), not(feature = "relief")))]
+            2,
+            #[cfg(feature = "skinning")]
+            3,
+        ];
+        for want in kinds {
+            let mut pipeline_set = false;
+            let mut material = super::MaterialBinding::default();
             for r in &self.runs {
                 let (Some(p), Some(list)) = (self.part(r), casters.get(r.first as usize..(r.first + r.count) as usize)) else {
                     continue;
@@ -66,34 +74,40 @@ impl ModelGpu {
                 #[cfg(not(all(any(feature = "material-recipes-cut", feature = "material-recipes-blend"), not(feature = "relief"))))]
                 let cut: Option<&wgpu::BindGroup> = None;
                 let kind = if skinned { 3 } else if cut.is_some() { 2 } else { 1 };
-                if kind != want || !list.iter().any(|c| face.sees(c)) {
+                if kind != want {
                     continue;
                 }
-                if set != want {
-                    set = want;
-                    match want {
-                        #[cfg(all(any(feature = "material-recipes-cut", feature = "material-recipes-blend"), not(feature = "relief")))]
-                        2 => rp.set_pipeline(&self.cut.pipeline),
-                        #[cfg(feature = "skinning")]
-                        3 => {
-                            rp.set_pipeline(self.skin.shadow_pipe());
-                            rp.set_bind_group(1, self.skin.joints(), &[]);
-                        }
-                        _ => rp.set_pipeline(&self.shadow),
-                    }
-                    rp.set_bind_group(0, bg, &[off]);
-                    rp.set_vertex_buffer(1, self.instances.slice(..));
-                }
-                if let Some(g) = cut.filter(|_| kind == 2) {
-                    rp.set_bind_group(1, g, &[]);
-                }
-                rp.set_vertex_buffer(0, p.vb.slice(..));
-                #[cfg(feature = "skinning")]
-                if let Some(sb) = &p.sb {
-                    rp.set_vertex_buffer(2, sb.slice(..));
-                }
-                rp.set_index_buffer(p.ib.slice(..), wgpu::IndexFormat::Uint32);
+                // Bind lazily on the first visible span. The visibility
+                // scan now visits each caster only once per face.
+                let mut part_set = false;
                 seen_runs(face, list, |first, n| {
+                    if !part_set {
+                        if !pipeline_set {
+                            match want {
+                                #[cfg(all(any(feature = "material-recipes-cut", feature = "material-recipes-blend"), not(feature = "relief")))]
+                                2 => rp.set_pipeline(&self.cut.pipeline),
+                                #[cfg(feature = "skinning")]
+                                3 => {
+                                    rp.set_pipeline(self.skin.shadow_pipe());
+                                    rp.set_bind_group(1, self.skin.joints(), &[]);
+                                }
+                                _ => rp.set_pipeline(&self.shadow),
+                            }
+                            rp.set_bind_group(0, bg, &[off]);
+                            rp.set_vertex_buffer(1, self.instances.slice(..));
+                            pipeline_set = true;
+                        }
+                        if let Some(g) = cut.filter(|_| kind == 2) {
+                            material.set(rp, g);
+                        }
+                        rp.set_vertex_buffer(0, p.vb.slice(..));
+                        #[cfg(feature = "skinning")]
+                        if let Some(sb) = &p.sb {
+                            rp.set_vertex_buffer(2, sb.slice(..));
+                        }
+                        rp.set_index_buffer(p.ib.slice(..), wgpu::IndexFormat::Uint32);
+                        part_set = true;
+                    }
                     rp.draw_indexed(0..p.count, 0, r.first + first..r.first + first + n);
                     draws += 1;
                 });

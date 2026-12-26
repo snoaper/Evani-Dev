@@ -8,8 +8,8 @@
 // screen. The micro-detail and the normal map read the same on every tier;
 // only the parallax's step count is tier-dependent. `model_relief_fs` replaces
 // `model_fs` in a relief build; after the normal it shades exactly as
-// model_fs does (a test holds the two tails equal). Every map is sampled
-// with the unshifted UV's derivatives, before any discard.
+// model_fs does (a test holds the two tails equal). Every map uses the
+// unshifted UV's derivatives, measured before any discard.
 
 struct ModelRelief {
     // Height map on (x), its depth in UV units (y), the micro-detail mask
@@ -73,47 +73,62 @@ fn model_relief_fs(in: ModelOut, @builtin(front_facing) facing: bool) -> @locati
     let ng = normalize(in.normal);
     let side = select(-1.0, 1.0, front);
     let tangents = abs(in.tangent.w) > 0.5;
-    let t = normalize(in.tangent.xyz - ng * dot(ng, in.tangent.xyz));
-    let b = cross(ng, t) * in.tangent.w;
+    let parallax = model_relief.height.x > 0.5 && relief_frame.x > 0.5;
+    let mapped = model_mat.flags.z > 0.5;
+    let micro = model_relief.micro.x > 0.5 && model_relief.micro.z > 0.0;
+    var t: vec3<f32>;
+    var b: vec3<f32>;
+    if (tangents && (parallax || mapped || micro)) {
+        t = model_tangent(ng, in.tangent.xyz);
+        b = cross(ng, t) * in.tangent.w;
+    }
     var uv = uv0;
-    if (tangents && model_relief.height.x > 0.5 && relief_frame.x > 0.5) {
+    if (tangents && parallax) {
         let v = normalize(frame.eye.xyz - in.world);
         let vt = vec3<f32>(dot(v, t), dot(v, b), dot(v, ng) * side);
         uv = relief_parallax(uv0, vt, model_relief.height.y, relief_frame.x, gx, gy);
     }
     let tex = textureSampleGrad(base_map, map_sampler, uv, gx, gy);
-    let nm4 = textureSampleGrad(normal_map, map_sampler, uv, gx, gy);
-    let em = textureSampleGrad(emissive_map, map_sampler, uv, gx, gy).rgb;
-    // The micro pattern in its own periods, turned by its angle.
-    let cs = vec2<f32>(cos(model_relief.micro.w), sin(model_relief.micro.w));
-    let p = vec2<f32>(cs.x * uv.x - cs.y * uv.y, cs.y * uv.x + cs.x * uv.y) / max(model_relief.micro.y, 1e-6);
-    let fw = abs(vec2<f32>(cs.x * gx.x - cs.y * gx.y, cs.y * gx.x + cs.x * gx.y)) + abs(vec2<f32>(cs.x * gy.x - cs.y * gy.y, cs.y * gy.x + cs.x * gy.y));
-    let px = 1.0 / max(max(fw.x, fw.y) / max(model_relief.micro.y, 1e-6), 1e-6);
-    let sel = model_relief.height.z;
-    let one = select(vec4<f32>(0.0), vec4<f32>(1.0), vec4<i32>(0, 1, 2, 3) == vec4<i32>((i32(round(sel)) + 3) % 4));
-    let mask = select(1.0, dot(select(tex, nm4, sel > 4.5), one), sel > 0.5);
-    let km = 0.35 * clamp(model_relief.micro.z, 0.0, 1.0) * micro_fade(px) * clamp(mask, 0.0, 1.0) * select(0.0, 1.0, model_relief.micro.x > 0.5);
     var base = tex * model_mat.base * vec4<f32>(in.color.rgb, 1.0);
     if ((!front && model_mat.flags.y < 0.5) || (model_mat.flags.x > 0.5 && base.a < model_mat.emissive_cutoff.w)) {
         discard;
     }
+    // Explicit gradients let us skip the remaining taps on cut-out pixels.
+    var em: vec3<f32>;
+    if (any(model_mat.emissive_cutoff.rgb != vec3<f32>(0.0))) {
+        em = textureSampleGrad(emissive_map, map_sampler, uv, gx, gy).rgb;
+    }
     var n = ng;
-    if (tangents) {
+    if (tangents && (mapped || micro)) {
+        let sel = model_relief.height.z;
+        // A mask may still read any channel of the bound fallback normal.
+        var nm4: vec4<f32>;
+        if (mapped || sel > 4.5) {
+            nm4 = textureSampleGrad(normal_map, map_sampler, uv, gx, gy);
+        }
         var m = vec3<f32>(0.0, 0.0, 1.0);
-        if (model_mat.flags.z > 0.5) {
-            m = (nm4.xyz * 2.0 - 1.0) * vec3<f32>(model_mat.flags.w, model_mat.flags.w, 1.0);
+        if (mapped) {
+            m = (nm4.xyz * 2.0 - 1.0) * vec3<f32>(model_mat.flags.ww, 1.0);
         }
-        if (km > 0.0) {
-            // The pattern's gradient back on the UV axes (tangent and
-            // bitangent), tipping the mapped normal away from the slope.
-            let gp = slot_micro_detail(p, model_relief.micro);
-            let gu = vec2<f32>(cs.x * gp.x + cs.y * gp.y, -cs.y * gp.x + cs.x * gp.y);
-            m = vec3<f32>(m.xy - gu * km * m.z, m.z);
-            // Slope ink: the pattern's flanks darken a little whatever the
-            // light, so a banded ramp's flat bands can't swallow it.
-            base = vec4<f32>(base.rgb * (1.0 - km * min(dot(gp, gp), 1.0)), base.a);
+        if (micro) {
+            // The micro pattern in its own periods, turned by its angle.
+            let cs = vec2<f32>(cos(model_relief.micro.w), sin(model_relief.micro.w));
+            let fw = abs(vec2<f32>(cs.x * gx.x - cs.y * gx.y, cs.y * gx.x + cs.x * gx.y)) + abs(vec2<f32>(cs.x * gy.x - cs.y * gy.y, cs.y * gy.x + cs.x * gy.y));
+            let px = 1.0 / max(max(fw.x, fw.y) / max(model_relief.micro.y, 1e-6), 1e-6);
+            let one = select(vec4<f32>(0.0), vec4<f32>(1.0), vec4<i32>(0, 1, 2, 3) == vec4<i32>((i32(round(sel)) + 3) % 4));
+            let mask = select(1.0, dot(select(tex, nm4, sel > 4.5), one), sel > 0.5);
+            let km = 0.35 * clamp(model_relief.micro.z, 0.0, 1.0) * micro_fade(px) * clamp(mask, 0.0, 1.0);
+            if (km > 0.0) {
+                let p = vec2<f32>(cs.x * uv.x - cs.y * uv.y, cs.y * uv.x + cs.x * uv.y) / max(model_relief.micro.y, 1e-6);
+                // Tip the mapped normal away from the pattern's slope.
+                let gp = slot_micro_detail(p, model_relief.micro);
+                let gu = vec2<f32>(cs.x * gp.x + cs.y * gp.y, -cs.y * gp.x + cs.x * gp.y);
+                m = vec3<f32>(m.xy - gu * km * m.z, m.z);
+                // Slope ink keeps a banded ramp's flat bands from hiding it.
+                base = vec4<f32>(base.rgb * (1.0 - km * min(dot(gp, gp), 1.0)), base.a);
+            }
         }
-        n = normalize(t * m.x + b * m.y + ng * m.z);
+        n = model_mapped(ng, t, b, m);
     }
     n = n * side;
     let g = ng * side;
@@ -125,13 +140,7 @@ fn model_relief_fs(in: ModelOut, @builtin(front_facing) facing: bool) -> @locati
     let ndv = dot(n, (frame.eye.xyz - in.world) / max(dist, 1e-4));
     var c = base.rgb * (frame.ambient.rgb + frame.light_color.rgb * diffuse) + model_mat.emissive_cutoff.rgb * em
         + slot_rim(ndv, ndl, dist, base.rgb);
-    let k = clamp(1.0 - vis, 0.0, 1.0) * clamp(frame.shadow_tint.w, 0.0, 1.0);
-    let w = vec3<f32>(0.2126, 0.7152, 0.0722);
-    let ts = sqrt(max(frame.shadow_tint.rgb, vec3<f32>(0.0)));
-    let hs = ts / max(dot(ts, w), 1e-3);
-    let tt = hs * dot(sqrt(max(c, vec3<f32>(0.0))), w);
-    let tc = tt / max(1.0, max(tt.r, max(tt.g, tt.b)));
-    c = mix(c, tc * tc, k);
+    c = shadow_tinted(c, vis);
     let f = clamp(slot_fog(dist, in.world.y), 0.0, 1.0);
     return vec4<f32>(mix(c, frame.fog_color.rgb, f), 1.0);
 }

@@ -12,6 +12,8 @@ use evani_gltf::{AlphaMode, Error, Gltf, Material, Primitive};
 use crate::texture::{DeviceTex, TexFormat, choose_format, set_name};
 use crate::world::RenderWorld;
 
+#[cfg(any(target_arch = "wasm32", test))]
+pub(crate) mod draws;
 pub mod handle;
 pub mod lod;
 pub mod stream;
@@ -427,16 +429,28 @@ pub fn trs([x, y, z, w]: [f32; 4], s: [f32; 3], p: [f32; 3]) -> [f32; 16] {
 /// The instance words of `part` drawn as `inst` ([`INSTANCE_WORDS`]), its
 /// tint multiplied by each of `paints` that reaches the part.
 pub fn instance_words(inst: &ModelInstance, part: &Part, paints: &[(u32, [f32; 4])], out: &mut Vec<f32>) {
-    let m = evani_gltf::mul(&trs(inst.rotation, inst.scale, inst.position), &part.node);
-    for r in 0..3 {
-        out.extend([m[r], m[4 + r], m[8 + r], m[12 + r]]);
+    // Same product and summation order as evani_gltf::mul, directly into
+    // the three rows consumed by every model pipeline. No fourth row.
+    let m = trs(inst.rotation, inst.scale, inst.position);
+    let mut rows = [[0.0; 4]; 3];
+    for (r, row) in rows.iter_mut().enumerate() {
+        let [a, b, c, d] = [m[r], m[r + 4], m[r + 8], m[r + 12]];
+        for (word, col) in row.iter_mut().zip(part.node.as_chunks::<4>().0) {
+            *word = a * col[0] + b * col[1] + c * col[2] + d * col[3];
+        }
     }
-    out.extend(part.pos_scale);
-    out.push(f32::from(u8::from(part.tangents)));
-    out.extend(part.pos_offset);
-    out.push(0.0);
-    out.extend(part.uv);
-    out.extend(paints.iter().filter(|p| p.0 & part.tags != 0).fold(inst.tint, |t, p| [0, 1, 2, 3].map(|k| t[k] * p.1[k])));
+    let [sx, sy, sz] = part.pos_scale;
+    let [x, y, z] = part.pos_offset;
+    let tint = paints.iter().filter(|p| p.0 & part.tags != 0).fold(inst.tint, |t, p| [0, 1, 2, 3].map(|k| t[k] * p.1[k]));
+    // One capacity check for the seven vec4s, in the shader's row order.
+    let words: [[f32; 4]; INSTANCE_WORDS / 4] = [
+        rows[0], rows[1], rows[2],
+        [sx, sy, sz, f32::from(u8::from(part.tangents))],
+        [x, y, z, 0.0],
+        part.uv,
+        tint,
+    ];
+    out.extend_from_slice(words.as_flattened());
 }
 
 /// A texture URI as fetched: absolute, root-relative and `data:` URIs as
@@ -503,6 +517,11 @@ pub struct Models {
     pub draws: Vec<ModelInstance>,
     /// This frame's LOD level of each draw ([`Models::select_lods`]).
     pub(crate) levels: Vec<u8>,
+    /// Reused scratch for LOD hysteresis and split-screen views.
+    lod_order: Vec<usize>,
+    lod_views: Vec<lod::Projection>,
+    #[cfg(feature = "importance")]
+    lod_cameras: Vec<evani_core::camera::CameraPose>,
     /// This frame's recolours, `(node bits, colour)`, in the order the draws
     /// gave them ([`Models::draw_with`]).
     paints: Vec<(u32, [f32; 4])>,
@@ -560,6 +579,8 @@ impl Models {
     pub(crate) fn reload_all(&mut self) {
         self.fetch.clear();
         self.pending.clear();
+        #[cfg(feature = "level-groups")]
+        self.stream.levels.reset_device();
         for i in 0..self.entries.len() {
             let id = ModelId(i as u32);
             if matches!(self.entries[i].state, ModelState::Failed(_)) {
@@ -607,6 +628,10 @@ impl Models {
     }
 
     pub(crate) fn set_state(&mut self, id: ModelId, s: ModelState) {
+        #[cfg(feature = "level-groups")]
+        if self.stream.levels.is_held(id) {
+            return;
+        }
         if let Some(e) = self.entries.get_mut(id.0 as usize) {
             e.state = s;
         }
@@ -688,9 +713,17 @@ impl Models {
     #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
     pub(crate) fn stage(&self, mi: usize, p: &Part, out: &mut Vec<f32>) {
         for (k, d) in self.draws.iter().enumerate() {
-            if d.model.0 as usize == mi && (p.lod == SHARED || p.lod == self.level(k)) && d.hide & p.tags == 0 {
-                instance_words(d, p, self.paints_of(d), out); #[cfg(feature = "skinning")] skin::set_joints(out, self.skin.offsets.get(k).copied().unwrap_or(0));
+            if d.model.0 as usize == mi {
+                self.stage_draw(k, d, p, out);
             }
+        }
+    }
+
+    fn stage_draw(&self, k: usize, d: &ModelInstance, p: &Part, out: &mut Vec<f32>) {
+        if (p.lod == SHARED || p.lod == self.level(k)) && d.hide & p.tags == 0 {
+            instance_words(d, p, self.paints_of(d), out);
+            #[cfg(feature = "skinning")]
+            skin::set_joints(out, self.skin.offsets.get(k).copied().unwrap_or(0));
         }
     }
 
@@ -710,37 +743,54 @@ impl Models {
     /// in the views (the largest), with hysteresis against the level the
     /// model's draw of the same order had last frame.
     pub fn select_lods(&mut self, rw: &RenderWorld) {
-        let many: Vec<evani_core::camera::CameraPose>;
+        self.levels.resize(self.draws.len(), 0);
+        if self.draws.is_empty() {
+            return;
+        }
+        #[cfg(feature = "importance")]
         let cams = if rw.views.is_empty() {
             core::slice::from_ref(&rw.camera)
         } else {
-            many = rw.views.iter().map(|v| v.camera).collect();
-            &many
+            self.lod_cameras.clear();
+            self.lod_cameras.extend(rw.views.iter().map(|v| v.camera));
+            &self.lod_cameras
         };
-        self.levels.clear();
-        let mut order = vec![0usize; self.entries.len()];
-        for d in &self.draws {
-            let i = d.model.0 as usize; #[cfg(feature = "importance")] if let Some(e) = self.entries.get(i) { self.importance.note(&e.url, e.state == ModelState::Ready, e.sphere, d, cams); }
-            let (Some(e), Some(n)) = (self.entries.get_mut(i), order.get_mut(i)) else {
-                self.levels.push(0);
+        self.lod_order.clear();
+        let slots = self.entries.len();
+        for (d, level) in self.draws.iter().zip(&mut self.levels) {
+            let i = d.model.0 as usize;
+            #[cfg(feature = "importance")]
+            if let Some(e) = self.entries.get(i) {
+                self.importance.note(&e.url, e.state == ModelState::Ready, e.sphere, d, cams);
+            }
+            let Some(e) = self.entries.get_mut(i).filter(|e| e.lods.len() >= 2) else {
+                *level = 0;
                 continue;
             };
-            if e.lods.len() < 2 {
-                self.levels.push(0);
-                continue;
+            // No camera math or per-model counters for single-level files.
+            if self.lod_order.is_empty() {
+                self.lod_order.resize(slots, 0);
+                self.lod_views.clear();
+                if rw.views.is_empty() {
+                    self.lod_views.push(lod::Projection::new(&rw.camera));
+                } else {
+                    self.lod_views.extend(rw.views.iter().map(|v| lod::Projection::new(&v.camera)));
+                }
             }
+            let n = &mut self.lod_order[i];
             let (c, r) = e.sphere;
             let s = d.scale;
             let off = lod::rotate(d.rotation, [c[0] * s[0], c[1] * s[1], c[2] * s[2]]);
             let centre = [d.position[0] + off[0], d.position[1] + off[1], d.position[2] + off[2]];
-            let size = lod::largest_fraction(centre, r * s[0].abs().max(s[1].abs()).max(s[2].abs()), cams);
+            let radius = r * s[0].abs().max(s[1].abs()).max(s[2].abs());
+            let size = lod::largest_projected(centre, radius, self.lod_views.iter().copied());
             let lvl = lod::choose(e.memory.get(*n).copied(), size, &e.lods);
             if e.memory.len() <= *n {
                 e.memory.resize(*n + 1, lvl);
             }
             e.memory[*n] = lvl;
             *n += 1;
-            self.levels.push(lvl);
+            *level = lvl;
         }
     }
 
@@ -984,6 +1034,34 @@ mod tests {
     }
 
     #[test]
+    fn device_reload_recreates_consumed_embedded_textures_and_skin_data() {
+        let bytes = |name| std::fs::read(format!("{}/../../tests/fixtures/models/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap();
+        let mut m = Models::default();
+        let local = m.add_glb("local.glb", &bytes("corpus.q.glb"));
+        let remote = m.load("remote.glb");
+        #[cfg(feature = "skinning")]
+        let rig = m.add_glb("rig.glb", &bytes("rig.src.glb"));
+        let mut pending = core::mem::take(&mut m.pending);
+        assert_eq!(pending[0].0, local);
+        let textures: Vec<_> = pending[0].1.textures.iter_mut().map(|t| (t.srgb, t.image.take())).collect();
+        assert!(textures.iter().any(|(_, image)| image.as_ref().is_some_and(|b| !b.is_empty())));
+        #[cfg(feature = "skinning")]
+        let skins: Vec<_> = pending[1].1.parts.iter_mut().map(|p| core::mem::take(&mut p.skin)).collect();
+        drop(pending);
+        m.fetch.clear();
+        m.reload_all();
+        assert_eq!(m.fetch, [remote]);
+        assert_eq!(m.pending[0].0, local);
+        assert_eq!(m.pending[0].1.textures.iter().map(|t| (t.srgb, t.image.clone())).collect::<Vec<_>>(), textures);
+        #[cfg(feature = "skinning")]
+        {
+            assert!(skins.iter().any(|s| !s.is_empty()));
+            assert_eq!(m.pending[1].0, rig);
+            assert_eq!(m.pending[1].1.parts.iter().map(|p| p.skin.clone()).collect::<Vec<_>>(), skins);
+        }
+    }
+
+    #[test]
     fn native_draw_counts_follow_parts_and_views() {
         let path = format!("{}/../../tests/fixtures/models/kart.low.glb", env!("CARGO_MANIFEST_DIR"));
         let mut m = Models::default();
@@ -1046,6 +1124,33 @@ mod tests {
         m.draw(far.scale([100.0; 3]));
         m.select_lods(&rw);
         assert_eq!(m.level(0), 0);
+
+        // A second view sees the far draw up close. The next frame drops
+        // that view and must recompute even if the draw itself did not move.
+        let mut rw = rw;
+        m.draws.clear();
+        m.draw(far);
+        let mut close_up = rw.camera;
+        close_up.eye = far.position;
+        rw.views.push(crate::world::View::new(rw.camera, [0.0, 0.0, 1.0, 0.5]));
+        rw.views.push(crate::world::View::new(close_up, [0.0, 0.5, 1.0, 0.5]));
+        m.select_lods(&rw);
+        assert_eq!(m.level(0), 0);
+        rw.views.clear();
+        m.select_lods(&rw);
+        assert_eq!(m.level(0), 1);
+        // A newly loaded single-level model or an invalid id in the
+        // same slot must not inherit the previous frame's distant level.
+        m.draw(far);
+        m.select_lods(&rw);
+        assert_eq!(m.levels, [1, 1]);
+        m.entries[0].lods.clear();
+        m.draws[1].model = ModelId(u32::MAX);
+        m.select_lods(&rw);
+        assert_eq!(m.levels, [0, 0]);
+        m.draws.clear();
+        m.select_lods(&rw);
+        assert!(m.levels.is_empty());
     }
 }
 

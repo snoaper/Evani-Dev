@@ -372,6 +372,10 @@ impl PostEffect for Decals {
         PASSES
     }
 
+    fn preserves_opaque_hdr(&self, shader: usize) -> bool {
+        shader == 0 // multiplies by one in the alpha channel
+    }
+
     fn shaders(&self) -> &'static [EffectShader] {
         &SHADERS
     }

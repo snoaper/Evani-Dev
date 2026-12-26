@@ -147,15 +147,16 @@ export async function checkLightTiles(device){
  const enc=device.createCommandEncoder()
  const filter=new LightTiles(device,true)
  filter.encode(enc,{lightPage:{buffer},lightOffset:0,width,height})
- const result=device.createBuffer({size:(cols*rows+256)*8,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
+ const result=device.createBuffer({size:(cols+rows+256)*8,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
  enc.copyBufferToBuffer(filter.buffer,0,result,0,result.size)
  device.queue.submit([enc.finish()])
  await result.mapAsync(GPUMapMode.READ)
  const values=new Uint32Array(result.getMappedRange())
+ const mask=(x,y,j)=>values[2*x+j]&values[2*(cols+y)+j]
  let checked=0,masked=0
- for(let k=0;k<rows*cols;k++){
-  if(!(values[k*2+1]&0x80000000))throw Error('Infinite lamp cut')
-  if(values[k*2]!==0xffffffff)masked++
+ for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+  if(!(mask(x,y,1)&0x80000000))throw Error('Infinite lamp cut')
+  if((mask(x,y,0)>>>0)!==0xffffffff)masked++
  }
  for(let i=0;i<63;i++)for(let j=0;j<320;j++){
   const lamp=points[i]
@@ -165,17 +166,56 @@ export async function checkLightTiles(device){
   p.project(camera)
   if(Math.abs(p.x)>=1||Math.abs(p.y)>=1)continue
   const x=Math.floor((p.x+1)*width/32),y=Math.floor((p.y+1)*height/32)
-  if(!(values[2*(x+y*cols)+(i>>5)]&(1<<(i%32))))throw Error('Illuminated sample culled '+[i,x,y])
-  if(!(values[2*(cols*rows+z)+(i>>5)]&(1<<(i%32))))throw Error('Illuminated depth slice culled '+[i,z])
+  if(!(mask(x,y,i>>5)&(1<<(i%32))))throw Error('Illuminated sample culled '+[i,x,y])
+  if(!(values[2*(cols+rows+z)+(i>>5)]&(1<<(i%32))))throw Error('Illuminated depth slice culled '+[i,z])
   checked++
  }
  for(let z=0;z<256;z++){
-   if(!(values[(cols*rows+z)*2+1]&0x80000000))throw Error('Infinite lamp cut in depth')
+   if(!(values[(cols+rows+z)*2+1]&0x80000000))throw Error('Infinite lamp cut in depth')
  }
- if(values[2*(cols*rows+255)]!==0)throw Error('Finite lamps survived the far slice')
- result.unmap();result.destroy();filter.dispose();buffer.destroy()
+ if(values[2*(cols+rows+255)]!==0)throw Error('Finite lamps survived the far slice')
+ result.unmap();result.destroy();buffer.destroy()
+ try{await checkLightViews(device,filter)}finally{filter.dispose()}
  if(masked!==cols*rows)throw Error('No effective tile-light rejection')
  return checked
+}
+
+// Reuse a single mask buffer across views recorded before submission. Infinite
+// lamps set every live bit. Empty views must overwrite all previous bits.
+async function checkLightViews(device,filter){
+ const limit=device.limits.maxTextureDimension2D
+ const views=[[limit,limit,65,true],[9,17,0,false],[17,limit,33,false],
+  [limit,17,31,true],[9,1,1,true],[limit,limit,0,true]]
+ const align=device.limits.minUniformBufferOffsetAlignment,stride=Math.ceil(lightBytes/align)*align
+ const data=new Float32Array(stride*views.length/4)
+ const buffer=device.createBuffer({size:data.byteLength,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
+ const lightPage={buffer},camera=new PerspectiveCamera(),world=new Scene()
+ const lamp=new PointLight(0xffffff,1,0),lights=new Lights()
+ const size=(2*Math.ceil(limit/16)+256)*8
+ const read=device.createBuffer({size:views.length*size,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
+ const enc=device.createCommandEncoder()
+ for(const [i,[width,height,count,depthBins]] of views.entries()){
+  lights.init()
+  for(let n=0;n<count;n++)lights.pushLight(lamp)
+  const view={width,height,depthBins,tiled:true,lightPage,lightOffset:i*stride}
+  writeLights(data,view.lightOffset/4,lights,camera,world,false,view)
+  filter.encode(enc,view)
+  enc.copyBufferToBuffer(filter.buffer,0,read,i*size,size)
+ }
+ device.queue.writeBuffer(buffer,0,data)
+ device.queue.submit([enc.finish()])
+ try{
+  await read.mapAsync(GPUMapMode.READ)
+  const values=new Uint32Array(read.getMappedRange())
+  for(const [i,[width,height,count,depthBins]] of views.entries()){
+   const masks=Math.ceil(width/16)+Math.ceil(height/16)+(depthBins?256:0)
+   const lo=2**Math.min(32,count)-1,hi=2**Math.min(32,Math.max(0,count-32))-1
+   for(let j=0;j<masks;j++){
+    const at=i*size/4+j*2
+    if(values[at]!==lo||values[at+1]!==hi)throw Error('Incorrect light mask in view '+i+' at '+j)
+   }
+  }
+ }finally{read.destroy();buffer.destroy()}
 }
 
 import {InstanceRegions,RegionPass} from './regions.mjs'

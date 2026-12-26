@@ -125,7 +125,7 @@ impl PostEffect for Vignette {
 
     /// One uniform-only draw multiplied into `ldr`.
     fn record(&self, pass: &str, reg: &ParamRegistry, rec: &mut dyn PostRecorder) {
-        if pass == "vignette" {
+        if pass == "vignette" && self.params.is_none_or(|p| reg.f32(p.intensity) != 0.0) {
             draw_effect(self, rec, reg, 0, None, "ldr", 0);
         }
     }

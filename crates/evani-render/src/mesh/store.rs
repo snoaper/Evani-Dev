@@ -188,6 +188,16 @@ fn drawable(m: &Mesh) -> bool {
         && m.indices.iter().all(|&x| (x as usize) < m.vertices.len())
 }
 
+/// Both mesh streams are packed 32-bit words. WebAssembly already uses the
+/// GPU byte order, so copy the entire range in one go, retaining ownership
+/// until the caller has submitted the writes.
+fn word_bytes(words: &[u32]) -> Vec<u8> {
+    #[cfg(target_endian = "little")]
+    return bytemuck::cast_slice(words).to_vec();
+    #[cfg(target_endian = "big")]
+    words.iter().flat_map(|x| x.to_le_bytes()).collect()
+}
+
 impl MeshStore {
     pub fn new() -> Self {
         let n = BUILTIN_MESH_COUNT + MAX_CUSTOM_MESHES;
@@ -320,15 +330,9 @@ impl MeshStore {
         self.slots[i] = StoreSlot { v_first: v.0, v_len: v.1, i_first: ix.0, i_len: ix.1, rev };
         self.ranges[i] = (ix.0, ix.1, v.0 as i32);
         self.tris[i] = m.triangles();
-        let mut vb = Vec::with_capacity(m.vertices.len() * VERTEX_BYTES as usize);
-        for f in m.vertices.iter().flatten() {
-            vb.extend_from_slice(&f.to_le_bytes());
-        }
+        let vb = word_bytes(bytemuck::cast_slice(&m.vertices));
         out.writes.push(MeshWrite { buf: MeshBuf::Vertex, offset: u64::from(v.0) * VERTEX_BYTES, bytes: vb });
-        let mut ib = Vec::with_capacity(m.indices.len() * INDEX_BYTES as usize);
-        for x in &m.indices {
-            ib.extend_from_slice(&x.to_le_bytes());
-        }
+        let ib = word_bytes(&m.indices);
         out.writes.push(MeshWrite { buf: MeshBuf::Index, offset: u64::from(ix.0) * INDEX_BYTES, bytes: ib });
     }
 

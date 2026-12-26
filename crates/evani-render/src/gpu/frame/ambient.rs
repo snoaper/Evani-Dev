@@ -52,7 +52,7 @@ impl super::Gpu {
     pub(super) fn ambient_frame(&mut self, enc: &mut wgpu::CommandEncoder, draws: &mut u32) {
         #[cfg(feature = "ibl")]
         {
-            *draws += self.ambient.draw_cube(enc);
+            *draws += self.ambient.draw_cube(enc, &mut self.timer);
         }
         #[cfg(feature = "gtao")]
         {
@@ -140,7 +140,7 @@ impl super::Gpu {
     /// The AO depth prepass (every mesh, ground planes included, and the
     /// models, per view at AO resolution), then the GTAO passes. Returns the
     /// draw count.
-    fn gtao_draw(&self, enc: &mut wgpu::CommandEncoder) -> u32 {
+    fn gtao_draw(&mut self, enc: &mut wgpu::CommandEncoder) -> u32 {
         let g = &self.ambient.gtao;
         let Some(depth) = g.depth_view() else {
             return 0;
@@ -148,6 +148,8 @@ impl super::Gpu {
         if g.views.is_empty() {
             return 0;
         }
+        // Depth, all depth mips, occlusion and denoise run back to back.
+        let mut group = self.timer.group("gtao");
         let mut draws = 0;
         {
             let mut rp = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -158,7 +160,7 @@ impl super::Gpu {
                     depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Store }),
                     stencil_ops: None,
                 }),
-                timestamp_writes: None,
+                timestamp_writes: group.pass(false),
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
@@ -193,6 +195,6 @@ impl super::Gpu {
                 }
             }
         }
-        draws + g.draw(enc)
+        draws + g.draw(enc, &mut group)
     }
 }

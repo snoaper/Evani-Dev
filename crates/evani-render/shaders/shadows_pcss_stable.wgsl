@@ -1,7 +1,7 @@
 
 // evani.shader.shadows_pcss_stable
 // Stable soft shadows (evani-render feature `pcss-stable`, ChimpDuty intake
-// limit 5). Same shadow map, bindings, `pcss_params` slot and penumbra model
+// limit 5). Same shadow map, binding slots, `pcss_params` and penumbra model
 // as shadows_pcss.wgsl (which stays as it is); it takes the receiver's normal
 // (shadows_one_stable.wgsl and shadows_two_stable.wgsl pass it) and fixes
 // the speckle seen under bodies lying on a floor:
@@ -26,12 +26,12 @@
 
 //@slot pcss_params
 
-// Tap i of n on a disc of radius 1 (golden-angle spiral, even area).
-fn pcss_tap(i: i32, n: i32, spin: f32) -> vec2<f32> {
-    let r = sqrt((f32(i) + 0.5) / f32(n));
-    let a = f32(i) * 2.3999632 + spin;
-    return vec2<f32>(cos(a), sin(a)) * r;
-}
+// Binding 2 is a non-filtering sampler in this variant. A raw gather leaves
+// all four depths available for independent receiver-plane comparisons.
+@group(0) @binding(2) var shadow_depth: sampler;
+
+// Advance the fixed spiral by its golden angle without per-tap trig.
+const PCSS_TURN = mat2x2<f32>(cos(2.3999632), sin(2.3999632), -sin(2.3999632), cos(2.3999632));
 
 // The receiver plane: light-space depth change per unit of cascade uv on the
 // surface of normal `n` (world). The light matrix is an orthographic
@@ -52,25 +52,37 @@ fn pcss_plane(m: mat4x4<f32>, n: vec3<f32>, cap: f32) -> vec2<f32> {
     // Cascade uv = (x * 0.5 + 0.5, 0.5 - y * 0.5): dx = 2 du, dy = -2 dv.
     let g = vec2<f32>(-2.0 * lx / lz, 2.0 * ly / lz);
     let len = length(g);
-    return select(g, g * (cap / len), len > cap);
+    return select(g, g * (cap / max(len, 1e-12)), len > cap);
 }
 
-// The receiver's depth at atlas texel `c` (its centre on the plane `g`
-// through `s`), less `margin`, against the depth stored there: 1 lit, 0 not.
-fn pcss_texel_lit(c: vec2<f32>, dims: vec2<f32>, s: vec4<f32>, x0: f32, xs: f32, g: vec2<f32>, margin: f32) -> f32 {
-    let d = textureLoad(shadow_map, vec2<i32>(c), 0);
-    let at = (c + vec2<f32>(0.5)) / dims;
-    let o = vec2<f32>(at.x / xs - x0, at.y) - s.xy;
-    return select(0.0, 1.0, s.z + dot(g, o) - margin <= d);
+struct PcssQuad {
+    delta: vec4<f32>,
+    weight: vec4<f32>,
+};
+
+// One bilinear footprint, row-major. Gather at the exact intersection of
+// the four texels, away from sampler rounding boundaries. At the final
+// row or column select the last pair with fraction 1, never the next map.
+fn pcss_quad(t: vec2<f32>, origin: vec2<f32>, extent: vec2<f32>, atlas: vec2<f32>,
+             center: vec2<f32>, gradient: vec2<f32>, depths: vec4<f32>) -> PcssQuad {
+    let b = clamp(floor(t), vec2<f32>(0.0), extent);
+    let f = clamp(t - b, vec2<f32>(0.0), vec2<f32>(1.0));
+    let d = textureGather(shadow_map, shadow_depth, (origin + b) * atlas).wzxy;
+    let zr = depths + dot(gradient, b - center);
+    let w = vec4<f32>(1.0 - f, f);
+    return PcssQuad(zr - d, w.xzxz * w.yyww);
 }
 
 fn shadow_filter(m: mat4x4<f32>, s: vec4<f32>, x0: f32, xs: f32, n: vec3<f32>) -> f32 {
     let prm = slot_pcss_params(0u);
     let texel = frame.shadow.z;
-    let dims = vec2<f32>(textureDimensions(shadow_map));
-    // This cascade's texel columns in the atlas: a tap never reads the next.
-    let lo = vec2<f32>(floor(x0 * xs * dims.x + 0.5), 0.0);
-    let hi = vec2<f32>(floor((x0 + 1.0) * xs * dims.x + 0.5) - 1.0, dims.y - 1.0);
+    // Work in this square's texels until the gather. Texel centres are
+    // integers. The first 2x2 footprint is centred at atlas (left+1, 1).
+    let size = f32(textureDimensions(shadow_map).y);
+    let center = s.xy * size - 0.5;
+    let origin = vec2<f32>(x0 * size + 1.0, 1.0);
+    let extent = vec2<f32>(size - 2.0);
+    let atlas = vec2<f32>(xs, 1.0) * texel;
     let row_x = vec3<f32>(m[0].x, m[1].x, m[2].x);
     let row_z = vec3<f32>(m[0].z, m[1].z, m[2].z);
     let uv_per_m = 0.5 * length(row_x);
@@ -82,49 +94,39 @@ fn shadow_filter(m: mat4x4<f32>, s: vec4<f32>, x0: f32, xs: f32, n: vec3<f32>) -
     // Every compare is against the plane at the stored texel's own centre,
     // so the margin only covers rounding: a fifth of a texel of slope.
     let margin = 0.2 * length(g) * texel;
+    // Plane depths for the four offsets from a footprint's first texel.
+    // Moving the footprint shifts all four by the same amount.
+    let gradient = g * texel;
+    let depths = (s.z - margin) + vec4<f32>(0.0, gradient.x, gradient.y, gradient.x + gradient.y);
     var blockers = 0.0;
     var count = 0.0;
-    let search = prm.y * texel;
+    var dir = vec2<f32>(1.0, 0.0);
     // Each search tap weighs its four texels bilinearly (procedural realism
     // round 9: a tap read one whole texel, so the blocker average, and with
     // it the filter radius, jumped a texel at a time; near a contact, where
     // the radius is smallest, the shadow showed a staircase of texel steps).
     for (var i = 0; i < taps; i = i + 1) {
-        let tf = shadow_uv(s.xy + pcss_tap(i, taps, 0.0) * search, x0, xs) * dims - vec2<f32>(0.5);
-        let tb = floor(tf);
-        let fr = tf - tb;
-        for (var k = 0; k < 4; k = k + 1) {
-            let o = vec2<f32>(f32(k & 1), f32(k >> 1u));
-            let t = clamp(tb + o, lo, hi);
-            let wk = mix(1.0 - fr.x, fr.x, o.x) * mix(1.0 - fr.y, fr.y, o.y);
-            let d = textureLoad(shadow_map, vec2<i32>(t), 0);
-            let at = (t + vec2<f32>(0.5)) / dims;
-            let zr = s.z + dot(g, vec2<f32>(at.x / xs - x0, at.y) - s.xy) - margin;
-            if (d < zr) {
-                blockers = blockers + wk * (zr - d);
-                count = count + wk;
-            }
-        }
+        let tap = dir * sqrt((f32(i) + 0.5) / f32(taps));
+        let q = pcss_quad(center + tap * prm.y, origin, extent, atlas, center, gradient, depths);
+        dir = PCSS_TURN * dir;
+        let blocked = select(vec4<f32>(0.0), q.weight, q.delta > vec4<f32>(0.0));
+        blockers += dot(blocked, q.delta);
+        count += dot(blocked, vec4<f32>(1.0));
     }
     if (count < 0.02) {
         return 1.0;
     }
     let penumbra_m = (blockers / count) * m_per_z * prm.x;
-    let radius = clamp(penumbra_m * uv_per_m, max(prm.z, 1.5) * texel, max(prm.w, 1.5) * texel);
+    let radius = clamp(penumbra_m * uv_per_m * size, max(prm.z, 1.5), max(prm.w, 1.5));
     // Filter: each tap blends its four texels by hand (as the hardware
     // compare would), but each texel against the plane at its own centre.
     var sum = 0.0;
+    dir = vec2<f32>(cos(1.7), sin(1.7));
     for (var i = 0; i < taps; i = i + 1) {
-        let t = shadow_uv(s.xy + pcss_tap(i, taps, 1.7) * radius, x0, xs) * dims - vec2<f32>(0.5);
-        let b = floor(t);
-        let f = t - b;
-        let c00 = clamp(b, lo, hi);
-        let c11 = clamp(b + vec2<f32>(1.0), lo, hi);
-        let l00 = pcss_texel_lit(c00, dims, s, x0, xs, g, margin);
-        let l10 = pcss_texel_lit(vec2<f32>(c11.x, c00.y), dims, s, x0, xs, g, margin);
-        let l01 = pcss_texel_lit(vec2<f32>(c00.x, c11.y), dims, s, x0, xs, g, margin);
-        let l11 = pcss_texel_lit(c11, dims, s, x0, xs, g, margin);
-        sum = sum + mix(mix(l00, l10, f.x), mix(l01, l11, f.x), f.y);
+        let tap = dir * sqrt((f32(i) + 0.5) / f32(taps));
+        let q = pcss_quad(center + tap * radius, origin, extent, atlas, center, gradient, depths);
+        dir = PCSS_TURN * dir;
+        sum += dot(q.weight, select(vec4<f32>(0.0), vec4<f32>(1.0), q.delta <= vec4<f32>(0.0)));
     }
     return sum / f32(taps);
 }

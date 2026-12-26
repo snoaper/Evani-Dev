@@ -5,6 +5,43 @@ import {framePair} from './frame-pair.mjs'
 
 const identity=()=>[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]
 const eye={isCamera:true,layers:{mask:1}}
+
+test('moving neighbours, abrupt cuts and equal keys keep both draw orders stable',()=>{
+    const q=new ViewQueue(),solid={id:1},blend={id:2,transparent:true}
+    const obj=Array.from({length:288},(_,i)=>({id:i%31,renderOrder:0}))
+    const front=(a,b)=>a.z-b.z||a.id-b.id,back=(a,b)=>b.z-a.z||a.id-b.id
+    for(let frame=0;frame<48;frame++){
+        q.begin()
+        for(let i=0;i<obj.length;i++){
+            let z=Math.floor(i/4)
+            if(frame===24)z=-z
+            else if(frame===25)z=0
+            else if(i%37===frame%37)z+=frame%7+1
+            const swapped=frame===35&&i>=280
+            q.push(obj[i],null,((i%2===0)!==swapped)?solid:blend,0,z,i)
+        }
+        const opaque=q.opaque.slice().sort(front),transparent=q.transparent.slice().sort(back)
+        q.sort()
+        assert.deepEqual(q.opaque.map(r=>r.group),opaque.map(r=>r.group))
+        assert.deepEqual(q.transparent.map(r=>r.group),transparent.map(r=>r.group))
+        q.end()
+    }
+})
+
+test('interrupted comparison cannot drop a draw from the next view',()=>{
+    const q=new ViewQueue(),m={id:1},trap={get id(){throw Error('interrupted')}}
+    for(let frame=0;frame<3;frame++){
+        q.begin()
+        for(let i=0;i<128;i++)q.push({id:i,renderOrder:0},null,frame===1&&i===25?trap:m,0,i===15&&frame===1?1:i,i)
+        if(frame===1)assert.throws(()=>q.sort(),/interrupted/)
+        else{
+            q.sort()
+            assert.deepEqual(q.opaque.map(r=>r.id),Array.from({length:128},(_,i)=>i))
+        }
+        q.end()
+    }
+})
+
 const geometry={boundingSphere:{center:{x:1,y:2,z:3}}}
 function shape(id,fields={}){
     return {isMesh:true,visible:true,id,layers:{mask:1},renderOrder:0,geometry,

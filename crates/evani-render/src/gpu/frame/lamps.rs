@@ -5,7 +5,7 @@
 //! 1. [`super::Gpu::lamps_plan`], before culling: which lamps cast this
 //!    frame, and what must stay in the frame's lists for them.
 //! 2. [`super::Gpu::lamps_faces`], once the mesh and model instances are
-//!    packed: a layer for every face, and which faces changed.
+//!    packed: a layer per occupied face, and which faces changed.
 //! 3. [`super::Gpu::lamps_draw`], after the sun's shadow pass: draw those.
 
 use evani_core::ecs::World;
@@ -15,7 +15,7 @@ use evani_core::tiers::Tiers;
 
 use crate::cull::{CullStats, inside, planes};
 use crate::lamp::LampStats;
-use crate::lamp::shadow::{Caster, Face, Setup, ShadeParams, face_key, face_view_proj, mix, mix_words, plan, seen_runs};
+use crate::lamp::shadow::{Caster, Setup, ShadeParams, mix, mix_words, plan, seen_runs};
 use crate::mesh::MeshId;
 use crate::shaders::{self, InstanceRaw};
 use crate::world::RenderWorld;
@@ -27,10 +27,11 @@ impl super::Gpu {
     /// Hand out the tier's maps, and keep every caster of the lamps on screen
     /// through this frame's culling.
     pub(super) fn lamps_plan(&mut self, world: &World, reg: &ParamRegistry, rw: &RenderWorld) {
+        self.lights.select(world, rw);
         let m = &mut self.lights.lamps.maps;
         m.plan.clear();
         m.seen.clear();
-        m.at.clear();
+        m.batch.clear();
         m.draw.clear();
         let mut cull = world.res_mut::<CullStats>();
         cull.lamps.clear();
@@ -48,8 +49,10 @@ impl super::Gpu {
             }
             plan(&rw.lamps, &m.eyes, s, &mut m.plan);
             for p in &m.plan {
-                let b = rw.lamps[p.lamp].1.ball();
-                let seen = m.views.iter().any(|v| inside(v, [b[0], b[1], b[2]], b[3]));
+                let (index, lamp) = &rw.lamps[p.lamp];
+                let b = lamp.ball();
+                let picked = self.lights.pick.len() == rw.lights.len() || self.lights.pick.contains(&(*index as usize));
+                let seen = picked && m.views.iter().any(|v| inside(v, [b[0], b[1], b[2]], b[3]));
                 m.seen.push(seen);
                 if seen {
                     cull.lamps.push(b);
@@ -57,56 +60,45 @@ impl super::Gpu {
             }
         }
         let mut st = world.res_mut::<LampStats>();
-        *st = LampStats { lamps: 0, shadowed: m.plan.len() as u32, faces: m.plan.iter().map(|p| p.faces).sum(), redrawn: 0 };
+        *st = LampStats { lamps: rw.lamps.len() as u32, shadowed: m.plan.len() as u32, faces: m.plan.iter().map(|p| p.faces).sum(), redrawn: 0 };
     }
 
-    /// Give every planned face its layer and find the ones whose picture
-    /// changed since it was drawn. A lamp that lights nothing on screen waits.
+    /// Only occupied faces of visible lamps need a layer. Draw those whose
+    /// picture changed since the layer was last used.
     pub(super) fn lamps_faces(&mut self, world: &World, rw: &RenderWorld, materials: &[MaterialDesc]) {
-        let faces = self.lights.lamps.maps.plan.iter().map(|p| p.faces).sum::<u32>();
-        let Some(s) = self.lights.lamps.maps.setup.filter(|_| faces > 0) else {
-            return;
-        };
-        if self.lights.lamps.maps.ensure(&self.device, &s, faces) {
-            self.lights.rebind(&self.device, &self.layouts);
-        }
-        let mut meshes = core::mem::take(&mut self.lights.lamps.maps.meshes);
-        self.mesh_casters(world, materials, &mut meshes);
-        #[cfg(feature = "models")]
-        let models = {
-            let mut models = core::mem::take(&mut self.lights.lamps.maps.models);
-            self.models.lamp_casters(&mut models);
-            models
-        };
         let m = &mut self.lights.lamps.maps;
-        m.keys.clear();
-        for p in &m.plan {
-            m.keys.extend((0..p.faces).map(|f| face_key(&rw.lamps[p.lamp].1, f)));
-        }
-        m.layers.assign(&m.keys, &mut m.at);
-        let mut at = m.at.iter().copied();
-        for (p, &seen) in m.plan.iter().zip(&m.seen) {
-            let l = &rw.lamps[p.lamp].1;
-            for (f, layer) in (0..p.faces).zip(at.by_ref()) {
-                if !seen {
-                    continue;
-                }
-                let vp = face_view_proj(l, f, &s);
-                let face = Face::new(layer, &vp, l.ball());
-                let content = face.content(&vp, &meshes);
-                #[cfg(feature = "models")]
-                let content = mix(content, face.content(&vp, &models)) | 1;
-                if m.layers.stale(layer, content) {
-                    shaders::write_shadow_uniform(&mut self.shadows.words, &vp, materials);
-                    m.draw.push((face, self.ring.push(&self.shadows.words[..])));
-                }
+        if let Some(s) = m.setup.filter(|_| m.seen.contains(&true)) {
+            let mut meshes = core::mem::take(&mut m.meshes);
+            self.mesh_casters(world, materials, &mut meshes);
+            let m = &mut self.lights.lamps.maps;
+            m.meshes = meshes;
+            #[cfg(feature = "models")]
+            let models = {
+                self.models.lamp_casters(&mut m.models);
+                &m.models
+            };
+            #[cfg(not(feature = "models"))]
+            let models: &[Caster] = &[];
+            for (p, &seen) in m.plan.iter().zip(&m.seen) {
+                m.batch.push(&rw.lamps[p.lamp].1, seen, &s, &m.meshes, models);
             }
         }
-        m.meshes = meshes;
-        #[cfg(feature = "models")]
-        {
-            m.models = models;
+        let m = &mut self.lights.lamps.maps;
+        let faces = m.batch.needed();
+        let Some(s) = m.setup.filter(|_| faces > 0) else {
+            if !m.targets.is_empty() && m.release_if_over_budget(&self.device, world.res::<Tiers>().active()) {
+                self.lights.rebind(&self.device, &self.layouts);
+            }
+            return;
+        };
+        if m.ensure(&self.device, &s, faces) {
+            self.lights.rebind(&self.device, &self.layouts);
         }
+        let m = &mut self.lights.lamps.maps;
+        m.batch.assign(&mut m.layers, |face, vp| {
+            shaders::write_shadow_uniform(&mut self.shadows.words, vp, materials);
+            m.draw.push((face, self.ring.push(&self.shadows.words[..])));
+        });
         world.res_mut::<LampStats>().redrawn = m.draw.len() as u32;
     }
 
@@ -155,11 +147,18 @@ impl super::Gpu {
 
     /// Draw the faces that changed, each into its own layer.
     pub(super) fn lamps_draw(&mut self, enc: &mut wgpu::CommandEncoder, draws: &mut u32) {
-        for (face, off) in &self.lights.lamps.maps.draw {
-            let Some(view) = self.lights.lamps.maps.targets.get(face.layer as usize) else {
-                continue;
-            };
-            let ts = self.timer.pass("lamp shadows");
+        let maps = &self.lights.lamps.maps;
+        let mut faces = maps.draw.iter().filter_map(|(face, off)| {
+            maps.targets.get(face.layer as usize).map(|view| (face, off, view))
+        }).peekable();
+        if faces.peek().is_none() {
+            return;
+        }
+        // Any number of changed faces consumes just one pair, leaving
+        // room to measure the forward pass and the rest of the graph.
+        let mut group = self.timer.group("lamp shadows");
+        while let Some((face, off, view)) = faces.next() {
+            let ts = group.pass(faces.peek().is_none());
             let mut rp = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("lamp shadows"),
                 color_attachments: &[],

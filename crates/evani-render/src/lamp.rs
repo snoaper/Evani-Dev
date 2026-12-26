@@ -211,9 +211,10 @@ pub fn write_lamp(out: &mut [f32; LAMP_WORDS], l: &Lamp) {
 pub struct LampStats {
     /// Lamps pushed with [`RenderWorld::draw_lamp`].
     pub lamps: u32,
-    /// Lamps with a shadow map.
+    /// Lamps granted a share of the tier's shadow budget.
     pub shadowed: u32,
-    /// Map faces those lamps hold.
+    /// Logical map faces granted, including empty or offscreen faces that
+    /// need no physical depth layer this frame.
     pub faces: u32,
     /// Faces drawn again this frame.
     pub redrawn: u32,

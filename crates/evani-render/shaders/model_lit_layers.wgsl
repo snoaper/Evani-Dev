@@ -73,53 +73,58 @@ fn model_layered_fs(in: ModelOut, @builtin(front_facing) facing: bool) -> @locat
     let front = facing != (in.mirror < 0.0);
     let uv3 = vec3<f32>(in.uv, 1.0);
     let uv = vec2<f32>(dot(model_mat.uv0.xyz, uv3), dot(model_mat.uv1.xyz, uv3));
-    // Every map and derivative before any discard (uniform control flow).
+    // Implicit samples and derivatives must precede any discard.
     let tex = textureSample(base_map, map_sampler, uv);
-    let nm = textureSample(normal_map, map_sampler, uv).xyz;
-    let em = textureSample(emissive_map, map_sampler, uv).rgb;
-    let mr = textureSample(mr_map, map_sampler, uv);
-    let occ_tex = textureSample(occlusion_map, map_sampler, uv).r;
-    let dpx = dpdx(in.world);
-    let dpy = dpdy(in.world);
-    let duvx = dpdx(uv);
-    let duvy = dpdy(uv);
+    let nm = model_nm(uv);
+    let em = model_em(uv);
+    let mr = lit_orm(uv);
+    let occ_tex = mr.r;
     let flags = u32(ly_mat.iri.w + 0.5);
     let full = ly_frame.w.z > 0.5;
-    // The weave: repeats per UV unit times the live scale; it fades out
-    // where one texel of the 64-texel tile gets smaller than a pixel (the
-    // tile has no mips).
-    let wuv = uv * (ly_mat.cloth.w * ly_frame.w.y);
-    let foot = max(length(duvx), length(duvy)) * (ly_mat.cloth.w * ly_frame.w.y) * 64.0;
-    // Three taps on every tier: the thread relief is what makes a weave read
-    // as cloth, so Low keeps it (critic round 2 of material-view: smeared
-    // bands on Low, a quilted grid on Ultra; a material keeps its picture on
-    // every tier).
-    let w0 = textureSampleLevel(ly_weave_map, map_sampler, wuv, 0.0);
-    let wu = textureSampleLevel(ly_weave_map, map_sampler, wuv + vec2<f32>(1.0 / 64.0, 0.0), 0.0);
-    let wv = textureSampleLevel(ly_weave_map, map_sampler, wuv + vec2<f32>(0.0, 1.0 / 64.0), 0.0);
+    let an = clamp(ly_mat.coat.z * ly_frame.k.z, 0.0, 1.0);
+    let anisotropic = ly_has(flags, 4u) && an > 0.0;
+    let weave_on = (ly_has(flags, 16u) || ly_has(flags, 32u)) && ly_frame.w.x > 0.0;
+    // Only these two layers use a second tangent frame. The flags and
+    // strengths are uniform over a draw, so derivatives stay well defined.
+    var dpx: vec3<f32>;
+    var dpy: vec3<f32>;
+    var duvx: vec2<f32>;
+    var duvy: vec2<f32>;
+    var wk = 0.0;
+    if (weave_on || anisotropic) {
+        dpx = dpdx(in.world);
+        dpy = dpdy(in.world);
+        duvx = dpdx(uv);
+        duvy = dpdy(uv);
+        if (weave_on) {
+            let foot = sqrt(max(dot(duvx, duvx), dot(duvy, duvy))) * (ly_mat.cloth.w * ly_frame.w.y) * 64.0;
+            wk = clamp(ly_frame.w.x, 0.0, 2.0) * (1.0 - smoothstep(1.2, 2.4, foot));
+        }
+    }
     var base = tex * model_mat.base * vec4<f32>(in.color.rgb, 1.0);
     if ((!front && model_mat.flags.y < 0.5) || (model_mat.flags.x > 0.5 && base.a < model_mat.emissive_cutoff.w)) {
         discard;
     }
     let side = select(-1.0, 1.0, front);
     let ng = normalize(in.normal);
-    var n = ng;
-    if (model_mat.flags.z > 0.5 && abs(in.tangent.w) > 0.5) {
-        let t = normalize(in.tangent.xyz - ng * dot(ng, in.tangent.xyz));
-        let b = cross(ng, t) * in.tangent.w;
-        let m = (nm * 2.0 - 1.0) * vec3<f32>(model_mat.flags.w, model_mat.flags.w, 1.0);
-        n = normalize(t * m.x + b * m.y + ng * m.z);
-    }
+    var n = model_normal(ng, in.tangent, nm);
     n = n * side;
     let g = ng * side;
-    let tb = ly_tbn(n, vec4<f32>(in.tangent.xyz, in.tangent.w), dpx, dpy, duvx, duvy);
+    var tb: mat2x3<f32>;
+    if (wk > 0.0 || anisotropic) {
+        tb = ly_tbn(n, in.tangent, dpx, dpy, duvx, duvy);
+    }
 
     // Cloth weave: brightness (centred on 0.5) on the base colour and the
     // thread relief on the normal, on every path. It fades out where a
     // texel of the tile falls under about half a pixel.
-    let weave_on = ly_has(flags, 16u) || ly_has(flags, 32u);
-    let wk = select(0.0, clamp(ly_frame.w.x, 0.0, 2.0) * (1.0 - smoothstep(1.2, 2.4, foot)), weave_on);
+    // The tile has no mips. Its three explicit-level taps can follow the
+    // fade and discard, preserving the same thread relief on every tier.
     if (wk > 0.0) {
+        let wuv = uv * (ly_mat.cloth.w * ly_frame.w.y);
+        let w0 = textureSampleLevel(ly_weave_map, map_sampler, wuv, 0.0);
+        let wu = textureSampleLevel(ly_weave_map, map_sampler, wuv, 0.0, vec2<i32>(1, 0));
+        let wv = textureSampleLevel(ly_weave_map, map_sampler, wuv, 0.0, vec2<i32>(0, 1));
         let knit = ly_has(flags, 32u);
         let s0 = select(w0.rg, w0.ba, knit);
         base = vec4<f32>(base.rgb * max(1.0 + (s0.x - 0.5) * 1.3 * wk, 0.0), base.a);
@@ -171,8 +176,7 @@ fn model_layered_fs(in: ModelOut, @builtin(front_facing) facing: bool) -> @locat
     // material's rotation. Full: stretched GGX in place of the look's lobe
     // (at the look's brightness); cheap: a Kajiya-Kay band mixed in.
     var env_n = n;
-    let an = clamp(ly_mat.coat.z * ly_frame.k.z, 0.0, 1.0);
-    if (ly_has(flags, 4u) && an > 0.0) {
+    if (anisotropic) {
         let cr = cos(ly_mat.coat.w);
         let sr = sin(ly_mat.coat.w);
         var ta = tb[0] * cr + tb[1] * sr;
@@ -250,13 +254,7 @@ fn model_layered_fs(in: ModelOut, @builtin(front_facing) facing: bool) -> @locat
         c = c * (1.0 - cc * fcc) + (sun_rgb * (coat * min(ndl_c * 4.0, 1.0) * vis * direct_occ) + coat_env) * cc;
     }
 
-    let k = clamp(1.0 - vis, 0.0, 1.0) * clamp(frame.shadow_tint.w, 0.0, 1.0);
-    let w = vec3<f32>(0.2126, 0.7152, 0.0722);
-    let ts = sqrt(max(frame.shadow_tint.rgb, vec3<f32>(0.0)));
-    let hs = ts / max(dot(ts, w), 1e-3);
-    let tt = hs * dot(sqrt(max(c, vec3<f32>(0.0))), w);
-    let tc = tt / max(1.0, max(tt.r, max(tt.g, tt.b)));
-    c = mix(c, tc * tc, k);
+    c = shadow_tinted(c, vis);
     let f = clamp(slot_fog(dist, in.world.y), 0.0, 1.0);
     return vec4<f32>(mix(c, frame.fog_color.rgb, f), 1.0);
 }

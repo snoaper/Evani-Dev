@@ -1,4 +1,4 @@
-import {Matrix4,SRGBColorSpace} from './math.mjs'
+import {Matrix4,NoColorSpace,SRGBColorSpace} from './math.mjs'
 import {BufferGeometry,BufferAttribute} from './buffers.mjs'
 import {Mesh,Group} from './nodes.mjs'
 import {MeshStandardMaterial,MeshPhysicalMaterial,MeshBasicMaterial,Texture,DoubleSide,RepeatWrapping,ClampToEdgeWrapping,FloatType,HalfFloatType} from './surfaces.mjs'
@@ -6,7 +6,7 @@ import {SkinnedMesh,Bone,Skeleton,AnimationClip,QuaternionKeyframeTrack,NumberKe
 
 const widths={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16}
 const components={5120:Int8Array,5121:Uint8Array,5122:Int16Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array}
-const attrs={POSITION:'position',NORMAL:'normal',TANGENT:'tangent',TEXCOORD_0:'uv',TEXCOORD_1:'uv1',COLOR_0:'color',JOINTS_0:'skinIndex',WEIGHTS_0:'skinWeight'}
+const attrs={POSITION:'position',NORMAL:'normal',TANGENT:'tangent',TEXCOORD_0:'uv',TEXCOORD_1:'uv1',TEXCOORD_2:'uv2',TEXCOORD_3:'uv3',COLOR_0:'color',JOINTS_0:'skinIndex',WEIGHTS_0:'skinWeight'}
 const properties={translation:'position',rotation:'quaternion',scale:'scale',weights:'morphTargetInfluences'}
 
 function range(bytes,start,size){
@@ -29,7 +29,47 @@ function binaryScene(input){
  return {schema,data}
 }
 
-function surface(m,textures){
+// KHR_texture_transform scales UVs before rotating. Retain that order when
+// a loaded texture is edited or cloned, including unequal repeat factors.
+class RotatedTexture extends Texture{
+ updateMatrix(){
+  const {x,y}=this.center,{x:sx,y:sy}=this.repeat
+  const c=Math.cos(this.rotation),s=Math.sin(this.rotation)
+  const a=c*sx,b=s*sy,d=-s*sx,e=c*sy
+  this.matrix.set(a,b,this.offset.x+x-a*x-b*y,d,e,this.offset.y+y-d*x-e*y,0,0,1)
+ }
+}
+
+function textureLookup(g,images){
+ // glTF texture indices identify image/sampler pairs. Each reference can
+ // choose its own UVs and decoding, even within a single material.
+ const cache=new Map()
+ return (ref,colorSpace=NoColorSpace)=>{
+  if(!ref)return null
+  const x=ref.extensions?.KHR_texture_transform
+  const channel=x?.texCoord??ref.texCoord??0,rotation=x?.rotation??0
+  const [u,v]=x?.offset??[0,0],[sx,sy]=x?.scale??[1,1]
+  const key=[ref.index,colorSpace,channel,u,v,sx,sy,rotation].join('/')
+  const found=cache.get(key)
+  if(found)return found
+  const item=g.textures[ref.index],s=g.samplers?.[item.sampler]
+  const source=item.extensions?.EXT_texture_webp?.source??item.source
+  const Type=rotation?RotatedTexture:Texture
+  const t=new Type(images[source])
+  t.flipY=false;t.colorSpace=colorSpace;t.channel=channel
+  t.wrapS=s?.wrapS===33071?ClampToEdgeWrapping:RepeatWrapping
+  t.wrapT=s?.wrapT===33071?ClampToEdgeWrapping:RepeatWrapping
+  if(x){
+   t.offset.set(u,v);t.repeat.set(sx,sy);t.rotation=rotation
+   t.updateMatrix()
+  }
+  t.needsUpdate=true
+  cache.set(key,t)
+  return t
+ }
+}
+
+function surface(m,tex){
  const p=m.pbrMetallicRoughness||{},ext=m.extensions||{}
  const physical=ext.KHR_materials_specular||ext.KHR_materials_transmission||ext.KHR_materials_sheen
  const Mat=ext.KHR_materials_unlit?MeshBasicMaterial:physical?MeshPhysicalMaterial:MeshStandardMaterial
@@ -38,25 +78,11 @@ function surface(m,textures){
   transparent:m.alphaMode==='BLEND',alphaTest:m.alphaMode==='MASK'?m.alphaCutoff??.5:0,
   depthWrite:m.alphaMode!=='BLEND',side:m.doubleSided?DoubleSide:0})
  mat.color.fromArray(tint)
- function tex(ref,srgb=false){
-  if(!ref)return null
-  let t=textures[ref.index]
-  const x=ref.extensions?.KHR_texture_transform
-  if(x){
-   t=t.clone()
-   if(x.scale)t.repeat.fromArray(x.scale)
-   if(x.offset)t.offset.fromArray(x.offset)
-   t.rotation=x.rotation||0;t.updateMatrix()
-  }
-  if(srgb)t.colorSpace=SRGBColorSpace
-  t.channel=x?.texCoord??ref.texCoord??0
-  return t
- }
- mat.map=tex(p.baseColorTexture,true)
+ mat.map=tex(p.baseColorTexture,SRGBColorSpace)
  mat.normalMap=tex(m.normalTexture);mat.normalScale.setScalar(m.normalTexture?.scale??1)
  mat.roughnessMap=mat.metalnessMap=tex(p.metallicRoughnessTexture)
  mat.aoMap=tex(m.occlusionTexture);mat.aoMapIntensity=m.occlusionTexture?.strength??1
- mat.emissiveMap=tex(m.emissiveTexture,true);mat.emissive.fromArray(m.emissiveFactor??[0,0,0])
+ mat.emissiveMap=tex(m.emissiveTexture,SRGBColorSpace);mat.emissive.fromArray(m.emissiveFactor??[0,0,0])
  mat.emissiveIntensity=ext.KHR_materials_emissive_strength?.emissiveStrength??1
  if(physical){
   const spec=ext.KHR_materials_specular
@@ -101,13 +127,7 @@ export class GLTFLoader{
    const im=new Image();im.src=URL.createObjectURL(blob)
    try{await im.decode();return im}finally{URL.revokeObjectURL(im.src)}
   }))
-  const textures=(g.textures??[]).map(item=>{
-   const s=g.samplers?.[item.sampler],source=item.extensions?.EXT_texture_webp?.source??item.source
-   const t=new Texture(maps[source]);t.flipY=false;t.needsUpdate=true
-   t.wrapS=s?.wrapS===33071?ClampToEdgeWrapping:RepeatWrapping
-   t.wrapT=s?.wrapT===33071?ClampToEdgeWrapping:RepeatWrapping
-   return t
-  })
+  const tex=textureLookup(g,maps)
   const accessors=g.accessors.map(acc=>{
    const C=components[acc.componentType],n=widths[acc.type],l=acc.count*n
    if(!C||!n||acc.sparse||l>0x4000000)throw Error('Unsupported or invalid glTF accessor')
@@ -122,7 +142,7 @@ export class GLTFLoader{
    }
    return new BufferAttribute(a,n,!!acc.normalized)
   })
-  const materials=(g.materials||[]).map(m=>surface(m,textures)),defaultMaterial=new MeshStandardMaterial({metalness:1})
+  const materials=(g.materials||[]).map(m=>surface(m,tex)),defaultMaterial=new MeshStandardMaterial({metalness:1})
   const geometries=(g.meshes||[]).map(m=>m.primitives.map(prim=>{
    if((prim.mode??4)!==4)throw Error('The model must use triangles')
    const geo=new BufferGeometry()
