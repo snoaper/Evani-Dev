@@ -54,7 +54,7 @@ const SHADOW_NUMBER: (&str, &str) = ("o.material = m;", "o.material = u32(max(in
 const LIT: [(&str, &str); 3] = [
     ("base * (frame.ambient.rgb + ", "base * ((frame.ambient.rgb + vec3<f32>(0.0)) * kit_ao + "),
     ("frame.light_color.rgb * diffuse)", "(1.0 - kit_metal) * frame.light_color.rgb * diffuse)"),
-    ("kit_spec(n, in.world, kit_nr.w, vis)", "kit_spec(n, in.world, kit_nr.w, vis, base)"),
+    ("kit_spec(n, view_dir, kit_nr.w, vis)", "kit_spec(n, view_dir, kit_nr.w, vis, base)"),
 ];
 /// The lights' part of it: with `lamps` one walk gives both terms, plain
 /// lights are diffuse only. A build without either has neither text.

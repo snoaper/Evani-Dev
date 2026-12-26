@@ -25,7 +25,7 @@ struct Bright {
     threshold: f32,
     knee: f32,
     clamp_max: f32,
-    _pad0: f32,
+    exact_half: f32,
     _pad1: f32,
     _pad2: f32,
 };
@@ -47,6 +47,20 @@ fn prefilter(c: vec3<f32>) -> vec3<f32> {
 
 @fragment
 fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    // At exactly 2:1, the four taps below land on texel centres. Gather
+    // their RGB channels, then threshold each texel before averaging.
+    // WGSL's w,z,x,y order keeps the same summation order. Rounded sizes
+    // still need the four fractional samples.
+    if (u.exact_half > 0.5) {
+        let r = textureGather(0, src, samp, in.uv);
+        let g = textureGather(1, src, samp, in.uv);
+        let b = textureGather(2, src, samp, in.uv);
+        var s = prefilter(vec3<f32>(r.w, g.w, b.w));
+        s += prefilter(vec3<f32>(r.z, g.z, b.z));
+        s += prefilter(vec3<f32>(r.x, g.x, b.x));
+        s += prefilter(vec3<f32>(r.y, g.y, b.y));
+        return vec4<f32>(s * 0.25, 1.0);
+    }
     let o = u.texel * 0.5;
     var sum = prefilter(textureSample(src, samp, in.uv + vec2<f32>(-o.x, -o.y)).rgb);
     sum += prefilter(textureSample(src, samp, in.uv + vec2<f32>(o.x, -o.y)).rgb);

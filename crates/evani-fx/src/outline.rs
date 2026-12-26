@@ -151,13 +151,17 @@ impl PostEffect for Outline {
 
     /// One depth-reading draw multiplied into `hdr`.
     fn record(&self, pass: &str, reg: &ParamRegistry, rec: &mut dyn PostRecorder) {
-        if pass == "outline" {
+        if pass == "outline" && self.params.is_none_or(|p| reg.f32(p.strength) != 0.0 && reg.f32(p.thickness) != 0.0) {
             draw_effect(self, rec, reg, 0, None, "hdr", 0);
         }
     }
 
     fn pass_names(&self) -> &'static [&'static str] {
         PASSES
+    }
+
+    fn preserves_opaque_hdr(&self, shader: usize) -> bool {
+        shader == 0 // multiplies by one in the alpha channel
     }
 
     fn shaders(&self) -> &'static [EffectShader] {

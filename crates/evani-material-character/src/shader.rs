@@ -39,8 +39,8 @@ pub const WGSL: &str = include_str!("../shaders/character.wgsl");
 pub const EDITS: [(&str, &str); 11] = [
     ("-> @location(0) vec4<f32> {", "-> CharOut {"),
     (
-        "let occ_tex = textureSample(occlusion_map, map_sampler, uv).r;",
-        "let occ_tex = textureSample(occlusion_map, map_sampler, uv).r; let cf = char_frame(in.world, uv, normalize(in.normal));",
+        "let occ_tex = mr.r;",
+        "let occ_tex = mr.r; let cf = char_frame(in.world, uv, normalize(in.normal));",
     ),
     ("let base = tex * model_mat.base", "var base = tex * model_mat.base"),
     (

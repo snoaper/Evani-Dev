@@ -9,6 +9,16 @@ use std::rc::Rc;
 
 use evani_core::params::ParamRegistry;
 
+/// Only the built-in pair guarantees that the full-screen tonemap
+/// writes every pixel. A look or live edit can supply arbitrary WGSL.
+#[cfg(any(target_arch = "wasm32", test))]
+pub(crate) fn builtin_tonemap(shader: &crate::splice::Spliced) -> bool {
+    use evani_core::slots::{EXPOSURE, TONEMAP};
+    matches!(&shader.spans[..], [e, t]
+        if e.name == EXPOSURE.name && e.body == EXPOSURE.default_body
+            && t.name == TONEMAP.name && t.body == TONEMAP.default_body)
+}
+
 /// How a draw's output is combined with its target.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Blend {
@@ -89,6 +99,18 @@ pub trait PostEffect: 'static {
     /// Graph passes this effect records (toggled together).
     fn pass_names(&self) -> &'static [&'static str];
     fn shaders(&self) -> &'static [EffectShader];
+    /// Opt in to clearing the attachment instead of loading its previous pixels.
+    /// Only for full-screen replace draws that cover every pixel. A shader
+    /// that can discard fragments or mask samples must keep the default.
+    fn writes_entire_target(&self, _shader: usize) -> bool {
+        false
+    }
+    /// True only when this draw leaves every opaque pixel opaque after
+    /// blending. A custom effect can mark screen-door pixels in HDR alpha,
+    /// so the renderer keeps the full fade resolve unless it opts in.
+    fn preserves_opaque_hdr(&self, _shader: usize) -> bool {
+        false
+    }
     /// Fill the uniform struct of `shader` from the current param values.
     /// Returns the words written (0 for an unknown shader or a short `out`).
     /// No allocation: called per draw.
@@ -204,9 +226,25 @@ mod tests {
     }
 
     #[test]
+    fn custom_slots_keep_the_previous_pixels() {
+        use crate::splice::{Bodies, splice};
+        use evani_core::slots::ShaderSlots;
+
+        let slots = ShaderSlots::with_builtins();
+        let build = |b| splice(crate::shaders::TONEMAP.source, &slots, b).unwrap();
+        assert!(builtin_tonemap(&build(Bodies::Current)));
+        for name in ["exposure", "tonemap"] {
+            let slot = slots.id(name).unwrap();
+            assert!(!builtin_tonemap(&build(Bodies::Override(slot, "discard;"))));
+        }
+    }
+
+    #[test]
     fn draw_effect_fills_uniform_frame() {
         let mut rec = Rec::default();
         let reg = ParamRegistry::new();
+        assert!(!E.writes_entire_target(0), "replace alone permits partial draws");
+        assert!(!E.preserves_opaque_hdr(0), "a custom draw can mark a fade");
         E.record("t", &reg, &mut rec);
         assert_eq!(rec.0, vec![(0, Some("a".into()), "b".into(), vec![100.0, 50.0])]);
         let fx = PostEffects {

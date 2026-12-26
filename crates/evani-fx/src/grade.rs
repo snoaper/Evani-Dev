@@ -362,6 +362,10 @@ impl PostEffect for Grade {
         INFO.name
     }
 
+    fn writes_entire_target(&self, shader: usize) -> bool {
+        shader == 0 // same full-screen shader grades and copies back
+    }
+
     /// `grade.apply`: ldr -> grade.tmp, graded. `grade.back`: grade.tmp -> ldr
     /// (`mip` 1 asks the shader for the plain copy).
     fn record(&self, pass: &str, reg: &ParamRegistry, rec: &mut dyn PostRecorder) {

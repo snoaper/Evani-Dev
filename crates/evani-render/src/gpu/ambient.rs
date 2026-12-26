@@ -2,7 +2,7 @@
 //! is `crate::ambient`).
 //!
 //! * The forward frame group (group 0) grows from the shadow layout's three
-//!   bindings to: 0 frame uniform, 1 shadow map, 2 comparison sampler, 3 the
+//!   bindings to: 0 frame uniform, 1 shadow map, 2 shadow sampler, 3 the
 //!   ambient uniform (its own buffer, one for every view), 4 the sky cube
 //!   (`ibl`), 5 a linear mip sampler and 6 the AO texture (`gtao`). Groups 1
 //!   to 3 are all taken, so the frame group is the one that grows.
@@ -261,7 +261,7 @@ pub fn frame_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
                     multisampled: false,
                 },
             ),
-            entry(2, fs, wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Comparison)),
+            entry(2, fs, wgpu::BindingType::Sampler(super::frame::SHADOW_SAMPLER)),
             entry(3, fs, wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None }),
             #[cfg(feature = "ibl")]
             entry(4, fs, tex(wgpu::TextureViewDimension::Cube)),

@@ -24,7 +24,9 @@ struct Tonemap {
     exposure: f32,
     // render.saturation (1 = unchanged).
     saturation: f32,
-    _pad0: f32,
+    // Positive only when every writer of hdr preserved an opaque alpha.
+    // Zero retains the full resolve for unknown or marked inputs.
+    opaque_hdr: f32,
     _pad1: f32,
 };
 
@@ -42,14 +44,16 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     // pixel, a 3x3 tent filter (four bilinear taps on the pixel's corners)
     // turns any 2x2 pattern into an even blend, so a fading kart reads as
     // see-through instead of dotted. Elsewhere the pixel is left sharp.
-    let h = 0.5 / vec2<f32>(textureDimensions(src));
-    let t0 = textureSample(src, samp, in.uv + vec2<f32>(-h.x, -h.y));
-    let t1 = textureSample(src, samp, in.uv + vec2<f32>(h.x, -h.y));
-    let t2 = textureSample(src, samp, in.uv + vec2<f32>(-h.x, h.y));
-    let t3 = textureSample(src, samp, in.uv + vec2<f32>(h.x, h.y));
-    let centre = textureSample(src, samp, in.uv);
-    let marked = min(min(t0.a, t1.a), min(t2.a, t3.a)) < 0.999;
-    let hdr = select(centre.rgb, (t0.rgb + t1.rgb + t2.rgb + t3.rgb) * 0.25, marked);
+    var hdr = textureSample(src, samp, in.uv).rgb;
+    if (u.opaque_hdr < 0.5) {
+        let h = 0.5 / vec2<f32>(textureDimensions(src));
+        let t0 = textureSample(src, samp, in.uv + vec2<f32>(-h.x, -h.y));
+        let t1 = textureSample(src, samp, in.uv + vec2<f32>(h.x, -h.y));
+        let t2 = textureSample(src, samp, in.uv + vec2<f32>(-h.x, h.y));
+        let t3 = textureSample(src, samp, in.uv + vec2<f32>(h.x, h.y));
+        let marked = min(min(t0.a, t1.a), min(t2.a, t3.a)) < 0.999;
+        hdr = select(hdr, (t0.rgb + t1.rgb + t2.rgb + t3.rgb) * 0.25, marked);
+    }
     let exposed = max(hdr, vec3<f32>(0.0)) * u.exposure * slot_exposure(0.18);
     let mapped = slot_tonemap(exposed);
     let l = dot(mapped, vec3<f32>(0.2126, 0.7152, 0.0722));

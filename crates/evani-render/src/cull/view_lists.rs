@@ -211,6 +211,19 @@ impl ViewLists {
         projections: Projections<'_>,
         out: &mut Vec<InstanceRaw>,
     ) {
+        self.prepare_with_coverage(world, rw, size, projections, out);
+    }
+
+    /// Also return whether all camera-visible uploads are opaque. The
+    /// value belongs to this frame, independent of extra caster copies.
+    pub(crate) fn prepare_with_coverage(
+        &mut self,
+        world: &World,
+        rw: &mut RenderWorld,
+        size: [u32; 2],
+        projections: Projections<'_>,
+        out: &mut Vec<InstanceRaw>,
+    ) -> bool {
         let f = Frusta::new(rw, size, projections);
         let mut stats = world.res_mut::<CullStats>(); #[cfg(feature = "lamp-shadows")] let f = Frusta { lamps: core::mem::take(&mut stats.lamps), ..f }; // casters of the lamps' shadows join the camera's list
         if f.len != 0 {
@@ -252,18 +265,19 @@ impl ViewLists {
             super::cull_models(world, &mut stats, &|c, r| f.visibility(c, r) != 0);
         }
         drop(stats);
-        self.pack(rw, out, f.active);
+        self.pack(rw, out, f.active)
     }
 
-    fn pack(&mut self, rw: &RenderWorld, out: &mut Vec<InstanceRaw>, active: u8) {
+    fn pack(&mut self, rw: &RenderWorld, out: &mut Vec<InstanceRaw>, active: u8) -> bool {
         // Counting sort. The same table holds counts, then write cursors
         // and finally the exclusive end of every bucket in slot order.
         let mut total = 0;
         for row in &mut self.cursors {
             row.offsets(&mut total);
         }
-        out.clear();
+        // All retained slots are assigned below, including compact copies.
         out.resize(total as usize, InstanceRaw::zeroed());
+        let mut opaque = true;
         self.packed.resize(total as usize, 0);
         let bias = crate::depth::toward_camera(shaders::DECAL_DEPTH_OFFSET);
         let tagged = rw
@@ -280,6 +294,7 @@ impl ViewLists {
             let mut raw = shaders::instance_raw(m);
             raw.pad = pad;
             if mask & CAMERA != 0 {
+                opaque &= shaders::opaque_instance(m);
                 let index = row.next(0);
                 out[index] = raw;
                 self.packed[index] = mask;
@@ -337,6 +352,7 @@ impl ViewLists {
             }
             start = next;
         }
+        opaque
     }
 }
 

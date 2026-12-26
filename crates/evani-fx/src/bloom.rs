@@ -261,6 +261,14 @@ impl PostEffect for Bloom {
         INFO.name
     }
 
+    fn writes_entire_target(&self, shader: usize) -> bool {
+        matches!(shader, 0 | 1) // bright and downsample only
+    }
+
+    fn preserves_opaque_hdr(&self, shader: usize) -> bool {
+        shader == 3 // the composite adds zero alpha
+    }
+
     /// `bloom.bright`: hdr -> mip1. `bloom.blur`: down mip1 -> ... -> mipN,
     /// then back up mipN -> ... -> mip1 (additive, each level weighted by the
     /// `bloom_weight` slot). `bloom.composite`: mip1 added onto hdr.
@@ -282,7 +290,14 @@ impl PostEffect for Bloom {
                     draw_effect(self, rec, reg, 2, Some(MIP_TARGETS[i]), MIP_TARGETS[i - 1], i as u32);
                 }
             }
-            "bloom.composite" => draw_effect(self, rec, reg, 3, Some(MIP_TARGETS[0]), "hdr", 0),
+            "bloom.composite" => {
+                // Other graph passes may sample bloom mips even at zero intensity.
+                // Only the final additive draw is guaranteed to do nothing.
+                if self.params.is_some_and(|p| reg.f32(p.intensity) == 0.0 || reg.vec3(p.tint) == [0.0; 3]) {
+                    return;
+                }
+                draw_effect(self, rec, reg, 3, Some(MIP_TARGETS[0]), "hdr", 0);
+            }
             _ => {}
         }
     }
@@ -317,7 +332,13 @@ impl PostEffect for Bloom {
                     { let t = v(p.map(|p| p.threshold), 1.0); #[cfg(feature = "bloom-emitters")] let t = emitters::threshold(reg, t); t },
                     v(p.map(|p| p.knee), 0.5),
                     v(p.map(|p| p.clamp), 64.0),
-                    0.0,
+                    if frame.source_size == frame.target_size.map(|x| x * 2.0)
+                        && frame.target_size.iter().all(|&x| x > 0.0)
+                    {
+                        1.0
+                    } else {
+                        0.0
+                    },
                     0.0,
                     0.0,
                 ],
@@ -390,6 +411,25 @@ mod tests {
     }
 
     #[test]
+    fn gather_only_for_exact_half_size() {
+        let reg = ParamRegistry::new();
+        let mut words = [0.0; 8];
+        for (src, dst, exact) in [
+            ([1920.0, 1080.0], [960.0, 540.0], 1.0),
+            ([390.0, 844.0], [195.0, 422.0], 1.0),
+            ([1919.0, 1080.0], [960.0, 540.0], 0.0),
+            ([1920.0, 1079.0], [960.0, 540.0], 0.0),
+            ([1920.0, 1080.0], [480.0, 270.0], 0.0),
+            ([1.0, 1.0], [1.0, 1.0], 0.0),
+            ([0.0; 2], [0.0; 2], 0.0),
+        ] {
+            let frame = UniformFrame { source_size: src, target_size: dst, mip: 0 };
+            assert_eq!(Bloom::default().write_uniforms("bloom_bright", &reg, &frame, &mut words), 8);
+            assert_eq!(words[5], exact, "{src:?} -> {dst:?}");
+        }
+    }
+
+    #[test]
     fn uniforms_follow_params() {
         let a = app();
         let reg = a.world.res::<ParamRegistry>();
@@ -435,11 +475,31 @@ mod tests {
     }
 
     #[test]
+    fn zero_contribution_skips_only_the_final_add() {
+        use evani_core::params::ParamValue;
+        let a = app();
+        let pe = a.world.res::<evani_render::PostEffects>();
+        let (_, bloom) = pe.for_pass("bloom.blur").unwrap();
+        let mut reg = a.world.res_mut::<ParamRegistry>();
+        for (intensity, tint, draws) in [(0.0, [1.0; 3], 9), (0.6, [0.0; 3], 9), (0.01, [0.0, 0.01, 0.0], 10)] {
+            reg.set_by_name("fx.bloom.intensity", ParamValue::F32(intensity)).unwrap();
+            reg.set_by_name("fx.bloom.tint", ParamValue::Color(tint)).unwrap();
+            let mut rec = Rec::default();
+            for pass in PASSES {
+                bloom.record(pass, &reg, &mut rec);
+            }
+            assert_eq!(rec.0.len(), draws);
+            assert_eq!(rec.0[8].2, MIP_TARGETS[0]);
+        }
+    }
+
+    #[test]
     fn records_the_dual_filter_chain() {
         let a = app();
         let pe = a.world.res::<evani_render::PostEffects>();
         let (_, bloom) = pe.for_pass("bloom.blur").unwrap();
         let reg = a.world.res::<ParamRegistry>();
+        assert_eq!([0, 1, 2, 3].map(|s| bloom.writes_entire_target(s)), [true, true, false, false]);
         let mut rec = Rec::default();
         for pass in PASSES {
             bloom.record(pass, &reg, &mut rec);

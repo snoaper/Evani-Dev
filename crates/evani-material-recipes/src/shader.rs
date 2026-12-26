@@ -820,8 +820,8 @@ type Edit = &'static [(&'static str, &'static str)];
 pub const EDITS: [Edit; 5] = [
     // 1. Before the discard, in uniform control flow: every derivative.
     &[(
-        "let occ_tex = textureSample(occlusion_map, map_sampler, uv).r;",
-        "let occ_tex = textureSample(occlusion_map, map_sampler, uv).r; let rf = mat_frame(in.world, in.local, uv, normalize(in.normal));",
+        "let occ_tex = mr.r;",
+        "let occ_tex = mr.r; let rf = mat_frame(in.world, in.local, uv, normalize(in.normal));",
     )],
     // 2. The colour becomes writable (already so when layered or char-patched).
     &[

@@ -46,6 +46,25 @@ fn ids(ranges: &[Run], raw: &[InstanceRaw]) -> Vec<usize> {
 }
 
 #[test]
+fn coverage_tracks_visible_decals_and_resets_on_reused_uploads() {
+    let w = world();
+    let far = shaders::light_view_proj([0.; 3], 20., 80., [0., 1., 0.], 1024);
+    let mut lists = ViewLists::default();
+    let mut raw = vec![];
+    for (x, alpha, opaque) in [(0., 0.5, false), (14., 0.5, true), (0., 1., true)] {
+        let mut rw = RenderWorld { camera: camera(0.), ..Default::default() };
+        let mut decal = item(1, MeshId::CUBE, [x, 0., -2.]);
+        decal.color[3] = alpha;
+        rw.decals.push(decal);
+        let actual = lists.prepare_with_coverage(&w, &mut rw, [512; 2], Projections { far: Some(&far), ..Default::default() }, &mut raw);
+        assert_eq!(actual, opaque);
+        assert_eq!(raw[0].color, decal.color);
+        assert_eq!(raw[0].position, decal.position);
+        assert_eq!(ids(lists.far(), &raw), [1]);
+    }
+}
+
+#[test]
 fn offscreen_casters_and_ground_planes_follow_their_own_pass() {
     let w = world();
     let mut rw = RenderWorld {

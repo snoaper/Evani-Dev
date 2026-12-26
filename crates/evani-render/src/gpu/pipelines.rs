@@ -158,7 +158,7 @@ pub struct Layouts {
     #[cfg(feature = "forward")]
     pub pl_dms: wgpu::PipelineLayout,
     /// Forward with shadows (feature `shadows`): dynamic uniform, the
-    /// shadow map (`texture_depth_2d`) at 1 and a comparison sampler at 2.
+    /// shadow map (`texture_depth_2d`) at 1 and its sampler at 2.
     #[cfg(feature = "shadows")]
     pub fwd: wgpu::BindGroupLayout, #[cfg(feature = "ambient")] pub fwd_amb: wgpu::BindGroupLayout,
     #[cfg(feature = "shadows")] #[cfg_attr(feature = "point-lights", allow(dead_code))]
@@ -249,7 +249,7 @@ impl Layouts {
                 wgpu::BindGroupLayoutEntry {
                     binding: 2,
                     visibility: wgpu::ShaderStages::FRAGMENT,
-                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Comparison),
+                    ty: wgpu::BindingType::Sampler(super::frame::SHADOW_SAMPLER),
                     count: None,
                 },
             ],
@@ -402,6 +402,8 @@ const SPRITE_ATTRS: [wgpu::VertexAttribute; 4] =
 /// The installed pipelines plus the job inbox.
 pub struct Pipelines {
     engine: [Option<wgpu::RenderPipeline>; ENGINE_SHADERS.len()],
+    /// Based on the installed shader, even during a live rebuild.
+    pub(super) builtin_tonemap: bool,
     /// 4x variants, in `MS_ENGINE` order. Not needed to start drawing:
     /// until one is built the forward pass runs without MSAA.
     #[cfg(feature = "forward")]
@@ -423,6 +425,7 @@ impl Pipelines {
     pub fn new(epoch: u32) -> Self {
         Self {
             engine: [const { None }; ENGINE_SHADERS.len()],
+            builtin_tonemap: false,
             #[cfg(feature = "forward")]
             engine_ms: [None],
             #[cfg(feature = "forward")]
@@ -765,7 +768,10 @@ impl Pipelines {
                                 Self::label(o.key, &fx)
                             ));
                         }
-                        self.install(o.key, o.pipeline); if !fallback { self.rebuild_if_stale(o.key, &o.spliced, &fx, &world.res::<ShaderSlots>()); }
+                        self.install(o.key, o.pipeline, &o.spliced);
+                        if !fallback {
+                            self.rebuild_if_stale(o.key, &o.spliced, &fx, &world.res::<ShaderSlots>());
+                        }
                         continue;
                     }
                     let label = Self::label(o.key, &fx);
@@ -810,7 +816,8 @@ impl Pipelines {
                 let mut names = Vec::with_capacity(b.built.len());
                 for (k, p, sp) in b.built {
                     names.push(Self::label(k, fx));
-                    self.install(k, p); self.rebuild_if_stale(k, &sp, fx, &world.res::<ShaderSlots>());
+                    self.install(k, p, &sp);
+                    self.rebuild_if_stale(k, &sp, fx, &world.res::<ShaderSlots>());
                 }
                 world
                     .res_mut::<ErrorLog>()
@@ -857,9 +864,12 @@ impl Pipelines {
         world.res_mut::<SlotRebuilds>().complete(b.handle, result);
     }
 
-    fn install(&mut self, key: Key, p: wgpu::RenderPipeline) {
+    fn install(&mut self, key: Key, p: wgpu::RenderPipeline, shader: &Spliced) {
         match key {
             Key::Engine(i) => {
+                if i == TONEMAP {
+                    self.builtin_tonemap = crate::post::builtin_tonemap(shader);
+                }
                 if let Some(slot) = self.engine.get_mut(i) {
                     *slot = Some(p);
                 }

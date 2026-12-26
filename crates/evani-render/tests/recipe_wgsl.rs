@@ -28,25 +28,22 @@ use evani_material_character::params::{Values, body};
 use evani_material_character::shader::{self as chr, CHAR_PARAMS};
 #[cfg(all(feature = "char-materials", feature = "material-layers"))]
 use evani_material_layers::BRDF_WGSL;
-use evani_material_recipes::shader as rec;
 #[cfg(all(feature = "char-materials", feature = "material-layers"))]
-use evani_material_recipes::shader::{LayerSrc, RecipeSrc};
+use evani_material_recipes::shader::LayerSrc;
+use evani_material_recipes::shader::{self as rec, RecipeSrc};
 use evani_render::splice::{Bodies, splice};
 
-#[cfg(all(feature = "char-materials", feature = "material-layers"))]
 const FORWARD: &str = include_str!("../shaders/forward.wgsl");
-#[cfg(all(feature = "char-materials", feature = "material-layers"))]
 const MODEL: &str = include_str!("../shaders/model.wgsl");
+const LIT: &str = include_str!("../shaders/model_lit.wgsl");
+const NOSHADOW: &str = include_str!("../shaders/forward_noshadow.wgsl");
+
 #[cfg(all(feature = "char-materials", feature = "material-layers"))]
 const SKIN: &str = include_str!("../shaders/model_skin.wgsl");
-#[cfg(all(feature = "char-materials", feature = "material-layers"))]
-const LIT: &str = include_str!("../shaders/model_lit.wgsl");
 #[cfg(all(feature = "char-materials", feature = "material-layers"))]
 const LAYERS: &str = include_str!("../shaders/model_lit_layers.wgsl");
 #[cfg(all(feature = "char-materials", feature = "material-layers"))]
 const SHADOWS: &str = include_str!("../shaders/forward_shadows.wgsl");
-#[cfg(all(feature = "char-materials", feature = "material-layers"))]
-const NOSHADOW: &str = include_str!("../shaders/forward_noshadow.wgsl");
 
 #[cfg(all(feature = "char-materials", feature = "material-layers"))]
 const GLUE: &str = "
@@ -691,12 +688,28 @@ fn no_block_draws_the_unchanged_lighting() {
         assert!(post.contains(&tight("if (!rc_styled) {\nreturn c;")), "unstyled colour unchanged");
         assert!(stage.contains(&tight("var<private> rc_styled: bool = false;")));
     }
-    // rc_post is the identity without paint; with paint, the coat returns the
-    // colour unchanged for any other recipe, with recipes off and at lite.
+    // The recipe patch calls rc_post even on an unstyled material. Check the
+    // exact composition and that every compiled step passes that colour on.
     let post = &stage[stage.find("fnrc_post(").unwrap()..];
     let paint = rec::COMPILED.iter().any(|r| r.code == 2);
-    assert_eq!(post.starts_with(&tight("fn rc_post(c: vec3<f32>, o: MatOut, g: vec3<f32>, v: vec3<f32>, l: vec3<f32>, sun: vec3<f32>, vis: f32) -> vec3<f32> {
-return c;")), !paint);
+    let cloth = rec::COMPILED.iter().any(|r| r.code == 10);
+    let output = match (cloth, paint) {
+        (false, false) => "c",
+        (false, true) => "rc_paint_coat(c, o, g, v, l, sun, vis)",
+        (true, false) => "rc_cloth_post(c, o, v, l, sun, vis)",
+        (true, true) => "rc_paint_coat(rc_cloth_post(c, o, v, l, sun, vis), o, g, v, l, sun, vis)",
+    };
+    assert!(post.starts_with(&tight(&format!("fn rc_post(c: vec3<f32>, o: MatOut, g: vec3<f32>, v: vec3<f32>, l: vec3<f32>, sun: vec3<f32>, vis: f32) -> vec3<f32> {{
+return {output};
+}}"))));
+    if cloth {
+        // mat_identity above sets o.sheen.w to zero.
+        let fuzz = &stage[stage.find("fnrc_cloth_post(").unwrap()..];
+        assert!(fuzz.starts_with(&tight("fn rc_cloth_post(c: vec3<f32>, o: MatOut, v: vec3<f32>, l: vec3<f32>, sun: vec3<f32>, vis: f32) -> vec3<f32> {
+if (o.sheen.w > -0.5) {
+return c;
+}")));
+    }
     if paint {
         let coat = &stage[stage.find("fnrc_paint_coat(").unwrap()..];
         assert!(coat.contains(&tight("if (b.recipe != 2u || (rc_frame.misc.z & 1u) != 0u || !rc_extra(b, RC_X_PAINT, 0u) || rc_q(0u) == 0u) {

@@ -106,27 +106,60 @@ fn sun_cone(d: f32, t: f32) -> f32 {
     return clamp((d - t) * 10.0 + 0.5, 0.0, 1.0);
 }
 
+// Skip the fallback normal and any emission multiplied by zero. Only draw
+// uniforms guard implicit-LOD reads. Test the varying tangent after discard.
+fn model_nm(uv: vec2<f32>) -> vec3<f32> {
+    if (model_mat.flags.z > 0.5) {
+        return textureSample(normal_map, map_sampler, uv).xyz;
+    }
+    return vec3<f32>(0.0);
+}
+
+fn model_em(uv: vec2<f32>) -> vec3<f32> {
+    if (any(model_mat.emissive_cutoff.rgb != vec3<f32>(0.0))) {
+        return textureSample(emissive_map, map_sampler, uv).rgb;
+    }
+    return vec3<f32>(0.0);
+}
+
+// Interpolation can collapse a tangent or a filtered tangent-space normal.
+// In either case keep the geometric normal instead of normalizing a zero.
+fn model_tangent(ng: vec3<f32>, a: vec3<f32>) -> vec3<f32> {
+    let projected = a - ng * dot(ng, a);
+    return projected * inverseSqrt(max(dot(projected, projected), 1e-20));
+}
+
+fn model_mapped(ng: vec3<f32>, t: vec3<f32>, b: vec3<f32>, m: vec3<f32>) -> vec3<f32> {
+    let n = t * m.x + b * m.y + ng * m.z;
+    let l2 = dot(n, n);
+    return select(ng, n * inverseSqrt(max(l2, 1e-20)), l2 > 1e-20);
+}
+
+fn model_normal(ng: vec3<f32>, tangent: vec4<f32>, nm: vec3<f32>) -> vec3<f32> {
+    if (model_mat.flags.z > 0.5 && abs(tangent.w) > 0.5) {
+        let t = model_tangent(ng, tangent.xyz);
+        let b = cross(ng, t) * tangent.w;
+        let m = (nm * 2.0 - 1.0) * vec3<f32>(model_mat.flags.ww, 1.0);
+        return model_mapped(ng, t, b, m);
+    }
+    return ng;
+}
+
 @fragment
 fn model_fs(in: ModelOut, @builtin(front_facing) facing: bool) -> @location(0) vec4<f32> {
     let front = facing != (in.mirror < 0.0);
     let uv3 = vec3<f32>(in.uv, 1.0);
     let uv = vec2<f32>(dot(model_mat.uv0.xyz, uv3), dot(model_mat.uv1.xyz, uv3));
     let tex = textureSample(base_map, map_sampler, uv);
-    let nm = textureSample(normal_map, map_sampler, uv).xyz;
-    let em = textureSample(emissive_map, map_sampler, uv).rgb;
+    let nm = model_nm(uv);
+    let em = model_em(uv);
     let base = tex * model_mat.base * vec4<f32>(in.color.rgb, 1.0);
     if ((!front && model_mat.flags.y < 0.5) || (model_mat.flags.x > 0.5 && base.a < model_mat.emissive_cutoff.w)) {
         discard;
     }
     let side = select(-1.0, 1.0, front);
     let ng = normalize(in.normal);
-    var n = ng;
-    if (model_mat.flags.z > 0.5 && abs(in.tangent.w) > 0.5) {
-        let t = normalize(in.tangent.xyz - ng * dot(ng, in.tangent.xyz));
-        let b = cross(ng, t) * in.tangent.w;
-        let m = (nm * 2.0 - 1.0) * vec3<f32>(model_mat.flags.w, model_mat.flags.w, 1.0);
-        n = normalize(t * m.x + b * m.y + ng * m.z);
-    }
+    var n = model_normal(ng, in.tangent, nm);
     n = n * side;
     let g = ng * side;
     let dist = length(in.world - frame.eye.xyz);
@@ -142,13 +175,7 @@ fn model_fs(in: ModelOut, @builtin(front_facing) facing: bool) -> @location(0) v
     var c = base.rgb * (frame.ambient.rgb + frame.light_color.rgb * diffuse) + model_mat.emissive_cutoff.rgb * em
         + slot_rim(ndv, ndl, dist, base.rgb);
     // Shadow tint, as the forward meshes do it.
-    let k = clamp(1.0 - vis, 0.0, 1.0) * clamp(frame.shadow_tint.w, 0.0, 1.0);
-    let w = vec3<f32>(0.2126, 0.7152, 0.0722);
-    let ts = sqrt(max(frame.shadow_tint.rgb, vec3<f32>(0.0)));
-    let hs = ts / max(dot(ts, w), 1e-3);
-    let tt = hs * dot(sqrt(max(c, vec3<f32>(0.0))), w);
-    let tc = tt / max(1.0, max(tt.r, max(tt.g, tt.b)));
-    c = mix(c, tc * tc, k);
+    c = shadow_tinted(c, vis);
     let f = clamp(slot_fog(dist, in.world.y), 0.0, 1.0);
     return vec4<f32>(mix(c, frame.fog_color.rgb, f), 1.0);
 }

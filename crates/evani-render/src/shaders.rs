@@ -305,22 +305,21 @@ pub const MESH_FINISH: evani_core::slots::SlotSignature = evani_core::slots::Slo
 
 #[cfg(all(feature = "mesh-finish", any(target_arch = "wasm32", test, feature = "kit-material")))]
 pub(crate) fn mesh_finish_template(source: &str) -> std::borrow::Cow<'_, str> {
-    const TINT: &str = "c = mix(c, tc * tc, k);";
+    const TINT: &str = "c = shadow_tinted(c, vis);";
     if !source.contains("fn blob_vis(") || !source.contains(TINT) {
         return std::borrow::Cow::Borrowed(source);
     }
     // Apply within the mesh stage only. The model stages share the template
     // and supply their own material uniforms and lighting.
     std::borrow::Cow::Owned(source.replacen("fn blob_vis(", "//@slot mesh_finish\nfn blob_vis(", 1).replacen(TINT, concat!(
-        "let view = (frame.eye.xyz - in.world) / max(dist, 1e-4);\n",
-        "        let halfway = frame.light_dir.xyz + view;\n",
+        "let halfway = frame.light_dir.xyz + view_dir;\n",
         "        let nh = dot(n, halfway / max(length(halfway), 1e-4));\n",
-        "        let sky_half = vec3<f32>(0.35, 0.80, -0.48) + view;\n",
+        "        let sky_half = vec3<f32>(0.35, 0.80, -0.48) + view_dir;\n",
         "        let sky_h = dot(n, sky_half / max(length(sky_half), 1e-4));\n",
         "        let finish = u32(m.base.w);\n",
         "        let rough = f32(finish >> 8u) / 255.0;\n",
         "        let metal = f32(finish & 255u) / 255.0;\n",
-        "        c = mix(c, tc * tc, k);\n",
+        "        c = shadow_tinted(c, vis);\n",
         "        c += frame.light_color.rgb * slot_mesh_finish(nh, ndl * vis, sky_h, ndv, rough, metal, base);"
     ), 1))
 }
@@ -338,6 +337,25 @@ pub struct InstanceRaw {
     pub scale: [f32; 3],
     pub pad: f32,
     pub color: [f32; 4],
+}
+
+/// Hair, cutout coverage and independent draw streams can mark pixels
+/// outside the main instance upload. A swatch uses the same tone slot with
+/// its own coverage. Use the actual recipe shader flag because Cargo can
+/// enable cutout in another crate independently of the renderer's feature.
+#[cfg(any(test, all(target_arch = "wasm32", feature = "forward")))]
+pub(crate) fn opaque_forward(opaque_meshes: bool) -> bool {
+    #[cfg(feature = "material-split")]
+    if evani_material_recipes::shader::CUT_BUILT {
+        return false;
+    }
+    opaque_meshes && !cfg!(any(feature = "char-materials", feature = "view-model", feature = "world-draws", feature = "swatches"))
+}
+
+/// Alpha close to 0.999 could interpolate below the shader threshold.
+#[inline]
+pub(crate) fn opaque_instance(m: &MeshInstance) -> bool {
+    m.color[3] >= 1.0
 }
 
 /// One sprite as the sprite shader reads it (64 bytes, [`SPRITE_WORDS`]
@@ -402,14 +420,27 @@ pub fn pack_instances_with_decals<const K: usize>(
     out: &mut Vec<InstanceRaw>,
     counts: &mut [u32; K],
 ) {
+    pack_scene_instances(src, decals, out, counts);
+}
+
+/// Check coverage during the counting sort, including decals. This saves
+/// another traversal of the instance upload in the tone pass.
+pub(crate) fn pack_scene_instances<const K: usize>(
+    src: &[MeshInstance],
+    decals: &[MeshInstance],
+    out: &mut Vec<InstanceRaw>,
+    counts: &mut [u32; K],
+) -> bool {
+    let mut opaque = true;
     *counts = [0; K];
     for m in src.iter().chain(decals) {
         if let Some(c) = counts.get_mut(usize::from(m.mesh.0)) {
             *c += 1;
+            opaque &= opaque_instance(m);
         }
     }
     let total: usize = counts.iter().map(|&c| c as usize).sum();
-    out.clear();
+    // Every counted slot below is overwritten. Only zero newly grown slots.
     out.resize(total, InstanceRaw::zeroed());
     let mut next = [0usize; K];
     let mut at = 0;
@@ -427,6 +458,7 @@ pub fn pack_instances_with_decals<const K: usize>(
             *n += 1;
         }
     }
+    opaque
 }
 
 /// Shift a view-projection by a sub-pixel amount: `jitter_px` `[x, y]` in
@@ -573,6 +605,33 @@ mod tests {
             .validate(&module)
             .unwrap_or_else(|e| panic!("{name}: {e:?}"));
         module
+    }
+
+    #[test]
+    fn tonemap_can_skip_only_the_four_corner_reads_on_opaque_frames() {
+        let mesh = MeshInstance::new(MeshId::CUBE, [0.0; 3]);
+        let mut out = Vec::new();
+        let mut counts = [0; 3];
+        assert!(pack_scene_instances(&[], &[], &mut out, &mut counts));
+        assert!(pack_scene_instances(&[mesh, mesh], &[], &mut out, &mut counts));
+        #[cfg(feature = "material-split")]
+        if evani_material_recipes::shader::CUT_BUILT {
+            assert!(!opaque_forward(true), "a cut recipe can mark an otherwise opaque upload");
+        }
+        #[cfg(not(any(feature = "material-split", feature = "char-materials", feature = "view-model", feature = "world-draws", feature = "swatches")))]
+        assert!(opaque_forward(true));
+        for alpha in [0.0, 0.125, 0.5, 0.998, 0.999, f32::NAN] {
+            let mut decal = mesh;
+            decal.color[3] = alpha;
+            assert!(!pack_scene_instances(&[mesh], &[decal], &mut out, &mut counts));
+            let opaque = pack_scene_instances(&[decal, mesh], &[], &mut out, &mut counts);
+            assert!(!opaque && !opaque_forward(opaque));
+        }
+        assert!(pack_scene_instances(&[mesh], &[], &mut out, &mut counts));
+        assert_eq!(out.as_slice(), &[instance_raw(&mesh)]);
+        let (centre, branch) = TONEMAP.source.split_once("if (u.opaque_hdr < 0.5)").unwrap();
+        assert_eq!(centre.matches("textureSample(").count(), 1);
+        assert_eq!(branch.split_once("\n    }").unwrap().0.matches("textureSample(").count(), 4);
     }
 
     /// The screen-door fade as the shaders run it, on the CPU: the forward
@@ -1266,26 +1325,19 @@ const FORWARD_FULL: &str = concat!(
 );
 
 // Shadow cascades and soft shadows (S5-R4, features `shadow-cascades` and
-// `pcss`): the forward source (whichever variant above) cut at its shadow
-// lookup, `// evani.shader.shadows_sample` (forward_shadows.wgsl is always
-// the last file), with the new lookup appended, stripped of comments, at
-// compile time. `FORWARD.source` is this text, so the splicer and live slot
-// rebuilds see the `pcss_params` slot. Declared last: no line above moves.
+// `pcss`): keep the shared shadow projection in forward_shadows.wgsl
+// (always the last file). Cascaded PCF keeps the same box filter too.
+// Append only the selected replacement at compile time. `FORWARD.source`
+// is this text, so the splicer and live slot rebuilds see `pcss_params`.
 #[cfg(all(feature = "shadow-cascades", not(feature = "pcss")))]
-const SHADOW_TAIL: &str = concat!(
-    include_str!("../shaders/shadows_head.wgsl"),
-    include_str!("../shaders/shadows_two.wgsl"),
-    include_str!("../shaders/shadows_pcf.wgsl")
-);
+const SHADOW_TAIL: &str = include_str!("../shaders/shadows_two.wgsl");
 #[cfg(all(feature = "pcss", not(feature = "shadow-cascades"), not(feature = "pcss-stable")))]
 const SHADOW_TAIL: &str = concat!(
-    include_str!("../shaders/shadows_head.wgsl"),
     include_str!("../shaders/shadows_one.wgsl"),
     include_str!("../shaders/shadows_pcss.wgsl")
 );
 #[cfg(all(feature = "pcss", feature = "shadow-cascades", not(feature = "pcss-stable")))]
 const SHADOW_TAIL: &str = concat!(
-    include_str!("../shaders/shadows_head.wgsl"),
     include_str!("../shaders/shadows_two.wgsl"),
     include_str!("../shaders/shadows_pcss.wgsl")
 );
@@ -1303,8 +1355,12 @@ const fn find(s: &[u8], p: &[u8]) -> usize {
     panic!("forward shader marker not found")
 }
 
-#[cfg(any(feature = "shadow-cascades", feature = "pcss"))]
-const FORWARD_CUT: usize = find(FORWARD_SOURCE.as_bytes(), b"// evani.shader.shadows_sample");
+#[cfg(all(feature = "shadow-cascades", not(feature = "pcss")))]
+const FORWARD_CUT: usize = find(FORWARD_SOURCE.as_bytes(), b"fn shadow_vis(");
+#[cfg(all(feature = "pcss", not(feature = "pcss-stable")))]
+const FORWARD_CUT: usize = find(FORWARD_SOURCE.as_bytes(), b"fn shadow_filter(");
+#[cfg(feature = "pcss-stable")]
+const FORWARD_CUT: usize = find(FORWARD_SOURCE.as_bytes(), b"@group(0) @binding(2) var shadow_cmp:");
 #[cfg(any(feature = "shadow-cascades", feature = "pcss"))]
 const SHADOW_TAIL_BYTES: [u8; wgsl_strip(SHADOW_TAIL.as_bytes(), &mut [])] = wgsl_stripped(SHADOW_TAIL.as_bytes());
 #[cfg(any(feature = "shadow-cascades", feature = "pcss"))]
@@ -1430,13 +1486,11 @@ pub fn lit_test_stubs() -> String {
 // `pcss-stable`. Declared last: no line above moves.
 #[cfg(all(feature = "pcss-stable", not(feature = "shadow-cascades")))]
 const SHADOW_TAIL: &str = concat!(
-    include_str!("../shaders/shadows_head.wgsl"),
     include_str!("../shaders/shadows_one_stable.wgsl"),
     include_str!("../shaders/shadows_pcss_stable.wgsl")
 );
 #[cfg(all(feature = "pcss-stable", feature = "shadow-cascades"))]
 const SHADOW_TAIL: &str = concat!(
-    include_str!("../shaders/shadows_head.wgsl"),
     include_str!("../shaders/shadows_two_stable.wgsl"),
     include_str!("../shaders/shadows_pcss_stable.wgsl")
 );

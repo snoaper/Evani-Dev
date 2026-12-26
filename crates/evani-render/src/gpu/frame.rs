@@ -18,7 +18,7 @@ use crate::control::{QualityDriver, render_size, render_size_exact};
 use crate::graph::{RenderGraph, TargetKind};
 #[cfg(feature = "forward")]
 use crate::mesh::{self, MESH_SLOTS};
-use crate::post::{EffectShader, PostEffects, PostRecorder};
+use crate::post::{Blend, PostEffect, PostEffects, PostRecorder};
 use crate::shaders::{self, FRAME_WORDS, SpriteRaw};
 #[cfg(feature = "forward")]
 use crate::shaders::{InstanceRaw, Shading};
@@ -59,6 +59,7 @@ impl Ring {
 
     fn begin(&mut self) {
         self.region = (self.region + 1) % REGIONS;
+        self.overflowed = false;
         self.staging.clear();
     }
 
@@ -74,6 +75,15 @@ impl Ring {
         self.staging.extend_from_slice(bytemuck::cast_slice(words));
         self.staging.resize(start + need, 0);
         (self.region * REGION + start) as u32
+    }
+
+    /// Tone is reserved first. Only after recording the scene and post
+    /// draws do we know whether it can skip the fade resolve.
+    fn mark_tone_opaque(&mut self, offset: u32) {
+        if !self.overflowed {
+            let start = offset as usize - self.region * REGION;
+            self.staging[start + 8..start + 12].copy_from_slice(&1f32.to_ne_bytes());
+        }
     }
 
     fn upload(&self, queue: &wgpu::Queue) {
@@ -247,6 +257,15 @@ pub struct Gpu {
     particles: super::particles::GpuParticles, #[cfg(feature = "trails")] trails: super::trails::GpuTrails,
 }
 
+/// Binding 2 gathers raw depth for receiver-plane comparisons in stable PCSS.
+/// All other variants use the hardware's linear depth comparison.
+#[cfg(feature = "shadows")]
+pub(super) const SHADOW_SAMPLER: wgpu::SamplerBindingType = if cfg!(feature = "pcss-stable") {
+    wgpu::SamplerBindingType::NonFiltering
+} else {
+    wgpu::SamplerBindingType::Comparison
+};
+
 /// The shadow map's GPU side: depth pipeline, the map (made at the tier's
 /// size on first use), a 1x1 stand-in and the forward bind group that
 /// samples whichever is current.
@@ -265,6 +284,12 @@ struct Shadows {
 #[cfg(feature = "shadows")]
 impl Shadows {
     fn new(device: &wgpu::Device, layouts: &Layouts, ring: &wgpu::Buffer) -> Self {
+        #[cfg(feature = "pcss-stable")]
+        let cmp = device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some("evani.shadow_depth"),
+            ..Default::default()
+        });
+        #[cfg(not(feature = "pcss-stable"))]
         let cmp = device.create_sampler(&wgpu::SamplerDescriptor {
             label: Some("evani.shadow_cmp"),
             address_mode_u: wgpu::AddressMode::ClampToEdge,
@@ -984,6 +1009,9 @@ impl Gpu {
             let reg = world.res::<ParamRegistry>();
             (reg.f32(p.exposure), reg.f32(p.saturation), reg.vec3(p.clear_color), reg.bool(p.pixel_art))
         };
+        // Reserve tone before the variable number of views or effect draws
+        // can exhaust this frame's uniform ring.
+        let tone_off = self.ring.push(&[exposure, saturation, 0.0, 0.0]);
         // Live geocheck overrides: a magenta sky (the pass clear only; fog
         // keeps the real colour) and a sub-pixel projection jitter.
         // The geometry debug view also asks for plain materials, so its
@@ -1007,6 +1035,8 @@ impl Gpu {
         let _ = plain;
         self.sync_atlas(world, pixel_art);
         let sprite_off;
+        #[cfg(feature = "forward")]
+        let opaque_meshes;
         #[cfg(feature = "shadows")]
         let shadow_draw: Option<(u32, u32)>;
         // Particle groups with live particles this frame (`prepare` decided
@@ -1134,10 +1164,12 @@ impl Gpu {
                         #[cfg(not(feature = "capture"))]
                         jitter: None,
                     };
-                    self.view_lists.prepare(world, &mut rw, self.size, projections, &mut self.instances.staging);
+                    opaque_meshes = self.view_lists.prepare_with_coverage(world, &mut rw, self.size, projections, &mut self.instances.staging);
                 }
                 #[cfg(not(feature = "view-lists"))]
-                shaders::pack_instances_with_decals(&rw.meshes, &rw.decals, &mut self.instances.staging, &mut self.counts);
+                {
+                    opaque_meshes = shaders::pack_scene_instances(&rw.meshes, &rw.decals, &mut self.instances.staging, &mut self.counts);
+                }
                 #[cfg(feature = "models")] self.models.prepare(&self.device, &self.queue, world, &rw, driver.started() && !driver.warming_up(), cones_read); #[cfg(feature = "lamp-shadows")] self.lamps_faces(world, &rw, materials); #[cfg(feature = "point-lights")] self.lights.prepare(&self.queue, world, &rw, &self.views); #[cfg(feature = "kit-material")] if self.kit.prepare(&self.device, &self.queue, &self.layouts, world) { self.pipes.relaunch_kit(&self.device, &self.layouts, self.formats, world); } #[cfg(feature = "view-model")] self.vm_prepare(&rw, &lighting, materials, depth_read); #[cfg(feature = "ambient")] self.ambient_prepare(world, &rw, &lighting, materials); #[cfg(feature = "kit-textures")] pipelines::kit_textures::set_settled(driver.started() && !driver.warming_up()); #[cfg(feature = "swatches")] self.swatch_take(world, &lighting, materials);
             }
             rw.sort_sprites(); #[cfg(feature = "msdf")] self.msdf.frame(&self.device, &self.queue, &self.layouts.msdf, &mut rw, world);
@@ -1165,7 +1197,6 @@ impl Gpu {
         #[cfg(feature = "forward")]
         self.instances.upload(&self.device, &self.queue);
         self.sprites.upload(&self.device, &self.queue);
-        let tone_off = self.ring.push(&[exposure, saturation, 0.0, 0.0]);
         let present_off = self.ring.push(&[if self.encode_srgb { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0]); #[cfg(feature = "clustered")] { let ts = self.timer.compute_pass("lights.bin"); self.lights.dispatch(&mut enc, ts); } #[cfg(feature = "game-passes")] self.game.prepare(&self.device, &self.queue, world, &self.targets, self.size, self.formats); #[cfg(feature = "world-draws")] self.world_prepare(world, &mut enc);
 
         // ---- shadow map: depth from the light, before the graph ----
@@ -1225,6 +1256,10 @@ impl Gpu {
         } else {
             wgpu::StoreOp::Discard
         };
+        // A successful clear starts with alpha 1. Sprites, particles, roads
+        // and trails use A + dst.a * (1 - A), so they keep opaque alpha.
+        // Only skip the screen-door filter if every other writer agrees.
+        let mut opaque_hdr = false;
         for pass in graph.ordered().filter(|p| p.enabled) {
             #[cfg(feature = "compute")]
             if pass.kind == crate::graph::PassKind::Compute {
@@ -1248,6 +1283,7 @@ impl Gpu {
                     else {
                         continue;
                     };
+                    opaque_hdr = shaders::opaque_forward(opaque_meshes);
                     // With MSAA: draw 4x, resolve colour into hdr, and keep
                     // the 4x depth only for the depth resolve below.
                     let (color_view, resolve, color_store, depth_view) = match msaa {
@@ -1367,9 +1403,17 @@ impl Gpu {
                     };
                     let ts = self.timer.pass(pass.name);
                     #[cfg(feature = "forward")]
-                    let mut rp = begin_load(&mut enc, &hdr.view, "sprites", ts);
+                    let load = wgpu::LoadOp::Load;
                     #[cfg(not(feature = "forward"))]
-                    let mut rp = begin_clear(&mut enc, &hdr.view, "sprites", ts, clear);
+                    let load = wgpu::LoadOp::Clear(wgpu::Color {
+                        r: f64::from(clear[0]),
+                        g: f64::from(clear[1]),
+                        b: f64::from(clear[2]),
+                        a: 1.0,
+                    });
+                    #[cfg(not(feature = "forward"))]
+                    { opaque_hdr = true; }
+                    let mut rp = begin_color(&mut enc, &hdr.view, "sprites", ts, load);
                     let atlas_bg = if pixel_art { &self.atlas.bg[1] } else { &self.atlas.bg[0] }; #[cfg(feature = "pseudo3d")] { draws += self.road.draw(&mut rp, atlas_bg, sprite_off); }
                     // The sprites in runs between the screen particle groups
                     // (without groups: one draw of every sprite, as before).
@@ -1392,6 +1436,9 @@ impl Gpu {
                 } #[cfg(feature = "msdf")] ("render", "ui") => draws += self.draw_ui(&mut enc, pass.name, ui_from, sprite_count, sprite_off, pixel_art),
                 ("render", "tonemap") | ("render", "present") => {
                     let (idx, src, off) = if pass.name == "tonemap" {
+                        if opaque_hdr {
+                            self.ring.mark_tone_opaque(tone_off);
+                        }
                         (pipelines::TONEMAP, "hdr", tone_off)
                     } else {
                         (pipelines::PRESENT, "ldr", present_off)
@@ -1407,13 +1454,21 @@ impl Gpu {
                         continue;
                     };
                     let ts = self.timer.pass(pass.name);
-                    let mut rp = begin_load(&mut enc, dst, pass.name, ts);
+                    // The present triangle covers the entire canvas. A custom
+                    // tonemap slot may discard fragments, so keep its target.
+                    let full = idx == pipelines::PRESENT || self.pipes.builtin_tonemap;
+                    let mut rp = begin_color(&mut enc, dst, pass.name, ts, post_load(full));
                     rp.set_pipeline(pipe);
                     rp.set_bind_group(0, src, &[off]);
                     rp.draw(0..3, 0..1);
                     draws += 1;
                 }
-                _ => { #[cfg(feature = "game-passes")] if self.game.run(pass.name, &mut enc, &self.targets, &mut self.timer, &mut draws) { continue; }
+                _ => {
+                    #[cfg(feature = "game-passes")]
+                    if self.game.run(pass.name, &mut enc, &self.targets, &mut self.timer, &mut draws) {
+                        opaque_hdr &= !pass.outputs.contains(&"hdr");
+                        continue;
+                    }
                     let Some((ei, effect)) = fx.for_pass(pass.name) else {
                         continue;
                     };
@@ -1428,7 +1483,8 @@ impl Gpu {
                         ring: &mut self.ring,
                         timer: &mut self.timer,
                         effect: ei,
-                        shaders: effect.shaders(),
+                        post: effect.as_ref(),
+                        opaque_hdr: &mut opaque_hdr,
                         pass: pass.name,
                         draws: &mut draws,
                     };
@@ -1823,39 +1879,22 @@ fn a_group(
     })
 }
 
-fn begin_load<'e>(
-    enc: &'e mut wgpu::CommandEncoder,
-    view: &wgpu::TextureView,
-    label: &'static str,
-    ts: Option<wgpu::RenderPassTimestampWrites<'_>>,
-) -> wgpu::RenderPass<'e> {
-    enc.begin_render_pass(&wgpu::RenderPassDescriptor {
-        label: Some(label),
-        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-            view,
-            depth_slice: None,
-            resolve_target: None,
-            ops: wgpu::Operations {
-                load: wgpu::LoadOp::Load,
-                store: wgpu::StoreOp::Store,
-            },
-        })],
-        depth_stencil_attachment: None,
-        timestamp_writes: ts,
-        occlusion_query_set: None,
-        multiview_mask: None,
-    })
+/// A clear lets tiled GPUs start without fetching the old attachment.
+/// Preserve it for blending and for shaders that can skip pixels.
+fn post_load(overwrite: bool) -> wgpu::LoadOp<wgpu::Color> {
+    if overwrite {
+        wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT)
+    } else {
+        wgpu::LoadOp::Load
+    }
 }
 
-/// The sprites pass as the first writer of `hdr` (no 3D path): clear to
-/// `clear` (the live geocheck's magenta sky included), then draw.
-#[cfg(not(feature = "forward"))]
-fn begin_clear<'e>(
+fn begin_color<'e>(
     enc: &'e mut wgpu::CommandEncoder,
     view: &wgpu::TextureView,
     label: &'static str,
     ts: Option<wgpu::RenderPassTimestampWrites<'_>>,
-    clear: [f32; 3],
+    load: wgpu::LoadOp<wgpu::Color>,
 ) -> wgpu::RenderPass<'e> {
     enc.begin_render_pass(&wgpu::RenderPassDescriptor {
         label: Some(label),
@@ -1864,12 +1903,7 @@ fn begin_clear<'e>(
             depth_slice: None,
             resolve_target: None,
             ops: wgpu::Operations {
-                load: wgpu::LoadOp::Clear(wgpu::Color {
-                    r: f64::from(clear[0]),
-                    g: f64::from(clear[1]),
-                    b: f64::from(clear[2]),
-                    a: 1.0,
-                }),
+                load,
                 store: wgpu::StoreOp::Store,
             },
         })],
@@ -1894,8 +1928,8 @@ struct Recorder<'a> {
     ring: &'a mut Ring,
     timer: &'a mut Timer,
     effect: usize,
-    /// The effect's shaders (which ones read depth).
-    shaders: &'static [EffectShader],
+    post: &'a dyn PostEffect,
+    opaque_hdr: &'a mut bool,
     pass: &'static str,
     draws: &'a mut u32,
 }
@@ -1916,7 +1950,10 @@ impl PostRecorder for Recorder<'_> {
         let Some(dst) = self.gpu.targets.iter().find(|t| t.name == dst) else {
             return;
         };
-        let depth = self.shaders.get(shader).is_some_and(|s| s.depth);
+        let Some(sh) = self.post.shaders().get(shader) else {
+            return;
+        };
+        let depth = sh.depth;
         let bg = match src {
             Some(s) => {
                 let t = self.gpu.targets.iter().find(|t| t.name == s);
@@ -1933,7 +1970,11 @@ impl PostRecorder for Recorder<'_> {
         };
         let off = self.ring.push(uniforms);
         let ts = self.timer.pass(self.pass);
-        let mut rp = begin_load(self.enc, &dst.view, self.pass, ts);
+        let full = sh.blend == Blend::Replace && sh.slots.is_empty() && self.post.writes_entire_target(shader);
+        if dst.name == "hdr" {
+            *self.opaque_hdr &= sh.slots.is_empty() && self.post.preserves_opaque_hdr(shader);
+        }
+        let mut rp = begin_color(self.enc, &dst.view, self.pass, ts, post_load(full));
         rp.set_pipeline(pipe);
         rp.set_bind_group(0, bg, &[off]);
         rp.draw(0..3, 0..1);
@@ -1960,7 +2001,7 @@ impl Gpu {
             return 0;
         };
         let ts = self.timer.pass(name);
-        let mut rp = begin_load(enc, &ldr.view, name, ts);
+        let mut rp = begin_color(enc, &ldr.view, name, ts, wgpu::LoadOp::Load);
         let atlas_bg = if pixel_art { &self.atlas.bg[1] } else { &self.atlas.bg[0] };
         rp.set_pipeline(pipe);
         rp.set_bind_group(0, atlas_bg, &[off]);
@@ -2004,6 +2045,9 @@ mod world_draw;
 #[cfg(feature = "effect-mesh")]
 #[allow(clippy::too_many_arguments)]
 fn record_mesh(rec: &mut Recorder<'_>, shader: usize, src: &str, field: &str, dst: &str, zbuf: &str, clear_depth: bool, vertices: u32, uniforms: &[f32]) {
+    if dst == "hdr" {
+        *rec.opaque_hdr = false;
+    }
     let Some(pipe) = rec.gpu.pipes.effect(rec.effect, shader) else {
         return;
     };

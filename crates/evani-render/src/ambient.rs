@@ -38,7 +38,9 @@
 
 #[cfg(feature = "ibl")]
 use evani_core::params::Vec3Param;
-use evani_core::params::{F32Param, ParamDef, ParamError, ParamRegistry};
+use evani_core::params::ParamError;
+#[cfg(any(feature = "ibl", feature = "gtao"))]
+use evani_core::params::{F32Param, ParamDef, ParamRegistry};
 use evani_core::plugin::PluginContext;
 
 #[cfg(feature = "ibl")]

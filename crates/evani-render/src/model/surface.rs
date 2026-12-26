@@ -16,8 +16,12 @@ use serde_json::Value;
 use super::TexNeed;
 
 /// Floats per material surface uniform (4 vec4): metal factor, roughness
-/// factor, occlusion strength, unused; 8 unused; unused, unused, kind, unused.
+/// factor, occlusion strength, map layout; 8 spare; unused, unused, kind, unused.
 pub const SURFACE_WORDS: usize = 16;
+// surface.pbr.w in lit_orm. Zero keeps the original independent maps.
+// Negative values leave the stylizedpbr look's separate positive fur flag alone.
+const NO_MR: f32 = -1.0;
+const PACKED_ORM: f32 = -2.0;
 /// The word holding the material's [`Kind`] code.
 pub const KIND_WORD: usize = 14;
 
@@ -93,6 +97,7 @@ impl Default for Surface {
     fn default() -> Self {
         let mut words = [0.0; SURFACE_WORDS];
         words[1] = 1.0;
+        words[3] = NO_MR;
         Self { words, mr: None, occlusion: None }
     }
 }
@@ -113,9 +118,22 @@ pub fn material(g: &Gltf, m: Option<&Material>, textures: &mut Vec<TexNeed>) -> 
     s.words[0] = m.metallic_factor.clamp(0.0, 1.0);
     s.words[1] = m.roughness_factor.clamp(0.0, 1.0);
     s.mr = m.metallic_roughness_texture.as_ref().and_then(|r| super::need(g, r.texture, false, textures));
+    if s.mr.is_some() {
+        s.words[3] = 0.0;
+    }
     if let Some(r) = &m.occlusion_texture {
         s.occlusion = super::need(g, r.texture, false, textures);
         s.words[2] = if s.occlusion.is_some() { r.amount.clamp(0.0, 1.0) } else { 0.0 };
+        // Same linear texture and sampler, UV set and transform. Sharing an
+        // image alone is insufficient: two glTF textures can sample it differently.
+        if let Some(mr) = &m.metallic_roughness_texture
+            && s.mr.is_some()
+            && s.mr == s.occlusion
+            && mr.tex_coord == r.tex_coord
+            && mr.transform == r.transform
+        {
+            s.words[3] = PACKED_ORM;
+        }
     }
     s.words[KIND_WORD] = kind(&m.extras).code(); #[cfg(feature = "char-materials")] evani_material_character::record::apply(&m.extras, &mut s.words);
     s
