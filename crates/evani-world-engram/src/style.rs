@@ -364,3 +364,54 @@ pub fn transform(parts: &mut [MeshInstance], [x, y, z]: [f32; 3], yaw: f32, scal
         ];
     }
 }
+
+/// Keep painted patterns fixed as the floating origin moves. A gallery can
+/// also run without the `painting` feature and its material buffer.
+pub fn update_pattern_origin(
+    world: &evani_core::ecs::World,
+    slot: Option<usize>,
+    origin: impl FnOnce() -> [f32; 2],
+) {
+    #[cfg(not(feature = "painting"))]
+    let _ = (world, slot, origin);
+
+    #[cfg(feature = "painting")]
+    if let Some(slot) = slot
+        && let Some(mut surface) = world.try_res_mut::<evani_render::kit_material::KitMaterial>()
+        && surface.has_code()
+    {
+        let origin = origin();
+        if surface.data().len() <= slot {
+            surface.data_mut().resize(slot + 1, [0.; 4]);
+        }
+        if surface.data()[slot][..2] != origin {
+            surface.data_mut()[slot][..2].copy_from_slice(&origin);
+        }
+    }
+}
+
+#[test]
+fn pattern_origin_needs_a_painted_surface() {
+    let world = evani_core::ecs::World::new();
+    update_pattern_origin(&world, Some(0), || panic!("no material installed"));
+}
+
+#[cfg(all(test, feature = "painting"))]
+#[test]
+fn pattern_origin_preserves_other_lanes_and_only_updates_on_change() {
+    use evani_render::kit_material::{DEFAULT_WGSL, KitMaterial};
+
+    let mut world = evani_core::ecs::World::new();
+    world.insert_resource(KitMaterial::default());
+    update_pattern_origin(&world, Some(0), || panic!("no surface shader installed"));
+    world.res_mut::<KitMaterial>().set_wgsl(DEFAULT_WGSL);
+    update_pattern_origin(&world, None, || panic!("no pattern slot reserved"));
+    update_pattern_origin(&world, Some(8), || [10., -4.]);
+    assert_eq!(world.res::<KitMaterial>().data()[8], [10., -4., 0., 0.]);
+    world.res_mut::<KitMaterial>().data_mut()[8][2..].copy_from_slice(&[1., 2.]);
+    update_pattern_origin(&world, Some(8), || [11., 6.]);
+    assert_eq!(world.res::<KitMaterial>().data()[8], [11., 6., 1., 2.]);
+    let before = world.res::<KitMaterial>().generations();
+    update_pattern_origin(&world, Some(8), || [11., 6.]);
+    assert_eq!(world.res::<KitMaterial>().generations(), before);
+}

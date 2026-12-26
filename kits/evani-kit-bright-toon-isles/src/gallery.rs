@@ -994,18 +994,9 @@ fn draw<T: Interpretation>(world: &mut World) {
     let mut r = world.res_mut::<RenderWorld>();
     r.camera = p.chase(world, &w, &world.res::<ScenerySolids>());
     crate::frontier::draw(world, &mut r, &art.scenery);
-    if let Some(slot) = T::PATTERN_ORIGIN
-        && let Some(mut surface) = world.try_res_mut::<evani_render::kit_material::KitMaterial>()
-        && surface.has_code()
-    {
-        let origin = world.res::<crate::frontier::Region>().pattern_origin();
-        if surface.data().len() <= slot {
-            surface.data_mut().resize(slot + 1, [0.; 4]);
-        }
-        if surface.data()[slot][..2] != origin {
-            surface.data_mut()[slot][..2].copy_from_slice(&origin);
-        }
-    }
+    evani_world_engram::style::update_pattern_origin(world, T::PATTERN_ORIGIN, || {
+        world.res::<crate::frontier::Region>().pattern_origin()
+    });
     for mark in &p.dynamics.marks {
         beam(
             &mut r.meshes,
