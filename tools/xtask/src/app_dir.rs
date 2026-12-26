@@ -247,11 +247,16 @@ mod tests {
 
     #[test]
     fn target_folder_follows_cargo() {
-        let ws = Path::new("C:/games/demo");
+        // Cargo interprets CARGO_TARGET_DIR on the current host. A drive
+        // letter is an ordinary relative path component on Unix.
+        let ws = Path::new(if cfg!(windows) { "C:/games/demo" } else { "/games/demo" });
+        let shared = Path::new(if cfg!(windows) { "E:/shared" } else { "/shared" });
         assert_eq!(target_dir(ws, None), ws.join("target"));
         assert_eq!(target_dir(ws, Some(std::ffi::OsStr::new(""))), ws.join("target"));
-        assert_eq!(target_dir(ws, Some(std::ffi::OsStr::new("E:/shared"))), PathBuf::from("E:/shared"));
+        assert_eq!(target_dir(ws, Some(shared.as_os_str())), shared);
         assert_eq!(target_dir(ws, Some(std::ffi::OsStr::new("out"))), ws.join("out"));
+        #[cfg(unix)]
+        assert_eq!(target_dir(ws, Some(std::ffi::OsStr::new("E:/shared"))), ws.join("E:/shared"));
     }
 
     #[test]

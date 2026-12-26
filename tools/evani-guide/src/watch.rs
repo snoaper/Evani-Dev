@@ -161,8 +161,9 @@ pub fn lock_wait(line: &str) -> Option<&'static str> {
 /// `cargo test --quiet -p x`: the program's file name and its arguments, to
 /// name a step and to show how to run it alone.
 pub fn command_line(cmd: &Command) -> String {
-    let prog = std::path::Path::new(cmd.get_program()).file_stem().map_or_else(|| cmd.get_program().to_string_lossy().into_owned(), |s| s.to_string_lossy().into_owned());
-    std::iter::once(prog).chain(cmd.get_args().map(|a| a.to_string_lossy().into_owned())).collect::<Vec<_>>().join(" ")
+    let path = cmd.get_program().to_string_lossy().replace('\\', "/");
+    let prog = std::path::Path::new(&path).file_stem().unwrap_or(cmd.get_program()).to_string_lossy();
+    std::iter::once(prog).chain(cmd.get_args().map(|a| a.to_string_lossy())).collect::<Vec<_>>().join(" ")
 }
 
 /// One heartbeat line.
@@ -351,9 +352,11 @@ mod tests {
 
     #[test]
     fn a_command_line_names_the_program_and_its_arguments() {
-        let mut c = Command::new(r"C:\Users\x\.cargo\bin\cargo.exe");
-        c.args(["test", "--quiet", "-p", "evani-render"]);
-        assert_eq!(command_line(&c), "cargo test --quiet -p evani-render");
+        for program in [r"C:\Users\x\.cargo\bin\cargo.exe", "/Users/x/.cargo/bin/cargo", "cargo"] {
+            let mut c = Command::new(program);
+            c.args(["test", "--quiet", "-p", "evani-render"]);
+            assert_eq!(command_line(&c), "cargo test --quiet -p evani-render");
+        }
     }
 
     #[test]

@@ -304,9 +304,10 @@ pub fn relink_text(cargo_toml: &str, crates: &BTreeMap<String, String>, engine_r
             continue;
         };
         let old = &line[start..start + len];
-        // A relative path is the game's own copy of the crate (a kit kept in
-        // the game), never the engine's.
-        if !Path::new(old).is_absolute() {
+        // The game may have moved between Windows and Unix. Recognise the
+        // old machine's absolute paths, but keep relative, game-owned kits.
+        let drive = matches!(old.as_bytes(), [letter, b':', b'/' | b'\\', ..] if letter.is_ascii_alphabetic());
+        if !old.starts_with('/') && !old.starts_with(r"\\") && !drive {
             out.push(line.to_string());
             continue;
         }
@@ -640,6 +641,20 @@ mod tests {
         // Already right: nothing changes.
         let (same, none) = relink_text(&new, &crates, Path::new("D:/packs/.evani-keep-evani-dev-engine-0.1.0/engine"));
         assert!(none.is_empty() && same == new);
+    }
+
+    #[test]
+    fn relink_recognises_paths_from_the_previous_machine() {
+        let crates = [("evani-core".to_string(), "crates/evani-core".to_string())].into();
+        let manifest = |path: &str| format!("[dependencies]\nevani-core = {{ path = \"{path}\" }}\n");
+        for old in ["/opt/engine", "c:/engine", r"D:\\engine", "//server/engine", r"\\\\server\\engine"] {
+            let (new, changed) = relink_text(&manifest(old), &crates, Path::new("/new"));
+            assert_eq!(changed, ["evani-core"], "{old}");
+            assert_eq!(new, manifest("/new/crates/evani-core"));
+        }
+        for local in ["kit", "../kit", "D:kit", "my:/kit"] {
+            assert_eq!(relink_text(&manifest(local), &crates, Path::new("/new")), (manifest(local), vec![]));
+        }
     }
 
     #[test]

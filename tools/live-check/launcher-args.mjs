@@ -16,7 +16,8 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const launcher = path.resolve(here, "..", "..", ".vibedeck", "dev-harness", "live.mjs");
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "evani-launcher-args-"));
+// Node resolves the copied launcher through symlinks (e.g. /var -> /private/var on macOS).
+const tmp = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "evani-launcher-args-"));
 try {
   const pack = path.join(tmp, "pack");
   const harness = path.join(pack, "engine", ".vibedeck", "dev-harness");
