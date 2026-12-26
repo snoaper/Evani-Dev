@@ -45,6 +45,51 @@ pub fn promote<T: SlotCopy>(slot: &mut Option<T>, cones_read: bool) {
     }
 }
 
+/// Charge the tier for the copies that actually occupy a slot. An upload
+/// can replace either the whole slot or just the copy waiting to be shown.
+#[cfg(any(target_arch = "wasm32", test))]
+pub(crate) trait TexturedCopy: SlotCopy {
+    /// Texture bytes of this copy alone, including just its kept mips.
+    fn texture_bytes(&self) -> u64;
+
+    fn slot_bytes(&self) -> u64 {
+        self.texture_bytes() + self.next().map_or(0, Self::texture_bytes)
+    }
+
+    /// Plan without mutating the account: a failed upload keeps the slot.
+    fn available(slot: Option<&Self>, resident: u64, budget: u64, waits: bool) -> u64 {
+        let retiring = slot.map_or(0, |old| {
+            if waits && old.shown() {
+                old.next().map_or(0, Self::texture_bytes)
+            } else {
+                old.slot_bytes()
+            }
+        });
+        budget.saturating_sub(resident - retiring)
+    }
+
+    /// Commit only after upload succeeds. Return this slot's new charge
+    /// for level release, including a previous copy still on screen.
+    fn install(self, slot: &mut Option<Self>, resident: &mut u64) -> u64 {
+        *resident -= slot.as_ref().map_or(0, Self::slot_bytes);
+        keep_old(slot, self);
+        let bytes = slot.as_ref().map_or(0, Self::slot_bytes);
+        *resident += bytes;
+        bytes
+    }
+
+    /// When a waiting copy takes over, return the remaining charge once.
+    fn promote_waiting(slot: &mut Option<Self>, cones_read: bool, resident: &mut u64) -> Option<u64> {
+        let old = slot.as_ref()?;
+        old.next()?;
+        let freed = old.texture_bytes();
+        promote(slot, cones_read);
+        let shown = slot.as_ref().filter(|g| g.next().is_none())?;
+        *resident -= freed;
+        Some(shown.texture_bytes())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -82,6 +127,110 @@ mod tests {
     /// What a frame draws from the slot: the shown copy's name, if any.
     fn drawn(slot: &Option<C>) -> Option<&'static str> {
         slot.as_ref().filter(|c| c.shown()).map(|c| c.0)
+    }
+
+    fn texture() -> crate::texture::TexSize {
+        crate::texture::TexSize { width: 8, height: 8, levels: 4, block: (1, 4) }
+    }
+
+    impl TexturedCopy for C {
+        fn texture_bytes(&self) -> u64 {
+            match self.0 {
+                "full" => texture().bytes(0),
+                "half" => texture().bytes(1),
+                "quarter" => texture().bytes(2),
+                _ => 0,
+            }
+        }
+    }
+
+    #[test]
+    fn repeated_replacements_keep_the_top_mip_without_charging_old_copies() {
+        let other_models = 1234;
+        let full = texture().bytes(0);
+        let budget = other_models + full;
+        let (mut slot, mut resident) = (None, other_models);
+        for _ in 0..128 {
+            let room = C::available(slot.as_ref(), resident, budget, false);
+            assert_eq!(room, full);
+            assert_eq!(crate::texture::drop_top_mips(&[texture()], room), [0]);
+            assert_eq!(C("full", true, false, None).install(&mut slot, &mut resident), full);
+            assert_eq!(resident, budget);
+        }
+        // A failed upload has only planned a budget. Nothing is retired.
+        assert_eq!(C::available(slot.as_ref(), resident, budget / 2, false), 0);
+        assert_eq!(drawn(&slot), Some("full"));
+        assert_eq!(resident, budget);
+    }
+
+    #[test]
+    fn a_new_bake_replaces_only_the_waiting_copy_until_promotion() {
+        let (full, half, quarter) = (texture().bytes(0), texture().bytes(1), texture().bytes(2));
+        let budget = full + half;
+        let (mut slot, mut resident) = (None, 0);
+        C("full", true, true, None).install(&mut slot, &mut resident);
+        assert_eq!(C::available(slot.as_ref(), resident, budget, true), half);
+        assert_eq!(C("half", false, false, None).install(&mut slot, &mut resident), budget);
+        assert_eq!(resident, budget);
+        assert_eq!(C::available(slot.as_ref(), resident, budget, true), half);
+        assert_eq!(C::available(slot.as_ref(), resident, budget, false), budget);
+        assert_eq!(C("quarter", false, false, None).install(&mut slot, &mut resident), full + quarter);
+        assert_eq!(C::promote_waiting(&mut slot, true, &mut resident), None);
+        assert_eq!(drawn(&slot), Some("full"));
+        assert_eq!(resident, full + quarter);
+        slot.as_mut().unwrap().baking().2 = true;
+        assert_eq!(C::promote_waiting(&mut slot, true, &mut resident), Some(quarter));
+        assert_eq!(C::promote_waiting(&mut slot, true, &mut resident), None);
+        assert_eq!(drawn(&slot), Some("quarter"));
+        assert_eq!(resident, quarter);
+        // Returning to a shadow map promotes immediately, even mid-bake.
+        C("full", false, false, None).install(&mut slot, &mut resident);
+        assert_eq!(C::promote_waiting(&mut slot, false, &mut resident), Some(full));
+        assert_eq!(drawn(&slot), Some("full"));
+        assert_eq!(resident, full);
+    }
+
+    #[test]
+    fn a_never_shown_copy_or_pending_pair_can_be_replaced_in_full() {
+        let (full, half) = (texture().bytes(0), texture().bytes(1));
+        let (mut slot, mut resident) = (None, 0);
+        C("full", false, false, None).install(&mut slot, &mut resident);
+        assert_eq!(C::available(slot.as_ref(), resident, full, true), full);
+        C("half", false, false, None).install(&mut slot, &mut resident);
+        assert_eq!(resident, half);
+        assert_eq!(drawn(&slot), None);
+        C("full", true, true, None).install(&mut slot, &mut resident);
+        C("half", false, false, None).install(&mut slot, &mut resident);
+        assert_eq!(resident, full + half);
+        C("half", true, true, None).install(&mut slot, &mut resident);
+        assert_eq!(resident, half);
+        assert_eq!(drawn(&slot), Some("half"));
+        assert!(slot.as_ref().unwrap().next().is_none());
+        // A replacement without drawable parts has no cones to wait for.
+        assert_eq!(C("empty", true, true, None).install(&mut slot, &mut resident), 0);
+        assert_eq!(resident, 0);
+    }
+
+    #[cfg(feature = "level-groups")]
+    #[test]
+    fn releasing_a_level_mid_bake_refunds_both_copies_once() {
+        use crate::model::{Models, stream::tests::entry};
+        let mut models = Models::default();
+        models.set_manifest(Some(evani_core::assets::AssetManifest {
+            version: 2,
+            assets: vec![entry("tree.glb", &[], None, "level:forest", 0)],
+        }));
+        let tree = models.load("models/tree.glb");
+        let (mut slot, mut resident) = (None, 0);
+        for copy in [C("full", true, true, None), C("half", false, false, None)] {
+            let bytes = copy.install(&mut slot, &mut resident);
+            models.stream.levels.uploaded(tree, bytes);
+        }
+        assert_eq!(resident, texture().bytes(0) + texture().bytes(1));
+        assert_eq!(models.texture_bytes(), resident);
+        assert_eq!(models.release("level:forest"), resident);
+        assert_eq!(models.stream.levels.take_sweep(), (vec![tree], resident));
+        assert_eq!(models.stream.levels.take_sweep(), (Vec::new(), 0));
     }
 
     #[test]

@@ -54,6 +54,16 @@ fn uniform_buffer(dev: &wgpu::Device, label: &'static str, bytes: u64) -> wgpu::
 }
 
 impl RecipesGpu {
+    /// Blocks own a second reference to the material uniform for edits.
+    #[cfg(feature = "level-groups")]
+    pub(super) fn release(&mut self, model: ModelId) {
+        use crate::model::handle::level::clear_slot;
+
+        clear_slot(&mut self.blocks, model);
+        #[cfg(feature = "material-split")]
+        clear_slot(&mut self.kinds, model);
+    }
+
     pub(super) fn new(dev: &wgpu::Device, queue: &wgpu::Queue) -> Self {
         let frame = uniform_buffer(dev, "evani.model.recipes_frame", FRAME_BYTES as u64);
         queue.write_buffer(
@@ -222,6 +232,12 @@ pub(super) struct CutShadows {
 
 #[cfg(all(feature = "shadows", any(feature = "material-recipes-cut", feature = "material-recipes-blend")))]
 impl CutShadows {
+    /// Masked groups keep a reference to their base texture and uniforms.
+    #[cfg(feature = "level-groups")]
+    pub(super) fn release(&mut self, model: ModelId) {
+        crate::model::handle::level::clear_slot(&mut self.groups, model);
+    }
+
     pub(super) fn new(dev: &wgpu::Device, shadow_frame: &wgpu::BindGroupLayout) -> Self {
         use super::models_surface::uniform;
         let layout = dev.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -280,10 +296,17 @@ impl CutShadows {
         Self { pipeline, layout, groups: Vec::new() }
     }
 
+    /// Drop references to the previous base textures even if the new
+    /// model has no materials, so a replacement really frees its charge.
+    pub(super) fn start(&mut self, model: ModelId) {
+        if let Some(groups) = self.groups.get_mut(model.0 as usize) {
+            groups.clear();
+        }
+    }
+
     /// Material `material` of model `model` as uploaded: its group 1 when it
     /// is alpha-masked (`mask`: glTF alphaMode MASK, which every cut-out row
-    /// is; material 0 starts the model afresh, so a reloaded model never keeps
-    /// an old one).
+    /// is).
     #[allow(clippy::too_many_arguments)]
     pub(super) fn keep(&mut self, dev: &wgpu::Device, frame: &wgpu::Buffer, model: ModelId, material: usize, mask: bool, ub: &wgpu::Buffer, base: &wgpu::TextureView, sampler: &wgpu::Sampler, block: &wgpu::Buffer) {
         let m = model.0 as usize;
@@ -293,9 +316,6 @@ impl CutShadows {
         let Some(v) = self.groups.get_mut(m) else {
             return;
         };
-        if material == 0 {
-            v.clear();
-        }
         if v.len() <= material {
             v.resize(material + 1, None);
         }

@@ -3,9 +3,9 @@
 //! Pure functions, so they are tested natively; the GPU side
 //! (`gpu::models`) only uploads what they decide.
 
-/// The texture formats a model texture can arrive in, in the order the
-/// loader prefers them (KTX2Loader's order: ASTC 4x4, BC7, BC1/BC3, ETC2,
-/// then plain RGBA).
+/// The texture formats a model texture can arrive in, in Evani's order
+/// of preference for pre-encoded sets. A Basis transcoder can instead
+/// choose different priorities for different source encodings.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TexFormat {
     Astc4x4,
@@ -143,6 +143,12 @@ pub fn parse_ktx2(b: &[u8]) -> Result<Ktx2, &'static str> {
         return Err("ktx2: only plain 2D textures are read");
     }
     let block = block_of(vk_format).ok_or("ktx2: a format the engine does not upload")?;
+    // Check the largest level, including partial blocks, before computing
+    // byte counts from untrusted dimensions.
+    let blocks = u64::from(width.div_ceil(block.0)) * u64::from(height.div_ceil(block.0));
+    if blocks.checked_mul(u64::from(block.1)).is_none() {
+        return Err("ktx2: a level's size overflows");
+    }
     if level_count > 16 || (width >> (level_count - 1)) == 0 && (height >> (level_count - 1)) == 0 {
         return Err("ktx2: more levels than the size allows");
     }
@@ -183,6 +189,23 @@ impl TexSize {
     pub fn bytes(&self, skip: u32) -> u64 {
         (skip..self.levels.max(1)).map(|i| level_bytes((self.width >> i).max(1), (self.height >> i).max(1), self.block)).sum()
     }
+
+    /// Back off a budgeted mip drop until WebGPU can use the level as a
+    /// compressed texture's base. A thin axis stays one texel wide even
+    /// when the shift gives zero, which would pass a whole-block check.
+    #[cfg(any(target_arch = "wasm32", test))]
+    pub(crate) fn block_aligned_skip(self, mut skip: u32) -> u32 {
+        let (block, _) = self.block;
+        while skip > 0 && block > 1 {
+            let w = (self.width >> skip).max(1);
+            let h = (self.height >> skip).max(1);
+            if w.is_multiple_of(block) && h.is_multiple_of(block) {
+                break;
+            }
+            skip -= 1;
+        }
+        skip
+    }
 }
 
 /// Hold `textures` to `budget` bytes: while over, the texture whose
@@ -193,17 +216,30 @@ impl TexSize {
 pub fn drop_top_mips(textures: &[TexSize], budget: u64) -> Vec<u32> {
     let mut skip = vec![0u32; textures.len()];
     let mut total: u64 = textures.iter().map(|t| t.bytes(0)).sum();
-    while total > budget {
-        let top = |i: usize| {
-            let t = &textures[i];
-            let s = skip[i];
-            if s + 1 >= t.levels.max(1) { 0 } else { level_bytes((t.width >> s).max(1), (t.height >> s).max(1), t.block) }
-        };
-        let Some(i) = (0..textures.len()).filter(|&i| top(i) > 0).max_by_key(|&i| (top(i), core::cmp::Reverse(i))) else {
-            break;
-        };
-        total -= top(i);
-        skip[i] += 1;
+    if total <= budget {
+        return skip;
+    }
+    // Mips never grow. Drop all tops of the largest byte size in index
+    // order, recording the next size in the same sweep. Keep tied blocks
+    // on the same texture first, just as a one-at-a-time selection does.
+    let mut largest = textures.iter().filter(|t| t.levels > 1).map(|t| level_bytes(t.width, t.height, t.block)).max().unwrap_or(0);
+    while largest > 0 {
+        let mut next = 0;
+        for (t, s) in textures.iter().zip(&mut skip) {
+            while *s + 1 < t.levels {
+                let top = level_bytes((t.width >> *s).max(1), (t.height >> *s).max(1), t.block);
+                if top != largest {
+                    next = next.max(top);
+                    break;
+                }
+                total -= top;
+                *s += 1;
+                if total <= budget {
+                    return skip;
+                }
+            }
+        }
+        largest = next;
     }
     skip
 }
@@ -260,6 +296,8 @@ mod tests {
         assert!(parse_ktx2(&f[..50]).is_err());
         assert!(parse_ktx2(&ktx2(999, 8, 8, &[64], 0)).is_err());
         assert!(parse_ktx2(&ktx2(43, 1, 1, &[4, 4], 0)).is_err());
+        assert!(parse_ktx2(&ktx2(43, 1 << 31, 1 << 31, &[0], 0)).is_err());
+        assert!(parse_ktx2(&ktx2(145, u32::MAX, u32::MAX, &[0], 0)).is_err());
         assert!(parse_ktx2(&[]).is_err());
     }
 
@@ -307,5 +345,57 @@ mod tests {
         assert_eq!(level_bytes(1, 1, (4, 16)), 16);
         assert_eq!(level_bytes(5, 4, (4, 8)), 16);
         assert_eq!(TexSize { width: 8, height: 8, levels: 4, block: (4, 16) }.bytes(0), 64 + 16 + 16 + 16);
+    }
+
+    #[test]
+    fn thin_compressed_textures_keep_a_whole_block_on_both_axes() {
+        for (width, height) in [(128, 4), (4, 128), (128, 8), (8, 128)] {
+            let t = TexSize { width, height, levels: full_levels(width, height), block: (4, 16) };
+            assert_eq!(t.block_aligned_skip(drop_top_mips(&[t], t.bytes(0))[0]), 0);
+            // At 144 bytes the planner wants a 16 x 1 (or 1 x 16) base.
+            let skip = drop_top_mips(&[t], 144)[0];
+            assert_eq!(skip, 3);
+            let last_aligned = if width.min(height) == 4 { 0 } else { 1 };
+            assert_eq!(t.block_aligned_skip(skip), last_aligned);
+            assert_eq!(t.block_aligned_skip(drop_top_mips(&[t], 0)[0]), last_aligned);
+            // RGBA has no such restriction, even down to a single texel.
+            let rgba = TexSize { block: (1, 4), ..t };
+            assert_eq!(rgba.block_aligned_skip(skip), skip);
+            assert_eq!(rgba.block_aligned_skip(t.levels - 1), t.levels - 1);
+        }
+        let square = TexSize { width: 64, height: 64, levels: 7, block: (4, 8) };
+        assert_eq!(square.block_aligned_skip(3), 3);
+        assert_eq!(square.block_aligned_skip(6), 4);
+    }
+
+    #[test]
+    fn budget_sweeps_match_greedy_selection_at_every_threshold() {
+        let sizes = [
+            (128, 128, (4, 16)), (128, 128, (4, 16)), (64, 64, (1, 4)),
+            (75, 43, (4, 8)), (7, 37, (1, 4)), (1, 1, (4, 16)),
+        ].map(|(width, height, block)| TexSize { width, height, block, levels: full_levels(width, height) });
+        let mut total: u64 = sizes.iter().map(|s| s.bytes(0)).sum();
+        let mut expected = [0; 6];
+        loop {
+            assert_eq!(drop_top_mips(&sizes, total), expected);
+            let mut largest = 0;
+            let mut index = 0;
+            for (i, t) in sizes.iter().enumerate() {
+                let s = expected[i];
+                if s + 1 < t.levels {
+                    let bytes = t.bytes(s) - t.bytes(s + 1);
+                    if bytes > largest {
+                        (largest, index) = (bytes, i);
+                    }
+                }
+            }
+            if largest == 0 {
+                break;
+            }
+            expected[index] += 1;
+            assert_eq!(drop_top_mips(&sizes, total - 1), expected);
+            total -= largest;
+        }
+        assert_eq!(drop_top_mips(&sizes, 0), expected);
     }
 }

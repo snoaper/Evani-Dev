@@ -13,6 +13,7 @@ impl ModelGpu {
     pub(super) fn cut_shadows(&self, rp: &mut wgpu::RenderPass<'_>, bg: &wgpu::BindGroup, off: u32) -> u32 {
         let mut draws = 0;
         let mut set = false;
+        let mut material = super::MaterialBinding::default();
         for r in &self.runs {
             let Some(p) = self.ready.get(r.model).and_then(Option::as_ref).and_then(|m| m.parts.get(r.part)) else {
                 continue;
@@ -26,7 +27,7 @@ impl ModelGpu {
                 rp.set_vertex_buffer(1, self.instances.slice(..));
                 set = true;
             }
-            rp.set_bind_group(1, g, &[]);
+            material.set(rp, g);
             rp.set_vertex_buffer(0, p.vb.slice(..));
             rp.set_index_buffer(p.ib.slice(..), wgpu::IndexFormat::Uint32);
             rp.draw_indexed(0..p.count, 0, r.first..r.first + r.count);

@@ -11,7 +11,7 @@
 //!   particles, the forward pass draws them through the blend pipeline (the
 //!   same patched module with `REC_BLEND = 1`: premultiplied alpha, depth
 //!   test on, depth writes off, destination alpha kept so the tone map's
-//!   screen-door marks survive), one draw per instance, ordered by priority,
+//!   screen-door marks survive), ordered by priority,
 //!   then far to near by the instance's centre (per object: enough for panes,
 //!   cards and emitters), then by run and instance so ties never flicker.
 //! - Refract-mode glass (frosted, wavy, block) is left for the glass pass,
@@ -37,6 +37,7 @@ use evani_material_recipes::split::{BLEND, GLASS};
 use super::super::pipelines::{Layouts, Pipelines};
 use super::ModelGpu;
 use crate::model::INSTANCE_WORDS;
+use crate::model::draws::blend_batches;
 use crate::world::RenderWorld;
 
 /// The copy of the opaque colour's format (HDR, so a bright sky refracts
@@ -49,14 +50,6 @@ const COPY_MIPS: u32 = 3;
 /// Frames without refracting glass before the copy is freed.
 #[cfg(feature = "material-recipes-refract")]
 const COPY_IDLE: u32 = 240;
-
-/// One see-through draw this frame: run, instance and mode.
-#[derive(Clone, Copy, Debug)]
-struct Item {
-    run: u32,
-    instance: u32,
-    mode: u8,
-}
 
 /// The copy of the opaque colour and its groups.
 #[cfg(feature = "material-recipes-refract")]
@@ -77,8 +70,8 @@ pub(in crate::gpu) struct BlendGpu {
     modes: Vec<Vec<(u8, i32)>>,
     /// `material.recipe.blend.enabled`: off draws every blended part opaque.
     on: bool,
-    /// This frame's see-through draws, in draw order.
-    order: Vec<Item>,
+    /// Also the reusable sort scratch. Each id is (run, instance, mode).
+    order: Vec<SortKey>,
     /// This frame has refracting glass and the refraction is on.
     glass: bool,
     /// The AO depth prepass is drawing (it skips blended parts).
@@ -161,6 +154,10 @@ impl BlendGpu {
         self.modes.get(model).and_then(|v| v.get(material)).map_or(0, |m| m.0)
     }
 
+    #[cfg(feature = "level-groups")]
+    pub(super) fn release(&mut self, model: crate::model::ModelId) {
+        crate::model::handle::level::clear_slot(&mut self.modes, model);
+    }
 }
 
 /// The blend (`see` 1) and glass (`see` 2) pipelines are the model pipeline
@@ -301,16 +298,20 @@ impl ModelGpu {
             }
         }
         let eye = rw.camera.eye;
-        let mut keys = Vec::new();
+        self.blend.order.clear();
+        let mut has_glass = false;
         for (ri, r) in self.runs.iter().enumerate() {
             let Some(p) = self.ready.get(r.model).and_then(Option::as_ref).and_then(|m| m.parts.get(r.part)) else {
                 continue;
             }; #[cfg(feature = "skinning")] if p.sb.is_some() { continue; }
-            let mode = self.blend.mode(r.model, p.part.material);
-            if mode == 0 {
+            let Some(&(mode, priority)) = self.blend.modes.get(r.model).and_then(|v| v.get(p.part.material)) else {
+                continue;
+            };
+            // A disabled blend pass still keeps its refraction copy warm.
+            has_glass |= mode == REFRACT;
+            if mode == 0 || !self.blend.on {
                 continue;
             }
-            let priority = self.blend.modes.get(r.model).and_then(|v| v.get(p.part.material)).map_or(0, |m| m.1);
             for k in 0..r.count {
                 let i = (r.first + k) as usize * INSTANCE_WORDS;
                 let Some(w) = self.staging.get(i..i + INSTANCE_WORDS) else {
@@ -323,13 +324,11 @@ impl ModelGpu {
                 let d2 = (0..3).map(|a| (at[a] - eye[a]) * (at[a] - eye[a])).sum::<f32>();
                 // The id is the draw itself (run, instance, mode); runs and instances
                 // come in order, so it also breaks ties as they were staged.
-                keys.push(SortKey { priority, dist2: if sort { d2 } else { 0.0 }, id: (ri as u32, r.first + k, u32::from(mode)) });
+                self.blend.order.push(SortKey { priority, dist2: if sort { d2 } else { 0.0 }, id: (ri as u32, r.first + k, u32::from(mode)) });
             }
         }
-        sort_far_to_near(&mut keys);
-        self.blend.order.clear();
-        self.blend.order.extend(keys.iter().map(|k| Item { run: k.id.0, instance: k.id.1, mode: k.id.2 as u8 }));
-        self.blend.glass = refract && self.blend.order.iter().any(|it| it.mode == REFRACT);
+        sort_far_to_near(&mut self.blend.order);
+        self.blend.glass = refract && has_glass;
         #[cfg(feature = "material-recipes-refract")]
         {
             let idle = if self.blend.glass { 0 } else { self.blend.idle.get().saturating_add(1) };
@@ -354,14 +353,14 @@ impl ModelGpu {
             rp.set_bind_group(0, frame_bg, &[off]);
             rp.set_viewport(px[0], px[1], px[2], px[3], 0.0, 1.0);
             // Refracting glass whose glass pipeline is in is left to the glass pass.
-            draws += self.blend_items(rp, pipes, BLEND, ms, |it, (code, kind)| !(glass && it.mode == REFRACT && pipes.material_ready(GLASS, false, code, kind)), tris);
+            draws += self.blend_items(rp, pipes, BLEND, ms, |mode, (code, kind)| !(glass && mode == REFRACT && pipes.material_ready(GLASS, false, code, kind)), tris);
         }
         draws
     }
 
     /// Material (recipe code, character kind) of a see-through item.
-    fn item_split(&self, it: &Item) -> Option<(u8, u8)> {
-        let r = self.runs.get(it.run as usize)?;
+    fn item_split(&self, run: u32) -> Option<(u8, u8)> {
+        let r = self.runs.get(run as usize)?;
         let p = self.ready.get(r.model).and_then(Option::as_ref)?.parts.get(r.part)?;
         Some(self.recipes.split_of(r.model, p.part.material))
     }
@@ -385,23 +384,27 @@ impl ModelGpu {
             return false;
         }
         let mut any = false;
-        for it in self.blend.order.iter().filter(|it| it.mode == REFRACT) {
-            if let Some((code, kind)) = self.item_split(it) {
+        for batch in self.blend.order.chunk_by(|a, b| a.id.0 == b.id.0) {
+            let (run, _, mode) = batch[0].id;
+            if mode == u32::from(REFRACT) && let Some((code, kind)) = self.item_split(run) {
                 any |= pipes.material(GLASS, false, code, kind).is_some();
             }
         }
         any
     }
 
-    /// Draw the order's items `keep` lets through, one instance each, each
+    /// Draw the order's items `keep` lets through, consecutive instances
     /// with its material's pipeline of pass `see` (an item whose pipeline
     /// is not built yet is skipped: it drew opaque).
     #[allow(clippy::too_many_arguments)]
-    fn blend_items(&self, rp: &mut wgpu::RenderPass<'_>, pipes: &Pipelines, see: u8, ms: bool, keep: impl Fn(&Item, (u8, u8)) -> bool, tris: &mut u32) -> u32 {
+    fn blend_items(&self, rp: &mut wgpu::RenderPass<'_>, pipes: &Pipelines, see: u8, ms: bool, keep: impl Fn(u8, (u8, u8)) -> bool, tris: &mut u32) -> u32 {
         let mut draws = 0;
         let mut cur: Option<&wgpu::RenderPipeline> = None;
-        for it in &self.blend.order {
-            let Some(r) = self.runs.get(it.run as usize) else {
+        let mut material = super::MaterialBinding::default();
+        let mut geometry = None;
+        for batch in blend_batches(&self.blend.order) {
+            let (run, first, mode) = batch[0].id;
+            let Some(r) = self.runs.get(run as usize) else {
                 continue;
             };
             let Some(gm) = self.ready.get(r.model).and_then(Option::as_ref) else {
@@ -414,7 +417,7 @@ impl ModelGpu {
                 continue;
             };
             let (code, kind) = self.recipes.split_of(r.model, p.part.material);
-            if !keep(it, (code, kind)) {
+            if !keep(mode as u8, (code, kind)) {
                 continue;
             }
             let Some(pipe) = pipes.material(see, ms, code, kind) else {
@@ -424,12 +427,16 @@ impl ModelGpu {
                 rp.set_pipeline(pipe);
                 cur = Some(pipe);
             }
-            rp.set_bind_group(1, mat, &[]);
-            rp.set_vertex_buffer(0, p.vb.slice(..));
-            rp.set_index_buffer(p.ib.slice(..), wgpu::IndexFormat::Uint32);
-            rp.draw_indexed(0..p.count, 0, it.instance..it.instance + 1);
+            material.set(rp, mat);
+            if geometry != Some(run) {
+                rp.set_vertex_buffer(0, p.vb.slice(..));
+                rp.set_index_buffer(p.ib.slice(..), wgpu::IndexFormat::Uint32);
+                geometry = Some(run);
+            }
+            let count = batch.len() as u32;
+            rp.draw_indexed(0..p.count, 0, first..first + count);
             draws += 1;
-            *tris = tris.saturating_add(p.count / 3);
+            *tris = tris.saturating_add((p.count / 3).saturating_mul(count));
         }
         draws
     }
@@ -497,7 +504,7 @@ impl ModelGpu {
         for &(off, px) in views {
             rp.set_bind_group(0, frame_bg, &[off]);
             rp.set_viewport(px[0], px[1], px[2], px[3], 0.0, 1.0);
-            draws += self.blend_items(&mut rp, pipes, GLASS, false, |it, _| it.mode == REFRACT, tris);
+            draws += self.blend_items(&mut rp, pipes, GLASS, false, |mode, _| mode == REFRACT, tris);
         }
         draws
     }

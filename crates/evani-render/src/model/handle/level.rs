@@ -46,27 +46,43 @@ pub struct Levels {
     wanted: Vec<String>,
     /// Page URLs of released groups: a handle on one of them stays idle.
     held_urls: Vec<String>,
-    /// Released models; anything that still arrives for them is dropped.
-    held: Vec<ModelId>,
+    /// Released ids stay retired even if a later prefetch uses the same URL.
+    held: Vec<bool>,
     /// GPU texture bytes of each uploaded model.
     bytes: Vec<(ModelId, u64)>,
-    /// A held model got something new to drop.
-    dirty: bool,
+    /// Only ids with new work to drop, not every id ever released.
+    sweep: Vec<ModelId>,
+}
+
+/// Drop a released model's GPU resources and the extra references held
+/// by material registries. Keep the indices of every other model stable.
+#[cfg(any(target_arch = "wasm32", test))]
+pub(crate) fn clear_slot<T: Default>(slots: &mut [T], id: ModelId) {
+    if let Some(slot) = slots.get_mut(id.0 as usize) {
+        *slot = T::default();
+    }
 }
 
 impl Levels {
+    /// The new device has none of the previous device's textures.
+    pub(crate) fn reset_device(&mut self) {
+        self.bytes.clear();
+    }
+
     /// The GPU side uploaded `id`'s textures: `bytes` of texture memory.
     pub fn uploaded(&mut self, id: ModelId, bytes: u64) {
         match self.bytes.iter_mut().find(|b| b.0 == id) {
             Some(b) => b.1 = bytes,
             None => self.bytes.push((id, bytes)),
         }
-        self.dirty |= self.is_held(id);
+        if self.is_held(id) && !self.sweep.contains(&id) {
+            self.sweep.push(id);
+        }
     }
 
     /// Was `id` released?
     pub fn is_held(&self, id: ModelId) -> bool {
-        self.held.contains(&id)
+        self.held.get(id.0 as usize).copied().unwrap_or(false)
     }
 
     /// Is `url` a file of a released group?
@@ -86,18 +102,18 @@ impl Levels {
     /// Once per change: the released models whose GPU copies the renderer
     /// drops now, and the texture bytes that frees. Idempotent.
     pub fn take_sweep(&mut self) -> (Vec<ModelId>, u64) {
-        if !core::mem::take(&mut self.dirty) {
+        if self.sweep.is_empty() {
             return (Vec::new(), 0);
         }
-        let held = &self.held;
-        let freed = self
-            .bytes
-            .iter()
-            .filter(|b| held.contains(&b.0))
-            .map(|b| b.1)
-            .sum();
-        self.bytes.retain(|b| !held.contains(&b.0));
-        (self.held.clone(), freed)
+        let mut freed = 0;
+        self.bytes.retain(|&(id, bytes)| {
+            let released = self.held.get(id.0 as usize) == Some(&true);
+            if released {
+                freed += bytes;
+            }
+            !released
+        });
+        (core::mem::take(&mut self.sweep), freed)
     }
 }
 
@@ -184,11 +200,15 @@ impl Models {
     pub fn prefetch(&mut self, group: &str) {
         if let Some(m) = self.stream.shared() {
             let held = &mut self.stream.levels.held_urls;
+            let before = held.len();
             held.retain(|u| {
                 !m.assets
                     .iter()
                     .any(|e| e.group == group && stream::url_of(e) == *u)
             });
+            if held.len() != before {
+                self.stream.mapped_tier = None;
+            }
         }
         let wanted = &mut self.stream.levels.wanted;
         if !wanted.iter().any(|w| w == group) {
@@ -227,10 +247,14 @@ impl Models {
                 .filter(|b| b.0 == id)
                 .map(|b| b.1)
                 .sum::<u64>();
-            self.stream.levels.held.push(id);
+            let levels = &mut self.stream.levels;
+            if levels.held.len() <= i {
+                levels.held.resize(i + 1, false);
+            }
+            levels.held[i] = true;
+            levels.sweep.push(id);
             gone.push(id);
         }
-        self.stream.levels.dirty = true;
         self.fetch.retain(|f| !gone.contains(f));
         self.pending.retain(|p| !gone.contains(&p.0));
         for h in &mut self.stream.handles {
@@ -239,6 +263,7 @@ impl Models {
             h.shown = h.shown.filter(|c| !gone.contains(c));
         }
         let s = &mut self.stream;
+        s.mapped_tier = None;
         s.requested.retain(|r| !urls.contains(r));
         for u in urls {
             if !s.levels.held_urls.contains(&u) {
@@ -421,6 +446,79 @@ mod tests {
         for (id, _) in core::mem::take(&mut m.pending) {
             m.set_state(id, ModelState::Ready);
         }
+    }
+
+    #[test]
+    fn a_sweep_cancels_the_old_read_but_keeps_a_new_id_for_the_same_url() {
+        let mut m = models();
+        let tree = m.handle("tree");
+        let hub = m.handle("hub");
+        m.sync_tier("low");
+        let requests = m.take_requests();
+        let (old, other) = (requests[0].0, requests[1].0);
+        let mut reads = crate::model::read::Reads::default();
+        reads.push(old, glb());
+        reads.push(other, glb());
+        assert_eq!(reads.run(&mut m, &|| 0.0, 0.0), 1);
+        assert_eq!(reads.len(), 2, "one partial read, one waiting");
+
+        m.release("level:forest");
+        m.prefetch("level:forest");
+        m.sync_tier("low");
+        let fresh = m.take_requests()[0].0;
+        assert_ne!(old, fresh);
+        assert_eq!(m.url(old), m.url(fresh));
+        reads.push(fresh, glb());
+        assert_eq!(m.stream.levels.take_sweep(), (vec![old], 0));
+        reads.discard_released(&m.stream.levels);
+        assert_eq!(reads.len(), 2);
+        reads.run(&mut m, &|| 0.0, 1.0);
+        assert_eq!(m.pending.iter().map(|p| p.0).collect::<Vec<_>>(), [other, fresh]);
+        for (id, _) in core::mem::take(&mut m.pending) {
+            m.set_state(id, ModelState::Ready);
+        }
+        m.deliver(old, Err("late fetch".into()));
+        m.set_state(old, ModelState::Ready);
+        assert_eq!(m.state(old), Some(&ModelState::Failed("released".into())));
+        assert_eq!(m.resolve(hub), Some(other));
+        assert_eq!(m.resolve(tree), Some(fresh));
+        assert_eq!(m.release("level:forest"), 0);
+        assert_eq!(m.stream.levels.take_sweep(), (vec![fresh], 0));
+        assert_eq!(m.stream.levels.take_sweep(), (Vec::new(), 0));
+    }
+
+    #[test]
+    fn recovered_device_never_subtracts_the_previous_devices_texture_bytes() {
+        let mut m = models();
+        m.handle("tree");
+        m.handle("hub");
+        m.sync_tier("low");
+        let ids = load_all(&mut m, 4096);
+        assert_eq!(m.texture_bytes(), 8192);
+        m.reload_all();
+        assert_eq!(m.texture_bytes(), 0);
+        m.stream.levels.uploaded(ids[1], 2048);
+        assert_eq!(m.release("level:forest"), 0);
+        assert_eq!(m.stream.levels.take_sweep(), (vec![ids[0]], 0));
+        assert_eq!(m.texture_bytes(), 2048);
+        m.reload_all();
+        assert_eq!(m.fetch, [ids[1]], "the released id stays retired");
+    }
+
+    #[test]
+    fn clearing_a_slot_drops_registry_references_without_moving_active_models() {
+        let resource = Rc::new(());
+        let active = Rc::new(());
+        let mut ready = [Some(resource.clone()), Some(active.clone())];
+        let mut groups = [vec![resource.clone(), active.clone()], vec![active.clone()]];
+        clear_slot(&mut ready, ModelId(0));
+        assert_eq!(Rc::strong_count(&resource), 2, "the group still retains it");
+        clear_slot(&mut groups, ModelId(0));
+        clear_slot(&mut groups, ModelId(u32::MAX));
+        assert_eq!(Rc::strong_count(&resource), 1);
+        assert_eq!(groups[0].capacity(), 0);
+        assert!(Rc::ptr_eq(&groups[1][0], &active));
+        assert!(Rc::ptr_eq(ready[1].as_ref().unwrap(), &active));
     }
 
     /// A level group is not in the background plan, and `prefetch` lists

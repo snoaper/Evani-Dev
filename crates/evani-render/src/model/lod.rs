@@ -20,8 +20,15 @@ pub const BAND: f32 = 0.15;
 /// as a fraction of the screen height, through a vertical field of view of
 /// `fov_y_deg`. Inside the sphere it is at least 1 (fills the screen).
 pub fn screen_fraction(radius: f32, dist: f32, fov_y_deg: f32) -> f32 {
-    let t = (fov_y_deg.to_radians() * 0.5).tan().max(1e-4);
-    radius / (dist.max(radius).max(1e-4) * t)
+    fraction(radius, dist, half_tan(fov_y_deg))
+}
+
+fn half_tan(fov_y_deg: f32) -> f32 {
+    (fov_y_deg.to_radians() * 0.5).tan().max(1e-4)
+}
+
+fn fraction(radius: f32, dist: f32, tan: f32) -> f32 {
+    radius / (dist.max(radius).max(1e-4) * tan)
 }
 
 /// The level for projected size `s`, given last frame's level `prev` and
@@ -48,11 +55,29 @@ pub fn choose(prev: Option<u8>, s: f32, mins: &[f32]) -> u8 {
 /// The largest projected size of a sphere (`centre`, `radius`, world
 /// space) over the cameras (one per view).
 pub fn largest_fraction(centre: [f32; 3], radius: f32, cameras: &[CameraPose]) -> f32 {
+    largest_projected(centre, radius, cameras.iter().map(Projection::new))
+}
+
+/// Reuse the tangent across every model in a view. Keep the denominator's
+/// multiply before the division so thresholds round exactly as before.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Projection {
+    eye: [f32; 3],
+    tan: f32,
+}
+
+impl Projection {
+    pub(super) fn new(camera: &CameraPose) -> Self {
+        Self { eye: camera.eye, tan: half_tan(camera.fov_y_deg) }
+    }
+}
+
+pub(super) fn largest_projected(centre: [f32; 3], radius: f32, cameras: impl Iterator<Item = Projection>) -> f32 {
     let mut best = 0.0f32;
     for c in cameras {
         let d = [centre[0] - c.eye[0], centre[1] - c.eye[1], centre[2] - c.eye[2]];
         let dist = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
-        best = best.max(screen_fraction(radius, dist, c.fov_y_deg));
+        best = best.max(fraction(radius, dist, c.tan));
     }
     best
 }
@@ -74,6 +99,27 @@ mod tests {
     use super::*;
 
     const MINS: [f32; 3] = [0.3, 0.1, 0.0];
+
+    #[test]
+    fn projected_views_keep_exact_sizes_at_lod_thresholds() {
+        for fov in [0.0f32, 0.01, 37.0, 60.0, 90.0, 173.0] {
+            let t = (fov.to_radians() * 0.5).tan().max(1e-4);
+            for threshold in [0.1, 0.3, 0.3 * (1.0 - BAND), 0.3 * (1.0 + BAND)] {
+                let edge = 1.0 / (threshold * t);
+                for d in [0.0, edge.next_down(), edge, edge.next_up()] {
+                    let cam = CameraPose { eye: [0.0, 0.0, d], fov_y_deg: fov, ..CameraPose::default() };
+                    let same = CameraPose { eye: [0.0, 0.0, -d], ..cam };
+                    let far = CameraPose { eye: [0.0, 0.0, d + 1.0], ..cam };
+                    let cameras = [far, cam, same];
+                    let views = cameras.each_ref().map(Projection::new);
+                    let want = 1.0 / ((d * d).sqrt().max(1.0) * t);
+                    let got = largest_projected([0.0; 3], 1.0, views.into_iter());
+                    assert_eq!(got.to_bits(), want.to_bits());
+                    assert_eq!(largest_fraction([0.0; 3], 1.0, &cameras).to_bits(), want.to_bits());
+                }
+            }
+        }
+    }
 
     /// An instance hovering a few percent either side of a threshold keeps
     /// its level; one that clearly crosses it changes once, and only once.

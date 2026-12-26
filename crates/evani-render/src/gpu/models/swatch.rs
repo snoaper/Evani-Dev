@@ -17,9 +17,14 @@ impl ModelGpu {
         if s.models().is_empty() {
             return;
         }
-        let (sw, main): (Vec<Run>, Vec<Run>) = self.runs.drain(..).partition(|r| s.is_swatch(r.model));
-        self.runs = main;
-        self.swatch_runs = sw;
+        self.runs.retain(|r| {
+            if s.is_swatch(r.model) {
+                self.swatch_runs.push(*r);
+                false
+            } else {
+                true
+            }
+        });
     }
 
     /// Whether swatch model `model` can be drawn now: on the GPU, shown,
@@ -51,7 +56,7 @@ impl ModelGpu {
     /// materials draw opaque here: the picture has no scene behind them.
     #[allow(clippy::too_many_arguments, reason = "the forward pass's own draw arguments plus the model")]
     pub(in crate::gpu) fn draw_swatch(&mut self, rp: &mut wgpu::RenderPass<'_>, frame_bg: &wgpu::BindGroup, off: u32, px: [f32; 4], model: usize, ms: bool, pipes: &Pipelines, tris: &mut u32) -> u32 {
-        let own: Vec<Run> = self.swatch_runs.iter().filter(|r| r.model == model).map(|r| Run { model: r.model, part: r.part, first: r.first, count: r.count }).collect();
+        let own: Vec<Run> = self.swatch_runs.iter().filter(|r| r.model == model).copied().collect();
         if own.is_empty() {
             return 0;
         }

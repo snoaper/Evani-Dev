@@ -54,6 +54,9 @@ struct Handle {
 pub struct Streaming {
     pub manifest: Manifest,
     handles: Vec<Handle>,
+    /// Tier for which the handles' current URLs were last resolved.
+    /// Invalidate when the manifest, handle set or held URLs change.
+    mapped_tier: Option<String>,
     /// Page URLs asked for, in order (foreground and background).
     pub requested: Vec<String>,
     /// The boot group was started for this tier.
@@ -108,10 +111,14 @@ impl Streaming {
     /// no handle is still waiting for its own file (those come first).
     /// Files already asked for are left out.
     pub fn later_plan(&mut self, tier: &str, models: &[ModelState]) -> Vec<evani_core::assets::AssetEntry> {
+        self.plan_later(tier, |id| models.get(id.0 as usize) == Some(&ModelState::Loading))
+    }
+
+    fn plan_later(&mut self, tier: &str, loading: impl Fn(ModelId) -> bool) -> Vec<evani_core::assets::AssetEntry> {
         if self.boot_tier.is_none() || self.boot_left > 0 || self.frames_since_boot < 1 || self.later_tier.as_deref() == Some(tier) {
             return Vec::new();
         }
-        let waiting = self.handles.iter().any(|h| h.current.is_some_and(|c| models.get(c.0 as usize) == Some(&ModelState::Loading)));
+        let waiting = self.handles.iter().any(|h| h.current.is_some_and(&loading));
         let Some(m) = self.shared() else { return Vec::new() };
         if waiting {
             return Vec::new();
@@ -146,6 +153,7 @@ impl Models { #[cfg(feature = "frustum-cull")] pub(crate) fn retain_draws(&mut s
             return ModelHandle(i as u32);
         }
         s.handles.push(Handle { id: id.to_string(), files: Vec::new(), current: None, shown: None });
+        s.mapped_tier = None;
         ModelHandle(s.handles.len() as u32 - 1)
     }
 
@@ -201,6 +209,7 @@ impl Models { #[cfg(feature = "frustum-cull")] pub(crate) fn retain_draws(&mut s
     /// Give the manifest (the browser reads `models/stream.json` itself;
     /// native runs and tests call this). `None`: there is none.
     pub fn set_manifest(&mut self, m: Option<AssetManifest>) {
+        self.stream.mapped_tier = None;
         self.stream.manifest = m.map_or(Manifest::Missing, |m| Manifest::Ready(Rc::new(m)));
     }
 
@@ -210,6 +219,27 @@ impl Models { #[cfg(feature = "frustum-cull")] pub(crate) fn retain_draws(&mut s
         if matches!(self.stream.manifest, Manifest::Unknown | Manifest::Asked) {
             return;
         }
+        if self.stream.mapped_tier.as_deref() != Some(tier) {
+            // An upload may have finished after last frame's sync, just
+            // before a switch. Remember it before replacing current.
+            self.remember_ready();
+            self.map_tier(tier);
+            self.stream.mapped_tier = Some(tier.to_owned());
+        }
+        // Even when every URL is unchanged, asynchronous uploads can make
+        // a current file the new fallback for the next tier switch.
+        self.remember_ready();
+    }
+
+    fn remember_ready(&mut self) {
+        for i in 0..self.stream.handles.len() {
+            if let Some(c) = self.stream.handles[i].current.filter(|&c| self.ready(c)) {
+                self.stream.handles[i].shown = Some(c);
+            }
+        }
+    }
+
+    fn map_tier(&mut self, tier: &str) {
         for i in 0..self.stream.handles.len() {
             let url = {
                 let id = self.stream.handles[i].id.as_str();
@@ -240,15 +270,17 @@ impl Models { #[cfg(feature = "frustum-cull")] pub(crate) fn retain_draws(&mut s
             };
             self.stream.handles[i].current = Some(mid);
         }
-        for i in 0..self.stream.handles.len() {
-            if let Some(c) = self.stream.handles[i].current.filter(|&c| self.ready(c)) {
-                self.stream.handles[i].shown = Some(c);
-            }
-        }
+    }
+
+    /// Look up loading state only for active handles, and only while a
+    /// background plan can start. No copy of every entry and failure string.
+    #[cfg(any(target_arch = "wasm32", test))]
+    pub(crate) fn later_plan(&mut self, tier: &str) -> Vec<evani_core::assets::AssetEntry> {
+        self.stream.plan_later(tier, |id| self.entries.get(id.0 as usize).is_some_and(|e| e.state == ModelState::Loading))
     }
 
     /// Every model's state, by id (for [`Streaming::later_plan`]).
-    #[cfg(any(target_arch = "wasm32", test))]
+    #[cfg(test)]
     pub(crate) fn states(&self) -> Vec<ModelState> {
         self.entries.iter().map(|e| e.state.clone()).collect()
     }
@@ -384,6 +416,85 @@ mod tests {
             assert!(!u.contains(".low.") && !u.contains("medium"), "Ultra downloaded {u}");
         }
         assert!(after.iter().any(|u| u.contains("proof-figure.base")), "Ultra's textures: {after:?}");
+    }
+
+    #[test]
+    fn a_tier_change_immediately_after_an_upload_keeps_the_ready_file() {
+        let (mut models, _) = setup();
+        let hero = models.handle("hero");
+        models.sync_tier("low");
+        let low = models.take_requests()[0].0;
+        models.set_state(low, ModelState::Ready);
+        models.sync_tier("ultra");
+        let ultra = models.take_requests()[0].0;
+        assert_eq!(models.resolve(hero), Some(low));
+        assert!(models.standing_in(low));
+        models.set_state(ultra, ModelState::Ready);
+        models.sync_tier("medium");
+        assert_eq!(models.resolve(hero), Some(ultra));
+        assert!(!models.standing_in(low));
+    }
+
+    #[test]
+    fn cached_tier_observes_uploads_new_handles_and_same_tier_manifest_replacement() {
+        let (mut models, _) = setup();
+        let hero = models.handle("hero");
+        models.sync_tier("low");
+        let initial = models.take_requests();
+        assert_eq!(initial.len(), 1);
+        let first = initial[0].0;
+        models.set_state(first, ModelState::Ready);
+        models.sync_tier("low");
+        assert_eq!(models.stream.handles[hero.0 as usize].shown, Some(first));
+        assert!(models.take_requests().is_empty());
+
+        let shared = models.handle("shared");
+        models.sync_tier("low");
+        let added = models.take_requests();
+        assert_eq!(added.len(), 1);
+        assert_eq!(added[0].1, "models/shared.glb");
+        models.set_state(added[0].0, ModelState::Ready);
+        let original = models.stream.shared().unwrap();
+        let mut next = (*original).clone();
+        next.assets.iter_mut().find(|e| e.name == "hero.low.glb").unwrap().url = "new/hero.low.glb".into();
+        models.set_manifest(Some(next));
+        models.sync_tier("low");
+        let changed = models.take_requests();
+        assert_eq!(changed.len(), 1);
+        assert_eq!(changed[0].1, "models/new/hero.low.glb");
+        assert_eq!(models.resolve(hero), Some(first), "keep the old file while the new one loads");
+        assert_eq!(models.resolve(shared), Some(added[0].0));
+        models.set_state(changed[0].0, ModelState::Ready);
+        models.sync_tier("low");
+        assert_eq!(models.resolve(hero), Some(changed[0].0));
+        models.set_manifest(Some((*original).clone()));
+        models.sync_tier("low");
+        assert_eq!(models.resolve(hero), Some(first));
+        assert!(models.take_requests().is_empty(), "returning to an existing URL reuses its file");
+    }
+
+    #[test]
+    fn background_plan_reads_live_state_and_starts_once() {
+        let (mut models, _) = setup();
+        models.handle("hero");
+        models.sync_tier("low");
+        let id = models.take_requests()[0].0;
+        let boot = models.stream.boot_plan("low");
+        assert!(!boot.is_empty());
+        assert!(models.later_plan("low").is_empty());
+        models.stream.boot_left = 0;
+        assert!(models.later_plan("low").is_empty());
+        models.stream.frame();
+        assert!(models.later_plan("low").is_empty(), "a handle is still waiting");
+        models.set_state(id, ModelState::Ready);
+        assert!(models.later_plan("low").iter().any(|e| e.name == "level2.low.glb"));
+        assert!(models.later_plan("low").is_empty());
+        models.sync_tier("ultra");
+        let id = models.take_requests()[0].0;
+        assert!(models.later_plan("ultra").is_empty());
+        models.set_state(id, ModelState::Failed("offline".to_owned()));
+        assert!(models.later_plan("ultra").iter().any(|e| e.name == "level2.ultra.glb"));
+        assert!(models.later_plan("ultra").is_empty());
     }
 
     #[test]
