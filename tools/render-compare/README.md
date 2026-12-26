@@ -1,5 +1,7 @@
 # Browser renderer comparison
 
+See [rendering decisions and short comparisons](../../docs/RENDER_PERFORMANCE.md) for measured examples, trade-offs and the two run orders.
+
 Compare the local [Evani scene entry](../../crates/evani-render/web/start.mjs) and its real Wasm shader compiler with [Three.js r188](https://github.com/mrdoob/three.js/tree/r188) on the same hardware. The comparison uses the official [three 0.188.0 npm package](https://www.npmjs.com/package/three/v/0.188.0) under the MIT licence. The private package here pins its registry URL and SHA-512 integrity in [package-lock.json](package-lock.json). Only this tool imports Three. The `webgl` reference is the classic Three WebGLRenderer and runs in its own document. Evani retains its WebGPU requirement.
 
 ## Run
