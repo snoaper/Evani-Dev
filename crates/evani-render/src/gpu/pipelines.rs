@@ -756,6 +756,10 @@ impl Pipelines {
             if o.epoch != self.epoch {
                 continue;
             }
+            // Validation is the end of a stand-in request, including a
+            // failed build. Any fallback below registers its own request.
+            #[cfg(feature = "models")]
+            self.q.finish_stand_in(o.key);
             if o.ok() {
                 self.q.remember(o.key, &o.spliced.source, &o.pipeline);
             }

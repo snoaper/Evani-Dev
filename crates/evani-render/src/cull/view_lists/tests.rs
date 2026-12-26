@@ -45,6 +45,145 @@ fn ids(ranges: &[Run], raw: &[InstanceRaw]) -> Vec<usize> {
         .collect()
 }
 
+#[cfg(feature = "meshes")]
+#[test]
+fn sparse_slots_keep_order_across_words_and_reuse_only_active_rows() {
+    let w = world();
+    let mut lists = ViewLists::default();
+    let mut raw = vec![];
+    let last = (MESH_SLOTS - 1) as u16;
+    let mut rw = RenderWorld {
+        camera: camera(0.),
+        ..Default::default()
+    };
+    // Unknown custom IDs are always retained, including the final partial word.
+    for (i, slot) in [last, 64, 0, 63, 64, 128, 127].into_iter().enumerate() {
+        rw.meshes.push(item(i, MeshId(slot), [0., 0., -2.]));
+    }
+    rw.decals.push(item(7, MeshId(64), [0., 0., -2.]));
+    lists.prepare(&w, &mut rw, [512; 2], Projections::default(), &mut raw);
+    assert_eq!(ids(lists.camera(), &raw), [2, 3, 1, 4, 7, 6, 5, 0]);
+    let used = lists.camera().len();
+    assert_eq!(used, 6);
+    eprintln!(
+        "slot visits per pass {MESH_SLOTS} -> {used}, reset bytes {} -> {} plus {} occupancy bytes",
+        MESH_SLOTS * size_of::<Slot>(),
+        used * size_of::<Slot>(),
+        size_of::<Occupied>()
+    );
+    // An unused row must never be swept, reset or submitted.
+    lists.cursors[65].ends = [1; 4];
+    rw.meshes.clear();
+    lists.prepare(&w, &mut rw, [512; 2], Projections::default(), &mut raw);
+    assert_eq!(ids(lists.camera(), &raw), [7]);
+    assert_eq!(lists.cursors[65].ends, [1; 4]);
+    assert_eq!(raw.len(), 1);
+}
+
+#[cfg(feature = "lamp-shadows")]
+#[test]
+fn lamp_bounds_are_consumed_once_and_storage_survives_both_cull_paths() {
+    let w = world();
+    w.res_mut::<CullStats>().lamps.reserve(24);
+    let storage = w.res::<CullStats>().lamps.as_ptr();
+    let mut lists = ViewLists::default();
+    let mut raw = vec![];
+    for split in [true, false] {
+        w.res_mut::<CullStats>().lamps.push([0., 0., 4., 1.]);
+        for expected in [1, 0] {
+            let mut rw = RenderWorld {
+                camera: camera(0.),
+                ..Default::default()
+            };
+            rw.meshes.push(item(0, MeshId::CUBE, [0., 0., 4.]));
+            if split {
+                lists.prepare(&w, &mut rw, [512; 2], Projections::default(), &mut raw);
+                assert_eq!(raw.len(), expected);
+            } else {
+                crate::cull::run(&w, &mut rw, [512; 2], None);
+            }
+            assert_eq!(rw.meshes.len(), expected);
+            let stats = w.res::<CullStats>();
+            assert!(stats.lamps.is_empty());
+            assert_eq!(stats.lamps.as_ptr(), storage);
+        }
+    }
+}
+
+/// Native diagnostic for the counting-sort bookkeeping only. Include the
+/// per-instance cost of tracking slots, even in a scene with just one mesh.
+#[cfg(all(feature = "meshes", not(target_arch = "wasm32")))]
+#[test]
+#[ignore = "manual release timing probe"]
+fn compare_slot_work() {
+    use std::{hint::black_box, time::Instant};
+
+    fn sample<const SPARSE: bool>(ids: &[usize], frames: usize) -> (u128, Vec<Run>) {
+        let mut rows = vec![Slot::default(); MESH_SLOTS];
+        let mut runs = Vec::with_capacity(MESH_SLOTS);
+        let begin = Instant::now();
+        for _ in 0..frames {
+            let mut used = Occupied::new();
+            if !SPARSE {
+                rows.fill(Slot::default());
+            }
+            for &id in black_box(ids) {
+                if rows[id].count(CAMERA) && SPARSE {
+                    used.insert(id);
+                }
+            }
+            let mut total = 0;
+            if SPARSE {
+                used.visit(|id| {
+                    rows[id].offsets(&mut total);
+                });
+            } else {
+                for row in &mut rows {
+                    row.offsets(&mut total);
+                }
+            }
+            for &id in ids {
+                rows[id].next(0);
+            }
+            runs.clear();
+            let mut start = 0;
+            let mut emit = |slot, end| {
+                if start < end {
+                    runs.push(Run {
+                        slot,
+                        instances: start..end,
+                    });
+                    start = end;
+                }
+            };
+            if SPARSE {
+                used.visit(|id| {
+                    emit(id, std::mem::take(&mut rows[id]).ends[0]);
+                });
+            } else {
+                for (id, row) in rows.iter().enumerate() {
+                    emit(id, row.ends[0]);
+                }
+            }
+            black_box(&runs);
+        }
+        (begin.elapsed().as_nanos() / frames as u128, runs)
+    }
+
+    for (count, slots) in [(512, 8), (4096, 256), (65_536, 1), (MESH_SLOTS, MESH_SLOTS)] {
+        let ids: Vec<_> = (0..count)
+            .map(|i| (i % slots) * MESH_SLOTS / slots)
+            .collect();
+        let frames = 2_000_000 / count;
+        let (old, reference) = sample::<false>(&ids, frames);
+        let (new, runs) = sample::<true>(&ids, frames);
+        assert_eq!(runs, reference);
+        eprintln!(
+            "{count} instances in {slots}/{MESH_SLOTS} slots, bookkeeping {old} -> {new} ns/frame"
+        );
+    }
+}
+
 #[test]
 fn coverage_tracks_visible_decals_and_resets_on_reused_uploads() {
     let w = world();
@@ -52,11 +191,23 @@ fn coverage_tracks_visible_decals_and_resets_on_reused_uploads() {
     let mut lists = ViewLists::default();
     let mut raw = vec![];
     for (x, alpha, opaque) in [(0., 0.5, false), (14., 0.5, true), (0., 1., true)] {
-        let mut rw = RenderWorld { camera: camera(0.), ..Default::default() };
+        let mut rw = RenderWorld {
+            camera: camera(0.),
+            ..Default::default()
+        };
         let mut decal = item(1, MeshId::CUBE, [x, 0., -2.]);
         decal.color[3] = alpha;
         rw.decals.push(decal);
-        let actual = lists.prepare_with_coverage(&w, &mut rw, [512; 2], Projections { far: Some(&far), ..Default::default() }, &mut raw);
+        let actual = lists.prepare_with_coverage(
+            &w,
+            &mut rw,
+            [512; 2],
+            Projections {
+                far: Some(&far),
+                ..Default::default()
+            },
+            &mut raw,
+        );
         assert_eq!(actual, opaque);
         assert_eq!(raw[0].color, decal.color);
         assert_eq!(raw[0].position, decal.position);
@@ -128,6 +279,7 @@ fn all_mask_combinations_preserve_camera_order_with_at_most_one_shared_copy() {
         ..Default::default()
     };
     let mut wanted: [Vec<(usize, usize)>; 3] = Default::default();
+    let mut occupied = Occupied::new();
     for i in 0..1015 {
         let slot = [0usize, 1, 6, 5][i % 4];
         let m = item(i, MeshId(slot as u16), [0.; 3]);
@@ -138,7 +290,9 @@ fn all_mask_combinations_preserve_camera_order_with_at_most_one_shared_copy() {
         }
         let mask = (i % 7) as u8 + 1;
         lists.masks.push(mask);
-        lists.cursors[slot].count(mask);
+        if lists.cursors[slot].count(mask) {
+            occupied.insert(slot);
+        }
         for (k, pass) in wanted.iter_mut().enumerate() {
             if mask & (1 << k) != 0 {
                 pass.push((slot, i));
@@ -146,7 +300,7 @@ fn all_mask_combinations_preserve_camera_order_with_at_most_one_shared_copy() {
         }
     }
     let mut raw = vec![];
-    lists.pack(&rw, &mut raw, CAMERA | FAR | NEAR);
+    lists.pack(&rw, &mut raw, CAMERA | FAR | NEAR, &occupied);
     assert_eq!(raw.len(), 1015 + 3 * (1015 / 7));
     assert_eq!(lists.camera().len(), 4);
     assert_eq!(lists.far().len(), 4);
@@ -182,14 +336,17 @@ fn the_fourth_span_compacts_only_the_fragmented_light() {
             };
             let mut rw = RenderWorld::default();
             let slot = MeshId::CUBE.0 as usize;
+            let mut occupied = Occupied::new();
             for i in 0..spans * 3 {
                 let mask = [CAMERA | steady | other, steady | other, CAMERA | steady][i % 3];
                 rw.meshes.push(item(i, MeshId::CUBE, [0.; 3]));
                 lists.masks.push(mask);
-                lists.cursors[slot].count(mask);
+                if lists.cursors[slot].count(mask) {
+                    occupied.insert(slot);
+                }
             }
             let mut raw = vec![];
-            lists.pack(&rw, &mut raw, CAMERA | FAR | NEAR);
+            lists.pack(&rw, &mut raw, CAMERA | FAR | NEAR, &occupied);
             let (whole, sparse) = if steady == FAR {
                 (lists.far(), lists.near())
             } else {

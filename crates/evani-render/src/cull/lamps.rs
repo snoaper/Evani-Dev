@@ -5,6 +5,12 @@ use super::{CullStats, transformed};
 use crate::mesh::BUILTIN_MESH_COUNT;
 
 impl CullStats {
+    /// Consume this frame's light bounds and keep their storage for the next plan.
+    pub(super) fn recycle_lamps(&mut self, mut lamps: Vec<[f32; 4]>) {
+        lamps.clear();
+        self.lamps = lamps;
+    }
+
     /// The bounding ball `[x, y, z, r]` of one mesh instance in the world, and
     /// a number that changes when the mesh itself does. No known bound: a ball
     /// round everything.

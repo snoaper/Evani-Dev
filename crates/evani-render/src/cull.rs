@@ -58,7 +58,10 @@ pub struct CullStats {
     bounds: Vec<[f32; 4]>,
     /// The library slot revision each bound was computed at.
     slot_revs: Vec<u64>,
-    revision: u64, #[cfg(feature = "lamp-shadows")] pub(crate) lamps: Vec<[f32; 4]>, // the balls this frame's lamp shadows cover: casters in them stay
+    library: Option<std::sync::Arc<()>>,
+    revision: u64,
+    #[cfg(feature = "lamp-shadows")]
+    pub(crate) lamps: Vec<[f32; 4]>, // the balls this frame's lamp shadows cover: casters in them stay
 }
 
 /// The six clip planes of a column-major view-projection (WebGPU depth 0..1,
@@ -110,19 +113,34 @@ impl CullStats {
     /// the library revision last seen (a streamed chunk costs its own
     /// vertices, not the library's).
     fn refresh(&mut self, lib: Option<&MeshLibrary>) {
-        let (rev, meshes) = lib.map_or((0, &[][..]), |l| (l.revision(), l.meshes()));
-        if rev == self.revision && meshes.len() == self.bounds.len() {
+        let Some(lib) = lib else {
+            self.library = None;
+            self.revision = 0;
+            self.bounds.clear();
+            self.slot_revs.clear();
+            return;
+        };
+        // Revisions are local to a library. A newly loaded scene may reuse
+        // every old slot and revision while having different geometry.
+        if !self
+            .library
+            .as_ref()
+            .is_some_and(|id| std::sync::Arc::ptr_eq(id, lib.identity()))
+        {
+            self.library = Some(std::sync::Arc::clone(lib.identity()));
+            self.slot_revs.clear();
+            self.revision = 0;
+        } else if self.revision == lib.revision() {
             return;
         }
-        if rev < self.revision {
-            // A different (younger) library: nothing seen so far applies.
-            self.slot_revs.clear();
-        }
-        self.revision = rev;
+        let changed = lib.candidates_since(self.revision);
+        self.revision = lib.revision();
+        let meshes = lib.meshes();
         self.bounds.resize(meshes.len(), [0.0; 4]);
         self.slot_revs.resize(meshes.len(), 0);
-        for (j, m) in meshes.iter().enumerate() {
-            let r = lib.map_or(0, |l| l.slot_revision(j));
+        for j in changed {
+            let m = &meshes[j];
+            let r = lib.slot_revision(j);
             if r == self.slot_revs[j] && r != 0 {
                 continue;
             }
@@ -167,7 +185,18 @@ pub fn run(world: &World, rw: &mut RenderWorld, size: [u32; 2], light_vp: Option
         *c = planes(&view_proj(&v.camera, px[2] / px[3].max(1.0)));
     }
     let light = light_vp.map(planes);
-    let see = |c: [f32; 3], r: f32| cams[..n].iter().any(|p| inside(p, c, r)) || light.as_ref().is_some_and(|p| inside(p, c, r)); #[cfg(feature = "lamp-shadows")] let lamps = core::mem::take(&mut stats.lamps); #[cfg(feature = "lamp-shadows")] let see = |c: [f32; 3], r: f32| see(c, r) || lamps.iter().any(|b| crate::lamp::shadow::touch(*b, [c[0], c[1], c[2], r]));
+    let see = |c: [f32; 3], r: f32| {
+        cams[..n].iter().any(|p| inside(p, c, r)) || light.as_ref().is_some_and(|p| inside(p, c, r))
+    };
+    #[cfg(feature = "lamp-shadows")]
+    let lamps = core::mem::take(&mut stats.lamps);
+    #[cfg(feature = "lamp-shadows")]
+    let see = |c: [f32; 3], r: f32| {
+        see(c, r)
+            || lamps
+                .iter()
+                .any(|b| crate::lamp::shadow::touch(*b, [c[0], c[1], c[2], r]))
+    };
     stats.refresh(world.try_res::<MeshLibrary>().as_deref());
     let before = (rw.meshes.len() + rw.decals.len()) as u32;
     let keep = |m: &MeshInstance| seen(&see, m.position, m.rotation, m.scale, stats.mesh_sphere(m.mesh.0), 1.0);
@@ -178,6 +207,8 @@ pub fn run(world: &World, rw: &mut RenderWorld, size: [u32; 2], light_vp: Option
     stats.culled = before - kept;
     #[cfg(feature = "models")]
     cull_models(world, &mut stats, &see);
+    #[cfg(feature = "lamp-shadows")]
+    stats.recycle_lamps(lamps);
 }
 
 #[cfg(feature = "models")]
@@ -199,6 +230,35 @@ mod tests {
     use super::*;
     use crate::mesh::MeshId;
     use evani_core::camera::CameraPose;
+
+    #[test]
+    fn bounds_follow_library_identity_and_sparse_replacements() {
+        let mut lib = MeshLibrary::default();
+        let cube = crate::mesh::builtin(MeshId::CUBE).unwrap();
+        let id = lib.add(cube.clone()).unwrap();
+        let second = lib.add(cube.clone()).unwrap();
+        let mut other = lib.clone();
+        let mut shifted = cube.clone();
+        for v in &mut shifted.vertices {
+            v[0] += 20.0;
+        }
+        assert!(lib.replace(id, cube.clone()));
+        assert!(other.replace(id, shifted.clone()));
+        assert_eq!(lib.revision(), other.revision());
+        let mut stats = CullStats::default();
+        stats.refresh(Some(&lib));
+        let initial = stats.mesh_sphere(id.0);
+        stats.refresh(Some(&other));
+        assert_eq!(stats.mesh_sphere(id.0)[0], initial[0] + 20.0);
+        assert_eq!(stats.mesh_sphere(second.0), initial);
+        assert!(other.replace(second, shifted));
+        stats.refresh(Some(&other));
+        assert_eq!(stats.mesh_sphere(second.0), stats.mesh_sphere(id.0));
+        stats.refresh(None);
+        assert_eq!(stats.mesh_sphere(second.0), [0.0; 4]);
+        stats.refresh(Some(&lib));
+        assert_eq!(stats.mesh_sphere(id.0), initial);
+    }
 
     /// `m * [p, 1]` inside the clip volume (WebGPU: `-w..w`, depth `0..w`).
     fn clip_inside(m: &Mat4, p: [f32; 3]) -> bool {

@@ -41,6 +41,10 @@ use crate::graph::RenderGraph;
 use crate::post::PostEffects;
 use crate::splice::{Bodies, Spliced};
 
+#[cfg(feature = "models")]
+#[path = "pipeline_queue/stand_ins.rs"]
+mod stand_ins;
+
 /// A source this long is a heavy compile (the forward and model shaders).
 pub(super) const HEAVY_BYTES: usize = 64 * 1024;
 /// Light warm-ups running at once beside the heavy one.
@@ -79,6 +83,8 @@ pub(super) struct Queue {
     tick: Cell<u64>,
     /// A stand-in drew this frame.
     stand_in: Cell<bool>,
+    #[cfg(feature = "models")]
+    stand_ins: RefCell<stand_ins::StandIns<Key>>,
     cache: RefCell<Vec<(Key, u64, wgpu::RenderPipeline)>>,
     /// The status last written to the page.
     shown: Cell<Option<(u32, bool)>>, #[cfg(feature = "forward")] twins: Twins,
@@ -130,11 +136,24 @@ fn hash(source: &str) -> u64 {
 impl Queue {
     /// Queue a job; a newer start-up job for the same key replaces the old.
     pub(super) fn push(&self, job: Job) {
+        // Include background twins, retries and stale-source restarts.
+        // A job leaves `jobs` before its async build finishes.
+        #[cfg(feature = "models")]
+        if job.key.is_lite() {
+            self.stand_ins.borrow_mut().queued(job.key);
+        }
         let mut jobs = self.jobs.borrow_mut();
         if matches!(job.purpose, Purpose::Initial { .. }) {
             jobs.retain(|j| !(j.key == job.key && matches!(j.purpose, Purpose::Initial { .. })));
         }
         jobs.push(job);
+    }
+
+    #[cfg(feature = "models")]
+    pub(super) fn finish_stand_in(&self, key: Key) {
+        if key.is_lite() {
+            self.stand_ins.borrow_mut().finished(key);
+        }
     }
 
     /// A draw needs `key` (a lazy key not built yet).
@@ -251,7 +270,10 @@ impl Pipelines {
         let fx = world.res::<PostEffects>();
         let graph = world.res::<RenderGraph>();
         let slots = world.res::<ShaderSlots>();
-        self.queue_stand_ins(&fx, &slots); #[cfg(feature = "material-split")] self.queue_splits(&fx, &slots);
+        #[cfg(feature = "models")]
+        self.queue_stand_ins(&fx, &slots);
+        #[cfg(feature = "material-split")]
+        self.queue_splits(&fx, &slots);
 
         let warmed: Vec<Warmed> = core::mem::take(&mut *self.q.warm.borrow_mut());
         for w in warmed {
@@ -289,6 +311,13 @@ impl Pipelines {
         // Most recently asked for first (start-up and slot jobs before any).
         ranked.sort_by_key(|(r, _)| core::cmp::Reverse(*r));
         for (_, mut job) in ranked {
+            // A stand-in always uses a light slot, regardless of source
+            // size. Avoid rebuilding its WGSL every frame it waits for one.
+            #[cfg(not(feature = "material-split"))]
+            if self.q.light.get() >= MAX_LIGHT && (job.key.is_lite() || self.q.heavy.get() > 0) {
+                held.push(job);
+                continue;
+            }
             #[cfg(not(feature = "material-split"))] if job.current
                 && let Some(Ok(sp)) = Self::splice_key(job.key, &fx, &slots, Bodies::Current)
             {
@@ -322,22 +351,28 @@ impl Pipelines {
 
     /// A stand-in asked for by a draw gets a job when its full pipeline is
     /// heavy and not built yet (a light full pipeline needs none).
+    #[cfg(feature = "models")]
     fn queue_stand_ins(&self, fx: &PostEffects, slots: &ShaderSlots) {
-        let lites: Vec<Key> = self.q.wanted.borrow().iter().map(|e| e.0).filter(|k| k.is_lite()).collect();
-        for lite in lites {
-            let full = lite.full();
-            let queued = |k: Key| self.q.jobs.borrow().iter().any(|j| j.key == k);
-            if self.installed(lite) || queued(lite) || self.installed(full) {
+        for lite in self
+            .q
+            .wanted
+            .borrow()
+            .iter()
+            .map(|e| e.0)
+            .filter(|k| k.is_lite())
+        {
+            if self.installed(lite) || self.installed(lite.full()) {
                 continue;
             }
-            let Some(Ok(sp)) = Self::splice_key(lite, fx, slots, Bodies::Current) else {
-                continue;
-            };
-            if sp.source.len() > HEAVY_BYTES || cfg!(feature = "material-split") {
+            let shader = self.q.stand_ins.borrow_mut().prepare(
+                lite,
+                slots.revision(),
+                cfg!(feature = "material-split"),
+                HEAVY_BYTES,
+                || Self::splice_key(lite, fx, slots, Bodies::Current)?.ok(),
+            );
+            if let Some(sp) = shader {
                 self.q.push(Job { key: lite, purpose: Purpose::Initial { fallback: false }, spliced: sp, current: true });
-            } else {
-                // Not needed: forget the ask so it is not checked every frame.
-                self.q.wanted.borrow_mut().retain(|e| e.0 != lite);
             }
         }
     }
@@ -621,6 +656,12 @@ impl Pipelines {
         let uses = |four: bool| tiers.presets().iter().any(|p| !p.stereo && (p.msaa >= super::MSAA_SAMPLES) == four);
         for k in self.twin_sources() {
             let Some(tw) = twin(k) else { continue };
+            // A foreground stand-in can still be awaiting validation with
+            // an empty warm-up queue. Its twin request must not race it.
+            #[cfg(feature = "models")]
+            if tw.is_lite() && self.q.stand_ins.borrow().pending(tw) {
+                continue;
+            }
             if self.installed(tw) || t.tried.borrow().contains(&tw) || !four(tw).is_some_and(uses) || self.q.jobs.borrow().iter().any(|j| j.key == tw) {
                 continue;
             }

@@ -4,6 +4,7 @@
 //! counter-clockwise seen from outside (front face CCW, back faces culled).
 
 mod store;
+use std::sync::Arc;
 pub use store::{INDEX_BYTES, MeshBuf, MeshStore, MeshSync, MeshWrite, VERTEX_BYTES};
 
 /// Which built-in mesh an instance draws.
@@ -76,6 +77,17 @@ impl std::fmt::Display for MeshLimitError {
 
 impl std::error::Error for MeshLimitError {}
 
+/// Revisions are local to one library. Clones may diverge at the same
+/// revision, so a store must distinguish them without retaining any meshes.
+#[derive(Debug, Default)]
+struct LibraryId(Arc<()>);
+
+impl Clone for LibraryId {
+    fn clone(&self) -> Self {
+        Self::default()
+    }
+}
+
 /// Custom meshes: spline roads and walls (`spline::sweep`), generated or
 /// imported meshes, streamed chunk LODs. A world resource; ids follow the
 /// built-ins. The renderer uploads them (feature `meshes`) when the revision
@@ -86,17 +98,57 @@ impl std::error::Error for MeshLimitError {}
 /// [`MeshLibrary::try_add`] reuses the lowest free slot, so a game that
 /// streams meshes in and out never runs out of ids while fewer than
 /// [`MAX_CUSTOM_MESHES`] are live. Ids are stable: nothing moves a live mesh.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default)]
 pub struct MeshLibrary {
+    id: LibraryId,
     /// Every slot ever used; a free slot holds an empty mesh.
     meshes: Vec<Mesh>,
     alive: Vec<bool>,
     /// The library revision at which each slot last changed.
     slot_rev: Vec<u64>,
+    /// Last change to a slot's index words or vertex count. A store that
+    /// saw this revision has already checked and uploaded these indices.
+    topology_rev: Vec<u64>,
+    /// One edit between renders is common for rolling terrain windows.
+    last_slot: usize,
     revision: u64,
 }
 
+// The topology cache records how a slot got here, independent of the
+// library's public revision and contents.
+impl PartialEq for MeshLibrary {
+    fn eq(&self, other: &Self) -> bool {
+        self.revision == other.revision
+            && self.slot_rev == other.slot_rev
+            && self.alive == other.alive
+            && self.meshes == other.meshes
+    }
+}
+
 impl MeshLibrary {
+    fn record_change(&mut self, slot: usize, topology_changed: bool) {
+        self.revision += 1;
+        self.last_slot = slot;
+        self.slot_rev[slot] = self.revision;
+        if topology_changed {
+            self.topology_rev[slot] = self.revision;
+        }
+    }
+
+    pub(crate) fn identity(&self) -> &Arc<()> {
+        &self.id.0
+    }
+
+    /// Candidate slots in draw order. A consumer one edit behind knows
+    /// exactly which slot to check. A slower consumer checks all revisions.
+    pub(crate) fn candidates_since(&self, seen: u64) -> std::ops::Range<usize> {
+        match self.revision.checked_sub(seen) {
+            Some(0) => 0..0,
+            Some(1) => self.last_slot..self.last_slot + 1,
+            _ => 0..self.meshes.len(),
+        }
+    }
+
     /// Add a mesh; `None` when [`MAX_CUSTOM_MESHES`] custom meshes are
     /// in use. Use [`MeshLibrary::try_add`] for a message that says so.
     pub fn add(&mut self, m: Mesh) -> Option<MeshId> {
@@ -113,14 +165,14 @@ impl MeshLibrary {
                 self.meshes.push(Mesh::default());
                 self.alive.push(false);
                 self.slot_rev.push(0);
+                self.topology_rev.push(0);
                 self.meshes.len() - 1
             }
             None => return Err(MeshLimitError),
         };
-        self.revision += 1;
+        self.record_change(slot, true);
         self.meshes[slot] = m;
         self.alive[slot] = true;
-        self.slot_rev[slot] = self.revision;
         Ok(MeshId((BUILTIN_MESH_COUNT + slot) as u16))
     }
 
@@ -130,13 +182,16 @@ impl MeshLibrary {
     }
 
     /// Replace a custom mesh (false for a built-in, unknown or removed id).
+    /// The revision always advances on success. A fixed grid can change
+    /// every vertex while keeping its validated GPU index range.
     pub fn replace(&mut self, id: MeshId, m: Mesh) -> bool {
         let Some(i) = self.live_slot(id) else {
             return false;
         };
-        self.revision += 1;
+        let old = &self.meshes[i];
+        let topology_changed = old.vertices.len() != m.vertices.len() || old.indices != m.indices;
+        self.record_change(i, topology_changed);
         self.meshes[i] = m;
-        self.slot_rev[i] = self.revision;
         true
     }
 
@@ -147,10 +202,9 @@ impl MeshLibrary {
         let Some(i) = self.live_slot(id) else {
             return false;
         };
-        self.revision += 1;
+        self.record_change(i, true);
         self.meshes[i] = Mesh::default();
         self.alive[i] = false;
-        self.slot_rev[i] = self.revision;
         true
     }
 

@@ -4,6 +4,7 @@
 //! without a device (`store_tests.rs`).
 
 use super::{BUILTIN_MESH_COUNT, MAX_CUSTOM_MESHES, Mesh, MeshId, MeshLibrary, builtin};
+use std::sync::Arc;
 
 /// Bytes of one vertex in the GPU vertex buffer (position + normal).
 pub const VERTEX_BYTES: u64 = 24;
@@ -56,6 +57,15 @@ impl MeshSync {
     /// Nothing changed: no write and no growth.
     pub fn is_empty(&self) -> bool {
         self.writes.is_empty() && self.vb_copy == 0 && self.ib_copy == 0
+    }
+
+    fn write_vertices(&mut self, first: u32, m: &Mesh) {
+        let bytes = word_bytes(bytemuck::cast_slice(&m.vertices));
+        self.writes.push(MeshWrite {
+            buf: MeshBuf::Vertex,
+            offset: u64::from(first) * VERTEX_BYTES,
+            bytes,
+        });
     }
 }
 
@@ -154,6 +164,8 @@ struct StoreSlot {
 /// the [`MeshLibrary`] changes. Meshes are placed by a first-fit free list:
 ///
 /// * an add uploads only that mesh's vertex and index range;
+/// * a replace with the same vertex count and index data reuses the
+///   validated index range and uploads only the vertices;
 /// * a replace with a mesh that is not bigger writes in place (the unused
 ///   tail is freed); a bigger one takes a new block and frees the old;
 /// * a remove frees its ranges for the next add;
@@ -170,6 +182,7 @@ pub struct MeshStore {
     ranges: Vec<(u32, u32, i32)>,
     tris: Vec<u32>,
     ready: bool,
+    library: Option<Arc<()>>,
     seen: u64,
 }
 
@@ -208,6 +221,7 @@ impl MeshStore {
             ranges: vec![(0, 0, 0); n],
             tris: vec![0; n],
             ready: false,
+            library: None,
             seen: 0,
         }
     }
@@ -228,26 +242,67 @@ impl MeshStore {
         (u64::from(self.vh.cap) * VERTEX_BYTES, u64::from(self.ih.cap) * INDEX_BYTES)
     }
 
-    /// Bring the layout in line with `lib` and return what to upload. Costs
-    /// a revision compare when the library has not changed.
+    /// Bring the layout in line with `lib` and return what to upload. A
+    /// library identity and revision check suffice on an unchanged frame.
     pub fn sync(&mut self, lib: Option<&MeshLibrary>) -> MeshSync {
+        self.sync_tables(lib).0
+    }
+
+    /// The frame mirrors the draw tables. Return exactly which part might
+    /// be stale, including removals that produced no GPU write.
+    pub(crate) fn sync_tables(
+        &mut self,
+        lib: Option<&MeshLibrary>,
+    ) -> (MeshSync, std::ops::Range<usize>) {
         let mut out = MeshSync::default();
+        let mut changed = 0..0;
         let rev = lib.map_or(0, MeshLibrary::revision);
-        if !(self.ready && rev == self.seen) {
-            self.seen = rev;
+        let same_library = match (&self.library, lib) {
+            (Some(id), Some(lib)) => Arc::ptr_eq(id, lib.identity()),
+            (None, None) => true,
+            _ => false,
+        };
+        if !(self.ready && same_library && rev == self.seen) {
+            if !self.ready || !same_library {
+                changed = 0..self.slots.len();
+            }
+            if !same_library {
+                if self.library.is_some() {
+                    self.clear_custom();
+                }
+                self.library = lib.map(|l| Arc::clone(l.identity()));
+                self.seen = 0;
+            }
             let (old_v, old_i) = (self.vh.cap, self.ih.cap);
             if !self.ready {
                 self.ready = true;
                 self.start(lib, &mut out);
             }
             if let Some(lib) = lib {
-                for (j, m) in lib.meshes().iter().enumerate().take(MAX_CUSTOM_MESHES) {
+                let candidates = lib.candidates_since(self.seen);
+                if changed.is_empty() {
+                    changed =
+                        BUILTIN_MESH_COUNT + candidates.start..BUILTIN_MESH_COUNT + candidates.end;
+                }
+                for j in candidates {
                     let r = lib.slot_revision(j);
-                    if r != self.slots[BUILTIN_MESH_COUNT + j].rev {
-                        self.place(BUILTIN_MESH_COUNT + j, m, r, &mut out);
+                    let i = BUILTIN_MESH_COUNT + j;
+                    let slot = &mut self.slots[i];
+                    if r == slot.rev {
+                        continue;
+                    }
+                    let m = &lib.meshes()[j];
+                    // This store may have missed several edits. Reuse indices
+                    // only if it already placed this topology successfully.
+                    if slot.i_len != 0 && lib.topology_rev[j] <= slot.rev && slot.rev < r {
+                        out.write_vertices(slot.v_first, m);
+                        slot.rev = r;
+                    } else {
+                        self.place(i, m, r, &mut out);
                     }
                 }
             }
+            self.seen = rev;
             if old_v != 0 && self.vh.cap != old_v {
                 out.vb_copy = u64::from(old_v) * VERTEX_BYTES;
             }
@@ -256,7 +311,20 @@ impl MeshStore {
             }
         }
         (out.vb_size, out.ib_size) = self.sizes();
-        out
+        (out, changed)
+    }
+
+    /// A different library can have the same revisions and unrelated data.
+    /// Retain the shared buffers and built-ins, releasing all custom ranges.
+    fn clear_custom(&mut self) {
+        for i in BUILTIN_MESH_COUNT..self.slots.len() {
+            let s = self.slots[i];
+            if s.rev != 0 {
+                self.vh.release(s.v_first, s.v_len);
+                self.ih.release(s.i_first, s.i_len);
+                self.empty(i, 0);
+            }
+        }
     }
 
     fn initial_capacities(builtins: &[Mesh], lib: Option<&MeshLibrary>) -> (u32, u32) {
@@ -330,8 +398,7 @@ impl MeshStore {
         self.slots[i] = StoreSlot { v_first: v.0, v_len: v.1, i_first: ix.0, i_len: ix.1, rev };
         self.ranges[i] = (ix.0, ix.1, v.0 as i32);
         self.tris[i] = m.triangles();
-        let vb = word_bytes(bytemuck::cast_slice(&m.vertices));
-        out.writes.push(MeshWrite { buf: MeshBuf::Vertex, offset: u64::from(v.0) * VERTEX_BYTES, bytes: vb });
+        out.write_vertices(v.0, m);
         let ib = word_bytes(&m.indices);
         out.writes.push(MeshWrite { buf: MeshBuf::Index, offset: u64::from(ix.0) * INDEX_BYTES, bytes: ib });
     }
