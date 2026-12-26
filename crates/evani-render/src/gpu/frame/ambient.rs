@@ -190,7 +190,7 @@ impl super::Gpu {
                 #[cfg(feature = "models")]
                 {
                     #[cfg(all(feature = "material-recipes-blend", feature = "gtao", not(feature = "relief")))] self.models.blend_ao(true); draws += self.models.draw_shadows(&mut rp, &self.small_bg, off); #[cfg(all(feature = "material-recipes-blend", feature = "gtao", not(feature = "relief")))] self.models.blend_ao(false);
-                }
+                } #[cfg(feature = "kit-figures")] { self.kit.bind(&mut rp); draws += self.figures.draw_seen(&mut rp, &self.small_bg, off); }
             }
         }
         draws + g.draw(enc)

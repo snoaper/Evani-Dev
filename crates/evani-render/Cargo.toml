@@ -398,6 +398,16 @@ effect-mesh = []
 # the kit material hooks (bindings 16 to 23). Games without the feature are
 # byte for byte what they were.
 kit-textures = ["kit-material", "dep:serde_json", "web-sys/Response"]
+# Kit figures (`kit_figures.rs`): skinned bodies a kit builds in memory while
+# the game runs (a crowd with no two alike, limbs that come off, arms and
+# guns), painted by the kit's own WGSL and lit like everything else: the sun,
+# every lamp with its shadow, the ambient light, the fog. They cast shadows
+# and occlude. Games without the feature are byte for byte what they were.
+kit-figures = ["kit-textures", "shadows", "frustum-cull"]
+# Kit tests only (dev-dependencies): `kit_figures::check` compiles a kit's
+# figure code inside the modules it ends up in, with naga. Never in a game's
+# ship build.
+kit-figures-check = ["kit-figures", "dep:naga"]
 # A forward-mesh finish slot, without the model or texture pipelines.
 mesh-finish = ["forward"]
 # Module-drawn world geometry (`world_draw.rs`, CORE_REQUESTS `world-draws`,

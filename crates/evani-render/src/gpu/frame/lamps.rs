@@ -95,7 +95,7 @@ impl super::Gpu {
                 let face = Face::new(layer, &vp, l.ball());
                 let content = face.content(&vp, &meshes);
                 #[cfg(feature = "models")]
-                let content = mix(content, face.content(&vp, &models)) | 1;
+                let content = mix(content, face.content(&vp, &models)) | 1; #[cfg(feature = "kit-figures")] let content = mix(content, face.content(&vp, self.figures.casters())) | 1;
                 if m.layers.stale(layer, content) {
                     shaders::write_shadow_uniform(&mut self.shadows.words, &vp, materials);
                     m.draw.push((face, self.ring.push(&self.shadows.words[..])));
@@ -206,7 +206,7 @@ impl super::Gpu {
             #[cfg(feature = "models")]
             {
                 *draws += self.models.draw_lamp_face(&mut rp, &self.small_bg, *off, face, &self.lights.lamps.maps.models);
-            }
+            } #[cfg(feature = "kit-figures")] { self.kit.bind(&mut rp); *draws += self.figures.draw_lamp_face(&mut rp, &self.small_bg, *off, face); }
         }
     }
 }

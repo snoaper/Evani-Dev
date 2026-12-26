@@ -398,7 +398,7 @@ impl EngineModule for RenderModule {
         ctx.resource(RenderGraph::standard());
         #[cfg(feature = "mesh-finish")]
         ctx.world.res_mut::<evani_core::slots::ShaderSlots>().declare(shaders::MESH_FINISH);
-        ctx.resource(RenderWorld::default()); #[cfg(feature = "models")] ctx.resource(model::Models::default()); #[cfg(feature = "relief")] ctx.world.res_mut::<evani_core::slots::ShaderSlots>().declare(evani_core::slots::MICRO_DETAIL); #[cfg(all(feature = "look-surface", not(feature = "relief")))] { let mut s = ctx.world.res_mut::<evani_core::slots::ShaderSlots>(); s.declare(model::surface::SPECULAR); s.declare(model::surface::SURFACE_PARAMS); } #[cfg(feature = "kit-material")] ctx.resource(kit_material::KitMaterial::default()); #[cfg(feature = "kit-textures")] ctx.resource(kit_textures::KitTextures::default()); #[cfg(feature = "pseudo3d")] pseudo3d::register(ctx)?; #[cfg(all(feature = "material-layers", not(feature = "relief")))] evani_material_layers::register(ctx)?; #[cfg(feature = "char-materials")] evani_material_character::install(ctx)?; #[cfg(all(feature = "material-recipes", not(feature = "relief")))] { evani_material_recipes::params::register(ctx)?; ctx.resource(model::recipes::BlockEdits::default()); }
+        ctx.resource(RenderWorld::default()); #[cfg(feature = "models")] ctx.resource(model::Models::default()); #[cfg(feature = "relief")] ctx.world.res_mut::<evani_core::slots::ShaderSlots>().declare(evani_core::slots::MICRO_DETAIL); #[cfg(all(feature = "look-surface", not(feature = "relief")))] { let mut s = ctx.world.res_mut::<evani_core::slots::ShaderSlots>(); s.declare(model::surface::SPECULAR); s.declare(model::surface::SURFACE_PARAMS); } #[cfg(feature = "kit-material")] ctx.resource(kit_material::KitMaterial::default()); #[cfg(feature = "kit-textures")] ctx.resource(kit_textures::KitTextures::default()); #[cfg(feature = "kit-figures")] ctx.resource(kit_figures::KitFigures::default()); #[cfg(feature = "pseudo3d")] pseudo3d::register(ctx)?; #[cfg(all(feature = "material-layers", not(feature = "relief")))] evani_material_layers::register(ctx)?; #[cfg(feature = "char-materials")] evani_material_character::install(ctx)?; #[cfg(all(feature = "material-recipes", not(feature = "relief")))] { evani_material_recipes::params::register(ctx)?; ctx.resource(model::recipes::BlockEdits::default()); }
         #[cfg(feature = "hooks")]
         param_hooks::register(ctx);
         // What the app still stages before a shot (shot_ready.rs): read by
@@ -922,7 +922,7 @@ pub mod texture;
 #[cfg(feature = "models")]
 pub mod model; #[cfg(feature = "importance")] pub mod importance;
 #[cfg(feature = "kit-surface")]
-pub mod kit_surface; #[cfg(feature = "kit-textures")] pub mod kit_textures; #[cfg(feature = "kit-materials")] pub mod kit_materials;
+pub mod kit_surface; #[cfg(feature = "kit-textures")] pub mod kit_textures; #[cfg(feature = "kit-materials")] pub mod kit_materials; #[cfg(feature = "kit-figures")] pub mod kit_figures;
 #[cfg(test)]
 mod frame_order_tests;
 // Material swatch balls (feature `swatches`, the studio's material library).
