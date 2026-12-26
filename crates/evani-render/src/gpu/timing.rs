@@ -1,6 +1,6 @@
 //! Per-pass GPU timing with timestamp queries: a begin/end pair on every
 //! render pass, resolved at the end of the frame and copied into one of
-//! six readback buffers, mapped asynchronously and summed per graph pass
+//! six readback buffers, mapped asynchronously and merged per graph pass
 //! a frame or two later. Without `timestamp-query` it falls back to an
 //! estimate: the time from submit to `onSubmittedWorkDone`, one frame in
 //! flight at a time, marked `gpu_estimated` (shown as `~` on the overlay).
@@ -10,10 +10,12 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use evani_core::overlay::{PassTiming, RenderStats};
+use evani_core::overlay::RenderStats;
+
+use crate::control::timestamps;
 
 /// Query pairs per frame (render passes timed).
-const MAX_PAIRS: u32 = 64;
+const MAX_PAIRS: u32 = timestamps::MAX_PAIRS as u32;
 /// Readback buffers (1 KB each). Six, so a GPU-bound frame rate (the GPU a
 /// few frames behind) still times nearly every frame; with three, about
 /// two frames in five went untimed.
@@ -217,33 +219,14 @@ impl Timer {
                 _ => continue,
             }
             let n = rb.names.len() as u64;
-            let mut total = 0.0f32;
-            stats.passes.clear();
-            if let Ok(view) = rb.buf.get_mapped_range(0..n * 16) {
-                for (i, name) in rb.names.iter().enumerate() {
-                    let at = i * 16;
-                    let rd = |o: usize| {
-                        let mut b = [0u8; 8];
-                        if let Some(s) = view.get(o..o + 8) {
-                            b.copy_from_slice(s);
-                        }
-                        u64::from_le_bytes(b)
-                    };
-                    // A pass that did not run (its pair was reserved, then the
-                    // pass returned early) left both timestamps unwritten: no
-                    // row, rather than a 0.00 reading.
-                    let Some(ms) = PassTiming::ms_from_ticks(rd(at), rd(at + 8), self.period_ns) else {
-                        continue;
-                    };
-                    total += ms;
-                    match stats.passes.iter_mut().find(|p| p.name == *name) {
-                        Some(p) => p.gpu_ms += ms,
-                        None => stats.passes.push(PassTiming { name, gpu_ms: ms }),
-                    }
-                }
-            }
+            let total = rb.buf.get_mapped_range(0..n * 16).ok().and_then(|view| {
+                timestamps::read(&rb.names, &view, self.period_ns, &mut stats.passes)
+            });
             rb.buf.unmap();
             rb.state.set(FREE);
+            let Some(total) = total else {
+                continue;
+            };
             stats.gpu_ms = Some(total);
             stats.gpu_samples += 1;
             stats.gpu_note = "";

@@ -15,6 +15,9 @@ use evani_core::save::SaveData;
 use evani_core::tiers::{TierPreset, Tiers};
 use evani_core::time::Time;
 
+#[cfg(any(test, target_arch = "wasm32"))]
+pub(crate) mod timestamps;
+
 /// Warm-up length (ms) over all candidate tiers, settle frames per tier and
 /// the tolerance (%) over a tier's frame budget that still counts as holding
 /// it. Engine policy, not tier data: the tier numbers stay in the tier JSON.
