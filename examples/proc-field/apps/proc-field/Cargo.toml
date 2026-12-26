@@ -11,7 +11,7 @@ publish.workspace = true
 # library crate, optional) and `procedural-<part>` per listed category or
 # asset, each forwarding to evani-procedural-lib's feature of that name.
 [features]
-clearpool = ["pebbles", "evani-kit-proc-field/clearpool", "recipe-glass", "material-refract", "evani-fx/outline"]
+clearpool = ["pebbles", "evani-kit-proc-field/clearpool", "recipe-glass", "recipe-glass-water", "material-refract", "evani-fx/outline"]
 default = ["procedural", "procedural-terrain-rolling-hills"]
 procedural = ["dep:evani-procedural-lib", "evani-kit-proc-field/procedural"]
 procedural-terrain-rolling-hills = ["procedural", "evani-procedural-lib/terrain-rolling-hills"]
@@ -299,7 +299,7 @@ hedgerow-gothic = [
 # it, as its reference, in the pebbles' scene slot (it turns the pebbles'
 # scene on for its modules), with ink outlines on its edges. Dev only, as
 # `wall`.
-croad = ["mountain", "procedural-terrain-rolling-hills", "evani-kit-proc-field/croad", "dep:evani-look-photoreal", "evani-fx/outline", "evani-fx/bloom", "evani-render/frustum-cull", "evani-render/material-recipes-cut", "evani-render/material-recipes-blend", "evani-material-recipes/recipe-bark", "evani-material-recipes/recipe-wood", "evani-material-recipes/recipe-plaster", "evani-material-recipes/recipe-glow", "evani-material-recipes/recipe-ground", "evani-material-recipes/recipe-foliage", "evani-material-recipes/recipe-ice", "evani-material-recipes/recipe-masonry", "evani-material-recipes/recipe-metal", "evani-material-recipes/recipe-glass", "evani-material-recipes/recipe-paint", "evani-material-recipes/recipe-cloth", "evani-material-recipes/cond-growth", "evani-material-recipes/cond-wet", "recipe-glass", "material-refract"]
+croad = ["mountain", "procedural-terrain-rolling-hills", "evani-kit-proc-field/croad", "dep:evani-look-photoreal", "evani-fx/outline", "evani-fx/bloom", "evani-render/frustum-cull", "evani-render/material-recipes-cut", "evani-render/material-recipes-blend", "evani-material-recipes/recipe-bark", "evani-material-recipes/recipe-wood", "evani-material-recipes/recipe-plaster", "evani-material-recipes/recipe-glow", "evani-material-recipes/recipe-ground", "evani-material-recipes/recipe-foliage", "evani-material-recipes/recipe-ice", "evani-material-recipes/recipe-masonry", "evani-material-recipes/recipe-metal", "evani-material-recipes/recipe-glass", "evani-material-recipes/recipe-paint", "evani-material-recipes/recipe-cloth", "evani-material-recipes/cond-growth", "evani-material-recipes/cond-wet", "recipe-glass", "recipe-glass-water", "material-refract"]
 # The pine needles' scene (Evani.commons column 108, 2026-11-25): the
 # library's cut pine twig under its reference picture's camera and light,
 # in the pebbles' scene slot (it turns the pebbles' scene on for its modules
@@ -648,7 +648,7 @@ grockwall = ["pebbles", "evani-kit-proc-field/grockwall", "evani-fx/outline"]
 # The Gothic cliffs built from their blocks, in the mountains scene's slot (Evani.commons column 203).
 gcliffs = ["mountain", "evani-kit-proc-field/gcliffs", "evani-fx/outline", "evani-material-recipes/recipe-plaster", "evani-render/frustum-cull"]
 # The Gothic waterfalls built from their blocks (Evani.commons column 201), in the mountains scene's slot. Dev only.
-gwaterfalls = ["mountain", "evani-kit-proc-field/gwaterfalls", "evani-fx/outline", "evani-material-recipes/recipe-plaster", "evani-render/frustum-cull", "recipe-glass", "material-refract"]
+gwaterfalls = ["mountain", "evani-kit-proc-field/gwaterfalls", "evani-fx/outline", "evani-material-recipes/recipe-plaster", "evani-render/frustum-cull", "recipe-glass", "recipe-glass-water", "material-refract"]
 # The Gothic tram tracks built from their blocks (Evani.commons column 153): dev only.
 gtram = ["mountain", "evani-kit-proc-field/gtram", "dep:evani-look-photoreal", "evani-fx/outline", "evani-fx/bloom", "evani-render/frustum-cull", "evani-render/material-recipes-cut", "evani-render/material-recipes-blend", "evani-material-recipes/recipe-bark", "evani-material-recipes/recipe-wood", "evani-material-recipes/recipe-plaster", "evani-material-recipes/recipe-glow", "evani-material-recipes/recipe-ground", "evani-material-recipes/recipe-foliage", "evani-material-recipes/recipe-ice", "evani-material-recipes/recipe-masonry", "evani-material-recipes/recipe-metal", "evani-material-recipes/recipe-glass", "evani-material-recipes/recipe-paint", "evani-material-recipes/recipe-cloth", "evani-material-recipes/cond-growth", "evani-material-recipes/cond-wet"]
 # The Gothic birch grove's grey-sweep studio, in the pebbles' scene slot.
@@ -1285,6 +1285,7 @@ material-cutout = ["material-recipes", "evani-render/material-recipes-cut"]
 material-blend = ["material-recipes", "evani-render/material-recipes-blend"]
 material-refract = ["material-blend", "evani-render/material-recipes-refract"]
 recipe-glass = ["material-recipes", "evani-material-recipes/recipe-glass"]
+recipe-glass-water = ["material-recipes", "evani-material-recipes/recipe-glass-water"]
 recipe-bark = ["material-recipes", "evani-material-recipes/recipe-bark"]
 recipe-stone = ["material-recipes", "evani-material-recipes/recipe-stone"]
 recipe-stone-broken = ["material-recipes", "evani-material-recipes/recipe-stone-broken"]

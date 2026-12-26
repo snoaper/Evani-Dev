@@ -439,17 +439,41 @@ pub fn shake(src: &str, entries: &[&str]) -> String {
     out
 }
 
-/// `text`'s code onto `out`, one line per source line with its `//` comment,
-/// indentation and trailing blanks dropped and blank lines skipped: what the
-/// browser parses, nothing it ignores (WGSL has no strings, so `//` always
-/// starts a comment; the sources hold no `/* */` comments).
+/// Append one reachable item per line. Material modules include the engine's
+/// own model and shadow WGSL too. Apply the same whitespace rules to all of
+/// it as to the recipes (shader::wgsl_strip), including across line breaks.
+/// WGSL has no strings and the sources use only line comments.
 fn push_code(out: &mut String, text: &str) {
+    use shader::{opish, wordy};
+    let start = out.len();
     for line in text.lines() {
-        let code = line.find("//").map_or(line, |c| &line[..c]).trim();
-        if !code.is_empty() {
-            out.push_str(code);
-            out.push('\n');
+        let code = line.split_once("//").map_or(line, |(s, _)| s);
+        for part in code.split_ascii_whitespace() {
+            if let Some(&prev) = out.as_bytes().last() {
+                let next = part.as_bytes()[0];
+                if (wordy(prev) && wordy(next)) || (opish(prev) && opish(next)) || !prev.is_ascii() || !next.is_ascii() {
+                    out.push(' ');
+                }
+            }
+            // Standard WGSL vector aliases (vec3<f32> -> vec3f). Match
+            // complete types only, never part of a longer identifier.
+            let bytes = part.as_bytes();
+            let mut from = 0;
+            for (at, _) in part.match_indices("vec") {
+                if let [b'v', b'e', b'c', b'2'..=b'4', b'<', ty @ (b'f' | b'i' | b'u'), b'3', b'2', b'>', ..] = &bytes[at..]
+                    && (at == 0 || (bytes[at - 1].is_ascii() && !wordy(bytes[at - 1])))
+                    && bytes.get(at + 9).is_none_or(|&b| b.is_ascii() && !wordy(b))
+                {
+                    out.push_str(&part[from..at + 4]);
+                    out.push(char::from(*ty));
+                    from = at + 9;
+                }
+            }
+            out.push_str(&part[from..]);
         }
+    }
+    if out.len() > start {
+        out.push('\n');
     }
 }
 
@@ -498,15 +522,24 @@ mod tests {
         let src = "enable f16;\n// a note\nstruct S {\n a: f32,\n};\n@group(0) @binding(1) var<uniform> u: S;\nconst K: f32 = 2.0;\nfn used(x: f32) -> f32 {\n return x * K + u.a;\n}\nfn unused() -> f32 {\n return 1.0;\n}\n@fragment\nfn fs_main() -> @location(0) vec4<f32> {\n let s = S(1.0);\n return vec4<f32>(used(s.a));\n}\n";
         let out = shake(src, &["fs_main"]);
         assert!(out.contains("enable f16;"));
-        assert!(out.contains("struct S") && out.contains("var<uniform> u") && out.contains("const K") && out.contains("fn used("));
+        assert!(out.contains("struct S") && out.contains("var<uniform>u") && out.contains("const K") && out.contains("fn used("));
         assert!(!out.contains("fn unused("));
-        assert!(out.contains("@fragment\nfn fs_main("));
+        assert!(out.contains("@fragment fn fs_main("));
         // Comments and indentation are not sent; the code is.
         let c = shake("// head\nfn f() -> f32 {\n    // why\n    let a = 1.0; // trailing\n\n    return a;\n}\n", &["f"]);
-        assert_eq!(c, "fn f() -> f32 {\nlet a = 1.0;\nreturn a;\n}\n");
+        assert_eq!(c, "fn f()->f32{let a=1.0;return a;}\n");
         // A member named like a function does not keep it.
         let m = shake("fn a() -> f32 {\n return 1.0;\n}\nfn e() {\n let v = x.a;\n}\n", &["e"]);
         assert!(!m.contains("fn a("));
+    }
+
+    #[test]
+    fn compact_items_preserve_separate_tokens_and_vector_types() {
+        let src = "fn f(a: vec2<f32>) -> vec3<i32> {\n let uv: vec4<u32> = vec4<u32>(1u); // note\n let x = -a.x;\n return vec3<i32>(i32(x - -a.y));\n}";
+        assert_eq!(shake(src, &["f"]), "fn f(a:vec2f)->vec3i{let uv:vec4u=vec4u(1u);let x= -a.x;return vec3i(i32(x- -a.y));}\n");
+        let mut code = String::new();
+        push_code(&mut code, "λvec3<f32> my_vec3<f32> / *p > = n\n+ +k");
+        assert_eq!(code, "λvec3<f32>my_vec3<f32> / *p> =n+ +k\n");
     }
 
     #[test]
@@ -591,27 +624,46 @@ mod tests {
         assert_eq!(all.matches("fn rc_stone_t(").count(), 1);
     }
 
-    /// A piece's shader runs only the recipe's own code: after the cut, every
-    /// function of a piece's stage is, byte for byte, the all-in-one text's
-    /// (the stone recipe before pieces, moved file by file), except the
-    /// stand-ins, which its entry calls only for other pieces' variants.
+    #[test]
+    #[cfg(feature = "recipe-glass")]
+    fn water_variants_share_their_own_glass_shader_when_listed() {
+        let water = cfg!(feature = "recipe-glass-water");
+        let water_key = 24 | (1 << PIECE_SHIFT);
+        assert_eq!(keys_of(24), if water { vec![24, water_key] } else { vec![24] });
+        for v in 0..=10 {
+            assert_eq!(key_code(24, v), if water && v >= 7 { water_key } else { 24 }, "glass variant {v}");
+        }
+        let panes = stage_one(24, OPAQUE).unwrap();
+        assert!(panes.contains("fn rc_glass_h(") && !panes.contains("fn rc_glass_pool("));
+        let waves = stage_one(water_key, OPAQUE);
+        assert_eq!(waves.is_some(), water);
+        if let Some(s) = waves {
+            assert!(s.contains("fn rc_glass_pool(") && s.contains("let sea=") && !s.contains("fn rc_glass_h("));
+        }
+    }
+
+    /// Each piece keeps the all-in-one shader's functions byte for byte,
+    /// except stand-ins for other pieces.
     #[test]
     fn a_piece_runs_only_the_recipes_own_code() {
-        let Some(r) = shader::ALL_RECIPES.iter().find(|r| r.code == 6) else {
-            return;
-        };
-        let all = stage_for(Some(r), 0, &[], false, false, OPAQUE);
-        let whole = shake(&shader::stage_text_style(core::slice::from_ref(r), &[], shader::ALL_LAYOUT, false, OPAQUE, false, Pick::ALL), &stage_entries(false, OPAQUE));
-        let all_items: Vec<&str> = items(&whole).iter().map(|i| i.text.trim()).collect();
-        let stubs: Vec<String> = shader::STUBS.iter().flat_map(|s| items(s.wgsl).into_iter().map(|i| i.name.to_string())).collect();
         for p in shader::ALL_PIECES {
+            let r = shader::ALL_RECIPES.iter().find(|r| r.code == p.code).unwrap();
+            let whole = shake(&shader::stage_text_style(core::slice::from_ref(r), &[], shader::ALL_LAYOUT, false, OPAQUE, false, Pick::ALL), &stage_entries(false, OPAQUE));
+            let all_items: Vec<&str> = items(&whole).iter().map(|i| i.text.trim()).collect();
+            let mut stub_text = String::new();
+            for stub in shader::STUBS.iter().filter(|s| s.code == p.code && s.id != p.id) {
+                for item in items(stub.wgsl) {
+                    push_code(&mut stub_text, item.text);
+                }
+            }
+            let stubs: Vec<_> = items(&stub_text).iter().map(|i| i.text.trim()).collect();
             let one = stage_for(Some(r), p.id, &[], false, false, OPAQUE);
+            assert!(!one.is_empty());
             for it in items(&one) {
-                let stub = stubs.iter().any(|n| n == it.name) && !p.wgsl.contains(&format!("fn {}(", it.name));
-                assert!(stub || all_items.contains(&it.text.trim()), "{}: `{}` is not the recipe's own code", p.name, it.name);
+                let text = it.text.trim();
+                assert!(stubs.contains(&text) || all_items.contains(&text), "{}: `{}` is not the recipe's own code", p.name, it.name);
             }
         }
-        assert!(!all.is_empty());
     }
 
     #[test]

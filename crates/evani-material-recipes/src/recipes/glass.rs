@@ -2,7 +2,8 @@
 //! glass, stained glass glowing when backlit, leaded diamond panes, wired
 //! safety glass and glass blocks, drawn see-through by the blend pass (B3-P3;
 //! frosted, wavy and block glass bend and blur what is behind). Shader:
-//! `shaders/rc_glass.wgsl` (feature `recipe-glass`). The nature family stays
+//! `shaders/rc_glass.wgsl` (feature `recipe-glass`) and the optional water
+//! piece (`recipe-glass-water`, variants 7 through 10). The nature family stays
 //! its `also`: a game that lists it keeps its placed panes' real refraction.
 //!
 //! The schema row: what the shader reads from the block. A test holds it
@@ -15,7 +16,7 @@ pub const SCHEMA: Schema = Schema {
     code: 24,
     name: "glass",
     colours: &["tint", "came"],
-    variants: &["window", "bottle", "crystal", "stained", "leaded", "wired", "block"],
+    variants: &["window", "bottle", "crystal", "stained", "leaded", "wired", "block", "clear pool", "silt water", "peat water", "sea water"],
     numbers: &NUMBERS,
     extras: &["backlight"],
     light: "flat tinted see-through",

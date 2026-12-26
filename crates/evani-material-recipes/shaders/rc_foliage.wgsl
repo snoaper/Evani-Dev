@@ -19,7 +19,7 @@
 //            through (turf, litter; their back-light is A brightened)
 //   variants: 0 leaf (midrib along u = 0.5, tip at v = 0), 1 needle (a spray:
 //             twig along u = 0.5), 2 grass and 3 straw (strands along v, root
-//             at v = 1), 4 turf, 5 moss, 6 litter
+//             at v = 1), 4 turf, 5 moss, 6 litter, 7 fern
 //   extras: back_light (bit 0: sun through the leaf), veins (bit 1), bare
 //           (bit 2: bare patches, berry specks, seed heads)
 // Thickness: how little light passes; for turf and litter the blade width

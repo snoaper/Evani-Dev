@@ -146,7 +146,7 @@ fn rc_stone_fz(g: vec2f, p: vec2f, s: u32, lu: f32) -> f32 {
 // A dome seen at a shallow angle, expressed in screen-facing strokes on the
 // sheet: a dark cap, a pale rim and a shorter reflected glint. The four
 // channels are interior, rim, reflection and the bubble's size.
-fn rc_foam_ink_bubble(p: vec2f, cell: f32, px: f32, seed: u32) -> vec4f {
+fn rc_stone_foam_ink_bubble(p: vec2f, cell: f32, px: f32, seed: u32) -> vec4f {
     let g = p / cell;
     let id = vec2i(floor(g));
     let h = rc_hash2(id, seed);
@@ -164,7 +164,7 @@ fn rc_foam_ink_bubble(p: vec2f, cell: f32, px: f32, seed: u32) -> vec4f {
     return vec4f(dome, rim * (.35 + .65 * smoothstep(-.4, .45, cap.x - cap.y)), glint, size);
 }
 
-fn rc_foam_ink(b: RecBlock, f: MatFrame, i: MatIn) -> MatOut {
+fn rc_stone_foam_ink(b: RecBlock, f: MatFrame, i: MatIn) -> MatOut {
     let p = i.uv;
     let seed = b.seed;
     let px = max(f.uv_px, .001);
@@ -214,8 +214,8 @@ fn rc_foam_ink(b: RecBlock, f: MatFrame, i: MatIn) -> MatOut {
     // Large domes collect on the edges of the fresh raft. Smaller holes
     // perforate the film, using independent spacing and filtered cut-outs.
     if (depth < min(12., reach) && edge_dist > -.18 && presence > .02) {
-        let small = rc_foam_ink_bubble(p + vec2f(.031, .068), .067, px, seed + 86u);
-        let large = rc_foam_ink_bubble(p + vec2f(.163, .049), .31, px, seed + 87u);
+        let small = rc_stone_foam_ink_bubble(p + vec2f(.031, .068), .067, px, seed + 86u);
+        let large = rc_stone_foam_ink_bubble(p + vec2f(.163, .049), .31, px, seed + 87u);
         let lace_holes = body * (1. - smoothstep(.007, .045, px))
                        * (1. - .45 * smoothstep(.12, .48, edge_dist));
         let small_cap = mix(water * .64, paper * .58, small.y) + paper * small.z * .52;
@@ -230,7 +230,7 @@ fn rc_foam_ink(b: RecBlock, f: MatFrame, i: MatIn) -> MatOut {
 
 fn rc_stone_fm(b: RecBlock, f: MatFrame, i: MatIn, q: u32) -> MatOut {
     if (b.nb.x > .5) {
-        return rc_foam_ink(b, f, i);
+        return rc_stone_foam_ink(b, f, i);
     }
     let p = i.uv;
     let s = b.seed;

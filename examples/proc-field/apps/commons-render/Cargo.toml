@@ -66,7 +66,7 @@ evani-fx = { workspace = true, features = ["shadows", "camera-range"] }
 # compiled into its pipelines (material-split).
 evani-material-recipes = { workspace = true, features = [
     "recipe-plaster", "recipe-stone-all", "recipe-wood", "recipe-bark", "recipe-foliage", "recipe-ground",
-    "recipe-masonry", "recipe-metal", "recipe-glass", "recipe-glow", "recipe-paint", "recipe-cloth",
+    "recipe-masonry", "recipe-metal", "recipe-glass-water", "recipe-glow", "recipe-paint", "recipe-cloth",
     "recipe-leather", "recipe-plastic", "recipe-ice", "recipe-fire",
     "cutout", "cond-dust", "cond-mud",
 ] }

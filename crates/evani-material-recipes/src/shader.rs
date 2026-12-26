@@ -53,12 +53,12 @@ const fn blank(b: u8) -> bool {
 }
 
 /// A letter, digit, `_` or `.` (part of a word or number).
-const fn wordy(b: u8) -> bool {
+pub(super) const fn wordy(b: u8) -> bool {
     b.is_ascii_alphanumeric() || b == b'_' || b == b'.'
 }
 
 /// A character that can be half of a two-character operator.
-const fn opish(b: u8) -> bool {
+pub(super) const fn opish(b: u8) -> bool {
     matches!(b, b'+' | b'-' | b'*' | b'/' | b'<' | b'>' | b'=' | b'!' | b'&' | b'|' | b'^' | b'%')
 }
 
@@ -330,7 +330,8 @@ pub const ALL_LAYOUT: &str = stripped!("../shaders/rc_layout.wgsl");
 
 /// A recipe's WGSL calls the pattern layouts.
 pub fn uses_layout(r: &RecipeSrc) -> bool {
-    r.wgsl.contains("rc_lay_")
+    // Glass calls the layout helpers in its pane piece.
+    r.code == GLASS_PANE.code || r.wgsl.contains("rc_lay_")
 }
 
 /// The recipes compiled into this build, one
@@ -496,6 +497,11 @@ const STONE_FOAM: PieceSrc = PieceSrc { code: 6, id: 4, name: "foam", variants: 
 /// Stone's engraved river cobble (variant 14).
 const STONE_INK: PieceSrc = PieceSrc { code: 6, id: 5, name: "ink", variants: &[14], part: Some("stone-ink"), wgsl: stripped!("../shaders/rc_stone_ink.wgsl") };
 
+/// Glass panes are the default. The clear pool and open waters share the
+/// blend and refraction passes, but their paint has its own shader.
+const GLASS_PANE: PieceSrc = PieceSrc { code: 24, id: 0, name: "pane", variants: &[], part: None, wgsl: stripped!("../shaders/rc_glass_pane.wgsl") };
+const GLASS_WATER: PieceSrc = PieceSrc { code: 24, id: 1, name: "water", variants: &[7, 8, 9, 10], part: Some("glass-water"), wgsl: stripped!("../shaders/rc_glass_water.wgsl") };
+
 /// The pieces compiled into this build, one cfg'd row each (a piece with a
 /// part: `#[cfg(feature = "recipe-<part>")]`).
 pub const PIECES: &[PieceSrc] = &[
@@ -511,20 +517,26 @@ pub const PIECES: &[PieceSrc] = &[
     STONE_FOAM,
     #[cfg(feature = "recipe-stone-ink")]
     STONE_INK,
+    #[cfg(feature = "recipe-glass")]
+    GLASS_PANE,
+    #[cfg(feature = "recipe-glass-water")]
+    GLASS_WATER,
 ];
 
 /// Every piece, whatever is compiled in (tests and tools: the budget check
 /// sizes each piece's shader).
-pub const ALL_PIECES: [PieceSrc; 6] = [STONE_GRANULAR, STONE_CRYSTALLINE, STONE_WORN, STONE_BROKEN, STONE_FOAM, STONE_INK];
+pub const ALL_PIECES: [PieceSrc; 8] = [STONE_GRANULAR, STONE_CRYSTALLINE, STONE_WORN, STONE_BROKEN, STONE_FOAM, STONE_INK, GLASS_PANE, GLASS_WATER];
 
 /// Every piece's stand-in, in [`ALL_PIECES`] order.
-pub const STUBS: [StubSrc; 6] = [
+pub const STUBS: [StubSrc; 8] = [
     StubSrc { code: 6, id: 0, wgsl: stripped!("../shaders/rc_stone_granular_stub.wgsl") },
     StubSrc { code: 6, id: 1, wgsl: stripped!("../shaders/rc_stone_crystalline_stub.wgsl") },
     StubSrc { code: 6, id: 2, wgsl: stripped!("../shaders/rc_stone_worn_stub.wgsl") },
     StubSrc { code: 6, id: 3, wgsl: stripped!("../shaders/rc_stone_broken_stub.wgsl") },
     StubSrc { code: 6, id: 4, wgsl: stripped!("../shaders/rc_stone_foam_stub.wgsl") },
     StubSrc { code: 6, id: 5, wgsl: stripped!("../shaders/rc_stone_ink_stub.wgsl") },
+    StubSrc { code: 24, id: 0, wgsl: stripped!("../shaders/rc_glass_pane_stub.wgsl") },
+    StubSrc { code: 24, id: 1, wgsl: stripped!("../shaders/rc_glass_water_stub.wgsl") },
 ];
 
 /// The piece of recipe `code` that draws `variant` among `pieces`: the one
@@ -1377,14 +1389,13 @@ mod tests {
         let total: u32 = STAGE.iter().map(|r| u32::from(r.extras)).sum();
         assert_eq!(owner.keys().copied().collect::<Vec<_>>(), (0..total).collect::<Vec<_>>(), "no gaps, no overlaps");
 
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("shaders");
         let mut reads = 0;
         for row in &STAGE {
-            let src = std::fs::read_to_string(dir.join(format!("rc_{}.wgsl", row.name))).expect("each stage recipe has a shader");
+            // Check every piece, including reads outside the common shader.
+            let src = recipe_wgsl(ALL_RECIPES.iter().find(|r| r.code == row.code).unwrap());
             let own = format!("RC_X_{}", row.name.to_uppercase());
-            for (at, _) in src.match_indices("rc_extra(b, ") {
-                let call = &src[at + "rc_extra(b, ".len()..];
-                let (base, rest) = call.split_once(", ").expect("rc_extra(b, BASE, Ku)");
+            for call in src.split("rc_extra(b,").skip(1) {
+                let (base, rest) = call.split_once(',').expect("rc_extra(b, BASE, Ku)");
                 assert_eq!(base, own, "rc_{}.wgsl reads another recipe's extras", row.name);
                 let k: u8 = rest[..rest.find('u').expect("slot ends in u")].parse().expect("a literal slot");
                 assert!(k < row.extras, "rc_{}.wgsl reads slot {k} of {}", row.name, row.extras);

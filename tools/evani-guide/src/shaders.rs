@@ -90,13 +90,18 @@ pub fn permutations(listed: &Listed) -> Vec<Permutation> {
     let blend = f.iter().any(|x| x == materials::FEATURE_BLEND);
     let refract = f.iter().any(|x| x == materials::FEATURE_REFRACT);
     let plain = |recipe: Option<String>, kind: Option<&'static str>, see: u8| Permutation { recipe, piece: None, kind, see };
+    // A piece has its own key in every pass that can draw its recipe,
+    // including the glass-water variants in the blend and refraction passes.
     let mut out = vec![plain(None, None, OPAQUE)];
-    for r in &stage {
+    let add = |out: &mut Vec<Permutation>, r: &str, see| {
         let pieces = pieces_listed(r, listed);
         if pieces.is_empty() {
-            out.push(plain(Some(r.clone()), None, OPAQUE));
+            out.push(plain(Some(r.to_string()), None, see));
         }
-        out.extend(pieces.into_iter().map(|p| Permutation { recipe: Some(r.clone()), piece: Some(p), kind: None, see: OPAQUE }));
+        out.extend(pieces.into_iter().map(|p| Permutation { recipe: Some(r.to_string()), piece: Some(p), kind: None, see }));
+    };
+    for r in &stage {
+        add(&mut out, r, OPAQUE);
     }
     for (n, r) in materials::RECIPES {
         if r == Route::Character && listed.has_recipe(n) {
@@ -105,10 +110,14 @@ pub fn permutations(listed: &Listed) -> Vec<Permutation> {
     }
     if blend {
         out.push(plain(None, None, BLEND));
-        out.extend(stage.iter().filter(|r| SEE_THROUGH.contains(&r.as_str())).map(|r| plain(Some(r.clone()), None, BLEND)));
+        for r in stage.iter().filter(|r| SEE_THROUGH.contains(&r.as_str())) {
+            add(&mut out, r, BLEND);
+        }
     }
     if refract {
-        out.extend(stage.iter().filter(|r| REFRACTING.contains(&r.as_str())).map(|r| plain(Some(r.clone()), None, GLASS)));
+        for r in stage.iter().filter(|r| REFRACTING.contains(&r.as_str())) {
+            add(&mut out, r, GLASS);
+        }
     }
     out
 }
@@ -221,7 +230,12 @@ mod tests {
         // no recipe, wood, metal, glass; skin, eye; blend: none, glass; glass pass.
         assert_eq!(p.len(), 4 + 2 + 2 + 1, "{p:?}");
         assert!(p.iter().any(|x| x.see == GLASS && x.recipe.as_deref() == Some("glass")));
-        // A part is not a shader of its own.
+        let water = permutations(&listed(&["glass-water", "refraction"], &[]));
+        for pass in [OPAQUE, BLEND, GLASS] {
+            let pieces: Vec<_> = water.iter().filter(|p| p.see == pass && p.recipe.as_deref() == Some("glass")).map(|p| p.piece).collect();
+            assert_eq!(pieces, [Some((0, "pane")), Some((1, "water"))]);
+        }
+        // A part without its own piece adds no shader.
         assert_eq!(permutations(&listed(&["wood", "wood-layouts"], &[])).len(), 2);
         // Each piece of a recipe is: stone's granular, crystalline and
         // water-worn paints, beside the no-recipe shader.

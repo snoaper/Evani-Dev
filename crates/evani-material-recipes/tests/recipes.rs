@@ -14,13 +14,15 @@ fn source(name: &str) -> String {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("shaders");
     // A Windows checkout may have CRLF line ends; the strip drops them too.
     let mut s = std::fs::read_to_string(dir.join(format!("rc_{name}.wgsl"))).expect("recipe shader readable").replace("\r\n", "\n");
-    // A recipe's parts and their stand-ins (wood's layouts) and its pieces and
-    // theirs (stone's) keep the same contract.
-    for part in ["layouts", "planks", "concrete", "granular", "crystalline", "worn", "broken", "foam", "granular_stub", "crystalline_stub", "worn_stub", "broken_stub", "foam_stub"] {
-        if let Ok(t) = std::fs::read_to_string(dir.join(format!("rc_{name}_{part}.wgsl"))) {
-            s.push('\n');
-            s.push_str(&t.replace("\r\n", "\n"));
-        }
+    // Include every piece and its stand-in, even when a new one is added.
+    let prefix = format!("rc_{name}_");
+    let mut parts: Vec<_> = std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().path())
+        .filter(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with(&prefix) && n.ends_with(".wgsl")))
+        .collect();
+    parts.sort();
+    for path in parts {
+        s.push('\n');
+        s.push_str(&std::fs::read_to_string(path).unwrap().replace("\r\n", "\n"));
     }
     s
 }
@@ -529,7 +531,22 @@ fn p8_4_recipes_stay_inside_their_byte_budgets() {
         // Organic's own size is without its food part (material-view round
         // 6), which has its budget below.
         let r = if name == "organic" { &shader::ORGANIC_PLAIN } else { ALL_RECIPES.iter().find(|r| r.code == code).unwrap() };
-        let n = gz(r.wgsl);
+        // A split recipe ships its common code, its built-in pieces and
+        // every stand-in. Include those bytes in the original P8-4 budget.
+        let size = |with_parts: bool| {
+            let pieces = shader::ALL_PIECES.iter().filter(|p| p.code == code && (with_parts || p.part.is_none()));
+            let stubs = shader::STUBS.iter().filter(|p| p.code == code);
+            let text: Vec<_> = std::iter::once(r.wgsl).chain(pieces.map(|p| p.wgsl)).chain(stubs.map(|p| p.wgsl)).collect();
+            gz(&text.join("\n"))
+        };
+        let n = size(false);
+        if name == "glass" {
+            // With glass-water the full download must still fit in the
+            // pre-split 2,474 B (all four water variants included).
+            let full = size(true);
+            println!("glass with water: {full} B gzip");
+            assert!(full <= 2474, "glass including water: {full} B gzip, budget 2474 B");
+        }
         let r4 = round4_growth(name);
         println!("{name}: {n} B gzip, budget {}", before + allow + r4);
         assert!(n <= before + allow + r4, "{name}: {n} B gzip, budget {} B (before {before} + plan allowance {allow} + round 4's measured {r4})
@@ -620,7 +637,7 @@ fn turf_mowing_is_off_at_zero_and_only_the_lawn_sets_it() {
     let src = source("foliage");
     for (what, line) in [
         ("blade angle: the old random turn at 0", "let a = mix(rc_u01(h) * 6.2832, ln.y + (rc_u01(h) - 0.5) * 1.1, ln.x);"),
-        ("laying: underside on turf only (litter 0)", "let ln = vec2<f32>(select(b.nb.w, 0.0, lit), 1.5708 + 3.1416 * ms);"),
+        ("laying: underside on turf only (litter 0)", "let ln = vec2f(select(b.nb.w, 0.0, lit), 1.5708 + 3.1416 * ms);"),
         ("stripe shade: 1 at 0, turf only", "return 1.0 + select(0.0, b.nb.w * 0.16 * (2.0 * ms - 1.0), b.variant == 4u);"),
         ("far colour: the old clumps at 0", "mix(0.7 + 0.6 * n0, 0.9 + 0.2 * n0, b.nb.w)"),
     ] {

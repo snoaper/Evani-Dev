@@ -19,10 +19,12 @@
 //! - `thin` turns on `material-recipes` and `recipe-thin` (wallpaper, batch 3)
 //!   plus `material-nature` (light through paper and petals);
 //! - `skin`, `hair`, `eye` turn on `char-materials`;
-//! - `water`, `glass` turn on `material-nature`;
+//! - `water` turns on `material-nature`.
+//! - `glass` uses `recipe-glass`. The `glass-water` part adds a shader
+//!   for clear pools and silt, peat and sea water.
 //! - `foliage` (batch 2, B2-P1) is a recipe-stage recipe: `recipe-foliage`
 //!   only, nothing from the nature module (its rows still name a nature kind,
-//!   which a game that also lists `water`, `glass` or `thin` draws with the
+//!   which a game that also lists `water` or `thin` draws with the
 //!   placed back-light);
 //! - a recipe's optional part (`wood-layouts`: wood's batch 3 layouts;
 //!   `organic-food`: flesh grain, corn's kernels and the pie lattice) turns
@@ -65,7 +67,7 @@ pub enum Route {
     Layers,
     /// The character family (`skin`, `hair`, `eye`).
     Character,
-    /// The nature module (`water`, `glass`, `thin`).
+    /// The nature module (`water`).
     Nature,
 }
 
@@ -881,6 +883,34 @@ mod tests {
         assert_eq!(piece_part_of(6, 0, &pieces), None);
         assert_eq!(piece_part("stone-crystalline", &ALL_PIECES), None, "no part of its own");
         assert!(part_names().starts_with(&["wood-layouts", "organic-food"]));
+    }
+
+    #[test]
+    fn only_water_variants_need_the_glass_water_part() {
+        let panes = listed("[materials]\nrecipes = [\"glass\", \"refraction\"]\n");
+        let water = listed("[materials]\nrecipes = [\"glass-water\", \"refraction\"]\n");
+        assert_eq!(water.features(), ["material-recipes", "recipe-glass", "recipe-glass-water", "material-blend", "material-refract"]);
+        // New games inherit the sandbox's wiring. Upgraded games get the
+        // exact Cargo line they need from the same check.
+        let template = include_str!("../../../apps/sandbox/Cargo.toml");
+        assert!(cargo_problems("sandbox", &water, template).is_empty());
+        let line = template.lines().find(|line| line.starts_with("recipe-glass-water = ")).unwrap();
+        let previous = template.replace(line, "");
+        assert!(cargo_problems("legacy", &panes, &previous).is_empty());
+        let missing = cargo_problems("legacy", &water, &previous);
+        assert_eq!(missing.len(), 1);
+        assert!(missing[0].2.contains(line), "{missing:?}");
+        for v in 0..=10 {
+            let model = doc(&format!("{{\"evani_recipe\":\"18{v:02x}{:060x}\"}}", 0));
+            let problems = model_problems("water.glb", &model, &panes, None);
+            if v < 7 {
+                assert!(problems.is_empty(), "{problems:?}");
+            } else {
+                assert_eq!(problems.len(), 1);
+                assert!(problems[0].0 == Severity::Error && problems[0].2.contains("Add \"glass-water\""), "{problems:?}");
+            }
+            assert!(model_problems("water.glb", &model, &water, None).is_empty());
+        }
     }
 
     #[test]
