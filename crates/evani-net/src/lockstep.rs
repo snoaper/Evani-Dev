@@ -219,9 +219,9 @@ fn read_frame<G: LockstepGame>(r: &mut Reader<'_>, tick: u64, prev: Option<&Fram
     if G::SLOTS < 64 && mask >> G::SLOTS != 0 {
         return Err(WireError::Invalid);
     }
-    for s in 0..G::SLOTS.min(MAX_SLOTS) {
+    for (s, input) in f.inputs.iter_mut().enumerate().take(MAX_SLOTS) {
         if mask & (1 << s) != 0 {
-            f.inputs[s] = G::read_input(r)?;
+            *input = G::read_input(r)?;
         }
     }
     Ok(f)

@@ -218,8 +218,7 @@ impl RaceHud {
         } else {
             99.0
         };
-        for p in 0..2 {
-            let h = &mut self.players_hud[p];
+        for (p, h) in self.players_hud.iter_mut().enumerate() {
             let Some(i) = race.player_kart(p) else {
                 *h = PlayerHud::default();
                 continue;

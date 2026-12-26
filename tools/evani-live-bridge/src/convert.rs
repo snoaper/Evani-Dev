@@ -389,8 +389,8 @@ impl Converter {
         *self.st.runner.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = r;
     }
 
-    /// Shorten the run limit (tests).
-    #[cfg(test)]
+    /// Shorten the run limit for the Windows process-tree test.
+    #[cfg(all(test, windows))]
     pub fn set_limit(&self, d: Duration) {
         self.st.limit_ms.store(d.as_millis() as u64, Ordering::Relaxed);
     }

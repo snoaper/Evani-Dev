@@ -124,8 +124,8 @@ fn review_dump() {
         let grid = sim.world.res::<Grid>();
         let board = &grid.board;
         let mut k = 0;
-        for i in 0..board.len() {
-            let Some(e) = grid.slots[i] else { continue };
+        for (i, &slot) in grid.slots[..board.len()].iter().enumerate() {
+            let Some(e) = slot else { continue };
             assert!(sim.world.get::<Motion>(e).is_some_and(|m| m.off == [0.0, 0.0] && m.swap_t < 0.0), "piece {i} at rest");
             let (x, y) = board.xy(i);
             let c = l.center(x as f32, y as f32);

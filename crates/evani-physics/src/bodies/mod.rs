@@ -536,9 +536,9 @@ fn box_box(a: &Body, b: &Body, ia: usize, ib: usize, out: &mut Vec<Contact>) {
             return;
         }
     }
-    for i in 0..3 {
-        for j in 0..3 {
-            if !test(cross(a.axes[i], b.axes[j]), true) {
+    for axis_a in a.axes {
+        for axis_b in b.axes {
+            if !test(cross(axis_a, axis_b), true) {
                 return;
             }
         }
