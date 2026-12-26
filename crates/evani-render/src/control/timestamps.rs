@@ -8,6 +8,44 @@ use evani_core::overlay::PassTiming;
 /// beyond the overlay's reusable pass list.
 pub(crate) const MAX_PAIRS: usize = 64;
 
+/// Readback slots are reused as soon as they are free. Slot order is
+/// unrelated to submission order, even within a single call to collect.
+#[derive(Default)]
+pub(crate) struct Readings {
+    submitted: u64,
+    latest: u64,
+    newest: Option<f32>,
+}
+
+impl Readings {
+    pub(crate) fn submit(&mut self) -> u64 {
+        self.submitted += 1;
+        self.submitted
+    }
+
+    /// Only advance for a valid result. A dropped map or an empty query
+    /// set must not obscure another usable measurement in this batch.
+    pub(crate) fn record(
+        &mut self,
+        submission: u64,
+        names: &[&'static str],
+        bytes: &[u8],
+        period_ns: f32,
+        rows: &mut Vec<PassTiming>,
+    ) {
+        if submission > self.latest
+            && let Some(total) = read(names, bytes, period_ns, rows)
+        {
+            self.latest = submission;
+            self.newest = Some(total);
+        }
+    }
+
+    pub(crate) fn take(&mut self) -> Option<f32> {
+        self.newest.take()
+    }
+}
+
 /// Sorted by start time, a span contributes only the part after the last
 /// covered tick. Do the subtraction before converting to floating point.
 fn extend(until: &mut u64, start: u64, end: u64) -> u64 {
@@ -18,7 +56,7 @@ fn extend(until: &mut u64, start: u64, end: u64) -> u64 {
 
 /// A skipped pass has a zero pair. A written zero-duration or backwards
 /// pair keeps its row with zero cost. Missing data keeps the last sample.
-pub(crate) fn read(
+fn read(
     names: &[&'static str],
     bytes: &[u8],
     period_ns: f32,
@@ -76,6 +114,49 @@ mod tests {
             .flat_map(|&(a, b)| [a, b])
             .flat_map(u64::to_le_bytes)
             .collect()
+    }
+
+    #[test]
+    fn newest_valid_submission_wins_once_regardless_of_slot_order() {
+        for order in [[0, 1, 2], [2, 1, 0], [1, 2, 0]] {
+            let mut r = Readings::default();
+            let mut rows = Vec::new();
+            let ids = [r.submit(), r.submit(), r.submit()];
+            let names = ["late", "latest", "dropped"];
+            let spans = [(100, 140), (200, 202), (0, 0)];
+            for i in order {
+                r.record(ids[i], &[names[i]], &encode(&[spans[i]]), 1.0e6, &mut rows);
+            }
+            assert_eq!(r.take(), Some(2.0));
+            assert_eq!(
+                rows,
+                [PassTiming {
+                    name: "latest",
+                    gpu_ms: 2.0
+                }]
+            );
+            assert_eq!(r.take(), None, "no new callback");
+            let id = r.submit();
+            r.record(id, &["bad"], &[0; 15], 1.0e6, &mut rows);
+            assert_eq!(r.take(), None, "no valid result");
+            assert_eq!(rows[0].name, "latest", "retain the last overlay");
+        }
+    }
+
+    #[test]
+    fn a_late_callback_cannot_roll_the_overlay_back() {
+        let mut r = Readings::default();
+        let mut rows = Vec::new();
+        let slow = r.submit();
+        let fast = r.submit();
+        r.record(fast, &["fast"], &encode(&[(50, 53)]), 1.0e6, &mut rows);
+        assert_eq!(r.take(), Some(3.0));
+        r.record(slow, &["slow"], &encode(&[(1, 21)]), 1.0e6, &mut rows);
+        assert_eq!(r.take(), None);
+        assert_eq!(rows[0].name, "fast");
+        let next = r.submit();
+        r.record(next, &["next"], &encode(&[(100, 104)]), 1.0e6, &mut rows);
+        assert_eq!(r.take(), Some(4.0));
     }
 
     #[test]

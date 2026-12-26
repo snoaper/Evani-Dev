@@ -872,7 +872,7 @@ impl Gpu {
             };
             super::hooks::note_drawn(facts, notes);
         }
-        self.timer.collect(&mut world.res_mut::<RenderStats>()); #[cfg(feature = "swatches")] self.swatch_poll(world);
+        let gpu_ms = self.timer.collect(&mut world.res_mut::<RenderStats>()); #[cfg(feature = "swatches")] self.swatch_poll(world);
         #[cfg(feature = "capture")]
         self.readbacks.poll(world);
         #[cfg(feature = "capture")]
@@ -909,7 +909,7 @@ impl Gpu {
         if !driver.started() {
             driver.begin(world, self.max_dim);
         }
-        driver.frame(world, self.timer.last_gpu_ms);
+        driver.frame(world, gpu_ms);
 
         let want = if world.res::<ParamRegistry>().bool(p.pixel_art) {
             // Pixel art keeps whole device pixels on every tier (see

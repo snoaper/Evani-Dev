@@ -802,6 +802,37 @@ impl AqController {
         action
     }
 
+    /// Like [`Self::update`], but for a renderer that rebuilds its targets
+    /// on a scale change. Apply consecutive scale increases approved by
+    /// the same fast recovery in one resize. Each effect still gets its
+    /// own frame. Slow upgrades and all cuts stay one step at a time.
+    pub fn update_for_render(
+        &mut self,
+        p: &AqPolicy,
+        s: &AqSample,
+        state: &QualityState,
+        on_effects: &[(&'static str, f32)],
+    ) -> Option<AqAction> {
+        let action = self.update(p, s, state, on_effects)?;
+        let AqAction::Scale(mut scale) = action else {
+            return Some(action);
+        };
+        // A scale upgrade means there are no higher-priority effects
+        // left to restore. Never cross the cost limit chosen by fast_fit.
+        while self.fast_left > 0
+            && scale > state.scale
+            && let Some(next) = Self::next_scale(p, scale)
+        {
+            scale = next;
+            self.steps.pop();
+            self.fast_left -= 1;
+            if self.fast_left == 0 {
+                self.fast_at_ms = Some(s.now_ms);
+            }
+        }
+        Some(AqAction::Scale(scale))
+    }
+
     /// Measure the new configuration from scratch after a step.
     fn after_action(&mut self, now_ms: f64) {
         self.window.clear();
@@ -851,11 +882,14 @@ impl AqController {
         }
     }
 
+    fn next_scale(p: &AqPolicy, scale: f32) -> Option<f32> {
+        (scale < 1.0 - 1e-4).then(|| snap((scale + p.step()).min(1.0)))
+    }
+
     /// The next step up: the reverse of [`Self::degrade`] (undo the most
     /// recent kind of step first).
     pub fn upgrade(p: &AqPolicy, state: &QualityState) -> Option<AqAction> {
-        let scale = (state.scale < 1.0 - 1e-4)
-            .then(|| AqAction::Scale(snap((state.scale + p.step()).min(1.0))));
+        let scale = Self::next_scale(p, state.scale).map(AqAction::Scale);
         let restore = state.shed.last().map(|n| AqAction::RestoreEffect(n));
         if p.scale_first {
             restore.or(scale)
@@ -1168,6 +1202,78 @@ mod tests {
         }
         assert_eq!(ups, [85, 90, 95, 100]);
         assert!(!st.is_degraded());
+    }
+
+    #[test]
+    fn one_resize_stops_at_the_last_scale_that_fits() {
+        let p = AqPolicy {
+            window_ms: 10.0,
+            fast_ms: 10.0,
+            target_ms: 20.0,
+            ..AqPolicy::default()
+        };
+        let s = sample(16.7, 5.0, 1000.0);
+        // The restore line is 18 ms. With 5 ms measured now and 20 ms
+        // measured after each cut, 4 ms saved then costs 1 ms now.
+        // Also check a cumulative limit: four 4 ms steps fit individually,
+        // but together they would need 21 ms, so only three may return.
+        for (savings, expected) in [
+            ([60.0, 4.0, 4.0, 4.0], None),
+            ([4.0, 60.0, 4.0, 4.0], Some(0.85)),
+            ([4.0, 4.0, 60.0, 4.0], Some(0.90)),
+            ([16.0; 4], Some(0.95)),
+            ([4.0; 4], Some(1.0)),
+        ] {
+            let mut st = QualityState::default();
+            st.apply(AqAction::Scale(0.8));
+            let mut c = AqController::default();
+            for saved in savings.into_iter().rev() {
+                c.steps.push(StepCost {
+                    before_ms: 20.0 + saved,
+                    after_ms: Some(20.0),
+                    confirmed: false,
+                });
+            }
+            let mut reference = c.clone();
+            let mut sequential = st.clone();
+            let mut last = None;
+            while let Some(a) = reference.update(&p, &s, &sequential, &[]) {
+                sequential.apply(a);
+                last = Some(a);
+            }
+            assert_eq!(last, expected.map(AqAction::Scale));
+            assert_eq!(c.update_for_render(&p, &s, &st, &[]), last);
+            assert_eq!(c.steps.len(), reference.steps.len());
+        }
+    }
+
+    #[test]
+    fn one_resize_keeps_effects_and_slow_upgrades_on_separate_frames() {
+        let p = AqPolicy {
+            window_ms: 10.0,
+            fast_ms: 10.0,
+            upgrade_frames: 1,
+            ..AqPolicy::default()
+        };
+        let s = sample(16.7, 4.0, 1000.0);
+        let mut st = QualityState::default();
+        st.apply(AqAction::ShedEffect("bloom"));
+        st.apply(AqAction::Scale(0.8));
+        let mut slow = AqController::default();
+        let no_fast = AqPolicy { fast_pct: 0.0, ..p };
+        assert_eq!(
+            slow.update_for_render(&no_fast, &s, &st, &[]),
+            Some(AqAction::Scale(0.85))
+        );
+        let mut fast = AqController::default();
+        let a = fast.update_for_render(&p, &s, &st, &[]).unwrap();
+        assert_eq!(a, AqAction::Scale(1.0));
+        st.apply(a);
+        let next = sample(16.7, 4.0, 1016.7);
+        assert_eq!(
+            fast.update_for_render(&p, &next, &st, &[]),
+            Some(AqAction::RestoreEffect("bloom"))
+        );
     }
 
     #[test]

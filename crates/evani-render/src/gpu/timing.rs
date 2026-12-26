@@ -12,14 +12,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use evani_core::overlay::RenderStats;
 
-use crate::control::timestamps;
+use crate::control::{READBACKS, timestamps};
 
 /// Query pairs per frame (render passes timed).
 const MAX_PAIRS: u32 = timestamps::MAX_PAIRS as u32;
-/// Readback buffers (1 KB each). Six, so a GPU-bound frame rate (the GPU a
-/// few frames behind) still times nearly every frame; with three, about
-/// two frames in five went untimed.
-const READBACKS: usize = 6;
 
 const FREE: u8 = 0;
 const MAPPING: u8 = 1;
@@ -29,6 +25,7 @@ const FAILED: u8 = 3;
 struct Readback {
     buf: wgpu::Buffer,
     state: Rc<Cell<u8>>,
+    submission: u64,
     names: Vec<&'static str>,
 }
 
@@ -41,7 +38,7 @@ pub struct Timer {
     /// Readback chosen for this frame (when one is free).
     target: Option<usize>,
     period_ns: f32,
-    pub last_gpu_ms: Option<f32>,
+    readings: timestamps::Readings,
     /// Fallback estimate (no timestamps): submit time of the frame in
     /// flight, `None` when none is.
     est_start: Option<f64>,
@@ -63,7 +60,7 @@ impl Timer {
                 names: Vec::new(),
                 target: None,
                 period_ns: 1.0,
-                last_gpu_ms: None,
+                readings: Default::default(),
                 est_start: None,
                 est_done: Arc::new(AtomicU64::new(NO_DONE)),
             };
@@ -89,6 +86,7 @@ impl Timer {
                     mapped_at_creation: false,
                 }),
                 state: Rc::new(Cell::new(FREE)),
+                submission: 0,
                 names: Vec::with_capacity(MAX_PAIRS as usize),
             })
             .collect();
@@ -99,7 +97,7 @@ impl Timer {
             names: Vec::with_capacity(MAX_PAIRS as usize),
             target: None,
             period_ns: queue.get_timestamp_period(),
-            last_gpu_ms: None,
+            readings: Default::default(),
             est_start: None,
             est_done: Arc::new(AtomicU64::new(NO_DONE)),
         }
@@ -178,9 +176,10 @@ impl Timer {
         let Some(t) = self.target.take() else {
             return;
         };
-        let Some(rb) = self.readbacks.get(t) else {
+        let Some(rb) = self.readbacks.get_mut(t) else {
             return;
         };
+        rb.submission = self.readings.submit();
         let n = rb.names.len() as u64;
         let state = rb.state.clone();
         state.set(MAPPING);
@@ -189,8 +188,9 @@ impl Timer {
         });
     }
 
-    /// Read finished readbacks into `stats` (per-pass ms and the total).
-    pub fn collect(&mut self, stats: &mut RenderStats) {
+    /// Return the newest fresh reading for quality control. The overlay
+    /// keeps showing the previous value when no new reading arrived.
+    pub fn collect(&mut self, stats: &mut RenderStats) -> Option<f32> {
         if self.set.is_none() {
             stats.passes.clear();
             stats.gpu_estimated = true;
@@ -203,9 +203,9 @@ impl Timer {
                 self.est_start = None;
                 stats.gpu_ms = Some(ms);
                 stats.gpu_samples += 1;
-                self.last_gpu_ms = Some(ms);
+                return Some(ms);
             }
-            return;
+            return None;
         }
         stats.gpu_estimated = false;
         for rb in &mut self.readbacks {
@@ -219,18 +219,24 @@ impl Timer {
                 _ => continue,
             }
             let n = rb.names.len() as u64;
-            let total = rb.buf.get_mapped_range(0..n * 16).ok().and_then(|view| {
-                timestamps::read(&rb.names, &view, self.period_ns, &mut stats.passes)
-            });
+            if let Ok(view) = rb.buf.get_mapped_range(0..n * 16) {
+                self.readings.record(
+                    rb.submission,
+                    &rb.names,
+                    &view,
+                    self.period_ns,
+                    &mut stats.passes,
+                );
+            }
             rb.buf.unmap();
             rb.state.set(FREE);
-            let Some(total) = total else {
-                continue;
-            };
+        }
+        let newest = self.readings.take();
+        if let Some(total) = newest {
             stats.gpu_ms = Some(total);
             stats.gpu_samples += 1;
             stats.gpu_note = "";
-            self.last_gpu_ms = Some(total);
         }
+        newest
     }
 }
