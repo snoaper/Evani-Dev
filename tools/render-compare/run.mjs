@@ -18,6 +18,7 @@ const { values: args } = parseArgs({ options: {
     'warmup', 'frames', 'seconds', 'batches', 'batch-size', 'samples', 'grid', 'cpu-rate', 'auto-batch']
     .map(key => [key, { type: 'string' }])),
   uncapped: { type: 'boolean' },
+  'three-objects': { type: 'boolean' },
   bundles: { type: 'boolean' }, tiled: { type: 'boolean' }, smoke: { type: 'boolean' }, hemisphere: { type: 'boolean' },
 } });
 function number(key, fallback, max = 10000) {
@@ -45,6 +46,7 @@ const config = {
   batches: number('batches', smoke ? 4 : 24), batchSize: number('batch-size', 8, 64),
   bundles: !!args.bundles, tiled: !!args.tiled, hemisphere: !!args.hemisphere,
   autoBatch: args['auto-batch'] === undefined ? !args.bundles : args['auto-batch'] === 'true',
+  threeObjects: !!args['three-objects'],
   uncapped: !!args.uncapped,
   seconds: args.seconds === undefined ? 0 : number('seconds', 0, 120),
   grid: args.grid === undefined ? undefined : number('grid', 0, 512),
@@ -121,6 +123,9 @@ if (config.bundles && config.scenes.every(s => s === 'instances' || s === 'surfa
 }
 if (args['auto-batch'] === 'true' && !config.engines.some(e => e === 'evani' || e === 'base')) {
   report.warnings.push('--auto-batch has no effect on Three.js renderers.');
+}
+if (config.threeObjects && !config.engines.some(e => e === 'evani' || e === 'base')) {
+  report.warnings.push('--three-objects only changes the input scene for Evani.');
 }
 for (const warning of report.warnings) console.warn(warning);
 report.runnerSha256 = createHash('sha256').update(readFileSync(fileURLToPath(import.meta.url))).digest('hex');

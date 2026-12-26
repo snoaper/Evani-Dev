@@ -40,6 +40,7 @@ Start with the smoke run and inspect the screenshots, validation flags and avail
 | `--width 1280 --height 720 --samples 1` | Drawing buffer and viewport in pixels, DPR 1. Use 1 or 4 samples. The run fails on mismatched MSAA. |
 | `--grid N` | Set a shared side length for the square fields while keeping camera and extent fixed. Each contains N² objects plus the floor. Use 8–128 for draws, moving or materials, up to 512 for instances alone. Harbor and surfaces retain their sizes. |
 | `--auto-batch true` | Enable Evani's automatic batching of adjacent compatible opaque meshes. Defaults to false with `--bundles`. Set `--auto-batch false` for strict one-for-one draw counts. Three always receives the original input scene. |
+| `--three-objects` | Give Evani the same stock Three.js r188 constructors as the WebGL fixture and register them for batching. By default Evani uses its own scene objects. This changes neither reference renderer. |
 | `--cpu-rate 1` | [Chrome CPU throttling](https://developer.chrome.com/docs/devtools/settings/throttling) factor from 1 to 20, applied with [Emulation.setCPUThrottlingRate](https://chromedevtools.github.io/devtools-protocol/tot/Emulation/#method-setCPUThrottlingRate) on each page. A rate of 1 disables throttling. |
 | `--rounds 3 --warmup 60 --frames 120` | Each round opens a fresh page per engine and scene. Reverse each pair of rounds and rotate the starting engine between pairs. Use an even number of rounds for paired runs. Warm-up ends at tick −1, followed by timed ticks 0 through frames − 1 at 1/60 s of animation per tick. |
 | `--seconds N` | Keep each rAF trial running until both the frame minimum and this additional duration minimum (1–120 seconds) are satisfied. Faster renderers can cover a different part of the animation. Comparisons flag equal timed frame counts with `sameTicks`. Omit this option for fixed-tick comparisons. |
@@ -49,6 +50,29 @@ Start with the smoke run and inspect the screenshots, validation flags and avail
 | `--hemisphere` | Replace the directional fill and rim with a sky and ground hemisphere. Every fixture keeps a direct sun. |
 | `--bundles` | Enable Evani replay and Three [BundleGroup](https://threejs.org/docs/pages/BundleGroup.html) on scenes with at least 50 draws. The draws fixture is static. Harbor, moving and materials are dynamic. Lights stay outside the group. WebGL2 has no render bundles. |
 | `--tiled` | For the harbor use Evani's tiled lights and Three's [ClusteredLighting](https://threejs.org/docs/pages/ClusteredLighting.html) add-on with its defaults. The renderers use different grids. Both include compute costs. Classic WebGL keeps standard forward lighting. |
+
+## Using existing Three.js objects
+
+For applications that already pass Three.js r188 objects to Evani, set the following options when creating the surface. Supply the same unmodified namespace that constructed the scene. The engine does not import Three.js.
+
+```js
+import * as THREE from 'three'
+// Use the application's existing Evani session and canvas.
+const surface = session.create({ canvas, autoBatch: true, batchStock: THREE })
+```
+
+The surface remembers the stock methods at creation. Use this only with a trusted, pristine namespace. If your application patches prototypes before startup, omit `batchStock`. Custom draw hooks, different mesh or material subclasses, and incompatible states disqualify an object from this optimization. The option only affects eligible draw submission on Evani's WebGPU renderer. It does not add a WebGL backend or extend the set of supported materials.
+
+Compare the same scene twice with the following short runs. Use a fresh output directory and inspect the direct-draw image checks in the [frame stability results](../../docs/FRAME_STABILITY.md).
+
+```sh
+node tools/render-compare/run.mjs --three-objects --scenes materials --grid 64 \
+  --width 960 --height 540 --cpu-rate 4 --warmup 12 --frames 60 --rounds 2 \
+  --batches 4 --batch-size 3 --auto-batch true --out /tmp/evani-host
+node tools/render-compare/run.mjs --three-objects --scenes materials --grid 64 \
+  --width 960 --height 540 --cpu-rate 4 --warmup 12 --frames 60 --rounds 2 \
+  --batches 4 --batch-size 3 --auto-batch false --engines evani --out /tmp/evani-direct-host
+```
 
 ## Fixed workloads
 

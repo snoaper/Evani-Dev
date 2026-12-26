@@ -7,7 +7,7 @@ import { inspectCommands } from './commands.mjs';
 const raf = () => new Promise(requestAnimationFrame);
 const now = () => performance.now();
 
-async function setup({ engine, width, height, samples, bundles, tiled, autoBatch }) {
+async function setup({ engine, width, height, samples, bundles, tiled, autoBatch, threeObjects }) {
   const canvas = document.querySelector('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -15,10 +15,10 @@ async function setup({ engine, width, height, samples, bundles, tiled, autoBatch
   let T, renderer, device, gl, session, actualSamples;
   if (engine === 'evani' || engine === 'base') {
     const url = '/' + engine + '/crates/evani-render/web/';
-    T = await import(url + 'index.mjs');
+    T = threeObjects ? await import('/three/three.module.js') : await import(url + 'index.mjs');
     const { start } = await import(url + 'start.mjs');
     session = await start({ timestamps: true, tiled });
-    renderer = session.create({ ...opts, bundles, autoBatch });
+    renderer = session.create({ ...opts, bundles, autoBatch, batchStock: threeObjects ? T : undefined });
     device = session.device;
     actualSamples = renderer.antialias ? 4 : 1;
   } else if (engine === 'three') {
@@ -43,7 +43,7 @@ async function setup({ engine, width, height, samples, bundles, tiled, autoBatch
     actualSamples = gl.getParameter(gl.SAMPLES) || 1;
   } else throw new Error('Unknown renderer');
   if (actualSamples !== samples) throw new Error('MSAA mismatch, got ' + actualSamples);
-  if (!session && T.REVISION !== '188') throw new Error('Unexpected Three revision ' + T.REVISION);
+  if ((!session || threeObjects) && T.REVISION !== '188') throw new Error('Unexpected Three revision ' + T.REVISION);
   renderer.setSize(width, height, false);
   renderer.info.autoReset = false;
   const info = device?.adapterInfo ?? session?.adapter.info;
