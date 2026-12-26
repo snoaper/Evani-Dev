@@ -366,6 +366,12 @@ material-recipes-refract = ["material-recipes-blend", "evani-material-recipes/re
 # only when the kit code defines it, so kits without it draw as before.
 # Games without the feature are byte for byte what they were.
 kit-surface = ["kit-material"]
+# Kit materials (`kit_materials.rs`): more of a real material for the surfaces
+# a kit paints itself: material numbers up to 4095 instead of 15, bare metal
+# (`kit_metal`), ambient occlusion (`kit_ao`) and no sky in the highlights
+# indoors (`kit_sky`), all written by the kit's `kit_surface`. Games without
+# the feature are byte for byte what they were.
+kit-materials = ["kit-surface"]
 # Game passes (CORE_REQUESTS `game-gpu-passes`, `game_pass.rs`): a kit or look
 # adds its own full-screen and compute passes to the frame with its own WGSL
 # (`game_pass::add`), its own textures (screen-sized, fixed LUTs, 3D volumes,

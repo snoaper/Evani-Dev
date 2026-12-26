@@ -362,7 +362,7 @@ const _: () = assert!(std::mem::size_of::<SpriteRaw>() == SPRITE_WORDS * 4);
 pub fn instance_raw(m: &MeshInstance) -> InstanceRaw {
     InstanceRaw {
         position: m.position,
-        material: m.material.min(MAX_MATERIALS as u32 - 1) as f32,
+        material: m.material.min(LAST_MATERIAL) as f32,
         rotation: m.rotation,
         scale: m.scale,
         pad: 0.0,
@@ -825,7 +825,7 @@ mod tests {
         let mut m = MeshInstance::new(MeshId::SPHERE, [1.0, 2.0, 3.0]);
         m.material = 99;
         let p = pack_instance(&m);
-        assert_eq!(&p[..4], &[1.0, 2.0, 3.0, 15.0]);
+        assert_eq!(&p[..4], &[1.0, 2.0, 3.0, if cfg!(feature = "kit-materials") { 99.0 } else { 15.0 }]);
         assert_eq!(&p[4..8], &[0.0, 0.0, 0.0, 1.0]);
         let uv = atlas_uv(5, 256);
         let inset = 0.5 / 256.0;
@@ -895,7 +895,7 @@ mod tests {
         let [qx, qy, qz, qw] = m.rotation;
         let [sx, sy, sz] = m.scale;
         let [r, g, b, a] = m.color;
-        let mat = m.material.min(MAX_MATERIALS as u32 - 1) as f32;
+        let mat = m.material.min(LAST_MATERIAL) as f32;
         [px, py, pz, mat, qx, qy, qz, qw, sx, sy, sz, 0.0, r, g, b, a]
     }
 
@@ -1794,3 +1794,11 @@ const LAMP_SHADOWS_FULL: &str = include_str!("../shaders/lamp_shadows.wgsl");
 const LAMP_SHADOWS_BYTES: [u8; wgsl_strip(LAMP_SHADOWS_FULL.as_bytes(), &mut [])] = wgsl_stripped(LAMP_SHADOWS_FULL.as_bytes());
 #[cfg(feature = "lamp-shadows")]
 pub(crate) const LAMP_SHADOWS: &str = utf8(&LAMP_SHADOWS_BYTES);
+
+// The highest material number an instance carries to the shaders: the look's
+// last slot, or with kit materials (src/kit_materials.rs) the last number a
+// kit's code can tell apart. Declared last: no line above moves.
+#[cfg(not(feature = "kit-materials"))]
+const LAST_MATERIAL: u32 = MAX_MATERIALS as u32 - 1;
+#[cfg(feature = "kit-materials")]
+const LAST_MATERIAL: u32 = crate::kit_materials::MAX_KIT_MATERIALS - 1;

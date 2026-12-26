@@ -43,8 +43,9 @@ fn lamp_lobe(ndh: f32, ndl: f32, s: LampSurface) -> vec3<f32> {
     let a = clamp(s.rough * s.rough, 0.002, 1.0);
     let d = ndh * ndh * (a * a - 1.0) + 1.0;
     let vis = 0.5 / max(mix(2.0 * ndl * s.ndv, ndl + s.ndv, a), 1e-4);
-    let fresnel = 0.04 + 0.96 * pow(1.0 - clamp(0.5 * (ndl + s.ndv) / max(ndh, 1e-3), 0.0, 1.0), 5.0);
-    return vec3<f32>(min(a * a / (3.14159265 * d * d) * vis * fresnel * ndl, 64.0));
+    let f0 = mix(vec3<f32>(0.04), s.base, s.metal);
+    let fresnel = f0 + (1.0 - f0) * pow(1.0 - clamp(0.5 * (ndl + s.ndv) / max(ndh, 1e-3), 0.0, 1.0), 5.0);
+    return min(a * a / (3.14159265 * d * d) * vis * ndl * fresnel, vec3<f32>(64.0));
 }
 ";
 /// The lit line of a mesh a kit paints itself, once the lights are in, and

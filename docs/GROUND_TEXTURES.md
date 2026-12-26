@@ -35,6 +35,9 @@ const KIT_SHADOW_PASS: bool;                    // true in the shadow / AO modul
   (uniform control flow): material branches are non-uniform.
 * The layer's **mean colour** is its last mip:
   `textureSampleLevel(kit_tex0_ah, kit_clamp, vec2(0.5), layer, 16.0)`.
+* A layer's AO can darken the ambient light only: with evani-render's
+  `kit-materials` feature `kit_surface` writes it to `kit_ao` (README "Kit
+  materials"). Without the feature, multiply it into the colour.
 * Adds 5 sampled textures and 2 samplers to the fragment stage; the forward
   pass uses about 3 of each before, well under WebGPU's default 16.
 
@@ -222,8 +225,6 @@ live tools can sweep them.
 
 ## Not yet (later)
 
-* An AO output from `kit_surface` that darkens ambient only (multiply AO
-  into the colour meanwhile).
 * RGBA16F macro.
 * BC5 normals for layers whose packed BC7 normals look blocky.
 * Fetching only a file's missing top levels on the swap (HTTP ranges):

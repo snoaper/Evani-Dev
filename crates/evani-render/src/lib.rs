@@ -922,7 +922,7 @@ pub mod texture;
 #[cfg(feature = "models")]
 pub mod model; #[cfg(feature = "importance")] pub mod importance;
 #[cfg(feature = "kit-surface")]
-pub mod kit_surface; #[cfg(feature = "kit-textures")] pub mod kit_textures;
+pub mod kit_surface; #[cfg(feature = "kit-textures")] pub mod kit_textures; #[cfg(feature = "kit-materials")] pub mod kit_materials;
 #[cfg(test)]
 mod frame_order_tests;
 // Material swatch balls (feature `swatches`, the studio's material library).
