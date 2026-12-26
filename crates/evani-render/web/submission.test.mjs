@@ -166,6 +166,60 @@ test('flat material fields track emission, tint and both BRDF parameters without
  r.dispose()
 })
 
+test('prewarming covers mixed layouts, sparse sorted colours and both windings without a synchronous compile',async()=>{
+ for(const variant of ['four each','one extra','mirror','depth','layers']){
+  const {scene,eye,r,render}=repeated(variant==='four each'?8:variant==='one extra'?9:16)
+  const other=new BoxGeometry().deleteAttribute('normal')
+  const materials=scene.children.map(()=>new MeshStandardMaterial())
+  for(const [i,o] of scene.children.entries()){
+   if(variant==='four each'&&i<4||variant==='one extra'&&i===8)o.geometry=other
+   if(variant==='mirror'&&i>=8)o.scale.x=-1
+   if(variant==='depth'||variant==='layers'){
+    o.material=materials[(i>>1)+(i%2)*8]
+    o.material.depthWrite=i%2===0
+    r.sortObjects=true
+    if(variant==='layers'&&i%2)o.layers.set(1)
+   }
+  }
+  r.device.createRenderPipelineAsync=async d=>d
+  r.device.createRenderPipeline=()=>assert.fail('first draw compiled a pipeline for '+variant)
+  await r.compileAsync(scene,eye)
+  render()
+  assert.equal(r.info.render.calls,variant==='layers'?1:2,variant)
+  r.dispose()
+ }
+})
+
+test('packed material defaults match direct scalar writes after live edits clear fields',()=>{
+ const {scene,r,offsets,render}=repeated(8)
+ const o=scene.children[7]
+ o.material=new MeshStandardMaterial({emissive:0xffffff})
+ o.material.roughness=undefined;o.material.metalness=null;o.material.emissiveIntensity=undefined
+ render()
+ const {buffer,offset}=offsets[0]
+ const data=r.arena.pages.find(p=>p.buffer===buffer).floats,start=offset/4+7*33+28
+ assert.deepEqual([...data.slice(start,start+5)],[0,0,0,0,0])
+ r.dispose()
+})
+
+test('the object stream reserves its slot on narrow devices and packed attributes track new arrays',()=>{
+ const {scene,r,offsets,render,g}=repeated(8)
+ r.device.limits.maxVertexBuffers=2
+ render()
+ assert.equal(offsets[0].i,1)
+ const [main]=r.info.programs
+ assert.equal(main.desc.vertex.buffers.length,2)
+ const a=g.attributes.position
+ const [layout]=r.streams.layouts.get(g).get(g).values()
+ const [slot]=layout.slots
+ const index=slot.packed.find(p=>p.attribute===a).packedOffset
+ assert.equal(slot.source.array[index],a.array[0])
+ a.array=a.array.slice();a.array[0]=23
+ render()
+ assert.equal(slot.source.array[index],23)
+ r.dispose()
+})
+
 test('mixed geometry keeps A-B-A order, ranges and first-instance offsets with one matrix upload',()=>{
  const {scene,r,g,addresses,draws,offsets,render}=repeated(32)
  const h=new BoxGeometry(),k=new BoxGeometry()

@@ -136,9 +136,9 @@ export function packObjects(buf,w,rows,start,end,eye,stride){
    for(let k=0;k<9;k++)buf[w++]=b[k]
   }
   if(stride>100){
-   const m=rows[i].material,c=m.color,e=m.emissive,s=m.emissiveIntensity
-   buf[w++]=c.r;buf[w++]=c.g;buf[w++]=c.b;buf[w++]=m.roughness
-   buf[w++]=e.r*s;buf[w++]=e.g*s;buf[w++]=e.b*s;buf[w++]=m.metalness
+   const m=rows[i].material,c=m.color,e=m.emissive,s=m.emissiveIntensity??0
+   buf[w++]=c.r;buf[w++]=c.g;buf[w++]=c.b;buf[w++]=m.roughness??0
+   buf[w++]=e.r*s;buf[w++]=e.g*s;buf[w++]=e.b*s;buf[w++]=m.metalness??0
   }
  }
 }

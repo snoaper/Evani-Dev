@@ -11,7 +11,7 @@ import {Replay} from './replay.mjs'
 import {PagePass} from './pages.mjs'
 import {InstancePass} from './instance-pass.mjs'
 import {LightTiles} from './tile-lights.mjs'
-import {autoBatch,batchMinimum,batchable,batchEnd,packObjects,palette,compatible,drawShapes} from './auto-batch.mjs'
+import {autoBatch,batchMinimum,batchable,batchEnd,packObjects,palette,drawShapes} from './auto-batch.mjs'
 
 // A session owns one hardware adapter and one device for every drawing
 // surface on this JS agent, including thumbnails, effects and the main view.
@@ -461,7 +461,13 @@ export class Surface{
  }
  compile(root,cam,scene=root){
   const set=new Set(),destination=this.target?this.maps.target(this.target):this.screen()
-  const batches=autoBatch(this.options)?new WeakMap():null,colors=batches&&new WeakMap()
+  const batches=autoBatch(this.options)?new Map():null,colors=batches&&new WeakMap()
+  if(root.matrixWorldAutoUpdate)root.updateMatrixWorld()
+  const warm=(o,m,v,batch)=>{
+   const program=this.programs.find(o,m,o.geometry,v,batch)
+   const layout=this.streams.describe(program,o,o.geometry)
+   set.add(this.programs.pipeline(program,m,o,layout,destination,inverted(o.matrixWorld),true))
+  }
   const lights=new Lights(),mask=cam?.layers?.mask??-1
   scene?.traverseVisible?.(o=>{if(o.isLight&&(o.layers.mask&mask))lights.pushLight(o)})
   root.traverse(o=>{
@@ -484,27 +490,32 @@ export class Surface{
     if(batches&&!depthOnly&&o.isMesh&&!o.isInstancedMesh&&!o.isBatchedMesh&&!o.isSkinnedMesh&&
        !o.morphTargetInfluences&&!o.instanceColor&&o.material===m){
      const g=o.geometry
-     let counts=batches.get(m)
-     if(!counts)batches.set(m,counts=new WeakMap())
-     const count=(counts.get(g)??0)+1
-     counts.set(g,count)
-     const warm=batch=>{
-      const program=this.programs.find(o,m,g,v,batch)
-      const layout=this.streams.describe(program,o,g)
-      set.add(this.programs.pipeline(program,m,o,layout,destination,inverted(o.matrixWorld),true))
-     }
-     if(count===batchMinimum&&batchable(g,m,scene))warm(true)
-     if(palette(m)&&batchable(g,m,scene)){
-      let group=colors.get(g)
-      if(!group||!compatible(group.first,m))colors.set(g,group={first:m,used:0,varied:false,warm:false})
+     if(!batchable(g,m,scene))continue
+     // A shared material can span several shapes. The direct pipeline
+     // identifies the layout, winding and shader for each representative.
+     let run=batches.get(m)
+     if(!run)batches.set(m,run={count:0,types:new Map()})
+     run.count++
+     if(!run.types.has(p))run.types.set(p,{o,v})
+     if(palette(m)){
+      // Traversal order can differ from sorted draw order. Interleaved
+      // depth states or unseen objects must not reset a candidate run.
+      // The actual draw still verifies every live texture and uniform.
+      let states=colors.get(g)
+      if(!states)colors.set(g,states=new Map())
+      let group=states.get(p)
+      if(!group)states.set(p,group={first:m,used:0,varied:false,warm:false})
       group.varied||=group.first!==m
       if(++group.used>=batchMinimum&&group.varied&&!group.warm){
-       warm('paint');group.warm=true
+       warm(o,m,v,'paint');group.warm=true
       }
      }
     }
    }
   })
+  if(batches)for(const [m,run] of batches){
+   if(run.count>=batchMinimum)for(const {o,v} of run.types.values())warm(o,m,v,true)
+  }
   return set
  }
  async compileAsync(...args){
