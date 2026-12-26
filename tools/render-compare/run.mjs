@@ -107,6 +107,17 @@ const flags = ['--enable-gpu', '--force-color-profile=srgb'];
 if (config.uncapped) flags.push('--disable-frame-rate-limit', '--disable-gpu-vsync');
 if (process.platform === 'darwin') flags.push('--use-angle=metal');
 const report = { config, flags, hashes, created: new Date().toISOString(), runs: [], comparisons: [], instancingChecks: [] };
+report.warnings = [];
+if (config.tiled && !config.scenes.includes('harbor')) {
+  report.warnings.push('--tiled has no eligible scene. Only harbor uses local lights.');
+}
+if (config.bundles && config.scenes.every(s => s === 'instances' || s === 'surfaces')) {
+  report.warnings.push('--bundles has no eligible scene. Each selected scene has fewer than 50 draws.');
+}
+if (args['auto-batch'] === 'true' && !config.engines.some(e => e === 'evani' || e === 'base')) {
+  report.warnings.push('--auto-batch has no effect on Three.js renderers.');
+}
+for (const warning of report.warnings) console.warn(warning);
 report.runnerSha256 = createHash('sha256').update(readFileSync(fileURLToPath(import.meta.url))).digest('hex');
 report.three = JSON.parse(readFileSync(join(here, 'package-lock.json'), 'utf8')).packages['node_modules/three'];
 const write = () => writeFileSync(join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
