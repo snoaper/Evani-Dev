@@ -13,14 +13,69 @@ import {InstancePass} from './instance-pass.mjs'
 import {LightTiles} from './tile-lights.mjs'
 import {autoBatch,batchMinimum,batchable,batchEnd,estimatePacked,packObjects,palette,drawShapes,captureBatchStock,stockFor} from './auto-batch.mjs'
 
+const activeFrame=Symbol()
+
+// Reuse the same completion handlers until device loss. Old completions
+// can retire only their own counter, never a replacement device's frames.
+function frameCounter(device,report){
+ const done=()=>counter.pending--
+ const failed=error=>{done();report(error)}
+ const counter={pending:0,submitted(){
+  counter.pending++
+  try{device.queue.onSubmittedWorkDone().then(done,failed)}
+  catch(error){failed(error)}
+ }}
+ return counter
+}
+
 // A session owns one hardware adapter and one device for every drawing
 // surface on this JS agent, including thumbnails, effects and the main view.
 export class Session{
  surfaces=new Set();generation=0
- constructor(compiler,options={}){this.compiler=compiler;this.options=options}
+ #limit;#counter;#batch
+ constructor(compiler,options={}){
+  this.compiler=compiler;this.options=options
+  const {maxFramesInFlight=0}=options
+  if(!Number.isSafeInteger(maxFramesInFlight)||maxFramesInFlight<0)throw RangeError('maxFramesInFlight must be a nonnegative integer')
+  this.#limit=maxFramesInFlight
+ }
+ #report(error){
+  if(this.options.error)this.options.error(error)
+  else console.error('Evani WebGPU',error?.message??error)
+ }
+ get framesInFlight(){return this.#counter?.pending??0}
+ // Call once from the host's synchronous draw stage, after simulation.
+ // Busy frames do no work and retain no callbacks. A single fence covers
+ // every view, explicit flush and direct queue submit in an admitted draw.
+ tryFrame(draw,nowMs){
+  const device=this.device
+  if(!device||this[activeFrame]||this.#limit&&this.framesInFlight>=this.#limit)return false
+  const batch=this[activeFrame]=this.#batch??=new Set()
+  try{
+   const result=draw(nowMs)
+   if(typeof result?.then==='function'){
+    Promise.resolve(result).catch(error=>this.#report(error))
+    throw TypeError('tryFrame requires a synchronous draw callback')
+   }
+   for(const surface of batch)surface.flush()
+   return true
+  }catch(error){
+   for(const surface of batch)if(surface.encoder)surface.abort()
+   throw error
+  }finally{
+   batch.clear();this[activeFrame]=null
+   // A failed callback may already have submitted part of its work.
+   if(this.#limit&&this.device===device){
+    this.#counter??=frameCounter(device,error=>{if(this.device===device)this.#report(error)})
+    this.#counter.submitted()
+   }
+  }
+ }
  async start(){
   if(!navigator.gpu)throw Error('This game requires hardware WebGPU in a secure browser context.')
+  const previous=this.generation
   const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'})
+  if(previous!==this.generation)return this
   if(!adapter||adapter.info?.isFallbackAdapter)throw Error('No hardware WebGPU adapter available')
   const limits={}
   for(const [name,n] of Object.entries({maxVertexBuffers:16,maxVertexAttributes:32,maxInterStageShaderVariables:32,maxTextureDimension2D:16384,
@@ -30,20 +85,24 @@ export class Session{
   const features=['float32-filterable','float32-blendable','depth-clip-control','shader-f16']
   if(this.options.timestamps)features.push('timestamp-query')
   const device=await adapter.requestDevice({label:'Evani scene',requiredFeatures:features.filter(n=>adapter.features.has(n)),requiredLimits:limits})
+  if(previous!==this.generation){device.destroy();return this}
+  this.#counter=null
   this.device=device;this.adapter=adapter;this.format=navigator.gpu.getPreferredCanvasFormat()
   const generation=++this.generation
   device.addEventListener('uncapturederror',event=>{
    if(generation!==this.generation)return
    event.preventDefault()
-   if(this.options.error)this.options.error(event.error)
-   else console.error('Evani WebGPU',event.error.message)
+   this.#report(event.error)
   })
   device.lost.then(async info=>{
-   if(generation!==this.generation||!this.surfaces.size)return
+   if(generation!==this.generation)return
+   this.generation++
+   this.device=this.#counter=this.preparing=this.prepared=null
    for(const s of this.surfaces)s.interrupt()
+   if(!this.surfaces.size)return
    try{
     await this.start()
-    for(const s of this.surfaces)s.restore()
+    for(const s of this.surfaces)if(s.lost)s.restore()
    }catch(error){console.error('Evani graphics recovery',info.message,error)}
   })
   return this
@@ -61,6 +120,7 @@ export class Session{
  create(options){if(!this.device)throw Error('Await the Evani GPU session before creating a surface');return new Surface(this,options)}
  close(){
   this.generation++
+  this.#counter=null
   for(const r of this.surfaces)r.dispose()
   this.preparing=this.prepared=null
   this.device?.destroy();this.device=null
@@ -325,18 +385,24 @@ export class Surface{
  interrupt(){this.lost=true;this.abort();this.domElement.dispatchEvent(new Event('evanidevicelost'))}
  restore(){this.resetDevice();this.lost=false;this.domElement.dispatchEvent(new Event('evanidevicerestored'))}
  commands(){
+  const batch=this.session[activeFrame]
   if(!this.encoder){
    this.encoder=this.device.createCommandEncoder({label:'Evani scene frame'})
-   queueMicrotask(()=>this.flush())
+   if(!batch)queueMicrotask(()=>this.flush())
   }
+  // Keep the normal first-use order across surfaces, including encoders
+  // opened just before tryFrame. Avoid scheduling a redundant microtask.
+  if(batch)batch.add(this)
   return this.encoder
  }
  abort(){this.encoder=null;this.dirty=false;this.arena.begin();this.replay.flush(false);this.streams.sequence++}
  flush(){
   if(this.encoder){
    const enc=this.encoder;this.encoder=null
-   this.arena.flush();this.replay.flush(true);this.device.queue.submit([enc.finish()])
-   if(this.presenter&&this.dirty)this.presenter.transferFromImageBitmap(this.surface.transferToImageBitmap())
+   try{
+    this.arena.flush();this.replay.flush(true);this.device.queue.submit([enc.finish()])
+    if(this.presenter&&this.dirty)this.presenter.transferFromImageBitmap(this.surface.transferToImageBitmap())
+   }catch(error){this.abort();throw error}
    this.dirty=false
    this.streams.sequence++
   }
@@ -561,6 +627,7 @@ export class Surface{
  }
  initTexture(t){if(!this.lost&&t)this.maps.record(t)}
  copyTextureToTexture(source,target,_,xy){if(!this.lost)this.maps.copy(source,target,xy)}
+ copyTexturePatches(patches,target,layer=0){if(!this.lost)this.maps.copyPatches(patches,target,layer)}
  dispose(){
   if(this.disposed)return
   this.flush();this.disposed=true;this.context.unconfigure()

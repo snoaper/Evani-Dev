@@ -48,6 +48,10 @@ frustum-cull = ["forward"]
 # independently clip the camera union, far shadow map and near cascade.
 # With this off, frustum-cull retains its original shared draw list.
 view-lists = ["frustum-cull"]
+# Reuse an immutable mesh set on the GPU. Only the ordered indices
+# and changed rows cross the queue when camera and shadow visibility move.
+# Set RenderWorld.resident_meshes each frame to opt in.
+resident-instances = ["view-lists"]
 # Compute passes in the render graph (`PassKind::Compute`, buffer targets).
 # Turned on only by systems that need one (particles); without it the graph
 # has render passes only.
@@ -301,6 +305,9 @@ shadow-fit = ["shadows"]
 # game never stalls on a late pipeline build right after it appears. Games
 # without it are byte for byte what they were.
 prewarm = []
+# Optional queue completion tracking for the built-in WebGPU renderer.
+# Enable per game with a GpuPacing resource. Zero or absent means unlimited.
+gpu-pacing = []
 # Layered materials a model file delivers (glTF KHR_materials_sheen,
 # clearcoat, anisotropy and iridescence; crate evani-material-layers): cloth
 # sheen with an in-code weave and knit map, a clear coat, brushed-metal

@@ -38,6 +38,14 @@ pub mod world; #[cfg(feature = "point-lights")] pub mod light; #[cfg(feature = "
 
 #[cfg(target_arch = "wasm32")]
 mod gpu;
+#[cfg(any(feature = "gpu-pacing", test))]
+#[path = "gpu/pacing.rs"]
+mod pacing;
+#[cfg(feature = "gpu-pacing")]
+pub use pacing::GpuPacing;
+#[cfg(all(feature = "resident-instances", any(target_arch = "wasm32", test)))]
+#[path = "gpu/resident.rs"]
+mod resident;
 // Ready to shoot: an app's hold, and the renderer's settled-frames answer
 // behind `hooks` (window.__engine.readyToShoot, docs/EVANI_COMMONS.md).
 pub mod shot_ready;
@@ -56,6 +64,8 @@ pub use mesh::{MeshId, MeshLibrary};
 pub use post::{Blend, EffectShader, PostEffect, PostEffects, PostRecorder, UniformFrame, put_words};
 pub use render_path::{PathKind, RenderPathInfo, render_path};
 pub use world::{MeshInstance, RenderWorld, SHEET_CELL0, Sprite, SpriteSheet, View};
+#[cfg(feature = "resident-instances")]
+pub use world::ResidentInstances;
 #[cfg(feature = "sprite-art")]
 pub use art::{ART_CELL0, ArtSheet, ArtSource, SpriteArt, SpriteEdge}; #[cfg(feature = "lights2d")] pub use lights2d::{Light2d, Lights2d};
 
@@ -254,7 +264,10 @@ pub fn count_draws_with(world: &RenderWorld, lib: Option<&MeshLibrary>, stats: &
     // One pass over the instances (not one per slot: 256 slots would scan
     // them 256 times every frame).
     let mut counts = [0u32; mesh::MESH_SLOTS];
-    for m in world.meshes.iter().chain(&world.decals) {
+    let meshes = world.meshes.iter();
+    #[cfg(feature = "resident-instances")]
+    let meshes = meshes.chain(world.resident_meshes.iter().flat_map(ResidentInstances::as_slice));
+    for m in meshes.chain(&world.decals) {
         if let Some(c) = counts.get_mut(usize::from(m.mesh.0)) {
             *c += 1;
         }
@@ -297,8 +310,11 @@ pub fn dropped_3d(forward_on: bool, rw: &RenderWorld, world_particles: bool) -> 
     }
     let count = |n: usize, one: &str| format!("{n} {one}{}", if n == 1 { "" } else { "s" });
     let mut what = Vec::new();
-    if !rw.meshes.is_empty() {
-        what.push(count(rw.meshes.len(), "mesh instance"));
+    let meshes = rw.meshes.len();
+    #[cfg(feature = "resident-instances")]
+    let meshes = meshes + rw.resident_meshes.as_ref().map_or(0, |s| s.as_slice().len());
+    if meshes != 0 {
+        what.push(count(meshes, "mesh instance"));
     }
     if !rw.decals.is_empty() {
         what.push(count(rw.decals.len(), "decal"));

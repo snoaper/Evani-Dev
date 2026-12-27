@@ -64,10 +64,16 @@ pub fn note_busy(busy: bool) {
     BUSY.with(|b| b.set(busy));
 }
 
-/// Called once a drawn frame by the renderer with what it saw.
-pub fn note_drawn(facts: Facts, notes: Vec<(&'static str, String)>) {
-    let s = TRACKER.with(|t| t.borrow_mut().drawn(facts, notes));
-    READY.with(|r| *r.borrow_mut() = s);
+/// While pacing retains the canvas, only replace the last answer if new
+/// work invalidates it. The current update's notes describe an undrawn view.
+pub fn note_frame(facts: Facts, notes: Vec<(&'static str, String)>, skip_draw: bool) {
+    let update = TRACKER.with(|t| {
+        let mut tracker = t.borrow_mut();
+        if skip_draw { tracker.retained(facts) } else { Some(tracker.drawn(facts, notes)) }
+    });
+    if let Some(s) = update {
+        READY.with(|r| *r.borrow_mut() = s);
+    }
 }
 
 /// Called on a frame that drew nothing (no GPU device yet, or it was lost).

@@ -95,7 +95,8 @@ function chain(maps,t){
  const {device,filters,filterSampler}=maps,{format,width,height,depthOrArrayLayers:depth,mipLevelCount:levels}=t
  const volume=t.dimension==='3d',compute=volume&&storageVolume(format)
  const filtered=!format.endsWith('uint')&&(!format.endsWith('32float')||device.features.has('float32-filterable'))
- const odd=filtered&&!!((width&(width-1))|(height&(height-1))|(volume?depth&(depth-1):0))
+ const nonPowerOfTwo=!!((width&(width-1))|(height&(height-1))|(volume?depth&(depth-1):0))
+ const odd=filtered&&nonPowerOfTwo
  const key=format+'-'+volume+'-'+odd
  let filter=filters.get(key)
  if(!filter){
@@ -129,13 +130,25 @@ function chain(maps,t){
   }
   return layers[z]=steps
  }
- return {layer,pipeline:filter.pipeline,compute,volume}
+ // A layer's first use always builds its entire chain, even in a blank array.
+ return {layer,pipeline:filter.pipeline,compute,volume,
+  canPatch:z=>!volume&&!nonPowerOfTwo&&width*height>=2048&&!!layers[z]}
 }
 
-export function downsample(maps,enc,r,layers){
+// Power-of-two reductions never straddle a 2x2 cell. Round half-open
+// bounds outwards. A one-pixel axis stays covered at every level.
+function project(dirty,area){
+ dirty.left>>=1;dirty.right=(dirty.right+1)>>1
+ dirty.top>>=1;dirty.bottom=(dirty.bottom+1)>>1
+ // Loading a tile can cost more than clearing it. Keep full passes on
+ // dense levels and the small tail, where little shading would be saved.
+ return (dirty.right-dirty.left)*(dirty.bottom-dirty.top)*4<=area
+}
+
+export function downsample(maps,enc,r,layers,dirty){
  const t=r.texture
  if(t.mipLevelCount<=1)return
- const {layer,pipeline,compute,volume}=r.chain??=chain(maps,t)
+ const {layer,pipeline,compute,volume,canPatch}=r.chain??=chain(maps,t)
  if(compute){
   // Each dispatch is a separate WebGPU usage scope. Rebind the next pair of
   // levels without closing the pass or rebinding its pipeline.
@@ -146,13 +159,25 @@ export function downsample(maps,enc,r,layers){
   return
  }
  const n=volume?1:layers?.length??t.depthOrArrayLayers
+ if(dirty&&(n!==1||!canPatch(layers?.[0]??0)))dirty=undefined
+ let w=t.width,h=t.height
  for(let j=0;j<n;j++){
   for(const s of layer(volume?0:layers?.[j]??j)){
+   if(dirty){
+    w=Math.max(1,w>>1);h=Math.max(1,h>>1)
+    if(w*h<1024||!project(dirty,w*h))dirty=undefined
+   }
+   s.descriptor.colorAttachments[0].loadOp=dirty?'load':'clear'
    for(let z=0;z<s.slices;z++){
     if(volume)s.descriptor.colorAttachments[0].depthSlice=z
     const pass=enc.beginRenderPass(s.descriptor)
     pass.setPipeline(pipeline);pass.setBindGroup(0,s.group)
-    pass.draw(3,1,0,z);pass.end()
+    if(dirty){
+     const {left,right,top,bottom}=dirty
+     pass.setScissorRect(left,top,right-left,bottom-top)
+     pass.draw(3)
+    }else pass.draw(3,1,0,z)
+    pass.end()
    }
   }
  }

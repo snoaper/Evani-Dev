@@ -42,6 +42,30 @@ impl MeshInstance {
     }
 }
 
+/// Immutable mesh instances, shared between draws. Construct once when
+/// loading scenery and clone the handle into [`RenderWorld::resident_meshes`]
+/// each frame. Replace the handle when any record changes. Ordinary meshes
+/// and decals remain editable, including in the same frame.
+#[cfg(feature = "resident-instances")]
+#[derive(Debug, Clone)]
+pub struct ResidentInstances(std::sync::Arc<Vec<MeshInstance>>);
+
+#[cfg(feature = "resident-instances")]
+impl ResidentInstances {
+    pub fn new(instances: Vec<MeshInstance>) -> Self {
+        Self(std::sync::Arc::new(instances))
+    }
+
+    pub fn as_slice(&self) -> &[MeshInstance] {
+        &self.0
+    }
+
+    #[cfg(any(target_arch = "wasm32", test))]
+    pub(crate) fn same_source(&self, other: &Self) -> bool {
+        std::sync::Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+
 /// One screen-space sprite, drawn over the 3D scene.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Sprite {
@@ -142,6 +166,11 @@ pub struct RenderWorld {
     /// pixels.
     pub target_px: [u32; 2],
     pub meshes: Vec<MeshInstance>,
+    /// Submitted after ordinary meshes and before decals. Like the other
+    /// draws this is cleared each frame. Reusing the same handle lets the
+    /// GPU read the original records even if visibility changes completely.
+    #[cfg(feature = "resident-instances")]
+    pub resident_meshes: Option<ResidentInstances>,
     /// Decals: flat marks lying on a surface (road lines, paint, scorch
     /// marks). Drawn like meshes but pulled toward the camera by
     /// [`crate::shaders::DECAL_DEPTH_OFFSET`], so they never z-fight the
@@ -170,6 +199,8 @@ impl Default for RenderWorld {
             viewport_css: [0.0; 2],
             target_px: [0; 2],
             meshes: Vec::new(),
+            #[cfg(feature = "resident-instances")]
+            resident_meshes: None,
             decals: Vec::new(),
             sprites: Vec::new(), #[cfg(feature = "msdf")] fonts: Default::default(),
             blobs: Vec::new(), #[cfg(feature = "point-lights")] lights: Vec::new(), #[cfg(feature = "lamps")] lamps: Vec::new(), #[cfg(feature = "view-model")] view_model: Default::default(),
@@ -262,6 +293,10 @@ impl RenderWorld {
     /// Drop this frame's draws (keeps capacity).
     pub fn clear(&mut self) {
         self.meshes.clear();
+        #[cfg(feature = "resident-instances")]
+        {
+            self.resident_meshes = None;
+        }
         self.decals.clear();
         self.sprites.clear();
         self.blobs.clear(); #[cfg(feature = "point-lights")] self.lights.clear(); #[cfg(feature = "lamps")] self.lamps.clear(); #[cfg(feature = "view-model")] self.view_model.meshes.clear();

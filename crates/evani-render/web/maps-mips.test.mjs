@@ -5,7 +5,7 @@ import {DataTexture,DataArrayTexture,Data3DTexture,Texture,RenderTarget,RedForma
  HalfFloatType,FloatType,LinearFilter,LinearMipmapLinearFilter,RepeatWrapping} from './surfaces.mjs'
 
 function recorder(){
- const calls={writes:[],views:[],renders:[],dispatches:[],retired:[],passes:0,submits:0,layouts:0,groups:0}
+ const calls={writes:[],views:[],renders:[],commands:[],dispatches:[],retired:[],passes:0,submits:0,layouts:0,groups:0}
  const pipeline=()=>({getBindGroupLayout(){calls.layouts++;return {}}})
  const device={
   features:new Set(),
@@ -21,9 +21,12 @@ function recorder(){
    copyExternalImageToTexture(){},submit(){calls.submits++}
   },
   createCommandEncoder(){return {
-   beginRenderPass({colorAttachments:[{view,depthSlice}]}){
+   beginRenderPass({colorAttachments:[{view,depthSlice,loadOp}]}){
     calls.renders.push([view.baseArrayLayer,view.baseMipLevel,depthSlice])
-    return {setPipeline(){},setBindGroup(){},draw(){},end(){}}
+    const draws=[]
+    calls.commands.push({loadOp,draws})
+    let scissor
+    return {setPipeline(){},setBindGroup(){},setScissorRect(...rect){scissor=rect},draw(){draws.push(scissor)},end(){}}
    },
    beginComputePass(){
     calls.passes++
@@ -130,6 +133,115 @@ test('a full upload fills gaps in a partially populated mip cache in layer order
  maps.record(t)
  assert.deepEqual([calls.views.length,calls.groups],[13,8])
  assert.deepEqual(calls.renders.slice(2),[0,1,2,3].flatMap(z=>[[z,1,undefined],[z,2,undefined]]))
+})
+
+const full={loadOp:'clear',draws:[undefined]}
+const clipped=(...draws)=>({loadOp:'load',draws})
+
+test('only a warm layer loads its prior mips and clips the projected patch',()=>{
+ const {maps,calls}=recorder()
+ const t=new DataArrayTexture(null,512,256,3)
+ t.partialMipmaps=t.generateMipmaps=true
+ const source=new DataTexture(new Uint8Array(7*6*4),7,6)
+ const copy=z=>{calls.commands.length=0;maps.copy(source,t,{x:125,y:59,z})}
+ copy(2)
+ assert.deepEqual(calls.commands,Array(9).fill(full))
+ copy(2)
+ assert.deepEqual(calls.commands,[
+  clipped([62,29,4,4]),clipped([31,14,2,3]),clipped([15,7,2,2]),...Array(6).fill(full)
+ ])
+ assert.equal(calls.groups,9)
+ copy(0)
+ assert.deepEqual(calls.commands,Array(9).fill(full))
+ // A full refresh after partial draws must reset the cached load operation.
+ maps.updateMips(maps.record(t),[2])
+ assert.deepEqual(calls.commands.slice(-9),Array(9).fill(full))
+})
+
+test('flipped sparse row edits project one box in destination order, wide gaps use full passes',()=>{
+ const {maps,calls}=recorder()
+ const w=256,t=new DataTexture(new Uint8Array(w*128),w,128,RedFormat)
+ t.partialMipmaps=t.generateMipmaps=t.flipY=true
+ maps.record(t)
+ for(const [row,count] of [[15,1],[1,2],[9,1]])t.addUpdateRange(row*w,count*w)
+ t.needsUpdate=true
+ calls.commands.length=0
+ maps.record(t)
+ assert.deepEqual(calls.commands,[
+  clipped([0,56,128,8]),clipped([0,28,64,4]),...Array(6).fill(full)
+ ])
+ assert.equal(calls.submits,2)
+ assert.equal(t.updateRanges.length,0)
+ t.addUpdateRange(0,w);t.addUpdateRange(125*w,w);t.needsUpdate=true
+ maps.record(t)
+ assert.deepEqual(calls.commands.slice(-8),Array(8).fill(full))
+})
+
+test('scattered edits keep one draw per level without skipping the last row',()=>{
+ const {maps,calls}=recorder()
+ const w=128,t=new DataTexture(new Uint8Array(w*512),w,512,RedFormat)
+ t.partialMipmaps=t.generateMipmaps=true
+ maps.record(t)
+ for(let row=0;row<=72;row+=8)t.addUpdateRange(row*w+1,1)
+ t.needsUpdate=true
+ maps.record(t)
+ assert.deepEqual(calls.commands[9],clipped([0,0,64,37]))
+ assert.equal(calls.writes.length,11)
+})
+
+test('a one-pixel axis stays covered and non-power-of-two chains keep the area filter',()=>{
+ for(const [w,h] of [[1,4096],[130,128]]){
+  const {maps,calls}=recorder()
+  const t=new DataTexture(new Uint8Array(w*h),w,h,RedFormat)
+  t.partialMipmaps=t.generateMipmaps=true
+  const r=maps.record(t)
+  calls.commands.length=0
+  maps.copy(new DataTexture(new Uint8Array(1),1,1,RedFormat),t,{y:h-1})
+  if(w===1)assert.deepEqual(calls.commands.slice(0,2),[clipped([0,2047,1,1]),clipped([0,1023,1,1])])
+  else assert.deepEqual(calls.commands,Array(r.texture.mipLevelCount-1).fill(full))
+ }
+})
+
+test('ordered patches share one rebuild, clipping is opt-in and limited to the selected layer',()=>{
+ const {maps,calls}=recorder()
+ const t=new DataArrayTexture(null,256,256,3)
+ t.generateMipmaps=true
+ const a=new DataTexture(new Uint8Array(8).fill(17),2,1)
+ const b=new DataTexture(new Uint8Array(4).fill(32),1,1)
+ const edits=[{source:a,x:5,y:7},{source:b,x:6,y:7},{source:a,x:15,y:12}]
+ maps.copyPatches([],t)
+ assert.equal(calls.submits,0)
+ for(let i=0;i<2;i++)maps.copyPatches(edits,t,2)
+ assert.deepEqual(calls.commands,Array(16).fill(full))
+ t.partialMipmaps=true
+ maps.copyPatches(edits,t,2)
+ assert.equal(calls.submits,3)
+ assert.equal(calls.writes.length,9)
+ assert.deepEqual(calls.writes.slice(-3).map(w=>[w.origin,w.data[0]]),[
+  [[5,7,2],17],[[6,7,2],32],[[15,12,2],17]
+ ])
+ assert.deepEqual(calls.commands.slice(-8),[
+  clipped([2,3,7,4]),clipped([1,1,4,3]),clipped([0,0,3,2]),...Array(5).fill(full)
+ ])
+ assert.ok(calls.renders.every(([z])=>z===2))
+ maps.copyPatches(edits,t,1)
+ assert.deepEqual(calls.commands.slice(-8),Array(8).fill(full))
+})
+
+test('invalid batches fail before any writes and mip-free batches need no render pass',()=>{
+ const {maps,calls}=recorder()
+ const t=new DataTexture(null,16,16),source=new DataTexture(new Uint8Array(16),2,2)
+ const edits=[{source},{source,x:15}]
+ assert.throws(()=>maps.copyPatches(edits,t),RangeError)
+ edits[1].x=0
+ assert.throws(()=>maps.copyPatches(edits,t,1),RangeError)
+ assert.throws(()=>maps.copyPatches(edits,new Data3DTexture(null,16,16,2)),TypeError)
+ const bad=new DataTexture(new Float32Array(16),2,2)
+ assert.throws(()=>maps.copyPatches([{source},{source:bad}],t),TypeError)
+ assert.equal(calls.writes.length,0)
+ maps.copyPatches(edits,t)
+ assert.equal(calls.writes.length,2)
+ assert.equal(calls.submits,0)
 })
 
 test('volume depth controls mip count, compute dispatches share one pass, narrow formats use slices',()=>{

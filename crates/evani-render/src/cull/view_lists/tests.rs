@@ -258,6 +258,8 @@ fn offscreen_casters_and_ground_planes_follow_their_own_pass() {
     inner.sort_unstable();
     assert_eq!(inner, [1, 3, 9]);
     assert_eq!(raw.len(), 7);
+    #[cfg(feature = "resident-instances")]
+    assert_eq!(lists.origins.capacity(), 0);
     assert_eq!(
         raw[3].pad,
         crate::depth::toward_camera(shaders::DECAL_DEPTH_OFFSET)
@@ -267,6 +269,88 @@ fn offscreen_casters_and_ground_planes_follow_their_own_pass() {
         (w.res::<CullStats>().judged, w.res::<CullStats>().culled),
         (10, 1)
     );
+}
+
+#[cfg(feature = "resident-instances")]
+#[test]
+fn immutable_source_matches_appended_meshes_across_culling_compaction_and_reuse() {
+    let w = world();
+    let mut lists = ViewLists::default();
+    let mut raw = vec![];
+    let far = shaders::light_view_proj([0.; 3], 20., 80., [0., 1., 0.], 1024);
+    let near = shaders::light_view_proj([0.; 3], 6., 80., [0., 1., 0.], 1024);
+    let projections = Projections {
+        far: Some(&far),
+        near: Some(&near),
+        jitter: None,
+    };
+    let outside = item(0, MeshId::CUBE, [450., 0., 1.]);
+    let plane = item(1, MeshId::PLANE, [0., 0., -2.]);
+    let both = item(2, MeshId::CUBE, [0., 0., -2.]);
+    let visible = item(3, MeshId::CUBE, [0., 0., -50.]);
+    let caster = item(4, MeshId::CUBE, [14., 0., -2.]);
+    let mut translucent = both;
+    translucent.color[3] = 0.5;
+    // Both lights compact four spans split across all three input lists.
+    // Include a retained zero-mask ground plane and an invalid mesh slot.
+    let source = vec![
+        outside,
+        plane,
+        both,
+        visible,
+        outside,
+        translucent,
+        visible,
+        caster,
+        item(5, MeshId::PLANE, [13., 0., -2.]),
+        item(6, MeshId(u16::MAX), [1000.; 3]),
+    ];
+    let mut rw = RenderWorld {
+        camera: camera(0.),
+        meshes: vec![outside, both, visible],
+        decals: vec![outside, both, caster, outside],
+        ..Default::default()
+    };
+    let mut appended = rw.clone();
+    appended.meshes.extend_from_slice(&source);
+    let mut direct = ViewLists::default();
+    let mut expected = vec![];
+    let stats = || (w.res::<CullStats>().judged, w.res::<CullStats>().culled);
+    assert!(!direct.prepare_with_coverage(&w, &mut appended, [512; 2], projections, &mut expected));
+    assert_eq!(stats(), (17, 5));
+    assert!(direct.origins().is_empty());
+
+    rw.resident_meshes = Some(crate::ResidentInstances::new(source.clone()));
+    let storage = rw.resident_meshes.as_ref().unwrap().as_slice().as_ptr();
+    assert!(!lists.prepare_with_coverage(&w, &mut rw, [512; 2], projections, &mut raw));
+    assert_eq!(stats(), (17, 5));
+    assert_eq!(rw.meshes, [both, visible]);
+    assert_eq!(rw.decals, [both, caster]);
+    assert_eq!(rw.resident_meshes.as_ref().unwrap().as_slice(), source);
+    assert_eq!(
+        rw.resident_meshes.as_ref().unwrap().as_slice().as_ptr(),
+        storage
+    );
+    assert_eq!(raw, expected);
+    assert_eq!(lists.camera(), direct.camera());
+    assert_eq!(lists.far(), direct.far());
+    assert_eq!(lists.near(), direct.near());
+    let d = u32::MAX;
+    assert_eq!(lists.origins(), [d, d, 2, 3, 5, 6, d, 7, d, d, 2, 5, d, 1]);
+    let capacity = lists.origins.capacity();
+    rw.meshes.clear();
+    rw.decals.clear();
+    lists.prepare(&w, &mut rw, [512; 2], Projections::default(), &mut raw);
+    assert_eq!(lists.origins(), [2, 3, 5, 6, 1]);
+    assert_eq!(lists.origins.capacity(), capacity);
+    rw.resident_meshes = None;
+    rw.meshes.push(both);
+    assert!(lists.prepare_with_coverage(&w, &mut rw, [512; 2], Projections::default(), &mut raw));
+    assert_eq!(raw, [shaders::instance_raw(&both)]);
+    assert!(lists.origins().is_empty());
+    rw.meshes.clear();
+    lists.prepare(&w, &mut rw, [512; 2], Projections::default(), &mut raw);
+    assert!(lists.origins().is_empty() && raw.is_empty());
 }
 
 #[test]
@@ -302,6 +386,8 @@ fn all_mask_combinations_preserve_camera_order_with_at_most_one_shared_copy() {
     let mut raw = vec![];
     lists.pack(&rw, &mut raw, CAMERA | FAR | NEAR, &occupied);
     assert_eq!(raw.len(), 1015 + 3 * (1015 / 7));
+    #[cfg(feature = "resident-instances")]
+    assert!(lists.origins().is_empty());
     assert_eq!(lists.camera().len(), 4);
     assert_eq!(lists.far().len(), 4);
     assert_eq!(lists.near().len(), 4);
@@ -528,6 +614,8 @@ fn one_stream_reuses_storage_at_dense_instance_counts() {
             l.far.capacity(),
             l.near.capacity(),
             raw.capacity(),
+            #[cfg(feature = "resident-instances")]
+            l.origins.capacity(),
         ]
     };
     let retained = caps(&lists, &raw);
@@ -545,11 +633,14 @@ fn one_stream_reuses_storage_at_dense_instance_counts() {
         MESH_SLOTS * 32
     );
     assert_eq!(lists.packed.len() + lists.masks.len(), 2 * n + n / 4);
-    assert!(std::mem::size_of::<ViewLists>() <= 6 * std::mem::size_of::<Vec<u8>>());
+    let buffers = 6 + usize::from(cfg!(feature = "resident-instances"));
+    assert!(std::mem::size_of::<ViewLists>() <= buffers * std::mem::size_of::<Vec<u8>>());
     let bytes = retained[0]
         + retained[1]
         + retained[2] * 32
         + (retained[3] + retained[4] + retained[5]) * std::mem::size_of::<Run>();
+    #[cfg(feature = "resident-instances")]
+    let bytes = bytes + retained[7] * std::mem::size_of::<u32>();
     eprintln!(
         "{} slots, {n} retained, {bytes} bytes auxiliary capacity, camera/far/near runs {}/{}/{}",
         MESH_SLOTS,

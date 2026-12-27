@@ -86,7 +86,7 @@ pub struct ReadyState {
     pub ready: bool,
     /// Drawn frames in a row with nothing pending.
     pub settled: u32,
-    /// Frames seen (drawn or not).
+    /// Frames seen, excluding updates that retained the same canvas for pacing.
     pub frame: u64,
     /// Why it isn't ready (empty while it only counts settled frames).
     pub waiting: Vec<String>,
@@ -106,9 +106,7 @@ pub struct ReadyTracker {
 
 #[cfg(any(feature = "hooks", test))]
 impl ReadyTracker {
-    /// One drawn frame.
-    pub fn drawn(&mut self, f: Facts, notes: Vec<(&'static str, String)>) -> ReadyState {
-        self.frames += 1;
+    fn waiting(&mut self, f: Facts) -> Vec<String> {
         let mut waiting = Vec::new();
         if f.pipelines {
             waiting.push("shaders or pipelines building".to_string());
@@ -134,8 +132,27 @@ impl ReadyTracker {
             self.quality = Some(f.quality_revision);
         }
         waiting.extend(f.app);
+        waiting
+    }
+
+    /// One drawn frame.
+    pub fn drawn(&mut self, f: Facts, notes: Vec<(&'static str, String)>) -> ReadyState {
+        self.frames += 1;
+        let waiting = self.waiting(f);
         self.settled = if waiting.is_empty() { self.settled.saturating_add(1) } else { 0 };
         ReadyState { ready: self.settled >= READY_FRAMES, settled: self.settled, frame: self.frames, waiting, notes }
+    }
+
+    /// A full queue left the last picture on screen. Keep its notes and both
+    /// counters intact on a quiet update: asset-shoot compares their deltas
+    /// across a screenshot. New work still invalidates readiness immediately.
+    pub fn retained(&mut self, f: Facts) -> Option<ReadyState> {
+        let waiting = self.waiting(f);
+        if waiting.is_empty() {
+            return None;
+        }
+        self.settled = 0;
+        Some(ReadyState { frame: self.frames, waiting, ..ReadyState::default() })
     }
 
     /// A frame that drew nothing (no GPU device yet, or it was lost): the
@@ -200,6 +217,46 @@ mod tests {
         // The app says it is still staging: not ready, and the count restarts.
         let s = t.drawn(Facts { app: vec!["the asset isn't placed yet".into()], ..quiet(rev) }, vec![("staging", "sky".into())]);
         assert!(!s.ready && s.settled == 0 && s.notes == vec![("staging", "sky".to_string())]);
+    }
+
+    #[test]
+    fn a_full_queue_pauses_the_count_and_leaves_a_ready_picture_ready() {
+        let mut t = ReadyTracker::default();
+        let mut state = t.drawn(quiet(1), vec![]);
+        for i in 1..=READY_FRAMES {
+            assert!(t.retained(quiet(1)).is_none());
+            assert!(!state.ready);
+            state = t.drawn(quiet(1), vec![("tier", "high".into())]);
+            assert_eq!(state.settled, i);
+            assert_eq!(state.frame, u64::from(i) + 1);
+        }
+        assert!(state.ready);
+        for _ in 0..100 {
+            assert!(t.retained(quiet(1)).is_none());
+        }
+        let after = t.drawn(quiet(1), vec![]);
+        assert!(after.ready);
+        assert_eq!(after.frame - state.frame, u64::from(after.settled - state.settled));
+    }
+
+    #[test]
+    fn changes_during_a_queue_skip_still_invalidate_a_shot() {
+        for changed in [
+            quiet(2),
+            Facts { quality_revision: 1, ..quiet(1) },
+            Facts { params_pending: true, ..quiet(1) },
+            Facts { pipelines: true, ..quiet(1) },
+            Facts { app: vec!["placing".into()], ..quiet(1) },
+        ] {
+            let mut t = ReadyTracker::default();
+            for _ in 0..READY_FRAMES {
+                t.drawn(quiet(1), vec![]);
+            }
+            assert!(t.drawn(quiet(1), vec![]).ready);
+            let s = t.retained(changed).unwrap();
+            assert!(!s.ready && s.settled == 0 && !s.waiting.is_empty());
+            assert!(!t.drawn(quiet(1), vec![]).ready);
+        }
     }
 
     #[test]

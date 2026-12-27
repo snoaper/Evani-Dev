@@ -23,7 +23,11 @@ export async function checkMaps(device){
  const maps=new Maps(readable,t=>t.destroy()),checks=[],textures=[]
  device.pushErrorScope('validation')
  const enc=device.createCommandEncoder()
- const read=device.createBuffer({size:1024,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
+ // Reserve the first KiB for individual pixels, then read all levels of
+ // three RGBA8 layers and their independently rebuilt references.
+ const read=device.createBuffer({size:256*1024,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
+ const pairs=[]
+ let next=1024
  function upload(t){
   textures.push(t)
   t.generateMipmaps=true
@@ -33,6 +37,17 @@ export async function checkMaps(device){
   const offset=checks.length*16
   enc.copyTextureToBuffer({texture,mipLevel,origin},{buffer:read,offset},[1,1,1])
   checks.push({name,offset,expected,tolerance,C})
+ }
+ function compareMips(name,actual,reference){
+  for(let mipLevel=1;mipLevel<actual.mipLevelCount;mipLevel++){
+   const w=Math.max(1,actual.width>>mipLevel),h=Math.max(1,actual.height>>mipLevel),d=actual.depthOrArrayLayers
+   const bytesPerRow=Math.ceil(w*4/256)*256,size=bytesPerRow*h*d
+   pairs.push({name,mipLevel,w,h,d,bytesPerRow,size,offset:next})
+   for(const texture of [actual,reference]){
+    enc.copyTextureToBuffer({texture,mipLevel},{buffer:read,offset:next,bytesPerRow,rowsPerImage:h},[w,h,d])
+    next+=size
+   }
+  }
  }
  try{
   // One corner texel must contribute its area even when no tap is centred
@@ -65,6 +80,38 @@ export async function checkMaps(device){
   pixel('sparse layer reused',atlas,255/2,1,Uint8Array,3,[0,0,7])
   pixel('sparse layer independent',atlas,255/4,1,Uint8Array,3,[0,0,2])
   pixel('sparse layer untouched',atlas,0,0,Uint8Array,3,[0,0,3])
+  // Compare every byte, including untouched surroundings and a second
+  // layer. Unaligned and edge patches exercise outward rounding.
+  const w=128,h=128,stride=w*4
+  const original=new Uint8Array(stride*h*2).map((_,i)=>(i*31+(i>>7)*7)%251)
+  const patched=new DataArrayTexture(original,w,h,2),result=upload(patched)
+  patched.partialMipmaps=true
+  const expected=original.slice()
+  for(const [x,y] of [[61,29],[121,123]]){
+   const patch=new Uint8Array(7*5*4).fill(240)
+   maps.copy(new DataTexture(patch,7,5),patched,{x,y,z:1})
+   for(let j=0;j<5;j++)expected.set(patch.subarray(j*28,j*28+28),(h+y+j)*stride+x*4)
+  }
+  const edits=[]
+  for(const [x,y,c] of [[17,19,33],[20,20,170],[30,35,11]]){
+   const patch=new Uint8Array(7*5*4).fill(c)
+   edits.push({source:new DataTexture(patch,7,5),x,y})
+   for(let j=0;j<5;j++)expected.set(patch.subarray(j*28,j*28+28),(y+j)*stride+x*4)
+  }
+  maps.copyPatches(edits,patched,0)
+  compareMips('array patch',result,upload(new DataArrayTexture(expected,w,h,2)))
+  const rows=new DataTexture(original.slice(0,h*stride),w,h)
+  rows.partialMipmaps=rows.flipY=true
+  const updated=upload(rows)
+  for(const y of [1,9,15]){
+   rows.image.data.fill(y+111,y*stride,(y+1)*stride)
+   rows.addUpdateRange(y*stride,stride)
+  }
+  rows.needsUpdate=true
+  maps.record(rows)
+  const rebuilt=new DataTexture(rows.image.data,w,h)
+  rebuilt.flipY=true
+  compareMips('flipped rows',updated,upload(rebuilt))
   for(const [format,type,C,channels,white,expected] of [
    [RGBAFormat,UnsignedByteType,Uint8Array,4,255,255/8],
    [RedFormat,UnsignedByteType,Uint8Array,1,255,255/8],
@@ -102,7 +149,15 @@ export async function checkMaps(device){
    const actual=new C(data,offset,1)[0]
    if(!(Math.abs(actual-expected)<=tolerance))throw Error(name+' expected '+expected+' got '+actual)
   }
-  return {compared:checks.length}
+  const bytesRead=new Uint8Array(data)
+  for(const {name,mipLevel,w,h,d,bytesPerRow,size,offset} of pairs){
+   for(let row=0;row<h*d;row++)for(let x=0;x<w*4;x++){
+    const i=offset+row*bytesPerRow+x
+    if(bytesRead[i]!==bytesRead[i+size])throw Error(name+' mip '+mipLevel+' layer '+Math.floor(row/h)+
+     ' row '+row%h+' byte '+x+' expected '+bytesRead[i+size]+' got '+bytesRead[i])
+   }
+  }
+  return {compared:checks.length+pairs.length}
  }finally{
   const error=await device.popErrorScope()
   read.destroy()
