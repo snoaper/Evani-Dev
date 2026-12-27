@@ -237,6 +237,8 @@ pub struct ViewLists {
     masks: Vec<u8>,
     packed: Vec<u8>,
     cursors: Vec<Slot>,
+    #[cfg(feature = "resident-instances")]
+    origins: Vec<u32>,
 }
 
 impl ViewLists {
@@ -251,6 +253,13 @@ impl ViewLists {
     /// Casters for the optional second cascade.
     pub fn near(&self) -> &[Run] {
         &self.near
+    }
+
+    /// Index into the immutable mesh source per packed row, or u32::MAX
+    /// for ordinary meshes and decals. Empty when no source is attached.
+    #[cfg(all(feature = "resident-instances", any(target_arch = "wasm32", test)))]
+    pub(crate) fn origins(&self) -> &[u32] {
+        &self.origins
     }
 
     /// Cull once and pack all retained meshes and decals. Models still
@@ -288,11 +297,18 @@ impl ViewLists {
         }
         let before = rw.meshes.len() + rw.decals.len();
         self.masks.clear();
+        let mut culled = 0;
         let mut occupied = Occupied::new();
         self.cursors.resize(MESH_SLOTS, Slot::default());
-        let mut keep = |m: &MeshInstance| {
+        let mut keep = |m: &MeshInstance, immutable: bool| {
             let mask = f.classify(m, &stats);
             if mask == 0 {
+                culled += 1;
+                // Ordinary draws are removed by retain. The immutable
+                // slice stays intact, so keep its masks aligned by index.
+                if immutable {
+                    self.masks.push(0);
+                }
                 return false;
             }
             // Ground planes receive shadows and participate in camera
@@ -309,14 +325,24 @@ impl ViewLists {
             }
             true
         };
-        rw.meshes.retain(&mut keep);
-        rw.decals.retain(keep);
+        rw.meshes.retain(|m| keep(m, false));
+        #[cfg(feature = "resident-instances")]
+        let before = if let Some(source) = &rw.resident_meshes {
+            let meshes = source.as_slice();
+            for m in meshes {
+                keep(m, true);
+            }
+            before + meshes.len()
+        } else {
+            before
+        };
+        rw.decals.retain(|m| keep(m, false));
         if f.len == 0 {
             stats.judged = 0;
             stats.culled = 0;
         } else {
             stats.judged = before as u32;
-            stats.culled = (before - self.masks.len()) as u32;
+            stats.culled = culled;
             #[cfg(feature = "models")]
             super::cull_models(world, &mut stats, &|c, r| f.visibility(c, r) != 0);
         }
@@ -343,32 +369,51 @@ impl ViewLists {
         out.resize(total as usize, InstanceRaw::zeroed());
         let mut opaque = true;
         self.packed.resize(total as usize, 0);
-        let bias = crate::depth::toward_camera(shaders::DECAL_DEPTH_OFFSET);
-        let tagged = rw
-            .meshes
-            .iter()
-            .map(|m| (m, 0.))
-            .chain(rw.decals.iter().map(|m| (m, bias)));
-        for ((m, pad), &mask) in tagged.zip(&self.masks) {
+        let mut pack = |m: &MeshInstance, mask: u8, pad: f32| {
             let slot = usize::from(m.mesh.0);
             if mask == 0 || slot >= self.cursors.len() {
-                continue;
+                return None;
             }
             let row = &mut self.cursors[slot];
             let mut raw = shaders::instance_raw(m);
             raw.pad = pad;
+            let index = row.next(bucket(mask));
+            out[index] = raw;
             if mask & CAMERA != 0 {
                 opaque &= shaders::opaque_instance(m);
-                let index = row.next(0);
-                out[index] = raw;
                 self.packed[index] = mask;
                 let copy = mask & row.compact;
                 if copy != 0 {
-                    out[row.next(bucket(copy))] = raw;
+                    let extra = row.next(bucket(copy));
+                    out[extra] = raw;
+                    return Some((index, Some(extra)));
                 }
-            } else {
-                out[row.next(bucket(mask))] = raw;
             }
+            Some((index, None))
+        };
+
+        let mut masks = self.masks.iter().copied();
+        for (m, mask) in rw.meshes.iter().zip(&mut masks) {
+            pack(m, mask, 0.);
+        }
+        #[cfg(feature = "resident-instances")]
+        {
+            self.origins.clear();
+            if let Some(source) = &rw.resident_meshes {
+                self.origins.resize(total as usize, u32::MAX);
+                for (i, (m, mask)) in source.as_slice().iter().zip(&mut masks).enumerate() {
+                    if let Some((index, copy)) = pack(m, mask, 0.) {
+                        self.origins[index] = i as u32;
+                        if let Some(extra) = copy {
+                            self.origins[extra] = i as u32;
+                        }
+                    }
+                }
+            }
+        }
+        let bias = crate::depth::toward_camera(shaders::DECAL_DEPTH_OFFSET);
+        for (m, mask) in rw.decals.iter().zip(masks) {
+            pack(m, mask, bias);
         }
 
         self.camera.clear();

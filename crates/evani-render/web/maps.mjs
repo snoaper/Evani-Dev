@@ -195,20 +195,24 @@ export class Maps{
    const tex=this.allocate(w,h,d,format,dim,mip,t.name||'Surface image',!t.isDataTexture)
    r=this.wrap(tex,t,dim);this.images.set(t,r)
   }else r=this.refreshSampler(t,r)
-  let layers
-  if(im.data)layers=this.upload(t,r)
+  let layers,dirty
+  if(im.data){
+   if(t.partialMipmaps&&d===1&&t.updateRanges?.length&&r.chain?.canPatch(0))
+    dirty={left:0,right:w,top:h,bottom:0}
+   layers=this.upload(t,r,dirty)
+  }
   else if(!t.isDataTexture)this.device.queue.copyExternalImageToTexture({source:im,flipY:!!t.flipY},{texture:r.texture,premultipliedAlpha:!!t.premultiplyAlpha},[w,h])
   r.version=t.version
-  if(mip>1&&(im.data||!t.isDataTexture))this.updateMips(r,layers)
+  if(mip>1&&(im.data||!t.isDataTexture))this.updateMips(r,layers,dirty&&dirty.top<dirty.bottom?dirty:undefined)
   t.onUpdate?.(t)
   return r
  }
- updateMips(r,layers){
+ updateMips(r,layers,dirty){
   const enc=this.device.createCommandEncoder()
-  this.downsample(enc,r,layers)
+  this.downsample(enc,r,layers,dirty)
   this.device.queue.submit([enc.finish()])
  }
- upload(t,r){
+ upload(t,r,dirty){
   const {texture}=r,{data,width:w,height:h,depth:d=1}=t.image
   const q=this.device.queue,k=channels(t),line=w*k,bytes=line*data.BYTES_PER_ELEMENT
   const layout={bytesPerRow:bytes,rowsPerImage:h}
@@ -233,6 +237,12 @@ export class Maps{
     if(first>=last||first<0)return
     const rows=data.subarray(first*line,last*line)
     q.writeTexture({texture,origin:[0,t.flipY?h-last:first]},t.flipY?flipped(rows,line,last-first):rows,layout,[w,last-first])
+    // Keep one draw per level even for scattered edits. The transfer
+    // still skips untouched rows. Wide gaps will trigger a full pass.
+    if(dirty){
+     dirty.top=Math.min(dirty.top,t.flipY?h-last:first)
+     dirty.bottom=Math.max(dirty.bottom,t.flipY?h-first:last)
+    }
    }
    for(const {start,count} of ranges){
     const from=Math.floor(start/line),to=Math.min(h,Math.ceil((start+count)/line))
@@ -245,13 +255,53 @@ export class Maps{
   return indices
  }
  copy(a,b,p){
-  const {data,width,height}=a.image,dst=this.record(b),z=p?.z??0
+  const {data,width,height}=a.image,dst=this.record(b),x=p?.x||0,y=p?.y||0,z=p?.z??0
   if(!Number.isInteger(z)||z<0||z>=dst.texture.depthOrArrayLayers)throw RangeError('Invalid texture layer')
-  this.device.queue.writeTexture({texture:dst.texture,origin:[p?.x||0,p?.y||0,z]},data,{bytesPerRow:width*channels(a)*data.BYTES_PER_ELEMENT},[width,height])
-  if(dst.texture.mipLevelCount>1)this.updateMips(dst,dst.dimension==='3d'?undefined:[z])
+  this.device.queue.writeTexture({texture:dst.texture,origin:[x,y,z]},data,{bytesPerRow:width*channels(a)*data.BYTES_PER_ELEMENT},[width,height])
+  if(dst.texture.mipLevelCount>1){
+   // Render targets and external images can change outside our uploads.
+   const dirty=b.partialMipmaps&&!b.target&&!b.externalGPU&&dst.chain?.canPatch(z)?
+    {left:x,right:x+width,top:y,bottom:y+height}:undefined
+   this.updateMips(dst,dst.dimension==='3d'?undefined:[z],dirty)
+  }
   this.releaseProbe(b)
  }
- downsample(enc,r,layers){downsample(this,enc,r,layers)}
+ // Apply a group of ordered CPU patches to one layer before generating
+ // its mips once. No intermediate pixels are visible to a draw.
+ copyPatches(patches,target,z=0){
+  if(!patches.length)return
+  if(!target.isDataTexture||target.isData3DTexture||target.target||target.externalGPU)
+   throw TypeError('Expected an owned 2D data texture or array')
+  const {width:w,height:h,depth=1}=target.image
+  if(!Number.isInteger(z)||z<0||z>=depth)throw RangeError('Invalid texture layer')
+  const k=channels(target)
+  const bytes=target.type===HalfFloatType?2:target.type===FloatType||target.type===UnsignedIntType?4:1
+  let left=w,top=h,right=0,bottom=0
+  // Validate the entire batch before writing any of it.
+  for(const {source,x=0,y=0} of patches){
+   const {data,width,height}=source.image
+   if(!source.isDataTexture||source.isData3DTexture||source.isDataArrayTexture||
+      source.type!==target.type||source.format!==target.format||!ArrayBuffer.isView(data)||data.BYTES_PER_ELEMENT!==bytes)
+    throw TypeError('Expected compatible 2D texture data')
+   if(!Number.isInteger(x)||!Number.isInteger(y)||!Number.isInteger(width)||!Number.isInteger(height)||
+      x<0||y<0||width<1||height<1||x+width>w||y+height>h||data.length<width*height*k)
+    throw RangeError('Invalid texture patch')
+   left=Math.min(left,x);top=Math.min(top,y)
+   right=Math.max(right,x+width);bottom=Math.max(bottom,y+height)
+  }
+  const dst=this.record(target)
+  for(const {source,x=0,y=0} of patches){
+   const {data,width,height}=source.image
+   this.device.queue.writeTexture({texture:dst.texture,origin:[x,y,z]},data,
+    {bytesPerRow:width*k*data.BYTES_PER_ELEMENT},[width,height])
+  }
+  if(dst.texture.mipLevelCount>1){
+   const dirty=target.partialMipmaps&&dst.chain?.canPatch(z)?{left,right,top,bottom}:undefined
+   this.updateMips(dst,[z],dirty)
+  }
+  this.releaseProbe(target)
+ }
+ downsample(enc,r,layers,dirty){downsample(this,enc,r,layers,dirty)}
  releaseProbe(t){
   const probe=this.probes.get(t)
   if(probe){this.retire(probe.record.texture);this.probes.delete(t)}

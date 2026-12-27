@@ -149,7 +149,7 @@ impl Timer {
     }
 
     /// Timestamp writes for a compute pass of graph pass `pass`.
-    #[cfg(any(feature = "particles", feature = "trails", feature = "clustered", feature = "game-passes", feature = "world-draws"))]
+    #[cfg(any(feature = "particles", feature = "trails", feature = "clustered", feature = "game-passes", feature = "world-draws", feature = "resident-instances"))]
     pub fn compute_pass(&mut self, pass: &'static str) -> Option<wgpu::ComputePassTimestampWrites<'_>> {
         let w = self.pass(pass)?;
         Some(wgpu::ComputePassTimestampWrites {
@@ -180,18 +180,35 @@ impl Timer {
 
     /// After submit: map the readback written this frame or, without
     /// timestamps, start a submit-to-done estimate when none is in flight.
-    pub fn after_submit(&mut self, queue: &wgpu::Queue) {
-        if self.set.is_none() {
-            if self.est_start.is_none() {
-                self.est_done.store(NO_DONE, Ordering::Relaxed);
-                self.est_start = Some(evani_core::time::now_ms());
-                let done = self.est_done.clone();
-                queue.on_submitted_work_done(move || {
-                    done.store(evani_core::time::now_ms().to_bits(), Ordering::Relaxed);
-                });
-            }
+    /// Share that estimate's completion with pacing when both need one.
+    pub fn after_submit(
+        &mut self,
+        queue: &wgpu::Queue,
+        #[cfg(feature = "gpu-pacing")] retire: Option<impl FnOnce() + Send + 'static>,
+    ) {
+        if self.set.is_some() {
+            self.map_readback();
+        } else if self.est_start.is_none() {
+            self.est_done.store(NO_DONE, Ordering::Relaxed);
+            self.est_start = Some(evani_core::time::now_ms());
+            let done = self.est_done.clone();
+            queue.on_submitted_work_done(move || {
+                done.store(evani_core::time::now_ms().to_bits(), Ordering::Relaxed);
+                #[cfg(feature = "gpu-pacing")]
+                if let Some(retire) = retire {
+                    retire();
+                }
+            });
+            #[cfg(feature = "gpu-pacing")]
             return;
         }
+        #[cfg(feature = "gpu-pacing")]
+        if let Some(retire) = retire {
+            queue.on_submitted_work_done(retire);
+        }
+    }
+
+    fn map_readback(&mut self) {
         let Some(t) = self.target.take() else {
             return;
         };

@@ -50,6 +50,8 @@ export class TextureLoader{
  load(url,ready,_,failed){const t=new Texture();this.loadAsync(url).then(v=>{t.copy(v);ready?.(t)},failed);return t}
 }
 export class DataTexture extends Texture{
+ // Opt in for frequent local edits on large, power-of-two textures.
+ partialMipmaps=false
  constructor(data=null,width=1,height=1,format=RGBAFormat,type=UnsignedByteType){
   super({data,width,height})
   this.type=type;this.format=format;this.minFilter=this.magFilter=NearestFilter

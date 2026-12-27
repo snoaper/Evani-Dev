@@ -27,6 +27,9 @@ use crate::shadow::{self, ShadowParams};
 use crate::world::{RenderWorld, SpriteSheet};
 use crate::RenderParams;
 
+#[cfg(feature = "resident-instances")]
+mod resident;
+
 /// Uniform ring: three regions (one per frame in flight), 256-byte slots.
 const REGION: usize = 64 * 1024;
 const REGIONS: usize = 3;
@@ -215,6 +218,8 @@ pub struct Gpu {
     mesh_store: mesh::MeshStore,
     #[cfg(feature = "forward")]
     instances: Stream<InstanceRaw>,
+    #[cfg(feature = "resident-instances")]
+    resident: resident::Resident,
     sprites: Stream<SpriteRaw>, #[cfg(feature = "msdf")] msdf: super::msdf::GpuMsdf, #[cfg(all(feature = "lights2d", not(feature = "msdf")))] lights2d: super::lights2d::GpuLights2d, #[cfg(feature = "pseudo3d")] road: super::pseudo3d::GpuRoad,
     nearest: wgpu::Sampler,
     atlas: Atlas,
@@ -227,6 +232,8 @@ pub struct Gpu {
     size: [u32; 2],
     pub pipes: Pipelines,
     timer: Timer,
+    #[cfg(feature = "gpu-pacing")]
+    pacing: crate::pacing::Backlog,
     #[cfg(feature = "forward")]
     frame_words: Box<[f32; FRAME_WORDS]>,
     /// Instances per mesh this frame, and where each run starts.
@@ -516,6 +523,8 @@ impl Gpu {
             _instance: instance,
             #[cfg(feature = "forward")]
             instances: Stream::new(&device, "evani.instances", 64 * 1024),
+            #[cfg(feature = "resident-instances")]
+            resident: resident::Resident::new(&device),
             sprites: Stream::new(&device, "evani.sprites", 32 * 1024), #[cfg(all(feature = "lights2d", not(feature = "msdf")))] lights2d: Default::default(), #[cfg(feature = "msdf")] msdf: super::msdf::GpuMsdf::new(&device, &layouts.msdf), #[cfg(feature = "models")] models: super::models::ModelGpu::new(&device, &queue, &layouts), #[cfg(feature = "point-lights")] lights: super::lights::LightGpu::new(&device, &layouts), #[cfg(feature = "kit-material")] kit: pipelines::kit_material::KitGpu::new(&device, &layouts, world), #[cfg(feature = "view-model")] vm: view_model::VmGpu::new(), #[cfg(feature = "ambient")] ambient: super::ambient::AmbientGpu::new(&device), #[cfg(feature = "pseudo3d")] road: Default::default(), #[cfg(feature = "game-passes")] game: game_pass::GameGpu::new(&device), #[cfg(feature = "swatches")] swatch: Default::default(),
             device,
             queue,
@@ -553,6 +562,8 @@ impl Gpu {
             size: [0, 0],
             pipes,
             timer,
+            #[cfg(feature = "gpu-pacing")]
+            pacing: Default::default(),
             #[cfg(feature = "forward")]
             frame_words: Box::new([0.0; FRAME_WORDS]),
             #[cfg(all(feature = "forward", not(feature = "view-lists")))]
@@ -843,12 +854,24 @@ impl Gpu {
         }
         #[cfg(feature = "hooks")]
         super::hooks::note_busy(self.pipes.in_flight() || world.res::<evani_core::slots::SlotRebuilds>().has_pending());
+        #[cfg(feature = "gpu-pacing")]
+        let skip_draw = {
+            #[cfg(feature = "capture")]
+            let busy = !self.readbacks.idle();
+            #[cfg(not(feature = "capture"))]
+            let busy = false;
+            self.pacing.skip(world, busy)
+        };
+        #[cfg(all(feature = "hooks", not(feature = "gpu-pacing")))]
+        let skip_draw = false;
         // Ready to shoot (shot_ready.rs): what this frame draws with.
         #[cfg(feature = "hooks")]
         {
             let (app, mut notes) = world.try_res_mut::<crate::shot_ready::ShotHold>().map(|mut h| h.take()).unwrap_or_default();
             let quality_revision = world.try_res::<QualityState>().map_or(0, |q| {
-                notes.push(("quality", format!("scale {:.2}; paused [{}]", q.scale, q.shed.join(","))));
+                if !skip_draw {
+                    notes.push(("quality", format!("scale {:.2}; paused [{}]", q.scale, q.shed.join(","))));
+                }
                 q.revision()
             });
             #[cfg(feature = "models")]
@@ -865,7 +888,7 @@ impl Gpu {
                 quality_revision,
                 app,
             };
-            super::hooks::note_drawn(facts, notes);
+            super::hooks::note_frame(facts, notes, skip_draw);
         }
         let gpu_ms = self.timer.collect(&mut world.res_mut::<RenderStats>()); #[cfg(feature = "swatches")] self.swatch_poll(world);
         #[cfg(feature = "capture")]
@@ -899,12 +922,19 @@ impl Gpu {
             world.res_mut::<RenderWorld>().clear();
             return;
         } #[cfg(feature = "prewarm")] if self.prewarm_hold(world) { world.res_mut::<RenderWorld>().clear(); return; }
-        #[cfg(feature = "meshes")]
+        #[cfg(all(feature = "meshes", not(feature = "gpu-pacing")))]
         self.sync_meshes(world);
         if !driver.started() {
             driver.begin(world, self.max_dim);
         }
         driver.frame(world, gpu_ms);
+        // Keep pipeline work, readbacks, transient particle uploads and
+        // adaptive quality running even when retaining the last image.
+        #[cfg(feature = "gpu-pacing")]
+        if skip_draw {
+            crate::pacing::discard(world);
+            return;
+        }
 
         let want = if world.res::<ParamRegistry>().bool(p.pixel_art) {
             // Pixel art keeps whole device pixels on every tier (see
@@ -990,6 +1020,10 @@ impl Gpu {
             rw.views.clear();
         }
 
+        // Mesh growth can submit a copy. With pacing, defer that work
+        // until acquisition succeeds so the frame's completion covers it.
+        #[cfg(all(feature = "meshes", feature = "gpu-pacing"))]
+        self.sync_meshes(world);
         self.ring.begin();
         self.timer.begin();
         let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: None });
@@ -1052,6 +1086,8 @@ impl Gpu {
         // One frame uniform per view (split-screen), or one for the camera.
         #[cfg(feature = "forward")]
         self.views.clear();
+        #[cfg(feature = "resident-instances")]
+        let resident_source;
         {
             #[cfg(feature = "forward")]
             let reg = world.res::<ParamRegistry>();
@@ -1061,6 +1097,10 @@ impl Gpu {
             #[cfg(feature = "forward")]
             let materials: &[evani_core::plugin::MaterialDesc] = if plain { &[] } else { &look.materials };
             let mut rw = world.res_mut::<RenderWorld>();
+            #[cfg(feature = "resident-instances")]
+            {
+                resident_source = rw.resident_meshes.clone();
+            }
             rw.viewport_css = css;
             rw.target_px = self.size; #[cfg(feature = "game-passes")] self.game.capture(world, &rw, p, self.size);
             // ---- the 3D path: lighting, shading, view uniforms, instances ----
@@ -1189,8 +1229,10 @@ impl Gpu {
             self.readbacks.note_hud(&rw);
             rw.clear();
         }
-        #[cfg(feature = "forward")]
+        #[cfg(all(feature = "forward", not(feature = "resident-instances")))]
         self.instances.upload(&self.device, &self.queue);
+        #[cfg(feature = "resident-instances")]
+        self.upload_instances(&mut enc, resident_source.as_ref());
         self.sprites.upload(&self.device, &self.queue);
         let present_off = self.ring.push(&[if self.encode_srgb { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0]); #[cfg(feature = "clustered")] { let ts = self.timer.compute_pass("lights.bin"); self.lights.dispatch(&mut enc, ts); } #[cfg(feature = "game-passes")] self.game.prepare(&self.device, &self.queue, world, &self.targets, self.size, self.formats); #[cfg(feature = "world-draws")] self.world_prepare(world, &mut enc);
 
@@ -1507,7 +1549,13 @@ impl Gpu {
         }
         #[cfg(not(feature = "capture"))]
         self.queue.present(frame);
-        self.timer.after_submit(&self.queue); #[cfg(feature = "swatches")] self.swatch_after_submit();
+        self.timer.after_submit(
+            &self.queue,
+            #[cfg(feature = "gpu-pacing")]
+            self.pacing.submitted(world),
+        );
+        #[cfg(feature = "swatches")]
+        self.swatch_after_submit();
 
         let mut st = world.res_mut::<RenderStats>();
         st.draw_calls = draws;

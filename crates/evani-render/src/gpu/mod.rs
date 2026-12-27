@@ -171,6 +171,14 @@ impl Renderer {
         });
     }
 
+    /// Retire the device before either restarting or stopping permanently.
+    fn release_device(&mut self, _world: &World) {
+        self.epoch.fetch_add(1, Ordering::SeqCst);
+        self.gpu = None;
+        #[cfg(feature = "gpu-pacing")]
+        crate::pacing::device_dropped(_world);
+    }
+
     pub fn frame(&mut self, world: &mut World, params: &RenderParams) {
         if !self.started {
             return;
@@ -184,8 +192,7 @@ impl Renderer {
         if self.oom.swap(false, Ordering::SeqCst) && self.gpu.is_some() && !self.driver.step_down_for_memory(world) {
             let tier = world.res::<evani_core::tiers::Tiers>().active().id.clone();
             self.stopped = true;
-            self.epoch.fetch_add(1, Ordering::SeqCst);
-            self.gpu = None;
+            self.release_device(world);
             self.status = GpuStatus::Unavailable("out of graphics memory".into());
             evani_core::stop::show(&evani_core::stop::Why::GpuOutOfMemory.stop(format!("out of graphics memory at tier {tier}")));
             world.res_mut::<RenderWorld>().clear();
@@ -207,8 +214,7 @@ impl Renderer {
             // Recover once; lost again soon after that: say why instead of a frozen picture.
             if self.recovered_at.is_some_and(|t| now - t < RELOSS_WINDOW_MS) {
                 world.res_mut::<ErrorLog>().error(format!("GPU device lost again ({msg}); not restarting"));
-                self.epoch.fetch_add(1, Ordering::SeqCst);
-                self.gpu = None;
+                self.release_device(world);
                 self.status = GpuStatus::Unavailable(format!("device lost: {msg}"));
                 self.stopped = true;
                 evani_core::stop::show(&evani_core::stop::Why::DeviceLost.stop(format!("device lost twice: {msg}")));
@@ -225,8 +231,7 @@ impl Renderer {
             if let Some(g) = &mut self.gpu {
                 g.readbacks.fail_all(world, "GPU device lost");
             }
-            self.epoch.fetch_add(1, Ordering::SeqCst);
-            self.gpu = None;
+            self.release_device(world);
             self.request_device(world);
         }
         if self.gpu.is_none() {
