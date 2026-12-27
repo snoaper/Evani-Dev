@@ -143,7 +143,18 @@ fn models_shade_the_same_with_and_without_a_shadow_map() {
     // +0.3. Shadow map on (it sees the face as occluded: 0) and off (1).
     // model_fs feeds the ramp mix(min(ndl, -0.1), ndl, vis) and tints by
     // 1 - vis: both must match.
-    assert!(fs.contains("slot_toon_ramp(mix(min(ndl, -0.1), ndl, vis))") && fs.contains("clamp(1.0 - vis, 0.0, 1.0)"));
+    assert!(fs.contains("slot_toon_ramp(mix(min(ndl, -0.1), ndl, vis))"));
+    // Check the actual call and its shared body. Both mesh and model
+    // entry points use the same shadow tint in forward.wgsl.
+    assert!(fs.contains("c = shadow_tinted(c, vis);"));
+    let tint = FORWARD
+        .split_once("fn shadow_tinted(c: vec3<f32>, vis: f32)")
+        .expect("shared tint function")
+        .1
+        .split_once("\n}")
+        .expect("end of shared tint function")
+        .0;
+    assert!(tint.contains("let k = clamp(1.0 - vis, 0.0, 1.0) * clamp(frame.shadow_tint.w, 0.0, 1.0);"));
     let (ndl, term) = (0.3_f32, self_shadow(-0.4));
     let shade = |map_vis: f32| {
         let vis = map_vis * term;
