@@ -1,5 +1,7 @@
 # Frame stability in the shared renderer
 
+For large static scenes, frequent texture edits and overloaded GPU queues, see [three opt-in renderer controls](RENDER_THROUGHPUT.md). The [MapSynth investigation](MAPSYNTH_STUDY.md) covers separate offline lighting experiments.
+
 The largest gain in this pass came from submitting compatible meshes together when a host already uses Three.js r188 scene objects. Evani can now draw a floor and 4,096 independently animated materials in **two draws**. The host still owns each mesh. The test kept the original 49,164 triangles, texture, lighting, camera and animation ticks.
 
 Existing Evani scenes already support automatic batching. A host supplying stock Three.js objects can [opt in at surface creation](../tools/render-compare/README.md#using-existing-threejs-objects). Changes to the engine reach a game when it updates its dependency and rebuilds or reloads its renderer. Embedded copies remain at their original version.
