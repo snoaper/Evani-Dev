@@ -161,3 +161,25 @@ visibility, indirect diffuse illumination and transmission in the host.
 Evaluate the [GPU check](../crates/evani-render/web/skin.check.mjs) with
 `await (await import('./skin.check.mjs')).checkSkin(device)` for numeric
 readback across 257 incident directions, including backlighting.
+
+### Untextured surfaces in filtered material passes
+
+Include [samplingWGSL](../crates/evani-render/web/sampling.mjs) in the
+fragment modules for the primary camera and all reflected, shadow and
+probe views that sample a shared material map. Bind the usual normalized
+2D colour texture and filtering sampler.
+
+```wgsl
+let paint = evaniAlbedo(albedo, filtering, input.uv) * input.tint;
+```
+
+A one-texel map reads its single RGBA value exactly. A constant UV on an
+atlas uses level zero at the specified coordinate. Other projections keep
+the sampler's implicit derivatives, addressing and anisotropy. Call before
+divergent branches or fragment discard. Even a non-finite alpha on a small
+object can affect a much larger region via reflection filtering or bloom.
+
+Run the [sampling check](../crates/evani-render/web/sampling.check.mjs)
+with `await (await import('./sampling.check.mjs')).checkSampling(device)`.
+It measures a coloured fallback, constant atlas coordinates, UV strips and
+a projected swatch in a floating-point attachment with 8× anisotropy.
