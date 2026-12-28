@@ -127,7 +127,7 @@ different free slots if needed. Use world position, unit surface normal,
 unit view direction toward the eye, roughness and diffuse wrap (both 0 to 1)
 with `evaniLocalLight(p, n, view, roughness, wrap)`. Combine its linear
 `diffuse` and `specular` terms with material albedo and reflectance before
-tone mapping. It does not test occlusion against scene geometry.
+tone mapping. Enable the optional shadow layers below for occlusion.
 
 Build once per set of emitters. A cell size near the typical reach is a
 useful starting point. Use `localLightGrid([])` to disable the light
@@ -135,6 +135,36 @@ without changing the pipeline. Rebuild the binding when the set changes.
 After submitting the last commands using a buffer, its owner must call
 `emitters.destroy()`. The [device check](../crates/evani-render/web/local-lights.check.mjs)
 compares sphere and tube irradiance, cutoff, direction and cell boundaries.
+
+### Close-range shadows from local lights
+
+[local-shadows.mjs](../crates/evani-render/web/local-shadows.mjs) selects up
+to four emitters for extra depth layers. The full grid still lights the
+scene. A marginal shadow fades out as it reaches a tie with the fifth light.
+Use square layers with WebGPU depth in [0,1], clear depth 1 and a less-equal
+comparison sampler. Reserve four consecutive layers at `firstLayer`.
+
+```js
+const sources = selectLocalShadows(grid, [x, y, z], {extent: 3.4})
+const data = packLocalShadows(sources)
+device.queue.writeBuffer(lightViews, 0, data)
+const lampCode = localShadowWGSL(0, 8, {depth:'shadows', compare:'shadowSampler', firstLayer:2})
+    + localLightsWGSL(0, 5, {shadows:true})
+```
+
+Bind a fragment-visible 400-byte uniform at group 0, binding 8 in this
+example. Render source `i` to layer `firstLayer + i` before the receiving
+pass. Its column-major matrix begins at float `4 + 24*i` of `data` and acts
+on the point relative to `sources[i].origin`. For culling, multiply this
+matrix by a translation of minus the origin. Supply the subject in world
+units. The optional extent sets the half-width at the subject within
+angular limits. Capture moving blockers every frame. Upload the result
+of `packLocalShadows([])` to clear unused slots when leaving the scene.
+
+One projection at the nearest point on the tube estimates blocker
+distance for the soft penumbra. Receivers fade to direct illumination near
+the frustum edge. Use [checkLocalShadows](../crates/evani-render/web/local-shadows.check.mjs)
+to compare a near-contact edge and a lifted edge on the actual device.
 
 ### Skin in world space
 
