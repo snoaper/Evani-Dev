@@ -162,6 +162,35 @@ Evaluate the [GPU check](../crates/evani-render/web/skin.check.mjs) with
 `await (await import('./skin.check.mjs')).checkSkin(device)` for numeric
 readback across 257 incident directions, including backlighting.
 
+### Corneal refraction and the iris
+
+Add [ocularWGSL](../crates/evani-render/web/ocular.mjs) to the scene shader.
+The functions use no additional bindings. Centre the iris coordinates on the
+gaze axis, with the limbus at radius one. Use an orthonormal tangent frame
+aligned to increasing U and V on the cornea. Positive local Z is the outward
+normal. Transform the unit direction toward the camera into this frame.
+
+```wgsl
+let film = evaniCornea(irisUV, tangentView, 5.9 / 8.2, 3.2 / 5.9);
+let pixel = max(length(dpdx(film.iris)), length(dpdy(film.iris)));
+let iris = evaniIris(film.iris, pigment, seed, .42, pixel);
+let tissue = mix(sclera, iris.rgb, iris.a);
+let radiance = film.transmission * diffuse * tissue + film.reflectance * environment;
+```
+
+The first ratio is iris radius over corneal curvature radius. The second is
+anterior chamber depth in iris radii. Pass the ratio of pupil radius to iris
+radius as dilation, linear RGB for the stroma, and a stable per-eye seed for
+fibre variation. The shader returns coverage separately from colour. The
+host supplies the lighting inside the lids, the reflection along the true
+surface normal and the sclera. For small light sources, use
+`evaniEyeHighlight(dot(reflectionRay, lightDirection), angularVariance, pixelWidth)`.
+The width is the angular diameter of a pixel in the reflected image.
+
+Run [checkOcular](../crates/evani-render/web/ocular.check.mjs) on a WebGPU
+device to compare refraction with Snell's law, reflected energy with the
+unpolarized Fresnel equations, and the pupil and limbus across 256 samples.
+
 ### Untextured surfaces in filtered material passes
 
 Include [samplingWGSL](../crates/evani-render/web/sampling.mjs) in the
