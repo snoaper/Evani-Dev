@@ -135,3 +135,29 @@ without changing the pipeline. Rebuild the binding when the set changes.
 After submitting the last commands using a buffer, its owner must call
 `emitters.destroy()`. The [device check](../crates/evani-render/web/local-lights.check.mjs)
 compares sphere and tube irradiance, cutoff, direction and cell boundaries.
+
+### Skin in world space
+
+Use [skin.mjs](../crates/evani-render/web/skin.mjs) on an external surface
+to separate diffuse transport in skin from the reflected lobes of oil and
+surface relief. Append `skinWGSL` once to the shader module. It needs no
+textures or binding slots. Work in linear light with world units in metres.
+
+```wgsl
+let tissue = evaniSkin(detailNormal, smoothNormal, toEye, toLight,
+                       roughness, oil, curvature, variance, accessibility);
+let reflected = tissue.environment * environment;
+let response = (albedo * tissue.diffuse + tissue.gloss) * radiance;
+```
+
+Pass unit vectors for both normals and directions. Estimate curvature as
+the length of the smooth normal gradient divided by the length of the
+world position gradient. Clamp the denominator away from zero. Use local
+angular variance of the detailed normal to broaden subpixel highlights.
+Oil and hemisphere accessibility range from zero to one. High accessibility
+means exposed skin. The direct response includes the cosine and assumes a
+unit white diffuse reflector returns the incident light color. Apply shadow
+visibility, indirect diffuse illumination and transmission in the host.
+Evaluate the [GPU check](../crates/evani-render/web/skin.check.mjs) with
+`await (await import('./skin.check.mjs')).checkSkin(device)` for numeric
+readback across 257 incident directions, including backlighting.
