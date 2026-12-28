@@ -64,6 +64,7 @@ const draws = lens.encode(encoder, {
     near:.08, far:1600, fovY:Math.PI / 3,
     exposure:1.1, threshold:.85, bloom:.22, contact:.86,
     sunUV:[.43,.28], scatter:.12,
+    focus:{distance:2.1, fStop:2.8},
 })
 device.queue.submit([encoder.finish()])
 // At shutdown
@@ -78,6 +79,16 @@ same extent as color. Use one or four depth samples, store the depth
 attachment and add TEXTURE_BINDING usage to both textures. Resizing or replacing
 either input rebuilds the intermediate surfaces. Call `release()` to reclaim
 them between uses. The caller retains ownership of inputs and output.
+
+For depth of field, pass `focus` with a positive axial `distance` in metres
+in the camera's depth range. Measure along the optical axis. Project an
+off-centre subject onto this axis before passing the distance. The defaults
+are `fStop:2.8`, `sensorHeight:.024` metres and `maxRadius:22` pixels
+(32 maximum). The field of view determines the focal length. Adjusting focus
+or aperture reuses the existing surfaces. The lens gathers linear light
+before bloom and maps foreground coverage separately, adding two passes.
+Transparent objects without depth inherit the focus of the surface behind
+them. Omit `focus` or pass `null` for a pinhole view with no focus textures.
 
 `fovY` is in radians. Project the distant light to top-left UV and pass
 `sunUV:null` for indoor or behind-camera views. Set `contact` in [0,1].

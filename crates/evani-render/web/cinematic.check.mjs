@@ -23,12 +23,24 @@ export async function checkCinematic(device) {
         @fragment fn fs(@builtin(position) p:vec4f) -> Result {
             let c = select(.25, 12., p.x > 41. && p.x < 46.);
             return Result(vec4f(c,c,c,1.), select(.95, .947, p.x < 17.));
+        }
+        // Identical four-pixel lights on two perpendicular planes. The
+        // nearer light ends precisely at the foreground silhouette.
+        @fragment fn chart(@builtin(position) p:vec4f) -> Result {
+            let front = p.x < 17.;
+            let c = select(.25, 4., (front && p.x >= 13.) || (p.x >= 41. && p.x < 45.));
+            return Result(vec4f(c,c,c,1.), select(.95095095, .5005005, front));
         }`})
     try {
         for (const samples of [1, 4]) {
             const size = [63, 47]
             const pipeline = await device.createRenderPipelineAsync({
-                layout:'auto', vertex:{module}, fragment:{module, targets:[{format:'rgba16float'}]},
+                layout:'auto', vertex:{module}, fragment:{module, entryPoint:'fs', targets:[{format:'rgba16float'}]},
+                depthStencil:{format:'depth24plus', depthWriteEnabled:true, depthCompare:'always'},
+                multisample:{count:samples},
+            })
+            const chart = await device.createRenderPipelineAsync({
+                layout:'auto', vertex:{module}, fragment:{module, entryPoint:'chart', targets:[{format:'rgba16float'}]},
                 depthStencil:{format:'depth24plus', depthWriteEnabled:true, depthCompare:'always'},
                 multisample:{count:samples},
             })
@@ -39,7 +51,7 @@ export async function checkCinematic(device) {
             const depth = device.createTexture({size, format:'depth24plus', sampleCount:samples, usage:flags})
             const target = device.createTexture({size, format, usage:flags | GPUTextureUsage.COPY_SRC})
             const read = device.createBuffer({size:256 * size[1], usage:GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ})
-            try {
+            async function render(focus) {
                 const encoder = device.createCommandEncoder()
                 const attachment = {view:(msaa ?? color).createView(), loadOp:'clear', storeOp:'store'}
                 if (msaa) attachment.resolveTarget = color.createView()
@@ -48,12 +60,12 @@ export async function checkCinematic(device) {
                         view:depth.createView(), depthLoadOp:'clear', depthClearValue:1, depthStoreOp:'store',
                     },
                 })
-                pass.setPipeline(pipeline)
+                pass.setPipeline(focus ? chart : pipeline)
                 pass.draw(3)
                 pass.end()
                 const passes = resolve.encode(encoder, {
                     output:target.createView(), color, depth, near:.1, far:100, fovY:.8,
-                    contact:1, clarity:0, grain:0, vignette:0, bloom:.36,
+                    contact:focus ? 0 : 1, clarity:0, grain:0, vignette:0, bloom:focus ? 0 : .36, focus,
                 })
                 encoder.copyTextureToBuffer({texture:target}, {buffer:read, bytesPerRow:256}, size)
                 device.queue.submit([encoder.finish()])
@@ -68,10 +80,25 @@ export async function checkCinematic(device) {
                     }
                     return Math.round(r / 39)
                 }
-                const flat = column(6), edge = column(17), halo = column(39), light = column(43)
+                const columns = Array.from({length:size[0]}, (_, x) => column(x))
+                read.unmap()
+                return {passes, columns}
+            }
+            try {
+                const {passes, columns} = await render()
+                const flat = columns[6], edge = columns[17], halo = columns[39], light = columns[43]
                 if (!(flat > edge && halo > flat && light > halo && light > 200 && flat > 40))
                     throw Error('Unexpected contact or bloom: ' + [flat,edge,halo,light])
-                results.push({samples, passes, flat, edge, halo, light})
+                const near = await render({distance:.2, fStop:.9})
+                const far = await render({distance:2, fStop:.9})
+                const foreground = [near.columns[15], far.columns[15], near.columns[18], far.columns[18]]
+                const distant = [far.columns[43], near.columns[43], far.columns[39], near.columns[39]]
+                for (const [sharp, soft, dark, lit] of [foreground, distant]) {
+                    if (!(sharp > 195 && sharp > soft + 6 && dark < 56 && lit > dark + 25))
+                        throw Error('Unexpected thin lens profile: ' + [foreground,distant])
+                }
+                if (near.passes !== passes + 2 || far.passes !== near.passes) throw Error('Missing lens passes')
+                results.push({samples, passes, flat, edge, halo, light, foreground, distant})
             } finally {
                 for (const t of [color, depth, msaa, target, read]) t?.destroy()
             }

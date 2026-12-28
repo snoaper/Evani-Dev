@@ -188,6 +188,138 @@ fn rayLight(uv: vec2f, seed: f32) -> vec3f {
 }
 `
 
+// For an object at depth z the signed blur radius is
+// R = H f² (1 - F/z) / (2 S N (F-f)), in image pixels. H is the
+// frame height, S the sensor height, N the f-number, F the focus
+// distance and f the focal length. Negative circles are in front.
+export function thinLens(height, {near, far, fovY, focus}) {
+    if (focus == null) return null
+    const {distance, fStop = 2.8, sensorHeight = .024, maxRadius = 22} = focus
+    if (![height,near,far,fovY,distance,fStop,sensorHeight,maxRadius].every(Number.isFinite) ||
+        !(height >= 1 && near > 0 && near < far && fovY > 0 && fovY < Math.PI &&
+          distance >= near && distance <= far && fStop > 0 && sensorHeight > 0 &&
+          maxRadius > 0 && maxRadius <= 32)) throw new RangeError('Invalid focus parameters')
+    const f = sensorHeight / (2 * Math.tan(fovY * .5))
+    if (f >= distance) throw new RangeError('Focus distance must exceed focal length')
+    const radius = height * f * f / (2 * sensorHeight * fStop * (distance - f))
+    const data = new Float32Array([distance, radius, maxRadius, f])
+    if (!data.every(value => value > 0 && Number.isFinite(value)))
+        throw new RangeError('Lens calibration cannot be represented')
+    return data
+}
+
+// Reuse the resolved depth field. A foreground disc can extend well beyond
+// a silhouette, including onto a perfectly focused background. Compute one
+// conservative support radius for each 8x8 tile before gathering any colour.
+const focusShader = triangle + /* wgsl */ `
+@group(0) @binding(0) var fieldMap: texture_2d<f32>;
+@group(0) @binding(1) var<uniform> aperture: vec4f;
+@group(0) @binding(2) var sharp: texture_2d<f32>;
+@group(0) @binding(3) var coverage: texture_2d<f32>;
+
+fn signedRadius(at: vec2i) -> f32 {
+  let distance = max(.00001, exp2(textureLoad(fieldMap, at, 0).y) - 1.);
+  return clamp(aperture.y * (1. - aperture.x / distance), -aperture.z, aperture.z);
+}
+
+@fragment fn apertureTiles(in: Screen) -> @location(0) vec4f {
+  let start = vec2i(in.position.xy) * 8;
+  let end = min(start + 8, vec2i(textureDimensions(fieldMap)));
+  var radius = 0.;
+  for (var y = start.y; y < end.y; y++) {
+    for (var x = start.x; x < end.x; x++) {
+      radius = max(radius, -signedRadius(vec2i(x, y)));
+    }
+  }
+  return vec4f(radius, 0., 0., 1.);
+}
+
+fn nearSupport(pixel: vec2i) -> f32 {
+  let extent = i32(ceil(aperture.z + 1.));
+  let lo = max(pixel - extent, vec2i(0)) / 8;
+  let hi = min((pixel + extent) / 8, vec2i(textureDimensions(coverage)) - 1);
+  var radius = 0.;
+  for (var y = lo.y; y <= hi.y; y++) {
+    for (var x = lo.x; x <= hi.x; x++) {
+      let tile = vec2i(x, y);
+      let r = textureLoad(coverage, tile, 0).x;
+      let offset = vec2f(pixel - clamp(pixel, tile * 8, tile * 8 + 7));
+      if (dot(offset, offset) <= (r + .85) * (r + .85)) { radius = max(radius, r); }
+    }
+  }
+  return radius;
+}
+
+// Equal-area spiral on a circular entrance pupil. Weight each source by
+// the reciprocal area of its projected circle. Nearest fetches pair each
+// radiance sample with its own depth even along subpixel hair and wires.
+struct LightDisc {
+  lit: vec4f,
+  revealed: vec4f,
+}
+
+fn gatherDisc(pixel: vec2i, limit: vec2i, radius: f32, signOfLayer: f32) -> LightDisc {
+  let taps = u32(clamp(ceil(22. + 7. * radius), 24., 160.));
+  let invCount = 1. / f32(taps);
+  let phase = 6.2831853 * fract(52.982 * fract(dot(vec2f(pixel), vec2f(.06711056,.00583715))));
+  let turn = mat2x2f(-.73736888, .67549029, -.67549029, -.73736888);
+  var direction = vec2f(cos(phase), sin(phase));
+  var sum = vec4f(0.);
+  var back = vec4f(0.);
+  for (var i = 0u; i < taps; i++) {
+    let span = sqrt((f32(i) + .5) * invCount) * radius;
+    let delta = vec2i(round(direction * span));
+    direction = turn * direction;
+    let sampleAt = clamp(pixel + delta, vec2i(0), limit);
+    let disc = signedRadius(sampleAt) * signOfLayer;
+    if (disc <= .43) {
+      // See part of the surface behind a soft foreground edge through
+      // the uncovered portion of the pupil, even on its inner side.
+      if (signOfLayer < 0.) {
+        back += vec4f(max(vec3f(0.), textureLoad(sharp, sampleAt, 0).rgb), 1.) * invCount;
+      }
+      continue;
+    }
+    let edge = 1. - smoothstep(disc - .75, disc + .75, length(vec2f(delta)));
+    let density = radius * radius / max(1., disc * disc);
+    let weight = edge * min(density, f32(taps) * .22) * invCount;
+    sum += vec4f(max(vec3f(0.), textureLoad(sharp, sampleAt, 0).rgb), 1.) * weight;
+  }
+  return LightDisc(sum, back);
+}
+
+@fragment fn defocus(in: Screen) -> @location(0) vec4f {
+  let pixel = vec2i(in.position.xy);
+  let limit = vec2i(textureDimensions(sharp)) - 1;
+  let center = signedRadius(pixel);
+  let nearBlur = nearSupport(pixel);
+  let original = textureLoad(sharp, pixel, 0);
+  var color = original.rgb;
+  if (center > .5) {
+    let distant = gatherDisc(pixel, limit, center, 1.).lit;
+    if (distant.w > .00001) {
+      color = mix(color, distant.rgb / distant.w, smoothstep(.5, 1.42, center));
+    }
+  }
+  if (nearBlur > .5) {
+    let layer = gatherDisc(pixel, limit, nearBlur, -1.);
+    let front = layer.lit;
+    if (front.w > .00001) {
+      // An opaque in-focus pixel has no intrinsic blur, yet may sit
+      // behind a partial foreground disc. Preserve that partial coverage.
+      let local = smoothstep(.5, 1.42, -center);
+      let frontColor = front.rgb / front.w;
+      let exposed = layer.revealed;
+      let full = (front.rgb + exposed.rgb) / (front.w + exposed.w);
+      let inside = mix(original.rgb, full, local);
+      let outside = mix(color, frontColor, min(1., front.w) * smoothstep(.5, 1.42, nearBlur));
+      color = mix(outside, inside, smoothstep(.3, .95, -center));
+    }
+  }
+  return vec4f(min(vec3f(65504.), color), original.a);
+}
+`
+
 export function cinematicPyramid(width, height, levels = 6) {
     for (const n of [width, height, levels]) {
         if (!Number.isSafeInteger(n) || n < 1) throw new RangeError('Invalid resolve dimensions')
@@ -235,8 +367,9 @@ export async function cinematicResolve(device, { format, slots, levels = 6 }) {
         }
         return module
     }
-    const [single, multi, blur, final] = await Promise.all([
+    const [single, multi, optics, blur, final] = await Promise.all([
         compile('Evani contact', obscurance(1)), compile('Evani contact 4x', obscurance(4)),
+        compile('Evani thin lens', focusShader),
         compile('Evani optical bloom', pyramid), compile('Evani lens', slots + '\n' + film),
     ])
     function pipe(module, name, to = hdr) {
@@ -245,13 +378,17 @@ export async function cinematicResolve(device, { format, slots, levels = 6 }) {
             fragment:{module, entryPoint:name, targets:[{format:to}]},
         })
     }
-    const [field, field4, prefilter, shrink, expand, resolve] = await Promise.all([
+    const [field, field4, prefilter, shrink, expand, resolve, tilePipeline, gatherPipeline] = await Promise.all([
         pipe(single, 'field'), pipe(multi, 'field'), pipe(blur, 'prefilter'),
         pipe(blur, 'shrink'), pipe(blur, 'expand'), pipe(final, 'resolve', format),
+        pipe(optics, 'apertureTiles'), pipe(optics, 'defocus'),
     ])
     const linear = device.createSampler({minFilter:'linear', magFilter:'linear'})
     const lens = device.createBuffer({
         label:'Evani lens parameters', size:64, usage:GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+    })
+    const focal = device.createBuffer({
+        label:'Evani aperture', size:16, usage:GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     })
     const settings = {buffer:lens}
     let inputs, disposed = false
@@ -275,16 +412,24 @@ export async function cinematicResolve(device, { format, slots, levels = 6 }) {
         textures.length = passes.length = 0
         inputs = undefined
     }
-    function prepare(color, depth) {
+    function prepare(color, depth, focus) {
         const {width, height} = color
         if (color.sampleCount !== 1 || width !== depth.width || height !== depth.height ||
                 ![1,4].includes(depth.sampleCount)) throw new RangeError('Incompatible HDR and depth textures')
         const sizes = cinematicPyramid(width, height, levels)
         release()
         try {
-            const scene = color.createView()
+            let scene = color.createView()
             const occlusion = allocate([width, height], 'Evani contact field')
             add(depth.sampleCount === 1 ? field : field4, occlusion, depth.createView(), settings)
+            if (focus) {
+                const aperture = {buffer:focal}
+                const tiles = allocate([Math.ceil(width / 8), Math.ceil(height / 8)], 'Evani near field')
+                const image = allocate([width, height], 'Evani focus')
+                add(tilePipeline, tiles, occlusion, aperture)
+                add(gatherPipeline, image, occlusion, aperture, scene, tiles)
+                scene = image
+            }
             const down = []
             let previous = scene
             for (const size of sizes) {
@@ -300,7 +445,7 @@ export async function cinematicResolve(device, { format, slots, levels = 6 }) {
                 previous = level
             }
             add(resolve, null, scene, linear, settings, previous, occlusion)
-            inputs = {color, depth}
+            inputs = {color, depth, focus}
         } catch (error) {
             release()
             throw error
@@ -310,8 +455,12 @@ export async function cinematicResolve(device, { format, slots, levels = 6 }) {
         if (disposed) throw Error('Cinematic resolve already disposed')
         if (!color || !depth || !output) throw Error('Expected color, depth and an output view')
         const data = cinematicUniforms(color.width, color.height, options)
-        if (inputs?.color !== color || inputs?.depth !== depth) prepare(color, depth)
+        const focalData = thinLens(color.height, options)
+        const focus = !!focalData
+        if (inputs?.color !== color || inputs?.depth !== depth || inputs?.focus !== focus)
+            prepare(color, depth, focus)
         device.queue.writeBuffer(lens, 0, data)
+        if (focalData) device.queue.writeBuffer(focal, 0, focalData)
         for (const step of passes) {
             const pass = encoder.beginRenderPass({
                 label:step.pipeline.label,
@@ -329,6 +478,7 @@ export async function cinematicResolve(device, { format, slots, levels = 6 }) {
         disposed = true
         release()
         lens.destroy()
+        focal.destroy()
     }
     return {encode, release, dispose}
 }
