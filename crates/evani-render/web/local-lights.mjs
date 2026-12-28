@@ -88,7 +88,7 @@ export function uploadLocalLights(device, grid) {
 // Evaluate the full line integral of inverse square falloff. At short
 // distances a tube casts a long reflection, independent of its tessellation.
 // "normal" is the emitting hemisphere. Its zero vector means omnidirectional.
-export function localLightsWGSL(group, binding) {
+export function localLightsWGSL(group, binding, {shadows = false} = {}) {
     for (const slot of [group, binding]) {
         if (!Number.isInteger(slot) || slot < 0 || slot > 65535) throw new RangeError('Invalid shader binding')
     }
@@ -139,7 +139,7 @@ fn evaniLocalLight(p:vec3f, n:vec3f, view:vec3f, roughness:f32, wrap:f32) -> Eva
             let angle = atan2(2. * halfLength * h, h * h + q * q - halfLength * halfLength);
             falloff = angle / (2. * halfLength * h);
         }
-        let light = radiance.rgb * (falloff * radial * radial * facing);
+        let light = radiance.rgb * (falloff * radial * radial * facing)${shadows ? ' * evaniLocalVisibility(address, p, n)' : ''};
         let cosine = max(0., dot(n, l));
         let diffuse = max(0., dot(n, l) + wrap) / (1. + wrap);
         result.diffuse += light * diffuse;
