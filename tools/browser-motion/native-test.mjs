@@ -16,9 +16,13 @@ for (const enabled of [false, true]) {
   assert.equal(core.features.includes("motion"), enabled);
   const meta = core.filenames.find(path => path.endsWith(".rmeta"));
   assert.ok(meta);
+  // Cargo can place each dependency in a different output directory.
+  // Trust the compiler artifacts from this invocation, including proc macros.
+  const dirs = new Set(records.filter(row => row.reason === "compiler-artifact")
+    .flatMap(row => row.filenames.map(file => dirname(file))));
   const check = spawnSync(process.env.RUSTC || "rustc", [
     "--edition=2024", "--crate-type=lib", "--emit=metadata", "--extern", "evani_core=" + meta,
-    "-L", "dependency=" + dirname(meta), "-o", "-", "-",
+    ...Array.from(dirs, dir => "-Ldependency=" + dir), "-o", "-", "-",
   ], { cwd, input });
   assert.equal(check.status, enabled ? 0 : 1, check.stderr.toString());
   if (!enabled) assert.match(check.stderr.toString(), /E0432[\s\S]*evani_core::motion/);
