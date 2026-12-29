@@ -15,6 +15,8 @@ Evani.Dev uses Rust and WebGPU. Read linked docs before using APIs. Keep notes o
 - Never poll a log in a sleep loop; run long jobs in the background.
 
 ## Making a game
+
+**Graphics first.** Search Evani.Dev before creating game visuals. Run `python3 graphics/library.py find <terms>` from the engine root and inspect the source. Adapt a match or generate what is missing. Return new assets, visual generators and improvements with AI provenance as described in graphics/README.md. Preserve earlier variants, licences and private or owner-managed sources.
 - Start a new game with `cargo xtask new-game <id> [--look <look>]`; never copy folders by hand. Builds add the standard Evani loader; never copy it; opt out only by `[loader] use = "none"|"own"` (README "Loading screen").
 - Only modules listed in `evani.toml` may ship. Gate each optional dependency (effects, physics, net, xr, live) behind its same-named Cargo feature. Ship builds omit dev-only `live`. For online games use `evani-net/sync` (docs/NET_SYNC.md).
 - `[modules]` of `evani.toml`, off unless listed: `models = true` for `.glb` models, `anim = true` for skinned models (implies `models`), `ui = true` for sharp text (`[ui] fonts`, `TextStyle.font`, README "Sharp text"; the pixel font is render feature `text`) and box layout (docs/UI_LAYOUT.md). `nature = ["ocean"]` / `proc = ["sky"]`: evani-material-nature / -proc with those parts (README "evani.toml"); catalogue materials: `[materials] recipes`/`conditions` (README "Materials"; `convert --materials <map.json>` writes a model's blocks). With `models`, tiers carry `max_texture_memory` (MB, `assets/tiers/*.json`).
