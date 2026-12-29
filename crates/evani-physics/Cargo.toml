@@ -14,8 +14,8 @@ default = []
 simple = []
 rigid = [] # `collide` (below): the static triangle world, casts and character mover, docs in src/collide/mod.rs
 collide = []
-# Rigid boxes that fall, stack, get pushed and tip over (src/bodies/mod.rs): what the
-# mechanics' grey boxes use. Its own switch, so no game with `rigid` grows by it.
+# Rigid boxes and spheres (src/bodies/mod.rs), including the mechanics' grey
+# boxes. Its own switch, so no game with `rigid` grows by it.
 bodies = []
 
 [dependencies]
