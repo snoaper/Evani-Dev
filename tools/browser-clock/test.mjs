@@ -30,6 +30,27 @@ test("independent 60 and 120 Hz clocks return integer tick counts", () => {
   assert.equal(slow.stats.frames, 2);
 });
 
+test("exact 100 ms boundaries consume six ticks at 60 Hz and twelve at 120 Hz", () => {
+  const c = createFixedStep();
+  assert.equal(c.advanceBy(100), 6);
+  assert.equal(c.alpha, 0);
+  assert.equal(c.droppedTime, false);
+  assert.equal(c.advanceBy(100 - 1e-10), 5);
+  assert.equal(c.advanceBy(0), 0);
+  assert.equal(c.advanceBy(1e-10), 1);
+  const fast = createFixedStep({ hz: 120, maxSteps: 12 });
+  assert.equal(fast.advanceTo(2000), 0);
+  assert.equal(fast.advanceTo(2100), 12);
+  assert.equal(fast.alpha, 0);
+  assert.equal(fast.droppedTime, false);
+  const capped = createFixedStep({ maxSteps: 5 });
+  assert.equal(capped.advanceBy(100), 5);
+  assert.equal(capped.droppedTime, true);
+  assert.equal(capped.alpha, 0);
+  assert.equal(capped.advanceBy(105), 5);
+  assert.ok(Math.abs(capped.alpha - 0.3) < 1e-6);
+});
+
 test("absolute timestamps prime, ignore backwards movement and forget hidden time", () => {
   const c = createFixedStep();
   assert.equal(c.advanceTo(123), 0);

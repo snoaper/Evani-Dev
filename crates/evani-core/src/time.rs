@@ -21,8 +21,9 @@ pub struct StepPlan {
 /// Fixed-timestep accumulator (default 60 Hz) with a max-steps clamp.
 #[derive(Debug, Clone)]
 pub struct FixedStep {
-    step_ms: f64,
-    accumulator_ms: f64,
+    hz: f64,
+    /// Elapsed milliseconds times Hz. One whole tick is exactly 1000 units.
+    accumulator: f64,
     max_steps: u32,
     /// Largest frame delta accepted before clamping (protects against tab
     /// switches and debugger pauses).
@@ -35,8 +36,8 @@ impl FixedStep {
     pub fn new(hz: u32, max_steps: u32) -> Self {
         let hz = hz.max(1);
         Self {
-            step_ms: 1000.0 / f64::from(hz),
-            accumulator_ms: 0.0,
+            hz: f64::from(hz),
+            accumulator: 0.0,
             max_steps: max_steps.max(1),
             max_frame_ms: 250.0,
             last_ms: None,
@@ -45,12 +46,12 @@ impl FixedStep {
 
     /// Fixed step length in seconds.
     pub fn step_seconds(&self) -> f32 {
-        (self.step_ms / 1000.0) as f32
+        (1.0 / self.hz) as f32
     }
 
     /// Fixed step length in milliseconds.
     pub fn step_ms(&self) -> f64 {
-        self.step_ms
+        1000.0 / self.hz
     }
 
     pub fn max_steps(&self) -> u32 {
@@ -60,7 +61,7 @@ impl FixedStep {
     /// Forget the previous timestamp and any accumulated time. Call after the
     /// tab becomes visible again so hidden time is not fast-forwarded.
     pub fn reset(&mut self) {
-        self.accumulator_ms = 0.0;
+        self.accumulator = 0.0;
         self.last_ms = None;
     }
 
@@ -89,18 +90,21 @@ impl FixedStep {
         } else {
             dt
         };
-        self.accumulator_ms += dt;
-        let mut steps = 0;
-        while self.accumulator_ms >= self.step_ms && steps < self.max_steps {
-            self.accumulator_ms -= self.step_ms;
-            steps += 1;
+        // Scale by integer Hz so whole milliseconds accumulate exactly.
+        // Repeated subtraction of 1000 / 60 can leave 100 ms one tick short.
+        self.accumulator += dt * self.hz;
+        let boundary = (self.accumulator / 1000.0).round() * 1000.0;
+        // Allow only a few rounding units for fractional inputs, addition and
+        // division. At 100 ms this is less than 1e-13 ms, independent of Hz.
+        if (self.accumulator - boundary).abs() <= 4.0 * f64::EPSILON * self.accumulator {
+            self.accumulator = boundary;
         }
-        if self.accumulator_ms >= self.step_ms {
-            // Spiral-of-death guard: drop the backlog, keep the fraction.
-            dropped_time = true;
-            self.accumulator_ms %= self.step_ms;
-        }
-        let alpha = (self.accumulator_ms / self.step_ms).clamp(0.0, 0.999_999) as f32;
+        // At most a quarter second plus the old fraction, even at u32::MAX Hz.
+        let due = (self.accumulator / 1000.0) as u32;
+        self.accumulator -= f64::from(due) * 1000.0;
+        let steps = due.min(self.max_steps);
+        dropped_time |= due > steps;
+        let alpha = (self.accumulator / 1000.0).clamp(0.0, 0.999_999) as f32;
         StepPlan {
             steps,
             alpha,
@@ -261,8 +265,7 @@ mod tests {
         for _ in 0..600 {
             total += fs.advance_by(1000.0 / 60.0).steps;
         }
-        // Floating error can leave the last step in the accumulator.
-        assert!((599..=600).contains(&total), "{total}");
+        assert_eq!(total, 600);
     }
 
     #[test]
@@ -283,7 +286,52 @@ mod tests {
         for _ in 0..240 {
             total += fs.advance_by(1000.0 / 120.0).steps;
         }
-        assert!((119..=120).contains(&total), "{total}");
+        assert_eq!(total, 120);
+    }
+
+    #[test]
+    fn exact_step_boundaries_do_not_leave_an_extra_tick_pending() {
+        for (hz, ms, ticks) in [(60, 100, 6), (120, 100, 12), (60, 250, 15), (120, 250, 30)] {
+            let mut fs = FixedStep::new(hz, ticks);
+            let plan = fs.advance_by(f64::from(ms));
+            assert_eq!(plan.steps, ticks);
+            assert_eq!(plan.alpha, 0.0);
+            assert!(!plan.dropped_time);
+            assert_eq!(fs.advance_by(0.0).steps, 0);
+
+            fs.reset();
+            let total: u32 = (0..ms).map(|_| fs.advance_by(1.0).steps).sum();
+            assert_eq!(total, ticks);
+            assert_eq!(fs.advance_by(0.0).alpha, 0.0);
+        }
+    }
+
+    #[test]
+    fn a_real_shortfall_waits_and_a_real_surplus_survives() {
+        let mut fs = FixedStep::new(60, 6);
+        let shortfall = 1e-10;
+        assert_eq!(fs.advance_by(100.0 - shortfall).steps, 5);
+        assert_eq!(fs.advance_by(0.0).steps, 0);
+        assert_eq!(fs.advance_by(shortfall).steps, 1);
+        fs.reset();
+        let p = fs.advance_by(100.0 + shortfall);
+        assert_eq!(p.steps, 6);
+        assert!(p.alpha > 0.0);
+        assert!(!p.dropped_time);
+    }
+
+    #[test]
+    fn exact_excess_ticks_are_dropped_without_losing_the_fraction() {
+        let mut fs = FixedStep::default();
+        let plan = fs.advance_by(100.0);
+        assert_eq!(plan.steps, 5);
+        assert!(plan.dropped_time);
+        assert_eq!(plan.alpha, 0.0);
+        let next = fs.advance_by(105.0);
+        assert_eq!(next.steps, 5);
+        assert!(next.dropped_time);
+        assert!((next.alpha - 0.3).abs() < 1e-6);
+        assert_eq!(fs.advance_by(12.0).steps, 1);
     }
 
     #[test]
