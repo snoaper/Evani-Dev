@@ -1,7 +1,7 @@
 // Offline, opt-in locomotion for existing browser games. See docs/MOTION.md.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -66,9 +66,15 @@ function compile(selected) {
   const args = ["tools/browser-motion/motion.rs", "--edition=2024", "--target=wasm32-unknown-unknown",
     "--crate-type=cdylib", "--remap-path-prefix", root + "=/evani", ...selected.map(key => "--cfg=" + key),
     "-Copt-level=2", "-Clto=fat", "-Ccodegen-units=1", "-Cpanic=abort", "-Cstrip=symbols",
-    "-Clink-arg=-zstack-size=16384", "-o", "-"];
-  // Compile to a pipe. Independent packers share no generated files.
-  const run = exe => execFileSync(exe, args, { cwd: root, stdio: ["ignore", "pipe", "inherit"] });
+    "-Clink-arg=-zstack-size=16384"];
+  // Even with -o -, rustc and rust-lld create intermediate files named
+  // stdout.<crate>. Isolate each output so simultaneous packs cannot collide.
+  const dir = mkdtempSync(join(tmpdir(), "lexi-wasm-"));
+  const output = join(dir, "module.wasm");
+  const run = exe => {
+    execFileSync(exe, [...args, "-o", output], { cwd: root, stdio: ["ignore", "ignore", "inherit"] });
+    return readFileSync(output);
+  };
   let bytes;
   try {
     bytes = run(process.env.RUSTC || "rustc");
@@ -76,6 +82,8 @@ function compile(selected) {
     if (error.code !== "ENOENT" || process.env.RUSTC) throw error;
     const bin = process.platform === "win32" ? "rustc.exe" : "rustc";
     bytes = run(join(process.env.CARGO_HOME || join(homedir(), ".cargo"), "bin", bin));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
   if (bytes.includes(root) || WebAssembly.Module.imports(new WebAssembly.Module(bytes)).length) {
     throw new Error("Motion must be self-contained and free of checkout paths");
