@@ -27,7 +27,7 @@ Both capsule queries return the closest `axisPoint`, its `axisT`, and the outwar
 
 `sampleCapsuleOrbit(halfGap, radius, distance)` follows a horizontal capsule by signed arc length. The positive radius includes the desired clearance. The result contains `x`, `y` equal to zero, `z`, the clamped `halfGap` and `perimeter` equal to `4 * halfGap + 2 * Math.PI * radius`. The path starts at the front of the left cap, runs towards +X, rounds the right side, returns along the back and rounds the left side. Distance wraps in both directions. A negative opening clamps to zero and gives a circle.
 
-For example, the split tree in Snake chapter 24 exposes the displacement of each half. Its orbit uses that half-gap, the current body radius and a squeeze allowance. The host owns vertical travel and the placement of riders.
+For example, a split obstacle exposes the displacement of each half. Its orbit uses that half-gap, the current body radius and a squeeze allowance. The host owns vertical travel and the placement of riders.
 
 ```js
 import { sampleCapsuleOrbit } from "./contacts.mjs";

@@ -14,10 +14,11 @@ function sandbox(t) {
   return join(base, "output");
 }
 const names = {
-  batches: "createInstanceBatches", contacts: "capsuleContact", controls: "createControls",
-  framing: "frameSubjects", guidance: "createGuidance", mixer: "createMixer",
+  batches: "createInstanceBatches", "body-clearance": "sweepBody", contacts: "capsuleContact", controls: "createControls",
+  effects: "createEffects", framing: "frameSubjects", group: "separateGroupXZ", guidance: "createGuidance",
+  lifecycle: "createLifecycle", menu: "createMenuNavigation", mixer: "createMixer",
   progress: "mergeBest", replay: "createInputReplay", "ride-transfer": "createRideTransfer",
-  route: "createRoute", story: "createStoryPlayer",
+  route: "createRoute", story: "createStoryPlayer", tether: "tetherPoint",
 };
 
 test("default selection contributes zero runtime bytes", t => {
@@ -51,12 +52,17 @@ test("standalone browser modules import separately with no graphics device, DOM 
   for (const [id, api] of Object.entries(names)) {
     const manifest = emitModules(dest, { modules: [id], types: true });
     const file = id + ".mjs", path = join(dest, file);
-    assert.deepEqual(readdirSync(dest).sort(), [file, "evani-modules.json"].sort());
+    const expected = id === "body-clearance" ? ["contacts"] : [];
+    assert.deepEqual(manifest.requested, [id]);
+    assert.deepEqual(manifest.dependencies, expected);
+    assert.deepEqual(readdirSync(dest).sort(),
+      [file, "evani-modules.json", ...expected.map(s => s + ".mjs")].sort());
     const bytes = readFileSync(path);
     assert.equal(bytes.byteLength, manifest.files[file].bytes);
     assert.equal(createHash("sha256").update(bytes).digest("hex"), manifest.files[file].sha256);
     assert.match(bytes.toString(), /Permission is hereby granted/);
-    assert.doesNotMatch(bytes.toString(), /WebAssembly\.|^import\s/m);
+    assert.doesNotMatch(bytes.toString(), /WebAssembly\./);
+    if (!expected.length) assert.doesNotMatch(bytes.toString(), /^import\s/m);
     const runtime = await import(pathToFileURL(path).href);
     assert.equal(typeof runtime[api], "function", id);
   }
@@ -133,4 +139,19 @@ test("the complete motion selection is explicit and self-contained", async t => 
     assert.equal(typeof code["step" + id[0].toUpperCase() + id.slice(1)], "function", id);
   }
   assert.equal(typeof code.penguinGait, "function");
+});
+
+
+test("two moving bodies add just the shared geometry helper, once", t => {
+  const dir = sandbox(t);
+  const swept = emitModules(dir, { modules: ["body-clearance"] });
+  const explicit = emitModules(dir, { modules: ["body-clearance", "contacts"] });
+  assert.deepEqual(swept.files, explicit.files);
+  assert.deepEqual(swept.modules, ["body-clearance", "contacts"]);
+  assert.deepEqual(swept.dependencies, ["contacts"]);
+  assert.deepEqual(explicit.dependencies, []);
+  const simple = emitModules(dir, { modules: ["contacts"] });
+  assert.deepEqual(Object.keys(simple.files), ["contacts.mjs"]);
+  emitModules(dir, { modules: ["story"] });
+  assert.deepEqual(readdirSync(dir).sort(), ["evani-modules.json", "story.mjs"]);
 });

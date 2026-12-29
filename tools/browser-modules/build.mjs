@@ -13,16 +13,22 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const text = path => readFileSync(join(root, path), "utf8").replaceAll("\r\n", "\n");
 const plain = Object.freeze({
   batches: "tools/browser-scene/batches.mjs",
+  "body-clearance": "tools/browser-gameplay/body-clearance.mjs",
   contacts: "tools/browser-gameplay/contacts.mjs",
   controls: "tools/browser-input/controls.mjs",
+  effects: "tools/browser-audio/effects.mjs",
   framing: "tools/browser-camera/framing.mjs",
+  group: "tools/browser-gameplay/group.mjs",
   guidance: "tools/browser-gameplay/guidance.mjs",
+  lifecycle: "tools/browser-gameplay/lifecycle.mjs",
+  menu: "tools/browser-input/menu.mjs",
   mixer: "tools/browser-audio/mixer.mjs",
   progress: "tools/browser-gameplay/progress.mjs",
   replay: "tools/browser-input/replay.mjs",
   "ride-transfer": "tools/browser-gameplay/ride-transfer.mjs",
   route: "tools/browser-gameplay/route.mjs",
   story: "tools/browser-audio/story.mjs",
+  tether: "tools/browser-gameplay/tether.mjs",
 });
 export const availableModules = Object.freeze(["clock", ...Object.keys(plain)]);
 export const availableMotion = Object.freeze([
@@ -61,7 +67,12 @@ function checkout(modules, motion) {
  * memory. An empty selection contains no runtime, clock or WebAssembly.
  */
 export function buildModules({ modules = [], motion = [], revision: expected, types = false } = {}) {
-  const selected = names(modules, "modules"), profiles = names(motion, "motion profiles");
+  const requested = names(modules, "modules"), profiles = names(motion, "motion profiles");
+  // Sweeping moving segments needs the same point/segment contact calculation.
+  // Record this edge so the host can see the complete footprint of a selection.
+  const dependencies = requested.includes("body-clearance") && !requested.includes("contacts")
+    ? ["contacts"] : [];
+  const selected = [...requested, ...dependencies].sort();
   if (typeof types !== "boolean") throw new TypeError("types must be a boolean");
   for (const name of selected) {
     if (!availableModules.includes(name)) throw new RangeError("Unknown browser module " + name);
@@ -90,7 +101,7 @@ export function buildModules({ modules = [], motion = [], revision: expected, ty
   if (checkout(selected, profiles) !== revision) throw new Error("Engine inputs changed during build");
   const inventory = Object.fromEntries([...files].map(([name, body]) =>
     [name, { bytes: Buffer.byteLength(body), sha256: hash(body) }]));
-  const manifest = { version: 1, revision, modules: selected, motion: profiles, files: inventory };
+  const manifest = { version: 1, revision, modules: selected, requested, dependencies, motion: profiles, files: inventory };
   return { revision, files, manifest };
 }
 
