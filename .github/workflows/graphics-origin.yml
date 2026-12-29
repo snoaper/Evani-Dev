@@ -1,0 +1,29 @@
+name: Graphics origin
+on:
+  push:
+    branches: [main]
+    paths: ['graphics/**', '.github/workflows/graphics-origin.yml']
+  pull_request_target:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  origin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          persist-credentials: false
+      - if: github.event_name == 'push'
+        run: python3 -I graphics/origin.py HEAD
+      - if: github.event_name == 'pull_request_target'
+        name: Verify proposed Git objects using only base branch code and keys
+        env:
+          PR: ${{ github.event.number }}
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "refs/pull/$PR/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$EXPECTED"
+          python3 -I graphics/origin.py "$EXPECTED"
