@@ -19,10 +19,16 @@
 //!
 //! `kit.proc_field.sgrass_view`: 0 the reference view, 1 the ground at the
 //! player's feet (looking down), 2 low along the ground, 3 from the air.
+//! `kit.proc_field.sgrass_eye`: 0 uses each view's automatic camera height.
+//! Set 0.3 to 5 metres to override the height while keeping its aim.
 //! `kit.proc_field.sgrass_style`: the art style's number (24 Cinematic
 //! Realism, the pasture; 8 Voxel, column 82; 16 Gothic Hand-Drawn, column
 //! 182): the library's recipe for that style (`wrapped::short_grass_recipe`),
 //! set again whenever it changes.
+//! `kit.proc_field.sgrass_lawn`: in Cinematic Realism, 0 grazed pasture,
+//! 1 freshly mown lawn, 2 overgrown lawn, then the remaining numbered
+//! variants from `wrapped::lawn_recipe`. The lawn selection persists
+//! while another art style is on, without changing that style's grass.
 //!
 //! Feature `gsgrass` (Evani.commons column 182, 2026-12-03): the same scene
 //! in Gothic Hand-Drawn by default, from the reference's cover view (the
@@ -38,7 +44,7 @@ use evani_core::params::{F32Param, ParamDef, ParamRegistry, ParamValue};
 use evani_core::plugin::{LookData, PluginContext, PluginError};
 use evani_core::tiers::Tiers;
 use evani_procedural_lib::evani_grass::Grass;
-use evani_procedural_lib::wrapped::{short_grass_patch, short_grass_recipe};
+use evani_procedural_lib::wrapped::{LAWN_COUNT, lawn_recipe, short_grass_patch, short_grass_recipe};
 use evani_render::game_pass::{self, GamePass, PassParam, Stage};
 use evani_render::{MeshId, MeshInstance, RenderWorld};
 
@@ -62,6 +68,7 @@ const GOTHIC: f32 = 16.0;
 #[derive(Debug, Clone, Copy)]
 pub struct ShortGrassScene {
     view: F32Param,
+    eye: F32Param,
     heading: F32Param,
     pitch: F32Param,
     sun_az: F32Param,
@@ -70,9 +77,10 @@ pub struct ShortGrassScene {
     haze_near: F32Param,
     haze_far: F32Param,
     style: F32Param,
+    lawn: F32Param,
     fov: F32Param,
-    /// The style whose recipe is set (NaN: none yet).
-    style_for: f32,
+    /// The last applied style and effective lawn, so live tuning persists.
+    recipe_for: Option<(f32, usize)>,
     /// The light the scene was last set up for (NaN: not yet).
     lit_for: [f32; 8],
     /// Frames left to set the light again (a tier change puts the effects,
@@ -89,6 +97,7 @@ const SKY_PASS: &str = "proc_field.sgrass_sky";
 pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     let p = |name: &str, v: f32, lo: f32, hi: f32, what: &str| ParamDef::f32(&format!("kit.proc_field.sgrass_{name}"), v).range(lo, hi).describe(what);
     let view = kit.param_f32(p("view", 0.0, 0.0, 3.0, "0 the reference view (a standing player in the field), 1 the ground at the player's feet, 2 low along the ground, 3 from the air").step(1.0))?;
+    let eye = kit.param_f32(p("eye", 0.0, 0.0, 5.0, "Camera height in metres, 0 for automatic or 0.3 to 5 to override the current view"))?;
     let heading = kit.param_f32(p("heading", 0.0, -180.0, 180.0, "The player's heading (degrees from -z towards +x)"))?;
     let pitch = kit.param_f32(p("pitch", OPEN.1, -30.0, 60.0, "How far the player looks down (degrees; 4.85: the horizon on the upper third; 20: the cover view, the grass from about 2 m to 50 m with the horizon above the frame)"))?;
     let sun_az = kit.param_f32(p("sun_az", -112.0, -180.0, 180.0, "The sun's bearing from the player's heading (degrees; negative: from the left)"))?;
@@ -98,6 +107,7 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
     let haze_far = kit.param_f32(p("haze_far", 9000.0, 100.0, 100000.0, "Where the haze has hidden the land in the sky's colour (m)"))?;
     let fov = kit.param_f32(p("fov", FOV_Y, 10.0, 90.0, "The reference view's vertical field of view (degrees; 36: 60 degrees across at 16:9, 42: at 3:2)"))?;
     let style = kit.param_f32(p("style", OPEN.0, 1.0, 24.0, "The art style's number: 24 Cinematic Realism (the pasture), 8 Voxel (square columns on a voxel grid), 16 Gothic Hand-Drawn (slate ink and wash, under its own light); any other falls back to Realism").step(1.0))?;
+    let lawn = kit.param_f32(p("lawn", 0.0, 0.0, LAWN_COUNT as f32, "Cinematic Realism only: 0 grazed pasture, 1 mown lawn, 2 overgrown lawn, higher numbers select additional lawn recipes").step(1.0))?;
     // The rolling hills scene's sky: clear, deeper blue overhead, brighter
     // towards the sun, fair-weather clouds.
     game_pass::add(
@@ -112,7 +122,7 @@ pub fn build(kit: &mut PluginContext) -> Result<(), PluginError> {
             .param(PassParam::f32("glow", 0.3, 0.0, 3.0).describe("How much brighter the sky is towards the sun"))
             .param(PassParam::f32("clouds", 0.66, 0.0, 1.2).describe("Where the clouds begin (higher: fewer clouds)")),
     )?;
-    kit.resource(ShortGrassScene { view, heading, pitch, sun_az, sun_el, exposure, haze_near, haze_far, style, fov, style_for: f32::NAN, lit_for: [f32::NAN; 8], again: 0, grass: false, grass_wait: 0 });
+    kit.resource(ShortGrassScene { view, eye, heading, pitch, sun_az, sun_el, exposure, haze_near, haze_far, style, lawn, fov, recipe_for: None, lit_for: [f32::NAN; 8], again: 0, grass: false, grass_wait: 0 });
     Ok(())
 }
 
@@ -178,10 +188,10 @@ fn gothic_light(reg: &mut ParamRegistry, az: f32, el: f32, exposure: f32) {
 
 pub fn draw(world: &mut World) {
     let mut g = *world.res::<ShortGrassScene>();
-    let (view, face, pitch, sun_az, sun_el, exposure, near, far, on, style, fov) = {
+    let (view, eye_height, face, pitch, sun_az, sun_el, exposure, near, far, on, style, lawn, fov) = {
         let reg = world.res::<ParamRegistry>();
         let on = !matches!(reg.id(ON).and_then(|id| reg.value(id)), Some(ParamValue::Bool(false)));
-        (reg.f32(g.view).round().clamp(0.0, 3.0), reg.f32(g.heading), reg.f32(g.pitch), reg.f32(g.sun_az), reg.f32(g.sun_el), reg.f32(g.exposure), reg.f32(g.haze_near), reg.f32(g.haze_far), on, reg.f32(g.style).round(), reg.f32(g.fov))
+        (reg.f32(g.view).round().clamp(0.0, 3.0), reg.f32(g.eye), reg.f32(g.heading), reg.f32(g.pitch), reg.f32(g.sun_az), reg.f32(g.sun_el), reg.f32(g.exposure), reg.f32(g.haze_near), reg.f32(g.haze_far), on, reg.f32(g.style).round(), reg.f32(g.lawn), reg.f32(g.fov))
     };
     let gothic = style == GOTHIC;
     // A tier change puts the effects back to the tier's own list (the ink
@@ -200,7 +210,7 @@ pub fn draw(world: &mut World) {
             // library's grass reach and turns the grass's own carpet off.
             // The asset's recipe, set below after it, puts both back as a
             // game has them: column 100's fix.)
-            g.style_for = f32::NAN;
+            g.recipe_for = None;
         }
         set(&mut reg, "aq.enabled", ParamValue::Bool(false));
         // Outdoors, mid-morning: a warm white sun from the player's left, the
@@ -244,16 +254,20 @@ pub fn draw(world: &mut World) {
         drop(reg);
         g.lit_for = lit;
     }
-    // The asset's recipe for the style, as a game sets it: once (after the
-    // studio light above), and again when the style changes (so a live
-    // change to any of its params afterwards stays).
-    if style != g.style_for {
+    // Apply once after studio setup, then only when a different recipe
+    // is requested. In other styles the lawn selector is dormant.
+    let lawn = if style == 24.0 { lawn.round() as usize } else { 0 };
+    if g.recipe_for != Some((style, lawn)) {
+        let recipe = if (1..=LAWN_COUNT).contains(&lawn) {
+            lawn_recipe(lawn)
+        } else {
+            short_grass_recipe(&style_id(style))
+        };
         let mut reg = world.res_mut::<ParamRegistry>();
-        for (name, v) in short_grass_recipe(&style_id(style)) {
+        for (name, v) in recipe {
             set(&mut reg, name, v);
         }
-        drop(reg);
-        g.style_for = style;
+        g.recipe_for = Some((style, lawn));
     }
     // The field's patch with evani-grass, as a game hands it over; taken
     // away again while the asset is switched off.
@@ -270,14 +284,18 @@ pub fn draw(world: &mut World) {
         g.grass_wait += 1;
     }
     *world.res_mut::<ShortGrassScene>() = g;
-    let eye = [0.0, 1.7, 0.0];
+    let at_height = |automatic| {
+        let height = if (0.3..=5.0).contains(&eye_height) { eye_height } else { automatic };
+        [0.0, height, 0.0]
+    };
+    let eye = at_height(1.7 + evani_procedural_lib::wrapped::lawn_camera_lift(lawn));
     let cam = match view as u32 {
         // The ground at the player's feet.
         1 => look(eye, face + 20.0, 50.0, 40.0),
         // Low along the ground.
-        2 => look([0.0, 0.45, 0.0], face - 6.0, 1.0, FOV_Y),
+        2 => look(at_height(0.45), face - 6.0, 1.0, FOV_Y),
         // From the air, as a free-flying camera sees the field.
-        3 => look([0.0, 30.0, 0.0], face, 24.0, 50.0),
+        3 => look(at_height(30.0), face, 24.0, 50.0),
         _ => look(eye, face, pitch, fov),
     };
     let ground = RenderWorld::material(&world.res::<LookData>(), "grass");
@@ -296,7 +314,7 @@ mod tests {
     use super::*;
     use evani_core::App;
     use evani_core::plugin::KitPlugin;
-    use evani_procedural_lib::wrapped::short_grass_pasture;
+    use evani_procedural_lib::wrapped::{short_grass_mown, short_grass_overgrown, short_grass_pasture};
 
     /// The short grass scene's parameters and sky pass alone.
     struct Scene;
@@ -316,6 +334,53 @@ mod tests {
         let mut a = App::new("t").with_module(evani_render::RenderModule::new()).with_kit(Scene);
         a.start();
         assert_eq!(game_pass::check(&a.world), Ok(1));
+    }
+
+    #[test]
+    fn eye_override_keeps_pitch_and_returns_to_automatic() {
+        let mut app = App::new("t").with_module(evani_render::RenderModule::new()).with_kit(Scene);
+        app.start();
+        let world = &mut app.world;
+        draw(world);
+        let original = world.res::<RenderWorld>().camera;
+        for (eye, expected) in [(0.3, 0.3), (5.0, 5.0), (0.0, original.eye[1])] {
+            world.res_mut::<ParamRegistry>().set_by_name("kit.proc_field.sgrass_eye", ParamValue::F32(eye)).unwrap();
+            draw(world);
+            let cam = world.res::<RenderWorld>().camera;
+            assert_eq!(cam.eye[1], expected);
+            let pitch_delta = (cam.target[1] - cam.eye[1]) - (original.target[1] - original.eye[1]);
+            assert!(pitch_delta.abs() < 1e-5);
+        }
+    }
+
+    #[test]
+    fn lawn_switches_live_and_preserves_manual_edits_between_switches() {
+        const STYLE: &str = "kit.proc_field.sgrass_style";
+        const LAWN: &str = "kit.proc_field.sgrass_lawn";
+        const HEIGHT: &str = "material.grass.lawn.height";
+        let mut app = App::new("t")
+            .with_module(evani_render::RenderModule::new())
+            .with_module(evani_procedural_lib::evani_grass::GrassModule::new())
+            .with_kit(Scene);
+        app.start();
+        let step = |world: &mut World, name: &str, value: f32| {
+            world.res_mut::<ParamRegistry>().set_by_name(name, ParamValue::F32(value)).unwrap();
+            draw(world);
+            let reg = world.res::<ParamRegistry>();
+            reg.value(reg.id(HEIGHT).unwrap()).unwrap()
+        };
+        let height = |recipe: Vec<(&str, ParamValue)>| recipe.into_iter().find(|(name, _)| *name == HEIGHT).unwrap().1;
+        let w = &mut app.world;
+        assert_eq!(step(w, STYLE, 24.0), height(short_grass_pasture()));
+        assert_eq!(step(w, LAWN, 1.0), height(short_grass_mown()));
+        assert_eq!(step(w, HEIGHT, 0.15), ParamValue::F32(0.15));
+        assert_eq!(step(w, LAWN, 2.0), height(short_grass_overgrown()));
+        assert_eq!(step(w, LAWN, LAWN_COUNT as f32), height(lawn_recipe(LAWN_COUNT)));
+        assert_eq!(step(w, STYLE, 8.0), height(short_grass_recipe("WK08")));
+        assert_eq!(step(w, HEIGHT, 0.2), ParamValue::F32(0.2));
+        assert_eq!(step(w, LAWN, 1.0), ParamValue::F32(0.2));
+        assert_eq!(step(w, STYLE, 24.0), height(short_grass_mown()));
+        assert_eq!(step(w, LAWN, 0.0), height(short_grass_pasture()));
     }
 
     /// The pasture recipe names only params evani-grass registers, and the

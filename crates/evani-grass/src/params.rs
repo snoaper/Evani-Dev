@@ -112,7 +112,7 @@ pub mod g {
 
 /// Per-kind settings, in [`k`] order (`material.grass.<kind>.<name>`); the
 /// defaults are per kind ([`kind_default`]).
-const KIND_FIELDS: [(&str, Ty, f32, f32, f32, &str, &str); 52] = [
+const KIND_FIELDS: [(&str, Ty, f32, f32, f32, &str, &str); 53] = [
     ("height", Ty::F, 0.0, 2.0, 0.005, "m", "Blade height"),
     ("height_var", Ty::F, 0.0, 1.0, 0.01, "", "How much blade heights vary"),
     ("width", Ty::F, 0.001, 0.05, 0.0005, "m", "Blade width at the root"),
@@ -165,6 +165,7 @@ const KIND_FIELDS: [(&str, Ty, f32, f32, f32, &str, &str); 52] = [
     ("mixed", Ty::F, 0.0, 1.0, 0.01, "", "How mixed a fine sward is: thin tapered leaves of every length among the broad ones, more of them to a tiller, thin stems standing over them, and patches of matted dead stems and straw (0 = as before)"),
     ("swathe", Ty::F, 0.0, 1.0, 0.01, "", "Broad swathes of the same grass lighter and darker, lying across the wind and wandering along their length, as a gust-combed meadow shows them (0 = none)"),
     ("swathe_size", Ty::F, 0.5, 30.0, 0.1, "m", "How far apart the swathes lie"),
+    ("head_form", Ty::F, 0.0, 2.0, 1.0, "", "Seed head form with ear width: 0 standard, 1 forked racemes, 2 one-sided comb"),
 ];
 
 /// Indices into the per-kind fields.
@@ -221,7 +222,8 @@ pub mod k {
     pub const MIXED: usize = 49;
     pub const SWATHE: usize = 50;
     pub const SWATHE_SIZE: usize = 51;
-    pub const COUNT: usize = 52;
+    pub const HEAD_FORM: usize = 52;
+    pub const COUNT: usize = 53;
 }
 
 /// The default of per-kind field `i` for `kind` (colours as `[r, g, b]`,

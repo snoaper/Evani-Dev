@@ -231,11 +231,21 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
     // leaves is shaded out and stays short.
     var leaf = false;
     var weed = vec4<f32>(0.0);
+    var vigour = 0.0;
     var ws = hash_u(s ^ 2654435769u);
     var fr = hash_u(s ^ 1597334677u);
     if (kd.more.w > 0.001) {
         weed = weed_at(xz, kd.more.w, kd.edge.z);
         if (weed.z > 0.0) {
+            // In rank lawns neighbouring crowns compete in loose drifts.
+            // Sample at the heart, so every leaf of a plant agrees even
+            // across tile boundaries. Keep weed_at's ground shadow and
+            // patch centres; trade grass candidates for leaves in place.
+            if (kd.more.w > 0.45 && fine > 0.0 && kd.edge.z > 0.0 && sim.stamps_n.y <= 0.0) {
+                let centre = xz + weed.xy;
+                let drift = vnoise(vec2<f32>(0.62 * centre.x + 0.33 * centre.y, 0.47 * centre.y - 0.25 * centre.x));
+                vigour = (2.0 * smoothstep(0.18, 0.82, drift) - 1.0) * smoothstep(0.45, 0.85, kd.more.w) * fine * kd.edge.z;
+            }
             let inside = max(kd.shape.w * max(pa.info.w, 0.05) * 3.1416 * weed.z * weed.z, 1.0);
             // The first candidates in the tile's order, so the leaves are
             // the last of the rosette to thin out with distance; each
@@ -245,7 +255,8 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
             // (The kind's `plants`: a crown carries leaves by its size, a
             // dozen to a small one, two or three dozen to a big one.)
             let wn = fract(weed.w * 9.7);
-            leaf = rank < mix(5.0 + 7.0 * wn, 4.0 + 8.0 * wn * wn, kd.edge.x) * select(1.0, mix(1.6, 2.4, kd.edge.x), fract(weed.w * 37.3) < kd.grow.y) * mix(1.0, 1.0 + 14.0 * weed.z, kd.edge.z) / inside;
+            let count = mix(5.0 + 7.0 * wn, 4.0 + 8.0 * wn * wn, kd.edge.x) * select(1.0, mix(1.6, 2.4, kd.edge.x), fract(weed.w * 37.3) < kd.grow.y) * mix(1.0, 1.0 + 14.0 * weed.z, kd.edge.z);
+            leaf = rank < count * (1.0 + 0.42 * vigour) / inside;
         }
     }
     let head_r = rnd(&s);
@@ -258,6 +269,11 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
     // Tussocks (the kind's `tuft`): long blades in a tuft's heart fanning
     // out from it, the grazed sward short between the tufts.
     var tuft_out = vec2<f32>(0.0);
+    let spacing = select(crown_spacing(u32(pa.info.z), kd, sim.stamps_n.y), 1.0, leaf);
+    let tall_crown = spacing > 1.0;
+    var crown_ray = vec2<f32>(0.0);
+    var crown_rim = 0.0;
+    var crown_strength = 1.0;
     if (kd.more.z > 0.001 && fine > 0.001) {
         // (A fine sward: tufts of every size, none in the grazed gaps.)
         len *= tuft_height(ftu.w, kd.more.z);
@@ -274,12 +290,29 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
             }
         }
     } else if (kd.more.z > 0.001) {
-        let tu = tuft_at(xz);
+        // Mature lawn grasses form wider crowns. Reuse this one nearest
+        // tuft search for both the growth profile and each blade's bearing.
+        let tu = tuft_at(xz / spacing);
         let td = length(tu.xy);
         let rad = tuft_radius(tu.z);
         let prof = 1.0 - smoothstep(rad * 0.15, rad, td);
         len *= mix(1.0, 0.42 + 1.25 * prof * tu.z, kd.more.z);
         tuft_out = -tu.xy / max(td, 1e-4) * (prof * smoothstep(0.0, rad * 0.5, td) * kd.more.z);
+        if (tall_crown) {
+            // Vary the balance of upright stems and spreading leaves in
+            // neighbouring plants. Evaluate at the centre, not per leaf.
+            let centre = xz + tu.xy * spacing;
+            let vigour = vnoise(centre * 0.82 + vec2<f32>(5.3, 16.9));
+            crown_strength = 0.38 + 0.62 * smoothstep(0.12, 0.88, vigour * 0.62 + tu.z * 0.38);
+            len *= (0.80 + 0.35 * vigour) * select(1.0, 1.08, head);
+            crown_ray = -tu.xy / max(td, 1e-4);
+            crown_rim = smoothstep(0.0, rad, td);
+            // Cluster the feet of the taller plants; leave a skirt of
+            // lower grass between them. Never move a root off its patch.
+            let gather = crown_strength * cl * (0.17 + 0.48 * prof) * e;
+            let foot = clamp(xz + tu.xy * spacing * gather, rc.xy, rc.zw);
+            root = vec3<f32>(foot.x, ground_at(pa, foot), foot.y);
+        }
     }
     if (weed.z > 0.0) {
         // (A fine sward's grass stands among a rosette's leaves, short only
@@ -295,7 +328,9 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
     // sward's, a few long ones over it.
     if (fine > 0.001) {
         let fl = rnd(&fr);
-        len *= mix(1.0, (0.72 + 0.56 * (rank_oct(xz * RANK_F, 0) * 0.6 + rank_oct(xz * (RANK_F * 0.25), 1) * 0.4)) * (0.62 + 0.9 * fl * fl), fine);
+        // Trimming limits individual outliers without removing the broad contours.
+        let cut = (1.0 - smoothstep(0.14, 0.4, kd.shape.y)) * (1.0 - smoothstep(0.08, 0.2, kd.shape.x));
+        len *= mix(1.0, (0.72 + 0.56 * (rank_oct(xz * RANK_F, 0) * 0.6 + rank_oct(xz * (RANK_F * 0.25), 1) * 0.4)) * (0.62 + 0.9 * fl * fl), fine * (1.0 - 0.78 * cut));
     }
     // (The kind's `mixed`: patches of dead, matted growth, lower than the
     // living sward round them.)
@@ -404,6 +439,18 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
         }
     }
     phi += un;
+    if (tall_crown) {
+        // Flower stalks rise through the middle. Outside leaves lean
+        // outward and curl back, with a little crosswise scatter. Rotate
+        // the flat blade with its arch so it catches light on both sides.
+        let skirt = select(crown_rim, 0.16 * crown_rim, head);
+        let fan = crown_ray + face * (0.23 + 0.14 * fc);
+        let arch = fan / max(length(fan), 1e-4);
+        let habit = (0.47 + 0.5 * cl) * crown_strength;
+        phi = mix(phi, arch * (0.05 + kd.bend.x * (0.12 + 0.78 * skirt)) + un * 0.36, habit);
+        theta = mix(theta, arch * kd.bend.y * (0.14 + 1.19 * skirt) * (0.78 + 0.44 * fc), habit);
+        yaw = atan2(arch.x, arch.y) + (fw - 0.5) * 1.6;
+    }
     if (leaf) {
         // A leaf of the rosette: rooted at its heart, pointing outwards
         // (each a little aside), lying low in the sward and arcing over to
@@ -484,7 +531,7 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
             let pu = rnd(&ps);
             let pb = rnd(&ps);
             var up_a = 0.3 + 0.7 * ro + 0.4 * pu * pu;
-            var ln = 1.1 - 0.25 * ro;
+            var ln = (1.1 - 0.25 * ro) * (1.0 + 0.21 * vigour);
             if (fract(weed.w * 37.3) < kd.grow.y) {
                 up_a *= 0.6;
                 ln *= 1.3;
@@ -508,13 +555,30 @@ fn cs_blades(@builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nwg
     let gn = vnoise(vec2<f32>(along - t * sim.wind2.x, dot(xz, wside) * 0.55) / max(sim.wind2.y, 0.5));
     let gust = smoothstep(0.3, 0.85, gn);
     let ph = rnd(&s);
-    let sway = sin(6.2832 * (t * sim.wind2.w + along * 0.045) + ph * 1.3);
-    let push = sim.wind.z * (0.6 + 0.4 * sway) + sim.wind.w * gust;
     let stiff = kd.bend.z;
+    // Tall lawn stands (Kind::Lawn) sway together over a few metres,
+    // slower in long reeds. Smaller eddies travel inside the main gust.
+    // Use the nominal height so neighbouring stems never drift out of phase.
+    var sway_rate = sim.wind2.w;
+    var crosswind = 0.0;
+    var response = 1.0;
+    if (u32(pa.info.z) == 1u && kd.shape.x > 0.16 && fine < 0.001) {
+        let stand = smoothstep(0.16, 1.6, kd.shape.x);
+        sway_rate *= mix(1.0, 0.56, stand) * (0.8 + 0.25 * stiff);
+        let eddy_uv = vec2<f32>(along - t * sim.wind2.x * 0.32, dot(xz, wside));
+        let eddy = vnoise(eddy_uv / (1.2 + stand) + vec2<f32>(3.7, 8.2)) * 2.0 - 1.0;
+        crosswind = eddy * 0.66 + (cn - 0.5) * 0.58;
+        // Exposed stalks give way, sheltered ones stand upright. Limit
+        // the leverage of long stems so the whole stand does not flatten.
+        response = (1.0 - 0.46 * stand) * (0.78 + 0.44 * (ph - 0.5) + 0.35 * (cn - 0.5))
+            / (1.0 + 0.64 * max(len - 0.45, 0.0));
+    }
+    let sway = sin(6.2832 * (t * sway_rate - along * 0.045) + ph * 1.3);
+    let push = (sim.wind.z * (0.6 + 0.4 * sway) + sim.wind.w * gust) * response;
     let wet = sim.lod2.z;
     let soft = (len / 0.5 + 0.3) / (1.0 + 2.5 * stiff) * (1.0 - 0.2 * wet);
     let fl = sin(t * (5.5 + 5.0 * ph) + ph * 40.0) * sim.wind2.z * (0.35 + gust);
-    theta += (wdir * push * 0.5 + wside * fl * 0.12) * soft;
+    theta += ((wdir + wside * crosswind) * push * 0.5 + wside * fl * 0.12) * soft;
     // Soaked blades droop over along their bend.
     let bd0 = theta + phi + face * 0.01;
     theta += normalize(bd0) * wet * sim.lod2.w * (1.0 - 0.6 * stiff) * clamp(len / max(kd.shape.x, 0.01), 0.3, 1.3);
