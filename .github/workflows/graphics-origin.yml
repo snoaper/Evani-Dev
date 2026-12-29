@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
     paths: ['graphics/**', '.github/workflows/graphics-origin.yml']
-  pull_request_target:
+  pull_request:
     branches: [main]
 permissions:
   contents: read
@@ -18,7 +18,7 @@ jobs:
           persist-credentials: false
       - if: github.event_name == 'push'
         run: python3 -I graphics/origin.py HEAD
-      - if: github.event_name == 'pull_request_target'
+      - if: github.event_name == 'pull_request'
         name: Verify proposed Git objects using only base branch code and keys
         env:
           PR: ${{ github.event.number }}
