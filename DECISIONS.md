@@ -81,12 +81,18 @@ The `gpu-ocean` part uses the public `world-draws` prepare stage so a game can s
 | wasm-bindgen =0.2.129, wasm-bindgen-futures =0.4.79 | wasm only | JS interop and async adapter request; at or above what wgpu 30.0.1 needs, so Cargo unifies them |
 | web-sys / js-sys =0.3.106 | wasm only | DOM, input, Gamepad API, Web Audio, localStorage, fetch, performance |
 | console_error_panic_hook =0.1.7 | evani-core, wasm only | readable panics in the console (the overlay shows them too) |
-| serde =1.0.229, serde_json =1.0.154 | evani-core and up | tier files, bindings, params and values JSON, live envelope |
+| serde =1.0.230, serde_json =1.0.154 | evani-core and up | tier files, bindings, params and values JSON, live envelope |
 | glam =0.34.1 | workspace pin only, no crate uses it yet | maths types for the render stage |
 | bytemuck =1.25.2 | workspace pin only, no crate uses it yet | uniform and vertex casting in later stages |
 | naga =30.0.1 (wgsl-in) | dev-dependency of evani-fx and evani-look-basic only | native tests validate every WGSL file and slot body; never in a game build |
 | toml =1.1.8 | evani-xtask only | reads evani.toml and the app's Cargo.toml (as `toml::Table`, no serde derive needed) |
 | flate2 =1.1.10 | evani-xtask only | gzip sizes in the report |
+
+On 2026-12-29 we moved the exact `serde` pin and its `serde_core` and
+`serde_derive` lock entries to 1.0.230. Cargo refused the withdrawn 1.0.229
+when a game first resolved `evani-core` by path without an existing lockfile.
+The workspace lock also follows fresh resolution for the transitive
+`pin-project-lite` dependency at 0.2.19 because 0.2.17 was withdrawn.
 
 The live bridge (`tools/evani-live-bridge`) is a native dev tool that never ships in a game. Its
 crates are pinned in its own Cargo.toml, not in `[workspace.dependencies]`, because nothing else
@@ -4842,3 +4848,14 @@ The optional browser material compiler uses naga 30.0.1, the renderer's existing
 - **One change outside the feature:** the lamps' highlight on a kit's surface takes the surface's own `f0` in the lobe. It is the same number as before, because without `kit-materials` a kit's surface is never metal.
 - **Checked in a browser** on an interior with 98 materials and 62 lamps (headless Chromium with a software WebGPU device, High).
 - **Not done:** emission from `kit_surface` (add it in `kit_atmosphere`), reflections of the room on smooth floors, clear coat.
+
+## 2026-12-26: kit figures (`kit-figures`)
+
+- **Why.** A first-person game whose crowd is generated (every body its own shape, clothes and wounds, limbs that come off) can't use `models`: those come from files, hold one glTF material a part, and take no numbers of the kit's own for one figure.
+- **What.** Off by default, no new dependencies (naga only behind the test feature `kit-figures-check`, the version the crate already pins). Meshes from memory in two shared buffers with a pool that reuses freed ranges (`kit_figures/pool.rs`), one storage buffer a frame for joints and records, one pipeline a paint, lit by the forward module's own code, so a figure is lit exactly like a mesh beside it. Bind groups: 0 the frame, 1 the kit's data and textures, 2 the figures, 3 the lights.
+- **Records, not uniforms.** A figure's joints and its own numbers lie in the same `array<vec4<f32>>`; a paint reads `fig[f.figure + n]`. That keeps one draw at one dynamic number, and a kit can give a body as many records as it likes (wounds, dirt, age).
+- **Shadow maps are kept for figures that don't move.** `FigureDraw::still` goes into the hash the lamps' maps are kept by. A moving figure still draws every map it touches again in every frame: with a horde that is the first cost to look at on a real card.
+- **Hand figures** use the frame's pipeline with another view matrix and a near depth range instead of a second pass, so they are lit by the same lamps and shadows. A lamp less than 0.5 m from the eye skips them: a torch held beside the gun burnt it out.
+- **Checked:** unit tests for packing, the pool and the shader text in both feature mixes (with and without `lamp-shadows`), naga on every module, clippy for the host and for wasm32, and pictures from headless Chromium with a software WebGPU device on Low and High with ten bodies, shadows and a hand-held gun.
+- **Not measured:** GPU time on a real card (none here).
+- **Not done:** paints that blend or don't take light, morph targets, instancing of equal bodies, a cheaper shadow path for far figures.

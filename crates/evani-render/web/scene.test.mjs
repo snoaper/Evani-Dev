@@ -66,6 +66,28 @@ function device(){
     const pipeline=scenePipeline(d)
     return {d,pipeline,queues,drawn,passes}
 }
+test('a lighting lookup can read both shadows before the main colour pass',()=>{
+    const {pipeline,d,drawn,passes}=device()
+    const light=shape(8,{isMesh:false,isLight:true,castShadow:true})
+    const root=shape(7,{isMesh:false,children:[shape(1,{castShadow:true}),light]})
+    const aux=shape(3)
+    const order=[]
+    d.light=v=>order.push('light '+v.camera.name)
+    d.clear=v=>order.push('colour '+v.camera.name)
+    const main={...eye,name:'world'}
+    pipeline.render(root,main,undefined,()=>{
+        assert.deepEqual(passes,[8,1,1])
+        assert.deepEqual(drawn,[])
+        pipeline.render(aux,{...eye,name:'lookup'})
+    })
+    assert.deepEqual(order,['light lookup','colour lookup','light world','colour world'])
+    assert.deepEqual(drawn,[[3,3],[1,1]])
+    assert.equal(pipeline.stats.shadowViews,2)
+    assert.throws(()=>pipeline.render(root,main,undefined,()=>{throw Error('interrupted')}),/interrupted/)
+    pipeline.render(root,main)
+    assert.deepEqual(drawn,[[3,3],[1,1],[1,1]])
+    assert.throws(()=>pipeline.shadow(1,{},()=>{}),/outside/)
+})
 test('one visible tree walk serves both eyes and both shadow cascades',()=>{
     const {pipeline,drawn,passes}=device()
     const offscreen=shape(2,{castShadow:true,frustumCulled:true,intersectsFrustum:f=>!!f})
@@ -136,4 +158,28 @@ test('resident colour and depth inputs reuse both history slots until resize',t=
     assert.equal(pair.bind(pipeline,0,group),3)
     pair.release();pair.release()
     assert.deepEqual([allocated,destroyed],[4,4])
+})
+test('ordered layers share one view and preserve each layer’s solid and blend order',()=>{
+    const {d,pipeline}=device()
+    const cam={isCamera:true,layers:{mask:7}}
+    const both=shape(8,{layers:{mask:6},material:{id:99,transparent:true}})
+    const other=shape(7,{layers:{mask:4}})
+    const first=shape(9,{layers:{mask:2}})
+    const root=shape(1,{children:[other,both,first]})
+    const frames=[],seen=[]
+    d.draw=(n,w,c)=>seen.push([c.layers.mask,n.id])
+    for(const action of ['begin','background','clear','bind','unbind','resolve','end']){
+        const call=d[action]
+        d[action]=(...args)=>{frames.push([action,cam.layers.mask]);return call(...args)}
+    }
+    pipeline.render(root,cam,[2,4])
+    assert.deepEqual(frames,[['begin',2],['background',2],['clear',2],['bind',2],['unbind',4],['resolve',4],['end',4]])
+    assert.deepEqual(seen,[[2,9],[2,8],[4,7],[4,8]])
+    assert.equal(cam.layers.mask,7)
+    assert.equal(pipeline.stats.passes,1)
+    d.draw=()=>{throw Error('interrupted')}
+    assert.throws(()=>pipeline.render(root,cam,[2,4]),/interrupted/)
+    assert.equal(cam.layers.mask,7)
+    assert.throws(()=>pipeline.render(root,cam,[]),/ordered masks/)
+    assert.throws(()=>pipeline.render(root,{...cam,isArrayCamera:true},[1,2]),/single camera/)
 })

@@ -57,7 +57,7 @@ struct Kind {
     // patches among the broad leaves; 0: as before)
     edge: vec4<f32>,
     // broad swathes of the same grass lighter and darker lying across the
-    // wind (0: none), how far apart they lie (m), unused, unused
+    // wind (0: none), how far apart they lie (m), head form, unused
     swath: vec4<f32>,
 };
 
@@ -350,6 +350,15 @@ fn tuft_at(xz: vec2<f32>) -> vec3<f32> {
         }
     }
     return best;
+}
+
+// Use one world-space lattice for a mature lawn's crowns, blade shade
+// and ground shade. Fine turf, voxels and other kinds keep their scale.
+fn crown_spacing(kind: u32, kd: Kind, voxel: f32) -> f32 {
+    if (kind == 1u && kd.look.x <= 0.001 && voxel <= 0.0 && kd.shape.x > 0.16 && kd.more.z > 0.001) {
+        return 1.0 + min(kd.shape.x * 1.85, 1.75);
+    }
+    return 1.0;
 }
 
 // A tuft's radius on the ground (m) from its size.

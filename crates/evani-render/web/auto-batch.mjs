@@ -42,7 +42,11 @@ export function stockFor(o,foreign){
 
 // Bundles are already an explicit submission policy. A caller can opt
 // into both. Mixed frames drain the previous bundles before a direct run.
-export function autoBatch(options){return options.autoBatch??!options.bundles}
+export function autoBatch(options){
+ // Authored layer libraries can read per-object data the stock matrix
+ // stream cannot supply. They must explicitly opt in to this ABI.
+ return options.autoBatch??(!options.bundles&&!options.materialLayers&&!options.transformShader)
+}
 function eligible(o,s){
  return o.isMesh&&!o.isInstancedMesh&&!o.isBatchedMesh&&!o.isSkinnedMesh&&!o.morphTargetInfluences&&
   !o.instanceColor&&!o.gpuRegions&&!o.gpuInstances&&o.onBeforeRender===s.before&&o.onAfterRender===s.after&&
@@ -79,6 +83,13 @@ export function batchable(g,m,world,s=native){
 // travel as flat attributes. All other state affecting the draw stays
 // common, including texture identity and normal-map scale.
 export function palette(m,s=native){
+ // Four UV sets, a signed tangent, normal, position and colour plus
+ // the nine paint/matrix inputs exceed the WebGPU minimum of 16.
+ if(m.normalMap&&m.vertexColors&&!m.flatShading&&m.normalMapType!==1){
+  let uv=0
+  for(const name of channels)if(m[name])uv|=1<<(m[name].channel??0)
+  if((uv&15)===15)return false
+ }
  return m.constructor===s.standard&&(s===native||Object.getPrototypeOf(m)===s.standard.prototype)&&!m.isMeshPhysicalMaterial&&!m.isShaderMaterial&&
   !m.ior&&!m.specularColor&&!m.clearcoat&&!m.polygonOffset&&!m.transmission&&!!m.color&&!!m.emissive
 }
@@ -87,7 +98,7 @@ export function compatible(a,b,s=native){
     a.map!==b.map||a.side!==b.side||a.vertexColors!==b.vertexColors||a.flatShading!==b.flatShading||
     a.depthFunc!==b.depthFunc||a.depthTest!==b.depthTest||a.depthWrite!==b.depthWrite||
     a.fog!==b.fog||a.toneMapped!==b.toneMapped||a.blending!==b.blending||
-    a.normalMap!==b.normalMap||a.roughnessMap!==b.roughnessMap||a.metalnessMap!==b.metalnessMap||
+    a.normalMap!==b.normalMap||a.normalMapType!==b.normalMapType||a.roughnessMap!==b.roughnessMap||a.metalnessMap!==b.metalnessMap||
     a.aoMap!==b.aoMap||a.emissiveMap!==b.emissiveMap||a.alphaMap!==b.alphaMap||
     a.alphaTest!==b.alphaTest||a.opacity!==b.opacity||a.envMapIntensity!==b.envMapIntensity||
     a.aoMapIntensity!==b.aoMapIntensity||a.normalMap&&(a.normalScale.x!==b.normalScale.x||a.normalScale.y!==b.normalScale.y))return false
@@ -108,12 +119,17 @@ export function batchEnd(rows,start,mask,world,inverted,shapes,foreign){
  for(;j<end;j++){
   const row=rows[j],item=row.object
   if(row.group||row.material!==m&&(!paint||!compatible(m,row.material,s))||
-     !(mask&item.layers.mask)||!eligible(item,s)||
+     !(mask&item.layers.mask)||!eligible(item,s)||item.gpuMaterialVariant!==o.gpuMaterialVariant||
      item.receiveShadow!==o.receiveShadow||inverted(item.matrixWorld)!==flip)break
   const shape=row.geometry
   if(item.geometry!==shape)break
   if(shape!==g&&!shapes.has(shape)){
-   if(paint||m.vertexColors&&!!shape.attributes.color!==!!g.attributes.color||!batchable(shape,m,world,s))break
+   // drawShapes changes the buffer layout but keeps the initial shader.
+   // The colour width and signed tangent path are shader variants.
+   if(paint||m.vertexColors&&shape.attributes.color?.itemSize!==g.attributes.color?.itemSize||
+      m.normalMap&&!m.flatShading&&m.normalMapType!==1&&
+       (shape.attributes.tangent?.itemSize===4)!==(g.attributes.tangent?.itemSize===4)||
+      !batchable(shape,m,world,s))break
    const range=drawRange(shape,item,null)
    if(!range)break
    shapes.set(shape,{range})

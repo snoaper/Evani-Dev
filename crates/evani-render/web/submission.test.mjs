@@ -389,8 +389,9 @@ test('draw hooks changing instance colours fall back to live streams for both cu
   scene.add(o);o.frustumCulled=false
   if(regions)o.gpuRegions={ranges:[{start:0,count:3}]}
   else o.gpuInstances=true
-  r.instances.select=()=>new Map([[o,{output:{},tint:{},args:{},
-   rgb:o.instanceColor?r.streams.get(o.instanceColor,32):{}}]])
+  // Capture the real input streams before the draw hook. Only skip the GPU dispatch.
+  r.instances.initialize({getBindGroupLayout:()=>({})})
+  r.instances.select=()=>new Map([[o,r.instances.request(o,eye,null)]])
   for(const hook of [
    ()=>o.setColorAt(0,o.material.color),()=>{},()=>{o.instanceColor.needsUpdate=true},
    ()=>{o.instanceColor=o.instanceColor.clone()},()=>{o.instanceColor.array=o.instanceColor.array.slice()},()=>{}

@@ -1,3 +1,6 @@
+import {cubeLight} from './cube-lights.mjs'
+import {RGFormat} from './surfaces.mjs'
+
 // Stable hooks for authored material layers. Each stage is specialized
 // before translation to WGSL. The depth stage shares the position hooks.
 const vertex=`
@@ -91,16 +94,20 @@ function uvBits(t){
  }
  return (n===1||n===2||n===3?n:0)+(transform?4:0)
 }
-export function uvKey(m,lit){
- const shared=uvBits(m.map)+8*uvBits(m.alphaMap)
+const signedTangent=(m,g)=>m.normalMapType!==1&&!m.flatShading&&g?.attributes?.tangent?.itemSize===4
+export function uvKey(m,lit,g){
+ // Signed-tangent materials expose both transforms even at identity. Their
+ // authored uniforms must stay live across texture and matrix replacements.
+ const fixed=lit&&m.normalMap&&signedTangent(m,g)
+ const shared=(uvBits(m.map)|(fixed&&m.map?4:0))+8*uvBits(m.alphaMap)
  if(!lit||!m.normalMap&&!m.roughnessMap&&!m.metalnessMap&&!m.aoMap&&!m.emissiveMap)return shared
  const rough=uvBits(m.roughnessMap)
- return shared+64*uvBits(m.normalMap)+512*rough+4096*(m.metalnessMap===m.roughnessMap?rough:uvBits(m.metalnessMap))+
+ return shared+64*(uvBits(m.normalMap)|(fixed?4:0))+512*rough+4096*(m.metalnessMap===m.roughnessMap?rough:uvBits(m.metalnessMap))+
   32768*(m.aoMap===m.roughnessMap?rough:uvBits(m.aoMap))+262144*uvBits(m.emissiveMap)
 }
 const channels=['uv','uv1','uv2','uv3']
 const mapSlots=['map','alphaMap','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap']
-function coordinates(m,lit,orm,points,key){
+function coordinates(m,lit,orm,points,key,tangent){
  const result={inputs:'',vary:'',vertex:'',matrices:{}},inputs=new Set(),outputs=new Set()
  for(let i=0;i<(lit?mapSlots.length:2);i++,key>>=3){
   const name=mapSlots[i]
@@ -112,9 +119,10 @@ function coordinates(m,lit,orm,points,key){
   }
   let expr=attr,vary='evST_'+attr
   if(key&4){
-   const matrix='evUV_'+name
+   const fixed=tangent&&(name==='normalMap'||name==='map')
+   const matrix=fixed?name+'Transform':'evUV_'+name
    result.inputs+='uniform mat3 '+matrix+';\n'
-   result.matrices[matrix]=name
+   if(!fixed)result.matrices[matrix]=name
    expr='('+matrix+'*vec3('+attr+',1.)).xy'
    vary='evST_'+name
   }
@@ -448,9 +456,9 @@ const hemisphere=`
 `
 // Layer 8 is already diffuse irradiance. Only the specular lobes
 // interpolate between the prefiltered roughness layers.
-const ambient=(reflection,glossyDome)=>`
+const ambient=(reflection,glossyDome,cube)=>`
  float evNV=clamp(dot(normal,evEye),0.,1.);
- vec3 evDiffuse=textureLod(evProbe,vec3(evSkyUV(normal),8.),0.).rgb*(evUpper.w*envMapIntensity);
+ vec3 evDiffuse=${cube?'evSky(normal,8.)':'textureLod(evProbe,vec3(evSkyUV(normal),8.),0.).rgb*(evUpper.w*envMapIntensity)'};
  ${reflection?`
  vec3 evReflection=normalize(mix(reflect(-evEye,normal),normal,material.rough*material.rough));
  vec3 evLobe=evSky(evReflection,material.rough*7.);`:''}
@@ -477,7 +485,7 @@ function lightingSources(stock,flags,settings,pbr){
  const header=[
   stock?'':'struct Sun {vec3 direction;vec3 color;};\n',
   lighting,sunOnly?'':localLighting,reflection?ggxLighting:'',directLighting,
-  shadows?shadowLighting:'',probe?probeLighting:'',
+  shadows?shadowLighting:'',probe?(settings.cubeProbe?cubeLight(settings.cubeProbe):probeLighting):'',
   probe||glossyDome?splitSum:'',probe||(glossyDome&&coat)?ambientSpec:'',
   multi?summedDome:'',glossyDome?(multi?multiHorizon:singleHorizon)+hemisphereScatter:''
  ].join('')
@@ -487,7 +495,7 @@ function lightingSources(stock,flags,settings,pbr){
  const begin=beforeLights+(sunOnly&&!shadows?unrolledSuns:stock?sunLights(shadows):authoredSuns)+local
  const sky=sunOnly?'vec3 evDome=vec3(0.);':multi?'vec3 evDome=evIrradiance(normal);':dome
  const end=sunOnly&&!probe?'':sky+(glossyDome?hemisphere:'')+
-  (probe?ambient(reflection,glossyDome):'reflectedLight.indirectDiffuse=evDome*material.diffuse;')
+  (probe?ambient(reflection,glossyDome,settings.cubeProbe):'reflectedLight.indirectDiffuse=evDome*material.diffuse;')
  return {header,begin,end,physical:response+(coat?coatResponse:'')}
 }
 const acesCurve=`
@@ -509,18 +517,43 @@ export const toneCurve=acesCurve+encodeCurve
 
 // Source generation is outside the frame loop. Only the material's declared
 // features become shader parameters. Authored layer hooks run once per key.
-const normalMapping=(dy,side,uv)=>`
- {
+// The built-in surface and authored libraries use the same vertex layout.
+// The compiler supplies uv and tangent. Declare only additional UV streams.
+export function normalMapLayout(m,g){
+ const channel=t=>{
+  const c=t?.channel??0
+  if(!Number.isSafeInteger(c)||c<0)throw RangeError('Invalid texture UV channel')
+  return c?'uv'+c:'uv'
+ }
+ const color=channel(m.map),normal=channel(m.normalMap),object=m.normalMapType===1
+ let attributes=''
+ if(color!=='uv')attributes+='attribute vec2 '+color+';\n'
+ if(normal!=='uv'&&normal!==color)attributes+='attribute vec2 '+normal+';\n'
+ return {color,normal,attributes,object,packed:!object&&m.normalMap.format===RGFormat,
+  tangent:signedTangent(m,g)}
+}
+function normalMapping(layout,side,uv,dy,explicit){
+ const derivativeFrame=layout.tangent||layout.object?'':`
   vec3 evD1=dFdx(-vViewPosition),evD2=${dy}(-vViewPosition);
   vec2 evT1=dFdx(${uv}),evT2=${dy}(${uv});
   vec3 evX=cross(evD2,normal),evY=cross(normal,evD1);
   vec3 evS=evX*evT1.x+evY*evT2.x,evT=evX*evT1.y+evY*evT2.y;
   float evScale=inversesqrt(max(1.e-20,max(dot(evS,evS),dot(evT,evT))));
-  vec3 evBump=texture(normalMap,${uv}).xyz*2.-1.;
-  evBump.xy*=${side===1?'-normalScale':side===2?'normalScale*(gl_FrontFacing?1.:-1.)':'normalScale'};
-  normal=normalize(normal*evBump.z+evScale*(evS*evBump.x+evT*evBump.y));
- }
 `
+ const sample='vec3 evBump=texture(normalMap,'+uv+').xyz*2.-1.;'
+ if(layout.object)return '{'+sample+'normal=normalize(normalMatrix*evBump)'+
+  (side===2?'*faceDirection':side===1?'*(-1.)':'')+';}'
+ const axes=layout.tangent?'normalize(vTangent)*evBump.x+normalize(vBitangent)*evBump.y':
+  'evScale*(evS*evBump.x+evT*evBump.y)'
+ // Explicit normalMapTransform layers receive a signed scale from the
+ // draw writer. Stock derivative variants apply the side in the shader.
+ const scale=explicit?'evBump.xy*=normalScale;'+(side===2?'evBump.xy*=faceDirection;':''):
+  `evBump.xy*=${side===1?'-normalScale':side===2?'normalScale*(gl_FrontFacing?1.:-1.)':'normalScale'};`
+ return '{'+derivativeFrame+sample+
+  (layout.packed?'evBump.z=sqrt(clamp(1.-dot(evBump.xy,evBump.xy),0.,1.));':'')+
+  scale+
+  'normal=normalize(normal*evBump.z+'+axes+');}'
+}
 const viewNormal=`
  vec3 transformedNormal=objectNormal;
  #ifdef EV_SKIN
@@ -537,6 +570,21 @@ const viewNormal=`
   transformedNormal=-transformedNormal;
  #endif
  vNormal=normalize(transformedNormal);
+`
+// Tangents are directions, not inverse-transformed surface normals. Keep
+// the signed bitangent per vertex so mirrored UV seams interpolate correctly.
+const viewTangent=`
+ #ifdef EV_SKIN
+  objectTangent=mat3(evPose)*objectTangent;
+ #endif
+ #ifdef USE_INSTANCING
+  objectTangent=evA*objectTangent;
+ #endif
+ vTangent=normalize(mat3(modelViewMatrix)*objectTangent);
+ vBitangent=normalize(cross(vNormal,vTangent)*tangent.w);
+ #ifdef EV_BACK
+  vBitangent=-vBitangent;
+ #endif
 `
 const projection=matrix=>`
  vec4 mvPosition=vec4(transformed,1.);
@@ -580,7 +628,21 @@ export function stockSurface(m){
  const k=kind(m),s=ShaderLib[k]
  return !!s&&s.vertexShader===vertex&&s.fragmentShader===stockFragments[k]&&ShaderChunk.lights_fragment_begin===stockLocalLights
 }
+// A kit can retain a library of authored material layers (including its
+// deformation and alpha-tested depth variants). The library produces the
+// same source pair as the built-in layers: reflection, WGSL translation,
+// pipeline compilation and resource lifetimes remain the surface's job.
+// Return null to use the standard layers for a material. Source transforms
+// apply to both paths, once per variant, before reflection and cache lookup.
 export function specialize(m,o,g,settings,renderer){
+ const options=renderer?.options
+ const source=options?.materialLayers?.(m,o,g,settings,renderer)
+  ??standardLayers(m,o,g,settings,renderer)
+ const transform=options?.transformShader
+ if(!transform)return source
+ return {...source,vs:transform(source.vs,'vertex',m),fs:transform(source.fs,'fragment',m)}
+}
+function standardLayers(m,o,g,settings,renderer){
  const mode=kind(m),pbr=mode==='standard'||mode==='physical',lit=pbr||mode==='lambert',custom=mode==='custom'
  const s={...(custom?m:ShaderLib[mode]),uniforms:custom?m.uniforms:{},defines:{...m.defines}}
  m.onBeforeCompile(s,renderer)
@@ -612,9 +674,13 @@ export function specialize(m,o,g,settings,renderer){
  const orm=stock&&!s.uniforms.roughnessMap&&!s.uniforms.metalnessMap&&!s.uniforms.aoMap?sharedOrm(m):0
  const mapped=!stock||m.map&&!points||m.alphaMap||lit&&(m.normalMap||m.roughnessMap||m.metalnessMap||m.emissiveMap||m.aoMap)
  const ownUV=stock&&mapped&&!mapSlots.some(name=>s.uniforms[name])
- const uvCode=ownUV&&uvKey(m,lit)
- const coords=uvCode?coordinates(m,lit,orm,points,uvCode):null
- const uv=name=>coords?.[name]??'vMapUv'
+ const frame=lit&&m.normalMap?normalMapLayout(m,g):null
+ const uvCode=ownUV&&uvKey(m,lit,g)
+ const coords=uvCode?coordinates(m,lit,orm,points,uvCode,frame?.tangent):null
+ // One identity UV can feed the entire stock surface. Authored chunks
+ // still get independently bound colour and normal UVs.
+ const identity=frame&&ownUV?'vNormalMapUv':'vMapUv'
+ const uv=name=>coords?.[name]??(frame&&name==='normalMap'?'vNormalMapUv':identity)
  const sample=name=>'texture('+name+','+(points&&name==='map'?'gl_PointCoord':uv(name))+')'
  const colored=!stock||'USE_COLOR' in flags||'USE_INSTANCING_COLOR' in flags
  const tint=stock&&settings.flatTint&&!('USE_COLOR' in flags)
@@ -624,10 +690,12 @@ export function specialize(m,o,g,settings,renderer){
  const dy=display?'-dFdy':'dFdy'
  const chunks={
   common:'',
-  uv_vertex:coords?coords.vertex:ownUV?'vMapUv=uv;':mapped?(stock?'':'vUv=uv; ')+'vMapUv=(mapTransform*vec3(uv,1.)).xy;':'',
+  uv_vertex:coords?coords.vertex:ownUV?identity+'=uv;':mapped?(stock?'':'vUv=uv; ')+
+   'vMapUv=(mapTransform*vec3('+(frame?.color??'uv')+',1.)).xy;'+
+   (frame?'vNormalMapUv=(normalMapTransform*vec3('+frame.normal+',1.)).xy;':''):'',
   color_vertex:tint?'vColor=instanceColor;':colored?colorVertex:'',
-  beginnormal_vertex:normals?'vec3 objectNormal=normal;':'',
-  view_normal:normals?viewNormal:'',
+  beginnormal_vertex:normals?'vec3 objectNormal=normal;'+(frame?.tangent?'vec3 objectTangent=tangent.xyz;':''):'',
+  view_normal:normals?viewNormal+(frame?.tangent?viewTangent:''):'',
   begin_vertex:'vec3 transformed=position;',
   deform_vertex:(morph&&g.morphTargetsRelative?Array.from({length:morph},(_,i)=>
    'transformed+=evMorph'+i+'*evWeights['+i+'];').join('\n'):'')+(o.isSkinnedMesh?'\ntransformed=(evPose*vec4(transformed,1.)).xyz;':''),
@@ -646,7 +714,8 @@ export function specialize(m,o,g,settings,renderer){
    (!stock||m.side===2?'float faceDirection=gl_FrontFacing?1.:-1.;':'')+'vec3 normal='+
    (m.flatShading?'normalize(cross(dFdx(vViewPosition),'+dy+'(vViewPosition)))':'normalize(vNormal)'+(m.side===2?'*faceDirection':''))+
    (stock?';':'; vec3 nonPerturbedNormal=normal;'),
-  normal_fragment_maps:m.normalMap?normalMapping(dy,m.side,uv('normalMap')):'',
+  // Custom shaders can include this chunk with their own vMapUv and scale.
+  normal_fragment_maps:m.normalMap?normalMapping(frame??{},m.side,uv('normalMap'),dy,frame&&(!ownUV||frame.tangent)):'',
   emissivemap_fragment:m.emissiveMap?'totalEmissiveRadiance*='+sample('emissiveMap')+'.rgb;':'',
   lights_physical_fragment:lights.physical,lights_lambert_fragment:lights.physical,
   lights_fragment_begin:lights.begin,lights_fragment_end:lights.end,
@@ -658,8 +727,10 @@ export function specialize(m,o,g,settings,renderer){
   fog_fragment:flags.USE_FOG?'gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth));':''
  }
  const colorVarying=tint?'flat varying vec3 vColor;':'varying vec4 vColor;'
- const vary=custom?'':'varying vec3 vNormal,vViewPosition;varying vec2 vMapUv,vUv;'+colorVarying+'varying float vFogDepth;\n'+(coords?.vary??'')
- const vs=(shared?projectionBlock:'')+(coords?.inputs??'')+vary+expand(s.vertexShader,chunks)
+ const vary=custom?'':'varying vec3 vNormal,vViewPosition;varying vec2 vMapUv,vUv;'+colorVarying+'varying float vFogDepth;\n'+(coords?.vary??'')+
+  (frame&&!coords?'varying vec2 vNormalMapUv;\n':'')+(frame?.tangent?'varying vec3 vTangent,vBitangent;\n':'')
+ const inputs=frame&&!ownUV?frame.attributes+'uniform mat3 normalMapTransform;\n':coords?.inputs??''
+ const vs=(shared?projectionBlock:'')+inputs+vary+expand(s.vertexShader,chunks)
  let fs=vary+(lit?lights.header:'')+expand(s.fragmentShader,chunks)
  if(/\bluminance\s*\(/.test(fs)&&!/(?:float|vec[234])\s+luminance\s*\(/.test(fs))
   fs='float luminance(vec3 rgb){return dot(rgb,vec3(.2126,.7152,.0722));}\n'+fs

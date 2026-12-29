@@ -72,6 +72,7 @@ test('depth replays refresh both matrices and invalidate changed buffers before 
  cache.begin(v)
  const other=new MeshDepthMaterial()
  assert(!cache.depth(v,o,g,other))
+ record.retired=true;assert(!cache.depth(v,o,g,m));record.retired=false
  m.alphaTest=.2;assert(!cache.depth(v,o,g,m));m.alphaTest=0
  g.drawRange.count=12;assert(!cache.depth(v,o,g,m));g.drawRange.count=Infinity
  dirty=true

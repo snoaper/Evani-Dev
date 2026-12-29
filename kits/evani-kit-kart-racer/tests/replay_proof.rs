@@ -95,6 +95,15 @@ const EXPECTED: [u64; 3] = if cfg!(all(target_os = "macos", target_arch = "aarch
         0x7caa_b456_f38c_2cb1,
         0x989a_72f0_9b8a_08ae,
     ]
+} else if cfg!(all(target_os = "linux", target_arch = "x86_64", target_env = "gnu")) {
+    // Recorded twice on the unmodified first public release f362df2 with
+    // --no-default-features on Linux x86_64 (glibc 2.41). The original
+    // recording from the other platform is retained below.
+    [
+        0x50ad_017c_2fd8_ab35,
+        0x1811_6375_3cdc_601d,
+        0x1dc3_fd82_685f_12b2,
+    ]
 } else {
     // Original pre-split recording (75ffe349, the game plus slipstream).
     [

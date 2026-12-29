@@ -8,6 +8,28 @@ import {compilePair} from './compile.mjs'
 import {specialize} from './shading.mjs'
 import {prepareShadow,writeLights,Lights,lightBytes} from './view.mjs'
 
+test('a nested lighting pass protects its atlas and restores the target after a failed lookup',()=>{
+ const slot={target:{},face:4,mip:2,autoClear:true,
+  shadowMap:{needsUpdate:true,autoUpdate:true},info:{autoReset:true},
+  setRenderTarget:E.Surface.prototype.setRenderTarget,
+  render:(world,eye,layers,run)=>{assert.equal(layers,undefined);run()}}
+ const render=fn=>E.Surface.prototype.renderWithLightPass.call(slot,{},eye,fn)
+ const eye={},target=slot.target
+ const draw=r=>{
+  assert.equal(r,slot)
+  assert.equal(r.info.autoReset,false)
+  assert.deepEqual(r.shadowMap,{needsUpdate:false,autoUpdate:false})
+  r.setRenderTarget({});r.autoClear=false
+ }
+ for(const run of [draw,r=>{draw(r);throw Error('interrupted')},r=>{draw(r);return Promise.resolve()}]){
+  if(run===draw)render(run)
+  else assert.throws(()=>render(run),/interrupted|synchronous/)
+  assert.equal(slot.target,target)
+  assert.deepEqual([slot.face,slot.mip,slot.autoClear,slot.info.autoReset],[4,2,true,true])
+  assert.deepEqual(slot.shadowMap,{needsUpdate:true,autoUpdate:true})
+ }
+})
+
 test('shadow tiles keep independent bounds and stable texel centres',()=>{
  const light=new E.SunLight(),camera=new E.PerspectiveCamera(42,1.6,.12,650)
  light.position.set(-1,4,0);light.castShadow=true;light.updateMatrixWorld()

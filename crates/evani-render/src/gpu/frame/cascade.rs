@@ -67,7 +67,7 @@ impl super::Gpu {
         #[cfg(feature = "models")]
         {
             draws += self.models.draw_shadows(rp, &self.small_bg, off);
-        }
+        } #[cfg(feature = "kit-figures")] { self.kit.bind(rp); draws += self.figures.draw_shadows(rp, &self.small_bg, off); }
         draws
     }
 }

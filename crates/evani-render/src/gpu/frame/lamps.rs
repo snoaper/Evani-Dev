@@ -70,6 +70,8 @@ impl super::Gpu {
         if let Some(s) = m.setup.filter(|_| m.seen.contains(&true)) {
             let mut meshes = core::mem::take(&mut m.meshes);
             self.mesh_casters(world, materials, &mut meshes);
+            #[cfg(feature = "kit-figures")]
+            meshes.extend_from_slice(self.figures.casters());
             let m = &mut self.lights.lamps.maps;
             m.meshes = meshes;
             #[cfg(feature = "models")]
@@ -205,7 +207,7 @@ impl super::Gpu {
             #[cfg(feature = "models")]
             {
                 *draws += self.models.draw_lamp_face(&mut rp, &self.small_bg, *off, face, &self.lights.lamps.maps.models);
-            }
+            } #[cfg(feature = "kit-figures")] { self.kit.bind(&mut rp); *draws += self.figures.draw_lamp_face(&mut rp, &self.small_bg, *off, face); }
         }
     }
 }

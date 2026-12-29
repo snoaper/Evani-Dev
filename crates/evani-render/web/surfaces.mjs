@@ -3,6 +3,7 @@ import {Events,unique} from './buffers.mjs'
 
 export const FrontSide=0,BackSide=1,DoubleSide=2,NoBlending=0,NormalBlending=1,AdditiveBlending=2,CustomBlending=5,
  AddEquation=100,ZeroFactor=200,OneFactor=201,SrcAlphaFactor=204,OneMinusSrcAlphaFactor=205,LessEqualDepth=3,GreaterDepth=6,
+ ConstantColorFactor=211,OneMinusConstantColorFactor=212,ConstantAlphaFactor=213,OneMinusConstantAlphaFactor=214,
  RepeatWrapping=1000,ClampToEdgeWrapping=1001,NearestFilter=1003,LinearFilter=1006,LinearMipmapLinearFilter=1008,
  UnsignedByteType=1009,UnsignedIntType=1014,FloatType=1015,HalfFloatType=1016,RGBAFormat=1023,DepthFormat=1026,
  RedFormat=1028,RedIntegerFormat=1029,RGFormat=1030,RGIntegerFormat=1031,CubeReflectionMapping=301,EquirectangularReflectionMapping=303,
@@ -115,6 +116,7 @@ export class Material extends Events{
  id=++matID;uuid=unique();name='';type='Material';version=0;userData={}
  visible=true;allowOverride=true;side=FrontSide;opacity=1;transparent=false;alphaTest=0;alphaHash=false;fog=true
  depthTest=true;depthWrite=true;depthFunc=LessEqualDepth;colorWrite=true;blending=NormalBlending
+ blendColor=new Color(0,0,0);blendAlpha=0
  polygonOffset=false;polygonOffsetFactor=0;polygonOffsetUnits=0;toneMapped=true;premultipliedAlpha=false
  forceSinglePass=false;vertexColors=false;wireframe=false;map=null;alphaMap=null;shadowSide=null
  setValues(o){

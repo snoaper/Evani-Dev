@@ -1,6 +1,20 @@
+import {packedVolume} from './maps-volume.mjs'
+
 // Colour volumes can write an entire level per dispatch. Single/dual channel
-// 8- and 16-bit formats and sRGB lack core storage support: render each slice.
+// 8- and 16-bit formats and sRGB lack core storage support.
 export const storageVolume=format=>format==='rgba8unorm'||format==='rgba16float'||format.endsWith('32float')||format.endsWith('32uint')
+const storageBinding=8
+const oddAxis=(w,h,d)=>!!((w&(w-1))|(h&(h-1))|(d&(d-1)))
+
+// A packed buffer saves a render pass per slice on deep R8/RG8 fields.
+// Its centred taps only cover all texels for power-of-two dimensions.
+function canPack(device,t){
+ const {width:w,height:h,depthOrArrayLayers:d,format}=t
+ if((format!=='r8unorm'&&format!=='rg8unorm')||w<4||d<4||oddAxis(w,h,d))return false
+ const row=Math.ceil((w>>1)*(format==='r8unorm'?1:2)/256)*256
+ const bytes=row*Math.max(1,h>>1)*(d>>1)
+ return bytes<=Math.min(device.limits.maxStorageBufferBindingSize,device.limits.maxBufferSize)
+}
 
 const vertex=`
 struct Corner { @builtin(position) clip:vec4f, @location(0) uv:vec2f, @location(1) @interpolate(flat) slice:u32 }
@@ -77,11 +91,12 @@ fn reduce(p:${v}u,uv:${v}f)->${type}{
  ${sample}
 }`
  if(compute)return source+`
-@group(0) @binding(2) var toLevel:texture_storage_3d<${format},write>;
-@compute @workgroup_size(4,4,4) fn down(@builtin(global_invocation_id) p:vec3u){
+@group(0) @binding(2) var toLevel:texture_storage_${volume?'3d':'2d'}<${format},write>;
+@compute @workgroup_size(${volume?'4,4,4':'8,8,1'}) fn down(@builtin(global_invocation_id) id:vec3u){
+ let p=${volume?'id':'id.xy'};
  let dims=textureDimensions(toLevel);
  if(any(p>=dims)){return;}
- textureStore(toLevel,p,reduce(p,(vec3f(p)+.5)/vec3f(dims)));
+ textureStore(toLevel,p,reduce(p,(${v}f(p)+.5)/${v}f(dims)));
 }`
  return source+vertex+`
 @fragment fn down(input:Corner)->@location(0) ${type}{
@@ -93,11 +108,11 @@ fn reduce(p:${v}u,uv:${v}f)->${type}{
 
 function chain(maps,t){
  const {device,filters,filterSampler}=maps,{format,width,height,depthOrArrayLayers:depth,mipLevelCount:levels}=t
- const volume=t.dimension==='3d',compute=volume&&storageVolume(format)
+ const volume=t.dimension==='3d',compute=!!(t.usage&storageBinding),size=volume?4:8
  const filtered=!format.endsWith('uint')&&(!format.endsWith('32float')||device.features.has('float32-filterable'))
- const nonPowerOfTwo=!!((width&(width-1))|(height&(height-1))|(volume?depth&(depth-1):0))
+ const nonPowerOfTwo=oddAxis(width,height,volume?depth:1)
  const odd=filtered&&nonPowerOfTwo
- const key=format+'-'+volume+'-'+odd
+ const key=format+'-'+volume+'-'+compute+'-'+odd
  let filter=filters.get(key)
  if(!filter){
   const module=device.createShaderModule({label:'Evani mip filter',code:shader(format,volume,compute,filtered,odd)})
@@ -121,7 +136,7 @@ function chain(maps,t){
    if(compute)entries.push({binding:2,resource:target})
    const group=device.createBindGroup({layout:filter.layout,entries})
    const slices=volume?Math.max(1,depth>>i):1
-   if(compute)steps.push({group,x:Math.ceil(Math.max(1,width>>i)/4),y:Math.ceil(Math.max(1,height>>i)/4),z:Math.ceil(slices/4)})
+   if(compute)steps.push({group,x:Math.ceil(Math.max(1,width>>i)/size),y:Math.ceil(Math.max(1,height>>i)/size),z:Math.ceil(slices/size)})
    else{
     const attachment={view:target,loadOp:'clear',storeOp:'store'}
     steps.push({group,descriptor:{colorAttachments:[attachment]},slices})
@@ -148,6 +163,7 @@ function project(dirty,area){
 export function downsample(maps,enc,r,layers,dirty){
  const t=r.texture
  if(t.mipLevelCount<=1)return
+ if(t.dimension==='3d'&&canPack(maps.device,t))return packedVolume(maps,enc,t)
  const {layer,pipeline,compute,volume,canPatch}=r.chain??=chain(maps,t)
  if(compute){
   // Each dispatch is a separate WebGPU usage scope. Rebind the next pair of
