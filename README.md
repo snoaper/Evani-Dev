@@ -1,10 +1,12 @@
 # Evani.dev
 
-**A light, modular browser game engine in Rust and WebGPU.** Each game downloads only the engine modules its `evani.toml` lists, so a small game stays small and a big world spends its bytes on content, not on engine code you don't use.
+**Evani.Dev is a browser game engine, simulator and shared graphics library built around Rust and WebGPU.** Each game downloads only the engine modules its `evani.toml` lists, so a small game stays small and a big world spends its bytes on content, not on engine code you don't use.
+
+[Find graphics or contribute an AI-generated asset](graphics/README.md) · [Procedural catalogue](catalog/procedural/library.json) · [Material recipes](catalog/materials/recipes.json)
 
 Licence: [MIT](LICENSE). Copyright (c) 2026 Chris Pearson.
 
-> **This repository is the Evani.dev engine only.** Evani.app (the website, platform and desktop app that can host and publish games) is a separate product and is not part of this repository or its licence. Some docs mention it because the engine's tools can pack a game for its library and talk to its live-editing tab; nothing in here needs it to build or run a game.
+> **The engine, simulations and graphics library live here.** Evani.app (the website, platform and desktop app that can host and publish games) is a separate product and is not part of this repository or its licence. Some docs mention it because the engine's tools can pack a game for its library and talk to its live-editing tab; nothing in here needs it to build or run a game.
 
 **Lightweight means modular.** Match the approved reference first, including its geometry, materials, lighting and composition. Use low-poly styling only where the reference or project explicitly calls for it. Profile and optimize after the visual match is established, preserving the approved appearance. See [visual fidelity and modularity](docs/STYLE_ENGINE_ARCHITECTURE.md#lightweight-means-modular).
 
