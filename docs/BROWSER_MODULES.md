@@ -21,6 +21,7 @@ Remove a name and repeat the command to remove that component. Running with only
 | --- | --- | --- |
 | `clock` | Run fixed simulation ticks with a bounded catch-up and interpolation fraction | [Fixed step](BROWSER_CLOCK.md) |
 | `controls` | Read controller axes, directions, fresh presses and releases without starting haptics | [Controls](../tools/browser-input/controls.md) |
+| `haptics-reset` | Request a motor reset at a boundary or when a device connects, with no vibration start path | [Reset controller vibration](../tools/browser-input/haptics-reset.md) |
 | `menu` | Navigate menus by direction and repeat at a bounded pace with the controller labels supplied by the host | [Menu input](../tools/browser-input/menu.md) |
 | `replay` | Record and replay logical inputs at fixed ticks | [Replay](../tools/browser-input/replay.md) |
 | `lifecycle` | Protect transitions from stale asynchronous loads, handle pause and release scene resources | [Lifecycle](../tools/browser-gameplay/lifecycle.md) |

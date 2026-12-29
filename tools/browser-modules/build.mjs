@@ -20,6 +20,7 @@ const plain = Object.freeze({
   framing: "tools/browser-camera/framing.mjs",
   group: "tools/browser-gameplay/group.mjs",
   guidance: "tools/browser-gameplay/guidance.mjs",
+  "haptics-reset": "tools/browser-input/haptics-reset.mjs",
   lifecycle: "tools/browser-gameplay/lifecycle.mjs",
   menu: "tools/browser-input/menu.mjs",
   mixer: "tools/browser-audio/mixer.mjs",
