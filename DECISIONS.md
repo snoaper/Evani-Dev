@@ -81,12 +81,18 @@ The `gpu-ocean` part uses the public `world-draws` prepare stage so a game can s
 | wasm-bindgen =0.2.129, wasm-bindgen-futures =0.4.79 | wasm only | JS interop and async adapter request; at or above what wgpu 30.0.1 needs, so Cargo unifies them |
 | web-sys / js-sys =0.3.106 | wasm only | DOM, input, Gamepad API, Web Audio, localStorage, fetch, performance |
 | console_error_panic_hook =0.1.7 | evani-core, wasm only | readable panics in the console (the overlay shows them too) |
-| serde =1.0.229, serde_json =1.0.154 | evani-core and up | tier files, bindings, params and values JSON, live envelope |
+| serde =1.0.230, serde_json =1.0.154 | evani-core and up | tier files, bindings, params and values JSON, live envelope |
 | glam =0.34.1 | workspace pin only, no crate uses it yet | maths types for the render stage |
 | bytemuck =1.25.2 | workspace pin only, no crate uses it yet | uniform and vertex casting in later stages |
 | naga =30.0.1 (wgsl-in) | dev-dependency of evani-fx and evani-look-basic only | native tests validate every WGSL file and slot body; never in a game build |
 | toml =1.1.8 | evani-xtask only | reads evani.toml and the app's Cargo.toml (as `toml::Table`, no serde derive needed) |
 | flate2 =1.1.10 | evani-xtask only | gzip sizes in the report |
+
+On 2026-12-29 we moved the exact `serde` pin and its `serde_core` and
+`serde_derive` lock entries to 1.0.230. Cargo refused the withdrawn 1.0.229
+when a game first resolved `evani-core` by path without an existing lockfile.
+The workspace lock also follows fresh resolution for the transitive
+`pin-project-lite` dependency at 0.2.19 because 0.2.17 was withdrawn.
 
 The live bridge (`tools/evani-live-bridge`) is a native dev tool that never ships in a game. Its
 crates are pinned in its own Cargo.toml, not in `[workspace.dependencies]`, because nothing else
