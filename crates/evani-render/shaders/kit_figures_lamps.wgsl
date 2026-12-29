@@ -17,7 +17,8 @@ fn fig_lamps(f: FigFragment, s: FigSurface, side: vec3<f32>) -> vec3<f32> {
         let d2 = dot(d, d);
         let q = d2 / max(l.pos_range.w * l.pos_range.w, 1e-6);
         let fall = clamp(1.0 - q * q, 0.0, 1.0);
-        let to = d * inverseSqrt(max(d2, 1e-8));
+        let inv_dist = inverseSqrt(max(d2, 1e-8));
+        let to = d * inv_dist;
         if (fall <= 0.0 || dot(s.normal, to) <= -s.reach) {
             continue;
         }
@@ -28,7 +29,7 @@ fn fig_lamps(f: FigFragment, s: FigSurface, side: vec3<f32>) -> vec3<f32> {
             if (power <= 0.0) {
                 continue;
             }
-            power *= lamp_vis(i, l.pos_range, f.world, side) / (pow(d2, lamps.list[i].beam.y) + lamps.list[i].beam.z);
+            power *= lamp_vis(i, -d, inv_dist, l.pos_range.w, side) / (pow(d2, lamps.list[i].beam.y) + lamps.list[i].beam.z);
             gloss = lamps.list[i].beam.w * lamps.more.y;
         } else {
             power = power / (d2 + 1.0);
