@@ -16,6 +16,7 @@ function sandbox(t) {
 const names = {
   batches: "createInstanceBatches", "body-clearance": "sweepBody", contacts: "capsuleContact", controls: "createControls",
   effects: "createEffects", framing: "frameSubjects", group: "separateGroupXZ", guidance: "createGuidance",
+  "haptics-reset": "resetHaptics",
   lifecycle: "createLifecycle", menu: "createMenuNavigation", mixer: "createMixer",
   progress: "mergeBest", replay: "createInputReplay", "ride-transfer": "createRideTransfer",
   route: "createRoute", story: "createStoryPlayer", tether: "tetherPoint",
