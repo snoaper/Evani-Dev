@@ -80,7 +80,9 @@ impl Samples {
             return;
         }
         let area = area_2d(poly);
-        if area == 0. {
+        // View-space +Y maps to decreasing screen rows, so a CCW front
+        // face has negative signed area after projection.
+        if area == 0. || (!self.set.back_faces && area > 0.) {
             return;
         }
         if area < 0. {
@@ -143,13 +145,28 @@ impl Samples {
 /// All submitted mesh and decal triangles in a single frozen frame. Call
 /// sequentially for each camera; no library copies or retained face list.
 pub fn scan(frame: &RenderWorld, lib: &MeshLibrary, materials: &[&str], size: [u32; 2], cfg: &Config) -> Result<Value, String> {
+    scan_with_depth(frame, lib, materials, size, cfg, DepthSetup::engine())
+}
+
+/// Like [`scan`], using the projection and depth buffer from the sampled
+/// surface. External surfaces may change clip distances between frames.
+pub fn scan_with_depth(
+    frame: &RenderWorld,
+    lib: &MeshLibrary,
+    materials: &[&str],
+    size: [u32; 2],
+    cfg: &Config,
+    set: DepthSetup,
+) -> Result<Value, String> {
+    if !(set.near > 0. && set.far > set.near && set.far.is_finite() && set.a.is_finite() && set.b.is_finite() && set.b != 0.) {
+        return Err("dense scan needs a finite perspective depth range".into());
+    }
     let [width, height] = size;
     if width == 0 || height == 0 || u64::from(width) * u64::from(height) > 1920 * 1080 || !frame.views.is_empty() {
         return Err("dense scan needs a single non-empty viewport of at most 2,073,600 samples".into());
     }
     let camera = Camera::from_pose(&frame.camera, f64::from(width) / f64::from(height));
     let view = View::new(&Viewer::new(camera, f64::from(height), "frozen", None));
-    let set = DepthSetup::engine();
     let mut samples = Samples {
         view,
         set,
@@ -315,6 +332,28 @@ mod tests {
 
     fn probe(lib: &MeshLibrary, frame: &RenderWorld) -> Value {
         scan(frame, lib, &["wood", "metal"], [64, 64], &Config::default()).unwrap()
+    }
+
+    #[test]
+    fn sampled_projection_respects_clip_range_depth_convention_and_culling() {
+        use super::super::DepthFormat;
+        let (lib, mut f) = panel();
+        let run = |frame: &RenderWorld, set| scan_with_depth(frame, &lib, &["wood", "metal"], [64, 64], &Config::default(), set);
+        assert_eq!(run(&f, DepthSetup::engine()).unwrap(), probe(&lib, &f));
+        let setup = |near, far| DepthSetup::perspective(near, far, false, DepthFormat::Depth32Float);
+        assert!(run(&f, setup(0., 10.)).is_err());
+        assert!(run(&f, setup(1., 1.)).is_err());
+        assert_eq!(run(&f, setup(2.1, 10.)).unwrap()["covered_pixels"], 0);
+        assert_eq!(run(&f, setup(0.15, 1.99)).unwrap()["covered_pixels"], 0);
+        let mut set = setup(0.15, 4500.);
+        set.back_faces = false;
+        let visible = run(&f, set).unwrap();
+        assert_eq!(visible["candidate_pixels"], 256);
+        let d = visible["issues"][0]["data"]["surfaces"][0]["depth"].as_f64().unwrap();
+        assert!((d - set.depth(2.)).abs() < 1e-10);
+        f.meshes[0].scale[0] = -1.;
+        assert_eq!(run(&f, set).unwrap()["paired_pixels"], 0);
+        assert_eq!(probe(&lib, &f)["paired_pixels"], 256);
     }
 
     #[test]

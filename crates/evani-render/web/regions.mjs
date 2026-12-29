@@ -127,7 +127,7 @@ const emptyDraw=new Uint32Array(5)
 // Match the shadow draw's layer, material and caster-volume tests before
 // allocating a per-eye output or dispatching any instance work.
 export function visibleCaster(o,cam){
- return (o.layers.mask&cam.layers.mask)&&o.material.visible&&(!o.frustumCulled||o.intersectsFrustum(cam.casterVolume))
+ return (o.layers.mask&(cam.casterMask??cam.layers.mask))&&o.material.visible&&(!o.frustumCulled||o.intersectsFrustum(cam.casterVolume))
 }
 
 // Compare the packed words, including integer fields, so edits to a live

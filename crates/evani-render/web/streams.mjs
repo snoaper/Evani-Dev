@@ -3,10 +3,49 @@
 // expanded once at upload, leaving the collision buffers untouched.
 const vertex=32,index=16,upload=8,storage=128
 const round=n=>Math.ceil(n/4)*4
+
+// A material may intentionally draw a set of one-pixel vertices for every
+// instance, e.g. writing both ends of a moving fibre to a lighting atlas.
+// Only ordinary point sprites use expanded quads.
+export function nativePoints(o){return !!(o.isPoints&&o.geometry.isInstancedBufferGeometry)}
+
+// Some scene authors store the transform and colour of each batch member
+// as a tightly packed RGBA image. Expose that original memory to the
+// vertex stage. Each pass can supply a different draw order using
+// firstInstance without creating a sorted copy of either channel.
+const channels=new WeakMap()
+function channel(texture,itemSize,morph=false){
+ if(!texture)return undefined
+ let attr=channels.get(texture)
+ if(!attr){
+  // Morph rows start with a base coefficient. The shader blends deltas
+  // and needs just the following influences. A short row is zero-padded
+  // by expand(), a full four-weight row is bound directly with offset 4.
+  attr={itemSize,morph,offset:morph?1:0,isInstancedBufferAttribute:true,meshPerAttribute:1,
+   get array(){return texture.image.data},
+   get stride(){return morph?texture.image.width:itemSize},
+   get count(){return this.array.length/this.stride},
+   getComponent(i,j){
+    const c=j+this.offset
+    return c<this.stride?this.array[i*this.stride+c]:0
+   },
+   get version(){return texture.version},
+   get updateRanges(){return texture.updateRanges},
+   clearUpdateRanges:()=>texture.clearUpdateRanges?.(),
+   onUploadCallback:()=>texture.onUpdate?.(texture)}
+  channels.set(texture,attr)
+ }
+ return attr
+}
 function resolve(a,o,g){
  if(a.name==='instanceMatrix')return o.instanceMatrix
  if(a.name==='instanceColor')return o.instanceColor
- if(a.name.startsWith('evMorph'))return g.morphAttributes.position[+a.name.slice(7)]
+ if(a.name==='evInstanceOrdinal')return o.gpuInstanceIdStream
+ if(a.name==='batchingMatrix')return channel(o._matricesTexture,16)
+ if(a.name==='batchingColor')return channel(o._colorsTexture,4)
+ if(a.name==='evMorphWeights')return channel(o.morphTexture,4,true)
+ if(a.name.startsWith('evMorphNormal'))return g.morphAttributes.normal?.[+a.name.slice(13)]
+ if(a.name.startsWith('evMorph'))return g.morphAttributes.position?.[+a.name.slice(7)]
  return g.attributes[a.name]
 }
 function describe(attribute,a,points){
@@ -14,18 +53,23 @@ function describe(attribute,a,points){
  const n=attribute.itemSize,bytes=data.array.BYTES_PER_ELEMENT
  const step=attribute.stride??data.stride??n
  const slots=n===16?4:1
- let base='',expanded=!!points&&n===16
+ // Plain attributes have an implicit stride and offset. Interleaved
+ // attributes take their stride from the parent stream.
+ const byteStride=step*bytes,byteOffset=(attribute.offset??0)*bytes
+ const divisor=data.meshPerAttribute??1
+ let base='',expanded=divisor>1||byteOffset+n*bytes>byteStride
  if(data.array instanceof Float32Array)base='float32'
- else if(attribute.normalized&&[1,2].includes(bytes)&&[2,4].includes(n)&&step*bytes%4===0){
+ else if(attribute.normalized&&[1,2].includes(bytes)&&[2,4].includes(n)&&byteStride%4===0&&byteOffset%Math.min(4,n*bytes)===0){
   base=(data.array instanceof Int16Array||data.array instanceof Int8Array?'snorm':'unorm')+String(bytes*8)
  }else if(!attribute.normalized&&a.type.startsWith('u')&&data.array instanceof Uint32Array)base='uint32'
  else {base='float32';expanded=true}
- const stride=expanded?n*4:step*bytes,offset=expanded?0:(attribute.offset??0)*bytes
+ if(expanded)base='float32'
+ const stride=expanded?n*4:byteStride,offset=expanded?0:byteOffset
  const stepMode=points||data.isInstancedInterleavedBuffer||data.isInstancedBufferAttribute?'instance':'vertex'
  const format=base+(slots>1?'x4':n>1?'x'+n:'')
  const attrs=[]
  for(let i=0;i<slots;i++)attrs.push({shaderLocation:a.location+i,offset:offset+16*i,format})
- return {source:expanded?attribute:data,stepMode,stride,attrs,attribute,expanded,bytes}
+ return {source:expanded?attribute:data,stepMode,stride,attrs,attribute,expanded,bytes,divisor}
 }
 function uploadBytes(q,buffer,data,offset=0,length=data.byteLength-offset){
  if(!length)return
@@ -37,6 +81,34 @@ function uploadBytes(q,buffer,data,offset=0,length=data.byteLength-offset){
   packed.set(new Uint8Array(data.buffer,data.byteOffset+lo,data.byteLength-lo))
   q.writeBuffer(buffer,lo,packed)
  }
+}
+function expand(attr,prior){
+ const n=attr.itemSize,repeat=(attr.data??attr).meshPerAttribute??1
+ const total=attr.count*n*repeat
+ const array=prior?.length===total?prior:new Float32Array(total)
+ // Bone indices and compact integer paint channels feed float shader
+ // inputs. The typed-array conversion is exact for every 8/16-bit value.
+ if(repeat===1&&!attr.data&&!attr.offset&&!attr.normalized&&attr.array.length===total){
+  array.set(attr.array)
+  return array
+ }
+ // Dynamic vec4 instance fields are often repeated in groups, e.g.
+ // positions, headings and phases for a school of fish. Keep the four
+ // values live across copies instead of rereading the destination.
+ if(repeat>1&&n===4&&!attr.data&&!attr.offset&&attr.array instanceof Float32Array){
+  const src=attr.array
+  for(let i=0,k=0;i<src.length;i+=4){
+   const x=src[i],y=src[i+1],z=src[i+2],w=src[i+3]
+   for(let j=0;j<repeat;j++){array[k++]=x;array[k++]=y;array[k++]=z;array[k++]=w}
+  }
+  return array
+ }
+ for(let i=0;i<attr.count;i++){
+  const first=i*n*repeat
+  for(let j=0;j<n;j++)array[first+j]=attr.getComponent(i,j)
+  for(let j=first+n;j<first+n*repeat;j++)array[j]=array[j-n]
+ }
+ return array
 }
 // Keep nearby edits in one queue call. For a few disjoint updates avoid
 // copying large untouched gaps. Bound both sorting work and queue traffic.
@@ -59,6 +131,26 @@ function uploadRanges(q,buffer,array,ranges){
  if(end>start)uploadBytes(q,buffer,array,start*bytes,(end-start)*bytes)
 }
 
+// Keep normalized byte colours and interleaved inputs in their native
+// formats on adapters with fewer buffer slots. Copy whole words so that
+// even bit patterns that would represent a NaN as a float stay intact.
+function repack(slot){
+ const dst=slot.words,stride=slot.stride/4
+ for(const p of slot.packed){
+  const data=p.source.data??p.source
+  if(p.last===data.version&&p.data===data.array)continue
+  const src=p.expanded?expand(p.attribute):data.array
+  const aligned=src.byteOffset%4===0
+  const words=new Uint32Array(aligned?src.buffer:new Uint8Array(src.buffer,src.byteOffset,src.byteLength).slice().buffer,
+   aligned?src.byteOffset:0,src.byteLength/4)
+  const n=p.stride/4
+  for(let i=p.packedOffset,j=0;i<dst.length;i+=stride,j+=n){
+   for(let c=0;c<n;c++)dst[i+c]=words[j+c]
+  }
+  p.last=data.version;p.data=data.array;slot.source.version++
+ }
+}
+
 export function drawRange(g,node,group){
  const start=Math.max(group?.start??0,g.drawRange.start,0)
  const end=Math.min(g.index?.count??g.attributes.position?.count??0,g.drawRange.start+g.drawRange.count,group?group.start+group.count:Infinity)
@@ -68,33 +160,35 @@ export function drawRange(g,node,group){
 }
 
 export class Streams{
- buffers=new WeakMap();layouts=new WeakMap();constants=new Map();owners=new WeakMap();sequence=0
+ buffers=new WeakMap();layouts=new WeakMap();owners=new WeakMap();uses=new WeakMap();registrations=new Set();sequence=0
  constructor(device,retire){this.device=device;this.retire=retire}
- constant(name){
-  const k=name==='color'||name==='instanceColor'?'color':name==='normal'?'normal':'zero'
-  if(!this.constants.has(k)){
-   const buffer=this.device.createBuffer({size:64,usage:vertex|upload})
-   this.device.queue.writeBuffer(buffer,0,new Float32Array(k==='color'?[1,1,1,1]:k==='normal'?[0,0,1,0]:[0,0,0,1]))
-   this.constants.set(k,{buffer})
+ defaults(){
+  if(!this.constants){
+   const data=new Float32Array([0,0,0,1, 0,0,1,0, 1,1,1,1,
+    1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1])
+   const buffer=this.device.createBuffer({size:data.byteLength,usage:vertex|upload})
+   this.device.queue.writeBuffer(buffer,0,data)
+   this.constants={buffer}
   }
-  return this.constants.get(k)
+  return this.constants
  }
  describe(program,node,g){
   let graph=this.layouts.get(g)
   if(!graph){graph=new WeakMap();this.layouts.set(g,graph)}
-  const key=node.isInstancedMesh?node:g
+  const key=node.isInstancedMesh||node.isBatchedMesh?node:g
   let map=graph.get(key)
   if(!map){map=new Map();graph.set(key,map)}
   const previous=map.get(program.id)
   if(previous){
    if(previous.version!==undefined&&previous.version===g.layoutVersion&&
-     previous.matrix===node.instanceMatrix&&previous.color===node.instanceColor&&!node.morphTargetInfluences)return previous
+     previous.matrix===node.instanceMatrix&&previous.color===node.instanceColor&&previous.ordinal===node.gpuInstanceIdStream&&
+     !node.morphTargetInfluences&&!node.morphTexture&&!node._matricesTexture)return previous
    let valid=true
    for(const a of previous.checks)if(resolve(a.input,node,g)!==a.attr){valid=false;break}
    if(valid){previous.version=g.layoutVersion;return previous}
   }
   const slots=[],checks=[],packed=new Map()
-  let objects
+  let defaults,objects,maxInstances=Infinity
   for(const a of program.attributes){
    if(a.perObject){
     objects??={arrayStride:0,attributes:[],stepMode:'instance'}
@@ -108,13 +202,17 @@ export class Streams{
    const attr=resolve(a,node,g)
    checks.push({input:a,attr})
    if(!attr){
-    const attrs=[]
-    for(let i=0;i<(a.size===16?4:1);i++)attrs.push({shaderLocation:a.location+i,offset:i*16,format:'float32x4'})
-    slots.push({constant:this.constant(a.name),attrs,stride:0,stepMode:'vertex'})
+    if(!defaults){
+     defaults=[]
+     slots.push({constant:this.defaults(),attrs:defaults,stride:0,stepMode:'vertex'})
+    }
+    const color=a.name==='color'||a.name==='instanceColor'||a.name==='batchingColor'
+    const offset=a.size===16?48:color?32:a.name==='normal'?16:0
+    for(let i=0;i<(a.size===16?4:1);i++)defaults.push({shaderLocation:a.location+i,offset:offset+i*16,format:'float32x4'})
     continue
    }
-   const slot=describe(attr,a,node.isPoints)
-   if(slot.stepMode==='instance'&&g.isInstancedBufferGeometry)g._maxInstanceCount=Math.min(g._maxInstanceCount??Infinity,attr.count)
+   const slot=describe(attr,a,node.isPoints&&!nativePoints(node))
+   if(slot.stepMode==='instance'&&g.isInstancedBufferGeometry)maxInstances=Math.min(maxInstances,attr.count*slot.divisor)
    const existing=packed.get(slot.source)
    if(existing){
     existing.attrs.push(...slot.attrs)
@@ -122,6 +220,7 @@ export class Streams{
     packed.set(slot.source,slot);slots.push(slot)
    }
   }
+  if(maxInstances<Infinity)g._maxInstanceCount=maxInstances
   // The packed object stream needs a real slot even though it lives in
   // the uniform arena and is bound by the caller.
   const limit=this.device.limits.maxVertexBuffers-(objects?1:0)
@@ -129,33 +228,124 @@ export class Streams{
   const buffers=slots.map(({attrs,stride,stepMode})=>({attributes:attrs,arrayStride:stride,stepMode}))
   if(objects)buffers.push(objects)
   const result={slots,buffers,checks,key:JSON.stringify(buffers),version:g.layoutVersion,objectStride:objects?.arrayStride,
-   matrix:node.instanceMatrix,color:node.instanceColor}
-  map.set(program.id,result)
-  if(!this.owners.has(g)){
-   const dispose=()=>{
-    g.removeEventListener('dispose',dispose)
-    for(const entry of map.values())for(const slot of entry.slots)if(slot.source)this.release(slot.source)
-    this.release(g.index)
-    this.layouts.delete(g);this.owners.delete(g)
-   }
-   this.owners.set(g,dispose);g.addEventListener('dispose',dispose)
+   matrix:node.instanceMatrix,color:node.instanceColor,ordinal:node.gpuInstanceIdStream,
+   packedInstances:slots.some(s=>s.packed&&s.stepMode==='instance')}
+  if(node.isInstancedMesh)for(const slot of slots){
+   if(slot.stepMode!=='instance'||slot.source===result.matrix||slot.source===result.color)continue
+   if(result.payload)result.packedInstances=true
+   result.payload=slot.source
   }
+  map.set(program.id,result)
+  for(const slot of slots)if(slot.source)this.track(g,slot.source,node,slot.packed&&slot.stepMode==='instance')
+  this.track(g,g.index)
   return result
+ }
+ // Geometry variants (skins, coats, mirrored actors) often share streams.
+ // Keep each stream live until the last geometry that used it has retired.
+ track(g,source,node,packed){
+  if(!source)return
+  // A repeated mesh can leave the scene while the underlying geometry
+  // remains in use by another mesh or by the next chapter.
+  const owner=node?.isInstancedMesh&&node.addEventListener&&
+   (source===node.instanceMatrix||source===node.instanceColor||source===node.gpuInstanceIdStream||source.morph||packed)?node:g
+  if(!owner.addEventListener)return
+  let record=this.owners.get(owner)
+  if(!record){
+   const owned=new Set(),ref=new WeakRef(owner)
+   const dispose=()=>{
+    owner.removeEventListener('dispose',dispose)
+    for(const s of owned){
+     const n=this.uses.get(s)-1
+     if(n>0&&!this.disposing)this.uses.set(s,n)
+     else {this.uses.delete(s);this.release(s)}
+    }
+    if(owner.isInstancedMesh)this.layouts.get(owner.geometry)?.delete(owner)
+    else this.layouts.delete(owner)
+    this.owners.delete(owner);this.registrations.delete(ref)
+   }
+   record={owned,dispose}
+   this.registrations.add(ref);this.owners.set(owner,record);owner.addEventListener('dispose',dispose)
+  }
+  if(!record.owned.has(source)){
+   this.uses.set(source,(this.uses.get(source)??0)+1)
+   record.owned.add(source)
+  }
+ }
+ // Warm the exact physical buffers the pipeline uses without submitting
+ // a fake draw. Do this after compilation to include packed mobile layouts.
+ preloadInstances(o){this.preload(o,true)}
+ preload(o,instancesOnly=false){
+  const g=o.geometry
+  const layouts=this.layouts.get(g)?.get(o.isInstancedMesh||o.isBatchedMesh?o:g)
+  if(layouts?.size){
+   const bindings=[]
+   for(const layout of layouts.values()){
+    if(!instancesOnly){this.bind(null,layout,g,bindings,null);continue}
+    for(const slot of layout.slots)if(slot.stepMode==='instance'&&slot.source){
+     if(slot.packed)repack(slot)
+     this.resolve(slot,slot.source,vertex,slot.expanded)
+    }
+   }
+   return
+  }
+  const prepare=(name,attr)=>{
+   if(!attr)return
+   const slot=describe(attr,{name,type:'float',location:0},false)
+   this.track(g,slot.source,o)
+   this.get(slot.source,vertex,slot.expanded)
+  }
+  if(!instancesOnly){
+   for(const name in g.attributes)prepare(name,g.attributes[name])
+   for(const name in g.morphAttributes)for(const attr of g.morphAttributes[name])prepare(name,attr)
+   if(g.index){this.track(g,g.index);this.get(g.index,index)}
+  }
+  prepare('instanceMatrix',o.instanceMatrix)
+  prepare('instanceColor',o.instanceColor)
+  prepare('evInstanceOrdinal',o.gpuInstanceIdStream)
+  prepare('batchingMatrix',channel(o._matricesTexture,16))
+  prepare('batchingColor',channel(o._colorsTexture,4))
+  prepare('evMorphWeights',channel(o.morphTexture,4,true))
+ }
+ drawBatch(pass,o,stats){
+  const ids=o._indirectTexture?.image.data
+  const indexed=!!o.geometry.index
+  const divisor=indexed?o.geometry.index.array.BYTES_PER_ELEMENT:1
+  const starts=o._multiDrawStarts,counts=o._multiDrawCounts,n=o._multiDrawCount
+  for(let i=0;i<n;){
+   const start=starts[i],count=counts[i],first=ids?ids[i]:0
+   let j=i+1
+   // Merge only contiguous transforms of the same mesh. Draw order is
+   // significant even for opaque geometry with repeated depth values.
+   if(ids)while(j<n&&ids[j]===first+j-i&&starts[j]===start&&counts[j]===count)j++
+   if(count>0){
+    if(indexed)pass.drawIndexed(count,j-i,start/divisor,0,first)
+    else pass.draw(count,j-i,start,first)
+    stats.calls++;stats.triangles+=(j-i)*count/3
+   }
+   i=j
+  }
  }
  interleave(slots,limit){
   for(const stepMode of ['vertex','instance']){
-   const list=slots.filter(s=>s.stepMode===stepMode&&!s.constant&&!s.attribute.isInterleavedBufferAttribute&&s.attribute.itemSize<=4)
+   const list=slots.filter(s=>s.stepMode===stepMode&&!s.constant)
    if(list.length<2)continue
-   const stride=list.reduce((n,s)=>n+s.attribute.itemSize,0),count=Math.min(...list.map(s=>s.attribute.count))
-   const array=new Float32Array(stride*count),attrs=[]
+   // Pack just enough inputs to fit. Prefer immutable, narrow channels so
+   // an animated matrix upload need not also copy all the other fields.
+   list.sort((a,b)=>+(a.source.usage===35048)-+(b.source.usage===35048)||a.stride-b.stride)
+   list.length=Math.min(list.length,1+slots.length-limit)
+   list.sort((a,b)=>slots.indexOf(a)-slots.indexOf(b))
+   const stride=list.reduce((n,s)=>n+s.stride,0),count=Math.min(...list.map(s=>s.attribute.count*s.divisor))
+   const words=new Uint32Array(stride/4*count),attrs=[]
    let offset=0
    for(const s of list){
-    const n=s.attribute.itemSize
-    attrs.push({shaderLocation:s.attrs[0].shaderLocation,offset:4*offset,format:'float32'+(n>1?'x'+n:'')})
-    s.packedOffset=offset;offset+=n
+    for(const a of s.attrs)attrs.push({...a,offset:offset+a.offset})
+    s.packedOffset=offset/4;offset+=s.stride
     slots.splice(slots.indexOf(s),1)
    }
-   slots.push({source:{version:0,array},packed:list,stepMode,stride:stride*4,attrs})
+   // Preserve the float view of all-float streams for CPU readers. Repack
+   // through the same memory as raw words, including mixed byte formats.
+   const array=attrs.every(a=>a.format.startsWith('float32'))?new Float32Array(words.buffer):words
+   slots.push({source:{version:0,array},words,packed:list,stepMode,stride,attrs})
    if(slots.length<=limit)break
   }
   if(slots.length>limit)throw Error('Vertex input exceeds device stream limit')
@@ -164,8 +354,8 @@ export class Streams{
   if(!source)return
   const r=this.buffers.get(source)
   if(!r)return
-  r.retired=true;r.scratch=null
-  for(const b of r.buffers)this.retire(b)
+  r.retired=true;r.packed=null;r.scratch=null
+  for(const b of r.buffers)if(this.disposing)b.destroy();else this.retire(b)
   this.buffers.delete(source)
  }
  get(source,usage,expanded=false){
@@ -174,26 +364,23 @@ export class Streams{
   const src=data.array
   if(rec&&rec.version===version&&rec.src===src){rec.seen=this.sequence;return rec.buffer}
   const widen=!expanded&&usage===index&&src instanceof Uint8Array
-  const size=Math.max(4,round(expanded?attr.count*attr.itemSize*4:widen?src.length*2:src.byteLength))
-  if(!rec||rec.size!==size){
+  // Expansion includes every repeated instance and any padded morph weights.
+  let array=expanded?expand(attr,rec?.packed):src
+  const size=Math.max(4,round(widen?src.length*2:array.byteLength))
+  const indexBytes=usage===index?(widen?2:array.BYTES_PER_ELEMENT):0
+  if(!rec||rec.size!==size||rec.indexBytes!==indexBytes){
    if(rec)this.release(source)
-   rec={size,buffers:[],frame:-1,seen:-1,version:-1,slot:-1}
+   rec={size,indexBytes,buffers:[],frame:-1,seen:-1,version:-1,slot:-1}
    this.buffers.set(source,rec)
   }
-  // writeBuffer snapshots its input synchronously. Reuse CPU conversion
-  // storage on repeated updates, without retaining a copy of static data.
-  let array=src
-  if(expanded||widen){
-   const Type=expanded?Float32Array:Uint16Array
-   array=rec.scratch instanceof Type?rec.scratch:new Type(size/Type.BYTES_PER_ELEMENT)
-   if(rec.buffer)rec.scratch=array
-   if(expanded){
-    const n=attr.itemSize
-    for(let i=0;i<attr.count;i++)for(let j=0;j<n;j++)array[i*n+j]=attr.getComponent(i,j)
-   }else{
-    array.set(src)
-    if(src.length<array.length)array[src.length]=0
-   }
+  // writeBuffer snapshots CPU memory synchronously. Retain conversion
+  // storage for dynamic or repeatedly edited streams, not static scenery.
+  if(expanded&&(rec.buffer||data.usage===35048))rec.packed=array
+  if(widen){
+   array=rec.scratch??new Uint16Array(size/2)
+   array.set(src)
+   if(src.length<array.length)array[src.length]=0
+   if(rec.buffer||data.usage===35048)rec.scratch=array
   }
   // The first view may have read last frame's buffer without an upload.
   // Reserve that slot and give each later edit a distinct snapshot until submit.
@@ -213,6 +400,11 @@ export class Streams{
   else uploadBytes(this.device.queue,buf,array)
   rec.slot=slot;rec.next=slot+1;rec.buffer=buf;rec.version=version;rec.src=src
   data.clearUpdateRanges?.();data.onUploadCallback?.()
+  // Large static batches release the CPU copy on upload. Keep the GPU
+  // allocation alive for the next view and let the old array be collected.
+  // A real replacement or a new version still needs its own upload.
+  const after=data.array
+  if(after!==src&&after?.length===0&&after.constructor===src.constructor&&data.version===version)rec.src=after
   return buf
  }
  // Layout slots already own their attribute identity. Remember the live
@@ -229,28 +421,47 @@ export class Streams{
   return buffer
  }
  changed(layout,g,prior,compact){return this.bind(null,layout,g,prior,compact)}
+ // A compute pass can supply a pose for this presentation only. The
+ // simulation stream and its upload version stay untouched. Each shadow,
+ // reflection, replay and colour draw consults the same override.
+ displayMatrices(source,buffer){
+  this.displayed=this.poses??=new WeakMap()
+  let pose=this.poses.get(source)
+  if(!pose){pose={};this.poses.set(source,pose)}
+  pose.buffer=buffer;pose.version=source.version;pose.serial=this.poseSerial
+ }
+ poseSerial=0
+ clearMatrices(){this.displayed=null;this.poseSerial++}
  bind(pass,layout,g,prior,compact){
   let changed=false
   const slots=layout.slots
+  const pose=this.displayed&&layout.matrix&&!compact&&this.displayed.get(layout.matrix)
+  const sampled=pose&&pose.serial===this.poseSerial&&pose.version===layout.matrix.version&&pose.buffer
   for(let i=0;i<slots.length;i++){
    const slot=slots[i]
-   if(slot.packed){
-    for(const p of slot.packed){
-     const a=p.attribute
-     if(p.last===a.version&&p.array===a.array)continue
-     const array=slot.source.array,stride=slot.stride/4
-     for(let k=0;k<array.length/stride;k++)for(let c=0;c<a.itemSize;c++)array[stride*k+p.packedOffset+c]=a.getComponent(k,c)
-     p.last=a.version;p.array=a.array;slot.source.version++
-    }
-   }
+   if(slot.packed)repack(slot)
    const b=compact&&slot.stepMode==='instance'?(slot.source===layout.matrix?compact.output:slot.source===layout.color?compact.tint:compact.payload):
-    slot.constant?.buffer??this.resolve(slot,slot.source,vertex,slot.expanded)
+    sampled&&slot.source===layout.matrix?sampled:
+     slot.constant?.buffer??this.resolve(slot,slot.source,vertex,slot.expanded)
    if(prior[i]!==b){pass?.setVertexBuffer(i,b);prior[i]=b;changed=true}
   }
   if(g.index){
+   if(layout.owner!==g.index)this.track(g,g.index)
    const b=this.resolve(layout,g.index,index)
    if(prior.index!==b){pass?.setIndexBuffer(b,g.index.array instanceof Uint32Array?'uint32':'uint16');prior.index=b;changed=true}
   }
   return changed
+ }
+ dispose(){
+  // A reset can replace the device while the application still owns the
+  // scene. Detach listeners so it cannot retain this surface indefinitely.
+  this.disposing=true
+  this.clearMatrices()
+  this.poses=null
+  for(const ref of this.registrations)this.owners.get(ref.deref())?.dispose()
+  this.registrations.clear()
+  this.disposing=false
+  this.constants?.buffer.destroy()
+  this.constants=null
  }
 }

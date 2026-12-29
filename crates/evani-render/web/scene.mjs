@@ -185,6 +185,29 @@ export function sortDepth(node,geometry,clip){
   return clip[2]*x+clip[6]*y+clip[10]*z+clip[14]
 }
 
+// Opt-in for long meshes such as strips of terrain. A bounding sphere
+// can intersect the eye while the entire shelf lies beyond one clip
+// plane. Project each plane onto the local box axes without allocating
+// or transforming eight corners for each camera. For skinned actors use
+// only an authored box that covers the animation, never the rest pose.
+function intersects(node,volume){
+  if(!node.intersectsFrustum(volume))return false
+  if(!node.userData?.tight||node.isInstancedMesh||node.isBatchedMesh)return true
+  const g=node.geometry,m=node.matrixWorld.elements
+  if(node.isSkinnedMesh&&!g.boundingBox)return true
+  if(!g.boundingBox)g.computeBoundingBox()
+  const {min,max}=g.boundingBox
+  for(const p of volume.planes){
+    const n=p.normal
+    const x=n.x*m[0]+n.y*m[1]+n.z*m[2]
+    const y=n.x*m[4]+n.y*m[5]+n.z*m[6]
+    const z=n.x*m[8]+n.y*m[9]+n.z*m[10]
+    const d=n.x*m[12]+n.y*m[13]+n.z*m[14]+p.constant
+    if(d+x*(x>0?max.x:min.x)+y*(y>0?max.y:min.y)+z*(z>0?max.z:min.z)<-.002)return false
+  }
+  return true
+}
+
 // Selection deliberately precedes camera clipping for the shadow list.
 // A building behind the viewer may still cast a shadow in front of it.
 // Never cache visibility across cameras, cuts, or destruction events.
@@ -199,7 +222,7 @@ function collect(node,order,v){
       if(node.castShadow)v.lights.pushShadow(node)
     }else if(node.isLOD){
       if(node.autoUpdate)node.update(v.camera)
-    }else if((mesh||node.isSprite)&&(!node.frustumCulled||node.intersectsFrustum(v.frustum))){
+    }else if((mesh||node.isSprite)&&(!node.frustumCulled||intersects(node,v.frustum))){
       const m=node.material
       if(m.visible!==false){
         const g=v.geometry.update(node)
@@ -224,7 +247,7 @@ export function shadowPass(queue,mask,frustum,emit){
   for(let i=0;i<list.length;i++){
     const node=list[i]
     if(!(mask&node.layers.mask))continue
-    if(node.frustumCulled&&!node.intersectsFrustum(frustum))continue
+    if(node.frustumCulled&&!intersects(node,frustum))continue
     emit(node)
   }
 }
@@ -246,12 +269,18 @@ export function scenePipeline(device){
   const stack=[]
   let depth=0
   const stats={passes:0,shadowViews:0,visibleDraws:0}
-  function render(world,camera){
+  // Ordered layers share a view, light set, parent group ordering, geometry
+  // collection and attachments. A mesh on two layers is drawn twice. The
+  // scene hooks run once for the pass, object hooks for each matching layer.
+  function render(world,camera,layers,afterShadow){
     if(!camera?.isCamera)throw new TypeError('Expected a camera')
     if(device.lost())return
+    const saved=camera.layers.mask
+    if(layers&&(!layers.length||camera.isArrayCamera))throw new TypeError('Expected ordered masks and a single camera')
     const index=depth++
     const v=stack[index]??=device.createView()
     try{
+      if(layers)camera.layers.mask=layers[0]
       if(world.matrixWorldAutoUpdate)world.updateMatrixWorld()
       if(!camera.parent&&camera.matrixWorldAutoUpdate)camera.updateMatrixWorld()
       device.begin(v,world,camera,index)
@@ -259,6 +288,7 @@ export function scenePipeline(device){
       queue.begin()
       v.camera=camera
       v.mask=camera.layers.mask
+      if(layers)for(let i=1;i<layers.length;i++)v.mask|=layers[i]
       v.sign=camera.reversedDepth?-1:1
       collect(world,0,v)
       if(v.sorted)queue.sort(v.opaqueSort,v.blendSort)
@@ -266,12 +296,15 @@ export function scenePipeline(device){
       stats.passes++
       stats.visibleDraws+=queue.opaque.length+queue.transparent.length+queue.transmissive.length
       if(v.shadows&&v.lights.state.shadowsArray.length)device.depth(v,world,camera)
+      // The atlas is ready and the main colour pass is still closed.
+      // Secondary views may sample it now, using their own view stack.
+      if(afterShadow)afterShadow()
       device.light(v)
       if(queue.transmissive.length)device.transmit(v,world,camera)
       device.clear(v,world)
       if(camera.isArrayCamera){
         for(const eye of camera.cameras)drawView(v,world,eye,eye.viewport)
-      }else drawView(v,world,camera)
+      }else drawView(v,world,camera,undefined,layers)
       device.resolve(v,world,camera)
     }finally{
       try{
@@ -279,17 +312,26 @@ export function scenePipeline(device){
       }finally{
         v.queue?.end()
         v.camera=v.queue=v.lights=v.geometry=null
+        if(layers)camera.layers.mask=saved
         depth--
       }
     }
   }
-  function drawView(v,world,camera,viewport){
+  function drawView(v,world,camera,viewport,layers){
     device.bind(v,camera,viewport)
-    const q=v.queue
+    if(layers){
+      for(let i=0;i<layers.length;i++){
+        if(i)device.layer?.(v)
+        camera.layers.mask=layers[i]
+        drawQueues(v.queue,world,camera)
+      }
+    }else drawQueues(v.queue,world,camera)
+    device.unbind(v)
+  }
+  function drawQueues(q,world,camera){
     if(q.opaque.length)submit(q.opaque,world,camera,device.draw,device.batch)
     if(q.transmissive.length)submit(q.transmissive,world,camera,device.draw)
     if(q.transparent.length)submit(q.transparent,world,camera,device.draw)
-    device.unbind(v)
   }
   function shadow(mask,frustum,emit){
     if(!depth)throw Error('Shadow pass outside an Evani view')

@@ -2,6 +2,8 @@
 
 The [scene encoder](../crates/evani-render/web/scene.mjs) drives an existing graphics surface. Register the surface with `RenderModule::external_surface()` and present through `DrawCallback`. Keep one animation clock. Each callback can encode more than one view. The browser modules are dependency-free ES modules and ship only when an application imports them.
 
+An application that supplies `materialLayers` can set `mesh.gpuMaterialVariant` to an integer from 1 to 65535 before scene preparation. The layer callback receives this number as `settings.materialVariant` on colour draws. The default and all depth-only draws use zero. Use a small, fixed family of variants for a shared material, such as a solid patch in a sheet that can have holes elsewhere. Variants select separate shader cache entries and preserve the original material identity, queue ordering and uniform objects. The application must keep its assumptions about the geometry true while a variant is selected.
+
 ## What stays on the GPU
 
 Use the [visibility module](GPU_VISIBILITY.md) for a large bank of indexed instances that share a pipeline and geometry. Static bounds, instance order, scratch space and the indirect draw parameters remain on the device. Dynamic groups can generate their bounds in an earlier compute pass. Draw bundles capture stable pipelines and buffers. Warm both drawing and compute pipelines before first contact. Visibility count never has to pass back through JavaScript.
@@ -36,9 +38,230 @@ The application adapter provides these operations.
 
 During `begin`, provide `queue=queues.get(world,level)`, a 16-number column-major view projection in `clip`, `frustum`, `geometry.update(node)`, and a light collector with `pushLight`, `pushShadow` and `state.shadowsArray`. Set `sorted`, `shadows` and `receivers` according to the pass. Pass optional `opaqueSort` and `blendSort` comparators. Nodes supply a visibility bit, a layer bit mask, children, transform and bounding sphere. A drawable can also supply material groups, an instance count and its own frustum intersection function. Keep scene changes that add or remove casters outside the depth loop.
 
+### Keeping the original instance IDs
+
+For a small ordered `InstancedMesh`, a draw hook can skip invisible rows at
+both ends without moving matrices or colours. Set `mesh.firstInstance` to the
+first visible row (default zero) and `mesh.count` to the number of rows to
+draw. For example, a start of 7 and a count of 3 preserve instance IDs 7, 8
+and 9. Both indexed and plain draws use the original streams. Each bound
+instance stream must cover the entire range.
+
+Keep the full bounds and count for scene collection. Calculate the range in
+`onBeforeRender` or `onBeforeShadow` using that pass's camera, then restore
+both values in the matching after hook. Keep all rows between the two ends.
+Skip this optimization for animated vertices without conservative bounds.
+For banks using GPU compaction or region lists, let those paths choose the
+visible rows. A nonzero start bypasses compaction and cannot be combined
+with region lists. Changing the start invalidates the affected draw bundle
+and leaves its material and pipeline warm.
+
+## Preparing a level before play
+
+The browser entry point exports `Session`, `Surface`, `warmScene`,
+`activatePipelines` and the material archive codecs. One session owns the
+adapter and device. An app with an external surface supplies its authored
+scene, camera and the `material` export from the initialized Evani shader
+translator. For a scene that draws directly into an opaque canvas, use
+
+```js
+import {Session, warmScene, activatePipelines, materialArchive} from './index.mjs'
+
+const session = new Session({material}, {reportShader})
+await session.start()
+const surface = session.create({
+  canvas, alpha: false, depth: true,
+  materialArchive: book ? materialArchive(book) : null,
+  gpuInstances: true
+})
+await warmScene(surface, scene, camera, {progress})
+activatePipelines(surface)
+
+// From the app's draw callback
+surface.setRenderTarget(null)
+surface.render(scene, camera)
+surface.flush()
+```
+
+Call `session.close()` on teardown. Keep the scene graph and device alive
+across ordinary level changes. A device loss invalidates GPU resources.
+Handle `evanidevicelost` and `evanidevicerestored` on the canvas. Rebuild any
+procedural data the application no longer holds, or restore a saved checkpoint
+with a fresh session.
+
+The [preparation pass](../crates/evani-render/web/warm-scene.mjs) traverses
+hidden actors as well as visible meshes. It specializes the real vertex layout,
+front face, attachment formats, sample count and shadow state. It yields while
+linking batches so a loading card remains responsive. For an HDR renderer set
+`target` to the actual scene target and pass any reflection destinations in
+`additional`. Prepare again after a quality change that affects these states.
+
+| Scene property | Purpose |
+|---|---|
+| `node.warmMaterials` | Other materials selected by a draw hook on this geometry, such as a view crossing the waterline. |
+| `node.warmTargets` | Actual destinations for a node that draws only offscreen. These replace the main and additional colour targets. |
+| `node.userData.dynamicWinding` | Prepare both front faces for a mirrored transform. |
+| `material.userData.dynamicDepthWrite` | Prepare both depth-write modes for a fade that switches occlusion on or off. |
+| `node.warmPrepass()` or `material.warmPrepass(node)` | Return the camera depth mask used by a draw hook, or null when inactive. The mask uses the main colour pass attachments. |
+
+These queries must leave camera, geometry and actor state unchanged.
+[Activation](../crates/evani-render/web/activate-pipelines.mjs) exercises
+ready pipelines once with private one-pixel attachments and inert bindings.
+It can avoid a first-draw stall on drivers that defer linking. Upload the real
+geometry and textures before revealing the level.
+
+For long sequences, call `surface.programs.beginScene()` before preparing a
+scene. When all colour, shadow and helper work has compiled, call
+`surface.programs.trimScenes(256)` to target at most 256 linked programs.
+This optional budget preserves both the current and previous scenes, even
+when the two together need more space. It retires older programs together
+with their pipelines and unshared modules. The archive can discard expanded
+WGSL blocks and reconstruct them when needed. Prepare a revisited scene again
+before displaying it. The cumulative `programs.evictions` count includes
+reloaded entries when they are later retired again.
+
+A material can use a constant blend colour or alpha for a live fade. Select
+`CustomBlending`, set the colour factors to `ConstantAlphaFactor` and
+`OneMinusConstantAlphaFactor`, then vary `material.blendAlpha`. The draw
+pass owns the current value. The same compiled pipelines and recorded
+bundles can be reused across frames.
+
+The [archive](../crates/evani-render/web/material-archive.mjs) holds portable
+WGSL and binding descriptions. `encodeMaterialArchive({entries})` interns
+source blocks and reflection data. Reuse requires an exact material key,
+including the expanded source and options. A missing key falls back to the
+translator. The device still validates and links each pipeline. Compare
+`surface.programs.archiveHits` with the sum of `surface.programs.cache.size`
+and `surface.programs.evictions`. Record
+new entries in `surface.info.programs` during gameplay separately.
+
+## Coverage and layered effects
+
+Use `surface.renderWithLightPass(scene, camera, draw)` when a secondary
+view needs this frame's sun atlas and the main view needs the result.
+For example, shade the roots and tips of a coat once into a texture before
+drawing the strands. Evani calls `draw(surface)` synchronously after the
+shadow passes and before the main colour pass opens. The callback can
+select its own target and render a smaller scene with the same lights.
+Shadow updates stay disabled during that lookup. The surface restores
+the target, cube face, mip, auto-clear, statistics and shadow update flags
+even on failure. Keep the main scene and view unchanged in the callback.
+If an earlier reflection also needs the lookup, shade it before the
+reflection instead.
+
+Use `surface.renderLayers(scene, camera, masks)` to draw ordered layers with a
+single attachment set. Each element is a layer bit mask. Preserve order when
+blending, and separate passes whenever a draw needs to sample their output.
+A target can specify `beforeScenePass` for a fullscreen initialization draw.
+For matching multisample targets, `second.shareSamples = first` shares the
+multisample attachments while keeping each resolved image independent.
+Only discard samples after the last operation that reads them. Cube, volume
+and array targets use individual mip and face or slice views.
+
+For static indexed geometry, [specializeCoverage](../crates/evani-render/web/coverage.mjs)
+can use a solid material for triangles proven to have full coverage. The
+caller must bound all interpolated values, texture and noise contributions
+before choosing the solid variant. Keep any uncertain triangles on the
+original material. The opt-in `#pragma evani unroll` handles small constant
+loops. Profile it per material and check both appearance and compile time.
+
+### Testing depth before expensive shading
+
+Turn on `bundles` and `depthPrime` in the surface options, then mark the
+specific static meshes with `mesh.gpuDepthPrime = true`. Measure this on
+the target device. A GPU with efficient hidden surface removal can already
+skip much of this work, and running the vertex shader twice has a cost.
+
+Evani queues a depth-only draw for each object in an uninterrupted run of
+eligible meshes, then their original colour draws in the original order.
+The paired commands share one invariant vertex module, one upload and one
+set of bindings. Both use less-equal testing, so the last colour still wins
+a tie. A new ordered layer, ordinary draw or pass boundary ends the run.
+This only happens during command replay. A second page can serve a late
+refraction pass through the same eye without changing the first page.
+
+Each mesh must fully overwrite a single colour target and write depth.
+Keep clipping, alpha tests, blending, sample masks, fragment depth writes,
+storage writes, transmission, polygon bias, animated skin and instance
+streams on the ordinary path. The renderer checks the draw state and the
+linked shader before opting in. Prepare the scene before timing to include
+the extra pipeline in the warm-up. `surface.replay.primed` counts added
+commands. The normal call and triangle counters include them as well.
+
+## Smooth movement of instanced meshes
+
+For an animated bank whose objects retain their indices, set
+`mesh.sampleMatrices = true`. Supply `createMatrixFrames: r => new MatrixFrames(r)`
+when creating the surface. The simulation owns the instance transforms.
+Increment the matrix attribute's upload version after each edit.
+
+```js
+const poses = surface.matrixFrames
+await poses.prepare(scene)             // after a level change, before play
+// Before each simulation step
+poses.capture()
+update(dt)
+// For each displayed frame with a valid pair, before opening a render pass
+try {
+  poses.apply(alpha)
+  drawAllViews()
+  surface.flush()
+} finally {
+  poses.restore()
+}
+```
+
+Bypass interpolation across camera cuts. Call `prepare` again after a device
+replacement. The surface owns the scratch buffers. The first dispatch runs
+during preparation. A single compute pass can serve all banks, and the same
+output feeds shadow, reflection and colour views. Consecutive steps transfer
+one new set of matrices. Additional refreshes can reuse both poses.
+
+Use ordinary contiguous Float32 instance matrices with stable ordering.
+Distance-sorted particles and banks compacted by visibility need their own
+identity tracking. Avoid packing the matrix with other channels. Keep a
+conservative bound for the motion interval or disable frustum culling for
+the bank. A missing compute pipeline leaves the ordinary vertex stream in
+use. The lower-level `InstanceMotion` also accepts explicit pose histories.
+
 ## Keeping textures resident
 
 [Frame pairs](../crates/evani-render/web/frame-pair.mjs) provide a colour texture and a second field such as packed depth. Call `resize(width,height)`, then `copy(index,source)` for each input at its point of completion. `bind(pipeline,slot,makeGroup)` caches a binding for the pipeline and temporal slot (0 or 1). The callback receives the two texture views. Keep the remaining resources stable within each slot. Call `release()` on teardown, device loss or resource replacement. Use a single device whenever possible. A cross-API copy can dominate the cost of the scene on some browsers, even when the application never requests a readback.
+
+For immutable RGBA16F maps that a material reads in pairs, import
+`packChannels` from `channels.mjs`. For example,
+`const cracks = packChannels(surface, source, 'rb')` copies red and blue
+into an RG16F texture with every source mip and the same sampler. This
+uses the original half-float bits. Call between passes after the last
+bake, use the result in that material, and call `cracks.dispose()` at
+scene teardown. It is a snapshot. Recreate it if the source changes.
+Keep the original when another effect still needs the other channels.
+Measure the extra memory as well as read bandwidth.
+
+## Frame timing
+
+For an optional local counter, pass `timestamps: true` to the session and
+`meter: new FrameMeter()` to `session.create`. Requesting timestamps does not
+require an adapter to support them. Call `surface.meter.begin(surface.device, now)`
+before the frame, then `surface.flush()` and `surface.meter.end(now, cpuMs)`
+after a submitted picture. Supply the same animation timestamp in milliseconds
+to both calls. Call `reset()` when pausing, hiding the page or changing clocks.
+
+Once per second, `end` returns the number of submitted pictures per second,
+the p95 and longest frame intervals, mean CPU time and sampled GPU time in
+milliseconds. Between reports it returns null. GPU timing covers the first
+scene render pass through the first screen pass. It omits compute work before
+that first render pass and any later overlays. The meter attaches timestamps
+to existing passes and maps a 16-byte result asynchronously at most ten times
+per second for the counter. When there are no usable timestamps, `gpu` is null.
+
+For short pacing probes, call `surface.meter.sample(surface.device, now, report)`
+before the first pass of each requested picture. If the counter is enabled,
+call `begin` first so both consumers can share one query. A true result means
+the GPU clock is active or a mapping is outstanding. Keep drawing until
+`report(milliseconds)` has delivered enough valid samples. Only one map can
+be in flight. A false result means the device lacks support, a mapping has
+stalled, or repeated measurements were empty. Use another clock in that case.
 
 ## Reproducible checks
 

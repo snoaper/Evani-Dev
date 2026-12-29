@@ -2,55 +2,12 @@
 // or a built-in Evani surface. Output is a pair of WGSL modules and an
 // explicit WebGPU resource layout. The compiler runs only on a cache miss.
 import {lightBlock,tilesBlock} from './shading.mjs'
-const words=source=>new Set(source.match(/[A-Za-z_]\w*/g))
-function conditional(s,defs){
- return s.split('||').some(group=>group.split('&&').every(expr=>{
-  const term=expr.trim(),m=/^(!?)defined\s*\(?(\w+)\)?$/.exec(term)
-  if(m)return (m[2] in defs)!==!!m[1]
-  const match=/^(\w+)\s*(==|!=|>=|<=|>|<)?\s*(\d+)?$/.exec(term)
-  if(!match)throw Error('Unsupported material condition '+term)
-  const [,key,op,n]=match,x=Number(defs[key]??key)||0,y=Number(n)
-  return op==='=='?x===y:op==='!='?x!==y:op==='>'?x>y:op==='<'?x<y:op==='>='?x>=y:op==='<='?x<=y:!!x
- }))
-}
-function specialize(source,flags){
- const defs=Object.assign(Object.create(null),flags),result=[],levels=[],pending=[]
- // Only an active define or undef changes substitutions. Expand whole
- // stretches of code together, often with no remaining macro names.
- function commit(){
-  if(!pending.length)return
-  const body=pending.join('\n')
-  pending.length=0
-  result.push(Object.keys(defs).some(id=>body.includes(id))?
-   body.replace(/\b[A-Za-z_]\w*\b/g,id=>id in defs&&defs[id]!==''?String(defs[id]):id):body)
- }
- for(const [k,v] of Object.entries(defs))if(v===false)delete defs[k]
- let on=true
- const code=source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,'').replace(/\bprecision\s+\w+\s+\w+\s*;/g,'').replace(/\b(?:highp|mediump|lowp)\s+/g,'')
- for(const line of code.split(/\r?\n/)){
-  const command=/^\s*#\s*(\w+)\s*(.*)$/.exec(line)
-  if(command){
-   const key=command[1],arg=command[2].trim()
-   if(key==='if'||key==='ifdef'||key==='ifndef'){
-    const active=on&&(key==='if'?conditional(arg,defs):((arg in defs)===(key==='ifdef')))
-    levels.push({parent:on,hit:active});on=active
-   }else if(key==='elif'||key==='else'){
-    const last=levels.at(-1)
-    if(!last)throw Error('Unexpected '+key)
-    on=last.parent&&!last.hit&&(key==='else'||conditional(arg,defs))
-    last.hit||=on
-   }else if(key==='endif')on=levels.pop().parent
-   else if(on&&key==='define'){
-    commit()
-    const name=arg.split(/\s/)[0];defs[name]=arg.slice(name.length).trim()||1
-   }else if(on&&key==='undef'){commit();delete defs[arg]}
-   continue
-  }
-  if(on&&line.trim())pending.push(line)
- }
- if(levels.length)throw Error('Unclosed material condition')
- commit()
- return result.join('\n')
+import {normalize,integer} from './material-source.mjs'
+// A field called light.color is not a request for a vertex colour stream.
+// Ignore structure members when inferring built-ins and active resources.
+function words(source){
+ const globals=source.includes('struct')?source.replace(/\bstruct\s+\w+\s*\{[^{}]*\}/g,''):source
+ return new Set(globals.replace(/\.\s*\b[A-Za-z_]\w*/g,' ').match(/\b[A-Za-z_]\w*/g))
 }
 const shape={
  mat4:[16,4],mat3:[12,4],vec4:[4,4],vec3:[3,4],vec2:[2,2],float:[1,1],
@@ -68,7 +25,7 @@ const materialFields={
  map:'sampler2D',normalMap:'sampler2D',roughnessMap:'sampler2D',metalnessMap:'sampler2D',aoMap:'sampler2D',emissiveMap:'sampler2D',alphaMap:'sampler2D'
 }
 const inputs={position:'vec3',normal:'vec3',tangent:'vec4',uv:'vec2',color:'vec4',skinWeight:'vec4',skinIndex:'vec4',evMorph0:'vec3',evMorph1:'vec3',evMorph2:'vec3',evMorph3:'vec3'}
-const variable=/\b(?:(flat|smooth|noperspective)\s+)?(varying|attribute|in|out)\s+(\w+)\s+((?:\w+\s*,\s*)*\w+)\s*;/g
+const variable=/\b((?:(?:flat|smooth|noperspective|centroid|sample)\s+)*)(varying|attribute|in|out)\s+(\w+)\s+((?:\w+\s*,\s*)*\w+)\s*;/g
 const uniform=/\buniform\s+(\w+)\s+([^;{}]+);/g
 const align=(x,n)=>Math.ceil(x/n)*n
 function layout(fields){
@@ -88,14 +45,14 @@ function layout(fields){
 }
 
 function declarations(text,vertex,uniforms,attributes,vary,outputs){
- const sizes={}
- for(const m of text.matchAll(/\bconst\s+int\s+(\w+)\s*=\s*(\d+)\s*;/g))sizes[m[1]]=Number(m[2])
+ const sizes=new Map()
+ for(const m of text.matchAll(/\bconst\s+int\s+(\w+)\s*=\s*(\d+)\s*;/g))sizes.set(m[1],Number(m[2]))
  const body=text.replace(uniform,(_,type,list)=>{
   for(const entry of list.split(',')){
-   const m=/^(\w+)(?:\s*\[\s*(\w+)\s*\])?$/.exec(entry.trim())
+   const m=/^(\w+)(?:\s*\[\s*([^\]]+)\s*\])?$/.exec(entry.trim())
    if(!m)throw Error('Invalid parameter '+entry)
-   const name=m[1],count=m[2]?sizes[m[2]]??Number(m[2]):0
-   if(!Number.isInteger(count))throw Error('Unresolved array length '+entry)
+   const name=m[1],count=m[2]?integer(m[2],sizes):0
+   if(m[2]&&count<=0)throw Error('Invalid array length '+entry)
    if(uniforms.has(name)&&uniforms.get(name).type!==type)throw Error('Conflicting parameter '+name)
    uniforms.set(name,{type,name,count})
   }
@@ -104,14 +61,19 @@ function declarations(text,vertex,uniforms,attributes,vary,outputs){
  const raw=body.replace(/layout\s*\(\s*location\s*=\s*(\d+)\s*\)\s*out\s+(\w+)\s+(\w+)\s*;/g,(_,n,type,name)=>{
   outputs.set(name,{type,location:+n});return ''
  })
- return raw.replace(variable,(_,flat,kind,type,names)=>{
+ return raw.replace(variable,(_,qualifiers,kind,type,names)=>{
+  // Sampling without explicit interpolation is lost by some GLSL
+  // frontends. Mark perspective interpolation on both sides of the link.
+  const interpolation=qualifiers.trim()
+  const qualifier=/^(?:centroid|sample)$/.test(interpolation)?'smooth '+interpolation:interpolation
   for(const name of names.split(/\s*,\s*/)){
    if(kind==='attribute'||(vertex&&kind==='in'))attributes.set(name,{name,type})
    else if(!vertex&&kind==='out')outputs.set(name,{type,location:outputs.size})
    else{
     const old=vary.get(name)
     if(old&&old.type!==type)throw Error('Varying mismatch '+name)
-    const v=old??{name,type,flat:flat==='flat'}
+    const v=old??{name,type,qualifier}
+    if(qualifier)v.qualifier=qualifier
     v[vertex?'vs':'fs']=true
     vary.set(name,v)
    }
@@ -131,9 +93,10 @@ function textureBindings(f,binding){
 // GLSL allows texture + sampler pairs as function parameters. Split those
 // into separate resources to match the browser's binding model.
 function splitSamplers(source,textures){
+ if(!textures.size&&!source.includes('sampler'))return source
  let s=source.replace(/\btexture(?:2D|Cube)\b/g,'texture')
  const functions=[]
- s=s.replace(/\b(\w+)\s+(\w+)\s*\(([^{}();]*\bsampler(?:2D|3D)\b[^{}();]*)\)\s*\{/g,(_,ret,fn,args)=>{
+ if(s.includes('sampler'))s=s.replace(/\b(\w+)\s+(\w+)\s*\(([^{}();]*\bsampler(?:2D|3D)\b[^{}();]*)\)\s*\{/g,(_,ret,fn,args)=>{
   const params=args.split(','),indexes=[]
   for(let i=0;i<params.length;i++){
    const m=/\bsampler(2D|3D)\s+(\w+)/.exec(params[i])
@@ -210,6 +173,7 @@ function translate(api,source,vertex,textures){
 // Vertex shaders have no implicit texture derivatives. A level-zero
 // lookup preserves the behaviour of authored vertex displacement maps.
 function vertexSamples(s){
+ if(!s.includes('texture'))return s
  const calls=[]
  for(const match of s.matchAll(/\b(?:texture2D|texture)\s*\(/g)){
   let i=match.index+match[0].length,level=1,separators=0
@@ -223,24 +187,46 @@ function vertexSamples(s){
  for(const i of calls.reverse())s=s.slice(0,i)+',0.'+s.slice(i)
  return s.replace(/\b(?:texture2D|texture)\s*\(/g,'textureLod(')
 }
+// std140 pads scalar and two-component arrays to a 16-byte stride. Use
+// matching four-component WGSL storage and unpack only at the indexed read.
+const paddedArray={float:'vec4',int:'ivec4',uint:'uvec4',bool:'ivec4',vec2:'vec4',ivec2:'ivec4',uvec2:'uvec4'}
 function translateFields(s,f){
- if(!f.count||!['float','int','uint','vec2','ivec2','uvec2'].includes(f.type))return s
- const result=f.type.endsWith('2')?'.xy':'.x'
- return s.replace(new RegExp('\\b'+f.name+'\\s*\\[([^\\[\\]]+)\\]','g'),(_,idx)=>'evArray_'+f.name+'['+idx+']'+result)
+ if(!f.count||!paddedArray[f.type]||!s.includes(f.name))return s
+ const flag=f.type==='bool'
+ const prefix=(flag?'(':'')+'evArray_'+f.name+'['
+ const suffix=flag?'.x!=0)':f.type.endsWith('2')?'.xy':'.x'
+ const edits=[]
+ for(const m of s.matchAll(new RegExp('\\b'+f.name+'\\s*\\[','g'))){
+  const start=m.index+m[0].length
+  let end=start,level=1
+  while(end<s.length&&level){
+   const ch=s[end++]
+   if(ch==='[')level++
+   if(ch===']')level--
+  }
+  if(level)throw Error('Unclosed material index '+f.name)
+  edits.push({at:m.index,to:start,text:prefix},{at:end,to:end,text:suffix})
+ }
+ // Apply the inner and outer reads independently, even for table[table[i]].
+ for(const e of edits.sort((a,b)=>b.at-a.at))s=s.slice(0,e.at)+e.text+s.slice(e.to)
+ return s
 }
 function line(f){
- if(f.count&&['float','int','uint','vec2','ivec2','uvec2'].includes(f.type)){
-  const scalar=f.type.startsWith('i')?'i':f.type.startsWith('u')?'u':''
-  return scalar+'vec4 evArray_'+f.name+'['+f.count+'];'
- }
+ if(f.count&&paddedArray[f.type])return paddedArray[f.type]+' evArray_'+f.name+'['+f.count+'];'
  if(f.type==='bool')return 'int evBool_'+f.name+';'
  return f.type+' '+f.name+(f.count?'['+f.count+']':'')+';'
 }
 const hasWord=(s,name)=>new RegExp('\\b'+name+'\\b').test(s)
+function stageSource(source,flags){
+ // Inactive directives and padded macro values should not force another
+ // translation of the same stage. Keep whitespace between operator tokens.
+ return normalize(source,flags).replace(/\r?\n(?:[ \t]*\r?\n)+/g,'\n')
+  .replace(/([=(,]) +([\w.]+) +(?=[,;)])/g,'$1$2')
+}
 export function compilePair(api,spec,settings={}){
  const vary=new Map(),outputs=new Map(),layoutInputs=new Map(),params=new Map()
- let v=declarations(specialize(spec.vs,spec.flags),true,params,layoutInputs,vary,outputs)
- let f=declarations(specialize(spec.fs,spec.flags),false,params,layoutInputs,vary,outputs)
+ let v=declarations(stageSource(spec.vs,spec.flags),true,params,layoutInputs,vary,outputs)
+ let f=declarations(stageSource(spec.fs,spec.flags),false,params,layoutInputs,vary,outputs)
  const screen=settings.screen,point=spec.points,custom=spec.mode==='custom'
  if(hasWord(f,'gl_FragColor')){
   outputs.set('evOut',{type:'vec4',location:0})
@@ -313,19 +299,38 @@ export function compilePair(api,spec,settings={}){
    vsHeader+='layout(location='+(loc++)+') in vec'+n+' '+input+';\n'
    columns.push(input)
   }
-  vsHeader+=type+' '+name+';\n'
+  // Object-space normal maps read normalMatrix in the fragment. Forward
+  // the per-object columns without interpolation instead of a draw uniform.
+  if(fWords.has(name))vary.set(name,{name,type,qualifier:'flat',vs:true,fs:true})
+  else vsHeader+=type+' '+name+';\n'
   init+=name+'='+type+'('+columns.join(',')+');\n'
  }
- let next=0
- for(const {name,type,flat,vs,fs} of vary.values()){
+ let next=0,fragmentInit=''
+ for(const {name,type,qualifier,vs,fs} of vary.values()){
   if(!fs||!fWords.has(name)){
    if(vs&&vWords.has(name))vsHeader+=type+' '+name+';\n'
    continue
   }
   if(!vs)throw Error('Unlinked varying '+name)
-  const slot='layout(location='+(next++)+') '+(flat?'flat ':'')
-  vsHeader+=slot+'out '+type+' '+name+';\n'
-  fsHeader+=slot+'in '+type+' '+name+';\n'
+  const matrix=/^mat([234])(?:x([234]))?$/.exec(type)
+  const columns=matrix?+matrix[1]:1
+  const columnType=matrix?'vec'+(matrix[2]??matrix[1]):type
+  if(matrix){
+   // A matrix varying is several independently interpolated columns.
+   // WGSL stage I/O may contain only numeric scalars and vectors.
+   vsHeader+=type+' '+name+';\n'
+   fsHeader+=type+' '+name+';\n'
+  }
+  for(let i=0;i<columns;i++){
+   const symbol=matrix?'evVary'+next:name
+   const slot='layout(location='+(next++)+') '+(qualifier?qualifier+' ':'')
+   vsHeader+=slot+'out '+columnType+' '+symbol+';\n'
+   fsHeader+=slot+'in '+columnType+' '+symbol+';\n'
+   if(matrix){
+    end+=symbol+'='+name+'['+i+'];\n'
+    fragmentInit+=name+'['+i+']='+symbol+';\n'
+   }
+  }
  }
  for(const [name,q] of outputs)fsHeader+='layout(location='+q.location+') out '+q.type+' '+name+';\n'
  if(settings.batch==='paint'){
@@ -341,9 +346,9 @@ export function compilePair(api,spec,settings={}){
   // Only the stock standard fragment uses this entry point. Keep the
   // same PBR, texture and colour math, including ambient occlusion.
   fsHeader+='vec3 diffuse,emissive; float roughness,metalness;\n'
-  f=f.replace(/\bvoid\s+main\s*\(\s*\)\s*\{/,m=>m+
-   'diffuse=evAlbedoRough.xyz;roughness=evAlbedoRough.w;emissive=evEmissionMetal.xyz;metalness=evEmissionMetal.w;\n')
+  fragmentInit+='diffuse=evAlbedoRough.xyz;roughness=evAlbedoRough.w;emissive=evEmissionMetal.xyz;metalness=evEmissionMetal.w;\n'
  }
+ if(fragmentInit)f=f.replace(/\bvoid\s+main\s*\(\s*(?:void)?\s*\)\s*\{/,x=>x+fragmentInit)
  const textures=new Map(),values=new Map()
  let binding=0
  for(const field of params.values()){
@@ -360,7 +365,7 @@ export function compilePair(api,spec,settings={}){
   }
   values.set(name,field)
   v=translateFields(v,field);f=translateFields(f,field)
-  if(field.type==='bool'){
+  if(field.type==='bool'&&!field.count){
    const pattern=new RegExp('\\b'+name+'\\b','g')
    v=v.replace(pattern,'(evBool_'+name+'!=0)');f=f.replace(pattern,'(evBool_'+name+'!=0)')
   }

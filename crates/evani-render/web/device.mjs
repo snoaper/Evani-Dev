@@ -1,17 +1,19 @@
 import {Color,Matrix4,SRGBColorSpace} from './math.mjs'
 import {Frustum,Plane} from './spatial.mjs'
-import {MeshDepthMaterial,PCFShadowMap,DoubleSide,BackSide,FrontSide} from './surfaces.mjs'
+import {MeshDepthMaterial,PCFShadowMap,DoubleSide,BackSide,FrontSide,CustomBlending} from './surfaces.mjs'
+import {setBlendConstant} from './blend-constant.mjs'
 import {scenePipeline,viewQueues} from './scene.mjs'
 import {Maps} from './maps.mjs'
-import {Streams,drawRange} from './streams.mjs'
-import {Lights,lightBytes,prepareShadow,writeLights,writeDraw} from './view.mjs'
+import {Streams,drawRange,nativePoints} from './streams.mjs'
+import {Lights,lightBytes,prepareShadow,beginShadowPass,writeLights,writeDraw} from './view.mjs'
 import {Programs,UniformArena,solidPrepass} from './programs.mjs'
 import {prime} from './library.mjs'
-import {Replay} from './replay.mjs'
+import {Replay,checkInstanceRange} from './replay.mjs'
 import {PagePass} from './pages.mjs'
 import {InstancePass} from './instance-pass.mjs'
+import {prepareDraw,batchWarmup,sceneLights,viewTarget} from './warm-scene.mjs'
 import {LightTiles} from './tile-lights.mjs'
-import {autoBatch,batchMinimum,batchable,batchEnd,estimatePacked,packObjects,palette,drawShapes,captureBatchStock,stockFor} from './auto-batch.mjs'
+import {autoBatch,batchMinimum,batchEnd,estimatePacked,packObjects,drawShapes,captureBatchStock} from './auto-batch.mjs'
 
 const activeFrame=Symbol()
 
@@ -135,7 +137,6 @@ function properties(images){
  const props=new WeakMap()
  return {get(m){if(!props.has(m))props.set(m,{});return props.get(m)},has(m){return images.has(m)||props.has(m)},remove(m){props.delete(m)}}
 }
-const atlasTargets={formats:[],signature:'shadow',depth:true,samples:1,depthOnly:true}
 // Affine world transforms need only the linear part to decide winding.
 // Retain the full determinant for user-supplied projective matrices.
 function inverted(world){
@@ -148,30 +149,51 @@ function releaseBindings(v){
  if(v.textureValues)v.textureValues.length=0
 }
 function tint(c,a){return {r:c.r,g:c.g,b:c.b,a}}
-function passFor(r,v,clearColor,clearDepth){
+// The display uses the browser's top-left origin. Offscreen passes already
+// invert their projection, so render-target rectangles stay in texture space.
+function scissor(pass,x,y,w,h,width,height){
+ const lo=Math.max(0,Math.min(width,Math.floor(x))),top=Math.max(0,Math.min(height,Math.floor(y)))
+ pass.setScissorRect(lo,top,Math.max(0,Math.min(width,Math.ceil(x+w))-lo),Math.max(0,Math.min(height,Math.ceil(y+h))-top))
+}
+export function passFor(r,v,clearColor,clearDepth){
  const rt=v.destination,w=rt.w,h=rt.h
  const clear=v.world?.background?.isColor?v.world.background:null
  const value=tint(clear??r.clearColor,clear?1:r.clearAlpha)
- const rect=rt.screen&&r.scissorTest&&r.viewport
- const preserve=rect&&r.scissorStarted
- if(rect)r.scissorStarted=true
- const colors=rt.colors.map(c=>({view:c.sides?.[r.face]??c.first??c.view,loadOp:!preserve&&(clear||clearColor)?'clear':'load',storeOp:'store',clearValue:value}))
+ const rect=rt.screen&&r.viewport
+ const preserve=rt.screen&&r.scissorTest&&r.scissorStarted
+ if(rt.screen&&r.scissorTest)r.scissorStarted=true
+ const loadOp=!preserve&&(clear||clearColor)?'clear':'load'
+ const colors=rt.screen?rt.colors.map(c=>({view:c.view,loadOp,storeOp:'store',clearValue:value})):
+  r.maps.attachments(rt,v.face??r.face??0,loadOp,value)
  const desc={label:v.world?.name||v.target?.texture?.name||'Scene pass',colorAttachments:colors}
  if(rt.resolve)colors[0].resolveTarget=rt.resolve
- if(rt.depth)desc.depthStencilAttachment={view:rt.depth.view,depthLoadOp:clearDepth?'clear':'load',depthStoreOp:'store',depthClearValue:1}
+ if(rt.depth){
+  const discard=rt.samples>1?!rt.depthResolve&&v.target?.storeMultisampledDepthBuffer===false:v.target?.storeDepthBuffer===false
+  desc.depthStencilAttachment={view:rt.depth.view,depthLoadOp:clearDepth?'clear':'load',depthStoreOp:discard?'discard':'store',depthClearValue:1}
+ }
+ r.meter?.pass(desc,rt.screen)
  const pass=r.commands().beginRenderPass(desc)
  if(rect){
   const [x,y,a,b]=rect
   pass.setViewport(x,h-y-b,a,b,0,1)
-  const [left,bottom,width,height]=r.scissor??rect
-  pass.setScissorRect(Math.floor(left),Math.floor(h-bottom-height),Math.floor(width),Math.floor(height))
+  if(r.scissorTest){
+   const [left,bottom,width,height]=r.scissor??rect
+   scissor(pass,left,h-bottom-height,width,height,w,h)
+  }
  }
  const vp=v.target?.viewport
  if(vp&&(vp.x||vp.y||vp.z!==w||vp.w!==h))pass.setViewport(vp.x,vp.y,vp.z,vp.w,0,1)
+ if(v.target?.scissorTest){
+  const s=v.target.scissor
+  scissor(pass,s.x,s.y,s.z,s.w,w,h)
+ }
  v.pass=pass;v.streams=[];v.bound=null;v.group=null
  return pass
 }
 
+export function finishPass(r,v){
+ if(v.target)r.maps.finish(r.commands(),v.destination,v.face??r.face??0)
+}
 function pipeline(r){
  const device={
   lost:()=>r.lost||r.disposed,
@@ -179,8 +201,8 @@ function pipeline(r){
   begin(v,world,camera,level){
    if(world.isScene)world.onBeforeRender(r,world,camera,r.target)
    v.active=true;v.prior=r.current
-   v.world=world;v.eye=camera;v.target=r.target
-   v.destination=v.target?r.maps.target(v.target):r.screen()
+   v.world=world;v.eye=camera;v.target=r.target;v.face=r.face||0
+   v.destination=v.target?r.maps.target(v.target,r.mip||0):r.screen()
    v.screen=!v.target;v.depthOnly=false
    v.width=v.destination.w;v.height=v.destination.h
    v.sorted=r.sortObjects
@@ -199,7 +221,7 @@ function pipeline(r){
   },
   background(v){
    v.clip=v.clipping
-   if(!r.arena.pages.length&&!r.options.bundles){
+   if(r.arena.pages?.length===0&&!r.options.bundles){
     const q=v.queue,draws=q.used+q.casters.length
     if(q.opaque.length>=128&&autoBatch(r.options)&&r.renderBufferDirect===direct&&!v.world.overrideMaterial&&!v.eye.isArrayCamera)
      estimatePacked(r.arena,draws,q.opaque,v.mask,v.world,inverted,v.shapes,r.batchStock)
@@ -222,22 +244,24 @@ function pipeline(r){
    const view=r.depthView
    view.target=shadow.map;view.destination=destination;view.world=r.emptyWorld
    view.width=shadow.map.width;view.height=shadow.map.height;view.drawNumber=v.drawNumber
-   const instances=r.options.gpuInstances&&shadow.cameras.map(cam=>r.instances.select(v.queue.casters,cam,true))
-   const pass=passFor(r,view,false,true)
+   const instances=r.options.gpuInstances&&shadow.cameras.map((cam,i)=>i<(shadow.renderCount??shadow.cameras.length)?r.instances.select(v.queue.casters,cam,true):null)
+   const pass=beginShadowPass(r,view,shadow,passFor)
    const count=shadow.cameras.length,width=view.width/count
    r.current=view
    try{
-    for(let i=0;i<count;i++){
+    for(let i=0;i<(shadow.renderCount??count);i++){
      const cam=shadow.cameras[i]
      view.eye=cam
      view.instances=instances?.[i]
-     pass.setViewport(i*width,0,width,view.height,0,1)
+     if(cam.evViewport)pass.setViewport(...cam.evViewport,0,1)
+     else pass.setViewport(i*width,0,width,view.height,0,1)
      r.replay.begin(view)
      // The light's camera can include shadow-only silhouettes that the
      // street camera must never draw into the colour target.
-     r.evani.shadow(cam.layers.mask,cam.casterVolume,node=>{
+     r.evani.shadow(cam.casterMask??cam.layers.mask,cam.casterVolume,node=>{
       const g=node.geometry,m=node.material
       node.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse,node.matrixWorld)
+      if(node.customDepthMaterial)node.normalMatrix.getNormalMatrix(node.modelViewMatrix)
       if(Array.isArray(m)){
        for(const part of g.groups){
         const src=m[part.materialIndex]
@@ -275,8 +299,22 @@ function pipeline(r){
    r.depthView.lightPage=v.lightPage;r.depthView.lightOffset=v.lightOffset
   },
   transmit(){},
-  clear(v){passFor(r,v,r.autoClear,r.autoClear)},
+  clear(v){
+   // A fullscreen initializer can seed HDR colour and depth directly in
+   // tile memory before opaque or translucent draws use the same pass.
+   const seed=v.target?.beforeScenePass
+   const clear=!!seed||r.autoClear
+   passFor(r,v,clear,clear)
+   if(seed){
+    // light() has reserved the eye's uniform header, but the fullscreen
+    // initializer must still run directly before any scene bundles.
+    const replay=v.replay
+    v.replay=null
+    try{seed(r,v)}finally{v.replay=replay}
+   }
+  },
   bind(v,cam){v.eye=cam;if(v.camera.isArrayCamera)r.replay.begin(v)},
+  layer(v){v.replay?.finishPrime()},
   unbind(v){r.replay.end(v)},
   batch(rows,i,world,cam,mask){
    if(!autoBatch(r.options)||r.renderBufferDirect!==direct)return i
@@ -291,10 +329,10 @@ function pipeline(r){
   },
   draw(node,world,cam,g,m,group){
    node.onBeforeRender(r,world,cam,g,m,group)
-   node.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse,node.matrixWorld)
-   node.normalMatrix.getNormalMatrix(node.modelViewMatrix)
-   m.onBeforeRender(r,world,cam,g,node,group)
    try{
+    node.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse,node.matrixWorld)
+    node.normalMatrix.getNormalMatrix(node.modelViewMatrix)
+    m.onBeforeRender(r,world,cam,g,node,group)
     if(m.transparent&&m.side===DoubleSide&&!m.forceSinglePass){
      try{
       m.side=BackSide;r.renderBufferDirect(cam,world,g,m,node,group)
@@ -304,9 +342,9 @@ function pipeline(r){
    }finally{node.onAfterRender(r,world,cam,g,group)}
   },
   resolve(v,world,camera){
-   if(world.isScene)world.onAfterRender(r,world,camera)
    v.pass.end();v.pass=null
-   if(v.target&&(!v.target.faces||r.face===5))for(const color of v.destination.colors)r.maps.downsample(r.commands(),color)
+   finishPass(r,v)
+   if(world.isScene)world.onAfterRender(r,world,camera)
   },
   end(v){
    if(v.pass){v.pass.end();v.pass=null}
@@ -319,6 +357,7 @@ function pipeline(r){
  return scenePipeline(device)
 }
 export class Surface{
+ debug={checkShaderErrors:false}
  info=counter();sortObjects=true;autoClear=true;pixelRatio=1;userData={};toneMapping=0;toneMappingExposure=1;outputColorSpace=SRGBColorSpace
  clippingPlanes=[];shadowMap={enabled:false,type:PCFShadowMap,autoUpdate:true,needsUpdate:false}
  clearColor=new Color(0);clearAlpha=0;target=null;current=null;disposed=false;lost=false
@@ -347,18 +386,56 @@ export class Surface{
   this.width=this.domElement.width;this.height=this.domElement.height
   this.alpha=alpha;this.antialias=antialias;this.clearAlpha=alpha?0:1
   this.depthUniforms=new Set(depthUniforms);this.unfilteredUniforms=new Set(unfilteredUniforms)
+  this.meter=options.meter
   this.resetDevice()
   session.surfaces.add(this)
   if(canvas?.dataset){canvas.dataset.renderer='Evani.dev';canvas.dataset.api='WebGPU'}
   this.evani=pipeline(this)
-  this.render=(world,eye)=>{
+  this.render=(world,eye,layers,afterShadow)=>{
    if(!this.lost&&!this.disposed){
-    try{this.evani.render(world,eye)}
+    try{this.evani.render(world,eye,layers,afterShadow)}
     catch(e){this.abort();throw e}
    }
   }
  }
+ renderLayers(world,eye,layers){this.render(world,eye,layers)}
+ // Draw a lighting lookup for this view between its shadows and colour.
+ // The callback is synchronous. It may change targets and draw secondary
+ // views with the same atlas, without scheduling new shadow cascades.
+ renderWithLightPass(world,eye,draw){
+  if(typeof draw!=='function')throw new TypeError('Expected a lighting pass')
+  this.render(world,eye,undefined,()=>{
+   const {target,face,mip,autoClear,shadowMap,info}=this
+   const {needsUpdate,autoUpdate}=shadowMap,autoReset=info.autoReset
+   shadowMap.needsUpdate=shadowMap.autoUpdate=info.autoReset=false
+   try{
+    const result=draw(this)
+    if(result?.then)throw new TypeError('Lighting passes must be synchronous')
+   }finally{
+    this.setRenderTarget(target,face,mip)
+    this.autoClear=autoClear;info.autoReset=autoReset
+    shadowMap.needsUpdate=needsUpdate;shadowMap.autoUpdate=autoUpdate
+   }
+  })
+ }
+ releaseDevice(){
+  this.meter?.dispose()
+  this.matrixFrames?.dispose()
+  this.canvasTarget?.depth?.texture.destroy();this.canvasTarget?.ms?.destroy()
+  this.instances?.dispose()
+  this.streams?.dispose()
+  this.tiles?.dispose()
+  this.arena?.dispose()
+  this.maps?.dispose()
+  this.renderLists.dispose()
+  for(const resource of this.garbage)resource.destroy()
+  this.garbage.length=0
+ }
  resetDevice(){
+  if(this.device)this.releaseDevice()
+  // The first shadow pass precedes light() and must not bind a header
+  // from the previous device's arena or replay buffer.
+  this.depthView.lightPage=null;this.depthView.lightOffset=0
   const {device,format}=this.session
   this.device=device;this.format=format;this.canvasTarget=null
   this.context.configure({device,format,alphaMode:this.alpha?'premultiplied':'opaque',usage:16|1|4})
@@ -380,6 +457,7 @@ export class Surface{
   this.replay=new Replay(this)
   this.pages=new PagePass(this)
   this.instances=new InstancePass(this)
+  this.matrixFrames=this.options.createMatrixFrames?.(this)
   this.encoder=null;this.shadowMap.needsUpdate=true
  }
  interrupt(){this.lost=true;this.abort();this.domElement.dispatchEvent(new Event('evanidevicelost'))}
@@ -400,7 +478,10 @@ export class Surface{
   if(this.encoder){
    const enc=this.encoder;this.encoder=null
    try{
-    this.arena.flush();this.replay.flush(true);this.device.queue.submit([enc.finish()])
+    this.arena.flush();this.replay.flush(true)
+    const timing=this.meter?.resolve(enc)
+    this.device.queue.submit([enc.finish()])
+    if(timing)void this.meter.submitted()
     if(this.presenter&&this.dirty)this.presenter.transferFromImageBitmap(this.surface.transferToImageBitmap())
    }catch(error){this.abort();throw error}
    this.dirty=false
@@ -428,12 +509,12 @@ export class Surface{
   const {width:w,height:h}=this.domElement,samples=this.antialias?4:1
   let rt=this.canvasTarget
   if(!rt||rt.w!==w||rt.h!==h){
-   if(rt){rt.depth.texture.destroy();rt.ms?.destroy()}
+   if(rt){if(rt.depth)this.garbage.push(rt.depth.texture);if(rt.ms)this.garbage.push(rt.ms)}
    const tex=format=>this.device.createTexture({size:[w,h],sampleCount:samples,format,usage:16})
-   const depth=tex('depth32float')
+   const depth=this.options.depth===false?null:tex('depth32float')
    const ms=samples>1?tex(this.format):null
    rt={w,h,screen:true,colors:[{view:ms?.createView()}],formats:[this.format],samples,ms,
-    signature:this.format+'/screen/'+samples,depth:{texture:depth,view:depth.createView()}}
+    signature:this.format+'/screen/'+samples+(depth?'':'/color'),depth:depth?{texture:depth,view:depth.createView()}:null}
    this.canvasTarget=rt
   }
   const view=this.screenTexture().createView()
@@ -461,8 +542,15 @@ export class Surface{
   const prog=this.programs.find(o,m,g,view,mode),layout=this.streams.describe(prog,o,g)
   const range=drawRange(g,o,group)
   if(!range)return
-  const pipeline=this.programs.pipeline(prog,m,o,layout,view.destination,inverted(o.matrixWorld),false,solidPrepass(o,m,view.clip||view.depthOnly))
-  let compact=(o.gpuRegions||o.gpuInstances)&&!group?view.instances?.get(o):null
+  // The host may have narrowed an instanced draw after GPU visibility
+  // ran. Its absolute instance ID is independent of the first batch row.
+  const firstInstance=o.isInstancedMesh?o.firstInstance:undefined
+  if(firstInstance!==undefined)checkInstanceRange(o,layout,firstInstance,range.instances)
+  const flip=inverted(o.matrixWorld)
+  const pipeline=this.programs.pipeline(prog,m,o,layout,view.destination,flip,false,
+   solidPrepass(o,m,view.clip||view.depthOnly),!rows&&this.options.depthPrime&&!!view.replay&&!view.clip&&!view.depthOnly&&!world?.overrideMaterial)
+  const selected=!rows&&!firstInstance&&(o.gpuRegions||o.gpuInstances)&&!group&&g===o.geometry?view.instances?.get(o):null
+  let compact=selected&&(o.gpuRegions||this.instances.matches(selected,o,range,layout))?selected:null
   // A draw hook may add, replace or edit the tint after either culling
   // pass. Only the exact input stream can use the compacted colours.
   if(compact&&o.instanceColor){
@@ -470,8 +558,9 @@ export class Surface{
    if(!stream||stream.buffer!==compact.rgb||stream.version!==color.version||stream.src!==color.array)compact=null
   }
   const directRanges=o.gpuRegions&&!compact
+  if(m.blending===CustomBlending)setBlendConstant(view,m)
   if(view.replay){
-   if(!rows&&!directRanges&&!o.isBatchedMesh&&!o.isLine&&!o.isPoints&&this.replay.draw(view,o,m,g,prog,layout,pipeline,range,compact))return
+   if(!rows&&!directRanges&&!pages&&!o.isLine&&!o.isPoints&&this.replay.draw(view,o,m,g,prog,layout,pipeline,range,compact,firstInstance))return
    view.replay.send(view)
   }
   if(view.bound!==pipeline){pass.setPipeline(pipeline.pipeline);view.bound=pipeline}
@@ -481,13 +570,13 @@ export class Surface{
   const offsets=this.dynamicOffsets
   offsets[0]=page.at;offsets[1]=view.lightOffset||0
   pass.setBindGroup(0,this.arena.bind(page,view.lightPage??page),offsets,0,2)
-  const group1=this.programs.textures(prog,m,view)
+  const group1=this.programs.textures(prog,m,view,o)
   if(view.group!==group1){pass.setBindGroup(1,group1);view.group=group1}
   const stats=this.info.render
   if(rows){
    const slot=layout.slots.length,offset=page.at+header
    packObjects(page.floats,offset>>2,rows,first,end,camera,layout.objectStride)
-   if(view.shapes.size)return drawShapes(this,view,rows,first,end,prog,layout,range,pipeline,page,offset,inverted(o.matrixWorld))
+   if(view.shapes.size)return drawShapes(this,view,rows,first,end,prog,layout,range,pipeline,page,offset,flip)
    pass.setVertexBuffer(slot,page.buffer,offset,layout.objectStride*(end-first))
    view.streams[slot]=null
    stats.batchedDraws+=end-first-1
@@ -500,14 +589,7 @@ export class Surface{
    stats.calls++
    return
   }
-  if(o.isBatchedMesh){
-   for(let i=0;i<o._multiDrawCount;i++){
-    const run=o.visiblePages[i]
-    pass.drawIndexed(run.count,1,run.start)
-    stats.calls++;stats.triangles+=run.count/3
-   }
-   return
-  }
+  if(o.isBatchedMesh)return this.streams.drawBatch(pass,o,stats)
   const {count,start}=range,instances=rows?end-first:range.instances
   if(directRanges){
    // A narrow device limit or a repeated eye can use the original ranges
@@ -521,73 +603,42 @@ export class Surface{
    }
    return
   }
-  if(o.isPoints){pass.draw(4,count,0,start);stats.points+=count}
+  if(nativePoints(o)){
+   if(g.index)pass.drawIndexed(count,instances,start)
+   else pass.draw(count,instances,start)
+   stats.points+=instances*count
+  }else if(o.isPoints){pass.draw(4,count,0,start);stats.points+=count}
   else{
    if(compact)pass.drawIndexedIndirect(compact.args,0)
-   else if(g.index)pass.drawIndexed(count,instances,start)
-   else pass.draw(count,instances,start)
+   else if(g.index)pass.drawIndexed(count,instances,start,0,firstInstance??0)
+   else pass.draw(count,instances,start,firstInstance??0)
    if(o.isLine)stats.lines+=instances*count/2
    else stats.triangles+=instances*count/3
   }
   stats.calls++
  }
  compile(root,cam,scene=root){
-  const set=new Set(),destination=this.target?this.maps.target(this.target):this.screen()
-  const batches=autoBatch(this.options)?new Map():null,colors=batches&&new WeakMap()
+  const set=new Set(),target=this.target
+  const destination=target?this.maps.target(target,this.mip||0):viewTarget(this,null)
   if(root.matrixWorldAutoUpdate)root.updateMatrixWorld()
-  const warm=(o,m,v,batch)=>{
-   const program=this.programs.find(o,m,o.geometry,v,batch)
-   const layout=this.streams.describe(program,o,o.geometry)
-   set.add(this.programs.pipeline(program,m,o,layout,destination,inverted(o.matrixWorld),true))
+  const lights=sceneLights(scene,cam)
+  const warm=(o,m,batch=false)=>{
+   const p=prepareDraw(this,o,m,o.geometry,cam,scene,destination,!!m.isMeshDepthMaterial,inverted(o.matrixWorld),lights,batch)
+   if(p){set.add(p);if(p.prime)set.add(p.prime)}
+   return p
   }
-  const lights=new Lights(),mask=cam?.layers?.mask??-1
-  scene?.traverseVisible?.(o=>{if(o.isLight&&(o.layers.mask&mask))lights.pushLight(o)})
+  // An opaque run can shorten when an object is hidden or gains a draw
+  // hook. Keep the direct pipeline warm alongside every batch variant.
+  const batches=batchWarmup(this,scene,warm)
   root.traverse(o=>{
    if(!o.geometry?.attributes.position)return
    for(const m of Array.isArray(o.material)?o.material:[o.material]){
     if(!m)continue
-    const depthOnly=!!m.isMeshDepthMaterial
-    const v={eye:cam,world:depthOnly?this.emptyWorld:scene,clip:!depthOnly&&!!this.clippingPlanes.length,screen:!depthOnly&&!this.target,depthOnly}
-    v.destination=depthOnly?atlasTargets:destination
-    v.multiHemi=lights.hemis.length>1
-    v.sunOnly=lights.sunOnly&&!scene?.overrideMaterial
-    if(!depthOnly&&cam&&!cam.isArrayCamera)v.sharedProjection=cam.projectionMatrix
-    const prog=this.programs.find(o,m,o.geometry,v)
-    const inputs=this.streams.describe(prog,o,o.geometry)
-    if(!depthOnly&&prog.outputCount>destination.formats.length)continue
-    const p=this.programs.pipeline(prog,m,o,inputs,depthOnly?atlasTargets:destination,inverted(o.matrixWorld),true)
-    set.add(p)
-    // Warm both command shapes. A previously long run can shorten when
-    // an object is hidden or gains a draw hook on the next frame.
-    if(batches&&!depthOnly&&o.isMesh&&!o.isInstancedMesh&&!o.isBatchedMesh&&!o.isSkinnedMesh&&
-       !o.morphTargetInfluences&&!o.instanceColor&&o.material===m){
-     const g=o.geometry,stock=stockFor(o,this.batchStock)
-     if(!batchable(g,m,scene,stock))continue
-     // A shared material can span several shapes. The direct pipeline
-     // identifies the layout, winding and shader for each representative.
-     let run=batches.get(m)
-     if(!run)batches.set(m,run={count:0,types:new Map()})
-     run.count++
-     if(!run.types.has(p))run.types.set(p,{o,v})
-     if(palette(m,stock)){
-      // Traversal order can differ from sorted draw order. Interleaved
-      // depth states or unseen objects must not reset a candidate run.
-      // The actual draw still verifies every live texture and uniform.
-      let states=colors.get(g)
-      if(!states)colors.set(g,states=new Map())
-      let group=states.get(p)
-      if(!group)states.set(p,group={first:m,used:0,varied:false,warm:false})
-      group.varied||=group.first!==m
-      if(++group.used>=batchMinimum&&group.varied&&!group.warm){
-       warm(o,m,v,'paint');group.warm=true
-      }
-     }
-    }
+    const p=warm(o,m)
+    if(p&&!m.isMeshDepthMaterial)batches?.observe(o,m,p)
    }
   })
-  if(batches)for(const [m,run] of batches){
-   if(run.count>=batchMinimum)for(const {o,v} of run.types.values())warm(o,m,v,true)
-  }
+  batches?.finish()
   return set
  }
  async compileAsync(...args){
@@ -598,20 +649,21 @@ export class Surface{
  getContext(){return this}
  isContextLost(){return this.lost||this.disposed}
  getRenderTarget(){return this.target}
- setRenderTarget(t,face=0){this.target=t;this.face=face}
- setViewport(...rect){this.viewport=rect}
- setScissor(...rect){this.scissor=rect}
+ setRenderTarget(t,face=0,mip=0){this.target=t;this.face=face;this.mip=mip}
+ setViewport(...rect){this.viewport=rect[0]?.isVector4?rect[0].toArray():rect}
+ setScissor(...rect){this.scissor=rect[0]?.isVector4?rect[0].toArray():rect}
  setScissorTest(on){this.scissorTest=on;this.scissorStarted=false}
  getActiveCubeFace(){return this.face||0}
- getActiveMipmapLevel(){return 0}
+ getActiveMipmapLevel(){return this.mip||0}
  getCurrentViewport(target){return target.set(0,0,this.current?.width??this.domElement.width,this.current?.height??this.domElement.height)}
  setClearColor(c,alpha=1){this.clearColor.set(c);this.clearAlpha=alpha}
  getClearColor(out){return out.copy(this.clearColor)}
  getClearAlpha(){return this.clearAlpha}
  clear(color=true,depth=true){
   if(this.lost)return
-  const destination=this.target?this.maps.target(this.target):this.screen()
+  const destination=this.target?this.maps.target(this.target,this.mip||0):this.screen()
   passFor(this,{target:this.target,destination},color,depth).end()
+  if(this.target)this.maps.finish(this.commands(),destination,this.face||0)
  }
  clearDepth(){this.clear(false,true)}
  setPixelRatio(d){this.pixelRatio=d;this.setSize(this.width,this.height,false)}
@@ -619,6 +671,7 @@ export class Surface{
   this.width=w;this.height=h
   const canvas=this.domElement
   const x=Math.max(1,Math.floor(w*this.pixelRatio)),y=Math.max(1,Math.floor(h*this.pixelRatio))
+  this.viewport=[0,0,x,y]
   if(canvas.width!==x||canvas.height!==y){
    this.flush();canvas.width=x;canvas.height=y
    if(this.presenter){this.surface.width=x;this.surface.height=y}
@@ -626,13 +679,18 @@ export class Surface{
   if(style&&canvas.style){canvas.style.width=w+'px';canvas.style.height=h+'px'}
  }
  initTexture(t){if(!this.lost&&t)this.maps.record(t)}
+ // Allocate the complete texture before a producer starts issuing stripes.
+ // It may defer mip generation until the final write. Never bind or clear
+ // the destination as part of allocation.
+ initRenderTarget(t){if(!this.lost&&!this.disposed&&t)this.maps.target(t)}
+ copyRenderTarget(a,b,w=a.width,h=a.height){if(!this.lost)this.maps.copyTarget(this.commands(),a,b,w,h)}
  copyTextureToTexture(source,target,_,xy){if(!this.lost)this.maps.copy(source,target,xy)}
  copyTexturePatches(patches,target,layer=0){if(!this.lost)this.maps.copyPatches(patches,target,layer)}
  dispose(){
   if(this.disposed)return
   this.flush();this.disposed=true;this.context.unconfigure()
-  this.canvasTarget?.depth.texture.destroy();this.canvasTarget?.ms?.destroy()
-  this.tiles?.dispose();this.instances.dispose();this.arena.dispose();this.renderLists.dispose();this.session.surfaces.delete(this)
+  this.releaseDevice()
+  this.session.surfaces.delete(this)
  }
 }
 const direct=Surface.prototype.renderBufferDirect

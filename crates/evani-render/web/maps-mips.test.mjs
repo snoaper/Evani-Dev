@@ -1,19 +1,21 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Maps} from './maps.mjs'
-import {DataTexture,DataArrayTexture,Data3DTexture,Texture,RenderTarget,RedFormat,
+import {DataTexture,DataArrayTexture,Data3DTexture,Texture,RenderTarget,RedFormat,RGFormat,
  HalfFloatType,FloatType,LinearFilter,LinearMipmapLinearFilter,RepeatWrapping} from './surfaces.mjs'
 
 function recorder(){
- const calls={writes:[],views:[],renders:[],commands:[],dispatches:[],retired:[],passes:0,submits:0,layouts:0,groups:0}
+ const calls={writes:[],views:[],renders:[],commands:[],dispatches:[],retired:[],copies:[],shaders:[],passes:0,submits:0,layouts:0,groups:0}
  const pipeline=()=>({getBindGroupLayout(){calls.layouts++;return {}}})
  const device={
   features:new Set(),
+  limits:{maxStorageBufferBindingSize:134217728,maxBufferSize:268435456},
   createTexture(d){
    const [width,height,depthOrArrayLayers]=d.size
    return {...d,width,height,depthOrArrayLayers,createView(v){calls.views.push(v);return v}}
   },
-  createShaderModule:d=>d,createBindGroup(d){calls.groups++;return d},createSampler:d=>d,
+  createShaderModule(d){calls.shaders.push(d.code);return d},
+  createBuffer:d=>d,createBindGroup(d){calls.groups++;return d},createSampler:d=>d,
   createBindGroupLayout:d=>d,createPipelineLayout:d=>calls.explicitLayout=d,
   createRenderPipeline:pipeline,createComputePipeline:pipeline,
   queue:{
@@ -21,6 +23,7 @@ function recorder(){
    copyExternalImageToTexture(){},submit(){calls.submits++}
   },
   createCommandEncoder(){return {
+   copyBufferToTexture({bytesPerRow},{mipLevel},size){calls.copies.push([bytesPerRow,mipLevel,...size])},
    beginRenderPass({colorAttachments:[{view,depthSlice,loadOp}]}){
     calls.renders.push([view.baseArrayLayer,view.baseMipLevel,depthSlice])
     const draws=[]
@@ -283,11 +286,92 @@ test('sampler changes replace the binding identity while retaining GPU storage',
  assert.equal(calls.retired.length,0)
 })
 
+test('2D compute and render mips keep separate pipelines and share odd-axis coverage',()=>{
+ const {maps,calls}=recorder()
+ const make=()=>maps.target(new RenderTarget(35,21,{depthBuffer:false,generateMipmaps:true}))
+ const run=rt=>maps.finish(maps.device.createCommandEncoder(),rt)
+ const a=make()
+ assert.equal(a.colors[0].texture.usage&24,24)
+ run(a)
+ assert.equal(calls.passes,1)
+ assert.deepEqual(calls.dispatches,[[3,2,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1]])
+ assert.match(calls.shaders[0],/texture_storage_2d<rgba8unorm,write>/)
+ maps.computeMips=false
+ const b=make()
+ assert.equal(b.colors[0].texture.usage&24,16)
+ run(b)
+ assert.equal(calls.renders.length,5)
+ assert.equal(calls.shaders.length,2)
+ for(const code of calls.shaders)assert.match(code,/let odd=/)
+ const views=calls.views.length
+ run(a)
+ assert.equal(calls.passes,2)
+ assert.equal(calls.views.length,views)
+ assert.equal(calls.layouts,2)
+})
+
+test('compact volumes keep packed copies for even chains and area-filter odd levels',()=>{
+ for(const [format,channels] of [[RedFormat,1],[RGFormat,2]]){
+  const {maps,calls}=recorder()
+  function volume(width){
+   const t=new Data3DTexture(new Uint8Array(width*8*4*channels),width,8,4)
+   t.format=format;t.generateMipmaps=true
+   return maps.record(t)
+  }
+  volume(16)
+  assert.deepEqual(calls.copies,[[256,1,8,4,2],[256,2,4,2,1],[256,3,2,1,1],[256,4,1,1,1]])
+  assert.equal(calls.retired.length,1)
+  assert.equal(calls.renders.length,0)
+  volume(12) // 12 -> 6 -> 3: an initially even extent can still lose a corner.
+  assert.equal(calls.copies.length,4)
+  assert.equal(calls.renders.length,4)
+  assert.match(calls.shaders[1],/let odd=/)
+  maps.device.limits.maxStorageBufferBindingSize=1024
+  volume(16) // The 256-byte alignment raises the scratch requirement to 2048.
+  assert.equal(calls.copies.length,4)
+  assert.equal(calls.renders.length,9)
+ }
+})
+
+test('a sparse R8 array and a packed R8 volume with the same extents keep distinct mip paths',()=>{
+ const {maps,calls}=recorder()
+ const array=new DataArrayTexture(null,8,8,8),volume=new Data3DTexture(null,8,8,8)
+ for(const t of [array,volume]){t.format=RedFormat;t.generateMipmaps=true}
+ const tile=new DataTexture(new Uint8Array(4),2,2,RedFormat)
+ maps.copy(tile,array,{z:7})
+ assert.deepEqual([calls.views.length,calls.groups,calls.copies.length],[5,3,0])
+ maps.copy(tile,volume,{z:7})
+ assert.deepEqual(calls.copies,[[256,1,4,4,4],[256,2,2,2,2],[256,3,1,1,1]])
+ const {groups}=calls,views=calls.views.length
+ maps.copy(tile,array,{z:7})
+ assert.deepEqual([calls.views.length,calls.groups,calls.copies.length],[views,groups,3])
+ const layer=[[7,1,undefined],[7,2,undefined],[7,3,undefined]]
+ assert.deepEqual(calls.renders,[...layer,...layer])
+})
+
+test('mirrored address modes and nearest mip variants do not alias in the sampler cache',()=>{
+ const {maps}=recorder()
+ const modes=[1000,1001,1002],keys=new Set()
+ for(const wrapS of modes)for(const wrapT of modes)for(const wrapR of modes){
+  const t={wrapS,wrapT,wrapR,minFilter:1004}
+  const point=maps.sampler(t,'rgba8unorm')
+  assert.equal(point,maps.sampler(t,'rgba8unorm'))
+  assert.equal(point.minFilter,'nearest')
+  assert.equal(point.mipmapFilter,'nearest')
+  const mixed=maps.sampler({...t,minFilter:1005},'rgba8unorm')
+  assert.equal(mixed.minFilter,'nearest')
+  assert.equal(mixed.mipmapFilter,'linear')
+  keys.add(point);keys.add(mixed)
+ }
+ assert.equal(keys.size,54)
+})
+
 test('single-level targets share a view and retire illumination when resized',()=>{
  const {maps,calls}=recorder()
  const target=new RenderTarget(1,1,{depthBuffer:false}),t=target.texture
  const r=maps.record(t)
  assert.equal(r.view,r.first)
+ assert.equal(calls.views.length,1)
  t.wrapT=RepeatWrapping;t.needsUpdate=true
  assert.equal(maps.record(t).sampler.addressModeV,'repeat')
  const probe=maps.environment(t)

@@ -22,16 +22,20 @@ export class CubeCamera{
    return cam
   })
  }
- update(renderer,world){
-  const before=renderer.getRenderTarget()
+ // Preserve the outer view even when a caller spreads a capture over
+ // multiple frames or captures into another cubemap while drawing.
+ update(renderer,world,first=0,count=6-first){
+  if(!Number.isInteger(first)||!Number.isInteger(count)||first<0||count<0||first+count>6)
+   throw RangeError('Cube capture must stay within the six faces')
+  const before=renderer.getRenderTarget(),face=renderer.getActiveCubeFace?.()||0,mip=renderer.getActiveMipmapLevel?.()||0
   try{
-   for(let i=0;i<6;i++){
+   for(let i=first;i<first+count;i++){
     const camera=this.views[i]
     camera.position.copy(this.position)
     camera.lookAt(aim.fromArray(directions[i]).add(this.position))
     renderer.setRenderTarget(this.buffer,i);renderer.render(world,camera)
    }
-  }finally{renderer.setRenderTarget(before)}
+  }finally{renderer.setRenderTarget(before,face,mip)}
  }
 }
 
@@ -49,14 +53,14 @@ export function sceneProbe(renderer,world,{resolution=256,near=.05,far=800}={}){
      gl_FragColor=texture(faces,vec3(cos(a)*cos(h),sin(h),sin(a)*cos(h)));
     }`
  }))
- const before=renderer.getRenderTarget()
+ const before=renderer.getRenderTarget(),face=renderer.getActiveCubeFace?.()||0,mip=renderer.getActiveMipmapLevel?.()||0
  try{
   new CubeCamera(near,far,cube).update(renderer,world)
   renderer.setRenderTarget(panorama)
   renderer.render(new Scene().add(quad),new OrthographicCamera())
   renderer.flush()
  }finally{
-  renderer.setRenderTarget(before);cube.dispose();quad.geometry.dispose();quad.material.dispose()
+  renderer.setRenderTarget(before,face,mip);cube.dispose();quad.geometry.dispose();quad.material.dispose()
  }
  return panorama.texture
 }

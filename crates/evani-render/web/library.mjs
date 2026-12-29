@@ -5,16 +5,20 @@ import {fragmentFor} from './programs.mjs'
 export const revision=1
 const labels=['key','vert','frag']
 export function snapshot(programs){
- const entries=[]
+ // Runtime ids stay unique across scene changes. A portable library uses
+ // dense local indices so discarded shaders leave no holes in the table.
+ const entries=[],ids=new Map()
  for(const [key,p] of programs.cache){
   const {label,vert,frag,textures,pack,attributes,locations,interstage,outputCount}=p
-  entries[p.id]={label,key,vert,frag,textures,pack,attributes,locations,interstage,outputCount}
+  ids.set(p.id,entries.length)
+  entries.push({label,key,vert,frag,textures,pack,attributes,locations,interstage,outputCount})
  }
  const pipelines=[]
  for(const [key,item] of programs.pipelines){
   const {desc,signature}=item
-  if(item.failure)continue
-  pipelines.push({id:parseInt(key,10),signature,extra:key.slice(key.indexOf(':')),buffers:desc.vertex.buffers,
+  const id=ids.get(item.programID??parseInt(key,10))
+  if(item.failure||item.retired||id===undefined)continue
+  pipelines.push({id,signature,extra:key.slice(key.indexOf(':')),buffers:desc.vertex.buffers,
    targets:desc.fragment.targets,primitive:desc.primitive,multisample:desc.multisample,depthStencil:desc.depthStencil})
  }
  return {entries,pipelines}
@@ -75,7 +79,8 @@ export async function prime(programs,data,format,{cancelled=()=>false,available=
    skipped++;continue
   }
   let program=linked.get(state.id)
-  if(!program){
+  // A sliced or paused library can resume after a scene trim.
+  if(!program||program.residency?.cards===null){
    const {key,label,...result}=unpack(data.table,input)
    program=programs.cache.get(key)
    if(!program){
@@ -84,6 +89,7 @@ export async function prime(programs,data,format,{cancelled=()=>false,available=
    }
    linked.set(state.id,program)
   }
+  programs.touch?.(program)
   const screen=state.signature.includes('/screen/')
   const adjust=s=>screen?s.replace(/(?:rgba8unorm|bgra8unorm)\/screen\//,format+'/screen/'):s
   const signature=adjust(state.signature)
@@ -95,7 +101,7 @@ export async function prime(programs,data,format,{cancelled=()=>false,available=
    fragment:{module:fragmentFor(programs,program,signature),entryPoint:'main',targets},
    primitive:state.primitive,depthStencil:state.depthStencil,multisample:state.multisample}
   const job=programs.prepare(k,signature,desc,program,true)
-  jobs.push(job.pending.then(()=>{if(job.failure)programs.pipelines.delete(k)}))
+  jobs.push(job.pending.then(()=>{if(job.failure&&programs.pipelines.get(k)===job)programs.pipelines.delete(k)}))
  }
  await Promise.all(jobs)
  return {prepared:jobs.length,skipped}
