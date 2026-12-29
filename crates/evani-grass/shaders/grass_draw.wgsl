@@ -305,6 +305,11 @@ fn vs_blade(in: BladeIn) -> BladeOut {
     var u = select(-1.0, 1.0, (v & 1u) == 1u);
     let ear0 = f32(in.e.z & 255u) / 255.0;
     let earw = in.a.w * f32((in.e.z >> 8u) & 255u) * 0.25;
+    // Only bits 24 and 25 carry the kind. Bit 26 marks a dry tip.
+    let kind = (in.e.z >> 24u) & 3u;
+    let kb = sim.kinds[kind];
+    let panicle = ear0 > 0.0 && kb.ear.x <= 0.0 && kb.ear.y > 0.0;
+    let rb = vec2<f32>(unit_f(hash_u(in.e.w ^ 912367u)), unit_f(hash_u(in.e.w ^ 40291u)));
     // Rows packed towards the tip, where the blade bends most; a wheat
     // stalk keeps half its rows for the ear.
     var t = pow(f32(row) / f32(segs), 0.75);
@@ -318,12 +323,21 @@ fn vs_blade(in: BladeIn) -> BladeOut {
         t = leaf_row(f32(row) / f32(segs));
     }
     if (ear0 > 0.0 && segs >= 3u) {
-        let ne = clamp(segs / 2u, 1u, 4u);
+        // A three-segment spray needs a row inside the head. Otherwise
+        // only the narrow stalk and the tip are sampled and its spikelets
+        // collapse to a line. Keep the same vertex and triangle budget.
+        let ne = clamp(segs / 2u, select(1u, 2u, panicle), 4u);
         let ns = segs - ne;
         if (row <= ns) {
             t = ear0 * pow(f32(row) / f32(ns), 0.9);
         } else {
-            t = ear0 + (1.0 - ear0) * f32(row - ns) / f32(ne);
+            var q = f32(row - ns) / f32(ne);
+            if (panicle) {
+                // Spread the lower branches first, varying the shoulder
+                // along the head while keeping both ends fixed.
+                q -= q * (1.0 - q) * (0.12 + 0.5 * rb.x);
+            }
+            t = ear0 + (1.0 - ear0) * q;
         }
     }
     if (v == last) {
@@ -338,12 +352,17 @@ fn vs_blade(in: BladeIn) -> BladeOut {
     var pos = mt * mt * mt * p0 + 3.0 * mt * mt * t * p1 + 3.0 * mt * t * t * p2 + t * t * t * p3;
     let dp = 3.0 * mt * mt * (p1 - p0) + 6.0 * mt * t * (p2 - p1) + 3.0 * t * t * (p3 - p2);
     let tan = normalize(dp + vec3<f32>(0.0, 1e-6, 0.0));
-    let kb = sim.kinds[(in.e.z >> 24u) & 3u];
     let fine = kb.look.x;
-    let rb = vec2<f32>(unit_f(hash_u(in.e.w ^ 912367u)), unit_f(hash_u(in.e.w ^ 40291u)));
     // A fine sward's blades twist along their length, each its own way.
     let yaw = in.c.w + (rb.x - 0.5) * 3.2 * fine * t * select(1.0, 0.0, leaf) * select(1.0, 0.25, fan);
     var side = vec3<f32>(cos(yaw), 0.0, -sin(yaw));
+    let lawn_fan = fan && kind == 1u;
+    if (lawn_fan || (panicle && t >= ear0)) {
+        // Carry the spray across the curved stem. A horizontal strip shears
+        // its outer leaves along the stem as the tip bends over. Keep some
+        // of the original axis so even a flattened spray has a stable frame.
+        side = normalize(side - tan * (0.8 * dot(side, tan)));
+    }
     // Blades seen edge-on turn part way towards the eye, so they never thin
     // to nothing (they still read as flat strips from the side).
     let to_eye = view.eye.xyz - pos;
@@ -354,8 +373,21 @@ fn vs_blade(in: BladeIn) -> BladeOut {
     let wl = length(want);
     if (wl > 1e-4 && !leaf) {
         let wn = want / wl;
-        let ws = select(wn, -wn, dot(wn, side) < 0.0);
-        side = normalize(mix(side, ws, edge * edge * 0.55));
+        let facing = dot(wn, side);
+        let ws = select(wn, -wn, facing < 0.0);
+        // A cut-out fan has several distinct leaves. Ease its camera turn
+        // through zero at grazing angles so they never flip across the stem
+        // when the eye passes it, or adjacent rows face opposite ways.
+        let turn = select(0.55, 0.36 * smoothstep(0.0, 0.24, abs(facing)), lawn_fan);
+        side = normalize(mix(side, ws, edge * edge * turn));
+    }
+    // Blue grama turns almost perpendicular at the collar. Keep the
+    // stalk intact and transport the head across the final strip rows.
+    if (panicle && kb.swath.z > 1.5 && t > ear0 && segs >= 3u) {
+        let q = (t - ear0) / max(1.0 - ear0, 0.001);
+        let axis = normalize(vec3<f32>(cos(yaw), 0.16 + 0.28 * rb.y, -sin(yaw)));
+        pos += (axis - tan * (0.76 + 0.22 * q)) * length(in.d.xyz) * (t - ear0);
+        side = vec3<f32>(0.0, 1.0, 0.0);
     }
     let n = normalize(cross(side, tan) + vec3<f32>(1e-6, 0.0, 0.0));
     // Never thinner than about a pixel at the root: thinner blades shimmer
@@ -364,7 +396,8 @@ fn vs_blade(in: BladeIn) -> BladeOut {
     // (A fine sward's far blades go thinner still and melt into its
     // carpet.)
     let wmin = mix(0.85, 0.7, fine) * length(view.eye.xyz - p0) / max(view.extra.w, 1.0);
-    var w = width_at(t, max(select(in.a.w, min(in.a.w, kb.shape.z * 1.3), tiller), wmin), ear0, max(earw, wmin * 1.3), fine);
+    let spread = select(1.0, 0.78 + 0.44 * rb.y, panicle);
+    var w = width_at(t, max(select(in.a.w, min(in.a.w, kb.shape.z * 1.3), tiller), wmin), ear0, max(earw * spread, wmin * 1.3), fine);
     if (tiller && !fan && kb.far.z > 0.001) {
         // (The kind's `tangle`: a far tiller, one triangle, is as broad at
         // its foot as the spray it stands for, so the sward's cover does not
@@ -387,7 +420,8 @@ fn vs_blade(in: BladeIn) -> BladeOut {
     let tuft = kb.more.z;
     var shade = 0.0;
     if (tuft > 0.001) {
-        shade = tuft_shade(p0.xz, tuft, fine);
+        let spacing = crown_spacing(kind, kb, sim.stamps_n.y);
+        shade = tuft_shade(p0.xz / spacing, tuft, fine);
     }
     // (And the grass beside a weed's rosette stands in its shade.)
     if (kb.more.w > 0.001 && !leaf) {
@@ -398,11 +432,7 @@ fn vs_blade(in: BladeIn) -> BladeOut {
     o.lit = vec2<f32>(shade * kb.far.y, select(0.0, 1.0 + f32((in.e.z >> 19u) & 3u), leaf));
     o.rb = vec3<f32>(rb, p0.y);
     o.far = vec4<f32>(0.0, 0.0, strip, leaf_row(f32(segs - 1u) / f32(segs)));
-    var kind = f32(min(in.e.z >> 24u, 3u));
     if (fine > 0.001) {
-        // (A fine sward's blades are shaded as their own kind, dried tip or
-        // not.)
-        kind = f32((in.e.z >> 24u) & 3u);
         let te = p0 - view.eye.xyz;
         let d0 = max(length(te), 1e-3);
         let across = d0 / max(view.extra.w, 1.0);
@@ -415,7 +445,7 @@ fn vs_blade(in: BladeIn) -> BladeOut {
     o.side = side;
     o.uv = vec2<f32>(select(u, u * 0.5 * w, fan), t);
     o.cols = in.e.xyz;
-    o.info = vec4<f32>(ear0, in.d.w, in.b.w, kind);
+    o.info = vec4<f32>(ear0, in.d.w, in.b.w, f32(kind));
     return o;
 }
 
@@ -536,6 +566,12 @@ fn weed_green(kd: Kind) -> vec3<f32> {
 // (the same leaves, in proportion), so the eye meets their lit tips and the
 // shade between them, as it does from a standing height. Returns their
 // colour times their cover (rgb) and their cover (a).
+// Short turf interlocks at the stolons. Its thatch remains visible between
+// clipped tips without the deep shadows of an uncut tussock.
+fn close_cut(kd: Kind) -> f32 {
+    return (1.0 - smoothstep(0.025, 0.09, kd.shape.x)) * (1.0 - smoothstep(0.0, 0.04, kd.ear.z));
+}
+
 fn pile(xz: vec2<f32>, fa: f32, kd: Kind, vy: f32, sc: f32, lvl: f32) -> vec4<f32> {
     let to = xz - view.eye.xz;
     let d = to / max(length(to), 1e-3);
@@ -588,7 +624,12 @@ fn pile(xz: vec2<f32>, fa: f32, kd: Kind, vy: f32, sc: f32, lvl: f32) -> vec4<f3
     // angle it is a pixel or less up the screen and many across, a dash. It
     // shows while it stands a pixel or two tall; past that its gaps are
     // leaves missing one by one, a grain, not a stroke.)
-    let csee = smoothstep(0.7, 2.4, sc * vy / (17.0 * max(fa, 1e-5)));
+    let cut = close_cut(kd);
+    let csee = (1.0 - 0.92 * cut) * smoothstep(0.7, 2.4, sc * vy / (17.0 * max(fa, 1e-5)));
+    // A mower shears the tips across the same plane. Short shoots keep
+    // much of their width at the cut and overlap the thatch beneath.
+    let taper = mix(0.6, 0.21, cut);
+    let min_height = mix(0.3, 0.76, cut);
     let salt = u32(lvl) * 7919u;
     var col = vec3<f32>(0.0);
     var acc = 0.0;
@@ -620,12 +661,12 @@ fn pile(xz: vec2<f32>, fa: f32, kd: Kind, vy: f32, sc: f32, lvl: f32) -> vec4<f3
             // (A weed's leaf: broad, low and round-tipped, among the grass.)
             let weed = step(1.0 - 0.8 * mix(wp.x, wp.y, along), f32((h3 >> 16u) & 255u) / 255.0);
             let gone = max(max(mix(op.x, op.y, along), 0.55 * (1.0 - min(tpl * 1.5, 1.0)) * tuft), 0.92 * (1.0 - ck) * (1.0 - smoothstep(0.3, 0.5, clump))) * (1.0 - 0.7 * weed);
-            let hb = h0 * mix(mix(1.0, 0.45 + 1.5 * min(tpl, 1.2), tuft) * (0.3 + 0.7 * unit_f(h3)) * (0.55 + 0.9 * clump), 0.5 + 0.5 * r4, weed);
+            let hb = h0 * mix(mix(1.0, 0.45 + 1.5 * min(tpl, 1.2), tuft) * mix(min_height, 1.0, unit_f(h3)) * (0.55 + 0.9 * clump), 0.5 + 0.5 * r4, weed);
             let t = clamp(z / hb, 0.0, 1.0);
             // It leans its own way and bends aside, and draws in to its tip.
             let u = dot(rel, w) + ((r4 - 0.5) * 1.5 + sp) * z + (r5 - 0.5) * 1.7 * z * t;
             let hit = step(0.0, k) * step(0.0, s) * step(z, hb) * (1.0 - step(0.98, acc)) * step(gone, r7);
-            let a = clamp((0.5 * w0 * (0.6 + 0.8 * r6) * mix(1.0, 2.2, weed) * pow(1.0 - t, mix(0.6, 0.22, weed)) - abs(u)) / max(fa, 1e-5) + 0.5, 0.0, 1.0) * hit;
+            let a = clamp((0.5 * w0 * (0.6 + 0.8 * r6) * mix(1.0, 2.2, weed) * pow(1.0 - t, mix(taper, 0.22, weed)) - abs(u)) / max(fa, 1e-5) + 0.5, 0.0, 1.0) * hit;
             var c = mix(lo, kd.tip.rgb, mix(0.625, 0.25 + 0.75 * f32((h1 >> 5u) & 255u) / 255.0, own));
             c = mix(c, kd.dry.rgb * (0.8 + 0.4 * r5), step(1.0 - dryness * 0.6 * own, f32((h1 >> 14u) & 255u) / 255.0));
             c = mix(c, weedc * (0.8 + 0.4 * r5), weed);
@@ -685,15 +726,19 @@ fn standing(world: vec3<f32>, gx: vec2<f32>, gy: vec2<f32>, kd: Kind, vy: f32) -
 // the sward's even colour from far off.
 fn fine_albedo(world: vec3<f32>, gx: vec2<f32>, gy: vec2<f32>, kd: Kind, vy: f32, soil: vec4<f32>) -> vec3<f32> {
     let xz = world.xz;
+    let cut = close_cut(kd);
     // Looking down, the eye sees between the fibres into the thatch; at a
     // low angle they hide it.
     let th = 0.55 + 0.16 * smoothstep(0.0, 0.6, vy);
     let dryness = clamp(0.06 + kd.tip.w * 0.8, 0.0, 0.6);
     let lo = mix(kd.root.rgb, kd.tip.rgb, 0.3);
     let mean = mix(mix(lo, kd.tip.rgb, 0.5), kd.dry.rgb * 0.95, dryness);
-    var col = mix(kd.root.rgb, kd.dry.rgb, 0.25) * 0.28;
-    var wide = 0.032;
-    var lng = 0.26;
+    // On clipped ground the gaps between fresh leaves still show green
+    // shoots. Scale the matted fibres by cut height so a 15 mm green
+    // does not carry the pasture's 26 cm long streaks.
+    var col = mix(mix(kd.root.rgb, kd.dry.rgb, 0.25) * 0.28, lo * 0.82, cut);
+    var wide = mix(0.032, clamp(kd.shape.z * 4.0, 0.009, 0.023), cut);
+    var lng = mix(0.26, clamp(kd.shape.x * 2.5, 0.035, 0.115), cut);
     for (var j = 0; j < 3; j += 1) {
         let fj = f32(j);
         let wq = xz * (0.5 / lng) + vec2<f32>(fj * 19.7, 4.1);
@@ -714,7 +759,8 @@ fn fine_albedo(world: vec3<f32>, gx: vec2<f32>, gy: vec2<f32>, kd: Kind, vy: f32
     // shade, while the pixels resolve them.)
     let fa = max(length(gx), length(gy));
     let near = 1.0 - smoothstep(0.012, 0.035, fa);
-    col *= mix(1.0, 0.45 + 0.75 * smoothstep(0.25, 0.6, pile_clump(xz)), near);
+    col *= mix(1.0, 0.45 + 0.75 * smoothstep(0.25, 0.6, pile_clump(xz)), near * (1.0 - 0.92 * cut));
+    col = mix(col, mean, 0.14 * cut);
     // (Open soil, `soil` rgb where its a is 1, lies under the standing
     // leaves: those on the eye's side of an opening hide its near edge.)
     col = mix(col, soil.rgb, soil.a);
@@ -722,13 +768,14 @@ fn fine_albedo(world: vec3<f32>, gx: vec2<f32>, gy: vec2<f32>, kd: Kind, vy: f32
     col = col * (1.0 - st.a) + st.rgb;
     // Dead stems lie matted across the pile here and there: long, thin and
     // pale, each bent its own way (seen while the pixels resolve them).
-    if (near > 0.002) {
+    let litter = near * (1.0 - cut);
+    if (litter > 0.002) {
         let sw = xz * 2.3 + vec2<f32>(8.1, 2.7);
         let sq = xz + (vec2<f32>(vnoise(sw), vnoise(sw + vec2<f32>(37.0, 11.0))) - 0.5) * 0.16;
         for (var i = 0; i < 2; i += 1) {
             let a = f32(i) * 2.1 + 0.7;
             let f = fibre(sq + vec2<f32>(f32(i) * 7.1, 2.3), vec2<f32>(cos(a), sin(a)), 0.0034, 0.3, 0.8, gx, gy);
-            col = mix(col, kd.dry.rgb * (0.7 + 0.5 * f.y), f.x * f.z * 0.8 * (1.0 - soil.a * 0.5));
+            col = mix(col, kd.dry.rgb * (0.7 + 0.5 * f.y), f.x * f.z * 0.8 * (1.0 - soil.a * 0.5) * (1.0 - cut));
         }
     }
     return col;
@@ -908,7 +955,21 @@ fn fs_blade(in: BladeOut) -> BladeFrag {
             // a thin stalk with small spikelets hanging off it on either
             // side in turn, fewer and smaller towards the drooping tip, the
             // strip cut away between them.
-            let ps = panicle_shade(q, ux, rb.x);
+            var ps = panicle_shade(q, ux, rb.x);
+            if (kd.swath.z > 0.5 && kd.swath.z < 1.5) {
+                // Three fingers opening out from a shared collar.
+                let fork = 0.66 * smoothstep(0.0, 0.50, q);
+                let dist_to_branch = min(abs(ux), abs(abs(ux) - fork));
+                let grain = sin(85.0 * q + rb.y * 6.28 + ux * 9.0);
+                ps = vec2<f32>(0.82 + 0.17 * grain,
+                    1.0 - smoothstep(0.09, 0.21, dist_to_branch + 0.035 * grain));
+            } else if (kd.swath.z > 1.5) {
+                // A low rachis with fine teeth all along its upper edge.
+                let tooth = abs(fract(q * 19.0 - ux * 0.22 + rb.y) - 0.5);
+                let ridge = 0.8 - 1.05 * tooth;
+                ps = vec2<f32>(0.65 + tooth, smoothstep(-0.63, -0.45, ux)
+                    * (1.0 - smoothstep(ridge - 0.15, ridge, ux)));
+            }
             if (ps.y <= 0.02) {
                 discard;
             }
@@ -1062,11 +1123,20 @@ fn fs_blade(in: BladeOut) -> BladeFrag {
     // dry gloss, fewer far off; a weed's leaf has none.)
     let spec = pow(max(dot(nr, h), 0.0), shin) * mix(mix(0.05, 0.07, fine), 0.9, gloss) * (shin + 8.0) / 25.0 * view.sun_color.w * max(ndl, 0.0) * mix(1.0, (0.2 + 2.2 * rb.y * rb.y) * calm * calm * (1.0 - 0.8 * leafy), fine);
     let sky = view.ambient.rgb * (0.65 + 0.35 * nr.y);
-    var c = alb * (sky * ao * (1.0 - 0.35 * sh * shadow) + lc * diff * sun_ao * ao) + tint * lc * trans * ao * (1.0 - 0.5 * sh * shadow) + lc * spec * mix(mix(0.04, 0.3, fine), 1.0, fres) * sun_ao;
+    var c = alb * (sky * ao * (1.0 - 0.35 * sh * shadow) + lc * diff * sun_ao * ao) + tint * lc * trans * ao * mix(1.0 - 0.5 * sh * shadow, min(sun_ao, 1.0), 0.65 * fine * (1.0 - fk)) + lc * spec * mix(mix(0.04, 0.3, fine), 1.0, fres) * sun_ao;
     // (A weed lying low in the sward shows less of the sky's gloss: it stays
     // green seen from far off, not pale.)
     c += sky * (fres * gloss * 0.35 + (0.02 + 0.16 * fres) * leafy * fine * (1.0 - 0.6 * kd.edge.x)) * ao;
     c += lc * (awn * 0.06 * (0.3 + diff) + rim * sun_ao);
+    // Tall lawn species use single stems. Light penetrates from above the
+    // canopy, so a bent tip under its neighbours gets less light than a
+    // seed head standing clear. Keep indirect sky fill in the hollows.
+    if (in.info.w == 1.0 && fine < 0.001 && kd.shape.x > 0.16) {
+        let canopy = (in.world.y - in.rb.z) / kd.shape.x;
+        let shelter = 1.0 - smoothstep(0.32, 1.08, canopy - 0.48 * in.lit.x);
+        let resolved = (1.0 - fk) * smoothstep(0.16, 0.3, kd.shape.x);
+        c *= vec3<f32>(1.0) - vec3<f32>(0.68, 0.61, 0.49) * (shelter * resolved);
+    }
     let vy = clamp(v.y, 0.0, 1.0);
     if (fs > 0.0) {
         var far_alb = sward_albedo(kd, in.world.xz);
@@ -1081,7 +1151,7 @@ fn fs_blade(in: BladeOut) -> BladeFrag {
     // it, and leave no bright fringe where they end.)
     c *= 1.0 - 0.13 * kd.far.z * smoothstep(view.extra.z * 0.5, view.fog.w * 0.6, dr);
     if (fine > 0.001) {
-        c = far_tone(c, in.far.xy * calm, fine);
+        c = far_tone(c, in.far.xy * calm, fine * (1.0 - 0.82 * close_cut(kd)));
     }
     if (kd.look.z > 0.001) {
         c = sheen(c, vy, kd.look.z, kd.far.x);
@@ -1139,9 +1209,10 @@ fn fs_ground(in: GroundOut) -> @location(0) vec4<f32> {
     var weedy = 0.0;
     // (A fine sward's tufts fade by the ground a pixel covers the long way:
     // their lee would be a dash where they are a pixel up the screen.)
-    let tuft_see = 1.0 - smoothstep(TUFT_CELL * 0.3, TUFT_CELL * 1.1, mix(px, px * 0.85, step(0.001, kd.look.x)));
+    let spacing = crown_spacing(u32(pa.info.z), kd, sim.stamps_n.y);
+    let tuft_see = 1.0 - smoothstep(TUFT_CELL * 0.3, TUFT_CELL * 1.1, mix(px, px * 0.85, step(0.001, kd.look.x)) / spacing);
     if (kd.more.z > 0.001 && tuft_see > 0.0) {
-        let sh = tuft_shade(xz, kd.more.z, kd.look.x) * tuft_see;
+        let sh = tuft_shade(xz / spacing, kd.more.z, kd.look.x) * tuft_see;
         tuft_k = 1.0 - 0.7 * max(sh, 0.0) + 0.5 * max(-sh, 0.0);
     }
     // (The kind's `plants`: a crown is a stride across and stays in sight
@@ -1189,6 +1260,20 @@ fn fs_ground(in: GroundOut) -> @location(0) vec4<f32> {
     // Far: the sward over the soil where the patch thins out.
     let far = sward_light(mix(soil, mix(sward_albedo(kd, xz), weedc, weedy), cover) * darken, in.world, 0.0);
     var c = mix(near, far, farness);
+    // At ankle height, dead leaves beneath mature crowns cross
+    // each other in a bed of thatch. Filter each layer in world space.
+    if (spacing > 1.0 && px < 0.018) {
+        let q = xz + 0.028 * vec2<f32>(vnoise(xz * 6.3), vnoise(xz * 5.4 + vec2<f32>(2.1, 7.2)));
+        var mat = kd.root.rgb * 0.46;
+        for (var i = 0; i < 5; i += 1) {
+            let angle = f32(i) * 1.91;
+            let fibre_sample = fibre(q, vec2<f32>(cos(angle), sin(angle)), 0.004 + 0.001 * f32(i), 0.095, 0.49, gx, gy);
+            let straw = mix(kd.root.rgb, kd.dry.rgb, fibre_sample.y);
+            mat = mix(mat, straw * (0.52 + 0.13 * f32(i)), fibre_sample.x * fibre_sample.z);
+        }
+        c = mix(c, mat * (view.ambient.rgb + lc * ndl * tuft_k) * occl * darken,
+            cover * (1.0 - farness) * (1.0 - smoothstep(0.004, 0.018, px)));
+    }
     var open_soil = 1.0 - cover;
     if (kd.look.x > 0.001) {
         // A fine sward: its matted undergrowth and the leaves standing in
@@ -1210,10 +1295,11 @@ fn fs_ground(in: GroundOut) -> @location(0) vec4<f32> {
         // of the sward's edge on the sun's side and dark all round under
         // it; dead straw and a few green leaves lie across it.
         let th = open_th(kd.ear.z);
-        let on = open_n(xz);
+        var on = 0.0;
         var open = 0.0;
         var earth = soil;
         if (kd.ear.z > 0.001) {
+            on = open_n(xz);
             // (The sward on the eye's side stands over an opening's near
             // part and hides it: from a low angle only the far part of a
             // wide one shows.)
@@ -1280,7 +1366,24 @@ fn fs_ground(in: GroundOut) -> @location(0) vec4<f32> {
         // (The same grass in other conditions, patch by patch and clump by
         // clump: the kind's `tone`; the open soil keeps its own colour.)
         if (dot(kd.tone, vec4<f32>(1.0)) > 0.001) {
-            sw = mix(toned(sw, vary(xz, px), kd.tone) * (1.0 + 0.9 * kd.tone.w * clumpy(xz) * (1.0 - smoothstep(0.05, 0.25, px))), sw, open);
+            var clump_light = clumpy(xz) * (1.0 - smoothstep(0.05, 0.25, px));
+            // On a closed lawn the unbroken carpet can reveal the square
+            // lattice of the blade clumps. Keep their colour at the roots,
+            // then break up each hand-wide clump with smaller leaf sprays
+            // as the blades thin. Rotate the scales independently in world
+            // space and fade each before a pixel spans a whole spray.
+            let carpet = (1.0 - smoothstep(0.0, 0.04, kd.ear.z))
+                * smoothstep(0.004, 0.016, pxv) * (1.0 - smoothstep(0.055, 0.15, px));
+            if (carpet > 0.001 && kd.tone.w > 0.001) {
+                let q = vec2<f32>(0.8 * xz.x - 0.6 * xz.y, 0.6 * xz.x + 0.8 * xz.y);
+                let spray = vnoise(q * 9.7 + vec2<f32>(11.7, 23.4)) - 0.5;
+                let r = vec2<f32>(0.96 * xz.x + 0.28 * xz.y, 0.96 * xz.y - 0.28 * xz.x);
+                let tips = vnoise(r * 24.1 + vec2<f32>(37.1, 7.3)) - 0.5;
+                let detail = spray * (1.0 - smoothstep(0.035, 0.10, px))
+                    + 0.75 * tips * (1.0 - smoothstep(0.012, 0.04, px));
+                clump_light = mix(clump_light, 0.50 * clump_light + 0.65 * detail, carpet);
+            }
+            sw = mix(toned(sw, vary(xz, px), kd.tone) * (1.0 + 0.9 * kd.tone.w * clump_light), sw, open);
         }
         // (The kind's `lee`: how deep a tuft's and a weed's shade is.)
         sw *= clamp(1.0 + (tuft_k - 1.0) * 1.3 * kd.far.y, 0.22, 1.9) * (1.0 - 0.4 * weedy) * (1.0 - 0.5 * weed_sh * kd.far.y);
@@ -1291,11 +1394,15 @@ fn fs_ground(in: GroundOut) -> @location(0) vec4<f32> {
         // (Tangled: the shade thins from half the full-density distance and
         // ends where the blades have thinned, not at the end of their
         // reach, so the middle field is not darker than the far one.)
-        sw *= mix(mix(UNDER * (1.0 - 0.45 * kd.weed.w), 1.0, smoothstep(view.extra.z * mix(0.8, 0.45, kd.far.z), mix(view.fog.w * 0.75, view.extra.z * 1.4, kd.far.z), dr)), 1.0, open);
+        // Closely clipped blades leave less depth for occlusion beneath them.
+        let clipped = close_cut(kd);
+        sw *= mix(mix(mix(UNDER, 0.94, clipped) * (1.0 - 0.45 * kd.weed.w), 1.0, smoothstep(view.extra.z * mix(0.8, 0.45, kd.far.z), mix(view.fog.w * 0.75, view.extra.z * 1.4, kd.far.z), dr)), 1.0, open);
         // (Tangled: past the blades' reach the carpet stands for their lit
         // tips too, so the field does not darken where they end.)
         sw *= 1.0 + 0.07 * kd.far.z * smoothstep(view.fog.w * 0.6, view.fog.w * 1.05, dr) * (1.0 - open);
-        sw = far_tone(sw, sward_far(xz, dh * (pxv / max(vy, 0.03)), pxv) * (1.0 - 0.25 * smoothstep(5.0, 22.0, dist)) * (1.0 - 0.7 * kd.grow.w * smoothstep(15.0, 80.0, dist)), kd.look.x);
+        // Closely clipped tips cast little of the grazing pasture's broad
+        // relief. Match the same attenuation on the individual blades.
+        sw = far_tone(sw, sward_far(xz, dh * (pxv / max(vy, 0.03)), pxv) * (1.0 - 0.25 * smoothstep(5.0, 22.0, dist)) * (1.0 - 0.7 * kd.grow.w * smoothstep(15.0, 80.0, dist)), kd.look.x * (1.0 - 0.82 * clipped));
         open_soil = open;
         // (Open soil has no sheen at a low angle: it stays dark.)
         c = sheen(sward_light(sw * darken, in.world, kd.leaf.z - 1.0), vy, kd.look.z * (1.0 - open_soil), kd.far.x);

@@ -153,6 +153,8 @@ pub fn short_grass_pasture() -> Vec<(&'static str, evani_core::params::ParamValu
         ("material.grass.lawn.soil", Color([0.15, 0.105, 0.07])),
         ("material.grass.lawn.mud", F32(0.1)),
         ("material.grass.lawn.heads", F32(0.03)),
+        ("material.grass.lawn.ear_width", F32(0.0)),
+        ("material.grass.lawn.head_form", F32(0.0)),
         ("material.grass.lawn.droop", F32(0.25)),
         // A fine sward: tillers of thin leaves over matted undergrowth.
         ("material.grass.lawn.fine", F32(1.0)),
@@ -236,6 +238,87 @@ pub fn short_grass_pasture() -> Vec<(&'static str, evani_core::params::ParamValu
         // Plain bent blades (the field's own default; the voxel recipe sets it).
         ("material.grass.voxel", F32(0.0)),
     ]
+}
+
+/// A regularly cut, irrigated lawn for [`short_grass_patch`]. Short upright
+/// shoots, fine blades and subtle differences between neighbouring clumps.
+/// The cut removes the tall seed stems, weeds and dry thatch of a pasture.
+/// The parameter list is interchangeable with [`short_grass_pasture`].
+#[cfg(feature = "vegetation-short-grass")]
+pub fn short_grass_mown() -> Vec<(&'static str, evani_core::params::ParamValue)> {
+    use evani_core::params::ParamValue::{Color, F32};
+    let mut recipe = short_grass_pasture();
+    for (name, value) in &mut recipe {
+        *value = match *name {
+            // A close cut keeps the tips near one plane, even in a breeze.
+            "material.grass.lawn.height" => F32(0.06),
+            "material.grass.lawn.height_var" => F32(0.12),
+            "material.grass.lawn.width" => F32(0.008),
+            "material.grass.lawn.lean" => F32(0.28),
+            "material.grass.lawn.curl" => F32(0.33),
+            "material.grass.lawn.stiffness" => F32(0.74),
+            "material.grass.lawn.clump" => F32(0.38),
+            "material.grass.lawn.tuft" => F32(0.08),
+            "material.grass.lawn.uneven" => F32(0.04),
+            "material.grass.lawn.tangle" => F32(0.35),
+            "material.grass.lawn.bare" | "material.grass.lawn.mud"
+            | "material.grass.lawn.heads" | "material.grass.lawn.weeds"
+            | "material.grass.lawn.tall" | "material.grass.lawn.mixed" => F32(0.0),
+            // Keep the change in colour with distance gentle. A clipped
+            // lawn still has young growth and older, shaded blades.
+            "material.grass.lawn.root" => Color([0.075, 0.175, 0.059]),
+            "material.grass.lawn.tip" => Color([0.208, 0.377, 0.143]),
+            "material.grass.lawn.dryness" => F32(0.008),
+            "material.grass.lawn.variation" => F32(0.18),
+            "material.grass.lawn.patch_light" => F32(0.08),
+            "material.grass.lawn.patch_sat" => F32(0.12),
+            "material.grass.lawn.patch_hue" => F32(0.05),
+            "material.grass.lawn.clump_tone" => F32(0.42),
+            "material.grass.lawn.calm" => F32(0.62),
+            "material.grass.lawn.pale" => F32(0.14),
+            "material.grass.lawn.lee" => F32(0.32),
+            // No gaps to compensate for. Concentrate the blade budget
+            // close to the camera where the individual cuts are visible.
+            "material.grass.fill" => F32(1.0),
+            "material.grass.distance" => F32(0.45),
+            _ => continue,
+        };
+    }
+    recipe
+}
+
+/// An uncut lawn with broadleaf plants rising through the grass, seed
+/// stems and patches of older growth. Even under the weed crowns the
+/// ground stays covered. Apply to [`short_grass_patch`] like [`short_grass_mown`].
+#[cfg(feature = "vegetation-short-grass")]
+pub fn short_grass_overgrown() -> Vec<(&'static str, evani_core::params::ParamValue)> {
+    use evani_core::params::ParamValue::{Color, F32};
+    let mut recipe = short_grass_pasture();
+    for (name, value) in &mut recipe {
+        *value = match *name {
+            "material.grass.lawn.bare" | "material.grass.lawn.mud" => F32(0.0),
+            "material.grass.lawn.height" => F32(0.25),
+            "material.grass.lawn.height_var" => F32(0.48),
+            "material.grass.lawn.width" => F32(0.013),
+            "material.grass.lawn.tuft" => F32(0.52),
+            "material.grass.lawn.uneven" => F32(0.65),
+            "material.grass.lawn.heads" => F32(0.14),
+            "material.grass.lawn.dryness" => F32(0.085),
+            "material.grass.lawn.mixed" => F32(0.16),
+            "material.grass.lawn.glow" => F32(0.61),
+            "material.grass.lawn.root" => Color([0.066, 0.171, 0.058]),
+            "material.grass.lawn.tip" => Color([0.197, 0.39, 0.134]),
+            // A mix of low rosettes and upright, cooler green crowns.
+            "material.grass.lawn.weeds" => F32(0.81),
+            "material.grass.lawn.tall" => F32(0.53),
+            "material.grass.lawn.low" => F32(0.34),
+            "material.grass.lawn.plants" => F32(0.78),
+            "material.grass.lawn.weed" => Color([0.74, 0.81, 0.49]),
+            "material.grass.fill" => F32(1.0),
+            _ => continue,
+        };
+    }
+    recipe
 }
 
 /// The short grass in the Voxel art style (`WK08`, Asset Studio column 82):
@@ -794,3 +877,13 @@ pub fn apply_ocean_waves_photoreal(reg: &mut evani_core::params::ParamRegistry) 
 pub fn ocean_waves_sea(level: f32, centre: [f32; 2], half: f32) -> evani_material_nature::sea::Sea {
     evani_material_nature::sea::Sea::new(level, centre, half.max(1.0))
 }
+
+#[cfg(feature = "vegetation-short-grass")]
+#[path = "lawns.rs"]
+mod lawns;
+#[cfg(feature = "vegetation-short-grass")]
+pub use lawns::{LAWN_COUNT, lawn_camera_lift, lawn_name, lawn_recipe};
+
+#[cfg(all(test, feature = "vegetation-short-grass"))]
+#[path = "lawn_tests.rs"]
+mod lawn_tests;

@@ -47,7 +47,47 @@ pub fn build_app() -> App {
 
 #[cfg(target_arch = "wasm32")]
 fn main() {
-    evani_core::web::run(build_app());
+    let app = build_app();
+    // Capture multiple lawns from the same build, e.g. ?lawn=1&pitch=22&eye=0.6.
+    #[cfg(feature = "sgrass")]
+    if let Some(query) = web_sys::window().and_then(|w| w.location().search().ok()) {
+        use evani_core::params::{ParamRegistry, ParamValue};
+        use evani_procedural_lib::wrapped::LAWN_COUNT;
+
+        let mut reg = app.world.res_mut::<ParamRegistry>();
+        for (key, raw) in query
+            .trim_start_matches('?')
+            .split('&')
+            .filter_map(|s| s.split_once('='))
+        {
+            let (name, value) = match key {
+                "lawn" => (
+                    "kit.proc_field.sgrass_lawn",
+                    raw.parse::<usize>()
+                        .ok()
+                        .filter(|&n| n <= LAWN_COUNT)
+                        .map(|n| n as f32),
+                ),
+                "pitch" => (
+                    "kit.proc_field.sgrass_pitch",
+                    raw.parse::<f32>()
+                        .ok()
+                        .filter(|p| (-30.0..=60.0).contains(p)),
+                ),
+                "eye" => (
+                    "kit.proc_field.sgrass_eye",
+                    raw.parse::<f32>()
+                        .ok()
+                        .filter(|h| *h == 0.0 || (0.3..=5.0).contains(h)),
+                ),
+                _ => continue,
+            };
+            if let Some(v) = value {
+                let _ = reg.set_by_name(name, ParamValue::F32(v));
+            }
+        }
+    }
+    evani_core::web::run(app);
 }
 
 #[cfg(not(target_arch = "wasm32"))]

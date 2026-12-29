@@ -342,7 +342,7 @@ fn kind_rows(p: &GrassParams, reg: &ParamRegistry, kind: Kind, density: f32) -> 
         [f(k::UNEVEN), f(k::TALL), f(k::FADE), f(k::CALM)],
         [f(k::PALE), f(k::LEE), f(k::TANGLE), f(k::SHADE)],
         [f(k::LOW), f(k::OVERGROW), f(k::PLANTS), f(k::MIXED)],
-        [f(k::SWATHE), f(k::SWATHE_SIZE), 0.0, 0.0],
+        [f(k::SWATHE), f(k::SWATHE_SIZE), f(k::HEAD_FORM), 0.0],
     ]
 }
 
