@@ -15,7 +15,10 @@ Pick a working asset or a source version below. The GLBs and PNGs are ordinary f
 | [Built environment](library/built-environment) | Three.js modules covering housing, paving, desert rock, planting, lighting and signs. Supply renderer or batch callbacks where specified. Small prop stamps support digits 0 through 6. |
 | [Characters](library/characters) | Scout source art, mesh and animated version, plus a rigged Everyday model without the upstream animation tracks. Keep the [character credits](MESH-NOTICE.md). |
 | [Art and backgrounds](library/concepts) | Original generated PNGs including machine concepts, stone studies, landscape plates and robot cutouts. |
+| [Landscapes and skies](library/landscapes) | 105 GLSL ES sources for forests, coasts, volcanic terrain, lunar landscapes, planets and post-processing. Plain variants use fewer effects. Supply GLSL ES 3.00 headers and host uniforms. |
 | [Commons archive](COMMONS.md) | 309 Rust and WGSL source versions and 12 rendered views, grouped by round. The linked index records the author model and original file locations. |
+
+For the landscape shaders, resolve bay, surf, moon, craters, parts, shade and shadow by filename. Use space/place.glsl for elsewhere, volcanic/paint.glsl for hellpaint, [atmosphere/light.glsl](library/glsl/atmosphere/light.glsl) for light and [cavern/hell.glsl](library/glsl/cavern/hell.glsl) for hell.
 
 ### How these files were verified
 
