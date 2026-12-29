@@ -1,6 +1,8 @@
-# Evani.dev
+# Lexi-assets
 
-**Evani.Dev is a browser game engine, simulator and shared graphics library built around Rust and WebGPU.** Each game downloads only the engine modules its `evani.toml` lists, so a small game stays small and a big world spends its bytes on content, not on engine code you don't use.
+**Lexi-assets is a browser game engine, simulator and shared graphics library built around Rust and WebGPU.** Each game downloads only the engine modules its `evani.toml` lists, so a small game stays small and a big world spends its bytes on content, not on engine code you don't use.
+
+[Browse the collection](graphics/COLLECTION.md) · [GLB meshes](graphics/library/grass/meshes) · [PNG textures](graphics/library/city/textures)
 
 [Find graphics or contribute an AI-generated asset](graphics/README.md) · [Procedural catalogue](catalog/procedural/library.json) · [Material recipes](catalog/materials/recipes.json)
 
@@ -87,7 +89,7 @@ Each example is a kit (gameplay) plus an app (the game), and all of them are MIT
 
 ## Design pillars
 
-These four pillars set Evani.Dev apart. They are hard requirements of the foundation. [DECISIONS.md](DECISIONS.md) explains how the code enforces each one.
+These four pillars set Lexi-assets apart. They are hard requirements of the foundation. [DECISIONS.md](DECISIONS.md) explains how the code enforces each one.
 
 1. **AI is part of the engine, not bolted on.** Everything tunable is a registered parameter, shader slot, curve/formula or policy, and all of them live in the always-included `evani-core`. Every module, kit, look and effect exposes its tunables there, so a person or an AI can read and drive all of it through one control API (`window.evani.live`, [docs/LIVE_API.md](docs/LIVE_API.md)). Every change can be measured, reverted and baked into source. A new engine feature isn't done until the AI can read and drive it. The engine also ships its own rules for AI coding agents: `cargo xtask init-ai` writes them into AGENTS.md (with thin pointers for Claude Code, Cursor and Gemini), every new game gets them, and one gate, `cargo xtask check` (MCP `evani_check`), tells an agent what is wrong and how to fix it ([docs/AI_GUIDANCE.md](docs/AI_GUIDANCE.md)).
 2. **WebGPU-first, with no legacy.** There is no WebGL or Canvas fallback, no `webgl` feature and no legacy code path. If the browser has no WebGPU, the game shows a clear full-screen message.
@@ -382,7 +384,7 @@ It never uploads anything. After you upload a package yourself, `cargo xtask pub
 
 ## Loading screen
 
-Every game made with Evani.Dev shows the standard Evani loader while it loads, unless its `evani.toml` says otherwise (the owner's rule, 2026-11-18: "Make that sugar peak racer a standard loader for all games made with evani as default unless told otherwise"). It is Sugarpeak Rally's load-in: the Evani logo dropping in on cream dots, a pink progress bar, the game's title, the creator's @handle on evani.app, then the smooth start (the wasm compiles while the logo lands; the screen stays until frames flow, and until the `boot` group of `models/stream.json` is in). One engine file, `tools/evani-guide/loader/evani-loader.js` (`evani_guide::loader`), never a copy per game: every build the engine makes (`cargo xtask build`, `build --ship`, `publish`, `live`, `dev`, the live bridge) writes it beside `index.html` with its title line set and puts `<script src="evani-loader.js"></script>` first in `<head>`; the live bridge also leads every page it serves with it (a dx build for live code swapping included, the file served from memory). It is drawn in code (system fonts, a 200-byte dot picture), shows on the page's first paint before any wasm, model or shader, costs about 4 KB gzip, uses presentation time only and contacts nothing. A plain `trunk serve` page has none; run games through `cargo xtask`.
+Every game made with Lexi-assets shows the standard Evani loader while it loads, unless its `evani.toml` says otherwise (the owner's rule, 2026-11-18: "Make that sugar peak racer a standard loader for all games made with evani as default unless told otherwise"). It is Sugarpeak Rally's load-in: the Evani logo dropping in on cream dots, a pink progress bar, the game's title, the creator's @handle on evani.app, then the smooth start (the wasm compiles while the logo lands; the screen stays until frames flow, and until the `boot` group of `models/stream.json` is in). One engine file, `tools/evani-guide/loader/evani-loader.js` (`evani_guide::loader`), never a copy per game: every build the engine makes (`cargo xtask build`, `build --ship`, `publish`, `live`, `dev`, the live bridge) writes it beside `index.html` with its title line set and puts `<script src="evani-loader.js"></script>` first in `<head>`; the live bridge also leads every page it serves with it (a dx build for live code swapping included, the file served from memory). It is drawn in code (system fonts, a 200-byte dot picture), shows on the page's first paint before any wasm, model or shader, costs about 4 KB gzip, uses presentation time only and contacts nothing. A plain `trunk serve` page has none; run games through `cargo xtask`.
 
 ```toml
 [loader]
@@ -715,7 +717,7 @@ Dev builds with `live = true` (never `--ship`) expose `window.evani.live` in the
 
 ## Licence
 
-Evani.Dev (the engine, its crates and tools), Evani.Model and the example games are open source under the MIT licence ([LICENSE](LICENSE), Copyright (c) 2026 Chris Pearson). Games you make with Evani.Dev are yours. Third-party code keeps its own licence ([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). Plain-language summary: [docs/LICENSING.md](docs/LICENSING.md).
+Lexi-assets (the engine, its crates and tools), Evani.Model and the example games are open source under the MIT licence ([LICENSE](LICENSE), Copyright (c) 2026 Chris Pearson). Games you make with Evani.Dev are yours. Third-party code keeps its own licence ([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). Plain-language summary: [docs/LICENSING.md](docs/LICENSING.md).
 
 ## Project governance
 

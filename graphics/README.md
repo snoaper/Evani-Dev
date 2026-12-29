@@ -1,4 +1,6 @@
-# Evani.Dev graphics library
+# Lexi-assets graphics library
+
+[Browse the collection](COLLECTION.md) · [GLB meshes](library/grass/meshes) · [PNG textures](library/city/textures)
 
 Start with a search. Anyone can suggest a subject, contribute AI output or adapt a generator. Keep earlier versions available when a variation serves a different game. There is no score, ranking, reference match or aesthetic review for library admission.
 
