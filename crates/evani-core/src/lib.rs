@@ -40,6 +40,8 @@ pub mod formulas;
 #[cfg(feature = "hotpatch")]
 pub mod hotpatch;
 pub mod input; pub mod look_fx; pub mod pad;
+#[cfg(feature = "motion")]
+pub mod motion;
 pub mod num;
 pub mod overlay;
 pub mod params;
