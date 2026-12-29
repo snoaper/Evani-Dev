@@ -9,6 +9,8 @@ publish.workspace = true
 
 [features]
 default = []
+# Pure fixed-step locomotion for kits. No renderer or model dependency.
+motion = []
 # Live capture support: the sim clock hold that `capture.frame`, `bench.run`
 # and `compare.ab` use. Only evani-live turns it on, so shipped games carry none of it.
 capture = []
