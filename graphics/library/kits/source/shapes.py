@@ -131,28 +131,50 @@ def branches(h, r, levels=2, n=5, lean=.05, spread=50, m='bark', at_=(0, 0, 0), 
     return tips
 
 
+def cards(C, U, N, L, W, m, tint, bend=.25, at_=(0, 0, 0), smooth=None):
+    """Curved cut-out pictures: each grows from C along U, faces N, is L long and W wide. smooth overrides the shading normals."""
+    C, U, N = (np.asarray(a, float) for a in (C, U, N))
+    n = len(C)
+    U = U/np.linalg.norm(U, axis=1)[:, None]
+    N = N-(N*U).sum(1)[:, None]*U
+    N /= np.maximum(np.linalg.norm(N, axis=1), 1e-9)[:, None]
+    R = np.cross(U, N)
+    L, W = np.broadcast_to(L, n)[:, None], np.broadcast_to(W, n)[:, None]
+    V, T, Q = [], [], []
+    for v in (0, .5, 1):
+        for u in (-.5, 0, .5):
+            V.append(C+U*L*v*(1-.12*bend*v)+R*W*u-N*L*bend*v*v-N*W*.18*abs(u)*2)
+            T.append(np.tile([u+.5, 1-v], (n, 1)))
+            Q.append(N+U*bend*v+R*u*.5)
+    k = np.arange(n)[:, None]*9
+    F = np.vstack([k+np.array([i, i+1, i+4])+0 for i in (0, 1, 3, 4)]+[k+np.array([i, i+4, i+3]) for i in (0, 1, 3, 4)])
+    st = lambda a: np.stack(a, 1).reshape(n*9, -1)
+    nrm = st(Q) if smooth is None else np.repeat(np.asarray(smooth, float), 9, 0)*.75+st(Q)*.25
+    return emit(st(V), F, m, at_, tint=np.repeat(tint, 9, 0), uv=st(T), nrm=nrm)
+
+
 def foliage(tips, size, count, L, w, m='leaf', at_=(0, 0, 0), tint=None, flat=.8, fold=.3, droop=.4, quad=False):
-    """Fill lumps around the tips with one merged mesh of folded leaves facing outward."""
-    V, F, C = [], [], []
-    lo, hi = tint or ('#3f7a2e', '#8cc152')
-    lo, hi = lin(lo), lin(hi)
-    for p, d in tips:
-        p = np.asarray(p, float)
-        for _ in range(count):
-            o = S.rng.normal(size=3)
-            o /= np.linalg.norm(o)
-            c = p+o*size*[1, 1, flat]*S.rng.uniform(.55, 1.)
-            n = o*.7+S.rng.normal(0, .35, 3)+[0, 0, .45]
-            n /= np.linalg.norm(n)
-            u = np.cross(n, S.rng.normal(size=3))
-            u /= np.linalg.norm(u)
-            v = np.cross(n, u)
-            l, k = L*S.rng.uniform(.75, 1.25), len(V)
-            V += [c, c+u*l*.45+v*w/2+n*fold*w, c+u*l-n*droop*l*.4, c+u*l*.45-v*w/2+n*fold*w]
-            F += [(k, k+1, k+2), (k, k+2, k+3)]
-            t = np.clip(.5+.5*o[2]+S.rng.uniform(-.25, .25), 0, 1)
-            C += [lo+(hi-lo)*t]*4
-    return emit(V, F, m, at_, soft=20, tint=np.array(C))
+    """Fill lumps around the tips with leafy twigs facing outward. count, L and w speak of single leaves."""
+    lo, hi = (lin(c) for c in (tint or ('#3f7a2e', '#8cc152')))
+    P = np.array([p for p, _ in tips], float)
+    thin = w/L < .34
+    k = min(max(L*(2.5 if not thin else 2.2), size*.36), size*1.1)
+    n = max(5, round(min(max(count*.7, 14), 11*(size/k)**2)*(1.7 if thin else 1)))
+    o = S.rng.normal(size=(len(P)*n, 3))
+    o /= np.linalg.norm(o, axis=1)[:, None]
+    deep = S.rng.uniform(0, 1, len(o))**.6
+    c = np.repeat(P, n, 0)+o*(size*(.18+.62*deep))[:, None]*[1, 1, flat]
+    # twigs reach outward and lift a little; shading follows the whole crown, not the single card
+    u = o*.8+S.rng.normal(0, .42, o.shape)+[0, 0, .15-.25*droop]
+    mid = P.mean(0)
+    out = c-mid
+    out = out/np.maximum(np.linalg.norm(out, axis=1), 1e-9)[:, None]*(.7 if len(P) > 1 else 0)+o*.6+[0, 0, .35]
+    nor = out+S.rng.normal(0, .24, o.shape)
+    t = np.clip(.42+.36*o[:, 2]+.25*(deep-.5)+S.rng.uniform(-.2, .2, len(o)), 0, 1)
+    col = (lo+(hi-lo)*t[:, None])*(.55+.45*deep)[:, None]*S.rng.uniform(.88, 1.1, (len(o), 1))
+    s = k*S.rng.uniform(.8, 1.2, len(o))
+    kind = ('needles' if thin else 'spray')+(m[m.index('#'):] if '#' in m else '#ffffff')
+    return cards(c, u, nor, s, s*.95, kind, np.clip(col, 0, 1), droop*.7, at_, out)
 
 
 def tuft(n, h, w, spread, m='leaf', at_=(0, 0, 0), lean=.5, tint=('#3c6b2a', '#9ac25a'), seg=3, r0=0.):
@@ -187,13 +209,19 @@ def stones(n, R, size, m='stone', at_=(0, 0, 0), flat=.7):
 
 
 def flame(h, r, at_=(0, 0, 0), n=5):
-    with at(*at_):
-        for i in range(n):
-            a, k = i*2.4, 1 if i == 0 else rand(.5, .8)
-            x, y = (0, 0) if i == 0 else (r*.55*math.cos(a), r*.55*math.sin(a))
-            b = rand(-.25, .25)*r
-            tube([(x, y, 0), (x*1.2, y*1.2, h*.25*k), (x+b, y, h*.6*k), (x*.6+b*2, y*.5, h*k)], [r*.3, r*.6*k, r*.32*k, .002],
-                 'glow#ff7a1f*1' if i else 'glow#ffd45a*1', 8, 4)
+    """Fire: crossed, curling flame pictures round a common root."""
+    k = max(3, min(n+1, 7))
+    C, U, N, L = [], [], [], []
+    for i in range(k):
+        a = i*math.pi/3+rand(-.2, .2)
+        e = 0 if i < 3 else 1
+        d = np.array([math.cos(i*2.4), math.sin(i*2.4), 0])
+        C.append(d*r*.55*e-[0, 0, h*.03])
+        U.append([d[0]*.13*e+rand(-.05, .05), d[1]*.13*e+rand(-.05, .05), 1])
+        N.append([math.cos(a), math.sin(a), 0])
+        L.append(h*(rand(1.0, 1.12) if i == 0 else rand(.82, 1.0) if not e else rand(.5, .72)))
+    L = np.array(L)
+    return cards(C, U, N, L, np.maximum(L*.62, r*2.3), 'fire', np.ones((k, 3)), .08, at_)
 
 
 def rail(pts, r, posts, h, m='steel'):
@@ -347,11 +375,65 @@ def car(c, L=4.4, W=1.78, cab=((-.75, .92), (-.05, 1.42), (.95, 1.43), (1.75, .9
     cyl(.035, .15, (-.45, b, clear), 'steel', axis='y')
 
 
-def lathe_leafy_moss(r, p, s=(1, 1, .22)):
-    blob(r, p, 'leaf', s, n=.18, freq=4, tint=('#3f5f26', '#86a443'))
+def moss(r, p, s=(1, 1, .22), tint=('#4a6426', '#9ab04a')):
+    """A cushion of moss draped over whatever already stands below p, ragged at the rim."""
+    M = S.stack[-1]
+    under = np.vstack([q.V[q.F] for q in S.parts if q.uv is None] or [np.zeros((0, 3, 3))])
+    o = (M @ [*p, 1])[:3]
+    sc = float(np.linalg.norm(M[:3, 0]))
+    n, m = 9, 34
+    R = r*sc*np.array(s[:2])
+    yaw = math.atan2(M[1, 0], M[0, 0])
+    ph = S.rng.uniform(0, TAU, 3)
+    G, K = [], []
+    for i in range(n+1):
+        for j in range(m):
+            a = j*TAU/m
+            q = i/n*(1+.13*math.sin(3*a+ph[0])+.10*math.sin(5*a+ph[1])+.07*math.sin(9*a+ph[2]))
+            x, y = R[0]*q*math.cos(a), R[1]*q*math.sin(a)
+            G.append((o[0]+x*math.cos(yaw)-y*math.sin(yaw), o[1]+x*math.sin(yaw)+y*math.cos(yaw)))
+            K.append(i/n)
+    G, K = np.array(G), np.array(K)
+    top = o[2]+max(R)*1.2
+    z = np.full(len(G), -np.inf)
+    a, b, c = under[:, 0], under[:, 1], under[:, 2]
+    det = (b[:, 1]-c[:, 1])*(a[:, 0]-c[:, 0])+(c[:, 0]-b[:, 0])*(a[:, 1]-c[:, 1])
+    ok = np.abs(det) > 1e-14
+    a, b, c, det = a[ok], b[ok], c[ok], det[ok]
+    for i, (x, y) in enumerate(G):
+        u = ((b[:, 1]-c[:, 1])*(x-c[:, 0])+(c[:, 0]-b[:, 0])*(y-c[:, 1]))/det
+        v = ((c[:, 1]-a[:, 1])*(x-c[:, 0])+(a[:, 0]-c[:, 0])*(y-c[:, 1]))/det
+        hit = (u >= -1e-6) & (v >= -1e-6) & (u+v <= 1+1e-6)
+        h = (u*a[:, 2]+v*b[:, 2]+(1-u-v)*c[:, 2])[hit]
+        h = h[h < top]
+        if len(h):
+            z[i] = h.max()
+    good = z > o[2]-max(R)*1.1
+    if good.mean() < .3:  # nothing to lie on: a free cushion
+        return blob(r, p, 'moss#ffffff', s, n=.14, freq=4, tint=tint)
+    z = np.where(good, z, o[2]-max(R))
+    fat = min(R)*min(max(s[2], .12), .4)*.55
+    q = np.c_[G/max(min(R), 1e-6), K]
+    lump = .72+.45*waves(q, 7, 11)+.25*waves(q, 15, 12)
+    lift = fat*np.sqrt(np.clip(1-K**2.2, 0, 1))*np.clip(lump, .25, 1.6)-fat*.10*(K > .99)
+    V = np.c_[G, z+lift]
+    F = []
+    for i in range(n):
+        for j in range(m):
+            k = [i*m+j, i*m+(j+1) % m, (i+1)*m+(j+1) % m, (i+1)*m+j]
+            for f in ((k[0], k[3], k[2]), (k[0], k[2], k[1])):
+                zz = z[list(f)]
+                if good[list(f)].all() and np.ptp(zz) < max(R)*.45 and not (i == 0 and f[1] == k[2]):
+                    F.append(f)
+    if not F:
+        return
+    lo, hi = lin(tint[0]), lin(tint[1])
+    t = np.clip(.25+.55*lump*(1-K**3)-.15*K, 0, 1)[:, None]
+    I = np.linalg.inv(M)
+    return emit(np.c_[V, np.ones(len(V))] @ I.T[:, :3], F, 'moss', soft=80, tint=lo+(hi-lo)*t)
 
 
-moss = lathe_leafy_moss
+lathe_leafy_moss = moss
 
 
 def plume(pts, L, n, m='leaf', tint=('#3f7a35', '#a8bd58'), w=.045, sweep=.35, droop=.42, r=(.03, .006), stem='leaf#7a8f3a', ends=.18):
@@ -371,10 +453,14 @@ def plume(pts, L, n, m='leaf', tint=('#3f7a35', '#a8bd58'), w=.045, sweep=.35, d
         l = L*math.sin(math.pi*min(1, t*(1-ends)+ends))**.7
         for s in sides():
             v = len(V)
-            V += [c-d*w, c+d*w+[0, 0, .01], c+d*sweep*l+side*s*l*.85-np.array([0, 0, droop*l])]
-            F.append((v, v+1, v+2))
-            C += [lo, lo+(hi-lo)*.25, hi]
-    emit(V, F, m, soft=10, tint=np.array(C))
+            g = S.rng.uniform(.9, 1.1)
+            e = d*sweep+side*s*.85
+            for u, hw in ((0, .45), (.30, 1.), (.68, .72), (1, 0)):
+                b = c+e*l*u*g-np.array([0, 0, droop*l*u*u])+[0, 0, .10*l*u*(1-u)]
+                V += [b-d*w*hw*.62, b+d*w*hw*.62] if hw else [b]
+                C += [lo+(hi-lo)*min(1, .15+u*.85)*g]*(2 if hw else 1)
+            F += [(v, v+1, v+3), (v, v+3, v+2), (v+2, v+3, v+5), (v+2, v+5, v+4), (v+4, v+5, v+6)]
+    emit(V, F, m, soft=60, tint=np.clip(np.array(C), 0, 1))
 
 
 def timber(w, d, h, z=0, m='plaster', t='walnut', nx=3, ny=2, brace=True):
