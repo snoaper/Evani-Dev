@@ -58,7 +58,7 @@ def shot(id):
     sc.world = w
     w.use_nodes = True
     bg = w.node_tree.nodes['Background']
-    bg.inputs[0].default_value, bg.inputs[1].default_value = (.80, .88, 1, 1), .55
+    bg.inputs[0].default_value, bg.inputs[1].default_value = (.96, .98, 1, 1), .85
     if rad > 1.8:
         lamp = bpy.data.lights.new('sun', 'SUN')
         lamp.energy, lamp.angle, lamp.color = 3.6, .02, (1, .95, .87)
