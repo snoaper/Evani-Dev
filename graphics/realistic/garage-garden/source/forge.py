@@ -92,13 +92,13 @@ class G:
     def ao(s, d):
         k = ('ao', d)
         if k not in s.c:
-            n = s.n('ShaderNodeAmbientOcclusion', samples=6); n.inputs['Distance'].default_value = d; s.c[k] = n.outputs['AO']
+            n = s.n('ShaderNodeAmbientOcclusion', samples=3); n.inputs['Distance'].default_value = d; s.c[k] = n.outputs['AO']
         return s.c[k]
     def edge(s, r):
         """1 on convex edges within r metres."""
         k = ('edge', r)
         if k not in s.c:
-            s.pos(); b = s.n('ShaderNodeBevel', samples=6); b.inputs[0].default_value = r
+            s.pos(); b = s.n('ShaderNodeBevel', samples=4); b.inputs[0].default_value = r
             d = s.n('ShaderNodeVectorMath', operation='DOT_PRODUCT')
             s.ln(b.outputs[0], d.inputs[0]); s.ln(s.c['geo'].outputs['Normal'], d.inputs[1])
             e = s.step(d.outputs['Value'], .998, .88)
@@ -131,8 +131,8 @@ def over(g, a, b, f):
 def L_steel(g, c='#b9b7b2', r=.32, brush=.5, **k):
     n = g.noise(500., 2., .5, g.uv(), (.02, 1, 1)); st = g.grunge(.5)
     col = g.mix(st, tuple(x * .72 for x in hexc(c)), hexc(c))
-    ro = g.add(g.fmix(st, r + .16, r), g.mul(g.sub(n, .5), .25 * brush))
-    ro = g.add(ro, g.mul(g.scratch(70.), .12))
+    ro = g.add(g.fmix(st, r + .09, r - .03), g.mul(g.sub(n, .5), .20 * brush))
+    ro = g.add(ro, g.mul(g.scratch(70.), .07))
     return col, ro, 1., g.mul(n, .012 * brush)
 
 def L_rust(g, **k):
@@ -550,13 +550,12 @@ class Model:
         gp = bpy.data.meshes.new('ground'); gp.from_pydata([(-20, -20, -.002), (20, -20, -.002), (20, 20, -.002), (-20, 20, -.002)], [], [(0, 1, 2, 3)]); go = bpy.data.objects.new('ground', gp); C.collection.objects.link(go)
         imgs = {}
         for nm, kind in (('COL', 'EMIT'), ('ORM', 'EMIT'), ('NOR', 'NORMAL')):
-            im = bpy.data.images.new(f'{s.name}_{nm.lower()}', res, res, alpha=False, float_buffer=False); im.colorspace_settings.name = 'sRGB' if nm == 'COL' else 'Non-Color'; imgs[nm] = im
+            im = bpy.data.images.new(f'{s.name}_{nm.lower()}', *([res if nm == 'COL' else res // 2] * 2), alpha=False, float_buffer=False); im.colorspace_settings.name = 'sRGB' if nm == 'COL' else 'Non-Color'; imgs[nm] = im
             for m in me.materials:
                 nt = m.node_tree; t = nt.nodes.get('TARGET') or nt.nodes.new('ShaderNodeTexImage'); t.name = 'TARGET'; t.image = im; nt.nodes.active = t
                 if not m.get('keep'): nt.links.new(nt.nodes[nm].outputs[0], nt.nodes['OUT'].inputs[0])
-            sc.cycles.samples = 4 if nm == 'NOR' else SPP
+            sc.cycles.samples = {'COL': SPP, 'ORM': SPP * 2, 'NOR': 6}[nm]; sc.render.bake.margin = 6 if nm == 'COL' else 4
             sel([ob]); bpy.ops.object.bake(type=kind); 
-            if nm != 'COL': im.scale(res // 2, res // 2)
             im.pack()
         bpy.data.objects.remove(go)
         fm = bpy.data.materials.new(s.name); fm.use_nodes = True; nt = fm.node_tree; b = nt.nodes['Principled BSDF']; tn = {}

@@ -13,7 +13,7 @@ def castor(M, at, r=.045, swivel=0, brake=False, S=None):
     M.pop()
 
 def workbench(M):
-    PN = dict(kind='wood', t='oak_veneer_03', tint='#d9b283', r=.7, dirt=.6, dust=.15, vary=.13, ground=.2); TP = dict(PN, tint='#c59a68', dirt=.9, dust=.3); PL = dict(kind='wood', t='plywood', tint='#f3d2a0', v=1.25, r=.75, dirt=.6, dust=.35); ST = dict(kind='galv', dirt=.5); W, D, H = 1.80, .70, .90
+    PN = dict(kind='wood', t='oak_veneer_03', tint='#e2cdb0', sat=.85, r=.7, dirt=.6, dust=.15, vary=.13, ground=.2); TP = dict(PN, tint='#cdb08c', dirt=.9, dust=.3); PL = dict(kind='wood', t='plywood', sat=.8, tint='#f3dfc0', v=1.25, r=.75, dirt=.6, dust=.35); ST = dict(kind='galv', dirt=.5); W, D, H = 1.80, .70, .90
     knock = lambda v: Vector((v.x, v.y, v.z + .0009 * mnoise.noise(v * 23) - .004 * max(0, mnoise.noise(v * 31) - .55)))
     for i in range(5): M.box((W, .1375, .044), (M.rnd(-.002, .002), -D / 2 + .07 + i * .140, H - .022), TP, b=.004, seg=3, cuts=40, deform=knock)
     for sx in (-1, 1):
@@ -29,10 +29,10 @@ def workbench(M):
     M.box((W, .018, .60), (0, D / 2 - .032, H + .32), dict(PL, v=1.1), b=.001); M.box((W + .02, .14, .022), (0, D / 2 - .02, H + .651), PN, b=.003)
     for s in (-1, 1): M.box((.06, .0022, .06), (s * .6, D / 2 - .0425, H + .10), ST, b=.0005) if False else None
     # tool rail with holes and hung hooks
-    M.box((W - .3, .016, .055), (0, D / 2 - .049, H + .43), dict(PN, tint='#e2bd8d'), b=.003)
+    M.box((W - .3, .016, .055), (0, D / 2 - .049, H + .43), dict(PN, tint='#e8d2b4'), b=.003)
     for i in range(9):
         x = -.62 + i * .155; M.tube(fillet([(x, D / 2 - .055, H + .425), (x, D / 2 - .085, H + .425), (x, D / 2 - .085, H + .452)], .008), .0022, ST, n=8)
-    M.part_node('drawer', (0, -D / 2, .80)); M.box((.46, .020, .078), (-.42, -D / 2 - .012, .806), dict(PN, tint='#e0b888'), b=.003); M.box((.42, .40, .012), (-.42, -.13, .775), PL, b=.001); M.tube(fillet([(-.47, -D / 2 - .022, .806), (-.47, -D / 2 - .048, .806), (-.37, -D / 2 - .048, .806), (-.37, -D / 2 - .022, .806)], .012), .005, dict(kind='dark', dirt=.4)); M.root()
+    M.part_node('drawer', (0, -D / 2, .80)); M.box((.46, .020, .078), (-.42, -D / 2 - .012, .806), dict(PN, tint='#e6cdac'), b=.003); M.box((.42, .40, .012), (-.42, -.13, .775), PL, b=.001); M.tube(fillet([(-.47, -D / 2 - .022, .806), (-.47, -D / 2 - .048, .806), (-.37, -D / 2 - .048, .806), (-.37, -D / 2 - .022, .806)], .012), .005, dict(kind='dark', dirt=.4)); M.root()
 
 def bench_vice(M):
     P = dict(kind='paint', c='#1d4a86', r=.35, wear=.62, rust=.4, dirt=.7, dust=.3, peel=3., er=.008); S = dict(kind='steel', c='#b9b8b4', r=.3, dirt=.7, dust=.05, rust=.1); D_ = dict(kind='dark', dirt=.5)
@@ -58,7 +58,7 @@ def drawer_front(M, x0, x1, y, z0, z1, mat, S, pull=True):
     if pull: M.extr([(0, 0), (-.017, .004), (-.021, .013), (-.018, .019), (-.014, .018), (-.0155, .0125), (-.010, .0085), (0, .012)], w - .03, S, at=((x0 + x1) / 2, y - .009, z1 - .026), rot=(90, 0, 90), axis='z', b=.0008)
 
 def tool_chest(M):
-    R = dict(kind='paint', c='#a3130f', r=.26, wear=.28, dirt=.45, dust=.2, peel=1.6, fade=.1, er=.006); K = dict(kind='paint', c='#17181a', r=.4, dirt=.5, dust=.3, peel=2.); S = dict(kind='steel', c='#cdccc9', r=.3, dirt=.5, brush=1.); RB = dict(kind='rubber', dirt=.6, dust=.4); W, D = .68, .46
+    R = dict(kind='paint', c='#a3130f', r=.26, wear=.28, dirt=.45, dust=.2, peel=1.6, fade=.1, er=.006); K = dict(kind='paint', c='#17181a', r=.4, dirt=.5, dust=.3, peel=2.); S = dict(kind='steel', c='#cdccc9', r=.3, dirt=.5, brush=1.); RB = dict(kind='rubber', dirt=.15, dust=.12); W, D = .68, .46
     for sx in (-1, 1):
         for sy in (-1, 1): castor(M, (sx * (W / 2 - .07), sy * (D / 2 - .07), 0), .050, swivel=(0 if sx > 0 else 0) + M.rnd(-35, 35) * (sy < 0), brake=sy < 0)
     z0, z1 = .14, .88; [M.box((.020, D, z1 - z0), (s * (W / 2 - .010), 0, (z0 + z1) / 2), R, b=.004, seg=3) for s in (-1, 1)]; M.box((W - .03, .012, z1 - z0), (0, D / 2 - .008, (z0 + z1) / 2), R, b=.002); M.box((W, D, .022), (0, 0, z0 + .008), K, b=.004); M.box((W + .012, D + .014, .030), (0, -.002, z1 + .012), K, b=.008, seg=4); M.box((W - .05, D - .05, .006), (0, -.002, z1 + .0285), RB, b=.002)
@@ -143,7 +143,7 @@ def paint_can(M):
     for i, (t, sz, zz) in enumerate((('SATIN', .024, .122), ('Harbour Blue', .0135, .094), ('1 L', .016, .060))):
         o = M.text(t, sz, (0, 0, 0), dict(kind='flat', c='#eeeae0', r=.42), rot=(90, 0, 0), d=.0002); [setattr(v, 'co', Vector((.08435 * math.sin(v.co.x / .0843), -.08435 * math.cos(v.co.x / .0843) + (v.co.y), v.co.z + zz))) for v in o.data.vertices]
     # drips over the rim
-    for a, l, r in ((-2.0, .052, .0052), (-1.86, .030, .0045), (-1.72, .085, .0055), (-1.60, .024, .004)):
+    for a, l, r in ((-.62, .058, .0056), (-.52, .026, .0042), (-.35, .092, .0060), (-.27, .034, .0046), (-.12, .015, .0038)):
         c, s = math.cos(a), math.sin(a); M.tube([(c * q, s * q, z) for q, z in ((.0705, .186), (.0735, .1925), (.080, .1965), (.0868, .1925), (.0868, .186), (.0846, .178), (.0842, .178 - l * .5), (.0846, .178 - l * .93), (.0842, .178 - l))], [r * .8, r, r, r * .9, r * .8, r * .7, r * .62, r * .95, r * .4], BL, n=12)
     for s in (-1, 1): M.lathe([(.011, 0), (.011, .003), (.006, .005), (.0045, .010), (0, .011)], T, at=(s * .083, 0, .160), axis='x', rot=(0, 0, 0 if s > 0 else 180), n=24)
     M.part_node('handle', (0, 0, .160)); M.tube([(.092 * math.cos(a), .098 * math.sin(a) * .97, .160 - .092 * math.sin(a) * .22) for a in [pi * i / 30 for i in range(31)]], .0017, T, n=10); M.root()
@@ -151,6 +151,7 @@ def paint_can(M):
     r = M.r
     for i in range(420):
         y, z = r.uniform(-.0215, .0215), r.uniform(-.0062, .0062); L = .052 + r.uniform(-.004, .002) - .2 * abs(y) * .4; M.tube([(.015, y, z), (.017 + L * .55, y * 1.03, z * .95), (.017 + L, y * 1.02 + r.uniform(-.001, .001), z * .6)], [.0007, .0007, .0004], BL if L > .0502 and i % 3 else BR, n=4)
+    M.loft([[(.014 + .050 * t, y * (1 + .10 * math.sin(pi * t)), z * (1 - .35 * t)) for y, z in superell(.0425, .0120, 4, 48)] for t in (0, .25, .5, .75, 1)], BR)
     M.loft([[(.050 + .016 * t, y * k, z * k) for y, z in superell(.043, .0125 - .003 * t, 3, 28)] for t, k in ((0, .9), (.2, 1.02), (.7, 1.02), (1, .86))], BL); M.pop(); M.root()
 
 def cable_reel(M):

@@ -1,0 +1,41 @@
+{
+ "park-bench": {
+  "title": "Park bench",
+  "tags": [
+   "bench",
+   "cast",
+   "iron",
+   "park",
+   "seat",
+   "street",
+   "teak"
+  ],
+  "size_m": [
+   1.556,
+   0.879,
+   0.655
+  ],
+  "triangles": 20996,
+  "bytes": 1205404,
+  "sources": {},
+  "own_textures": true
+ },
+ "traffic-cone": {
+  "title": "Traffic cone",
+  "tags": [
+   "cone",
+   "road",
+   "safety",
+   "works"
+  ],
+  "size_m": [
+   0.4,
+   0.744,
+   0.4
+  ],
+  "triangles": 5476,
+  "bytes": 361640,
+  "sources": {},
+  "own_textures": true
+ }
+}

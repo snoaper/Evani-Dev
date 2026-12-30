@@ -6,7 +6,7 @@ DARK = dict(kind='dark', wear=.4, dirt=.3, dust=.1)
 BT = dict(kind='galv', dirt=.6)
 BLK = dict(kind='plastic', c='#19191b', dirt=.5)
 RUB = dict(kind='rubber', dirt=.5)
-ASH = dict(kind='wood', t='ash_veneer', tint='#e8bd86', r=.45, varnish=.45, dirt=.5, dust=0., vary=.1)
+ASH = dict(kind='wood', t='ash_veneer', tint='#f3d8b2', r=.45, varnish=.45, dirt=.5, dust=0., vary=.1)
 
 def prof2(pts, w):
     """Closed outline from a centre line of (x, y, halfwidth)."""
@@ -29,3 +29,6 @@ def bodyloft(M, secs, mat, e=3., n=40, k=4, axis='x', **kw):
                 l, m = q[y] - p[y], r[y] - q[y]; return 0 if l * m <= 0 else 2 * l * m / (l + m)
             out.append([h1 * b[y] + h2 * c[y] + g1 * tan(a, b, c, y) + g2 * tan(b, c, d, y) for y in range(6)] if a is not b or c is not d else [b[y] + (c[y] - b[y]) * t for y in range(6)])
     return M.loft([[(x, cy + u, cz + v) for u, v in superell(w, h, ee, n)] for x, cy, cz, w, h, ee in out], mat, **kw)
+
+def rr(xr, h):
+    a, b = xr; return [(b + (h * math.cos(t)), h * math.sin(t)) for t in [-pi / 2 + pi * i / 8 for i in range(9)]] + [(a + h * math.cos(t), h * math.sin(t)) for t in [pi / 2 + pi * i / 8 for i in range(9)]]

@@ -26,7 +26,7 @@ def claw_hammer(M):
     M.pop()
 
 def sledgehammer(M):
-    H = dict(kind='wood', t='ash_veneer', tint='#d9ab72', r=.6, varnish=.2, dirt=.7, dust=0., vary=.1)
+    H = dict(kind='wood', t='ash_veneer', tint='#e6c79e', r=.6, varnish=.2, dirt=.7, dust=0., vary=.1)
     HD = dict(kind='paint', c='#23303c', r=.42, wear=.75, rust=.7, dirt=.6, dust=.15, er=.010); FC = dict(kind='steel', c='#b0ada6', r=.38, rust=.25, dirt=.5, dust=0.)
     M.push((0, 0, .034), (90, 0, 90))
     M.loft([[(x, y, z) for x, y in superell(w, h, 2.4, 36)] for z, w, h in curve([(0, .038, .031), (.015, .042, .034), (.06, .038, .031), (.2, .034, .028), (.5, .034, .0275), (.72, .037, .029), (.80, .041, .030), (.845, .041, .030)])], H, b=.002, angle=50)
@@ -36,7 +36,7 @@ def sledgehammer(M):
     M.pop()
 
 def splitting_axe(M):
-    H = dict(kind='wood', t='ash_veneer', tint='#dfb078', r=.5, varnish=.35, dirt=.6, dust=0., vary=.1); HD = dict(kind='dark', c='#35312e', r=.5, dirt=.5, rust=.18, dust=.1, wear=.35); ED = dict(kind='steel', c='#cfcdc8', r=.22, brush=1.2, dirt=.3, dust=0.)
+    H = dict(kind='wood', t='ash_veneer', tint='#ecd0a6', r=.5, varnish=.35, dirt=.6, dust=0., vary=.1); HD = dict(kind='dark', c='#35312e', r=.5, dirt=.5, rust=.18, dust=.1, wear=.35); ED = dict(kind='steel', c='#cfcdc8', r=.22, brush=1.2, dirt=.3, dust=0.)
     M.push((0, 0, .0245), (90, 0, 90))
     path = curve([(.010, 0, 0), (.004, 0, .05), (-.012, 0, .16), (-.012, 0, .34), (.004, 0, .52), (.004, 0, .665), (.0, 0, .722)], 8); N = len(path)
     wd = [.036 + .012 * math.exp(-(p[2] / .035) ** 2) + .006 * max(0, (p[2] - .5) / .23) for p in path]
@@ -54,7 +54,7 @@ def crowbar(M):
     P = curve(p, 9); n = len(P); rings = []
     for i, q in enumerate(P):
         a, b = Vector(P[max(i - 1, 0)]), Vector(P[min(i + 1, n - 1)]); t = (b - a).normalized(); w = Vector((-t.y, t.x, 0)).normalized(); u = t.cross(w)
-        k0, k1 = min(1, i / 16), min(1, (n - 1 - i) / 22); fl = min(k0, k1); th = .0095 * (.14 + .86 * fl ** .7); wd = .0095 + .0065 * (1 - fl) ** 1.5
+        k0, k1 = min(1, i / 16), min(1, (n - 1 - i) / 22); fl = min(k0, k1); th = .0095 * (.14 + .86 * fl ** .7); wd = .0095 + .0030 * (1 - fl) ** 1.5
         thin, wide = (w, u) if k1 < k0 else (u, w)
         ring = [Vector(q) + thin * y * th + wide * x * wd for x, y in s]
         rings.append(ring)
@@ -77,9 +77,6 @@ def adjustable_wrench(M):
     M.part_node('screw', (.030, -.0075, z)); M.cyl(.0049, .0185, (.030, -.0075, z), S, axis='x', n=28)
     for i in range(7): M.torus(.0056, .00085, (.0225 + i * .0025, -.0075, z), S, axis='x', n=28, m=6)
     M.root()
-
-def rr(xr, h):
-    a, b = xr; return [(b + (h * math.cos(t)), h * math.sin(t)) for t in [-pi / 2 + pi * i / 8 for i in range(9)]] + [(a + h * math.cos(t), h * math.sin(t)) for t in [pi / 2 + pi * i / 8 for i in range(9)]]
 
 def combination_wrenches(M):
     for i, (af, L) in enumerate([(.019, .235), (.017, .212), (.014, .182), (.012, .160), (.010, .138)]):
@@ -121,7 +118,7 @@ def combination_pliers(M):
     for sg in (-1, 1):
         j = [(-.006, -.0115), (.010, -.012), (.018, -.0003), (.024, -.0003), (.026, -.0035), (.032, -.0052), (.038, -.0035), (.040, -.0004), (.0605, -.0004), (.0605, .0062), (.045, .0098), (.026, .0142), (.010, .0150), (-.006, .012), (-.017, .004), (-.024, -.006), (-.020, -.013)]
         cuts = [M.box((.0009, .02, .004), (.0425 + i * .0016, 0, z + s2 * 0), rot=(0, 0, 0), tool=True) for i in range(0) for s2 in (1,)]
-        M.extr([(x, y * sg) for x, y in j], .0105, S, at=(0, 0, z), b=.0013, seg=3, cut=cuts)
+        M.extr([(x, y * sg) for x, y in j], .0105 if sg > 0 else .0099, S, at=(0, 0, z), b=.0013, seg=3, cut=cuts)
         for i in range(11): M.box((.0008, .0011, .0092), (.0425 + i * .0016, sg * .0002, z), S, b=.0001)
         p = curve([(-.014, -.006, 0), (-.035, -.0165, 0), (-.065, -.0255, 0), (-.105, -.0265, 0), (-.140, -.0215, 0), (-.158, -.0200, 0)], 6); wd = [.0062 for _ in p]
         T = [Vector((x, y * sg, z)) for x, y, _ in p]; M.tube(T[:14], 1, S, sect=superell(.010, .0105, 4, 24), up=(0, 0, 1))
@@ -177,7 +174,7 @@ def spirit_level(M):
     M.pop()
 
 def hand_saw(M):
-    BL = dict(kind='steel', c='#c4c3bf', r=.27, brush=1.5, dirt=.4, rust=.14, dust=0.); H = dict(kind='wood', t='red_oak_veneer', tint='#b87545', r=.45, varnish=.6, dirt=.6, dust=0.); BR = dict(kind='steel', c='#c79a4b', r=.28, dirt=.7, dust=0.)
+    BL = dict(kind='steel', c='#c4c3bf', r=.27, brush=1.5, dirt=.4, rust=.14, dust=0.); H = dict(kind='wood', t='red_oak_veneer', tint='#c49a78', r=.45, varnish=.6, dirt=.6, dust=0.); BR = dict(kind='steel', c='#c79a4b', r=.28, dirt=.7, dust=0.)
     L = .55; n = 128; z = .012
     top = [(.02, .098), (.05, .112), (.30, .094), (L - .02, .070), (L, .060), (L, .034)]; bot = []
     for i in range(n): x = L - (L - .012) * i / n; y = .026 * (x / L) * 0; bot += [(x - .0004, .030 - .030 * (1 - x / L) + y), (x - .0020, .0265 - .030 * (1 - x / L) + y - .0)]
