@@ -27,10 +27,10 @@ def _():
     relief = lambda X, Y: .06*np.exp(-((X+.3)**2+(Y-.3)**2)/.16)+.045*np.exp(-((X-.45)**2+(Y+.2)**2)/.1)+.012*smooth(np.c_[X, Y, X*0], 3, 2)+.012  # noqa: E731
     ground(lambda X, Y: (relief(X, Y), lawn(X, Y)), 24)
     top = lambda x, y: z+float(relief(np.array([x]), np.array([y]))[0])*min(1, max(0, (1-hexdist(x, y))/.12))  # noqa: E731
-    for r, s in ((.95, .075), (.9, .11)):
+    for r, s in ((.9, .075), (.88, .11)):
         for _ in range(26):
             x, y = inhex_(r, ((.42, -.28, .17),))
-            grass(42, .15, s, .012, (x, y, top(x, y)-.006), ('#3f6a26', '#a4c45a'), clump=6)
+            grass(68, .16, s, .010, (x, y, top(x, y)-.006), ('#3f6a26', '#a4c45a'), clump=6)
     # wild flowers in drifts
     it, st = [], []
     for cx, cy, c, e, n in ((-.45, -.3, '#f6f2ea', '#f0c030', 26), (.3, .42, '#e8506a', '#3a1a20', 20), (.05, -.6, '#f4d23a', '#d8902a', 22), (-.6, .25, '#8a7ae0', '#f4e6a0', 18), (.72, .1, '#f6f2ea', '#f0c030', 10)):
@@ -63,7 +63,7 @@ def _():
         tube(P, [.036, .026, .014], 'wood#6b5138', 9, 4)
         for i in range(5):
             a = i*1.257+x; tube([(x+.005, y, z+h*(.42+.06*i)), (x+.12*math.cos(a), y+.12*math.sin(a), z+h*(.62+.06*i))], [.011, .004], 'wood#6b5138', 5, 0)
-        foliage([(np.array([x+.12*math.cos(i*1.26), y+.12*math.sin(i*1.26), z+h*(.68+.05*(i % 3))]), 0) for i in range(5)]+[(np.array([x, y, z+h*.92]), 0)], .13, 90, .05, .032, tint=('#3a6a1f', '#a4c04a'))
+        foliage([(np.array([x+.12*math.cos(i*1.26), y+.12*math.sin(i*1.26), z+h*(.68+.05*(i % 3))]), 0) for i in range(5)]+[(np.array([x, y, z+h*.92]), 0)], .13, 330, .024, .016, tint=('#3a6a1f', '#a4c04a'))
     # fallen mossy log, mushrooms, ferns, stones
     with at(-.02, -.5, z+.055, (0, 0, 24)):
         cyl(.045, .42, m='wood#5a4634', axis='x', seg=13, r2=.038); cyl(.034, .424, m='wood#b08a5a', axis='x', seg=13); rod((.06, 0, .02), (.1, -.05, .09), .012, 'wood#5a4634', .006, 6)
@@ -134,14 +134,14 @@ def _():
     RK = ((.46, .28, .15, .24), (.6, .1, .09, .12), (-.56, -.34, .1, .1))
 
     def sea(X, Y):
-        w = .03*np.sin(X*7+Y*3.5+1.2*np.sin(Y*4))+.016*np.sin(X*13-Y*9)+.012*smooth(np.c_[X, Y, X*0], 6, 2)
-        foam = np.clip((w+.012*smooth(np.c_[X, Y, X*0], 17, 7)-.046)*60, 0, 1)*.8
+        w = .03*np.sin(X*7+Y*3.5+1.2*np.sin(Y*4))+.016*np.sin(X*13-Y*9)+.012*smooth(np.c_[X, Y, X*0], 6, 2)+.0045*smooth(np.c_[X, Y*1.8, X*0], 15, 9)+.0022*np.sin(X*46+Y*22+3*np.sin(Y*9))
+        foam = np.clip((w+.016*smooth(np.c_[X, Y*2.2, X*0], 21, 7)-.058)*70, 0, 1)*.6
         for x, y, r, _ in RK:
             d = np.hypot(X-x, Y-y)/r
             foam = np.maximum(foam, np.clip(1.25-np.abs(d-1.0)*3.2+.35*np.sin(np.arctan2(Y-y, X-x)*7), 0, 1))
         c = mix('#0f4a72', '#3aa0b8', np.clip(.5+w*13, 0, 1))
         return w, c*(1-foam[:, None])+lin('#eef8f8')*foam[:, None]
-    ground(sea, 44, .2, 'gloss', edge=.1, soft=80, skirt=.074)
+    ground(sea, 58, .2, 'gloss', edge=.1, soft=80, skirt=.074)
     for x, y, r, h in RK:
         rock(r*2.0, r*1.8, h+.12, (x, y, .13), 'stone#6d6a64', sub=3); rock(r*1.0, r*.9, h*.55, (x+r*.9, y-r*.4, .15), 'stone#7a766e', sub=2)
     moss(.07, (.46, .28, .44), (1, .9, .3)); grass(26, .05, .05, .006, (.47, .28, .42), ('#4a6a30', '#a8b860'), clump=5)
@@ -1923,7 +1923,7 @@ def _():
     c, d = '#2a2d34', '#e6e6e2'
     top = [((-.045, .004, .027), (.045, .004, .027), .023, .023, d), ((-.055, 0, .026), None, (.031, .034, .021), 0, d), ((.055, 0, .026), None, (.031, .034, .021), 0, d)]
     top += [((s*.056, -.004, .024), (s*.077, -.066, .02), .0255, .0165, d) for s in sides()]+[((0, -.006, .025), None, (.045, .026, .019), 0, d)]
-    V = sculpt(top, .011, 118, 'plastic~.15#e4e4df', clip=[((0, 0, .0219), (0, .06, -1))], tris=6500, soft=60); sculpt(top, .011, 100, 'plastic~.3'+c, clip=[((0, 0, .0211), (0, -.06, 1))], tris=3500, soft=60); sculpt(top, .011, 60, INK, clip=[((0, 0, .024), (0, 0, 1)), ((0, 0, .019), (0, 0, -1))], grow=-.0008, tris=900)
+    V = sculpt(top, .011, 118, 'wax#e2e3e0', clip=[((0, 0, .0219), (0, .06, -1))], tris=6500, soft=60); sculpt(top, .011, 100, 'plastic~.3'+c, clip=[((0, 0, .0211), (0, -.06, 1))], tris=3500, soft=60); sculpt(top, .011, 60, INK, clip=[((0, 0, .024), (0, 0, 1)), ((0, 0, .019), (0, 0, -1))], grow=-.0008, tris=900)
     Z = lambda x, y, r=.006: float(V[(np.hypot(V[:, 0]-x, V[:, 1]-y) < r) | (np.hypot(V[:, 0]-x, V[:, 1]-y) < np.hypot(V[:, 0]-x, V[:, 1]-y).min()+1e-4)][:, 2].max())  # noqa: E731
     # sticks in dished wells
     for x, y in ((-.027, -.021), (.027, -.021)):
