@@ -616,6 +616,22 @@ def inside(q, poly):
     return bool(c.sum() % 2)
 
 
+def isocut(V, F, f):
+    """Split a mesh exactly along f = 0. Returns vertices, faces where f > 0, faces where f < 0."""
+    V, F, f = [tuple(v) for v in np.asarray(V, float)], np.asarray(F), np.where(np.abs(f) < 1e-9, 1e-9, f)
+    s = f > 0; n = s[F].sum(1); up, dn, new = [tuple(t) for t in F[n == 3]], [tuple(t) for t in F[n == 0]], {}
+
+    def mid(a, b):
+        q = (min(a, b), max(a, b))
+        if q not in new:
+            t = np.clip(f[q[0]]/(f[q[0]]-f[q[1]]), .06, .94); new[q] = len(V); V.append(tuple(np.array(V[q[0]])*(1-t)+np.array(V[q[1]])*t))
+        return new[q]
+    for t in F[(n == 1) | (n == 2)]:
+        k = next(i for i in range(3) if (s[t[i]] != s[t[(i+1) % 3]]) and (s[t[i]] != s[t[(i+2) % 3]])); a, b, c = (int(t[(k+j) % 3]) for j in range(3)); p, q = mid(a, b), mid(a, c)
+        (up if s[a] else dn).append((a, p, q)); (dn if s[a] else up).extend([(p, b, c), (p, c, q)])
+    return np.array(V), np.array(up or np.zeros((0, 3)), int), np.array(dn or np.zeros((0, 3)), int)
+
+
 # ---- clothed figures -----------------------------------------------------------------------------
 def boot(p, h, col, yaw=0., r=.055, sole='#1a1412', cuff=None, m='leather~.5#ffffff', toe=1., lean=(0, 0), s=1.):
     """Shaped boot with creased ankle, stitched sole and heel. p is the ground under the ankle, h the shaft height."""
