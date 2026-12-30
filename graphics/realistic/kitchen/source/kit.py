@@ -471,12 +471,15 @@ def _normals(V, T, deg):
     return (out/l[:, None]).reshape(-1, 3, 3)
 
 
-def _boxuv(P, grain, off):
+WOODS = ('oak', 'oak-dark', 'walnut', 'butcher-block')
+
+
+def _boxuv(P, grain, off, wood=False):
     n = np.abs(np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0])); ax = n.argmax(1); g = 'xyz'.index(grain)
     uv = np.empty(P.shape[:2]+(2,))
     for a in range(3):
         o = [i for i in range(3) if i != a]; v = g if g in o else o[1]; u = o[0] if o[1] == v else o[1]
-        m = ax == a; uv[m] = P[m][:, :, [u, v]]+off
+        m = ax == a; uv[m] = P[m][:, :, [u, v]]*((1, .06) if wood and a == g else (1, 1))+off      # sawn ends: rings and strips, no long grain
     return uv
 
 
@@ -520,7 +523,7 @@ def finish(id, title, tags, ao_dist=80, ao_floor=.42):
             if ob.sub and ob.uv is None: V, T = _tile_flats(V, T, ob.sub); V, T, _ = _weld(V, T, q=100)
             N, P = _normals(V, T, ob.smooth), V[T]
             if ob.mat not in _mats: _mats[ob.mat] = surfaces.make(ob.mat)
-            uv = ob.uv if ob.uv is not None else _boxuv(P, ob.grain, rng.uniform(0, 997, 2))
+            uv = ob.uv if ob.uv is not None else _boxuv(P, ob.grain, rng.uniform(0, 997, 2), ob.mat in WOODS)
             if ob.mode != 'raw': uv = uv/surfaces.tile(ob.mat); uv = uv-np.floor(uv.reshape(-1, 2).mean(0))
             soup.append((name, ob.mat, P, N, uv))
     allP = np.concatenate([p for *_, p, _, _ in soup])

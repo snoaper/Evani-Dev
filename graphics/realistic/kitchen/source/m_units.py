@@ -90,7 +90,7 @@ def drawer(x0, x1, z0, z1, D, name, front, box_h=None, y=0):
 
 def base_cupboard():
     W, D, z0, z1 = 500, 560, 150, 870; m = 'lacquer-navy'
-    legs((-W/2+50, W/2-50), (70, D-60)); carcass(-W/2, W/2, z0, z1, D, (490,)); box(-W/2, W/2, 50, 68, 6, 148, m, .6)
+    legs((-W/2+50, W/2-50), (108, D-60)); carcass(-W/2, W/2, z0, z1, D, (490,)); box(-W/2, W/2, 50, 68, 6, 148, m, .6)
     with node('door', (-W/2+2, -10, z0)):
         shaker(-W/2+2, W/2-2, z0+1, z1-3, m); round_knob(W/2-40, z1-80, -20)
     for z in (z0+100, z1-100): hinge(-W/2+T, z, -1)
@@ -98,7 +98,7 @@ def base_cupboard():
 
 def drawer_unit():
     W, D, z0, z1 = 600, 560, 150, 870; m = 'lacquer-green'
-    legs((-W/2+50, W/2-50), (70, D-60)); carcass(-W/2, W/2, z0, z1, D); box(-W/2, W/2, 50, 68, 6, 148, m, .6)
+    legs((-W/2+50, W/2-50), (108, D-60)); carcass(-W/2, W/2, z0, z1, D); box(-W/2, W/2, 50, 68, 6, 148, m, .6)
     for i, (a, b) in enumerate(((151, 434), (438, 721), (725, 867))):
         def front(a=a, b=b):
             if b-a > 200: shaker(-W/2+2, W/2-2, a, b, m, rail=66)
@@ -109,7 +109,7 @@ def drawer_unit():
 
 def sink_unit():
     W, D, z0, z1 = 800, 560, 150, 870; m = 'lacquer-white'
-    legs((-W/2+50, 0, W/2-50), (70, D-60)); carcass(-W/2, W/2, z0, z1, D, back=False, top=None); box(-W/2, W/2, 50, 68, 6, 148, m, .6)
+    legs((-W/2+50, 0, W/2-50), (108, D-60)); carcass(-W/2, W/2, z0, z1, D, back=False, top=None); box(-W/2, W/2, 50, 68, 6, 148, m, .6)
     box(-W/2+T, W/2-T, 0, T, z1-150, z1, 'carcass', .6); box(-W/2+T, W/2-T, D-40, D-22, z1-150, z1, 'carcass', .6)
     box(-W/2+2, W/2-2, -20, 0, 727, z1-3, m, 1.6, 3, grain='x')
     for s in (-1, 1):
@@ -149,7 +149,7 @@ def glazed_cupboard():
 
 def larder():
     W, D, z0, z1 = 600, 580, 150, 2140; m = 'lacquer-navy'; mid = 868
-    legs((-W/2+50, W/2-50), (70, D-60)); carcass(-W/2, W/2, z0, z1, D, (1180, 1480, 1780), top='full'); box(-W/2+T, W/2-T, 0, D-26, mid, mid+T, 'carcass', .8); box(-W/2, W/2, 50, 68, 6, 148, m, .6)
+    legs((-W/2+50, W/2-50), (108, D-60)); carcass(-W/2, W/2, z0, z1, D, (1180, 1480, 1780), top='full'); box(-W/2+T, W/2-T, 0, D-26, mid, mid+T, 'carcass', .8); box(-W/2, W/2, 50, 68, 6, 148, m, .6)
     for s in (-1, 1):
         with node('door-left' if s < 0 else 'door-right', (s*(W/2-2), -10, mid)):
             a = sorted((s*(W/2-2), s*1.5)); shaker(*a, mid+2, z1-2, m, rail=70); bar_v(mid+120, mid+330, s*34, -20, 6, 'brass', 32, 24, 5)
