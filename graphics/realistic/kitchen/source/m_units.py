@@ -65,7 +65,7 @@ def cup_pull(x, z, y, mat='nickel', w=88):
     """Pressed half-moon pull with a flange."""
     R = []
     m = 22
-    for f, dep in ((1, 0), (1, -6), (.97, -13), (.88, -19.5), (.72, -23.5), (.45, -26), (.1, -27)):
+    for f, dep in ((1, 0), (1, -6), (.97, -13), (.88, -19.5), (.72, -23.5), (.45, -26), (.2, -26.8), (0, -27)):
         R.append([(x+w/2*f*math.cos(math.pi*i/m), y+dep, z+26*f*math.sin(math.pi*i/m)) for i in range(m+1)])
     I = [[(p[0], p[1]+1.6 if k > 1 else p[1], p[2]) for p in r] for k, r in enumerate(R)]
     o = loft(R, mat, closed=False, cap=(False, False), smooth=70); c = o.clone().flip(); move(c, (0, 1.5, 0)); _nodes[__import__('kit')._cur]['objs'].append(c)

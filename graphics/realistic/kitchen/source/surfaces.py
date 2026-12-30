@@ -49,7 +49,7 @@ def maps(kind):
     elif kind == 'polished':
         r = .07+.06*smudge(8)+.012*noise(9, 90); n = normal(noise(10, 6), .02); t = 300
     elif kind == 'satin':
-        r = .34+.03*noise(12, 200)+.10*smudge(13); n = normal(noise(14, 260), .02); t = 180
+        r = .34+.03*noise(12, 200)+.10*smudge(13); n = normal(noise(14, 200), .009); t = 180
     elif kind == 'gloss':
         r = .13+.10*smudge(15)+.012*noise(16, 60); n = normal(noise(17, 28), .035); t = 300
     elif kind == 'lacquer':
@@ -95,7 +95,7 @@ M = {
     'copper-pipe': ('satin', '#b8734f', 1),
 }
 # clear materials: colour, alpha, roughness
-CLEAR = {'glass': ('#f4f8f7', .16), 'oven-glass': ('#0c0d0e', .62), 'tint-glass': ('#0c1011', .4), 'clear-plastic': ('#eef3f4', .22), 'jug-plastic': ('#dfe6e9', .5), 'water': ('#bcd2d8', .25), }
+CLEAR = {'glass': ('#f4f8f7', .16), 'oven-glass': ('#0c0d0e', .62), 'tint-glass': ('#0c1011', .28), 'clear-plastic': ('#eef3f4', .22), 'jug-plastic': ('#dfe6e9', .5), 'water': ('#bcd2d8', .25), }
 GLOW = {'lamp': ('#ffe2b8', 6.), 'led-white': ('#f3f6ff', 14.), 'led-blue': ('#5fb8ff', 4.), 'led-red': ('#ff3a22', 4.), 'led-green': ('#5cff8a', 3.), 'ember': ('#ff4a12', 5.)}
 
 
@@ -149,7 +149,7 @@ def marble(seed=70):
         a = _warp(lean(noise(s, fx, fy)), (noise(s+1, 3)*40+noise(s+2, 14, beta=1.5)*9+fine*2.5), noise(s+3, 3)*40+noise(s+4, 14, beta=1.5)*9)
         w = np.exp(noise(s+5, 5)*.6); return np.exp(-np.abs(a)*sharp*w)*np.clip(amp*(.35+noise(s+6, 4)*.75), 0, 1)
     broad = veins(seed, 2.6, 1.2, .55, 5); main = veins(seed, 2.6, 1.2, .75, 30); second = veins(seed+20, 6, 2.6, .5, 26); hair = veins(seed+40, 13, 6, .45, 24)
-    t = .05+.05*noise(seed+8, 6, beta=1.6)+.030*fine+broad*.34+main*.42+second*.30+hair*.22
+    t = .05+.05*noise(seed+8, 6, beta=1.6)+.030*fine+broad*.42+main*.55+second*.42+hair*.30
     return _mix(np.clip(t, 0, 1), '#f1f0ed', '#d5d5d5', '#a4a7ab', '#74777c'), np.zeros((N, N)), np.full((N, N), .12)+.03*np.clip(t, 0, 1)
 
 
@@ -179,7 +179,7 @@ OAK = ('#8a6238', '#b48b5c', '#c9a577', '#dcbf96'); WALNUT = ('#23140c', '#472c1
 GROWN = {
     'oak': (lambda: wood(40, OAK), 620, .06), 'oak-dark': (lambda: wood(47, ('#3c2514', '#6b4526', '#8f6239', '#a87a4c')), 620, .06),
     'walnut': (lambda: wood(54, WALNUT, 4, 8, .35, contrast=.34, tone=.12), 620, .05), 'butcher-block': (lambda: wood(61, OAK, 14, 4.5, .5, butt=2, contrast=.30, tone=.17), 620, .07),
-    'marble': (marble, 1500, 0), 'granite': (granite, 520, 0), 'terrazzo': (terrazzo, 700, 0),
+    'marble': (marble, 1150, 0), 'granite': (granite, 520, 0), 'terrazzo': (terrazzo, 700, 0),
 }
 
 
@@ -208,7 +208,7 @@ def make(name):
         return s
     if name in CLEAR:
         col, a = CLEAR[name]
-        return dict(color=srgb(col), rough=.03, clear=True, ghost=True) if a < .4 else dict(color=srgb(col), rough=.03, alpha=a, blend=True, ghost=True)
+        return dict(color=srgb(col), rough=.03, clear=True, ghost=True) if a < .25 else dict(color=srgb(col), rough=.03, alpha=a, blend=True, ghost=True)
     col, k = GLOW[name]
     return dict(color=srgb(col), rough=.4, emit=srgb(col), glow=k, ghost=True)
 

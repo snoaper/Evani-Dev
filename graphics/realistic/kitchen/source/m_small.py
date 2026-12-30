@@ -84,8 +84,8 @@ def stove_kettle():
     # bail handle
     with node('handle', (0, 0, 118)):
         P = [(-62, 0, 118), (-72, 0, 160), (-58, 0, 208), (0, 0, 226), (58, 0, 208), (72, 0, 160), (62, 0, 118)]
-        p = fillet(P, 40, 10); tube(p, 1, 'steel-bright', sect=[(2.2*x, 8*y) for x, y in SE], smooth=60)
-        q = [x for x in p if x[2] > 200]; grip(q, 12.5, 8.5, 'black-plastic', 0, .15)
+        p = _curve([(-62, 0, 118), (-84, 0, 172), (-52, 0, 232), (52, 0, 232), (84, 0, 172), (62, 0, 118)], 64); tube(p, 1, 'steel-bright', sect=[(2.2*x, 8*y) for x, y in SE], smooth=60)
+        q = [x for x in p if x[2] > 196]; grip(q, 12.5, 8.5, 'black-plastic', 0, .15)
         for s in (-1, 1):
             o = ext(rr(26, 24, 6, 5), 0, 3, 'steel-bright', b=.8); move(o, (s*62, 0, 119), rot=('Y', s*48)); o = lathe([(0, 2), ((4.4, 2.6), .1), ((3.6, 5), 1.5), (0, 5.6)], 'steel-bright', n=20); move(o, (s*62, 0, 119), rot=('Y', s*48))
 
@@ -117,7 +117,7 @@ def _toaster(W, D, H, mat, slots, trim, levers, retro):
     prof = ((0, z0+2), (0, H-40), (2, H-24), (8, H-12), (18, H-4.5), (30, H-1), (44, H)) if retro else ((0, z0+2), (0, H-22), (1.6, H-13), (6, H-5.5), (13, H-1.4), (20, H))
     R = [ring(W-2*g, D-2*g, 0, z, n, 0, 0, e=e) for g, z in prof]
     R.insert(1, ring(W, D, 0, (z0+H)/2, n, 0, 0, e=e))
-    o = loft(R, mat, smooth=50); 
+    o = loft(R, mat, smooth=60)
     tw = 30
     cut(o, *_slots(slots, -D/2+44, D/2-44, H, tw)); o.smooth = 50
     for x in slots:
@@ -152,7 +152,7 @@ def stand_mixer():
     feet((-74, 74), (-128, 130), 8, 12)
     lathe([(0, 36), ((62, 36), .5), ((62, 42), 1.5), ((56, 43), 1), ((56, 39), 1), (0, 39)], 'steel', at=(0, -78, 0), n=72)
     # column
-    loft([ring(w, d, 0, z, n, 0, cy, e=2.8) for w, d, z, cy in ((150, 130, 32, 96), (134, 112, 44, 100), (122, 100, 70, 103), (114, 94, 130, 105), (112, 96, 190, 104), (118, 110, 226, 98), (120, 120, 244, 92))], mat, smooth=60)
+    loft([ring(w, d, 0, z, n, 0, cy, e=2.8) for w, d, z, cy in ((150, 130, 32, 96), (134, 112, 44, 100), (122, 100, 70, 103), (114, 94, 130, 105), (112, 96, 190, 104), (108, 108, 222, 100), (98, 104, 250, 98), (88, 92, 276, 96))], mat, smooth=60)
     with node('head', (0, 104, 246)):
         R = []
         for y, w, h, cz in ((172, 40, 40, 292), (168, 72, 70, 292), (156, 98, 96, 292), (130, 116, 112, 293), (70, 126, 120, 295), (0, 128, 120, 297), (-60, 124, 116, 298), (-110, 114, 106, 299), (-140, 100, 92, 299), (-152, 82, 76, 299)):
@@ -166,7 +166,7 @@ def stand_mixer():
             tube(P, 1, 'aluminium', closed=True, sect=[(4*x, 5.6*y) for x, y in SE], smooth=60)
             tube([(0, -46, 226), (0, -46, 86)], [8, 5], 'aluminium', n=20)
             for z, w in ((166, 55), (132, 52)): tube([(-w, -46, z+8), (0, -46, z-14), (w, -46, z+8)], 1, 'aluminium', sect=[(3.4*x, 5*y) for x, y in SE], bend=20)
-        with node('head-lock', (64, 60, 262), 'head'): lathe([(0, 62), (6, 62), (6, 70), ((10, 71), 1), ((10, 80), 2), (0, 80.5)], 'black-plastic', at=(0, 62, 272), axis='x', n=32)
+        with node('head-lock', (64, 60, 262), 'head'): lathe([(0, 52), (6, 52), (6, 63), ((10, 64), 1), ((10, 73), 2), (0, 73.5)], 'black-plastic', at=(0, 62, 276), axis='x', n=32)
     with node('speed-lever', (-64, 40, 268)):
         ext(rr(60, 9, 4, 5, 36, 268), -65.5, -60, 'black-gap', axis='x', b=0); lathe([(0, -61), (4, -61), (4, -72), ((9, -73), 1), ((9, -82), 3), (0, -82.6)], 'black-plastic', at=(0, 24, 268), axis='x', n=32)
     with node('bowl', (0, -78, 40)):
@@ -230,8 +230,7 @@ def food_processor():
 def espresso_machine():
     W, D, H = 300, 310, 330
     feet((-125, 125), (-110, 130), 12, 14)
-    box(-W/2, W/2, -10, D/2, 12, H, 'steel', 6, 4)                          # rear tower
-    box(-W/2, W/2, -D/2+36, 0, 214, H, 'steel', 6, 4)                        # head
+    ext(fillet([(-10, 12), (D/2, 12), (D/2, H), (-D/2+36, H), (-D/2+36, 214), (-10, 214)], 6, 5, True), -W/2, W/2, 'steel', axis='x', b=3, seg=3)   # tower and head
     # drip tray
     o = box(-W/2, W/2, -D/2, -6, 12, 62, 'steel', 6, 4); cut(o, ext(rr(W-24, D/2-28, 8, 5, 0, -D/4-3), 40, 90, 'black-gap', b=0)); box(-W/2+12, W/2-12, -D/2+12, -18, 38, 42, 'dark-plastic', 0)
     with node('drip-grille', (0, -D/4, 58)):
@@ -269,7 +268,7 @@ def espresso_machine():
     for z in (H+22,): tube([(-W/2+14, D/2-14, z), (-W/2+14, -D/2+52, z), (W/2-14, -D/2+52, z), (W/2-14, D/2-14, z)], 3, 'chrome', bend=14, n=16)
     for x in (-W/2+14, 0, W/2-14):
         for yy in ((-D/2+52,) if x == 0 else (-D/2+70, D/2-14)): tube([(x, yy, H-1), (x, yy, H+22)], 3, 'chrome', n=16)
-    for i in range(12): box(-110+i*20, -100+i*20, 0, 110, H-.4, H+.3, 'black-gap', 0)
+    for i in range(12): box(-110+i*20, -101+i*20, -40, 110, H-.4, H+.25, 'black-gap', 0)
     with node('water-tank', (0, D/2, 40)): box(-110, 110, D/2, D/2+44, 40, H-10, 'tint-glass', 6, 4); box(-112, 112, D/2-1, D/2+46, H-14, H-4, 'black-plastic', 4, 3)
     plug_lead([(130, D/2-4, 40), (150, D/2+40, 14), (190, D/2+70, 3.6), (260, D/2+76, 3.6)])
 
@@ -280,7 +279,7 @@ def filter_coffee():
     lathe([(0, 40), ((66, 40), .5), ((67, 43), 1), ((60, 44.4), 1), (0, 44.4)], 'steel-dark', at=(0, -38, 0), n=72)
     box(-W/2+4, W/2-4, 42, D/2-4, 34, 300, 'black-plastic', 14, 5)
     # brew head
-    loft([ring(w, d, r, z, 8, 0, cy) for w, d, r, z, cy in ((166, 206, 50, 232, -8), (178, 224, 54, 238, -8), (188, 240, 56, 262, -4), (190, 246, 56, 320, -1), (186, 242, 54, 332, -1), (172, 228, 48, 339, -1), (120, 170, 40, 341, -1))], 'black-plastic', smooth=50)
+    loft([ring(w, d, r, z, 8, 0, cy) for w, d, r, z, cy in ((166, 206, 50, 232, -8), (178, 224, 54, 238, -8), (188, 240, 56, 262, -4), (190, 246, 56, 320, -1), (186, 242, 54, 332, -1), (172, 228, 48, 339, -1), (120, 170, 40, 341, -1))], 'black-plastic', smooth=60)
     for z in (296,): loft([ring(192, 248, 57, zz, 8, 0, -1) for zz in (z, z+3)], 'steel-bright', cap=(False, False))
     with node('lid', (0, 118, 333)): lathe([(0, 339), ((52, 339), .5), ((52, 344), 2), (0, 345)], 'dark-plastic', at=(0, -20, 0), n=64)
     ext(rr(112, 40, 8, 5, 0, 268), -128.6, -118, 'gloss-black', axis='y', b=1.5, seg=3)
@@ -306,7 +305,7 @@ def slow_cooker():
     loft([rg(60, 9), rg(34, 11), rg(16, 24), rg(6, 60), rg(0, 110), rg(0, 160), rg(2, 166), rg(14, 168)], 'steel', smooth=50); loft([rg(-3, 150), rg(-5, 151), rg(-5, 166), rg(0, 169), rg(16, 169), rg(18, 160)], 'black-plastic', cap=(False, False), smooth=50)
     loft([rg(58, 8), rg(30, 10), rg(12, 26), rg(8, 34), rg(16, 36)], 'black-plastic', smooth=50)
     with node('pot', (0, 0, 168)):
-        loft([rg(24, 164), rg(24, 168), rg(4, 170), rg(0, 173), rg(4, 177), rg(16, 178), rg(26, 176), rg(34, 166), rg(44, 90), rg(70, 40), rg(150, 32)], 'black-enamel', cap=(False, True), smooth=60)
+        loft([rg(30, 160), rg(24, 170.4), rg(4, 171), rg(0, 174), rg(4, 177), rg(16, 178), rg(26, 176), rg(34, 166), rg(44, 90), rg(70, 40), rg(150, 32)], 'black-enamel', cap=(False, True), smooth=60)
         for s in (-1, 1): ext(rr(34, 92, 14, 6, s*192, 0), 169, 177, 'black-enamel', b=3, seg=4)
     with node('lid', (0, 0, 178)):
         loft([rg(14, 178), rg(12, 180), rg(14, 183), rg(40, 193), rg(90, 204), rg(160, 212), rg(260, 216)], 'glass', smooth=60); loft([rg(9, 176.6), rg(6, 178), rg(6, 182), rg(9, 184), rg(18, 184), rg(18, 176.6)], 'steel-bright', cap=(False, False), smooth=50)

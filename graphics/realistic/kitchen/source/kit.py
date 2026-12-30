@@ -195,7 +195,8 @@ def fillet(pts, r=2, n=5, closed=False):
         t = min(R[i]/math.tan(ang/2), lu*.499, lv*.499); q = t*math.tan(ang/2)
         w = u+v; ctr = c+w/np.linalg.norm(w)*(q/math.sin(ang/2))
         s, e = c+u*t-ctr, c+v*t-ctr; tot = math.pi-ang
-        k = max(2, int(math.ceil(n*tot/(math.pi/2))))
+        seg = n if n else 3 if q < .7 else 4 if q < 1.6 else 6 if q < 5 else 8        # n=0: finer steps on bigger curves
+        k = max(2, int(math.ceil(seg*tot/(math.pi/2))))
         for j in range(k+1):
             f = j/k; out.append(ctr+(s*math.sin((1-f)*tot)+e*math.sin(f*tot))/math.sin(tot))
     return [tuple(float(x) for x in p) for p in out]
@@ -203,8 +204,9 @@ def fillet(pts, r=2, n=5, closed=False):
 
 def lathe(prof, mat, at=(0, 0, 0), axis='z', n=64, r=0, **k):
     """Revolve a (radius, height) profile. Corners are rounded by r, or by their own radius: ((radius, height), r)."""
-    p = np.array(fillet(prof, r))
+    p = np.array(fillet(prof, r, 0))
     p = p[np.r_[True, np.linalg.norm(np.diff(p, axis=0), axis=1) > 1e-6]]
+    p = np.vstack([a+(b-a)*np.arange(c)[:, None]/c for a, b in zip(p, p[1:]) for c in [max(1, int(np.linalg.norm(b-a)//32)+1) if a[0] > 9 and b[0] > 9 else 1]]+[p[-1:]])
     t = 2*math.pi*np.arange(n)/n
     V = _place(p[:, :1]*np.cos(t), p[:, :1]*np.sin(t), p[:, 1:], axis).reshape(-1, 3)+np.asarray(at, float)
     I, J = _quads(len(p), n)
@@ -252,9 +254,31 @@ def tube(pts, rad, mat, bend=0, n=16, cap=True, closed=False, sect=None, twist=N
     return _add(V, T, mat, uv, 'keep', **k)
 
 
+def _between(R, curved):
+    """Add rings where they are far apart: on a smooth curve through the given ones, or along straight walls."""
+    gap = np.linalg.norm(np.diff(R, axis=0), axis=2).mean(1); keep = np.r_[True, gap > 1e-6]; R = R[keep]
+    gap = np.linalg.norm(np.diff(R, axis=0), axis=2).mean(1)
+    if len(R) < 3 and curved: curved = False
+    D = np.diff(R, axis=0)/gap[:, None, None]; T = np.zeros_like(R)
+    if curved:                                          # monotone tangents: smooth, and never overshooting
+        a, b = D[:-1], D[1:]; w0, w1 = (2*gap[1:]+gap[:-1])[:, None, None], (gap[1:]+2*gap[:-1])[:, None, None]
+        with np.errstate(all='ignore'): t = np.where(a*b > 0, (w0+w1)/(w0/a+w1/b), 0)
+        T[1:-1] = np.nan_to_num(t); T[0], T[-1] = D[0], D[-1]
+    out = []
+    for i, g in enumerate(gap):
+        k = min(8, max(1, int(np.ceil(g/(9 if curved else 45)))))
+        for j in range(k):
+            s = j/k
+            if curved: out.append((2*s**3-3*s**2+1)*R[i]+(s**3-2*s**2+s)*g*T[i]+(3*s**2-2*s**3)*R[i+1]+(s**3-s**2)*g*T[i+1])
+            else: out.append(R[i]+(R[i+1]-R[i])*s)
+    return np.array(out+[R[-1]])
+
+
 def loft(rings, mat, cap=(True, True), closed=True, uv='keep', **k):
     """Skin equal-length rings of 3D points."""
-    R = np.asarray(rings, float); m, n = R.shape[:2]
+    R = np.asarray(rings, float)
+    if k.get('smooth', 45) >= 60 or uv == 'keep': R = _between(R, k.get('smooth', 45) >= 60)
+    m, n = R.shape[:2]
     V = R.reshape(-1, 3)
     E = np.linalg.norm(np.roll(R, -1, 1)-R, axis=2); per = np.r_[0, np.cumsum(E[E.sum(1).argmax()])]
     arc = np.r_[0, np.cumsum(np.linalg.norm(np.diff(R, axis=0), axis=2).mean(1))]
@@ -599,7 +623,7 @@ def last(k=1): return _nodes[_cur]['objs'][-k]
 def knob(x, z, y=0, r=20, d=22, mat='steel', a=0, mark='gloss-black'):
     """A turned control knob on a front face, pointer at a degrees from up."""
     lathe([(0, 1), (r+1.2, 1), (r+1.2, -.6), (0, -.6)], 'black-gap', at=(x, y, z), axis='y', n=48)
-    lathe([(0, -.6), ((r, -.6), .4), ((r*.94, -d), 1.6), (0, -d-.4)], mat, at=(x, y, z), axis='y', n=64, r=.5)
+    lathe([(0, -.6), ((r, -.6), .4), ((r*.94, -d), 1.6), (0, -d-.4)], mat, at=(x, y, z), axis='y', n=48, r=.5)
     o = box(x-.7, x+.7, y-d-.75, y-d+4, z+r*.35, z+r*.9, mark, 0)
     move(o, rot=('Y', a), about=(x, 0, z))
 

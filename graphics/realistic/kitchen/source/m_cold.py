@@ -156,7 +156,7 @@ def wine_cooler():
     feet((-250, 250), (60, 480), 10, 18)
     b = box(-W/2, W/2, 0, D, 10, H, 'black-steel', 2, 3)
     cut(b, ext(rr(W-90, H-170, 14, 6, 0, 470), -5, 505, 'black-gap', axis='y', b=0))
-    recess(-W/2+46, W/2-46, 146, H-46-.6+20, .6, 500, 'dark-plastic', 13, 16) if 0 else recess(-W/2+46, W/2-46, 146, 794, .6, 500, 'dark-plastic', 13, 16)
+    recess(-W/2+46, W/2-46, 146, H-46-.6+20, .6, 500, 'dark-plastic', 13, 16) if 0 else recess(-W/2+46, W/2-46, 146, 794, .6, 500, 'grey-plastic', 13, 16)
     import random; r = random.Random(3)
     for i in range(5):
         z = 190+i*122
@@ -241,7 +241,7 @@ def dishwasher():
         box(-W/2, W/2, -22, 20, 104, H-35, 'white-enamel', 3, 3)
         ob = box(-W/2+.0, W/2-.0, -24, -10, 706, H-36, 'gloss-white', 3, 3)
         cut(ob, ext(rr(230, 40, 16, 6, 0, 778), -40, -14, 'black-gap', axis='y', b=0))
-        ext(rr(228, 38, 15, 6, 0, 778), -14.5, -13, 'grey-plastic', axis='y', b=0)
+        ext(rr(228, 38, 15, 6, 0, 778), -14.5, -13, 'dark-plastic', axis='y', b=0)
         im, d = canvas(1400, 200); F = font(34, True)
         for i, s in enumerate(('ECO 50', 'AUTO', 'QUICK 30', 'HEAVY 70')): d.text((90+190*i, 150), s, font=F, fill=INK, anchor='mm'); d.ellipse((76+190*i, 60, 104+190*i, 88), outline=INK, width=4)
         decal(im, (0, -24, 728), 490, 70)
@@ -258,7 +258,7 @@ def _washer(dryer=False):
     b = box(-W/2, W/2, 0, D, 12, H-22, 'white-enamel', 5, 4)
     R = 172
     cut(b, ext(circ(R+8, 72, 0, zc), -9, 500, 'black-gap', axis='y', b=0))
-    b.sub = 46
+    b.sub = 120
     box(-W/2, W/2, -8, D, H-24, H, 'white-enamel', 5, 4)
     # rubber boot and drum
     lathe([((R+8, 1), 1), ((R-2, 3), 3), ((R-14, 16), 6), ((R-6, 32), 6), ((R-18, 46), 5), ((R-14, 60), 2)], 'grey-rubber', at=(0, 0, zc), axis='y', n=96, r=1); last().flip()
