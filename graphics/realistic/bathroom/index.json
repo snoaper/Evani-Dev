@@ -106,6 +106,27 @@
   "sources": {},
   "own_textures": true
  },
+ "broom": {
+  "title": "Wooden broom",
+  "tags": [
+   "bristles",
+   "broom",
+   "brush",
+   "cleaning",
+   "floor",
+   "sweeping",
+   "wood"
+  ],
+  "size_m": [
+   0.346,
+   1.398,
+   0.086
+  ],
+  "triangles": 20852,
+  "bytes": 1076800,
+  "sources": {},
+  "own_textures": true
+ },
  "clawfoot-bath": {
   "title": "Clawfoot bath",
   "tags": [
@@ -260,6 +281,29 @@
    "legs-2",
    "wing-left",
    "wing-right"
+  ]
+ },
+ "dustpan-brush": {
+  "title": "Dustpan and brush",
+  "tags": [
+   "brush",
+   "cleaning",
+   "dustpan",
+   "hand",
+   "plastic",
+   "sweeping"
+  ],
+  "size_m": [
+   0.284,
+   0.089,
+   0.344
+  ],
+  "triangles": 15840,
+  "bytes": 719324,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "brush"
   ]
  },
  "electric-toothbrush": {
@@ -504,6 +548,33 @@
    "door-right"
   ]
  },
+ "mop-bucket": {
+  "title": "Mop bucket with wringer",
+  "tags": [
+   "bucket",
+   "casters",
+   "caution",
+   "cleaning",
+   "janitor",
+   "mop",
+   "wringer",
+   "yellow"
+  ],
+  "size_m": [
+   0.436,
+   0.793,
+   0.521
+  ],
+  "triangles": 50928,
+  "bytes": 1750968,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "handle",
+   "lever",
+   "press"
+  ]
+ },
  "pedal-bin": {
   "title": "Pedal bin",
   "tags": [
@@ -553,6 +624,27 @@
   "parts": [
    "lever"
   ]
+ },
+ "plunger": {
+  "title": "Plunger",
+  "tags": [
+   "drain",
+   "handle",
+   "plunger",
+   "rubber",
+   "sink",
+   "toilet",
+   "wood"
+  ],
+  "size_m": [
+   0.145,
+   0.541,
+   0.145
+  ],
+  "triangles": 23248,
+  "bytes": 666580,
+  "sources": {},
+  "own_textures": true
  },
  "razor": {
   "title": "Safety razor",
@@ -637,6 +729,48 @@
   ],
   "triangles": 18800,
   "bytes": 497824,
+  "sources": {},
+  "own_textures": true
+ },
+ "rubber-gloves": {
+  "title": "Rubber gloves",
+  "tags": [
+   "cleaning",
+   "gloves",
+   "latex",
+   "pair",
+   "rubber",
+   "up",
+   "washing",
+   "yellow"
+  ],
+  "size_m": [
+   0.341,
+   0.047,
+   0.305
+  ],
+  "triangles": 81232,
+  "bytes": 2328912,
+  "sources": {},
+  "own_textures": true
+ },
+ "scrubbing-brush": {
+  "title": "Scrubbing brush",
+  "tags": [
+   "bristles",
+   "brush",
+   "cleaning",
+   "floor",
+   "scrubbing",
+   "wood"
+  ],
+  "size_m": [
+   0.176,
+   0.05,
+   0.06
+  ],
+  "triangles": 11986,
+  "bytes": 1252872,
   "sources": {},
   "own_textures": true
  },
@@ -811,6 +945,74 @@
    "pump"
   ]
  },
+ "sponges": {
+  "title": "Washing-up sponges",
+  "tags": [
+   "bathroom",
+   "cleaning",
+   "foam",
+   "kitchen",
+   "scourer",
+   "sponge",
+   "up",
+   "washing"
+  ],
+  "size_m": [
+   0.199,
+   0.06,
+   0.144
+  ],
+  "triangles": 13266,
+  "bytes": 1278200,
+  "sources": {},
+  "own_textures": true
+ },
+ "spray-bottle": {
+  "title": "Bathroom cleaner spray",
+  "tags": [
+   "bathroom",
+   "bottle",
+   "cleaner",
+   "cleaning",
+   "product",
+   "spray",
+   "trigger"
+  ],
+  "size_m": [
+   0.106,
+   0.258,
+   0.065
+  ],
+  "triangles": 18378,
+  "bytes": 729608,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "nozzle",
+   "trigger"
+  ]
+ },
+ "squeegee": {
+  "title": "Shower squeegee",
+  "tags": [
+   "cleaning",
+   "glass",
+   "rubber",
+   "shower",
+   "squeegee",
+   "steel",
+   "window"
+  ],
+  "size_m": [
+   0.248,
+   0.027,
+   0.254
+  ],
+  "triangles": 16272,
+  "bytes": 560344,
+  "sources": {},
+  "own_textures": true
+ },
  "steam-iron": {
   "title": "Steam iron",
   "tags": [
@@ -835,6 +1037,55 @@
    "button-2",
    "dial"
   ]
+ },
+ "stick-vacuum": {
+  "title": "Cordless stick vacuum",
+  "tags": [
+   "appliance",
+   "cleaner",
+   "cleaning",
+   "cordless",
+   "dust",
+   "floor",
+   "hoover",
+   "stick",
+   "vacuum"
+  ],
+  "size_m": [
+   0.255,
+   0.997,
+   0.427
+  ],
+  "triangles": 58980,
+  "bytes": 1906572,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "bin",
+   "roller",
+   "trigger"
+  ]
+ },
+ "string-mop": {
+  "title": "String mop",
+  "tags": [
+   "cleaning",
+   "cotton",
+   "floor",
+   "handle",
+   "mop",
+   "string",
+   "wood"
+  ],
+  "size_m": [
+   0.587,
+   1.349,
+   0.532
+  ],
+  "triangles": 36304,
+  "bytes": 2237416,
+  "sources": {},
+  "own_textures": true
  },
  "tissue-box": {
   "title": "Tissue box",
@@ -1133,6 +1384,32 @@
    "drawer-1",
    "drawer-2",
    "lever"
+  ]
+ },
+ "wet-floor-sign": {
+  "title": "Wet floor sign",
+  "tags": [
+   "caution",
+   "cleaning",
+   "floor",
+   "folding",
+   "janitor",
+   "sign",
+   "wet",
+   "yellow"
+  ],
+  "size_m": [
+   0.299,
+   0.605,
+   0.308
+  ],
+  "triangles": 5952,
+  "bytes": 565008,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "back",
+   "front"
   ]
  }
 }
