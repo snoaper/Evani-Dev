@@ -135,6 +135,7 @@ def lingerie():
     W_, D, H = .56, .42, 1.34
     carcass(W_, D, .13, H-.05, m, .022, top=False)
     sweep(three_sides(W_, D, H-.062), scaled(CROWN, .62), m)
+    board((W_, .018, .050), (0, D/2-.009, H-.044), m, .001)
     board((W_+.075, D+.045, .02), (0, -.012, H-.010), m, .006)
     for x in (-1, 1):
         # reeded quarter columns
@@ -268,6 +269,7 @@ def armoire():
     y0 = -D/2
     carcass(W_, D, .12, H-.04, m, .025, back=INSIDE())
     sweep(three_sides(W_, D, H-.10), scaled(CROWN, 1.55), m)
+    board((W_, .020, .062), (0, D/2-.010, H-.030), m, .001)
     board((W_+.14, D+.07, .012), (0, -.035, H+.004), m, .003)
     sweep(three_sides(W_, D, .0), scaled(BASE, 1.25, 1.45), m)
     for x in (-1, 1):
