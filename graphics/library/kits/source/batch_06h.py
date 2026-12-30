@@ -589,7 +589,7 @@ def tyre(r, w, m, s=1, rim=.56, lugs=26, nuts=8, chunky=True):
             emit(np.vstack(Vs), np.vstack([F+i*len(p.V) for i in range(lugs)]), 'rubber#232326', soft=15)
 
 
-@asset('military', 'half-track-truck', TK, 'armour transport vehicle ww2', most=16500, after=lambda: grime('#7d6c4c', 1.4, add=600, kinds=('paint', 'cloth', 'rubber')))
+@asset('military', 'half-track-truck', TK, 'armour transport vehicle ww2', most=15800, after=lambda: grime('#7d6c4c', 1.4, add=600, kinds=('paint', 'cloth', 'rubber')))
 def _():
     h = 'paint#5a6440'
     for s in sides():

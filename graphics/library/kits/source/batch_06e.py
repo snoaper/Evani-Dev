@@ -23,8 +23,8 @@ def roots(n, r0, L, r, m, seed=1, z=.12, lift=.05):
         limb(q, [r, r*.8, r*.6, r*.42, r*.15], m, .16, 5, seed+i, 10, 4)
 
 
-def mound(r, h, m, seed=2, n=44, rows=7, rough=.1, sy=1.):
-    """Uneven patch of ground with a feathered edge."""
+def mound(r, h, m, seed=2, n=60, rows=14, rough=.1, sy=1., moss_=('#33451f', '#66793a'), dead=('#5a3a20', '#a87a3c'), clear=.3):
+    """Uneven patch of forest floor with a feathered edge: damp hollows, moss, pebbles, fallen leaves and twigs."""
     g = np.random.default_rng(seed)
     ph = g.uniform(0, TAU, 4)
 
@@ -33,8 +33,28 @@ def mound(r, h, m, seed=2, n=44, rows=7, rough=.1, sy=1.):
         k = 1+rough*(math.sin(3*a+ph[0])+.6*math.sin(5*a+ph[1])+.15*math.sin(9*a+ph[2]))
         q = 1-v
         return r*k*q*math.cos(a), r*k*q*math.sin(a)*sy, h*(1-q*q)**1.3
-    sheet(f, n, rows, m, 0, soft=70)
-    rework(S.parts[-1], lambda V, N: .1*h*waves(V, 6/r, seed)*(V[:, 2] > .02*h))
+    sheet(f, n, rows, m.split('#')[0]+'#ffffff', 0, soft=70)
+    base = lin('#'+m.split('#')[1])
+
+    def paint(V, N, C):
+        k = np.clip(.5+.6*waves(V, 11/r, seed+3)+.25*waves(V, 34/r, seed+4), 0, 1)
+        C = mix(mix(base*.55, base*1.55, k), lin(moss_[0])*1.3, np.clip(3*(waves(V, 5/r, seed+6)-.12), 0, .85))
+        return C
+    rework(S.parts[-1], lambda V, N: h*(.13*waves(V, 6/r, seed)+.05*waves(V, 19/r, seed+1))*(V[:, 2] > .02*h), paint)
+    P = S.parts[-1].V
+    P = P[(P[:, 2] > .15*h) & (np.hypot(P[:, 0], P[:, 1]/sy) > clear*r)]
+    spots = P[g.permutation(len(P))[:64]]
+    for i, (x, y, z) in enumerate(spots):
+        s = r*sy*g.uniform(.6, 1.3)
+        if i < 13:
+            rock(.05*s, .04*s, .028*s, (x, y, z-.008*s), 'stone#8d867c', (0, 0, g.uniform(0, 360)), seed=i+seed, sub=1)
+        elif i < 26:
+            blob(.05*s, (x, y, z-.004*s), 'leaf', (1.3, 1, .28), n=.25, freq=5, sub=2, tint=moss_)
+        elif i < 56:
+            leaf(.075*s, .04*s, (x, y, z+.006*s), 'leaf', (g.uniform(-25, 25), g.uniform(-20, 5), g.uniform(0, 360)), droop=.5, fold=.35, tint=dead)
+        else:
+            a, L = g.uniform(0, TAU), .09*s
+            tube([(x-L*math.cos(a), y-L*math.sin(a), z+.002*s), (x, y, z+.012*s), (x+L*math.cos(a+.4), y+L*math.sin(a+.4), z+.003*s)], [.005*s, .0042*s, .002*s], 'bark', 5, 3)
 
 
 def veined(fn, nu, nv, m, t=.004, c=('#2f6a4a', '#8ad0a0'), veins=6, depth=.004):
@@ -60,7 +80,7 @@ def veined(fn, nu, nv, m, t=.004, c=('#2f6a4a', '#8ad0a0'), veins=6, depth=.004)
 @asset('nature', 'alien-tree-spiral', AL, 'plant flora extraterrestrial')
 def _():
     bark = 'bark#6a5890'
-    mound(1.0, .1, 'soil#4a3f5a', 4)
+    mound(1.0, .1, 'soil#4a3f5a', 4, moss_=('#23405a', '#4fa39a'), dead=('#5a2a5a', '#c070b0'))
     ts = np.linspace(0, 13, 64)
     q = np.array([(.35*math.cos(t)*(1-t/16), .35*math.sin(t)*(1-t/16), 3.25*(t/13)**.96+.02) for t in ts])
     r = np.interp(ts, [0, .7, 2, 13], [.27, .22, .18, .06])
@@ -261,7 +281,7 @@ def _():
 
 @asset('nature', 'tentacle-weed-purple', AL+' survival-horror', 'plant flora creepy')
 def _():
-    mound(.85, .09, 'soil#3a3440', 8)
+    mound(.85, .09, 'soil#3a3440', 8, moss_=('#2f2450', '#7a5aa8'), dead=('#3a2030', '#8a5470'), clear=.55)
     fl = lambda V, N, C: mix('#3a1f4a', '#a85ac0', np.clip(.35+.5*waves(V, 11, 3)+.7*V[:, 2], 0, 1))
     lathe([(0, 0), (.55, 0), (.42, .13), (.27, .24), (.2, .3), (.13, .29), (.09, .2), (0, .17)], m='leather', seg=44, sm=3, soft=70)
     rework(S.parts[-1], lambda V, N: .03*np.cos(np.arctan2(V[:, 1], V[:, 0])*9+1.2*waves(V, 3, 2))*np.clip((np.hypot(V[:, 0], V[:, 1])-.1)/.2, 0, 1)+.012*waves(V, 14, 5), fl)

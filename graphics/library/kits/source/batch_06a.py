@@ -61,7 +61,7 @@ def _():
                 tube([(x, s*.02, z), (x*.97, s*.055, z*.97), (x*.87, s*.074, z*.87)], [.015, .013, .009], 'gold', 8, 3)
 
 
-@asset('play', 'spring-pad-bouncy', PF, 'jump trampoline obstacle')
+@asset('play', 'spring-pad-bouncy', PF, 'jump trampoline obstacle', after=lambda: grime('#4a4038', 3, .2, .26, add=2500))
 def _():
     lathe([(0, 0), (.47, 0), (.49, .015), (.49, .045), (.475, .06), (.44, .066), (.42, .09), (.36, .1), (.34, .085), (0, .085)], m='gunmetal', seg=56, soft=35)
     lathe([(.492, .018), (.505, .024), (.505, .04), (.492, .046)], m='rubber', seg=56)
@@ -92,7 +92,7 @@ def _():
             tube([(0, -.06, -.006), (.03, 0, -.02), (0, .06, -.006)], .009, 'steel', 7)
 
 
-@asset('play', 'spike-ball-chain', PF+' puzzle-platformer', 'hazard obstacle mace swinging')
+@asset('play', 'spike-ball-chain', PF+' puzzle-platformer', 'hazard obstacle mace swinging', after=lambda: grime('#4a4038', 3, .2, .26, add=2500))
 def _():
     box(.56, .56, .05, (0, 0, 2.72), 'gunmetal', b=.012)
     lathe([(.0, 0), (.1, 0), (.13, .03), (.17, .09), (.2, .11), (0, .11)], (0, 0, 2.615), 'gunmetal', 32)
@@ -123,7 +123,7 @@ def _():
     stamp(spike, [(d/np.linalg.norm(d)*.418+[0, 0, .62], d) for d in dirs])
 
 
-@asset('play', 'moving-platform-hover', PF, 'level lift block')
+@asset('play', 'moving-platform-hover', PF, 'level lift block', after=lambda: grime('#4a4038', 3, .2, .26, add=2500))
 def _():
     w = 'gloss#2f8fd0'
     with node('platform', 0, 0, .5):
@@ -161,7 +161,7 @@ def _():
             lathe([(0, -.3), (.05, -.22), (.1, -.1), (.125, 0), (0, 0)], (x, 0, -.15), 'gem#8fe4ff', 28)
 
 
-@asset('play', 'question-crate-surprise', PF+' party-minigames', 'mystery block item box')
+@asset('play', 'question-crate-surprise', PF+' party-minigames', 'mystery block item box', after=lambda: grime('#4a4038', 3, .2, .26, add=2500))
 def _():
     c = 'gloss#7a4ad0'
     Q = spline([(-.15, .13), (-.115, .235), (.02, .285), (.145, .2), (.115, .07), (.01, 0), (0, -.09)], 7)
@@ -194,7 +194,7 @@ def _():
                         bolts([tuple(p+d*.111)], .032, tuple(d), 'brass', 'gold')
 
 
-@asset('play', 'checkpoint-flag-goal', PF+' golf-and-mini-golf', 'finish level marker')
+@asset('play', 'checkpoint-flag-goal', PF+' golf-and-mini-golf', 'finish level marker', after=lambda: grime('#4a4038', 3, .2, .26, add=2500))
 def _():
     lathe([(0, 0), (.36, 0), (.38, .015), (.38, .05), (.36, .068), (.3, .075), (.27, .1), (.15, .13), (.1, .17), (.075, .24), (.075, .27), (0, .27)], m='gloss#f0f4f8', seg=56, soft=40)
     lathe([(.379, .017), (.392, .024), (.392, .041), (.379, .048)], m='rubber', seg=56)
@@ -232,7 +232,7 @@ def _():
             torus(.05, .006, (-.048, 0, z), 'brass', seg=22, seg2=6)
 
 
-@asset('play', 'conveyor-saw-blade', PF+' puzzle-platformer factory-automation', 'hazard obstacle circular trap')
+@asset('play', 'conveyor-saw-blade', PF+' puzzle-platformer factory-automation', 'hazard obstacle circular trap', after=lambda: grime('#4a4038', 3, .2, .26, add=2500))
 def _():
     for y in sides():
         extr(rrect(2.64, .18, .06, 5), .05, (0, y*.33, .11), 'gunmetal', b=.01)
@@ -290,7 +290,7 @@ def _():
             bolts([(.165*math.cos(a), s*.012, .165*math.sin(a)) for a in np.arange(6)*TAU/6], .013, (0, s, 0))
 
 
-@asset('play', 'power-up-lightning', PF+' kart-racer hero-shooter', 'pickup collectible energy speed')
+@asset('play', 'power-up-lightning', PF+' kart-racer hero-shooter', 'pickup collectible energy speed', after=lambda: grime('#4a4038', 3, .2, .26, add=2500))
 def _():
     B = np.array([(-.02, -.37), (.215, .07), (.06, .07), (.15, .37), (-.125, .37), (-.215, -.07), (-.06, -.07)])
     with node('bolt', 0, 0, .46):
@@ -318,7 +318,7 @@ def _():
             ball(.009+.005*(i % 3), (c*math.cos(a), c*math.sin(a), e*.36), 'glow#fff4b0*1.5', seg=10, rows=7)
 
 
-@asset('play', 'cannon-launcher-cartoon', PF+' physics-puzzle', 'barrel blaster circus')
+@asset('play', 'cannon-launcher-cartoon', PF+' physics-puzzle', 'barrel blaster circus', after=lambda: grime('#4a4038', 3, .2, .26, add=2500))
 def _():
     y, b, r = 'gloss#f4c430', 'gloss#2f6fd0', 'gloss#e8402a'
     for s in sides():
