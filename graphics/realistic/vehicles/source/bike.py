@@ -359,6 +359,13 @@ def bicycle(**spec):
     if s['wheel_mat'] != 'rimblack':
         for w in (wa, wb):
             w.t = [(i, j, k, s['wheel_mat'] if q == 'rimblack' else q) for i, j, k, q in w.t]
+    if s['lamps'] or s['stabilisers']:           # spoke reflectors
+        for w in (wa, wb):
+            for q in (.6, .6 + math.pi):
+                g = pad((.075, .010, .024), .004, 'amber', n=5, puff=.001)
+                c_, s_ = math.cos(q + math.pi / 2), math.sin(q + math.pi / 2)
+                g.v, g.n = ([(x * c_ - z * s_, y_, x * s_ + z * c_) for x, y_, z in k_] for k_ in (g.v, g.n))
+                w.join(g, at=(r * .66 * math.cos(q), 0, r * .66 * math.sin(q)))
     parts = Mesh().join(wa.part('wheel_front')).join(wb.part('wheel_rear'))
     if s['brakes'] == 'disc':
         for x, y in ((front[0], .046), (rear[0], .046)):
@@ -497,6 +504,47 @@ def bicycle(**spec):
         mid = (rear[0] / 2, (r + bb[2]) / 2)
         m.grid([[(mid[0], y - .012, mid[1])] * 41, [(x, y - .012, z) for x, z in rows]], 'guard', flip=False)
         m.grid([[(x, y - .012, z) for x, z in rows], [(x, y + .010, z) for x, z in rows]], 'guard', flip=False)
+    # Fittings: bolts, clamps, badge, reflectors, cage arms and the battery's lock and lights
+    def screw(p, d, k=.0045, mat='steel'):
+        d = unit(d)
+        m.join(tube([add(p, d, -.002), add(p, d, k * .9), add(p, d, k)], [k, k, k * .75], mat, 6)), m.join(tube([add(p, d, k), add(p, d, k * 1.04)], k * .45, 'black', 6))
+    cap = add(head, fork, s['spacer'])
+    m.join(tube([cap, add(cap, fork, .004), add(cap, fork, .0055)], [.0182, .0182, .015], 'black', 24)), screw(add(cap, fork, .005), fork)
+    ahead = (fork[2], 0, -fork[0])
+    if s['frame'] != 'fold':
+        for y_ in (-.016, .016):
+            for z_ in (-.0115, .0115):
+                screw(add(add(add(grip, ahead, .0165), (0, y_, 0)), fork, z_), ahead, .0035)
+        m.join(pad((.012, .046, .036), .004, 'black', n=4), at=add(grip, ahead, .010))
+    for o in (-.012, .012):
+        screw(add(add(st, fork, o), (-.012, .014, 0)), (-.3, 1, 0), .0035)
+    b0 = add(add(add(crown, fork, s['head'] * .55), ahead, t1 + .0015), (0, 0, 0))
+    m.join(tube([add(b0, ahead, -.002), add(b0, ahead, .0008), add(b0, ahead, .0014)], [.0125, .0125, .010], 'alloy', 28))
+    if len(cogs) > 1:                            # one lever and one nut hold each wheel
+        for x in (rear[0], front[0]):
+            m.join(tube(bend([(x, .066 if x < 0 else .056, r), (x, .084 if x < 0 else .074, r), (x - .018, .086 if x < 0 else .076, r + .028), (x - .026, .080 if x < 0 else .070, r + .046)], radius=.008), .0042, 'alloy', 8))
+    for k_ in range(5):                          # chainring bolts
+        q_ = 2 * math.pi * k_ / 5 + .3
+        ro = pitch(big) * .66
+        screw((bb[0] + ro * math.cos(q_), y - .004, bb[2] + ro * math.sin(q_)), (0, -1, 0), .0042)
+    if s['bottle']:
+        for e in (-1, 1):
+            m.join(tube([add(add(p, d, -.034), (0, e * .012, 0)), add(add(p, d, -.034), n_, -.036), add(add(p, d, .072), n_, -.038)], .0024, 'black', 6))
+        m.join(tube([add(add(p, d, -.034), n_, -.034), add(add(p, d, -.036), n_, .030)], .0030, 'black', 6))
+        for x in (.0, .064):
+            screw(add(add(add(bb, d, .20 + x), n_, t1), (0, 0, 0)), n_, .0045)
+        m.join(tube([add(p, d, .030), add(p, d, .036)], .0349, 'frameblue', 24)), m.join(tube([add(p, d, .160), add(p, d, .172), add(p, d, .176)], [.009, .009, .006], 'black', 16))
+    if s['battery']:
+        for t_, k_, mat_ in ((.09, .0045, 'steel'), (-.09, .006, 'rubber')):
+            c_ = add(add(c, up, t_), (0, .0375, 0))
+            m.join(tube([add(c_, (0, -.002, 0)), add(c_, (0, .002, 0)), add(c_, (0, .0026, 0))], [k_ * 1.6, k_ * 1.6, k_], mat_, 20))
+        for i in range(4):
+            m.join(pad((.006, .003, .003), .0008, 'lime' if i < 3 else 'gloss', n=2), at=add(add(c, up, .125), (.012 - .010 * i, .0376, 0)))
+        m.join(tube(bend([add(c, up, -.165), add(add(c, up, -.190), (-.01, .02, 0)), (rear[0] * .4, .062, r - .03), (rear[0] + .03, .070, r - .012), (rear[0], .066, r)], radius=.05), .0032, 'black', 8))
+        m.join(tube([add(add(c, up, -.10), (.026, 0, 0)), add(add(c, up, .10), (.026, 0, 0))], .012, 'trim', 10))
+    if s['brakes'] == 'none':                    # stunt pegs
+        for e in (-1, 1):
+            m.join(tube([(rear[0], e * .070, r), (rear[0], e * .072, r), (rear[0], e * .168, r), (rear[0], e * .170, r)], [.014, .019, .019, .016], 'alloy', 24))
     slim(m, s['limit'][0])
     slim(parts, s['limit'][1])
     copies = [('wheel_front', 'wheel_front', front, False), ('wheel_rear', 'wheel_rear', rear, False)]

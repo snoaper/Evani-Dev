@@ -72,9 +72,9 @@ def exhaust(at, r=.032):
     """Tail pipes under the rear bumper."""
     def f(m, ends, side, top):
         for yy, z in at:
-            q = next((v for v in (ends[1](yy, z + d / 100) for d in range(0, 40, 2)) if v is not None), -2)
+            q = min([v for v in (ends[1](yy, z + r * d / 4) for d in range(-4, 9)) if v is not None] or [-2]) - .030
             m.join(lathe([(r - .003, .10), (r - .003, .0), (r, -.002), (r + .002, .002), (r + .002, .10)][::-1], 'chrome', 28, 'x'), at=(q + .01, yy, z))
-            m.join(lathe([(0, .0), (r, .0)][::-1], 'liner', 20, 'x'), at=(q + .08, yy, z))
+            m.join(lathe([(0, .0), (r, .0)][::-1], 'liner', 20, 'x'), at=(q + .027, yy, z))
     return f
 
 
@@ -86,6 +86,18 @@ def rails(y, x0, x1, h=.045, mat='alloy'):
             path = [(x0 + (x1 - x0) * i / 12, s * (y - .06), z[i] + (h if 0 < i < 12 else 0)) for i in range(13)]
             m.join(tube(path, .013, mat, 10))
             m.join(pad((.10, .024, h), .006, mat), at=((x0 + x1) / 2, s * (y - .06), z[6] + h / 2))
+    return f
+
+
+def tailgate(z):
+    """Recessed handle and lock on a pickup's tailgate, with rails along the bed."""
+    def f(m, ends, side, top):
+        x = ends[1](0, z)
+        m.join(pad((.022, .24, .075), .010, 'trim', n=5), at=(x - .002, 0, z)).join(pad((.020, .17, .032), .009, 'black', n=4), at=(x - .012, 0, z + .008))
+        m.join(lathe([(0, -.004), (.011, -.003), (.012, .004)][::-1], 'alloy', 18, 'x'), at=(x - .010, .16, z))
+        for s in (-1, 1):
+            path = [(-1.30 - 1.10 * i / 10, s * .80, top(-1.30 - 1.10 * i / 10, .80) + (.055 if 0 < i < 10 else -.005)) for i in range(11)]
+            m.join(tube(bend(path, radius=.04), .016, 'black', 12))
     return f
 
 
@@ -113,7 +125,8 @@ def header(pts):
         half = [(ends[0](y, z), y, z) for y, z in pts]
         half = [(x - .016, y, z) for x, y, z in half if x is not None and x > -.4]   # the rest met the far end of the car
         half.insert(0, tuple(2 * p - q for p, q in zip(*half[:2])))
-        m.join(tube(half + [(x, -y, z) for x, y, z in half[-2::-1]], .019, 'black', 12))
+        whole = half + [(x, -y, z) for x, y, z in half[-2::-1]]
+        m.join(tube(bend(whole, radius=.12), .017, 'black', 14))
     return f
 
 
@@ -199,7 +212,7 @@ BASE = dict(
     seats=[(-.05, .37, .64), (-.05, -.37, .64), (-.92, .37, .56), (-.92, 0, .56), (-.92, -.37, .56)], seat_mat='cloth', seat_up=.05,
     dash=(.80, .84), drive_y=.37, console=True, well=(1.0, -1.75, .70),
     wipers=[(.62, -.02, .960, .025), (.03, -.52, .985, -.015)], plates=(.56, .70),
-    half_extra=None, extra=(), crease=None, press=(), rear_wiper=True, chop=(), bed=(), paints=(), skirt=None, more=None)
+    half_extra=None, extra=(), crease=None, press=(), modern=True, rear_wiper=True, chop=(), bed=(), paints=(), skirt=None, more=None)
 
 
 CARS = {
@@ -410,7 +423,7 @@ CARS['pickup-truck'] = like(
     bed=[outline([(-2.57, -.72), (-2.57, .72), (-1.12, .72), (-1.12, -.72)], (0, 1), .05)], half_extra=tray(-2.575, -1.11, .725, .74, 1.10, 1.12),
     handles=[(.13, 1.00), (-.62, 1.00)], handle_mat='paint', mirror=(.86, 1.19), mirror_mat='trim',
     seats=[(.20, .39, .64), (.20, -.39, .64), (-.56, .38, .56), (-.56, 0, .56), (-.56, -.38, .56)], dash=(.98, 1.04), drive_y=.39, well=(1.2, -2.35, .74),
-    wipers=[(.62, -.02, 1.145, .025), (.03, -.52, 1.17, -.015)], plates=(.645, .56), extra=[])
+    wipers=[(.62, -.02, 1.145, .025), (.03, -.52, 1.17, -.015)], plates=(.645, .56), extra=[tailgate(.98)])
 
 CARS['police-car'] = like(
     'estate-car', title='Police car', tags=['car', 'police', 'emergency', 'patrol', 'estate'], colours={**paint(.72, .73, .74, .35, .05), 'stripe': ((.012, .045, .30), .4, 0, dict(coat=.6)), 'stripe2': ((.70, .72, .05), .4, 0, dict(coat=.6))},
@@ -424,5 +437,5 @@ CARS['taxi'] = like(
     zones=[*CARS['executive-saloon']['zones'], (lambda v: abs(v[2] - .640) - .020, 'check', SIDE)], extra=[sign(-.10), exhaust([(-.60, .27)], .028)])
 
 for id_, crease_, wiper_ in (('family-hatchback', (.055, .020), True), ('estate-car', (.050, .018), True), ('compact-suv', (.045, .024), True), ('city-car', (.060, .018), True), ('executive-saloon', (.045, .017), False),
-                             ('sports-coupe', (.030, .024), False), ('roadster', (.030, .022), False), ('police-car', (.050, .012), True), ('taxi', (.045, .014), False)):
+                             ('sports-coupe', (.030, .024), False), ('roadster', (.030, .022), False), ('police-car', (.050, .012), True), ('off-roader', (.015, .012), False), ('pickup-truck', (.020, .014), False), ('taxi', (.045, .014), False)):
     CARS[id_].update(crease=crease_, rear_wiper=wiper_)

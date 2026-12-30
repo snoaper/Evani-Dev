@@ -188,7 +188,7 @@ CARS['caravan']['colours']['stripe'] = ((.02, .10, .22), .4, .1, dict(coat=.6))
 
 S = CARS['executive-saloon']
 CARS['classic-saloon'] = like(
-    'executive-saloon', crease=None, title='Classic 1960s saloon', tags=['car', 'saloon', 'classic', 'vintage', 'retro', 'four-door'], colours={**paint(.36, .50, .46, .30, .0), 'roofpaint': ((.76, .74, .66), .3, 0, dict(coat=1))},
+    'executive-saloon', crease=None, modern=False, title='Classic 1960s saloon', tags=['car', 'saloon', 'classic', 'vintage', 'retro', 'four-door'], colours={**paint(.36, .50, .46, .30, .0), 'roofpaint': ((.76, .74, .66), .3, 0, dict(coat=1))},
     axles=(1.36, -1.30), tyre=(.325, .190, .165), rim=(16, 'other', 'chromerim', .020), half=.860, flare=.004, arch=.024, floor=.22, belt=.90, roof=1.45,
     low=low([(0, 2.02), (.25, 2.09), (.55, 2.12), (.85, 2.12), (1, 2.09)], [(0, -2.12), (.25, -2.20), (.6, -2.24), (.9, -2.27), (1, -2.26)], [(0, .815), (.2, .845), (.55, .850), (.78, .860), (.86, .852), (1, .815)],
             [(2.2, .865), (1.9, .895), (1.4, .925), (.9, .945), (0, .945), (-1.0, .950), (-1.8, .945), (-2.3, .925)], [(2.1, .27), (1.6, .22), (-1.6, .22), (-2.2, .30)], [(2.15, .975), (1.6, .99), (.9, 1), (-1.2, 1), (-2.25, .96)],

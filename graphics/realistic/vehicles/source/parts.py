@@ -122,6 +122,7 @@ def seat(mat='cloth', high=.64, count=3400):
                 q = Mesh()
                 q.grid(rows_, mat, flip=True)
             g.join(q)
+        g.shade()                                 # corners round over like padding
         return g
 
     def ribs(u0, u1, f, side_, w, steps=22, hem=.03):
