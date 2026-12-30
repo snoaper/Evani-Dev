@@ -334,14 +334,14 @@ def _():
         yard = (d < .5)[:, None]*.8
         k = k*(1-yard)+lin('#a89472')*yard
         return hill+.012*smooth(P, 4, 4)*(1-p)+.006, k*(1-p[:, None])+lin('#a8906a')*p[:, None]
-    ground(g, 30)
+    ground(g, 27)
     z += .15
     A = circ(.52, 6, start=30)+[0, .03]
     for i in range(6):
         x, y = A[i]
         with at(x, y, z-.05):
             drum(.098, .43, m=w, course=.072, block=.09, depth=.014, bev=0, r2=.09); cyl(.117, .05, (0, 0, .42), q_, seg=18, b=.004)
-            for k in ring(8, .106):
+            for k in ring(8, .1035):
                 box(.024, .042, .035, (0, 0, .47), q_, b=0)
             conetiles(.118, .2, (0, 0, .47), rf, .045, .055, .007, .003); rod((0, 0, .66), (0, 0, .76), .004, 'gloss#e2ab3c', seg=5); sheet(lambda u, v: (.075*u, .008*math.sin(u*7), .715+(.024-.02*u)*(2*v-1)), 6, 1, 'leaf#c8302a', .0015); [box(.012, .01, .055, (0, -.105, k), 'gloss#1d1f22', b=0) for k in (.18, .32)]
         p, q = A[i], A[(i+1) % 6]
@@ -350,7 +350,9 @@ def _():
         with at(m_[0], m_[1], z-.05, (0, 0, a if (np.array([math.sin(math.radians(a)), -math.cos(math.radians(a))]) @ (m_-[0, .03])) > 0 else a+180)):
             gate = i == 3
             hole = [(-.075, .075, 0, .19)] if gate else ()
-            box(L, .06, .27, m=c, b=0); masonry(L-.14, .27, w, .055, .105, .016, .003, hole, (0, -.034, 0), bev=0); box(L, .1, .02, (0, 0, .27), q_, b=0)
+            box(L, .06, .27, m=c, b=0); box(L, .1, .02, (0, 0, .27), q_, b=0)
+            with at(s=.1):
+                masonry(10*L-1.4, 2.7, w, .55, 1.05, .16, .03, [tuple(10*q for q in e) for e in hole], (0, -.32, 0), bev=0)
             for k in range(6):
                 box(.036, .02, .04, (-.19+k*.076, -.042, .29), q_, b=0)
             if gate:
@@ -358,7 +360,9 @@ def _():
                 [box(.006, .006, .13, (-.05+k*.02, -.05, .05), 'forged', b=0) for k in range(6)]; [box(.12, .006, .005, (0, -.05, .07+k*.035), 'forged', b=0) for k in range(3)]
     # keep, hall and yard
     with at(.03, .12, z):
-        walls(.27, .27, .56, m=w, course=.07, block=.11, core=c, depth=.016, bev=0); box(.33, .33, .03, (0, 0, .56), q_, b=.004)
+        with at(s=.1):
+            walls(2.7, 2.7, 5.6, m=w, course=.7, block=1.1, core=c, depth=.16, bev=0)
+        box(.33, .33, .03, (0, 0, .56), q_, b=.004)
         for f in range(4):
             with at(rot=(0, 0, 90*f)):
                 [box(.036, .026, .045, (-.135+k*.09, -.15, .59), q_, b=0) for k in range(4)]; [box(.026, .012, .06, (x, -.143, h), 'glow#ffcf7a*.8', b=0) or box(.042, .01, .08, (x, -.142, h-.01), q_, b=0) for x in (-.06, .06) for h in (.2, .38)]
@@ -1374,7 +1378,7 @@ def _():
     r = 'body#d4502a'
     for s in sides():
         box(.14, 7.3, .28, (s*.42, .1, .78), GM, b=.015)
-    for y in (-3.2, -2.0, -.4, .6, 1.9, 3.2):
+    for y in (-3.2, -2.04, -.4, .6, 1.9, 3.2):
         box(.8, .12, .2, (0, y, .82), GM)
     n = 0
     for y in (-2.6, 1.3, 2.5):
