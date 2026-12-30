@@ -9,6 +9,7 @@ import json
 import math
 from pathlib import Path
 import re
+import struct
 import tempfile
 
 import bpy
@@ -183,6 +184,7 @@ def export(category, id, title, tags, tex=2048, centre=True):
                                   export_tangents=False, export_animations=False, export_extras=False,
                                   export_vertex_color='ACTIVE',
                                   export_image_format='AUTO', use_renderable=True)
+    slim(glb)
     lo, hi = bounds()
     entry = {'title': title, 'tags': sorted(tags), 'size_m': [round(float(hi[i] - lo[i]), 3) for i in (0, 2, 1)],
              'triangles': triangles(), 'bytes': glb.stat().st_size,
@@ -193,6 +195,34 @@ def export(category, id, title, tags, tex=2048, centre=True):
     idx.write_text(json.dumps(dict(sorted(data.items())), indent=1, ensure_ascii=False) + '\n')
     print(f"{id}: {entry['triangles']} tris, {entry['bytes'] / 1e6:.2f} MB, {entry['size_m']} m")
     return glb
+
+
+def slim(glb):
+    """Store vertex colours in 8 bits instead of 16 or 32. Nothing visible changes."""
+    b = glb.read_bytes()
+    n = struct.unpack('<I', b[12:16])[0]
+    j, raw = json.loads(b[20:20 + n]), b[28 + n:]
+    views = j['bufferViews']
+    data = [raw[v.get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']] for v in views]
+    for i in {p['attributes']['COLOR_0'] for m in j['meshes'] for p in m['primitives'] if 'COLOR_0' in p['attributes']}:
+        a = j['accessors'][i]
+        v = a['bufferView']
+        kind = {5126: (np.float32, 1.), 5123: (np.uint16, 65535.)}.get(a['componentType'])
+        if not kind or a['type'] != 'VEC4' or a.get('byteOffset') or 'byteStride' in views[v]:
+            continue
+        c = np.frombuffer(data[v], kind[0]).astype(float) / kind[1]
+        data[v] = (np.clip(c, 0, 1) * 255 + .5).astype(np.uint8).tobytes()
+        a.update(componentType=5121, normalized=True)
+        a.pop('min', None), a.pop('max', None)
+    out = b''
+    for v, d in zip(views, data):
+        v['byteOffset'], v['byteLength'] = len(out), len(d)
+        out += d + bytes(-len(d) % 4)
+    j['buffers'][0]['byteLength'] = len(out)
+    h = json.dumps(j, separators=(',', ':')).encode()
+    h += b' ' * (-len(h) % 4)
+    glb.write_bytes(struct.pack('<4sIIII', b'glTF', 2, 28 + len(h) + len(out), len(h), 0x4E4F534A) + h
+                    + struct.pack('<II', len(out), 0x004E4942) + out)
 
 
 # ---- small modelling helpers -------------------------------------------------

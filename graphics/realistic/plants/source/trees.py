@@ -168,6 +168,7 @@ def conifer(r, bark, atlas, height, trunk, spread, whorls, per, card, start=.08,
     b = Geo(real.material('bark', maps=bark))
     t = Geo(real.material('needles', maps=atlas, cutout=True, rough=rough))
     T = Tree(r, b, t, 1., card, card * .95, normal_mix=.45)
+    T.crowd = 60  # needles overlap closely all the way up
     main = T.limb([0, 0, -.05], [r.normal(0, .015), 0, 1], height * tip, trunk, 18, .02 + bend, .1, .96, .6, 16)
     T.crown = main[0][len(main[0]) // 3] * 1.
     shape = shape or (lambda q: (1 - q) ** .85 * (.75 + .25 * min(1, q * 8)) + .03)
@@ -267,8 +268,8 @@ def cherry(r):
                 d = rot(x, f, k * 1.2566 + r.normal(0, .05))
                 leaf(lg, c, unit(d + f * .25), np.cross(d, f), .058, .054, pw, r, droop=.3, fold=.05, cup=-.2, wave=.05, rows=5, cols=4)
     at = twig_atlas('sakura-t', pm, False, go, seed=44)
-    broadleaf(r, sf.smooth_bark('sakura-bark', ('352a26', '5f4e47', '8a786d'), 1.1), at, 6.2, .19, .24, .55, 20, card=.44, sub=10, subsub=8, angle=(1.2, .75), lift=.3,
-              wander=.2, clear_top=.8, shape=crown(.45, .75, .45), droop=.3, leafrough=.65)
+    broadleaf(r, sf.smooth_bark('sakura-bark', ('352a26', '5f4e47', '8a786d'), 1.1), at, 6.2, .17, .26, .50, 28, card=.40, sub=10, subsub=8, angle=(1.2, .75), lift=.3,
+              wander=.17, clear_top=.8, shape=crown(.45, .75, .45), droop=.3, leafrough=.65, env=(4., 3.4, 2.5, 2.))
 
 
 @tree('olive-tree', 'Olive tree', ['olea', 'mediterranean', 'evergreen'], 45)
@@ -276,7 +277,7 @@ def olive(r):
     w = profile(.6, .6)
     lm = leaf_maps('olive-l', w, 45, 256, veins=8, rise=.4, dark='4c5b3a', light='8b9873', vein='aab38f', net=0, rough=.5)
     at = twig_atlas('olive-t', lm, False, leafy_twig(w, 11, .14, .24, .9, pairs=True, sub=6, droop=.2))
-    broadleaf(r, sf.bark('olive-bark', ('38322b', '756c60', 'a69d8f'), 120, 3, .4, seed=45), at, 5, .24, .3, .42, 20, card=.40, sub=10, subsub=8, angle=(1.25, .7), lift=.4,
+    broadleaf(r, sf.bark('olive-bark', ('38322b', '756c60', 'a69d8f'), 120, 3, .4, seed=45), at, 5, .24, .3, .42, 28, card=.36, sub=10, subsub=8, angle=(1.25, .7), lift=.4,
               wander=.26, tile=.8, flare=1.3, clear_top=.85, droop=.3, lean=.10, env=(3.1, 2.3, 2., 1.5))
 
 

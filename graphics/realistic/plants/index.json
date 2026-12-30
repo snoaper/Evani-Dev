@@ -905,12 +905,12 @@
    "waterside"
   ],
   "size_m": [
-   12.825,
-   8.963,
-   12.475
+   13.053,
+   9.152,
+   12.665
   ],
-  "triangles": 77008,
-  "bytes": 4028140,
+  "triangles": 72080,
+  "bytes": 4279788,
   "own_textures": true
  },
  "zz-plant": {
