@@ -1033,6 +1033,7 @@ def _():
         loft(R, 'bark', soft=60)
         q = S.parts[n]
         t = np.repeat([0, .12, .3, .5, .7, .88, 1], 16)
+        t = np.r_[t, 0, 1]
         if len(q.V) == len(t):
             q.tint = np.repeat(np.interp(t, [0, .3, .6, 1], [1, .75, .22, .10])[:, None], 3, 1)
         with at(*(p[0]-d*.002), rot=(0, math.degrees(math.atan2(d[0], d[2])), 0)):
@@ -1080,6 +1081,7 @@ def _():
         loft(R, 'leaf', soft=80)
         pt = S.parts[n]
         w = np.tile(np.abs(np.cos(a*k/2)), len(R))
+        w = np.r_[w, .5, .5]
         if len(pt.V) == len(w):
             z = np.clip((pt.V[:, 2]-.0)/.9, 0, 1)
             col = lin('#2f5a35')+(lin('#86ad6a')-lin('#2f5a35'))*w[:, None]**1.5
