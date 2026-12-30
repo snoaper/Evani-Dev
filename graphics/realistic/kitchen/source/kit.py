@@ -471,7 +471,7 @@ def _occlusion(tris, P, N, dist, floor, n=64):
     return floor+(1-floor)*np.clip(out*1.12, 0, 1)
 
 
-def finish(id, title, tags, ao_dist=120, ao_floor=.35):
+def finish(id, title, tags, ao_dist=80, ao_floor=.42):
     """Map, shade and write the GLB. Returns the index entry."""
     rng = np.random.default_rng(7)
     parts, soup = {}, []
