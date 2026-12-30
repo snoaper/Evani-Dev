@@ -208,12 +208,12 @@
    "prayer plant"
   ],
   "size_m": [
-   0.73,
-   0.529,
-   0.777
+   0.736,
+   0.532,
+   0.782
   ],
-  "triangles": 11216,
-  "bytes": 2347348,
+  "triangles": 13664,
+  "bytes": 1878480,
   "own_textures": true
  },
  "cherry-blossom": {
