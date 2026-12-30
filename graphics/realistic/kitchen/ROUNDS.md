@@ -37,3 +37,19 @@ Small appliances, taps and hoods, close up and from the sides and below.
 - Brass, nickel and aluminium: finer, calmer surface instead of a sandblasted look.
 - Toasters: mica cards wound with heating ribbon can be seen in the slots.
 - Jug kettle: the level window follows the body instead of dipping into it. Hand mixer: rounder whisks. Stand mixer: the trim strip lies on the head.
+
+## Round 5
+
+The weakest models once more, then the whole set side by side.
+
+- Angled hood: its glass front was buried inside the body, which hid the controls. It now sits on the front.
+- Ovens and microwave: lighter window glass, so the lit shelves show through.
+- Galvanised sides: fewer smears.
+- All 53 rebuilt from the final code.
+
+## Where they still fall short of real life
+
+- Everything looks new: no scratches, limescale, crumbs or fingerprints beyond faint smears.
+- Printed legends are simple, and no real brand is shown.
+- Oak and marble are drawn by code. They hold up at normal viewing distance; very close, the pattern looks more regular than real wood or stone.
+- Pull-out hoses, cables and hinges do not move by themselves; doors, drawers, lids and knobs are separate parts to animate.

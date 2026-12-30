@@ -56,7 +56,7 @@ def maps(kind):
     elif kind == 'polished':
         r = .07+.03*smudge(8)+.012*noise(9, 90); n = relief(noise(10, 6), .02); t = 300
     elif kind == 'satin':
-        r = .33+.012*noise(12, 200)+.10*smudge(13); n = relief(noise(14, 200), .003); t = 180
+        r = .33+.012*noise(12, 200)+.035*smudge(13); n = relief(noise(14, 200), .003); t = 180
     elif kind == 'gloss':
         r = .13+.03*smudge(15)+.012*noise(16, 60); n = relief(noise(17, 28), .035); t = 300
     elif kind == 'lacquer':
@@ -102,7 +102,7 @@ M = {
     'mica': ('lacquer', '#c9bfa6', 0), 'copper-pipe': ('satin', '#b8734f', 1),
 }
 # clear materials: colour, alpha, roughness
-CLEAR = {'glass': ('#f4f8f7', .16), 'oven-glass': ('#0c0d0e', .62), 'tint-glass': ('#0c1011', .2), 'clear-plastic': ('#eef3f4', .22), 'jug-plastic': ('#dfe6e9', .5), 'water': ('#bcd2d8', .25), }
+CLEAR = {'glass': ('#f4f8f7', .16), 'oven-glass': ('#0c0d0e', .4), 'tint-glass': ('#0c1011', .2), 'clear-plastic': ('#eef3f4', .22), 'jug-plastic': ('#dfe6e9', .5), 'water': ('#bcd2d8', .25), }
 GLOW = {'lamp': ('#ffe2b8', 6.), 'led-white': ('#f3f6ff', 14.), 'led-blue': ('#5fb8ff', 4.), 'led-red': ('#ff3a22', 4.), 'led-green': ('#5cff8a', 3.), 'ember': ('#ff4a12', 5.)}
 
 
