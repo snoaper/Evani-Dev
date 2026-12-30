@@ -141,6 +141,25 @@
   "sources": {},
   "own_textures": true
  },
+ "fence-panel": {
+  "title": "Closeboard fence panel",
+  "tags": [
+   "fence",
+   "garden",
+   "panel",
+   "post",
+   "wood"
+  ],
+  "size_m": [
+   2.053,
+   2.1,
+   0.125
+  ],
+  "triangles": 17868,
+  "bytes": 1089360,
+  "sources": {},
+  "own_textures": true
+ },
  "fire-hydrant": {
   "title": "Fire hydrant",
   "tags": [
