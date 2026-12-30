@@ -65,7 +65,7 @@ def stapler():
     for sx in (-1, 1): prism([(.038, .010), (.072, .010), (.072, .030), (.064, .040), (.050, .040), (.042, .030)], .0018, (sx * .0135, 0, 0), al, axis='x', b=.0004)
     ang = math.radians(-9); piv = (0, .058, .031); part('arm', piv, (ang, 0, 0)); cyl(.0036, .032, piv, al, axis='x', b=.0008, n=24)
     box((.0155, .135, .010), (0, -.009, .0285), al, b=.001); box((.012, .006, .012), (0, -.0745, .0285), al, b=.0008); box((.0125, .11, .0008), (0, -.015, .0338), dk, b=.0002)
-    top = [(-.081, .0325), (-.0815, .040), (-.077, .0465), (-.055, .0520), (-.02, .0555), (.03, .0565), (.060, .0535), (.0745, .046), (.078, .036), (.076, .0325)]
+    top = [(-.080, .0325)] + [(p.x, p.y) for p in smoothpath([(-.082, .036), (-.0805, .0425), (-.072, .0475), (-.052, .0518), (-.02, .0552), (.025, .0563), (.055, .0540), (.0715, .0475), (.0785, .037)], 6)] + [(.077, .0325)]
     prism(top, .031, (0, 0, .001), en, axis='x', b=.0062, seg=6); tube([(s * .0157, y, .0365) for s in (1,) for y in (-.07, .068)], .0006, al, n=6); tube([(-.0157, y, .0365) for y in (-.07, .068)], .0006, al, n=6); part('staples')
     for i in range(3): M = TR(.055 + i * .012, -.03 + i * .017, .0004) @ RZ(i * 1.3); place(tube(fillet([(-.006, .006, 0), (-.006, 0, 0), (.006, 0, 0), (.006, .006, 0)], .0008, 3), .0003, al, n=6), M)
 
@@ -85,7 +85,7 @@ def calculator():
     sh = mat('shell', 'plastic', '#d9d8d2', .45, 0, .05); dk = mat('face', 'plastic', '#3a3d42', .42, 0, .05); W, L = .105, .148; M = Matrix.Rotation(math.radians(5), 4, 'X')
     part('body'); prism(rr(W, L, .01, 8), .012, (0, 0, .010), sh, b=.003, seg=4); prism(rr(W - .008, .046, .006, 6), .0016, (0, .046, .0163), dk, b=.0006)
     im, d = picture(900, 260, '#aab5a2'); f = ImageFont.truetype('/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-Bold.ttf', 150); d.text((862, 140), '48 162.75', font=f, fill='#1b211b', anchor='rm'); d.text((868, 146), '48 162.75', font=f, fill='#8f9a88', anchor='rm'); d.text((862, 140), '48 162.75', font=f, fill='#1b211b', anchor='rm'); d.text((26, 24), 'M', font=font(40, 'Bold'), fill='#1b211b')
-    prism(rr(.086, .0275, .002, 4), .0008, (0, .040, .0173), mat('lcd_frame', 'gloss', '#17191b', .1, 0, .1), b=.0002); decal(.082, .0237, (0, .040, .01775), mat('lcd', pic=im, rough=.09), FLAT)
+    prism(rr(.086, .0275, .002, 4), .0008, (0, .040, .0173), mat('lcd_frame', 'gloss', '#17191b', .25, 0, .1), b=.0002); decal(.082, .0237, (0, .040, .01775), mat('lcd', pic=im, rough=.32), FLAT)
     prism(rr(.034, .008, .001, 3), .0005, (.022, .062, .0172), mat('solar', 'gloss', '#1a1012', .1, .2, .05), b=0); [box((.0004, .008, .0003), (.0135 + i * .0085, .062, .01755), sh, b=0) for i in range(3)]
     part('keys'); K = [['MC', 'MR', 'M-', 'M+', 'C'], ['7', '8', '9', '%', 'AC'], ['4', '5', '6', 'x', '/'], ['1', '2', '3', '+', '-'], ['0', '00', '.', '', '=']]; S = 128; at, d = picture(S * 5, S * 5)
     for r, row in enumerate(K):
@@ -127,7 +127,7 @@ def letter_tray():
 def binders():
     pg = mat('pages', 'pages', '#efece2', .85, 0, .03); al = mat('ring_steel', 'gloss', '#c8cbce', .2, 1, .04); x = 0; H, D = .318, .285; lean = 0
     for i, (c, t) in enumerate((('#22384f', 'ACCOUNTS'), ('#22384f', 'CONTRACTS'), ('#7c2d28', 'INSURANCE'), ('#3d4a41', 'PROJECTS'), ('#c9c4b6', 'RECEIPTS'))):
-        T = .072 if i != 2 else .05; k = mat('board' + c, 'leather_white', c, .6, 0, .05, n=1.5, tint=1); part(f'binder_{i + 1}'); tilt = 0 if i < 4 else -.16; M = TR(x + T / 2, 0, 0) if not tilt else TR(x + T / 2 + H * sin(-tilt) * 0 + .054, 0, .0) @ Matrix.Rotation(tilt, 4, 'Y') @ TR(0, 0, 0); o = []
+        T = .072 if i != 2 else .05; k = mat('board' + c, 'leather_white', c, .55, 0, .06, n=.8, tint=1); part(f'binder_{i + 1}'); tilt = 0 if i < 4 else -.16; M = TR(x + T / 2, 0, 0) if not tilt else TR(x + T / 2 + H * sin(-tilt) * 0 + .054, 0, .0) @ Matrix.Rotation(tilt, 4, 'Y') @ TR(0, 0, 0); o = []
         for s in (-1, 1): o.append(prism(rr(D, H, .003, 4), .0026, (s * (T / 2 - .0013), 0, H / 2), k, axis='x', b=.0007))
         o.append(box((T, .0026, H), (0, -D / 2 + .0008, H / 2), k, b=.0008)); lb, d = picture(300, 900, '#f1eee4'); d.rectangle([12, 12, 288, 888], outline='#8b8f95', width=4); g = Image.new('L', (860, 120), 0); ImageDraw.Draw(g).text((430, 60), t, font=font(86, 'Bold'), fill=255, anchor='mm'); lb.paste('#2a2c31', (92, 20), g.rotate(90, expand=True)); w = min(.042, T - .014)
         o.append(decal(w, w * 3, (0, -D / 2 - .00065, .205), mat('label' + t, pic=lb, rough=.6))); hole = lathe([(.0125, 0), (.0135, .0012), (.0125, .0018), (.0105, .0014), (.0100, -.0016)], (0, -D / 2 - .0002, .062), al, n=40, axis='y'); o.append(hole); o.append(cyl(.0100, .0006, (0, -D / 2 - .0006, .062), mat('void', 'flat', '#0a0a0a', .9), axis='y', b=0, n=32))
@@ -139,10 +139,9 @@ def wastebasket():
     m = mat('mesh_steel', 'expanded', '#3a3d41', .42, .3, .024); st = mat('rim', 'plastic', '#232528', .4, .2, .05); pap = mat('crumpled', 'paper', '#ece9df', .85, 0, .08); H, R0, R1 = .30, .105, .14
     part('basket'); lathe([(R0, .006), (R1, H)], (0, 0, 0), m, n=96); lathe([(R1 - .0015, H), (R0 - .0015, .0065)], (0, 0, 0), m, n=96); lathe([(0, .004), (R0, .004), (R0 + .003, .001), (R0 + .003, .016), (R0, .017)], (0, 0, 0), st, n=96); lathe([(0, .008), (R0, .008)], (0, 0, 0), st, n=64); tube([(R1 * cos(a), R1 * sin(a), H) for a in np.linspace(0, 2 * pi, 96, endpoint=False)], .0042, st, closed=True, n=12)
     for i in range(9):
-        part(f'paper_{i + 1}'); a = i * 2.4; q = .055 if i else 0; r = rng.uniform(.038, .05); c = Vector((q * cos(a), q * sin(a), (.13, .055, .06, .065, .135, .14, .145, .205, .21, .20)[i] + .01)); V, T = ball(4); s = i * 7.3; Q = []
+        part(f'paper_{i + 1}'); a = i * 2.4; q = .055 if i else 0; r = rng.uniform(.038, .05); c = Vector((q * cos(a), q * sin(a), (.13, .055, .06, .065, .135, .14, .145, .205, .21, .20)[i] + .01)); V, T = ball(4); s = i * 7.3; Q = []; cuts = [(Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))).normalized(), rng.uniform(.78, 1.0)) for _ in range(26)]      # sheet facets
         for n in V:
-            d = 1; n = Vector(n)
-            for k, w in ((1.5, .30), (2.8, .16), (5, .05)): d -= w * .8 * abs(noise(n * k + Vector((s, s * k, 0)))) * 2.4 - w * .4       # ridged folds
+            n = Vector(n); d = min(o / max(n.dot(q), .05) for q, o in cuts); d = min(d, 1.12) * (1 + .05 * noise(n * 2.2 + Vector((s, 0, 0)))) - .10 * abs(noise(n * 3.1 + Vector((0, s, 0)))) - .05 * abs(noise(n * 6 + Vector((s, s, 0))))
             Q.append(tuple(n * (r * d)))
         add((np.array(Q), T, None), pap, c, (rng.random() * 3, rng.random() * 3, 0), smooth=22)
 

@@ -113,7 +113,7 @@ def surface(kind, n=512):
     a = np.ones((n, n)); al = None; metal = None
     if kind == 'plastic':        # spark-eroded mould grain
         h = fnoise(n, 1.7, 1.7, seed) + .5 * fnoise(n, 4, 4, seed + 1)
-        return nmap(h, .06), .05 * smudge(n, seed), a + .008 * fnoise(n, 1.5, 1.5, seed + 5), al, metal
+        return nmap(h, .04), .05 * smudge(n, seed), a + .008 * fnoise(n, 1.5, 1.5, seed + 5), al, metal
     if kind == 'paint':          # sprayed enamel: soft orange peel, no visible repeat
         return nmap(fnoise(n, 3.2, 3.2, seed) + .4 * fnoise(n, 1.4, 1.4, seed + 1), .035), .02 * np.clip(fnoise(n, 3, 3, seed + 2), -2, 2), a, al, metal
     if kind == 'gloss':
@@ -122,7 +122,7 @@ def surface(kind, n=512):
         return nmap(fnoise(n, 1.1, 1.1, seed), .022), .012 * np.clip(fnoise(n, 45, 45, seed), -2, 2), a + .012 * fnoise(n, 1.2, 1.2, seed + 3), al, metal
     if kind == 'brushed':
         h = fnoise(n, 60, .7, seed) + .5 * fnoise(n, 20, 1.4, seed + 1)
-        return nmap(h, .06), .06 * h / 2 + .04 * smudge(n, seed), a + .035 * h, al, metal
+        return nmap(h, .032), .045 * h / 2 + .03 * smudge(n, seed), a + .02 * h, al, metal
     if kind == 'rubber':
         return nmap(fnoise(n, 2, 2, seed), .12), .06 * smudge(n, seed), a + .03 * fnoise(n, 20, 20, seed), al, metal
     if kind == 'paper':
@@ -177,8 +177,8 @@ def wood(seed, stops, rings, warp, pore, fleck=0., n=1024):
     ph = rings * x + warp * w + .28 * warp * arch + .05 * fnoise(n, 5, 120, seed + 2); f = ph % 1
     late = np.clip(f, 0, 1) ** 2.6 * np.clip((1 - f) / .07, 0, 1); band = .5 + .22 * np.interp(np.floor(ph) % rings, np.arange(rings), np.random.default_rng(seed).uniform(-1, 1, rings))
     fib = .55 * fnoise(n, .8, 60, seed + 3) + .5 * fnoise(n, 2.2, 130, seed + 4) + .4 * fnoise(n, 7, 260, seed + 5); big = fnoise(n, 160, 300, seed + 6)
-    po = np.clip((fnoise(n, .75, 13, seed + 7) - 1.55 + .9 * late) * 1.6, 0, 1) * pore; t = .54 + .26 * (band - .5) - .20 * late + .075 * fib + .05 * big
-    c = ramp(t, stops) * (1 - .55 * po[..., None])
+    po = np.clip((fnoise(n, .55, 5.5, seed + 7) - 1.35 + .7 * late) * 1.2, 0, 1) * pore * (.55 + .45 * np.clip(fnoise(n, 9, 40, seed + 9) + .5, 0, 1)); t = .54 + .26 * (band - .5) - .20 * late + .075 * fib + .05 * big
+    c = ramp(t, stops) * (1 - .34 * po[..., None])
     if fleck: fl = np.clip(fnoise(n, 3.5, 11, seed + 8) - 1.75, 0, 1)[..., None] * fleck; c = c + fl * .10
     return c, nmap(-1.3 * po - .25 * late + .10 * fib, .55), np.clip(.02 * fib + .16 * po - .03 * late, -.1, .25)
 
@@ -187,7 +187,7 @@ def hide(seed, cells, depth, mottle, n=1024):
     """Pebbled leather: cushioned cells, creases between them and fine pores."""
     y, x = np.mgrid[0:n, 0:n] / n; a, b = worley(n, cells, seed); a2, b2 = worley(n, cells * 2 + 3, seed + 1); e = np.clip((b - a) / .42, 0, 1) ** .6; e2 = np.clip((b2 - a2) / .5, 0, 1) ** .6
     big = fnoise(n, 90, 90, seed + 2); cr = np.clip(1 - abs(fnoise(n, 26, 26, seed + 3)) / .05, 0, 1) * np.clip(fnoise(n, 70, 70, seed + 4), 0, 1); h = e * (.8 + .2 * e2) - .5 * cr + .05 * fnoise(n, .8, .8, seed + 5)
-    v = 1 + mottle * (.09 * big + .05 * fnoise(n, 24, 24, seed + 6)) - .13 * (1 - e) - .10 * cr; warm = 1 + mottle * .05 * big[..., None] * np.array([1, .2, -.6]); return v[..., None] * warm, nmap(h, depth), .10 * (1 - e) - .03 * big
+    v = 1 + mottle * (.06 * big + .05 * fnoise(n, 24, 24, seed + 6)) - .13 * (1 - e) - .10 * cr; warm = 1 + mottle * .05 * big[..., None] * np.array([1, .2, -.6]); return v[..., None] * warm, nmap(h, depth), .10 * (1 - e) - .03 * big
 
 
 def weave(kind, seed, n=1024):
@@ -208,7 +208,7 @@ RICH = {
     'oak_veneer_01': lambda: wood(43, ('#7d5732', '#a87c4b', '#c79d69', '#dcb988'), 14, 1.2, 1., .8),
     'white_oak_veneer': lambda: wood(57, ('#7b6146', '#a3855f', '#bfa27a', '#d3ba94'), 16, .8, .9, 1.),
     'white_maple_veneer': lambda: wood(61, ('#c4a072', '#d8b98c', '#e5cca4', '#efdcbb'), 8, 1.4, .12, .3),
-    'leather_white': lambda: hide(71, 44, 2.0, .4), 'brown_leather': lambda: hide(83, 90, 1.5, .55),
+    'leather_white': lambda: hide(71, 44, 1.6, .03), 'brown_leather': lambda: hide(83, 110, 1.3, .30),
     'poly_wool_herringbone': lambda: weave('herringbone', 91), 'rough_linen': lambda: weave('linen', 97)}
 
 

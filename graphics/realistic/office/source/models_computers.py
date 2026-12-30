@@ -293,7 +293,7 @@ def tablet():
 
 
 def shredder():
-    blk = mat('shell', 'plastic', '#1d1e20', .46, 0, .07); gr = mat('bin', 'plastic', '#2f3134', .5, 0, .07); gl = glass('window', (.75, .78, .8), .08); W, D, H = .33, .215, .39; dk = mat('void', 'flat', '#040404', .9); pap = mat('paper', 'paper', '#f1f0eb', .85, 0, .05)
+    blk = mat('shell', 'plastic', '#1d1e20', .46, 0, .07); gr = mat('bin', 'plastic', '#2f3134', .5, 0, .07); gl = mat('window', 'gloss', '#8f979c', .06, 0, .1, alpha=.16, coat=.6); W, D, H = .33, .215, .39; dk = mat('void', 'flat', '#040404', .9); pap = mat('paper', 'paper', '#f1f0eb', .85, 0, .05)
     part('bin'); o = prism(rr(W, D, .03, 8), .285, (0, 0, .1525), gr, b=.003, seg=3)
     warp(o, lambda V: V * np.column_stack([1 - .05 * (.5 - V[:, 2] / .285)] * 2 + [np.ones(len(V))]))
     prism(rr(.15, .13, .014, 6), .003, (0, -D / 2 + .0035, .16), dk, axis='y', b=.0008); r = random.Random(4)

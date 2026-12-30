@@ -91,7 +91,7 @@ def smart_speaker():
 
 
 def headphones():
-    lea = mat('pads', 'leather_white', '#2b2522', .55, 0, .05, n=2, tint=1); sh = mat('cups', 'blast', '#3a3d42', .4, .8, .05); al = mat('yoke', 'blast', '#c3c6ca', .27, 1, .05); blk = mat('inner', 'cloth', '#111112', .95, 0, .02); st = mat('stitch', 'cloth', '#8a7f74', .8, 0, .01)
+    lea = mat('pads', 'leather_white', '#2b2522', .5, 0, .024, n=.8, tint=1); sh = mat('cups', 'blast', '#3a3d42', .4, .8, .05); al = mat('yoke', 'gloss', '#c3c6ca', .27, 1, .1); blk = mat('inner', 'cloth', '#111112', .95, 0, .02); st = mat('stitch', 'cloth', '#8a7f74', .8, 0, .01)
     Hc, R = .10, .078; part('headband')
     arc = lambda t, r, y=0.: Vector((r * .98 * sin(t), y, Hc + r * 1.03 * cos(t)))
     pts = [arc(t, R) for t in np.linspace(-1.42, 1.42, 40)]; tube(pts, 1, sh, sec=[(x * .0145, y * .0011) for x, y in rr(2, 2, .8, 4)], up=(0, 0, 1), smooth=40)
@@ -122,7 +122,7 @@ def turntable():
     N = 128; C = lambda q: [(q * cos(2 * pi * i / N), q * sin(2 * pi * i / N)) for i in range(N)]; vin = mat('vinyl', pic=P, rough=.24)
     lathe([(0, .0934), (.1495, .0934), (.1505, .0944), (.1495, .0953), (0, .0953)], (cx, cy, 0), blk, n=128); o = decal(.301, .301, (cx, cy, .09545), vin, (-pi / 2, 0, .5), poly=C(.1488)); cyl(.0035, .016, (cx, cy, .1), al, b=.0012, n=24)
     part('tonearm', (.155, .085, .10)); px, py = .155, .085; cyl(.032, .006, (px, py, .0785), blk, b=.001, n=56); cyl(.021, .02, (px, py, .09), al, b=.002, n=48); cyl(.0085, .034, (px, py, .112), al, b=.001, n=32); box((.034, .016, .014), (px, py, .116), blk, b=.002)
-    hx, hy = cx + .098, cy - .055; arm = smoothpath([(px + .008, py + .055, .118), (px, py, .118), (px - .008, py - .08, .1165), (px - .002, py - .13, .115), (hx + .028, hy + .018, .110), (hx + .012, hy + .006, .1075)], 10); tube(arm, .0042, al, n=16)
+    hx, hy = cx + .098, cy - .055; arm = smoothpath([(px + .008, py + .055, .118), (px, py, .118), (px - .008, py - .08, .1165), (px - .002, py - .13, .115), (hx + .028, hy + .018, .110), (hx + .012, hy + .006, .1075)], 10); tube(arm, .0042, mat('arm_chrome', 'gloss', '#d2d4d6', .16, 1, .1), n=20)
     v = Vector((-.62, -.46, 0)).normalized(); cw = Vector((px + .010, py + .068, .118)); place(cyl(.0145, .024, (0, 0, 0), blk, axis='y', b=.002, n=48), Matrix.Translation(cw) @ Matrix.Rotation(-.13, 4, 'Z')); place(cyl(.0148, .006, (0, -.012, 0), al, axis='y', b=.001, n=48), Matrix.Translation(cw) @ Matrix.Rotation(-.13, 4, 'Z'))
     M = Matrix.Translation((hx, hy, .1045)) @ Matrix.Rotation(math.atan2(-.46, -.62) + pi, 4, 'Z'); place(box((.034, .015, .003), (-.002, 0, .0035), blk, b=.001), M); place(box((.018, .011, .006), (-.006, 0, -.001), red, b=.001), M); place(box((.008, .003, .0045), (-.011, 0, -.0055), al, b=.0005), M); place(tube([(-.016, .007, .004), (-.022, .018, .008)], .0011, al, n=8), M)
     part('controls'); cyl(.0165, .009, (.17, -.135, .079), al, b=.0015, n=56); box((.002, .012, .0005), (.17, -.128, .0838), blk, b=0); label('33     45', .0045, 'speed', (.17, -.108, .07562), FLAT, ink='#c9cbce', bg='#26282b'); cyl(.012, .005, (-.19, -.15, .077), al, b=.001, n=40); box((.012, .12, .0016), (.198, -.03, .0757), blk, b=.0004); box((.018, .010, .008), (.198, -.03, .079), al, b=.0015)
@@ -189,12 +189,13 @@ def gamepad():
     for i, (dx, dy, t, c) in enumerate(((0, 1, 'N', '#d9a63c'), (1, 0, 'E', '#c0473c'), (0, -1, 'S', '#4f9a62'), (-1, 0, 'W', '#4676b8'))):
         x, y = .049 + dx * .0105, .011 + dy * .0105; press(x, y, top + .0003, .0054, .007, dk); im, d = picture(128, 128, '#1d1e20'); d.text((64, 64), t, font=font(70, 'Bold'), fill=c, anchor='mm'); decal(.0086, .0086, (x, y, top + .00385), mat('btn' + t, pic=im, rough=.35), FLAT, poly=[(.0042 * cos(2 * pi * j / 28), .0042 * sin(2 * pi * j / 28)) for j in range(28)])
     for w, d in ((.0072, .0205), (.0205, .0072)): box((w, d, .0055), (-.024, -.018, top + .0005), dk, b=.0011, seg=3)
+    lathe([(0, top + .0026), (.0026, top + .0029), (.0040, top + .0034), (0, top + .0031)][:3] + [(.0040, top)], (-.024, -.018, 0), dk, n=32)
     cyl(.0142, .003, (-.024, -.018, top - .0014), dk, b=.0008, n=48)
     for x in (-.0125, .0125): prism(rr(.0085, .0042, .002, 5), .002, (x, .010, top + .0012), dk, b=.0006)
-    press(0, .023, top - .0002, .0072, .0035, mat('home', 'flat', '#f2f6ff', .4, emit='#dfe9ff', estr=1.5)); 
+    press(0, .023, top - .0014, .0062, .0035, mat('home', 'flat', '#f2f6ff', .4, emit='#dfe9ff', estr=1.5)); 
     part('shoulders')
     for sx in (-1, 1):
-        tube(smoothpath([(sx * .021, .0290, .0365), (sx * .046, .0335, .0372), (sx * .071, .0265, .0355)], 8), .0050, dk, sec=[(x * 1.15, y) for x, y in rr(2, 2, .8, 5)], up=(0, 0, 1), smooth=50); blob([((sx * .052, .033, .0245), (.0155, .0115, .0085), (.3, 0, -sx * .2)), ((sx * .052, .0405, .0205), (.0135, .0075, .006), (.6, 0, -sx * .2))], dk, voxel=.0011, smooth=5)
+        tube(smoothpath([(sx * .019, .0290, .0340), (sx * .046, .0335, .0350), (sx * .073, .0245, .0335)], 10), lambda t: .0062 * (.55 + .45 * sin(pi * t) ** .5), dk, sec=[(x * 1.15, y) for x, y in rr(2, 2, .8, 5)], up=(0, 0, 1), smooth=50); blob([((sx * .052, .033, .0245), (.0155, .0115, .0085), (.3, 0, -sx * .2)), ((sx * .052, .0405, .0205), (.0135, .0075, .006), (.6, 0, -sx * .2))], dk, voxel=.0011, smooth=5)
     prism(rr(.0092, .0036, .0016, 4), .002, (0, .0325, .030), mat('port', 'flat', '#030303', .9), axis='y', b=0)
 
 
