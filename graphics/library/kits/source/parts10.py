@@ -785,7 +785,7 @@ def thin(target=22000):
             p.tint = tint
 
 
-def asset(theme, name, genres, words='', target=22000):
+def asset(theme, name, genres, words='', target=36000):
     """Register a builder whose result is brought to a triangle budget."""
     from forge import asset as register
 
@@ -1137,3 +1137,18 @@ def pouch(w, d, h, at_, yaw=0., m='leather#5a3a22', buckle='brass'):
         rbox(w, d, h, m=m, r=min(w, d)*.22)
         rbox(w*1.05, d*1.1, h*.42, (0, -.001, h*.6), m, r=min(w, d)*.2)
         box(w*.2, .004, h*.3, (0, -d*.57, h*.45), m, b=.001); lathe([(0, 0), (w*.09, 0), (w*.07, .003), (0, .004)], (0, -d*.57-.003, h*.52), buckle, 14, rot=(90, 0, 0))
+
+
+def smoke(pts, r, m='plaster#5a5a60', seed=1, n=4):
+    """Billowing column: soft cauliflower lumps, darker underneath and paler toward the top."""
+    P = path(pts, max(len(r), 6))
+    r = np.interp(np.linspace(0, 1, len(P)), np.linspace(0, 1, len(r)), r)
+    base = A(lin('#'+m.split('#')[1]))
+    g = np.random.default_rng(seed+len(P))
+    for i, (p, q) in enumerate(zip(P, r)):
+        for k in range(n):
+            a = k*TAU/n+i*1.1
+            c = p+A((math.cos(a), math.sin(a), g.uniform(-.35, .35)))*q*.5
+            b = blob(q*g.uniform(.75, 1), tuple(c), m.split('#')[0], n=.12, freq=2.4, sub=3, soft=90)
+            k_ = i/max(1, len(P)-1)
+            paint(b, lambda V: np.clip(base*(.7+.55*k_+.4*np.clip((V[:, 2]-c[2])/q, -1, 1)+.18*waves(V, 5/q, 3))[:, None], 0, 1))

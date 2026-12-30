@@ -6,7 +6,7 @@ from parts10 import *  # noqa: F401,F403
 PA = 'extraction-shooter survival-crafting open-world-rpg'
 
 
-@asset('buildings', 'scrap-barricade-gate', PA+' tower-defense', 'post apocalypse wall junk')
+@asset('buildings', 'scrap-barricade-gate', PA+' tower-defense', 'post apocalypse wall junk', 29000)
 def _():
     for s in sides():
         # steel posts and patched iron
@@ -309,7 +309,7 @@ def _():
     for i in range(7):
         a = i*TAU/7
         log(polar(.2, a, .62), polar(-.14, a+rand(-.5, .5), 1.02+rand(-.08, .1)), .028, charred=True)
-    fire(.82, .235, (0, 0, .64), 13, 3)
+    flame(.95, .24, (0, 0, .62), 6); flame(.6, .16, (.05, .03, .63), 5); fire(.42, .2, (0, 0, .64), 7, 3)
     # what people left round it
     for i, (x, y, a) in enumerate(((.62, .12, 18), (.64, .3, 8), (.6, .2, 60))):
         with at(x, y, .001+.066*(i == 2), (0, 0, a)):
@@ -323,7 +323,7 @@ def _():
     rubble(16, 1.4, 1.2, .015, .05, ('stone#5d5a55', 'brick#8a5a48'), (.1, 0, 0))
 
 
-@asset('buildings', 'ruined-building-corner', PA+' tactical-fps', 'post apocalypse rubble destroyed')
+@asset('buildings', 'ruined-building-corner', PA+' tactical-fps', 'post apocalypse rubble destroyed', 31500)
 def _():
     c, b = 'concrete#a29e94', 'brick#8a5a4a'
     paint(sheet(lambda u, v: (-2.25+4.5*u, -2.25+4.5*v, .121+.02*math.sin(u*13)*math.sin(v*11)), 20, 20, 'concrete', 0), lambda p: ramp(.5+.5*waves(p, 2.2, 3), '#6f6c64', '#9a968c'))
@@ -335,7 +335,7 @@ def _():
         H = lambda t: np.interp(t, [0, .12, .3, .45, .6, .72, .86, 1], [1.0, 1.9, 2.3, 3.1, 3.4, 4.6, 5.2, 5.9])
         top = [(x-2.05, z) for x, z in ragged(4.05, H, .22, sd, .7)]
         o = A([(-2.05, 0), (2.0, 0)]+top[::-1])
-        hs = [archway(.86, 1.43, 10)+[x, z] if i != 1 or not mir else rrect(.82, 1.4, .001, 1, x, z+.7) for i, (x, z) in enumerate(wins)]
+        hs = [archway(.88, 1.45, 10)+[x, z] if i != 1 or not mir else rrect(.82, 1.4, .001, 1, x, z+.7) for i, (x, z) in enumerate(wins)]
         extr(o, .3, (0, 0, 0), b, b=0, holes=hs)
         # surviving plaster inside, cracked back from the edges
         g = np.random.default_rng(sd)
@@ -549,7 +549,7 @@ def _():
     for z, r in ((0, .006), (.17, .0032), (.34, .0032), (.51, .0032), (.68, .0032), (.84, .0032), (1, .0075)):
         tube([P(-1, -1, z), P(1, -1, z), P(1, 1, z), P(-1, 1, z), P(-1, -1, z)], r, 'chrome' if r > .005 else st, 7, 0)
     for s in sides():
-        tube([(s*.2, -.42, .15), (s*.215, .0, .145), (s*.22, .38, .16), (s*.225, .455, .24), (s*.262, .475, .6), (s*.272, .52, .96), (s*.272, .56, .985)], .0125, 'chrome', 12, 5)
+        tube([(s*.2, -.42, .15), (s*.215, .0, .145), (s*.22, .38, .16), (s*.225, .455, .24), (s*.262, .475, .6), (s*.272, .52, .96), (s*.272, .56, .985)], .0131, 'chrome', 12, 5)
         rod((s*.2, -.38, .15), (s*.2, -.35, .47), .0105, 'chrome', seg=12)
         rod((s*.22, .2, .15), (s*.24, .42, .45), .009, 'chrome', seg=10)
         for y, yaw in ((-.4, 25), (.36, -12)):
@@ -1268,15 +1268,15 @@ def _():
     lathe([(.0168, .5), (.026, .505), (.026, .55), (.0168, .555)], m='brass', seg=26)
     handwheel((.028, 0, .527), (1, 0, 0), .017, 'brass', 3)
     form = 'cloth~.5#e6dac0'
-    prims = [((0, .01, 1.02), None, (.17, .118, .12)), ((0, .0, 1.18), None, (.118, .09, .12)), ((0, .005, 1.31), None, (.142, .098, .10)), ((0, .015, 1.425), None, (.172, .078, .052)), ((0, .015, 1.44), (0, .008, 1.6), .062, .048)]
-    prims += [((s*.06, -.062, 1.32), None, (.052, .036, .05)) for s in sides()]+[((s*.165, .015, 1.41), None, (.034, .05, .055)) for s in sides()]
+    prims = [((0, .01, 1.02), None, (.17, .118, .12)), ((0, .0, 1.18), None, (.118, .09, .12)), ((0, .005, 1.31), None, (.132, .09, .10)), ((0, .015, 1.425), None, (.166, .074, .046)), ((0, .015, 1.44), (0, .008, 1.6), .062, .048)]
+    prims += [((s*.06, -.062, 1.32), None, (.046, .03, .046)) for s in sides()]+[((s*.165, .015, 1.41), None, (.034, .05, .055)) for s in sides()]
     sdf(prims, .035, 58, form, cuts=[((0, 0, 1.68), None, (.2, .2, .075))]+[((s*.235, .015, 1.4), None, (.045, .1, .1)) for s in sides()])
     lathe([(.052, 0), (.055, .006), (.05, .014), (.02, .02), (.012, .035), (.022, .05), (.02, .068), (.008, .08), (0, .082)], (0, .009, 1.6), 'walnut', 30)
     for s in sides():
         with aim((s*.188, .015, 1.405), (s, 0, 0)):
             lathe([(0, 0), (.046, 0), (.047, .004), (.04, .008), (0, .01)], m='walnut', seg=28)
             ball(.008, (0, 0, .01), 'brass', seg=14, rows=8)
-    c = 'cloth~.6#7c1638'
+    c = 'silk#8c1a40'
     # skirt: hip-hugging, flaring into a rippled hem with a trailing back
     def skirt(u, v, k0=1., top=1.17, bot=.012, amp=1.):
         a = (u-.5)*TAU
@@ -1297,7 +1297,7 @@ def _():
         x, y, _ = skirt((a/TAU+.5) % 1, (1.17-e)/1.158, 1.05)
         pl = .009*math.sin(v*24+u*6)*math.sin(math.pi*min(1, v*1.1))
         return x*(1+pl*3)+0, y*(1+pl*3), e+.02*math.sin(u*19)*v
-    sheet(over, 110, 30, 'cloth~.6#94204a', .003, soft=80)
+    sheet(over, 110, 30, 'silk#a82450', .003, soft=80)
     # bodice with a sweetheart neckline and boning
     def bod(u, v, o=.0):
         a = (u-.5)*TAU
@@ -1308,7 +1308,7 @@ def _():
         d = np.interp(z, [1.1, 1.18, 1.25, 1.32, 1.37, 1.42], [.116, .114, .134, .142, .13, .1])
         b_ = sum(.026*math.exp(-((w*math.sin(a)-s*.066)/.05)**2-((z-1.325)/.055)**2) for s in sides())*(math.cos(a) > 0)
         x, y = w*math.sin(a), .008-d*math.cos(a)
-        return x*(1+o), y-b_-o*.1*math.cos(a), z
+        return x*(1.035+o), y*1.04-b_*1.12-.004*math.cos(a), z
     sheet(bod, 96, 20, c, .004, soft=80)
     for a in np.linspace(-1.35, 1.35, 9):
         P = [A(bod(a/TAU+.5, v))*[1.012, 1.0, 1]+[0, -.0035, 0] for v in np.linspace(.03, .97, 10)]
@@ -1322,14 +1322,14 @@ def _():
     for z, r, m in ((1.152, .0, 'gold'), (1.196, 0, 'gold')):
         k = np.interp(z, [1.1, 1.18, 1.25], [.150, .143, .157])
         tube([(k*math.sin(a), .008-k*.80*math.cos(a), z) for a in np.arange(60)*TAU/60], .0032, m, 7, 0, True)
-    sheet(lambda u, v: (.1475*math.sin(u*TAU)*(1+.012*math.sin(v*18)), .008-.1475*.795*math.cos(u*TAU)*(1+.012*math.sin(v*18)), 1.153+.042*v), 60, 8, 'cloth~.6#a82a54', .003)
+    sheet(lambda u, v: (.1475*math.sin(u*TAU)*(1+.012*math.sin(v*18)), .008-.1475*.795*math.cos(u*TAU)*(1+.012*math.sin(v*18)), 1.153+.042*v), 60, 8, 'silk#c03a66', .003)
     with at(.095, -.082, 1.175, (0, 0, 38)):
         for i in range(17):       # silk rose
             a, r = i*2.4, .006+.0026*i
             with at(r*.55*math.cos(a), -.018+.0008*i, r*.55*math.sin(a), (0, -math.degrees(a)+90, 0)):
-                sheet(lambda u, v, r=r: ((u-.5)*r*1.9, -.004*v+.008*(2*u-1)**2+.004*v*v, r*1.05*v*math.sin(math.pi*(.12+.76*u))**.5), 8, 5, 'cloth~.6#c8406a', .001)
+                sheet(lambda u, v, r=r: ((u-.5)*r*1.9, -.004*v+.008*(2*u-1)**2+.004*v*v, r*1.05*v*math.sin(math.pi*(.12+.76*u))**.5), 8, 5, 'silk#d85a82', .001)
         for s in sides():
-            sheet(lambda u, v, s=s: (s*(.01+.05*v)+(u-.5)*.032, -.004+.008*math.sin(v*7+u*2), -.02-.26*v), 6, 16, 'cloth~.6#a82a54', .0025)
+            sheet(lambda u, v, s=s: (s*(.01+.05*v)+(u-.5)*.032, -.004+.008*math.sin(v*7+u*2), -.02-.26*v), 6, 16, 'silk#c03a66', .0025)
     for s in sides():
         tube([(s*.088, -.098, 1.375), (s*.108, -.075, 1.43), (s*.112, -.0, 1.482), (s*.105, .07, 1.445), (s*.09, .098, 1.35)], .0055, c, 8, 6, flat=2.4)
     # pearls, pendant

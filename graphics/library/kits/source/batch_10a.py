@@ -6,7 +6,7 @@ from parts10 import *  # noqa: F401,F403
 SP = 'open-world-rpg puzzle-platformer 3d-action-adventure'
 
 
-@asset('buildings', 'clock-tower-steampunk', SP+' city-builder', 'brass gears victorian landmark')
+@asset('buildings', 'clock-tower-steampunk', SP+' city-builder', 'brass gears victorian landmark', 30500)
 def _():
     st, bk, cu, br = 'stone#8a8478', 'brick#7a4a38', 'copper', 'brass'
     for i in range(3):
@@ -904,13 +904,11 @@ def _():
             paint(sheet(lambda u, v: g(1-u, v), 96, 20, 'gloss', 0, soft=70) if s > 0 else sheet(g, 96, 20, 'gloss', 0, soft=70), lining)
             tube([f(u, 1) for u in np.linspace(0, 1, 90)], .008, 'ceramic#e8dccb', 6, 0)
             # mantle: a fleshy double ruffle just inside the margin
-            for j, (v0, w, c) in enumerate(((.86, .16, ('#1d6a78', '#36c0b8', '#b88ae8')), (.76, .13, ('#3a2f7a', '#7a5ad8', '#48d0c8')))):
+            for j, (v0, w, c) in enumerate(((.8, .17, ('#1d6a78', '#36c0b8', '#b88ae8')), (.68, .14, ('#3a2f7a', '#7a5ad8', '#48d0c8')))):
                 def mant(u, v, v0=v0, w=w, j=j):
-                    q = A(f(.04+.92*u, v0))
-                    d = unit(q*[1, 1, 0])
-                    lift = -s*(.05+.02*v)-s*.012*j
-                    return q+d*(v-1.05)*w+[0, 0, lift+.016*v*math.sin(u*95+j)]
-                p = sheet(mant, 150, 5, 'gloss', .012, soft=80)
+                    q = A(f(.05+.9*u, v0+.1-1.3*w*(1-v)))
+                    return q*[.965-.015*j, .965-.015*j, 1]+[0, 0, -s*(.078+.012*j+.016*v*math.sin(u*95+j))]
+                p = sheet(mant, 110, 4, 'gloss', .012, soft=71)
                 V = p.local
                 k = .5+.5*np.sin(V[:, 0]*31+j)*np.cos(V[:, 1]*27)
                 spot = (np.sin(V[:, 0]*105)*np.sin(V[:, 1]*97+V[:, 0]*30) > .62)
@@ -958,7 +956,7 @@ def _():
             q = p+o*.035
             rod(p, q+[0, 0, .012], .006, 'gloss#8a8432', seg=6)
             lathe([(0, -.03), (.012, -.026), (.022, -.004), (.02, .014), (.008, .034), (0, .038)], tuple(q+[0, 0, .03]), 'gloss#a89a3c', 10)
-            leaves.append((q+[0, 0, .05], o+[0, 0, rand(.25, .9)], (0, 0, 1) if rand() < .5 else (-o[1], o[0], .3), rand(.34, .56)*(1.1-.4*t), rand(.075, .105), rand(.15, .45), .13))
+            leaves.append((q+[0, 0, .05], o+[0, 0, rand(.25, .9)], (0, 0, 1) if rand() < .5 else (-o[1], o[0], .3), rand(.5, .8)*(1.1-.4*t), rand(.07, .095), rand(.3, .7), .02))
         for k in range(5):
             leaves.append((f(1), unit(f(1)-f(.96))+[rand(-.5, .5), rand(-.5, .5), .3], (0, -1, .2), rand(.25, .4), .06, .15, .13))
     blades(leaves, cols=('#4d5a1e', '#7f8a2c', '#c2ac48'), nu=9)
@@ -1054,7 +1052,7 @@ def _():
         return top
     tops = [stack(*q) for q in ((0, .1, 1.75, .27, 1), (-.52, -.1, 1.1, .2, 2, -.08), (.5, -.05, .85, .19, 3, .06), (.18, -.52, .5, .15, 4))]
     for t, L, r in ((tops[0], .95, .1), (tops[1], .6, .075), (tops[2], .5, .07)):
-        smoke([t, t+[.06*L, 0, .35*L], t+[.02, .05, .7*L], t+[.18*L, .04, L]], [r*(.7+.13*i) for i in range(9)], 'plaster#4a474c', n=3)
+        smoke([t, t+[.06*L, 0, .35*L], t+[.02, .05, .7*L], t+[.18*L, .04, L]], [r*(.7+.13*i) for i in range(9)], 'plaster#76727c', n=3)
     # giant tube worms
     for cx, cy, n in ((-.18, -.62, 13), (.66, -.45, 9), (-.8, -.38, 8), (.75, .4, 6)):
         for i in range(n):
