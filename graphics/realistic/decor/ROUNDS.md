@@ -25,3 +25,10 @@ Each round compares every model, whole and close up, with the real object. A mod
 - Mahogany and walnut: finer pores under the polish.
 - Alarm clock dial and curtain hems: crease shading no longer greys them. Teddy bear: denser fur on the head, lighter tips, clean paw pads.
 - Lamp shades: a smaller weave picture at the same sharpness.
+
+## Round 4: fur, fibres and file size
+
+- Teddy bear: tufts are spread evenly so no cloth shows through, the hairs are thinner, the skin under them has its own short hair, and the nose and stitched mouth are clear of fur.
+- Jute rug: finished centre and loose fibres. Toy train: log ends show growth rings. Storm lantern: vents are set into the metal.
+- Brass, chrome and painted metal: much fainter scratches.
+- All models: crease shading stored in 8 bits and pictures saved smaller, with no change you can see.
