@@ -567,12 +567,12 @@
    "tropical"
   ],
   "size_m": [
-   1.22,
-   0.876,
-   1.301
+   1.211,
+   0.866,
+   1.226
   ],
-  "triangles": 12784,
-  "bytes": 3099612,
+  "triangles": 18928,
+  "bytes": 4611092,
   "own_textures": true
  },
  "norway-spruce": {
