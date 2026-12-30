@@ -664,12 +664,55 @@ def _():
 
 @asset('characters', 'cyber-street-samurai', CY, 'human cyborg neon')
 def _():
-    c, r, l = person(1.8, top='#23262e', low='#1a1c22', shoe='#30343c', hair='#e03a8a', hs='spiky', eye='glow#3ad8ff*2', belt='plastic#30343c', sleeve='#23262e', arms=(((-.2, .0, .62), (-.22, -.15, .56)), ((.19, .0, .62), (.2, -.06, .46))))
-    lathe([(.2, 0), (.24, -.3), (.27, -.75), (.26, -.75), (.23, -.3), (.18, 0)], (0, .02, 1.42), 'plastic#2a2030', 26, flute=(7, .03)); lathe([(.075, .06), (.11, .12), (.1, .12), (.06, .06)], (0, 0, 1.4), 'plastic#2a2030', 22)
-    [tube([(s*.05, -.21, 1.3), (s*.06, -.27, .95), (s*.07, -.285, .7)], .008, 'glow#ff3a9a*2', 6, 3) for s in sides()]; box(.17, .03, .03, (0, c[1]-.108, c[2]+.003), 'glow#3ad8ff*1.8', b=.01)
-    [torus(.052, .006, tuple(np.array(l)+[-.0, .03, .06+.04*i]), 'glow#3ad8ff*1.8', seg=16, seg2=5) for i in range(3)]; [box(.05, .02, .14, (s*.12, -.07, .42), 'metal#5a626c', b=.008) for s in sides()]
-    with at(*r, rot=(70, 0, -10)):
-        cyl(.015, .2, (0, 0, -.08), 'black'); box(.05, .06, .02, (0, 0, .11), 'steel'); loft([[(x*.004, y*w, z) for x, y in ((0, -1), (1, .3), (0, 1), (-1, .3))] for z, w in ((.13, .016), (.8, .016), (.9, .001))], 'steel', soft=20); box(.0095, .006, .66, (0, .013, .13), 'glow#ff3a9a*2', b=0)
+    sk, dk, ch, pk, cy = '#e0a88c', '#1b1d25', 'metal#39414d', 'glow#ff2f92*1.9', 'glow#38d6ff*1.8'; T = 'cloth#ffffff'; pl = 'gloss#1d2029'
+    F = {-1: (-.17, -.13, -12), 1: (.16, .09, 28)}
+    for s in sides():  # loose trousers gathered into armoured boots
+        fx, fy, yw = F[s]; hip, kn, an = V3([s*.09, .01, .93]), V3([s*.135, fy*.62-.035, .52]), V3([fx, fy+.02, .1]); ax = (kn-an)/np.linalg.norm(kn-an); L = np.linalg.norm(kn-an)
+        sdf(tinted(limb(hip, kn, .094, .078, .06, .5)+[(tuple(kn), tuple(an+ax*.2), .078, .064), (tuple(an+ax*.2), tuple(an+ax*.1), .064, .05)], '#262a36'), .024, 46, T); folds(last(), [(kn, .13, (0, 0, 1)), (an+ax*.2, .1, (0, 0, 1)), (hip, .12, (0, 0, 1))], .008); boot9(fx, fy+.02, yw, '#15161b', '#0c0c0e', .16, .285, laces='cloth#3a4150', heel=.028)
+        with at(*tuple(an), rot=(math.degrees(math.atan2(-(kn-an)[1], (kn-an)[2])), math.degrees(math.atan2((kn-an)[0], (kn-an)[2])), yw*.5)):
+            for z0, z1, w0, w1, m in ((.05, .19, .052, .062, pl), (.17, .33, .064, .073, pl)):
+                loft([[(w*k*math.sin(a), -w*k*1.12*math.cos(a)-.004, z0+(z1-z0)*t) for k, A in ((1.1, np.linspace(-1.25, 1.25, 11)), (1.02, np.linspace(1.25, -1.25, 11))) for a in A] for t, w in ((0, w0), (.5, (w0+w1)/2+.004), (1, w1))], m, soft=45)
+            tube([(0, -.069, .075), (0, -.083, .19), (0, -.093, .31)], .003, pk, 6, 3); [strap([(.066*math.sin(a), -.06*math.cos(a)*1.05, z) for a in np.linspace(1.0, 5.28, 11)], .02, .005, 'leather#101114', (0, 1, 0), 0) for z in (.12, .27)]; ball(.05, (0, -.05, .405), pl, s=(1, .75, 1.15), seg=20, rows=13); torus(.026, .003, (0, -.0885, .405), cy, axis='y', seg=20, seg2=5)
+    # torso: padded jacket, chest carapace, obi
+    J = [((0, .01, 1.0), None, (.15, .11, .08), 0, dk), ((0, .008, 1.13), None, (.136, .1, .11), 0, dk), ((0, .012, 1.3), None, (.172, .118, .13), 0, dk), ((0, .02, 1.4), None, (.146, .086, .07), 0, dk)]+[((s*.155, .022, 1.41), None, (.056, .06, .046), 0, dk) for s in sides()]; V = sdf(J, .028, 46, T); f = lambda x, z: front(V, x, z); folds(last(), [((0, -.05, 1.1), .14, (0, 0, 1))], .005)
+    for s in sides():  # breast plates with a lit seam and rib segments
+        O = [(.008, 1.42), (.075, 1.432), (.135, 1.385), (.142, 1.3), (.1, 1.232), (.008, 1.215)]; G = spline([(x, 0, z) for x, z in O], 4, True); c0 = V3([.075, 0, 1.325]); sheet(lambda u, v: (lambda p: (s*p[0], f(s*p[0], p[2])-.006-.014*(1-v**3), p[2]))(c0+(V3(G[int(round(u*len(G))) % len(G)])-c0)*max(v, .02)), len(G), 6, pl, 0, soft=55); sheet(lambda u, v: (lambda p: (s*p[0], f(s*p[0], p[2])-.006+.01*v, p[2]))(V3(G[int(round(u*len(G))) % len(G)])), len(G), 1, pl, 0, soft=20)
+        tube([(s*x, f(s*x, z)-.0165, z) for x, z in ((.03, 1.405), (.08, 1.398), (.112, 1.36), (.116, 1.305), (.085, 1.262), (.03, 1.248))], .0024, pk, 5, 3); [strap([(s*x, f(s*x, z)-.007, z) for x, z in ((.012, 1.195-.042*i), (.06, 1.195-.042*i), (.105, 1.21-.042*i), (.125, 1.23-.042*i))], .034, .009, pl, (0, -1, .2), 3) for i in range(3)]
+    ball(.02, (0, f(0, 1.325)-.008, 1.325), 'gunmetal', s=(1, .5, 1), seg=18, rows=10); ball(.0125, (0, f(0, 1.325)-.0135, 1.325), cy, s=(1, .5, 1), seg=14, rows=8)
+    turn([(.148, 0), (.155, .003), (.155, .088), (.148, .091), (.14, .045), (.148, 0)], 'cloth#8a1838', (0, 0, .985), r=.003, seg=44); q = last(); q.V = (q.V-[0, .008, 0])*[1, .76, 1]+[0, .008, 0]; tube([(.156*math.cos(a), .119*math.sin(a)+.004, 1.03+.004*math.sin(a*3)) for a in np.arange(40)*TAU/40], .007, 'cloth#e8d8c0', 7, 0, True); [strap([(.02*k, -.118, 1.03), (.035*k, -.135, .98), (.03*k+.012, -.13, .86-.03*k)], .016, .006, 'cloth#e8d8c0', (0, -1, 0)) for k in (-1, 1)]; ball(.017, (0, -.12, 1.03), 'cloth#e8d8c0', s=(1.3, .8, 1), seg=14, rows=9)
+    # split coat skirts, lined and edged with light
+    for a0, a1, L in ((22, 82, .6), (98, 158, .6), (170, 206, .44), (-26, 10, .44)):
+        g = lambda u, v, o=0.: (lambda a, r: (r*1.0*math.cos(a), r*.84*math.sin(a)+.01, .995-L*v+.012*math.sin(u*7)*v))(math.radians(a0+(a1-a0)*u), .15+(.105+.022*math.sin(u*9.4))*v**.8+o); drape(lambda u, v: g(u, v), 12, 12, 'leather#1c1a26', .007, .002, 14); tube([g(u, v, .003) for u, v in [(0, t) for t in np.linspace(.03, 1, 8)]+[(t, 1) for t in np.linspace(.1, 1, 8)]+[(1, t) for t in np.linspace(.9, .03, 8)]], .0032, pk if L > .5 else 'metal#5a6472', 5, 0)
+    # high collar
+    loft([[((r+k)*math.sin(a), .024-(r+k)*1.0*math.cos(a), z-.018*math.cos(a)*(z > 1.46)) for k, A in ((0, np.linspace(.5, TAU-.5, 24)), (-.006, np.linspace(TAU-.5, .5, 24))) for a in A] for z, r in ((1.415, .086), (1.47, .08), (1.53, .094))], 'leather#1c1a26', soft=45); tube([(.095*math.sin(a), .024-.095*math.cos(a), 1.532-.018*math.cos(a)) for a in np.linspace(.5, TAU-.5, 24)], .0028, cy, 5, 0)
+    # head: half mask, slim visor, topknot
+    c = (0, -.002, 1.56); head9(c, sk, '#d8287e', 'spiky', '#38d6ff', res=52, eyes_=False)
+    V_ = lambda a, z, k: (lambda r: (r*.98*math.sin(a), .012-r*1.18*math.cos(a), c[2]+z))(.0785+k)
+    loft([[V_(a, z, k) for k, A in ((.009, np.linspace(-1.35, 1.35, 21)), (.002, np.linspace(1.35, -1.35, 21))) for a in A] for z in (.086, .1, .118)], 'gloss#101218', soft=45); loft([[V_(a, z, k) for k, A in ((.0112, np.linspace(-1.12, 1.12, 19)), (.008, np.linspace(1.12, -1.12, 19))) for a in A] for z in (.0945, .1085)], cy, soft=45)
+    M_ = lambda u, v: (lambda a, z: ((.062+.012*v)*math.sin(a), -.012-(.092+.012*math.exp(-(a/.35)**2)*v)*math.cos(a)*(.86+.14*v), c[2]+z))((2*u-1)*1.3, .004+.066*v-.012*v*abs(2*u-1)); sheet(M_, 22, 8, 'gloss#8a1430', .004, soft=50); [tube([tuple(V3(M_(.5+s*u, v))+[0, -.0035, 0]) for u, v in ((.07, .3), (.18, .36), (.3, .6))], .0022, 'gold', 6, 3) for s in sides()]; [tube([tuple(V3(M_(.5+(k-2)*.045, v))+[0, -.0035, 0]) for v in (.12, .5)], .0016, 'black', 5, 0) for k in range(5)]
+    for s in sides():
+        turn([(0, 0), (.018, 0), (.02, .003), (.016, .01), (.008, .013), (0, .013)], 'gunmetal', (s*.076, .018, c[2]+.095), rot=(0, s*90, 0), r=.001, seg=24); torus(.0125, .0016, (s*.0885, .018, c[2]+.095), pk, axis='x', seg=18, seg2=5)
+    for i in range(16):  # tail tied high at the back
+        a = i*2.4; r = .018*math.sqrt(i/16); p = V3([r*math.cos(a), .085+r*math.sin(a)*.5, c[2]+.215]); strand([tuple(p), tuple(p+[r*.8*math.cos(a), .06, .035]), tuple(p+[1.6*r*math.cos(a)+.02, .115, -.06+.01*(i % 3)]), tuple(p+[2.4*r*math.cos(a)+.035, .12, -.24-.02*(i % 4)])], [.008, .0125, .011, .0008], pick('#d8287e', '#f04a9a', '#a01c62'), (0, 1, .2), .6, 5)
+    torus(.021, .007, (0, .088, c[2]+.215), 'cloth#e8d8c0', rot=(-60, 0, 0), seg=18, seg2=7)
+    # right arm holds the blade low; left arm is chromed
+    R = arm9((-.19, .022, 1.4), (-.275, .05, 1.14), (-.29, -.12, .985), -1, sk, m='cloth', c=dk, cuff=.03, curl=.92, palm=(1, 0, 0), r=(.054, .046, .034), glove='#15161b', res=34)
+    sh, el, wr = V3([.19, .022, 1.4]), V3([.292, .045, 1.16]), V3([.262, -.12, 1.0]); [turn([(0, -.03), (r, -.026), (r*1.1, 0), (r, .026), (0, .03)], 'gunmetal', tuple(p), axis='x', r=.003, seg=24) for p, r in ((el, .04),)]
+    for a, b, r0, r1 in ((sh, el, .05, .042), (el, wr, .044, .031)):
+        d = (b-a)/np.linalg.norm(b-a); rod(tuple(a), tuple(b), r0*.62, 'gunmetal', r1*.62); n = np.cross(d, (0, 1, 0)); n /= np.linalg.norm(n); m = np.cross(n, d)
+        for k in range(3):  # shells leave lit slots between them
+            A = np.linspace(k*TAU/3+.14, (k+1)*TAU/3-.14, 8); loft([[tuple(a+(b-a)*t+(n*math.cos(x)+m*math.sin(x))*(r+o)) for o, AA in ((0, A), (-.007, A[::-1])) for x in AA] for t, r in ((.12, r0*.92), (.3, r0*1.12), (.62, r0*.6+r1*.55), (.9, r1*1.02))], ch, soft=45); x = k*TAU/3; tube([tuple(a+(b-a)*t+(n*math.cos(x)+m*math.sin(x))*r) for t, r in ((.16, r0*.8), (.3, r0*.95), (.86, r1*.88))], .0036, cy, 5, 3)
+        [torus(r, .005, tuple(a+(b-a)*t), 'steel', rot=(math.degrees(math.atan2(-d[1], d[2])), math.degrees(math.asin(d[0])), 0), seg=24, seg2=6) for t, r in ((.1, r0*.9), (.93, r1*1.0))]
+    hand9(tuple(wr), tuple(V3([-.02, -.35, -.9])), (-1, 0, 0), 1, '#4a5462', .5, glove='#39414d', res=36)
+    for s in sides():  # laminated shoulder guards
+        for i in range(4):
+            z0 = 1.455-.052*i; g2 = lambda u, v: (s*(.188+.022*i**.8+.05*math.sin((u*.86+.07)*math.pi)+.016*v), .02+(u-.5)*(.17+.008*i), z0-.062*v-.026*abs(2*u-1)**2); sheet(g2, 12, 3, pl if i % 2 == 0 else 'gloss#8a1430', .006, soft=45); tube([g2(u, 1) for u in np.linspace(0, 1, 11)], .0032, 'gold' if i < 3 else pk, 5, 0); [box(.006, .008, .02, tuple(V3(g2(u, .5))+[s*.005, 0, 0]), 'cloth#e8d8c0', b=0, c=True) for u in (.25, .5, .75)] if i else None
+    # katana: wrapped grip, disc guard, curved lit blade
+    g0 = V3(R); d = V3([-.16, -.62, -.72]); d /= np.linalg.norm(d); up = V3([0, -.76, .65]); up = up-d*(up @ d); up /= np.linalg.norm(up); sd = np.cross(d, up); B = lambda t, q, o: tuple(g0+d*t+up*(q+.05*((t-.13)/.72)**2*(t > .13))+sd*o)
+    loft([[B(t, q*.0165, o*.011) for q, o in rrect(2, 2, .8, 4)] for t in (-.13, -.05, .05, .11)], 'leather#121216', soft=55); [strap([B(t, -.0185*k, .0), B(t+.012, 0, .0125*k2), B(t+.024, .0185*k, .0)], .009, .002, 'cloth#d8284a', tuple(sd*k2), 2) for t in np.arange(-.12, .09, .026) for k in sides() for k2 in sides()]; loft([[B(t, q*.018, o*.013) for q, o in rrect(2, 2, .8, 4)] for t in (-.14, -.128)], 'gold', soft=40)
+    loft([[B(t, q*.036, o*.034) for q, o in rrect(2, 2, .7, 5)] for t in (.112, .119)], 'gold', soft=30); loft([[B(t, q, o) for q, o in ((-.015*w, 0), (-.004*w, .0034), (.013*w, .003), (.015*w, 0), (.013*w, -.003), (-.004*w, -.0034))] for t, w in ((.119, 1), (.3, 1), (.5, .97), (.7, .93), (.82, .85), (.87, .3), (.885, .02))], 'chrome', soft=22); [tube([B(t, .0055, k*.0036) for t in np.linspace(.135, .8, 9)], .0018, pk, 5, 0) for k in sides()]
+    # scabbard through the sash
+    P = [(.14, -.13, 1.075), (.175, .02, 1.02), (.22, .24, .93), (.27, .5, .8)]; tube(P, [.021, .02, .019, .016], 'gloss#15161c', 16, 5, flat=.7); [torus(.0215, .004, p, 'gold', rot=(68, 0, 12), seg=20, seg2=6) for p in (P[0], (.166, -.03, 1.037), P[2])]; strap([(.17, -.02, 1.035), (.2, .02, .95), (.19, .09, .98)], .012, .004, 'cloth#d8284a', (1, 0, 0))
 
 
 @asset('scifi', 'cyber-implant-arm', CY+' space-exploration', 'prosthetic robotic hand')

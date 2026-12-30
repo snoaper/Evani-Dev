@@ -309,7 +309,8 @@ def twist(pts, r, m='rope', strands=3, pitch=6., sm=5, seg=6, closed=False):
         P = np.vstack([P, P[:1]])
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
     turns = max(1, round(s[-1]/(pitch*r)))
-    n = max(8, turns*7)
+    n = max(8, turns*(7 if S.lean < 2 else 5))
+    strands, seg = (strands, seg) if S.lean < 2 else (2, 5)
     t = np.linspace(0, s[-1], n+1)
     Q = np.stack([np.interp(t, s, P[:, i]) for i in range(3)], 1)
     T = np.gradient(Q, axis=0)
@@ -659,13 +660,13 @@ def locks9(style, c, V):
 
 def beard9(c, L=.03):
     g = np.random.default_rng(8)
-    for i in range(74):
+    for i in range(74 if S.lean < 4 else 30):
         t = g.uniform(-1, 1)
         k = g.uniform(0, 1)
         a = V3([t*.05, -.076+.07*abs(t)**1.8, .014+.05*abs(t)**1.6+.018*k-.006])
         strand([a, a+[t*.004, -.009, -L*.5], a+[t*.002, -.004+.004*abs(t), -L*(1.1-.5*abs(t))]], [.005, .0065, .0006], c, (0, -1, .2), .6, 5)
     for s in sides():
-        for i in range(8):
+        for i in range(8 if S.lean < 4 else 5):
             a = V3([s*(.002+.0028*i), -.0955+.0014*i, .0595-.0003*i*i])
             strand([a, a+[s*.009, .001, -.004], a+[s*.018, .008, -.014]], [.0028, .0034, .0004], c, (0, -1, 0), .6, 5)
 
@@ -781,3 +782,53 @@ def arm9(sh, el, wr, side, sk='#d9a07a', r=(.052, .045, .031), m=None, c=None, c
         sdf(tinted(limb(sh, el, r[0], r[1]*.9, .06, .45)+limb(el, wr+f*.01, r[1]*.95, r[2], .06, .28), sk), .014, res, SK+'#ffffff')
     if hand:
         return hand9(tuple(wr), tuple(f if d is None else d), palm, side, sk, curl, glove=glove, spread=spread, res=38)
+
+
+def rose9(p, r, c='#d02848', n=(0, -1, .3), rows=3, lm=None):
+    """Open rose at p facing n: rows of cupped petals round a rolled heart."""
+    n = V3(n, float)/np.linalg.norm(n)
+    x = np.cross(n, (0, .3, 1.))
+    x /= np.linalg.norm(x)
+    y = np.cross(n, x)
+    V, F, T = [], [], []
+    dk, li = lin(c)*.45, np.minimum(lin(c)*1.35+.02, 1)
+    for k in range(rows):
+        q = (k+.6)/rows
+        m = 3+k
+        for i in range(m):
+            a = i*TAU/m+k*.9+rand(-.15, .15)
+            o = len(V)
+            for v in (0, .55, 1):
+                for u in (-1, 0, 1):
+                    b = a+u*(.85 if v else .5)*TAU/m*.62
+                    rr = r*q*(.35+.65*v)*(1+.12*(v == 1)*(u == 0))
+                    h = r*(.62*(1-q)+.5*v*(1-q*.75)-.16*q*(v == 1)-.07*abs(u)*v)
+                    V.append(V3(p)+x*rr*math.cos(b)+y*rr*math.sin(b)+n*h)
+                    T.append(dk+(li-dk)*(.25+.75*v)*(.65+.35*q))
+            F += [f for j in (0, 3) for i2 in (0, 1) for f in ((o+j+i2, o+j+i2+1, o+j+i2+4), (o+j+i2, o+j+i2+4, o+j+i2+3))]
+    emit(V, F, 'leaf#ffffff', soft=75, tint=np.array(T))
+    ball(r*.24, tuple(V3(p)+n*r*.6), 'leaf'+tone('x'+c, .8)[1:], seg=8, rows=6)
+    if lm:
+        for i in range(3):
+            a = i*TAU/3+rand(0, 2)
+            d = x*math.cos(a)+y*math.sin(a)
+            tube([tuple(V3(p)-n*r*.1), tuple(V3(p)+d*r*.7-n*r*.12), tuple(V3(p)+d*r*1.35-n*r*.3)], [r*.12, r*.3, r*.03], lm, 5, 2, flat=.25)
+
+
+def daisy9(p, r, c='#f4f0e6', eye='#e8a820', n=9, tilt=20, yaw=0.):
+    """Flat flower at p looking up: n rounded petals and a domed eye."""
+    with at(*p, rot=(tilt*math.cos(yaw), tilt*math.sin(yaw), 0)):
+        V, F, T = [], [], []
+        a_, b_ = lin(c)*.62, np.minimum(lin(c)*1.15+.02, 1)
+        w = r*math.sin(math.pi/n)*1.25
+        for i in range(n):
+            a = i*TAU/n
+            d, s = V3([math.cos(a), math.sin(a), 0]), V3([-math.sin(a), math.cos(a), 0])
+            o = len(V)
+            for v, k, z in ((.12, .35, 0), (.55, 1, .16), (.86, .85, .1), (1, .3, .02)):
+                for u in (-1, 1):
+                    V.append(d*r*v+s*w*k*u+[0, 0, r*z+r*.04*(i % 2)])
+                    T.append(a_+(b_-a_)*v)
+            F += [f for j in (0, 2, 4) for f in ((o+j, o+j+2, o+j+3), (o+j, o+j+3, o+j+1))]
+        emit(V, F, 'leaf#ffffff', soft=70, tint=np.array(T))
+        ball(r*.27, (0, 0, r*.08), 'leaf'+eye, s=(1, 1, .6), seg=9, rows=6)
