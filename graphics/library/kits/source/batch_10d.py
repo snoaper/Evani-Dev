@@ -33,7 +33,8 @@ def _():
         nn = unit(((cz(q-e)-cz(q+e))/(2*e)*math.cos(b), (cz(q-e)-cz(q+e))/(2*e)*math.sin(b), 1)) if q < 1.07 else A((math.cos(b), math.sin(b), 0))
         s = g.uniform(.035, .11)*(1.1-.35*q)
         with aim((q*k*math.cos(b), q*k*math.sin(b), z-.006), nn, g.uniform(0, 90)):
-            blob(s, (0, 0, 0), 'plaster#fbf4e2', (1, g.uniform(.75, 1), .38), n=.16, freq=2.5, sub=3 if s > .06 else 2)
+            blob(s, (0, 0, 0), 'plaster#fbf4e2', (1, g.uniform(.75, 1), .42), n=.12, freq=2.2, sub=2)
+            S.parts[-1].soft = 71
     # front door in a stone arch, plank built with iron straps
     with at(0, -.585, .1, (-7, 0, 0)):
         surround(.42, .72, .075, .13, 'stone#9a9284', (0, 0, 0), 9, 14)
@@ -82,6 +83,11 @@ def _():
             rod(polar(.085, i*TAU/3, .04), polar(.085, i*TAU/3, .12), .008, 'blackiron')
         lathe([(0, .085), (.02, .08), (.14, 0), (.13, 0), (0, .06)], (0, 0, .11), 'copper', 26)
     smoke([(.55, .31, 2.13), (.6, .3, 2.26), (.7, .27, 2.4)], [.045, .065, .085], 'plaster#eceaea', 4, 3)
+    # bushes and moss against the stem
+    for x, y, r_ in ((-.62, .1, .2), (.66, .22, .18), (-.4, .52, .2), (.3, .6, .19), (-.66, -.3, .12)):
+        foliage([((x, y, gz(x, y)+r_*.75), 0)], r_, 26, .075, .04, tint=('#2f6428', '#8cc052'))
+    for x, y, r_ in ((-.5, -.42, .13), (.5, -.4, .1), (.62, -.02, .13)):
+        moss(r_, (x, y, gz(x, y)+.02), (1, 1, .3))
     # path, small toadstools, lantern post
     for i in range(6):
         y = -.72-.115*i
@@ -248,7 +254,7 @@ def _():
         blob(.03, (.62+.07*i, -.5+.03*i*(-1)**i, gz(.62+.07*i, -.5)+.012), 'gloss'+('#8a5ad8', '#3aa8c8', '#d8709a')[i], (1.4, .9, .8), n=.05, sub=2)
 
 
-@asset('nature', 'firefly-jar-glowing', FF+' visual-novel life-sim', 'magic lantern night')
+@asset('nature', 'firefly-jar-glowing', FF+' visual-novel life-sim', 'magic lantern night', 27000)
 def _():
     lathe([(0, .002), (.04, .003), (.047, 0), (.053, .004), (.056, .012), (.0565, .055), (.056, .098), (.052, .11), (.0455, .118), (.0435, .123), (.0435, .131), (.0455, .133), (.0455, .136), (.042, .137), (.0405, .13), (.041, .118), (.048, .108), (.052, .096), (.0525, .055), (.052, .013), (.046, .008), (0, .0085)], m='glass', seg=56)
     # embossed oval and seams on the glass
@@ -386,14 +392,18 @@ def _():
         for k in range(5):
             ball(.018, (x+.02*math.cos(k*1.3), y+.02*math.sin(k*1.3), .568+.008*(k % 2)), 'skin#d86a3a' if c[1] == 'e' else 'plaster#f8f0e0', seg=12, rows=8)
     # moss and trailing ivy
-    mossy([(-.72, .3, 2.26), (.45, .15, 2.22), (.85, .4, 2.29), (-.9, -.5, .19), (.55, -.68, .19), (-.35, -.52, .36), (.78, .35, .36), (-.75, .1, .36), (.0, -.8, .19), (-.52, .14, .67)], .1, n=8, h=.045)
+    for x, y, z, r_ in ((-.72, .3, 2.3, .2), (.45, .2, 2.27, .22), (.92, .32, 2.32, .13), (-.9, -.5, .24, .15), (.55, -.68, .24, .16), (-.35, -.52, .41, .14), (.78, .35, .41, .15), (-.75, .1, .41, .13), (.0, -.8, .24, .17), (-.9, .5, .24, .2)):
+        moss(r_, (x, y, z), (1, .8, .2))
     V = []
     for s in sides():
         for k in range(3):
             P = path([(s*(.56+.1*k), .03+.06*k, 2.1), (s*(.62+.08*k), -.02+.04*k, 1.8-.1*k), (s*(.6+.06*k), .06, 1.5-.25*k)], 16)
             tube(P, .006, 'bark', 5, 0)
             V += [(p, (s*rand(-.3, 1), rand(-1, .1), rand(-.6, .3)), (0, -1, .4), rand(.06, .1), .055, .3, .05) for p in P for _ in range(3)]
-    blades(V, cols=('#2c4a1e', '#7a9f42'), nu=3)
+    blades(V[::2], cols=('#2c4a1e', '#7a9f42'), nu=3)
+    foliage([(tuple(p), 0) for p, *_ in V[4::9]], .1, 12, .06, .04, tint=('#2f5a22', '#86ac48'))
+    for x, y in ((-1.3, .55), (1.32, .5), (1.4, -.55), (-1.42, -.35)):
+        foliage([((x, y, .24), 0)], .17, 22, .1, .035, tint=('#3a6a2a', '#9cc05a'))
 
 
 @asset('nature', 'giant-lily-frog-throne', FF+' 3d-platformer', 'pond magic flower water')
@@ -938,7 +948,7 @@ def _():
         box(.38, .006, .008, (0, -.1015, -.002), 'glow#3ad8ff*1.6', b=0)
 
 
-@asset('scifi', 'corridor-segment-starship', SS+' first-person-puzzle survival-horror', 'spaceship hallway interior modular', 15000)
+@asset('scifi', 'corridor-segment-starship', SS+' first-person-puzzle survival-horror', 'spaceship hallway interior modular', 22000)
 def _():
     w, d, wh = 'metal#aab0b8', 'gunmetal', 'plastic#d8dce0'
     box(2.5, 3.0, .1, m=d, b=.01)

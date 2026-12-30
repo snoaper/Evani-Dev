@@ -481,7 +481,7 @@ def _():
 @asset('play', 'gem-pile-loot', PU+' match-3 dungeon-crawler', 'jewels treasure diamonds emerald')
 def _():
     # velvet cloth with a tasselled, folded edge
-    q = sheet(lambda u, v: ((.31+.018*math.sin(u*TAU*8)*v)*v*math.cos(u*TAU), (.31+.018*math.sin(u*TAU*8)*v)*v*math.sin(u*TAU), .006+.012*max(0, math.sin(u*TAU*8+1))*v**4+.004*math.sin(v*20+u*30)*v), 96, 16, 'fur~.3#5e1836', .004, soft=75)
+    q = sheet(lambda u, v: ((.31+.018*math.sin(u*TAU*8)*v)*v*math.cos(u*TAU), (.31+.018*math.sin(u*TAU*8)*v)*v*math.sin(u*TAU), .006+.012*max(0, math.sin(u*TAU*8+1))*v**4+.004*math.sin(v*20+u*30)*v), 96, 16, 'velvet#6a1c40', .004, soft=75)
     e = [((.312+.018*math.sin(u*TAU*8))*math.cos(u*TAU), (.312+.018*math.sin(u*TAU*8))*math.sin(u*TAU), .008+.012*max(0, math.sin(u*TAU*8+1))) for u in np.arange(90)/90]
     tube(e, .0042, 'gold', 8, 0, True)
     G = ('#d8283c', '#22a860', '#2a62d8', '#e89c1c', '#9a38d0', '#e4f2ff', '#18a8b8')
@@ -813,7 +813,7 @@ def _():
 
 @asset('characters', 'queen-royal-gown', CH+' visual-novel grand-strategy', 'human crown throne regal', 36000)
 def _():
-    p, g, iv = 'cloth~.6#5c1c74', 'gold', 'cloth#efe2c4'
+    p, g, iv = 'velvet#5c1c74', 'gold', 'cloth#efe2c4'
     AR = (((-.262, -.02, 1.135), (-.25, -.2, 1.14)), ((.25, .0, 1.13), (.1, -.185, 1.03)))
     h, c, r, l = body(1.72, .94, '#8a5a3c', top='#5c1c74', robe='#5c1c74', shoe='#c8a040', fem=True, arms=AR, grips=((0, 0, 1.), None), curl=(.86, .3), belt=None, laces=False,
                       hair='#1c1410', hs='bun', eye='#4a2c14', brow='#1c1410', lips='#a83a44', jaw=.95, grin=.45)
@@ -832,7 +832,7 @@ def _():
         for u in np.linspace(0, 1, 60):
             ball(.0075, tuple(A(f(u, .955))*[1.018, 1.018, 1]), 'gloss#f8f2e6', seg=8, rows=6)
         # corset with boning, gold lacing, girdle with a pendant chain
-        co = wrap([(1.36, .128, .115, .0), (1.3, .142, .13, .0), (1.2, .124, .1, .004), (1.1, .112, .087, .006), (1.03, .122, .092, .008)], 'cloth~.6#481460', 0, 360, 72, 16, .006, mat_edge=g, edge=.0045)
+        co = wrap([(1.36, .128, .115, .0), (1.3, .142, .13, .0), (1.2, .124, .1, .004), (1.1, .112, .087, .006), (1.03, .122, .092, .008)], 'velvet#481460', 0, 360, 72, 16, .006, mat_edge=g, edge=.0045)
         for i in range(12):
             u = (i+.5)/12
             tube([tuple(A(co(u, v))*[1.02, 1.03, 1]) for v in np.linspace(.03, .97, 10)], .0028, g if i in (0, 11) else 'cloth#6a2a84', 6, 0)
@@ -860,7 +860,7 @@ def _():
             with at(*tuple(A(q(u, v))*[1.05, 1.05, 1]+[0, -.0, 0])):
                 a = math.radians(24+312*u)
                 lathe([(0, 0), (.005, -.004), (.004, -.018), (0, -.034)], m='fur#16120f', seg=7)
-        tr = wrap([(1.44, .16, .11, .02), (1.36, .2, .155, .025), (1.0, .235, .25, .05), (.5, .36, .46, .08), (.12, .48, .68, .12), (.03, .52, .8, .14)], 'cloth~.6#8a1c34', 118, 242, 80, 30, .008, 17, .024, 2., mat_edge='fur#f4efe4', edge=.02)
+        tr = wrap([(1.44, .16, .11, .02), (1.36, .2, .155, .025), (1.0, .235, .25, .05), (.5, .36, .46, .08), (.12, .48, .68, .12), (.03, .52, .8, .14)], 'velvet#8a1c34', 118, 242, 80, 30, .008, 17, .024, 2., mat_edge='fur#f4efe4', edge=.02)
         def ruff(u, v):
             a = math.radians(62+236*u)
             R = .07+.085*v

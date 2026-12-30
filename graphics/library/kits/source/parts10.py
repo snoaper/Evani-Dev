@@ -785,7 +785,7 @@ def thin(target=22000):
             p.tint = tint
 
 
-def asset(theme, name, genres, words='', target=22000):
+def asset(theme, name, genres, words='', target=36000):
     """Register a builder whose result is brought to a triangle budget."""
     from forge import asset as register
 
