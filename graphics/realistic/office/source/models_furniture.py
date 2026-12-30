@@ -53,10 +53,12 @@ def executive_desk():
     def mould(w, d, z, p, m):      # sweep a moulding profile round a rectangle
         bm = Skin(); R = []
         for ox, oz in p: R.append([bm.vert((sx * (w / 2 + ox), sy * (d / 2 + ox), z + oz)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+        run = [0]
+        for q0, q1 in zip(p, p[1:]): run.append(run[-1] + math.dist(q0, q1))
         for i in range(len(p) - 1):
             for j in range(4):
-                k = (j + 1) % 4; f = bm.face((R[i][j], R[i][k], R[i + 1][k], R[i + 1][j])); L = w if j % 2 == 0 else d; s = i * .012
-                for l, q in zip(f, ((s, 0), (s, L), (s + .012, L), (s + .012, 0))): l.uv = (q[0] / .9, q[1] / .9)
+                k = (j + 1) % 4; f = bm.face((R[i][j], R[i][k], R[i + 1][k], R[i + 1][j])); L = w if j % 2 == 0 else d; s, s1 = run[i] + j * .13, run[i + 1] + j * .13
+                for l, q in zip(f, ((s, 0), (s, L), (s1, L), (s1, 0))): l.uv = (q[0] / .9, q[1] / .9)
         add(bm.mesh(), m, uv=None, smooth=50)
     mould(W - .04, D - .04, H - .030, prof, wd); prism(rr(W - .30, D - .24, .002, 2), .0014, (0, -.01, H + .0002), lea, b=.0004, g=0)
     gold = mat('tooling', 'gloss', '#b08a45', .3, 1, .05); a_, b_ = W - .325, D - .265
@@ -64,7 +66,8 @@ def executive_desk():
     part('carcass'); pw = .44; yb = D / 2 - .05
     for sx in (-1, 1):
         cx = sx * (W / 2 - .06 - pw / 2)
-        for s in (-1, 1): box((.022, D - .12, .625), (cx + s * (pw / 2 - .011), 0, .39), wd, b=.003)
+        for s in (-1, 1): box((.022, D - .12, .625), (cx + s * (pw / 2 - .011), 0, .39), wd, b=.003); box((.018, D - .126, .036), (cx + s * (pw / 2 - .012), 0, .7185), wd, b=.001)
+        box((pw - .008, .016, .036), (cx, yb - .001, .7185), wd, b=.001); box((pw - .044, .016, .036), (cx, -D / 2 + .066, .7185), wd, b=.001, g=0)
         box((pw, .020, .625), (cx, yb, .39), wd, b=.002); box((pw - .02, D - .16, .02), (cx, 0, .10), wd, b=0); base = [(.012, 0), (.012, .055), (.006, .066), (.002, .078), (0, .08)]
         box((pw - .004, D - .124, .08), (cx, 0, .04), wd, b=0, g=0); tmp = [(o, z) for o, z in base]
         bm_ = [(cx, 0)]; o0 = len(PARTS[-1].obs); mould(pw, D - .12, 0, tmp, wd); [place(o, TR(cx, 0, 0)) for o in PARTS[-1].obs[o0:]]
@@ -74,7 +77,10 @@ def executive_desk():
         ex = cx + sx * (pw / 2 + .001); box((.006, D - .26, .46), (ex, 0, .40), bur, b=.0055, seg=3); 
         for zz, h in ((.155, .012), (.645, .012)): box((.010, D - .20, h), (ex, 0, zz), wd, b=.004, seg=3, g=1)
         for y in (-1, 1): box((.010, .012, .50), (ex, y * (D - .21) / 2, .40), wd, b=.004, seg=3)
-    kw = W - .12 - 2 * pw; box((kw + .01, .018, .56), (0, yb - .02, .44), bur, b=.001); box((kw + .01, D - .14, .012), (0, 0, .632), wd, b=.001, g=0); box((kw + .01, .018, .012), (0, -D / 2 + .066, .726), wd, b=.001, g=0)
+    for cx, w, y in [(sx * (W / 2 - .06 - pw / 2), pw - .10, yb + .0105) for sx in (-1, 1)] + [((i - .5) * .345, .27, yb - .0105) for i in (0, 1)]:   # panelled back
+        z0_, h_ = (.40, .46) if w > .3 else (.44, .40); box((w, .006, h_), (cx, y, z0_), bur, b=.0055, seg=3, g=2)
+        for s in (-1, 1): box((w + .036, .010, .012), (cx, y, z0_ + s * (h_ / 2 + .012)), wd, b=.004, seg=3, g=0); box((.012, .010, h_ + .024), (cx + s * (w / 2 + .012), y, z0_), wd, b=.004, seg=3, g=2)
+    box((W - .12 - 2 * pw + .01, .016, .036), (0, yb - .0195, .7185), wd, b=.001, g=0); kw = W - .12 - 2 * pw; box((kw + .01, .018, .56), (0, yb - .02, .44), bur, b=.001); box((kw + .01, D - .14, .012), (0, 0, .632), wd, b=.001, g=0); box((kw + .01, .018, .012), (0, -D / 2 + .066, .726), wd, b=.001, g=0)
     def drawer(n, x, z, w, h, hs):
         y = -D / 2 + .058; part(n, (x, y, z)); box((w, .020, h), (x, y, z), wd, b=.004, seg=3, g=0); box((w - .036, .006, h - .036), (x, y - .0105, z), bur, b=.0045, seg=3, g=0); box((w - .03, .40, h - .03), (x, y + .21, z), mat('birch', 'white_maple_veneer', '#cbb189', .55, 0, .8, tint=.4), b=.001, g=1)
         for hx in hs:
@@ -114,9 +120,9 @@ def leather_chair():
 
 def file_cabinet(W, D, H, n, col, lock=True, casters=False):
     en = mat('enamel', 'paint', col, .40, 0, .12); dk = mat('gap', 'flat', '#0e0f10', .9); al = mat('nickel', 'gloss', '#c4c7ca', .24, 1, .1); z0 = .055 if casters else .03
-    part('case'); f = -D / 2; box((W, D - .002, .002), (0, .001, H - .001), en, b=.0008); box((W, D, .012), (0, 0, H - .007), en, b=.004, seg=3)
-    for sx in (-1, 1): box((.010, D, H - z0), (sx * (W / 2 - .005), 0, (H + z0) / 2 - .001), en, b=.003, seg=3)
-    box((W - .008, .008, H - z0 - .01), (0, D / 2 - .004, (H + z0) / 2), en, b=.001); box((W - .02, D - .03, H - z0 - .03), (0, .006, (H + z0) / 2), dk, b=0); box((W - .006, D - .006, .02), (0, 0, z0 + .01), en, b=.002); 
+    part('case'); f = -D / 2; box((W, D, .012), (0, 0, H - .006), en, b=.003, seg=3)
+    for sx in (-1, 1): box((.010, D - .0006, H - z0 - .0125), (sx * (W / 2 - .0053), 0, (H + z0 - .0125) / 2), en, b=.003, seg=3)
+    box((W - .008, .008, H - z0 - .01), (0, D / 2 - .0045, (H + z0) / 2 - .006), en, b=.001); box((W - .02, D - .03, H - z0 - .03), (0, .006, (H + z0) / 2), dk, b=0); box((W - .006, D - .006, .02), (0, 0, z0 + .01), en, b=.002); 
     if not casters: box((W - .03, D - .05, .032), (0, .01, .015), dk, b=.001)
     h = (H - z0 - .034) / n
     for i in range(n):

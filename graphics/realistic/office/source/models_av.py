@@ -31,6 +31,9 @@ def tv():
     for i, w in enumerate((.015, .015, .015, .012, .008)): prism(rr(w, .006, .002, 3), .001, (.18 + i * .024, .0452, cz - .24), mat('slot', 'flat', '#050506', .9), axis='y', b=0)
     for sx in (-1, 1):
         for z in (-.2, .0): screw((sx * .15, .0452, cz + z), .005, al, 'y', -1)
+        for z in (-.30, .06): screw((sx * .41, .0452, cz + z), .0035, al, 'y', -1)
+    label('HDMI 1     HDMI 2     HDMI 3     USB     OPT'.replace('HDMI', 'IN'), .0055, 'io', (.232, .0453, cz - .226), (0, 0, pi), ink='#c3c5c8', bg='#222326'); prism(rr(.16, .055, .003, 3), .0006, (-.25, .0452, cz - .25), mat('rating_plate', 'paper', '#c9cacb', .6, 0, .05), axis='y', b=0); label('55 inch display   100-240 V   50/60 Hz   110 W', .0052, 'rate', (-.25, .0458, cz - .24), (0, 0, pi), ink='#2b2d30', bg='#c9cacb')
+    prism(rr(.030, .022, .003, 4), .002, (-.40, .0452, cz - .25), al, axis='y', b=.0005); part('power_cord'); tube(smoothpath([(-.40, .044, cz - .25), (-.40, .075, cz - .255), (-.395, .092, cz - .31), (-.37, .085, .06), (-.33, .10, .004), (-.18, .16, .0035), (.02, .19, .0035)], 10), .0034, rub, n=10)
     for sx, n in ((-1, 'foot_left'), (1, 'foot_right')):
         part(n, (sx * .42, .02, .09)); x = sx * .42
         tube(fillet([(x + sx * .03, -.115, .007), (x + sx * .004, .012, .062), (x, .02, .10)], .03, 8), .008, al, sec=[(a, b * .8) for a, b in rr(2, 2, .5, 4)], up=(1, 0, 0)); tube(fillet([(x + sx * .03, .145, .007), (x + sx * .004, .03, .062), (x, .02, .10)], .03, 8), .008, al, sec=[(a, b * .8) for a, b in rr(2, 2, .5, 4)], up=(1, 0, 0))
@@ -71,12 +74,17 @@ def bookshelf_speaker():
 
 def floor_speaker():
     wd = mat('oak', 'white_oak_veneer', '#8d6d4c', .45, 0, .9, tint=.35); bk = mat('baffle', 'gloss', '#101113', .16, 0, .15, coat=.5); fr = mat('frame', 'blast', '#7b7e83', .35, 1, .05); pa = mat('cone', 'paper', '#cfc3a2', .75, 0, .03, n=2.5); ru = mat('surround', 'rubber', '#1b1c1d', .5, 0, .04, n=.35); dm = mat('dome', 'gloss', '#b9bcc1', .22, 1, .03); al = mat('spike', 'brushed', '#b7babd', .25, 1, .04); W, D, H = .205, .32, 1.02
-    part('cabinet'); Q = [(0, z, .083) for z in (.20, .39, .58)] + [(0, .765, .064), (0, .925, .05)]; speaker_box(W, D, H, wd, .05, bk, Q); box((W + .07, D + .02, .022), (0, 0, .039), mat('plinth', 'plastic', '#1a1b1d', .45, 0, .06), b=.004, seg=3); f = -D / 2; prism(rr(W, H, .006, 5), .018, (0, f - .005, .05 + H / 2), bk, axis='y', b=.004, seg=4, holes=[disc(x, z - .05 - H / 2, q * .87) for x, z, q in Q]); f -= .0142
+    part('cabinet'); Q = [(0, z, .083) for z in (.20, .39, .58)] + [(0, .765, .064), (0, .925, .05)]; speaker_box(W, D, H, wd, .05, bk, Q, (0, .39, .036)); box((W + .07, D + .02, .022), (0, 0, .039), mat('plinth', 'plastic', '#1a1b1d', .45, 0, .06), b=.004, seg=3); f = -D / 2; prism(rr(W, H, .006, 5), .018, (0, f - .005, .05 + H / 2), bk, axis='y', b=.004, seg=4, holes=[disc(x, z - .05 - H / 2, q * .87) for x, z, q in Q]); f -= .0142
     for z in (.20, .39, .58): driver(0, f, z, .083, pa, ru, dm, fr)
     driver(0, f, .765, .064, pa, ru, dm, fr); driver(0, f, .925, .05, dm, ru, dm, fr, True)
     for sx in (-1, 1):
         for sy in (-1, 1): lathe([(0, 0), (.0012, .0005), (.006, .012), (.007, .013), (.007, .03), (0, .03)], (sx * (W / 2 + .02), sy * .145, 0), al, n=20); cyl(.011, .007, (sx * (W / 2 + .02), sy * .145, .053), al, n=28, b=.0015)
-    prism(rr(.09, .1, .006, 5), .003, (0, D / 2 + .001, .2), bk, axis='y', b=.001)
+    b = D / 2; T_ = Matrix.Translation((0, b, 0)) @ Matrix.Rotation(pi, 4, 'Z') @ Matrix.Translation((0, -b, 0)); sa = mat('satin', 'plastic', '#1a1b1d', .5, 0, .05); prism(rr(.09, .1, .006, 5), .003, (0, b + .0015, .2), mat('terminal_plate', 'brushed', '#4a4d52', .35, 1, .04), axis='y', b=.001)
+    place(lathe([(.041, .0018), (.040, .0036), (.037, .0038), (.033, .001), (.0295, -.008), (.027, -.022), (.0265, -.09)], (0, b, .39), sa, n=72, axis='y'), T_); place(lathe([(.0265, -.09), (0, -.09)], (0, b, .39), mat('void', 'flat', '#030303', .95), n=64, axis='y'), T_)
+    for z_, t_ in ((.236, 'HF'), (.164, 'LF')): label(t_, .005, 'm' + t_, (0, b + .0031, z_), (0, 0, pi), ink='#d5d7da', bg='#4a4d52', metal=.6)
+    for sx in (-1, 1):
+        for sz in (-1, 1): screw((sx * .039, b + .003, .2 + sz * .044), .003, al, 'y', -1)
+    label('Three-way floorstander   200 W   35 Hz - 25 kHz', .0042, 'plate', (0, b + .0022, .29), (0, 0, pi), ink='#b9bbbe', bg='#101113', rough=.16)
     for sx in (-1, 1):
         for z in (.18, .22): cyl(.008, .018, (sx * .018, D / 2 + .01, z), mat('post', 'gloss', '#c09a55', .22, 1, .05), axis='y', b=.0015, n=14)
 
@@ -85,7 +93,7 @@ def smart_speaker():
     cl = mat('knit', 'cloth', '#8f9092', .95, 0, .020, n=1.8); bk = mat('top', 'plastic', '#2c2d30', .4, 0, .05); led = mat('light', 'flat', '#e7f3ff', .4, emit='#7fc4ff', estr=3); R, H = .052, .148
     part('body'); lathe([(R * .86, .004), (R * .95, .007), (R, .014), (R, H - .012), (R * .985, H - .005), (R * .95, H - .001), (R * .93, H)], (0, 0, 0), cl, n=96); lathe([(0, 0), (R * .84, 0), (R * .87, .002), (R * .87, .005)], (0, 0, 0), mat('foot', 'rubber', '#2a2b2d', .8, 0, .04), n=64)
     lathe([(R * .935, H - .0005), (R * .92, H + .0006), (R * .905, H - .0002)], (0, 0, 0), led, n=96); lathe([(R * .905, H - .0002), (R * .88, H + .0005), (R * .5, H - .0015), (0, H - .002)], (0, 0, 0), bk, n=96)
-    for i, t in enumerate(('+', '–')): label(t, .008, f'k{i}', ((-1) ** i * .024, 0, H - .0012), FLAT, ink='#c9cacc', bg='#2c2d30')
+    ink = mat('marks', 'plastic', '#c9cacc', .5, 0, .05); [box(d, (x, 0, H - .0015), ink, b=0) for d, x in (((.0085, .0013, .0006), .024), ((.0013, .0085, .00062), .024), ((.0085, .0013, .0006), -.024))]
     for i in range(6): a = 2 * pi * i / 6; cyl(.0008, .0002, (.036 * cos(a), .036 * sin(a), H + .0002), mat('hole', 'flat', '#020202', .9), b=0, n=8)
     part('cable'); tube(smoothpath([(0, R - .003, .006), (0, R + .02, .004), (.03, R + .05, .002), (.09, R + .03, .002), (.13, R - .02, .002)], 10), .0019, mat('cord', 'cloth', '#77787a', .9, 0, .012), n=8)
 
@@ -181,21 +189,30 @@ def gamepad():
     chain([(-.052, .006, .030), (0, .004, .030), (.052, .006, .030)], [(.030, .034, .0170), (.030, .029, .0162), (.030, .034, .0170)], 13)
     for sx in (-1, 1): chain([(sx * .050, .004, .030), (sx * .060, -.014, .0285), (sx * .070, -.036, .025), (sx * .0755, -.056, .0205)], [(.031, .034, .0172), (.0245, .026, .0172), (.0185, .020, .0160), (.0135, .0145, .0125)], 16)
     blob(balls, wh, voxel=.0017, smooth=22)
-    top = .0452
+    top = .0452; o = PARTS[-1].obs[-1]; SV = o.V @ o.M.a[:3, :3].T + o.M.a[:3, 3]; SV = SV[SV[:, 2] > .034]
+    def seat(x, y, r, n0, ease=1., q_=50, up=.0004, collar=0):       # sit controls on the shell, tilted to its surface
+        q = SV[np.hypot(SV[:, 0] - x, SV[:, 1] - y) < r]; A = np.column_stack([q[:, 0] - x, q[:, 1] - y, np.ones(len(q))]); gx, gy, h = np.linalg.lstsq(A, q[:, 2], rcond=None)[0]
+        gx, gy = gx * ease, gy * ease; h = np.percentile(q[:, 2] - gx * (q[:, 0] - x) - gy * (q[:, 1] - y), q_); part_ = PARTS[-1]
+        if collar: lathe([(collar + .0060, top - .0110), (collar + .0034, top - .0050), (collar + .0016, top - .0018), (collar + .0006, top - .0006), (collar - .001, top - .0004)], (x, y, 0), wh, n=64, smooth=60)
+        M = Matrix.Translation((x, y, h + up)) @ Matrix.Rotation(math.atan(gy), 4, 'X') @ Matrix.Rotation(-math.atan(gx), 4, 'Y') @ Matrix.Translation((-x, -y, -top))
+        for s in PARTS[-1].obs[n0:]: place(s, M)
     def press(x, y, z, r, h, m, **k): return cyl(r, h, (x, y, z), m, b=min(.0008, h * .4), n=36, **k)
     part('sticks')
     for x, y in ((-.047, .009), (.024, -.018)):
-        lathe([(.0135, top - .002), (.0148, top + .0006), (.0135, top + .0016), (.0122, top + .0004), (.0105, top - .004)], (x, y, 0), al, n=56); lathe([(0, top - .003), (.0115, top - .003), (.009, top + .001), (.0045, top + .003), (.0045, top + .0075)], (x, y, 0), rub, n=40); lathe([(.0045, top + .0065), (.0085, top + .0072), (.0095, top + .0085), (.0095, top + .0102), (.0088, top + .0113), (.0078, top + .0115), (.006, top + .0100), (0, top + .0094)], (x, y, 0), rub, n=48)
+        n0 = len(PARTS[-1].obs)
+        lathe([(.0152, top - .008), (.0152, top - .001), (.0148, top + .0006), (.0135, top + .0016), (.0122, top + .0004), (.0118, top - .001)], (x, y, 0), al, n=56); lathe([(0, top - .0006), (.0125, top - .0006)], (x, y, 0), dk, n=48); lathe([(0, top - .0005), (.0108, top - .0005), (.0088, top + .0014), (.0045, top + .003), (.0045, top + .0075)], (x, y, 0), rub, n=40); lathe([(.0045, top + .0065), (.0085, top + .0072), (.0095, top + .0085), (.0095, top + .0102), (.0088, top + .0113), (.0078, top + .0115), (.006, top + .0100), (0, top + .0094)], (x, y, 0), rub, n=48); seat(x, y, .0135, n0, .3, 94, .0014, .0152)
     part('buttons')
     for i, (dx, dy, t, c) in enumerate(((0, 1, 'N', '#d9a63c'), (1, 0, 'E', '#c0473c'), (0, -1, 'S', '#4f9a62'), (-1, 0, 'W', '#4676b8'))):
         x, y = .049 + dx * .0105, .011 + dy * .0105; press(x, y, top + .0003, .0054, .007, dk); im, d = picture(128, 128, '#1d1e20'); d.text((64, 64), t, font=font(70, 'Bold'), fill=c, anchor='mm'); decal(.0086, .0086, (x, y, top + .00385), mat('btn' + t, pic=im, rough=.35), FLAT, poly=[(.0042 * cos(2 * pi * j / 28), .0042 * sin(2 * pi * j / 28)) for j in range(28)])
+    seat(.049, .011, .015, 0); n0 = len(PARTS[-1].obs)
     prism([(a, b) for a, b in ((.0036, .0036), (.0036, .0103), (-.0036, .0103), (-.0036, .0036), (-.0103, .0036), (-.0103, -.0036), (-.0036, -.0036), (-.0036, -.0103), (.0036, -.0103), (.0036, -.0036), (.0103, -.0036), (.0103, .0036))], .0052, (-.024, -.018, top + .0008), dk, b=.0009, seg=3)
-    cyl(.0142, .003, (-.024, -.018, top - .0014), dk, b=.0008, n=48)
-    for x in (-.0125, .0125): prism(rr(.0085, .0042, .002, 5), .002, (x, .010, top + .0012), dk, b=.0006)
-    press(0, .023, top - .0014, .0062, .0035, mat('home', 'flat', '#f2f6ff', .4, emit='#dfe9ff', estr=1.5)); 
+    cyl(.0142, .008, (-.024, -.018, top - .0039), dk, b=.0008, n=48); seat(-.024, -.018, .0135, n0, .3, 88, .0010, .0142); n0 = len(PARTS[-1].obs)
+    for x in (-.0125, .0125): prism(rr(.0085, .0042, .002, 5), .002, (x, .010, top + .0008), dk, b=.0006)
+    seat(0, .010, .014, n0); n0 = len(PARTS[-1].obs)
+    press(0, .023, top - .0030, .0066, .0050, al); press(0, .023, top - .0026, .0056, .0050, mat('home', 'plastic', '#c9ccd2', .4, 0, .03, emit='#cfdcff', estr=.25)); seat(0, .023, .006, n0, .8, 90, .0024)
     part('shoulders')
     for sx in (-1, 1):
-        tube(smoothpath([(sx * .019, .0290, .0340), (sx * .046, .0335, .0350), (sx * .073, .0245, .0335)], 10), lambda t: .0062 * (.55 + .45 * sin(pi * t) ** .5), dk, sec=[(x * 1.15, y) for x, y in rr(2, 2, .8, 5)], up=(0, 0, 1), smooth=50); blob([((sx * .052, .033, .0245), (.0155, .0115, .0085), (.3, 0, -sx * .2)), ((sx * .052, .0405, .0205), (.0135, .0075, .006), (.6, 0, -sx * .2))], dk, voxel=.0011, smooth=5)
+        tube(smoothpath([(sx * .019, .0290, .0340), (sx * .046, .0335, .0350), (sx * .073, .0245, .0335)], 10), lambda t: .0062 * (.55 + .45 * sin(pi * t) ** .5), dk, sec=[(x * 1.15, y) for x, y in rr(2, 2, .8, 5)], up=(0, 0, 1), smooth=50); place(prism([(p.x, p.y) for p in smoothpath([(-.014, .0270), (.002, .0285), (.0090, .0262), (.0130, .0215), (.0150, .0150), (.0140, .0128), (.0115, .0142), (.0065, .0172), (-.002, .0180), (-.014, .0175)], 5)], .0265, (0, 0, 0), dk, axis='x', b=.0042, seg=5, smooth=50), Matrix.Translation((sx * .0525, .0325, .0)) @ Matrix.Rotation(-sx * .16, 4, 'Z'))
     prism(rr(.0092, .0036, .0016, 4), .002, (0, .0325, .030), mat('port', 'flat', '#030303', .9), axis='y', b=0)
 
 

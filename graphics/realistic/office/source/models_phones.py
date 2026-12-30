@@ -18,7 +18,7 @@ def smartphone():
     for x, y in ((.0235, .0615), (.0235, .0455), (.0085, .0535)): cyl(.0064, .0022, (x, y, -.0012), al, b=.0005, n=40); cyl(.0054, .0004, (x, y, -.0024), mat('lens', 'gloss', '#0a0f1c', .04, 0, .03, coat=1), b=.0001, n=36); cyl(.0024, .0002, (x, y, -.0027), mat('iris', 'gloss', '#1b2c4c', .1, 0, .03), b=0, n=24)
     cyl(.0024, .0006, (.0085, .0645, -.0012), mat('flash', 'plastic', '#efe9d6', .3, 0, .02), b=.0001, n=20)
     a = math.radians(66); M = Matrix.Translation((0, .0, .0142)) @ Matrix.Rotation(a, 4, 'X') @ Matrix.Translation((0, L / 2, 0)); [place(o, M) for o in PARTS[-1].obs]
-    wd = mat('stand_wood', 'walnut_veneer', '#6b452e', .45, 0, .35, tint=.35); part('stand'); prism(rr(.078, .082, .008, 6), .010, (0, .027, .005), wd, b=.0018, seg=3, g=0); box((.078, .008, .010), (0, -.0085, .0145), wd, b=.002, seg=3, g=0)
+    wd = mat('stand_wood', 'walnut_veneer', '#6b452e', .45, 0, .18, tint=.35, n=.5); part('stand'); prism(rr(.078, .082, .008, 6), .010, (0, .027, .005), wd, b=.0018, seg=3, g=0); box((.078, .008, .010), (0, -.0085, .0145), wd, b=.002, seg=3, g=0)
     o = box((.050, .007, .085), (0, 0, .0425), wd, b=.002, seg=3); place(o, Matrix.Translation((0, .0165, .008)) @ Matrix.Rotation(-(pi / 2 - a), 4, 'X'))
 
 

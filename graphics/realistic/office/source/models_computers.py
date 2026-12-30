@@ -93,8 +93,8 @@ def ultrawide():
 
 
 def tower():
-    blk = mat('steel', 'plastic', '#17181a', .42, 0, .05); mid = mat('inner', 'plastic', '#33363b', .5, 0, .05); gl = glass('tinted_glass', (.90, .91, .93)); mesh_ = mat('front_mesh', 'perf', '#1d1f22', .5, .2, .012); rub = mat('feet', 'rubber', '#121213', .8, 0, .05)
-    pcb = mat('board', 'gloss', '#23282d', .45, 0, .1); al = mat('heatsink', 'brushed', '#a9adb2', .3, 1, .04); W, D, H = .215, .44, .455
+    blk = mat('steel', 'plastic', '#17181a', .42, 0, .05); mid = mat('inner', 'plastic', '#565b63', .5, 0, .05); gl = glass('tinted_glass', (.97, .975, .98)); mesh_ = mat('front_mesh', 'perf', '#1d1f22', .5, .2, .012); rub = mat('feet', 'rubber', '#121213', .8, 0, .05)
+    pcb = mat('board', 'gloss', '#2c3a40', .42, 0, .1); al = mat('heatsink', 'brushed', '#a9adb2', .3, 1, .04); W, D, H = .215, .44, .455
     part('case')
     box((W, D, .012), (0, 0, .026), blk, b=.003); box((W, D, .014), (0, 0, H), blk, b=.004, seg=3); box((.003, D - .004, H - .03), (W / 2 - .0015, 0, H / 2 + .012), blk, b=.001)
     prism(rr(W, H - .02, .008, 6), .02, (0, -D / 2 + .008, H / 2 + .016), blk, axis='y', b=.003, seg=3, holes=[rr(W - .034, H - .06, .006, 5)]); prism(rr(W - .03, H - .056, .006, 5), .002, (0, -D / 2 + .002, H / 2 + .016), mesh_, axis='y', b=0)
@@ -111,7 +111,7 @@ def tower():
     r = random.Random(5)
     for i in range(90): box((r.uniform(.002, .008), r.uniform(.003, .012), r.uniform(.003, .012)), (X - .003, .055 + r.uniform(-.115, .115), .285 + r.uniform(-.145, .145)), r.choice([mid, al, pcb, mat('gold', 'gloss', '#b08a45', .3, 1, .05)]), b=.0004, seg=1)
     box((.03, .04, .13), (X - .015, .155, .33), mid, b=.003); box((.024, .09, .022), (X - .012, .10, .428), mid, b=.003)
-    for i in range(4): box((.042, .0045, .133), (X - .022, -.005 - i * .0095, .355), mid if i % 2 else blk, b=.001); box((.004, .0052, .13), (X - .045, -.005 - i * .0095, .355), mat('glow', 'flat', '#e9eef5', .5, emit='#a9c8ff', estr=2.2), b=.001)
+    for i in range(4): box((.042, .0045, .133), (X - .022, -.005 - i * .0095, .355), mid if i % 2 else blk, b=.001); box((.004, .0052, .13), (X - .045, -.005 - i * .0095, .355), mat('glow', 'flat', '#e9eef5', .5, emit='#a9c8ff', estr=5), b=.001)
     # tower cooler with fins, heat pipes and fan
     cy, cz = .078, .345
     for i in range(34): box((.0006, .052, .12), (X - .035 - i * .0021, cy, cz), al, b=0)
@@ -123,7 +123,7 @@ def tower():
             a0 = 2 * pi * i / 9
             def f(u, v, a0=a0): q = r * (.33 + .62 * u); a = a0 + .75 * v + .35 * u; return (q * cos(a), (v - .5) * d * .62, q * sin(a))
             o.append(grid(f, 6, 5, blk, thick=.0012))
-        o.append(tube([((r + .0015) * cos(2 * pi * i / 64), -d * .5 - .0006, (r + .0015) * sin(2 * pi * i / 64)) for i in range(64)], .0012, mat('ring_light', 'flat', '#e9eef5', .5, emit=ledc, estr=2.5), closed=True, n=6))
+        o.append(tube([((r + .0015) * cos(2 * pi * i / 64), -d * .5 - .0006, (r + .0015) * sin(2 * pi * i / 64)) for i in range(64)], .0012, mat('ring_light', 'flat', '#e9eef5', .5, emit=ledc, estr=6), closed=True, n=6))
         for a in o: place(a, M)
     fan((X - .068, cy - .04, cz), 'y', .056); fan((0, D / 2 - .02, .37), 'y', .056)
     for z in (.18, .305): fan((0, -D / 2 + .034, z + .04), 'y', .06)
@@ -197,8 +197,10 @@ def mouse():
     seam = mat('seam', 'flat', '#050506', .9); surf = lambda x, y, o=.0001: (x, y, z(x, y) * 1. - (.0 if abs(x) < .02 else .0) + o)
     tube([surf(0, y, -.0002) for y in np.linspace(-.054, .012, 16)], .0005, seam, n=6)
     for sx in (-1, 1): tube([surf(sx * x, .012 + .004 * (x / .03) ** 2, -.0003) for x in np.linspace(0, .025, 10)], .0004, seam, n=6)
-    prism(rr(.0105, .031, .005, 6), .012, (0, -.033, z(0, -.033) - .0055), seam, b=.0005)
-    part('wheel', (0, -.033, z(0, -.033) - .0045)); cz = z(0, -.033) - .0045; cyl(.0095, .0072, (0, -.033, cz), rub, axis='x', b=.0012, n=40)
+    st_ = rr(.0112, .030, .0054, 8); K = len(st_)
+    def well(u, v): p = st_[int(round(u * K)) % K]; x, y = p[0] * v, -.033 + p[1] * v; return (x, y, z(x, y) + .00025)
+    grid(well, K, 5, seam); tube([(x, y - .033, z(x, y - .033) + .0002) for x, y in st_], .0005, rub, closed=True, n=6, up=(0, 0, 1))
+    part('wheel', (0, -.033, z(0, -.033) - .0062)); cz = z(0, -.033) - .0062; cyl(.0095, .0072, (0, -.033, cz), rub, axis='x', b=.0012, n=40)
     for i in range(30): a = 2 * pi * i / 30; box((.0058, .0008, .0008), (0, -.033 + .0094 * cos(a), cz + .0094 * sin(a)), rub, b=.0002, seg=1)
     part('side_buttons')
     for y0, y1 in ((-.014, .002), (.0035, .0195)):
@@ -210,7 +212,7 @@ def mouse():
                 k = (lo + hi) / 2; xx = -W / 2 * (1 - .10 * math.exp(-((y + .008) / .024) ** 2)) * (1 - abs(y / (L / 2)) ** 2.7) ** (1 / 2.7); e = (1 - k ** 14) ** .42; h_ = .015 + (z(xx * k, y) - .015) * e
                 if h_ > zz: lo = k
                 else: hi = k
-            return (xx * k - .0009, y, zz)
+            return (xx * k - .0002, y, zz)
         grid(f, 8, 4, rub, thick=.0016)
     part('underside'); prism([(x * .9, y * .9) for x, y in [out(2 * pi * i / 48) for i in range(48)]], .002, (0, 0, .0022), seam, b=0)
     for y in (-.045, .045): prism(rr(.03, .008, .0038, 6), .001, (0, y, .0008), mat('glide', 'plastic', '#3a3b3d', .3, 0, .02), b=.0003)
@@ -306,12 +308,14 @@ def tablet():
 
 
 def shredder():
-    blk = mat('shell', 'plastic', '#1d1e20', .46, 0, .07); gr = mat('bin', 'plastic', '#2f3134', .5, 0, .07); gl = mat('window', 'gloss', '#8f979c', .06, 0, .1, alpha=.16, coat=.6); W, D, H = .33, .215, .39; dk = mat('void', 'flat', '#040404', .9); pap = mat('paper', 'paper', '#f1f0eb', .85, 0, .05)
+    blk = mat('shell', 'plastic', '#1d1e20', .46, 0, .07); gr = mat('bin', 'plastic', '#2f3134', .5, 0, .07); gl = mat('window', 'gloss', '#6d7479', .06, 0, .1, alpha=.10, coat=.3); W, D, H = .33, .215, .39; dk = mat('void', 'flat', '#040404', .9); pap = mat('paper', 'paper', '#f1f0eb', .85, 0, .05); edge_ = mat('paper_ink', 'paper', '#b9b9b8', .85, 0, .05)
     part('bin'); o = prism(rr(W, D, .03, 8), .285, (0, 0, .1525), gr, b=.003, seg=3)
     warp(o, lambda V: V * np.column_stack([1 - .05 * (.5 - V[:, 2] / .285)] * 2 + [np.ones(len(V))]))
     prism(rr(.15, .13, .014, 6), .003, (0, -D / 2 + .0035, .16), dk, axis='y', b=.0008); r = random.Random(4)
-    for i in range(260):
-        x, z = r.uniform(-.060, .060), .108 + r.random() ** 1.5 * .055; a = r.uniform(0, pi); place(box((.004, .0003, r.uniform(.010, .022)), (0, 0, 0), pap, b=0), Matrix.Translation((x, -D / 2 + .0015 - r.random() * .003, z)) @ Matrix.Rotation(a, 4, 'Y'))
+    for i in range(210):      # cross-cut ribbons that settle in a loose, curling heap
+        x, z = r.uniform(-.061, .061), .112 + r.random() ** 1.3 * (.062 + .010 * sin(i)); a, L_, k = r.uniform(0, pi), r.uniform(.018, .042), r.uniform(-70, 70); y = -D / 2 + .0022 - r.random() * .0034; tw = r.uniform(-.9, .9)
+        def f(u, v, k=k, L_=L_, tw=tw): s = (u - .5) * L_; q = k * s; w = (v - .5) * .0036; return (s - q * q * s / 6 - w * sin(q), w * sin(tw * u) * .35, s * q / 2 + w * cos(q))
+        o = grid(f, 8, 1, pap if i % 4 else edge_, thick=.00015); M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(a, 4, 'Y'); place(o, M)
     prism(rr(.144, .124, .012, 6), .0015, (0, -D / 2 - .0028, .16), gl, axis='y', b=.0004); prism(rr(.156, .136, .016, 6), .003, (0, -D / 2 + .0005, .16), blk, axis='y', b=.0008, holes=[rr(.143, .123, .011, 6)])
     for sx in (-1, 1):
         for sy in (-1, 1): cyl(.012, .012, (sx * .12, sy * .07, .006), blk, n=20)

@@ -51,3 +51,28 @@ Bead-blasted metal no longer looks cloudy on large flat faces.
 - `steel-filing-cabinet`: Rivets on the back panel.
 - `stereo-receiver`: Rear labels and power inlet.
 - `wifi-router`: Antennas moved clear of the rear ports and splayed outwards.
+
+## Round 4
+
+Polished metal has a cleaner, more even shine instead of cloudy patches.
+
+- `game-controller`: Sticks, buttons and pad now sit on moulded collars that follow the shell; new curved triggers; the home button no longer glares.
+- `glass-tower-pc`: The parts behind the glass are easier to see, with brighter fan and memory lights.
+- `mobile-drawer-unit`: Removed a black gap under the top panel.
+- `office-scissors`: The handle stems no longer poke into the finger loops.
+- `open-laptop`: The trackpad reads as smooth metal, not wood.
+- `paper-shredder`: The bin window shows curled paper ribbons instead of clumps.
+- `smart-speaker`: Volume marks are moulded in rather than showing as stickers.
+- `steel-filing-cabinet`: Cleaner join between the top and side panels.
+- `wireless-mouse`: The wheel sits in a proper recessed slot and the side buttons lie flush.
+
+## Round 5
+
+Back and close-up details.
+
+- `executive-pedestal-desk`: Panelled back, closed gaps under the top, and wood grain on the plinth at its true scale.
+- `flat-screen-tv`: Labelled inputs, rating plate, more fixings and a power cord.
+- `floor-standing-speaker`: Recessed bass port, labelled terminal plate and rating text on the back.
+- `mesh-task-chair`: The back supports now reach the frame and the spine ends in a rounded tip.
+- `mesh-wastebasket`: Paper balls look properly crumpled.
+- `smartphone-on-stand`: Finer wood grain on the stand.
