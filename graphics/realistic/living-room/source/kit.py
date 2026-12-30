@@ -97,6 +97,7 @@ def put(o, at=(0,0,0), rot=(0,0,0)):
     o.location = tuple(at); o.rot = euler([math.radians(a) for a in rot]); return o
 
 def block(size, m, at=(0,0,0), rot=(0,0,0), r=.003, seg=2, grain=None, name='block', res=None):
+    if res is None and max(size) > .2 and sorted(size)[1] > .06: res = .085       # points for the baked shading to live on
     v, f, uv, n = gridbox(size, min(r, min(size)*.49), seg, res, grain)
     o = mesh(name, v, f, uv, m, n if r > 0 else None)
     if r <= 0: o.angle = .5
@@ -152,7 +153,7 @@ def sweep(path, m, r=.004, n=8, closed=False, name='tube', sec=None, cap=True):
 
 
 def cushion(size, m, at=(0,0,0), rot=(0,0,0), puff=1., k=.6, hold=.6, ease=.012, r=.02, res=.02, piping=None, pipe_r=.0035,
-            shape=None, dent=0, both=True, name='cushion'):
+            shape=None, dent=0, both=True, folds=0, stitch=None, name='cushion'):
     """Sewn cover. puff: air pressure. k: how far it leaves the foam block. hold: how firmly seams stay put.
     ease: spare cloth, which makes wrinkles. dent: metres pressed into the top middle by sitting."""
     v, f, uv, _ = gridbox(size, r, 2, res)
@@ -166,9 +167,18 @@ def cushion(size, m, at=(0,0,0), rot=(0,0,0), puff=1., k=.6, hold=.6, ease=.012,
     soft = np.abs(np.array(gridbox.param)) >= h-r*1.01
     seam = np.where(edge, 1, np.where(soft.sum(1) >= 2, .5, 0))
     co = rest+(inflate(rest, f, seam*hold, puff, ease, seed=R.randrange(9999))-rest)*k if puff > 0 else rest.copy()
+    if folds:                                 # creases pulled from the corners and seams towards the middle
+        g = np.random.default_rng(R.randrange(9999)); top = np.clip(base[:, 2]/h[2]*2, 0, 1); d = np.zeros(len(co)); XY = base[:, :2]
+        for i in range(int(10+6*size[0]*size[1]/.4)):
+            if i < 8: sx, sy = [(1, 1), (-1, 1), (1, -1), (-1, -1)][i % 4]; p = np.array((sx*h[0]*g.uniform(.80, .97), sy*h[1]*g.uniform(.80, .97))); a = math.atan2(-sy*h[1], -sx*h[0])+g.normal(0, .35); L = g.uniform(.10, .24)
+            else: k_ = g.integers(4); t = g.uniform(-.8, .8); p = np.array([(t*h[0], h[1]*.96), (t*h[0], -h[1]*.96), (h[0]*.96, t*h[1]), (-h[0]*.96, t*h[1])][k_]); a = math.radians((270, 90, 180, 0)[k_])+g.normal(0, .4); L = g.uniform(.05, .14)
+            u = np.array((math.cos(a), math.sin(a))); q = XY-p; s = q@u; w = q@np.array((-u[1], u[0]))-g.normal(0, .25)*s**2/L; wd = .013+.03*np.clip(s/L, 0, 1); d += np.exp(-np.clip(-s, 0, None)/.01)*np.clip(1-s/L, 0, 1)**.7*(s > -.03)*(np.exp(-((w-wd*1.5)/wd)**2)*.6+np.exp(-((w+wd*1.5)/wd)**2)*.6-np.exp(-(w/wd)**2))*g.uniform(.5, 1)
+        co[:, 2] += d*top*folds*.0055*~edge*np.minimum(1, (h[2]-np.abs(base[:, 2]) < r*.9)+.0)
     if dent:
         t = np.exp(-((base[:, 0]/h[0]/.6)**2+((base[:, 1]/h[1]+.1)/.65)**2)); co[:, 2] -= dent*t*(base[:, 2]/h[2]*.5+.5)
     o.v = co
+    if stitch:                                # a row of thread just inside the top seam
+        stitches(o, co, base, h, stitch)
     if piping:
         for sg in ((1, -1) if both else (1,)):
             ring = [i for i in range(len(base)) if e[i, 2] and base[i, 2]*sg > 0 and (e[i, 0] or e[i, 1])]
@@ -179,6 +189,18 @@ def cushion(size, m, at=(0,0,0), rot=(0,0,0), puff=1., k=.6, hold=.6, ease=.012,
             P = [p+(p-c0)/np.linalg.norm(p-c0)*pipe_r*.5 for p in P]
             q = sweep(P, piping, pipe_r, 6, True, 'piping'); child(q, o)
     return put(o, at, rot)
+
+
+def stitches(o, co, base, h, m, inset=.012, pitch=.0075):
+    top = base[:, 2] > h[2]*.6; q = np.array([tuple(co[i]) for i in np.where(top)[0]]); b = base[top]; g = o.f; t = inset+.012; P = []
+    from scipy.interpolate import LinearNDInterpolator
+    f = LinearNDInterpolator(b[:, :2], q); w, d = h[0]-t, h[1]-t; c = .018; path = [Vector((x, y, 0)) for x, y in rrect(2*w, 2*d, c, 5)]; path.append(path[0])
+    s = np.concatenate([[0], np.cumsum([(b_-a_).length for a_, b_ in zip(path, path[1:])])]); L = s[-1]; n = int(L/pitch); xy = np.array([p[:2] for p in path])
+    at = lambda u: np.stack([np.interp(u, s, xy[:, 0]), np.interp(u, s, xy[:, 1])], 1)
+    a, z = f(at((np.arange(n)+.18)*pitch % L)), f(at((np.arange(n)+.82)*pitch % L))
+    for i in range(n):
+        if np.isnan(a[i]).any() or np.isnan(z[i]).any(): continue
+        u, v = Vector(a[i]), Vector(z[i]); e = Vector((0, 0, .0009)); child(sweep([u, (u+v)*.5+e, v], m, .0007, 4, cap=False, name='stitch'), o)
 
 
 def pad(size, m, at=(0,0,0), rot=(0,0,0), r=.03, res=.035, **kw):
@@ -311,6 +333,13 @@ def marble(dark=False):
         lo, hi = ((.075, .08, .08), (.80, .77, .70)) if dark else ((.90, .895, .88), (.50, .50, .51))
         return Image.fromarray((np.clip(np.array(lo)+cl[..., None]+(np.array(hi)-lo)*c*(.7 if dark else .8), 0, 1)*255).astype('uint8'))
     return own('black-marble' if dark else 'white-marble', f'marble3-{dark}', make, 1.1, .16)
+
+
+def ember():
+    def make():
+        n = 256; a = np.abs(_noise(n, 1.8, 91)); g = np.exp(-(a/.5)**2)*np.clip(.6+_noise(n, 2.4, 92)*.5, 0, 1.2); return Image.fromarray((np.clip(np.stack([g*1.0, g**1.9*.42, g**4*.12], 2)+.03, 0, 1)*255).astype('uint8'))
+    if 'ember' in MATS: return MATS['ember']
+    m = own('ember', 'ember', make, .06, .95); m.maps['glow'] = m.maps['color']; m.color = (.5, .5, .5); return m
 
 
 def ends():

@@ -195,6 +195,7 @@ def write(id, title, tags, objs, mats):
         d = {'name': m.name, 'pbrMetallicRoughness': {'baseColorFactor': [round(c, 4) for c in m.color]+[1], 'metallicFactor': m.metal, 'roughnessFactor': m.rough}}; p = d['pbrMetallicRoughness']
         if m.maps:
             if 'color' in m.maps: p['baseColorTexture'] = tex(m.maps['color'])
+            if 'glow' in m.maps: d['emissiveTexture'] = tex(m.maps['glow']); d['emissiveFactor'] = [1, 1, 1]
             if 'normal' in m.maps: d['normalTexture'] = {**tex(m.maps['normal']), 'scale': m.normal}
             if 'arm' in m.maps: t = tex(m.maps['arm']); p['metallicRoughnessTexture'] = t; d['occlusionTexture'] = t
         if m.glass: d['extensions'] = {'KHR_materials_transmission': {'transmissionFactor': 1}, 'KHR_materials_ior': {'ior': 1.45}}; ext.update(d['extensions'])
@@ -233,7 +234,7 @@ def jpeg(a, q=88, sub=2):
     b = io.BytesIO(); Image.fromarray(np.clip(np.asarray(a)*255+.5, 0, 255).astype('uint8')).save(b, 'JPEG', quality=q, subsampling=sub); return b.getvalue()
 
 
-def inflate(V, F, pin, puff, ease, steps=70, bend=.25, seed=0):
+def inflate(V, F, pin, puff, ease, steps=80, bend=.09, seed=0):
     """Blow up a sewn cover. V rest points, F quads, pin 0..1 per point, ease spare cloth.
     Position-based cloth: air pushes out, threads resist stretch, spare length buckles into folds."""
     F = np.asarray(F); E = np.unique(np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 3]], F[:, [3, 0]]]), 1), axis=0); D = np.concatenate([F[:, [0, 2]], F[:, [1, 3]]])
