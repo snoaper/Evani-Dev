@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFilter
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
 import real
 SIZE = 1024
-MADE = real.CACHE / 'decor'
+MADE = Path(os.environ.get('DECOR_CACHE', Path.home() / '.cache/decor-surfaces'))
 pi = math.pi; tau = 2 * pi
 OWN = [False]
 def rng(k): return np.random.default_rng(zlib.crc32(str(k).encode()))
@@ -52,10 +52,10 @@ def wood(name,species,tile=.6,rough=.5,light=None,dark=None,wild=1.0,polish=1.0)
     if name in MATS: return MATS[name]
     a,b,rings,w,po=SPECIES[species]; t,p,d=wood_field(name,rings,w*wild,po); a,b=lin(hexc(light or a)),lin(hexc(dark or b)); k=np.clip(.82*t+.12*d,0,1)[...,None]; c=(a*(1-k)+b*k)*(1+.07*d+.05*blurred(name+'z',60,300))[...,None]; c=c*(1-.42*p)[...,None]
     return put(name,tile,c,-1.5*p*polish+.10*d-.25*t*polish,np.clip(rough-.05*t+.25*p+.03*d,.05,1),.55)
-def weave(name,tint,threads=270,tile=.27,slub=1.0,gap=.25,rough=.93,depth=1.0,twill=0,warp=None,over=None,fuzz=1.0):
+def weave(name,tint,threads=270,tile=.27,slub=1.0,gap=.25,rough=.93,depth=1.0,twill=0,warp=None,over=None,fuzz=1.0,n=None):
     """Woven cloth drawn thread by thread. warp gives the upright threads a second colour."""
     if name in MATS: return MATS[name]
-    n=SIZE; threads=2*round(threads/2); y,x=(np.mgrid[0:n,0:n]+.5)/n*threads
+    n=n or SIZE; threads=2*round(threads/2); y,x=(np.mgrid[0:n,0:n]+.5)/n*threads
     wx=.16*slub*noise(name+'wx',2.2,n,sx=.5,sy=5); wy=.16*slub*noise(name+'wy',2.2,n,sx=5,sy=.5); u,v=x+wx,y+wy; i,j=np.floor(u).astype(int)%threads,np.floor(v).astype(int)%threads
     R=rng(name); ti,tj=R.normal(0,1,threads),R.normal(0,1,threads); fx,fy=u-np.floor(u)-.5,v-np.floor(v)-.5
     thick=lambda t,m:(.5-gap*.5)*(1+.13*slub*t+.17*slub*m); sx,sy=noise(name+'sx',1.5,n,sx=.25,sy=9,lo=4),noise(name+'sy',1.5,n,sx=9,sy=.25,lo=4)
@@ -130,7 +130,7 @@ def bulb_off(): return plain('bulb-opal','#f2efe8',.25)
 PARTS=[]
 def obj(name,V,F,m,uv=None,sharp=38,parent=None):
     """uv: per-vertex list (metres), per-face list of lists, or None for box mapping."""
-    me=bpy.data.meshes.new(name); me.from_pydata([tuple(map(float,v)) for v in V],[],[tuple(int(i) for i in f) for f in F]); me.validate(clean_customdata=False)
+    me=bpy.data.meshes.new(name); me.from_pydata([tuple(map(float,v)) for v in V],[],[tuple(int(i) for i in f) for f in F]); 
     o=bpy.data.objects.new(name,me); bpy.context.scene.collection.objects.link(o); me.materials.append(m)
     if uv is not None:
         L=me.uv_layers.new(name='UVMap'); t=m['tile'] or 1
@@ -138,7 +138,7 @@ def obj(name,V,F,m,uv=None,sharp=38,parent=None):
             for j,li in enumerate(p.loop_indices):
                 q=uv[p.index][j] if isinstance(uv[0],(list,tuple)) and isinstance(uv[0][0],(list,tuple)) else uv[me.loops[li].vertex_index]
                 L.data[li].uv=(q[0]/t,q[1]/t)
-    o['uvd']=uv is not None; o['sharp']=sharp
+    me.validate(clean_customdata=False); o['uvd']=uv is not None; o['sharp']=sharp
     if parent: o.parent=parent
     PARTS.append(o); return o
 def boxuv(o,grain=None):
