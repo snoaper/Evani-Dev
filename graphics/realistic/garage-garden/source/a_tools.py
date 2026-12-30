@@ -17,7 +17,7 @@ def claw_hammer(M):
         R = []; n = 18
         for i in range(n + 1):
             t = i / n; an = t * 1.02; x = -.014 - .098 * math.sin(an) / math.sin(1.02) * .74; zz = z + .004 - .046 * (1 - math.cos(an)) / (1 - math.cos(1.02)) * .95
-            th = .0205 * (1 - t) ** 1.25 + .0014; g = .0003 + .0058 * max(0, (t - .20) / .80) ** .75; wd = .0125 + .0038 * t ** 1.3
+            th = .0205 * (1 - t) ** 1.25 + .0014; g = .0003 + .0046 * max(0, (t - .20) / .80) ** .75; wd = .0127 + .0016 * math.sin(pi * min(1, t * 1.25)) - .0030 * t ** 3
             nx, nz = math.sin(an * .95), math.cos(an * .95)
             R.append([(x + nx * h * -1 * .5, sgn * y, zz + nz * h * .5) for y, h in ((g, -th), (wd, -th), (wd, th), (g, th))])
         M.loft(R, HM, b=.0009, angle=40, seg=2)
@@ -42,25 +42,29 @@ def splitting_axe(M):
     wd = [.036 + .012 * math.exp(-(p[2] / .035) ** 2) + .006 * max(0, (p[2] - .5) / .23) for p in path]
     M.loft([[(p[0] + x * 1, y, p[2]) for x, y in superell(w, w * .66, 2.3, 32)] for p, w in zip(path, wd)], H, b=.0018, angle=50)
     z = .69
-    def ring(x, w, h, dz=0, e=6): return [(x, a, b + z + dz) for a, b in superell(w, h, e, 48)]
-    M.loft([ring(.044, .040, .050), ring(.040, .046, .056), ring(.012, .048, .058), ring(-.022, .043, .052), ring(-.05, .034, .050, .001, 8), ring(-.085, .022, .058, -.002, 10), ring(-.120, .011, .074, -.006, 14), ring(-.128, .0085, .079, -.0072, 16)], HD, b=.0008)
-    M.loft([ring(-.1275, .0088, .079, -.0072, 16), ring(-.142, .0042, .085, -.009, 20), ring(-.1535, .0006, .088, -.010, 24)], ED)
+    def ring(x, w, h, dz=0, e=6, bow=0.):    # evenly spaced round the outline, so the cutting edge can bow outward
+        d = [Vector(q) for q in superell(w, h, e, 720)]; L = [0.]
+        for i in range(720): L.append(L[-1] + (d[(i + 1) % 720] - d[i]).length)
+        out = []; i = 0
+        for k in range(48):
+            while L[i + 1] < L[-1] * k / 48: i += 1
+            q = d[i].lerp(d[(i + 1) % 720], (L[-1] * k / 48 - L[i]) / max(L[i + 1] - L[i], 1e-9)); out.append((x - bow * (1 - (2 * q.y / h) ** 2), q.x, q.y + z + dz))
+        return out
+    M.loft([ring(.044, .040, .050), ring(.040, .046, .056), ring(.012, .048, .058), ring(-.022, .043, .052), ring(-.05, .034, .050, .001, 8), ring(-.085, .022, .058, -.002, 10), ring(-.112, .0125, .070, -.005, 14, .006), ring(-.126, .0085, .079, -.0072, 16, .011)], HD, b=.0008)
+    M.loft([ring(-.1258, .0088, .079, -.0072, 16, .011), ring(-.136, .0042, .085, -.009, 20, .013), ring(-.1435, .0006, .089, -.010, 24, .015)], ED)
     M.box((.030, .003, .002), (0, 0, .7225), STEEL, b=.0003)
     M.pop()
 
 def crowbar(M):
     B = dict(kind='paint', c='#1c3f86', r=.35, wear=.62, rust=.55, dirt=.5, dust=.15, er=.006, peel=1.5); s = [(math.cos(pi / 6 + i * pi / 3), math.sin(pi / 6 + i * pi / 3)) for i in range(6)]
-    p = [(-.30, 0, .012), (-.285, 0, .0105), (-.25, 0, .010), (-.1, 0, .010), (.15, 0, .010), (.262, 0, .010), (.302, .018, .010), (.312, .055, .010), (.290, .084, .010), (.262, .092, .010), (.235, .088, .010)]
-    P = curve(p, 9); n = len(P); rings = []
-    for i, q in enumerate(P):
-        a, b = Vector(P[max(i - 1, 0)]), Vector(P[min(i + 1, n - 1)]); t = (b - a).normalized(); w = Vector((-t.y, t.x, 0)).normalized(); u = t.cross(w)
-        k0, k1 = min(1, i / 16), min(1, (n - 1 - i) / 22); fl = min(k0, k1); th = .0095 * (.14 + .86 * fl ** .7); wd = .0095 + .0030 * (1 - fl) ** 1.5
-        thin, wide = (w, u) if k1 < k0 else (u, w)
-        ring = [Vector(q) + thin * y * th + wide * x * wd for x, y in s]
-        rings.append(ring)
-    # V notch for nails in both tips
-    cut = [M.extr([(-.32, .0035), (-.32, -.0035), (-.268, 0)], .05, None, at=(0, 0, .01), tool=True), M.extr([(0, -.0035), (0, .0035), (.045, 0)], .06, None, at=(.232, .086, .010), rot=(90, 0, 8), tool=True)]
-    M.loft(rings, B, b=.0011, cut=cut, angle=25)
+    p = [(-.30, .006, .014), (-.285, .003, .014), (-.25, 0, .014), (-.1, 0, .014), (.15, 0, .014), (.262, 0, .014), (.302, .018, .014), (.312, .055, .014), (.290, .084, .014), (.262, .092, .014), (.228, .087, .014)]
+    P = curve(p, 9); n = len(P); rings = []; o = [(math.cos(pi / 8 + i * pi / 4) / math.cos(pi / 8), math.sin(pi / 8 + i * pi / 4) / math.cos(pi / 8)) for i in range(8)]
+    for i, q in enumerate(P):     # octagonal bar that flattens into a flared claw at each end
+        a, b = Vector(P[max(i - 1, 0)]), Vector(P[min(i + 1, n - 1)]); t = (b - a).normalized(); w = Vector((-t.y, t.x, 0)).normalized(); u = Vector((0, 0, 1))
+        fl = min(1, i / 16, (n - 1 - i) / 24); fl = fl * fl * (3 - 2 * fl); th = .0095 * (.10 + .90 * fl); wd = .0095 + .0042 * (1 - fl); sq = .35 * (1 - fl)
+        rings.append([Vector(q) + w * y * th + u * (x + sq * math.copysign(1 - abs(x), x) * (abs(x) < .99)) * wd for x, y in o])
+    cut = [M.extr([(-.32, .0050), (-.32, -.0050), (-.262, 0)], .06, None, at=(0, 0, .014), rot=(90, 0, 0), tool=True), M.extr([(-.02, -.0055), (-.02, .0055), (.040, 0)], .05, None, at=(.232, .088, .014), rot=(90, 0, 6), tool=True)]
+    M.loft(rings, B, b=.0009, cut=cut, angle=25)
 
 def adjustable_wrench(M):
     S = dict(CHROME, r=.24, dirt=.6); z = .0075
