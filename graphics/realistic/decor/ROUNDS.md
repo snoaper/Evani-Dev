@@ -18,3 +18,10 @@ Each round compares every model, whole and close up, with the real object. A mod
 - Tripod lamp: legs use straight-grained oak, as real turned legs do.
 - Books: titles sit between the raised bands.
 - Teddy bear and linen cushions: fewer triangles for the same look.
+
+## Round 3: wood that was cut from a board
+
+- Hourglass, lamp foot, wall clock and stacking toy: the grain now runs straight across turned discs instead of circling them.
+- Mahogany and walnut: finer pores under the polish.
+- Alarm clock dial and curtain hems: crease shading no longer greys them. Teddy bear: denser fur on the head, lighter tips, clean paw pads.
+- Lamp shades: a smaller weave picture at the same sharpness.

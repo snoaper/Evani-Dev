@@ -200,7 +200,7 @@
    0.386
   ],
   "triangles": 37536,
-  "bytes": 3420436,
+  "bytes": 2650088,
   "own_textures": true
  },
  "coir-doormat": {
@@ -318,7 +318,7 @@
    0.117
   ],
   "triangles": 65188,
-  "bytes": 3025280,
+  "bytes": 2966368,
   "own_textures": true
  },
  "kilim-runner": {
@@ -357,7 +357,7 @@
    0.149
   ],
   "triangles": 64732,
-  "bytes": 4208460,
+  "bytes": 3506716,
   "own_textures": true
  },
  "linen-cushions": {
@@ -376,7 +376,7 @@
    0.511
   ],
   "triangles": 41472,
-  "bytes": 4497652,
+  "bytes": 3791324,
   "own_textures": true
  },
  "linen-wall-sconce": {
@@ -397,7 +397,7 @@
    0.241
   ],
   "triangles": 25104,
-  "bytes": 2553216,
+  "bytes": 1827952,
   "own_textures": true
  },
  "mahogany-mantel-clock": {
@@ -416,7 +416,7 @@
    0.15
   ],
   "triangles": 25824,
-  "bytes": 1558388,
+  "bytes": 1486356,
   "own_textures": true
  },
  "marble-bookends": {
@@ -518,7 +518,7 @@
    0.192
   ],
   "triangles": 26400,
-  "bytes": 1379112,
+  "bytes": 1378996,
   "own_textures": true
  },
  "paper-lantern-pendant": {
@@ -635,7 +635,7 @@
    0.314
   ],
   "triangles": 10792,
-  "bytes": 877644,
+  "bytes": 877528,
   "own_textures": true
  },
  "sphere-table-lamp": {
@@ -695,7 +695,7 @@
    0.117
   ],
   "triangles": 50560,
-  "bytes": 2243420,
+  "bytes": 2233916,
   "own_textures": true
  },
  "stoneware-vase": {
@@ -750,10 +750,10 @@
   "size_m": [
    0.279,
    0.356,
-   0.235
+   0.231
   ],
-  "triangles": 57932,
-  "bytes": 6803380,
+  "triangles": 74540,
+  "bytes": 8085788,
   "own_textures": true
  },
  "tripod-floor-lamp": {
@@ -774,7 +774,7 @@
    0.818
   ],
   "triangles": 19332,
-  "bytes": 2997620,
+  "bytes": 2269380,
   "own_textures": true
  },
  "tufted-lumbar-cushion": {
@@ -870,7 +870,7 @@
    0.043
   ],
   "triangles": 9700,
-  "bytes": 954428,
+  "bytes": 903304,
   "own_textures": true
  },
  "wicker-basket": {
@@ -949,7 +949,7 @@
    0.073
   ],
   "triangles": 14784,
-  "bytes": 2642884,
+  "bytes": 1951104,
   "own_textures": true
  },
  "woven-rattan-pendant": {

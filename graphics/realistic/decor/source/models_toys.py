@@ -14,7 +14,7 @@ def beech(): return wood('beech','maple',.35,.45,'#d9b58a','#bf9365')
 
 @model('teddy-bear','Mohair teddy bear','toy teddy bear plush soft nursery child',yaw=22,pitch=8)
 def _():
-    n=1024; fur=yarn('mohair-base','#a9793f',.05,1.3); R=rng('ted'); pad=velvet('paw-felt','#c9a878',.12); bl=plain('glass-eye','#0d0a08',.05); th=yarn('nose-thread','#241812',.012,.5); B=[]
+    n=1024; fur=yarn('mohair-base','#855c2c',.05,1.3); R=rng('ted'); pad=velvet('paw-felt','#c9a878',.12); bl=plain('glass-eye','#0d0a08',.05); th=yarn('nose-thread','#241812',.012,.5); B=[]
     def part(nm,c,s,rot=(0,0,0),seg=28): # sewn, slightly lumpy stuffed shapes
         o=ball(nm,1,c,fur,seg,s,rot); P=R.uniform(0,tau,6)
         for v in o.data.vertices: d=v.co.normalized(); v.co*=1+.018*math.sin(5*d.x+P[0])*math.sin(4*d.z+P[1])+.012*math.sin(9*d.y+P[2]+3*d.z)
@@ -24,12 +24,12 @@ def _():
     for s in(-1,1): # pads sit on the soles and paws
         M=B[[o.name for o in B].index(f'leg{s}')].matrix_world; lathe(f'sole{s}',smoothprof([(.027,0),(.020,.005),(0,.0075)]),pad,36).matrix_world=Matrix.Translation(M@Vector((0,-.063,0)))@Matrix.Rotation(s*.30,4,'Z')@Matrix.Rotation(pi/2+.06,4,'X')
     # fur: alpha-tested tufts, each card a dozen curved hairs, rooted on the cloth and combed downward
-    V=[];F=[];U=[];cards=hair_cards('mohair','#b98a4c')
+    V=[];F=[];U=[];cards=hair_cards('mohair','#c4975a')
     for o in B:
-        me=o.data; M=o.matrix_world; N3=M.to_3x3(); area=np.array([p.area for p in me.polygons]); cnt=int(area.sum()*50000); pick=R.choice(len(area),cnt,p=area/area.sum()); ey=np.ptp([v.co.y for v in me.vertices])/2
+        me=o.data; M=o.matrix_world; N3=M.to_3x3(); area=np.array([p.area for p in me.polygons]); cnt=int(area.sum()*(95000 if o.name=='head' else 62000)); pick=R.choice(len(area),cnt,p=area/area.sum()); ey=np.ptp([v.co.y for v in me.vertices])/2
         for f in pick:
             p=me.polygons[f]; vs=[me.vertices[i].co for i in p.vertices]; a,b=R.uniform(0,1,2); q=(vs[0]*(1-a)+vs[1]*a)*(1-b)+(vs[-1]*(1-a)+vs[2]*a)*b; nr=(N3@p.normal).normalized(); w=M@q
-            if o.name.startswith('leg') and q.y<-ey*.92 or (w-Vector((0,-.082,.264))).length<.015 or min((w-Vector((s*.0235,-.056,.282))).length for s in(-1,1))<.008: continue
+            if o.name.startswith('leg') and q.y<-ey*.86 or (w-Vector((0,-.082,.264))).length<.015 or min((w-Vector((s*.0235,-.056,.282))).length for s in(-1,1))<.008: continue
             L=.0135*R.uniform(.75,1.2)*(.5 if o.name=='muzzle' else .72 if o.name=='head' else 1); dn=Vector((R.normal(0,.35),R.normal(0,.35),-1)); dn=(dn-nr*dn.dot(nr)).normalized(); t=dn.cross(nr).normalized(); t=(t+dn*R.normal(0,.25)).normalized(); wd=.0070*R.uniform(.8,1.2); d1=(nr*.85+dn*.55).normalized(); d2=(nr*.25+dn).normalized(); r0=w-nr*.0012; r1=r0+d1*L*.5; r2=r1+d2*L*.5; i=len(V); V+=[r0-t*wd,r0+t*wd,r1-t*wd,r1+t*wd,r2-t*wd,r2+t*wd]; F+=[(i,i+1,i+3,i+2),(i+2,i+3,i+5,i+4)]; k=R.integers(0,8)/8; U+=[(k,0),(k+.125,0),(k,.5),(k+.125,.5),(k,1),(k+.125,1)]
     obj('fur',V,F,cards,U,180)
     for s in(-1,1): ball(f'eye{s}',.0068,(s*.0235,-.0545,.282),bl,24,(1,.7,1))
@@ -65,7 +65,7 @@ def _():
 
 @model('stacking-ring-toy','Wooden stacking rings','toy stacking rings wooden baby nursery rainbow',yaw=25,pitch=18)
 def _():
-    w=beech(); C=[lacquer(n,c) for n,c in(('red','#a3271d'),('orange','#c96a22'),('yellow','#d79a26'),('green','#386b45'),('blue','#24507c'),('plum','#5b3560'))]; lathe('base',smoothprof([(0,0,1),(.055,0,1),(.058,.003),(.058,.012),(.054,.016),(.040,.018,1),(0,.018,1)]),w,96); lathe('post',[(.0085,.017),(.0080,.150),(0,.150)],w,32); z=.0183; R=rng('sr')
+    w=beech(); C=[lacquer(n,c) for n,c in(('red','#a3271d'),('orange','#c96a22'),('yellow','#d79a26'),('green','#386b45'),('blue','#24507c'),('plum','#5b3560'))]; lathe('base',smoothprof([(0,0,1),(.055,0,1),(.058,.003),(.058,.012),(.054,.016),(.040,.018,1),(0,.018,1)]),w,96,plank=True); lathe('post',[(.0085,.017),(.0080,.150),(0,.150)],w,32); z=.0183; R=rng('sr')
     for i,c in enumerate(C):
         r=.050-.0058*i; h=.0098; q=.0100; o=lathe(f'ring{i}',[(q+(r-q)/2+((r-q)/2)*math.copysign(abs(math.cos(t))**.62,math.cos(t)),h+h*math.copysign(abs(math.sin(t))**.72,math.sin(t))) for t in np.linspace(-pi/2,3*pi/2,40)],c,88,(R.normal(0,.0006),R.normal(0,.0006),z)); movable(f'ring-{i+1}',(0,0,z),o); z+=2*h+.0002
     o=lathe('ball',smoothprof([(0,.0,1),(.008,.0,1),(.0155,.006),(.0185,.016),(.0145,.028),(.006,.034),(0,.035)],8),C[0],56,(0,0,z)); movable('ball',(0,0,z),o)

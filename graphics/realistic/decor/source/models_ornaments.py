@@ -27,7 +27,7 @@ def dome(r,y0,h,cz,m,seg=80): return lathe('crystal',[(r*math.cos(t),y0+h*math.s
 @model('walnut-wall-clock','Walnut wall clock with Roman dial','clock wall walnut roman dial kitchen',yaw=26,pitch=5)
 def _():
     w=walnut(); b=brass(); k=plain('blued-steel','#17181d',.3,.6); cz=.16
-    lathe('case',[(0,0),(.156,0),(.160,.004),(.161,.022),(.158,.032),(.152,.038),(.147,.0385),(.1445,.035),(.143,.018),(0,.018)],w,128,(0,0,cz),X); lathe('bezel',smoothprof([(.1415,.028),(.1455,.036),(.1465,.040),(.1445,.0425),(.141,.0415),(.139,.030)],4),b,128,(0,0,cz),X)
+    lathe('case',[(0,0),(.156,0),(.160,.004),(.161,.022),(.158,.032),(.152,.038),(.147,.0385),(.1445,.035),(.143,.018),(0,.018)],w,128,(0,0,cz),X,plank=True); lathe('bezel',smoothprof([(.1415,.028),(.1455,.036),(.1465,.040),(.1445,.0425),(.141,.0415),(.139,.030)],4),b,128,(0,0,cz),X)
     face('dial',.1415,-.0186,cz,printed('dial',roman_dial(1024),.55)); spade('hour-hand',.078,.0075,-.0205,tau*(10+9/60)/12,cz,k); spade('minute-hand',.112,.0062,-.0235,tau*9/60,cz,k); lathe('hub',[(.0045,.018),(.0045,.026),(.0035,.0275),(0,.028)],b,28,(0,0,cz),X); dome(.139,.036,.007,cz,glass())
 
 @model('mahogany-mantel-clock','Arched mahogany mantel clock','clock mantel mahogany brass antique fireplace',yaw=26,pitch=8)
@@ -240,7 +240,7 @@ def _():
 @model('hourglass','Turned wood hourglass','hourglass sand timer wood glass desk ornament',yaw=24,pitch=8)
 def _():
     w=walnut(); b=brass_old(); H=.23
-    for z,f in((0,1),(H,-1)): lathe(f'plate{z}',smoothprof([(0,.0,1),(.054,.0,1),(.058,.003),(.058,.008),(.054,.012),(.050,.013),(.048,.017,1),(0,.017,1)]),w,96,(0,0,z),(0 if f>0 else pi,0,0))
+    for z,f in((0,1),(H,-1)): lathe(f'plate{z}',smoothprof([(0,.0,1),(.054,.0,1),(.058,.003),(.058,.008),(.054,.012),(.050,.013),(.048,.017,1),(0,.017,1)]),w,96,(0,0,z),(0 if f>0 else pi,0,0),plank=True)
     for k in range(4): a=k*tau/4+pi/4; lathe(f'post{k}',smoothprof([(.004,.015),(.0065,.022),(.004,.032),(.0052,.07),(.0062,.100),(.0067,.115),(.0062,.130),(.0052,.16),(.004,.198),(.0065,.208),(.004,.215)],6),w,28,(.043*math.cos(a),.043*math.sin(a),0))
     h=H/2; half=[(.004,0),(.0045,.004),(.010,.014),(.022,.030),(.0305,.052),(.031,.072),(.027,.090),(.022,.0975)]; o=smoothprof([(r,h-z) for r,z in half[::-1]]+[(r,h+z) for r,z in half[1:]],7); lathe('bulbs',o+[(max(.0022,r-.0012),z) for r,z in o[::-1]],glass(),88); lathe('collar',smoothprof([(.0046,h-.004),(.007,h-.002),(.007,h+.002),(.0046,h+.004)]),b,40)
     s=sand('fine-sand','#c9a877'); r_at=lambda z:np.interp(z,[p[1] for p in o],[p[0] for p in o])-.0016; zs=np.linspace(H/2-.0965,H/2-.056,12); lathe('sand-bottom',[(0,zs[0])]+[(r_at(z),z) for z in zs]+[(.021,zs[-1]+.006),(.010,zs[-1]+.013),(.003,zs[-1]+.0165),(0,zs[-1]+.017)],s,64); zu=np.linspace(H/2+.005,H/2+.034,12); lathe('sand-top',[(0,zu[0])]+[(max(.0016,r_at(z)),z) for z in zu]+[(.013,zu[-1]-.005),(.004,zu[-1]-.011),(0,zu[-1]-.013)],s,64); tube('stream',[(0,0,h+.006),(0,0,zs[-1]+.015)],.0006,s,6)

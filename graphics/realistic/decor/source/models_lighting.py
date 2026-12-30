@@ -17,7 +17,7 @@ def socket(z,b,r=.0195,h=.045): lathe('socket',[(0,z),(r*.8,z),(r,z+.003),(r,z+h
 @model('ceramic-table-lamp','Celadon ceramic table lamp','lamp light bedside ceramic celadon linen shade',pitch=6)
 def _():
     g=made('celadon-glaze','#7f9c8c',.1,0,.35,.10,.025,bump=.008,spots=lambda c,m,f:c*(1-.35*np.clip(f-1.9,0,1))[...,None]); b=brass(); L=linen()
-    lathe('foot',[(0,0),(.074,0),(.077,.002),(.078,.006),(.078,.018),(.076,.022),(.071,.024),(0,.024)],walnut(),96)
+    lathe('foot',[(0,0),(.074,0),(.077,.002),(.078,.006),(.078,.018),(.076,.022),(.071,.024),(0,.024)],walnut(),96,plank=True)
     w=lambda a,r,z,j:((r+.0007*math.sin(3*a+z*30)+.0004*math.sin(z*420))*math.cos(a),(r+.0007*math.sin(3*a+z*30)+.0004*math.sin(z*420))*math.sin(a),z)
     lathe('body',smoothprof([(.045,.024),(.056,.027),(.075,.06),(.098,.12),(.104,.175),(.094,.225),(.062,.268),(.036,.29),(.029,.305),(.031,.316),(.034,.32)],8)+[(.030,.322),(0,.322)],g,128,warp=w)
     lathe('collar',[(0,.322),(.026,.322),(.027,.324),(.027,.328),(.016,.332),(.014,.336),(.014,.352),(0,.353)],b,64); socket(.352,b); bulb(.397)

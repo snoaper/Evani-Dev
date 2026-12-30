@@ -100,7 +100,10 @@ def curtain(name,x0,x1,z0,z1,m,folds,depth=.045,seed='c',gather=None,nv=70,full=
         if gather: cx,ws=gather(v); x=cx+(x-(x0+x1)/2)*ws; y=y*(.55+.45*ws)*1.15
         return (x,y,z+(.003*math.sin(k*2.2)*v))
     w=(x1-x0)*full; h=z1-z0; o=sheet(name,f,n,nv,m,lambda u,v:(u*w,-v*h),sharp=80)
-    sheet(name+'-hem',lambda u,v:(lambda p,q:(p[0],p[1]-math.copysign(.0026,1),p[2]))(f(u,1-.055*v/ (z1-z0)*1.6),0),n,3,m,lambda u,v:(u*w,-h+v*.09),sharp=80); return o,f
+    sheet(name+'-hem',lambda u,v:(lambda p,q:(p[0],p[1]-math.copysign(.0026,1),p[2]))(f(u,1-.055*v/ (z1-z0)*1.6),0),n,3,m,lambda u,v:(u*w,-h+v*.09),sharp=80)
+    for q in PARTS[-2:]:
+        if sum(p.normal.y for p in q.data.polygons)>0: q.data.flip_normals()
+    return o,f
 def pole(x0,x1,z,m,r=.014,finial=True):
     tube('pole',[(x0+(x1-x0)*i/20,0,z) for i in range(21)],r,m,32)
     for s,x in((-1,x0),(1,x1)):
