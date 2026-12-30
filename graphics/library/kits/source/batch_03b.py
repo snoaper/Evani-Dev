@@ -477,7 +477,13 @@ def _():
                 sheet(lambda u, v: (.034*v**.8+.002, (u-.5)*(.03+.021*v), .148-.1*v), 2, 4, 'gunmetal', .005)
             torus(.052, .005, (0, 0, .128), 'copper', seg=22, seg2=6)
             cyl(.04, .008, (0, 0, .125), 'glow#bff0ff*1.6', seg=18)
-            lathe(spline([(.055, .06), (.05, .02), (.03, -.07), (0, -.16)], 4)[::-1], m='glow#38a8ff*1.1', seg=16)
+            lathe(spline([(.05, .06), (.052, .0), (.044, -.09), (.024, -.2), (0, -.3)], 5)[::-1], m='glow#1c6cf0*.9', seg=18, flute=(9, .1))
+            for k in range(3):  # white core with shock diamonds
+                r = .03-.006*k
+                lathe([(0, -r*1.5), (r, 0), (0, r*1.5)], (0, 0, .02-.075*k), 'glow#d4f2ff*1.5', 14)
+            for k in range(7):
+                a, l = k*TAU/7, rand(.08, .16)
+                tube([(.05*math.cos(a), .05*math.sin(a), .03), (.056*math.cos(a+.2), .056*math.sin(a+.2), -l*.5), (.034*math.cos(a+.5), .034*math.sin(a+.5), -l*1.4)], [.007, .009, .0006], 'glow#54c4ff*1.1', 6, 4)
             extr(rounded([(.05, .25), (.1, .2), (.13, .15), (.11, .27), (.06, .4)], .012, 2, True), .01, (0, 0, 0), HULL, 'yz', b=.003)
         beam((s*.12, .01, .33), (s*.15, .015, .33), .07, .05, 'gunmetal')
         beam((s*.12, .01, .52), (s*.15, .015, .52), .07, .05, 'gunmetal')
@@ -485,7 +491,7 @@ def _():
         # padded harness with webbing, buckle and control stick
         q = [(s*.075, -.055, .63), (s*.085, -.12, .665), (s*.09, -.165, .6), (s*.088, -.17, .46), (s*.085, -.13, .33), (s*.09, -.07, .27)]
         tube(q, .023, 'cloth#2c3036', 10, 6, flat=.42)
-        tube([(x, y*1.12-.004, z) for x, y, z in q[1:5]], .011, 'leather#c8702a', 6, 6, flat=.4)
+        tube([(x, y*1.12-.004, z) for x, y, z in q[1:5]], .011, 'cloth~.6#c8702a', 6, 6, flat=.4)
         box(.035, .012, .028, (s*.088, -.19, .5), 'steel', b=.004)
         box(.018, .016, .014, (s*.088, -.191, .507), 'black', b=.002)
         P = [(s*.29, .02, .36), (s*.33, -.05, .34), (s*.33, -.17, .33), (s*.33, -.24, .335)]
@@ -681,7 +687,7 @@ def _():
     bench(1.9, (-.55, .32, .12))
     with at(-1.2, .6, 1.25):  # timetable
         box(.42, .03, .58, m=fr, b=.008)
-        box(.36, .006, .52, (0, -.016, .03), 'paper', b=0)
+        box(.36, .006, .52, (0, -.016, .03), 'paper~.15', b=0)
         for i in range(12):
             for k in range(3):
                 box(.07, .003, .007, (-.11+k*.11, -.0195, .07+i*.032), 'black', b=0)
@@ -734,12 +740,18 @@ def _():
     cyl(.012, .012, (.17, -.291, .48), 'brass', axis='y', seg=14)
     box(.003, .003, .012, (.17, -.298, .48), 'black', c=True, b=0)
     extr(rrect(.27, .25, .012, 3, -.03, .58), .008, (0, -.282, 0), 'steel', b=.002)
-    box(.24, .004, .22, (-.03, -.2865, .47), 'paper', b=0)
+    box(.24, .004, .22, (-.03, -.2865, .47), 'paper~.15', b=0)
     box(.236, .004, .04, (-.03, -.2895, .646), 'enamel#c8302a', b=0)
     for i in range(5):
         for k in range(2):
             box(.085, .003, .008, (-.085+k*.11, -.2885, .49+i*.028), 'black', b=0)
-    slab([(-.1, 0), (.02, .035), (.1, .09), (.02, .062), (.09, .125), (-.01, .085), (.05, .15), (-.05, .1), (-.07, .06)], .006, .001, (0, -.281, .8), 'white', n=1)
+    with at(.03, -.282, .87, (0, -6, 0)):  # flying letter
+        slab(rrect(.15, .095, .008, 3), .006, .0015, m='white', n=1)
+        for q in sides():
+            rod((q*.068, -.0035, .04), (0, -.0045, -.006), .0028, 'enamel#c8302a', seg=6)
+            rod((q*.068, -.0035, -.04), (q*.018, -.004, .006), .0018, 'enamel#7f93b8', seg=6)
+        for k in range(3):
+            slab(rounded([(-.09-.012*k, .022-.026*k), (-.15+.018*k, .03-.026*k), (-.165+.018*k, .02-.026*k), (-.09-.012*k, .012-.026*k)], .003, 2, True), .004, .001, m='white', n=1)
     for x in sides():
         for z in np.linspace(.2, .86, 5):
             bolt((x*.281, -.2, z), .007, 'steel', (0, x*90, 0), 'round')
@@ -788,7 +800,7 @@ def _():
         lathe([(0, 0), (.03, 0), (.042, .1), (.046, .1), (.046, .11), (0, .115)], m='white', seg=18)
         rod((.01, 0, .1), (.025, 0, .19), .004, 'paint#2f7fd0', seg=8)
     for x, y in ((-.07, .08), (.02, .1), (.0, -.12)):
-        blob(.045, (x, y, .815), 'paper', n=.3, freq=5, sub=2, soft=15)
+        blob(.045, (x, y, .815), 'paper~.15', n=.3, freq=5, sub=2, soft=15)
 
 
 @asset('city', 'dumpster-green', ST+' stealth-action', 'bin garbage alley')
@@ -840,6 +852,14 @@ def _():
         for i in range(26):  # rust runs from the seams
             x = rand(-.9, .9)
             tube([(x, -.0, .33), (x+rand(-.01, .01), -.001, .33-rand(.04, .16)), (x, .0, .33-rand(.18, .3))], [.009, .006, .001], 'rust', 5, 2, flat=.25)
+    # flattened box, bottle and a spill by the wheels
+    with at(-1.02, -.86, .003, (0, 0, 18)):
+        box(.42, .34, .008, m='cloth~2#a87c4c', b=0)
+        box(.2, .34, .008, (.3, 0, .035), 'cloth~2#b48a58', (0, -22, 0), b=0)
+        box(.05, .345, .002, (0, 0, .008), 'gloss#c8a870', b=0)
+    lathe(rounded([(0, 0), (.032, 0), (.034, .01), (.034, .13), (.013, .18), (.013, .22), (0, .22)], .004, 2), (-.62, -.88, .034), 'glass#4f9a5a', 18, (0, 90, 35))
+    for i in range(5):
+        blob(rand(.03, .05), (1.0+rand(-.12, .1), -.72+rand(-.06, .06), .02), pick('paper~.15', 'white'), (1, 1, .7), n=.35, freq=5, sub=2)
     # a bin bag beside it
     with at(1.32, -.32, 0):
         V, F = ico(4)
@@ -921,7 +941,7 @@ def _():
     tube([(-.19+.17*t+.009*math.cos(t*90), .22+.009*math.sin(t*90), 1.22-.3*math.sin(t*math.pi)-.05*t) for t in q], .0035, 'steel', 5, 0)
     box(.6, .22, .03, (0, .29, .98), 'steel', b=.006)
     for i in range(3):
-        box(.19, .16, .03, (-.16, .28, 1.01+i*.031), 'paper' if i % 2 else 'paint#e0b030', (0, 0, 4-i*5), b=.003)
+        box(.19, .16, .03, (-.16, .28, 1.01+i*.031), 'paper~.15' if i % 2 else 'paint#e0b030', (0, 0, 4-i*5), b=.003)
     box(.3, .3, .02, (0, 0, 2.2), 'glow#fff3d0*1.1', b=.005)
 
 
@@ -980,6 +1000,15 @@ def _():
                 beam((x*.021, y*.3, .02), (x*.021, y*.02, 1.02), .006, .04, 'steel', (0, 1, 0))
                 box(.07, .06, .02, (0, y*.302, 0), 'rubber', b=.006)
             beam((0, -.17, .5), (0, .17, .5), .03, .006, 'steel')
+            for k, (yy, zz, aa) in enumerate(((-.17, .02, 4), (.17, .02, -6), (.0, .125, 3))):  # sandbags
+                with at(0, yy, zz, (0, 0, aa)):
+                    V, F = ico(4)
+                    P = np.sign(V)*np.abs(V)**.62*[.15, .2, .062]
+                    P[:, 2] += .055+.004*waves(V, 3, 3+k)
+                    P *= (1+.008*waves(V, 4, 5+k))[:, None]
+                    paint(emit(P, F, 'canvas#ffffff', soft=70), lambda Q: mix('#b8a470', '#e6d8ae', .5+.5*waves(Q/.2, 3, k)))
+                    for q in sides():
+                        blob(.026, (0, q*.2, .055), 'canvas#d8c898', (2.6, .55, .5), n=.12, sub=2)
             chain((0, -.2, .34), (0, .2, .34), .045, .005, 'iron', .06)
             bolt((x*.03, 0, 1.0), .012, 'steel', (0, x*90, 0))
             # warning lamp
@@ -1111,6 +1140,11 @@ def _():
     fall(.42, 1.9, .2, 1.31, .013, 8)
     for i in ring(4, 0):
         tube([(.03, 0, 2.24), (.1, 0, 2.36), (.2, 0, 2.3), (.28, 0, 1.9)], [.006, .008, .007, .009], 'liquid#a8dcea', 7, 5)
+    for x, y, r, a, c in ((1.25, -.75, .15, 20, '#f4a0c0'), (1.45, -.42, .1, 130, None), (-.95, -1.12, .14, 200, '#fbe6a0'), (-1.25, -.85, .1, 300, None), (.35, 1.42, .13, 80, None)):
+        lily(x, y, .485, r, a, c)
+    for i in range(8):  # moss where the wall meets the paving
+        a = rand(0, 360)
+        moss(rand(.05, .1), (1.96*math.cos(math.radians(a)), 1.96*math.sin(math.radians(a)), .09), (1.3, 1, .3))
     for i in range(16):
         a, r = rand(0, TAU), rand(1.3, 1.62)
         cyl(.02, .005, (r*math.cos(a), r*math.sin(a), .121), pick('gold', 'copper', 'silver'), seg=11)

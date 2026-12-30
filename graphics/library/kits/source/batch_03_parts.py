@@ -1,6 +1,7 @@
 """Batch 3's own shape helpers: filleted solids, worn masonry, feathers, animal skins and small hardware."""
 from families import *  # noqa: F401,F403
 from forge import S
+import shapes
 
 
 # ---- outlines and solids
@@ -162,6 +163,66 @@ def bolt(at_, r=.01, m='steel', rot=(90, 0, 0), kind='hex'):
             lathe([(r*.86, r*.2), (r*.86, r*.72), (r*.7, r*.88), (0, r*.88)], m=m, seg=6, soft=25)
         else:
             lathe([(r, r*.2), (r*.92, r*.5), (r*.5, r*.78), (0, r*.84)], m=m, seg=12, soft=60)
+
+
+def fur(P, N, D, L, n=1, W=None, lo='#b8ab92', hi='#fbf6ea', spread=.5):
+    """Tufted fur: n tapering locks from each root P, leaning along D out of the skin with normal N."""
+    P, N, D = (np.repeat(np.atleast_2d(np.asarray(q, float)), n, 0) for q in (P, N, D))
+    k = len(P)
+    J = S.rng.normal(size=(k, 3))
+    P = P+J*L*.12
+    d = D+J[:, ::-1]*spread
+    k = S.rng.uniform(0, 1, k)
+    c = lin(lo)+(lin(hi)-lin(lo))*k[:, None]
+    return feathers(P, d, N, L*(.7+.6*k), W or L*.3, c*.85, 'wax', .45, .5, 3, .25, .8, ends=c, two=True)
+
+
+def fur_ring(R, r, z, L, n=300, at_=(0, 0), sy=1., lo='#b8ab92', hi='#fbf6ea', down=.6, arc_=(-60, 150), W=None):
+    """Fur all over a rolled rim of radius R and roll radius r."""
+    i = np.arange(n)
+    a = i*2.399963
+    b = np.radians(arc_[0]+(arc_[1]-arc_[0])*S.rng.uniform(0, 1, n))
+    N = np.c_[np.cos(b)*np.cos(a), np.cos(b)*np.sin(a), np.sin(b)]
+    P = np.c_[(R+r*np.cos(b))*np.cos(a)+at_[0], (R+r*np.cos(b))*np.sin(a)*sy+at_[1], z+r*np.sin(b)]
+    T = np.c_[-np.sin(a), np.cos(a), 0*a]
+    return fur(P, N, np.c_[np.cos(a), np.sin(a), 0*a]*.5+T*.35-[0, 0, down], L, 1, W, lo, hi)
+
+
+def cuts(f, n, L, w=.0012, m='steel#f0f2f4', out=.0005, lo=(.1, .1), hi=(.9, .9), under=None):
+    """Blade marks scored across a surface f(u, v): bright slivers, each beside a darker lip."""
+    for _ in range(n):
+        u, v = rand(lo[0], hi[0]), rand(lo[1], hi[1])
+        a, l = rand(-1.1, 1.1)+math.pi/2*(rand() < .3), L*rand(.4, 1)
+        for k, mm in ((0, m), (1, under)):
+            if mm:
+                P = [on(f, u+(math.cos(a)*t*l)+k*.006, v+math.sin(a)*t*l+k*.006, out-k*w*.8)[0] for t in np.linspace(-.5, .5, 7)]
+                tube(P, [w*.2, w, w*1.3, w*.8, w*.1], mm, 5, 0, flat=.35)
+
+
+def lily(x, y, z, r, a=0, bloom=None):
+    """Floating lily pad with a notch and raised rim, and a flower if bloom gives a colour."""
+    def f(u, v):
+        t = math.radians(a+14+332*u)
+        q = r*v*(1+.03*math.sin(t*5))
+        return x+q*math.cos(t), y+q*math.sin(t), z+r*.1*v**6+r*.02*math.sin(t*9)*v
+    paint(sheet(f, 28, 5, 'leaf', r*.02), lambda V: mix('#7fa848', '#2f5f2c', np.hypot(V[:, 0]-x, V[:, 1]-y)/r)*(1+.12*np.cos(np.arctan2(V[:, 1]-y, V[:, 0]-x)*11))[:, None])
+    if bloom:
+        for k, (n, t, l) in enumerate(((9, 22, .5), (7, 48, .42), (5, 70, .32))):
+            for i in range(n):
+                leaf(r*l, r*.17, (x, y, z+r*.05), 'leaf', (0, -t, i*360/n+k*17), droop=-.25, n=5, tint=(bloom, '#fff4f4'))
+        dot(r*.08, (x, y, z+r*.16), 'food#f0c040', sub=2)
+
+
+def reeds(x, y, z, h, n=9, spread=.03):
+    """Rushes standing in water, some with brown heads."""
+    for i in range(n):
+        a, b, l = rand(0, TAU), rand(.05, .3), h*rand(.6, 1)
+        p = np.array([x+rand(-spread, spread), y+rand(-spread, spread), z])
+        q = [p, p+[b*l*.25*math.cos(a), b*l*.25*math.sin(a), l*.55], p+[b*l*math.cos(a), b*l*math.sin(a), l]]
+        tube(q, [h*.012, h*.01, h*.002], 'leaf'+pick('#5f8a3a', '#7a9a48', '#4a7430'), 5, 4, flat=.45)
+        if i % 3 == 0:
+            e, d = q[2], (q[2]-q[1])/np.linalg.norm(q[2]-q[1])
+            rod(tuple(e-d*h*.14), tuple(e), h*.02, 'cloth~.3#5a3820', h*.019, 10)
 
 
 def rivets(pts, r, m='iron', rot=(90, 0, 0)):
@@ -459,23 +520,33 @@ def dot(r, at_=(0, 0, 0), m='brass', s=(1, 1, 1), sub=1, rot=(0, 0, 0), tint=Non
     return emit(V*r*np.asarray(s, float), F, m, at_, rot, soft=80, tint=tint)
 
 
-def skull(at_, r, rot=(0, 0, 0), res=30, teeth=True, jaw=False, c='#ded3b8', m='bone'):
-    """Human skull of radius r facing -Y."""
+def skull(at_, r, rot=(0, 0, 0), res=34, teeth=True, jaw=False, c='#ded3b8', m='bone~.35'):
+    """Human skull of radius r facing -Y, with stained hollows."""
     with at(*at_, rot=rot, s=r):
-        P = [((0, .18, .25), None, (.8, .98, .8), 0, c), ((0, -.35, -.38), None, (.46, .4, .34), 0, c), ((-.6, -.2, .0), (-.34, -.62, -.1), .1, .13, c), ((.6, -.2, .0), (.34, -.62, -.1), .1, .13, c),
-             ((-.5, -.56, .36), (.5, -.56, .36), .15, .15, c), ((0, -.72, .2), (0, -.8, .02), .1, .08, c)]
+        P = [((0, .2, .27), None, (.76, .96, .76), 0, c), ((0, -.42, -.36), None, (.4, .36, .3), 0, c), ((-.62, -.16, -.02), (-.36, -.68, -.12), .075, .13, c), ((.62, -.16, -.02), (.36, -.68, -.12), .075, .13, c),
+             ((-.44, -.62, .37), (.44, -.62, .37), .12, .12, c), ((0, -.76, .22), (0, -.85, .03), .085, .065, c), ((-.5, -.5, .34), (-.56, -.56, .02), .09, .08, c), ((.5, -.5, .34), (.56, -.56, .02), .09, .08, c)]
         if jaw:
-            P += [((s*.5, .0, -.35), (s*.42, -.2, -.85), .12, .12, c) for s in sides()]+[((s*.42, -.2, -.88), (0, -.68, -.98), .12, .15, c) for s in sides()]
-        sdf(P, .1, res, m, cuts=[((s*.31, -.86, .13), None, (.225, .34, .19)) for s in sides()]+[((s*.07, -.86, -.16), None, (.07, .24, .13)) for s in sides()])
-        for i in range(6 if teeth else 0):
-            q = (i-2.5)
-            for z in ((-.68,) if not jaw else (-.72, -.9)):
-                box(.12, .11, .2, (q*.13, -.68+abs(q)*.055, z), 'bone#efe8d4', (0, 0, q*9), b=.03, c=True)
+            P += [((s*.52, -.02, -.3), (s*.45, -.2, -.86), .11, .11, c) for s in sides()]+[((s*.45, -.2, -.88), (0, -.7, -1.0), .11, .14, c) for s in sides()]
+        H = [((s*.29, -.86, .13), (.2, .4, .18)) for s in sides()]+[((s*.06, -.9, -.17), (.075, .26, .15)) for s in sides()]
+        T = [((s*.88, -.3, .2), (.2, .34, .26)) for s in sides()]
+        sdf(P, .075, res, m, cuts=[(a, None, b) for a, b in H+T])
+        p = S.parts[-1]
+        V = p.local
+        q = (V-np.array(at_))/r if np.allclose(rot, 0) and np.abs(V).max() < r*.5 else V
+        d = np.min([np.linalg.norm((q-np.array(a))/np.array(b), axis=1) for a, b in H], axis=0)
+        k = 1-step(d, .9, 1.12)
+        crown = step(q[:, 2], -.6, .5)
+        paint(p, lambda _: mix('#a8946a', c, .35+.65*crown)*(1+.09*waves(q, 5, 3))[:, None]*(1-.9*k)[:, None])
+        tube([(.03*math.sin(t*23), .2+.88*math.sin(t)*.9, .27+.765*math.cos(t)) for t in np.linspace(-.35, 1.25, 26)], .008, 'bone~.35#8f7f5c', 4, 0, flat=.5)
+        for i in range(8 if teeth else 0):
+            u = i-3.5
+            for z in ((-.64,) if not jaw else (-.67, -.86)):
+                box(.088, .09, .17, (u*.093, -.72+u*u*.017, z), 'gloss#e8dcb8', (0, 0, u*8), b=.028, c=True)
 
 
 def moss(r, p, s=(1, 1, .22), sub=2):
-    """Low cushion of moss, darker than the shared one so that it sits on grey stone."""
-    return blob(r, p, 'leaf', s, n=.2, freq=4, sub=sub, tint=('#28380f', '#5f7428'))
+    """Shared draped moss in darker greens that sit on grey stone."""
+    return shapes.moss(r*1.25, p, s, tint=('#2c3c12', '#6f8434'))
 
 
 def rayfin(fn, nu, nv, rays, lo, hi, m='gloss', depth=.003, t=.002, edge=None):
