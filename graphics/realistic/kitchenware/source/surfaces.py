@@ -89,7 +89,7 @@ def glaze(name, base, tint2, rough=.12, speck=None, rim=None, crackle=0, wave=.0
             v = n.voro(260); k = (1 - v.step(.05, .17)) * n.voro(260, out='Color').step(.68, .72); v2 = n.voro(620); k2 = (1 - v2.step(.08, .2)) * n.voro(620, out='Color').step(.8, .84)
             c = n.mix(c, speck, k * .85 + k2 * .6)
         if rim: c = n.mix(c, rim, (n.edge(.0022) + n.attr('rim')).clamp() * n.noise(120, 4).step(.2, .55))
-        return dict(color=c, rough=rough + n.noise(70, 4).step(.5, .75) * .07 + scuffs(n, 110, .010) * .14, height=h + n.noise(900, 2) * .000008)
+        return dict(color=c, rough=rough + n.noise(70, 4).step(.5, .75) * .07, height=h + n.noise(900, 2) * .000008)
     fn.__name__ = name; return material(fn)
 
 glaze('porcelain', '#eceae4', '#e6e3dc', .10)

@@ -60,7 +60,7 @@ def cast_iron_skillet():
         v[:, :2] *= (1 + .085 * k)[:, None]; v[:, 2] -= k * .0045; return v
     p.warp(spout); p.set('cook', (np.hypot(p.v[:, 0], p.v[:, 1]) < .11) * (p.v[:, 2] > .004) * (p.v[:, 2] < .02))
     # handle with a hanging hole and a grooved underside
-    L = fillet([(.118, -.020, 0), (.140, -.0115, .02), (.20, -.0105, .05), (.245, -.0165, .03), (.268, -.013, .012), (.268, .013, .012), (.245, .0165, .03), (.20, .0105, .05), (.140, .0115, .02), (.118, .020, 0)], 10)
+    L = fillet([(.1262, -.020, 0), (.140, -.0115, .02), (.20, -.0105, .05), (.245, -.0165, .03), (.268, -.013, .012), (.268, .013, .012), (.245, .0165, .03), (.20, .0105, .05), (.140, .0115, .02), (.1262, .020, 0)], 10)
     a = np.linspace(0, 2 * np.pi, 28, endpoint=False); hole = np.stack([.2445 + .0125 * np.cos(a), .0062 * np.sin(a)], 1)
     h = plate(L, .0095, 'cast_iron', .003, 5, [hole], sub=.006)
     def bend(v):
@@ -102,7 +102,7 @@ def sourdough_loaf():
     # one long score that opened while baking, with a lifted ear on one side
     s = v[:, 0] / X; y0 = .012 * np.sin(s * 2.4) - .010; w = .021 * np.sqrt(np.clip(1 - (s / .84) ** 2, 0, 1)) + 1e-5
     jit = fbm(v * (1, .3, 1), 45, 3, 2) * .005; q = (v[:, 1] - y0 + jit) / w; ins = (np.abs(s) < .84) * top
-    cut = ins * smooth(1.05, .86, np.abs(q)) if False else ins * (1 - smooth(.86, 1.04, np.abs(q)))
+    cut = ins * (1 - smooth(.86, 1.04, np.abs(q)))
     ear = ins * np.exp(-((q - 1.16) / .24) ** 2); lip = ins * np.exp(-((q + 1.2) / .3) ** 2)
     n = b.normals()
     disp = fbm(v, 22, 3, 1) * .0030 + fbm(v, 75, 4, 5) * .0013 - cut * (.0065 - .003 * (q + 1)) + ear * .0062 + lip * .0018 + cut * fbm(v, 160, 4, 7) * .0022

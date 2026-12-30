@@ -33,3 +33,15 @@ Each round renders the finished files whole and close up, compares them with the
 - Signs of use: flour dust and steel collars on the rolling pin, a stained bowl on the wooden spoon, small marks in the glazes.
 - Baguette: blistered crust with more contrast. Croissant: thin flaky layers. Eggs: finer speckles. Carrot: less regular, with soil in the creases.
 - Wine glass: softer reflection so the wine reads red.
+
+## Round 5
+
+- Broccoli: irregular heads on visible branches in place of smooth balls. Pepper and tomato: deeper red, uneven gloss. Apple: finer streaks and spots.
+- Cast-iron skillet: handle no longer pokes through the wall.
+- Every model rebuilt from the final code, so files and generators match, with new pictures.
+
+## Still short of real life
+
+- Fruit, vegetables and cheese look slightly like wax, because light passing through a surface isn't part of the core file format.
+- The glass is a blend of transparency and optional refraction. It looks best in viewers that support the transmission extension.
+- Cutlery and knives are clean, simple shapes with little wear.
