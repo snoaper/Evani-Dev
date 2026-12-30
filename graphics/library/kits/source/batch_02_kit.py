@@ -814,3 +814,45 @@ def leaves(P, N, L, W, tint=('#3f7a2e', '#8cc152'), m='leaf', wide=.45, fold=.28
     t = np.clip(.5+.4*N[:, 2:3]+S.rng.uniform(-.35, .35, (n, 1)), 0, 1)
     C = np.repeat(a+(b-a)*t, 4, 0)*np.tile([[.8], [1.], [1.12], [1.]], (n, 1))
     return emit(V, F, m, soft=25, tint=np.clip(C, 0, 1))
+
+
+def sprays(tips, size, n, L, tint=('#3f7a2e', '#8cc152'), kind='spray', flat=.8, droop=.3, wide=.95, deep=.45, sun=.0):
+    """Fill a crown with n small flat twig pictures gathered round the branch ends, shaded as one round mass."""
+    P = np.array([t[0] for t in tips], float)
+    k = S.rng.integers(0, len(P), n)
+    o = S.rng.normal(size=(n, 3))
+    o /= np.linalg.norm(o, axis=1)[:, None]
+    q = deep+(1-deep)*S.rng.random(n)**.6
+    c = P[k]+o*(size*q)[:, None]*[1, 1, flat]
+    mid = P.mean(0)
+    ext = np.ptp(P, axis=0)/2+size
+    out = (c-mid)/ext
+    far = np.clip(np.linalg.norm(out, axis=1), 0, 1.2)
+    N = o*.6+out*.8+[0, 0, .35]
+    N /= np.maximum(np.linalg.norm(N, axis=1), 1e-9)[:, None]
+    u = o*.8+out*.4+S.rng.normal(0, .45, (n, 3))+[0, 0, .25-droop]
+    u /= np.linalg.norm(u, axis=1)[:, None]
+    f = N+S.rng.normal(0, .45, (n, 3))
+    f -= (f*u).sum(1)[:, None]*u
+    f /= np.maximum(np.linalg.norm(f, axis=1), 1e-9)[:, None]
+    lo, hi = lin(tint[0]), lin(tint[1])
+    t = np.clip(.38+.32*N[:, 2]+.3*(far-.7)+S.rng.uniform(-.22, .22, n)+sun*out[:, 2], 0, 1)
+    T = (lo+(hi-lo)*t[:, None])*np.clip(.45+.6*far, .45, 1.05)[:, None]*S.rng.uniform(.88, 1.1, (n, 1))
+    return flats(c, u, f, L*S.rng.uniform(.75, 1.25, n), wide, kind, T, N)
+
+
+def flats(C, U, N, L, wide, kind, tint, nrm):
+    """Two-triangle picture cards rooted at C, growing along U and facing N; nrm is the shading normal."""
+    C, U, N, nrm = (np.asarray(a, float) for a in (C, U, N, nrm))
+    n = len(C)
+    U = U/np.linalg.norm(U, axis=1)[:, None]
+    N = N-(N*U).sum(1)[:, None]*U
+    N /= np.maximum(np.linalg.norm(N, axis=1), 1e-9)[:, None]
+    R = np.cross(U, N)
+    L = np.broadcast_to(L, n)[:, None]
+    W = L*wide/2
+    V = np.stack([C-R*W, C+R*W, C+R*W+U*L, C-R*W+U*L], 1).reshape(-1, 3)
+    F = (np.arange(n)[:, None, None]*4+np.array([(0, 1, 2), (0, 2, 3)])).reshape(-1, 3)
+    uv = np.tile([[0, 1], [1, 1], [1, 0], [0, 0]], (n, 1)).astype(float)
+    nrm = nrm/np.maximum(np.linalg.norm(nrm, axis=1), 1e-9)[:, None]
+    return emit(V, F, kind+'#ffffff', tint=np.clip(np.repeat(tint, 4, 0), 0, 1), uv=uv, nrm=np.repeat(nrm, 4, 0))
