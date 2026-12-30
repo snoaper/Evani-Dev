@@ -7,6 +7,7 @@ import sys
 
 from parts import brake, mirror, seat, steering, wheel
 from slim import slim
+from glyph import letters, number
 from surf import (Mesh, add, circle, clamp, facing, lathe, outline, pad, shell, smooth, tube)
 
 GAP, LIMIT = .0021, 97500                        # panel gap from its centre line; triangles in a vehicle
@@ -57,6 +58,7 @@ class Probe:
     def __init__(self, meshes, axis, sign=1, cell=.05):
         self.axis, self.sign, self.cell, self.bins = axis, sign, cell, {}
         self.u, self.w = [k for k in range(3) if k != axis]
+        self.half = all(m.half for m in meshes)       # half a body answers for both sides
         for m in meshes:
             for t in m.t:
                 p = [m.v[i] for i in t[:3]]
@@ -67,6 +69,8 @@ class Probe:
 
     def __call__(self, a, b, default=None):
         best = None
+        if self.half:
+            a, b = abs(a) if self.u == 1 else a, abs(b) if self.w == 1 else b
         for p in self.bins.get((int(a // self.cell), int(b // self.cell)), ()):
             (x0, y0), (x1, y1), (x2, y2) = ((q[self.u], q[self.w]) for q in p)
             d = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
@@ -127,6 +131,17 @@ def sculpt(s):
         hollow = deep * math.exp(-((z - b * .56) / (b * .15)) ** 2) * door
         kick = deep * .45 * math.exp(-abs(z - b * .36) / .030) * door
         return x, y + crest - hollow + kick, z
+    return shape
+
+
+def pressed(panels, half):
+    """Shallow hollows stamped into flat van sides: (x0, x1, z0, z1, depth), with soft edges."""
+    def shape(x, y, z):
+        if y > half * .72:
+            for x0, x1, z0, z1, d in panels:
+                k = min(x - x0, x1 - x, (z - z0) * 1.6, (z1 - z) * 1.6)
+                y -= d * smooth(0, .09, k)
+        return x, y, z
     return shape
 
 
@@ -192,6 +207,8 @@ def build(s):
            'cols': (26, 66, 22), 'cap': 9, **s['low']}
     if s['crease']:
         low.update(shape=sculpt(s), ridge=bonnet_lines(s), rows=38)
+    if s['press']:
+        low.update(shape=pressed(s['press'], s['half']))
     body = shell(**low, flare=[(x, wr, arch - .007, s['flare']) for x in axles])
     shells, cabin = (body,), None
     ahead, behind = (lambda n, p: p[0] > fx - .3 and n[2] < .9), (lambda n, p: p[0] < rx + .3 and n[2] < .9)
@@ -387,8 +404,8 @@ def build(s):
             rest.join(Mesh().join(mirror(s['mirror_mat'])).part(f'{names[0]}_l'), at=(x, k * (side(x - .02, z + .01, half - .1) + .095), z), mirror=k < 0)
         for x in axles:
             rest.join(stop, at=(x, k * (track - .010), wr), mirror=k < 0)
-    for x, y, high in s['seats']:
-        rest.join(seat(s['seat_mat'], high), at=(x, y, s['floor'] + s['seat_up']))
+    for i, (x, y, high) in enumerate(s['seats']):
+        rest.join(seat(s['seat_mat'], high, 3400 if i < 3 or len(s['seats']) < 7 else 1500), at=(x, y, s['floor'] + s['seat_up']))
     if s['dash']:
         x, z = s['dash']
         w = s['drive_y']
@@ -408,6 +425,7 @@ def build(s):
         if z:
             x = max((p(y, z + dz, 0) for y in (0, .12, .25) for dz in (-.05, .05)), key=lambda q: q * k)
             rest.join(pad((.008, .52, .112), .004, 'plate'), at=(x + k * .017, 0, z))
+            rest.join(letters(' '.join(number(s['title'])), (x + k * .0222, 0, z), .076, k))
             rest.join(pad((.060, .54, .13), .012, 'black'), at=(x - k * .017, 0, z))
     if s['crease']:
         details(s, rest, ends, side, Probe(shells, 2))

@@ -5,6 +5,7 @@ from functools import lru_cache
 from car import BACK, FRONT, SIDE, UP, sym
 from car_designs import CARS, bar, paint
 from parts import rim, tyre
+from glyph import letters, number
 from slim import slim
 from surf import Mesh, add, bend, circle, facing, lathe, outline, pad, spline, tube
 
@@ -87,7 +88,25 @@ def fittings(N, half, glass, z=.9):
                 m.join(pad((.004, .18, h), .002, 'chrome'), at=(x + .010, y + s * .16, glass + zz))
             m.join(pad((.03, .012, .05), .004, 'amber'), at=(N - .46, s * (half + .004), 1.18))
             rod(m, (N - 1.60, s * (half + .025), 1.22), (N - 1.60, s * (half + .025), glass + .60), .012, 'black')
-        z = top(N - .5, 0, 2.9)
+            for k, (z, d) in enumerate(((.60, .02), (.86, .06))):       # entry steps under the door
+                a = N - .54 - .02 * k
+                if side(a, z) is not None:
+                    q = side(a, z)
+                    m.join(pad((.34, .010, .15), .005, 'liner'), at=(a, s * (q + .001), z + .06))
+                    m.join(pad((.36, .06, .022), .008, 'alloy'), at=(a, s * (q - .012), z - .015))
+        roof = top(N - .5, 0, 2.9)
+        rows = []                                                      # tinted visor over the windscreen
+        for i in range(25):
+            y = (half - .16) * (i / 12 - 1)
+            z = roof - .30
+            x = ends[0](abs(y), z, N - .3)
+            rows.append([(x - .01, y, z + .05), (x + .10, y, z - .01), (x + .17, y, z - .12)])
+        m.grid(rows, 'darkglass', flip=True), m.grid([[(x - .004, y, z) for x, y, z in r] for r in rows], 'darkglass')
+        m.join(tube([r[2] for r in rows], .006, 'black', 8))
+        for y in (-.6, 0, .6):
+            x = ends[0](abs(y), roof - .27, N - .3)
+            rod(m, (x - .01, y, roof - .27), (x + .11, y, roof - .33), .008, 'black')
+        z = roof
         for y in (-.70, -.25, .25, .70):
             m.join(pad((.05, .09, .035), .012, 'amber'), at=(N - .62, y, top(N - .62, abs(y), z) + .012))
     return f
@@ -126,7 +145,7 @@ def chassis(x0, x1, half, axles, wr=.50, tank=None, lamps=True, guard=True):
                 for dy, mat in ((-.13, 'redlens'), (0, 'amber'), (.13, 'redlens')):
                     m.join(pad((.02, .115, .10), .01, mat), at=(x1 - .050, s * (half - .30) + dy, .63))
                 rod(m, (x1 + .02, s * .41, .65), (x1 + .05, s * .41, .80), .035, 'chassis')
-            m.join(pad((.012, .52, .115), .004, 'plate'), at=(x1 - .030, 0, .63))
+            m.join(pad((.012, .52, .115), .004, 'plate'), at=(x1 - .030, 0, .63)).join(letters(' '.join(number(str(x1))), (x1 - .0372, 0, .63), .076, -1))
     return f
 
 

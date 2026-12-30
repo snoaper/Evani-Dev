@@ -2,7 +2,7 @@
 import math
 
 from slim import slim
-from surf import Mesh, add, bend, circle, lathe, outline, pad, tube, unit
+from surf import Mesh, add, bend, circle, lathe, outline, pad, smooth, tube, unit
 
 
 def bike_wheel(r=.340, width=.034, spokes=32, hub=.018, knobs=0, rear=False):
@@ -136,26 +136,27 @@ def chain(loop, y=0., mat='chain'):
 def saddle(length=.270, wide=.145, mat='saddle'):
     """Padded saddle with its nose towards +x, on two rails."""
     m, rows = Mesh(), []
-    for i in range(41):
-        t = i / 40
+    for i in range(45):
+        t = .5 - .5 * math.cos(math.pi * i / 44)
         x = length * (.5 - t)
-        half = .018 + (wide / 2 - .018) * (3 * max(t - .28, 0) ** 2 / .52 - 2 * max(t - .28, 0) ** 3 / .37 if t < .98 else 1)
-        half = min(half, wide / 2) * math.sqrt(max(1 - (2 * t - 1) ** 14, .02))
-        top = .006 * math.cos(math.pi * 2 * t) + .010 * t
+        f = math.sqrt(max(1 - max((.13 - t) / .13, (t - .86) / .14, 0) ** 2, 0))       # rounded nose and tail
+        half = (.021 + (wide / 2 - .021) * smooth(.26, .80, t)) * max(f, .004)
+        top = .012 * smooth(.45, 1, t) + .003 * math.cos(6 * t) - .013 * (1 - f)
+        skirt = (.040 - .010 * smooth(.35, .8, t)) * (.30 + .70 * f)
         row = []
-        for j in range(25):
-            q = math.pi * (j / 24) * 1.24 - math.pi * .12
+        for j in range(29):
+            q = math.pi * (j / 28) * 1.20 - math.pi * .10
             y, z = math.cos(q), math.sin(q)
-            groove = -.006 * math.exp(-(half * y / .010) ** 2) * (1 if .12 < t < .9 else 0)
-            row.append((x, half * y, top + (.030 if z > 0 else .045) * math.copysign(abs(z) ** .7, z) + groove - .02))
+            groove = -.005 * math.exp(-(half * y / .009) ** 2) * smooth(.15, .3, t) * smooth(.92, .8, t)
+            row.append((x, half * math.copysign(abs(y) ** .8, y), top + (.020 * z ** .75 if z > 0 else -skirt * abs(z) ** .5) + groove - .010))
         rows.append(row)
     m.grid(rows, mat)
     if sum(n[2] for n in m.n) < 0:
         m.n = [tuple(-x for x in n) for n in m.n]
         m.t = [(a, c, b, k) for a, b, c, k in m.t]
-    nose = rows[0]
-    m.grid([nose, [(p[0] + .004, p[1] * .9, p[2] * .9 - .001) for p in nose], [(length / 2 + .006, p[1] * .55, p[2] * .6 - .008) for p in nose], [(length / 2 + .008, 0, -.012)] * len(nose)], mat, flip=False)
-    under = [[(p[0], p[1] * k, -.034) for p in (r[0], r[-1])] for r in rows for k in (.97,)]
+    for j in (4, 24):                             # piping where the top meets the sides
+        m.join(tube([(r[j][0], r[j][1] * 1.01, r[j][2]) for r in rows[1:-1]], .0014, 'black', 6))
+    under = [[(p[0], p[1] * k, p[2] + .007) for p in (r[0], r[-1])] for r in rows[3:-3] for k in (.90,)]
     m.grid(under, 'black', flip=True)
     for s in (-1, 1):
         m.join(tube(bend([(length * .40, s * .008, -.022), (length * .22, s * .020, -.050), (-length * .16, s * .022, -.050),
@@ -194,7 +195,7 @@ CITY = dict(
     seat_tube=.50, saddle_at=.76, fork=.395, head=.145, tubes=(.0165, .0205, .0165), frame='diamond', forks='rigid', brakes='disc',
     bars='swept', stem=(.075, .038), spacer=.034, guards=True, lamps=True, stand=True, rack=False, basket=False, bottle=False,
     ring=44, cogs=(18,), crank=.170, saddle=(.270, .145), flat_pedals=True, stabilisers=False, battery=False, second=0., wheel_mat='rimblack',
-    limit=(48000, 30000), colours=None)
+    limit=(60000, 34000), colours=None)
 
 
 def bicycle(**spec):
@@ -211,7 +212,7 @@ def bicycle(**spec):
     sus = s['forks'] == 'suspension'
     fat = max(s['tyre'] / 2 + .012, .030)
 
-    def bar(p, q, r0, r1=None, mat=P, seg=20, n=14):
+    def bar(p, q, r0, r1=None, mat=P, seg=28, n=5):
         r1 = r1 or r0
         m.join(tube([add(p, add(q, p, -1), i / n) for i in range(n + 1)], [r0 + (r1 - r0) * i / n for i in range(n + 1)], mat, seg))
 
@@ -235,6 +236,9 @@ def bicycle(**spec):
         high = add(head, fork, -min(.040, s['head'] * .3))
         bar(high, add(seat_top, up, -.030), t0)
         bar(low, bb, t1)
+        for u, v, k in ((.40, .425, .0006), (.435, .443, .0006), (.62, .628, .0006), (.638, .663, .0006)):      # painted bands
+            d = add(bb, low, -1)
+            bar(add(low, d, u), add(low, d, v), t1 + k, mat='white', n=1)
         bead(high, add(seat_top, head, -1), t0)
         bead(low, add(bb, crown, -1), t1)
         if stoker:
@@ -417,6 +421,7 @@ def bicycle(**spec):
             bar(add(k0, d, -.014), add(k1, d, .010), .0135, .0100, 'alloy', 16)
             m.join(tube([add(k0, (0, e * .03, 0)), add(k0, (0, -e * .012, 0))], .0150, 'alloy', 24))
             pd = add(k1, (0, -e * .058, 0))
+            m.join(tube([add(k1, (0, e * o, 0)) for o in (.009, .0085, -.0085, -.009)], [.010, .0125, .0125, .010], 'alloy', 24)), m.join(tube([add(k0, (0, -e * o, 0)) for o in (.012, .0135)], [.010, .008], 'black', 20))
             m.join(tube([add(k1, (0, -e * .004, 0)), add(pd, (0, -e * .046, 0))], .0068, 'steel', 12))
             if s['flat_pedals']:
                 for f in (-1, 1):
@@ -533,7 +538,7 @@ BIKES = {
         rack=True, basket=True, battery=True, saddle=(.262, .185), ring=42, cogs=(20,)),
     'tandem-bicycle': dict(
         title='Tandem bicycle', tags=['bicycle', 'bike', 'tandem', 'two riders'], colours=coat(.012, .070, .20),
-        rear=-.440, second=.690, head=.165, stand=False, bottle=True, ring=46, limit=(58000, 30000)),
+        rear=-.440, second=.690, head=.165, stand=False, bottle=True, ring=46, limit=(64000, 34000)),
 }
 
 

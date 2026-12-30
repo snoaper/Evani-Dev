@@ -95,7 +95,7 @@ def wheel(radius=.32, rimr=.215, width=.215, spokes=5, style='twin', mat='alloy'
 
 
 @lru_cache(None)
-def seat(mat='cloth', high=.64):
+def seat(mat='cloth', high=.64, count=3400):
     """Car seat facing +x, with its base at the origin: stitched panels, side bolsters, headrest and runners."""
     m, back = Mesh(), Mesh()
     k = high / .64
@@ -150,7 +150,7 @@ def seat(mat='cloth', high=.64):
     for s in (-1, 1):
         m.join(pad((.46, .035, .05), .01, 'black', n=3), at=(0, s * .17, .035)), m.join(pad((.30, .025, .09), .012, 'plastic', n=3), at=(-.04, s * .262, .185))
     from slim import slim
-    return slim(m, 3400)
+    return slim(m, count)
 
 
 def steering(r=.185):

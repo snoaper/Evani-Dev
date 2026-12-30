@@ -5,6 +5,7 @@ import sys
 from bike import bike_wheel
 from moto import cast_wheel, loft
 from parts import seat, steering, wheel
+from glyph import letters, number
 from slim import slim
 from surf import Mesh, add, bend, lathe, pad, rounded, spline, tube
 from truck_designs import rod, slab
@@ -205,7 +206,7 @@ def box_trailer():
         slab(m, x - math.copysign(.022, x), x, -w, w, z0, z1, 'galvanised', .006), slab(m, x - math.copysign(.03, x), x + math.copysign(.012, x), -w, w, z1 - .02, z1 + .018, 'galvanised', .010)
         for y in (-.3, 0, .3):
             slab(m, x, x + math.copysign(.014, x), y - .02, y + .02, z0, z1 - .02, 'galvanised', .005)
-    J(pad((.010, .40, .11), .004, 'plate'), at=(x1 - .022, 0, z0 + .16)), rod(m, (-.02, -w - .1, r), (-.02, w + .1, r), .028, 'galvanised', 14)
+    J(pad((.010, .40, .11), .004, 'plate'), at=(x1 - .022, 0, z0 + .16)), J(letters(' '.join(number('trailer')), (x1 - .0282, 0, z0 + .16), .060, -1)), rod(m, (-.02, -w - .1, r), (-.02, w + .1, r), .028, 'galvanised', 14)
     slab(m, x0 + .95, x1 + .3, -.035, .035, z0 - .13, z0 - .06, 'galvanised', .010)
     for s in (-1, 1):
         rod(m, (x0 - .15, s * .48, z0 - .07), (x0 + .55, s * .03, z0 - .09), .022, 'galvanised', 10), J(tube([(-.35, s * .5, r + .06), (-.02, s * .5, r + .03), (.32, s * .5, r + .06)], .018, 'black', 8))
@@ -228,7 +229,7 @@ def quad_bike():
             for i in range(25):
                 q = math.pi * (.10 + .80 * i / 24)
                 e = 1 - .30 * abs(i / 12 - 1) ** 5
-                rows.append([(x + (r + .085) * 1.12 * math.cos(q), s * (.17 + (.44 * e) * j / 8), r + (r + .085) * math.sin(q) * (1 - .05 * (j / 8) ** 3)) for j in range(9)])
+                rows.append([(x + (r + .085) * 1.12 * math.cos(q), s * (.17 + (.44 * e) * j / 32), r + (r + .085) * math.sin(q) * (1 - .05 * (j / 32) ** 3) + .004 * math.exp(-((j / 32 - .30) / .06) ** 2) + .004 * math.exp(-((j / 32 - .72) / .06) ** 2)) for j in range(33)])
             m.grid(rows, 'paint', flip=s < 0), m.grid([[add(p, (0, 0, -.006)) for p in q] for q in rows], 'black', flip=s > 0), J(tube([q[-1] for q in rows], .010, 'black', 8))
             J(tube([(x + .10, s * .16, .36), (x, s * .42, r)], .016, 'frame', 10)), J(tube([(x - .10, s * .16, .36), (x, s * .42, r)], .016, 'frame', 10)), J(tube([(x, s * .17, .48), (x, s * .42, r + .06)], .014, 'frame', 10))
             p0, p1 = (x + .02, s * .20, .66), (x + .02, s * .36, .36)
@@ -237,7 +238,11 @@ def quad_bike():
         slab(m, -.22, .28, s * .17, s * .44, .30, .325, 'black', .010)
         for i in range(6):
             slab(m, -.18 + i * .08, -.165 + i * .08, s * .20, s * .42, .322, .334, 'alloy', .003, 2)
-        J(loft([(.72, .72, .012, .018, 2.4), (.82, .69, .050, .034, 2.6), (.90, .66, .012, .014, 2.4)], 'bulb', 24, 16, y=s * .115)), J(loft([(.70, .722, .016, .024, 2.4), (.82, .694, .057, .042, 2.6), (.912, .66, .014, .018, 2.4)], 'lens', 24, 16, y=s * .115))
+        turn_ = lambda p: (p[0] * .88 - p[2] * .47, p[1], p[0] * .47 + p[2] * .88)
+        for prof, mat in (([(.050, -.03), (.058, -.01), (.058, .014), (.051, .018)], 'black'), ([(.051, .014), (.044, .004), (.024, -.012), (0, -.016)], 'chrome'), ([(.016, -.012), (.014, .002), (0, .006)], 'bulb'), ([(.051, .013), (.034, .020), (0, .023)], 'lens')):
+            o = lathe(prof, mat, 32, 'x')
+            o.v, o.n = [turn_(p) for p in o.v], [turn_(p) for p in o.n]
+            J(o, at=(.872, s * .118, .752))
         J(pad((.03, .08, .045), .012, 'redlens'), at=(rx - .43, s * .22, .60))
         c = (.34, 0, 1.00)
         g0, g1 = (.29, s * .24, 1.06), (.24, s * .385, 1.05)

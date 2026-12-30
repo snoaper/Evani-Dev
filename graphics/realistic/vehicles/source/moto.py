@@ -3,6 +3,7 @@ import math
 import sys
 
 from bike import belt, bike_wheel, chain, pitch, rotor, sprocket
+from glyph import letters, number
 from slim import slim
 from surf import Mesh, add, bend, lathe, pad, spline, tube, unit
 
@@ -234,7 +235,7 @@ def motorcycle(id):
             else:
                 m0, m1 = add(g0, (.02, -s * .03, .03)), add(g0, (.045, s * .075, .145))
             J(tube(bend([m0, add(m1, (0, -s * .03, -.03)), m1], radius=.03), .0058, 'black' if not cruiser else 'chrome', 10))
-            J(pad((.036, .135, .080), .018, 'black' if not cruiser else 'chrome', n=6), at=add(m1, (.004, s * .045, .01)))
+            J(loft([(-.014, 0, .066, .040, 3.2), (.004, 0, .066, .039, 3), (.022, 0, .046, .028, 2.6), (.032, 0, .012, .010, 2.3)], 'black' if not cruiser else 'chrome', 32, 18), at=add(m1, (.002, s * .045, .01)))
             J(pad((.004, .118, .064), .002, 'chrome'), at=add(m1, (-.0145, s * .045, .01)))
         else:                                    # hand guards
             J(tube(bend([add(g1, (.0, s * .02, 0)), add(g1, (.085, s * .0, -.005)), add(g0, (.085, 0, -.005)), add(g0, (.02, -s * .05, .0))], radius=.04), [.012] * 60, 'paint', 8))
@@ -244,6 +245,18 @@ def motorcycle(id):
         rod(add(c, (.006, -.13, .075)), add(c, (.006, .13, .075)), .020, 'plastic')
     if cruiser:
         J(lathe([(.062, -.05), (.070, 0), (.070, .012), (.062, .016)], 'chrome', 40, 'z'), at=add(c, (.05, 0, .055))), J(lathe([(.062, .013), (0, .014)], 'gloss', 40, 'z'), at=add(c, (.05, 0, .055)))
+    elif naked:                                  # speedometer and rev counter
+        for s in (-1, 1):
+            for prof, mat in (([(0, -.045), (.030, -.040), (.042, -.010), (.044, .012)], 'black'), ([(.044, .010), (.045, .016), (.040, .018), (.039, .013)], 'chrome'), ([(.040, .012), (0, .012)], 'gloss')):
+                o = lathe(prof, mat, 36, 'z')
+                o.v, o.n = ([(p[0] * .85 - p[2] * .53, p[1], p[0] * .53 + p[2] * .85) for p in q] for q in (o.v, o.n))
+                J(o, at=add(c, (.070, s * .050, .060)))
+            for i in range(9):                   # marks round the dial, and a needle
+                q = math.radians(215 - 31 * i)
+                u, v = .033 * math.sin(q), -.033 * math.cos(q)
+                J(pad((.006, .0022, .0015), .0005, 'white', n=2), at=add(c, (.070 + u * .85 - .0135 * .53, s * .050 + v, .060 + u * .53 + .0135 * .85)))
+            J(tube([add(c, (.070 - .0140 * .53, s * .050, .060 + .0140 * .85)), add(c, (.070 - .018 * .85 - .0140 * .53, s * .050 + .018, .060 - .018 * .53 + .0140 * .85))], .0011, 'orangetrim', 6))
+        J(pad((.03, .14, .03), .010, 'black'), at=add(c, (.055, 0, .020)))
     else:
         J(pad((.030, .155, .085), .012, 'gloss'), at=add(c, (.055, 0, .045)) if not sport else (fx - .19, 0, 1.0)), J(pad((.05, .165, .070), .014, 'black'), at=add(c, (.075, 0, .025)))
 
@@ -260,7 +273,9 @@ def motorcycle(id):
             rod(add(p, (-.06, s * r * .7, -.01)), add(p, (-.06, s * (r + .07), -.02)), .007, 'black')
     if dirt:
         J(pad((.012, .20, .22), .006, 'white', puff=.012, n=6), at=add(c, (.10, 0, -.10)))
-        J(pad((.016, .075, .055), .008, 'bulb'), at=add(c, (.108, 0, -.13)))
+        J(pad((.020, .118, .070), .010, 'black', n=5), at=add(c, (.114, 0, -.135)))
+        J(pad((.010, .100, .052), .005, 'reflector', n=5), at=add(c, (.122, 0, -.135))), J(pad((.012, .100, .052), .006, 'lens', n=5), at=add(c, (.125, 0, -.135)))
+        J(lathe([(.015, 0), (.013, .008), (0, .010)], 'bulb', 24, 'x'), at=add(c, (.126, 0, -.135)))
 
     # Engine, frame, exhaust
     ex, ez = (.02, .40) if not cruiser else (.05, .36)
@@ -303,6 +318,26 @@ def motorcycle(id):
             rod(add(p0, d, .15), p1, .012, 'steel', 12)
             pts = [add(add(add(p0, d, .15 + .7 * i / 96), (1, 0, 0), .028 * math.cos(i * .52)), (0, 1, 0), .028 * math.sin(i * .52)) for i in range(97)]
             J(tube(pts, .0052, 'chrome' if cruiser else 'paint', 7)), rod(p0, add(p0, d, .3), .020, 'black')
+        # Intakes, air box, coils and wiring fill the space under the tank
+        if naked or dirt:
+            zz = .66 if naked else .70
+            J(pad((.17, .20 if naked else .15, .17), .035, 'plastic', n=6), at=(ex - .20, 0, zz))
+            for y in ((-.075, -.025, .025, .075) if naked else (0,)):
+                J(tube([(ex - .12, y, zz - .01), (ex - .07, y, zz - .015), (ex + .05, y, zz - .03)], [.024, .021, .021] if naked else [.034, .030, .030], 'rubber', 18))
+                J(pad((.045, .040 if naked else .07, .065), .010, 'alloy'), at=(ex - .045, y, zz - .015))
+                rod((ex + .12, y, ez + .30), (ex + .145, y, ez + .375 if naked else ez + .34), .009, 'black')
+            both((ex - .02, .115, zz + .05), (ex + .20, .110, zz + .09), .006, 'black')
+            J(tube(bend([(ex + .28, .10, .72), (ex + .20, .135, .62), (ex + .02, .140, .56), (ex - .22, .115, .50)], radius=.07), .010, 'rubber', 12))
+            J(pad((.055, .035, .055), .010, 'steel'), at=(ex + .20, -.105, .745 if naked else .70))
+        if naked:
+            for s in (-1, 1):                    # side covers and radiator shrouds
+                J(loft([(-.36, .675, .010, .030, 3), (-.30, .670, .022, .060, 3), (-.19, .655, .026, .075, 3), (-.10, .640, .012, .045, 3)], 'paint', 28, 22, y=s * .112))
+                J(loft([(.27, .735, .006, .060, 3), (.33, .700, .016, .110, 3), (.38, .655, .016, .105, 3), (.42, .620, .006, .060, 3)], 'paint', 28, 20, y=s * .163))
+            J(lathe([(.036, 0), (.036, .008), (.030, .014), (.012, .016), (0, .016)], 'chrome', 32, 'z'), at=(.10, 0, .976))
+            both((-.40, .125, .735), (-.70, .095, .800), .009, 'black')
+        if cruiser:
+            J(pad((.10, .17, .13), .03, 'black', n=5), at=(ex - .17, 0, .56)), J(tube(bend([(.32, .09, .74), (.20, .13, .62), (.05, .15, .52), (-.14, .13, .46)], radius=.07), .008, 'black', 10))
+            J(lathe([(.045, -.012), (.052, 0), (.045, .012), (.018, .018), (0, .018)], 'chrome', 32), at=(ex + .24, .12, .66))      # horn
         # Exhaust
         if cruiser:
             for i, x0 in enumerate((ex + .15, ex - .10)):
@@ -364,7 +399,7 @@ def motorcycle(id):
         J(pad((.24, .20, .012), .005, 'alloy'), at=(ex, 0, ez - .205))
         tail = (-.95, .895)
     else:                                        # scooter body
-        J(loft([(-.86, .60, .040, .05, 2.4), (-.76, .60, .130, .130, 2.7), (-.55, .575, .180, .175, 2.8), (-.34, .555, .165, .190, 2.8), (-.20, .52, .110, .200, 2.9), (-.14, .50, .06, .16, 2.6)], 'paint', 48, 40))
+        J(loft([(-.86, .60, .040, .05, 2.4), (-.76, .60, .130, .130, 2.7), (-.55, .575, .180, .175, 2.8), (-.34, .555, .165, .190, 2.8), (-.20, .53, .135, .190, 2.8), (-.15, .52, .095, .165, 2.5), (-.115, .51, .035, .10, 2.2)], 'paint', 48, 40))
         J(loft([(-.80, .765, .070, .025, 2.6), (-.66, .775, .125, .045, 2.8), (-.42, .765, .150, .045, 2.8), (-.22, .745, .110, .040, 2.7), (-.14, .73, .05, .025, 2.4)], 'saddle', 40, 34))
         J(loft([(-.24, .285, .150, .040, 4), (-.05, .275, .170, .035, 4), (.18, .275, .170, .035, 4), (.32, .290, .140, .045, 3.6)], 'paint', 40, 24)), J(pad((.36, .27, .012), .005, 'rubber'), at=(.03, 0, .315))
         for i in range(7):
@@ -382,11 +417,17 @@ def motorcycle(id):
         J(s1)
         edge = [r[-1] for r in rows] + [p for p in reversed(rows[-1])][1:-1] + [r[0] for r in reversed(rows)]
         J(tube([add(p, (-.008, 0, 0)) for p in edge], .011, 'chrome', 10))
-        J(loft([(c[0] - .06, c[2] + .035, .075, .040, 2.6), (c[0] + .05, c[2] + .030, .120, .070, 2.6), (c[0] + .13, c[2] + .015, .095, .070, 2.4), (c[0] + .17, c[2] + .010, .04, .035, 2.2)], 'paint', 40, 26))
+        J(loft([(c[0] - .06, c[2] + .035, .075, .040, 2.6), (c[0] + .05, c[2] + .030, .120, .070, 2.6), (c[0] + .125, c[2] + .013, .082, .074, 2.1), (c[0] + .135, c[2] + .012, .070, .066, 2)], 'paint', 40, 26))
         p = (c[0] + .150, 0, c[2] + .012)
         J(lathe([(.074, -.03), (.076, .024), (.068, .032)], 'chrome', 44, 'x'), at=p), J(lathe([(.068, .030), (.045, .042), (0, .047)], 'lens', 40, 'x'), at=p), J(lathe([(.067, .024), (.04, .002), (0, -.010)], 'reflector', 40, 'x'), at=p), J(lathe([(.016, -.008), (.016, .016), (0, .020)], 'bulb', 20, 'x'), at=p)
         for s in (-1, 1):
             J(loft([(.36, .70, .012, .018, 2.4), (.41, .70, .028, .026, 2.4), (.445, .70, .010, .014, 2.4)], 'amber', 20, 14, y=s * .150)), J(loft([(-.83, .64, .010, .018, 2.4), (-.79, .64, .026, .026, 2.4), (-.74, .64, .010, .018, 2.4)], 'amber', 20, 14, y=s * .118))
+        J(tube([add(foot, up, t) for t in (.27, .30, .38, .48, .58, .64, .66)], [.026, .040, .056, .060, .054, .040, .024], 'paint', 32))   # nose over the steering column
+        J(tube([add(add(foot, up, .32 + .025 * i), fwd, .057 + .004 * math.sin(i / 10 * math.pi)) for i in range(11)], .006, 'chrome', 10))
+        for s in (-1, 1):
+            J(tube([(-.20 - .058 * i, s * (.128 + .056 * math.sin(math.pi * min((i + 1.2) / 9.5, 1)) ** .8), .565 + .004 * i) for i in range(10)], .0055, 'chrome', 10))
+            for i in range(5):
+                J(pad((.075, .010, .007), .003, 'black', n=2), at=(-.40 + .006 * i, s * (.171 - .0035 * i), .505 - .019 * i))
         # Engine and gearbox beside the rear wheel, silencer on the other side
         J(loft([(rx - .09, rr + .01, .025, .070, 2.8), (rx + .02, rr + .01, .040, .090, 2.8), (rx + .30, rr + .05, .040, .085, 2.8), (rx + .40, rr + .06, .025, .070, 2.6)], 'enginecase', 32, 28, y=rw / 2 + .055))
         for i in range(8):
@@ -405,6 +446,7 @@ def motorcycle(id):
         low = (tx - .02, 0, tz - .20) if not scoot else (tx + .015, 0, tz - .13)
         J(tube(bend([(tx + .08, 0, tz - .03), (tx + .01, 0, tz - .09), add(low, (.012, 0, .02))], radius=.03), .014, 'black', 10))
         J(pad((.010, .190, .140), .004, 'black'), at=add(low, (.004, 0, -.02))), J(pad((.006, .180, .130), .003, 'plate'), at=add(low, (-.004, 0, -.02)))
+        [J(letters(t, add(low, (-.0078, 0, d)), .044, -1)) for t, d in zip(number(id), (.008, -.048))]
         if not scoot:
             for s in (-1, 1):
                 p = (tx + .04, s * .135, tz - .06)
