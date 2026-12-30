@@ -710,153 +710,469 @@ def _():
 # ---- nature
 @asset('nature', 'oak-tree-broad', WILD+' farming-sim', 'tree foliage')
 def _():
-    t = branches(5.2, .3, 2, 7, spread=62)
-    foliage(t, 1.05, 62, .4, .28, flat=.75)
+    # flared, twisting trunk with root buttresses and long limbs
+    rows = []
+    for z in np.r_[-.02, .05, .15, .3, .5, .8, 1.2, 1.6, 2.0]:
+        a = np.arange(40)*TAU/40
+        fl = math.exp(-max(z, 0)*3.2)
+        r = .27+.34*fl*(.45+.55*np.abs(np.cos(a*2.5+.6))**1.6)+.018*np.sin(a*7+z*2.5)+.012*np.sin(a*13-z*4)-.025*z
+        rows.append(np.c_[r*np.cos(a+z*.18)+.05*math.sin(z*1.3), r*np.sin(a+z*.18), np.full(40, z)])
+    loft(rows, 'bark', soft=70)
+    T = []
+    with at(.03, 0, 1.75):
+        for i, (yaw, el, L) in enumerate(((10, 22, 2.5), (82, 34, 2.2), (150, 18, 2.6), (222, 30, 2.3), (292, 22, 2.5), (40, 66, 2.5), (200, 72, 2.4))):
+            y, e = math.radians(yaw), math.radians(el)
+            d = np.array([math.cos(y)*math.cos(e), math.sin(y)*math.cos(e), math.sin(e)])
+            k = np.array([-d[1], d[0], 0])*rand(-.25, .25)
+            p = [np.zeros(3)-[0, 0, .15], d*L*.3+k*.3+[0, 0, .1], d*L*.62-k*.4+[0, 0, .15], d*L+[0, 0, .45]]
+            tube(p, [.16, .125, .085, .04], 'bark', 14, 5)
+            for j, t in enumerate((.45, .68, .86)):
+                q = spline(p, 8)
+                b = q[int(t*(len(q)-1))]
+                v = d*.6+np.array([-d[1], d[0], 0])*(1 if (i+j) % 2 else -1)*.8+[0, 0, .55]
+                v = v/np.linalg.norm(v)*rand(.7, 1.05)
+                tube([b, b+v*.5+[0, 0, .06], b+v], [.055, .036, .015], 'bark', 8, 3)
+                T.append((b+v, 0))
+            T.append((p[-1], 0))
+        T += [((0, 0, 2.6), 0), ((.5, -.5, 2.4), 0), ((-.6, .3, 2.35), 0)]
+        foliage(T, .92, 60, .20, .12, flat=.72, tint=('#38692a', '#93bd55'))
+    for a in range(0, 360, 60):
+        tuft(7, .22, .02, .12, at_=(.62*math.cos(a), .62*math.sin(a), 0))
 
 
 @asset('nature', 'pine-tree-tall', WILD+' battle-royale', 'tree conifer evergreen')
 def _():
-    tube([(0, 0, 0), (.05, 0, 4), (0, .03, 9.4)], [.26, .15, .02], 'bark', 10)
-    for i in range(58):
-        f = i/57
-        L = 2.3*(1-f)**.8+.2
-        with at(0, 0, 1.6+7.4*f**.92, (0, 0, i*137.5+rand(-10, 10))):
-            plume([(L*t, 0, -.32*L*t*t+.1*L*t) for t in np.linspace(0, 1, 6)], .42*L+.1, 11, tint=('#24472e', '#6a9a5c'), w=.06*L+.03, sweep=.8, droop=.2,
-                  r=(.02, .004), stem='bark', ends=.45)
+    tube([(0, 0, -.02), (.0, 0, .35), (.05, 0, 4), (0, .03, 9.3)], [.34, .24, .15, .02], 'bark#6f5442', 18, 6)
+    for i in ring(6, .20):
+        tube([(.02, 0, .30), (.14, 0, .06), (.30, 0, -.02)], [.08, .07, .02], 'bark#6f5442', 8, 4)
+    lo, hi = lin('#2c5138'), lin('#7aa566')
+    C, U, N, L, K = [], [], [], [], []
+    for i in range(96):
+        f = i/95
+        R = 2.15*(1-f)**.82+.16
+        z, a = 1.35+7.75*f**.95, math.radians(i*137.5+rand(-12, 12))
+        d = np.array([math.cos(a), math.sin(a), 0])
+        s = np.array([-d[1], d[0], 0])
+        dr = .34*(1-f)+.02
+
+        def q(t, R=R, d=d, z=z, dr=dr):
+            return d*R*t+np.array([0, 0, z-dr*R*t+.42*R*dr*t*t*2-.05*R*t])
+        rod(q(0), q(.8), .035*(1-f)+.008, 'bark#5b4436', r2=.006, seg=6)
+        m = max(2, round(R*2.6))
+        for j in range(m):
+            t = (j+.35)/m
+            for e in ((-1, 1) if j < m-1 else (-1, 0, 1)):
+                l = (.95-.30*t)*min(1, R*.62+.12)
+                C.append(q(t*.86))
+                U.append(d*(.75+.5*t)+s*e*.85+[0, 0, -dr*.8+.14])
+                N.append([d[0]*.12, d[1]*.12, 1])
+                L.append(l*rand(.85, 1.15))
+                K.append((lo+(hi-lo)*min(1, .10+.75*t+rand(-.12, .12)))*(.55+.45*t))
+    C, L = np.array(C), np.array(L)
+    out = C-np.c_[np.zeros((len(C), 2)), C[:, 2]-.5]
+    from shapes import cards
+    cards(C, U, N, L, L*.92, 'needles#ffffff', np.clip(np.array(K), 0, 1), .22, smooth=out/np.linalg.norm(out, axis=1)[:, None]*.8+[0, 0, .6])
+    cards([(0, .02, 8.9)]*3, [(0, 0, 1)]*3, [(1, 0, 0), (-.5, .87, 0), (-.5, -.87, 0)], .75, .42, 'needles#ffffff', np.tile(hi*.85, (3, 1)), .02)
+    for x, y in ((.4, .25), (-.35, .3), (.1, -.5)):
+        tuft(10, .25, .02, .12, at_=(x, y, 0))
 
 
 @asset('nature', 'palm-tree-coastal', WILD+' 3d-platformer', 'tree tropical beach')
 def _():
-    p = [(0, 0, 0), (.35, 0, 1.5), (.8, 0, 3.2), (1.0, 0, 5)]
-    tube(p, [.22, .16, .14, .13], 'bark#9a8160', 12, 8)
-    q = spline(p, 7)
-    for i in range(1, len(q)):
-        torus(.165-.04*i/len(q), .022, q[i], 'bark#7d6748', (0, 14, 0), 12, 5)
-    with at(1.0, 0, 5.0):
-        for i in range(13):
-            e = math.radians(50-i*7)
-            with at(rot=(0, 0, i*137.5)):
-                plume([(2.5*t*math.cos(e*.4), 0, 2.5*(t*math.sin(e)*1.1-1.15*t*t)) for t in np.linspace(0, 1, 9)], .66, 27)
-        for i in ring(5, .16):
-            ball(.12, (0, 0, -.16), 'wood#6b4a2a', s=(1, 1, 1.15), seg=12, rows=8)
+    P = [(0, 0, -.03), (.10, 0, .5), (.40, 0, 1.7), (.80, 0, 3.3), (1.0, 0, 5.0)]
+    q = spline(P, 11)
+    n = len(q)
+    rad = np.interp(np.arange(n)/(n-1), [0, .05, .12, .3, .8, 1], [.33, .25, .19, .155, .135, .15])
+    # ringed trunk with split leaf-scar collars
+    R = []
+    d = np.gradient(q, axis=0)
+    a = np.arange(30)*TAU/30
+    for j in range((n-1)*2):
+        t = j/2
+        c = np.array([np.interp(t, np.arange(n), q[:, k]) for k in range(3)])
+        e = d[int(t)]/np.linalg.norm(d[int(t)])
+        u = np.cross(e, (0, 1, 0))
+        u /= np.linalg.norm(u)
+        v = np.cross(e, u)
+        r = np.interp(t, np.arange(n), rad)*(1.075 if j % 2 else .955)*(1+.03*np.sin(a*5+j*2.1)+.02*np.sin(a*9-j))
+        R.append(c+np.outer(r*np.cos(a), u)+np.outer(r*np.sin(a), v)+np.outer(.015*np.sin(a*4+j), e))
+    loft(R, 'bark#a48d6c', soft=30)
+    for i in ring(11, .20):
+        tube([(-.02, 0, .10), (.05, 0, .03), (rand(.10, .20), 0, -.01)], [.022, .018, .006], 'bark#7d684e', 6, 3)
+    with at(1.0, 0, 5.0, (0, 6, 0)):
+        lathe([(.12, -.28), (.17, -.10), (.19, .10), (.12, .30), (.03, .45), (0, .46)], m='bark#8c7a4c', seg=20)
+        for i in ring(9, .13, 11):
+            tube([(0, 0, -.25), (.07, 0, .05), (.17, 0, .22)], [.05, .042, .02], 'bark#8f7f55', 8, 3, flat=1.8)
+        for i in range(23):
+            e = math.radians(74-i*5.4)
+            L = 2.75*(.72+.28*min(1, i/7))*rand(.93, 1.06)
+            dead = i > 20
+            with at(0, 0, .12-.012*i, (0, 0, i*137.5+rand(-6, 6))):
+                T = np.linspace(0, 1, 13)
+                p = [(L*t*math.cos(e*(.55 if e > 0 else .8)), .10*L*t*t*math.sin(i*1.7), L*(t*math.sin(e)*.95-(.78+.12*math.cos(e))*t**2.1)) for t in T]
+                plume(p, .60, 46, tint=('#8a7a45', '#b9a468') if dead else ('#3b6f2f', '#9fbb55'), w=.030, sweep=.62, droop=.34, r=(.036, .005), stem='leaf#a9a45c' if not dead else 'bark#9a875c', ends=.30)
+        for i in ring(7, .19):
+            r = .115*rand(.9, 1.1)
+            with at(0, 0, -.20-.06*(i % 2), (rand(-20, 20), 24, 0)):
+                sdf([((0, 0, 0), None, (r, r, r*1.18)), ((r*.35, 0, -.02), None, (r*.75, r*.8, r)), ((-r*.3, r*.3, -.02), None, (r*.75, r*.75, r))], .04, 20, 'wood#7a5a34' if i % 3 else 'leaf#7f9a45')
+            tube([(0, 0, -.08), (-.03, 0, .04), (-.11, 0, .12)], .012, 'bark#8f7f55', 6)
+    for x, y in ((.32, .2), (-.3, .1), (.05, -.36)):
+        tuft(16, .32, .016, .12, at_=(x, y, 0), tint=('#6a7c3a', '#c2bf74'))
 
 
 @asset('nature', 'mossy-boulder', WILD, 'rock stone')
 def _():
-    rock(1.9, 1.5, 1.15, m='stone', seed=5, sub=4, cuts=20)
-    rock(.7, .6, .42, (1.05, -.4, 0), 'stone', seed=8)
-    rock(.42, .5, .28, (-.95, -.62, 0), 'stone', seed=11)
-    for x, y, z, r in ((-.2, .1, 1.0, .5), (.35, .2, .93, .36), (-.55, -.05, .84, .3), (1.05, -.38, .37, .2)):
-        moss(r, (x, y, z))
-    for p in ((-1.05, -.2, 0), (.4, -.85, 0), (1.35, .1, 0)):
-        tuft(14, .3, .025, .08, at_=p)
+    def big(sx, sy, sz, p, seed, sub, amp=.055):
+        """Faceted rock with bedding cracks and weathered pits."""
+        k = len(S.parts)
+        rock(sx, sy, sz, p, 'stone', seed=seed, sub=sub, cuts=24, soft=48)
+        r = S.parts[k]
+        q = (r.V-r.V.mean(0))/max(sx, sy)
+        n = waves(q, 5, seed)*.5+waves(q, 11, seed+1)*.3+waves(q, 25, seed+2)*.18
+        c = np.abs(waves(q*[1, 1, 1.5], 3.2, seed+3))
+        o = q/np.maximum(np.linalg.norm(q, axis=1), 1e-9)[:, None]
+        r.V = r.V+o*(amp*max(sx, sy)*(n-.75*np.exp(-(c/.055)**2)))[:, None]
+        r.local = r.V.copy()
+        g = np.clip(.98+.16*n-.42*np.exp(-(c/.06)**2), .45, 1.15)
+        r.tint = np.c_[g, g*.985, g*.955]
+        if '#' not in r.mat:
+            r.mat = 'stone'
+    big(1.95, 1.55, 1.25, (0, 0, -.05), 5, 5)
+    big(.78, .66, .50, (1.08, -.42, -.03), 8, 4)
+    big(.44, .54, .32, (-.98, -.66, -.02), 11, 4)
+    for i, (x, y, r) in enumerate(((1.42, .28, .10), (-.62, -.98, .08), (.52, -1.0, .11), (1.62, -.62, .07), (-1.22, .12, .10))):
+        rock(r*2, r*1.7, r*1.3, (x, y, -.01), 'stone', (0, 0, i*50), sub=2)
+    for x, y, z, r, s in ((-.18, .12, 1.12, .62, (1, .85, .3)), (.52, .22, .95, .34, (1.1, .8, .3)), (-.70, -.10, .75, .30, (.8, 1.2, .3)), (1.05, -.38, .45, .27, (1, .8, .3)), (-.96, -.62, .28, .17, (1, .8, .3))):
+        moss(r, (x, y, z), s)
+    # ferns in the shelter of the rock, grasses and small mushrooms
+    for fx, fy, k, n in ((-.98, .40, 1.0, 9), (.55, -.92, .85, 8), (1.55, .05, .6, 6)):
+        with at(fx, fy, 0, s=k):
+            for i in ring(n, .01, rand(0, 40)):
+                e = rand(.5, 1.0)
+                plume([(.46*t*e+.02, 0, .52*(t-.62*t*t)*(1.5-e*.5)) for t in np.linspace(0, 1, 9)], .15, 17, tint=('#3a6a2c', '#8fb74c'), w=.013, sweep=.4, droop=.12, r=(.005, .0012), stem='leaf#6f8a3e', ends=.32)
+    for x, y in ((-1.08, -.25), (.30, -.95), (1.30, .22), (.75, -.78), (-.35, -.96)):
+        tuft(26, .30, .013, .10, at_=(x, y, 0))
+    for x, y, h in ((-.52, -.93, .085), (-.46, -.90, .06), (-.57, -.88, .05)):
+        with at(x, y, 0, (rand(-8, 8), 0, 0)):
+            lathe([(0, 0), (.011, 0), (.008, h*.5), (.007, h), (0, h)], m='food#e8dcc2', seg=12)
+            lathe([(.006, h*.9), (.030, h*.88), (.032, h*.93), (.024, h*1.12), (.010, h*1.25), (0, h*1.27)], m='food#b87a42', seg=20)
 
 
 @asset('nature', 'red-toadstool-cluster', WILD+' 3d-platformer', 'mushroom fungus fairy')
 def _():
+    # leaf litter, moss bed and grass
+    lathe([(0, 0), (.30, 0), (.29, .006), (.20, .014), (0, .018)], m='soil#4a3626', seg=40)
+    moss(.16, (.06, .02, .02), (1.2, 1, .25))
+    moss(.10, (-.17, -.02, .015), (1.0, .8, .25))
     c = 'food#efe6cf'
-    for x, y, h, r, le in ((0, 0, .26, .13, 4), (.16, -.06, .16, .08, -12), (-.13, -.08, .12, .062, 14), (.05, -.16, .07, .035, 5)):
-        with at(x, y, 0, (0, le, 0)):
-            lathe([(0, 0), (r*.36, 0), (r*.32, h*.12), (r*.2, h*.4), (r*.19, h*.92), (0, h*.95)], m=c, seg=16)
-            lathe([(r*.19, h*.62), (r*.42, h*.6), (r*.2, h*.7)], m=c, seg=16)
-            lathe([(r*.18, h*.9), (r*.9, h*.86), (r, h*.87), (r*.98, h*.93), (r*.82, h+r*.36), (r*.45, h+r*.62), (0, h+r*.7)], m='gloss#c8281f', seg=28, sm=2)
-            for i in ring(28):
-                box(r*.7, r*.012, r*.07, (r*.53, 0, h*.88-r*.07), c, b=0)
-            for i in range(13):
-                a, t = i*2.4, math.sqrt((i+.5)/14)
-                rr = r*.93*t
-                z = np.interp(rr, [0, r*.45, r*.82, r*.98], [h+r*.7, h+r*.62, h+r*.36, h*.95])
-                ball(r*rand(.06, .13), (rr*math.cos(a), rr*math.sin(a), z), 'food#f6f0e0', s=(1, 1, .45), rot=(0, t*60, math.degrees(a)), seg=8, rows=6)
-    tuft(26, .11, .008, .2)
+    for j, (x, y, h, r, le, yw) in enumerate(((0, 0, .27, .135, 4, 0), (.165, -.06, .165, .085, -13, 20), (-.135, -.085, .125, .066, 14, 40), (.055, -.17, .070, .036, 6, 0), (-.03, .15, .10, .050, -9, 90))):
+        with at(x, y, 0, (0, le, yw)):
+            # swollen, scaly foot, silky stem
+            a = np.arange(36)*TAU/36
+            rows = []
+            for t in np.linspace(0, 1, 15):
+                b = r*(.185+.22*math.exp(-t*7)+.02*(1-t))*(1+.035*math.sin(t*46)*(t < .32))
+                rows.append(np.c_[b*(1+.025*np.sin(a*9+t*3))*np.cos(a)+.05*r*math.sin(t*3), b*(1+.025*np.sin(a*9+t*3))*np.sin(a), np.full(36, h*.95*t)])
+            loft(rows, c, soft=70)
+            # pleated, ragged skirt
+            sheet(lambda u, v: ((r*.20+r*.27*v**.8)*math.cos(u*TAU), (r*.20+r*.27*v**.8)*math.sin(u*TAU), h*.74-r*(.30*v**1.6+.030*v*math.sin(u*TAU*(17 if r > .1 else 11))+.03*v*math.sin(u*TAU*3+j))), 51 if r > .1 else 34, 3, c, r*.012)
+            # cap: domed top with rolled rim, slightly uneven
+            prof = spline([(r*1.0, h*.90), (r*1.015, h*.90+r*.05), (r*.97, h*.90+r*.20), (r*.80, h*.90+r*.44), (r*.50, h*.90+r*.64), (r*.20, h*.90+r*.715), (0.001, h*.90+r*.725)], 5)
+            q = np.vstack([[(r*.955, h*.90+r*.030), (r*.975, h*.90-r*.012)], prof])
+            a = np.arange(44)*TAU/44
+            wob = 1+.018*np.sin(a*3+j)+.010*np.sin(a*7)
+            loft([np.c_[p*wob*np.cos(a), p*wob*np.sin(a), z+r*.012*np.sin(a*4+j)*min(1, p/r)] for p, z in q], 'gloss#b81d14', soft=70)
+            # gills as thin blades, long and short
+            n = 48 if r > .1 else 28
+            for i in ring(n):
+                l = 1 if i % 2 == 0 else .55
+                r1 = r*(.95-.74*l)
+                extr([(r1, h*.90+r*.03), (r*.945, h*.90+r*.02), (r*.93, h*.90-r*.012), (r*.72, h*.90-r*.055*l-r*.02), (r1+r*.03, h*.90-r*.03)], r*.010, (0, 0, 0), 'food#f3ecd9', 'xz', b=0)
+            lathe([(0, h*.90+r*.018), (r*.94, h*.90+r*.010), (0, h*.90+r*.06)], m='food#d8c9a8', seg=40)
+            # raised warts, bigger toward the crown, irregular
+            for i in range(34 if r > .06 else 16):
+                an, t = i*2.39996, math.sqrt((i+.5)/(35 if r > .06 else 17))*.97
+                rr = r*t
+                z = np.interp(rr, prof[::-1, 0], prof[::-1, 1])
+                k = r*rand(.045, .10)*(1.15-.55*t)
+                blob(k, (rr*math.cos(an), rr*math.sin(an), z), 'food#f6efdc', (1, rand(.75, 1.1), .42), (0, 78*t**2.6, math.degrees(an)), n=.20, freq=2.4, sub=1, soft=80)
+    for i in range(16):
+        an, d = i*2.4, rand(.14, .27)
+        leaf(rand(.05, .075), rand(.028, .038), (d*math.cos(an), d*math.sin(an), .022), 'leaf'+pick('#9a5a2a', '#b5813a', '#7a4a26', '#c49a48'), (rand(-15, 15), rand(-14, 4), rand(0, 360)), droop=.25, n=6, t=.0008)
+    for x, y in ((.24, .08), (-.24, .05), (.10, .22), (-.20, -.16), (.22, -.17)):
+        tuft(18, .13, .0055, .035, at_=(x, y, .008))
 
 
 @asset('nature', 'fallen-log-hollow', WILD, 'wood forest dead tree')
 def _():
-    with at(0, 0, .3, (0, 90, 0)):
-        lathe([(.2, -1.2), (.19, -.4), (.2, .6), (.21, 1.25), (.3, 1.22), (.31, .6), (.285, -.3), (.32, -1.22), (.2, -1.2)][::-1], m='bark', seg=28, flute=(7, .035))
-    for x, a, l in ((-.4, 40, .45), (.5, -35, .35)):
-        with at(x, 0, .5, (a, 15, 0)):
-            tube([(0, 0, 0), (.02, 0, l*.6), (.08, 0, l)], [.07, .05, .035], 'bark', 8)
-    for i in range(5):
-        ball(.075, (-.7+i*.33, -.27, .28+.06*(i % 2)), 'food#c98a4b', s=(1.2, .9, .3), lo=-20, seg=14, rows=8)
-    moss(.42, (.25, .02, .56), (1.5, .55, .16))
-    moss(.25, (-.75, .05, .58), (1.3, .7, .15))
-    for x in (-1.1, .1, 1.0):
-        tuft(12, .28, .02, .1, at_=(x, -.36, 0))
+    # weathered trunk: outer bark shell, pale end grain ring, rotten hollow
+    a = np.arange(52)*TAU/52
+    def ringat(x, r, seed, rag=0):
+        rr = r*(1+.05*np.sin(a*3+x*1.3)+.035*np.sin(a*7-x*2.2+seed)+.02*np.sin(a*13+x*5))
+        return np.c_[np.full(52, x)+rag*(np.sin(a*5+seed)*.6+np.sin(a*11+seed)*.4), rr*np.cos(a), .335+.93*rr*np.sin(a)]
+    xs = np.linspace(-1.25, 1.25, 23)
+    out = [ringat(x, .315+.035*math.cos(x*2.2)+(.05*max(0, x-.9)), 0, .035 if i in (0, 22) else 0) for i, x in enumerate(xs)]
+    inn = [ringat(x, .215+.02*math.sin(x*3), 2, .02 if i in (0, 22) else 0) for i, x in enumerate(xs[::-1])]
+    loft(out, 'bark', soft=65, caps=False)
+    loft(inn, 'wood#54402c', soft=65, caps=False)
+    for o, i in ((out[0], inn[-1]), (out[-1], inn[0])):
+        s = 1 if o is out[-1] else -1
+        m1 = o*.72+i*.28+[s*.012, 0, 0]
+        R = [o, o*.93+i*.07+[s*.006, 0, 0], m1, o*.35+i*.65+[-s*.02, 0, 0], i]
+        loft(R if s < 0 else R, 'wood#b48a58', soft=40, caps=False)
+        for k in (.2, .38, .56, .74):
+            tube((o*(1-k)+i*k+[s*.006, 0, 0])[::2], .0035, 'wood#7d5a38', 5, 0, True)
+    # snapped branches with splintered ends
+    for x, an, l, r in ((-.45, 38, .42, .075), (.55, -38, .30, .06), (.05, 78, .20, .05)):
+        with at(x, 0, .335, (an, 14, 0)):
+            tube([(0, 0, .22), (.01, 0, .30+l*.4), (.06, 0, .30+l)], [r*1.5, r*1.02, r*.8], 'bark', 14, 5)
+            with at(.06, 0, 0):
+                for i in ring(9, r*.42):
+                    rod((0, 0, .27+l), (rand(-.01, .01), 0, .31+l+rand(.0, .05)), r*.20, 'wood#b48a58', r2=.002, seg=5)
+    # bracket fungus in tiers, following the bark
+    for x, z, k in ((-.72, .40, 1.0), (-.62, .30, 1.25), (-.50, .42, .85), (-.44, .27, .9), (.22, .36, 1.1), (.34, .25, .8), (.80, .38, .75)):
+        y = -math.sqrt(max(.01, .315**2-((z-.335)/.93)**2))
+        with at(x, y+.03, z, (0, 0, rand(-8, 8))):
+            for u, m, th in ((1, 'food#b06a32', 0), (.80, 'food#cf9550', .006), (.58, 'food#e3c288', .012)):
+                R = []
+                for f, zz in ((.0, 0), (.8, -.006), (1, .004), (.97, .012), (.6, .022), (0, .028)):
+                    t = np.linspace(math.pi, TAU, 21)
+                    w = 1+.05*np.sin(t*9)
+                    R.append(np.vstack([np.c_[f*u*k*.085*w*np.cos(t), f*u*k*.075*w*np.sin(t), np.full(21, zz+th-.012*np.sin(-t)*0)], [(f*u*k*.06, .02, zz+th), (-f*u*k*.06, .02, zz+th)]]))
+                loft([r+[0, 0, 0] for r in R[1:]], m, soft=50)
+    moss(.46, (.28, .02, .66), (1.5, .62, .3))
+    moss(.30, (-.88, .03, .66), (1.1, .8, .3))
+    moss(.16, (1.08, -.05, .66), (.9, 1, .3))
+    # ferns, grass, fallen leaves
+    for x, y, k in ((-1.02, -.42, .8), (.92, -.46, 1.0), (.1, .48, .9)):
+        with at(x, y, 0, s=k):
+            for i in ring(9, .01, rand(0, 40)):
+                e = rand(.5, 1.0)
+                plume([(.38*t*e+.02, 0, .46*(t-.6*t*t)*(1.5-e*.5)) for t in np.linspace(0, 1, 9)], .13, 16, tint=('#3a6a2c', '#8fb74c'), w=.012, sweep=.4, droop=.12, r=(.0045, .001), stem='leaf#6f8a3e', ends=.32)
+    for x, y in ((-.7, -.38), (-.15, -.36), (.45, -.37), (1.25, -.2), (-1.3, .2)):
+        tuft(22, .24, .011, .09, at_=(x, y, 0))
+    for i in range(12):
+        leaf(.09, .05, (rand(-1.2, 1.2), pick(-1, 1)*rand(.38, .55), .012), 'leaf'+pick('#9a5a2a', '#b5813a', '#7a4a26'), (rand(-12, 12), -8, rand(0, 360)), droop=.3, n=5)
 
 
 @asset('nature', 'wildflower-patch', WILD+' farming-sim', 'flowers meadow plants')
 def _():
-    tuft(90, .24, .01, .42)
-    for i in range(17):
-        r, a = .4*math.sqrt(rand()), rand(0, TAU)
-        x, y, h = r*math.cos(a), r*math.sin(a), rand(.22, .42)
-        lx, ly = rand(-.05, .05), rand(-.05, .05)
-        tube([(x, y, 0), (x+lx*.3, y+ly*.3, h*.6), (x+lx, y+ly, h)], .0025, 'leaf#4f8a3a', 4, 2)
-        k = i % 4
-        with at(x+lx, y+ly, h, (rand(-22, 22), rand(-22, 22), 0)):
-            for _ in ring(8 if k != 3 else 5, .008):
-                leaf(.034 if k != 3 else .04, .014 if k != 3 else .034, m=('leaf#e8e4f0', 'leaf#e4b72e', 'leaf#7a58c2', 'leaf#d84a5a')[k], rot=(0, -12, 0), n=2)
-            ball(.0095, (0, 0, .003), 'leaf#d99a22' if k != 3 else 'black', s=(1, 1, .6), seg=8, rows=6)
+    tuft(420, .22, .0085, .46, seg=4, tint=('#3a6428', '#93b752'))
+    tuft(60, .34, .0055, .42, seg=4, tint=('#55702f', '#c0bd78'))
+
+    def stalk(x, y, h, m='leaf#5c8a3c', r=.0024, lv=3, lw=.018, ll=.075):
+        lx, ly = rand(-.045, .045), rand(-.045, .045)
+        q = [(x, y, 0), (x+lx*.25, y+ly*.25, h*.5), (x+lx, y+ly, h)]
+        tube(q, [r*1.25, r, r*.8], m, 6, 5)
+        p = spline(q, 6)
+        for i in range(lv):
+            leaf(ll*rand(.8, 1.15), lw, p[2+i*3], m, (0, -38+i*8, rand(0, 360)), droop=.7, n=5, tint=('#4a7a30', '#8fb554', 'x'))
+        return p[-1], math.degrees(math.atan2(-ly, h*.5)), math.degrees(math.atan2(lx, h*.5))
+    spots = [(.40*math.sqrt((i+.5)/26)*math.cos(i*2.4), .40*math.sqrt((i+.5)/26)*math.sin(i*2.4)) for i in range(26)]
+    for i, (x, y) in enumerate(spots):
+        k = (i*5) % 13 % 4
+        if k == 0:     # ox-eye daisy
+            p, rx, ry = stalk(x, y, rand(.30, .42))
+            with at(*p, rot=(rx+rand(-14, 14), ry+rand(-14, 14), 0)):
+                lathe([(0, -.006), (.006, -.005), (.010, 0), (.004, .002), (0, .002)], m='leaf#6b8f45', seg=12)
+                for j in ring(19, .0085):
+                    leaf(.030*rand(.92, 1.06), .0085, (0, 0, 0), 'leaf#f4f1ea', (0, rand(-14, 4), 0), droop=.25, fold=.12, n=4, shape=.68)
+                lathe([(0, .001), (.0105, .001), (.0110, .004), (.0085, .0075), (.004, .0080), (0, .0070)], m='food#e2a71e', seg=20)
+        elif k == 1:   # poppy
+            p, rx, ry = stalk(x, y, rand(.32, .46), r=.0019, lv=2, ll=.09, lw=.024)
+            with at(*p, rot=(rx+rand(-12, 12), ry+rand(-12, 12), 0)):
+                for j in range(4):
+                    a0 = j*90
+                    rr = .040 if j % 2 else .043
+                    sheet(lambda u, v: ((rr*v**.75)*math.cos(math.radians(a0+(u-.5)*118*v**.25)), (rr*v**.75)*math.sin(math.radians(a0+(u-.5)*118*v**.25)), .002+.020*v*v+.0032*math.sin(u*19+j)*v*v+(.002 if j % 2 else 0)), 10, 5, 'leaf#ffffff', 0, tint=None) if 0 else sheet(lambda u, v: ((.004+rr*v**.75)*math.cos(math.radians(a0+(u-.5)*118)), (.004+rr*v**.75)*math.sin(math.radians(a0+(u-.5)*118)), .002+.020*v*v+.0032*math.sin(u*19+j)*v*v+(.002 if j % 2 else 0)), 10, 5, 'leaf#d2281c', 0)
+                ball(.0062, (0, 0, .006), 'leaf#5d6f3a', s=(1, 1, 1.1), seg=14, rows=8)
+                for j in ring(18, .0085):
+                    rod((0, 0, .003), (.004, 0, .011), .0004, 'black', seg=4)
+                    ball(.0011, (.004, 0, .0115), 'black', seg=6, rows=4)
+        elif k == 2:   # cornflower
+            p, rx, ry = stalk(x, y, rand(.26, .40), r=.0018, lv=3, ll=.08, lw=.008)
+            with at(*p, rot=(rx+rand(-12, 12), ry+rand(-12, 12), 0)):
+                lathe([(0, -.012), (.005, -.010), (.0068, -.004), (.0050, .002), (0, .003)], m='leaf#5e7a4a', seg=14)
+                for j in ring(11, .003):
+                    for e in (-16, 0, 16):
+                        leaf(.026, .0070, (0, 0, 0), 'leaf#4a62d0', (0, -30, e), droop=.55, fold=.3, n=3, shape=.75)
+                for j in ring(9, .001):
+                    leaf(.013, .003, (0, 0, 0), 'leaf#7a4ab8', (0, -66, 0), droop=.2, n=2)
+        else:          # buttercups, branched
+            p, rx, ry = stalk(x, y, rand(.20, .32), r=.0017, lv=2, ll=.06)
+            for e in (0, 1, 2):
+                o = np.array(p)+(0, 0, 0) if e == 0 else np.array(p)+(rand(-.04, .04), rand(-.04, .04), rand(-.05, -.01))
+                if e:
+                    tube([np.array(p)-[0, 0, .08], (np.array(p)+o)/2-[0, 0, .035], o], .0012, 'leaf#5c8a3c', 5, 3)
+                with at(*o, rot=(rand(-20, 20), rand(-20, 20), 0)):
+                    for j in ring(5, .001):
+                        leaf(.016, .0135, (0, 0, 0), 'gloss#f0c419', (0, -34, 0), droop=.1, fold=-.35, n=4, shape=.66, t=.0004)
+                    for j in ring(8, .0025):
+                        rod((0, 0, .001), (.002, 0, .006), .0005, 'leaf#d9a61a', seg=4)
 
 
 @asset('nature', 'campfire-lit', WILD+' colony-sim', 'fire camp light')
 def _():
-    stones(10, .42, .2)
-    cyl(.36, .03, m='soil#2a2422', seg=18)
-    for i in ring(6, .02):
-        beam((.3, 0, .05), (0, .01, .34), .07, .07, 'bark')
-    for i in range(3):
-        a = i*1.1
-        rod((-.25*math.cos(a), -.25*math.sin(a), .07), (.25*math.cos(a), .25*math.sin(a), .1), .035, 'bark#3a2d26', seg=8)
-    flame(.6, .17, (0, 0, .1), 6)
-    for i in range(9):
-        a = rand(0, TAU)
-        rock(.05, .05, .035, (.2*math.cos(a), .2*math.sin(a), .03), 'glow#ff5a1c', sub=1)
+    from shapes import cards
+    for i in ring(11, .47):
+        k = rand(.9, 1.25)
+        tinted(lambda: rock(.21*k, .25*k, .17*k, (rand(-.02, .02), 0, -.015), 'stone', (0, 0, rand(-25, 25)), sub=3, cuts=16), .62, 1.0)
+    for i in ring(7, .60, 20):
+        rock(.09, .08, .06, (rand(-.03, .05), 0, -.01), 'stone', (0, 0, rand(0, 90)), sub=2)
+    sheet(lambda u, v: (.40*v*math.cos(u*TAU), .40*v*math.sin(u*TAU), .050-.045*v*v+.008*math.sin(u*TAU*7+v*9)*v), 44, 7, 'soil#2b2624', 0)
+    # charred logs in a tepee, split faces showing pale wood at the butt
+    for i in ring(6, 0, 12):
+        r = rand(.036, .048)
+        p = np.array([(.36, .015, .045), (.20, 0, .20), (.035, rand(-.02, .02), .40)])
+        a = np.arange(16)*TAU/16
+        d = (p[2]-p[0])/np.linalg.norm(p[2]-p[0])
+        u = np.cross(d, (0, 1., 0))
+        v = np.cross(d, u)
+        R = [p[0]*(1-t)+p[2]*t+[0, 0, -.02*math.sin(t*3.1)]+np.outer(r*(1-.25*t)*k*(1+.08*np.sin(a*3+i)+.05*np.sin(a*7+t*6))*np.cos(a), u)+np.outer(r*(1-.25*t)*k*(1+.08*np.sin(a*3+i))*np.sin(a), v) for t, k in ((0, 1), (.12, 1.02), (.3, 1), (.5, .97), (.7, .92), (.88, .8), (1, .5))]
+        n = len(S.parts)
+        loft(R, 'bark', soft=60)
+        q = S.parts[n]
+        t = np.repeat([0, .12, .3, .5, .7, .88, 1], 16)
+        if len(q.V) == len(t):
+            q.tint = np.repeat(np.interp(t, [0, .3, .6, 1], [1, .75, .22, .10])[:, None], 3, 1)
+        with at(*(p[0]-d*.002), rot=(0, math.degrees(math.atan2(d[0], d[2])), 0)):
+            cyl(r*.86, .004, (0, 0, -.002), 'wood#b98a55', seg=18, c=True)
+            for k in (.3, .55, .78):
+                torus(r*k, .0010, (0, 0, -.004), 'wood#7a5632', seg=18, seg2=4)
+    for an, z in ((25, .055), (95, .075), (160, .06)):
+        c, s = math.cos(math.radians(an)), math.sin(math.radians(an))
+        tube([(-.25*c, -.25*s, z), (.02, .01, z+.02), (.25*c, .25*s, z)], [.032, .036, .030], 'bark#2e2723', 12, 5)
+    # ember bed: glowing coals among black ones, glowing cracks
+    for i in range(46):
+        a, d = i*2.4, .27*math.sqrt((i+.5)/46)
+        g = rand() < .55-.6*d
+        rock(rand(.028, .05), rand(.028, .045), .028, (d*math.cos(a), d*math.sin(a), .040-.06*d*d), 'glow'+pick('#ff5a1c*1.3', '#ff8a2a*1.4', '#ff3a10') if g else 'soil#1e1b1a', (0, 0, rand(0, 180)), sub=1)
+    flame(.78, .21, (0, 0, .07), 6)
+    for i in ring(5, .16, 25):
+        flame(rand(.22, .36), .07, (0, 0, .06), 2)
+    for i in range(16):
+        a, z = i*2.4, rand(.45, 1.02)
+        ball(rand(.0025, .0050), (rand(.02, .13)*math.cos(a), rand(.02, .13)*math.sin(a), z), 'glow#ffa23a*1.6', seg=6, rows=4)
 
 
 @asset('nature', 'cactus-saguaro', WILD+' open-world-rpg', 'desert plant')
 def _():
-    def limb(p, r):
+    def limb(p, r, seed=0, k=15):
+        """Pleated limb with rounded tip, areoles and radiating spines along each rib."""
         q = spline(p, 6)
-        k = 24
         d = np.gradient(q, axis=0)
-        R = []
-        for j, c in enumerate(np.vstack([q, q[-1:]+d[-1:]/np.linalg.norm(d[-1])*r*.45, q[-1:]+d[-1:]/np.linalg.norm(d[-1])*r*.62])):
-            e = d[min(j, len(q)-1)]
-            e = e/np.linalg.norm(e)
-            u = np.cross(e, (0, 1, 0))
+        e = d[-1]/np.linalg.norm(d[-1])
+        tip = [(q[-1]+e*r*h, f) for h, f in ((.35, .97), (.68, .84), (.92, .62), (1.06, .34), (1.10, .10))]
+        cen = [(c, 1.) for c in q]+tip
+        R, a = [], np.arange(k*4)*TAU/(k*4)
+        pv = None
+        for j, (c, f) in enumerate(cen):
+            t = d[min(j, len(q)-1)]
+            t = t/np.linalg.norm(t)
+            u = np.cross(t, (0, 1., 0)) if pv is None else pv-t*(pv@t)
             u /= np.linalg.norm(u)
-            v = np.cross(e, u)
-            f = 1 if j < len(q) else (.75 if j == len(q) else .25)
-            a = np.arange(k*2)*TAU/(k*2)
-            rr = r*f*(1+.09*np.cos(a*12))
+            pv = u
+            v = np.cross(t, u)
+            w = np.abs(np.cos(a*k/2))
+            rr = r*f*(.86+.16*w**1.4)*(1+.02*math.sin(j*1.3+seed))
             R.append(c+np.outer(rr*np.cos(a), u)+np.outer(rr*np.sin(a), v))
-        loft(R, 'leaf#5a8c4e', soft=70)
-        for c, ring_ in list(zip(q, R))[1:-1:2]:
-            for i in range(0, k*2, 4):
-                o = ring_[i]-c
-                rod(ring_[i], ring_[i]+o*.2+[0, 0, .02], .006, 'bone', r2=.001, seg=4)
-    limb([(0, 0, 0), (0, 0, 1), (0, 0, 2), (0, 0, 2.9)], .22)
-    limb([(.1, 0, 1.0), (.52, 0, 1.05), (.68, 0, 1.4), (.68, 0, 2.2)], .14)
-    limb([(-.1, 0, 1.35), (-.45, 0, 1.4), (-.58, 0, 1.7), (-.58, 0, 2.1)], .12)
-    for x, z in ((0, 3.02), (.68, 2.27)):
-        with at(x, 0, z):
-            for i in ring(7, .02):
-                leaf(.11, .06, m='leaf#e86aa0', rot=(0, -40, 0))
-            ball(.03, (0, 0, .03), 'leaf#f2c84a', seg=8, rows=6)
-    for i in range(4):
-        rock(.16, .14, .1, (rand(-.5, .5), rand(-.45, -.25), 0), 'sandstone', sub=2)
+        n = len(S.parts)
+        loft(R, 'leaf', soft=80)
+        pt = S.parts[n]
+        w = np.tile(np.abs(np.cos(a*k/2)), len(R))
+        if len(pt.V) == len(w):
+            z = np.clip((pt.V[:, 2]-.0)/.9, 0, 1)
+            col = lin('#2f5a35')+(lin('#86ad6a')-lin('#2f5a35'))*w[:, None]**1.5
+            pt.tint = col*z[:, None]**.35+lin('#8f8058')*(1-z[:, None]**.35)
+            pt.mat = 'leaf#ffffff'
+        V, F = [], []
+        for j in range(1, len(R)-2):
+            for i in range(k):
+                o = R[j][i*4]
+                c = cen[j][0]
+                h = (o-c)/np.linalg.norm(o-c)
+                s = np.cross(h, d[min(j, len(q)-1)])
+                s /= np.linalg.norm(s)
+                t = np.cross(s, h)
+                for m in range(6):
+                    an = m*TAU/6+j
+                    b = o+(h*.55+(s*math.cos(an)+t*math.sin(an))*.8)*rand(.03, .055)
+                    g = s*math.sin(an)-t*math.cos(an)
+                    n0 = len(V)
+                    V += [o-g*.0022, o+g*.0022, b]
+                    F.append((n0, n0+1, n0+2))
+        emit(V, F, 'leaf#e2d5ae', soft=5)
+    limb([(0, 0, -.02), (.01, 0, .8), (0, .01, 1.9), (.01, 0, 2.95)], .215)
+    limb([(.08, 0, 1.08), (.36, .0, 1.06), (.60, .0, 1.22), (.67, 0, 1.58), (.68, .01, 2.22)], .145, 2, 13)
+    limb([(-.08, .02, 1.42), (-.34, .03, 1.42), (-.53, .04, 1.58), (-.58, .04, 1.86), (-.57, .04, 2.18)], .125, 4, 12)
+    limb([(.0, .08, 1.80), (.02, .30, 1.82), (.03, .42, 1.98), (.03, .43, 2.25)], .10, 6, 11)
+    # waxy white blossoms with yellow hearts, and red fruit
+    for x, y, z, r, n in ((.01, 0, 3.12, .16, 6), (.68, .01, 2.33, .10, 4), (-.57, .04, 2.27, .085, 3)):
+        for i in range(n):
+            a = i*TAU/n+z
+            with at(x+r*.72*math.cos(a), y+r*.72*math.sin(a), z-.02, (0, 34, math.degrees(a))):
+                if i % 3 == 2:
+                    lathe([(0, 0), (.020, .004), (.027, .030), (.020, .060), (.010, .068), (0, .066)], m='gloss#a32338', seg=16)
+                    continue
+                lathe([(0, -.01), (.016, 0), (.020, .035), (.028, .055), (.020, .054), (0, .040)], m='leaf#6f8f52', seg=16)
+                for ly, (m_, l, t_) in enumerate((('leaf#f6f3ea', .062, -28), ('leaf#fbf9f2', .054, -48))):
+                    for j in ring(10, .018, ly*18):
+                        leaf(l, .026, (0, 0, .048), m_, (0, t_, 0), droop=.35, n=4, shape=.62)
+                for j in ring(16, .012):
+                    rod((0, 0, .045), (.004, 0, .078), .0012, 'food#e9c53c', seg=4)
+    # woodpecker holes, stones, dry grass
+    for z, a in ((2.25, -70), (1.95, 160)):
+        with at(0, 0, z, (0, 0, a)):
+            torus(.036, .011, (.196, 0, 0), 'bark#7d7048', axis='x', seg=22, seg2=8)
+            cyl(.034, .012, (.193, 0, 0), 'black', axis='x', seg=20)
+    lathe([(0, -.0), (.62, 0), (.55, .015), (.28, .04), (0, .05)], m='sand#c9a877', seg=36)
+    for i in range(9):
+        a = i*2.4
+        rock(rand(.09, .22), rand(.08, .16), rand(.06, .12), (rand(.32, .56)*math.cos(a), rand(.32, .56)*math.sin(a), .004), 'sandstone', (0, 0, i*40), sub=2)
+    for x, y in ((-.36, -.22), (.42, .12), (.05, .42)):
+        tuft(26, .24, .008, .06, at_=(x, y, .01), tint=('#8f8148', '#d9c98a'))
 
 
 @asset('nature', 'stone-cairn-trail', WILD, 'marker rock landmark')
 def _():
+    def flat(w, d, h, p, m, seed, yaw):
+        k = len(S.parts)
+        rock(w, d, h, p, m, (rand(-4, 4), rand(-4, 4), yaw), seed=seed, sub=4 if w > .5 else 3, cuts=18, soft=42)
+        r = S.parts[k]
+        q = (r.V-r.V.mean(0))/w
+        n = waves(q, 6, seed)*.5+waves(q, 14, seed+1)*.35
+        c = np.exp(-(np.abs(waves(q*[1, 1, 3], 2.8, seed+3))/.05)**2)
+        o = q/np.maximum(np.linalg.norm(q, axis=1), 1e-9)[:, None]
+        r.V = r.V+o*(.020*w*(n-c))[:, None]
+        g = np.clip(.98+.15*n-.35*c, .5, 1.15)
+        r.tint = np.c_[g, g*.985, g*.96]
     z = 0
-    for w, h in ((.62, .2), (.5, .16), (.42, .17), (.32, .12), (.24, .13), (.15, .1)):
-        rock(w, w*rand(.75, .95), h*1.06, (rand(-.03, .03), rand(-.03, .03), z), pick('stone', 'granite', 'stone#a1917a'), (0, 0, rand(0, 180)))
-        z += h*.94
-    for i in range(6):
-        a = i*1.05
-        rock(.14, .12, .08, (.42*math.cos(a), .42*math.sin(a), 0), 'stone', (0, 0, i*40), sub=2)
-    tuft(18, .2, .012, .1, at_=(.3, -.25, 0))
-    tuft(14, .16, .012, .1, at_=(-.35, .1, 0))
+    for i, (w, h, m) in enumerate(((.66, .19, 'stone#7f7d78'), (.56, .15, 'stone#958b7a'), (.46, .16, 'stone#6d7075'), (.37, .11, 'stone#a1917a'), (.29, .13, 'stone#84817b'), (.21, .085, 'stone#70747a'), (.14, .08, 'stone#a39a88'), (.08, .055, 'stone#8a8781'))):
+        flat(w, w*rand(.76, .95), h*1.12, (rand(-.025, .025), rand(-.025, .025), z), m, 20+i, rand(0, 180))
+        z += h*.93
+    for i in range(16):   # chocks between the courses and scatter at the foot
+        a = i*2.4
+        d = rand(.36, .58)
+        rock(rand(.06, .17), rand(.06, .13), rand(.04, .09), (d*math.cos(a), d*math.sin(a), -.006), pick('stone', 'granite', 'stone#a1917a'), (0, 0, i*40), sub=2)
+    moss(.17, (-.12, -.16, .20), (1.2, .8, .3))
+    moss(.12, (.13, .10, .36), (1, 1, .3))
+    moss(.08, (-.05, -.06, .66), (1.2, 1, .3))
+    # painted trail blaze and weathered marker
+    with at(.40, .12, -.04, (4, 5, 18)):
+        loft([[(x*k, y*k, q) for x, y in rrect(.075, .075, .008, 2)] for q, k in ((0, 1), (.98, 1), (1.02, .55), (1.03, .1))], 'driftwood', soft=30, grain='z')
+        with at(0, -.040, .80, (0, -6, 0)):
+            extr(soften([(-.24, -.055), (.16, -.055), (.24, 0), (.16, .055), (-.24, .055), (-.21, 0)], .006), .022, (0, 0, 0), 'pine', 'xz', b=.003)
+            text('SUMMIT', .050, (-.02, -.0125, -.025), 'paint#3a2c20', (0, 0, 0), .002)
+            for x in (-.022, .022):
+                rivet((x, -.012, .036), .006, (90, 0, 0))
+        for q in (.60, .63):
+            box(.080, .080, .018, (0, 0, q), 'paint#c8372d' if q < .62 else 'paint#ece8dc', b=.002)
+    for x, y in ((.33, -.27), (-.38, .10), (-.22, -.38), (.12, .42), (.50, .22)):
+        tuft(28, .20, .009, .07, at_=(x, y, 0))
+    for x, y in ((.28, -.36), (-.42, -.12)):
+        for i in range(5):
+            a = i*1.3
+            tube([(x, y, 0), (x+.03*math.cos(a), y+.03*math.sin(a), .10), (x+.06*math.cos(a), y+.06*math.sin(a), rand(.13, .18))], .0016, 'leaf#5c8a3c', 5)
+            with at(x+.06*math.cos(a), y+.06*math.sin(a), .155):
+                for j in ring(5, .001):
+                    leaf(.013, .010, (0, 0, 0), 'leaf#8a6ad0', (0, -20, 0), n=3)
