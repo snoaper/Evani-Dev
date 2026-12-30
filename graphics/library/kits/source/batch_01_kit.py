@@ -149,7 +149,7 @@ def saloon(c, L=4.55, W=1.82, r=.335, wb=2.72, rim='steel', taxi=False, spokes=5
     cuts += [lambda: slab(grille, f-.2, f+.1, 'xz')(0), lambda: slab(lowin, f-.2, f+.13, 'xz')(0),
              lambda: slab(rrect(.56, .15, .02, x=0, y=.70), b-.03, b+.2, 'xz')(0)]
     panels(lambda: loft(R, c), c, zones, cuts, tol=.0005)
-    box(W-.36, L-.5, .4, (0, 0, .2), 'black')
+    box(W-.36, L-.5, .4, (0, 0, .212), 'black')
     for y in ax:
         for s in sides():
             a = np.radians(np.linspace(-8, 188, 25))
@@ -291,3 +291,114 @@ def fuller_blade(L, w, t, tip=.12, fuller=.62, m='steel', at_=(0, 0, 0), rot=(0,
         ring_ = half+[(-x, -y) for x, y in half]
         R.append([(x, y, q) for x, y in ring_])
     return loft(R, m, at_, rot, soft=16, grain='z')
+
+
+def rivet(p, r, rot=(0, 0, 0), m='iron#5b5d63'):
+    with at(*p, rot=rot):
+        lathe([(0, 0), (r*1.25, 0), (r*1.2, r*.2), (r*.95, r*.55), (r*.5, r*.85), (0, r*.95)], m=m, seg=10, soft=60)
+
+
+def bolt(p, r, rot=(0, 0, 0), m='steel', washer=True):
+    """Hex head on a washer, standing along local Z."""
+    with at(*p, rot=rot):
+        if washer:
+            cyl(r*1.45, r*.25, (0, 0, 0), m, seg=14, b=0)
+        cyl(r, r*.85, (0, 0, r*.2), m, seg=6, b=r*.12)
+
+
+def screw(p, r, rot=(0, 0, 0), m='steel'):
+    with at(*p, rot=rot):
+        lathe([(0, 0), (r, 0), (r, r*.3), (r*.8, r*.5), (r*.32, r*.5), (r*.28, r*.2), (0, r*.2)], m=m, seg=12)
+
+
+def tinted(fn, lo=.75, hi=1.08):
+    """Give the parts fn makes one shared tone, so neighbouring boards or stones differ."""
+    n = len(S.parts)
+    fn()
+    k = np.array([rand(lo, hi)]*3)*[1, rand(.95, 1.), rand(.87, .99)]
+    for p in S.parts[n:]:
+        old = p.tint if isinstance(p.tint, np.ndarray) else 1.
+        p.tint = np.ones((len(p.V), 3))*old*k
+
+
+def louvres(w, h, n, at_=(0, 0, 0), m='black', rot=(0, 0, 0), d=.01, frame=None):
+    """Slatted vent in the XZ plane facing -Y."""
+    with at(*at_, rot=rot):
+        box(w, d*.4, h, (0, d*.3, 0), 'black', c=True, b=0)
+        for i in range(n):
+            box(w*.94, d, h/n*.5, (0, 0, -h/2+(i+.5)*h/n), m, (35, 0, 0), c=True, b=d*.12)
+        if frame:
+            for s in sides():
+                box(w+h*.12, d*1.3, h*.06, (0, 0, s*h*.53), frame, c=True, b=d*.2)
+                box(h*.06, d*1.3, h*1.12, (s*(w/2+h*.03), 0, 0), frame, c=True, b=d*.2)
+
+
+def slabstone(w, d, h, at_=(0, 0, 0), m='stone', rot=(0, 0, 0), rough=.012, n=9, taper=1., seed=None, chips=5, soft=32):
+    """Hewn block: a finely divided box with worn, wandering edges and knocked-off corners. at_ is its base centre."""
+    e = max(n, 5)
+    size = np.array([w, d, h])
+    V, F = [], []
+    g = np.linspace(-1, 1, e)
+    for a in range(3):
+        u, v = (a+1) % 3, (a+2) % 3
+        for s in (-1, 1):
+            o = len(V)
+            for i in g:
+                for j in g:
+                    p = np.zeros(3)
+                    p[a], p[u], p[v] = s, i, j
+                    V.append(p)
+            for i in range(e-1):
+                for j in range(e-1):
+                    q = [o+i*e+j, o+(i+1)*e+j, o+(i+1)*e+j+1, o+i*e+j+1]
+                    q = q if s > 0 else q[::-1]
+                    F += [(q[0], q[1], q[2]), (q[0], q[2], q[3])]
+    V = np.array(V)
+    sd = S.count+11 if seed is None else seed
+    r = np.random.default_rng(sd)
+    k = min(size)*.09
+    H = size/2
+    inner = H-k
+    P = V*H
+    c = np.clip(P, -inner, inner)
+    o = P-c
+    L = np.linalg.norm(o, axis=1)
+    P = np.where(L[:, None] > 1e-9, c+o/np.maximum(L, 1e-9)[:, None]*np.minimum(L, k)[:, None], P)
+    for _ in range(chips):
+        q = np.sign(r.normal(size=3))*H
+        q[r.integers(3)] *= r.uniform(-1, 1)
+        q[r.integers(3)] *= r.choice([1, r.uniform(-1, 1)])
+        dn = q/H+r.normal(0, .35, 3)
+        dn /= np.linalg.norm(dn)
+        t = P @ dn-(q @ dn-min(size)*r.uniform(.03, .11))
+        P -= np.where(t > 0, t, 0)[:, None]*dn
+    nr = P/np.maximum(np.linalg.norm(P/H, axis=1), 1e-9)[:, None]/H
+    P += (V*.5+nr*.0)*rough*np.minimum(waves(P/max(size), 7, sd), 1)[:, None]
+    P[:, :2] *= 1+(taper-1)*(P[:, 2:]/h+.5)
+    P[:, 2] += h/2
+    return emit(P, np.array(F), m, at_, rot, soft=soft)
+
+
+def rune(kind, s, at_, m, rot=(0, 0, 0), t=.004):
+    """Angular glyph made of strokes, in the XZ plane, s tall."""
+    G = {0: [(0, 0, 0, 1), (0, 1, .5, .7), (0, .6, .5, .3)], 1: [(0, 0, 0, 1), (.5, 0, .5, 1), (0, .7, .5, .3)], 2: [(.25, 0, .25, 1), (0, .75, .25, 1), (.5, .75, .25, 1)],
+         3: [(0, 0, .5, 1), (0, 1, .5, 0), (0, 0, 0, 1)], 4: [(0, .5, .25, 1), (.25, 1, .5, .5), (.5, .5, .25, 0), (.25, 0, 0, .5)], 5: [(0, 0, 0, 1), (0, 1, .5, .5), (.5, .5, 0, .35), (0, .35, .5, 0)],
+         6: [(.25, 0, .25, 1), (0, .3, .5, .7)], 7: [(0, 0, .3, .5), (.3, .5, 0, 1), (.3, 0, .6, .5), (.6, .5, .3, 1)]}[kind % 8]
+    with at(*at_, rot=rot):
+        for x0, z0, x1, z1 in G:
+            beam(((x0-.25)*s, 0, z0*s), ((x1-.25)*s, 0, z1*s), t*2, s*.11, m, up=(0, 1, 0)) if 0 else rod(((x0-.25)*s, 0, z0*s), ((x1-.25)*s, 0, z1*s), s*.055, m, seg=6)
+
+
+def candle(h, r, at_=(0, 0, 0), lit=True, m='wax'):
+    with at(*at_):
+        a = [(0, 0), (r*1.02, 0), (r, h*.1), (r*.98, h*.8), (r*1.03, h-.12*r), (r*.92, h), (r*.55, h-r*.35), (0, h-r*.45)]
+        lathe(a, m=m, seg=20, sm=2, soft=70)
+        for i in range(5):
+            t = rand(0, TAU)
+            L = rand(.25, .7)*h
+            tube([(r*.93*math.cos(t), r*.93*math.sin(t), h-.05*r), (r*1.04*math.cos(t), r*1.04*math.sin(t), h-L*.5), (r*1.03*math.cos(t), r*1.03*math.sin(t), h-L)], [r*.1, r*.13, r*.2], m, 8, 3)
+        blobs = [ball(rand(.16, .3)*r, (r*1.12*math.cos(q), r*1.12*math.sin(q), rand(0, .1)*r), m, s=(1.3, 1.3, .6), seg=10, rows=6) for q in (rand(0, TAU) for _ in range(5))]
+        tube([(0, 0, h-r*.5), (r*.04, 0, h), (r*.12, 0, h+r*.4)], r*.06, 'black', 6)
+        if lit:
+            lathe([(0, 0), (r*.3, r*.35), (r*.36, r*.8), (r*.2, r*1.6), (r*.06, r*2.3), (0, r*2.6)], (r*.08, 0, h+r*.1), 'glow#ffc46a*1.6', 14, sm=3)
+    return blobs

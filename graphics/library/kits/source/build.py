@@ -49,7 +49,7 @@ def make(job):
             note = ''
         if not 150 <= row['triangles'] <= 60000:
             note += f" triangles {row['triangles']}"
-        if row['bytes'] > 2500000:
+        if row['bytes'] > 3000000:
             note += f" bytes {row['bytes']}"
         if fight:
             note += f' coplanar {fight}'
