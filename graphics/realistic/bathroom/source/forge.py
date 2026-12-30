@@ -531,7 +531,8 @@ def fuzz(o, n, length, c, seed=1, width=.0005):
     nn = nn[i]/np.maximum(ar[i], 1e-12)[:, None]
     side = np.cross(nn, r.normal(size=(n, 3)))
     side /= np.linalg.norm(side, axis=1, keepdims=True)
-    tip = p+nn*length*r.uniform(.4, 1, (n, 1))+np.cross(nn, side)*length*r.uniform(-.8, .8, (n, 1))
+    # threads lean over, with the lit face outwards
+    tip = p+nn*length*r.uniform(.25, .7, (n, 1))+np.cross(nn, side)*length*r.uniform(.6, 1.1, (n, 1))
     v = np.stack([p-side*width, p+side*width, tip], 1).reshape(-1, 3)
     q = Obj(v, np.arange(3*n), np.zeros((n, 3, 2)), np.zeros(n, int), plain('lint', c, 1., double=True), part=o.part)
     q.matrix_world = o.matrix_world
@@ -543,7 +544,7 @@ def fuzz(o, n, length, c, seed=1, width=.0005):
 GLYPHS = {k: [[tuple(map(float, p.split(','))) for p in s.split()] for s in v.split('|')] for k, v in {
     'A': '0,0 2,6 4,0|.7,2 3.3,2', 'B': '0,0 0,6 2.6,6 3.6,5.4 3.6,3.8 2.6,3.2 0,3.2|2.6,3.2 4,2.5 4,.7 2.8,0 0,0', 'C': '4,5 3,6 1.2,6 0,4.7 0,1.3 1.2,0 3,0 4,1',
     'D': '0,0 0,6 2.2,6 4,4.5 4,1.5 2.2,0 0,0', 'E': '3.7,6 0,6 0,0 3.7,0|0,3.1 3,3.1', 'F': '3.7,6 0,6 0,0|0,3.1 3,3.1', 'G': '4,5 3,6 1.2,6 0,4.7 0,1.3 1.2,0 3,0 4,1 4,2.8 2.3,2.8',
-    'H': '0,0 0,6|4,0 4,6|0,3.1 4,3.1', 'I': '2,0 2,6', 'J': '3.4,6 3.4,1.2 2.4,0 1,0 0,1.2', 'K': '0,0 0,6|4,6 0,2.6|1.4,3.8 4,0', 'L': '0,6 0,0 3.6,0', 'M': '0,0 0,6 2.2,2.4 4.4,6 4.4,0',
+    'H': '0,0 0,6|4,0 4,6|0,3.1 4,3.1', 'I': '0,0 0,6', 'J': '3.4,6 3.4,1.2 2.4,0 1,0 0,1.2', 'K': '0,0 0,6|4,6 0,2.6|1.4,3.8 4,0', 'L': '0,6 0,0 3.6,0', 'M': '0,0 0,6 2.2,2.4 4.4,6 4.4,0',
     'N': '0,0 0,6 4,0 4,6', 'O': '1.2,0 0,1.3 0,4.7 1.2,6 2.8,6 4,4.7 4,1.3 2.8,0 1.2,0', 'P': '0,0 0,6 2.8,6 4,5.2 4,3.6 2.8,2.8 0,2.8', 'Q': '1.2,0 0,1.3 0,4.7 1.2,6 2.8,6 4,4.7 4,1.3 2.8,0 1.2,0|2.5,1.6 4.2,-.3',
     'R': '0,0 0,6 2.8,6 4,5.2 4,3.7 2.8,2.9 0,2.9|2.3,2.9 4,0', 'S': '3.8,5.1 2.8,6 1.2,6 .1,5.1 .1,4 1.1,3.3 2.9,2.8 3.9,2 3.9,.9 2.8,0 1.2,0 0,.9', 'T': '0,6 4,6|2,6 2,0', 'U': '0,6 0,1.3 1.2,0 2.8,0 4,1.3 4,6',
     'V': '0,6 2,0 4,6', 'W': '0,6 1.2,0 2.5,4.4 3.8,0 5,6', 'X': '0,0 4,6|0,6 4,0', 'Y': '0,6 2,3 4,6|2,3 2,0', 'Z': '0,6 4,6 0,0 4,0', '0': '1.2,0 0,1.3 0,4.7 1.2,6 2.8,6 4,4.7 4,1.3 2.8,0 1.2,0',
@@ -567,7 +568,7 @@ class Pen:
     def text(s, t, x, y, size, fill, weight=.14, track=.32, align='c'):
         """Cap height is size. weight is the stroke width as a share of it."""
         u, w = size/6, max(1, size*weight*s.k)
-        adv = [(max([p[0] for q in GLYPHS[c] for p in q] or [2.2])+6*track*.62)*u for c in t.upper()]
+        adv = [(max([p[0] for q in GLYPHS[c] for p in q] or [1.6])+6*track*.62)*u for c in t.upper()]
         x -= {'c': (sum(adv)-6*track*.62*u)/2, 'l': 0, 'r': sum(adv)-6*track*.62*u}[align]
         for c, a in zip(t.upper(), adv):
             for q in GLYPHS[c]:
@@ -1046,6 +1047,12 @@ def layout(px, objs, info, pad=2):
     return out, s
 
 
+def jpeg(im, q, full=False):
+    b = io.BytesIO()
+    im.save(b, 'JPEG', quality=q, subsampling=0 if full else 2, optimize=True)
+    return b.getvalue()
+
+
 def atlas_bake(px, objs, geo, everything):
     uvs, scale = layout(px, objs, None)
     seen, use = set(), []
@@ -1063,7 +1070,7 @@ def atlas_bake(px, objs, geo, everything):
     tex, ids = np.zeros((px*px, 9), 'f'), np.full(px*px, -1, 'i')
     K.raster(px, len(T_uv), fp(T_uv), fp(T_at), 9, fp(T_id), fp(tex), fp(ids))
     on = ids >= 0
-    tris = np.concatenate([P for P, _ in everything]).astype('f')
+    tris = np.concatenate([g[0] for g, o in zip(everything, S['objs']) if o.mat.name != 'lint']).astype('f')
     K.scene(len(tris), fp(tris))
     st = max(1, px//512)
     yy, xx = np.mgrid[0:px, 0:px]
@@ -1117,9 +1124,11 @@ def atlas_bake(px, objs, geo, everything):
         im = Image.fromarray((np.clip(a[::-1], 0, 1)*255+.5).astype('uint8'))
         if k == 'orm':
             im = im.resize((px//2, px//2), Image.LANCZOS)
-        b = io.BytesIO()
-        im.save(b, 'JPEG', quality=90, subsampling=0 if k == 'normal' else 2, optimize=True)
-        pics[k] = b.getvalue()
+        pics[k] = jpeg(im, 88, k == 'normal')
+        if k == 'normal' and len(pics[k]) > 700_000:  # dense weave: half size keeps the look at a quarter of the bytes
+            pics[k] = jpeg(im.resize((px//2, px//2), Image.LANCZOS), 82, True)
+        elif k == 'color' and len(pics[k]) > 900_000:
+            pics[k] = jpeg(im, 76)
         (TMP/S['name']).mkdir(exist_ok=True)
         (TMP/S['name']/f'{k}.jpg').write_bytes(pics[k])
     return [u for u, _ in uvs], pics
@@ -1213,7 +1222,8 @@ def finish(path, title, tags, px=2048, ground=True, record=True):
             A, idx = A[first[rank]], back[inv.ravel()]
             at = dict(POSITION=acc(A[:, :3], 'VEC3', 5126, 34962, True), NORMAL=acc(A[:, 3:6], 'VEC3', 5126, 34962))
             if A.shape[1] > 6:
-                at['TEXCOORD_0'] = acc(A[:, 6:8], 'VEC2', 5126, 34962)
+                at['TEXCOORD_0'] = acc(np.rint(np.clip(A[:, 6:8], 0, 1)*65535).astype('H'), 'VEC2', 5123, 34962)
+                J['accessors'][-1]['normalized'] = True
             small = len(A) < 65536
             prims.append(dict(attributes=at, indices=acc(idx.astype('H' if small else 'I'), 'SCALAR', 5123 if small else 5125, 34963), material=m))
             tris += len(idx)//3

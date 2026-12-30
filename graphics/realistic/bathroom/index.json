@@ -23,6 +23,46 @@
    "lever"
   ]
  },
+ "bath-mat": {
+  "title": "Bath mat",
+  "tags": [
+   "bath",
+   "bathroom",
+   "cotton",
+   "floor",
+   "mat",
+   "rug",
+   "tufted"
+  ],
+  "size_m": [
+   0.762,
+   0.025,
+   0.494
+  ],
+  "triangles": 50066,
+  "bytes": 4137048,
+  "sources": {},
+  "own_textures": true
+ },
+ "bathroom-scales": {
+  "title": "Bathroom scales",
+  "tags": [
+   "bathroom",
+   "digital",
+   "glass",
+   "scales",
+   "weight"
+  ],
+  "size_m": [
+   0.3,
+   0.026,
+   0.3
+  ],
+  "triangles": 10464,
+  "bytes": 809688,
+  "sources": {},
+  "own_textures": true
+ },
  "bidet": {
   "title": "Bidet",
   "tags": [
@@ -90,6 +130,56 @@
   "sources": {},
   "own_textures": true
  },
+ "cotton-jar": {
+  "title": "Cotton wool jar",
+  "tags": [
+   "balls",
+   "bamboo",
+   "bathroom",
+   "cotton",
+   "glass",
+   "jar",
+   "lid",
+   "storage",
+   "wool"
+  ],
+  "size_m": [
+   0.098,
+   0.096,
+   0.098
+  ],
+  "triangles": 35826,
+  "bytes": 1518184,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "lid"
+  ]
+ },
+ "electric-toothbrush": {
+  "title": "Electric toothbrush",
+  "tags": [
+   "basin",
+   "bathroom",
+   "charger",
+   "dental",
+   "electric",
+   "toothbrush"
+  ],
+  "size_m": [
+   0.104,
+   0.245,
+   0.107
+  ],
+  "triangles": 12346,
+  "bytes": 398060,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "handle",
+   "head"
+  ]
+ },
  "freestanding-bath": {
   "title": "Freestanding bath",
   "tags": [
@@ -116,6 +206,53 @@
    "lever"
   ]
  },
+ "hair-dryer": {
+  "title": "Hair dryer",
+  "tags": [
+   "appliance",
+   "bathroom",
+   "blower",
+   "dryer",
+   "hair",
+   "styling"
+  ],
+  "size_m": [
+   0.218,
+   0.201,
+   0.087
+  ],
+  "triangles": 34040,
+  "bytes": 1266768,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "nozzle",
+   "switch-1",
+   "switch-2"
+  ]
+ },
+ "hairbrush": {
+  "title": "Hairbrush",
+  "tags": [
+   "bathroom",
+   "beech",
+   "brush",
+   "grooming",
+   "hairbrush",
+   "paddle",
+   "pins",
+   "wood"
+  ],
+  "size_m": [
+   0.063,
+   0.034,
+   0.235
+  ],
+  "triangles": 26364,
+  "bytes": 1792572,
+  "sources": {},
+  "own_textures": true
+ },
  "heated-towel-rail": {
   "title": "Heated towel rail",
   "tags": [
@@ -138,6 +275,53 @@
   "own_textures": true,
   "parts": [
    "valve"
+  ]
+ },
+ "hook-towel": {
+  "title": "Hand towel on a hook",
+  "tags": [
+   "bathroom",
+   "brass",
+   "hanging",
+   "hook",
+   "terry",
+   "towel",
+   "wall"
+  ],
+  "size_m": [
+   0.239,
+   0.677,
+   0.116
+  ],
+  "triangles": 50984,
+  "bytes": 2446188,
+  "sources": {},
+  "own_textures": true
+ },
+ "laundry-hamper": {
+  "title": "Woven laundry hamper",
+  "tags": [
+   "basket",
+   "bathroom",
+   "hamper",
+   "laundry",
+   "lid",
+   "storage",
+   "wicker",
+   "woven"
+  ],
+  "size_m": [
+   0.443,
+   0.579,
+   0.343
+  ],
+  "triangles": 94984,
+  "bytes": 5344012,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "lid",
+   "liner"
   ]
  },
  "mirror-cabinet": {
@@ -166,6 +350,32 @@
    "door-right"
   ]
  },
+ "pedal-bin": {
+  "title": "Pedal bin",
+  "tags": [
+   "bathroom",
+   "bin",
+   "lid",
+   "pedal",
+   "steel",
+   "trash",
+   "waste"
+  ],
+  "size_m": [
+   0.212,
+   0.287,
+   0.285
+  ],
+  "triangles": 20464,
+  "bytes": 1049912,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "bucket",
+   "lid",
+   "pedal"
+  ]
+ },
  "pedestal-basin": {
   "title": "Pedestal basin",
   "tags": [
@@ -190,6 +400,50 @@
    "lever"
   ]
  },
+ "razor": {
+  "title": "Safety razor",
+  "tags": [
+   "bathroom",
+   "chrome",
+   "knurled",
+   "razor",
+   "safety",
+   "shaving"
+  ],
+  "size_m": [
+   0.104,
+   0.026,
+   0.059
+  ],
+  "triangles": 26748,
+  "bytes": 1262668,
+  "sources": {},
+  "own_textures": true
+ },
+ "rolled-towels": {
+  "title": "Rolled towels in a basket",
+  "tags": [
+   "basket",
+   "bathroom",
+   "rolled",
+   "spa",
+   "storage",
+   "terry",
+   "towel",
+   "towels",
+   "wicker",
+   "woven"
+  ],
+  "size_m": [
+   0.419,
+   0.178,
+   0.287
+  ],
+  "triangles": 94928,
+  "bytes": 4748312,
+  "sources": {},
+  "own_textures": true
+ },
  "round-mirror": {
   "title": "Round mirror",
   "tags": [
@@ -207,6 +461,96 @@
   ],
   "triangles": 8228,
   "bytes": 772648,
+  "sources": {},
+  "own_textures": true
+ },
+ "rubber-duck": {
+  "title": "Rubber duck",
+  "tags": [
+   "bath",
+   "bathroom",
+   "child",
+   "duck",
+   "floating",
+   "rubber",
+   "toy",
+   "yellow"
+  ],
+  "size_m": [
+   0.073,
+   0.083,
+   0.093
+  ],
+  "triangles": 18800,
+  "bytes": 497824,
+  "sources": {},
+  "own_textures": true
+ },
+ "sea-sponge": {
+  "title": "Sea sponge",
+  "tags": [
+   "bath",
+   "bathroom",
+   "natural",
+   "porous",
+   "sea",
+   "sponge"
+  ],
+  "size_m": [
+   0.138,
+   0.067,
+   0.104
+  ],
+  "triangles": 44000,
+  "bytes": 1746284,
+  "sources": {},
+  "own_textures": true
+ },
+ "shampoo-bottles": {
+  "title": "Shampoo and conditioner",
+  "tags": [
+   "bathroom",
+   "bottle",
+   "conditioner",
+   "pump",
+   "shampoo",
+   "shower",
+   "toiletries"
+  ],
+  "size_m": [
+   0.161,
+   0.213,
+   0.063
+  ],
+  "triangles": 24452,
+  "bytes": 810092,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "cap",
+   "pump"
+  ]
+ },
+ "shower-caddy": {
+  "title": "Shower caddy",
+  "tags": [
+   "basket",
+   "bathroom",
+   "caddy",
+   "chrome",
+   "hanging",
+   "rack",
+   "shower",
+   "storage",
+   "wire"
+  ],
+  "size_m": [
+   0.286,
+   0.624,
+   0.172
+  ],
+  "triangles": 16584,
+  "bytes": 1022536,
   "sources": {},
   "own_textures": true
  },
@@ -265,6 +609,77 @@
    "door"
   ]
  },
+ "soap-dish": {
+  "title": "Soap bar on a dish",
+  "tags": [
+   "bar",
+   "basin",
+   "bathroom",
+   "ceramic",
+   "dish",
+   "soap"
+  ],
+  "size_m": [
+   0.137,
+   0.036,
+   0.103
+  ],
+  "triangles": 17872,
+  "bytes": 525756,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "soap"
+  ]
+ },
+ "soap-dispenser": {
+  "title": "Soap dispenser",
+  "tags": [
+   "basin",
+   "bathroom",
+   "dispenser",
+   "liquid",
+   "pump",
+   "soap",
+   "stone",
+   "terrazzo"
+  ],
+  "size_m": [
+   0.069,
+   0.173,
+   0.071
+  ],
+  "triangles": 8092,
+  "bytes": 558052,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "pump"
+  ]
+ },
+ "tissue-box": {
+  "title": "Tissue box",
+  "tags": [
+   "bathroom",
+   "box",
+   "cube",
+   "paper",
+   "tissue",
+   "tissues"
+  ],
+  "size_m": [
+   0.14,
+   0.213,
+   0.125
+  ],
+  "triangles": 15512,
+  "bytes": 1153168,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "tissue"
+  ]
+ },
  "toilet": {
   "title": "Close-coupled toilet",
   "tags": [
@@ -292,6 +707,167 @@
    "lid",
    "seat"
   ]
+ },
+ "toilet-brush": {
+  "title": "Toilet brush",
+  "tags": [
+   "bathroom",
+   "brush",
+   "cleaning",
+   "holder",
+   "loo",
+   "steel",
+   "toilet"
+  ],
+  "size_m": [
+   0.099,
+   0.398,
+   0.099
+  ],
+  "triangles": 14736,
+  "bytes": 1233508,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "brush"
+  ]
+ },
+ "toilet-roll": {
+  "title": "Toilet rolls",
+  "tags": [
+   "bathroom",
+   "loo",
+   "paper",
+   "roll",
+   "tissue",
+   "toilet"
+  ],
+  "size_m": [
+   0.236,
+   0.106,
+   0.153
+  ],
+  "triangles": 37376,
+  "bytes": 2798812,
+  "sources": {},
+  "own_textures": true
+ },
+ "toilet-roll-holder": {
+  "title": "Toilet roll holder",
+  "tags": [
+   "bathroom",
+   "chrome",
+   "cover",
+   "holder",
+   "paper",
+   "roll",
+   "toilet",
+   "wall"
+  ],
+  "size_m": [
+   0.193,
+   0.182,
+   0.148
+  ],
+  "triangles": 29788,
+  "bytes": 2066224,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "cover",
+   "tail"
+  ]
+ },
+ "toothbrush-cup": {
+  "title": "Toothbrushes in a glass",
+  "tags": [
+   "basin",
+   "bathroom",
+   "cup",
+   "dental",
+   "glass",
+   "toothbrush",
+   "tumbler"
+  ],
+  "size_m": [
+   0.073,
+   0.19,
+   0.082
+  ],
+  "triangles": 18872,
+  "bytes": 591564,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "brush-1",
+   "brush-2"
+  ]
+ },
+ "toothpaste": {
+  "title": "Toothpaste tube",
+  "tags": [
+   "basin",
+   "bathroom",
+   "dental",
+   "mint",
+   "toothpaste",
+   "tube"
+  ],
+  "size_m": [
+   0.161,
+   0.038,
+   0.052
+  ],
+  "triangles": 14244,
+  "bytes": 624388,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "cap"
+  ]
+ },
+ "towel-rail": {
+  "title": "Towel on a rail",
+  "tags": [
+   "bar",
+   "bathroom",
+   "chrome",
+   "hanging",
+   "rail",
+   "terry",
+   "towel"
+  ],
+  "size_m": [
+   0.652,
+   0.55,
+   0.091
+  ],
+  "triangles": 45892,
+  "bytes": 2627616,
+  "sources": {},
+  "own_textures": true
+ },
+ "towel-stack": {
+  "title": "Folded towel stack",
+  "tags": [
+   "bathroom",
+   "cotton",
+   "folded",
+   "linen",
+   "stack",
+   "terry",
+   "towel",
+   "towels"
+  ],
+  "size_m": [
+   0.35,
+   0.136,
+   0.254
+  ],
+  "triangles": 86992,
+  "bytes": 3762764,
+  "sources": {},
+  "own_textures": true
  },
  "vanity-unit": {
   "title": "Oak vanity unit",
