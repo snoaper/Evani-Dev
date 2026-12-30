@@ -1024,7 +1024,7 @@ def _():
             lantern(s*.98, -.02, z+2.0, s=1.4)
     for i in range(4):
         for s in sides():
-            shrub(.55, (s*(3.3+i*1.15), -d/2-.75, .3), (1.02, .75, .8), 170, .1, tint=('#23401f', '#5f8a3c'))
+            shrub(.55, (s*(3.3+i*1.15), -d/2-.75, .3), (1.02, .75, .8), 160, .1, tint=('#23401f', '#5f8a3c'))
     for s in sides():  # clipped cones in stone urns
         with at(s*3.1, -d/2-2.3, 0):
             box(.6, .6, .35, m='stone#b5ae9f', b=.02)

@@ -209,7 +209,7 @@ def _():
     st = [(.95, -3.1, 4.55, .42), (1.5, -.9, 4.6, .34), (1.95, .55, 4.62, .28), (2.9, 1.9, 4.66, .2), (3.75, 2.95, 4.7, .13), (3.82, 3.2, 4.68, .05)]
     for s in sides():
         loft([[(s*x, y, z-.82) for y, z in foil(a0, b0, t)] for x, a0, b0, t in st], w, soft=35)
-        loft([[(s*(x-.02 if x < 1 else x), y+.005, z-.837) for y, z in np.array(foil(a0, b0, t))[[4, 5, 6, 7, 0]]] for x, a0, b0, t in st][:: 1], k, closed=True, soft=35)
+        loft([[(s*(x-.02 if x < 1 or x > 3.8 else x), y+.005, z-.837) for y, z in np.array(foil(a0, b0, t))[[4, 5, 6, 7, 0]]] for x, a0, b0, t in st][:: 1], k, closed=True, soft=35)
         tube([(s*x, a0-.0, -.815) for x, a0, _, t in st], [.07, .06, .045, .03], 'ceramic#5a5652', 8, 0)
         for x0, x1 in ((1.35, 2.35), (2.42, 3.6)):  # elevons
             rbox(x1-x0, .62, .085, (s*(x0+x1)/2, 4.88, -.81), w, r=.03, c=True, rot=(-5, 0, 0))
