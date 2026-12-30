@@ -142,12 +142,12 @@
    "modern"
   ],
   "size_m": [
-   2.143,
+   2.114,
    2.05,
-   2.115
+   2.109
   ],
-  "triangles": 59985,
-  "bytes": 3452216,
+  "triangles": 59987,
+  "bytes": 3466532,
   "own_textures": true
  },
  "channel-bed-velvet": {
