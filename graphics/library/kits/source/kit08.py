@@ -234,7 +234,7 @@ def sample(V, F, n, seed=5, where=None):
     return (V[F[i]]*q[..., None]).sum(1), i, q
 
 
-def hairs(skin, n, length, width, flow, lift=.25, m='fur#ffffff', seed=5, where=None, curl=.0, tips=1.25, at_=(0, 0, 0), rot=(0, 0, 0), scale=None):
+def hairs(skin, n, length, width, flow, lift=.25, m='fur#ffffff', seed=5, where=None, curl=.0, tips=1.25, at_=(0, 0, 0), rot=(0, 0, 0), scale=None, root=.62):
     """Lay n tapering tufts over a skin from sculpt(). flow(P) gives the direction they are combed in."""
     V, F, N, T = skin
     n, width = int(n/min(S.lean, 4)**.5), width*min(S.lean, 4)**.25
@@ -254,10 +254,12 @@ def hairs(skin, n, length, width, flow, lift=.25, m='fur#ffffff', seed=5, where=
     tip = P+d*l*(1-curl)+nn*l*lift*(.7+curl)
     X = np.stack([b-s*w/2, b+s*w/2, mid+s*w*.42, mid-s*w*.42, tip, mid+nn*w*.3], 1).reshape(-1, 3)
     k = np.arange(n)[:, None]*6
-    tri = np.concatenate([k+[0, 1, 5], k+[1, 2, 5], k+[3, 0, 5], k+[2, 4, 5], k+[4, 3, 5]], 1).reshape(-1, 3)
+    tri = np.concatenate([k+[1, 0, 5], k+[2, 1, 5], k+[0, 3, 5], k+[4, 2, 5], k+[3, 4, 5]], 1).reshape(-1, 3)
     j = g.uniform(.8, 1.0, n)[:, None]
-    c = np.stack([col*.62*j, col*.62*j, col*j, col*j, np.clip(col*tips*j, 0, 1), col*j], 1).reshape(-1, 3)
-    return emit(X, tri, m, at_, rot, soft=60, tint=np.clip(c, 0, 1))
+    c = np.stack([col*root*j, col*root*j, col*j, col*j, np.clip(col*tips*j, 0, 1), col*j], 1).reshape(-1, 3)
+    # lit like the skin beneath, so fur reads soft and does not shade itself dark
+    nr = np.stack([nn-s*.4, nn+s*.4, nn+s*.45, nn-s*.45, nn+d*.35, nn], 1).reshape(-1, 3)
+    return emit(X, tri, m, at_, rot, soft=60, tint=np.clip(c, 0, 1), nrm=nr)
 
 
 # ---- people ----------------------------------------------------------------------------------
@@ -670,7 +672,7 @@ def eaves(w, d, h, over, at_=(0, 0, 0), m='tile#3a4048', top=(.3, .3), lift=.35,
                 x = 2*u-1; e = v; X = x*(ta/2+(a/2+over-ta/2)*e); Y = tb/2+(b/2+over-tb/2)*e
                 return X, -Y-(.0)*e, h*(1-e)-sag*h*math.sin(math.pi*e)+lift*abs(x)**3.2*e**2.5+o
             with at(rot=(0, 0, k*90)):
-                sheet(f, nu, 6, m, .05*h); sheet(lambda u, v: (f(u, .35+.65*v)[0], f(u, .35+.65*v)[1], f(u, .35+.65*v)[2]-.12*h), nu, 2, trim or 'wood#5a3020', .03*h) if trim else None
+                sheet(f, nu, 6, m, .05*h); sheet(lambda u, v: (f(u, .35+.65*v)[0], f(u, .35+.65*v)[1], f(u, .35+.65*v)[2]-.12*h), nu, 1, trim or 'wood#5a3020', 0) if trim else None
                 n = int(ribs*(a/w)**.8); X = np.linspace(-1, 1, n+2)[1:-1]*(a/2+over)
                 for x in X:
                     v0 = max(0, (abs(x)-ta/2)/(a/2+over-ta/2)); q = [f(.5+.5*x/(ta/2+(a/2+over-ta/2)*max(v, 1e-3)), v, r*.5) for v in np.linspace(min(v0+.02, .97), 1, 4)]; tube(q, r, rib, 5, 0); cyl(r*1.35, r*.6, tuple(np.array(q[-1])+[0, -r*.2, 0]), rib, axis='y', c=True, seg=8, b=0)
@@ -804,3 +806,47 @@ def around(rx, ry, z, a0, a1, cx=0., cy=0.):
         a = math.radians(a0+(a1-a0)*u)
         return cx+(rx+o)*math.sin(a), cy-(ry+o)*math.cos(a), z
     return f
+
+
+def geo(n):
+    """Evenly spaced unit ball: each face of an icosahedron split into n by n triangles."""
+    V, F = ico(0)
+    V, P, T = np.asarray(V, float), [], []
+    for t in np.asarray(F):
+        a, b, c = V[t]
+        k = len(P)
+        ix = {}
+        for i in range(n+1):
+            for j in range(n+1-i):
+                ix[i, j] = k+len(ix)
+                P.append(a+(b-a)*i/n+(c-a)*j/n)
+        for i in range(n):
+            for j in range(n-i):
+                T.append((ix[i, j], ix[i+1, j], ix[i, j+1]))
+                if i+j < n-1:
+                    T.append((ix[i+1, j], ix[i+1, j+1], ix[i, j+1]))
+    P = np.array(P)
+    P /= np.linalg.norm(P, axis=1)[:, None]
+    _, first, inv = np.unique(np.round(P, 6), axis=0, return_index=True, return_inverse=True)
+    return P[first], inv.reshape(-1)[np.array(T)]
+
+
+def fbm(P, freq, seed=1, o=4):
+    """Layered noise with finer and fainter octaves, about -1..1."""
+    return sum(waves(P, freq*2**i, seed+i*13)*.55**i for i in range(o))/1.6
+
+
+def ramp(t, *stops):
+    """Colours along t from (position, hex) stops."""
+    x = [s[0] for s in stops]
+    c = np.array([lin(s[1]) for s in stops])
+    return np.stack([np.interp(t, x, c[:, k]) for k in range(3)], 1)
+
+
+def cut4(V, F, h, lo):
+    """isocut that also carries the value h, returned as a fourth column."""
+    P, up, dn = isocut(V, F, h-lo)
+    n, f = len(V), np.where(np.abs(h-lo) < 1e-9, 1e-9, h-lo)
+    H = np.full(len(P), float(lo))
+    H[:n] = h
+    return np.c_[P, H], up, dn
