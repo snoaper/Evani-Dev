@@ -166,6 +166,25 @@
   "sources": {},
   "own_textures": true
  },
+ "patio-table": {
+  "title": "Teak patio table",
+  "tags": [
+   "furniture",
+   "garden",
+   "outdoor",
+   "table",
+   "wood"
+  ],
+  "size_m": [
+   1.5,
+   0.744,
+   0.9
+  ],
+  "triangles": 7040,
+  "bytes": 715704,
+  "sources": {},
+  "own_textures": true
+ },
  "stop-sign": {
   "title": "Stop sign",
   "tags": [
