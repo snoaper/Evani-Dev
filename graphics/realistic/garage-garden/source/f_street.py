@@ -75,7 +75,7 @@ def heritage_lamp(M):
     M.cyl(.030, .07, (0, 0, z0 + .035), dict(kind='flat', c='#d8d2c4', r=.4)); M.lathe([(.020, z0 + .07), (.024, z0 + .09), (.050, z0 + .15), (.054, z0 + .185), (.044, z0 + .22), (.022, z0 + .24), (0, z0 + .243)], dict(kind='flat', c='#f4ecd8', r=.18), n=36)
 
 def wheelie_bin(M):
-    P = dict(kind='plastic', c='#22492f', r=.55, grain=2.5, fade=.45, dirt=.75, ground=.6, dust=.35); RB = dict(kind='rubber', dirt=.7, ground=.6); BK = dict(BLK, dirt=.7, ground=.5); ST = dict(kind='galv', dirt=.6)
+    P = dict(kind='plastic', scuff=(.6, .5), c='#22492f', r=.55, grain=2.5, fade=.45, dirt=.75, ground=.6, dust=.35); RB = dict(kind='rubber', dirt=.7, ground=.6); BK = dict(BLK, dirt=.7, ground=.5); ST = dict(kind='galv', dirt=.6)
     def sec(t):   # t 0..1 up the body
         w = .43 + .125 * t; d0 = -(.235 + .115 * t); d1 = .255 + .035 * t; return w, d0, d1
     def ring(t, z, grow=0., r=.05):
@@ -168,7 +168,7 @@ def fire_hydrant(M):
 def rr2(L, r): return [(L * (1 if -pi / 2 < t <= pi / 2 else -1) + r * math.cos(t), r * math.sin(t)) for t in [-pi / 2 + .01 + pi * i / 6 for i in range(7)] + [pi / 2 + .01 + pi * i / 6 for i in range(7)]]
 
 def traffic_cone(M):
-    O = dict(kind='plastic', c='#d9430f', r=.5, grain=1.5, fade=.35, dirt=.8, ground=.5, dust=.2); W = dict(kind='plastic', c='#dcdcd6', r=.35, grain=.4, dirt=.75, dust=.1, fade=.2); B = dict(kind='rubber', c='#232222', dirt=.8, ground=.7)
+    O = dict(kind='plastic', scuff=(.6, .7), c='#d9430f', r=.5, grain=1.5, fade=.35, dirt=.8, ground=.5, dust=.2); W = dict(kind='plastic', scuff=(.8, .6), c='#dcdcd6', r=.35, grain=.4, dirt=.75, dust=.1, fade=.2); B = dict(kind='rubber', c='#232222', dirt=.8, ground=.7)
     M.loft([[(x, y, z) for x, y in rrect(w, w, r, 6)] for w, r, z in [(.39, .045, 0), (.40, .05, .006), (.40, .05, .026), (.385, .05, .036), (.32, .06, .040)]], B, b=.002)
     for i in range(4):
         a = i * pi / 2; M.box((.07, .022, .012), (.165 * math.cos(a), .165 * math.sin(a), .040), B, rot=(0, 0, math.degrees(a)), b=.004)
@@ -177,7 +177,7 @@ def traffic_cone(M):
     for a, b in ((.255, .375), (.475, .575)): M.lathe([(r(a) - .0005, a - .0004), (r(a) + .0011, a), (r(b) + .0011, b), (r(b) - .0005, b + .0004)], W, n=72, caps=(False, False), deform=lean)
 
 def bollard(M):
-    I = dict(kind='paint', c='#15181a', r=.36, wear=.45, rust=.7, dirt=.6, ground=.6, dust=.3, peel=4., er=.010); W = dict(kind='paint', c='#d8d6cf', r=.4, dirt=.6, wear=.3, under='rust')
+    I = dict(kind='paint', c='#15181a', r=.36, wear=.45, rust=.7, dirt=.6, ground=.6, dust=.3, peel=4., er=.010); W = dict(kind='paint', scuff=(1.2, .5), c='#d8d6cf', r=.4, dirt=.6, wear=.3, under='rust')
     M.lathe([(.122, 0), (.122, .05), (.112, .062), (.108, .10), (.100, .115), (.090, .135), (.082, .17), (.080, .62)], I, n=72, b=.003)
     M.lathe([(.080, .62), (.0815, .621), (.0808, .70), (.079, .701)], W, n=72, caps=(False, False)); M.lathe([(.079, .70), (.078, .84), (.088, .85), (.092, .862), (.088, .875), (.078, .885), (.072, .90), (.082, .925), (.088, .955), (.082, .985), (.062, 1.010), (.030, 1.022), (.022, 1.03), (.020, 1.045), (.012, 1.056), (0, 1.058)], I, n=72, b=.0015)
     for i in range(8): a = i * pi / 4; M.tube([(.0815 * math.cos(a), .0815 * math.sin(a), .18), (.0800 * math.cos(a), .0800 * math.sin(a), .60)], .0065, I, n=12)
@@ -206,7 +206,7 @@ def bike_rack(M):
     for y in (-.375, .375): M.extr([(-1.02, -.05), (1.02, -.05), (1.02, .05), (-1.02, .05)], .006, S, at=(0, y, .003), b=.0015)
 
 def concrete_barrier(M):
-    C = dict(kind='concrete', c='#aaa69b', dirt=.6, ground=.75, dust=.1, bump=1.3, rain=.9, dirtc='#4b463d'); ST = dict(kind='galv', rust=.5, dirt=.6); L = 2.4
+    C = dict(kind='concrete', c='#aaa69b', dirt=.6, ground=.75, dust=.1, bump=1.3, rain=.9, dirtc='#4b463d', scuff=(.62, .85)); ST = dict(kind='galv', rust=.5, dirt=.6); L = 2.4
     pr = [(-.305, 0), (-.305, .075), (-.13, .33), (-.078, .80), (.078, .80), (.13, .33), (.305, .075), (.305, 0)]
     def chip(v):
         n = mnoise.noise(v * 7) + .5 * mnoise.noise(v * 19); e = max(0, n - .32); q = .0025 * mnoise.noise(v * 3); d = .05 * e if v.z < .10 or v.z > .76 or abs(v.x) > L / 2 - .04 else 0
@@ -235,13 +235,13 @@ def parking_meter(M):
     o = [(-.075, 1.16), (.075, 1.16), (.088, 1.20), (.092, 1.32), (.092, 1.38)] + [(.092 * math.cos(a), 1.40 + .088 * math.sin(a)) for a in [pi * i / 20 for i in range(1, 20)]] + [(-.092, 1.38), (-.092, 1.32), (-.088, 1.20)]
     M.extr(o, .105, G_, rot=(90, 0, 0), b=.014, seg=5, angle=50); M.extr([(x * .84, (y - 1.32) * .88 + 1.325) for x, y in o], .008, G_, at=(0, -.054, 0), rot=(90, 0, 0), b=.003, seg=3)
     win = [(-.062, 1.395), (.062, 1.395)] + [(.062 * math.cos(a), 1.40 + .058 * math.sin(a)) for a in [pi * i / 16 for i in range(17)]]
-    M.extr(win, .004, BK, at=(0, -.0575, 0), rot=(90, 0, 0), b=.001); M.box((.082, .003, .030), (0, -.0595, 1.418), dict(kind='flat', c='#8d9a83', r=.25), b=.0006); M.text('1:45', .024, (0, -.0612, 1.418), dict(kind='flat', c='#1d231b'), rot=(90, 0, 0), d=.0002); M.extr(win, .002, dict(glass='#dfe6e6', a=.14), at=(0, -.0635, 0), rot=(90, 0, 0), b=.0005)
+    M.extr(win, .004, BK, at=(0, -.0575, 0), rot=(90, 0, 0), b=.001); M.box((.082, .003, .030), (0, -.0595, 1.418), dict(kind='flat', c='#8d9a83', r=.25), b=.0006); M.text('1:45', .024, (0, -.0612, 1.418), dict(kind='flat', c='#1d231b'), rot=(90, 0, 0), d=.0002); M.extr(win, .002, dict(glass='#dfe6e6', a=.07), at=(0, -.0635, 0), rot=(90, 0, 0), b=.0005)
     M.box((.110, .005, .034), (0, -.0585, 1.348), S, b=.001); M.box((.0035, .004, .024), (.028, -.0615, 1.348), BK, b=.0004); M.box((.044, .004, .0035), (-.022, -.0615, 1.352), BK, b=.0004)
     M.box((.110, .003, .046), (0, -.0578, 1.292), Y, b=.0006); M.text('PAY HERE', .0175, (0, -.0594, 1.300), BK, rot=(90, 0, 0), d=.0002); M.text('2 HOUR LIMIT', .0105, (0, -.0594, 1.281), BK, rot=(90, 0, 0), d=.0002)
     M.box((.120, .010, .060), (0, -.055, 1.215), G_, b=.004, seg=3); M.lathe([(.017, 0), (.0165, .006), (.012, .008), (.010, .006), (0, .006)], S, at=(0, -.060, 1.215), rot=(180, 0, 0), axis='y', n=32); M.box((.002, .004, .010), (0, -.0665, 1.215), BK, b=.0003)
 
 def manhole_cover(M):
-    I = dict(kind='cast', c='#38352f', r=.52, wear=.85, er=.004, rust=.12, rain=0., dirt=.9, dust=.12, dirtc='#5d5142')
+    I = dict(kind='cast', c='#38352f', r=.52, wear=.45, er=.004, polish=.95, rust=.12, rain=0., dirt=.9, dust=.12, dirtc='#5d5142')
     M.ring([(.332, 0), (.40, 0), (.40, .012), (.385, .050), (.345, .052), (.345, .034), (.332, .034)], I, n=120, b=.002)
     M.part_node('cover', (0, 0, .034)); M.lathe([(0, .020), (.3425, .020), (.3435, .046), (.340, .0485), (.322, .0485), (.320, .0455), (0, .0455)], I, n=120, b=.0008)
     q = .0225

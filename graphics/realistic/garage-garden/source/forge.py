@@ -280,7 +280,7 @@ def material(spec):
     m = bpy.data.materials.new(key); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); g = G(nt)
     s = dict(spec); kind = s.pop('kind')
     wear, under, rust, dirt, ground, dust, er = (s.pop(k, d) for k, d in (('wear', 0.), ('under', 'steel'), ('rust', 0.), ('dirt', .5), ('ground', 0.), ('dust', .15), ('er', .007)))
-    mud = s.pop('mud', 0.); oil = s.pop('oil', 0.); wave = s.pop('wave', 1. if kind == 'galv' else .5)
+    polish = s.pop('polish', 0.); scuff = s.pop('scuff', None); mud = s.pop('mud', 0.); oil = s.pop('oil', 0.); wave = s.pop('wave', 1. if kind == 'galv' else .5)
     rain = s.pop('rain', min(1., .35 + .5 * ground) if ground else 0.); bleed = s.pop('bleed', rust * .6 if ground or rain else 0.)
     dirtc = hexc(s.pop('dirtc', '#4a3d30'))
     if kind == 'paint': s.setdefault('sun', 1. if ground or rain else .2)
@@ -306,6 +306,11 @@ def material(spec):
         h = g.add(h, g.add(g.mul(g.noise(5.5, 2., .4), 1.5 * wave), g.mul(g.noise(21., 2., .5), .22 * wave)))
     if kind in ('wood', 'plastic') and not wear:   # handled corners go pale and dull
         e_ = g.mul(g.edge(er * .55), g.step(grime, .35, .6), .38); col = g.mix(e_, col, g.mix(.62, col, hexc('#b8aa96' if kind == 'wood' else '#8d8c88'))); ro = g.add(ro, g.mul(e_, .3))
+    if polish:   # high flat faces rubbed bright by feet and tyres
+        f = g.mul(g.step(g.ao(.014), .80, .96), g.step(g.up(), .85, .97), g.step(g.add(g.noise(60., 6., .7), g.mul(g.noise(4., 3.), .6)), .62, .92), polish)
+        col, ro, me, h = over(g, (col, ro, me, h), (g.mix(g.noise(220., 5., .7), hexc('#6c675f'), hexc('#a29c92')), g.fmix(g.noise(90., 5., .7), .26, .5), 1., h), f)
+    if scuff:   # black rubber dragged along the sides
+        vz = g.xf(g.pos(), (.055, .055, 1)); f = g.mul(g.step(g.noise(42., 5., .68, vz), .52, .62), g.step(g.noise(4.5, 4., .6, g.xf(g.pos(), (.45, .45, 1.6))), .45, .58), g.step(g.m('ABSOLUTE', g.up()), .9, .5), g.step(g.z(), scuff[0], scuff[0] * .55), scuff[1]); col = g.mix(f, col, hexc('#1c1b1a')); ro = g.fmix(f, ro, .6)
     if oil:   # soaked-in oil, dropped paint and cup rings on working surfaces
         o1 = g.mul(g.step(g.noise(6.5, 5., .55, dist=.8), .60, .69), g.fmix(g.noise(40., 5., .7), .55, 1.)); col = g.mix(g.mul(o1, .72 * oil), col, hexc('#2b1c12')); ro = g.add(ro, g.mul(o1, -.16 * oil))
         vr = g.n('ShaderNodeTexVoronoi'); g.ln(g.pos(), vr.inputs['Vector']); vr.inputs['Scale'].default_value = 9.; d_ = g.add(vr.outputs['Distance'], g.mul(g.sub(g.noise(45., 3.), .5), .05)); pick = g.bw(vr.outputs['Color'])
