@@ -956,7 +956,7 @@ def _():
     z = zb+5.2
     for w, d, h, q in ((7.36, 2.1, .1, 0), (7.5, 2.24, .08, .1), (7.75, 2.5, .13, .18)):
         box(w, d, h, (0, 0, z+q), c, b=.02)
-    stamp(lambda: box(.1, .1, .09, m=c, b=0), [((x, s*1.2, z+.09), (0, 0, 1)) for s in sides() for x in np.arange(-3.7, 3.72, .2)])
+    stamp(lambda: box(.1, .1, .09, m=c, b=0), [((x, s*1.2, z+.09), (0, 0, 1)) for s in sides() for x in np.arange(-3.7, 3.72, .264)])
     box(7.0, 1.9, 1.35, (0, 0, z+.3), m, b=.02)
     for w, d, h, q in ((7.2, 2.1, .1, 1.65), (7.45, 2.35, .13, 1.75)):
         box(w, d, h, (0, 0, z+q), c, b=.025)

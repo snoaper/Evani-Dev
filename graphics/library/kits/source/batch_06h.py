@@ -503,7 +503,7 @@ def _():
 @asset('military', 'tank-light-scout', TK, 'armour vehicle recon', after=lambda: grime('#7a6c54', 1.3))
 def _():
     h, L, W, tw = 'paint#6a7068', 4.4, 2.5, .36
-    running(h, L, W, tw, 5, .26, R=.3, front=.62, support=2)
+    running(h, L, W, tw, 5, .26, R=.297, front=.62, support=2)
     w = (W-2*tw)/2-.02
     hull([(x*w, y, z) for x in sides() for y, z in ((-2.15, .66), (-1.95, .36), (1.95, .4), (2.12, .9), (-1.6, .98))], h, .02)
     hull([(x*q, y, z) for x in sides() for q, y, z in ((1.2, -1.45, .98), (1.2, 1.95, 1.0), (1.02, -.95, 1.36), (1.06, 1.85, 1.32), (w, -2.18, .7), (w, 2.05, .92))], h, .02)
@@ -644,14 +644,14 @@ def _():
     for s in sides():
         beam((s*.36, -2.5, .57), (s*.36, -2.9, .57), .08, .12, G)
     cyl(.1, .62, (0, -2.98, .6), DK, axis='x', seg=24)
-    for i in range(12):
-        torus(.105, .013, ((i-5.5)*.045, -2.98, .6), 'steel', axis='x', seg=22, seg2=5)
+    for i in range(9):
+        torus(.105, .016, ((i-4)*.06, -2.98, .6), 'steel', axis='x', seg=16, seg2=4)
     # armoured crew box: sides, rear with door, bench seats, windscreen shutter held open
     box(1.96, 3.25, .05, (0, .66, .82), G, b=0)
     for s in sides():
         extr([(-1.0, .84), (2.28, .84), (2.28, 1.78), (-.45, 1.78), (-1.0, 1.52)], .035, (s*.98, 0, 0), h, 'yz', b=.006)
-        rivets([(s*1.0, y, z) for z in (.9, 1.72) for y in np.linspace(-.35, 2.2, 18)], .014, (s, 0, 0), h)
-        rivets([(s*1.0, y, z) for y in (-.36, .55, 1.4, 2.2) for z in np.linspace(1.02, 1.6, 5)], .014, (s, 0, 0), h)
+        rivets([(s*1.0, y, z) for z in (.9, 1.72) for y in np.linspace(-.35, 2.2, 13)], .014, (s, 0, 0), h)
+        rivets([(s*1.0, y, z) for y in (-.36, .55, 1.4, 2.2) for z in np.linspace(1.04, 1.58, 4)], .014, (s, 0, 0), h)
         extr(rrect(.5, .22, .02, 3), .022, (s*1.002, -.66, 1.42), h, 'yz', b=.005)
         box(.012, .3, .035, (s*1.016, -.66, 1.42), 'black', b=0)
         rbox(.34, 2.3, .09, .03, (s*.76, 1.0, 1.12), 'cloth#6a5440')
@@ -695,7 +695,7 @@ def _():
         rbox(.5, .1, .46, .04, (s*.42, -.17, 1.06), 'cloth#6a5440', (-8, 0, 0))
     # gun ring over the co-driver
     with at(-.42, -.3, 1.9):
-        torus(.42, .03, m=G, seg=44, seg2=8)
+        torus(.42, .03, m=G, seg=36, seg2=6)
         for a in (40, 140, 220, 320):
             c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
             rod((.42*c, .42*s, 0), (.46*c, .4*s, -.42), .022, G)
@@ -706,7 +706,7 @@ def _():
     # rolled canvas and packs
     lathe([(0, -.8), (.11, -.8), (.12, -.6), (.115, .6), (.11, .8), (0, .8)], (0, 2.45, 1.55), 'cloth#7a7250', 20, (0, 90, 0))
     for x in (-.5, 0, .5):
-        torus(.122, .012, (x, 2.45, 1.55), G, axis='x', seg=22, seg2=6)
+        torus(.122, .012, (x, 2.45, 1.55), G, axis='x', seg=18, seg2=5)
     for s in sides():
         rbox(.3, .16, .34, .05, (s*.62, 2.4, 1.0), 'cloth#6a6a48')
 
