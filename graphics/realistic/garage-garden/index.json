@@ -78,6 +78,28 @@
   "sources": {},
   "own_textures": true
  },
+ "cable-reel": {
+  "title": "Extension cable reel",
+  "tags": [
+   "cord",
+   "extension",
+   "garage",
+   "lead",
+   "power"
+  ],
+  "size_m": [
+   0.319,
+   0.371,
+   0.375
+  ],
+  "triangles": 42662,
+  "bytes": 1856744,
+  "moving_parts": [
+   "reel"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
  "chain-link-fence": {
   "title": "Chain-link fence panel",
   "tags": [
@@ -217,6 +239,25 @@
   ],
   "triangles": 37686,
   "bytes": 1534592,
+  "sources": {},
+  "own_textures": true
+ },
+ "garden-spade": {
+  "title": "Garden spade",
+  "tags": [
+   "digging",
+   "garden",
+   "shovel",
+   "spade",
+   "tool"
+  ],
+  "size_m": [
+   1.199,
+   0.073,
+   0.188
+  ],
+  "triangles": 8496,
+  "bytes": 583680,
   "sources": {},
   "own_textures": true
  },
@@ -556,6 +597,25 @@
   ],
   "triangles": 46480,
   "bytes": 1740124,
+  "sources": {},
+  "own_textures": true
+ },
+ "storage-shelving": {
+  "title": "Garage shelving",
+  "tags": [
+   "garage",
+   "rack",
+   "shelves",
+   "steel",
+   "storage"
+  ],
+  "size_m": [
+   1.208,
+   1.804,
+   0.458
+  ],
+  "triangles": 8332,
+  "bytes": 949112,
   "sources": {},
   "own_textures": true
  },
