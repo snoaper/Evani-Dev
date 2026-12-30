@@ -1,6 +1,7 @@
-"""Build the genre kits. Usage: build.py [--batch 01 02] [--only NAME ...] [--check]
+"""Build the genre kits. Usage: build.py [--batch 01 02] [--only NAME ...] [--check | --index]
 
 --check rebuilds in memory order and compares with the files on disk instead of writing them.
+--index builds nothing: it lists the files as they are, after merging models built elsewhere.
 """
 import argparse
 import filecmp
@@ -8,6 +9,7 @@ import importlib
 import json
 from multiprocessing import Pool
 from pathlib import Path
+import struct
 import sys
 import tempfile
 import traceback
@@ -59,16 +61,42 @@ def make(job):
         return i, None, traceback.format_exc(limit=-3)
 
 
+def measure(a):
+    """The index row of a model that is already on disk."""
+    rel = f"{a['theme']}/{a['name']}.glb"
+    raw = (KITS/rel).read_bytes()
+    doc = json.loads(raw[20:20+struct.unpack('<I', raw[12:16])[0]])
+    acc, tris, verts = doc['accessors'], 0, 0
+    lo, hi = [1e9]*3, [-1e9]*3
+    for n in doc['nodes']:
+        off = n.get('translation', (0, 0, 0))
+        for p in doc['meshes'][n['mesh']]['primitives'] if 'mesh' in n else ():
+            q = acc[p['attributes']['POSITION']]
+            tris, verts = tris+acc[p['indices']]['count']//3, verts+q['count']
+            lo = [min(x, y+o) for x, y, o in zip(lo, q['min'], off)]
+            hi = [max(x, y+o) for x, y, o in zip(hi, q['max'], off)]
+    s = [round(h-l, 3) for l, h in zip(lo, hi)]
+    return dict(file=rel, name=a['name'], theme=a['theme'], batch=int(a['batch'][6:8]), genres=a['genres'], words=a['words'], triangles=tris, vertices=verts,
+                size_m=[s[0], s[2], s[1]], bytes=len(raw), nodes=[n['name'] for n in doc['nodes'][1:]])
+
+
 def main():
     q = argparse.ArgumentParser(description=__doc__)
     q.add_argument('--batch', nargs='*')
     q.add_argument('--only', nargs='*')
     q.add_argument('--check', action='store_true')
+    q.add_argument('--index', action='store_true')
     o = q.parse_args()
     assets = load()
     jobs = [(i, o.check) for i, a in enumerate(assets)
             if (not o.batch or a['batch'][6:8] in o.batch) and (not o.only or a['name'] in o.only)]
     index = KITS/'index.json'
+    if o.index:
+        rows = [measure(a) for a in assets]
+        index.write_text('{"assets": [\n'+',\n'.join(json.dumps(r) for r in rows)+'\n]}\n')
+        big = [r['name'] for r in rows if r['triangles'] > 60000 or r['bytes'] > 3000000]
+        print(f"{len(rows)} in index, {sum(r['bytes'] for r in rows)/1e6:.1f} MB, over the limits: {big}")
+        return
     rows = {r['name']: r for r in json.loads(index.read_text())['assets']} if index.exists() else {}
     bad = 0
     with Pool() as pool:
