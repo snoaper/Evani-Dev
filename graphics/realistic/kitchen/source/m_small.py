@@ -345,8 +345,8 @@ def hand_mixer():
         k = 4*(n+1); R.append([(w/2*math.copysign(abs(math.cos(t))**.75, math.cos(t)), y, cz+h/2*math.copysign(abs(math.sin(t))**.75, math.sin(t))) for t in [2*math.pi*i/k for i in range(k)]])
     parts = [loft(R, m, smooth=60)]
     parts.append(grip([(0, 74, 34), (0, 80, 84), (0, 30, 94), (0, -66, 88), (0, -78, 34)], 13, 11, m, 30, .05))
-    parts.append(ext(rr(17, 62, 7, 6, 0, -20), 99, 104, 'black-plastic', b=1.6, seg=3))
-    parts.append(lathe([(0, 0), ((5, 0), .5), ((6, 10), 1), (0, 10.6)], 'steel-bright', at=(0, -54, 100), n=24))
+    parts.append(ext(rr(19, 46, 8, 6, 0, -14), 86, 107, 'black-plastic', b=3, seg=4))
+    parts.append(lathe([(0, 0), ((5, 0), .5), ((6, 10), 1), (0, 10.6)], 'steel-bright', at=(0, -52, 93), n=24))
     for i in range(6): parts.append(box(-43.6, -42.3, -30+i*9, -25+i*9, -16, 16, 'black-gap', 0)); parts.append(box(42.3, 43.6, -30+i*9, -25+i*9, -16, 16, 'black-gap', 0))
     loops = []
     for j, s in enumerate((-1, 1)):

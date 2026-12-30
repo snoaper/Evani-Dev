@@ -258,6 +258,7 @@ def _washer(dryer=False):
     b = box(-W/2, W/2, 0, D, 12, H-22, 'white-enamel', 5, 4)
     R = 172
     cut(b, ext(circ(R+8, 72, 0, zc), -9, 500, 'black-gap', axis='y', b=0))
+    b.sub = 46
     box(-W/2, W/2, -8, D, H-24, H, 'white-enamel', 5, 4)
     # rubber boot and drum
     lathe([((R+8, 1), 1), ((R-2, 3), 3), ((R-14, 16), 6), ((R-6, 32), 6), ((R-18, 46), 5), ((R-14, 60), 2)], 'grey-rubber', at=(0, 0, zc), axis='y', n=96, r=1); last().flip()

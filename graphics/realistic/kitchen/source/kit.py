@@ -402,6 +402,8 @@ def _tile_flats(V, T, step):
     import manifold3d as mf
     lo, hi = V.min(0), V.max(0)
     cuts = [[lo[a]+(hi[a]-lo[a])*i/(int((hi[a]-lo[a])//step)+1) for i in range(1, int((hi[a]-lo[a])//step)+1)] for a in range(3)]
+    for a in range(3):                                     # extra lines near the rim, where shade changes fastest
+        if hi[a]-lo[a] > 110: cuts[a] = sorted(set(cuts[a]) | {lo[a]+9, lo[a]+30, hi[a]-30, hi[a]-9})
     n = np.cross(V[T[:, 1]]-V[T[:, 0]], V[T[:, 2]]-V[T[:, 0]]); A = np.linalg.norm(n, axis=1); n = n/np.maximum(A, 1e-12)[:, None]
     ax = np.abs(n).argmax(1); flat = np.abs(n[np.arange(len(T)), ax]) > .999999
     side = np.sign(n[np.arange(len(T)), ax]); off = np.round(V[T[:, 0], ax], 2)
@@ -471,6 +473,19 @@ def _occlusion(tris, P, N, dist, floor, n=64):
     return floor+(1-floor)*np.clip(out*1.12, 0, 1)
 
 
+def _bleed(c, T, floor):
+    """Points buried inside another part would spread black over the face around them: borrow from the neighbours."""
+    hid = c < floor+.03
+    for _ in range(3):
+        if not hid.any(): break
+        s, k = np.zeros(len(c)), np.zeros(len(c))
+        for a in range(3):
+            for b in ((a+1) % 3, (a+2) % 3):
+                ok = ~hid[T[:, b]]; s += np.bincount(T[ok, a], c[T[ok, b]], len(c)); k += np.bincount(T[ok, a], minlength=len(c))
+        fix = hid & (k > 0); c = np.where(fix, np.minimum(s/np.maximum(k, 1), 1)*.80, c); hid &= ~fix
+    return c
+
+
 def finish(id, title, tags, ao_dist=80, ao_floor=.42):
     """Map, shade and write the GLB. Returns the index entry."""
     rng = np.random.default_rng(7)
@@ -500,7 +515,7 @@ def finish(id, title, tags, ao_dist=80, ao_floor=.42):
             key = np.c_[np.round(P*200), np.round(N*200), np.round(uv*8192)].astype(np.int64)
             _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
             P, N, uv = P[first], N[first], uv[first]
-            c = np.ones(len(P)) if _mats[m].get('ghost') else _occlusion(solid, P, N, ao_dist, ao_floor)
+            c = np.ones(len(P)) if _mats[m].get('ghost') else _bleed(_occlusion(solid, P, N, ao_dist, ao_floor), inv.reshape(-1, 3), ao_floor)
             pv = np.asarray(_nodes[name]['pivot'], float)
             out.append((m, (P-pv)*MM, N, uv, c, inv.reshape(-1)))
         parts[name] = out
