@@ -13,6 +13,7 @@ import tempfile
 import urllib.request
 
 import bpy
+import imagequant
 from mathutils import Vector
 import numpy as np
 from PIL import Image
@@ -30,6 +31,11 @@ def reset():
     """Empty scene. Call once before each model."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     _sources.clear()
+
+
+def reset_scene():
+    """Empty scene that keeps the recorded sources."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
 def _get(url, md5=None, name=None):
@@ -170,7 +176,7 @@ def _pack(m, tmp, size):
         if kind == 'color' and alpha is not None:
             img.putalpha(alpha.resize(dim, Image.LANCZOS))
             p = tmp / (name + '.png')
-            img.quantize(256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(p, optimize=True)
+            imagequant.quantize_pil_image(img, dithering_level=.7, max_colors=256).save(p, optimize=True)
         else:
             p = tmp / (name + '.jpg')
             img.save(p, quality=90 if kind != 'arm' else 85, subsampling=0 if kind == 'normal' else 2)

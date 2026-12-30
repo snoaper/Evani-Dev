@@ -33,15 +33,24 @@ def shot(id):
     real.reset()
     bpy.ops.import_scene.gltf(filepath=str(folder / f'{id}.glb'))
     sc = bpy.context.scene
+    model = real.meshes()
     lo, hi = real.bounds()
     lo, hi = Vector(lo), Vector(hi)
     mid, rad = (lo + hi) / 2, (hi - lo).length / 2
+    y, p = math.radians(a.yaw), math.radians(a.pitch)
+    d = Vector((math.sin(y) * math.cos(p), -math.cos(y) * math.cos(p), math.sin(p)))
+    flat, across = Vector((-d.x, -d.y, 0)).normalized(), Vector((math.cos(y), math.sin(y), 0))
+    # seamless backdrop: a floor that curves up into a wall behind the model
+    curve = [(-30 * rad, 0)] + [(rad * (4 + 3 * math.sin(t * math.pi / 20)), rad * 3 * (1 - math.cos(t * math.pi / 20)))
+                                for t in range(11)] + [(7 * rad, 30 * rad)]
+    base = Vector((mid.x, mid.y, lo.z))
     floor = bpy.data.meshes.new('floor')
-    r = rad * 60
-    floor.from_pydata([(-r, -r, lo.z), (r, -r, lo.z), (r, r, lo.z), (-r, r, lo.z)], [], [(0, 1, 2, 3)])
+    floor.from_pydata([base + flat * u + Vector((0, 0, v)) + across * w * rad for u, v in curve for w in (-30, 30)], [],
+                      [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(curve) - 1)])
+    floor.polygons.foreach_set('use_smooth', [True] * len(floor.polygons))
     fm = bpy.data.materials.new('floor')
     fm.use_nodes = True
-    fm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.42, .41, .4, 1)
+    fm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.55, .54, .52, 1)
     fm.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .8
     floor.materials.append(fm)
     sc.collection.objects.link(bpy.data.objects.new('floor', floor))
@@ -55,15 +64,19 @@ def shot(id):
     env = nt.nodes.new('ShaderNodeTexEnvironment')
     env.image = bpy.data.images.load(str(path))
     nt.links.new(env.outputs[0], nt.nodes['Background'].inputs[0])
-    nt.nodes['Background'].inputs[1].default_value = 1
+    nt.nodes['Background'].inputs[1].default_value = 1.35
     cam = bpy.data.cameras.new('cam')
     cam.lens, cam.sensor_width = 70, 36
     co = bpy.data.objects.new('cam', cam)
     sc.collection.objects.link(co)
     sc.camera = co
-    y, p = math.radians(a.yaw), math.radians(a.pitch)
-    d = Vector((math.sin(y) * math.cos(p), -math.cos(y) * math.cos(p), math.sin(p)))
-    dist = rad / math.sin(math.atan(18 / 70)) * (.32 if a.close else .98)
+    up = across.cross(-d)
+    pts = [o.matrix_world @ v.co - mid for o in model for v in o.data.vertices]
+    xs, zs = [q.dot(across) for q in pts], [q.dot(up) for q in pts]
+    mid = mid + across * (min(xs) + max(xs)) / 2 + up * (min(zs) + max(zs)) / 2
+    dist = max(max(xs) - min(xs), max(zs) - min(zs)) / 2 * 1.12 * 70 / 18 + rad * .5
+    if a.close:
+        dist *= .36
     if a.close:
         mid = mid + Vector((0, 0, (hi.z - lo.z) * .18))
     co.location = mid + d * dist

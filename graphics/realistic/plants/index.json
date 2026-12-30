@@ -1,0 +1,96 @@
+{
+ "monstera": {
+  "title": "Monstera deliciosa in a white pot",
+  "tags": [
+   "house plant",
+   "plant",
+   "potted",
+   "swiss cheese plant",
+   "tropical"
+  ],
+  "size_m": [
+   1.22,
+   0.876,
+   1.301
+  ],
+  "triangles": 12784,
+  "bytes": 3832824,
+  "sources": {
+   "farm_soil": {
+    "title": "Farm Soil",
+    "authors": [
+     "Amal Kumar"
+    ],
+    "use": "surface",
+    "url": "https://polyhaven.com/a/farm_soil",
+    "licence": "CC0-1.0"
+   }
+  }
+ },
+ "oak": {
+  "title": "English oak",
+  "tags": [
+   "broadleaf",
+   "park",
+   "quercus",
+   "tree"
+  ],
+  "size_m": [
+   11.181,
+   15.016,
+   12.214
+  ],
+  "triangles": 50784,
+  "bytes": 5019696,
+  "sources": {
+   "jolcham_oak_bark_01": {
+    "title": "Jolcham Oak Bark 01",
+    "authors": [
+     "Charlotte Baglioni"
+    ],
+    "use": "surface",
+    "url": "https://polyhaven.com/a/jolcham_oak_bark_01",
+    "licence": "CC0-1.0"
+   }
+  }
+ },
+ "snake-plant": {
+  "title": "Snake plant in a concrete pot",
+  "tags": [
+   "house plant",
+   "mother in law tongue",
+   "plant",
+   "potted",
+   "sansevieria",
+   "succulent"
+  ],
+  "size_m": [
+   0.386,
+   0.858,
+   0.394
+  ],
+  "triangles": 9476,
+  "bytes": 2933536,
+  "sources": {
+   "concrete_wall_008": {
+    "title": "Concrete Wall 008",
+    "authors": [
+     "Charlotte Baglioni",
+     "Dario Barresi"
+    ],
+    "use": "surface",
+    "url": "https://polyhaven.com/a/concrete_wall_008",
+    "licence": "CC0-1.0"
+   },
+   "farm_soil": {
+    "title": "Farm Soil",
+    "authors": [
+     "Amal Kumar"
+    ],
+    "use": "surface",
+    "url": "https://polyhaven.com/a/farm_soil",
+    "licence": "CC0-1.0"
+   }
+  }
+ }
+}
