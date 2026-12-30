@@ -739,7 +739,11 @@ def _():
         # pale belly armour under neck and trunk, darker back
         k = np.clip((-N[:, 2]*.9-.3*N[:, 1]*(V[:, 1] < -.5)-.25)/.3, 0, 1)*(np.abs(V[:, 0]) < .3)*(V[:, 2] > .55)*(V[:, 1] < 1.5); return (T+(lin(b)-T)*k[:, None])*np.clip(.95+.2*ripple(V, 3, 2)-.35*np.clip(N[:, 2]-.5, 0, 1), .5, 1.15)[:, None]
     ar = lambda V, N: .012*np.clip((-N[:, 2]*.9-.3*N[:, 1]*(V[:, 1] < -.5)-.25)/.3, 0, 1)*(np.abs(V[:, 0]) < .3)*np.abs(np.sin((V[:, 1]*.8-V[:, 2]*.75*(V[:, 1] < -.6))*20))**.4+.008*ripple(V, 5, 3)
-    sculpt(P, .1, 150, 'scale~.8#ffffff', relief=ar, paint=bl, tol=.2)
+    sk = sculpt(P, .1, 130, 'scale~.8#ffffff', relief=ar, paint=bl, tol=.3)
+    axis_ = q
+    def back(P):   # combed towards the tail tip, and down the legs
+        j = np.argmin(((P[:, None]-axis_[None])**2).sum(2), 1); d = axis_[np.minimum(j+1, len(axis_)-1)]-axis_[np.maximum(j-1, 0)]; d /= np.linalg.norm(d, axis=1)[:, None]; leg = (P[:, 2] < 1.0) & (P[:, 1] < 1.35) & (np.abs(P[:, 0]) > .2); return np.where(leg[:, None], [0, .25, -1], d)
+    scales(sk, 2600, lambda P: np.clip(.06+.06*np.clip((P[:, 2]-.3)/1.2, 0, 1)-.02*(np.abs(P[:, 1]) > 1.2), .04, .12), back, lift=.1, where=lambda P: (P[:, 2] > .2) & ~((np.abs(P[:, 0]) < .24) & ((P[:, 2] < 1.15) & (P[:, 1] < .9) & (P[:, 1] > -.9) | (P[:, 1] < -.55) & (P[:, 2] < 1.6-1.05*(P[:, 1]+.72)))))
     [claws(p, (0, -1, 0), 4, .2, .034, 62) for p in F_]
     # crest of blades from skull to tail, spade tip
     for i in range(3, len(q)-3):
@@ -888,21 +892,27 @@ def _():
     sk, t1, t2, hr = '#f0c3a0', '#157a7a', '#5ad0b0', 'hair#b8381c'
     rock(1.3, 1.0, .62, (0, .1, -.06), 'stone#6a6e70', cuts=16, sub=3); rock(.7, .6, .42, (.72, .28, -.06), 'stone#5f6467', cuts=12, sub=3); rock(.6, .5, .3, (-.68, -.12, -.06), 'stone#666a6c', cuts=12, sub=3); rock(.44, .4, .26, (.35, -.5, -.06), 'stone#5f6467', cuts=12, sub=3)
     # surf ring, foam, shells, starfish, weed
-    o = spline([(1.15*math.cos(a)*(1+.09*math.sin(a*3)), .92*math.sin(a)*(1+.08*math.cos(a*4)), 0) for a in np.arange(14)*TAU/14], 5, True)[:, :2]; extr(o, .05, (0, 0, -.06), 'liquid#2a8a9a', 'xy', b=.012); tube([(x*.93, y*.93, .0) for x, y in o], .022, 'snow', 6, 0, True); tube([(x*.99, y*.99, -.008) for x, y in o], .012, 'snow', 5, 0, True)
+    o = spline([(1.15*math.cos(a)*(1+.09*math.sin(a*3)), .92*math.sin(a)*(1+.08*math.cos(a*4)), 0) for a in np.arange(14)*TAU/14], 5, True)[:, :2]; n_ = len(o)
+    def sea(u, v):   # rolling water with a rounded lip
+        i = (u*n_) % n_; a = o[int(i)]; b = o[(int(i)+1) % n_]; x, y = a+(b-a)*(i-int(i)); k = min(1, v/.86); w = float(waves(np.array([[x*k*1.4, y*k*1.4, .3]]), 3.2, 4)[0]); return x*k*(1+.02*math.sin(max(0, v-.86)*22)), y*k*(1+.02*math.sin(max(0, v-.86)*22)), -.012+.035*w*min(1, (1-k)*6+.25) if v <= .86 else -.012+.00875*w-.055*((v-.86)/.14)**1.5
+    p = sheet(sea, 96, 28, 'gloss#ffffff', 0); rr = np.hypot(p.V[:, 0]/1.15, p.V[:, 1]/.92); fo = np.clip(1-np.abs(fbm(np.c_[p.V[:, :2]*1.6, 0*rr], 3, 8, 3))*7, 0, 1)*np.clip(1.25-rr*.6, 0, 1); cs = lin('#0f5f70')+(lin('#38b0b4')-lin('#0f5f70'))*np.clip(.55+9*(p.V[:, 2:]+.012), 0, 1); shade(p, np.clip(cs+(lin('#f4fcfc')-cs)*fo[:, None]**1.5, 0, 1))
     pel = np.array((0, .02, .69)); ar = (((-.31, .12, .88), (-.3, .22, .56)), ((.3, -.05, .96), (.16, -.21, 1.04)))
     T_, hs = torso(tuple(pel), ar, .9, sk, fem=1, bulk=.9)
     sp = [(0, .02, .7), (.02, -.14, .66), (.06, -.4, .6), (.14, -.58, .36), (.3, -.66, .13), (.52, -.62, .08), (.7, -.52, .2), (.8, -.46, .34)]; q = spline(sp, 6); u = np.linspace(0, 1, len(q)); rad = np.interp(u, [0, .15, .35, .6, .8, 1], [.142, .165, .132, .085, .055, .034])
     s_ = sculpt([dict(a) for a in T_], .03, 118, 'skin#ffffff', paint=lambda V, N, T: T*np.clip(.97+.05*ripple(V, 9, 3), .85, 1.04)[:, None])
     def tl(V, N, T):
         k = np.clip((V[:, 2]-.05)/.7, 0, 1); return (lin(t2)+(lin(t1)-lin(t2))*k[:, None])*np.clip(1+.25*ripple(V, 5, 3)+.25*np.clip(-N[:, 2], 0, 1), .6, 1.35)[:, None]
-    sculpt([L(q, rad, t1, sm=1), E((0, .06, .72), (.145, .11, .09), t1, .05)], .05, 100, 'scale~.22#ffffff', paint=tl, tol=.2)
+    tk = sculpt([L(q, rad, t1, sm=1), E((0, .06, .72), (.145, .11, .09), t1, .05)], .05, 100, 'scale~.22#ffffff', paint=tl, tol=.3); tq = q
+    def dn_(P):
+        j = np.argmin(((P[:, None]-tq[None])**2).sum(2), 1); return tq[np.minimum(j+1, len(tq)-1)]-tq[np.maximum(j-1, 0)]
+    scales(tk, 1500, lambda P: np.clip(.022+.03*(np.interp(np.argmin(((P[:, None]-tq[None])**2).sum(2), 1), range(len(tq)), rad)/.14), .02, .055), dn_, 'gloss#ffffff', lift=.09, tip=1.0)
     # veined tail flukes, hip fins and a pearl girdle
     e = q[-1]; d = q[-1]-q[-3]; d /= np.linalg.norm(d)
     for s in sides():
         w = np.cross(d, (0, -.35, 1)); w /= np.linalg.norm(w); n = np.cross(w, d)
         def fl(a, v, s=s):
             th = (-.12+1.15*v)*s; r = .06+a*(.44+.05*math.sin(v*22))*(.62+.5*math.sin(min(1, .25+v)*math.pi*.75)); return tuple(e-d*.03+(d*math.cos(th)+w*math.sin(th))*r+n*(.09*a*a+.018*math.sin(v*20)*a))
-        p = sheet(fl, 9, 20, 'leaf#ffffff', .004); r = np.linalg.norm(p.V-e, axis=1)/.5; shade(p, np.clip(lin(t1)+(lin('#a8f0d8')-lin(t1))*np.clip(r, 0, 1)[:, None]**1.3, 0, 1)); [tube([fl(a, v) for a in (0, .3, .65, .97)], [.007, .005, .002], 'scale~.22'+t2, 5, 2) for v in np.linspace(.05, .97, 8)]
+        p = sheet(fl, 9, 20, 'leaf#ffffff', .004); r = np.linalg.norm(p.V-e, axis=1)/.5; shade(p, np.clip(lin(t1)+(lin('#a8f0d8')-lin(t1))*np.clip(r, 0, 1)[:, None]**1.3, 0, 1)); [tube([fl(a, v) for a in (0, .3, .65, .97)], [.0095, .007, .0035], 'scale~.22'+t2, 5, 2) for v in np.linspace(.05, .97, 8)]
         sheet(lambda a, v: (s*(.135+.13*a), -.06-.2*v+.05*a, .68-.05*v-.11*a+.02*math.sin(v*18)*a), 5, 10, 'leaf#48c0a8', .003)
     [ball(.0135, (.148*math.sin(a), .035-.118*math.cos(a), .765+.016*math.cos(a*3)), 'gloss#f8f2ea', seg=10, rows=7) for a in np.arange(26)*TAU/26]
     for s in sides():
