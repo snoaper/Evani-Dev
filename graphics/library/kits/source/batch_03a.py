@@ -37,7 +37,7 @@ def ring_at(P, z, k=1.):
 
 @asset('fantasy', 'mana-potion-tall', ALC, 'bottle flask alchemy blue')
 def _():
-    P = flask([(.03, .001), (.0345, .008), (.0335, .03), (.0305, .06), (.031, .1), (.0345, .135), (.0335, .152), (.02, .17), (.0128, .182), (.0125, .205), (.015, .212)], 'liquid#1236c4', .66, stopper='glass')
+    P = flask([(.03, .001), (.0345, .008), (.0335, .03), (.0305, .06), (.031, .1), (.0345, .135), (.0335, .152), (.02, .17), (.0128, .182), (.0125, .205), (.015, .212)], 'gloss#0a22a8', .66, stopper='glass', glass='glass#6f9cff')
     # pierced silver mount: foot, waist band and four ribs
     turn([(.0315, -.002), (.038, -.002), (.0385, .006), (.0362, .01), (.0355, .016), (.0342, .016), (.0342, .004)], .0008, m='silver', seg=22)
     for z in (.097, .106):
@@ -61,9 +61,9 @@ def _():
 
 @asset('fantasy', 'poison-vial-skull', ALC, 'bottle flask alchemy green toxic')
 def _():
-    P = flask([(.022, .001), (.031, .009), (.0385, .025), (.0405, .044), (.037, .062), (.026, .077), (.0145, .087), (.0112, .096), (.011, .112), (.0135, .118)], 'liquid#2f8a08', .56, bubbles=14)
+    P = flask([(.022, .001), (.031, .009), (.0385, .025), (.0405, .044), (.037, .062), (.026, .077), (.0145, .087), (.0112, .096), (.011, .112), (.0135, .118)], 'gloss#1f6a06', .56, bubbles=14, glass='glass#a8d890')
     bo, dk = '#ded3b8', 'black'
-    skull((0, -.0385, .05), .0155, (-4, 0, 0), 28)
+    skull((0, -.0385, .05), .0155, (-4, 0, 0), 34)
     for s in sides():
         dot(.0026, (s*.0048, -.0465, .052), 'glow#a8ff3a*.8')
     for s in sides():  # crossed bones wired behind the skull
@@ -73,9 +73,9 @@ def _():
                 for q in sides():
                     ball(.0027, (q*.002, 0, e*.0225), 'bone', seg=10, rows=7)
     coil(.0125, .0011, 5, .0095, (0, 0, .0975), 'rope', 20)
-    tube([(.0125, 0, .103), (.02, -.004, .098), (.024, -.006, .085), (.026, -.01, .074)], [.0011, .001, .0007], 'rope', 6)
-    with at(.0275, -.013, .062, (0, -30, -20)):
-        slab(rounded([(-.0075, -.012), (.0075, -.012), (.0075, .008), (.003, .013), (-.003, .013), (-.0075, .008)], .0012, 2, True), .0008, .0002, m='paper', n=1)
+    tube([(.0125, 0, .103), (.02, -.004, .098), (.03, -.0095, .082), (.0385, -.0137, .0685)], [.0011, .001, .0007], 'rope', 6)
+    with at(.0385, -.0135, .058, (0, -14, 70)):
+        slab(rounded([(-.0075, -.012), (.0075, -.012), (.0075, .008), (.003, .013), (-.003, .013), (-.0075, .008)], .0012, 2, True), .0008, .0002, m='paper~.15', n=1)
         for z in (-.006, -.002, .002):
             rod((-.0045, -.0006, z), (.0045-abs(z)*.5, -.0006, z), .0004, 'black', seg=4)
     # wax run over the cork
@@ -89,12 +89,24 @@ def _():
 @asset('fantasy', 'stamina-flask-leather', ALC, 'bottle waterskin alchemy')
 def _():
     c = '#7a4a2a'
-    V = sdf([((0, 0, .058), (0, 0, .125), .058, .037, c), ((.012, 0, .05), None, (.056, .044, .046), 0, c), ((0, 0, .125), (0, 0, .182), .021, .0155, c)], .02, 36, 'leather')
+    V = sdf([((0, 0, .058), (0, 0, .125), .058, .037, c), ((.012, 0, .05), None, (.056, .044, .046), 0, c), ((0, 0, .125), (0, 0, .182), .021, .0155, c)], .02, 40, 'leather~.4')
+    p = S.parts[-1]
+    paint(p, lambda V: mix('#4a2a16', '#9a6236', step(V[:, 2]+.02*waves(V/.05, 2, 3), .0, .1))*(1-.35*np.exp(-(V[:, 0]/.012)**2)*(V[:, 1] < 0))[:, None])
+    for z, r in ((.142, .029), (.03, .0625)):  # riveted straps round neck and belly
+        n = 40
+        P = []
+        for a in np.linspace(0, TAU, n, False):
+            d = np.array([math.cos(a), math.sin(a)])
+            near = V[np.abs(V[:, 2]-z) < .005]
+            P.append((*(d*(np.sort(near[:, :2] @ d)[-3]+.0008)), z))
+        tube(P, .0044, 'leather~.4#3f2817', 8, 0, True, flat=.45)
+        for k in range(0, n, 4):
+            dot(.0015, np.array(P[k])*[1.02, 1.02, 1], 'brass', sub=1)
     # side seam: two lapped edges with lacing through eyelets
     zs = np.linspace(.012, .165, 22)
     ys = [front(V, 0, z) for z in zs]
     for s in sides():
-        tube([(s*.0045, y-.0008, z) for y, z in zip(ys, zs)], .0032, 'leather#5a3119', 8, 2, flat=.55)
+        tube([(s*.0045, y-.0008, z) for y, z in zip(ys, zs)], .0032, 'leather~.4#5a3119', 8, 2, flat=.55)
     for i in range(1, 20, 2):
         y, z = ys[i], zs[i]
         for s in sides():
@@ -111,8 +123,8 @@ def _():
     torus(.003, .0009, (0, 0, .2285), 'brass', axis='y', seg=14, seg2=6)
     coil(.0205, .002, 4, .013, (0, 0, .158), 'rope', 20)
     # shoulder strap with a buckle, and a small charm
-    st = spline([(-.021, .002, .166), (-.055, .004, .196), (-.098, .008, .19), (-.122, .012, .13), (-.108, .016, .06), (-.066, .018, .03)], 8)
-    sheet(lambda u, v: st[int(round(u*(len(st)-1)))]+np.array([0, (v-.5)*.013, 0]), len(st)-1, 2, 'leather#3f2817', .0026)
+    st = spline([(-.021, .002, .166), (-.055, .004, .196), (-.098, .008, .19), (-.122, .012, .13), (-.108, .016, .06), (-.056, .006, .03)], 8)
+    sheet(lambda u, v: st[int(round(u*(len(st)-1)))]+np.array([0, (v-.5)*.013, 0]), len(st)-1, 2, 'leather~.4#3f2817', .0026)
     for s in sides():
         stitches(st+[0, s*.0048, 0]-[.0016, 0, 0], .003, .0004)
     with at(-.119, .0105, .15, (0, 12, 0)):
@@ -139,8 +151,8 @@ def _():
                 p[:, 1] = np.minimum(p[:, 1], lo+.0009*np.sin(p[:, 0]*160))
             R.append(np.c_[p[:, 0], np.full(len(p), z), p[:, 1]+.073])
         loft(R, m, soft=70)
-    heart(1, .03, 'glass')
-    heart(.9, .0255, 'liquid#e08a06', .021)
+    heart(1, .03, 'glass#ffd9a0')
+    heart(.9, .0255, 'gloss#c85a00', .021)
     turn([(.012, .083), (.0105, .1), (.0105, .118), (.0135, .122), (.013, .126), (.0085, .125), (.0085, .09)], .0008, m='glass', seg=18)
     turn([(0, .11), (.0082, .11), (.0098, .138), (0, .138)], .0015, m='wood#b98a58', seg=24)
     for z in (.1, .106, .112):
@@ -172,7 +184,7 @@ def book(w=.3, d=.22, m='leather#5a2f26', lines=True, open_=True):
         rbox(w*.52, d*1.05, .006, (s*w*.262, 0, .002), m, .002, rot=(0, -s*2, 0))
         f = lambda u, v, k=0: (s*(.004+u*(w*.485)), (v-.5)*d, .009+(.021-.0025*k)*math.sin(math.pi*min(1, u*.8+.12))**.7*(1-u*.62))
         for k in range(3):
-            sheet(lambda u, v: np.array(f(u, v, k))-[s*k*-.0015, 0, k*.004], 14, 2, 'paper', .0024, soft=70)
+            sheet(lambda u, v: np.array(f(u, v, k))-[s*k*-.0015, 0, k*.004], 14, 2, 'paper~.15', .0024, soft=70)
         if lines:
             for r in range(9):
                 v = .13+r*.085
@@ -265,7 +277,7 @@ def _():
             lathe(spline([(0, 0), (.05, 0), (.066, .05), (.06, .13), (.044, .165), (.05, .18), (.042, .182), (.036, .165), (0, .16)], 2), m='ceramic'+c, seg=14)
             lathe([(.052, .172), (.056, .178), (.045, .19), (.03, .198), (0, .2)], m='rope#c8b88a', seg=26, flute=(9, .04))
             torus(.0465, .003, (0, 0, .169), 'rope', seg=18, seg2=6)
-            slab(rrect(.05, .035, .004), .002, .0005, (0, -.066, .08), 'paper', n=1)
+            slab(rrect(.05, .035, .004), .002, .0005, (0, -.066, .08), 'paper~.15', n=1)
     for i in range(3):
         rbox(.17-.01*i, .22, .035, (.47, .01, .259+i*.036), 'leather'+('#4a3a6b', '#6b2f2a', '#2f4a3a')[i], .004, rot=(0, 0, 8-i*9), n=2)
 
@@ -294,6 +306,7 @@ def _():
         c, q = math.cos(a), math.sin(a)
         l = rand(.12, .3)
         tube([(.27*c, .27*q, .69), (.325*c, .325*q, .737), (.35*c, .35*q, .715), (.31*c, .31*q, .66), (.342*c, .342*q, .72-l*.8), (.366*c, .366*q, .72-l*1.1)], [.02, .03, .026, .018, .014, .02], g, 10, 5, flat=.8)
+        dot(.0225, (.366*c, .366*q, .72-l*1.1), g, (1, 1, 1.3), 2)
     for i in ring(3, .24, 30):
         tube([(-.03, 0, .2), (.05, 0, .12), (.075, 0, .05), (.06, 0, .018)], [.045, .038, .026, .032], 'blackiron', 14)
         ball(.036, (.062, 0, .018), 'blackiron', s=(1.1, 1, .5), seg=16, rows=8)
@@ -310,7 +323,8 @@ def _():
     for i in range(22):
         a, r = rand(0, TAU), rand(.03, .2)
         rock(rand(.02, .04), rand(.02, .04), rand(.015, .03), (r*math.cos(a), r*math.sin(a), rand(0, .03)), pick('glow#ff5a1a*.8', 'stone#2a2624', 'glow#c8300a*.6'), sub=1)
-    flame(.16, .07, (.02, -.06, .04), 5)
+    for a in range(7):
+        flame(rand(.13, .22), .05, (.27*math.cos(a*.9+.3), .27*math.sin(a*.9+.3), .03), 4)
     stones(13, .43, .1, 'stone', flat=.7)
     # ladle
     tube([(-.05, .02, .6), (.05, .06, .8), (.17, .12, 1.03), (.2, .135, 1.09)], [.013, .012, .014, .016], 'walnut', 16)
@@ -324,26 +338,29 @@ def _():
 
 @asset('fantasy', 'mortar-and-pestle', ALC, 'alchemy herb tool')
 def _():
-    m = 'marble#4f5358'
+    m = 'stone~.2#8a8880'
     lathe(rounded([(0, 0), (.052, 0), (.057, .006), (.056, .013), (.045, .02), (.036, .03), (.039, .038), (.052, .055), (.0635, .082), (.068, .104), (.073, .109), (.0735, .117), (.069, .121), (.061, .117), (.057, .1), (.045, .068), (.025, .052), (0, .047)], .004, 3), m=m, seg=28, soft=60)
     for z, r in ((.0345, .0385), (.099, .0672)):
         torus(r, .0021, (0, 0, z), m, seg=24, seg2=8)
     for i in ring(12, .0607):  # carved leaf frieze
         with at(0, 0, .078, (0, 17, 0)):
             slab(spline([(0, -.012), (.007, -.002), (0, .013), (-.007, -.002)], 4, True), .0032, .0012, (0, 0, 0), m, 'yz', n=2)
+    for i in ring(24, .0672):
+        dot(.0026, (0, 0, .1035), 'brass')
+    lathe([(.0655, .0915), (.0672, .0915), (.0692, .0985), (.0678, .0985)], m='brass', seg=28)
     for s in sides():
         tube([(s*.069, 0, .105), (s*.086, 0, .104), (s*.087, 0, .086), (s*.066, 0, .078)], [.006, .005, .005, .004], m, 10)
-    lathe([(0, .05), (.03, .056), (.044, .068), (0, .071)], m='leaf#6f8a3a', seg=18)
+    blob(.037, (0, 0, .068), 'leaf', (1, 1, .3), n=.22, freq=6, sub=3, tint=('#4a6a24', '#9ab850'))
     with at(.004, .002, .066, (0, 30, 22)):
         lathe(spline([(0, 0), (.014, .002), (.0195, .014), (.0165, .032), (.0105, .055), (.0092, .1), (.0125, .13), (.016, .143), (.0125, .156), (0, .159)], 5), m=m, seg=18, soft=70)
         torus(.0112, .0016, (0, 0, .122), m, seg=18, seg2=7)
-    for i in range(12):
+    for i in range(20):
         a = rand(0, 360)
-        r = rand(.012, .036)
-        leaf(rand(.022, .04), .014, (r*math.cos(math.radians(a)), r*math.sin(math.radians(a)), .069), 'leaf#5f9a45', (0, rand(-32, -4), a+rand(-40, 40)), t=.0006, n=5, tint=('#3f7a30', '#86b85a'))
+        r = rand(.004, .024)
+        leaf(rand(.018, .028), .012, (r*math.cos(math.radians(a)), r*math.sin(math.radians(a)), .08), 'leaf#5f9a45', (0, rand(-32, -4), a+rand(-40, 40)), t=.0006, n=5, tint=('#3f7a30', '#86b85a'))
     for i in range(22):
         a, r = rand(0, TAU), .036*math.sqrt(rand())
-        dot(rand(.0018, .0034), (r*math.cos(a), r*math.sin(a), .0715), pick('gem#b02a3a', 'food#c8a04a', 'leaf#7fa04a'))
+        dot(rand(.0018, .0034), (r*math.cos(a), r*math.sin(a), .083), pick('gem#b02a3a', 'food#c8a04a', 'leaf#7fa04a'))
     for x, y, a in ((.1, -.05, 30), (-.095, -.045, 200), (.075, -.08, 100)):  # sprigs on the bench
         with at(x, y, .003, (0, 0, a)):
             tube([(-.03, 0, 0), (0, .003, .002), (.032, 0, .001)], [.0014, .0009], 'leaf#6a7a3a', 6)
@@ -464,7 +481,7 @@ def _():
                     cc = pick('leather#6b2f2a', 'leather#2f4a3a', 'leather#4a3a6b', 'leather#7a5a2a')
                     with at(xx+b/2, -.02, z, (0, rand(-1, 3) if j == 3 else 0, 0)):
                         rbox(b, .16, h, m=cc, r=.004, n=2)
-                        box(b*.8, .15, h-.008, (0, .006, .0045), 'paper', b=0)
+                        box(b*.8, .15, h-.008, (0, .006, .0045), 'paper~.15', b=0)
                         for f in (.2, .5, .8):
                             box(b*1.04, .006, .005, (0, -.0795, h*f), 'gold' if f != .5 else cc, b=.001)
                     xx += b+.002
@@ -509,14 +526,16 @@ def wall_dress():
         moss((rand(.03, .08)), (x, -.235, .125+rand(-.01, .02)), (1.5, .7, .35))
     for i in range(9):
         moss(rand(.03, .06), (rand(-.9, .2), rand(-.2, -.05), 2.62), (1.5, 1.2, .3))
-    for x, z, l in ((-.72, 2.5, .75), (-.55, 2.5, .5), (-.8, 2.5, .4)):
+    for x, z, l in ((-.72, 2.5, .95), (-.55, 2.5, .6), (-.84, 2.5, .5), (-.64, 2.5, 1.2), (-.42, 2.5, .35), (.62, 2.5, .3), (.74, 2.5, .5)):
         q = [(x, -.235, z+.03)]
         for k in range(6):
             q.append((q[-1][0]+rand(-.05, .05), -.232-rand(0, .015), q[-1][2]-l/6))
         tube(q, [.007, .005, .002], 'leaf#5a6a2a', 5, 2)
         for p in q[1:]:
             for s in sides():
-                leaf(.07, .05, p, 'leaf#5d8a38', (0, 40, -90+s*rand(20, 70)), n=4, tint=('#36561f', '#7fa048'))
+                for _ in range(2):
+                    o = np.array([rand(-.035, .035), rand(-.012, .0), rand(-.04, .04)])
+                    leaf(rand(.05, .09), rand(.045, .07), tuple(np.array(p)+o), 'leaf', (0, rand(20, 62), -90+s*rand(5, 85)), n=4, shape=.32, tint=pick(('#2c4a1a', '#6f9440'), ('#3c5f22', '#90ac50'), ('#4c5a1c', '#a8a848')))
 
 
 @asset('fantasy', 'dungeon-wall-straight', DUN, 'modular tile stone 2m')
@@ -593,8 +612,16 @@ def _():
     for x, y in joints:
         x, y = np.clip(x, -.94, .94), np.clip(y, -.94, .94)
         moss(rand(.03, .06), (x, y, .118), (1.2, 1.2, .35))
-    for x, y in ((0, -.45), (-.5, .3), (.7, .72), (.02, .03)):
-        tuft(14, .12, .009, .02, at_=(x, y, .11), lean=.6)
+    with at(.25, -.75, .146):  # iron drain let into one slab
+        extr(rrect(.27, .27, .03, 4), .016, m='blackiron', plane='xy', holes=[rrect(.205, .205, .012, 3)], b=.004)
+        box(.2, .2, .004, (0, 0, .001), 'black', b=0)
+        for k in range(5):
+            box(.012, .21, .01, (-.08+k*.04, 0, .003), 'blackiron', b=.003)
+        rivets([(p*.118, q*.118, .016) for p in sides() for q in sides()], .009, 'blackiron', (0, 0, 0))
+    torus(.05, .009, (.48, .52, .158), 'blackiron', (78, 0, 30), axis='z', seg=22, seg2=8)
+    dot(.018, (.48, .55, .145), 'blackiron', (1, 1, .7), 2)
+    for x, y in ((0, -.45), (-.5, .3), (.7, .72), (.02, .03), (.5, -.02), (-.98, .5), (-.02, .8)):
+        tuft(18, .12, .009, .02, at_=(x, y, .11), lean=.6)
 
 
 @asset('fantasy', 'dungeon-door-ironbound', DUN+' escape-room-and-hidden-object', 'modular gate wood 2m')
@@ -702,7 +729,7 @@ def _():
 
 @asset('fantasy', 'sarcophagus-carved', DUN+' survival-horror', 'tomb coffin crypt')
 def _():
-    a, b, d = 'stone#a39e92', 'stone', 'stone#6f6c66'
+    a, b, d = 'stone~.4#a39e92', 'stone~.4', 'stone~.4#6f6c66'
     block(1.14, 2.34, .13, m=d, cell=.16, r=.025, chips=6)
     box(1.02, 2.2, .06, (0, 0, .13), b, b=.02)
     box(.86, 2.04, .62, (0, 0, .19), b, b=.01)
@@ -737,7 +764,14 @@ def _():
         for s in sides():
             P += [((s*.2, .54, .27), (s*.225, .24, .26), .06, .05, c), ((s*.225, .24, .27), (s*.05, .16, .385), .046, .036, c), ((s*.085, -.05, .27), (s*.075, -.78, .26), .085, .06, c),
                   ((s*.07, -.8, .25), (s*.09, -.9, .33), .05, .035, c), ((s*.105, .84, .3), (s*.1, .62, .27), .035, .03, c)]
-        sdf(P, .028, 60, 'stone')
+        C = [((s*.037, .705, .395), None, (.024, .03, .016)) for s in sides()]+[((0, .655, .365), None, (.03, .006, .02))]
+        sdf(P, .024, 78, 'stone~.4', cuts=C)
+        for s in sides():  # closed lids, brows and moustache
+            dot(.017, (s*.037, .706, .386), a, (1.1, .7, .6), 2)
+            tube([(s*.012, .748, .412), (s*.04, .752, .405), (s*.066, .735, .385)], [.004, .008, .003], a, 7, 4)
+            tube([(0, .69, .412), (s*.03, .676, .4), (s*.05, .65, .37)], [.007, .008, .003], a, 7, 4)
+            for y in sides():
+                tube([(s*.21, .78+y*.14, .19), (s*.25, .78+y*.18, .165)], [.012, .024], a, 9, 2)
         for i in range(7):  # folds of the robe
             x = (i-3)*.042
             tube([(x, .05, .385-abs(x)*.5), (x*1.2, -.4, .345-abs(x)*.6), (x*1.45, -.8, .3-abs(x)*.6)], [.008, .014, .017], a, 8)
@@ -749,7 +783,7 @@ def _():
         torus(.103, .013, (0, .825, .335), a, (78, 0, 0), seg=26, seg2=8)
         for i in range(7):
             q = math.radians(-60+i*20)
-            slab([(-.014, 0), (.014, 0), (0, .04)], .014, .004, (.105*math.sin(q), .84, .335+.105*math.cos(q)), a, rot=(0, math.degrees(q), 0), n=1)
+            slab(rounded([(-.012, 0), (.012, 0), (.016, .03), (0, .042), (-.016, .03)], .004, 2, True), .014, .004, (.105*math.sin(q), .84, .335+.105*math.cos(q)), a, rot=(0, math.degrees(q), 0), n=1)
         for i in range(24):  # letters cut round the edge of the lid
             y = -.95+i*.083
             for s in sides():
