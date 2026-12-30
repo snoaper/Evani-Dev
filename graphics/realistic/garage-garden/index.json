@@ -612,5 +612,27 @@
   ],
   "sources": {},
   "own_textures": true
+ },
+ "workbench": {
+  "title": "Workbench",
+  "tags": [
+   "bench",
+   "garage",
+   "table",
+   "wood",
+   "workshop"
+  ],
+  "size_m": [
+   1.82,
+   1.562,
+   0.803
+  ],
+  "triangles": 19018,
+  "bytes": 1187068,
+  "moving_parts": [
+   "drawer"
+  ],
+  "sources": {},
+  "own_textures": true
  }
 }
