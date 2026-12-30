@@ -318,12 +318,12 @@
    "potted"
   ],
   "size_m": [
-   1.159,
+   1.163,
    1.574,
-   0.915
+   0.913
   ],
   "triangles": 12836,
-  "bytes": 3304432,
+  "bytes": 2634128,
   "own_textures": true
  },
  "echeveria": {
