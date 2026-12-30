@@ -1,6 +1,32 @@
 """Fine detail shared by the batch 6 models: stamped fasteners, louvres, hoses, soft boxes and sculpted skins."""
 from families import *  # noqa: F401,F403
 from families import S
+import forge
+
+
+def asset(theme, name, genres, words='', save=1.7):
+    """forge.asset for models built from many small parts: save makes forge spend its extra sides and bevels
+    only on what is that much larger on screen."""
+    def wrap(fn):
+        def built():
+            S.lean *= save
+            try:
+                fn()
+            finally:
+                S.lean /= save
+        built.__module__ = fn.__module__
+        forge.asset(theme, name, genres, words)(built)
+        return fn
+    return wrap
+
+
+def lathe(profile, at_=(0, 0, 0), m='steel', seg=24, *a, **k):
+    """forge.lathe with fewer sides asked for: these models have many small turned parts, and forge adds sides to large ones."""
+    return forge.lathe(profile, at_, m, seg if seg < 13 else max(12, int(seg*.62)), *a, **k)
+
+
+def torus(R, r, at_=(0, 0, 0), m='steel', rot=(0, 0, 0), seg=28, seg2=10, axis='z', arc_=360):
+    return forge.torus(R, r, at_, m, rot, seg if seg < 13 else max(12, int(seg*.7)), min(seg2, 8), axis, arc_)
 
 
 def stamp(fn, places, spin=None):
@@ -34,25 +60,24 @@ def line(a, b, n):
     return [tuple(p) for p in np.linspace(np.asarray(a, float), np.asarray(b, float), n)]
 
 
-def rivets(pts, r, n=(0, 0, 1), m='darksteel', seg=8):
+def rivets(pts, r, n=(0, 0, 1), m='darksteel', seg=7):
     """Domed rivet heads. n is one normal for all, or a function of the point."""
-    stamp(lambda: lathe([(r, -r*.2), (r*.96, r*.18), (r*.66, r*.48), (0, r*.6)], m=m, seg=seg),
+    stamp(lambda: lathe([(r, -r*.2), (r*.8, r*.36), (0, r*.62)], m=m, seg=seg),
           [(p, n(np.asarray(p)) if callable(n) else n) for p in pts])
 
 
 def bolts(pts, r, n=(0, 0, 1), m='steel', washer='darksteel'):
     """Hexagon bolt heads on washers."""
     def one():
-        cyl(r*1.35, r*.22, (0, 0, -r*.04), washer, seg=14, b=r*.05)
-        cyl(r, r*.7, (0, 0, r*.1), m, seg=6, b=r*.14)
-        cyl(r*.5, r*.2, (0, 0, r*.74), m, seg=8, b=r*.08)
+        lathe([(r*1.35, -r*.04), (r*1.3, r*.18), (0, r*.18)], m=washer, seg=10)
+        lathe([(r, r*.1), (r, r*.66), (r*.84, r*.8), (0, r*.8)], m=m, seg=6, soft=20)
     stamp(one, [(p, n(np.asarray(p)) if callable(n) else n) for p in pts], spin=[(i*37) % 60 for i in range(len(pts))])
 
 
 def screws(pts, r, n=(0, 0, 1), m='steel'):
     """Flush round heads with a cross slot."""
     def one():
-        lathe([(r, -r*.1), (r, r*.16), (r*.8, r*.3), (0, r*.34)], m=m, seg=12)
+        lathe([(r, -r*.1), (r*.9, r*.24), (0, r*.32)], m=m, seg=10)
         box(r*1.2, r*.26, r*.1, (0, 0, r*.29), 'black', b=0)
         box(r*.26, r*1.2, r*.108, (0, 0, r*.29), 'black', b=0)
     stamp(one, [(p, n(np.asarray(p)) if callable(n) else n) for p in pts], spin=[(i*53) % 90 for i in range(len(pts))])

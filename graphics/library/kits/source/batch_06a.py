@@ -24,8 +24,8 @@ def _():
     with node('coin', 0, 0, .3):
         # reeded edge between two rolled rims
         lathe([(R*.985, -t*.34), (R, -t*.3), (R, t*.3), (R*.985, t*.34)], m='gold', seg=288, rot=(90, 0, 0), flute=(72, .009), soft=30)
-        lathe([(0, -t*.2), (R*.74, -t*.2), (R*.775, -t*.26), (R*.79, -t*.44), (R*.83, -t*.5), (R*.93, -t*.5), (R*.97, -t*.44), (R*.988, -t*.33), (R*.988, t*.33),
-               (R*.97, t*.44), (R*.93, t*.5), (R*.83, t*.5), (R*.79, t*.44), (R*.775, t*.26), (R*.74, t*.2), (0, t*.2)], m='gold', seg=72, rot=(90, 0, 0), soft=35)
+        lathe([(0, -t*.2), (R*.3, -t*.2), (R*.45, -t*.2), (R*.55, -t*.2), (R*.64, -t*.2), (R*.74, -t*.2), (R*.775, -t*.26), (R*.79, -t*.44), (R*.83, -t*.5), (R*.93, -t*.5), (R*.97, -t*.44), (R*.988, -t*.33), (R*.988, t*.33),
+               (R*.97, t*.44), (R*.93, t*.5), (R*.83, t*.5), (R*.79, t*.44), (R*.775, t*.26), (R*.74, t*.2), (R*.64, t*.2), (R*.55, t*.2), (R*.45, t*.2), (R*.3, t*.2), (0, t*.2)], m='gold', seg=72, rot=(90, 0, 0), soft=35)
         for f in (0, 180):
             with at(rot=(0, 0, f)):
                 rivets([(R*.7*math.cos(a), -t*.2, R*.7*math.sin(a)) for a in np.arange(40)*TAU/40], .0062, (0, -1, 0), 'gold')
@@ -48,8 +48,10 @@ def _():
             rows.append([(x, y, z+.012*(1-k)) for x, z in h])
         loft(rows, 'gem#e0283f', soft=6)
         # bezel with a beaded edge and claws
-        o, i_ = heart(96, 1.13), heart(96, .985)
-        extr(o, .07, m='gold', b=.014, holes=[i_], soft=40)
+        # the outline comes to a cusp at the foot and in the notch, so the bezel skips a few points there
+        keep = [i for i in range(96) if min(abs(i-47), abs(i+1), abs(i-95)) > 2]
+        extr(heart(96, 1.13)[keep], .07, m='gold', b=.012, holes=[heart(96, .97)[keep]], soft=40)
+        ball(.024, (0, 0, -.318), 'gold', s=(1, 1.3, 1), seg=20, rows=12)
         g = heart(60, 1.06)
         for s in sides():
             rivets([(x, s*.034, z) for x, z in g], .0085, (0, s, 0), 'gold')
@@ -57,8 +59,6 @@ def _():
             x, z = heart(48, 1.04)[a]
             for s in sides():
                 tube([(x, s*.02, z), (x*.97, s*.055, z*.97), (x*.87, s*.074, z*.87)], [.015, .013, .009], 'gold', 8, 3)
-        for s in sides():
-            tube([(s*.02+.05*s*math.cos(a), 0, .245+.05*math.sin(a)) for a in np.linspace(-.5, 3.6, 9)], .006, 'gold', 7, 2)
 
 
 @asset('play', 'spring-pad-bouncy', PF, 'jump trampoline obstacle')
@@ -173,7 +173,7 @@ def _():
                 # raised frame inside the panel, then the mark in relief with a gold outline
                 extr(rrect(.7, .7, .05, 5), .014, (0, -.466, 0), 'gloss#9a6cf0', b=.005, holes=[rrect(.64, .64, .035, 5)])
                 tube([(x, -.462, z) for x, z in Q], .058, 'gold', 10, 0, flat=.45)
-                tube([(x, -.478, z) for x, z in Q], .04, 'glow#fff0a0*.8', 12, 0, flat=.55)
+                tube([(x, -.478, z) for x, z in Q[2:-2]], .04, 'glow#fff0a0*.8', 12, 0, flat=.55)
                 lathe([(.066, 0), (.062, .018), (.05, .022), (0, .022)], (0, -.456, -.215), 'gold', 28, (90, 0, 0))
                 ball(.046, (0, -.476, -.215), 'glow#fff0a0*.8', s=(1, .5, 1), seg=20, rows=12)
                 for s in sides():
@@ -223,7 +223,7 @@ def _():
             return (u*W*.965, a*math.sin(u*7.2-v*.9)*.75+.05*u*math.sin(v*5+u*3), v*H-.12*u*u+.03*u*math.sin(u*6))
         for i in range(nx):
             for j in range(nz):
-                sheet(lambda u, v: wave((i+u)/nx, (j+v)/nz), 4, 3, 'cloth#22252c' if (i+j) % 2 else 'cloth#f2f2ee', .01)
+                sheet(lambda u, v: wave((i+u)/nx, (j+v)/nz), 3, 2, 'cloth#22252c' if (i+j) % 2 else 'cloth#f2f2ee', .01)
         for z in (0, 1):
             tube([wave(u, z) for u in np.linspace(0, 1, 40)], .0085, 'cloth#22252c', 7, 0)
         tube([wave(1, v) for v in np.linspace(0, 1, 16)], .0085, 'cloth#22252c', 7, 0)
@@ -243,10 +243,10 @@ def _():
     box(2.5, .6, .05, (0, 0, .03), 'gunmetal', b=.01)
     # slatted belt either side of the guide slot, over end rollers
     for y in sides():
-        for i in range(34):
-            box(.056, .235, .022, (-1.14+i*.0691, y*.17, .163), 'rubber', b=.006)
+        for i in range(26):
+            box(.074, .235, .022, (-1.14+i*.0905, y*.17, .163), 'rubber', b=.006)
             if i % 4 == 0:
-                box(.02, .2, .02, (-1.14+i*.0691, y*.17, .181), 'rubber', b=.004)
+                box(.02, .2, .02, (-1.14+i*.0905, y*.17, .181), 'rubber', b=.004)
     for x in sides():
         cyl(.062, .58, (x*1.2, 0, .125), 'steel', axis='x', rot=(0, 0, 90), seg=24)
         extr(rrect(.18, .72, .04, 4), .02, (x*1.25, 0, .195), 'paint#f2b61c', 'xy', b=.005)
@@ -255,8 +255,8 @@ def _():
         cyl(.024, .02, (x*1.365, 0, .11), 'glow#ff3a28*1.5', axis='x', seg=18)
     # carriage and motor
     for y in sides():
-        extr(spline([(-.19, 0), (-.17, .12), (-.08, .2), (.08, .2), (.17, .12), (.19, 0)], 3), .03, (-.3, y*.062, .16), 'paint#e8402a', b=.007)
-        bolts([(-.3+q*.13, y*.078, .195) for q in sides()], .013, (0, y, 0))
+        extr(spline([(-.21, 0), (-.18, .06), (-.09, .085), (.09, .085), (.18, .06), (.21, 0)], 3), .03, (-.3, y*.062, .16), 'paint#e8402a', b=.007)
+        bolts([(-.3+q*.13, y*.078, .19) for q in sides()], .013, (0, y, 0))
     with at(-.3, .2, .32):
         cyl(.085, .2, m='gunmetal', axis='y', seg=28)
         for i in range(7):
@@ -308,8 +308,7 @@ def _():
                 extr(i_, .006, (0, -.081, 0), 'glow#fff0a0*1.4', b=0)
         for a, r, tl in ((0, .43, (72, 0, 20)), (0, .47, (68, 0, -50))):
             with at(rot=tl):
-                torus(r, .016, m='chrome', seg=72, seg2=10)
-                torus(r+.004, .0125, m='glow#5fd8ff*1.4', seg=72, seg2=8)
+                torus(r, .014, m='glow#5fd8ff*1.4', seg=60, seg2=8)
                 for i in ring(3, r, 40):
                     rbox(.05, .075, .05, .012, (0, 0, 0), 'gunmetal', c=True)
                     ball(.022, (.02, 0, 0), 'glow#e8fbff*1.6', seg=16, rows=10)
