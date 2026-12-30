@@ -149,7 +149,7 @@ def saloon(c, L=4.55, W=1.82, r=.335, wb=2.72, rim='steel', taxi=False, spokes=5
     cuts += [lambda: slab(grille, f-.2, f+.1, 'xz')(0), lambda: slab(lowin, f-.2, f+.13, 'xz')(0),
              lambda: slab(rrect(.56, .15, .02, x=0, y=.70), b-.03, b+.2, 'xz')(0)]
     panels(lambda: loft(R, c), c, zones, cuts, tol=.0005)
-    box(W-.36, L-.5, .4, (0, 0, .2), 'black')
+    box(W-.36, L-.5, .4, (0, 0, .212), 'black')
     for y in ax:
         for s in sides():
             a = np.radians(np.linspace(-8, 188, 25))
