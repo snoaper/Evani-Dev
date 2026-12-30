@@ -901,6 +901,44 @@
   "sources": {},
   "own_textures": true
  },
+ "sledgehammer": {
+  "title": "Sledgehammer",
+  "tags": [
+   "demolition",
+   "hammer",
+   "hand",
+   "sledge",
+   "tool"
+  ],
+  "size_m": [
+   0.846,
+   0.064,
+   0.185
+  ],
+  "triangles": 5492,
+  "bytes": 609196,
+  "sources": {},
+  "own_textures": true
+ },
+ "spirit-level": {
+  "title": "Spirit level",
+  "tags": [
+   "bubble",
+   "builder",
+   "hand",
+   "level",
+   "tool"
+  ],
+  "size_m": [
+   0.616,
+   0.058,
+   0.027
+  ],
+  "triangles": 12872,
+  "bytes": 985476,
+  "sources": {},
+  "own_textures": true
+ },
  "splitting-axe": {
   "title": "Splitting axe",
   "tags": [
