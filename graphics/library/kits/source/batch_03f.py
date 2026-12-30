@@ -1034,6 +1034,13 @@ def _():
 BD = 'open-world-adventure virtual-pet walking-sim'
 
 
+def barbs(P, D, N, L, W, C, m=None, lift=.12, curl=.15, seg=3, cup_=.12, tip=.35, ends=None):
+    """feathers() drawn with the shared feather picture: barbs, a shaft and soft edges."""
+    k = len(np.atleast_2d(P))
+    f = lambda c: np.broadcast_to(np.asarray(c, float), (k, 3))
+    return shapes.plumage(P, D, N, L, np.asarray(W, float)*1.25, f(C), f(C if ends is None else ends), lift, curl, 'feather', cup_, min(seg, 3))
+
+
 class Fowl:
     """A bird's body lofted along a spine in the YZ plane, then feathered from beak to rump.
     sp lists (y, z, half width, half height) from rump to face; col(V, t) gives plumage colours, t running 0..1 the same way."""
@@ -1091,7 +1098,7 @@ class Fowl:
         g = np.random.default_rng(seed)
         D = -self.T[i]+g.normal(0, .1, (len(P), 3))+np.array([0, 0, -1])*sag
         c = self.col(P, t)*(1+g.uniform(-jitter, jitter, len(P)))[:, None]
-        return feathers(P+N*(L*.045+.0006)[:, None], D, N, L*g.uniform(.9, 1.12, len(P)), L*width, c*.82, 'leaf', lift+.03, curl, seg, .05, tip, ends=np.clip(c*1.12, 0, 1))
+        return barbs(P+N*(L*.045+.0006)[:, None], D, N, L*g.uniform(.9, 1.12, len(P)), L*width, c*.82, 'leaf', lift+.03, curl, seg, .05, tip, ends=np.clip(c*1.12, 0, 1))
 
 
 def ribbon(P, W, face, c0, c1=None, cup_=.14, sm=6, m='leaf', bars=None):
@@ -1147,7 +1154,7 @@ def folded(s, sh, tip, wd, x, ranks, base, bulge=.35, seg=3, top=(0, -.35, 1)):
             j = rand(.9, 1.1)
             C.append(lin(c)*j)
             K.append(lin(k or c)*j)
-    feathers(P, D, N, L, W, np.clip(C, 0, 1), 'leaf', .05, .1, seg, .14, .35, ends=np.clip(K, 0, 1))
+    barbs(P, D, N, L, W, np.clip(C, 0, 1), 'leaf', .05, .1, seg, .14, .35, ends=np.clip(K, 0, 1))
     return f
 
 
@@ -1164,7 +1171,7 @@ def tailfan(base, d, up, n, L, W, spread, c, tip=None, seg=4, droop=.1, stack=.0
     D = d*np.cos(a)[:, None]+side*np.sin(a)[:, None]
     N = up+side*(q*.25)[:, None]
     l = L*(1-(1-cen)*np.abs(q)) if cen <= 1 else L*(1+(cen-1)*(1-np.abs(q))**2)
-    return feathers(P, D, N, l, W, np.tile(lin(c), (n, 1)), 'leaf', .0, droop, seg, .1, .25, ends=np.tile(lin(tip or c), (n, 1)))
+    return barbs(P, D, N, l, W, np.tile(lin(c), (n, 1)), 'leaf', .0, droop, seg, .1, .25, ends=np.tile(lin(tip or c), (n, 1)))
 
 
 def shank(hip, ankle, foot, r, c, toe, claw='#1c1a18', web=None, dirs=(-30, 0, 30, 180), yaw=0., curl=0., spur=False):
@@ -1385,7 +1392,7 @@ def _():
     lily(-.15, -.14, .006, .055, 40, '#f08ab0')
     lily(-.2, .02, .006, .04, 160)
     lily(.17, -.13, .006, .045, 250)
-    reeds(.12, .19, 0, .46, 11, .035)
+    reeds(.12, .19, 0, .46, 9, .05)
 
 
 @asset('creatures', 'toucan-tropical', BD, 'bird jungle rainforest')
@@ -1450,7 +1457,7 @@ def _():
         lathe(spline([(.02, -.13), (.036, -.09), (.062, -.02), (.05, .06), (0, .09)], 3), (s*.066, -.03, .25), 'leaf#4a3220', 18)
         t_ = S.parts[-1]
         p, n = scatter(t_, .021, 6, lambda P, N: P[:, 2] < .06)
-        feathers(p+[s*.066, -.03, .25]+n*.002, np.tile([0, 0, -1.], (len(p), 1)), n, .05, .03, mix('#3a2617', '#5f4128', np.linspace(0, 1, len(p)) % .13/.13), 'leaf', .1, .05, 3, .1)
+        barbs(p+[s*.066, -.03, .25]+n*.002, np.tile([0, 0, -1.], (len(p), 1)), n, .05, .03, mix('#3a2617', '#5f4128', np.linspace(0, 1, len(p)) % .13/.13), 'leaf', .1, .05, 3, .1)
         shank((s*.066, -.03, .2), (s*.066, -.03, .115), (s*.066, -.035, .062), .0165, '#e0a82a', .098, dirs=(-26, 0, 26, 180), curl=.95, claw='#141214')
     tailfan((0, .175, .22), (0, .42, -.85), (0, .85, .42), 11, .27, .05, 17, '#efe9dc', '#ffffff')
     bill((0, -.166, .737), .068, .0195, .024, '#efb428', '#e8a420', 1., .72, nostril=.2)
