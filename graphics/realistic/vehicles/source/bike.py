@@ -1,6 +1,7 @@
 """Bicycles: tube frames, spoked wheels and a full chain drive."""
 import math
 
+from slim import slim
 from surf import Mesh, add, bend, circle, lathe, outline, pad, tube, unit
 
 
@@ -18,11 +19,11 @@ def bike_wheel(r=.340, width=.034, spokes=32, hub=.018, knobs=0, rear=False):
             s = (q * knobs / 2 / math.pi + (.5 if abs(y) > w * .35 else 0)) % 1
             return .0035 if s < .55 else 0.
         return -.0007 if (q * 150 / 2 / math.pi + abs(y) / w * 2) % 1 < .25 else 0.
-    m = lathe(tread, 'rubber', (knobs or 60) * 6, ripple=grip)
+    m = lathe(tread, 'rubber', (knobs * 6 if knobs else 96), ripple=grip if knobs else None)
     ri = c - w * .75
     b = w * .78
     m.join(lathe([(ri - .017, -.004), (ri - .012, -b * .85), (ri + .004, -b), (ri + .008, -b), (ri + .008, b),
-                  (ri + .004, b), (ri - .012, b * .85), (ri - .017, .004), (ri - .017, -.004)], 'rimblack', 144))
+                  (ri + .004, b), (ri - .012, b * .85), (ri - .017, .004), (ri - .017, -.004)], 'rimblack', 96))
     fl = .034 if not rear else .032
     for i in range(spokes):
         side = 1 if i % 2 else -1
@@ -32,9 +33,9 @@ def bike_wheel(r=.340, width=.034, spokes=32, hub=.018, knobs=0, rear=False):
         fr = .024
         a = (fr * math.cos(h), side * (fl - .0015), fr * math.sin(h))
         e = ((ri - .016) * math.cos(q), side * .002, (ri - .016) * math.sin(q))
-        m.join(tube([a, e], .0010, 'steel', 6, caps=False))
+        m.join(tube([a, e], .0010, 'steel', 4, caps=False))
         d = unit(add(a, e, -1))
-        m.join(tube([e, add(e, d, .013)], .0021, 'steel', 6))
+        m.join(tube([e, add(e, d, .013)], .0021, 'steel', 5))
     m.join(lathe([(.0, -.050), (.009, -.050), (.011, -.044), (.011, -fl - .003), (.0285, -fl - .0015), (.0285, -fl + .0015),
                   (hub, -fl + .006), (hub * .8, 0), (hub, fl - .006), (.0285, fl - .0015), (.0285, fl + .0015), (.011, fl + .003),
                   (.011, .044), (.009, .050), (0, .050)], 'alloy', 48))
@@ -153,7 +154,7 @@ def saddle(length=.270, wide=.145, mat='saddle'):
         m.n = [tuple(-x for x in n) for n in m.n]
         m.t = [(a, c, b, k) for a, b, c, k in m.t]
     nose = rows[0]
-    m.grid([nose, [(length / 2 + .006, p[1] * .55, p[2] * .6 - .008) for p in nose], [(length / 2 + .008, 0, -.012)] * len(nose)], mat, flip=True)
+    m.grid([nose, [(p[0] + .004, p[1] * .9, p[2] * .9 - .001) for p in nose], [(length / 2 + .006, p[1] * .55, p[2] * .6 - .008) for p in nose], [(length / 2 + .008, 0, -.012)] * len(nose)], mat, flip=False)
     under = [[(p[0], p[1] * k, -.034) for p in (r[0], r[-1])] for r in rows for k in (.97,)]
     m.grid(under, 'black', flip=True)
     for s in (-1, 1):
@@ -229,12 +230,12 @@ def city():
         m.join(tube(bend([add(c, (.012, 0, -.006)), add(c, (.040, s * .012, -.014)), add(c, (.030, s * .070, -.022)), add(c, (-.006, s * .122, -.020))], radius=.02),
                     .0052, 'alloy', 10))
         hose = [add(c, (.030, -s * .004, -.008)), add(c, (.085, -s * .07, -.02)), add(crown, (.055, s * .03, .12))]
-        hose += [add(add(front, fork, .25), (.022, .050, 0)), add(front, (.004, .067, .10))] if s > 0 else [add(crown, (-.05, -.03, .02)), add(bb, (.05, -.03, .05)), (-.12, .046, bb[2] + .016), (-.34, .078, r + .03)]
+        hose += [add(add(front, fork, .25), (.022, .050, 0)), add(front, (.004, .067, .10))] if s > 0 else [add(crown, (-.05, -.03, .02)), add(bb, (.05, -.03, .05)), (-.12, .044, bb[2] + .020), (-.30, .070, r + .020), (rear[0] + .034, .052, r + .078)]
         m.join(tube(bend(hose, radius=.08), .0025, 'black', 8))
     m.join(lathe([(.021, -.004), (.021, .004), (.017, .012), (.008, .0165), (0, .017)], 'chrome', 36, 'z'), at=add(grip, (.002, .085, .026)))
     # Wheels, rotors, calipers and mudguards
     w = bike_wheel(r, .040)
-    m.join(w, at=front).join(bike_wheel(r, .040, rear=True), at=rear)
+    parts = Mesh().join(Mesh().join(w).part('wheel_front')).join(Mesh().join(bike_wheel(r, .040, rear=True)).part('wheel_rear'))
     for x, y in ((front[0], .046), (rear[0], .046)):
         m.join(rotor(), at=(x, y, r)).join(rotor(), at=(x, y - .0018, r), mirror=True)
         m.join(pad((.050, .030, .034), .007, 'black'), at=(x + (-.052 if x > 0 else .010), y + .004, r + (.052 if x > 0 else .078)))
@@ -277,4 +278,13 @@ def city():
     m.join(pad((.022, .050, .034), .008, 'redlens'), at=(rear[0] - .262, 0, r + .262))
     m.join(tube(bend([(-.055, .030, bb[2] - .006), (-.075, .060, bb[2] - .03), (-.150, .150, .012)], radius=.03), .0085, 'alloy', 12))
     m.join(pad((.034, .026, .014), .005, 'black'), at=(-.152, .152, .008))
-    return m
+    slim(m, 48000)
+    slim(parts, 30000)
+    copies = [('wheel_front', 'wheel_front', front, False), ('wheel_rear', 'wheel_rear', rear, False)]
+    return m.join(parts), {'wheel_front': (0, 0, 0), 'wheel_rear': (0, 0, 0)}, copies
+
+
+if __name__ == '__main__':
+    from finish import write
+    body, pivots, wheels = city()
+    write(body, 'city-bicycle', 'City bicycle', ['bicycle', 'bike', 'commuter', 'cycle', 'vehicle'], pivots, wheels)

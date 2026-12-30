@@ -54,6 +54,7 @@ def spline(points):
 class Mesh:
     def __init__(self):
         self.v, self.n, self.t = [], [], []          # t holds (a, b, c, material)
+        self.uv = {}                                 # own texture coordinates, by vertex
 
     def grid(self, rows, mat, flip=False, normals=None):
         """Rows of equal length become a sheet. Normals come from the sheet itself."""
@@ -130,6 +131,47 @@ class Mesh:
                 out += [(p, e, g, one), (e, q, r, two), (e, r, g, two)]
         self.t = [t for t in out if t[3] != 'drop']
 
+    def near(self, dist, size, reach=None, where=None, mats=('paint',)):
+        """Split long edges close to a curve, so thin or tight shapes cut cleanly."""
+        for _ in range(6):
+            val, mark = {}, {}
+            for a, b, c, m in self.t:
+                if m not in mats or (where and not where(self.n[a], self.v[a])):
+                    continue
+                for e in ((a, b), (b, c), (c, a)):
+                    k = (min(e), max(e))
+                    if k in mark:
+                        continue
+                    ln = math.dist(self.v[k[0]], self.v[k[1]])
+                    mark[k] = None
+                    if ln > size:
+                        for i in k:
+                            if i not in val:
+                                val[i] = abs(dist(self.v[i]))
+                        if min(val[k[0]], val[k[1]]) < (reach or ln * .75):
+                            self.v.append(tuple((p + q) / 2 for p, q in zip(self.v[k[0]], self.v[k[1]])))
+                            self.n.append(unit(add(self.n[k[0]], self.n[k[1]])))
+                            mark[k] = len(self.v) - 1
+            if not any(x is not None for x in mark.values()):
+                return
+            out = []
+            for a, b, c, m in self.t:
+                x, y, z = (mark.get((min(e), max(e))) for e in ((a, b), (b, c), (c, a)))
+                k = sum(q is not None for q in (x, y, z))
+                if not k:
+                    out.append((a, b, c, m))
+                    continue
+                if k == 3:
+                    out += [(a, x, z, m), (x, b, y, m), (z, y, c, m), (x, y, z, m)]
+                    continue
+                while x is None or (k == 2 and y is None):
+                    a, b, c, x, y, z = b, c, a, y, z, x
+                if k == 1:
+                    out += [(a, x, c, m), (x, b, c, m)]
+                else:
+                    out += [(x, b, y, m), (a, x, y, m), (a, y, c, m)]
+            self.t = out
+
     def lip(self, mats, depth=.012, r=.0015, to=None, keep=None, steps=2):
         """Fold the open edges of these materials inwards, as pressed sheet metal does."""
         for mat in mats:
@@ -193,8 +235,17 @@ class Mesh:
             return (q[0], q[1] * y, q[2])
         self.v += [add(rot(tuple(x * scale for x in p)), at) for p in o.v]
         self.n += [rot(n) for n in o.n]
-        self.t += [((a, c2, b) if mirror else (a, b, c2)) + (m,) for a, b, c2, m in
+        self.uv.update({i + base: c for i, c in o.uv.items()})
+        self.t += [((a, c2, b) if mirror else (a, b, c2)) + (m[:-1] + 'r' if mirror and m.endswith('_l') else m,) for a, b, c2, m in
                    ((a + base, b + base, c + base, m) for a, b, c, m in o.t)]
+        return self
+
+    def part(self, name, inside=lambda p: True):
+        """Give triangles whose middle passes `inside` to a separate moving part."""
+        for k, (a, b, c, m) in enumerate(self.t):
+            p = tuple((self.v[a][j] + self.v[b][j] + self.v[c][j]) / 3 for j in range(3))
+            if '@' not in m and inside(p):
+                self.t[k] = (a, b, c, f'{m}@{name}')
         return self
 
     def refine(self, times=1):
@@ -275,7 +326,7 @@ def facing(axis, sign=1, least=.25):
 # ---- shells ------------------------------------------------------------------
 
 def shell(front, rear, width, top, base, plan=None, corner=(.5, .4), power=(2.6, 3.), fillet=.05,
-          crown=.03, flare=(), rows=44, cols=(34, 90, 28), cap=26, mat='paint', shape=None):
+          crown=.03, flare=(), rows=44, cols=(34, 90, 28), cap=26, bend=5, mat='paint', shape=None):
     """Half of a closed body. Functions of height fraction t: front, rear (x) and width (half, y).
     Functions of x: top, base (z) and plan (a width factor). `flare` holds (x, z, radius, out)."""
     m = Mesh()
@@ -330,8 +381,8 @@ def shell(front, rear, width, top, base, plan=None, corner=(.5, .4), power=(2.6,
         end = (mid[0] + d[0] * fillet, max(mid[1] + d[1] * fillet, 0.))
         curves.append((p, mid + (deck(*mid),), end + (deck(*end),)))
         ring.append(end)
-    for i in range(1, 9):
-        u = i / 8
+    for i in range(1, bend + 1):
+        u = i / bend
         sheet.append([tuple((1 - u) ** 2 * p[k] + 2 * u * (1 - u) * q[k] + u * u * e[k] for k in range(3))
                       for p, q, e in curves])
     m.grid(sheet, mat)
@@ -401,7 +452,7 @@ def bend(points, step=.02, radius=.05):
     return out + [points[-1]]
 
 
-def pad(size, r, mat, at=(0, 0, 0), puff=0., n=10):
+def pad(size, r, mat, at=(0, 0, 0), puff=0., n=4):
     """Rounded block, optionally puffed out like upholstery."""
     m, h = Mesh(), [s / 2 for s in size]
     r = min([r] + [x * .98 for x in h])
