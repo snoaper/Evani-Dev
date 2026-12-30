@@ -281,12 +281,12 @@
    "yellow flower"
   ],
   "size_m": [
-   0.717,
-   0.473,
-   0.729
+   0.722,
+   0.48,
+   0.734
   ],
-  "triangles": 18780,
-  "bytes": 746824,
+  "triangles": 20220,
+  "bytes": 774788,
   "own_textures": true
  },
  "daisies": {
