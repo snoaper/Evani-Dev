@@ -592,12 +592,12 @@
    "walnut"
   ],
   "size_m": [
-   2.004,
+   1.963,
    1.254,
    2.2
   ],
-  "triangles": 59997,
-  "bytes": 3815772,
+  "triangles": 59995,
+  "bytes": 3813548,
   "own_textures": true
  },
  "pillow-stack-white": {
