@@ -794,6 +794,9 @@ def _():
             for i in ring(12, 0):
                 tube([(.1, 0, -.01), (.45, 0, .035), (.85, 0, .2), (1.2, 0, .49)], [.03, .026, .02, .014], 'gunmetal', 6, 3)
             [torus(R, .012, (0, 0, z), 'gunmetal', seg=36, seg2=6) for R, z in ((.5, .055), (.88, .235))]
+            for a in np.arange(12)*TAU/12+.26:
+                tube([(R*math.cos(a), R*math.sin(a), z+.004) for R, z in ((.12, .032), (.44, .085), (.65, .162), (.83, .255), (1.0, .37), (1.15, .49))], .007, 'metal#8c949b', 5, 2)
+            [torus(R, .007, (0, 0, z+.004), 'metal#8c949b', seg=44, seg2=5) for R, z in ((.44, .085), (.83, .255))]
             [rod((.92*math.cos(a), .92*math.sin(a), .3), (.06*math.cos(a), .06*math.sin(a), 1.12), .018, st, seg=8) for a in (.5, 2.6, 4.7)]
             lathe([(.16, 1.04), (.11, 1.1), (.07, 1.13), (.09, 1.17), (.09, 1.34), (.05, 1.38), (0, 1.38)], m=OR, seg=22); lathe([(.1, .03), (.08, .2), (.05, .3), (0, .3)], m='gunmetal', seg=20)
     rod((.45, .5, 5.05), (.45, .5, 8.3), .028, WP, .012, 12); [rod((.45-l/2, .5, z+1), (.45+l/2, .5, z+1), .009, st, seg=6) for z, l in ((6.4, .7), (6.55, .62), (6.7, .54), (6.85, .46), (7.0, .4))]; lathe([(.045, 0), (.05, .03), (.04, .1), (0, .13)], (.45, .5, 8.28), 'glow#ff4030*1.9', 16)
@@ -916,7 +919,7 @@ def _():
         cyl(.17, .9, (0, 0, -.1), 'steel', seg=26); lathe([(.32, .28), (.36, .32), (.36, .5), (.32, .54)], m=G, seg=28); [cyl(.035, .3, (.3*math.cos(a), .3*math.sin(a), .26), 'steel', seg=10) for a in np.arange(6)*TAU/6]
         lathe([(0, -1.2), (.05, -1.12), (.12, -.85), (.2, -.4), (.26, 0), (.2, .06), (0, .06)], m='darksteel', seg=26)
         V = lambda u, v: (lambda t, r0, r1: ((r0+(r1-r0)*v)*math.cos(t), (r0+(r1-r0)*v)*math.sin(t), -1.08+1.05*u+.03*(1-v)))(u*TAU*3.6, .03+.21*u, .1+.43*u)
-        sheet(V, 80, 2, 'steel', .035)
+        sheet(V, 96, 2, 'metal#5c6066', .035)
         for i in range(16):
             u = .1+i*.056
             x, y, z = V(u, 1)
@@ -1438,16 +1441,14 @@ def _():
         P += noise3(P, 1.1, seed+5)*.07
         return P, F
     P, F = berg(11, 20, 3.5, 2.6, 3.1, 1.5)
-    p = emit(P, F, 'gem#ffffff', soft=32)
+    p = emit(P, F, 'wax#ffffff', soft=30)
     z = P[:, 2]; n = waves(P*[.6, .6, 1.8], 1.7, 4)
     top = corner_top(P, F)
     C = mix('#4fa9d0', '#cfeefa', np.clip((z+.5)/2.0+.13*n, 0, 1)); band = np.exp(-((z-.62-.12*P[:, 0]+.05*n)/.07)**2)[:, None]
     C = C*(1-band*.6)+lin('#2f8fc4')*band*.6
     C = C+(lin('#12496b')-C)*step(-z, .02, .7)[:, None]
-    C = C+(lin('#f6fbff')-C)*(step(top, .5, .72)*(z > .25))[:, None]
+    C = C+(lin('#f6fbff')-C)*(step(top+.12*waves(P, 2.5, 9), .42, .6)*step(z, .2, .5))[:, None]
     p.tint = C
-    # snow lying on the ledges
-    s = emit(P, F[(top[F] > .6).all(1) & (z[F] > .3).all(1)], 'snow', soft=70); swell(s, lambda V: .075+.045*np.clip(waves(V, 2.2, 3), -1, 1))
     for i, (x, y, k) in enumerate(((3.2, -2.0, .55), (2.4, -2.7, .32), (-3.2, -1.7, .42), (-2.5, -2.4, .22), (3.6, .6, .25), (-1.2, -2.9, .18))):
         q = rock(2*k, 1.7*k, .9*k, (x, y, -.42*k), 'gem#ffffff', (0, 0, 60*i), sub=3, soft=30); q.tint = mix('#4fa9d0', '#eaf7fd', q.local[:, 2]/(.6*k)-.3)
     R = 4.6
@@ -2201,11 +2202,7 @@ def _():
     thrift(3); ice, z = 'wax#fdfaf2', .109
     for k, (r, h) in enumerate(((.17, .13), (.125, .12), (.08, .11))):
         p = lathe([(0, 0), (r, 0), (r, h*.5), (r, h-.012), (r-.004, h-.004), (r-.012, h), (0, h)], (0, 0, z), ice, 64)
-        n = int(r*92)
-        for i in ring(n, r+.002):       # shell piping round the foot
-            p = ball(.0105, (.001, 0, .0075+z), ice, s=(.92, .86, .95), seg=7, rows=4)
-        for i in ring(int(r*75), r-.007):
-            ball(.0058, (0, 0, z+h), ice, s=(1, 1, .8), seg=7, rows=4, lo=0)
+        beads(r+.0015, z+.0075, .0098, int(r*300), ice); beads(r-.0065, z+h, .0068, int(r*330), ice, 1, .9)
         m = 10-2*k
         for i in range(m):
             a0, a1 = i*TAU/m, (i+1)*TAU/m

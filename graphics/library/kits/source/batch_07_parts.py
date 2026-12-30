@@ -831,6 +831,14 @@ def claw(at_, L, r, a, m='bone#4a4234', down=.5):
     return tube([(x, y, z), (x+c*L*.5, y+s*L*.5, z+L*.12), (x+c*L, y+s*L, z-L*down)], [r, r*.75, r*.12], m, 7, 3)
 
 
+def beads(R, z, r, n, m, per=3, squash=.95):
+    """Piped shell border: one tube round a circle that swells n times."""
+    k = {1: (1, .5), 3: (.55, 1, .92)}[per]
+    N = n*len(k)
+    a = np.arange(N)*TAU/N
+    return tube(np.c_[R*np.cos(a), R*np.sin(a), np.full(N, z)], [r*k[i % len(k)] for i in range(N)], m, 6, 0, True, flat=squash)
+
+
 def gaussian_filter1d_(x, s=.6):
     from scipy.ndimage import gaussian_filter1d
     return gaussian_filter1d(np.asarray(x, float), s, mode='nearest')
