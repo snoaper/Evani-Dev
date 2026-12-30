@@ -87,3 +87,21 @@ All 50 first drafts are built.
 | wheelchair | 3 of 5 |
 
 Known gaps: cabins are simple, motorcycles and lorries need finer parts, and flat panels are smoother than real pressed steel.
+
+## Where this stands (30 December 2026)
+
+All 50 vehicles have had 3 of their 5 review rounds. Rounds 4 and 5 are paused until usage is back.
+
+Round 4, faults seen in the round 3 pictures:
+
+- `double-decker-bus`: dark patches at the rear corners, and the upper rear window is blank.
+- `sports-coupe`: jagged black edge round the top of the rear window.
+- `concrete-mixer`: the rear ladder needs brackets.
+- `coach`, `city-bus`: plain fronts, dashboards and rear panels.
+- `executive-saloon`, `estate-car`: uneven reflections on the boot and rear bumper.
+
+Round 5: tyre sidewalls, wheel bolts and valves, indicators in door mirrors, then a last close look at every vehicle.
+
+Still to run: `draft/solid.py` (last run before round 1) and `cargo xtask check` (never run on this branch). Merge the lead branch's later changes first. `tools/check.py vehicles` passes: 50 models, 0 problems.
+
+To rebuild: `draft/snap.sh <work folder> <ids>`, look at `<work folder>/pics`, then `draft/snap.sh <work folder> take`.
