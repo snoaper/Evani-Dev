@@ -388,12 +388,12 @@
    "potted"
   ],
   "size_m": [
-   1.097,
-   1.594,
-   0.891
+   1.105,
+   1.6,
+   0.898
   ],
-  "triangles": 12998,
-  "bytes": 3914228,
+  "triangles": 16670,
+  "bytes": 3163468,
   "own_textures": true
  },
  "ginkgo-autumn": {
