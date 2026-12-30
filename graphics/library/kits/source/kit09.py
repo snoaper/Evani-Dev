@@ -659,3 +659,36 @@ def boot9(x, y, yaw=0, c='#1c1a1a', sole='#101010', h=.12, L=.27, laces=None, m=
                 yy, zz = -.32*L+.045*L*i, .083+.011*i
                 for s in sides():
                     rod((-s*.014, yy, zz), (s*.014, yy+.008, zz+.004), .0019, laces, seg=5)
+
+
+def neon(s, h, at_=(0, 0, 0), m='glow#ff3a9a*2', r=None, rot=(0, 0, 0), round_=.9, pins=True):
+    """Lettering bent from glass tube, facing -Y, centred on x with its foot at at_."""
+    r = r or h*.045
+    k = h/6
+    adv = {'I': 2.6, ' ': 3., '1': 4., 'M': 6.2, 'W': 6.2}
+    total = sum(adv.get(c, 5.8) for c in s)*k
+    with at(*at_, rot=rot):
+        x = -total/2
+        for c in s:
+            a = adv.get(c, 5.8)*k
+            for st in GLYPH.get(c, '').split():
+                p = V3([(int(st[i])*k+x+(a-4*k)/2, 0, int(st[i+1])*k) for i in range(0, len(st)-1, 2)], float)
+                shut = len(p) > 3 and np.allclose(p[0], p[-1])
+                tube(fil(p[:-1] if shut else p, round_*k, 3, shut), r, m, 8, 0, shut)
+                for q in (p[0], p[-1]) if pins and not shut else (p[0],) if pins else ():
+                    cyl(r*1.5, r*2.4, tuple(q+[0, r*1.6, 0]), 'black', axis='y', seg=10)
+            x += a
+
+
+def rivets(a, b, n, r, m='steel', d=(0, -1, 0)):
+    """Row of domed rivets from a to b on a surface facing d."""
+    a, b = V3(a, float), V3(b, float)
+    rot = (90, 0, 0) if d[1] < 0 else (-90, 0, 0) if d[1] > 0 else (0, 90*np.sign(d[0]), 0) if d[0] else (0, 0, 0)
+    for t in np.linspace(0, 1, n):
+        lathe([(r, 0), (r*.8, r*.42), (r*.4, r*.62), (0, r*.66)], tuple(a+(b-a)*t), m, 8, rot, sm=1)
+
+
+def cable(pts, r, m='rubber', plug=None):
+    tube(pts, r, m, 9, 6)
+    if plug:
+        turn([(0, 0), (r*2, 0), (r*2, r*2.4), (r*1.2, r*5), (0, r*5)], plug, tuple(pts[-1]), r=r*.4)
