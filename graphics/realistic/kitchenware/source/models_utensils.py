@@ -1,11 +1,12 @@
 """Knives, hand tools and prep ware."""
 from surfaces import *
+import models_cookware  # for hole_dark
 
 @material
 def blade_steel(n):
     x, y, z = n.xyz(n.lc); e = n.attr('edge')
     g = n.noise(2600, 3, .6, at=n.vec(x * .9, y * .04, z * .04), w=1.0); m = n.noise(26, 5, .7, w=4.0)
-    return dict(color=n.mix('#cfcdc9', '#b7b4af', m.step(.4, .8) * .4), rough=.21 + (g - .5) * .16 * (1.0 - e) - e * .1 + m.step(.55, .8) * .07 + scuffs(n) * .08, metal=1.0, height=g * .000006 * (1.0 - e))
+    return dict(color=n.mix('#cfcdc9', '#b7b4af', m.step(.4, .8) * .4), rough=.17 + (g - .5) * .14 * (1.0 - e) - e * .1 + m.step(.55, .8) * .07 + scuffs(n) * .08, metal=1.0, height=g * .000006 * (1.0 - e))
 
 def blade(top, bot, th, tip=.15, edge=.012, nx=90, nz=16, mat='blade_steel', serr=0):
     """Ground blade along +x lying on edge. top/bot are lists of (x, z)."""
@@ -33,8 +34,9 @@ def scales(L, h, th, prof, mat, x0=0, z0=0, rivets=(), r=.0035):
     o = np.r_[np.stack([x0 - x * L, z0 + up], 1), np.stack([x0 - x[::-1] * L, z0 - dn[::-1]], 1)]
     t = plate(o * (1, 1), .0026, 'steel_flat', .0003, 2, sub=.01); t.rot('X', 90)
     for s in (1, -1):
-        q = plate(o, th, mat, .0038, 6, sub=.005); q.rot('X', 90); y = q.v[:, 1]; q.v[:, 1] = np.where(y * s > 0, y, 0) + s * .0013
-        q.v[:, 1] = np.where(np.abs(q.v[:, 1]) < .00135, s * .0013, q.v[:, 1])
+        q = plate(o, th, mat, .0038, 6, sub=.007); q.v[:, 2] = np.maximum(q.v[:, 2], 0) + .0012; k = q.v[:, 2] < .00121
+        c = np.array([x0 - L / 2, z0]); q.rot('X', 90)
+        if s > 0: q.v[:, 1] *= -1; q.f = [f[::-1] for f in q.f]
     for rx in rivets:
         zc = z0 + (np.interp(rx, x, up) - np.interp(rx, x, dn)) / 2
         for s in (1, -1): rivet((x0 - rx * L, s * (th / 2 + .0011), zc), (0, s, 0), r, 'steel_polished', h=.14)
@@ -86,13 +88,13 @@ def flat_tool(outline, th, mat, slots=(), curve=0, z=0, sub=.005):
 
 def tool_handle(x0, x1, z0, z1, w=.022, t=.015, mat='black_plastic', hole=True):
     sweep([(x0, 0, z0), ((x0 + x1) / 2, 0, (z0 + z1) / 2 + .003), (x1, 0, z1)], ellipse(w, t, 24), mat, 60, [(.6, .7), (.85, .95), (1, 1), (.96, 1), (1.05, 1), (1.1, .95), (.55, .5)])
-    if hole: lathe([(.0036, -.0085), (.0048, -.0082), (.0048, .0082), (.0036, .0085), (.0030, .0075), (.0030, -.0075), (.0036, -.0085)], 'steel_polished', 24).move(x1 + .012 * np.sign(x0 - x1), 0, z1 - .0005)
+    if hole: [lathe(q, m, 24).move(x1 + .014 * np.sign(x0 - x1), 0, z1 - .0009) for q, m in (([(.0044, -t * .47), (.0052, -t * .45), (.0052, t * .45), (.0044, t * .47), (.0036, t * .43), (.0036, -t * .43), (.0044, -t * .47)], 'steel_polished'), ([(0, -t * .40), (.0038, -t * .40), (.0038, t * .40), (0, t * .40)], 'hole_dark'))]
 
 @model('Slotted turner', 'spatula turner slotted utensil flipper')
 def slotted_turner():
     o = fillet([(0, -.032, .004), (.092, -.041, .009), (.092, .041, .009), (0, .032, .004), (-.022, .008, .02), (-.022, -.008, .02)], 8)
-    S = [rrect(.056, .0062, .003, 6) + (.049, y) for y in (-.0255, -.0128, 0, .0128, .0255)]
-    p = plate(o, .0014, 'steel_flat', .0004, 2, S, sub=.004); p.warp(lambda v: v + np.stack([0 * v[:, 0], 0 * v[:, 0], .010 * (1 - smooth(-.03, .03, v[:, 0])) + .0015 * np.cos(v[:, 1] * 30)], 1))
+    S = [rrect(.056, .0062, .003, 6) + np.array([.049, y]) for y in (-.0255, -.0128, 0, .0128, .0255)]
+    p = plate(o, .0014, 'steel_flat', .0004, 2, S, sub=.010, sharp=30); p.warp(lambda v: v + np.stack([0 * v[:, 0], 0 * v[:, 0], .010 * (1 - smooth(-.03, .03, v[:, 0])) + .0015 * np.cos(v[:, 1] * 30)], 1))
     strap([(-.010, 0, .0095), (-.030, 0, .015), (-.07, 0, .031), (-.13, 0, .043)], .013, .0032, 'steel_flat', 40, [(1.1, .7), (.9, 1), (.8, 1.1), (1, 1)])
     tool_handle(-.115, -.255, .041, .056); return dict(size=2048)
 

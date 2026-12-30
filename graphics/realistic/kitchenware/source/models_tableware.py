@@ -87,17 +87,21 @@ def cutlery_stem(L, w0, w1, tw, end, z=0, n=60):
 
 @model('Dinner fork', 'fork cutlery silverware tableware steel')
 def dinner_fork():
-    # tines are cut from one curved blank
-    o = []; W = .0126; L = .052; g = .0019; t = (2 * W - 3 * g) / 4
-    pts = [(-.030, -.0036), (-.014, -W * .92, .010), (.0, -W, .02)]
+    from scipy.interpolate import PchipInterpolator as Pc
+    zc = Pc([-.145, -.10, -.06, -.030, -.008, .012, .035, .054], [.0030, .0088, .0125, .0118, .0062, .0026, .0030, .0078])
+    wd = Pc([-.145, -.1435, -.139, -.125, -.09, -.05, -.030, -.020, -.008, .004, .008], [.002, .0095, .0165, .0200, .0140, .0082, .0074, .0100, .0218, .0252, .0252])
+    tk = Pc([-.145, -.139, -.11, -.05, -.03, -.01, .008, .035, .054], [.0014, .0024, .0030, .0040, .0040, .0026, .0021, .0020, .0012]); W = .0126; g = .0020; t = (2 * W - 3 * g) / 4
+    x = np.r_[np.linspace(-.145, -.139, 10)[:-1], np.linspace(-.139, .0065, 74)]; a = np.linspace(0, 2 * np.pi, 40, endpoint=False); c, q = np.sign(np.cos(a)) * np.abs(np.cos(a)) ** .75, np.sign(np.sin(a)) * np.abs(np.sin(a)) ** .75
+    dish = lambda X, Y: 9 * Y ** 2 * smooth(-.024, -.002, X) * (1 - smooth(.012, .04, X))
+    def station(X, y0, w): Y = y0 + c * w / 2; return np.c_[np.full(40, X), Y, zc(X) + q * tk(X) / 2 + dish(np.full(40, X), Y)]
+    def skin(rows): return Part(np.vstack(rows), grid_faces(40, len(rows)) + [tuple(range(40))[::-1], tuple(range((len(rows) - 1) * 40, len(rows) * 40))], 'steel_mirror', sharp=60)
+    skin([station(X, 0, wd(X)) for X in x])
     for i in range(4):
-        y0 = -W + i * (t + g); y1 = y0 + t; m = (y0 + y1) / 2; c = .0012 * (1 if i in (1, 2) else 0)
-        pts += [(L + c - .005, y0 + .0002, .01), (L + c, m - .0007, .0007), (L + c, m + .0007, .0007), (L + c - .005, y1 - .0002, .01)]
-        if i < 3: pts += [(.003, y1, g * .5), (.003, y1 + g, g * .5)]
-    pts += [(0, W, .02), (-.014, W * .92, .010), (-.030, .0036)]
-    p = plate(fillet(pts, 5), .0019, 'steel_mirror', .0006, 3, sub=.007)
-    p.warp(lambda v: np.stack([v[:, 0], v[:, 1], v[:, 2] * (1 + .5 * (1 - smooth(-.03, 0, v[:, 0]))) + .0125 - .0125 * np.sin(np.clip((v[:, 0] + .030) / .066, 0, 1) * np.pi / 2) ** 1.5 + .0085 * smooth(.016, .054, v[:, 0]) + 5.0 * v[:, 1] ** 2 * (1 - smooth(.0, .02, v[:, 0]))], 1))
-    s = cutlery_stem(.118, .0068, .0195, .0036, 0); s.move(-.026, 0, .0118); return dict(size=2048)
+        y0 = -W + t / 2 + i * (t + g); L = .052 + (.0012 if i in (1, 2) else 0); xs = np.r_[np.linspace(.002, L - .006, 26), L - .006 + .006 * np.sin(np.linspace(.12, 1, 14) * np.pi / 2)]
+        skin([station(X, y0, max(t * (1 + .35 * (1 - smooth(.003, .010, X))) * (1 - .22 * smooth(.01, .046, X)) * math.sqrt(max(1 - max((X - L + .006) / .006, 0) ** 2, .012)), .0003)) for X in xs])
+    for p in PARTS:
+        if (p.normals() * (p.v - p.v.mean(0)) * (0, 1, 1)).sum(1).mean() < 0: p.f = [f[::-1] for f in p.f]
+    return dict(size=1024, smooth=True)
 
 def small_bowl(bl, bw, dep, th, z):
     nu = 84; a = np.linspace(0, 2 * np.pi, nu, endpoint=False); rows = []; w = 1 - .16 * np.cos(a)
@@ -109,7 +113,7 @@ def small_bowl(bl, bw, dep, th, z):
 
 @model('Tablespoon', 'spoon tablespoon cutlery silverware tableware steel')
 def tablespoon():
-    p = small_bowl(.066, .043, .0088, .0013, .0088); s = cutlery_stem(.140, .0072, .0200, .0036, 0); s.move(-.0315, 0, .0098); return dict(size=1024)
+    p = small_bowl(.066, .043, .0088, .0013, .0088); s = cutlery_stem(.140, .0072, .0200, .0036, 0); s.move(-.0315, 0, .0098); return dict(size=1024, smooth=True)
 
 @model('Dinner knife', 'knife table cutlery silverware tableware steel')
 def dinner_knife():
