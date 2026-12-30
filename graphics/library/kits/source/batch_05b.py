@@ -245,7 +245,7 @@ def _():
     k = len(tr); F = [f for j in range(m-1) for i in range(k-1) for f in ((j*k+i, j*k+i+1, (j+1)*k+i+1), (j*k+i, (j+1)*k+i+1, (j+1)*k+i))]
     V = np.array(V); C = np.array(C); q = k*m
     G = V.reshape(m, k, 3); dv, du = np.gradient(G, axis=(0, 1)); N = np.cross(du, dv).reshape(-1, 3); N /= np.maximum(np.linalg.norm(N, axis=1), 1e-9)[:, None]
-    emit(np.vstack([V, V-N*.0006]), F+[(a+q, c+q, b+q) for a, b, c in F], 'paper~.3#ffffff', soft=80, tint=np.vstack([C, C*.85]))
+    emit(np.vstack([V, V-N*.0006]), F+[(a+q, c+q, b+q) for a, b, c in F], 'leaf#ffffff', soft=80, tint=np.vstack([C, C*.85]))
     for s in sides():   # turned rods
         with at(s*.082, 0, .033):
             cyl(.0082, .24, m='mahogany', axis='y', seg=18)
@@ -339,7 +339,7 @@ def _():
             return dk
         return c
     V = [[(r*math.cos(i*TAU/N), r*math.sin(i*TAU/N), z) for i in range(N)] for r, z in P]
-    loft(V, 'plaster~.3#ffffff', soft=60, tint=np.array([paint_(r, z, i) for r, z in P for i in range(N)]))
+    loft(V, 'wax#ffffff', soft=60, tint=np.array([paint_(r, z, i) for r, z in P for i in range(N)]))
     body_ = P[(P[:, 1] > .05) & (P[:, 1] < .5)][:]; rr = lambda z: float(np.interp(z, body_[:, 1], body_[:, 0]))+.0022  # noqa: E731
 
     def wrap_(poly, a0, col='#241c1a', nz=1):   # flat figure (x, z) bent round the belly
@@ -349,7 +349,7 @@ def _():
         if area2(p) < 0:
             f = f[:, ::-1]
         a, b, c = W[f].transpose(1, 0, 2); g = np.einsum('ij,ij->i', np.cross(b-a, c-a), a*[1, 1, 0]) < 0; f[g] = f[g][:, ::-1]
-        emit(W, f, 'plaster~.3'+col, soft=80)
+        emit(W, f, 'wax'+col, soft=80)
     for i in range(20):   # Greek key
         o = i*TAU/20; w = .0052
         for x0, z0, x1, z1 in ((-.029, .382, .029, .3872), (-.029, .382, -.0238, .4), (-.029, .3948, .018, .4), (.0128, .388, .018, .4), (-.012, .388, .018, .3915)):
@@ -364,7 +364,7 @@ def _():
         Q = spline([(s*.079, 0, .555), (s*.115, 0, .578), (s*.158, 0, .572), (s*.186, 0, .53), (s*.189, 0, .47), (s*.172, 0, .415), (s*.158, 0, .4)], 6); T = np.gradient(Q, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; R = []
         for p, t in zip(Q, T):
             u = np.array([0, 1., 0]); v = np.cross(t, u); R.append([p+u*x+v*y for x, y in ((-.017, -.003), (-.0165, .005), (-.0095, .0068), (-.0055, .0035), (0, .0072), (.0055, .0035), (.0095, .0068), (.0165, .005), (.017, -.003), (0, -.0055))])
-        loft(R, 'plaster~.3#a85a38', soft=50); blob(.016, (s*.158, 0, .396), 'plaster~.3#a85a38', (.7, 1.3, 1.1), n=.05, sub=2)
+        loft(R, 'wax#a85a38', soft=50); blob(.016, (s*.158, 0, .396), 'wax#a85a38', (.7, 1.3, 1.1), n=.05, sub=2)
     # chipped lip and hairline cracks
     for a, z in ((1.1, .25), (4.2, .33)):
         x = a; p = []
@@ -1022,7 +1022,7 @@ def ribbon(P, w, t, m, up=(0, 0, 1), tint=None):
     return loft(R, m, soft=60, tint=tint)
 
 
-def cutlery(kind, x, y, z=0., a=0., m='steel#c4c8cc', L=.19):
+def cutlery(kind, x, y, z=0., a=0., m='silver~.4#cfd3d7', L=.19):
     """Fork, knife or spoon lying along +Y."""
     with at(x, y, z, (0, 0, a)):
         S_ = [(-L*.5, .0065, .0014), (-L*.47, .0078, .0016), (-L*.3, .0058, .0024), (-L*.05, .003, .0038), (L*.12, .0028, .0052)]
@@ -1351,7 +1351,7 @@ def _():
     ck = crust('#eccb8a', '#d8a452', '#a86a28', 70, 3)
     for i in range(6):   # crackers, fanned
         with at(-.03+.0125*i, -.066+.002*i, z+.0035+.0042*min(i, 4), (0, -13 if i else 0, 10*i)):
-            V = [(r*math.cos(t)*(1+.03*math.cos(16*t)*(r > .02)), r*math.sin(t)*(1+.03*math.cos(16*t)*(r > .02)), h) for r, h in ((.0245, 0), (.0252, .0014), (.0238, .003), (.013, .0034)) for t in np.arange(48)*TAU/48]; loft(np.array(V).reshape(4, 48, 3), 'food~.25#ffffff', soft=60, tint=ck(np.array(V)+i)); [cyl(.0009, .0003, (.011*math.cos(t)*k, .011*math.sin(t)*k, .0033), 'food~.25#8a5220', seg=6) for k in (1, 1.75) for t in np.arange(6 if k == 1 else 10)*TAU/(6 if k == 1 else 10)]
+            V = [(r*math.cos(t)*(1+.03*math.cos(16*t)*(r > .02)), r*math.sin(t)*(1+.03*math.cos(16*t)*(r > .02)), h) for r, h in ((.0245, 0), (.0252, .0014), (.0240, .0029), (.013, .0031)) for t in np.arange(48)*TAU/48]; loft(np.array(V).reshape(4, 48, 3), 'wax#ffffff', soft=60, tint=ck(np.array(V)+i)); [cyl(.0009, .0003, (.011*math.cos(t)*k, .011*math.sin(t)*k, .0033), 'food~.25#8a5220', seg=6) for k in (1, 1.75) for t in np.arange(6 if k == 1 else 10)*TAU/(6 if k == 1 else 10)]
     B, G = spline([(.148, .02, z+.045), (.125, -.005, z+.04), (.105, -.04, z+.026), (.09, -.07, z+.014)], 8), []
     tube([(.165, .035, z+.05), *B[::4]], [.0022, .0012], 'wood#7a5a34', 7, 3)
     for i in range(46):   # grapes on a branching stem
