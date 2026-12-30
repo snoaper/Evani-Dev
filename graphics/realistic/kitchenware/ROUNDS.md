@@ -20,3 +20,10 @@ Each round renders the finished files whole and close up, compares them with the
 - Potato, pear, bananas, orange, lemon: finer skin texture. Tomato and strawberry: thin tapered leaves. Broccoli: grainy buds.
 - Extruded parts (handles, turner, grater): even edge loops, so highlights run cleanly along edges, with fewer triangles.
 - Trays, board and pots: straight scratches in place of squiggles. Wine bottle: smoother shoulders. Jam jar: twisted twine.
+
+## Round 3
+
+- Copper saucepan: handle now sits on a cast bracket with three rivets. Kettle: oval riveted lugs in place of square plates.
+- Tablespoon: stem flows into the bowl. Tea: lighter at the edge. Wine: redder.
+- Grapes: fuller, evenly tapering bunch. Garlic: papery layers and purple veins.
+- Broccoli, box grater, jam jar, croissant: fewer triangles and smaller files with the same look.

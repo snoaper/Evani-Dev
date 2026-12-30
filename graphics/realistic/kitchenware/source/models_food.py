@@ -142,7 +142,7 @@ def root(n): f = n.noise(300, 4, .6); return dict(color=n.ramp(f, (.3, '#8d6c41'
 @material
 def garlic_skin(n):
     t = n.attr('t'); h = n.attr('h'); fib = n.noise(22, 4, .6, at=n.vec(n.math('COSINE', t), t.sin(), h * .10)); b = n.noise(40, 5, .65); pu = (n.attr('valley') * .6 + (fib - .5) * 1.4).step(.15, .7)
-    c = n.mix('#e6ddcd', '#d5c7b2', b.step(.35, .7)); c = n.mix(c, '#a0788c', pu * .45); c = n.mix(c, '#b39a75', n.attr('neck') * .6); return dict(color=c, rough=.48 + b * .15, height=fib * .0006 + b * .0002)
+    c = n.mix('#e6ddcd', '#d5c7b2', b.step(.35, .7)); c = n.mix(c, '#94647c', pu * .6); c = n.mix(c, '#f2ebdf', n.noise(34, 5, .7, 1.4, w=9.0).step(.6, .63) * .7); c = n.mix(c, '#b39a75', n.attr('neck') * .6); return dict(color=c, rough=.48 + b * .15, height=fib * .0006 + b * .0002)
 
 @model('Garlic bulb', 'garlic bulb vegetable cooking food')
 def garlic():
@@ -201,7 +201,7 @@ def grape_skin(n):
 def grapes():
     g = rng(11); C = []; t = 0
     while len(C) < 64 and t < 60000:
-        t += 1; x = g.random(); L = .115; w = .040 * (math.sin(math.pi * min(x * 1.25 + .16, 1)) ** .7) * (1 - .35 * x); a = g.random() * 6.28; r = w * g.random() ** .35; c = np.array([x * L, r * math.cos(a), abs(r * math.sin(a)) * .95 + .009])
+        t += 1; x = g.random(); L = .115; w = .040 * max(math.sin(math.pi * min(x * 1.05 + .20, 1)), .30) ** .7 * (1 - .30 * x); a = g.random() * 6.28; r = w * g.random() ** .35; c = np.array([x * L, r * math.cos(a), abs(r * math.sin(a)) * .95 + .009])
         if all(np.linalg.norm(c - q) > .0158 for q in C): C.append(c)
     for i, c in enumerate(C):
         s = .0092 * (1 + g.normal() * .05); p = fruit(lambda h: s * np.sin(h), lambda h: s * 1.12 * np.cos(h), 'grape_skin', None, 26, 18); p.var = g.random(); R = np.array(Matrix.Rotation(g.random() * 6.28, 3, 'X') @ Matrix.Rotation(1.0 + g.random(), 3, 'Y')); p.v = p.v @ R.T + c; p.lc = p.v.copy()
@@ -334,5 +334,5 @@ def broccoli():
     for i, c in enumerate(C):
         d = (c - (0, 0, .040)); d /= np.linalg.norm(d); s = .0125 * (1 + g.normal() * .14); sweep([(c[0] * .16, c[1] * .16, .046), c * (.55, .55, .8) + (0, 0, .006), c], .0050, 'broccoli_stem', 8, [1.1, 1, 1.4])
         k = 46; J = np.arange(k); p1 = np.arccos(1 - 2 * (J + .5) / k); t1 = J * 2.39996; bump = np.stack([np.sin(p1) * np.cos(t1), np.sin(p1) * np.sin(t1), np.cos(p1)], 1)
-        q = fruit(lambda h: np.sin(h), lambda h: np.cos(h), 'floret', None, 40, 28); u = q.v / np.linalg.norm(q.v, axis=1)[:, None]; m = (u @ bump.T).max(1); h = np.clip((m - .93) / .07, 0, 1) ** .5; q.v = u * (s * (.86 + .22 * h))[:, None] * (1, 1, .85); q.set('tip', h); q.rot('Z', g.random() * 360); R = np.array(Vector((0, 0, 1)).rotation_difference(Vector(d)).to_matrix()); q.v = q.v @ R.T + c; q.lc = q.v.copy()
+        q = fruit(lambda h: np.sin(h), lambda h: np.cos(h), 'floret', None, 30, 21); u = q.v / np.linalg.norm(q.v, axis=1)[:, None]; m = (u @ bump.T).max(1); h = np.clip((m - .93) / .07, 0, 1) ** .5; q.v = u * (s * (.86 + .22 * h))[:, None] * (1, 1, .85); q.set('tip', h); q.rot('Z', g.random() * 360); R = np.array(Vector((0, 0, 1)).rotation_difference(Vector(d)).to_matrix()); q.v = q.v @ R.T + c; q.lc = q.v.copy()
     return dict(size=2048)

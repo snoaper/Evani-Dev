@@ -145,14 +145,14 @@ def box_grater():
             for i in range(n + (r % 2 == 0)):
                 x = (i - (n - (r % 2 == 1)) / 2) * pitch
                 if abs(x) > hw - hr: continue
-                t = np.linspace(0, 2 * np.pi, 14 if hr > .003 else 9, endpoint=False); holes.append(np.stack([x + hr * np.cos(t), y + hr * .72 * np.sin(t)], 1)); teeth.append((x, y, hr))
+                t = np.linspace(0, 2 * np.pi, 14 if hr > .003 else 7, endpoint=False); holes.append(np.stack([x + hr * np.cos(t), y + hr * .72 * np.sin(t)], 1)); teeth.append((x, y, hr))
         o = [(-w0, .012), (w0, .012), (w1, H - .010), (-w1, H - .010)]; tilt = math.degrees(math.atan2(d0 - d1, H))
         ps = [plate(o, .0011, 'steel_flat', .0002, 1, holes, sharp=30)]
         for x, y, hr in teeth:
             if kind == 'slice': q = strap([(x - hr, y - .0008, .0014), (x + hr, y - .0008, .0014)], .0062, .0008, 'steel_flat', 6, up=(0, 0, 1)); q.rot('X', -18, (x, y, 0)); ps.append(q); continue
-            t = np.linspace(np.pi, 2 * np.pi, 8); arc = np.stack([hr * np.cos(t), hr * .72 * np.sin(t)], 1); lift = np.sin(t - np.pi) * hr * .62
-            V = np.vstack([np.c_[x + arc[:, 0], y + arc[:, 1], np.full(8, .0002)], np.c_[x + arc[:, 0] * .85, y + arc[:, 1] * .15 - hr * .05, .0005 + lift], np.c_[x + arc[:, 0] * .8, y + arc[:, 1] * .1 + hr * .06, .0001 + lift]])
-            F = grid_faces(8, 3, False); ps.append(Part(V, F + [f[::-1] for f in F], 'steel_flat', sharp=40))
+            m = 8 if hr > .003 else 5; t = np.linspace(np.pi, 2 * np.pi, m); arc = np.stack([hr * np.cos(t), hr * .72 * np.sin(t)], 1); lift = np.sin(t - np.pi) * hr * .62
+            V = np.vstack([np.c_[x + arc[:, 0], y + arc[:, 1], np.full(m, .0002)], np.c_[x + arc[:, 0] * .85, y + arc[:, 1] * .15 - hr * .05, .0005 + lift], np.c_[x + arc[:, 0] * .8, y + arc[:, 1] * .1 + hr * .06, .0001 + lift]])
+            F = grid_faces(m, 3, False); ps.append(Part(V, F + [f[::-1] for f in F], 'steel_flat', sharp=40))
         for p in ps: p.rot('X', 90).rot('X', -tilt if False else 0); p.v[:, 1] = p.v[:, 1] - d0 + (d0 - d1) * p.v[:, 2] / H; p.rot('Z', rotz)
     wall(a, a * k, b, b * k, 'big', 0); wall(a, a * k, b, b * k, 'small', 180); wall(b, b * k, a, a * k, 'slice', 90); wall(b, b * k, a, a * k, 'zest', -90)
     for sx in (1, -1):

@@ -510,7 +510,7 @@ def build(name, fn, path, size=1024, meta=None):
         unwrap(ob, size, info.get('angle', 66)); r = bake(ob, size)
         if info.get('smooth'): r['normal'][:] = (.5, .5, 1)   # polished parts keep only their mesh normals
         ao = np.clip(r['ao'][..., :1], 0, 1) ** .9
-        tex = dict(color=enc(to_srgb(r['color']), 'color', 90), normal=enc(r['normal'], 'normal', 90, size > 1024), orm=enc(np.concatenate([ao, r['rm'][..., 1:]], -1), 'orm', 85))
+        tex = dict(color=enc(to_srgb(r['color']), 'color', 90 if size <= 1024 else 85), normal=enc(r['normal'], 'normal', 88, size > 1024), orm=enc(np.concatenate([ao, r['rm'][..., 1:]], -1), 'orm', 85))
         ob.data.calc_tangents(); opaque = (ob, nodes, mats)
     if cl:
         for p in cl:

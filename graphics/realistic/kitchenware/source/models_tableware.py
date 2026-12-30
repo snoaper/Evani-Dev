@@ -8,7 +8,7 @@ glass('honey_amber', '#d98a1c', .95, .04, 1.49)
 
 @material
 def wine_red(n):
-    x, y, z = n.xyz(n.lc); return dict(color=n.mix('#23020a', '#5a0a1a', ((x * x + y * y) ** .5).step(.034, .0425) * z.step(.120, .127)), rough=.05)
+    x, y, z = n.xyz(n.lc); return dict(color=n.mix('#2c0208', '#8a0f1e', ((x * x + y * y) ** .5).step(.034, .0425) * z.step(.120, .127)), rough=.05)
 
 @material
 def jam_red(n):
@@ -68,7 +68,9 @@ def teacup_and_saucer():
     return dict(size=2048, pivots={'cup': (0, 0, z)})
 
 @material
-def tea(n): return dict(color='#7a2f08', rough=.04)
+def tea(n):
+    x, y, z = n.xyz(n.lc); r = (x * x + y * y) ** .5; return dict(color=n.ramp(r.step(.012, .041), (0, '#5a1c03'), (.7, '#84330a'), (1, '#c4691f')), rough=.04)
+
 @material
 def porcelain_gold(n):
     g = n.attr('rim').step(.35, .6)
@@ -89,8 +91,8 @@ def hole(n): return dict(color='#0a0705', rough=.9)
 
 def cutlery_stem(L, w0, w1, tw, end, z=0, n=60):
     """Tapered handle toward -x, slim at the neck and wide at the end, with a gentle arch."""
-    x = np.linspace(0, 1, 30); w = w0 + (w1 - w0) * smooth(.15, .92, x); w = w * np.sqrt(np.clip(1 - np.clip((x - .93) / .07, 0, 1) ** 2, .02, 1))
-    return sweep([(-L * t, 0, z + .0125 * math.sin(math.pi * min(t * 1.02, 1)) * (1 - .25 * t)) for t in np.linspace(0, 1, 9)], ellipse(1, tw, 20), 'steel_mirror', n, np.stack([w, .75 + .45 * (1 - smooth(0, .3, x))], 1))
+    x = np.linspace(0, 1, 30); w = w0 + (w1 - w0) * smooth(.15, .92, x); w = w + .0085 * np.exp(-(x / .055) ** 2); w = w * np.sqrt(np.clip(1 - np.clip((x - .93) / .07, 0, 1) ** 2, .02, 1))
+    return sweep([(-L * t, 0, z + .0125 * math.sin(math.pi * min(t * 1.02, 1)) * (1 - .25 * t)) for t in np.linspace(0, 1, 9)], ellipse(1, tw, 20), 'steel_mirror', n, np.stack([w, .75 + .45 * (1 - smooth(0, .3, x)) - .75 * np.exp(-(x / .04) ** 2)], 1))
 
 @model('Dinner fork', 'fork cutlery silverware tableware steel')
 def dinner_fork():
@@ -234,7 +236,7 @@ def twine(n):
 @model('Jar of strawberry jam', 'jar jam strawberry preserve cloth lid food')
 def jam_jar():
     jar(.038, .100); lathe(ring([(0, .0088), (.0350, .0100, .007), (.0350, .0650, .010), (.0308, .0760), (.0300, .0755), (0, .0757)], .004), 'jam_red', 96)
-    n = 92; X, Y = np.meshgrid(np.linspace(-.063, .063, n), np.linspace(-.063, .063, n)); r = np.hypot(X, Y); a = np.arctan2(Y, X); R0, zt = .0350, .1012
+    n = 80; X, Y = np.meshgrid(np.linspace(-.063, .063, n), np.linspace(-.063, .063, n)); r = np.hypot(X, Y); a = np.arctan2(Y, X); R0, zt = .0350, .1012
     # cloth square draped over the lid, gathered under a tie, then flaring out
     s = np.maximum(r - R0, 0); L1 = .014; t = np.clip(s / L1, 0, 1); f = np.maximum(s - L1, 0); pl = np.cos(a * 17 + 1.3 * np.sin(a * 3)) ; pl2 = np.cos(a * 9 + 1)
     rad = np.where(r < R0, r, R0 + .0012 + .0008 * pl * t + f * (.62 + .10 * pl2) + pl * (.16 * f + .0004)); z = np.where(r < R0, zt + .0012 * (1 - (r / R0) ** 2) + 0, zt - s * .98 * (s < L1) - (L1 * .98 + f * .74 + pl2 * f * .10) * (s >= L1)); z = np.where((r > R0 * .93) & (r < R0 + .003), z - .0004, z)
