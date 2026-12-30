@@ -673,12 +673,12 @@
    "white flower"
   ],
   "size_m": [
-   0.801,
+   0.803,
    0.926,
-   0.782
+   0.785
   ],
-  "triangles": 17112,
-  "bytes": 2564212,
+  "triangles": 18968,
+  "bytes": 2006024,
   "own_textures": true
  },
  "pilea": {
