@@ -36,6 +36,25 @@
   "sources": {},
   "own_textures": true
  },
+ "concrete-barrier": {
+  "title": "Concrete road barrier",
+  "tags": [
+   "barrier",
+   "block",
+   "jersey",
+   "road",
+   "works"
+  ],
+  "size_m": [
+   2.48,
+   0.853,
+   0.612
+  ],
+  "triangles": 18076,
+  "bytes": 781492,
+  "sources": {},
+  "own_textures": true
+ },
  "dustbin": {
   "title": "Galvanised dustbin",
   "tags": [
