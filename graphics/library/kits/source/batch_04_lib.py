@@ -668,7 +668,7 @@ class Body:
         """Lettering on the side s (+1 or -1) at el degrees above the middle, upright and readable."""
         with within(self.frame(y, 90-s*(90-el), off)):
             with at(rot=(-90, 0, 0) if s > 0 else (-90, 0, 180)):
-                text(words, h, (0, 0, -h*.4), m, t=t)
+                lettering(words, h, m, (0, 0, -h*.4), t=t)
 
     def frame(self, y, a, off=0.):
         """Local +Z leaves the skin, local X runs along the body to the rear."""
@@ -904,7 +904,7 @@ class Hull:
         """Lettering on the topsides."""
         with within(self.frame(s, q, t, o)):
             with at(rot=(-90, 0, 0) if s > 0 else (-90, 0, 180)):
-                text(words, h, (0, 0, -h*.4), m, t=th)
+                lettering(words, h, m, (0, 0, -h*.4), t=th)
 
     def frame(self, s, q, t, o=0.):
         """Local +Z leaves the skin, local X runs aft."""
@@ -1033,3 +1033,116 @@ def foil_(t, n=7):
     """Upright foil section as (half thickness side, chord share) pairs."""
     f = foil(t, n)
     return [(z, x) for x, z in f]
+
+
+# ---- toned surfaces, for food, creatures and ground ---------------------------------------------------
+LETTERS = dict(GLYPH, **{'6': '46160501103041423303', '8': '031405163645341403011030413334', '9': '433313040516364541301001', '.': '2021', ':': '2122 2425', '/': '0046'})
+
+
+def lettering(words, h, m='white', at_=(0, 0, 0), rot=(0, 0, 0), w=None, t=0.):
+    """Lettering facing -Y with its foot at at_. t = 0 prints it flat, one quad a stroke."""
+    k, w = h/6, w or h*.16
+    adv = {'I': 2.6, ' ': 3., '1': 4., '!': 2.6, '.': 2.4, ':': 2.4, 'M': 6.2, 'W': 6.2}
+    x = -sum(adv.get(c, 5.6) for c in words)*k/2
+    V, F = [], []
+    with at(*at_, rot=rot):
+        for c in words:
+            a = adv.get(c, 5.6)*k
+            for st in LETTERS.get(c, '').split():
+                p = [(int(st[i])*k+x+(a-4*k)/2, int(st[i+1])*k) for i in range(0, len(st)-1, 2)]
+                for q, r in zip(p, p[1:]):
+                    d = np.subtract(r, q)
+                    e = d/max(np.linalg.norm(d), 1e-9)*w*.5
+                    if t:
+                        beam((q[0]-e[0], 0, q[1]-e[1]), (r[0]+e[0], 0, r[1]+e[1]), w, t, m, (0, -1, 0))
+                        continue
+                    o = np.array([-e[1], e[0]])
+                    j = len(V)
+                    V += [(*(u_), 0) for u_ in (np.subtract(q, e)-o, np.add(r, e)-o, np.add(r, e)+o, np.subtract(q, e)+o)]
+                    F += [(j, j+1, j+2), (j, j+2, j+3)]
+            x += a
+        if V:
+            V = np.array(V)
+            emit(np.c_[V[:, 0], V[:, 2], V[:, 1]], F, m)
+
+
+def blend(a, b, k):
+    """Colour between two hex colours, linear."""
+    k = min(1., max(0., float(k)))
+    a, b = [lin(c) if isinstance(c, str) else np.asarray(c) for c in (a, b)]
+    return a*(1-k)+b*k
+
+
+def toned(f, nu, nv, m, tone, soft=70, flip=False, loop=False, us=None, vs=None):
+    """Surface f(u, v) coloured point by point with tone(u, v). loop joins u = 0 and u = 1."""
+    U = us if us is not None else np.linspace(0, 1, nu+1)[:-1] if loop else np.linspace(0, 1, nu+1)
+    Vs = np.linspace(0, 1, nv+1) if vs is None else vs
+    w, h = len(U), len(Vs)
+    P = np.array([f(u, v) for v in Vs for u in U], float)
+    T = np.array([tone(u, v) for v in Vs for u in U], float)
+    F = []
+    for j in range(h-1):
+        for i in range(w if loop else w-1):
+            a, b, c, d = j*w+i, j*w+(i+1) % w, (j+1)*w+(i+1) % w, (j+1)*w+i
+            F += [(a, b, c), (a, c, d)]
+    F = np.array(F)
+    return emit(P, F[:, ::-1] if flip else F, m+('' if '#' in m else '#ffffff'), soft=soft, tint=np.clip(T, 0, 1))
+
+
+def sweep(P, R, m, tone=None, n=16, sm=0, flat=1., soft=75, spin=0., up=(0, 0, 1), closed=False):
+    """Skin along a path with radius R(t, a) and colour tone(t, a); a runs 0..2 pi from the side over the top."""
+    P = spline(P, sm, closed) if sm else np.asarray(P, float)
+    k = len(P)
+    D = np.gradient(P, axis=0)
+    if closed:
+        D = np.roll(P, -1, 0)-np.roll(P, 1, 0)
+    D /= np.maximum(np.linalg.norm(D, axis=1), 1e-9)[:, None]
+    A = np.arange(n)*TAU/n
+    V, T = [], []
+    X = np.cross(D[0], up)
+    if np.linalg.norm(X) < 1e-3:
+        X = np.cross(D[0], (1, 0, 0))
+    for i in range(k):
+        X = X-D[i]*(X @ D[i])
+        X /= np.linalg.norm(X)
+        Z = np.cross(X, D[i])
+        t = i/(k-1 if not closed else k)
+        for a in A:
+            r = R(t, a) if callable(R) else float(np.interp(t, np.linspace(0, 1, len(R)), R)) if np.ndim(R) else R
+            b = a+spin*t
+            V.append(P[i]+X*math.cos(b)*r+Z*math.sin(b)*r*flat)
+            if tone:
+                T.append(tone(t, a))
+    F = [f for i in range(k if closed else k-1) for j in range(n) for f in ((i*n+j, i*n+(j+1) % n, ((i+1) % k)*n+(j+1) % n), (i*n+j, ((i+1) % k)*n+(j+1) % n, ((i+1) % k)*n+j))]
+    if not closed:
+        V += [P[0], P[-1]]
+        if tone:
+            T += [tone(0, 0), tone(1, 0)]
+        F += [f for j in range(n) for f in ((k*n, (j+1) % n, j), (k*n+1, (k-1)*n+j, (k-1)*n+(j+1) % n))]
+    V, F = np.array(V), np.array(F)
+    a, b, c = V[F].transpose(1, 0, 2)
+    if np.einsum('ij,ij->i', a-V.mean(0), np.cross(b-V.mean(0), c-V.mean(0))).sum() < 0:
+        F = F[:, ::-1]
+    return emit(V, F, m+('#ffffff' if tone and '#' not in m else ''), soft=soft, tint=np.clip(np.array(T), 0, 1) if tone else None)
+
+
+def pill(p, d, l, r, m, seg=6):
+    """Small capsule, for sprinkles, seeds and grains."""
+    d = np.asarray(d, float)
+    d = d/np.linalg.norm(d)
+    with within(frame(p, np.cross(d, (.3, .5, .81)), d)):
+        lathe([(0, -l/2), (r*.75, -l/2+r*.35), (r, -l/2+r), (r, l/2-r), (r*.75, l/2-r*.35), (0, l/2)], m=m, seg=seg, soft=80)
+
+
+def bumps(p, f, k=3, seed=0):
+    """Smooth noise of about -1..1 at frequency f."""
+    p = np.asarray(p, float)
+    g = np.random.default_rng(seed+71)
+    s, a = 0., 1.
+    for _ in range(k):
+        d = g.normal(size=(3, 3))
+        d /= np.linalg.norm(d, axis=1)[:, None]
+        q = p @ (d.T*f)+g.uniform(0, TAU, 3)
+        s = s+a*np.sin(q).sum(-1)/3
+        a, f = a*.55, f*2.1
+    return s/1.4
