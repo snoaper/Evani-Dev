@@ -8,6 +8,7 @@ UP = np.array([0, 0, 1.])
 # ---- people
 @asset('characters', 'villager-farmer', NPC+' farming-sim', 'npc human person man')
 def _():
+    rich(4.4)
     A = (((-.285, -.02, 1.13), (-.245, -.225, 1.10)), None)
     f = figure(1.76, 1.04, '#cf9468', top='#c8a35a', low='#4a5c78', shoe='#5a3a24', arms=A, grips=(UP, None), curl=(.86, .3), belt=None, collar='cloth#c8a35a', shaft=.12, cuffs='#4a3020', sleeve='long',
                hair='#7a5230', hs='buzz', hat=.075, eye='#4a6a7a', old=1., stubble='#a87c58', grin=.8)
@@ -54,6 +55,7 @@ def _():
 
 @asset('characters', 'blacksmith-burly', NPC, 'npc human person smith')
 def _():
+    rich(3.3)
     sk = '#b87850'
     A = (((-.335, -.03, 1.16), (-.255, -.255, 1.12)), ((.36, .05, 1.17), (.335, -.10, .965)))
     f = figure(1.84, 1.22, sk, top='#8a7a62', low='#3f3a35', shoe='#2f241c', arms=A, grips=((0, -1, .12), None), curl=(.88, .62), sleeve='short', belly=.10, muscle=1., chest=.02, belt='#3a2618', shaft=.16, cuffs='#2a1c14',
@@ -101,6 +103,7 @@ def _():
 
 @asset('characters', 'merchant-robed', NPC+' space-trading-sim', 'npc human person trader')
 def _():
+    rich(2.5)
     A = (((-.27, -.06, 1.13), (-.10, -.275, 1.105)), ((.285, -.03, 1.13), (.225, -.245, 1.14)))
     f = figure(1.70, 1.16, '#c08a60', top='#7a3a6e', robe='#7a3a6e', shoe='#3a2418', belly=.10, arms=A, grips=((-.6, .1, .9), (.9, -.35, .1)), curl=(.35, .30), belt='cloth#c89a34',
                hair='#4a4038', hs='buzz', hat=.07, beard=('#574a40', 1.0, 'full'), old=1.3, eye='#4a3018', grin=1.)
@@ -160,6 +163,7 @@ def _():
 
 @asset('characters', 'mage-apprentice', NPC+' deckbuilder-roguelike', 'npc human person wizard')
 def _():
+    rich(3.3)
     A = (((-.25, -.03, 1.13), (-.225, -.235, 1.12)), ((.255, -.08, 1.16), (.215, -.27, 1.30)))
     f = figure(1.67, .92, '#e8bd9a', top='#2f4c8c', robe='#2f4c8c', trim='#d8ac44', shoe='#4a3020', fem=True, arms=A, grips=(UP, (.6, -.5, .6)), curl=(.86, .22), belt='#6a4526',
                hair='#a04a26', hs='long', eye='#3a7a4a', brow='#8a4020', jaw=.96, grin=.9)
@@ -216,6 +220,7 @@ def _():
 
 @asset('characters', 'ranger-huntress', NPC+' stealth-action', 'npc human person archer woman')
 def _():
+    rich(4.4)
     A = (((-.255, .03, 1.13), (-.275, -.055, .89)), ((.265, -.10, 1.23), (.275, -.345, 1.22)))
     L = [((-.115, -.02, .51), (-.14, .06, .095)), ((.12, -.05, .51), (.135, -.05, .095))]
     f = figure(1.73, .93, '#a06a48', top='#5a6a42', low='#5a4632', shoe='#3f2a1c', fem=True, arms=A, feet=L, grips=(None, UP), curl=(.4, .88), shaft=.30, cuffs='#2e1e14', hem=.10, belt='#3a2618',
@@ -284,6 +289,7 @@ def _():
 
 @asset('characters', 'monk-staff', NPC+' 2d-fighting 3d-fighting', 'npc human person martial arts')
 def _():
+    rich(5)
     A = (((-.285, -.08, 1.17), (-.150, -.285, 1.185)), ((.29, -.05, 1.12), (.225, -.265, 1.02)))
     L = [((-.21, -.09, .50), (-.27, .06, .095)), ((.20, -.13, .50), (.255, -.12, .095))]
     d = np.array([.375, .02, -.165])
@@ -343,6 +349,7 @@ def _():
 
 @asset('characters', 'chef-cheerful', 'cooking-and-time-management tycoon life-sim', 'npc human person cook')
 def _():
+    rich(2.1)
     A = (((-.29, -.05, 1.14), (-.255, -.205, 1.31)), ((.345, .06, 1.17), (.215, -.08, 1.015)))
     f = figure(1.72, 1.12, '#e0ac84', top='#eceae4', low='#3a3c44', shoe='#1f1f22', arms=A, grips=(UP, None), curl=(.85, .55), belt=None, belly=.09, hem=.07, laces=False,
                hair='#5a3a22', hs='buzz', hat=.075, beard=('#5a3a22', 1., 'tache'), eye='#4a3018', grin=1.4, jaw=1.05)
@@ -401,6 +408,7 @@ def _():
 
 @asset('characters', 'police-officer', 'open-world-crime-sandbox stealth-action life-sim', 'npc human person cop')
 def _():
+    rich(2.5)
     A = (((-.285, .02, 1.135), (-.300, -.055, .885)), ((.36, .06, 1.16), (.215, -.075, 1.010)))
     f = figure(1.82, 1.06, '#8a5a3c', top='#2f4468', low='#1f2738', shoe='#17171a', arms=A, curl=(.35, .6), belt='#17171a', collar='cloth#2a3d5e', 
                hair='#1a1412', hs='buzz', hat=.075, eye='#2a1a10', stubble='#6e4830', jaw=1.1, grin=.1)
@@ -484,6 +492,7 @@ def _():
 
 @asset('characters', 'astronaut-suit', 'space-exploration survival-crafting colony-sim', 'npc human person space')
 def _():
+    rich(6)
     w, g, o = '#dfe2e4', '#9aa0a8', '#d8601f'
     A = [((s*.375, -.02, 1.17), (s*.360, -.215, .985)) for s in sides()]
     L = [((s*.150, -.045, .53), (s*.172, .01, .150)) for s in sides()]
@@ -598,6 +607,7 @@ def _():
 
 @asset('characters', 'ninja-shadow', 'stealth-action 2d-fighting beat-em-up endless-runner', 'npc human person assassin')
 def _():
+    rich(4.4)
     A = (((-.315, -.02, 1.17), (-.330, -.235, 1.085)), ((.285, -.10, 1.20), (.150, -.300, 1.235)))
     L = [((-.215, -.10, .50), (-.290, .075, .095)), ((.205, -.150, .50), (.255, -.130, .095))]
     kd = np.array([-.05, -.62, .80])
@@ -697,6 +707,7 @@ MECH = 'mech-combat arena-fps tower-defense'
 @asset('scifi', 'mech-walker-heavy', MECH+' vehicular-combat', 'robot battle walker war')
 def _():
     save(1.6)
+    rich(2.5)
     g, g2, d = 'enamel#66724e', 'enamel#525d40', 'gunmetal'
     for s in sides():
         with node('leg_left' if s > 0 else 'leg_right', s*.85, 0, 2.6):
@@ -809,6 +820,7 @@ def _():
 
 @asset('scifi', 'robot-companion-round', SCI+' virtual-pet first-person-puzzle', 'droid cute helper')
 def _():
+    rich(4.4)
     c, t, k = 'gloss#efe2be', 'gloss#2f8f8a', 'rubber#24282c'
     # egg-shaped body with a seam, belly hatch and glowing core
     lathe([(0, .125), (.09, .130), (.165, .175), (.206, .255), (.210, .335), (.186, .425), (.130, .500), (.07, .525), (0, .53)], m=c, seg=48, sm=5)
@@ -869,6 +881,7 @@ def _():
 
 @asset('scifi', 'android-sleek', SCI+' cinematic-choice-adventure immersive-sim', 'robot humanoid cyborg')
 def _():
+    rich(3.3)
     w, k, h = 'paint#e4e8ea', 'plastic#24272c', '#24272c'
     # dark inner body with muscle-like bundles
     G = [slab((0, .004, 1.30), (.115, .070, .12), .06, h), ell((0, 0, 1.08), (.082, .062, .16), h), ell((0, .004, .95), (.110, .080, .075), h), cone((0, .008, 1.42), (0, .004, 1.58), .062, .050, h), cone((-.10, .008, 1.42), (.10, .008, 1.42), .045, None, h)]
@@ -950,6 +963,7 @@ def _():
 @asset('scifi', 'spider-bot-assault', MECH, 'robot enemy drone legs')
 def _():
     save(1.6)
+    rich(1.9)
     g, r, d = 'enamel#4a4f58', 'enamel#a83226', 'gunmetal'
     # thorax: lower tub, armoured carapace with panel cuts, red spine plate
     carve(lambda: ball(.34, (0, .02, .62), g, s=(1, 1.18, .56), seg=36, rows=20), lambda: box(1, .012, .3, (0, -.10, .66), g, b=0), lambda: box(1, .012, .3, (0, .18, .66), g, b=0),
@@ -1005,6 +1019,7 @@ def _():
 
 @asset('scifi', 'robot-guard-dog', MECH+' stealth-action', 'quadruped drone security')
 def _():
+    rich(2.9)
     y_, k, d = 'paint#d8a81e', 'plastic#1f2226', 'gunmetal'
     # body: rounded shell with dark spine and side recesses
     carve(lambda: sculpt([slab((0, 0, .60), (.140, .400, .100), .045, '#d8a81e')], .01, .012, 'paint', tol=.0005, base='#d8a81e'),
@@ -1065,6 +1080,7 @@ def _():
 @asset('scifi', 'mech-suit-pilot', MECH+' extraction-shooter', 'exosuit power armour')
 def _():
     save(1.6)
+    rich(4.4)
     r, r2, d = 'enamel#a83428', 'enamel#e0ddd2', 'gunmetal'
     R = '#a83428'
     # pelvis and waist
@@ -1157,6 +1173,7 @@ def _():
 
 @asset('scifi', 'maintenance-bot-wheel', SCI+' job-simulator factory-automation', 'robot worker utility')
 def _():
+    rich(1.9)
     o, k, d = 'enamel#e09a1e', 'plastic#24272c', 'gunmetal'
     with node('wheel', 0, 0, .22):
         lathe([(.135, -.055), (.185, -.068), (.206, -.056), (.218, -.03), (.221, 0), (.218, .03), (.206, .056), (.185, .068), (.135, .055), (.130, 0), (.135, -.055)], m='tyre', seg=48, axis='x', soft=40)
@@ -1242,6 +1259,7 @@ def _():
 
 @asset('scifi', 'turret-drone-floating', MECH+' space-dogfighting', 'robot enemy hover')
 def _():
+    rich(6)
     w, b, d = 'enamel#c9cfd4', 'enamel#35609c', 'gunmetal'
     with at(0, 0, .8):
         # split spherical shell over a dark core
@@ -1293,6 +1311,7 @@ def _():
 
 @asset('scifi', 'mining-robot-drill', SCI+' factory-automation 2d-sandbox', 'machine tracked digger')
 def _():
+    rich(3.3)
     o, d, k = 'enamel#d08018', 'gunmetal', 'darksteel'
     # crawler tracks: linked shoes round sprockets, rollers and a frame
     e = spline([(-.75, .14), (-.62, .035), (.62, .035), (.78, .16), (.72, .40), (.32, .50), (-.45, .48), (-.74, .37)], 8, True)
@@ -1373,6 +1392,7 @@ def _():
 
 @asset('scifi', 'tin-soldier-robot-retro', SCI+' party-minigames virtual-pet', 'toy robot 1950s')
 def _():
+    rich(4.4)
     b, r, c = 'enamel#4f86a2', 'gloss#c8302a', 'chrome'
     # chest: pressed tin with rolled seams, printed panel and dials
     box(.42, .27, .45, (0, 0, .50), b, b=.024)

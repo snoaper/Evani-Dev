@@ -150,7 +150,7 @@ def store(w=6., d=5., h=3.35, floors=1, wall='brick', front='walnut', trim='ston
     dp = .95  # depth of the display
     dx, dw = side*(w/2-1.0), 1.0
     a, b = sorted((-side*(w/2-.34), dx-side*(dw/2+.2)))
-    block(w+.5, d+.7, .15, (0, -.05, 0), 'concrete#b0aca2', cell=.6, r=.02, rough=.004, chips=2)
+    block(w+.5, d+.7, .15, (0, -.05, 0), 'concrete~.4#b0aca2', cell=.6, r=.02, rough=.004, chips=2)
     # masses: the house behind, then piers and lintel round the opening
     box(w, d-dp, H-.15, (0, dp/2, .15), wall, b=0)
     for s in sides():
@@ -362,7 +362,7 @@ def _():
             else:
                 box(.12, .09, .2, (x, y+.8, z+.035), pick('paint#6a4a30', 'paint#2f4a40'), b=.012)
     # pavement tables, bistro chairs, menu
-    block(6.5, 1.9, .15, (0, y-1.32, 0), 'concrete#b0aca2', cell=.6, r=.02, rough=.004, chips=2)
+    block(6.5, 1.9, .15, (0, y-1.32, 0), 'concrete~.4#b0aca2', cell=.6, r=.02, rough=.004, chips=2)
     for x in (-1.95, -.3):
         with at(x, y-1.4, .15):
             turn([(0, 0), (.24, 0), (.24, .02), (.05, .05), (.03, .1), (.026, .66), (.08, .7), (0, .7)], .01, m='paint#2a2b2e', seg=20)
@@ -453,8 +453,8 @@ def _():
 
 @asset('buildings', 'flower-shop-pastel', SH, 'shop storefront florist plants store')
 def _():
-    y, a, b, dx, t = store(wall='plaster#f0cfd4', front='paint#f4f0e6', sign='enamel#7aa88a', word='FLOWERS', ink='white', awn=('canvas#f0a8b8', 'canvas#fdf6ee'), trim='paint#f8f2e6', room='glow#ffe4bc*.6', quoins=False, th=.27)
-    block(6.5, 1.5, .15, (0, y-1.1, 0), 'concrete#b8b2a8', cell=.6, r=.02, rough=.004, chips=2)
+    y, a, b, dx, t = store(wall='plaster~.45#f0cfd4', front='paint#f4f0e6', sign='enamel#7aa88a', word='FLOWERS', ink='white', awn=('canvas#f0a8b8', 'canvas#fdf6ee'), trim='paint#f8f2e6', room='glow#ffe4bc*.6', quoins=False, th=.27)
+    block(6.5, 1.5, .15, (0, y-1.1, 0), 'concrete~.4#b8b2a8', cell=.6, r=.02, rough=.004, chips=2)
     def bucket(x, yy, z, c, r=.15, h=.28, tall=.34, kind=0):
         lathe([(0, 0), (r*.78, 0), (r*.98, h), (r*1.06, h+.012), (r*1.02, h+.024), (r*.92, h), (r*.75, .03), (0, .03)], (x, yy, z), ('chrome#b4b8bc', 'paint#8fb8a0', 'paint#e8b8c0')[kind % 3], 18)
         pts = []
@@ -514,7 +514,7 @@ def _():
 
 @asset('buildings', 'toy-store-bright', SH, 'shop storefront toys store')
 def _():
-    y, a, b, dx, t = store(floors=2, wall='plaster#f0c23c', front='gloss#2f8f92', sign='gloss#d83a3a', word='TOYS', ink='gloss#f6e04a', awn=('canvas#2f7fd0', 'canvas#f6e04a'), trim='paint#f8f2e6', room='glow#ffe4bc*.6', quoins=False, th=.3, head='arch', frame='gloss#2f7fd0', curtain=None, door='gloss#d83a3a')
+    y, a, b, dx, t = store(floors=2, wall='plaster~.45#f0c23c', front='gloss#2f8f92', sign='gloss#d83a3a', word='TOYS', ink='gloss#f6e04a', awn=('canvas#2f7fd0', 'canvas#f6e04a'), trim='paint#f8f2e6', room='glow#ffe4bc*.6', quoins=False, th=.3, head='arch', frame='gloss#2f7fd0', curtain=None, door='gloss#d83a3a')
     P = ('#d83a3a', '#2f7fd0', '#3fa84a', '#f6d02a', '#e87ab0', '#7a4ac0')
     # window: teddy, train, blocks, drum, balls
     with at(a+.55, y+.45, .7):
@@ -659,7 +659,7 @@ def _():
 
 @asset('buildings', 'pharmacy-green-cross', SH, 'shop storefront chemist medical store')
 def _():
-    y, a, b, dx, t = store(floors=2, wall='plaster#e4ece4', front='paint#f2f4ee', sign='enamel#1f8a5a', word='PHARMACY', ink='white', trim='paint#cfdcd0', room='glow#ffe4bc*.6', head='ped', frame='paint#2f7a58', curtain='cloth#d8ece0', th=.26, lamps=3, floor='marble')
+    y, a, b, dx, t = store(floors=2, wall='plaster~.45#e4ece4', front='paint#f2f4ee', sign='enamel#1f8a5a', word='PHARMACY', ink='white', trim='paint#cfdcd0', room='glow#ffe4bc*.6', head='ped', frame='paint#2f7a58', curtain='cloth#d8ece0', th=.26, lamps=3, floor='marble')
     # shelves of boxes and bottles, apothecary jars in front
     for z in (.95, 1.3, 1.65, 2.0):
         shelf(a, b, y+.8, z, 'paint#f2f4ee', .22)
@@ -773,7 +773,7 @@ def _():
 
 @asset('buildings', 'ice-cream-parlour', SH, 'shop storefront gelato dessert store')
 def _():
-    y, a, b, dx, t = store(w=5, wall='plaster#a4dad2', front='paint#fbf4e8', sign='gloss#ee7fa0', word='GELATO', ink='white', awn=('canvas#ee9ab4', 'canvas#fbf4e8'), trim='paint#fbf4e8', room='glow#ffe4bc*.6', quoins=False, floor='marble', door='gloss#ee7fa0')
+    y, a, b, dx, t = store(w=5, wall='plaster~.45#a4dad2', front='paint#fbf4e8', sign='gloss#ee7fa0', word='GELATO', ink='white', awn=('canvas#ee9ab4', 'canvas#fbf4e8'), trim='paint#fbf4e8', room='glow#ffe4bc*.6', quoins=False, floor='marble', door='gloss#ee7fa0')
     C = ('#f6a8bc', '#fbf1d8', '#7a4a2c', '#a8dcb0', '#f8d060', '#e85a6a', '#b48ad0', '#8ad0e8')
     # tubs under curved glass
     box(b-a, .55, .12, ((a+b)/2, y+.42, .68), 'chrome', b=.02)
@@ -847,7 +847,7 @@ def _():
 @asset('buildings', 'arcade-neon', SH, 'shop storefront games amusement')
 def _():
     w = 7
-    y, a, b, dx, t = store(w=w, floors=2, wall='plaster#2f2848', front='paint#1c1a28', sign='paint#14121e', word=None, trim='paint#4a4270', room='glow#8a5ae0*.45', floor='gloss#3a1a5a', quoins=False, win=3, head='flat', frame='paint#4a4270', curtain=None, lamps=0, litup=1)
+    y, a, b, dx, t = store(w=w, floors=2, wall='plaster~.45#2f2848', front='paint#1c1a28', sign='paint#14121e', word=None, trim='paint#4a4270', room='glow#8a5ae0*.45', floor='gloss#3a1a5a', quoins=False, win=3, head='flat', frame='paint#4a4270', curtain=None, lamps=0, litup=1)
     N = ('#ff4ac0', '#3fe0ff', '#ffe04a', '#7aff5a', '#ff7a2a')
     # cabinets behind the glass
     k = 5
@@ -945,7 +945,7 @@ def _():
 def _():
     w = 8
     y, a, b, dx, t = store(w=w, d=6, wall='brick#b9ab98', front='paint#3a6a44', sign='enamel#e07a24', word='GROCERY', ink='white', awn=('canvas#3f9a4a', 'canvas#f4f1e4'), room='glow#ffe4bc*.6', th=.32, lamps=3, quoins=False)
-    block(w+.5, 1.7, .15, (0, y-1.2, 0), 'concrete#b0aca2', cell=.6, r=.02, rough=.004, chips=2)
+    block(w+.5, 1.7, .15, (0, y-1.2, 0), 'concrete~.4#b0aca2', cell=.6, r=.02, rough=.004, chips=2)
     # stocked shelves
     for z in (.72, 1.1, 1.48, 1.86):
         shelf(a, b, y+.78, z, 'chrome#b4b8bc', .3)
@@ -1034,6 +1034,13 @@ def _():
 BD = 'open-world-adventure virtual-pet walking-sim'
 
 
+def barbs(P, D, N, L, W, C, m=None, lift=.12, curl=.15, seg=3, cup_=.12, tip=.35, ends=None):
+    """feathers() drawn with the shared feather picture: barbs, a shaft and soft edges."""
+    k = len(np.atleast_2d(P))
+    f = lambda c: np.broadcast_to(np.asarray(c, float), (k, 3))
+    return shapes.plumage(P, D, N, L, np.asarray(W, float)*1.25, f(C), f(C if ends is None else ends), lift, curl, 'feather', cup_, min(seg, 3))
+
+
 class Fowl:
     """A bird's body lofted along a spine in the YZ plane, then feathered from beak to rump.
     sp lists (y, z, half width, half height) from rump to face; col(V, t) gives plumage colours, t running 0..1 the same way."""
@@ -1091,7 +1098,7 @@ class Fowl:
         g = np.random.default_rng(seed)
         D = -self.T[i]+g.normal(0, .1, (len(P), 3))+np.array([0, 0, -1])*sag
         c = self.col(P, t)*(1+g.uniform(-jitter, jitter, len(P)))[:, None]
-        return feathers(P+N*(L*.045+.0006)[:, None], D, N, L*g.uniform(.9, 1.12, len(P)), L*width, c*.82, 'leaf', lift+.03, curl, seg, .05, tip, ends=np.clip(c*1.12, 0, 1))
+        return barbs(P+N*(L*.045+.0006)[:, None], D, N, L*g.uniform(.9, 1.12, len(P)), L*width, c*.82, 'leaf', lift+.03, curl, seg, .05, tip, ends=np.clip(c*1.12, 0, 1))
 
 
 def ribbon(P, W, face, c0, c1=None, cup_=.14, sm=6, m='leaf', bars=None):
@@ -1147,7 +1154,7 @@ def folded(s, sh, tip, wd, x, ranks, base, bulge=.35, seg=3, top=(0, -.35, 1)):
             j = rand(.9, 1.1)
             C.append(lin(c)*j)
             K.append(lin(k or c)*j)
-    feathers(P, D, N, L, W, np.clip(C, 0, 1), 'leaf', .05, .1, seg, .14, .35, ends=np.clip(K, 0, 1))
+    barbs(P, D, N, L, W, np.clip(C, 0, 1), 'leaf', .05, .1, seg, .14, .35, ends=np.clip(K, 0, 1))
     return f
 
 
@@ -1164,7 +1171,7 @@ def tailfan(base, d, up, n, L, W, spread, c, tip=None, seg=4, droop=.1, stack=.0
     D = d*np.cos(a)[:, None]+side*np.sin(a)[:, None]
     N = up+side*(q*.25)[:, None]
     l = L*(1-(1-cen)*np.abs(q)) if cen <= 1 else L*(1+(cen-1)*(1-np.abs(q))**2)
-    return feathers(P, D, N, l, W, np.tile(lin(c), (n, 1)), 'leaf', .0, droop, seg, .1, .25, ends=np.tile(lin(tip or c), (n, 1)))
+    return barbs(P, D, N, l, W, np.tile(lin(c), (n, 1)), 'leaf', .0, droop, seg, .1, .25, ends=np.tile(lin(tip or c), (n, 1)))
 
 
 def shank(hip, ankle, foot, r, c, toe, claw='#1c1a18', web=None, dirs=(-30, 0, 30, 180), yaw=0., curl=0., spur=False):
@@ -1382,6 +1389,10 @@ def _():
     lathe([(0, .0), (.27, .0), (.275, .003), (0, .004)], (0, 0, 0), 'liquid#6fb8c4', 40)
     for r in (.05, .085, .13):
         torus(r, .0022, (.02, 0, .0045), 'liquid#c8ecf0', seg=36, seg2=5)
+    lily(-.15, -.14, .006, .055, 40, '#f08ab0')
+    lily(-.2, .02, .006, .04, 160)
+    lily(.17, -.13, .006, .045, 250)
+    reeds(.12, .19, 0, .46, 9, .05)
 
 
 @asset('creatures', 'toucan-tropical', BD, 'bird jungle rainforest')
@@ -1440,13 +1451,13 @@ def _():
         c = mix('#3a2617', '#6a4a30', .5+.5*waves(V+4, 16, 3))
         return c+(mix('#ece6d8', '#ffffff', step(t, .75, .9))-c)*(t > .69+.02*np.sin(V[:, 0]*160))[:, None]
     f = Fowl([(.2, .2, .02, .02), (.16, .26, .075, .06), (.09, .36, .122, .11), (.01, .47, .138, .128), (-.045, .56, .115, .11), (-.07, .63, .076, .078), (-.083, .69, .06, .064), (-.105, .735, .058, .056), (-.15, .742, .042, .042), (-.178, .735, .018, .022)], col)
-    f.plumage(lambda t: float(np.interp(t, [0, .3, .6, .72, .85, .95, .955], [.07, .075, .068, .055, .034, .02, 0])), .5, .55, lambda P, N: ~((np.abs(P[:, 0]) > .09) & (P[:, 1] > -.03) & (P[:, 2] > .25) & (P[:, 2] < .52)), 3, .08, .06)
+    f.plumage(lambda t: float(np.interp(t, [0, .3, .6, .72, .85, .95, .985, .99], [.07, .075, .068, .055, .034, .02, .013, 0])), .5, .55, lambda P, N: ~((np.abs(P[:, 0]) > .09) & (P[:, 1] > -.03) & (P[:, 2] > .25) & (P[:, 2] < .52)), 3, .08, .06)
     for s in sides():
         folded(s, (-.06, .615), (.25, .13), .185, (.105, .05), ((.42, .15, .85, 9, .3, .042, '#2a1b10', '#1a110a'), (.3, .05, .95, 9, .2, .048, '#33210f', '#54381f'), (.18, .05, .95, 8, .13, .052, '#3d2917', '#6a4a2c'), (.09, .05, .92, 8, .095, .05, '#46301c', '#7a5836'), (.01, .1, .85, 7, .075, .046, '#50371f', '#86633e')), '#2a1b10', .3)
         lathe(spline([(.02, -.13), (.036, -.09), (.062, -.02), (.05, .06), (0, .09)], 3), (s*.066, -.03, .25), 'leaf#4a3220', 18)
         t_ = S.parts[-1]
         p, n = scatter(t_, .021, 6, lambda P, N: P[:, 2] < .06)
-        feathers(p+[s*.066, -.03, .25]+n*.002, np.tile([0, 0, -1.], (len(p), 1)), n, .05, .03, mix('#3a2617', '#5f4128', np.linspace(0, 1, len(p)) % .13/.13), 'leaf', .1, .05, 3, .1)
+        barbs(p+[s*.066, -.03, .25]+n*.002, np.tile([0, 0, -1.], (len(p), 1)), n, .05, .03, mix('#3a2617', '#5f4128', np.linspace(0, 1, len(p)) % .13/.13), 'leaf', .1, .05, 3, .1)
         shank((s*.066, -.03, .2), (s*.066, -.03, .115), (s*.066, -.035, .062), .0165, '#e0a82a', .098, dirs=(-26, 0, 26, 180), curl=.95, claw='#141214')
     tailfan((0, .175, .22), (0, .42, -.85), (0, .85, .42), 11, .27, .05, 17, '#efe9dc', '#ffffff')
     bill((0, -.166, .737), .068, .0195, .024, '#efb428', '#e8a420', 1., .72, nostril=.2)
@@ -1461,7 +1472,7 @@ def _():
 @asset('creatures', 'raven-black', BD+' survival-horror', 'bird crow gothic horror')
 def _():
     def col(V, t):
-        return mix(mix('#101118', '#22263a', .5+.5*waves(V+3, 24, 4)), '#2c2440', .4*(np.sin(V[:, 2]*90) > .5))
+        return mix(mix('#101119', '#222a48', .5+.5*waves(V+3, 24, 4)), '#2e2650', .45*(np.sin(V[:, 2]*90+V[:, 1]*40) > .3))
     f = Fowl([(.17, .19, .012, .014), (.14, .2, .045, .042), (.07, .225, .08, .076), (-.01, .245, .09, .09), (-.075, .285, .075, .08), (-.11, .335, .054, .058), (-.13, .378, .046, .05), (-.165, .398, .041, .041), (-.197, .392, .025, .026), (-.21, .388, .014, .016)], col)
     f.plumage(lambda t: float(np.interp(t, [0, .3, .55, .72, .82, .95, .96], [.035, .042, .042, .036, .022, .013, 0])), .5, .55, lambda P, N: ~((np.abs(P[:, 0]) > .06) & (P[:, 1] > -.05) & (P[:, 1] < .11) & (P[:, 2] > .22)), 3, .1, .05)
     for i in range(16):  # shaggy throat
@@ -1469,7 +1480,7 @@ def _():
         p = f.pt(.68+.05*(i % 3), a, -.002)
         ribbon([p, p+[0, -.012, -.022], p+[0, -.014, -.05]], [.007, .012, .009, .001], (0, -1, .2), '#14151e', '#2c3148', sm=3)
     for s in sides():
-        folded(s, (-.085, .31), (.24, .175), .115, (.07, .022), ((.46, .2, .8, 7, .17, .024, '#0c0d13', '#1c2032'), (.32, .05, .95, 8, .11, .028, '#101219', '#252b42'), (.19, .05, .95, 7, .075, .03, '#12141d', '#2c3350'), (.09, .08, .92, 7, .055, .03, '#14161f', '#2f3654'), (.0, .1, .85, 6, .045, .028, '#14161f', '#333a58')), '#0c0d13')
+        folded(s, (-.085, .31), (.24, .175), .115, (.07, .022), ((.46, .2, .8, 7, .17, .024, '#0c0d13', '#20274a'), (.32, .05, .95, 8, .11, .028, '#101219', '#292a50'), (.19, .05, .95, 7, .075, .03, '#12141d', '#2c3c60'), (.09, .08, .92, 7, .055, .03, '#14161f', '#33345e'), (.0, .1, .85, 6, .045, .028, '#14161f', '#333a58')), '#0c0d13')
         lathe(spline([(.009, -.06), (.018, -.03), (.03, .01), (.022, .035), (0, .04)], 3), (s*.036, -.005, .165), 'leaf#14151c', 14)
         shank((s*.036, -.005, .13), (s*.038, .012, .092), (s*.042, -.01, .011), .0068, '#24242a', .062, claw='#0c0c0e')
     tailfan((0, .15, .195), (0, .95, -.22), (0, .2, 1), 9, .19, .032, 13, '#0e0f15', '#262c42', cen=1.1)
@@ -1477,7 +1488,7 @@ def _():
     for s in sides():
         for q in (-.3, 0, .3):
             tube([(s*.009, -.2, .401), (s*.0125, -.215, .4+q*.012), (s*.0105, -.232, .394+q*.016)], [.0012, .001, .0002], 'gloss#0c0c10', 5, 3)
-    peepers(f, .875, 20, .0068, '#3a2a1c', pupil=.72)
+    peepers(f, .875, 20, .0088, '#6a4a22', ring_='gloss#4a4c5a', pupil=.62)
 
 
 @asset('creatures', 'parrot-scarlet-macaw', BD, 'bird jungle pirate tropical')
@@ -1493,7 +1504,7 @@ def _():
         dot(.029, tuple(q+[0, -.006, -.004]), 'skin~.5#f4ece0', (.45, .95, 1.05), 3)
         for i in range(4):
             tube([q+np.array([s*.0135, -.02+.004*i, -.013-.0045*i]), q+np.array([s*.014, .0, -.01-.005*i]), q+np.array([s*.0105, .014, -.006-.005*i])], .0009, 'leaf#c8281c', 5, 3)
-        eye(q+[s*.009, -.004, .006], (s, -.15, .1), .0078, '#f0d85a', .45)
+        eye(q+[s*.009, -.004, .006], (s, -.15, .1), .0098, '#f0d85a', .5, 'skin~.5#d8ccb8')
     # long graduated tail hanging behind the perch
     for i in range(9):
         k = (i-4)/4
@@ -1503,9 +1514,9 @@ def _():
     # big hooked bill, pale above and black below
     P = spline([(0, -.092, .566), (0, -.125, .566), (0, -.15, .545), (0, -.154, .512), (0, -.147, .492)], 5)
     t = np.linspace(0, 1, len(P))
-    p = tube(P, .0215*(1-t**2.2*.95), 'gloss', 16, 0, flat=.86)
+    p = tube(P, .0195*(1-t**2.2*.95), 'gloss', 18, 0, flat=.8)
     paint(p, lambda V: mix('#f2ead8', '#1d1a1a', step(V[:, 2], .515, .498)))
-    tube([(0, -.095, .543), (0, -.118, .53), (0, -.132, .522)], [.017, .0145, .004], 'gloss#1c1a1c', 14, 5, flat=.9)
+    tube([(0, -.095, .543), (0, -.118, .53), (0, -.132, .522)], [.0145, .012, .004], 'gloss#1c1a1c', 14, 5, flat=.9)
     for s in sides():
         dot(.0026, (s*.012, -.1, .584), 'black')
     # turned perch on a stand
@@ -1542,6 +1553,10 @@ def _():
         r, a = .02+.62*v, u*TAU
         return r*.72*math.cos(a), .02+r*math.sin(a), .012+.0045*math.sin(r*70)*math.exp(-((r-.38)/.12)**2)
     sheet(water, 72, 22, 'liquid#4f93a4', .006)
+    lily(-.3, -.2, .021, .085, 40, '#f4a0c0')
+    lily(-.38, .0, .021, .06, 160)
+    lily(.33, -.16, .021, .075, 250)
+    reeds(-.3, .3, .01, .62, 13, .05)
 
 
 @asset('creatures', 'peacock-displaying', BD, 'bird garden royal')
