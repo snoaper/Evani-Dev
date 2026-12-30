@@ -1,5 +1,6 @@
 """Batch 1: food and home."""
 from batch_01_kit import *  # noqa: F401,F403
+import batch_05kit as K
 from families import text
 
 
@@ -690,7 +691,7 @@ def _():
             with at(0, -.352, .11, (-8, 0, 0)):
                 rod((0, 0, 0), (0, 0, .10), .004, pn, seg=8)
                 box(.15, .010, .095, (0, -.004, .075), 'paint#24282c', b=.003)
-                text(('1.20', '0.90', '1.50', '0.60', '2.10')[i], .045, (0, -.0095, .100), 'paper#f3f0e6', (0, 0, 0), .001)
+                K.text(('1.20', '0.90', '1.50', '0.60', '2.10')[i], .045, (0, -.0095, .100), 'paper#f3f0e6', (0, 0, 0), .001)
     for y, h in ((.36, .11),):
         box(2.3, .05, h, (0, y, .78), ok, b=.004)
     # hanging bananas, scales, painted sign, basket on the ground
@@ -723,7 +724,7 @@ def _():
     with at(0, -.80, 2.13, (-6, 0, 0)):
         for i in range(2):
             tinted(lambda: box(1.30, .024, .128, (0, 0, i*.132), 'wood#5f4128', b=.006, grain='x'), .85, 1.05)
-        text('FRESH FRUIT', .135, (0, -.0135, .062), 'paint#f3e7c8', (0, 0, 0), .004)
+        K.text('FRESH FRUIT', .135, (0, -.0135, .062), 'paint#f3e7c8', (0, 0, 0), .004)
         for s in sides():
             for z in (.06, .20):
                 rivet((s*.60, -.013, z), .010, (90, 0, 0))
