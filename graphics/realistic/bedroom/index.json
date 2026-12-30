@@ -123,12 +123,12 @@
    "scandinavian"
   ],
   "size_m": [
-   1.942,
+   1.939,
    1.08,
-   2.241
+   2.242
   ],
-  "triangles": 59990,
-  "bytes": 4657860,
+  "triangles": 59986,
+  "bytes": 4658248,
   "own_textures": true
  },
  "canopy-bed-black": {
