@@ -227,17 +227,22 @@ def terracotta_pots(M):
     M.lathe([(0, .006), (.125, .006), (.150, .028), (.158, .028), (.132, 0), (0, 0)], C, at=(-.14, .06, 0), n=80, b=.002); M.push((-.14, .06, .006)); pot(0, 0, .155, .285); M.pop(); pot(.135, .10, .110, .205, c='#bd6d48'); pot(.03, -.135, .078, .145, c='#aa5a38'); pot(.185, -.10, .062, .115, tilt=38, soil=False, c='#c07a55')
 
 def fire_pit(M):
-    S = dict(kind='rust', dirt=.4, dust=.15); K = dict(kind='dark', c='#26221f', r=.7, rust=.45, dirt=.6, dust=.3); W = dict(kind='wood', t='larch', tint='#b98a60', r=.8, bump=2.5, dirt=.3, dust=.2); BK = dict(kind='bark', dirt=.3, dust=.2); CH = dict(kind='char', dirt=0., dust=.25); R = .38
+    S = dict(kind='rust', v=.62, dirt=.6, dirtc='#1d1512', dust=.12); K = dict(kind='dark', c='#26221f', r=.7, rust=.45, dirt=.6, dust=.3); W = dict(kind='wood', t='larch', tint='#c9b496', sat=.7, r=.85, bump=3., dirt=.4, dust=.2, grey=.25, rain=0.); EN = dict(kind='wood', t='larch', tint='#d8c4a4', sat=.7, v=.95, r=.9, dirt=.7); RN = dict(kind='flat', c='#5e3f27', r=.9); BK = dict(kind='bark', dirt=.3, dust=.2); CH = dict(kind='char', dirt=0., dust=.25); R = .38
     M.lathe([(0, .10)] + [(R * math.sin(a), .10 + R * .55 * (1 - math.cos(a))) for a in [1.35 * i / 16 for i in range(1, 17)]] + [(R + .035, .10 + R * .43 + .012), (R + .060, .10 + R * .43 + .010)], S, n=110, caps=(False, False), solid=.004, b=.001)
     M.lathe([(.17, 0), (.175, .002), (.150, .115), (.146, .115)], S, n=72, caps=(False, False), solid=.004)
     for s in (-1, 1): M.tube(fillet([(s * (R + .045), -.075, .268), (s * (R + .105), -.075, .275), (s * (R + .105), .075, .275), (s * (R + .045), .075, .268)], .03, 6), .008, K, n=14)
-    M.lathe([(.30, .185), (.25, .172), (.15, .176), (0, .180)], dict(kind='concrete', c='#8a857d', bump=8., pits=0., dirt=.2, dust=0.), n=72, caps=(False, False), deform=lambda v: v + Vector((0, 0, .016 * mnoise.noise(v * 17) + .009 * mnoise.noise(v * 48))))
+    M.lathe([(.30, .185), (.25, .172), (.15, .176), (0, .180)], dict(kind='concrete', c='#77726b', bump=9., pits=.6, dirt=1., dirtc='#1a1715', dust=0.), n=72, caps=(False, False), deform=lambda v: v + Vector((0, 0, .016 * mnoise.noise(v * 17) + .009 * mnoise.noise(v * 48))))
     r = M.r
     for i, (a, tl, rad_, L) in enumerate([(10, 14, .040, .44), (75, 17, .036, .42), (140, 15, .043, .40), (-40, 24, .034, .38), (205, 20, .030, .36)]):
         M.push((r.uniform(-.03, .03), r.uniform(-.03, .03), .238 + i * .024), (0, tl if i % 2 else -tl, a)); sd = i * 7.3; n = 40
         def sec(x, k, half): return [(x, k * rad_ * (1 + .10 * mnoise.noise(Vector((math.cos(t) * 1.4 + sd, math.sin(t) * 1.4, x * 4)))) * math.cos(t), k * rad_ * (1 + .10 * mnoise.noise(Vector((math.cos(t) * 1.4 + sd, math.sin(t) * 1.4, x * 4)))) * math.sin(t) * (1 if math.sin(t) < 0 or not half else .25)) for t in [2 * pi * j / n for j in range(n)]]
-        xs = [-L / 2 + L * j / 14 for j in range(15)]; M.loft([sec(x, 1, i in (0, 2)) for x in xs], BK if i in (1, 4) else CH if i == 3 else W, b=.002, angle=45); M.pop()
-    for i in range(26): a, q = r.uniform(0, 2 * pi), r.uniform(.03, .25); M.box((r.uniform(.02, .05), r.uniform(.018, .035), r.uniform(.015, .03)), (q * math.cos(a), q * math.sin(a), .188), CH, rot=(r.uniform(0, 90), r.uniform(0, 90), r.uniform(0, 180)), b=.005, seg=1)
+        xs = [-L / 2 + L * j / 14 for j in range(15)]; M.loft([sec(x, 1, i in (0, 2)) for x in xs], BK if i in (1, 4) else CH if i == 3 else W, b=.002, angle=45)
+        if i not in (0, 2):
+            for s in (-1, 1):   # sawn ends with growth rings
+                xe = s * (L / 2 + .0004); M.loft([sec(xe - s * .001, .925, False), sec(xe + s * .0008, .915, False)][::s], EN if i in (1, 4) else CH, b=0)
+                if i != 3: [M.tube([(xe + s * .0008, y_, z_) for _, y_, z_ in sec(xe, q_, False)][::2], .0006, RN, n=4, closed=True) for q_ in (.80, .67, .55, .43, .32, .21, .11)]
+        M.pop()
+    for i in range(60): a, q = r.uniform(0, 2 * pi), .27 * r.uniform(.05, 1) ** .8; M.box(tuple(v * r.uniform(.35, 1.) for v in (.05, .035, .03)), (q * math.cos(a), q * math.sin(a), .188), CH, rot=(r.uniform(0, 90), r.uniform(0, 90), r.uniform(0, 180)), b=.005, seg=1)
 
 def fence_panel(M):
     T = dict(kind='wood', t='larch', tint='#e4d6b2', sat=.65, grey=.9, rain=.6, r=.78, dirt=.5, dust=.05, vary=.22, ground=.5, bump=1.4); P = dict(T, grey=.5, vary=.08); S = dict(kind='galv', dirt=.6, rust=.5); W, H = 1.83, 1.80
@@ -267,7 +272,7 @@ def chain_link_fence(M):
     n = int((W - .07) / q); z0, z1 = .04, H - .005; hz = q / 2; rows = int((z1 - z0) / hz)
     for i in range(n):   # each wire is a flat spiral that hooks its neighbour
         x0 = -n * q / 2 + i * q; pts = []
-        for k in range(rows + 1): z = z0 + k * hz; e = k % 2; pts += [(x0 + (q * 1.02 if e else 0) - (.0014 if e else -.0014), -.012 - .0024, z - .0016), (x0 + (q * 1.02 if e else 0), -.012 + .0002, z), (x0 + (q * 1.02 if e else 0) - (.0014 if e else -.0014), -.012 + .0024, z + .0016)]
+        for k in range(rows + 1): z = z0 + k * hz; e = (k + i) % 2; pts += [(x0 + (q * 1.02 if e else 0) - (.0014 if e else -.0014), -.012 - .0024, z - .0016), (x0 + (q * 1.02 if e else 0), -.012 + .0002, z), (x0 + (q * 1.02 if e else 0) - (.0014 if e else -.0014), -.012 + .0024, z + .0016)]
         M.tube(pts, wr, G_, n=4, up=(0, 1, 0))
     for s in (-1, 1):
         M.box((.018, .005, H - .08), (s * (n * q / 2 + .001), -.012, H / 2), G_, b=.001)

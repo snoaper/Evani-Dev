@@ -138,10 +138,11 @@ def L_steel(g, c='#b9b7b2', r=.32, brush=.5, age=.7, **k):
     ro = g.add(g.add(ro, g.mul(sc, .07)), g.add(g.mul(smudge, .06 + .10 * age), g.add(g.mul(pit, .3), g.mul(tan, .3))))
     return col, ro, g.fmix(pit, 1., .5), g.sub(g.mul(n, .012 * brush), g.mul(pit, .06))
 
-def L_rust(g, **k):
+def L_rust(g, v=1., **k):
     n = g.noise(90., 7., .72); a = g.noise(14., 8., .7, dist=.8); b = g.noise(260., 4., .7); sp = g.step(g.voro(130.), .30, .12)
     col = g.mix(g.step(a, .32, .62), hexc('#3b1c10'), hexc('#7a3a17')); col = g.mix(g.step(n, .50, .72), col, hexc('#a9581f'))
     col = g.mix(g.mul(g.step(b, .55, .75), .5), col, hexc('#c98242')); col = g.mix(g.mul(sp, g.step(a, .5, .6), .6), col, hexc('#24110b'))
+    if v != 1.: col = g.hsv(col, .508, .82, v)
     return col, g.fmix(n, .95, .8), 0., g.add(g.mul(n, .35), g.mul(b, .12))
 
 def L_dark(g, c='#2c2b2a', r=.45, **k):

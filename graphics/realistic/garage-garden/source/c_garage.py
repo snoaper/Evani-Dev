@@ -143,6 +143,16 @@ def paint_can(M):
     M.lathe([(.0836, .018), (.0838, .019), (.0838, .172), (.0836, .173)], LB, n=96, caps=(False, False)); M.sheet(lambda u, v: (.0841 * math.sin((v - .5) * 1.7), -.0841 * math.cos((v - .5) * 1.7), .040 + .11 * u), 2, 28, dict(kind='flat', c='#25577a', r=.42), th=.0002)
     for i, (t, sz, zz) in enumerate((('SATIN', .024, .122), ('Harbour Blue', .0135, .094), ('1 L', .016, .060))):
         o = M.text(t, sz, (0, 0, 0), dict(kind='flat', c='#eeeae0', r=.42), rot=(90, 0, 0), d=.0002); [setattr(v, 'co', Vector((.08435 * math.sin(v.co.x / .0843), -.08435 * math.cos(v.co.x / .0843) + (v.co.y), v.co.z + zz))) for v in o.data.vertices]
+    WT, NV = dict(kind='flat', c='#e4e0d6', r=.42), dict(kind='flat', c='#1b3f58', r=.42)
+    def wrap(t, sz, a, zz, m):
+        o = M.text(t, sz, (0, 0, 0), m, rot=(90, 0, 0), d=.0002)
+        for v in o.data.vertices: q = v.co.x / .0843 + a; v.co = Vector((.08435 * math.sin(q), -.08435 * math.cos(q) + v.co.y, v.co.z + zz))
+    band = lambda a0, a1, z0, z1, m, r=.08425: M.sheet(lambda u, v: (r * math.sin(a0 + (a1 - a0) * v), -r * math.cos(a0 + (a1 - a0) * v), z0 + (z1 - z0) * u), 1, max(2, int((a1 - a0) * 16)), m, th=.0002)
+    band(-.85, .85, .1375, .1395, WT); band(-.85, .85, .0475, .0490, WT); wrap('interior wood and metal', .0058, 0, .080, WT); wrap('water based   touch dry 1 h   recoat 4 h', .0036, 0, .0435, WT)
+    # back label: directions and bar code
+    for i in range(13): band(1.15, 1.15 + (.62 if i % 5 else .38) - .05 * (i % 3), .146 - i * .0052, .1472 - i * .0052, NV, .0841)
+    x_ = 1.18
+    for i in range(26): w_ = (.006, .012, .009, .018)[(i * 7 + i // 3) % 4]; band(x_, x_ + w_ * .6, .045, .068, dict(kind='flat', c='#17181a', r=.42), .0841); x_ += w_ + .008
     # drips over the rim
     for a, l, r in ((-.62, .058, .0056), (-.52, .026, .0042), (-.35, .092, .0060), (-.27, .034, .0046), (-.12, .015, .0038)):
         c, s = math.cos(a), math.sin(a); M.tube([(c * q, s * q, z) for q, z in ((.0705, .186), (.0735, .1925), (.080, .1965), (.0868, .1925), (.0868, .186), (.0846, .178), (.0842, .178 - l * .5), (.0846, .178 - l * .93), (.0842, .178 - l))], [r * .8, r, r, r * .9, r * .8, r * .7, r * .62, r * .95, r * .4], BL, n=12)

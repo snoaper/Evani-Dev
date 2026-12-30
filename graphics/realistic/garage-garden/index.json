@@ -19,6 +19,29 @@
   "sources": {},
   "own_textures": true
  },
+ "adjustable-wrench": {
+  "title": "Adjustable wrench",
+  "tags": [
+   "hand",
+   "plumbing",
+   "spanner",
+   "tool",
+   "wrench"
+  ],
+  "size_m": [
+   0.257,
+   0.014,
+   0.065
+  ],
+  "triangles": 5492,
+  "bytes": 628384,
+  "moving_parts": [
+   "jaw",
+   "screw"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
  "angle-grinder": {
   "title": "Angle grinder",
   "tags": [
@@ -202,6 +225,25 @@
   ],
   "triangles": 5962,
   "bytes": 609916,
+  "sources": {},
+  "own_textures": true
+ },
+ "combination-pliers": {
+  "title": "Combination pliers",
+  "tags": [
+   "electrician",
+   "grip",
+   "hand",
+   "pliers",
+   "tool"
+  ],
+  "size_m": [
+   0.219,
+   0.023,
+   0.071
+  ],
+  "triangles": 10720,
+  "bytes": 667620,
   "sources": {},
   "own_textures": true
  },
