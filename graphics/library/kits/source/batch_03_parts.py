@@ -490,3 +490,26 @@ def rayfin(fn, nu, nv, rays, lo, hi, m='gloss', depth=.003, t=.002, edge=None):
     if edge:
         c = c+(lin(edge)-c)*step(k[:, 0], .8, .98)[:, None]
     return paint(p, lambda V: c)
+
+
+def bend(p, fn):
+    """Reshape a finished part: fn takes and returns points in the space of the enclosing at()."""
+    M = S.stack[-1]
+    p.V = np.asarray(fn((p.V-M[:3, 3]) @ np.linalg.inv(M[:3, :3]).T), float) @ M[:3, :3].T+M[:3, 3]
+    return p
+
+
+def on(f, u, v, out=0.):
+    """Point on a surface f(u, v), its outward normal, and the turn that lays a part's -Y front along that normal."""
+    p, e = np.asarray(f(u, v), float), 1e-3
+    n = np.cross(np.asarray(f(u+e, v), float)-p, np.asarray(f(u, v+e), float)-p)
+    n /= np.linalg.norm(n)
+    return p+n*out, n, (math.degrees(math.asin(np.clip(-n[2], -1, 1)))*1., 0, math.degrees(math.atan2(n[0], -n[1])))
+
+
+def buckle(w, h, at_=(0, 0, 0), m='brass', rot=(0, 0, 0), r=.002):
+    """Strap buckle with a tongue, facing -Y."""
+    with at(*at_, rot=rot):
+        q = rrect(w, h, min(w, h)*.2, 3)
+        tube(np.c_[q[:, 0], np.zeros(len(q)), q[:, 1]], r, m, 8, 0, True)
+        rod((-w/2, -r*.3, 0), (w/2, -r*1.4, 0), r*.7, m, seg=8)

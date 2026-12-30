@@ -1102,10 +1102,10 @@ def _():
             P = [(x0+dx*t, 0, z0+.05*math.sin(math.pi*min(1, t*3))-(z0-z1)*t*t) for t in np.linspace(0, 1, 9)]
             tube(P, [w*.6, w, w*.75, w*.6, w*.9], 'liquid#a8dcea', 6, 0, flat=2.2)
             for k in range(4):
-                dot(rand(.008, .018), (P[-2-k % 3][0]+rand(-.05, .05), rand(-.06, .06), P[-2-k % 3][2]+rand(-.05, .12)), 'liquid#d8f2f8')
+                dot(rand(.008, .018), (P[-2-k % 3][0]+rand(-.05, .05), rand(-.06, .06), P[-2-k % 3][2]+rand(-.05, .12)), 'liquid#d8f2f8', sub=0)
             for k in range(5):
                 a = k*1.26
-                dot(rand(.018, .034), (P[-1][0]+.05*math.cos(a), .05*math.sin(a), z1+.004), 'liquid#e4f6fa', (1, 1, .45))
+                dot(rand(.018, .034), (P[-1][0]+.05*math.cos(a), .05*math.sin(a), z1+.004), 'liquid#e4f6fa', (1, 1, .45), sub=0)
             pipe(.13, .118, .008, (P[-1][0], 0, z1), 'liquid#d8f2f8', 11, b=.002)
     fall(.88, 1.34, .36, .475, .02, 10)
     fall(.42, 1.9, .2, 1.31, .013, 8)

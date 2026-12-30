@@ -426,7 +426,7 @@ def _():
                 for k in (-1, 0, 1):
                     q = Q[j]+sd*k*r*.62
                     q[2] = np.sort(star_[np.argsort(np.hypot(star_[:, 0]-q[0], star_[:, 1]-q[1])-2*(star_[:, 2] > Q[j][2]))[:3], 2])[1]
-                    dot(.0052*(1-.45*j/len(Q))*(1 if k == 0 else .8), tuple(q), 'gloss#fbe0b8')
+                    dot(.0052*(1-.45*j/len(Q))*(1 if k == 0 else .8), tuple(q), 'gloss#fbe0b8', sub=1 if k == 0 and j < 5 else 0)
         
     def branch(p, d, L, r, m, lv):
         d = d/np.linalg.norm(d)
