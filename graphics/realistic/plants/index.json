@@ -405,12 +405,12 @@
    "tree"
   ],
   "size_m": [
-   6.191,
-   11.266,
-   5.733
+   7.97,
+   11.232,
+   6.038
   ],
-  "triangles": 40208,
-  "bytes": 3877676,
+  "triangles": 44872,
+  "bytes": 3257540,
   "own_textures": true
  },
  "grass-tuft": {
