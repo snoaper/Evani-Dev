@@ -754,7 +754,7 @@ def _():
         return g
     sheet(f(0), 12, 30, 'bark#d8c49a', 0); sheet(lambda u, v: f(.02)(1-u, v), 12, 30, 'wood#a8783f', 0)
     for s in (0, 1):
-        tube([f(0)(s, v) for v in np.linspace(0, 1, 24)], .02, 'walnut', 7, 0)
+        tube([np.add(f(0)(s, v), (0, 0, .006)) for v in np.linspace(0, 1, 24)], .021, 'walnut', 7, 0)
     for v in (.25, .5, .75):
         rod(f(.03)(0, v), f(.03)(1, v), .018, 'walnut')
     for v in np.linspace(.1, .9, 15):

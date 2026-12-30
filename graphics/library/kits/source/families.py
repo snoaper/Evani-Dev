@@ -529,7 +529,7 @@ def person(H=1.75, sk='#d9a07a', top='#3f6a9a', low='#3a3f4a', shoe='#2a211c', h
     rod(tuple(c+[-r*.24, -r*.86, -r*.5]), tuple(c+[r*.24, -r*.86, -r*.5]), r*.04, 'skin#8a3f36', seg=6)
     if hair:
         hm = 'fur'+hair
-        ball(r*1.09, tuple(c+[0, r*.14, r*.34]), hm, s=(.95, 1.02, .98), rot=(-22, 0, 0), seg=20, rows=12, lo=2)
+        ball(r*1.105, tuple(c+[0, r*.14, r*.345]), hm, s=(.95, 1.02, .98), rot=(-22, 0, 0), seg=20, rows=12, lo=2)
         if hs in ('long', 'bun', 'pony'):
             ball(r*1.05, tuple(c+[0, r*.32, r*.12]), hm, s=(.98, .85, 1.12), seg=18, rows=12)
         if hs == 'long':
