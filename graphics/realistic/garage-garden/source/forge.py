@@ -413,7 +413,8 @@ class Model:
         me = bpy.data.meshes.new('p'); bmesh.ops.recalc_face_normals(bm, faces=bm.faces) if not solid else None
         bm.to_mesh(me); bm.free(); ob = bpy.data.objects.new('p', me); bpy.context.collection.objects.link(ob)
         mods = []
-        if solid: q = ob.modifiers.new('s', 'SOLIDIFY'); q.thickness = solid; q.offset = 0; q.use_even_offset = True; mods.append(q)
+        if solid:
+            [me.materials.append(None) for _ in range(3)]; q = ob.modifiers.new('s', 'SOLIDIFY'); q.thickness = solid; q.offset = 0; q.use_even_offset = True; q.material_offset = 1; q.material_offset_rim = 2; mods.append(q)
         for c in cut or []:
             q = ob.modifiers.new('b', 'BOOLEAN'); q.object = c; q.operation = 'DIFFERENCE'; q.solver = 'EXACT'; mods.append(q)
         if bevel:
@@ -421,6 +422,12 @@ class Model:
         if sub: q = ob.modifiers.new('u', 'SUBSURF'); q.levels = q.render_levels = sub; mods.append(q)
         if mods:
             dg = bpy.context.evaluated_depsgraph_get(); nm = bpy.data.meshes.new_from_object(ob.evaluated_get(dg)); ob.modifiers.clear(); ob.data = nm; me = nm
+        if solid and uvdone:   # inside, outside and rim each get their own place in the atlas
+            U = me.uv_layers['mat'].uv; b_ = np.empty(len(me.loops) * 2, 'f'); U.foreach_get('vector', b_); b_ = b_.reshape(-1, 2); h_ = np.ptp(b_[:, 1]) * 1.1 + .02
+            for p in me.polygons:
+                if p.material_index: l = list(p.loop_indices); b_[l, 1] += h_ * p.material_index
+            U.foreach_set('vector', b_.ravel())
+        for p in me.polygons: p.material_index = 0
         if deform:
             for v in me.vertices: v.co = deform(v.co.copy())
         for c in cut or []: bpy.data.objects.remove(c)
@@ -592,7 +599,11 @@ class Model:
         # drop kept (glass) faces out of the atlas by shrinking them to a point
         keep = [i for i, m in enumerate(me.materials) if m.get('keep')]
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
-        bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT'); favour_visible(me, set(keep)); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=.0022, shape_method='AABB' if len(me.polygons) > 60000 else 'CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT')
+        bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT'); isl = favour_visible(me, set(keep)); U = me.uv_layers['atlas'].uv; flat = np.empty(len(me.loops) * 2, 'f'); U.foreach_get('vector', flat); mine = pack_rects(flat.reshape(-1, 2).copy(), isl, .0013)
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=.0013, shape_method='AABB' if len(me.polygons) > 60000 else 'CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT')
+        U = me.uv_layers['atlas'].uv; U.foreach_get('vector', flat); big = max(isl, key=len); spread = lambda a: float(np.sqrt(a[big].var(0).sum()))
+        print('PACK rects', round(spread(mine), 4), 'blender', round(spread(flat.reshape(-1, 2)), 4), file=sys.stderr)
+        if spread(mine) > spread(flat.reshape(-1, 2)): U.foreach_set('vector', mine.ravel())
         w = ob.modifiers.new('w', 'WEIGHTED_NORMAL'); w.keep_sharp = True; w.weight = 60; me.set_sharp_from_angle(angle=rad(48)); bpy.ops.object.modifier_apply(modifier='w')
         # bake
         sc = C.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = SPP; sc.cycles.use_denoising = False; sc.render.bake.margin = 6; sc.view_settings.view_transform = 'Standard'
@@ -661,10 +672,65 @@ def favour_visible(me, keep):
             if d.z < 0 and (c.z - zmin) < -d.z * size * .5: hit += .6    # looks at the floor
             elif bvh.ray_cast(c, d, size)[0] is not None: hit += 1
         a = acc.setdefault(r, [0., 0., []]); a[0] += p.area; a[1] += p.area * (1 - hit / len(dirs)); a[2].extend(p.loop_indices)
+    # slivers can come out of the unwrap absurdly long: hold every island to its real length
+    vi = np.empty(n, 'i'); me.loops.foreach_get('vertex_index', vi); co = np.array(P); ua = np.zeros(len(polys)); pa = np.array([p.area for p in polys])
+    for p in polys: q = uv[list(p.loop_indices)]; ua[p.index] = abs(np.dot(q[:, 0], np.roll(q[:, 1], -1)) - np.dot(q[:, 1], np.roll(q[:, 0], -1))) / 2
+    good = pa > np.quantile(pa, .5); k = math.sqrt(ua[good].sum() / pa[good].sum())
+    for ar, op, L in acc.values():
+        d3 = np.linalg.norm(np.ptp(co[vi[L]], axis=0)); d2 = np.linalg.norm(np.ptp(uv[L], axis=0))
+        if d2 > 1.8 * k * d3 and d2 > 0: m = uv[L].mean(0); uv[L] = m + (uv[L] - m) * (k * d3 / d2)
     for ar, op, L in acc.values():
         v = op / max(ar, 1e-12); f = .25 if v < .03 else .5 if v < .12 else .75 if v < .3 else 1.
         if f < 1: m = uv[L].mean(0); uv[L] = m + (uv[L] - m) * f
-    uvl.foreach_set('vector', uv.ravel())
+    uvl.foreach_set('vector', uv.ravel()); return [np.array(a[2]) for a in acc.values()]
+
+
+def pack_rects(uv, isl, pad):
+    """Pack islands as upright rectangles on a skyline; planks and strips fill the square far better this way."""
+    A = [math.pi / 2 * i / 12 for i in range(12)]; R = []
+    for L in isl:
+        q = uv[L]; best = None
+        for a in A:
+            c, s = math.cos(a), math.sin(a); x, y = q[:, 0] * c - q[:, 1] * s, q[:, 0] * s + q[:, 1] * c; w, h = float(np.ptp(x)), float(np.ptp(y))
+            if best is None or w * h < best[0] * .98: best = (w * h, w, h, x, y)
+        _, w, h, x, y = best
+        if h > w: x, y, w, h = y, -x, h, w
+        uv[L, 0] = x - x.min(); uv[L, 1] = y - y.min(); R.append((w, h))
+    order = sorted(range(len(R)), key=lambda i: (-max(R[i]), -R[i][1]))
+    def attempt(k):
+        sky = [[0., 0., 1.]]; out = {}     # x, y, width
+        for i in order:
+            w0, h0 = R[i][0] * k + 2 * pad, R[i][1] * k + 2 * pad; best = None
+            for turn, (w, h) in enumerate(((w0, h0), (h0, w0))):
+                for a in range(len(sky)):
+                    x = sky[a][0]
+                    if x + w > 1.: break
+                    y = 0.; b = a; left = w
+                    while left > 1e-9: y = max(y, sky[b][1]); left -= sky[b][2]; b += 1
+                    if y + h <= 1. and (best is None or (y + h, x) < best[:2]): best = (y + h, x, y, w, h, turn)
+            if best is None: return None
+            top, x, y, w, h, turn = best; out[i] = (x, y, turn); new = []
+            for sx, sy, sw in sky:
+                if sx + sw <= x + 1e-12 or sx >= x + w - 1e-12: new.append([sx, sy, sw]); continue
+                if sx < x: new.append([sx, sy, x - sx])
+                if sx + sw > x + w: new.append([x + w, sy, sx + sw - x - w])
+            new.append([x, top, w]); new.sort(); sky = [new[0]]
+            for q in new[1:]:
+                if abs(q[1] - sky[-1][1]) < 1e-9: sky[-1][2] += q[2]
+                else: sky.append(q)
+        return out
+    k = 1.05 / math.sqrt(sum(w * h for w, h in R)); lo = 0.; res = None
+    k = min(k, .99 / max(max(r) for r in R)); hi = k; step_ = .93
+    while res is None: res = attempt(k); lo = k; hi = k / step_ if res else hi; k *= step_
+    for _ in range(3):
+        m = (lo + hi) / 2; t = attempt(m)
+        if t: res, lo = t, m
+        else: hi = m
+    for i, L in enumerate(isl):
+        x, y, turn = res[i]; u, v = uv[L, 0] * lo, uv[L, 1] * lo
+        if turn: u, v = R[i][1] * lo - v, u
+        uv[L, 0] = u + x + pad; uv[L, 1] = v + y + pad
+    return uv
 
 
 def patch(path):
