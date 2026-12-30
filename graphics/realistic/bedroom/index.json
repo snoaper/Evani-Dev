@@ -255,12 +255,12 @@
    "spindle"
   ],
   "size_m": [
-   2.065,
-   0.955,
-   0.985
+   2.079,
+   0.986,
+   0.975
   ],
   "triangles": 63938,
-  "bytes": 4328496,
+  "bytes": 4328500,
   "own_textures": true
  },
  "dresser-midcentury-walnut": {
