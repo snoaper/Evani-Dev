@@ -44,12 +44,12 @@
    "tree"
   ],
   "size_m": [
-   3.628,
-   4.828,
-   4.163
+   4.397,
+   4.877,
+   3.76
   ],
-  "triangles": 53952,
-  "bytes": 4849124,
+  "triangles": 52680,
+  "bytes": 3800196,
   "own_textures": true
  },
  "areca-palm": {
