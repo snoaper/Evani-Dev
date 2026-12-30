@@ -52,5 +52,6 @@ The toolkit adds most of the surface quality by itself, so batch files keep usin
 - **Rounded edges.** `box`, `extr`, `cyl` and `lathe` round their own edges. Pass `b=` for a wider or tighter edge and `b=0` for a sharp one.
 - **Wear.** `box` and `extr` parts in `enamel`, `metal`, `iron` or `rust` (and aliases such as `gunmetal`) get chipped edges when large enough. Use `paint` for a clean finish.
 - **Curves.** Counts of 12 sides or more are raised on large parts. Counts below 12 stay as written, for nuts and faceted shapes.
+- **Detail scale.** Patterns have a real size in metres. Write a scale after the kind to change it, as in `leather~.5#6b4226`. Use `hair` for hair and `skin` for skin.
 - **Shading.** Large faces are split so occlusion and grime have points to live on, within the triangle budget.
 - **Limits.** The build flags more than 60,000 triangles or 2.5 MB. Aim for about 20,000 triangles and 1 MB on average across a batch, which keeps the whole set near 1 GB.

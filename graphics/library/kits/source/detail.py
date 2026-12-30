@@ -51,7 +51,7 @@ def height(kind):
         return h, .5+.5*h, 5
     if kind == 'brushed':
         h = noise(5, 1.5, 70, .8)
-        return h, .9+.1*h, .35
+        return h, .92+.08*h, .1
     if kind == 'worn':
         h = noise(6, 4, 4, 1.6)
         s = noise(7, 24, 24, 1)
@@ -110,9 +110,9 @@ def height(kind):
     if kind == 'pores':
         d = cells(27, 40)
         h = .7*np.clip((d[1]-d[0])*1.6, 0, 1)+.3*noise(28, 8, 8)
-        return h, .9+.1*h, .8
+        return h, .94+.06*h, .16
     if kind == 'glaze':
-        return noise(29, 5, 5, 2.4), .95+.05*noise(30, 8, 8, 1.2), .18
+        return noise(29, 5, 5, 2.4), .97+.03*noise(30, 8, 8, 1.2), .03
     raise KeyError(kind)
 
 
@@ -136,7 +136,7 @@ def rough(kind, h, a):
     patch = noise(40, 3, 3, 1.5)
     if kind in ('brushed', 'worn', 'smudge', 'coat', 'glaze', 'grain'):
         s = scratches(41, 260 if kind == 'worn' else 90, .03, .22)
-        depth = {'smudge': .55, 'coat': .3, 'worn': .5, 'brushed': .4, 'glaze': .35, 'grain': .3}[kind]
+        depth = {'smudge': .55, 'coat': .12, 'worn': .5, 'brushed': .4, 'glaze': .15, 'grain': .3}[kind]
         return np.clip(.72+depth*(patch-.5)+.22*s-.15*(h-.5), .2, 1)
     k = {'wood': .3, 'leather': .4, 'pores': .3, 'marble': .15, 'scales': .45, 'rubber': .2}.get(kind, .15)
     return np.clip(.84-k*(h-.5)+.2*(patch-.5), .2, 1)
