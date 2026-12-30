@@ -367,7 +367,7 @@ def masonry(w, h, m='stone', course=.3, block=.55, depth=.09, gap=.014, holes=()
                 d = depth*rand(.75, 1.25)
                 out.append((((p0+p1)/2, -d/2+.02+rand(-rough, rough)*.3, (z0+zt)/2), A, (p1-p0-gap, zt-z0-gap, d), rand(1-vary, 1)*np.array([1, rand(.97, 1), rand(.93, 1)])))
     with at(*at_, rot=rot):
-        return slabs(out, m, bev=bev, soft=30)
+        return slabs(out, m, bev=bev, soft=52)
 
 
 def shingles(P0, u, v, L, H, m='clay', tw=.26, th=.3, t=.03, lap=1.35, vary=.35, rag=.02, clip=None):
@@ -393,7 +393,7 @@ def shingles(P0, u, v, L, H, m='clay', tw=.26, th=.3, t=.03, lap=1.35, vary=.35,
             l = dh*lap if r < rows-1 else dh*1.02
             c0 = P0+u*(a+b)/2+v*(r*dh+l/2-drop-.25*t)+n*t*rand(.95, 1.25)
             out.append((c0, A, (b-a-dw*.05, l, t), rand(1-vary, 1)*np.array([1, rand(.9, 1), rand(.86, 1)])))
-    return slabs(out, m, bev=t*.35, soft=30, grain='y')
+    return slabs(out, m, bev=t*.35, soft=52, grain='y')
 
 
 def gable2(w, d, h, at_=(0, 0, 0), m='clay', wall=None, over=.35, t=.05, rot=(0, 0, 0), tw=.26, th=.3, frame='walnut', barge=True, ridge=None, vary=.35, rafters=0, deck='wood#4a3626'):
@@ -435,10 +435,42 @@ def archstones(r, n, at_=(0, 0, 0), m='stone', w=.3, d=.2, a0=0, a1=180, rot=(0,
             extr(np.vstack([arc(r, p, q, 4), arc(r+w*k, q, p, 4)]), d*rand(.95, 1.08), m=m, b=min(.02, w*.07))
 
 
-def thatch(rings, seg=64, m='straw', layers=3, rough=.03, seed=5, strand=0):
-    """Combed straw surface through closed rings of points (rows from eave to ridge)."""
-    R = np.asarray(rings, float)
-    return loft(R, m, soft=70)
+def thatch(P, Q, rows=5, n=70, m='straw', t=.1, lap=.45, rag=.1, tint=('#8a6c34', '#e8cf8c'), closed=False, eave=.12):
+    """Straw laid in courses between two rows of points, eave P to ridge Q, each course ending in a ragged fringe."""
+    P, Q = np.asarray(P, float), np.asarray(Q, float)
+    k = len(P)
+    f = np.linspace(0, k if closed else k-1, n+1)[:n if closed else n+1]
+    ip = lambda A: np.c_[tuple(np.interp(f, np.arange(k+1 if closed else k), np.r_[A[:, j], A[:1, j]] if closed else A[:, j]) for j in range(3))]  # noqa: E731
+    P, Q = ip(P), ip(Q)
+    N = len(P)
+    side = np.roll(P, -1, 0)-np.roll(P, 1, 0) if closed else np.gradient(P, axis=0)
+    up = Q-P
+    L = np.linalg.norm(up, axis=1).mean()
+    nor = np.cross(side, up)
+    nor /= np.linalg.norm(nor, axis=1)[:, None]
+    if nor[:, 2].mean() < 0:
+        nor = -nor
+    V, F, C = [], [], []
+    a, b = lin(tint[0]), lin(tint[1])
+    for r in range(rows):
+        lo, hi = r/rows, min(1, (r+1+lap)/rows)
+        jag = np.array([rand(-1, 1) for _ in range(N)])*rag/L*(1 if r else 1.3)
+        fat = np.array([rand(.7, 1.25) for _ in range(N)])*t
+        shade = np.array([rand(.15, 1) for _ in range(N)])
+        o = len(V)
+        for q, h, c in ((lo-jag, 0*fat+.004-(eave if r == 0 else 0)*0, .25), (lo-jag+.004, fat*.55, .75), (lo+.25/rows*np.ones(N), fat, 1), (hi*np.ones(N), 0*fat+t*.25, .8)):
+            V += list(P+up*np.asarray(q)[:, None]+nor*np.asarray(h)[:, None])
+            C += [(a+(b-a)*s)*c for s in shade]
+        for g in range(3):
+            for i in range(N if closed else N-1):
+                x, y = o+g*N+i, o+g*N+(i+1) % N
+                F += [(x, y, y+N), (x, y+N, x+N)]
+    F = np.array(F)
+    V = np.array(V)
+    T = V[F]
+    if np.cross(T[:, 1]-T[:, 0], T[:, 2]-T[:, 0])[:, 2].sum() < 0:
+        F = F[:, ::-1]
+    return emit(V, F, m+'#ffffff', soft=40, tint=np.array(C), grain='y')
 
 
 def nails(pts, r=.009, m='forged', n=(0, -1, 0)):
@@ -508,7 +540,7 @@ def walls(w, d, h, at_=(0, 0, 0), m='stone', course=.3, block=.55, holes=((), ()
                         a, b = (.62, .36) if (i+(x*y > 0)) % 2 else (.36, .62)
                         k = course/.3
                         out.append(((x*(w/2+.1-a*k/2), y*(d/2+.1-b*k/2), h*(i+.5)/n), None, (a*k, b*k, h/n-.02), rand(.8, 1)))
-            slabs(out, quoin, bev=.02, soft=30)
+            slabs(out, quoin, bev=.02, soft=52)
 
 
 def drum(r, h, at_=(0, 0, 0), m='stone', course=.4, block=.6, depth=.09, holes=(), bev=.025, vary=.28, r2=None):
@@ -527,7 +559,7 @@ def drum(r, h, at_=(0, 0, 0), m='stone', course=.4, block=.6, depth=.09, holes=(
                     continue
                 e, t = np.array([math.cos(a), math.sin(a), 0]), np.array([-math.sin(a), math.cos(a), 0])
                 out.append((e*(R+depth*.3)+[0, 0, z], np.c_[t, [0, 0, 1.], e], (TAU*R/k-.015, h/n-.015, depth*rand(.8, 1.4)), rand(1-vary, 1)*np.array([1, rand(.97, 1), rand(.93, 1)])))
-        return slabs(out, m, bev=bev, soft=30)
+        return slabs(out, m, bev=bev, soft=52)
 
 
 def conetiles(r, h, at_=(0, 0, 0), m='clay', tw=.26, th=.3, t=.035, rag=.02, vary=.35, r2=.03, lap=1.4, deck='wood#4a3626'):
@@ -550,7 +582,7 @@ def conetiles(r, h, at_=(0, 0, 0), m='clay', tw=.26, th=.3, t=.035, rag=.02, var
                 l = dh*lap if i < rows-1 else dh
                 p = e*(r+(r2-r)*(i*dh)/L)+[0, 0, h*i*dh/L]
                 out.append((p+v*(l/2-rand(-rag, rag)-.25*t)+n*t*rand(.8, 1.3), np.c_[s, w, np.cross(s, w)], (TAU*R/k*rand(.92, 1.02), l, t), rand(1-vary, 1)*np.array([1, rand(.9, 1), rand(.86, 1)])))
-        return slabs(out, m, bev=t*.35, soft=35, grain='y')
+        return slabs(out, m, bev=t*.35, soft=52, grain='y')
 
 
 def spire(w, h, at_=(0, 0, 0), m='slate', tw=.26, th=.3, t=.03, deck='wood#4a3626', cap=.0):
@@ -569,7 +601,7 @@ def tframe(w, h, at_=(0, 0, 0), rot=(0, 0, 0), nx=4, holes=(), infill='plaster#e
     """Timber frame with plaster panels on the XZ plane, facing -Y. holes are kept free of rails and braces."""
     free = lambda x0, x1, z0, z1: all(x1 < a or x0 > b or z1 < c or z0 > d for a, b, c, d in holes)  # noqa: E731
     with at(*at_, rot=rot):
-        box(w, .1, h, (0, .05, 0), infill, b=0)
+        box(w-.03, .1, h-.04, (0, .05, .02), infill, b=0)
         X = [-w/2+t/2+(w-t)*i/nx for i in range(nx+1)]
         for z in (0, h-t):
             box(w, .11, t, (0, -.025, z), m, b=.012, grain='x')
@@ -686,7 +718,7 @@ def cobbles(w, d, at_=(0, 0, 0), m='stone', s=.3, h=.07, vary=.35, inside=None, 
                 continue
             out.append((np.array([*c, h/2+rand(-.012, .012)]), rotm((rand(-3, 3), rand(-3, 3), rand(-3, 3))), (b-a-.02, d/ny-.02, h), rand(1-vary, 1)*np.array([1, rand(.96, 1), rand(.92, 1)])))
     with at(*at_):
-        return slabs(out, m, bev=h*.3, soft=45)
+        return slabs(out, m, bev=h*.3, soft=52)
 
 
 # ---- machines --------------------------------------------------------------------------------------
