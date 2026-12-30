@@ -798,10 +798,10 @@
   "size_m": [
    1.39,
    1.96,
-   1.148
+   1.142
   ],
-  "triangles": 74992,
-  "bytes": 5864288,
+  "triangles": 59980,
+  "bytes": 5578012,
   "own_textures": true
  },
  "wardrobe-sliding-mirror": {
