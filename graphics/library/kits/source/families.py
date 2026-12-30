@@ -522,14 +522,16 @@ def person(H=1.75, sk='#d9a07a', top='#3f6a9a', low='#3a3f4a', shoe='#2a211c', h
     for s in sides():
         ball(r*.17, tuple(c+[s*r*.36, -r*.88, r*.18]), 'gloss#f4f1ea', s=(1, .5, 1), seg=10, rows=7)
         ball(r*.1, tuple(c+[s*r*.36, -r*.965, r*.18]), eye, s=(1, .5, 1.15), seg=8, rows=6)
-        rod(tuple(c+[s*r*.18, -r*.98, r*.46]), tuple(c+[s*r*.55, -r*.87, r*.46]), r*.05, 'cloth'+(hair or '#4a3a2a'), seg=6)
+        rod(tuple(c+[s*r*.18, -r*1.0, r*.47]), tuple(c+[s*r*.55, -r*.89, r*.47]), r*.055, 'cloth'+(hair or '#4a3a2a'), seg=6)
         ball(r*.24, tuple(c+[s*r*.92, 0, r*.05]), 'skin'+sk, s=(.4, .8, 1.1), seg=9, rows=7)
     if nose:
         ball(r*.17, tuple(c+[0, -r*1.02, -r*.06]), 'skin'+sk, s=(.8, 1, 1.1), seg=9, rows=7)
     rod(tuple(c+[-r*.24, -r*.86, -r*.5]), tuple(c+[r*.24, -r*.86, -r*.5]), r*.04, 'skin#8a3f36', seg=6)
     if hair:
         hm = 'fur'+hair
-        ball(r*1.105, tuple(c+[0, r*.14, r*.345]), hm, s=(.95, 1.02, .98), rot=(-22, 0, 0), seg=20, rows=12, lo=2)
+        ball(r*1.13, tuple(c+[0, r*.15, r*.34]), hm, s=(.95, 1.02, .98), rot=(-22, 0, 0), seg=20, rows=12, lo=2)
+        if hs == 'short':
+            ball(r*1.03, tuple(c+[0, r*.24, r*.06]), hm, s=(.98, .9, 1.02), seg=18, rows=12)
         if hs in ('long', 'bun', 'pony'):
             ball(r*1.05, tuple(c+[0, r*.32, r*.12]), hm, s=(.98, .85, 1.12), seg=18, rows=12)
         if hs == 'long':
@@ -593,3 +595,61 @@ def hullboat(L, W, D, m='wood', bow=.35, stern=.75, sheer=.25, deck=.8, n=18, in
 def sail(w0, w1, h, at_=(0, 0, 0), m='canvas#efe6d0', belly=.18, rot=(0, 0, 0), rows=8):
     """Square sail bulging towards -Y, hanging from its top edge down by h."""
     sheet(lambda u, v: ((u-.5)*(w0+(w1-w0)*v), -belly*math.sin(math.pi*u)**.7*math.sin(math.pi*(v*.85+.12)), -h*v), 12, rows, m, .006, at_, rot)
+
+
+def hextile(top='leaf#6fae3f', side='soil#7a5638', h=.22, lip=.05, R=1.):
+    """Flat-topped terrain tile: a hexagon with its corners R from the centre and flat sides at front and back."""
+    a = circ(R, 6)
+    extr(a, h-lip, m=side, plane='xy', b=.012)
+    extr(a*.998, lip+.004, (0, 0, h-lip-.004), top, 'xy', b=.012)
+    return h
+
+
+def track(L, w, h, at_=(0, 0, 0), m='rubber', wheels=5, shoes=30, hub='gunmetal', slope=.18):
+    """Crawler track with road wheels, running along Y."""
+    x, y, z = at_
+    r = h/2
+    e = spline([(-L/2+slope*.5, r*.12), (-L/2+r*.9, 0), (L/2-r*.9, 0), (L/2-slope*.5, r*.12), (L/2, r), (L/2-r*.5, h*.96), (0, h), (-L/2+r*.5, h*.96), (-L/2, r)], 4, True)
+    with at(x, y, z):
+        extr(e, w, m=m, plane='yz')
+        q = np.vstack([e, e[:1]])
+        l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
+        for i in range(shoes):
+            t = l[-1]*i/shoes
+            a, b = (np.array([np.interp(k % l[-1], l, q[:, j]) for j in (0, 1)]) for k in (t, t+.02*L))
+            d = b-a
+            box(w*1.06, L*.022, h*.07, (0, a[0], a[1]), 'darksteel', (math.degrees(math.atan2(d[1], d[0])), 0, 0), c=True, b=0)
+        for i in range(wheels):
+            yy = (i-(wheels-1)/2)*(L-1.5*h)/max(1, wheels-1)
+            cyl(h*.33, w*1.1, (0, yy, h*.42), hub, axis='x', seg=18)
+            cyl(h*.12, w*1.16, (0, yy, h*.42), 'darksteel', axis='x', seg=10)
+        for s in sides():
+            cyl(h*.3, w*1.1, (0, s*(L/2-r*1.05), r*1.06), hub, axis='x', seg=18)
+
+
+def cabin(w, d, h, at_=(0, 0, 0), m='paint#e8a820', glass='gloss#22384a', roof=None, lean=0.):
+    """Glazed operator cab facing -Y."""
+    x, y, z = at_
+    with at(x, y, z):
+        box(w, d, h*.42, m=m, b=.04)
+        box(w*.93, d*.93, h*.56, (0, 0, h*.4), glass, b=.02)
+        for a in sides():
+            for b in sides():
+                box(.07, .07, h*.56, (a*(w/2-.04), b*(d/2-.04), h*.4), m)
+        box(w*1.06, d*1.08, .08, (0, 0, h*.95), roof or m, b=.02)
+
+
+def flower(h, head, stem=.006, leaves=3, at_=(0, 0, 0), bend=.05, lm='leaf#4f8f3a', lsize=.16):
+    """Stem with alternating leaves; head(is called with the frame at the tip."""
+    with at(*at_):
+        tube([(0, 0, 0), (bend*.3, 0, h*.5), (bend, 0, h)], [stem*1.2, stem, stem*.85], lm, 7, 4)
+        for i in range(leaves):
+            z = h*(.12+.5*i/max(1, leaves))
+            leaf(lsize*rand(.8, 1.1), lsize*.28, (bend*.3*z/h, 0, z), lm, (0, -42, i*137+20), droop=.5)
+        with at(bend, 0, h, (0, bend*120, 0)):
+            head()
+
+
+def petals(n, L, w, tilt, m, r=0., z=0., start=0., droop=.2, t=0., fold=.2, shape=.6):
+    for i in ring(n, r, start):
+        leaf(L, w, (0, 0, z), m, (0, -tilt, 0), droop=droop, t=t, fold=fold, shape=shape, n=5)
