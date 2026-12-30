@@ -1,8 +1,9 @@
 """Batch 9's own building blocks: soft edges, cushions, fixings, fur, faces, hands and figures."""
 from families import *  # noqa: F401,F403
-from forge import S, inset, ico, waves
+from forge import S, inset, ico, waves, seen
 
 V3 = np.array
+SK, HAIR = 'skin', 'hair'  # kinds for bare skin and for hair
 
 
 # ---- outlines and turned shapes
@@ -25,9 +26,21 @@ def fil(P, r=.01, n=4, closed=False):
     return np.vstack(out)
 
 
-def turn(P, m='steel', at_=(0, 0, 0), r=.004, seg=44, rot=(0, 0, 0), axis='z', n=3, **k):
-    """Lathe with its corners rounded."""
-    return lathe(fil(P, r, n), at_, m, seg, rot, axis=axis, **k)
+def turn(P, m='steel', at_=(0, 0, 0), r=.004, seg=0, rot=(0, 0, 0), axis='z', n=3, sm=0, **k):
+    """Lathe with its corners rounded by r, using as many sides and steps as its size on screen deserves."""
+    P = np.asarray(P, float)
+    big, e = seen(np.max(P[:, 0])), seen(np.max(r))
+    seg = max(seg if seg < 12 else 0, 2*int(4+16*big**.4)) if S.size else 14
+    n = min(n, 0 if e < .0007 else 1 if e < .0025 else 2 if e < .02 else 3)
+    if n == 1:  # one flat bevel
+        q = [P[:1]]
+        for x, y, z in zip(P, P[1:], P[2:]):
+            lx, lz = np.linalg.norm(x-y), np.linalg.norm(z-y)
+            q.append(np.array([y+(x-y)*min(r/max(lx, 1e-9), .45), y+(z-y)*min(r/max(lz, 1e-9), .45)]))
+        P = np.vstack(q+[P[-1:]])
+    elif n:
+        P = fil(P, r, n)
+    return lathe(P, at_, m, seg, rot, sm=max(sm, 1), axis=axis, **k)
 
 
 def plate(P, d, m='steel', at_=(0, 0, 0), r=.01, plane='xz', b=None, rot=(0, 0, 0), holes=(), n=4, **k):
@@ -35,10 +48,12 @@ def plate(P, d, m='steel', at_=(0, 0, 0), r=.01, plane='xz', b=None, rot=(0, 0, 
     return extr(fil(P, r, n, True), d, at_, m, plane, b, rot, holes, **k)
 
 
-def rbox(sx, sy, sz, at_=(0, 0, 0), m='plastic', r=None, k=3, rot=(0, 0, 0), c=False, taper=1, tint=None):
+def rbox(sx, sy, sz, at_=(0, 0, 0), m='plastic', r=None, k=0, rot=(0, 0, 0), c=False, taper=1, tint=None):
     """Box with truly round edges. at_ is the middle of its base, or its centre with c=True."""
     h = V3([sx, sy, sz])/2
     r = min(h)*.4 if r is None else min(r, min(h)*.999)
+    e = seen(r)
+    k = k or (1 if e < .0035 else 2 if e < .02 else 3)
     g = np.tan(np.linspace(-math.pi/4, 0, k+1))
     u = np.r_[g, -g[::-1]]
     s = np.r_[-np.ones(k+1), np.ones(k+1)]
@@ -107,8 +122,9 @@ def last():
 
 
 # ---- soft goods
-def cushion(w, d, h, at_=(0, 0, 0), m='cloth', rot=(0, 0, 0), piping=None, sag=.0, crease=.004, n=18, e=6, tuft=(), flat=.35):
+def cushion(w, d, h, at_=(0, 0, 0), m='cloth', rot=(0, 0, 0), piping=None, sag=.0, crease=.004, n=0, e=6, tuft=(), flat=.35):
     """Stuffed pad resting on its base, crowned on top, with an optional piped seam and buttoned dips."""
+    n = n or (16 if seen(max(w, d)) > .15 else 12)
     q = np.sin(np.linspace(-1, 1, n+1)*math.pi/2)
     X, Y = np.meshgrid(q, q, indexing='ij')
     k = np.clip((1-np.abs(X)**e)*(1-np.abs(Y)**e), 0, 1)**.42
@@ -128,6 +144,7 @@ def cushion(w, d, h, at_=(0, 0, 0), m='cloth', rot=(0, 0, 0), piping=None, sag=.
     if piping:
         rim = np.vstack([P[:, 0], P[-1, 1:], P[-2::-1, -1], P[0, -2:0:-1]])
         rim[:, 2] = h*flat
+        rim = rim[::2]
         tube(rim, min(h*.07, .007), piping, 6, 0, True, at_=at_, rot=rot)
     return p
 
@@ -339,7 +356,7 @@ def turf(n, R, h=.14, at_=(0, 0, 0), sq=None, tint=('#37601f', '#9cc05a')):
 
 
 # ---- animals
-def pelt(p, n, L, w, flow=(0, .3, -1), seed=1, keep=None, lift=.22, col=None, m='skin#ffffff', vary=.16):
+def pelt(p, n, L, w, flow=(0, .3, -1), seed=1, keep=None, lift=.22, col=None, m=HAIR+'#ffffff', vary=.16):
     """Cover a part with flat fur clumps lying along flow(points) or one direction. Colours follow the part's own."""
     g = np.random.default_rng(seed)
     N = normals(p)
@@ -401,10 +418,10 @@ def eye9(p, r, iris='#5a3a1c', look=(0, -1, 0), pupil=.5, slit=False, white='#f4
     with at(*p, rot=(0, 0, yaw)):
         with at(rot=(-pitch, 0, 0)):
             ball(r, m='gloss'+white, seg=20, rows=14)
-            for q, c, o in ((.62, tone('x'+iris, .45)[1:], 0), (.55, iris, .012), (.34, tone('x'+iris, 1.5)[1:], .02)):
+            for q, c, o in ((.64, tone('x'+iris, .45)[1:], .03), (.56, iris, .06), (.34, tone('x'+iris, 1.5)[1:], .09)):
                 z = math.sqrt(1-q*q)
                 lathe([(0, r*(1.0+o)), (r*q*.6, r*(z+(1-z)*.62+o)), (r*q, r*(z+o*.8+.004)), (0, r*z*.9)][::-1], m='gloss'+c, seg=20, rot=(90, 0, 0))
-            lathe([(0, r*.9), (r*.55*pupil, r*1.0), (r*.4*pupil, r*1.035), (0, r*1.045)], m='gloss#08080a', seg=16, rot=(90, 0, 0))
+            lathe([(0, r*.9), (r*.5*pupil, r*1.05), (r*.42*pupil, r*1.12), (0, r*1.13)], m='gloss#08080a', seg=16, rot=(90, 0, 0))
             if slit:
                 ball(r*.5, (0, -r*.62, 0), 'gloss#08080a', s=(.3, .92, 1.05), seg=12, rows=10)
         if wet:
@@ -422,7 +439,7 @@ def claws(pts, d, r, m='gloss#2a2420'):
 
 
 # ---- people
-def hand9(wrist, d, palm=(0, 0, -1), side=1, sk='#d9a07a', curl=.35, r=1., glove=None, spread=.12, thumb=.6, res=46):
+def hand9(wrist, d, palm=(0, 0, -1), side=1, sk='#d9a07a', curl=.35, r=1., glove=None, spread=.16, thumb=.6, res=46):
     """Hand from the wrist along d, palm facing palm. curl bends the fingers: 0 flat, 1 a fist. side is +1 for the left hand.
     Returns the middle of the grip."""
     d = V3(d, float)/np.linalg.norm(d)
@@ -435,10 +452,10 @@ def hand9(wrist, d, palm=(0, 0, -1), side=1, sk='#d9a07a', curl=.35, r=1., glove
     c = glove or sk
     nail = c if glove else '#ecc4ac'
     P = [((0, 0, -.02), (0, 0, .015), .027, .027, c), ((-.02, 0, .035), (-.022, .002, .08), .0165, .014, c), ((.0, 0, .03), (.0, .0, .085), .018, .0145, c), ((.02, 0, .035), (.023, .002, .08), .0165, .014, c), ((.024, .012, .03), None, (.016, .014, .026), 0, c)]
-    for i, (fx, L) in enumerate(((.029, .92), (.0105, 1.0), (-.0085, .95), (-.027, .76))):
+    for i, (fx, L) in enumerate(((.031, .92), (.0105, 1.0), (-.0095, .95), (-.029, .76))):
         p, a = V3([fx, 0, .087-.004*abs(i-1)]), 0.
         f = (fx-.001)*spread*8
-        for j, (l, w0, w1) in enumerate(((.043*L, .0098, .0088), (.026*L, .0089, .0082), (.021*L, .0083, .0066))):
+        for j, (l, w0, w1) in enumerate(((.044*L, .0084, .0077), (.027*L, .0078, .0072), (.021*L, .0072, .0056))):
             a += curl*(1.45, 1.75, 1.0)[j]+.06
             q = p+l*V3([f*math.cos(a), math.sin(a), math.cos(a)])
             P.append((tuple(p), tuple(q), w0, w1, c))
@@ -447,11 +464,11 @@ def hand9(wrist, d, palm=(0, 0, -1), side=1, sk='#d9a07a', curl=.35, r=1., glove
     t1 = b+V3([.022, .014+.012*curl, .024])
     t2 = t1+V3([.006-.026*curl*thumb, .008+.02*curl, .026])
     t3 = t2+V3([-.004-.024*curl*thumb, .004+.006*curl, .02])
-    P += [(tuple(b), tuple(t1), .0145, .0118, c), (tuple(t1), tuple(t2), .0115, .0102, c), (tuple(t2), tuple(t3), .0102, .0075, c)]
+    P += [(tuple(b), tuple(t1), .0145, .0112, c), (tuple(t1), tuple(t2), .0104, .0092, c), (tuple(t2), tuple(t3), .009, .0066, c)]
     P = [(tuple(V3(p[0])*r), None if p[1] is None else tuple(V3(p[1])*r), V3(p[2])*r if p[1] is None else p[2]*r, p[3]*r, p[4]) for p in P]
     S.stack.append(S.stack[-1] @ M)
     try:
-        sdf(P, .0045*r, res, ('leather' if glove else 'skin')+'#ffffff')
+        sdf(P, .0028*r, res, ('leather' if glove else SK)+'#ffffff')
         q = last()
         if np.linalg.det(M[:3, :3]) < 0 and False:
             q.F = q.F[:, ::-1]
@@ -463,23 +480,23 @@ def hand9(wrist, d, palm=(0, 0, -1), side=1, sk='#d9a07a', curl=.35, r=1., glove
     return V3(wrist)+d*.085*r+n*.03*r
 
 
-def head9(c, sk='#d9a07a', hair='#3a2618', style='short', eye='#5a3a1c', s=1., yaw=0., brow=None, lip=None, beard=None, jaw=1., neck=.1, wide=1., eyes_=True, stub=0., age=0., res=88, look=(0, -1, 0)):
+def head9(c, sk='#d9a07a', hair='#3a2618', style='short', eye='#5a3a1c', s=1., yaw=0., brow=None, lip=None, beard=None, jaw=1., neck=.1, wide=1., eyes_=True, stub=0., age=0., res=64, look=(0, -1, 0)):
     """Modelled head with its chin at c, facing -Y."""
-    lip = lip or mixhex(sk, '#a03c34', .55)
-    red = mixhex(sk, '#d0584a', .3)
-    P = [((0, .018, .142), None, (.073, .09, .082), 0, sk), ((0, -.022, .078), None, (.055*wide, .066, .066), 0, sk),
-         ((0, -.066, .012), None, (.021*jaw, .015, .014), 0, sk), ((0, -.0835, .108), (0, -.1045, .0735), .0075, .0115, sk), ((0, -.106, .071), None, (.0095, .0085, .0075), 0, red),
-         ((0, -.081, .05), None, (.024, .012, .016), 0, sk), ((0, .035, .05), (0, .045, -neck), .05, .054, sk), ((0, .02, .03), (0, .015, -neck), .04, .046, sk),
-         ((0, -.004, .012), None, (.03, .04, .02), 0, sk)]
+    lip = lip or mixhex(sk, '#a0483e', .42)
+    red = mixhex(sk, '#d0584a', .13)
+    P = [((0, .012, .148), None, (.0735, .093, .079), 0, sk), ((0, -.032, .148), None, (.056, .05, .045), 0, sk), ((0, -.022, .086), None, (.054*wide, .056, .05), 0, sk),
+         ((0, -.058, .049), None, (.031, .031, .026), 0, sk), ((0, -.018, .034), None, (.043*jaw, .056, .024), 0, sk), ((0, -.077, .015), None, (.018*jaw, .0135, .0125), 0, sk),
+         ((0, -.083, .112), (0, -.099, .082), .0052, .0078, sk), ((0, -.1025, .0765), None, (.0088, .0085, .0078), 0, red),
+         ((0, .03, .05), (0, .036, -neck), .046, .05, sk), ((0, .012, .02), (0, .014, -neck), .034, .042, sk)]
     for q in sides():
-        P += [((q*.047*wide, .008, .04), (q*.015, -.062, .013), .0175*jaw, .0165, sk), ((q*.045*wide, -.052, .0775), None, (.02, .02, .0165), 0, red), ((q*.03, -.066, .052), None, (.02, .018, .02), 0, sk),
-              ((q*.012, -.083, .121), (q*.05, -.063, .121), .0088, .0085, sk), ((q*.0105, -.0935, .0705), None, (.0075, .0095, .0065), 0, red),
-              ((q*.072*wide, .016, .082), None, (.007, .0165, .027), 0, red), ((q*.079*wide, .024, .094), None, (.006, .012, .017), 0, sk), ((q*.034, -.03, -.01), (q*.012, -.02, -neck), .011, .012, sk),
-              ((0, -.0935, .0465), (q*.0215, -.0815, .0435), .0052, .0028, lip), ((0, -.0915, .037), (q*.018, -.082, .0405), .0066, .003, lip)]
-    cuts = [((q*.0315, -.092, .0965), None, (.0172, .0135, .0095)) for q in sides()] + [((q*.0062, -.1035, .063), None, (.0028, .005, .0028)) for q in sides()]
-    cuts += [((q*.0815*wide, .013, .087), None, (.005, .008, .013)) for q in sides()]
+        P += [((q*.049*wide, .012, .046), (q*.019*jaw, -.066, .0155), .0135*jaw, .014, sk), ((q*.043*wide, -.043, .078), None, (.024, .02, .02), 0, sk), ((q*.021, -.06, .066), None, (.02, .017, .022), 0, sk),
+              ((q*.012, -.0795, .1195), (q*.048, -.06, .1195), .0078, .0078, sk), ((q*.0095, -.0935, .0725), None, (.0062, .0085, .006), 0, red),
+              ((q*.069*wide, .016, .086), None, (.0065, .0165, .027), 0, red), ((q*.0765*wide, .024, .097), None, (.0052, .012, .0165), 0, sk),
+              ((0, -.0925, .0508), (q*.0235, -.0815, .0472), .0038, .0022, lip), ((0, -.0905, .0425), (q*.02, -.0815, .0455), .0046, .0022, lip)]
+    cuts = [((q*.031, -.0865, .1), None, (.0168, .0125, .0088)) for q in sides()] + [((q*.0056, -.101, .0675), None, (.0024, .004, .0026)) for q in sides()]
+    cuts += [((q*.079*wide, .013, .09), None, (.0045, .008, .0125)) for q in sides()] + [((q*.0105, -.0945, .0468), None, (.0125, .0045, .0009)) for q in sides()]
     with at(*c, rot=(0, 0, yaw), s=s):
-        V = sdf(P, .0062, res, 'skin#ffffff', cuts=cuts)
+        V = sdf(P, .0044, res, SK+'#ffffff', cuts=cuts)
         p = last()
         C, X = p.tint, p.local
         shade = lin(hair or sk)
@@ -487,19 +504,19 @@ def head9(c, sk='#d9a07a', hair='#3a2618', style='short', eye='#5a3a1c', s=1., y
             k = np.exp(-((X[:, 2]-.028)/.03)**2)*(X[:, 1] < -.0)*stub
             C = mix(C, C*.35+shade*.3, k*.55*(.75+.25*waves(X, 260, 5)))
         C = C*(1+.045*waves(X, 70, 9))[:, None]
-        sock = sum(np.exp(-(((X[:, 0]-q*.0315)/.022)**2+((X[:, 2]-.092)/.014)**2))*(X[:, 1] < -.04) for q in sides())
+        sock = sum(np.exp(-(((X[:, 0]-q*.0315)/.022)**2+((X[:, 2]-.096)/.012)**2))*(X[:, 1] < -.04) for q in sides())
         p.tint = np.clip(C*(1-.18*sock)[:, None], 0, 1)
         if age:
             bump(p, .0012*age, 60)
         if eyes_:
             for q in sides():
-                eye9((q*.0315, -.0735, .0965), .0128, eye, V3(look)+[0, 0, 0], lid='skin'+mixhex(sk, '#a05a48', .22), lidk=.36)
-                tube([(q*.0195, -.0868, .1005), (q*.031, -.0905, .1055), (q*.0445, -.0818, .1015)], [.0006, .0012, .0006], 'gloss'+(brow or hair or '#2a1c14'), 5, 4)
-        bm = 'cloth'+(brow or hair or '#4a3a2a')
+                eye9((q*.031, -.0685, .1), .0122, eye, look, lid=SK+mixhex(sk, '#a05a48', .16), lidk=.34)
+                tube([(q*.0195, -.0805, .1035), (q*.031, -.083, .1085), (q*.0435, -.0755, .1045)], [.0006, .0012, .0006], 'gloss'+(brow or hair or '#2a1c14'), 5, 4)
+        bm = HAIR+(brow or hair or '#4a3a2a')
         for q in sides():
             for i in range(9):
                 t = i/8
-                a = V3([q*(.012+.04*t), -.0925+.021*t**1.8, .1175+.0075*math.sin(t*2.4)])
+                a = V3([q*(.012+.037*t), -.0868+.0195*t**1.8, .119+.006*math.sin(t*2.4)])
                 tube([a, a+[q*.006, .001, .0035*(1-t)+.001]], [.0021, .0006], bm, 5, 0)
         if hair and style:
             locks9(style, hair, V)
@@ -521,7 +538,7 @@ def lock9(p, q, r, c, bend=(0, 0, 0), flat=.45, seg=6):
     return strand([p, m, q], [r*.55, r, r*.08], c, n, flat, seg)
 
 
-def strand(pts, r, c, up, flat=.45, seg=6, m='skin'):
+def strand(pts, r, c, up, flat=.45, seg=6, m=HAIR):
     """Tapered lock of hair, flattened against up."""
     P = spline(pts, 4)
     R = np.interp(np.linspace(0, 1, len(P)), np.linspace(0, 1, len(r)), r)
@@ -540,30 +557,30 @@ def strand(pts, r, c, up, flat=.45, seg=6, m='skin'):
 
 def locks9(style, c, V):
     """Hair as overlapping locks on the skull ellipsoid of head9."""
-    o, R = V3([0, .02, .142]), V3([.0775, .0945, .0865])
+    o, R = V3([0, .012, .148]), V3([.0755, .0955, .0815])
     on = lambda az, el, k=1.: o+R*k*V3([math.cos(el)*math.sin(az), math.cos(el)*math.cos(az), math.sin(el)])  # az 0 is the back
-    cap = lathe([(1e-9, -1)]+[(math.cos(t), math.sin(t)) for t in np.linspace(-1.2, 1.57, 12)], m='skin'+tone('x'+c, .5)[1:], seg=28)
-    cap.V = None
-    S.parts.pop()
-    A, E = np.meshgrid(np.linspace(-1, 1, 33), np.linspace(0, 1, 11), indexing='ij')
     def low(az):  # hairline latitude: high over the brow, low at the nape
         f = abs(az)/math.pi
-        return -.62+.55*min(1, f/.5)**3 if f < .5 else -.07+.75*min(1, (f-.5)/.33)**1.3
-    sheet(lambda u, v: tuple(on((u*2-1)*math.pi, low((u*2-1)*math.pi)+(math.pi/2-.001-low((u*2-1)*math.pi))*v, 1.012)), 34, 9, 'skin'+tone('x'+c, .55)[1:], .003)
+        return -.75+.45*min(1, f/.5)**3 if f < .5 else -.3+.84*min(1, max(0, f-.6)/.2)**1.2
+    sheet(lambda u, v: tuple(on((u*2-1)*math.pi, low((u*2-1)*math.pi)+(math.pi/2-.001-low((u*2-1)*math.pi))*v, 1.012)), 34, 9, HAIR+tone('x'+c, .55)[1:], .003)
     g = np.random.default_rng(5)
     if style == 'short':
-        for row, (k0, n) in enumerate(((.02, 34), (.3, 30), (.55, 22), (.78, 14))):
-            for i in range(n):
-                az = (i+.5*(row % 2)+g.uniform(-.25, .25))/n*TAU-math.pi
-                l = low(az)
-                e0 = l+(math.pi/2-l)*min(1, k0+.36)
-                e1 = l+(math.pi/2-l)*k0
-                front_ = abs(az) > 2.0
-                sw = .28 if front_ else .06
-                lock9(on(az-sw, e0, 1.03), on(az+sw, e1, 1.045+.02*g.random()), .0125, c, (0, 0, .004+.004*row))
-        for i in range(9):  # swept fringe
-            x = -.045+i*.011
-            lock9((x, -.02, .226-.25*abs(x)), (x+.024, -.0765+.3*abs(x+.02), .189+.004*(i % 3)), .013, c, (0, -.02, .021))
+        for row in range(4):  # sides and back, combed down and back
+            for i in range(34):
+                az = (i+.5*(row % 2)+g.uniform(-.3, .3))/34*4.5-2.25
+                e = low(az)+.1+.36*row
+                if e > 1.2:
+                    continue
+                sw = -.42*math.copysign(min(1, abs(az)/1.2), az)
+                P = [on(az-sw*.4, e+.42, 1.03), on(az, e+.18, 1.055), on(az+sw*.6, e-.1, 1.035+.02*g.random())]
+                strand(P, [.004, .0072, .0012], c, P[1]-o, .5, 5)
+        for lay in range(2):  # top, swept back from the brow
+            for i in range(19-3*lay):
+                u = (i+g.uniform(-.2, .2))/(18-3*lay)*2-1
+                x0 = u*.06*(1-.12*lay)
+                k = math.sqrt(max(.05, 1-(x0/.0755)**2))
+                P = [V3([x0*(1 if j else .92)+.008*math.sin(j*1.1), o[1]-R[1]*k*math.cos(t), o[2]+R[2]*k*math.sin(t)])+(V3([0, 0, 0]) if j == 0 else (V3([x0, 0, 1.4*R[2]*k])*.1)*(1.25-.2*j+.35*lay)) for j, t in enumerate((.52, .8, 1.25, 1.8, 2.45))]
+                strand(P, [.0052, .0085, .0085, .007, .0015], c, (0, 0, 1), .55, 6)
     elif style == 'spiky':
         for i in range(74):
             az, el = i*2.399963, .02+1.5*((i+.5)/74)**.8
@@ -585,7 +602,7 @@ def locks9(style, c, V):
             n = (a-o)/np.linalg.norm(a-o)
             u = np.cross(n, (0, 0, 1.)); u /= np.linalg.norm(u); w = np.cross(n, u)
             q = np.linspace(0, 5.2, 9)
-            tube([a+n*.004*t/5+(u*math.cos(t)+w*math.sin(t))*.0085 for t in q], [.0045, .005, .0045, .001], 'skin'+pick(c, tone('x'+c, 1.3)[1:]), 6, 0)
+            tube([a+n*.004*t/5+(u*math.cos(t)+w*math.sin(t))*.0085 for t in q], [.0045, .005, .0045, .001], HAIR+pick(c, tone('x'+c, 1.3)[1:]), 6, 0)
 
 
 def beard9(c, L=.03):
@@ -597,7 +614,7 @@ def beard9(c, L=.03):
         strand([a, a+[t*.004, -.009, -L*.5], a+[t*.002, -.004+.004*abs(t), -L*(1.1-.5*abs(t))]], [.005, .0065, .0006], c, (0, -1, .2), .6, 5)
     for s in sides():
         for i in range(8):
-            a = V3([s*(.002+.0028*i), -.0985+.0012*i, .0565-.0004*i*i*.6])
+            a = V3([s*(.002+.0028*i), -.0955+.0014*i, .0595-.0003*i*i])
             strand([a, a+[s*.009, .001, -.004], a+[s*.018, .008, -.014]], [.0028, .0034, .0004], c, (0, -1, 0), .6, 5)
 
 
