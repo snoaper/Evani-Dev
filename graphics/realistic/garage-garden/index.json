@@ -121,6 +121,29 @@
   "sources": {},
   "own_textures": true
  },
+ "wheelbarrow": {
+  "title": "Wheelbarrow",
+  "tags": [
+   "barrow",
+   "building",
+   "cart",
+   "galvanised",
+   "garden",
+   "tray"
+  ],
+  "size_m": [
+   1.648,
+   0.645,
+   0.656
+  ],
+  "triangles": 39688,
+  "bytes": 1611764,
+  "moving_parts": [
+   "wheel"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
  "wheelie-bin": {
   "title": "Wheelie bin",
   "tags": [
