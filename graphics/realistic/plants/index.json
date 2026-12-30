@@ -833,12 +833,12 @@
    "variegated"
   ],
   "size_m": [
-   0.761,
-   0.371,
+   0.76,
+   0.366,
    0.781
   ],
   "triangles": 21266,
-  "bytes": 2936008,
+  "bytes": 2393972,
   "own_textures": true
  },
  "sunflower": {
