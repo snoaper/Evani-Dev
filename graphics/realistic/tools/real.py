@@ -108,7 +108,7 @@ def _pack(m, tmp, size):
         if kind == 'alpha':
             continue
         img = Image.open(path)
-        limit = min(size if kind == 'color' else max(size // 2, 512), MAX_TEX)
+        limit = min({'color': size, 'normal': max(size // 2, 512)}.get(kind, max(size // 4, 512)), MAX_TEX)
         alpha = None
         if s['cutout']:
             if 'alpha' in s['maps']:
@@ -129,7 +129,7 @@ def _pack(m, tmp, size):
             imagequant.quantize_pil_image(img, dithering_level=.7, max_colors=256).save(p, optimize=True)
         else:
             p = tmp / (name + '.jpg')
-            img.save(p, quality=90 if kind != 'arm' else 85, subsampling=0 if kind == 'normal' else 2)
+            img.save(p, quality=86, subsampling=0 if kind == 'normal' else 2)
         out[kind] = p
     return out
 

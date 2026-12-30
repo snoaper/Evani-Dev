@@ -109,7 +109,7 @@ def palm_trunk(name='palm-trunk', colors=('4b4034', '84765f', 'a99b82'), rings=9
 def terracotta(name='terracotta', seed=5, n=1024):
     r = np.random.default_rng(seed)
     low, throw, fine = blur(r, n, n / 8), blur(r, n, n / 300, n / 3), blur(r, n, 1.1)
-    bloom = np.clip((blur(r, n, n / 22) + .4 * blur(r, n, n / 90) - .75) * .6, 0, .6)
+    bloom = np.clip((blur(r, n, n / 22) + .4 * blur(r, n, n / 90) - .3) * .22, 0, .42)
     pits = np.clip(blur(r, n, 1.8) - 2.5, 0, 1)
     c = ramp(.5 + .13 * low + .07 * throw + .05 * fine, '8d4a2c', 'b4663f', 'c88058')
     c = c + (rgb('d9c5b0') - c) * bloom[..., None]
