@@ -247,7 +247,7 @@ def exhaust(at_, m='paint#5a4034'):
         tube([(.27, 0, 0), (.36, 0, .0), (.38, .05, .05), (.38, .14, .09)], .04, m, 12, 3)
 
 
-@asset('military', 'tank-medium-olive', TK, 'armour vehicle ww2 battle')
+@asset('military', 'tank-medium-olive', TK, 'armour vehicle ww2 battle', most=18500, after=lambda: grime('#7d6c4c', 1.5, add=2500))
 def _():
     h, L, W, tw = 'paint#5a6440', 5.6, 2.95, .46
     running(h, L, W, tw, 6, .27)
@@ -323,7 +323,7 @@ def _():
                 tube([(-.5, -.08, z), (-.5, .11, z), (.5, .11, z), (.5, -.08, z)], .012, G, 7, 0)
 
 
-@asset('military', 'tank-modern-desert', TK, 'armour main battle vehicle')
+@asset('military', 'tank-modern-desert', TK, 'armour main battle vehicle', most=18500, after=lambda: grime('#d8c49c', 1.6, add=2500))
 def _():
     h, L, W, tw = 'paint#b8a070', 6.6, 3.45, .6
     running(h, L, W, tw, 7, .33, R=.36, front=.74, holes=0)
@@ -409,7 +409,7 @@ def _():
             rod((s*.8, 1.2, .74), (s*.86, 1.5, 2.6), .011, 'black', .004, 6)
 
 
-@asset('military', 'tank-heavy-winter', TK, 'armour vehicle ww2 snow')
+@asset('military', 'tank-heavy-winter', TK, 'armour vehicle ww2 snow', most=18500, after=lambda: grime('#5c5042', 1.4, .95, add=2500))
 def _():
     h, L, W, tw = 'paint#d4d8d8', 6.2, 3.35, .66
     running(h, L, W, tw, 8, .36, holes=0, dual=True, R=.34, front=.69, support=1)
@@ -500,7 +500,7 @@ def _():
             blob(.09, (s*(W/2-.1), -2.4+i*.95+g.uniform(-.1, .1), 1.11), 'snow', (1.2, 2.2, .3), n=.2, sub=2)
 
 
-@asset('military', 'tank-light-scout', TK, 'armour vehicle recon')
+@asset('military', 'tank-light-scout', TK, 'armour vehicle recon', after=lambda: grime('#7a6c54', 1.3))
 def _():
     h, L, W, tw = 'paint#6a7068', 4.4, 2.5, .36
     running(h, L, W, tw, 5, .26, R=.3, front=.62, support=2)
@@ -516,7 +516,7 @@ def _():
         lamp_((s*.85, -1.62, 1.02), .07)
         torus(.065, .016, (s*.55, -2.22, .55), DK, rot=(90, 0, 0), seg=20, seg2=6)
         rbox(.08, .09, .1, .012, (s*.55, -2.14, .5), G)
-        grille(.55, .6, (s*.42, 1.4, 1.335), 8)
+        grille(.55, .6, (s*.42, 1.4, 1.341), 8)
     rivets([(x, -1.83+.0, .86) for x in np.linspace(-.75, .75, 11)], .015, (0, -.7, .7), h)
     with at(-.38, -1.3, 1.1, (-38, 0, 0)):
         box(.46, .05, .3, (0, 0, -.12), h, b=.012)
@@ -589,7 +589,7 @@ def tyre(r, w, m, s=1, rim=.56, lugs=26, nuts=8, chunky=True):
             emit(np.vstack(Vs), np.vstack([F+i*len(p.V) for i in range(lugs)]), 'rubber#232326', soft=15)
 
 
-@asset('military', 'half-track-truck', TK, 'armour transport vehicle ww2')
+@asset('military', 'half-track-truck', TK, 'armour transport vehicle ww2', most=16500, after=lambda: grime('#7d6c4c', 1.4, add=600, kinds=('paint', 'cloth', 'rubber')))
 def _():
     h = 'paint#5a6440'
     for s in sides():
@@ -711,7 +711,7 @@ def _():
         rbox(.3, .16, .34, .05, (s*.62, 2.4, 1.0), 'cloth#6a6a48')
 
 
-@asset('military', 'howitzer-field-gun', TK, 'artillery cannon towed')
+@asset('military', 'howitzer-field-gun', TK, 'artillery cannon towed', after=lambda: grime('#7d6c4c', .9))
 def _():
     h = 'paint#5a6440'
     for s in sides():
@@ -807,7 +807,7 @@ def _():
                 shell()
 
 
-@asset('military', 'anti-air-gun-quad', TK, 'flak artillery turret defence')
+@asset('military', 'anti-air-gun-quad', TK, 'flak artillery turret defence', after=lambda: grime('#7a6c54', .8))
 def _():
     g, h = G, 'paint#6a7058'
     # cruciform outriggers with screw jacks
@@ -929,7 +929,7 @@ def wing_loft(stations, m, s=1, thick=1.):
     loft([r if s < 0 else r[::-1] for r in R], m, soft=45)
 
 
-@asset('military', 'bomber-propeller-plane', TK+' flight', 'aircraft ww2 aeroplane')
+@asset('military', 'bomber-propeller-plane', TK+' flight', 'aircraft ww2 aeroplane', most=18500, after=lambda: grime('#3a3a30', .1, .3, .3))
 def _():
     c, c2 = '#5f6b4c', '#8a94a0'
     n = 40
@@ -1062,7 +1062,7 @@ def _():
         rod((0, -.12, 1.1), (0, -.25, 2.55), .06, 'steel')
 
 
-@asset('military', 'fighter-biplane-red', TK+' flight', 'aircraft ww1 aeroplane')
+@asset('military', 'fighter-biplane-red', TK+' flight', 'aircraft ww1 aeroplane', after=lambda: grime('#4a3226', .5, .4, .25))
 def _():
     r, w = 'cloth#b8302a', 'walnut'
     n = 28
@@ -1186,7 +1186,7 @@ def _():
     box(.05, .12, .014, (0, 3.64, 1.1), 'steel', (-20, 0, 0), b=.003)
 
 
-@asset('military', 'missile-truck-heavy', TK, 'vehicle rocket artillery mobile')
+@asset('military', 'missile-truck-heavy', TK, 'vehicle rocket artillery mobile', most=18500, after=lambda: grime('#7a6a4e', 1.7, add=3000))
 def _():
     h, d = 'paint#55604a', 'paint#48523e'
     for i, y in enumerate((-2.9, -1.6, 1.4, 2.6)):
