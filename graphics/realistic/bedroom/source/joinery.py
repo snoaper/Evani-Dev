@@ -364,7 +364,7 @@ def tidy(o, crease, seed, depth=.0075):
     where = {}
     for j in range(ny+1):
         for i in range(nx+1):
-            where[int(low[j, i])] = rim[j, i] if row[j] < crease-.05 else 9
+            where[int(low[j, i])] = rim[j, i] if row[j] < crease-.34 else 9
     front = {int(v) for v in top[1:-1, 1:-1].ravel()}
     cover = next(p.material_index for p in me.polygons if all(v in front for v in p.vertices))
     for p in me.polygons:

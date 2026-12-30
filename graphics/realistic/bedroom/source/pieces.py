@@ -62,8 +62,10 @@ def vanity():
         board((W_-.11, .02, h), (0, -D/2+.028, z), m, .001)
     apron = [(-W_/2+.06, H-.143), (-W_/2+.06, H-.185)]+[(-W_/2+.06+(W_-.12)*t, H-.185+.022*math.sin(math.pi*t*3)**2+.008*math.sin(math.pi*t)) for t in (i/36 for i in range(1, 36))]+[(W_/2-.06, H-.185), (W_/2-.06, H-.143)]
     prism(apron, .016, (0, -D/2+.026, 0), m, bevel=.002, grain=0)
+    for x in (-.19, .19):
+        board((.020, .02, .118), (x, -D/2+.024, H-.09), m, .001, grain=2)
     k = 1
-    for x, w in ((-.36, .315), (0, .355), (.36, .315)):
+    for x, w in ((-.36, .316), (0, .356), (.36, .316)):
         drawer(f'drawer-{k}', x, -D/2+.012, H-.090, w, .096, D-.08, 'lip', m, lambda x, y, z: bail(x, y, z+.012, b, .065))
         k += 1
     # mirror on scrolled uprights
@@ -101,7 +103,7 @@ def stool():
 def bench():
     m, w = LINEN('flax-linen', '#b7a88f'), OAK()
     W_, D, H = 1.30, .44, .48
-    cushion((W_, D, .12), (0, 0, H-.06), m, r=.035, step=.014, crown=.016, lump=.002, tuft=(8, 3, .026), piping=m)
+    cushion((W_, D, .12), (0, 0, H-.06), m, r=.035, step=.014, crown=.016, lump=.002, tuft=(8, 3, .040), piping=m)
     cushion((W_-.012, D-.012, .06), (0, 0, H-.142), m, r=.010, step=.05, lump=.001)
     for s in (-1, 1):
         for y in (-1, 1):
@@ -210,7 +212,7 @@ def mattress_only():
     top = CLOTH('mattress-damask', '#e8e4da', n=240, size=.24, slub=.1, damask=.86, rough=.6)
     side, tape = CLOTH('mattress-border', '#8f9297', n=100, size=.06, slub=.2, style='twill'), COTTON('tape', '#d8d2c4')
     W_, L, H = 1.35, 1.90, .27
-    cushion((W_, L, H-.012), (0, 0, H/2), top, r=.040, step=.022, crown=.012, lump=.004, tuft=(6, 9, .018), piping=tape)
+    cushion((W_, L, H-.012), (0, 0, H/2), top, r=.040, step=.022, crown=.012, lump=.004, tuft=(6, 9, .034), piping=tape)
     for s in (-1, 1):
         board((W_-.09, .006, H-.10), (0, s*(L/2+.0005), H/2), side, .002, grain=0)
         board((.006, L-.09, H-.10), (s*(W_/2+.0005), 0, H/2), side, .002, grain=1)

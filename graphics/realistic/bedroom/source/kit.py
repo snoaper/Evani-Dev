@@ -352,7 +352,7 @@ def cushion(size, loc, mat, r=.05, step=.03, crown=.0, lump=.004, tuft=None, rot
             pull = 0
             for tx, ty in tufts:
                 d = math.hypot((x-tx)/px, (y-ty)/py)
-                pull = max(pull, math.exp(-(d/.13)**1.0))
+                pull = max(pull, math.exp(-(d/.19)**1.0))
             a, b = (x+sx/2)/px-.5, (y+sy/2)/py-.5
             e1, e2 = a-b/2, a+b/2
             cr = max(math.exp(-(abs(e-round(e))/.045)) for e in (e1, e2))
@@ -554,6 +554,14 @@ def pillow(w, l, loc, rot, mat, solids, fill=1.0, step=.018, flange=0.0, secs=.9
     o = sheet(w, l, step, mat, pose, .13*fill, name)
     drape(o, [], .35, bend=.02, pressure=60*fill, grow=grow, own=False, gravity=0, drag=.985)
     drape(o, solids, secs, bend=.05, pressure=42*fill, grow=grow, own=False, gravity=5, drag=.99)
+    # a stitched seam cannot kink from one stitch to the next
+    (nx, ny, _), _, _ = CUT[o.name]
+    g = np.arange((nx+1)*(ny+1)).reshape(ny+1, nx+1)
+    for side in (g[0], g[-1], g[:, 0], g[:, -1]):
+        for _ in range(4):
+            p = [o.data.vertices[int(i)].co.copy() for i in side]
+            for k in range(1, len(side)-1):
+                o.data.vertices[int(side[k])].co = p[k]*.4+(p[k-1]+p[k+1])*.3
     return o
 
 

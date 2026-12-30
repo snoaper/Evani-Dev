@@ -116,10 +116,22 @@ def iron_bed():
             x = (i-(n-1)/2)*W/n
             tube([(x, y, .34), (x, y, a)], .0065, m, seg=12, smooth=False)
             lathe(rounded([(.007, 0), (.013, .005), (.016, .014), (.013, .023), (.007, .028)], 3), (x, y, (a+.34)/2-.014), b, seg=20)
+        # scrollwork welded to a centre stem, the rail below and each other
+        tube([(0, y, a), (0, y, top+.14)], .0065, m, seg=12, smooth=False)
         for s in (-1, 1):
-            c = [(s*(.05+.10*(1-k/22)*math.cos(k*.42)+.10), y, top-.03+.075*(1-k/26)*math.sin(k*.42)) for k in range(18)]
-            tube(c, .0055, m, seg=10)
-        lathe(rounded([(0, 0), (.018, .004), (.024, .014), (.018, .024), (0, .028)], 3), (0, y-.014, top+.02), b, (90, 0, 0), seg=24)
+            for cx, R, turns in ((.094, .088, 1.75), (.252, .070, 1.6)):
+                n = 46
+                c = []
+                for k in range(n+1):
+                    t = k/n
+                    q = math.pi+t*turns*2*math.pi
+                    r = R*(1-.72*max(0, t-.14)/.86)
+                    c.append((s*(cx+r*math.cos(q)), y, a+R+r*math.sin(q)))
+                tube(c, .0058, m, seg=10)
+                e = c[-1]
+                lathe([(0, -.009), (.007, -.006), (.0095, 0), (.007, .006), (0, .009)], e, m, seg=14)
+                lathe(rounded([(.006, -.008), (.011, -.007), (.011, .007), (.006, .008)], 2), (s*(cx-R), y, a+R), b, seg=16)
+        lathe(rounded([(0, 0), (.018, .004), (.024, .014), (.018, .024), (0, .028)], 3), (0, y-.014, top+.055), b, (90, 0, 0), seg=24)
     for x in (-1, 1):
         F.append(board((.035, L+.04, .035), (x*(W/2+.02), 0, .34), m, .002))
     slats(W+.02, L, .345, PINE())
