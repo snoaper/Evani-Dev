@@ -161,8 +161,8 @@
    0.371,
    0.375
   ],
-  "triangles": 42662,
-  "bytes": 1878044,
+  "triangles": 45482,
+  "bytes": 2040572,
   "moving_parts": [
    "reel"
   ],
@@ -583,8 +583,8 @@
    1.018,
    1.19
   ],
-  "triangles": 72558,
-  "bytes": 2880832,
+  "triangles": 76670,
+  "bytes": 3078180,
   "moving_parts": [
    "wheel_fl",
    "wheel_rl",
@@ -1031,7 +1031,7 @@
    0.458
   ],
   "triangles": 8332,
-  "bytes": 1110288,
+  "bytes": 1489308,
   "sources": {},
   "own_textures": true
  },
