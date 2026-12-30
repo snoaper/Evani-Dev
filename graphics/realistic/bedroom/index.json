@@ -238,10 +238,10 @@
   "size_m": [
    1.402,
    0.394,
-   0.573
+   0.574
   ],
   "triangles": 17808,
-  "bytes": 1842812,
+  "bytes": 1842808,
   "own_textures": true
  },
  "daybed-spindle-white": {
