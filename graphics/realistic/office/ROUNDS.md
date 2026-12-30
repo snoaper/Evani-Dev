@@ -16,3 +16,22 @@ Shared surfaces: finer wood pores, finer and calmer leather grain, softer brushe
 - `paper-shredder`: Clear bin window that shows the shreds.
 - `record-player`: Polished chrome tonearm.
 - `ring-binders`: Even board covering without a repeating stain pattern.
+
+## Round 2
+
+Every model was checked close up. The ones that fell short are listed; the rest were left alone.
+
+- `book-stack`: Headbands at the spine ends; author names no longer clipped.
+- `bookshelf-speaker`: Smooth rubber surrounds.
+- `filled-oak-bookcase`: Headbands at the spine ends; author names no longer clipped.
+- `floor-standing-speaker`: Smooth rubber surrounds.
+- `game-console`: Whole power button, moved clear of the corner.
+- `game-controller`: One-piece direction pad.
+- `glass-tower-pc`: Heatsinks and combed power cables inside; ports have rims and tongues.
+- `mini-desktop-computer`: Ports have metal rims and tongues.
+- `office-scissors`: Handle stems meet the finger loops instead of crossing them.
+- `open-laptop`: Ports have metal rims and tongues.
+- `open-spiral-notebook`: Joined-up pen writing drawn stroke by stroke instead of an italic typeface.
+- `paper-shredder`: Bin filled along the bottom with smaller shreds.
+- `pencil-cup`: Pencils have the scalloped edge a sharpener leaves on six-sided paint.
+- `smart-speaker`: Volume marks sit flush in the top.

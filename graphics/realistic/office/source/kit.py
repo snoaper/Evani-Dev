@@ -612,6 +612,29 @@ def text_block(d, x, y, w, size, lines, ink='#2a2a2c', weight='Regular', lead=1.
         d.text((x, y + i * size * lead), s, font=f, fill=ink)
 
 
+PENS = {  # single-stroke letters: polylines on a grid with the baseline at 0, x-height 4, ascender 8
+    'a': '4,3 3,4 1,4 0,2 1,0 3,0 4,2 4,4 4,1 5,0', 'b': '0,8 0,0 2,0 4,1 4,3 2,4 0,3', 'c': '4,3 3,4 1,4 0,2 1,0 3,0 4,1', 'd': '4,3 2,4 0,3 0,1 2,0 4,1 4,8 4,0 5,0', 'e': '0,2 4,2 4,3 3,4 1,4 0,2 1,0 3,0 4,1',
+    'f': '4,7 3,8 2,7 2,0|0,4 4,4', 'g': '4,3 2,4 0,3 0,1 2,0 4,1 4,4 4,-3 2,-4 0,-3', 'h': '0,8 0,0 0,2 2,4 4,3 4,0', 'i': '1,4 1,1 2,0|1,6 1,6.3', 'j': '2,4 2,-3 1,-4 -1,-3|2,6 2,6.3', 'k': '0,8 0,0|4,4 0,2 4,0', 'l': '1,8 1,1 2,0',
+    'm': '0,4 0,0 0,3 1.5,4 3,3 3,0 3,3 4.5,4 6,3 6,0', 'n': '0,4 0,0 0,2 2,4 4,3 4,0', 'o': '2,4 0,3 0,1 2,0 4,1 4,3 2,4 3,4', 'p': '0,4 0,-4 0,3 2,4 4,3 4,1 2,0 0,1', 'q': '4,3 2,4 0,3 0,1 2,0 4,1 4,4 4,-4 5,-3', 'r': '0,4 0,0 0,2 2,4 3,4',
+    's': '4,3.5 2,4 .5,3 3.5,1.2 2,0 0,.6', 't': '2,7 2,1 3,0 4,.5|0,4.6 4,4.6', 'u': '0,4 0,1 2,0 4,1 4,4 4,0 5,0', 'v': '0,4 2,0 4,4', 'w': '0,4 1.5,0 3,3 4.5,0 6,4', 'x': '0,4 4,0|4,4 0,0', 'y': '0,4 0,1 2,0 4,1 4,4 4,-3 2,-4 0,-3', 'z': '0,4 4,4 0,0 4,0'}
+
+
+def handwrite(d, x, y, text, s, ink, r, width=3):
+    """Joined-up pen writing on the baseline y; s is the x-height in pixels."""
+    k = s / 4; last = None
+    for ch in text:
+        if ch == ' ': x += s * r.uniform(.8, 1.15); last = None; continue
+        g = PENS[ch]; tilt = .22 + r.uniform(-.04, .04); q = k * r.uniform(.92, 1.08); dy = r.uniform(-.07, .07) * s; wd = max(float(p.split(',')[0]) for p in g.split('|')[0].split())
+        for n, st in enumerate(g.split('|')):
+            p = [tuple(map(float, a.split(','))) for a in st.split()]; p = [Vector((x + (a * .82 + b * tilt) * q + r.uniform(-.1, .1) * k, y + dy - b * q + r.uniform(-.12, .12) * k)) for a, b in p]
+            if n == 0 and last is not None: p = [last] + p
+            c = [(v.x, v.y) for v in smoothpath(p, 5)] if len(p) > 1 else [(p[0].x, p[0].y)] * 2
+            for a, b in zip(c, c[1:]): d.line([a, b], fill=ink, width=max(1, round(width * (1.15 if b[1] > a[1] else .85))))
+            if n == 0: end = p[-1]
+        last = end; x += (wd * .82 + 1.5) * q * r.uniform(.93, 1.08)
+    return x
+
+
 def desktop(w, h, seed=3, code=True):
     """An invented desktop with wallpaper, windows and a task bar."""
     im = dawn(w, h, seed); d = ImageDraw.Draw(im); s = h / 1080
@@ -653,10 +676,10 @@ def spine_atlas(n, seed, cols=8):
         x, y = i % cols * cw, i // cols * ch; bg = COVERS[(i * 5 + seed) % len(COVERS)]; ink = '#1f1d1a' if sum(lin(bg)) > 1.75 else '#eadfc4'; t = TITLES[order[i % len(order)]]; d.rectangle([x, y, x + cw, y + ch], fill=bg)
         style = r.randrange(4); g = Image.new('L', (ch, 64), 0); q = ImageDraw.Draw(g); fs = 30
         while font(fs, 'SemiBold').getlength(t) > ch * .66: fs -= 1
-        q.text((ch * .10, 32), t, font=font(fs, 'SemiBold'), fill=255, anchor='lm'); q.text((ch * .95, 32), r.choice(['A. Marlow', 'R. Tane', 'J. Holt', 'M. Osei', 'L. Brandt', 'E. Nakano'])[3:], font=font(18), fill=255, anchor='rm'); g = g.rotate(-90, expand=True); im.paste(ink, (x, y), g)
+        if style == 1: d.rectangle([x, y + ch - 60, x + 64, y + ch - 1], fill=COVERS[(i * 7 + 3) % len(COVERS)])
+        q.text((ch * .10, 32), t, font=font(fs, 'SemiBold'), fill=255, anchor='lm'); q.text((ch * .95, 32), r.choice(['A. Marlow', 'R. Tane', 'J. Holt', 'M. Osei', 'L. Brandt', 'E. Nakano'])[3:], font=font(18), fill=255, anchor='rm') if style != 1 else None; g = g.rotate(-90, expand=True); im.paste(ink, (x, y), g)
         if style in (0, 2):
             for yy in (18, 26, ch - 20): d.rectangle([x, y + yy, x + 64, y + yy + 2], fill=ink)
-        if style == 1: d.rectangle([x, y + ch - 60, x + 64, y + ch - 1], fill=COVERS[(i * 7 + 3) % len(COVERS)])
         # front
         words = t.split(); f = font(32, 'Bold'); L = ['']
         for w in words:
@@ -698,6 +721,8 @@ def book(i, atlas, T, H, D, M, pages, hard=True):
     for k in (0, n - 1): quad((lay[0][0][k], lay[0][1][k], lay[1][1][k], lay[1][0][k]), ((.99, 0), (.99, 1), (.98, 1), (.98, 0)))
     o.append(add(bm.mesh(), m, uv=None, smooth=40))
     o.append(prism([(x, y) for x, y in rr(T - 2 * t - .0001, D - lip - t - .001, .0008, 2)], H - 2 * lip, (0, -lip / 2 + t / 2 + .0002, H / 2), pages, b=0, g=0))
+    if hard:
+        for z in (lip, H - lip): o.append(tube([(-T / 2 + t + .001, -D / 2 + t + .0035, z), (T / 2 - t - .001, -D / 2 + t + .0035, z)], .0011, mat('headband', 'cloth', '#b9a98a', .8, 0, .004), n=6))
     for q in o: place(q, M)
     return o
 
