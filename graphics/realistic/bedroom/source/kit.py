@@ -168,6 +168,8 @@ def prism(pts, depth, loc, mat, rot=(0, 0, 0), bevel=.002, seg=2, grain=None, na
     bm.to_mesh(me)
     o = link(me, name, mat)
     finish(o, bevel, seg, angle)
+    if not bevel:
+        me.set_sharp_from_angle(angle=math.radians(30))
     boxmap(o, grain)
     return place(o, loc, rot)
 

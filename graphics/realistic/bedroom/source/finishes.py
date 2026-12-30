@@ -143,7 +143,7 @@ def painted(name, colour, rough=.42):
     size = (.8, .4)
     st = noise(31, 3, 130, 1.0)
     b = noise(32, 2, 3, 2.)
-    c = lin(colour)*np.exp(.012*st+.02*b)[..., None]
+    c = lin(colour)*np.exp(.010*st+.009*b)[..., None]
     return Mat(name, size, c, bump(st+.4*noise(33, 60, 60, 1.), .000035, size), np.clip(rough+.05*b+.03*st, .1, 1))
 
 
@@ -316,7 +316,7 @@ def waffle(name, colour, n=16, size=.16, rough=.9):
 
 
 @once
-def fleece(name, colour, n=34, size=.30, depth=.004):
+def fleece(name, colour, n=48, size=.30, depth=.0021):
     """Curly pile such as sherpa, boucle or terry loops."""
     d1, d2, ix = cells(71, n)
     e1, e2, _ = cells(72, n*3)
@@ -324,7 +324,7 @@ def fleece(name, colour, n=34, size=.30, depth=.004):
     curl = np.sqrt(np.clip(1-(e1/.8)**2, 0, 1))
     h = .62*b+.38*curl+.05*noise(73, 200, 200, .4)
     g = np.random.default_rng(5).random(n*n+9)[ix]
-    c = lin(colour)*((.42+.62*np.clip(h, 0, 1))*(.94+.10*g))[..., None]
+    c = lin(colour)*((.70+.32*np.clip(h, 0, 1))*(.95+.08*g))[..., None]
     return Mat(name, (size, size), c, bump(h, depth, (size, size)), np.full_like(h, .95), sheen=(tuple(np.clip(lin(colour)*.8, 0, 1)), .7), px=512)
 
 

@@ -353,13 +353,23 @@ def tidy(o, crease, seed, depth=.0075):
     nn /= np.linalg.norm(nn, axis=2, keepdims=True)+1e-12
     vv, uu = np.mgrid[0:ny+1, 0:nx+1]
     rim = np.minimum(np.minimum(uu, nx-uu), np.minimum(vv, ny-vv))
-    off = (.013*np.clip(rim/2, 0, 1))[..., None]
+    off = (.013*np.clip(rim/3, 0, 1)**1.5)[..., None]
     mask = np.zeros(top.shape, bool)
     mask[1:, 1:-1] = True
     mask[-1] = False
     x[low[mask]] = (g-nn*off)[mask]
     me.vertices.foreach_set('co', x.ravel())
     me.update()
+    # the cover wraps round the seam, so the lining only starts a little way in
+    where = {}
+    for j in range(ny+1):
+        for i in range(nx+1):
+            where[int(low[j, i])] = rim[j, i] if row[j] < crease-.05 else 9
+    front = {int(v) for v in top[1:-1, 1:-1].ravel()}
+    cover = next(p.material_index for p in me.polygons if all(v in front for v in p.vertices))
+    for p in me.polygons:
+        if p.material_index != cover and min(where.get(v, 9) for v in p.vertices) < 2:
+            p.material_index = cover
 
 
 def throw(w, ztop, y, width, mat, solids, side=.45, seed=0, fringe=True, hem=.005, angle=0, step=.024):

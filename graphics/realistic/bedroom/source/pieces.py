@@ -329,24 +329,37 @@ def valet():
     for s in (-1, 1):
         tube([(s*.170, .058, H-.19), (s*.176, .02, H-.19)], .006, b, smooth=False)
     # tray
-    board((.30, .12, .012), (0, -.005, .80), m, .003)
-    for y in (-.062, .052):
+    board((.30, .12, .012), (0, -.078, .80), m, .003)
+    for y in (-.135, -.021):
         board((.30, .006, .024), (0, y, .808), m, .002)
-    for x in (-.15, .15):
-        board((.006, .12, .024), (x, -.005, .808), m, .002, grain=1)
+    for x in (-.155, .155):
+        board((.010, .205, .024), (x, -.036, .808), m, .003, grain=1)
     # trousers folded over the bar
     t = CLOTH('charcoal-wool', '#3b3d42', style='twill', n=128, size=.10, slub=.2)
 
-    def pose(u, v):
-        s, r = v-.47, .012
-        if abs(s) < math.pi*r/2:
-            a = s/r
-            return (u*.9, .02+r*math.sin(a), H-.19+r*math.cos(a)), (0, math.sin(a), math.cos(a))
-        k = 1 if s > 0 else -1
-        d = abs(s)-math.pi*r/2
-        return (u*.9, .02+k*(r+.004*math.sin(u*30+d*6)), H-.19-d), (0, k, 0)
-    o = sheet(.27, .94, .013, t, pose, 0, 'trousers')
-    thicken(o, .007)
+    # two legs pressed flat together, hems at the front, waistband behind
+    def leg(r, short, name):
+        def pose(u, v):
+            s = v-.47
+            wide = .74+.34*min(1, max(0, (v-.25)/.55))
+            x = (u+.115)*wide-.105
+            if abs(s) < math.pi*r/2:
+                a = s/r
+                return (x, .02+r*math.sin(a), H-.19+r*math.cos(a)), (0, math.sin(a), math.cos(a))
+            k = 1 if s > 0 else -1
+            d = abs(s)-math.pi*r/2
+            soft = .0025*math.sin(u*26+d*7)*min(1, d*5)+.004*noise.noise(Vector((u*9, d*7, r*90)))*min(1, d*4)
+            return (x, .02+k*(r+.0015+soft*(.4 if r < .015 else 1)), H-.19-d), (0, k, 0)
+        o = sheet(.23, .94-short, .0125, t, pose, 0, name)
+        thicken(o, .0042)
+        # turn-up at the hem and band at the waist
+        for v, tall in ((.021, .042), (.94-short-.019, .038)):
+            c, _ = pose(0, v)
+            k = -1 if v < .47 else 1
+            w = .23*(.74 if k < 0 else 1.08)
+            board((w+.003, .0075, tall), (.115*(.74 if k < 0 else 1.08)-.105, c[1]+k*.001, c[2]), t, .003, grain=2)
+    leg(.0115, .014, 'inner')
+    leg(.0185, 0, 'outer')
 
 
 @model('jewellery-box-walnut', 'Walnut jewellery box, lid open', 'jewellery', 'box', 'walnut', 'velvet')

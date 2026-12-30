@@ -166,19 +166,23 @@ def hanger(x, y, z, turn, wood):
 def shirt(x, y, z, mat, solid_=None, long=.62, seed=0):
     """Garment hanging from a hanger along Y: two draped faces with folds."""
     vs, fs, uv = [], [], []
-    nu, nv = 40, 34
+    nu, nv = 48, 38
     for j in range(nv+1):
-        t = j/nv
+        # the first rows close over the hanger as the shoulder line
+        t = max(0, (j-4)/(nv-4))
+        shut = math.sin(min(j, 4)/4*math.pi/2)
+        lift = .013*math.cos(min(j, 4)/4*math.pi/2)
         zz = z-.075-long*t
         for i in range(nu):
             a = 2*math.pi*i/nu
             c, s = math.cos(a), math.sin(a)
             half = .225+.03*t
-            drop = .072*abs(c)**1.4*(1-t)*1.0
-            thick = (.012+.030*min(1, t*4))*(1+.35*math.sin(3*a+seed))
+            yy = half*abs(c)
+            drop = (.22*yy+.26*max(0, yy-.12)-.011)*(1-t)-lift
+            thick = (.019+.023*min(1, t*4))*(1+.35*min(1, .2+t*5)*math.sin(3*a+seed))
             fold = .012*min(1, t*2.2)*math.sin(9*c+seed+2*t)+.006*math.sin(17*c+seed*2)*t
             q = half*c
-            vs.append((x+(math.copysign(abs(s)**.7, s)*thick+fold), y+q, zz-drop+.006*math.sin(5*c+seed)*t))
+            vs.append((x+((math.copysign(abs(s)**.7, s)*thick+fold)*shut), y+q, zz+.004*(1-t)-drop+.006*math.sin(5*c+seed)*t))
             uv.append((i/nu*1.0/mat['tu'], long*t/mat['tv']))
     for j in range(nv):
         for i in range(nu):
@@ -198,13 +202,62 @@ def shirt(x, y, z, mat, solid_=None, long=.62, seed=0):
     m.thickness = .002
     apply(o)
     o.data.shade_smooth()
-    # sleeves
+    # crumple the body a little, more towards the hem
+    for v in o.data.vertices:
+        t = (z-v.co.z)/long
+        q = Vector((v.co.x*9, v.co.y*7, v.co.z*5+seed))
+        v.co.x += .007*noise.noise(q)*min(1, t*2)+.0035*noise.noise(q*2.7)
+    # sleeves: flattened tubes creased at the elbow, with cuffs
     for s in (-1, 1):
-        P = [Vector((x, y+s*(.20-.0*t), z-.135-t*.02)) for t in (0,)]+[Vector((x+.01*math.sin(seed+t*3), y+s*(.235+.016*math.sin(t*2.2)), z-.15-t*.50)) for t in (0, .2, .4, .6, .8, 1)]
-        w = tube([tuple(p) for p in P], .030, mat, seg=20, name='sleeve')
-        for v in w.data.vertices:
-            v.co.x = x+(v.co.x-x)*(.60+.05*math.sin(v.co.z*31+seed+v.co.y*40))
-            v.co.y += .0035*math.sin(v.co.z*47+seed+v.co.x*60)
+        n, k = 44, 18
+        vs, fs, uv = [], [], []
+        for i in range(n+1):
+            t = i/n
+            cuff = t > .90
+            cy = y+s*(.205+.034*math.sin(min(1, t*3)*math.pi/2)-.022*t+.006*math.sin(t*5+seed))
+            cz = z-.122-.028*(1-math.cos(min(1, t*4)*math.pi/2))-t*.53
+            cx = x+.010*math.sin(seed+t*2.4)
+            wide, thin = .064-.022*t, .021-.007*t
+            if cuff:
+                wide, thin = .047, .0125
+            dome = math.sin(min(1, .12+t/.07)*math.pi/2)
+            wide, thin = wide*dome*(1+.25*max(0, 1-t*4)), thin*dome
+            fold = (1-abs(((t*9+seed) % 1)*2-1))**2*(.0045 if .32 < t < .72 else .0015)*(0 if cuff else 1)
+            for j in range(k):
+                a = 2*math.pi*j/k
+                c, e = math.cos(a), math.sin(a)
+                w = .006*noise.noise(Vector((c*1.5, t*13, seed+s)))*(0 if cuff else 1)
+                vs.append((cx+math.copysign(abs(c)**.8, c)*(wide*.5+w), cy+e*(thin+w+fold*(1+c)), cz+.006*c*math.sin(t*20+seed)*(0 if cuff else 1)))
+                uv.append((j/k*.14/mat['tu'], t*.53/mat['tv']))
+        for i in range(n):
+            for j in range(k):
+                fs.append((i*k+j, i*k+(j+1) % k, (i+1)*k+(j+1) % k, (i+1)*k+j))
+        fs.append(tuple(range(k))[::-1])
+        fs.append(tuple(n*k+j for j in range(k)))
+        w = real.obj('sleeve', vs, fs, mat, uv)
+        if PART[0]:
+            w['part'] = PART[0]
+        lathe([(.0045, 0), (.0045, .0012), (.003, .0016), (0, .0010)], (x+.012, y+s*.232, z-.665), PLAIN('shirt-button', '#e9e4d8', .3), (90 if s < 0 else -90, 0, 0), seg=10)
+    # collar: a stand with a turned-down leaf
+    for lift, out, hgt in ((.0, .0, .030), (.004, .006, -.036)):
+        vs, fs, uv = [], [], []
+        N = 28
+        for i in range(N+1):
+            a = .16+(2*math.pi-.32)*i/N
+            tip = max(0, 1-min(i, N-i)/6)*(hgt < 0)
+            for q in (0, 1):
+                r = 1+(out+.012*q*(hgt < 0))/.05
+                vs.append((x+.034*r*math.cos(a), y+.062*r*math.sin(a), z-.076+.030*(hgt < 0)+lift+hgt*q-.016*tip*q-.014*math.cos(a)))
+                uv.append((i/N*.4/mat['tu'], q*.035/mat['tv']))
+        for i in range(N):
+            fs.append((2*i, 2*i+2, 2*i+3, 2*i+1))
+        w = real.obj('collar', vs, fs, mat, uv)
+        if PART[0]:
+            w['part'] = PART[0]
+        m = w.modifiers.new('t', 'SOLIDIFY')
+        m.thickness = .0022
+        apply(w)
+        w.data.shade_smooth()
     return o
 
 
@@ -232,7 +285,7 @@ def armoire():
 
 @model('wardrobe-sliding-mirror', 'Sliding wardrobe with mirror door', 'wardrobe', 'sliding', 'mirror', 'modern')
 def sliding():
-    m, a, d = OAK(), METAL('champagne-aluminium', '#a89c8a', .34, .03, brushed=1.), PAINT('#d9d6cf', 'warm-grey-lacquer')
+    m, a, d = OAK(), METAL('champagne-aluminium', '#cfc6b6', .30, .02, brushed=.25), PAINT('#d9d6cf', 'warm-grey-lacquer')
     W_, D, H = 1.8, .64, 2.10
     y0 = -D/2
     carcass(W_, D, .06, H, m, .022, back=INSIDE())
@@ -297,7 +350,7 @@ def open_wardrobe():
     x = -W_/2+.11
     k = 0
     while x < W_/2-.10:
-        hanger(x, 0, H-.135, RND.uniform(-5, 5), BEECH())
+        hanger(x, 0, H-.135, RND.uniform(-.8, .8), BEECH())
         shirt(x, 0, H-.135, pal[k % 6], long=(.66, .74, .62, .92, .70, .84)[k % 6], seed=k*1.7)
         x += RND.uniform(.105, .135)
         k += 1
