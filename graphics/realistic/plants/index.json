@@ -763,12 +763,12 @@
    "potted"
   ],
   "size_m": [
-   0.836,
-   1.263,
-   0.784
+   0.834,
+   1.265,
+   0.783
   ],
-  "triangles": 9014,
-  "bytes": 2225632,
+  "triangles": 13070,
+  "bytes": 1811648,
   "own_textures": true
  },
  "scots-pine": {
