@@ -164,6 +164,30 @@
   "sources": {},
   "own_textures": true
  },
+ "mailbox": {
+  "title": "Kerbside mailbox",
+  "tags": [
+   "box",
+   "garden",
+   "letter",
+   "mail",
+   "post",
+   "street"
+  ],
+  "size_m": [
+   0.179,
+   1.315,
+   0.556
+  ],
+  "triangles": 9744,
+  "bytes": 794248,
+  "moving_parts": [
+   "door",
+   "flag"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
  "manhole-cover": {
   "title": "Manhole cover",
   "tags": [
