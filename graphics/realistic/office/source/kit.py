@@ -119,7 +119,7 @@ def surface(kind, n=512):
     if kind == 'gloss':
         return None, .07 * smudge(n, seed), a, al, metal
     if kind == 'blast':
-        return nmap(fnoise(n, 1.1, 1.1, seed), .022), .012 * np.clip(fnoise(n, 45, 45, seed), -2, 2), a + .012 * fnoise(n, 1.2, 1.2, seed + 3), al, metal
+        return nmap(fnoise(n, 1.1, 1.1, seed), .022), .010 * np.clip(fnoise(n, 1.6, 1.6, seed), -2, 2), a + .012 * fnoise(n, 1.2, 1.2, seed + 3), al, metal
     if kind == 'brushed':
         h = fnoise(n, 60, .7, seed) + .5 * fnoise(n, 20, 1.4, seed + 1)
         return nmap(h, .032), .045 * h / 2 + .03 * smudge(n, seed), a + .02 * h, al, metal

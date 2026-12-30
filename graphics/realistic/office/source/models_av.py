@@ -52,21 +52,21 @@ def soundbar():
 def disc(x, z, r, n=56): return [(x + r * cos(2 * pi * i / n), z + r * sin(2 * pi * i / n)) for i in range(n)]
 
 
-def speaker_box(W, D, H, wood, z0, back, cuts):
+def speaker_box(W, D, H, wood, z0, back, cuts, port=None):
     """Hollow cabinet open where the drivers sit; cuts are (x, z, radius) about the floor."""
     prism(rr(W, H, .003, 4), D, (0, 0, z0 + H / 2), wood, axis='y', b=.0016, seg=3, g=2, holes=[disc(x, z - z0 - H / 2, r * .87) for x, z, r in cuts])
-    prism(rr(W - .012, H - .012, .003, 4), .003, (0, D / 2 + .0005, z0 + H / 2), back, axis='y', b=.0008)
+    prism(rr(W - .012, H - .012, .003, 4), .003, (0, D / 2 + .0005, z0 + H / 2), back, axis='y', b=.0008, holes=[disc(port[0], port[1] - z0 - H / 2, port[2])] if port else ())
 
 
 def bookshelf_speaker():
     wd = mat('walnut', 'walnut_veneer', '#6d4a33', .42, 0, .6, tint=.35); bk = mat('baffle', 'plastic', '#1d1e20', .5, 0, .05); fr = mat('frame', 'blast', '#2a2c2f', .4, .8, .05); pa = mat('cone', 'paper', '#26272a', .8, 0, .03, n=2.5); ru = mat('surround', 'rubber', '#17181a', .5, 0, .04, n=.35); dm = mat('dome', 'cloth', '#2c2d30', .5, 0, .008); br = mat('terminal', 'gloss', '#c09a55', .22, 1, .05); W, D, H = .18, .25, .30
-    part('cabinet'); Q = [(0, .107, .068), (0, .235, .044)]; speaker_box(W, D, H, wd, .004, bk, Q); f = -D / 2; prism(rr(W - .012, H - .012, .004, 5), .006, (0, f - .0015, .004 + H / 2), bk, axis='y', b=.0015, seg=3, holes=[disc(x, z - .004 - H / 2, q * .87) for x, z, q in Q]); f -= .0045
+    part('cabinet'); Q = [(0, .107, .068), (0, .235, .044)]; speaker_box(W, D, H, wd, .004, bk, Q, (0, .235, .028)); f = -D / 2; prism(rr(W - .012, H - .012, .004, 5), .006, (0, f - .0015, .004 + H / 2), bk, axis='y', b=.0015, seg=3, holes=[disc(x, z - .004 - H / 2, q * .87) for x, z, q in Q]); f -= .0045
     driver(0, f, .107, .068, pa, ru, dm, fr); driver(0, f, .235, .044, dm, ru, dm, fr, True); label('two-way  8 ohm', .004, 'badge', (0, f - .0001, .0205), ink='#9b9da1', bg='#1d1e20')
     for sx in (-1, 1):
         for sy in (-1, 1): cyl(.008, .005, (sx * .07, sy * .105, .0022), ru, n=20)
-    b = D / 2; prism(rr(.075, .06, .006, 5), .003, (0, b, .08), bk, axis='y', b=.001)
+    b = D / 2; prism(rr(.075, .06, .006, 5), .003, (0, b, .08), bk, axis='y', b=.001); label('120 W   45 Hz - 22 kHz', .0036, 'spec', (0, b + .0022, .135), (0, 0, pi), ink='#b9bbbe', bg='#1d1e20'); [screw((sx * (W / 2 - .016), b + .002, .004 + H / 2 + sz * (H / 2 - .016)), .0032, fr, 'y', -1) for sx in (-1, 1) for sz in (-1, 0, 1)]
     for sx, c in ((-1, '#a32a24'), (1, '#1a1a1b')): cyl(.0085, .006, (sx * .017, b + .004, .08), br, axis='y', b=.001, n=28); cyl(.0078, .012, (sx * .017, b + .012, .08), mat('cap' + c, 'gloss', c, .35, 0, .05), axis='y', b=.0015, n=12)
-    lathe([(.031, .001), (.029, .003), (.025, .002), (.021, -.006), (.019, -.04), (0, -.04)], (0, b, .21), bk, n=56, axis='y'); place(PARTS[-1].obs[-1], Matrix.Translation((0, b, 0)) @ Matrix.Rotation(pi, 4, 'Z') @ Matrix.Translation((0, -b, 0)))
+    lathe([(.032, .0018), (.031, .0032), (.0285, .0034), (.0255, .001), (.0225, -.006), (.0205, -.018), (.0200, -.075)], (0, b, .235), bk, n=64, axis='y'); lathe([(.0200, -.075), (0, -.075)], (0, b, .235), mat('void', 'flat', '#030303', .95), n=64, axis='y'); place(PARTS[-1].obs[-2], Matrix.Translation((0, b, 0)) @ Matrix.Rotation(pi, 4, 'Z') @ Matrix.Translation((0, -b, 0))); place(PARTS[-1].obs[-1], Matrix.Translation((0, b, 0)) @ Matrix.Rotation(pi, 4, 'Z') @ Matrix.Translation((0, -b, 0)))
 
 
 def floor_speaker():
@@ -99,7 +99,7 @@ def headphones():
     for sy in (-1, 1): tube([arc(t, R - .0014, sy * .0135) for t in np.linspace(-.93, .93, 60)], .0005, st, n=6)
     for sx, n in ((-1, 'cup_left'), (1, 'cup_right')):
         part(n, (sx * .076, 0, .11)); X = sx * .076
-        box((.0022, .013, .05), (X, 0, .10), al, b=.0008); tube([(X + sx * .006 * cos(a) ** 2 * 0, .0435 * cos(a), .05 + .052 * sin(a)) for a in np.linspace(-.12, pi + .12, 40)], .0032, al, sec=[(x * .55, y * 1.3) for x, y in rr(2, 2, .6, 4)], up=(1, 0, 0), smooth=50)
+        box((.0068, .0325, .024), (sx * .0765, 0, .119), sh, b=.0028, seg=4); prism(rr(.0135, .044, .004, 5), .0022, (X, 0, .098), al, axis='x', b=.0006); [box((.0004, .006, .0005), (X + sx * .0012, 0, .0905 + i * .0034), blk, b=0) for i in range(5)]; cyl(.0068, .0075, (X, 0, .0995 + .0), al, axis='x', b=.0012, n=32); tube([(X + sx * .006 * cos(a) ** 2 * 0, .0435 * cos(a), .05 + .052 * sin(a)) for a in np.linspace(-.12, pi + .12, 40)], .0032, al, sec=[(x * .55, y * 1.3) for x, y in rr(2, 2, .6, 4)], up=(1, 0, 0), smooth=50)
         for sy in (-1, 1): cyl(.0045, .006, (X, sy * .0425, .046), al, axis='y', b=.001, n=24)
         ov = [(.036 * cos(a), .046 * sin(a)) for a in [2 * pi * i / 64 for i in range(64)]]; M = Matrix.Translation((X - sx * .004, 0, .05)) @ Matrix.Rotation(sx * math.radians(-6), 4, 'Y')
         place(prism(ov, .019, (0, 0, 0), sh, axis='x', b=.005, seg=5), M); place(prism([(a * .72, b * .72) for a, b in ov], .0008, (sx * .0095, 0, 0), al, axis='x', b=.0003), M); place(prism([(a * .69, b * .69) for a, b in ov], .0008, (sx * .0099, 0, 0), sh, axis='x', b=.0003), M)
@@ -154,6 +154,7 @@ def receiver():
     part('rear'); y = D / 2 + .0002; box((W - .01, .002, H - .01), (0, y, z), mat('rear_plate', 'plastic', '#2b2d30', .5, 0, .05), b=.0004); br = mat('gold', 'gloss', '#c09a55', .25, 1, .04)
     for i in range(10):
         for k, c in enumerate(('#b0342b', '#e3e2de')): cyl(.0052, .003, (-.18 + i * .017, y + .002, z + .045 - k * .017), mat('rca' + c, 'plastic', c, .5, 0, .03), axis='y', b=.0005, n=20); cyl(.0036, .010, (-.18 + i * .017, y + .005, z + .045 - k * .017), br, axis='y', b=.0005, n=16)
+    [label(t, .0036, 'r_' + t.split()[0], (x, y + .00105, zz), (0, 0, pi), ink='#c9cbce', bg='#2b2d30') for t, x, zz in (('LINE INPUTS', -.09, z + .062), ('DIGITAL', .09, z + .062), ('SPEAKERS  8 ohm', .045, z - .020), ('AC 230 V  50 Hz', -.15, z - .020))]; prism(rr(.027, .020, .003, 4), .004, (-.15, y + .002, z - .042), dk, axis='y', b=.0008)
     for i in range(6): prism(rr(.0155, .006, .0018, 3), .001, (.03 + i * .024, y + .0012, z + .045), dk, axis='y', b=0)
     for i in range(10): cyl(.007, .016, (-.05 + i * .021, y + .008, z - .035), mat('post' + '#b0342b' if i % 2 else 'post_black', 'gloss', '#b0342b' if i % 2 else '#19191a', .3, 0, .04), axis='y', b=.0012, n=12)
 

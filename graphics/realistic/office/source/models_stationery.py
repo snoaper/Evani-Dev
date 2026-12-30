@@ -58,7 +58,7 @@ def pen_cup():
 
 
 def stapler():
-    en = mat('enamel', 'gloss', '#7e2b27', .24, 0, .08, coat=.7); al = mat('steel', 'brushed', '#c2c5c8', .24, 1, .05); rub = mat('base_pad', 'rubber', '#1a1a1b', .8, 0, .04); dk = mat('dark', 'plastic', '#222326', .5, 0, .05); L = .152
+    en = mat('enamel', 'gloss', '#7e2b27', .24, 0, .08, coat=.7); al = mat('steel', 'brushed', '#c2c5c8', .24, 1, .018, n=.6); rub = mat('base_pad', 'rubber', '#1a1a1b', .8, 0, .04); dk = mat('dark', 'plastic', '#222326', .5, 0, .05); L = .152
     part('base'); prof = [(-.076, .003), (-.074, .0095), (-.068, .0115), (.045, .0115), (.066, .015), (.075, .013), (.077, .003)]
     prism(prof, .036, (0, 0, 0), en, axis='x', b=.0025, seg=4); prism(rr(.034, .148, .008, 6), .004, (0, 0, .002), rub, b=.0012); prism(rr(.017, .015, .002, 4), .0022, (0, -.062, .0123), al, b=.0005)
     for s in (-1, 1): box((.0035, .0016, .0006), (s * .0028, -.0625, .0135), dk, b=.0002)

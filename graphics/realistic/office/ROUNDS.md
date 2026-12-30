@@ -35,3 +35,19 @@ Every model was checked close up. The ones that fell short are listed; the rest 
 - `paper-shredder`: Bin filled along the bottom with smaller shreds.
 - `pencil-cup`: Pencils have the scalloped edge a sharpener leaves on six-sided paint.
 - `smart-speaker`: Volume marks sit flush in the top.
+
+## Round 3
+
+Bead-blasted metal no longer looks cloudy on large flat faces.
+
+- `bookshelf-speaker`: Real recessed bass port, back panel screws and rating text.
+- `desk-stapler`: Finer grain on the steel parts.
+- `glass-tower-pc`: Rear fan grille, audio jacks, network port, slot screws and graphics card outputs.
+- `height-adjustable-desk`: Smooth inner leg tubes instead of noisy ones.
+- `inkjet-printer`: Rear cover latches and rating text.
+- `leather-executive-chair`: Seat and back cushions no longer poke through the wooden shell.
+- `office-desk-phone`: The stand now follows the body to the desk; rear sockets, vents and feet added.
+- `over-ear-headphones`: Headband ends in a housing with a marked slider and swivel.
+- `steel-filing-cabinet`: Rivets on the back panel.
+- `stereo-receiver`: Rear labels and power inlet.
+- `wifi-router`: Antennas moved clear of the rear ports and splayed outwards.
