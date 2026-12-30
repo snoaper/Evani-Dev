@@ -36,11 +36,10 @@ def treads(path, w, pitch, x=0., m='darksteel', pad=RB, th=.035):
     n0 = len(S.parts)
     S.stack.append(np.eye(4))
     try:
-        box(w, p*.8, th*.55, (0, 0, -th*.55), m, b=0)
-        box(w*.98, p*.2, th*.75, (0, -p*.12, 0), m, b=0)
+        hull([(x*w/2, y*p*.4, -th*.55) for x in sides() for y in sides()]+[(x*w/2, y, th*.35) for x in sides() for y in (-p*.16, 0)], m, 0)
         for e in sides():
             box(w*.1, p*1.06, th*.6, (e*w*.47, 0, -th*.5), m, b=0)
-            box(w*.36, p*.36, th*.5, (e*w*.21, p*.2, 0), pad, b=0)
+        box(w*.76, p*.34, th*.5, (0, p*.2, 0), pad, b=0)
         hull([(e*w*.035, y*p*.2, -th*.5) for e in sides() for y in sides()]+[(0, y*p*.1, -th*2.6) for y in sides()], m, 0)
     finally:
         S.stack.pop()
@@ -57,13 +56,13 @@ def treads(path, w, pitch, x=0., m='darksteel', pad=RB, th=.035):
         emit(V, F, part.mat, soft=20, grain='xyz'[part.grain])
 
 
-def road_wheel(r, w, m, s=1, holes=6, tyre=True, seg=30):
+def road_wheel(r, w, m, s=1, holes=6, tyre=True, seg=22):
     """Dished road wheel with a rubber tyre, hub cap and bolts. It turns about X; s is the outer side."""
     with at(rot=(0, s*90, 0)):
         if tyre:
-            lathe([(r*.86, -w/2), (r*.97, -w/2), (r, -w*.42), (r, w*.42), (r*.97, w/2), (r*.86, w/2)], m='rubber', seg=seg)
-        lathe([(0, -w*.4), (r*.88, -w*.4), (r*.88, w*.44), (r*.8, w*.44), (r*.72, w*.12), (r*.42, w*.3), (r*.3, w*.34), (r*.28, w*.62), (r*.2, w*.7), (0, w*.7)], m=m, seg=seg, soft=35)
-        stamp(lambda: lathe([(r*.03, 0), (r*.03, r*.03), (0, r*.035)], m=DK, seg=6), [((r*.36*math.cos(a), r*.36*math.sin(a), w*.32), (0, 0, 1)) for a in np.arange(8)*TAU/8])
+            lathe([(r*.86, -w/2), (r*.97, -w/2), (r, -w*.42), (r, w/2), (r*.86, w/2)], m='rubber', seg=seg)
+        lathe([(0, -w*.4), (r*.88, -w*.4), (r*.88, w*.44), (r*.8, w*.44), (r*.72, w*.12), (r*.32, w*.33), (r*.28, w*.64), (0, w*.7)], m=m, seg=seg, soft=35)
+        stamp(lambda: lathe([(r*.03, 0), (r*.03, r*.03), (0, r*.035)], m=DK, seg=6), [((r*.36*math.cos(a), r*.36*math.sin(a), w*.32), (0, 0, 1)) for a in np.arange(6)*TAU/6])
         if holes:
             for a in np.arange(holes)*TAU/holes+.2:
                 lathe([(r*.085, 0), (r*.07, r*.012), (0, r*.012)], (r*.6*math.cos(a), r*.6*math.sin(a), w*.195), 'black', 12, (0, 0, 0))
@@ -85,7 +84,7 @@ def sprocket(r, w, m, s=1, teeth=13):
 def tow(pts, r=.018):
     """Steel cable with spliced eyes."""
     P = spline(pts, 7)
-    tube(P, r, 'rope#4a4a4c', 8, 0)
+    tube(P, r, G, 8, 0)
     for e, d in ((P[0], P[0]-P[2]), (P[-1], P[-1]-P[-3])):
         d = d/np.linalg.norm(d)
         c = e+d*r*3
@@ -175,7 +174,7 @@ def running(h, L, W, tw, wheels, r, z=.12, support=3, holes=6, dual=False, R=.36
         with node('track_l' if s > 0 else 'track_r', s*(W/2-tw/2), 0, 0):
             a, b = -L/2+R+.06, L/2-R-.06
             path = loop_(a, b, .045, R, .035, za=front, zb=front-.06)
-            treads(path, tw, .155)
+            treads(path, tw, .185)
             i0 = R-.055
             with at(0, a, front):
                 sprocket(i0, tw*.62, h, s)
@@ -214,11 +213,11 @@ def stowage(h, W, tw, z, L):
             box(.03, .04, .09, (x+s*tw*.37, L*.2+y, z+.12), G, b=.006)
         box(tw*.6, .02, .012, (x, L*.2, z+.226), G, b=.002)
         if s > 0:
-            rod((x-.05, -L*.17, z+.075), (x-.05, L*.07, z+.075), .02, 'walnut')
+            rod((x-.05, -L*.17, z+.075), (x-.05, L*.07, z+.075), .02, 'paint#6a4a30')
             extr(spline([(-.09, 0), (.09, 0), (.085, .2), (0, .25), (-.085, .2)], 2, True), .015, (x-.05, -L*.17-.2, z+.07), G, 'xy', b=.003)
             for y in (-L*.12, L*.03):
                 box(.12, .035, .07, (x-.05, y, z+.03), G, b=.006)
-            rod((x+.12, -L*.14, z+.06), (x+.12, L*.08, z+.06), .018, 'walnut')
+            rod((x+.12, -L*.14, z+.06), (x+.12, L*.08, z+.06), .018, 'paint#6a4a30')
             box(.05, .05, .2, (x+.12, -L*.14, z+.06), G, (90, 0, 0), c=True, b=.01)
         else:
             tow([(x-.08, -L*.24, z+.06), (x+.1, -L*.18, z+.06), (x-.1, -L*.06, z+.055), (x+.08, L*.06, z+.055), (x, L*.09, z+.055)])
@@ -240,7 +239,7 @@ def grille(w, l, at_, n=9, m=G):
             box(w+.05, .03, .044, (0, s*(l/2+.012), 0), m, b=.006)
 
 
-def exhaust(at_, m='rust#6a4a38'):
+def exhaust(at_, m='paint#5a4034'):
     with at(*at_):
         cyl(.095, .55, m=m, axis='x', seg=22, b=.02)
         for x in (-.18, 0, .18):
@@ -319,7 +318,7 @@ def _():
         with at(0, 1.42, .16):
             for i, x in enumerate((-.32, 0, .32)):
                 rbox(.3, .17, .26, .05, (x, 0, .02), ('cloth#6a6a48', 'cloth#7a6a4a')[i % 2], k=2)
-                box(.03, .185, .27, (x, 0, .015), 'leather#4a3420', b=.004)
+                box(.03, .185, .27, (x, 0, .015), 'paint#6a5038', b=.004)
             for z in (.02, .24):
                 tube([(-.5, -.08, z), (-.5, .11, z), (.5, .11, z), (.5, -.08, z)], .012, G, 7, 0)
 
@@ -327,7 +326,7 @@ def _():
 @asset('military', 'tank-modern-desert', TK, 'armour main battle vehicle')
 def _():
     h, L, W, tw = 'paint#b8a070', 6.6, 3.45, .6
-    running(h, L, W, tw, 7, .33, R=.36, front=.74)
+    running(h, L, W, tw, 7, .33, R=.36, front=.74, holes=0)
     w = (W-2*tw)/2-.03
     hull([(x*w, y, z) for x in sides() for y, z in ((-3.1, .75), (-2.75, .42), (2.9, .45), (3.1, 1.0), (-2.6, 1.05))], h, .02)
     hull([(x*q, y, z) for x in sides() for q, y, z in ((1.68, -2.7, 1.12), (1.68, 2.95, 1.14), (1.55, -1.75, 1.38), (1.62, 2.9, 1.46), (w, -3.15, .8), (w, -3.2, .95), (1.62, .6, 1.4))], h, .02)
@@ -413,7 +412,7 @@ def _():
 @asset('military', 'tank-heavy-winter', TK, 'armour vehicle ww2 snow')
 def _():
     h, L, W, tw = 'paint#d4d8d8', 6.2, 3.35, .66
-    running(h, L, W, tw, 8, .36, holes=0, dual=True, R=.36, front=.76, support=1)
+    running(h, L, W, tw, 8, .36, holes=0, dual=True, R=.34, front=.69, support=1)
     w = (W-2*tw)/2-.02
     hull([(x*w, y, z) for x in sides() for y, z in ((-2.95, .8), (-2.7, .42), (2.85, .46), (3.0, 1.1), (-2.75, 1.1))], h, .02)
     # stepped, boxy upper hull with interlocked plates
@@ -443,13 +442,13 @@ def _():
         grille(.62, .62, (s*1.12, 1.45, 1.62), 8)
         grille(.62, .5, (s*1.12, 2.35, 1.62), 6)
         with at(s*.5, 2.98, 1.1):
-            lathe([(.13, 0), (.13, .5), (.11, .53)], m='rust#6a4a38', seg=22)
-            lathe([(.085, .5), (.085, .7), (.07, .7), (.07, .5)], m='rust#5a3a2a', seg=18)
+            lathe([(.13, 0), (.13, .5), (.11, .53)], m='paint#5a4034', seg=22)
+            lathe([(.085, .5), (.085, .7), (.07, .7), (.07, .5)], m='paint#4a3024', seg=18)
             for z in (.08, .42):
                 torus(.135, .013, (0, 0, z), G, seg=24, seg2=6)
     box(1.1, .75, .06, (0, 1.9, 1.61), h, b=.012)
     bolts([(x*.48, 1.9+y*.3, 1.67) for x in sides() for y in sides()], .024)
-    rod((-1.45, -.9, 1.66), (-1.45, .6, 1.66), .022, 'walnut')
+    rod((-1.45, -.9, 1.66), (-1.45, .6, 1.66), .022, 'paint#6a4a30')
     tow([(1.4, -1.5, 1.65), (1.47, -.6, 1.64), (1.36, .2, 1.64), (1.45, .9, 1.64)], .022)
     tow([(-1.25, -1.5, 1.65), (-1.2, -.6, 1.64), (-1.28, .2, 1.64), (-1.2, .9, 1.64)], .022)
     with node('turret', 0, -.25, 1.64):
@@ -495,7 +494,7 @@ def _():
     # snow lying on the flat plates
     g = np.random.default_rng(7)
     for i, (x, y, z, sx, sy) in enumerate(((-.9, -2.75, 1.1, .7, .3), (.7, -2.7, 1.1, .8, .28), (0, 2.7, 1.625, 1.3, .25), (-1.36, 1.9, 1.63, .28, .6), (.1, .95, 2.4, .5, .4), (.5, -.95, 2.4, .35, .25), (0, 1.55, 2.29, .75, .28), (1.45, 2.6, 1.63, .26, .3), (-1.38, -1.2, 1.63, .25, .5))):
-        blob(1, (x, y, z), 'snow', (sx*.5, sy*.55, .05), n=.22, freq=2, sub=3)
+        blob(1, (x, y, z), 'snow', (sx*.5, sy*.55, .05), n=.22, freq=2, sub=2)
     for s in sides():
         for i in range(6):
             blob(.09, (s*(W/2-.1), -2.4+i*.95+g.uniform(-.1, .1), 1.11), 'snow', (1.2, 2.2, .3), n=.2, sub=2)
@@ -512,7 +511,7 @@ def _():
     stowage(h, W, tw, .985, L)
     # riveted plates
     for s in sides():
-        rivets([(s*(1.2-.18*t), y, .99+.36*t) for t in (.12, .92) for y in np.linspace(-1.0, 1.75, 15)], .015, (s, 0, .5), h)
+        rivets([(s*(1.2-.18*t), y, .99+.36*t) for t in (.12, .92) for y in np.linspace(-1.0, 1.75, 11)], .015, (s, 0, .5), h)
         rivets([(s*w*(.96), -2.0+.0*i, .5) for i in range(1)], .015, (0, -1, 0), h)
         lamp_((s*.85, -1.62, 1.02), .07)
         torus(.065, .016, (s*.55, -2.22, .55), DK, rot=(90, 0, 0), seg=20, seg2=6)
@@ -549,7 +548,7 @@ def _():
         with node('machine_gun', .3, -.32, .74):
             rod((0, 0, -.2), (0, 0, 0), .022, G)
             mg(.85)
-        with at(-.62, -.2, .5):
+        with at(-.6, -.42, .5):
             lathe([(.0, -.1), (.09, -.07), (.13, .02), (.135, .06), (.12, .07)], m=G, seg=26, rot=(90, 0, 0))
             lathe([(.12, .055), (.07, .075), (0, .08)], m='glow#fff0c0*1.1', seg=22, rot=(90, 0, 0))
             rod((0, 0, -.12), (0, 0, -.25), .02, G)
@@ -557,8 +556,8 @@ def _():
         jerrycan((-.32, .88, .1), (0, 0, 90))
         jerrycan((.14, .88, .1), (0, 0, 90))
         box(.94, .24, .02, (-.08, .88, .08), G, b=.004)
-        text('12', .24, (.71, .1, .2), 'white', (0, -14, 90), t=.02)
-        text('12', .24, (-.71, .1, .2), 'white', (0, 14, -90), t=.02)
+        text('12', .24, (.71, .22, .2), 'white', (0, -14, 90), t=.02)
+        text('12', .24, (-.71, .42, .2), 'white', (0, 14, -90), t=.02)
 
 
 def tyre(r, w, m, s=1, rim=.56, lugs=26, nuts=8, chunky=True):
@@ -646,7 +645,7 @@ def _():
         beam((s*.36, -2.5, .57), (s*.36, -2.9, .57), .08, .12, G)
     cyl(.1, .62, (0, -2.98, .6), DK, axis='x', seg=24)
     for i in range(12):
-        torus(.105, .013, ((i-5.5)*.045, -2.98, .6), 'rope#6a6a6c', axis='x', seg=22, seg2=5)
+        torus(.105, .013, ((i-5.5)*.045, -2.98, .6), 'steel', axis='x', seg=22, seg2=5)
     # armoured crew box: sides, rear with door, bench seats, windscreen shutter held open
     box(1.96, 3.25, .05, (0, .66, .82), G, b=0)
     for s in sides():
@@ -655,10 +654,10 @@ def _():
         rivets([(s*1.0, y, z) for y in (-.36, .55, 1.4, 2.2) for z in np.linspace(1.02, 1.6, 5)], .014, (s, 0, 0), h)
         extr(rrect(.5, .22, .02, 3), .022, (s*1.002, -.66, 1.42), h, 'yz', b=.005)
         box(.012, .3, .035, (s*1.016, -.66, 1.42), 'black', b=0)
-        rbox(.34, 2.3, .09, .03, (s*.76, 1.0, 1.12), 'leather#5a4030')
+        rbox(.34, 2.3, .09, .03, (s*.76, 1.0, 1.12), 'cloth#6a5440')
         for i in range(5):
             box(.345, .015, .01, (s*.76, .1+i*.46, 1.205), 'leather#3a2a20', b=0)
-        rbox(.07, 2.3, .34, .03, (s*.93, 1.0, 1.24), 'leather#5a4030')
+        rbox(.07, 2.3, .34, .03, (s*.93, 1.0, 1.24), 'cloth#6a5440')
         jerrycan((s*1.1, -.62, .62), (0, 0, 0))
         star_(.26, (s*1.004, .95, 1.31), (0, 0, 90*s))
         for i in range(3):
@@ -692,8 +691,8 @@ def _():
             rod((0, 0, 0), (.185, 0, 0), .01, G, seg=6)
         rod((0, 0, 0), (0, 0, -.3), .018, G)
     for s in sides():
-        rbox(.5, .46, .12, .04, (s*.42, -.42, 1.0), 'leather#5a4030')
-        rbox(.5, .1, .46, .04, (s*.42, -.17, 1.06), 'leather#5a4030', (-8, 0, 0))
+        rbox(.5, .46, .12, .04, (s*.42, -.42, 1.0), 'cloth#6a5440')
+        rbox(.5, .1, .46, .04, (s*.42, -.17, 1.06), 'cloth#6a5440', (-8, 0, 0))
     # gun ring over the co-driver
     with at(-.42, -.3, 1.9):
         torus(.42, .03, m=G, seg=44, seg2=8)
@@ -707,7 +706,7 @@ def _():
     # rolled canvas and packs
     lathe([(0, -.8), (.11, -.8), (.12, -.6), (.115, .6), (.11, .8), (0, .8)], (0, 2.45, 1.55), 'cloth#7a7250', 20, (0, 90, 0))
     for x in (-.5, 0, .5):
-        torus(.122, .012, (x, 2.45, 1.55), 'leather#4a3420', axis='x', seg=22, seg2=6)
+        torus(.122, .012, (x, 2.45, 1.55), G, axis='x', seg=22, seg2=6)
     for s in sides():
         rbox(.3, .16, .34, .05, (s*.62, 2.4, 1.0), 'cloth#6a6a48')
 
@@ -788,7 +787,7 @@ def _():
         if live:
             lathe([(.05, .36), (.05, .47), (.051, .475), (.051, .49), (.05, .495), (.044, .58), (.028, .66), (.014, .705), (0, .71)], m=h, seg=24, sm=1)
             lathe([(.0515, .473), (.0515, .488)], m='copper', seg=24)
-            lathe([(.0465, .553), (.0425, .59)], m='paint#e8c030', seg=22)
+            lathe([(.049, .553), (.0445, .59)], m='paint#e8c030', seg=22)
     for i in range(2):
         with at(1.42+i*.16, .55+.06*i, 0):
             shell()
@@ -1096,7 +1095,7 @@ def _():
                     q = (v-.5)*wd
                     return 1.18*u, -q*math.sin(t), q*math.cos(t)+.02*math.sin(u*math.pi)
                 sheet(blade, 18, 6, 'walnut', .035, soft=60)
-                sheet(lambda u, v: tuple(np.array(blade(.84+.16*u, v*.35-.005))*[1.003, 1, 1]), 4, 2, 'brass', .038, soft=60)
+                sheet(lambda u, v: tuple(np.array(blade(.84+.158*u, v*.33+.02))*[1.004, 1, 1]+[0, .003, 0]), 4, 2, 'brass', .06, soft=60)
     # two wings with ribs under the fabric, scalloped trailing edge and black-and-white insignia
     for z, sp, ly, ch, dh in ((1.13, 3.5, -1.2, 1.25, .035), (2.6, 3.95, -1.5, 1.32, .02)):
         f = foil(9)
