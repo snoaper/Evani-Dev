@@ -357,7 +357,10 @@ def to_object(parts, name):
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
     bm.to_mesh(me); bm.free()
     ob = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(ob)
-    for m in mats: me.materials.append(node_material(m))
+    # weight normals by face area so flat faces stay flat beside small rounded edges
+    w = ob.modifiers.new('wn', 'WEIGHTED_NORMAL'); w.keep_sharp = True; w.weight = 60
+    me2 = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get())); ob.modifiers.clear(); ob.data = me2
+    for m in mats: me2.materials.append(node_material(m))
     return ob, nodes, mats
 
 def node_material(name):
@@ -502,6 +505,7 @@ def build(name, fn, path, size=1024, meta=None):
             k = sum(len(f.vertices) - 2 for f in ob.data.polygons)
             if k > info['tris']: raise SystemExit(f'{name}: {k} triangles, over its {info["tris"]} limit')
         unwrap(ob, size, info.get('angle', 66)); r = bake(ob, size)
+        if info.get('smooth'): r['normal'][:] = (.5, .5, 1)   # polished parts keep only their mesh normals
         ao = np.clip(r['ao'][..., :1], 0, 1) ** .9
         tex = dict(color=enc(to_srgb(r['color']), 'color', 90), normal=enc(r['normal'], 'normal', 90, size > 1024), orm=enc(np.concatenate([ao, r['rm'][..., 1:]], -1), 'orm', 85))
         ob.data.calc_tangents(); opaque = (ob, nodes, mats)

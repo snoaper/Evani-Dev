@@ -18,6 +18,45 @@
   "sources": {},
   "own_textures": true
  },
+ "avocado-half": {
+  "title": "Avocado half",
+  "tags": [
+   "avocado",
+   "food",
+   "fresh",
+   "fruit",
+   "half",
+   "stone"
+  ],
+  "size_m": [
+   0.1,
+   0.048,
+   0.074
+  ],
+  "triangles": 31356,
+  "bytes": 1059404,
+  "sources": {},
+  "own_textures": true
+ },
+ "baguette": {
+  "title": "Baguette",
+  "tags": [
+   "baguette",
+   "bakery",
+   "bread",
+   "food",
+   "french"
+  ],
+  "size_m": [
+   0.56,
+   0.059,
+   0.076
+  ],
+  "triangles": 60716,
+  "bytes": 2580800,
+  "sources": {},
+  "own_textures": true
+ },
  "baking-sheet": {
   "title": "Baking sheet",
   "tags": [
@@ -57,6 +96,46 @@
   "sources": {},
   "own_textures": true
  },
+ "bananas": {
+  "title": "Bunch of bananas",
+  "tags": [
+   "banana",
+   "bunch",
+   "food",
+   "fruit",
+   "tropical"
+  ],
+  "size_m": [
+   0.143,
+   0.127,
+   0.163
+  ],
+  "triangles": 41936,
+  "bytes": 1710604,
+  "sources": {},
+  "own_textures": true
+ },
+ "bell-pepper": {
+  "title": "Red bell pepper",
+  "tags": [
+   "bell",
+   "capsicum",
+   "food",
+   "fresh",
+   "pepper",
+   "red",
+   "vegetable"
+  ],
+  "size_m": [
+   0.071,
+   0.105,
+   0.07
+  ],
+  "triangles": 45576,
+  "bytes": 1202948,
+  "sources": {},
+  "own_textures": true
+ },
  "box-grater": {
   "title": "Box grater",
   "tags": [
@@ -90,8 +169,27 @@
    0.02,
    0.036
   ],
-  "triangles": 53914,
-  "bytes": 2436136,
+  "triangles": 42250,
+  "bytes": 1717872,
+  "sources": {},
+  "own_textures": true
+ },
+ "broccoli": {
+  "title": "Broccoli",
+  "tags": [
+   "broccoli",
+   "food",
+   "fresh",
+   "green",
+   "vegetable"
+  ],
+  "size_m": [
+   0.121,
+   0.113,
+   0.124
+  ],
+  "triangles": 97636,
+  "bytes": 5362500,
   "sources": {},
   "own_textures": true
  },
@@ -116,6 +214,25 @@
   "sources": {},
   "own_textures": true
  },
+ "carrot": {
+  "title": "Carrot",
+  "tags": [
+   "carrot",
+   "food",
+   "fresh",
+   "root",
+   "vegetable"
+  ],
+  "size_m": [
+   0.227,
+   0.032,
+   0.033
+  ],
+  "triangles": 20652,
+  "bytes": 863716,
+  "sources": {},
+  "own_textures": true
+ },
  "cast-iron-skillet": {
   "title": "T",
   "tags": [
@@ -128,6 +245,25 @@
   ],
   "triangles": 45516,
   "bytes": 2250884,
+  "sources": {},
+  "own_textures": true
+ },
+ "cheese-wedge": {
+  "title": "Wedge of Swiss cheese",
+  "tags": [
+   "cheese",
+   "dairy",
+   "food",
+   "swiss",
+   "wedge"
+  ],
+  "size_m": [
+   0.122,
+   0.063,
+   0.088
+  ],
+  "triangles": 80700,
+  "bytes": 2440424,
   "sources": {},
   "own_textures": true
  },
@@ -146,8 +282,8 @@
    0.02,
    0.049
   ],
-  "triangles": 42571,
-  "bytes": 2026940,
+  "triangles": 30756,
+  "bytes": 1345756,
   "sources": {},
   "own_textures": true
  },
@@ -165,8 +301,28 @@
    0.024,
    0.25
   ],
-  "triangles": 349540,
-  "bytes": 10995432,
+  "triangles": 1596,
+  "bytes": 771216,
+  "sources": {},
+  "own_textures": true
+ },
+ "coffee-mug": {
+  "title": "Stoneware mug of coffee",
+  "tags": [
+   "coffee",
+   "cup",
+   "drink",
+   "mug",
+   "stoneware",
+   "tableware"
+  ],
+  "size_m": [
+   0.12,
+   0.095,
+   0.085
+  ],
+  "triangles": 37628,
+  "bytes": 1370300,
   "sources": {},
   "own_textures": true
  },
@@ -204,7 +360,85 @@
    0.168
   ],
   "triangles": 59978,
-  "bytes": 2419428,
+  "bytes": 1882344,
+  "sources": {},
+  "own_textures": true
+ },
+ "croissant": {
+  "title": "Croissant",
+  "tags": [
+   "bakery",
+   "bread",
+   "breakfast",
+   "croissant",
+   "food",
+   "pastry"
+  ],
+  "size_m": [
+   0.172,
+   0.059,
+   0.11
+  ],
+  "triangles": 50396,
+  "bytes": 2743600,
+  "sources": {},
+  "own_textures": true
+ },
+ "dinner-fork": {
+  "title": "Dinner fork",
+  "tags": [
+   "cutlery",
+   "fork",
+   "silverware",
+   "steel",
+   "tableware"
+  ],
+  "size_m": [
+   0.198,
+   0.013,
+   0.027
+  ],
+  "triangles": 19420,
+  "bytes": 610664,
+  "sources": {},
+  "own_textures": true
+ },
+ "dinner-knife": {
+  "title": "Dinner knife",
+  "tags": [
+   "cutlery",
+   "knife",
+   "silverware",
+   "steel",
+   "table",
+   "tableware"
+  ],
+  "size_m": [
+   0.222,
+   0.009,
+   0.02
+  ],
+  "triangles": 8392,
+  "bytes": 430884,
+  "sources": {},
+  "own_textures": true
+ },
+ "dinner-plate": {
+  "title": "Porcelain dinner plate",
+  "tags": [
+   "dinner",
+   "plate",
+   "porcelain",
+   "tableware",
+   "white"
+  ],
+  "size_m": [
+   0.27,
+   0.023,
+   0.27
+  ],
+  "triangles": 36288,
+  "bytes": 1085820,
   "sources": {},
   "own_textures": true
  },
@@ -230,6 +464,103 @@
   "sources": {},
   "own_textures": true
  },
+ "egg-carton": {
+  "title": "Eggs in a carton",
+  "tags": [
+   "box",
+   "breakfast",
+   "carton",
+   "eggs",
+   "food"
+  ],
+  "size_m": [
+   0.154,
+   0.134,
+   0.173
+  ],
+  "triangles": 75260,
+  "bytes": 2965276,
+  "sources": {},
+  "own_textures": true
+ },
+ "garlic": {
+  "title": "Garlic bulb",
+  "tags": [
+   "bulb",
+   "cooking",
+   "food",
+   "garlic",
+   "vegetable"
+  ],
+  "size_m": [
+   0.056,
+   0.068,
+   0.057
+  ],
+  "triangles": 50904,
+  "bytes": 1895072,
+  "sources": {},
+  "own_textures": true
+ },
+ "grapes": {
+  "title": "Bunch of red grapes",
+  "tags": [
+   "bunch",
+   "food",
+   "fruit",
+   "grapes",
+   "red"
+  ],
+  "size_m": [
+   0.158,
+   0.05,
+   0.085
+  ],
+  "triangles": 36968,
+  "bytes": 2065728,
+  "sources": {},
+  "own_textures": true
+ },
+ "honey-jar": {
+  "title": "Jar of honey",
+  "tags": [
+   "food",
+   "glass",
+   "honey",
+   "jar",
+   "pantry"
+  ],
+  "size_m": [
+   0.072,
+   0.094,
+   0.072
+  ],
+  "triangles": 74990,
+  "bytes": 1818760,
+  "sources": {},
+  "own_textures": true
+ },
+ "jam-jar": {
+  "title": "Jar of strawberry jam",
+  "tags": [
+   "cloth",
+   "food",
+   "jam",
+   "jar",
+   "lid",
+   "preserve",
+   "strawberry"
+  ],
+  "size_m": [
+   0.1,
+   0.102,
+   0.103
+  ],
+  "triangles": 96530,
+  "bytes": 4225792,
+  "sources": {},
+  "own_textures": true
+ },
  "kitchen-tongs": {
   "title": "Kitchen tongs",
   "tags": [
@@ -244,7 +575,26 @@
    0.047
   ],
   "triangles": 10740,
-  "bytes": 966768,
+  "bytes": 850840,
+  "sources": {},
+  "own_textures": true
+ },
+ "lemon": {
+  "title": "Lemon",
+  "tags": [
+   "citrus",
+   "food",
+   "fresh",
+   "fruit",
+   "lemon"
+  ],
+  "size_m": [
+   0.076,
+   0.056,
+   0.057
+  ],
+  "triangles": 30684,
+  "bytes": 1178488,
   "sources": {},
   "own_textures": true
  },
@@ -262,8 +612,8 @@
    0.023,
    0.087
   ],
-  "triangles": 47517,
-  "bytes": 2300256,
+  "triangles": 32978,
+  "bytes": 1451900,
   "sources": {},
   "own_textures": true
  },
@@ -306,6 +656,25 @@
   "sources": {},
   "own_textures": true
  },
+ "mushroom": {
+  "title": "Button mushroom",
+  "tags": [
+   "button",
+   "food",
+   "fresh",
+   "mushroom",
+   "vegetable"
+  ],
+  "size_m": [
+   0.044,
+   0.044,
+   0.042
+  ],
+  "triangles": 30360,
+  "bytes": 1119512,
+  "sources": {},
+  "own_textures": true
+ },
  "nonstick-frying-pan": {
   "title": "Non-stick frying pan",
   "tags": [
@@ -316,11 +685,68 @@
   ],
   "size_m": [
    0.476,
-   0.074,
+   0.071,
    0.282
   ],
-  "triangles": 32472,
-  "bytes": 1534076,
+  "triangles": 32616,
+  "bytes": 1282908,
+  "sources": {},
+  "own_textures": true
+ },
+ "olive-oil-bottle": {
+  "title": "Olive oil bottle",
+  "tags": [
+   "bottle",
+   "cooking",
+   "glass",
+   "oil",
+   "olive",
+   "pantry"
+  ],
+  "size_m": [
+   0.057,
+   0.243,
+   0.057
+  ],
+  "triangles": 76198,
+  "bytes": 1782824,
+  "sources": {},
+  "own_textures": true
+ },
+ "onion": {
+  "title": "Brown onion",
+  "tags": [
+   "cooking",
+   "food",
+   "onion",
+   "vegetable"
+  ],
+  "size_m": [
+   0.078,
+   0.112,
+   0.076
+  ],
+  "triangles": 56436,
+  "bytes": 2543748,
+  "sources": {},
+  "own_textures": true
+ },
+ "orange": {
+  "title": "Orange",
+  "tags": [
+   "citrus",
+   "food",
+   "fresh",
+   "fruit",
+   "orange"
+  ],
+  "size_m": [
+   0.077,
+   0.071,
+   0.077
+  ],
+  "triangles": 34700,
+  "bytes": 1351912,
   "sources": {},
   "own_textures": true
  },
@@ -338,8 +764,47 @@
    0.017,
    0.027
   ],
-  "triangles": 31965,
-  "bytes": 1493572,
+  "triangles": 25478,
+  "bytes": 1009480,
+  "sources": {},
+  "own_textures": true
+ },
+ "pasta-jar": {
+  "title": "Glass jar of penne",
+  "tags": [
+   "food",
+   "glass",
+   "jar",
+   "pantry",
+   "pasta",
+   "penne",
+   "storage"
+  ],
+  "size_m": [
+   0.09,
+   0.155,
+   0.09
+  ],
+  "triangles": 65868,
+  "bytes": 2859064,
+  "sources": {},
+  "own_textures": true
+ },
+ "pear": {
+  "title": "Pear",
+  "tags": [
+   "food",
+   "fresh",
+   "fruit",
+   "pear"
+  ],
+  "size_m": [
+   0.072,
+   0.123,
+   0.073
+  ],
+  "triangles": 35236,
+  "bytes": 1069296,
   "sources": {},
   "own_textures": true
  },
@@ -358,7 +823,25 @@
    0.057
   ],
   "triangles": 24336,
-  "bytes": 1056900,
+  "bytes": 1056944,
+  "sources": {},
+  "own_textures": true
+ },
+ "potato": {
+  "title": "Potato",
+  "tags": [
+   "food",
+   "potato",
+   "root",
+   "vegetable"
+  ],
+  "size_m": [
+   0.094,
+   0.065,
+   0.051
+  ],
+  "triangles": 30600,
+  "bytes": 1298212,
   "sources": {},
   "own_textures": true
  },
@@ -397,7 +880,7 @@
    0.053
   ],
   "triangles": 20736,
-  "bytes": 1169284,
+  "bytes": 1169288,
   "sources": {},
   "own_textures": true
  },
@@ -412,11 +895,11 @@
   ],
   "size_m": [
    0.347,
-   0.064,
+   0.062,
    0.08
   ],
-  "triangles": 58786,
-  "bytes": 2897012,
+  "triangles": 21886,
+  "bytes": 1133240,
   "sources": {},
   "own_textures": true
  },
@@ -470,7 +953,7 @@
    0.188
   ],
   "triangles": 85702,
-  "bytes": 3248056,
+  "bytes": 2511860,
   "sources": {},
   "own_textures": true
  },
@@ -490,7 +973,46 @@
    0.269
   ],
   "triangles": 80548,
-  "bytes": 3061584,
+  "bytes": 2302684,
+  "sources": {},
+  "own_textures": true
+ },
+ "stoneware-bowl": {
+  "title": "Stoneware bowl",
+  "tags": [
+   "bowl",
+   "cereal",
+   "soup",
+   "stoneware",
+   "tableware"
+  ],
+  "size_m": [
+   0.155,
+   0.066,
+   0.153
+  ],
+  "triangles": 38016,
+  "bytes": 1335428,
+  "sources": {},
+  "own_textures": true
+ },
+ "stoneware-plate": {
+  "title": "Stoneware side plate",
+  "tags": [
+   "blue",
+   "handmade",
+   "plate",
+   "side",
+   "stoneware",
+   "tableware"
+  ],
+  "size_m": [
+   0.204,
+   0.026,
+   0.204
+  ],
+  "triangles": 32528,
+  "bytes": 1112812,
   "sources": {},
   "own_textures": true
  },
@@ -510,6 +1032,163 @@
   ],
   "triangles": 53636,
   "bytes": 2264876,
+  "sources": {},
+  "own_textures": true
+ },
+ "strawberry": {
+  "title": "Strawberry",
+  "tags": [
+   "berry",
+   "food",
+   "fresh",
+   "fruit",
+   "strawberry"
+  ],
+  "size_m": [
+   0.047,
+   0.035,
+   0.037
+  ],
+  "triangles": 76496,
+  "bytes": 2603592,
+  "sources": {},
+  "own_textures": true
+ },
+ "tablespoon": {
+  "title": "Tablespoon",
+  "tags": [
+   "cutlery",
+   "silverware",
+   "spoon",
+   "steel",
+   "tablespoon",
+   "tableware"
+  ],
+  "size_m": [
+   0.205,
+   0.022,
+   0.044
+  ],
+  "triangles": 8944,
+  "bytes": 353348,
+  "sources": {},
+  "own_textures": true
+ },
+ "teacup-and-saucer": {
+  "title": "Porcelain teacup and saucer",
+  "tags": [
+   "cup",
+   "porcelain",
+   "saucer",
+   "tableware",
+   "tea",
+   "teacup"
+  ],
+  "size_m": [
+   0.147,
+   0.067,
+   0.147
+  ],
+  "triangles": 63356,
+  "bytes": 1914780,
+  "sources": {},
+  "own_textures": true
+ },
+ "teapot": {
+  "title": "Stoneware teapot",
+  "tags": [
+   "pot",
+   "stoneware",
+   "tableware",
+   "tea",
+   "teapot"
+  ],
+  "size_m": [
+   0.247,
+   0.138,
+   0.15
+  ],
+  "triangles": 59264,
+  "bytes": 2025312,
+  "sources": {},
+  "own_textures": true
+ },
+ "tomato": {
+  "title": "Tomato",
+  "tags": [
+   "food",
+   "fresh",
+   "fruit",
+   "salad",
+   "tomato",
+   "vegetable"
+  ],
+  "size_m": [
+   0.072,
+   0.068,
+   0.072
+  ],
+  "triangles": 34380,
+  "bytes": 1030676,
+  "sources": {},
+  "own_textures": true
+ },
+ "water-tumbler": {
+  "title": "Water tumbler",
+  "tags": [
+   "drink",
+   "glass",
+   "tableware",
+   "tumbler",
+   "water"
+  ],
+  "size_m": [
+   0.077,
+   0.108,
+   0.077
+  ],
+  "triangles": 32512,
+  "bytes": 595272,
+  "sources": {},
+  "own_textures": true
+ },
+ "wine-bottle": {
+  "title": "Wine bottle",
+  "tags": [
+   "bottle",
+   "cork",
+   "drink",
+   "glass",
+   "red",
+   "wine"
+  ],
+  "size_m": [
+   0.075,
+   0.298,
+   0.075
+  ],
+  "triangles": 75390,
+  "bytes": 1748660,
+  "sources": {},
+  "own_textures": true
+ },
+ "wine-glass": {
+  "title": "Wine glass of red wine",
+  "tags": [
+   "drink",
+   "glass",
+   "red",
+   "stemware",
+   "tableware",
+   "wine"
+  ],
+  "size_m": [
+   0.085,
+   0.211,
+   0.085
+  ],
+  "triangles": 57760,
+  "bytes": 1145288,
   "sources": {},
   "own_textures": true
  },

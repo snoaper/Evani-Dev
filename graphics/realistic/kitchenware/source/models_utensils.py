@@ -1,11 +1,12 @@
 """Knives, hand tools and prep ware."""
 from surfaces import *
+import models_cookware  # for hole_dark
 
 @material
 def blade_steel(n):
     x, y, z = n.xyz(n.lc); e = n.attr('edge')
     g = n.noise(2600, 3, .6, at=n.vec(x * .9, y * .04, z * .04), w=1.0); m = n.noise(26, 5, .7, w=4.0)
-    return dict(color=n.mix('#cfcdc9', '#b7b4af', m.step(.4, .8) * .4), rough=.21 + (g - .5) * .16 * (1.0 - e) - e * .1 + m.step(.55, .8) * .07 + scuffs(n) * .08, metal=1.0, height=g * .000006 * (1.0 - e))
+    return dict(color=n.mix('#cfcdc9', '#b7b4af', m.step(.4, .8) * .4), rough=.17 + (g - .5) * .14 * (1.0 - e) - e * .1 + m.step(.55, .8) * .07 + scuffs(n) * .08, metal=1.0, height=g * .000006 * (1.0 - e))
 
 def blade(top, bot, th, tip=.15, edge=.012, nx=90, nz=16, mat='blade_steel', serr=0):
     """Ground blade along +x lying on edge. top/bot are lists of (x, z)."""
@@ -33,8 +34,9 @@ def scales(L, h, th, prof, mat, x0=0, z0=0, rivets=(), r=.0035):
     o = np.r_[np.stack([x0 - x * L, z0 + up], 1), np.stack([x0 - x[::-1] * L, z0 - dn[::-1]], 1)]
     t = plate(o * (1, 1), .0026, 'steel_flat', .0003, 2, sub=.01); t.rot('X', 90)
     for s in (1, -1):
-        q = plate(o, th, mat, .0038, 6, sub=.005); q.rot('X', 90); y = q.v[:, 1]; q.v[:, 1] = np.where(y * s > 0, y, 0) + s * .0013
-        q.v[:, 1] = np.where(np.abs(q.v[:, 1]) < .00135, s * .0013, q.v[:, 1])
+        q = plate(o, th, mat, .0038, 6, sub=.007); q.v[:, 2] = np.maximum(q.v[:, 2], 0) + .0012; k = q.v[:, 2] < .00121
+        c = np.array([x0 - L / 2, z0]); q.rot('X', 90)
+        if s > 0: q.v[:, 1] *= -1; q.f = [f[::-1] for f in q.f]
     for rx in rivets:
         zc = z0 + (np.interp(rx, x, up) - np.interp(rx, x, dn)) / 2
         for s in (1, -1): rivet((x0 - rx * L, s * (th / 2 + .0011), zc), (0, s, 0), r, 'steel_polished', h=.14)
@@ -67,23 +69,6 @@ def meat_cleaver():
     b = blade([(0, .086), (.08, .087), (.165, .083)], [(0, .002), (.08, 0), (.165, .003)], .0042, .9, .10, 70, 20)
     scales(.128, .029, .020, HAND, 'walnut', .001, .068, (.17, .48, .79), .0042); lay(); return dict(size=2048)
 
-def bowl_tool(L, W, depth, mat, handle, th=.004, slots=0):
-    """Spoon shape: hollow oval bowl blended into a long handle along -x."""
-    pass
-
-def spoon(mat, bl, bw, depth, hl, hw, hth, th, bend=.0, tipw=1.2, egg=.12, nu=72, neck=.45, lift=0.0, rows=26, sc=None):
-    """Spoon with a hollow bowl at x>0 and a swept handle toward -x."""
-    a = np.linspace(0, 2 * np.pi, nu, endpoint=False); V = []
-    R = np.r_[0.02, np.linspace(.12, 1, rows)]
-    def pt(r, inner):
-        x = np.cos(a); y = np.sin(a); w = 1 + egg * x; z = -depth * (1 - r ** 2.2)
-        if inner: q = r * (1 - th * .55 / bw); return np.c_[bl / 2 * q * x, bw / 2 * q * y * w, np.full(nu, z + th * (1 - .55 * r ** 4))]
-        return np.c_[bl / 2 * r * x, bw / 2 * r * y * w, np.full(nu, z)]
-    rows_ = [pt(r, True) for r in R] + [pt(1.0, True) * (1.004, 1.004, 1) - (0, 0, th * .12)] + [pt(r, False) for r in R[::-1]]
-    F = grid_faces(nu, len(rows_)); F.append(tuple(range(nu))[::-1]); F.append(tuple(range((len(rows_) - 1) * nu, len(rows_) * nu)))
-    b = Part(np.vstack(rows_), F, mat, sharp=60)
-    return b
-
 @model('Wooden cooking spoon', 'spoon wooden cooking utensil beech')
 def wooden_spoon():
     def f(p):
@@ -95,7 +80,7 @@ def wooden_spoon():
         s = smin(bowl, h, .010)
         q2 = np.sqrt((x / .031) ** 2 + (y / .0205) ** 2 + ((z - .0085) / .0125) ** 2); hol = (q2 - 1) * .0105
         top = z - .0082 - np.maximum(0, -x - .015) * 3
-        return -smin(-np.maximum(s, top), hol, .0018) if True else s
+        return -smin(-np.maximum(s, top), hol, .0018)
     p = isosurf(f, (-.253, -.030, -.014), (.042, .030, .026), .00125, 'beech'); return dict(size=2048)
 
 def flat_tool(outline, th, mat, slots=(), curve=0, z=0, sub=.005):
@@ -103,13 +88,13 @@ def flat_tool(outline, th, mat, slots=(), curve=0, z=0, sub=.005):
 
 def tool_handle(x0, x1, z0, z1, w=.022, t=.015, mat='black_plastic', hole=True):
     sweep([(x0, 0, z0), ((x0 + x1) / 2, 0, (z0 + z1) / 2 + .003), (x1, 0, z1)], ellipse(w, t, 24), mat, 60, [(.6, .7), (.85, .95), (1, 1), (.96, 1), (1.05, 1), (1.1, .95), (.55, .5)])
-    if hole: lathe([(.0036, -.0085), (.0048, -.0082), (.0048, .0082), (.0036, .0085), (.0030, .0075), (.0030, -.0075), (.0036, -.0085)], 'steel_polished', 24).move(x1 + .012 * np.sign(x0 - x1), 0, z1 - .0005)
+    if hole: [lathe(q, m, 24).move(x1 + .014 * np.sign(x0 - x1), 0, z1 - .0009) for q, m in (([(.0044, -t * .47), (.0052, -t * .45), (.0052, t * .45), (.0044, t * .47), (.0036, t * .43), (.0036, -t * .43), (.0044, -t * .47)], 'steel_polished'), ([(0, -t * .40), (.0038, -t * .40), (.0038, t * .40), (0, t * .40)], 'hole_dark'))]
 
 @model('Slotted turner', 'spatula turner slotted utensil flipper')
 def slotted_turner():
     o = fillet([(0, -.032, .004), (.092, -.041, .009), (.092, .041, .009), (0, .032, .004), (-.022, .008, .02), (-.022, -.008, .02)], 8)
-    S = [rrect(.056, .0062, .003, 6) + (.049, y) for y in (-.0255, -.0128, 0, .0128, .0255)]
-    p = plate(o, .0014, 'steel_flat', .0004, 2, S, sub=.004); p.warp(lambda v: v + np.stack([0 * v[:, 0], 0 * v[:, 0], .010 * (1 - smooth(-.03, .03, v[:, 0])) + .0015 * np.cos(v[:, 1] * 30)], 1))
+    S = [rrect(.056, .0062, .003, 6) + np.array([.049, y]) for y in (-.0255, -.0128, 0, .0128, .0255)]
+    p = plate(o, .0014, 'steel_flat', .0004, 2, S, sub=.010, sharp=30); p.warp(lambda v: v + np.stack([0 * v[:, 0], 0 * v[:, 0], .010 * (1 - smooth(-.03, .03, v[:, 0])) + .0015 * np.cos(v[:, 1] * 30)], 1))
     strap([(-.010, 0, .0095), (-.030, 0, .015), (-.07, 0, .031), (-.13, 0, .043)], .013, .0032, 'steel_flat', 40, [(1.1, .7), (.9, 1), (.8, 1.1), (1, 1)])
     tool_handle(-.115, -.255, .041, .056); return dict(size=2048)
 
@@ -190,7 +175,7 @@ def rolling_pin():
 
 @material
 def board_wood(n):
-    p = n.lc; x, y, z = n.xyz(p); strip = n.attr('strip'); q = n.vec(x + strip * 3.7, y + strip * .9, z + strip * .37)
+    p = n.lc; x, y, z = n.xyz(p); strip = n.math('FLOOR', (y + .125) / .0357) * .137; q = n.vec(x + strip * 3.7, y + strip * .9, z + strip * .37)
     fib = n.noise(1300, 4, .65, at=n.stretch(q, .022, 1, 1)); wob = n.noise(7, 3, at=n.stretch(q, .4, 1, 1)); band = ((y * 1.0 + wob * .022 + strip) * 620.0).sin() * .5 + .5
     t = band * .35 + (fib - .5) * .7 + (strip * 9.7).sin() * .28 + .42; c = n.ramp(t, (.05, '#d3a673'), (.5, '#a8713f'), (.95, '#6d4122'))
     top = n.attr('top'); a = n.noise(260, 1.5, .5, .4, at=n.stretch(p, .06, 1, 1), w=2.0); b = n.noise(230, 1.5, .5, .4, at=n.stretch(p, 1, .09, 1), w=8.0); cut = ((1 - (a - .5).abs().step(0.0, .012)) * n.noise(16, 3).step(.45, .65) + (1 - (b - .5).abs().step(0.0, .012)) * n.noise(16, 3, w=6.0).step(.42, .62)).clamp() * top
@@ -199,13 +184,12 @@ def board_wood(n):
 
 @model('Wooden chopping board', 'chopping board cutting wood kitchen')
 def chopping_board():
-    W, D, T = .38, .25, .024; n = 7
-    p = plate(rrect(W, D, .016, 8), T, 'board_wood', .003, 5, sub=.0048)
-    v = p.v; e = np.maximum(np.abs(v[:, 0]) - (W / 2 - .020), np.abs(v[:, 1]) - (D / 2 - .020)); up = v[:, 2] > T / 2 - .0005
-    v[:, 2] -= up * .0032 * np.exp(-(e / .0033) ** 2); p.set('top', up); w = D / n
-    # strips are resolved per vertex row, so shift each glued strip by its index
-    p.set('strip', np.floor((v[:, 1] + D / 2) / w) * .137)
-    return dict(size=2048)
+    W, D, T = .38, .25, .024; h = T / 2; V = []
+    prof = [(.10, -h), (.05, -h), (.012, -h), (.004, -h), (.0012, -h + .0010), (0, -h + .0035), (0, 0), (0, h - .0035), (.0012, h - .0010), (.004, h), (.0145, h), (.0160, h - .0004), (.0178, h - .0024), (.0200, h - .0034), (.0222, h - .0024), (.0240, h - .0004), (.0255, h), (.04, h), (.07, h), (.10, h)]
+    for ins, z in prof:
+        o = subdivide(fillet([(x * (W / 2 - ins), y * (D / 2 - ins), max(.018 - ins * .55, .004)) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))], 9, True), 1, True); V.append(np.c_[o, np.full(len(o), z)])
+    m = len(V[0]); F = grid_faces(m, len(V)); F += [tuple(range(m))[::-1], tuple(range((len(V) - 1) * m, len(V) * m))]
+    p = Part(np.vstack(V), F, 'board_wood', sharp=50); p.set('top', p.v[:, 2] > h - .0045); return dict(size=2048)
 
 @model('Pepper mill', 'pepper mill grinder spice wood')
 def pepper_mill():
