@@ -679,7 +679,15 @@ def sdf(prims, k=.1, res=34, m='skin', at_=(0, 0, 0), rot=(0, 0, 0), cuts=()):
         C = np.array([lin(c) if c else (1, 1, 1) for c in cols])
         w = np.exp(-np.minimum((ds-ds.min(0))/(k*.6), 60))
         tint = (w.T @ C)/w.sum(0)[:, None]
-    return emit(V, F, m, at_, rot, soft=80, tint=tint)
+    emit(V, F, m, at_, rot, soft=80, tint=tint)
+    return V
+
+
+def front(V, x, z):
+    """How far forward (y) a skin from sdf() reaches at x, z: where to seat an eye or a nose."""
+    d = np.hypot(V[:, 0]-x, V[:, 2]-z)
+    near = V[d < np.sort(d)[min(len(d)-1, 7)]*1.5]
+    return float(near[near[:, 1] < near[:, 1].min()+np.ptp(V[:, 1])*.06, 1].mean())
 
 
 def grab(fn):
