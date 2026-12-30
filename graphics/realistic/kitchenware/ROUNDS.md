@@ -27,3 +27,9 @@ Each round renders the finished files whole and close up, compares them with the
 - Tablespoon: stem flows into the bowl. Tea: lighter at the edge. Wine: redder.
 - Grapes: fuller, evenly tapering bunch. Garlic: papery layers and purple veins.
 - Broccoli, box grater, jam jar, croissant: fewer triangles and smaller files with the same look.
+
+## Round 4
+
+- Signs of use: flour dust and steel collars on the rolling pin, a stained bowl on the wooden spoon, small marks in the glazes.
+- Baguette: blistered crust with more contrast. Croissant: thin flaky layers. Eggs: finer speckles. Carrot: less regular, with soil in the creases.
+- Wine glass: softer reflection so the wine reads red.

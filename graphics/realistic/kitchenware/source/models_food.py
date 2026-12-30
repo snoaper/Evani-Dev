@@ -95,14 +95,14 @@ def bell_pepper():
 @material
 def carrot_skin(n):
     x, y, z = n.xyz(n.lc); f = n.noise(260, 4, .65, at=n.vec(x * 1.0, y * .2, z * .2)); b = n.noise(30, 4); cr = n.attr('crease'); s = (f - .55).step(0.0, .14)
-    c = n.mix('#bf4c06', '#d2640e', b.step(.3, .7)); c = n.mix(c, '#8a3d10', (s * .45 + cr * .6).clamp()); c = n.mix(c, '#6e7a34', n.attr('top') * .8)
+    c = n.mix('#bf4c06', '#d2640e', b.step(.3, .7)); c = n.mix(c, '#8a3d10', (s * .45 + cr * .6).clamp()); c = n.mix(c, '#6e7a34', n.attr('top') * .8); c = n.mix(c, '#5a3a1c', (n.noise(70, 5, .7, w=7.0) + cr * .12).step(.60, .72) * .55)
     return dict(color=c, rough=.52 + f * .12, height=(f - .5) * -.0005 - cr * .0005)
 
 @model('Carrot', 'carrot vegetable root food fresh')
 def carrot():
     p = sweep([(0, 0, 0), (.05, .002, .0005), (.11, -.002, 0), (.165, .003, -.001), (.20, .009, -.001)], ellipse(1, 1, 40), 'carrot_skin', 170, [.012, .0305, .0315, .0285, .0245, .0200, .0140, .0070, .0022]); x = p.lc[:, 0]; g = rng(2); cr = np.zeros(len(x)); t = np.arctan2(p.lc[:, 2], p.lc[:, 1])
     for i in range(34): cr = np.maximum(cr, np.exp(-((x - g.random() * .185) / .0007) ** 2) * smooth(.25, .75, np.cos((t - g.random() * 6.28) * .5) ** 2))
-    p.set('crease', cr); p.set('top', np.exp(-(x / .004) ** 2)); p.push(-cr * .0006 + fbm(p.v, 60, 3) * .0009)
+    p.set('crease', cr); p.set('top', np.exp(-(x / .004) ** 2)); p.push(-cr * .0006 + fbm(p.v, 60, 3) * .0012 + fbm(p.v * (1, .3, .3), 24, 2, 5) * .0022)
     for i in range(9): r = .0045 * g.random() ** .5; a = i * 2.4; l = .012 + g.random() * .016; sweep([(.002, r * math.cos(a), r * math.sin(a)), (-l * .5, 1.4 * r * math.cos(a), 1.4 * r * math.sin(a) + .001), (-l, 2.4 * r * math.cos(a), 2.4 * r * math.sin(a))], .0015, 'green_leaf', 12, [1.3, 1, .9])
     for i in range(7): x0 = .03 + g.random() * .13; a = g.random() * 6.28; r = .0120 * (1 - x0 / .24); sweep([(x0, r * math.cos(a), r * math.sin(a)), (x0 + .004, 1.35 * r * math.cos(a), 1.35 * r * math.sin(a)), (x0 + .010, 1.6 * r * math.cos(a + .3), 1.6 * r * math.sin(a + .3))], .00035, 'carrot_skin', 10, [1.4, .8, .2])
     return dict(size=1024)
@@ -237,7 +237,7 @@ def avocado_half():
 
 @material
 def egg_shell(n):
-    b = n.noise(22, 4); s = (1 - n.voro(300).step(.05, .2)) * n.voro(300, out='Color').step(.72, .8); p = n.noise(1300, 2); c = n.mix(n.mix('#c48f66', '#d8ac84', n.var), '#cf9f78', b.step(.3, .7)); return dict(color=n.mix(c, '#8f5c3a', s * .5), rough=.55 + p * .08, height=p * .00005)
+    b = n.noise(22, 4); s = (1 - n.voro(300).step(.05, .2)) * n.voro(300, out='Color').step(.72, .8); p = n.noise(1300, 2); c = n.mix(n.mix('#c48f66', '#d8ac84', n.var), '#cf9f78', b.step(.3, .7)); s2 = (1 - n.voro(900).step(.05, .22)) * n.voro(900, out='Color').step(.6, .9); return dict(color=n.mix(c, '#7d4c2e', (s * .6 + s2 * .4).clamp()), rough=.55 + p * .08, height=p * .00005)
 @material
 def pulp(n):
     f = n.noise(420, 5, .75); b = n.noise(36, 4); fl = n.noise(700, 2, .5, 2.0, w=4.0).step(.66, .70); return dict(color=n.mix(n.ramp(f * .5 + b * .5, (.3, '#7f7a73'), (.7, '#a8a29a')), '#6a7f92', fl * .5), rough=.93, height=f * .0006)
@@ -267,7 +267,7 @@ def egg_carton():
 
 @material
 def pastry(n):
-    b = n.attr('burn'); f = n.noise(60, 5, .65); g = n.noise(420, 4, .7); st = n.attr('layer'); c = n.ramp(b * .75 + (f - .5) * .8 + (g - .5) * .25 + .12, (.05, '#d9a458'), (.3, '#bd7629'), (.6, '#8a4714'), (.95, '#46200a')); c = n.mix(c, '#efd09a', st * .55); return dict(color=c, rough=.34 + g * .2 + st * .25, height=f * .0009 + g * .0002 + n.noise(26, 5, .7, 1.6, w=4.0).step(.55, .57) * .00025)
+    b = n.attr('burn'); f = n.noise(60, 5, .65); g = n.noise(420, 4, .7); st = n.attr('layer'); fl = n.noise(46, 4, .6, .6, at=n.vec(n.attr('u') * 9.0, n.attr('v') * .25, 0.0)); flk = fl.step(.5, .53) * .6 + (fl * 3.0 - n.math('FLOOR', fl * 3.0)) * .2; c = n.ramp(b * .75 + (f - .5) * .8 + (g - .5) * .25 + .06 + flk * .16, (.05, '#d9a458'), (.3, '#bd7629'), (.6, '#8a4714'), (.95, '#46200a')); c = n.mix(c, '#efd09a', st * .55); return dict(color=c, rough=.36 + g * .2 + st * .25, height=flk * .0006 + f * .0009 + g * .0002 + n.noise(26, 5, .7, 1.6, w=4.0).step(.55, .57) * .00025)
 
 @model('Croissant', 'croissant pastry bakery breakfast bread food')
 def croissant():
@@ -276,15 +276,15 @@ def croissant():
     for t, rr, f, e in zip(T, r, fr, env):
         a = t * 1.62; c = np.array([R * math.sin(a) * 1.05, -R * math.cos(a) + .02, 0]); d = np.array([math.sin(a), -math.cos(a), 0]); tw = .35 * math.sin(an[0]) ; o = np.cos(an)[:, None] * d * rr * 1.08 + np.sin(an)[:, None] * np.array([0, 0, 1]) * rr * .92; V.append(c + o); B.append(.40 + .35 * np.sin(an) + .35 * (1 - f) - .1); Ly.append(np.full(na, 0.0) + smooth(.86, .99, f))
     V = np.vstack(V); F = grid_faces(na, nt); F += [tuple(range(na))[::-1], tuple(range((nt - 1) * na, nt * na))]; p = Part(V, F, 'pastry', sharp=180); p.f = p.f; z0 = -.0205; v = p.v; v[:, 2] = z0 + np.logaddexp((v[:, 2] - z0) / .002, 0) * .002
-    n0 = p.normals(); s = np.repeat(T, na) * 12; th = np.tile(an, nt); p.v = v + n0 * (fbm(v, 40, 4, 2) * .0028 + .0006 * np.sin(th * 7 + s * 1.5))[:, None]; p.lc = p.v.copy(); p.set('burn', np.concatenate(B)); p.set('layer', np.concatenate(Ly)); 
+    n0 = p.normals(); s = np.repeat(T, na) * 12; th = np.tile(an, nt); p.v = v + n0 * (fbm(v, 40, 4, 2) * .0028 + .0006 * np.sin(th * 7 + s * 1.5))[:, None]; p.lc = p.v.copy(); p.set('burn', np.concatenate(B)); p.set('layer', np.concatenate(Ly)); p.set('u', np.repeat(T, na)); p.set('v', np.cos(th)); 
     vol = np.einsum('ij,ij->i', p.normals(), p.v - np.repeat([[R * math.sin(t * 1.62) * 1.05, -R * math.cos(t * 1.62) + .02, 0] for t in T], na, 0)).mean()
     if vol < 0: p.f = [f[::-1] for f in p.f]
     return dict(size=2048)
 
 @material
 def baguette_crust(n):
-    d = n.attr('cut'); a = n.noise(22, 6, .62); b = n.noise(150, 5, .65); t = (a - .5) * 1.0 + (b - .5) * .5 + .42 + n.attr('burn') * .4; c = n.ramp(t, (.1, '#d29a55'), (.4, '#b06f30'), (.7, '#7f441a'), (1, '#3d1c0c')); cr = n.ramp(n.noise(110, 5, .7), (.3, '#ecd3a2'), (.6, '#dbb074'), (.8, '#b67c3e')); c = n.mix(c, cr, d); f = (n.attr('flour') + (n.noise(500, 4, .75) - .5) * 1.4 + (n.noise(30, 4) - .5)).step(.45, .9); c = n.mix(c, '#eadfc9', f * .7 * (1 - d * .6))
-    return dict(color=c, rough=.55 + f * .3 + d * .2, height=b * .0009 + d * n.voro(220, 'SMOOTH_F1').step(0.0, .5) * .0012 + n.noise(520, 3) * .0002)
+    d = n.attr('cut'); a = n.noise(22, 6, .62); b = n.noise(150, 5, .65); bl = (1 - n.voro(230).step(.12, .45)) * n.noise(45, 3).step(.48, .62); t = (a - .5) * 1.7 + (b - .5) * .8 + .42 - bl * .18 + n.attr('burn') * .4; c = n.ramp(t, (.1, '#cf9450'), (.38, '#a96426'), (.65, '#743a14'), (1, '#34170a')); cr = n.ramp(n.noise(110, 5, .7), (.3, '#ecd3a2'), (.6, '#dbb074'), (.8, '#b67c3e')); c = n.mix(c, cr, d); f = (n.attr('flour') + (n.noise(500, 4, .75) - .5) * 1.4 + (n.noise(30, 4) - .5)).step(.45, .9); c = n.mix(c, '#eadfc9', f * .7 * (1 - d * .6))
+    return dict(color=c, rough=.55 + f * .3 + d * .2, height=b * .0009 + bl * .0008 + d * n.voro(220, 'SMOOTH_F1').step(0.0, .5) * .0012 + n.noise(520, 3) * .0002)
 
 @model('Baguette', 'baguette bread french bakery food')
 def baguette():
@@ -334,5 +334,5 @@ def broccoli():
     for i, c in enumerate(C):
         d = (c - (0, 0, .040)); d /= np.linalg.norm(d); s = .0125 * (1 + g.normal() * .14); sweep([(c[0] * .16, c[1] * .16, .046), c * (.55, .55, .8) + (0, 0, .006), c], .0050, 'broccoli_stem', 8, [1.1, 1, 1.4])
         k = 46; J = np.arange(k); p1 = np.arccos(1 - 2 * (J + .5) / k); t1 = J * 2.39996; bump = np.stack([np.sin(p1) * np.cos(t1), np.sin(p1) * np.sin(t1), np.cos(p1)], 1)
-        q = fruit(lambda h: np.sin(h), lambda h: np.cos(h), 'floret', None, 30, 21); u = q.v / np.linalg.norm(q.v, axis=1)[:, None]; m = (u @ bump.T).max(1); h = np.clip((m - .93) / .07, 0, 1) ** .5; q.v = u * (s * (.86 + .22 * h))[:, None] * (1, 1, .85); q.set('tip', h); q.rot('Z', g.random() * 360); R = np.array(Vector((0, 0, 1)).rotation_difference(Vector(d)).to_matrix()); q.v = q.v @ R.T + c; q.lc = q.v.copy()
+        q = fruit(lambda h: np.sin(h), lambda h: np.cos(h), 'floret', None, 30, 21); u = q.v / np.linalg.norm(q.v, axis=1)[:, None]; so = np.sort(u @ bump.T, 1); m = so[:, -1] + .25 * (so[:, -2] - .93); h = np.clip((m - .925) / .075, 0, 1) ** .6; q.v = u * (s * (.92 + .13 * h))[:, None] * (1, 1, .85); q.set('tip', h); q.rot('Z', g.random() * 360); R = np.array(Vector((0, 0, 1)).rotation_difference(Vector(d)).to_matrix()); q.v = q.v @ R.T + c; q.lc = q.v.copy()
     return dict(size=2048)

@@ -80,7 +80,7 @@ def wooden_spoon():
         q2 = np.sqrt((x / .031) ** 2 + (y / .0205) ** 2 + ((z - .0085) / .0125) ** 2); hol = (q2 - 1) * .0105
         top = z - .0082 - np.maximum(0, -x - .015) * 3
         return -smin(-np.maximum(s, top), hol, .0018)
-    p = isosurf(f, (-.253, -.030, -.014), (.042, .030, .026), .00125, 'beech'); return dict(size=2048)
+    p = isosurf(f, (-.253, -.030, -.014), (.042, .030, .026), .00125, 'beech'); p.set('used', .75 * smooth(-.045, .015, p.v[:, 0])); return dict(size=2048)
 
 def flat_tool(outline, th, mat, slots=(), curve=0, z=0, sub=.005):
     p = plate(outline, th, mat, min(th * .35, .0008), 3, slots, sub=sub); return p
@@ -166,8 +166,10 @@ def box_grater():
 
 @model('Rolling pin', 'rolling pin baking wood utensil')
 def rolling_pin():
-    a = lathe(ring([(0, -.125), (.024, -.125, .003), (.0265, -.122, .003), (.0265, .122, .003), (.024, .125, .003), (0, .125)], .008), 'maple', 96); a.rot('Y', 90).relocal()
+    a = lathe(ring([(0, -.125), (.024, -.125, .003), (.0265, -.122, .003), (.0265, .122, .003), (.024, .125, .003), (0, .125)], .008), 'maple', 96); a.rot('Y', 90).relocal(); a.set('dust', .55 * (1 - smooth(.05, .115, np.abs(a.v[:, 0]))) + .05)
     for s in (1, -1):
+        c = lathe(ring([(.0065, 0), (.0125, .0002, .0005), (.0125, .0018, .0006), (.0065, .0022)], .002), 'steel_polished', 40).rot('Y', 90).move(.1250)
+        if s < 0: c.rot('Z', 180)
         h = lathe(ring([(0, 0), (.0062, 0), (.0062, .004), (.0095, .005, .002), (.0088, .012, .004), (.0135, .045, .02), (.0128, .075, .02), (.0085, .090, .006), (0, .0915)], .004), 'maple', 48); h.rot('Y', 90).relocal().move(.1255)
         if s < 0: h.rot('Z', 180)
     return dict(size=2048)
