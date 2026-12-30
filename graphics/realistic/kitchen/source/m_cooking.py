@@ -119,15 +119,15 @@ def double_oven():
     box(-W/2, W/2, -8, 12, 0, 17, 'black-steel', 1, 2, grain='x')
 
 
-def burner(x, y, z, r, flame=False):
+def burner(x, y, z, r):
     """A gas ring: dished steel base, slotted aluminium crown and enamel cap."""
-    lathe([(0, .5), (r+26, .5), (r+16, -1.2), (r+9, 2), (0, 2)], 'steel-dark', at=(x, y, z), n=56)
+    lathe([(0, .5), (r+26, .5), (r+16, -1.2), (r+9, 2), (0, 2)], 'steel-dark', at=(x, y, z), n=48)
     n = int(r*1.1)
     ob = lathe([(0, 1), ((r+5, 1), 1), ((r+5, 6), 1), ((r+1, 8), .8), (r, 16), (0, 16)], 'aluminium', at=(x, y, z), n=max(48, n), r=.4)
     for i in range(n):
         a = 2*math.pi*i/n
         move(box(r-1.2, r+.9, -.8, .8, 9.5, 15, 'black-gap', 0), (x, y, z), rot=('Z', math.degrees(a)))
-    lathe([(0, 16.4), ((r+2.5, 16.4), .8), ((r+2.5, 21), 2), ((r-6, 23.5), 5), (0, 24)], 'black-enamel', at=(x, y, z), n=56, r=.6)
+    lathe([(0, 16.4), ((r+2.5, 16.4), .8), ((r+2.5, 21), 2), ((r-6, 23.5), 5), (0, 24)], 'black-enamel', at=(x, y, z), n=48, r=.6)
     for a, m in ((.9, 'fireclay'), (2.4, 'chrome')):
         lathe([(0, 0), ((3, 0), .1), (3, 11), (1.2, 12), (1.2, 16), (0, 16)], m, at=(x+(r+9)*math.cos(a), y+(r+9)*math.sin(a), z), n=14)
 
@@ -165,7 +165,7 @@ def hob_knob(x, y, z, r=17, mat='steel', a=0):
 
 def gas_hob():
     W, D = 750, 510
-    ob = loft([ring(W-a, D-a, r, z, 8, 0, 0) for a, r, z in ((4, 10, 30), (0, 12, 32), (0, 12, 34.5), (6, 10, 37), (26, 8, 37.6), (40, 7, 34.4), (52, 6, 34), (300, 6, 34))], 'steel', smooth=30, cap=(True, True))
+    ob = loft([ring(W-a, D-a, r, z, 8, 0, 0) for a, r, z in ((4, 10, 30), (0, 12, 32), (0, 12, 34.5), (6, 10, 37), (26, 8, 37.6), (40, 7, 34.4), (52, 6, 34))+tuple((a, 6, 34) for a in range(90, 460, 60))], 'steel', smooth=30, cap=(True, True))
     box(-W/2+45, W/2-45, -D/2+25, D/2-25, 0, 31, 'zinc', 2)
     z = 34
     B = [(-262, 105, 36), (-262, -95, 25), (262, 105, 25), (262, -95, 36)]
@@ -249,7 +249,7 @@ def range_cooker():
     # rail, top and splash lip
     lathe([(0, -430), ((9, -430), 1), ((9, 430), 1), (0, 430)], 'steel', at=(0, -66, 858), axis='x', n=32)
     for x in (-405, 0, 405): tube([(x, -10, 858), (x, -66, 858)], 7, 'steel', n=20)
-    loft([[(x, y, z) for x, y in rr(W-a, D+30-a, r, 5, 0, D/2-15)] for a, r, z in ((0, 4, 842), (0, 4, T+2), (4, 4, T+5), (24, 4, T+5), (34, 4, T), (300, 4, T))], 'steel', smooth=30)
+    loft([[(x, y, z) for x, y in rr(W-a, D+30-a, r, 5, 0, D/2-15)] for a, r, z in ((0, 4, 842), (0, 4, T+2), (4, 4, T+5), (24, 4, T+5), (34, 4, T))+tuple((a, 4, T) for a in range(70, 560, 60))], 'steel', smooth=30)
     box(-W/2+2, W/2-2, D-26, D-2, T, 960, 'steel', 2, grain='x')
     for i in range(20): box(-410+i*42, -384+i*42, D-19, D-9, 959, 960.3, 'black-gap', 0)
     B = [(-300, 430, 36), (-300, 160, 25), (300, 430, 25), (300, 160, 36)]

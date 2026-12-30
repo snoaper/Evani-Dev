@@ -17,14 +17,23 @@ def strainer(x, y, z, r=45):
     lathe([(0, z-60), ((28, z-60), 1), ((28, z-22), 2), ((r*.9, z-14), 2), ((r*.9, z-5), 1), (0, z-5)], 'grey-plastic', at=(x, y, 0), n=40)
 
 
+def _ring(w, d, r, z, n, cx, cy):
+    """ring() with points along the straight sides too, so the floor meets the round waste cleanly."""
+    P = np.array(ring(w, d, r, z, n, cx, cy)); k = len(P)//4; out = []
+    for i in range(len(P)):
+        a, b = P[i], P[(i+1) % len(P)]; out.append(a)
+        if i % k == k-1: out += [a+(b-a)*j/7 for j in range(1, 7)]
+    return out
+
+
 def bowl(cx, cy, w, d, r, zt, zb, mat, lip=3, waste=(0, 0), shell=True, wr=45, slope=8, n=9):
     """A pressed bowl with a rolled lip, falling gently to the waste."""
-    f = min(r, 34)
-    R = [ring(w+2*lip, d+2*lip, r+lip, zt+.25, n, cx, cy), ring(w+.8*lip, d+.8*lip, r+lip*.4, zt-.7, n, cx, cy), ring(w, d, r, zt-lip-1, n, cx, cy)]
+    f = min(r, 34, (min(w, d)/2-wr-slope/2)*.8)
+    R = [_ring(w+2*lip, d+2*lip, r+lip, zt+.25, n, cx, cy), _ring(w+.8*lip, d+.8*lip, r+lip*.4, zt-.7, n, cx, cy), _ring(w, d, r, zt-lip-1, n, cx, cy)]
     H = zt-lip-1-(zb+f)
-    R += [ring(w-slope*i/4, d-slope*i/4, r, zt-lip-1-H*i/4, n, cx, cy) for i in range(1, 5)]
+    R += [_ring(w-slope*i/4, d-slope*i/4, r, zt-lip-1-H*i/4, n, cx, cy) for i in range(1, 5)]
     for i in range(1, 7):
-        a = math.pi/2*i/6; g = slope+2*f*(1-math.cos(a)); R.append(ring(w-g, d-g, max(r-f*(1-math.cos(a))*.75, 5), zb+f*(1-math.sin(a)), n, cx, cy))
+        a = math.pi/2*i/6; g = slope+2*f*(1-math.cos(a)); R.append(_ring(w-g, d-g, max(r-f*(1-math.cos(a))*.75, 5), zb+f*(1-math.sin(a)), n, cx, cy))
     wx, wy = cx+waste[0], cy+waste[1]; last_ = R[-1]
     for t in (.4, .75):
         R.append([(p[0]+(wx+(wr*1.0)*math.cos(q)-p[0])*t, p[1]+(wy+wr*math.sin(q)-p[1])*t, p[2]-3*t) for p in last_ for q in [math.atan2(p[1]-wy, p[0]-wx)]])
@@ -33,9 +42,9 @@ def bowl(cx, cy, w, d, r, zt, zb, mat, lip=3, waste=(0, 0), shell=True, wr=45, s
     c = np.array([cx, cy, (zt+zb)/2+40]); P = o.V[o.T]; nn = np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0])
     if ((c-P.mean(1))*nn).sum() < 0: o.flip()
     if shell:
-        t = 1.2; S = [ring(w+2, d+2, r+1, zt-2, n, cx, cy), ring(w-slope+2*t, d-slope+2*t, r+1, zb+f, n, cx, cy)]
+        t = 1.2; S = [_ring(w+2, d+2, r+1, zt-2, n, cx, cy), _ring(w-slope+2*t, d-slope+2*t, r+1, zb+f, n, cx, cy)]
         for i in range(1, 5):
-            a = math.pi/2*i/4; g = slope-2*t+2*f*(1-math.cos(a)); S.append(ring(w-g, d-g, max(r-f*(1-math.cos(a))*.75, 5), zb-t-3+f*(1-math.sin(a)), n, cx, cy))
+            a = math.pi/2*i/4; g = slope-2*t+2*f*(1-math.cos(a)); S.append(_ring(w-g, d-g, max(r-f*(1-math.cos(a))*.75, 5), zb-t-3+f*(1-math.sin(a)), n, cx, cy))
         loft(S, 'grey-rubber' if mat == 'steel' else mat, cap=(False, True), smooth=60)
     strainer(wx, wy, zb-3.4+.4, wr)
 
@@ -45,13 +54,13 @@ def overflow(x, y, z, w=46):
 
 
 def deck(W, D, r, z, mat, holes, t=1.2, rim=7):
-    o = loft([ring(W-a, D-a, max(r-a/2, 3), zz, 9) for a, zz in ((3, z-6), (0, z-4), (0, z-1.5), (2.4, z-.2), (rim*2, z), (rim*2+5, z-1.2), (W*.5, z-1.2))]+[], mat, smooth=35, cap=(True, True), uv='box', grain='x')
+    o = loft([ring(W-a, D-a, max(r-a/2, 3), zz, 9) for a, zz in ((3, z-6), (0, z-4), (0, z-1.5), (2.4, z-.2), (rim*2, z), (rim*2+5, z-1.2), (W*.2, z-1.2), (W*.35, z-1.2), (W*.5, z-1.2))], mat, smooth=35, cap=(True, True), uv='box', grain='x')
     return cut(o, *[ext(rr(w, d, q, 9, x, y), z-20, z+20, 'black-gap', b=0) for x, y, w, d, q in holes])
 
 
 def steel_sink():
     W, D, Z = 1000, 500, 235
-    A = (-285, -12, 340, 400, 60); B = (-20, -12, 150, 330, 45)
+    A = (-285, -12, 340, 400, 60); B = (-14, -12, 162, 330, 45)
     o = deck(W, D, 24, Z, 'steel', [(x, y, w+5, d+5, r+2) for x, y, w, d, r in (A, B)]+[(-150, 218, 35, 35, 17.4)])
     zt = Z-1.2
     bowl(*A, zt, 70, 'steel', waste=(0, 40)); bowl(*B, zt, 120, 'steel', waste=(0, 60), wr=38)

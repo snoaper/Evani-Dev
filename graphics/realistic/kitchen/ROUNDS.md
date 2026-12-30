@@ -18,3 +18,13 @@ Each round renders the finished files whole and close up, compares them with the
 - Stand mixer column runs into the head; the espresso machine body is one folded piece; the stove kettle handle is one even arc.
 - Wine cooler: lighter glass and a pale lining, so the bottles can be seen.
 - Marble veins are clearer. The range cooker is back under 100,000 triangles.
+
+## Round 3
+
+Opened every kind of door, drawer and lid and looked inside.
+
+- Washing machine and dryer: pressed back plate with drain holes, holes that sit on the drum wall, an evenly shaded front.
+- Dishwasher: cutlery basket. Chest freezer: pale lining instead of near-black.
+- Sinks: bowls meet the round waste cleanly; the small bowl's strainer is no longer cut by the floor.
+- Wood: sawn ends show end grain instead of stretched long grain.
+- Cupboard legs no longer poke through the plinth. Hob tops are shaded evenly around the burners.

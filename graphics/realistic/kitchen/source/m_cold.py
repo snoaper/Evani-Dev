@@ -188,7 +188,7 @@ def chest_freezer():
         for y in (70, 480): lathe([(0, 0), ((17, 0), 3), ((17, 34), 3), (0, 34)], 'dark-plastic', at=(x, y, 0), n=24)
     b = box(-W/2, W/2, 0, D, 30, H-62, 'white-enamel', 10, 4)
     cut(b, ext(rr(W-120, D-120, 30, 6, 0, D/2), 110, H, 'black-gap', b=0))
-    recess_ = tub([ring(W-122, D-122, 29, z, 6, 0, D/2) for z in (H-62.5, 600, 400, 250, 124)]+[ring(W-136, D-136, 24, 115, 6, 0, D/2)], 'aluminium')
+    recess_ = tub([ring(W-122, D-122, 29, z, 6, 0, D/2) for z in (H-62.5, 600, 400, 250, 124)]+[ring(W-136, D-136, 24, 115, 6, 0, D/2)], 'liner')
     box(-W/2+3, W/2-3, 3, D-3, H-64, H-57, 'silicone', 3, 3)
     cut(last(), ext(rr(W-124, D-124, 28, 6, 0, D/2), H-70, H, 'black-gap', b=0))
     with node('basket', (-240, D/2, H-70)):
@@ -232,6 +232,18 @@ def dishwasher():
                 for i in range(12): tube([(x, y0+50+i*34, z), (x, y0+58+i*34, z+(76 if k == 0 else 56))], 1.7, 'grey-plastic', n=6)
             for x in (x0+6, x1-6):
                 for y in (130, 400): lathe([(0, -5), ((15, -5), 1), ((15, 5), 1), (0, 5)], 'grey-plastic', at=(x, y, z-2), axis='x', n=24)
+            if k == 0:                                                     # cutlery basket
+                bx0, bx1, by0, by1 = 128, 206, 90, 330
+                for q in (z+8, z+60, z+112): tube([(bx0, by0, q), (bx1, by0, q), (bx1, by1, q), (bx0, by1, q)], 2.4, 'grey-plastic', bend=8, n=6, closed=True, nb=2)
+                for i in range(13):
+                    y = by0+8+(by1-by0-16)*i/12
+                    for x in (bx0, bx1): box(x-1.2, x+1.2, y-1.6, y+1.6, z+8, z+112, 'grey-plastic', .4, 1)
+                for i in range(4):
+                    x = bx0+9+(bx1-bx0-18)*i/3
+                    for y in (by0, by1): box(x-1.6, x+1.6, y-1.2, y+1.2, z+8, z+112, 'grey-plastic', .4, 1)
+                box(bx0, bx1, by0, by1, z+6, z+9, 'grey-plastic', 1, 2); box(166, 168, by0, by1, z+9, z+110, 'grey-plastic', .5, 1)
+                for y in (150, 210, 270): box(bx0, bx1, y-1, y+1, z+9, z+110, 'grey-plastic', .5, 1)
+                tube([(167, 180, z+110), (167, 180, z+165), (167, 240, z+165), (167, 240, z+110)], 4, 'grey-plastic', bend=14, n=10)
     for z in (172, 462): 
         with node('spray-arm-lower' if z < 200 else 'spray-arm-upper', (0, 288, z)): ext(rr(420, 46, 20, 6, 0, 288), z-8, z+3, 'steel-dark', b=3, seg=3); lathe([(0, z-14), (24, z-14), (20, z+8), (0, z+8)], 'dark-plastic', at=(0, 288, 0), n=28)
     lathe([(0, 143), (60, 143), (60, 147), (0, 147)], 'filter-mesh', at=(0, 300, 0), n=36)
@@ -257,18 +269,26 @@ def _washer(dryer=False):
     R = 172
     cut(b, ext(circ(R+8, 72, 0, zc), -9, 500, 'black-gap', axis='y', b=0))
     b.sub = 120
+    # front sheet: rings round the door that open out to the rectangle, so its shadow falls evenly
+    x1, za, zb = W/2-5, 18-zc, H-27-zc; A = [2*math.pi*i/96 for i in range(96)]
+    edge = [min(x1/max(abs(math.cos(a)), 1e-6), (zb if math.sin(a) > 0 else -za)/max(abs(math.sin(a)), 1e-6)) for a in A]
+    loft([[((r+(e-r)*t)*math.cos(a), -.3, zc+(r+(e-r)*t)*math.sin(a)) for a, e in zip(A, edge)] for r, t in ((R+8, 0), (R+14, 0), (R+24, 0), (R+38, 0), (R+55, 0), (R+55, .33), (R+55, .66), (R+55, 1))], 'white-enamel', cap=(False, False), uv='box', smooth=30)
+    if np.cross(last().V[last().T[0, 1]]-last().V[last().T[0, 0]], last().V[last().T[0, 2]]-last().V[last().T[0, 0]])[1] > 0: last().flip()
+    last().sub = 0
     box(-W/2, W/2, -8, D, H-24, H, 'white-enamel', 5, 4)
     # rubber boot and drum
     lathe([((R+8, 1), 1), ((R-2, 3), 3), ((R-14, 16), 6), ((R-6, 32), 6), ((R-18, 46), 5), ((R-14, 60), 2)], 'grey-rubber', at=(0, 0, zc), axis='y', n=96, r=1); last().flip()
-    ob = lathe([((R-18, 58), 1), ((R-10, 62), 3), ((236, 70), 10), ((240, 380), 14), ((60, 398), 10), (0, 392)], 'steel-bright', at=(0, 0, zc), axis='y', n=96, r=2, smooth=50); ob.flip()
+    ob = lathe([((R-18, 58), 1), ((R-10, 62), 3), ((236, 70), 10), ((240, 372), 22), ((196, 392), 8), ((150, 392), 5), ((138, 384), 5), ((92, 384), 5), ((80, 392), 5), ((58, 392), 4), ((50, 380), 5), (0, 378)], 'steel-bright', at=(0, 0, zc), axis='y', n=96, r=2, smooth=50); ob.flip()
     with node('drum', (0, 200, zc)):
         for i in range(3):
             a = 120*i+20; o = loft([[(x, y, 0) for x, y in rr(66, 280, 20, 5, 0, 225)], [(x, y, 26) for x, y in rr(38, 262, 16, 5, 0, 225)], [(x, y, 44) for x, y in rr(20, 244, 9, 5, 0, 225)]], 'grey-plastic', smooth=60); move(o, (0, 0, -238)); move(o, (0, 0, zc), rot=('Y', a))
         for i in range(36):
             for j in range(9):
                 a = math.radians(i*10+(j % 2)*5)
-                if min(abs((math.degrees(a)-90-120*k+180) % 360-180) for k in range(3)) < 0: continue
-                y = 100+j*32; o = lathe([(0, 0), (2.6, 0)], 'black-gap', at=(0, y, -237.6), n=6); move(o, (0, 0, zc), rot=('Y', i*10+(j % 2)*5))
+                y = 100+j*32; o = lathe([(0, 0), (2.6, 0)], 'black-gap', at=(0, y, -235.6-4*(y-70)/302), n=6); move(o, (0, 0, zc), rot=('Y', i*10+(j % 2)*5))
+        for k, m in ((174, 48), (160, 48), (124, 36), (106, 30)):          # drain holes in the back plate
+            for i in range(m):
+                a = 2*math.pi*(i+(k in (160, 106))*.5)/m; lathe([(0, 0), (2.8, 0)], 'black-gap', at=(k*math.cos(a), (391.6 if k > 140 else 383.6), zc+k*math.sin(a)), axis='y', n=6)
     with node('door', (-R-28, -10, zc)):
         O = R+30
         lathe([((R-20, 2), 2), ((O, 2), 2), ((O, -14), 5), ((O-9, -27), 8), ((R-14, -30), 6), ((R-24, -20), 4), ((R-20, 2), 1)], 'steel-bright' if not dryer else 'gloss-white', at=(0, 0, zc), axis='y', n=112, r=1, smooth=50)
@@ -287,7 +307,7 @@ def _washer(dryer=False):
     else:
         with node('water-tank', (-200, -8, zm)): box(-W/2+16, -98, -12, -4, z0+12, z1-10, 'gloss-white', 3, 3); ext(rr(110, 22, 10, 6, -190, z0+32), -14, -9, 'grey-plastic', axis='y', b=2, seg=3)
     ext(rr(178, 52, 4, 4, 186, zm+8), -8.8, -2, 'black-glass', axis='y', b=.5)
-    im, d = canvas(890, 260); art.seven(d, 80, 60, '1:28', 120, ICE); F = font(34, True)
+    im, d = canvas(890, 260); art.seven(d, 80, 60, '1:28' if not dryer else '0:50', 120, ICE); F = font(34, True)
     for i, s in enumerate(('40 °C', '1400 RPM', 'READY 14:20') if not dryer else ('CUPBOARD DRY', 'GENTLE', 'READY 15:05')): d.text((470, 72+i*56), s, font=F, fill=PALE, anchor='lm')
     decal(im, (186, -8.8, zm+8), 178, 52, glow=2)
     for i in range(5):
