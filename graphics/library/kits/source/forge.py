@@ -34,13 +34,13 @@ def asset(theme, name, genres, words=''):
 # kind: default colour, metallic, roughness, detail map, metres per tile, alpha, detail strength
 KINDS = {
     'wood': ('#9a6b3f', 0, .72, 'wood', .8), 'bark': ('#6b5440', 0, .92, 'bark', .7),
-    'steel': ('#b9bec4', 1, .32, 'brushed', .4), 'iron': ('#6a6c70', 1, .55, 'worn', .6),
+    'steel': ('#b9bec4', 1, .32, 'brushed', .12), 'iron': ('#6a6c70', 1, .55, 'worn', .6),
     'gold': ('#e2ab3c', 1, .28, 'smudge', .5), 'brass': ('#c99a4a', 1, .36, 'worn', .6),
     'copper': ('#c1734a', 1, .38, 'worn', .6), 'bronze': ('#8f6a3c', 1, .45, 'worn', .6),
     'silver': ('#dcdfe3', 1, .22, 'smudge', .5), 'chrome': ('#e8eaec', 1, .1, 'smudge', .5),
     'rust': ('#8a4f30', .4, .85, 'worn', .5), 'metal': ('#888c92', 1, .42, 'worn', .6),
     'paint': ('#c03a2b', 0, .36, 'coat', .7), 'enamel': ('#c03a2b', .1, .42, 'worn', .8),
-    'plastic': ('#3a3d42', 0, .5, 'grain', .25), 'rubber': ('#1c1c1e', 0, .85, 'rubber', .4),
+    'carpaint': ('#c03a2b', 0, .16, 'coat', .7), 'plastic': ('#3a3d42', 0, .5, 'grain', .25), 'rubber': ('#1c1c1e', 0, .85, 'rubber', .4),
     'stone': ('#8d8a83', 0, .88, 'stone', 1.2), 'marble': ('#e6e2da', 0, .25, 'marble', 1.5),
     'brick': ('#a3533b', 0, .9, 'brick', 1.0), 'concrete': ('#a5a39c', 0, .9, 'stone', 2.0),
     'plaster': ('#e4d9c3', 0, .92, 'plaster', 1.6), 'tile': ('#a5513a', 0, .7, 'shingle', 1.2),
@@ -389,7 +389,7 @@ def lathe(profile, at_=(0, 0, 0), m='steel', seg=24, rot=(0, 0, 0), sm=0, axis='
     p[:, 0] = np.maximum(p[:, 0], 0)
     keep = np.r_[True, np.abs(np.diff(p, axis=0)).sum(1) > 1e-7]
     p = p[keep]
-    if not sm and len(p) > 2 and seg >= 12:
+    if not sm and 2 < len(p) < 15 and seg >= 12:
         p = fillet(p, .03*max(np.ptp(p[:, 0]), np.ptp(p[:, 1])*.5)) if seen(np.max(p[:, 0])) > .008 else p
     seg = max(fine(seg, np.max(p[:, 0])), 6*flute[0] if flute else 0)
     V, rows = [], []
