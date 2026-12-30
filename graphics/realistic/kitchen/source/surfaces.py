@@ -45,7 +45,7 @@ def maps(kind):
     if kind in _maps: return _maps[kind]
     if kind == 'brushed':
         s = noise(1, 480, 1.6)*.85+noise(2, 200, 1)*.15
-        r = .27+.022*s+.06*smudge(5)+.02*noise(3, 4); n = normal(s, .013); t = 300
+        r = .27+.022*s+.02*smudge(5)+.02*noise(3, 4); n = normal(s, .013); t = 300
     elif kind == 'polished':
         r = .07+.06*smudge(8)+.012*noise(9, 90); n = normal(noise(10, 6), .02); t = 300
     elif kind == 'satin':
@@ -81,7 +81,7 @@ def srgb(h):
 # name: (finish, colour, metallic, extra)
 M = {
     'steel': ('brushed', '#cbcbca', 1), 'steel-dark': ('brushed', '#6a6a6c', 1), 'steel-bright': ('polished', '#cfcecb', 1),
-    'chrome': ('polished', '#dcdddf', 1), 'nickel': ('satin', '#b9b3aa', 1), 'brass': ('satin', '#c79a55', 1), 'copper': ('polished', '#d08a68', 1),
+    'chrome': ('polished', '#dcdddf', 1), 'nickel': ('satin', '#b9b3aa', 1), 'brass': ('satin', '#c9ab7c', 1), 'copper': ('polished', '#d08a68', 1),
     'black-steel': ('brushed', '#3a3a3c', 1), 'zinc': ('satin', '#a7abad', 1), 'aluminium': ('satin', '#c9cacb', 1), 'filter-mesh': ('mesh', '#b4b5b6', 1),
     'white-enamel': ('gloss', '#e9e9e6', 0), 'oven-enamel': ('gloss', '#23262b', 0), 'black-enamel': ('gloss', '#101012', 0), 'fireclay': ('fireclay', '#efeeea', 0),
     'cream-enamel': ('gloss', '#e6dcc0', 0), 'sage-enamel': ('gloss', '#93a794', 0), 'red-enamel': ('gloss', '#8e1c1a', 0), 'blue-enamel': ('gloss', '#7f9fae', 0),
@@ -90,12 +90,12 @@ M = {
     'rubber': ('rubber', '#1a1a1b', 0), 'grey-rubber': ('rubber', '#6f7072', 0), 'silicone': ('rubber', '#d9d9d6', 0), 'cast-iron': ('iron', '#1b1b1c', 0),
     'lacquer-white': ('lacquer', '#e6e4de', 0), 'lacquer-navy': ('lacquer', '#26344a', 0), 'lacquer-green': ('lacquer', '#47564a', 0), 'lacquer-grey': ('lacquer', '#8d9090', 0),
     'carcass': ('lacquer', '#e8e7e3', 0), 'granite-sink': ('composite', '#2c2d2f', 0), 'ceran': ('glass', '#070708', 0), 'black-glass': ('glass', '#08090a', 0),
-    'foil-red': ('satin', '#7a1420', 1), 'foil-gold': ('satin', '#b8924a', 1), 'foil-black': ('satin', '#1c1c1e', 1),
+    'black-metal': ('lacquer', '#161617', 0), 'foil-red': ('satin', '#7a1420', 1), 'foil-gold': ('satin', '#b8924a', 1), 'foil-black': ('satin', '#1c1c1e', 1),
     'bottle-green': ('glass', '#0f1c0e', 0), 'bottle-dark': ('glass', '#120b07', 0),
     'copper-pipe': ('satin', '#b8734f', 1),
 }
 # clear materials: colour, alpha, roughness
-CLEAR = {'glass': ('#f4f8f7', .16), 'oven-glass': ('#0c0d0e', .62), 'tint-glass': ('#101415', .42), 'clear-plastic': ('#eef3f4', .22), 'jug-plastic': ('#dfe6e9', .5), 'water': ('#bcd2d8', .25), 'coffee': ('#1d0d06', .93)}
+CLEAR = {'glass': ('#f4f8f7', .16), 'oven-glass': ('#0c0d0e', .62), 'tint-glass': ('#0c1011', .4), 'clear-plastic': ('#eef3f4', .22), 'jug-plastic': ('#dfe6e9', .5), 'water': ('#bcd2d8', .25), 'coffee': ('#1d0d06', .93)}
 GLOW = {'lamp': ('#ffe2b8', 6.), 'led-white': ('#f3f6ff', 14.), 'led-blue': ('#5fb8ff', 4.), 'led-red': ('#ff3a22', 4.), 'led-green': ('#5cff8a', 3.), 'ember': ('#ff4a12', 5.)}
 
 
