@@ -874,7 +874,6 @@ def _():
     # ribbed lid with a stacking frame and tie-down rings
     for i in range(6):
         loft([[(-.32+i*.128+u*k, v*k3, q) for u, v in rrect(.07, .54, .02, 3)] for q, k, k3 in ((.645, 1.1, 1.02), (.664, 1, 1), (.671, .88, .985), (.671, .3, .9))], g, soft=30)
-    for s in sides():
     for y in sides():
         rod((-.36, y*.325, .66), (.36, y*.325, .66), .014, 'steel', seg=14)
         for x in (-.3, 0, .3):
