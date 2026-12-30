@@ -41,12 +41,16 @@ def _():
         t = np.linspace(0, TAU, n, endpoint=False)
         return np.c_[16*np.sin(t)**3, 13*np.cos(t)-5*np.cos(2*t)-2*np.cos(3*t)-np.cos(4*t)][::-1]*.0165*k
     with node('heart', 0, 0, .3):
-        # cut stone: table, star facets, crown, girdle and pavilion, front and back
+        # step-cut stone: every ring is a scaled copy of the outline, so each facet is perfectly flat
+        fine = np.vstack([heart(960), heart(960)[:1]])
+        i0 = int(np.argmin(np.abs(fine[:-1, 0])+(fine[:-1, 1] > 0)*9))  # start at the foot, so that foot and notch stay sharp
+        fine = np.vstack([np.roll(fine[:-1], -i0, 0), fine[i0]])
+        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(fine, axis=0), axis=1))]
+        cut = np.c_[[np.interp(np.arange(22)*s[-1]/22, s, fine[:, c]) for c in (0, 1)]].T
         rows = []
-        for y, k, o in ((-.133, .03, .5), (-.129, .27, .5), (-.118, .5, 0), (-.1, .7, .5), (-.062, .88, 0), (-.018, .985, .5), (.018, .985, 0), (.062, .88, .5), (.1, .7, 0), (.118, .5, .5), (.129, .27, 0), (.133, .03, 0)):
-            h = heart(48)[int(o*2)::2]*k
-            rows.append([(x, y, z+.012*(1-k)) for x, z in h])
-        loft(rows, 'gem#e0283f', soft=6)
+        for y, k in ((-.142, .34), (-.128, .56), (-.098, .77), (-.05, .93), (-.014, .985), (.014, .985), (.05, .93), (.098, .77), (.128, .56), (.142, .34)):
+            rows.append([(x*k, y, z*k+.02*(1-k)) for x, z in cut])
+        loft(rows, 'gem#e0283f', soft=4)
         # bezel with a beaded edge and claws
         # the outline comes to a cusp at the foot and in the notch, so the bezel skips a few points there
         keep = [i for i in range(96) if min(abs(i-47), abs(i+1), abs(i-95)) > 2]
