@@ -77,7 +77,7 @@ def mop_bucket():
 
 
 def string_mop():
-    w, st = wood('pine', rough=.5), metal('#c7c9cc', .3)
+    w, st = wood('pine', rough=.5, arch=.08), metal('#c7c9cc', .3)
     dk = plastic('#2f6fa3', .4)
     m = Mat('yarn')
     b = lin('#d9d3c4')
@@ -107,7 +107,7 @@ def string_mop():
 
 
 def broom():
-    w, bl = wood('pine', rough=.5), wood('beech', '#c9a27c', rough=.5, rot=90)
+    w, bl = wood('pine', rough=.5, arch=.08), wood('beech', '#c9a27c', rough=.5, rot=90)
     br = plastic('#8a3b2a', .55)
     lathe([(.0125, .115), (.0125, 1.38), (.0115, 1.392), (.006, 1.398), (.0005, 1.399)], w, seg=32, cap0=True, r=.002)
     prism(rnd2([(-.15, -.024), (.15, -.024), (.15, .024), (-.15, .024)], .012, True, 6), .036, bl, b=.007, seg=5, loc=(0, 0, .098))
@@ -180,8 +180,9 @@ def spray_bottle():
         a = 2*pi*k/32
         cyl(.0008, .0145, wh, seg=6, b=0, loc=(.0178*cos(a), .0178*sin(a), .2035), inst='rib')
     # trigger head, nozzle to the left (-X)
-    prof = rnd2([(-.047, .238), (-.030, .2325), (-.012, .228), (-.012, .214), (.012, .214), (.013, .226), (.034, .232), (.036, .244), (.014, .256), (-.030, .2585), (-.047, .256)], [.002, .006, .006, .001, .001, .006, .006, .006, .01, .008, .003], True, 5)
-    prism(prof, .0225, wh, axis='y', b=.0055, seg=5)
+    prof = rnd2([(-.047, .238), (-.030, .2325), (-.0125, .229), (-.0125, .2135), (.0125, .2135), (.0135, .226), (.034, .232), (.036, .244), (.014, .256), (-.030, .2585), (-.047, .256)], [.0052, .006, .004, .0052, .0052, .004, .0062, .006, .01, .008, .0052], True, 6)
+    prism(prof, .0225, wh, axis='y', b=.0048, seg=6)
+    lathe([(.0112, .211), (.0112, .2165)], wh, seg=40)
     prism(rrect(.0165, .0165, .002, 4), .013, g, axis='x', b=.0015, loc=(-.0525, 0, .247), part='nozzle')
     cyl(.0014, .0006, plain('shadow', '#0a0a0a', .7), axis='x', loc=(-.0593, 0, .247), b=0, seg=14, part='nozzle')
     pivot('nozzle', (-.046, 0, .247))
@@ -232,7 +233,7 @@ def rubber_gloves():
 
 
 def plunger():
-    rb, w = rubber('#9c2f24', .5), wood('beech', rough=.45)
+    rb, w = rubber('#9c2f24', .5), wood('beech', rough=.45, arch=.08)
     pr = [(.070, 0), (.0725, .002), (.0725, .008), (.069, .013), (.068, .03), (.062, .048), (.047, .064), (.028, .072), (.021, .075), (.0195, .083), (.0195, .098), (.017, .101), (.0118, .1015)]
     lathe(pr, rb, r=.006, n=5, seg=96)
     lathe([(.070, 0), (.066, .0006), (.064, .012), (.063, .028), (.057, .044), (.043, .058), (.02, .066), (.0005, .067)], rb, r=.005, seg=96, flip=True)
@@ -314,11 +315,8 @@ def wet_floor_sign():
 
 def scrubbing_brush():
     w, br = wood('beech', rough=.5, rot=90), plastic('#d9c7a2', .6)
-    out = []
-    for t in np.linspace(-1, 1, 40):
-        out.append((.088*t, -.0285*(1-abs(t)**3.2)**.45-.0004+.0035*math.exp(-(t/.35)**2)))
-    out = out+[(-x, -y) for x, y in out]
-    b = prism(rnd2(out, .003, True, 2), .021, w, b=.0085, seg=6, loc=(0, 0, .0365))
+    out = [(p[0], p[1]*(1-.10*math.exp(-(p[0]/.03)**2))) for p in (se(q, .088, .0285, 2.7) for q in np.linspace(0, 2*pi, 88, endpoint=False))]
+    b = prism(out, .021, w, b=.0085, seg=6, loc=(0, 0, .0365))
     warp(b, lambda x, y, z: (x, y, z+.0035*(1-(x/.088)**2)*(z > 0)))
     r = random.Random(4)
     for i in range(-10, 11):

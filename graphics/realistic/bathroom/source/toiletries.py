@@ -235,7 +235,7 @@ def hair_dryer():
     for k, z in enumerate((.066, .087)):
         box(.011, .015, .005, plastic('#4a4d52', .4), b=.0018, loc=(0, z, .0305-.0105*0-.0005*k-.022+.0035), part=f'switch-{k+1}')
         for j in range(3):
-            box(.008, .0011, .0012, ch, b=.0004, loc=(0, z-.003+.003*j, .0052-.0005*k), part=f'switch-{k+1}')
+            box(.008, .0011, .0012, ch, b=.0004, loc=(0, z-.003+.003*j, .0092-.0005*k), part=f'switch-{k+1}')
     # flex
     tube([(0, .145, .0215), (0, .158, .021)], [.0065, .0045], d, seg=20)
     for k in range(5):

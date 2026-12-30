@@ -6,7 +6,7 @@ def lump(co, s, seed=0.):
     return noise((co[0]/s+seed, co[1]/s-seed*2, co[2]/s+seed*3))*.8
 
 
-def folded(z0, W, D, mat, col, t=.0085, seed=0, yaw=0, load=0., lint=2600):
+def folded(z0, W, D, mat, col, t=.0105, seed=0, yaw=0, load=0., lint=2600):
     """A towel folded in half twice: two nested folds, the round outer one at the front."""
     for turn, r in (('outer', 1.5*t), ('inner', .5*t)):
         k = 0 if turn == 'outer' else 1
@@ -27,7 +27,7 @@ def folded(z0, W, D, mat, col, t=.0085, seed=0, yaw=0, load=0., lint=2600):
                 row.append((xx, y+.0022*lump((x, z*20, seed+k), .06), z+2*t+sag*(1-load*.4)+puff))
             rows.append(row)
         o = sheet(rows, t*.86, mat, uv0=(-W/2, 0), loc=(0, 0, z0), rot=(0, 0, yaw), angle=80)
-        fuzz(o, lint//2 if k else lint, .0022, col, seed=int(seed*7+k+1))
+        fuzz(o, lint//4 if k else lint//2, .0022, col, seed=int(seed*7+k+1))
     return 4*t
 
 
@@ -35,13 +35,13 @@ def towel_stack():
     z = 0
     for i, (c, l) in enumerate((('#e9e6df', '#f4f2ec'), ('#8fa6ab', '#9db3b8'), ('#e9e6df', '#f4f2ec'), ('#5d7681', '#6d8691'))):
         W, D = .335-.006*i+.004*sin(i*4), .225-.004*(i % 2)
-        z += folded(z, W, D, fabric('terry_cloth', c, .0006), l, seed=i+1.3, yaw=(1.6, -2.1, .9, -1.2)[i], load=(3-i)/3)-.0012
+        z += folded(z, W, D, fabric('terry_cloth', c), l, seed=i+1.3, yaw=(1.6, -2.1, .9, -1.2)[i], load=(3-i)/3)-.0012
     return 'Folded towel stack', 'towel towels folded stack terry cotton linen bathroom', {'px': 2048}
 
 
 def rolled_towels():
     """Six rolled hand towels in a woven basket."""
-    w1, w2 = wood('bamboo', '#d8c3a0', zoom=.6, rough=.6), wood('bamboo', '#c4a87c', zoom=.6, rough=.62)
+    w1, w2 = wood('wicker', zoom=.6, rough=.6), wood('wicker', '#e2d2ba', zoom=.6, rough=.62)
     A, B, H = .185, .125, .125
     # weave: uprights with strands passing in front and behind by turns
     n = 44
@@ -51,42 +51,42 @@ def rolled_towels():
         x, y = se(a, A*k+off, B*k+off, 3.2)
         return x, y, z
     for a in ang:
-        tube([at(a, z) for z in np.linspace(.004, H, 6)], .0021, w2, seg=8)
+        tube([at(a, z) for z in np.linspace(.004, H, 6)], .0021, w2, seg=6, angle=80)
     z, r = .007, 0
     while z < H-.006:
         P = []
         for i in range(n*3):
             a = 2*pi*i/(n*3)
             P.append(at(a, z+.0006*sin(a*3+r), .0031*cos(n*a/2+pi*r)))
-        tube(P, .0031, w1, seg=6, closed=True)
+        tube(P, .0031, w1, seg=6, closed=True, angle=80)
         z, r = z+.0060, r+1
     for zz in (.004, H):
         for q in (0, 1, 2):
-            tube([(lambda p: (p[0], p[1], p[2]+.0032*sin(40*a+q*2*pi/3)))(at(a, zz, .0034*cos(40*a+q*2*pi/3))) for a in np.linspace(0, 2*pi, 240, endpoint=False)], .0027, w2, seg=6, closed=True)
+            tube([(lambda p: (p[0], p[1], p[2]+.0032*sin(40*a+q*2*pi/3)))(at(a, zz, .0034*cos(40*a+q*2*pi/3))) for a in np.linspace(0, 2*pi, 240, endpoint=False)], .0027, w2, seg=6, closed=True, angle=80)
     prism([se(a, A, B, 3.2) for a in np.linspace(0, 2*pi, 64, endpoint=False)], .006, w2, loc=(0, 0, .006), b=.002)
     cols = [('#e8e4da', '#f3efe6'), ('#a9b8a4', '#b8c6b3'), ('#e8e4da', '#f3efe6'), ('#cfa58f', '#dcb5a0'), ('#e8e4da', '#f3efe6')]
     spots = [(-.105, .052, 0), (0, .05, 3), (.105, .052, -4), (-.054, .122, 5), (.054, .121, -3)]
     for i, ((c, l), (x, zz, yaw)) in enumerate(zip(cols, spots)):
-        rolled((x, 0, zz+.004), .0465, .205, fabric('terry_cloth', c, .0006), l, yaw, i)
+        rolled((x, 0, zz+.004), .0465, .205, fabric('terry_cloth', c), l, yaw, i)
     return 'Rolled towels in a basket', 'towel towels rolled basket wicker woven terry bathroom spa storage', {}
 
 
 def rolled(loc, R, L, mat, lint, yaw, seed):
     t = .0088
     turns = (R-.004)/t
-    a = np.linspace(0, 2*pi*turns, int(18*turns))
+    a = np.linspace(0, 2*pi*turns, int(30*turns))
     sec = [((.004+t*x/(2*pi))*cos(x+seed), (.004+t*x/(2*pi))*sin(x+seed)) for x in a]
     rows = []
     for (x, z), q in zip(sec, a):
         row = []
-        for y in np.linspace(-L/2, L/2, 14):
+        for y in (-L/2, -L/2+.004, -L/2+.012, -L/4, 0, L/4, L/2-.012, L/2-.004, L/2):
             e = max(0, 1-(L/2-abs(y))/.012)
             k = 1-.03*e+.02*lump((x, y, z), .05, seed)
             tele = .006*lump((q*.02, seed, 0), .2)*(1 if y < 0 else -1)*(abs(y)/(L/2))**4
             row.append((x*k, y+tele, z*k))
         rows.append(row)
     o = sheet(rows, t*.8, mat, loc=loc, rot=(0, 0, yaw), angle=80)
-    fuzz(o, 1800, .002, lint, seed=seed+3)
+    fuzz(o, 700, .002, lint, seed=seed+3)
 
 
 def hanging(xs, W, front, back, y, z, r, mat, col, seed, lint, t=.0055, amp=.006):
@@ -118,8 +118,8 @@ def towel_rail():
     cyl(.0085, L, ch, axis='x', loc=(0, .008, z), b=.001)
     F, B = .52, .40
     path = F+B+.045
-    a = fabric('terry_cloth', '#dcd8cd', .0006, band=((.075, path-.075), .02, 0))
-    hanging(-.045, .42, F, B, .008, z+.0008, .0125, a, '#ebe7dc', 1.2, 9000)
+    a = fabric('terry_cloth', '#dcd8cd', band=((.075, path-.075), .02))
+    hanging(-.045, .42, F, B, .008, z+.0008, .0125, a, '#ebe7dc', 1.2, 4000)
     return 'Towel on a rail', 'towel rail bar chrome hanging terry bathroom', {}
 
 
@@ -132,12 +132,12 @@ def hook_towel():
     ball(.0088, ch, loc=(0, -.0402, z+.02), seg=28)
     # radial pleats gathered at the hook, opening out below
     col, H = '#7f9486', .6
-    m = fabric('terry_cloth', col, .0006, band=((H-.06,), .017, 0))
+    m = fabric('terry_cloth', col, band=((H-.06,), .017))
     rows = []
     n = 150
     for j, s in enumerate(np.linspace(0, 1, 60)):
         d = s*H
-        k = min(1, d/.16)
+        k = 1-math.exp(-(d/.105)**1.25)
         half = .012+.088*k**.75+.018*s
         row = []
         for i in range(n):
@@ -154,14 +154,14 @@ def hook_towel():
         rows.append(row)
     cap = [[(x*.3, (y+.02)*.3-.02, zz+.004) for x, y, zz in rows[0]]]
     o = sheet(cap+rows, .0055, m, wrapu=True, close0=True, angle=80)
-    fuzz(o, 9000, .0021, '#8fa395', seed=5)
+    fuzz(o, 4000, .0021, '#8fa395', seed=5)
     return 'Hand towel on a hook', 'towel hook wall brass hanging terry bathroom', {}
 
 
 def bath_mat():
     W, D = .75, .48
     col = '#c9cdc9'
-    m = fabric('terry_cloth', col, .0011, zoom=1.7, stripe=(1, .08, .55, '#dfe1dc'))
+    m = fabric('terry_cloth', col, zoom=1.7, stripe=(1, .08, .55, '#dfe1dc'))
     rows = []
     for y in np.linspace(-D/2, D/2, 100):
         row = []
@@ -172,7 +172,7 @@ def bath_mat():
             row.append((x+.002*lump((y, 0, 0), .1), y+.0025*lump((x, 0, 1), .13), .003+.0125*f+rib+.0032*lump((x, y, 0), .07)*f))
         rows.append(row)
     o = grid(rows, m, angle=80)
-    fuzz(o, 32000, .0065, '#d9dcd7', seed=2, width=.0009)
+    fuzz(o, 19000, .0065, '#d9dcd7', seed=2, width=.0011)
     # turned hem and rubber backing
     edge = [(x, y) for x, y in rrect(W-.006, D-.006, .012, 6)]
     prism(edge, .003, rubber('#d8d6cf', .8), b=.0006, loc=(0, 0, .0015))
@@ -323,14 +323,14 @@ def shower_caddy():
     basket(.02, .055)
     basket(.30, .055)
     for s in (-1, 1):
-        tube([(s*.055, D/2+.003, .0), (s*.055, D/2+.003, .50), (s*.03, D/2+.003, .575), (s*.03, D/2-.01, .60), (0, D/2-.03, .607)], .0034, ch, fil=.02, n=8, seg=16)
+        tube([(s*.055, D/2+.003, .0), (s*.055, D/2+.003, .2), (s*.055, D/2+.003, .47), (s*.052, D/2+.003, .53), (s*.038, D/2-.004, .575), (s*.018, D/2-.024, .597), (0, D/2-.03, .600)], .0034, ch, cr=8, seg=16)
         lathe([(.014, 0), (.0165, -.004), (.006, -.007), (.005, -.012)][::-1], plain('sucker', '#e4ecec', .2, trans=.8), r=.001, seg=32, loc=(s*.055, D/2+.017, .02), rot=(90, 0, 0))
         tube([(s*.1, -D/2+.0, .02), (s*.1, -D/2+.004, -.002), (s*.1, -D/2-.012, -.012), (s*.1, -D/2-.022, .0)], .0022, ch, cr=6, seg=10)
     return 'Shower caddy', 'shower caddy rack wire basket chrome hanging storage bathroom', {}
 
 
 def laundry_hamper():
-    w1, w2 = wood('bamboo', '#c9b08a', zoom=.6, rough=.62), wood('bamboo', '#b0926a', zoom=.6, rough=.62)
+    w1, w2 = wood('wicker', zoom=.6, rough=.62), wood('wicker', '#e2d2ba', zoom=.6, rough=.62)
     A, B, H = .20, .15, .52
     n = 50
     def at(a, z, off=0.):
@@ -339,11 +339,11 @@ def laundry_hamper():
         return x, y, z
     for i in range(n):
         a = 2*pi*(i+.5)/n
-        tube([at(a, z) for z in np.linspace(.01, H, 9)], .0032, w2, seg=6, caps=False)
+        tube([at(a, z) for z in np.linspace(.01, H, 9)], .0032, w2, seg=6, caps=False, angle=80)
     z, r = .014, 0
     while z < H-.008:
         P = [at(2*pi*i/(n*2), z+.0012*sin(4*pi*i/n+r*1.7), .0044*cos(pi*i/2+pi*r+pi/4)*1.3) for i in range(n*2)]
-        tube(P, .0062, w1 if r % 14 > 1 else w2, seg=5, closed=True, flat=.62)
+        tube(P, .0062, w1 if r % 14 > 1 else w2, seg=5, closed=True, angle=80, flat=.62)
         z, r = z+.0110, r+1
     def braid(zz, k=1., part='body', off=.004, rr=.0048):
         for q in range(3):
@@ -351,7 +351,7 @@ def laundry_hamper():
             for a in np.linspace(0, 2*pi, 200, endpoint=False):
                 x, y, z_ = at(a, min(zz, H), off+rr*cos(34*a+q*2*pi/3))
                 P.append((x*k, y*k, zz+rr*sin(34*a+q*2*pi/3)))
-            tube(P, .0046, w2, seg=5, closed=True, part=part)
+            tube(P, .0046, w2, seg=5, closed=True, angle=80, part=part)
     braid(.008)
     braid(H)
     prism([at(a, .02)[:2] for a in np.linspace(0, 2*pi, 72, endpoint=False)], .006, w2, loc=(0, 0, .015), b=.001)
@@ -362,19 +362,19 @@ def laundry_hamper():
             a = 2*pi*i/(n*2)
             x, y, _ = at(a, H, .012)
             P.append((x*k, y*k, H+.014+.018*(1-k*k)+.0018*cos(pi*i/2+pi*round(k*20)+pi/4)))
-        tube(P, .0056, w1, seg=5, closed=True, part='lid', flat=.7)
+        tube(P, .0056, w1, seg=5, closed=True, angle=80, part='lid', flat=.7)
     for i in range(0, n, 2):
         a = 2*pi*(i+.5)/n
         x, y, _ = at(a, H, .012)
-        tube([(x*k, y*k, H+.013+.018*(1-k*k)) for k in np.linspace(1, .05 if i % 8 == 0 else .4, 6)], .0028, w2, seg=6, part='lid', caps=False)
+        tube([(x*k, y*k, H+.013+.018*(1-k*k)) for k in np.linspace(1, .05 if i % 8 == 0 else .4, 6)], .0028, w2, seg=6, part='lid', caps=False, angle=80)
     braid(H+.0125, 1.0, 'lid', .012)
-    tube([(-.05, 0, H+.034), (-.045, 0, H+.052), (.045, 0, H+.052), (.05, 0, H+.034)], .006, wood('bamboo', '#8a6a48', zoom=.6), fil=.015, seg=14, part='lid')
+    tube([(-.05, 0, H+.034), (-.045, 0, H+.052), (.045, 0, H+.052), (.05, 0, H+.034)], .006, wood('wicker', '#c0a888', zoom=.6), fil=.015, seg=14, part='lid')
     pivot('lid', (0, B, H+.01))
     # cotton liner folded over the rim
     P = []
     for zz, off in ((H-.25, -.012), (H-.02, -.010), (H+.004, -.006)):
         P.append([at(a, min(zz, H), off)[:2]+(zz,) for a in np.linspace(0, 2*pi, 144, endpoint=False)])
-    sheet(P, .0012, fabric('rough_linen', '#e6e0d2', .0003), wrapu=True, part='liner')
+    sheet(P, .0012, fabric('rough_linen', '#e6e0d2'), wrapu=True, part='liner')
     return 'Woven laundry hamper', 'laundry hamper basket wicker woven lid storage bathroom', {}
 
 

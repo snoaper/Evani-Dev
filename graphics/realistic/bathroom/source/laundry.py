@@ -254,7 +254,7 @@ def steam_iron():
     # flex with a strain relief
     for k in range(6):
         cyl(.0075-.0005*k, .003, dk, axis='x', loc=(-.128-.0042*k, 0, .098), seg=24, b=.001)
-    tube([(-.12, 0, .098), (-.155, 0, .098), (-.20, .012, .085), (-.225, .05, .03), (-.20, .11, .0045), (-.13, .13, .0045), (-.07, .10, .0045), (-.10, .075, .0085)], .0033, fabric('rough_linen', '#33373b', .0002, zoom=.8), cr=10, seg=12)
+    tube([(-.12, 0, .098), (-.155, 0, .098), (-.20, .012, .085), (-.225, .05, .03), (-.20, .11, .0045), (-.13, .13, .0045), (-.07, .10, .0045), (-.10, .075, .0085)], .0033, fabric('rough_linen', '#33373b', zoom=.8), cr=10, seg=12)
     place(S['objs'][n:], Matrix.Rotation(math.radians(212), 4, 'Z'))
     S['pivots']['dial'] = Vector(Matrix.Rotation(math.radians(212), 4, 'Z')[:3, :3]@S['pivots']['dial'])
     return 'Steam iron', 'steam iron ironing clothes laundry appliance', {}
@@ -290,7 +290,7 @@ def drying_rack():
             tube([(s*.30*.62, e*.262, .012+(H-.032)*.81), (s*.62, e*.262, H+.066)], .0032, wr, seg=10, part='body')
     # a tea towel over the middle wires
     from accessories import hanging
-    hanging(0, .34, .26, .22, 0, H+.0035, .0068, fabric('waffle_pique_cotton', '#d8c6a8', .0006), '#e2d3ba', 2.1, 400, t=.0022, amp=.004)
+    hanging(0, .34, .26, .22, 0, H+.0035, .0068, fabric('waffle_pique_cotton', '#d8c6a8'), '#e2d3ba', 2.1, 400, t=.0022, amp=.004)
     o = S['objs'][-2:]
     for q in o:
         q.matrix_world = Matrix.Rotation(math.radians(90), 4, 'Z')@q.matrix_world
@@ -349,7 +349,7 @@ def laundry_basket():
                 h = [.165, .200, .222][k]+crease-.11*max(0, ((u-[.0, -.35, .4][k])**2+(v-[0, .15, -.2][k])**2)-[.55, .18, .12][k])
                 row.append((x*(1-.05*r)+.012*lump((y, k, 0), .05), y*(1-.05*r)+.012*lump((x, k, 1), .05), max(h, .03)+.004*sin(ang+u*9)))
             rows.append(row)
-        grid(rows, fabric(kind, c, .0003), angle=80, part='washing')
+        grid(rows, fabric(kind, c), angle=80, part='washing')
     return 'Laundry basket with washing', 'laundry basket plastic clothes washing slots handles', {}
 
 
