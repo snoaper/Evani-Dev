@@ -728,12 +728,12 @@
    "tree"
   ],
   "size_m": [
-   7.806,
-   12.485,
-   7.963
+   8.411,
+   11.708,
+   8.145
   ],
-  "triangles": 48514,
-  "bytes": 4156124,
+  "triangles": 54118,
+  "bytes": 3630804,
   "own_textures": true
  },
  "rose-bush": {
