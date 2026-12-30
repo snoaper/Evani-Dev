@@ -1,0 +1,392 @@
+"""Detail sub-assemblies for batch 10, built on families: fasteners, fittings, tyres, bodywork and drapery."""
+from families import *  # noqa: F401,F403
+from families import S
+
+A = np.array
+
+
+def unit(v):
+    v = np.asarray(v, float)
+    return v/max(np.linalg.norm(v), 1e-12)
+
+
+@contextlib.contextmanager
+def aim(p, n, spin=0.):
+    """Frame at p with local Z along n. On a wall facing -Y, local X is right and local Y is up."""
+    n = unit(n)
+    u = unit(np.cross((0, 0, 1), n)) if abs(n[2]) < .999 else A((1., 0, 0))
+    M = np.eye(4)
+    M[:3, :3], M[:3, 3] = np.c_[u, np.cross(n, u), n], p
+    S.stack.append(S.stack[-1] @ M @ mat4(rot=(0, 0, spin)))
+    try:
+        yield
+    finally:
+        S.stack.pop()
+
+
+def path(pts, n, sm=8, closed=False):
+    """n points spaced evenly along a smoothed path."""
+    q = spline(pts, sm, closed) if sm else np.asarray(pts, float)
+    if closed:
+        q = np.vstack([q, q[:1]])
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
+    t = np.linspace(0, s[-1], n+1)[:-1] if closed else np.linspace(0, s[-1], n)
+    return np.c_[tuple(np.interp(t, s, q[:, i]) for i in range(q.shape[1]))]
+
+
+def polar(r, a, z=0.):
+    return A((r*math.cos(a), r*math.sin(a), z))
+
+
+# ---- fasteners and fittings
+def bolt(p, n=(0, -1, 0), r=.01, m='steel', washer=True, h=.7):
+    with aim(p, n, rand(0, 60)):
+        if washer:
+            cyl(r*1.45, r*.3, m=m, seg=12, b=0)
+        extr(circ(r, 6), r*h, (0, 0, r*.2), m, 'xy', b=r*.12)
+
+
+def rivet(p, n=(0, -1, 0), r=.01, m='steel'):
+    with aim(p, n):
+        lathe([(r, 0), (r*.92, r*.3), (r*.55, r*.55), (0, r*.65)], m=m, seg=8, soft=70)
+
+
+def screw(p, n=(0, -1, 0), r=.006, m='brass'):
+    with aim(p, n, rand(0, 180)):
+        cyl(r, r*.5, m=m, seg=12, b=r*.2)
+        box(r*1.5, r*.28, r*.06, (0, 0, r*.49), 'black', b=0)
+
+
+def rivet_ring(n, R, z, r, m='brass', start=0., slope=0.):
+    for i in range(n):
+        a = start+i*TAU/n
+        rivet(polar(R, a, z), (math.cos(a), math.sin(a), slope), r, m)
+
+
+def rivet_line(a, b, n, dirn, r, m='steel'):
+    a, b = A(a, float), A(b, float)
+    for t in np.linspace(0, 1, n):
+        rivet(a+(b-a)*t, dirn, r, m)
+
+
+def fitting(p, d, r, m='brass', nut=True):
+    """Compression fitting round a pipe of radius r at p along d."""
+    with aim(p, d):
+        if nut:
+            extr(circ(r*1.55, 6), r*1.1, (0, 0, -r*.55), m, 'xy', b=r*.12)
+        for s in sides():
+            lathe([(r*.95, -r*.3), (r*1.32, -r*.3), (r*1.38, 0), (r*1.32, r*.3), (r*.95, r*.3)], (0, 0, s*r*.85), m, 16)
+
+
+def clamp(p, d, r, m='steel'):
+    with aim(p, d):
+        pipe(r*1.12, r*.96, r*.6, (0, 0, -r*.3), m, 18, b=r*.03)
+        box(r*.5, r*.5, r*.6, (r*1.25, 0, -r*.3), m, b=r*.05)
+        cyl(r*.14, r*.75, (r*1.3, 0, 0), m, axis='y', seg=8)
+
+
+def hose(pts, r, n=40, m='rubber', seg=10, depth=.16):
+    """Corrugated hose with n ribs."""
+    q = path(pts, 2*n+1)
+    R = [r*(1 if i % 2 else 1-depth) for i in range(len(q))]
+    return tube(q, R, m, seg, 0, soft=35)
+
+
+def coil(a, b, R, r, turns, m='steel', seg=6, k=10):
+    """Spring between two points."""
+    a, b = A(a, float), A(b, float)
+    L = np.linalg.norm(b-a)
+    with aim(a, b-a):
+        t = np.linspace(0, 1, int(turns*k)+1)
+        tube(np.c_[R*np.cos(t*turns*TAU), R*np.sin(t*turns*TAU), t*L], r, m, seg, 0)
+
+
+def twist(pts, r, m='rope', turns=None, n=None, strands=3, seg=6):
+    """Laid rope: strands wound round a path."""
+    q = spline(pts, 6)
+    L = float(np.linalg.norm(np.diff(q, axis=0), axis=1).sum())
+    turns = turns or L/(r*7)
+    n = n or max(8, int(turns*7))
+    P = path(pts, n)
+    T = np.gradient(P, axis=0)
+    T /= np.linalg.norm(T, axis=1)[:, None]
+    u = np.cross(T[0], (0, 0, 1) if abs(T[0][2]) < .9 else (0, 1, 0))
+    U = []
+    for t in T:
+        u = unit(u-t*(u @ t))
+        U.append(u)
+    U = A(U)
+    W = np.cross(T, U)
+    for k in range(strands):
+        a = np.linspace(0, turns*TAU, n)+k*TAU/strands
+        tube(P+r*.5*(np.cos(a)[:, None]*U+np.sin(a)[:, None]*W), r*.56, m, seg, 0)
+
+
+def stitches(pts, n, L, r, m='cloth#d8c8a0', closed=False, lift=(0, 0, 0)):
+    q = path(pts, n, closed=closed)+A(lift)
+    T = np.roll(q, -1, 0)-np.roll(q, 1, 0) if closed else np.gradient(q, axis=0)
+    for p, t in zip(q, T):
+        t = unit(t)*L/2
+        rod(p-t, p+t, r, m, seg=5)
+
+
+def ticks(r, n, L, w, m='black', a0=-135., a1=135., z=0., major=5, skip=False):
+    """Dial marks in the local XY plane, clockwise from a0 with 0 up."""
+    for i in range(n):
+        a = math.radians(a0+(a1-a0)*i/(n if skip else n-1))
+        l = L if i % major == 0 else L*.55
+        with at(math.sin(a)*(r-l/2), math.cos(a)*(r-l/2), z, (0, 0, -math.degrees(a))):
+            box(w*(1.6 if i % major == 0 else 1), l, w*.4, m=m, b=0)
+
+
+def gauge(p, n, r, m='brass', val=.3, face='gloss#f4ecd4', red=.75, screws=6, label=None):
+    """Pressure gauge: stepped bezel, dial with marks and red band, needle, lens and screws."""
+    with aim(p, n):
+        lathe([(0, 0), (r*.92, 0), (r*.96, r*.12), (r*.96, r*.3), (r*1.12, r*.34), (r*1.14, r*.44), (r*1.04, r*.56), (r*.9, r*.56), (r*.86, r*.44), (0, r*.42)], m=m, seg=40)
+        cyl(r*.86, r*.03, (0, 0, r*.41), face, seg=36, b=0)
+        ticks(r*.8, 31, r*.16, r*.018, z=r*.44)
+        a = np.radians(np.linspace(-135+270*red, 135, 9))
+        o = np.vstack([np.c_[np.sin(a), np.cos(a)]*r*.6, np.c_[np.sin(a[::-1]), np.cos(a[::-1])]*r*.54])
+        extr(o[::-1], r*.012, (0, 0, r*.44), 'gloss#c8302a', 'xy', b=0)
+        with at(0, 0, r*.46, (0, 0, 135-270*val)):
+            extr([(-r*.03, -r*.22), (r*.03, -r*.22), (r*.022, 0), (0, r*.66), (-r*.022, 0)], r*.02, m='black', plane='xy', b=0)
+            cyl(r*.07, r*.05, m='brass', seg=14)
+        if label:
+            text(label, r*.15, (0, -r*.36, r*.445), 'black', (-90, 0, 0), t=r*.012, w=r*.028)
+        lathe([(r*.88, 0), (r*.6, r*.07), (0, r*.11)], (0, 0, r*.5), 'glass', 28, soft=80)
+        for i in range(screws):
+            q = polar(r*.98, i*TAU/screws+.3, r*.54)
+            screw(q, (0, 0, 1), r*.05, m)
+
+
+def handwheel(p, n, r, m='gloss#b8281f', spokes=5, stem=.0, hub='brass'):
+    """Cast valve wheel with a scalloped rim, tapered spokes and a retaining nut."""
+    with aim(p, n):
+        a = np.arange(96)*TAU/96
+        tube(np.c_[r*np.cos(a), r*np.sin(a), 0*a], r*.105*(1+.12*np.cos(a*24)), m, 8, 0, True)
+        for i in range(spokes):
+            b = i*TAU/spokes
+            tube([polar(r*.15, b, -r*.12), polar(r*.55, b, -r*.1), polar(r*.96, b, 0)], [r*.1, r*.065, r*.085], m, 8, 4, flat=.7)
+        lathe([(0, -r*.24), (r*.2, -r*.24), (r*.22, -r*.1), (r*.17, .02*r), (0, .02*r)], m=m, seg=18)
+        extr(circ(r*.11, 6), r*.12, (0, 0, .01*r), hub, 'xy', b=r*.015)
+        if stem:
+            cyl(r*.09, stem, (0, 0, -r*.2-stem), hub, seg=12)
+
+
+def knurl(r, h, p=(0, 0, 0), m='brass', n=28, axis='z', depth=.05):
+    b = min(r, h)*.12
+    return lathe([(0, -h/2), (r*.86, -h/2), (r, -h/2+b), (r, h/2-b), (r*.86, h/2), (0, h/2)], p, m, n*4, axis=axis, flute=(n, depth), soft=30)
+
+
+def cog(n, r, depth, t, m='brass', spokes=5, hub=.24, face='y', bore=True):
+    """Machined gear standing in the local XZ plane: rim, webbed spokes, raised hub and lands."""
+    rw = r-depth
+    w = []
+    if spokes:
+        for j in range(spokes):
+            g = .14
+            w.append([(q*math.cos(a), q*math.sin(a)) for q, T in ((rw*.8, np.linspace(j*TAU/spokes+g, (j+1)*TAU/spokes-g, 8)),
+                      (rw*.36, np.linspace((j+1)*TAU/spokes-g*2.1, j*TAU/spokes+g*2.1, 5))) for a in T])
+    extr(gear(n, r, depth), t, m=m, holes=w, b=t*.08)
+    for s in sides():
+        with aim((0, s*t*.5, 0), (0, s, 0)):
+            lathe([(rw*.84, -t*.1), (rw*.84, t*.06), (rw*.87, t*.12), (rw*.95, t*.12), (rw*.97, t*.06), (rw*.97, -t*.1)], m=m, seg=48)
+            lathe([(0, 0), (r*hub*1.25, 0), (r*hub*1.2, t*.14), (r*hub, t*.2), (r*hub*.94, t*.45), (r*hub*.8, t*.5), (0, t*.5)], m=m, seg=26)
+            if bore:
+                extr(circ(r*hub*.42, 6), t*.3, (0, 0, t*.45), 'steel', 'xy', b=t*.05)
+                for i in range(max(3, spokes)):
+                    screw(polar(r*hub*.68, i*TAU/max(3, spokes), t*.5), (0, 0, 1), r*hub*.1, 'steel')
+
+
+# ---- bodies
+def rhull(pts, m, r=.02, sub=1, at_=(0, 0, 0), rot=(0, 0, 0), soft=50):
+    """Convex body with edges rounded to radius r. pts are the outer corners."""
+    P = np.asarray(pts, float)
+    c = P.mean(0)
+    d = P-c
+    q = c+d*np.maximum(1-r*1.1/np.maximum(np.abs(d), 1e-9), 0)
+    return hull((q[:, None]+ico(sub)[0][None]*r).reshape(-1, 3), m, at_, rot, soft=soft)
+
+
+def rbox(sx, sy, sz, at_=(0, 0, 0), m='oak', rot=(0, 0, 0), r=.02, c=False, sub=1):
+    """Box with fully rounded edges; at_ is the middle of its base."""
+    r = min(r, .49*min(sx, sy, sz))
+    P = [(x*(sx/2-r), y*(sy/2-r), z*(sz/2-r)+(0 if c else sz/2)) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]
+    return hull((A(P)[:, None]+ico(sub)[0][None]*r).reshape(-1, 3), m, at_, rot, soft=50)
+
+
+def cushion(w, d, h, at_=(0, 0, 0), m='leather', rot=(0, 0, 0), puff=.5, tufts=None, e=5., nu=22, nv=22, seam=True):
+    """Upholstered pad by its centre: superellipse outline, crowned faces, optional (nx, ny) buttoned tufts and piping."""
+    with at(*at_, rot=rot):
+        T = []
+        if tufts:
+            nx, ny = tufts
+            T = [((i+.5)/nx*2-1, (j+.5)/ny*2-1) for i in range(nx) for j in range(ny)]
+
+        def f(s):
+            def g(u, v):
+                x, y = u*2-1, v*2-1
+                # square to rounded-square map
+                k = (abs(x)**e+abs(y)**e)**(1/e)
+                q = max(abs(x), abs(y))
+                X, Y = (x*q/k, y*q/k) if k > 1e-9 else (0, 0)
+                z = h/2*(1-puff+puff*(1-q**4))*(1-q**14)**.5
+                for a, b in T:
+                    z -= h*.16*math.exp(-(((X-a)*w)**2+((Y-b)*d)**2)/(min(w/tufts[0], d/tufts[1])*.2)**2)
+                return X*w/2, Y*d/2*s, s*z
+            return g
+        for s in sides():
+            sheet(f(s), nu, nv, m, 0, soft=80)
+        if seam:
+            t = np.linspace(0, TAU, 57)[:-1]
+            c_, s_ = np.cos(t), np.sin(t)
+            k = (np.abs(c_)**e+np.abs(s_)**e)**(-1/e)
+            tube(np.c_[c_*k*w/2, s_*k*d/2, 0*t], min(h*.07, .008 if w > .2 else h*.07), m, 6, 0, True)
+        for a, b in T:
+            ball(min(w/tufts[0], d/tufts[1])*.07, (a*w/2, b*d/2, h*.5-h*.17), m, s=(1, 1, .5), seg=10, rows=6)
+
+
+def section(w, zb, zt, y, n=28, e=3., crown=0., tuck=0.):
+    """Superellipse body section at y between two heights; crown narrows the top, tuck the bottom."""
+    t = np.arange(n)*TAU/n
+    c, s = np.cos(t), np.sin(t)
+    k = 2/e
+    x, z = np.sign(c)*np.abs(c)**k, np.sign(s)*np.abs(s)**k
+    x = x*np.where(z > 0, 1-crown*z**2, 1-tuck*z**2)
+    return np.c_[x*w, np.full(n, y), (zb+zt)/2+z*(zt-zb)/2]
+
+
+def bodyshell(st, m, sm=5, n=32, e=3., crown=0., tuck=0.):
+    """Smooth body from (y, half width, bottom, top[, e, crown, tuck]) stations, front to back."""
+    s = spline([(*q, *(e, crown, tuck)[len(q)-4:]) for q in st], sm)
+    return loft([section(w, zb, zt, y, n, max(ee, 1.6), cr, tu) for y, w, zb, zt, ee, cr, tu in s], m, soft=60)
+
+
+def tyre(r, w, R, m='tyre', kind='road', seg=48, lugs=22):
+    """Tyre turning about local X, hub radius R."""
+    h = r-R
+    side = [(R, -w*.4), (R+h*.1, -w*.44), (R+h*.18, -w*.42), (R+h*.5, -w*.5), (R+h*.62, -w*.5), (R+h*.66, -w*.485), (R+h*.86, -w*.45)]
+    if kind == 'road':
+        top = []
+        g = [-.36, -.16, .0, .16, .36]
+        for k in g[1:-1]:
+            top += [(r, (k-.035)*w), (r-h*.11, (k-.025)*w), (r-h*.11, (k+.025)*w), (r, (k+.035)*w)]
+        top = [(r-h*.03, -w*.4), (r, -w*.33)]+top+[(r, w*.33), (r-h*.03, w*.4)]
+    else:
+        top = [(r-h*.18, -w*.4), (r-h*.12, -w*.2), (r-h*.11, 0), (r-h*.12, w*.2), (r-h*.18, w*.4)]
+    lathe(side+top+[(q, -z) for q, z in side[::-1]]+[(R*.97, 0), (R, -w*.4)], m=m, seg=seg, axis='x', soft=40)
+    if kind == 'road':
+        for i in ring(lugs*2, r-h*.02, axis='x'):
+            for s in sides():
+                box(w*.17, h*.05, h*.06, (s*w*.38, 0, 0), 'black', (0, 0, s*20), c=True, b=0)
+    else:
+        for i in ring(lugs, r-h*.07, axis='x'):
+            for s in sides():
+                o = .5*TAU*r/lugs*(s > 0)
+                with at(0, o, -o*o/(2*r)):
+                    box(w*.4, TAU*r/lugs*.42, h*.3, (s*w*.24, 0, 0), m, (0, 0, s*16), c=True, b=h*.03)
+                    box(w*.07, TAU*r/lugs*.5, h*.42, (s*w*.475, 0, -h*.14), m, c=True, b=h*.02)
+
+
+def alloy(R, w, side=1, m='steel', spokes=5, split=True, nuts=5, cap='chrome', disc=True, barrel=None):
+    """Rim with a stepped lip, tapered spokes, wheel nuts and a brake disc, turning about local X."""
+    f = side
+    lathe([(R*.9, -w*.42), (R*1.02, -w*.45), (R*1.03, -w*.4), (R*.93, -w*.34), (R*.86, 0), (R*.93, w*.34), (R*1.03, w*.4), (R*1.02, w*.45), (R*.9, w*.42), (R*.82, 0), (R*.9, -w*.42)],
+          m=barrel or m, seg=44, axis='x', soft=35)
+    for i in ring(spokes, 0, axis='x'):
+        for q in (sides() if split else (0,)):
+            loft([[(f*w*(x0+.05*b), q*y0+a*wy, z) for a, b in rrect(2, 2, .7, 2)] for z, x0, y0, wy in
+                  ((R*.18, .2, R*.05, R*.07), (R*.5, .24, R*.07, R*.05), (R*.91, .33, R*.16, R*.055))], m, sm=3)
+    with aim((f*w*.12, 0, 0), (f, 0, 0)):
+        lathe([(0, 0), (R*.3, 0), (R*.28, w*.1), (R*.2, w*.17), (0, w*.17)], m=m, seg=26)
+        lathe([(R*.12, w*.15), (R*.115, w*.24), (R*.08, w*.27), (0, w*.28)], m=cap, seg=20)
+        for i in range(nuts):
+            extr(circ(R*.035, 6), w*.05, tuple(polar(R*.19, i*TAU/nuts, w*.155)), 'steel', 'xy', b=0)
+    if disc:
+        cyl(R*.68, w*.05, (-f*w*.08, 0, 0), 'darksteel', axis='x', seg=36)
+
+
+def moto_spokes(R, w, n=36, m='chrome', r=.0022, hub=.16):
+    for i in range(n):
+        a, s = i*TAU/n, 1 if i % 2 else -1
+        b = a+(.5 if i % 4 < 2 else -.5)
+        rod((s*w*.45, R*hub*math.cos(b), R*hub*math.sin(b)), (s*w*.05, R*.96*math.cos(a), R*.96*math.sin(a)), r, m, seg=5)
+
+
+def lamp(p, n, r, bezel='chrome', glow='glow#fff6d8*1.6', depth=.5, ribs=True):
+    """Round headlamp with a stepped bezel, reflector, bulb and lens."""
+    with aim(p, n):
+        lathe([(0, -r*depth), (r*.5, -r*depth*.9), (r*.92, -r*depth*.2), (r, 0), (r*1.08, r*.06), (r*1.1, r*.16), (r*1.02, r*.24), (r*.9, r*.24), (r*.88, r*.12), (r*.5, -r*depth*.3), (0, -r*depth*.4)], m=bezel, seg=32)
+        cyl(r*.86, r*.04, (0, 0, r*.02), glow, seg=28, b=0)
+        if ribs:
+            for i in range(-3, 4):
+                x = i*r*.22
+                box(r*.03, 2*math.sqrt(max(.01, (.84*r)**2-x*x)), r*.05, (x, 0, r*.05), 'white', b=0)
+        lathe([(r*.89, 0), (r*.6, r*.1), (0, r*.15)], (0, 0, r*.16), 'glass', 28, soft=80)
+
+
+def drape(prof, m, folds=14, amp=.06, seg=120, at_=(0, 0, 0), flat=.8, a0=0., a1=TAU, t=.008, sm=4, seed=3, grow=1.):
+    """Hanging cloth round an axis from (radius, z) stations, top first, with irregular folds that deepen downward."""
+    q = spline(prof, sm)
+    g = np.random.default_rng(seed)
+    ph, am = g.uniform(0, TAU, 5), g.uniform(.5, 1, 5)
+    k = np.linspace(0, 1, len(q))
+    n = len(q)-1
+
+    def f(u, v):
+        r, z = np.interp(v, k, q[:, 0]), np.interp(v, k, q[:, 1])
+        a = a0+(a1-a0)*u
+        w = sum(am[i]*math.sin((folds+(-2, 0, 0, 1, 3)[i])*a+ph[i]+v*(.6*i-1)) for i in range(5))/3
+        r = r*(1+amp*w*v**grow)
+        return r*math.sin(a), -flat*r*math.cos(a), z+.15*amp*r*w*v
+    full = abs(a1-a0) > 6.28
+    return sheet(f, seg, n, m, t, at_, soft=80) if not full else sheet(lambda u, v: f(u*.99999, v), seg, n, m, t, at_, soft=80)
+
+
+def mossy(pts, r, m='leaf', tint=('#3c5a22', '#93ad4c'), n=9, h=.035):
+    for p in pts:
+        blob(r*rand(.7, 1.2), p, m, (1, 1, .25), n=.3, freq=4, sub=2, tint=tint)
+        for _ in range(n):
+            a, q = rand(0, TAU), r*math.sqrt(rand(0, .7))
+            tuft(3, h*rand(.6, 1.2), h*.12, h*.2, at_=(p[0]+q*math.cos(a), p[1]+q*math.sin(a), p[2]+r*.12), tint=tint, seg=2)
+
+
+def rubble(n, w, d, lo, hi, mats, at_=(0, 0, 0), bias=0.):
+    """Broken pieces scattered over a w by d patch, small ones last."""
+    for i in range(n):
+        k = hi*(lo/hi)**(i/max(1, n-1))
+        x, y = rand(-.5, .5)*w, rand(-.5, .5)*d
+        rock(k*rand(.8, 1.4), k*rand(.7, 1.1), k*rand(.45, .8), (at_[0]+x, at_[1]+y, at_[2]-k*.06), pick(*mats), (rand(-12, 12), rand(-12, 12), rand(0, 360)), sub=1 if k < hi*.5 else 2, cuts=9)
+
+
+def smoke(pts, r, m='plaster#5a5a60', seed=1, n=4):
+    """Billowing column: overlapping lumps growing along a path."""
+    P = path(pts, len(r))
+    for i, (p, q) in enumerate(zip(P, r)):
+        for k in range(n):
+            a = k*TAU/n+i*1.1
+            blob(q*rand(.6, .85), p+A((math.cos(a), math.sin(a), rand(-.4, .4)))*q*.5, m, n=.22, freq=3, sub=2, soft=80)
+
+
+def archway(w, h, n=12):
+    """Doorway outline standing on z = 0 with a round head; h is the full height."""
+    r = w/2
+    return np.vstack([[(-r, 0), (r, 0)], arc(r, 0, 180, n, 0, h-r)])
+
+
+def surround(w, h, f, d, m, at_=(0, 0, 0), blocks=9, n=12):
+    """Arched stone surround of width f with proud voussoirs and a keystone, on a wall facing -Y."""
+    with at(*at_):
+        o, i = archway(w+2*f, h+f, n), archway(w, h, n)
+        i = i.copy()
+        i[:2, 1] = -.001
+        o = np.vstack([o[1:], o[:1], i[:1], i[1:][::-1]])
+        extr(o, d, m=m, b=min(f, d)*.12)
+        for k in range(blocks):
+            a = math.pi*(k+.5)/blocks
+            big = 1.35 if k == blocks//2 else 1.08
+            with at((w/2+f*.5)*math.cos(a), 0, h-w/2+(w/2+f*.5)*math.sin(a), (0, 90-math.degrees(a), 0)):
+                box(w*.5*math.pi/blocks*1.25, d*big*1.12, f*big, m=m, c=True, b=f*.07, taper=(1.12, 1))
+        for s in sides():
+            for k in range(max(1, int((h-w/2)/(f*1.6)))):
+                box(f*(1.12 if k % 2 else 1.3), d*1.12, f*1.5, (s*(w/2+f*.5), 0, k*f*1.6), m, b=f*.07)
