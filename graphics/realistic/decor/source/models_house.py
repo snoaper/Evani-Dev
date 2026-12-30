@@ -78,7 +78,7 @@ def _():
 
 @model('cast-iron-radiator','Cast iron column radiator','radiator heating cast iron column victorian house',yaw=30,pitch=9)
 def _():
-    m=made('cast-iron-paint','#d8d3c6',.38,0,.25,.03,.05,bump=.022,grain=.03); b=brass_old(); N=9; P=.060; H=.62; D=.142
+    m=made('cast-iron-paint','#dcd8cc',.24,0,.35,.012,.04,bump=.016,grain=.012); b=brass_old(); N=9; P=.060; H=.62; D=.142
     for i in range(N):
         x=(i-(N-1)/2)*P; k=mark(); end=i in(0,N-1)
         for j,y in enumerate((-.053,0,.053)): tube(f'col{i}{j}',[(0,y,.085+(H-.155)*t) for t in np.linspace(0,1,16)],[.0165+.0030*(abs(2*t-1)**5) for t in np.linspace(0,1,16)],m,20)

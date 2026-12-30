@@ -168,7 +168,7 @@ def _():
 
 @model('pillar-candles','Three pillar candles on a slate tray','candle light wax pillar slate tray',pitch=20)
 def _():
-    wax=made('ivory-wax','#e6d6b2',.42,0,.25,.05,.05,bump=.015); sl=slate('slate'); wk=plain('wick-burnt','#16120e',.95); R=rng('tray')
+    wax=made('ivory-wax','#efe3c8',.33,0,.40,.010,.04,bump=.010); sl=slate('slate'); wk=plain('wick-burnt','#16120e',.95); R=rng('tray')
     e=[(x*(1+.0),z) for x,z in rrect(.34,.15,.004,2)]; P=[]
     for i in range(len(e)):
         a,b=e[i],e[(i+1)%len(e)]; n=max(1,int(math.dist(a,b)/.006)); P+=[(a[0]+(b[0]-a[0])*t/n+R.normal(0,.0005),a[1]+(b[1]-a[1])*t/n+R.normal(0,.0005)) for t in range(n)]

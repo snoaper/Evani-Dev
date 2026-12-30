@@ -345,10 +345,16 @@ def foil_title(text,w=768,h=128):
         for q in STROKES.get(c,'').split('|'):
             P=[tuple(float(v) for v in p.split(',')) for p in q.split()]
             if not P: continue
+            for _ in range(3): # bend the shallow corners into curves, keep the square ones
+                Q=[P[0]]
+                for a,b,e in zip(P,P[1:],P[2:]):
+                    t=abs((math.atan2(e[1]-b[1],e[0]-b[0])-math.atan2(b[1]-a[1],b[0]-a[0])+pi)%tau-pi)
+                    Q+=[b] if t>1.25 else [tuple(b[i]+(a[i]-b[i])*.28 for i in(0,1)),tuple(b[i]+(e[i]-b[i])*.28 for i in(0,1))]
+                P=Q+[P[-1]]
             P=[(x+a*u,y-b*u) for a,b in P]; vert=lambda a,b:abs(a[1]-b[1])>abs(a[0]-b[0])*.6
             for a,b in zip(P,P[1:]): d.line([a,b],fill=255,width=int(u*(1.0 if vert(a,b) else .55)))
             for a in P: r=u*.34; d.ellipse([a[0]-r,a[1]-r,a[0]+r,a[1]+r],fill=255)
-            for a in (P[0],P[-1]): d.rectangle([a[0]-u*.8,a[1]-u*.17,a[0]+u*.8,a[1]+u*.17],fill=255)
+            for a in (() if c in 'COSGJ' else (P[0],P[-1])): d.rectangle([a[0]-u*.8,a[1]-u*.17,a[0]+u*.8,a[1]+u*.17],fill=255)
         x+=wid(c)*u
     for z in (.10,.90): d.rectangle([w*s*.04,h*s*z-4,w*s*.96,h*s*z+4],fill=255)
     d.polygon([(w*s*.045,h*s*.5),(w*s*.06,h*s*.4),(w*s*.075,h*s*.5),(w*s*.06,h*s*.6)],fill=255); d.polygon([(w*s*.925,h*s*.5),(w*s*.94,h*s*.4),(w*s*.955,h*s*.5),(w*s*.94,h*s*.6)],fill=255)
@@ -359,7 +365,7 @@ def screw(name,loc,m,r=.0035,rot=(pi/2,0,0),slot=True):
     o=lathe(name,[(r,0),(r,.0004),(r*.8,.0011),(r*.35,.0015),(0,.0016)],m,20,loc,rot)
     if slot: box(name+'s',(r*1.7,r*.28,.0004),(Vector(loc)+Matrix.Rotation(rot[0],3,'X')@Vector((0,0,.0014)))[:],plain('slot-shadow','#0c0b0a',.9),0,rot=(rot[0],rng(name+str(loc)).uniform(0,3) if rot[0] else 0,0 if rot[0] else 1))
     return o
-def pillow(name,w,h,m,puff=9.0,frames=36,n=54,parts=None,pin=None,loc=(0,0,0),rot=(0,0,0),shrink=-.02,mass=.25,seed=0):
+def pillow(name,w,h,m,puff=9.0,frames=36,n=54,parts=None,pin=None,loc=(0,0,0),rot=(0,0,0),shrink=-.02,mass=.25,seed=0,stiff=.4):
     """Sew two cloth panels together and inflate them, so creases come from the simulation."""
     R=rng(name+str(seed)); ny=max(8,round(n*h/w)); V=[];F=[];U=[]; idx={}
     for s in (0,1):
@@ -372,12 +378,34 @@ def pillow(name,w,h,m,puff=9.0,frames=36,n=54,parts=None,pin=None,loc=(0,0,0),ro
         for j in range(ny):
             for i in range(n):
                 q=[(i,j),(i+1,j),(i+1,j+1),(i,j+1)]; q=q if s else q[::-1]; F.append([idx[s,a,b] for a,b in q]); U.append([(a/n*w+s*.37,b/ny*h+s*.21) for a,b in q])
-    o=obj(name,V,F,m,U,80); c=o.modifiers.new('c','CLOTH').settings; c.quality=6; c.mass=mass; c.tension_stiffness=c.compression_stiffness=25; c.shear_stiffness=8; c.bending_stiffness=.4; c.use_pressure=True; c.uniform_pressure_force=puff; c.shrink_min=shrink; c.effector_weights.gravity=0
+    o=obj(name,V,F,m,U,80); c=o.modifiers.new('c','CLOTH').settings; c.quality=6; c.mass=mass; c.tension_stiffness=c.compression_stiffness=25; c.shear_stiffness=8; c.bending_stiffness=stiff; c.use_pressure=True; c.uniform_pressure_force=puff; c.shrink_min=shrink; c.effector_weights.gravity=0
     sc=bpy.context.scene; o.modifiers['c'].point_cache.frame_end=frames
     for f in range(1,frames+1): sc.frame_set(f)
     me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear(); o.data=me; sc.frame_set(1); mod(o,'SUBSURF',levels=1)
     o['seam']=[idx[0,i,0] for i in range(n)]+[idx[0,n,j] for j in range(ny)]+[idx[0,i,ny] for i in range(n,0,-1)]+[idx[0,0,j] for j in range(ny,0,-1)]
     return place(o,loc,rot)
+def cushion(name,w,h,t,m,n=48,seed=0,wr=1.0,crown=.52):
+    """A stuffed cushion t thick: full middle, soft ears, gathers along the seam and folds running to the corners."""
+    R=rng(name+str(seed)); V=[];F=[];U=[];idx={}; sh=lambda a:math.copysign(abs(a)**.86,a) if 1 else a
+    ed=[[(R.uniform(3,17),R.uniform(0,tau),R.uniform(.3,1)) for _ in range(6)] for _ in range(8)]; co=[(R.uniform(5,8),R.uniform(0,tau),R.uniform(.6,1.2)) for _ in range(8)]; dn=[(R.uniform(-.5,.5,2),R.uniform(.25,.5),R.uniform(-.05,.03)) for _ in range(8)]
+    wave=lambda E,s:sum(a*math.sin(f*s+p) for f,p,a in E)/2.2
+    for s in(0,1):
+        for j in range(n+1):
+            for i in range(n+1):
+                edge=i in(0,n) or j in(0,n)
+                if s and edge: idx[s,i,j]=idx[0,i,j]; continue
+                x=sh(2*i/n-1); y=sh(2*j/n-1); px=x*w/2*(1-.050*(1-y*y)**1.0*abs(x)**3); py=y*h/2*(1-.050*(1-x*x)*abs(y)**3); q=max(0,(1-abs(x)**2.5)*(1-abs(y)**2.5)); z=t/2*q**crown
+                f=0
+                for k,(d,along) in enumerate(((1-x,y),(1+x,y),(1-y,x),(1+y,x))): f+=.0042*wr*wave(ed[k+4*s],along*1.6)*math.exp(-d/.16)*min(1,d/.05)*(1-along**4)
+                for k,(cx,cy) in enumerate(((1,1),(1,-1),(-1,1),(-1,-1))):
+                    r=math.hypot(x-cx,y-cy); a=math.atan2(y-cy,x-cx); fq,ph,am=co[k+4*s]; f+=.0050*wr*am*math.exp(-((r-.42)/.24)**2)*math.sin(a*fq+ph)
+                for k in range(4): (c0,c1),rr,am=dn[k+4*s]; z*=1+am*wr*math.exp(-((x-c0)**2+(y-c1)**2)/rr**2)
+                z+=f*min(1,q*4); idx[s,i,j]=len(V); V.append((px,py,0 if edge else (z if s else -z)))
+        for j in range(n):
+            for i in range(n):
+                g=[(i,j),(i+1,j),(i+1,j+1),(i,j+1)]; g=g if s else g[::-1]; F.append([idx[s,a,b] for a,b in g]); U.append([(sh(2*a/n-1)*w/2+s*.37,sh(2*b/n-1)*h/2+s*.21) for a,b in g])
+    o=obj(name,V,F,m,U,80); mod(o,'SUBSURF',levels=1)
+    o['seam']=[idx[0,i,0] for i in range(n)]+[idx[0,n,j] for j in range(n)]+[idx[0,i,n] for i in range(n,0,-1)]+[idx[0,0,j] for j in range(n,0,-1)]; return o
 def seam_path(o): return [tuple(o.data.vertices[i].co) for i in o['seam']]
 # ---------------------------------------------------------------- finish
 MOVE=[]

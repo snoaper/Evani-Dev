@@ -180,7 +180,7 @@
    0.149
   ],
   "triangles": 84628,
-  "bytes": 3082592,
+  "bytes": 3045388,
   "own_textures": true
  },
  "ceramic-table-lamp": {
@@ -371,12 +371,12 @@
    "striped"
   ],
   "size_m": [
-   0.51,
-   0.483,
-   0.511
+   0.564,
+   0.312,
+   0.564
   ],
   "triangles": 41472,
-  "bytes": 2874268,
+  "bytes": 2875748,
   "own_textures": true
  },
  "linen-wall-sconce": {
@@ -433,7 +433,7 @@
    0.164
   ],
   "triangles": 16748,
-  "bytes": 2674484,
+  "bytes": 2673904,
   "own_textures": true
  },
  "oak-coat-rack": {
@@ -577,7 +577,7 @@
    0.152
   ],
   "triangles": 35848,
-  "bytes": 2417388,
+  "bytes": 2372280,
   "own_textures": true
  },
  "roman-blind": {
@@ -675,7 +675,7 @@
    0.179
   ],
   "triangles": 11880,
-  "bytes": 1836416,
+  "bytes": 1835880,
   "own_textures": true
  },
  "stacking-ring-toy": {
@@ -812,7 +812,7 @@
    0.067
   ],
   "triangles": 33148,
-  "bytes": 1198024,
+  "bytes": 1015344,
   "own_textures": true
  },
  "velvet-curtain": {
@@ -846,12 +846,12 @@
    "velvet"
   ],
   "size_m": [
-   0.465,
-   0.455,
-   0.304
+   0.484,
+   0.463,
+   0.235
   ],
-  "triangles": 40704,
-  "bytes": 1900776,
+  "triangles": 34496,
+  "bytes": 1743768,
   "own_textures": true
  },
  "walnut-wall-clock": {
@@ -885,12 +885,12 @@
    "woven"
   ],
   "size_m": [
-   0.456,
+   0.457,
    0.332,
    0.426
   ],
-  "triangles": 94360,
-  "bytes": 2883520,
+  "triangles": 97832,
+  "bytes": 2976212,
   "own_textures": true
  },
  "wooden-building-blocks": {
