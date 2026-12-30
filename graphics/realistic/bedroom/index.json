@@ -685,11 +685,11 @@
   ],
   "size_m": [
    0.927,
-   0.465,
+   0.463,
    0.467
   ],
   "triangles": 41412,
-  "bytes": 1539060,
+  "bytes": 1538836,
   "own_textures": true
  },
  "tufted-bed-linen": {
