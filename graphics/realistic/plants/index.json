@@ -925,10 +925,10 @@
   "size_m": [
    0.781,
    0.903,
-   0.794
+   0.793
   ],
   "triangles": 21824,
-  "bytes": 2104336,
+  "bytes": 1710512,
   "own_textures": true
  }
 }
