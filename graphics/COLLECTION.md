@@ -26,6 +26,7 @@ Historical code was matched to AI generation records, sometimes across multiple 
 
 ## Ready to import
 
+- [Genre kits](KITS.md) are models for many kinds of game, from fantasy and science fiction to city, food, sport and creatures.
 - [32 GLB meshes](library/grass/meshes) include 31 grass patches and a four-sided [window building](library/grass/meshes/window-building.glb). Use a glTF 2.0 loader. Run `node graphics/library/grass/bake.mjs` to regenerate them with seed 31057.
 - [16 PNG maps](library/city/textures) cover asphalt, brick, grass, ocean and soil. Each 256 × 256 set includes sRGB albedo, an OpenGL +Y normal map and linear 16-bit height. Use the 512 × 512 mineral texture as packed data. Run `node graphics/library/city/bake.mjs --check` with Node 22.2 or newer to verify the export. Omit the flag to rebuild.
 - [Surface fields](library/surfaces/field.mjs), [grass geometry](library/grass/lawn-grass.mjs) and [window façades](library/grass/window-facade.mjs) accept seeds and return typed arrays. [Rust lawn profiles](library/lawns/mod.rs) provide 27 species with dimensions in metres and linear RGB. Use Rust edition 2021 or newer.

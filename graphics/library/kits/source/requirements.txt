@@ -1,0 +1,9 @@
+numpy==2.5.3
+scipy==1.18.1
+scikit-image==0.26.0
+pillow==13.0.0
+embreex==4.4.0.post1
+manifold3d==4.0.0
+mapbox_earcut==2.1.0
+# render.py only
+bpy==5.3.1
