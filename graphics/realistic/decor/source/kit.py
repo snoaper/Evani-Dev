@@ -101,13 +101,18 @@ def weave(name,tint,threads=270,tile=.27,slub=1.0,gap=.25,rough=.93,depth=1.0,tw
     c=np.where(top[...,None],c1,c0)*(tone*(.42+.62*np.clip(h,0,1))*(1+.05*fuzz*f)*(1+.03*noise(name+'g',2.4,n)))[...,None]
     if over: c=over(c,x/threads,y/threads)
     return put(name,tile,c,h*1.6*depth+.12*fuzz*f,np.full((n,n),rough,np.float32)+.04*f*.5,1.0)
+def endgrain(name='end-grain',light='#d9b58a',dark='#a8794c'):
+    """Sawn log end: growth rings, faint rays and a drying crack. UVs run 0..1 across the disc."""
+    if name in MATS: return MATS[name]
+    n=512; y,x=(np.mgrid[0:n,0:n]+.5)/n-.5; x=x+.04; y=y-.03; r=np.hypot(x,y); a=np.arctan2(y,x); w=blurred(name+'w',60,60,n); t=(r*(1+.05*w))*20; t=t-np.floor(t); ray=np.clip(np.cos(a*46+3*w),0,1)**8*np.clip(r*3,0,1); crack=np.clip(1-abs((a-.9+.05*w)*r)/.0025,0,1)*(r<.33); k=(t**2.2)[...,None]
+    return put(name,0,(lin(hexc(light))*(1-k)+lin(hexc(dark))*k)*(1+.06*ray+.05*noise(name+'f',.8,n)-.75*crack)[...,None],-.3*t-3*crack,np.full((n,n),.62,np.float32),.7)
 def velvet(name,tint,tile=.30):
     if name in MATS: return MATS[name]
     n=SIZE; f=noise(name+'f',.5,n,sx=.8,sy=1.6,lo=60); nap=blurred(name+'n',26,60); SHEEN[name]=tuple(float(v) for v in np.clip(lin(hexc(tint))*2.2+.03,0,1)); c=lin(hexc(tint))*(1+.17*f+.045*nap)[...,None]; return put(name,tile,np.clip(c,0,1),.30*f,np.full((n,n),.97,np.float32),.8)
-def yarn(name,tint,tile=.05,fibres=1.0):
+def yarn(name,tint,tile=.05,fibres=1.0,twist=1.0):
     """Twisted fibre for rope, tassels, fringe and braid; strands run along V."""
     if name in MATS: return MATS[name]
-    n=512; y,x=np.mgrid[0:n,0:n]/n; f=noise(name+'f',.9,n,sx=.35,sy=9,lo=6); s=np.sin(tau*(5*x+9*y)+.5*f); c=lin(hexc(tint))*np.clip(1+.16*fibres*f+.13*s,.2,2)[...,None]; return put(name,tile,c,1.2*s+.7*f*fibres,.93+.02*f,1.0)
+    n=512; y,x=np.mgrid[0:n,0:n]/n; f=noise(name+'f',.9,n,sx=.35,sy=9,lo=6); s=np.sin(tau*(5*x+9*y)+.5*f); c=lin(hexc(tint))*np.clip(1+.16*fibres*f+.13*twist*s,.2,2)[...,None]; return put(name,tile,c,1.2*twist*s+.7*f*fibres,.93+.02*f,1.0)
 def sand(name,tint,tile=.02):
     if name in MATS: return MATS[name]
     n=512; f=noise(name+'f',.4,n,lo=50); c=lin(hexc(tint))*np.clip(1+.22*f,.3,1.8)[...,None]; return put(name,tile,c,.8*f,np.full((n,n),.95,np.float32),1)
@@ -135,7 +140,7 @@ def made(name,color,rough,metal=0,tile=.4,mott=.04,rvar=.06,grain=.0,brush=0,bum
             x,y=R.uniform(0,n,2); t=R.uniform(0,tau); l=R.exponential(35)+6; x2,y2=x+l*math.cos(t),y+l*math.sin(t); s=int(R.uniform(30,140))
             for ox in (-n,0,n):
                 for oy in (-n,0,n): d.line((x+ox,y+oy,x2+ox,y2+oy),fill=s)
-        s=np.asarray(im,np.float32)/255; h=h-.12*s; r=r+.16*s; v=v+.03*s
+        s=np.asarray(im,np.float32)/255; h=h-.05*s; r=r+.16*s; v=v+.03*s
     col=np.clip(v,0,3)[...,None]*c
     if spots: col=spots(col,m,f)
     return material(name,tile,maps={'color':save(srgb(col),name+'_c'),'arm':save(np.stack([np.ones_like(r),np.clip(r,.03,1),np.full_like(r,metal)],-1),name+'_o'),'normal':save(h2n(h,.5),name+'_n')},emit=glow)
@@ -315,6 +320,8 @@ def frame(name,w,h,prof,m,loc=(0,0,0),rot=(0,0,0)):
         H=(h if s%2==0 else w)/2; p=o.data.polygons[max(range(len(o.data.polygons)),key=lambda i:o.data.polygons[i].area)]; c=p.center
         if p.normal.dot(Vector((0,c.y+cy,c.z-H-cx)))<0: o.data.flip_normals()
     return out
+def disc(name,r,loc,m,rot=(0,0,0),n=32):
+    V=[(0,0,0)]+[(r*math.cos(t),r*math.sin(t),0) for t in np.linspace(0,tau,n,endpoint=False)]; return place(obj(name,V,[(0,1+i,1+(i+1)%n) for i in range(n)],m,[(.5+v[0]/r/2,.5+v[1]/r/2) for v in V]),loc,rot)
 def ring(r,n=96,z=0,c=(0,0)): return [(c[0]+r*math.cos(t),c[1]+r*math.sin(t),z) for t in np.linspace(0,tau,n,endpoint=False)]
 def circ(r,n=48,cx=0,cz=0): return [(cx+r*math.cos(t),cz+r*math.sin(t)) for t in np.linspace(0,tau,n,endpoint=False)]
 def rrect(w,h,r,n=6,cx=0,cz=0):
@@ -338,10 +345,16 @@ def foil_title(text,w=768,h=128):
         for q in STROKES.get(c,'').split('|'):
             P=[tuple(float(v) for v in p.split(',')) for p in q.split()]
             if not P: continue
+            for _ in range(3): # bend the shallow corners into curves, keep the square ones
+                Q=[P[0]]
+                for a,b,e in zip(P,P[1:],P[2:]):
+                    t=abs((math.atan2(e[1]-b[1],e[0]-b[0])-math.atan2(b[1]-a[1],b[0]-a[0])+pi)%tau-pi)
+                    Q+=[b] if t>1.25 else [tuple(b[i]+(a[i]-b[i])*.28 for i in(0,1)),tuple(b[i]+(e[i]-b[i])*.28 for i in(0,1))]
+                P=Q+[P[-1]]
             P=[(x+a*u,y-b*u) for a,b in P]; vert=lambda a,b:abs(a[1]-b[1])>abs(a[0]-b[0])*.6
             for a,b in zip(P,P[1:]): d.line([a,b],fill=255,width=int(u*(1.0 if vert(a,b) else .55)))
             for a in P: r=u*.34; d.ellipse([a[0]-r,a[1]-r,a[0]+r,a[1]+r],fill=255)
-            for a in (P[0],P[-1]): d.rectangle([a[0]-u*.8,a[1]-u*.17,a[0]+u*.8,a[1]+u*.17],fill=255)
+            for a in (() if c in 'COSGJ' else (P[0],P[-1])): d.rectangle([a[0]-u*.8,a[1]-u*.17,a[0]+u*.8,a[1]+u*.17],fill=255)
         x+=wid(c)*u
     for z in (.10,.90): d.rectangle([w*s*.04,h*s*z-4,w*s*.96,h*s*z+4],fill=255)
     d.polygon([(w*s*.045,h*s*.5),(w*s*.06,h*s*.4),(w*s*.075,h*s*.5),(w*s*.06,h*s*.6)],fill=255); d.polygon([(w*s*.925,h*s*.5),(w*s*.94,h*s*.4),(w*s*.955,h*s*.5),(w*s*.94,h*s*.6)],fill=255)
@@ -352,7 +365,7 @@ def screw(name,loc,m,r=.0035,rot=(pi/2,0,0),slot=True):
     o=lathe(name,[(r,0),(r,.0004),(r*.8,.0011),(r*.35,.0015),(0,.0016)],m,20,loc,rot)
     if slot: box(name+'s',(r*1.7,r*.28,.0004),(Vector(loc)+Matrix.Rotation(rot[0],3,'X')@Vector((0,0,.0014)))[:],plain('slot-shadow','#0c0b0a',.9),0,rot=(rot[0],rng(name+str(loc)).uniform(0,3) if rot[0] else 0,0 if rot[0] else 1))
     return o
-def pillow(name,w,h,m,puff=9.0,frames=36,n=54,parts=None,pin=None,loc=(0,0,0),rot=(0,0,0),shrink=-.02,mass=.25,seed=0):
+def pillow(name,w,h,m,puff=9.0,frames=36,n=54,parts=None,pin=None,loc=(0,0,0),rot=(0,0,0),shrink=-.02,mass=.25,seed=0,stiff=.4):
     """Sew two cloth panels together and inflate them, so creases come from the simulation."""
     R=rng(name+str(seed)); ny=max(8,round(n*h/w)); V=[];F=[];U=[]; idx={}
     for s in (0,1):
@@ -365,12 +378,34 @@ def pillow(name,w,h,m,puff=9.0,frames=36,n=54,parts=None,pin=None,loc=(0,0,0),ro
         for j in range(ny):
             for i in range(n):
                 q=[(i,j),(i+1,j),(i+1,j+1),(i,j+1)]; q=q if s else q[::-1]; F.append([idx[s,a,b] for a,b in q]); U.append([(a/n*w+s*.37,b/ny*h+s*.21) for a,b in q])
-    o=obj(name,V,F,m,U,80); c=o.modifiers.new('c','CLOTH').settings; c.quality=6; c.mass=mass; c.tension_stiffness=c.compression_stiffness=25; c.shear_stiffness=8; c.bending_stiffness=.4; c.use_pressure=True; c.uniform_pressure_force=puff; c.shrink_min=shrink; c.effector_weights.gravity=0
+    o=obj(name,V,F,m,U,80); c=o.modifiers.new('c','CLOTH').settings; c.quality=6; c.mass=mass; c.tension_stiffness=c.compression_stiffness=25; c.shear_stiffness=8; c.bending_stiffness=stiff; c.use_pressure=True; c.uniform_pressure_force=puff; c.shrink_min=shrink; c.effector_weights.gravity=0
     sc=bpy.context.scene; o.modifiers['c'].point_cache.frame_end=frames
     for f in range(1,frames+1): sc.frame_set(f)
     me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear(); o.data=me; sc.frame_set(1); mod(o,'SUBSURF',levels=1)
     o['seam']=[idx[0,i,0] for i in range(n)]+[idx[0,n,j] for j in range(ny)]+[idx[0,i,ny] for i in range(n,0,-1)]+[idx[0,0,j] for j in range(ny,0,-1)]
     return place(o,loc,rot)
+def cushion(name,w,h,t,m,n=48,seed=0,wr=1.0,crown=.52):
+    """A stuffed cushion t thick: full middle, soft ears, gathers along the seam and folds running to the corners."""
+    R=rng(name+str(seed)); V=[];F=[];U=[];idx={}; sh=lambda a:math.copysign(abs(a)**.86,a) if 1 else a
+    ed=[[(R.uniform(3,17),R.uniform(0,tau),R.uniform(.3,1)) for _ in range(6)] for _ in range(8)]; co=[(R.uniform(5,8),R.uniform(0,tau),R.uniform(.6,1.2)) for _ in range(8)]; dn=[(R.uniform(-.5,.5,2),R.uniform(.25,.5),R.uniform(-.05,.03)) for _ in range(8)]
+    wave=lambda E,s:sum(a*math.sin(f*s+p) for f,p,a in E)/2.2
+    for s in(0,1):
+        for j in range(n+1):
+            for i in range(n+1):
+                edge=i in(0,n) or j in(0,n)
+                if s and edge: idx[s,i,j]=idx[0,i,j]; continue
+                x=sh(2*i/n-1); y=sh(2*j/n-1); px=x*w/2*(1-.050*(1-y*y)**1.0*abs(x)**3); py=y*h/2*(1-.050*(1-x*x)*abs(y)**3); q=max(0,(1-abs(x)**2.5)*(1-abs(y)**2.5)); z=t/2*q**crown
+                f=0
+                for k,(d,along) in enumerate(((1-x,y),(1+x,y),(1-y,x),(1+y,x))): f+=.0042*wr*wave(ed[k+4*s],along*1.6)*math.exp(-d/.16)*min(1,d/.05)*(1-along**4)
+                for k,(cx,cy) in enumerate(((1,1),(1,-1),(-1,1),(-1,-1))):
+                    r=math.hypot(x-cx,y-cy); a=math.atan2(y-cy,x-cx); fq,ph,am=co[k+4*s]; f+=.0050*wr*am*math.exp(-((r-.42)/.24)**2)*math.sin(a*fq+ph)
+                for k in range(4): (c0,c1),rr,am=dn[k+4*s]; z*=1+am*wr*math.exp(-((x-c0)**2+(y-c1)**2)/rr**2)
+                z+=f*min(1,q*4); idx[s,i,j]=len(V); V.append((px,py,0 if edge else (z if s else -z)))
+        for j in range(n):
+            for i in range(n):
+                g=[(i,j),(i+1,j),(i+1,j+1),(i,j+1)]; g=g if s else g[::-1]; F.append([idx[s,a,b] for a,b in g]); U.append([(sh(2*a/n-1)*w/2+s*.37,sh(2*b/n-1)*h/2+s*.21) for a,b in g])
+    o=obj(name,V,F,m,U,80); mod(o,'SUBSURF',levels=1)
+    o['seam']=[idx[0,i,0] for i in range(n)]+[idx[0,n,j] for j in range(n)]+[idx[0,i,n] for i in range(n,0,-1)]+[idx[0,0,j] for j in range(n,0,-1)]; return o
 def seam_path(o): return [tuple(o.data.vertices[i].co) for i in o['seam']]
 # ---------------------------------------------------------------- finish
 MOVE=[]
@@ -399,6 +434,23 @@ def finish(id):
         a.data.transform(a.matrix_world); a.matrix_world=Matrix.Identity(4)
         if pivot is not None: a.data.transform(Matrix.Translation(-Vector(pivot))); a.location=pivot
         a.name=name; a.data.name=name
+def slim(glb):
+    """Same model, smaller file: 8-bit crease shading instead of floats, and pictures saved at the size the eye needs."""
+    import struct, io; from PIL import ImageFile; ImageFile.MAXBLOCK=2**23
+    b=glb.read_bytes(); n=struct.unpack('<I',b[12:16])[0]; j=json.loads(b[20:20+n]); raw=b[28+n:]; bv=j['bufferViews']; D=[raw[v.get('byteOffset',0):v.get('byteOffset',0)+v['byteLength']] for v in bv]
+    for i in {p['attributes']['COLOR_0'] for m in j['meshes'] for p in m['primitives'] if 'COLOR_0' in p['attributes']}:
+        a=j['accessors'][i]
+        if a['componentType']!=5126 or 'byteStride' in bv[a['bufferView']] or a.get('byteOffset'): continue
+        k=3 if a['type']=='VEC3' else 4; c=np.frombuffer(D[a['bufferView']],np.float32).reshape(-1,k); o=np.full((len(c),4),255,np.uint8); o[:,:k]=np.clip(c,0,1)*255+.5; D[a['bufferView']]=o.tobytes()
+        a.update(componentType=5121,type='VEC4',normalized=True); a.pop('min',None); a.pop('max',None)
+    for im in j.get('images',[]):
+        if im['mimeType']!='image/jpeg': continue
+        nm=im.get('name','').endswith('normal'); t=io.BytesIO(); Image.open(io.BytesIO(D[im['bufferView']])).save(t,'JPEG',quality=80 if nm else 86,subsampling=0 if nm else 2,optimize=True)
+        if len(t.getvalue())<len(D[im['bufferView']])*.95: D[im['bufferView']]=t.getvalue()
+    out=b''
+    for v,d in zip(bv,D): v['byteOffset']=len(out); v['byteLength']=len(d); out+=d+bytes(-len(d)%4)
+    j['buffers'][0]['byteLength']=len(out); h=json.dumps(j,separators=(',',':')).encode(); h+=b' '*(-len(h)%4)
+    glb.write_bytes(struct.pack('<4sIIII',b'glTF',2,28+len(h)+len(out),len(h),0x4E4F534A)+h+struct.pack('<II',len(out),0x004E4942)+out); return glb.stat().st_size
 MODELS={}
 def model(id,title,tags,yaw=28,pitch=10):
     def deco(f): MODELS[id]=dict(fn=f,title=title,tags=tags.split(),yaw=yaw,pitch=pitch); return f
@@ -406,6 +458,6 @@ def model(id,title,tags,yaw=28,pitch=10):
 def build(id):
     m=MODELS[id]; real.reset(); MATS.clear(); PARTS.clear(); MOVE.clear(); OWN[0]=False; m['fn'](); finish(id)
     with open(MADE/'lock','w') as l:
-        fcntl.flock(l,fcntl.LOCK_EX); real.export('decor',id,m['title'],m['tags'])
-        if OWN[0]:
-            p=real.ROOT/'decor/index.json'; d=json.loads(p.read_text()); d[id]['own_textures']=True; p.write_text(json.dumps(d,indent=1,ensure_ascii=False)+'\n')
+        fcntl.flock(l,fcntl.LOCK_EX); size=slim(real.export('decor',id,m['title'],m['tags']))
+        if 1:
+            p=real.ROOT/'decor/index.json'; d=json.loads(p.read_text()); d[id]['own_textures']=True; d[id]['bytes']=size; p.write_text(json.dumps(d,indent=1,ensure_ascii=False)+'\n')

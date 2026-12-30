@@ -65,13 +65,13 @@ def _():
 
 @model('braided-jute-rug','Round braided jute rug','rug carpet round jute braided natural',yaw=30,pitch=40)
 def _():
-    m=yarn('jute','#a98655',.035,1.6); R=rng('jute'); w=.021; n=round(.60/w); V=[];F=[];U=[]
+    m=yarn('jute','#a98a5e',.030,1.9,.25); R=rng('jute'); w=.021; n=round(.60/w); V=[];F=[];U=[]
     # one spiral of three-strand braid
     pts=[];a=.0
     while True:
         r=.008+w*a/tau
         if r>.56: break
-        pts.append((a,r)); a+=.0125/max(r,.02)
+        pts.append((a,r)); a+=.0165/max(r,.02)
     L=[0]
     for (a0,r0),(a1,r1) in zip(pts,pts[1:]): L.append(L[-1]+math.hypot(r1-r0,r0*(a1-a0)))
     for s in range(3):
@@ -81,7 +81,12 @@ def _():
             for j in range(k): q=tau*j/k+pi/2; V.append(((r+o+.0072*math.cos(q))*c,(r+o+.0072*math.cos(q))*sn,max(0,z+.0054*math.sin(q))))
         for i in range(len(pts)-1):
             for j in range(k): F.append([b+i*k+j,b+i*k+(j+1)%k,b+i*k+k+(j+1)%k,b+i*k+k+j][::-1]); U.append([(j*.006,L[i]+s*.03),(j*.006+.006,L[i]+s*.03),(j*.006+.006,L[i+1]+s*.03),(j*.006,L[i+1]+s*.03)][::-1])
-    print(len(F)*2); obj('braid',V,F,m,U,80)
+    print(len(F)*2); obj('braid',V,F,m,U,80); lathe('centre',smoothprof([(.013,.002),(.0135,.006),(.009,.0105),(0,.0115)]),m,24)
+    # loose fibres that catch the light, as real jute always has
+    H=[];G=[];W=[]
+    for i in range(5200):
+        a,r=pts[R.integers(len(pts))]; r+=R.normal(0,.006); x,y,z=r*math.cos(a),r*math.sin(a),.0095; t=R.uniform(0,tau); l=R.uniform(.004,.010); d=.00016; b=len(H); H+=[(x-d*math.sin(t),y+d*math.cos(t),z),(x+d*math.sin(t),y-d*math.cos(t),z),(x+l*math.cos(t),y+l*math.sin(t),z+R.uniform(.001,.0045))]; G.append((b,b+1,b+2)); W+=[(R.uniform(0,.03),R.uniform(0,.03))]*3
+    obj('fibres',H,G,m,W,180)
 
 @model('coir-doormat','Coir doormat with striped border','doormat mat coir entrance hallway',yaw=28,pitch=35)
 def _():
@@ -172,10 +177,10 @@ def stand(objs,h,lean=.30,yaw=0):
     spin(objs,Matrix.Rotation(yaw,4,'Z')@Matrix.Rotation(pi/2-lean,4,'X')); 
 @model('velvet-cushion','Velvet cushion with piping','cushion pillow velvet sofa bed piping',yaw=22,pitch=12)
 def _():
-    m=velvet('rust-velvet','#6a3426'); o=pillow('cushion',.50,.50,m,11,34,n=48); p=seampipe(o,m); stand([o,p],.5)
+    m=velvet('rust-velvet','#6a3426'); o=cushion('cushion',.48,.48,.20,m,44,3,2.6,.74); p=seampipe(o,m); stand([o,p],.5)
 @model('linen-cushions','Two stacked linen cushions','cushion pillow linen striped sofa pair',yaw=25,pitch=14)
 def _():
-    a=linen('#d8cdb7','linen-oat'); b=weave('indigo-linen','#3a4a5e',230,warp='#5c6b7c'); o=pillow('cushion-a',.50,.50,a,8,34,n=36,seed=1); o.data.update(); q=pillow('cushion-b',.45,.45,b,9,34,n=36,seed=5)
+    a=linen('#d8cdb7','linen-oat'); b=weave('indigo-linen','#3a4a5e',230,warp='#5c6b7c'); o=cushion('cushion-a',.50,.50,.18,a,36,1,2.2,.6); o.data.update(); q=cushion('cushion-b',.45,.45,.16,b,36,5,2.2,.6)
     dz=lambda o:min(v.co.z for v in o.data.vertices); q.matrix_world=Matrix.Translation((.02,-.01,-dz(q)-dz(o)+max(v.co.z for v in o.data.vertices)*.80))@Matrix.Rotation(.35,4,'Z'); o.matrix_world=Matrix.Translation((0,0,-dz(o)))
 @model('tufted-lumbar-cushion','Woven lumbar cushion with tassels','cushion pillow lumbar woven tassel boho',yaw=20,pitch=12)
 def _():

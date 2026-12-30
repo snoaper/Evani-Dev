@@ -56,7 +56,7 @@ def _():
     for i in range(12): a=i*tau/12; d.line([(q+.085*N*math.sin(a),q+.23*N-.085*N*math.cos(a)),(q+.105*N*math.sin(a),q+.23*N-.105*N*math.cos(a))],fill=ink,width=5)
     face('dial',r-.006,y-.0002,cz,printed('alarm-dial',im.resize((n,n),Image.LANCZOS),.5))
     def hand(nm,L,w,yy,a,m,z=cz): o=prism(nm,[(-w,-L*.18),(w,-L*.18),(w*.55,L*.94),(0,L),(-w*.55,L*.94)],.0006,m,.0002,1,(0,yy,z),(0,a,0)); movable(nm,(0,yy,z),o)
-    hand('hour-hand',.026,.0022,y-.0014,tau*(7+20/60)/12,k); hand('minute-hand',.039,.0017,y-.0026,tau*20/60,k); hand('alarm-hand',.010,.0009,y-.0008,2.2,plain('red-hand','#a02a1c',.4),cz-.0115*2); lathe('hub',[(.0022,0),(.0022,.0038),(0,.0045)],c,20,(0,y,cz),X); dome(r-.007,-y+.003,.004,cz,glass(),64)
+    hand('hour-hand',.026,.0022,y-.0014,tau*(7+20/60)/12,plain('hand-black','#141414',.3)); hand('minute-hand',.039,.0017,y-.0026,tau*20/60,plain('hand-black','#141414',.3)); hand('alarm-hand',.010,.0009,y-.0008,2.2,plain('red-hand','#a02a1c',.4),cz-.0115*2); lathe('hub',[(.0022,0),(.0022,.0038),(0,.0045)],c,20,(0,y,cz),X); dome(r-.007,-y+.003,.004,cz,glass(),64)
     for s in(-1,1):
         a=s*.62; M=Matrix.Translation((0,0,cz))@Matrix.Rotation(a,4,'Y'); g=mark(); lathe(f'post{s}',[(.003,r-.002),(.003,r+.012),(.0055,r+.012),(.0055,r+.0145),(0,r+.0145)],c,24); pr=smoothprof([(.0262,r+.010),(.0265,r+.013),(.0245,r+.021),(.017,r+.029),(.007,r+.0325),(0,r+.033)],7); lathe(f'bell{s}',pr+[(max(0,x-.0008),z-.0009) for x,z in pr[::-1]],c,72); ball(f'nut{s}',.0042,(0,0,r+.0345),c,20,(1,1,.75)); spin(since(g),M)
         L=Matrix.Translation((0,0,cz))@Matrix.Rotation(pi-s*.55,4,'Y'); g=mark(); lathe(f'leg{s}',smoothprof([(.0035,r-.002),(.0045,r+.003),(.003,r+.008),(.0042,r+.018),(.006,r+.0225),(.004,r+.026),(0,r+.027)]),c,28); spin(since(g),L)
@@ -184,7 +184,7 @@ def _():
 
 @model('fluted-glass-vase','Fluted smoked glass vase','vase glass fluted ribbed smoked',yaw=25,pitch=12)
 def _():
-    g=glass('#c9b9a0','smoked-glass',.015); N=28; o=smoothprof([(0,0,1),(.050,0,1),(.054,.003),(.058,.05),(.066,.12),(.064,.18),(.054,.215),(.052,.235),(.060,.258)],9); i=smoothprof([(.0585,.2585),(.0495,.235),(.0505,.215),(.060,.18),(.0615,.12),(.053,.05),(.044,.016),(0,.013)],8); no=len(o)
+    g=glass('#e2dacb','smoked-glass',.015); N=28; o=smoothprof([(0,0,1),(.050,0,1),(.054,.003),(.058,.05),(.066,.12),(.064,.18),(.054,.215),(.052,.235),(.060,.258)],9); i=smoothprof([(.0585,.2585),(.0495,.235),(.0505,.215),(.060,.18),(.0615,.12),(.053,.05),(.044,.016),(0,.013)],8); no=len(o)
     def w(a,r,z,j): k=1+(.022*(abs(math.cos(N/2*a))-.6)*min(1,z/.02)*min(1,max(0,(.25-z)/.03)) if j<no else 0); return (r*k*math.cos(a),r*k*math.sin(a),z)
     lathe('vase',o+i,g,N*8,warp=w)
 
@@ -234,8 +234,8 @@ def _():
     for s in(0,pi):
         for c in(0,pi):
             P=[]
-            for t in np.linspace(0,pi,46): a=s+.34*math.cos(t); h=H-.03+.095*math.sin(t); r=rt+.006+.010*math.sin(t); P.append(((r+.0036*math.cos(16*t+c))*math.cos(a),(r+.0036*math.cos(16*t+c))*math.sin(a),h+.0036*math.sin(16*t+c)))
-            tube(f'h{s}{c}',P,.0040,w,7)
+            for t in np.linspace(0,pi,84): a=s+.34*math.cos(t); h=H-.03+.095*math.sin(t); r=rt+.006+.010*math.sin(t); P.append(((r+.0036*math.cos(16*t+c))*math.cos(a),(r+.0036*math.cos(16*t+c))*math.sin(a),h+.0036*math.sin(16*t+c)))
+            tube(f'h{s}{c}',P,.0040,w,9)
 
 @model('hourglass','Turned wood hourglass','hourglass sand timer wood glass desk ornament',yaw=24,pitch=8)
 def _():
