@@ -31,13 +31,22 @@ def save(a,name,q=92):
     im=a if isinstance(a,Image.Image) else Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8))
     im.convert('RGB').save(t,quality=q,subsampling=0); os.replace(t,p); return str(p)
 MATS={}
+SHEEN={}
+_wire=real._wire
+def _wire_sheen(m,tex=None):
+    # velvet's pale edge is an optional glTF sheen layer; loaders without it still show the cloth
+    _wire(m,tex)
+    if m.name in SHEEN:
+        I=m.node_tree.nodes['Principled BSDF'].inputs; I['Sheen Weight'].default_value=1; I['Sheen Roughness'].default_value=.35; I['Sheen Tint'].default_value=(*SHEEN[m.name],1)
+real._wire=_wire_sheen
+def half(a): return np.asarray(Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).resize((512,512),Image.BOX),np.float32)/255 if a.shape[0]>512 else a
 def material(name,tile=1.0,**k):
     if name not in MATS: MATS[name]=real.material(name,**k); MATS[name]['tile']=tile
     return MATS[name]
 def put(name,tile,c,h,r,nk=1.0,metal=0,nstr=1):
     """Store colour (linear), height (pixels) and roughness as one tiling material."""
     OWN[0]=True; o=np.stack([np.clip(1-.0*r,0,1),np.clip(r,.03,1),np.full_like(r,metal)],-1)
-    return material(name,tile,maps={'color':save(srgb(c),name+'_c'),'normal':save(h2n(h,.5*nk),name+'_n'),'arm':save(o,name+'_o')},normal=nstr)
+    return material(name,tile,maps={'color':save(srgb(c),name+'_c'),'normal':save(h2n(h,.5*nk),name+'_n'),'arm':save(half(o),name+'_o')},normal=nstr)
 def blurred(key,lx,ly,n=1024):
     """Tileable noise with soft blobs lx by ly pixels wide, mean 0, sd 1."""
     f=np.fft.fftfreq(n); g=np.exp(-2*(pi*f*lx)**2)[None,:]*np.exp(-2*(pi*f*ly)**2)[:,None]
@@ -67,11 +76,14 @@ def weave(name,tint,threads=270,tile=.27,slub=1.0,gap=.25,rough=.93,depth=1.0,tw
     return put(name,tile,c,h*1.6*depth+.12*fuzz*f,np.full((n,n),rough,np.float32)+.04*f*.5,1.0)
 def velvet(name,tint,tile=.30):
     if name in MATS: return MATS[name]
-    n=SIZE; f=noise(name+'f',.5,n,sx=.8,sy=1.6,lo=60); nap=noise(name+'n',2.0,n,sy=1.6); c=lin(hexc(tint))*(1+.13*f+.13*nap+.05*noise(name+'m',2.6,n))[...,None]; return put(name,tile,np.clip(c,0,1),.22*f+.35*nap,.82+.05*nap,.8)
+    n=SIZE; f=noise(name+'f',.5,n,sx=.8,sy=1.6,lo=60); nap=blurred(name+'n',26,60); SHEEN[name]=tuple(float(v) for v in np.clip(lin(hexc(tint))*2.2+.03,0,1)); c=lin(hexc(tint))*(1+.17*f+.045*nap)[...,None]; return put(name,tile,np.clip(c,0,1),.30*f,np.full((n,n),.97,np.float32),.8)
 def yarn(name,tint,tile=.05,fibres=1.0):
     """Twisted fibre for rope, tassels, fringe and braid; strands run along V."""
     if name in MATS: return MATS[name]
     n=512; y,x=np.mgrid[0:n,0:n]/n; f=noise(name+'f',.9,n,sx=.35,sy=9,lo=6); s=np.sin(tau*(5*x+9*y)+.5*f); c=lin(hexc(tint))*np.clip(1+.16*fibres*f+.13*s,.2,2)[...,None]; return put(name,tile,c,1.2*s+.7*f*fibres,.93+.02*f,1.0)
+def sand(name,tint,tile=.02):
+    if name in MATS: return MATS[name]
+    n=512; f=noise(name+'f',.4,n,lo=50); c=lin(hexc(tint))*np.clip(1+.22*f,.3,1.8)[...,None]; return put(name,tile,c,.8*f,np.full((n,n),.95,np.float32),1)
 def travertine(name,tint='#cdb995',tile=.5):
     if name in MATS: return MATS[name]
     n=1024; y=np.mgrid[0:n,0:n][0]/n; w=noise(name+'w',2.6,n,sx=2.5,sy=.8); band=noise(name+'b',1.5,n,sx=9,sy=.5); p=noise(name+'p',1.0,n,sx=2.6,sy=1,lo=9)+.7*np.clip(band,-1,2); pit=np.clip((p-2.2)*1.2,0,1); f=noise(name+'f',1.1,n,lo=10)
@@ -111,7 +123,7 @@ def plain(name,color,rough=.5,metal=0,emit=None): return material(name,1.0,color
 # stock surfaces
 def brass(): return made('brass','#e3c88e',.2,1,.35,.015,.035,scratch=.5)
 def brass_old(): return made('brass-aged','#b3935c',.34,1,.3,.12,.09,scratch=1,bump=.006,spots=lambda c,m,f:c*(1-.45*np.clip(m-.9,0,1))[...,None])
-def steel(): return made('steel-brushed','#c6c6c4',.3,1,.3,.02,.04,brush=.05,scratch=.3)
+def steel(): return made('steel-brushed','#c6c6c4',.3,1,.3,.02,.04,brush=.02,scratch=.15)
 def chrome(): return made('chrome','#dcdedf',.06,1,.4,.01,.015,scratch=.2)
 def black(): return made('black-powdercoat','#1a1a1b',.48,0,.12,.04,.05,grain=.18)
 def white(): return made('white-enamel','#eceae4',.28,0,.5,.012,.04,bump=.008)
@@ -219,7 +231,7 @@ def tube(name,path,r,m,seg=12,closed=False,caps=True,section=None,twist=0):
         for k in range(s): F.append([i*s+k,i*s+(k+1)%s,((i+1)%n)*s+(k+1)%s,((i+1)%n)*s+k]); U.append([(per[k],L[i]),(per[k+1],L[i]),(per[k+1],L[i+1]),(per[k],L[i+1])])
     if caps and not closed:
         F.append(list(range(s))[::-1]); U.append([(sec[k][0]*R[0],sec[k][1]*R[0]) for k in range(s)][::-1]); F.append([(n-1)*s+k for k in range(s)]); U.append([(sec[k][0]*R[-1],sec[k][1]*R[-1]) for k in range(s)])
-    return obj(name,V,F,m,U)
+    return obj(name,V,F,m,U,38 if section else min(100,360/seg+14))
 def curve(pts,n=12,closed=False):
     P=[np.array(p,float) for p in pts]; k=len(P); out=[]
     for i in range(k if closed else k-1):
@@ -286,6 +298,24 @@ def chain(name,a,b,m,wire=.0016,link=.022,width=.012):
     for i in range(n):
         c=a.lerp(b,(i+.5)/n); s=width/2-wire; h=link/2-s-wire; P=[(s*math.cos(t),0,h*(1 if math.sin(t)>=0 else -1)+s*math.sin(t)) for t in np.linspace(0,tau,20,endpoint=False)]
         o=tube(f'{name}{i}',P,wire,m,8,True); o.matrix_world=Matrix.Translation(c)@q@Matrix.Rotation(pi/2*(i%2)+.12*math.sin(i*2.3),4,'Z')
+STROKES=dict(B='0,0 0,6 3,6 4,5 4,4 3,3 4,2 4,1 3,0 0,0|0,3 3,3',A='0,0 2,6 4,0|1,2 3,2',C='4,5 3,6 1,6 0,4 0,2 1,0 3,0 4,1',D='0,0 0,6 2,6 4,4 4,2 2,0 0,0',E='4,0 0,0 0,6 4,6|0,3 3,3',F='0,0 0,6 4,6|0,3 3,3',G='4,5 3,6 1,6 0,4 0,2 1,0 3,0 4,1 4,3 2.6,3',H='0,0 0,6|4,0 4,6|0,3 4,3',I='1,0 1,6',J='4,6 4,1 3,0 1,0 0,1',K='0,0 0,6|4,6 0,2.6|1.3,3.6 4,0',L='0,6 0,0 4,0',M='0,0 0,6 2.5,2 5,6 5,0',N='0,0 0,6 4,0 4,6',O='1,0 0,2 0,4 1,6 3,6 4,4 4,2 3,0 1,0',P='0,0 0,6 3,6 4,5 4,4 3,3 0,3',R='0,0 0,6 3,6 4,5 4,4 3,3 0,3|2,3 4,0',S='4,5 3,6 1,6 0,5 0,4 1,3 3,3 4,2 4,1 3,0 1,0 0,1',T='2,0 2,6|0,6 4,6',U='0,6 0,1 1,0 3,0 4,1 4,6',V='0,6 2,0 4,6',Y='0,6 2,3 4,6|2,3 2,0',W='0,6 1.4,0 2.5,4 3.6,0 5,6')
+def foil_title(text,w=768,h=128):
+    """Stamped gold lettering between two rules, as an alpha-tested decal with worn patches."""
+    s=3; im=Image.new('L',(w*s,h*s)); d=ImageDraw.Draw(im); wid=lambda c:{' ':3,'I':2,'M':5,'W':5}.get(c,4)+1.6; u=min(h*s*.50/6,w*s*.80/sum(map(wid,text))); x=(w*s-u*(sum(map(wid,text))-1.6))/2; y=(h*s+6*u)/2
+    for c in text:
+        for q in STROKES.get(c,'').split('|'):
+            P=[tuple(float(v) for v in p.split(',')) for p in q.split()]
+            if not P: continue
+            P=[(x+a*u,y-b*u) for a,b in P]; vert=lambda a,b:abs(a[1]-b[1])>abs(a[0]-b[0])*.6
+            for a,b in zip(P,P[1:]): d.line([a,b],fill=255,width=int(u*(1.0 if vert(a,b) else .55)))
+            for a in P: r=u*.34; d.ellipse([a[0]-r,a[1]-r,a[0]+r,a[1]+r],fill=255)
+            for a in (P[0],P[-1]): d.rectangle([a[0]-u*.8,a[1]-u*.17,a[0]+u*.8,a[1]+u*.17],fill=255)
+        x+=wid(c)*u
+    for z in (.10,.90): d.rectangle([w*s*.04,h*s*z-4,w*s*.96,h*s*z+4],fill=255)
+    d.polygon([(w*s*.045,h*s*.5),(w*s*.06,h*s*.4),(w*s*.075,h*s*.5),(w*s*.06,h*s*.6)],fill=255); d.polygon([(w*s*.925,h*s*.5),(w*s*.94,h*s*.4),(w*s*.955,h*s*.5),(w*s*.94,h*s*.6)],fill=255)
+    a=np.asarray(im.resize((w,h),Image.LANCZOS),np.float32)/255; worn=noise(text,1.0,1024,lo=10)[:h,:w]; a=np.where(worn>1.75,a*.2,a); OWN[0]=True; n_='foil-'+text.lower(); MADE.mkdir(parents=True,exist_ok=True); p=MADE/(n_+'_a.png'); Image.fromarray((a*255).astype(np.uint8)).save(p)
+    if n_ in MATS: return MATS[n_]
+    c=np.ones((h,w,3))*np.array([.80,.65,.36])*(1+.05*worn[...,None]); return material(n_,0,maps={'color':save(c,n_+'_c'),'alpha':str(p)},rough=.32,metal=1,cutout=True)
 def screw(name,loc,m,r=.0035,rot=(pi/2,0,0),slot=True):
     o=lathe(name,[(r,0),(r,.0004),(r*.8,.0011),(r*.35,.0015),(0,.0016)],m,20,loc,rot)
     if slot: box(name+'s',(r*1.7,r*.28,.0004),(Vector(loc)+Matrix.Rotation(rot[0],3,'X')@Vector((0,0,.0014)))[:],plain('slot-shadow','#0c0b0a',.9),0,rot=(rot[0],rng(name+str(loc)).uniform(0,3) if rot[0] else 0,0 if rot[0] else 1))
@@ -299,7 +329,7 @@ def pillow(name,w,h,m,puff=9.0,frames=36,n=54,parts=None,pin=None,loc=(0,0,0),ro
                 edge=i in(0,n) or j in(0,ny)
                 if s and edge: idx[s,i,j]=idx[0,i,j]; continue
                 idx[s,i,j]=len(V); x=(i/n-.5)*w; y=(j/ny-.5)*h; k=math.hypot(max(0,abs(x)-w/2+.03),max(0,abs(y)-h/2+.03))/.03; rr=1-.10*max(0,k-1)
-                V.append((x*rr,y*rr,(0 if edge else (.004 if s else -.004))+R.normal(0,.0004)))
+                bx,by=1+.055*(1-(2*y/h)**2),1+.055*(1-(2*x/w)**2); V.append((x*rr*bx,y*rr*by,(0 if edge else (.004 if s else -.004))+R.normal(0,.0004)))
         for j in range(ny):
             for i in range(n):
                 q=[(i,j),(i+1,j),(i+1,j+1),(i,j+1)]; q=q if s else q[::-1]; F.append([idx[s,a,b] for a,b in q]); U.append([(a/n*w+s*.37,b/ny*h+s*.21) for a,b in q])

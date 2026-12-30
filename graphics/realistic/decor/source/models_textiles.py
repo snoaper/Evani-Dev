@@ -93,9 +93,9 @@ def _():
 
 def curtain(name,x0,x1,z0,z1,m,folds,depth=.045,seed='c',gather=None,nv=70,full=2.1,flare=1.0,lining=None):
     """Hanging cloth. gather(v): (centre, width scale) for a tieback."""
-    R=rng(seed); ph=R.uniform(-.55,.55,folds+2); am=R.uniform(.6,1.3,folds+2); dr=R.normal(0,1,folds+2); n=folds*18
+    R=rng(seed); ph=R.uniform(-.95,.95,folds+2); am=R.uniform(.45,1.35,folds+2); dr=R.normal(0,1,folds+2); n=folds*18
     def f(u,v):
-        z=z1+(z0-z1)*v; k=u*folds; i=int(min(k,folds-1)); fr=k-i; sm=fr*fr*(3-2*fr); lerp=lambda a:a[i]*(1-sm)+a[i+1]*sm
+        z=z1+(z0-z1)*v; k=u*folds+.10*math.sin(2.6*v+u*5)*v; i=int(min(max(k,0),folds-1)); fr=min(max(k-i,0),1); sm=fr*fr*(3-2*fr); lerp=lambda a:a[i]*(1-sm)+a[i+1]*sm
         grow=.75+.35*min(1,v*3); t=tau*(k+lerp(ph)*v*.9); c=math.cos(t); y=depth*.5*lerp(am)*grow*(math.copysign(abs(c)**.75,c)); x=x0+(x1-x0)*u+.012*math.sin(2*t)*-1*grow+.012*lerp(dr)*v; y+=.004*math.sin(9*v+i*1.7)*v+.003*math.sin(23*v+u*40)*v
         if gather: cx,ws=gather(v); x=cx+(x-(x0+x1)/2)*ws; y=y*(.55+.45*ws)*1.15
         return (x,y,z+(.003*math.sin(k*2.2)*v))
