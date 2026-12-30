@@ -648,8 +648,8 @@ def _():
         r = 4.0*ang(a)*v
         return r*math.cos(a), -.15+r*.92*math.sin(a), .2-.34*v**2.2+.02*math.sin(a*9+v*8)*v
     sheet(beach, 90, 12, 'sand', 0)
-    p = sheet(lambda u, v: ((4.9+.0)*ang(u*TAU)*(.7+.3*v)*math.cos(u*TAU), -.15+4.55*ang(u*TAU)*(.7+.3*v)*math.sin(u*TAU), .0+.012*math.sin(u*TAU*20+v*9)), 110, 8, 'liquid#ffffff', 0); r = np.hypot(p.V[:, 0]/4.9, (p.V[:, 1]+.15)/4.55); k = np.clip((r-.72)/.25, 0, 1)[:, None]; shade(p, lin('#7ad0c8')*(1-k)+lin('#1f7aa0')*k)
-    for q, w in ((.985, .05), (1.06, .03)):
+    p = sheet(lambda u, v: ((4.9+.0)*ang(u*TAU)*(.7+.3*v)*math.cos(u*TAU), -.15+4.55*ang(u*TAU)*(.7+.3*v)*math.sin(u*TAU), (.0+.05*math.sin(v*16+1.2*math.sin(u*TAU*3)+.7*math.sin(u*TAU*7+v*4))*min(1, (1-v)*5)+.012*math.sin(u*TAU*20+v*9))), 130, 16, 'gloss#ffffff', 0); r = np.hypot(p.V[:, 0]/4.9, (p.V[:, 1]+.15)/4.55); k = np.clip((r-.72)/.25, 0, 1)[:, None]; cs = lin('#7ad8cc')*(1-k)+lin('#14688f')*k; qa = np.arctan2(p.V[:, 1]+.15, p.V[:, 0]); fo = np.clip(1-np.abs(fbm(np.c_[p.V[:, :2], 0*r], 1.1, 6, 3))*7, 0, 1)*np.clip(1.5-1.1*r, 0, 1)+np.clip(1-np.abs(r-.845-.012*np.sin(qa*9)-.01*np.sin(qa*23))/.028, 0, 1); shade(p, np.clip(cs+(lin('#f6fdfd')-cs)*np.clip(fo, 0, 1)[:, None]**1.4, 0, 1))
+    for q, w in ((.985, .035),):
         tube([(3.95*q*ang(a)*math.cos(a), -.15+3.95*q*.92*ang(a)*math.sin(a), .035+.01*math.sin(a*13)) for a in np.arange(80)*TAU/80], [w*(.6+.4*abs(math.sin(i*1.7))) for i in range(80)], 'snow', 6, 0, True, flat=.35)
     for s in sides():
         flame(.5, .14, (s*.68, -1.35, 2.08)); rock(.5, .4, .12, (s*.68, -1.3, 2.0), 'stone#5a5248', sub=2)
@@ -1667,7 +1667,7 @@ XM = 'life-sim merge-puzzle match-3 endless-runner'
 
 @asset('nature', 'christmas-tree-decorated', XM, 'holiday festive ornaments')
 def _():
-    cyl(.045, .5, (0, 0, .05), 'bark'); lathe([(0, 0), (.15, 0), (.155, .01), (.19, .2), (.205, .215), (.205, .24), (.185, .24), (.175, .2), (0, .2)], m='gloss#b81f28', seg=36); [torus(r, .006, (0, 0, z), 'gold', seg=36, seg2=7) for r, z in ((.158, .02), (.206, .228))]; bow(.2, 'gold', (0, -.19, .13), (78, 0, 0))
+    cyl(.045, .5, (0, 0, .05), 'bark'); lathe([(0, 0), (.15, 0), (.155, .01), (.19, .2), (.205, .215), (.205, .24), (.185, .24), (.175, .2), (0, .2)], m='gloss#b81f28', seg=36); [torus(r, .006, (0, 0, z), 'gold', seg=36, seg2=7) for r, z in ((.158, .02), (.206, .228))]; bow(.2, 'gold', (0, -.19, .13), (78, 0, 0), loops=1)
     R = lambda z: .8*(1-(z-.36)/1.84)**.92+.015
     lathe([(0, .36), (R(.5)*.4, .5), (R(1.2)*.38, 1.2), (.03, 2.05), (0, 2.1)], m='leaf#0c2014', seg=14, flute=(7, .12))
     Q, g = [], np.random.default_rng(4)
@@ -1675,12 +1675,11 @@ def _():
         z = .4+j*.1; r = R(z); n = max(5, int(16*r+5))
         for i in range(n):
             a = (i+.5*(j % 2))*TAU/n+g.normal(0, .06); e = r*g.uniform(.9, 1.08); c = np.array((math.cos(a), math.sin(a), 0)); w = np.array((-c[1], c[0], 0)); o = np.array((0, 0, z+.14*r+.03)); f = lambda t: o+c*e*t+np.array((0, 0, -.27*e*t+.2*e*t*t))
-            Q.append([f(.3), f(.65), f(1)]); Q += [[f(t), f(t)+(c*.55+w*q*.6)*e*l*1.15+np.array((0, 0, -.02))] for t, l in ((.42, .36), (.66, .26)) for q in sides()]
-    Q += [[(0, 0, 1.98), (0, 0, 2.2)]]
-    fir(Q, 10, .1, .024, ('#183c24', '#4f8f56'), tip=.55)
+            Q += [[f(.2), f(.68)], [f(.52), f(1)]]; Q += [[f(t), f(t)+(c*.75+w*q*.62)*(e*l+.05)*1.25+np.array((0, 0, -.015))] for t, l in ((.2, .42), (.42, .4), (.66, .3)) for q in sides()]
+    bough(Q, .2); bough([[(0, 0, 1.9), (0, 0, 2.16)], [(0, 0, 1.8), (.06, .03, 2.04)], [(0, 0, 1.8), (-.05, .04, 2.04)], [(0, 0, 1.8), (.0, -.06, 2.04)]], .16, cross=True)
     C_ = ('#c8202a', '#e8b830', '#3a78d0', '#dfe4ec')
     for i in range(46):
-        t = ((i+.5)/46)**1.15; z = .44+1.5*t; a = i*2.4; r = R(z)*.95; x, y = r*math.cos(a), r*math.sin(a)
+        t = ((i+.5)/46)**1.15; z = .44+1.5*t; a = i*2.4; r = R(z)*1.05+.02; x, y = r*math.cos(a), r*math.sin(a)
         if i % 5 == 2:
             with at(x, y, z-.035, (0, 0, math.degrees(a)+90)):
                 tube([(0, 0, 0), (0, 0, .06), (.012, 0, .078), (.026, 0, .068), (.026, 0, .05)], .006, 'gloss#f4f0ea', 7, 4); [torus(.0062, .0022, (0, 0, .008+.013*k), 'gloss#c8202a', rot=(0, 25, 0), seg=9, seg2=5) for k in range(5)]
@@ -1784,11 +1783,11 @@ def _():
             tube([(.02, 0, .0), (.024, 0, .1), (.012, 0, .128), (-.01, 0, .12), (-.012, 0, .1)], .0085, 'gloss#f4f0ea', 8, 4); [torus(.0088, .003, (.02+.0004*k, 0, .042+.016*k), 'gloss#c8202a', rot=(0, 25, 0), seg=9, seg2=5) for k in range(4)]
             ball(.028, (-.012, .01, .048), 'gloss'+('#3f8fd0', '#e8b830', '#4ab060')[i], seg=16, rows=10)
     # fir garland, bulbs, bows, candles, clock-face wreath
-    G = lambda t: (-.96+1.92*t, -.36, 1.445-.11*abs(math.sin(t*math.pi*3))); fir([[G((i-.8)/30), G((i+.6)/30), G((i+1.6)/30)] for i in range(30)], 26, .08, .014, seed=2, tip=.9)
-    [ball(.0165, (G(t)[0], -.41-.0*i, G(t)[2]-.012), 'glow'+('#ffd060', '#ff5a4a', '#5ac0ff')[i % 3]+'*1.5', seg=12, rows=8) for i, t in enumerate(np.linspace(.03, .97, 14))]; [ball(.024, (G(t)[0], -.415, G(t)[2]-.03), 'gloss#c8202a' if i % 2 else 'gold', seg=16, rows=10) for i, t in enumerate(np.linspace(.07, .93, 13))]; [bow(.15, 'gloss#c8202a', (-.96+.64*i, -.41, 1.46), (80, 0, 0)) for i in range(4)]
+    G = lambda t: (-.96+1.92*t, -.36, 1.445-.11*abs(math.sin(t*math.pi*3))); g0 = np.random.default_rng(3); bough([[np.array(G((i+.5)/64)), np.array(G((i+.5)/64))+g0.normal(0, 1, 3)*[.02, .022, .03]+[(-1)**i*.1, -.015, .0]] for i in range(64) for _ in range(3)], .12, centre=(0, 1.2, 1.2))
+    [ball(.0165, (G(t)[0], -.41-.0*i, G(t)[2]-.012), 'glow'+('#ffd060', '#ff5a4a', '#5ac0ff')[i % 3]+'*1.5', seg=12, rows=8) for i, t in enumerate(np.linspace(.03, .97, 14))]; [ball(.024, (G(t)[0], -.415, G(t)[2]-.03), 'gloss#c8202a' if i % 2 else 'gold', seg=16, rows=10) for i, t in enumerate(np.linspace(.07, .93, 13))]; [bow(.15, 'gloss#c8202a', (-.96+.64*i, -.43, 1.45), (80, 0, 0), loops=1) for i in range(4)]
     for x, h in ((-.82, .2), (-.72, .13), (.72, .15), (.82, .22)):
         lathe([(0, 0), (.04, 0), (.042, .008), (.014, .016), (.012, .03), (.03, .04), (.03, .048), (0, .048)], (x, .0, 1.435), 'brass', 24); lathe([(0, 0), (.02, 0), (.02, h-.01), (.022, h), (.012, h-.003), (0, h-.006)], (x, .0, 1.48), 'wax#f0e4cc', 18); flame(.045, .01, (x, 0, 1.475+h))
-    c = np.array((0, -.2, 1.98)); W = lambda a, r=.19: c+[r*math.cos(a), 0, r*math.sin(a)]; [torus(.19, .022, tuple(c), 'wood~.8#3a2a1c', axis='y', seg=26, seg2=6)]; fir([[W(i*TAU/26-.1), W(i*TAU/26+.12), W(i*TAU/26+.28, .2)] for i in range(26)], 26, .09, .014, seed=3, tip=.9); [ball(.018, tuple(W(a)+[0, -.05, 0]), 'gloss#c8202a', seg=12, rows=8) for a in np.arange(12)*TAU/12+.2]; bow(.24, 'knit~.6#c8202a', tuple(W(-1.57)+[0, -.05, 0]), (85, 0, 0))
+    c = np.array((0, -.2, 1.98)); W = lambda a, r=.19: c+[r*math.cos(a), 0, r*math.sin(a)]; [torus(.19, .022, tuple(c), 'wood~.8#3a2a1c', axis='y', seg=26, seg2=6)]; bough([[W(i*TAU/46), W(i*TAU/46+.42, .19+r_)+[0, y_, 0]] for i in range(46) for r_, y_ in ((.045, -.03), (-.04, -.035), (.0, -.055))], .09, centre=(0, .3, 1.98)); [ball(.018, tuple(W(a)+[0, -.05, 0]), 'gloss#c8202a', seg=12, rows=8) for a in np.arange(12)*TAU/12+.2]; bow(.24, 'knit~.6#c8202a', tuple(W(-1.57)+[0, -.05, 0]), (85, 0, 0), loops=1)
 
 
 @asset('play', 'snow-globe-village', XM+' god-game', 'christmas ornament winter')

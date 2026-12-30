@@ -913,3 +913,32 @@ def scales(skin, n, size, flow, m='scale~.8#ffffff', seed=7, where=None, lift=.2
     H = np.stack([c*.7, c*.85, c*tip*1.3, c*.85, c*1.12], 1).reshape(-1, 3)
     o = np.array([(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)])
     return emit(X, (np.arange(len(P))[:, None, None]*5+o).reshape(-1, 3), m, soft=25, tint=np.clip(H, 0, 1))
+
+
+def bough(Q, w, tint=('#1d4a2c', '#6aa866'), seed=1, centre=None, cross=False, over=1.12, bend=.12):
+    """Fir twigs as cut-out pictures: one per polyline of Q, w wide at the root, plus a second one stood on edge when cross."""
+    g = np.random.default_rng(seed)
+    lo, hi = lin(tint[0]), lin(tint[1])
+    C, U, N, Ln, W, K = [], [], [], [], [], []
+    for q in Q:
+        q = np.asarray(q, float)
+        d = q[-1]-q[0]
+        l = float(np.linalg.norm(d))
+        d /= l+1e-9
+        side = np.cross(d, (0, 0, 1.))
+        side = side/np.linalg.norm(side) if np.linalg.norm(side) > .05 else np.array((1., 0, 0))
+        up = np.cross(side, d)
+        for k in range(2 if cross else 1):
+            a = g.normal(0, .3)+k*1.4
+            C.append(q[0])
+            U.append(d)
+            N.append(up*math.cos(a)+side*math.sin(a))
+            Ln.append(l*over*g.uniform(.92, 1.1))
+            W.append(w*g.uniform(.85, 1.15))
+            K.append((lo+(hi-lo)*g.random())*g.uniform(.85, 1.1))
+    C, N = np.array(C), np.array(N)
+    o = C+np.array(U)*np.array(Ln)[:, None]*.6-(np.array((0, 0, C[:, 2].mean())) if centre is None else np.asarray(centre, float))
+    if centre is None:
+        o[:, 2] = np.linalg.norm(o[:, :2], axis=1)*.45
+    o /= np.maximum(np.linalg.norm(o, axis=1), 1e-9)[:, None]
+    return cards(C, U, N, np.array(Ln), np.array(W), 'needles#ffffff', np.clip(np.array(K), 0, 1), bend, smooth=o+N*.25)

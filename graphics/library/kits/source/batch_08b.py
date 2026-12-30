@@ -428,7 +428,7 @@ def _():
         Q = []
         for x, y, z, r in ((-.2, .02, .3, .13), (.2, -.03, .37, .13), (-.1, -.08, .45, .1), (.02, .02, .56, .14), (.12, .1, .3, .09)):
             tube([tuple(q[int(min(len(q)-1, z/.56*len(q)*.8))]), (x*.6, y*.6, z-.02), (x, y, z)], [.013, .009, .005], 'bark', 7); Q += [[(x, y, z), (x+r*math.cos(a)*e, y+r*math.sin(a)*e, z+.03*(1-e)+.01)] for a, e in zip(np.arange(20)*2.4, np.sqrt((np.arange(20)+.5)/20))]
-        fir(Q, 13, .045, .0075, ('#1f4a2a', '#6a9a48'), tip=.9, splay=.9)
+        bough([[a, b+(b-a)*.12+[0, 0, .012]] for a, b in ((np.array(q_[0]), np.array(q_[1])) for q_ in Q)], .085, ('#2a5a34', '#7fb05a'), cross=True, centre=(0, 0, .2))
     # rake with its furrow comb, bamboo edging, stepping stones
     with at(.35, -.72, .098, (0, 0, 24)):
         tube([(-.75, 0, .05), (0, 0, .035), (.5, 0, .02)], .0125, 'wood~.6#c89a5c', 12, 2); box(.045, .34, .03, (.5, 0, .0), 'wood~.6#a87c44', b=.006); [box(.014, .016, .045, (.52, -.15+i*.05, -.018), 'wood~.6#a87c44', b=0) for i in range(7)]
