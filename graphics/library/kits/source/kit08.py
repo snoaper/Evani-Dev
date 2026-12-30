@@ -476,8 +476,8 @@ def bolt(p, r, axis='z', m='darksteel', s=1):
     """Hexagonal bolt head on a washer."""
     x, y, z = p
     with at(x, y, z, {'z': (0, 0, 0), 'y': (90, 0, 0), 'x': (0, 90, 0)}[axis] if s > 0 else {'z': (180, 0, 0), 'y': (-90, 0, 0), 'x': (0, -90, 0)}[axis]):
-        cyl(r*1.35, r*.25, m=m, seg=14)
-        cyl(r, r*.8, (0, 0, r*.2), m, seg=6, b=r*.12)
+        cyl(r*1.35, r*.25, m=m, seg=10)
+        cyl(r, r*.8, (0, 0, r*.2), m, seg=6)
 
 
 def cord(pts, r, m='rope', sm=5, closed=False, pitch=None, lobes=3, seg=9, at_=(0, 0, 0), rot=(0, 0, 0)):
@@ -548,21 +548,21 @@ def bow(w, m, at_=(0, 0, 0), rot=(0, 0, 0), tails=1., loops=2, t=.0):
                         a = u*TAU
                         x = w*.25*(1-math.cos(a))
                         return x, (v-.5)*r*2*(.45+.55*math.sin(a/2)), w*.14*math.sin(a)*math.sin(a/2)+w*.10*math.sin(a/2)+w*.02
-                    sheet(f, 22, 5, m, w*.006)
+                    sheet(f, 18, 4, m, 0)
         for s in sides() if tails else ():
             with at(rot=(0, 0, -90+s*28)):
                 l = w*.62*tails
-                sheet(lambda u, v: (l*u-(.16*l*(1-abs(2*v-1)) if u > .99 else 0), (v-.5)*r*1.5*(.55+.45*u), w*.075*(1-u)*math.cos(u*7)+w*.012), 12, 4, m, w*.006)
-        blob(w*.075, (0, 0, w*.07), m, (1, 1.15, .85), n=.06, sub=2)
+                sheet(lambda u, v: (l*u-(.16*l*(1-abs(2*v-1)) if u > .99 else 0), (v-.5)*r*1.5*(.55+.45*u), w*.075*(1-u)*math.cos(u*7)+w*.012), 9, 2, m, 0)
+        ball(w*.075, (0, 0, w*.07), m, s=(1, 1.15, .85), seg=12, rows=7)
 
 
 def lamp(h, at_=(0, 0, 0), m='brass', glow='glow#ffc060*1.4', rot=(0, 0, 0)):
     """Hurricane lantern with a caged globe, burner, vented cap and bail."""
     with at(*at_, rot=rot, s=h):
-        lathe([(0, 0), (.24, 0), (.26, .03), (.26, .13), (.2, .18), (.11, .2), (.11, .24), (0, .24)], m=m, seg=24)
-        lathe([(.1, .24), (.17, .36), (.16, .5), (.1, .62)], m='glass', seg=22, sm=3)
+        lathe([(0, 0), (.24, 0), (.26, .03), (.26, .13), (.2, .18), (.11, .2), (.11, .24), (0, .24)], m=m, seg=16)
+        lathe([(.1, .24), (.17, .36), (.16, .5), (.1, .62)], m='glass', seg=16, sm=2)
         lathe([(0, .25), (.035, .27), (.05, .34), (.02, .44), (0, .49)], m=glow, seg=12, sm=2)
-        lathe([(.11, .62), (.17, .64), (.15, .7), (.09, .74), (.1, .78), (.06, .84), (0, .85)], m=m, seg=24)
+        lathe([(.11, .62), (.17, .64), (.15, .7), (.09, .74), (.1, .78), (.06, .84), (0, .85)], m=m, seg=16)
         for s in sides():
             tube([(s*.23, 0, .1), (s*.27, 0, .3), (s*.26, 0, .55), (s*.13, 0, .7)], .018, m, 7)
         torus(.185, .008, (0, 0, .43), m, seg=22, seg2=5)
@@ -614,6 +614,39 @@ def inside(q, poly):
     with np.errstate(divide='ignore', invalid='ignore'):
         c = ((a[:, 1] > y) != (b[:, 1] > y)) & (x < (b[:, 0]-a[:, 0])*(y-a[:, 1])/(b[:, 1]-a[:, 1])+a[:, 0])
     return bool(c.sum() % 2)
+
+
+def fir(Q, n, l, w=.01, tint=('#1c4429', '#56945a'), seed=1, m='leaf#ffffff', tip=.4, splay=.75):
+    """Needles combed along twigs. Q holds polylines from base to tip, n needles go on each, l long at the base."""
+    lo, hi, X, T, k = lin(tint[0]), lin(tint[1]), [], [], 0
+    g = np.random.default_rng(seed); n = max(4, int(n/min(S.lean, 3)**.5)); w = w*min(S.lean, 3)**.3
+    for q in Q:
+        q = np.asarray(q, float); e = np.linspace(0, 1, len(q)); d0 = np.gradient(q, axis=0)
+        for i in range(n):
+            t = (i+.5)/n; p = np.array([np.interp(t, e, q[:, j]) for j in range(3)]); d = np.array([np.interp(t, e, d0[:, j]) for j in range(3)]); d /= np.linalg.norm(d)+1e-9
+            u = np.cross(d, (.13, .2, 1.)); u /= np.linalg.norm(u)+1e-9; a = i*2.4+k; r = u*math.cos(a)+np.cross(d, u)*math.sin(a); o = d*(1-splay*.45)+r*splay+g.normal(0, .08, 3); o /= np.linalg.norm(o); s = np.cross(o, r+d*.3); s /= np.linalg.norm(s)+1e-9
+            L_ = l*(1-(1-tip)*t)*g.uniform(.8, 1.15); X += [p-s*w/2, p+s*w/2, p+o*L_]; c = lo+(hi-lo)*np.clip(.15+.55*t+.35*g.random(), 0, 1); T += [c*.75, c*.75, c*1.1]
+        k += 1
+    return emit(np.array(X), np.arange(len(X)).reshape(-1, 3), m, soft=5, tint=np.clip(np.array(T), 0, 1))
+
+
+def leg4(s, x, y, z, r, c, sock=None, hind=False, swing=0., lift=0., k=.03):
+    """One leg of a hoofed or pawed animal for sculpt(). Returns the primitives, the foot point and its direction."""
+    P = [(0, 1, 2.4), (-.1, .73, 1.75), (.125, .5, .86), (.09, .3, .6), (.085, .15, .68), (.045, .07, .62)] if hind else [(0, 1, 2.0), (.035, .74, 1.4), (-.01, .5, .85), (0, .3, .55), (0, .15, .66), (-.04, .07, .6)]
+    q = []
+    for dy, dz, rr in P:
+        f = max(0, .6-dz)/.6; q.append((s*x*(1-.12*(1-dz)), y+z*(dy+swing*(1-dz)+(.55 if not hind else -.1)*lift*f*f), z*(dz+lift*f)))
+    R = [p[2]*r for p in P]; a = [L(q[:4], R[:4], c, k, 5), L(q[3:], R[3:], sock or c, k*.4, 4)]
+    a[1]['a'][0] = a[0]['a'][-1]
+    return a, np.array(q[-1]), np.array(q[-1])-np.array(q[-2])
+
+
+def hoof(p, d, r, m='gloss#2a2019', cloven=False):
+    """Hoof below the pastern end p."""
+    d = np.asarray(d, float)/np.linalg.norm(d); M = frame(p-d*r*.35, d, (0, -1, .01)); S.stack.append(S.stack[-1] @ M)
+    for q in (sides() if cloven else (0,)):
+        S.stack.append(S.stack[-1] @ mat4((0, q*r*.5, 0))); lathe([(r*.95, 0), (r*1.0, r*.3), (r*1.3, r*1.55), (r*1.22, r*1.7), (0, r*1.7)], m=m, seg=16, axis='x') if not cloven else ball(r*.72, (r*.75, 0, r*.18), m, s=(1.35, .72, 1.25), seg=12, rows=8); S.stack.pop()
+    S.stack.pop()
 
 
 def isocut(V, F, f):
