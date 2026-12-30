@@ -677,9 +677,21 @@ class Body:
 
     def sign(self, s, y, words, h, m, el=0., t=.01, off=.01):
         """Lettering on the side s (+1 or -1) at el degrees above the middle, upright and readable."""
-        with within(self.frame(y, 90-s*(90-el), off)):
+        F, first = self.frame(y, 90-s*(90-el), off), len(S.parts)
+        with within(F):
             with at(rot=(-90, 0, 0) if s > 0 else (-90, 0, 180)):
                 lettering(words, h, m, (0, 0, -h*.4), t=t)
+        # bend the letters to the skin, so that none sinks into a curved or tapering body
+        I, B = np.linalg.inv(S.stack[-1]), S.stack[-1]
+        for p in S.parts[first:]:
+            q = p.V @ I[:3, :3].T+I[:3, 3]
+            d = (q-F[:3, 3]) @ F[:3, 2]
+            for i, (_, y_, z_) in enumerate(q):
+                w_, h_, _, dz, sq = [np.interp(y_, self.y, self.R[:, j]) for j in range(5)]
+                e = 2/(1+sq)
+                k = min(1, abs(z_-dz)/h_)**(1/e)
+                q[i, 0] = s*max(s*q[i, 0], w_*max(0, 1-k*k)**(e/2)+off+d[i])
+            p.V = q @ B[:3, :3].T+B[:3, 3]
 
     def frame(self, y, a, off=0.):
         """Local +Z leaves the skin, local X runs along the body to the rear."""

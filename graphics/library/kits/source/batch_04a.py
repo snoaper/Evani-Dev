@@ -707,6 +707,7 @@ MECH = 'mech-combat arena-fps tower-defense'
 @asset('scifi', 'mech-walker-heavy', MECH+' vehicular-combat', 'robot battle walker war')
 def _():
     save(1.6)
+    rich(2.5)
     g, g2, d = 'enamel#66724e', 'enamel#525d40', 'gunmetal'
     for s in sides():
         with node('leg_left' if s > 0 else 'leg_right', s*.85, 0, 2.6):
@@ -819,6 +820,7 @@ def _():
 
 @asset('scifi', 'robot-companion-round', SCI+' virtual-pet first-person-puzzle', 'droid cute helper')
 def _():
+    rich(4.4)
     c, t, k = 'gloss#efe2be', 'gloss#2f8f8a', 'rubber#24282c'
     # egg-shaped body with a seam, belly hatch and glowing core
     lathe([(0, .125), (.09, .130), (.165, .175), (.206, .255), (.210, .335), (.186, .425), (.130, .500), (.07, .525), (0, .53)], m=c, seg=48, sm=5)
@@ -879,6 +881,7 @@ def _():
 
 @asset('scifi', 'android-sleek', SCI+' cinematic-choice-adventure immersive-sim', 'robot humanoid cyborg')
 def _():
+    rich(3.3)
     w, k, h = 'paint#e4e8ea', 'plastic#24272c', '#24272c'
     # dark inner body with muscle-like bundles
     G = [slab((0, .004, 1.30), (.115, .070, .12), .06, h), ell((0, 0, 1.08), (.082, .062, .16), h), ell((0, .004, .95), (.110, .080, .075), h), cone((0, .008, 1.42), (0, .004, 1.58), .062, .050, h), cone((-.10, .008, 1.42), (.10, .008, 1.42), .045, None, h)]
@@ -960,6 +963,7 @@ def _():
 @asset('scifi', 'spider-bot-assault', MECH, 'robot enemy drone legs')
 def _():
     save(1.6)
+    rich(1.9)
     g, r, d = 'enamel#4a4f58', 'enamel#a83226', 'gunmetal'
     # thorax: lower tub, armoured carapace with panel cuts, red spine plate
     carve(lambda: ball(.34, (0, .02, .62), g, s=(1, 1.18, .56), seg=36, rows=20), lambda: box(1, .012, .3, (0, -.10, .66), g, b=0), lambda: box(1, .012, .3, (0, .18, .66), g, b=0),
@@ -1015,6 +1019,7 @@ def _():
 
 @asset('scifi', 'robot-guard-dog', MECH+' stealth-action', 'quadruped drone security')
 def _():
+    rich(2.9)
     y_, k, d = 'paint#d8a81e', 'plastic#1f2226', 'gunmetal'
     # body: rounded shell with dark spine and side recesses
     carve(lambda: sculpt([slab((0, 0, .60), (.140, .400, .100), .045, '#d8a81e')], .01, .012, 'paint', tol=.0005, base='#d8a81e'),
@@ -1075,6 +1080,7 @@ def _():
 @asset('scifi', 'mech-suit-pilot', MECH+' extraction-shooter', 'exosuit power armour')
 def _():
     save(1.6)
+    rich(4.4)
     r, r2, d = 'enamel#a83428', 'enamel#e0ddd2', 'gunmetal'
     R = '#a83428'
     # pelvis and waist
@@ -1167,6 +1173,7 @@ def _():
 
 @asset('scifi', 'maintenance-bot-wheel', SCI+' job-simulator factory-automation', 'robot worker utility')
 def _():
+    rich(1.9)
     o, k, d = 'enamel#e09a1e', 'plastic#24272c', 'gunmetal'
     with node('wheel', 0, 0, .22):
         lathe([(.135, -.055), (.185, -.068), (.206, -.056), (.218, -.03), (.221, 0), (.218, .03), (.206, .056), (.185, .068), (.135, .055), (.130, 0), (.135, -.055)], m='tyre', seg=48, axis='x', soft=40)
@@ -1252,6 +1259,7 @@ def _():
 
 @asset('scifi', 'turret-drone-floating', MECH+' space-dogfighting', 'robot enemy hover')
 def _():
+    rich(6)
     w, b, d = 'enamel#c9cfd4', 'enamel#35609c', 'gunmetal'
     with at(0, 0, .8):
         # split spherical shell over a dark core
@@ -1303,6 +1311,7 @@ def _():
 
 @asset('scifi', 'mining-robot-drill', SCI+' factory-automation 2d-sandbox', 'machine tracked digger')
 def _():
+    rich(3.3)
     o, d, k = 'enamel#d08018', 'gunmetal', 'darksteel'
     # crawler tracks: linked shoes round sprockets, rollers and a frame
     e = spline([(-.75, .14), (-.62, .035), (.62, .035), (.78, .16), (.72, .40), (.32, .50), (-.45, .48), (-.74, .37)], 8, True)
@@ -1383,6 +1392,7 @@ def _():
 
 @asset('scifi', 'tin-soldier-robot-retro', SCI+' party-minigames virtual-pet', 'toy robot 1950s')
 def _():
+    rich(4.4)
     b, r, c = 'enamel#4f86a2', 'gloss#c8302a', 'chrome'
     # chest: pressed tin with rolled seams, printed panel and dials
     box(.42, .27, .45, (0, 0, .50), b, b=.024)
