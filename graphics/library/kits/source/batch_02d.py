@@ -1,7 +1,7 @@
 """Batch 2: trees grown limb by limb, with flared roots, true branching and leafy twigs."""
 from batch_02_kit import *  # noqa: F401,F403
 
-NAT = 'open-world-adventure survival-crafting farming-sim'
+NAT = WILD+' farming-sim'
 
 
 def bole(pts, rr, m, seg=22, lobes=5, flare=.0, knots=0, twist=0., rough=.05, n=5, tint=None):
