@@ -77,7 +77,9 @@ def quadruped(L=1., H=1., body=.2, chest=None, neck=(.25, .35), head=(.12, .3), 
         P += [(t0-[0, body*.3, 0], a, r[0]*H, r[1]*H, coat), (a, b, r[1]*H, r[1]*.5*H, coat if kind != 'bushy' else (sock or coat))]
     elif kind == 'stub':
         P.append((t0+[0, body*.05, 0], None, (tl, tl, tl), 0, c2))
-    sdf(P, k*H, res, m)
+    V = sdf(P, k*H, res, m)
+    ey = n1+[0, -hr*.55, hr*.4]
+    ex = flank(V, ey[1], ey[2])
     ty, el = ears
     ec = m+coat
     for s in sides():
@@ -92,9 +94,10 @@ def quadruped(L=1., H=1., body=.2, chest=None, neck=(.25, .35), head=(.12, .3), 
             ball(el*.5, tuple(n1+[s*hr*.95, 0, -hr*.05]), ec, s=(.3, .6, 1.1), rot=(0, s*8, 0), seg=12, rows=8)
         elif ty == 'big':
             ball(el*.5, tuple(n1+[s*(hr*.9+el*.3), hr*.5, -hr*.1]), ec, s=(.95, .13, 1.1), rot=(0, 0, s*28), seg=18, rows=12)
-        ball(eye, tuple(n1+[s*hr*.8, -hr*.62, hr*.32]), 'gloss#15100d', seg=10, rows=8)
+        ball(eye, (s*(ex-eye*.1), ey[1], ey[2]), 'gloss#15100d', seg=10, rows=8)
+        ball(eye*.3, (s*(ex+eye*.6), ey[1]-eye*.45, ey[2]+eye*.45), 'white', seg=6, rows=4)
         tip = n1+[0, -hl-sr*.72, -hl*.32+sr*.3]
-        ball(sr*.18, tuple(tip+[s*sr*.35, 0, 0]), 'gloss'+nose, seg=8, rows=6)
+        ball(sr*.18, (s*sr*.35, front(V, sr*.35, tip[2])+sr*.05, tip[2]), 'gloss'+nose, seg=8, rows=6)
         if horns:
             hm, pts, r = horns
             tube([tuple(n1+[s*x*hr, y*hr, z*hr]) for x, y, z in pts], [r, r*.7, r*.1], hm, 8)
@@ -347,9 +350,11 @@ def bird(L=.3, H=.3, body=.07, neck=(.05, .08), head=.045, beak=(.05, .012), coa
     f, b = c+d*L*.28, c-d*L*.3
     n1 = f+[0, -neck[0], neck[1]]
     be, wi = belly or coat, wing or coat
-    sdf([(tuple(f), tuple(b), body, body*.62, coat), (tuple(c+d*L*.12+[0, -body*.25, -body*.28]), None, (body*.86, body*1.15, body*.86), 0, be),
+    V = sdf([(tuple(f), tuple(b), body, body*.62, coat), (tuple(c+d*L*.12+[0, -body*.25, -body*.28]), None, (body*.86, body*1.15, body*.86), 0, be),
          (tuple(f+[0, 0, body*.2]), tuple(n1), body*neck_r*1.25, head*.8, cap or coat), (tuple(n1), None, (head, head*1.1, head), 0, cap or coat)], k, 44, m)
     up = np.cross((1, 0, 0), d)
+    ey = n1+[0, -head*.45, head*.25]
+    ex = flank(V, ey[1], ey[2])
     wm = (wing_m or m)+wi
     for s in sides():
         for i in range(6):
@@ -359,7 +364,9 @@ def bird(L=.3, H=.3, body=.07, neck=(.05, .08), head=.045, beak=(.05, .012), coa
             with at(*p, rot=(0, 0, -90 if s > 0 else -90)):
                 with at(rot=(0, 0, 180)):
                     sheet(lambda u, v: (l*u*math.cos(a)+math.sin(a)*(v-.5)*body*.75*math.sin(math.pi*min(1, u*.8+.2)), -s*(body*.16*math.sin(math.pi*u)-u*body*.35+s*0)*1.0-s*i*.0012*body/.07, -l*u*math.sin(a)+math.cos(a)*(v-.5)*body*.75*math.sin(math.pi*min(1, u*.8+.2))), 6, 3, wm, body*.05)
-        ball(eye, tuple(n1+[s*head*.82, -head*.45, head*.2]), 'gloss#15100d', seg=8, rows=6)
+        if eye:
+            ball(eye, (s*(ex-eye*.1), ey[1], ey[2]), 'gloss#15100d', seg=8, rows=6)
+            ball(eye*.32, (s*(ex+eye*.6), ey[1]-eye*.45, ey[2]+eye*.45), 'white', seg=6, rows=4)
         if leg[0]:
             hip = c+[s*body*.45, 0, -body*.55]
             rod(tuple(hip), (s*body*.5, 0, leg[1]*1.2), leg[1], lm, seg=7)

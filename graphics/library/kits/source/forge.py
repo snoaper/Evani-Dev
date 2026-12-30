@@ -690,6 +690,13 @@ def front(V, x, z):
     return float(near[near[:, 1] < near[:, 1].min()+np.ptp(V[:, 1])*.06, 1].mean())
 
 
+def flank(V, y, z):
+    """How far out (x) a skin from sdf() reaches at y, z: where to seat the eye of an animal seen from the side."""
+    d = np.hypot(V[:, 1]-y, V[:, 2]-z)
+    near = V[(d < np.sort(d)[min(len(d)-1, 11)]*1.5) & (V[:, 0] > 0), 0]
+    return float(np.sort(near)[-4:].mean())
+
+
 def grab(fn):
     """Run fn and take the parts it made off the model."""
     n = len(S.parts)
