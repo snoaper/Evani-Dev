@@ -609,12 +609,12 @@
    "pillow"
   ],
   "size_m": [
-   0.797,
-   0.494,
-   0.605
+   0.792,
+   0.511,
+   0.591
   ],
   "triangles": 19840,
-  "bytes": 956476,
+  "bytes": 956472,
   "own_textures": true
  },
  "platform-bed-oak": {
