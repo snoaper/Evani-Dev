@@ -172,8 +172,8 @@ def _():
             z = np.interp(v, [0, .25, .6, 1], [1.505, 1.462, 1.385, 1.235])-(.025*abs(math.sin(t*4.5)) if v > .85 else 0)*(v-.85)/.15
             return r*math.sin(t), -r*.66*math.cos(t)+.010, z+.006*math.sin(t*9)*v
         sheet(cape, 60, 14, 'cloth#22386c', .008)
-        tube([np.multiply(cape(u, .985), (1.015, 1.015, 1)) for u in np.linspace(0, 1, 100)], .005, gold, 6, 0)
-        tube([cape(u, .02) for u in np.linspace(0, 1, 40)], .009, gold, 7, 0)
+        tube([np.multiply(cape(u, .985), (1.015, 1.015, 1)) for u in np.linspace(.004, .996, 100)], .005, gold, 6, 0)
+        tube([cape(u, .02) for u in np.linspace(.006, .994, 40)], .0108, gold, 8, 0)
         with at(0, -.125, 1.425, (20, 0, 0)):
             lathe([(0, -.004), (.020, -.004), (.024, 0), (.019, .005), (0, .004)], m='brass', seg=24, rot=(90, 0, 0))
             ball(.012, (0, -.006, 0), 'gem#48c0f0', s=(1, .6, 1), seg=16, rows=10)
@@ -182,7 +182,7 @@ def _():
         # spell book on the belt
         with at(.150, -.045, .875, (6, 0, 62)):
             box(.115, .034, .150, m='leather#7a2a2a', c=True, b=.004)
-            box(.104, .027, .143, (.007, 0, 0), 'cloth#ece2c8', c=True, b=.001)
+            box(.104, .0252, .1424, (.007, 0, 0), 'cloth#ece2c8', c=True, b=.001)
             for x in sides():
                 for z in sides():
                     box(.022, .037, .022, (x*.048, 0, z*.066), 'brass', c=True, b=.002)

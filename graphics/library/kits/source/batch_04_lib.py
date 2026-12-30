@@ -86,7 +86,12 @@ def sculpt(prims, k=.02, cell=.01, m='skin', cuts=(), disp=None, tol=None, at_=(
     f = np.empty(dims)
     y, z = np.meshgrid(*[lo[i]+np.arange(dims[i])*cell for i in (1, 2)], indexing='ij')
     for i in range(dims[0]):
-        f[i] = _field(np.stack([np.full_like(y, lo[0]+i*cell), y, z], -1), prims, k, cuts, disp)
+        P = np.stack([np.full_like(y, lo[0]+i*cell), y, z], -1)
+        f[i] = _field(P, prims, k, cuts, None)
+        if disp:  # relief matters only near the skin
+            q = np.abs(f[i]) < cell*8
+            if q.any():
+                f[i][q] -= disp(P[q])
     V, F, _, _ = marching_cubes(np.pad(f, 1, constant_values=cell), 0, spacing=(cell,)*3)
     V = V-cell+lo
     fn = lambda P: _field(P, prims, k, cuts, disp)
@@ -1267,3 +1272,106 @@ def torch(at_, h=.5, k=1., rot=(0, 0, 0)):
                 torus(.040 if z > .1 else .030, .007, (0, 0, z), 'blackiron', seg=16, seg2=5)
             ball(.042, (0, 0, .20), 'glow#ff9a3a*1.4', seg=10, rows=6)
             flame(h*.7, h*.16, (0, 0, .19), 4)
+
+
+def crag(scale, amp, seed=0, stretch=(1, 1, 1), crack=.35):
+    """Broken-rock relief for sculpt: tilted facets with dark joints between them."""
+    from scipy.spatial import cKDTree
+    st = np.asarray(stretch, float)
+
+    def f(P):
+        Q = np.asarray(P, float).reshape(-1, 3)/(scale*st)
+        lo, hi = np.floor(Q.min(0)).astype(int)-1, np.ceil(Q.max(0)).astype(int)+2
+        # one seed point per unit cell, the same whatever part of the rock is asked for
+        I = np.stack(np.meshgrid(*[np.arange(a, b) for a, b in zip(lo, hi)], indexing='ij'), -1).reshape(-1, 3)
+        h = lambda k: np.modf(np.abs(np.sin(I @ np.array([12.9898, 78.233, 37.719])+k*4.1414+seed)*43758.5453))[0]
+        C = I+np.c_[h(1), h(2), h(3)]*.86+.07
+        N = np.c_[h(4), h(5), h(6)]*2-1
+        d, j = cKDTree(C).query(Q, k=2)
+        a = ((Q-C[j[:, 0]])*N[j[:, 0]]).sum(1)*.9+h(7)[j[:, 0]]-.5
+        b = ((Q-C[j[:, 1]])*N[j[:, 1]]).sum(1)*.9+h(7)[j[:, 1]]-.5
+        e = d[:, 1]-d[:, 0]
+        w = .5*np.clip(1-e/.10, 0, 1)
+        return ((a*(1-w)+b*w)-crack*np.exp(-(e/.055)**2)).reshape(np.shape(P)[:-1])*amp
+    return f
+
+
+def beds(h, amp, seed=0, tilt=(0, 0), wob=.25):
+    """Layered-rock relief: ledges of uneven thickness, some hard and some worn back."""
+    g = np.random.default_rng(seed)
+    T = np.r_[0, np.cumsum(g.uniform(.4, 1.6, 80))]*h-8*h
+    R = g.uniform(-1, 1, 82)
+
+    def f(P):
+        Q = np.asarray(P, float).reshape(-1, 3)
+        z = Q[:, 2]+Q[:, 0]*tilt[0]+Q[:, 1]*tilt[1]+wob*h*waves(Q, 1.6/max(h, .2), seed+3)
+        i = np.clip(np.searchsorted(T, z), 1, 79)
+        t = (z-T[i-1])/(T[i]-T[i-1])
+        return (R[i]*amp+amp*.55*np.sin(np.pi*np.clip(t, 0, 1))**.5-amp*.4).reshape(np.shape(P)[:-1])
+    f.layer = lambda P: np.clip(np.searchsorted(T, P[:, 2]+P[:, 0]*tilt[0]+P[:, 1]*tilt[1]+wob*h*waves(P, 1.6/max(h, .2), seed+3)), 1, 79)
+    return f
+
+
+def both(*fs):
+    return lambda P: sum(f(P) for f in fs)
+
+
+def rocktone(tones, seed=1, freq=1.2, dirt=None, low=0., top=1., streak=0.):
+    """Colour for sculpted stone: patches of several tones, dark run-off streaks and soil towards the ground."""
+    C = np.array([lin(c) for c in tones])
+
+    def f(P):
+        a = np.clip(.5+.55*waves(P, freq*2.2, seed), 0, .999)*(len(C)-1)
+        i = a.astype(int)
+        t = (a-i)[:, None]
+        q = C[i]*(1-t)+C[np.minimum(i+1, len(C)-1)]*t
+        q = q*(1+.16*waves(P, freq*9, seed+1))[:, None]
+        if streak:
+            q = q*(1-streak*np.clip(waves(P*[1, 1, .08], freq*7, seed+2), 0, 1))[:, None]
+        if dirt:
+            k = np.clip(1-(P[:, 2]-low)/max(1e-6, top-low)+.35*waves(P, freq*4, seed+4), 0, 1)[:, None]
+            q = q*(1-k*.8)+np.array(lin(dirt))*k*.8
+        return q
+    return f
+
+
+def ground(f, nu, nv, tone, m='soil', loop=False, skirt=None):
+    """Terrain from f(u, v) with a colour for each point from tone(P, u, v); skirt closes the rim down to that height."""
+    g = (lambda u, v: f(u, v)) if skirt is None else (lambda u, v: f(u, v) if v <= 1 else (*f(u, 1)[:2], skirt))
+    vs = np.linspace(0, 1, nv+1) if skirt is None else np.r_[np.linspace(0, 1, nv+1), 1.05]
+    return toned(g, nu, nv, m, lambda u, v: tone(np.array(g(u, v)), u, min(v, 1)), loop=loop, vs=vs)
+
+
+def icespike(r, h, p, rot, m, g, n=6):
+    """Ice prism with uneven sides and a skewed point."""
+    a = np.arange(n)*TAU/n+g.uniform(-.25, .25, n)
+    k = g.uniform(.82, 1.12, n)
+    b = np.c_[np.cos(a)*k, np.sin(a)*k]*r
+    hull(np.vstack([np.c_[b*.72, np.zeros(n)], np.c_[b, h*g.uniform(.60, .80, n)], [[*g.uniform(-.2, .2, 2)*r, h]]]), m, p, rot)
+
+
+_moss = moss
+
+
+def moss(r, p, s=(1, 1, .22), tint=('#4a6426', '#9ab04a')):  # noqa: F811
+    """The shared moss, shown only the ground it can reach: the same cushion, far sooner on a big rock."""
+    M = S.stack[-1]
+    o = (M @ [*p, 1])[:3]
+    R = r*float(np.linalg.norm(M[:3, 0]))*max(s[:2])*1.45
+    parts, near = S.parts, []
+    for q in parts:
+        if q.uv is None:
+            T = q.V[q.F][:, :, :2]
+            k = ((T.max(1) >= o[:2]-R) & (T.min(1) <= o[:2]+R)).all(1)
+            if k.any():
+                c = Part()
+                c.V, c.F, c.uv = q.V, q.F[k], None
+                near.append(c)
+    S.parts, n = near, len(near)
+    try:
+        out = _moss(r, p, s, tint)
+        new = S.parts[n:]
+    finally:
+        S.parts = parts
+    S.parts += new
+    return out
