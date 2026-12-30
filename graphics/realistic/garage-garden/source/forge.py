@@ -165,7 +165,7 @@ def L_galv(g, c='#a3a8aa', r=.44, spangle=.5, **k):
     ro = g.add(g.add(g.fmix(t, r + .1, r - .07), g.mul(bloom, .24)), g.add(g.mul(g.sub(f, .5), .2), g.mul(g.scratch(60.), .05)))
     return col, ro, g.fmix(bloom, .92, .55), g.add(g.mul(w, .03), g.mul(f, .02))
 
-def L_paint(g, c='#a02018', r=.32, peel=1., fade=.25, sun=.2, **k):
+def L_paint(g, c='#a02018', r=.32, peel=1., fade=.25, sun=.2, boards=0., **k):
     a = g.noise(7., 5., .6); n = g.noise(330., 1.5, .4); st = g.grunge(.7); h = hexc(c)
     col = g.mix(g.mul(g.step(a, .4, .75), fade), h, tuple(x * .7 + .12 for x in h))
     fine = g.noise(38., 7., .72); sun = g.mul(g.step(g.up(), -.1, 1.), g.fmix(a, .5, 1.), fade * sun)
@@ -173,7 +173,11 @@ def L_paint(g, c='#a02018', r=.32, peel=1., fade=.25, sun=.2, **k):
     col = g.mix(sun, col, tuple(x * .72 + .17 for x in h)); sc = g.mul(g.scratch(55.), g.step(fine, .42, .6))
     col = g.mix(g.mul(sc, .28), col, tuple(x * .55 + .24 for x in h))
     ro = g.add(g.add(g.fmix(st, r + .15, r - .02), g.mul(sc, .18)), g.add(g.mul(sun, .5), g.mul(g.sub(fine, .5), .16)))
-    return col, ro, 0., g.add(g.mul(n, .035 * peel), g.add(g.mul(fine, .05 * peel), g.mul(sc, -.02)))
+    ht = g.add(g.mul(n, .035 * peel), g.add(g.mul(fine, .05 * peel), g.mul(sc, -.02)))
+    if boards:   # brushed onto timber: brush marks, grain showing through, hairline cracks along the grain
+        br_ = g.noise(260., 3., .6, g.uv(), (.03, 1, 1)); gr_ = g.noise(75., 4., .6, g.uv(), (.035, 1, 1), .3); ck = g.mul(g.step(g.noise(48., 5., .62, g.uv(), (.03, 1.4, 1), .3), .60, .655), g.step(fine, .38, .55))
+        col = g.hsv(col, .5, 1., g.fmix(gr_, .90, 1.08)); col = g.mix(g.mul(ck, .8 * boards), col, tuple(x * .22 + .01 for x in h)); ht = g.add(ht, g.mul(g.add(g.mul(br_, .10), g.add(g.mul(gr_, .22), g.mul(ck, -.45))), boards))
+    return col, ro, 0., ht
 
 def L_plastic(g, c='#1d1d1f', r=.48, grain=1., fade=.15, **k):
     n = g.noise(900., 2., .5); a = g.noise(6., 4.); st = g.grunge(.5); h = hexc(c)
@@ -280,7 +284,7 @@ def material(spec):
     m = bpy.data.materials.new(key); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); g = G(nt)
     s = dict(spec); kind = s.pop('kind')
     wear, under, rust, dirt, ground, dust, er = (s.pop(k, d) for k, d in (('wear', 0.), ('under', 'steel'), ('rust', 0.), ('dirt', .5), ('ground', 0.), ('dust', .15), ('er', .007)))
-    polish = s.pop('polish', 0.); scuff = s.pop('scuff', None); mud = s.pop('mud', 0.); oil = s.pop('oil', 0.); wave = s.pop('wave', 1. if kind == 'galv' else .5)
+    mudc = s.pop('mudc', ('#2e2118', '#6d543c')); polish = s.pop('polish', 0.); scuff = s.pop('scuff', None); mud = s.pop('mud', 0.); oil = s.pop('oil', 0.); wave = s.pop('wave', 1. if kind == 'galv' else .5)
     rain = s.pop('rain', min(1., .35 + .5 * ground) if ground else 0.); bleed = s.pop('bleed', rust * .6 if ground or rain else 0.)
     dirtc = hexc(s.pop('dirtc', '#4a3d30'))
     if kind == 'paint': s.setdefault('sun', 1. if ground or rain else .2)
@@ -329,7 +333,7 @@ def material(spec):
         col, ro, me, h = over(g, (col, ro, me, h), (hexc('#6e5f4c'), .95, 0., h), f)
     if mud:   # dried soil left in patches
         mn = g.noise(130., 6., .75); f = g.mul(g.step(g.add(g.noise(15., 6., .65, dist=.5), g.mul(g.sub(mn, .5), .25)), .60 - .22 * mud, .68 - .22 * mud), 1.)
-        col, ro, me, h = over(g, (col, ro, me, h), (g.mix(mn, hexc('#2e2118'), hexc('#6d543c')), .96, 0., g.add(h, g.add(.35, g.mul(mn, .7)))), f)
+        col, ro, me, h = over(g, (col, ro, me, h), (g.mix(mn, *(hexc(q) for q in mudc)), .96, 0., g.add(h, g.add(.35, g.mul(mn, .7)))), f)
     if dust:
         fd_ = g.noise(150., 7., .78); spk = g.step(g.noise(520., 2., .6), .64, .72); nook = g.step(g.inv(g.ao(.05)), .12, .6)   # fine grit, thicker in corners, not clouds
         f = g.mul(g.step(g.up(), .3, 1.), g.m('MINIMUM', 1.4, g.add(g.mul(g.step(grime, .3, .7, .35, .85), g.step(fd_, .30, .66, .25, 1.15)), g.add(g.mul(spk, .55), g.mul(nook, .8)))), dust)
