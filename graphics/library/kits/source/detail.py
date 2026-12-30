@@ -49,6 +49,11 @@ def height(kind):
         r = np.abs(noise(3, 2, 9)-.5)*2
         h = np.clip(r*1.5, 0, 1)*.8+.2*noise(4, 12, 20)
         return h, .5+.5*h, 5
+    if kind == 'moss':
+        a, b = cells(61, 13)
+        c = cells(62, 34)[0]
+        h = np.clip(.62*(1-np.clip(a, 0, 1)**1.5)+.38*(1-np.clip(c, 0, 1))+.25*(noise(63, 60, 60, .8)-.5), 0, 1)
+        return h, np.clip(.34+.72*h+.12*(noise(64, 2, 2)-.5), .1, 1), 2.4
     if kind == 'brushed':
         h = noise(5, 1.5, 70, .8)
         return h, .92+.08*h, .1
@@ -191,6 +196,136 @@ def chips():
     out = io.BytesIO()
     Image.fromarray(np.dstack([np.full_like(v, 255), v]), 'LA').resize((256, 256)).save(out, 'PNG', optimize=True)
     return out.getvalue()
+
+
+def _png(L, A, levels=20):
+    """Grey plus alpha picture with few levels, so it packs small; the material and vertices colour it."""
+    out = io.BytesIO()
+    L = np.uint8(np.round(np.clip(L, 0, 1)*levels)*(255/levels))
+    A = np.uint8(np.round(np.clip(A, 0, 1)*5)*51)
+    Image.fromarray(np.dstack([L, A]), 'LA').save(out, 'PNG', optimize=True)
+    return out.getvalue()
+
+
+def _paint(draw):
+    """Run draw(canvas, polygon) at four times the size and shrink the result: returns grey and alpha."""
+    from PIL import ImageDraw
+    n = N*4
+    L, A = Image.new('L', (n, n), 150), Image.new('L', (n, n), 0)
+    dl, da = ImageDraw.Draw(L), ImageDraw.Draw(A)
+
+    def poly(P, v, solid=True):
+        q = [(float(x)*n, float(1-y)*n) for x, y in P]
+        dl.polygon(q, fill=int(255*min(max(v, 0), 1)))
+        if solid:
+            da.polygon(q, fill=255)
+    draw(poly)
+    a = np.asarray(A.resize((N, N), Image.BOX))/255
+    lum = np.asarray(Image.fromarray(np.uint8(np.asarray(L)*(np.asarray(A) > 0))).resize((N, N), Image.BOX))/255
+    from scipy.ndimage import distance_transform_edt
+    lum = lum/np.maximum(a, .05)
+    i = distance_transform_edt(a < .6, return_distances=False, return_indices=True)
+    return lum[tuple(i)], a  # colour runs on past the outline, so no dark fringe shows
+
+
+def _stem(P, w0, w1):
+    P = np.asarray(P, float)
+    d = np.gradient(P, axis=0)
+    d /= np.linalg.norm(d, axis=1)[:, None]
+    s = np.c_[-d[:, 1], d[:, 0]]*np.linspace(w0, w1, len(P))[:, None]
+    return np.vstack([P+s, (P-s)[::-1]])
+
+
+@functools.lru_cache(None)
+def card(kind):
+    """Cut-out pictures: a leafy twig, a conifer spray and a tongue of fire. The root is at the bottom centre."""
+    g = np.random.default_rng(71)
+    if kind == 'fire':
+        n1, n2 = noise(72, 3, 2, 1.7), noise(73, 7, 4, 1.4)
+        h = 1-Y
+        mid = .5+.07*np.sin(h*7+.6)*h+.10*(n1-.5)*h
+        w = .30*np.clip(h/.13, 0, 1)**.55*np.clip(1-h, 0, 1)**.75+.004
+        lick = .035*np.sin(h*17+X*9)*h
+        # side tongues peel away from the body
+        t = np.maximum(1-np.abs(X-mid+lick)/w, 0)
+        for x0, top, wd, lean in ((.36, .60, .10, -.03), (.65, .70, .10, .03), (.43, .82, .09, -.03), (.58, .48, .11, .05)):
+            k = np.clip(h/top, 0, 1)
+            on = h < top
+            m = .5+(x0-.5)*np.clip(k*2.2, 0, 1)+lean*k*k+.05*np.sin(k*8+x0*9)*k
+            t = np.maximum(t, .92*on*np.maximum(1-np.abs(X-m)/(wd*np.clip(k/.18, 0, 1)**.5*np.clip(1-k, 0, 1)**.8+.003), 0))
+        heat = np.clip(t*(1.25-.55*h)+.42*(n2-.5)*np.clip(t*3, 0, 1)*(.4+h), 0, 1)
+        stops = [0, .12, .30, .52, .78, 1]
+        rgb = np.dstack([np.interp(heat, stops, c) for c in ((.55, .82, 1, 1, 1, 1), (.03, .13, .36, .64, .87, .97), (0, 0, .02, .08, .36, .72))])
+        a = np.clip((heat-.05)/.22, 0, 1)*np.clip(h/.05, 0, 1)
+        out = io.BytesIO()
+        Image.fromarray(np.dstack([np.uint8(np.round(rgb*31)*(255/31)), np.uint8(np.round(a*15)*17)])).resize((256, 512), Image.LANCZOS).save(out, 'PNG', optimize=True)
+        return out.getvalue()
+    if kind == 'needles':
+        def draw(poly):
+            def twig(p, a, L, w):
+                t = np.linspace(0, 1, 12)
+                P = np.c_[p[0]+L*t*np.sin(a+.12*t), p[1]+L*t*np.cos(a+.12*t)]
+                poly(_stem(P, w, w*.4), .42)
+                for i in range(int(L*150)):
+                    k = (i+.5)/int(L*150)
+                    q = np.array([np.interp(k, t, P[:, 0]), np.interp(k, t, P[:, 1])])
+                    for s in (-1, 1):
+                        b = a+s*(.95-.45*k)+g.normal(0, .10)
+                        l = .085*(1-.45*k)*g.uniform(.8, 1.15)
+                        e = q+l*np.array([math.sin(b), math.cos(b)])
+                        n = np.array([math.cos(b), -math.sin(b)])*.0036
+                        v = g.uniform(.55, .95)
+                        poly([q-n, (q+e)/2-n, e, (q+e)/2+n, q+n], v)
+            for y, l in ((.10, .30), (.22, .34), (.35, .33), (.48, .28), (.61, .22), (.73, .15)):
+                for s in (-1, 1):
+                    twig((.5, y+.03*(s > 0)), s*g.uniform(.85, 1.0), l*g.uniform(.92, 1.06), .004)
+            twig((.5, .0), 0, .90, .009)
+        return _png(*_paint(draw))
+
+    def draw(poly):
+        def leaf(p, a, L, W, v):
+            t = np.linspace(0, 1, 16)
+            w = W*np.sin(math.pi*t**.80)**.85*(1+.07*np.sin(t*34))
+            c, s = math.cos(a), math.sin(a)
+            bend = g.normal(0, .10)*L
+
+            def at(u, x):
+                x = x+bend*u*u
+                return np.c_[p[0]+u*L*s+x*c, p[1]+u*L*c-x*s]
+            poly(at(t, w*1.10+.0025)[:].tolist()+at(t, -w*1.10-.0025)[::-1].tolist(), v*.52)
+            poly(at(t, w).tolist()+at(t, 0*w)[::-1].tolist(), v*.86)
+            poly(at(t, 0*w).tolist()+at(t, -w)[::-1].tolist(), v)
+            for k in np.linspace(.16, .82, 6):
+                for q in (-1, 1):
+                    e = np.interp(k+.13, t, w)*.86
+                    A, B = at(np.array([k]), 0)[0], at(np.array([k+.13]), q*e)[0]
+                    m = np.array([-(B-A)[1], (B-A)[0]])
+                    m = m/np.linalg.norm(m)*.0011
+                    poly([A-m, B, A+m], v*.70, False)
+            poly(_stem(at(t[:15], 0*t[:15]), .0024, .0008), min(v*1.18, 1), False)
+        t = np.linspace(0, 1, 14)
+        main = np.c_[.5+.045*np.sin(t*4), t*.80]
+        poly(_stem(main, .0085, .003), .40)
+        tips = []
+        for y, s, l in ((.10, 1, .46), (.17, -1, .47), (.32, 1, .41), (.41, -1, .40), (.56, 1, .27), (.64, -1, .25)):
+            p = np.array([np.interp(y/.8, t, main[:, 0]), y])
+            a = s*g.uniform(.88, 1.15)
+            P = p+np.c_[np.sin(a-s*.30*t), np.cos(a-s*.30*t)]*(t*l)[:, None]
+            poly(_stem(P, .0050, .0018), .42)
+            for k in (.38, .66, .9):
+                q = [np.interp(k, t, P[:, i]) for i in (0, 1)]
+                for e in (-1, 1):
+                    tips.append((q, a-s*.2+e*g.uniform(.65, 1.05)))
+            tips.append((P[-1], a-s*.3))
+        for k in np.linspace(.30, .96, 8):
+            q = [np.interp(k, t, main[:, i]) for i in (0, 1)]
+            tips += [(q, e*g.uniform(.5, .95)) for e in (-1, 1)]
+        tips.append((main[-1], .05))
+        for i in g.permutation(len(tips)):
+            p, a = tips[i]
+            L = g.uniform(.13, .175)
+            leaf(p, a+g.normal(0, .12), L, L*g.uniform(.24, .30), g.uniform(.62, .98))
+    return _png(*_paint(draw))
 
 
 if __name__ == '__main__':
