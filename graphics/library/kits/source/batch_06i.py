@@ -75,7 +75,7 @@ def _():
     # three-step platform laid in separate blocks
     for i in range(3):
         W, D, z = 9.6-i*.6, 14.6-i*.6, .08+i*.29
-        box(W-.6, D-.6, .27, (0, 0, z), w, b=0)
+        box(W-.6, D-.6, .262, (0, 0, z), w, b=0)
         B = []
         for s in sides():
             B += course((-W/2, s*(D/2-.3)), (W/2, s*(D/2-.3)), z, .29, .6, 1.2, .5*(i % 2))
@@ -148,7 +148,7 @@ def _():
                 tri()
         for k in range(10):
             with at(-3.24+k*.72, s*6.31, z2+.25, (0, 0, 0 if s < 0 else 180)):
-                extr(circ(.115, 14), .05, m='gold', b=0)
+                extr(circ(.115, 11), .05, m='gold', b=0)
                 extr(star(6, .09, .04), .07, m='gold', b=0)
     box(8.4, 13.3, .09, (0, 0, z2+.5), m, b=.01)
     stamp(lambda: box(.13, .13, .09, (0, 0, 0), w, b=0), [((x, s*6.6, z2+.59), (0, 0, 1)) for s in sides() for x in np.arange(-4.0, 4.05, .25)]+[((s*4.1, y, z2+.59), (0, 0, 1)) for s in sides() for y in np.arange(-6.35, 6.4, .25)])
