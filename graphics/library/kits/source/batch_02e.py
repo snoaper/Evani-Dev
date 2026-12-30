@@ -309,8 +309,8 @@ def vineleaf(r, at_, rot, seed=1):
     n = na+1
     F = np.array([q for i in range(nr) for j in range(na) for q in ((i*n+j, (i+1)*n+j, (i+1)*n+j+1), (i*n+j, (i+1)*n+j+1, i*n+j+1)) if i or q[0] != q[2]-1])
     with at(*at_, rot=rot):
-        emit(V, F, 'skin~.5#ffffff', soft=60, tint=np.clip(c, 0, 1)/detail.mean('skin'))
-        emit(V-[0, 0, r*.008], F[:, ::-1], 'skin~.6#ffffff', soft=60, tint=np.clip(mix(c, '#b4c48c', np.full(len(c), .55)), 0, 1)/detail.mean('skin'))
+        emit(V, F, 'skin~.5#ffffff', soft=60, tint=np.clip(c, 0, 1))
+        emit(V-[0, 0, r*.008], F[:, ::-1], 'skin~.6#ffffff', soft=60, tint=np.clip(mix(c, '#b4c48c', np.full(len(c), .55)), 0, 1))
         tube([(-.3*r, 0, .10*r), (-.12*r, 0, .05*r), (.02*r, 0, -.004*r)], [r*.022, r*.018, r*.02], 'skin~.4#8fa850', 7, 3)
 
 
