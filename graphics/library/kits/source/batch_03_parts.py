@@ -1,6 +1,7 @@
 """Batch 3's own shape helpers: filleted solids, worn masonry, feathers, animal skins and small hardware."""
 from families import *  # noqa: F401,F403
 from forge import S
+import shapes
 
 
 # ---- outlines and solids
@@ -545,7 +546,7 @@ def skull(at_, r, rot=(0, 0, 0), res=34, teeth=True, jaw=False, c='#ded3b8', m='
 
 def moss(r, p, s=(1, 1, .22), sub=2):
     """Shared draped moss in darker greens that sit on grey stone."""
-    return lathe_leafy_moss(r*1.25, p, s, tint=('#2c3c12', '#6f8434'))
+    return shapes.moss(r*1.25, p, s, tint=('#2c3c12', '#6f8434'))
 
 
 def rayfin(fn, nu, nv, rays, lo, hi, m='gloss', depth=.003, t=.002, edge=None):
