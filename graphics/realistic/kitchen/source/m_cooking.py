@@ -39,7 +39,7 @@ def cavity(cx, z0, z1, depth=452, shelves=(100,), tray=44, x=0, element=True, ta
     for s in (-1, 1):
         for i in range(n):
             z = z0+42+i*54
-            for dz in (0, 13): tube([(x+s*(cx-1), 24, z+dz), (x+s*(cx-9), 30, z+dz), (x+s*(cx-9), depth-32, z+dz), (x+s*(cx-1), depth-24, z+dz)], 2.6, 'chrome', bend=5, n=8, nb=3)
+            for dz in (0, 13): tube([(x+s*(cx-1), 24, z+dz), (x+s*(cx-9), 30, z+dz), (x+s*(cx-9), depth-32, z+dz), (x+s*(cx-1), depth-24, z+dz)], 2.6, 'chrome', bend=5, n=6, nb=2)
         for y in (60, depth-62): tube([(x+s*(cx-5), y, z0+30), (x+s*(cx-5), y, z0+42+n*54-32)], 2.6, 'chrome', n=8)
     fr = min(104, h*.31)
     lathe([(0, depth-10), (fr, depth-10), ((fr+8, depth-6), 2), (fr+8, depth)], 'oven-enamel', at=(x, 0, zc), axis='y', n=56)
@@ -76,7 +76,9 @@ def oven_door(w, z0, z1, win, mat='black-glass', trim='steel', name='door', x=0,
         lathe([(0, x-w/2+35), ((hr, x-w/2+35), 1), ((hr, x+w/2-35), 1), (0, x+w/2-35)], trim or 'steel', at=(0, -58, hz), axis='x', n=40)
 
 
-def seal(cx, z0, z1, x=0): frame(2*cx+20, z1-z0+20, 24, 2*cx+3, z1-z0+3, 17, -4, 1, 'rubber', x, (z0+z1)/2, b=1.5)
+def seal(cx, z0, z1, x=0):
+    """The rubber seal around an oven mouth."""
+    frame(2*cx+20, z1-z0+20, 24, 2*cx+3, z1-z0+3, 17, -4, 1, 'rubber', x, (z0+z1)/2, b=1.5).sub = 260
 
 
 def single_oven():
@@ -121,7 +123,7 @@ def burner(x, y, z, r, flame=False):
     """A gas ring: dished steel base, slotted aluminium crown and enamel cap."""
     lathe([(0, .5), (r+26, .5), (r+16, -1.2), (r+9, 2), (0, 2)], 'steel-dark', at=(x, y, z), n=56)
     n = int(r*1.1)
-    ob = lathe([(0, 1), ((r+5, 1), 1), ((r+5, 6), 1), ((r+1, 8), .8), (r, 16), (0, 16)], 'aluminium', at=(x, y, z), n=max(48, 2*n), r=.4)
+    ob = lathe([(0, 1), ((r+5, 1), 1), ((r+5, 6), 1), ((r+1, 8), .8), (r, 16), (0, 16)], 'aluminium', at=(x, y, z), n=max(48, n), r=.4)
     for i in range(n):
         a = 2*math.pi*i/n
         move(box(r-1.2, r+.9, -.8, .8, 9.5, 15, 'black-gap', 0), (x, y, z), rot=('Z', math.degrees(a)))
@@ -134,7 +136,7 @@ def grate(x0, x1, y0, y1, z, burners, h=32):
     """Cast-iron pan support: a frame on feet, with fingers reaching to each burner."""
     b = 5
     sq = [(-1, -.75), (1, -.75), (.8, .9), (-.8, .9)]
-    def rod(p, q, w=5): tube([p, q], w, 'cast-iron', sect=[(s[1], s[0]) for s in [(-1, -1), (1, -1), (.72, 1), (-.72, 1)]], b=1.2, seg=2)
+    def rod(p, q, w=6.4): tube([p, q], w, 'cast-iron', sect=[(s[1], s[0]) for s in [(-1, -1), (1, -1), (.72, 1), (-.72, 1)]], b=1.2, seg=2)
     zt = z+h
     for y in (y0, y1): rod((x0-b, y, zt), (x1+b, y, zt))
     for x in (x0, x1): rod((x, y0, zt), (x, y1, zt))
@@ -150,9 +152,9 @@ def grate(x0, x1, y0, y1, z, burners, h=32):
             for ox, oy, _ in others:
                 if dy and abs(ox-bx) < 5 and (oy-by)*dy > 0: e[1] = (by+oy)/2
                 if dx and abs(oy-by) < 5 and (ox-bx)*dx > 0: e[0] = (bx+ox)/2
-            rod(p, (e[0], e[1], zt+1.4), 4.2)
+            rod(p, (e[0], e[1], zt+1.4), 5.4)
     ys = sorted({b_[1] for b_ in burners}); xs = sorted({b_[0] for b_ in burners})
-    if len(ys) > 1: rod((x0, sum(ys)/2, zt), (x1, sum(ys)/2, zt), 4.6)
+    if len(ys) > 1: rod((x0, sum(ys)/2, zt), (x1, sum(ys)/2, zt), 5.6)
 
 
 def hob_knob(x, y, z, r=17, mat='steel', a=0):

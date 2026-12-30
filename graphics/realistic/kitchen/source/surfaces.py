@@ -45,15 +45,15 @@ def maps(kind):
     if kind in _maps: return _maps[kind]
     if kind == 'brushed':
         s = noise(1, 480, 1.6)*.85+noise(2, 200, 1)*.15
-        r = .27+.022*s+.02*smudge(5)+.02*noise(3, 4); n = normal(s, .013); t = 300
+        r = .27+.022*s+.008*smudge(5); n = normal(s, .013); t = 300
     elif kind == 'polished':
         r = .07+.06*smudge(8)+.012*noise(9, 90); n = normal(noise(10, 6), .02); t = 300
     elif kind == 'satin':
-        r = .34+.03*noise(12, 200)+.10*smudge(13); n = normal(noise(14, 260), .02); t = 180
+        r = .34+.03*noise(12, 200)+.10*smudge(13); n = normal(noise(14, 200), .009); t = 180
     elif kind == 'gloss':
         r = .13+.10*smudge(15)+.012*noise(16, 60); n = normal(noise(17, 28), .035); t = 300
     elif kind == 'lacquer':
-        r = .36+.05*noise(18, 5)+.05*smudge(19)+.02*noise(20, 200); n = normal(noise(21, 90), .022); t = 350
+        r = .36+.012*noise(18, 5)+.02*smudge(19)+.02*noise(20, 200); n = normal(noise(21, 90), .022); t = 350
     elif kind == 'grain':
         h = np.clip(noise(22, 85, beta=.6), -1.2, 1.6); r = .52+.05*h+.06*smudge(23); n = normal(h, .11); t = 60
     elif kind == 'rubber':
@@ -81,7 +81,7 @@ def srgb(h):
 # name: (finish, colour, metallic, extra)
 M = {
     'steel': ('brushed', '#cbcbca', 1), 'steel-dark': ('brushed', '#6a6a6c', 1), 'steel-bright': ('polished', '#cfcecb', 1),
-    'chrome': ('polished', '#dcdddf', 1), 'nickel': ('satin', '#b9b3aa', 1), 'brass': ('satin', '#c9ab7c', 1), 'copper': ('polished', '#d08a68', 1),
+    'chrome': ('polished', '#dcdddf', 1), 'nickel': ('satin', '#b9b3aa', 1), 'brass': ('satin', '#e2ca9c', 1), 'copper': ('polished', '#d08a68', 1),
     'black-steel': ('brushed', '#3a3a3c', 1), 'zinc': ('satin', '#a7abad', 1), 'aluminium': ('satin', '#c9cacb', 1), 'filter-mesh': ('mesh', '#b4b5b6', 1),
     'white-enamel': ('gloss', '#e9e9e6', 0), 'oven-enamel': ('gloss', '#23262b', 0), 'black-enamel': ('gloss', '#101012', 0), 'fireclay': ('fireclay', '#efeeea', 0),
     'cream-enamel': ('gloss', '#e6dcc0', 0), 'sage-enamel': ('gloss', '#93a794', 0), 'red-enamel': ('gloss', '#8e1c1a', 0), 'blue-enamel': ('gloss', '#7f9fae', 0),
@@ -95,7 +95,7 @@ M = {
     'copper-pipe': ('satin', '#b8734f', 1),
 }
 # clear materials: colour, alpha, roughness
-CLEAR = {'glass': ('#f4f8f7', .16), 'oven-glass': ('#0c0d0e', .62), 'tint-glass': ('#0c1011', .4), 'clear-plastic': ('#eef3f4', .22), 'jug-plastic': ('#dfe6e9', .5), 'water': ('#bcd2d8', .25), }
+CLEAR = {'glass': ('#f4f8f7', .16), 'oven-glass': ('#0c0d0e', .62), 'tint-glass': ('#0c1011', .28), 'clear-plastic': ('#eef3f4', .22), 'jug-plastic': ('#dfe6e9', .5), 'water': ('#bcd2d8', .25), }
 GLOW = {'lamp': ('#ffe2b8', 6.), 'led-white': ('#f3f6ff', 14.), 'led-blue': ('#5fb8ff', 4.), 'led-red': ('#ff3a22', 4.), 'led-green': ('#5cff8a', 3.), 'ember': ('#ff4a12', 5.)}
 
 
@@ -112,36 +112,45 @@ def _mix(t, *stops):
     return np.stack([np.interp(np.clip(t, 0, 1), q, c[:, k]) for k in range(3)], -1)
 
 
-def wood(seed, stops, rings=9, pore=.5, staves=0):
-    """Sawn timber, grain along v: growth rings bent into arches, fibre, and dark open pores."""
-    y, x = np.mgrid[0:N, 0:N]/N
-    bend = noise(seed, 1.6, 1.1)*.16+noise(seed+1, 5, 1.6)*.035+noise(seed+2, 18, 3)*.006
-    if staves:
-        r = np.random.default_rng(seed); k = (x*staves).astype(int); L = 3
-        row = ((y+r.random(staves)[k])*L).astype(int) % L; sid = k*7+row
-        sh = r.random(staves*7+L); bend = np.take_along_axis(bend, ((np.arange(N)[None]*.4+sh[sid]*N).astype(int)) % N, 1)+sh[sid]*3
-    ph = (np.sin(2*np.pi*x)*.35*(not staves)+bend*2.2+(x*staves*.35 if staves else 0))*rings
-    f = ph-np.floor(ph); ring = np.where(f < .82, f/.82, (1-f)/.18)**1.7
-    fib = noise(seed+3, 330, 5)*.5+noise(seed+4, 140, 3)*.5
-    por = np.clip(noise(seed+5, 260, 14, beta=.8)-1.15, 0, 1.2)*(.35+.9*ring)*pore
-    t = .60-.34*ring+.075*fib+.08*noise(seed+6, 3, 1.4)
-    h = -por*1.4+.10*fib
-    if staves:
-        t = t+(sh[sid]-.5)*.42
-        fx = (x*staves) % 1; e = np.minimum(fx, 1-fx)*N/staves; fy = ((y+r.random(1)*0)*1) % 1
-        edge = np.clip(1-e/1.3, 0, 1); lo = np.abs(np.diff(row, axis=0, prepend=row[-1:])) > 0
-        edge = np.maximum(edge, lo*1.); t = t-edge*.35; h = h-edge*.8
-    c = _mix(t, *stops)*(1-.55*np.clip(por, 0, 1))[..., None]
-    return c, h, np.clip(.40+.10*ring+.12*por+.02*fib, .2, .9)
+def wood(seed, stops, leaves=4, ring=6.5, pore=.6, tile=620, butt=0, contrast=.30, tone=.10):
+    """Sawn timber, grain along v. Each leaf is a flat cut through a log: rings seen as long arches in the
+    middle and straight lines at the sides, with open pores crowded into the early wood of every ring."""
+    r = np.random.default_rng(seed); y, x = np.mgrid[0:N, 0:N]/N
+    k = np.minimum((x*leaves).astype(int), leaves-1); fx = x*leaves-k
+    rows = max(butt, 1); stag = r.random(leaves) if butt else np.zeros(leaves)
+    yy = (y+stag[k]) % 1; row = np.minimum((yy*rows).astype(int), rows-1); id = k*rows+row; m = leaves*rows
+    w = tile/leaves
+    mid = (r.uniform(.25, .75, m) if not butt else r.uniform(-1.6, 2.6, m))[id]
+    near = r.uniform(4, 16, m)[id]; deep = r.uniform(34, 80, m)[id]; ph = r.random(m)[id]; flip = r.choice((-1, 1), m)[id]
+    u = (fx-mid)*w+noise(seed+1, 3, 1.2)*5+noise(seed+2, 9, 2)*1.4
+    d = near+(deep-near)*(.5+.5*np.cos(2*np.pi*(flip*y+ph)))**1.25+noise(seed+3, 4, 3)*4.5+noise(seed+11, 8, 9)*1.0
+    q = np.sqrt(u*u*.55+d*d)/ring+noise(seed+4, 3, 1.5)*.25
+    q = q+.38*np.sin(q*1.7+ph*9)+.5*np.sin(q*.63+ph*5); f = q-np.floor(q); dark = .55+.45*np.sin(np.floor(q)*2.4+ph*6)
+    early = np.exp(-(f/.20)**2)+np.exp(-((1-f)/.06)**2)                 # sharp ring edge, soft fade
+    fib = noise(seed+6, 340, 4)*.55+noise(seed+7, 120, 2)*.45
+    p = np.clip(noise(seed+8, 430, 13, beta=.8)-1.35+.85*early, 0, 1.1)*pore
+    fleck = np.clip(noise(seed+9, 60, 26)-2.1, 0, .6)
+    t = .66-contrast*early*.62*dark+.05*fib+.05*noise(seed+10, 4, 1.2)+(r.random(m)[id]-.5)*tone*2+.10*fleck
+    h = -p*1.3+.10*fib
+    if leaves > 1:
+        e = np.minimum(fx, 1-fx)*N/leaves; seam = np.clip(1-e/(1.4 if butt else .9), 0, 1)*(.45 if butt else .16)
+        if butt: g = yy*rows-row; e2 = np.minimum(g, 1-g)*N/rows; seam = np.maximum(seam, np.clip(1-e2/1.4, 0, 1)*.45)
+        t = t-seam; h = h-seam*1.2
+    c = _mix(t, *stops)*(1-.50*np.clip(p, 0, 1))[..., None]
+    return c, h, np.clip(.38+.05*early+.14*p+.015*fib, .2, .9)
 
 
 def marble(seed=70):
-    a = _warp(noise(seed, 3.2), noise(seed+1, 4)*46, noise(seed+2, 4)*46)
-    b = _warp(noise(seed+3, 7), noise(seed+4, 9)*24, noise(seed+5, 9)*24)
-    big = np.exp(-np.abs(a)*22)*np.clip(.55+noise(seed+6, 3)*.5, 0, 1); fine = np.exp(-np.abs(b)*30)*np.clip(noise(seed+7, 4)*.5, 0, 1)
-    cloud = noise(seed+8, 5, beta=1.6)*.07+np.exp(-np.abs(a)*3.2)*.20*np.clip(.5+noise(seed+6, 3)*.6, 0, 1)
-    t = np.clip(.07+cloud+big*.62+fine*.34, 0, 1)
-    return _mix(t, '#efeeeb', '#cfcfce', '#8f9194', '#56585c'), np.zeros((N, N)), np.full((N, N), .11)+.03*t
+    """White marble: soft grey drifts and broken diagonal veins of uneven width."""
+    y, x = np.mgrid[0:N, 0:N]
+    lean = lambda a: a[y, (x+y) % N]
+    fine = noise(seed+9, 60, beta=1.7)
+    def veins(s, fx, fy, amp, sharp):
+        a = _warp(lean(noise(s, fx, fy)), (noise(s+1, 3)*40+noise(s+2, 14, beta=1.5)*9+fine*2.5), noise(s+3, 3)*40+noise(s+4, 14, beta=1.5)*9)
+        w = np.exp(noise(s+5, 5)*.6); return np.exp(-np.abs(a)*sharp*w)*np.clip(amp*(.35+noise(s+6, 4)*.75), 0, 1)
+    broad = veins(seed, 2.6, 1.2, .55, 5); main = veins(seed, 2.6, 1.2, .75, 30); second = veins(seed+20, 6, 2.6, .5, 26); hair = veins(seed+40, 13, 6, .45, 24)
+    t = .05+.05*noise(seed+8, 6, beta=1.6)+.030*fine+broad*.42+main*.55+second*.42+hair*.30
+    return _mix(np.clip(t, 0, 1), '#f1f0ed', '#d5d5d5', '#a4a7ab', '#74777c'), np.zeros((N, N)), np.full((N, N), .12)+.03*np.clip(t, 0, 1)
 
 
 def granite(seed=90, stops=('#0c0c0d', '#1b1b1d', '#3a3a3c', '#8b8782', '#c9c4bb')):
@@ -165,12 +174,12 @@ def terrazzo(seed=110):
     return c, np.zeros((N, N)), np.full((N, N), .16)
 
 
-OAK = ('#6f4a2c', '#a87c50', '#c89f70', '#d9b78c'); WALNUT = ('#23140c', '#472c1c', '#6b4730', '#8d6649')
+OAK = ('#8a6238', '#b48b5c', '#c9a577', '#dcbf96'); WALNUT = ('#23140c', '#472c1c', '#6b4730', '#8d6649')
 # name: (builder, tile mm, relief)
 GROWN = {
-    'oak': (lambda: wood(40, OAK), 620, .10), 'oak-dark': (lambda: wood(47, ('#3c2514', '#6b4526', '#8f6239', '#a87a4c')), 620, .10),
-    'walnut': (lambda: wood(54, WALNUT, 8, .35), 620, .07), 'butcher-block': (lambda: wood(61, OAK, 7, .4, staves=16), 640, .10),
-    'marble': (marble, 1500, 0), 'granite': (granite, 520, 0), 'terrazzo': (terrazzo, 700, 0),
+    'oak': (lambda: wood(40, OAK), 620, .06), 'oak-dark': (lambda: wood(47, ('#3c2514', '#6b4526', '#8f6239', '#a87a4c')), 620, .06),
+    'walnut': (lambda: wood(54, WALNUT, 4, 8, .35, contrast=.34, tone=.12), 620, .05), 'butcher-block': (lambda: wood(61, OAK, 14, 4.5, .5, butt=2, contrast=.30, tone=.17), 620, .07),
+    'marble': (marble, 1150, 0), 'granite': (granite, 520, 0), 'terrazzo': (terrazzo, 700, 0),
 }
 
 
@@ -199,7 +208,7 @@ def make(name):
         return s
     if name in CLEAR:
         col, a = CLEAR[name]
-        return dict(color=srgb(col), rough=.03, clear=True, ghost=True) if a < .4 else dict(color=srgb(col), rough=.03, alpha=a, blend=True, ghost=True)
+        return dict(color=srgb(col), rough=.03, clear=True, ghost=True) if a < .25 else dict(color=srgb(col), rough=.03, alpha=a, blend=True, ghost=True)
     col, k = GLOW[name]
     return dict(color=srgb(col), rough=.4, emit=srgb(col), glow=k, ghost=True)
 
