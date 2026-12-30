@@ -460,9 +460,9 @@ def eyeball(r, at_, look, iris='#c8a020', pupil='round', sclera=None, lid=None, 
             C = np.where((g < ps)[:, None], .004, C)
         p.tint = np.clip(C, 0, 1)
         if pupil == 'slit':
-            ball(r, (0, 0, r*.1), 'gloss#050506', s=(.66, .13, .93), seg=14, rows=10)
+            ball(r, (0, 0, r*.17), 'gloss#050506', s=(.66, .15, .93), seg=14, rows=10)
         elif pupil == 'bar':
-            ball(r, (0, 0, r*.1), 'gloss#050506', s=(.2, .6, .93), seg=14, rows=10)
+            ball(r, (0, 0, r*.17), 'gloss#050506', s=(.2, .6, .93), seg=14, rows=10)
         ball(r*.13, (r*.42, r*.3, r*.86), 'glow#ffffff', seg=8, rows=6)
         if lid:
             torus(r*.93, r*.24, (0, 0, r*.32), lm+lid if '#' not in lm else lm, seg=seg, seg2=8)

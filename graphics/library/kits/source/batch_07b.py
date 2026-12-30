@@ -1018,7 +1018,7 @@ def _():
     thrift(2.4); red = 'paint#c8302a'
     K = [(2.95, .62), (2.72, 1.2), (2.42, 2.1), (2.15, 3.2), (2.0, 4.4), (1.95, 5.2), (2.0, 6.0), (2.12, 6.8)]
     pr = [(r, z) for r, z in K]+[(2.18, 6.8), (2.18, 6.9), (2.0, 6.9), (1.85, 5.6), (1.85, 4.6), (2.0, 3.4), (2.4, 1.8), (2.8, .62)]
-    p = lathe(pr+[pr[0]], m='concrete#ffffff', seg=96, flute=(48, .0035)); dense(p, .5); q = p.local; Z = q[:, 2]; a = np.arctan2(q[:, 1], q[:, 0])
+    p = lathe(pr+[pr[0]], m='concrete#ffffff', seg=96, flute=(48, .0035)); dense(p, .8); q = p.local; Z = q[:, 2]; a = np.arctan2(q[:, 1], q[:, 0])
     band = ((Z > 6.05) & (Z < 6.45)) | ((Z > 5.25) & (Z < 5.6)); C = mix('#cfcec8', '#8c8a82', .35*np.clip(waves(q, .8, 3), 0, 1)+.5*np.clip(np.sin(a*23)*np.sin(a*7+1), 0, 1)*step(Z, 2.0, 6.8)*.8+.35*(1-step(Z, .6, 1.5))); p.tint = C
     [lathe([(np.interp(z0+k*h/4, [z for _, z in K], [r for r, _ in K])+.012, z0+k*h/4) for k in range(5)], m=red, seg=64) for z0, h in ((6.0, .42), (5.15, .3))]
     for i in range(24):
@@ -1323,12 +1323,12 @@ def _():
     P += [((0, -1.0, .24), (0, -1.75, .17), .07, .04)]
     def col(V, N):
         k = waves(V, 3.2, 3); C = mix('#6a7a3e', '#39482a', .5+.55*k); C = lay(C, '#2c3820', np.clip(np.sin(V[:, 1]*9+k*1.2)*1.6-.6, 0, 1)*step(N[:, 2], -.2, .4)*.8); C = lay(C, '#cfc592', step(-N[:, 2]+.35*(V[:, 2] < .22), .15, .6)); inside = (V[:, 1] < -1.12) & (np.abs(V[:, 2]-(.265+.02*np.sin(V[:, 1]*14))) < .025) & (np.abs(V[:, 0]) < .1); return lay(C, '#c98a7a', inside*1.)
-    V = beast(P, .035, 104, col, 'scale~.75#ffffff', bump=.0035, freq=26)
+    V = beast(P, .022, 104, col, 'scale~.75#ffffff', bump=.0035, freq=26)
     for s in sides():
         eyeball(.042, (s*(flank(V, -1.075, .56)-.006), -1.075, .56), (s*1, -.45, .2), '#e0b428', 'slit', lid='#4c5a30')
         [ball(.011, (s*.04, -1.895, .425), 'black', s=(1, 1.4, .5), seg=8, rows=5)]
         for i in range(12):         # interlocking teeth
-            t = i/11; x, y = s*(.122-.028*t+.012*math.sin(t*9)), -1.24-.6*t; h = .058+.03*(i % 3 == 0); rod((x, y, .31-.012*t), (x*1.02, y-.004, .31-.012*t-h), .0125, 'bone#f4eed8', .0015, 6)
+            t = i/11; y = -1.24-.6*t; x = s*(flank(V, y, .3-.012*t)-.004); h = .058+.03*(i % 3 == 0); rod((x, y, .31-.012*t), (x*1.02, y-.004, .31-.012*t-h), .0125, 'bone#f4eed8', .0015, 6)
             y -= .025; rod((x*.93, y, .235-.055*t), (x*1.0, y, .235-.055*t+h*.85), .011, 'bone#f4eed8', .0015, 6)
         for y, d in ((-.5, -.13), (.6, .1)):
             [claw((s*(.55+.12*math.sin(a)), y+d-.05-.13*math.cos(a), .024), .055, .013, math.atan2(-math.cos(a), s*math.sin(a))) for a in (-.75, -.25, .25)]
@@ -1384,7 +1384,7 @@ def _():
     rr, zz = np.interp(u, np.linspace(0, 1, 10), gaussian_filter1d_(prof[:, 0])), np.interp(u, np.linspace(0, 1, 10), gaussian_filter1d_(prof[:, 1])); rr[0] = .002
     X = rr[:, None]*np.cos(A)*.93; Y = rr[:, None]*np.sin(A)*1.08; Z = np.repeat(zz[:, None], na, 1); Q = np.stack([X, Y, Z], -1).reshape(-1, 3); inner = np.array([(x*1.0, y*1.12) for x, y, _ in cen]); e = Q[:, :2]/[.93, 1.08]; rad = np.hypot(*e.T); ring_ = rad > .56
     D = np.linalg.norm(Q[:, None, :2]*[1, .92]-inner[None]*[1.05, .92], axis=2); D.sort(1); seam = D[:, 1]-D[:, 0]; ang = (np.arctan2(e[:, 1], e[:, 0])*22/TAU) % 1; seam = np.where(ring_, np.minimum(np.minimum(ang, 1-ang)*.18, (rad-.56)*1.4), np.minimum(seam, (.56-rad)*1.4)); core = np.where(ring_, .07-np.minimum(seam, .07), D[:, 0])
-    n = np.c_[Q[:, :2]*1.2, np.maximum(Q[:, 2], .05)*1.3]; n /= np.linalg.norm(n, axis=1)[:, None]; hgt = .035*step(seam, 0, .05)+.03*np.clip(1-core/.17, 0, 1)+.0045*np.sin(core*170); Q2 = Q+n*hgt[:, None]; Q2[:, 2] += .27
+    n = np.c_[Q[:, :2]*1.2, np.maximum(Q[:, 2], .05)*1.3]; n /= np.linalg.norm(n, axis=1)[:, None]; hgt = np.where(ring_, .012, .035)*step(seam, 0, .05)+.03*np.clip(1-core/.17, 0, 1)+.0045*np.sin(core*170); Q2 = Q+n*hgt[:, None]; Q2[:, 2] += .27
     F = [(i*na+j, (i+1)*na+j, (i+1)*na+(j+1) % na) for i in range(nr-1) for j in range(na)]+[(i*na+j, (i+1)*na+(j+1) % na, i*na+(j+1) % na) for i in range(nr-1) for j in range(na)]
     p = emit(Q2, F, 'bone#ffffff', soft=70); p.tint = lay(lay(mix('#8c6c34', '#b99a55', np.clip(1-core/.13, 0, 1)+.15*np.sin(core*170)), '#3a2c18', 1-step(seam, .002, .03)), '#5a4220', .4*np.clip(waves(Q, 5, 3), 0, 1))
     lathe([(0, .2), (.5, .2), (.63, .245), (.6, .262), (0, .262)], m='bone#b8a468', seg=36, rot=(0, 0, 0)) if False else ball(1, (0, 0, .27), 'bone#b8a468', s=(.6, .7, .1), seg=36, rows=12)
@@ -1402,7 +1402,7 @@ def _():
             P += [((s*.07, y, .6), (s*.17, y+.05, .54), .038, .028), ((s*.17, y+.05, .54), (s*.075, y-.02, .425), .027, .022), ((s*.075, y-.02, .425), (s*.05, y-.055, .335), .025, .017), ((s*.075, y-.02, .425), (s*.045, y+.03, .335), .025, .017)]
         P += [((s*.075, -.44, .785), None, (.045, .046, .046)), ((s*.05, -.52, .75), (s*.06, -.33, .845), .012, .016)]
     def col(V, N):
-        k = waves(V, 7, 3); C = mix('#2f9a4a', '#7ccc4a', .5+.6*k); band = np.sin(V[:, 1]*27+V[:, 2]*5+k); C = lay(C, '#1f7a8a', step(band, .25, .8)*(V[:, 1] > -.3)*.9); C = lay(C, '#f0d048', step(-band, .7, .95)*(V[:, 1] > -.3)*.9); d = np.hypot(V[:, 1]+.05, (V[:, 2]-.665)*3); C = lay(C, '#f4e8b0', ((np.abs(V[:, 2]-.66-.1*np.maximum(-V[:, 1], 0)*.2) < .017) & (V[:, 1] > -.26) & (V[:, 1] < .24) & (np.abs(N[:, 0]) > .5))*.95); C = lay(C, '#e88a2a', step(V[:, 2], .83, .9)*.9); C = lay(C, '#d86a3a', ((np.abs(V[:, 1]+.44) < .05) & (np.abs(V[:, 2]-.785) < .05) & (np.abs(V[:, 0]) > .085))*.6); C = lay(C, '#c8e08a', step(-N[:, 2], .3, .8)*.6); return lay(C, '#1a5030', ((np.abs(V[:, 2]-(.705-.15*(V[:, 1]+.5)*-1*.2)) < .004) & (V[:, 1] < -.4) & (np.abs(N[:, 0]) > .4))*.8)
+        k = waves(V, 7, 3); C = mix('#2f9a4a', '#7ccc4a', .5+.6*k); band = np.sin(V[:, 1]*27+V[:, 2]*5+k); C = lay(C, '#1f7a8a', step(band, .25, .8)*(V[:, 1] > -.3)*.9); C = lay(C, '#f0d048', step(-band, .7, .95)*(V[:, 1] > -.3)*.9); d = np.hypot(V[:, 1]+.05, (V[:, 2]-.665)*3); C = lay(C, '#f4e8b0', ((np.abs(V[:, 2]-.66-.1*np.maximum(-V[:, 1], 0)*.2) < .017) & (V[:, 1] > -.26) & (V[:, 1] < .24) & (np.abs(N[:, 0]) > .5))*.35); C = lay(C, '#e88a2a', step(V[:, 2], .83, .9)*.9); C = lay(C, '#d86a3a', ((np.abs(V[:, 1]+.44) < .05) & (np.abs(V[:, 2]-.785) < .05) & (np.abs(V[:, 0]) > .085))*.6); C = lay(C, '#c8e08a', step(-N[:, 2], .3, .8)*.6); return lay(C, '#1a5030', ((np.abs(V[:, 2]-(.705-.15*(V[:, 1]+.5)*-1*.2)) < .004) & (V[:, 1] < -.4) & (np.abs(N[:, 0]) > .4))*.8)
     H = beast(P, .02, 104, col, 'scale~.3#ffffff', bump=.0022, freq=60)
     for s in sides():       # turret eyes
         with at(s*(flank(H, -.45, .787)-.012), -.45, .787, (0, 0, 0)):
@@ -1424,7 +1424,7 @@ def _():
             P += [((s*.305, y+d*.3-.04, .028), (s*(.305+.085*math.sin(a)), y+d*.3-.04-.085*math.cos(a)*k, .02), .012, .0065) for a, k in ((-.7, .8), (-.25, 1.1), (.2, 1.2), (.65, 1.05), (1.35, .7))]
     def col(V, N):
         k = waves(V, 6, 3); C = mix('#86a552', '#566f34', .5+.6*k); C = lay(C, '#3a4a28', step(np.sin(V[:, 1]*21+k*.7), .5, .85)*(np.where(V[:, 1] > .32, 1., .55))*step(N[:, 2]+np.abs(N[:, 0]), .1, .5)); C = lay(C, '#d9d3a0', step(-N[:, 2], .25, .75)); C = lay(C, '#c8743a', ((np.abs(V[:, 0]) < .022) & (V[:, 1] < -.48) & (V[:, 2] < .325))*.75); C = lay(C, '#b8c890', step(-V[:, 1], .55, .7)*.55); return lay(C, '#2c3820', ((np.abs(V[:, 2]-(.348+.02*(V[:, 1]+.7))) < .0045) & (V[:, 1] < -.57) & (np.abs(N[:, 0])+np.abs(N[:, 1]) > .5))*.9)
-    H = beast(P, .02, 112, col, 'scale~.3#ffffff', bump=.0025, freq=55)
+    H = beast(P, .013, 112, col, 'scale~.3#ffffff', bump=.0025, freq=55)
     for s in sides():
         eyeball(.019, (s*(flank(H, -.632, .412)-.003), -.632, .412), (s*1, -.35, .15), '#e0962a', 'round', lid='#5c7238', ps=.36); lathe([(0, 0), (.026, 0), (.024, .005), (0, .009)], (s*(flank(H, -.545, .335)-.003), -.545, .335), 'scale~.3#c8d8a0', 18, FACE['x' if s > 0 else '-x']); ball(.005, (s*.022, front(H, s*.022, .37)-.001, .37), 'black', seg=7, rows=5)
         for i in range(7):
@@ -1439,7 +1439,7 @@ def _():
 @asset('creatures', 'frog-tree-red-eyed', RP, 'amphibian jungle')
 def _():
     def lf(u, v):
-        w = .37*math.sin(math.pi*(u**.8*.96+.03))**.8; a = (2*v-1); y = .5-1.12*u; return a*w, y, .085+.03*math.cos(a*1.5)-.055*a*a+.0045*math.cos(a*3)*0-.07*max(0, u-.6)+.007*abs(math.sin((u*9+abs(a)*2.2)*math.pi))
+        w = .37*math.sin(math.pi*(u**.8*.96+.03))**.8; a = (2*v-1); y = .5-1.12*u; return a*w, y, .085+.03+(.03*(math.cos(a*1.5)-1)-.055*a*a)*w/.37+.0045*math.cos(a*3)*0-.07*max(0, u-.6)+.007*abs(math.sin((u*9+abs(a)*2.2)*math.pi))
     p = sheet(lf, 60, 20, 'leaf#ffffff', .004); V = p.local; q = np.abs(V[:, 0]); p.tint = lay(mix('#2c7230', '#4c9a40', .5+.5*waves(V, 7, 2)), '#a8d080', (np.abs(np.sin(((.5-V[:, 1])/1.12*9+q/.37*2.2)*math.pi)) < .2)*.45); tube([(0, .72, .02), (0, .5, .09), (0, .1, .121), (0, -.3, .113), (0, -.58, .06)], [.013, .012, .009, .006, .002], 'leaf#9cc878', 8, 5)
     P = [((0, .14, .2), (0, -.06, .262), .085, .115), ((0, .06, .175), (0, -.1, .2), .085, .095), ((0, -.12, .3), (0, -.23, .292), .1, .075), ((0, -.14, .262), (0, -.24, .258), .09, .062)]
     for s in sides():
@@ -1448,13 +1448,13 @@ def _():
             P += [((s*x, y, .118), (s*(x+L*math.cos(math.radians(a0+q))), y+L*math.sin(math.radians(a0+q)), .112), .011, .0065) for q, L in ((-52, .055), (-14, .075), (24, .078), (62, .06))]
     def col(V, N):
         x, y, z = np.abs(V[:, 0]), V[:, 1], V[:, 2]; C = mix('#4cb832', '#86dc4a', .5+.5*waves(V, 9, 3)); C = lay(C, '#f6f0dc', step(-N[:, 2]-.1*(z > .24), .1, .5)*(x < .13)); fl = (x > .055) & (np.abs(z-.2+.05*(y+.0)) < .045) & (np.abs(y-.02) < .12) & (N[:, 2] < .45) & (x < .135); C = lay(C, '#2f6fc0', fl*1.); C = lay(C, '#f4d850', (fl & (np.sin(y*105) > .55))*1.); far = step(x, .2, .22)*(z < .2)+((y > .1) & (x > .17) & (z < .19))*1.; C = lay(C, '#3a7ac8', ((x > .13) & (z > .125) & (z < .185))*.7); return lay(C, '#f08428', ((z < .127) & (x > .1))*1.)
-    beast(P, .017, 96, col, 'gloss#ffffff')
+    V = beast(P, .017, 96, col, 'gloss#ffffff')
     for s in sides():
         eyeball(.043, (s*.103, -.18, .378), (s*1, -.62, .12), '#e02414', 'slit', lid='gloss#58c03a', lm='gloss#58c03a', seg=28)
         for x, y, a0 in ((.265, .035, -80), (.155, -.225, -75)):
             [ball(.0145, (s*(x+L*math.cos(math.radians(a0+q))), y+L*math.sin(math.radians(a0+q)), .113), 'gloss#f08428', s=(1, 1, .55), seg=16, rows=10) for q, L in ((-52, .055), (-14, .075), (24, .078), (62, .06))]
         ball(.0045, (s*.022, -.3, .318), 'gloss#1c4a18', seg=8, rows=5)
-    a = np.linspace(-1.25, 1.25, 22); tube([(.098*math.sin(t), -.222-.079*math.cos(t), .277+.012*t*t*.8) for t in a], .0022, 'gloss#2a6a20', 6, 0)
+    a = np.linspace(-1.25, 1.25, 22); tube([(x, front(V, x, z)-.0005, z) for x, z in [(.085*math.sin(t*.8), .272+.01*t*t) for t in a]], .0022, 'gloss#2a6a20', 6, 0)
     [ball(rand(.004, .009), lf(rand(.15, .85), pick(rand(.12, .3), rand(.7, .88)))+np.array([0, 0, .004]) if False else tuple(np.array(lf(u, v))+[0, 0, .004]), 'glass#e8fff8', s=(1, 1, .6), seg=10, rows=6) for u, v in ((.2, .25), (.3, .78), (.55, .15), (.7, .3), (.78, .7), (.62, .85), (.4, .2))]
 
 
@@ -1809,7 +1809,7 @@ def _():
             lathe([(.006, -.01), (.0135, -.008), (.0115, 0), (.0135, .008), (.006, .01)], (0, 0, z), 'gold', 16)
         lathe([(.006, -.02), (.013, -.017), (.016, -.012), (.016, .012), (.013, .017), (.006, .02)], (0, 0, .2), 'gold', 18); gem(.0085, (.0155, 0, .2), 'gem#1a7ad0', (0, 90, 0), setting='gold')
     # armillary rings with graduations and star pointers
-    for R, rot, m in ((.2, (70, 0, 15), 'gold'), (.217, (105, 0, 75), 'bronze')):
+    for R, rot, m in ((.186, (27, 0, 15), 'gold'), (.205, (-31, 0, 75), 'bronze')):
         with at(0, 0, .2, rot):
             lathe([(R-.002, -.0065), (R+.002, -.0065), (R+.0025, 0), (R+.002, .0065), (R-.002, .0065), (R-.002, -.0065)], m=m, seg=76); [box(.0012, .0022, .008 if i % 5 else .0125, ((R+.0026)*math.cos(i*TAU/60), (R+.0026)*math.sin(i*TAU/60), 0), 'black' if m == 'gold' else 'gold', (0, 0, math.degrees(i*TAU/60)), c=True, b=0) for i in range(60)]
             for b in (.4, .4+math.pi):
