@@ -823,7 +823,9 @@ def _():
         P.append(E((s*.13, .88, .98), (.12, .2, .22), c, .07))
         for hind in (0, 1):
             a, p, d = leg4(s, .125, .88 if hind else -.2, .98 if hind else .96, .052, c, dk, hind, swing=(.09 if (s > 0) ^ hind else -.08), lift=.2 if s < 0 and not hind else 0); P += a; F_.append((p, d))
-    s_ = sculpt(P, .06, 128, 'fur#ffffff', relief=lambda V, N: .003*ripple(V, 8, 3), paint=lambda V, N, T: T*np.clip(.95+.12*ripple(V, 5, 5), .75, 1.1)[:, None]); [hoof(p, d, .044, 'gloss#1d1714') for p, d in F_]
+    s_ = sculpt(P, .06, 128, 'fur#ffffff', relief=lambda V, N: .003*ripple(V, 8, 3), paint=lambda V, N, T: T*np.clip(.95+.12*ripple(V, 5, 5), .75, 1.1)[:, None])
+    fur(lambda P: np.where(P[:, 2] < .4, .02, .042), lambda P: np.stack([0*P[:, 0], .75+0*P[:, 0], -.75+0*P[:, 0]], 1), n=2000, w=.8, lift=.14, vary=.07, where=lambda P: P[:, 2] > .2)
+    [hoof(p, d, .044, 'gloss#1d1714') for p, d in F_]
     hairs(s_, 130, .13, .03, lambda P: np.tile([0, .25, -1], (len(P), 1)), .1, 'hair#ffffff', where=lambda P: (P[:, 2] < .25)); [tube([(x*.3, 1.08, 1.05), (x, 1.24, .98), (x*1.6, 1.3+.03*math.sin(x*70), .7), (x*1.9, 1.24, .38+.08*math.sin(x*50))], [.024, .034, .026, .003], 'hair'+dk, 7, 5) for x in np.linspace(-.06, .06, 13)]
     # human half: drawn bow, bare chest, harness
     o = (0, -.36, 1.26); T_, hs = torso(o, (((-.47, -.42, 1.66), (-.16, -.62, 1.72)), ((.42, -.62, 1.66), (.52, -.92, 1.7))), 1.0, sk, bulk=1.12)
@@ -854,8 +856,9 @@ def _():
     for s in sides():
         y = -.12*s; hip, kn, hk, ft = (s*.15, .03, 1.06), (s*.21, -.14+y, .66), (s*.22, .16+y, .38), (s*.23, .02+y, .13); P += [L([hip, (s*.19, -.08+y*.6, .86), kn], [.16, .15, .105], c, .06), L([kn, (s*.22, .04+y, .52), hk], [.1, .095, .066], c, .04), L([hk, ft], [.062, .06], dk, .03)]; F_.append((np.array(ft), np.array((0, -.35, -1))))
     s_ = sculpt(P, .04, 132, 'skin~2#ffffff', relief=lambda V, N: .004*ripple(V, 11, 3)*(V[:, 2] < 1.15), paint=lambda V, N, T: T*np.clip(.95+.14*ripple(V, 7, 3), .7, 1.1)[:, None])
-    [hoof(p, d, .07, 'gloss#1d1512', cloven=True) for p, d in F_]; dn = lambda P: np.stack([P[:, 0]*.2, .15+0*P[:, 0], -1+0*P[:, 0]], 1)
-    hairs(s_, 1000, .085, .024, dn, .12, where=lambda P: P[:, 2] < 1.16); hairs((s_[0], s_[1], s_[2], np.clip(s_[3]*1.0, 0, 1)), 460, .13, .028, dn, .16, where=lambda P: (P[:, 2] > 1.52) & (P[:, 1] > .05)); hairs(s_, 100, .1, .035, dn, .2, 'fur'+c, where=lambda P: (P[:, 2] < .2))
+    dn = lambda P: np.stack([P[:, 0]*.2, .15+0*P[:, 0], -1+0*P[:, 0]], 1)
+    [hoof(p, d, .07, 'gloss#1d1512', cloven=True) for p, d in F_]
+    hairs(s_, 1700, .1, .03, dn, .16, where=lambda P: P[:, 2] < 1.13); hairs((s_[0], s_[1], s_[2], np.clip(s_[3]*1.0, 0, 1)), 460, .13, .028, dn, .16, where=lambda P: (P[:, 2] > 1.52) & (P[:, 1] > .05)); hairs(s_, 100, .1, .035, dn, .2, 'fur'+c, where=lambda P: (P[:, 2] < .2))
     # bull head: broad brow, wet muzzle, ring, forward horns with bands
     with at(0, -.2, 1.86, (12, 0, -10)):
         sculpt([E((0, .03, .04), (.14, .15, .13), c), L([(0, -.06, .02), (0, -.2, -.05), (0, -.29, -.09)], [.125, .095, .085], c, .06), E((0, -.32, -.095), (.085, .055, .062), '#6a4a42', .03), L([(0, -.02, -.1), (0, -.17, -.14), (0, -.27, -.155)], [.075, .055, .042], c, .04), C((0, .08, -.02), (0, .2, -.2), .14, .2, c, .06)]+mir(E((.085, -.07, .095), (.05, .045, .028), c, .02), cut(E((.04, -.367, -.085), (.017, .02, .013), rot=(0, 25, 0)), .006), cut(E((.1, -.115, .05), (.03, .035, .022)), .01), C((.12, .02, .11), (.2, .0, .13), .05, .045, dk, .02))+[cut(C((-.05, -.345, -.135), (.05, -.345, -.135), .007, .007), .006)], .04, 92, 'fur~.6#ffffff')
@@ -995,7 +998,7 @@ def _():
         a = i*2.4; r = .035*math.sqrt(i/26); ph = g.uniform(0, 6); x, z = r*math.cos(a), r*math.sin(a); p = tube([(x, .76, 1.28+z), (x*2.2, .95, 1.27+z*1.5), (x*3.5+.02*math.sin(ph), 1.1, 1.02+z), (x*4+.04*math.sin(ph+1), 1.2+.03*math.cos(ph), .7+z), (x*3.5+.05*math.sin(ph+2), 1.34, .42+.12*g.random())], [.022, .03, .029, .022, .001], mn, 6, 4, flat=.55); shade(p, g.uniform(.8, 1.1))
     for s in sides():
         q = spline([(s*.17, -.24, 1.36), (s*.42, -.12, 1.8), (s*.8, .0, 2.2), (s*1.25, .1, 2.36)], 5)
-        wing_of(q, s, ((1.12, .18, ('#c8c2d0', '#ffffff'), .0), (.74, .155, ('#dcd6e0', '#ffffff'), .022), (.45, .135, ('#e8e2ea', '#ffffff'), .042), (.25, .1, ('#f0ecf0', '#ffffff'), .058)), 13, 86, 10, back=.45, up=(0, -1, .1), bone='skin~4'+c, r=(.095, .032))
+        wing_of(q, s, ((1.12, .18, ('#e6e2ee', '#ffffff'), .0), (.74, .155, ('#f0ecf4', '#ffffff'), .022), (.45, .135, ('#faf8fc', '#ffffff'), .042), (.25, .1, ('#ffffff', '#ffffff'), .058)), 13, 86, 10, back=.45, up=(0, -1, .1), bone='skin~4'+c, r=(.095, .032))
     # golden bridle and breast collar with a star jewel
     for P_, r in (([(.055*math.sin(a), -1.035-.03*math.cos(a), 1.725+.056*math.cos(a)) for a in np.arange(20)*TAU/20], .0085), ([(.085*math.sin(a), -.8+.015*math.cos(a), 1.92+.103*math.cos(a)) for a in np.arange(22)*TAU/22], .0085), ([(.228*math.sin(a), -.44-.13*math.cos(a)*(math.cos(a) > 0)+.05, 1.25+.05*(1-math.cos(a))) for a in np.arange(30)*TAU/30], .015)):
         tube(P_, r, 'gold', 7, 0, True, flat=.6)
@@ -1048,7 +1051,7 @@ def _():
     def dn(P):
         # fur hangs from the shoulders and parts along the raised arm
         d = np.stack([P[:, 0]*.35, -.1*np.sign(.1-P[:, 1]), -1+0*P[:, 0]], 1); return d
-    hairs((s_[0], s_[1], s_[2], np.clip(s_[3]*1.3, 0, 1)), 1500, .21, .05, dn, .1, 'leaf#ffffff', where=lambda P: P[:, 2] > .2, tips=1.12, root=.86); hairs((s_[0], s_[1], s_[2], np.clip(s_[3]*1.15, 0, 1)), 700, .13, .03, dn, .2, 'leaf#ffffff', root=.85, where=lambda P: P[:, 2] > .14, seed=9)
+    hairs((s_[0], s_[1], s_[2], np.clip(s_[3]*1.3, 0, 1)), 1700, .2, .05, dn, .13, 'leaf#ffffff', where=lambda P: P[:, 2] > .2, tips=1.12, root=.86); hairs((s_[0], s_[1], s_[2], np.clip(s_[3]*1.15, 0, 1)), 700, .13, .03, dn, .2, 'leaf#ffffff', root=.85, where=lambda P: P[:, 2] > .14, seed=9)
     for (w, d), s, n in zip(hs, (-1, 1), ((-.95, .1, .2), (.4, .85, .1))):
         hand(w, d, n, 1.75, sk, (22, 30, 26), s, claw=('bone#3a3a42', 1.35))
     # head: heavy brow, flat nose, roaring mouth with tusks, curled horns, ruff
