@@ -549,12 +549,12 @@
    "windbreak"
   ],
   "size_m": [
-   4.283,
-   15.653,
-   4.213
+   4.1,
+   15.661,
+   4.227
   ],
-  "triangles": 55362,
-  "bytes": 3609108,
+  "triangles": 42546,
+  "bytes": 3208944,
   "own_textures": true
  },
  "monstera": {
