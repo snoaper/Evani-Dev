@@ -3,7 +3,7 @@ import importlib, json, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), str(HERE.parents[1]/'tools')]
+sys.path.insert(0, str(HERE))
 FILES = [p.stem for p in sorted(HERE.glob('m_*.py'))]
 
 
@@ -14,7 +14,9 @@ def one(id):
         if id in m.MODELS:
             fn, title, tags = m.MODELS[id]
             kit.reset(); fn()
-            print('ENTRY '+json.dumps(kit.finish(id, title, tags.split())))
+            e = kit.finish(id, title, tags.split())
+            print(f"{id}: {e['triangles']} tris, {e['bytes']/1e6:.2f} MB, {e['size_m']}")
+            print('ENTRY '+json.dumps(e))
             return
     raise SystemExit('unknown model '+id)
 
@@ -33,7 +35,7 @@ def main(ids):
         for i, r in ex.map(run, ids):
             got = [l for l in r.stdout.splitlines() if l.startswith('ENTRY ')]
             if got: data[i] = json.loads(got[0][6:]); print('\n'.join(l for l in r.stdout.splitlines() if l.startswith((i, '  '+i))))
-            else: bad += 1; print('FAILED', i, r.stderr[-900:])
+            else: bad += 1; print('FAILED', i, r.stderr.strip().splitlines()[-1], [l.strip() for l in r.stderr.splitlines() if 'm_' in l][-1:])
     idx.write_text(json.dumps(dict(sorted(data.items())), indent=1, ensure_ascii=False)+'\n')
     return bad
 

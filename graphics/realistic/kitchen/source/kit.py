@@ -1,20 +1,19 @@
-"""Hard-surface modelling helpers for the kitchen set. Inputs are millimetres;
-x is right, y is back (the front faces -y), z is up. Files are written in metres."""
-import math, os
-import bpy, bmesh
+"""Hard-surface modelling in plain code: numpy for shapes, manifold3d for cut-outs,
+embreex for occlusion rays. Inputs are millimetres; x is right, y is back (the
+front faces -y), z is up. Files are written in metres, y up."""
+import io, json, math, struct
+from pathlib import Path
+import mapbox_earcut
 import numpy as np
-from mathutils import Vector, Matrix
-from mathutils.geometry import interpolate_bezier
 import surfaces
-import real
 
-MM = 0.001
+MM = .001
+OUT = Path(__file__).resolve().parents[1]
 _nodes, _cur, _mats = {}, 'body', {}
 
 
 def reset():
     global _cur
-    real.reset()
     _nodes.clear(); _mats.clear(); _cur = 'body'
     _nodes['body'] = dict(pivot=(0, 0, 0), parent=None, objs=[])
 
@@ -32,33 +31,93 @@ class node:
         _cur = self.old
 
 
-def _add(me, mat, b=0, seg=2, uv='box', grain='z', sub=0, smooth=40):
-    ob = bpy.data.objects.new(mat, me)
-    bpy.context.scene.collection.objects.link(ob)
-    ob['b'], ob['seg'], ob['uv'], ob['grain'], ob['sub'], ob['smooth'] = b, seg, uv, grain, sub, smooth
-    ob['mat'] = mat
-    if not sub and uv == 'box' and max(ob.dimensions) > 220: ob['sub'] = 90
+class Obj:
+    """Triangles with one material. uv is per corner in mm ('keep'), 0..1 ('raw') or None (projected)."""
+    def __init__(self, V, T, mat, uv=None, mode='box', grain='z', sub=0, smooth=40):
+        self.V, self.T, self.mat, self.uv = np.asarray(V, float), np.asarray(T, int).reshape(-1, 3), mat, uv
+        self.mode, self.grain, self.sub, self.smooth = mode if uv is not None else 'box', grain, sub, smooth
+    def flip(self):
+        self.T = self.T[:, ::-1]
+        if self.uv is not None: self.uv = self.uv[:, ::-1]
+        return self
+    def __repr__(self): return f'{self.mat} {len(self.T)}'
+    def clone(self):
+        return Obj(self.V.copy(), self.T.copy(), self.mat, None if self.uv is None else self.uv.copy(), self.mode, self.grain, self.sub, self.smooth)
+
+
+def _weld(V, T, uv=None, q=1e3):
+    _, first, inv = np.unique(np.round(V*q).astype(np.int64), axis=0, return_index=True, return_inverse=True)
+    T = inv.reshape(-1)[T]
+    ok = (T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])
+    return V[first], T[ok], None if uv is None else uv[ok]
+
+
+def _volume(V, T, c=None):
+    if c is None: c = V.mean(0)
+    a, b, d = (V[T[:, i]]-c for i in range(3))
+    return np.einsum('ij,ij->', a, np.cross(b, d))
+
+
+def _step(size):
+    """Grid size for faces broad enough to need shading points; 0 for the rest."""
+    a = np.sort(size)
+    return max(90, a[2]/7) if a[2] > 220 and a[1] > 110 else 0
+
+
+def _add(V, T, mat, uv=None, mode='box', grain='z', sub=0, smooth=40, face=None):
+    V, T, uv = _weld(np.asarray(V, float), np.asarray(T, int), uv)
+    ob = Obj(V, T, mat, uv, mode, grain, sub, smooth)
+    ext_ = np.ptp(V, axis=0)
+    if face is not None and ext_.min() < 1e-6:          # a flat disc: turn it toward the viewer
+        n = np.cross(V[T[:, 1]]-V[T[:, 0]], V[T[:, 2]]-V[T[:, 0]]).sum(0)
+        if n @ np.asarray(face) < 0: ob.flip()
+    elif mode != 'raw' and _volume(V, T) < 0: ob.flip()
+    if not sub and mode == 'box': ob.sub = _step(ext_)
     _nodes[_cur]['objs'].append(ob)
     return ob
 
 
-def _mesh(verts, faces, uvs=None):
-    me = bpy.data.meshes.new('m')
-    me.from_pydata([tuple(v) for v in verts], [], faces)
-    if uvs is not None:
-        lay = me.uv_layers.new(name='UVMap')
-        i = 0
-        for f in uvs:
-            for u in f:
-                lay.data[i].uv = u; i += 1
-    me.validate(clean_customdata=False)
-    return me
+def _quads(rows, n, closed=True, wrap=False):
+    """Triangles for a grid of `rows` rings of n points; also the ring and point index of every corner."""
+    i = np.arange(rows if wrap else rows-1)[:, None]; j = np.arange(n if closed else n-1)[None]
+    i, j = (x.ravel() for x in np.broadcast_arrays(i, j))
+    I = np.stack([i, i, i+1, i+1], -1); J = np.stack([j, j+1, j+1, j], -1)
+    tri = [[0, 1, 2], [0, 2, 3]]
+    return I[:, tri].reshape(-1, 3), J[:, tri].reshape(-1, 3)
+
+
+def _earcut(P):
+    P = np.asarray(P, float)
+    return np.asarray(mapbox_earcut.triangulate_float64(P, np.array([len(P)], np.uint32)), int).reshape(-1, 3)
+
+
+def _area(P):
+    P = np.asarray(P); x, y = P[:, 0], P[:, 1]
+    return .5*float(np.sum(x*np.roll(y, -1)-np.roll(x, -1)*y))
+
+
+def _offset(P, d):
+    """Move a counter-clockwise outline inward by d (outward when negative)."""
+    P = np.asarray(P, float)
+    e = np.roll(P, -1, 0)-P; e /= np.maximum(np.linalg.norm(e, axis=1), 1e-12)[:, None]
+    n1 = np.c_[-e[:, 1], e[:, 0]]; n0 = np.roll(n1, 1, 0)
+    m = n0+n1
+    return P+d*m/np.maximum((m*m).sum(1)/2, .25)[:, None]
+
+
+def _soften(P, b, seg):
+    """Round the sharp corners of an outline by b, and drop repeated points."""
+    P = np.asarray(P, float)
+    P = P[np.linalg.norm(P-np.roll(P, 1, 0), axis=1) > 1e-6]
+    if _area(P) < 0: P = P[::-1]
+    if b <= 0: return P
+    u = P-np.roll(P, 1, 0); v = np.roll(P, -1, 0)-P
+    a = np.abs(np.arctan2(u[:, 0]*v[:, 1]-u[:, 1]*v[:, 0], (u*v).sum(1)))
+    return np.array(fillet([(tuple(p), b*1.15 if x > math.radians(32) else 0) for p, x in zip(P, a)], n=seg+1, closed=True))
 
 
 def box(x0, x1, y0, y1, z0, z1, mat, b=1.0, seg=2, **k):
-    v = [(x, y, z) for z in (z0, z1) for y in (y0, y1) for x in (x0, x1)]
-    f = [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)]
-    return _add(_mesh(v, f), mat, b, seg, **k)
+    return ext([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], z0, z1, mat, b=min(b, (x1-x0)*.49, (y1-y0)*.49, abs(z1-z0)*.49), seg=seg, **k)
 
 
 def rr(w, h, r, n=8, cx=0, cy=0):
@@ -80,155 +139,132 @@ def circ(r, n=48, cx=0, cy=0):
     return [(cx+r*math.cos(2*math.pi*i/n), cy+r*math.sin(2*math.pi*i/n)) for i in range(n)]
 
 
-_AX = {'z': lambda u, v, w: (u, v, w), 'y': lambda u, v, w: (u, w, v), 'x': lambda u, v, w: (w, u, v)}
+_AX = {'z': (0, 1, 2), 'y': (0, 2, 1), 'x': (2, 0, 1)}      # outline u, v and extrusion w -> world columns
 
 
-def ext(pts, a, b_, mat, axis='z', b=1.0, seg=2, **k):
-    """Extrude an outline. axis z: points are (x, y); y: (x, z); x: (y, z)."""
-    n, m = len(pts), _AX[axis]
-    v = [m(p[0], p[1], a) for p in pts]+[m(p[0], p[1], b_) for p in pts]
-    f = [tuple(range(n))[::-1], tuple(range(n, 2*n))]+[(i, (i+1) % n, n+(i+1) % n, n+i) for i in range(n)]
-    me = _mesh(v, f)
-    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
-    return _add(me, mat, b, seg, **k)
+def _place(u, v, w, axis):
+    M = {'z': (u, v, w), 'y': (u, w, v), 'x': (w, u, v)}[axis]
+    return np.stack(np.broadcast_arrays(*M), -1)
+
+
+def _prism(P, a, c, b, seg, flare=False):
+    """Rings (outline, height) for an extrusion with rounded rims. flare opens the rims, for a cutter."""
+    s = -1 if flare else 1
+    if b <= 0: return [(P, a), (P, c)]
+    t = [math.pi/2*i/seg for i in range(seg+1)]
+    lo = [(_offset(P, s*b*(1-math.sin(x))), a+b*(1-math.cos(x))) for x in t]
+    hi = [(_offset(P, s*b*(1-math.sin(x))), c-b*(1-math.cos(x))) for x in t[::-1]]
+    if flare: lo = [(lo[0][0], a-1)]+lo; hi = hi+[(hi[-1][0], c+1)]
+    return lo+hi
+
+
+def ext(pts, a, c, mat, axis='z', b=1.0, seg=2, _flare=False, **k):
+    """Extrude an outline between a and c with rims rounded by b. axis z: points are (x, y); y: (x, z); x: (y, z)."""
+    a, c = min(a, c), max(a, c)
+    b = min(b, (c-a)*.49)
+    P = _soften(pts, 0 if _flare else b, seg)
+    R = _prism(P, a, c, b, seg, _flare)
+    n = len(P)
+    V = np.vstack([_place(r[:, 0], r[:, 1], np.full(n, float(h)), axis) for r, h in R])
+    I, J = _quads(len(R), n)
+    T = I*n+J % n
+    cap = _earcut(R[0][0]); cap2 = _earcut(R[-1][0])
+    if _area(R[0][0][cap[0]]) < 0: cap = cap[:, ::-1]
+    if _area(R[-1][0][cap2[0]]) < 0: cap2 = cap2[:, ::-1]
+    T = np.vstack([T, cap[:, ::-1], cap2+(len(R)-1)*n])
+    if b > 0: k['smooth'] = max(k.get('smooth', 40), 52)
+    return _add(V, T, mat, **k)
 
 
 def fillet(pts, r=2, n=5, closed=False):
     """Round the corners of a 2D or 3D polyline. A point may carry its own radius: (point, r)."""
     P, R = [], []
     for p in pts:
-        if isinstance(p[0], (tuple, list)):
-            P.append(Vector(p[0])); R.append(p[1])
-        else:
-            P.append(Vector(p)); R.append(r)
+        own = isinstance(p[0], (tuple, list, np.ndarray))
+        P.append(np.array(p[0] if own else p, float)); R.append(p[1] if own else r)
     out, m = [], len(P)
     for i in range(m):
         if not closed and i in (0, m-1) or R[i] <= 0:
             out.append(P[i]); continue
-        a, c, d = P[i-1], P[i], P[(i+1) % m]
-        u, v = (a-c), (d-c)
-        if u.length < 1e-6 or v.length < 1e-6:
-            continue
-        ang = u.angle(v)
-        if ang > math.pi-.02:
-            out.append(c); continue
-        t = min(R[i]/math.tan(ang/2), u.length*.499, v.length*.499)
-        q = t*math.tan(ang/2)
-        u.normalize(); v.normalize()
-        ctr = c+(u+v).normalized()*(q/math.sin(ang/2))
-        s, e = c+u*t-ctr, c+v*t-ctr
-        tot = s.angle(e)
+        c = P[i]; u, v = P[i-1]-c, P[(i+1) % m]-c
+        lu, lv = np.linalg.norm(u), np.linalg.norm(v)
+        if lu < 1e-6 or lv < 1e-6: continue
+        u, v = u/lu, v/lv
+        ang = math.acos(max(-1, min(1, float(u @ v))))
+        if ang > math.pi-.02: out.append(c); continue
+        t = min(R[i]/math.tan(ang/2), lu*.499, lv*.499); q = t*math.tan(ang/2)
+        w = u+v; ctr = c+w/np.linalg.norm(w)*(q/math.sin(ang/2))
+        s, e = c+u*t-ctr, c+v*t-ctr; tot = math.pi-ang
         k = max(2, int(math.ceil(n*tot/(math.pi/2))))
         for j in range(k+1):
-            w = j/k
-            out.append(ctr+(s*math.sin((1-w)*tot)+e*math.sin(w*tot))/math.sin(tot))
-    return out
+            f = j/k; out.append(ctr+(s*math.sin((1-f)*tot)+e*math.sin(f*tot))/math.sin(tot))
+    return [tuple(float(x) for x in p) for p in out]
 
 
-def lathe(prof, mat, at=(0, 0, 0), axis='z', n=64, r=0, a0=0, sharp=False, **k):
-    """Revolve a (radius, height) profile; corners are filleted by r."""
-    p = [tuple(q) for q in fillet([((a[0][0], a[0][1]), a[1]) if isinstance(a[0], tuple) else a for a in prof], r)] if r else [a[0] if isinstance(a[0], tuple) else a for a in prof]
-    m = _AX[axis]
-    flip = -1 if axis == 'y' else 1
-    verts, faces, uvs = [], [], []
-    rmax = max(q[0] for q in p)
-    arc = [0]
-    for i in range(1, len(p)):
-        arc.append(arc[-1]+math.dist(p[i], p[i-1]))
-    for q in p:
-        for j in range(n):
-            t = a0+2*math.pi*j/n
-            verts.append(Vector(m(q[0]*math.cos(t), flip*q[0]*math.sin(t), q[1]))+Vector(at))
-    for i in range(len(p)-1):
-        for j in range(n):
-            j2 = (j+1) % n
-            a, b, c, d = i*n+j, i*n+j2, (i+1)*n+j2, (i+1)*n+j
-            ua, ub = 2*math.pi*rmax*j/n, 2*math.pi*rmax*(j+1)/n
-            if p[i][0] < 1e-4 and p[i+1][0] < 1e-4: continue
-            if p[i][0] < 1e-4:
-                faces.append((a, c, d)); uvs.append(((ua, arc[i]), (ub, arc[i+1]), (ua, arc[i+1])))
-            elif p[i+1][0] < 1e-4:
-                faces.append((a, b, d)); uvs.append(((ua, arc[i]), (ub, arc[i]), (ua, arc[i+1])))
-            else:
-                faces.append((a, b, c, d)); uvs.append(((ua, arc[i]), (ub, arc[i]), (ub, arc[i+1]), (ua, arc[i+1])))
-    me = _mesh(verts, faces, uvs)
-    bm = bmesh.new(); bm.from_mesh(me)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(me); bm.free()
+def lathe(prof, mat, at=(0, 0, 0), axis='z', n=64, r=0, **k):
+    """Revolve a (radius, height) profile. Corners are rounded by r, or by their own radius: ((radius, height), r)."""
+    p = np.array(fillet(prof, r))
+    p = p[np.r_[True, np.linalg.norm(np.diff(p, axis=0), axis=1) > 1e-6]]
+    t = 2*math.pi*np.arange(n)/n
+    V = _place(p[:, :1]*np.cos(t), p[:, :1]*np.sin(t), p[:, 1:], axis).reshape(-1, 3)+np.asarray(at, float)
+    I, J = _quads(len(p), n)
+    arc = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+    uv = np.stack([2*math.pi*p[:, 0].max()*J/n, arc[I]], -1)
     k.setdefault('smooth', 35)
-    return _add(me, mat, 0, uv='keep', **k)
+    return _add(V, I*n+J % n, mat, uv, 'keep', face={'z': (0, 0, 1), 'y': (0, -1, 0), 'x': (1, 0, 0)}[axis], **k)
 
 
-def tube(pts, rad, mat, bend=0, n=16, cap=True, closed=False, sect=None, twist=None, nb=8, **k):
-    """Sweep a round (or `sect` outline) section along a path. rad may be a list per point (then bend must be 0)."""
-    P = fillet(pts, bend, nb, closed) if bend else [Vector(p) for p in pts]
+def _fan(V, ring, uvring):
+    """A cap over the last-listed ring of points."""
+    n = len(ring); c = len(V)
+    V = np.vstack([V, V[ring].mean(0)])
+    T = np.stack([np.full(n, c), ring, np.roll(ring, -1)], -1)
+    uv = np.stack([np.repeat(uvring.mean(0)[None], n, 0), uvring, np.roll(uvring, -1, 0)], 1)
+    return V, T, uv
+
+
+def tube(pts, rad, mat, bend=0, n=16, cap=True, closed=False, sect=None, twist=None, nb=8, b=0, seg=2, **k):
+    """Sweep a round (or `sect`) section along a path. rad may be a list spread along the path."""
+    P = np.array(fillet(pts, bend, nb, closed) if bend else [tuple(p) for p in pts], float)
     m = len(P)
-    rs = list(rad) if isinstance(rad, (list, tuple)) else [rad]*m
-    if len(rs) != m: rs = list(np.interp(np.linspace(0, 1, m), np.linspace(0, 1, len(rs)), rs))
-    T = []
+    rs = np.asarray(rad, float) if isinstance(rad, (list, tuple)) else np.full(m, float(rad))
+    if len(rs) != m: rs = np.interp(np.linspace(0, 1, m), np.linspace(0, 1, len(rs)), rs)
+    if closed: T_ = np.roll(P, -1, 0)-np.roll(P, 1, 0)
+    else: T_ = np.vstack([P[1]-P[0], P[2:]-P[:-2], P[-1]-P[-2]])
+    T_ /= np.linalg.norm(T_, axis=1)[:, None]
+    up = np.array(twist if twist else (0, 0, 1) if abs(T_[0][2]) < .9 else (0, 1, 0), float)
+    if sect and b: sect = fillet([tuple(s) for s in sect], b/rs.max(), 3, True)
+    S = np.array(sect or [(math.cos(2*math.pi*j/n), math.sin(2*math.pi*j/n)) for j in range(n)]); n = len(S)
+    per = np.r_[0, np.cumsum(np.linalg.norm(np.roll(S, -1, 0)-S, axis=1))]
+    L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    N = up-T_[0]*(up @ T_[0]); V = []
     for i in range(m):
-        a = P[i-1] if (i or closed) else P[0]
-        b = P[(i+1) % m] if (i < m-1 or closed) else P[-1]
-        T.append((b-a).normalized())
-    up = Vector((0, 0, 1)) if abs(T[0].z) < .9 else Vector((0, 1, 0))
-    if twist: up = Vector(twist)
-    N = (up-T[0]*up.dot(T[0])).normalized()
-    sec = sect or [(math.cos(2*math.pi*j/n), math.sin(2*math.pi*j/n)) for j in range(n)]
-    n = len(sec)
-    per = [0]
-    for j in range(n):
-        per.append(per[-1]+math.dist(sec[j], sec[(j+1) % n]))
-    verts, faces, uvs, L = [], [], [], 0
-    Ls = []
-    for i in range(m):
-        if i:
-            N = (N-T[i]*N.dot(T[i])).normalized()
-            L += (P[i]-P[i-1]).length
-        Ls.append(L)
-        B = T[i].cross(N)
-        for s in sec:
-            verts.append(P[i]+N*(s[0]*rs[i])+B*(s[1]*rs[i]))
-    for i in range(m if closed else m-1):
-        i2 = (i+1) % m
-        L2 = Ls[i2] if i2 else L+(P[0]-P[-1]).length
-        for j in range(n):
-            j2 = (j+1) % n
-            faces.append((i*n+j, i*n+j2, i2*n+j2, i2*n+j))
-            u0, u1 = per[j]*rs[i], per[j+1]*rs[i]
-            uvs.append(((u0, Ls[i]), (u1, Ls[i]), (u1, L2), (u0, L2)))
+        N = N-T_[i]*(N @ T_[i]); N = N/np.linalg.norm(N); B = np.cross(T_[i], N)
+        V.append(P[i]+rs[i]*(S[:, :1]*N+S[:, 1:]*B))
+    V = np.vstack(V)
+    I, J = _quads(m, n, wrap=closed)
+    L2 = np.r_[L, L[-1]+np.linalg.norm(P[0]-P[-1])]
+    uv = np.stack([per[J]*rs[I % m], L2[I]], -1); T = (I % m)*n+J % n
     if cap and not closed:
-        faces.append(tuple(range(n))[::-1]); uvs.append([(s[0], s[1]) for s in sec][::-1])
-        faces.append(tuple((m-1)*n+j for j in range(n))); uvs.append([(s[0], s[1]) for s in sec])
-    me = _mesh(verts, faces, uvs)
-    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
-    k.setdefault('b', 0)
-    return _add(me, mat, uv='keep', **k)
+        for q, s in ((0, -1), (m-1, 1)):
+            V, t, u = _fan(V, q*n+np.arange(n)[::s], S[::s]*rs[q]); T = np.vstack([T, t]); uv = np.vstack([uv, u])
+    k.setdefault('smooth', 50)
+    return _add(V, T, mat, uv, 'keep', **k)
 
 
 def loft(rings, mat, cap=(True, True), closed=True, uv='keep', **k):
     """Skin equal-length rings of 3D points."""
-    n = len(rings[0])
-    verts = [p for r in rings for p in r]
-    faces, uvs = [], []
-    R = [[Vector(p) for p in r] for r in rings]
-    big = max(R, key=lambda r: sum((r[j]-r[j-1]).length for j in range(n)))
-    per = [0]
-    for j in range(n): per.append(per[-1]+(big[(j+1) % n]-big[j]).length)
-    arc = [0]
-    for i in range(1, len(R)): arc.append(arc[-1]+sum((R[i][j]-R[i-1][j]).length for j in range(n))/n)
-    for i in range(len(R)-1):
-        for j in range(n if closed else n-1):
-            j2 = (j+1) % n
-            faces.append((i*n+j, i*n+j2, (i+1)*n+j2, (i+1)*n+j))
-            uvs.append(((per[j], arc[i]), (per[j+1], arc[i]), (per[j+1], arc[i+1]), (per[j], arc[i+1])))
-    if cap[0]: faces.append(tuple(range(n))[::-1]); uvs.append([(p.x, p.y) for p in R[0]][::-1])
-    if cap[1]: faces.append(tuple((len(R)-1)*n+j for j in range(n))); uvs.append([(p.x, p.y) for p in R[-1]])
-    me = _mesh(verts, faces, uvs)
-    bm = bmesh.new(); bm.from_mesh(me)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
-    return _add(me, mat, uv=uv, **k)
+    R = np.asarray(rings, float); m, n = R.shape[:2]
+    V = R.reshape(-1, 3)
+    E = np.linalg.norm(np.roll(R, -1, 1)-R, axis=2); per = np.r_[0, np.cumsum(E[E.sum(1).argmax()])]
+    arc = np.r_[0, np.cumsum(np.linalg.norm(np.diff(R, axis=0), axis=2).mean(1))]
+    I, J = _quads(m, n, closed); T = I*n+J % n; U = np.stack([per[J], arc[I]], -1)
+    for on, q, s in ((cap[0], 0, -1), (cap[1], m-1, 1)):
+        if on and closed:
+            c = R[q]; flat = c[:, np.argsort(np.ptp(c, axis=0))[1:]]
+            V, t, u = _fan(V, q*n+np.arange(n)[::s], flat[::s]); T = np.vstack([T, t]); U = np.vstack([U, u])
+    k.setdefault('smooth', 45)
+    return _add(V, T, mat, U if uv == 'keep' else None, uv, **k)
 
 
 def ring(w, d, r, z, n=8, cx=0, cy=0, e=None):
@@ -243,40 +279,43 @@ def ring(w, d, r, z, n=8, cx=0, cy=0, e=None):
     return [(x, y, z) for x, y in rr(w, d, r, n, cx, cy)]
 
 
-def cut(ob, *cutters, op='DIFFERENCE'):
-    """Boolean the cutters into ob; the cutters are removed."""
-    bpy.context.view_layer.update()
+def _solid(ob):
+    import manifold3d as mf
+    s = mf.Manifold(mf.Mesh64(ob.V, ob.T.astype(np.uint64)))
+    if s.status() != mf.Error.NoError: raise ValueError(f'{ob.mat}: open solid, {s.status()}')
+    return s
+
+
+def cut(ob, *cutters):
+    """Subtract closed solids from ob; the cutters are removed."""
+    s = _solid(ob)
     for c in cutters:
-        md = ob.modifiers.new('c', 'BOOLEAN'); md.operation = op; md.object = c; md.solver = 'EXACT'
-    dg = bpy.context.evaluated_depsgraph_get()
-    me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
-    ob.modifiers.clear(); ob.data = me
-    for c in cutters:
-        for nd in _nodes.values():
-            if c in nd['objs']: nd['objs'].remove(c)
-        bpy.data.objects.remove(c)
-    bm = bmesh.new(); bm.from_mesh(me)
-    bmesh.ops.dissolve_limit(bm, angle_limit=.002, verts=bm.verts, edges=bm.edges)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-3)
-    bm.to_mesh(me); bm.free()
+        s = s-_solid(c)
+        for nd in _nodes.values(): nd['objs'] = [o for o in nd['objs'] if o is not c]
+    g = s.simplify(.002).to_mesh64()
+    ob.V, ob.T, _ = _weld(np.asarray(g.vert_properties)[:, :3], np.asarray(g.tri_verts).astype(int))
+    ob.uv, ob.mode = None, 'box'
+    ob.sub = _step(np.ptp(ob.V, axis=0))
     return ob
 
 
 def move(ob, d=(0, 0, 0), rot=None, about=(0, 0, 0), scale=None):
     """rot = (axis, degrees) about a point, then shift by d."""
-    M = Matrix.Translation(Vector(d))
-    if rot: M = M @ Matrix.Translation(Vector(about)) @ Matrix.Rotation(math.radians(rot[1]), 4, rot[0]) @ Matrix.Translation(-Vector(about))
-    if scale: M = M @ Matrix.Diagonal((*scale, 1))
+    M = np.eye(3)
+    if rot:
+        c, s = math.cos(math.radians(rot[1])), math.sin(math.radians(rot[1]))
+        M = {'X': [[1, 0, 0], [0, c, -s], [0, s, c]], 'Y': [[c, 0, s], [0, 1, 0], [-s, 0, c]], 'Z': [[c, -s, 0], [s, c, 0], [0, 0, 1]]}[rot[0]]
+        M = np.array(M)
     for o in (ob if isinstance(ob, (list, tuple)) else [ob]):
-        o.data.transform(M)
-        if scale and scale[0]*scale[1]*scale[2] < 0: o.data.flip_normals()
+        if scale:
+            o.V = o.V*scale
+            if np.prod(scale) < 0: o.flip()
+        o.V = (o.V-about) @ M.T+np.asarray(about)+d
     return ob
 
 
 def copy(ob, d=(0, 0, 0), **k):
-    o = ob.copy(); o.data = ob.data.copy()
-    bpy.context.scene.collection.objects.link(o)
-    _nodes[_cur]['objs'].append(o)
+    o = ob.clone(); _nodes[_cur]['objs'].append(o)
     return move(o, d, **k)
 
 
@@ -289,7 +328,7 @@ def decal(img, c, w, h, face='front', mat=None, lift=.25, rot=None, glow=0, roug
     elif face == 'top': v = [(x-w/2, y-h/2, z+lift), (x+w/2, y-h/2, z+lift), (x+w/2, y+h/2, z+lift), (x-w/2, y+h/2, z+lift)]
     elif face == 'right': v = [(x+lift, y-w/2, z-h/2), (x+lift, y+w/2, z-h/2), (x+lift, y+w/2, z+h/2), (x+lift, y-w/2, z+h/2)]
     elif face == 'left': v = [(x-lift, y+w/2, z-h/2), (x-lift, y-w/2, z-h/2), (x-lift, y-w/2, z+h/2), (x-lift, y+w/2, z+h/2)]
-    ob = _add(_mesh(v, [(0, 1, 2, 3)], [((0, 0), (1, 0), (1, 1), (0, 1))]), name, 0, uv='raw')
+    ob = _add(v, [(0, 1, 2), (0, 2, 3)], name, np.array([[(0, 0), (1, 0), (1, 1)], [(0, 0), (1, 1), (0, 1)]], float), 'raw')
     if rot: move(ob, rot=rot, about=about or c)
     return ob
 
@@ -297,13 +336,10 @@ def decal(img, c, w, h, face='front', mat=None, lift=.25, rot=None, glow=0, roug
 def curved_decal(img, r, z0, z1, a, half, at=(0, 0), lift=.25, n=16, glow=0, rough=.35):
     """A print wrapped on a vertical cylinder, centred at angle a (degrees, -90 = front)."""
     name = f'print-{len(_mats)}'; _mats[name] = surfaces.decal(name, img, glow, rough)
-    v, f, u = [], [], []
-    for i in range(n+1):
-        t = math.radians(a-half+2*half*i/n)
-        for z in (z0, z1): v.append((at[0]+(r+lift)*math.cos(t), at[1]+(r+lift)*math.sin(t), z))
-    for i in range(n):
-        f.append((2*i, 2*i+2, 2*i+3, 2*i+1)); u.append(((i/n, 0), ((i+1)/n, 0), ((i+1)/n, 1), (i/n, 1)))
-    return _add(_mesh(v, f, u), name, 0, uv='raw')
+    t = np.radians(a-half+2*half*np.arange(n+1)/n)
+    V = np.vstack([np.stack([at[0]+(r+lift)*np.cos(t), at[1]+(r+lift)*np.sin(t), np.full(n+1, float(z))], -1) for z in (z0, z1)])
+    I, J = _quads(2, n+1, closed=False)
+    return _add(V, I*(n+1)+J, name, np.stack([J/n, I], -1).astype(float), 'raw')
 
 
 def screw(c, r=3, axis='y', mat='steel-bright'):
@@ -318,123 +354,228 @@ def screw(c, r=3, axis='y', mat='steel-bright'):
     return o
 
 
-def _grid(ob, step):
-    bm = bmesh.new(); bm.from_mesh(ob.data)
+def _slice(V, T, step, cuts):
+    """Split large faces on a regular grid so occlusion has points to live on."""
     for ax in range(3):
-        lo = min(v.co[ax] for v in bm.verts); hi = max(v.co[ax] for v in bm.verts)
-        k = int((hi-lo)//step)
-        no = [0, 0, 0]; no[ax] = 1
-        for i in range(1, k+1):
-            c = [0, 0, 0]; c[ax] = lo+(hi-lo)*i/(k+1)
-            bmesh.ops.bisect_plane(bm, geom=bm.verts[:]+bm.edges[:]+bm.faces[:], plane_co=c, plane_no=no, dist=.02)
-    bm.to_mesh(ob.data); bm.free()
+        for c in cuts[ax]:
+            if not len(T): break
+            s = V[:, ax]-c; s = np.where(np.abs(s) < .02, 0, np.sign(s))
+            q = s[T]; hit = (q.min(1) < 0) & (q.max(1) > 0)
+            if not hit.any(): continue
+            keep, new, pts, mid = T[~hit], [], [], {}
+            def cross(a, b):
+                e = (min(a, b), max(a, b))
+                if e not in mid:
+                    t = (c-V[e[0], ax])/(V[e[1], ax]-V[e[0], ax]); mid[e] = len(V)+len(pts); pts.append(V[e[0]]+(V[e[1]]-V[e[0]])*t)
+                return mid[e]
+            for t in T[hit]:
+                z = s[t]
+                if (z == 0).any():
+                    a, b_, d = np.roll(t, -int(np.argmax(z == 0))); m = cross(b_, d); new += [(a, b_, m), (a, m, d)]
+                else:
+                    lone = int(np.argmax(z == -np.sign(z.sum()))); a, b_, d = np.roll(t, -lone)
+                    p, r = cross(a, b_), cross(a, d); new += [(a, p, r), (p, b_, d), (p, d, r)]
+            V = np.vstack([V, pts]); T = np.vstack([keep, np.array(new, int)])
+    return V, T
 
 
-def _boxuv(me, grain, off):
-    lay = me.uv_layers.get('UVMap') or me.uv_layers.new(name='UVMap')
-    g = 'xyz'.index(grain)
-    n = np.empty(len(me.polygons)*3, 'f'); me.polygons.foreach_get('normal', n); n = np.abs(n.reshape(-1, 3))
-    co = np.empty(len(me.vertices)*3, 'f'); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
-    vi = np.empty(len(me.loops), 'i'); me.loops.foreach_get('vertex_index', vi)
-    tot = np.empty(len(me.polygons), 'i'); me.polygons.foreach_get('loop_total', tot)
-    ax = np.repeat(n.argmax(1), tot)
-    p = co[vi]
-    uv = np.empty((len(vi), 2), 'f')
+def _loops(T):
+    """Boundary loops of a triangle patch, as vertex lists."""
+    e = np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]).tolist()
+    have = {tuple(x) for x in e}; nxt = {}
+    for a, b in have:
+        if (b, a) not in have: nxt.setdefault(a, []).append(b)
+    out = []
+    while nxt:
+        a = s = next(iter(nxt)); loop = []
+        while a in nxt:
+            loop.append(a); b = nxt[a].pop()
+            if not nxt[a]: del nxt[a]
+            a = b
+            if a == s: break
+        out.append(loop)
+    return out
+
+
+def _tile_flats(V, T, step):
+    """Cut an object into cells no larger than step, with large flat faces re-triangulated cell by cell."""
+    import manifold3d as mf
+    lo, hi = V.min(0), V.max(0)
+    cuts = [[lo[a]+(hi[a]-lo[a])*i/(int((hi[a]-lo[a])//step)+1) for i in range(1, int((hi[a]-lo[a])//step)+1)] for a in range(3)]
+    n = np.cross(V[T[:, 1]]-V[T[:, 0]], V[T[:, 2]]-V[T[:, 0]]); A = np.linalg.norm(n, axis=1); n = n/np.maximum(A, 1e-12)[:, None]
+    ax = np.abs(n).argmax(1); flat = np.abs(n[np.arange(len(T)), ax]) > .999999
+    side = np.sign(n[np.arange(len(T)), ax]); off = np.round(V[T[:, 0], ax], 2)
+    keys = {}
+    for i in np.flatnonzero(flat): keys.setdefault((ax[i], side[i], off[i]), []).append(i)
+    rest = np.ones(len(T), bool); nv, nt, base = [], [], 0
+    for (a, sg, o), idx in keys.items():
+        if A[idx].sum()/2 < step*step*.5: continue
+        idx = np.array(idx); u, v = {0: (1, 2), 1: (2, 0), 2: (0, 1)}[a]
+        if sg < 0: u, v = v, u
+        rest[idx] = False; h = V[T[idx[0], 0], a]
+        reg = mf.CrossSection([V[l][:, [u, v]] for l in _loops(T[idx])])
+        us, vs = [lo[u]-9]+cuts[u]+[hi[u]+9], [lo[v]-9]+cuts[v]+[hi[v]+9]
+        for p, q in zip(us, us[1:]):
+            strip = reg ^ mf.CrossSection([np.array([(p, lo[v]-9), (q, lo[v]-9), (q, hi[v]+9), (p, hi[v]+9)])])
+            if strip.is_empty(): continue
+            for r, t in zip(vs, vs[1:]):
+                c = strip ^ mf.CrossSection([np.array([(p, r), (q, r), (q, t), (p, t)])])
+                if c.is_empty(): continue
+                P = c.to_polygons(); tri = np.asarray(mf.triangulate(P)); W = np.vstack(P); X = np.empty((len(W), 3)); X[:, u], X[:, v], X[:, a] = W[:, 0], W[:, 1], h
+                nv.append(X); nt.append(tri+base); base += len(X)
+    V2, T2 = _slice(V, T[rest], step, cuts)
+    if nv: T2 = np.vstack([T2, np.vstack(nt)+len(V2)]); V2 = np.vstack([V2]+nv)
+    return V2, T2
+
+
+def _normals(V, T, deg):
+    """Per-corner normals, area weighted, split where faces meet at more than deg degrees."""
+    fn = np.cross(V[T[:, 1]]-V[T[:, 0]], V[T[:, 2]]-V[T[:, 0]])
+    ln = np.linalg.norm(fn, axis=1); un = fn/np.maximum(ln, 1e-12)[:, None]
+    vi = T.ravel(); fi = np.repeat(np.arange(len(T)), 3)
+    order = np.argsort(vi, kind='stable'); start = np.searchsorted(vi[order], np.arange(len(V)+1)); deg_ = np.diff(start)
+    c = np.arange(len(vi)); cnt = deg_[vi]
+    A = np.repeat(c, cnt)
+    B = order[np.repeat(start[vi], cnt)+np.arange(cnt.sum())-np.repeat(np.cumsum(cnt)-cnt, cnt)]
+    ok = np.einsum('ij,ij->i', un[fi[A]], un[fi[B]]) > math.cos(math.radians(deg))
+    out = np.zeros((len(vi), 3))
+    for x in range(3): out[:, x] = np.bincount(A[ok], fn[fi[B[ok]], x], len(vi))
+    l = np.linalg.norm(out, axis=1); bad = l < 1e-9
+    out[bad] = un[fi[bad]]; l[bad] = 1
+    return (out/l[:, None]).reshape(-1, 3, 3)
+
+
+def _boxuv(P, grain, off):
+    n = np.abs(np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0])); ax = n.argmax(1); g = 'xyz'.index(grain)
+    uv = np.empty(P.shape[:2]+(2,))
     for a in range(3):
-        o = [i for i in range(3) if i != a]
-        v = g if g in o else o[1]
-        u = o[0] if o[1] == v else o[1]
-        m = ax == a
-        uv[m, 0], uv[m, 1] = p[m, u]+off[0], p[m, v]+off[1]
-    lay.data.foreach_set('uv', uv.ravel())
+        o = [i for i in range(3) if i != a]; v = g if g in o else o[1]; u = o[0] if o[1] == v else o[1]
+        m = ax == a; uv[m] = P[m][:, :, [u, v]]+off
+    return uv
 
 
-def finish(id, title, tags, ao=True, ao_dist=.12, ao_floor=.35):
-    """Bevel, map, bake occlusion to vertex colour and write the GLB. Returns facts for the index."""
-    sc = bpy.context.scene
+def _occlusion(tris, P, N, dist, floor, n=64):
+    """How open each point is, from short rays over its hemisphere."""
+    from embreex import rtcore_scene
+    from embreex.mesh_construction import TriangleMesh
+    sc = rtcore_scene.EmbreeScene(); TriangleMesh(sc, tris.astype(np.float32))
+    i = np.arange(n)+.5; ph, r = i*2.399963, np.sqrt(i/n); D = np.c_[r*np.cos(ph), r*np.sin(ph), np.sqrt(1-i/n)]
+    out = np.empty(len(P))
+    for s in range(0, len(P), 20000):
+        p, m = P[s:s+20000], N[s:s+20000]
+        up = np.where(np.abs(m[:, 2:]) < .9, [[0, 0, 1.]], [[1., 0, 0]])
+        u = np.cross(up, m); u /= np.linalg.norm(u, axis=1)[:, None]; w = np.cross(m, u)
+        d = (D[None, :, :1]*u[:, None]+D[None, :, 1:2]*w[:, None]+D[None, :, 2:]*m[:, None]).reshape(-1, 3)
+        t = sc.run(np.repeat(p+m*.3, n, 0).astype(np.float32), d.astype(np.float32), query='DISTANCE')
+        out[s:s+20000] = 1-np.clip(1.6*(1-np.where(t > 1e6, 1e6, t)/dist), 0, 1).reshape(-1, n).mean(1)
+    return floor+(1-floor)*np.clip(out*1.12, 0, 1)
+
+
+def finish(id, title, tags, ao_dist=120, ao_floor=.35):
+    """Map, shade and write the GLB. Returns the index entry."""
     rng = np.random.default_rng(7)
-    parts = {}
+    parts, soup = {}, []
     for name, nd in _nodes.items():
-        made = []
         for ob in nd['objs']:
-            mat = ob['mat']
-            if ob['sub']: _grid(ob, ob['sub'])
-            if ob['b'] > 0:
-                md = ob.modifiers.new('b', 'BEVEL'); md.width = ob['b']; md.segments = int(ob['seg'])
-                md.limit_method = 'ANGLE'; md.angle_limit = math.radians(32); md.use_clamp_overlap = True
-                md.miter_outer = 'MITER_ARC'
-            dg = bpy.context.evaluated_depsgraph_get()
-            me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
-            ob.modifiers.clear(); ob.data = me
-            tile = surfaces.tile(mat)
-            if ob['uv'] == 'box': _boxuv(me, ob['grain'], rng.uniform(0, 997, 2))
-            if ob['uv'] != 'raw':
-                lay = me.uv_layers['UVMap']
-                a = np.empty(len(me.loops)*2, 'f'); lay.data.foreach_get('uv', a)
-                a = a.reshape(-1, 2)/tile
-                if len(a): a -= np.floor(a.mean(0))
-                lay.data.foreach_set('uv', a.ravel())
-            me.shade_smooth(); me.set_sharp_from_angle(angle=math.radians(ob['smooth']))
-            md = ob.modifiers.new('w', 'WEIGHTED_NORMAL'); md.keep_sharp = True; md.weight = 60
-            dg = bpy.context.evaluated_depsgraph_get()
-            me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg)); ob.modifiers.clear(); ob.data = me
-            if mat not in _mats: _mats[mat] = surfaces.make(mat)
-            me.materials.clear(); me.materials.append(_mats[mat])
-            made.append(ob)
-        if not made: continue
-        bpy.ops.object.select_all(action='DESELECT')
-        for o in made: o.select_set(True)
-        bpy.context.view_layer.objects.active = made[0]
-        if len(made) > 1: bpy.ops.object.join()
-        o = bpy.context.view_layer.objects.active
-        o.name = name; o.data.name = name
-        o.data.transform(Matrix.Scale(MM, 4) @ Matrix.Translation(-Vector(nd['pivot'])))
-        parts[name] = o
-    for name, o in parts.items():
-        nd = _nodes[name]
-        par = parts.get(nd['parent'])
-        pp = _nodes[nd['parent']]['pivot'] if par else (0, 0, 0)
-        if par: o.parent = par
-        o.location = (Vector(nd['pivot'])-Vector(pp))*MM
-    bpy.context.view_layer.update()
-    if ao: _bake_ao(parts.values(), ao_dist, ao_floor)
-    tris = 0
-    lo, hi = Vector((9e9,)*3), Vector((-9e9,)*3)
-    for o in parts.values():
-        o.data.calc_loop_triangles(); tris += len(o.data.loop_triangles)
-        for c in o.bound_box:
-            w = o.matrix_world @ Vector(c)
-            lo = Vector(map(min, lo, w)); hi = Vector(map(max, hi, w))
-    bpy.ops.object.select_all(action='SELECT')
-    path = str(real.ROOT/'kitchen'/f'{id}.glb')
-    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', export_image_format='AUTO', export_jpeg_quality=86,
-        export_yup=True, export_vertex_color='NAME' if ao else 'NONE', export_vertex_color_name='AO', export_all_vertex_colors=False,
-        export_animations=False, export_tangents=False, export_extras=False)
-    s = hi-lo
-    if abs(lo.z) > .0006: print(f'  {id}: rests at {lo.z*1000:.1f} mm')
-    entry = dict(title=title, tags=sorted(tags), size_m=[round(s.x, 3), round(s.z, 3), round(s.y, 3)], triangles=tris,
-                 bytes=os.path.getsize(path), parts=[p for p in parts if p != 'body'], own_textures=True, sources=dict(sorted(real._sources.items())))
-    print(f"{id}: {tris} tris, {entry['bytes']/1e6:.2f} MB, {entry['size_m']}, parts {entry['parts']}")
-    return entry
+            V, T = ob.V, ob.T
+            if ob.sub and ob.uv is None: V, T = _tile_flats(V, T, ob.sub); V, T, _ = _weld(V, T, q=100)
+            N, P = _normals(V, T, ob.smooth), V[T]
+            if ob.mat not in _mats: _mats[ob.mat] = surfaces.make(ob.mat)
+            uv = ob.uv if ob.uv is not None else _boxuv(P, ob.grain, rng.uniform(0, 997, 2))
+            if ob.mode != 'raw': uv = uv/surfaces.tile(ob.mat); uv = uv-np.floor(uv.reshape(-1, 2).mean(0))
+            soup.append((name, ob.mat, P, N, uv))
+    allP = np.concatenate([p for *_, p, _, _ in soup])
+    lo, hi = allP.reshape(-1, 3).min(0), allP.reshape(-1, 3).max(0)
+    solid = np.concatenate([p for _, m, p, _, _ in soup if not (_mats[m].get('ghost'))])
+    mid = np.array([(lo[0]+hi[0])/2, (lo[1]+hi[1])/2, lo[2]])
+    g = Glb(); names = [n for n in _nodes if _nodes[n]['objs']]
+    for name in names:
+        prims = {}
+        for nm, m, P, N, uv in soup:
+            if nm == name: prims.setdefault(m, []).append((P, N, uv))
+        out = []
+        for m, a in prims.items():
+            P, N, uv = (np.concatenate([x[i] for x in a]) for i in range(3))
+            P, N, uv = P.reshape(-1, 3), N.reshape(-1, 3), uv.reshape(-1, 2)
+            key = np.c_[np.round(P*200), np.round(N*200), np.round(uv*8192)].astype(np.int64)
+            _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
+            P, N, uv = P[first], N[first], uv[first]
+            c = np.ones(len(P)) if _mats[m].get('ghost') else _occlusion(solid, P, N, ao_dist, ao_floor)
+            pv = np.asarray(_nodes[name]['pivot'], float)
+            out.append((m, (P-pv)*MM, N, uv, c, inv.reshape(-1)))
+        parts[name] = out
+    for name in names:
+        nd = _nodes[name]; par = nd['parent'] if nd['parent'] in names else None
+        pv = np.asarray(nd['pivot'], float)-(np.asarray(_nodes[par]['pivot'], float) if par else mid)
+        g.node(name, parts[name], pv*MM, par, _mats)
+    path = OUT/f'{id}.glb'; g.write(path, title)
+    s = (hi-lo)*MM; tris = len(allP)
+    return dict(title=title, tags=sorted(tags), size_m=[round(float(s[i]), 3) for i in (0, 2, 1)], triangles=tris,
+                bytes=path.stat().st_size, parts=[p for p in names if p != 'body'], own_textures=True, sources={})
 
 
-def _bake_ao(obs, dist, floor):
-    sc = bpy.context.scene
-    sc.render.engine = 'CYCLES'; sc.cycles.samples = 48; sc.cycles.device = 'CPU'
-    sc.world = sc.world or bpy.data.worlds.new('w')
-    sc.world.light_settings.distance = dist
-    sc.render.bake.target = 'VERTEX_COLORS'
-    for o in obs:
-        a = o.data.color_attributes.new('AO', 'FLOAT_COLOR', 'POINT')
-        o.data.color_attributes.active_color = a
-        bpy.ops.object.select_all(action='DESELECT'); o.select_set(True)
-        bpy.context.view_layer.objects.active = o
-        bpy.ops.object.bake(type='AO')
-        a = o.data.color_attributes['AO']
-        c = np.empty(len(a.data)*4, 'f'); a.data.foreach_get('color', c); c = c.reshape(-1, 4)
-        v = np.clip(c[:, 0], 0, 1); v = floor+(1-floor)*np.clip(v*1.15, 0, 1)
-        c[:, :3] = v[:, None]; c[:, 3] = 1
-        a.data.foreach_set('color', c.ravel())
+class Glb:
+    """A small glTF 2.0 binary writer. Blender-style z-up input becomes y-up."""
+    def __init__(self):
+        self.j = dict(asset=dict(version='2.0', generator='Lexi-assets kitchen kit'), scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[], materials=[],
+                      accessors=[], bufferViews=[], samplers=[dict(magFilter=9729, minFilter=9987, wrapS=10497, wrapT=10497)], textures=[], images=[])
+        self.b, self.mat, self.img, self.ids, self.used = bytearray(), {}, {}, {}, set()
+    def view(self, data, target=None):
+        while len(self.b) % 4: self.b.append(0)
+        v = dict(buffer=0, byteOffset=len(self.b), byteLength=len(data)); self.b += data
+        if target: v['target'] = target
+        self.j['bufferViews'].append(v); return len(self.j['bufferViews'])-1
+    def acc(self, a, ctype, kind, target=34962, norm=False, box=False):
+        d = dict(bufferView=self.view(a.tobytes(), target), componentType=ctype, count=len(a), type=kind)
+        if norm: d['normalized'] = True
+        if box: d['min'], d['max'] = a.min(0).tolist(), a.max(0).tolist()
+        self.j['accessors'].append(d); return len(self.j['accessors'])-1
+    def tex(self, name, data):
+        if name not in self.img:
+            self.j['images'].append(dict(name=name, mimeType='image/png' if data[:4] == b'\x89PNG' else 'image/jpeg', bufferView=self.view(data)))
+            self.j['textures'].append(dict(sampler=0, source=len(self.j['images'])-1)); self.img[name] = len(self.j['textures'])-1
+        return self.img[name]
+    def material(self, name, s):
+        if name in self.mat: return self.mat[name]
+        p = dict(baseColorFactor=[round(float(x), 5) for x in (*s['color'], s.get('alpha', 1))], metallicFactor=float(s.get('metal', 0)), roughnessFactor=float(s.get('rough', 1)))
+        m = dict(name=name, pbrMetallicRoughness=p)
+        if 'col' in s: p['baseColorTexture'] = dict(index=self.tex(*s['col']))
+        if 'orm' in s: p['metallicRoughnessTexture'] = dict(index=self.tex(*s['orm']))
+        if 'nor' in s: m['normalTexture'] = dict(index=self.tex(*s['nor']), scale=s.get('bump', 1))
+        x = {}
+        if s.get('blend'): m['alphaMode'] = 'BLEND'
+        if s.get('clear'): x['KHR_materials_transmission'] = dict(transmissionFactor=1); x['KHR_materials_ior'] = dict(ior=1.45)
+        if 'glow' in s:
+            m['emissiveFactor'] = [round(float(v), 5) for v in s.get('emit', (1, 1, 1))]
+            if 'col' in s: m['emissiveTexture'] = dict(index=self.tex(*s['col']))
+            x['KHR_materials_emissive_strength'] = dict(emissiveStrength=s['glow'])
+        if x: m['extensions'] = x; self.used |= set(x)
+        self.j['materials'].append(m); self.mat[name] = len(self.j['materials'])-1
+        return self.mat[name]
+    def node(self, name, prims, at, parent, mats):
+        out = []
+        yup = lambda a: np.stack([a[:, 0], a[:, 2], -a[:, 1]], -1)
+        for m, P, N, uv, c, I in prims:
+            c8 = np.clip(c*255+.5, 0, 255).astype('u1'); col = np.stack([c8, c8, c8, np.full_like(c8, 255)], -1)
+            idx = I.astype('<u2') if len(P) < 65535 else I.astype('<u4')
+            uv = np.c_[uv[:, 0], 1-uv[:, 1]]
+            out.append(dict(attributes=dict(POSITION=self.acc(yup(P).astype('<f4'), 5126, 'VEC3', box=True), NORMAL=self.acc(yup(N).astype('<f4'), 5126, 'VEC3'),
+                                            TEXCOORD_0=self.acc(uv.astype('<f4'), 5126, 'VEC2'), COLOR_0=self.acc(col, 5121, 'VEC4', norm=True)),
+                            indices=self.acc(idx, 5123 if idx.dtype == '<u2' else 5125, 'SCALAR', 34963), material=self.material(m, mats[m])))
+        self.j['meshes'].append(dict(name=name, primitives=out))
+        self.j['nodes'].append(dict(name=name, mesh=len(self.j['meshes'])-1, translation=[round(float(v), 6) for v in (at[0], at[2], -at[1])]))
+        i = self.ids[name] = len(self.j['nodes'])-1
+        if parent: self.j['nodes'][self.ids[parent]].setdefault('children', []).append(i)
+        else: self.j['scenes'][0]['nodes'].append(i)
+    def write(self, path, title):
+        self.j['scenes'][0]['name'] = title
+        if self.used: self.j['extensionsUsed'] = sorted(self.used)
+        for k in ('textures', 'images', 'samplers'):
+            if not self.j['images']: self.j.pop(k)
+        while len(self.b) % 4: self.b.append(0)
+        self.j['buffers'] = [dict(byteLength=len(self.b))]
+        t = json.dumps(self.j, separators=(',', ':'), ensure_ascii=False).encode(); t += b' '*(-len(t) % 4)
+        path.write_bytes(struct.pack('<4sIII4s', b'glTF', 2, 28+len(t)+len(self.b), len(t), b'JSON')+t+struct.pack('<I4s', len(self.b), b'BIN\0')+bytes(self.b))
 
 
 def last(k=1): return _nodes[_cur]['objs'][-k]
@@ -471,11 +612,7 @@ def tub(rings, mat, **k):
     """An open vessel seen from inside: rings run from the mouth to the closed end."""
     k.setdefault('smooth', 50)
     ob = loft(rings, mat, cap=(False, True), **k)
-    c = sum((Vector(p) for r in rings for p in r), Vector())/sum(map(len, rings))
-    s = 0
-    for p in ob.data.polygons: s += p.normal.dot(c-p.center)*p.area
-    if s < 0: ob.data.flip_normals()
-    return ob
+    return ob.flip()
 
 
 def recess(x0, x1, z0, z1, y0, y1, mat, r=12, back=10, wall=2):
@@ -488,7 +625,8 @@ def recess(x0, x1, z0, z1, y0, y1, mat, r=12, back=10, wall=2):
 def frame(w, h, r, w2, h2, r2, y0, y1, mat, cx=0, cz=0, cx2=None, cz2=None, **k):
     """A flat ring on the front plane: outer and inner rounded rectangles."""
     o = ext(rr(w, h, r, 6, cx, cz), y0, y1, mat, axis='y', **k)
-    return cut(o, ext(rr(w2, h2, r2, 6, cx if cx2 is None else cx2, cz if cz2 is None else cz2), min(y0, y1)-9, max(y0, y1)+9, 'black-gap', axis='y', b=0))
+    b = min(k.get('b', 1.), abs(y1-y0)*.49)
+    return cut(o, ext(rr(w2, h2, max(r2, b+.1), 6, cx if cx2 is None else cx2, cz if cz2 is None else cz2), min(y0, y1), max(y0, y1), 'black-gap', axis='y', b=b, seg=k.get('seg', 2), _flare=b > 0))
 
 
 def plug_lead(pts, r=3.4, mat='rubber'): return tube(pts, r, mat, bend=60, n=10, nb=8)

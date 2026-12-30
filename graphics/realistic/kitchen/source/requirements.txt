@@ -1,0 +1,5 @@
+numpy==2.5.3
+pillow==13.0.0
+embreex==4.4.0.post1
+manifold3d==4.0.0
+mapbox_earcut==2.1.0

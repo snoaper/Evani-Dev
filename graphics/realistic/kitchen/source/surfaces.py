@@ -1,12 +1,8 @@
-"""Materials. Metals, plastics, enamel and glass are synthesised here; wood and
-stone use Poly Haven CC0 photographs named in SOURCES."""
-import os, tempfile
-import bpy
-import real
+"""Materials, all synthesised here with numpy: metals, plastics, enamel, glass, wood and stone."""
+import io
 import numpy as np
 from PIL import Image
 
-TMP = tempfile.mkdtemp()
 N = 1024
 
 
@@ -34,13 +30,11 @@ def smudge(seed):
 
 
 def save(arr, name, size=1024):
-    p = f'{TMP}/{name}.jpg'
+    """Encode a 0..1 map; returns (name, bytes)."""
     im = Image.fromarray(np.clip(arr*255+.5, 0, 255).astype('uint8'))
     if im.width > size: im = im.resize((size, size), Image.LANCZOS)
-    im.save(p, quality=88 if 'nor' in name else 82, subsampling=0 if 'nor' in name else 2)
-    im = bpy.data.images.load(p, check_existing=True)
-    im.name = name
-    return im
+    f = io.BytesIO(); im.save(f, 'JPEG', quality=88 if 'nor' in name else 82, subsampling=0 if 'nor' in name else 2)
+    return name, f.getvalue()
 
 
 _maps = {}
@@ -101,82 +95,118 @@ M = {
     'copper-pipe': ('satin', '#b8734f', 1),
 }
 # clear materials: colour, alpha, roughness
-CLEAR = {'glass': ('#f4f8f7', .16), 'oven-glass': ('#0c0d0e', .62), 'tint-glass': ('#b4bdc0', .45), 'clear-plastic': ('#eef3f4', .22), 'jug-plastic': ('#dfe6e9', .3), 'water': ('#bcd2d8', .25), 'coffee': ('#1d0d06', .93)}
+CLEAR = {'glass': ('#f4f8f7', .16), 'oven-glass': ('#0c0d0e', .62), 'tint-glass': ('#101415', .42), 'clear-plastic': ('#eef3f4', .22), 'jug-plastic': ('#dfe6e9', .5), 'water': ('#bcd2d8', .25), 'coffee': ('#1d0d06', .93)}
 GLOW = {'lamp': ('#ffe2b8', 6.), 'led-white': ('#f3f6ff', 14.), 'led-blue': ('#5fb8ff', 4.), 'led-red': ('#ff3a22', 4.), 'led-green': ('#5cff8a', 3.), 'ember': ('#ff4a12', 5.)}
-# Poly Haven photographs: file, tile mm, tint, roughness scale and offset, normal strength
-PHOTO = {
-    'oak': ('white_oak_veneer', 900, 1, (.7, .12), .5), 'walnut': ('walnut_veneer', 900, 1, (.7, .12), .5), 'oak-dark': ('oak_veneer_01', 900, 1, (.7, .1), .5),
-    'marble': ('marble_01', 1400, 1, (.35, .06), .15), 'granite': ('granite_tile', 700, 1, (.3, .06), .1), 'butcher-block': ('kitchen_wood', 1000, 1, (.7, .1), .6), 'terrazzo': ('terrazzo_tiles', 1200, 1, (.35, .08), .1),
+
+
+def _warp(a, dx, dy):
+    """Resample a periodic field at shifted places (dx, dy in pixels)."""
+    y, x = np.mgrid[0:N, 0:N]; x = x+dx; y = y+dy; i, j = np.floor(y).astype(int), np.floor(x).astype(int); f, g = y-i, x-j
+    p = lambda i, j: a[i % N, j % N]
+    return (p(i, j)*(1-g)+p(i, j+1)*g)*(1-f)+(p(i+1, j)*(1-g)+p(i+1, j+1)*g)*f
+
+
+def _mix(t, *stops):
+    """Colour ramp through sRGB hex stops."""
+    c = np.array([[int(h[i:i+2], 16)/255 for i in (1, 3, 5)] for h in stops]); q = np.linspace(0, 1, len(c))
+    return np.stack([np.interp(np.clip(t, 0, 1), q, c[:, k]) for k in range(3)], -1)
+
+
+def wood(seed, stops, rings=9, pore=.5, staves=0):
+    """Sawn timber, grain along v: growth rings bent into arches, fibre, and dark open pores."""
+    y, x = np.mgrid[0:N, 0:N]/N
+    bend = noise(seed, 1.6, 1.1)*.16+noise(seed+1, 5, 1.6)*.035+noise(seed+2, 18, 3)*.006
+    if staves:
+        r = np.random.default_rng(seed); k = (x*staves).astype(int); L = 3
+        row = ((y+r.random(staves)[k])*L).astype(int) % L; sid = k*7+row
+        sh = r.random(staves*7+L); bend = np.take_along_axis(bend, ((np.arange(N)[None]*.4+sh[sid]*N).astype(int)) % N, 1)+sh[sid]*3
+    ph = (np.sin(2*np.pi*x)*.35*(not staves)+bend*2.2+(x*staves*.35 if staves else 0))*rings
+    f = ph-np.floor(ph); ring = np.where(f < .82, f/.82, (1-f)/.18)**1.7
+    fib = noise(seed+3, 330, 5)*.5+noise(seed+4, 140, 3)*.5
+    por = np.clip(noise(seed+5, 260, 14, beta=.8)-1.15, 0, 1.2)*(.35+.9*ring)*pore
+    t = .60-.34*ring+.075*fib+.08*noise(seed+6, 3, 1.4)
+    h = -por*1.4+.10*fib
+    if staves:
+        t = t+(sh[sid]-.5)*.42
+        fx = (x*staves) % 1; e = np.minimum(fx, 1-fx)*N/staves; fy = ((y+r.random(1)*0)*1) % 1
+        edge = np.clip(1-e/1.3, 0, 1); lo = np.abs(np.diff(row, axis=0, prepend=row[-1:])) > 0
+        edge = np.maximum(edge, lo*1.); t = t-edge*.35; h = h-edge*.8
+    c = _mix(t, *stops)*(1-.55*np.clip(por, 0, 1))[..., None]
+    return c, h, np.clip(.40+.10*ring+.12*por+.02*fib, .2, .9)
+
+
+def marble(seed=70):
+    a = _warp(noise(seed, 3.2), noise(seed+1, 4)*46, noise(seed+2, 4)*46)
+    b = _warp(noise(seed+3, 7), noise(seed+4, 9)*24, noise(seed+5, 9)*24)
+    big = np.exp(-np.abs(a)*22)*np.clip(.55+noise(seed+6, 3)*.5, 0, 1); fine = np.exp(-np.abs(b)*30)*np.clip(noise(seed+7, 4)*.5, 0, 1)
+    cloud = noise(seed+8, 5, beta=1.6)*.07+np.exp(-np.abs(a)*3.2)*.20*np.clip(.5+noise(seed+6, 3)*.6, 0, 1)
+    t = np.clip(.07+cloud+big*.62+fine*.34, 0, 1)
+    return _mix(t, '#efeeeb', '#cfcfce', '#8f9194', '#56585c'), np.zeros((N, N)), np.full((N, N), .11)+.03*t
+
+
+def granite(seed=90, stops=('#0c0c0d', '#1b1b1d', '#3a3a3c', '#8b8782', '#c9c4bb')):
+    a = noise(seed, 150, beta=.7); b = noise(seed+1, 90, beta=.7); c = noise(seed+2, 40)
+    t = .22+.10*a+.05*c+np.clip(b-1.25, 0, 1)*.9
+    return _mix(t, *stops), np.zeros((N, N)), np.full((N, N), .10)+.02*(a > 1)
+
+
+def terrazzo(seed=110):
+    r = np.random.default_rng(seed); g = 34; pts = (np.stack(np.mgrid[0:g, 0:g], -1)+r.random((g, g, 2)))/g
+    y, x = np.mgrid[0:N, 0:N]/N; i, j = (y*g).astype(int), (x*g).astype(int)
+    d1 = np.full((N, N), 9.); d2 = d1.copy(); who = np.zeros((N, N), int)
+    for di in range(-2, 3):
+        for dj in range(-2, 3):
+            q = pts[(i+di) % g, (j+dj) % g]; dy = np.abs(q[..., 0]-y); dx = np.abs(q[..., 1]-x); d = np.hypot(np.minimum(dy, 1-dy), np.minimum(dx, 1-dx))
+            n = d < d1; d2 = np.where(n, d1, np.minimum(d2, d)); who = np.where(n, ((i+di) % g)*g+(j+dj) % g, who); d1 = np.where(n, d, d1)
+    size = r.random(g*g)[who]; chip = (d2-d1)*g > .10+.5*size
+    pal = np.array([_mix(np.array(0.), h) if 0 else [int(h[k:k+2], 16)/255 for k in (1, 3, 5)] for h in ('#b9a48c', '#8c8780', '#5b5a58', '#d8cfc0', '#a8785c', '#efece6')])
+    base = np.array([.83, .82, .79])+noise(seed+1, 120)[..., None]*.012
+    c = np.where(chip[..., None], pal[r.integers(0, 6, g*g)[who]]+noise(seed+2, 60)[..., None]*.02, base)
+    return c, np.zeros((N, N)), np.full((N, N), .16)
+
+
+OAK = ('#6f4a2c', '#a87c50', '#c89f70', '#d9b78c'); WALNUT = ('#23140c', '#472c1c', '#6b4730', '#8d6649')
+# name: (builder, tile mm, relief)
+GROWN = {
+    'oak': (lambda: wood(40, OAK), 620, .10), 'oak-dark': (lambda: wood(47, ('#3c2514', '#6b4526', '#8f6239', '#a87a4c')), 620, .10),
+    'walnut': (lambda: wood(54, WALNUT, 8, .35), 620, .07), 'butcher-block': (lambda: wood(61, OAK, 7, .4, staves=16), 640, .10),
+    'marble': (marble, 1500, 0), 'granite': (granite, 520, 0), 'terrazzo': (terrazzo, 700, 0),
 }
 
 
 def tile(name):
-    if name in PHOTO: return PHOTO[name][1]
+    if name in GROWN: return GROWN[name][1]
     return maps(M[name][0])[2] if name in M else 300
 
 
-def _base(name):
-    m = bpy.data.materials.new(name); m.use_nodes = True
-    nt = m.node_tree
-    p = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
-    m.use_backface_culling = True
-    return m, nt, p
-
-
-def _orm(nt, p, rough, metal, name):
+def _orm(rough, metal, name):
     a = np.stack([np.ones_like(rough), rough, np.full_like(rough, metal)], -1)
-    t = nt.nodes.new('ShaderNodeTexImage'); t.image = save(a, name+'_orm', 1024 if name.startswith(('brushed', 'iron', 'mesh')) else 512); t.image.colorspace_settings.name = 'Non-Color'
-    s = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(t.outputs[0], s.inputs[0])
-    nt.links.new(s.outputs[1], p.inputs['Roughness'])
-    if metal: nt.links.new(s.outputs[2], p.inputs['Metallic'])
-
-
-def _nor(nt, p, im, k=1):
-    t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; im.colorspace_settings.name = 'Non-Color'
-    n = nt.nodes.new('ShaderNodeNormalMap'); n.inputs[0].default_value = k
-    nt.links.new(t.outputs[0], n.inputs[1]); nt.links.new(n.outputs[0], p.inputs['Normal'])
+    return save(a, name+'_orm', 1024 if name.startswith(('brushed', 'iron', 'mesh')) else 512)
 
 
 def make(name):
-    m, nt, p = _base(name)
+    """The glTF description of a named material."""
     if name in M:
         kind, col, metal = M[name]
         r, n, _ = maps(kind)
-        p.inputs['Base Color'].default_value = (*srgb(col), 1)
-        _orm(nt, p, r, metal, kind+('-m' if metal else ''))
-        if n is not None: _nor(nt, p, save(n, kind+'_nor', 512))
-    elif name in PHOTO:
-        f, _, tint, (k, o), ns = PHOTO[name]
-        t = nt.nodes.new('ShaderNodeTexImage')
-        mp = real.haven_maps(f)
-        im = Image.open(mp['color']).convert('RGB')
-        t.image = save(np.asarray(im)/255*tint, name+'_col')
-        nt.links.new(t.outputs[0], p.inputs['Base Color'])
-        r = np.asarray(Image.open(mp['arm']).convert('RGB'))[..., 1]/255*k+o
-        _orm(nt, p, r, 0, name)
-        _nor(nt, p, save(np.asarray(Image.open(mp['normal']).convert('RGB'))/255, name+'_nor', 512), ns)
-    elif name in CLEAR:
+        s = dict(color=srgb(col), metal=metal, orm=_orm(r, metal, kind+('-m' if metal else '')))
+        if n is not None: s['nor'] = save(n, kind+'_nor', 512)
+        return s
+    if name in GROWN:
+        c, h, r = GROWN[name][0]()
+        s = dict(color=(1, 1, 1), col=save(c, name+'_col'), orm=_orm(r+.05*smudge(5), 0, name))
+        if GROWN[name][2]: s['nor'] = save(normal(h, GROWN[name][2]*6), name+'_nor', 1024)
+        return s
+    if name in CLEAR:
         col, a = CLEAR[name]
-        p.inputs['Base Color'].default_value = (*srgb(col), 1)
-        p.inputs['Roughness'].default_value = .03
-        if a < .5: p.inputs['Transmission Weight'].default_value = 1; p.inputs['IOR'].default_value = 1.45
-        else: p.inputs['Alpha'].default_value = a; m.surface_render_method = 'BLENDED'
-    elif name in GLOW:
-        col, k = GLOW[name]
-        p.inputs['Base Color'].default_value = (*srgb(col), 1)
-        p.inputs['Emission Color'].default_value = (*srgb(col), 1); p.inputs['Emission Strength'].default_value = k
-        p.inputs['Roughness'].default_value = .4
-    else: raise KeyError(name)
-    return m
+        return dict(color=srgb(col), rough=.03, clear=True, ghost=True) if a < .4 else dict(color=srgb(col), rough=.03, alpha=a, blend=True, ghost=True)
+    col, k = GLOW[name]
+    return dict(color=srgb(col), rough=.4, emit=srgb(col), glow=k, ghost=True)
 
 
 def decal(name, img, glow=0, rough=.35):
-    m, nt, p = _base(name)
-    path = f'{TMP}/{name}.png'; img.convert('RGBA').save(path, optimize=True)
-    t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(path)
-    nt.links.new(t.outputs[0], p.inputs['Base Color']); p.inputs['Roughness'].default_value = rough
-    if img.mode == 'RGBA' and img.getextrema()[3][0] < 255:
-        nt.links.new(t.outputs[1], p.inputs['Alpha']); m.surface_render_method = 'BLENDED'
-    if glow:
-        nt.links.new(t.outputs[0], p.inputs['Emission Color']); p.inputs['Emission Strength'].default_value = glow
-    return m
+    f = io.BytesIO(); img.convert('RGBA').save(f, 'PNG', optimize=True)
+    s = dict(color=(1, 1, 1), rough=rough, col=(name, f.getvalue()), ghost=True)
+    if img.mode == 'RGBA' and img.getextrema()[3][0] < 255: s['blend'] = True
+    if glow: s['glow'] = glow
+    return s

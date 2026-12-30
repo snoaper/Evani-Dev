@@ -1,0 +1,517 @@
+{
+ "air-fryer": {
+  "title": "Air fryer",
+  "tags": [
+   "appliance",
+   "basket",
+   "countertop",
+   "fryer"
+  ],
+  "size_m": [
+   0.316,
+   0.304,
+   0.49
+  ],
+  "triangles": 10194,
+  "bytes": 635996,
+  "parts": [
+   "basket"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "american-fridge": {
+  "title": "Side-by-side fridge with dispenser",
+  "tags": [
+   "american",
+   "freezer",
+   "fridge",
+   "ice",
+   "refrigerator",
+   "side-by-side",
+   "water"
+  ],
+  "size_m": [
+   0.908,
+   1.798,
+   0.784
+  ],
+  "triangles": 44262,
+  "bytes": 1898916,
+  "parts": [
+   "freezer-drawer-1",
+   "freezer-drawer-2",
+   "fridge-drawer-1",
+   "fridge-drawer-2",
+   "door-fridge",
+   "door-freezer",
+   "paddle"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "angled-hood": {
+  "title": "Angled glass hood",
+  "tags": [
+   "extractor",
+   "glass",
+   "hood",
+   "wall"
+  ],
+  "size_m": [
+   0.598,
+   0.64,
+   0.286
+  ],
+  "triangles": 9580,
+  "bytes": 428332,
+  "parts": [
+   "panel"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "ceramic-hob": {
+  "title": "Ceramic hob with knobs",
+  "tags": [
+   "ceramic",
+   "cooktop",
+   "electric",
+   "glass",
+   "hob"
+  ],
+  "size_m": [
+   0.59,
+   0.075,
+   0.52
+  ],
+  "triangles": 10074,
+  "bytes": 674012,
+  "parts": [
+   "knob-1",
+   "knob-2",
+   "knob-3",
+   "knob-4"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "chest-freezer": {
+  "title": "Chest freezer",
+  "tags": [
+   "appliance",
+   "chest",
+   "freezer",
+   "utility",
+   "white"
+  ],
+  "size_m": [
+   0.975,
+   0.848,
+   0.631
+  ],
+  "triangles": 21672,
+  "bytes": 1085480,
+  "parts": [
+   "basket",
+   "lid",
+   "thermostat"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "chimney-hood": {
+  "title": "Steel chimney hood",
+  "tags": [
+   "chimney",
+   "extractor",
+   "hood",
+   "steel"
+  ],
+  "size_m": [
+   0.898,
+   0.96,
+   0.483
+  ],
+  "triangles": 18470,
+  "bytes": 881816,
+  "parts": [
+   "filter-1",
+   "filter-2",
+   "filter-3",
+   "button-1",
+   "button-2",
+   "button-3",
+   "button-4",
+   "button-5"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "dishwasher": {
+  "title": "White dishwasher",
+  "tags": [
+   "appliance",
+   "dishwasher",
+   "rack",
+   "white"
+  ],
+  "size_m": [
+   0.598,
+   0.845,
+   0.627
+  ],
+  "triangles": 27960,
+  "bytes": 1652900,
+  "parts": [
+   "rack-lower",
+   "rack-upper",
+   "spray-arm-lower",
+   "spray-arm-upper",
+   "door"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "double-oven": {
+  "title": "Built-in double oven",
+  "tags": [
+   "appliance",
+   "built-in",
+   "double",
+   "electric",
+   "oven"
+  ],
+  "size_m": [
+   0.594,
+   0.888,
+   0.615
+  ],
+  "triangles": 46046,
+  "bytes": 2143680,
+  "parts": [
+   "shelf-lower",
+   "tray-lower",
+   "shelf-upper",
+   "knob-top-function",
+   "knob-top-heat",
+   "knob-main-function",
+   "knob-main-heat",
+   "door-lower",
+   "door-upper"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "freestanding-cooker": {
+  "title": "White electric cooker",
+  "tags": [
+   "appliance",
+   "ceramic",
+   "cooker",
+   "electric",
+   "oven",
+   "stove"
+  ],
+  "size_m": [
+   0.5,
+   0.901,
+   0.666
+  ],
+  "triangles": 37840,
+  "bytes": 2018816,
+  "parts": [
+   "shelf",
+   "tray",
+   "door",
+   "drawer",
+   "knob-1",
+   "knob-2",
+   "knob-3",
+   "knob-4",
+   "knob-5",
+   "knob-6"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "fridge-freezer": {
+  "title": "Steel fridge freezer",
+  "tags": [
+   "appliance",
+   "freezer",
+   "fridge",
+   "refrigerator",
+   "steel"
+  ],
+  "size_m": [
+   0.596,
+   1.874,
+   0.71
+  ],
+  "triangles": 40200,
+  "bytes": 1697516,
+  "parts": [
+   "crisper",
+   "freezer-drawer-1",
+   "freezer-drawer-2",
+   "freezer-drawer-3",
+   "door-fridge",
+   "door-freezer"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "gas-hob": {
+  "title": "Five-burner gas hob",
+  "tags": [
+   "burner",
+   "cooktop",
+   "gas",
+   "hob",
+   "stove"
+  ],
+  "size_m": [
+   0.75,
+   0.08,
+   0.51
+  ],
+  "triangles": 47090,
+  "bytes": 2188456,
+  "parts": [
+   "grate-left",
+   "grate-right",
+   "grate-middle",
+   "knob-1",
+   "knob-2",
+   "knob-3",
+   "knob-4",
+   "knob-5"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "induction-hob": {
+  "title": "Induction hob",
+  "tags": [
+   "cooktop",
+   "glass",
+   "hob",
+   "induction"
+  ],
+  "size_m": [
+   0.59,
+   0.052,
+   0.52
+  ],
+  "triangles": 3562,
+  "bytes": 195400,
+  "parts": [],
+  "own_textures": true,
+  "sources": {}
+ },
+ "microwave": {
+  "title": "Steel microwave",
+  "tags": [
+   "appliance",
+   "countertop",
+   "microwave",
+   "oven"
+  ],
+  "size_m": [
+   0.488,
+   0.28,
+   0.516
+  ],
+  "triangles": 13468,
+  "bytes": 873468,
+  "parts": [
+   "turntable",
+   "release",
+   "door"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "range-cooker": {
+  "title": "Dual-fuel range cooker",
+  "tags": [
+   "appliance",
+   "cooker",
+   "gas",
+   "oven",
+   "range",
+   "stove"
+  ],
+  "size_m": [
+   0.9,
+   0.96,
+   0.675
+  ],
+  "triangles": 97384,
+  "bytes": 3991444,
+  "parts": [
+   "shelf-main",
+   "tray-main",
+   "shelf-tall1",
+   "shelf-tall2",
+   "door-main",
+   "door-tall",
+   "drawer",
+   "knob-1",
+   "knob-2",
+   "knob-3",
+   "knob-4",
+   "knob-5",
+   "knob-6",
+   "knob-7",
+   "knob-8",
+   "knob-9",
+   "grate-left",
+   "grate-right",
+   "grate-middle"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "retro-fridge": {
+  "title": "Cream retro fridge",
+  "tags": [
+   "cream",
+   "enamel",
+   "fridge",
+   "refrigerator",
+   "retro",
+   "vintage"
+  ],
+  "size_m": [
+   0.612,
+   1.5,
+   0.736
+  ],
+  "triangles": 24506,
+  "bytes": 1003604,
+  "parts": [
+   "crisper",
+   "ice-box",
+   "door"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "single-oven": {
+  "title": "Built-in single oven",
+  "tags": [
+   "appliance",
+   "built-in",
+   "electric",
+   "oven",
+   "steel"
+  ],
+  "size_m": [
+   0.595,
+   0.594,
+   0.615
+  ],
+  "triangles": 28444,
+  "bytes": 1577744,
+  "parts": [
+   "shelf",
+   "tray",
+   "knob-function",
+   "knob-heat",
+   "door"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "tumble-dryer": {
+  "title": "Tumble dryer",
+  "tags": [
+   "appliance",
+   "dryer",
+   "laundry",
+   "tumble"
+  ],
+  "size_m": [
+   0.63,
+   0.848,
+   0.658
+  ],
+  "triangles": 35392,
+  "bytes": 1459572,
+  "parts": [
+   "drum",
+   "door",
+   "programme-knob",
+   "water-tank",
+   "button-1",
+   "button-2",
+   "button-3",
+   "button-4",
+   "button-5",
+   "service-flap"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "washing-machine": {
+  "title": "Front-loading washing machine",
+  "tags": [
+   "appliance",
+   "drum",
+   "laundry",
+   "machine",
+   "washer",
+   "washing"
+  ],
+  "size_m": [
+   0.63,
+   0.848,
+   0.658
+  ],
+  "triangles": 41444,
+  "bytes": 1607828,
+  "parts": [
+   "drum",
+   "door",
+   "programme-knob",
+   "detergent-drawer",
+   "button-1",
+   "button-2",
+   "button-3",
+   "button-4",
+   "button-5",
+   "service-flap"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "wine-cooler": {
+  "title": "Under-counter wine cooler",
+  "tags": [
+   "bottles",
+   "cooler",
+   "fridge",
+   "glass",
+   "wine"
+  ],
+  "size_m": [
+   0.595,
+   0.82,
+   0.661
+  ],
+  "triangles": 61718,
+  "bytes": 2477192,
+  "parts": [
+   "shelf-1",
+   "shelf-2",
+   "shelf-3",
+   "shelf-4",
+   "shelf-5",
+   "door"
+  ],
+  "own_textures": true,
+  "sources": {}
+ }
+}

@@ -259,8 +259,8 @@ def _washer(dryer=False):
     cut(b, ext(circ(R+8, 72, 0, zc), -9, 500, 'black-gap', axis='y', b=0))
     box(-W/2, W/2, -8, D, H-24, H, 'white-enamel', 5, 4)
     # rubber boot and drum
-    lathe([((R+8, 1), 1), ((R-2, 3), 3), ((R-14, 16), 6), ((R-6, 32), 6), ((R-18, 46), 5), ((R-14, 60), 2)], 'grey-rubber', at=(0, 0, zc), axis='y', n=96, r=1); last().data.flip_normals()
-    ob = lathe([((R-18, 58), 1), ((R-10, 62), 3), ((236, 70), 10), ((240, 380), 14), ((60, 398), 10), (0, 392)], 'steel-bright', at=(0, 0, zc), axis='y', n=96, r=2, smooth=50); ob.data.flip_normals()
+    lathe([((R+8, 1), 1), ((R-2, 3), 3), ((R-14, 16), 6), ((R-6, 32), 6), ((R-18, 46), 5), ((R-14, 60), 2)], 'grey-rubber', at=(0, 0, zc), axis='y', n=96, r=1); last().flip()
+    ob = lathe([((R-18, 58), 1), ((R-10, 62), 3), ((236, 70), 10), ((240, 380), 14), ((60, 398), 10), (0, 392)], 'steel-bright', at=(0, 0, zc), axis='y', n=96, r=2, smooth=50); ob.flip()
     with node('drum', (0, 200, zc)):
         for i in range(3):
             a = 120*i+20; o = loft([[(x, y, 0) for x, y in rr(66, 280, 20, 5, 0, 225)], [(x, y, 26) for x, y in rr(38, 262, 16, 5, 0, 225)], [(x, y, 44) for x, y in rr(20, 244, 9, 5, 0, 225)]], 'grey-plastic', smooth=60); move(o, (0, 0, -238)); move(o, (0, 0, zc), rot=('Y', a))
@@ -268,7 +268,7 @@ def _washer(dryer=False):
             for j in range(9):
                 a = math.radians(i*10+(j % 2)*5)
                 if min(abs((math.degrees(a)-90-120*k+180) % 360-180) for k in range(3)) < 0: continue
-                y = 100+j*32; o = lathe([(0, 0), (2.6, 0)], 'black-gap', at=(0, y, -238.4), n=6); move(o, (0, 0, zc), rot=('Y', i*10+(j % 2)*5))
+                y = 100+j*32; o = lathe([(0, 0), (2.6, 0)], 'black-gap', at=(0, y, -237.6), n=6); move(o, (0, 0, zc), rot=('Y', i*10+(j % 2)*5))
     with node('door', (-R-28, -10, zc)):
         O = R+30
         lathe([((R-20, 2), 2), ((O, 2), 2), ((O, -14), 5), ((O-9, -27), 8), ((R-14, -30), 6), ((R-24, -20), 4), ((R-20, 2), 1)], 'steel-bright' if not dryer else 'gloss-white', at=(0, 0, zc), axis='y', n=112, r=1, smooth=50)
