@@ -5,6 +5,19 @@ from forge import S
 FACE = {'z': (0, 0, 0), '-z': (180, 0, 0), '-y': (90, 0, 0), 'y': (-90, 0, 0), 'x': (0, 90, 0), '-x': (0, -90, 0)}
 
 
+def thrift(k):
+    """Ask a builder's round parts and skins for fewer triangles."""
+    S.lean *= k
+
+
+def few(n, lo=2, r=None):
+    """Fewer steps when the model has to save triangles, or when the feature of size r is tiny on screen."""
+    k = S.lean**-.5
+    if r is not None and S.size:
+        k *= min(1, (seen(r)*S.lean/.006)**.5)
+    return max(lo, int(round(n*k)))
+
+
 # ---- working on parts already made ---------------------------------------------------------------
 def dense(p, edge):
     """Split every edge longer than edge until none is left, keeping the surface."""
@@ -132,6 +145,7 @@ def rbox(sx, sy, sz, at_=(0, 0, 0), m='paint', rot=(0, 0, 0), r=None, n=3, c=Fal
     h = np.array([sx, sy, sz])/2
     r = min(.12*min(sx, sy, sz), .03) if r is None else min(r, .499*min(sx, sy, sz))
     nd = (nd,)*3 if np.isscalar(nd) else nd
+    n, nd = few(n, 1, r), [k if k < 3 else few(k) for k in nd]
     arc_ = r*np.tan(np.linspace(0, math.pi/4, n+1))
     T = []
     for a in range(3):
@@ -268,7 +282,7 @@ def ashlar(sx, sy, sz, at_=(0, 0, 0), m='stone', rot=(0, 0, 0), c=False, chip=.1
 
 # ---- fasteners and fittings ----------------------------------------------------------------------
 def rivet(r, at_, face='z', m='steel'):
-    lathe([(r, 0), (r*.92, r*.35), (r*.55, r*.62), (0, r*.7)], at_, m, 8, FACE[face], soft=70)
+    lathe([(r, 0), (r*.86, r*.42), (0, r*.7)], at_, m, 7, FACE[face], soft=80)
 
 
 def rivets(a, b, n, r, face='-y', m='steel', kind=None):
@@ -372,7 +386,8 @@ def stitch(pts, n, m='cloth#c8b48a', r=.0015, closed=False):
 
 def coil(R, r, n, at_=(0, 0, 0), m='steel', rot=(0, 0, 0), pitch=None, R2=None, seg=7, step_=14):
     """Helical spring, winding or lashing along z."""
-    t = np.linspace(0, n*TAU, int(n*step_)+1)
+    t = np.linspace(0, n*TAU, int(n*few(step_, 8, r))+1)
+    seg = few(seg, 5, r)
     q = np.interp(t, [0, n*TAU], [R, R2 or R])
     return tube(np.c_[q*np.cos(t), q*np.sin(t), t/TAU*(pitch or r*2.05)], r, m, seg, 0, at_=at_, rot=rot, soft=75)
 
@@ -395,7 +410,7 @@ def cord(pts, r, m='rope', strands=3, turns=None, sm=6, closed=False):
         P = np.vstack([P, P[:1]])
     d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
     turns = turns or d[-1]/(r*7)
-    n = int(max(8, turns*7))
+    n = int(max(8, turns*few(6, 4, r)))
     t = np.linspace(0, d[-1], n)
     P = np.stack([np.interp(t, d, P[:, i]) for i in range(3)], 1)
     T = np.gradient(P, axis=0)
@@ -410,7 +425,7 @@ def cord(pts, r, m='rope', strands=3, turns=None, sm=6, closed=False):
     W = np.cross(T, U)
     for k in range(strands):
         a = np.linspace(0, turns*TAU, n)+k*TAU/strands
-        tube(P+(np.cos(a)[:, None]*U+np.sin(a)[:, None]*W)*r*.5, r*.58, m, 6, 0, soft=80)
+        tube(P+(np.cos(a)[:, None]*U+np.sin(a)[:, None]*W)*r*.5, r*.58, m, 5, 0, soft=80)
 
 
 def link(a, b, size=.05, r=.008, m='iron', sag=0.):
@@ -419,11 +434,11 @@ def link(a, b, size=.05, r=.008, m='iron', sag=0.):
     n = max(2, round(np.linalg.norm(b-a)/(size*1.35)))
     t = np.linspace(0, 1, n+1)
     P = a+(b-a)*t[:, None]-np.c_[t*0, t*0, sag*4*t*(1-t)]
-    k = np.linspace(0, TAU, 14, endpoint=False)
+    k = np.linspace(0, TAU, few(12, 8, r), endpoint=False)
     for i in range(n):
         with along(P[i], P[i+1], (0, 0, 1) if abs((b-a)[2]) < .9*np.linalg.norm(b-a) else (0, 1, 0)) as L:
             q = np.c_[np.sign(np.cos(k))*np.abs(np.cos(k))**.7*(L*.5+r*1.1), np.sin(k)*size*.36, k*0]
-            tube(q if i % 2 else q[:, [0, 2, 1]], r, m, 7, 0, True, soft=80)
+            tube(q if i % 2 else q[:, [0, 2, 1]], r, m, few(7, 5, r), 0, True, soft=80)
 
 
 # ---- looks ---------------------------------------------------------------------------------------
@@ -536,18 +551,18 @@ def gem(r, at_, m='gem', rot=(0, 0, 0), s=(1, 1, 1), n=8, setting=None, claws=4)
 def candle(h, r, at_=(0, 0, 0), m='wax#e8dcc0', lit=True):
     """Burnt candle: slumped rim, runs of wax, wick and flame."""
     with at(*at_):
-        p = lathe([(0, 0), (r*1.25, 0), (r*1.2, h*.05), (r*1.0, h*.12), (r, h*.92), (r*.93, h), (r*.75, h*.985), (r*.5, h*.95), (0, h*.94)], m=m, seg=22, sm=2)
+        p = lathe([(0, 0), (r*1.25, 0), (r*1.2, h*.05), (r*1.0, h*.12), (r, h*.92), (r*.93, h), (r*.75, h*.985), (r*.5, h*.95), (0, h*.94)], m=m, seg=few(16, 9, r), sm=2)
         rough(p, r*.07, 1.6/r)
         for i in range(6):
             a, l = i*TAU/6+rand(-.4, .4), h*rand(.25, .8)
             c, s = math.cos(a), math.sin(a)
-            tube([(c*r*.9, s*r*.9, h*.99), (c*r*1.04, s*r*1.04, h*.95), (c*r*1.05, s*r*1.05, h-l*.6), (c*r*1.05, s*r*1.05, h-l)], [r*.1, r*.16, r*.13, r*.2], m, 7, 4)
+            tube([(c*r*.9, s*r*.9, h*.99), (c*r*1.04, s*r*1.04, h*.95), (c*r*1.05, s*r*1.05, h-l*.6), (c*r*1.05, s*r*1.05, h-l)], [r*.1, r*.16, r*.13, r*.2], m, 5, 3)
         tube([(0, 0, h*.93), (0, 0, h+r*.4), (r*.12, 0, h+r*.75)], r*.07, 'black', 5, 3)
         if lit:
-            lathe([(0, 0), (r*.22, r*.25), (r*.3, r*.7), (r*.2, r*1.4), (r*.07, r*2.1), (0, r*2.5)], (r*.08, 0, h+r*.45), 'glow#ffc04a*1.6', 12, sm=3)
+            lathe([(0, 0), (r*.22, r*.25), (r*.3, r*.7), (r*.2, r*1.4), (r*.07, r*2.1), (0, r*2.5)], (r*.08, 0, h+r*.45), 'glow#ffc04a*1.6', 10, sm=2)
 
 
-def acanthus(L, w, at_=(0, 0, 0), rot=(0, 0, 0), m='gold', curl=.5, lobes=4, t=None, n=14):
+def acanthus(L, w, at_=(0, 0, 0), rot=(0, 0, 0), m='gold', curl=.5, lobes=4, t=None, n=10):
     """Carved leaf along +x with lobed edges and a curling tip."""
     def f(u, v):
         half = w/2*(math.sin(math.pi*min(1, u*.92+.08))**.7)*(.72+.28*abs(math.sin(u*math.pi*lobes)))+1e-4
@@ -555,24 +570,24 @@ def acanthus(L, w, at_=(0, 0, 0), rot=(0, 0, 0), m='gold', curl=.5, lobes=4, t=N
         a = curl*2.6*u*u
         rib = .16*w*math.cos((2*v-1)*math.pi/2)*(1-u)+.05*w*math.cos((2*v-1)*math.pi*3)*(1-u)
         return L*(u-.18*curl*u**3), y, L*.32*math.sin(a*.9)*u+rib
-    return sheet(f, n, 8, m, t or w*.08, at_, rot)
+    return sheet(f, few(n, 5, w), few(6, 4, w), m, t or w*.08, at_, rot)
 
 
 def volute(R, r, at_=(0, 0, 0), rot=(0, 0, 0), m='gold', turns=1.6, tail=1.2, seg=9, flip=1):
     """Scroll in the XZ plane: a tail that winds into a boss."""
-    t = np.linspace(0, 1, 44)
+    t = np.linspace(0, 1, few(36, 18, R))
     a = t*turns*TAU
     k = R*(1-.8*t)
     P = np.c_[k*np.cos(a), a*0, k*np.sin(a)*flip]
     q = np.linspace(tail*R, 0, 8, endpoint=False)
     P = np.vstack([np.c_[R+.12*q**2/R, q*0, -q*flip], P])
-    tube(P, list(np.r_[np.linspace(r*.3, r, 10), np.linspace(r, r*.6, 40)]), m, seg, 0, at_=at_, rot=rot, soft=75)
+    tube(P, list(np.r_[np.linspace(r*.3, r, 10), np.linspace(r, r*.6, len(P)-10)]), m, seg, 0, at_=at_, rot=rot, soft=75)
     ball(r*1.25, tuple(np.asarray(at_)+rotm(rot) @ P[-1]), m, seg=12, rows=8)
 
 
 def quilt(fn, na, nb, depth, m='cloth', button='gold', res=8, br=None, mask=None):
     """Diamond-tufted padding over a surface fn(u, v) -> xyz, puffed along its normal, with buttons in the folds."""
-    nu, nv = max(2, int(na*res)), max(2, int(nb*res))
+    nu, nv = max(2, few(na*res)), max(2, few(nb*res))
 
     def n_(u, v):
         e = 1e-3
@@ -595,7 +610,7 @@ def quilt(fn, na, nb, depth, m='cloth', button='gold', res=8, br=None, mask=None
                     ball(r, tuple(np.asarray(fn(u, v), float)+n_(u, v)*depth*.12), button, seg=8, rows=6)
 
 
-def skull(r, at_=(0, 0, 0), m='bone#e2d6bb', glow=None, jaw=True, res=84, rot=(0, 0, 0)):
+def skull(r, at_=(0, 0, 0), m='bone#e2d6bb', glow=None, jaw=True, res=42, rot=(0, 0, 0)):
     """Human skull facing -Y; r is about the half width of the cranium and at_ the middle of the head."""
     w = '#ffffff'
     with at(*at_, rot=rot, s=r):
@@ -621,8 +636,18 @@ def skull(r, at_=(0, 0, 0), m='bone#e2d6bb', glow=None, jaw=True, res=84, rot=(0
             for s in sides():
                 J += [((s*.38, -.72, -1.02), (s*.62, -.12, -.88), .13, .12, w), ((s*.62, -.12, -.88), (s*.7, -.02, -.32), .12, .075, w)]
             J.append(((0, -.98, -1.08), None, (.2, .12, .1), 0, w))
-            sdf(J, .05, 60, m)
+            sdf(J, .05, 28, m)
             rough(S.parts[-1], .01, 6)
         if glow:
             for s in sides():
                 ball(.15, (s*.35, -.68, .04), glow, seg=16, rows=10)
+
+
+def corner_top(V, F):
+    """How far each vertex of a welded mesh faces up, 0..1."""
+    a, b, c = V[F].transpose(1, 0, 2)
+    n = np.cross(b-a, c-a)
+    N = np.zeros_like(V)
+    for k in range(3):
+        np.add.at(N, F[:, k], n)
+    return np.clip(N[:, 2]/np.maximum(np.linalg.norm(N, axis=1), 1e-12), 0, 1)
