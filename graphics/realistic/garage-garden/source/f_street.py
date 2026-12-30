@@ -202,7 +202,7 @@ def bike_rack(M):
     for y in (-.375, .375): M.extr([(-1.02, -.05), (1.02, -.05), (1.02, .05), (-1.02, .05)], .006, S, at=(0, y, .003), b=.0015)
 
 def concrete_barrier(M):
-    C = dict(kind='concrete', c='#aaa69b', dirt=.6, ground=.55, dust=.1, bump=1.2); ST = dict(kind='galv', rust=.5, dirt=.6); L = 2.4
+    C = dict(kind='concrete', c='#aaa69b', dirt=.6, ground=.75, dust=.1, bump=1.3, rain=.9, dirtc='#4b463d'); ST = dict(kind='galv', rust=.5, dirt=.6); L = 2.4
     pr = [(-.305, 0), (-.305, .075), (-.13, .33), (-.078, .80), (.078, .80), (.13, .33), (.305, .075), (.305, 0)]
     def chip(v):
         n = mnoise.noise(v * 7) + .5 * mnoise.noise(v * 19); e = max(0, n - .32); q = .0025 * mnoise.noise(v * 3); d = .05 * e if v.z < .10 or v.z > .76 or abs(v.x) > L / 2 - .04 else 0
@@ -237,7 +237,7 @@ def parking_meter(M):
     M.box((.120, .010, .060), (0, -.055, 1.215), G_, b=.004, seg=3); M.lathe([(.017, 0), (.0165, .006), (.012, .008), (.010, .006), (0, .006)], S, at=(0, -.060, 1.215), rot=(180, 0, 0), axis='y', n=32); M.box((.002, .004, .010), (0, -.0665, 1.215), BK, b=.0003)
 
 def manhole_cover(M):
-    I = dict(kind='cast', c='#45413c', r=.55, rust=.38, dirt=.85, dust=.35, dirtc='#54483a')
+    I = dict(kind='cast', c='#38352f', r=.52, wear=.85, er=.004, rust=.12, rain=0., dirt=.9, dust=.12, dirtc='#5d5142')
     M.ring([(.332, 0), (.40, 0), (.40, .012), (.385, .050), (.345, .052), (.345, .034), (.332, .034)], I, n=120, b=.002)
     M.part_node('cover', (0, 0, .034)); M.lathe([(0, .020), (.3425, .020), (.3435, .046), (.340, .0485), (.322, .0485), (.320, .0455), (0, .0455)], I, n=120, b=.0008)
     q = .0225

@@ -153,7 +153,7 @@ def kettle_grill(M):
     M.lathe([(0, z - .335), (.10, z - .333), (.118, z - .312), (.120, z - .312), (.103, z - .336), (0, z - .338)], AL, n=64); [M.tube([(math.cos(a) * .112, math.sin(a) * .112, z - .318), (math.cos(a) * .185, math.sin(a) * .185, z - .235)], .0024, S, n=8) for a, _ in feet]; M.cyl(.04, .006, (0, 0, z - R * .82 - .004), AL, n=36)
 
 def patio_table(M):
-    T = dict(kind='wood', t='teak_veneer', tint='#f0d2a6', grey=.42, r=.62, dirt=.6, dust=.15, vary=.16); S = dict(kind='galv', dirt=.6); W, D, H = 1.50, .90, .74
+    T = dict(kind='wood', t='teak_veneer', tint='#ead9b4', sat=.7, grey=.7, rain=.3, r=.62, dirt=.6, dust=.15, vary=.16); S = dict(kind='galv', dirt=.6); W, D, H = 1.50, .90, .74
     n = 9; w = (D - .19) / n
     for i in range(n): M.box((W - .19, w - .006, .021), (0, -D / 2 + .095 + w * (i + .5), H - .0105), T, b=.0025, cuts=4, rot=(0, M.rnd(-.05, .05), 0))
     for s in (-1, 1): M.box((W, .090, .028), (0, s * (D / 2 - .045), H - .014), T, b=.004, seg=3, cuts=4); M.box((.090, D - .186, .028), (s * (W / 2 - .045), 0, H - .014), T, b=.004, seg=3)
@@ -163,7 +163,7 @@ def patio_table(M):
     M.pipe(.026, .021, .006, (0, 0, H + .0012), S, b=.001, n=36); M.cyl(.0212, .004, (0, 0, H - .0010), dict(kind='flat', c='#0e0b08', r=.95), n=36)
 
 def patio_chair(M):
-    T = dict(kind='wood', t='teak_veneer', tint='#f0d2a6', grey=.42, r=.62, dirt=.6, dust=.12, vary=.14); S = dict(kind='galv', dirt=.6); W, D = .56, .52
+    T = dict(kind='wood', t='teak_veneer', tint='#ead9b4', sat=.7, grey=.7, rain=.3, r=.62, dirt=.6, dust=.12, vary=.14); S = dict(kind='galv', dirt=.6); W, D = .56, .52
     for s in (-1, 1):
         x = s * (W / 2 - .024); M.box((.048, .048, .635), (x, -D / 2 + .03, .3175), T, b=.005, seg=3)
         back = curve([(x, .235, 0), (x, .225, .22), (x, .225, .42), (x, .262, .66), (x, .325, .92)], 5); M.tube(back, 1, T, sect=[(a, b) for a, b in rrect(.046, .052, .006, 3)], up=(0, 1, 0))
@@ -190,7 +190,7 @@ def parasol(M):
     M.tube(curve([(.024, 0, 1.96), (.030, .01, 1.7), (.027, 0, 1.50), (.034, -.012, 1.44)], 6), .0022, dict(kind='fabric', c='#cfc8b8', weave=.002), n=8)
 
 def picnic_table(M):
-    T = dict(kind='wood', t='larch', tint='#e8c8a0', grey=.68, r=.72, dirt=.6, dust=.15, vary=.2, ground=.35, bump=1.3); S = dict(kind='galv', dirt=.6, rust=.35); L = 1.80; kn = lambda v: Vector((v.x, v.y, v.z + .0012 * mnoise.noise(v * 5)))
+    T = dict(kind='wood', t='larch', tint='#e4d6b4', sat=.62, grey=.95, rain=.5, r=.72, dirt=.6, dust=.15, vary=.2, ground=.35, bump=1.3); S = dict(kind='galv', dirt=.6, rust=.35); L = 1.80; kn = lambda v: Vector((v.x, v.y, v.z + .0012 * mnoise.noise(v * 5)))
     for i in range(5): M.box((L + M.rnd(-.006, .006), .140, .040), (M.rnd(-.004, .004), -.296 + i * .148, .735), T, b=.004, seg=3, cuts=10, deform=kn, rot=(M.rnd(-.3, .3), M.rnd(-.08, .08), 0))
     for s in (-1, 1): [M.box((L + M.rnd(-.006, .006), .132, .040), (M.rnd(-.004, .004), s * (.60 + j * .139), .440), T, b=.004, seg=3, cuts=10, deform=kn, rot=(M.rnd(-.3, .3), 0, 0)) for j in (0, 1)]
     for x in (-.60, .60):
@@ -240,7 +240,7 @@ def fire_pit(M):
     for i in range(26): a, q = r.uniform(0, 2 * pi), r.uniform(.03, .25); M.box((r.uniform(.02, .05), r.uniform(.018, .035), r.uniform(.015, .03)), (q * math.cos(a), q * math.sin(a), .188), CH, rot=(r.uniform(0, 90), r.uniform(0, 90), r.uniform(0, 180)), b=.005, seg=1)
 
 def fence_panel(M):
-    T = dict(kind='wood', t='larch', tint='#e8c79f', grey=.6, r=.78, dirt=.5, dust=.05, vary=.22, ground=.5, bump=1.4); P = dict(T, grey=.5, vary=.08); S = dict(kind='galv', dirt=.6, rust=.5); W, H = 1.83, 1.80
+    T = dict(kind='wood', t='larch', tint='#e4d6b2', sat=.65, grey=.9, rain=.6, r=.78, dirt=.5, dust=.05, vary=.22, ground=.5, bump=1.4); P = dict(T, grey=.5, vary=.08); S = dict(kind='galv', dirt=.6, rust=.5); W, H = 1.83, 1.80
     for s in (-1, 1): M.box((.098, .098, 2.05), (s * (W / 2 + .049), 0, 1.025), P, b=.004, cuts=8, deform=lambda v: v + Vector((.002 * mnoise.noise(v * 1.7), .002 * mnoise.noise(v * 1.9 + Vector((9, 0, 0))), 0))); M.loft([[(x, y, z) for x, y in rrect(w, w, .002, 2)] for w, z in ((.125, 0), (.125, .018), (.012, .050))], P, at=(s * (W / 2 + .049), 0, 2.05), b=.002)
     for z in (.30, .92, 1.56): M.box((W, .038, .080), (0, .030, z), T, b=.003, cuts=6)
     n = 17; w = .125; p = (W - w) / (n - 1)
