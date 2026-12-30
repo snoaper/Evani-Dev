@@ -356,14 +356,14 @@ def angled_hood():
         return o
     A = 180-ang
     with node('panel', (0, 22, 268)):
-        o = ext(rr(W, 300, 3, 4, 0, 196), 0, 6, 'black-glass', b=1, seg=3); move(o, (0, 268, 2.1), rot=('X', A))
-        move(ext(rr(W-40, 280, 3, 4, 0, 196), -14, 0, 'zinc', b=1), (0, 268, 2.1), rot=('X', A))
-    o = ext(rr(W, 44, 3, 4, 0, 24), 0, 6, 'black-glass', b=1, seg=3); move(o, (0, 268, 2.1), rot=('X', A))
+        o = ext(rr(W, 300, 3, 4, 0, 196), 0, 6, 'black-glass', b=1, seg=3); move(o, (0, 259, -.9), rot=('X', A))
+        move(ext(rr(W-40, 280, 3, 4, 0, 196), -14, 0, 'zinc', b=1), (0, 259, -.9), rot=('X', A))
+    o = ext(rr(W, 44, 3, 4, 0, 24), 0, 6, 'black-glass', b=1, seg=3); move(o, (0, 259, -.9), rot=('X', A))
     im, d = canvas(900, 130); g = (225, 228, 232, 255)
     d.arc((60, 35, 120, 95), -60, 240, fill=g, width=6); d.line((90, 25, 90, 62), fill=g, width=6)
     for i in range(4): d.text((260+130*i, 65), str(i+1), font=font(54, True), fill=g if i != 1 else ICE, anchor='mm')
     d.ellipse((790, 35, 830, 75), outline=g, width=6); d.line((800, 86, 820, 86), fill=g, width=6)
-    move(decal(im, (0, 25, 6), 180, 26, 'top', glow=1.2), (0, 268, 2.1), rot=('X', A))
+    move(decal(im, (0, 25, 6), 180, 26, 'top', glow=1.2), (0, 259, -.9), rot=('X', A))
     box(-135, 135, 62, 297, 300, 640, 'black-steel', 1.5)
 
 
