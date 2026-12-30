@@ -1,7 +1,8 @@
 """Batch 9's own building blocks: soft edges, cushions, fixings, fur, faces, hands and figures."""
 import families
+import forge
 from families import *  # noqa: F401,F403
-from forge import S, inset, ico, waves, seen
+from forge import S, inset, ico, waves, seen, refine
 
 V3 = np.array
 SK, HAIR = 'skin', 'hair'  # kinds for bare skin and for hair
@@ -385,6 +386,11 @@ def turf(n, R, h=.14, at_=(0, 0, 0), sq=None, tint=('#37601f', '#9cc05a')):
         tuft(7, h*rand(.7, 1.2), h*.06, h*.25, at_=(at_[0]+x, at_[1]+y, at_[2]), tint=tint)
 
 
+def sdf(prims, k=.1, res=34, *a, **kw):
+    """forge.sdf with coarser cells the more triangles a model has to save."""
+    return forge.sdf(prims, k, res*min(1, (2/S.lean)**.4), *a, **kw)
+
+
 _MORE = {'6': '453616050110304142331302', '8': '130201103041423313040516364544 4433', '9': '011030414536160504133344', '.': '2021', ':': '2122 2425', '/': '0046', '%': '0046 0616 3040'}
 
 
@@ -738,3 +744,40 @@ def cable(pts, r, m='rubber', plug=None):
     tube(pts, r, m, 9, 6)
     if plug:
         turn([(0, 0), (r*2, 0), (r*2, r*2.4), (r*1.2, r*5), (0, r*5)], plug, tuple(pts[-1]), r=r*.4)
+
+
+def wrap9(poly, f, a0, z0, m='gloss#1c1a1c', t=.0015, lim=.02, s=1.):
+    """Lay a flat drawing (x along the wall, z up) on a turned pot whose radius at height z is f(z), a0 in radians."""
+    p = extr(np.asarray(poly, float)*s, t*2, m=m, b=0)
+    refine(p, lim, 900)
+    X = p.V.copy()
+    z = X[:, 2]+z0
+    r = np.array([f(q) for q in z])
+    a = a0+X[:, 0]/np.maximum(r, .02)
+    r = r-X[:, 1]
+    p.V = np.c_[r*np.cos(a), r*np.sin(a), z]
+    return p
+
+
+def capsule2(a, b, r0, r1, n=6):
+    """Outline of a tapered stroke, for drawing figures."""
+    a, b = V3(a, float), V3(b, float)
+    w = math.atan2(b[1]-a[1], b[0]-a[0])
+    return [(a[0]+r0*math.cos(t), a[1]+r0*math.sin(t)) for t in np.linspace(w+math.pi/2, w+3*math.pi/2, n)] + \
+        [(b[0]+r1*math.cos(t), b[1]+r1*math.sin(t)) for t in np.linspace(w-math.pi/2, w+math.pi/2, n)]
+
+
+def arm9(sh, el, wr, side, sk='#d9a07a', r=(.052, .045, .031), m=None, c=None, cuff=0., curl=.5, palm=(0, 0, -1), hand=True, glove=None, res=36, reach=.085, d=None, spread=.16):
+    """Upper arm, forearm and hand; bare, or in a sleeve of m+c that stops cuff short of the wrist. Returns the grip."""
+    sh, el, wr = (V3(q, float) for q in (sh, el, wr))
+    f = (wr-el)/np.linalg.norm(wr-el)
+    if m:
+        w2 = wr-f*cuff
+        sdf(tinted(limb(sh, el, r[0]*1.12, r[1]*1.12)+limb(el, w2, r[1]*1.12, r[2]*1.25), c), .016, res, m+'#ffffff')
+        folds(last(), [(el, reach, f), (sh, reach, el-sh)], .0045, 85)
+        if cuff:
+            sdf(tinted([(tuple(w2-f*.04), tuple(wr+f*.012), r[2]*1.05, r[2]*.92)], sk), .004, 20, SK+'#ffffff')
+    else:
+        sdf(tinted(limb(sh, el, r[0], r[1]*.9, .06, .45)+limb(el, wr+f*.01, r[1]*.95, r[2], .06, .28), sk), .014, res, SK+'#ffffff')
+    if hand:
+        return hand9(tuple(wr), tuple(f if d is None else d), palm, side, sk, curl, glove=glove, spread=spread, res=38)

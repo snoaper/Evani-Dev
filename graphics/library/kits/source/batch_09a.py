@@ -1488,7 +1488,7 @@ def _():
         tail = (y > .13) | (x > .125); q = np.where(tail & (z < .07), np.clip(np.sin(np.arctan2(y-.05, x-.05)*17)*2-.4, 0, 1), q)
         return mix(C*(1+.12*n[:, None]), k, q*.82)
     fl = lambda X: np.c_[X[:, 0]*.6, np.where(X[:, 2] > .33, 1., .25), np.where(X[:, 2] > .33, .1, -1.)]
-    V = beast(P, .011, 70, HAIR, cuts=[((0, 0, -5), None, (5, 5, 5.001))], coat=coat, amp=.0012, freq=70, fur=dict(n=3600, L=.017, w=.005, flow=fl, lift=.07, keep=lambda X: 1-.93*((X[:, 1] < -.07) & (X[:, 2] > .33))))
+    V = beast(P, .011, 70, HAIR, cuts=[((0, 0, -200), None, (200, 200, 200.001))], coat=coat, amp=.0012, freq=70, fur=dict(n=3600, L=.017, w=.005, flow=fl, lift=.07, keep=lambda X: 1-.93*((X[:, 1] < -.07) & (X[:, 2] > .33))))
     f = lambda x, z: front(V, x, z)
     for s in sides():
         ear9((s*.04, -.022, .412), (s*.056, -.03, .478), .056, c, '#e8a898', look=(s*.35, -1, .1)); [strand([(s*(.032+q*.004), -.035, .417), (s*(.038+q*.004), -.045, .44)], .003, b, (0, -1, 0)) for q in range(4)]
@@ -1508,7 +1508,7 @@ def _():
         P += [((s*(.066+q*.0145), y, .017), None, (.0105, .015, .013), 0, b) for q in (-1, 0, 1) for y in (-.301, .127)]
         P += [((s*.063, -.195, .438), (s*.092, -.205, .405), .024, .027, d), ((s*.092, -.205, .405), (s*.1, -.215, .345), .027, .02, d)]
     fl = lambda X: np.c_[X[:, 0]*1.5, np.where(X[:, 1] < -.2, .9, .6), np.where(X[:, 2] > .3, .05, -.75)]
-    V = beast(P, .011, 74, HAIR, cuts=[((0, 0, -5), None, (5, 5, 5.001))], coat=lambda X, C: C*(1+.1*waves(X, 30, 4))[:, None]*np.clip(.82+X[:, 2:]*.8, .8, 1.06), amp=.0025, freq=36, fur=dict(n=4200, L=.026, w=.0085, flow=fl, lift=.1, keep=lambda X: 1-.95*((X[:, 1] < -.255) & (X[:, 2] > .3))))
+    V = beast(P, .011, 74, HAIR, cuts=[((0, 0, -200), None, (200, 200, 200.001))], coat=lambda X, C: C*(1+.1*waves(X, 30, 4))[:, None]*np.clip(.82+X[:, 2:]*.8, .8, 1.06), amp=.0025, freq=36, fur=dict(n=4200, L=.026, w=.0085, flow=fl, lift=.1, keep=lambda X: 1-.95*((X[:, 1] < -.255) & (X[:, 2] > .3))))
     f = lambda x, z: front(V, x, z)
     for s in sides():
         eye9((s*.034, f(.034, .408)+.0085, .408), .0145, '#4a2a14', (s*.18, -1, .05), pupil=.95, white='#5a3a24', lid='skin#3a2418', lidk=-.15)
@@ -1552,7 +1552,7 @@ def _():
         P += [((s*.075, .1, .08), None, (.046, .08, .072), 0, c), ((s*.085, .1, .02), (s*.085, -.0, .017), .023, .02, c), ((s*.037, -.075, .1), (s*.036, -.115, .045), .032, .02, c), ((s*.036, -.115, .03), (s*.035, -.15, .017), .02, .016, b), ((s*.017, -.193, .199), None, (.018, .018, .016), 0, b)]
         P += [((s*(.085+q*.011), -.018, .013), None, (.008, .013, .01), 0, c) for q in (-1, 0, 1)]
     fl = lambda X: np.c_[X[:, 0], np.where(X[:, 2] > .19, 1, .8), np.full(len(X), -.45)]
-    V = beast(P, .012, 74, HAIR, cuts=[((0, 0, -5), None, (5, 5, 5.001))], coat=lambda X, C: C*(1+.05*waves(X, 34, 2))[:, None]*np.clip(.8+X[:, 2:]*1.4, .8, 1), amp=.0015, freq=50, fur=dict(n=4200, L=.02, w=.0075, flow=fl, lift=.1, vary=.08, keep=lambda X: 1-.93*((X[:, 1] < -.165) & (X[:, 2] > .17))))
+    V = beast(P, .012, 74, HAIR, cuts=[((0, 0, -200), None, (200, 200, 200.001))], coat=lambda X, C: C*(1+.05*waves(X, 34, 2))[:, None]*np.clip(.8+X[:, 2:]*1.4, .8, 1), amp=.0015, freq=50, fur=dict(n=4200, L=.02, w=.0075, flow=fl, lift=.1, vary=.08, keep=lambda X: 1-.93*((X[:, 1] < -.165) & (X[:, 2] > .17))))
     f = lambda x, z: front(V, x, z)
     for s in sides():
         ear9((s*.024, -.112, .262), (s*(.052 if s > 0 else .034), -.075, .4), .05, c, '#e8aaa4', look=(s*.35, -1, .1), cup=.75, n=9, t=.009)
@@ -1697,10 +1697,10 @@ def _():
 def _():
     turn([(0, 0), (.3, 0), (.31, .004), (.3, .012), (0, .012)], 'wood~.6#b98a56', r=.004)
     for i in range(190):  # hay
-        a, q = rand(0, TAU), .29*math.sqrt(rand()); L = rand(.05, .11); b = rand(0, TAU); x, y = q*math.cos(a), q*math.sin(a); z = .013+rand(0, .016); x2, y2 = x+L*math.cos(b), y+L*math.sin(b); k = min(1, .305/max(math.hypot(x2, y2), 1e-6)); tube([(x, y, z), ((x+x2*k)/2, (y+y2*k)/2, z+rand(.002, .012)), (x2*k, y2*k, z)], .0012, 'straw#'+pick('d8bd70', 'c8a858', 'b8b060'), 3, 0)
+        a, q = rand(0, TAU), .29*math.sqrt(rand()); L = rand(.05, .11); b = rand(0, TAU); x, y = q*math.cos(a), q*math.sin(a); z = .013+rand(0, .016); x2, y2 = x+L*math.cos(b), y+L*math.sin(b); k = min(1, .305/max(math.hypot(x2, y2), 1e-6)); tube([(x, y, z), ((x+x2*k)/2, (y+y2*k)/2, z+rand(.002, .012)), (x2*k, y2*k, z)], .0012, 'leaf#'+pick('d8bd70', 'c8a858', 'b8b060'), 3, 0)
     w = ['wood#c89a62', 'wood#ba8c54', 'wood#d0a470']
     for s in sides():
-        [box(.012, .19, .03, (s*.124, .13, .02+.0315*i), pick(*w), b=.002) for i in range(4)]
+        [box(.012, .17, .03, (s*.124, .13, .02+.0315*i), pick(*w), b=.002) for i in range(4)]
     [box(.234, .012, .03, (0, .22, .02+.0315*i), pick(*w), b=.002) for i in range(4)]; d9 = np.vstack([[(-.055, .0), (.055, .0)], [(.055*math.cos(t), .055+.045*math.sin(t)) for t in np.linspace(0, math.pi, 12)]]); extr([(-.13, 0), (.13, 0), (.13, .125), (0, .205), (-.13, .125)], .012, (0, .038, .02), w[0], b=.002, holes=[d9]); extr([(-.13, .125), (.13, .125), (0, .205)], .012, (0, .222, .02), w[0], b=.002); box(.24, .17, .003, (0, .13, .021), 'black', b=0); box(.23, .003, .12, (0, .205, .025), 'black', b=0)
     for s in sides():
         with at(0, .13, .232, (0, s*31.6, 0)):
@@ -1710,7 +1710,7 @@ def _():
     with at(.08, -.12, .014, (0, 0, 25)):
         P = [((0, .045, .062), None, (.052, .062, .052), 0, c), ((0, -.02, .062), None, (.051, .05, .05), 0, b), ((0, -.075, .074), None, (.041, .046, .041), 0, d), ((0, -.112, .066), None, (.026, .024, .024), 0, b), ((0, -.1, .09), None, (.012, .03, .012), 0, b)]
         P += [((s*.029, y, .022), (s*.031, y-.016, .012), .012, .008, '#e8b0a4') for s in sides() for y in (-.05, .06)]+[((s*(.031+q*.006), y-.022, .008), (s*(.031+q*.0085), y-.032, .006), .0034, .0022, '#e8b0a4') for s in sides() for y in (-.05, .06) for q in (-1, 0, 1)]
-        V = beast(P, .0075, 56, HAIR, cuts=[((0, 0, -5), None, (5, 5, 5.001))], amp=.0014, freq=60, fur=dict(n=4600, L=.021, w=.005, flow=(.42, .9, -.35), lift=.05))
+        V = beast(P, .0075, 56, HAIR, cuts=[((0, 0, -200), None, (200, 200, 200.001))], amp=.0014, freq=60, fur=dict(n=4600, L=.021, w=.005, flow=(.42, .9, -.35), lift=.05))
         f = lambda x, z: front(V, x, z)
         for s in sides():
             x0 = .031; eye9((s*x0, f(x0, .084)+.0055, .084), .0078, '#2a1210', (s*.95, -1, .1), pupil=.9, white='#2a1210', lid='skin#4a3430', lidk=.2)
@@ -1741,9 +1741,9 @@ def _():
         eye9((s*(flank(V, -.6, 1.17)-.009), -.6, 1.17), .0205, '#2a160c', (s, -.45, 0), pupil=1.2, white='#3a2418', lid='skin#4a2c1a', lidk=-.1); ball(.0115, (s*.026, f(.026, .995)+.006, .995), 'gloss#140c0a', s=(.8, .7, 1.1), rot=(0, 0, s*20), seg=12, rows=9)
     tube([(-.03, f(.03, .965)-.0, .965), (0, f(0, .963)-.001, .962), (.03, f(.03, .965)-.0, .965)], .0025, 'skin#5a3a30', 5, 3)
     # mane, forelock, tail in locks
-    cr = lambda t: V3([0, -.545+.33*t, 1.27-.27*t-.03*math.sin(math.pi*t)]); H = ['#e4cfa0', '#d2b67e', '#efe0b8', '#c8a868']
+    cr = lambda t: V3([0, -.53+.36*t, 1.28-.235*t]); H = ['#e4cfa0', '#d2b67e', '#efe0b8', '#c8a868']
     for i in range(46):
-        t = (i % 23)/22+rand(-.015, .015); p = cr(min(1, max(0, t))); s = -1 if i < 32 else 1; L = rand(.2, .29); strand([tuple(p+[0, 0, -.012]), tuple(p+[s*.035, .008, .02]), tuple(p+[s*(.088+.03*t), .012, -L*.4]), tuple(p+[s*(.1+.035*t)+rand(-.01, .02), .02+rand(-.03, .03), -L])], rand(.017, .025), H[i % 4], (s, 0, .2))
+        t = (i % 23)/22+rand(-.015, .015); p = cr(min(1, max(0, t))); s = -1 if i < 32 else 1; L = rand(.2, .29); strand([tuple(p+[0, 0, -.012]), tuple(p+[s*.035, .008, .02]), tuple(p+[s*(.1+.055*t), .012, -L*.4]), tuple(p+[s*(.118+.075*t)+rand(-.01, .02), .02+rand(-.03, .03), -L])], rand(.017, .025), H[i % 4], (s, 0, .2))
     [strand([(rand(-.02, .02), -.535, 1.265), (rand(-.03, .03), -.62, 1.262), (rand(-.045, .045), -.665, 1.19), (rand(-.05, .05), -.685+rand(0, .02), rand(1.09, 1.14))], .016, H[i % 4], (0, -1, .4)) for i in range(11)]
     for i in range(34):
         a, q = i*2.4, math.sqrt(i/34); x, y = q*math.cos(a), q*math.sin(a); strand([(x*.02, .47+y*.015, .93), (x*.045, .575+y*.03, .9+y*.02), (x*.075, .625+y*.05, .68), (x*.08+rand(-.02, .02), .61+y*.06, .42), (x*.05+rand(-.02, .02), .59+y*.05, rand(.2, .3))], .026, H[i % 4], (x, y+.6, 0))
