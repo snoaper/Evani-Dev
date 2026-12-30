@@ -21,7 +21,7 @@ def plant(id, title, tags, seed=1, tex=2048):
 @plant('snake-plant', 'Snake plant in a concrete pot', ['sansevieria', 'mother in law tongue', 'succulent'], 3)
 def snake(r):
     z, rad = pot(r, 'concrete', .13, .22, saucer=False)
-    w = profile(.16, .3)
+    w = profile(.14, .52)
 
     def bands(c, X, Y, W, s, low, mid, r):
         wav = Y * 34 + 1.1 * low + .5 * mid + 1.4 * np.sin(X * 3 + low)
@@ -156,7 +156,7 @@ def fiddle(r):
 def rubber(r):
     z, rad = pot(r, 'sage', .14, .25, saucer=False)
     w = profile(.55, .62)
-    lg = blade('rubber-leaf', leaf_maps('rubber', w, 22, 1024, veins=22, rise=.12, dark='1a2417', light='33402a', vein='6d3b34',
+    lg = blade('rubber-leaf', leaf_maps('rubber', w, 22, 1024, veins=22, rise=.12, dark='23321c', light='43532f', vein='84483c',
                                         vein_w=.004, mid_w=.02, rough=.2, relief=.5, net=0, brown=.1))
     sg = green('rubber-stem', (.10, .055, .04))
     for a, h in ((0, .95), (2.1, .78), (4.3, .62)):
@@ -237,7 +237,7 @@ def zz(r):
             sd = unit(fl - ax * np.dot(fl, ax)) * (1 if k % 2 else -1)
             d = unit(sd * .9 + ax * (.55 + .6 * q) + unit(np.cross(ax, fl)) * r.uniform(.15, .5))
             s = r.uniform(.065, .085) * (1 - .35 * abs(q - .6))
-            leaf(lg, p, d, np.cross(d, np.cross(ax, sd)) if False else unit(np.cross(d, np.cross(sd, ax))), s, s * .46, w, r, droop=.35, fold=.25, wave=.01, rows=6, cols=4)
+            leaf(lg, p, d, np.cross(d, np.cross(ax, sd)) if False else unit(np.cross(d, np.cross(sd, ax))), s, s * .46, w, r, droop=.35, fold=.25, wave=.01, rows=8, cols=4)
     lg.build(), sg.build()
 
 
@@ -424,7 +424,9 @@ def jade(r):
 
     def grow(p, d, L, rd, lev):
         pts, e = bow(p, d, L, -.15, 5, r, .1)
-        tube(b, pts, np.linspace(rd, rd * .72, 5), 8, .2)
+        tube(b, pts, np.linspace(rd, rd * .72, 5), 12, .2)
+        k = np.linspace(-.98, .98, 7)  # swollen joint, so the branches grow out of each other
+        tube(b, pts[-1] + np.outer(k * rd * .82, e), np.sqrt(1 - k ** 2) * rd * .82, 12, .2)
         if lev:
             a0 = r.uniform(0, 6)
             for k in range(3 if lev == 3 else 2 + (r.random() < .35)):
@@ -515,7 +517,7 @@ def column(r):
     z, rad = pot(r, 'white', .13, .2, saucer=False)
     sk, sp = cactus_skin('column-skin', '2f5c3c', '4f8055'), Geo(real.material('spine', color=(.30, .22, .13), rough=.6))
     for H, R, b in ((.92, .046, (0, .01)), (.62, .040, (.07, -.02)), (.38, .035, (-.062, -.035))):
-        ribbed('cactus-body', r, H, R, 7, z - .015, sk, sp, .027, lambda t: (.93 + .07 * math.sin(t * 19)) * max(.02, 1 - max(0, (t - .9) / .1) ** 2.4) ** .5, 8, .017, base=b, depth=.33)
+        ribbed('cactus-body', r, H, R, 7, z - .015, sk, sp, .027, lambda t: (.93 + .07 * math.sin(t * 19)) * max(1e-5, 1 - max(0, (t - .9) / .1) ** 2.4) ** .5, 8, .017, base=b, depth=.33)
     sp.build()
 
 
