@@ -9,6 +9,11 @@ def save(k):
 
 
 # ---- blended solids ----------------------------------------------------------------------------
+def rich(k=1.3):
+    """Call first in a builder whose detail should not be thinned past k: the model may use the room up to 60,000 triangles."""
+    S.lean = min(S.lean, k)
+
+
 def cone(a, b, ra, rb=None, c=None, k=None, w=1.):
     """Round cone between two points. w under 1 only paints: the shape is left alone within that share."""
     return dict(t='c', a=np.asarray(a, float), b=np.asarray(b, float), r=(ra, ra if rb is None else rb), c=c, k=k, w=w)
@@ -153,7 +158,7 @@ def wrinkles(spots, base=0., freq=22., seed=3):
             d = np.asarray(d, float)
             d = d/np.linalg.norm(d)
             g = np.exp(-(e*e).sum(1)/(r*r))
-            s = np.sin((e @ d+.022*n)*TAU*(fr[0] if fr else 26))
+            s = np.sin((e @ d+.040*n)*TAU*(fr[0] if fr else 26))
             out += h*g*(1-2*np.abs(s)**.7)
         return out.reshape(P.shape[:-1])
     return fn
@@ -322,9 +327,9 @@ def hairdo(col, hs, fem=False, hat=None):
     face = [ell((0, -.115, -.030), (.066, .085, .086), k=.012), ell((0, -.02, -.112), (.12, .13, .085), k=.012)]
     face += [ell((s*.085, -.018, -.010), (.024, .036, .040), k=.010) for s in sides()]
     if hs == 'short':
-        G += [cone((-.045, -.052, .092), (.040, -.060, .090), .024, .027), ell((0, .062, -.02), (.062, .048, .055))]
+        G += [cone((-.045, -.052, .092), (.040, -.060, .090), .024, .027), ell((0, .0645, -.017), (.0615, .048, .055))]
     elif hs == 'buzz':
-        G = [ell((0, .014, .038), (.0785, .0985, .087))]
+        G = [ell((0, .015, .041), (.0790, .0985, .0875))]
     elif hs in ('long', 'pony', 'bun', 'bob'):
         for s in sides():
             G += [cone((s*.012, -.070, .098), (s*.068, -.050, .040), .020, .015)]
@@ -345,7 +350,7 @@ def hairdo(col, hs, fem=False, hat=None):
             q = np.array([.080*math.cos(a)*math.cos(e), .02+.098*math.sin(a)*math.cos(e), .046+.082*math.sin(e)])
             G.append(ell(q, g.uniform(.019, .026), k=.008))
     elif hs == 'fringe':
-        G += [cone((-.050, -.062, .088), (.046, -.086, .058), .024, .016), ell((0, .062, -.02), (.062, .048, .055))]
+        G += [cone((-.050, -.062, .088), (.046, -.086, .058), .024, .016), ell((0, .0645, -.017), (.0615, .048, .055))]
     if hat is not None:
         face.append(slab((0, .02, hat+.2), (.3, .3, .2), .004, k=.004))
     tone = lambda P: .72+.36*np.clip(.5+.5*np.sin(np.arctan2(P[:, 0], -(P[:, 1]-.02))*30+5*np.sin(P[:, 2]*26+np.arctan2(P[:, 0], -(P[:, 1]-.02))*3)+np.hypot(P[:, 0], P[:, 1]-.02)*40), 0, 1)
@@ -391,7 +396,7 @@ def boot(knee, ankle, sk='#4a3222', sole='#1d1916', toe=(0, -1, 0), h=.0, shaft=
 ARM = dict(down=((.265, .015, 1.135), (.285, -.055, .885)), hip=((.36, .06, 1.16), (.215, -.07, 1.0)), hold=((.27, -.02, 1.13), (.235, -.24, 1.10)))
 
 
-def figure(H=1.75, w=1., sk='#d9a07a', top='#3f6a9a', low='#3a3f4a', shoe='#4a3222', arms=(None, None), feet=None, sleeve='long', m='cloth', lm='cloth', belly=0., fem=False, robe=None, trim=None, belt='#3a2618', cuffs=None,
+def figure(H=1.75, w=1., sk='#d9a07a', top='#3f6a9a', low='#3a3f4a', shoe='#4a3222', arms=(None, None), feet=None, sleeve='long', m='cloth~.5', lm='cloth~.5', belly=0., fem=False, robe=None, trim=None, belt='#3a2618', cuffs=None,
            grips=(None, None), curl=(.35, .35), shaft=.0, glove=None, hem=.0, laces=True, chest=0., pads=0., collar=None, headed=True, toes=None, waist=1., boots=True, muscle=0., **hd):
     """Clothed standing figure facing -Y. arms lists (elbow, wrist) in metres at 1.75 m for the right (-X) and left arm,
     grips the direction of a held bar for each hand, feet the (knee, ankle) points. hd goes to head().
@@ -399,19 +404,20 @@ def figure(H=1.75, w=1., sk='#d9a07a', top='#3f6a9a', low='#3a3f4a', shoe='#4a32
     h = H/1.75
     A = [arms[i] or tuple((x*s, y, z) for x, y, z in ARM['down']) for i, s in enumerate((-1, 1))]
     L = feet or [((s*.115, -.022, .51), (s*.128, .02, .095)) for s in sides()]
-    sw = (.165 if fem else .186)*w
+    sw = (.158 if fem else .176)*w
     out = {}
     with at(s=h):
         # upper body
-        sh = [np.array([s*sw, .012, 1.398]) for s in sides()]
+        sh = [np.array([s*sw, .012, 1.388]) for s in sides()]
         G = [slab((0, .008, 1.300), (.148*w, .088*w+chest*.3, .125), .085, top), slab((0, .002, 1.10), ((.122 if fem else .138)*w*waist, .094*w*waist, .16), .09, top), ell((0, .010, .985), (.150*w, .108*w, .085), top), cone((-.05*w, .016, 1.445), (.05*w, .016, 1.445), .052, None, top)]
         if belly:
             G.append(ell((0, -.055-belly*.2, 1.09), (.155*w, belly, .165), top))
         if fem:
             G += [ell((s*.062, -.072, 1.315), (.058, .055, .055), top) for s in sides()]
         elif chest or muscle:
-            G += [ell((s*.070*w, -.070*w, 1.345), (.078*w, .045*w+chest, .062), top) for s in sides()]
-        folds = [((0, -.09, 1.02), .13, (0, 0, 1), .0055, 21), ((0, .10, 1.04), .13, (0, 0, 1), .005, 21)]
+            G += [ell((s*.066*w, -.056*w, 1.335), (.080*w, .037*w+chest*.8, .078), top, k=.07) for s in sides()]
+        folds = [((0, -.09, 1.02), .13, (.15, 0, 1), .0075, 12), ((0, .10, 1.04), .13, (.1, 0, 1), .0055, 12)]
+        folds += [((s*.13*w, -.02, 1.06), .10, (s*.7, 0, 1), .0048, 11) for s in sides()]+[((s*.125*w, -.055, 1.315), .075, (s*1., .2, -.75), .0040, 12) for s in sides()]
         bare = sleeve in ('short', 'none')
         skinny = []
         for i, s in enumerate(sides()):
@@ -419,20 +425,25 @@ def figure(H=1.75, w=1., sk='#d9a07a', top='#3f6a9a', low='#3a3f4a', shoe='#4a32
             a = sh[i]
             u, v = (e-a)/np.linalg.norm(e-a), (q-e)/np.linalg.norm(q-e)
             r = .0545*w**.8+pads+muscle*.012
-            G.append(ell(a, (.060*w+pads, .064*w+pads, .062*w+pads), top))
-            G.append(cone((s*.05*w, .018, 1.455), a+[0, 0, .004], .046*w, .052*w, top))
+            G.append(ell(a, (.057*w+pads, .061*w+pads, .060*w+pads), top))
+            G.append(cone((s*.040*w, .018, 1.470), a+[-s*.012, 0, .002], .040*w, .049*w, top))
             if bare:
                 cut = a+(e-a)*(.55 if sleeve == 'short' else .12)
-                G.append(cone(a, cut, r*1.14, r*1.12, top))
+                G.append(cone(a, cut, r*1.14, r*max(1.17, (.97+.25*muscle)*1.12), top))
                 skinny += [cone(a, a+(e-a)*.5, r*.93, r*(.95+.25*muscle), sk), cone(a+(e-a)*.5, e, r*(.93+.25*muscle), r*.74, sk), cone(e, e+(q-e)*.38, r*.80, r*(.80+.1*muscle), sk), cone(e+(q-e)*.38, q, r*(.78+.08*muscle), .0285, sk)]
             else:
                 f = q+v*.004 if not glove else q-v*.012
                 G += [cone(a, e, r*1.06, r*.92, top), cone(e, f, r*.93, .0400*w**.5+pads*.6, top)]
-                folds += [(e, .085, u*.6+v*.4, .0055, 24), (e+v*.17, .07, v, .0035, 30), (a+[0, 0, -.06], .07, u+[0, 0, .4], .004, 24)]
+                folds += [(e, .095, u*.6+v*.4+[.12*s, 0, 0], .0085, 13), (e+v*.17, .075, v+[0, .5, 0], .0036, 13), (a+u*.13, .085, u+[0, 0, .9], .0040, 11)]
+                G += [cone(f-v*.016, f-v*.006, .0425*w**.5+pads*.6, .0430*w**.5+pads*.6, top, k=.006)]
         if hem:
             G += [cone((0, .008, .98), (0, .008, .98-hem), .14*w, .165*w, top)]
             folds += [((0, 0, .98-hem*.7), .24, (1, .35, 0), .008, 13)]
         cuts = [cone((0, -.004, 1.505), (0, .012, 1.62), .060, .075, k=.006)]
+        for i in range(2) if sleeve == 'short' else ():
+            e = np.array(A[i][0], float)
+            u = (e-sh[i])/np.linalg.norm(e-sh[i])
+            cuts.append(cone(sh[i]+(e-sh[i])*.66+u*.082, e+u*.05, .084, .084, k=.003))
         if hem:
             cuts.append(slab((0, 0, .98-hem-.30), (.6, .6, .25), .01, k=.004))
         elif not robe:
@@ -443,11 +454,6 @@ def figure(H=1.75, w=1., sk='#d9a07a', top='#3f6a9a', low='#3a3f4a', shoe='#4a32
             n = len(skinny)//2
             for p in (skinny[:n], skinny[n:]):
                 sculpt(p, .03, .0075, 'skin', tol=.0005)
-            for i, s in enumerate(sides()) if sleeve == 'short' else ():
-                a, e = sh[i], np.array(A[i][0], float)
-                c = a+(e-a)*.63
-                with within(frame(c, np.cross(e-a, (0, 1, .1)), e-a)):
-                    torus(r*1.13, .0055, m=m+top, seg=26, seg2=6)
         # lower body
         if robe:
             nf = 11
@@ -469,7 +475,7 @@ def figure(H=1.75, w=1., sk='#d9a07a', top='#3f6a9a', low='#3a3f4a', shoe='#4a32
                 hip = np.array([s*.082*w, .004, .905])
                 d, f = (k_-hip)/np.linalg.norm(k_-hip), (a_-k_)/np.linalg.norm(a_-k_)
                 G += [cone(hip, k_, .088*w, .062*w**.7, low), cone(k_, k_+f*.14, .062*w**.7, .062*w**.7, low), cone(k_+f*.14, a_-f*(.0 if not shaft else .1), .062*w**.7, (.048 if shaft else .055)*w**.5, low)]
-                F += [(k_+[0, -.02, 0], .10, d, .0055, 21), (a_-f*.05, .10, f, .0065, 25), (hip+d*.08, .11, d+[s*.6, 0, 0], .0045, 19)]
+                F += [(k_+[0, -.02, 0], .11, d+[s*.15, 0, 0], .0075, 12), (a_-f*.05, .11, f+[s*.1, 0, 0], .0075, 15), (hip+d*.08, .12, d+[s*.9, 0, 0], .0072, 12), (hip+d*.24, .10, d+[-s*.6, 0, 0], .0030, 9)]
             sculpt(G, .035, .0104, lm, [slab((0, 0, 1.30), (.5, .5, .30), .01, k=.004), ell((0, -.02, .70), (.012, .10, .10), k=.03)], wrinkles(F, .0008), tol=.0011, shade=mottled(.88, 1.05))
             for i, s in enumerate(sides()) if boots else ():
                 boot(L[i][0], L[i][1], shoe, toe=toes[i] if toes else (s*.22, -1, 0), shaft=shaft, laces=laces, cuff=cuffs)
@@ -503,7 +509,7 @@ def figure(H=1.75, w=1., sk='#d9a07a', top='#3f6a9a', low='#3a3f4a', shoe='#4a32
         if collar:
             for s in sides():
                 loft([[(s*.012, -.080, 1.468), (s*.050, -.094, 1.425), (s*.056, -.086, 1.424), (s*.018, -.072, 1.472)], [(s*.064, -.040, 1.512), (s*.092, -.050, 1.462), (s*.096, -.040, 1.462), (s*.066, -.030, 1.512)], [(s*.060, .062, 1.530), (s*.082, .078, 1.480), (s*.080, .084, 1.480), (s*.056, .068, 1.530)], [(s*.0, .088, 1.532), (s*.0, .106, 1.482), (s*.0, .112, 1.482), (s*0, .094, 1.532)]], collar, sm=4, soft=45)
-        hc = np.array([0, -.012, 1.636])
+        hc = np.array([0, -.014, 1.624])
         if headed:
             head(hc, 1.07, sk, fem=fem, **hd)
         M = S.stack[-1]

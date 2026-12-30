@@ -1,123 +1,776 @@
-"""Batch 10: steampunk, underwater, wasteland, household and shop, pickups."""
-from families import *  # noqa: F401,F403
-
-SP = 'open-world-rpg puzzle-platformer 3d-action-adventure'
+"""Batch 10: steampunk and underwater."""
+from parts10 import *  # noqa: F401,F403
 
 
 # ---- steampunk
+SP = 'open-world-rpg puzzle-platformer 3d-action-adventure'
+
+
 @asset('buildings', 'clock-tower-steampunk', SP+' city-builder', 'brass gears victorian landmark')
 def _():
-    box(3.0, 3.0, .5, m='stone#7a746c', b=.03); box(2.4, 2.4, 7, (0, 0, .5), 'brick#7a4a38'); [box(.3, .3, 7.1, (s*1.12, q*1.12, .5), 'stone#8a8478', b=.02) for s in sides() for q in sides()]; [box(2.75, 2.75, .2, (0, 0, z), 'copper', b=.03) for z in (2.9, 5.2, 7.5)]
-    box(2.7, 2.7, 2.6, (0, 0, 7.7), 'walnut', b=.03)
+    st, bk, cu, br = 'stone#8a8478', 'brick#7a4a38', 'copper', 'brass'
+    for i in range(3):
+        box(3.5-.3*i, 3.5-.3*i, .18, (0, 0, .18*i), 'stone#7a746c', b=.03)
+    box(2.4, 2.4, 7.1, (0, 0, .5), bk, b=.02)
+    for s in sides():
+        for q in sides():
+            for k in range(13):
+                box(.46 if k % 2 else .34, .34 if k % 2 else .46, .5, (s*1.1, q*1.1, .54+k*.54), st, b=.025)
+            box(.5, .5, 1.5, (s*1.2, q*1.2, .5), st, b=.04, taper=.86)
+    for z, w in ((2.9, 2.72), (5.2, 2.72), (7.45, 2.9)):
+        box(w, w, .12, (0, 0, z), st, b=.03)
+        box(w+.14, w+.14, .09, (0, 0, z+.12), cu, b=.03)
+        box(w-.04, w-.04, .08, (0, 0, z+.2), st, b=.02)
     for k in range(4):
         with at(rot=(0, 0, k*90)):
-            with at(0, -1.36, 9.0):
-                cyl(1.08, .08, m='brass', axis='y', c=True, seg=44); cyl(.94, .1, m='glow#fff0c0*.8', axis='y', c=True, seg=44); [box(.05 if i % 3 else .09, .02, .16, (.8*math.sin(i*TAU/12), -.055, .8*math.cos(i*TAU/12)), 'black', (0, math.degrees(i*TAU/12), 0), c=True, b=0) for i in range(12)]; extr([(-.05, -.15), (.05, -.15), (0, .72)], .02, (0, -.065, 0), 'black', b=0, rot=(0, 40, 0)); extr([(-.06, -.15), (.06, -.15), (0, .5)], .02, (0, -.085, 0), 'black', b=0, rot=(0, -60, 0)); cyl(.08, .06, (0, -.08, 0), 'brass', axis='y', c=True)
-            window(.6, 1.1, (0, -1.21, 3.5), frame='copper', lit='glow#ffd890*1.2'); [extr(gear(12, r, r*.18), .08, (x, -1.24, z), m, holes=[circ(r*.4, 16)], b=0) for x, z, r, m in ((-.45, 6.3, .5, 'brass'), (.42, 6.55, .38, 'copper'))]
-    box(1.0, .1, 1.7, (0, -1.24, .5), 'walnut', b=.02); [box(1.02, .13, .07, (0, -1.24, .8+i*.6), 'brass') for i in range(3)]
-    hull([(s*a, q*a, z) for s in sides() for q in sides() for a, z in ((1.55, 10.3), (.25, 12.6))], 'metal#3a6a5a'); box(3.2, 3.2, .16, (0, 0, 10.24), 'copper', b=.03); lathe([(.12, 0), (.2, .1), (.08, .3), (.03, 1.2), (0, 1.25)], (0, 0, 12.5), 'brass', 20); ball(.16, (0, 0, 13.0), 'brass', seg=18, rows=12)
-    [(tube([(s*1.2, .6, 1), (s*1.6, .6, 1), (s*1.6, .6, 6.5), (s*1.6, .6, 7)], .13, 'copper', 12, 0), lathe([(.13, 0), (.22, .1), (.22, .3), (.18, .3), (.12, .1)], (s*1.6, .6, 7), 'copper', 18), [torus(.14, .03, (s*1.6, .6, z), 'brass', seg=18, seg2=6) for z in (2, 4, 6)]) for s in sides()]
+            # lower stage: door at the front, lancets elsewhere
+            if k:
+                surround(.55, 1.5, .13, .14, st, (0, -1.22, 1.05), 7)
+                extr(archway(.55, 1.5), .06, (0, -1.2, 1.05), 'gloss#23323c', b=0)
+                for x in (-.13, .13):
+                    box(.03, .06, 1.42, (x, -1.23, 1.05), 'blackiron', b=0)
+                for z in (1.4, 1.8, 2.15):
+                    box(.55, .06, .03, (0, -1.23, z), 'blackiron', b=0)
+            # lit double window with a sill on corbels
+            surround(.62, 1.35, .12, .14, st, (0, -1.22, 3.42), 7)
+            extr(archway(.62, 1.35), .05, (0, -1.206, 3.42), 'glow#ffd890*1.1', b=0)
+            box(.05, .08, 1.3, (0, -1.23, 3.42), 'walnut', b=.01)
+            for z in (3.8, 4.2):
+                box(.62, .07, .04, (0, -1.23, z), 'walnut', b=.008)
+            box(1.05, .3, .1, (0, -1.3, 3.3), st, b=.02)
+            for s in sides():
+                box(.12, .2, .18, (s*.36, -1.27, 3.12), st, b=.02, taper=1.2)
+            # exposed movement in a framed recess
+            box(1.62, .1, 1.62, (0, -1.21, 5.55), 'walnut', b=.02)
+            box(1.42, .12, 1.42, (0, -1.21, 5.65), 'darksteel', b=.02)
+            for x, z, r, n, m, y in ((-.28, 6.2, .43, 18, br, 0), (.35, 6.55, .3, 12, cu, .0), (.36, 6.02, .24, 10, 'steel', .0), (-.28, 6.2, .18, 9, 'gold', -.09)):
+                with at(x, -1.31+y, z, (0, n*3, 0)):
+                    cog(n, r, r*.17, .06, m, 5 if r > .3 else 0)
+            for s in sides():
+                for z in (5.72, 7.0):
+                    bolt((s*.76, -1.26, z-.06), r=.035, m=br)
+            # clock stage
+            box(2.62, .1, 2.45, (0, -1.3, 7.75), 'walnut', b=.02)
+            for s in sides():
+                box(.26, .16, 2.45, (s*1.24, -1.33, 7.75), 'mahogany', b=.03)
+                box(.34, .22, .16, (s*1.24, -1.34, 7.72), br, b=.03)
+                box(.34, .22, .16, (s*1.24, -1.34, 10.05), br, b=.03)
+            with at(0, -1.36, 8.97):
+                with aim((0, 0, 0), (0, -1, 0)):
+                    lathe([(.9, 0), (1.1, 0), (1.12, .05), (1.06, .1), (1.02, .1), (1.0, .16), (.95, .17), (.92, .1), (.9, .1), (.9, 0)], m=br, seg=64)
+                    cyl(.92, .05, m='glow#fff0c8*.7', seg=56, b=0)
+                    torus(.62, .012, (0, 0, .055), 'black', seg=56, seg2=5)
+                    ticks(.9, 60, .1, .012, z=.055, a0=0, a1=360, skip=True)
+                    for i in range(12):
+                        a = i*TAU/12
+                        n = (3, 1, 2, 3, 2, 1, 2, 3, 4, 2, 1, 2)[i]
+                        with at(.71*math.sin(a), .71*math.cos(a), .05, (0, 0, -math.degrees(a))):
+                            for j in range(n):
+                                mark(.026, .15, (j-(n-1)/2)*.05, 0, .008)
+                    for i in range(16):
+                        rivet(polar(1.06, i*TAU/16, .09), (0, 0, 1), .028, 'gold')
+                with node(f'hands_{k}', 0, -.09, 0):
+                    extr([(-.05, -.2), (.05, -.2), (.02, 0), (.045, .5), (0, .8), (-.045, .5), (-.02, 0)], .02, (0, -.05, 0), 'black', b=.003, rot=(0, 40, 0))
+                    extr([(-.06, -.16), (.06, -.16), (.025, 0), (.07, .3), (0, .55), (-.07, .3), (-.025, 0)], .02, (0, -.015, 0), 'black', b=.003, rot=(0, -60, 0))
+                    with aim((0, 0, 0), (0, -1, 0)):
+                        lathe([(0, 0), (.07, 0), (.07, .07), (.04, .1), (0, .1)], m=br, seg=20)
+            # cornice brackets
+            for i in range(7):
+                box(.1, .24, .2, (-1.2+.4*i, -1.42, 10.045), 'mahogany', b=.02, taper=(1, 1.3))
+            # roof slope with standing seams and a round dormer
+            for i in range(-4, 5):
+                x = i*.34
+                t = min(1, (1.66-abs(x))/(1.66-.24))
+                a, b = A((x, -1.66, 10.46)), A((x, -1.66+t*1.42, 10.46+t*2.42))
+                if t > .1:
+                    beam(a, b, .035, .06, 'metal#3a6a5a', (0, -.86, .5))
+            with at(0, -1.02, 11.15):
+                cyl(.24, .5, (0, .02, 0), 'metal#3a6a5a', axis='y', c=True, seg=24)
+                with aim((0, -.24, 0), (0, -1, 0)):
+                    lathe([(.15, 0), (.26, 0), (.27, .04), (.2, .08), (.15, .05)], m=cu, seg=28)
+                    cyl(.16, .03, m='glow#ffd890*1', seg=24, b=0)
+                    for a in (0, 90):
+                        box(.3, .025, .03, (0, 0, .025), 'walnut', (0, 0, a), c=True, b=0)
+    # entrance
+    surround(.9, 1.95, .2, .2, st, (0, -1.24, .54), 9)
+    extr(archway(.9, 1.95), .1, (0, -1.2, .54), 'walnut', b=.01)
+    for i in range(5):
+        box(.15, .04, 1.45, (-.34+.17*i, -1.26, .56), 'mahogany', b=.012)
+    for z in (.85, 1.55):
+        for s in sides():
+            box(.4, .03, .07, (s*.22, -1.285, z), 'blackiron', b=.008)
+            for i in range(3):
+                rivet((s*(.1+.12*i), -1.3, z+.035), r=.018, m=br)
+    torus(.06, .014, (.12, -1.31, 1.25), br, axis='y', seg=18, seg2=6)
+    for i in range(3):
+        box(1.5-.12*i, .28, .17, (0, -1.9+.24*i, .02+.17*i), st, b=.025)
+    for s in sides():
+        tube([(s*.75, -1.25, 2.3), (s*.75, -1.5, 2.42), (s*.75, -1.6, 2.3)], .022, 'blackiron', 7)
+        box(.17, .17, .26, (s*.75, -1.6, 2.0), 'glow#ffd070*1.5', b=.01)
+        for a in sides():
+            for b in sides():
+                box(.025, .025, .28, (s*.75+a*.085, -1.6+b*.085, 1.99), br, b=0)
+        rhull([(s*.75+a*.13, -1.6+b*.13, 2.27) for a in sides() for b in sides()]+[(s*.75, -1.6, 2.4)], cu, .008)
+    # roof
+    box(3.1, 3.1, .12, (0, 0, 10.24), 'mahogany', b=.02)
+    box(3.35, 3.35, .1, (0, 0, 10.36), cu, b=.03)
+    hull([(s*a, q*a, z) for s in sides() for q in sides() for a, z in ((1.66, 10.44), (.24, 12.86))], 'metal#3a6a5a')
+    for s in sides():
+        for q in sides():
+            rod((s*1.66, q*1.66, 10.47), (s*.24, q*.24, 12.88), .045, cu)
+            lathe([(0, 0), (.1, 0), (.06, .06), (.09, .14), (.05, .24), (0, .42)], (s*1.6, q*1.6, 10.46), br, 16)
+    lathe([(0, 0), (.36, 0), (.36, .08), (.26, .14), (.2, .3), (.28, .36), (.24, .46), (.08, .56), (.05, .9), (.1, .96), (.05, 1.04), (.03, 1.6), (0, 1.62)], (0, 0, 12.8), br, 28)
+    with node('weathervane', 0, 0, 14.0):
+        rod((-.42, 0, 0), (.4, 0, 0), .016, br)
+        extr([(.4, -.08), (.62, 0), (.4, .08), (.44, 0)], .02, m=br, b=.002)
+        extr([(-.42, 0), (-.66, .16), (-.56, 0), (-.66, -.16)], .02, m=cu, b=.002)
+        cog(12, .13, .03, .03, 'gold', 4)
+    # steam pipework up both flanks
+    for s in sides():
+        x = s*1.62
+        tube([(s*1.15, .55, .95), (x-s*.12, .55, .95), (x, .55, 1.07), (x, .55, 6.9)], .12, cu, 14, 0)
+        lathe([(.12, 0), (.2, .06), (.24, .22), (.22, .34), (.18, .34), (.2, .22), (.1, .08)], (x, .55, 6.85), br, 22)
+        for z in (1.5, 3.1, 4.7, 6.3):
+            fitting((x, .55, z), (0, 0, 1), .12)
+            box(.32, .08, .07, (x-s*.25, .55, z-.03), 'blackiron', b=.01)
+        gauge((x, .42, 2.3), (0, -1, 0), .15, val=.4+.2*s)
+        handwheel((x+s*.24, .55, 3.9), (s, 0, 0), .17, stem=.16)
 
 
 @asset('scifi', 'gear-cluster-brass', SP+' factory-automation', 'steampunk cogs mechanism')
 def _():
-    box(1.7, .5, .12, m='walnut', b=.02); box(1.5, .06, 1.3, (0, .16, .12), 'darksteel', b=.02); [cyl(.03, .08, (s*.68, .16, z), 'brass', axis='y', c=True, seg=12) for s in sides() for z in (.22, 1.32)]
-    for x, z, r, n, m, y, a in ((-.3, .62, .36, 20, 'brass', 0, 0), (.21, .84, .235, 13, 'copper', .008, 8), (.44, .46, .2, 11, 'steel', 0, 0), (-.42, 1.1, .17, 10, 'copper', -.012, 12), (.24, .84, .11, 8, 'gold', -.1, 0)):
+    box(1.72, .52, .05, m='mahogany', b=.012)
+    box(1.62, .44, .07, (0, 0, .05), 'walnut', b=.02)
+    for s in sides():
+        for q in sides():
+            ball(.035, (s*.78, q*.2, .0), 'brass', seg=16, rows=8)
+            screw((s*.75, q*.17, .118), (0, 0, 1), .014)
+    extr(rrect(1.5, 1.32, .06, 5, y=.78), .05, (0, .16, 0), 'darksteel', b=.008)
+    fr = rrect(1.54, 1.36, .08, 5, y=.78)
+    extr(fr, .07, (0, .155, 0), 'brass', b=.01, holes=[rrect(1.4, 1.22, .04, 5, y=.78)])
+    for x in (-.72, -.36, 0, .36, .72):
+        for z in (.135, 1.425):
+            rivet((x, .118, z), r=.014, m='gold')
+    for z in (.45, .78, 1.1):
+        for s in sides():
+            rivet((s*.735, .118, z), r=.014, m='gold')
+    # damascened back plate
+    for i in range(5):
+        for j in range(4):
+            torus(.11, .002, (-.56+.28*i, .134, .33+.29*j), 'steel', axis='y', seg=28, seg2=4)
+    for x, z, r, n, m, y, a, k in ((-.3, .62, .36, 20, 'brass', 0, 0, 6), (.21, .84, .235, 13, 'copper', .008, 8, 5), (.44, .46, .2, 11, 'steel', 0, 0, 4),
+                                   (-.42, 1.1, .17, 10, 'copper', -.012, 12, 3), (.21, .84, .11, 8, 'gold', -.1, 0, 0), (.5, 1.17, .1, 9, 'brass', .0, 5, 0)):
+        cyl(r*.2, .16, (x, .1, z), 'darksteel', axis='y', c=True, seg=18)
         with node('gear_%d' % n, x, y, z):
             with at(rot=(0, a, 0)):
-                k = 5 if r > .2 else 4 if r > .15 else 0
-                w = [[(q*math.cos(t), q*math.sin(t)) for q, T in ((r*.68, np.linspace(j*TAU/k+.14, (j+1)*TAU/k-.14, 7)), (r*.34, np.linspace((j+1)*TAU/k-.26, j*TAU/k+.26, 5))) for t in T] for j in range(k)]
-                extr(gear(n, r+.022, .044), .07, m=m, holes=w, b=0); cyl(r*.24, .11, m='darksteel', axis='y', c=True, seg=22); cyl(r*.1, .26, (0, .035, 0), 'chrome', axis='y', c=True, seg=14)
-    tube([(.6, .1, 1.1), (.75, .0, 1.25), (.75, 0, .5), (.72, 0, .12)], .035, 'copper', 10); cyl(.1, .04, (.55, .1, 1.2), 'brass', axis='y', c=True, seg=26); cyl(.085, .045, (.55, .098, 1.2), 'white', axis='y', c=True, seg=26); rod((.55, .07, 1.2), (.6, .07, 1.25), .006, 'gloss#c8302a')
+                cog(n, r+.022, .044 if r > .12 else .03, .07, m, k)
+        with aim((x, y-.07, z), (0, -1, 0)):
+            lathe([(0, 0), (r*.1+.01, 0), (r*.09+.008, .02), (.008, .034), (0, .034)], m='chrome', seg=18)
+    # bridge plate holding the two upper arbors
+    extr(spline([(.05, 1.0), (.2, 1.02), (.4, 1.24), (.58, 1.3), (.62, 1.2), (.5, 1.08), (.33, .82), (.21, .74), (.1, .82)], 5, True), .02, (0, -.17, 0), 'gold', b=.005)
+    for x, z in ((.21, .84), (.5, 1.17)):
+        with aim((x, -.18, z), (0, -1, 0)):
+            lathe([(0, 0), (.03, 0), (.026, .012), (.012, .012), (.01, .006), (0, .006)], m='gem#c02040', seg=20)
+    for x, z in ((.13, .96), (.36, 1.02), (.6, 1.26)):
+        screw((x, -.18, z), r=.012, m='steel')
+        cyl(.012, .3, (x, -.02, z), 'brass', axis='y', c=True, seg=10)
+    # steam line and gauge
+    tube([(.68, .06, .12), (.68, .06, .98), (.68, .02, 1.06), (.68, -.04, 1.1)], .03, 'copper', 14, 4)
+    fitting((.68, .06, .3), (0, 0, 1), .03)
+    fitting((.68, .06, .8), (0, 0, 1), .03)
+    cyl(.045, .05, (.68, .06, .12), 'brass', seg=18)
+    gauge((.68, -.03, 1.12), (0, -1, 0), .1, val=.55)
+    coil((-.62, .06, .2), (-.62, .06, .42), .03, .006, 7, 'steel')
+    for z in (.18, .42):
+        cyl(.04, .015, (-.62, .06, z), 'brass', seg=16)
+    rod((-.62, .06, .13), (-.62, .06, .52), .012, 'steel')
 
 
 @asset('scifi', 'boiler-steam-pressure', SP+' factory-automation tycoon', 'steampunk furnace engine')
 def _():
-    c = 'copper'
-    [box(.16, .16, .35, (s*.42, q*.42, 0), 'iron', b=.01) for s in sides() for q in sides()]; lathe([(0, .3), (.55, .3), (.62, .36), (.62, 1.5), (.55, 1.72), (.3, 1.9), (0, 1.95)], m=c, seg=44, sm=1); [torus(.625, .035, (0, 0, z), 'brass', seg=44, seg2=8) for z in (.42, .95, 1.48)]; [ball(.022, (.64*math.cos(a), .64*math.sin(a), z), 'brass', seg=8, rows=5) for z in (.5, .87, 1.03, 1.4) for a in np.arange(20)*TAU/20]
-    with at(0, -.6, .42):
-        box(.5, .1, .42, m='iron', b=.015); cyl(.13, .03, (0, -.05, .21), 'glow#ff7a20*1.6', axis='y', c=True, seg=24); torus(.14, .025, (0, -.06, .21), 'brass', axis='y', seg=26, seg2=7); [rod((x, -.075, .1), (x, -.075, .32), .009, 'iron') for x in (-.06, 0, .06)]
-    for x, z, r in ((-.2, 1.22, .13), (.16, 1.2, .1)):
-        y = -math.sqrt(.62**2-x*x)-.03
-        cyl(r, .07, (x, y, z), 'brass', axis='y', c=True, seg=28); cyl(r*.84, .075, (x, y-.002, z), 'white', axis='y', c=True, seg=28); [box(.008, .004, r*.18, (x+r*.68*math.sin(a), y-.041, z+r*.68*math.cos(a)), 'black', (0, math.degrees(a), 0), c=True, b=0) for a in np.linspace(-2.2, 2.2, 8)]; rod((x, y-.043, z), (x+r*.5, y-.043, z+r*.3), .006, 'gloss#c8302a')
-    cyl(.16, .7, (0, .1, 1.85), 'iron', seg=22); lathe([(.16, 0), (.26, .08), (.26, .16), (.2, .16), (.14, .02)], (0, .1, 2.5), 'brass', 26); tube([(.6, 0, 1.3), (.95, 0, 1.3), (.95, 0, .3), (.95, 0, 0)], .07, c, 12, 0); [torus(.075, .022, (.95, 0, z), 'brass', seg=18, seg2=6) for z in (.25, 1.05)]; torus(.13, .02, (.95, -.14, .7), 'gloss#c8302a', axis='y', seg=24, seg2=7); [rod((.95, -.14, .7), (.95+.13*math.cos(a), -.14, .7+.13*math.sin(a)), .012, 'gloss#c8302a') for a in (.5, 2.6, 4.7)]; rod((.95, -.14, .7), (.95, 0, .7), .02, 'brass'); tube([(-.6, .1, .6), (-.85, .1, .6), (-.85, .1, 1.9), (-.4, .1, 2.0)], .05, 'brass', 10, 0)
+    c, b = 'copper', 'brass'
+    lathe([(0, 0), (.72, 0), (.72, .05), (.68, .08), (0, .08)], m='blackiron', seg=48)
+    for a in np.arange(4)*TAU/4+TAU/8:
+        tube([polar(.5, a, .5), polar(.56, a, .3), polar(.6, a, .14), polar(.63, a, .08)], [.05, .042, .045, .07], 'blackiron', 10, 4)
+        bolt(polar(.68, a+.12, .06), (0, 0, 1), .018)
+        bolt(polar(.68, a-.12, .06), (0, 0, 1), .018)
+    lathe([(0, .3), (.5, .3), (.6, .33), (.62, .38), (.62, 1.5), (.6, 1.62), (.53, 1.74), (.42, 1.83), (.3, 1.89), (.2, 1.91), (0, 1.92)], m=c, seg=64)
+    for z in (.42, .95, 1.48):
+        lathe([(.615, -.05), (.645, -.05), (.65, -.035), (.638, -.02), (.638, .02), (.65, .035), (.645, .05), (.615, .05)], (0, 0, z), b, 64)
+        rivet_ring(30, .638, z, .015, 'gold')
+    for a in (.6, 2.2, 3.7, 5.4):     # lapped seams
+        for z0, z1 in ((.49, .89), (1.02, 1.42)):
+            p, q = polar(.618, a+(z0 > 1)*.5, z0), polar(.618, a+(z0 > 1)*.5, z1)
+            beam(p, q, .08, .014, c, unit(p*[1, 1, 0]))
+            for t in np.linspace(.06, .94, 7):
+                for d in (-.045, .045):
+                    aa = a+(z0 > 1)*.5+d
+                    rivet(polar(.627, aa, z0+(z1-z0)*t), polar(1, aa), .009, b)
+    # firebox: framed door, hinges, latch, grate glow
+    box(.62, .22, .52, (0, -.55, .36), 'blackiron', b=.03)
+    extr(rrect(.56, .46, .05, 4, y=.62), .04, (0, -.675, 0), 'iron', b=.008, holes=[archway(.36, .32)+[0, .46]])
+    extr(archway(.37, .33), .02, (0, -.655, .455), 'glow#ff6a18*1.8', b=0)
+    for i in range(6):
+        rod((-.14+.056*i, -.67, .46), (-.14+.056*i, -.67, .77-.02*abs(i-2.5)), .009, 'blackiron')
+    for i in range(3):
+        blob(.05, (-.1+.1*i, -.655, .48), 'glow#ff9a3a*2', (1, .4, .7), sub=2)
+    for x in (-.25, .25):
+        for z in (.43, .62, .81):
+            bolt((x, -.695, z), r=.013, m=b)
+    for z in (.52, .72):
+        cyl(.016, .07, (-.31, -.69, z), b, c=True, seg=12)
+        box(.1, .012, .03, (-.24, -.7, z-.015), b, b=.003)
+    tube([(.2, -.7, .58), (.2, -.74, .6), (.2, -.74, .68), (.2, -.7, .7)], .01, b, 8)
+    box(.5, .2, .03, (0, -.74, .33), 'iron', b=.006)
+    for i in range(5):
+        rock(.05, .045, .04, (-.16+.075*i, -.76+.02*(i % 2), .36), 'black', sub=1)
+    # instruments
+    for x, z, r, v in ((-.22, 1.22, .135, .45), (.14, 1.24, .1, .7)):
+        y = -math.sqrt(.62**2-x*x)
+        cyl(.03, .1, (x, y-.02, z), b, axis='y', c=True, seg=14)
+        gauge((x, y-.055, z), (0, -1, 0), r, val=v)
+    # sight glass
+    a = -.75
+    p = polar(.7, a, 0)
+    for z in (.62, .86):
+        rod(polar(.6, a, z), p+[0, 0, z], .016, b)
+        extr(circ(.03, 6), .05, tuple(p+[0, 0, z-.025]), b, 'xy', b=.004)
+    cyl(.016, .2, tuple(p+[0, 0, .64]), 'glass', seg=14)
+    cyl(.012, .12, tuple(p+[0, 0, .64]), 'liquid#3a7bd0', seg=12)
+    # chimney
+    lathe([(.24, 0), (.24, .04), (.19, .06), (.17, .1), (.165, .62), (.19, .64), (.19, .68), (.165, .7), (.17, .74), (.27, .84), (.28, .9), (.24, .92), (.22, .88), (.12, .72), (0, .72)], (0, .12, 1.84), 'blackiron', 36)
+    [rivet(polar(.215, k*TAU/10, 1.88)+[0, .12, 0], (0, 0, 1), .013, b) for k in range(10)]
+    # safety valve
+    lathe([(0, 0), (.06, 0), (.06, .03), (.035, .05), (.035, .12), (.055, .14), (.05, .2), (0, .21)], (-.28, -.14, 1.82), b, 20)
+    coil((-.28, -.14, 2.03), (-.28, -.14, 2.13), .025, .005, 5)
+    beam((-.28, -.14, 2.14), (.0, -.3, 2.16), .025, .012, b)
+    ball(.035, (.0, -.3, 2.13), 'blackiron', seg=16, rows=10)
+    # outlet pipe with valve wheel, feed pipe with pump
+    tube([(.58, 0, 1.3), (.9, 0, 1.3), (.95, 0, 1.25), (.95, 0, .12), (.95, 0, 0)], .062, c, 16, 0)
+    for z in (.3, 1.05):
+        fitting((.95, 0, z), (0, 0, 1), .062)
+    fitting((.74, 0, 1.3), (1, 0, 0), .062)
+    lathe([(0, 0), (.13, 0), (.13, .03), (0, .03)], (.95, 0, 0), 'blackiron', 24)
+    ball(.11, (.95, 0, .7), b, s=(1, 1, .95), seg=24, rows=14)
+    handwheel((.95, -.26, .7), (0, -1, 0), .15, stem=.14)
+    tube([(-.58, .1, .6), (-.8, .1, .6), (-.87, .1, .67), (-.87, .1, 1.88), (-.8, .1, 1.95), (-.36, .1, 1.95), (-.3, .1, 1.86)], .045, b, 14, 0)
+    for z in (.85, 1.6):
+        fitting((-.87, .1, z), (0, 0, 1), .045, c)
+    clamp((-.87, .1, 1.25), (0, 0, 1), .05, 'blackiron')
+    with at(-.87, .1, 1.1):
+        extr(gear(16, .1, .018), .03, (0, -.08, 0), 'gold', b=.003, holes=[circ(.03, 12)])
+    extr(rrect(.3, .1, .02, 3, y=1.0), .012, (.3, -.555, -.02), b, rot=(0, 0, 30), b=.003)
 
 
 @asset('fantasy', 'top-hat-goggles', SP, 'steampunk costume wearable')
 def _():
-    k = 'leather#3a2a24'
-    lathe([(0, .24), (.115, .24), (.118, .23), (.1, .08), (.103, .012), (.17, .012), (.175, .004), (.17, 0), (.095, 0), (.09, .1), (0, .11)], m=k, seg=44, sm=1); [torus(.17, .005, (0, 0, .008), 'brass', seg=44, seg2=6)]; lathe([(.101, .015), (.108, .016), (.106, .06), (.099, .06)], m='leather#7a4a2a', seg=40)
+    k, lb = 'felt#2c2226', 'hide#6a3f22'
+
+    def oval(p, m, sx=.92, sy=1.08, seg=72, soft=60, curl=0):
+        q = lathe(p, m=m, seg=seg, soft=soft)
+        r = np.hypot(q.local[:, 0], q.local[:, 1])
+        q.V[:, 0] *= sx
+        q.V[:, 1] *= sy
+        if curl:
+            f = np.clip((r-.1)/.075, 0, 1.2)
+            q.V[:, 2] += curl*f**2*(np.abs(q.V[:, 0])/np.maximum(r, 1e-6))**2-.012*f**2*(np.abs(q.V[:, 1])/np.maximum(r, 1e-6))**2
+        return q
+    # crown with a slight waist, flat top with a welt, brim rolled up at the sides
+    prof = spline([(.1035, .014), (.1, .05), (.0985, .1), (.1015, .16), (.109, .21), (.1165, .238)], 5)
+    oval([*prof, (.1185, .243), (.1175, .2485), (.112, .2505), (.06, .2475), (0, .2465)], k)
+    brim = [(.095, .012), (.12, .0135), (.15, .0145), (.172, .016), (.176, .013), (.172, .0095), (.15, .008), (.12, .007), (.095, .006), (.0935, .06), (0, .075)]
+    oval(brim, k, seg=64, curl=.03)
+    rim = lathe([(.1745+.0042*math.cos(t), .0128+.0042*math.sin(t)) for t in np.linspace(-1.5, 4.8, 9)], m='weave#4a3a3e', seg=64, soft=80)
+    r = np.hypot(rim.local[:, 0], rim.local[:, 1])
+    f = np.clip((r-.1)/.075, 0, 1.2)
+    c_, s_ = np.abs(rim.local[:, 0])/r, np.abs(rim.local[:, 1])/r
+    rim.V[:, 2] += .03*f**2*c_**2-.012*f**2*s_**2
+    rim.V[:, 0] *= .92
+    rim.V[:, 1] *= 1.08
+    oval([(.1025, .016), (.106, .016), (.1055, .035), (.1042, .056), (.1, .056)], lb)
+    el = lambda a, q, z: A((q*.92*math.sin(a), -q*1.08*math.cos(a), z))
+    for z in (.0195, .0525):
+        stitches([el(a, .1062, z) for a in np.linspace(0, TAU, 60)[:-1]], 44, .0045, .0005, closed=True)
+    # strap buckle at the back
+    p = el(math.pi, .1065, .036)
+    extr(rrect(.032, .034, .005, 3), .004, tuple(p+[0, .001, 0]), 'brass', holes=[rrect(.02, .022, .003, 3)], b=.001)
+    # goggles
     for s in sides():
-        with at(s*.043, -.108, .075, (-14, 0, s*20)):
-            cyl(.034, .03, m='brass', axis='y', c=True, seg=28); torus(.034, .005, (0, -.016, 0), 'copper', axis='y', seg=28, seg2=7); ball(.028, (0, -.008, 0), 'gem#3ac0b0', s=(1, .45, 1), seg=22, rows=12); [ball(.0035, (.034*math.cos(a), -.02, .034*math.sin(a)), 'gold', seg=6, rows=4) for a in np.arange(6)*TAU/6]
-    rod((-.012, -.121, .077), (.012, -.121, .077), .006, 'brass'); [extr(gear(9, r, r*.24), .006, tuple(p), m, 'xz', rot=(0, 0, 62), holes=[circ(r*.35, 12)], b=0) for p, r, m in (((.1, -.052, .045), .026, 'gold'), ((.107, -.028, .075), .018, 'copper'))]
-    [leaf(.18, .035, (.1, .03, .05), 'leaf'+c, (0, -70+8*i, 40+i*14), droop=.25, t=.001) for i, c in enumerate(('#c8302a', '#2a6a6a'))]
+        a = s*.42
+        with aim(el(a, .107, .068), unit(A((math.sin(a), -math.cos(a), .16)))):
+            lathe([(0, -.004), (.034, -.004), (.036, .0), (.036, .004), (.032, .007), (.032, .014), (.0365, .016), (.0375, .021), (.0355, .026), (.0305, .027), (.029, .022), (0, .02)], m='brass', seg=44)
+            knurl(.0378, .006, (0, 0, .0185), 'copper', 36, depth=.03)
+            lathe([(.0295, .02), (.022, .0245), (.011, .027), (0, .0278)], m='gem#1f8f86', seg=32, soft=80)
+            for i in range(8):
+                screw(polar(.0335, i*TAU/8, .0262), (0, 0, 1), .0021, 'gold')
+            for i in range(10):
+                box(.004, .0012, .006, tuple(polar(.0322, i*TAU/10, .0075)), 'black', (0, 0, math.degrees(i*TAU/10)+90), b=0)
+        b = s*.92
+        tube([el(s*x, q, z) for x, q, z in ((.74, .1085, .066), (.95, .1075, .063), (1.5, .106, .058), (2.4, .1055, .05), (3.14, .106, .046))], .0032, lb, 8, 5, flat=2.6)
+        extr(rrect(.012, .022, .003, 3), .003, tuple(el(b, .1105, .064)), 'brass', rot=(0, 0, math.degrees(b)), b=.0008)
+    tube([el(a, .1125+.004*math.cos(a*5), .071) for a in np.linspace(-.12, .12, 7)], .0036, 'brass', 10, 2)
+    # clockwork badge
+    for a, z, q, n, m in ((1.62, .062, .024, 14, 'gold'), (1.95, .083, .0165, 10, 'copper'), (1.4, .096, .0125, 9, 'brass')):
+        a = -a
+        p = el(a, .1055, z)
+        with aim(p, A((math.sin(a), -math.cos(a), .06))):
+            with at(rot=(90, 0, 0)):
+                cog(n, q, q*.2, .0035, m, 4 if q > .015 else 0)
+    # feathers with split barbs, tucked behind the badge
+    for i, (c, L, t) in enumerate((('#a02a28', .2, 68), ('#1f5f60', .17, 57), ('#c89a4a', .13, 47))):
+        p = el(-1.9, .108, .05)
+        with at(*p, rot=(0, -t, 150-i*16)):
+            plume(path([(0, 0, 0), (L*.4, 0, .004), (L*.8, .01, -.01), (L, .016, -.035)], 14), .024, 58, 'leaf', (c, c), .0032, 1.1, .08, (.0012, .0004), 'bone', .35)
 
 
 @asset('creatures', 'clockwork-spider-brass', SP+' tower-defense', 'steampunk mechanical enemy')
 def _():
-    ball(.2, (0, .2, .34), 'brass', s=(1, 1.2, .85), seg=30, rows=18); [torus(.2*math.cos(e), .012, (0, .2+.24*math.sin(e), .34), 'copper', axis='y', seg=30, seg2=6) for e in (-.5, 0, .5)]; ball(.12, (0, -.1, .32), 'copper', seg=24, rows=14); extr(gear(12, .1, .02), .03, (0, .2, .505), 'gold', 'xy', holes=[circ(.035, 14)], b=0)
-    with node('key', 0, .46, .36):
-        rod((0, -.04, 0), (0, .08, 0), .014, 'steel'); [torus(.035, .011, (s*.035, .1, 0), 'steel', axis='z', seg=18, seg2=6) for s in sides()]
-    [(ball(.034 if i == 0 else .02, (s*(.045+.03*i), -.205+.035*i, .34+.035*i), 'glow#ff4a20*1.6', seg=14, rows=9), torus(.036 if i == 0 else .022, .006, (s*(.045+.03*i), -.213+.035*i, .34+.035*i), 'gold', axis='y', seg=18, seg2=6)) for s in sides() for i in range(2)]; [tube([(s*.03, -.2, .25), (s*.05, -.26, .2), (s*.02, -.27, .15)], [.014, .01, .001], 'steel', 8) for s in sides()]
+    b, c, g, st = 'brass', 'copper', 'gold', 'steel'
+    # abdomen: riveted gores under a cut-away with the movement showing
+    with at(0, .21, .35, (12, 0, 0)):
+        lathe([(0, -.25), (.05, -.243), (.11, -.215), (.17, -.14), (.2, -.03), (.195, .07), (.165, .15), (.12, .21), (.06, .245), (0, .252)], m=b, seg=48, rot=(-90, 0, 0), soft=60)
+        for i in range(10):
+            a = i*TAU/10+.31
+            q = [(r*1.012*math.cos(a), z, r*1.012*math.sin(a)) for r, z in ((.06, -.24), (.125, -.2), (.185, -.09), (.2, 0), (.185, .1), (.12, .21), (.06, .245))]
+            tube(q, .0055, c, 6, 4)
+        for y, r in ((-.15, .164), (.0, .2005), (.14, .172)):
+            lathe([(r, -.012), (r+.012, -.012), (r+.014, 0), (r+.012, .012), (r, .012)], (0, y, 0), c, 48, rot=(-90, 0, 0))
+            for i in range(20):
+                a = i*TAU/20
+                rivet((( r+.012)*math.cos(a), y, (r+.012)*math.sin(a)), (math.cos(a), 0, math.sin(a)), .0055, g)
+        with aim((0, -.02, .185), (0, 0, 1)):
+            lathe([(.0, 0), (.1, 0), (.1, .022), (.085, .03), (.078, .022), (0, .018)], m=b, seg=36)
+            with at(0, 0, .034, (90, 0, 0)):
+                cog(16, .066, .012, .01, g, 5)
+            with at(.05, .03, .03, (90, 0, 0)):
+                cog(9, .03, .007, .009, st, 0)
+            for i in range(8):
+                screw(polar(.091, i*TAU/8, .027), (0, 0, 1), .0055, st)
+    # exhausts and spinnerets
+    for s in sides():
+        tube([(s*.09, .36, .43), (s*.11, .44, .47), (s*.12, .48, .55)], [.016, .015, .018], c, 12, 4)
+        torus(.018, .004, (s*.12, .481, .552), b, rot=(-20, 0, 0), seg=16, seg2=6)
+        lathe([(.018, 0), (.014, .03), (.003, .06), (0, .06)], (s*.03, .44, .28), st, 12, rot=(-100, 0, 0))
+    with node('key', 0, .47, .36):
+        cyl(.013, .1, (0, .02, 0), st, axis='y', c=True, seg=14)
+        extr(circ(.022, 6), .014, (0, -.02, 0), b, b=.002)
+        for s in sides():
+            torus(.034, .0095, (s*.037, .085, 0), st, seg=26, seg2=8)
+        ball(.014, (0, .075, 0), st, seg=12, rows=8)
+    # thorax and head
+    with at(0, -.07, .33):
+        lathe([(0, -.1), (.07, -.095), (.112, -.05), (.122, .02), (.1, .085), (.05, .12), (0, .125)], m=c, seg=36, rot=(-90, 0, 0), soft=60)
+        extr(spline([(0, -.09), (.07, -.05), (.085, .04), (.03, .1), (-.03, .1), (-.085, .04), (-.07, -.05)], 4, True), .012, (0, 0, .092), b, 'xy', b=.004)
+        for i in range(6):
+            screw(polar(.055, i*TAU/6+.5, .104), (0, 0, 1), .006, st)
+    with at(0, -.2, .345):
+        ball(.078, (0, 0, 0), b, s=(1.1, .95, .85), seg=30, rows=18)
+        torus(.08, .006, (0, .01, 0), c, axis='y', seg=30, seg2=6)
+        for s in sides():
+            for x, z, r in ((.034, .012, .026), (.068, .03, .017), (.03, .054, .012), (.012, .068, .008)):
+                n = unit(A((s*x, -.062, z)))
+                p = n*A((.086, .074, .066))
+                with aim(p, n):
+                    lathe([(0, 0), (r*1.15, 0), (r*1.2, r*.35), (r*1.0, r*.55), (r*.86, r*.4), (0, r*.3)], m=g, seg=22)
+                    ball(r*.84, (0, 0, r*.3), 'glow#ff3a18*1.6', s=(1, 1, .7), seg=16, rows=10, lo=0)
+            # chelicerae and fangs
+            tube([(s*.03, -.055, -.03), (s*.042, -.09, -.05), (s*.038, -.095, -.085)], [.02, .021, .015], c, 12, 4)
+            ball(.017, (s*.038, -.095, -.087), g, seg=14, rows=9)
+            tube([(s*.038, -.096, -.09), (s*.03, -.106, -.125), (s*.012, -.095, -.15)], [.011, .008, .0008], st, 10, 4)
+            q = [(s*.065, -.04, -.03), (s*.09, -.11, .0), (s*.085, -.16, -.05), (s*.08, -.165, -.1)]
+            tube(q, [.01, .009, .008, .004], b, 8, 0)
+            for p in q[1:3]:
+                ball(.0125, p, g, seg=10, rows=7)
     for s in sides():
         for i in range(4):
-            a = math.radians(-52+i*35)
-            d = np.array((s*math.cos(a), math.sin(a), 0)); p0 = np.array((0, .0, .32))+d*.13; p1 = p0+d*.2+[0, 0, .22]; p2 = p1+d*.27+[0, 0, -.22]; p3 = p2+d*.08+[0, 0, -.31]
-            rod(tuple(p0), tuple(p1), .018, 'brass'); rod(tuple(p1), tuple(p2), .015, 'copper'); rod(tuple(p2), tuple(p3), .012, 'steel', .002); [ball(.025, tuple(p), 'gold', seg=12, rows=8) for p in (p0, p1, p2)]
+            a = math.radians(-50+i*34)
+            d = A((s*math.cos(a), math.sin(a), 0))
+            u = A((-d[1], d[0], 0))
+            p0 = A((0, -.05, .32))+d*.105
+            p1, p2, p3, p4 = p0+d*.05+[0, 0, .01], p0+d*.24+[0, 0, .24], p0+d*.45+[0, 0, .03], p0+d*.55-[0, 0, .31]
+            rod(p0-d*.02, p1, .024, c)
+            for q in sides():     # twin femur rails with a piston between
+                beam(p1+u*q*.014, p2+u*q*.014, .006, .026, b, unit(np.cross(u, p2-p1)))
+            m = p1+(p2-p1)*.52
+            rod(p1+(p2-p1)*.1, m, .0095, c)
+            rod(m, p2-(p2-p1)*.05, .0055, 'chrome')
+            tube([p2, (p2+p3)/2+[0, 0, .012], p3], [.015, .018, .012], c, 10, 4)
+            coil(p2+(p3-p2)*.3+[0, 0, .006], p2+(p3-p2)*.62+[0, 0, .006], .02, .003, 6, g)
+            tube([p3, p3+(p4-p3)*.5+d*.02, p4], [.0125, .009, .0012], st, 9, 4)
+            for p, r in ((p1, .026), (p2, .025), (p3, .019)):
+                with aim(p, u):
+                    lathe([(0, -.024), (r*.7, -.024), (r, -.018), (r, .018), (r*.7, .024), (0, .024)], m=g, seg=18)
+                    for q in sides():
+                        extr(circ(r*.4, 6), .006, (0, 0, q*.025-.003), st, 'xy', b=0)
 
 
 @asset('vehicles', 'monowheel-steam', SP+' physics-driving arcade-racer', 'steampunk one wheel bike')
 def _():
-    with node('wheel', 0, 0, .95):
-        torus(.88, .06, m='rubber', axis='x', seg=60, seg2=10); torus(.8, .035, m='brass', axis='x', seg=60, seg2=8); [cyl(.02, .1, (0, .8*math.cos(a), .8*math.sin(a)), 'steel', axis='x', c=True, seg=8) for a in np.arange(36)*TAU/36]
-    torus(.7, .03, (0, 0, .95), 'copper', axis='x', seg=50, seg2=8, arc_=360); [(cyl(.075, .09, (0, .755*math.cos(a), .95+.755*math.sin(a)), 'steel', axis='x', c=True, seg=20), cyl(.03, .12, (0, .755*math.cos(a), .95+.755*math.sin(a)), 'brass', axis='x', c=True, seg=14)) for a in (-1.57, .3, 2.84)]
-    box(.26, .5, .09, (0, .12, .62), 'leather#6a3a22', b=.04); box(.26, .09, .4, (0, .4, .66), 'leather#6a3a22', (-14, 0, 0), b=.035); tube([(0, .45, .62), (0, .1, .56), (0, -.3, .5), (0, -.62, .6)], .03, 'copper', 10); lathe([(0, -.2), (.13, -.18), (.15, 0), (.13, .18), (0, .2)], (0, .3, .42), 'copper', 28, (0, 90, 0)); [torus(.152, .012, (x, .3, .42), 'brass', axis='x', seg=26, seg2=6) for x in (-.08, .08)]
-    [tube([(s*.16, .33, .5), (s*.22, .55, .62), (s*.22, .62, .95), (s*.22, .66, 1.05)], .028, 'brass', 10) for s in sides()]; rod((0, -.45, .52), (0, -.38, 1.0), .02, 'brass'); rod((-.24, -.36, 1.02), (.24, -.36, 1.02), .014, 'brass'); [cyl(.02, .1, (s*.2, -.36, 1.02), 'leather#6a3a22', axis='x', c=True) for s in sides()]; lathe([(0, .05), (.05, .05), (.08, 0), (0, 0)], (0, -.55, .82), 'brass', 24, (90, 0, 0)); cyl(.072, .01, (0, -.555, .82), 'glow#fff0b0*1.7', axis='y', c=True); rod((0, -.42, .82), (0, -.5, .82), .015, 'brass'); [box(.1, .1, .02, (s*.17, -.3, .5), 'steel') for s in sides()]; [rod((s*.12, .25, .36), (s*.32, .45, .0), .016, 'steel') for s in (1,)]
+    b, c, lt = 'brass', 'copper', 'hide#5e3420'
+    Z = .95
+    with node('wheel', 0, 0, Z):
+        tyre(.95, .15, .84, kind='mud', seg=72, lugs=56)
+        lathe([(.845, -.055), (.86, -.05), (.86, .05), (.845, .055), (.8, .045), (.79, .02), (.77, .02), (.77, -.02), (.79, -.02), (.8, -.045), (.845, -.055)], m=b, seg=72, axis='x')
+        for i in ring(40, .772, axis='x'):
+            box(.034, .024, .016, (0, 0, -.006), 'steel', c=True, b=.003)
+        for i in range(20):
+            a = i*TAU/20
+            for s in sides():
+                rivet((s*.05, .825*math.cos(a), .825*math.sin(a)), (s, 0, 0), .009, 'gold')
+    # inner frame: twin hoops with cross ties and guide rollers
+    for s in sides():
+        torus(.665, .017, (s*.075, 0, Z), c, axis='x', seg=64, seg2=9)
+    for a in np.arange(14)*TAU/14:
+        q = (0, .665*math.cos(a), Z+.665*math.sin(a))
+        rod((-.075, q[1], q[2]), (.075, q[1], q[2]), .009, b)
+    for a in (-1.95, -1.2, .35, 2.8, 1.57):
+        q = A((0, .708*math.cos(a), Z+.708*math.sin(a)))
+        with at(*q):
+            lathe([(0, -.03), (.052, -.03), (.056, -.022), (.042, -.014), (.042, .014), (.056, .022), (.052, .03), (0, .03)], m='steel', seg=26, axis='x')
+            rod((-.095, 0, 0), (.095, 0, 0), .012, b)
+        for s in sides():
+            beam((s*.088, .62*math.cos(a), Z+.62*math.sin(a)), (s*.088, .735*math.cos(a), Z+.735*math.sin(a)), .05, .01, b, (1, 0, 0))
+            bolt((s*.094, q[1], q[2]), (s, 0, 0), .014, 'steel')
+    # deck and saddle
+    for s in sides():
+        tube([(s*.075, .6, .66), (s*.13, .42, .56), (s*.14, 0, .5), (s*.13, -.32, .46), (s*.075, -.58, .62)], .021, c, 12, 5)
+    for y in (-.25, 0, .3):
+        rod((-.14, y, .49+.12*max(0, y)), (.14, y, .49+.12*max(0, y)), .014, b)
+    sh = lambda u, v: ((u-.5)*(.17+.14*v)*(1-.25*v**6), -.17+.4*v, .69+.05*v**3-.06*(abs(u-.5)*2)**2.4-.03*math.sin(math.pi*v)+.02*(1-v))
+    sheet(sh, 20, 20, lt, .03)
+    stitches([sh(.09, v) for v in np.linspace(.05, .95, 12)], 26, .009, .0012, lift=(0, 0, .016))
+    stitches([sh(.91, v) for v in np.linspace(.05, .95, 12)], 26, .009, .0012, lift=(0, 0, .016))
+    with at(0, .27, .82, (76, 0, 0)):
+        cushion(.27, .26, .07, m=lt, tufts=(3, 3))
+    for s in sides():
+        coil((s*.075, .17, .53), (s*.075, .17, .69), .024, .005, 6)
+        rod((s*.1, .24, .72), (s*.1, .3, .55), .009, b)
+    rod((0, -.08, .5), (0, -.08, .67), .016, 'steel')
+    # engine: boiler, cylinder, flywheel with belt
+    with at(0, .34, .4):
+        lathe([(0, -.2), (.07, -.195), (.12, -.17), (.135, -.13), (.135, .13), (.12, .17), (.07, .195), (0, .2)], m=c, seg=40, axis='x')
+        for x in (-.12, 0, .12):
+            lathe([(.13, -.012), (.146, -.012), (.146, .012), (.13, .012)], (x, 0, 0), b, 40, axis='x')
+            for i in range(16):
+                a = i*TAU/16
+                rivet((x, .146*math.cos(a), .146*math.sin(a)), (0, math.cos(a), math.sin(a)), .006, 'gold')
+        gauge((-.2, 0, .0), (-1, 0, 0), .07, val=.6)
+    for s in sides():
+        tube([(s*.13, .43, .44), (s*.2, .53, .5), (s*.22, .6, .7), (s*.215, .62, 1.0)], [.022, .022, .026, .026], b, 14, 5)
+        lathe([(.026, 0), (.045, .05), (.05, .1), (.042, .1), (.02, .03)], (s*.215, .62, .99), c, 20)
+        for q in ((s*.2, .53, .5), (s*.22, .61, .85)):
+            fitting(q, (0, .2 if q[2] < .6 else 0, 1), .026, 'gold', nut=False)
+        # finned cylinder driving a crank
+        for i in range(7):
+            cyl(.05, .007, (s*.19, .12-.018*i, .42), 'iron', axis='y', c=True, seg=20)
+        cyl(.036, .15, (s*.19, .07, .42), 'darksteel', axis='y', c=True, seg=16)
+        rod((s*.19, .0, .42), (s*.19, -.2, .42), .01, 'chrome')
+    with at(.19, -.24, .42):
+        with at(rot=(0, 0, 90)):
+            cog(24, .09, .012, .025, b, 5)
+    # steering column, bars, controls, lamp
+    tube([(0, -.42, .48), (0, -.4, .75), (0, -.33, 1.02)], .018, b, 12, 4)
+    tube([(-.27, -.2, 1.05), (-.22, -.3, 1.07), (-.08, -.34, 1.04), (.08, -.34, 1.04), (.22, -.3, 1.07), (.27, -.2, 1.05)], .0125, b, 10, 5)
+    for s in sides():
+        with aim((s*.278, -.175, 1.047), (s*.25, .95, -.1)):
+            grip(.017, .11, m=lt, turns=9, at_=(0, 0, -.03))
+        tube([(s*.235, -.29, 1.075), (s*.25, -.27, 1.045), (s*.265, -.17, 1.02)], .004, 'chrome', 6)
+        tube([(s*.23, -.29, 1.07), (s*.16, -.42, .95), (s*.05, -.42, .7), (s*.1, -.1, .5)], .005, 'black', 6, 5)
+        extr(rrect(.1, .13, .02, 3), .012, (s*.19, -.27, .43), 'blackiron', 'xy', b=.003)
+        for i in range(4):
+            box(.09, .008, .006, (s*.19, -.31+.028*i, .442), 'rubber', b=0)
+        rod((s*.13, -.27, .455), (s*.15, -.27, .435), .012, b)
+    gauge((0, -.36, 1.06), (0, .5, 1), .042, val=.4, screws=4)
+    lamp((0, -.53, .84), (0, -1, -.05), .075, b)
+    beam((0, -.4, .78), (0, -.5, .84), .03, .02, b)
+    tube([(.13, .1, .44), (.2, .2, .36), (.32, .34, .12), (.33, .35, .015)], [.012, .012, .011, .014], 'steel', 9, 4)
+    cyl(.035, .012, (.33, .35, 0), 'steel', seg=18)
 
 
-@asset('characters', 'diver-brass-suit', SP+' survival-horror', 'steampunk underwater vintage')
+@asset('characters', 'diver-brass-suit', SP+' survival-horror', 'steampunk underwater vintage', 42000)
 def _():
-    c, r, l = person(1.75, top='#a88a5a', low='#a88a5a', shoe='#4a3a2a', hair='#3a2418', hs='short', sleeve='#a88a5a', belt='leather#4a2f1c', belly=.03, stance=.14, arms=(((-.28, .02, .62), (-.33, -.1, .47)), ((.28, .02, .62), (.33, -.1, .47))))
-    z = c[2]
-    ball(.2, (0, 0, z+.0), 'copper', seg=36, rows=22); lathe([(.14, -.2), (.25, -.27), (.26, -.31), (.2, -.31), (.13, -.23)], (0, 0, z), 'brass', 34); torus(.165, .022, (0, 0, z-.16), 'brass', seg=32, seg2=8); [ball(.014, (.235*math.cos(a), .235*math.sin(a), z-.262), 'copper', seg=8, rows=5) for a in np.arange(12)*TAU/12]
-    for a, q, rr in ((0, 0, .095), (90, 0, .065), (-90, 0, .065)):
-        with at(0, 0, z, (0, 0, a)):
-            cyl(rr, .05, (0, -.19, .01), 'brass', axis='y', c=True, seg=28); cyl(rr*.82, .052, (0, -.193, .01), 'gem#3a8a8a', axis='y', c=True, seg=26); [rod((x, -.222, .01-math.sqrt(max(rr**2*.6-x*x, 0))), (x, -.222, .01+math.sqrt(max(rr**2*.6-x*x, 0))), .006, 'brass') for x in (-rr*.4, 0, rr*.4)]
-    tube([(.1, .15, z+.08), (.2, .3, z+.05), (.22, .35, 1.2), (.12, .26, .95)], .025, 'rubber', 10); [cyl(.09, .5, (s*.1, .24, .88), 'brass', seg=24) for s in sides()]; [ball(.09, (s*.1, .24, 1.38), 'brass', seg=22, rows=12) for s in sides()]; [box(.17, .32, .06, (s*.14, -.05, 0), 'iron', b=.02) for s in sides()]; [box(.13, .05, .09, (x, -.21, .86), 'iron', b=.01) for x in (-.15, 0, .15)]
-    x, y, zz = l
-    torus(.05, .008, (x, y-.02, zz+.03), 'brass', axis='x', seg=16, seg2=6); cyl(.06, .14, (x, y-.02, zz-.14), 'glow#ffd070*1.3', seg=18); [cyl(.07, .02, (x, y-.02, zz-.15+q), 'brass', seg=20) for q in (0, .15)]
+    from batch_04_lib import figure
+    cv = '#a8884e'
+    AR = (((-.33, .0, 1.14), (-.36, -.12, .92)), ((.33, -.02, 1.15), (.35, -.23, 1.02)))
+    L = [((s*.14, -.03, .51), (s*.175, .02, .13)) for s in sides()]
+    f = figure(1.78, 1.14, top=cv, low=cv, shoe='#3a2a1c', m='canvas', lm='canvas', arms=AR, feet=L, grips=(None, (0, -1., 0)), curl=(.45, .85), glove='#7a4a28', belt=None, pads=.018, chest=.0, headed=False, laces=False, shaft=.0, hem=.0)
+    h, l = f['h'], f['l']/f['h']
+    B, C = 'brass', 'copper'
+    with at(s=h):
+        # corselet: breastplate, bolted collar, front hooks
+        lathe([(.102, 1.6), (.112, 1.575), (.128, 1.56), (.13, 1.545), (.118, 1.535)], (0, .01, 0), B, 60)
+        g_ = lambda u, v: (lambda a, w, d, z: (w*math.sin(a), .01-d*math.cos(a), z))(u*TAU, float(np.interp(v, [0, .2, .55, 1], [.12, .17, .245, .262])), float(np.interp(v, [0, .2, .55, 1], [.12, .145, .165, .17])), float(np.interp(v, [0, .2, .55, 1], [1.545, 1.505, 1.44, 1.35]))-.045*v*math.cos(2*u*TAU)*-1*.6)
+        sheet(g_, 64, 14, C, .008, soft=75)
+        for v, r in ((1, .012), (.86, .006)):
+            tube([tuple(A(g_(u, v))*[1.01, 1.01, 1]) for u in np.linspace(0, 1, 61)[:-1]], r, B, 9, 0, True)
+        for i in range(16):
+            p, n = A(g_((i+.5)/16, .93)), unit(A(g_((i+.5)/16, .93))*[1, 1, 0])
+            bolt(tuple(p+n*.008), tuple(n+[0, 0, .45]), .012, B)
+        extr(rrect(.1, .055, .01, 3), .008, (0, -.178, 1.375), B, b=.002, rot=(-14, 0, 0)); text('NO 12', .024, (0, -.186, 1.366), 'black', t=.002, rot=(-14, 0, 0))
+        # helmet: spun copper bonnet with four lights, grilles, valves
+        z = 1.72
+        q = ball(.172, (0, .01, z), C, s=(1, 1.03, 1.05), seg=60, rows=40)
+        for z_, r in ((1.573, .137), (1.592, .133)):
+            torus(r, .011, (0, .01, z_), B, seg=56, seg2=9)
+        for i in range(12):
+            bolt((.146*math.cos(i*TAU/12), .01+.146*math.sin(i*TAU/12), 1.58), (math.cos(i*TAU/12), math.sin(i*TAU/12), .4), .01, B, washer=False)
+        def port(yaw, pitch, R, wing=True):
+            d = A((math.sin(math.radians(yaw))*math.cos(math.radians(pitch)), -math.cos(math.radians(yaw))*math.cos(math.radians(pitch)), math.sin(math.radians(pitch))))
+            with aim(tuple(A((0, .01, z))+d*.158), tuple(d)):
+                lathe([(R*.8, -.02), (R*1.22, -.02), (R*1.25, .004), (R*1.12, .012), (R*1.1, .034), (R*.96, .042), (R*.84, .036), (R*.8, .02), (R*.8, -.02)], m=B, seg=48)
+                lathe([(0, .018), (R*.6, .016), (R*.82, .01), (R*.82, .004), (0, .004)], m='gem#1f5a62', seg=40)
+                for i in range(10):
+                    lathe([(0, 0), (.006, 0), (.0045, .004), (0, .005)], (*polar(R*1.17, i*TAU/10+.2)[:2], .008), B, 10)
+                n = 3 if R > .055 else 2
+                for i in range(n):
+                    x = (i-(n-1)/2)*R*.5
+                    y = math.sqrt(max(0, (R*.95)**2-x*x))
+                    for a, b in (((x, -y), (x, y)), ((-y, x), (y, x))):
+                        tube([(a[0], a[1], .036), (a[0]*.5, a[1]*.5, .05) if a[0] == b[0] else (a[0]*.5, a[1]*.5, .05), ((a[0]+b[0])/2, (a[1]+b[1])/2, .054), ((b[0]+x*(a[0] == b[0]))/2 if a[0] == b[0] else b[0]*.5, b[1]*.5 if a[0] == b[0] else b[1], .05), (b[0], b[1], .036)], .004, B, 7, 3)
+        port(0, 0, .072); port(82, 4, .056); port(-82, 4, .056); port(0, 60, .046)
+        for s in sides():
+            with aim((s*.118, .11, z+.03), (s*.75, .7, .1)):
+                lathe([(0, 0), (.026, 0), (.028, .012), (.02, .02), (.018, .05), (.026, .054), (.026, .066), (0, .07)], m=B, seg=26); extr(circ(.021, 6), .014, (0, 0, .034), 'steel', 'xy', b=.002)
+        handwheel((.125, -.095, z-.075), (.75, -.6, -.1), .022, B, 4, .02)
+        P = path([(-.17, .16, z+.035), (-.25, .24, z+.05), (-.32, .33, z-.12), (-.28, .36, 1.2), (-.12, .3, 1.02)], 60)
+        hose([tuple(p) for p in P[::6]], .02, 60); tube([(.17, .16, z+.035), (.24, .23, z+.03), (.26, .28, 1.4), (.14, .27, 1.3)], .011, 'rope#8a6a3c', 8, 6)
+        # air bottles in a cradle
+        for s in sides():
+            with at(s*.085, .235, .92):
+                lathe([(0, -.03), (.03, -.028), (.07, -.005), (.078, .03), (.078, .37), (.068, .41), (.034, .435), (.022, .44), (.022, .47), (0, .47)], m=B, seg=40, sm=1, soft=60)
+                for z_ in (.06, .32):
+                    torus(.079, .007, (0, 0, z_), 'leather#3a2416', seg=36, seg2=6)
+                for z_ in (.12, .19, .26):
+                    torus(.0782, .0022, (0, 0, z_), C, seg=36, seg2=5)
+        rod((-.085, .235, 1.385), (.085, .235, 1.385), .009, C); gauge((0, .3, 1.33), (0, 1, .1), .032, B, .6)
+        # harness, lead weights, crotch strap, knife
+        for s in sides():
+            tube([(s*.17, -.16, 1.36), (s*.13, -.165, 1.2), (s*.1, -.15, 1.04)], .02, 'leather#4a2c18', 8, 5, flat=.3); tube([(s*.17, .16, 1.36), (s*.12, .15, 1.2), (s*.12, .14, 1.02)], .02, 'leather#4a2c18', 8, 5, flat=.3)
+            rbox(.04, .014, .032, (s*.122, -.176, 1.16), B, r=.005)
+        wrap([(1.045, .186, .15, .008), (.975, .19, .154, .008)], 'leather#4a2c18', 0, 360, 54, 4, .01, mat_edge='leather#2c1a0e')
+        for i, a in enumerate((-62, -34, 34, 62)):
+            t = math.radians(a)
+            with at(.2*math.sin(t), .008-.164*math.cos(t), .955, (0, 0, a)):
+                rbox(.075, .045, .11, (0, -.012, 0), 'metal#5a5e64', r=.012); text('8', .04, (0, -.0365, .035), 'metal#8a8e94', t=.004)
+        extr(rrect(.07, .065, .01, 3), .012, (0, -.16, 1.01), B, b=.003, holes=[rrect(.045, .04, .005, 2)]); rod((0, -.164, .985), (0, -.164, 1.03), .004, B)
+        # rubber cuffs with clamps, padded knees, lead boots
+        for e, w_ in AR:
+            d = A(w_)-A(e)
+            sleeve(e, w_, [(.72, .058), (.76, .063), (.94, .058), (.99, .062), (1.02, .055)], 'rubber#2a2420', 30)
+            for t in (.79, .92):
+                with aim(tuple(A(e)+d*t), tuple(d)):
+                    torus(.0625, .005, m=B, seg=30, seg2=6); rbox(.02, .012, .014, (.0, -.066, -.007), B, r=.003)
+        for k_, a_ in L:
+            for i in range(3):
+                with aim(tuple(A(k_)+[0, 0, .03-.035*i]), tuple(A(a_)-A(k_))):
+                    torus(.077-.002*i, .012, m='canvas#8a6c3a', seg=32, seg2=8)
+            with at(a_[0], a_[1]-.045, 0, (0, 0, math.copysign(9, a_[0]))):
+                sole = A([(-.052, .1), (-.06, .02), (-.062, -.08), (-.05, -.135), (0, -.155), (.05, -.135), (.062, -.08), (.06, .02), (.052, .1), (0, .115)]); sole = A(spline(list(map(tuple, sole)), 3, True))
+                extr(sole, .034, (0, 0, .017), 'metal#5a5e64', 'xy', b=.006); extr(sole*.97, .012, (0, 0, .039), 'leather#2c1a0e', 'xy', b=.003)
+                loft([np.c_[sole*[q, qy]+[0, dy], np.full(len(sole), z_)] for z_, q, qy, dy in ((.045, .94, .94, 0), (.075, .95, .93, .004), (.105, .84, .72, .026), (.14, .74, .5, .045), (.2, .76, .44, .046), (.21, .74, .43, .046))], 'leather#5a3a20', sm=1, soft=65)
+                loft([np.c_[sole[(sole[:, 1] < -.04)]*[q, q], np.full((sole[:, 1] < -.04).sum(), z_)] for z_, q in ((.045, 1.0), (.075, 1.0), (.1, .86))], B, soft=50)
+                for z_ in (.12, .17):
+                    rbox(.1, .11, .018, (0, .042, z_), 'leather#2c1a0e', r=.006); rbox(.026, .012, .024, (0, -.016, z_-.003), B, r=.004)
+        with at(-.2, .02, .8, (0, 0, -80)):
+            loft([[(x*.018, y*.009, z_) for x, y in rrect(2, 2, .6, 3)] for z_ in (0, .02, .17)], 'leather#3a2416'); lathe([(0, .17), (.02, .172), (.02, .18), (.01, .184), (.012, .23), (.016, .275), (0, .28)], m=B, seg=18)
+        # caged lantern
+        with at(l[0], l[1], l[2]-.02):
+            torus(.042, .006, (0, 0, -.026), B, axis='x', seg=26, seg2=7)
+            with at(0, 0, -.31):
+                lathe([(0, 0), (.062, 0), (.068, .008), (.064, .022), (.05, .03), (0, .03)], m=B, seg=40); lathe([(.05, .16), (.068, .166), (.064, .184), (.036, .208), (.022, .216), (.02, .238), (0, .242)], m=B, seg=40)
+                lathe([(.044, .03), (.053, .06), (.053, .13), (.045, .16)], m='glass#ffe8b0', seg=34); lathe([(0, .03), (.012, .032), (.018, .06), (.022, .09), (.014, .12), (0, .13)], m='glow#ffcf6a*2', seg=20, sm=1)
+                for i in range(6):
+                    a = i*TAU/6
+                    tube([(.054*math.cos(a), .054*math.sin(a), .024), (.064*math.cos(a), .064*math.sin(a), .095), (.054*math.cos(a), .054*math.sin(a), .168)], .0032, B, 7, 4)
+                torus(.0635, .003, (0, 0, .095), B, seg=36, seg2=5)
 
 
 @asset('tools', 'pressure-gauge-valve-panel', SP+' factory-automation escape-room-and-hidden-object', 'steampunk pipes puzzle wall')
 def _():
-    box(1.4, .08, 1.0, m='walnut', b=.015); [box(.06, .1, 1.02, (s*.69, 0, -.01), 'brass', b=.01) for s in sides()]
-    [tube([p for p in q], .035, m, 12, 0) for q, m in (([(-.55, -.09, .0), (-.55, -.09, .55), (-.2, -.09, .55), (-.2, -.09, 1.0)], 'copper'), ([(.1, -.09, 0), (.1, -.09, .3), (.5, -.09, .3), (.5, -.09, 1.0)], 'brass'), ([(-.2, -.09, .55), (.5, -.09, .55)], 'copper'))]; [torus(.038, .014, p, 'gold', axis=a, seg=16, seg2=6) for p, a in (((-.55, -.09, .12), 'z'), ((-.4, -.09, .55), 'x'), ((-.2, -.09, .9), 'z'), ((.1, -.09, .1), 'z'), ((.5, -.09, .9), 'z'), ((.1, -.09, .55), 'x'))]
-    for x, z, r, a in ((-.2, .72, .13, .9), (.16, .8, .15, -.6), (-.55, .82, .1, .2)):
-        cyl(r, .06, (x, -.13, z), 'brass', axis='y', c=True, seg=32); cyl(r*.86, .064, (x, -.131, z), 'gloss#f4ecd4', axis='y', c=True, seg=30); [box(.007, .003, r*.16, (x+r*.7*math.sin(q), -.164, z+r*.7*math.cos(q)), 'gloss#c8302a' if q > 1.4 else 'black', (0, math.degrees(q), 0), c=True, b=0) for q in np.linspace(-2.2, 2.2, 11)]; rod((x, -.167, z), (x+r*.6*math.sin(a), -.167, z+r*.6*math.cos(a)), .005, 'black', .002); cyl(.012, .012, (x, -.167, z), 'gold', axis='y', c=True)
+    b, c = 'brass', 'copper'
+    for i in range(5):
+        box(1.36, .05, .194, (0, .02, .02+.198*i), 'walnut', b=.008, grain='x')
+    for s in sides():
+        box(.075, .085, 1.03, (s*.68, .005, .004), b, b=.012)
+        for z in np.linspace(.06, .98, 8):
+            rivet((s*.68, -.037, z), r=.013, m='gold')
+    for z in (0, .985):
+        box(1.43, .09, .055, (0, .005, z), 'blackiron', b=.01)
+        for x in np.linspace(-.58, .58, 7):
+            bolt((x, -.04, z+.027), r=.011)
+    y = -.115
+    tube([(-.55, y, .0), (-.55, y, .5), (-.5, y, .55), (.45, y, .55), (.5, y, .6), (.5, y, 1.04)], .034, c, 16, 0)
+    tube([(-.2, y, .55), (-.2, y, 1.04)], .03, c, 16, 0)
+    tube([(.1, y-.002, 0), (.1, y-.002, .25), (.15, y-.002, .3), (.45, y-.002, .3), (.5, y-.002, .35), (.5, y-.002, .55)], .034, b, 16, 0)
+    for p, d in (((-.55, y, .08), (0, 0, 1)), ((-.38, y, .55), (1, 0, 0)), ((-.02, y, .55), (1, 0, 0)), ((.34, y, .55), (1, 0, 0)), ((.1, y, .1), (0, 0, 1)), ((.24, y, .3), (1, 0, 0)), ((.5, y, .97), (0, 0, 1)), ((-.2, y, .95), (0, 0, 1))):
+        fitting(p, d, .034, 'gold' if d[0] else b)
+    for p in ((-.2, y, .55), (.5, y, .55)):
+        ball(.05, p, b, seg=22, rows=14)
+    for x, z in ((-.55, .23), (.1, .19), (.5, .8)):
+        clamp((x, y, z), (0, 0, 1), .036, 'blackiron')
+        box(.04, .09, .03, (x, -.05, z-.015), 'blackiron', b=.004)
+    for x, z, r, v in ((-.2, .76, .125, .35), (.14, .8, .15, .62), (-.52, .82, .1, .2)):
+        rod((x, y if x == -.2 else -.02, z), (x, -.17, z), .02, b)
+        if x != -.2:
+            rod((x, y+.03, z), (x, y+.03, .55), .014, c)
+        gauge((x, -.155, z), (0, -1, 0), r, val=v)
     for i, (x, z, r) in enumerate(((-.55, .35, .1), (.32, .3, .11))):
-        with node('valve_%d' % i, x, -.19, z):
-            torus(r, .014, m='gloss#c8302a', axis='y', seg=28, seg2=8); [rod((0, 0, 0), (r*math.cos(a), 0, r*math.sin(a)), .009, 'gloss#c8302a') for a in np.arange(5)*TAU/5]; cyl(.022, .1, (0, .04, 0), 'brass', axis='y', c=True)
-    with node('lever', -.2, -.06, .22):
-        box(.12, .05, .26, (0, 0, -.13), 'darksteel', b=.006); rod((0, -.02, 0), (0, -.13, .16), .013, 'steel'); ball(.028, (0, -.14, .175), 'gloss#1a1a1e', seg=14, rows=9)
-    [ball(.022, (.52+.0*i, -.05, .12+.0*i), 'glow#5aff8a*1.5', seg=12, rows=8) for i in range(1)]; ball(.022, (.6, -.05, .12), 'glow#ff5a3a*1.5', seg=12, rows=8)
+        with aim((x, y, z), (0, -1, 0)):
+            lathe([(0, 0), (.052, 0), (.052, .03), (.036, .045), (.03, .075), (0, .075)], m=b, seg=26)
+            for k in range(6):
+                bolt(polar(.043, k*TAU/6, .032), (0, 0, 1), .005, washer=False)
+        with node('valve_%d' % i, x, -.235, z):
+            handwheel((0, 0, 0), (0, -1, 0), r, stem=.03)
+    # knife switch
+    box(.2, .03, .3, (-.18, -.02, .1), 'black', b=.008)
+    for z in (.15, .34):
+        for s in sides():
+            box(.012, .05, .035, (-.18+s*.045, -.055, z), c, b=.003)
+        screw((-.24, -.036, z+.02), r=.009)
+        screw((-.12, -.036, z+.02), r=.009)
+    with node('lever', -.18, -.06, .17):
+        for s in sides():
+            beam((s*.045, 0, 0), (s*.045, -.15, .13), .009, .024, c, (0, .6, .8))
+        beam((-.05, -.15, .13), (.05, -.15, .13), .02, .02, 'black')
+        tube([(0, -.15, .13), (0, -.2, .175), (0, -.235, .2)], [.011, .017, .013], 'gloss#1a1a1e', 14, 4)
+    # indicator lamps in caged holders
+    for x, q in ((.42, '#5aff8a'), (.52, '#ffb02a'), (.62, '#ff4a2a')):
+        with aim((x, -.02, .12), (0, -1, 0)):
+            lathe([(0, 0), (.034, 0), (.034, .012), (.027, .018), (.027, .026), (0, .026)], m=b, seg=24)
+            ball(.021, (0, 0, .026), 'glow'+q+'*1.5', s=(1, 1, 1.3), seg=18, rows=10, lo=0)
+            for k in range(3):
+                tube([polar(.027, k*TAU/6, .02), polar(.025, k*TAU/6, .046), (0, 0, .062), polar(.025, k*TAU/6+math.pi, .046), polar(.027, k*TAU/6+math.pi, .02)], .0022, b, 5, 4)
+        extr(rrect(.07, .024, .004, 2), .006, (x, -.02, .06), b, b=.001)
+        screw((x-.027, -.024, .06), r=.003, m='steel')
+        screw((x+.027, -.024, .06), r=.003, m='steel')
+    extr(rrect(.3, .075, .012, 3), .008, (.13, -.022, .407), b, b=.002)
+    text('DANGER', .032, (.13, -.029, .391), 'black', t=.003)
 
 
 @asset('home', 'edison-bulb-lamp', SP+' life-sim', 'steampunk pipe light desk')
 def _():
-    lathe([(0, 0), (.09, 0), (.095, .012), (.08, .025), (0, .025)], m='walnut', seg=30); tube([(0, 0, .02), (0, 0, .16), (0, 0, .3), (.12, 0, .3)], .013, 'iron', 10, 0); [torus(.014, .008, p, 'brass', axis=a, seg=14, seg2=6) for p, a in (((0, 0, .05), 'z'), ((0, 0, .15), 'z'), ((.05, 0, .3), 'x'))]; ball(.02, (0, 0, .3), 'iron', seg=14, rows=9); ball(.02, (.12, 0, .3), 'iron', seg=14, rows=9)
-    cyl(.018, .04, (.12, 0, .255), 'brass', seg=18); lathe([(.013, 0), (.018, -.015), (.034, -.05), (.036, -.075), (.024, -.1), (0, -.11)][::-1], (.12, 0, .256), 'glass', 28, sm=2); tube([(.12+.013*math.cos(i*TAU/6), .013*math.sin(i*TAU/6), .235 if i % 2 else .175) for i in range(7)], .0016, 'glow#ffb040*2.4', 5, 0); torus(.028, .004, (0, -.02, .1), 'gloss#c8302a', axis='y', seg=18, seg2=5); [rod((0, -.02, .1), (.028*math.cos(a), -.02, .1+.028*math.sin(a)), .003, 'gloss#c8302a') for a in (0, 1.57, 3.14, 4.71)]; rod((0, 0, .1), (0, -.02, .1), .005, 'brass')
+    k, b = 'iron#4a4a4e', 'brass'
+    lathe([(0, 0), (.092, 0), (.096, .004), (.096, .012), (.09, .018), (.08, .021), (.0, .022)], m='walnut', seg=56)
+    lathe([(0, 0), (.034, 0), (.034, .005), (.02, .008), (.018, .02), (0, .02)], (0, 0, .021), k, 32)
+    for i in range(4):
+        screw(polar(.027, i*TAU/4+.4, .026), (0, 0, 1), .0036, 'steel')
+    R = .0105
+    lathe([(0, 0), (R, 0), (R, .26), (0, .26)], (0, 0, .03), k, 24)
+
+    def elbow(p, d0, d1, r=R):
+        """Cast elbow with beaded ends between two pipe directions."""
+        p, d0, d1 = A(p), A(d0), A(d1)
+        tube([p+d0*r*2.1, p+d0*r*.9, p+(d0+d1)*r*.3, p+d1*r*.9, p+d1*r*2.1], r*1.32, k, 18, 6)
+        for d in (d0, d1):
+            with aim(p+d*r*2.1, d):
+                lathe([(r, -r*.35), (r*1.6, -r*.35), (r*1.7, 0), (r*1.6, r*.35), (r, r*.35)], m=k, seg=24)
+    elbow((0, 0, .3), (0, 0, -1.), (1., 0, 0))
+    cyl(R, .09, (.06, 0, .3), k, axis='x', c=True, seg=24)
+    elbow((.12, 0, .3), (-1., 0, 0), (0, 0, -1.))
+    # tee with tap
+    ball(R*1.7, (0, 0, .13), k, seg=26, rows=16)
+    for z in (.108, .152):
+        lathe([(R, -.004), (R*1.6, -.004), (R*1.7, 0), (R*1.6, .004), (R, .004)], (0, 0, z), k, 24)
+    lathe([(.0, 0), (.011, 0), (.011, .012), (.008, .016), (.008, .022), (0, .022)], (0, -.012, .13), b, 20, rot=(90, 0, 0))
+    with node('switch', 0, -.044, .13):
+        handwheel((0, 0, 0), (0, -1, 0), .026, stem=.006)
+    for z in (.055, .225):
+        fitting((0, 0, z), (0, 0, 1), R, b)
+    fitting((.06, 0, .3), (1, 0, 0), R, b)
+    # socket, cage collar, bulb with filament on a glass stem
+    with at(.12, 0, .3):
+        lathe([(0, -.022), (.012, -.022), (.014, -.026), (.019, -.03), (.021, -.036), (.021, -.052), (.0185, -.056), (.0, -.056)][::-1], m=b, seg=36)
+        knurl(.0212, .008, (0, 0, -.044), b, 30, depth=.03)
+        for i in range(3):
+            lathe([(.0125, -.0015), (.0145, 0), (.0125, .0015)], (0, 0, -.0585-.0032*i), 'chrome', 22)
+        lathe([(0, -.168), (.004, -.1675), (.01, -.163), (.022, -.15), (.0305, -.132), (.032, -.115), (.028, -.096), (.0195, -.078), (.0145, -.068), (.013, -.06)], m='glass#ffe9c0', seg=44, soft=80)
+        lathe([(0, -.172), (.0018, -.17), (.0035, -.166), (0, -.164)], m='glass#ffe9c0', seg=12)
+        lathe([(0, -.112), (.0035, -.11), (.0028, -.09), (.0045, -.07), (.0075, -.062), (0, -.062)], m='glass', seg=14)
+        for s in sides():
+            tube([(s*.003, 0, -.064), (s*.004, 0, -.1), (s*.011, 0, -.106)], .0005, 'steel', 5)
+        q = [(.0125*math.cos(i*TAU/12+.1), .0125*math.sin(i*TAU/12+.1), -.09 if i % 2 else -.142) for i in range(12)]
+        tube(q, .0008, 'glow#ffb040*2.2', 6, 0)
+        for i in range(6):
+            p = q[2*i+1]
+            rod((0, 0, -.1), p, .0003, 'steel', seg=4)
+    # braided flex to a plug
+    twist([(0, .03, .012), (0, .09, .004), (.05, .14, .004), (-.03, .18, .004), (-.1, .16, .004)], .0032, 'cloth#6a3a1c', strands=2)
+    with aim((-.115, .156, .008), (-1, -.2, 0)):
+        lathe([(0, -.014), (.004, -.012), (.0075, 0), (.0095, .01), (.0095, .016), (0, .016)], m='black', seg=22)
+        for s in sides():
+            rod((s*.0045, 0, .015), (s*.0045, 0, .03), .0012, b)
 
 
 @asset('tools', 'pocket-watch-open', SP+' escape-room-and-hidden-object visual-novel', 'gold time antique chain')
 def _():
     g = 'gold'
-    with at(0, 0, .008):
-        lathe([(0, -.008), (.02, -.008), (.028, 0), (.027, .006), (.0245, .007), (.024, .0045), (0, .0045)], m=g, seg=44); cyl(.0235, .001, (0, 0, .005), 'gloss#f8f2e0', seg=40); [box(.0012, .004, .0004, (.019*math.sin(i*TAU/12), .019*math.cos(i*TAU/12), .006), 'black', (0, 0, -i*30), b=0) for i in range(12)]; box(.0014, .014, .0004, (0, .006, .0065), 'black', b=0); box(.0018, .01, .0004, (.004, -.0015, .0065), 'black', (0, 0, 70), b=0); cyl(.0015, .001, (0, 0, .0063), g); torus(.007, .0004, (0, -.011, .006), 'black', seg=20, seg2=4)
-        cyl(.004, .006, (0, .028, 0), g, axis='y'); torus(.006, .0012, (0, .039, 0), g, seg=20, seg2=6)
-        with node('lid', -.028, 0, .003, (0, -105, 0)):
-            lathe([(0, .006), (.018, .005), (.028, 0), (.026, 0), (.017, .003), (0, .004)], (.028, 0, 0), g, 44); extr(star(6, .013, .007), .0008, (.028, 0, .0055), 'copper', 'xy', b=0)
-    [torus(.0032, .0008, (.004+.0052*i, .044+.012*math.sin(i*.5), .0032), g, rot=(90*(i % 2)*.6, 20, math.degrees(.5*math.cos(i*.5))), seg=12, seg2=5) for i in range(14)]
+    with at(0, 0, .0085):
+        lathe([(0, -.0085), (.012, -.0083), (.021, -.0072), (.0262, -.0045), (.0275, -.0025), (.0275, .0015), (.0283, .0022), (.0283, .0036), (.0272, .0048), (.026, .0058), (.0245, .0058), (.0238, .0042), (0, .0042)], m=g, seg=72)
+        for i in range(90):     # coin edge
+            a = i*TAU/90
+            box(.0006, .0011, .0034, tuple(polar(.0276, a, -.0022)), g, (0, 0, math.degrees(a)+90), b=0)
+        cyl(.0237, .0006, (0, 0, .004), 'gloss#f8f2e0', seg=60, b=0)
+        ticks(.0228, 60, .0014, .00018, z=.0047, a0=0, a1=360, skip=True)
+        torus(.0229, .00012, (0, 0, .0047), 'black', seg=60, seg2=4)
+        torus(.021, .0001, (0, 0, .0047), 'black', seg=60, seg2=4)
+        R = ('III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'I', 'II')
+        for i, t in enumerate(R):
+            a = i*TAU/12
+            with at(.018*math.cos(a), -.018*math.sin(a), .0047, (0, 0, -90-i*30+0)):
+                k = .0009
+                x = -sum({'I': 1, 'V': 2.2, 'X': 2.2}[q] for q in t)*k/2
+                for q in t:
+                    w = {'I': 1, 'V': 2.2, 'X': 2.2}[q]*k
+                    xc = x+w/2
+                    if q == 'I':
+                        mark(.00036, .0036, xc)
+                    else:
+                        for s in sides():
+                            d = .0007 if q == 'X' else .00042
+                            mark(.0003, .0037, xc+(0 if q == 'X' else s*.0004), 0, .00004*(s > 0), a=s*(22 if q == 'X' else -13))
+                    x += w
+        with at(0, -.0105, .0046):
+            lathe([(0, 0), (.0058, 0), (.006, .0002), (.0056, .0003), (.0054, .0001), (0, .0001)], m='gloss#ece4cc', seg=36)
+            ticks(.0052, 12, .0009, .00014, z=.0002, a0=0, a1=360, major=3, skip=True)
+            with node('second_hand', 0, -.0, .0005):
+                box(.00016, .0052, .00012, (0, .0012, 0), 'black', (0, 0, 40), b=0)
+        for nm, L, w, a, z in (('hour_hand', .0115, .0011, 50, .0052), ('minute_hand', .0185, .0009, -58, .0056)):
+            with node(nm, 0, 0, z):
+                with at(rot=(0, 0, a)):
+                    extr([(-w*.3, -.003), (w*.3, -.003), (w*.25, L*.5), (w, L*.62), (w*.25, L*.74), (0, L), (-w*.25, L*.74), (-w, L*.62), (-w*.25, L*.5)], .00016, m='gloss#1a2a4a', plane='xy', b=0)
+        cyl(.0009, .0014, (0, 0, .0048), g, seg=14, b=.0002)
+        lathe([(.0246, 0), (.02, .0016), (.01, .0028), (0, .0031)], (0, 0, .0052), 'glass', 48, soft=80)
+        # pendant, crown, bow
+        lathe([(.0052, 0), (.0042, .0012), (.0036, .004), (.0042, .0052), (0, .0052)], (0, .0268, 0), g, 24, rot=(-90, 0, 0))
+        knurl(.0043, .0048, (0, .0352, 0), g, 18, 'y', .07)
+        lathe([(0, 0), (.003, 0), (.0022, .0012), (0, .0014)], (0, .0376, 0), g, 18, rot=(-90, 0, 0))
+        tube([(.0044, .0305, 0), (.0078, .034, 0), (.0088, .041, 0), (.005, .0475, 0), (0, .049, 0), (-.005, .0475, 0), (-.0088, .041, 0), (-.0078, .034, 0), (-.0044, .0305, 0)], .0011, g, 10, 5)
+        cyl(.0014, .009, (-.0284, 0, .0036), g, axis='y', c=True, seg=14)
+        with node('lid', -.0284, 0, .0036, (0, -108, 0)):
+            X = .0284
+            lathe([(0, .0052), (.012, .0049), (.021, .0036), (.0268, .0008), (.0282, -.0002), (.0278, -.0012), (.0262, -.0006), (.02, .002), (.012, .0032), (0, .0036)], (X, 0, 0), g, 72)
+            torus(.0205, .0005, (X, 0, .0041), g, seg=60, seg2=6)
+            for i in range(24):    # engine-turned rays and a compass star
+                a = i*TAU/24
+                rod(A((X, 0, .0053))+polar(.009, a), A((X, 0, .0044))+polar(.0195, a), .00022, g, seg=4)
+            for q, r, m in ((0, .0085, 'copper'), (45, .006, g)):
+                with at(X, 0, .0051, (0, 0, q)):
+                    extr(star(4, r, r*.24, 90), .0007+.0003*(q > 0), m=m, plane='xy', b=.0002)
+            # portrait inside
+            lathe([(.0165, 0), (.0178, 0), (.0178, -.0008), (.0165, -.0008), (.0165, 0)][::-1], (X, 0, .0026), 'copper', 48)
+    # trace chain that settles on the table, ending in a T bar
+    P = path([(0, .0572, .0075), (.006, .068, .0022), (.02, .078, .0018), (.045, .075, .0018), (.06, .06, .0018), (.055, .042, .0018), (.07, .026, .0018)], 34)
+    for i, (p, q) in enumerate(zip(P, P[1:])):
+        d = unit(q-p)
+        u = unit(np.cross((0, 0, 1), d))
+        w = u if i % 2 else A((0, 0, 1.))
+        w = unit(w-d*(w @ d))
+        k = np.arange(12)*TAU/12
+        m = (p+q)/2
+        L = np.linalg.norm(q-p)
+        tube(m+np.cos(k)[:, None]*d*L*.78+np.sin(k)[:, None]*w*L*.42, .00058, g, 6, 0, True)
+    e = P[-1]
+    lathe([(0, -.012), (.0013, -.0115), (.0008, -.009), (.0011, 0), (.0008, .009), (.0013, .0115), (0, .012)], tuple(e+[.001, -.001, .0002]), g, 14, rot=(90, 0, 60))
 
 
 # ---- underwater
@@ -126,500 +779,646 @@ UW = 'open-world-adventure survival-crafting fishing'
 
 @asset('vehicles', 'bathysphere-diving-bell', UW, 'underwater submarine deep sea')
 def _():
-    y_ = 'paint#e0a820'
-    ball(.9, (0, 0, 1.25), y_, seg=48, rows=30); [torus(.9*math.cos(e), .03, (0, 0, 1.25+.9*math.sin(e)), 'steel', seg=48, seg2=7) for e in (-.55, .55)]
-    for a, r in ((0, .42), (72, .24), (-72, .24)):
+    y_, st = 'enamel#d99a1c', 'steel'
+    ball(.9, (0, 0, 1.25), y_, seg=56, rows=34)
+    with at(0, 0, 1.25):
+        for e in (-.6, .6):
+            R, z = .9*math.cos(e), .9*math.sin(e)
+            lathe([(R*.99, z-.045), (R+.035, z-.045), (R+.045, z-.03), (R+.045, z+.03), (R+.035, z+.045), (R*.99, z+.045)], m=st, seg=64)
+            rivet_ring(28, R+.045, z, .016, st)
+        lathe([(.89, -.075), (.985, -.075), (.99, -.065), (.99, -.008), (.98, 0), (.99, .008), (.99, .065), (.985, .075), (.89, .075)], m='metal#5a5f66', seg=64)
+        for i in range(26):
+            for s in sides():
+                bolt(polar(.945, i*TAU/26, s*.076), (0, 0, s), .02, st, washer=False)
+        for a in np.arange(5)*TAU/5+.63:
+            tube([(.905*math.cos(e)*math.cos(a), .905*math.cos(e)*math.sin(a), .905*math.sin(e)) for e in np.linspace(.66, 1.2, 6)], .018, y_, 8, 3)
+    for a, r in ((0, .4), (72, .23), (-72, .23), (180, .23)):
         with at(0, 0, 1.25, (0, 0, a)):
-            k = -math.sqrt(.9**2-r*r)
-            cyl(r, .12, (0, k, 0), 'steel', axis='y', c=True, seg=36); ball(r*.86, (0, k-.03, 0), 'gem#6ac0d8', s=(1, .35, 1), seg=30, rows=16); [cyl(.022, .03, (r*.93*math.cos(q), k-.06, r*.93*math.sin(q)), 'brass', axis='y', c=True, seg=8) for q in np.arange(12)*TAU/12]
-    cyl(.32, .14, (0, 0, 2.1), 'steel', seg=32); torus(.13, .02, (0, 0, 2.3), 'gloss#c8302a', seg=24, seg2=7); [rod((0, 0, 2.3), (.13*math.cos(a), .13*math.sin(a), 2.3), .014, 'gloss#c8302a') for a in (0, 2.1, 4.2)]; rod((0, 0, 2.2), (0, 0, 2.32), .025, 'steel'); [tube([(s*.5, .3, 1.85), (s*.45, .2, 2.4), (0, 0, 2.75)], .02, 'steel', 6, 0) for s in sides()]; torus(.09, .025, (0, 0, 2.83), 'steel', axis='y', seg=20, seg2=8)
-    [rod((.6*math.cos(a), .6*math.sin(a), .75), (.95*math.cos(a), .95*math.sin(a), .08), .05, 'steel') for a in np.arange(4)*TAU/4+.785]; torus(.95, .06, (0, 0, .08), 'steel', seg=40, seg2=9); [(cyl(.12, .16, (s*.62, -.72, 1.88), 'gunmetal', axis='y', c=True, seg=22), cyl(.1, .02, (s*.62, -.81, 1.88), 'glow#fff8dc*2', axis='y', c=True, seg=22), rod((s*.5, -.5, 1.8), (s*.62, -.7, 1.88), .025, 'steel')) for s in sides()]; [cyl(.12, .7, (s*.98, .1, .9), 'steel', seg=20) for s in sides()]
+            k = math.sqrt(.9**2-r*r)
+            with aim((0, -k, 0), (0, -1, 0)):
+                lathe([(r*.7, -.12), (r*1.16, -.08), (r*1.16, .02), (r*1.12, .035), (r*1.1, .07), (r*1.05, .085), (r*.88, .085), (r*.84, .06), (r*.82, -.08), (r*.7, -.12)], m='bronze', seg=52)
+                cyl(r*.84, .02, (0, 0, -.1), 'gloss#0e2a36', seg=36, b=0)
+                lathe([(r*.86, 0), (r*.6, r*.13), (r*.3, r*.2), (0, r*.22)], (0, 0, .04), 'glass#a8e4f4', 36, soft=80)
+                for i in range(12):
+                    bolt(polar(r*.97, i*TAU/12, .082), (0, 0, 1), r*.055, 'brass')
+                for s in sides():
+                    bolt((s*r*1.0, r*.95, .03), (0, 0, 1), r*.05, st)
+                if r > .3:       # hinged storm guard bars and a seated silhouette of instruments
+                    for x in (-.45, 0, .45):
+                        tube([(x*r, -r*math.sqrt(1-x*x)*1.02, .08), (x*r, -r*.5, .2), (x*r, r*.5, .2), (x*r, r*math.sqrt(1-x*x)*1.02, .08)], .014, st, 9, 4)
+                    for x, c in ((-.14, '#ffb040'), (0, '#5affa0'), (.14, '#ff5a3a')):
+                        ball(.022, (x, -.12, -.07), 'glow'+c+'*1.5', seg=10, rows=6)
+                    box(.36, .06, .03, (0, -.2, -.09), 'gunmetal')
+    # top hatch
+    with at(0, 0, 2.12):
+        lathe([(.36, -.1), (.38, 0), (.38, .05), (.34, .07), (.34, .1), (.36, .11), (.36, .15), (.3, .19), (.12, .235), (0, .24)], m=st, seg=44)
+        for i in range(8):
+            a = i*TAU/8+.2
+            with at(*polar(.37, a, .1), rot=(0, 0, math.degrees(a))):
+                box(.09, .06, .06, (0, 0, -.03), 'metal#5a5f66', b=.01)
+                cyl(.014, .1, (.02, 0, 0), 'brass', seg=10)
+                extr(circ(.024, 6), .025, (.02, 0, .08), 'brass', 'xy', b=.003)
+        handwheel((0, 0, .36), (0, 0, 1), .15, stem=.1)
+    # lifting yoke, shackle and wire rope
+    for s in sides():
+        with at(s*.56, .0, 1.94, (0, s*28, 0)):
+            box(.05, .16, .16, (0, 0, -.02), st, b=.015)
+            cyl(.03, .1, (0, 0, .09), 'metal#5a5f66', axis='x', c=True, seg=14)
+        twist([(s*.6, 0, 2.02), (s*.42, 0, 2.42), (s*.05, 0, 2.88)], .02, 'iron#7a7d82', turns=5)
+        twist([(0, s*.62, 2.0), (0, s*.42, 2.42), (0, s*.05, 2.88)], .02, 'iron#7a7d82', turns=5)
+        box(.12, .05, .14, (0, s*.6, 1.93), st, b=.012)
+    torus(.085, .024, (0, 0, 2.95), st, axis='y', seg=30, seg2=10)
+    ball(.05, (0, 0, 2.87), 'metal#5a5f66', seg=16, rows=10)
+    # lamps in cages
+    for s in sides():
+        p = A((s*.7, -.66, 1.95))
+        tube([(s*.5, -.46, 1.85), (s*.6, -.55, 1.93), tuple(p+[0, .08, 0])], .026, st, 10, 4)
+        lamp(p, (s*.12, -1, -.18), .125, 'gunmetal', 'glow#fff4d0*1.7', depth=1.1)
+        with aim(p+A((s*.12, -1, -.18))*.05, (s*.12, -1, -.18)):
+            for a in range(3):
+                q = a*TAU/6
+                tube([polar(.13, q, -.03), polar(.11, q, .05), polar(.05, q, .09), polar(-.05, q, .09), polar(-.11, q, .05), polar(-.13, q, -.03)], .006, st, 6, 3)
+    # gas bottles strapped to the flanks
+    for s in sides():
+        for d in (.1, .36):
+            x = s*(1.05-.07*(d > .2))
+            lathe([(0, 0), (.06, .005), (.1, .04), (.105, .09), (.105, .62), (.08, .72), (.035, .76), (.035, .8), (0, .8)], (x, d, .82), 'enamel#7d8a92', 26)
+            lathe([(0, 0), (.028, 0), (.028, .05), (.018, .06), (0, .06)], (x, d, 1.62), 'brass', 14)
+            for z in (.98, 1.34):
+                lathe([(.104, 0), (.114, 0), (.114, .05), (.104, .05)], (x, d, z), 'iron', 26)
+        for z in (1.0, 1.36):
+            beam((s*.82, .23, z), (s*.98, .23, z+.006), .3, .04, st, (0, 0, 1))
+        tube([(s*1.05, .1, 1.67), (s*1.0, .1, 1.78), (s*.75, .1, 1.8)], .014, 'copper', 9, 4)
+    # landing frame
+    for a in np.arange(4)*TAU/4+TAU/8:
+        tube([polar(.62, a, .66), polar(.84, a, .5), polar(.98, a, .14)], [.05, .05, .055], st, 14, 4)
+        rod(polar(.42, a, .5), polar(.95, a, .2), .022, st)
+        with at(*polar(1.0, a, 0)):
+            lathe([(0, 0), (.13, 0), (.13, .03), (.07, .06), (.055, .14), (0, .14)], m='metal#5a5f66', seg=26)
+    torus(.97, .032, (0, 0, .2), st, seg=64, seg2=10)
+    torus(.6, .024, (0, 0, .42), st, seg=48, seg2=8)
+    for i in range(6):
+        a = i*TAU/6
+        rhull([polar(r, a+d, z) for r in (.28, .5) for d in (-.32, .32) for z in (.2, .34)], 'iron', .02)
+    # grab arm
+    tube([(.36, -.72, .82), (.44, -.95, .7), (.36, -1.16, .78)], .03, st, 12, 4)
+    ball(.045, (.44, -.95, .7), 'brass', seg=16, rows=10)
+    for a in (0, 120, 240):
+        with aim((.36, -1.16, .78), (-.3, -1, .3), a):
+            tube([(0, 0, 0), (.05, 0, .05), (.055, 0, .11), (.012, 0, .16)], [.016, .015, .012, .005], 'gunmetal', 8, 4)
 
 
 @asset('nature', 'giant-clam-pearl', UW+' puzzle-platformer', 'underwater shell treasure')
 def _():
-    n = 11
-    def shell(u, v):
-        a = (u-.5)*2.7
-        r = v*(1+.07*math.cos((u-.5)*TAU*n/2*1.0))
-        rib = math.cos((u-.5)*TAU*n/2)
-        return (.62*r*math.sin(a), .34-.78*r*math.cos(a)+.0, .27*math.sin(min(1, v)*math.pi*.62)+.035*rib*v+.0)
-    with at(0, 0, .3, (180, 0, 0)):
-        with at(0, 0, 0):
-            sheet(lambda u, v: (shell(u, v)[0], -shell(u, v)[1], shell(u, v)[2]), 66, 14, 'ceramic#b8a0c8', .03)
-    with node('lid', 0, .34, .34, (-38, 0, 0)):
-        with at(0, -.34, 0):
-            sheet(shell, 66, 14, 'ceramic#b8a0c8', .03)
-    tube([(.52*math.sin(a), .3-.62*math.cos(a), .27+.03*math.sin(a*13)) for a in np.linspace(-1.3, 1.3, 40)], .055, 'skin#e07ab0', 10, 2); ball(.42, (0, .02, .2), 'skin#e8a0b8', s=(1, .9, .22), seg=30, rows=12); ball(.13, (0, -.1, .38), 'gloss#fbf6f0', seg=32, rows=20)
-    rock(1.3, 1.0, .16, (0, 0, -.03), 'stone#7a8a8a', sub=2); [tube([(x, y, .02), (x+.04, y, .2), (x-.03, y-.02, .38), (x+.03, y, .52)], [.02, .03, .025, .003], 'leaf#4a8a5a', 6, flat=.3) for x, y in ((-.62, .2), (-.55, .33), (.62, .25), (.55, -.3))]
+    W, L, H, N = .66, .72, .3, 5
+
+    def shell(s):
+        def f(u, v):
+            a = (u-.5)*2.75
+            e = v**.8
+            fold = math.cos(a*11.4)
+            r = e*(1+.07*fold*v*v)
+            x, y = W*(r*math.sin(a)*(1+.06*e)+.34*(1-min(r, 1))*(2*u-1)), -L*r*math.cos(a)*.98
+            bowl = H*math.sin(math.pi*min(1, e*.985+.003))**.62*(1-.22*abs(math.sin(a))**3)
+            scute = .012*max(0, math.sin(v*30))**4*v*(.4+.6*max(0, fold*s))
+            return x, y, s*(bowl+scute)+.06*fold*v**2.2
+        return f
+
+    def tone(inner):
+        def c(p):
+            r = np.hypot(p[:, 0]/W, p[:, 1]/L)
+            k = .5+.35*np.sin(r*34)+.15*np.sin(p[:, 0]*40)
+            o = ramp(k*.6+.3*r, '#7a6a5a', '#c9b49a', '#ece0cc')
+            return o
+        return c
+
+    def lining(p):
+        r = np.hypot(p[:, 0]/W, p[:, 1]/L)
+        return ramp(r+.08*np.sin(p[:, 0]*9+p[:, 1]*12), '#f6e8ec', '#f8f0ea', '#d8c4dc')
+    for s in sides():
+        ctx = node('lid', 0, .36, .36, (-37, 0, 0)) if s > 0 else at(0, .36, .36, (4, 0, 0))
+        with ctx:
+            f = shell(s)
+            paint(sheet(f, 96, 26, 'ceramic', .0, soft=70) if s > 0 else sheet(lambda u, v: f(1-u, v), 96, 26, 'ceramic', 0, soft=70), tone(0))
+            g = lambda u, v, f=f, s=s: tuple(A(f(u, v))-A((0, 0, s*.028*(1-v**6))))
+            paint(sheet(lambda u, v: g(1-u, v), 96, 20, 'gloss', 0, soft=70) if s > 0 else sheet(g, 96, 20, 'gloss', 0, soft=70), lining)
+            tube([f(u, 1) for u in np.linspace(0, 1, 90)], .008, 'ceramic#e8dccb', 6, 0)
+            # mantle: a fleshy double ruffle just inside the margin
+            for j, (v0, w, c) in enumerate(((.86, .16, ('#1d6a78', '#36c0b8', '#b88ae8')), (.76, .13, ('#3a2f7a', '#7a5ad8', '#48d0c8')))):
+                def mant(u, v, v0=v0, w=w, j=j):
+                    q = A(f(.04+.92*u, v0))
+                    d = unit(q*[1, 1, 0])
+                    lift = -s*(.05+.02*v)-s*.012*j
+                    return q+d*(v-1.05)*w+[0, 0, lift+.016*v*math.sin(u*95+j)]
+                p = sheet(mant, 150, 5, 'gloss', .012, soft=80)
+                V = p.local
+                k = .5+.5*np.sin(V[:, 0]*31+j)*np.cos(V[:, 1]*27)
+                spot = (np.sin(V[:, 0]*105)*np.sin(V[:, 1]*97+V[:, 0]*30) > .62)
+                col = ramp(k, *c)
+                col[spot] = lin('#e8fff0')
+                p.tint, p.mat = col, 'gloss#ffffff'
+    tube([(-.2, .375, .33), (-.08, .385, .355), (.08, .385, .355), (.2, .375, .33)], [.015, .03, .03, .015], 'leather#4a3426', 14, 5)   # hinge ligament
+    # gill bed and the pearl
+    q = blob(.36, (0, .02, .2), 'gloss', (1.0, .8, .3), n=.08, freq=3, sub=4, seed=4)
+    paint(q, lambda p: ramp(.5+.5*np.sin(np.arctan2(p[:, 1]-.3, p[:, 0])*22)*.6, '#c46a88', '#f2b4c0'))
+    ball(.125, (0, -.1, .385), 'ceramic#fbf4ee', seg=48, rows=30)
+    torus(.1, .035, (0, -.1, .3), 'gloss#e694a8', seg=34, seg2=12)
+    # reef base
+    seabed(1.5, 1.2, .24, 'stone#76807c', 4, 5)
+    barnacles([((.6*math.cos(a), .48*math.sin(a), .09+.02*math.sin(a*5)), (math.cos(a)*.4, math.sin(a)*.4, 1)) for a in np.linspace(3.4, 6.1, 11)], .028)
+    blades([((x+rand(-.05, .05), y+rand(-.05, .05), .03), (rand(-.25, .25), rand(-.2, .2), 1), (0, -1, .1), rand(.3, .55), .05, .02, .16) for x, y in ((-.62, .25), (.62, .3), (.66, -.22)) for _ in range(9)], cols=('#2f5a34', '#5a9a5a', '#b0c86a'), nu=9)
+    for x, y in ((-.66, -.18), (.5, -.46)):
+        for i in range(9):
+            a = i*2.4
+            q = A((x+.035*math.sqrt(i)*.6*math.cos(a), y+.035*math.sqrt(i)*.6*math.sin(a), .07))
+            tube([q, q+[.015*math.cos(a), .015*math.sin(a), rand(.05, .09)]], [.012, .015], 'plaster#d86a4a', 9, 0)
+            ball(.0165, q+[.016*math.cos(a), .016*math.sin(a), .08], 'plaster#f0a078', seg=10, rows=6)
 
 
 @asset('nature', 'kelp-forest-tall', UW, 'underwater seaweed ocean')
 def _():
-    rock(1.5, 1.2, .3, (0, 0, -.05), 'stone#6a7470', sub=3); rock(.6, .5, .4, (.5, .3, 0), 'stone#6a7470', sub=2)
+    seabed(1.5, 1.25, .34, 'stone#66706c', 2, 5)
+    rock(.55, .5, .46, (.5, .32, 0), 'stone#5c6662', sub=3)
+    leaves = []
     for i in range(7):
         x, y = .5*math.cos(i*2.4)*math.sqrt(i/6), .4*math.sin(i*2.4)*math.sqrt(i/6)
-        H = rand(2.0, 3.4)
-        p = [(x+.13*math.sin(t*5+i)*t, y+.1*math.cos(t*4+i*2)*t, .15+H*t) for t in np.linspace(0, 1, 12)]
-        tube(p, .018, 'leaf#5a6a2a', 7, 2)
-        for k in range(int(H*8)):
-            t = .08+.92*k/(H*8); q = np.array([np.interp(t, np.linspace(0, 1, 12), [w[j] for w in p]) for j in range(3)]); a = k*137
-            ball(.026, tuple(q+[.03*math.cos(math.radians(a)), .03*math.sin(math.radians(a)), 0]), 'gloss#a89a3a', s=(1, 1, 1.4), seg=8, rows=6); leaf(rand(.32, .5), .09, tuple(q+[.03*math.cos(math.radians(a)), .03*math.sin(math.radians(a)), .02]), 'leaf', (0, -rand(15, 50), a), droop=.35, t=.0, fold=.08, tint=('#5a7a2a', '#a8a03a'))
-    [fish_at(*q) for q in ((.55, -.35, 1.2, 40), (-.5, -.4, 1.9, -30), (-.35, .5, .9, 100))]
-
-
-def fish_at(x, y, z, a, c='#f0a030', L=.22):
-    with at(*(x, y, z), (0, 0, a), L):
-        fish(1, [(.02, .03, 0, 0), (.09, .2, .3, 0), (.07, .16, .6, 0), (.02, .05, 1, 0)], m='scale'+c, fin='leaf#e06a20', eye=.05)
+        H, ph = rand(2.2, 3.5), rand(0, 6)
+        f = lambda t: A((x+(.05+.2*t)*math.sin(t*4+ph)*t, y+(.04+.14*t)*math.cos(t*3.4+ph)*t, .2+H*t))
+        P = [f(t) for t in np.linspace(0, 1, 30)]
+        sweep(P, lambda t, a: .021*(1-.65*t)*(1+.08*np.sin(t*90)), 'gloss', 9, lambda t, a: ramp(t, '#4a4a1e', '#8a8432', '#b0a040'))
+        for k in range(7):     # holdfast roots
+            a = k*TAU/7+i
+            tube([P[0]+[0, 0, .05], P[0]+polar(.07, a, .0), P[0]+polar(.13, a+.3, -.07)], [.016, .013, .004], 'gloss#6a5a28', 7, 4)
+        n = int(H*7)
+        for k in range(n):
+            t = .1+.88*k/n
+            p, d = f(t), unit(f(min(1, t+.02))-f(t-.02))
+            a = k*2.4+rand(-.3, .3)
+            o = A((math.cos(a), math.sin(a), 0))
+            q = p+o*.035
+            rod(p, q+[0, 0, .012], .006, 'gloss#8a8432', seg=6)
+            lathe([(0, -.03), (.012, -.026), (.022, -.004), (.02, .014), (.008, .034), (0, .038)], tuple(q+[0, 0, .03]), 'gloss#a89a3c', 10)
+            leaves.append((q+[0, 0, .05], o+[0, 0, rand(.25, .9)], (0, 0, 1) if rand() < .5 else (-o[1], o[0], .3), rand(.34, .56)*(1.1-.4*t), rand(.075, .105), rand(.15, .45), .13))
+        for k in range(5):
+            leaves.append((f(1), unit(f(1)-f(.96))+[rand(-.5, .5), rand(-.5, .5), .3], (0, -1, .2), rand(.25, .4), .06, .15, .13))
+    blades(leaves, cols=('#4d5a1e', '#7f8a2c', '#c2ac48'), nu=9)
+    blades([((rand(-.6, .6), rand(-.5, .5), .12), (rand(-.5, .5), rand(-.5, .5), 1), (0, -1, 0), rand(.12, .28), .025, .1, .1) for _ in range(40)], cols=('#6a2a3a', '#b04a5a'), nu=5)
+    barnacles([((rand(-.55, .55), rand(-.5, -.3), .13), (0, -.5, 1)) for _ in range(9)], .024)
+    for p, a in (((.55, -.38, 1.25), 40), ((-.5, -.42, 1.9), -30), ((.62, -.1, 1.5), 60), ((-.62, .1, .95), -70)):
+        reef_fish(p, a, .24, ('#e88a20', '#ffb040'), '#ffb040', '#ffb040', (), '#f0a030', .36)
 
 
 @asset('nature', 'sea-anemone-cluster', UW, 'underwater reef clown fish')
 def _():
-    rock(1.1, .9, .28, (0, 0, -.04), 'stone#7a7a80', sub=3)
-    for x, y, r, c, t2 in ((-.2, .05, .17, '#c85a9a', '#f8c0e0'), (.24, .1, .14, '#5a9a7a', '#c8f0b0'), (.06, -.26, .12, '#d8803a', '#f8e0a0')):
+    seabed(1.0, .84, .3, 'stone#74787c', 6, 5)
+    for x, y, r, c, sd in ((-.22, .04, .21, ('#7a2a68', '#d066ac', '#ffd8f0'), 1), (.25, .13, .18, ('#2a5a4a', '#5ab08a', '#e0ffb8'), 2), (.09, -.25, .14, ('#9a4a1c', '#f09848', '#fff0b8'), 3)):
         with at(x, y, .16):
-            lathe([(0, 0), (r*.8, 0), (r*.75, .1), (r, .17), (r*.8, .19), (0, .17)], m='skin'+c, seg=24)
-            for i in range(34):
-                q = math.sqrt((i+.5)/34)*r*.95; a = i*2.4; w = rand(-.3, .3); d = np.array((math.cos(a+w), math.sin(a+w)))*q
-                h = rand(.16, .24); tube([(d[0], d[1], .16), (d[0]*1.25, d[1]*1.25, .16+h*.55), (d[0]*1.7, d[1]*1.7, .16+h)], [.013, .012, .01], 'skin'+c, 6, 2); ball(.0155, (d[0]*1.7, d[1]*1.7, .16+h), 'skin'+t2, seg=8, rows=6)
-    fish_at(-.05, -.18, .55, 60, '#f07820', .16); fish_at(.35, -.1, .5, -20, '#f07820', .13)
+            lathe([(0, -.05), (r*.78, -.05), (r*.72, 0), (r*.66, .06), (r*.74, .11), (r*1.0, .155), (r*1.03, .17), (r*.95, .182), (r*.6, .175), (r*.2, .16), (0, .155)], m='skin'+c[1], seg=40, flute=(20, .022))
+            g = np.random.default_rng(sd)
+            n = int(900*r*r)+34
+            V, F, C = [], [], []
+            for i in range(n):       # every tentacle goes into one mesh
+                q = math.sqrt((i+.8)/n)
+                a = i*2.39996
+                w = g.uniform(-.25, .25)
+                o = A((math.cos(a), math.sin(a), 0))
+                e = A((math.cos(a+w), math.sin(a+w), 0))
+                h = g.uniform(.13, .19)*(1.15-.35*q)*(r/.16)**.5
+                P = path([o*r*q*.93+[0, 0, .15], o*r*q*.98+e*h*.25*q+[0, 0, .15+h*.5], o*r*q+e*h*(.15+.75*q)+[g.uniform(-.02, .02), g.uniform(-.02, .02), .15+h*(1-.35*q)]], 8, 5)
+                R = A([.0115, .011, .0102, .0094, .0088, .0098, .0118, .003])*(r/.16)**.4
+                T = np.gradient(P, axis=0)
+                T /= np.linalg.norm(T, axis=1)[:, None]
+                U = np.cross(T, (1, 0, 0))
+                U /= np.maximum(np.linalg.norm(U, axis=1), 1e-6)[:, None]
+                W, k0 = np.cross(T, U), len(V)*8*7
+                b = np.arange(7)*TAU/7
+                V.append((P[:, None]+R[:, None, None]*(np.cos(b)[None, :, None]*U[:, None]+np.sin(b)[None, :, None]*W[:, None])).reshape(-1, 3))
+                C.append(np.repeat(ramp([0, .15, .3, .42, .5, .85, 1, 1], *c), 7, 0))
+                ii, jj = np.meshgrid(np.arange(7), np.arange(7), indexing='ij')
+                p, q_, r_, s_ = k0+ii*7+jj, k0+ii*7+(jj+1) % 7, k0+(ii+1)*7+(jj+1) % 7, k0+(ii+1)*7+jj
+                F.append(np.stack([np.stack([p, q_, r_], -1), np.stack([p, r_, s_], -1)], 2).reshape(-1, 3))
+            emit(np.vstack(V), np.vstack(F), 'skin', soft=80, tint=np.vstack(C))
+    for p, a, L in (((-.08, -.2, .54), 60, .2), ((.36, -.1, .5), -25, .16), ((-.4, -.12, .47), -60, .14)):
+        reef_fish(p, a, L)
+    barnacles([((.48*math.cos(a), .38*math.sin(a), .11), (math.cos(a), math.sin(a), 1)) for a in np.linspace(3.2, 6.2, 9)], .022)
+    for x, y, c in ((-.42, -.24, '#d84a6a'), (.42, -.22, '#e8b840')):
+        for i in range(16):       # brain and finger corals
+            a = i*2.4
+            q = .055*math.sqrt(i/16)
+            tube([(x+q*math.cos(a), y+q*math.sin(a), .06), (x+q*1.7*math.cos(a), y+q*1.7*math.sin(a), .13+rand(0, .05)-q*.3)], [.012, .009], 'plaster'+c, 8, 0)
+    with at(.02, -.5, .035, (8, 0, 20)):
+        starfish(.075, '#d8602a')
+
+
+def starfish(R, c, m='plaster', arms=5):
+    """Knobbly sea star lying on z = 0."""
+    P = [((0, 0, R*.1), None, (R*.3, R*.3, R*.17))]
+    P += [(tuple(polar(R*.15, i*TAU/arms, R*.09)), tuple(polar(R*.93, i*TAU/arms+.06, R*.05)), R*.16, R*.055) for i in range(arms)]
+    sdf(P, R*.06, 34, m+c)
+    paint(S.parts[-1], lambda p: ramp(p[:, 2]/(R*.27)+.15*np.sin(np.hypot(p[:, 0], p[:, 1])/R*30), c, '#ffd0a0'))
+    S.parts[-1].mat = m+'#ffffff'
+    for i in range(arms):
+        for k in range(6):
+            q = R*(.15+.14*k)
+            for d in ((0,) if k % 2 else (-1, 1)):
+                ball(R*.022, tuple(polar(q, i*TAU/arms+d*.05*R/q*1.6, R*(.255-.028*k))), m+'#ffe4c4', seg=6, rows=4)
 
 
 @asset('nature', 'hydrothermal-vent-smoker', UW+' space-exploration', 'deep sea volcanic underwater')
 def _():
-    rock(2.0, 1.7, .5, (0, 0, -.08), 'stone#3a3634', sub=3)
-    for x, y, h, r in ((0, .1, 1.9, .28), (-.5, -.1, 1.15, .2), (.48, -.05, .85, .18), (.2, -.5, .5, .14)):
-        for i in range(int(h/.2)):
-            z = .2+i*.2*(h/(int(h/.2)*.2)); q = r*(1.15-.5*(z/h))*rand(.9, 1.12)
-            rock(q*2.1, q*2.1, .34, (x+rand(-.03, .03), y+rand(-.03, .03), z-.1), 'stone'+pick('#4a4440', '#6a5644', '#7a5a3a'), sub=1)
-        cyl(r*.45, .06, (x, y, h+.12), 'glow#ff6a1a*1.5', seg=12); [blob(r*(.38+.13*k), (x+.05*k*math.sin(k+x), y+.04*k, h+.28+k*.2), 'plaster#4a4a50', n=.35, sub=2) for k in range(4)]
-    for i in range(20):
-        a = rand(0, 6.28); q = rand(.55, .9); x, y = q*math.cos(a), q*.85*math.sin(a); h = rand(.25, .5)
-        tube([(x, y, .05), (x*1.05, y*1.05, h*.6), (x*1.08, y*1.08, h)], .018, 'bone', 7); lathe([(0, 0), (.016, .005), (.024, .05), (0, .07)], (x*1.08, y*1.08, h-.01), 'gloss#d8302a', 9)
+    seabed(2.1, 1.8, .55, 'stone#38332f', 9, 6)
+
+    def stack(x, y, h, r, sd, lean=0.):
+        g = np.random.default_rng(sd)
+        P = path([(x, y, -.05), (x+lean*.3+g.uniform(-.05, .05), y, h*.35), (x+lean*.7+g.uniform(-.06, .06), y+g.uniform(-.05, .05), h*.7), (x+lean, y, h)], 40)
+        ph = g.uniform(0, 6, 6)
+
+        def lump(t, a):
+            return .10*np.sin(a*3+t*9+ph[0])+.09*np.sin(a*5-t*17+ph[1])+.07*np.sin(a*8+t*31+ph[2])+.09*np.abs(np.sin(t*h*13+ph[3]+.5*np.sin(a*2)))+.04*np.sin(a*13+t*60)
+
+        def rad(t, a):
+            return r*(1.25-.62*t**.7+lump(t, a)*(1.1-.3*t))*np.where(t > .97, .86, 1)
+
+        def col(t, a):
+            c = ramp(.5+2.0*lump(t, a), '#2a2522', '#5a4636', '#a8713a', '#d8b06a')
+            return c*(1-.45*np.clip((t-.8)/.2, 0, 1))[..., None]
+        sweep(P, rad, 'stone', 26, col)
+        top = P[-1]
+        lathe([(r*.52, -.05), (r*.62, -.02), (r*.6, .05), (r*.46, .06), (r*.36, -.03), (0, -.05)], tuple(top), 'stone#241f1d', 20, flute=(7, .06))
+        cyl(r*.4, .02, tuple(top+[0, 0, -.02]), 'glow#ff5a14*1.6', seg=18)
+        for k in range(7):      # flanges
+            t = g.uniform(.15, .8)
+            a = g.uniform(0, TAU)
+            q = P[int(t*39)]
+            blob(r*.42, tuple(q+polar(r*(1.05-.5*t), a)), 'stone'+('#6a5038', '#8a6238', '#3c332d')[k % 3], (1.1, 1.1, .45), n=.3, freq=3, sub=2)
+        return top
+    tops = [stack(*q) for q in ((0, .1, 1.75, .27, 1), (-.52, -.1, 1.1, .2, 2, -.08), (.5, -.05, .85, .19, 3, .06), (.18, -.52, .5, .15, 4))]
+    for t, L, r in ((tops[0], .95, .1), (tops[1], .6, .075), (tops[2], .5, .07)):
+        smoke([t, t+[.06*L, 0, .35*L], t+[.02, .05, .7*L], t+[.18*L, .04, L]], [r*(.7+.13*i) for i in range(9)], 'plaster#4a474c', n=3)
+    # giant tube worms
+    for cx, cy, n in ((-.18, -.62, 13), (.66, -.45, 9), (-.8, -.38, 8), (.75, .4, 6)):
+        for i in range(n):
+            a = i*2.4
+            q = .16*math.sqrt(i/n)
+            x, y, h = cx+q*math.cos(a), cy+q*math.sin(a), rand(.22, .46)
+            e = A((x+q*.5*math.cos(a), y+q*.5*math.sin(a), h))
+            tube([(x, y, .02), (x+rand(-.02, .02), y, h*.55), tuple(e)], [.017, .016, .019], 'bone#e6dfcd', 9, 4)
+            d = unit(e-A((x, y, 0)))
+            with aim(e-d*.005, d):
+                lathe([(.019, -.004), (.022, 0), (.018, .006), (.01, .004), (0, .004)], m='bone', seg=12)
+                blades([((0, 0, 0), (math.cos(k*.9)*.3, math.sin(k*.9)*.3, 1), (-math.sin(k*.9), math.cos(k*.9), 0), .075, .022, 0, .05) for k in range(7)], 'gloss', ('#8a1018', '#e02a28', '#ff7a5a'), 4)
+    # white vent crabs
+    for x, y, a in ((.36, -.82, 30), (-.5, -.72, -25)):
+        with at(x, y, .1, (0, 0, a)):
+            ball(.04, (0, 0, .02), 'ceramic#f0e8dc', s=(1.2, 1, .5), seg=20, rows=12)
+            for s in sides():
+                for k in range(4):
+                    tube([(s*.035, -.015+.014*k, .02), (s*.075, -.03+.024*k, .045), (s*.1, -.035+.03*k, -.005)], [.006, .005, .001], 'ceramic#f0e8dc', 6, 3)
+                tube([(s*.03, -.03, .02), (s*.055, -.065, .03), (s*.03, -.09, .025)], [.007, .009, .003], 'ceramic#f0e8dc', 7, 4)
 
 
 @asset('fantasy', 'trident-coral-golden', UW+' open-world-rpg', 'underwater sea king weapon')
 def _():
     g = 'gold'
-    rock(.55, .5, .25, (0, 0, -.02), 'stone#6a8088', sub=3); rod((0, 0, .1), (0, 0, 1.7), .022, g, .019); [torus(.022, .008, (0, 0, z), 'gloss#2a9a9a', seg=18, seg2=6) for z in (.6, .7, 1.1, 1.2, 1.6)]; None
-    lathe([(0, 0), (.03, 0), (.05, .05), (.03, .1), (0, .1)], (0, 0, 1.68), g, 22); ball(.032, (0, -.035, 1.73), 'gem#2ac0c0', seg=18, rows=12)
-    for x in (-1, 0, 1):
-        if x:
-            tube([(0, 0, 1.76), (x*.1, 0, 1.77), (x*.16, 0, 1.86), (x*.15, 0, 2.02)], [.018, .018, .017, .014], g, 10, 5)
-        z0 = 2.0 if x else 1.75; z1 = 2.2 if x else 2.34
-        if not x: rod((0, 0, 1.76), (0, 0, 2.14), .017, g)
-        extr([(-.0, 0), (.012, 0), (.012, .04), (.038, .02), (0, .17), (-.038, .02), (-.012, .04), (-.012, 0)], .014, (x*.15, 0, z1-.17), g, b=.003)
-    [tube([(x, y, .12), (x*1.4, y*1.4, .3), (x*1.5+.05, y*1.6, .45)], [.02, .017, .012], 'plaster#e85a6a', 8) for x, y in ((.12, .06), (-.13, .04), (.02, -.14))]; [tube([(x*1.4, y*1.4, .3), (x*1.8, y*1.4, .42)], [.015, .01], 'plaster#e85a6a', 8) for x, y in ((.12, .06), (-.13, .04), (.02, -.14))]; extr(star(5, .07, .03), .02, (.16, -.13, .2), 'gloss#f0a040', rot=(-40, 0, 20))
+    seabed(.58, .52, .26, 'stone#5f757c', 3, 4)
+    # shaft: spiral reeding, collars and a wrapped grip
+    lathe([(0, .08), (.0195, .08), (.0195, .1), (.0195, 1.64), (0, 1.64)], m=g, seg=30)
+    for k in range(3):
+        t = np.linspace(0, 1, 90)
+        a = t*TAU*5+k*TAU/3
+        tube(np.c_[.0195*np.cos(a), .0195*np.sin(a), .22+t*.5], .0045, g, 6, 0)
+        tube(np.c_[.0195*np.cos(-a), .0195*np.sin(-a), 1.16+t*.42], .0045, g, 6, 0)
+    grip(.0235, .32, (0, 0, .78), 'hide#1d5f63', 22)
+    for z in (.2, .75, 1.12, 1.6):
+        lathe([(.018, -.026), (.028, -.022), (.026, -.014), (.034, -.006), (.036, 0), (.034, .006), (.026, .014), (.028, .022), (.018, .026)], (0, 0, z), g, 30)
+        for i in range(8):
+            ball(.0055, polar(.0345, i*TAU/8, z), 'gem#19b0a8', seg=8, rows=6)
+    # head: scallop boss, dolphins curling into the outer tines
+    lathe([(0, 0), (.022, 0), (.034, .02), (.048, .05), (.05, .075), (.036, .1), (.024, .13), (0, .14)], (0, 0, 1.63), g, 36, flute=(12, .06))
+    for y in sides():
+        with at(0, y*.036, 1.665, (0, 0, 0 if y < 0 else 180)):
+            sheet(lambda u, v: ((.062*v)*math.sin((u-.5)*2.7), -.016*math.sin(v*2.4)-.004*v*math.cos((u-.5)*2.7*9), .085*v*math.cos((u-.5)*2.3)), 44, 8, g, .004)
+            ball(.0165, (0, -.02, .02), 'gem#0fa39c', s=(1, .7, 1), seg=20, rows=14)
+            torus(.0175, .003, (0, -.018, .02), g, axis='y', seg=24, seg2=7)
+    for x in sides():
+        P = path([(0, 0, 1.74), (x*.06, 0, 1.735), (x*.125, 0, 1.76), (x*.155, 0, 1.83), (x*.145, 0, 1.92), (x*.135, 0, 2.02)], 30)
+        sweep(P, lambda t, a: np.interp(t, [0, .3, .6, 1], [.02, .025, .018, .012])*(1+.05*np.sin(t*80)), g, 14)
+        ball(.007, (x*.12, -.021, 1.772), 'gem#e03a3a', seg=10, rows=7)
+        for s in sides():     # fin crest
+            blades([((x*(.09+.02*k), s*.008, 1.725+.006*k), (x*.4, s*.5, -1+.4*k), (0, 1, 0), .05, .022, 0, 0) for k in range(3)], g, ('#ffffff', '#ffffff'), 4)
+            S.parts[-1].tint, S.parts[-1].mat = None, g
+        tube([(x*.1, 0, 1.755), (x*.075, 0, 1.82), (x*.1, 0, 1.86), (x*.12, 0, 1.835), (x*.105, 0, 1.815)], [.009, .008, .006, .005, .006], g, 9, 5)
+    for x, z0, z1 in ((-.135, 2.0, 2.21), (.135, 2.0, 2.21), (0, 1.75, 2.36)):
+        if not x:
+            sweep(path([(0, 0, 1.74), (0, 0, 1.95), (0, 0, 2.17)], 24), lambda t, a: .0165*(1-.2*t)*(1+.16*np.cos(a*4)), g, 24)
+            lathe([(.014, -.014), (.026, -.006), (.026, .006), (.014, .014)], (0, 0, 2.1), g, 24)
+        blade([(.011, 0), (.012, (z1-z0)*.0+.02), (.03, .055), (.024, .1), (.0125, .15), (.001, .195)] if x == 0 else [(.01, 0), (.011, .02), (.026, .05), (.02, .1), (.011, .15), (.001, .2)], .018, g, (x, 0, z1-.195))
+        for s in sides():       # barbs
+            tube([(x+s*.022, 0, z1-.14), (x+s*.036, 0, z1-.158), (x+s*.034, 0, z1-.185)], [.007, .006, .0006], g, 8, 4)
+    # coral growing over the foot
+    def coral(p, d, L, r, lv, c):
+        p, d = A(p, float), unit(d)
+        q = p+d*L
+        tube([p, p+d*L*.5+[rand(-.01, .01), rand(-.01, .01), 0], q], [r, r*.85, r*.75], c, 10, 3)
+        if lv == 0:
+            ball(r*.95, q, c, seg=10, rows=7)
+            return
+        for s in sides():
+            u = unit(np.cross(d, (rand(-1, 1), rand(-1, 1), .2)))
+            coral(q, d+u*s*rand(.45, .8)+[0, 0, .15], L*rand(.62, .85), r*.76, lv-1, c)
+    for x, y, c in ((.13, .05, '#e0455e'), (-.14, .03, '#f0734a'), (.03, -.15, '#e0455e'), (-.05, .15, '#f0a04a')):
+        coral((x, y, .1), (x*2, y*2, 1), .1, .0165, 3, 'plaster'+c)
+    with at(.17, -.14, .1, (-28, 14, 15)):
+        starfish(.065, '#e0702a')
+    blades([((rand(-.2, .2), rand(-.18, .18), .08), (rand(-.6, .6), rand(-.6, .6), 1), (0, -1, 0), rand(.08, .17), .018, .1, .15) for _ in range(34)], cols=('#1f5a48', '#58b088'), nu=5)
+    barnacles([((rand(-.22, .22), rand(-.22, -.12), .09), (0, -.6, 1)) for _ in range(8)], .013)
 
 
 @asset('vehicles', 'underwater-scooter-diver', UW, 'sea propulsion electric')
 def _():
-    y = 'plastic#e8b020'
-    with at(0, 0, .22):
-        lathe([(0, -.42), (.06, -.41), (.13, -.34), (.15, -.2), (.15, .1), (.11, .24), (.05, .28), (0, .28)], m=y, seg=34, rot=(-90, 0, 0), sm=1); [torus(.152, .008, (0, q, 0), 'black', axis='y', seg=34, seg2=6) for q in (-.2, .08)]; cyl(.075, .02, (0, -.395, 0), 'glow#e8faff*1.7', axis='y', c=True, seg=24)
-        lathe([(.2, 0), (.215, .01), (.21, .14), (.19, .14), (.185, .01), (.2, 0)], (0, .22, 0), 'black', 38, (-90, 0, 0)); [beam((.1*math.cos(a), .2, .1*math.sin(a)), (.19*math.cos(a), .28, .19*math.sin(a)), .03, .012, 'black') for a in np.arange(4)*TAU/4+.785]
-        with node('propeller', 0, .29, 0):
-            cyl(.03, .06, m='chrome', axis='y', c=True); [box(.13, .008, .05, (.08*math.cos(a), 0, .08*math.sin(a)), 'chrome', (0 if a == 0 else 0, -math.degrees(a), 0), c=True, b=.003) for a in np.arange(3)*TAU/3]
+    y, k = 'paint#e8a614', 'plastic#1d1f22'
+    with at(0, 0, .24):
+        hullp = [(0, -.388), (.09, -.388), (.115, -.362), (.142, -.29), (.15, -.2), (.15, .06), (.14, .15), (.115, .23), (.08, .28), (.05, .3), (0, .3)]
+        lathe(hullp, m=y, seg=60, rot=(-90, 0, 0), soft=60)
+        for q, w in ((-.215, .02), (.075, .02)):       # split bands with latches
+            lathe([(.149, -w), (.157, -w*.9), (.159, 0), (.157, w*.9), (.149, w)], (0, q, 0), k, 60, rot=(-90, 0, 0))
+            for a in (.0, math.pi):
+                with at(.159*math.cos(a), q, .159*math.sin(a), (0, -math.degrees(a), 0)):
+                    box(.014, .05, .03, (0, 0, 0), 'steel', c=True, b=.004)
+                    cyl(.006, .036, (.004, .018, 0), 'chrome', c=True, seg=10)
+        # nose lamp ring of LEDs
+        with aim((0, -.388, 0), (0, -1, 0)):
+            lathe([(.088, -.02), (.094, .0), (.09, .022), (.08, .03), (.072, .022), (.07, .008), (0, .008)], m=k, seg=44)
+            cyl(.07, .003, (0, 0, .008), 'chrome', seg=36, b=0)
+            for i in range(7):
+                q = (0, 0, .011) if i == 6 else tuple(polar(.044, i*TAU/6, .011))
+                lathe([(.018, .008), (.016, .008), (.007, 0), (0, 0)][::-1], q, 'chrome', 18)
+                ball(.0085, q, 'glow#e6faff*1.8', seg=12, rows=8)
+            lathe([(.079, 0), (.05, .008), (0, .012)], (0, 0, .024), 'glass#d8f6ff', 36, soft=80)
+        # duct with stator vanes and guard
+        lathe([(.205, .0), (.218, .012), (.222, .06), (.214, .13), (.206, .15), (.198, .148), (.19, .1), (.188, .04), (.196, .006), (.205, 0)], (0, .2, 0), k, 72, rot=(-90, 0, 0), soft=60)
+        lathe([(.2205, .05), (.2245, .052), (.2245, .066), (.2205, .068)], (0, .2, 0), y, 72, rot=(-90, 0, 0))
+        for i in range(5):
+            a = i*TAU/5+.31
+            loft([[(r*math.cos(a)-tq*th*math.sin(a), .2+yy, r*math.sin(a)+tq*th*math.cos(a)) for yy, tq in ((.0, 0), (.02, 1), (.07, .5), (.1, 0), (.07, -.5), (.02, -1))] for r, th in ((.09, .009), (.2, .006))], k, soft=40)
+        for i in range(12):
+            a = i*TAU/12
+            tube([(.2*math.cos(a), .348, .2*math.sin(a)), (.12*math.cos(a), .372, .12*math.sin(a)), (.035*math.cos(a), .378, .035*math.sin(a))], .0028, 'steel', 6, 3)
+        for r, yy in ((.035, .378), (.12, .372)):
+            torus(r, .0032, (0, yy, 0), 'steel', axis='y', seg=36, seg2=6)
+        with node('propeller', 0, .305, 0):
+            lathe([(0, -.028), (.03, -.024), (.036, 0), (.03, .025), (.014, .042), (0, .046)], m='steel', seg=26, rot=(-90, 0, 0))
+            for i in range(3):
+                a0 = i*TAU/3
+                def bl(u, v, a0=a0):
+                    r = .03+.145*v
+                    c = .055*math.sin(math.pi*(.22+.68*v))**.8
+                    pitch = 1.0-.55*v
+                    w = (u-.5)*2*c
+                    a = a0+w*math.cos(pitch)/r+.35*v*v
+                    return r*math.cos(a), w*math.sin(pitch), r*math.sin(a)
+                sheet(bl, 10, 9, 'bronze', .004, soft=70)
+        # grips with trigger guards, control pod, dive planes, keel
         for s in sides():
-            tube([(s*.13, -.02, .06), (s*.24, -.0, .1), (s*.27, .1, .08), (s*.25, .14, .02), (s*.15, .08, .0)], .015, 'black', 9); box(.03, .02, .02, (s*.27, .06, .115), 'gloss#d8302a', b=.004); beam((s*.13, -.1, -.05), (s*.22, .0, -.21), .1, .012, y, (0, 1, 0))
-        box(.09, .06, .02, (0, .02, .145), 'black', b=.005); box(.07, .04, .004, (0, .02, .164), 'glow#4affa0*1.2', b=0)
+            tube([(s*.135, -.06, .075), (s*.2, -.05, .115), (s*.25, -.02, .125), (s*.262, .05, .12), (s*.262, .12, .11), (s*.24, .16, .085), (s*.17, .15, .07), (s*.12, .13, .065)], [.017, .015, .015, .015, .015, .015, .015, .017], k, 14, 5)
+            for i in range(8):
+                torus(.0168, .0028, (s*.262, .035+.011*i, .1215-.0012*i), 'rubber', axis='y', seg=18, seg2=6)
+            with node('trigger_'+'lr'[s > 0], s*.236, .03, .118):
+                tube([(0, .0, 0), (-s*.012, .02, .002), (-s*.01, .045, -.002)], [.007, .006, .004], 'gloss#d8302a', 8, 4)
+            def fin(u, v, s=s):
+                c = .15*(1-.45*v)
+                return s*(.13+.13*v), -.06+.1*v+c*(u-.35), -.07-.08*v+.006*math.sin(u*math.pi)
+            sheet(fin, 10, 6, y, .012, soft=60)
+            rhull([(s*x, yy, z) for x, yy, z in ((.04, -.2, -.14), (.07, -.2, -.12), (.04, .12, -.14), (.07, .12, -.12), (.1, -.16, -.24), (.075, -.16, -.24), (.1, .08, -.24), (.075, .08, -.24))], k, .008)
+        rhull([(x*q, yy, z) for x in sides() for q, yy, z in ((.052, -.13, .13), (.052, .06, .13), (.04, -.11, .178), (.04, .045, .168))], k, .01)
+        with aim((0, -.03, .1755), (0, -.05, 1)):
+            extr(rrect(.062, .058, .006, 4), .004, m='gloss#0d1a20', plane='xy', b=.001)
+            text('88', .02, (-.006, -.018, .005), 'glow#4affc0*1.4', (-90, 0, 0), t=.001, w=.003)
+            for i in range(4):
+                mark(.004, .005+.004*i, .017+.0055*i, -.016+.002*i, .0048, 'glow#4affc0*1.4')
+            for i, c in enumerate(('#d8302a', '#3aa04a')):
+                cyl(.007, .005, (-.018+.036*i, .043, 0), 'rubber'+c, seg=16)
+        tube([(-.03, -.3, .147), (-.02, -.34, .165), (.02, -.34, .165), (.03, -.3, .147)], .005, 'steel', 8, 5)
+        for s in sides():
+            with aim((s*.1505, -.07, .0), (s, 0, 0)):
+                for i in range(4):
+                    extr([(-.05+.03*i, -.022), (-.036+.03*i, -.022), (-.02+.03*i, .022), (-.034+.03*i, .022)], .0015, m='gloss#17181a', plane='xy', b=0)
 
 
 @asset('creatures', 'lobster-red-ocean', UW, 'sea crustacean claws')
 def _():
-    r = 'gloss#c82a1c'
-    loft([np.c_[x*w, np.full(len(x), y), .1+z*h] for x, z in [np.array(circ(1, 18)).T] for y, w, h in ((-.27, .02, .02), (-.22, .05, .045), (-.1, .08, .07), (.02, .085, .07), (.06, .07, .06))], r)
-    for i in range(6):
-        y = .07+i*.055; w = .075-.007*i
-        loft([np.c_[x*w*q, np.full(len(x), y+d), .1-.006*i+z*w*.72*q] for x, z in [np.array(circ(1, 16)).T] for d, q in ((0, .86), (.02, 1), (.058, .95), (.062, .8))], r); [tube([(s*w*.85, y+.03, .085-.006*i), (s*(w+.02), y+.045, .06-.004*i)], [.01, .002], r, 6) for s in sides()]
-    [leaf(.13, .08, (0, .4, .065), r, (0, -4, 90+q*32), droop=.05, t=.01, fold=.03) for q in (-2, -1, 0, 1, 2)]
+    m, hi, lo, tip = 'gloss', '#7a120c', '#d8341c', '#f49a5a'
+
+    def shade(z0, z1, k=9):
+        def c(p):
+            t = (p[:, 2]-z0)/(z1-z0)
+            n = .12*np.sin(p[:, 0]*210)*np.sin(p[:, 1]*190+p[:, 0]*60)+.1*np.sin(p[:, 1]*70+p[:, 0]*90)
+            return ramp(1-t+n, hi, lo, lo, tip)
+        return c
+    red = lambda p, z0=.02, z1=.18: paint(p, shade(z0, z1))
+    # carapace with a cervical groove, rostrum and side spines
+    st = [(-.215, .012, .1, .118), (-.19, .034, .078, .136), (-.15, .058, .058, .156), (-.1, .073, .048, .168), (-.06, .079, .046, .171), (-.045, .077, .046, .166), (-.03, .081, .046, .171), (.02, .083, .046, .168), (.06, .076, .05, .156)]
+    red(bodyshell(st, m, 4, 30, 2.3, .12, 0))
+    red(tube([(0, -.19, .13), (0, -.24, .14), (0, -.3, .152)], [.013, .009, .0006], m, 10, 4))
     for s in sides():
-        tube([(s*.05, -.17, .09), (s*.15, -.22, .1), (s*.17, -.32, .1), (s*.15, -.38, .1)], [.017, .02, .02, .024], r, 10, 5); big = 1.0 if s > 0 else .82
-        with at(*(s*.15, -.38, .1), (0, 0, s*-8), big):
-            sdf([((0, -.03, 0), (0, -.13, 0), .035, .06, '#ffffff'), ((s*.03, -.16, 0), (s*.02, -.28, .0), .035, .008, '#ffffff'), ((-s*.04, -.15, 0), (-s*.035, -.25, .0), .022, .007, '#ffffff')], .01, 44, r)
-        [tube([(s*.06, -.12+i*.045, .08), (s*.17, -.14+i*.07, .13), (s*.24, -.14+i*.09, .01)], [.011, .01, .003], r, 7) for i in range(4)]; tube([(s*.02, -.25, .11), (s*.1, -.45, .22), (s*.3, -.5, .3), (s*.45, -.3, .3)], [.007, .005, .003, .001], r, 6); rod((s*.025, -.23, .13), (s*.04, -.265, .155), .006, r); ball(.012, (s*.042, -.27, .16), 'black', seg=10, rows=7)
+        for i, (y, z) in enumerate(((-.235, .142), (-.262, .147), (-.2, .138))):
+            red(rod((s*.004, y, z), (s*.017, y-.016, z+.007), .0035, m, .0004, 6))
+        for i in range(5):
+            red(rod((s*(.05+.006*i), -.17+.028*i, .125+.003*i), (s*(.063+.006*i), -.182+.028*i, .133+.003*i), .0045, m, .0005, 7))
+    # abdomen: six overlapping plates with side flaps
+    y, z, w = .055, .105, .073
+    for i in range(6):
+        a = math.radians(4+5*i)
+        with at(0, y, z, (-a*57.3*.55, 0, 0)):
+            L = .052-.002*i
+            R = [section(w*q, -w*.62*q, w*.72*q, d, 26, 2.2) for d, q in ((-.012, .86), (0, .985), (.008, 1.0), (L*.55, .985), (L*.86, .97), (L*.93, 1.0), (L, .97), (L+.002, .86))]
+            red(loft(R, m, soft=45), -w*.6, w*.75)
+            for s in sides():
+                red(sheet(lambda u, v, s=s: (s*(w*.93+.012*math.sin(v*3)), L*(.12+.76*u)*(1-.2*v)+L*.25*v*v, -w*.15-v*w*.95*(1-(2*u-1)**2*.55)), 5, 4, m, .004), -w, w*.4)
+                tube([(s*w*.5, L*.5, -w*.55), (s*w*.62, L*.7, -w*.95)], [.006, .002], 'gloss#d8745a', 7, 0)
+        y += L*math.cos(a)*.93
+        z -= L*math.sin(a)*.62
+        w *= .915
+    # tail fan
+    for i, (q, L, wd) in enumerate(((0, .1, .042), (24, .108, .05), (-24, .108, .05), (47, .1, .046), (-47, .1, .046))):
+        with at(0, y-.005, z-.004-.003*(i > 2), (-8, 0, q)):
+            p = sheet(lambda u, v: ((u-.5)*2*wd*(math.sin(math.pi*(.12+.62*v))**.6)*.62, L*v*(1-.22*(2*u-1)**2*v), .008*math.cos((u-.5)*3)*(1-.4*v)+.0015*math.cos(u*40)*v), 14, 9, m, .005)
+            red(p, -.03, .02)
+            blades([((wd*.62*(k/7-1)*.92, L*(.97-.2*(k/7-1)**2), .004), ((k/7-1)*.25, 1, -.1), (0, 0, 1), .013, .007, 0, 0) for k in range(15)], 'leaf', ('#c04a28', '#f0b080'), 2)
+    # claws: a heavy crusher and a slim cutter, each with a hinged finger
+    for s in sides():
+        big = 1.0 if s > 0 else .84
+        q = [(s*.05, -.15, .085), (s*.1, -.19, .09), (s*.145, -.25, .105), (s*.155, -.33, .1)]
+        for (a, b), r0, r1 in zip(zip(q, q[1:]), (.014, .019, .024), (.018, .025, .02)):
+            red(tube([a, tuple((A(a)+A(b))/2+[0, 0, .004]), b], [r0*.8, r1*1.05, r1*.8], m, 14, 4))
+            ball(r0*.95, a, 'gloss#e88a60', seg=12, rows=8)
+        for a, b in (((s*.15, -.24, .125), (s*.158, -.25, .143)), ((s*.168, -.29, .118), (s*.186, -.297, .126)), ((s*.135, -.29, .12), (s*.122, -.305, .13))):
+            red(rod(a, b, .005, m, .0005, 7))
+        with at(s*.155, -.33, .1, (0, s*10, s*-7), big):
+            fat = 1.15 if s > 0 else .86
+            sdf([((0, -.01, 0), (0, -.055, 0), .02, .036), ((s*.006, -.095, 0), None, (.056*fat, .07, .034*fat)), ((s*.03, -.13, 0), (s*.044, -.2, 0), .03*fat, .019), ((s*.044, -.2, 0), (s*.018, -.258, .004), .019, .004)], .012, 46, m)
+            red(S.parts[-1], -.04, .045)
+            with node('claw_'+'lr'[s > 0], -s*.032, -.135, 0):
+                sdf([((0, .008, 0), (-s*.012, -.05, 0), .02*fat, .017), ((-s*.012, -.05, 0), (s*.018, -.115, .003), .017, .0035)], .008, 34, m)
+                red(S.parts[-1], -.03, .035)
+            for i in range(6):
+                ball(.0062*fat*(1.2-.1*i), (s*(.012+.0035*i), -.148-.014*i, 0), 'gloss#f8e0c8', seg=8, rows=6)
+            for i in range(5):
+                red(rod((s*(.052*fat+.002*i), -.07-.022*i, .008), (s*(.066*fat+.002*i), -.078-.022*i, .012), .005, m, .0005, 7), -.03, .03)
+    # walking legs, feelers, eyes on stalks
+    for s in sides():
+        for i in range(4):
+            y0 = -.105+.042*i
+            f = -.05+.055*i
+            q = [(s*.055, y0, .068), (s*.105, y0+f*.4, .1), (s*.165, y0+f*1.1, .108), (s*.215, y0+f*1.6, .052), (s*.24, y0+f*1.8, .002)]
+            for j, (a, b) in enumerate(zip(q, q[1:])):
+                r = (.0105, .0085, .007, .0055)[j]
+                red(tube([a, tuple((A(a)+A(b))/2+[0, 0, .003]), b], [r*.8, r, r*(.75 if j < 3 else .1)], m, 9, 3), 0, .13)
+                if j:
+                    ball(r*.95, a, 'gloss#e88a60', seg=9, rows=6)
+        P = path([(s*.02, -.215, .112), (s*.045, -.27, .14), (s*.13, -.34, .24), (s*.28, -.33, .31), (s*.44, -.2, .3), (s*.56, 0, .22)], 46)
+        for a, b in zip(P[:9:3], P[3:12:3]):
+            red(tube([a, b], [.0085, .0075], m, 10, 0), .08, .2)
+        tube(P[8:], [.0042*(1-.85*t)*(1 if i % 2 else .82) for i, t in enumerate(np.linspace(0, 1, 38))], 'gloss#c83a20', 7, 0)
+        for d in (0, .03):
+            tube([(s*.012, -.22, .118), (s*(.03+d), -.3, .16), (s*(.05+d*2), -.38, .17-d)], [.0035, .0022, .0004], 'gloss#d8543a', 6, 5)
+        tube([(s*.026, -.195, .128), (s*.036, -.21, .14)], [.0075, .0085], 'gloss#d8745a', 10, 0)
+        ball(.0125, (s*.039, -.215, .144), 'gloss#0c0c10', seg=18, rows=12)
+        for k in range(3):
+            tube([(s*(.01+.008*k), -.2, .085), (s*(.012+.01*k), -.235, .075), (s*(.006+.008*k), -.25, .06)], [.005, .004, .001], 'gloss#d8543a', 7, 4)
 
 
 @asset('nature', 'nautilus-shell-spiral', UW, 'sea fossil spiral beach')
 def _():
-    n = 60
-    P, R = [], []
-    for i in range(n):
-        t = i/(n-1)*TAU*2.4
-        q = .012*math.exp(.17*t)
-        P.append((-q*1.35*math.cos(t), 0, q*1.35*math.sin(t))); R.append(q*.78)
-    lo = min(p[2]-r for p, r in zip(P, R))
-    V = [(p[0], p[1], p[2]-lo) for p in P]
-    tube(V, R, 'gloss#f0e4d0', 22, 0, flat=1) ; d = np.array(V[-1])-V[-2]; d /= np.linalg.norm(d)
-    for i in range(22, n-6, 2):
-        a, b = np.array(V[i]), np.array(V[i+1]); u = (b-a)/np.linalg.norm(b-a); c0 = np.array((0, 0, -lo)); o = a-c0; o /= np.linalg.norm(o)
-        for s in sides():
-            tube([a+(o*math.cos(q)+np.array((0, s, 0))*math.sin(q))*R[i]*1.012+u*.012*math.sin(q*2) for q in np.linspace(.0, 1.9, 7)], [R[i]*k for k in (.1, .11, .1, .09, .07, .05, .01)], 'gloss#a8502a', 6, 2, flat=.5)
-    e = np.array(V[-1]); ball(R[-1]*.9, tuple(e+d*.003), 'gloss#e8c8b0', s=(1, 1, 1), seg=24, rows=14); [tube([tuple(e+d*.02+np.array((0, math.cos(a), 0))*.02), tuple(e+d*.07+np.array((0, math.cos(a), 0))*.035+[0, 0, .01*math.sin(a)]), tuple(e+d*.11+np.array((0, math.cos(a), 0))*.03+[0, 0, -.02+.02*math.sin(a)])], [.008, .007, .001], 'skin#e8a080', 7) for a in np.arange(9)*TAU/9]
-    [(ball(.011, tuple(e+[0, s*R[-1]*.86, .035]), 'white', seg=12, rows=8), ball(.006, tuple(e+[0, s*(R[-1]*.86+.008), .035]), 'black', seg=8, rows=6)) for s in sides()]
+    n, turns = 150, 2.55
+    t = np.linspace(0, turns*TAU, n)
+    b = .172
+    q = .0118*np.exp(b*t)
+    P = np.c_[-q*1.32*np.cos(t), 0*t, q*1.32*np.sin(t)]
+    R = q*.8
+    lo = (P[:, 2]-R).min()
+    P[:, 2] -= lo
+
+    def col(k, a):
+        th = k*turns*TAU
+        out = np.cos(a)       # +1 on one flank of the frame; mapped below to the outer rim
+        base = ramp(.5+.18*np.sin(th*18)+.3*out, '#e8d4b8', '#f7ecdc', '#fffaf2')
+        w = th*9+.9*np.abs(np.sin(a))+.35*np.sin(a*3+th)
+        stripe = np.clip((np.sin(w)-.05-.5*(1-np.abs(np.sin(a))**.5)*0)*6, 0, 1)
+        fade = np.clip((turns*TAU*.96-th)/1.4, 0, 1)*np.clip((th-3)/2, 0, 1)
+        rim = np.clip(.55+.75*side(a), 0, 1)
+        return base*(1-(stripe*fade*rim)[..., None])+ramp(.5+.5*np.sin(a*5+th*7)*.5, '#7a2e14', '#b8542a')*(stripe*fade*rim)[..., None]
+    # in the XZ-plane spiral the sweep frame is U = +-Y, so the outward side is where sin(a) = +1 or -1
+    T0 = P[1]-P[0]
+    U0 = unit(np.cross(T0, (0, 1, 0)))
+    sgn = 1.
+    side = lambda a: np.cos(a)*sgn
+    c0 = A((0, 0, -lo))
+    sgn = 1. if U0 @ unit(P[0]-c0) > 0 else -1.
+    sweep(P, lambda k, a: np.interp(k, np.linspace(0, 1, n), R)*(1+.006*np.sin(k*turns*TAU*26))*np.where(np.abs(np.sin(a)) > 0, 1, 1), 'gloss', 48, col, up=(0, 1, 0), flat=.86, caps=False)
+    e, d = P[-1], unit(P[-1]-P[-2])
+    r = R[-1]
+    # aperture: thick lip, nacre lining, then the animal
+    u = unit(np.cross(d, (0, 1, 0)))
+    w = np.cross(d, u)
+    a = np.arange(64)*TAU/64
+    rim = e+r*.985*(np.cos(a)[:, None]*u+.86*np.sin(a)[:, None]*w)
+    tube(rim, r*.035, 'gloss#f0dcc0', 10, 0, True)
+    loft([e-d*k*r+r*q_*(np.cos(a)[:, None]*u+.86*np.sin(a)[:, None]*w) for k, q_ in ((0, .97), (.25, .93), (.6, .8))][::-1], 'gloss#e8cfc0', caps=False)
+    with aim(e, d):
+        blob(r*.8, (0, 0, -r*.12), 'skin#e0a88e', (1, .84, .62), n=.05, freq=2, sub=4)
+        # leathery hood over the head
+        s_ = 1 if (A((0, 0, 1)) @ u) > 0 else -1
+        hood = blob(r*.62, (0, 0, r*.22), 'skin', (.98, .92, .6), n=.05, freq=3, sub=4)
+        paint(hood, lambda p: ramp(.5+.9*waves(p/r, 6, 3), '#8a3a20', '#d88a5a', '#f4dcc4'))
+        for sd in sides():
+            q = A((r*.06, sd*r*.66, r*.26))
+            ball(r*.2, q, 'skin#f0d8c0', s=(1, .55, 1), seg=26, rows=16)
+            ball(r*.13, q+[0, sd*r*.045, r*.01], 'gloss#6a3a24', s=(1, .6, 1), seg=22, rows=14)
+            ball(r*.055, q+[0, sd*r*.105, r*.012], 'gloss#0c0a0a', s=(1, .5, 1), seg=14, rows=9)
+        for k in range(34):
+            b_ = k*2.4
+            z = .62*math.sqrt((k+1)/34)
+            o = polar(r*z, b_)*[1, .8, 1]
+            g_ = rand(.42, .72)*r
+            c1 = o+polar(r*.12, b_)+[0, 0, r*.52]
+            tube([o+[0, 0, r*.22], c1, c1+polar(g_*.5, b_+rand(-.6, .6))+[0, 0, g_*.55], c1+polar(g_*.9, b_+rand(-.9, .9))+[0, 0, g_*.7]], [r*.045, r*.042, r*.03, r*.008], 'skin#efc8ae', 8, 4)
+    # sandy plinth
+    q = lathe([(0, 0), (r*2.1, 0), (r*2.0, .012), (r*1.4, .022), (0, .026)], (0, 0, -.012), 'sand', 48)
+    for i in range(16):
+        z = rand(.0, TAU)
+        ball(rand(.006, .013), (r*1.6*math.cos(z)*rand(.8, 1.1), r*1.6*math.sin(z)*rand(.8, 1.1), .008), 'gloss'+pick('#8a8a90', '#d8d0c8', '#a87a6a'), s=(1, .8, .5), seg=10, rows=6)
 
 
 @asset('nature', 'conch-shell-beach-set', UW+' life-sim', 'seashell sand starfish summer')
 def _():
-    sheet(lambda u, v: ((u-.5)*.6, (v-.5)*.45, .012+.006*math.sin(u*14)*math.sin(v*11)), 24, 18, 'sand', .02); n = 44
-    with at(-.08, .02, .06, (0, 78, 25)):
-        P, R = [], []
-        for i in range(n):
-            t = i/(n-1); a = t*TAU*4.5; q = .003+.036*t**1.7
-            P.append((q*math.cos(a), q*math.sin(a), .13-.2*t**1.15)); R.append(.004+.034*t**1.6)
-        tube(P, R, 'gloss#f0c8a8', 14, 0); [rod(tuple(np.array(P[i])*[1, 1, 1]), tuple(np.array(P[i])+np.array((math.cos(i/(n-1)*TAU*4.5), math.sin(i/(n-1)*TAU*4.5), .15))*R[i]*1.75), R[i]*.42, 'gloss#e8a888', .001, 7) for i in range(18, n, 2)]
-        t = np.array(P[-1]); loft([[(t[0]+(.026+.0*z)*math.cos(q)*w, t[1]+.02*math.sin(q)*w, z) for q in np.arange(16)*TAU/16] for z, w in ((-.06, 1.3), (-.09, 1.5), (-.13, .9), (-.16, .2))], 'gloss#f08a90')
-    with at(.13, -.08, .018, (0, 0, 20)):
-        sheet(lambda u, v: (.075*v*math.sin((u-.5)*2.4)*(1+.03*math.cos(u*TAU*9)), .075*v*math.cos((u-.5)*2.4)-.03, .024*math.sin(v*2.6)+.0035*v*math.cos(u*TAU*9)), 54, 9, 'gloss#e8907a', .004); [box(.035, .014, .008, (0, -.032, 0), 'gloss#e8907a', b=.003)]
-    extr(star(5, .06, .024), .018, (.17, .1, .024), 'plaster#e8803a', 'xy', b=.007); [ball(rand(.008, .016), (rand(-.25, .25), rand(-.18, .18), .018), 'gloss'+pick('#8a8a90', '#d8d0c8', '#a87a6a'), s=(1, .8, .5), seg=10, rows=6) for _ in range(12)]
-    lathe([(0, .055), (.006, .045), (.004, .042), (.011, .03), (.009, .027), (.017, .012), (.013, .004), (0, 0)], (.0, -.14, .03), 'gloss#c8905a', 18, (80, 0, 40))
+    g = np.random.default_rng(5)
+    ed = lambda a: 1+.07*math.sin(3*a+1)+.05*math.sin(5*a)+.03*math.sin(9*a+2)
 
+    def dune(u, v):
+        a, r = u*TAU, v**.8
+        x, y = .33*r*ed(a)*math.cos(a), .25*r*ed(a)*math.sin(a)
+        z = .03*(1-r**5)*(1+.18*math.sin(x*46+4*math.sin(y*14)))+.012*math.sin(x*7+1)*(1-r)
+        return x, y, max(z, 0)
+    paint(sheet(dune, 110, 30, 'sand', 0, soft=70), lambda p: ramp(p[:, 2]/.045+.12*np.sin(p[:, 0]*300)*np.sin(p[:, 1]*310), '#dcc08c', '#ecd5a2', '#f8e8c4'))
+    lathe([(0, 0), (.27, 0), (0, .001)], (0, 0, 0), 'sand', 40)
+    # queen conch
+    n, turns = 130, 5.2
+    with at(-.085, .025, .075, (0, 74, 24)):
+        t = np.linspace(0, 1, n)
+        a = t*turns*TAU
+        q = .002+.036*t**1.9
+        P = np.c_[q*np.cos(a), q*np.sin(a), .135-.185*t**1.25]
+        R = .0035+.037*t**1.75
 
-# ---- wasteland
-PA = 'extraction-shooter survival-crafting open-world-rpg'
+        def col(k, b):
+            z = .5+.5*np.sin(k*turns*TAU*2.2+b*2)
+            return ramp(np.clip(.25+.4*z+.35*np.sin(b*9+k*40)*.3+.2*k, 0, 1), '#c8804a', '#f0c89a', '#fff0dc')
 
+        def rad(k, b):
+            s = np.maximum(0, np.cos(k*turns*TAU*8/6.2832*1.0*TAU/8*1.0*8))
+            return np.interp(k, t, R)*(1+.02*np.sin(b*16))
+        sweep(P, rad, 'gloss', 30, col, up=(0, 0, 1))
+        for i in range(30, n-8, 4):       # shoulder knobs
+            o = A((math.cos(a[i]), math.sin(a[i]), .32))
+            tube([P[i]+o*R[i]*.7, P[i]+o*R[i]*1.12, P[i]+o*R[i]*1.45], [R[i]*.36, R[i]*.24, R[i]*.05], 'gloss#eec092', 10, 3)
+        # flared lip and siphon
+        e = P[-1]
+        u0 = a[-1]
 
-@asset('buildings', 'scrap-barricade-gate', PA+' tower-defense', 'post apocalypse wall junk')
-def _():
-    for s in sides():
-        for i in range(4):
-            box(.62, .05, rand(2.0, 2.7), (s*(.95+i*.58), rand(-.05, .05), 0), pick('rust', 'metal#6a7a7a', 'rust', 'paint#5a7a8a'), (rand(-3, 3), rand(-4, 4), 0), b=.01)
-        rod((s*.72, .1, 0), (s*.72, .1, 3.0), .08, 'rust'); rod((s*2.9, .15, 0), (s*2.9, .15, 2.6), .06, 'rust'); beam((s*1.0, .1, .9), (s*3.0, .1, 1.1), .08, .14, 'driftwood'); beam((s*1.0, .12, 1.9), (s*3.0, .1, 1.6), .08, .14, 'driftwood'); beam((s*1.8, .1, 1.5), (s*1.9, 1.2, 0), .1, .1, 'driftwood', (1, 0, 0))
-        [torus(.3, .11, (s*(1.4+k*.62), -.34, .12+.0*k), 'tyre', seg=26, seg2=9) for k in range(2)]; torus(.3, .11, (s*1.65, -.36, .34), 'tyre', seg=26, seg2=9); [rod((s*(1.0+i*.45), 0, 2.2), (s*(1.05+i*.45), -.35, 2.75), .02, 'steel', .003) for i in range(5)]
-        pts = [(s*(.7+2.3*t), .0+.12*math.cos(t*60), 2.7+.12*math.sin(t*60)) for t in np.linspace(0, 1, 100)]; tube(pts, .007, 'rust', 4, 0)
-    with node('gate', -.62, 0, .1, (0, 0, -24)):
-        [box(.06, .05, 2.1, (x, 0, 0), 'rust') for x in (.03, 1.2)]; [box(1.2, .05, .06, (.62, 0, z), 'rust') for z in (0, 1.0, 2.04)]; [rod((.06+i*.19, 0, .05), (.06+i*.19, 0, 2.05), .014, 'rust') for i in range(7)]; box(.9, .03, .7, (.62, -.04, 1.15), 'paint#c8a020', (0, 4, 0), b=.005); text('KEEP OUT', .13, (.62, -.062, 1.42), 'black', rot=(0, 4, 0), t=.01)
-    box(1.7, .1, .25, (0, .05, 2.85), 'driftwood', (0, 2, 0)); ball(.13, (0, -.05, 3.2), 'bone', s=(.85, 1, 1), seg=18, rows=12); [ball(.036, (s*.045, -.155, 3.2), 'black', seg=10, rows=7) for s in sides()]
-
-
-@asset('tools', 'gas-mask-respirator', PA+' military-fps', 'post apocalypse filter wearable')
-def _():
-    k = 'rubber#3a3e38'
-    V = sdf([((0, .02, .2), None, (.1, .11, .13), 0, '#ffffff'), ((0, -.08, .13), (0, -.12, .115), .05, .042, '#ffffff'), ((0, -.02, .1), None, (.065, .07, .06), 0, '#ffffff')], .02, 64, k)
-    for s in sides():
-        y = front(V, s*.045, .215)
-        with at(s*.045, y+.006, .215, (0, 0, s*18)):
-            cyl(.038, .02, m='gunmetal', axis='y', c=True, seg=28); cyl(.031, .023, (0, -.001, 0), 'gem#c8a040', axis='y', c=True, seg=26)
-        with at(s*.055, -.1, .1, (0, 0, s*42)):
-            cyl(.036, .05, (0, -.03, 0), 'metal#5a6a4a', axis='y', c=True, seg=28); [torus(.036, .003, (0, -.015-.013*i, 0), 'black', axis='y', seg=26, seg2=5) for i in range(3)]; [cyl(.004, .003, (.02*math.cos(a), -.0555, .02*math.sin(a)), 'black', axis='y', c=True, seg=7) for a in np.arange(8)*TAU/8]
-        [tube([(s*.09, .0, z), (s*.108, .06, z+.005), (s*.07, .125, z+.01), (0, .138, z+.01)], .006, 'black', 7, flat=2.2) for z in (.17, .25)]; box(.012, .02, .02, (s*.103, .015, .24), 'chrome', b=.003)
-    cyl(.026, .02, (0, -.165, .115), 'gunmetal', axis='y', c=True, seg=22); [rod((x, -.177, .102), (x, -.177, .128), .002, 'black') for x in (-.012, -.004, .004, .012)]
-
-
-@asset('vehicles', 'scrap-buggy-armoured', PA+' vehicular-combat rally-and-off-road', 'post apocalypse car spikes')
-def _():
-    r = 'rust'
-    [(wheel(.48 if y > 0 else .42, .34, (s*.98, y, .48 if y > 0 else .42), rim='rust', spokes=6, side=s)) for s in sides() for y in (-1.45, 1.25)]
-    box(1.3, 3.2, .16, (0, -.05, .5), 'gunmetal', b=.02); hull([(s*a, y, z) for s in sides() for a, y, z in ((.62, -2.0, .55), (.62, -1.0, .55), (.5, -1.95, .85), (.62, -.85, 1.05), (.66, .5, 1.0), (.66, .5, .55))], 'paint#8a4a2a', .02); box(1.0, .8, .5, (0, 1.2, .66), 'gunmetal', b=.03); [box(.12, .7, .14, (s*.3, 1.2, 1.16), 'steel', b=.02) for s in sides()]; [cyl(.05, .3, (s*(.3), 1.0+i*.2, 1.25), 'chrome', rot=(0, s*35, 0)) for s in sides() for i in range(3)]
-    for s in sides():
-        tube([(s*.62, -.75, 1.0), (s*.55, -.35, 1.75), (s*.55, .45, 1.78), (s*.62, .75, 1.0)], .035, r, 9, 0); beam((s*.68, -.8, .62), (s*.68, .6, .62), .04, .5, pick('metal#5a6a6a', r), (0, 0, 1)); [rod((s*.68, -.6+i*.35, .85), (s*.95, -.65+i*.35, .95), .03, 'steel', .003) for i in range(4)]; tube([(s*.4, 1.6, .75), (s*.55, 1.9, .8), (s*.55, 2.1, 1.3)], .05, 'chrome', 9); cyl(.11, .1, (s*.4, -2.03, .72), 'black', axis='y', c=True, seg=20); cyl(.095, .02, (s*.4, -2.085, .72), 'glow#fff0c0*1.5', axis='y', c=True, seg=20)
-    [rod((-.55, y, z), (.55, y, z), .035, r) for y, z in ((-.35, 1.75), (.45, 1.78))]; [rod((x, -.35, 1.76), (x, .45, 1.79), .012, r) for x in np.arange(-.45, .5, .15)]; [rod((x, -.72, 1.05), (x*.9, -.36, 1.74), .01, r) for x in np.arange(-.45, .5, .15)]; box(1.7, .12, .2, (0, -2.12, .45), r, b=.02); [rod((-.75+i*.25, -2.15, .55), (-.75+i*.25, -2.55, .6), .045, 'steel', .003) for i in range(7)]; box(.45, .45, .12, (0, .15, .85), 'leather#3a2a20', b=.04); box(.45, .12, .6, (0, .42, .9), 'leather#3a2a20', (-10, 0, 0), b=.04)
-    rod((.45, .45, 1.8), (.45, .55, 2.9), .01, 'steel'); extr([(0, 0), (.5, .04), (.38, .14), (.5, .26), (0, .3)], .012, (.45, .54, 2.55), 'cloth#a82a20', b=0); rod((0, .1, 1.8), (0, .1, 1.95), .04, 'gunmetal'); [rod((s*.05, .3, 2.02), (s*.05, -.7, 2.02), .025, 'gunmetal') for s in sides()]; box(.2, .35, .16, (0, .15, 1.94), 'gunmetal', b=.02)
-
-
-@asset('city', 'burning-barrel-fire', PA+' open-world-crime-sandbox', 'street oil drum flame warmth')
-def _():
-    lathe([(0, .02), (.28, .02), (.29, 0), (.29, .28), (.3, .29), (.29, .3), (.29, .57), (.3, .58), (.29, .59), (.29, .88), (.275, .88), (.275, .6), (0, .58)], m='rust', seg=38); torus(.285, .014, (0, 0, .88), 'rust', seg=38, seg2=7); [box(.05, .02, .1, (.288*math.sin(a), -.288*math.cos(a), .14+.0*a), 'glow#ff7a20*1.5', (0, 0, math.degrees(a)), b=.004) for a in np.arange(8)*TAU/8]; cyl(.27, .1, (0, 0, .6), 'black', seg=26)
-    [rod((.18*math.cos(a), .18*math.sin(a), .65), (-.12*math.cos(a+.6), -.12*math.sin(a+.6), 1.05), .03, 'bark#3a2a20') for a in np.arange(5)*TAU/5]; flame(.75, .17, (0, 0, .68)); [flame(.45, .1, (.13*math.cos(a), .13*math.sin(a), .68), n=3) for a in (.4, 2.5, 4.6)]; [ball(.008, (rand(-.2, .2), rand(-.2, .2), rand(1.2, 1.7)), 'glow#ffa030*2', seg=6, rows=4) for _ in range(10)]; box(.3, .4, .15, (.55, .1, 0), 'brick#8a5a48', (0, 0, 20)); [rod((.45, -.3+i*.08, .04), (.85, -.35+i*.08, .04), .035, 'driftwood') for i in range(3)]
-
-
-@asset('buildings', 'ruined-building-corner', PA+' tactical-fps', 'post apocalypse rubble destroyed')
-def _():
-    c, b = 'concrete#a8a49a', 'brick#8a5a4a'
-    box(4.4, 4.4, .12, m='concrete#8a8880')
-    prof = [(-2, 0), (2, 0), (2, 5.6), (1.5, 5.2), (1.1, 4.5), (.5, 4.3), (.2, 3.4), (-.5, 3.2), (-.9, 2.3), (-1.5, 2.1), (-2, 1.2)]
-    wins = [rrect(.8, 1.2, .01, 1, x=1.2, y=1.5), rrect(.8, 1.1, .01, 1, x=1.2, y=3.6), rrect(.8, 1.2, .01, 1, x=-.4, y=1.5)]
-    w2 = [np.array(w)*[-1, 1] for w in wins]
-    extr(np.array(prof), .28, (0, 1.9, .1), b, b=0, holes=[np.array(w) for w in wins]); extr(np.array(prof)*[-1, 1], .28, (1.9, 0, .1), b, 'yz', b=0, holes=[w[::-1] for w in w2])
-    [box(1.0, .4, .1, (x, 1.87, z-.01), c) for x, z in ((1.2, .9), (1.2, 2.95), (-.4, .9))]; [box(.4, 1.0, .1, (1.87, -x, z-.01), c) for x, z in ((1.2, .9), (1.2, 2.95), (-.4, .9))]
-    extr([(1.78, 1.78), (-.3, 1.78), (.1, 1.3), (.0, .8), (.6, .5), (.5, .0), (1.0, -.3), (1.78, -.9)][::-1], .18, (0, 0, 2.75), c, 'xy', b=0); [rod((x, y, 2.83), (x-.35*q, y-.3*(1-q), 2.7), .012, 'rust') for x, y, q in ((.1, 1.4, 1), (.05, .9, 1), (.6, .45, .5), (.55, .1, 1), (1.0, -.25, .3), (1.4, -.6, 0))]
+        def lip(u, v):
+            z = .055-.17*u
+            fl = math.sin(math.pi*min(1, .12+.8*u))**.6
+            r = .035+.07*v*fl
+            w = u0+.1+1.15*v+.1*math.sin(u*8)*v
+            return r*math.cos(w), r*math.sin(w), e[2]+z-.02*v*(1-u)+.004*math.sin(u*30)*v
+        p = sheet(lip, 40, 14, 'gloss', .005, soft=80)
+        paint(p, lambda x: ramp(.5+.5*np.sin(x[:, 2]*160)*.25+(np.hypot(x[:, 0], x[:, 1])-.06)*9, '#f0607a', '#ff9a98', '#ffd8c4'))
+        sweep(path([(e[0]*.6, e[1]*.6, e[2]+.01), (e[0]*.35, e[1]*.35, e[2]-.05), (0, .004, e[2]-.105)], 14), [.036, .026, .006], 'gloss', 20, lambda k, b: ramp(k+.15*np.sin(b*12), '#f0c89a', '#ffe8d0'))
+    # scallop
+    with at(.13, -.095, .036, (6, -4, 22)):
+        f = lambda u, v: (.075*v*math.sin((u-.5)*2.5)*(1+.025*math.cos(u*TAU*11)), .078*v*math.cos((u-.5)*2.5)-.03, .026*math.sin(v*2.7)+.0032*v*math.cos(u*TAU*11))
+        paint(sheet(f, 110, 16, 'gloss', .003, soft=70), lambda p: ramp(.5+.42*np.sin(np.hypot(p[:, 0], p[:, 1]+.03)*330), '#d8604a', '#f0a080', '#ffe4d0'))
+        for s in sides():
+            sheet(lambda u, v: (s*(.002+.024*u), -.034+.016*v*(1-.35*u)+.004*math.sin(u*9), .005+.002*math.sin(v*14)), 8, 6, 'gloss#e88a6c', .003)
+    with at(.185, .09, .032, (4, 3, 18)):
+        starfish(.066, '#d8602a')
+    # auger, sand dollar, sea glass, driftwood, pebbles
+    with at(-.02, -.165, .031, (0, 86, 200)):
+        t = np.linspace(0, 1, 110)
+        a = t*TAU*9
+        q = .0004+.0085*t
+        sweep(np.c_[q*np.cos(a), q*np.sin(a), .075*(1-t)], lambda k, b: .0008+.0088*k, 'gloss', 12, lambda k, b: ramp(.5+.5*np.sin(k*TAU*27+b), '#9a5a2a', '#f0d8b0'), up=(0, 0, 1))
+    with at(.05, .16, .034, (5, 8, 0)):
+        lathe([(0, 0), (.032, 0), (.034, .002), (.03, .005), (.012, .0085), (0, .009)], m='bone#efe6d2', seg=40)
+        for i in range(5):
+            b = i*TAU/5
+            with at(*polar(.013, b, .0082), rot=(0, 8, math.degrees(b))):
+                extr(circ(.009, 14, ry=.0035), .0006, m='bone#b8a888', plane='xy', b=0)
+    for p, r, c in (((.24, -.02), .012, '#4ab8a0'), ((-.2, -.12), .01, '#6a9ae0'), ((-.02, .1), .009, '#9ad06a')):
+        blob(r, (*p, .03), 'gem'+c, (1.3, .9, .5), n=.12, sub=3)
+    sweep(path([(-.27, -.02, .03), (-.21, -.07, .042), (-.13, -.1, .036), (-.09, -.14, .032)], 26), lambda k, b: .0095*np.interp(k, [0, .1, .6, 1], [.3, 1, .8, .25])*(1+.14*np.sin(b*3+k*8)), 'bark#a89a86', 12)
     for i in range(34):
-        q = rand(0, 1); rock(rand(.2, .7)*(1.2-q), rand(.2, .6)*(1.2-q), rand(.15, .4)*(1.2-q), (1.5-2.9*q+rand(-.3, .3), 1.4-2.7*rand(0, 1)*q-rand(0, .3), .1), pick('concrete#a8a49a', 'brick#8a5a4a', 'concrete#8a8880'), sub=1)
-    beam((-1.2, -.6, .2), (1.2, 1.0, 1.5), .16, .16, 'driftwood'); [tuft(9, .35, .02, .1, at_=(x, y, .1)) for x, y in ((-1.8, 1.6), (-1.7, -1.5), (1.5, -1.8), (-.6, -1.7))]
-
-
-@asset('scifi', 'radiation-barrels-leaking', PA+' survival-horror', 'toxic waste hazard')
-def _():
-    def drum(p, r, c='paint#d8a820'):
-        with at(*p, r):
-            lathe([(0, .02), (.27, .02), (.285, 0), (.285, .28), (.295, .29), (.285, .3), (.285, .57), (.295, .58), (.285, .59), (.285, .86), (.27, .84), (0, .84)], m=c, seg=36); cyl(.04, .02, (.15, 0, .84), 'steel', seg=14)
-            with at(0, -.288, .435):
-                cyl(.11, .008, m='black', axis='y', c=True, seg=28); cyl(.02, .012, (0, -.001, 0), 'gloss#f0c820', axis='y', c=True, seg=14); [extr([(.03*math.cos(t), .03*math.sin(t)) for t in np.linspace(a+.52, a-.52, 5)]+[(.095*math.cos(t), .095*math.sin(t)) for t in np.linspace(a-.52, a+.52, 7)], .012, (0, -.001, 0), 'gloss#f0c820', b=0) for a in (1.57, 3.665, 5.76)]
-    drum((-.32, .1, 0), (0, 0, -8)); drum((.32, .18, 0), (0, 0, 14)); drum((.05, -.45, .285), (0, 90, -28), 'paint#c89018')
-    G = 'glow#8aff2a*.9'
-    o = spline([(.42, -.95), (.75, -.85), (.85, -.5), (.65, -.35), (.55, -.6), (.35, -.55), (.05, -.8), (.15, -1.05)], 5, True); extr(np.array(o), .012, (0, 0, .006), G, 'xy', b=.004); [ball(rand(.02, .05), (rand(.35, .7), rand(-.9, -.6), .015), G, s=(1, 1, .7), seg=12, rows=7) for _ in range(7)]
-    tube([(-.32, -.19, .86), (-.33, -.2, .7), (-.31, -.205, .55), (-.32, -.2, .3)], [.025, .018, .022, .01], G, 7, flat=.6)
-
-
-@asset('tools', 'water-purifier-makeshift', PA, 'post apocalypse filter still')
-def _():
-    planks(1.3, .6, .04, 4, (0, 0, .7), 'driftwood'); [rod((s*.55, q*.22, 0), (s*.55, q*.22, .7), .035, 'rust') for s in sides() for q in sides()]; planks(1.1, .45, .03, 3, (0, 0, .22), 'driftwood')
-    with at(-.38, 0, .74):
-        lathe([(0, 0), (.15, 0), (.15, .4), (.05, .5), (.05, .55), (0, .55)], m='gem#9ac8e0', seg=28); cyl(.145, .3, (0, 0, .01), 'liquid#7a6a3a', seg=26); cyl(.055, .05, (0, 0, .53), 'plastic#2a6ab0')
-    with at(.02, 0, .74):
-        [rod((.12*math.cos(a), .12*math.sin(a), 0), (.09*math.cos(a), .09*math.sin(a), .5), .012, 'rust') for a in (.5, 2.6, 4.7)]; lathe([(.0, .25), (.025, .25), (.11, .4), (.11, .68), (.1, .68), (.1, .4), (0, .28)], m='gem#c8e0e8', seg=26); [cyl(.097, .07, (0, 0, .4+.075*i), m, seg=22) for i, m in enumerate(('sand', 'black', 'soil'))]
-    with at(.42, 0, .74):
-        lathe([(0, 0), (.12, 0), (.12, .24), (.06, .3), (.06, .34), (.05, .34), (0, .33)], m='glass', seg=26); cyl(.115, .15, (0, 0, .008), 'liquid#5ac0e8', seg=24)
-    tube([(-.38, 0, 1.29), (-.36, 0, 1.55), (-.05, 0, 1.6), (.02, 0, 1.42)], .012, 'copper', 8); tube([(.02, 0, .99), (.05, -.02, .9), (.25, -.05, .92), (.38, 0, 1.15), (.42, 0, 1.06)], .012, 'rubber', 8); [cyl(.13, .3, (x, 0, .25), c, seg=22) for x, c in ((-.3, 'paint#3a6a8a'), (.05, 'rust'), (.36, 'paint#7a3a2a'))]; box(.12, .02, .14, (-.38, -.155, .85), 'paint#c8302a', b=0); text('H2O', .06, (.02, -.32, .705), 'white', t=.006)
-
-
-@asset('city', 'shopping-cart-scavenger', PA+' walking-sim', 'post apocalypse trolley junk')
-def _():
-    s_ = 'steel'
-    c = lambda t, z: ((.2+.05*z)*1, -.45+.12*(1-z)*0-.03*z, 0)
-    W0, W1, y0, y1 = .2, .27, -.4, .4
-    for i in range(9):
-        t = i/8; y = y0+(y1-y0)*t
-        for s in sides():
-            rod((s*W0, y, .45), (s*W1, y*1.1, .9), .005, s_, seg=5)
-    for z in np.linspace(0, 1, 6):
-        w = W0+(W1-W0)*z; [rod((s*w, y0*(1+.1*z), .45+.45*z), (s*w, y1*(1+.1*z), .45+.45*z), .005, s_, seg=5) for s in sides()]; [rod((-w, y*(1+.1*z), .45+.45*z), (w, y*(1+.1*z), .45+.45*z), .005, s_, seg=5) for y in (y0, y1)]
-    [rod((-W0+i*.057, y0, .45), (-W0+i*.057, y1, .45), .005, s_, seg=5) for i in range(8)]; [rod((x, y0, .45), (x*1.35, y0*1.1, .9), .005, s_, seg=5) for x in np.linspace(-.16, .16, 6)]
-    for s in sides():
-        tube([(s*.2, -.4, .14), (s*.2, .35, .16), (s*.22, .42, .45), (s*.27, .5, .98)], .014, s_, 8, 3); rod((s*.2, -.38, .14), (s*.2, -.38, .45), .012, s_); [(torus(.045, .018, (s*.2, y, .065), 'rubber', axis='x', seg=18, seg2=7), rod((s*.2, y, .065), (s*.2, y, .15), .012, s_)) for y in (-.38, .33)]
-    rod((-.27, .5, .98), (.27, .5, .98), .018, 'plastic#c8302a'); box(.36, .5, .28, (0, .05, .48), 'cloth#5a6a4a', (0, 0, 5), b=.08); cyl(.1, .42, (.02, -.15, .9), 'cloth#a85a3a', axis='x', c=True, seg=22); [torus(.101, .01, (x, -.15, .9), 'rope', axis='x', seg=20, seg2=6) for x in (-.1, .13)]; box(.24, .2, .2, (-.06, .2, .74), 'paper#b08a5a', (0, 0, -15), b=.005); rod((.16, .1, .6), (.24, .16, 1.35), .016, 'driftwood'); extr([(0, 0), (.3, -.03), (.26, .1), (.3, .2), (0, .2)], .01, (.24, .16, 1.13), 'cloth#c8a030', b=0); lathe([(0, 0), (.07, 0), (.07, .16), (.03, .2), (.03, .23), (0, .23)], (.1, .28, .76), 'gem#6aa8d0', 20); torus(.15, .055, (-.3, -.05, .62), 'tyre', axis='x', seg=24, seg2=8)
-
-
-@asset('characters', 'wasteland-survivor-hooded', PA+' survival-horror', 'post apocalypse scavenger human')
-def _():
-    c, r, l = person(1.78, sk='#c89a78', top='#6a5a48', low='#4a4a44', shoe='#3a2c22', hair='#3a2c22', hs='short', sleeve='#7a6a54', belt='leather#4a3220', arms=(((-.22, 0, .62), (-.25, -.16, .6)), ((.22, .0, .6), (.24, -.1, .5))))
-    z = c[2]
-    sheet(lambda u, v: ((.135+.02*math.sin(v*3))*math.sin((u-.5)*4.5), .03+.14*math.cos((u-.5)*4.5)*(1 if v < .9 else .95)-.0, z+.15*math.cos(v*1.9)-.09*v), 24, 9, 'cloth#6a5a40', .012); ball(.128, (0, .035, z+.055), 'cloth#6a5a40', s=(1.02, 1, .92), seg=24, rows=14)
-    lathe([(.09, .04), (.14, .0), (.2, -.07), (.24, -.13), (.22, -.13), (.13, -.02), (.08, .02)], (0, 0, 1.5), 'cloth#8a4a30', 28, flute=(9, .05)); box(.13, .05, .08, (0, c[1]-.1, z-.095), 'rubber#3a3e38', b=.02); [cyl(.03, .03, (s*.05, c[1]-.125, z-.06), 'gunmetal', rot=(90, 0, s*30), c=True, seg=16) for s in sides()]; box(.17, .03, .05, (0, c[1]-.1, z+.0), 'gem#c8902a', b=.012)
-    box(.34, .2, .42, (0, .22, 1.02), 'cloth#5a5a40', b=.05); cyl(.08, .42, (0, .22, 1.5), 'cloth#7a3a28', axis='x', c=True, seg=20); tube([(-.15, -.12, 1.42), (0, -.17, 1.2), (.17, -.13, 1.0)], .016, 'leather#4a3220', 8, flat=2); [box(.07, .035, .08, (x, -.15, .92), 'leather#6a4a30', b=.01) for x in (-.12, .12)]; [box(.1, .03, .13, (s*.1, -.07, .45), 'rust', b=.01) for s in sides()]
-    x, y, zz = r
-    rod((x, y+.05, zz-.0), (x+.0, y-.75, zz+.35), .018, 'steel'); [torus(.02, .006, (x, y-.05-.03*i, zz+.045+.0135*i), 'rope', axis='y', seg=14, seg2=5) for i in range(5)]; [rod((x, y-.62, zz+.29), (x+q*.09, y-.68, zz+.32), .007, 'rust', .001) for q in sides()]; extr(gear(10, .09, .02), .02, (x, y-.75, zz+.35), 'rust', 'yz', b=0)
-
-
-@asset('city', 'gas-pump-abandoned', PA+' driving-and-truck-sim', 'petrol station rusty retro')
-def _():
-    r = 'paint#b04a34'
-    box(1.1, .8, .14, m='concrete', b=.02); box(.6, .42, 1.35, (0, 0, .14), r, b=.05); box(.62, .44, .06, (0, 0, .5), 'chrome', b=.01); box(.64, .46, .08, (0, 0, .14), 'rust'); cyl(.3, .16, (0, 0, 1.78), 'gloss#f0e8d0', axis='y', c=True, seg=38); torus(.3, .02, (0, -.08, 1.78), 'chrome', axis='y', seg=38, seg2=7); text('GAS', .16, (0, -.087, 1.71), 'gloss#c8302a', t=.012); cyl(.08, .06, (0, 0, 1.47), 'chrome')
-    box(.44, .02, .34, (0, -.215, 1.02), 'black', b=.004); [box(.38, .012, .08, (0, -.226, 1.23-.1*i), 'gloss#f4eed8', b=0) for i in range(3)]; [text(t, .055, (0, -.234, 1.242-.1*i), 'black', t=.004) for i, t in enumerate(('0013', '0472', '199'))]; box(.42, .02, .2, (0, -.215, .66), 'rust', (0, 0, 0), b=.01)
-    tube([(.3, -.05, 1.25), (.48, -.1, 1.2), (.52, -.12, .6), (.42, -.12, .3), (.36, -.1, .55), (.36, -.08, .88)], .018, 'rubber', 9, 5); box(.05, .1, .14, (.35, -.08, .86), 'chrome', b=.01); rod((.35, -.08, .97), (.35, -.2, 1.05), .012, 'chrome'); [tuft(9, .28, .018, .08, at_=(x, y, 0)) for x, y in ((-.55, -.4), (.55, .35), (-.4, .43), (.2, -.45))]; [cyl(.05, .5, (s*.7, -.2, 0), 'paint#d8b030') for s in sides()]
-
-
-# ---- household and shop
-HS = 'life-sim job-simulator tycoon'
-
-
-@asset('home', 'ironing-board-shirt', HS, 'laundry iron clothes')
-def _():
-    o = np.array(spline([(.62, .16), (-.35, .17), (-.6, .09), (-.68, 0), (-.6, -.09), (-.35, -.17), (.62, -.16)], 5, True)); extr(o, .03, (0, 0, .86), 'cloth#6a9ac0', 'xy', b=.012); extr(inset(o, .02), .015, (0, 0, .838), 'steel', 'xy', b=0)
-    [[rod((q*.42, s*.05*q, .84), (-q*.45, s*.05*q+.0, .03), .012, 'white') for s in (1,)] for q in sides()]; [rod((q*.45, -.18, .03), (q*.45, .18, .03), .014, 'white') for q in sides()]; [cyl(.018, .03, (q*.45, s*.18, .03), 'black', axis='y', c=True) for q in sides() for s in sides()]
-    sheet(lambda u, v: (-.3+.5*v, (u-.5)*.62, .897+.0*u-(0 if abs(u-.5) < .27 else ((abs(u-.5)-.27)*1.9)**1.0*.55)+.003*math.sin(v*30)), 22, 12, 'cloth#f4f4f8', .006); [extr([(0, 0), (.06, .05), (.0, .1)], .008, (.2, s*.0, .902), 'cloth#e8e8f0', 'xy', b=0, rot=(0, 0, 90*s-90)) for s in sides()]; [ball(.005, (-.25+i*.08, 0, .904), 'gloss#c8ccd4', s=(1, 1, .4), seg=8, rows=5) for i in range(5)]
-    with at(.45, 0, .895, (0, 0, 80)):
-        S_ = np.array(spline([(0, -.13), (.05, -.04), (.055, .1), (-.055, .1), (-.05, -.04)], 4, True)); extr(S_, .012, (0, 0, .006), 'chrome', 'xy', b=.002); loft([[(p[0]*k, p[1]*k+.01*(1-k), z) for p in S_] for z, k in ((.012, .97), (.045, .85), (.065, .55))], 'plastic#d8506a'); tube([(0, -.06, .06), (0, -.05, .1), (0, .02, .115), (0, .08, .1), (0, .085, .055)], .013, 'plastic#f4f0f0', 10, 4); tube([(0, .09, .09), (.05, .16, .12), (.12, .2, .02), (.2, .12, .01)], .004, 'black', 6)
-
-
-@asset('home', 'mop-bucket-wringer', HS, 'cleaning janitor wet floor')
-def _():
-    y = 'plastic#e8b820'
-    loft([[(x*w, q*d, z) for x, q in rrect(2, 2, .35, 4)] for z, w, d in ((.09, .15, .2), (.1, .16, .21), (.38, .2, .27), (.4, .21, .28), (.4, .19, .26), (.12, .15, .2))], y); box(.36, .48, .01, (0, 0, .3), 'liquid#7ab8c8', b=0); [(torus(.03, .014, (s*.13, q*.18, .044), 'rubber', axis='x', seg=16, seg2=7), rod((s*.13, q*.18, .05), (s*.13, q*.18, .1), .01, 'steel')) for s in sides() for q in sides()]
-    box(.3, .16, .2, (0, .17, .38), 'plastic#d0a010', b=.02); [box(.26, .012, .012, (0, .08, .41+i*.03), 'black', b=0) for i in range(5)]; tube([(.17, .17, .5), (.2, .17, .75), (.2, .1, .85)], .014, 'steel', 8); cyl(.02, .1, (.2, .08, .87), 'rubber', rot=(50, 0, 0))
-    rod((-.05, -.1, .38), (-.2, .2, 1.55), .014, 'wood#c8a060'); box(.14, .04, .05, (-.04, -.11, .37), 'plastic#2a6ab0', (14, -7, 0), b=.01); [tube([(-.09+i*.012, -.11+.02*(i % 3-1), .37), (-.1+i*.015, -.12+.05*(i % 3-1), .33), (-.11+i*.017, -.12+.06*(i % 3-1), .27)], .011, 'cloth#e8e4d8', 5, 2) for i in range(11)]
-    for s in sides():
-        beam((.52, s*.13, 0), (.52, s*.02, .6), .28, .015, y, (0, 1, 0))
-    with at(.52, -.085, .28, (10.4, 0, 0)):
-        extr([(-.1, 0), (.1, 0), (0, .17)], .012, (0, -.012, 0), 'black', b=0); box(.012, .01, .07, (0, -.022, .05), y, b=0); box(.012, .01, .012, (0, -.022, .025), y, b=0)
-
-
-@asset('home', 'broom-dustpan-set', HS, 'cleaning sweep')
-def _():
-    with at(-.12, 0, 0, (-6, 4, 0)):
-        rod((0, 0, .16), (0, 0, 1.35), .012, 'wood#c89a5a'); ball(.014, (0, 0, 1.35), 'plastic#c8302a', seg=10, rows=7); hull([(s*a, q*b, z) for s in sides() for q in sides() for a, b, z in ((.03, .02, .22), (.14, .028, .15), (.14, .028, .13))], 'plastic#c8302a', .006); [rod((x, y, .135), (x*1.2, y*1.35, .005), .0055, 'straw', .0035, 5) for x in np.linspace(-.13, .13, 24) for y in (-.018, 0, .018)]
-    with at(.2, -.05, 0, (0, 0, -15)):
-        c = 'plastic#2a7ab0'
-        hull([(s*a, y, z) for s in sides() for a, y, z in ((.13, -.15, 0), (.13, -.15, .004), (.11, .1, .02), (.11, .1, .026))], c); [hull([(s*a, y, z) for a, y, z in ((.13, -.15, 0), (.124, -.15, .006), (.11, .1, .02), (.104, .1, .02), (.11, .1, .08), (.104, .1, .08))], c) for s in sides()]; box(.22, .008, .07, (0, .1, .015), c, b=.003); tube([(0, .1, .06), (0, .18, .09), (0, .28, .1)], .014, c, 10); [torus(.012, .003, (0, .27, .099), 'black', axis='y', seg=12, seg2=5)]; [ball(rand(.004, .012), (rand(-.09, .09), rand(-.1, .06), .02), pick('soil', 'paper#e8e0d0', 'leaf#a87a3a'), s=(1, 1, .5), seg=7, rows=4) for _ in range(16)]
-
-
-@asset('home', 'clothes-rack-garments', HS, 'shop boutique fashion wardrobe')
-def _():
-    [rod((s*.75, 0, .08), (s*.75, 0, 1.6), .018, 'chrome') for s in sides()]; rod((-.8, 0, 1.6), (.8, 0, 1.6), .018, 'chrome'); rod((-.75, 0, .2), (.75, 0, .2), .014, 'chrome'); [(rod((s*.75, -.25, .08), (s*.75, .25, .08), .018, 'chrome'), [ball(.035, (s*.75, q*.24, .035), 'black', seg=12, rows=8) for q in sides()]) for s in sides()]
-    C = ('#c8405a', '#2a4a7a', '#e8c040', '#4a8a6a', '#e8e4dc', '#7a4a8a', '#d87030')
-    for i in range(7):
-        x = -.6+i*.19; c = C[i]; L = (.75, .95, .6, 1.05, .7, .85, .65)[i]
-        with at(x, 0, 0, (0, 0, rand(-7, 7))):
-            tube([(0, 0, 1.52), (0, .01, 1.56), (0, .02, 1.62), (0, -.0, 1.635), (0, -.02, 1.615)], .004, 'chrome', 6); tube([(0, -.2, 1.44), (0, -.08, 1.5), (0, 0, 1.53), (0, .08, 1.5), (0, .2, 1.44)], .009, 'pine', 7)
-            loft([[(a*t, b*w+.0, z) for a, b in rrect(2, 2, .8, 4)] for z, w, t in ((1.52, .05, .02), (1.48, .13, .032), (1.43, .205, .036), (1.2, .18, .04), (1.44-L*.6, .19, .045), (1.44-L, .24, .055))], 'cloth'+c, sm=1); [tube([(0, s*.19, 1.42), (0, s*.25, 1.25), (.0, s*.26, .98)], [.035, .04, .034], 'cloth'+c, 9, 3, flat=1.6) for s in sides() if i % 3 != 1]
-
-
-@asset('home', 'cash-register-antique', HS, 'shop till brass money vintage')
-def _():
-    b, w = 'brass', 'walnut'
-    box(.46, .42, .12, m=w, b=.012)
-    with node('drawer', 0, -.1, .02):
-        box(.42, .3, .085, (0, 0, 0), w, b=.004); cyl(.012, .06, (0, -.155, .04), b, axis='x', c=True); [box(.075, .18, .006, (-.16+i*.08, -.03, .083), 'black', b=0) for i in range(5)]; [cyl(.013, .006, (-.16+i*.08+rand(-.012, .012), -.03+rand(-.05, .05), .088), pick('gold', 'copper', 'steel'), seg=14) for i in range(5) for _ in range(2)]
-    hull([(s*.2, y, z) for s in sides() for y, z in ((-.16, .12), (.18, .12), (-.14, .2), (0, .38), (.05, .42), (.18, .42))], b, .01); hull([(s*.13, y, z) for s in sides() for y, z in ((.04, .41), (.16, .41), (.05, .53), (.15, .53))], b, .012); box(.2, .01, .06, (0, .036, .45), 'black', b=0); [text(t, .035, (-.06+i*.06, .03, .462), 'white', t=.003) for i, t in enumerate('425')]
-    for j in range(4):
-        for i in range(6):
-            p = np.array((-.14+i*.056, -.14+j*.036, .2+j*.0465)); d = np.array((0, -.045, .035)); rod(tuple(p), tuple(p+d), .004, 'steel'); cyl(.015, .008, tuple(p+d), 'gloss#f4ecd8' if (i+j) % 4 else 'gloss#c8302a', rot=(52, 0, 0), c=True, seg=16)
-    rod((.2, .05, .25), (.26, .05, .25), .012, 'steel'); rod((.26, .05, .25), (.26, -.08, .33), .008, 'steel'); cyl(.014, .05, (.275, -.08, .33), w, axis='x', c=True); [tube([(s*.17, -.165, .15), (s*.1, -.168, .19), (0, -.166, .155), (-s*.02, -.167, .175)], .005, 'gold', 6) for s in sides()]
-
-
-@asset('home', 'supermarket-shelf-stocked', HS, 'grocery store aisle products')
-def _():
-    w = 'metal#e4e6e4'
-    box(1.5, .05, 1.8, (0, .22, 0), w); [box(.04, .48, 1.8, (s*.75, 0, 0), w) for s in sides()]; Z = (.1, .52, .94, 1.36)
-    [(box(1.46, .44, .03, (0, 0, z), w), box(1.46, .012, .05, (0, -.23, z-.01), 'plastic#d8302a'), [box(.07, .004, .03, (-.55+i*.27, -.238, z), 'white', b=0) for i in range(5)]) for z in Z]; box(1.54, .5, .16, (0, 0, 1.8), 'plastic#d8302a', b=.02); text('SALE', .1, (0, -.255, 1.83), 'white', t=.01)
-    for i in range(9):
-        for k in range(2):
-            x, z = -.66+i*.165, Z[0]+.03+k*.155
-            c = ('#e8a020', '#3a8a4a', '#c8302a')[i//3]; cyl(.062, .15, (x, -.1, z), 'chrome', seg=20); cyl(.0635, .11, (x, -.1, z+.02), 'paper'+c, seg=20); box(.05, .002, .04, (x, -.164, z+.05), 'white', b=0)
-    for i in range(8):
-        c = ('#e8c030', '#d8502a', '#3a6ab0', '#8a4a9a')[i//2]; box(.15, .1, .3+.02*(i % 2), (-.62+i*.178, -.1, Z[1]+.03), 'paper'+c, (0, 0, rand(-3, 3)), b=.004); extr(circ(.045, 16), .003, (-.62+i*.178, -.155, Z[1]+.2), 'white', b=0)
-    for i in range(12):
-        c = ('#d8302a', '#5a9a3a', '#e8902a')[i//4]; lathe([(0, 0), (.042, 0), (.045, .15), (.02, .23), (.02, .27), (0, .27)], (-.65+i*.118, -.1, Z[2]+.03), 'gem'+c, 14); cyl(.022, .025, (-.65+i*.118, -.1, Z[2]+.295), 'white', seg=12)
-    for i in range(6):
-        c = ('#f0d8a0', '#e8a0b0', '#a0d0e8')[i//2]; blob(.1, (-.6+i*.24, -.08, Z[3]+.13), 'plastic'+c, (1, .75, 1.15), n=.12, sub=2); box(.09, .005, .07, (-.6+i*.24, -.163, Z[3]+.09), 'white', b=0)
-
-
-@asset('home', 'mannequin-evening-dress', HS+' visual-novel', 'fashion shop tailor gown')
-def _():
-    lathe([(0, 0), (.2, 0), (.19, .025), (.03, .05), (0, .05)], m='walnut', seg=32); cyl(.016, .9, (0, 0, .04), 'brass')
-    V = sdf([((0, 0, 1.02), None, (.17, .115, .13), 0, '#ffffff'), ((0, 0, 1.16), (0, 0, 1.3), .1, .125, '#ffffff'), ((0, .01, 1.42), None, (.17, .09, .06), 0, '#ffffff'), ((-.07, -.08, 1.31), None, (.06, .05, .06), 0, '#ffffff'), ((.07, -.08, 1.31), None, (.06, .05, .06), 0, '#ffffff'), ((0, .015, 1.45), (0, .01, 1.58), .055, .05, '#ffffff')], .025, 56, 'cloth#e8dcc4'); lathe([(0, .05), (.02, .045), (.012, .02), (.05, 0), (0, 0)], (0, .01, 1.62), 'walnut', 22)
-    c = 'cloth#7a1a3a'
-    sheet(lambda u, v: ((lambda a, r, k: (r*1.02*math.sin(a)*(1+k*math.cos(a*11)), .005-r*.78*math.cos(a)*(1+k*math.cos(a*11)), 1.18-1.1*v))((u-.5)*TAU*.9999, float(np.interp(v, [0, .13, .3, .7, 1], [.122, .195, .21, .27, .39])), .07*v)), 90, 14, c, .008)
-    sheet(lambda u, v: ((lambda a, r: (r*1.0*math.sin(a), -.0-r*.88*math.cos(a), 1.17+.2*v+.035*v*math.cos(a*2-math.pi)))((u-.5)*TAU*.9999, float(np.interp(v, [0, .4, 1], [.126, .175, .176])))), 48, 8, c, .008); torus(.128, .012, (0, 0, 1.175), 'gold', seg=36, seg2=6, rot=(0, 0, 0)); [tube([(s*.09, -.12, 1.38), (s*.105, -.05, 1.48), (s*.1, .07, 1.46), (s*.09, .115, 1.36)], .007, c, 7, flat=2) for s in sides()]; [ball(.0085, (.066*math.sin(a), -.066*math.cos(a)+.012, 1.5-.018*math.cos(a)), 'gloss#f8f4ec', seg=8, rows=6) for a in np.arange(20)*TAU/20]
-    cyl(.03, .016, (.09, -.115, 1.18), 'gem#e04a7a', axis='y', c=True, seg=16)
-
-
-@asset('home', 'sewing-machine-vintage', HS, 'tailor fabric thread antique')
-def _():
-    k, g = 'gloss#16181c', 'gold'
-    box(.46, .24, .05, m='walnut', b=.012); box(.4, .18, .025, (0, 0, .05), k, b=.008); tube([(.13, 0, .07), (.13, 0, .2), (.12, 0, .28), (.02, 0, .3), (-.1, 0, .29), (-.15, 0, .27)], [.04, .035, .038, .032, .03, .033], k, 18, 5, flat=.85); box(.055, .06, .12, (-.15, 0, .19), k, b=.012); rod((-.15, -.012, .19), (-.15, -.012, .08), .003, 'chrome'); rod((-.15, .008, .19), (-.15, .008, .09), .005, 'chrome'); box(.03, .035, .006, (-.15, -.005, .083), 'chrome', b=.002); box(.09, .09, .004, (-.15, 0, .0745), 'chrome', b=0)
-    with node('handwheel', .185, 0, .25):
-        torus(.06, .012, m='chrome', axis='x', seg=34, seg2=8); [rod((0, 0, 0), (0, .06*math.cos(a), .06*math.sin(a)), .006, 'chrome') for a in np.arange(5)*TAU/5]; cyl(.018, .05, m=g, axis='x', c=True); cyl(.009, .04, (.03, .045, .03), 'walnut', axis='x', c=True)
-    cyl(.004, .08, (.02, 0, .33), 'chrome'); cyl(.017, .05, (.02, 0, .335), 'cloth#c8302a', seg=20); [cyl(.02, .005, (.02, 0, z), 'pine', seg=20) for z in (.332, .384)]; tube([(.02, -.018, .37), (-.08, -.02, .335), (-.15, -.035, .28), (-.15, -.014, .1)], .0012, 'cloth#c8302a', 4, 0)
-    [tube([(x, -.0335 if x < .06 else -.04, z) for x, z in q], .0025, g, 6) for q in ([(.08, .3), (.03, .285), (-.02, .305), (-.07, .285)], [(.13, .12), (.145, .16), (.115, .2), (.135, .24)])]; sheet(lambda u, v: (-.32+.3*u, -.16+.3*v, .083-.03*max(0, .45-u)*3+.004*math.sin(v*20+u*9)), 18, 16, 'cloth#5a8ab0', .004); [cyl(.012, .022, (.12+.035*i, -.085, .075), 'cloth'+c, seg=14) for i, c in enumerate(('#e8c040', '#4a9a5a'))]
-
-
-@asset('city', 'recycling-bins-row', HS+' city-builder', 'waste sorting eco street')
-def _():
-    for i, (c, k) in enumerate((('#2a6ab0', 'paper#f0ece0'), ('#e0b020', 'plastic#e85a4a'), ('#3a8a4a', 'gem#5ab07a'))):
-        with at(-.75+i*.75, 0, 0):
-            m = 'plastic'+c
-            hull([(s*a, q*b+.0, z) for s in sides() for q in sides() for a, b, z in ((.22, .24, .08), (.28, .32, .95))], m, .03); box(.6, .7, .05, (0, 0, .95), m, b=.015); box(.58, .08, .06, (0, .35, .93), m, b=.02); [(torus(.08, .03, (s*.24, .28, .11), 'rubber', axis='x', seg=22, seg2=8), cyl(.05, .04, (s*.24, .28, .11), m, axis='x', c=True)) for s in sides()]; [box(.03, .02, .6, (s*.13, -.3+.0, .25), m, (-6, 0, 0), b=.005) for s in sides()]
-            with node('lid_%d' % i, 0, .33, 1.0, ((-58, 0, 0) if i == 1 else (0, 0, 0))):
-                hull([(s*a, y, z) for s in sides() for a, y, z in ((.3, 0, 0), (.3, -.69, 0), (.27, -.05, .07), (.27, -.62, .05))], m, .01)
-            with at(0, -.275, .6, (-6.5, 0, 0)):
-                for q in range(3):
-                    with at(0, -.018, 0, (0, q*120, 0)):
-                        extr([(-.045, .06), (.03, .06), (.03, .045), (.065, .072), (.03, .1), (.03, .085), (-.045, .085)], .008, m='white', b=0)
-            if i == 1:
-                [blob(.09, (rand(-.15, .15), rand(-.18, .18), 1.0), pick('plastic#e85a4a', 'plastic#5ab0d8', 'plastic#f0f0ec'), n=.4, sub=2) for _ in range(8)]
-    [box(.2, .28, .02, (-.72+.02*k, -.62, .02*k), 'paper#c8a070', (0, 0, 8*k), b=0) for k in range(4)]; lathe([(0, 0), (.04, 0), (.04, .16), (.016, .22), (.016, .28), (0, .28)], (.95, -.55, .04), 'gem#5ab07a', 16, (90, 0, 30))
-
-
-@asset('home', 'barber-chair-red', HS, 'salon haircut retro')
-def _():
-    r, k = 'leather#b02a2a', 'chrome'
-    lathe([(0, 0), (.32, 0), (.32, .03), (.12, .07), (.09, .1), (.08, .4), (0, .4)], m=k, seg=40); cyl(.12, .04, (0, 0, .38), k); box(.58, .56, .06, (0, 0, .42), k, b=.02); box(.5, .52, .13, (0, -.02, .48), r, b=.05); box(.5, .13, .62, (0, .27, .55), r, (-12, 0, 0), b=.05); [box(.48, .02, .012, (0, .19-.0*i+.027*i, .7+i*.13), 'leather#8a1e1e', (-12, 0, 0), b=.004) for i in range(4)]; [rod((s*.06, .4, 1.12), (s*.06, .42, 1.28), .012, k) for s in sides()]; box(.28, .11, .16, (0, .41, 1.24), r, (-12, 0, 0), b=.05)
-    for s in sides():
-        tube([(s*.3, -.2, .48), (s*.32, -.24, .72), (s*.32, .15, .74), (s*.3, .22, .5)], .022, k, 10, 3); box(.09, .4, .05, (s*.32, -.04, .75), r, b=.022); beam((s*.2, -.28, .42), (s*.2, -.52, .16), .03, .03, k)
-    box(.48, .16, .03, (0, -.56, .14), k, (18, 0, 0), b=.008); [box(.42, .01, .008, (0, -.6+i*.03, .162+.01*i), 'black', (18, 0, 0), b=0) for i in range(4)]; rod((.12, .1, .3), (.42, .2, .42), .014, k); ball(.024, (.43, .205, .425), 'black', seg=12, rows=8)
-
-
-# ---- pickups
-PU = '3d-platformer endless-runner party-minigames'
-
-
-@asset('play', 'magnet-horseshoe-pickup', PU+' idle-and-incremental', 'power up attract coins')
-def _():
-    lathe([(0, 0), (.22, 0), (.2, .03), (0, .04)], m='gloss#3a4a8a', seg=30)
-    with node('magnet', 0, 0, .42):
-        P = [(math.cos(t)*.17, math.sin(t)*.17-.02) for t in np.linspace(math.pi, TAU, 21)]; Q = [(math.cos(t)*.085, math.sin(t)*.085-.02) for t in np.linspace(TAU, math.pi, 17)]
-        extr([(-.17, .13)]+P+[(.17, .13), (.085, .13)]+Q+[(-.085, .13)], .1, m='gloss#d8242a', b=.012); [box(.085, .1, .08, (s*.1275, 0, .13), 'chrome', b=.01) for s in sides()]
-        [tube([(s*.1275+.03*k, 0, .24+.03*abs(k)), (s*.1275+.055*k, 0, .29+.03*abs(k)), (s*.1275+.035*k, 0, .33+.03*abs(k)), (s*.1275+.06*k, 0, .38+.03*abs(k))], .007, 'glow#5ad0ff*1.9', 6, 0) for s in sides() for k in (-1, 0, 1)]
-
-
-@asset('play', 'bomb-round-fuse', PU+' action-roguelite', 'explosive cartoon weapon')
-def _():
-    ball(.2, (0, 0, .2), 'gloss#1c1e28', seg=44, rows=28); cyl(.065, .06, (0, 0, .38), 'gunmetal', seg=26, r2=.06); rope([(0, 0, .43), (.01, 0, .5), (.05, .01, .55), (.1, .0, .54), (.13, -.01, .58)], .012); flame(.12, .028, (.13, -.01, .575)); [rod((.13, -.01, .6), (.13+.09*math.cos(a), -.01+.05*math.sin(a*2), .6+.09*math.sin(a)), .005, 'glow#ffd040*2', .001, 5) for a in np.arange(9)*TAU/9]; [ball(.03, (s*.065, -.183, .245), 'white', s=(1, .4, 1.3), seg=16, rows=10) for s in sides()]; [ball(.014, (s*.06, -.196, .24), 'black', s=(1, .4, 1.3), seg=12, rows=8) for s in sides()]; [box(.07, .02, .018, (s*.068, -.185, .29), 'black', (0, s*22, 0), c=True, b=.005) for s in sides()]
-
-
-@asset('play', 'shield-bubble-pickup', PU+' twin-stick-shooter', 'power up protection sphere')
-def _():
-    lathe([(0, 0), (.24, 0), (.22, .03), (.12, .06), (0, .06)], m='gunmetal', seg=34); torus(.17, .012, (0, 0, .05), 'glow#3ac8ff*2', seg=34, seg2=6)
-    with node('shield', 0, 0, .45):
-        o = np.array(spline([(0, .16), (.07, .14), (.13, .145), (.13, .02), (.08, -.1), (0, -.17), (-.08, -.1), (-.13, .02), (-.13, .145), (-.07, .14)], 3, True)); extr(o, .04, m='chrome', b=.012); extr(inset(o, .02), .052, m='gloss#2a7ad8', b=.006); extr([(-.022, -.08), (.022, -.08), (.022, -.0), (.075, 0), (.075, .044), (.022, .044), (.022, .1), (-.022, .1), (-.022, .044), (-.075, .044), (-.075, 0), (-.022, 0)], .064, m='gloss#f4f8ff', b=.003)
-        ball(.29, m='glass', seg=40, rows=26); [torus(.292, .0035, rot=r, m='glow#5ad8ff*1.6', seg=46, seg2=5) for r in ((20, 0, 0), (80, 30, 0), (100, -35, 0))]
-
-
-@asset('play', 'clock-bonus-time', PU+' match-3', 'power up alarm timer')
-def _():
-    r = 'gloss#e8452a'
-    with at(0, 0, .3):
-        cyl(.2, .12, m=r, axis='y', c=True, seg=46, b=.02); cyl(.165, .125, m='gloss#fbf8ee', axis='y', c=True, seg=44); [box(.012 if i % 3 else .02, .006, .025 if i % 3 else .035, (.138*math.sin(i*TAU/12), -.064, .138*math.cos(i*TAU/12)), 'black', (0, i*30, 0), c=True, b=0) for i in range(12)]
-        with node('hands', 0, -.07, 0):
-            box(.018, .008, .11, (.0, 0, .045), 'black', c=True, b=.002); box(.02, .008, .08, (.03, 0, .0), 'black', (0, 90, 0), c=True, b=.002) ; cyl(.016, .016, m=r, axis='y', c=True)
-        for s in sides():
-            with at(s*.13, 0, .19, (0, s*36, 0)):
-                lathe([(0, .055), (.03, .052), (.065, .02), (.07, 0), (0, 0)], m='gold', seg=26); ball(.012, (0, 0, .058), 'gold', seg=10, rows=7)
-            rod((s*.12, 0, -.16), (s*.17, 0, -.285), .02, 'gold', .014); ball(.02, (s*.17, 0, -.28), 'gold', seg=12, rows=8)
-        rod((0, 0, .2), (0, 0, .27), .008, 'gold'); cyl(.022, .04, (0, 0, .27), 'gold', axis='x', c=True); tube([(-.06, 0, .27), (-.05, 0, .33), (0, 0, .36), (.05, 0, .33), (.06, 0, .27)], .01, 'gold', 8)
-        [extr([(-.016, 0), (.016, 0), (.016, .03), (.046, .03), (.046, .06), (.016, .06), (.016, .09), (-.016, .09), (-.016, .06), (-.046, .06), (-.046, .03), (-.016, .03)], .03, (.26, 0, .12), 'glow#7aff5a*1.4', b=.003)]
-
-
-@asset('play', 'map-pin-marker', PU+' open-world-adventure city-builder', 'location waypoint ui')
-def _():
-    r = 'gloss#e0342a'
-    torus(.16, .016, (0, 0, .016), 'glow#ff7a5a*1.3', seg=36, seg2=7); torus(.25, .01, (0, 0, .012), 'glow#ff7a5a*1', seg=40, seg2=6)
-    with node('pin', 0, 0, .04):
-        lathe([(0, 0), (.012, .015), (.06, .16), (.13, .29), (.165, .4), (.16, .48), (.11, .56), (.05, .59), (0, .595)], m=r, seg=44, sm=2); [cyl(.085, .05, (0, s*.155, .41), 'gloss#fbf8f4', axis='y', c=True, seg=34, b=.01) for s in sides()]
-
-
-@asset('play', 'arrow-pointer-3d', PU, 'direction waypoint guide ui')
-def _():
-    lathe([(0, 0), (.2, 0), (.18, .03), (0, .035)], m='gloss#2a3a5a', seg=32); torus(.17, .01, (0, 0, .034), 'glow#5affb0*1.7', seg=32, seg2=6)
-    with node('arrow', 0, 0, .5):
-        extr([(0, -.3), (.22, -.04), (.09, -.04), (.09, .26), (-.09, .26), (-.09, -.04), (-.22, -.04)], .12, m='gloss#2ac870', b=.02); extr([(0, -.24), (.16, -.065), (.06, -.065), (.06, .23), (-.06, .23), (-.06, -.065), (-.16, -.065)], .132, m='gloss#8af0b0', b=.004)
-
-
-@asset('scifi', 'battery-energy-pickup', PU+' arena-fps', 'power up charge cell')
-def _():
-    with node('battery', 0, 0, .05):
-        cyl(.1, .36, m='gloss#22262e', seg=36, b=.012); [cyl(.106, .05, (0, 0, z), 'chrome', seg=36, b=.008) for z in (-.003, .315)]; cyl(.045, .04, (0, 0, .36), 'chrome', seg=24); [cyl(.103, .045, (0, 0, .07+i*.06), 'glow'+c+'*1.5', seg=36) for i, c in enumerate(('#ff5a3a', '#ffc83a', '#a0f03a', '#3af08a'))]; [box(.03, .015, .26, (.103*math.cos(a), .103*math.sin(a), .05), 'gunmetal', (0, 0, math.degrees(a)+90), b=.004) for a in np.arange(4)*TAU/4]
-        extr([(.012, .11), (-.05, -.01), (-.008, -.01), (-.02, -.11), (.05, .02), (.006, .02)], .02, (0, -.116, .18), 'gloss#fbf4d0', b=.003)
-    lathe([(0, 0), (.16, 0), (.15, .03), (.12, .04), (0, .04)], m='gunmetal', seg=32); torus(.135, .008, (0, 0, .036), 'glow#3af08a*1.8', seg=32, seg2=6)
-
-
-@asset('play', 'easter-eggs-painted', PU+' life-sim', 'spring basket holiday')
-def _():
-    lathe([(0, .015), (.17, .015), (.2, .06), (.23, .15), (.24, .15), (.21, .05), (.18, 0), (0, 0)], m='straw', seg=40); [torus(.19+.0125*i, .012, (0, 0, .03+i*.03), 'straw', seg=40, seg2=6) for i in range(5)]; tube([(-.23, 0, .14), (-.21, 0, .32), (0, 0, .43), (.21, 0, .32), (.23, 0, .14)], .013, 'straw', 9, 5)
-    [leaf(rand(.08, .14), .012, (.17*math.sqrt(i/60)*math.cos(i*2.4), .17*math.sqrt(i/60)*math.sin(i*2.4), .09), 'leaf#6ab04a', (0, -rand(15, 80), rand(0, 360)), t=0, droop=.4) for i in range(60)]
-    def egg(p, r, c, d, k):
-        with at(*p, r):
-            f = lambda z: .052*math.sqrt(max(0, 1-(z/.066)**2))*(1-.16*z/.066)
-            lathe([(f(z), z) for z in np.linspace(-.066, .066, 15)], m='gloss'+c, seg=28)
-            if k == 0: [lathe([(f(z0-.004)-.002, z0-.0045), (f(z0-.004)+.0012, z0-.004), (f(z0+.004)+.0012, z0+.004), (f(z0+.004)-.002, z0+.0045)], m='gloss'+d, seg=28) for z0 in (-.03, 0, .03)]
-            elif k == 1: [ball(.0085, (f(z)*math.cos(a+z*30), f(z)*math.sin(a+z*30), z), 'gloss'+d, seg=8, rows=5) for z in (-.036, -.012, .014, .038) for a in np.arange(8)*TAU/8]
-            else: tube([((f(z)+.0005)*math.cos(t), (f(z)+.0005)*math.sin(t), z) for t in np.linspace(0, TAU, 25) for z in (.012*math.cos(t*6),)], .0035, 'gloss'+d, 6, 2); [lathe([(f(z0-.003)-.002, z0-.0035), (f(z0-.003)+.0012, z0-.003), (f(z0+.003)+.0012, z0+.003), (f(z0+.003)-.002, z0+.0035)], m='gloss'+d, seg=28) for z0 in (-.032, .032)]
-    egg((-.09, -.05, .15), (20, 30, 0), '#f07aa0', '#fbf4e0', 0); egg((.05, -.09, .155), (30, -20, 0), '#5ab8e8', '#f8e060', 1); egg((.09, .05, .15), (-20, -20, 30), '#f8d050', '#e85a7a', 2); egg((-.04, .08, .155), (-30, 10, 0), '#8ad070', '#fbf4e0', 1); egg((.0, .0, .19), (10, 5, 0), '#a880e0', '#f8e060', 2); egg((.3, -.12, .054), (0, 78, 25), '#f08a4a', '#fbf4e0', 0)
-
-
-@asset('play', 'wheel-of-fortune-prize', 'party-minigames idle-and-incremental one-tap-casual', 'spin lucky casino carnival')
-def _():
-    box(1.1, .6, .1, m='walnut', b=.02); [beam((s*.42, .1, .1), (s*.08, .1, 1.35), .09, .07, 'walnut', (0, 1, 0)) for s in sides()]
-    C = ('#e0342a', '#f0a020', '#f8e040', '#4ab050', '#3a9ae0', '#8a5ad0')
-    with node('wheel', 0, -.02, 1.35):
-        for i in range(12):
-            a, b = i*TAU/12, (i+1)*TAU/12
-            extr([(0, 0)]+[(.72*math.sin(t), .72*math.cos(t)) for t in np.linspace(a, b, 5)], .06, m='gloss'+C[i % 6], b=0); q = (a+b)/2
-            text(('10', '50', '5', '99', '20', 'WIN')[i % 6], .1, (.56*math.sin(q)-.05*math.sin(q), -.035, .56*math.cos(q)-.05*math.cos(q)), 'white', rot=(0, math.degrees(q), 0), t=.012); cyl(.016, .07, (.72*math.sin(a), -.05, .72*math.cos(a)), 'gold', axis='y', c=True, seg=10); ball(.018, (.76*math.sin(q), -.045, .76*math.cos(q)), 'glow#fff0b0*1.7', seg=8, rows=6)
-        torus(.76, .04, m='gold', axis='y', seg=56, seg2=9); cyl(.12, .12, m='gold', axis='y', c=True, seg=28); extr(star(5, .08, .035), .14, m='gloss#e0342a', b=.004)
-    extr([(-.06, .1), (.06, .1), (0, -.12)], .05, (0, -.09, 2.14), 'gloss#e0342a', b=.008); beam((0, .1, 1.3), (0, .1, 2.22), .1, .05, 'walnut', (0, 1, 0)); beam((0, .1, 2.18), (0, -.1, 2.18), .09, .05, 'walnut')
-
-
-@asset('play', 'gem-pile-loot', PU+' match-3 dungeon-crawler', 'jewels treasure diamonds emerald')
-def _():
-    cyl(.3, .012, m='cloth#5a1a3a', seg=36, r2=.29); G = ('#e03a4a', '#3ac070', '#3a7ae8', '#f0b030', '#b04ae0', '#e8f4ff')
-    def gem(p, r, s, c, n=8):
-        with at(*p, r, s):
-            e = np.arange(n)*TAU/n
-            hull(np.vstack([np.c_[np.cos(e)*.62, np.sin(e)*.62, np.full(n, .36)], np.c_[np.cos(e+.2), np.sin(e+.2), np.full(n, .1)], np.c_[np.cos(e+.2), np.sin(e+.2), np.full(n, .02)], [[0, 0, -.8]]]), 'gem'+c)
-    k = 0
-    for z, q, n in ((.045, .19, 12), (.05, .09, 6), (.1, .13, 8), (.15, .06, 4), (.2, 0, 1)):
-        for i in range(n):
-            a = i*TAU/n+z*30; gem((q*math.cos(a), q*math.sin(a), z), (rand(-60, 60), rand(-60, 60), rand(0, 360)), rand(.04, .056), G[k % 6], 6 if k % 3 else 8); k += 1
-    [cyl(.025, .005, (.25*math.cos(a), .25*math.sin(a), .014), 'gold', rot=(rand(-6, 6), rand(-6, 6), 0), seg=20) for a in np.arange(9)*TAU/9]; torus(.05, .006, (.2, -.16, .02), 'gold', rot=(12, 0, 0), seg=28, seg2=7); gem((.2, -.212, .035), (80, 0, 0), .016, '#e8f4ff')
+        z, q = g.uniform(0, TAU), math.sqrt(g.uniform(.1, .9))
+        x, y = .29*q*math.cos(z), .22*q*math.sin(z)
+        ball(g.uniform(.004, .01), (x, y, .031*(1-q**5)), 'gloss'+('#7f858c', '#d8d0c8', '#a87a6a', '#5c5a58')[i % 4], s=(1.2, .85, .55), rot=(0, 0, 40*i), seg=10, rows=6)
