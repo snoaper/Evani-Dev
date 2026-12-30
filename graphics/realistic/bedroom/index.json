@@ -312,12 +312,12 @@
    "low"
   ],
   "size_m": [
-   1.9,
+   1.897,
    0.569,
    2.349
   ],
-  "triangles": 53024,
-  "bytes": 3501032,
+  "triangles": 51506,
+  "bytes": 3531516,
   "own_textures": true
  },
  "floor-mirror-arched-brass": {
