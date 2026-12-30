@@ -35,6 +35,24 @@
   "bytes": 2432648,
   "own_textures": true
  },
+ "bare-winter-tree": {
+  "title": "Bare tree in winter",
+  "tags": [
+   "broadleaf",
+   "dead tree",
+   "leafless",
+   "tree",
+   "winter"
+  ],
+  "size_m": [
+   7.578,
+   9.382,
+   9.626
+  ],
+  "triangles": 17860,
+  "bytes": 1488940,
+  "own_textures": true
+ },
  "barrel-cactus": {
   "title": "Golden barrel cactus",
   "tags": [
@@ -180,6 +198,23 @@
   "bytes": 1073004,
   "own_textures": true
  },
+ "fan-palm": {
+  "title": "Mexican fan palm",
+  "tags": [
+   "street tree",
+   "tree",
+   "tropical",
+   "washingtonia"
+  ],
+  "size_m": [
+   3.674,
+   10.39,
+   3.588
+  ],
+  "triangles": 27732,
+  "bytes": 1826092,
+  "own_textures": true
+ },
  "fiddle-leaf-fig": {
   "title": "Fiddle leaf fig",
   "tags": [
@@ -196,6 +231,23 @@
   ],
   "triangles": 12998,
   "bytes": 3914228,
+  "own_textures": true
+ },
+ "italian-cypress": {
+  "title": "Italian cypress",
+  "tags": [
+   "conifer",
+   "cupressus",
+   "mediterranean",
+   "tree"
+  ],
+  "size_m": [
+   1.439,
+   8.286,
+   1.373
+  ],
+  "triangles": 31336,
+  "bytes": 2912792,
   "own_textures": true
  },
  "jade-plant": {
@@ -217,6 +269,24 @@
   "bytes": 2971108,
   "own_textures": true
  },
+ "lombardy-poplar": {
+  "title": "Lombardy poplar",
+  "tags": [
+   "broadleaf",
+   "column",
+   "populus",
+   "tree",
+   "windbreak"
+  ],
+  "size_m": [
+   4.065,
+   16.27,
+   4.144
+  ],
+  "triangles": 42368,
+  "bytes": 3966568,
+  "own_textures": true
+ },
  "monstera": {
   "title": "Monstera deliciosa in a white pot",
   "tags": [
@@ -235,6 +305,24 @@
   "bytes": 3514496,
   "own_textures": true
  },
+ "norway-spruce": {
+  "title": "Norway spruce",
+  "tags": [
+   "christmas tree",
+   "conifer",
+   "evergreen",
+   "picea",
+   "tree"
+  ],
+  "size_m": [
+   5.211,
+   11.003,
+   5.277
+  ],
+  "triangles": 25752,
+  "bytes": 3091092,
+  "own_textures": true
+ },
  "oak": {
   "title": "English oak",
   "tags": [
@@ -250,6 +338,23 @@
   ],
   "triangles": 50784,
   "bytes": 4497416,
+  "own_textures": true
+ },
+ "olive-tree": {
+  "title": "Olive tree",
+  "tags": [
+   "evergreen",
+   "mediterranean",
+   "olea",
+   "tree"
+  ],
+  "size_m": [
+   4.54,
+   5.517,
+   4.306
+  ],
+  "triangles": 42758,
+  "bytes": 3636724,
   "own_textures": true
  },
  "orchid": {
@@ -360,6 +465,23 @@
   "bytes": 2225632,
   "own_textures": true
  },
+ "scots-pine": {
+  "title": "Scots pine",
+  "tags": [
+   "conifer",
+   "evergreen",
+   "pinus",
+   "tree"
+  ],
+  "size_m": [
+   7.739,
+   15.436,
+   7.865
+  ],
+  "triangles": 23304,
+  "bytes": 3088124,
+  "own_textures": true
+ },
  "silver-birch": {
   "title": "Silver birch",
   "tags": [
@@ -411,6 +533,23 @@
   ],
   "triangles": 21266,
   "bytes": 2936008,
+  "own_textures": true
+ },
+ "weeping-willow": {
+  "title": "Weeping willow",
+  "tags": [
+   "broadleaf",
+   "salix",
+   "tree",
+   "waterside"
+  ],
+  "size_m": [
+   12.825,
+   8.963,
+   12.475
+  ],
+  "triangles": 77008,
+  "bytes": 4540564,
   "own_textures": true
  },
  "zz-plant": {
