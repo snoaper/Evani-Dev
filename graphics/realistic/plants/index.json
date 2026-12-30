@@ -851,12 +851,12 @@
    "yellow flower"
   ],
   "size_m": [
-   1.177,
-   1.941,
-   0.706
+   1.235,
+   1.992,
+   0.815
   ],
-  "triangles": 34614,
-  "bytes": 1921692,
+  "triangles": 50862,
+  "bytes": 2556156,
   "own_textures": true
  },
  "sword-fern": {
