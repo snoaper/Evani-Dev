@@ -87,7 +87,7 @@ def executive_desk():
 
 
 def leather_chair():
-    lea = mat('leather', 'brown_leather', '#4a2c1e', .5, 0, .55, tint=.55, n=1.4); pip = mat('piping', 'gloss', '#321c12', .45, 0, .05); wd = mat('shell', 'walnut_veneer', '#5a3a28', .32, 0, .6, tint=.35, coat=.3); al = mat('alloy', 'gloss', '#c9ccd0', .15, 1, .1); blk = mat('nylon', 'plastic', '#1a1b1d', .5, 0, .06); rub = mat('tyre', 'rubber', '#222324', .7, 0, .04)
+    lea = mat('leather', 'brown_leather', '#4a2c1e', .46, 0, .30, tint=.55, n=1.0); pip = mat('piping', 'gloss', '#321c12', .45, 0, .05); wd = mat('shell', 'walnut_veneer', '#5a3a28', .32, 0, .6, tint=.35, coat=.3); al = mat('alloy', 'gloss', '#c9ccd0', .15, 1, .1); blk = mat('nylon', 'plastic', '#1a1b1d', .5, 0, .06); rub = mat('tyre', 'rubber', '#222324', .7, 0, .04)
     import models_input as mi
     part('base'); lathe([(0, .085), (.036, .085), (.04, .09), (.042, .13), (.034, .144), (0, .144)], (0, 0, 0), al)
     for i in range(5):
@@ -101,11 +101,11 @@ def leather_chair():
     part('column', (0, 0, .13)); lathe([(0, .13), (.0265, .13), (.0265, .25), (.024, .254), (.0142, .254), (.0142, .43), (0, .43)], (0, 0, 0), al)
     part('seat', (0, 0, .43)); box((.17, .24, .04), (0, .02, .435), blk, b=.01, seg=3); tube([(.05, -.02, .438), (.27, -.05, .435)], .0045, al, n=12); tube([(.225, -.045, .4355), (.285, -.052, .4345)], .0085, blk, n=16)
     dish = lambda c: Vector((c.x, c.y, c.z + .032 * (abs(c.x) / .28) ** 2.4 - .05 * max(0, (-c.y - .12) / .14) ** 2)); sh = lambda u, v: Vector(((u - .5) * .56, (v - .5) * .50, .466 + .034 * abs(2 * u - 1) ** 2.4 - .045 * max(0, (.5 - v) * 2 - .5) ** 2 * 4 * .5)); grid(sh, 28, 20, wd, thick=.012)
-    cushion(.54, .52, .115, (0, -.015, .532), lea, puff=.36, wrinkle=.007, seam=pip, shape=dish, dimple=[(-.1, .03, .11, .012), (.1, .03, .11, .012), (0, .16, .16, .006)])
+    cushion(.54, .52, .115, (0, -.015, .532), lea, puff=.42, wrinkle=.012, seam=pip, shape=dish, dimple=[(-.1, .03, .11, .012), (.1, .03, .11, .012), (0, .16, .16, .006)])
     part('back', (0, .22, .47)); T = math.radians(-13); M = TR(0, .222, .555) @ Matrix.Rotation(T, 4, 'X') @ Matrix.Rotation(pi / 2, 4, 'X')
     curve = lambda c: Vector((c.x, c.y, c.z + .05 * (abs(c.x) / .28) ** 2.2)); n = 5; hh = .147
     for i in range(n):
-        w = (.53, .545, .54, .52, .49)[i]; o = cushion(w, hh + .004, (.115, .105, .095, .10, .125)[i], (0, 0, 0), lea, puff=.42, n=22, wrinkle=.006, shape=curve, g=0); place(o, M @ TR(0, i * hh + .02, .012))
+        w = (.53, .545, .54, .52, .49)[i]; o = cushion(w, hh + .004, (.115, .105, .095, .10, .125)[i], (0, 0, 0), lea, puff=.55, n=24, wrinkle=.011, seam=pip, shape=curve, g=0); [place(q, M @ TR(0, i * hh + .02, .012)) for q in PARTS[-1].obs[-2:]]
     o = grid(lambda u, v: Vector(((u - .5) * (.565 - .05 * v), -.065 + .735 * v, -.036 + .05 * abs(2 * u - 1) ** 2.2)), 30, 24, wd, thick=.012); place(o, M)
     tube(smoothpath([(0, .06, .440), (0, .20, .438), (0, .272, .475), (0, .305, .60), (0, .345, .74)], 8), lambda t: .032 - .008 * t, al, sec=[(x * 1.2, y * .32) for x, y in rr(2, 2, .7, 5)], up=(0, 0, 1), smooth=60)
     for sx, nme in ((-1, 'arm_left'), (1, 'arm_right')):
@@ -113,7 +113,7 @@ def leather_chair():
 
 
 def file_cabinet(W, D, H, n, col, lock=True, casters=False):
-    en = mat('enamel', 'paint', col, .40, 0, .12); dk = mat('gap', 'flat', '#0e0f10', .9); al = mat('nickel', 'brushed', '#c4c7ca', .24, 1, .05); z0 = .055 if casters else .03
+    en = mat('enamel', 'paint', col, .40, 0, .12); dk = mat('gap', 'flat', '#0e0f10', .9); al = mat('nickel', 'gloss', '#c4c7ca', .24, 1, .1); z0 = .055 if casters else .03
     part('case'); f = -D / 2; box((W, D - .002, .002), (0, .001, H - .001), en, b=.0008); box((W, D, .012), (0, 0, H - .007), en, b=.004, seg=3)
     for sx in (-1, 1): box((.010, D, H - z0), (sx * (W / 2 - .005), 0, (H + z0) / 2 - .001), en, b=.003, seg=3)
     box((W - .008, .008, H - z0 - .01), (0, D / 2 - .004, (H + z0) / 2), en, b=.001); box((W - .02, D - .03, H - z0 - .03), (0, .006, (H + z0) / 2), dk, b=0); box((W - .006, D - .006, .02), (0, 0, z0 + .01), en, b=.002); 
@@ -140,23 +140,26 @@ def pedestal(): file_cabinet(.40, .52, .58, 3, '#d6d5cf', casters=True)
 
 
 def bookcase():
-    wd = mat('oak', 'oak_veneer_01', '#a57c4e', .45, 0, 1.0, tint=.3); pg = mat('pages', 'pages', '#e9e0c8', .88, 0, .03); W, D, H, t = .90, .32, 1.98, .024; A = spine_atlas(32, 3); r = random.Random(12)
+    wd = mat('oak', 'oak_veneer_01', '#a57c4e', .45, 0, 1.0, tint=.3); pg = mat('pages', 'pages', '#e9e0c8', .88, 0, .03); W, D, H, t = .90, .32, 1.98, .024; A = spine_atlas(32, 3); r = random.Random(12); bag = []
+    def pick():               # every cover once before any repeats, never the same order
+        if not bag: bag.extend(r.sample(range(32), 32))
+        return bag.pop()
     part('case')
     for sx in (-1, 1): slab((t, D, H), (sx * (W / 2 - t / 2), 0, H / 2), wd, b=.0025)
     slab((W - 2 * t, D - .012, t), (0, 0, H - t / 2 - .001), wd, b=.002); slab((W - 2 * t, .008, H - .08), (0, D / 2 - .010, H / 2 + .035), wd, b=0); slab((W - 2 * t, .018, .07), (0, -D / 2 + .022, .035), wd, b=.002)
     zs = [.07, .45, .80, 1.14, 1.47, 1.77]
     for z in zs: slab((W - 2 * t, D - .016, t), (0, 0, z + t / 2), wd, b=.002)
-    X0, X1 = -W / 2 + t + .004, W / 2 - t - .004; k = 0
+    X0, X1 = -W / 2 + t + .004, W / 2 - t - .004; 
     for s, z in enumerate(zs):
         z += t; top = (zs[s + 1] if s + 1 < len(zs) else H - t) - z; x = X0; end = (X1, X0 + .52, X1 - .03, X0 + .60, X1 - .22, X0 + .40)[s]; part(f'books_{s + 1}')
         while x < end - .05:
             T = r.uniform(.016, .046); Hb = min(top - .02, r.choice((.20, .215, .235, .255, .285, .30)) + r.uniform(-.006, .006)); Db = min(.24, Hb * r.uniform(.66, .78)); lean = r.random() < .06
-            y = -D / 2 + .030 + Db / 2 + r.uniform(0, .014); M = TR(x + T / 2, y, z); book(k, A, T, Hb, Db, M, pg, hard=T > .024); x += T + r.uniform(.0003, .0016); k += 1
+            y = -D / 2 + .030 + Db / 2 + r.uniform(0, .014); M = TR(x + T / 2, y, z); book(pick(), A, T, Hb, Db, M, pg, hard=T > .024); x += T + r.uniform(.0003, .0016)
         if end < X1 - .02 and s != 2:      # last one leans
-            T, Hb = .026, min(top - .04, .225); a = -.24; M = TR(x + Hb * sin(-a) + T * .0 + .003, -D / 2 + .11, z) @ Matrix.Rotation(a, 4, 'Y') @ TR(T / 2, 0, 0); book(k, A, T, Hb, .155, M, pg); k += 1
+            T, Hb = .026, min(top - .04, .225); a = -.24; M = TR(x + Hb * sin(-a) + T * .0 + .003, -D / 2 + .11, z) @ Matrix.Rotation(a, 4, 'Y') @ TR(T / 2, 0, 0); book(pick(), A, T, Hb, .155, M, pg)
         if s in (1, 3):                     # a flat pile
             zz = z; cx = X1 - .13
-            for q in range(3 if s == 1 else 2): T = r.uniform(.022, .038); book(k, A, T, .225 - q * .012, .16, TR(cx, -.03, zz + T / 2) @ Matrix.Rotation(r.uniform(-.12, .12), 4, 'Z') @ Matrix(((0, 0, -1, .1125), (0, 1, 0, 0), (1, 0, 0, 0), (0, 0, 0, 1))), pg); zz += T + .0003; k += 1
+            for q in range(3 if s == 1 else 2): T = r.uniform(.022, .038); book(pick(), A, T, .225 - q * .012, .16, TR(cx, -.03, zz + T / 2) @ Matrix.Rotation(r.uniform(-.12, .12), 4, 'Z') @ Matrix(((0, 0, -1, .1125), (0, 1, 0, 0), (1, 0, 0, 0), (0, 0, 0, 1))), pg); zz += T + .0003
         if s in (5, 3, 4):
             part(('', '', '', 'bowl', 'clay_vase', 'storage_box')[s])
             if s == 4: lathe([(0, 0), (.036, 0), (.040, .004), (.062, .05), (.066, .085), (.05, .13), (.026, .155), (.022, .175), (.027, .19), (.0245, .191), (.0195, .175), (.022, .155), (0, .14)], (X1 - .10, -.02, z), mat('stoneware', 'gloss', '#7f8f8a', .35, 0, .1, coat=.3), n=64)
