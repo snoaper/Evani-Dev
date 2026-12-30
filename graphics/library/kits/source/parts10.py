@@ -391,7 +391,7 @@ def smoke(pts, r, m='plaster#5a5a60', seed=1, n=4):
     for i, (p, q) in enumerate(zip(P, r)):
         for k in range(n):
             a = k*TAU/n+i*1.1
-            blob(q*rand(.75, 1), p+A((math.cos(a), math.sin(a), rand(-.4, .4)))*q*.5, m, n=.09, freq=4, sub=3 if i % 2 else 2, soft=90)
+            blob(q*rand(.75, 1), p+A((math.cos(a), math.sin(a), rand(-.4, .4)))*q*.5, m, n=.09, freq=4, sub=2, soft=90)
 
 
 def archway(w, h, n=12):
@@ -551,3 +551,158 @@ def seabed(w, d, h, m='stone#6f7a78', seed=1, bumps=3, sub=3):
     for i in range(bumps):
         a = i*TAU/bumps+seed
         rock(w*.3, d*.28, h*rand(.5, .8), (w*.42*math.cos(a), d*.42*math.sin(a), -h*.08), m, seed=seed+i+5, sub=2)
+
+
+# ---- weathering, wire and fire
+def weather(p, c, amt=.5, lim=None, rust=('#5a2c18', '#8a4a24'), seed=2, f=3., streak=True, m='enamel'):
+    """Colour a part as old paint with rust breaking through, more toward its lower edge."""
+    from forge import refine
+    if lim:
+        refine(p, lim, 5000)
+    V = p.V
+    q = V*[1, 1, .45 if streak else 1]*f
+    n = .5+.36*waves(q, 1.3, seed)+.2*waves(q, 4.1, seed+1)
+    z = (V[:, 2]-V[:, 2].min())/max(np.ptp(V[:, 2]), 1e-6)
+    k = np.clip((n+.35*(1-z)-(1.12-amt))*4.5, 0, 1)[:, None]
+    tone = (lin(c)*(.86+.22*np.clip(n, 0, 1))[:, None])
+    p.tint = np.clip(tone*(1-k)+ramp(.5+.5*waves(q, 6, seed+2), *rust)*k, 0, 1)
+    p.mat = m+'#ffffff'
+    return p
+
+
+def corrugated(w, h, at_=(0, 0, 0), c='#6f7f80', n=9, amt=.5, rot=(0, 0, 0), seed=1, t=.006, torn=.04, d=.016, axis='z'):
+    """Corrugated iron panel standing on its base, with a ragged top."""
+    g = np.random.default_rng(seed)
+    e = g.uniform(-torn, torn, 60)
+    bend = g.uniform(-.03, .03)
+
+    def f(u, v):
+        x = (u-.5)*w
+        top = h+np.interp(u*20, range(60), e)*(v > .9)
+        return x, d*math.sin(u*n*TAU)+bend*v*v, top*v
+    return weather(sheet(f, n*8, 10, 'enamel', t, at_, rot, soft=50), c, amt, seed=seed)
+
+
+def barbed(pts, r=.0035, step=.14, m='rust#7a6a5c', barb=.03):
+    P = path(pts, 60)
+    tube(P, r, m, 5, 0)
+    L = float(np.linalg.norm(np.diff(P, axis=0), axis=1).sum())
+    for q in path(pts, max(3, int(L/step)))[1:-1]:
+        for _ in range(2):
+            d = unit(S.rng.normal(size=3))
+            tube([q-d*barb, q, q+d*barb], [r*.2, r*.9, r*.2], m, 4, 0)
+
+
+def fire(h, r, at_=(0, 0, 0), n=9, seed=1):
+    """Licking flames: hot cores inside curling tongues, with loose sparks above."""
+    g = np.random.default_rng(seed)
+    with at(*at_):
+        for i in range(n):
+            a, q = i*2.4, r*.8*math.sqrt((i+.3)/n)
+            k = (1.1-.75*(q/r)**1.5)*g.uniform(.75, 1.1)
+            x, y = q*math.cos(a), q*math.sin(a)
+            b, c = g.uniform(-.3, .3, 2)*r
+            P = path([(x, y, 0), (x*1.12+b*.3, y*1.12, h*.22*k), (x*.85-b, y*.85+c, h*.55*k), (x*.5+b, y*.5-c*.6, h*.82*k), (x*.4+b*1.7, y*.4, h*k)], 16)
+            w = r*(.42 if i < 3 else .3)
+            tw = g.uniform(0, 6)
+            for s, m, z in ((1., 'glow#ff5a10*1.3' if i % 2 else 'glow#ff7a18*1.5', 1.), (.62, 'glow#ffc040*1.9', .72)):
+                sweep(P[:int(16*z)] if z < 1 else P, lambda t, a_, s=s: w*s*np.interp(t, [0, .12, .3, .6, 1], [.55, .95, 1, .5, .02])*(1+.22*np.cos(a_*2+tw+t*4)), m, 10)
+        for _ in range(12):
+            z = g.uniform(.7, 1.5)*h
+            ball(r*g.uniform(.015, .04), (g.uniform(-.9, .9)*r, g.uniform(-.9, .9)*r, z), 'glow#ffb040*2', s=(1, 1, 1.5), seg=6, rows=4)
+
+
+def log(a, b, r, m='bark#4a3828', end='wood#b48a58', charred=False):
+    a, b = A(a, float), A(b, float)
+    P = path([a, (a+b)/2+S.rng.normal(0, r*.25, 3), b], 7)
+    ph = rand(0, 6)
+    sweep(P, lambda t, q: r*(1+.08*np.sin(q*3+ph)+.05*np.sin(q*7+t*9)), 'bark#1c1614' if charred else m, 12)
+    if not charred:
+        for p, d in ((a, a-b), (b, b-a)):
+            with aim(p+unit(d)*r*.02, d):
+                cyl(r*.86, r*.04, m=end, seg=12, b=0)
+                for k in (.3, .55, .75):
+                    torus(r*k, r*.012, (0, 0, r*.045), 'wood#7a5634', seg=14, seg2=4)
+
+
+def skull(at_, s=1., yaw=0., m='bone#e4dac2', horns=False):
+    """Human skull by the middle of its cranium, facing -Y."""
+    with at(*at_, rot=(0, 0, yaw), s=s):
+        sdf([((0, .015, .02), None, (.072, .088, .072)), ((0, -.05, -.02), None, (.056, .04, .045)), ((0, -.066, -.062), None, (.032, .028, .03))]
+            + [((q*.048, -.045, -.028), (q*.062, .0, -.03), .012, .01) for q in sides()], .012, 44, m,
+            cuts=[((q*.027, -.088, -.012), None, (.0195, .034, .0185)) for q in sides()]+[((0, -.096, -.046), None, (.009, .026, .015)), ((0, .01, -.09), None, (.035, .05, .035))])
+        for q in sides():
+            ball(.017, (q*.027, -.062, -.012), 'black', seg=12, rows=8)
+        for i in range(8):
+            a = (i-3.5)*.23
+            box(.0072, .007, .013, (.034*math.sin(a), -.06-.03*math.cos(a), -.088), m, (0, 0, math.degrees(a)), b=.002)
+        # jaw
+        tube([(-.052, -.005, -.045), (-.046, -.03, -.095), (-.022, -.078, -.112), (.022, -.078, -.112), (.046, -.03, -.095), (.052, -.005, -.045)], [.007, .011, .013, .013, .011, .007], m, 10, 4)
+        for i in range(8):
+            a = (i-3.5)*.22
+            box(.0066, .006, .012, (.032*math.sin(a), -.056-.03*math.cos(a), -.104), m, (0, 0, math.degrees(a)), b=.0018)
+
+
+def ragged(w, h, step, seed=1, jag=.5):
+    """Broken upper edge from (0, 0) to (w, 0) in brick steps; h(x share) gives the mean height."""
+    g = np.random.default_rng(seed)
+    out, x = [], 0.
+    while x < w-1e-6:
+        x1 = min(w, x+step*g.choice([1, 1.5, 2]))
+        z = max(step*.5, round((h((x+x1)/2/w)+g.uniform(-jag, jag)*step)/(step*.5))*step*.5)
+        if out and abs(out[-1][1]-z) < 1e-6:
+            out[-1] = (x1, z)
+        else:
+            out += [(x, z), (x1, z)]
+        x = x1
+    return out
+
+
+def bag(w, d, h, at_=(0, 0, 0), m='canvas#a89468', rot=(0, 0, 0), tie=True):
+    """Filled sack lying flat, tied at one end."""
+    with at(*at_, rot=rot):
+        def f(s):
+            def g(u, v):
+                x, y = u*2-1, v*2-1
+                k = max(0, 1-abs(x)**4)*max(0, 1-abs(y)**3.2)
+                return x*w/2*(1-.09*y*y), y*d/2*(1-.12*x*x), h/2+s*h/2*k**.45*(1+.05*math.sin(x*7+y*5))
+            return g
+        for s in sides():
+            sheet(f(s), 14, 10, m, 0, soft=80)
+        if tie:
+            tube([(-w*.5, -d*.42, h*.5), (-w*.53, 0, h*.5), (-w*.5, d*.42, h*.5)], h*.05, 'rope', 6, 3)
+
+
+def garment(c, L=.72, w=.42, t=.05, sleeve=.5, m='cloth', collar=True, buttons=None, seed=1, hang=1., flare=1.):
+    """Shirt, jacket or coat on a hanger: shoulders at z = 0, width along X, front at -Y."""
+    M = m+c
+    g = np.random.default_rng(seed)
+    p1, p2 = g.uniform(0, 6, 2)
+
+    def body(u, v):
+        a = u*TAU
+        z = -L*v
+        hw = w/2*np.interp(v, [0, .05, .16, .3, .55, 1], [.32, .72, .9, .84, .86, .97*flare])
+        th = t*np.interp(v, [0, .06, .2, 1], [.35, .6, 1, 1.15])
+        f = .013*v*math.sin(a*6+p1+v*2)+.008*v*math.sin(a*11+p2)
+        x = np.sign(math.cos(a))*abs(math.cos(a))**.75*(hw+f)
+        return x, (th*.5+f*1.4)*math.sin(a), z-.09*w*(abs(x)/(w*.5))**1.6*max(0, 1-v*4)
+    sheet(body, 56, 18, M, .003, soft=80)
+    for s in sides() if sleeve else ():
+        P = path([(s*w*.40, 0, -.035), (s*w*.53, .004, -.1), (s*w*.585, .0, -.1-sleeve*.55), (s*w*.575, -.012, -.08-sleeve)], 18)
+        sweep(P, lambda q, a: t*np.interp(q, [0, .12, .6, 1], [.62, .85, .7, .6])*(1+.09*np.sin(a*4+q*13+p1)+.06*np.sin(q*34)), M, 14, flat=1.35)
+        sweep(P[-2:]-[0, 0, .0], [t*.66, t*.66], M, 14, flat=1.35)
+    if collar:
+        for s in sides():
+            sheet(lambda u, v, s=s: (s*(.012+.052*u), -t*.32-.012*v+.03*u, .012-.018*u-.045*v*(1-.35*u)), 6, 4, M, .004)
+        sheet(lambda u, v: (.062*math.cos(math.pi*u), .018+.018*math.sin(math.pi*u), .012-.035*v), 12, 2, M, .004)
+    if buttons:
+        for k in range(5):
+            z = -L*(.14+.17*k)
+            ball(.0065, (0, -t*.62-.004*k, z), buttons, s=(1, .35, 1), seg=10, rows=6)
+        tube([(.012, -t*.56, -L*.05), (.014, -t*.6, -L*.5), (.014, -t*.64, -L*.98)], .0022, M, 5, 3)
+
+
+def hanger(w=.4, m='wood#c79a63'):
+    tube([(0, 0, .0), (0, 0, .045), (.022, 0, .07), (.012, 0, .1), (-.012, 0, .1), (-.02, 0, .085)], .0022, 'chrome', 7, 5)
+    tube([(-w*.5, 0, -.055), (-w*.3, 0, -.02), (0, 0, .004), (w*.3, 0, -.02), (w*.5, 0, -.055)], [.007, .009, .011, .009, .007], m, 10, 4, flat=.7)

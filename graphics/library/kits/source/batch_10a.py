@@ -739,8 +739,8 @@ def _():
         with at(s*.56, .0, 1.94, (0, s*28, 0)):
             box(.05, .16, .16, (0, 0, -.02), st, b=.015)
             cyl(.03, .1, (0, 0, .09), 'metal#5a5f66', axis='x', c=True, seg=14)
-        twist([(s*.6, 0, 2.02), (s*.42, 0, 2.42), (s*.05, 0, 2.88)], .02, 'iron#7a7d82', turns=9)
-        twist([(0, s*.62, 2.0), (0, s*.42, 2.42), (0, s*.05, 2.88)], .02, 'iron#7a7d82', turns=9)
+        twist([(s*.6, 0, 2.02), (s*.42, 0, 2.42), (s*.05, 0, 2.88)], .02, 'iron#7a7d82', turns=5)
+        twist([(0, s*.62, 2.0), (0, s*.42, 2.42), (0, s*.05, 2.88)], .02, 'iron#7a7d82', turns=5)
         box(.12, .05, .14, (0, s*.6, 1.93), st, b=.012)
     torus(.085, .024, (0, 0, 2.95), st, axis='y', seg=30, seg2=10)
     ball(.05, (0, 0, 2.87), 'metal#5a5f66', seg=16, rows=10)
@@ -762,7 +762,7 @@ def _():
             for z in (.98, 1.34):
                 lathe([(.104, 0), (.114, 0), (.114, .05), (.104, .05)], (x, d, z), 'iron', 26)
         for z in (1.0, 1.36):
-            beam((s*.82, .23, z), (s*.98, .23, z), .3, .04, st, (0, 0, 1))
+            beam((s*.82, .23, z), (s*.98, .23, z+.006), .3, .04, st, (0, 0, 1))
         tube([(s*1.05, .1, 1.67), (s*1.0, .1, 1.78), (s*.75, .1, 1.8)], .014, 'copper', 9, 4)
     # landing frame
     for a in np.arange(4)*TAU/4+TAU/8:
@@ -833,7 +833,7 @@ def _():
                 col[spot] = lin('#e8fff0')
                 p.tint, p.mat = col, 'gloss#ffffff'
     for s in sides():        # hinge knuckles
-        blob(.09, (s*.12, .37, .36), 'ceramic#a8937c', (1.4, .7, .7), n=.2, sub=3)
+        blob(.09, (s*.12, .43, .34), 'ceramic#a8937c', (1.4, .6, .6), n=.2, sub=3)
     # gill bed and the pearl
     q = blob(.36, (0, .02, .2), 'gloss', (1.15, .95, .3), n=.1, freq=3, sub=4, seed=4)
     paint(q, lambda p: ramp(.5+.5*np.sin(np.arctan2(p[:, 1]-.3, p[:, 0])*22)*.6, '#c46a88', '#f2b4c0'))
@@ -891,7 +891,7 @@ def _():
         with at(x, y, .16):
             lathe([(0, -.05), (r*.78, -.05), (r*.72, 0), (r*.66, .06), (r*.74, .11), (r*1.0, .155), (r*1.03, .17), (r*.95, .182), (r*.6, .175), (r*.2, .16), (0, .155)], m='skin'+c[1], seg=40, flute=(20, .022))
             g = np.random.default_rng(sd)
-            n = int(1500*r*r)+44
+            n = int(900*r*r)+34
             V, F, C = [], [], []
             for i in range(n):       # every tentacle goes into one mesh
                 q = math.sqrt((i+.8)/n)
@@ -1221,7 +1221,7 @@ def _():
         base = ramp(.5+.18*np.sin(th*18)+.3*out, '#e8d4b8', '#f7ecdc', '#fffaf2')
         w = th*6.5+.9*np.abs(np.sin(a))+.35*np.sin(a*3+th)
         stripe = np.clip((np.sin(w)-.05-.5*(1-np.abs(np.sin(a))**.5)*0)*3.2, 0, 1)
-        fade = np.clip((turns*TAU*.97-th)/3, 0, 1)*np.clip((th-3)/2, 0, 1)
+        fade = np.clip((turns*TAU*.96-th)/1.4, 0, 1)*np.clip((th-3)/2, 0, 1)
         rim = np.clip(.55+.75*side(a), 0, 1)
         return base*(1-(stripe*fade*rim)[..., None])+ramp(.5+.5*np.sin(a*5+th*7)*.5, '#7a2e14', '#b8542a')*(stripe*fade*rim)[..., None]
     # in the XZ-plane spiral the sweep frame is U = +-Y, so the outward side is where sin(a) = +1 or -1
