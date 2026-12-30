@@ -1,5 +1,5 @@
 """Batch 8: farmyard, Japanese garden and town, mythical creatures, planets and aliens, street food."""
-from families import *  # noqa: F401,F403
+from kit08 import *  # noqa: F401,F403
 
 FM = 'farming-sim life-sim tycoon'
 
