@@ -181,6 +181,7 @@ def export(category, id, title, tags, tex=2048, centre=True):
             del m['real']
         bpy.ops.export_scene.gltf(filepath=str(glb), export_format='GLB', export_apply=True, export_yup=True,
                                   export_tangents=False, export_animations=False, export_extras=False,
+                                  export_vertex_color='ACTIVE',
                                   export_image_format='AUTO', use_renderable=True)
     lo, hi = bounds()
     entry = {'title': title, 'tags': sorted(tags), 'size_m': [round(float(hi[i] - lo[i]), 3) for i in (0, 2, 1)],

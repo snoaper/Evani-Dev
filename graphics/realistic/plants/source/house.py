@@ -121,7 +121,10 @@ def green(name='stem', c=(.10, .19, .05), rough=.45):
 
 
 def blade(name, maps, cutout=False):
-    return Geo(real.material(name, maps=maps, cutout=cutout))
+    g = Geo(real.material(name, maps=maps, cutout=cutout))
+    if any(k in name for k in ('petal', 'flower', 'lip', 'sepal', 'spathe', 'beak', 'plume')):
+        g.spread = .35
+    return g
 
 
 @plant('fiddle-leaf-fig', 'Fiddle leaf fig', ['ficus lyrata', 'indoor tree'], 21)
@@ -259,7 +262,7 @@ def succulent_leaf(g, th, p, d, L, wide, thick, r, bend, rows=12, spines=0, tape
         edge.append((p + s * w, p - s * w, d, s, w))
         d = rot(d, s, -bend / rows)
         p = p + d * L / (rows - 1)
-    g.grid(P, UV)
+    g.grid(P, UV, tone=leaf_tone(g.n, .6, 0))
     for i in range(spines if th else 0):
         x = .06 + .86 * i / spines * (rows - 1)
         j = min(int(x), rows - 2)
@@ -432,7 +435,7 @@ def pad(g, p, d, L, r, wide=.72, thick=.17, rows=11, tip=.55, cols=14):
     h = np.minimum(L * thick * np.sin(np.pi * np.clip(t * .9 + .07, 0, 1)) ** .6, w)
     P = p + (t[:, None] * L)[..., None] * d + (np.outer(w, np.cos(a)))[..., None] * s + (np.outer(h, np.sin(a)) + (t ** 2 * L * .14)[:, None])[..., None] * up
     UV = np.stack(np.broadcast_arrays((np.cos(a) * .47 + .5 + k % 2) / 2, ((t * .94 + .03 + 1 - k // 2) / 2)[:, None]), -1)
-    g.grid(P, UV)
+    g.grid(P, UV, tone=leaf_tone(g.n, .6, 0))
 
 
 @plant('echeveria', 'Echeveria rosette', ['succulent', 'small'], 33, 1024)

@@ -124,13 +124,36 @@ def save_maps(name, col, hgt, rgh, alpha=None, relief=1.):
 
 # ---- geometry ----------------------------------------------------------------
 
+def leaf_tone(seed, spread=1., old=.03):
+    """Colour multiplier for one leaf: a little lighter or darker, warmer or cooler, now and then yellowing."""
+    r = np.random.default_rng(seed)
+    b, w = .87 + r.normal(0, .055) * spread, r.normal(0, .05) * spread
+    if r.random() < old * spread:
+        return np.array([1., .86, .42])
+    return np.clip(b * np.array([1 + w, 1., 1 - w * 1.6]), .3, 1)
+
+
+def shade(v, strength=.5):
+    """How open each point is to the sky, from the amount of foliage just above it."""
+    size = np.linalg.norm(np.ptp(v, axis=0))
+    R = size * .085
+    keep = v[np.random.default_rng(1).permutation(len(v))[:12000]]
+    cell = v if len(v) < 30000 else v[::3]
+    n = cKDTree(keep).query_ball_point(cell + UP * R * .8, R, return_length=True, workers=-1).astype(float)
+    if len(cell) != len(v):
+        n = np.repeat(n, 3)[:len(v)]
+    return 1 - strength * np.clip(n / (np.percentile(n, 97) + 1e-9), 0, 1) ** .8
+
+
 class Geo:
     """Vertices gathered for one material and written as one object."""
+    spread = 1.  # how much the colour varies from leaf to leaf
+
     def __init__(self, mat, name=None):
         self.mat, self.name = mat, name or mat.name
-        self.v, self.uv, self.f, self.nrm, self.n = [], [], [], [], 0
+        self.v, self.uv, self.f, self.nrm, self.col, self.n = [], [], [], [], [], 0
 
-    def grid(self, P, UV, normals=None, closed=False):
+    def grid(self, P, UV, normals=None, tone=None):
         """P is rows x cols x 3."""
         a, b = P.shape[:2]
         i = np.arange(a * b).reshape(a, b) + self.n
@@ -138,6 +161,7 @@ class Geo:
         self.v.append(P.reshape(-1, 3))
         self.uv.append(UV.reshape(-1, 2))
         self.nrm.append(np.full((a * b, 3), np.nan) if normals is None else normals.reshape(-1, 3))
+        self.col.append(np.full((a * b, 3), np.nan if tone is None else tone))
         self.n += a * b
 
     def build(self):
@@ -145,6 +169,12 @@ class Geo:
             return None
         o = real.obj(self.name, np.concatenate(self.v), np.concatenate(self.f).tolist(), self.mat,
                      np.concatenate(self.uv))
+        col = np.concatenate(self.col)
+        if not np.isnan(col).any():
+            col = np.clip(col * shade(np.concatenate(self.v))[:, None], 0, 1)
+            layer = o.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
+            layer.data.foreach_set('color', np.column_stack([col, np.ones(len(col))]).astype(np.float32).ravel())
+            o.data.color_attributes.active_color = layer
         nr = np.concatenate(self.nrm)
         if not np.isnan(nr).all():
             o.data.normals_split_custom_set_from_vertices(nr.tolist())
@@ -204,7 +234,7 @@ def leaf(geo, at, d, side, length, wide, width, r, droop=.8, fold=.25, wave=.03,
         UV[i, :, 1] = ((y - .5) / margin + .5 + (1 - k // 2)) / 2
     if at[2] > 0:
         P[..., 2] = np.maximum(P[..., 2], FLOOR)
-    geo.grid(P, UV)
+    geo.grid(P, UV, tone=leaf_tone(geo.n, geo.spread))
     return p
 
 
@@ -404,6 +434,8 @@ def leafy_twig(width, n=11, size=.34, wide=.6, spread=1.0, pairs=False, droop=.5
 
 
 class Tree:
+    crowd = 7  # most leaf cards allowed around one point
+
     def __init__(self, r, bark, twig, tile=1.2, card=.6, card_w=None, budget=None, centre=None, normal_mix=.5):
         self.r, self.bark, self.twig = r, bark, twig
         self.tile, self.card, self.cw, self.mix = tile, card, card_w or card, normal_mix
@@ -435,11 +467,26 @@ class Tree:
         f = x - i
         return pts[i] * (1 - f) + pts[i + 1] * f, unit(ds[i] * (1 - f) + ds[i + 1] * f), rad[i] * (1 - f) + rad[i + 1] * f
 
+    def even(self, c, most=None):
+        """Thin crowded foliage and drop stray tufts, so the crown has no dark lump and no lone clumps."""
+        most, tree = most or self.crowd, cKDTree(c)
+        near = tree.query_ball_point(c, self.card * .55)
+        kept, count = np.zeros(len(c), bool), np.zeros(len(c), int)
+        for i in self.r.permutation(len(c)):
+            if count[i] < most:
+                kept[i] = True
+                count[near[i]] += 1
+        wide = tree.query_ball_point(c, self.card * 1.6, return_length=True)
+        kept &= wide > np.percentile(wide, 50) * .12
+        self.cards = [x for x, k in zip(self.cards, kept) if k]
+        return c[kept]
+
     def finish(self, droop=.5):
         """Write the leaf cards, with normals that follow the crown so it shades as one volume."""
         r = self.r
         if self.cards:
             c = np.array([x[0] for x in self.cards])
+            c = self.even(c)
             mid = np.array(self.crown) if self.crown is not None else (c.min(0) + c.max(0)) / 2 - UP * (np.ptp(c[:, 2]) * .15)
             for p, d, s in self.cards:
                 L, W, k = self.card * s, self.cw * s, r.integers(4)
@@ -451,12 +498,12 @@ class Tree:
                 for i in range(3):
                     up = np.cross(side, dirn)
                     rows.append([q - side * W / 2 - up * W * .1, q + up * W * .04, q + side * W / 2 - up * W * .1])
-                    o = unit(q - mid)
+                    o = unit(unit(q - mid) + UP * .45)  # leaves glow from above, so shaded sides stay green
                     face = up if np.dot(up, o) >= 0 else -up
                     nr.append([unit(o * self.mix + face * (1 - self.mix) + side * e * .25) for e in (-1, 0, 1)])
                     dirn = rot(dirn, side, -droop * .5)
                     q = q + dirn * L / 2
                 UV = np.array([[[(u + k % 2) / 2, (v + 1 - k // 2) / 2] for u in (0, .5, 1)] for v in (0, .5, 1)])
-                self.twig.grid(np.array(rows), UV, np.array(nr))
+                self.twig.grid(np.array(rows), UV, np.array(nr), tone=leaf_tone(self.twig.n, 1.2, 0))
         self.bark.build()
         self.twig.build()

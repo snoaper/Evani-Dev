@@ -29,11 +29,39 @@ ids = a.ids or sorted(p.stem for p in folder.glob('*.glb'))
 (folder / 'previews').mkdir(exist_ok=True)
 
 
+def vertex_colours(objs):
+    """Multiply the base colour by COLOR_0, as glTF asks."""
+    done = set()
+    for o in objs:
+        if not o.data.color_attributes:
+            continue
+        for m in o.data.materials:
+            if not m or m.name in done or any(n.type in ('VERTEX_COLOR', 'ATTRIBUTE') for n in m.node_tree.nodes):
+                continue
+            done.add(m.name)
+            nt = m.node_tree
+            b = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+            if not b:
+                continue
+            c, mix = nt.nodes.new('ShaderNodeVertexColor'), nt.nodes.new('ShaderNodeMix')
+            c.layer_name = o.data.color_attributes[0].name
+            mix.data_type, mix.blend_type = 'RGBA', 'MULTIPLY'
+            mix.inputs[0].default_value = 1
+            base = b.inputs['Base Color']
+            if base.is_linked:
+                nt.links.new(base.links[0].from_socket, mix.inputs[6])
+            else:
+                mix.inputs[6].default_value = base.default_value
+            nt.links.new(c.outputs[0], mix.inputs[7])
+            nt.links.new(mix.outputs[2], base)
+
+
 def shot(id):
     real.reset()
     bpy.ops.import_scene.gltf(filepath=str(folder / f'{id}.glb'))
     sc = bpy.context.scene
     model = real.meshes()
+    vertex_colours(model)
     lo, hi = real.bounds()
     lo, hi = Vector(lo), Vector(hi)
     mid, rad = (lo + hi) / 2, (hi - lo).length / 2

@@ -101,7 +101,7 @@ def oak(r):
         return W * np.where(Y > .06, k, 1) * 1.02 + .012 - np.abs(X)
     lm = leaf_maps('oak', w, 11, 512, veins=5, rise=.75, dark='2b4417', light='587232', vein='8a9a56', mask=lobes, rough=.5)
     at = twig_atlas('oak', lm, True, leafy_twig(w, 11, .2, .62, 1.15, full=True, sub=5))
-    broadleaf(r, sf.bark('oak-bark', ('2a231b', '5f5345', '8f8474'), 260, 4.5, .3, moss=.12, seed=11), at, 13, .42, .2, .5, 25, sub=11, subsub=8, wander=.17, card=.66, droop=.4, angle=(1.3, .55), env=(7.4, 5.7, 5.6, 4.6))
+    broadleaf(r, sf.bark('oak-bark', ('2a231b', '5f5345', '8f8474'), 260, 4.5, .3, moss=.12, seed=11), at, 13, .42, .2, .5, 32, sub=11, subsub=8, wander=.17, card=.66, droop=.4, angle=(1.3, .55), env=(7.4, 5.7, 5.6, 4.6))
 
 
 def serrate(w, n=16, d=.07, k=1.0):
