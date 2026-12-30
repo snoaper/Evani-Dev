@@ -135,12 +135,12 @@
    "tropical"
   ],
   "size_m": [
-   1.541,
-   1.205,
-   1.592
+   1.542,
+   1.204,
+   1.593
   ],
   "triangles": 9560,
-  "bytes": 1610524,
+  "bytes": 1605324,
   "own_textures": true
  },
  "boston-fern": {
