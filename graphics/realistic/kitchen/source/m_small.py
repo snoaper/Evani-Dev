@@ -10,9 +10,19 @@ from m_cooking import ICE, INK, PALE, RED
 SE = [(math.copysign(abs(math.cos(t))**.72, math.cos(t)), math.copysign(abs(math.sin(t))**.72, math.sin(t))) for t in [2*math.pi*i/28 for i in range(28)]]
 
 
+def _curve(P, n):
+    """A smooth curve near a control line: a clamped quadratic B-spline sampled evenly."""
+    Q = [np.array(p, float) for p in P]; out = []
+    M = [Q[0]]+[(a+b)/2 for a, b in zip(Q[1:-1], Q[2:-1])]+[Q[-1]]
+    for i, c in enumerate(Q[1:-1]):
+        for t in np.linspace(0, 1, 24, endpoint=False): out.append((1-t)**2*M[i]+2*t*(1-t)*c+t*t*M[i+1])
+    out = np.array(out+[Q[-1]]); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(out, axis=0), axis=1))]; q = np.linspace(0, s[-1], n)
+    return [tuple(float(np.interp(v, s, out[:, k])) for k in range(3)) for v in q]
+
+
 def grip(P, w, t, mat, bend=30, swell=.12, nb=9, **k):
     """A moulded handle: flattened round section, fuller in the middle. w is across x-y, t in the bend plane."""
-    p = fillet(P, bend, nb); L = len(p)
+    p = _curve(P, 40) if bend else P; L = len(p)
     return tube(p, [1+swell*math.sin(math.pi*i/(L-1)) for i in range(L)], mat, sect=[(a*t, b*w) for a, b in SE], **k)
 
 
@@ -103,7 +113,7 @@ def _toaster(W, D, H, mat, slots, trim, levers, retro):
     """Slots run left to right in y; the control end faces the front."""
     z0 = 12; e = 4.2 if retro else 6.5; n = 22
     feet((-W/2+34, W/2-34), (-D/2+36, D/2-36), 9, 11)
-    ext(rr(W-14, D-14, 26, 8), 6, z0+4, 'black-plastic', b=2)
+    loft([ring(W-g, D-g, 0, z, n, 0, 0, e=e) for g, z in ((16, 6), (10, 8), (10, z0+4))], 'black-plastic')
     prof = ((0, z0+2), (0, H-40), (2, H-24), (8, H-12), (18, H-4.5), (30, H-1), (44, H)) if retro else ((0, z0+2), (0, H-22), (1.6, H-13), (6, H-5.5), (13, H-1.4), (20, H))
     R = [ring(W-2*g, D-2*g, 0, z, n, 0, 0, e=e) for g, z in prof]
     R.insert(1, ring(W, D, 0, (z0+H)/2, n, 0, 0, e=e))
@@ -322,7 +332,7 @@ def rice_cooker():
     o = [ext(rr(120, 74, 14, 6, 0, 0), -3, 6, 'gloss-black', axis='y', b=1.5, seg=3)]
     im, d = canvas(1200, 740); art.seven(d, 420, 90, '0:24', 170, ICE)
     for i, s in enumerate(('WHITE', 'BROWN', 'STEAM', 'START')): d.text((180+280*i, 470), s, font=font(58, True), fill=PALE if i < 3 else (255, 160, 70, 255), anchor='mm'); d.ellipse((165+280*i, 540, 195+280*i, 570), fill=(255, 160, 70, 255) if i == 0 else (70, 70, 72, 255))
-    o.append(decal(im, (0, -3, 0), 120, 74, glow=1.4)); move(o, (0, -140.4, 84), rot=('X', -3))
+    o.append(decal(im, (0, -3, 0), 120, 74, glow=1.4)); move(o, (0, -147, 84), rot=('X', 0))
     with node('handle', (0, 40, 160)): grip([(-128, 30, 150), (-140, 26, 196), (-104, 20, 240), (104, 20, 240), (140, 26, 196), (128, 30, 150)], 10, 5, 'grey-plastic', 30, .05)
     plug_lead([(60, 130, 24), (90, 180, 8), (150, 200, 3.6), (230, 204, 3.6)])
 
