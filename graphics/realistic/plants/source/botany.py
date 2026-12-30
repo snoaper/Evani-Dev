@@ -296,8 +296,8 @@ def pot(r, kind='terracotta', top=.12, height=.21, tint=None, saucer=True):
         prof = [(0, 0), (b, 0), (top * .93, height - lip), (top * 1.03, height - lip + .003), (top * 1.06, height),
                 (top * 1.06 - t * 1.3, height), (top * .9, height * .8), (top * .85, height * .7)]
     else:
-        prof = [(0, 0), (b * 1.08, 0), (top * .97, height * .45), (top, height), (top - t, height),
-                (top - t * 1.2, height * .8), (top * .85, height * .7)]
+        side = [(b * 1.05 + (top - b * 1.05) * math.sin(q * math.pi / 2) ** .9, height * q) for q in np.linspace(.03, 1, 14)]
+        prof = [(0, 0), (b * .98, 0), *side, (top - t, height), (top - t * 1.2, height * .8), (top * .85, height * .7)]
     o = lathe('pot', round_profile(prof, top * .035), m, r=r, wob=.002)
     o.location.z = lift
     if saucer:

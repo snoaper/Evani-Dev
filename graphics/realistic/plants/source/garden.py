@@ -27,6 +27,7 @@ def ring(a):
 def shell(r, atlas, bark, points, card, mix=.55, rough=.45, droop=.3, crown=None, tilt=.55):
     """Clipped or rounded shrub: leafy twigs over a surface given as (point, outward) pairs."""
     T = Tree(r, Geo(real.material('stems', maps=bark)), Geo(real.material('leaves', maps=atlas, cutout=True, rough=rough)), .6, card, normal_mix=mix)
+    T.crowd = 99  # clipped shrubs are dense on purpose
     T.crown = crown
     for p, o in points:
         d = unit(o + r.normal(0, tilt, 3))

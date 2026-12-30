@@ -63,11 +63,11 @@
   ],
   "size_m": [
    1.911,
-   1.467,
-   1.907
+   1.466,
+   1.906
   ],
   "triangles": 26888,
-  "bytes": 2432648,
+  "bytes": 2083104,
   "own_textures": true
  },
  "banana-plant": {

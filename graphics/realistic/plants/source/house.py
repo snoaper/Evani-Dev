@@ -62,6 +62,15 @@ def monstera(r):
     m = leaf_maps('monstera', w0, 6, 1024, veins=7, rise=.62, dark='173a16', light='2f5a22', vein='7f9a52',
                   vein_w=.010, mid_w=.018, rough=.27, mask=cut, brown=.12, net=1500)
     lg = Geo(real.material('monstera-leaf', maps=m, cutout=True))
+
+    def few(X, Y, W, s, rr):  # young leaves are whole hearts with only two or three splits
+        ax = np.abs(X)
+        f = np.abs(s - np.floor(s) - .5)
+        torn = (Y > .3) & (Y < .72) & (ax / W > .55) & ((np.floor(s) + (X > 0)) % 3 == 0)
+        return np.minimum.reduce([W - ax, np.hypot(X * .8, Y * 1.1) - .10, np.where(torn, (f - .10 * np.clip((ax / W - .55) / .3, 0, 1)) / 7, 1.)])
+    young = Geo(real.material('monstera-young', maps=leaf_maps(
+        'monstera-y', w0, 7, 768, veins=7, rise=.62, dark='24501c', light='4b7a2c', vein='93ab60', vein_w=.010, mid_w=.018, rough=.25,
+        mask=few, brown=.03, net=1100), cutout=True))
     sg = Geo(real.material('monstera-stem', color=(.09, .17, .045), rough=.42))
     for i in range(22):
         a, t = i * 2.4 + r.uniform(-.2, .2), i / 21
@@ -72,9 +81,12 @@ def monstera(r):
         tube(sg, pts, np.linspace(.0075, .0042, 9), 8)
         out = unit([math.cos(a), math.sin(a), -.35 - .5 * r.random()])
         size = r.uniform(.25, .36) * (1 - .2 * t)
-        leaf(lg, pts[-1] - out * size * .1, out, side_of(out, r.uniform(-.35, .35)), size, size * .93, w0, r,
+        if t < .28:
+            size *= .72
+        leaf(young if t < .28 else lg, pts[-1] - out * size * .1, out, side_of(out, r.uniform(-.35, .35)), size, size * .93, w0, r,
              droop=.55, fold=.12, wave=.035, rows=13, cols=10, full=True, cup=.12)
     lg.build()
+    young.build()
     sg.build()
 
 
@@ -223,7 +235,7 @@ def zz(r):
             p = pts[int(x)] * (1 - x % 1) + pts[int(x) + 1] * (x % 1)
             ax = unit(pts[int(x) + 1] - pts[int(x)])
             sd = unit(fl - ax * np.dot(fl, ax)) * (1 if k % 2 else -1)
-            d = unit(sd * .9 + ax * (.55 + .6 * q))
+            d = unit(sd * .9 + ax * (.55 + .6 * q) + unit(np.cross(ax, fl)) * r.uniform(.15, .5))
             s = r.uniform(.065, .085) * (1 - .35 * abs(q - .6))
             leaf(lg, p, d, np.cross(d, np.cross(ax, sd)) if False else unit(np.cross(d, np.cross(sd, ax))), s, s * .46, w, r, droop=.35, fold=.25, wave=.01, rows=6, cols=4)
     lg.build(), sg.build()
@@ -288,12 +300,14 @@ def pothos(r):
         a = i * 2.4
         o = np.array([math.cos(a), math.sin(a), 0])
         long = i % 3 == 0
-        L = r.uniform(.45, .62) if long else r.uniform(.12, .24)
+        L, turn = r.uniform(.45, .72) if long else r.uniform(.12, .24), r.choice([-1, 1]) * r.uniform(.1, .28)
         p, d, pts = o * rad * .35 + UP * z, unit(o * .9 + UP * 1.1), []
         n = max(5, int(L / .035))
         for k in range(n):
             pts.append(p)
             d = unit(d - UP * (.42 if np.hypot(p[0], p[1]) > .10 else .08) + r.normal(0, .1, 3) * [1, 1, .3])
+            if p[2] < .02:  # on the table the vine creeps along in a curve
+                d = unit(rot(unit(d * [1, 1, 0]), UP, turn + r.normal(0, .15)) + UP * .02)
             q = p + d * L / n
             q[2] = max(q[2], .012)
             p = q
@@ -415,16 +429,17 @@ def jade(r):
             a0 = r.uniform(0, 6)
             for k in range(3 if lev == 3 else 2 + (r.random() < .35)):
                 s = rot(side_of(e), e, a0 + k * 2.2)
-                grow(pts[-1], unit(e + s * r.uniform(.5, .85) + UP * .2), L * r.uniform(.62, .82), rd * .68, lev - 1)
-        for k in range(8 if lev == 0 else 3 if lev == 1 else 0):
+                grow(pts[-1], unit(e + s * r.uniform(.6, 1.) + UP * .15), L * r.uniform(.66, .9), rd * .68, lev - 1)
+        for k in range(9 if lev == 0 else 5 if lev == 1 else 2 if lev == 2 else 0):
             q = pts[-1] - e * L * .11 * (k // 2) * (1 if lev == 0 else 1.6)
             s = rot(side_of(e), e, (k // 2) * 1.57 + (k % 2) * math.pi)
             pad(g, q, unit(s + e * (1.3 - .22 * (k // 2))), r.uniform(.026, .038) * (.65 + .12 * (k // 2)), r)
-    grow(UP * (z - .02), UP, .085, .017, 3)
+    for k, (a, le, L, rd) in enumerate(((.4, .12, .080, .017), (2.6, .55, .066, .012), (4.7, .62, .060, .011))):
+        grow(ring(a) * .012 * (1 + k) + UP * (z - .015), unit(ring(a) * le + UP), L, rd, 3)
     g.build(), b.build()
 
 
-def pad(g, p, d, L, r, wide=.72, thick=.17, rows=11, tip=.55, cols=14):
+def pad(g, p, d, L, r, wide=.72, thick=.17, rows=9, tip=.55, cols=10):
     """Plump paddle leaf."""
     s, k = side_of(d, r.uniform(-.3, .3)), r.integers(4)
     up, a, t = np.cross(s, d), np.linspace(0, 2 * math.pi, cols + 1), .5 - .5 * np.cos(np.pi * np.linspace(0, 1, rows))
