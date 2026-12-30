@@ -1,0 +1,40 @@
+{
+ "city-bicycle": {
+  "title": "City bicycle",
+  "tags": [
+   "bicycle",
+   "bike",
+   "commuter",
+   "cycle",
+   "vehicle"
+  ],
+  "size_m": [
+   0.644,
+   1.086,
+   1.781
+  ],
+  "triangles": 63872,
+  "bytes": 2280040,
+  "sources": {},
+  "own_textures": true
+ },
+ "family-hatchback": {
+  "title": "Family hatchback",
+  "tags": [
+   "car",
+   "family",
+   "five-door",
+   "hatchback",
+   "vehicle"
+  ],
+  "size_m": [
+   2.086,
+   1.462,
+   4.236
+  ],
+  "triangles": 99318,
+  "bytes": 2675544,
+  "sources": {},
+  "own_textures": true
+ }
+}
