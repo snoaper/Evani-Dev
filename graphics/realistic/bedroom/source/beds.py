@@ -50,7 +50,7 @@ def panel_walnut():
         sweep([(x*(W/2+.06), -x*(L/2), .405), (x*(W/2+.06), x*(L/2), .405)], [(0, 0), (-.008, 0), (-.008, .005), (-.003, .010), (0, .010)], m)
     slats(W+.03, L, .34, PINE())
     q = CLOTH('quilted-ivory', '#ddd3bf', n=160, slub=.12, quilt=(2, .009, 'diamond', 4))
-    made(W, L, .34, .27, COTTON(), COTTON(), q, COTTON(), F, 2, euro=LINEN('clay-linen', '#a5705a'), seed=2, side=.33, extras=[(0, .5, .32, VELVET('rust-velvet', '#8a4527'))])
+    made(W, L, .34, .27, COTTON(), COTTON(), q, COTTON(), F, 2, euro=LINEN('clay-linen', '#a5705a'), seed=2, side=.33, extras=[(0, .5, .32, VELVET('rust-velvet', '#7a4a36'))])
 
 
 @model('tufted-bed-linen', 'Button-tufted upholstered bed', 'double', 'upholstered', 'tufted', 'headboard')

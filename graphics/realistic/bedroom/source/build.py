@@ -32,7 +32,7 @@ def run(id):
     try:
         kit.reset(sum(map(ord, id))*7+seed)
         fn()
-        kit.deliver(id, title, tags, 75000)
+        kit.deliver(id, title, tags, 60000)
         return f'{id} {time.time()-t:.0f}s'
     except Exception:
         return f'FAILED {id}\n{traceback.format_exc()}'

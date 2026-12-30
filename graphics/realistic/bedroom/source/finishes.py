@@ -337,7 +337,7 @@ def leather(name, colour, rough=.46, n=70, size=.30, wear=1.):
     fold = step(.0, .10, e2-e1)
     b = noise(83, 2, 2, 2.0)
     h = gap*(.75+.25*np.clip(1-d1, 0, 1))+.25*fold
-    c = lin(colour)*((.62+.38*gap)*np.exp(.20*wear*b+.05*noise(84, 60, 60, 1)))[..., None]
+    c = lin(colour)*((.62+.38*gap)*np.exp(.10*wear*b+.05*noise(84, 60, 60, 1)))[..., None]
     return Mat(name, (size, size), c, bump(h, .00032, (size, size)), np.clip(rough+.16*(1-gap)-.05*b, .1, 1))
 
 

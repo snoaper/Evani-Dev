@@ -275,7 +275,7 @@ def scatter(items, ztop, y, solids):
     return out
 
 
-def duvet(w, l, ztop, mat, rev, solids, side=.30, foot=.0, start=None, fold=.32, seed=0, thick=.055, pr=2.0, step=.026, y=0, mess=.03, skew=0, box=False):
+def duvet(w, l, ztop, mat, rev, solids, side=.30, foot=.0, start=None, fold=.32, seed=0, thick=.055, pr=2.0, step=.023, y=0, mess=.03, skew=0, box=False):
     """Puffed quilt with its top edge folded back, dropped over the bed and left to settle."""
     y0 = y-l/2-foot
     a = (start if start is not None else l*.70)+foot
@@ -295,7 +295,70 @@ def duvet(w, l, ztop, mat, rev, solids, side=.30, foot=.0, start=None, fold=.32,
     o = sheet(w+2*side, a+fold, step, mat, pose, thick, 'duvet', rev)
     drape(o, solids, 1.7, bend=.02, pressure=4*pr, grow=.085, gap=.005,
           fill=lambda p, q: thick*(.35+.75*abs(math.sin(math.pi*p/.44)*math.sin(math.pi*q/.44))**.5) if box else thick*.8)
+    tidy(o, a+math.pi*r, seed)
     return o
+
+
+def tidy(o, crease, seed, depth=.0075):
+    """Lift the turned-back flap clear of the quilt under it, then press in the soft creases slept-in cloth keeps."""
+    from scipy.spatial import cKDTree
+    me = o.data
+    (nx, ny, _), (su, sv), back = CUT[o.name]
+    n = (nx+1)*(ny+1)
+    top = np.arange(n).reshape(ny+1, nx+1)
+    low = np.array(back).reshape(ny+1, nx+1)
+
+    def get(k):
+        a = np.empty(len(me.vertices)*3)
+        me.vertices.foreach_get(k, a)
+        return a.reshape(-1, 3)
+    x, q = get('co'), get('normal')
+    row = np.arange(ny+1)*sv
+    ridge = np.zeros((ny+1, nx+1))
+    for j in range(ny+1):
+        for i in range(nx+1):
+            u, v = i*su, j*sv
+            w = Vector((u*2.1, v*2.1, seed*3.1))
+            k = noise.noise(w)*.22
+            p = Vector((u*5.2+k*9, v*3.4-k*7, seed+.5))
+            fade = max(0, min(1, .55+1.5*noise.noise(Vector((u*1.6, v*1.6, seed+7)))))
+            ridge[j, i] = (max(0, 1-abs(noise.noise(p))*4.2)**2+.55*max(0, 1-abs(noise.noise(p*1.9+Vector((3, 1, 5))))*4.5)**2)*fade
+    ridge[[0, -1]] = 0
+    ridge[:, [0, -1]] = 0
+    x[top.ravel()] += q[top.ravel()]*(depth*(ridge.ravel()-.25))[:, None]
+    body = top[row < crease-.10].ravel()
+    flap = row > crease-.02
+    b, bn = x[body], q[body]
+    # inner grid only: the rim is shared by both layers
+    for ids, gap in ((top[flap].ravel(), .009),):
+        d, i = cKDTree(b).query(x[ids], k=5)
+        for k in range(5):
+            on = d[:, k] < .06
+            s = np.sum((x[ids]-b[i[:, k]])*bn[i[:, k]], 1)
+            x[ids] += (bn[i[:, k]]*np.clip(gap-s, 0, .05)[:, None])*on[:, None]
+    # even out the flap, then hang the lining a steady distance behind the cover
+    for _ in range(3):
+        g = x[top]
+        s = g.copy()
+        s[1:-1, 1:-1] = .5*g[1:-1, 1:-1]+.125*(g[:-2, 1:-1]+g[2:, 1:-1]+g[1:-1, :-2]+g[1:-1, 2:])
+        x[top[flap].ravel()] = s[flap].reshape(-1, 3)
+    me.vertices.foreach_set('co', x.ravel())
+    me.update()
+    g = x[top]
+    du, dv = np.gradient(g, axis=1), np.gradient(g, axis=0)
+    nn = np.cross(du, dv)
+    for _ in range(2):
+        nn[1:-1, 1:-1] = nn[1:-1, 1:-1]*.4+.15*(nn[:-2, 1:-1]+nn[2:, 1:-1]+nn[1:-1, :-2]+nn[1:-1, 2:])
+    nn /= np.linalg.norm(nn, axis=2, keepdims=True)+1e-12
+    vv, uu = np.mgrid[0:ny+1, 0:nx+1]
+    rim = np.minimum(np.minimum(uu, nx-uu), np.minimum(vv, ny-vv))
+    off = (.013*np.clip(rim/2, 0, 1))[..., None]
+    mask = np.zeros(top.shape, bool)
+    mask[1:, 1:-1] = True
+    mask[-1] = False
+    x[low[mask]] = (g-nn*off)[mask]
+    me.vertices.foreach_set('co', x.ravel())
+    me.update()
 
 
 def throw(w, ztop, y, width, mat, solids, side=.45, seed=0, fringe=True, hem=.005, angle=0, step=.024):
@@ -356,6 +419,8 @@ def made(w, l, zb, h, sheet_mat, pillow_mat, cover, rev, frame, n=2, euro=None, 
         throw(w, zt+.06, yy, width, mat, S+[d], seed=seed, **kw)
     if d:
         cull(d, [m])
+    for p in P:
+        cull(p, S, .06)
     return zt
 
 
