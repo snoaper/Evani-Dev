@@ -1847,8 +1847,8 @@ def _():
     st = 'silver#a9afb6'
     # hickory shaft with a swell at the end, moulded grip with finger grooves
     handle([(0, 0, .10), (0, 0, .15), (0, 0, .22), (0, 0, .295)], [.0125, .0125, .0118, .0125], 'wood~.5#b07a42', 22, 1.12)
-    ridge = lambda P: .0011*np.sin(P[..., 2]*2*math.pi/.0215)*np.clip(-P[..., 1]/.010, 0, 1)*(P[..., 2] > .022)-.0007*np.exp(-(np.abs(np.mod(P[..., 2], .0075)-.00375)/.0009)**2)*(np.abs(P[..., 0]) > .008)*(P[..., 2] > .03)*(P[..., 2] < .115)
-    sculpt([cone((0, .001, .010), (0, 0, .055), .0165, .0150, '#c8402a'), cone((0, 0, .055), (0, 0, .128), .0150, .0156, '#c8402a'), cone((0, .001, .004), (0, .001, .012), .0170, .0180, '#26282b')], .010, .0022, 'rubber', [cone((-.05, .001, .012), (.05, .001, .012), .0045, .0045, k=.002)], ridge, tol=.00012, blur=.0012, soft=70)
+    ridge = lambda P: .0011*np.sin(P[..., 2]*2*math.pi/.0215)*np.clip(-P[..., 1]/.010, 0, 1)*(P[..., 2] > .022)-.0009*np.exp(-(np.abs(np.mod(P[..., 2], .0100)-.0050)/.0011)**2)*np.clip((np.abs(P[..., 0])-.008)/.003, 0, 1)*(P[..., 2] > .03)*(P[..., 2] < .115)
+    sculpt([cone((0, .001, .010), (0, 0, .055), .0165, .0150, '#c8402a'), cone((0, 0, .055), (0, 0, .128), .0150, .0156, '#c8402a'), cone((0, .001, .004), (0, .001, .012), .0170, .0180, '#26282b')], .010, .00115, 'rubber~.25', [cone((-.05, .001, .012), (.05, .001, .012), .0045, .0045, k=.002)], ridge, tol=.00006, blur=.0008, soft=70)
     # forged head: octagonal cheek, waisted neck, crowned face, split claw
     oct_ = lambda y, w, h, z, c: [(w, y, z-h+c), (w, y, z+h-c), (w-c, y, z+h), (-w+c, y, z+h), (-w, y, z+h-c), (-w, y, z-h+c), (-w+c, y, z-h), (w-c, y, z-h)]
     loft([oct_(.024, .0125, .0150, .297, .004), oct_(.012, .0150, .0175, .297, .004), oct_(-.012, .0150, .0175, .297, .004), oct_(-.022, .0110, .0115, .299, .004)], st, soft=28)
@@ -1999,11 +1999,11 @@ def _():
             text('250 MM', .0072, (0, 0, -.0032), 'chrome', t=.0008)
     # head with fixed jaw, slot for the slide, and scale marks
     hd = spline([(-.0165, .182), (.0170, .182), (.0290, .200), (.0365, .222), (.0360, .240), (.0290, .2475)], 4)
-    hd = np.vstack([hd, [(.0080, .2475), (-.0045, .2475), (-.0060, .252), (-.0060, .288), (-.0105, .2935)], spline([(-.0220, .2925), (-.0330, .280), (-.0380, .256), (-.0350, .228), (-.0260, .200)], 4)])
+    hd = np.vstack([hd, [(.0080, .2475), (-.0045, .2475), (-.0060, .252), (-.0060, .288), (-.0105, .2935)], spline([(-.0190, .2915), (-.0265, .278), (-.0312, .256), (-.0305, .230), (-.0245, .204)], 4)])
     carve(lambda: extr(hd, .0145, m=c, b=.0028), lambda: box(.0260, .030, .0135, (.0135, 0, .2195), c, c=True, b=.001), lambda: box(.052, .0052, .0085, (.020, 0, .2385), c, c=True))
     for i in range(9):
         for f in sides():
-            box(.0004, .0004, .0050 if i % 4 == 0 else .0030, (-.030+.0024*i, f*.00735, .2400), dk, b=0)
+            box(.0004, .0004, .0050 if i % 4 == 0 else .0030, (-.0275+.0022*i, f*.00735, .2400), dk, b=0)
     # sliding jaw with a toothed rack, and the knurled worm
     with node('jaw', .0060, 0, .2475):
         extr(np.vstack([[(.0030, .0010), (.0300, .0010), (.0325, .0080)], spline([(.0310, .0220), (.0250, .0360), (.0150, .0430), (.0040, .0440)], 4), [(.0030, .0400)]]), .0140, m=c, b=.0024)
@@ -2023,24 +2023,26 @@ def _():
 
 @asset('tools', 'power-drill-cordless', TL, 'tool electric builder')
 def _():
-    c, k = 'plastic#e0a81e', 'plastic#24272b'
+    c, k = 'plastic~.3#e0a81e', 'plastic~.3#24272b'
     Y = '#e0a81e'
     # moulded body: motor housing, handle and foot in one skin with rubber overmould
     pr = [cone((0, -.060, .222), (0, .050, .222), .0330, .0345, Y), ell((0, .066, .222), (.0335, .032, .0335), Y),
           cone((0, .020, .195), (0, .032, .075), .0205, .0190, Y), slab((0, .024, .066), (.030, .044, .012), .010, Y), slab((0, -.012, .190), (.017, .020, .020), .010, Y),
-          paint(slab((0, .058, .130), (.03, .022, .080), .01, '#24272b', .004)), paint(slab((0, .090, .222), (.05, .022, .05), .01, '#24272b', .004)), paint(slab((0, -.002, .226), (.05, .036, .0135), .012, '#24272b', .003))]
+          paint(slab((0, .058, .130), (.03, .022, .080), .01, '#24272b', .004)), paint(slab((0, .090, .222), (.05, .022, .05), .01, '#24272b', .004))]
     ribs = lambda P: .0010*np.sin(P[..., 2]*2*math.pi/.0072)*np.clip((P[..., 1]-.036)/.006, 0, 1)*(P[..., 2] > .080)*(P[..., 2] < .175)
-    sculpt(pr, .012, .0036, 'plastic', disp=ribs, tol=.0002, blur=.003)
+    sculpt(pr, .012, .0025, 'plastic~.3', disp=ribs, tol=.00005, blur=.0008)
     for s in sides():
+        with at(s*.0325, -.002, .226, (0, 0, s*90)):
+            extr(rrect(.072, .027, .009, 6), .0052, (0, 0, 0), k, b=.0010)
         for i in range(5):
             box(.0030, .0030, .020, (s*.0325, .036+.0075*i, .212), 'black', (0, 0, 0), b=.0004)
-        with at(s*.0345, -.002, .226, (0, 0, s*90)):
+        with at(s*.0355, -.002, .226, (0, 0, s*90)):
             text('12V', .013, (0, -.0010, -.005), 'plastic#f2efe6', t=.0012)
         for y, z in ((-.045, .243), (-.045, .200), (.022, .150), (.030, .100), (.052, .243)):
             x = .0345 if z > .19 else .0205
             cyl(.0032, .002, (s*(x-.0035 if z > .19 else x-.0012), y, z), 'black', axis='x', seg=12)
             cyl(.0018, .003, (s*(x-.0035 if z > .19 else x-.0012), y, z), 'steel', axis='x', seg=6)
-    rod((0, -.062, .2555), (0, .080, .2560), .0006, 'black', seg=5)
+    rod((0, -.055, .2555), (0, .050, .2560), .0006, 'black', seg=5)
     # torque collar with numbers, gear ring, chuck with grip flutes and three jaws
     with at(0, -.092, .222, (90, 0, 0)):
         lathe([(.0310, -.004), (.0330, -.002), (.0330, .003), (.0310, .004)], m='black', seg=40)
@@ -2065,7 +2067,7 @@ def _():
     ball(.0052, (0, -.034, .181), 'glow#eaf4ff*1.4', s=(1, .7, .8), seg=16)
     # battery pack with latch, gauge and rails
     with at(0, .024, 0):
-        sculpt([slab((0, 0, .030), (.0385, .064, .0225), .009, '#24272b'), slab((0, .004, .053), (.031, .052, .006), .004, '#24272b')], .006, .0044, 'plastic', tol=.0002)
+        sculpt([slab((0, 0, .030), (.0385, .064, .0225), .009, '#24272b'), slab((0, .004, .053), (.031, .052, .006), .004, '#24272b')], .006, .0036, 'plastic~.3', tol=.00015)
         for s in sides():
             box(.0030, .096, .0100, (s*.0385, 0, .026), c, b=.0012)
             box(.0040, .022, .012, (s*.0388, -.032, .0385), 'plastic#c8302a', b=.0015)
@@ -2319,13 +2321,15 @@ def _():
         q = [(l*t*math.cos(a+.12*math.sin(t*9)), l*t*math.sin(a+.12*math.sin(t*9)), .3885) for t in np.linspace(.08, 1, 7)]
         tube(q, [.0008, .0030, .0036, .0030, .0036, .0030, .0010], 'wood~.5#4a2e1a', 5, 0, flat=1.0)
     # moss, bracket fungus, ivy-free roots
-    moss = []
-    for i in range(15):
-        a = 1.9+.17*i+rng.uniform(-.1, .1)
-        z = rng.uniform(.01, .20)*(1-.5*abs(i-7)/7)
-        r = rad(a, z)+.001
-        moss.append(ell((r*math.cos(a), r*math.sin(a), z), (.045, .045, .038)))
-    sculpt(moss, .03, .013, 'cloth~.3', disp=lambda P: .008*np.sin(P[..., 0]*95)*np.sin(P[..., 1]*88+1)*np.sin(P[..., 2]*102+2), tol=.0016, base='#5d7a32')
+    grow = []
+    for i in range(26):
+        a = 1.7+.115*i+rng.uniform(-.1, .1)
+        z = rng.uniform(.0, .26)*(1-.6*abs(i-13)/13)
+        r = rad(a, z)-.004
+        k = rng.uniform(.6, 1.15)
+        grow.append(ell((r*math.cos(a), r*math.sin(a), z), (.058*k, .058*k, .040*k)))
+    sculpt(grow, .035, .0075, 'moss', [slab((0, 0, -1.0), (9, 9, 1), .001)], disp=lambda P: (.006*waves(P.reshape(-1, 3), 38, 3)+.004*waves(P.reshape(-1, 3), 90, 5)).reshape(P.shape[:-1]), tol=.0012,
+           shade=lambda P: np.array([blend('#4a6426', '#9ab04a', float(np.clip(.4+.5*q, 0, 1))) for q in waves(P, 30, 8)]))
     for a, z, s_ in ((5.75, .20, .060), (5.95, .255, .045), (5.60, .285, .036)):
         r = rad(a, z)-.004
         with at(r*math.cos(a), r*math.sin(a), z, (0, 0, math.degrees(a)-90)):
