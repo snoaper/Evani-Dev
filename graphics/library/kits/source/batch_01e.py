@@ -678,7 +678,7 @@ def _():
             hole = ((-.42, .42, .55, 1.75),) if i % 2 == 0 or i == 5 else ()
             K.tframe(w8+.02, 2.25, (0, -2.0, Z+.28), nx=2 if not hole else 3, holes=hole, infill='plaster#ddd3e4', m='walnut', t=.13)
             if hole:
-                K.leaded(.78, 1.12, (0, -2.03, Z+.86), n=4, lit=lit)
+                K.leaded(.78, 1.12, (0, -2.045, Z+.86), n=4, lit=lit)
     # the long bent hat of a roof
     zb = Z+2.45
     hat = [(2.72, 0), (2.05, .75), (1.42, 1.95), (.86, 3.35), (.38, 4.7), (.05, 5.75)]
@@ -752,9 +752,9 @@ def _():
 
 @asset('buildings', 'viking-longhouse', TOWN+' survival-crafting', 'house norse')
 def _():
-    S.budget = 52000
-    K.thrift(1.8)
-    n = 40
+    S.budget = 48000
+    K.thrift(2.3)
+    n = 34
     wd, dk = 'wood#5f4229', 'wood#3f2c1e'
     wide = lambda x: 1-.17*(x/6.2)**2
     rid = lambda x: 4.45+.85*(x/6.2)**2
@@ -857,7 +857,7 @@ def _():
 @asset('buildings', 'tent-market-desert', TOWN+' open-world-adventure', 'bazaar arabian')
 def _():
     S.budget = 40000
-    S.lean *= 1.5
+    S.lean *= 2
     n = 12
     A = lambda t: t/n*TAU+math.pi/12
     R0 = 2.7
@@ -940,7 +940,7 @@ def _():
     rug(1.15, .85, -30, 1.7, 1.1, ('#8a4a1e', '#ecd8a4', '#5a2a4e'), .022)
     # cushions round a brass tray table
     for i, (x, y, a, c) in enumerate(((-1.05, -.72, 82, '#b5432a'), (1.05, -.72, -80, '#5a3a78'), (-.55, .22, 20, '#d9a53a'), (.55, .24, -18, '#2f7a6b'), (0, -1.62, 4, '#a82f5a'))):
-        pillow((x, y, .15), (0, 0, a), .72, .56, .26, 'velvet'+c, 'gold', i, (14, 10))
+        pillow((x, y, .15), (0, 0, a), .72, .56, .26, 'velvet'+c, 'cloth#d9a53a', i, (12, 9))
     for x, y, a, c in ((-.98, .95, 15, '#8a2f3c'), (1.05, 1.0, -20, '#c9924a')):
         pillow((x, y, .18), (0, 0, a), 1.0, .60, .32, 'velvet'+c, 'gold', 5, (16, 12))
         pillow((x*1.05, y+.40, .52), (62, 0, a), .62, .46, .20, 'velvet#2f4f6b' if x < 0 else 'velvet#b5432a', 'gold', 7, (14, 10))
@@ -989,7 +989,7 @@ def _():
 @asset('buildings', 'factory-smokestacks', TOWN+' factory-automation', 'industrial')
 def _():
     S.budget = 52000
-    K.thrift(2.4)
+    K.thrift(3)
     al, br, ir = 'metal#9fa6aa', 'brick#a05a44', 'metal#4e565c'
     st = 'stone#b5ae9f'
     box(15.4, 13.4, .30, (0, .2, 0), 'concrete', b=.04)
