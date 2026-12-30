@@ -123,6 +123,24 @@
   "sources": {},
   "own_textures": true
  },
+ "stop-sign": {
+  "title": "Stop sign",
+  "tags": [
+   "road",
+   "sign",
+   "street",
+   "traffic"
+  ],
+  "size_m": [
+   0.762,
+   2.9,
+   0.075
+  ],
+  "triangles": 46480,
+  "bytes": 1740124,
+  "sources": {},
+  "own_textures": true
+ },
  "traffic-cone": {
   "title": "Traffic cone",
   "tags": [
