@@ -114,9 +114,9 @@ def leather_chair():
 
 def file_cabinet(W, D, H, n, col, lock=True, casters=False):
     en = mat('enamel', 'paint', col, .40, 0, .12); dk = mat('gap', 'flat', '#0e0f10', .9); al = mat('nickel', 'gloss', '#c4c7ca', .24, 1, .1); z0 = .055 if casters else .03
-    part('case'); f = -D / 2; box((W, D - .002, .002), (0, .001, H - .001), en, b=.0008); box((W, D, .012), (0, 0, H - .007), en, b=.004, seg=3)
-    for sx in (-1, 1): box((.010, D, H - z0), (sx * (W / 2 - .005), 0, (H + z0) / 2 - .001), en, b=.003, seg=3)
-    box((W - .008, .008, H - z0 - .01), (0, D / 2 - .004, (H + z0) / 2), en, b=.001); box((W - .02, D - .03, H - z0 - .03), (0, .006, (H + z0) / 2), dk, b=0); box((W - .006, D - .006, .02), (0, 0, z0 + .01), en, b=.002); 
+    part('case'); f = -D / 2; box((W, D, .012), (0, 0, H - .006), en, b=.003, seg=3)
+    for sx in (-1, 1): box((.010, D - .0006, H - z0 - .0125), (sx * (W / 2 - .0053), 0, (H + z0 - .0125) / 2), en, b=.003, seg=3)
+    box((W - .008, .008, H - z0 - .01), (0, D / 2 - .0045, (H + z0) / 2 - .006), en, b=.001); box((W - .02, D - .03, H - z0 - .03), (0, .006, (H + z0) / 2), dk, b=0); box((W - .006, D - .006, .02), (0, 0, z0 + .01), en, b=.002); 
     if not casters: box((W - .03, D - .05, .032), (0, .01, .015), dk, b=.001)
     h = (H - z0 - .034) / n
     for i in range(n):

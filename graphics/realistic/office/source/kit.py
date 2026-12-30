@@ -234,7 +234,7 @@ def mat(name, kind='plastic', color='#222222', rough=.5, metal=0., size=.1, n=1.
         else: d = (1 - tint) * d * (c / m) + tint * (d.mean(2, keepdims=True) / m.mean()) * c * .5 + tint * d * (c / m) * .5
         orm = np.dstack([rd * 0 + 1, np.clip(rough + rd, .05, 1), rd * 0 + metal])
     else:
-        nor, rd, a, al, mm = surface(kind); d = a[..., None] * np.array(lin(color)); orm = np.dstack([a * 0 + 1, np.clip(rough + rd, .04, 1), (mm if mm is not None else 1) * (a * 0 + metal)])
+        nor, rd, a, al, mm = surface(kind); rd = rd * (.22 if kind == 'gloss' and metal > .5 else 1); d = a[..., None] * np.array(lin(color)); orm = np.dstack([a * 0 + 1, np.clip(rough + rd, .04, 1), (mm if mm is not None else 1) * (a * 0 + metal)])
     MATS[name] = dict(name=name, size=size, color=np.clip(d * 255, 0, 255).astype('uint8'), orm=np.clip(orm * 255, 0, 255).astype('uint8'), nor=nor if n else None, n=n, al=al, coat=coat, alpha=alpha,
                       sheen=sheen, emit=emit, estr=estr, double=al is not None)
     return name
