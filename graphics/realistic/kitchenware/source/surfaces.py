@@ -94,8 +94,8 @@ glaze('stoneware_white', '#ddd5c6', '#cfc4b1', .26, '#5b4331', '#8a6444')
 glaze('stoneware_blue', '#39566b', '#22394c', .20, '#16202a', '#8c6b49')
 glaze('raw_clay', '#a98c6e', '#9a7b5e', .85, '#6b4d38', wave=.0004)
 
-glass('clear_glass', '#f4f8f6', .16, .02)
-glass('green_glass', '#3f5a24', .62, .03)
+glass('clear_glass', '#eef4f1', .55, .015)
+glass('green_glass', '#5f7a3a', .8, .03)
 
 def rivet(at, normal, r=.004, mat='steel_polished', node='body', h=.35):
     p = lathe([(r, -r * .4), (r, 0), (r * .92, r * h * .45), (r * .7, r * h * .8), (r * .35, r * h), (0, r * h)], mat, 24, node=node)

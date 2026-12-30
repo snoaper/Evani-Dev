@@ -67,23 +67,6 @@ def meat_cleaver():
     b = blade([(0, .086), (.08, .087), (.165, .083)], [(0, .002), (.08, 0), (.165, .003)], .0042, .9, .10, 70, 20)
     scales(.128, .029, .020, HAND, 'walnut', .001, .068, (.17, .48, .79), .0042); lay(); return dict(size=2048)
 
-def bowl_tool(L, W, depth, mat, handle, th=.004, slots=0):
-    """Spoon shape: hollow oval bowl blended into a long handle along -x."""
-    pass
-
-def spoon(mat, bl, bw, depth, hl, hw, hth, th, bend=.0, tipw=1.2, egg=.12, nu=72, neck=.45, lift=0.0, rows=26, sc=None):
-    """Spoon with a hollow bowl at x>0 and a swept handle toward -x."""
-    a = np.linspace(0, 2 * np.pi, nu, endpoint=False); V = []
-    R = np.r_[0.02, np.linspace(.12, 1, rows)]
-    def pt(r, inner):
-        x = np.cos(a); y = np.sin(a); w = 1 + egg * x; z = -depth * (1 - r ** 2.2)
-        if inner: q = r * (1 - th * .55 / bw); return np.c_[bl / 2 * q * x, bw / 2 * q * y * w, np.full(nu, z + th * (1 - .55 * r ** 4))]
-        return np.c_[bl / 2 * r * x, bw / 2 * r * y * w, np.full(nu, z)]
-    rows_ = [pt(r, True) for r in R] + [pt(1.0, True) * (1.004, 1.004, 1) - (0, 0, th * .12)] + [pt(r, False) for r in R[::-1]]
-    F = grid_faces(nu, len(rows_)); F.append(tuple(range(nu))[::-1]); F.append(tuple(range((len(rows_) - 1) * nu, len(rows_) * nu)))
-    b = Part(np.vstack(rows_), F, mat, sharp=60)
-    return b
-
 @model('Wooden cooking spoon', 'spoon wooden cooking utensil beech')
 def wooden_spoon():
     def f(p):
@@ -95,7 +78,7 @@ def wooden_spoon():
         s = smin(bowl, h, .010)
         q2 = np.sqrt((x / .031) ** 2 + (y / .0205) ** 2 + ((z - .0085) / .0125) ** 2); hol = (q2 - 1) * .0105
         top = z - .0082 - np.maximum(0, -x - .015) * 3
-        return -smin(-np.maximum(s, top), hol, .0018) if True else s
+        return -smin(-np.maximum(s, top), hol, .0018)
     p = isosurf(f, (-.253, -.030, -.014), (.042, .030, .026), .00125, 'beech'); return dict(size=2048)
 
 def flat_tool(outline, th, mat, slots=(), curve=0, z=0, sub=.005):
@@ -190,7 +173,7 @@ def rolling_pin():
 
 @material
 def board_wood(n):
-    p = n.lc; x, y, z = n.xyz(p); strip = n.attr('strip'); q = n.vec(x + strip * 3.7, y + strip * .9, z + strip * .37)
+    p = n.lc; x, y, z = n.xyz(p); strip = n.math('FLOOR', (y + .125) / .0357) * .137; q = n.vec(x + strip * 3.7, y + strip * .9, z + strip * .37)
     fib = n.noise(1300, 4, .65, at=n.stretch(q, .022, 1, 1)); wob = n.noise(7, 3, at=n.stretch(q, .4, 1, 1)); band = ((y * 1.0 + wob * .022 + strip) * 620.0).sin() * .5 + .5
     t = band * .35 + (fib - .5) * .7 + (strip * 9.7).sin() * .28 + .42; c = n.ramp(t, (.05, '#d3a673'), (.5, '#a8713f'), (.95, '#6d4122'))
     top = n.attr('top'); a = n.noise(260, 1.5, .5, .4, at=n.stretch(p, .06, 1, 1), w=2.0); b = n.noise(230, 1.5, .5, .4, at=n.stretch(p, 1, .09, 1), w=8.0); cut = ((1 - (a - .5).abs().step(0.0, .012)) * n.noise(16, 3).step(.45, .65) + (1 - (b - .5).abs().step(0.0, .012)) * n.noise(16, 3, w=6.0).step(.42, .62)).clamp() * top
@@ -199,13 +182,12 @@ def board_wood(n):
 
 @model('Wooden chopping board', 'chopping board cutting wood kitchen')
 def chopping_board():
-    W, D, T = .38, .25, .024; n = 7
-    p = plate(rrect(W, D, .016, 8), T, 'board_wood', .003, 5, sub=.0048)
-    v = p.v; e = np.maximum(np.abs(v[:, 0]) - (W / 2 - .020), np.abs(v[:, 1]) - (D / 2 - .020)); up = v[:, 2] > T / 2 - .0005
-    v[:, 2] -= up * .0032 * np.exp(-(e / .0033) ** 2); p.set('top', up); w = D / n
-    # strips are resolved per vertex row, so shift each glued strip by its index
-    p.set('strip', np.floor((v[:, 1] + D / 2) / w) * .137)
-    return dict(size=2048)
+    W, D, T = .38, .25, .024; h = T / 2; V = []
+    prof = [(.10, -h), (.05, -h), (.012, -h), (.004, -h), (.0012, -h + .0010), (0, -h + .0035), (0, 0), (0, h - .0035), (.0012, h - .0010), (.004, h), (.0145, h), (.0160, h - .0004), (.0178, h - .0024), (.0200, h - .0034), (.0222, h - .0024), (.0240, h - .0004), (.0255, h), (.04, h), (.07, h), (.10, h)]
+    for ins, z in prof:
+        o = subdivide(fillet([(x * (W / 2 - ins), y * (D / 2 - ins), max(.018 - ins * .55, .004)) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))], 9, True), 1, True); V.append(np.c_[o, np.full(len(o), z)])
+    m = len(V[0]); F = grid_faces(m, len(V)); F += [tuple(range(m))[::-1], tuple(range((len(V) - 1) * m, len(V) * m))]
+    p = Part(np.vstack(V), F, 'board_wood', sharp=50); p.set('top', p.v[:, 2] > h - .0045); return dict(size=2048)
 
 @model('Pepper mill', 'pepper mill grinder spice wood')
 def pepper_mill():
