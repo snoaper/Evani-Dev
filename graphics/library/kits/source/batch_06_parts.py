@@ -1,0 +1,196 @@
+"""Fine detail shared by the batch 6 models: stamped fasteners, louvres, hoses, soft boxes and sculpted skins."""
+from families import *  # noqa: F401,F403
+from families import S
+
+
+def stamp(fn, places, spin=None):
+    """Build fn once and repeat it at (position, normal[, scale]) places as merged meshes; its +Z follows the normal."""
+    S.stack.append(np.eye(4))
+    try:
+        ps = grab(fn)
+    finally:
+        S.stack.pop()
+    Ms = []
+    for i, q in enumerate(places):
+        n = np.asarray(q[1], float)
+        n = n/np.linalg.norm(n)
+        x = np.cross((0, 1, 0) if abs(n[1]) < .9 else (0, 0, 1), n)
+        x /= np.linalg.norm(x)
+        R = np.c_[x, np.cross(n, x), n]
+        if spin is not None:
+            R = R @ rotm((0, 0, spin[i] if np.ndim(spin) else spin))
+        Ms.append((R*(q[2] if len(q) > 2 else 1), np.asarray(q[0], float)))
+    for p in ps:
+        if not Ms:
+            break
+        V = np.vstack([p.V @ R.T+t for R, t in Ms])
+        F = np.vstack([p.F+i*len(p.V) for i in range(len(Ms))])
+        T = np.tile(p.tint, (len(Ms), 1)) if isinstance(p.tint, np.ndarray) else p.tint
+        emit(V, F, p.mat, soft=p.soft, tint=T, grain='xyz'[p.grain])
+
+
+def line(a, b, n):
+    """n points from a to b, both included."""
+    return [tuple(p) for p in np.linspace(np.asarray(a, float), np.asarray(b, float), n)]
+
+
+def rivets(pts, r, n=(0, 0, 1), m='darksteel', seg=8):
+    """Domed rivet heads. n is one normal for all, or a function of the point."""
+    stamp(lambda: lathe([(r, -r*.2), (r*.96, r*.18), (r*.66, r*.48), (0, r*.6)], m=m, seg=seg),
+          [(p, n(np.asarray(p)) if callable(n) else n) for p in pts])
+
+
+def bolts(pts, r, n=(0, 0, 1), m='steel', washer='darksteel'):
+    """Hexagon bolt heads on washers."""
+    def one():
+        cyl(r*1.35, r*.22, (0, 0, -r*.04), washer, seg=14, b=r*.05)
+        cyl(r, r*.7, (0, 0, r*.1), m, seg=6, b=r*.14)
+        cyl(r*.5, r*.2, (0, 0, r*.74), m, seg=8, b=r*.08)
+    stamp(one, [(p, n(np.asarray(p)) if callable(n) else n) for p in pts], spin=[(i*37) % 60 for i in range(len(pts))])
+
+
+def screws(pts, r, n=(0, 0, 1), m='steel'):
+    """Flush round heads with a cross slot."""
+    def one():
+        lathe([(r, -r*.1), (r, r*.16), (r*.8, r*.3), (0, r*.34)], m=m, seg=12)
+        box(r*1.2, r*.26, r*.1, (0, 0, r*.29), 'black', b=0)
+        box(r*.26, r*1.2, r*.108, (0, 0, r*.29), 'black', b=0)
+    stamp(one, [(p, n(np.asarray(p)) if callable(n) else n) for p in pts], spin=[(i*53) % 90 for i in range(len(pts))])
+
+
+def rbox(sx, sy, sz, r, at_=(0, 0, 0), m='paint', rot=(0, 0, 0), k=4, c=False, taper=1, tint=None):
+    """Box with fully rounded edges and corners. at_ is the middle of its base, or its centre with c=True."""
+    h = np.array([sx, sy, sz])/2
+    r = min(r, *(h-1e-5))
+    tx, ty = (taper, taper) if np.isscalar(taper) else taper
+    lon = [(q, math.pi/2*(q+i/k)) for q in range(4) for i in range(k+1)]
+    lat = [(s, math.radians(a)) for s, a in [(-1, -90+90*i/k) for i in range(k+1)]+[(1, 90*i/k) for i in range(k+1)]]
+    V = []
+    for s, b in lat:
+        for q, a in lon:
+            d = np.array([math.cos(b)*math.cos(a), math.cos(b)*math.sin(a), math.sin(b)])
+            g = np.array([(1, 1), (-1, 1), (-1, -1), (1, -1)][q]+(s,))
+            p = d*r+g*(h-r)
+            t = p[2]/sz+.5
+            V.append((p[0]*(1+(tx-1)*t), p[1]*(1+(ty-1)*t), p[2]+(0 if c else h[2])))
+    n, F = len(lon), []
+    for i in range(len(lat)-1):
+        for j in range(n):
+            A, B, C, D = i*n+j, i*n+(j+1) % n, (i+1)*n+(j+1) % n, (i+1)*n+j
+            F += [(A, B, C), (A, C, D)]
+    e = (len(lat)-1)*n
+    q = [0, k+1, 2*(k+1), 3*(k+1)]
+    F += [(q[0], q[2], q[1]), (q[0], q[3], q[2]), (e+q[0], e+q[1], e+q[2]), (e+q[0], e+q[2], e+q[3])]
+    V, F = np.array(V), np.array(F)
+    a, b, c_ = V[F].transpose(1, 0, 2)
+    return emit(V, F[np.linalg.norm(np.cross(b-a, c_-a), axis=1) > 1e-14], m, at_, rot, tint=tint)
+
+
+def louvres(w, h, n, at_=(0, 0, 0), rot=(0, 0, 0), m='gunmetal', back='black', depth=.03, frame=True, tilt=35):
+    """Framed bank of slats on a surface facing -Y; at_ is the middle of its base."""
+    with at(*at_, rot=rot):
+        box(w, depth*.3, h, (0, -depth*.05, 0), back, b=0)
+        p = h/n
+        for i in range(n):
+            box(w*.97, depth*.18, p*.95, (0, -depth*.45, p*(i+.5)), m, (tilt, 0, 0), c=True, b=min(depth*.05, p*.1))
+        if frame:
+            f = min(w, h)*.05
+            for s in sides():
+                box(f, depth, h+2*f, (s*(w/2+f/2), -depth*.4, -f), m)
+                box(w+.0002, depth*.98, f, (0, -depth*.4, h if s > 0 else -f), m)
+
+
+def hose(pts, r, m='rubber', pitch=1.1, seg=10, sm=8):
+    """Ribbed flexible hose."""
+    P = spline(pts, sm)
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    n = max(4, int(s[-1]/(r*pitch)))*2
+    t = np.linspace(0, s[-1], n+1)
+    return tube(np.c_[[np.interp(t, s, P[:, i]) for i in range(3)]].T, [r if i % 2 else r*.8 for i in range(n+1)], m, seg, 0)
+
+
+def coil(R, r, z0, z1, turns, m='chrome', seg=8, step=14, R2=None, flat=1.):
+    """Helical spring with closed ends."""
+    n = int(turns*step)
+    a = np.linspace(0, turns*TAU, n+1)
+    t = np.linspace(0, 1, n+1)
+    z = z0+(z1-z0)*np.clip((t-.5/turns)/(1-1/turns), 0, 1)
+    k = R+((R if R2 is None else R2)-R)*t
+    return tube(np.c_[k*np.cos(a), k*np.sin(a), z], r, m, seg, 0, flat=flat)
+
+
+def gemstar(n, r, r2, h, m='gold', at_=(0, 0, 0), rot=(0, 0, 0), start=90., base=0.):
+    """Star with a raised ridge to every point. It lies in XZ and rises h towards -Y."""
+    p = star(n, r, r2, start)
+    V = np.vstack([np.c_[p[:, 0], np.full(len(p), base), p[:, 1]], [[0, -h, 0]]])
+    k = len(p)
+    F = [(i, (i+1) % k, k) for i in range(k)]
+    return emit(V, F, m, at_, rot, soft=4)
+
+
+def normals(V, F):
+    n = np.cross(V[F[:, 1]]-V[F[:, 0]], V[F[:, 2]]-V[F[:, 0]])
+    N = np.zeros_like(V)
+    for i in range(3):
+        np.add.at(N, F[:, i], n)
+    return N/np.maximum(np.linalg.norm(N, axis=1), 1e-12)[:, None]
+
+
+def cell(P, size, seed=1, stretch=(1, 1, 1)):
+    """Cellular pattern: 0 in the cracks between cells rising to about 1 in their middles, and a tone per cell."""
+    from scipy.spatial import cKDTree
+    Q = P/size/np.asarray(stretch, float)
+    lo = np.floor(Q.min(0))-1
+    dim = (np.ceil(Q.max(0))+2-lo).astype(int)
+    g = np.random.default_rng(seed)
+    grid = np.stack(np.meshgrid(*[np.arange(d) for d in dim], indexing='ij'), -1).reshape(-1, 3)+lo
+    pts = grid+g.uniform(.1, .9, grid.shape)
+    near = cKDTree(Q).query(pts, distance_upper_bound=2)[0] < 2
+    pts, tone = pts[near], g.random(len(grid))[near]
+    d, i = cKDTree(pts).query(Q, k=2)
+    return np.clip((d[:, 1]-d[:, 0])*1.6, 0, 1), tone[i[:, 0]]
+
+
+def rework(p, bump=None, paint=None):
+    """Displace a part along its normals by bump(V, N) and recolour it with paint(V, N, colour) -> colour."""
+    V, N = p.local, normals(p.local, p.F)
+    if paint:
+        C = p.tint if isinstance(p.tint, np.ndarray) else np.ones((len(V), 3))
+        p.tint = np.clip(paint(V, N, C), 0, 1)
+        if '#' not in p.mat:
+            p.mat += '#ffffff'
+    if bump:
+        W = V+N*np.asarray(bump(V, N))[:, None]
+        # recover the placing transform from the part itself
+        A = np.c_[V, np.ones(len(V))]
+        M = np.linalg.lstsq(A, p.V, rcond=None)[0]
+        p.local, p.V = W, np.c_[W, np.ones(len(W))] @ M
+    return p
+
+
+def sculpt(prims, k=.1, res=90, m='leather', bump=None, paint=None, cuts=()):
+    """sdf() skin with surface relief and painted colour. Returns the vertices for front() and flank()."""
+    sdf(prims, k, res, m, cuts=cuts)
+    return rework(S.parts[-1], bump, paint).local
+
+
+def mix(a, b, t):
+    """Blend two linear colours or hex strings by t (n,)."""
+    a, b = (lin(c) if isinstance(c, str) else c for c in (a, b))
+    return a+(b-a)*np.clip(t, 0, 1)[:, None]
+
+
+def lumpy(fn, amount, freq, seed=3, paint=None):
+    """Run fn and roughen everything it built with smooth noise."""
+    n = len(S.parts)
+    fn()
+    for p in S.parts[n:]:
+        rework(p, lambda V, N: amount*waves(V, freq, seed), paint)
+
+
+def bracket(w, h, t, at_=(0, 0, 0), rot=(0, 0, 0), m='gunmetal', r=None):
+    """Bolted plate on a surface facing -Y, centred on at_."""
+    with at(*at_, rot=rot):
+        extr(rrect(w, h, min(w, h)*.18, 4), t, (0, -t/2, 0), m, b=t*.25)
+        q = r or min(w, h)*.09
+        bolts([(x*(w/2-q*2.2), -t, z*(h/2-q*2.2)) for x in sides() for z in sides()], q, (0, -1, 0))
