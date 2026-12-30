@@ -34,13 +34,13 @@ def asset(theme, name, genres, words=''):
 # kind: default colour, metallic, roughness, detail map, metres per tile, alpha, detail strength
 KINDS = {
     'wood': ('#9a6b3f', 0, .72, 'wood', .8), 'bark': ('#6b5440', 0, .92, 'bark', .7),
-    'steel': ('#b9bec4', 1, .32, 'brushed', .4), 'iron': ('#6a6c70', 1, .55, 'worn', .6),
+    'steel': ('#b9bec4', 1, .32, 'brushed', .12), 'iron': ('#6a6c70', 1, .55, 'worn', .6),
     'gold': ('#e2ab3c', 1, .28, 'smudge', .5), 'brass': ('#c99a4a', 1, .36, 'worn', .6),
     'copper': ('#c1734a', 1, .38, 'worn', .6), 'bronze': ('#8f6a3c', 1, .45, 'worn', .6),
     'silver': ('#dcdfe3', 1, .22, 'smudge', .5), 'chrome': ('#e8eaec', 1, .1, 'smudge', .5),
     'rust': ('#8a4f30', .4, .85, 'worn', .5), 'metal': ('#888c92', 1, .42, 'worn', .6),
-    'paint': ('#c03a2b', 0, .36, 'coat', .7), 'enamel': ('#c03a2b', .1, .42, 'worn', .8),
-    'plastic': ('#3a3d42', 0, .5, 'grain', .25), 'rubber': ('#1c1c1e', 0, .85, 'rubber', .4),
+    'paint': ('#c03a2b', 0, .36, 'coat', .7), 'enamel': ('#c03a2b', .1, .42, 'coat', .8),
+    'carpaint': ('#c03a2b', 0, .16, 'coat', .7), 'plastic': ('#3a3d42', 0, .5, 'grain', .25), 'rubber': ('#1c1c1e', 0, .85, 'rubber', .4),
     'stone': ('#8d8a83', 0, .88, 'stone', 1.2), 'marble': ('#e6e2da', 0, .25, 'marble', 1.5),
     'brick': ('#a3533b', 0, .9, 'brick', 1.0), 'concrete': ('#a5a39c', 0, .9, 'stone', 2.0),
     'plaster': ('#e4d9c3', 0, .92, 'plaster', 1.6), 'tile': ('#a5513a', 0, .7, 'shingle', 1.2),
@@ -130,9 +130,13 @@ class Part:
     __slots__ = 'V F mat node local grain soft tint uvo block edge'.split()
 
 
+BUDGET = 28000  # triangles a model may reach when faces are split for shading
+
+
 class State:
     parts, stack, nodes, node, rng, count = [], [np.eye(4)], {}, None, None, 0
     size, lean = 0., 1.  # the model's extent once known, and how hard to save triangles
+    budget = BUDGET  # a builder may set S.budget for itself; begin() resets it
 
 
 S = State
@@ -140,6 +144,7 @@ S = State
 
 def begin(name):
     S.parts, S.stack, S.nodes, S.node, S.count = [], [np.eye(4)], {}, None, 0
+    S.budget = BUDGET
     S.rng = np.random.default_rng(zlib.crc32(name.encode()))
 
 
@@ -389,7 +394,7 @@ def lathe(profile, at_=(0, 0, 0), m='steel', seg=24, rot=(0, 0, 0), sm=0, axis='
     p[:, 0] = np.maximum(p[:, 0], 0)
     keep = np.r_[True, np.abs(np.diff(p, axis=0)).sum(1) > 1e-7]
     p = p[keep]
-    if not sm and len(p) > 2 and seg >= 12:
+    if not sm and 2 < len(p) < 15 and seg >= 12:
         p = fillet(p, .03*max(np.ptp(p[:, 0]), np.ptp(p[:, 1])*.5)) if seen(np.max(p[:, 0])) > .008 else p
     seg = max(fine(seg, np.max(p[:, 0])), 6*flute[0] if flute else 0)
     V, rows = [], []
@@ -940,9 +945,6 @@ def corners(p):
     return pos, nor, uv, np.c_[col, al]
 
 
-BUDGET = 28000
-
-
 def finish():
     """Merge parts into {node: {material: arrays}} with occlusion, resting on z = 0."""
     if not S.parts:
@@ -952,7 +954,7 @@ def finish():
     # give big faces enough points for shading, as finely as the triangle budget allows
     kept = [(p.V, p.local, p.F, p.tint, p.edge) for p in S.parts]
     base = sum(len(p.F) for p in S.parts)
-    most = max(base*1.12, min(base*2.5, 9000), min(base*1.4, BUDGET))
+    most = max(base*1.12, min(base*2.5, 9000), min(base*1.4, S.budget))
     for lim in (14, 10, 7, 4, 2):
         for p, k in zip(S.parts, kept):
             p.V, p.local, p.F, p.tint, p.edge = k

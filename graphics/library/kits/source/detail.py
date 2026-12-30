@@ -51,7 +51,7 @@ def height(kind):
         return h, .5+.5*h, 5
     if kind == 'brushed':
         h = noise(5, 1.5, 70, .8)
-        return h, .9+.1*h, .35
+        return h, .92+.08*h, .1
     if kind == 'worn':
         h = noise(6, 4, 4, 1.6)
         s = noise(7, 24, 24, 1)
@@ -112,7 +112,7 @@ def height(kind):
         h = .7*np.clip((d[1]-d[0])*1.6, 0, 1)+.3*noise(28, 8, 8)
         return h, .94+.06*h, .16
     if kind == 'glaze':
-        return noise(29, 5, 5, 2.4), .95+.05*noise(30, 8, 8, 1.2), .18
+        return noise(29, 5, 5, 2.4), .97+.03*noise(30, 8, 8, 1.2), .03
     raise KeyError(kind)
 
 
