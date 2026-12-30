@@ -211,7 +211,7 @@ def _():
             t = (z-.055)/.71
             r = .118+.004*np.sin(t*3)-.003*np.abs(np.sin(3*a))**8+.0018*np.sin(t*40+3*np.sin(a*2))*np.exp(-((t-.55)/.25)**2)
             rows.append(np.c_[r*np.cos(a), r*np.sin(a), np.full(n, z)])
-        loft(rows, g, soft=60)
+        loft(rows, g, soft=60, caps=False)
         for z, h in ((.055, .03), (.40, .018), (.735, .035)):
             lathe([(.112, z-.004), (.1215, z), (.1225, z+h/2), (.1215, z+h), (.112, z+h+.004)], m=k, seg=48)
             for q in (z+.003, z+h-.003):

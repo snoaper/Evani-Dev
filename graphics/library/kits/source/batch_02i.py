@@ -932,7 +932,7 @@ def _():
         lathe([(.14, 0), (.115, .05), (.1, .32), (.125, .36), (.1, .38), (.08, .3), (.08, .05)], (0, 0, T+3.54), 'stone#b9643f', 16)
     # flowers, climbing rose, path, lamp
     for x, r in ((-3.3, .36), (-2.5, .32), (-1.5, .34), (1.3, .33), (2.4, .32), (3.3, .38)):
-        shrub(r, (x, -d/2-.5, r*.4), n=140, L=.09, flowers=26)
+        shrub(r, (x, -d/2-.5, r*.4), n=140, L=.09, flowers=17)
     P = np.array([(np.interp(t, [0, .45, 1], [-.95, -.85, .95])+rand(-.16, .16), -d/2-rand(.08, .25), np.interp(t, [0, .45, .7, 1], [.2, 2.2, 2.5, 2.25])+rand(-.14, .14)) for t in S.rng.random(420)])
     N = np.array([0, -1, .3])+S.rng.normal(0, .5, P.shape)
     leaves(P, N, .09, .06, ('#35582a', '#7fa84a'))
@@ -1030,7 +1030,7 @@ def _():
         with at(s*3.1, -d/2-2.3, 0):
             box(.6, .6, .35, m='stone#b5ae9f', b=.02)
             lathe([(.16, 0), (.12, .06), (.12, .1), (.3, .32), (.36, .46), (.33, .5), (.28, .47), (0, .45)], (0, 0, .35), 'stone#b5ae9f', 24, soft=30)
-            P = np.array([((1-t)*.42*math.cos(a), (1-t)*.42*math.sin(a), .85+1.5*t) for t, a in zip(1-np.sqrt(S.rng.random(420)), S.rng.uniform(0, TAU, 420))])
+            P = np.array([((1-t)*.42*math.cos(a), (1-t)*.42*math.sin(a), .85+1.5*t) for t, a in zip(1-np.sqrt(S.rng.random(330)), S.rng.uniform(0, TAU, 330))])
             lathe([(0, 0), (.37, .02), (.0, 1.45)], (0, 0, .83), 'leaf#24401f', 14)
             leaves(P, P*[1, 1, 0]+[0, 0, .12], .1, .06, ('#2a4a22', '#6b9643'))
     path([(0, -d/2-2.85-i*.7, .7) for i in range(3)], 3.0, 'stone#bdb6a6')

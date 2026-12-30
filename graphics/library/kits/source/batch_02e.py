@@ -82,13 +82,13 @@ def _():
     col = tone((0, '#d9741a'), (.3, '#f28a1c'), (.8, '#f59a26'), (.95, '#d9952e'), (1, '#9aa040'))
 
     def warp(V, a, t):
-        k = 1+.012*np.sin(3*a+1)+.010*waves(V/.04, 3, 4)[:]
+        k = 1+.012*np.sin(3*a+1)+.004*waves(V/.04, 3, 4)
         V = V*np.c_[k, k, np.ones_like(k)]
         V[:, 2] -= .0022*np.exp(-((1-t)/.05)**2)*(1+.4*np.cos(9*a))
         V[:, 2] += .0014*np.exp(-(t/.035)**2)*(1+.5*np.cos(7*a))
         return V
-    a_ = np.linspace(-math.pi/2, math.pi/2, 25)
-    skin(np.c_[.04*np.cos(a_), .0385+.0385*np.sin(a_)], 'skin', lambda V, a, t: col(t)*(1+.05*waves(V/.04, 5, 9))[:, None], 56, 2, warp)
+    a_ = np.linspace(-math.pi/2, math.pi/2, 37)
+    skin(np.c_[.04*np.cos(a_), .0385+.0385*np.sin(a_)], 'skin', lambda V, a, t: col(t)*(1+.05*waves(V/.04, 5, 9))[:, None], 72, 2, warp)
     with at(0, 0, .0752):
         for i in ring(5, .0012, 10):
             with at(rot=(0, 78, 0)):
@@ -288,6 +288,32 @@ def _():
     torus(.0055, .0006, (-.0061, 0, .1772), 'wood~.3#4a3f22', (0, -16, 0), seg=14, seg2=5)
 
 
+def vineleaf(r, at_, rot, seed=1):
+    """Palmate vine leaf growing along +X: five toothed lobes, sunken veins, a stalk and a paler underside."""
+    na, nr = 100, 9
+    a = np.linspace(-math.radians(162), math.radians(162), na+1)
+    lob = np.radians([0, 52, -52, 112, -112])
+    size = np.array([1., .86, .86, .62, .62])
+    R = np.max([s*(.50+.50*np.clip(np.cos((a-l)*2.35), 0, 1)**.8*(abs(a-l) < .67)) for s, l in zip(size, lob)], 0)
+    R *= 1-.075*(np.abs((a*17/math.pi) % 1-.5)*2)+.02*np.sin(a*5+seed)
+    d = np.min([np.abs(a-l) for l in lob], 0)  # angle from the nearest main vein
+    t = np.linspace(0, 1, nr+1)
+    x, y = np.outer(t, R*np.cos(a)), np.outer(t, R*np.sin(a))
+    vein = np.exp(-(d[None]*t[:, None]/.035)**2)
+    side = .5+.5*np.sin((t[:, None]*7-d[None]*5)*TAU)
+    z = .16*t[:, None]**1.2*np.minimum(d, .5)[None]-.42*t[:, None]**2*(.75+.25*np.cos(a*2+seed))+.05*np.sin(a*3+seed)*t[:, None]**2+.012*side*(1-vein)
+    V = np.stack([x, y, z], 2).reshape(-1, 3)*r
+    c = mix(np.repeat(lin('#3f7229')[None], len(V), 0), '#7fa845', (.25*side+.25*t[:, None]).ravel())
+    c = mix(c, '#b9d080', (.8*vein*(t[:, None] > 0)).ravel())
+    c = mix(c, '#a8863c', (.55*np.clip(t[:, None]-.86, 0, 1)/.14*np.ones_like(a)).ravel())
+    n = na+1
+    F = np.array([q for i in range(nr) for j in range(na) for q in ((i*n+j, (i+1)*n+j, (i+1)*n+j+1), (i*n+j, (i+1)*n+j+1, i*n+j+1)) if i or q[0] != q[2]-1])
+    with at(*at_, rot=rot):
+        emit(V, F, 'skin~.5#ffffff', soft=60, tint=np.clip(c, 0, 1)/detail.mean('skin'))
+        emit(V-[0, 0, r*.008], F[:, ::-1], 'skin~.6#ffffff', soft=60, tint=np.clip(mix(c, '#b4c48c', np.full(len(c), .55)), 0, 1)/detail.mean('skin'))
+        tube([(-.3*r, 0, .10*r), (-.12*r, 0, .05*r), (.02*r, 0, -.004*r)], [r*.022, r*.018, r*.02], 'skin~.4#8fa850', 7, 3)
+
+
 @asset('food', 'grapes-purple', FOOD, 'fruit wine')
 def _():
     S.budget = 12000
@@ -320,8 +346,9 @@ def _():
     tube([(-.034, .006, .206), (-.008, .003, .199), (.016, 0, .198), (.042, -.004, .203)], [.0044, .0040, .0040, .0046], 'wood~.2#6a4d30', 12, 5)
     for x, z, s in ((-.034, .206, -1), (.042, .203, 1)):
         cyl(.0040, .0008, (x+s*.0003, .006 if s < 0 else -.004, z), 'wood~.2#c9a878', axis='x', seg=12, b=0)
-    greenleaf(.085, .088, (.018, -.002, .199), (0, 6, -38), .4, .42, .3, 6, ('#3c6c28', '#a0c25c'), lobes=5, teeth=.05, curl=1.2, nu=12, nv=36)
-    greenleaf(.058, .06, (-.02, .004, .201), (0, 0, 150), .4, .45, .3, 6, ('#457a2e', '#aac864'), lobes=5, teeth=.05, curl=1.2, nu=10, nv=30)
+    vineleaf(.050, (.018, -.002, .199), (0, 18, -48), 1)
+    vineleaf(.036, (-.02, .004, .201), (0, 14, 215), 2)
+    vineleaf(.030, (.034, .002, .202), (0, 4, 60), 3)
     t = np.linspace(0, 1, 40)
     tube(np.c_[.03+.03*t+.006*np.cos(t*24)*t, .01+.02*t+.006*np.sin(t*24)*t, .2+.012*np.sin(t*3)-.01*t], [.0011, .0009, .0004], 'skin~.4#8fa850', 6, 0)
 
