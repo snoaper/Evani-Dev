@@ -534,6 +534,38 @@ def warp(o, f):
     return o
 
 
+def perimeter(rx, ry, n):
+    p = np.array([se(a, rx, ry, n) for a in np.linspace(0, 2*pi, 721)])[:, :2]
+    return float(np.linalg.norm(np.diff(p, axis=0), axis=1).sum())
+
+
+def back_label(w, h, title, ink, paper=None, seed=1):
+    """Small print for the rear of a pack: a heading, directions, a barcode."""
+    p, r = Pen(w, h, 900), random.Random(seed)
+    if paper:
+        p.rect(0, 0, w, h, paper, w*.05)
+    p.text(title, 0, h*.40, w*.052, ink, .17).line([(-w*.40, h*.345), (w*.40, h*.345)], ink, w*.005)
+    y = h*.30
+    for block in (4, 5, 3):
+        for k in range(block):
+            x = -w*.40
+            end = w*(.40 if k < block-1 else r.uniform(-.1, .2))
+            while x < end-w*.02:  # words as short dashes, too small to read on the real thing too
+                q = min(w*r.uniform(.03, .11), end-x)
+                p.rect(x+q/2, y, q, w*.013, ink)
+                x += q+w*.018
+            y -= h*.030
+        y -= h*.022
+    p.rect(w*.17, -h*.36, w*.46, h*.17, '#ffffff', w*.01)
+    x = -w*.02
+    while x < w*.36:
+        q = w*r.choice((.005, .005, .010, .015))
+        p.rect(x+q/2, -h*.35, q, h*.125, '#16181a')
+        x += q+w*r.choice((.006, .006, .011))
+    p.disc(-w*.27, -h*.36, w*.075, None, ink, w*.008).text('RE', -w*.27, -h*.36, w*.05, ink, .18)
+    return p.image()
+
+
 def plug(loc, yaw, c='#26282b', part='body'):
     """A round two-pin plug lying on its side; the cable leaves along -X before the turn."""
     n, m = len(S['objs']), plastic(c, .42)
@@ -854,7 +886,7 @@ def plastic(c, rough=.32, grain=0., grainp=.0012, seam=False, **k):
     # hairline scuffs
     sc = m.math('MULTIPLY', m.rng(m.noise(.0016, 2, (1, .05, 1)), .66, .74), m.rng(m.noise(.05, 3), .5, .65, 0, .2))
     r = m.math('ADD', m.rng(m.noise(.03, 6), .3, .8, rough*.85, rough*1.25), sc)
-    nl = [(m.noise(.03, 2), .00018)]
+    nl = [(m.noise(.03, 2), .00008)]
     if grain:
         nl.append((m.noise(grainp, 2), grain))
     if seam:  # the fine ridge where two mould halves met, on the plane y = 0

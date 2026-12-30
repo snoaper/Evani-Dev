@@ -181,7 +181,8 @@ def shampoo_bottles():
         n = len(S['objs'])
         w, h = W*1.55, H*.72
         pic = label(w, h, draw, 900)
-        m = plastic(col, .24, decals=[(pic, 0, H*.44, w, h, dict(rough=.34))])
+        rear = back_label(W*.74, H*.58, 'HOW TO USE', '#3c4a3f' if pumpy else '#f5efe6', '#f3efe4' if pumpy else None, 3)
+        m = plastic(col, .24, decals=[(pic, 0, H*.44, w, h, dict(rough=.34))]+[(rear, s*perimeter(W/2, D/2, 3)/2, H*.46, W*.74, H*.58, dict(rough=.34)) for s in (-1, 1)])
         loft([(0, 0, 0, W/2-.006, D/2-.006, 3), (.001, 0, 0, W/2-.003, D/2-.003, 3), (.005, 0, 0, W/2, D/2, 3), (H*.5, 0, 0, W/2, D/2, 3), (H*.82, 0, 0, W/2-.001, D/2-.0005, 3), (H*.93, 0, 0, W/2-.007, D/2-.004, 2.8), (H*.985, 0, 0, W/2-.02, D/2-.0085, 2.3), (H, 0, 0, .0125, .0125, 2)], m, seg=96, smooth=6, cap0=True, cap1=True)
         if pumpy:
             pump((0, 0, H-.001), cap, cap, part=part)

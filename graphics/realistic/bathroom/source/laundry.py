@@ -85,7 +85,32 @@ def top_load_washer():
     seven('0:48', .013, plain('digits', '#cfeaff', .5, emit='#9fd4ff'), (.12, -.036, .0038))
     place(S['objs'][n:], N)
     pivot('dial', N[:3, 3]+N[:3, :3]@np.array([-.19, -.006, .002]))
+    service(W, D/2, .88, w)
     return 'Top-loading washing machine', 'washing machine washer top loader laundry appliance agitator drum', {}
+
+
+def service(W, y, z, w):
+    """The back of a washer: a screwed-on panel, two water inlets, the drain hose and the mains lead."""
+    st, dk = metal('#c3c6c9', .3), plastic('#33373c', .5)
+    prism(rrect(W-.14, z-.24, .02, 6), .003, st, axis='y', b=.001, loc=(0, y+.001, .12+(z-.24)/2))
+    for sx in (-1, 1):
+        for q in (.14, .5, .86):
+            cyl(.0045, .003, metal(rough=.25), axis='y', b=.001, seg=16, loc=(sx*(W/2-.085), y+.004, .12+(z-.24)*q))
+    for x, c in ((-W*.30, '#b3322a'), (-W*.18, '#2b62ab')):  # hot and cold
+        lathe([(.021, 0), (.021, .006), (.0135, .008), (.0135, .028), (.0145, .029), (.0145, .031)], plastic(c, .35), r=.001, seg=40, loc=(x, y, z-.075), rot=(-90, 0, 0))
+        cyl(.0105, .002, dk, axis='y', loc=(x, y+.029, z-.075), b=0)
+    P = catmull([(W*.24, y-.004, .20), (W*.24, y+.045, .20), (W*.26, y+.055, .32), (W*.27, y+.045, .60), (W*.26, y+.045, z-.12), (W*.20, y+.050, z-.045), (W*.13, y+.045, z-.12), (W*.12, y+.040, z-.24)], 26)
+    d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+    s = np.arange(0, d[-1], .0045)
+    tube(np.stack([np.interp(s, d, P[:, i]) for i in range(3)], 1), [.0140+.0016*(i % 2) for i in range(len(s))], plastic('#8b9095', .5), seg=14)
+    box(.05, .02, .012, dk, b=.003, loc=(W*.265, y+.030, .62))
+    # mains lead, looped and hung on its clip
+    x = -W*.24
+    tube([(x, y-.004, .17), (x, y+.018, .17), (x+.01, y+.022, .26), (x-.035, y+.022, .42), (x+.0, y+.026, .53), (x+.035, y+.026, .42), (x-.004, y+.030, .30), (x-.035, y+.034, .42), (x+.002, y+.034, .525), (x+.055, y+.030, .44), (x+.062, y+.026, .33)], .0042, dk, cr=9, seg=10)
+    box(.03, .03, .008, dk, b=.002, loc=(x, y+.014, .518))
+    n = len(S['objs'])
+    plug((0, 0, 0), 0)
+    place(S['objs'][n:], Matrix.Translation((x+.062, y+.026, .302))@Matrix.Rotation(pi/2, 4, 'Y'))
 
 
 def coin_washer():
@@ -155,7 +180,7 @@ def coin_washer():
     for x in (-1, 1):
         for z in (.09, .84):
             screw((x*(W/2-.025), -D/2-.0006, z))
-    # bolted soap box on top
+    service(W, D/2, .84, w)
     return 'Coin-operated washing machine', 'washing machine washer coin laundrette laundromat steel front loader laundry appliance', {}
 
 
@@ -395,7 +420,8 @@ def detergent_bottle():
             p.disc(x, y, r, '#d3e5f6', '#6fa3d6', .0006).disc(x-r*.3, y+r*.3, r*.2, '#ffffff')
         p.text('40 WASHES', -.0, -.045, .0062, '#ffffff', .17).text('2 L', .036, -.024, .005, '#1f4f8c', .16)
     pic = label(.098, .115, draw, 1200)
-    m = plastic(m_col, .24, seam=True, decals=[(pic, -.02, .098, .098, .115, dict(rough=.3))])
+    rear = back_label(.098, .125, 'HOW TO USE', '#1f4f8c', '#f5f7fa', 2)
+    m = plastic(m_col, .24, seam=True, decals=[(pic, -.02, .098, .098, .115, dict(rough=.3))]+[(rear, s*perimeter(.086, .0455, 3.2)/2, .098, .098, .125, dict(rough=.3)) for s in (-1, 1)])
     hx = .058
     R = [(0, 0, 0, .078, .038, 3.2), (.002, 0, 0, .083, .043, 3.2), (.008, 0, 0, .086, .0455, 3.2), (.10, 0, 0, .086, .0455, 3.2), (.17, -.002, 0, .084, .043, 3), (.205, -.012, 0, .068, .037, 2.7), (.228, -.026, 0, .042, .030, 2.3), (.240, -.032, 0, .026, .026, 2), (.25, -.032, 0, .024, .024, 2)]
     loft(R, m, seg=112, smooth=6, cap0=True, cap1=True)

@@ -39,7 +39,7 @@ def mop_bucket():
     # dirty water
     m = Mat('water')
     wat = m.out(m.mix(m.noise(.05, 4), lin('#6f6a5c'), lin('#8b8676')), .06, normal=m.bump((m.noise(.05, 2), .0012)), grime=.1)
-    loft([(z0+.17, 0, 0, .154, .217, 5), (z0+.1701, 0, 0, .001, .001, 5)], wat, seg=96)
+    loft([(z0+.17, 0, 0, .1515, .2145, 5), (z0+.1701, 0, 0, .001, .001, 5)], wat, seg=96)
     # casters
     for x in (-1, 1):
         for yy in (-1, 1):
@@ -135,7 +135,7 @@ def dustpan_brush():
         side = .034*min(1, t*1.6)**.8+.0006
         back = .040*max(0, (t-.86)/.14)**1.5
         half = W*(1-.05*t)
-        row = [(-half-.004*side/.034, y, zb+side), (-half-.0005, y, zb+side*.45), (-half+.004, y, zb+.002)]+[(x, y, zb+back*(1-.12*(x/half)**4)+.0007*sin(x*2*pi/.02)*(.15 < t < .85)) for x in np.linspace(-half+.010, half-.010, 38)]+[(half-.004, y, zb+.002), (half+.0005, y, zb+side*.45), (half+.004*side/.034, y, zb+side)]
+        row = [(-half-.004*side/.034, y, zb+side), (-half-.0005, y, zb+max(side*.45, back*.85)), (-half+.004, y, zb+max(.002, back*.87))]+[(x, y, zb+back*(1-.12*(x/half)**4)+.0007*sin(x*2*pi/.02)*(.15 < t < .85)) for x in np.linspace(-half+.010, half-.010, 38)]+[(half-.004, y, zb+max(.002, back*.87)), (half+.0005, y, zb+max(side*.45, back*.85)), (half+.004*side/.034, y, zb+side)]
         rows.append(row)
     sheet(rows, .0024, p, angle=55)
     box(W*2-.004, .010, .003, rb, b=.0011, loc=(0, -.1165, .0022))
@@ -171,7 +171,8 @@ def spray_bottle():
             p.disc(x, y, r, '#dff3ec', '#7cc9ad', .0006).disc(x-r*.3, y+r*.3, r*.2, '#ffffff')
         p.text('750 ML', 0, -.040, .0045, '#1c5f45', .16)
     pic = label(.108, .10, draw, 1200)
-    m = plastic('#dcebe4', .2, seam=True, decals=[(pic, 0, .082, .108, .10, dict(rough=.3))])
+    rear = back_label(.072, .10, 'DIRECTIONS', '#1c5f45', '#ffffff')
+    m = plastic('#dcebe4', .2, seam=True, decals=[(pic, 0, .082, .108, .10, dict(rough=.3))]+[(rear, s*perimeter(.046, .032, 3.2)/2, .082, .072, .10, dict(rough=.3)) for s in (-1, 1)])
     R = [(0, 0, 0, .040, .026, 3.2), (.002, 0, 0, .0435, .0295, 3.2), (.007, 0, 0, .046, .032, 3.2), (.05, 0, 0, .046, .032, 3.2), (.125, 0, 0, .046, .032, 3.2), (.148, 0, 0, .041, .029, 3), (.172, 0, 0, .026, .0235, 2.4), (.19, 0, 0, .0165, .0165, 2), (H, 0, 0, .0145, .0145, 2)]
     loft(R, m, seg=112, smooth=7, cap0=True, cap1=True)
     g, wh = plastic('#2c9c6a', .32), plastic('#f4f6f5', .3)
