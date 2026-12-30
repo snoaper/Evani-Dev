@@ -703,12 +703,12 @@
    "upholstered"
   ],
   "size_m": [
-   1.997,
+   1.971,
    1.346,
    2.224
   ],
-  "triangles": 74980,
-  "bytes": 4455756,
+  "triangles": 67710,
+  "bytes": 4169972,
   "own_textures": true
  },
  "valet-stand-walnut": {
