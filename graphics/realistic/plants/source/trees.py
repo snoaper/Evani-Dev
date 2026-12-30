@@ -199,7 +199,7 @@ def birch_(r):
     w = profile(.55, .95)
     lm = leaf_maps('birch-l', w, 41, 512, veins=8, rise=.6, dark='3a5c1e', light='6d8f38', vein='9cb066', mask=serrate(w, 13, .13), rough=.48)
     at = twig_atlas('birch-t', lm, True, leafy_twig(w, 11, .13, .76, 1.0, full=True, sub=6, droop=.6))
-    broadleaf(r, sf.birch(), at, 13, .17, .16, .27, 30, card=.62, sub=9, subsub=6, angle=(.75, .35), lift=-.45, wander=.12, tile=.9, droop=1.3, flare=.5,
+    broadleaf(r, sf.birch(), at, 13, .16, .27, .27, 32, card=.62, sub=9, subsub=6, angle=(.75, .35), lift=-.45, wander=.12, tile=.9, droop=1.3, flare=.5,
               env=(6.9, 2.8, 6.2, 4.6))
 
 
@@ -361,8 +361,8 @@ def apple(r):
     at = twig_atlas('apple-t', lm, True, leafy_twig(w, 10, .19, .6, 1.1, full=True, sub=5))
     T = broadleaf(r, sf.bark('apple-bark', ('3b332b', '776b5d', 'a59b8b'), 260, 2.4, .24, seed=51), at, 4.4, .15, .28, .46, 18, card=.40, sub=10, subsub=7, angle=(1.3, .75), lift=.3,
                   wander=.2, clear_top=.82, env=(2.75, 2.1, 1.75, 1.5))
-    c = [p + d * .1 - UP * r.uniform(.05, .14) for p, d, s in T.cards]
-    fruit('apple', ('7c1f1a', 'b13a26', 'c98a3c'), [c[i] for i in r.choice(len(c), 120, False)], .038, r)
+    c = [p + d * .1 - UP * r.uniform(.10, .20) for p, d, s in T.cards if np.hypot(p[0], p[1]) > .9]
+    fruit('apple', ('8c1a16', 'c22f22', 'd5743a'), [c[i] for i in r.choice(len(c), 150, False)], .046, r)
 
 
 @tree('ginkgo-autumn', 'Ginkgo in autumn yellow', ['ginkgo biloba', 'fall', 'street tree'], 52)

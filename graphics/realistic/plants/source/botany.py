@@ -128,7 +128,7 @@ def leaf_tone(seed, spread=1., old=.03):
     """Colour multiplier for one leaf: a little lighter or darker, warmer or cooler, now and then yellowing."""
     r = np.random.default_rng(seed)
     b, w = .87 + r.normal(0, .055) * spread, r.normal(0, .05) * spread
-    if r.random() < old * spread:
+    if spread >= 1 and r.random() < old:
         return np.array([1., .86, .42])
     return np.clip(b * np.array([1 + w, 1., 1 - w * 1.6]), .3, 1)
 
@@ -505,6 +505,8 @@ class Tree:
                     dirn = rot(dirn, side, -droop * .5)
                     q = q + dirn * L / 2
                 UV = np.array([[[(u + k % 2) / 2, (v + 1 - k // 2) / 2] for u in (0, .5, 1)] for v in (0, .5, 1)])
-                self.twig.grid(np.array(rows), UV, np.array(nr), tone=leaf_tone(self.twig.n, 1.2, 0))
+                rows = np.array(rows)
+                rows[..., 2] = np.maximum(rows[..., 2], .02)  # low boughs rest on the ground
+                self.twig.grid(rows, UV, np.array(nr), tone=leaf_tone(self.twig.n, 1.2, 0))
         self.bark.build()
         self.twig.build()

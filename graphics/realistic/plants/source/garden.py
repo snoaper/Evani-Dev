@@ -240,7 +240,7 @@ def fountain(r):
     for i in range(620):
         t, a = r.random(), r.uniform(0, 6.283)
         d = unit(ring(a) * (.12 + .75 * t) + UP)
-        leaf(lg, ring(a) * .11 * math.sqrt(t), d, side_of(d, r.uniform(-.3, .3)), r.uniform(.6, .98), .0075, w, r, droop=1.35 * (.35 + t) * r.uniform(.7, 1.3), fold=.4, wave=0, rows=9, cols=2)
+        leaf(lg, ring(a) * .11 * math.sqrt(t) + UP * .004, d, side_of(d, r.uniform(-.3, .3)), r.uniform(.6, .98), .0075, w, r, droop=1.2 * (.3 + t) * r.uniform(.7, 1.2), fold=.4, wave=0, rows=9, cols=2)
     for i in range(38):
         t, a = (i + .5) / 38, i * 2.4
         pts, e = bow(ring(a) * .07 * t, ring(a) * (.08 + .5 * t) + UP, r.uniform(.85, 1.1), .5 + .5 * t, 12, r, .01)
@@ -250,7 +250,7 @@ def fountain(r):
             j = min(int(x), 10)
             p, d = pts[j] + (pts[j + 1] - pts[j]) * (x - j), unit(pts[j + 1] - pts[j])
             dd = unit(d * .8 + rot(side_of(d), d, k * 2.4))
-            leaf(pg, p, dd, side_of(dd), .028 * math.sin(math.pi * (.15 + .8 * k / 130)) ** .5 * r.uniform(.8, 1.3), .0016, w, r, droop=.2, fold=0, wave=0, rows=2, cols=1)
+            leaf(pg, p, dd, side_of(dd), .028 * math.sin(math.pi * (.15 + .8 * k / 130)) ** .5 * r.uniform(.8, 1.3), .0034, w, r, droop=.2, fold=0, wave=0, rows=2, cols=1)
     for g in (lg, pg, sg):
         g.build()
 
@@ -352,7 +352,7 @@ def daisies(r):
     for i in range(210):
         a, q = r.uniform(0, 6.283), .22 * math.sqrt(r.random())
         d = unit(ring(a) * r.uniform(.4, 1.4) + UP * r.uniform(.3, 1))
-        leaf(lg, ring(a) * q, d, side_of(d), r.uniform(.06, .12), .024, w, r, droop=.8, fold=.2, rows=5, cols=4, full=True)
+        leaf(lg, ring(a) * q + UP * .004, d, side_of(d), r.uniform(.06, .12), .024, w, r, droop=.8, fold=.2, rows=5, cols=4, full=True)
     for i in range(34):
         a, q = i * 2.4, .2 * math.sqrt((i + .5) / 34)
         pts, e = bow(ring(a) * q, ring(a) * 1.6 * q + UP, r.uniform(.3, .48), .12, 9, r, .03)
@@ -361,8 +361,8 @@ def daisies(r):
             d = unit(ring(r.uniform(0, 6.28)) + UP)
             leaf(lg, pts[1 + k], d, side_of(d), .04, .010, w, r, rows=4, cols=2, full=True)
         f = unit(e + ring(r.uniform(0, 6.28)) * r.uniform(.05, .5))
-        bloom_ring(fg, pts[-1], f, 21, .023, .0066, pw, r, .06, r.uniform(.0, .6), rows=4, cols=2, fold=.15, jitter=.07)
-        seed_head(ey, pts[-1] + f * .001, f, .0082, 46, .0011, r, .4)
+        bloom_ring(fg, pts[-1], f, 22, .024, .0078, pw, r, .06, r.uniform(.0, .45), rows=5, cols=2, fold=.15, jitter=.07)
+        seed_head(ey, pts[-1] + f * .001, f, .0084, 90, .0007, r, .3)
     for g in (lg, fg, sg, ey):
         g.build()
 
