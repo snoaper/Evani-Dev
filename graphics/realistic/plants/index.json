@@ -190,12 +190,12 @@
    "shrub"
   ],
   "size_m": [
-   2.214,
-   1.19,
-   0.809
+   2.187,
+   1.1,
+   0.842
   ],
-  "triangles": 53392,
-  "bytes": 2957196,
+  "triangles": 88320,
+  "bytes": 4951160,
   "own_textures": true
  },
  "calathea": {
