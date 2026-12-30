@@ -191,7 +191,7 @@ def rnd2(pts, r, closed=False, n=5):
             continue
         a, b = a/la, b/lb
         ang = math.acos(max(-1, min(1, a.dot(b))))
-        if ang > pi-.02:
+        if ang > pi-.02 or ang < .02:
             out.append(p)
             continue
         t = min(rs[i]/math.tan(ang/2), la*.49, lb*.49)
@@ -1251,3 +1251,79 @@ def finish(path, title, tags, px=2048, ground=True, record=True):
             data[S['name']] = entry
             idx.write_text(json.dumps(dict(sorted(data.items())), indent=1, ensure_ascii=False)+'\n')
     return entry
+
+
+def smin(a, b, k):
+    """Blend two distance fields with a fillet of about k."""
+    h = np.clip(.5+.5*(b-a)/k, 0, 1)
+    return b+(a-b)*h-k*h*(1-h)
+
+
+def capsule(P, a, b, r0, r1=None, flat=1.):
+    """Distance from points to a tapered rod; flat < 1 squashes it in z."""
+    a, b, r1 = np.array(a, float), np.array(b, float), r0 if r1 is None else r1
+    s = np.array([1, 1, 1/flat])
+    q, d = (P-a)*s, (b-a)*s
+    t = np.clip((q@d)/max(d@d, 1e-12), 0, 1)
+    return (np.linalg.norm(q-t[..., None]*d, axis=-1)-(r0+(r1-r0)*t))*min(1, flat)
+
+
+def blob(field, lo, hi, cell, mat, **k):
+    """Skin the zero level of a distance field (surface nets). UVs are laid flat from above and below."""
+    lo, hi = np.array(lo, float), np.array(hi, float)
+    n = np.ceil((hi-lo)/cell).astype(int)+1
+    G = np.stack(np.meshgrid(*[lo[i]+np.arange(n[i])*cell for i in range(3)], indexing='ij'), -1)
+    F = field(G)
+    cn = n-1
+    tot, cnt = np.zeros((*cn, 3)), np.zeros(cn)
+    corners = [(i, j, l) for i in (0, 1) for j in (0, 1) for l in (0, 1)]
+
+    def at(A, c):
+        return A[c[0]:c[0]+cn[0], c[1]:c[1]+cn[1], c[2]:c[2]+cn[2]]
+    for c in corners:
+        for ax in range(3):
+            if c[ax]:
+                continue
+            d = tuple(c[i]+(i == ax) for i in range(3))
+            a, b = at(F, c), at(F, d)
+            x = (a < 0) != (b < 0)
+            t = np.where(x, a/np.where(x, a-b, 1), 0)
+            p = at(G, c).copy()
+            p[..., ax] += t*cell
+            tot += p*x[..., None]
+            cnt += x
+    has = cnt > 0
+    ids = np.full(cn, -1)
+    ids[has] = np.arange(has.sum())
+    V = tot[has]/cnt[has][:, None]
+    Q = []
+    for ax in range(3):
+        u, v = [(1, 2), (2, 0), (0, 1)][ax]
+        s0, s1 = [slice(1, m-1) for m in n], [slice(1, m-1) for m in n]
+        s0[ax], s1[ax] = slice(0, n[ax]-1), slice(1, n[ax])
+        a, b = F[tuple(s0)] < 0, F[tuple(s1)] < 0
+        w = np.argwhere(a != b)
+        ins = a[tuple(w.T)]
+        base = w+1
+        base[:, ax] -= 1
+
+        def cid(du, dv):
+            c = base.copy()
+            c[:, u] -= du
+            c[:, v] -= dv
+            return ids[tuple(c.T)]
+        q = np.stack([cid(1, 1), cid(0, 1), cid(0, 0), cid(1, 0)], 1)
+        Q.append(np.where(ins[:, None], q, q[:, ::-1]))
+    Q = np.concatenate(Q)
+    T = np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]])
+    for _ in range(2):  # relax the voxel steps
+        acc, m = np.zeros_like(V), np.zeros(len(V))
+        for a, b in ((0, 1), (1, 2), (2, 3), (3, 0)):
+            for x, y in ((a, b), (b, a)):
+                np.add.at(acc, Q[:, x], V[Q[:, y]])
+                np.add.at(m, Q[:, x], 1)
+        V = .5*V+.5*acc/m[:, None]
+    up = np.cross(V[T[:, 1]]-V[T[:, 0]], V[T[:, 2]]-V[T[:, 0]])[:, 2] > 0
+    UV = V[T][..., :2]*1.
+    UV[~up] *= [-1, 1]
+    return Obj(V, T, UV, up.astype(int), mat, **{'angle': 70, **k})

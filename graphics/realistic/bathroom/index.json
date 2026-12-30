@@ -130,6 +130,61 @@
   "sources": {},
   "own_textures": true
  },
+ "clothes-pegs": {
+  "title": "Wooden clothes pegs",
+  "tags": [
+   "clothes",
+   "clothespin",
+   "laundry",
+   "pegs",
+   "pins",
+   "spring",
+   "wood"
+  ],
+  "size_m": [
+   0.133,
+   0.012,
+   0.11
+  ],
+  "triangles": 18200,
+  "bytes": 769620,
+  "sources": {},
+  "own_textures": true
+ },
+ "coin-washer": {
+  "title": "Coin-operated washing machine",
+  "tags": [
+   "appliance",
+   "coin",
+   "front",
+   "laundrette",
+   "laundromat",
+   "laundry",
+   "loader",
+   "machine",
+   "steel",
+   "washer",
+   "washing"
+  ],
+  "size_m": [
+   0.66,
+   1.06,
+   0.773
+  ],
+  "triangles": 43446,
+  "bytes": 1723120,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "button-1",
+   "button-2",
+   "button-3",
+   "button-4",
+   "coin-return",
+   "door",
+   "drum"
+  ]
+ },
  "cotton-jar": {
   "title": "Cotton wool jar",
   "tags": [
@@ -154,6 +209,57 @@
   "own_textures": true,
   "parts": [
    "lid"
+  ]
+ },
+ "detergent-bottle": {
+  "title": "Laundry detergent bottle",
+  "tags": [
+   "bottle",
+   "cleaning",
+   "detergent",
+   "laundry",
+   "liquid",
+   "supply",
+   "washing"
+  ],
+  "size_m": [
+   0.207,
+   0.28,
+   0.093
+  ],
+  "triangles": 41368,
+  "bytes": 1203152,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "cap"
+  ]
+ },
+ "drying-rack": {
+  "title": "Folding clothes airer",
+  "tags": [
+   "airer",
+   "clothes",
+   "drying",
+   "folding",
+   "laundry",
+   "rack",
+   "towel"
+  ],
+  "size_m": [
+   1.616,
+   1.043,
+   0.556
+  ],
+  "triangles": 39752,
+  "bytes": 1609348,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "legs-1",
+   "legs-2",
+   "wing-left",
+   "wing-right"
   ]
  },
  "electric-toothbrush": {
@@ -297,6 +403,54 @@
   "bytes": 2446188,
   "sources": {},
   "own_textures": true
+ },
+ "ironing-board": {
+  "title": "Ironing board",
+  "tags": [
+   "board",
+   "folding",
+   "iron",
+   "ironing",
+   "laundry",
+   "rest"
+  ],
+  "size_m": [
+   1.437,
+   0.931,
+   0.38
+  ],
+  "triangles": 17496,
+  "bytes": 1502768,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "leg-front",
+   "leg-rear"
+  ]
+ },
+ "laundry-basket": {
+  "title": "Laundry basket with washing",
+  "tags": [
+   "basket",
+   "clothes",
+   "handles",
+   "laundry",
+   "plastic",
+   "slots",
+   "washing"
+  ],
+  "size_m": [
+   0.667,
+   0.266,
+   0.459
+  ],
+  "triangles": 39114,
+  "bytes": 1950492,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "washing"
+  ]
  },
  "laundry-hamper": {
   "title": "Woven laundry hamper",
@@ -657,6 +811,31 @@
    "pump"
   ]
  },
+ "steam-iron": {
+  "title": "Steam iron",
+  "tags": [
+   "appliance",
+   "clothes",
+   "iron",
+   "ironing",
+   "laundry",
+   "steam"
+  ],
+  "size_m": [
+   0.336,
+   0.146,
+   0.177
+  ],
+  "triangles": 18934,
+  "bytes": 901908,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "button-1",
+   "button-2",
+   "dial"
+  ]
+ },
  "tissue-box": {
   "title": "Tissue box",
   "tags": [
@@ -826,6 +1005,38 @@
    "cap"
   ]
  },
+ "top-load-washer": {
+  "title": "Top-loading washing machine",
+  "tags": [
+   "agitator",
+   "appliance",
+   "drum",
+   "laundry",
+   "loader",
+   "machine",
+   "top",
+   "washer",
+   "washing"
+  ],
+  "size_m": [
+   0.696,
+   1.384,
+   0.668
+  ],
+  "triangles": 29578,
+  "bytes": 1245828,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "agitator",
+   "button-1",
+   "button-2",
+   "button-3",
+   "dial",
+   "lid",
+   "start"
+  ]
+ },
  "towel-rail": {
   "title": "Towel on a rail",
   "tags": [
@@ -868,6 +1079,32 @@
   "bytes": 3762764,
   "sources": {},
   "own_textures": true
+ },
+ "utility-sink": {
+  "title": "Utility sink",
+  "tags": [
+   "deep",
+   "laundry",
+   "legs",
+   "plastic",
+   "sink",
+   "tap",
+   "trap",
+   "tub",
+   "utility"
+  ],
+  "size_m": [
+   0.613,
+   1.014,
+   0.533
+  ],
+  "triangles": 36672,
+  "bytes": 1156268,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "lever"
+  ]
  },
  "vanity-unit": {
   "title": "Oak vanity unit",
