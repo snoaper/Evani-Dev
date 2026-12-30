@@ -8,7 +8,7 @@ First versions: 52 of 52 done.
 | 2 | 48 of 52 by the end of round 3 | Fuller, more even crowns. Colour varies from leaf to leaf and crowded foliage is darker (stored as vertex colour). Rebuilt jade plant. |
 | 3 | 21 models | Real rose blooms, smoother pots, young monstera leaves, larger sunflower heads, dark cores in clipped shrubs. Spruce and fountain grass now touch the ground. |
 | 4 | 9 models | Softer petal veins and rounder petals, visible grass plumes. |
-| 5 | 6 models, unfinished | Joined jade branches, closed cactus tops, pointed snake plant leaves, greener rubber plant, finer pine needles. |
+| 5 | 6 models, unfinished | Joined jade branches, closed cactus tops, pointed snake plant leaves, greener rubber plant. The Scots pine has denser needles. |
 
 Not rebuilt since round 1: coconut palm, fan palm, bare winter tree, grass tuft. Orchid was first rebuilt in round 3.
 

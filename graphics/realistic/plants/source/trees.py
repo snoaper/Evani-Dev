@@ -283,7 +283,7 @@ def olive(r):
 
 @tree('scots-pine', 'Scots pine', ['pinus', 'conifer', 'evergreen'], 46)
 def pine(r):
-    at = spray_atlas('pine-t', None, ('2f4a2b', '5e7a4c'), (64, .25, .0055, 1.05, 4, True), 46)
+    at = spray_atlas('pine-t', None, ('2f4a2b', '5e7a4c'), (150, .23, .0055, 1.15, 6, True), 46)
     b = Geo(real.material('bark', maps=sf.bark('pine-bark', ('3a271c', '8a5a3b', 'bd8a63'), 110, 2.6, .3, seed=46)))
     t = Geo(real.material('needles', maps=at, cutout=True, rough=.6))
     T = Tree(r, b, t, 1.2, .72, .72, normal_mix=.45)
