@@ -647,12 +647,12 @@
    "traditional"
   ],
   "size_m": [
-   1.971,
+   1.936,
    1.199,
    2.624
   ],
-  "triangles": 59995,
-  "bytes": 3743108,
+  "triangles": 59992,
+  "bytes": 3743216,
   "own_textures": true
  },
  "storage-bed-grey": {
