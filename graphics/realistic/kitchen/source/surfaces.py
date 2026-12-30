@@ -56,7 +56,7 @@ def maps(kind):
     elif kind == 'polished':
         r = .07+.03*smudge(8)+.012*noise(9, 90); n = relief(noise(10, 6), .02); t = 300
     elif kind == 'satin':
-        r = .34+.03*noise(12, 200)+.10*smudge(13); n = relief(noise(14, 200), .009); t = 180
+        r = .33+.012*noise(12, 200)+.10*smudge(13); n = relief(noise(14, 200), .003); t = 180
     elif kind == 'gloss':
         r = .13+.03*smudge(15)+.012*noise(16, 60); n = relief(noise(17, 28), .035); t = 300
     elif kind == 'lacquer':
@@ -99,7 +99,7 @@ M = {
     'carcass': ('lacquer', '#e8e7e3', 0), 'granite-sink': ('composite', '#2c2d2f', 0), 'ceran': ('glass', '#070708', 0), 'black-glass': ('glass', '#08090a', 0),
     'coffee': ('glass', '#160904', 0), 'black-metal': ('lacquer', '#161617', 0), 'foil-red': ('satin', '#7a1420', 1), 'foil-gold': ('satin', '#b8924a', 1), 'foil-black': ('satin', '#1c1c1e', 1),
     'bottle-green': ('glass', '#0f1c0e', 0), 'bottle-dark': ('glass', '#120b07', 0),
-    'copper-pipe': ('satin', '#b8734f', 1),
+    'mica': ('lacquer', '#c9bfa6', 0), 'copper-pipe': ('satin', '#b8734f', 1),
 }
 # clear materials: colour, alpha, roughness
 CLEAR = {'glass': ('#f4f8f7', .16), 'oven-glass': ('#0c0d0e', .62), 'tint-glass': ('#0c1011', .2), 'clear-plastic': ('#eef3f4', .22), 'jug-plastic': ('#dfe6e9', .5), 'water': ('#bcd2d8', .25), }
@@ -215,7 +215,7 @@ def make(name):
         return s
     if name in CLEAR:
         col, a = CLEAR[name]
-        return dict(color=srgb(col), rough=.03, clear=True, ghost=True) if a < .18 else dict(color=srgb(col), rough=.03, alpha=a, blend=True, ghost=True)
+        return dict(color=srgb(col), rough=.03, clear=True, ghost=True) if name != 'tint-glass' and a < .25 else dict(color=srgb(col), rough=.03, alpha=a, blend=True, ghost=True)
     col, k = GLOW[name]
     return dict(color=srgb(col), rough=.4, emit=srgb(col), glow=k, ghost=True)
 

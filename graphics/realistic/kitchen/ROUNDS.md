@@ -28,3 +28,12 @@ Opened every kind of door, drawer and lid and looked inside.
 - Sinks: bowls meet the round waste cleanly; the small bowl's strainer is no longer cut by the floor.
 - Wood: sawn ends show end grain instead of stretched long grain.
 - Cupboard legs no longer poke through the plinth. Hob tops are shaded evenly around the burners.
+
+## Round 4
+
+Small appliances, taps and hoods, close up and from the sides and below.
+
+- Clear plastic is truly clear again: the food processor bowl and blender lid had turned milky in round 2.
+- Brass, nickel and aluminium: finer, calmer surface instead of a sandblasted look.
+- Toasters: mica cards wound with heating ribbon can be seen in the slots.
+- Jug kettle: the level window follows the body instead of dipping into it. Hand mixer: rounder whisks. Stand mixer: the trim strip lies on the head.

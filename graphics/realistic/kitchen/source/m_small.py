@@ -2,6 +2,7 @@
 import math
 from PIL import ImageDraw
 from kit import *
+from kit import _between
 from kit import _nodes
 import art
 from art import canvas, font, text
@@ -52,13 +53,13 @@ def jug_kettle():
         loft(o+lip+inn[:-9:-1]+[[(p[0]*.5, p[1]*.5, p[2]) for p in inn[-8]]], 'steel', smooth=50)
         for (w, h), m, off in (((9, 78), trim, 1.4), ((5.6, 71), 'gloss-black', 1.9)):        # level window
             P = rr(w*2, h*2, w*.96, 10); rows = []
+            P = [(a[0]+(b[0]-a[0])*j/k, a[1]+(b[1]-a[1])*j/k) for a, b in zip(P, P[1:]+P[:1]) for k in [max(1, int(abs(b[1]-a[1])//8))] for j in range(k)]
             for dd, s in ((-3, 1), (off-.5, 1), (off, .93)):
                 rows.append([((R(122+pz)+dd)*math.sin(px*s/80), -(R(122+pz)+dd)*math.cos(px*s/80), 122+pz*(1 if s == 1 else .99)) for px, pz in P])
             loft(rows, m, cap=(False, True), smooth=60)
         im, d = canvas(120, 1100, (0, 0, 0, 0))
         for i, s in enumerate(('0.5', '0.75', '1.0', '1.25', '1.5', '1.7')):
             y = 1000-i*180; d.rectangle((84, y, 120, y+6), fill=PALE); d.text((78, y+3), s, font=font(38, True), fill=PALE, anchor='rm')
-        curved_decal(im, R(122)+2.2, 57, 187, -90, 3.4) if 0 else None
         grip([(57, 0, 207), (92, 0, 213), (126, 0, 200), (129, 0, 150), (120, 0, 96), (100, 0, 64), (74, 0, 58)], 12, 9.4, trim, 30)
         with node('lid', (52, 0, 218), 'jug'):
             lathe([(0, 212), (57.5, 212), ((59.6, 215), .8), ((59.6, 221), 2.4), ((44, 227.5), 14), (0, 229.5)], trim, n=n, r=.8)
@@ -123,11 +124,12 @@ def _toaster(W, D, H, mat, slots, trim, levers, retro):
     for x in slots:
         y0, y1 = -D/2+44, D/2-44
         cut(ext(rr(tw+9, y1-y0+9, 13, 6, x, 0), H-1, H+1.6, 'steel-bright' if not retro else 'chrome', b=.7), ext(rr(tw-1, y1-y0-1, 11, 6, x, 0), H-9, H+9, 'black-gap', b=0))
-        recess_ = tub([[(p[0], p[1], z) for p in rr(tw-.6, y1-y0-.6, 11, 5, x, 0)] for z in (H-.6, H-60, H-126)], 'steel-dark')
+        recess_ = tub([[(p[0], p[1], z) for p in rr(tw-.6, y1-y0-.6, 11, 5, x, 0)] for z in (H-.6, H-60, H-126)], 'steel')
         for s in (-1, 1):                                             # guard wires and heating ribbon
             for i in range(11):
                 y = y0+10+(y1-y0-20)*i/10; tube([(x+s*11, y, H-4), (x+s*8.5, y, H-24), (x+s*8.5, y, H-124)], .9, 'chrome', n=5)
-            for i in range(6): box(x+s*13-.4, x+s*13+.4, y0+6, y1-6, H-30-i*17, H-27-i*17, 'copper-pipe', 0)
+            box(x+s*13.6-.4, x+s*13.6+.4, y0+8, y1-8, H-120, H-20, 'mica', 0)             # mica card wound with flat ribbon
+            for i in range(11): box(x+s*13-.25, x+s*13+.25, y0+10, y1-10, H-26-i*8.5, H-24.4-i*8.5, 'zinc', 0)
         with node('carriage' if 'carriage' not in _nodes else 'carriage-2', (x, 0, H-70)): box(x-5, x+5, y0+4, y1-4, H-112, H-110, 'steel-bright', .4)
     yf = -D/2
     for i, x in enumerate(levers):
@@ -159,7 +161,8 @@ def stand_mixer():
             m = 4*(n+1); R.append([(w/2*math.copysign(abs(math.cos(t))**(2/2.5), math.cos(t)), y, cz+h/2*math.copysign(abs(math.sin(t))**(2/2.5), math.sin(t))) for t in [2*math.pi*i/m for i in range(m)]])
         loft(R, mat, smooth=60)
         lathe([(0, -166), ((22, -166), 2), ((26, -158), 3), ((38, -156), 2), ((38, -148), 1), (0, -148)], 'chrome', at=(0, 0, 299), axis='y', n=56)
-        for s in (-1, 1): box(s*63-(2.5 if s > 0 else -.5), s*63+(1.6 if s > 0 else 1.5), -118, 132, 289, 296, 'chrome', 1, 3) if 0 else tube([(s*49, -140, 294), (s*63.4, -80, 294), (s*64.6, 0, 294), (s*63.5, 90, 294), (s*56, 142, 294)], 1, 'chrome', bend=60, sect=[(3.4*math.cos(t), 1.6*math.sin(t)) for t in [2*math.pi*i/14 for i in range(14)]])
+        Q = _between(np.array(R, float), True); Q = [(q[:, 0].max()-.3, q[0, 1], 295) for q in Q if -134 < q[0, 1] < 140]      # trim strip lying on the side of the head
+        for s in (-1, 1): tube([(s*x, y, z) for x, y, z in Q], 1, 'chrome', sect=[(3.4*math.cos(t), 1.6*math.sin(t)) for t in [2*math.pi*i/14 for i in range(14)]], b=1, seg=3, smooth=60)
         lathe([(0, 232), ((30, 232), 2), ((38, 238), 3), ((42, 252), 2), (0, 256)], 'steel', at=(0, -78, 0), n=56); lathe([(0, 214), ((8, 214), 1), ((8, 234), 0), (0, 234)], 'steel-bright', at=(0, -46, 0), n=28)
         with node('beater', (0, -46, 218), 'head'):
             P = fillet([(0, -46, 206), (58, -46, 188), (54, -46, 118), (0, -46, 84), (-54, -46, 118), (-58, -46, 188)], 26, 6, True)
@@ -352,7 +355,7 @@ def hand_mixer():
         with node(f'beater-{j+1}', (0, 0, 0)):
             x = s*21; b = [lathe([(0, -128), (3, -128), (3, -40), (0, -40)], 'chrome', at=(x, -52, 0), n=20), lathe([(0, -54), ((7, -54), 1), ((8, -40), 1), (0, -40)], 'dark-plastic', at=(x, -52, 0), n=28)]
             for a in range(4):
-                P = fillet([(0, 0, -122), (24, 0, -134), (25, 0, -172), (0, 0, -190)], 12, 5)
+                P = fillet([(0, 0, -120), (21, 0, -127), (27, 0, -152), (20, 0, -181), (0, 0, -190)], 16, 8)
                 o = tube(P, 1, 'chrome', sect=[(1*math.cos(t), 3*math.sin(t)) for t in [2*math.pi*i/10 for i in range(10)]], cap=True); move(o, (x, -52, 0), rot=('Z', a*90+s*22)); b.append(o)
             b.append(lathe([(0, -194), ((5, -193), 2), ((5, -187), 2), (0, -186)], 'chrome', at=(x, -52, 0), n=20)); loops += b
     allp = parts+loops
