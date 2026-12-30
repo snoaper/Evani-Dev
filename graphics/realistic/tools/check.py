@@ -39,11 +39,8 @@ def check(path, entry):
             bad.append('index.json is out of date')
         if max(entry['size_m']) > 40 or max(entry['size_m']) < .01:
             bad.append(f"odd size {entry['size_m']}")
-        for k, s in entry['sources'].items():
-            if s.get('licence') != 'CC0-1.0' or not s.get('url') or not s.get('authors'):
-                bad.append(f'source {k} lacks a CC0 licence, link or author')
-    if j.get('images') and entry and not entry['sources'] and not entry.get('own_textures'):
-        bad.append('has pictures but lists no source; set own_textures if you made them')
+        if entry.get('sources') or not entry.get('own_textures'):
+            bad.append('index.json must say own_textures: true and list no outside source')
     if not (path.parent / 'previews' / f'{path.stem}.jpg').exists():
         bad.append('no preview')
     return bad
