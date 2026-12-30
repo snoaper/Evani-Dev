@@ -923,12 +923,12 @@
    "zamioculcas"
   ],
   "size_m": [
-   0.781,
-   0.903,
-   0.793
+   0.746,
+   0.877,
+   0.887
   ],
-  "triangles": 21824,
-  "bytes": 1764864,
+  "triangles": 27968,
+  "bytes": 1901568,
   "own_textures": true
  }
 }
