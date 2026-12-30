@@ -11,7 +11,7 @@ def _():
     # wound straw drum: layered rolls bulge, stubble combs round the curve
     p = lathe([(0, -H+.03), (.2, -H+.02), (.45, -H), (.6, -H+.01), (.65, -H+.05), (.67, -H+.14), (.665, -.3), (.68, -.15), (.67, 0), (.68, .16), (.665, .3), (.67, H-.14), (.65, H-.05), (.6, H-.01), (.45, H), (.2, H-.02), (0, H-.03)], m='straw#ffffff', seg=56, axis='x', at_=(0, 0, .665)); q = p.V-[0, 0, .665]
     n = q*[0, 1, 1]; n /= np.maximum(np.linalg.norm(n, axis=1), 1e-6)[:, None]; side = np.abs(q[:, 0]) < H-.03; p.V += n*(.014*ripple(q, 13, 2, (2.5, 1, 1))*side)[:, None]; p.V[:, 0] += np.sign(q[:, 0])*(~side)*.014*np.sin(np.linalg.norm(q[:, 1:], axis=1)*62+np.arctan2(q[:, 2], q[:, 1])); p.V[:, 2] = np.maximum(p.V[:, 2], .006); shade(p, lin('#e2c27a')*np.clip(.92+.22*ripple(q, 9, 4), .6, 1.15)[:, None])
-    g = np.random.default_rng(2); X, T = [], []
+    g = np.random.default_rng(2); X, T = [], []; fur(.14, lambda P: np.stack([g.normal(0, .35, len(P)), -(P[:, 2]-.665), P[:, 1]], 1), n=1900, w=.45, lift=.1, vary=.25)
     def straws(P, D, Nn, l, w):
         for a, d, u in zip(P, D, Nn):
             d = d/np.linalg.norm(d); s = np.cross(u, d); L_ = l*g.uniform(.5, 1.3); lf = g.uniform(.05, .45); c = lin(('#f0d48c', '#d8b466', '#c09a4e', '#e8cc88')[g.integers(4)])*g.uniform(.75, 1.05); X.extend([a-s*w/2, a+s*w/2, a+d*L_+u*L_*lf]); T.extend([c*.7, c*.7, c*1.05])
@@ -228,7 +228,7 @@ def _():
     fruit([(0, 0), (.03, .01), (.045, .035), (.04, .06), (.015, .068), (0, .06)], 'gloss#c82a22', at_=(.12, .46, .26), stem=None); [tube([(x, y, .27), (x+.05, y-.02, .3), (x+.1, y, .285)], [.022, .017, .003], 'food#e07828', 11, 4) for x, y in ((-.36, .46), (-.3, .56))]; [leaf(.13, .09, (.3+.03*i, .5, .28), 'leaf#8ac050', (0, -30, i*70), n=4) for i in range(5)]; lathe([(0, 0), (.02, .004), (.027, .03), (.022, .1), (.008, .13), (0, .13)], (.26, .55, .29), 'food#f0d050', 16, (80, 0, 60), flute=(8, .05))
     # sow: barrel body, jowls, snout disc, floppy ears, curled tail, mud-splashed legs
     c, d = '#efa9a4', '#e58c8c'
-    with at(-.12, -.38, .03, (0, 0, 68)):
+    with at(.12, -.3, .03, (0, 0, -48), s=1.12):
         P = [L([(0, .32, .32), (0, .12, .315), (0, -.14, .315), (0, -.27, .34)], [.17, .2, .195, .15], c), E((0, -.36, .37), (.125, .13, .125), c, .06), C((0, -.42, .345), (0, -.54, .315), .08, .058, c, .04), E((0, -.555, .31), (.058, .02, .046), d, .01), E((0, -.4, .29), (.09, .09, .06), c, .05)]+mir(E((.09, .27, .28), (.095, .13, .14), c, .06), E((.085, -.2, .25), (.075, .09, .12), c, .05), E((.055, -.44, .405), (.03, .03, .022), c, .02), cut(E((.02, -.578, .312), (.011, .02, .015)), .004))+[cut(C((-.05, -.5, .268), (.05, -.5, .268), .006, .006), .008)]
         F_ = []
         for s in sides():
@@ -236,7 +236,7 @@ def _():
                 y = .28 if hind else -.2; o = .05*(s if hind else -s); P.append(L([(s*.095, y, .24), (s*.1, y+(.03 if hind else -.01), .13), (s*.1, y+o, .05)], [.07, .042, .034], c, .04)); F_.append((s*.1, y+o))
         def pt(V, N, T):
             k = np.clip((.16-V[:, 2])/.1+.7*ripple(V, 9, 4), 0, 1)+np.clip(ripple(V, 7, 9)*2.2-1.1, 0, .9)*(V[:, 1] > -.35); return T+(lin('#6a4a34')-T)*np.clip(k, 0, .95)[:, None]
-        s_ = sculpt(P, .04, 110, 'skin#ffffff', relief=lambda V, N: .0025*ripple(V, 14, 3)+.003*np.sin(V[:, 1]*95)*np.exp(-((V[:, 1]+.47)/.045)**2)*(V[:, 2] > .33), paint=pt); hairs((s_[0], s_[1], s_[2], s_[3]*1.4), 160, .035, .006, lambda P: np.tile([0, 1, .1], (len(P), 1)), .4, where=lambda P: (P[:, 2] > .42) & (P[:, 1] > -.35))
+        s_ = sculpt(P, .04, 110, 'skin#ffffff', relief=lambda V, N: .0025*ripple(V, 14, 3)+.003*np.sin(V[:, 1]*95)*np.exp(-((V[:, 1]+.47)/.045)**2)*(V[:, 2] > .33), paint=pt); hairs((s_[0], s_[1], s_[2], s_[3]*1.4), 800, .018, .008, lambda P: np.tile([0, 1, .1], (len(P), 1)), .4, where=lambda P: (P[:, 2] > .2) & (P[:, 1] > -.3))
         [[ball(.021, (x+q*.016, y-.022, .02), 'gloss#4a3428', s=(.8, 1.5, .95), seg=10, rows=7) for q in sides()] for x, y in F_]; eyes(.068, -.452, .4, .0125)
         for s in sides():
             sheet(lambda u, v: (s*(.055+.03*math.sin(v*math.pi)*0+.055*(v-.5)*(1-u)**.6+.055*u), -.33-.14*u**1.2-.012*math.sin(v*math.pi), .475+.06*math.sin(u*2.6)-.07*u*u+.02*(v-.5)), 9, 6, 'skin'+d, .009)
@@ -316,8 +316,8 @@ def _():
             L_, W, H = 1.18, .92, .45; n = 13; rg = []
             for i in range(n):
                 t = i/(n-1); yy = -L_/2+L_*t; pin = .022*(math.exp(-((abs(yy)-.3)/.03)**2)); e = .035*(t in (0, 1)); f = .012*math.sin(i*2.6+x*3); rg.append([(sx*(W/2-pin-e+f*.5), yy, sz) for sx, sz in ((-1, .02+e), (1, .02+e))][:0]+[(px*(W/2-pin-e+f), yy, H/2+pz*(H/2-pin*.7-e+f*.5)) for px, pz in ((-1, -.86), (-.9, -1), (0, -1), (.9, -1), (1, -.86), (1, 0), (1, .86), (.9, 1), (0, 1.02), (-.9, 1), (-1, .86), (-1, 0))])
-            p = loft(rg, 'straw#ffffff', soft=50); shade(p, lin('#e4c680')*g.uniform(.85, 1.05)); [tube([(px*(W/2-.009), yy, H/2+pz*(H/2-.006)) for px, pz in ((-1, -.9), (-.92, -1), (.92, -1), (1, -.9), (1, .9), (.92, 1), (-.92, 1), (-1, .9))], .006, 'cloth~.2#c86a30', 5, 0, True) for yy in (-.3, .3)]
-            for _ in range(62):
+            p = loft(rg, 'straw#ffffff', soft=50); shade(p, lin('#e4c680')*g.uniform(.85, 1.05)); fur(.13, lambda P: g.normal(0, 1, P.shape), n=120, w=.5, lift=.1, vary=.22, parts=[p]); [tube([(px*(W/2-.009), yy, H/2+pz*(H/2-.006)) for px, pz in ((-1, -.9), (-.92, -1), (.92, -1), (1, -.9), (1, .9), (.92, 1), (-.92, 1), (-1, .9))], .006, 'cloth~.2#c86a30', 5, 0, True) for yy in (-.3, .3)]
+            for _ in range(24):
                 f = g.integers(5); u, v = g.uniform(-.48, .48, 2); P, N = ((np.array((W*.5, u*L_, H/2+v*H)), (1, 0, 0)), (np.array((-W*.5, u*L_, H/2+v*H)), (-1, 0, 0)), (np.array((u*W, v*L_, H)), (0, 0, 1)), (np.array((u*W, L_*.5, H/2+v*H)), (0, 1, 0)), (np.array((u*W, -L_*.5, H/2+v*H)), (0, -1, 0)))[f]; N = np.array(N, float); d = g.normal(0, 1, 3); d -= N*(d @ N); d /= np.linalg.norm(d); s = np.cross(N, d); l = g.uniform(.05, .15); M = S.stack[-1]; q = np.array([P-N*.01-s*.005, P-N*.01+s*.005, P+d*l+N*l*g.uniform(.1, .5)]); X.extend((np.c_[q, np.ones(3)] @ M.T)[:, :3]); c = lin(('#f0d48c', '#d8b466', '#c8a458')[g.integers(3)]); T.extend([c*.75, c*.75, c*1.05])
     for k in range(3):
         for i in range(2):
@@ -823,7 +823,9 @@ def _():
         P.append(E((s*.13, .88, .98), (.12, .2, .22), c, .07))
         for hind in (0, 1):
             a, p, d = leg4(s, .125, .88 if hind else -.2, .98 if hind else .96, .052, c, dk, hind, swing=(.09 if (s > 0) ^ hind else -.08), lift=.2 if s < 0 and not hind else 0); P += a; F_.append((p, d))
-    s_ = sculpt(P, .06, 128, 'fur#ffffff', relief=lambda V, N: .003*ripple(V, 8, 3), paint=lambda V, N, T: T*np.clip(.95+.12*ripple(V, 5, 5), .75, 1.1)[:, None]); [hoof(p, d, .044, 'gloss#1d1714') for p, d in F_]
+    s_ = sculpt(P, .06, 128, 'fur#ffffff', relief=lambda V, N: .003*ripple(V, 8, 3), paint=lambda V, N, T: T*np.clip(.95+.12*ripple(V, 5, 5), .75, 1.1)[:, None])
+    fur(lambda P: np.where(P[:, 2] < .4, .02, .042), lambda P: np.stack([0*P[:, 0], .75+0*P[:, 0], -.75+0*P[:, 0]], 1), n=2000, w=.8, lift=.14, vary=.07, where=lambda P: P[:, 2] > .2)
+    [hoof(p, d, .044, 'gloss#1d1714') for p, d in F_]
     hairs(s_, 130, .13, .03, lambda P: np.tile([0, .25, -1], (len(P), 1)), .1, 'hair#ffffff', where=lambda P: (P[:, 2] < .25)); [tube([(x*.3, 1.08, 1.05), (x, 1.24, .98), (x*1.6, 1.3+.03*math.sin(x*70), .7), (x*1.9, 1.24, .38+.08*math.sin(x*50))], [.024, .034, .026, .003], 'hair'+dk, 7, 5) for x in np.linspace(-.06, .06, 13)]
     # human half: drawn bow, bare chest, harness
     o = (0, -.36, 1.26); T_, hs = torso(o, (((-.47, -.42, 1.66), (-.16, -.62, 1.72)), ((.42, -.62, 1.66), (.52, -.92, 1.7))), 1.0, sk, bulk=1.12)
@@ -854,8 +856,9 @@ def _():
     for s in sides():
         y = -.12*s; hip, kn, hk, ft = (s*.15, .03, 1.06), (s*.21, -.14+y, .66), (s*.22, .16+y, .38), (s*.23, .02+y, .13); P += [L([hip, (s*.19, -.08+y*.6, .86), kn], [.16, .15, .105], c, .06), L([kn, (s*.22, .04+y, .52), hk], [.1, .095, .066], c, .04), L([hk, ft], [.062, .06], dk, .03)]; F_.append((np.array(ft), np.array((0, -.35, -1))))
     s_ = sculpt(P, .04, 132, 'skin~2#ffffff', relief=lambda V, N: .004*ripple(V, 11, 3)*(V[:, 2] < 1.15), paint=lambda V, N, T: T*np.clip(.95+.14*ripple(V, 7, 3), .7, 1.1)[:, None])
-    [hoof(p, d, .07, 'gloss#1d1512', cloven=True) for p, d in F_]; dn = lambda P: np.stack([P[:, 0]*.2, .15+0*P[:, 0], -1+0*P[:, 0]], 1)
-    hairs(s_, 1000, .085, .024, dn, .12, where=lambda P: P[:, 2] < 1.16); hairs((s_[0], s_[1], s_[2], np.clip(s_[3]*1.0, 0, 1)), 460, .13, .028, dn, .16, where=lambda P: (P[:, 2] > 1.52) & (P[:, 1] > .05)); hairs(s_, 100, .1, .035, dn, .2, 'fur'+c, where=lambda P: (P[:, 2] < .2))
+    dn = lambda P: np.stack([P[:, 0]*.2, .15+0*P[:, 0], -1+0*P[:, 0]], 1)
+    [hoof(p, d, .07, 'gloss#1d1512', cloven=True) for p, d in F_]
+    hairs(s_, 1700, .1, .03, dn, .16, where=lambda P: P[:, 2] < 1.13); hairs((s_[0], s_[1], s_[2], np.clip(s_[3]*1.0, 0, 1)), 460, .13, .028, dn, .16, where=lambda P: (P[:, 2] > 1.52) & (P[:, 1] > .05)); hairs(s_, 100, .1, .035, dn, .2, 'fur'+c, where=lambda P: (P[:, 2] < .2))
     # bull head: broad brow, wet muzzle, ring, forward horns with bands
     with at(0, -.2, 1.86, (12, 0, -10)):
         sculpt([E((0, .03, .04), (.14, .15, .13), c), L([(0, -.06, .02), (0, -.2, -.05), (0, -.29, -.09)], [.125, .095, .085], c, .06), E((0, -.32, -.095), (.085, .055, .062), '#6a4a42', .03), L([(0, -.02, -.1), (0, -.17, -.14), (0, -.27, -.155)], [.075, .055, .042], c, .04), C((0, .08, -.02), (0, .2, -.2), .14, .2, c, .06)]+mir(E((.085, -.07, .095), (.05, .045, .028), c, .02), cut(E((.04, -.367, -.085), (.017, .02, .013), rot=(0, 25, 0)), .006), cut(E((.1, -.115, .05), (.03, .035, .022)), .01), C((.12, .02, .11), (.2, .0, .13), .05, .045, dk, .02))+[cut(C((-.05, -.345, -.135), (.05, -.345, -.135), .007, .007), .006)], .04, 92, 'fur~.6#ffffff')
@@ -995,7 +998,7 @@ def _():
         a = i*2.4; r = .035*math.sqrt(i/26); ph = g.uniform(0, 6); x, z = r*math.cos(a), r*math.sin(a); p = tube([(x, .76, 1.28+z), (x*2.2, .95, 1.27+z*1.5), (x*3.5+.02*math.sin(ph), 1.1, 1.02+z), (x*4+.04*math.sin(ph+1), 1.2+.03*math.cos(ph), .7+z), (x*3.5+.05*math.sin(ph+2), 1.34, .42+.12*g.random())], [.022, .03, .029, .022, .001], mn, 6, 4, flat=.55); shade(p, g.uniform(.8, 1.1))
     for s in sides():
         q = spline([(s*.17, -.24, 1.36), (s*.42, -.12, 1.8), (s*.8, .0, 2.2), (s*1.25, .1, 2.36)], 5)
-        wing_of(q, s, ((1.12, .18, ('#c8c2d0', '#ffffff'), .0), (.74, .155, ('#dcd6e0', '#ffffff'), .022), (.45, .135, ('#e8e2ea', '#ffffff'), .042), (.25, .1, ('#f0ecf0', '#ffffff'), .058)), 13, 86, 10, back=.45, up=(0, -1, .1), bone='skin~4'+c, r=(.095, .032))
+        wing_of(q, s, ((1.12, .18, ('#e6e2ee', '#ffffff'), .0), (.74, .155, ('#f0ecf4', '#ffffff'), .022), (.45, .135, ('#faf8fc', '#ffffff'), .042), (.25, .1, ('#ffffff', '#ffffff'), .058)), 13, 86, 10, back=.45, up=(0, -1, .1), bone='skin~4'+c, r=(.095, .032))
     # golden bridle and breast collar with a star jewel
     for P_, r in (([(.055*math.sin(a), -1.035-.03*math.cos(a), 1.725+.056*math.cos(a)) for a in np.arange(20)*TAU/20], .0085), ([(.085*math.sin(a), -.8+.015*math.cos(a), 1.92+.103*math.cos(a)) for a in np.arange(22)*TAU/22], .0085), ([(.228*math.sin(a), -.44-.13*math.cos(a)*(math.cos(a) > 0)+.05, 1.25+.05*(1-math.cos(a))) for a in np.arange(30)*TAU/30], .015)):
         tube(P_, r, 'gold', 7, 0, True, flat=.6)
@@ -1048,7 +1051,7 @@ def _():
     def dn(P):
         # fur hangs from the shoulders and parts along the raised arm
         d = np.stack([P[:, 0]*.35, -.1*np.sign(.1-P[:, 1]), -1+0*P[:, 0]], 1); return d
-    hairs((s_[0], s_[1], s_[2], np.clip(s_[3]*1.3, 0, 1)), 1500, .21, .05, dn, .1, 'leaf#ffffff', where=lambda P: P[:, 2] > .2, tips=1.12, root=.86); hairs((s_[0], s_[1], s_[2], np.clip(s_[3]*1.15, 0, 1)), 700, .13, .03, dn, .2, 'leaf#ffffff', root=.85, where=lambda P: P[:, 2] > .14, seed=9)
+    hairs((s_[0], s_[1], s_[2], np.clip(s_[3]*1.3, 0, 1)), 1700, .2, .05, dn, .13, 'leaf#ffffff', where=lambda P: P[:, 2] > .2, tips=1.12, root=.86); hairs((s_[0], s_[1], s_[2], np.clip(s_[3]*1.15, 0, 1)), 700, .13, .03, dn, .2, 'leaf#ffffff', root=.85, where=lambda P: P[:, 2] > .14, seed=9)
     for (w, d), s, n in zip(hs, (-1, 1), ((-.95, .1, .2), (.4, .85, .1))):
         hand(w, d, n, 1.75, sk, (22, 30, 26), s, claw=('bone#3a3a42', 1.35))
     # head: heavy brow, flat nose, roaring mouth with tusks, curled horns, ruff
@@ -1162,6 +1165,11 @@ def _():
     for s in sides():
         e, w = A[s]; P += [L([(s*.11, .012, .955), e, w], [.036, .026, .021], su, .025, sm=3), L([(s*.052, .01, .62), (s*.075, -.028, .35), (s*.08, .02, .09)], [.054, .036, .027], su, .02, sm=3)]
     fo = folds(2, 26, .0035, 4); s_ = sculpt(P, .03, 104, 'skin~3#ffffff', relief=lambda V, N: np.where(V[:, 2] < .985, fo(V, N)*.7+.0022*(np.abs(np.sin(V[:, 2]*58)) > .94)*(V[:, 2] < .6), 0), paint=lambda V, N, T: T*np.clip(1+.2*ripple(V, 9, 3)-.2*np.clip(-N[:, 2], 0, 1), .6, 1.2)[:, None]*np.where(((np.abs(N[:, 0]) > .93) & (V[:, 2] < .6))[:, None], .55, 1))
+    # raised piping that follows the body, glowing along the flanks
+    for s in sides():
+        seam(s_, [(s*.03, -.09, .93), (s*.075, -.07, .87), (s*.07, -.07, .79), (s*.05, -.07, .72)], .0022, 'gloss#3a4450'); seam(s_, [(s*.12, 0, z) for z in np.linspace(.88, .73, 9)], .0026, 'glow#5affc0*.9'); seam(s_, [(s*(.112-.04*t), .0+.02*math.sin(t*3), .6-.44*t) for t in np.linspace(0, 1, 16)], .0022, 'glow#5affc0*.7')
+        [seam(s_, [(s*(.068+.055*math.sin(a)), -.01-.055*math.cos(a), z) for a in np.linspace(-1.2, 1.2, 9)], .0028, 'gloss#3a4450') for z in (.41, .385, .36)]
+        seam(s_, [(s*(.1+.05*math.sin(a)*0+.02*t), -.045*math.cos(t*3), .985-.05*t) for t in np.linspace(0, 1, 8) for a in (0,)], .0022, 'gloss#3a4450')
     # seams, collar, belt with a pulsing core, chest emblem, cuffs, boots
     torus(.044, .011, (0, .008, 1.0), 'chrome', seg=32, seg2=8); tube([(.094*math.sin(a), .004-.072*math.cos(a), .692+.006*math.cos(a)) for a in np.arange(36)*TAU/36], .0125, 'gunmetal', 8, 0, True, flat=.5); [box(.02, .012, .026, (.092*math.sin(a), .004-.073*math.cos(a), .692), 'steel', (0, 0, math.degrees(a)), b=.002, c=True) for a in (-1.1, -.7, .7, 1.1, 2.2, 3.14, 4.1)]
     lathe([(0, 0), (.026, 0), (.026, .006), (.02, .012), (.017, .012), (.016, .007), (0, .007)], (0, -.066, .698), 'chrome', 28, (90, 0, 0)); ball(.0145, (0, -.074, .698), 'glow#5affc0*1.5', s=(1, .5, 1), seg=16, rows=9)
@@ -2024,12 +2032,13 @@ def _():
     # clouds of spun sugar: billowed core wrapped in fine drifting strands
     def floss(x, y, c, s, seed):
         with at(x, y, .27*s, s=s):
-            V, F = geo(20); q = np.stack([waves(V, 1.9, seed+k) for k in range(3)], 1); W_ = V+.16*q; r = .086*(1+.3*np.abs(fbm(W_, 1.5, seed+5, 3))+.1*np.abs(waves(W_, 4.5, seed+2))+.025*waves(W_, 13, seed+3)); P = V*r[:, None]*[1, .96, 1.16]; hi = np.clip(.55+.45*fbm(W_, 2.6, seed+9, 3), 0, 1); emit(P, F, 'snow~.12#ffffff', soft=80, tint=np.clip(lin(c[0])+(lin(c[1])-lin(c[0]))*hi[:, None], 0, 1))
+            V, F = geo(20); q = np.stack([waves(V, 1.9, seed+k) for k in range(3)], 1); W_ = V+.16*q; r = .086*(1+.3*np.abs(fbm(W_, 1.5, seed+5, 3))+.1*np.abs(waves(W_, 4.5, seed+2))); P = V*r[:, None]*[1, .96, 1.16]; hi = np.clip(.55+.45*fbm(W_, 2.6, seed+9, 3), 0, 1); emit(P, F, 'leaf#ffffff', soft=80, tint=np.clip(lin(c[1])+(lin(c[2])-lin(c[1]))*hi[:, None], 0, 1))
             sk = (P, F, V, np.tile(lin(c[1]), (len(P), 1)))
-            for i in range(60):   # strands swept round the stick
-                z = g.uniform(-.92, .92); a0 = g.uniform(0, TAU); sp = g.uniform(1.2, 2.6); t = np.linspace(0, 1, 13); tl = g.normal(0, .22); D = np.stack([np.cos(a0+sp*t)*np.sqrt(1-np.clip(z+tl*t, -.97, .97)**2), np.sin(a0+sp*t)*np.sqrt(1-np.clip(z+tl*t, -.97, .97)**2), np.clip(z+tl*t, -.97, .97)], 1); wv = .16*np.stack([waves(D, 1.9, seed+k) for k in range(3)], 1); R = .086*(1+.3*np.abs(fbm(D+wv, 1.5, seed+5, 3))+.1*np.abs(waves(D+wv, 4.5, seed+2)))*(1.0+g.uniform(.0, .025)*np.sin(t*math.pi)); p = tube(D*R[:, None]*[1, .96, 1.16], list(.0017*np.sin(math.pi*np.clip(t, .04, .96))**.6), 'leaf#ffffff', 5, 0, flat=.5); shade(p, lin(c[1] if i % 3 else c[2]))
-            hairs(sk, 700, .022, .0016, lambda P: np.stack([-P[:, 1], P[:, 0], .02*np.sin(P[:, 0]*90)], 1), .14, 'leaf#ffffff', seed+1, tips=1.05, root=1.)
-            for i in range(4):   # torn wisps drifting off
+            for i in range(16):   # strands swept round the stick
+                z = g.uniform(-.92, .92); a0 = g.uniform(0, TAU); sp = g.uniform(1.2, 2.6); t = np.linspace(0, 1, 13); tl = g.normal(0, .22); D = np.stack([np.cos(a0+sp*t)*np.sqrt(1-np.clip(z+tl*t, -.97, .97)**2), np.sin(a0+sp*t)*np.sqrt(1-np.clip(z+tl*t, -.97, .97)**2), np.clip(z+tl*t, -.97, .97)], 1); wv = .16*np.stack([waves(D, 1.9, seed+k) for k in range(3)], 1); R = .086*(1+.3*np.abs(fbm(D+wv, 1.5, seed+5, 3))+.1*np.abs(waves(D+wv, 4.5, seed+2)))*(1.0+g.uniform(.0, .025)*np.sin(t*math.pi)); p = tube(D*R[:, None]*[1, .96, 1.16], list(.0017*np.sin(math.pi*np.clip(t, .04, .96))**.6), 'leaf#ffffff', 5, 0, flat=.5); shade(p, lin(c[1]))
+            tn = np.clip(lin(c[0])*1.15+(lin(c[2])-lin(c[0]))*np.clip(hi*.7+.25, 0, 1)[:, None], 0, 1)
+            hairs((P, F, V, tn), 1500, .046, .03, lambda P: np.stack([-P[:, 1], P[:, 0], .02*np.sin(P[:, 0]*40+P[:, 2]*30)], 1), .13, seed=seed+1, tips=1.0, curl=.45)
+            for i in range(0):   # torn wisps drifting off
                 a, z = g.uniform(0, TAU), g.uniform(-.05, .1); b = np.array((.085*math.cos(a), .085*math.sin(a), z)); tube([b*.9, b*1.12+[0, 0, .008], b*1.24+g.normal(0, .008, 3), b*1.34+g.normal(0, .014, 3)], [.004, .002, .0012, .0003], 'leaf'+c[2], 5, 4)
             [ball(g.uniform(.0014, .0024), tuple((lambda d: d*.093*[1, .96, 1.12])((lambda d: d/np.linalg.norm(d))(g.normal(size=3)))), 'gem#ffffff', seg=6, rows=4) for _ in range(26)]
         # spiral-printed paper cone with rolled seam

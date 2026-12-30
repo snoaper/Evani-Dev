@@ -237,7 +237,7 @@ def sample(V, F, n, seed=5, where=None):
 def hairs(skin, n, length, width, flow, lift=.25, m='fur#ffffff', seed=5, where=None, curl=.0, tips=1.25, at_=(0, 0, 0), rot=(0, 0, 0), scale=None, root=.62):
     """Lay n tapering tufts over a skin from sculpt(). flow(P) gives the direction they are combed in."""
     V, F, N, T = skin
-    n, width = int(n/min(S.lean, 4)**.5), width*min(S.lean, 4)**.25
+    n = int(n*1.7/min(S.lean, 4)**.5)
     P, i, q = sample(V, F, n, seed, where)
     nn = (N[F[i]]*q[..., None]).sum(1)
     nn /= np.maximum(np.linalg.norm(nn, axis=1), 1e-9)[:, None]
@@ -246,20 +246,24 @@ def hairs(skin, n, length, width, flow, lift=.25, m='fur#ffffff', seed=5, where=
     d = np.asarray(flow(P), float)*np.ones((n, 3))+g.normal(0, .22, (n, 3))
     d -= nn*(d*nn).sum(1)[:, None]
     d /= np.maximum(np.linalg.norm(d, axis=1), 1e-9)[:, None]
-    s = np.cross(nn, d)
-    l = (length*g.uniform(.6, 1.2, n)*(1 if scale is None else scale(P)))[:, None]
-    w = width*g.uniform(.7, 1.2, n)[:, None]
-    b = P-nn*width*.35
-    mid = P+d*l*.5+nn*l*lift
-    tip = P+d*l*(1-curl)+nn*l*lift*(.7+curl)
-    X = np.stack([b-s*w/2, b+s*w/2, mid+s*w*.42, mid-s*w*.42, tip, mid+nn*w*.3], 1).reshape(-1, 3)
-    k = np.arange(n)[:, None]*6
-    tri = np.concatenate([k+[1, 0, 5], k+[2, 1, 5], k+[0, 3, 5], k+[4, 2, 5], k+[3, 4, 5]], 1).reshape(-1, 3)
-    j = g.uniform(.8, 1.0, n)[:, None]
-    c = np.stack([col*root*j, col*root*j, col*j, col*j, np.clip(col*tips*j, 0, 1), col*j], 1).reshape(-1, 3)
-    # lit like the skin beneath, so fur reads soft and does not shade itself dark
-    nr = np.stack([nn-s*.4, nn+s*.4, nn+s*.45, nn-s*.45, nn+d*.35, nn], 1).reshape(-1, 3)
-    return emit(X, tri, m, at_, rot, soft=60, tint=np.clip(c, 0, 1), nrm=nr)
+    l = length*g.uniform(.7, 1.2, n)*(1 if scale is None else scale(P))
+    w = np.maximum(width*1.5, l*.42)
+    U = d*(1-lift)+nn*lift
+    U /= np.linalg.norm(U, axis=1)[:, None]
+    s = np.cross(U, nn)
+    s /= np.maximum(np.linalg.norm(s, axis=1), 1e-9)[:, None]
+    j = g.uniform(.86, 1.08, n)[:, None]
+    X, uv, nr, c = [], [], [], []
+    for t in (0, .5, 1):
+        q = P+nn*(l*.03)[:, None]+U*(l*t)[:, None]-nn*(l*lift*(.5+curl)*t*t)[:, None]
+        for e in (-.5, .5):
+            X.append(q+s*(w*e)[:, None])
+            uv.append(np.tile([e+.5, 1-t], (n, 1)))
+            nr.append(nn+d*.25*t+s*e*.35)
+            c.append(col*j*(max(root, .93)+(tips-max(root, .93))*t))
+    st = lambda q: np.stack(q, 1).reshape(n*6, -1)
+    F = np.vstack([np.arange(n)[:, None]*6+q for q in ((0, 1, 3), (0, 3, 2), (2, 3, 5), (2, 5, 4))])
+    return emit(st(X), F, 'furs', at_, rot, tint=np.clip(st(c), 0, 1), uv=st(uv), nrm=st(nr))
 
 
 # ---- people ----------------------------------------------------------------------------------
@@ -312,6 +316,12 @@ def head(c, h=.23, sk='#d9a07a', eye='#3a5a6a', brow='#3a2618', rot=(0, 0, 0), a
                     tube([p, p+[s*.007, .001, .0035], p+[s*.014, .005, .002]], [.0022, .0028*(1-.4*t), .0004], 'leaf'+brow, 5, 2)
 
 
+def S_hair(G, w, c):
+    """Strand locks in shades of the linear colour c."""
+    hx = lambda v: '#'+''.join(f'{int(round(255*min(1, max(0, float(x)))**(1/2.2))):02x}' for x in v)
+    hair(G, w, (hx(c*.8), hx(np.minimum(c*1.6+.006, 1))), (0, .02, .02), sm=2)
+
+
 def cap_hair(c, h, m, style='short', n=70, length=.1, rot=(0, 0, 0), seed=3, line=.052, puff=1.):
     """Hair as overlapping swept locks from the crown over a scalp cap. The head is given as in head()."""
     u = h/.23
@@ -319,6 +329,7 @@ def cap_hair(c, h, m, style='short', n=70, length=.1, rot=(0, 0, 0), seed=3, lin
     with at(*c, rot, u):
         ball(1, (0, .02, .032), m, s=(.0775*puff, .0915*puff, .0865*puff), rot=(-24, 0, 0), seg=26, rows=18, lo=-2)
         ball(1, (0, .034, .012), m, s=(.0765*puff, .078*puff, .088*puff), seg=22, rows=14)
+        G = []
         for i in range(n):
             a = i*2.39996
             e = 1-.92*((i+.5)/n)
@@ -337,9 +348,9 @@ def cap_hair(c, h, m, style='short', n=70, length=.1, rot=(0, 0, 0), seed=3, lin
                 p += [q+[d[0]*.012+sway[0], .012, -length*.45], q+[d[0]*.006+sway[0]*2, .02+sway[1], -length]]
             elif style == 'swept':
                 p[-1] = p[-1]+[0, .03, .006]
-            w = .013*g.uniform(.8, 1.25)
-            part = tube(p, [w*.5, w, w*.9, .0012] if len(p) == 3 else [w*.6, w, w*1.05, w*.8, .001], m, 5, 2, flat=.55)
-            shade(part, g.uniform(.68, 1.0))
+            G.append(p)
+        h_ = lin(m[m.index('#'):] if '#' in m else '#3a2618')
+        S_hair(G, .026 if style != 'long' else .03, h_)
 
 
 def hand(p, d, n, s=1., sk='#d9a07a', curl=(18, 22, 16), side=1, spread=6, thumb=30, m='skin#ffffff', nails=True, res=62, grip=False, claw=None):
@@ -390,28 +401,11 @@ def hand(p, d, n, s=1., sk='#d9a07a', curl=(18, 22, 16), side=1, spread=6, thumb
 # ---- plumage -----------------------------------------------------------------------------------
 def feather(l, w, at_=(0, 0, 0), rot=(0, 0, 0), c=('#8a5a2a', '#c8924a'), m='leaf#ffffff', bend=.15, cup=.12, seed=0, n=7, M=None, notch=.12):
     """One vane with a raised shaft, split barbs along its edges and a tone that runs from root to tip. Grows along +X."""
-    g = np.random.default_rng(abs(int(seed*8)))
-    n = max(3, int(n/min(S.lean, 3)**.6))
-    lo, hi = lin(c[0]), lin(c[1])
-    V, F, T = [], [], []
-    for i in range(n+1):
-        u = i/n
-        h = w/2*min(1, (u/.18)**.6 if u < .18 else 1)*(1 if u < .72 else math.sqrt(max(0, 1-((u-.72)/.28)**2)))
-        x, z = l*u*(1-.1*bend*u), -bend*l*u*u
-        for q in (-1, -.55, 0, .55, 1):
-            b = abs(q)
-            o = g.uniform(-notch, notch)*w*(b == 1)*(0 < i < n)
-            V.append((x+b*w*.32*(1 if u < .95 else .2)+o, q*h, z-b*b*cup*w+(w*.05 if q == 0 else 0)))
-            T.append((lo+(hi-lo)*u)*(1-.16*(b == 0)-.12*(i % 2)*(b == 1)))
-    for i in range(n):
-        for j in range(4):
-            a = i*5+j
-            F += [(a, a+5, a+6), (a, a+6, a+1)]
-    V = np.array(V)
     if M is not None:
         S.stack.append(S.stack[-1] @ M)
     try:
-        emit(V, F, m, at_, rot, soft=50, tint=np.array(T))
+        with at(*at_, rot=rot):
+            plumage((0, 0, 0), (1, 0, 0), (0, 0, 1), l, w*1.45, lin(c[0]), lin(c[1]), .02, bend*.8, cup=cup*.6, seg=3 if l > w*3 else 2)
     finally:
         if M is not None:
             S.stack.pop()
@@ -852,3 +846,37 @@ def cut4(V, F, h, lo):
     H = np.full(len(P), float(lo))
     H[:n] = h
     return np.c_[P, H], up, dn
+
+
+def snapped(skin, pts, off=.001):
+    """Points moved onto a skin from sculpt() (its four nearest corners), then lifted off it by `off`."""
+    V, N = skin[0], skin[2]
+    out = []
+    for p in np.atleast_2d(np.asarray(pts, float)):
+        for _ in range(3):
+            p, n = _settle(V, N, p)
+        out.append(p+n*off)
+    return np.array(out)
+
+
+def _settle(V, N, p):
+    d = np.linalg.norm(V-p, axis=1)
+    i = np.argpartition(d, 4)[:4]
+    w = 1/(d[i]+1e-6)
+    w /= w.sum()
+    n = w @ N[i]
+    n /= max(np.linalg.norm(n), 1e-9)
+    return p-n*((p-w @ V[i]) @ n), n  # keeps the drawn position along the skin
+
+
+def seam(skin, pts, r, m, off=None, pitch=None, closed=False):
+    """A line sewn on a skin: a raised cord, or separate stitches when a pitch is given."""
+    q = snapped(skin, pts, r*.4 if off is None else off)
+    if pitch is None:
+        return tube(q, r, m, 5, 0, closed, flat=.8)
+    if closed:
+        q = np.vstack([q, q[:1]])
+    l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
+    at_l = lambda t: np.stack([np.interp(t, l, q[:, j]) for j in range(3)], -1)
+    for a in np.arange(0, l[-1]-pitch*.5, pitch):
+        tube([at_l(a), at_l(a+pitch*.33), at_l(a+pitch*.66)], [r*.6, r, r*.6], m, 4, 0, flat=.8)
