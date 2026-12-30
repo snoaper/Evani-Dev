@@ -202,41 +202,82 @@ def hand(p, d, n, side, col, size=1., curl=.35, m='derma', claw=None, spread=.12
                 tube([tuple(a), tuple(a+v*clawl*.5*q), tuple(a+v*clawl*q+[0, -.006*q, 0])], [.0075*q, .0055*q, .0008], claw, 7, 3)
 
 
-def head(c, col, r=1., m='derma', brow=1., jaw=1., cheek=1., nose=1., eye=('gloss#f2ede2', 'gloss#3a2a1c'), glow=None, ears='round', age=0., res=92, tint=None, mouth='#7a3a34', gape=0., extra=(), cuts=(),
-         sunk=0., lid=None, look=0., bump=None, wide=1.):
-    """Face looking along -Y with its centre at c; r = 1 is an adult about 24 cm tall."""
-    P = [((0, .018, .045), None, (.074*wide, .093, .082), 0, col), ((0, -.028, -.012), None, (.06*wide, .062, .085), 0, col), ((0, -.036, -.075), None, (.05*jaw*wide, .048, .034), 0, col),
-         ((0, -.08, -.1-gape*.5), None, (.022*jaw, .016, .017), 0, col), ((-.042*wide, -.078, .033), (.042*wide, -.078, .033), .0125*brow, .0125*brow, col), ((0, -.086, .024), (0, -.107*max(nose, .8), -.018), .009, .0135*nose, col),
-         ((0, -.082, -.05), None, (.023, .012, .016), 0, col)]
+def head(c, col, r=1., m='derma', brow=1., jaw=1., cheek=1., nose=1., eye=('#efe6da', '#6a4a2c'), glow=None, ears='round', age=0., res=142, tint=None, mouth='#7a3a34', gape=0., extra=(), cuts=(),
+         sunk=0., lid=None, look=0., bump=None, wide=1., slit=1., open_=.46, scowl=0.):
+    """Face looking along -Y with its centre at c; r = 1 is an adult about 24 cm tall. eye holds the white and the iris."""
+    ex, ez = .0315*wide, .0085
+    P = [((0, .018, .045), None, (.074*wide, .093, .082), 0, col), ((0, -.028, -.012), None, (.059*wide, .060, .085), 0, col), ((0, -.034, -.073), None, (.047*jaw*wide, .046, .034), 0, col),
+         ((0, -.076, -.099-gape*.5), None, (.019*jaw, .015, .015), 0, col), ((0, -.074, -.052), None, (.025, .017, .023), 0, col),
+         ((0, -.086, .022), (0, -.1085*max(nose, .85), -.0185), .0066, .0092*nose, col), ((0, -.070, .050), None, (.046*wide, .020, .034), 0, col)]
     for s in sides():
-        P += [((s*.045*wide, -.062, -.018), None, (.021*cheek, .021, .015), 0, col), ((s*.0125*nose, -.093, -.0235), None, (.0085*nose, .0105, .0075), 0, col), ((s*.052*jaw*wide, -.012, -.066), None, (.014*jaw, .025, .022), 0, col)]
-    P += [((-.021, -.0925, -.0545), (.021, -.0925, -.0545), .0036, .0036, mouth), ((0, -.0985, -.0535), None, (.011, .0045, .0045), 0, mouth), ((-.018, -.0925, -.0655-gape), (.018, -.0925, -.0655-gape), .0042, .0042, mouth), *extra]
-    C = [((s*.0315*wide, -.0985, .0085), None, (.0185, .0165, .0125+sunk), .004) for s in sides()]
-    C += [((-.025, -.1005, -.0598-gape*.5), (.025, -.1005, -.0598-gape*.5), .0021+gape*.5, .0021+gape*.5, .0015), ((0, -.1055, -.0598-gape*.5), None, (.016, .006, .0016+gape*.5), .0015)]
-    C += [((s*.0065*nose, -.106*max(nose, .8), -.0315), None, (.0032*nose, .005, .003), .0015) for s in sides()]
+        P += [((s*.011, -.0815, .0275-.003*scowl), (s*.052*wide, -.066, .0335+.004*scowl), .0078*brow, .0062*brow, col), ((s*.044*wide, -.057, -.020), None, (.0195*cheek, .021, .0125), 0, col), ((s*.0115*nose, -.0915, -.0250), None, (.0070*nose, .0100, .0062), 0, col),
+              ((s*.050*jaw*wide, -.010, -.064), None, (.013*jaw, .025, .022), 0, col), ((s*.030, -.070, -.045), None, (.012, .012, .016), 0, col)]
+    for t in (-.6, 0, .6):
+        P += [((t*.022, -.0928+.007*t*t, -.0545-.0012*t*t), None, (.0085, .0050, .0030), 0, col)]
+    P += [((0, -.0908, -.0655-gape), None, (.0145, .0052, .0036), 0, col), *extra]
+    C = [((s*ex, -.0955, ez), None, (.0178, .0165, .0112+sunk), .005) for s in sides()]
+    C += [((-.0225, -.0965, -.0598-gape*.5), (0, -.1035, -.0592-gape*.5), .0021+gape*.5, .0021+gape*.5, .0012), ((.0225, -.0965, -.0598-gape*.5), (0, -.1035, -.0592-gape*.5), .0021+gape*.5, .0021+gape*.5, .0012), ((0, -.0935, -.0595-gape*.5), None, (.0215, .0145, .0023+gape*.5), .0010)]
+    C += [((s*.0060*nose, -.1045*max(nose, .85), -.0325), None, (.0030*nose, .005, .0042), .0012) for s in sides()]
+    C += [((0, -.0985, -.0475), (0, -.1015, -.0385), .0018, .0014, .004)]
     if age:
-        C += [((s*.021, -.097, -.026), (s*.036, -.085, -.056), .0011*age, .0014*age, .004) for s in sides()]
-        C += [((-.035, -.0925, .058+.013*i), (.035, -.0925, .058+.013*i), .0009*age, .0009*age, .004) for i in range(2)]
+        C += [((s*.0185, -.0945, -.029), (s*.031, -.084, -.055), .0008*age, .0010*age, .005) for s in sides()]
+        C += [((-.034, -.0915, .056+.012*i), (.034, -.0915, .056+.012*i), .0007*age, .0007*age, .005) for i in range(3)]
+    lips, socket = lin(mouth), lin(lid or col)
+
+    def paint(V, K):
+        if tint is not None:
+            K = tint(V, K)
+        x, y, z = V.T
+        zc = -.0598-gape*.5
+        u = np.clip(1-(x/.0245)**2, 0, 1)
+        k = np.clip(1.5*(1-((z-zc)/(.0011+gape*.5+.0088*np.sqrt(u)+1e-6))**2), 0, 1)*(y < -.066)*(u > 0)
+        q = np.exp(-(((np.abs(x)-ex)/.022)**2+((z-ez)/.0135)**2)**1.5)*(y < -.045)*.62
+        K = K*(1-q[:, None])+socket*q[:, None]
+        return K*(1-.8*k[:, None])+lips*.8*k[:, None]
     with at(*c, s=r):
-        V = sculpt(P, .0068, res, m, cuts=[*C, *cuts], tint=tint, bump=bump)
+        was, S.lean = S.lean, min(S.lean, 1.25)
+        V = sculpt(P, .0078, res, m, cuts=[*C, *cuts], tint=paint, bump=bump)
+        S.lean = was
         for s in sides():
-            e = np.array([s*.0315*wide, -.0775, .0085])
-            ball(.0138, tuple(e), glow or eye[0], seg=18, rows=12)
-            if not glow:
-                d = unit([s*look, -1, 0])
-                ball(.0068, tuple(e+d*.0092), eye[1], s=(1, .75, 1), seg=14, rows=8)
-                ball(.0032, tuple(e+d*.0132), 'gloss#0c0a0a', s=(1, .6, 1), seg=10, rows=6)
-            for z, h in ((1, .0085), (-1, .0062)):
-                q = [(e[0]+.0165*math.cos(t), e[1]-.0095-.0062*math.sin(t), e[2]+z*h*math.sin(t)-.0005) for t in np.linspace(0, math.pi, 9)]
-                tube(q, [.0018, .0034, .0036, .0034, .0018], m+(lid or col), 7, 0)
+            e = np.array([s*(ex-.0006), -.0728, ez])
+            if glow:
+                ball(.0132, tuple(e), glow, seg=18, rows=12)
+            else:
+                eyeball(e, (s*look+s*.05, -1, 0), .0142, eye[1], .42, .56, eye[0], slit, lid=m+(lid or col), open_=open_, seg=26)
             if ears:
                 n = {'round': 0, 'point': 1, 'long': 2.4}[ears]
                 x = s*.07*wide
                 E = [((x+s*.006, .008, -.014), None, (.0075, .0125, .014), 0, col), ((x+s*.01, .014, .01), None, (.0085, .018, .023), 0, col)]
                 if n:
                     E.append(((x+s*.012, .018, .018), (x+s*(.02+.03*n), .034+.012*n, .036+.022*n), .0125, .0022, col))
-                sculpt(E, .005, 40, m, cuts=[((x+s*.019, .008, .008), None, (.0065, .0105, .0165), .003)], tint=tint)
+                sculpt(E, .005, 46, m, cuts=[((x+s*.019, .008, .008), None, (.0065, .0105, .0165), .003)], tint=tint)
     return V
+
+
+def locks(c, n, L, w, col, where, rx=.078, ry=.099, rz=.090, comb=(0, .5, -1), drop=.6, lift=.10, up=.045, k=5, sm=2):
+    """Strand hair on a head() at c: n locks rooted on the skull where where(unit direction) holds, combed along comb."""
+    G, c = [], np.asarray(c, float)
+    o = np.array([0, .018, up])
+    R = np.array([rx, ry, rz])
+    j = 0
+    while len(G) < n and j < n*12:
+        j += 1
+        a, z = j*2.39996, 1-1.5*((j*.41421) % 1)
+        d = np.array([math.cos(a)*math.sqrt(max(0, 1-z*z)), math.sin(a)*math.sqrt(max(0, 1-z*z)), z])
+        if not where(d):
+            continue
+        l = (L(d) if callable(L) else L)*rand(.8, 1.15)
+        f = np.asarray(comb(d) if callable(comb) else comb, float)+[rand(-.12, .12), rand(-.12, .12), 0]
+        p, g = d.copy(), []
+        for i in range(k):
+            t = i/(k-1)
+            g.append(c+o+p*R*(1+lift*math.sin(min(1, t*1.6)*math.pi/2)*rand(.8, 1.2))+np.array([0, 0, -l*drop*max(0, t-.45)**1.5]))
+            q = f-p*(f @ p)
+            p = p+q/max(np.linalg.norm(q), 1e-6)*l/(k-1)/.09
+            s = np.linalg.norm(p)
+            p = p/s if s > 1 else p
+        G.append(g)
+    return hair(G, w, col, centre=tuple(c+o), sm=sm)
 
 
 def body(col, H=1.8, w=1., arms=None, legs=None, belly=0., lean=0., top=None, low=None, muscle=1., res=150, m='derma', neck=1., bump=None, tint=None, shoulder=1., limb=1., part='all', grow=0., k=.026, clip=(), only=None):
@@ -1261,6 +1302,42 @@ def loft(rings, m='paint', *a, tint=None, **k):
         n = len(rings[0])
         tint = np.vstack([tint, tint[:n].mean(0), tint[-n:].mean(0)])
     return forge.loft(rings, m, *a, tint=tint, **k)
+
+
+def bed(R, h, tint, m='stone', amp=.0035, freq=45, seed=3, clods=120, size=.012):
+    """A patch of earth or turf with a ragged rolled rim, crumbs of soil lying on it and spilling over the edge.
+
+    tint is a pair of colours or a function of X, Y.
+    """
+    nr, na = 13, 72
+    a = np.arange(na)*TAU/na
+    q = np.c_[np.cos(a), np.sin(a), a*0]
+    rim = R*(.95+.07*smooth(q*2.1, 1, seed)+.045*smooth(q*6, 1, seed+1)+.02*smooth(q*15, 1, seed+2))
+    k = np.r_[0, np.linspace(.12, .86, nr-5), .92, .96, .985, 1.]
+    X = np.vstack([rim*t*np.cos(a) for t in k[1:]]).ravel()
+    Y = np.vstack([rim*t*np.sin(a) for t in k[1:]]).ravel()
+    t = np.repeat(k[1:], na)
+    n = smooth(np.c_[X, Y, X*0], freq, seed)
+    z = (h*(1-.55*t*t)+amp*n)*np.sqrt(np.clip(1-t**9, 0, 1))-.0008*(t > .99)
+    col = tint(X, Y) if callable(tint) else mix(*tint, .5+.5*smooth(np.c_[X, Y, X*0], freq*.8, seed+4))
+    col = np.asarray(col)*(1-.35*(t > .95))[:, None]
+    V = np.vstack([[0, 0, h], np.c_[X, Y, z]])
+    F = [(0, 1+i, 1+(i+1) % na) for i in range(na)]
+    for j in range(len(k)-2):
+        for i in range(na):
+            u, v = 1+j*na+i, 1+j*na+(i+1) % na
+            F += [(u, u+na, v+na), (u, v+na, v)]
+    emit(V, F, m, soft=70, tint=np.vstack([col[:1], col]))
+    if clods:
+        it = []
+        for i in range(clods):
+            g = rand(0, TAU)
+            e = float(np.interp(g, np.r_[a, TAU], np.r_[rim, rim[0]]))
+            f = rand(.93, 1.07) if i % 3 else math.sqrt(rand(0, .9))
+            o = size*rand(.35, 1.)**1.5
+            zz = h*(1-.55*f*f)*math.sqrt(max(0, 1-f**9))
+            it.append(((e*f*math.cos(g), e*f*math.sin(g), zz+o*.18), facing(S.rng.normal(0, 1, 3), rand(0, 3)), (o, o*rand(.7, 1), o*rand(.6, .9)), lin('#4a3422')*rand(.7, 1.5)))
+        strew(([(1, 0, .1), (.3, .95, -.1), (-.8, .6, .2), (-.85, -.55, -.1), (.3, -.95, .15), (.1, .1, 1), (-.1, 0, -1)], [f for i in range(5) for f in ((i, (i+1) % 5, 5), ((i+1) % 5, i, 6))]), it, m if m != 'moss' else 'stone', 30)
 
 
 def terrain(fn, R=1., n=26, at_=(0, 0, 0), m='leaf', hexa=True, skirt=.03, soft=60):
