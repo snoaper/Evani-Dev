@@ -67,10 +67,10 @@ def adjustable_wrench(M):
     head = curve([(.0, .013, 0), (.022, .020, 0), (.042, .029, 0), (.062, .029, 0), (.074, .020, 0), (.083, .006, 0)], 4)
     up = [(x, y) for x, y, _ in head]
     fixed = up + [(.0835, .0035), (.052, .0035), (.0495, .001), (.0495, -.026), (.034, -.0285), (.014, -.021), (0, -.013)]
-    M.extr(fixed, .0135, S, at=(0, 0, z), b=.0016, seg=3, cut=[M.box((.030, .013, .006), (.030, -.0075, z), rot=(0, 0, 0), tool=True)])
+    M.extr(fixed, .0135, S, at=(0, 0, z), b=.0016, seg=3, cut=[M.box((.030, .013, .020), (.030, -.0075, 0), tool=True)])
     hd = curve([(.004, 0, .0125), (-.03, 0, .0095), (-.08, 0, .0092), (-.13, 0, .0115), (-.160, 0, .0135)], 5)
     ol = prof2([(x, y, h) for x, y, h in hd], 0); ol2 = ol[:len(hd)] + [(-.160 - .0135 * math.sin(pi * i / 12), .0135 * -math.cos(pi * i / 12)) for i in range(1, 12)] + ol[len(hd):] if ol[len(hd) - 1][1] < 0 else ol[:len(hd)] + [(-.160 - .0135 * math.sin(pi * i / 12), .0135 * math.cos(pi * i / 12)) for i in range(1, 12)] + ol[len(hd):]
-    M.extr(ol2, .0095, S, at=(0, 0, z), b=.0018, seg=3, holes=[M.circ(.0058, -.158, 0, 24)], cut=[c for sg in (-1, 1) for c in [M.extr([(x, y) for x, y in rr((-.135, -.022), .0052)], .0030, None, at=(0, 0, z + sg * .0052), tool=True)]])
+    M.extr(ol2, .0095, S, at=(0, 0, z), b=.0018, seg=3, holes=[M.circ(.0058, -.158, 0, 24)], cut=[c for sg in (-1, 1) for c in [M.extr([(x, y) for x, y in rr((-.135, -.022), .0052)], .0030, None, at=(0, 0, sg * .0052), tool=True)]])
     M.text('250 mm', .0062, (-.075, 0, z + .0038), dict(kind='steel', c='#6f6d69', r=.5, dirt=.2, dust=0.), d=.0002); M.text('CHROME VANADIUM', .0030, (.030, .0125, z + .0067), dict(kind='steel', c='#6f6d69', r=.5, dirt=.2, dust=0.), d=.0002); [M.box((.0003, .0030 if i % 5 else .0050, .0002), (.0500 + i * .0016, .0065, z + .00676), dict(kind='steel', c='#6f6d69', r=.5, dirt=.2, dust=0.), b=0) for i in range(16)]
     # sliding jaw, open about 14 mm
     jaw = [(.0835, -.0125), (.055, -.0125), (.053, -.0135), (.0532, -.030), (.062, -.0315), (.074, -.026), (.0825, -.0175)]
@@ -159,7 +159,8 @@ def spirit_level(M):
     cut = [M.cyl(.0185, .1, (x, 0, z), None, axis='y', tool=True) if a else M.box((.062, .1, .030), (x, 0, z + .014), tool=True) for x, a in vials]
     cut += [M.extr([(x, y) for x, y in rr((-.045, .045), .0125)], .1, None, at=(x, 0, z), rot=(90, 0, 0), tool=True) for x in (-.118, .118)]
     M.extr(ol, L, A, at=(0, 0, z), axis='x', rot=(0, 0, 0), b=.0008, cut=cut) if False else M.push((0, 0, z), (0, 0, 0))
-    M.extr([(y, x) for x, y in ol], L, A, axis='x', b=.0007, cut=[c for c in [(setattr(o, 'location', (0, 0, -z)), o)[1] for o in cut]], rot=(0, 0, 0))
+    Ti = TR((0, 0, 0), (0, 0, 0), 'x').inverted() @ Matrix.Translation((0, 0, -z)); [o.data.transform(Ti) for o in cut]   # tools are cut in the bar's own axes
+    M.extr([(y, x) for x, y in ol], L, A, axis='x', b=.0007, cut=cut, rot=(0, 0, 0))
     for s in (-1, 1):
         M.box((L, T, .0008), (0, 0, s * (H / 2)), MIL, b=.0002); M.box((.010, T + .003, H + .003), (s * (L / 2 + .003), 0, 0), E_, b=.003, seg=3)
     for x in (-.118, .118): M.ring([(a, b) for a, b in [(0, 0)]] * 0 or [(.0, .0), (.0, .0), (.0, .0)], E_, n=3) if False else M.loft([[(x + px * k, y, pz * k) for px, pz in [(a, b) for a, b in rr((-.045, .045), .0125)]] for y, k in [(-.0075, 1.0), (-.0085, .97), (-.0085, .90), (.0085, .90), (.0085, .97), (.0075, 1.0)]], E_, caps=(False, False), solid=.0012)
