@@ -318,3 +318,278 @@ def engine(r, L, at_=(0, 0, 0), m='gunmetal', glow='glow#4fc3ff'):
     cyl(r, L*.75, (x, y-L*.12, z), m, axis='y', seg=20)
     lathe([(r*.8, -L*.12), (r*1.12, L*.02), (r*1.0, L*.16), (r*.82, L*.14), (r*.7, 0), (r*.8, -L*.12)], (x, y+L*.36, z), 'darksteel', 20, rot=(-90, 0, 0))
     cyl(r*.74, .02*L, (x, y+L*.38, z), glow, axis='y', seg=20)
+
+
+def bottle(profile, liq, fill=.6, stopper='cork', neck=None, seg=24, rot=(0, 0, 0), glass='glass', at_=(0, 0, 0), flute=None, wall=.88):
+    """Glass vessel from an outer profile, filled to a share of its height, with a cork, glass or wax stopper."""
+    P = np.asarray(profile, float)
+    H, r = P[-1][1], P[-1][0]
+    with at(*at_, rot=rot):
+        lathe([(0, 0), *profile, (r*.72, H), (r*.7, H*.93), (0, H*.92)], m=glass, seg=seg, sm=0, flute=flute)
+        z = np.linspace(H*.03, H*fill, 12)
+        lathe([(0, H*.03), *[(np.interp(q, P[:, 1], P[:, 0])*wall, q) for q in z], (0, H*fill)], m=liq, seg=seg, flute=flute)
+        if stopper == 'cork':
+            cyl(r*.68, r*1.5, (0, 0, H-r*.6), 'wood#b98a58', r2=r*.85, seg=14)
+        elif stopper == 'glass':
+            cyl(r*.68, r, (0, 0, H-r*.6), glass, seg=14)
+            ball(r*1.25, (0, 0, H+r*1.4), glass, seg=14, rows=10)
+        elif stopper == 'wax':
+            lathe([(r*1.08, -r*1.1), (r*1.12, -r*.2), (r*1.0, r*.35), (0, r*.45)], (0, 0, H), 'wax#a3262a', 14)
+        torus(r*1.05, r*.14, (0, 0, H-r*.12), glass, seg=seg, seg2=6)
+
+
+def bird(L=.3, H=.3, body=.07, neck=(.05, .08), head=.045, beak=(.05, .012), coat='#7a5a3a', belly=None, cap=None, wing=None, tail=(.12, .05, 0), leg=(.1, .006), lm='skin#d8902a',
+         bm='gloss#e0a030', tilt=30, m='fur', eye=.008, wing_l=1., hook=False, web=False, neck_r=.5, fan=5, spread=0, wing_m=None, k=.02):
+    """Standing bird facing -Y. L is the body length, H the height of the body centre, tilt lifts the chest."""
+    a = math.radians(tilt)
+    d = np.array([0, -math.cos(a), math.sin(a)])
+    c = np.array([0, 0, H])
+    f, b = c+d*L*.28, c-d*L*.3
+    n1 = f+[0, -neck[0], neck[1]]
+    be, wi = belly or coat, wing or coat
+    sdf([(tuple(f), tuple(b), body, body*.62, coat), (tuple(c+d*L*.12+[0, -body*.25, -body*.28]), None, (body*.86, body*1.15, body*.86), 0, be),
+         (tuple(f+[0, 0, body*.2]), tuple(n1), body*neck_r*1.25, head*.8, cap or coat), (tuple(n1), None, (head, head*1.1, head), 0, cap or coat)], k, 44, m)
+    up = np.cross((1, 0, 0), d)
+    wm = (wing_m or m)+wi
+    for s in sides():
+        for i in range(6):
+            t = i/5
+            p = c+d*L*(.2-.2*t)+[s*(body*(.93-.03*t)), 0, body*(.35-.5*t)]
+            l = L*wing_l*(.5+.3*t)*(1 if i < 5 else .9)
+            with at(*p, rot=(0, 0, -90 if s > 0 else -90)):
+                with at(rot=(0, 0, 180)):
+                    sheet(lambda u, v: (l*u*math.cos(a)+math.sin(a)*(v-.5)*body*.75*math.sin(math.pi*min(1, u*.8+.2)), -s*(body*.16*math.sin(math.pi*u)-u*body*.35+s*0)*1.0-s*i*.0012*body/.07, -l*u*math.sin(a)+math.cos(a)*(v-.5)*body*.75*math.sin(math.pi*min(1, u*.8+.2))), 6, 3, wm, body*.05)
+        ball(eye, tuple(n1+[s*head*.82, -head*.45, head*.2]), 'gloss#15100d', seg=8, rows=6)
+        if leg[0]:
+            hip = c+[s*body*.45, 0, -body*.55]
+            rod(tuple(hip), (s*body*.5, 0, leg[1]*1.2), leg[1], lm, seg=7)
+            for q in (-28, 0, 28):
+                r = math.radians(q)
+                rod((s*body*.5, 0, leg[1]), (s*body*.5+math.sin(r)*body*.7, -math.cos(r)*body*.75, leg[1]*.7), leg[1]*.8, lm, leg[1]*.5, 6)
+            rod((s*body*.5, 0, leg[1]), (s*body*.5, body*.35, leg[1]*.7), leg[1]*.8, lm, leg[1]*.5, 6)
+            if web:
+                extr([(0, 0), (-body*.36, -body*.7), (0, -body*.76), (body*.36, -body*.7)], leg[1]*.9, (s*body*.5, 0, 0), lm, 'xy', b=0)
+    bl, br = beak
+    tip = n1+[0, -head*.85, 0]
+    if hook:
+        tube([tuple(tip), tuple(tip+[0, -bl*.6, br*.2]), tuple(tip+[0, -bl*.95, -bl*.25]), tuple(tip+[0, -bl*.85, -bl*.62])], [br*1.1, br, br*.6, br*.08], bm, 9)
+    else:
+        rod(tuple(tip+[0, head*.1, 0]), tuple(tip+[0, -bl, -bl*.12]), br, bm, br*.12, 9)
+    tl, tw, lift = tail
+    e = c-d*L*.42
+    for i in range(fan):
+        q = (i-(fan-1)/2)
+        with at(*e, rot=(0, 0, 90+q*(8+spread))):
+            sheet(lambda u, v: (tl*u-body*.4, (v-.5)*tw*math.sin(math.pi*(.25+.6*u)), (-math.sin(a)*.8+lift)*tl*u+abs(q)*-.002), 5, 2, wm, body*.04)
+    return n1, e
+
+
+def fish(L, R, m='scale', fin='leaf', n=16, eye=.02, dorsal=(.2, .6, .2), tail=.25, sweep=.4, pec=.15, anal=.12, tint=None, z=0., mouth=True):
+    """Fish facing -Y. R lists (half width, half height, position 0..1, z offset)."""
+    a = np.arange(n)*TAU/n
+    r = np.array(R, float)
+    q = np.linspace(0, 1, 18)
+    w, h, o = (np.interp(q, r[:, 2], r[:, i]) for i in (0, 1, 3))
+    rings = [np.c_[w[i]*np.cos(a), np.full(n, (q[i]-.5)*L), h[i]*np.sin(a)+o[i]+z] for i in range(18)]
+    V = np.array(rings).reshape(-1, 3)
+    T = None
+    if tint:
+        lo, hi = lin(tint[0]), lin(tint[1])
+        k = np.clip(.5+.75*np.tile(np.sin(a), 18), 0, 1)[:, None]
+        T = lo+(hi-lo)*k
+        T = np.vstack([T, T[:n].mean(0), T[-n:].mean(0)])
+    loft(rings, m, tint=T, soft=70)
+    zz = lambda y, s: float(np.interp(y, q, o)+s*np.interp(y, q, h)*.93)+z
+    y0, y1, dh = dorsal
+    if dh:
+        P = [((y-.5)*L, zz(y, 1)) for y in np.linspace(y0, y1, 6)]
+        extr(P+[((y1+.06-.5)*L, zz(y1, 1)+dh*.45), ((y0+(y1-y0)*.45-.5)*L, zz(.5*(y0+y1), 1)+dh), ((y0+.05-.5)*L, zz(y0, 1)+dh*.6)][::1], .012*L, m=fin, plane='yz', b=0)
+    if anal:
+        extr([((.62-.5)*L, zz(.62, -1)), ((.78-.5)*L, zz(.78, -1)), ((.82-.5)*L, zz(.78, -1)-anal*.8), ((.72-.5)*L, zz(.66, -1)-anal)], .01*L, m=fin, plane='yz', b=0)
+    if tail:
+        e = L*.5
+        zt = float(o[-1])+z
+        extr([(e-.05*L, zt-h[-1]*.8), (e-.05*L, zt+h[-1]*.8), (e+tail*sweep*1.6, zt+tail), (e+tail*.95, zt+tail*.75), (e+tail*sweep, zt), (e+tail*.95, zt-tail*.75), (e+tail*sweep*1.6, zt-tail)], .012*L, m=fin, plane='yz', b=0)
+    for s in sides():
+        if pec:
+            i = 5
+            leaf(pec*1.6, pec*.8, (s*w[i]*.9, (q[i]-.5)*L, o[i]+z-h[i]*.3), fin, (0, 22, 48 if s > 0 else 132), droop=.2, t=.006*L)
+        i = 2
+        ball(eye, (s*w[i]*.86, (q[i]-.5)*L, o[i]+z+h[i]*.35), 'gloss#f4f0dc', s=(.5, 1, 1), seg=12, rows=8)
+        ball(eye*.62, (s*(w[i]*.86+eye*.25), (q[i]-.5)*L-.0, o[i]+z+h[i]*.35), 'gloss#101010', s=(.6, 1, 1), seg=10, rows=7)
+
+
+def shop(w=6, d=5, h=3.2, wall='brick', awn=('cloth#c8453a', 'cloth#f2ebdc'), floors=1, trim='white', sign='enamel#2f4f5a', roof='concrete', front='walnut', stripes=8, up=2, base='stone', dx=None):
+    """Flat-roofed shopfront facing -Y: glazed ground floor, sign board, striped awning. Returns the roof height."""
+    H = h*floors+.35
+    box(w+.2, d+.2, .15, m=base)
+    box(w, d, H, (0, 0, .15), wall, b=.02)
+    y = -d/2
+    dx = w*.28 if dx is None else dx
+    box(w*.96, .12, 2.75, (0, y-.02, .15), front)
+    x0, x1 = -w*.46, dx-.65
+    box(x1-x0, .06, 1.75, ((x0+x1)/2, y-.07, .75), 'gloss#35505c')
+    for i in range(4):
+        box(.06, .1, 1.8, (x0+(x1-x0)*i/3, y-.08, .72), front)
+    box(x1-x0, .12, .08, ((x0+x1)/2, y-.08, 2.48), front)
+    box(1.0, .07, 2.15, (dx, y-.07, .17), 'gloss#35505c')
+    for s in sides():
+        box(.09, .1, 2.2, (dx+s*.5, y-.09, .15), trim)
+    box(1.09, .1, .1, (dx, y-.09, 2.32), trim)
+    box(.03, .06, .5, (dx-.36, y-.14, 1.0), 'brass')
+    box(w*.98, .16, .55, (0, y-.06, 2.92), sign)
+    box(w*1.0, .2, .06, (0, y-.07, 3.47), trim)
+    if awn:
+        k = stripes
+        for i in range(k):
+            x = -w*.47+w*.94*(i+.5)/k
+            beam((x, y-.12, 2.9), (x, y-1.1, 2.42), w*.94/k, .025, awn[i % 2])
+            box(w*.94/k, .02, .16, (x, y-1.1, 2.26), awn[i % 2])
+    for f in range(1, floors):
+        for i in range(up):
+            window(1.0, 1.4, (-w/2+w*(i+.5)/up, y, .5+f*h+.55), frame=trim)
+    for s in sides():
+        box(.14, d+.24, .35, (s*(w/2+.05), 0, H), trim)
+        box(w, .14, .35, (0, s*(d/2+.05), H), trim)
+    box(w-.05, d-.05, .05, (0, 0, H+.13), roof)
+    return H+.15
+
+
+GLYPH = {  # strokes on a 0..4 by 0..6 grid
+    'A': '0024 4024 1232', 'B': '00063645340304 033442413000', 'C': '4536160501103041', 'D': '000626442000', 'E': '46060040 0333', 'F': '460600 0333', 'G': '45361605011030414323',
+    'H': '0006 4046 0343', 'I': '2026', 'J': '4641301001', 'K': '0006 4603 1440', 'L': '060040', 'M': '0006234640', 'N': '00064046', 'O': '011030414536160501', 'P': '00063645443303',
+    'Q': '011030414536160501 2240', 'R': '00063645443303 2340', 'S': '011030414233130405163645', 'T': '0646 2620', 'U': '060110304146', 'V': '062046', 'W': '0610233046', 'X': '0046 0640',
+    'Y': '062346 2320', 'Z': '06460040', '0': '011030414536160501', '1': '152620', '2': '05163645420040', '3': '064624334241301001', '4': '30360242', '5': '460603334241301001', '7': '064620', '+': '2125 0343', '-': '1333', '!': '2622 2120', '&': '4005 0516252401103042',
+}
+
+
+def text(s, h, at_=(0, 0, 0), m='white', rot=(0, 0, 0), t=None, w=None):
+    """Raised lettering facing -Y, centred on x with its foot at at_. h is the capital height."""
+    t = t or h*.12
+    w = w or h*.15
+    k = h/6
+    adv = {'I': 2.6, ' ': 3., '1': 4., '!': 2.6, 'M': 6.2, 'W': 6.2}
+    total = sum(adv.get(c, 5.6) for c in s)*k
+    with at(*at_, rot=rot):
+        x = -total/2
+        for c in s:
+            a = adv.get(c, 5.6)*k
+            for n, st in enumerate(GLYPH.get(c, '').split()):
+                p = [(int(st[i])*k+x+(a-4*k)/2, int(st[i+1])*k) for i in range(0, len(st)-1, 2)]
+                for q, r in zip(p, p[1:]):
+                    d = np.subtract(r, q)
+                    e = d/max(np.linalg.norm(d), 1e-9)*w*.45
+                    beam((q[0]-e[0], 0, q[1]-e[1]), (r[0]+e[0], 0, r[1]+e[1]), w, t, m, (0, -1, 0))
+            x += a
+
+
+def person(H=1.75, sk='#d9a07a', top='#3f6a9a', low='#3a3f4a', shoe='#2a211c', hair='#3a2618', w=1., arms=None, sleeve=None, hs='short', robe=None, belt='leather#3a2618', belly=0., stance=.1,
+           head=1., beard=None, eye='gloss#1c1512', m='cloth', nose=True, lean=0., foot=0.):
+    """Standing figure facing -Y. arms holds (elbow, hand) for the right (-X) and left (+X) arm, in shares of the height.
+    Returns the centre of the head and both hands."""
+    h = H/1.75
+    s_ = sleeve or top
+    A = arms or (((-.17, .01, .62), (-.175, -.05, .47)), ((.17, .01, .62), (.175, -.05, .47)))
+    P = [((0, 0, 1.0*h), (0, lean*.5, 1.3*h), .125*w*h, .15*w*h, top), ((0, lean, 1.38*h), (0, lean, 1.46*h), .12*w*h, .055*h, top)]
+    if belly:
+        P.append(((0, -.05*h, 1.05*h), None, (.17*w*h, belly, .19*h), 0, top))
+    if robe:
+        P += [((0, 0, 1.0*h), (0, .01, .12*h), .13*w*h, .23*w*h, robe)]
+    else:
+        P.append(((0, 0, .95*h), None, (.15*w*h, .11*w*h, .1*h), 0, low))
+        for s in sides():
+            P += [((s*.075*w*h, 0, .9*h), (s*(.08+stance*.4)*h, -.01, .5*h), .082*w*h, .06*w*h, low), ((s*(.08+stance*.4)*h, -.01, .5*h), (s*(.08+stance*.6)*h, .015, .12*h), .06*w*h, .045*w*h, low)]
+    hands = []
+    for s, (e, q) in zip(sides(), A):
+        a = np.array((s*.17*w*h, lean, 1.39*h))
+        e, q = np.array(e)*H, np.array(q)*H
+        P += [(tuple(a), tuple(e), .06*w*h, .047*w*h, s_), (tuple(e), tuple(q+(e-q)*.18), .046*w*h, .036*w*h, s_)]
+        d = (q-e)/np.linalg.norm(q-e)
+        c = q+d*.03*h
+        ball(.045*h, tuple(c), 'skin'+sk, s=(.8, .95, 1.1), seg=12, rows=9)
+        rod(tuple(q-d*.06*h), tuple(c), .028*h, 'skin'+sk, seg=9)
+        hands.append(c)
+    sdf(P, .022*h, 60, m, cuts=[((0, 0, -3), None, (9, 9, 3.05))] if robe else ())
+    for s in sides():
+        x = s*(.08+stance*.6)*h if not robe else s*.09*h
+        sdf([((x, .03*h, .06*h), (x*1.12, -.11*h, .042*h), .052*h, .043*h, shoe)], .01, 20, 'plastic')
+    if belt:
+        torus(.142*w*h, .017*h, (0, -(belly*.25), 1.0*h), belt, seg=26, seg2=6)
+        box(.05*h, .02*h, .04*h, (0, -.158*w*h-belly*.25, .98*h), 'brass')
+    c = np.array((0, lean-.012*h, 1.6*h))
+    r = .105*h*head
+    sdf([(tuple(c+[0, 0, r*.25]), None, (r*.92, r*1.05, r*1.0), 0, sk), (tuple(c+[0, -r*.18, -r*.45]), None, (r*.68, r*.75, r*.66), 0, sk), (tuple(c-[0, -.01, r*.6]), (0, lean, 1.44*h), .05*h, .055*h, sk)], .02*h, 30, 'skin')
+    for s in sides():
+        ball(r*.17, tuple(c+[s*r*.36, -r*.88, r*.18]), 'gloss#f4f1ea', s=(1, .5, 1), seg=10, rows=7)
+        ball(r*.1, tuple(c+[s*r*.36, -r*.965, r*.18]), eye, s=(1, .5, 1.15), seg=8, rows=6)
+        rod(tuple(c+[s*r*.18, -r*.98, r*.46]), tuple(c+[s*r*.55, -r*.87, r*.46]), r*.05, 'cloth'+(hair or '#4a3a2a'), seg=6)
+        ball(r*.24, tuple(c+[s*r*.92, 0, r*.05]), 'skin'+sk, s=(.4, .8, 1.1), seg=9, rows=7)
+    if nose:
+        ball(r*.17, tuple(c+[0, -r*1.02, -r*.06]), 'skin'+sk, s=(.8, 1, 1.1), seg=9, rows=7)
+    rod(tuple(c+[-r*.24, -r*.86, -r*.5]), tuple(c+[r*.24, -r*.86, -r*.5]), r*.04, 'skin#8a3f36', seg=6)
+    if hair:
+        hm = 'fur'+hair
+        ball(r*1.09, tuple(c+[0, r*.14, r*.34]), hm, s=(.95, 1.02, .98), rot=(-22, 0, 0), seg=20, rows=12, lo=2)
+        if hs in ('long', 'bun', 'pony'):
+            ball(r*1.05, tuple(c+[0, r*.32, r*.12]), hm, s=(.98, .85, 1.12), seg=18, rows=12)
+        if hs == 'long':
+            tube([tuple(c+[0, r*.5, 0]), tuple(c+[0, r*.75, -r*1.2]), tuple(c+[0, r*.95, -r*2.6])], [r*.9, r*.85, r*.3], hm, 12, 4, flat=.5)
+        elif hs == 'bun':
+            ball(r*.45, tuple(c+[0, r*.75, r*1.05]), hm, seg=14, rows=10)
+        elif hs == 'pony':
+            tube([tuple(c+[0, r*.9, r*.7]), tuple(c+[0, r*1.7, r*.2]), tuple(c+[0, r*1.6, -r*1.4])], [r*.25, r*.34, r*.05], hm, 9, 4)
+        elif hs == 'spiky':
+            for i in range(14):
+                a, e = i*2.4, .35+.9*(i % 5)/5
+                d = np.array([math.cos(a)*math.cos(e), math.sin(a)*math.cos(e), math.sin(e)])
+                rod(tuple(c+[0, r*.12, r*.34]+d*r*.7), tuple(c+[0, r*.12, r*.34]+d*r*1.6), r*.3, hm, .002, 6)
+    if beard:
+        l = beard[1]*r
+        tube([tuple(c+[0, -r*.62, -r*.42]), tuple(c+[0, -r*.85, -r*.6-l*.4]), tuple(c+[0, -r*.75, -r*.6-l])], [r*.62, r*.5, r*.06], 'fur'+beard[0], 12, 4, flat=.65)
+        for s in sides():
+            tube([tuple(c+[0, -r*1.0, -r*.3]), tuple(c+[s*r*.35, -r*.95, -r*.36]), tuple(c+[s*r*.55, -r*.82, -r*.6])], [r*.13, r*.12, r*.03], 'fur'+beard[0], 7)
+    return c, hands[0], hands[1]
+
+
+def hullboat(L, W, D, m='wood', bow=.35, stern=.75, sheer=.25, deck=.8, n=18, inner=None, z=0., dm='oak', keel=.6, wall=.03, gunwale='walnut', tint=None):
+    """Open boat hull facing -Y with a floor at a share of its depth. Returns half width at y in -.5..5."""
+    t = np.linspace(0, 1, n)
+    wf = lambda q: W/2*(np.clip(q/bow, 0, 1)**.62 if q < bow else 1-(1-stern)*((q-bow)/(1-bow))**2)
+    top = lambda q: D+sheer*(2*q-1)**2*(1.3 if q < .5 else .7)
+    A = np.linspace(0, math.pi, 13)
+    def sec(q, o):
+        w, tz = max(wf(q)-o, .004), top(q)
+        b = o+D*.5*max(0, (1-q/bow))**2 if q < bow else o
+        return [(w*math.copysign(abs(math.cos(a))**keel, math.cos(a)), -L/2+L*q+(o*1.5 if q < .5 else -o)*(1-abs(2*q-1) < .12), z+tz-(tz-b)*math.sin(a)**.8) for a in A]
+    O = np.array([sec(q, 0) for q in t])
+    I = np.array([sec(q, wall) for q in t])
+    k = len(A)
+    def skin(G, flip, mat):
+        F = []
+        for i in range(n-1):
+            for j in range(k-1):
+                a, b, c, d = i*k+j, i*k+j+1, (i+1)*k+j+1, (i+1)*k+j
+                F += [(a, b, c), (a, c, d)] if flip else [(a, c, b), (a, d, c)]
+        emit(G.reshape(-1, 3), F, mat, grain='y')
+    skin(O, True, m)
+    skin(I, False, inner or m)
+    for i, fl in ((n-1, 1),):
+        for G, f in ((O, 1), (I, 0)):
+            c = len(G[i])
+            V = np.vstack([G[i], G[i].mean(0)])
+            emit(V, [(j, c, j+1) if f else (j, j+1, c) for j in range(c-1)]+[(c-1, c, 0) if f else (c-1, 0, c)], m if f else (inner or m))
+    for s in (0, k-1):
+        tube((O[:, s]+I[:, s])/2, wall*1.05, gunwale, 7, 0)
+    beam(tuple((O[-1, 0]+I[-1, 0])/2), tuple((O[-1, -1]+I[-1, -1])/2), wall*2, wall*2, gunwale)
+    if deck is not None:
+        zf = z+D*deck
+        P = [(wf(q)-wall*1.2, -L/2+L*q) for q in np.linspace(.05, .985, 16)]
+        fz = max(0., deck)
+        P = [(max(.01, x*(1-(1-fz)**2.2 if fz < 1 else 1)), y) for x, y in P]
+        extr(P+[(-x, y) for x, y in P[::-1]], wall, (0, 0, zf), dm, 'xy', b=0, grain='y')
+    return wf, top
+
+
+def sail(w0, w1, h, at_=(0, 0, 0), m='canvas#efe6d0', belly=.18, rot=(0, 0, 0), rows=8):
+    """Square sail bulging towards -Y, hanging from its top edge down by h."""
+    sheet(lambda u, v: ((u-.5)*(w0+(w1-w0)*v), -belly*math.sin(math.pi*u)**.7*math.sin(math.pi*(v*.85+.12)), -h*v), 12, rows, m, .006, at_, rot)
