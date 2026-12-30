@@ -499,7 +499,7 @@
    0.456
   ],
   "triangles": 33184,
-  "bytes": 1626640,
+  "bytes": 1693980,
   "moving_parts": [
    "wheel_l",
    "wheel_r"
@@ -1189,10 +1189,10 @@
   "size_m": [
    1.648,
    0.645,
-   0.656
+   0.657
   ],
   "triangles": 39688,
-  "bytes": 1611764,
+  "bytes": 1786848,
   "moving_parts": [
    "wheel"
   ],
