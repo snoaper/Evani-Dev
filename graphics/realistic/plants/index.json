@@ -353,12 +353,12 @@
    "tree"
   ],
   "size_m": [
-   8.352,
-   17.727,
-   8.058
+   8.92,
+   17.837,
+   7.715
   ],
-  "triangles": 36540,
-  "bytes": 3005664,
+  "triangles": 29544,
+  "bytes": 2336584,
   "own_textures": true
  },
  "fan-palm": {
