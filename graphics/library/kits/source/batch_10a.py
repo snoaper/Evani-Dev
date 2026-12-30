@@ -6,7 +6,7 @@ from parts10 import *  # noqa: F401,F403
 SP = 'open-world-rpg puzzle-platformer 3d-action-adventure'
 
 
-@asset('buildings', 'clock-tower-steampunk', SP+' city-builder', 'brass gears victorian landmark', 30500)
+@asset('buildings', 'clock-tower-steampunk', SP+' city-builder', 'brass gears victorian landmark', 26000)
 def _():
     st, bk, cu, br = 'stone#8a8478', 'brick#7a4a38', 'copper', 'brass'
     for i in range(3):
