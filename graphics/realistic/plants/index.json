@@ -637,12 +637,12 @@
    "potted"
   ],
   "size_m": [
-   0.764,
+   0.765,
    0.84,
    0.179
   ],
-  "triangles": 21456,
-  "bytes": 2309072,
+  "triangles": 26064,
+  "bytes": 2129620,
   "own_textures": true
  },
  "ornamental-grass": {
