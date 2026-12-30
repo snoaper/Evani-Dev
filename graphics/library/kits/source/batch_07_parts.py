@@ -818,10 +818,21 @@ def finray(base, tip, m='leaf#ffffff', c0='#e07020', c1='#f8c080', n=14, nv=4, w
 
 
 def scute(L, w, h, at_, m='scale#3f5028', rot=(0, 0, 0)):
-    """Keeled horny plate along y, highest towards the back."""
-    P = [(-w/2, -L/2, 0), (w/2, -L/2, 0), (w/2*.9, L/2, 0), (-w/2*.9, L/2, 0), (0, -L*.42, h*.35), (0, L*.3, h), (0, L*.56, h*.55)]
-    F = [(0, 1, 4), (1, 2, 5), (1, 5, 4), (3, 0, 4), (3, 4, 5), (2, 6, 5), (3, 5, 6), (2, 3, 6)]
-    return emit(P, F, m, at_, rot, soft=25)
+    """Keeled horny plate along y: domed sides, a sharp ridge that rises towards the back, a hooked end."""
+    V, F, C = [], [], []
+    ys, xs = np.linspace(0, 1, 6), (-1, -.62, -.2, 0, .2, .62, 1)
+    for v in ys:
+        k = math.sin(math.pi*min(1, .16+.8*v))**.5
+        for u in xs:
+            z = h*((1-abs(u)**1.6)*.42*k+max(0, 1-abs(u)*4)*(.12+.62*v**1.4)*(1-max(0, v-.86)*2.4))
+            V.append((u*w/2*k, (v-.5)*L+.14*L*max(0, 1-abs(u)*4)*v**4, z))
+            C.append(.62+.5*max(0, 1-abs(u)*3.5)+.12*v)
+    n = len(xs)
+    for i in range(5):
+        for j in range(n-1):
+            q = i*n+j
+            F += [(q, q+1, q+n+1), (q, q+n+1, q+n)]
+    return emit(V, F, m, at_, rot, soft=40, tint=np.array(C)[:, None]*np.ones(3))
 
 
 def claw(at_, L, r, a, m='bone#4a4234', down=.5):

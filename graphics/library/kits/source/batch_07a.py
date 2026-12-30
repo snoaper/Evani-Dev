@@ -9,7 +9,7 @@ HR = 'survival-horror psychological-horror escape-room-and-hidden-object point-a
 @asset('fantasy', 'coffin-open-vampire', HR, 'casket halloween gothic')
 def _():
     o = np.array([(-.24, -.95), (.24, -.95), (.4, .45), (.25, .95), (-.25, .95), (-.4, .45)])
-    w, g, red = 'wood#3a2519', 'gold', 'cloth#8a1626'
+    w, g, red = 'wood#3a2519', 'gold', 'velvet#a01a2e'
     extr(inset(o, -.03), .035, m=w, plane='xy', b=.01)
     extr(inset(o, -.012), .03, (0, 0, .034), w, 'xy', b=.012)
     extr(o*.98, .4, (0, 0, .06), w, 'xy', b=.004, holes=[inset(o*.98, .035)])
@@ -42,7 +42,7 @@ def _():
         hw = np.interp(y, [-.95, .45, .95], [.24, .4, .25])-.075
         p = rbox(2*hw, .17, .075, (0, y, .085), red, r=.036, n=4, nd=(8, 1, 1))
         rough(p, .006, 14)
-    p = rbox(.36, .23, .06, (0, .68, .16), 'cloth#d9c3c0', (6, 0, 0), r=.028, n=4, nd=(10, 7, 2), puff=.03)
+    p = rbox(.36, .23, .06, (0, .68, .16), 'cloth#e0cdc8', (6, 0, 0), r=.028, n=4, nd=(10, 7, 2), puff=.03)
     rough(p, .007, 16)
     k = rrect(.37, .24, .02, 3)
     stitch([(x, .68+y, .197+y*.1) for x, y in k], 44, 'gold', .0022, True)
@@ -316,7 +316,7 @@ def _():
 @asset('nature', 'scarecrow-sinister', HR+' farming-sim', 'field halloween pumpkin')
 def _():
     thrift(1.8)
-    d, sk, st = 'wood#85776a', 'cloth#6b5238', 'straw'
+    d, sk, st = 'wood#85776a', 'canvas#7a5c3c', 'straw'
     log((0, 0, -.02), (0, 0, 1.75), .075, .07, d, (1, 0, 0), wear=.14, r=.02); log((-.85, .01, 1.36), (.85, .01, 1.3), .055, .055, d, wear=.16, r=.018); lash((-.05, .01, 1.33), (.06, .01, 1.33), .05, .009)
     scatter(5, .28, .09, 'soil', .02, sub=1); ground(.32, .07, 'soil')
     # coat: draped, with folds and a torn hem
@@ -1006,7 +1006,7 @@ OF = 'job-simulator life-sim tycoon escape-room-and-hidden-object'
 
 @asset('home', 'office-chair-swivel', OF, 'desk seat furniture')
 def _():
-    k, c = 'black', 'cloth#33404f'
+    k, c = 'black', 'knit~.4#3a485a'
     for i in ring(5, 0, 90):
         tube([(.02, 0, .125), (.12, 0, .118), (.24, 0, .098), (.325, 0, .082)], [.034, .031, .024, .018], k, 12, 4, flat=1.15); cyl(.007, .05, (.318, 0, .048), 'steel')
         for y in sides():
@@ -1330,7 +1330,7 @@ def _():
     for s in sides():
         with wall((s*.37, 0, .5), 'x' if s > 0 else '-x'):
             plate(.36, .74, .008, d, r=.03, screws=.013, kind=rivet, sm='metal#565c62')
-    box(.515, .42, .012, (0, .01, .5), 'steel'); box(.5, .01, .69, (0, .225, .155), 'cloth#5a1a20')
+    box(.515, .42, .012, (0, .01, .5), 'steel'); box(.5, .01, .69, (0, .225, .155), 'velvet#7a2030')
     with node('door', -.355, -.275, .5, (0, 0, -78)):
         with at(.355, -.02, 0):
             extr(rrect(.72, .9, .03, 4), .07, (0, -.03, 0), m, b=.012); extr(rrect(.57, .75, .02, 4), .05, (0, .03, 0), 'steel', b=.008); extr(rrect(.5, .66, .02, 4), .04, (0, .065, 0), 'metal#565c62', b=.01)
@@ -1490,7 +1490,7 @@ def _():
             p = rbox(1, 1, 1, m='snow', r=.08, n=2, c=True, nd=(3, 2, 1)); o = rand(-.015, .03)
             p.V = np.array([(lambda r, t: (r*math.cos(t), y+.146*2*v, .06+r*math.sin(t)*1.12))(.5+(.22+o)*(w+.5), a0+(a1-a0)*(u+.5)) for u, v, w in p.local]); p.F = p.F[:, ::-1]; p.local = p.V.copy(); rough(p, .012, 7); hue(p, lambda V: mix('#cfe2f0', '#ffffff', np.clip(V[:, 2]*.8+.4, 0, 1)))
     extr(np.vstack([[(-.49, .0), (.49, 0)], [(.49*math.cos(t), .55*math.sin(t)) for t in np.linspace(0.05, math.pi-.05, 10)]]), .05, (0, -1.5, .06), 'glow#ff9a40*.35')
-    sheet(lambda u, v: ((u-.5)*.9+.02*math.sin(v*7), -2.55+1.1*v, .165+.02*math.sin(u*9)*math.sin(v*11)), 10, 10, 'fur#8a6a4a', .03)
+    sheet(lambda u, v: ((u-.5)*.9+.02*math.sin(v*7), -2.55+1.1*v, .165+.02*math.sin(u*9)*math.sin(v*11)), 10, 10, 'fur#8a6a4a', .03); fur(.09, (0, -1, .1), lift=.3, n=700)
     # drift, spade, fish line and lantern
     for x, y, k in ((1.5, -.9, .5), (-1.6, .7, .55), (-1.35, -1.1, .4), (.6, 1.6, .6)):
         blob(k, (x, y, .02), 'snow', (1.3, 1, .32), n=.1, sub=3)
@@ -1522,7 +1522,7 @@ def _():
     for z, y in ((.8, -.29), (.94, -.312), (1.07, -.285)):
         lathe([(0, 0), (.03, 0), (.034, .005), (.034, .009), (.026, .012), (.022, .008), (0, .008)], (0, y+.008, z), k, 22, FACE['-y']); [cyl(.004, .004, (x*.008, y-.002, z+q*.008), 'snow', axis='y', seg=8) for x in sides() for q in sides()]
     # knitted scarf: twisted ribs and two fringed ends
-    c1, c2 = 'cloth#c22a26', 'cloth#f0e6d2'
+    c1, c2 = 'knit#d8302a', 'knit#f6ecd8'
     for q in range(3):
         a = np.linspace(0, TAU, 40, endpoint=False); tube([((.2+.018*math.cos(q*2.1+t*2))*math.cos(t), (.19+.018*math.cos(q*2.1+t*2))*math.sin(t)-.005, 1.19+.03*math.sin(q*2.1+t*2)-.02*math.sin(t)) for t in a], .034, c1, 9, 0, True)
     for x, y, L, tw in ((.09, -.27, .42, .1), (.145, -.24, .33, -.12)):
@@ -1541,7 +1541,7 @@ def _():
         with at(s*.36, -.015, 1.075):
             blob(.03, (0, 0, .015), 'snow', (1.6, .9, .5), n=.1, sub=2)
     with at(.015, .015, 1.545, (-3, 7, 0)):
-        h = lathe([(0, .012), (.17, .012), (.24, .004), (.272, .016), (.276, .024), (.268, .028), (.235, .018), (.17, .026), (.158, .05), (.162, .16), (.172, .235), (.168, .25), (.12, .252), (.05, .243), (0, .245)], m='cloth#24262c', seg=40, sm=2); rough(h, .005, 9)
+        h = lathe([(0, .012), (.17, .012), (.24, .004), (.272, .016), (.276, .024), (.268, .028), (.235, .018), (.17, .026), (.158, .05), (.162, .16), (.172, .235), (.168, .25), (.12, .252), (.05, .243), (0, .245)], m='velvet#2a2c33', seg=40, sm=2); rough(h, .005, 9)
         lathe([(.162, .032), (.168, .034), (.168, .078), (.162, .08)], m=c1, seg=36)
         for a in (20, -20):
             leaf(.075, .042, (.16, -.05, .06), 'leaf#2f6a35', (0, -20, -30+a*2), t=.002, n=6)
