@@ -34,7 +34,7 @@
    0.074
   ],
   "triangles": 31356,
-  "bytes": 1059404,
+  "bytes": 1051944,
   "sources": {},
   "own_textures": true
  },
@@ -73,7 +73,7 @@
    0.298
   ],
   "triangles": 3356,
-  "bytes": 571500,
+  "bytes": 476584,
   "sources": {},
   "own_textures": true
  },
@@ -111,7 +111,7 @@
    0.163
   ],
   "triangles": 41936,
-  "bytes": 1710604,
+  "bytes": 1703476,
   "sources": {},
   "own_textures": true
  },
@@ -150,8 +150,8 @@
    0.244,
    0.075
   ],
-  "triangles": 67012,
-  "bytes": 4663856,
+  "triangles": 52340,
+  "bytes": 3622800,
   "sources": {},
   "own_textures": true
  },
@@ -166,11 +166,11 @@
   ],
   "size_m": [
    0.349,
-   0.02,
+   0.017,
    0.036
   ],
-  "triangles": 42250,
-  "bytes": 1717872,
+  "triangles": 43228,
+  "bytes": 1575580,
   "sources": {},
   "own_textures": true
  },
@@ -188,8 +188,8 @@
    0.113,
    0.124
   ],
-  "triangles": 97636,
-  "bytes": 5362500,
+  "triangles": 60036,
+  "bytes": 3613564,
   "sources": {},
   "own_textures": true
  },
@@ -234,17 +234,22 @@
   "own_textures": true
  },
  "cast-iron-skillet": {
-  "title": "T",
+  "title": "Cast-iron skillet",
   "tags": [
-   "t"
+   "cast",
+   "cookware",
+   "frying",
+   "iron",
+   "pan",
+   "skillet"
   ],
   "size_m": [
    0.418,
    0.058,
    0.284
   ],
-  "triangles": 45516,
-  "bytes": 2250884,
+  "triangles": 32796,
+  "bytes": 1512292,
   "sources": {},
   "own_textures": true
  },
@@ -258,12 +263,12 @@
    "wedge"
   ],
   "size_m": [
-   0.122,
-   0.063,
-   0.088
+   0.121,
+   0.062,
+   0.087
   ],
-  "triangles": 80700,
-  "bytes": 2440424,
+  "triangles": 72568,
+  "bytes": 2294148,
   "sources": {},
   "own_textures": true
  },
@@ -279,11 +284,11 @@
   ],
   "size_m": [
    0.334,
-   0.02,
+   0.018,
    0.049
   ],
-  "triangles": 30756,
-  "bytes": 1345756,
+  "triangles": 32518,
+  "bytes": 1335244,
   "sources": {},
   "own_textures": true
  },
@@ -302,7 +307,7 @@
    0.25
   ],
   "triangles": 1596,
-  "bytes": 771216,
+  "bytes": 737936,
   "sources": {},
   "own_textures": true
  },
@@ -355,12 +360,12 @@
    "saucepan"
   ],
   "size_m": [
-   0.342,
+   0.345,
    0.099,
    0.168
   ],
-  "triangles": 59978,
-  "bytes": 1882344,
+  "triangles": 52398,
+  "bytes": 1594300,
   "sources": {},
   "own_textures": true
  },
@@ -380,7 +385,7 @@
    0.11
   ],
   "triangles": 50396,
-  "bytes": 2743600,
+  "bytes": 2550344,
   "sources": {},
   "own_textures": true
  },
@@ -498,7 +503,7 @@
    0.057
   ],
   "triangles": 50904,
-  "bytes": 1895072,
+  "bytes": 1859668,
   "sources": {},
   "own_textures": true
  },
@@ -514,10 +519,10 @@
   "size_m": [
    0.158,
    0.05,
-   0.085
+   0.087
   ],
-  "triangles": 36968,
-  "bytes": 2065728,
+  "triangles": 44444,
+  "bytes": 2207576,
   "sources": {},
   "own_textures": true
  },
@@ -535,8 +540,8 @@
    0.094,
    0.072
   ],
-  "triangles": 74990,
-  "bytes": 1818760,
+  "triangles": 64338,
+  "bytes": 1577480,
   "sources": {},
   "own_textures": true
  },
@@ -556,8 +561,8 @@
    0.102,
    0.103
   ],
-  "triangles": 96530,
-  "bytes": 4225792,
+  "triangles": 88370,
+  "bytes": 3405060,
   "sources": {},
   "own_textures": true
  },
@@ -594,7 +599,7 @@
    0.057
   ],
   "triangles": 30684,
-  "bytes": 1178488,
+  "bytes": 1188496,
   "sources": {},
   "own_textures": true
  },
@@ -609,11 +614,11 @@
   ],
   "size_m": [
    0.292,
-   0.023,
+   0.02,
    0.087
   ],
-  "triangles": 32978,
-  "bytes": 1451900,
+  "triangles": 33796,
+  "bytes": 1348384,
   "sources": {},
   "own_textures": true
  },
@@ -709,7 +714,7 @@
    0.057
   ],
   "triangles": 76198,
-  "bytes": 1782824,
+  "bytes": 1781124,
   "sources": {},
   "own_textures": true
  },
@@ -746,7 +751,7 @@
    0.077
   ],
   "triangles": 34700,
-  "bytes": 1351912,
+  "bytes": 1284788,
   "sources": {},
   "own_textures": true
  },
@@ -761,11 +766,11 @@
   ],
   "size_m": [
    0.186,
-   0.017,
+   0.015,
    0.027
   ],
-  "triangles": 25478,
-  "bytes": 1009480,
+  "triangles": 26818,
+  "bytes": 1013432,
   "sources": {},
   "own_textures": true
  },
@@ -786,7 +791,7 @@
    0.09
   ],
   "triangles": 65868,
-  "bytes": 2859064,
+  "bytes": 2862172,
   "sources": {},
   "own_textures": true
  },
@@ -804,7 +809,7 @@
    0.073
   ],
   "triangles": 35236,
-  "bytes": 1069296,
+  "bytes": 1087044,
   "sources": {},
   "own_textures": true
  },
@@ -841,7 +846,7 @@
    0.051
   ],
   "triangles": 30600,
-  "bytes": 1298212,
+  "bytes": 1141536,
   "sources": {},
   "own_textures": true
  },
@@ -861,7 +866,7 @@
    0.275
   ],
   "triangles": 10052,
-  "bytes": 1083948,
+  "bytes": 878312,
   "sources": {},
   "own_textures": true
  },
@@ -898,8 +903,8 @@
    0.062,
    0.08
   ],
-  "triangles": 21886,
-  "bytes": 1133240,
+  "triangles": 13238,
+  "bytes": 756268,
   "sources": {},
   "own_textures": true
  },
@@ -922,9 +927,13 @@
   "own_textures": true
  },
  "sourdough-loaf": {
-  "title": "T",
+  "title": "Sourdough loaf",
   "tags": [
-   "t"
+   "bakery",
+   "bread",
+   "food",
+   "loaf",
+   "sourdough"
   ],
   "size_m": [
    0.275,
@@ -932,7 +941,7 @@
    0.184
   ],
   "triangles": 53760,
-  "bytes": 3741032,
+  "bytes": 3111036,
   "sources": {},
   "own_textures": true
  },
@@ -952,8 +961,8 @@
    0.148,
    0.188
   ],
-  "triangles": 85702,
-  "bytes": 2511860,
+  "triangles": 72506,
+  "bytes": 2127556,
   "sources": {},
   "own_textures": true
  },
@@ -973,7 +982,7 @@
    0.269
   ],
   "triangles": 80548,
-  "bytes": 2302684,
+  "bytes": 2303620,
   "sources": {},
   "own_textures": true
  },
@@ -1030,8 +1039,8 @@
    0.236,
    0.214
   ],
-  "triangles": 53636,
-  "bytes": 2264876,
+  "triangles": 56188,
+  "bytes": 1752740,
   "sources": {},
   "own_textures": true
  },
@@ -1049,8 +1058,8 @@
    0.035,
    0.037
   ],
-  "triangles": 76496,
-  "bytes": 2603592,
+  "triangles": 78656,
+  "bytes": 2646772,
   "sources": {},
   "own_textures": true
  },
@@ -1070,7 +1079,7 @@
    0.044
   ],
   "triangles": 8944,
-  "bytes": 353348,
+  "bytes": 351924,
   "sources": {},
   "own_textures": true
  },
@@ -1090,7 +1099,7 @@
    0.147
   ],
   "triangles": 63356,
-  "bytes": 1914780,
+  "bytes": 1889612,
   "sources": {},
   "own_textures": true
  },
@@ -1128,8 +1137,8 @@
    0.068,
    0.072
   ],
-  "triangles": 34380,
-  "bytes": 1030676,
+  "triangles": 35244,
+  "bytes": 1081876,
   "sources": {},
   "own_textures": true
  },
@@ -1148,7 +1157,7 @@
    0.077
   ],
   "triangles": 32512,
-  "bytes": 595272,
+  "bytes": 596572,
   "sources": {},
   "own_textures": true
  },
@@ -1167,8 +1176,8 @@
    0.298,
    0.075
   ],
-  "triangles": 75390,
-  "bytes": 1748660,
+  "triangles": 72894,
+  "bytes": 1702228,
   "sources": {},
   "own_textures": true
  },
@@ -1188,7 +1197,7 @@
    0.085
   ],
   "triangles": 57760,
-  "bytes": 1145288,
+  "bytes": 1158968,
   "sources": {},
   "own_textures": true
  },

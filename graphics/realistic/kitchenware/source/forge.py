@@ -187,18 +187,20 @@ def plate(outline, th, mat, bevel=.0008, seg=3, holes=(), sub=None, **k):
     cu = bpy.data.curves.new('o', 'CURVE'); cu.dimensions = '2D'; cu.fill_mode = 'BOTH'
     cu.extrude = max(th / 2 - bevel, 1e-6); cu.bevel_depth = bevel; cu.bevel_resolution = seg; cu.offset = -bevel
     for o in [outline, *holes]:
+        if sub: o = subdivide(np.asarray(o)[:, :2], sub, True)   # even runs keep the rounded edge regular
         sp = cu.splines.new('POLY'); sp.points.add(len(o) - 1); sp.use_cyclic_u = True
         for q, (x, y) in zip(sp.points, np.asarray(o)[:, :2]): q.co = (x, y, 0, 1)
     ob = bpy.data.objects.new('o', cu); bpy.context.collection.objects.link(ob)
     dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
     bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
     if sub:
-        bmesh.ops.triangulate(bm, faces=bm.faces)
-        for _ in range(8):
-            E = [e for e in bm.edges if e.calc_length() > sub]
+        flat = lambda f: abs(f.normal.z) > .9999
+        bm.normal_update(); caps = [f for f in bm.faces if flat(f)]; bmesh.ops.triangulate(bm, faces=caps)
+        for _ in range(8):   # refine only inside the flat faces
+            bm.normal_update(); E = [e for e in bm.edges if e.calc_length() > sub * 1.5 and all(flat(f) for f in e.link_faces)]
             if not E: break
-            bmesh.ops.subdivide_edges(bm, edges=E, cuts=1); bmesh.ops.triangulate(bm, faces=bm.faces)
-        bmesh.ops.beautify_fill(bm, faces=bm.faces, edges=bm.edges)
+            bmesh.ops.subdivide_edges(bm, edges=E, cuts=1); bm.normal_update(); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if flat(f) and len(f.verts) > 3])
+        bm.normal_update(); caps = [f for f in bm.faces if flat(f)]; bmesh.ops.beautify_fill(bm, faces=caps, edges=[e for e in bm.edges if all(flat(f) for f in e.link_faces)])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.verts.ensure_lookup_table()
     V = [tuple(v.co) for v in bm.verts]; F = [tuple(v.index for v in f.verts) for f in bm.faces]
     bm.free(); bpy.data.objects.remove(ob); bpy.data.curves.remove(cu); bpy.data.meshes.remove(me)
@@ -332,7 +334,7 @@ def glass(name, color='#ffffff', alpha=.2, rough=.03, ior=1.5): GLASS[name] = di
 
 # ---------------------------------------------------------------- assemble, bake, export
 
-def to_object(parts, name):
+def to_object(parts, name, weld=False):
     V, F, LC, MI, ND, VAR, names, SM = [], [], [], [], [], [], [], []
     keys = {k for p in parts for k in p.attr}; A = {k: [] for k in keys}
     mats, nodes, off = [], [], 0
@@ -350,6 +352,7 @@ def to_object(parts, name):
     for k in keys: a = me.attributes.new(k, 'FLOAT', 'POINT'); a.data.foreach_set('value', np.concatenate(A[k]).astype('f4'))
     a = me.attributes.new('node_id', 'INT', 'FACE'); a.data.foreach_set('value', ND)
     bm = bmesh.new(); bm.from_mesh(me)
+    if weld: bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7); bm.faces.index_update(); SM = [180] * len(bm.faces)
     for e in bm.edges:
         if len(e.link_faces) == 2:
             lim = min(SM[f.index] for f in e.link_faces)
@@ -507,11 +510,11 @@ def build(name, fn, path, size=1024, meta=None):
         unwrap(ob, size, info.get('angle', 66)); r = bake(ob, size)
         if info.get('smooth'): r['normal'][:] = (.5, .5, 1)   # polished parts keep only their mesh normals
         ao = np.clip(r['ao'][..., :1], 0, 1) ** .9
-        tex = dict(color=enc(to_srgb(r['color']), 'color', 90), normal=enc(r['normal'], 'normal', 90, size > 1024), orm=enc(np.concatenate([ao, r['rm'][..., 1:]], -1), 'orm', 85))
+        tex = dict(color=enc(to_srgb(r['color']), 'color', 90 if size <= 1024 else 85), normal=enc(r['normal'], 'normal', 88, size > 1024), orm=enc(np.concatenate([ao, r['rm'][..., 1:]], -1), 'orm', 85))
         ob.data.calc_tangents(); opaque = (ob, nodes, mats)
     if cl:
         for p in cl:
             if p.mat not in MATS: MATS[p.mat] = lambda n: {}
-        ob2, n2, m2 = to_object(cl, name + '_glass'); clear = (ob2, n2, m2)
+        ob2, n2, m2 = to_object(cl, name + '_glass', True); clear = (ob2, n2, m2)
     tris, by = export(path, name, opaque, clear, tex, pivots, meta or {})
     return tris, by, (hi - lo)

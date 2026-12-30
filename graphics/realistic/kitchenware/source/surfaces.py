@@ -13,7 +13,7 @@ def turned(n, f=2600, wander=.25):
 
 def scuffs(n, scale=90, width=.012):
     """Thin random scratches, 0..1."""
-    a = n.noise(scale, 1.5, .5, 1.2, w=2.0); b = n.noise(scale * 1.6, 1.5, .5, .8, w=7.0)
+    a = n.noise(scale, 1, .5, at=n.stretch(n.lc, .06, 1, .5), w=2.0); b = n.noise(scale * 1.6, 1, .5, at=n.stretch(n.lc, 1, .05, .5), w=7.0)
     s = (1 - (a - .5).abs().step(0.0, width)) + (1 - (b - .5).abs().step(0.0, width * .8))
     return s.clamp() * n.noise(30, 3, .6, w=5.0).step(.45, .62)
 
@@ -94,7 +94,8 @@ glaze('stoneware_white', '#ddd5c6', '#cfc4b1', .26, '#5b4331', '#8a6444')
 glaze('stoneware_blue', '#39566b', '#22394c', .20, '#16202a', '#8c6b49')
 glaze('raw_clay', '#a98c6e', '#9a7b5e', .85, '#6b4d38', wave=.0004)
 
-glass('clear_glass', '#eef4f1', .55, .015)
+glass('clear_glass', '#f2f7f5', .42, .01)
+glass('glass_edge', '#a9c4b8', .80, .01)   # rims and thick bases, where real glass looks darker and greener
 glass('green_glass', '#5f7a3a', .8, .03)
 
 def rivet(at, normal, r=.004, mat='steel_polished', node='body', h=.35):

@@ -8,16 +8,23 @@ glass('honey_amber', '#d98a1c', .95, .04, 1.49)
 
 @material
 def wine_red(n):
-    x, y, z = n.xyz(n.lc); return dict(color=n.mix('#23020a', '#5a0a1a', ((x * x + y * y) ** .5).step(.034, .0425) * z.step(.120, .127)), rough=.05)
+    x, y, z = n.xyz(n.lc); return dict(color=n.mix('#2c0208', '#8a0f1e', ((x * x + y * y) ** .5).step(.034, .0425) * z.step(.120, .127)), rough=.05)
 
 @material
 def jam_red(n):
     v = n.voro(130); s = (1 - n.voro(560).step(.10, .2)) * n.voro(560, out='Color').step(.6, .65); m = n.noise(60, 4, .6, 1.0)
     return dict(color=n.mix(n.ramp(m * .6 + v * .5, (.2, '#8c1212'), (.5, '#5b070c'), (.85, '#2e0308')), '#c98a4a', s * .8), rough=.18, height=m * .0004)
 
-def gshell(out, inn, mat='clear_glass', seg=112, **k):
+def gshell(out, inn, mat='clear_glass', seg=112, stem=False, **k):
     """Glass wall from an outside profile (bottom centre to lip) and an inside one (lip to bottom centre)."""
-    return lathe(np.vstack([out, inn]), mat, seg, **k)
+    if mat != 'clear_glass': return lathe(np.vstack([out, inn]), mat, seg, **k)
+    P = np.vstack([out, inn]); top = P[:, 1].max(); n = len(P); rim = P[:, 1] > top - .0016; base = inn[:, 1].min(); low = (P[:, 1] < base * .45) & (np.arange(n) < len(out)) if not stem else (P[:, 1] < .002) & (P[:, 0] > P[:, 0].max() * .78)
+    kind = np.where(rim, 1, np.where(low, 1, 0)); i = 0; last = None
+    while i < n - 1:   # one ring of faces per run, welded again on export
+        j = i
+        while j < n - 1 and (kind[j] and kind[j + 1]) == (kind[i] and kind[i + 1]): j += 1
+        last = lathe(P[i:j + 1], 'glass_edge' if kind[i] and kind[i + 1] else mat, seg, **k); i = j
+    return last
 
 @model('Porcelain dinner plate', 'plate dinner porcelain white tableware')
 def dinner_plate():
@@ -61,7 +68,9 @@ def teacup_and_saucer():
     return dict(size=2048, pivots={'cup': (0, 0, z)})
 
 @material
-def tea(n): return dict(color='#7a2f08', rough=.04)
+def tea(n):
+    x, y, z = n.xyz(n.lc); r = (x * x + y * y) ** .5; return dict(color=n.ramp(r.step(.012, .041), (0, '#5a1c03'), (.7, '#84330a'), (1, '#c4691f')), rough=.04)
+
 @material
 def porcelain_gold(n):
     g = n.attr('rim').step(.35, .6)
@@ -82,8 +91,8 @@ def hole(n): return dict(color='#0a0705', rough=.9)
 
 def cutlery_stem(L, w0, w1, tw, end, z=0, n=60):
     """Tapered handle toward -x, slim at the neck and wide at the end, with a gentle arch."""
-    x = np.linspace(0, 1, 30); w = w0 + (w1 - w0) * smooth(.15, .92, x); w = w * np.sqrt(np.clip(1 - np.clip((x - .93) / .07, 0, 1) ** 2, .02, 1))
-    return sweep([(-L * t, 0, z + .0125 * math.sin(math.pi * min(t * 1.02, 1)) * (1 - .25 * t)) for t in np.linspace(0, 1, 9)], ellipse(1, tw, 20), 'steel_mirror', n, np.stack([w, .75 + .45 * (1 - smooth(0, .3, x))], 1))
+    x = np.linspace(0, 1, 30); w = w0 + (w1 - w0) * smooth(.15, .92, x); w = w + .0085 * np.exp(-(x / .055) ** 2); w = w * np.sqrt(np.clip(1 - np.clip((x - .93) / .07, 0, 1) ** 2, .02, 1))
+    return sweep([(-L * t, 0, z + .0125 * math.sin(math.pi * min(t * 1.02, 1)) * (1 - .25 * t)) for t in np.linspace(0, 1, 9)], ellipse(1, tw, 20), 'steel_mirror', n, np.stack([w, .75 + .45 * (1 - smooth(0, .3, x)) - .75 * np.exp(-(x / .04) ** 2)], 1))
 
 @model('Dinner fork', 'fork cutlery silverware tableware steel')
 def dinner_fork():
@@ -125,7 +134,7 @@ def dinner_knife():
 @model('Wine glass of red wine', 'wine glass red drink stemware tableware')
 def wine_glass():
     o = ring([(0, 0), (.036, 0, .0004), (.0363, .0009, .0004), (.012, .0036, .02), (.0040, .012, .008), (.0036, .060, .03), (.0046, .084, .006), (.022, .094, .02), (.0435, .125, .03), (.040, .165, .05), (.0325, .211, .02)], .003, 10)
-    i = ring([(.0322, .2114), (.0316, .211), (.0390, .165, .05), (.0424, .125, .03), (.021, .0953, .019), (0, .0905)], .003, 10); gshell(o, i, seg=112)
+    i = ring([(.0322, .2114), (.0316, .211), (.0390, .165, .05), (.0424, .125, .03), (.021, .0953, .019), (0, .0905)], .003, 10); gshell(o, i, seg=112, stem=True)
     def at(z): return np.interp(z, i[::-1][:, 1], i[::-1][:, 0])
     zs = np.linspace(.0909, .128, 20); w = [(0, .0907)] + [(at(z) - .00025, z) for z in zs]; w += [(at(.128) - .0008, .1274), (at(.128) - .003, .1270), (0, .1270)]; lathe(w, 'wine_red', 96); return {}
 
@@ -158,9 +167,9 @@ LINES = [(.45, .030, .58), (.35, .010, .40), (.29, .010, .46), (.20, .010, .30)]
 @model('Wine bottle', 'wine bottle red glass cork drink')
 def wine_bottle():
     R = .0375; H = .298
-    o = ring([(0, .018), (.014, .014, .01), (.028, .001, .004), (.034, 0, .003), (R, .005, .004), (R, .190, .02), (.0325, .212, .02), (.0148, .240, .02), (.0140, .285), (.0156, .2855, .0008), (.0156, H - .003, .001), (.0140, H, .001)], .005, 10)
-    i = ring([(.0100, H, .001), (.0095, .240, .02), (.0290, .211, .02), (R - .003, .188, .02), (R - .003, .010, .006), (.014, .017, .01), (0, .021)], .005, 10); gshell(o, i, 'green_glass', 88)
-    lathe(ring([(0, .0215), (.014, .0175, .01), (R - .0034, .0105, .006), (R - .0034, .187, .02), (.0286, .2095, .01), (.018, .228), (.016, .228), (0, .228)], .006, 8), 'wine_dark', 64)
+    o = ring([(0, .018), (.014, .014, .01), (.028, .001, .004), (.034, 0, .003), (R, .005, .004), (R, .186, .06), (.0315, .214, .03), (.0148, .240, .05), (.0140, .285), (.0156, .2855, .0008), (.0156, H - .003, .001), (.0140, H, .001)], .005, 10)
+    i = ring([(.0100, H, .001), (.0095, .240, .05), (.0282, .213, .03), (R - .003, .184, .06), (R - .003, .010, .006), (.014, .017, .01), (0, .021)], .005, 10); gshell(o, i, 'green_glass', 88)
+    lathe(ring([(0, .0215), (.014, .0175, .01), (R - .0034, .0105, .006), (R - .0034, .183, .06), (.0278, .2125, .03), (.0215, .2235), (0, .2235)], .006, 8), 'wine_dark', 64)
     lathe(ring([(0, H - .034), (.0093, H - .034, .0008), (.0095, H - .0005, .001), (0, H - .0003)], .003), 'cork', 48)
     label(R + .00025, .062, .148, 150, LINES); return dict(size=2048)
 
@@ -222,12 +231,12 @@ def gingham(n):
 
 @material
 def twine(n):
-    x, y, z = n.xyz(n.lc); t = ((x * 3200.0) + (y * 1800.0)).sin() * .5 + .5; return dict(color=n.ramp(t, (.0, '#6f5230'), (1, '#b8955f')), rough=.95, height=t * .0004)
+    x, y, z = n.xyz(n.lc); t = (x * 2600.0 + n.math('ARCTAN2', z, y) * 2.0).sin() * .5 + .5; t = t * .75 + n.noise(4000, 2) * .3; return dict(color=n.ramp(t, (.0, '#6f5230'), (1, '#b8955f')), rough=.95, height=t * .0004)
 
 @model('Jar of strawberry jam', 'jar jam strawberry preserve cloth lid food')
 def jam_jar():
     jar(.038, .100); lathe(ring([(0, .0088), (.0350, .0100, .007), (.0350, .0650, .010), (.0308, .0760), (.0300, .0755), (0, .0757)], .004), 'jam_red', 96)
-    n = 92; X, Y = np.meshgrid(np.linspace(-.063, .063, n), np.linspace(-.063, .063, n)); r = np.hypot(X, Y); a = np.arctan2(Y, X); R0, zt = .0350, .1012
+    n = 80; X, Y = np.meshgrid(np.linspace(-.063, .063, n), np.linspace(-.063, .063, n)); r = np.hypot(X, Y); a = np.arctan2(Y, X); R0, zt = .0350, .1012
     # cloth square draped over the lid, gathered under a tie, then flaring out
     s = np.maximum(r - R0, 0); L1 = .014; t = np.clip(s / L1, 0, 1); f = np.maximum(s - L1, 0); pl = np.cos(a * 17 + 1.3 * np.sin(a * 3)) ; pl2 = np.cos(a * 9 + 1)
     rad = np.where(r < R0, r, R0 + .0012 + .0008 * pl * t + f * (.62 + .10 * pl2) + pl * (.16 * f + .0004)); z = np.where(r < R0, zt + .0012 * (1 - (r / R0) ** 2) + 0, zt - s * .98 * (s < L1) - (L1 * .98 + f * .74 + pl2 * f * .10) * (s >= L1)); z = np.where((r > R0 * .93) & (r < R0 + .003), z - .0004, z)
