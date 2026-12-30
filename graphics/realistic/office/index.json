@@ -845,12 +845,12 @@
    "pointer"
   ],
   "size_m": [
-   0.068,
+   0.067,
    0.041,
    0.121
   ],
-  "triangles": 9384,
-  "bytes": 518084,
+  "triangles": 9808,
+  "bytes": 529168,
   "sources": {},
   "own_textures": true
  }
