@@ -172,7 +172,7 @@ def _():
     m=velvet('rust-velvet','#6a3426'); o=pillow('cushion',.50,.50,m,11,34,n=48); p=seampipe(o,m); stand([o,p],.5)
 @model('linen-cushions','Two stacked linen cushions','cushion pillow linen striped sofa pair',yaw=25,pitch=14)
 def _():
-    a=linen('#d8cdb7','linen-oat'); b=weave('indigo-linen','#3a4a5e',230,warp='#5c6b7c'); o=pillow('cushion-a',.50,.50,a,8,34,n=44,seed=1); o.data.update(); q=pillow('cushion-b',.45,.45,b,9,34,n=44,seed=5)
+    a=linen('#d8cdb7','linen-oat'); b=weave('indigo-linen','#3a4a5e',230,warp='#5c6b7c'); o=pillow('cushion-a',.50,.50,a,8,34,n=36,seed=1); o.data.update(); q=pillow('cushion-b',.45,.45,b,9,34,n=36,seed=5)
     dz=lambda o:min(v.co.z for v in o.data.vertices); q.matrix_world=Matrix.Translation((.02,-.01,-dz(q)-dz(o)+max(v.co.z for v in o.data.vertices)*.80))@Matrix.Rotation(.35,4,'Z'); o.matrix_world=Matrix.Translation((0,0,-dz(o)))
 @model('tufted-lumbar-cushion','Woven lumbar cushion with tassels','cushion pillow lumbar woven tassel boho',yaw=20,pitch=12)
 def _():

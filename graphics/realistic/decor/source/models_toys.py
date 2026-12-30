@@ -26,11 +26,11 @@ def _():
     # fur: alpha-tested tufts, each card a dozen curved hairs, rooted on the cloth and combed downward
     V=[];F=[];U=[];cards=hair_cards('mohair','#b98a4c')
     for o in B:
-        me=o.data; M=o.matrix_world; N3=M.to_3x3(); area=np.array([p.area for p in me.polygons]); cnt=int(area.sum()*62000); pick=R.choice(len(area),cnt,p=area/area.sum()); ey=np.ptp([v.co.y for v in me.vertices])/2
+        me=o.data; M=o.matrix_world; N3=M.to_3x3(); area=np.array([p.area for p in me.polygons]); cnt=int(area.sum()*50000); pick=R.choice(len(area),cnt,p=area/area.sum()); ey=np.ptp([v.co.y for v in me.vertices])/2
         for f in pick:
             p=me.polygons[f]; vs=[me.vertices[i].co for i in p.vertices]; a,b=R.uniform(0,1,2); q=(vs[0]*(1-a)+vs[1]*a)*(1-b)+(vs[-1]*(1-a)+vs[2]*a)*b; nr=(N3@p.normal).normalized(); w=M@q
             if o.name.startswith('leg') and q.y<-ey*.92 or (w-Vector((0,-.082,.264))).length<.015 or min((w-Vector((s*.0235,-.056,.282))).length for s in(-1,1))<.008: continue
-            L=.0135*R.uniform(.75,1.2)*(.5 if o.name=='muzzle' else .72 if o.name=='head' else 1); dn=Vector((R.normal(0,.35),R.normal(0,.35),-1)); dn=(dn-nr*dn.dot(nr)).normalized(); t=dn.cross(nr).normalized(); t=(t+dn*R.normal(0,.25)).normalized(); wd=.0062*R.uniform(.8,1.2); d1=(nr*.85+dn*.55).normalized(); d2=(nr*.25+dn).normalized(); r0=w-nr*.0012; r1=r0+d1*L*.5; r2=r1+d2*L*.5; i=len(V); V+=[r0-t*wd,r0+t*wd,r1-t*wd,r1+t*wd,r2-t*wd,r2+t*wd]; F+=[(i,i+1,i+3,i+2),(i+2,i+3,i+5,i+4)]; k=R.integers(0,8)/8; U+=[(k,0),(k+.125,0),(k,.5),(k+.125,.5),(k,1),(k+.125,1)]
+            L=.0135*R.uniform(.75,1.2)*(.5 if o.name=='muzzle' else .72 if o.name=='head' else 1); dn=Vector((R.normal(0,.35),R.normal(0,.35),-1)); dn=(dn-nr*dn.dot(nr)).normalized(); t=dn.cross(nr).normalized(); t=(t+dn*R.normal(0,.25)).normalized(); wd=.0070*R.uniform(.8,1.2); d1=(nr*.85+dn*.55).normalized(); d2=(nr*.25+dn).normalized(); r0=w-nr*.0012; r1=r0+d1*L*.5; r2=r1+d2*L*.5; i=len(V); V+=[r0-t*wd,r0+t*wd,r1-t*wd,r1+t*wd,r2-t*wd,r2+t*wd]; F+=[(i,i+1,i+3,i+2),(i+2,i+3,i+5,i+4)]; k=R.integers(0,8)/8; U+=[(k,0),(k+.125,0),(k,.5),(k+.125,.5),(k,1),(k+.125,1)]
     obj('fur',V,F,cards,U,180)
     for s in(-1,1): ball(f'eye{s}',.0068,(s*.0235,-.0545,.282),bl,24,(1,.7,1))
     for i in range(9): x=(i-4)*.0021; k=1-abs(i-4)/5; tube(f'nose{i}',curve([(x,-.0805,.2715-.0008*abs(i-4)),(x*.8,-.0850,.2655),(x*.35,-.0838,.2665-.009*k-.002)],4),.00125,th,6)

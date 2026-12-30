@@ -11,3 +11,10 @@ Each round compares every model, whole and close up, with the real object. A mod
 - Alarm clock: the handle now meets the bells. Wall socket: screws sit on the plate, clear of the inserts.
 - Enamel, cast iron and steel: less orange peel and glitter.
 - Rope, wicker and rattan strands are smoothly rounded, which also makes those files smaller.
+
+## Round 2: depth in joints and creases
+
+- Every model now carries contact shading on its vertices (`COLOR_0`), so gaps, seams and overlaps darken even in a renderer with no ambient occlusion. Glass, bulbs and mirrors are left clear.
+- Tripod lamp: legs use straight-grained oak, as real turned legs do.
+- Books: titles sit between the raised bands.
+- Teddy bear and linen cushions: fewer triangles for the same look.

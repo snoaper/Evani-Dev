@@ -28,7 +28,7 @@ def _():
 
 @model('tripod-floor-lamp','Oak tripod floor lamp','lamp light floor tripod oak wood drum shade',pitch=5)
 def _():
-    o=oak(); b=brass_old(); zt=1.08
+    o=oak_straight(); b=brass_old(); zt=1.08
     for k in range(3):
         t=k*tau/3-pi/2+.35; c,s=math.cos(t),math.sin(t); a=Vector((.30*c,.30*s,.012)); e=Vector((.035*c,.035*s,zt)); d=(e-a).normalized(); n=18
         P=[a.lerp(e,i/n) for i in range(n+1)]; tube(f'leg{k}',P,[.0125+.0065*math.sin(pi*min(1,i/n*1.1)**.8) for i in range(n+1)],o,24)

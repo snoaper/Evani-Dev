@@ -38,9 +38,36 @@ def _wire_sheen(m,tex=None):
     _wire(m,tex)
     if m.name in SHEEN:
         I=m.node_tree.nodes['Principled BSDF'].inputs; I['Sheen Weight'].default_value=1; I['Sheen Roughness'].default_value=.35; I['Sheen Tint'].default_value=(*SHEEN[m.name],1)
+    if m.name not in CLEAR: # multiply the colour by the crease shading stored on the vertices
+        nt=m.node_tree; B=nt.nodes['Principled BSDF'].inputs['Base Color']; at=nt.nodes.new('ShaderNodeVertexColor'); at.layer_name='Color'; mx=nt.nodes.new('ShaderNodeMix'); mx.data_type,mx.blend_type='RGBA','MULTIPLY'; mx.inputs[0].default_value=1
+        if B.is_linked: nt.links.new(B.links[0].from_socket,mx.inputs[6])
+        else: mx.inputs[6].default_value=B.default_value
+        nt.links.new(at.outputs[0],mx.inputs[7]); nt.links.new(mx.outputs[2],B)
 real._wire=_wire_sheen
+CLEAR=set()
+def shade_creases(objs,rays=20,reach=.16):
+    """Contact shading per vertex: how much open air each point sees, stored as COLOR_0."""
+    from mathutils.bvhtree import BVHTree
+    V=[];F=[];b=0
+    for o in objs:
+        if o.data.materials[0].name in CLEAR or json.loads(o.data.materials[0]['real'])['cutout']: continue
+        M=o.matrix_world; V+=[M@v.co for v in o.data.vertices]; F+=[[b+i for i in p.vertices] for p in o.data.polygons]; b=len(V)
+    if not F: return
+    T=BVHTree.FromPolygons(V,F); a=np.array(V); size=float(np.linalg.norm(np.ptp(a,axis=0))); R=size*reach; low=a[:,2].min(); rg=np.random.default_rng(7); D=rg.normal(size=(rays,3)); D/=np.linalg.norm(D,axis=1,keepdims=True); D=[Vector(d) for d in D]
+    for o in objs:
+        me=o.data; q=json.loads(me.materials[0]['real']); floor=.72 if q['metal'] or q['cutout'] or me.materials[0].name.startswith(('brass','chrome','steel','galv','gilt','copper')) else .50; att=me.color_attributes.new('Color','FLOAT_COLOR','POINT'); M=o.matrix_world; N=M.to_3x3(); out=np.ones((len(me.vertices),4),np.float32)
+        ext=max(o.dimensions) or 1; coarse=max((max((me.vertices[a].co-me.vertices[b].co).length for a,b in p.edge_keys) for p in me.polygons),default=0)>max(.06,.30*ext) # a big flat face can't hold a soft shadow at its corners
+        if me.materials[0].name not in CLEAR and not coarse:
+            for i,v in enumerate(me.vertices):
+                n=(N@v.normal).normalized(); p=M@v.co+n*size*.0012; s=0; w=0
+                for d in D:
+                    c=d.dot(n); q=d if c>0 else -d; c=abs(c); w+=c; h=T.ray_cast(p,q,R)[3]
+                    if h is not None: s+=c*(1-h/R)
+                k=1-s/w; out[i,:3]=floor+(1-floor)*min(1,k*1.12)
+        att.data.foreach_set('color',out.ravel())
 def half(a): return np.asarray(Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).resize((512,512),Image.BOX),np.float32)/255 if a.shape[0]>512 else a
 def material(name,tile=1.0,**k):
+    if k.get('glass') or k.get('emit') or name=='silvered-glass': CLEAR.add(name)
     if name not in MATS: MATS[name]=real.material(name,**k); MATS[name]['tile']=tile
     return MATS[name]
 def put(name,tile,c,h,r,nk=1.0,metal=0,nstr=1):
@@ -131,6 +158,7 @@ def iron(): return made('wrought-iron','#24221e',.55,.0,.25,.15,.1,bump=.05,grai
 def cord(c='#1c1b1a'): return plain('flex-'+c.strip('#'),c,.55)
 def walnut(): return wood('walnut','walnut',.45,.42)
 def oak(): return wood('oak','oak',.45,.5)
+def oak_straight(): return wood('oak-straight','oak',.40,.5,wild=.22)
 def pine(): return wood('pine','pine',.5,.55)
 def mahogany(): return wood('mahogany','mahogany',.45,.3)
 def ebony(): return wood('ebonised-wood','ebonised',.4,.4)
@@ -356,6 +384,7 @@ def finish(id):
         me.polygons.foreach_set('use_smooth',[True]*len(me.polygons)); me.set_sharp_from_angle(angle=math.radians(o['sharp'])); mod(o,'WEIGHTED_NORMAL',keep_sharp=True)
     dg=bpy.context.evaluated_depsgraph_get()
     for o in PARTS: me=bpy.data.meshes.new_from_object(o.evaluated_get(dg)); o.modifiers.clear(); o.data=me
+    bpy.context.view_layer.update(); shade_creases(PARTS)
     taken={o.name for _,_,g in MOVE for o in g}; groups=[(id,None,[o for o in PARTS if o.name not in taken])]+MOVE
     for name,pivot,g in groups:
         if not g: continue
