@@ -96,7 +96,7 @@ def _():
         with at(x, y, gz(x, y)-.02, (rand(-8, 8), rand(-8, 8), 0)):
             sweep([(0, 0, 0), (.01, 0, h*.5), (0, 0, h)], lambda t, a: r_*(.32-.1*t), 'plaster#f0e6d0', 14)
             lathe([(r_*.2, h-.01), (r_*.9, h-.02), (r_, h), (r_*.92, h+r_*.35), (r_*.6, h+r_*.68), (0, h+r_*.8)], m='gloss#c4241a', seg=30, sm=2)
-            for k in range(7):
+            for k in range(5):
                 t, q = k*2.4, r_*(.15+.1*k)
                 ball(r_*.11, (q*math.cos(t), q*math.sin(t), h+r_*.8*math.sqrt(max(0, 1-(q/r_)**2.2))-.002), 'plaster#fbf4e2', s=(1, 1, .4), seg=10, rows=5)
     with at(.55, -.95, gz(.55, -.95)-.02):
@@ -300,8 +300,8 @@ def _():
     F = [(.012, -.018, .05), (-.024, -.012, .07), (.02, .018, .082), (-.008, .024, .058), (.0, -.03, .086), (-.03, .012, .092), (.032, -.008, .064), (.006, .004, .104)]
     F = [(q, None) for q in F]+[(tuple(tw[9]+[0, 0, .003]), 1), (tuple(tw[4]+[0, 0, .0033]), 1)]
     for i, (q, perch) in enumerate(F):
-        with at(*q, rot=(rand(-25, 25), rand(-20, 20), i*67) if not perch else (-24, 0, -70)):
-            ball(.0021, (0, .0036, -.0002), 'glow#d8ff48*2.8', s=(1, 1.5, .85), seg=14, rows=9)
+        with at(*q, rot=(rand(-25, 25), rand(-20, 20), i*67) if not perch else (-24, 0, -70), s=1.45):
+            ball(.0021, (0, .0036, -.0002), 'glow#e4ff50*4', s=(1.25, 1.7, 1.1), seg=14, rows=9)
             ball(.0019, (0, 0, 0), 'black', s=(1, 1.5, .8), seg=12, rows=7); ball(.0014, (0, -.0032, .0002), 'gloss#c8582a', s=(1.15, .9, .8), seg=10, rows=6)
             for s in sides():
                 tube([(s*.0005, -.0042, .0004), (s*.0014, -.006, .0012), (s*.0022, -.0072, .001)], .00018, 'black', 4, 2)
@@ -542,7 +542,7 @@ def _():
                 r_ = float(rq(b))*.8*math.cos(e)**.8
                 c = A((r_*math.cos(b), r_*.9*math.sin(b), -.01-.35*math.sin(e)))
                 d = unit(A((0, 0, .12))-c+g.normal(0, .07, 3))
-                L = g.uniform(.055, .13)*(1.35 if e > .8 else .8)
+                L = g.uniform(.07, .17)*(1.45 if e > .8 else .9)
                 rr = L*g.uniform(.2, .3)
                 with aim(c-d*.02, d, g.uniform(0, 60)):
                     tl = g.uniform(-.25, .25, 2)*rr
@@ -948,7 +948,7 @@ def _():
         box(.38, .006, .008, (0, -.1015, -.002), 'glow#3ad8ff*1.6', b=0)
 
 
-@asset('scifi', 'corridor-segment-starship', SS+' first-person-puzzle survival-horror', 'spaceship hallway interior modular', 22000)
+@asset('scifi', 'corridor-segment-starship', SS+' first-person-puzzle survival-horror', 'spaceship hallway interior modular', 24000)
 def _():
     w, d, wh = 'metal#aab0b8', 'gunmetal', 'plastic#d8dce0'
     box(2.5, 3.0, .1, m=d, b=.01)
@@ -1026,6 +1026,26 @@ def _():
         hose([(s*.55, -1.48, 2.33), (s*.52, -.5, 2.3), (s*.56, .5, 2.31), (s*.54, 1.48, 2.33)], .05, 60)
     for y in (-1.44, -.5, .5, 1.44):
         box(1.8, .15, .09, (0, y, 2.29), d, b=.015)
+    # outer hull: armour tiles, hoops, service pipes and hatches, so the piece holds up from outside too
+    for y in (-1, 0, 1):
+        for x in (-.62, .62):
+            with at(x, y, 2.5, (-90, 0, 0)):
+                panel(.62, .84, .05, (0, 0, 0), wh, .06)
+        extr(rrect(.44, .84, .05, 3), .05, (0, y, 2.5), w, 'xy', b=.012)
+        for k in range(5):
+            box(.34, .04, .03, (0, y-.24+.08*k, 2.52), d, (24, 0, 0), b=.006)
+    for s in sides():
+        for y in (-1.44, -.5, .5, 1.44):
+            tube([(s*.3, y, 2.5), (s*.93, y, 2.5), (s*1.42, y, 1.94), (s*1.5, y, 1.72), (s*1.5, y, .78), (s*1.4, y, .56), (s*1.12, y, .06)], .05, d, 8, 0)
+            for z in (.86, 1.64):
+                bolt((s*1.55, y, z), (s, 0, 0), .026, 'steel')
+        for y in (-1, 0, 1):
+            with at(s*1.47, y, 1.25, (0, 0, s*90)):
+                panel(.72, .74, .05, (0, 0, 0), wh if y else 'enamel#e07a1a', .06)
+                vent(.4, .16, 2, (0, -.033, -.2)); extr(rrect(.2, .1, .02, 3), .016, (.16, -.03, .24), d, b=.004)
+        for z, r_, m_ in ((.98, .034, 'copper'), (.89, .024, 'enamel#e8b030')):
+            rod((s*1.545, -1.49, z-.16), (s*1.545, 1.49, z-.16), r_, m_, seg=14)
+    rod((-.27, -1.49, 2.56), (-.27, 1.49, 2.56), .035, 'steel'); rod((.27, -1.49, 2.56), (.27, 1.49, 2.56), .035, 'copper')
 
 
 @asset('vehicles', 'hover-bike-speeder', SS+' anti-gravity-racer', 'futuristic motorbike flying')

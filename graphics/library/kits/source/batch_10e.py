@@ -1210,8 +1210,8 @@ def _():
     for s in sides():
         beam((s*.4, -3.0, .74), (s*.4, 2.9, .74), .1, .24, d, (0, 0, 1))
         for y in (-2.1, 1.1, 2.15):
-            with at(s*.96, y, .5):
-                disc_wheel(.5, .32, .29, s, 'enamel#d4d6d6', 8, 8)
+            with at(s*(1.09 if y < 0 else .96), y, .5):
+                disc_wheel(.5, .36 if y < 0 else .32, .29, s, 'enamel#d4d6d6', 8, 8)
             if y > 0:
                 fender(y, .5, .6, .36, s*.97, 20, 160, k, .02, .1, lip=False, n=16)
         for y in (-2.1, 1.6):
@@ -1231,7 +1231,7 @@ def _():
         return np.c_[A(rrect(2*w_, y1-y0, r, 5, y=(y0+y1)/2)), np.full(len(rrect(2, 2, .1, 5)), z)]
     loft([ring_(-3.16, -1.76, 1.13, .56), ring_(-3.2, -1.74, 1.16, .66), ring_(-3.2, -1.74, 1.17, 1.6), ring_(-3.18, -1.74, 1.165, 1.72), ring_(-2.96, -1.74, 1.11, 2.68), ring_(-2.9, -1.76, 1.07, 2.77), ring_(-2.7, -1.85, .9, 2.82)], w, soft=45)
     for s in sides():       # front wheel arch in the cab
-        fender(-2.1, .5, .63, .24, s*1.07, -2, 182, k, .025, .05, n=20)
+        fender(-2.1, .5, .63, .24, s*1.14, -2, 182, k, .025, .05, n=20)
         extr([(-2.1+.61*math.cos(a), .5+.61*math.sin(a)) for a in np.linspace(0, math.pi, 20)], .02, (s*1.165, 0, 0), 'black', 'yz', b=0)
         q = [(-2.93, 1.77), (-1.95, 1.77), (-1.95, 2.52), (-2.79, 2.52)]
         x = lambda z: 1.165-(z-1.72)*.0573

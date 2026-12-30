@@ -728,7 +728,9 @@ def _():
             for _ in range(n):
                 q_ = unit(q+g.normal(0, spread, 3)*[1, 1, .3])
                 sp.append((A(p)+g.normal(0, .012, 3), unit(q_*out+[0, 0, -1]), q_, L_*g.uniform(.75, 1.2), w*g.uniform(.8, 1.2), .25, .0))
-        blades(sp, m='fur', cols=cols, nu=4)
+        C, U, N, L2, W = (A([q[k] for q in sp]) for k in range(5))
+        t = g.uniform(0, 1, len(sp))[:, None]
+        cards(C, U, N, L2*1.1, W*2.4, 'furs#ffffff', A(lin(cols[0]))*(1-t)+A(lin(cols[1]))*t, .35)
     with at(s=h):
         # navel, chest line and scars painted as raised strokes
         # wolf-pelt mantle
@@ -745,8 +747,8 @@ def _():
             if q:
                 lathe([(0, 0), (.007, .004), (.005, .022), (0, .04)], (q*.028, -.171+.0035*q*q*.9, 1.366), 'bone', 10, rot=(180, 0, 0))
         # kilt of furs over leather straps, big belt
-        P = [((.176*math.sin(a), .012-.13*math.cos(a), .985-.03*k), unit((math.sin(a), -math.cos(a), .2))) for k in range(3) for a in np.arange(22)*TAU/22+k*.14]
-        fur(P, 4, .2, .042, ('#4a3626', '#b0906c'), .22)
+        P = [(((.19+.006*k)*math.sin(a), .012-(.142+.006*k)*math.cos(a), .945-.03*k), unit((math.sin(a), -math.cos(a), .2))) for k in (2, 1, 0) for a in np.arange(24)*TAU/24+k*.14]
+        fur(P, 5, .25, .042, ('#4a3626', '#b0906c'), .4, spread=.25)
         wrap([(1.035, .178, .128, .01), (.985, .184, .134, .01), (.94, .182, .134, .01)], 'leather#4a2c18', 0, 360, 52, 5, .008, mat_edge='leather#2c1a0e')
         for a in np.arange(14)*TAU/14+.22:
             p = (.186*math.sin(a), .01-.137*math.cos(a), .987)
@@ -855,9 +857,10 @@ def _():
                 loft([np.c_[rr(.05, .06), np.full(n, .06)], np.c_[rr(.07, .14), np.full(n, .135)], np.c_[rr(.067, .14), np.full(n, .133)]], iv, soft=80, caps=False)
         # ermine mantle, standing lace collar, train
         q = wrap([(1.48, .085, .075, .02), (1.44, .165, .105, .015), (1.38, .215, .14, .012), (1.27, .235, .165, .012)], 'fur~.6#f4efe4', 24, 336, 80, 10, .014, 17, .005, 0)
+        fur(.045, n=700, w=.7, lift=.3)
         for i in range(44):
             v, u = .35+.55*((i*.37) % 1), (i+.5)/44
-            with at(*tuple(A(q(u, v))*[1.05, 1.05, 1]+[0, -.0, 0])):
+            with at(*tuple(A(q(u, v))*[1.1, 1.1, 1])):
                 a = math.radians(24+312*u)
                 lathe([(0, 0), (.005, -.004), (.004, -.018), (0, -.034)], m='fur#16120f', seg=7)
         tr = wrap([(1.44, .16, .11, .02), (1.36, .2, .155, .025), (1.0, .235, .25, .05), (.5, .36, .46, .08), (.12, .48, .68, .12), (.03, .52, .8, .14)], 'velvet#8a1c34', 118, 242, 80, 30, .008, 17, .024, 2., mat_edge='fur#f4efe4', edge=.02)

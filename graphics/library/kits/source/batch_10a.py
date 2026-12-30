@@ -6,7 +6,7 @@ from parts10 import *  # noqa: F401,F403
 SP = 'open-world-rpg puzzle-platformer 3d-action-adventure'
 
 
-@asset('buildings', 'clock-tower-steampunk', SP+' city-builder', 'brass gears victorian landmark', 33000)
+@asset('buildings', 'clock-tower-steampunk', SP+' city-builder', 'brass gears victorian landmark', 30500)
 def _():
     st, bk, cu, br = 'stone#8a8478', 'brick#7a4a38', 'copper', 'brass'
     for i in range(3):
@@ -1052,7 +1052,7 @@ def _():
         return top
     tops = [stack(*q) for q in ((0, .1, 1.75, .27, 1), (-.52, -.1, 1.1, .2, 2, -.08), (.5, -.05, .85, .19, 3, .06), (.18, -.52, .5, .15, 4))]
     for t, L, r in ((tops[0], .95, .1), (tops[1], .6, .075), (tops[2], .5, .07)):
-        smoke([t, t+[.06*L, 0, .35*L], t+[.02, .05, .7*L], t+[.18*L, .04, L]], [r*(.7+.13*i) for i in range(9)], 'plaster#4a474c', n=3)
+        smoke([t, t+[.06*L, 0, .35*L], t+[.02, .05, .7*L], t+[.18*L, .04, L]], [r*(.7+.13*i) for i in range(9)], 'plaster#76727c', n=3)
     # giant tube worms
     for cx, cy, n in ((-.18, -.62, 13), (.66, -.45, 9), (-.8, -.38, 8), (.75, .4, 6)):
         for i in range(n):

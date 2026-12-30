@@ -335,7 +335,7 @@ def _():
         H = lambda t: np.interp(t, [0, .12, .3, .45, .6, .72, .86, 1], [1.0, 1.9, 2.3, 3.1, 3.4, 4.6, 5.2, 5.9])
         top = [(x-2.05, z) for x, z in ragged(4.05, H, .22, sd, .7)]
         o = A([(-2.05, 0), (2.0, 0)]+top[::-1])
-        hs = [archway(.86, 1.43, 10)+[x, z] if i != 1 or not mir else rrect(.82, 1.4, .001, 1, x, z+.7) for i, (x, z) in enumerate(wins)]
+        hs = [archway(.88, 1.45, 10)+[x, z] if i != 1 or not mir else rrect(.82, 1.4, .001, 1, x, z+.7) for i, (x, z) in enumerate(wins)]
         extr(o, .3, (0, 0, 0), b, b=0, holes=hs)
         # surviving plaster inside, cracked back from the edges
         g = np.random.default_rng(sd)
@@ -549,7 +549,7 @@ def _():
     for z, r in ((0, .006), (.17, .0032), (.34, .0032), (.51, .0032), (.68, .0032), (.84, .0032), (1, .0075)):
         tube([P(-1, -1, z), P(1, -1, z), P(1, 1, z), P(-1, 1, z), P(-1, -1, z)], r, 'chrome' if r > .005 else st, 7, 0)
     for s in sides():
-        tube([(s*.2, -.42, .15), (s*.215, .0, .145), (s*.22, .38, .16), (s*.225, .455, .24), (s*.262, .475, .6), (s*.272, .52, .96), (s*.272, .56, .985)], .0125, 'chrome', 12, 5)
+        tube([(s*.2, -.42, .15), (s*.215, .0, .145), (s*.22, .38, .16), (s*.225, .455, .24), (s*.262, .475, .6), (s*.272, .52, .96), (s*.272, .56, .985)], .0131, 'chrome', 12, 5)
         rod((s*.2, -.38, .15), (s*.2, -.35, .47), .0105, 'chrome', seg=12)
         rod((s*.22, .2, .15), (s*.24, .42, .45), .009, 'chrome', seg=10)
         for y, yaw in ((-.4, 25), (.36, -12)):
