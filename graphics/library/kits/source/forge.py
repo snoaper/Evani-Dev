@@ -44,16 +44,16 @@ KINDS = {
     'stone': ('#8d8a83', 0, .88, 'stone', 1.2), 'marble': ('#e6e2da', 0, .25, 'marble', 1.5),
     'brick': ('#a3533b', 0, .9, 'brick', 1.0), 'concrete': ('#a5a39c', 0, .9, 'stone', 2.0),
     'plaster': ('#e4d9c3', 0, .92, 'plaster', 1.6), 'tile': ('#a5513a', 0, .7, 'shingle', 1.2),
-    'cloth': ('#8c3b3b', 0, .93, 'cloth', .16), 'canvas': ('#b8a582', 0, .95, 'cloth', .3),
-    'leather': ('#6b4226', 0, .62, 'leather', .35), 'fur': ('#8a6a48', 0, .95, 'fur', .35),
-    'straw': ('#cfae62', 0, .95, 'fur', .5), 'rope': ('#a98d5d', 0, .95, 'cloth', .08),
-    'skin': ('#d9a07a', 0, .55, 'pores', .22), 'scale': ('#4f7f4a', 0, .5, 'scales', .4),
+    'cloth': ('#8c3b3b', 0, .93, 'cloth', .055), 'canvas': ('#b8a582', 0, .95, 'cloth', .09),
+    'leather': ('#6b4226', 0, .62, 'leather', .11), 'fur': ('#8a6a48', 0, .95, 'fur', .35),
+    'hair': ('#3a2618', 0, .5, 'brushed', .12), 'straw': ('#cfae62', 0, .95, 'fur', .5), 'rope': ('#a98d5d', 0, .95, 'cloth', .04),
+    'skin': ('#d9a07a', 0, .55, 'pores', .05), 'scale': ('#4f7f4a', 0, .5, 'scales', .4),
     'ceramic': ('#e9e4da', 0, .18, 'glaze', .4), 'paper': ('#ece2c8', 0, .95, 'plaster', .5),
     'food': ('#d8a45a', 0, .6, 'plaster', .2), 'gloss': ('#c0392b', 0, .22, 'glaze', .5),
     'soil': ('#5b4230', 0, .97, 'stone', .8), 'sand': ('#d8bf8a', 0, .97, 'plaster', .8),
     'snow': ('#eef3f8', 0, .8, 'plaster', 1), 'bone': ('#ded3b8', 0, .65, 'plaster', .5),
     'leaf': ('#4f8a3a', 0, .7, None, 1), 'wax': ('#ead9ae', 0, .45, None, 1),
-    'carbon': ('#2b2d31', .3, .4, 'cloth', .1), 'gem': ('#c0243a', .1, .06, None, 1),
+    'carbon': ('#2b2d31', .3, .4, 'cloth', .05), 'gem': ('#c0243a', .1, .06, None, 1),
     'glass': ('#bcd6dc', 0, .05, None, 1), 'liquid': ('#3a7bd0', 0, .08, None, 1),
     'glow': ('#ffd27a', 0, .5, None, 1), 'screen': ('#3fc8ff', 0, .3, None, 1),
 }
@@ -76,7 +76,8 @@ def lin(hexa):
 
 @functools.lru_cache(None)
 def _material(spec):
-    full = ALIAS.get(spec, spec)
+    full = plain(spec)[0]
+    full = ALIAS.get(full, full)
     body, _, boost = full.partition('*')
     kind, _, h = body.partition('#')
     base = KINDS[kind]
@@ -107,10 +108,21 @@ def material(spec):
     return copy.deepcopy(out), tex
 
 
+def plain(spec):
+    """A spec without its optional ~scale, as in 'leather~.5#6b4226', which shrinks or grows the detail pattern."""
+    a, _, b = spec.partition('~')
+    i = next((i for i, c in enumerate(b) if c in '#*'), len(b))
+    return a+b[i:], float(b[:i] or 1)
+
+
 def tile_of(spec):
     if spec.startswith('wear#'):
         return .35
-    return KINDS[ALIAS.get(spec, spec).partition('*')[0].partition('#')[0]][4]
+    spec, k = plain(spec)
+    kind = KINDS[ALIAS.get(spec, spec).partition('*')[0].partition('#')[0]]
+    if kind[3] in ('wood', 'bark', 'stone', 'plaster', 'marble', 'worn') and S.size:
+        k *= min(1, max(.25, (S.size/.7)**.6))  # small things have finer grain
+    return kind[4]*k
 
 
 # ---- state ---------------------------------------------------------------------------------
@@ -131,7 +143,7 @@ def begin(name):
     S.rng = np.random.default_rng(zlib.crc32(name.encode()))
 
 
-def shape(name, fn, limit=60000):
+def shape(name, fn, limit=36000):
     """Build a model twice: once to learn its size, then with detail spent where it shows."""
     S.size, S.lean = 0., 1.
     begin(name)
@@ -141,7 +153,7 @@ def shape(name, fn, limit=60000):
         S.size = size
         begin(name)
         fn()
-        if sum(len(p.F) for p in S.parts) <= limit*.8:
+        if sum(len(p.F) for p in S.parts) <= limit:
             break
 
 
@@ -363,6 +375,7 @@ def box(sx, sy, sz, at_=(0, 0, 0), m='oak', rot=(0, 0, 0), b=None, taper=1, c=Fa
 
 
 def spec_kind(m):
+    m = plain(m)[0]
     return ALIAS.get(m, m).partition('*')[0].partition('#')[0]
 
 
@@ -927,7 +940,7 @@ def corners(p):
     return pos, nor, uv, np.c_[col, al]
 
 
-BUDGET = 48000
+BUDGET = 28000
 
 
 def finish():
@@ -938,11 +951,13 @@ def finish():
     size = float(np.ptp(ext, axis=0).max())
     # give big faces enough points for shading, as finely as the triangle budget allows
     kept = [(p.V, p.local, p.F, p.tint, p.edge) for p in S.parts]
+    base = sum(len(p.F) for p in S.parts)
+    most = max(base*1.12, min(base*2.5, 9000), min(base*1.4, BUDGET))
     for lim in (14, 10, 7, 4, 2):
         for p, k in zip(S.parts, kept):
             p.V, p.local, p.F, p.tint, p.edge = k
             refine(p, size/lim)
-        if sum(len(p.F)*(1.3 if p.edge is not None else 1) for p in S.parts) < BUDGET:
+        if sum(len(p.F)*(1.3 if p.edge is not None else 1) for p in S.parts) < most:
             break
     S.parts += [rubbed(p, size) for p in S.parts if p.edge is not None]
     data = [(p, *corners(p)) for p in S.parts]
@@ -985,7 +1000,7 @@ def grime(pos, size, high, kind):
     """Uneven tone and a little dust toward the ground, so big plain surfaces are not one flat value."""
     q = pos/size
     n = waves(q, 9, 5)*.5+waves(q, 27, 6)*.5
-    f = {'snow': .4, 'ceramic': .3, 'gloss': .4, 'chrome': .4, 'gold': .5, 'food': .4, 'paper': .5}.get(kind, 1)
+    f = {'snow': .4, 'ceramic': .3, 'gloss': .12, 'paint': .45, 'skin': .5, 'chrome': .4, 'gold': .5, 'food': .4, 'paper': .5}.get(kind, 1)
     low = np.clip(1-pos[:, 2]/max(.16*high, 1e-6), 0, 1)
     return np.clip(1+f*(.07*n-.16*low*(.8+.6*n)), .5, 1.06)
 
