@@ -1,4 +1,23 @@
 {
+ "fire-hydrant": {
+  "title": "Fire hydrant",
+  "tags": [
+   "cast",
+   "hydrant",
+   "iron",
+   "street",
+   "water"
+  ],
+  "size_m": [
+   0.508,
+   0.855,
+   0.419
+  ],
+  "triangles": 37686,
+  "bytes": 1534592,
+  "sources": {},
+  "own_textures": true
+ },
  "park-bench": {
   "title": "Park bench",
   "tags": [
