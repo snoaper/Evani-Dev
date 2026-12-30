@@ -619,12 +619,12 @@
    "tree"
   ],
   "size_m": [
-   4.54,
-   5.517,
-   4.306
+   4.618,
+   5.193,
+   4.479
   ],
-  "triangles": 42758,
-  "bytes": 3636724,
+  "triangles": 40886,
+  "bytes": 2957536,
   "own_textures": true
  },
  "orchid": {
