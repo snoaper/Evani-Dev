@@ -19,7 +19,8 @@ def lowkeys(W, D, z, x0, y0, m_name, col, ink, M=None, rows=KEYS, right=None):
 
 
 def port(x, y, z, w, h, blk, axis='x'):
-    prism(rr(w, h, min(h, w) * .45, 4), .0006, (x, y, z), blk, axis=axis, b=0)
+    prism(rr(w + .0009, h + .0009, min(h, w) * .45, 4), .0005, (x, y, z), mat('port_lip', 'gloss', '#a4a7ab', .25, 1, .05), axis=axis, b=0); prism(rr(w, h, min(h, w) * .45, 4), .0008, (x, y, z), blk, axis=axis, b=0)
+    if w > .008 and h > .0028: prism(rr(w * .72, h * .24, .0003, 2), .0011, (x, y, z), mat('port_tongue', 'plastic', '#4a4d52', .5, 0, .03), axis=axis, b=0)
 
 
 def laptop():
@@ -126,6 +127,11 @@ def tower():
         for a in o: place(a, M)
     fan((X - .068, cy - .04, cz), 'y', .056); fan((0, D / 2 - .02, .37), 'y', .056)
     for z in (.18, .305): fan((0, -D / 2 + .034, z + .04), 'y', .06)
+    # board heatsinks and combed power cables
+    for y, z, w, h in ((.10, .40, .05, .03), (.155, .36, .022, .09), (.02, .16, .05, .045)): box((.016, w, h), (X - .01, y, z), al, b=.002)
+    sl = mat('sleeve', 'cloth', '#3a3d43', .85, 0, .02)
+    for i in range(10): tube(smoothpath([(X - .004, -.075, .30 + i * .0052), (X - .03, -.095, .30 + i * .0052), (X - .034, -.125, .298 + i * .005), (X - .006, -.158, .296 + i * .005)], 5), .0021, sl, n=6)
+    for i in range(2): box((.004, .004, .056), (X - .032, -.100 - i * .02, .3235), mid, b=.001)
     # graphics card
     box((.115, .27, .042), (X - .062, .035, .205), mat('gpu', 'blast', '#8d9298', .35, .8, .05), b=.004, seg=3); box((.112, .268, .0022), (X - .062, .035, .2275), al, b=.0005)
     label('VX 80', .010, 'gpu_name', (X - .1198, .06, .205), (0, 0, -pi / 2), ink='#17181a', bg='#8d9298', metal=.8)
@@ -138,6 +144,13 @@ def tower():
     y = D / 2 - .0005; box((.045, .002, .16), (.045, y, .33), al, b=.0004)
     for i in range(6): port(.045 + (.01 if i % 2 else -.01), y + .0012, .27 + (i // 2) * .02, .013, .006, mid, 'y')
     for i in range(7): box((.11, .002, .016), (.02, y + .0005, .13 + i * .019), blk, b=.0006)
+    g_ = [(.056 * cos(2 * pi * i / 64), .056 * sin(2 * pi * i / 64)) for i in range(64)]; prism(g_, .002, (-.045, y + .0006, .37), mesh_, axis='y', b=0)
+    for r_ in (.057, .038, .019): tube([(-.045 + r_ * cos(2 * pi * i / 48), y + .0024, .37 + r_ * sin(2 * pi * i / 48)) for i in range(48)], .0011, blk, closed=True, n=6)
+    for sx in (-1, 1):
+        for sz in (-1, 1): screw((-.045 + sx * .0525, y + .0016, .37 + sz * .0525), .0035, al, 'y', -1)
+    for i, c in enumerate(('#5fa86a', '#4f86c0', '#c9677a')): cyl(.0036, .0022, (.045, y + .0014, .345 + i * .013), mat('jack' + c, 'plastic', c, .5, 0, .03), axis='y', b=.0004, n=20); cyl(.0018, .0006, (.045, y + .0026, .345 + i * .013), mid, axis='y', b=0, n=14)
+    box((.016, .002, .013), (.045, y + .001, .392), mid, b=.0005); box((.108, .0024, .033), (.021, y + .001, .2065), al, b=.0004); [port(-.014 + i * .023, y + .0024, .2065, .016, .0055, mid, 'y') for i in range(4)]
+    for i in range(7): screw((.080, y + .0016, .13 + i * .019), .003, al, 'y', -1)
     box((.14, .002, .078), (0, y + .0005, .078), mid, b=.0005); prism(rr(.03, .022, .003, 4), .002, (-.04, y + .002, .078), blk, axis='y', b=.0004)
 
 
@@ -227,9 +240,9 @@ def router():
         for sy in (-1, 1): cyl(.008, .005, (sx * .095, sy * .05, .0025), mat('feet', 'rubber', '#77787a', .8, 0, .04), n=20)
     y = D / 2; blue = mat('blue', 'plastic', '#2f6fb3', .5, 0, .04)
     for i in range(5):
-        x = -.075 + i * .0205; m = blue if i == 0 else gr; box((.0165, .004, .0145), (x, y - .001, .0165), m, b=.0008); box((.0125, .001, .0085), (x, y + .0012, .0155), dk, b=0); box((.006, .001, .003), (x, y + .0012, .0215), dk, b=0)
-    cyl(.004, .003, (.045, y, .0165), dk, axis='y'); box((.009, .003, .006), (.065, y, .0165), gr, b=.0008)
-    ant = [(-.095, .18), (-.032, .0), (.032, .0), (.095, -.18)]
+        x = -.060 + i * .0205; m = blue if i == 0 else gr; box((.0165, .004, .0145), (x, y - .001, .0165), m, b=.0008); box((.0125, .001, .0085), (x, y + .0012, .0155), dk, b=0); box((.006, .001, .003), (x, y + .0012, .0215), dk, b=0)
+    cyl(.004, .003, (.041, y, .0165), dk, axis='y'); box((.009, .003, .006), (.058, y, .0165), gr, b=.0008)
+    ant = [(-.106, -.17), (-.083, -.02), (.083, .02), (.106, .17)]
     for i, (x, t) in enumerate(ant):
         part(f'antenna_{i + 1}', (x, y + .006, .02), (math.radians(-6), t, 0)); cyl(.0055, .013, (x, y + .004, .02), gr, axis='y', b=.001, n=24); cyl(.0062, .014, (x, y + .008, .026), wh, b=.002, n=24)
         o = prism(rr(.0165, .009, .0035, 6), .15, (x, y + .008, .105), wh, b=.0025, seg=3)
@@ -267,7 +280,7 @@ def printer():
     part('output_tray', (0, -D / 2, .06)); box((.24, .19, .004), (0, -D / 2 - .09, .060), blk, b=.0015); box((.23, .006, .014), (0, -D / 2 - .183, .067), blk, b=.002)
     def sheet(u, v, dx=0, a=0, dz=0): x = (u - .5) * .21; y = -(v) * .19; return (x * cos(a) - y * sin(a) + dx, x * sin(a) + y * cos(a) - D / 2 + .012, .0635 + dz + .013 * (1 - v) ** 2 + .004 * (abs(u - .5) * 2) ** 2)
     grid(lambda u, v: sheet(u, v, .002, .012), 10, 16, pap, thick=.0002); grid(lambda u, v: sheet(u, v, -.001, -.01, .0009), 10, 16, pap, thick=.0002); o = grid(lambda u, v: sheet(u, 1 - v, 0, 0, .0016), 10, 16, pm, uv='unit')
-    part('back'); box((.3, .004, .05), (0, D / 2 + .001, .10), dk, b=.0015); prism(rr(.02, .012, .003, 4), .002, (-.16, D / 2 + .001, .04), blk, axis='y', b=.0003)
+    part('back'); box((.3, .004, .05), (0, D / 2 + .001, .10), dk, b=.0015); [box((.012, .004, .02), (sx * .11, D / 2 + .004, .10), blk, b=.0015) for sx in (-1, 1)]; label('100-240 V  50/60 Hz  0.6 A', .0032, 'rating', (-.10, D / 2 + .00015, .04), (0, 0, pi), ink='#5a5c5e', bg='#dcdcd9'); prism(rr(.02, .012, .003, 4), .002, (-.16, D / 2 + .001, .04), blk, axis='y', b=.0003)
 
 
 def tablet():
@@ -297,8 +310,8 @@ def shredder():
     part('bin'); o = prism(rr(W, D, .03, 8), .285, (0, 0, .1525), gr, b=.003, seg=3)
     warp(o, lambda V: V * np.column_stack([1 - .05 * (.5 - V[:, 2] / .285)] * 2 + [np.ones(len(V))]))
     prism(rr(.15, .13, .014, 6), .003, (0, -D / 2 + .0035, .16), dk, axis='y', b=.0008); r = random.Random(4)
-    for i in range(130):
-        x, z = r.uniform(-.052, .052), .122 + r.random() ** 1.7 * .045; a = r.uniform(0, pi); place(box((.004, .0003, r.uniform(.016, .034)), (0, 0, 0), pap, b=0), Matrix.Translation((x, -D / 2 + .0015 - r.random() * .003, z)) @ Matrix.Rotation(a, 4, 'Y'))
+    for i in range(260):
+        x, z = r.uniform(-.060, .060), .108 + r.random() ** 1.5 * .055; a = r.uniform(0, pi); place(box((.004, .0003, r.uniform(.010, .022)), (0, 0, 0), pap, b=0), Matrix.Translation((x, -D / 2 + .0015 - r.random() * .003, z)) @ Matrix.Rotation(a, 4, 'Y'))
     prism(rr(.144, .124, .012, 6), .0015, (0, -D / 2 - .0028, .16), gl, axis='y', b=.0004); prism(rr(.156, .136, .016, 6), .003, (0, -D / 2 + .0005, .16), blk, axis='y', b=.0008, holes=[rr(.143, .123, .011, 6)])
     for sx in (-1, 1):
         for sy in (-1, 1): cyl(.012, .012, (sx * .12, sy * .07, .006), blk, n=20)

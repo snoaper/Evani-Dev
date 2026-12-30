@@ -14,11 +14,10 @@ def notebook():
     def page(seed, title):
         im, d = picture(1050, 1490, '#f7f4ea'); r = random.Random(seed)
         for y in range(170, 1460, 52): d.line([(0, y), (1050, y)], fill='#cfd8e2', width=2)
-        d.line([(120, 0), (120, 1490)], fill='#e3b9b3', width=2); f = ImageFont.truetype('/usr/share/fonts/opentype/inter/Inter-Italic.otf', 40); ft = ImageFont.truetype('/usr/share/fonts/opentype/inter/Inter-SemiBoldItalic.otf', 54)
-        d.text((150, 92), title, font=ft, fill='#26345c'); y = 176
-        for i in range(r.randint(13, 17)):
-            x = 150 + (40 if r.random() < .4 else 0); s = ' '.join(r.choice(WORDS) for _ in range(r.randint(3, 8)))
-            for ch in s: d.text((x, y + r.uniform(-3, 3)), ch, font=f, fill=('#26345c', '#2c3b66', '#223056')[r.randrange(3)]); x += f.getlength(ch) + r.uniform(-1.6, 1.2)
+        d.line([(120, 0), (120, 1490)], fill='#e3b9b3', width=2); handwrite(d, 150, 146, title.lower(), 30, '#26345c', r, 5); y = 218
+        for i in range(r.randint(13, 16)):
+            x = 150 + (40 if r.random() < .4 else 0); lim = r.uniform(620, 980)
+            while x < lim: x = handwrite(d, x, y, r.choice(WORDS), 19, ('#26345c', '#2c3b66', '#223056')[r.randrange(3)], r, 3) + 24
             y += 52 * (2 if r.random() < .2 else 1)
         x0, y0 = r.randint(180, 480), 1180; q = [(x0 + 170 * cos(t) * (1 + .02 * sin(9 * t)), y0 + 110 * sin(t) + 60) for t in np.linspace(0, 6.6, 70)]; d.line(q, fill='#26345c', width=4, joint='curve'); d.line([(x0 + 180, y0 + 40), (x0 + 330, y0 - 20)], fill='#26345c', width=4); return im
     for sx, t, n in ((-1, 'Tuesday', .0036), (1, 'To do', .0070)):
@@ -42,7 +41,8 @@ def pen(M, col='#1d2733', gold=False):
 
 def pencil(M, col, worn=0.):
     b = mat('pencil' + col, 'gloss', col, .32, 0, .05); w = mat('cedar', 'white_maple_veneer', '#d6b182', .7, 0, .10, tint=.6); g = mat('graphite', 'gloss', '#2c2c2e', .35, .3, .05); br = mat('ferrule', 'gloss', '#c9a45c', .25, 1, .05); rb = mat('eraser', 'rubber', '#c9786f', .8, 0, .03); L = .165 - worn; o = []
-    hx = [(.0037 * cos(pi / 3 * i), .0037 * sin(pi / 3 * i)) for i in range(6)]; o.append(prism(hx, L, (0, 0, L / 2), b, b=.0004, seg=1)); o.append(lathe([(.0035, L - .0002), (.0011, L + .017), (.0004, L + .021), (0, L + .0212)], (0, 0, 0), w, n=18)); o.append(lathe([(.00125, L + .0158), (.0004, L + .0212), (0, L + .0215)], (0, 0, 0), g, n=12)); o.append(lathe([(.0036, -.001), (.0039, 0), (.0037, .002), (.0039, .004), (.0037, .006), (.0039, .011), (.0036, .012)], (0, 0, 0), br, n=20)); o.append(cyl(.0034, .009, (0, 0, -.004), rb, b=.0014, n=20)); [place(q, M) for q in o]
+    hx = [(.0037 * cos(pi / 3 * i), .0037 * sin(pi / 3 * i)) for i in range(6)]; a_ = .0033; hex_ = lambda t: min(.0036, a_ / cos((t + pi / 6) % (pi / 3) - pi / 6)); zc = lambda q: L + (.00355 - q) / .0037 * .0212 * 1.0      # the sharpener's cone meets the flats in scallops
+    o.append(grid(lambda u, v: (hex_(2 * pi * u) * cos(2 * pi * u), hex_(2 * pi * u) * sin(2 * pi * u), zc(hex_(2 * pi * u)) * v), 48, 1, b, smooth=25)); o.append(grid(lambda u, v: ((hex_(2 * pi * u) * (1 - v) + .0011 * v) * cos(2 * pi * u), (hex_(2 * pi * u) * (1 - v) + .0011 * v) * sin(2 * pi * u), zc(hex_(2 * pi * u) * (1 - v) + .0011 * v)), 48, 4, w)); o.append(lathe([(.0013, zc(.0013)), (.0004, zc(.0004)), (0, zc(.0002))], (0, 0, 0), g, n=12)); o.append(lathe([(.0036, -.001), (.0039, 0), (.0037, .002), (.0039, .004), (.0037, .006), (.0039, .011), (.0036, .012)], (0, 0, 0), br, n=20)); o.append(cyl(.0034, .009, (0, 0, -.004), rb, b=.0014, n=20)); [place(q, M) for q in o]
 
 
 def pen_cup():
@@ -58,7 +58,7 @@ def pen_cup():
 
 
 def stapler():
-    en = mat('enamel', 'gloss', '#7e2b27', .24, 0, .08, coat=.7); al = mat('steel', 'brushed', '#c2c5c8', .24, 1, .05); rub = mat('base_pad', 'rubber', '#1a1a1b', .8, 0, .04); dk = mat('dark', 'plastic', '#222326', .5, 0, .05); L = .152
+    en = mat('enamel', 'gloss', '#7e2b27', .24, 0, .08, coat=.7); al = mat('steel', 'brushed', '#c2c5c8', .24, 1, .018, n=.6); rub = mat('base_pad', 'rubber', '#1a1a1b', .8, 0, .04); dk = mat('dark', 'plastic', '#222326', .5, 0, .05); L = .152
     part('base'); prof = [(-.076, .003), (-.074, .0095), (-.068, .0115), (.045, .0115), (.066, .015), (.075, .013), (.077, .003)]
     prism(prof, .036, (0, 0, 0), en, axis='x', b=.0025, seg=4); prism(rr(.034, .148, .008, 6), .004, (0, 0, .002), rub, b=.0012); prism(rr(.017, .015, .002, 4), .0022, (0, -.062, .0123), al, b=.0005)
     for s in (-1, 1): box((.0035, .0016, .0006), (s * .0028, -.0625, .0135), dk, b=.0002)
@@ -154,7 +154,7 @@ def scissors():
         o = prism([(x * (1), y) for x, y in ([(-.0062, .012), (-.0060, -.03), (-.0036, -.08), (-.0002, -.113), (.0016, -.110), (.0056, -.04), (.0066, .012)] if s > 0 else [(-.0066, .012), (-.0056, -.04), (-.0016, -.110), (.0002, -.113), (.0036, -.08), (.0060, -.03), (.0062, .012)])], .0018, (0, 0, z), st, b=.0004)
         cx = -s * .021 * -1; big = s > 0; w, l = (.0185, .034) if big else (.0165, .022); cx = s * .022; cy = .058 if big else .048
         lp = [(cx + w * cos(a) * (1 + .10 * sin(a)), cy + l * sin(a), .0062) for a in np.linspace(0, 2 * pi, 56, endpoint=False)]; tube(lp, .0052, hd, sec=[(x * .9, y * 1.1) for x, y in rr(2, 2, .9, 5)], closed=True, up=(0, 0, 1), smooth=60)
-        tube(smoothpath([(0, .004, .0045), (s * .004, .018, .0055), (s * .013, .034, .0062), (cx - 0 + s * .004, cy - l * .86, .0062)], 8), lambda t: .0055 + .0012 * sin(pi * t), hd, sec=[(x * 1.1, y * .8) for x, y in rr(2, 2, .9, 5)], up=(0, 0, 1), smooth=60)
+        tube(smoothpath([(0, .004, .0045), (s * .004, .018, .0055), (s * .013, .034, .0062), (cx - s * w * .52, cy - l * .84, .0062)], 8), lambda t: .0055 + .0012 * sin(pi * t), hd, sec=[(x * 1.1, y * .8) for x, y in rr(2, 2, .9, 5)], up=(0, 0, 1), smooth=60)
     part('pivot'); lathe([(0, .0002), (.0050, .0002), (.0052, .0006), (.0052, .0058), (.0045, .0068), (0, .0072)], (0, 0, 0), sc, n=36); box((.0072, .0010, .0008), (0, 0, .0072), mat('slot', 'flat', '#222222', .8), b=0)
 
 

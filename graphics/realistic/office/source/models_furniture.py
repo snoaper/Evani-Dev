@@ -24,7 +24,7 @@ def writing_desk():
 
 
 def standing_desk():
-    top_ = mat('oak', 'oak_veneer_01', '#b88f5e', .42, 0, 1.2, tint=.3); st = mat('powder_coat', 'paint', '#dcdddb', .48, 0, .10); dk = mat('dark', 'plastic', '#1e1f21', .45, 0, .05); al = mat('inner_tube', 'paint', '#c9ccce', .3, 1, .10); W, D, H = 1.40, .70, .98
+    top_ = mat('oak', 'oak_veneer_01', '#b88f5e', .42, 0, 1.2, tint=.3); st = mat('powder_coat', 'paint', '#dcdddb', .48, 0, .10); dk = mat('dark', 'plastic', '#1e1f21', .45, 0, .05); al = mat('inner_tube', 'gloss', '#c4c7c9', .34, 1, .3, n=0); W, D, H = 1.40, .70, .98
     part('top', (0, 0, H)); prism(rr(W, D, .03, 8), .025, (0, 0, H - .0125), top_, b=.004, seg=3, g=0); cyl(.032, .003, (.52, .27, H + .0005), dk, b=.001, n=48); cyl(.022, .001, (.52, .27, H + .0025), mat('void', 'flat', '#060606', .9), b=0, n=36)
     for sx in (-1, 1): slab((.05, D - .12, .025), (sx * .53, 0, H - .038), st)
     for y in (-.05, .05): slab((1.06, .03, .035), (0, y, H - .045), st)
@@ -101,9 +101,9 @@ def leather_chair():
     part('column', (0, 0, .13)); lathe([(0, .13), (.0265, .13), (.0265, .25), (.024, .254), (.0142, .254), (.0142, .43), (0, .43)], (0, 0, 0), al)
     part('seat', (0, 0, .43)); box((.17, .24, .04), (0, .02, .435), blk, b=.01, seg=3); tube([(.05, -.02, .438), (.27, -.05, .435)], .0045, al, n=12); tube([(.225, -.045, .4355), (.285, -.052, .4345)], .0085, blk, n=16)
     dish = lambda c: Vector((c.x, c.y, c.z + .032 * (abs(c.x) / .28) ** 2.4 - .05 * max(0, (-c.y - .12) / .14) ** 2)); sh = lambda u, v: Vector(((u - .5) * .56, (v - .5) * .50, .466 + .034 * abs(2 * u - 1) ** 2.4 - .045 * max(0, (.5 - v) * 2 - .5) ** 2 * 4 * .5)); grid(sh, 28, 20, wd, thick=.012)
-    cushion(.54, .52, .115, (0, -.015, .532), lea, puff=.42, wrinkle=.012, seam=pip, shape=dish, dimple=[(-.1, .03, .11, .012), (.1, .03, .11, .012), (0, .16, .16, .006)])
+    cushion(.54, .475, .115, (0, -.0375, .532), lea, puff=.42, wrinkle=.012, seam=pip, shape=dish, dimple=[(-.1, .03, .11, .012), (.1, .03, .11, .012), (0, .16, .16, .006)])
     part('back', (0, .22, .47)); T = math.radians(-13); M = TR(0, .222, .555) @ Matrix.Rotation(T, 4, 'X') @ Matrix.Rotation(pi / 2, 4, 'X')
-    curve = lambda c: Vector((c.x, c.y, c.z + .05 * (abs(c.x) / .28) ** 2.2)); n = 5; hh = .147
+    curve = lambda c: Vector((c.x, c.y, max(c.z, -.028) + .05 * (abs(c.x) / .28) ** 2.2)); n = 5; hh = .147
     for i in range(n):
         w = (.53, .545, .54, .52, .49)[i]; o = cushion(w, hh + .004, (.115, .105, .095, .10, .125)[i], (0, 0, 0), lea, puff=.55, n=24, wrinkle=.011, seam=pip, shape=curve, g=0); [place(q, M @ TR(0, i * hh + .02, .012)) for q in PARTS[-1].obs[-2:]]
     o = grid(lambda u, v: Vector(((u - .5) * (.565 - .05 * v), -.065 + .735 * v, -.036 + .05 * abs(2 * u - 1) ** 2.2)), 30, 24, wd, thick=.012); place(o, M)
@@ -127,6 +127,9 @@ def file_cabinet(W, D, H, n, col, lock=True, casters=False):
             for k in range(9): box((W - .075, .0012, h * .72), (0, y + .025 + k * .011, z - .01 + rng.uniform(-.002, .002)), mat('folder' + str(k % 3), 'paper', ('#c9a871', '#b9945c', '#d0b483')[k % 3], .8, 0, .06), b=.0002)
         handle(0, y, z + h * .06, .115 if W > .43 else .10, al); 
         prism(rr(.074, .034, .002, 3), .003, (0, y - .0008, z + h * .28), al, axis='y', b=.0008, holes=[rr(.066, .022, .001, 2)]); im, d = picture(660, 220, '#f2efe6'); d.text((330, 110), (('A - F', 'G - M', 'N - S', 'T - Z') if n == 4 else ('Desk', 'Post', 'Files'))[i], font=font(110, 'SemiBold'), fill='#2b2d31', anchor='mm'); decal(.066, .022, (0, y - .0006, z + h * .28), mat(f'card{i}', pic=im, rough=.8))
+    rv = mat('rivet', 'gloss', '#a9adb0', .3, 1, .1)
+    for sx in (-1, 1):
+        for z in (z0 + .05, H - .05): cyl(.004, .002, (sx * (W / 2 - .02), D / 2 + .0004, z), rv, axis='y', b=.0008, n=16)
     if lock: lathe([(0, 0), (.0085, 0), (.0085, .003), (.007, .0042), (0, .0042)], (W / 2 - .045, f - .003, H - .045), al, n=36, axis='y'); box((.0012, .0008, .006), (W / 2 - .045, f - .0074, H - .045), dk, b=0)
     if casters:
         blk = mat('caster', 'plastic', '#1c1d1f', .5, 0, .05); part('casters')
