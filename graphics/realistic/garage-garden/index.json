@@ -370,6 +370,25 @@
   "sources": {},
   "own_textures": true
  },
+ "leaf-rake": {
+  "title": "Leaf rake",
+  "tags": [
+   "garden",
+   "lawn",
+   "leaves",
+   "rake",
+   "tool"
+  ],
+  "size_m": [
+   1.817,
+   0.119,
+   0.474
+  ],
+  "triangles": 7968,
+  "bytes": 718500,
+  "sources": {},
+  "own_textures": true
+ },
  "litter-bin": {
   "title": "Slatted litter bin",
   "tags": [
@@ -600,6 +619,24 @@
   "sources": {},
   "own_textures": true
  },
+ "step-ladder": {
+  "title": "Aluminium step ladder",
+  "tags": [
+   "decorating",
+   "garage",
+   "ladder",
+   "steps"
+  ],
+  "size_m": [
+   0.584,
+   1.74,
+   1.032
+  ],
+  "triangles": 12580,
+  "bytes": 1103392,
+  "sources": {},
+  "own_textures": true
+ },
  "stop-sign": {
   "title": "Stop sign",
   "tags": [
@@ -674,6 +711,34 @@
   ],
   "triangles": 32320,
   "bytes": 1233916,
+  "sources": {},
+  "own_textures": true
+ },
+ "tool-chest": {
+  "title": "Roller tool chest",
+  "tags": [
+   "cabinet",
+   "drawers",
+   "garage",
+   "storage",
+   "tool"
+  ],
+  "size_m": [
+   0.752,
+   0.913,
+   0.617
+  ],
+  "triangles": 18880,
+  "bytes": 1174468,
+  "moving_parts": [
+   "drawer_1",
+   "drawer_2",
+   "drawer_3",
+   "drawer_4",
+   "drawer_5",
+   "drawer_6",
+   "drawer_7"
+  ],
   "sources": {},
   "own_textures": true
  },
