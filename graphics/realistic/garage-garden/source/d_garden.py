@@ -104,12 +104,15 @@ def secateurs(M):
     M.push((-.048, 0, z), axis='y'); M.spring(.0052, .0009, .030, 7, S); M.pop(); M.box((.018, .008, .004), (-.020, -.004, z + .0075), dict(kind='plastic', c='#1a1a1b'), rot=(0, 0, 35), b=.0014)
 
 def lawn_mower(M):
-    G_ = dict(kind='paint', c='#17653a', r=.24, wear=.3, dirt=.6, dust=.25, ground=.35, peel=1.2, rust=.3, er=.006); K = dict(kind='plastic', c='#1a1b1c', r=.5, dirt=.7, dust=.35, fade=.3); S = dict(kind='galv', dirt=.6, dust=.2); RB = dict(kind='rubber', c='#1d1c1b', dirt=.85, ground=.6, mud=.25, dirtc='#5a5335'); MT = dict(kind='dark', c='#6d6e6e', r=.45, dirt=.6, dust=.3)
+    G_ = dict(kind='paint', c='#17653a', mud=.13, mudc=('#2c3a16', '#7a8440'), r=.26, wear=.42, dirt=.75, dirtc='#3b3d22', dust=.25, ground=.35, peel=1.2, rust=.3, er=.006); K = dict(kind='plastic', c='#1a1b1c', r=.5, dirt=.7, dust=.35, fade=.3); S = dict(kind='galv', dirt=.6, dust=.2); RB = dict(kind='rubber', c='#1d1c1b', dirt=.85, ground=.6, mud=.42, mudc=('#2f3519', '#77753f'), dirtc='#5a5335'); MT = dict(kind='dark', c='#6d6e6e', r=.45, dirt=.6, dust=.3)
     # stamped deck: rounded skirt with a raised spiral housing
     def deck(u, v):
         t = 2 * pi * v; e = 2 / 3.6; c, s = math.cos(t), math.sin(t); cx, cy = math.copysign(abs(c) ** e, c), math.copysign(abs(s) ** e, s)
         prof = [(0, .192), (.42, .190), (.56, .183), (.66, .160), (.76, .150), (.90, .146), (.97, .134), (1.0, .112), (1.0, .072), (1.012, .066), (1.02, .062)]; f = u * (len(prof) - 1); i = min(int(f), len(prof) - 2); w = f - i; w = w * w * (3 - 2 * w) if i < 7 else w; r = prof[i][0] * (1 - w) + prof[i + 1][0] * w; z = prof[i][1] * (1 - w) + prof[i + 1][1] * w; return (.245 * r * cx, .285 * r * cy * (1 + .04 * (cy > 0) * r), z)
     M.sheet(deck, 44, 96, G_, th=.0022, wrap=True)
+    LB = dict(kind='flat', c='#dcd9ce', r=.4); IK = dict(kind='flat', c='#17191a', r=.45)
+    for sx in (-1, 1): M.push((sx * .2462, .02, .100), (0, 0, 90 * sx)); M.push((0, 0, 0), (90, 0, 0)); M.extr([(x, y) for x, y in rrect(.115, .026, .006, 3)], .0006, LB, b=.0002); M.text('46 CM   MULCH + COLLECT', .0098, (0, 0, .0006), IK, d=.0002); M.pop(); M.pop()
+    M.push((.02, -.215, .1545), (6, 0, 0)); M.box((.075, .034, .0006), (0, 0, 0), dict(kind='flat', c='#d8a415', r=.4), b=.0001); M.text('KEEP HANDS AND', .0068, (.0, .007, .0006), IK, d=.0002); M.text('FEET CLEAR', .0068, (0, -.004, .0006), IK, d=.0002); M.pop()
     # engine block, cowl, starter, tank, muffler
     M.push((0, -.02, .192)); M.box((.20, .20, .018), (0, 0, .006), MT, b=.004); M.cyl(.075, .10, (0, .015, .06), MT, b=.004, n=48)
     for i in range(9): M.box((.125, .095, .0028), (0, -.098, .025 + i * .0085), MT, b=.0008)
@@ -174,7 +177,7 @@ def patio_chair(M):
     for i in range(7): x = -.189 + i * .063; M.tube(curve([(x, .234, .505), (x, .250, .62), (x, .278, .74), (x, .315, .862)], 4), 1, T, sect=[(a, b) for a, b in rrect(.036, .012, .0025, 2)], up=(0, 1, 0))
 
 def parasol(M):
-    F = dict(kind='fabric', c='#8f9a83', weave=.0016, dirt=.35, dust=.2); FL = dict(F, c='#7f8a74'); W = dict(kind='wood', t='red_oak_veneer', tint='#d9a878', varnish=.45, r=.5, dirt=.3, vary=.06); S = dict(kind='steel', c='#c7c6c2', r=.3, dirt=.4); C = dict(kind='concrete', c='#8f8d86', dirt=.6, ground=.4); BR = dict(kind='steel', c='#b2904e', r=.35, dirt=.5); R = 1.35; zt, ze = 2.46, 2.02
+    F = dict(kind='fabric', c='#8f9a83', weave=.0016, dirt=.45, dust=.45, rain=.35, dirtc='#5a5a45'); FL = dict(F, c='#7f8a74'); W = dict(kind='wood', t='red_oak_veneer', tint='#c8ad8c', sat=.75, varnish=.35, r=.5, dirt=.6, vary=.06); S = dict(kind='steel', c='#c7c6c2', r=.3, dirt=.4); C = dict(kind='concrete', c='#8f8d86', dirt=.6, ground=.4); BR = dict(kind='steel', c='#b2904e', r=.35, dirt=.5); R = 1.35; zt, ze = 2.46, 2.02
     M.lathe([(.235, 0), (.245, .010), (.245, .052), (.232, .068), (.060, .082), (.05, .085)], C, n=96, b=.003); M.pipe(.030, .0215, .30, (0, 0, .23), S, b=.001, n=36); M.lathe([(.044, .078), (.044, .084), (.031, .090)], S, n=36); M.push((.030, 0, .31), axis='x'); M.cyl(.005, .03, (0, 0, .015), S); M.lathe([(.017, .025), (.019, .029), (.017, .041), (0, .043)], BLK, n=8, b=.002); M.pop()
     M.cyl(.0205, 1.28, (0, 0, .83), W, n=36); M.cyl(.0205, 1.02, (0, 0, 1.98), W, n=36); M.pipe(.0225, .0203, .12, (0, 0, 1.47), BR, n=36)
     n = 8
@@ -201,7 +204,7 @@ def picnic_table(M):
     M.box((.040, .68, .070), (0, 0, .680), T, b=.003)
 
 def adirondack_chair(M):
-    T = dict(kind='paint', c='#5f8791', r=.5, wear=.34, dirt=.55, dust=.2, peel=3.2, under='larch', er=.006, fade=.45, ground=.4); S = dict(kind='galv', dirt=.6, rust=.3)
+    T = dict(kind='paint', c='#5f8791', r=.55, boards=1., wear=.60, dirt=.65, dust=.2, peel=2., under='larch', er=.006, fade=.45, ground=.4); S = dict(kind='galv', dirt=.6, rust=.3)
     for s in (-1, 1):
         x = s * .265; o = curve([(-.46, .335, 0), (-.40, .372, 0), (-.25, .345, 0), (.0, .262, 0), (.25, .165, 0), (.50, .060, 0)], 5) + [(.50, 0), (.42, 0)] + curve([(.36, .030, 0), (.1, .115, 0), (-.2, .210, 0), (-.40, .262, 0), (-.455, .285, 0)], 5); M.extr([(p[0], p[1]) for p in o], .024, T, at=(x, 0, 0), rot=(90, 0, 90), b=.003)
         M.box((.095, .024, .525), (s * .300, -.345, .2625), T, b=.003, rot=(0, 0, 90)) ; M.extr([(-.04, 0), (.0, 0), (.0, -.13), (-.012, -.13)], .022, T, at=(s * .318 + s * .01, -.345, .524), rot=(90, 0, 0), b=.002) if False else None
@@ -255,7 +258,7 @@ def fence_panel(M):
     M.box((W, .024, .150), (0, .004, .075), dict(P, vary=.05), b=.003, cuts=5); M.box((W, .062, .028), (0, .002, H + .018), T, b=.004, cuts=5)
 
 def picket_gate(M):
-    T = dict(kind='paint', c='#d9d7cf', r=.46, wear=.42, dirt=.65, dust=.08, peel=3.5, under='larch', er=.006, fade=.1, ground=.5); K = dict(kind='paint', c='#17181a', r=.4, wear=.4, rust=.7, dirt=.4, peel=3.); W = .95
+    T = dict(kind='paint', c='#d9d7cf', r=.5, boards=1., wear=.60, dirt=.75, dirtc='#4d4e38', dust=.08, peel=2., under='larch', er=.006, fade=.1, ground=.5); K = dict(kind='paint', c='#17181a', r=.4, wear=.4, rust=.7, dirt=.4, peel=3.); W = .95
     for s in (-1, 1): M.box((.092, .092, 1.18), (s * (W / 2 + .062), 0, .59), T, b=.004, cuts=4); M.box((.125, .125, .022), (s * (W / 2 + .062), 0, 1.191), T, b=.005, seg=3); M.ball(.043, (s * (W / 2 + .062), 0, 1.245), T, n=36); M.lathe([(.032, 0), (.026, .010), (.024, .016)], T, at=(s * (W / 2 + .062), 0, 1.201), n=32)
     M.part_node('gate', (-W / 2, .03, .55)); n = 8; w = .070
     for z in (.27, .80): M.box((W - .012, .034, .085), (0, .024, z), T, b=.003)

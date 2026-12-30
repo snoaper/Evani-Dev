@@ -187,6 +187,8 @@ def cable_reel(M):
         for j in range(N):
             for q in range(28): t = (j + q / 28) / N; w = (t - .5) * .092 * (1 if L % 2 == 0 else -1); a = 2 * pi * q / 28; rr_ = .0595 + L * cr * 1.82 + .0009 * mnoise.noise(Vector((L * 5 + j, math.cos(a) * 1.5, math.sin(a) * 1.5))); pts.append((rr_ * math.cos(a), rr_ * math.sin(a), w))
     M.tube(pts, cr, CB, n=7); M.lathe([(.022, .058), (.022, .072), (.018, .076), (0, .076)], K, n=32, b=.001); M.pop(); M.box((.010, .10, .022), (.0815, .045, z), K, b=.004, seg=3) ; M.cyl(.0095, .055, (.110, .085, z), K, axis='x', b=.003); M.root()
+    # rating plate on the drum face
+    M.push((.0592, 0, z), (0, 0, 0)); M.push((0, 0, 0), (90, 0, 90)); M.ring([(.034, -.0003), (.034, .0006), (.054, .0006), (.054, -.0003)], dict(kind='flat', c='#d9d6cb', r=.42), n=56, b=.0001); [M.text(ch, .0088, (.0438 * math.cos(q), .0438 * math.sin(q), .0007), dict(kind='flat', c='#17191a'), rot=(0, 0, math.degrees(q) - 90), d=.0002) for ch, q in [(ch, rad(196 - i * 9.6)) for i, ch in enumerate('25 M  230 V  UNWIND FULLY  1.5 MM2  ')] if ch != ' ']; M.pop(); M.pop()
     # sockets panel and loose tail with plug
     e = pts[-1]; p0 = Vector((e[2] * 1., 0, z)); tail = curve([(-.045, -.098, z - .04), (-.046, -.118, .09), (-.05, -.155, .02), (-.02, -.215, .0046), (.06, -.235, .0046), (.125, -.19, .0046), (.165, -.20, .0050)], 9); M.tube(tail, cr, CB, n=10)
     M.push(tail[-1], (0, 0, -14)); bodyloft(M, [(-.012, 0, .004, .010, .010), (.0, 0, .008, .016, .014), (.012, 0, .013, .034, .025), (.034, 0, .013, .038, .026), (.040, 0, .013, .036, .024)], K, 3); [M.cyl(.0024, .019, (.049, s * .0095, .013), dict(kind='steel', c='#caa45c', r=.25), axis='x', b=.0008) for s in (-1, 1)]; M.pop()
