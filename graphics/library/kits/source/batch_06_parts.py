@@ -4,16 +4,22 @@ from families import S
 import forge
 
 
-def asset(theme, name, genres, words='', save=1.7):
-    """forge.asset for models built from many small parts: save makes forge spend its extra sides and bevels
-    only on what is that much larger on screen."""
+def asset(theme, name, genres, words='', most=24000):
+    """forge.asset for models built from many small parts. Extra sides and bevels are kept for what is large on screen,
+    more strictly each time until the parts come to at most `most` triangles."""
     def wrap(fn):
         def built():
-            S.lean *= save
+            n, c, state, lean = len(S.parts), S.count, S.rng.bit_generator.state, S.lean
             try:
-                fn()
+                for save in (1.7, 3, 5, 9, 20) if S.size else (1,):
+                    del S.parts[n:]
+                    S.nodes.clear()
+                    S.count, S.lean, S.rng.bit_generator.state = c, lean*save, state
+                    fn()
+                    if sum(len(p.F) for p in S.parts[n:]) <= most:
+                        break
             finally:
-                S.lean /= save
+                S.lean = lean
         built.__module__ = fn.__module__
         forge.asset(theme, name, genres, words)(built)
         return fn
@@ -23,6 +29,12 @@ def asset(theme, name, genres, words='', save=1.7):
 def lathe(profile, at_=(0, 0, 0), m='steel', seg=24, *a, **k):
     """forge.lathe with fewer sides asked for: these models have many small turned parts, and forge adds sides to large ones."""
     return forge.lathe(profile, at_, m, seg if seg < 13 else max(12, int(seg*.62)), *a, **k)
+
+
+def extr(poly, d, at_=(0, 0, 0), m='oak', plane='xz', b=None, *a, **k):
+    """forge.extr that leaves out an edge bevel too small to see."""
+    b = min(.12*d, .01) if b is None else b
+    return forge.extr(poly, d, at_, m, plane, 0 if S.size and forge.seen(b) < .0007 else b, *a, **k)
 
 
 def torus(R, r, at_=(0, 0, 0), m='steel', rot=(0, 0, 0), seg=28, seg2=10, axis='z', arc_=360):
@@ -60,7 +72,7 @@ def line(a, b, n):
     return [tuple(p) for p in np.linspace(np.asarray(a, float), np.asarray(b, float), n)]
 
 
-def rivets(pts, r, n=(0, 0, 1), m='darksteel', seg=7):
+def rivets(pts, r, n=(0, 0, 1), m='darksteel', seg=6):
     """Domed rivet heads. n is one normal for all, or a function of the point."""
     stamp(lambda: lathe([(r, -r*.2), (r*.8, r*.36), (0, r*.62)], m=m, seg=seg),
           [(p, n(np.asarray(p)) if callable(n) else n) for p in pts])
