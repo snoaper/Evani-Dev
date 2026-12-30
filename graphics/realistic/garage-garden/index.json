@@ -784,6 +784,25 @@
   "sources": {},
   "own_textures": true
  },
+ "screwdrivers": {
+  "title": "Screwdriver set",
+  "tags": [
+   "flat",
+   "hand",
+   "phillips",
+   "screwdriver",
+   "tool"
+  ],
+  "size_m": [
+   0.24,
+   0.032,
+   0.232
+  ],
+  "triangles": 30192,
+  "bytes": 1105928,
+  "sources": {},
+  "own_textures": true
+ },
  "secateurs": {
   "title": "Secateurs",
   "tags": [
