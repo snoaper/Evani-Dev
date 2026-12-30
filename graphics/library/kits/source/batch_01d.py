@@ -1,5 +1,6 @@
 """Batch 1: play and military."""
-from shapes import *  # noqa: F401,F403
+from batch_01_kit import *  # noqa: F401,F403
+from families import text
 
 
 # ---- sports, toys and arcade
