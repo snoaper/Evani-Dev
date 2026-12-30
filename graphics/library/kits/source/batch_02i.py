@@ -865,7 +865,7 @@ def _():
         u = np.array([0, s*d/2, -rh])/L
         n = np.array([0, s*rh, d/2])/L
         rows = []
-        prof = [(-.0, .0), (.0, th), (.2, th), (.5, th*1.02), (.8, th), (.94, th*.96), (1.0, th*.74), (1.015, th*.4), (.985, .02), (.9, -.02), (0, -.02)]
+        prof = [(-.0, .0), (.0, th), *[q for i in range(10) for q in ((.04+i*.09, th+.045), (.046+i*.09, th))], (.94, th*.96), (1.0, th*.74), (1.015, th*.4), (.985, .02), (.9, -.02), (0, -.02)]
         for i in range(N+1):
             x = -W+2*W*i/N
             e = 1-.0*abs(i/N*2-1)**6
@@ -877,14 +877,15 @@ def _():
         loft(r_ if s > 0 else [r[::-1] for r in r_], s_+c0[0], soft=60, grain='y')
         # combed straw lying in layers down the slope
         Q, C = [], []
-        for _ in range(520):
-            x, a, ww = rand(-W+.06, W-.06), rand(.02, .9), rand(.02, .06)
+        for i in range(330):  # ragged straw ends hanging over each course
+            c_ = i % 10
+            x, a, ww = rand(-W+.04, W-.04), -.02+c_*.09+rand(-.012, .012), rand(.012, .035)
             lift = .28*math.exp(-(x/.75)**2) if s < 0 else 0
-            f = lambda o, a_, b_: np.array([x+o, 0, T+rh])+u*(L+ov)*a_+n*(th+.012+b_+lift*max(0, a_-.45)/.55)
-            l, k = rand(.07, .13), rand(-.02, .02)
-            q = [f(-ww*s, a, .002), f(ww*s, a, .002), f(ww*s+k, a+l, .03), f(-ww*s+k, a+l, .03)]
+            f = lambda o, a_, b_: np.array([x+o, 0, T+rh])+u*(L+ov)*a_+n*(th+.027+b_+lift*max(0, a_-.45)/.55)
+            l, k = rand(.065, .095), rand(-.012, .012)
+            q = [f(-ww*s, a, .002), f(ww*s, a, .002), f(ww*s+k, a+l, .024), f(-ww*s+k, a+l, .024)]
             Q.append(q[::-1])
-            C.append(lin(pick('#a58a52', '#b0955c', '#9a7f49'))*rand(.92, 1.12))
+            C.append(lin(pick('#a58a52', '#ab9057', '#9f844d'))*rand(1.0, 1.12))
         quads(Q, s_, np.array(C)/detail.mean('fur'), 60, grain='y')
         # ragged eave fringe
         li = []
@@ -901,7 +902,7 @@ def _():
             a, b = -W+2*W*i/k, -W+2*W*(i+1)/k
             pts += [(a, .62), ((a+b)/2, .9)]
         pts += [(W, .62), (W, .0), (-W, .0)]
-        P = [np.array([x, 0, T+rh])+u*v+n*(th+.05) for x, v in pts]
+        P = [np.array([x, 0, T+rh])+u*v+n*(th+.075) for x, v in pts]
         V = np.vstack([P, [p-n*.06 for p in P]])
         import mapbox_earcut as earcut
         p2 = np.array(pts)
@@ -912,11 +913,11 @@ def _():
         F = [tuple(x) for x in t]+[f for i in range(m_) for f in (((i, (i+1) % m_, m_+(i+1) % m_), (i, m_+(i+1) % m_, m_+i)))]
         pp = emit(V, F, 'straw#8f7644', soft=30, grain='y')
         for v in (.18, .42):
-            tube([np.array([x, 0, T+rh])+u*v+n*(th+.062) for x in np.linspace(-W, W, 12)], .013, 'wood#5a4028', 5, 0)
+            tube([np.array([x, 0, T+rh])+u*v+n*(th+.087) for x in np.linspace(-W, W, 12)], .013, 'wood#5a4028', 5, 0)
         for i in range(k*2):
             a, b = -W+W*i/k, -W+W*(i+1)/k
             va, vb = (.18, .42) if i % 2 else (.42, .18)
-            rod(np.array([a, 0, T+rh])+u*va+n*(th+.064), np.array([b, 0, T+rh])+u*vb+n*(th+.064), .009, 'wood#5a4028', seg=4)
+            rod(np.array([a, 0, T+rh])+u*va+n*(th+.089), np.array([b, 0, T+rh])+u*vb+n*(th+.089), .009, 'wood#5a4028', seg=4)
     tube([(x, 0, T+rh+.33+.02*math.sin(x*5)) for x in np.linspace(-W-.02, W+.02, 16)], .17, 'straw#8f7644', 10, 0)
     # stone chimney
     with at(2.3, .5, 0):
@@ -931,7 +932,7 @@ def _():
         lathe([(.14, 0), (.115, .05), (.1, .32), (.125, .36), (.1, .38), (.08, .3), (.08, .05)], (0, 0, T+3.54), 'stone#b9643f', 16)
     # flowers, climbing rose, path, lamp
     for x, r in ((-3.3, .36), (-2.5, .32), (-1.5, .34), (1.3, .33), (2.4, .32), (3.3, .38)):
-        shrub(r, (x, -d/2-.5, r*.4), n=140, L=.09, flowers=26)
+        shrub(r, (x, -d/2-.5, r*.4), n=140, L=.09, flowers=17)
     P = np.array([(np.interp(t, [0, .45, 1], [-.95, -.85, .95])+rand(-.16, .16), -d/2-rand(.08, .25), np.interp(t, [0, .45, .7, 1], [.2, 2.2, 2.5, 2.25])+rand(-.14, .14)) for t in S.rng.random(420)])
     N = np.array([0, -1, .3])+S.rng.normal(0, .5, P.shape)
     leaves(P, N, .09, .06, ('#35582a', '#7fa84a'))
@@ -1024,12 +1025,12 @@ def _():
             lantern(s*.98, -.02, z+2.0, s=1.4)
     for i in range(4):
         for s in sides():
-            shrub(.55, (s*(3.3+i*1.15), -d/2-.75, .3), (1.02, .75, .8), 160, .1, tint=('#23401f', '#5f8a3c'))
+            shrub(.55, (s*(3.3+i*1.15), -d/2-.75, .3), (1.02, .75, .8), 135, .1, tint=('#23401f', '#5f8a3c'))
     for s in sides():  # clipped cones in stone urns
         with at(s*3.1, -d/2-2.3, 0):
             box(.6, .6, .35, m='stone#b5ae9f', b=.02)
             lathe([(.16, 0), (.12, .06), (.12, .1), (.3, .32), (.36, .46), (.33, .5), (.28, .47), (0, .45)], (0, 0, .35), 'stone#b5ae9f', 24, soft=30)
-            P = np.array([((1-t)*.42*math.cos(a), (1-t)*.42*math.sin(a), .85+1.5*t) for t, a in zip(1-np.sqrt(S.rng.random(420)), S.rng.uniform(0, TAU, 420))])
+            P = np.array([((1-t)*.42*math.cos(a), (1-t)*.42*math.sin(a), .85+1.5*t) for t, a in zip(1-np.sqrt(S.rng.random(330)), S.rng.uniform(0, TAU, 330))])
             lathe([(0, 0), (.37, .02), (.0, 1.45)], (0, 0, .83), 'leaf#24401f', 14)
             leaves(P, P*[1, 1, 0]+[0, 0, .12], .1, .06, ('#2a4a22', '#6b9643'))
     path([(0, -d/2-2.85-i*.7, .7) for i in range(3)], 3.0, 'stone#bdb6a6')
@@ -1149,6 +1150,19 @@ def _():
     for i, k in around(6, 7, .3, -3, .5):
         ops = [(1.8, .012, 1.15, 2.4, slab_door), (-1.2, 1.35, 2.6, .95, win(bk, bars=(0, 0), sash=False, case=False, sill=None, curtain=None))] if i == 0 else [(0, 1.2, 2.2, 1.1, win(bk, bars=(0, 0), sash=False, case=False, sill=None))] if i in (2, 3) else []
         wall(k, 3.0, ops, wp)
+        if i in (0, 3):  # split-face stone on the two walls seen from the street
+            st_, zz = [], .02
+            while zz < 2.9:
+                hh = min(rand(.1, .17), 2.96-zz)
+                cut = sorted((o[0]-o[2]/2-.07, o[0]+o[2]/2+.07) for o in ops if zz+hh > o[1]-.07 and zz < o[1]+o[3]+.07)
+                for x, e in zip([-k/2]+[c_[1] for c_ in cut], [c_[0] for c_ in cut]+[k/2]):
+                    while x < e-.01:
+                        l = rand(.35, .8)
+                        l = e-x if e-x-l < .2 else l
+                        st_.append((x+.005, x+l-.005, zz, zz+hh-.01, rand(.025, .06)))
+                        x += l
+                zz += hh
+            pillows(st_, 'stone', ('#a9a49a', '#97928a', '#b8b1a4', '#8b877f', '#aba091'))
     box(6.4, 5.4, .03, (3.1, .15, .3), 'wood#b08a5c', b=0)  # timber floor
     box(6.4, .2, 3.0, (3.1, 2.9, .3), wp, b=0)
     glazing((.1, -2.5), (6.2, -2.5), .3, 3.0, 5, gl, bk)
@@ -1331,6 +1345,7 @@ def _():
         for s in sides():
             for ax, half, off, zq, ops in (('x', w/2+.3, s*d/2, zz, ops_f if s < 0 else ops_s), ('y', d/2+.3, s*w/2, zz+st/2, ops_s if s > 0 else [])):
                 half = half-.32 if ax == 'y' and k > N-3 else half
+                half += .012*(-1)**k  # neighbouring sawn ends never share a plane
                 iv = [(-half, half)]
                 for ox, oz, oa, ob_ in ops:
                     if z+oz-.1 < zq < z+oz+ob_+.1:
