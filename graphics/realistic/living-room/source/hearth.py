@@ -171,19 +171,16 @@ def _():
 
 @model('cane-folding-screen', 'Three-panel woven folding screen', 'room divider', 'screen', 'cane', 'woven')
 def _():
-    w = oak(); c = mat('cane', 'straw', tint=(.72, .58, .38)); W, H = .46, 1.75; x, y = -.62, 0; sgn = 1
+    w = oak(); c = cane(); e = mat('cane-spline', 'straw', tint=(.72, .58, .38)); W, H = .46, 1.75; x, y = -.62, 0; sgn = 1
     for k in range(3):
         a = math.radians(22*sgn)
         def go():
             for s in (0, 1): block((.035, .024, H), w, (s*(W-.035)+.0175, 0, H/2), r=.004, grain=2)
             for z in (.12, .62, H-.0275): block((W-.07, .022, .05), w, (W/2, 0, z), r=.004)
             for z0, z1 in ((.145, .595), (.645, H-.0525)):
-                n = 21; p = (W-.07)/n
-                for i in range(n): X = .035+p*(i+.5); m_ = int((z1-z0)/p); surf([[(X+q*.0062, .0012+.0016*math.cos(math.pi*(t*m_+i)), z0+(z1-z0)*t) for t in np.linspace(0, 1, m_+1)] for q in (-1, 1)], c, 'cane-v')
-                m_ = int((z1-z0)/p)
-                for j in range(m_): Z = z0+(z1-z0)*(j+.5)/m_; surf([[(.035+(W-.07)*t, -.0012-.0012*math.cos(math.pi*(t*n+j)), Z+q*.0062) for t in np.linspace(0, 1, n+1)] for q in (-1, 1)], c, 'cane-h', flip=True)
-                for q, yy in ((z0, 0), (z1, 0)): sweep([(.035, -.008, q), (W-.035, -.008, q)], c, .0035, 6)
-                for X in (.036, W-.036): sweep([(X, -.008, z0), (X, -.008, z1)], c, .0035, 6)
+                nx, nz = 10, round((z1-z0)/.04); q = [(.035+(W-.07)*i/nx, 0, z0+(z1-z0)*j/nz) for j in range(nz+1) for i in range(nx+1)]; f = [[j*(nx+1)+i, j*(nx+1)+i+1, (j+1)*(nx+1)+i+1, (j+1)*(nx+1)+i] for j in range(nz) for i in range(nx)]; mesh('cane', q, f, [(q[v][0], q[v][2]) for c in f for v in c], c)
+                for q, yy in ((z0, 0), (z1, 0)): sweep([(.036, -.003, q), (W-.036, -.003, q)], e, .0035, 6)
+                for X in (.036, W-.036): sweep([(X, -.003, z0), (X, -.003, z1)], e, .0035, 6)
         o = join(f'panel-{k+1}', new(go), (0, 0, 0)); o.location = (x, y, 0); o.rot = euler((0, 0, a))
         x += (W+.004)*math.cos(a); y += (W+.004)*math.sin(a); sgn = -sgn
         if k < 2: [lathe([(0, 0), (.006, 0), (.006, .07), (0, .07)], brass(), (x-.002, y+(-.0 if sgn > 0 else .0), z), n=14) for z in (.25, 1.45)]
