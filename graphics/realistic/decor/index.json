@@ -38,7 +38,7 @@
    0.219
   ],
   "triangles": 22044,
-  "bytes": 1354084,
+  "bytes": 1180308,
   "own_textures": true
  },
  "bankers-lamp": {
@@ -80,7 +80,7 @@
    0.208
   ],
   "triangles": 49392,
-  "bytes": 1789096,
+  "bytes": 1727016,
   "own_textures": true
  },
  "braided-jute-rug": {
@@ -119,7 +119,7 @@
    0.132
   ],
   "triangles": 75152,
-  "bytes": 2026352,
+  "bytes": 2026544,
   "own_textures": true
  },
  "brass-chandelier": {
@@ -139,7 +139,7 @@
    0.592
   ],
   "triangles": 75988,
-  "bytes": 2189292,
+  "bytes": 2117164,
   "own_textures": true
  },
  "brass-switch-and-socket": {
@@ -160,7 +160,7 @@
    0.041
   ],
   "triangles": 7664,
-  "bytes": 535524,
+  "bytes": 501560,
   "own_textures": true
  },
  "cast-iron-radiator": {
@@ -180,7 +180,7 @@
    0.149
   ],
   "triangles": 84628,
-  "bytes": 3257296,
+  "bytes": 3067552,
   "own_textures": true
  },
  "ceramic-table-lamp": {
@@ -200,7 +200,7 @@
    0.386
   ],
   "triangles": 37536,
-  "bytes": 3358488,
+  "bytes": 3161292,
   "own_textures": true
  },
  "coir-doormat": {
@@ -238,7 +238,7 @@
    0.399
   ],
   "triangles": 41536,
-  "bytes": 1858000,
+  "bytes": 1824784,
   "own_textures": true
  },
  "fluted-glass-vase": {
@@ -298,7 +298,7 @@
    0.25
   ],
   "triangles": 23924,
-  "bytes": 681440,
+  "bytes": 678880,
   "own_textures": true
  },
  "hourglass": {
@@ -317,8 +317,8 @@
    0.23,
    0.117
   ],
-  "triangles": 63844,
-  "bytes": 2540672,
+  "triangles": 65188,
+  "bytes": 2608600,
   "own_textures": true
  },
  "kilim-runner": {
@@ -354,10 +354,10 @@
   "size_m": [
    2.146,
    2.328,
-   0.148
+   0.149
   ],
   "triangles": 64732,
-  "bytes": 3828816,
+  "bytes": 3718296,
   "own_textures": true
  },
  "linen-cushions": {
@@ -371,12 +371,12 @@
    "striped"
   ],
   "size_m": [
-   0.516,
-   0.407,
-   0.527
+   0.519,
+   0.416,
+   0.52
   ],
   "triangles": 61952,
-  "bytes": 4852444,
+  "bytes": 4695376,
   "own_textures": true
  },
  "linen-wall-sconce": {
@@ -397,7 +397,7 @@
    0.241
   ],
   "triangles": 25104,
-  "bytes": 2467872,
+  "bytes": 2376064,
   "own_textures": true
  },
  "mahogany-mantel-clock": {
@@ -416,7 +416,7 @@
    0.15
   ],
   "triangles": 25824,
-  "bytes": 1479636,
+  "bytes": 1376420,
   "own_textures": true
  },
  "marble-bookends": {
@@ -432,8 +432,8 @@
    0.228,
    0.164
   ],
-  "triangles": 18232,
-  "bytes": 3468300,
+  "triangles": 16748,
+  "bytes": 3539060,
   "own_textures": true
  },
  "oak-coat-rack": {
@@ -454,7 +454,7 @@
    0.135
   ],
   "triangles": 18012,
-  "bytes": 1425464,
+  "bytes": 1326780,
   "own_textures": true
  },
  "oak-framed-print": {
@@ -476,7 +476,7 @@
    0.023
   ],
   "triangles": 146,
-  "bytes": 1016376,
+  "bytes": 917692,
   "own_textures": true
  },
  "opal-flush-light": {
@@ -518,7 +518,7 @@
    0.192
   ],
   "triangles": 26400,
-  "bytes": 1221776,
+  "bytes": 1171220,
   "own_textures": true
  },
  "paper-lantern-pendant": {
@@ -533,12 +533,12 @@
    "washi"
   ],
   "size_m": [
-   0.421,
+   0.424,
    0.908,
-   0.422
+   0.424
   ],
   "triangles": 45200,
-  "bytes": 3541456,
+  "bytes": 3127964,
   "own_textures": true
  },
  "persian-rug": {
@@ -577,7 +577,7 @@
    0.152
   ],
   "triangles": 35848,
-  "bytes": 3157728,
+  "bytes": 2947640,
   "own_textures": true
  },
  "roman-blind": {
@@ -596,7 +596,7 @@
    0.074
   ],
   "triangles": 31480,
-  "bytes": 3119336,
+  "bytes": 2937852,
   "own_textures": true
  },
  "round-brass-mirror": {
@@ -635,7 +635,7 @@
    0.314
   ],
   "triangles": 10792,
-  "bytes": 832860,
+  "bytes": 781288,
   "own_textures": true
  },
  "sphere-table-lamp": {
@@ -655,7 +655,7 @@
    0.223
   ],
   "triangles": 11864,
-  "bytes": 1953988,
+  "bytes": 1761784,
   "own_textures": true
  },
  "stacked-books": {
@@ -674,8 +674,8 @@
    0.162,
    0.179
   ],
-  "triangles": 13040,
-  "bytes": 2389840,
+  "triangles": 11880,
+  "bytes": 2445416,
   "own_textures": true
  },
  "stacking-ring-toy": {
@@ -695,7 +695,7 @@
    0.117
   ],
   "triangles": 50560,
-  "bytes": 1991304,
+  "bytes": 1923080,
   "own_textures": true
  },
  "stoneware-vase": {
@@ -733,7 +733,7 @@
    0.149
   ],
   "triangles": 44076,
-  "bytes": 1399488,
+  "bytes": 1369472,
   "own_textures": true
  },
  "teddy-bear": {
@@ -753,7 +753,7 @@
    0.233
   ],
   "triangles": 68812,
-  "bytes": 6664064,
+  "bytes": 6546592,
   "own_textures": true
  },
  "tripod-floor-lamp": {
@@ -774,7 +774,7 @@
    0.818
   ],
   "triangles": 19332,
-  "bytes": 3030028,
+  "bytes": 2839344,
   "own_textures": true
  },
  "tufted-lumbar-cushion": {
@@ -788,12 +788,12 @@
    "woven"
   ],
   "size_m": [
-   0.682,
-   0.397,
-   0.234
+   0.666,
+   0.395,
+   0.248
   ],
   "triangles": 35952,
-  "bytes": 3160476,
+  "bytes": 2988420,
   "own_textures": true
  },
  "twin-bell-alarm-clock": {
@@ -808,7 +808,7 @@
   ],
   "size_m": [
    0.128,
-   0.184,
+   0.185,
    0.067
   ],
   "triangles": 33148,
@@ -832,7 +832,7 @@
    0.205
   ],
   "triangles": 74448,
-  "bytes": 4234088,
+  "bytes": 3850804,
   "own_textures": true
  },
  "velvet-cushion": {
@@ -846,12 +846,12 @@
    "velvet"
   ],
   "size_m": [
-   0.475,
-   0.45,
-   0.279
+   0.465,
+   0.455,
+   0.304
   ],
   "triangles": 40704,
-  "bytes": 2382804,
+  "bytes": 2296960,
   "own_textures": true
  },
  "walnut-wall-clock": {
@@ -870,7 +870,7 @@
    0.043
   ],
   "triangles": 9700,
-  "bytes": 968556,
+  "bytes": 877504,
   "own_textures": true
  },
  "wicker-basket": {
@@ -890,7 +890,7 @@
    0.426
   ],
   "triangles": 94360,
-  "bytes": 4688424,
+  "bytes": 2760600,
   "own_textures": true
  },
  "wooden-building-blocks": {
@@ -911,7 +911,7 @@
    0.177
   ],
   "triangles": 5652,
-  "bytes": 1109600,
+  "bytes": 1041376,
   "own_textures": true
  },
  "wooden-toy-train": {
@@ -931,7 +931,7 @@
    0.075
   ],
   "triangles": 24040,
-  "bytes": 1754928,
+  "bytes": 1653052,
   "own_textures": true
  },
  "wooden-venetian-blind": {
@@ -949,7 +949,7 @@
    0.073
   ],
   "triangles": 14784,
-  "bytes": 2665808,
+  "bytes": 2498972,
   "own_textures": true
  },
  "woven-rattan-pendant": {
@@ -969,7 +969,7 @@
    0.376
   ],
   "triangles": 87864,
-  "bytes": 4546636,
+  "bytes": 2923044,
   "own_textures": true
  }
 }

@@ -78,7 +78,7 @@ def _():
 
 @model('cast-iron-radiator','Cast iron column radiator','radiator heating cast iron column victorian house',yaw=30,pitch=9)
 def _():
-    m=made('cast-iron-paint','#d8d3c6',.38,0,.25,.03,.05,bump=.035,grain=.10); b=brass_old(); N=9; P=.060; H=.62; D=.142
+    m=made('cast-iron-paint','#d8d3c6',.38,0,.25,.03,.05,bump=.022,grain=.03); b=brass_old(); N=9; P=.060; H=.62; D=.142
     for i in range(N):
         x=(i-(N-1)/2)*P; k=mark(); end=i in(0,N-1)
         for j,y in enumerate((-.053,0,.053)): tube(f'col{i}{j}',[(0,y,.085+(H-.155)*t) for t in np.linspace(0,1,16)],[.0165+.0030*(abs(2*t-1)**5) for t in np.linspace(0,1,16)],m,20)
@@ -98,11 +98,11 @@ def _():
 @model('brass-switch-and-socket','Brass light switch and wall socket','switch socket light electrical outlet brass wall plate',yaw=28,pitch=6)
 def _():
     b=brass(); bl=made('black-insert','#19191a',.35,0,.1,.02,.03,grain=.05); dk=plain('slot-shadow','#050505',.9); cz=.045
-    def plate(x,w): prism(f'plate{x}',rrect(w,.086,.004),.0052,b,.0018,4,(x,0,cz)); [screw(f'sc{x}{s}',(x+s*.030125 if w<.1 else x+s*.060,-.0050,cz),b,.0034) for s in(-1,1)]
+    def plate(x,w): prism(f'plate{x}',rrect(w,.086,.004),.0052,b,.0018,4,(x,0,cz)); [screw(f'sc{x}{s}',(x+s*.030125 if w<.1 else x+s*.0662,-.0050,cz),b,.0034) for s in(-1,1)]
     plate(-.080,.086); prism('rocker-frame',rrect(.0165,.0275,.0015),.0062,bl,.0006,2,(-.080,0,cz)); r=prism('rocker',rrect(.0135,.0245,.001),.0058,b,.0008,3,(-.080,-.0040,cz),(.10,0,0)); movable('rocker',(-.080,-.006,cz),r)
     plate(.052,.146)
     for s in(-1,1):
-        x=.052+s*.036; prism(f'insert{s}',rrect(.046,.042,.004),.0066,bl,.001,3,(x,0,cz-.011),holes=[rrect(.0044,.0085,.0003,1,0,.0115),rrect(.0068,.0044,.0003,1,-.0111,-.0098),rrect(.0068,.0044,.0003,1,.0111,-.0098)]); box(f'dark{s}',(.040,.001,.036),(x,-.0053,cz-.011),dk,0)
+        x=.052+s*.036; prism(f'insert{s}',rrect(.044,.042,.004),.0066,bl,.001,3,(x,0,cz-.011),holes=[rrect(.0044,.0085,.0003,1,0,.0115),rrect(.0068,.0044,.0003,1,-.0111,-.0098),rrect(.0068,.0044,.0003,1,.0111,-.0098)]); box(f'dark{s}',(.040,.001,.036),(x,-.0053,cz-.011),dk,0)
         prism(f'sw-frame{s}',rrect(.0145,.0195,.0012),.0062,bl,.0005,2,(x,0,cz+.025)); q=prism(f'sw{s}',rrect(.0115,.0165,.0008),.0054,b,.0007,3,(x,-.0042,cz+.025),(-.10*s,0,0)); movable(f'socket-switch-{"left" if s<0 else "right"}',(x,-.006,cz+.025),q); lathe(f'red{s}',[(0,0),(.0013,0),(0,.0002)],plain('on-dot','#b3261c',.4),12,(x,-.0095,cz+.0305),X) if 0 else None
     box('back-box',(.076,.03,.066),(-.080,.0155,cz),steel(),.002); box('back-box2',(.132,.03,.066),(.052,.0155,cz),steel(),.002)
 

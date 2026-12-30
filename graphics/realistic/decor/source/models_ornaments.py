@@ -60,7 +60,7 @@ def _():
     for s in(-1,1):
         a=s*.62; M=Matrix.Translation((0,0,cz))@Matrix.Rotation(a,4,'Y'); g=mark(); lathe(f'post{s}',[(.003,r-.002),(.003,r+.012),(.0055,r+.012),(.0055,r+.0145),(0,r+.0145)],c,24); pr=smoothprof([(.0262,r+.010),(.0265,r+.013),(.0245,r+.021),(.017,r+.029),(.007,r+.0325),(0,r+.033)],7); lathe(f'bell{s}',pr+[(max(0,x-.0008),z-.0009) for x,z in pr[::-1]],c,72); ball(f'nut{s}',.0042,(0,0,r+.0345),c,20,(1,1,.75)); spin(since(g),M)
         L=Matrix.Translation((0,0,cz))@Matrix.Rotation(pi-s*.55,4,'Y'); g=mark(); lathe(f'leg{s}',smoothprof([(.0035,r-.002),(.0045,r+.003),(.003,r+.008),(.0042,r+.018),(.006,r+.0225),(.004,r+.026),(0,r+.027)]),c,28); spin(since(g),L)
-    tube('hammer',[(0,0,cz+r),(0,0,cz+r+.028)],.0013,c,10); lathe('hammer-head',[(0,-.0065),(.0036,-.0065),(.0042,-.0055),(.0042,.0055),(.0036,.0065),(0,.0065)],c,24,(0,0,cz+r+.027),(0,pi/2,0)); tube('handle',curve([(-.040,0,cz+r+.028),(-.034,0,cz+r+.045),(-.015,0,cz+r+.055),(.015,0,cz+r+.055),(.034,0,cz+r+.045),(.040,0,cz+r+.028)],8),.0019,c,12)
+    tube('hammer',[(0,0,cz+r),(0,0,cz+r+.028)],.0013,c,10); lathe('hammer-head',[(0,-.0065),(.0036,-.0065),(.0042,-.0055),(.0042,.0055),(.0036,.0065),(0,.0065)],c,24,(0,0,cz+r+.027),(0,pi/2,0)); tube('handle',curve([(-.0515,0,cz+.0725),(-.044,0,cz+r+.040),(-.015,0,cz+r+.055),(.015,0,cz+r+.055),(.044,0,cz+r+.040),(.0515,0,cz+.0725)],8),.0019,c,12)
     for i,(x,z) in enumerate(((-.02,.012),(.02,.012),(0,-.018))): lathe(f'key{i}',[(0,0),(.003,0),(.003,.006),(.0075,.006),(.0075,.0095),(0,.0095)],c,24,(x,D/2,cz+z),(-pi/2,0,0))
 
 def gallery_wire(w,z,m): tube('wire',curve([(-w,.004,z),(0,.006,z+.012),(w,.004,z)],8),.0008,m,6)
@@ -188,7 +188,7 @@ def _():
     def w(a,r,z,j): k=1+(.022*(abs(math.cos(N/2*a))-.6)*min(1,z/.02)*min(1,max(0,(.25-z)/.03)) if j<no else 0); return (r*k*math.cos(a),r*k*math.sin(a),z)
     lathe('vase',o+i,g,N*8,warp=w)
 
-def book(name,W,H,T,c,z,rot,off,key,gold=True,bands=0):
+def book(name,W,H,T,c,z,rot,off,key,gold='POEMS',bands=0):
     """A cloth-bound book lying flat, spine toward -Y."""
     k=mark(); R=rng(key); m=weave('bookcloth-'+key,c,150,.13,.7,.12,.8,n=512); p=made('page-edges','#dfd2b4',.95,0,.06,.02,.02,n=512); b=.0028; g=plain('gold-foil','#c9a55a',.3,1)
     nt=9; V=[]
@@ -198,8 +198,8 @@ def book(name,W,H,T,c,z,rot,off,key,gold=True,bands=0):
     if gold:
         def strip(x,w,h0=.06,h1=.94): sheet(f'foil{x}{w}',lambda u,v:(x+(u-.5)*w,-W/2+.004-.0085*math.sin(pi*(h0+(h1-h0)*v)),T/2-(T/2+.0009)*math.cos(pi*(h0+(h1-h0)*v))),1,14,g)
         for x in(-.40,-.385,.385,.40): strip(x*H,.0012)
-        for i in range(R.integers(6,11)): strip((-.17+.035*i+R.uniform(-.004,.004))*H,R.uniform(.004,.013),.36,.40+R.uniform(.02,.2)) 
-    for i in range(bands): x=(-.30+.6*i/(bands-1))*H; tube(f'band{i}',[(x,a_,b_) for a_,b_ in [( -W/2+.004-.0088*math.sin(t),T/2-(T/2+.001)*math.cos(t)) for t in np.linspace(.12,pi-.12,14)]],.0013,m,8)
+        L=min(.46*H,T*.55*6); hh=L/6/T; sheet('title',lambda u,v:((u-.5)*L,-W/2+.004-.0089*math.sin(pi*(.5-hh/2+hh*v)),T/2-(T/2+.0011)*math.cos(pi*(.5-hh/2+hh*v))),1,10,foil_title(gold))
+    for i in range(bands): x=((-.355,-.285,.285,.355) if bands==4 else (-.33,.30,.36))[i]*H; tube(f'band{i}',[(x,a_,b_) for a_,b_ in [( -W/2+.004-.0088*math.sin(t),T/2-(T/2+.001)*math.cos(t)) for t in np.linspace(.12,pi-.12,14)]],.0013,m,8)
     spin(since(k),Matrix.Translation((off[0],off[1],z))@Matrix.Rotation(rot,4,'Z'))
 def PAGE():
     if 'page-block' in MATS: return MATS['page-block']
@@ -208,13 +208,13 @@ def PAGE():
 @model('stacked-books','Stack of old cloth-bound books','books stack old cloth library shelf decor',yaw=24,pitch=16)
 def _():
     z=0
-    for i,(W,H,T,c,r,o,b) in enumerate(((.165,.240,.036,'#5a2a26',.03,(0,0),0),(.155,.225,.028,'#2c3f4d',-.05,(.004,.002),4),(.145,.215,.042,'#6b6236',.09,(-.004,.004),0),(.135,.200,.022,'#a98f68',-.02,(.006,.003),0),(.120,.180,.030,'#2f4436',.21,(.0,.004),3))): book(f'b{i}',W,H,T,c,z,r,o,f'k{i}',True,b); z+=T+.0003
+    for i,(W,H,T,c,r,o,b) in enumerate(((.165,.240,.036,'#5a2a26',.03,(0,0),0),(.155,.225,.028,'#2c3f4d',-.05,(.004,.002),4),(.145,.215,.042,'#6b6236',.09,(-.004,.004),0),(.135,.200,.022,'#a98f68',-.02,(.006,.003),0),(.120,.180,.030,'#2f4436',.21,(.0,.004),3))): book(f'b{i}',W,H,T,c,z,r,o,f'k{i}',('HISTORY','VOYAGES','GREAT GARDENS','LETTERS','FOLK TALES')[i],b); z+=T+.0003
 
 @model('marble-bookends','Marble bookends with books','bookends marble books shelf',yaw=26,pitch=10)
 def _():
     m=marble('white-marble',tile=.30); x=-.115; R=rng('be'); M0=[]
     for i,(W,H,T,c) in enumerate(((.15,.215,.03,'#7b4a35'),(.145,.205,.024,'#38505a'),(.155,.228,.038,'#8c7a55'),(.14,.198,.026,'#40322c'),(.15,.218,.034,'#66704f'),(.145,.21,.027,'#8a3b33'),(.15,.222,.030,'#cabd9e'))):
-        k=mark(); book(f'v{i}',W,H,T,c,0,0,(0,0),f'q{i}',True,3 if i%3==2 else 0); spin(since(k),Matrix.Translation((x+T,W/2-.08,H/2))@Matrix.Rotation(-pi/2,4,'Y')); x+=T+.0004
+        k=mark(); book(f'v{i}',W,H,T,c,0,0,(0,0),f'q{i}',('ATLAS','POEMS','THE SEASONS','ESSAYS','GARDENS','VOYAGES','WINDS AND TIDES')[i],3 if i%3==2 else 0); spin(since(k),Matrix.Translation((x+T,W/2-.08,H/2))@Matrix.Rotation(-pi/2,4,'Y')); x+=T+.0004
     x1=x
     for s,xx in((-1,-.1155),(1,x1+.0005)):
         prism(f'end{s}',[(0,0),(s*.075,0),(s*.075,.03)]+[(s*(.0+.075*math.cos(t)),.03+.115*math.sin(t)) for t in np.linspace(.0,pi/2,22)][1:],.10,m,.002,3,(xx,.05,0))
@@ -241,6 +241,6 @@ def _():
 def _():
     w=walnut(); b=brass_old(); H=.23
     for z,f in((0,1),(H,-1)): lathe(f'plate{z}',smoothprof([(0,.0,1),(.054,.0,1),(.058,.003),(.058,.008),(.054,.012),(.050,.013),(.048,.017,1),(0,.017,1)]),w,96,(0,0,z),(0 if f>0 else pi,0,0))
-    for k in range(4): a=k*tau/4+pi/4; lathe(f'post{k}',smoothprof([(.004,.015),(.0065,.022),(.004,.032),(.0052,.07),(.0066,.112),(.0066,.118),(.0052,.16),(.004,.198),(.0065,.208),(.004,.215)],6),w,28,(.043*math.cos(a),.043*math.sin(a),0))
+    for k in range(4): a=k*tau/4+pi/4; lathe(f'post{k}',smoothprof([(.004,.015),(.0065,.022),(.004,.032),(.0052,.07),(.0062,.100),(.0067,.115),(.0062,.130),(.0052,.16),(.004,.198),(.0065,.208),(.004,.215)],6),w,28,(.043*math.cos(a),.043*math.sin(a),0))
     h=H/2; half=[(.004,0),(.0045,.004),(.010,.014),(.022,.030),(.0305,.052),(.031,.072),(.027,.090),(.022,.0975)]; o=smoothprof([(r,h-z) for r,z in half[::-1]]+[(r,h+z) for r,z in half[1:]],7); lathe('bulbs',o+[(max(.0022,r-.0012),z) for r,z in o[::-1]],glass(),88); lathe('collar',smoothprof([(.0046,h-.004),(.007,h-.002),(.007,h+.002),(.0046,h+.004)]),b,40)
-    s=yarn('fine-sand','#c9a877',.02,.6); r_at=lambda z:np.interp(z,[p[1] for p in o],[p[0] for p in o])-.0016; zs=np.linspace(H/2-.0965,H/2-.056,12); lathe('sand-bottom',[(0,zs[0])]+[(r_at(z),z) for z in zs]+[(.021,zs[-1]+.006),(.010,zs[-1]+.013),(.003,zs[-1]+.0165),(0,zs[-1]+.017)],s,64); zu=np.linspace(H/2+.005,H/2+.034,12); lathe('sand-top',[(0,zu[0])]+[(max(.0016,r_at(z)),z) for z in zu]+[(.013,zu[-1]-.005),(.004,zu[-1]-.011),(0,zu[-1]-.013)],s,64); tube('stream',[(0,0,h+.006),(0,0,zs[-1]+.015)],.0006,s,6)
+    s=sand('fine-sand','#c9a877'); r_at=lambda z:np.interp(z,[p[1] for p in o],[p[0] for p in o])-.0016; zs=np.linspace(H/2-.0965,H/2-.056,12); lathe('sand-bottom',[(0,zs[0])]+[(r_at(z),z) for z in zs]+[(.021,zs[-1]+.006),(.010,zs[-1]+.013),(.003,zs[-1]+.0165),(0,zs[-1]+.017)],s,64); zu=np.linspace(H/2+.005,H/2+.034,12); lathe('sand-top',[(0,zu[0])]+[(max(.0016,r_at(z)),z) for z in zu]+[(.013,zu[-1]-.005),(.004,zu[-1]-.011),(0,zu[-1]-.013)],s,64); tube('stream',[(0,0,h+.006),(0,0,zs[-1]+.015)],.0006,s,6)
