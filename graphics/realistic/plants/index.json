@@ -1,4 +1,22 @@
 {
+ "agave": {
+  "title": "Blue agave",
+  "tags": [
+   "desert",
+   "garden",
+   "mexico",
+   "plant",
+   "succulent"
+  ],
+  "size_m": [
+   1.203,
+   0.628,
+   1.146
+  ],
+  "triangles": 42624,
+  "bytes": 1516496,
+  "own_textures": true
+ },
  "aloe-vera": {
   "title": "Aloe vera",
   "tags": [
@@ -17,6 +35,23 @@
   "bytes": 3006520,
   "own_textures": true
  },
+ "apple-tree": {
+  "title": "Apple tree with fruit",
+  "tags": [
+   "fruit",
+   "malus",
+   "orchard",
+   "tree"
+  ],
+  "size_m": [
+   3.628,
+   4.828,
+   4.163
+  ],
+  "triangles": 53952,
+  "bytes": 4849124,
+  "own_textures": true
+ },
  "areca-palm": {
   "title": "Areca palm",
   "tags": [
@@ -33,6 +68,24 @@
   ],
   "triangles": 26888,
   "bytes": 2432648,
+  "own_textures": true
+ },
+ "banana-plant": {
+  "title": "Banana plant",
+  "tags": [
+   "garden",
+   "large leaves",
+   "musa",
+   "plant",
+   "tropical"
+  ],
+  "size_m": [
+   3.108,
+   3.163,
+   3.349
+  ],
+  "triangles": 6464,
+  "bytes": 3209752,
   "own_textures": true
  },
  "bare-winter-tree": {
@@ -72,6 +125,24 @@
   "bytes": 3095788,
   "own_textures": true
  },
+ "bird-of-paradise": {
+  "title": "Bird of paradise",
+  "tags": [
+   "garden",
+   "orange flower",
+   "plant",
+   "strelitzia",
+   "tropical"
+  ],
+  "size_m": [
+   1.541,
+   1.205,
+   1.592
+  ],
+  "triangles": 9560,
+  "bytes": 1610524,
+  "own_textures": true
+ },
  "boston-fern": {
   "title": "Boston fern",
   "tags": [
@@ -88,6 +159,43 @@
   ],
   "triangles": 32432,
   "bytes": 3005700,
+  "own_textures": true
+ },
+ "boxwood-ball": {
+  "title": "Clipped boxwood ball",
+  "tags": [
+   "buxus",
+   "garden",
+   "plant",
+   "shrub",
+   "topiary"
+  ],
+  "size_m": [
+   0.943,
+   0.954,
+   0.999
+  ],
+  "triangles": 26296,
+  "bytes": 1822628,
+  "own_textures": true
+ },
+ "boxwood-hedge": {
+  "title": "Clipped hedge section, two metres",
+  "tags": [
+   "border",
+   "buxus",
+   "garden",
+   "plant",
+   "privet",
+   "shrub"
+  ],
+  "size_m": [
+   2.214,
+   1.19,
+   0.809
+  ],
+  "triangles": 53392,
+  "bytes": 2957196,
   "own_textures": true
  },
  "calathea": {
@@ -162,6 +270,44 @@
   "bytes": 2762040,
   "own_textures": true
  },
+ "daffodils": {
+  "title": "Clump of daffodils",
+  "tags": [
+   "bulb",
+   "garden",
+   "narcissus",
+   "plant",
+   "spring flowers",
+   "yellow flower"
+  ],
+  "size_m": [
+   0.717,
+   0.473,
+   0.729
+  ],
+  "triangles": 18780,
+  "bytes": 746824,
+  "own_textures": true
+ },
+ "daisies": {
+  "title": "Clump of oxeye daisies",
+  "tags": [
+   "garden",
+   "leucanthemum",
+   "meadow",
+   "plant",
+   "white flowers",
+   "wildflower"
+  ],
+  "size_m": [
+   0.652,
+   0.517,
+   0.692
+  ],
+  "triangles": 44664,
+  "bytes": 1887968,
+  "own_textures": true
+ },
  "dracaena": {
   "title": "Dracaena marginata",
   "tags": [
@@ -196,6 +342,23 @@
   ],
   "triangles": 11632,
   "bytes": 1073004,
+  "own_textures": true
+ },
+ "eucalyptus": {
+  "title": "Eucalyptus",
+  "tags": [
+   "australia",
+   "evergreen",
+   "gum tree",
+   "tree"
+  ],
+  "size_m": [
+   8.352,
+   17.727,
+   8.058
+  ],
+  "triangles": 36540,
+  "bytes": 3005664,
   "own_textures": true
  },
  "fan-palm": {
@@ -233,6 +396,76 @@
   "bytes": 3914228,
   "own_textures": true
  },
+ "ginkgo-autumn": {
+  "title": "Ginkgo in autumn yellow",
+  "tags": [
+   "fall",
+   "ginkgo biloba",
+   "street tree",
+   "tree"
+  ],
+  "size_m": [
+   6.191,
+   11.266,
+   5.733
+  ],
+  "triangles": 40208,
+  "bytes": 3877676,
+  "own_textures": true
+ },
+ "grass-tuft": {
+  "title": "Tuft of long meadow grass",
+  "tags": [
+   "garden",
+   "grass",
+   "ground cover",
+   "meadow",
+   "plant"
+  ],
+  "size_m": [
+   0.788,
+   0.411,
+   0.784
+  ],
+  "triangles": 26000,
+  "bytes": 1014232,
+  "own_textures": true
+ },
+ "hosta": {
+  "title": "Variegated hosta",
+  "tags": [
+   "border",
+   "garden",
+   "plant",
+   "shade plant"
+  ],
+  "size_m": [
+   0.748,
+   0.339,
+   0.812
+  ],
+  "triangles": 14592,
+  "bytes": 594168,
+  "own_textures": true
+ },
+ "hydrangea": {
+  "title": "Blue hydrangea",
+  "tags": [
+   "flowering",
+   "garden",
+   "hortensia",
+   "plant",
+   "shrub"
+  ],
+  "size_m": [
+   1.171,
+   0.799,
+   1.171
+  ],
+  "triangles": 76704,
+  "bytes": 4234432,
+  "own_textures": true
+ },
  "italian-cypress": {
   "title": "Italian cypress",
   "tags": [
@@ -248,6 +481,24 @@
   ],
   "triangles": 31336,
   "bytes": 2912792,
+  "own_textures": true
+ },
+ "ivy": {
+  "title": "Trailing ivy over the ground",
+  "tags": [
+   "climber",
+   "garden",
+   "ground cover",
+   "hedera",
+   "plant"
+  ],
+  "size_m": [
+   1.537,
+   0.15,
+   1.562
+  ],
+  "triangles": 43670,
+  "bytes": 1970876,
   "own_textures": true
  },
  "jade-plant": {
@@ -267,6 +518,25 @@
   ],
   "triangles": 28272,
   "bytes": 2971108,
+  "own_textures": true
+ },
+ "lavender": {
+  "title": "Lavender bush",
+  "tags": [
+   "garden",
+   "herb",
+   "lavandula",
+   "mediterranean",
+   "plant",
+   "purple flowers"
+  ],
+  "size_m": [
+   0.908,
+   0.568,
+   0.908
+  ],
+  "triangles": 61200,
+  "bytes": 2650920,
   "own_textures": true
  },
  "lombardy-poplar": {
@@ -375,6 +645,24 @@
   "bytes": 2145024,
   "own_textures": true
  },
+ "ornamental-grass": {
+  "title": "Fountain grass with plumes",
+  "tags": [
+   "border",
+   "garden",
+   "grass",
+   "pennisetum",
+   "plant"
+  ],
+  "size_m": [
+   1.813,
+   1.29,
+   1.72
+  ],
+  "triangles": 33064,
+  "bytes": 1666464,
+  "own_textures": true
+ },
  "peace-lily": {
   "title": "Peace lily in flower",
   "tags": [
@@ -446,6 +734,24 @@
   ],
   "triangles": 48514,
   "bytes": 4156124,
+  "own_textures": true
+ },
+ "rose-bush": {
+  "title": "Red rose bush",
+  "tags": [
+   "flowering",
+   "garden",
+   "plant",
+   "rosa",
+   "shrub"
+  ],
+  "size_m": [
+   1.243,
+   0.886,
+   1.209
+  ],
+  "triangles": 72128,
+  "bytes": 2779800,
   "own_textures": true
  },
  "rubber-plant": {
@@ -533,6 +839,61 @@
   ],
   "triangles": 21266,
   "bytes": 2936008,
+  "own_textures": true
+ },
+ "sunflower": {
+  "title": "Sunflowers",
+  "tags": [
+   "garden",
+   "helianthus",
+   "plant",
+   "summer",
+   "yellow flower"
+  ],
+  "size_m": [
+   1.197,
+   1.94,
+   0.688
+  ],
+  "triangles": 32274,
+  "bytes": 1860580,
+  "own_textures": true
+ },
+ "sword-fern": {
+  "title": "Woodland fern",
+  "tags": [
+   "fern",
+   "forest",
+   "garden",
+   "plant",
+   "polystichum",
+   "shade plant"
+  ],
+  "size_m": [
+   1.456,
+   0.566,
+   1.566
+  ],
+  "triangles": 29862,
+  "bytes": 1288380,
+  "own_textures": true
+ },
+ "tulips": {
+  "title": "Bed of tulips",
+  "tags": [
+   "bulb",
+   "garden",
+   "plant",
+   "spring flowers",
+   "tulipa"
+  ],
+  "size_m": [
+   1.145,
+   0.478,
+   0.619
+  ],
+  "triangles": 23382,
+  "bytes": 1087144,
   "own_textures": true
  },
  "weeping-willow": {
