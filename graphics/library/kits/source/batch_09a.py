@@ -1368,15 +1368,15 @@ def _():
 
 @asset('play', 'skate-ramp-halfpipe', 'skate-and-extreme-sports physics-driving', 'park skateboard bmx')
 def _():
-    R, w, L = 1.6, 'wood#b98a5a', 3.0
+    R, w, L = 1.6, 'wood~.5#b98a5a', 3.0
     A = [(-1.0-R*math.cos(t), R-R*math.sin(t)+.1) for t in np.linspace(.05, math.pi/2, 13)]; P = A+[(-x, z) for x, z in A[::-1]]
     # plywood side templates over a stud frame
     prof = [(-3.45, 0), (3.45, 0), (3.45, R+.02)]+[(x+(0 if abs(x) <= 1 else math.copysign(.03*(abs(x)-1)/R, x)), z-.03*max(0, (R+.1-z)/R)) for x, z in P[::-1]]+[(-3.45, R+.02)]
     for s in sides():
         extr(np.array(prof), .035, (0, s*(L/2-.02), 0), w, b=.004); [extr(circ(.012, 8), .006, (x, s*(L/2), z), 'steel', b=0) for x, z in [(p[0]*1.0+(-.06 if p[0] < 0 else .06)*(p[1] > .3), max(.05, p[1]-.09)) for p in P[::2]]]
     for x in (-3.4, -2.95, 2.95, 3.4):
-        [box(.045, .09, R-.02, (x, y, 0), 'pine') for y in np.linspace(-L/2+.1, L/2-.1, 5)]
-    [beam((s*3.4, -L/2+.05, .06), (s*3.4, L/2-.05, .06), .09, .045, 'pine') for s in sides()]; [beam((s*3.42, -L/2+.1, .1), (s*3.42, -.02, R-.1), .08, .03, 'pine', (1, 0, 0)) for s in sides()]; [beam((s*3.42, L/2-.1, .1), (s*3.42, .02, R-.1), .08, .03, 'pine', (1, 0, 0)) for s in sides()]
+        [box(.045, .09, R-.02, (x, y, 0), 'wood~.5#c8a26c') for y in np.linspace(-L/2+.1, L/2-.1, 5)]
+    [beam((s*3.4, -L/2+.05, .06), (s*3.4, L/2-.05, .06), .09, .045, 'wood~.5#c8a26c') for s in sides()]; [beam((s*3.42, -L/2+.1, .1), (s*3.42, -.02, R-.1), .08, .03, 'wood~.5#c8a26c', (1, 0, 0)) for s in sides()]; [beam((s*3.42, L/2-.1, .1), (s*3.42, .02, R-.1), .08, .03, 'wood~.5#c8a26c', (1, 0, 0)) for s in sides()]
     # riding surface: sheets with seams and screw rows
     sheets_ = np.array(P); k = len(P)
     for j in range(3):
@@ -1384,21 +1384,21 @@ def _():
         for a, b in ((0, 6), (6, 12), (12, 13), (13, 19), (19, k-1)):
             q = [sheets_[i] for i in range(a, b+1)]; q = q if j % 2 == 0 or len(q) < 3 else q
             e = (q[-1]-q[0])/np.linalg.norm(q[-1]-q[0])*.003; Q = np.array(q); Q[0] += e; Q[-1] -= e; h = np.linspace(0, 1, len(Q))
-            sheet(lambda u, v: (np.interp(u, h, Q[:, 0]), y0+(y1-y0)*v, np.interp(u, h, Q[:, 1])-.012), len(Q)-1, 1, pick('wood#c49a68', 'wood#b88e5c', 'wood#cca474'), .024, soft=30)
+            sheet(lambda u, v: (np.interp(u, h, Q[:, 0]), y0+(y1-y0)*v, np.interp(u, h, Q[:, 1])-.012), len(Q)-1, 1, pick('wood~.5#c49a68', 'wood~.5#b88e5c', 'wood~.5#cca474'), .024, soft=30)
     for i in range(1, k-1, 3):
         [cyl(.007, .003, (P[i][0], y, P[i][1]), 'steel', rot=(0, math.degrees(math.atan2(-P[i][0]-math.copysign(1, -P[i][0]), R-P[i][1])) if abs(P[i][0]) > 1 else 0, 0), seg=8) for y in np.linspace(-1.4, 1.4, 11)]
     for s in sides():
         x0 = s*(1.0+R*math.cos(.05)); rod((x0, -L/2, R+.045), (x0, L/2, R+.045), .032, 'steel', seg=16)
         for i in range(5):
-            box(.162, L-.02, .03, (s*(2.71+.168*i), 0, R+.02), pick('wood#b98a5a', 'wood#c89c6a', 'wood#a87c4e'), b=.004, grain='y')
-        X = s*3.4; [box(.06, .06, 1.02, (X, y, R+.02), 'metal#2c3036') for y in np.linspace(-L/2+.05, L/2-.05, 4)]; [rod((X, -L/2+.02, z), (X, L/2-.02, z), .022, 'metal#d8402a', seg=12) for z in (R+.55, R+1.05)]; [(rod((X, q*(L/2-.05), R+1.05), (s*2.72, q*(L/2-.05), R+1.05), .022, 'metal#d8402a', seg=12), rod((X, q*(L/2-.05), R+.55), (s*2.72, q*(L/2-.05), R+.55), .022, 'metal#d8402a', seg=12), box(.05, .05, 1.02, (s*2.72, q*(L/2-.05), R+.03), 'metal#2c3036')) for q in sides()]
+            box(.162, L-.02, .03, (s*(2.71+.168*i), 0, R+.02), pick('wood~.5#b98a5a', 'wood~.5#c89c6a', 'wood~.5#a87c4e'), b=.004, grain='y')
+        X = s*3.4; [box(.06, .06, 1.02, (X, y, R+.02), 'enamel#2c3036') for y in np.linspace(-L/2+.05, L/2-.05, 4)]; [rod((X, -L/2+.02, z), (X, L/2-.02, z), .022, 'enamel#d8402a', seg=12) for z in (R+.55, R+1.05)]; [(rod((X, q*(L/2-.05), R+1.05), (s*2.72, q*(L/2-.05), R+1.05), .022, 'enamel#d8402a', seg=12), rod((X, q*(L/2-.05), R+.55), (s*2.72, q*(L/2-.05), R+.55), .022, 'enamel#d8402a', seg=12), box(.05, .05, 1.02, (s*2.72, q*(L/2-.05), R+.03), 'enamel#2c3036')) for q in sides()]
         c = 'paint#e0402a' if s > 0 else 'paint#2f86c8'
         for q in sides():  # graffiti
             with at(s*2.35, q*(L/2+.001), .62, (0, 0, 0 if q < 0 else 180)):
                 extr(star(5, .42, .2), .008, (0, 0, 0), 'paint#1c1e24', b=0); extr(star(5, .35, .165), .012, (0, 0, 0), c, b=0); extr(star(5, .16, .07), .016, (-.03, 0, .02), 'paint#f6e8c0', b=0); [tube([(x, -.004, -.3-.01*x), (x, -.004, -.42-h)], [.012, .016], c, 6, 0, flat=.4) for x, h in ((-.2, .02), (.18, .06))]
         ladder = [(rod((s*3.52, y, 0), (s*3.52, y, R+.6), .018, 'steel', seg=10)) for y in (-.2, .2)]; [rod((s*3.52, -.2, .22+.27*i), (s*3.52, .2, .22+.27*i), .013, 'steel', seg=8) for i in range(6)]; [rod((s*3.52, y, R-.05), (s*3.42, y, R-.05), .014, 'steel') for y in (-.2, .2)]
     with at(.5, .2, .1, (0, 0, 24)):  # skateboard left on the flat
-        O = [(x, y) for x, y in rrect(.8, .2, .099, 7)]; loft([[(x*q, y*q, .082+.07*max(0, abs(x)-.28)**1.2*2+dz-.012*(1-(y/.1)**2)) for x, y in O] for q, dz in ((.97, 0), (1, .004), (1, .01), (.97, .013))], 'wood#c8a068', soft=40); loft([[(x*q, y*q, .096+.07*max(0, abs(x)-.28)**1.2*2-.012*(1-(y/.1)**2)) for x, y in O] for q in (.96, .4)], 'rubber#1c1c1e', caps=False); last().V[:, 2] += .0025
+        O = [(x, y) for x, y in rrect(.8, .2, .099, 7)]; loft([[(x*q, y*q, .082+.07*max(0, abs(x)-.28)**1.2*2+dz-.012*(1-(y/.1)**2)) for x, y in O] for q, dz in ((.97, 0), (1, .004), (1, .01), (.97, .013))], 'wood~.5#c8a068', soft=40); loft([[(x*q, y*q, .096+.07*max(0, abs(x)-.28)**1.2*2-.012*(1-(y/.1)**2)) for x, y in O] for q in (.96, .4)], 'rubber#1c1c1e', caps=False); last().V[:, 2] += .0025
         for s in sides():
             box(.09, .06, .012, (s*.23, 0, .062), 'steel', b=.002); hull([(s*.23+a*.018, b*.022, .04) for a in sides() for b in sides()]+[(s*.23+a*.03, b*.02, .062) for a in sides() for b in sides()], 'steel'); cyl(.006, .19, (s*.23, 0, .029), 'steel', axis='y', c=True); [turn([(0, -.017), (.024, -.017), (.028, -.01), (.028, .01), (.024, .017), (0, .017)], 'plastic#f0e4c0', (s*.23, q*.085, .029), axis='y', r=.004) for q in sides()]
 
@@ -1421,7 +1421,7 @@ def _():
         turn([(0, 0), (.03, 0), (.03, .02), (.012, .03), (0, .03)], 'chrome', (x0, 1.98, .74), rot=(90, 0, 0), r=.002)
     for i, x in enumerate((-1.0, 1.0)):  # starting blocks
         with at(x, 2.32, .88):
-            [plate([(-.14, 0), (.24, 0), (.18, .46), (-.2, .4)], .03, 'metal#e4e6e4', (s*.24, 0, 0), r=.03, plane='yz', b=.006) for s in sides()]; plate([(-.24, .04), (.24, .04), (.24, .36), (-.24, .36)], .02, 'metal#e4e6e4', (0, -.1, 0), r=.02, rot=(8, 0, 0)); text(str(i+1), .2, (0, -.138, .1), 'paint#c82a26', rot=(8, 0, 0), t=.012)
+            [plate([(-.14, 0), (.24, 0), (.18, .46), (-.2, .4)], .03, 'enamel#e4e6e4', (s*.24, 0, 0), r=.03, plane='yz', b=.006) for s in sides()]; plate([(-.24, .04), (.24, .04), (.24, .36), (-.24, .36)], .02, 'enamel#e4e6e4', (0, -.1, 0), r=.02, rot=(8, 0, 0)); text(str(i+1), .2, (0, -.138, .1), 'paint#c82a26', rot=(8, 0, 0), t=.012)
             with at(0, -.03, .46, (8, 0, 0)):
                 rbox(.6, .66, .045, m='plastic#e8eae6', r=.016, c=True); box(.54, .6, .008, (0, 0, .024), 'rubber#2a62b0', b=.002); [box(.5, .008, .004, (0, -.27+.06*k, .031), 'rubber#1f4a88', b=0) for k in range(10)]
                 with at(0, .24, .07, (22, 0, 0)):
