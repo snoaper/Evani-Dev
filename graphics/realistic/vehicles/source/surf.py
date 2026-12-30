@@ -380,9 +380,9 @@ def tube(path, r, mat, seg=14, closed=False, caps=True):
                      for q in (2 * math.pi * (j % seg) / seg for j in range(seg + 1))])
     if closed:
         rows.append(rows[0])
-    m.grid(rows, mat, flip=True)
+    m.grid(rows, mat)
     if caps and not closed:
-        for row, p, f in ((rows[0], path[0], False), (rows[-1], path[-1], True)):
+        for row, p, f in ((rows[0], path[0], True), (rows[-1], path[-1], False)):
             m.grid([row, [p] * len(row)], mat, flip=f)
     return m
 

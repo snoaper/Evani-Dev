@@ -69,7 +69,7 @@ def hatchback():
         body.join(disc, at=(x, 0, wr))
 
     # Glass: a black printed band, then the pane, all from one curve
-    dlo = outline([(.86, .965, .02), (.62, 1.115, .3), (.18, 1.345, .12), (-.5, 1.388, .5), (-1.12, 1.362, .10), (-1.52, 1.20, .06),
+    dlo = outline([(.72, .965, .02), (.47, 1.125, .3), (.02, 1.350, .12), (-.5, 1.388, .5), (-1.12, 1.362, .10), (-1.52, 1.20, .06),
                    (-1.62, 1.045, .05), (-.4, .985, .8)], (0, 2), .05)
     cabin.cut(dlo, .012, 'trim', side)
     cabin.cut(dlo, 0., 'glass', side, ('trim',))
@@ -77,7 +77,7 @@ def hatchback():
     cabin.cut(pillar, 0, 'gloss', side, ('glass',))
     pillar2 = outline([(-1.155, .9), (-1.125, .9), (-1.155, 1.45), (-1.195, 1.45)], (0, 2), .002)
     cabin.cut(pillar2, 0, 'gloss', side, ('glass',))
-    screen = outline([(-.69, .93, .05), (.69, .93, .05), (.56, 1.385, .07), (0, 1.41, .6), (-.56, 1.385, .07)], (1, 2))
+    screen = outline([(-.67, .93, .05), (.67, .93, .05), (.525, 1.385, .06), (0, 1.41, .6), (-.525, 1.385, .06)], (1, 2))
     wide = facing(0, 1, .12)
     cabin.cut(screen, 0, 'gloss', wide)
     cabin.cut(screen, -.030, 'glass', wide, ('gloss',))
