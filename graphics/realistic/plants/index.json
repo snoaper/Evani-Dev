@@ -153,12 +153,12 @@
    "potted"
   ],
   "size_m": [
-   0.745,
-   0.394,
-   0.763
+   0.772,
+   0.417,
+   0.773
   ],
-  "triangles": 32432,
-  "bytes": 3005700,
+  "triangles": 47776,
+  "bytes": 3457684,
   "own_textures": true
  },
  "boxwood-ball": {
