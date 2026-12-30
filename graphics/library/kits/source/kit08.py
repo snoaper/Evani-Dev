@@ -846,3 +846,37 @@ def cut4(V, F, h, lo):
     H = np.full(len(P), float(lo))
     H[:n] = h
     return np.c_[P, H], up, dn
+
+
+def snapped(skin, pts, off=.001):
+    """Points moved onto a skin from sculpt() (its four nearest corners), then lifted off it by `off`."""
+    V, N = skin[0], skin[2]
+    out = []
+    for p in np.atleast_2d(np.asarray(pts, float)):
+        for _ in range(3):
+            p, n = _settle(V, N, p)
+        out.append(p+n*off)
+    return np.array(out)
+
+
+def _settle(V, N, p):
+    d = np.linalg.norm(V-p, axis=1)
+    i = np.argpartition(d, 4)[:4]
+    w = 1/(d[i]+1e-6)
+    w /= w.sum()
+    n = w @ N[i]
+    n /= max(np.linalg.norm(n), 1e-9)
+    return p-n*((p-w @ V[i]) @ n), n  # keeps the drawn position along the skin
+
+
+def seam(skin, pts, r, m, off=None, pitch=None, closed=False):
+    """A line sewn on a skin: a raised cord, or separate stitches when a pitch is given."""
+    q = snapped(skin, pts, r*.4 if off is None else off)
+    if pitch is None:
+        return tube(q, r, m, 5, 0, closed, flat=.8)
+    if closed:
+        q = np.vstack([q, q[:1]])
+    l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
+    at_l = lambda t: np.stack([np.interp(t, l, q[:, j]) for j in range(3)], -1)
+    for a in np.arange(0, l[-1]-pitch*.5, pitch):
+        tube([at_l(a), at_l(a+pitch*.33), at_l(a+pitch*.66)], [r*.6, r, r*.6], m, 4, 0, flat=.8)
