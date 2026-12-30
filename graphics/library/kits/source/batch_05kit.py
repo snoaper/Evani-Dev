@@ -1414,3 +1414,41 @@ def exhaust(at_, r=.05, h=.6, m='metal#5a5550'):
         pipe(r*1.12, r*.8, r*.7, (0, r*1.1, h-.012), 'darksteel', 16, (-50, 0, 0))
         for i in range(3):
             pipe(r*1.78, r*1.66, r*.22, (0, 0, h*(.1+.17*i)), 'darksteel', 20)
+
+
+def soiled(top, mud='#7d6a50', amount=.8, seed=3, tris=6000):
+    """Call last: dried mud and road dust over everything below height top, splashed higher in patches.
+
+    Dark materials get a lighter base so that dust can show on them; their own colour then sits in the vertices.
+    """
+    mud = lin(mud)
+    low = min(float(p.V[:, 2].min()) for p in S.parts)
+    skip = {'glow', 'screen', 'glass', 'liquid', 'jelly', 'gem', 'chrome', 'spray', 'needles', 'fire', 'furs', 'strands', 'feather', 'barred', 'gloss'}
+    near = [p for p in S.parts if spec_kind(p.mat) not in skip and p.uv is None and not isinstance(p.tint, (tuple, list)) and p.V[:, 2].min() < low+top]
+    size = float(np.ptp(np.vstack([p.V for p in S.parts]), axis=0).max())
+    start = sum(len(p.F) for p in S.parts)
+    for p in sorted(near, key=lambda p: -float(np.ptp(p.V, axis=0).max())):   # points for the dust to sit on
+        if sum(len(q.F) for q in S.parts)-start > tris:
+            break
+        if len(p.F) < 400:
+            refine(p, size/22)
+    dusty = {p.mat for p in near}
+    for m in sorted(dusty):   # parts that shared a material keep sharing one
+        name, k = plain(m)
+        head_, _, hx = forge.ALIAS.get(name, name).partition('*')[0].partition('#')
+        own = lin('#'+hx) if hx else lin(forge.KINDS[head_][0])
+        kin = [p for p in S.parts if p.mat == m and p.uv is None and not isinstance(p.tint, (tuple, list))]
+        want = []
+        for p in kin:
+            h = (p.V[:, 2]-low)/top
+            n = smooth(p.V/top, 2.2, seed)*.6+smooth(p.V/top, 7, seed+1)*.4
+            a = np.clip(np.clip((1-h+.55*n)*1.25, 0, 1)**1.4*amount*(.8+.35*n), 0, 1)[:, None]
+            c = own*(p.tint if isinstance(p.tint, np.ndarray) else np.ones((len(p.V), 3)))
+            want.append(c+(mud*(1+.25*n[:, None])-c)*a)
+        base = np.maximum(np.vstack(want).max(0), .02)
+        g = np.where(base <= .0031308, base*12.92, 1.055*base**(1/2.4)-.055)
+        g = np.ceil(np.clip(g, 0, 1)*15)/15   # few distinct bases, so few materials
+        hexa = '#'+''.join(f'{int(round(v*255)):02x}' for v in g)
+        for p, c in zip(kin, want):
+            p.tint = c/lin(hexa)
+            p.mat = head_+(f'~{k:g}' if k != 1 else '')+hexa
