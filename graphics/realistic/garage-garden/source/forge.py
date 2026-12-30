@@ -549,6 +549,7 @@ class Model:
         sc = C.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = SPP; sc.cycles.use_denoising = False; sc.render.bake.margin = 6; sc.view_settings.view_transform = 'Standard'
         gp = bpy.data.meshes.new('ground'); gp.from_pydata([(-20, -20, -.002), (20, -20, -.002), (20, 20, -.002), (-20, 20, -.002)], [], [(0, 1, 2, 3)]); go = bpy.data.objects.new('ground', gp); C.collection.objects.link(go)
         imgs = {}
+        import time; _t = time.time()
         for nm, kind in (('COL', 'EMIT'), ('ORM', 'EMIT'), ('NOR', 'NORMAL')):
             im = bpy.data.images.new(f'{s.name}_{nm.lower()}', *([res if nm == 'COL' else res // 2] * 2), alpha=False, float_buffer=False); im.colorspace_settings.name = 'sRGB' if nm == 'COL' else 'Non-Color'; imgs[nm] = im
             for m in me.materials:
@@ -556,7 +557,7 @@ class Model:
                 if not m.get('keep'): nt.links.new(nt.nodes[nm].outputs[0], nt.nodes['OUT'].inputs[0])
             sc.cycles.samples = {'COL': SPP, 'ORM': SPP * 2, 'NOR': 6}[nm]; sc.render.bake.margin = 6 if nm == 'COL' else 4
             sel([ob]); bpy.ops.object.bake(type=kind); 
-            im.pack()
+            im.pack(); print("BAKE", nm, round(time.time() - _t, 1), file=sys.stderr)
         bpy.data.objects.remove(go)
         fm = bpy.data.materials.new(s.name); fm.use_nodes = True; nt = fm.node_tree; b = nt.nodes['Principled BSDF']; tn = {}
         for k, im in imgs.items(): tn[k] = nt.nodes.new('ShaderNodeTexImage'); tn[k].image = im

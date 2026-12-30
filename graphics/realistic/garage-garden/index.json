@@ -1,4 +1,45 @@
 {
+ "bollard": {
+  "title": "Cast iron bollard",
+  "tags": [
+   "bollard",
+   "pavement",
+   "post",
+   "street"
+  ],
+  "size_m": [
+   0.244,
+   1.058,
+   0.244
+  ],
+  "triangles": 6970,
+  "bytes": 600024,
+  "sources": {},
+  "own_textures": true
+ },
+ "dustbin": {
+  "title": "Galvanised dustbin",
+  "tags": [
+   "alley",
+   "bin",
+   "can",
+   "garbage",
+   "metal",
+   "trash"
+  ],
+  "size_m": [
+   0.532,
+   0.752,
+   0.508
+  ],
+  "triangles": 27732,
+  "bytes": 1187300,
+  "moving_parts": [
+   "lid"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
  "fire-hydrant": {
   "title": "Fire hydrant",
   "tags": [
