@@ -9,6 +9,7 @@ AIR = 'flight open-world-adventure driving-and-truck-sim'
 def _():
     r, w, wd = 'paint#b8302a', 'paint#ece6d6', 'walnut'
     save(1.3)
+    rich(1.0)
     with at(0, 0, 1.35):
         b = Body([(.44, .45, -2.02, 0), (.49, .52, -1.6, 0), (.49, .58, -.5, .01), (.43, .50, .6, .03), (.24, .32, 1.9, .09), (.05, .17, 2.9, .13)], r, sq=1.35)
         # aluminium cowl, nine-cylinder radial, exhaust collector
@@ -106,7 +107,7 @@ def _():
 def _():
     w, bl, gl = 'paint#eef0ef', 'paint#2a5fb0', 'gloss#2f4a5a'
     with at(0, 0, 1.25):
-        b = Body([(.12, .13, -2.60, -.04), (.40, .36, -2.42, -.04), (.50, .48, -2.05, 0), (.58, .60, -1.2, .05), (.62, .68, -.4, .12), (.56, .62, .5, .17), (.33, .38, 1.5, .21), (.14, .18, 3.2, .28), (.04, .10, 3.45, .29)], w, sq=1.5)
+        b = Body([(.12, .13, -2.60, -.04), (.40, .36, -2.42, -.04), (.50, .48, -2.05, 0), (.58, .50, -1.2, -.04), (.62, .53, -.4, -.03), (.56, .55, .5, .08), (.33, .38, 1.5, .21), (.14, .18, 3.2, .28), (.04, .10, 3.45, .29)], w, sq=1.5)
         # cabin: raised glasshouse with pillars
         K = [(.50, -1.42, .36), (.50, -.62, .985), (.50, .55, .975), (.40, 1.18, .60)]
         hull([(x*a*.985, y, z) for x in sides() for a, y, z in K]+[(x*.58, y, .35) for x in sides() for y in (-1.05, .8)], gl)
@@ -176,7 +177,7 @@ def _():
         hull([(x*.02, y, z) for x in sides() for y, z in ((1.55, .56), (2.62, .44), (2.72, .82))], bl)
         ball(.035, tuple(v.p(1.0, .6)+[0, 0, .02]), 'glow#ff4030', seg=14)
         for s in sides():
-            b.sign(s, 1.75, 'L4 EX', .22, bl, 0, .008, .006)
+            b.sign(s, 1.62, 'L4 EX', .17, bl, 27, .008, .006)
         rod((0, .2, 1.05), (.0, .42, 1.42), .006, 'steel', .003, 7)
         tube([(0, 1.0, .80), (0, 1.05, .92), (0, 1.35, .92)], .010, w, 8)
 
@@ -185,6 +186,7 @@ def _():
 def _():
     w, c, gl, gy = 'paint#f1f3f4', 'paint#1f6a9a', 'gloss#22303c', 'paint#b9bfc4'
     save(1.4)
+    rich(2.5)
     with at(0, 0, 3.4):
         b = Body([(.10, .10, -17.1, -.62), (.72, .62, -16.6, -.52), (1.25, 1.12, -15.8, -.32), (1.72, 1.68, -14.3, -.06), (1.95, 1.95, -12, 0), (1.95, 1.95, -4, 0), (1.95, 1.95, 7, 0), (1.62, 1.66, 11.2, .30), (.95, 1.05, 14.8, .78), (.28, .38, 17.6, 1.16)], w, n=44, sm=7)
         # windows, doors, belly and cheat line
@@ -289,6 +291,7 @@ def _():
 
 @asset('vehicles', 'hot-air-balloon', AIR+' walking-sim endless-runner', 'aircraft balloon travel')
 def _():
+    rich(1.0)
     C = ('#d8402f', '#f0b030', '#e8e0cc', '#2f7f9a')
     pr = spline([(.78, 4.0), (1.15, 4.55), (2.1, 5.9), (3.3, 7.5), (4.0, 9.6), (3.75, 11.4), (2.6, 13.0), (1.2, 13.75), (.0, 13.95)], 5)
     s_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pr, axis=0), axis=1))]
@@ -527,6 +530,7 @@ def _():
 def _():
     cv, br, wd = 'canvas#b89a6a', 'brass', 'mahogany'
     save(1.4)
+    rich(1.9)
     with at(0, 0, 7):
         prof = spline([(0.02, -9), (1.25, -8.2), (2.45, -6), (3.02, -3), (3.12, 0), (2.92, 3), (2.15, 6), (1.05, 8.2), (.45, 9)], 6)
         R = lambda y: float(np.interp(y, prof[:, 1], prof[:, 0]))
@@ -663,6 +667,7 @@ def _():
 
 @asset('vehicles', 'jet-fighter-grey', AIR+' space-dogfighting shoot-em-up', 'plane aircraft military')
 def _():
+    rich(1.0)
     g, g2, d, ln = 'paint#8b949c', 'paint#6d767f', 'gunmetal', 'plastic#4a5056'
     with at(0, 0, 1.6):
         b = Body([(.015, .015, -7.9, -.16), (.16, .15, -7.0, -.12), (.36, .34, -5.8, -.02), (.52, .50, -4.4, .06), (.66, .60, -3.2, .10), (.86, .60, -1.2, .08), (1.04, .56, 1.2, .04), (1.06, .52, 3.6, .02), (.98, .47, 5.3, .02)], g, sq=1.35, sm=6)
@@ -688,8 +693,9 @@ def _():
         for s in sides():
             q = lambda a: 90-s*(90-a)
             # intakes with splitter plates and dark ducts
-            loft([[(s*(x0+(x1-x0)*u), y, z0+(z1-z0)*v) for u, v in ((0, 0), (.12, -.0), (.85, 0), (1, .15), (1, .80), (.80, 1), (.12, 1), (0, .9))] for y, x0, x1, z0, z1 in ((-3.35, .72, 1.18, -.62, .26), (-2.6, .66, 1.20, -.64, .25), (-.6, .55, 1.16, -.58, .20), (1.6, .40, 1.02, -.50, .12))], g, soft=35, sm=3)
-            loft([[(s*(x0+(x1-x0)*u), y, z0+(z1-z0)*v) for u, v in ((0, 0), (1, 0), (1, 1), (0, 1))] for y, x0, x1, z0, z1 in ((-3.365, .765, 1.135, -.565, .205), (-3.2, .765, 1.135, -.565, .205))], 'black')
+            duct = lambda y, x0, x1, z0, z1, r, k=0.: [(s*((x0+x1)/2+x_), y-k*z_, (z0+z1)/2+z_) for x_, z_ in rrect(x1-x0, z1-z0, r, 6)]
+            loft([duct(y, *q_) for y, *q_ in ((-3.30, .735, 1.165, -.605, .245, .13, .42), (-3.34, .715, 1.185, -.625, .265, .14, .42), (-3.24, .700, 1.195, -.640, .275, .15, .42), (-2.6, .66, 1.20, -.64, .25, .17, .2), (-1.6, .60, 1.19, -.61, .225, .19), (-.6, .55, 1.16, -.58, .20, .20), (1.6, .40, 1.02, -.50, .12, .20))], g, soft=40)
+            loft([duct(y, *q_) for y, *q_ in ((-3.345, .740, 1.160, -.600, .240, .125, .42), (-3.2, .745, 1.155, -.595, .235, .12, .42))], 'black')
             extr([(-3.75, -.55), (-3.2, -.62), (-3.0, .28), (-3.45, .24)], .025, (s*.70, 0, 0), g2, 'yz', b=.006)
             # leading-edge extension, wing, flaps
             hull([(s*x, y, z) for x, y in ((.60, -4.6), (.80, -3.0), (1.25, -1.1), (.75, 1.0)) for z in (.10, .16)], g)
@@ -745,7 +751,7 @@ def _():
             rod((s*1.13, 1.75, -1.28), (s*.97, 1.75, -1.28), .045, 'steel')
             rod((s*.95, 1.65, -.9), (s*.75, .75, -.38), .040, 'paint#e8eaea')
             extr([(1.2, -.42), (2.3, -.42), (2.15, -.98), (1.4, -.98)], .025, (s*1.24, 0, 0), g, 'yz', rot=(0, -s*10, 0), b=.006)
-            b.sign(s, -4.0, '204', .24, 'paint#4a525a', 4, .008, .008)
+            b.sign(s, -5.15, '204', .20, 'paint#4a525a', -8, .008, .008)
         box(.10, 1.1, .16, (0, 3.6, .50), g2, b=.03)
         tyre(.25, .16, (0, -4.55, -1.35), 'steel', name='nose_wheel')
         rod((0, -4.5, -1.1), (0, -4.45, -.80), .042, 'chrome')
@@ -816,6 +822,7 @@ def _():
 def _():
     g, g2, gl, ln = 'paint#7a8468', 'paint#5f6950', 'gloss#1c2a34', 'plastic#4c5342'
     save(1.4)
+    rich(2.5)
     with at(0, 0, 2.7):
         b = Body([(.10, .10, -10.3, -.78), (.80, .72, -9.85, -.68), (1.45, 1.36, -8.95, -.32), (1.88, 1.86, -7.6, -.04), (2.02, 2.04, -6, 0), (2.02, 2.06, 3.2, 0), (1.72, 1.66, 6.2, .42), (1.05, 1.0, 9.6, 1.12), (.35, .46, 12.4, 1.74)], g, n=44, sq=1.3, sm=7)
         # camouflage patches that follow the skin
@@ -1053,6 +1060,7 @@ def _():
 def _():
     a, dk, tr, rp = 'wood#6b4226', 'walnut', 'paint#c8a04a', 'rope'
     save(1.5)
+    rich(1.0)
     h = Hull(20, 5.6, 3.7, bow=.40, stern=.72, sheer=1.5, aft=1.0, rake=1.0, rise=.30, lift=.35, keel=.55)
     h.strakes(a, 8, .035, 20, 0, .62, ('wood#6b4226', 'wood#734829', 'wood#643d22'))
     h.skin('wood#4a2e1c', [(t, .0) for t in np.linspace(.62, 1, 5)], 26)
@@ -1207,6 +1215,7 @@ def _():
 def _():
     w, bl, rd, yl, gl = 'paint#e6e6de', 'paint#2a5a8a', 'paint#a83a2c', 'paint#e0a020', 'gloss#1f3442'
     save(1.3)
+    rich(1.0)
     h = Hull(10, 3.5, 1.95, bow=.42, stern=.86, sheer=.95, aft=.10, rake=.75, rise=.22, lift=.3, keel=.5)
     h.skin(bl, [(t, 0) for t in np.linspace(0, .42, 5)], 28)
     h.skin(w, [(.42, .002), (.46, .002)], 28)
@@ -1465,6 +1474,7 @@ def _():
 def _():
     rd, w, gn, bk, gl, yl = 'paint#b8302a', 'paint#ece8dc', 'paint#2f6a5a', 'black', 'gloss#1f3442', 'paint#e0a020'
     save(1.3)
+    rich(2.5)
     h = Hull(8.5, 3.7, 2.0, bow=.36, stern=.80, sheer=.75, aft=.18, rake=.35, rise=.12, lift=.35, keel=.42, fine=.5)
     h.skin(rd, [(t, 0) for t in np.linspace(0, .46, 5)], 28)
     h.skin(w, [(.46, .002), (.50, .002)], 28)
@@ -1552,6 +1562,7 @@ def _():
 def _():
     y_, rd, d = 'paint#f0b820', 'paint#d8402f', 'gunmetal'
     save(1.2)
+    rich(2.3)
     with at(0, 0, 1.5):
         b = Body([(.62, .62, -3.05, .03), (.94, .94, -2.75, 0), (1.14, 1.14, -2.0, 0), (1.22, 1.22, -.9, 0), (1.21, 1.21, .7, 0), (.98, .98, 1.9, .02), (.58, .58, 2.9, .04), (.26, .26, 3.7, .05)], y_, n=44, sm=6)
         # riveted hull bands
@@ -1719,6 +1730,7 @@ def _():
 def _():
     a, dk = 'wood#7a4f2c', 'walnut'
     save(1.4)
+    rich(1.0)
     h = Hull(15, 3.1, 1.25, bow=.5, sheer=1.75, aft=1.75, rake=.7, rise=.42, keel=.62, fine=.82, double=True)
     h.strakes(a, 9, .026, 28, tones=('wood#7a4f2c', 'wood#85582f', 'wood#6f4626', 'wood#7f5330'))
     h.skin('wood#8a5f38', [(t, -.06) for t in np.linspace(0, 1, 7)], 28, True)
@@ -1836,8 +1848,8 @@ def _():
     st = 'silver#a9afb6'
     # hickory shaft with a swell at the end, moulded grip with finger grooves
     handle([(0, 0, .10), (0, 0, .15), (0, 0, .22), (0, 0, .295)], [.0125, .0125, .0118, .0125], 'wood~.5#b07a42', 22, 1.12)
-    ridge = lambda P: .0011*np.sin(P[..., 2]*2*math.pi/.0215)*np.clip(-P[..., 1]/.010, 0, 1)*(P[..., 2] > .022)-.0007*np.exp(-(np.abs(np.mod(P[..., 2], .0075)-.00375)/.0009)**2)*(np.abs(P[..., 0]) > .008)*(P[..., 2] > .03)*(P[..., 2] < .115)
-    sculpt([cone((0, .001, .010), (0, 0, .055), .0165, .0150, '#c8402a'), cone((0, 0, .055), (0, 0, .128), .0150, .0156, '#c8402a'), cone((0, .001, .004), (0, .001, .012), .0170, .0180, '#26282b')], .010, .0022, 'rubber', [cone((-.05, .001, .012), (.05, .001, .012), .0045, .0045, k=.002)], ridge, tol=.00012, blur=.0012, soft=70)
+    ridge = lambda P: .0011*np.sin(P[..., 2]*2*math.pi/.0215)*np.clip(-P[..., 1]/.010, 0, 1)*(P[..., 2] > .022)-.0009*np.exp(-(np.abs(np.mod(P[..., 2], .0100)-.0050)/.0011)**2)*np.clip((np.abs(P[..., 0])-.008)/.003, 0, 1)*(P[..., 2] > .03)*(P[..., 2] < .115)
+    sculpt([cone((0, .001, .010), (0, 0, .055), .0165, .0150, '#c8402a'), cone((0, 0, .055), (0, 0, .128), .0150, .0156, '#c8402a'), cone((0, .001, .004), (0, .001, .012), .0170, .0180, '#26282b')], .010, .00115, 'rubber~.25', [cone((-.05, .001, .012), (.05, .001, .012), .0045, .0045, k=.002)], ridge, tol=.00006, blur=.0008, soft=70)
     # forged head: octagonal cheek, waisted neck, crowned face, split claw
     oct_ = lambda y, w, h, z, c: [(w, y, z-h+c), (w, y, z+h-c), (w-c, y, z+h), (-w+c, y, z+h), (-w, y, z+h-c), (-w, y, z-h+c), (-w+c, y, z-h), (w-c, y, z-h)]
     loft([oct_(.024, .0125, .0150, .297, .004), oct_(.012, .0150, .0175, .297, .004), oct_(-.012, .0150, .0175, .297, .004), oct_(-.022, .0110, .0115, .299, .004)], st, soft=28)
@@ -1908,7 +1920,7 @@ def _():
         lathe([(.0205, -.0035), (.0222, 0), (.0205, .0035)], (0, 0, z), 'silver#b9bec4', 26, sm=2)
     # pressed blade: dished, ribbed, treads rolled over, worn bright at the edge
     def half(z):
-        return .098*(min(1, (z+.004)/.115))**.50*(1-.05*max(0, z-.12)/.16)
+        return .099*(1-(1-min(1, (z+.002)/.165))**2.3)**.5*(1-.04*max(0, z-.12)/.16)
     def bl(u, v, o=0.):
         z = .292*v
         a = 2*u-1
@@ -1917,7 +1929,7 @@ def _():
         y += -.0065*math.exp(-(a/.13)**2)*max(0, (v-.25)/.75)
         return x, y+o, z
     sheet(lambda u, v: bl(u, .135+.865*v), 26, 18, st, .0032)
-    sheet(lambda u, v: bl(u, .135*v), 26, 4, 'silver#d0d5da', .0032)
+    sheet(lambda u, v: bl(u, .135*v*v), 26, 14, 'silver#d0d5da', .0032)
     for s in sides():
         tube([bl(.5+s*k, 1.) for k in (.10, .25, .40, .49)], .0052, st, 10, 3, flat=1.5)
     # socket forged round the shaft, open seam at the back, two rivets
@@ -1988,11 +2000,11 @@ def _():
             text('250 MM', .0072, (0, 0, -.0032), 'chrome', t=.0008)
     # head with fixed jaw, slot for the slide, and scale marks
     hd = spline([(-.0165, .182), (.0170, .182), (.0290, .200), (.0365, .222), (.0360, .240), (.0290, .2475)], 4)
-    hd = np.vstack([hd, [(.0080, .2475), (-.0045, .2475), (-.0060, .252), (-.0060, .288), (-.0105, .2935)], spline([(-.0220, .2925), (-.0330, .280), (-.0380, .256), (-.0350, .228), (-.0260, .200)], 4)])
+    hd = np.vstack([hd, [(.0080, .2475), (-.0045, .2475), (-.0060, .252), (-.0060, .288), (-.0105, .2935)], spline([(-.0190, .2915), (-.0265, .278), (-.0312, .256), (-.0305, .230), (-.0245, .204)], 4)])
     carve(lambda: extr(hd, .0145, m=c, b=.0028), lambda: box(.0260, .030, .0135, (.0135, 0, .2195), c, c=True, b=.001), lambda: box(.052, .0052, .0085, (.020, 0, .2385), c, c=True))
     for i in range(9):
         for f in sides():
-            box(.0004, .0004, .0050 if i % 4 == 0 else .0030, (-.030+.0024*i, f*.00735, .2400), dk, b=0)
+            box(.0004, .0004, .0050 if i % 4 == 0 else .0030, (-.0275+.0022*i, f*.00735, .2400), dk, b=0)
     # sliding jaw with a toothed rack, and the knurled worm
     with node('jaw', .0060, 0, .2475):
         extr(np.vstack([[(.0030, .0010), (.0300, .0010), (.0325, .0080)], spline([(.0310, .0220), (.0250, .0360), (.0150, .0430), (.0040, .0440)], 4), [(.0030, .0400)]]), .0140, m=c, b=.0024)
@@ -2012,24 +2024,26 @@ def _():
 
 @asset('tools', 'power-drill-cordless', TL, 'tool electric builder')
 def _():
-    c, k = 'plastic#e0a81e', 'plastic#24272b'
+    c, k = 'plastic~.3#e0a81e', 'plastic~.3#24272b'
     Y = '#e0a81e'
     # moulded body: motor housing, handle and foot in one skin with rubber overmould
     pr = [cone((0, -.060, .222), (0, .050, .222), .0330, .0345, Y), ell((0, .066, .222), (.0335, .032, .0335), Y),
           cone((0, .020, .195), (0, .032, .075), .0205, .0190, Y), slab((0, .024, .066), (.030, .044, .012), .010, Y), slab((0, -.012, .190), (.017, .020, .020), .010, Y),
-          paint(slab((0, .058, .130), (.03, .022, .080), .01, '#24272b', .004)), paint(slab((0, .090, .222), (.05, .022, .05), .01, '#24272b', .004)), paint(slab((0, -.002, .226), (.05, .036, .0135), .012, '#24272b', .003))]
+          paint(slab((0, .058, .130), (.03, .022, .080), .01, '#24272b', .004)), paint(slab((0, .090, .222), (.05, .022, .05), .01, '#24272b', .004))]
     ribs = lambda P: .0010*np.sin(P[..., 2]*2*math.pi/.0072)*np.clip((P[..., 1]-.036)/.006, 0, 1)*(P[..., 2] > .080)*(P[..., 2] < .175)
-    sculpt(pr, .012, .0036, 'plastic', disp=ribs, tol=.0002, blur=.003)
+    sculpt(pr, .012, .0025, 'plastic~.3', disp=ribs, tol=.00005, blur=.0008)
     for s in sides():
+        with at(s*.0325, -.002, .226, (0, 0, s*90)):
+            extr(rrect(.072, .027, .009, 6), .0052, (0, 0, 0), k, b=.0010)
         for i in range(5):
             box(.0030, .0030, .020, (s*.0325, .036+.0075*i, .212), 'black', (0, 0, 0), b=.0004)
-        with at(s*.0345, -.002, .226, (0, 0, s*90)):
-            text('12V', .013, (0, -.0010, -.005), 'plastic#f2efe6', t=.0012)
+        with at(s*.0355, -.002, .226, (0, 0, s*90)):
+            lettering('12V', .013, 'glow#f2efe6*.55', (0, -.0002, -.005))
         for y, z in ((-.045, .243), (-.045, .200), (.022, .150), (.030, .100), (.052, .243)):
             x = .0345 if z > .19 else .0205
             cyl(.0032, .002, (s*(x-.0035 if z > .19 else x-.0012), y, z), 'black', axis='x', seg=12)
             cyl(.0018, .003, (s*(x-.0035 if z > .19 else x-.0012), y, z), 'steel', axis='x', seg=6)
-    rod((0, -.062, .2555), (0, .080, .2560), .0006, 'black', seg=5)
+    rod((0, -.055, .2555), (0, .050, .2560), .0006, 'black', seg=5)
     # torque collar with numbers, gear ring, chuck with grip flutes and three jaws
     with at(0, -.092, .222, (90, 0, 0)):
         lathe([(.0310, -.004), (.0330, -.002), (.0330, .003), (.0310, .004)], m='black', seg=40)
@@ -2054,7 +2068,7 @@ def _():
     ball(.0052, (0, -.034, .181), 'glow#eaf4ff*1.4', s=(1, .7, .8), seg=16)
     # battery pack with latch, gauge and rails
     with at(0, .024, 0):
-        sculpt([slab((0, 0, .030), (.0385, .064, .0225), .009, '#24272b'), slab((0, .004, .053), (.031, .052, .006), .004, '#24272b')], .006, .0044, 'plastic', tol=.0002)
+        sculpt([slab((0, 0, .030), (.0385, .064, .0225), .009, '#24272b'), slab((0, .004, .053), (.031, .052, .006), .004, '#24272b')], .006, .0036, 'plastic~.3', tol=.00015)
         for s in sides():
             box(.0030, .096, .0100, (s*.0385, 0, .026), c, b=.0012)
             box(.0040, .022, .012, (s*.0388, -.032, .0385), 'plastic#c8302a', b=.0015)
@@ -2308,13 +2322,15 @@ def _():
         q = [(l*t*math.cos(a+.12*math.sin(t*9)), l*t*math.sin(a+.12*math.sin(t*9)), .3885) for t in np.linspace(.08, 1, 7)]
         tube(q, [.0008, .0030, .0036, .0030, .0036, .0030, .0010], 'wood~.5#4a2e1a', 5, 0, flat=1.0)
     # moss, bracket fungus, ivy-free roots
-    moss = []
-    for i in range(15):
-        a = 1.9+.17*i+rng.uniform(-.1, .1)
-        z = rng.uniform(.01, .20)*(1-.5*abs(i-7)/7)
-        r = rad(a, z)+.001
-        moss.append(ell((r*math.cos(a), r*math.sin(a), z), (.045, .045, .038)))
-    sculpt(moss, .03, .013, 'cloth~.3', disp=lambda P: .008*np.sin(P[..., 0]*95)*np.sin(P[..., 1]*88+1)*np.sin(P[..., 2]*102+2), tol=.0016, base='#5d7a32')
+    grow = []
+    for i in range(26):
+        a = 1.7+.115*i+rng.uniform(-.1, .1)
+        z = rng.uniform(.0, .26)*(1-.6*abs(i-13)/13)
+        r = rad(a, z)-.004
+        k = rng.uniform(.6, 1.15)
+        grow.append(ell((r*math.cos(a), r*math.sin(a), z), (.058*k, .058*k, .040*k)))
+    sculpt(grow, .035, .0075, 'moss', [slab((0, 0, -1.0), (9, 9, 1), .001)], disp=lambda P: (.006*waves(P.reshape(-1, 3), 38, 3)+.004*waves(P.reshape(-1, 3), 90, 5)).reshape(P.shape[:-1]), tol=.0012,
+           shade=lambda P: np.array([blend('#4a6426', '#9ab04a', float(np.clip(.4+.5*q, 0, 1))) for q in waves(P, 30, 8)]))
     for a, z, s_ in ((5.75, .20, .060), (5.95, .255, .045), (5.60, .285, .036)):
         r = rad(a, z)-.004
         with at(r*math.cos(a), r*math.sin(a), z, (0, 0, math.degrees(a)-90)):
