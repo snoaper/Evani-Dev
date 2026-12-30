@@ -402,3 +402,58 @@ def candle(h, r, at_=(0, 0, 0), lit=True, m='wax'):
         if lit:
             lathe([(0, 0), (r*.3, r*.35), (r*.36, r*.8), (r*.2, r*1.6), (r*.06, r*2.3), (0, r*2.6)], (r*.08, 0, h+r*.1), 'glow#ffc46a*1.6', 14, sm=3)
     return blobs
+
+
+def round_loft(rows, m, seg=48, at_=(0, 0, 0), soft=60, wob=(), tint=None, caps=True):
+    """A turned shape whose rings may wander: rows of (radius, height), wob of (lobes, depth, twist)."""
+    a = np.arange(seg)*TAU/seg
+    R = []
+    for r, z in rows:
+        k = 1+sum(d*np.sin(a*n+t*z) for n, d, t in wob)
+        R.append(np.c_[r*k*np.cos(a), r*k*np.sin(a), np.full(seg, z)])
+    k = len(S.parts)
+    loft(R, m, at_, soft=soft, caps=caps)
+    if tint is not None:
+        paint(S.parts[k], tint)
+    return S.parts[k]
+
+
+def paint(p, fn):
+    """Colour one part by a function of its local points: fn(V) gives one hex-free linear rgb row each."""
+    p.tint = np.clip(np.asarray(fn(p.local), float), 0, 1.6)
+    if '#' not in p.mat:
+        p.mat += '#ffffff'
+    return p
+
+
+def blend(t, *cols):
+    """Mix hex colours along t in 0..1."""
+    c = np.array([lin(x) for x in cols])
+    t = np.clip(np.asarray(t, float), 0, 1)*(len(c)-1)
+    return np.stack([np.interp(t, range(len(c)), c[:, i]) for i in range(3)], -1)
+
+
+def dots(n, r, start=0.):
+    """Even scatter on a disc of radius r."""
+    return [(r*math.sqrt((i+.5)/n)*math.cos(i*2.39996+start), r*math.sqrt((i+.5)/n)*math.sin(i*2.39996+start)) for i in range(n)]
+
+
+def pillow(at_, rot, W, D, T, m, trim=None, seed=0, n=(30, 22), square=3.2, crown=.42):
+    """A stuffed cushion lying in its own xy plane, corners drawn out, creased at the seams, piped if trim is given."""
+    with at(*at_, rot=rot):
+        def side(top):
+            def g(u, v):
+                a, b = 2*u-1, 2*v-1
+                k = max((1-abs(a)**square)*(1-abs(b)**square), 0)
+                pa, pb = 1-.075*(1-b*b)*abs(a)**4, 1-.055*(1-a*a)*abs(b)**4
+                r = .03*T*math.sin(a*9+seed+b*4)*math.sin(b*8-a*3)+.03*T*math.sin(a*19+seed)*b*b
+                return a*W/2*pa, b*D/2*pb, top*(T/2*k**crown+r*k**.5)
+            return g
+        top = side(1)
+        sheet(top, *n, m, 0, soft=75)
+        first = len(S.parts)-1
+        sheet(lambda u, v: side(-1)(1-u, v), n[0]*2//3, n[1]*2//3, m, 0, soft=75)
+        rim = [top(u, 0)[:2] for u in np.linspace(0, 1, 15)]+[top(1, v)[:2] for v in np.linspace(0, 1, 11)[1:]] + \
+            [top(u, 1)[:2] for u in np.linspace(1, 0, 15)[1:]]+[top(0, v)[:2] for v in np.linspace(1, 0, 11)[1:-1]]
+        tube([(a, b, 0) for a, b in rim], min(.006, T*.035+.002), trim or m, 6, 0, True)
+    return S.parts[first]
