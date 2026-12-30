@@ -1,8 +1,24 @@
 """Detail sub-assemblies for batch 10, built on families: fasteners, fittings, tyres, bodywork and drapery."""
 from families import *  # noqa: F401,F403
 from families import S
+from forge import KINDS
 
 A = np.array
+# finer versions of shared materials for things seen from close by
+KINDS.setdefault('felt', ('#2c2226', 0, .95, 'fur', .1))
+KINDS.setdefault('weave', ('#8c3b3b', 0, .93, 'cloth', .05))
+KINDS.setdefault('hide', ('#6b4226', 0, .6, 'leather', .12))
+KINDS.setdefault('grainwood', ('#9a6b3f', 0, .62, 'wood', .3))
+
+
+def tiny(r, k=.006):
+    """True when r is under a share k of the finished model, so that it can be drawn with few triangles."""
+    return bool(S.size) and r*float(np.linalg.norm(S.stack[-1][:3, 0]))/S.size < k
+
+
+def mark(w, h, x=0., y=0., z=0., m='black', a=0.):
+    """Flat printed mark by its centre in the local XY plane, facing local +Z."""
+    return emit([(-w/2, -h/2, 0), (w/2, -h/2, 0), (w/2, h/2, 0), (-w/2, h/2, 0)], [(0, 1, 2), (0, 2, 3)], m, (x, y, z), (0, 0, a))
 
 
 def unit(v):
@@ -41,20 +57,27 @@ def polar(r, a, z=0.):
 # ---- fasteners and fittings
 def bolt(p, n=(0, -1, 0), r=.01, m='steel', washer=True, h=.7):
     with aim(p, n, rand(0, 60)):
+        small = tiny(r)
         if washer:
-            cyl(r*1.45, r*.3, m=m, seg=12, b=0)
-        extr(circ(r, 6), r*h, (0, 0, r*.2), m, 'xy', b=r*.12)
+            cyl(r*1.45, r*.3, m=m, seg=8 if small else 12, b=0)
+        extr(circ(r, 6), r*h, (0, 0, r*.2), m, 'xy', b=0 if small else r*.12)
 
 
 def rivet(p, n=(0, -1, 0), r=.01, m='steel'):
     with aim(p, n):
-        lathe([(r, 0), (r*.92, r*.3), (r*.55, r*.55), (0, r*.65)], m=m, seg=8, soft=70)
+        if tiny(r):
+            lathe([(r, 0), (r*.75, r*.45), (0, r*.65)], m=m, seg=6, soft=80)
+        else:
+            lathe([(r, 0), (r*.92, r*.3), (r*.55, r*.55), (0, r*.65)], m=m, seg=9, soft=70)
 
 
 def screw(p, n=(0, -1, 0), r=.006, m='brass'):
     with aim(p, n, rand(0, 180)):
-        cyl(r, r*.5, m=m, seg=12, b=r*.2)
-        box(r*1.5, r*.28, r*.06, (0, 0, r*.49), 'black', b=0)
+        if tiny(r, .004):
+            lathe([(r, 0), (r*.9, r*.45), (0, r*.5)], m=m, seg=8, soft=30)
+        else:
+            cyl(r, r*.5, m=m, seg=12, b=r*.2)
+        mark(r*1.5, r*.28, z=r*.53)
 
 
 def rivet_ring(n, R, z, r, m='brass', start=0., slope=0.):
@@ -135,8 +158,7 @@ def ticks(r, n, L, w, m='black', a0=-135., a1=135., z=0., major=5, skip=False):
     for i in range(n):
         a = math.radians(a0+(a1-a0)*i/(n if skip else n-1))
         l = L if i % major == 0 else L*.55
-        with at(math.sin(a)*(r-l/2), math.cos(a)*(r-l/2), z, (0, 0, -math.degrees(a))):
-            box(w*(1.6 if i % major == 0 else 1), l, w*.4, m=m, b=0)
+        mark(w*(1.6 if i % major == 0 else 1), l, math.sin(a)*(r-l/2), math.cos(a)*(r-l/2), z+w*.4, m, -math.degrees(a))
 
 
 def gauge(p, n, r, m='brass', val=.3, face='gloss#f4ecd4', red=.75, screws=6, label=None):
@@ -188,8 +210,12 @@ def cog(n, r, depth, t, m='brass', spokes=5, hub=.24, face='y', bore=True):
             w.append([(q*math.cos(a), q*math.sin(a)) for q, T in ((rw*.8, np.linspace(j*TAU/spokes+g, (j+1)*TAU/spokes-g, 8)),
                       (rw*.36, np.linspace((j+1)*TAU/spokes-g*2.1, j*TAU/spokes+g*2.1, 5))) for a in T])
     extr(gear(n, r, depth), t, m=m, holes=w, b=t*.08)
-    for s in sides():
+    small = tiny(r, .05)
+    for s in (-1,) if small else sides():
         with aim((0, s*t*.5, 0), (0, s, 0)):
+            if small:
+                lathe([(r*hub*1.25, 0), (r*hub, t*.2), (r*hub*.9, t*.5), (0, t*.5)], m=m, seg=10)
+                continue
             lathe([(rw*.84, -t*.1), (rw*.84, t*.06), (rw*.87, t*.12), (rw*.95, t*.12), (rw*.97, t*.06), (rw*.97, -t*.1)], m=m, seg=48)
             lathe([(0, 0), (r*hub*1.25, 0), (r*hub*1.2, t*.14), (r*hub, t*.2), (r*hub*.94, t*.45), (r*hub*.8, t*.5), (0, t*.5)], m=m, seg=26)
             if bore:
@@ -365,7 +391,7 @@ def smoke(pts, r, m='plaster#5a5a60', seed=1, n=4):
     for i, (p, q) in enumerate(zip(P, r)):
         for k in range(n):
             a = k*TAU/n+i*1.1
-            blob(q*rand(.6, .85), p+A((math.cos(a), math.sin(a), rand(-.4, .4)))*q*.5, m, n=.22, freq=3, sub=2, soft=80)
+            blob(q*rand(.75, 1), p+A((math.cos(a), math.sin(a), rand(-.4, .4)))*q*.5, m, n=.09, freq=4, sub=3 if i % 2 else 2, soft=90)
 
 
 def archway(w, h, n=12):
@@ -390,3 +416,138 @@ def surround(w, h, f, d, m, at_=(0, 0, 0), blocks=9, n=12):
         for s in sides():
             for k in range(max(1, int((h-w/2)/(f*1.6)))):
                 box(f*(1.12 if k % 2 else 1.3), d*1.12, f*1.5, (s*(w/2+f*.5), 0, k*f*1.6), m, b=f*.07)
+
+
+# ---- organic forms with colour in the vertices
+def ramp(k, *cols):
+    """Colours for shares k in 0..1 along evenly spaced hex stops."""
+    C = A([lin(c) for c in cols])
+    k = np.clip(np.asarray(k, float), 0, 1)
+    s = np.linspace(0, 1, len(C))
+    return np.stack([np.interp(k, s, C[:, i]) for i in range(3)], -1)
+
+
+def paint(p, fn):
+    """Colour a part's vertices from fn(local positions) -> rows of linear rgb."""
+    p.tint = np.clip(fn(p.local if len(p.local) == len(p.V) else p.V), 0, 1)
+    if '#' not in p.mat:
+        p.mat += '#ffffff'
+    return p
+
+
+def sweep(P, rad, m, seg=14, col=None, flat=1., up=None, caps=True, soft=70):
+    """Skin a path with a section whose radius and colour vary: rad(t, a) and col(t, a) take arrays of share and angle."""
+    P = np.asarray(P, float)
+    n = len(P)
+    T = np.gradient(P, axis=0)
+    T /= np.maximum(np.linalg.norm(T, axis=1), 1e-9)[:, None]
+    u = unit(np.cross(T[0], up if up is not None else ((0, 0, 1) if abs(T[0][2]) < .9 else (0, 1, 0))))
+    U = []
+    for t in T:
+        u = unit(np.cross(t, up)) if up is not None else unit(u-t*(u @ t))
+        U.append(u)
+    U = A(U)
+    W = np.cross(T, U)
+    t, a = np.meshgrid(np.linspace(0, 1, n), np.arange(seg)*TAU/seg, indexing='ij')
+    R = rad(t, a) if callable(rad) else np.interp(t, np.linspace(0, 1, np.size(rad)), np.atleast_1d(rad))
+    V = P[:, None]+(R*np.cos(a))[..., None]*U[:, None]+flat*(R*np.sin(a))[..., None]*W[:, None]
+    C = col(t, a) if col else None
+    i, j = np.meshgrid(np.arange(n-1), np.arange(seg), indexing='ij')
+    p, q, r, s = i*seg+j, i*seg+(j+1) % seg, (i+1)*seg+(j+1) % seg, (i+1)*seg+j
+    F = np.stack([np.stack([p, q, r], -1), np.stack([p, r, s], -1)], 2).reshape(-1, 3)
+    V = V.reshape(-1, 3)
+    if C is not None:
+        C = C.reshape(-1, 3)
+    if caps:
+        V = np.vstack([V, P[0], P[-1]])
+        j = np.arange(seg)
+        F = np.vstack([F, np.c_[0*j+n*seg, (j+1) % seg, j], np.c_[0*j+n*seg+1, (n-1)*seg+j, (n-1)*seg+(j+1) % seg]])
+        if C is not None:
+            C = np.vstack([C, C[:seg].mean(0), C[-seg:].mean(0)])
+    return emit(V, F, m, soft=soft, tint=C)
+
+
+def blades(specs, m='leaf', cols=('#3f6a26', '#9ab04a'), nu=6, soft=70, thick=0.):
+    """Many leaves in one mesh. Each spec is (root, direction, up, length, width, droop, ruffle)."""
+    V, F, C = [], [], []
+    u = np.linspace(0, 1, nu+1)
+    for p, d, up, L, w, droop, ruf in specs:
+        d = unit(d)
+        s = unit(np.cross(d, up))
+        n = np.cross(s, d)
+        ph = rand(0, TAU)
+        half = w/2*np.sin(np.pi*np.clip(u*.94+.05, 0, 1))**.7
+        half[-1] = w*.02
+        mid = A(p)+u[:, None]*L*d-(droop*L*u**2)[:, None]*A((0, 0, 1))
+        k0 = len(V)*0+sum(len(x) for x in V)
+        for e in (-1, 0, 1):
+            V.append(mid+(e*half)[:, None]*s+n*((abs(e)*(ruf*w*np.sin(u*17+ph+e)+.12*half)))[:, None])
+            C.append(ramp(np.clip(.15+.7*u+(.12 if e else -.1)+rand(-.1, .1), 0, 1), *cols))
+        k = nu+1
+        for e in range(2):
+            i = np.arange(nu)
+            a, b = k0+e*k+i, k0+(e+1)*k+i
+            F.append(np.vstack([np.c_[a, a+1, b+1], np.c_[a, b+1, b]]))
+    return emit(np.vstack(V), np.vstack(F), m, soft=soft, tint=np.vstack(C))
+
+
+def barnacles(pts, r, m='bone'):
+    for p, n in pts:
+        q = r*rand(.6, 1.2)
+        with aim(p, n, rand(0, 90)):
+            lathe([(q, -q*.3), (q*.75, q*.55), (q*.45, q*.8), (q*.35, q*.7), (q*.25, q*.3), (0, q*.3)], m=m, seg=10, flute=(5, .08), soft=40)
+
+
+def reef_fish(at_, yaw=0., L=.2, body=('#f07820', '#ffa040'), band='#f8f4ec', edge='#15151a', bands=((.27, .035), (.52, .05), (.8, .03)), fin='#f08a28', deep=.42, tilt=0.):
+    """Small fish facing -Y with colour bands, rayed fins, gill cover and eyes."""
+    with at(*at_, rot=(tilt, 0, yaw), s=L):
+        n, k = 28, 16
+        t = np.linspace(0, 1, n)
+        h = deep*.5*np.interp(t, [0, .06, .2, .38, .6, .8, .9, 1], [.12, .42, .85, 1, .82, .42, .27, .3])
+        w = h*np.interp(t, [0, .3, .7, 1], [.8, .52, .42, .16])
+        a = np.arange(k)*TAU/k
+        V = np.stack([w[:, None]*np.cos(a), np.repeat((t-.5)[:, None], k, 1), h[:, None]*np.sin(a)], -1)
+        q = loft(V, 'scale')
+
+        def col(p):
+            y = p[:, 1]+.5
+            c = ramp(.5+p[:, 2]/deep, *body[::-1])
+            y = y+.05*np.cos(p[:, 2]/deep*5)
+            for b, hw in bands:
+                d = np.abs(y-b)
+                c = np.where((d < hw+.018)[:, None], lin(edge), c)
+                c = np.where((d < hw)[:, None], lin(band), c)
+            return c
+        paint(q, col)
+
+        def fan(o, d0, d1, l, wv=.03, nr=9):
+            """Rayed fin fanning from o between two directions in the local YZ plane."""
+            def f(u, v):
+                d = unit(A(d0)*(1-u)+A(d1)*u)
+                return A(o[0])*(1-u)+A(o[1])*u+d*l*v*(1+.1*math.cos(u*math.pi*nr*2))*(.75+.4*math.sin(u*math.pi))+A((wv*v*math.sin(u*9), 0, 0))
+            p = sheet(f, nr*3, 4, 'leaf', .006, soft=70)
+            v_ = np.r_[np.repeat(np.linspace(0, 1, 5), nr*3+1), np.repeat(np.linspace(0, 1, 5), nr*3+1)]
+            c = ramp(v_*.8+.1, body[0], fin)
+            c[v_ > .95] = lin(edge)
+            p.tint, p.mat = c, 'leaf#ffffff'
+        zt = lambda y: float(np.interp(y, t, h))
+        fan(((0, -.22, zt(.28)*.95), (0, .27, zt(.77)*.9)), (0, .1, 1), (0, .8, .7), .13)
+        fan(((0, .06, -zt(.56)*.95), (0, .27, -zt(.77)*.9)), (0, .3, -1), (0, .9, -.6), .12)
+        fan(((0, .47, .05), (0, .47, -.05)), (0, 1, .75), (0, 1, -.75), .22)
+        for s in sides():
+            fan(((s*w[9]*.95, -.17, -.02), (s*w[9]*.95, -.16, -.09)), (s*.6, .8, .25), (s*.6, .7, -.5), .15, 0, 6)
+            fan(((s*.03, -.1, -zt(.4)*.93), (s*.03, -.03, -zt(.47)*.93)), (s*.2, .3, -1), (s*.2, .8, -.8), .14, 0, 5)
+            x = float(np.interp(.12, t, w))
+            with aim((s*x*.86, -.385, deep*.1), (s, -.25, .1)):
+                ball(.036, m='gloss#f4e8c0', s=(1, 1, .5), seg=14, rows=8)
+                ball(.024, (0, 0, .009), 'gloss#101014', s=(1, 1, .6), seg=12, rows=8)
+            tube([(s*float(np.interp(.24, t, w))*.99*math.cos(b), -.26+.035*math.cos(b*1.0), .8*zt(.24)*math.sin(b)) for b in np.linspace(-1.0, 1.0, 7)], .005, 'gloss'+edge, 6, 2)
+        tube([(-.03, -.488, -.028), (0, -.508, -.022), (.03, -.488, -.028)], .008, 'skin#c86a30', 7, 3)
+
+
+def seabed(w, d, h, m='stone#6f7a78', seed=1, bumps=3, sub=3):
+    """Reef rock with a spread of smaller stones and barnacles round its foot."""
+    rock(w, d, h, (0, 0, -h*.15), m, seed=seed, sub=sub)
+    for i in range(bumps):
+        a = i*TAU/bumps+seed
+        rock(w*.3, d*.28, h*rand(.5, .8), (w*.42*math.cos(a), d*.42*math.sin(a), -h*.08), m, seed=seed+i+5, sub=2)
