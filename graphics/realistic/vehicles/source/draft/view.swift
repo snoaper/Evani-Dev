@@ -21,12 +21,16 @@ let mats: [SCNMaterial] = arr("materials").map { m in
   let r = num(p["roughnessFactor"], 1), e = m["extensions"] as? [String: [String: Any]] ?? [:]
   s.lightingModel = .physicallyBased; s.diffuse.contents = NSColor(srgbRed: srgb(c[0]), green: srgb(c[1]), blue: srgb(c[2]), alpha: 1)
   s.roughness.contents = r; s.metalness.contents = num(p["metallicFactor"], 1)
-  if let t = p["metallicRoughnessTexture"] as? [String: Any] { let im = images[arr("textures")[t["index"] as! Int]["source"] as! Int]; s.roughness.contents = channel(im, 1, r) }
+  func pic(_ t: Any?) -> (CGImage, Bool)? { guard let t = t as? [String: Any] else { return nil }; let x = arr("textures")[t["index"] as! Int]; return (images[x["source"] as! Int], (x["sampler"] as? Int) == 1) }
+  func wrap(_ q: SCNMaterialProperty, _ edge: Bool) { q.wrapS = .repeat; q.wrapT = edge ? .clamp : .repeat; q.mipFilter = .linear; q.maxAnisotropy = 16 }
+  if let (im, _) = pic(p["metallicRoughnessTexture"]) { s.roughness.contents = channel(im, 1, r); if p["baseColorTexture"] != nil && num(p["metallicFactor"], 1) == 1 { s.metalness.contents = channel(im, 2, 1) } }
   if let t = m["normalTexture"] as? [String: Any] { s.normal.contents = images[arr("textures")[t["index"] as! Int]["source"] as! Int] }
   for q in [s.roughness, s.normal] { q.wrapS = .repeat; q.wrapT = .repeat; q.mipFilter = .linear; q.maxAnisotropy = 16 }
+  if let (im, edge) = pic(p["baseColorTexture"]) { s.diffuse.contents = im; for q in [s.diffuse, s.roughness, s.metalness] { wrap(q, edge) } }
   if c[3] < 1 { s.diffuse.contents = NSColor(srgbRed: srgb(c[0]), green: srgb(c[1]), blue: srgb(c[2]), alpha: CGFloat(c[3])); s.transparencyMode = .aOne; s.blendMode = .alpha; s.writesToDepthBuffer = false }
   if let v = nums(m["emissiveFactor"]) { s.emission.contents = NSColor(srgbRed: srgb(v[0]), green: srgb(v[1]), blue: srgb(v[2]), alpha: 1) }
-  if let k = e["KHR_materials_clearcoat"] { s.clearCoat.contents = num(k["clearcoatFactor"], 0); s.clearCoatRoughness.contents = 0.03 }
+  if let k = e["KHR_materials_clearcoat"] { s.clearCoat.contents = num(k["clearcoatFactor"], 0); s.clearCoatRoughness.contents = 0.03
+    if let (im, edge) = pic(k["clearcoatTexture"]) { s.clearCoat.contents = channel(im, 0, num(k["clearcoatFactor"], 0)); wrap(s.clearCoat, edge) } }
   return s }
 let geos: [[SCNNode]] = arr("meshes").map { ($0["primitives"] as! [[String: Any]]).map { p in
   let at = p["attributes"] as! [String: Int], pos = floats(at["POSITION"]!), nor = floats(at["NORMAL"]!), n = pos.count/3

@@ -107,6 +107,16 @@ def split(z0, z1):
     return (lambda v: v[1], lambda n, p: n[0] < -.25 and z0 < p[2] < z1, ('paint', 'trim', 'gloss', 'glass'))
 
 
+def header(pts):
+    """Windscreen frame of an open car, following the glass."""
+    def f(m, ends, *_):
+        half = [(ends[0](y, z), y, z) for y, z in pts]
+        half = [(x - .016, y, z) for x, y, z in half if x is not None and x > -.4]   # the rest met the far end of the car
+        half.insert(0, tuple(2 * p - q for p, q in zip(*half[:2])))
+        m.join(tube(half + [(x, -y, z) for x, y, z in half[-2::-1]], .019, 'black', 12))
+    return f
+
+
 def hoops(x, z, y=.36):
     """Roll hoops behind the seats of an open car."""
     def f(m, ends, side, top):
@@ -189,7 +199,7 @@ BASE = dict(
     seats=[(-.05, .37, .64), (-.05, -.37, .64), (-.92, .37, .56), (-.92, 0, .56), (-.92, -.37, .56)], seat_mat='cloth', seat_up=.05,
     dash=(.80, .84), drive_y=.37, console=True, well=(1.0, -1.75, .70),
     wipers=[(.62, -.02, .960, .025), (.03, -.52, .985, -.015)], plates=(.56, .70),
-    half_extra=None, extra=(), chop=(), bed=(), paints=(), skirt=None, more=None)
+    half_extra=None, extra=(), crease=None, rear_wiper=True, chop=(), bed=(), paints=(), skirt=None, more=None)
 
 
 CARS = {
@@ -364,13 +374,13 @@ CARS['off-roader'] = dict(
 CARS['roadster'] = like(
     'sports-coupe', title='Open-top roadster', tags=['car', 'roadster', 'convertible', 'open-top', 'two-door', 'sports'], colours=paint(.010, .070, .085, .34, .6),
     rim=(10, 'other', 'alloy', .018), side_glass=[], pillars=[], rear_glass=None,
-    chop=[lambda v, f=outline(sym([(.66, .855, .05), (.475, 1.215, .06), (0, 1.242, .6)]), (1, 2)): .034 - f(v), lambda v: v[0] - (1.08 - 1.13 * clamp((v[2] - .80) / .43)) + .42],
+    chop=[lambda v, f=outline(sym([(.66, .855, .05), (.475, 1.215, .06), (0, 1.242, .6)]), (1, 2)): .034 - f(v), 'behind'],
     mirror=(.52, .835),
     head=[(38, [(.46, .560, .03), (.86, .575, .06), (1.12, .700, .03), (.96, .725, .2), (.52, .655, .04)])], projectors=[(.66, .625, .030), (.76, .640, .030)],
     grilles=[([(.44, .23, .04), (.50, .34, .06), (.34, .43, .06)], .026)], ducts=[(32, [(.68, .21, .03), (.92, .23, .03), (.94, .33, .03), (.74, .33, .04)], .028)],
     doors=[[(.93, .24, .10), (.93, .68, .3), (.70, .93, .08), (.5, 1.1), (-.60, 1.1), (-.600, .86, .04), (-.68, .60, .2), (-.62, .24, .08)]],
     seams=[*CARS['sports-coupe']['seams'][:1], *boot([(.68, .60, .05), (.70, 1.2)], [(-1.28, 0, .6), (-1.26, .55, .2), (-1.32, .72, .05), (-2.6, .72)]), *CARS['sports-coupe']['seams'][3:]],
-    well=(.85, -.95, .68), extra=[hoops(-.62, 1.04), exhaust([(-.58, .25), (.58, .25)], .042),
+    well=(.85, -.95, .68), extra=[hoops(-.62, 1.04), exhaust([(-.58, .25), (.58, .25)], .042), header([(.688, .85), (.64, .95), (.595, 1.04), (.55, 1.13), (.515, 1.195), (.44, 1.232), (.30, 1.252), (.15, 1.262), (0, 1.266)]),
                                   lambda m, e, s, t: m.join(pad((.62, 1.36, .10), .05, 'cloth', puff=.02, n=6), at=(-1.0, 0, .80))])
 
 CARS['pickup-truck'] = like(
@@ -412,3 +422,7 @@ CARS['taxi'] = like(
     'executive-saloon', title='Yellow taxi', tags=['car', 'taxi', 'cab', 'saloon', 'city'], colours={**paint(.78, .36, .008, .36, .0), 'check': ((.01, .01, .01), .5, 0, {})},
     paints=('check',), rim=(8, 'other', 'alloy', .022), bar_mat='black', seat_mat='leather',
     zones=[*CARS['executive-saloon']['zones'], (lambda v: abs(v[2] - .640) - .020, 'check', SIDE)], extra=[sign(-.10), exhaust([(-.60, .27)], .028)])
+
+for id_, crease_, wiper_ in (('family-hatchback', (.055, .020), True), ('estate-car', (.050, .018), True), ('compact-suv', (.045, .024), True), ('city-car', (.060, .018), True), ('executive-saloon', (.045, .017), False),
+                             ('sports-coupe', (.030, .024), False), ('roadster', (.030, .022), False), ('police-car', (.050, .012), True), ('taxi', (.045, .014), False)):
+    CARS[id_].update(crease=crease_, rear_wiper=wiper_)
