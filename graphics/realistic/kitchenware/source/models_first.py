@@ -1,8 +1,4 @@
-from forge import *
-MODELS = {}
-def model(title, tags):
-    def add(fn): MODELS[fn.__name__.replace('_', '-')] = (fn, title, tags); return fn
-    return add
+from surfaces import *
 
 @material
 def apple_skin(n):
@@ -12,8 +8,8 @@ def apple_skin(n):
     red = n.ramp(n.noise(55, 4, .6, at=n.stretch(p, 1, 1, .2)), (.3, '#6d0d10'), (.55, '#9c1a17'), (.75, '#b8331f'))
     yel = n.ramp(n.noise(40, 4), (.3, '#c9a83e'), (.7, '#d9c263'))
     c = n.mix(yel, red, k.step(.28, .72))
-    v = n.voro(330); dots = 1 - v.step(.10, .2); keep = n.voro(330, out='Color').step(.55, .6)
-    c = n.mix(c, '#d8bd7a', dots * keep * .75)
+    v = n.voro(430); dots = 1 - v.step(.05, .17); keep = n.voro(430, out='Color').step(.45, .95)
+    c = n.mix(c, '#d8bd7a', dots * keep * .62)
     c = n.mix(c, '#7d6a35', n.attr('russet') * n.noise(160, 5, .7).step(.35, .6))
     c = n.mix(c, '#5d3a1c', n.noise(24, 5, .7, w=4.0).step(.70, .74) * .5)
     return dict(color=c, rough=.27 + n.noise(120, 4) * .14 + n.attr('russet') * .35, height=n.noise(45, 3) * .0006 + dots * keep * .00006 + n.noise(700, 2) * .00002)
@@ -23,12 +19,12 @@ def twig(n):
     s = n.noise(900, 4, .6, at=n.stretch(n.lc, .15, 1, 1))
     return dict(color=n.ramp(s, (.3, '#2c1b0f'), (.7, '#6d4c2c')), rough=.8, height=s * .0004)
 
-@model('T', 't')
+@model('Red apple', 'apple fruit food red fresh')
 def apple():
     def f(t, h):
         c = np.cos(h); s = np.sin(h)
         r = s ** .92 * (1 + .10 * c)
-        z = .90 * c - .50 * np.exp(-(h / .42) ** 2) + .26 * np.exp(-((np.pi - h) / .36) ** 2)
+        z = .90 * c - .40 * np.exp(-(h / .30) ** 2) - .10 * np.exp(-(h / .6) ** 2) + .26 * np.exp(-((np.pi - h) / .36) ** 2)
         lob = 1 + .035 * np.cos(5 * t + .4) * smooth(1.6, 3.0, h) + .015 * np.cos(2 * t + 1) + .012 * np.cos(3 * t)
         z = z - .05 * np.cos(5 * t + .4) * smooth(2.45, 2.95, h) * (1 - smooth(2.95, 3.12, h)) * 1.2
         P = np.stack([r * lob * np.cos(t), r * lob * np.sin(t), z + .04 * r * np.cos(t + 1)], 1) * .039
@@ -54,7 +50,7 @@ def cast_iron(n):
     r = .52 + (g - .5) * .3 + (big - .5) * .25 - cook * .12
     return dict(color=c, rough=r, metal=.35, height=g * .00035 * (1.0 - cook * .45) + n.voro(420) * .00012 + big * .0004)
 
-@model('T', 't')
+@model('Cast-iron skillet', 'skillet pan frying cast iron cookware')
 def cast_iron_skillet():
     R = .128
     p = lathe(subdivide(fillet([(0, 0), (.098, 0, .003), (.104, .003, .004), (R + .002, .046, .001), (R + .003, .047, .0015), (R + .003, .053, .0018), (R - .0035, .053, .0018), (R - .0045, .046, .004), (.1, .0052, .012), (0, .0052)], 5), .009), 'cast_iron', 144)
@@ -88,10 +84,10 @@ def crust(n):
     k = (fl * 1.15 + (f - .5) * 1.5 + (f2 - .5) * 1.1).step(.42, .85) * (1 - d * .85)
     c = n.mix(c, '#e9dcc4', k * .8)
     pores = n.voro(150, 'SMOOTH_F1', at=n.stretch(n.lc, .6, 1, 1))
-    h = b * .0011 + blist * .0009 + n.noise(520, 4, .7) * .0004 + d * pores.step(0.0, .5) * .0016 + n.voro(60, 'DISTANCE_TO_EDGE').step(0.0, .03) * .0004 * (1 - d)
+    h = b * .0011 + blist * .0009 + n.noise(520, 4, .7) * .0004 + d * pores.step(0.0, .5) * .0016 + n.voro(60, 'DISTANCE_TO_EDGE').step(0.0, .03) * .00012 * (1 - d)
     return dict(color=c, rough=.62 + k * .3 + d * .25 - blist * .12, height=h)
 
-@model('T', 't')
+@model('Sourdough loaf', 'bread loaf sourdough bakery food')
 def sourdough_loaf():
     X, Y, Z = .135, .088, .062
     def f(t, h):
