@@ -254,7 +254,10 @@ def lorry(c, L=6.2, W=2.1, H=2.3, cabl=1.75, r=.42, z0=.42, dual=True, plate='TK
         with node('wheel_r'+t, s*(hw-.24), a1, r):
             for q in ((-.15, .15) if dual else (.08,)):
                 with at(s*q):
-                    road(r, .26, s, **kw)
+                    if q > 0:
+                        road(r, .26, s, **kw)
+                    else:  # the hidden inner twin
+                        pipe(r*.985, r*.58, .25, (0, 0, 0), 'tread', 24, axis='x')
         for i, m in enumerate(('gloss#8c1010', 'glow#ff2a1f', 'gloss#e8902a', 'gloss#e8e8e8')):
             rbox(.085, .035, .11, (s*(hw-.12-i*.09), b-.02, r+.16), m, r=.01)
     box(W*.92, .09, .14, (0, b-.05, r-.02), 'silver#4a4d52')
@@ -356,7 +359,7 @@ def _():
         for y in (a+.1, b-.1):
             rbox(.06, .26, .1, (x, y, z+H-.13), 'glow#3b7aff', r=.02)
     for s in sides():
-        lathe([(0, 0), (.09, 0), (.1, .015), (.08, .06), (.08, .1), (0, .1)], (s*.55, b, z+.35), 'brass', 20, rot=(-90, 0, 0))
+        lathe([(0, 0), (.09, 0), (.1, .015), (.08, .06), (.08, .1), (0, .1)], (s*.55, b, z+.35), 'silver#c99a4a', 20, rot=(-90, 0, 0))
         tube([(s*.95, b+.04, z+.1), (s*.95, b+.07, z+.2), (s*.95, b+.07, z+1.5), (s*.95, b+.04, z+1.6)], .018, 'chrome', 10, 2)
     rbox(1.0, .03, .95, (0, b+.005, z+.62), 'silver#b5b9be', r=.012)
     for i in range(3):
