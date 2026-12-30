@@ -405,8 +405,8 @@
    0.426,
    0.88
   ],
-  "triangles": 20892,
-  "bytes": 1102924,
+  "triangles": 27804,
+  "bytes": 1698936,
   "sources": {},
   "own_textures": true
  },
@@ -719,8 +719,8 @@
    0.202,
    0.293
   ],
-  "triangles": 17942,
-  "bytes": 1200004,
+  "triangles": 24374,
+  "bytes": 1715308,
   "moving_parts": [
    "handle",
    "brush"
