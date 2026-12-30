@@ -1414,21 +1414,21 @@ def _():
 @asset('scifi', 'wormhole-gate-ring', SP, 'warp jump portal stargate station')
 def _():
     n = 12; c0 = np.array((0, 0, 1.75)); wh, or_ = 'paint#d4dae0', 'paint#e0802a'
-    [torus(r, .035, (0, y, 1.75), 'gunmetal', axis='y', seg=64, seg2=6) for r in (1.38, 1.66) for y in (-.19, .19)]; torus(1.3, .02, (0, 0, 1.75), 'glow#6ad0ff*1.8', axis='y', seg=64, seg2=6)
+    [torus(r, .035, (0, y, 1.75), 'steel#4a4f56', axis='y', seg=64, seg2=6) for r in (1.38, 1.66) for y in (-.19, .19)]; torus(1.3, .02, (0, 0, 1.75), 'glow#6ad0ff*1.8', axis='y', seg=64, seg2=6)
     for i in range(n):
         a = i*TAU/n; big = i % 3 == 0
         with at(1.5*math.cos(a), 0, 1.75+1.5*math.sin(a), (0, -math.degrees(a), 0)):
             # armoured segment: tapered block, recessed channel, plating, conduits
             for y in (-.15, .15):
-                extr([(-.15, -.3), (.15, -.355), (.2, -.31), (.2, .31), (.15, .355), (-.15, .3)], .15, (0, y, 0), wh, b=.006); box(.12, .012, .34, (.02, y*1.56, 0), 'gunmetal', c=True, b=.003); [box(.07, .008, .018, (.02, y*1.62, -.12+.06*k), 'steel', c=True, b=0) for k in range(5)]; [cyl(.02, .02, (x, y*1.53, z), 'darksteel', axis='y', c=True, seg=6, b=0) for x in (-.1, .14) for z in (-.24, .24)]
-            box(.2, .16, .6, (-.03, 0, 0), 'gunmetal', c=True, b=.01); [box(.03, .1, .05, (-.135, 0, z), 'glow#8ae0ff*1.7', c=True, b=0) for z in (-.2, -.07, .07, .2)]; [tube([(.1, y, -.36), (.16, y, -.2), (.16, y, .2), (.1, y, .36)], .018, 'copper', 8, 4) for y in (-.045, 0, .045)]
-            box(.13, .3, .055, (.03, 0, .385), 'gunmetal', c=True, b=.01); [cyl(.03, .34, (x, 0, .385), 'steel', axis='y', c=True, seg=14) for x in (-.08, .14)]
+                extr([(-.15, -.3), (.15, -.355), (.2, -.31), (.2, .31), (.15, .355), (-.15, .3)], .15, (0, y, 0), wh, b=.006); box(.12, .012, .34, (.02, y*1.56, 0), 'steel#4a4f56', c=True, b=.003); [box(.07, .008, .018, (.02, y*1.62, -.12+.06*k), 'steel', c=True, b=0) for k in range(5)]; [cyl(.02, .02, (x, y*1.53, z), 'darksteel', axis='y', c=True, seg=6, b=0) for x in (-.1, .14) for z in (-.24, .24)]
+            box(.2, .16, .6, (-.03, 0, 0), 'steel#4a4f56', c=True, b=.01); [box(.03, .1, .05, (-.135, 0, z), 'glow#8ae0ff*1.7', c=True, b=0) for z in (-.2, -.07, .07, .2)]; [tube([(.1, y, -.36), (.16, y, -.2), (.16, y, .2), (.1, y, .36)], .018, 'copper', 8, 4) for y in (-.045, 0, .045)]
+            box(.13, .3, .055, (.03, 0, .385), 'steel#4a4f56', c=True, b=.01); [cyl(.03, .34, (x, 0, .385), 'steel', axis='y', c=True, seg=14) for x in (-.08, .14)]
             if big:   # chevron clamps focus the field
                 for y in (-.21, .21):
-                    extr([(-.24, -.05), (.12, -.2), (.3, -.13), (.3, .13), (.12, .2), (-.24, .05)], .1, (0, y*1.12, 0), or_, b=.014); extr([(-.17, 0), (.08, -.11), (.08, .11)], .03, (0, y*1.38, 0), 'glow#ff6a2a*1.6', b=.004); box(.1, .03, .16, (.2, y*1.4, 0), 'gunmetal', c=True, b=.005)
-                box(.2, .34, .22, (.32, 0, 0), or_, c=True, b=.02); cyl(.07, .1, (.45, 0, 0), 'gunmetal', axis='x', c=True, seg=22, b=.01); ball(.055, (.51, 0, 0), 'glow#ff5a2a*1.6', seg=20, rows=12); torus(.062, .012, (.49, 0, 0), 'steel', axis='x', seg=22, seg2=7); [cyl(.02, .2, (.3, y, z), 'steel', axis='x', c=True, seg=10) for y in (-.12, .12) for z in (-.14, .14)]
+                    extr([(-.24, -.05), (.12, -.2), (.3, -.13), (.3, .13), (.12, .2), (-.24, .05)], .1, (0, y*1.12, 0), or_, b=.014); extr([(-.17, 0), (.08, -.11), (.08, .11)], .03, (0, y*1.38, 0), 'glow#ff6a2a*1.6', b=.004); box(.1, .03, .16, (.2, y*1.4, 0), 'steel#4a4f56', c=True, b=.005)
+                box(.2, .34, .22, (.32, 0, 0), or_, c=True, b=.02); cyl(.07, .1, (.45, 0, 0), 'steel#4a4f56', axis='x', c=True, seg=22, b=.01); ball(.055, (.51, 0, 0), 'glow#ff5a2a*1.6', seg=20, rows=12); torus(.062, .012, (.49, 0, 0), 'steel', axis='x', seg=22, seg2=7); [cyl(.02, .2, (.3, y, z), 'steel', axis='x', c=True, seg=10) for y in (-.12, .12) for z in (-.14, .14)]
             else:
-                box(.05, .3, .3, (.21, 0, 0), wh, c=True, b=.01); [box(.03, .26, .02, (.245, 0, -.1+.05*k), 'gunmetal', c=True, b=0) for k in range(5)]
+                box(.05, .3, .3, (.21, 0, 0), wh, c=True, b=.01); [box(.03, .26, .02, (.245, 0, -.1+.05*k), 'steel#4a4f56', c=True, b=0) for k in range(5)]
     # event horizon: rippling throat drawn back into a funnel, cut along its own glow bands
     k, m = 18, 54; V, H = [], []
     for i in range(k+1):
@@ -1450,15 +1450,15 @@ def _():
             r = 1.28-.75*t; b = a+t*.5; j = .05*math.sin(t*math.pi); q.append((r*math.cos(b)+rand(-j, j), -.05-.1*math.sin(t*math.pi)+rand(-j, j), 1.75+r*math.sin(b)+rand(-j, j)))
         tube(q, [.014, .01, .009, .006, .003], 'glow#c8f0ff*2', 5, 0)
     # cradle: deck with grating, buttresses, pistons, cables, console, guide lights
-    extr([(-1.15, -.75), (1.15, -.75), (1.35, -.45), (1.35, .45), (1.15, .75), (-1.15, .75), (-1.35, .45), (-1.35, -.45)], .1, m='gunmetal', plane='xy', b=.015); extr([(-1.0, -.62), (1.0, -.62), (1.18, -.38), (1.18, .38), (1.0, .62), (-1.0, .62), (-1.18, .38), (-1.18, -.38)], .05, (0, 0, .1), wh, 'xy', b=.01)
+    extr([(-1.15, -.75), (1.15, -.75), (1.35, -.45), (1.35, .45), (1.15, .75), (-1.15, .75), (-1.35, .45), (-1.35, -.45)], .1, m='steel#4a4f56', plane='xy', b=.015); extr([(-1.0, -.62), (1.0, -.62), (1.18, -.38), (1.18, .38), (1.0, .62), (-1.0, .62), (-1.18, .38), (-1.18, -.38)], .05, (0, 0, .1), wh, 'xy', b=.01)
     [box(.9, .022, .02, (0, y, .15), 'steel', b=0) for y in np.linspace(-.55, -.3, 7)]; [box(.02, .3, .014, (x, -.425, .15), 'steel', b=0) for x in np.linspace(-.44, .44, 7)]
     for s in sides():
         for y in (-.32, .32):
-            extr([(.52, .14), (1.12, .14), (1.12, .3), (1.32, .92), (1.1, 1.02), (.86, .56), (.52, .3)] if s > 0 else [(-.52, .14), (-.52, .3), (-.86, .56), (-1.1, 1.02), (-1.32, .92), (-1.12, .3), (-1.12, .14)], .09, (0, y, 0), or_, b=.012); [bolt((s*x, y*1.145, z), .03, 'y', s=1 if y > 0 else -1) for x, z in ((.65, .22), (1.0, .22), (1.18, .86))]; box(.2, .02, .06, (s*.95, y*1.15, .42), 'black', (0, s*-40, 0), b=0)
-        rod((s*1.25, 0, .15), (s*1.36, 0, .62), .06, 'gunmetal', seg=18); rod((s*1.36, 0, .6), (s*1.45, 0, .98), .035, 'chrome', seg=16); [tube([(s*(.3+.1*k), .5, .14), (s*(.5+.1*k), .62, .2+.03*k), (s*(.95+.05*k), .5, .3), (s*(1.2+.04*k), .28, .7)], .024, 'rubber#22262a', 8, 6) for k in range(3)]
-        [(cyl(.035, .02, (s*x, -.66, .1), 'gunmetal', seg=16), ball(.024, (s*x, -.66, .125), 'glow#6ad0ff*1.8', seg=12, rows=7)) for x in (.2, .55, .9)]
+            extr([(.52, .14), (1.12, .14), (1.12, .3), (1.32, .92), (1.1, 1.02), (.86, .56), (.52, .3)] if s > 0 else [(-.52, .14), (-.52, .3), (-.86, .56), (-1.1, 1.02), (-1.32, .92), (-1.12, .3), (-1.12, .14)], .09, (0, y, 0), or_, b=.012); [bolt((s*x, y*1.145, z), .03, 'y', s=1 if y > 0 else -1) for x, z in ((.65, .22), (1.0, .22), (1.18, .86))]; box(.2, .02, .06, (s*.95, y*1.15, .42), 'paint#1d1f22', (0, s*-40, 0), b=0)
+        rod((s*1.25, 0, .15), (s*1.36, 0, .62), .06, 'steel#4a4f56', seg=18); rod((s*1.36, 0, .6), (s*1.45, 0, .98), .035, 'steel', seg=16); [tube([(s*(.3+.1*k), .5, .14), (s*(.5+.1*k), .62, .2+.03*k), (s*(.95+.05*k), .5, .3), (s*(1.2+.04*k), .28, .7)], .024, 'gloss#22262a', 8, 6) for k in range(3)]
+        [(cyl(.035, .02, (s*x, -.66, .1), 'steel#4a4f56', seg=16), ball(.024, (s*x, -.66, .125), 'glow#6ad0ff*1.8', seg=12, rows=7)) for x in (.2, .55, .9)]
     with at(-.95, -.55, .15, (0, 0, -25)):
-        box(.2, .14, .5, m='gunmetal', b=.015); box(.3, .2, .03, (0, -.02, .52), wh, (28, 0, 0), b=.006); box(.24, .14, .006, (0, -.03, .55), 'screen#3fc8ff', (28, 0, 0), b=0)
+        box(.2, .14, .5, m='steel#4a4f56', b=.015); box(.3, .2, .03, (0, -.02, .52), wh, (28, 0, 0), b=.006); box(.24, .14, .006, (0, -.03, .55), 'screen#3fc8ff', (28, 0, 0), b=0)
 
 
 # ---- street food and market
@@ -1501,19 +1501,20 @@ def bulbs(p, q, n, sag=.12, r=.022):
 
 @asset('city', 'food-truck-taco', MK+' open-world-crime-sandbox', 'street vendor van')
 def _():
-    c, w, dk = 'paint#f09a1e', 'paint#f8f0e0', 'gunmetal'
+    c, w, dk = 'paint#f09a1e', 'paint#f8f0e0', 'steel#4a4e54'
     # step-van body: walls built round a real kitchen seen through the serving hatch
     z0, z1, y0, y1 = .5, 2.72, -1.55, 2.6; Y0, Y1, H0, H1 = -.5, 1.75, 1.42, 2.38; W = 1.04
-    box(2*W, y1-y0, .1, (0, (y0+y1)/2, z0), dk, b=.02); box(.07, y1-y0, z1-z0-.1, (W-.035, (y0+y1)/2, z0+.1), c, b=.01); box(2*W-.14, .07, z1-z0-.1, (0, y1-.035, z0+.1), c, b=.01)
+    box(2*W+.012, y1-y0+.012, .1, (0, (y0+y1)/2, z0-.012), dk, b=.02); box(.07, y1-y0, z1-z0-.1, (W-.035, (y0+y1)/2, z0+.1), c, b=.01); box(2*W-.14, .07, z1-z0-.1, (0, y1-.035, z0+.1), c, b=.01)
     for a, b, l, h in ((y0, Y0, z0+.1, z1), (Y1, y1, z0+.1, z1), (Y0, Y1, z0+.1, H0), (Y0, Y1, H1, z1)):
         box(.07, b-a, h-l, (-W+.035, (a+b)/2, l), c, b=0)
-    extr([(-W, 0), (W, 0), (W, .06), (W-.09, .13), (-W+.09, .13), (-W, .06)], y1-y0, (0, (y0+y1)/2, z1-.01), w, b=.012)
+    extr([(-W, 0), (W, 0), (W, .06), (W-.09, .13), (-W+.09, .13), (-W, .06)], y1-y0, (0, (y0+y1)/2, z1-.0), w, b=.012, tint=None)
+    box(2*W-.01, .07, z1-z0-.12, (0, y0+.045, z0+.1), c, b=0); box(2*W-.16, .02, z1-z0-.14, (0, y1-.08, z0+.1), 'steel', b=0)
     # cream wave stripe, rub rails, rivets, corner caps
     for s in sides():
-        o = [(y0+.02+(y1-y0-.04)*t, .78+.07*math.sin(t*9)) for t in np.linspace(0, 1, 34)]+[(y0+.02+(y1-y0-.04)*t, 1.05+.09*math.sin(t*9+.5)) for t in np.linspace(1, 0, 34)]; extr(o if s > 0 else o, .012, (s*(W+.004), 0, 0), w, 'yz', b=0); tube([(s*(W+.008), y0+.02, .66), (s*(W+.008), y1-.02, .66)], .02, 'chrome', 8, 0); [ball(.011, (s*W, y, z1-.05), 'steel', seg=6, rows=4) for y in np.linspace(y0+.1, y1-.1, 22)]
+        o = [(y0+.02+(y1-y0-.04)*t, .78+.07*math.sin(t*9)) for t in np.linspace(0, 1, 34)]+[(y0+.02+(y1-y0-.04)*t, 1.05+.09*math.sin(t*9+.5)) for t in np.linspace(1, 0, 34)]; extr(o if s > 0 else o, .012, (s*(W+.004), 0, 0), w, 'yz', b=0); tube([(s*(W+.008), y0+.02, .66), (s*(W+.008), y1-.02, .66)], .02, 'steel#e4e8ec', 8, 0); [ball(.011, (s*W, y, z1-.05), 'steel', seg=6, rows=4) for y in np.linspace(y0+.1, y1-.1, 22)]
     # kitchen: steel backsplash, hood, griddle with meat, shelf of jars, hanging pans
-    box(.03, Y1-Y0+.4, 1.05, (.93, .6, 1.42), 'steel', b=0); box(.5, 2.3, .06, (.7, .6, 1.36), 'steel', b=.006); extr([(.4, 2.2), (.95, 2.2), (.95, 2.6), (.65, 2.6)], 1.2, (0, .25, 0), 'steel', 'xz', b=.01); box(.4, .7, .04, (.68, .2, 1.42), 'blackiron', b=.005); [blob(.045, (.6+.08*(i % 3), -.05+.09*(i//3), 1.475), 'food#6a3a1c', (1.2, 1, .6), n=.3, sub=1) for i in range(12)]
-    box(.16, 1.0, .025, (.84, 1.2, 1.95), 'steel', b=0); [lathe([(0, 0), (.045, 0), (.045, .11), (.034, .13), (.034, .15), (0, .15)], (.84, .8+.12*i, 1.975), 'gloss'+q, 12) for i, q in enumerate(('#c8302a', '#e8a020', '#3f7a2a', '#8a3a1a', '#f0d050', '#c8302a', '#5a8a3a'))]; [(rod((.9, 1.0+.24*i, 1.86), (.86, 1.0+.24*i, 1.8), .006, 'steel'), cyl(.08, .03, (.88, 1.0+.24*i, 1.62), 'blackiron', axis='x', seg=18)) for i in range(3)]; box(.07, 1.1, .035, (-.1, .6, 2.6), 'glow#fff0d0*1.5', b=0)
+    box(.03, Y1-Y0+.4, 1.05, (.93, .6, 1.42), 'steel', b=0); box(.5, 2.3, .06, (.7, .6, 1.36), 'steel', b=.006); extr([(.4, 2.2), (.95, 2.2), (.95, 2.6), (.65, 2.6)], 1.2, (0, .25, 0), 'steel', 'xz', b=.01); box(.4, .7, .04, (.68, .2, 1.42), 'steel#33363a', b=.005); [blob(.045, (.6+.08*(i % 3), -.05+.09*(i//3), 1.475), 'paint#6a3a1c', (1.2, 1, .6), n=.3, sub=1) for i in range(12)]
+    box(.16, 1.0, .025, (.84, 1.2, 1.95), 'steel', b=0); [lathe([(0, 0), (.045, 0), (.045, .11), (.034, .13), (.034, .15), (0, .15)], (.84, .8+.12*i, 1.975), 'gloss'+q, 12) for i, q in enumerate(('#c8302a', '#e8a020', '#3f7a2a', '#8a3a1a', '#f0d050', '#c8302a', '#5a8a3a'))]; [(rod((.9, 1.0+.24*i, 1.86), (.86, 1.0+.24*i, 1.8), .006, 'steel'), cyl(.08, .03, (.88, 1.0+.24*i, 1.62), 'steel#33363a', axis='x', seg=18)) for i in range(3)]; box(.07, 1.1, .035, (-.1, .6, 2.6), 'glow#fff0d0*1.5', b=0)
     # serving counter, condiments and three tacos on paper trays
     box(.5, Y1-Y0+.16, .045, (-W-.2, .62, 1.36), 'steel', b=.01); [beam((-W, .62+s*1.0, 1.06), (-W-.36, .62+s*1.0, 1.35), .03, .03, 'steel') for s in sides()]
     for i, q in enumerate(('#c8302a', '#f0c828', '#4a8a30')):
@@ -1521,43 +1522,43 @@ def _():
             lathe([(0, 0), (.034, 0), (.036, .02), (.034, .12), (.024, .14), (.022, .15), (.008, .19), (0, .195)], m='gloss'+q, seg=18)
     for i in range(3):
         with at(-W-.24, .35+.3*i, 1.405):
-            extr(rrect(.2, .17, .02, 3), .012, m='paper#f0e4cc', plane='xy', b=0); [box(.2, .008, .035, (0, s*.085, .006), 'paper#c8302a', b=0) for s in sides()]; taco(.075, (0, -.035, .02), (0, 0, 90), 1, i+2); taco(.075, (0, .035, .02), (0, 0, 90), 1, i+5) if i == 1 else None
+            extr(rrect(.2, .17, .02, 3), .012, m='paint#f0e4cc', plane='xy', b=0); [box(.2, .008, .035, (0, s*.085, .006), 'paint#c8302a', b=0) for s in sides()]; taco(.075, (0, -.035, .02), (0, 0, 90), 1, i+2); taco(.075, (0, .035, .02), (0, 0, 90), 1, i+5) if i == 1 else None
     lathe([(0, 0), (.055, 0), (.05, .1), (.055, .12), (.05, .12), (.045, .1), (0, .02)], (-W-.3, 1.3, 1.405), 'steel', 18); [rod((-W-.3+.02*math.cos(a), 1.3+.02*math.sin(a), 1.43), (-W-.3+.045*math.cos(a), 1.3+.045*math.sin(a), 1.6), .005, 'white', seg=6) for a in np.arange(6)]
     # hatch lid propped up as a striped awning with bunting and bulbs
     with at(0, .62, 0):
-        awning((-W, 2.46), (-W-.95, 2.72), 2.42, 12, ('#d8382a', '#f8f0e0'), .16, .03); [rod((-W, s*1.16, 2.0), (-W-.92, s*1.17, 2.68), .013, 'chrome', seg=8) for s in sides()]; rod((-W-.95, -1.2, 2.71), (-W-.95, 1.2, 2.71), .014, 'chrome', seg=8)
+        awning((-W, 2.46), (-W-.95, 2.735), 2.42, 10, ('#d8382a', '#f8f0e0'), .16, .03); [rod((-W, s*1.16, 2.0), (-W-.92, s*1.17, 2.68), .013, 'steel#e4e8ec', seg=8) for s in sides()]; rod((-W-.95, -1.2, 2.69), (-W-.95, 1.2, 2.69), .014, 'steel#e4e8ec', seg=8)
     bulbs((-W-.9, -.55, 2.56), (-W-.9, 1.8, 2.56), 8, .06, .03)
     for i in range(9):
         y = -.42+.25*i; q = ('#e84a7a', '#3ab0c8', '#f0c828', '#5ab04a', '#c84ac0')[i % 5]; o = [(-.1, 0), (-.1, -.15), (-.066, -.12), (-.033, -.15), (0, -.12), (.033, -.15), (.066, -.12), (.1, -.15), (.1, 0)][::-1]
         with at(-W-.5, y, 2.5+.0, (0, 0, 90)):
-            extr(o, .003, m='paper'+q, b=0, holes=[circ(.022, 6, x, -.06)[::-1] for x in (-.055, 0, .055)])
+            extr(o, .003, m='paint'+q, b=0, holes=[circ(.022, 6, x, -.06)[::-1] for x in (-.055, 0, .055)])
     tube([(-W-.5, -.56, 2.5), (-W-.5, 1.72, 2.5)], .003, 'white', 4, 0)
     # lettering, menu board, pepper decals
-    sign('TACOS', .27, (-W-.012, .62, 1.1-.02), 'paint#c8281e', (0, 0, -90), t=.02, serif=True, edge='white', wide=1.1); sign('TACOS', .3, (W+.012, .5, 1.5), 'paint#c8281e', (0, 0, 90), t=.02, serif=True, edge='white', wide=1.1)
+    sign('TACOS', .27, (-W-.012, .62, 1.1-.02), 'paint#c8281e', (0, 0, -90), t=.02, serif=True, edge='white', wide=1.1); sign('TACOS', .3, (W+.012, .5, 1.5), 'paint#c8281e', (0, 0, 90), t=.02, serif=True, wide=1.1)
     with at(-W-.012, 2.17, 1.5, (0, 0, -90)):
-        box(.66, .025, .86, (0, 0, 0), 'walnut', b=.006); box(.58, .01, .78, (0, -.013, .04), 'plaster#20262a', b=0); sign('MENU', .1, (0, -.02, .66), 'glow#ffe8b0*.7', t=.004); [(sign(q, .05, (-.09, -.02, .52-.1*k), 'white', t=.003), sign(p, .05, (.2, -.02, .52-.1*k), 'gloss#f0c030', t=.003)) for k, (q, p) in enumerate((('TACO', '3'), ('NACHO', '4'), ('TORTA', '6'), ('AGUA', '2'), ('FLAN', '3')))]
+        box(.66, .025, .86, (0, 0, 0), 'paint#5a3a25', b=.006); box(.58, .01, .78, (0, -.013, .04), 'gloss#20262a', b=0); sign('MENU', .1, (0, -.02, .66), 'glow#ffe8b0*.7', t=.004); [(sign(q, .05, (-.09, -.02, .52-.1*k), 'white', t=.003), sign(p, .05, (.2, -.02, .52-.1*k), 'gloss#f0c030', t=.003)) for k, (q, p) in enumerate((('TACO', '3'), ('NACHO', '4'), ('TORTA', '6'), ('AGUA', '2')))]
     # cab: raked screen, bonnet, grille, lamps, bumper, mirrors, wipers, doors
     pr = [(-1.5, .5), (-2.72, .5), (-2.8, .62), (-2.8, .98), (-2.7, 1.14), (-2.42, 1.24), (-2.0, 2.16), (-1.86, 2.3), (-1.5, 2.36)][::-1]; extr(pr, 1.92, m=c, plane='yz', b=.03, soft=35)
-    with at(0, -2.2, 1.7, (24.5, 0, 0)):
-        box(1.72, .02, .86, (0, -.022, -.43), 'rubber#16181a', b=0); box(1.64, .02, .78, (0, -.034, -.39), 'gloss#1a3040', b=.004); box(.03, .024, .78, (0, -.036, -.39), 'rubber#16181a', b=0)
+    with at(0, -2.21, 1.7, (-24.5, 0, 0)):
+        box(1.72, .02, .83, (0, -.02, -.43), 'gloss#16181a', b=0); box(1.64, .02, .77, (0, -.036, -.39), 'gloss#1a3040', b=.004); box(.03, .024, .78, (0, -.036, -.39), 'gloss#16181a', b=0)
         for s in sides():
-            rod((s*.2, -.05, -.42), (s*.62, -.052, -.1), .008, 'black', seg=6); beam((s*.34, -.052, -.33), (s*.66, -.052, -.06), .012, .02, 'rubber#16181a')
+            rod((s*.2, -.05, -.42), (s*.62, -.052, -.1), .008, 'gloss#1d1f22', seg=6); beam((s*.34, -.052, -.33), (s*.66, -.052, -.06), .012, .02, 'gloss#16181a')
     for s in sides():
         with at(s*.965, 0, 0):
-            extr([(-2.3, 1.28), (-1.98, 2.0), (-1.68, 2.0), (-1.68, 1.28)], .02, m='gloss#1a3040', plane='yz', b=0); tube([(0, -1.62, .62), (0, -1.62, 2.12), (0, -1.98, 2.12), (0, -2.38, 1.24), (0, -2.38, .62)], .008, 'black', 5, 0); box(.03, .14, .03, (s*.02, -1.76, 1.16), 'chrome', b=.004)
-            tube([(0, -2.3, 1.3), (s*.16, -2.38, 1.36), (s*.2, -2.38, 1.6), (0, -2.14, 1.72)], .012, 'chrome', 7, 3); box(.12, .05, .3, (s*.21, -2.39, 1.34), 'black', b=.012); box(.1, .006, .27, (s*.21, -2.363, 1.355), 'chrome', b=0)
-        lathe([(.14, 0), (.145, .02), (.125, .035), (.12, .02)], (s*.7, -2.8, .86), 'chrome', 28, (90, 0, 0)); ball(.122, (s*.7, -2.805, .86), 'glow#fff2cc*1.2', s=(1, .3, 1), seg=24, rows=12); ball(.05, (s*.7, -2.8, .66), 'glow#ff9a20*1.1', s=(1.4, .3, .8), seg=14, rows=8); box(.16, .02, .3, (s*.86, y1+.01, .85), 'glow#e02818*.8', b=.004)
-    box(.96, .04, .32, (0, -2.8, .68), 'black', b=.01); [box(.92, .03, .022, (0, -2.825, .715+.05*i), 'chrome', b=0) for i in range(6)]; ball(.06, (0, -2.84, .84), 'gloss#c8281e', s=(1, .3, 1), seg=18, rows=9)
-    tube([(-1.0, -2.62, .46), (-.92, -2.86, .46), (0, -2.93, .46), (.92, -2.86, .46), (1.0, -2.62, .46)], .075, 'chrome', 12, 5); box(.4, .02, .13, (0, -3.012, .4), w, b=.004); sign('T4C0', .08, (0, -3.024, .425), 'black', t=.004); tube([(-.85, y1+.06, .5), (.85, y1+.06, .5)], .06, 'chrome', 10, 0)
+            extr([(-2.3, 1.28), (-1.98, 2.0), (-1.68, 2.0), (-1.68, 1.28)], .02, m='gloss#1a3040', plane='yz', b=0); tube([(0, -1.62, .62), (0, -1.62, 2.12), (0, -1.98, 2.12), (0, -2.38, 1.24), (0, -2.38, .62)], .008, 'gloss#1d1f22', 5, 0); box(.03, .14, .03, (s*.02, -1.76, 1.16), 'steel#e4e8ec', b=.004)
+            tube([(0, -2.3, 1.3), (s*.16, -2.38, 1.36), (s*.2, -2.38, 1.6), (0, -2.14, 1.72)], .012, 'steel#e4e8ec', 7, 3); box(.12, .05, .3, (s*.21, -2.39, 1.34), 'gloss#1d1f22', b=.012); box(.1, .006, .27, (s*.21, -2.363, 1.355), 'steel#e4e8ec', b=0)
+        lathe([(.14, 0), (.145, .02), (.125, .035), (.12, .02)], (s*.7, -2.8, .86), 'steel#e4e8ec', 28, (90, 0, 0)); ball(.122, (s*.7, -2.805, .86), 'glow#fff2cc*1.2', s=(1, .3, 1), seg=24, rows=12); ball(.05, (s*.7, -2.8, .66), 'glow#ff9a20*1.1', s=(1.4, .3, .8), seg=14, rows=8); box(.16, .02, .3, (s*.86, y1+.01, .85), 'glow#e02818*.8', b=.004)
+    box(.96, .04, .32, (0, -2.8, .68), 'gloss#1d1f22', b=.01); [box(.92, .03, .022, (0, -2.825, .715+.05*i), 'steel#e4e8ec', b=0) for i in range(6)]; ball(.06, (0, -2.84, .84), 'gloss#c8281e', s=(1, .3, 1), seg=18, rows=9)
+    tube([(-1.0, -2.62, .46), (-.92, -2.86, .46), (0, -2.93, .46), (.92, -2.86, .46), (1.0, -2.62, .46)], .075, 'steel#e4e8ec', 12, 5); box(.4, .02, .13, (0, -3.012, .4), w, b=.004); sign('T4C0', .08, (0, -3.024, .425), 'gloss#1d1f22', t=.004); tube([(-.85, y1+.06, .5), (.85, y1+.06, .5)], .06, 'steel#e4e8ec', 10, 0)
     # running gear
     for y in (-1.95, 1.72):
         for s in sides():
-            wheel(.4, .24, (s*.9, y, .4), rim='chrome', spokes=6, side=s); a = np.linspace(.0, math.pi, 13); loft([[(s*(.9+x), y+r*math.cos(t), .42+r*math.sin(t)) for x, r in ((-.1, .44), (.17, .44), (.17, .5), (-.1, .5))] for t in a], 'rubber#22262a', soft=40)
+            wheel(.4, .24, (s*.9, y, .4), rim='steel#e4e8ec', spokes=5, side=s); a = np.linspace(.0, math.pi, 13); loft([[(s*(.9+x), y+r*math.cos(t), .42+r*math.sin(t)) for x, r in ((-.1, .44), (.17, .44), (.17, .5), (-.1, .5))] for t in a], 'gloss#22262a', soft=40)
     [rod((-.7, y, .4), (.7, y, .4), .05, dk) for y in (-1.95, 1.72)]; tube([(.5, 2.0, .42), (.6, 2.4, .38), (.62, 2.75, .34)], .035, 'steel', 9, 4)
     [(lathe([(0, 0), (.13, .02), (.15, .07), (.15, .4), (.12, .47), (.05, .49), (.05, .55), (0, .55)], (x, y1+.2, .72), 'paint#d8dce0', 22), torus(.151, .012, (x, y1+.2, 1.0), 'steel', seg=22, seg2=6)) for x in (-.2, .2)]; box(.72, .36, .04, (0, y1+.18, .68), dk, b=.006); box(.62, .02, 1.5, (0, y1+.01, 1.0), w, b=.008) if False else None
     # roof: giant taco on a plinth, vent and extractor
     with at(0, .75, z1+.12):
-        box(.7, 1.3, .06, m='chrome', b=.01); taco(.68, (0, 0, .05), (0, 0, 90), 3, 7); [beam((0, s*.5, .05), (0, s*.62, .3), .04, .2, 'steel') for s in sides()]
+        box(.7, 1.3, .06, m='steel#e4e8ec', b=.01); taco(.68, (0, 0, .05), (0, 0, 90), 2, 7); [beam((0, s*.5, .05), (0, s*.62, .3), .04, .2, 'steel') for s in sides()]
     with at(.35, 2.1, z1+.12):
         box(.5, .5, .2, m='steel', b=.015); cyl(.18, .06, (0, 0, .2), dk, seg=26); [box(.34, .03, .012, (0, 0, .262), 'steel', (0, 0, a), b=0) for a in (0, 60, 120)]
     lathe([(.09, 0), (.09, .3), (.16, .3), (.02, .42), (0, .42)], (.5, -.4, z1+.1), 'steel', 22)
@@ -1574,7 +1575,7 @@ def _():
             box(.36, .03, .22, (x, -.39, .74), 'wood#9a6a3e', b=.006); torus(.03, .005, (x, -.412, .83), 'brass', axis='y', seg=16, seg2=6); ball(.01, (x, -.41, .86), 'brass', seg=8, rows=5)
     for s in sides():
         with at(s*1.1, .05, .34):
-            torus(.31, .03, m='wood#5a3420', axis='x', seg=34, seg2=8); torus(.338, .012, m='iron', axis='x', seg=34, seg2=6); cyl(.06, .12, m=d, axis='x', c=True, seg=16); cyl(.028, .15, m='brass', axis='x', c=True, seg=12); [rod((0, .05*math.cos(a), .05*math.sin(a)), (0, .3*math.cos(a), .3*math.sin(a)), .016, 'wood#7a4a2a', seg=7) for a in np.arange(10)*TAU/10]
+            torus(.31, .03, m='wood#5a3420', axis='x', seg=26, seg2=7); torus(.338, .012, m='iron', axis='x', seg=26, seg2=5); cyl(.06, .12, m=d, axis='x', c=True, seg=16); cyl(.028, .15, m='brass', axis='x', c=True, seg=12); [rod((0, .05*math.cos(a), .05*math.sin(a)), (0, .3*math.cos(a), .3*math.sin(a)), .016, 'wood#7a4a2a', seg=7) for a in np.arange(10)*TAU/10]
         box(.09, 1.3, .07, (s*.82, -.1, .24), d, b=.008)
     boards(2.3, .5, 3, .045, (0, -.52, 1.02), 'wood#b07a48', along='x', gap=.004); boards(1.9, .72, 3, .03, (0, .05, 1.02), 'wood#8a5a34', along='x')
     [extr([(0, 0), (-.2, 0), (0, -.24)][::-1], .05, (x, -.42, 1.0), d, 'yz', b=.004) for x in (-.9, 0, .9)]
@@ -1600,16 +1601,16 @@ def _():
             P = []; k = 11
             for i in range(k):
                 t0 = i/k; r = lambda t: .07+.11*math.sin(math.pi*min(1, max(0, t)))**.55; P += [(r(t0+.0), -.06-.4*t0), (r(t0+.5/k)+.006, -.06-.4*(t0+.5/k))]
-            lathe(P[::-1]+[(.07, -.46)][:0], m='glow'+c, seg=24); [lathe([(.06, zz), (.085, zz), (.085, zz+.035), (.06, zz+.035), (.06, zz)], m='black', seg=22) for zz in (-.075, -.49)]; tube([(-.08, 0, -.05), (-.05, 0, .03), (0, 0, .06), (.05, 0, .03), (.08, 0, -.05)], .006, 'blackiron', 6, 3); cyl(.012, .06, (0, 0, -.55), 'gold', seg=10); [tube([(.01*math.cos(a), .01*math.sin(a), -.55), (.016*math.cos(a), .016*math.sin(a), -.68)], .004, 'cloth#c8302a', 4, 0) for a in np.arange(6)]
+            lathe(P[::-1]+[(.07, -.46)][:0], m='glow'+c, seg=24); [lathe([(.06, zz), (.085, zz), (.085, zz+.035), (.06, zz+.035), (.06, zz)], m='gloss#1d1f22', seg=22) for zz in (-.075, -.49)]; tube([(-.08, 0, -.05), (-.05, 0, .03), (0, 0, .06), (.05, 0, .03), (.08, 0, -.05)], .006, 'iron#3b3c40', 6, 3); cyl(.012, .06, (0, 0, -.55), 'brass', seg=10); [tube([(.01*math.cos(a), .01*math.sin(a), -.55), (.016*math.cos(a), .016*math.sin(a), -.68)], .004, 'cloth#c8302a', 4, 0) for a in np.arange(6)]
             for q in (((-.035, -.17), (.035, -.165)), ((0, -.14), (0, -.35)), ((-.045, -.24), (.045, -.235)), ((-.03, -.34), (.035, -.33))):
-                (a, b), (c_, e) = q; tube([(a+(c_-a)*t, -.187, b+(e-b)*t) for t in (0, .5, 1)], [.008, .01, .005], 'black', 5, 0, flat=.4)
+                (a, b), (c_, e) = q; tube([(a+(c_-a)*t, -.187, b+(e-b)*t) for t in (0, .5, 1)], [.008, .01, .005], 'gloss#1d1f22', 5, 0, flat=.4)
     for s in sides():
         lantern(s*1.17, -.62, 2.3, 1.15, '#ff4a22*.85'); lantern(s*1.17, .3, 2.3, .8, '#ffb050*.9')
     # stock pots, noodle baskets, ladles, chopping board
     for x, r, h, c in ((-.62, .2, .3, '#c88a3a'), (-.14, .17, .26, '#e8dcc0')):
         lathe([(0, 0), (r, 0), (r*1.0, h), (r*1.05, h+.008), (r*.96, h+.008), (r*.95, h-.05), (0, h-.05)], (x, .12, 1.065), 'steel', 36); cyl(r*.94, .008, (x, .12, 1.065+h-.045), 'liquid'+c, seg=30); [torus(.035, .008, (x+s*(r+.02), .12, 1.065+h*.75), 'steel', axis='y', seg=14, seg2=6) for s in sides()]
     for i in range(7):
-        a = i*2.4; blob(.03, (-.62+.12*math.cos(a), .12+.12*math.sin(a), 1.325), 'food'+pick('#d8a060', '#e8e0c8', '#7ab04a'), (1.2, 1, .5), n=.2, sub=1)
+        a = i*2.4; blob(.03, (-.62+.12*math.cos(a), .12+.12*math.sin(a), 1.325), 'gloss'+pick('#d8a060', '#e8e0c8', '#7ab04a'), (1.2, 1, .5), n=.2, sub=1)
     for i in range(2):
         a = 2.2*i+.5; q = (-.14+.08*math.cos(a), .12+.08*math.sin(a)); lathe([(0, -.1), (.05, -.08), (.058, .02), (.062, .025), (.052, .02), (.046, -.07), (0, -.09)], (*q, 1.33), 'steel', 18); rod((q[0], q[1]-.05, 1.35), (q[0]+.04, q[1]-.3, 1.5), .008, 'wood#b07a48', seg=8)
     rod((-.52, .06, 1.33), (-.4, -.02, 1.62), .009, 'steel', seg=8); box(.34, .24, .03, (.3, .16, 1.052), 'wood#c89a60', b=.006); [cyl(.028-.002*i, .02, (.2+.035*i, .15, 1.09), 'gloss#e8a090', rot=(0, 78, 0), seg=16) for i in range(5)]; [tube([(.42, .1+.02*i, 1.09), (.36, .14+.02*i, 1.1), (.26, .1+.02*i+.1, 1.09)], .008, 'leaf#6ab03a', 6, 3) for i in range(4)]
@@ -1624,7 +1625,7 @@ def _():
                 a = g.uniform(0, TAU); r = g.uniform(.03, .075); o = g.uniform(-.03, .03, 2); tube([(o[0]+r*math.cos(a+t)*(1+.2*math.sin(3*t)), o[1]+r*.8*math.sin(a+t), .083+.008*math.sin(t*2+k)) for t in np.linspace(0, 4.2, 9)], .0042, 'wax#f4d878', 5, 0)
             for x_, y_, r in ((.055, .035, 20), (.03, .065, 60)):
                 with at(x_, y_, .098, (rand(8, 20), rand(-12, 12), r)):
-                    cyl(.036, .008, m='food#c88a6a', seg=20, b=.002); torus(.036, .0045, (0, 0, .004), 'food#6a3018', seg=20, seg2=6); tube([(.024*(1-t/9)*math.cos(t), .024*(1-t/9)*math.sin(t), .009) for t in np.linspace(0, 7, 14)], .0025, 'food#8a4a30', 4, 0)
+                    cyl(.036, .008, m='gloss#c88a6a', seg=20, b=.002); torus(.036, .0045, (0, 0, .004), 'gloss#6a3018', seg=20, seg2=6); tube([(.024*(1-t/9)*math.cos(t), .024*(1-t/9)*math.sin(t), .009) for t in np.linspace(0, 7, 14)], .0025, 'gloss#8a4a30', 4, 0)
             for x_, y_ in ((-.05, .045), (-.07, .0)):
                 ball(.026, (x_, y_, .088), 'gloss#fbf6ea', s=(1.2, 1, .55), seg=16, rows=9); ball(.014, (x_, y_, .0985), 'gloss#f09a1a', s=(1.1, 1, .5), seg=12, rows=7)
             [extr(rrect(.05, .085, .004, 2), .0015, (.02+.015*k, -.105, .115), 'leaf#14301c', 'xz', b=0, rot=(-14, 0, -8+10*k)) for k in range(2)]; [pipe(.007, .0045, .005, (-.02+.02*math.cos(k*2.4)*(1+k*.1), -.03+.018*math.sin(k*2.4)*(1+k*.1), .094), 'leaf#7ac84a', seg=9, b=0) for k in range(9)]
@@ -1632,10 +1633,10 @@ def _():
     with at(.95, -.5, 1.067):
         lathe([(0, 0), (.04, 0), (.042, .1), (.036, .1), (.034, .01), (0, .01)], m='wood#c8a060', seg=18); [rod((.015*math.cos(a), .015*math.sin(a), .02), (.03*math.cos(a), .03*math.sin(a), .2), .0035, 'wood#e0c08a', seg=5) for a in np.arange(9)*.7]
     # menu strips and stools
-    [(box(.09, .012, .34, (-.75+.14*i, .27, 1.98), 'wood#d8b880', (0, 0, 0), b=.003), [tube([(-.75+.14*i-.022, .262, 2.27-.07*k), (-.75+.14*i+.022, .262, 2.265-.07*k)], .004, 'black', 4, 0) for k in range(4)], tube([(-.75+.14*i, .262, 2.28), (-.75+.14*i+.004, .262, 2.03)], .0035, 'black', 4, 0)) for i in range(6)]
+    [(box(.09, .012, .34, (-.75+.14*i, .27, 1.98), 'wood#d8b880', (0, 0, 0), b=.003), [tube([(-.75+.14*i-.022, .262, 2.27-.07*k), (-.75+.14*i+.022, .262, 2.265-.07*k)], .004, 'gloss#1d1f22', 4, 0) for k in range(4)], tube([(-.75+.14*i, .262, 2.28), (-.75+.14*i+.004, .262, 2.03)], .0035, 'gloss#1d1f22', 4, 0)) for i in range(6)]
     for x in (-.62, 0, .62):
         with at(x, -1.12, 0, (0, 0, x*30)):
-            lathe([(0, .5), (.16, .5), (.17, .515), (.17, .54), (.155, .575), (.1, .59), (0, .592)], m='leather#a8281c', seg=30, sm=0); torus(.168, .007, (0, 0, .52), 'brass', seg=30, seg2=6); [(rod((.11*math.cos(a), .11*math.sin(a), .5), (.17*math.cos(a), .17*math.sin(a), 0), .017, w, seg=9)) for a in np.radians((45, 135, 225, 315))]; [rod((.15*math.cos(a), .15*math.sin(a), .2), (.15*math.cos(b), .15*math.sin(b), .2), .01, w, seg=7) for a, b in zip(np.radians((45, 135, 225, 315)), np.radians((135, 225, 315, 45)))]
+            lathe([(0, .5), (.16, .5), (.17, .515), (.17, .54), (.155, .575), (.1, .59), (0, .592)], m='gloss#a8281c', seg=30, sm=0); torus(.168, .007, (0, 0, .52), 'brass', seg=30, seg2=6); [(rod((.11*math.cos(a), .11*math.sin(a), .5), (.17*math.cos(a), .17*math.sin(a), 0), .017, w, seg=9)) for a in np.radians((45, 135, 225, 315))]; [rod((.15*math.cos(a), .15*math.sin(a), .2), (.15*math.cos(b), .15*math.sin(b), .2), .01, w, seg=7) for a, b in zip(np.radians((45, 135, 225, 315)), np.radians((135, 225, 315, 45)))]
 
 
 def legs_(x, y):
@@ -1646,19 +1647,19 @@ def legs_(x, y):
 @asset('city', 'fish-market-stall', MK+' fishing', 'seafood ice vendor')
 def _():
     bl, w = '#2f6f94', '#f4f2ea'
-    box(2.2, .95, .08, (0, .02, 0), 'gunmetal', b=.01); boards(2.2, .66, 9, .03, (0, -.46, .08), 'wood'+bl, vert=True); [boards(.92, .66, 4, .03, (s*1.09, .02, .08), 'wood'+bl, vert=True, rot=(0, 0, 90)) for s in sides()]; box(2.28, .06, .06, (0, -.49, .74), 'white', b=.008); [box(.06, .06, 2.3, (s*1.1, y, 0), 'white', b=.006) for s in sides() for y in (-.52, .52)]; box(2.2, .06, .06, (0, .5, 1.12), 'steel', b=0)
+    box(2.2, .95, .08, (0, .02, 0), 'steel#4a4e54', b=.01); boards(2.2, .66, 9, .03, (0, -.46, .08), 'wood'+bl, vert=True); [boards(.92, .66, 4, .03, (s*1.09, .02, .08), 'wood'+bl, vert=True, rot=(0, 0, 90)) for s in sides()]; box(2.28, .06, .06, (0, -.49, .74), 'paint#ece9e2', b=.008); [box(.06, .06, 2.3, (s*1.1, y, 0), 'paint#ece9e2', b=.006) for s in sides() for y in (-.52, .52)]; box(2.2, .06, .06, (0, .5, 1.12), 'steel', b=0)
     # crushed ice banked in a steel tray
     tl = 17; ht = lambda y: .86+(y+.45)*math.tan(math.radians(tl))
     with at(0, 0, .8, (tl, 0, 0)):
         box(2.16, 1.02, .02, (0, .02, 0), 'steel', b=0); [box(2.16, .02, .1, (0, .02+s*.51, 0), 'steel', b=.003) for s in sides()]; [box(.02, 1.02, .1, (s*1.08, .02, 0), 'steel', b=.003) for s in sides()]
-        p = sheet(lambda u, v: (-1.06+2.12*u, -.48+1.0*v, .075+.018*math.sin(u*37+v*9)*math.sin(v*23+u*5)+.012*math.sin(u*71)*math.sin(v*49)), 44, 22, 'snow#e4f0f6', 0)
+        p = sheet(lambda u, v: (-1.06+2.12*u, -.48+1.0*v, .075+.018*math.sin(u*37+v*9)*math.sin(v*23+u*5)+.012*math.sin(u*71)*math.sin(v*49)), 36, 18, 'snow#e4f0f6', 0)
         g = np.random.default_rng(3)
-        for i in range(150):
+        for i in range(80):
             r = g.uniform(.012, .026); x, y = g.uniform(-1.04, 1.04), g.uniform(-.47, .5); rock(r*1.3, r, r, (x, y, .088), 'gem#d4ecf8', tuple(g.uniform(0, 360, 3)), cuts=5, sub=0)
         # the catch: silver bass, red snapper, mackerel, salmon steaks, squid, crab, prawns, oysters
         def fsh(x, y, L_, rot, back, belly, kind, z=.105):
             with at(x, y, z, (0, 90, rot)):
-                R = [(.012, .014, 0, 0), (.032, .05, .1, 0), (.05, .085, .28, 0), (.05, .09, .45, 0), (.034, .058, .7, 0), (.014, .024, .88, 0), (.008, .026, .93, 0)]; k = L_/.42; n = len(S.parts); fish(L_, [(a*k, b*k*(.8 if kind == 'm' else 1), c, o) for a, b, c, o in R], m='scale~.12#ffffff', fin='leaf'+back, n=16, eye=.0095*k)
+                R = [(.012, .014, 0, 0), (.032, .05, .1, 0), (.05, .085, .28, 0), (.05, .09, .45, 0), (.034, .058, .7, 0), (.014, .024, .88, 0), (.008, .026, .93, 0)]; k = L_/.42; n = len(S.parts); fish(L_, [(a*k, b*k*(.8 if kind == 'm' else 1), c, o) for a, b, c, o in R], m='scale~.12#ffffff', fin='leaf'+back, n=10, eye=.0095*k, dorsal=(.3, .62, .034*k), tail=.062*k, pec=.034*k, anal=.024*k)
                 for q in S.parts[n:]:
                     if q.mat.startswith('scale'):
                         V = q.V; T = np.linalg.inv(S.stack[-1]); l = V @ T[:3, :3].T+T[:3, 3]; h = l[:, 2]/(.09*k); c = ramp(h, (-1, belly), (-.1, belly), (.35, back), (1, back)); c *= (1-.45*((np.sin(l[:, 1]/k*95+4*np.sin(h*4)) > .35) & (h > .1)))[:, None] if kind == 'm' else 1; q.tint = np.clip(c*(1.25 if kind != 'r' else 1), 0, 1)
@@ -1670,18 +1671,18 @@ def _():
             fsh(-.9+.1*i, -.24, .32, 4+rand(-6, 6), '#1f4a66', '#dfe8ea', 'm')
         for i in range(4):   # salmon steaks with skin and fat lines
             with at(-.2+.135*i, -.3+.02*(i % 2), .11, (8, -10, 12*i)):
-                o = spline([(0, .06), (.05, .045), (.062, 0), (.045, -.05), (.02, -.075), (.01, -.02), (0, -.005), (-.01, -.02), (-.02, -.075), (-.045, -.05), (-.062, 0), (-.05, .045)], 3, True)[::-1]; extr(o, .024, m='food#f47a4a', plane='xy', b=.003); tube([(x, y, .012) for x, y in o], .0055, 'gloss#5a6a78', 6, 0, True); [tube([(s*(.012+.012*k), .035-.01*k, .025), (s*(.02+.012*k), 0, .026), (s*(.012+.01*k), -.04, .025)], .0016, 'wax#fbd8c0', 4, 3) for s in sides() for k in range(3)]; cyl(.007, .002, (0, .018, .024), 'bone', seg=10)
+                o = spline([(0, .06), (.05, .045), (.062, 0), (.045, -.05), (.02, -.075), (.01, -.02), (0, -.005), (-.01, -.02), (-.02, -.075), (-.045, -.05), (-.062, 0), (-.05, .045)], 2, True)[::-1]; extr(o, .024, m='gloss#f47a4a', plane='xy', b=.003); tube([(x, y, .012) for x, y in o], .0055, 'gloss#5a6a78', 6, 0, True); [tube([(s*(.012+.012*k), .035-.01*k, .025), (s*(.02+.012*k), 0, .026), (s*(.012+.01*k), -.04, .025)], .0016, 'wax#fbd8c0', 4, 3) for s in sides() for k in range(3)]; cyl(.007, .002, (0, .018, .024), 'gloss#ded3b8', seg=10)
         for x, y, r in ((.55, .3, 10), (.82, .26, -14)):   # crabs
             with at(x, y, .12, (0, 0, r)):
-                sculpt([E((0, 0, .01), (.095, .065, .034), '#d8482a'), E((0, .02, .026), (.07, .042, .022), '#e05a34')]+[cut(E((s*.03, -.066, .02), (.012, .012, .01)), .005) for s in sides()], .02, 40, 'gloss#ffffff', relief=lambda V, N: .0025*ripple(V, 40, 3)); [(ball(.0065, (s*.024, -.066, .032), 'black', seg=8, rows=6), rod((s*.024, -.055, .02), (s*.024, -.066, .03), .004, 'gloss#d8482a', seg=6)) for s in sides()]
+                sculpt([E((0, 0, .01), (.095, .065, .034), '#d8482a'), E((0, .02, .026), (.07, .042, .022), '#e05a34')]+[cut(E((s*.03, -.066, .02), (.012, .012, .01)), .005) for s in sides()], .02, 40, 'gloss#ffffff', relief=lambda V, N: .0025*ripple(V, 40, 3)); [(ball(.0065, (s*.024, -.066, .032), 'gloss#1d1f22', seg=8, rows=6), rod((s*.024, -.055, .02), (s*.024, -.066, .03), .004, 'gloss#d8482a', seg=6)) for s in sides()]
                 for s in sides():
-                    [tube([(s*.07, -.02+.025*q, .01), (s*.125, -.02+.036*q, .05), (s*.165, -.01+.05*q, .012), (s*.18, .0+.055*q, -.02)], [.011, .009, .006, .002], 'gloss#d8482a', 7, 3) for q in range(4)]; tube([(s*.07, -.045, .012), (s*.125, -.075, .03), (s*.11, -.125, .02)], [.012, .014, .012], 'gloss#d8482a', 8, 4); sculpt([L([(s*.11, -.12, .02), (s*.085, -.155, .022), (s*.055, -.185, .02)], [.02, .022, .004], '#e05a34'), L([(s*.115, -.14, .02), (s*.1, -.185, .02), (s*.07, -.2, .02)], [.012, .009, .003], '#f0c8a0', .006)], .008, 28, 'gloss#ffffff')
+                    [tube([(s*.07, -.02+.025*q, .01), (s*.125, -.02+.036*q, .05), (s*.165, -.01+.05*q, .012), (s*.18, .0+.055*q, -.02)], [.011, .009, .006, .002], 'gloss#d8482a', 5, 2) for q in range(4)]; tube([(s*.07, -.045, .012), (s*.125, -.075, .03), (s*.11, -.125, .02)], [.012, .014, .012], 'gloss#d8482a', 8, 4); sculpt([L([(s*.11, -.12, .02), (s*.085, -.155, .022), (s*.055, -.185, .02)], [.02, .022, .004], '#e05a34'), L([(s*.115, -.14, .02), (s*.1, -.185, .02), (s*.07, -.2, .02)], [.012, .009, .003], '#f0c8a0', .006)], .008, 28, 'gloss#ffffff')
         for i in range(9):   # prawns
             with at(.42+.075*(i % 5), .02+.09*(i//5), .11, (0, 0, 24*i)):
-                q = [(.045*math.cos(t), .045*math.sin(t), 0) for t in np.linspace(-.6, 3.0, 11)]; tube(q, [.004, .012, .015, .0125, .015, .0125, .0145, .011, .012, .008, .004], 'gloss#f08a5a', 8, 0); [tube([(.037*math.cos(t), .037*math.sin(t), .0), (.02*math.cos(t), .02*math.sin(t), -.006)], .0022, 'gloss#f4a880', 4, 0) for t in np.linspace(.2, 1.6, 5)]; [tube([q[-1], (-.06, .03+.01*s, .02), (-.03+.02*s, -.05, .03)], .0012, 'gloss#e06a3a', 4, 4) for s in sides()]; leaf(.026, .02, q[0], 'gloss#e06a3a', (0, 0, -120), n=3)
+                q = [(.045*math.cos(t), .045*math.sin(t), 0) for t in np.linspace(-.6, 3.0, 11)]; tube(q, [.004, .012, .015, .0125, .015, .0125, .0145, .011, .012, .008, .004], 'gloss#f08a5a', 7, 0); [tube([(.037*math.cos(t), .037*math.sin(t), .0), (.02*math.cos(t), .02*math.sin(t), -.006)], .0022, 'gloss#f4a880', 4, 0) for t in np.linspace(.2, 1.6, 5)]; [tube([q[-1], (-.06, .03+.01*s, .02), (-.03+.02*s, -.05, .03)], .0012, 'gloss#e06a3a', 4, 4) for s in sides()]; leaf(.026, .02, q[0], 'gloss#e06a3a', (0, 0, -120), n=3)
         for i in range(8):   # oysters
             with at(.42+.13*(i % 5), -.2-.14*(i//5), .1, (rand(-8, 8), rand(-8, 8), rand(0, 360))):
-                f = lambda k, h: lambda u, v: (.055*k*v*(1+.18*math.cos(u*TAU))*math.cos(u*TAU), .042*k*v*math.sin(u*TAU)*(1+.06*math.sin(u*40)*v), h+.02*v*v); sheet(f(1, 0), 20, 4, 'plaster~.3#8a8478', .004); sheet(f(.9, .0045), 20, 3, 'gloss#f0ece4', 0); blob(.021, (.004, 0, .013), 'gloss#c8b8a0', (1.25, .9, .35), n=.15, sub=2)
+                f = lambda k, h: lambda u, v: (.055*k*v*(1+.18*math.cos(u*TAU))*math.cos(u*TAU), .042*k*v*math.sin(u*TAU)*(1+.06*math.sin(u*40)*v), h+.02*v*v); sheet(f(1, 0), 14, 3, 'leaf#8a8478', .004); sheet(f(.9, .0045), 14, 2, 'gloss#f0ece4', 0); blob(.021, (.004, 0, .013), 'gloss#c8b8a0', (1.25, .9, .35), n=.15, sub=2)
         for i in range(5):   # lemon halves, parsley
             x, y = (-.33, -.05, .3, .98, .98)[i], (-.03, -.06, -.02, -.05, -.32)[i]
             with at(x, y, .1, (rand(-14, 14), rand(-14, 14), 0)):
@@ -1689,117 +1690,363 @@ def _():
         foliage([((x, y, .1), None) for x, y in ((-.95, -.02), (-.6, -.03), (.12, -.04), (.38, -.43), (.75, -.42), (1.0, .12))], .06, 12, .03, .02, tint=('#2f7a2a', '#6ab83a'))
         for x, y, t in ((-.65, -.45, 'BASS 9'), (-.02, -.46, 'SALMON'), (.62, -.46, 'CRAB 12')):
             with at(x, y, .1, (-tl, 0, 0)):
-                rod((0, .004, -.02), (0, .004, .1), .005, 'steel', seg=6); box(.2, .008, .1, (0, 0, .08), 'black', b=.003); sign(t, .04, (0, -.0065, .11), 'white', t=.003)
+                rod((0, .004, -.02), (0, .004, .1), .005, 'steel', seg=6); box(.2, .008, .1, (0, 0, .08), 'gloss#1d1f22', b=.003); sign(t, .04, (0, -.0065, .11), 'paint#ece9e2', t=.003)
     # striped canopy with scalloped edge, sign and lamps
     with at(0, 0, 0, (0, 0, 90)):
         awning((.62, 2.62), (-1.02, 2.2), 2.5, 10, (bl, w), .16, .04)
-    [beam((s*1.1, -.52, 2.2), (s*1.1, -.95, 2.2), .04, .04, 'white') for s in sides()]; box(2.26, .05, .05, (0, .55, 2.55), 'white', b=0); [rod((s*1.1, .52, 2.28), (s*1.1, .55, 2.6), .022, 'white') for s in sides()]
+    [beam((s*1.1, -.52, 2.2), (s*1.1, -.95, 2.2), .04, .04, 'paint#ece9e2') for s in sides()]; box(2.26, .05, .05, (0, .55, 2.55), 'paint#ece9e2', b=0); [rod((s*1.1, .52, 2.28), (s*1.1, .55, 2.6), .022, 'paint#ece9e2') for s in sides()]
     with at(0, -.5, 1.96):
-        box(1.3, .04, .28, (0, 0, 0), 'wood'+bl, b=.01); box(1.24, .012, .22, (0, -.024, .03), 'white', b=0); sign('FRESH FISH', .13, (0, -.032, .075), 'paint'+bl, t=.01, serif=True); [rod((s*.55, 0, .28), (s*.55, 0, .34), .006, 'steel') for s in sides()]
+        box(1.3, .04, .28, (0, 0, 0), 'wood'+bl, b=.01); box(1.24, .012, .22, (0, -.024, .03), 'paint#ece9e2', b=0); sign('FRESH FISH', .13, (0, -.032, .075), 'paint'+bl, t=.01, serif=True); [rod((s*.55, 0, .28), (s*.55, 0, .34), .006, 'steel') for s in sides()]
     for x in (-.55, .55):
-        rod((x, .0, 2.4), (x, .0, 2.1), .005, 'black', seg=5); lathe([(.02, .1), (.05, .08), (.14, 0), (.146, 0), (.055, .09), (.03, .12), (0, .12)][::-1], (x, .0, 2.0), 'enamel'+bl, 26); ball(.05, (x, .0, 2.02), 'glow#fff0c8*1.6', seg=14, rows=9)
+        rod((x, .0, 2.4), (x, .0, 2.1), .005, 'gloss#1d1f22', seg=5); lathe([(.02, .1), (.05, .08), (.14, 0), (.146, 0), (.055, .09), (.03, .12), (0, .12)][::-1], (x, .0, 2.0), 'enamel'+bl, 26); ball(.05, (x, .0, 2.02), 'glow#fff0c8*1.6', seg=14, rows=9)
     # hanging scale with a mackerel, crates, bucket, coiled rope
     with at(1.1, -.72, 2.15):
-        rod((0, 0, .05), (0, 0, -.12), .005, 'steel'); cyl(.09, .05, (0, 0, -.21), 'white', axis='y', c=True, seg=30, b=.006); cyl(.078, .004, (0, -.027, -.21), 'paper#fbf8ee', axis='y', seg=26, b=0); [box(.003, .002, .014, (.066*math.sin(a), -.03, -.21+.066*math.cos(a)), 'black', (0, math.degrees(a), 0), b=0, c=True) for a in np.arange(16)*TAU/16]; beam((0, -.031, -.21), (.035, -.031, -.16), .006, .002, 'paint#c8302a'); rod((0, 0, -.3), (0, 0, -.42), .005, 'steel'); [rod((0, 0, -.42), (.13*math.cos(a), .13*math.sin(a), -.62), .003, 'steel', seg=5) for a in (0, 2.1, 4.2)]; lathe([(0, 0), (.09, .008), (.135, .045), (.13, .05), (.08, .014), (0, .008)], (0, 0, -.66), 'steel', 28)
+        rod((0, 0, .05), (0, 0, -.12), .005, 'steel'); cyl(.09, .05, (0, 0, -.21), 'paint#ece9e2', axis='y', c=True, seg=30, b=.006); cyl(.078, .004, (0, -.027, -.21), 'paint#fbf8ee', axis='y', seg=26, b=0); [box(.003, .002, .014, (.066*math.sin(a), -.03, -.21+.066*math.cos(a)), 'gloss#1d1f22', (0, math.degrees(a), 0), b=0, c=True) for a in np.arange(16)*TAU/16]; beam((0, -.031, -.21), (.035, -.031, -.16), .006, .002, 'paint#c8302a'); rod((0, 0, -.3), (0, 0, -.42), .005, 'steel'); [rod((0, 0, -.42), (.13*math.cos(a), .13*math.sin(a), -.62), .003, 'steel', seg=5) for a in (0, 2.1, 4.2)]; lathe([(0, 0), (.09, .008), (.135, .045), (.13, .05), (.08, .014), (0, .008)], (0, 0, -.66), 'steel', 28)
     for z, r in ((0, 4), (.28, -5)):
         with at(1.5, -.1, z, (0, 0, r)):
-            box(.5, .38, .02, m='plastic#2f7fc0', b=0); [box(.5, .02, .25, (0, s*.18, 0), 'plastic#2f7fc0', b=.004) for s in sides()]; [box(.02, .34, .25, (s*.24, 0, 0), 'plastic#2f7fc0', b=.004) for s in sides()]; [box(.05, .01, .13, (-.18+.09*i, -.193, .05), 'plastic#235f94', b=0) for i in range(5)]
+            box(.5, .38, .02, m='paint#2f7fc0', b=0); [box(.5, .02, .25, (0, s*.18, 0), 'paint#2f7fc0', b=.004) for s in sides()]; [box(.02, .34, .25, (s*.24, 0, 0), 'paint#2f7fc0', b=.004) for s in sides()]; [box(.05, .01, .13, (-.18+.09*i, -.193, .05), 'paint#235f94', b=0) for i in range(5)]
     with at(1.5, -.1, .5):
         blob(.2, (0, 0, -.05), 'snow', (1.05, .75, .32), n=.15, freq=3, sub=2); [rock(.05, .04, .035, (rand(-.16, .16), rand(-.11, .11), .02), 'gem#d4ecf8', (rand(0, 90), 0, rand(0, 360)), cuts=5, sub=0) for _ in range(12)]
     with at(-1.42, -.25, 0):
         lathe([(0, .01), (.13, 0), (.17, .3), (.178, .31), (.165, .31), (.125, .02), (0, .02)], m='steel', seg=30); tube([(-.17, 0, .29), (-.13, -.12, .4), (0, -.18, .43), (.13, -.12, .4), (.17, 0, .29)], .005, 'steel', 6, 4); blob(.16, (0, 0, .24), 'snow', (1, 1, .4), n=.15, sub=2)
         for a in (20, 140, 250):
             with at(.05*math.cos(math.radians(a)), .05*math.sin(math.radians(a)), .36, (-70, 0, a)):
-                fish(.3, [(.01, .012, 0, 0), (.026, .036, .15, 0), (.034, .055, .4, 0), (.022, .036, .7, 0), (.008, .016, .9, 0)], m='scale~.12#9ab0be', fin='leaf#5a7084', n=12, eye=.008)
+                fish(.3, [(.01, .012, 0, 0), (.026, .036, .15, 0), (.034, .055, .4, 0), (.022, .036, .7, 0), (.008, .016, .9, 0)], m='scale~.12#9ab0be', fin='leaf#5a7084', n=11, eye=.008, dorsal=(.3, .62, .03), tail=.05, pec=.03, anal=.02)
 
 
 @asset('city', 'spice-market-baskets', MK+' open-world-rpg', 'bazaar colourful sacks')
 def _():
-    C = ('#c8402a', '#e8a020', '#c86a1a', '#7a8a3a', '#8a3a1a', '#f0d050')
-    sheet(lambda u, v: ((u-.5)*2.0, (v-.5)*1.5, .008+.004*math.sin(u*20)), 20, 2, 'cloth#7a2a3a', .01); [box(2.02, .05, .02, (0, s*.7, .002), 'cloth#e0b050', b=0) for s in sides()]
-    for i, c in enumerate(C):
-        x, y = -.65+(i % 3)*.65, -.32+(i//3)*.62
-        lathe([(0, 0), (.2, 0), (.27, .15), (.28, .28), (.3, .31), (.27, .33), (.25, .28), (0, .26)], (x, y, .012), 'canvas#c8b088', 26, sm=2, flute=(9, .025)); lathe([(0, .26), (.02, .25), (.15, .1), (.245, 0), (0, 0)], (x, y, .285), 'sand'+c, 26, sm=1)
-        with at(x+.12, y-.1, .42, (0, 30, i*50)):
-            lathe([(0, 0), (.025, .004), (.035, .02), (.032, .02), (0, .008)], m='brass', seg=14); rod((.03, 0, .015), (.13, 0, .03), .005, 'brass')
-        box(.12, .008, .08, (x, y-.292, .1), 'paper#f0e4c8', (0, 0, 0), b=0)
+    C = (('#c23a22', '#e8642e'), ('#e09a14', '#f8c838'), ('#b85a1a', '#e08a3a'), ('#6a7a2c', '#a8b048'), ('#7a2e16', '#b0522a'), ('#d8b828', '#f8e468'), ('#4a2214', '#7c4426')); g = np.random.default_rng(6)
+    # patterned rug with knotted fringe
+    p = sheet(lambda u, v: ((u-.5)*2.3, (v-.5)*1.75, .009+.004*math.sin(u*19+v*4)*math.sin(v*13)), 60, 44, 'cloth#ffffff', 0); X, Y = np.abs(p.V[:, 0])/1.15, np.abs(p.V[:, 1])/.875; m = np.maximum(X*1.15-.275, Y*.875)/.875
+    c = np.tile(lin('#7a2230'), (len(X), 1)); dm = np.abs(((p.V[:, 0]+5) % .46)-.23)/.23+np.abs(((p.V[:, 1]+5) % .46)-.23)/.23
+    for k, q in ((dm < .75, '#1f3a5a'), (dm < .5, '#d8a848'), (dm < .28, '#7a2230'), (np.maximum(X*1.15, Y*.875+.275) > .93, '#e0b860'), (np.maximum(X*1.15, Y*.875+.275) > .985, '#1f3a5a'), (np.maximum(X*1.15, Y*.875+.275) > 1.08, '#7a2230')):
+        c[k] = lin(q)
+    p.tint = c*(1+.12*ripple(p.V, 9, 2))[:, None]; [tube([(s*1.15, y, .012), (s*1.2, y+rand(-.01, .01), .012), (s*(1.24+rand(0, .02)), y+rand(-.02, .02), .005)], [.008, .006, .003], 'cloth#e8d8b0', 4, 2) for s in sides() for y in np.linspace(-.85, .85, 28)]
+    # open sacks with rolled rims, heaped with raked spice
+    def heap(r, h, c, at_, seed, whole=None):
+        n = 32; k = 8; V = [(0, 0, h)]
+        for i in range(1, k+1):
+            for a in np.arange(n)*TAU/n:
+                t = i/k; V.append((r*t*math.cos(a), r*t*math.sin(a), h*(1-t)**1.12+.006*math.sin(a*5+seed)*t+.004*math.sin(a*20+t*9)*(1-t)*4*t))
+        F = [(0, 1+j, 1+(j+1) % n) for j in range(n)]+[t for i in range(k-1) for j in range(n) for t in ((1+i*n+j, 1+(i+1)*n+j, 1+(i+1)*n+(j+1) % n), (1+i*n+j, 1+(i+1)*n+(j+1) % n, 1+i*n+(j+1) % n))]; V = np.array(V); emit(V, F, 'sand~.35#ffffff', at_, soft=60, tint=np.clip(ramp(ripple(V, 16, seed)*.5+.45+V[:, 2]/h*.2, (0, c[0]), (1, c[1])), 0, 1))
+    for i in range(6):
+        x, y = -.72+(i % 3)*.7+.03*(i//3), -.36+(i//3)*.68; c = C[i]; h = .42 if i > 2 else .3
+        V, F = [], []; n = 34; prof = [(.02, 0), (.2, .0), (.255, .04), (.285, h*.4), (.27, h*.75), (.255, h*.92), (.275, h+.0), (.305, h+.012), (.318, h-.012), (.31, h-.035), (.292, h-.04)]; prof = spline([(a, 0, b) for a, b in prof], 2)[:, [0, 2]]
+        for r, z in prof:
+            for a in np.arange(n)*TAU/n:
+                f = 1+.022*math.sin(a*7+i+z*9)+.018*math.sin(a*13+z*25+i*2)*(z > .02); V.append((r*f*math.cos(a), r*f*math.sin(a)*.97, z+.008*math.sin(a*4+i)*(z/h)**2))
+        k = len(prof); F = [t for q in range(k-1) for j in range(n) for t in ((q*n+j, q*n+(j+1) % n, (q+1)*n+(j+1) % n), (q*n+j, (q+1)*n+(j+1) % n, (q+1)*n+j))]; V = np.array(V); p = emit(V, F, 'canvas#ffffff', (x, y, .014), soft=70, tint=np.clip(lin('#cbb48c')*(1+.16*ripple(V, 7, i)-.25*np.exp(-V[:, 2]/.05))[:, None], 0, 1))
+        heap(.262, .2, c, (x, y, h-.01), i)
+        [ball(rand(.004, .009), (x+.27*math.cos(a), y+.27*math.sin(a), h+.022), 'leaf'+c[1], seg=6, rows=4) for a in g.uniform(0, TAU, 9)]
+        a = -1.1+.5*(i % 3); o = np.array((x+.1*math.cos(a), y+.1*math.sin(a), h+.115))
+        with at(*o, rot=(0, -24, math.degrees(a))):   # brass scoop, half buried
+            sheet(lambda u, v: (.0+.1*v, .038*math.sin((u-.5)*2.9)*(1-.35*v**4), -.036*math.cos((u-.5)*2.9)*(1-.35*v**4)+.012), 14, 7, 'brass', .0025); tube([(.1, 0, -.004), (.13, 0, .004), (.21, 0, .012), (.24, 0, .01)], [.012, .0065, .008, .011], 'brass', 9, 4)
+        with at(x, y-.305, h*.52, (-3, 0, rand(-4, 4))):   # hand-lettered tag on a loop
+            box(.17, .006, .085, m='paint#f4e6c4', b=0, c=True); sign(('PAPRIKA', 'CURCUMA', 'MASALA', 'ZAATAR', 'CLOVE', 'SAFFRON')[i], .026, (0, -.004, -.012), 'gloss#4a1c12', t=.0025); tube([(-.06, 0, .04), (0, .01, .12), (.06, 0, .04)], .002, 'cloth#a98d5d', 4, 3)
+    # woven basket of dried chillies, bowl of star anise, cinnamon bundles
+    def weave(r, h, at_, m='#b08048'):
+        with at(*at_):
+            cyl(r*.8, .012, m='wood'+m, seg=26, b=0); n = 26
+            for k in range(9):
+                z = .012+h*k/8; R = r*(.8+.2*(k/8)**.7); tube([((R+.006*(-1)**(j+k))*math.cos(j*TAU/n/1), (R+.006*(-1)**(j+k))*math.sin(j*TAU/n/1), z) for j in range(n)], h/17, 'wood'+m, 4, 0, True)
+            [tube([(r*.8*math.cos(a), r*.8*math.sin(a), .0), (r*.93*math.cos(a), r*.93*math.sin(a), h*.4), (r*math.cos(a), r*math.sin(a), h)], .006, 'wood#8a5c30', 5, 2) for a in np.arange(13)*TAU/13]; torus(r+.004, .013, (0, 0, h+.01), 'wood#8a5c30', seg=34, seg2=7)
+    weave(.2, .17, (-.98, -.66, .014)); weave(.17, .13, (.98, -.7, .014))
+    for i in range(26):
+        a, r = g.uniform(0, TAU), .13*math.sqrt(g.random()); b = g.uniform(0, TAU); l = g.uniform(.07, .11); q = np.array((-.98+r*math.cos(a), -.66+r*math.sin(a), .175+.045*(1-r/.13)+g.uniform(0, .02))); d = np.array((math.cos(b), math.sin(b), g.uniform(-.2, .35)))*l; n = np.array((-math.sin(b), math.cos(b), .3))*.014; p = tube([q-d*.5, q+n, q+d*.5], [.007, .011, .0015], 'gloss'+pick('#a81c12', '#c42a18', '#8a1410'), 6, 2); tube([q-d*.5, q-d*.72+[0, 0, .006]], [.003, .002], 'leaf#6a7a30', 5, 0)
+    for i in range(13):
+        a, r = i*2.4, .034*math.sqrt(i); 
+        with at(.98+r*math.cos(a), -.7+r*math.sin(a), .15+.03*(1-r/.13), (rand(-25, 25), rand(-25, 25), rand(0, 90))):
+            [ball(.017, (.018*math.cos(t), .018*math.sin(t), 0), 'leaf#6a3a1c', s=(1.25, .42, .5), rot=(0, 0, math.degrees(t)), seg=6, rows=4) for t in np.arange(7)*TAU/7]
+    for i, (x, y, r) in enumerate(((.33, -.76, 14), (.52, -.78, -8))):
+        with at(x, y, .03, (0, 0, r)):
+            for k, (u, z) in enumerate(((-.022, 0), (.0, 0), (.022, 0), (-.011, .02), (.011, .02), (0, .04))):
+                [tube([(u+s*.0055, -.1-.006*(k % 3), z), (u+s*.0055, .1, z)], .0065, 'wood#9a5a30', 7, 0) for s in sides()]
+            tube([(.034*math.cos(a), 0, .016+.034*math.sin(a)) for a in np.arange(14)*TAU/14], .003, 'cloth#d8c090', 5, 0, True)
+    # low stand of jars and a balance at the back, garlic and chillies strung overhead
+    box(2.0, .28, .04, (0, .82, .5), 'wood#7a4a2a', b=.006); [box(.05, .24, .5, (s*.9, .82, 0), 'wood#5a3420', b=.005) for s in sides()]; box(1.8, .03, .1, (0, .82, .3), 'wood#5a3420', b=0)
+    for i in range(6):
+        x = -.86+.17*i; c = C[(i*2+1) % 7]; lathe([(0, 0), (.055, 0), (.06, .01), (.06, .12), (.05, .14), (0, .14)], (x, .84, .542), 'sand~.35'+c[1], 18); lathe([(.05, .139), (.056, .145), (.056, .17), (0, .17)], (x, .84, .542), 'wood#c79a63', 18); box(.05, .003, .035, (x, .778, .585), 'paint#f4e6c4', b=0)
+    with at(.5, .82, .54):
+        lathe([(0, 0), (.09, 0), (.095, .01), (.06, .025), (.02, .04), (.014, .06), (.02, .16), (.012, .18), (.012, .36), (.02, .375), (0, .4)], m='brass', seg=26, sm=1); tube([(-.24, 0, .315), (-.1, 0, .34), (0, 0, .35), (.1, 0, .355), (.24, 0, .345)], [.005, .008, .012, .008, .005], 'brass', 8, 4)
+        for s, z in ((-1, .3), (1, .33)):
+            [rod((s*.24, 0, z+.01), (s*.24+.075*math.cos(a), .075*math.sin(a), z-.2), .002, 'brass', seg=4) for a in (0, 2.1, 4.2)]; lathe([(0, 0), (.05, .006), (.085, .03), (.082, .033), (.045, .011), (0, .006)], (s*.24, 0, z-.23), 'brass', 24)
+        heap(.055, .04, C[1], (-.24, 0, .08), 3); [cyl(.02-.003*i, .03, (.22+.035*i, 0, .108), 'brass', seg=12, b=.003) for i in range(2)]
+    [rod((s*.97, .88, 0), (s*.97, .88, 1.5), .026, 'wood#5a3420', seg=10) for s in sides()]; rod((-1.08, .88, 1.46), (1.08, .88, 1.46), .022, 'wood#7a4a2a', seg=10)
+    for i in range(6):
+        x = -.8+.32*i; cord([(x, .88, 1.46), (x+.004, .86, 1.2), (x, .87, .92)], .006, 'cloth#a98d5d', 2, seg=5, lobes=2) if False else tube([(x, .87, 1.45), (x, .86, .95)], .005, 'cloth#a98d5d', 5, 0)
+        for k in range(11 if i % 2 == 0 else 6):
+            z = 1.38-(.038 if i % 2 == 0 else .075)*k; a = k*2.4
+            if i % 2 == 0:
+                q = np.array((x, .86, z)); d = np.array((math.cos(a)*.6, math.sin(a)*.6, -.8)); tube([q, q+d*.04+[0, 0, .01], q+d*.1], [.007, .011, .0015], 'gloss'+pick('#a81c12', '#c42a18'), 6, 2)
+            else:
+                lathe([(0, -.045), (.024, -.04), (.036, -.018), (.028, .008), (.009, .024), (.006, .04), (0, .042)], (x+.026*math.cos(a), .86+.026*math.sin(a), z), 'leaf#f0e8dc', 9, (rand(-30, 30), rand(-30, 30), 0), flute=(6, .05))
 
 
 @asset('city', 'pretzel-crepe-kiosk', MK, 'snack stand round')
 def _():
-    extr(circ(1.1, 8, start=math.radians(22.5)), .95, m='paint#e88aa0', plane='xy', b=.01)
-    for i in ring(8, 0, 0):
-        box(.03, .62, .7, (1.02, 0, .13), 'white', b=.006)
-    extr(circ(1.25, 8, start=math.radians(22.5)), .06, (0, 0, .95), 'oak', 'xy', b=.012); [rod((1.0*math.cos(a), 1.0*math.sin(a), 1.0), (1.0*math.cos(a), 1.0*math.sin(a), 2.2), .035, 'white') for a in np.radians(np.arange(8)*45+22.5)]
+    pk, w, gd = 'paint#e27f9a', 'paint#fbf6ec', 'gold'
+    N8 = np.radians(np.arange(8)*45+22.5); oc = lambda r: [(r*math.cos(a), r*math.sin(a)) for a in N8]
+    extr(oc(1.16), .08, m='paint#7a3a4a', plane='xy', b=.012); extr(oc(1.08), .8, (0, 0, .08), pk, 'xy', b=0); extr(oc(1.13), .05, (0, 0, .88), w, 'xy', b=0, holes=[[(x*.55, y*.55) for x, y in oc(1)[::-1]]])
+    for k in range(8):   # moulded panels and turned pilasters
+        with at(rot=(0, 0, k*45)):
+            r = 1.08*math.cos(math.pi/8)
+            for z, h, b in ((.18, .6, .6), ):
+                box(.02, b, h, (r+.004, 0, z), w, b=.008); box(.02, b-.09, h-.09, (r+.0105, 0, z+.045), pk, b=.006); tube([(r+.022, y, zz) for y, zz in spline([(-.2, .25), (-.2, .71), (0, .66), (.2, .71), (.2, .25), (0, .3)], 3, True)], .008, gd, 5, 0, True) if k != 6 else None
+        a = N8[k]; lathe([(.055, .08), (.055, .14), (.035, .17), (.045, .4), (.035, .8), (.055, .84), (.055, .88)], (1.08*math.cos(a), 1.08*math.sin(a), 0), w, 14, sm=0)
+        lathe([(.05, .98), (.05, 1.02), (.03, 1.06), (.036, 1.5), (.028, 2.1), (.05, 2.16), (.05, 2.22), (0, 2.22)], (1.02*math.cos(a), 1.02*math.sin(a), 0), w, 14, sm=0); torus(.034, .007, (1.02*math.cos(a), 1.02*math.sin(a), 1.35), gd, seg=14, seg2=6)
+    extr(oc(1.28), .05, (0, 0, .93), 'wood#a8733f', 'xy', b=.014, holes=[[(x*.55, y*.55) for x, y in oc(1)[::-1]]]); extr(oc(.75), .012, (0, 0, .882), 'wood#7a4a2a', 'xy', b=0)
+    # scalloped canopy: swept striped gores with piping, valance, finial and bulbs
     for i in range(16):
-        a0, a1 = math.radians(i*22.5), math.radians(i*22.5+22.5)
-        V = np.array([(1.45*math.cos(a0), 1.45*math.sin(a0), 2.15), (1.45*math.cos(a1), 1.45*math.sin(a1), 2.15), (0, 0, 2.85)]); hull(np.vstack([V, V*[1, 1, 1]-[0, 0, .04]]), 'cloth'+('#e84a6a' if i % 2 else '#f8f4ec'))
-    ball(.1, (0, 0, 2.88), 'gold'); torus(.34, .06, (0, -.0, 3.25), 'food#a8602a', axis='y', seg=26, seg2=9); tube([(-.2, -.02, 3.0), (.05, -.06, 3.2), (.24, -.02, 3.45)], .055, 'food#a8602a', 9); tube([(.2, -.02, 3.0), (-.05, -.06, 3.2), (-.24, -.02, 3.45)], .055, 'food#a8602a', 9)
-    cyl(.2, .06, (-.5, -.9, 1.01), 'black', seg=26); cyl(.18, .012, (-.5, -.9, 1.07), 'food#f0d090', seg=26); rod((.35, -.95, 1.01), (.35, -.95, 1.5), .012, 'chrome'); [torus(.06, .016, (.35, -1.0+.05*0, 1.12+i*.1), 'food#a8602a', rot=(75, 0, 15*i), seg=16, seg2=7) for i in range(4)]; [cyl(.03, .15, (.75+.08*i, -.65+.07*i, 1.01), 'gloss'+c) for i, c in enumerate(('#6a3a20', '#e84a6a'))]
-    text('CREPES', .16, (0, -1.045, .4), 'paint#c8304a', t=.02)
+        a0, a1 = math.radians(i*22.5), math.radians(i*22.5+22.5); c = 'cloth'+('#e0406a' if i % 2 else '#fbf4ea')
+        R = lambda u: 1.45/math.cos(((a0+(a1-a0)*u)-math.radians(0)+math.pi/8*0) % (math.pi/4)-math.pi/8)*math.cos(math.pi/8)*1.04
+        f = lambda u, v: ((R(u)*(1-v)**1.0+.05*v)*math.cos(a0+(a1-a0)*u), (R(u)*(1-v)+.05*v)*math.sin(a0+(a1-a0)*u), 2.2+.62*v**1.35+.05*math.sin(math.pi*u)*(1-v)*.5); sheet(f, 4, 9, c, .012)
+        sheet(lambda u, v: (R(u)*1.004*math.cos(a0+(a1-a0)*u), R(u)*1.004*math.sin(a0+(a1-a0)*u), 2.205-.17*v*(.5+.5*math.sin(math.pi*u)**.6)), 8, 2, c, .008); q = f(0, 0); tube([f(0, v) for v in np.linspace(0, 1, 7)], .012, gd, 6, 0) if i % 2 == 0 else None
+        am = (a0+a1)/2; ball(.028, (R(.5)*1.01*math.cos(am), R(.5)*1.01*math.sin(am), 2.0), 'glow#ffe0a0*1.6', seg=10, rows=7)
+    lathe([(0, 0), (.1, 0), (.11, .03), (.05, .07), (.035, .13), (.06, .17), (.03, .2), (0, .2)], (0, 0, 2.78), gd, 24, sm=1)
+    # the giant salted pretzel
+    def pretzel(s, at_, rot, seg=12, salt=60, seed=1):
+        with at(*at_, rot=rot, s=s):
+            K = [(.1, -.36), (.2, -.2), (-.02, .0), (-.2, .16), (-.36, .02), (-.4, -.22), (-.24, -.42), (0, -.44), (.24, -.42), (.4, -.22), (.36, .02), (.2, .16), (.02, 0), (-.2, -.2), (-.1, -.36)]; K = [(-.16, .41), (-.05, .2), (.06, .04), (.2, -.14), (.37, -.24), (.47, -.08), (.42, .2), (.2, .39), (0, .43), (-.2, .39), (-.42, .2), (-.47, -.08), (-.37, -.24), (-.2, -.14), (-.06, .04), (.05, .2), (.16, .41)]
+            q = spline([(x, -(.05 if i in (2, ) else 0)+(.03 if i in (14, ) else 0)-(.045 if i in (0, 16) else 0), -z) for i, (x, z) in enumerate(K)], 4); t = np.linspace(-1, 1, len(q)); p = tube(q, list(.088-.034*np.abs(t)**2.2), 'food~.5#ffffff', seg, 0); shade(p, np.clip(ramp(ripple(p.V, 4, seed)*.4+.5+0*t[0], (0, '#7c3c12'), (.5, '#a8561c'), (1, '#c8782e')), 0, 1)); g = np.random.default_rng(seed)
+            for i in range(salt):
+                k = g.integers(3, len(q)-3); a = g.uniform(-1.3, 1.3); r = .088-.034*abs(t[k])**2.2; d = q[k+1]-q[k-1]; d /= np.linalg.norm(d); u = np.cross(d, (0, 1, 0)); rock(.026, .02, .018, tuple(q[k]+np.array((0, -1, 0))*r*math.cos(a)+u*r*math.sin(a)), 'gloss#fffdf6', tuple(g.uniform(0, 360, 3)), cuts=5, sub=0)
+    pretzel(1.25, (0, 0, 3.48), (0, 0, 0), 14, 90); rod((0, .03, 2.95), (0, .03, 3.12), .035, gd)
+    sign('PRETZELS', .15, (0, -1.31, 2.27), 'gloss#f8d860', t=.02, serif=True, edge='#7a2a3a') if False else None
+    sign('CREPES', .115, (0, -1.013, .5), 'paint#8a1f3a', t=.012, serif=True); [ball(.016, (x, -1.012, .45), gd, s=(1, .5, 1), seg=10, rows=6) for x in (-.1, 0, .1)]
+    # crepe griddle with batter spreader and a folded crepe, pretzel tree, sauces, till, cone stack
+    with at(-.45, -.98, .98):
+        cyl(.2, .06, m='steel', seg=34, b=.01); cyl(.19, .02, (0, 0, .06), 'gloss#202226', seg=34, b=.004); p = cyl(.168, .006, (0, 0, .08), 'food#ffffff', seg=34, b=0); shade(p, np.clip(ramp(ripple(p.V, 15, 3)*.6+.5, (0, '#d89a48'), (.6, '#f2d494'), (1, '#f8e4b0')), 0, 1)); rod((.02, -.03, .092), (.16, -.12, .16), .006, 'wood#c79a63', seg=7); rod((-.035, .0, .092), (.075, -.06, .092), .007, 'wood#c79a63', seg=7); [cyl(.014, .02, (.06*i-.06, -.2, .02), 'gloss#202226', axis='y', seg=12, b=0) for i in range(3)]
+    with at(-.86, -.62, .98, (0, 0, -38)):
+        cyl(.13, .008, m='ceramic', seg=28, b=.002); sheet(lambda u, v: (.0+.11*v*math.sin((u-.5)*1.5), -.06+.12*v*math.cos((u-.5)*1.5), .014+.012*math.sin(u*9)*v), 14, 7, 'food#eec988', .012); sheet(lambda u, v: (.004+.1*v*math.sin((u-.5)*1.4), -.058+.108*v*math.cos((u-.5)*1.4), .034+.01*math.sin(u*8+1)*v), 14, 7, 'food#e4b468', .008); [ball(.014, (.03*math.cos(a), .02*math.sin(a), .05), 'gloss#d8202a', s=(1, 1, 1.15), seg=10, rows=7) for a in (0, 2, 4)]; tube([(-.06, .05, .046), (-.02, .0, .052), (.02, .05, .05), (.05, .0, .05)], .004, 'gloss#3a1a0c', 5, 4)
+    with at(.32, -1.03, .98):
+        lathe([(0, 0), (.09, 0), (.09, .012), (.03, .025), (.012, .03), (.012, .56), (.022, .58), (0, .6)], m=gd, seg=24)
+        for i in range(4):
+            z = .17+.12*i; a = i*50; rod((0, 0, z+.07), (.1*math.sin(math.radians(a)), -.1*math.cos(math.radians(a)), z+.09), .006, gd, seg=7); pretzel(.19, (.1*math.sin(math.radians(a)), -.1*math.cos(math.radians(a)), z), (0, 0, a), 7, 10, i+2)
+    for i, c in enumerate(('#5a2a12', '#d8304a', '#f0c030')):
+        with at(.74+.09*i, -.72+.09*i, .98):
+            lathe([(0, 0), (.036, 0), (.038, .02), (.036, .12), (.024, .14), (.024, .152), (.008, .19), (0, .195)], m='gloss'+c, seg=16)
+    [lathe([(0, 0), (.006, 0), (.036, .15), (.033, .15), (0, .02)], (.99, -.3, .985+.02*i), 'paint#f0c878', 14) for i in range(5)]
+    with at(.3, .62, .92):
+        box(.34, .3, .14, m='gloss#c8304a', b=.02); extr([(-.15, 0), (.12, 0), (.12, .2), (-.0, .2)], .3, (0, 0, .14), 'gloss#c8304a', 'yz', b=.012)
+    bulbs((-1.0, -.42, 2.1), (.42, -1.0, 2.1), 0, .1) if False else None
 
 
 @asset('city', 'ice-cream-van-pastel', MK+' open-world-crime-sandbox', 'vehicle vendor summer')
 def _():
-    p, w = 'paint#f8b8cc', 'paint#fbf6ec'
-    box(1.9, 2.9, 1.75, (0, .55, .4), w, b=.12); box(1.92, 2.92, .5, (0, .55, .45), p, b=.1); extr(spline([(-.8, .45), (-2.0, .45), (-2.05, .9), (-1.75, 1.1), (-1.25, 1.95), (-.8, 2.05)][::-1], 3, True), 1.8, m=p, plane='yz', b=.08); box(1.55, .04, .72, (0, -1.6, 1.13), 'gloss#22384a', (-29, 0, 0)); [cyl(.13, .05, (s*.65, -2.05, .78), 'glow#fff4d0*1.3', axis='y') for s in sides()]; box(1.8, .14, .16, (0, -2.05, .4), 'chrome', b=.04)
-    for y in (-1.35, 1.3):
+    pk, w, mt = 'paint#f7afc6', 'paint#fdf7ea', 'paint#a9e4d4'; st = 'steel#e4e8ec'
+    # rounded body shell: superellipse sections swept from bonnet to tail, two-tone with a pinstripe
+    ys = [-2.06, -2.03, -1.92, -1.7, -1.5, -1.32, -1.05, -.85, -.6, 1.7, 1.9, 1.98]; top = [.78, .9, 1.0, 1.05, 1.1, 1.36, 1.86, 2.05, 2.12, 2.12, 2.06, 1.95]; hw = [.7, .8, .88, .92, .935, .94, .945, .95, .95, .95, .92, .84]
+    ysF = np.unique(np.r_[np.linspace(-2.06, 1.98, 44), ys]); T_, W_ = np.interp(ysF, ys, top), np.interp(ysF, ys, hw); n = 44; V, col = [], []
+    for y, t, h in zip(ysF, T_, W_):
+        for a in np.arange(n)*TAU/n:
+            c, s = math.cos(a), math.sin(a); e = .3; zc, zh = (t+.36)/2, (t-.36)/2; z = zc+zh*abs(s)**e*(1 if s > 0 else -1); x = h*abs(c)**e*(1 if c > 0 else -1)*(1-.07*max(0, (z-1.0)/1.1)); V.append((x, y, z))
+    V = np.array(V); m = len(ysF); F = np.array([t for i in range(m-1) for j in range(n) for t in ((i*n+j, (i+1)*n+j, (i+1)*n+(j+1) % n), (i*n+j, (i+1)*n+(j+1) % n, i*n+(j+1) % n))][::1])[:, ::-1]
+    f = V[:, 2]-(.9+.09*np.sin(V[:, 1]*2.4+.6)); P, up, dn = isocut(V, F, f)
+    # cut the serving hatch out of the left side
+    def part(P, Fc, m_):
+        q = P[Fc].mean(1); k = ~((q[:, 0] < -.5) & (q[:, 1] > -.25) & (q[:, 1] < 1.35) & (q[:, 2] > 1.12) & (q[:, 2] < 1.86)); u, inv = np.unique(Fc[k], return_inverse=True); emit(P[u], inv.reshape(-1, 3), m_, soft=50)
+    part(P, up, w); part(P, dn, pk); [extr([(x, z) for x, z in V[i*n:(i+1)*n][:, [0, 2]]], .01, (0, y, 0), q, 'xz', b=0) for i, y, q in ((0, -2.055, pk), (m-1, 1.972, pk))]
+    for s in sides():
+        tube([(s*(np.interp(y, ys, hw)+.004), y, .9+.09*math.sin(y*2.4+.6)) for y in np.linspace(-1.95, 1.9, 40)], .011, st, 6, 0)
+    X = -.95
+    # hatch: frame, counter, tubs under glass, cones, awning, menu lollies
+    box(.05, 1.72, .06, (X+.03, .55, 1.09), st, b=.008); box(.05, 1.72, .06, (X+.07, .55, 1.86), st, b=.008); [box(.05, .06, .78, (X+.05, .55+s*.83, 1.1), st, b=.008) for s in sides()]; box(.36, 1.8, .04, (X-.13, .55, 1.08), st, b=.012); [beam((X, .55+s*.7, .92), (X-.25, .55+s*.7, 1.07), .025, .025, st) for s in sides()]
+    box(1.6, 1.8, .02, (0, .55, .98), 'steel', b=0); box(.02, 1.8, .9, (.55, .55, 1.0), mt, b=0); box(.45, 1.5, .1, (X+.33, .55, 1.0), 'steel', b=0)
+    for i, c in enumerate(('#f8a8c0', '#fbeec0', '#7a4a30', '#a8dcb0', '#c8a0dc', '#f8c070')):
+        with at(X+.33, -.04+.235*i, 1.1):
+            box(.36, .2, .03, m=st, b=0); blob(.1, (0, 0, .05), 'snow'+c, (1.6, .9, .55), n=.18, freq=3, sub=2)
+    for i in range(3):
+        with at(X-.17, 1.0+.13*i, 1.1):
+            [lathe([(0, 0), (.006, 0), (.036, .13), (.04, .14), (.03, .14), (0, .02)], (0, 0, .03*k), 'food#d8a050', 12, (180, 0, 0) if False else (0, 0, 0)) for k in range(4)]
+    with at(0, .55, 0):
+        awning((X+.03, 1.98), (X-.55, 1.8), 1.8, 10, ('#f58aa8', '#fdf7ea'), .13, .03); [rod((X, s*.86, 1.5), (X-.53, s*.86, 1.79), .01, st, seg=7) for s in sides()]
+    for i, (y, k) in enumerate(((-.55, 0), (1.62, 1))):   # painted treats either side of the hatch
+        with at(X-.012 if i else X-.014, y, 1.3, (0, 3.5, -90)):
+            extr(rrect(.34, .5, .05, 5, 0, .25), .012, m=mt, b=0)
+            for j in range(4):
+                a, b = -.08+.16*(j % 2), .28 if j < 2 else .05; extr(np.vstack([[(-.045, 0), (.045, 0)], [(.045*math.cos(t), .11+.045*math.sin(t)) for t in np.linspace(0, math.pi, 8)]])+[a, b+.04], .02, (0, -.008, 0), 'gloss'+('#e8405a', '#f0b820', '#5ab8e0', '#7a4a30')[j], b=.003); box(.016, .012, .045, (a, -.008, b-.003), 'food#e0bc84', b=0)
+    # cab glass, wipers, mirrors, doors, grille, lamps
+    with at(0, -1.225, 1.62, (-29.5, 0, 0)):
+        extr(rrect(1.62, .68, .1, 5, 0, 0), .02, (0, -.052, -.09), 'gloss#1c1e22', b=0); extr(rrect(1.54, .6, .08, 5, 0, 0), .02, (0, -.064, -.09), 'gloss#1f3a4a', b=.004)
+        [rod((s*.12, -.085, -.39), (s*.55, -.085, -.16), .008, 'gloss#1c1e22', seg=6) for s in sides()]
+    for s in sides():
+        o = [(-1.02, 1.12), (-.5, 1.12), (-.5, 1.78), (-.78, 1.78)]; extr(o, .02, (s*.925, 0, 0), 'gloss#1f3a4a', 'yz', b=.003, rot=(0, 0, 0)) if s > 0 else extr([(-1.02, 1.12), (-.72, 1.12), (-.72, 1.78), (-.78, 1.78)], .02, (s*.925, 0, 0), 'gloss#1f3a4a', 'yz', b=.003)
+        tube([(s*.955, -.42 if s > 0 else -.7, .5), (s*.955, -.42 if s > 0 else -.7, 1.1)], .006, 'gloss#5a4a50', 4, 0); box(.03, .13, .028, (s*.965, -.56, 1.0), st, b=.005); tube([(s*.9, -1.12, 1.2), (s*1.05, -1.2, 1.24), (s*1.08, -1.2, 1.36)], .011, st, 7, 3); ball(.085, (s*1.08, -1.2, 1.42), pk, s=(1, .4, 1), seg=18, rows=11); cyl(.07, .006, (s*1.08, -1.168, 1.42), st, axis='y', seg=18, b=0)
+        with at(s*.66, -1.99, .84):
+            lathe([(.12, -.02), (.135, .02), (.125, .045), (.108, .05), (.105, .03)], m=st, seg=30, rot=(90, 0, 0)); ball(.106, (0, -.03, 0), 'glow#fff4d4*1.2', s=(1, .35, 1), seg=22, rows=12); ball(.038, (0, -.055, -.19), 'glow#ffa030*1.1', s=(1.3, .4, .8), seg=12, rows=7)
+        ball(.06, (s*.78, 1.985, .85), 'glow#e82030*.8', s=(.7, .3, 1.5), seg=14, rows=9)
+    extr(rrect(.74, .2, .09, 5, 0, 0), .03, (0, -2.06, .72), 'gloss#3a2a30', b=.006); [box(.68, .02, .016, (0, -2.08, .64+.04*i), st, b=0) for i in range(5)]; extr(star(5, .06, .03), .02, (0, -2.09, .75), 'gloss#e8405a', b=.004)
+    for y, d in ((-2.12, -1), (2.04, 1)):
+        tube([(-.95, y-d*.22, .44), (-.86, y-.0, .44), (0, y+d*.05, .44), (.86, y, .44), (.95, y-d*.22, .44)], .055, st, 11, 5)
+    box(.34, .015, .1, (0, -2.232, .4), w, b=.003); sign('1C3', .065, (0, -2.241, .417), 'gloss#1c1e22', t=.004)
+    for y in (-1.38, 1.3):
         for s in sides():
-            wheel(.33, .2, (s*.85, y, .33), rim='chrome', spokes=0, side=s)
-    [box(.03, .5, .5, (s*.91, -1.1, 1.15), 'gloss#22384a') for s in sides()]
-    X = -.96
-    box(.03, 1.6, .75, (X, .6, 1.2), 'black', b=0); box(.3, 1.7, .05, (X-.12, .6, 1.15), 'chrome'); [sheet(lambda u, v: (X-.5*u, -.25+.17*i+.17*v, 2.02-.22*u), 3, 1, 'cloth'+('#f08aa8' if i % 2 == 0 else '#fbf6ec'), .012) for i in range(10)]
-    with at(X-.0, .6, .72, (0, 0, -90)):
-        text('ICE CREAM', .17, m='paint#e84a7a', t=.02)
-    with at(0, .3, 2.12):
-        lathe([(.0, 0), (.06, 0), (.24, .62), (.26, .64), (0, .64)], m='food#d8a050', seg=24, flute=(12, .02)); blob(.26, (0, 0, .75), 'gloss#f8b0c8', n=.06, sub=3); blob(.2, (0, 0, 1.02), 'gloss#fbf4e0', n=.06, sub=3); ball(.07, (0, 0, 1.24), 'gloss#d8202a'); cyl(.2, .06, m='chrome')
-    [ball(.05, (X-.01, -.3+i*.4, .52), 'gloss'+c, s=(.3, 1, 1), seg=12, rows=8) for i, c in enumerate(('#8ad0f0', '#f0d050', '#a8e0a0', '#f08aa8'))]
+            wheel(.33, .2, (s*.84, y, .33), rim=w, spokes=0, side=s); lathe([(0, .05), (.03, .05), (.06, .035), (.1, .01), (.13, 0)][::-1], (s*.935, y, .33), st, 18, (0, s*90, 0)); loft([[(s*(.86+x), y+r*math.cos(t), .34+r*math.sin(t)) for x, r in ((-.1, .37), (.12, .37), (.12, .415), (-.1, .415))] for t in np.linspace(-.05, math.pi+.05, 15)], mt, soft=40)
+    # lettering, sprinkles, bunting, chime speaker and a giant sundae cone on the roof
+    sign('ICE CREAM', .17, (X-.012, .55, .66), 'gloss#e0346a', (0, 0, -90), t=.02, serif=True, edge='white', wide=1.05); sign('ICE CREAM', .24, (-X+.004, .5, 1.3), 'gloss#e0346a', (0, 0, 90), t=.02, serif=True, wide=1.05)
+    g = np.random.default_rng(2); [box(.01, .06, .018, (s*.957, g.uniform(-.9, 1.8), .46+.01*(_ % 9)+(_ > 8)*.09), 'gloss'+g.choice(['#f0c030', '#5ab8e0', '#7ac86a', '#ffffff', '#e8405a']), (g.uniform(0, 180), 0, 0), b=.004, c=True) for s in sides() for _ in range(18)]
+    lathe([(.0, 0), (.03, 0), (.035, .08), (.1, .2), (.105, .21), (.09, .2), (.02, .08)], (.4, -.62, 2.2), st, 24, (90, 0, 0)); box(.06, .1, .1, (.4, -.6, 2.1), st, b=.004)
+    with at(0, .5, 2.1):
+        lathe([(0, 0), (.24, 0), (.25, .02), (.22, .05), (.1, .07), (0, .07)], m=st, seg=34)
+        k = 26; cn = lambda a, z: ((.055+.225*z/.62)*(1+.0)*math.cos(a), (.055+.225*z/.62)*math.sin(a), .06+z); lathe([(.05, .06), (.06, .06), (.282, .68), (0, .68)], m='food#d89a48', seg=30); [tube([cn(d*z*3.2+a, z) for z in np.linspace(0, .6, 12)], .011, 'food#eec07a', 5, 0) for d in (-1, 1) for a in np.arange(9)*TAU/9]; torus(.285, .022, (0, 0, .68), 'food#eec07a', seg=36, seg2=8)
+        def scoop(r, z, c, s):
+            V, F = geo(11); lo = np.clip(-V[:, 2]+.1, 0, 1); a = np.arctan2(V[:, 1], V[:, 0]); R = r*(1+.035*fbm(V, 4, s, 3)+.14*np.exp(-((V[:, 2]+.62)/.16)**2)*(1+.4*np.sin(a*9+s))); emit(V*R[:, None]+[0, 0, z], F, 'snow~.5'+c, soft=70)
+        scoop(.27, .8, '#f8a8c4', 1); scoop(.235, 1.1, '#fbefc8', 2); scoop(.19, 1.36, '#a8dcc0', 3)
+        V, F = geo(12); k_ = V[:, 2] > .15+.28*np.sin(np.arctan2(V[:, 1], V[:, 0])*7); Fk = F[k_[F].all(1)]; u, inv = np.unique(Fk, return_inverse=True); emit(V[u]*.203+[0, 0, 1.36], inv.reshape(-1, 3), 'gloss#4a2412', soft=70); ball(.062, (0, 0, 1.6), 'gloss#d8182a', seg=20, rows=13); tube([(0, 0, 1.65), (.02, 0, 1.72), (.06, 0, 1.78)], .006, 'leaf#5a7a2a', 5, 3)
+        [box(.036, .011, .011, tuple(np.array((math.cos(a)*math.cos(e), math.sin(a)*math.cos(e), math.sin(e)))*.206+[0, 0, 1.36]), 'gloss'+pick('#f0c030', '#5ab8e0', '#ffffff', '#e8405a'), (rand(0, 90), rand(0, 90), rand(0, 180)), b=0, c=True) for a, e in zip(g.uniform(0, TAU, 40), g.uniform(.5, 1.4, 40))]
+        with at(.16, .02, 1.08, (0, 22, 0)):
+            extr([(-.05, 0), (.05, 0), (.05, .5), (-.05, .5)], .02, m='food#c88a48', b=.004); [box(.1, .024, .008, (0, 0, .06*i+.03), 'food#a86a30', b=0) for i in range(8)]
 
 
 @asset('food', 'kebab-skewers-grill', MK, 'barbecue bbq charcoal meat')
 def _():
-    m = 'blackiron'
-    box(.8, .4, .02, (0, 0, .6), m); [box(.8, .02, .18, (0, s*.2, .6), m) for s in sides()]; [box(.02, .4, .18, (s*.4, 0, .6), m) for s in sides()]; [rod((x*.36, y*.17, .6), (x*.42, y*.22, 0), .014, m) for x in sides() for y in sides()]; box(.7, .3, .02, (0, 0, .22), 'steel')
-    for i in range(46):
-        a = i*2.4; k = math.sqrt(i/46)
-        rock(.07, .06, .05, (.36*k*math.cos(a), .16*k*math.sin(a), .62), 'black' if i % 3 else 'glow#ff5a1a*1.4', sub=1)
-    for i in range(5):
-        with at(-.3+i*.15, 0, .8):
-            rod((0, -.36, 0), (0, .28, 0), .004, 'chrome'); [((blob(.03, (0, -.15+k*.05, 0), 'food#8a4a24', (1, .75, .9), n=.15, sub=2)) if k % 2 == 0 else box(.05, .014, .05, (0, -.15+k*.05, 0), 'gloss'+('#d8302a', '#4a9a3a', '#f0b828')[(i+k//2) % 3], c=True, b=.005)) for k in range(7)]
-    cyl(.03, .14, (.28, .02, .24), 'gloss#c8302a'); lathe([(0, 0), (.05, 0), (.08, .05), (.075, .05), (0, .01)], (-.2, 0, .24), 'steel', 20); None
+    m = 'steel#3a3c40'; g = np.random.default_rng(5)
+    # folded steel trough with air slots, rolled rim, wooden handles, splayed legs and shelf
+    for s in sides():
+        o = [(-.4, 0), (.4, 0), (.4, .17), (-.4, .17)]; extr(o, .012, (0, s*.2, .6), m, 'xz', b=.002, holes=[[(x-.022, .05), (x-.022, .065), (x+.022, .065), (x+.022, .05)] for x in np.linspace(-.33, .33, 8)]); box(.012, .39, .17, (s*.4, 0, .6), m, b=0); tube([(-.41, s*.206, .772), (.41, s*.206, .772)], .009, 'steel', 8, 0); tube([(s*.406, -.206, .772), (s*.406, .206, .772)], .009, 'steel', 8, 0)
+        tube([(s*.405, -.08, .7), (s*.46, -.075, .7), (s*.46, .075, .7), (s*.405, .08, .7)], .008, 'steel', 8, 2); cyl(.016, .13, (s*.462, 0, .7), 'wood#8a5a34', axis='y', c=True, seg=14, b=.004)
+        for y in sides():
+            tube([(s*.37, y*.18, .62), (s*.4, y*.205, .3), (s*.44, y*.235, .012)], .014, m, 10, 2); cyl(.022, .014, (s*.441, y*.236, 0), 'gloss#22242a', seg=14, b=.003); [cyl(.007, .01, (s*x, y*.208, .73), 'steel', axis='y', seg=6, c=True, b=0) for x in (.38, )]
+    box(.8, .39, .012, (0, 0, .6), m, b=0); [rod((-.41, y, .24), (.41, y, .24), .006, 'steel', seg=7) for y in np.linspace(-.2, .2, 9)]; [rod((x, -.21, .235), (x, .21, .235), .007, 'steel', seg=7) for x in (-.4, 0, .4)]
+    # coals, ash-dusted and glowing at the heart, with low flames
+    for i in range(74):
+        a = i*2.39996; k = math.sqrt((i+.5)/74); x, y = .365*k*math.cos(a), .165*k*math.sin(a); h = i % 5
+        rock(rand(.045, .07), rand(.04, .06), rand(.035, .05), (x, y, .625+.012*(1-k)+(.02 if i % 3 == 0 else 0)), 'glow'+('#ff4a10*1.1' if h == 0 else '#ff8a20*1.4') if h in (0, 2) else 'leaf'+pick('#2a2624', '#4a4644', '#8a8680', '#1c1a1a'), sub=1, cuts=7)
+    [flame(rand(.05, .1), .02, (rand(-.3, .3), rand(-.12, .12), .635), n=3) for _ in range(9)]
+    # skewers: seared cubes, peppers, onion and tomato
+    def meat(y, s, seed, w=.05):
+        V, F = geo(7); P = np.sign(V)*np.abs(V)**.55*[.5, .46, .48]*w*(1+.13*waves(V, 2.6, seed))[:, None]; q = ripple(V, 4, seed); ch = np.exp(-(((V[:, 1]*2.4+seed) % 1-.5)/.16)**2)*(np.abs(V[:, 2]) > .3); c = ramp(q, (-1, '#5a2410'), (0, '#95491f'), (.6, '#bb6a30')); emit(P, F, 'food~.5#ffffff', (0, y, 0), soft=70, tint=np.clip(c*(1-.75*ch)[:, None], 0, 1))
+    for i in range(6):
+        with at(-.31+.124*i, 0, .803, (0, [0, 35, -20, 60, 10, -40][i], [0, 1.5, -2, 1, -1, 2][i])):
+            box(.006, .62, .0025, (0, -.03, 0), 'steel', c=True, b=0); extr([(-.003, 0), (.003, 0), (0, .025)], .0025, (0, .28, -.00125), 'steel', 'xy', b=0); tube([(.014*math.sin(t), -.352-.014+.014*math.cos(t), 0) for t in np.linspace(0, TAU, 12)[:-1]], .003, 'steel', 6, 0, True)
+            y = -.17
+            for k in range(9):
+                kind = 'mpmomtmpm'[(k+(i % 2)*0)]
+                if kind == 'm':
+                    meat(y+.02, 1, i*11+k); y += .047
+                elif kind == 'p':
+                    c = ('#d42a1c', '#3f9a34', '#f0b020')[(i+k) % 3]; f = lambda u, v: ((u-.5)*.05, .004+.009*math.cos((u-.5)*3)+.003*math.sin(v*5), (v-.5)*.05); p = sheet(f, 6, 5, 'gloss'+c, .007, (0, y, 0)); y += .017
+                elif kind == 'o':
+                    [sheet(lambda u, v: ((u-.5)*.046*(1-.2*q), .003+.007*q+.007*math.cos((u-.5)*3), (v-.5)*.044), 5, 4, 'gloss'+('#f0e2ec' if q else '#c890b8'), .003, (0, y, 0)) for q in range(2)]; y += .02
+                else:
+                    ball(.021, (0, y+.014, 0), 'gloss#e0301c', s=(1, .9, 1), seg=16, rows=10); y += .036
+    # tongs, sauce with brush, plate of flatbread and herbs below; steam curls
+    with at(-.2, 0, .247):
+        lathe([(0, 0), (.07, 0), (.12, .014), (.118, .018), (.065, .006), (0, .006)], m='ceramic#e8e2d4', seg=32)
+        for k in range(3):
+            V, F = geo(9); emit(V*[.085-.006*k, .062, .011]*(1+.06*waves(V, 3, k))[:, None]+[.01*k, 0, .017+.013*k], F, 'food#ffffff', soft=70, tint=np.clip(ramp(ripple(V*[1, 1, 0], 5, k+3), (-.6, '#e8c890'), (.2, '#dcae68'), (.8, '#8a5424')), 0, 1))
+        foliage([((.0, 0, .062), None)], .035, 12, .03, .016, tint=('#2f7a2a', '#6ab83a')); [extr([(.02*math.cos(t), .02*math.sin(t)) for t in np.linspace(0, math.pi, 9)], .012, (.05, -.05+.022*i, .05), 'gloss#f4d030', b=.002, rot=(20, 0, 70)) for i in range(2)]
+    with at(.2, .02, .247):
+        lathe([(0, 0), (.04, 0), (.055, .05), (.056, .055), (.05, .055), (.036, .008), (0, .008)], m='ceramic#a8381f', seg=26); cyl(.05, .003, (0, 0, .043), 'gloss#6a1c0c', seg=24, b=0); rod((.01, 0, .045), (.09, .02, .13), .006, 'wood#c79a63', seg=8); box(.022, .012, .03, (.012, 0, .035), 'fur#d8c8a0', (0, 40, 0), b=0) if False else None
+    lathe([(0, 0), (.026, 0), (.028, .01), (.028, .1), (.017, .125), (.017, .135), (.006, .17), (0, .172)], (.32, .06, .247), 'gloss#c8301c', 18)
 
 
 @asset('food', 'corn-roasted-cob-stand', MK, 'elote grilled street snack')
 def _():
-    box(.4, .2, .02, m='oak'); [box(.02, .2, .1, (s*.19, 0, .02), 'oak') for s in sides()]; box(.4, .2, .015, (0, 0, .115), 'oak')
+    g = np.random.default_rng(4)
+    # rustic rack with a chalk label, parchment, lime and chilli dish
+    boards(.44, .22, 3, .018, (0, 0, 0), 'wood#9a6a3c'); [box(.02, .2, .1, (s*.19, 0, .018), 'wood#8a5a34', b=.003) for s in sides()]; box(.42, .19, .014, (0, .0, .118), 'wood#b07a48', b=.003); box(.42, .012, .07, (0, -.1075, .034), 'wood#8a5a34', b=.003); sign('ELOTE', .04, (0, -.114, .05), 'gloss#f8f0dc', t=.004, serif=True); [cyl(.004, .004, (x, -.1135, .07), 'steel', axis='y', seg=8, c=True, b=0) for x in (-.19, .19)]
+    def cob(k, dress):
+        # rows of plump kernels set round a tapering core, some charred
+        prof = lambda z: np.interp(z, [0, .02, .06, .13, .17, .195], [.0165, .0215, .0235, .0215, .0155, .006]); lathe([(0, .0)]+[(prof(z)*.9, z) for z in np.linspace(0, .195, 9)]+[(0, .197)], m='food#d89a28', seg=16)
+        V0, F0 = geo(2); F0 = F0[(V0[F0][:, :, 0] > -.3).all(1)]; u0, inv = np.unique(F0, return_inverse=True); V0, F0 = V0[u0], inv.reshape(-1, 3); V0 = np.sign(V0)*np.abs(V0)**.75; P, F, T = [], [], []; n = 13
+        for j in range(21):
+            z = .008+.0091*j; r = prof(z); w = TAU*r/n*.56
+            for i in range(n):
+                a = i*TAU/n+.03*math.sin(j*.7+k)+.02*g.normal(); d = np.array((math.cos(a), math.sin(a), 0)); t = np.array((-d[1], d[0], 0)); u = np.array((0, 0, 1)); q = d*r*.93+u*(z+.0008*g.normal()); s = g.uniform(.9, 1.08); P.append(q+(V0[:, :1]*d*.0052+V0[:, 1:2]*t*w+V0[:, 2:]*u*.0051)*s); F.append(F0+len(P)*len(V0)-len(V0)); ch = max(0, math.sin(a*2+k*2)*.7+.5*math.sin(z*60+k)+g.normal(0, .25)-.35); T.append(np.tile(ramp(np.array([ch]), (0, '#f6c62c' if g.random() > .25 else '#f9d860'), (.35, '#d88a1c'), (.8, '#5a2a0e')), (len(V0), 1)))
+        emit(np.vstack(P), np.vstack(F), 'gloss#ffffff', soft=80, tint=np.clip(np.vstack(T), 0, 1))
+        if dress:   # crema ribbons, crumbled cheese, chilli dust
+            for q in range(3):
+                tube([((prof(z)+.0035)*math.cos(z*70*(1 if q % 2 else -1)+q*2), (prof(z)+.0035)*math.sin(z*70*(1 if q % 2 else -1)+q*2), z) for z in np.linspace(.03, .185, 34)], .0028, 'gloss#fdf8ea', 6, 0)
+            for c, m, n_, s in (('w', 'leaf#fffaf0', 50, (.0016, .0034)), ('r', 'leaf#c8301a', 36, (.0009, .0018))):
+                for _ in range(n_):
+                    z, a = g.uniform(.03, .19), g.uniform(0, TAU); r = prof(z)+.005; e = g.uniform(*s); rock(e*2, e*2, e*2, (r*math.cos(a), r*math.sin(a), z), m, tuple(g.uniform(0, 360, 3)), cuts=4, sub=0)
     for i in range(3):
-        with at(-.12+i*.12, 0, .13):
-            rod((0, 0, -.03), (0, 0, .06), .006, 'pine'); lathe([(0, .045), (.018, .05), (.024, .08), (.023, .16), (.014, .21), (0, .22)], m='food#f0c030', seg=18)
-            for j in range(13):
-                z = .058+j*.0117
-                r = np.interp(z, [.05, .08, .16, .21], [.018, .0235, .0225, .013])
-                [ball(.0052, (r*math.cos(a+j*.2), r*math.sin(a+j*.2), z), 'gloss'+('#f4c838' if (int(a*7)+j*3+i) % 5 else '#8a4a1a'), s=(1, 1, .95), seg=6, rows=4) for a in np.arange(13)*TAU/13]
-            if i == 1:
-                [blob(.012, (.017*math.cos(q*2.4), .017*math.sin(q*2.4), .19-.012*q), 'gloss#fbf6ea', (1, 1, .8), sub=1) for q in range(5)]
-            [leaf(.1, .035, (0, 0, .045), 'leaf#a8c060', (0, -20-10*(k % 2), k*72), droop=.7, t=.001) for k in range(5)]
+        with at(-.125+.125*i, .0, .132, ((-5, 4), (3, -3), (-4, -5))[i]+(i*50,)):
+            tube([(0, 0, -.1), (0, 0, .02)], [.0045, .005], 'wood#d8b27a', 8, 0); lathe([(0, .012), (.012, .014), (.019, .03), (.012, .034), (0, .034)], m='leaf#b8c878', seg=14)
+            with at(0, 0, .033):
+                cob(i, i == 1)
+            for k in range(8):   # peeled husk curling down, veined
+                a = math.radians(k*45+10*i); L_ = rand(.09, .13); w = rand(.016, .022); ph = rand(0, 6); up = k % 4 == 1
+                def hk(u, v):
+                    t = u-.5; o = (.027 if up else .017)+L_*(.62*v**1.3 if not up else .2*v); z = .03+L_*((.42*math.sin(min(v*2.1, 1.9))-.95*max(0, v-.38)**1.25) if not up else .95*v); ww = w*math.sin(math.pi*min(1, .16+.84*v))**.7*(1-.1*v); return ((o+.006*math.sin(v*8+ph)-.5*t*t*w*2)*math.cos(a)-2*ww*t*math.sin(a), (o+.006*math.sin(v*8+ph)-.5*t*t*w*2)*math.sin(a)+2*ww*t*math.cos(a), z+.0016*math.sin(t*38)*v)
+                p = sheet(hk, 9, 10, 'leaf#ffffff', 0); M_ = np.linalg.norm(p.V-p.V.mean(0), axis=1); u_ = np.repeat(np.linspace(0, 1, 11), 10) if False else ripple(p.V, 60, k); shade(p, np.clip(ramp(u_, (-.8, '#8aa048'), (0, '#c8cc80'), (.8, '#e4dca4')), 0, 1))
+            for k in range(9):   # corn silk
+                a = k*.7; tube([(.004*math.cos(a), .004*math.sin(a), .222), (.012*math.cos(a), .012*math.sin(a), .24), (.028*math.cos(a+.4), .028*math.sin(a+.4), .236+.006*(k % 3))], [.0009, .0008, .0004], 'hair#c89a50', 4, 3)
+    # on the counter: lime wedges, salt dish
+    for x, y, r in ((.145, -.145, 20), (.185, -.135, 80)):
+        with at(x, y, .016, (0, 0, r)):
+            V, F = geo(9); k_ = V[:, 2] > -.02; ball(.018, (0, 0, -.0), 'gloss#5aa82a', s=(1.2, 1, 1), seg=20, rows=8, lo=-90, hi=0); lathe([(0, .0), (.0165, .0), (.018, -.001)], m='gloss#e4f0b0', seg=20); [extr([(.002, 0), (.0135, -.0046), (.015, 0), (.0135, .0046)], .001, (0, 0, .0004), 'gloss#b4dc60', 'xy', b=0, rot=(0, 0, a)) for a in range(0, 360, 40)]
+    with at(-.16, -.15, 0):
+        lathe([(0, 0), (.022, 0), (.036, .018), (.034, .019), (.02, .004), (0, .004)], m='ceramic#a8401f', seg=26); lathe([(0, .02), (.012, .017), (.03, .013), (0, .012)], m='sand~.1#c8361c', seg=22)
 
 
 @asset('food', 'churros-chocolate-dip', MK, 'spanish fried dessert')
 def _():
-    lathe([(0, 0), (.035, 0), (.05, .14), (.048, .14), (.033, .004), (0, .004)], m='paper#c8302a', seg=26)
-    for i in range(7):
-        a = i*2.4; r = .024*math.sqrt(i/7)
-        p, q = np.array((r*.6*math.cos(a), r*.6*math.sin(a), .03)), np.array((r*2.2*math.cos(a), r*2.2*math.sin(a), .2+.02*(i % 3)))
-        d = q-p; n = np.cross(d, (0, 1, .2)); n /= np.linalg.norm(n); m = np.cross(d/np.linalg.norm(d), n)
-        loft([[tuple(p+d*t+(n*math.cos(b)+m*math.sin(b))*(.0095 if k % 2 else .0066)*(1 if 0 < t < 1 else .7)) for k, b in enumerate(np.arange(12)*TAU/12)] for t in (0, .03, .5, .97, 1)], 'food#c8803a', soft=20)
-        [box(.0018, .0018, .0018, tuple(p+d*rand(.6, .98)+(n*math.cos(b)+m*math.sin(b))*.0095), 'white', b=0) for b in np.linspace(0, 6, 9)]
-    with at(.11, -.02, 0):
-        cup(.034, .04, .003, (0, 0, 0), 'ceramic#f4f0e8'); cyl(.0305, .004, (0, 0, .031), 'gloss#3a1a0c', seg=26)
-        rod((.01, 0, .02), (-.03, .03, .12), .009, 'food#c8803a')
+    g = np.random.default_rng(7)
+    # star-ridged churros crusted with sugar, each with its own curl
+    def churro(q, r=.0098, sugar=120, dip=0., seed=1):
+        q = spline(q, 4); n = len(q); T = np.gradient(q, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; u = np.cross(T[0], (.3, .5, .1)); u /= np.linalg.norm(u); R_, C, K = [], [], []; m = 24; a = np.arange(m)*TAU/m
+        for i in range(n):
+            u = u-T[i]*(u @ T[i]); u /= np.linalg.norm(u); v = np.cross(T[i], u); t = i/(n-1); e = r*min(1, .55+7*min(t, 1-t)); f = (1+.17*np.cos(6*a+t*2.4))*(1+.03*math.sin(i*2.2+seed)); R_.append(q[i]+(u*np.cos(a)[:, None]+v*np.sin(a)[:, None])*(e*f)[:, None]); k = np.cos(6*a+t*2.4); C.append(ramp(k+.5*math.sin(i*1.3+seed), (-1.2, '#8a4714'), (0, '#c47a2c'), (1.2, '#e2a450')))
+        V = np.vstack(R_+[q[:1]-T[:1]*r*.2, q[-1:]+T[-1:]*r*.2]); c = np.vstack(C+[lin('#d89a4a')[None], lin('#d89a4a')[None]]); F = [t for i in range(n-1) for j in range(m) for t in ((i*m+j, i*m+(j+1) % m, (i+1)*m+(j+1) % m), (i*m+j, (i+1)*m+(j+1) % m, (i+1)*m+j))]+[(n*m, (j+1) % m, j) for j in range(m)]+[(n*m+1, (n-1)*m+j, (n-1)*m+(j+1) % m) for j in range(m)]
+        emit(V, F, 'food~.25#ffffff', soft=70, tint=np.clip(c, 0, 1))
+        for _ in range(sugar):
+            i = g.integers(int(n*dip), n-1); j = g.integers(0, m); p = R_[i][j]+(q[i]-R_[i][j])*.04; s = g.uniform(.0007, .0014); box(s, s, s, tuple(p), 'gloss#fffaf0', tuple(g.uniform(0, 90, 3)), b=0, c=True)
+        if dip:
+            k = max(3, int(n*dip)); rr = [r*1.17*(.75 if i == 0 else 1)*(1+.05*math.sin(i*3)) for i in range(k)]; tube(q[:k], rr, 'gloss#3a180a', 16, 0); e = q[0]; tube([e, e-[0, 0, .012], e-[0, 0, .02]], [.005, .003, .0035], 'gloss#3a180a', 8, 2)
+    # printed paper cone with a crimped rim, standing in a wire holder
+    n = 48; cn = lambda u, v, o=0: ((.018+.036*v+.0016*math.cos(u*TAU*24)*v**6+o)*math.cos(u*TAU), (.018+.036*v+.0016*math.cos(u*TAU*24)*v**6+o)*math.sin(u*TAU), .012+.138*v)
+    for i in range(12):
+        sheet(lambda u, v: cn((i+u)/12, v), 8, 8, 'leaf'+('#d02c24' if i % 2 else '#fbf4e4'), 0); 
+    sheet(lambda u, v: cn(1-u, v, -.0012), 48, 6, 'leaf#fbf4e4', 0); cyl(.018, .002, (0, 0, .0125), 'leaf#fbf4e4', seg=24, b=0)
+    [torus(r, .0016, (0, 0, z), 'steel', seg=40, seg2=7) for r, z in ((.049, .118), (.0315, .055), (.042, .002))]; [tube([(.0315*math.cos(a), .0315*math.sin(a), .055), (.05*math.cos(a), .05*math.sin(a), .118)], .0014, 'steel', 6, 0) for a in np.arange(4)*TAU/4+.78]; [tube([(.0315*math.cos(a), .0315*math.sin(a), .055), (.036*math.cos(a), .036*math.sin(a), .03), (.042*math.cos(a), .042*math.sin(a), .002)], .0014, 'steel', 6, 3) for a in np.arange(4)*TAU/4+.78]
+    for i in range(8):
+        a = i*2.4; r = .034*math.sqrt((i+.3)/8); d = np.array((math.cos(a), math.sin(a), 0)); h = .2+.022*(i*5 % 4)/3; b = d*r*.42+[0, 0, .035]; t = d*r*1.75+[0, 0, h]; s = np.array((-d[1], d[0], 0))*rand(-.012, .012); churro([b, b*.6+t*.4+s*.6, b*.3+t*.7+s, t], sugar=60, seed=i)
+    # cup of thick chocolate on a saucer, one churro mid-dip, a looped churro and spilled sugar
+    with at(.125, -.02, 0):
+        lathe([(0, 0), (.03, 0), (.034, .003), (.056, .009), (.058, .011), (.054, .0115), (.032, .006), (0, .005)], m='ceramic#f6f1e6', seg=44); torus(.0555, .0011, (0, 0, .0112), 'gloss#c8281e', seg=44, seg2=5)
+        with at(0, 0, .006):
+            lathe([(0, 0), (.02, 0), (.021, .003), (.031, .016), (.036, .036), (.0365, .046), (.034, .0462), (.033, .036), (.028, .016), (0, .008)], m='ceramic#f6f1e6', seg=44, sm=1); torus(.0364, .0009, (0, 0, .041), 'gloss#c8281e', seg=44, seg2=5); tube([(.034, 0, .038), (.052, 0, .038), (.055, 0, .024), (.044, 0, .013), (.03, 0, .015)], .0034, 'ceramic#f6f1e6', 10, 5, flat=1.2)
+            sheet(lambda u, v: (.0337*v*math.cos(u*TAU), .0337*v*math.sin(u*TAU), .0365+.0012*math.sin(v*16-u*TAU)*(1-v)), 36, 9, 'gloss#3a180a', 0)
+            churro([(-.006, -.004, .03), (-.02, -.012, .062), (-.036, -.018, .098), (-.05, -.03, .13)], sugar=60, dip=.3, seed=20); tube([(.012*math.cos(t)*(1-t/14), .01*math.sin(t)*(1-t/14), .0378) for t in np.linspace(0, 9, 26)], .0011, 'gloss#fbf1dc', 5, 0)
+    churro([(.02+.026*math.cos(t), -.095+.018*math.sin(t), .0102+(.012 if t > 5.2 else 0)*min(1, (t-5.2)*1.4)) for t in np.linspace(-.7, 6.4, 13)], .0092, 80, 0, 30); churro([(-.1, -.05, .01), (-.075, -.066, .0105), (-.048, -.072, .01), (-.02, -.085, .01)] if False else [(-.13, -.02, .01), (-.115, -.05, .0102), (-.09, -.078, .01), (-.055, -.1, .01)], sugar=60, seed=31)
+    extr(spline([(-.16, -.13, 0), (.2, -.135, 0), (.205, .07, 0), (-.155, .075, 0)], 1, True)[:, :2], .0012, (0, 0, -.0012), 'leaf#e8dcc0', 'xy', b=0)
+    for _ in range(90):
+        s = g.uniform(.0007, .0013); box(s, s, s, (g.normal(-.0, .06), g.normal(-.075, .025), .0002), 'gloss#fffaf0', (0, 0, g.uniform(0, 90)), b=0)
+    [tube([(-.1+.012*k, -.005+.004*k, .005), (-.06+.012*k, .025+.004*k, .005)], .0042, 'wood#8a4a24', 9, 0) for k in range(3)]
 
 
 @asset('food', 'cotton-candy-pink', MK+' party-minigames', 'candyfloss fair sweet')
 def _():
-    for k, (x, c) in enumerate(((0, '#f8b0d0'), (.24, '#a8d0f8'))):
-        lathe([(0, 0), (.005, 0), (.02, .19), (0, .19)], (x, 0, 0), 'paper#f4f0e4', 18); blob(.095, (x, 0, .27), 'snow'+c, (1, 1, 1.2), n=.16, freq=3, sub=4); [blob(.045, (x+.07*math.cos(i*2.1), .07*math.sin(i*2.1), .21+.035*(i % 4)), 'snow'+c, n=.2, freq=3, sub=2) for i in range(7)]
-        tube([(x+(.1+.0*t)*math.cos(t*3)*math.sin(.5+t*.42), .1*math.sin(t*3)*math.sin(.5+t*.42), .27-.12*math.cos(.5+t*.42)) for t in np.linspace(0, 5, 40)], .006, 'snow'+c, 6, 0)
+    g = np.random.default_rng(3)
+    # clouds of spun sugar: billowed core wrapped in fine drifting strands
+    def floss(x, y, c, s, seed):
+        with at(x, y, .27*s, s=s):
+            V, F = geo(20); q = np.stack([waves(V, 1.9, seed+k) for k in range(3)], 1); W_ = V+.16*q; r = .086*(1+.3*np.abs(fbm(W_, 1.5, seed+5, 3))+.1*np.abs(waves(W_, 4.5, seed+2))+.025*waves(W_, 13, seed+3)); P = V*r[:, None]*[1, .96, 1.16]; hi = np.clip(.55+.45*fbm(W_, 2.6, seed+9, 3), 0, 1); emit(P, F, 'snow~.12#ffffff', soft=80, tint=np.clip(lin(c[0])+(lin(c[1])-lin(c[0]))*hi[:, None], 0, 1))
+            sk = (P, F, V, np.tile(lin(c[1]), (len(P), 1)))
+            for i in range(60):   # strands swept round the stick
+                z = g.uniform(-.92, .92); a0 = g.uniform(0, TAU); sp = g.uniform(1.2, 2.6); t = np.linspace(0, 1, 13); tl = g.normal(0, .22); D = np.stack([np.cos(a0+sp*t)*np.sqrt(1-np.clip(z+tl*t, -.97, .97)**2), np.sin(a0+sp*t)*np.sqrt(1-np.clip(z+tl*t, -.97, .97)**2), np.clip(z+tl*t, -.97, .97)], 1); wv = .16*np.stack([waves(D, 1.9, seed+k) for k in range(3)], 1); R = .086*(1+.3*np.abs(fbm(D+wv, 1.5, seed+5, 3))+.1*np.abs(waves(D+wv, 4.5, seed+2)))*(1.0+g.uniform(.0, .025)*np.sin(t*math.pi)); p = tube(D*R[:, None]*[1, .96, 1.16], list(.0017*np.sin(math.pi*np.clip(t, .04, .96))**.6), 'leaf#ffffff', 5, 0, flat=.5); shade(p, lin(c[1] if i % 3 else c[2]))
+            hairs(sk, 700, .022, .0016, lambda P: np.stack([-P[:, 1], P[:, 0], .02*np.sin(P[:, 0]*90)], 1), .14, 'leaf#ffffff', seed+1, tips=1.05, root=1.)
+            for i in range(4):   # torn wisps drifting off
+                a, z = g.uniform(0, TAU), g.uniform(-.05, .1); b = np.array((.085*math.cos(a), .085*math.sin(a), z)); tube([b*.9, b*1.12+[0, 0, .008], b*1.24+g.normal(0, .008, 3), b*1.34+g.normal(0, .014, 3)], [.004, .002, .0012, .0003], 'leaf'+c[2], 5, 4)
+            [ball(g.uniform(.0014, .0024), tuple((lambda d: d*.093*[1, .96, 1.12])((lambda d: d/np.linalg.norm(d))(g.normal(size=3)))), 'gem#ffffff', seg=6, rows=4) for _ in range(26)]
+        # spiral-printed paper cone with rolled seam
+        for i in range(6):
+            sheet(lambda u, v: ((.0045+.0175*v)*s*math.cos(TAU*(i+u)/6+v*7), (.0045+.0175*v)*s*math.sin(TAU*(i+u)/6+v*7), (.002+.2*v)*s), 5, 22, 'leaf'+(c[3] if i % 2 else '#fbf6ea'), 0)
+        lathe([(0, .002*s), (.0045*s, .002*s)], (x, y, 0), 'leaf#fbf6ea', 14)
+    P_, B_ = ('#ee86b8', '#fbb6d6', '#ffe0ef', '#e0407e'), ('#7ab8ee', '#b0dafa', '#e0f3ff', '#3a86d0')
+    # vendor stand: scalloped tray on a turned foot with holes for the cones, bulbs round the rim
+    with at(0, 0, 0):
+        lathe([(0, 0), (.085, 0), (.088, .006), (.07, .014), (.03, .02), (.022, .03), (.026, .05), (.02, .07), (.03, .09), (.06, .1), (.06, .104), (0, .104)], m='gloss#fbf4e6', seg=40, sm=0); o = [((.2+.008*abs(math.sin(a*8)))*math.cos(a), (.12+.008*abs(math.sin(a*8)))*math.sin(a)) for a in np.arange(96)*TAU/96]; extr(o, .016, (0, 0, .104), 'gloss#e0407e', 'xy', b=.003); extr([(x*.93, y*.9) for x, y in o], .004, (0, 0, .12), 'gloss#fbf4e6', 'xy', b=0)
+        for a in np.arange(20)*TAU/20:
+            ball(.0065, (.204*math.cos(a), .125*math.sin(a), .112), 'glow#ffe6a0*1.4', seg=10, rows=7)
+        for i in range(24):   # candy sprinkled on the tray
+            a, r = g.uniform(0, TAU), math.sqrt(g.random()); x, y = .17*r*math.cos(a), .09*r*math.sin(a); ball(.0055, (x, y, .128), 'gloss'+pick('#f0c030', '#5ab8e0', '#e8405a', '#7ac86a', '#fbf4e6'), s=(1, 1, .8), seg=10, rows=6)
+    for x, y, c, s, k in ((-.105, .0, P_, 1.0, 1), (.105, .02, B_, .95, 40)):
+        lathe([(.018, .124), (.024, .124), (.024, .15), (.018, .15)], (x, y, 0), 'gloss#e0407e', 22)
+        with at(x, y, .122, (0, 5 if x > 0 else -5, 0)):
+            floss(0, 0, c, s, k)
+    with at(.0, -.075, .124):   # a small one lying in a striped bag
+        pass

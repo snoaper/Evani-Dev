@@ -577,6 +577,8 @@ def sign(s, h, at_=(0, 0, 0), m='white', rot=(0, 0, 0), t=None, w=None, serif=Fa
     t, w, k = t or h*.12, w or h*.17, h/6
     adv = {'I': 2.6 if not serif else 3.4, ' ': 3., '1': 4., '!': 2.6, 'M': 6.2, 'W': 6.2}
     total = sum(adv.get(c, 5.6) for c in s)*k*wide
+    size = h*float(np.linalg.norm(S.stack[-1][:3, 0]))/S.size if S.size else 0  # small print needs fewer points
+    fine_, nc = size > .045, 10 if size > .045 else 7
     with at(*at_, rot=rot):
         x = -total/2
         for c in s:
@@ -590,7 +592,7 @@ def sign(s, h, at_=(0, 0, 0), m='white', rot=(0, 0, 0), t=None, w=None, serif=Fa
                     e = np.array((-d[1], d[0]))*w/2
                     cs += mf.CrossSection([np.array([q-e, r-e, r+e, q+e])])
                     for z in (q, r):
-                        cs += mf.CrossSection([circ(w/2, 10, *z)])
+                        cs += mf.CrossSection([circ(w/2, nc, *z)])
                 if serif and c not in 'OCGSQ&0':
                     for z in (p[0], p[-1]):
                         if z[1] < k*.5 or z[1] > 5.5*k:
@@ -598,11 +600,11 @@ def sign(s, h, at_=(0, 0, 0), m='white', rot=(0, 0, 0), t=None, w=None, serif=Fa
             if not cs.is_empty():
                 for d, o, mm, tt in ((0, 0, m, t),)+(((w*.32, t*.35, edge, t*.6),) if edge else ()):
                     q = cs.offset(d, mf.JoinType.Round, 2, 12) if d else cs
-                    v = [np.asarray(l) for l in q.simplify(h*.002).to_polygons()]
+                    v = [np.asarray(l) for l in q.simplify(h*(.003 if fine_ else .007)).to_polygons()]
                     outer = [l for l in v if area2(l) > 0]
                     inner = [l for l in v if area2(l) < 0]
                     for l in outer:
-                        extr(l, tt, (0, o, 0), mm, b=min(tt*.25, w*.08), holes=[i for i in inner if inside(i[0], l)])
+                        extr(l, tt, (0, o, 0), mm, b=min(tt*.25, w*.08) if fine_ and d == 0 else 0, holes=[i for i in inner if inside(i[0], l)])
             x += a
 
 
