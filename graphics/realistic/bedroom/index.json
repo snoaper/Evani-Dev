@@ -161,12 +161,12 @@
    "velvet"
   ],
   "size_m": [
-   1.995,
+   1.976,
    1.241,
    2.246
   ],
-  "triangles": 59984,
-  "bytes": 2860524,
+  "triangles": 59988,
+  "bytes": 2908168,
   "own_textures": true
  },
  "chest-drawers-oak-tall": {
