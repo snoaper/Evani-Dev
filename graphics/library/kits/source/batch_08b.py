@@ -193,7 +193,7 @@ def _():
     def hft(z0, z1, r=.0155):
         tube([(.004*math.sin(z*3), .003*math.cos(z*4), z) for z in np.linspace(z0, z1, 9)], [r*.95, r*1.06, r, r*1.03, r*.92], 'wood~.8#b48650', 16, 0); ball(r*.93, (.004*math.sin(z1*3), .003*math.cos(z1*4), z1), 'wood~.8#b48650', s=(1, 1, .7), seg=14, rows=8)
     with at(-.36, -.03, .035, (-3, -3, 0)):
-        hft(.3, 1.52); lathe([(.0095, .22), (.0165, .27), (.0195, .4), (.0185, .42), (.014, .4205)], m='iron', seg=20); bolt((0, -.018, .385), .005, 'y', 'steel', s=-1)
+        hft(.3, 1.52); lathe([(.0095, .22), (.019, .27), (.0215, .4), (.021, .42), (.014, .4205)], m='iron', seg=20); bolt((0, -.021, .385), .005, 'y', 'steel', s=-1)
         for i, x in enumerate((-.1, -.034, .034, .1)):
             tube([(0, 0, .27), (x*.5, -.004, .245 if i in (1, 2) else .252), (x, -.012, .19), (x*1.02, -.02, .1), (x*.96, -.008, .0)], [.009, .008, .0066, .0056, .0012], 'steel', 11, 6)
     with at(0, -.03, .035, (-3, 1, 0)):
@@ -1214,7 +1214,7 @@ def _():
     for x, h, t in ((-.17, .97, 14), (0, 1.12, 0), (.17, .97, -14)):
         with at(x, -.01, h, (0, 0, -t*.8)):
             ball(.086, m='gloss#fbfaf2', seg=30, rows=20); ball(.092, (0, 0, 0), 'gloss'+c, seg=30, rows=10, lo=38, hi=90, rot=(-22, 0, 0)); torus(.091*math.cos(math.radians(38)), .0065, tuple(rotm((-22, 0, 0)) @ np.array((0, 0, .091*math.sin(math.radians(38))))), 'gloss'+d_, rot=(-22, 0, 0), seg=30, seg2=7)
-            for r, y, m in ((.05, .073, 'gloss#5a1a8a'), (.0445, .0765, 'gem#b04ae8'), (.026, .083, 'black')):
+            for r, y, m in ((.05, .073, 'gloss#5a1a8a'), (.0445, .0765, 'gem#b04ae8'), (.026, .0865, 'black')):
                 ball(r, (0, -y, -.004), m, s=(1, .32, 1), seg=26, rows=10)
             [box(.0016, .002, .015, (.035*math.sin(a), -.0905, -.004+.035*math.cos(a)), 'gloss#e8a0ff', (0, math.degrees(a), 0), b=0, c=True) for a in np.arange(18)*TAU/18]; ball(.012, (.017, -.092, .02), 'glow#ffffff*1.2', s=(1, .4, 1), seg=12, rows=7); ball(.006, (-.015, -.092, -.018), 'glow#ffffff*1.0', s=(1, .4, 1), seg=9, rows=6)
     # slime puddle, drips and bubbles
@@ -1309,7 +1309,7 @@ def _():
 def _():
     g = np.random.default_rng(4); dk, md, lt = '#2a2230', '#4e3a4a', '#8a6a6c'
     # resin floor: ridged tendons run out from the brood, pooled slime between them
-    n, m = 90, 30; hf = lambda r, a: .13+.05*math.cos(r*2.2)+.035*abs(math.sin(a*9+1.6*math.sin(r*5)))**.6*(.4+r)+.018*math.sin(r*24+3*math.sin(a*5))+.02*math.sin(a*23+r*9)*r; V = [(0, 0, .17)]
+    n, m = 80, 28; hf = lambda r, a: .13+.05*math.cos(r*2.2)+.035*abs(math.sin(a*9+1.6*math.sin(r*5)))**.6*(.4+r)+.018*math.sin(r*24+3*math.sin(a*5))+.02*math.sin(a*23+r*9)*r; V = [(0, 0, .17)]
     for i in range(1, m+1):
         for a in np.arange(n)*TAU/n:
             r = i/m; R = 1.72*(1+.05*math.sin(a*5+1)+.03*math.sin(a*11)); k = 1-r**9; V.append((R*r*math.cos(a), R*r*math.sin(a), max(.0, hf(r*1.7, a)*k)))
@@ -1318,21 +1318,21 @@ def _():
     top = np.array((0, .12, 2.12))
     for i in range(9):
         a = math.radians(-58+i*37); d = np.array([math.cos(a), math.sin(a), 0]); w = np.array([-math.sin(a), math.cos(a), 0]); j = g.normal(0, .05); q = spline([d*1.62+w*j+[0, 0, -.02], d*1.5+[0, 0, .3], d*(1.52)+w*j+[0, 0, .85], d*1.28+[0, 0, 1.42], d*.78+[0, 0, 1.9], d*.2+top*[1, 1, 1]], 9)
-        t = np.linspace(0, 1, len(q)); R = np.interp(t, [0, .07, .2, .6, 1], [.24, .15, .1, .085, .1])*(1+.2*np.abs(np.sin(t*44))**.7); p = tube(q, list(R), 'gloss#ffffff', 11, 0); shade(p, np.clip(ramp(np.clip(ripple(p.V, 5, 2)*.5+.5, 0, 1), (0, '#241c2a'), (.6, md), (1, '#7a5a60')), 0, 1))
+        t = np.linspace(0, 1, len(q)); R = np.interp(t, [0, .07, .2, .6, 1], [.24, .15, .1, .085, .1])*(1+.2*np.abs(np.sin(t*44))**.7); p = tube(q, list(R), 'gloss#ffffff', 9, 0); shade(p, np.clip(ramp(np.clip(ripple(p.V, 5, 2)*.5+.5, 0, 1), (0, '#241c2a'), (.6, md), (1, '#7a5a60')), 0, 1))
         for s in (-1, 1):   # sinews web each rib to its neighbour
-            tube([d*1.5+w*s*.06+[0, 0, .1], d*1.55+w*s*.13+[0, 0, .55], d*1.4+w*s*.1+[0, 0, 1.2], d*.9+w*s*.04+[0, 0, 1.8]], [.035, .022, .02, .03], 'gloss#5a4452', 7, 5)
+            tube([d*1.5+w*s*.06+[0, 0, .1], d*1.55+w*s*.13+[0, 0, .55], d*1.4+w*s*.1+[0, 0, 1.2], d*.9+w*s*.04+[0, 0, 1.8]], [.035, .022, .02, .03], 'gloss#5a4452', 6, 3)
         if 2 <= i <= 5:
             a2 = a+math.radians(37); e = np.array([math.cos(a2), math.sin(a2), 0]); mf_ = lambda u, v: tuple((d*(1-u)+e*u)*np.interp(v, [0, .35, .7, 1], [1.5, 1.5, 1.2, .55])*(1+.035*math.sin(u*math.pi))+np.array([0, 0, np.interp(v, [0, .35, .7, 1], [.05, .8, 1.45, 1.98])-.16*math.sin(u*math.pi)*(1-v)])+(d+e)*.02*math.sin(v*21+u*9))
             p = sheet(lambda u, v: mf_(u, v*.98), 10, 20, 'gloss#ffffff', .012); shade(p, np.clip(ramp(np.clip(np.abs(ripple(p.V, 4.2, 8))*2.2, 0, 1), (0, '#9a5a58'), (.35, '#6a4450'), (1, '#33263a')), 0, 1))
             for k in range(3):
-                v0 = .15+.27*k; tube([mf_(u, v0+.08*math.sin(u*5+k+i)) for u in np.linspace(0, 1, 7)], [.022, .012, .01, .01, .022], 'gloss#7a5058', 6, 3)
+                v0 = .15+.27*k; tube([mf_(u, v0+.08*math.sin(u*5+k+i)) for u in np.linspace(0, 1, 7)], [.022, .012, .01, .01, .022], 'gloss#7a5058', 5, 2)
     blob(.3, tuple(top), 'gloss#4e3a4a', (1.35, 1.2, .5), n=.14, freq=3, sub=3)
     for i in range(26):   # dripping resin
         a, r = g.uniform(0, TAU), g.uniform(.1, .95); z = np.interp(r, [0, .5, .95], [2.0, 1.96, 1.72]); x, y = r*math.cos(a)*.8, r*math.sin(a)*.8+.1; l = g.uniform(.12, .5); tube([(x, y, z), (x, y, z-l*.45), (x, y, z-l*.93), (x, y, z-l)], [.022, .007, .012, .002], 'gloss#b8a878', 6, 3)
     # leathery eggs: lobed, veined, with a four-lipped mouth; two are ripe and one has opened
     def egg(x, y, h, seed, state, rot):
         with at(x, y, .13, (rot[0], rot[1], seed*47)):
-            V, F = geo(10); z = (V[:, 2]+1)/2; a = np.arctan2(V[:, 1], V[:, 0]); lip = np.abs(np.sin(2*a)); prof = np.interp(z, [0, .08, .3, .55, .8, .93, 1], [.75, .98, 1.06, .98, .86, .72, .55]); R = .37*prof*(1+.035*np.sin(4*a)*z+.03*ripple(V, 4, seed)); P = np.c_[V[:, 0]*R, V[:, 1]*R, z*(1+.045*np.exp(-((1-z)/.1)**2)*lip-.13*np.exp(-(np.hypot(V[:, 0], V[:, 1])/.2)**2)*(state != 2))]; vn = np.clip(1-np.abs(ripple(V*[1, 1, .55], 5, seed+3))*7, 0, 1)*(z > .1); P += V*(.014*vn*(1-z**4))[:, None]
+            V, F = geo(9); z = (V[:, 2]+1)/2; a = np.arctan2(V[:, 1], V[:, 0]); lip = np.abs(np.sin(2*a)); prof = np.interp(z, [0, .08, .3, .55, .8, .93, 1], [.75, .98, 1.06, .98, .86, .72, .55]); R = .37*prof*(1+.035*np.sin(4*a)*z+.03*ripple(V, 4, seed)); P = np.c_[V[:, 0]*R, V[:, 1]*R, z*(1+.045*np.exp(-((1-z)/.1)**2)*lip-.13*np.exp(-(np.hypot(V[:, 0], V[:, 1])/.2)**2)*(state != 2))]; vn = np.clip(1-np.abs(ripple(V*[1, 1, .55], 5, seed+3))*7, 0, 1)*(z > .1); P += V*(.014*vn*(1-z**4))[:, None]
             cr = np.exp(-(np.minimum(np.abs(V[:, 0]), np.abs(V[:, 1]))/.05)**2)*np.clip((z-.86)/.08, 0, 1); P[:, 2] -= .035*cr
             if state == 2:
                 k = P[:, 2] < .8; F = F[k[F].all(1)]
@@ -1351,11 +1351,11 @@ def _():
                     b = k*1.26+.3; tube([(.1*h*math.cos(b), .1*h*math.sin(b), .74*h), (.2*h*math.cos(b+.3), .2*h*math.sin(b+.3), 1.0*h), (.12*h*math.cos(b+.9), .12*h*math.sin(b+.9), (1.2+.08*(k % 3))*h), (.28*h*math.cos(b+1.1), .28*h*math.sin(b+1.1), (1.27+.1*(k % 2))*h)], [.035*h, .028*h, .02*h, .004*h], 'gloss#c88a80', 8, 6)
             # roots and slime bind it to the floor
             for k in range(6):
-                b = k*1.05+seed; tube([(.3*h*math.cos(b), .3*h*math.sin(b), .16*h), (.42*h*math.cos(b+.15), .42*h*math.sin(b+.15), .03), (.62*h*math.cos(b+.3), .62*h*math.sin(b+.3), .0)], [.035*h, .03*h, .008], 'gloss#5a4244', 7, 4)
+                b = k*1.05+seed; tube([(.3*h*math.cos(b), .3*h*math.sin(b), .16*h), (.42*h*math.cos(b+.15), .42*h*math.sin(b+.15), .03), (.62*h*math.cos(b+.3), .62*h*math.sin(b+.3), .0)], [.035*h, .03*h, .008], 'gloss#5a4244', 6, 3)
     for x, y, h, s, st, r in ((.0, -.28, .62, 1, 2, (0, 0)), (.52, .05, .56, 2, 1, (4, 6)), (-.55, -.02, .6, 3, 1, (3, -7)), (.05, .5, .66, 4, 0, (-3, 2)), (.62, -.62, .44, 5, 0, (7, 5)), (-.6, -.68, .48, 6, 1, (6, -5)), (-.62, .62, .5, 7, 0, (-6, -4)), (.68, .66, .48, 8, 0, (-5, 6)), (.06, -1.05, .38, 9, 0, (9, 0))):
         egg(x, y, h, s, st, r)
     for i in range(12):   # glistening slime pools
-        a, r = g.uniform(0, TAU), g.uniform(.5, 1.4); ball(g.uniform(.05, .11), (r*math.cos(a), r*math.sin(a), hf(r, a)*(1-(r/1.72)**9)-.01), 'gloss#a8b850', s=(1.3, 1, .16), seg=16, rows=8)
+        a, r = g.uniform(0, TAU), g.uniform(.5, 1.4); ball(g.uniform(.05, .11), (r*math.cos(a), r*math.sin(a), hf(r, a)*(1-(r/1.72)**9)-.004), 'gloss#a8b850', s=(1.3, 1, .16), seg=16, rows=8)
 
 
 @asset('vehicles', 'space-mining-pod', SP+' colony-sim', 'spaceship small craft arms')
@@ -1414,7 +1414,7 @@ def _():
 @asset('scifi', 'wormhole-gate-ring', SP, 'warp jump portal stargate station')
 def _():
     n = 12; c0 = np.array((0, 0, 1.75)); wh, or_ = 'paint#d4dae0', 'paint#e0802a'
-    [torus(r, .035, (0, y, 1.75), 'steel#4a4f56', axis='y', seg=64, seg2=6) for r in (1.38, 1.66) for y in (-.19, .19)]; torus(1.3, .02, (0, 0, 1.75), 'glow#6ad0ff*1.8', axis='y', seg=64, seg2=6)
+    [torus(r, .035, (0, y, 1.75), 'steel#4a4f56', axis='y', seg=52, seg2=6) for r in (1.395, 1.65) for y in (-.19, .19)]; torus(1.3, .02, (0, 0, 1.75), 'glow#6ad0ff*1.8', axis='y', seg=64, seg2=6)
     for i in range(n):
         a = i*TAU/n; big = i % 3 == 0
         with at(1.5*math.cos(a), 0, 1.75+1.5*math.sin(a), (0, -math.degrees(a), 0)):
@@ -1430,7 +1430,7 @@ def _():
             else:
                 box(.05, .3, .3, (.21, 0, 0), wh, c=True, b=.01); [box(.03, .26, .02, (.245, 0, -.1+.05*k), 'steel#4a4f56', c=True, b=0) for k in range(5)]
     # event horizon: rippling throat drawn back into a funnel, cut along its own glow bands
-    k, m = 18, 54; V, H = [], []
+    k, m = 16, 50; V, H = [], []
     for i in range(k+1):
         for j in range(m):
             u = i/k; a = j*TAU/m; r = 1.27*(1-u)**1.25+.035; sp = math.sin(3*a+9*u**.8*2+1.2*math.sin(a*2)); V.append((r*math.cos(a), -.02+1.0*u**2.6+.022*math.sin(r*26-a*3)*(1-u), 1.75+r*math.sin(a))); H.append(sp*.8+.45*math.sin(5*a-14*u)+1.6*u-.35+.8*math.exp(-(u/.05)**2))
@@ -1482,10 +1482,10 @@ def taco(R, at_=(0, 0, 0), rot=(0, 0, 0), n=1, seed=1):
             t = g.uniform(.2, 2.95); r = R*g.uniform(.93, 1.05); a = g.uniform(0, 3); d = np.array((math.cos(a)*math.sin(t), g.normal(0, .4), -math.cos(a)*math.cos(t)))*R*.09; c = np.array((r*math.cos(t), R*g.normal(0, .09), r*math.sin(t))); rod(tuple(c-d), tuple(c+d), R*.012, 'wax#f8c838', seg=4)
 
 
-def awning(a, b, w, n, cols, drop=.16, sag=.05, back=False):
+def awning(a, b, w, n, cols, drop=.16, sag=.05, m='cloth'):
     """Striped canvas between edges a (wall) and b (front), w wide along the side, with a scalloped valance. a and b are (x, z)."""
     for i in range(n):
-        y0 = -w/2+w*i/n; c = 'cloth'+cols[i % len(cols)]
+        y0 = -w/2+w*i/n; c = m+cols[i % len(cols)]
         f = lambda u, v: (a[0]+(b[0]-a[0])*v, y0+w/n*u, a[1]+(b[1]-a[1])*v-sag*math.sin(math.pi*v)*(1-.25*math.cos(TAU*u)))
         sheet(f, 3, 7, c, .008); s = 1 if b[0] > a[0] else -1
         sheet(lambda u, v: (b[0]+s*.004*math.sin(u*9), y0+w/n*u, b[1]-drop*v*(.55+.45*math.sin(math.pi*u)**.6)), 8, 2, c, .006)
@@ -1652,9 +1652,9 @@ def _():
     tl = 17; ht = lambda y: .86+(y+.45)*math.tan(math.radians(tl))
     with at(0, 0, .8, (tl, 0, 0)):
         box(2.16, 1.02, .02, (0, .02, 0), 'steel', b=0); [box(2.16, .02, .1, (0, .02+s*.51, 0), 'steel', b=.003) for s in sides()]; [box(.02, 1.02, .1, (s*1.08, .02, 0), 'steel', b=.003) for s in sides()]
-        p = sheet(lambda u, v: (-1.06+2.12*u, -.48+1.0*v, .075+.018*math.sin(u*37+v*9)*math.sin(v*23+u*5)+.012*math.sin(u*71)*math.sin(v*49)), 36, 18, 'snow#e4f0f6', 0)
+        p = sheet(lambda u, v: (-1.06+2.12*u, -.48+1.0*v, .075+.018*math.sin(u*37+v*9)*math.sin(v*23+u*5)+.012*math.sin(u*71)*math.sin(v*49)), 32, 16, 'snow#e4f0f6', 0)
         g = np.random.default_rng(3)
-        for i in range(80):
+        for i in range(60):
             r = g.uniform(.012, .026); x, y = g.uniform(-1.04, 1.04), g.uniform(-.47, .5); rock(r*1.3, r, r, (x, y, .088), 'gem#d4ecf8', tuple(g.uniform(0, 360, 3)), cuts=5, sub=0)
         # the catch: silver bass, red snapper, mackerel, salmon steaks, squid, crab, prawns, oysters
         def fsh(x, y, L_, rot, back, belly, kind, z=.105):
@@ -1667,8 +1667,8 @@ def _():
             fsh(-.86+.135*i, .22, .44, 8+rand(-5, 5), '#5a7084', '#e8eef0', 's')
         for i in range(4):
             fsh(-.28+.15*i, .24, .42, 6+rand(-6, 6), '#d84a34', '#f8c0a8', 'r')
-        for i in range(6):
-            fsh(-.9+.1*i, -.24, .32, 4+rand(-6, 6), '#1f4a66', '#dfe8ea', 'm')
+        for i in range(5):
+            fsh(-.9+.12*i, -.24, .32, 4+rand(-6, 6), '#1f4a66', '#dfe8ea', 'm')
         for i in range(4):   # salmon steaks with skin and fat lines
             with at(-.2+.135*i, -.3+.02*(i % 2), .11, (8, -10, 12*i)):
                 o = spline([(0, .06), (.05, .045), (.062, 0), (.045, -.05), (.02, -.075), (.01, -.02), (0, -.005), (-.01, -.02), (-.02, -.075), (-.045, -.05), (-.062, 0), (-.05, .045)], 2, True)[::-1]; extr(o, .024, m='gloss#f47a4a', plane='xy', b=.003); tube([(x, y, .012) for x, y in o], .0055, 'gloss#5a6a78', 6, 0, True); [tube([(s*(.012+.012*k), .035-.01*k, .025), (s*(.02+.012*k), 0, .026), (s*(.012+.01*k), -.04, .025)], .0016, 'wax#fbd8c0', 4, 3) for s in sides() for k in range(3)]; cyl(.007, .002, (0, .018, .024), 'gloss#ded3b8', seg=10)
@@ -1680,7 +1680,7 @@ def _():
         for i in range(9):   # prawns
             with at(.42+.075*(i % 5), .02+.09*(i//5), .11, (0, 0, 24*i)):
                 q = [(.045*math.cos(t), .045*math.sin(t), 0) for t in np.linspace(-.6, 3.0, 11)]; tube(q, [.004, .012, .015, .0125, .015, .0125, .0145, .011, .012, .008, .004], 'gloss#f08a5a', 7, 0); [tube([(.037*math.cos(t), .037*math.sin(t), .0), (.02*math.cos(t), .02*math.sin(t), -.006)], .0022, 'gloss#f4a880', 4, 0) for t in np.linspace(.2, 1.6, 5)]; [tube([q[-1], (-.06, .03+.01*s, .02), (-.03+.02*s, -.05, .03)], .0012, 'gloss#e06a3a', 4, 4) for s in sides()]; leaf(.026, .02, q[0], 'gloss#e06a3a', (0, 0, -120), n=3)
-        for i in range(8):   # oysters
+        for i in range(7):   # oysters
             with at(.42+.13*(i % 5), -.2-.14*(i//5), .1, (rand(-8, 8), rand(-8, 8), rand(0, 360))):
                 f = lambda k, h: lambda u, v: (.055*k*v*(1+.18*math.cos(u*TAU))*math.cos(u*TAU), .042*k*v*math.sin(u*TAU)*(1+.06*math.sin(u*40)*v), h+.02*v*v); sheet(f(1, 0), 14, 3, 'leaf#8a8478', .004); sheet(f(.9, .0045), 14, 2, 'gloss#f0ece4', 0); blob(.021, (.004, 0, .013), 'gloss#c8b8a0', (1.25, .9, .35), n=.15, sub=2)
         for i in range(5):   # lemon halves, parsley
@@ -1693,7 +1693,7 @@ def _():
                 rod((0, .004, -.02), (0, .004, .1), .005, 'steel', seg=6); box(.2, .008, .1, (0, 0, .08), 'gloss#1d1f22', b=.003); sign(t, .04, (0, -.0065, .11), 'paint#ece9e2', t=.003)
     # striped canopy with scalloped edge, sign and lamps
     with at(0, 0, 0, (0, 0, 90)):
-        awning((.62, 2.62), (-1.02, 2.2), 2.5, 10, (bl, w), .16, .04)
+        awning((.62, 2.62), (-1.02, 2.2), 2.5, 10, (bl, w), .16, .04, 'leaf')
     [beam((s*1.1, -.52, 2.2), (s*1.1, -.95, 2.2), .04, .04, 'paint#ece9e2') for s in sides()]; box(2.26, .05, .05, (0, .55, 2.55), 'paint#ece9e2', b=0); [rod((s*1.1, .52, 2.28), (s*1.1, .55, 2.6), .022, 'paint#ece9e2') for s in sides()]
     with at(0, -.5, 1.96):
         box(1.3, .04, .28, (0, 0, 0), 'wood'+bl, b=.01); box(1.24, .012, .22, (0, -.024, .03), 'paint#ece9e2', b=0); sign('FRESH FISH', .13, (0, -.032, .075), 'paint'+bl, t=.01, serif=True); [rod((s*.55, 0, .28), (s*.55, 0, .34), .006, 'steel') for s in sides()]
@@ -1718,7 +1718,7 @@ def _():
 def _():
     C = (('#c23a22', '#e8642e'), ('#e09a14', '#f8c838'), ('#b85a1a', '#e08a3a'), ('#6a7a2c', '#a8b048'), ('#7a2e16', '#b0522a'), ('#d8b828', '#f8e468'), ('#4a2214', '#7c4426')); g = np.random.default_rng(6)
     # patterned rug with knotted fringe
-    p = sheet(lambda u, v: ((u-.5)*2.3, (v-.5)*1.75, .009+.004*math.sin(u*19+v*4)*math.sin(v*13)), 60, 44, 'cloth#ffffff', 0); X, Y = np.abs(p.V[:, 0])/1.15, np.abs(p.V[:, 1])/.875; m = np.maximum(X*1.15-.275, Y*.875)/.875
+    p = sheet(lambda u, v: ((u-.5)*2.3, (v-.5)*1.75, .009+.004*math.sin(u*19+v*4)*math.sin(v*13)), 54, 40, 'cloth#ffffff', 0); X, Y = np.abs(p.V[:, 0])/1.15, np.abs(p.V[:, 1])/.875; m = np.maximum(X*1.15-.275, Y*.875)/.875
     c = np.tile(lin('#7a2230'), (len(X), 1)); dm = np.abs(((p.V[:, 0]+5) % .46)-.23)/.23+np.abs(((p.V[:, 1]+5) % .46)-.23)/.23
     for k, q in ((dm < .75, '#1f3a5a'), (dm < .5, '#d8a848'), (dm < .28, '#7a2230'), (np.maximum(X*1.15, Y*.875+.275) > .93, '#e0b860'), (np.maximum(X*1.15, Y*.875+.275) > .985, '#1f3a5a'), (np.maximum(X*1.15, Y*.875+.275) > 1.08, '#7a2230')):
         c[k] = lin(q)
@@ -1732,7 +1732,7 @@ def _():
         F = [(0, 1+j, 1+(j+1) % n) for j in range(n)]+[t for i in range(k-1) for j in range(n) for t in ((1+i*n+j, 1+(i+1)*n+j, 1+(i+1)*n+(j+1) % n), (1+i*n+j, 1+(i+1)*n+(j+1) % n, 1+i*n+(j+1) % n))]; V = np.array(V); emit(V, F, 'sand~.35#ffffff', at_, soft=60, tint=np.clip(ramp(ripple(V, 16, seed)*.5+.45+V[:, 2]/h*.2, (0, c[0]), (1, c[1])), 0, 1))
     for i in range(6):
         x, y = -.72+(i % 3)*.7+.03*(i//3), -.36+(i//3)*.68; c = C[i]; h = .42 if i > 2 else .3
-        V, F = [], []; n = 34; prof = [(.02, 0), (.2, .0), (.255, .04), (.285, h*.4), (.27, h*.75), (.255, h*.92), (.275, h+.0), (.305, h+.012), (.318, h-.012), (.31, h-.035), (.292, h-.04)]; prof = spline([(a, 0, b) for a, b in prof], 2)[:, [0, 2]]
+        V, F = [], []; n = 30; prof = [(.02, 0), (.2, .0), (.255, .04), (.285, h*.4), (.27, h*.75), (.255, h*.92), (.275, h+.0), (.305, h+.012), (.318, h-.012), (.31, h-.035), (.292, h-.04)]; prof = spline([(a, 0, b) for a, b in prof], 2)[:, [0, 2]]
         for r, z in prof:
             for a in np.arange(n)*TAU/n:
                 f = 1+.022*math.sin(a*7+i+z*9)+.018*math.sin(a*13+z*25+i*2)*(z > .02); V.append((r*f*math.cos(a), r*f*math.sin(a)*.97, z+.008*math.sin(a*4+i)*(z/h)**2))

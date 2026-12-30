@@ -309,7 +309,7 @@ def head(c, h=.23, sk='#d9a07a', eye='#3a5a6a', brow='#3a2618', rot=(0, 0, 0), a
                 for i in range(9):
                     t = i/8
                     p = np.array((s*(.013+.037*t), -.0925+.024*t**2, .034+.007*math.sin(t*2.4)-.004*fem*0))
-                    tube([p, p+[s*.007, .001, .0035], p+[s*.014, .005, .002]], [.0022, .0028*(1-.4*t), .0004], 'fur'+brow, 5, 2)
+                    tube([p, p+[s*.007, .001, .0035], p+[s*.014, .005, .002]], [.0022, .0028*(1-.4*t), .0004], 'leaf'+brow, 5, 2)
 
 
 def cap_hair(c, h, m, style='short', n=70, length=.1, rot=(0, 0, 0), seed=3, line=.052, puff=1.):
@@ -751,8 +751,8 @@ def boot(p, h, col, yaw=0., r=.055, sole='#1a1412', cuff=None, m='leather~.5#fff
         crease = lambda V, N: -.003*np.clip(np.sin(V[:, 2]*120+V[:, 1]*25), 0, 1)*np.exp(-((V[:, 2]-.12)/.045)**2)
         sculpt(P, .02, 60, m, relief=crease, paint=lambda V, N, T: T*np.clip(.6+3*V[:, 2], .6, 1)[:, None])
         o = spline([(-.032, .06), (-.034, .0), (-.043, -.09), (-.03, -.165*toe-.01), (0, -.165*toe-.037), (.03, -.165*toe-.01), (.043, -.09), (.034, 0), (.032, .06), (0, .072)], 3, True)
-        extr(o, .013, (0, 0, .006), 'rubber'+sole, 'xy', b=.004)
-        box(.066, .065, .016, (0, .034, 0), 'rubber'+sole, b=.003)
+        extr(o, .013, (0, 0, .006), 'leather~.5'+sole, 'xy', b=.004)
+        box(.066, .065, .016, (0, .034, 0), 'leather~.5'+sole, b=.003)
         if cuff:
             lathe([(r*.98, 0), (r*1.22, .008), (r*1.3, .06), (r*1.24, .066), (r*1.02, .012)], (lean[0], .015+lean[1], h-.05), 'leather~.5'+cuff, 24)
 
