@@ -32,14 +32,13 @@ def scales(L, h, th, prof, mat, x0=0, z0=0, rivets=(), r=.0035):
     P = np.array(prof); from scipy.interpolate import PchipInterpolator
     x = np.linspace(0, 1, 40); up, dn = PchipInterpolator(P[:, 0], P[:, 1])(x) * h, PchipInterpolator(P[:, 0], P[:, 2])(x) * h
     o = np.r_[np.stack([x0 - x * L, z0 + up], 1), np.stack([x0 - x[::-1] * L, z0 - dn[::-1]], 1)]
-    t = plate(o * (1, 1), .0026, 'steel_flat', .0003, 2, sub=.01); t.rot('X', 90)
+    t = plate(o, .0028, 'steel_flat', .0003, 2, sub=.006); t.push(np.full(len(t.v), .00022)); t.rot('X', 90)
     for s in (1, -1):
-        q = plate(o, th, mat, .0038, 6, sub=.007); q.v[:, 2] = np.maximum(q.v[:, 2], 0) + .0012; k = q.v[:, 2] < .00121
-        c = np.array([x0 - L / 2, z0]); q.rot('X', 90)
+        q = plate(o, th * .82, mat, min(.0052, th * .36), 8, sub=.005); q.v[:, 2] = np.maximum(q.v[:, 2], 0) + .0014; q.rot('X', 90)
         if s > 0: q.v[:, 1] *= -1; q.f = [f[::-1] for f in q.f]
     for rx in rivets:
         zc = z0 + (np.interp(rx, x, up) - np.interp(rx, x, dn)) / 2
-        for s in (1, -1): rivet((x0 - rx * L, s * (th / 2 + .0011), zc), (0, s, 0), r, 'steel_polished', h=.14)
+        for s in (1, -1): rivet((x0 - rx * L, s * (th * .41 + .0013), zc), (0, s, 0), r, 'steel_polished', h=.14)
 
 HAND = [(0, .5, .5), (.08, .5, .52), (.35, .56, .44), (.62, .52, .50), (.85, .46, .66), (.96, .36, .74), (1, .18, .60)]
 
@@ -178,7 +177,7 @@ def board_wood(n):
     p = n.lc; x, y, z = n.xyz(p); strip = n.math('FLOOR', (y + .125) / .0357) * .137; q = n.vec(x + strip * 3.7, y + strip * .9, z + strip * .37)
     fib = n.noise(1300, 4, .65, at=n.stretch(q, .022, 1, 1)); wob = n.noise(7, 3, at=n.stretch(q, .4, 1, 1)); band = ((y * 1.0 + wob * .022 + strip) * 620.0).sin() * .5 + .5
     t = band * .35 + (fib - .5) * .7 + (strip * 9.7).sin() * .28 + .42; c = n.ramp(t, (.05, '#d3a673'), (.5, '#a8713f'), (.95, '#6d4122'))
-    top = n.attr('top'); a = n.noise(260, 1.5, .5, .4, at=n.stretch(p, .06, 1, 1), w=2.0); b = n.noise(230, 1.5, .5, .4, at=n.stretch(p, 1, .09, 1), w=8.0); cut = ((1 - (a - .5).abs().step(0.0, .012)) * n.noise(16, 3).step(.45, .65) + (1 - (b - .5).abs().step(0.0, .012)) * n.noise(16, 3, w=6.0).step(.42, .62)).clamp() * top
+    top = n.attr('top'); a = n.noise(260, 1, .5, at=n.stretch(p, .018, 1, 1), w=2.0); b = n.noise(230, 1, .5, at=n.stretch(p, 1, .022, 1), w=8.0); cut = ((1 - (a - .5).abs().step(0.0, .012)) * n.noise(16, 3).step(.45, .65) + (1 - (b - .5).abs().step(0.0, .012)) * n.noise(16, 3, w=6.0).step(.42, .62)).clamp() * top
     c = n.mix(c, '#e0bd90', cut * .45); c = n.tint(c, 1 - grime(n, .006) * .35)
     return dict(color=c, rough=.50 + (fib - .5) * .2 + cut * .15, height=fib * .00008 - cut * .00016)
 

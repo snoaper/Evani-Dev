@@ -11,3 +11,12 @@ Each round renders the finished files whole and close up, compares them with the
 - Broccoli: smaller, darker heads with fine buds. Croissant: deeper bake, no cracked-mud lines. Cheese: separate holes and a flush rind.
 - Orange, lemon, pear, carrot, potato, onion, pepper, bananas: finer pores and deeper colour. Pepper lost a crease that ran round it.
 - Steel pots: calmer brushed finish. All models: normals weighted by area so flat faces stay flat.
+
+## Round 2
+
+- Clear glass (tumbler, wine glass, jars, oil bottle): thinner walls with darker, greener rims and bases, as real glass has. Wine and jam read as deep red.
+- Knives: slimmer, rounder handles; the steel tang no longer flickers through the wood.
+- Avocado: clean round hollow for the stone. Cheese: rind is part of the wedge, no torn holes.
+- Potato, pear, bananas, orange, lemon: finer skin texture. Tomato and strawberry: thin tapered leaves. Broccoli: grainy buds.
+- Extruded parts (handles, turner, grater): even edge loops, so highlights run cleanly along edges, with fewer triangles.
+- Trays, board and pots: straight scratches in place of squiggles. Wine bottle: smoother shoulders. Jam jar: twisted twine.

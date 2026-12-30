@@ -15,7 +15,7 @@ def rad(p): return np.hypot(p.v[:, 0], p.v[:, 1])
 def citrus_orange(n):
     v = n.voro(620, 'SMOOTH_F1'); pore = 1 - n.voro(820).step(.08, .55); big = n.noise(26, 4); g = n.attr('green')
     c = n.mix('#c95a04', '#dc7208', big.step(.3, .7)); c = n.mix(c, '#a34a04', pore * .4); c = n.mix(c, '#7f8a2c', g * n.noise(60, 4).step(.35, .6) * .7); c = n.mix(c, '#8a5a2a', n.noise(30, 5, .7, w=8.0).step(.70, .73) * .5)
-    return dict(color=c, rough=.34 + pore * .16 + n.noise(200, 3) * .06, height=pore * -.00022 + v * .0002 + big * .0006)
+    return dict(color=c, rough=.34 + pore * .16 + n.noise(200, 3) * .06, height=pore * -.00015 + v * .0002 + big * .0006)
 
 @material
 def calyx(n): 
@@ -30,9 +30,9 @@ def orange():
 
 @material
 def lemon_skin(n):
-    pore = 1 - n.voro(700).step(.08, .52); big = n.noise(28, 4); tip = n.attr('tip')
+    pore = 1 - n.voro(900).step(.05, .6); big = n.noise(28, 4); tip = n.attr('tip')
     c = n.mix('#d6a406', '#e6bc14', big.step(.3, .7)); c = n.mix(c, '#c0930f', pore * .4); c = n.mix(c, '#9ea63a', tip * .55); c = n.mix(c, '#9a7030', n.noise(34, 5, .7, w=8.0).step(.69, .72) * .45)
-    return dict(color=c, rough=.33 + pore * .16, height=pore * -.00022 + big * .0009)
+    return dict(color=c, rough=.33 + pore * .16, height=pore * -.00013 + n.voro(330, 'SMOOTH_F1') * .0003 + big * .0009)
 
 @model('Lemon', 'lemon citrus fruit food fresh')
 def lemon():
@@ -44,7 +44,7 @@ def lemon():
 
 @material
 def pear_skin(n):
-    p = n.lc; big = n.noise(22, 4); v = n.voro(640); dots = (1 - v.step(.08, .26)) * n.voro(640, out='Color').step(.3, .7); rus = (n.attr('russet') + (n.noise(60, 5, .7) - .5) * 1.3).step(.4, .8); bl = (n.attr('blush') + (big - .5) * .8).step(.35, 1.0)
+    p = n.lc; big = n.noise(22, 4); v = n.voro(640); dots = (1 - v.step(.06, .32)) * n.voro(640, out='Color').step(.3, .7); rus = (n.attr('russet') + (n.noise(60, 5, .7) - .5) * 1.3).step(.4, .8); bl = (n.attr('blush') + (big - .5) * 1.8 + (n.noise(120, 4, .7) - .5) * .8).step(.35, 1.0)
     c = n.mix('#8c9626', '#ada436', big.step(.3, .7)); c = n.mix(c, '#9a4a20', bl * .5); c = n.mix(c, '#75602a', dots * .75); c = n.mix(c, '#8d6a38', rus * .8); c = n.mix(c, '#4c3417', n.noise(20, 5, .7, w=8.0).step(.72, .75) * .6)
     return dict(color=c, rough=.38 + rus * .25 + dots * .1, height=big * .0008 + rus * n.noise(500, 3) * .0002 + dots * .00005)
 
@@ -71,7 +71,7 @@ def sepals(k, L, w, z, mat, droop=.4, r0=.002, seed=1, up=.004):
     for i in range(k):
         a = i * 2 * np.pi / k + g.normal() * .12; l = L * (1 + g.normal() * .12); c, s = math.cos(a), math.sin(a); b = g.normal() * .15; q = up * (1 + g.normal() * .6)
         pts = [(r0 * c, r0 * s, z), (l * .45 * c, l * .45 * s, z + q), (l * .8 * math.cos(a + b), l * .8 * math.sin(a + b), z + q * .3), (l * math.cos(a + 1.8 * b), l * math.sin(a + 1.8 * b), z - droop * l + q)]
-        sweep(pts, ellipse(w, w * .30, 12), mat, 22, [(.8, 1.4), (1.05, 1), (.75, .9), (.06, .4)])
+        sweep(pts, ellipse(w, w * .17, 14), mat, 24, [(.45, 2.2), (.95, 1.3), (1.05, 1), (.70, .9), (.32, .8), (.04, .5)])
 
 @model('Tomato', 'tomato vegetable fruit salad food fresh')
 def tomato():
@@ -110,7 +110,7 @@ def carrot():
 @material
 def potato_skin(n):
     f = n.noise(240, 5, .7); b = n.noise(26, 5, .65); e = n.attr('eye'); net = (1 - n.voro(150, 'DISTANCE_TO_EDGE').step(0.0, .10)) * n.noise(40, 3).step(.5, .7); d = n.noise(50, 5, .7, w=5.0).step(.55, .75)
-    c = n.ramp(b * .6 + f * .4, (.25, '#6f4f29'), (.5, '#96703f'), (.8, '#b38f58')); c = n.mix(c, '#5e4326', (e * .8 + d * .35 + net * .15).clamp()); return dict(color=c, rough=.72 + f * .15, height=f * .0006 + net * .00025 + b * .0008)
+    sk = (n.noise(420, 4, .75) - .5) * .9 + (b - .5) * 1.6 + (f - .5) * .5 + .5; c = n.ramp(sk, (.1, '#73542e'), (.5, '#9a7441'), (.9, '#b8945c')); c = n.mix(c, '#4a3218', (1 - n.voro(330).step(.05, .16)) * n.voro(330, out='Color').step(.55, .6) * .7); c = n.mix(c, '#5e4326', (e * .8 + d * .35 + net * .15).clamp()); return dict(color=c, rough=.72 + f * .15, height=f * .00028 + net * .0002 + b * .0008)
 
 @model('Potato', 'potato vegetable root food')
 def potato():
@@ -157,7 +157,7 @@ def garlic():
 @material
 def banana_skin(n):
     x, y, z = n.xyz(n.lc); b = n.noise(28, 4); r = n.attr('ridge'); e = n.attr('end'); sp = (n.noise(140, 4, .7, at=n.stretch(n.lc, .35, 1, 1), w=2.0) + (n.noise(24, 3) - .5) * .55).step(.66, .70); br = (r * .7 + (n.noise(60, 4, .7, at=n.stretch(n.lc, .2, 1, 1)) - .5) * 1.3).step(.55, .85)
-    c = n.mix('#d79c08', '#e2b01c', b.step(.3, .7)); c = n.mix(c, '#9aa03a', e.step(.15, .8) * .55); c = n.mix(c, '#5a3814', (sp * .8 + br * .42).clamp()); c = n.mix(c, '#2a1a0c', e.step(.88, .98)); return dict(color=c, rough=.44 + b * .1 + sp * .1, height=n.noise(90, 3, at=n.stretch(n.lc, .2, 1, 1)) * .0004)
+    c = n.mix('#d09206', '#e3b21c', ((b - .5) * 1.5 + (n.noise(12, 3) - .5) * 1.5 + .5).clamp()); c = n.mix(c, '#9aa03a', e.step(.15, .8) * .55); c = n.mix(c, '#5a3814', (sp * .8 + br * .42).clamp()); c = n.mix(c, '#2a1a0c', e.step(.88, .98)); return dict(color=c, rough=.44 + b * .1 + sp * .1, height=n.noise(90, 3, at=n.stretch(n.lc, .2, 1, 1)) * .0004)
 
 @model('Bunch of bananas', 'banana bunch fruit food tropical')
 def bananas():
@@ -228,9 +228,10 @@ def avocado_half():
     V = [row(math.sin(t), -.030 * math.cos(t)) for t in np.linspace(.06, np.pi / 2, 34)]; F = grid_faces(128, len(V)); F.append(tuple(range(128))[::-1]); s = Part(np.vstack(V), F, 'avocado_skin', sharp=60); s.lc = s.v.copy()
     # cut face with a stone hollow
     X = []; c0 = np.array([-.012, 0]); rs = .0172
-    for r in np.r_[1, .985, .96, np.linspace(.92, 0.02, 40)]:
-        q = out * r + (1 - r) * c0; d = np.hypot(*(q - c0).T) / rs; z = np.where(d < 1, -.0008 - rs * .92 * np.sqrt(np.clip(1 - d ** 2, 0, 1)), .0003 * (r < .99) + .0002 * np.sin(q[:, 0] * 300)); X.append(np.c_[q, z])
-    F = grid_faces(128, len(X), flip=False); F.append(tuple(range((len(X) - 1) * 128, len(X) * 128))); p = Part(np.vstack(X), F, 'avocado_cut', sharp=60); p.set('rim', np.repeat(np.r_[1, .985, .96, np.linspace(.92, 0.02, 40)], 128) ** 1.6)
+    dr = out - c0; ln = np.hypot(*dr.T); un = dr / ln[:, None]; RR = np.r_[1, .985, .96, np.linspace(.92, 0.02, 40)]
+    for k, r in enumerate(np.r_[0, .02, .05, np.linspace(.1, 1, 16)]): X.append(np.c_[c0 + un * (ln * (1 - r) + rs * r)[:, None], np.full(128, .0003 * (k > 1)) - .0006 * smooth(.93, 1, r)])   # from the skin in to the hollow
+    for t in np.linspace(.08, np.pi / 2 - .02, 24): X.append(np.c_[c0 + un * rs * math.cos(t), np.full(128, -.0004 - rs * .92 * math.sin(t))])
+    F = grid_faces(128, len(X), flip=False); F.append(tuple(range((len(X) - 1) * 128, len(X) * 128))); p = Part(np.vstack(X), F, 'avocado_cut', sharp=60); p.set('rim', np.r_[np.repeat(1 - np.r_[0, .02, .05, np.linspace(.1, 1, 16)], 128) ** 1.4, np.zeros(24 * 128)])
     st = fruit(lambda h: .0166 * np.sin(h), lambda h: .0172 * np.cos(h), 'avocado_stone', lambda t, h: 1 + .02 * np.cos(2 * t), 96, 64); st.push(fbm(st.v, 90, 3) * .0004); st.move(-.012, 0, .0012); st.node = 'stone'
     return dict(size=1024, pivots={'stone': (-.012, 0, 0)})
 
@@ -297,23 +298,21 @@ def baguette():
 
 @material
 def cheese_paste(n):
-    b = n.noise(18, 4); f = n.noise(300, 4, .65); e = n.attr('rim'); c = n.mix('#e3b451', '#edc76c', b.step(.3, .7)); c = n.mix(c, '#c08a2f', e * .6); return dict(color=c, rough=.40 + f * .15, height=f * .00015 + b * .0006 + n.attr('hole') * -.0002)
-@material
-def cheese_rind(n): f = n.noise(120, 5, .7); b = n.noise(20, 4); return dict(color=n.ramp(f * .5 + b * .5, (.3, '#8a5a22'), (.6, '#b98338'), (.8, '#cfa157')), rough=.55 + f * .15, height=f * .0004)
+    b = n.noise(18, 4); f = n.noise(300, 4, .65); e = n.attr('rim'); c = n.mix('#e3b451', '#edc76c', b.step(.3, .7)); c = n.mix(c, '#c08a2f', e * .6); rd = n.attr('rind').step(.35, .65); r2 = n.noise(120, 5, .7) * .5 + n.noise(20, 4) * .5; c = n.mix(c, n.ramp(r2, (.35, '#7d4f1c'), (.5, '#a8742e'), (.65, '#c39450')), rd); return dict(color=c, rough=.40 + f * .15, height=f * .00015 + b * .0006 + n.attr('hole') * -.0002)
 
 @model('Wedge of Swiss cheese', 'cheese wedge swiss dairy food')
 def cheese_wedge():
     R, H, A = .125, .062, .36; g = rng(21); S = []
     for i in range(4000):
-        r = .005 + .009 * g.random() ** 2; a = (g.random() * 2 - 1) * A * 1.02; d = .03 + g.random() * .080; c = np.array([d * math.cos(a), d * math.sin(a), g.random() * H])
-        if len(S) < 24 and all(np.linalg.norm(c - q[:3]) > (r + q[3]) * 1.25 for q in S): S.append(np.r_[c, r])
+        r = .005 + .009 * g.random() ** 2; a = (g.random() * 2 - 1) * A * 1.02; d = .03 + g.random() * .080; c = np.array([d * math.cos(a), d * math.sin(a), g.random() * H]); dep = min(c[2], H - c[2], d * math.sin(A - a), d * math.sin(A + a)) / r
+        if not .55 < dep < 1.4 and len(S) < 24 and all(np.linalg.norm(c - q[:3]) > (r + q[3]) * 1.25 for q in S): S.append(np.r_[c, r])
     S = np.array(S)
     def f(p):
         x, y, z = p.T; r = np.hypot(x, y); n1 = -x * math.sin(A) + y * math.cos(A); n2 = -x * math.sin(A) - y * math.cos(A); q = np.stack([n1, n2, r - R, z - H, -z]) + .0022; d = np.minimum(q.max(0), 0) + np.sqrt((np.maximum(q, 0) ** 2).sum(0)) - .0022; h = np.full(len(x), 9.)
         for sx, sy, sz, sr in S: h = np.minimum(h, np.sqrt((x - sx) ** 2 + (y - sy) ** 2 + ((z - sz) * 1.15) ** 2) - sr * (1 - .0 * 1))
         keep = smooth(R - .012, R - .007, r); h = h * (1 - keep) + .01 * keep; return -smin(-d, h, .0022)
     p = isosurf(f, (.004, -.050, -.004), (.130, .050, .066), .00115, 'cheese_paste'); r = np.hypot(p.v[:, 0], p.v[:, 1]); rim = np.maximum.reduce([smooth(R - .006, R - .001, r), 1 - smooth(0, .003, p.v[:, 2]), smooth(H - .003, H, p.v[:, 2])]); p.set('rim', rim * .6); p.set('hole', 0)
-    a = np.linspace(-A * .985, A * .985, 40); rows = [(R - .0040, -.0003), (R + .0006, .0002), (R + .0010, .0010), (R + .0012, .004), (R + .0014, H / 2), (R + .0012, H - .004), (R + .0010, H - .0010), (R + .0006, H - .0002), (R - .0040, H + .0003)]; Part(np.vstack([np.c_[q * np.cos(a), q * np.sin(a), np.full(40, z)] for q, z in rows]), grid_faces(40, len(rows), False), 'cheese_rind', sharp=60)
+    p.set('rind', smooth(R - .0034, R - .0026, r))
     return dict(size=2048)
 
 @material
@@ -325,7 +324,7 @@ def mushroom():
     p = lathe(ring([(0, .0010), (.0070, .0006, .002), (.0078, .003, .002), (.0066, .012, .006), (.0074, .0195, .003), (.0165, .0215, .002), (.0205, .0190, .002), (.0232, .0212, .003), (.0228, .030, .010), (.0125, .0415, .014), (0, .0435)], .0012, 8), 'cap_skin', 132); r = rad(p); a = ang(p); z = p.v[:, 2]; p.set('gill', smooth(.0075, .0085, r) * (1 - smooth(.0192, .0202, r)) * (z < .0225) * (z > .0165)); p.set('t', a); p.v[:, :2] *= (1 + .018 * np.cos(2 * a) + .012 * np.cos(3 * a + 1))[:, None]; p.push(fbm(p.v, 70, 3) * .0006); p.rot('X', -64).rot('Z', 35); return dict(size=1024)
 
 @material
-def floret(n): f = n.noise(900, 3, .7); b = n.noise(45, 3); return dict(color=n.mix(n.ramp(n.attr('tip') * .5 + f * .35 + b * .25, (.25, '#12240b'), (.5, '#27481a'), (.85, '#446b2b')), '#7f9a4a', (1 - n.voro(1300).step(.08, .3)) * n.attr('tip') * .7), rough=.82, height=f * .0006 + (1 - n.voro(1300).step(.0, .5)) * .0007)
+def floret(n): f = n.noise(900, 3, .7); b = n.noise(45, 3); return dict(color=n.mix(n.ramp(n.attr('tip') * .5 + f * .35 + b * .25, (.25, '#12240b'), (.5, '#27481a'), (.85, '#446b2b')), '#7f9a4a', (1 - n.voro(1150).step(.08, .38)) * n.attr('tip').step(.1, .8) * .85), rough=.82, height=f * .0007 + (1 - n.voro(1150).step(.0, .55)) * .0013)
 @material
 def broccoli_stem(n): f = n.noise(160, 4, .6, at=n.stretch(n.lc, .2, 1, 1)); return dict(color=n.ramp(f, (.3, '#7f9c50'), (.7, '#a9bd77')), rough=.55, height=f * .0003)
 
