@@ -3,6 +3,11 @@ from families import *  # noqa: F401,F403
 from forge import S
 
 
+def save(k):
+    """Call first in a builder with many parts: spends fewer triangles on each."""
+    S.lean *= k
+
+
 # ---- blended solids ----------------------------------------------------------------------------
 def cone(a, b, ra, rb=None, c=None, k=None, w=1.):
     """Round cone between two points. w under 1 only paints: the shape is left alone within that share."""
@@ -511,7 +516,9 @@ def bolts(pts, r=.01, m='darksteel', n=(0, 0, 1), hexa=True):
     for p in pts:
         x = (1, 0, 0) if abs(n[0])/np.linalg.norm(n) < .9 else (0, 1, 0)
         with within(frame(p, np.cross(np.cross(n, x), n), n)):
-            if hexa:
+            if hexa and S.lean > 1.5:
+                lathe([(r*1.1, 0), (r, r*.7), (0, r*.8)], m=m, seg=6, soft=20)
+            elif hexa:
                 lathe([(0, 0), (r*1.35, 0), (r*1.35, r*.18), (r, r*.2), (r, r*.75), (r*.8, r*.9), (0, r*.9)], m=m, seg=6, soft=20)
             else:
                 lathe([(r, 0), (r*.92, r*.3), (r*.55, r*.55), (0, r*.62)], m=m, seg=9)
@@ -543,7 +550,7 @@ def hose(a, b, r, m='rubber', sag=(0, 0, -.1), rings=0, sm=6, mid=None):
     tube(P, r, m, 9, 0)
     for q, d in ((P[0], P[1]-P[0]), (P[-1], P[-2]-P[-1])):
         with within(frame(q, np.cross(d, (.3, .8, .2)), d)):
-            cyl(r*1.45, r*1.6, (0, 0, -r*.3), 'steel', seg=10)
+            lathe([(0, -r*.3), (r*1.45, -r*.3), (r*1.45, r*1.3), (0, r*1.3)], m='steel', seg=8)
     if rings:
         t = np.linspace(.08, .92, rings)
         k = np.linspace(0, 1, len(P))
@@ -551,7 +558,7 @@ def hose(a, b, r, m='rubber', sag=(0, 0, -.1), rings=0, sm=6, mid=None):
             c = np.array([np.interp(u, k, P[:, i]) for i in range(3)])
             d = np.array([np.interp(min(u+.05, 1), k, P[:, i])-np.interp(u-.05, k, P[:, i]) for i in range(3)])
             with within(frame(c, np.cross(d, (.3, .8, .2)), d)):
-                torus(r, r*.22, m=m, seg=12, seg2=5)
+                lathe([(r*.9, -r*.3), (r*1.2, -r*.12), (r*1.2, r*.12), (r*.9, r*.3)], m=m, seg=11, soft=80)
 
 
 def piston(a, b, r, m='gunmetal', rod_m='chrome', f=.55, ends=True):
@@ -561,10 +568,13 @@ def piston(a, b, r, m='gunmetal', rod_m='chrome', f=.55, ends=True):
     L = np.linalg.norm(d)
     x = np.cross(d, (1, 0, 0) if abs(d[0])/L < .8 else (0, 1, 0))
     with within(frame(a, np.cross(x, d), d)):
-        lathe([(0, 0), (r*.8, 0), (r, r*.3), (r, L*f-r*.5), (r*1.18, L*f-r*.45), (r*1.18, L*f), (r*.7, L*f+r*.2), (0, L*f+r*.2)], m=m, seg=16)
-        cyl(r*.52, L*(1-f), (0, 0, L*f), rod_m, seg=12)
+        lathe([(0, 0), (r*.8, 0), (r, r*.3), (r, L*f-r*.5), (r*1.18, L*f-r*.45), (r*1.18, L*f), (r*.7, L*f+r*.2), (0, L*f+r*.2)], m=m, seg=11 if S.lean > 1.5 else 16)
+        lathe([(r*.52, L*f), (r*.52, L)], m=rod_m, seg=9)
         for z in (0, L) if ends else ():
             with at(0, 0, z):
+                if S.lean > 1.5:
+                    lathe([(0, -r*.7), (r*.95, -r*.7), (r*.95, r*.7), (0, r*.7)], m=m, seg=10, axis='y')
+                    continue
                 cyl(r*.95, r*1.3, m=m, axis='y', seg=14)
                 cyl(r*.45, r*1.7, m='steel', axis='y', seg=10)
 
@@ -574,20 +584,21 @@ def joint(r, w, at_=(0, 0, 0), m='gunmetal', cap='darksteel', axis='x', n=6, rot
     with at(*at_, rot=rot):
         with at(rot={'x': (0, 90, 0), 'y': (-90, 0, 0), 'z': (0, 0, 0)}[axis]):
             b = r*.08
-            lathe([(0, -w/2), (r*.45, -w/2), (r*.5, -w/2+b), (r*.82, -w/2+b), (r*.9, -w/2+b*2), (r*.9, -w/2+w*.1), (r, -w/2+w*.13), (r, w/2-w*.13), (r*.9, w/2-w*.1), (r*.9, w/2-b*2), (r*.82, w/2-b), (r*.5, w/2-b), (r*.45, w/2), (0, w/2)], m=m, seg=28, soft=35)
+            lathe([(0, -w/2), (r*.45, -w/2), (r*.5, -w/2+b), (r*.82, -w/2+b), (r*.9, -w/2+b*2), (r*.9, -w/2+w*.1), (r, -w/2+w*.13), (r, w/2-w*.13), (r*.9, w/2-w*.1), (r*.9, w/2-b*2), (r*.82, w/2-b), (r*.5, w/2-b), (r*.45, w/2), (0, w/2)][::2 if S.lean > 1.5 else 1]+([(0, w/2)] if S.lean > 1.5 else []), m=m, seg=20 if S.lean > 1.5 else 28, soft=35)
             for s in sides():
                 bolts([(r*.68*math.cos(t), r*.68*math.sin(t), s*(w/2-b)) for t in np.arange(n)*TAU/n], r*.085, cap, (0, 0, s))
 
 
-def decal(w, h, at_=(0, 0, 0), rot=(0, 0, 0), a='paint#e0b020', b='paint#1c1c1e', n=6, t=.002):
+def decal(w, h, at_=(0, 0, 0), rot=(0, 0, 0), a='paint#e0b020', b='paint#1c1c1e', n=6, t=None):
     """Hazard stripe panel facing -Y."""
+    t = t or max(.002, S.size*.0012)
     with at(*at_, rot=rot):
         box(w, t, h, m=a, c=True, b=0)
         s = w/n
         for i in range(n):
             x = -w/2+s*i
             k = min(h, s*.5)
-            extr([(x, -h/2), (x+s*.5, -h/2), (min(x+s*.5+k*.5, w/2), h/2), (x+k*.5, h/2)], t*1.6, m=b, b=0)
+            extr([(x+s*.04, -h*.48), (x+s*.5, -h*.48), (min(x+s*.5+k*.5, w*.49), h*.48), (x+k*.5, h*.48)], t*1.6, m=b, b=0)
 
 
 def seam(pts, r=.003, m='black', closed=False, sm=0):
@@ -604,3 +615,183 @@ def stitches(pts, l=.008, r=.0011, m='rope#d8c8a0', gap=.6):
     for i in range(n):
         a = s[-1]*(i+.2)/n
         rod(at_(a), at_(min(a+l, s[-1])), r, m, seg=4)
+
+
+# ---- aircraft ----------------------------------------------------------------------------------------
+class Body:
+    """Fuselage skinned over (half width, half height, y, z offset[, squareness]) stations, with places on its surface.
+
+    Angles are degrees round the section: 0 is the +X side, 90 the top."""
+    def __init__(self, R, m='paint', n=40, sm=7, sq=1., caps=True, make=True, tint=None):
+        R = np.array([(*r, sq)[:5] for r in R], float)
+        self.R = spline(R, sm)
+        self.R[:, :2] = np.maximum(self.R[:, :2], .002)
+        self.y = self.R[:, 2]
+        if make:
+            loft([self.ring(y, n) for y in self.y], m, caps=caps, soft=55, tint=tint)
+
+    def at(self, y, a, off=0.):
+        w, h, _, dz, sq = [np.interp(y, self.y, self.R[:, i]) for i in range(5)]
+        t, e = math.radians(a), 2/(1+sq)
+        c, s = math.cos(t), math.sin(t)
+        return np.array([math.copysign(abs(c)**e, c)*(w+off), y, math.copysign(abs(s)**e, s)*(h+off)+dz])
+
+    def ring(self, y, n=40, off=0., a0=0., a1=360.):
+        full = a1-a0 >= 360
+        return np.array([self.at(y, a, off) for a in (a0+(a1-a0)*np.arange(n)/(n if full else n-1))])
+
+    def normal(self, y, a):
+        e = .02*(self.y[-1]-self.y[0])
+        u = self.at(y, a+2)-self.at(y, a-2)
+        v = self.at(y+e, a)-self.at(y-e, a)
+        n = np.cross(u, v)
+        n = n/np.linalg.norm(n)
+        return n if n @ (self.at(y, a)-np.array([0, y, np.interp(y, self.y, self.R[:, 3])])) > 0 else -n
+
+    def seam(self, y, r, m='black', a0=0., a1=360., n=44):
+        tube(self.ring(y, n, 0, a0, a1), r, m, 4, 0, a1-a0 >= 360)
+
+    def line(self, y0, y1, a, r, m='black', n=16, a2=None):
+        tube([self.at(y, np.interp(y, (y0, y1), (a, a if a2 is None else a2))) for y in np.linspace(y0, y1, n)], r, m, 4, 0)
+
+    def patch(self, y0, y1, a0, a1, m, off=.01, nu=8, nv=8, r=0.):
+        """Skin-hugging panel between two stations and two angles, corners cut by r (0..1)."""
+        def f(u, v):
+            q = (2*u-1, 2*v-1)
+            k = 1-r*max(0, abs(q[1])-.4)/.6*.5 if r else 1
+            return self.at(y0+(y1-y0)*(.5+q[0]*k/2), a0+(a1-a0)*v, off)
+        sheet(f, nu, nv, m, 0)
+
+    def sign(self, s, y, words, h, m, el=0., t=.01, off=.01):
+        """Lettering on the side s (+1 or -1) at el degrees above the middle, upright and readable."""
+        with within(self.frame(y, 90-s*(90-el), off)):
+            with at(rot=(-90, 0, 0) if s > 0 else (-90, 0, 180)):
+                text(words, h, (0, 0, -h*.4), m, t=t)
+
+    def frame(self, y, a, off=0.):
+        """Local +Z leaves the skin, local X runs along the body to the rear."""
+        n = self.normal(y, a)
+        return frame(self.at(y, a)+n*off, np.cross(np.cross(n, (0, 1, 0)), n), n)
+
+
+def foil(t=.12, n=9):
+    """Closed wing section over a unit chord, from the trailing edge over the top."""
+    x = .5-.5*np.cos(np.linspace(0, math.pi, n))
+    h = 5*t*(.2969*np.sqrt(x)-.126*x-.3516*x**2+.2843*x**3-.1036*x**4)
+    return np.vstack([np.c_[x, h*1.15][::-1], np.c_[x, -h*.75][1:-1]])
+
+
+class Wing:
+    """Aerofoil wing from (leading y, trailing y) at the root and tip. side is -1, 1 or 0 for a fin standing on +Z."""
+    def __init__(self, root, tip, span, m='paint', at_=(0, 0, 0), side=1, dihedral=0., x0=0., t=.12, t2=None, ns=7, n=9, bend=None, round_=.12, cant=0.):
+        self.a = dict(root=root, tip=tip, span=span, o=np.asarray(at_, float), side=side, dih=dihedral, x0=x0, bend=bend, rnd=round_, cant=cant)
+        self.t, self.t2 = t, t2 or t*.8
+        u = np.r_[np.linspace(0, 1-round_*.6, ns), 1-round_*.6*(1-np.sin(np.linspace(0, math.pi/2, 5)[1:]))]
+        rows = []
+        for q in u:
+            f = foil(self.t+(self.t2-self.t)*q, n)
+            rows.append([self.p(q, x, z) for x, z in f])
+        loft(rows, m, soft=45)
+
+    def chord(self, u):
+        a = self.a
+        k = a['bend'](u) if a['bend'] else u
+        y0, y1 = a['root'][0]+(a['tip'][0]-a['root'][0])*k, a['root'][1]+(a['tip'][1]-a['root'][1])*k
+        e = max(0, (u-(1-a['rnd']*.6))/(a['rnd']*.6))
+        s = 1-.55*(1-math.sqrt(max(0, 1-e*e)))
+        m = y0+(y1-y0)*.45
+        return m+(y0-m)*s, m+(y1-m)*s, s
+
+    def p(self, u, v, z=0.):
+        """Point at span share u, chord share v and z chords off the mean line."""
+        a = self.a
+        y0, y1, s = self.chord(u)
+        h, w = z*(y1-y0), a['x0']+a['span']*u
+        if a['side'] == 0:
+            c, d = math.cos(math.radians(a['cant'])), math.sin(math.radians(a['cant']))
+            return a['o']+[h*c+w*d, y0+(y1-y0)*v, w*c-h*d]
+        return a['o']+[a['side']*w, y0+(y1-y0)*v, h+a['dih']*u]
+
+    def top(self, u, v, off=0., low=False):
+        t = self.t+(self.t2-self.t)*u
+        h = 5*t*(.2969*math.sqrt(v)-.126*v-.3516*v*v+.2843*v**3-.1036*v**4)
+        c = self.chord(u)
+        return self.p(u, v, (-.75*h if low else 1.15*h)+(off/(c[1]-c[0]))*(-1 if low else 1))
+
+    def flap(self, u0, u1, v, r, m='black', n=8):
+        """Outline of a control surface behind chord share v, on both faces."""
+        for low in (False, True):
+            q = [self.top(u0, .985, r*.6, low)]+[self.top(u, v, r*.6, low) for u in np.linspace(u0, u1, n)]+[self.top(u1, .985, r*.6, low)]
+            tube(q, r, m, 4, 0)
+
+    def rib(self, u, r, m='black', v0=.03, v1=.97, n=9, low=(False, True), off=0.):
+        for l in low:
+            tube([self.top(u, v, off, l) for v in np.linspace(v0, v1, n)], r, m, 4, 0)
+
+    def spar(self, v, r, m='black', u0=.02, u1=.95, low=(False, True)):
+        for l in low:
+            tube([self.top(u, v, 0, l) for u in np.linspace(u0, u1, 9)], r, m, 4, 0)
+
+    def patch(self, u0, u1, v0, v1, m, off=.004, nu=6, nv=6, low=(False,)):
+        for l in low:
+            sheet(lambda a, b: self.top(u0+(u1-u0)*a, v0+(v1-v0)*b, off, l), nu, nv, m, 0)
+
+    def disc(self, u, v, rings, off=.004, low=(False,), n=28):
+        """Roundel: (radius, material) from the outside in, laid on the skin."""
+        for l in low:
+            c = self.top(u, v, 0, l)
+            for i, (r, m) in enumerate(rings):
+                y0, y1, _ = self.chord(u)
+                du = r/self.a['span']
+                dv = r/(y1-y0)
+                P = [self.top(u, v, off*(i+1), l)]+[self.top(u+du*k*math.cos(a), v+dv*k*math.sin(a), off*(i+1), l) for k in (.5, 1) for a in np.arange(n)*TAU/n]
+                F = [f for j in range(n) for f in ((0, 1+j, 1+(j+1) % n), (1+j, 1+n+j, 1+n+(j+1) % n), (1+j, 1+n+(j+1) % n, 1+(j+1) % n))]
+                e = np.cross(P[2]-P[1], P[0]-P[1])
+                up = (e[2] if self.a['side'] else e[0])*(-1 if l else 1)
+                emit(P, F if up > 0 else np.array(F)[:, ::-1], m)
+
+
+def airscrew(r, n=2, at_=(0, 0, 0), m='walnut', hub='chrome', name='propeller', w=.09, spin=.16, tip=None, twist=46, root=.1):
+    """Propeller turning about Y with twisted aerofoil blades and a spinner."""
+    with node(name, *at_):
+        k = r*spin
+        lathe([(0, -k*.35), (k*.92, -k*.35), (k, -k*.2), (k*.96, k*.3), (k*.72, k*.95), (k*.38, k*1.4), (0, k*1.58)], m=hub, seg=32, rot=(90, 0, 0), sm=2)
+        f = foil(.13, 4 if S.size > 14 else 5)
+        for i in range(n):
+            with at(rot=(0, 360*i/n, 0)):
+                def sec(z, c):
+                    a = math.radians(twist*(1-z)**1.4+12)
+                    q = (f-[.42, 0])*[w*r*c*2, w*r*2*max(c, .4)*(1.6-1.0*z)]
+                    return [(x*math.cos(a)+y*math.sin(a), -y*math.cos(a)+x*math.sin(a), r*z) for x, y in q]
+                S_ = ((root, .42), (.22, .72), (.4, 1.05), (.62, 1.10), (.80, .95))
+                E_ = ((.80, .95), (.90, .82), (.965, .58), (1., .16))
+                if tip:
+                    loft([sec(*s) for s in S_], m, sm=3)
+                    loft([sec(*s) for s in E_], tip, sm=3)
+                else:
+                    loft([sec(*s) for s in S_+E_[1:]], m, sm=2)
+                cyl(k*.36, r*.05, (0, 0, k*.80), hub, seg=14)
+
+
+def tyre(r, w, at_=(0, 0, 0), hub='steel', side=0, m='tyre', rim=.56, holes=5, name=None):
+    """Aircraft wheel turning about X with ribbed tyre and a dished hub."""
+    far = S.size > 14
+
+    def go():
+        R = r*rim
+        pr = [(R, -w*.40), (r*.80, -w*.50), (r*.94, -w*.44), (r*.99, -w*.28)]
+        for q in (() if far else (-.17, 0, .17)):
+            pr += [(r, (q-.055)*w), (r*.975, (q-.03)*w), (r*.975, (q+.03)*w), (r, (q+.055)*w)]
+        pr += [(r*.99, w*.28), (r*.94, w*.44), (r*.80, w*.50), (R, w*.40)]+([] if far else [(R*.95, 0), (R, -w*.40)])
+        lathe(pr, m='plastic#1f2022' if far and m == 'tyre' else m, seg=24 if far else 36, axis='x', soft=40)
+        for s in sides():
+            lathe([(0, w*.24), (R*.24, w*.24), (R*.28, w*.18), (R*.78, w*.13), (R*.90, w*.36), (R*1.02, w*.41)][::-1], m=hub, seg=20 if far else 30, axis='x', rot=(0, 0, 0 if s > 0 else 180))
+            for i in range(holes):
+                a = i*TAU/holes
+                cyl(R*.12, w*.02, (s*w*.165, R*.53*math.cos(a), R*.53*math.sin(a)), 'black', axis='x', seg=6 if far else 10)
+    if name:
+        with node(name, *at_):
+            go()
+    else:
+        with at(*at_):
+            go()
