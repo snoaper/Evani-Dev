@@ -35,21 +35,21 @@ def asset(theme, name, genres, words=''):
 KINDS = {
     'wood': ('#9a6b3f', 0, .72, 'wood', .8), 'bark': ('#6b5440', 0, .92, 'bark', .7),
     'steel': ('#b9bec4', 1, .32, 'brushed', .4), 'iron': ('#6a6c70', 1, .55, 'worn', .6),
-    'gold': ('#e2ab3c', 1, .28, None, 1), 'brass': ('#c99a4a', 1, .36, 'worn', .6),
+    'gold': ('#e2ab3c', 1, .28, 'smudge', .5), 'brass': ('#c99a4a', 1, .36, 'worn', .6),
     'copper': ('#c1734a', 1, .38, 'worn', .6), 'bronze': ('#8f6a3c', 1, .45, 'worn', .6),
-    'silver': ('#dcdfe3', 1, .22, None, 1), 'chrome': ('#e8eaec', 1, .08, None, 1),
+    'silver': ('#dcdfe3', 1, .22, 'smudge', .5), 'chrome': ('#e8eaec', 1, .1, 'smudge', .5),
     'rust': ('#8a4f30', .4, .85, 'worn', .5), 'metal': ('#888c92', 1, .42, 'worn', .6),
-    'paint': ('#c03a2b', 0, .38, None, 1), 'enamel': ('#c03a2b', .1, .42, 'worn', .8),
-    'plastic': ('#3a3d42', 0, .5, None, 1), 'rubber': ('#1c1c1e', 0, .88, None, 1),
+    'paint': ('#c03a2b', 0, .36, 'coat', .7), 'enamel': ('#c03a2b', .1, .42, 'worn', .8),
+    'plastic': ('#3a3d42', 0, .5, 'grain', .25), 'rubber': ('#1c1c1e', 0, .85, 'rubber', .4),
     'stone': ('#8d8a83', 0, .88, 'stone', 1.2), 'marble': ('#e6e2da', 0, .25, 'marble', 1.5),
     'brick': ('#a3533b', 0, .9, 'brick', 1.0), 'concrete': ('#a5a39c', 0, .9, 'stone', 2.0),
     'plaster': ('#e4d9c3', 0, .92, 'plaster', 1.6), 'tile': ('#a5513a', 0, .7, 'shingle', 1.2),
     'cloth': ('#8c3b3b', 0, .93, 'cloth', .16), 'canvas': ('#b8a582', 0, .95, 'cloth', .3),
     'leather': ('#6b4226', 0, .62, 'leather', .35), 'fur': ('#8a6a48', 0, .95, 'fur', .35),
     'straw': ('#cfae62', 0, .95, 'fur', .5), 'rope': ('#a98d5d', 0, .95, 'cloth', .08),
-    'skin': ('#d9a07a', 0, .55, None, 1), 'scale': ('#4f7f4a', 0, .5, 'scales', .4),
-    'ceramic': ('#e9e4da', 0, .18, None, 1), 'paper': ('#ece2c8', 0, .95, 'plaster', .5),
-    'food': ('#d8a45a', 0, .6, 'plaster', .2), 'gloss': ('#c0392b', 0, .22, None, 1),
+    'skin': ('#d9a07a', 0, .55, 'pores', .22), 'scale': ('#4f7f4a', 0, .5, 'scales', .4),
+    'ceramic': ('#e9e4da', 0, .18, 'glaze', .4), 'paper': ('#ece2c8', 0, .95, 'plaster', .5),
+    'food': ('#d8a45a', 0, .6, 'plaster', .2), 'gloss': ('#c0392b', 0, .22, 'glaze', .5),
     'soil': ('#5b4230', 0, .97, 'stone', .8), 'sand': ('#d8bf8a', 0, .97, 'plaster', .8),
     'snow': ('#eef3f8', 0, .8, 'plaster', 1), 'bone': ('#ded3b8', 0, .65, 'plaster', .5),
     'leaf': ('#4f8a3a', 0, .7, None, 1), 'wax': ('#ead9ae', 0, .45, None, 1),
@@ -57,6 +57,8 @@ KINDS = {
     'glass': ('#bcd6dc', 0, .05, None, 1), 'liquid': ('#3a7bd0', 0, .08, None, 1),
     'glow': ('#ffd27a', 0, .5, None, 1), 'screen': ('#3fc8ff', 0, .3, None, 1),
 }
+# kinds whose edges rub through, with the bare colour and how readily
+WEAR = {'enamel': ('#b4b8bc', .8), 'metal': ('#c9ccd0', .74), 'iron': ('#a9abaf', .72), 'rust': ('#a98a72', .7)}
 ALIAS = {
     'oak': 'wood#9c6d3e', 'walnut': 'wood#5a3a25', 'pine': 'wood#c79a63', 'birch': 'wood#d9bd92',
     'ebony': 'wood#33251d', 'mahogany': 'wood#7a3b26', 'driftwood': 'wood#94877a',
@@ -82,6 +84,8 @@ def _material(spec):
     out = {'name': spec, 'pbrMetallicRoughness': {'metallicFactor': base[1], 'roughnessFactor': base[2]}}
     if base[3]:
         c = np.minimum(c/detail.mean(base[3]), 1)
+    if base[3]:
+        out['pbrMetallicRoughness']['roughnessFactor'] = round(min(1, base[2]/detail.mean_rough(base[3])), 4)
     alpha = {'glass': .2, 'liquid': .9}.get(kind, 1)
     out['pbrMetallicRoughness']['baseColorFactor'] = [round(float(x), 4) for x in c]+[alpha]
     if alpha < 1:
@@ -95,21 +99,28 @@ def _material(spec):
 
 
 def material(spec):
+    if spec.startswith('wear#'):
+        c = lin(spec[4:])
+        return {'name': spec, 'alphaMode': 'MASK', 'alphaCutoff': .5, 'pbrMetallicRoughness': {
+            'baseColorFactor': [round(float(x), 4) for x in c]+[1], 'metallicFactor': 1, 'roughnessFactor': .38}}, 'chips'
     out, tex = _material(spec)
     return copy.deepcopy(out), tex
 
 
 def tile_of(spec):
+    if spec.startswith('wear#'):
+        return .35
     return KINDS[ALIAS.get(spec, spec).partition('*')[0].partition('#')[0]][4]
 
 
 # ---- state ---------------------------------------------------------------------------------
 class Part:
-    __slots__ = 'V F mat node local grain soft tint uvo block'.split()
+    __slots__ = 'V F mat node local grain soft tint uvo block edge'.split()
 
 
 class State:
     parts, stack, nodes, node, rng, count = [], [np.eye(4)], {}, None, None, 0
+    size, lean = 0., 1.  # the model's extent once known, and how hard to save triangles
 
 
 S = State
@@ -118,6 +129,25 @@ S = State
 def begin(name):
     S.parts, S.stack, S.nodes, S.node, S.count = [], [np.eye(4)], {}, None, 0
     S.rng = np.random.default_rng(zlib.crc32(name.encode()))
+
+
+def shape(name, fn, limit=60000):
+    """Build a model twice: once to learn its size, then with detail spent where it shows."""
+    S.size, S.lean = 0., 1.
+    begin(name)
+    fn()
+    size = float(np.ptp(np.vstack([p.V for p in S.parts]), axis=0).max())
+    for S.lean in (1., 1.6, 2.6, 4.5, 8.):
+        S.size = size
+        begin(name)
+        fn()
+        if sum(len(p.F) for p in S.parts) <= limit*.8:
+            break
+
+
+def seen(x):
+    """How large x is on screen when the model fills it, 0..1, less when the model must save triangles."""
+    return x*float(np.linalg.norm(S.stack[-1][:3, 0]))/S.size/S.lean if S.size else 0.
 
 
 def rand(a=0., b=1.):
@@ -194,6 +224,7 @@ def emit(V, F, m, at_=(0, 0, 0), rot=(0, 0, 0), grain=None, soft=50, tint=None):
     S.count += 1
     p.uvo = np.array([S.count*.377 % 1, S.count*.619 % 1])
     p.block = False
+    p.edge = None
     S.parts.append(p)
     return p
 
@@ -263,59 +294,76 @@ def inset(p, d):
     return p + m*(d/np.maximum((m*m).sum(1)/2, .35))[:, None]
 
 
+def fine(n, r=1.):
+    """Side count for a round thing of radius r. Counts under 12 are left alone: they are often meant to be seen, as on a nut."""
+    k = seen(r)
+    return n if n < 12 or k < .012 else min(int(n*(2.2 if k > .12 else 1.7 if k > .04 else 1.3)/2)*2, 112)
+
+
+def fillet(p, k):
+    """Round the hard corners of an open (r, z) profile."""
+    out = [p[0]]
+    for a, b, c in zip(p, p[1:], p[2:]):
+        u, v = a-b, c-b
+        lu, lv = np.linalg.norm(u), np.linalg.norm(v)
+        if min(lu, lv) < 1e-9 or (u @ v)/(lu*lv) < -.9 or b[0] < 1e-6:
+            out.append(b)
+            continue
+        d = min(k, lu*.3, lv*.3)
+        s, e = b+u/lu*d, b+v/lv*d
+        out += [s, .25*s+.5*b+.25*e, e]
+    return np.array(out+[p[-1]])
+
+
 # ---- solids ------------------------------------------------------------------------------------
 def box(sx, sy, sz, at_=(0, 0, 0), m='oak', rot=(0, 0, 0), b=None, taper=1, c=False, grain=None, tint=None):
     """Chamfered box. at_ is the middle of its base, or its centre with c=True."""
     b = min(.12*min(sx, sy, sz), .02) if b is None else min(b, .49*min(sx, sy, sz))
     tx, ty = (taper, taper) if np.isscalar(taper) else taper
-    V, idx = [], {}
-    for kx in (-1, 1):
-        for ky in (-1, 1):
-            for kz in (-1, 1):
-                for a in range(3):
-                    p = np.array([kx*sx/2, ky*sy/2, kz*sz/2])
-                    for o in range(3):
-                        if o != a:
-                            p[o] -= (kx, ky, kz)[o]*b
-                    k = p[2]/sz+.5
-                    p[:2] *= [1+(tx-1)*k, 1+(ty-1)*k]
-                    if not c:
-                        p[2] += sz/2
-                    idx[kx, ky, kz, a] = len(V)
-                    V.append(p)
+    wear = spec_kind(m) in WEAR and min(sx, sy, sz) > 6*b and b > 0
+    # knots run from the middle of one rounded edge, over the flat face, to the middle of the next
+    k = seen(b)
+    n = 0 if b < 1e-6 or (S.size and k < .0005) else 1 if k < .004 else 2
+    wear = wear and k > .001
+    b = b if n else 0.
+    ang = [math.tan(math.radians(45*(1-i/n))) for i in range(n)] if n else []
+    kn = [(-1, -x, 0) for x in ang]+[(-1, 0, 0)]+([(-1, 0, 1), (1, 0, 1)] if wear else [])+[(1, 0, 0)]+[(1, x, 0) for x in ang[::-1]]
+    H = np.array([sx, sy, sz])/2
+    V, F, E = [], [], []
+    for a_ in range(3):
+        u, v = (a_+1) % 3, (a_+2) % 3
+        for s_ in (-1, 1):
+            o0 = len(V)
+            for su, tu, iu in kn:
+                for sv, tv, iv in kn:
+                    d = np.zeros(3)
+                    d[a_], d[u], d[v] = s_, tu, tv
+                    d /= np.linalg.norm(d)
+                    q = np.zeros(3)
+                    q[a_], q[u], q[v] = s_*(H[a_]-b), su*(H[u]-b*(1+1.6*iu)), sv*(H[v]-b*(1+1.6*iv))
+                    V.append(q+d*b)
+                    E.append(0. if (iu and not tv) or (iv and not tu) else 1. if tu or tv else .8)
+            w = len(kn)
+            for i in range(w-1):
+                for j in range(w-1):
+                    p0 = o0+i*w+j
+                    q = [p0, p0+w, p0+w+1, p0+1]
+                    q = q if s_ > 0 else q[::-1]
+                    F += [(q[0], q[1], q[2]), (q[0], q[2], q[3])]
     V = np.array(V)
-    F = []
-    mid = V.mean(0)
-
-    def face(*q):
-        q = [idx[i] for i in q]
-        n = np.cross(V[q[1]]-V[q[0]], V[q[2]]-V[q[0]])
-        if n @ (V[q].mean(0)-mid) < 0:
-            q = q[::-1]
-        F.extend([[q[0], q[i], q[i+1]] for i in range(1, len(q)-1)])
-    for a in range(3):
-        o, p = [i for i in range(3) if i != a]
-        for s in (-1, 1):
-            q = []
-            for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-                k = [0, 0, 0]
-                k[a], k[o], k[p] = s, u, v
-                q.append((*k, a))
-            face(*q)
-        for u in (-1, 1):
-            for v in (-1, 1):
-                k0, k1 = [0]*3, [0]*3
-                k0[a], k1[a] = -1, 1
-                k0[o] = k1[o] = u
-                k0[p] = k1[p] = v
-                face((*k0, o), (*k1, o), (*k1, p), (*k0, p))
-    for kx in (-1, 1):
-        for ky in (-1, 1):
-            for kz in (-1, 1):
-                face(*[(kx, ky, kz, a) for a in range(3)])
+    k = V[:, 2:]/sz+.5
+    V[:, :2] *= 1+(np.array([[tx, ty]])-1)*k
+    if not c:
+        V[:, 2] += sz/2
     p = emit(V, F, m, at_, rot, grain, tint=tint)
     p.block = b < .1*min(sx, sy, sz)+1e-9 or b <= .02
+    if wear:
+        p.edge = np.array(E)
     return p
+
+
+def spec_kind(m):
+    return ALIAS.get(m, m).partition('*')[0].partition('#')[0]
 
 
 AXIS = {'z': (0, 0, 0), 'x': (0, 90, 0), 'y': (-90, 0, 0)}
@@ -328,6 +376,9 @@ def lathe(profile, at_=(0, 0, 0), m='steel', seg=24, rot=(0, 0, 0), sm=0, axis='
     p[:, 0] = np.maximum(p[:, 0], 0)
     keep = np.r_[True, np.abs(np.diff(p, axis=0)).sum(1) > 1e-7]
     p = p[keep]
+    if not sm and len(p) > 2 and seg >= 12:
+        p = fillet(p, .03*max(np.ptp(p[:, 0]), np.ptp(p[:, 1])*.5)) if seen(np.max(p[:, 0])) > .008 else p
+    seg = max(fine(seg, np.max(p[:, 0])), 6*flute[0] if flute else 0)
     V, rows = [], []
     a = np.arange(seg)*TAU/seg
     for r, z in p:
@@ -376,6 +427,7 @@ def torus(R, r, at_=(0, 0, 0), m='steel', rot=(0, 0, 0), seg=28, seg2=10, axis='
     if arc_ < 360:
         q = arc(R, 0, arc_, max(4, int(seg*arc_/360)))
         return tube(np.c_[q, np.zeros(len(q))] @ rotm(AXIS[axis]).T, r, m, seg2, 0, at_=at_, rot=rot)
+    seg2 = max(seg2, 8) if seg2 < 12 and seen(r) > .003 else fine(seg2, r)
     a = np.linspace(0, TAU, seg2+1)-math.pi/2
     p = np.c_[R+r*np.cos(a), r*np.sin(a)]
     p[-1] = p[0]
@@ -384,6 +436,9 @@ def torus(R, r, at_=(0, 0, 0), m='steel', rot=(0, 0, 0), seg=28, seg2=10, axis='
 
 def ball(r, at_=(0, 0, 0), m='steel', s=(1, 1, 1), rot=(0, 0, 0), seg=20, rows=12, lo=-90, hi=90, tint=None):
     """Sphere or ellipsoid by centre. lo and hi cut it to a dome or band, in degrees of latitude."""
+    big = r*max(s)
+    rows = fine(rows, big)
+    seg = 12 if seg == 8 and seen(big) > .01 else seg
     t = np.radians(np.linspace(lo, hi, max(3, int(rows*(hi-lo)/180)+1)))
     p = [(r*math.cos(x), r*math.sin(x)) for x in t]
     if lo > -89:
@@ -396,7 +451,9 @@ def ball(r, at_=(0, 0, 0), m='steel', s=(1, 1, 1), rot=(0, 0, 0), seg=20, rows=1
 
 def tube(pts, r, m='steel', seg=8, sm=5, closed=False, at_=(0, 0, 0), rot=(0, 0, 0), flat=1., soft=60, tint=None):
     """Sweep a round section along points. r is a number or a list spread along the path."""
-    P = spline(pts, sm, closed) if sm else np.asarray(pts, float)
+    big = seen(np.max(r))
+    P = spline(pts, sm+2 if sm > 2 and big > .008 else sm, closed) if sm else np.asarray(pts, float)
+    seg = {7: 10, 8: 12, 9: 14, 10: 16}.get(seg, fine(seg, np.max(r))) if big > .008 else seg
     n = len(P)
     R = np.interp(np.linspace(0, 1, n), np.linspace(0, 1, np.size(r)), np.atleast_1d(r))
     T = (np.roll(P, -1, 0)-np.roll(P, 1, 0)) if closed else np.gradient(P, axis=0)
@@ -468,7 +525,9 @@ def extr(poly, d, at_=(0, 0, 0), m='oak', plane='xz', b=None, rot=(0, 0, 0), hol
     b = min(.12*d, .01) if b is None else min(b, .49*d)
     z0 = 0 if plane == 'xy' else -d/2
     V, F, n = [], [], sum(map(len, loops))
-    levels = [(b, 0), (0, b), (0, d-b), (b, d)] if b > 1e-6 else [(0, 0), (0, d)]
+    q = b*.293
+    arcs = b > 1e-6 and (not S.size or seen(b) > .0012)
+    levels = [(b, 0), (q, q), (0, b), (0, d-b), (q, d-q), (b, d)] if arcs else [(b, 0), (0, b), (0, d-b), (b, d)] if b > 1e-6 else [(0, 0), (0, d)]
     for off, z in levels:
         V.append(np.vstack([np.c_[inset(p, off) if off else p, np.full(len(p), z0+z)] for p in loops]))
     s = 0
@@ -486,7 +545,10 @@ def extr(poly, d, at_=(0, 0, 0), m='oak', plane='xz', b=None, rot=(0, 0, 0), hol
     neg = e[:, 0]*f[:, 1]-e[:, 1]*f[:, 0] < 0
     tri[neg] = tri[neg][:, ::-1]
     F = np.vstack([F, tri[:, ::-1], tri+(len(levels)-1)*n])
-    return emit(np.vstack(V) @ PLANE[plane].T, F, m, at_, rot, grain, soft, tint)
+    p = emit(np.vstack(V) @ PLANE[plane].T, F, m, at_, rot, grain, soft, tint)
+    if arcs and spec_kind(m) in WEAR:
+        p.edge = np.repeat([.8, 1, .8, .8, 1, .8], n)
+    return p
 
 
 def loft(rings, m='paint', at_=(0, 0, 0), rot=(0, 0, 0), caps=True, soft=50, closed=True, tint=None, sm=0, grain=None):
@@ -623,6 +685,9 @@ def leaf(L, w, at_=(0, 0, 0), m='leaf', rot=(0, 0, 0), droop=.3, fold=.25, n=4, 
     return sheet(f, n, 2, m, t, at_, rot, tint=tint)
 
 
+SKIN = 1.45
+
+
 def sdf(prims, k=.1, res=34, m='skin', at_=(0, 0, 0), rot=(0, 0, 0), cuts=()):
     """Blend rounded primitives into one skin.
 
@@ -630,6 +695,7 @@ def sdf(prims, k=.1, res=34, m='skin', at_=(0, 0, 0), rot=(0, 0, 0), cuts=()):
     an ellipsoid. k is the blend width; res the cells along the longest side; cuts are subtracted.
     """
     from skimage.measure import marching_cubes
+    res = int(res*SKIN/min(S.lean, 2)**.5)
 
     def dist(P, q):
         a = np.asarray(q[0], float)
@@ -756,12 +822,76 @@ def corner_normals(V, F, soft):
     return np.where(L[:, None] > 1e-14, N/np.maximum(L, 1e-15)[:, None], unit)
 
 
+def refine(p, lim, cap=6000):
+    """Split long edges in place, so shading baked per vertex has somewhere to live."""
+    loc = p.local if len(p.local) == len(p.V) else p.V
+    n = len(p.V)
+    tint = p.tint if isinstance(p.tint, np.ndarray) else np.zeros((n, 3))
+    edge = np.zeros(n) if p.edge is None else p.edge
+    A = np.c_[p.V, loc, tint, edge]
+    F = p.F
+    for _ in range(7):
+        # weld by place so that both sides of a seam split alike
+        E = np.sort(np.stack([F, np.roll(F, -1, 1)], -1).reshape(-1, 2), 1)
+        E, inv = np.unique(E, axis=0, return_inverse=True)
+        L = np.linalg.norm(A[E[:, 0], :3]-A[E[:, 1], :3], axis=1)
+        cut = L > lim
+        if not cut.any() or len(F) > cap:
+            break
+        new = np.full(len(E), -1)
+        new[cut] = len(A)+np.arange(cut.sum())
+        A = np.vstack([A, (A[E[cut, 0]]+A[E[cut, 1]])/2])
+        M = new[inv.reshape(-1)].reshape(-1, 3)
+        k = (M >= 0).sum(1)
+        out = [F[k == 0]]
+        f, m = F[k == 3], M[k == 3]
+        out += [np.c_[f[:, 0], m[:, 0], m[:, 2]], np.c_[f[:, 1], m[:, 1], m[:, 0]], np.c_[f[:, 2], m[:, 2], m[:, 1]], m]
+        for want in (1, 2):
+            f, m = F[k == want], M[k == want]
+            if not len(f):
+                continue
+            r = np.argmax(m >= 0, 1) if want == 1 else (np.argmax(m < 0, 1)+1) % 3
+            i = np.arange(len(f))
+            f = np.stack([f[i, (r+j) % 3] for j in range(3)], 1)
+            m = np.stack([m[i, (r+j) % 3] for j in range(3)], 1)
+            if want == 1:
+                out += [np.c_[f[:, 0], m[:, 0], f[:, 2]], np.c_[m[:, 0], f[:, 1], f[:, 2]]]
+            else:
+                out += [np.c_[m[:, 0], f[:, 1], m[:, 1]], np.c_[f[:, 0], m[:, 0], m[:, 1]], np.c_[f[:, 0], m[:, 1], f[:, 2]]]
+        F = np.vstack(out)
+    p.V, p.local, p.F = A[:, :3], A[:, 3:6], F
+    if isinstance(p.tint, np.ndarray):
+        p.tint = A[:, 6:9]
+    if p.edge is not None:
+        p.edge = A[:, 9]
+
+
+def rubbed(p, size):
+    """A thin skin over the edges of p that shows bare metal through chips."""
+    bare, much = WEAR[spec_kind(p.mat)]
+    e = p.edge[p.F]
+    F = p.F[(e.max(1) > .05) & ~(np.abs(e-.8) < .011).all(1)]
+    N = np.zeros_like(p.V)
+    _, vid = np.unique(np.round(p.V, 6), axis=0, return_inverse=True)
+    a, b, c = p.V[p.F].transpose(1, 0, 2)
+    fn = np.cross(b-a, c-a)
+    sm = np.zeros((vid.max()+1, 3))
+    for k in range(3):
+        np.add.at(sm, vid.reshape(-1)[p.F[:, k]], fn)
+    N = sm[vid.reshape(-1)]
+    N /= np.maximum(np.linalg.norm(N, axis=1), 1e-15)[:, None]
+    q = copy.copy(p)
+    q.V, q.F, q.mat, q.edge, q.tint = p.V+N*size*2.5e-4, F, 'wear'+bare, p.edge*much, None
+    return q
+
+
 def corners(p):
     """Per-corner position, normal, uv and colour of one part."""
     a, b, c = p.V[p.F].transpose(1, 0, 2)
     area = np.linalg.norm(np.cross(b-a, c-a), axis=1)
     F = p.F[area > 1e-10]
     pos = p.V[F].reshape(-1, 3)
+    al = np.ones(len(pos)) if p.edge is None or not p.mat.startswith('wear#') else p.edge[F].reshape(-1)
     nor = corner_normals(p.V, F, p.soft)
     L = p.local if len(p.local) == len(p.V) else p.V
     q = L[F]
@@ -775,7 +905,7 @@ def corners(p):
         g = p.grain if p.grain != k else (k+1) % 3
         o = 3-k-g
         sel = ax == k
-        if KINDS[ALIAS.get(p.mat, p.mat).partition('*')[0].partition('#')[0]][3] in ('brick', 'shingle', 'scales'):
+        if material(p.mat)[1] in ('brick', 'shingle', 'scales'):
             # courses stay level: u runs sideways and v runs down
             uv[sel] = q[sel][:, [1 if k == 0 else 0, 1 if k == 2 else 2]]*[1, -1]
         else:
@@ -794,13 +924,27 @@ def corners(p):
         z = q.reshape(-1, 3)[:, 0 if len(p.tint) > 2 else 2]
         t = ((z-z.min())/max(np.ptp(z), 1e-9))[:, None]
         col = lo+(hi-lo)*t
-    return pos, nor, uv, col
+    return pos, nor, uv, np.c_[col, al]
+
+
+BUDGET = 48000
 
 
 def finish():
     """Merge parts into {node: {material: arrays}} with occlusion, resting on z = 0."""
     if not S.parts:
         raise ValueError('empty model')
+    ext = np.vstack([p.V for p in S.parts])
+    size = float(np.ptp(ext, axis=0).max())
+    # give big faces enough points for shading, as finely as the triangle budget allows
+    kept = [(p.V, p.local, p.F, p.tint, p.edge) for p in S.parts]
+    for lim in (14, 10, 7, 4, 2):
+        for p, k in zip(S.parts, kept):
+            p.V, p.local, p.F, p.tint, p.edge = k
+            refine(p, size/lim)
+        if sum(len(p.F)*(1.3 if p.edge is not None else 1) for p in S.parts) < BUDGET:
+            break
+    S.parts += [rubbed(p, size) for p in S.parts if p.edge is not None]
     data = [(p, *corners(p)) for p in S.parts]
     lift = min(float(d[1][:, 2].min()) for d in data)
     groups = {}
@@ -808,6 +952,7 @@ def finish():
         pos = pos-[0, 0, lift]
         groups.setdefault(p.node, {}).setdefault(p.mat, []).append((pos, nor, uv, col, len(groups)))
     solid = [x[0] for g in groups.values() for m, xs in g.items() for x in xs if 'alphaMode' not in material(m)[0]]
+    high = max(float(d[1][:, 2].max()) for d in data)-lift
     tri = np.vstack(solid or [x[0] for g in groups.values() for xs in g.values() for x in xs]).reshape(-1, 3, 3)
     size = float(np.max(np.ptp(tri.reshape(-1, 3), axis=0)))
     trace = tracer(tri/size)
@@ -825,11 +970,24 @@ def finish():
             idx = rank[inv.reshape(-1)].reshape(-1, 3)
             idx = idx[(idx[:, 0] != idx[:, 1]) & (idx[:, 1] != idx[:, 2]) & (idx[:, 0] != idx[:, 2])]
             pos, nor, uv, col = pos[keep], nor[keep], uv[keep], col[keep]
-            if 'emissiveFactor' not in material(m)[0]:
-                col = col*trace(pos/size, nor)[:, None]
+            look = material(m)[0]
+            if 'emissiveFactor' not in look:
+                k = trace(pos/size, nor)
+                if look.get('alphaMode') != 'BLEND':
+                    k *= grime(pos, size, high, spec_kind(m))
+                col[:, :3] *= k[:, None]
             off = S.nodes[nd]-[0, 0, lift] if nd else np.zeros(3)
             out[nd][m] = (pos-off, nor, uv, np.clip(col, 0, 1), idx, off)
     return out
+
+
+def grime(pos, size, high, kind):
+    """Uneven tone and a little dust toward the ground, so big plain surfaces are not one flat value."""
+    q = pos/size
+    n = waves(q, 9, 5)*.5+waves(q, 27, 6)*.5
+    f = {'snow': .4, 'ceramic': .3, 'gloss': .4, 'chrome': .4, 'gold': .5, 'food': .4, 'paper': .5}.get(kind, 1)
+    low = np.clip(1-pos[:, 2]/max(.16*high, 1e-6), 0, 1)
+    return np.clip(1+f*(.07*n-.16*low*(.8+.6*n)), .5, 1.06)
 
 
 def tracer(tri):
@@ -837,7 +995,7 @@ def tracer(tri):
     from embreex.mesh_construction import TriangleMesh
     scene = rtcore_scene.EmbreeScene()
     TriangleMesh(scene, tri.astype(np.float32))
-    n = 40
+    n = 64
     i = np.arange(n)+.5
     ph, r = i*2.399963, np.sqrt(i/n)
     D = np.c_[r*np.cos(ph), r*np.sin(ph), np.sqrt(1-i/n)]
@@ -851,8 +1009,9 @@ def tracer(tri):
         o = np.repeat(pos+nor*.004, n, 0)
         t = scene.run(o.astype(np.float32), d.astype(np.float32), query='DISTANCE')
         near = np.clip(1-np.where(t > 1e6, 9, t)/.35, 0, 1).reshape(-1, n)
-        ao = 1-near.mean(1)
-        return .3+.7*ao
+        # a second, short reach darkens the creases where parts meet
+        tight = np.clip(1-np.where(t > 1e6, 9, t)/.05, 0, 1).reshape(-1, n)
+        return (.3+.7*(1-near.mean(1)))*(.62+.38*(1-tight.mean(1))**1.5)
     return run
 
 
@@ -881,7 +1040,8 @@ def write(path, name, extras):
     def texture(kind, which):
         k = kind, which
         if k not in img_id:
-            images.append({'name': f'{kind}-{which}', 'mimeType': 'image/jpeg', 'bufferView': view(detail.jpeg(kind, which))})
+            raw = detail.chips() if kind == 'chips' else detail.jpeg(kind, which)
+            images.append({'name': f'{kind}-{which}', 'mimeType': 'image/png' if kind == 'chips' else 'image/jpeg', 'bufferView': view(raw)})
             textures.append({'source': len(images)-1, 'sampler': 0})
             img_id[k] = len(textures)-1
         return img_id[k]
@@ -891,7 +1051,11 @@ def write(path, name, extras):
             d, tex = material(spec)
             if tex:
                 d['pbrMetallicRoughness']['baseColorTexture'] = {'index': texture(tex, 'base')}
-                d['normalTexture'] = {'index': texture(tex, 'normal')}
+                if tex != 'chips':
+                    d['normalTexture'] = {'index': texture(tex, 'normal')}
+                    i = texture(tex, 'orm')
+                    d['occlusionTexture'] = {'index': i}
+                    d['pbrMetallicRoughness']['metallicRoughnessTexture'] = {'index': i}
             mat_id[spec] = len(mats)
             mats.append(d)
         return mat_id[spec]
@@ -910,11 +1074,11 @@ def write(path, name, extras):
             # drop digits nobody can see: the files pack to about half the size
             P = snap(P, 2.**(math.floor(math.log2(span))-14))
             N, uv = snap(N, 1/512), snap(uv, 1/2048)
-            C = np.c_[np.round(col*255), np.full(len(col), 255)].astype(np.uint8)
+            C = np.round(col*255).astype(np.uint8)
             at_ = {'POSITION': add(P, 5126, 'VEC3', 34962, min=[float(x) for x in P.min(0)], max=[float(x) for x in P.max(0)]),
                    'NORMAL': add(N, 5126, 'VEC3', 34962), 'COLOR_0': add(C, 5121, 'VEC4', 34962, normalized=True)}
             mi = mat(spec)
-            if 'normalTexture' in mats[mi]:
+            if 'baseColorTexture' in mats[mi]['pbrMetallicRoughness']:
                 at_['TEXCOORD_0'] = add(uv.astype(np.float32), 5126, 'VEC2', 34962)
             big = len(P) > 65535
             prims.append({'attributes': at_, 'material': mi,

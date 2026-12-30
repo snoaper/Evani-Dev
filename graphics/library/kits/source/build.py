@@ -35,8 +35,7 @@ def make(job):
     a = forge.ASSETS[i]
     rel = f"{a['theme']}/{a['name']}.glb"
     try:
-        forge.begin(a['name'])
-        a['build']()
+        forge.shape(a['name'], a['build'])
         fight = forge.overlaps()
         extras = {'genres': a['genres'], 'license': 'MIT'}
         if check:
@@ -48,9 +47,9 @@ def make(job):
             (KITS/a['theme']).mkdir(exist_ok=True)
             row = forge.write(KITS/rel, a['name'], extras)
             note = ''
-        if not 150 <= row['triangles'] <= 30000:
+        if not 150 <= row['triangles'] <= 60000:
             note += f" triangles {row['triangles']}"
-        if row['bytes'] > 900000:
+        if row['bytes'] > 2500000:
             note += f" bytes {row['bytes']}"
         if fight:
             note += f' coplanar {fight}'
