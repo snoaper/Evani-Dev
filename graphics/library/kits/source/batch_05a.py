@@ -791,7 +791,7 @@ def _():
     with at(0, -.158, 1.548, (82, 0, 0)):
         lathe([(.016, 0), (.0165, .004), (.012, .007), (.011, .005)], m='gold', seg=20); ball(.0115, (0, 0, .004), 'gem#d01a30', s=(1, 1, .6), seg=16, rows=9)
     # high collar and cape, scarlet inside
-    out, inn = 'velvet#1b1620', 'silk#8f1424'
+    out, inn = 'velvet#1b1620', 'velvet#9c1626'
     R = lambda u, v, k: ((.215+.13*v**.8+k*.0)*math.sin((u-.5)*3.9), .02+(.17+.19*v)*math.cos((u-.5)*3.9)*.85, 1.565-1.5*v)  # noqa: E731
 
     def cape(k):
@@ -834,7 +834,7 @@ def _():
     hr = '#17131a'
     sculpt([((0, .026, .052), None, (.076, .092, .081), 0), ((0, .055, -.005), None, (.068, .060, .085), 0)], .012, 84, 'strap~.2'+hr, at_=tuple(c), cuts=[((0, -.15, -.02), None, (.075, .1, .095), .004)], clip=[((0, -.03, -.045), (0, -.8, -.5))])
     line = lambda d: d[2] > .60-.35*abs(d[0])+.25*(abs(d[0]) < .22) if d[1] < -.30 else (d[2] > -.15 if d[1] < .05 else d[2] > -.75)
-    for w, up, n in ((.019, .046, 300), (.012, .049, 230)):
+    for w, up, n in ((.020, .046, 240), (.013, .049, 190)):
         locks(c, n, lambda d: .13+.04*d[2], w, ('#0b090d', '#2c2630'), line, .078, .098, .086, comb=lambda d: (d[0]*.15, 1.5, -.45-.4*(d[1] > 0)), drop=.25, lift=.045, up=up)
     for i in (0, 1):
         boot(J['legs'][i][0], (-1, 1)[i], 'gloss#0f0d10', 1.02, .36, cuff='gloss#241c22')
@@ -858,7 +858,7 @@ def _():
              ((0, -.095, -.018), (0, -.112, -.033), .012, .02, k), ((0, -.084, -.062), None, (.034, .018, .018), 0, k), ((-.03, -.094, -.0605), (.03, -.094, -.0605), .0055, .0055, '#8a4a40'), ((-.026, -.093, -.081), (.026, -.093, -.081), .0075, .0075, '#8a4a40')]
         for s in sides():
             P += [((s*.05, -.062, -.022), None, (.026, .022, .02), 0, k), ((s*.018, -.1, -.034), None, (.011, .012, .009), 0, k), ((s*.058, -.015, -.075), None, (.02, .03, .028), 0, k)]
-        sculpt(P, .010, 170, 'skin', bump=lambda p: .0011*smooth(p, 70, 4), cuts=[((0, -.112, .018), None, (.036, .036, .027), .006), ((-.031, -.102, -.07), (.031, -.102, -.07), .0035, .0035, .002)]+[((s*.0095, -.123, -.043), None, (.0052, .006, .005), .002) for s in sides()]+[((-.045, -.09, .092+.012*i), (.045, -.09, .092+.012*i), .0012, .0012, .005) for i in range(2)], tint=tn)
+        sculpt(P, .010, 170, 'skin', bump=lambda p: .0011*smooth(p, 70, 4), cuts=[((0, -.112, .018), None, (.036, .036, .027), .006), ((-.034, -.104, -.0705), (0, -.112, -.068), .0050, .0050, .002), ((.034, -.104, -.0705), (0, -.112, -.068), .0050, .0050, .002)]+[((s*.0095, -.123, -.043), None, (.0052, .006, .005), .002) for s in sides()]+[((-.045, -.09, .092+.012*i), (.045, -.09, .092+.012*i), .0012, .0012, .005) for i in range(2)], tint=tn)
         eyeball((0, -.067, .017), (.05, -1, -.04), .0305, '#c07a1c', .42, .52, '#efe4d0', lid='skin'+dk, open_=.60, seg=40)
         for i in range(16):
             a = i*2.4
@@ -2213,7 +2213,7 @@ def _():
         p = P[2+2*i]; a = i*2.4
         with at(*(p+[.004*math.cos(a), .004*math.sin(a), 0]), rot=(0, 0, math.degrees(a))):
             loft([[(.0, y, z) for y, z in ((-.0018, -.005), (.0018, -.005), (.0014, .005), (-.0014, .005))], [(.0045, y, z) for y, z in ((-.001, -.004), (.001, -.004), (.0008, .001), (-.0008, .001))], [(.0098, 0, -.0042), (.0098, .0002, -.0042), (.0098, .0002, -.004), (.0098, 0, -.004)]], 'leaf#8a4a34', soft=60)
-    compound(P[7], (1, -.35, .25), .062); compound(P[13], (-1, -.2, .3), .058); compound(P[19], (.35, 1, .35), .05); compound(P[4], (-.3, -1, .2), .05, n=3)
+    compound(P[7], (1, -.35, .25), .062); compound(P[13], (-1, -.2, .3), .058); compound(P[19], (.35, 1, .35), .05); compound(P[4], (-.3, -1, .2), .05, n=5); compound(P[10], (.6, -.8, .35), .056); compound(P[16], (.5, .85, .4), .052); compound(P[21], (.55, -.8, .45), .040); compound(P[22], (.9, .2, .5), .036, n=3)
     with at(*P[-1], rot=(24, 10, 0)):
         lathe([(.0036, -.004), (.007, .0), (.0095, .008), (.008, .016), (0, .016)], m='leaf#5a8a3a', seg=18, sm=2)
         for i in range(5):
@@ -2226,16 +2226,16 @@ def _():
             tilt = 90-3*t-36*t**2.6
             L, w = .033+.021*t**.8, .022+.04*t**.75
             with at(0, 0, .012-.003*t, (0, 0, i*137.5)):
-                petal(L, w, 'leaf', (.0012+.0085*t, 0, 0), (rand(-3, 3), -tilt, 0), .52-.2*t, .14-.44*t**1.7, .62, c0='#4a0610', c1='#a00f22', edge='#d8303c', ruffle=.05*t, nu=9, nv=8, base=.5, phase=i)
+                petal(L, w, 'leaf', (.0012+.0085*t, 0, 0), (rand(-3, 3), -tilt, 0), .52-.2*t, .14-.44*t**1.7, .62, c0='#4a0610', c1='#a00f22', edge='#d8303c', ruffle=.05*t, nu=13, nv=14, base=.5, phase=i)
         for i in range(7):
-            a = i*2.1+.3; r = .03+.006*(i % 3); ball(.0016+.0006*(i % 2), (r*math.cos(a), r*math.sin(a), .052-.004*(i % 3)), 'gloss#f4dfe2', seg=9, rows=6)
+            a = i*2.1+.3; r = .03+.006*(i % 3); ball(.0010+.0004*(i % 2), (r*math.cos(a), r*math.sin(a), .0515-.004*(i % 3)), 'glass#f4dfe2', seg=9, rows=6)
     # one closed bud on a side shoot
     B = spline([P[15], P[15]+[-.028, -.012, .05], P[15]+[-.042, -.02, .1]], 6); stalk(B, .0024, '#4a7a30', '#6a9a40', 9, 0)
     with at(*B[-1], rot=(8, -14, 0)):
         lathe([(.0024, -.002), (.0055, .003), (.0048, .009), (0, .01)], m='leaf#5a8a3a', seg=14)
         for i in range(9):
             with at(0, 0, .006, (0, 0, i*137.5)):
-                petal(.026, .02, 'leaf', (.0008+.0003*i, 0, 0), (0, -89+i*.6, 0), .55, .06-.008*i, .55, c0='#5a0a16', c1='#a81426', edge='#c8283a', nu=6, nv=5, base=.5)
+                petal(.026, .02, 'leaf', (.0008+.0003*i, 0, 0), (0, -89+i*.6, 0), .55, .06-.008*i, .55, c0='#5a0a16', c1='#a81426', edge='#c8283a', nu=9, nv=9, base=.5)
         for i in range(5):
             with at(0, 0, .007, (0, 0, i*72)):
                 petal(.024, .0085, 'leaf', (.0045, 0, 0), (0, -78, 0), .3, -.12, .3, c0='#4a7a30', c1='#7aa84a', nu=5, nv=2)
@@ -2246,7 +2246,7 @@ def _():
     P = spline([(0, 0, 0), (.02, 0, .5), (-.015, 0, 1.05), (0, -.02, 1.42), (0, -.075, 1.5)], 8)
     stalk(P, np.linspace(.019, .0125, len(P)), '#5a7a34', '#8aa84a', 14, 0)
     strew(bud_(3, .5), [(P[i]+np.array([math.cos(a), math.sin(a), 0])*.0155, facing((math.cos(a), math.sin(a), .2)), (.0014, .0014, .009), '#c8d49a') for i, a in ((int(rand(1, len(P)-3)), rand(0, TAU)) for _ in range(260))])
-    for i, (t, L) in enumerate(((3, .34), (7, .36), (11, .33), (14, .29), (18, .24), (21, .18))):
+    for i, (t, L) in enumerate(((3, .36), (5, .38), (8, .40), (10, .37), (12, .35), (15, .31), (17, .27), (20, .22), (22, .17))):
         a = i*137.5+20; p = P[t]; d = np.array([math.cos(math.radians(a)), math.sin(math.radians(a)), 0]); q = p+d*.11+[0, 0, .055]
         stalk([p, p+d*.06+[0, 0, .045], q], [.0075, .0045], '#6a8a3a', '#8aa84a', 8, 4)
         with at(*q, rot=(0, 0, a)):
@@ -2288,10 +2288,25 @@ def _():
         stalk(P, np.linspace(.0062, .005, len(P)), '#5f8a4a', '#a0bc78', 11, 0)
         op = (0, 7, 0, 4, 11, 0, 3)[i]
         with at(*P[-1], rot=(-b*400*math.sin(a), b*400*math.cos(a), rand(0, 90)), s=(1, 1.06, .95, 1, 1.05, 1, .96)[i]):
-            for k in range(6):
-                q = k % 2
-                with at(rot=(0, 0, k*60)):
-                    petal(.077-.004*q, .062-.004*q, 'leaf', (.005, 0, 0), (0, -58-(2-2*q)+op*.3, 0), .5, .4-.03*op, .56, c0=c[0], c1=c[1], edge=c[2], nu=11, nv=8, base=.3, tip=.05, vein=.5, ruffle=.02)
+            c0, c1, c2 = (lin(q) for q in c)
+            for k in range(6):   # three inner and three outer petals round one egg-shaped cup
+                q, nu, nv, V, C = k % 2, 14, 10, [], []
+                ph = rand(0, 9)
+                for j in range(nu+1):
+                    u = j/nu
+                    r = np.interp(u, [0, .08, .22, .42, .62, .82, 1], [.004, .013, .0235, .0285, .0275, .0235+op*.0008, .0185+op*.0021])
+                    hw = math.radians(66)*max(1e-3, math.sin(math.pi*(.20+.80*u))**.72 if u > .375 else math.sin(math.pi*(.20+.80*u))**.45)
+                    for i_ in range(nv+1):
+                        v = 2*i_/nv-1
+                        a_ = math.radians(k*60)+hw*v*(1 if u > .1 else .8)
+                        rr = r+(.0022 if q else 0)+.0016*abs(v)**3*u*(1 if q else -.2)-.0011*math.exp(-(v/.12)**2)*math.sin(math.pi*u)+.0008*math.sin(u*9+ph)*v
+                        V.append((rr*math.cos(a_), rr*math.sin(a_), .074*(1-(1-u)**1.25*.98)-.003*v*v*u+.001*q))
+                        m_ = c0+(c1-c0)*min(1, u*2.2)
+                        w_ = np.clip((abs(v)-.55)/.45, 0, 1)*.55*u+max(0, u-.86)*2.2
+                        C.append(np.clip((m_+(c2-m_)*min(.9, w_))*(.94+.08*math.cos(v*22+ph)*(1-u*.5)), 0, 1))
+                n_ = nv+1
+                sheet_ = [f for j in range(nu) for i_ in range(nv) for f in ((j*n_+i_, (j+1)*n_+i_+1, (j+1)*n_+i_), (j*n_+i_, j*n_+i_+1, (j+1)*n_+i_+1))]
+                emit(V, sheet_, 'leaf', soft=80, tint=np.array(C))
             ball(.008, (0, 0, .002), 'leaf#a0bc78', seg=10, rows=6)
             lathe([(.0045, 0), (.004, .022), (.007, .026), (.004, .03), (0, .03)], (0, 0, .004), 'leaf#c8d08a', 9, flute=(3, .2))
             for k in range(6):
@@ -2310,7 +2325,7 @@ def _():
                         cp = abs(v)**1.5*W*(.95-.6*u)
                         V.append((px-math.sin(th)*cp, v*W+.004*math.sin(u*9+k)*v*v, pz+math.cos(th)*cp)); C.append(mix('#4a7a50', '#8ab488', .2+.6*u+.15*(abs(v) == .5))*(1 if v else .88))
                 emit(V, [f for j in range(nu) for i_ in range(4) for f in ((j*5+i_, (j+1)*5+i_, (j+1)*5+i_+1), (j*5+i_, (j+1)*5+i_+1, j*5+i_+1))], 'leaf', soft=80, tint=np.array(C))
-    terrain(lambda X, Y: (.018*np.clip(1-(np.hypot(X, Y)/.225)**2, 0, 1)+.0035*smooth(np.c_[X, Y, X*0], 60, 3)-.001, mix('#3f2b1c', '#6f5236', .5+.5*smooth(np.c_[X, Y, X*0], 45, 5))), .235, 14, m='stone', hexa=False, skirt=.0)
+    bed(.225, .020, ('#3f2b1c', '#6f5236'), clods=190)
     for i in range(12):
         a = i*2.4; rock(rand(.01, .022), rand(.01, .02), .01, (.2*math.sqrt(rand())*math.cos(a), .2*math.sqrt(rand())*math.sin(a), .008), 'stone#8a7a68', sub=1)
     grass(70, .2, .05, .004, (0, 0, .008), ('#4a7a2a', '#9ac05a'), clump=5)
@@ -2318,7 +2333,7 @@ def _():
 
 @asset('nature', 'daisy-patch', FL, 'flower meadow bloom white')
 def _():
-    terrain(lambda X, Y: (.012*np.clip(1-(np.hypot(X, Y)/.23)**2, 0, 1)-.0005, lawn(X*8, Y*8, 2, '#3f5a24', '#6a8a38', '#6b5a36')), .235, 9, m='moss', hexa=False, skirt=0)
+    bed(.225, .014, lambda X, Y: lawn(X*8, Y*8, 2, '#3f5a24', '#6a8a38', '#6b5a36'), 'moss', .002, clods=70, size=.008)
     for i in range(15):
         a, r = i*2.4, .05*math.sqrt(i)
         x, y, h = r*math.cos(a), r*math.sin(a), rand(.15, .27)
@@ -2334,7 +2349,7 @@ def _():
             strew(bud_(4), [((.0088*math.sqrt(k/90)*math.cos(k*2.4), .0088*math.sqrt(k/90)*math.sin(k*2.4), .001+.0046*math.sqrt(1-.92*k/90)), facing((.5*math.cos(k*2.4)*math.sqrt(k/90), .5*math.sin(k*2.4)*math.sqrt(k/90), 1)), (.0014, .0014, .0018), '#f6c62c' if k > 25 else '#d8a820') for k in range(90)], soft=30)
         for k in range(4):
             blade_leaf(rand(.05, .075), .017, (x, y, .006), (0, -28, k*90+a*50), '#3a6226', '#6f9a3c', .5, .2, .68, .1, 9)
-    grass(300, .215, .13, .0038, (0, 0, .004), ('#3f6a26', '#a0c05a'), clump=6)
+    grass(380, .232, .13, .0038, (0, 0, .004), ('#3f6a26', '#a0c05a'), clump=6)
     it = []
     for i in range(26):   # clover between the stems
         a, r = i*2.4, .21*math.sqrt(i/26); c = np.array([r*math.cos(a), r*math.sin(a), rand(.02, .045)])
@@ -2344,7 +2359,7 @@ def _():
 
 @asset('nature', 'lavender-bush', FL, 'flower herb garden purple')
 def _():
-    terrain(lambda X, Y: (.02*np.clip(1-(np.hypot(X, Y)/.2)**2, 0, 1)+.003*smooth(np.c_[X, Y, X*0], 50, 3)-.001, mix('#5a4a38', '#8a765c', .5+.5*smooth(np.c_[X, Y, X*0], 40, 5))), .21, 10, m='stone', hexa=False, skirt=0)
+    bed(.2, .022, ('#5a4a38', '#8a765c'), clods=170, seed=5)
     grass(420, .1, .27, .0055, (0, 0, .01), ('#5f7a60', '#b4c8a4'), clump=8, lean=.75, dry=.03)
     B, L, st = [], [], []
     for i in range(62):
@@ -2378,7 +2393,7 @@ def _():
 
 @asset('nature', 'orchid-potted', FL+' virtual-pet', 'flower houseplant pink')
 def _():
-    lathe([(0, .004), (.038, .004), (.04, 0), (.047, 0), (.052, .02), (.061, .075), (.064, .088), (.0665, .09), (.067, .099), (.064, .101), (.059, .099), (.056, .075), (0, .075)], m='ceramic#dfe8e6', seg=44, sm=0, soft=40); torus(.0585, .0016, (0, 0, .06), 'gold', seg=48, seg2=7); lathe([(0, 0), (.07, 0), (.082, .009), (.083, .013), (.079, .013), (.068, .005), (0, .005)], (0, 0, -.004), 'ceramic#dfe8e6', 44)
+    lathe([(0, .004), (.038, .004), (.04, 0), (.047, 0), (.052, .02), (.061, .075), (.064, .088), (.0665, .09), (.067, .099), (.064, .101), (.059, .099), (.056, .075), (0, .075)], m='ceramic#1f6a72', seg=44, sm=0, soft=40); torus(.0585, .0016, (0, 0, .06), 'gold', seg=48, seg2=7); lathe([(0, 0), (.07, 0), (.082, .009), (.083, .013), (.079, .013), (.068, .005), (0, .005)], (0, 0, -.004), 'ceramic#1f6a72', 44)
     for i in range(44):   # bark chips and moss
         a, r = i*2.4, .052*math.sqrt(i/44); rock(rand(.012, .02), rand(.008, .013), rand(.006, .01), (r*math.cos(a), r*math.sin(a), .078+.006*(1-r/.052)), 'wood'+pick('#6a4630', '#8a5f3e', '#543624'), (rand(-30, 30), rand(-30, 30), rand(0, 180)), sub=1)
     for i in range(5):   # silver air roots
@@ -2473,7 +2488,7 @@ def _():
 
 @asset('nature', 'poppy-field-patch', FL, 'flower meadow bloom red')
 def _():
-    terrain(lambda X, Y: (.014*np.clip(1-(np.hypot(X, Y)/.26)**2, 0, 1)-.0005, lawn(X*7, Y*7, 2, '#4a5a28', '#7a8a3c', '#7a6238')), .265, 9, m='moss', hexa=False, skirt=0)
+    bed(.25, .016, lambda X, Y: lawn(X*7, Y*7, 2, '#4a5a28', '#7a8a3c', '#7a6238'), 'moss', .002, clods=70, size=.008, seed=7)
     for i in range(15):
         a, r = i*2.4, .062*math.sqrt(i)
         x, y, h = r*math.cos(a), r*math.sin(a), rand(.29, .48)
@@ -2504,7 +2519,7 @@ def _():
             for j in range(2, len(Q), 1):
                 for s in sides():
                     leaf(L*.3*(1-.05*j), L*.075, tuple(Q[j]), 'leaf#6a8e3e', (0, -12, math.degrees(g)+s*46), droop=.3, n=3)
-    grass(330, .245, .23, .004, (0, 0, .004), ('#4a6a2a', '#bcc468'), clump=6, dry=.25)
+    grass(400, .262, .23, .004, (0, 0, .004), ('#4a6a2a', '#bcc468'), clump=6, dry=.25)
     for i in range(3):   # ears of wild barley
         a = i*2.1+.8; b = np.array([.19*math.cos(a), .19*math.sin(a), 0]); e = b*1.1+[0, 0, .4]; rod(tuple(b), tuple(e), .0014, 'leaf#c8b060', seg=4)
         strew(bud_(4), [(e+[0, 0, .007*j], facing((math.cos(j*1.57), math.sin(j*1.57), 1.6)), (.006, .006, .013), '#d8bc64') for j in range(9)]); strew(bud_(3), [(e+[0, 0, .007*j], facing((math.cos(j*1.57), math.sin(j*1.57), 4)), (.0006, .0006, .06), '#e0cc84') for j in range(9)])
@@ -2533,7 +2548,7 @@ def _():
         a = i*TAU/4; f = lambda r_, t, z: (r_*math.cos(a+t), r_*math.sin(a+t), z)  # noqa: E731
         k = len(V); V += [f(.72, -.68, .1), f(1.12, -.3, .22), f(1.12, .3, .26), f(.72, .68, .16)]; F += [(0, k, k+1), (0, k+1, k+2), (0, k+2, k+3)]
     strew((V, F), it, soft=70); strew(bud_(4), ey, soft=30)
-    terrain(lambda X, Y: (.022*np.clip(1-(np.hypot(X, Y)/.24)**2, 0, 1)+.004*smooth(np.c_[X, Y, X*0], 45, 3)-.001, mix('#3f2c1c', '#6a4e34', .5+.5*smooth(np.c_[X, Y, X*0], 38, 5))), .25, 11, m='stone', hexa=False, skirt=0)
+    bed(.24, .024, ('#3f2c1c', '#6a4e34'), clods=190, seed=9)
     for i in range(16):
         a = i*2.4; r = .23*math.sqrt(rand(.3, 1)); petal(.016, .014, 'leaf', (r*math.cos(a), r*math.sin(a), .01), (0, -6, a*50), .2, .1, c0='#7a9eea', c1='#b8c8f4', nu=3, nv=2)
 
@@ -2541,7 +2556,7 @@ def _():
 @asset('nature', 'venus-flytrap-giant', FL+' monster-collector survivors-like', 'carnivorous plant enemy')
 def _():
     S.budget = 36000
-    terrain(lambda X, Y: (.075*np.clip(1-(np.hypot(X, Y)/.33)**2, 0, 1)+.008*smooth(np.c_[X, Y, X*0], 22, 3)-.002, mix('#33281a', '#5f6a34', np.clip(.5+.7*smooth(np.c_[X, Y, X*0], 11, 5), 0, 1))), .35, 15, m='stone', hexa=False, skirt=0)
+    bed(.34, .078, ('#33281a', '#5f6a34'), amp=.008, freq=16, clods=170, size=.02, seed=11)
     for i in range(12):
         a = i*2.4; rock(rand(.04, .09), rand(.035, .08), rand(.03, .06), (.29*math.cos(a), .29*math.sin(a), .0), 'stone#6f6a5c', sub=2)
     # winged leaf stalks lying round the root

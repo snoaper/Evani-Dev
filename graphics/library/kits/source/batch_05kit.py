@@ -1304,6 +1304,42 @@ def loft(rings, m='paint', *a, tint=None, **k):
     return forge.loft(rings, m, *a, tint=tint, **k)
 
 
+def bed(R, h, tint, m='stone', amp=.0035, freq=45, seed=3, clods=120, size=.012):
+    """A patch of earth or turf with a ragged rolled rim, crumbs of soil lying on it and spilling over the edge.
+
+    tint is a pair of colours or a function of X, Y.
+    """
+    nr, na = 13, 72
+    a = np.arange(na)*TAU/na
+    q = np.c_[np.cos(a), np.sin(a), a*0]
+    rim = R*(.95+.07*smooth(q*2.1, 1, seed)+.045*smooth(q*6, 1, seed+1)+.02*smooth(q*15, 1, seed+2))
+    k = np.r_[0, np.linspace(.12, .86, nr-5), .92, .96, .985, 1.]
+    X = np.vstack([rim*t*np.cos(a) for t in k[1:]]).ravel()
+    Y = np.vstack([rim*t*np.sin(a) for t in k[1:]]).ravel()
+    t = np.repeat(k[1:], na)
+    n = smooth(np.c_[X, Y, X*0], freq, seed)
+    z = (h*(1-.55*t*t)+amp*n)*np.sqrt(np.clip(1-t**9, 0, 1))-.0008*(t > .99)
+    col = tint(X, Y) if callable(tint) else mix(*tint, .5+.5*smooth(np.c_[X, Y, X*0], freq*.8, seed+4))
+    col = np.asarray(col)*(1-.35*(t > .95))[:, None]
+    V = np.vstack([[0, 0, h], np.c_[X, Y, z]])
+    F = [(0, 1+i, 1+(i+1) % na) for i in range(na)]
+    for j in range(len(k)-2):
+        for i in range(na):
+            u, v = 1+j*na+i, 1+j*na+(i+1) % na
+            F += [(u, u+na, v+na), (u, v+na, v)]
+    emit(V, F, m, soft=70, tint=np.vstack([col[:1], col]))
+    if clods:
+        it = []
+        for i in range(clods):
+            g = rand(0, TAU)
+            e = float(np.interp(g, np.r_[a, TAU], np.r_[rim, rim[0]]))
+            f = rand(.93, 1.07) if i % 3 else math.sqrt(rand(0, .9))
+            o = size*rand(.35, 1.)**1.5
+            zz = h*(1-.55*f*f)*math.sqrt(max(0, 1-f**9))
+            it.append(((e*f*math.cos(g), e*f*math.sin(g), zz+o*.18), facing(S.rng.normal(0, 1, 3), rand(0, 3)), (o, o*rand(.7, 1), o*rand(.6, .9)), lin('#4a3422')*rand(.7, 1.5)))
+        strew(([(1, 0, .1), (.3, .95, -.1), (-.8, .6, .2), (-.85, -.55, -.1), (.3, -.95, .15), (.1, .1, 1), (-.1, 0, -1)], [f for i in range(5) for f in ((i, (i+1) % 5, 5), ((i+1) % 5, i, 6))]), it, m if m != 'moss' else 'stone', 30)
+
+
 def terrain(fn, R=1., n=26, at_=(0, 0, 0), m='leaf', hexa=True, skirt=.03, soft=60):
     """Height field fn(X, Y) -> (z, colour) over a hexagon with its corners at R (or a disc), closed at the rim."""
     V, idx = [], {}
