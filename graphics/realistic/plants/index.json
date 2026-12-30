@@ -888,12 +888,12 @@
    "tulipa"
   ],
   "size_m": [
-   1.145,
+   1.147,
    0.478,
-   0.619
+   0.621
   ],
   "triangles": 23382,
-  "bytes": 1087144,
+  "bytes": 1074308,
   "own_textures": true
  },
  "weeping-willow": {
