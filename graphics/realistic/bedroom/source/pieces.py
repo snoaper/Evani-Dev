@@ -241,7 +241,7 @@ def cushions():
     S = [fl, wall]
     for w, l, x, y, r, m in ((.55, .55, -.42, .16, 4, VELVET('forest-velvet', '#274536')), (.55, .55, .22, .16, -5, LINEN('oat-linen', '#cdbfa6')),
                              (.45, .45, -.12, -.06, -3, KNIT('cream-knit', '#d9cdb6', size=.20)), (.55, .33, .42, -.10, 6, CLOTH('stripe-linen', '#ddd5c4', n=128, size=.128, stripes=('#46597a', 16)))):
-        S.append(pillow(w, l, (x, y, l*.5+.03), (68, 0, r), m, S, 1.0, step=.015, secs=1.1))
+        S.append(pillow(w, l, (x, y, l*.5+.03), (68, 0, r), m, S, 1.0, step=.015, secs=1.1, welt=.0030))
     for o in (fl, wall):
         bpy.data.objects.remove(o)
 
@@ -270,15 +270,16 @@ def hamper():
     for i in range(n):
         t = 2*math.pi*(i+.5)/n
         tube([at(t, z) for z in (.01, H*.33, H*.66, H-.004)], .0032, m, seg=6, name='stake')
-    rows = 40
+    rows = 38
     for r in range(rows):
         z = .020+(H-.05)*r/(rows-1)
         wob = RND.uniform(-.0008, .0008)
         pts = []
-        for i in range(2*n):
-            t = math.pi*i/n
-            sgn = math.cos(n/2*t*1.0+math.pi*r+0) if n % 2 else (1 if (i//2+r) % 2 else -1)*(1 if i % 2 else 0)
-            pts.append(at(t, z+wob+.0006*math.sin(i*1.7+r), sgn*.0058))
+        for i in range(3*n):
+            # in front of one stake, behind the next, bending smoothly between them
+            t = 2*math.pi*(i+.5)/(3*n)
+            c = math.cos(math.pi*((i-1)/3+r))
+            pts.append(at(t, z+wob+.0006*math.sin(i*1.1+r), math.copysign(abs(c)**.8, c)*.0062))
         tube(pts, .0058+RND.uniform(-.0004, .0004), m, seg=6, closed=True, smooth=False, name='weaver')
     # plaited rims and base
     for z, r in ((H-.012, .0075), (.006, .0065)):
@@ -286,20 +287,26 @@ def hamper():
             tube([at(2*math.pi*i/132, z+.0065*math.sin(2*math.pi*i/132*22+ph*2.094), .0065*math.cos(2*math.pi*i/132*22+ph*2.094)) for i in range(132)], r*.62, m, seg=6, closed=True, smooth=False)
     prism([at(2*math.pi*i/60, .012, -.004)[:2] for i in range(60)], .008, (0, 0, .012), m, (-90, 0, 0), bevel=.001, grain=0)
     for s in (-1, 1):
-        x = at(0 if s > 0 else math.pi, H*.80)[0]
+        x = at(0 if s > 0 else math.pi, H*.64)[0]
         for ph in range(2):
-            tube([(x+s*(.006+.028*math.sin(math.pi*k/14))+.003*math.sin(k*1.4+ph*math.pi), .062*math.cos(math.pi*k/14), H*.78+.040*math.sin(math.pi*k/14)+.003*math.cos(k*1.4+ph*math.pi)) for k in range(15)], .0042, m, seg=8)
+            tube([(x+s*(.006+.028*math.sin(math.pi*k/14))+.003*math.sin(k*1.4+ph*math.pi), .062*math.cos(math.pi*k/14), H*.62+.040*math.sin(math.pi*k/14)+.003*math.cos(k*1.4+ph*math.pi)) for k in range(15)], .0042, m, seg=8)
     # cotton liner folded over the rim
     c = COTTON('liner-cotton', '#e6dfd0')
     vs, fs, uv = [], [], []
-    N = 132
-    prof = [(-.012, .05), (-.012, H*.5), (-.012, H-.03), (-.011, H-.004), (-.004, H+.007), (.006, H+.007), (.0145, H-.002), (.0165, H-.03), (.0175, H-.065), (.018, H-.095)]
+    N = 176
+    prof = [(-.012, .05), (-.012, H*.5), (-.012, H-.03), (-.011, H-.004), (-.004, H+.007), (.006, H+.0085), (.0150, H-.001), (.0185, H-.016)]
+    prof += [(.0195+.0010*k, H-.016-.0135*k) for k in range(1, 8)]
     for j, (o, z) in enumerate(prof):
+        fall = max(0, j-6)/8
         for i in range(N+1):
             t = 2*math.pi*(i % N)/N
-            f = (.0025 if j < 3 else .0035*max(0, j-5)/4)*math.sin(t*31+.7*math.sin(t*5))+(.004*math.sin(t*13+1) if j < 3 else .002*max(0, j-5)/4*math.sin(t*13))
-            p = at(t, z, o+(f if j > 5 else -abs(f)))
-            vs.append((p[0], p[1], z+(.004*math.sin(t*9) if j == len(prof)-1 else 0)))
+            if j < 3:
+                f = -abs(.0025*math.sin(t*17+.7*math.sin(t*5))+.004*math.sin(t*7+1))
+            else:
+                w = math.sin(t*19+1.3*math.sin(t*4)+.5*fall*math.sin(t*6))
+                f = fall**1.2*(.0052*(w*.5+.5)**1.6+.002*math.sin(t*7+2))
+            p = at(t, z, o+f)
+            vs.append((p[0], p[1], z+fall**2*(.004*math.sin(t*5)+.0015*math.sin(t*19))))
             uv.append((i/N*1.2/c['tu'], sum(math.hypot(prof[k+1][0]-prof[k][0], prof[k+1][1]-prof[k][1]) for k in range(j))/c['tv']))
     for j in range(len(prof)-1):
         for i in range(N):
@@ -420,10 +427,10 @@ def clock():
     e, b, k = METAL('green-enamel', '#2f4f43', .24, .03, metallic=0.), BRASS(), PLAIN('clock-black', '#14130f', .4)
     R, z = .052, .072
     f = (90, 0, 0)
-    lathe(rounded([(0, 0), (R*.86, 0), (R*.985, .006), (R, .016), (R, .034), (R*.98, .042)], 3), (0, .024, z), e, f, seg=72)
-    lathe([(R*.90, .040), (R*.98, .040), (R*1.03, .043), (R*1.03, .048), (R*.985, .052), (R*.93, .051), (R*.90, .046)], (0, .024, z), b, f, seg=72, caps=False)
+    lathe(rounded([(0, 0), (R*.86, 0), (R*.985, .006), (R, .016), (R, .034), (R*.98, .042)], 3), (0, .024, z), e, f, seg=144)
+    lathe([(R*.90, .040), (R*.98, .040), (R*1.03, .043), (R*1.03, .048), (R*.985, .052), (R*.93, .051), (R*.90, .046)], (0, .024, z), b, f, seg=144, caps=False)
     dial = PLAIN('dial', '#efe8d6', .55)
-    lathe([(0, .0425), (R*.93, .0425)], (0, .024, z), dial, f, seg=64, caps=False)
+    lathe([(0, .0425), (R*.93, .0425)], (0, .024, z), dial, f, seg=128, caps=False)
     y = .024-.0428
     for i in range(60):
         a = 2*math.pi*i/60
@@ -447,10 +454,10 @@ def clock():
         a = math.radians(deg)
         prism([(-w/2, -.006), (w/2, -.006), (w*.62, l*.7), (0, l), (-w*.62, l*.7)], .0005, (0, y-dy, z), k, (0, deg, 0), bevel=0)
     lathe([(0, 0), (.0028, 0), (.0028, .003), (0, .0036)], (0, y, z), b, f, seg=20)
-    lathe([(0, .0505), (R*.93, .0495)], (0, .024, z), PLAIN('clock-glass', '#ffffff', .02, glass=1.), f, seg=48, caps=False)
+    lathe([(0, .0505), (R*.93, .0495)], (0, .024, z), PLAIN('clock-glass', '#ffffff', .02, glass=1.), f, seg=96, caps=False)
     for q in (-1, 1):
         # bells, posts, feet
-        lathe(rounded([(0, .020), (.010, .0195), (.020, .015), (.0255, .006), (.0262, 0), (.0250, 0), (.019, .013), (.010, .0175), (0, .018)], 2), (q*.031, .004, z+R+.006), b, (0, q*24, 0), seg=44)
+        lathe(rounded([(0, .020), (.010, .0195), (.020, .015), (.0255, .006), (.0262, 0), (.0250, 0), (.019, .013), (.010, .0175), (0, .018)], 2), (q*.031, .004, z+R+.006), b, (0, q*24, 0), seg=88)
         tube([(q*.024, .004, z+R*.86), (q*.0385, .004, z+R+.026)], .0016, b, smooth=False, seg=10)
         lathe([(0, 0), (.003, .0008), (.003, .003), (0, .004)], (q*.0390, .004, z+R+.0255), b, (0, q*24, 0), seg=16)
         lathe(rounded([(.0025, 0), (.0045, .004), (.0035, .012), (.0045, .026), (.003, .030)], 2), (q*.044, .004, 0), b, (0, -q*26, 0), seg=18)

@@ -516,7 +516,7 @@ def ns_iron():
         for k in range(3):
             d = (D+.01*over*2)/3
             board((W_+(.02 if over else -.004), d-.002, .022), (0, -d*1.5+d*(k+.5), z), o, .003)
-    drawer('drawer-1', 0, -D/2-.002, .468, W_-2*s-.006, .165, D-.03, 'flat', o, lambda x, y, z: cup(x, y, z+.01, m, .09), wood=m)
+    drawer('drawer-1', 0, -D/2-.002, .4675, W_-2*s-.005, .188, D-.03, 'flat', o, lambda x, y, z: cup(x, y, z+.01, m, .09), wood=m)
 
 
 @model('nightstand-leather-wrapped', 'Leather-wrapped nightstand with stitching', 'nightstand', 'bedside', 'leather', 'modern')

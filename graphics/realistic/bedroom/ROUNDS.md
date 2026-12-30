@@ -26,3 +26,11 @@ Each round renders every finished file whole and close up, compares it with the 
 - Sliding wardrobe: even lacquer and anodised metal instead of blotches.
 - Dressing table and white dresser: drawer gaps closed up to a few millimetres.
 - Still short of real life: the damask on the mattress is printed-looking, with no quilted loft of its own.
+
+## Round 4
+
+- Pillows and cushions, on all beds and on their own: no more dents or tips where one pillow leans on another, and decorative cushions have piping sewn into the seam.
+- Laundry hamper: willow bends smoothly round the stakes, the liner hangs in soft folds, and the handles sit clear below it.
+- Alarm clock: twice the roundness in the case, bezel and bells.
+- Iron nightstand: the drawer fills its opening, with gaps of about 4 mm.
+- Still short of real life: willow ends are not visible in the weave, and the clock numerals are simple strokes.
