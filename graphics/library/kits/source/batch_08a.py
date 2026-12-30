@@ -109,7 +109,7 @@ def _():
 
 @asset('vehicles', 'covered-wagon-pioneer', WE+' survival-crafting', 'prairie schooner frontier')
 def _():
-    b, k = 'wood#6a8a94', 'oak'
+    b, k = 'wood~.4#6a8a94', 'oak'
     for y, q in ((-1.1, .5), (1.1, .6)):
         for s in sides():
             with node(f"wheel_{'f' if y < 0 else 'r'}{'l' if s > 0 else 'r'}", s*.85, y, q):
@@ -1377,6 +1377,10 @@ def _():
         a = u*TAU; q = lambda c: math.copysign(abs(c)**.2, c); f = .02*math.sin(a*22)+.012*math.sin(a*9+1); cor = (abs(math.sin(2*a))**6)
         return (.862+.03*v+f*v)*q(math.cos(a)), (.42+.03*v+f*v)*q(math.sin(a)), .758-.29*v-.05*cor*v+.018*math.cos(a*30)*(v > .99)
     p = sheet(cl, 90, 4, 'cloth~.4#e88aa8', .004); extr(rrect(1.722, .838, .05, 6), .008, (0, 0, .7505), 'cloth~.4#e88aa8', 'xy', b=.003); tube([cl(i/130, 1) for i in range(130)], .005, 'cloth~.4#fbf4ec', 5, 0, True); shade(p, np.clip(.75+.3*ripple(p.V, 24, 3, (1, 1, .1)), .5, 1)[:, None])
+    B_ = lambda x, k: (x, -.458+.0*k, .735-.045*math.sin(math.pi*((x+.8) % .4)/.4))   # paper bunting swagged along the front
+    tube([B_(x, 0) for x in np.linspace(-.8, .8, 49)], .003, 'cloth~.4#fbf4ec', 5, 0)
+    for i in range(20):
+        x = -.76+i*.08; p_ = B_(x, 0); extr([(-.032, 0), (.032, 0), (0, -.075)], .0022, (x, p_[1]-.003, p_[2]), 'gloss'+('#f0c030', '#3f9ae0', '#fbf4ec', '#4ab870', '#8a5ad0')[i % 5], b=0, rot=(-4, 0, 0))
     z = .7585
     # layered birthday cake with piping, drips, sprinkles, berries and a lifted slice
     with at(0, .06, z):
@@ -1385,10 +1389,10 @@ def _():
             lathe([(0, 0), (r, 0), (r+.001, h*.3), (r-.001, h*.6), (r, h-.012), (r-.012, h), (0, h)], (0, 0, z0), 'gloss'+c, 52); n = int(r*130)
             p = lathe([(r-.03, h-.002), (r-.008, h+.004), (r+.004, h-.004), (r+.005, h-.018), (r-.001, h-.022)], (0, 0, z0), 'gloss#6a3420' if k == 0 else 'gloss#fbf4e8', 60)
             for i in range(n):
-                a = i*TAU/n; [lathe([(0, 0), (.0115, .001), (.0125, .006), (.007, .013), (0, .02)], ((r+.006 if q == 0 else r-.014)*math.cos(a+q*.1), (r+.006 if q == 0 else r-.014)*math.sin(a+q*.1), z0+(0 if q == 0 else h+.002)), 'gloss'+('#e86a8a' if q == 0 else '#fbf8f0'), 10, (0, 0, i*20), flute=(5, .16)) for q in (0, 1)]
+                a = i*TAU/n; [lathe([(0, 0), (.0115, .001), (.0125, .006), (.007, .013), (0, .02)], ((r+.006 if q == 0 else r-.014)*math.cos(a+q*.1), (r+.006 if q == 0 else r-.014)*math.sin(a+q*.1), z0+(0 if q == 0 else h+.002)), 'gloss'+('#e86a8a' if q == 0 else '#fbf8f0'), 9, (0, 0, i*20), flute=(5, .16)) for q in (0, 1)]
                 if k == 0:
                     l = rand(.012, .04); tube([((r+.004)*math.cos(a+.05), (r+.004)*math.sin(a+.05), z0+h-.014), ((r+.004)*math.cos(a+.05), (r+.004)*math.sin(a+.05), z0+h-.014-l)], [.0055, .0062], 'gloss#6a3420', 8, 0)
-        [rod(((.1005)*math.cos(i*2.4), .1005*math.sin(i*2.4), .172+.045*((i*.618) % 1)), ((.1005)*math.cos(i*2.4+.05), .1005*math.sin(i*2.4+.05), .172+.045*((i*.618) % 1)+.004), .0012, 'gloss'+('#3f9ae0', '#f0c020', '#4ac060', '#e8304a')[i % 4], seg=5) for i in range(50)]
+        [rod(((.1005)*math.cos(i*2.4), .1005*math.sin(i*2.4), .172+.045*((i*.618) % 1)), ((.1005)*math.cos(i*2.4+.05), .1005*math.sin(i*2.4+.05), .172+.045*((i*.618) % 1)+.004), .0012, 'gloss'+('#3f9ae0', '#f0c020', '#4ac060', '#e8304a')[i % 4], seg=5) for i in range(22)]
         for i in range(6):
             a = i*TAU/6; x, y = .062*math.cos(a), .062*math.sin(a); c = ('#3f9ae0', '#f0c020', '#e8304a')[i % 3]
             lathe([(0, 0), (.0042, 0), (.0042, .058), (.003, .06), (0, .0595)], (x, y, .229), 'wax#f8f4ec', 14); tube([(x+.0044*math.cos(t), y+.0044*math.sin(t), .231+.0045*t) for t in np.linspace(0, 12, 20)], .0011, 'wax'+c, 5, 0); rod((x, y, .288), (x+.001, y, .294), .0006, 'black', seg=5); lathe([(0, 0), (.0035, .004), (.0042, .009), (.002, .018), (0, .022)], (x+.001, y, .291), 'glow#ffc850*1.8', 12, sm=2)
