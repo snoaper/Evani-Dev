@@ -1,0 +1,47 @@
+{
+ "apple": {
+  "title": "T",
+  "tags": [
+   "t"
+  ],
+  "size_m": [
+   0.079,
+   0.072,
+   0.078
+  ],
+  "triangles": 36776,
+  "bytes": 1418300,
+  "sources": {},
+  "own_textures": true
+ },
+ "cast-iron-skillet": {
+  "title": "T",
+  "tags": [
+   "t"
+  ],
+  "size_m": [
+   0.418,
+   0.058,
+   0.284
+  ],
+  "triangles": 45516,
+  "bytes": 2250884,
+  "sources": {},
+  "own_textures": true
+ },
+ "sourdough-loaf": {
+  "title": "T",
+  "tags": [
+   "t"
+  ],
+  "size_m": [
+   0.275,
+   0.1,
+   0.184
+  ],
+  "triangles": 53760,
+  "bytes": 3741032,
+  "sources": {},
+  "own_textures": true
+ }
+}
