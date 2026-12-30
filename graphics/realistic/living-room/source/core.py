@@ -170,7 +170,7 @@ def write(id, title, tags, objs, mats):
         L, M = np.array(o.location, float), o.rot
         for m, p, n, u in baked(o): B[o.name].append([m, p, n, u]); world.append(p)
     W = np.concatenate(world); lo, hi = W.reshape(-1, 3).min(0), W.reshape(-1, 3).max(0); shift = np.array([-(lo[0]+hi[0])/2, -(lo[1]+hi[1])/2, -lo[2]]); size = hi-lo
-    lim = max(.06, float(size.max())/22); room = 70000-len(W); bufs = []; views = []; acc = []; J = {'asset': {'version': '2.0', 'generator': 'Lexi-assets living-room builder'}, 'scene': 0, 'scenes': [{'nodes': []}], 'nodes': [], 'meshes': [], 'materials': [], 'textures': [], 'images': [], 'samplers': [{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 10497, 'wrapT': 10497}]}
+    lim = max(.06, float(size.max())/22); room = 60000-len(W); bufs = []; views = []; acc = []; J = {'asset': {'version': '2.0', 'generator': 'Lexi-assets living-room builder'}, 'scene': 0, 'scenes': [{'nodes': []}], 'nodes': [], 'meshes': [], 'materials': [], 'textures': [], 'images': [], 'samplers': [{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 10497, 'wrapT': 10497}]}
     off = [0]; ext = set()
 
     def view(b, target=None):
@@ -187,7 +187,7 @@ def write(id, title, tags, objs, mats):
 
     def tex(jpg):
         h = hashlib.sha1(jpg).digest()
-        if h not in seen: J['images'].append({'bufferView': view(jpg), 'mimeType': 'image/jpeg'}); J['textures'].append({'sampler': 0, 'source': len(J['images'])-1}); seen[h] = len(J['textures'])-1
+        if h not in seen: J['images'].append({'bufferView': view(jpg), 'mimeType': 'image/png' if jpg[:4] == b'\x89PNG' else 'image/jpeg'}); J['textures'].append({'sampler': 0, 'source': len(J['images'])-1}); seen[h] = len(J['textures'])-1
         return {'index': seen[h]}
 
     def material(m):
@@ -200,6 +200,7 @@ def write(id, title, tags, objs, mats):
             if 'arm' in m.maps: t = tex(m.maps['arm']); p['metallicRoughnessTexture'] = t; d['occlusionTexture'] = t
         if m.glass: d['extensions'] = {'KHR_materials_transmission': {'transmissionFactor': 1}, 'KHR_materials_ior': {'ior': 1.45}}; ext.update(d['extensions'])
         if m.sheen: c = [min(1, m.sheen*(.35+.65*x**2.2)) for x in (m.tint or (.7, .7, .7))]; d['extensions'] = {'KHR_materials_sheen': {'sheenColorFactor': [round(x, 3) for x in c], 'sheenRoughnessFactor': .42}}; ext.add('KHR_materials_sheen')
+        if getattr(m, 'cut', False): d.update(alphaMode='MASK', alphaCutoff=.5, doubleSided=True)
         if m.emit: d['emissiveFactor'] = [min(1, c*min(1, m.emit[3])) for c in m.emit[:3]]
         J['materials'].append(d); mi[m.name] = len(J['materials'])-1; return mi[m.name]
     total = 0; allp = np.concatenate([p for ps in B.values() for m, p, n, u in ps if not m.glass] or [W])
@@ -212,7 +213,7 @@ def write(id, title, tags, objs, mats):
             p, n, u = P.reshape(-1, 3), N.reshape(-1, 3), U.reshape(-1, 2).astype(np.float32); n = n/np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
             # keep uvs near zero so 32-bit floats stay exact
             key = np.concatenate([np.round(p*2e4), np.round(n*127), np.round(u*4096)], 1).astype(np.int64); _, i, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); p, n, u = p[i], n[i], u[i]; inv = inv.ravel()
-            a = 1-.82*(1-occlusion(p, n, allp, min(.55, float(size.max())*.35))) if not (m.glass or m.metal == 1 and m.rough < .05) else np.ones(len(p)); a = np.clip(a*1.06, 0, 1); q = np.stack([a, a**1.04, a**1.10, np.ones_like(a)], 1)
+            a = 1-.82*(1-occlusion(p, n, allp, min(.55, float(size.max())*.35))) if not (m.glass or m.metal == 1 and m.rough < .05) else np.ones(len(p)); a = 1-(1-a)*.4 if getattr(m, 'cut', False) else 1-(1-a)*.45 if m.name == 'book-pages' else a; a = np.clip(a*1.06, 0, 1); q = np.stack([a, a**1.04, a**1.10, np.ones_like(a)], 1)
             lp = (p-L)@M@AX.T; ln = n@M@AX.T; idx = inv.astype(np.uint32); at = {'POSITION': access(lp.astype(np.float32), 5126, 'VEC3', 34962, mm=True), 'NORMAL': access(ln.astype(np.float32), 5126, 'VEC3', 34962), 'COLOR_0': access((q*255+.5).astype(np.uint8), 5121, 'VEC4', 34962, True)}
             if m.maps: at['TEXCOORD_0'] = access(u, 5126, 'VEC2', 34962)
             prims.append({'attributes': at, 'indices': access(idx if len(p) > 65535 else idx.astype(np.uint16), 5125 if len(p) > 65535 else 5123, 'SCALAR', 34963), 'material': material(m)})

@@ -16,3 +16,10 @@ THREE_DIR=/path/to/three node source/view.mjs previews 480 oak-bookcase.glb   # 
 | `seating.py`, `chairs.py`, `tables.py`, `storage.py`, `hearth.py` | The models |
 
 Doors, drawers, lids, wheels, clock hands and similar parts are separate nodes with the origin at the hinge or slide. `COLOR_0` holds baked occlusion, to be multiplied with the base colour.
+
+## Where they fall short of real life
+
+- The fireplaces have embers and logs but no flames; add fire as an effect in the scene.
+- The mirror reflects only the environment light, not the room, unless the engine adds a reflection.
+- Cushions are softer and smoother than sat-on cloth; there are few sharp creases.
+- Fireplaces are meant to stand against a wall. Their backs are plain.

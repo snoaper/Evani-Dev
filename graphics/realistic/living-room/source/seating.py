@@ -18,11 +18,24 @@ def seat_cushion(w, d, t, m, at, **k):
 
 
 def throw(m, at, s=.46, rot=(70, 0, 10), piping=None):
-    """Scatter cushion: thick in the middle, thin at pointed corners."""
-    def shape(p):
-        u, v = abs(p.x)/(s/2), abs(p.y)/(s/2); f = max(.06, ((1-u**2.6)*(1-v**2.6)))**.5; e = 1-.07*(1-max(u, v)**3 if False else (1-min(u, v)**2)*max(u, v)**6)
-        return p.x*e, p.y*e, p.z*f
-    return cushion((s, s, .17), m, at, rot, puff=2.5, k=.7, hold=.05, ease=.03, r=.012, res=.02, piping=piping, shape=shape, name='throw')
+    """Scatter cushion: two sewn squares, full in the middle, with pleats running in from the corners and seams."""
+    g = np.random.default_rng(R.randrange(9999)); n = 33; t = np.sin(np.linspace(-1, 1, n)*math.pi/2)*.55+np.linspace(-1, 1, n)*.45; U, V = np.meshgrid(t, t, indexing='ij')
+    au, av = np.abs(U), np.abs(V); X = U*(1-.075*(1-V**2)*au**5); Y = V*(1-.075*(1-U**2)*av**5); full = ((1-au**2.2)*(1-av**2.2)).clip(0)**.5
+    d = np.minimum(1-au, 1-av); along = np.where(au > av, V, U); sides = []; off = g.uniform(0, 1, 2)
+    for sg in (1, -1):
+        z = full*.092
+        for cx in (-1, 1):
+            for cy in (-1, 1):                # corner pleats fan out from each point
+                r = np.hypot(U-cx, V-cy); a = np.arctan2(V*-cy+1, U*-cx+1); z += .0042*np.exp(-r/.42)*np.clip(r/.10, 0, 1)*np.cos(a*g.uniform(9, 13)+g.uniform(0, 6))
+        for k in range(5): z += .0013*np.exp(-d/.10)*np.clip(d/.03, 0, 1)*np.sin(along*g.uniform(12, 34)+g.uniform(0, 6))
+        for k in range(4): w = g.uniform(0, 3.14); z += .0022*full*np.sin((U*math.cos(w)+V*math.sin(w))*g.uniform(2, 5)+g.uniform(0, 6))
+        P = np.stack([X*s/2, Y*s/2, sg*np.maximum(z, 0)], 2); f = []; uv = []
+        for i in range(n-1):
+            for j in range(n-1):
+                q = [(i, j), (i+1, j), (i+1, j+1), (i, j+1)]; q = q if sg > 0 else q[::-1]; f.append([a*n+b for a, b in q]); uv += [(X[c]*s/2+off[0], Y[c]*s/2+off[1]) for c in q]
+        sides.append(mesh('throw', P.reshape(-1, 3), f, uv, m))
+    o, back = sides; child(back, o); E = [(i, 0) for i in range(n-1)]+[(n-1, j) for j in range(n-1)]+[(i, n-1) for i in range(n-1, 0, -1)]+[(0, j) for j in range(n-1, 0, -1)]
+    child(sweep([(X[c]*s/2, Y[c]*s/2, 0) for c in E], piping or m, .0034, 8, True, 'piping'), o); return put(o, at, rot)
 
 
 @model('linen-three-seat-sofa', 'Linen three-seat sofa', 'sofa', 'couch', 'seat', 'linen', 'modern')
@@ -34,7 +47,7 @@ def _():
     n = 3; sw = (W-.375)/n
     for i in range(n):
         x = (i-1)*sw; seat_cushion(sw-.004, .71, .16, c, (x, -.105, .405)); back_cushion(sw-.01, .47, .17, c, (x+R.uniform(-.004, .004), .175, .695))
-    throw(mat('rust-throw', 'basket', tint=(.52, .30, .21)), (-.70, -.02, .665), rot=(66, 0, 14)); throw(mat('stripe-throw', 'herringbone', tint=(.45, .47, .47)), (.76, -.02, .66), .42, (64, 0, -16))
+    throw(mat('rust-throw', 'basket', tint=(.52, .30, .21)), (-.70, -.115, .665), rot=(66, 0, 10)); throw(mat('stripe-throw', 'herringbone', tint=(.45, .47, .47)), (.74, -.12, .66), .42, (64, 0, -11))
     for x in (-1, 1):
         for y in (-1, 1): taper(w, x*(W/2-.13), y*(D/2-.12), .155, .014, .024, 9)
 
@@ -82,7 +95,7 @@ def chesterfield(W, n, leather):
     for i in range(n): seat_cushion(sw-.003, .66, .15, leather, ((i-(n-1)/2)*sw, -.12, .39), dent=.02)
     block((W-.10, .03, .05), leather, (0, -D/2+.05, .125), r=.012)
     for x in (-1, 1):
-        for y in (-1, 1): lathe([(0, 0), (.02, 0), (.022, .004), (.022, .016), (.034, .03), (.040, .052), (.034, .074), (.024, .084), (.034, .092), (.034, .12), (0, .12)], w, (x*(W/2-.12), y*(D/2-.11), 0), n=28)
+        for y in (-1, 1): lathe([(0, 0), (.02, 0), (.022, .004), (.022, .016), (.034, .03), (.040, .052), (.034, .074), (.024, .084), (.034, .092), (.034, .12), (0, .12)], w, (x*(W/2-(.12 if y < 0 else .20)), y*(D/2-.11) if y < 0 else .205, 0), n=28)
 
 
 @model('leather-chesterfield-sofa', 'Buttoned leather chesterfield sofa', 'sofa', 'couch', 'chesterfield', 'leather', 'classic')
@@ -127,7 +140,7 @@ def _():
     for i in range(2): seat_cushion(sw-.005, .74, .17, c, (-W/2+.2+sw*(i+.5), -.10, .395), res=.03, dent=.018)
     seat_cushion(.93, C-.23, .17, c, (W/2-.475, -.10-(C-D)/2, .395), res=.034, dent=.014)
     for i in range(3): back_cushion([sw, sw, .92][i]-.012, .50, .19, c, ([-W/2+.2+sw*.5, -W/2+.2+sw*1.5, W/2-.475][i], .165, .695), res=.03, k=.85)
-    throw(mat('mustard-throw', 'felt', tint=(.72, .50, .18)), (-.92, -.03, .665), .45, (64, 0, 12)); throw(mat('cream-throw', 'boucle', tint=(.86, .82, .74)), (1.0, -.04, .665), .48, (64, 0, -9))
+    throw(mat('mustard-throw', 'felt', tint=(.72, .50, .18)), (-.92, -.125, .665), .45, (64, 0, 9)); throw(mat('cream-throw', 'boucle', tint=(.86, .82, .74)), (1.0, -.135, .665), .48, (64, 0, -7))
     for x, y in ((-W/2+.1, -D/2+.1), (-W/2+.1, D/2-.1), (W/2-.1, D/2-.1), (W/2-.1, -D/2-(C-D)+.1), (W/2-.86, -D/2-(C-D)+.1), (0, D/2-.1), (0, -D/2+.1)): block((.05, .05, .14), b, (x, y, .07), r=.003)
 
 
@@ -256,6 +269,7 @@ def _():
         lp = G[:, s]; k = mesh('scroll-side', lp, [list(range(len(lp)))], [(p[0], p[2]) for p in lp], v); sg = -1 if s == 0 else 1
         if k.normal()[1]*sg < 0: k.flip()
         sweep(lp, v, .006, 8, name='piping')
-    b = cushion((D-.10, .19, .19), v, (.50, 0, .57), (0, 0, 90), puff=2, k=.6, hold=.1, r=.09, res=.022); 
+    L = D/2-.05; pr = [(0, -L+.012), (.012, -L+.010), (.050, -L-.004), (.082, -L+.004), (.092, -L+.016), (.097, -L+.06), (.099, 0), (.097, L-.06), (.092, L-.016), (.082, L-.004), (.050, L+.004), (.012, L-.010), (0, L-.012)]; b = lathe(pr, v, (.50, 0, .578), (90, 0, 0), 48, 'bolster')
+    for s in (-1, 1): sweep([(.50+.0925*math.cos(t), s*(L-.013), .578+.0925*math.sin(t)) for t in np.linspace(0, 2*math.pi, 48, endpoint=False)], v, .0042, 8, closed=True, name='piping'); lathe([(0, 0), (.014, 0), (.0135, .005), (.007, .009), (0, .010)], v, (.50, s*(L-.013), .578), (-90*s, 0, 0), 20, 'button')
     for x in (-W/2+.12, W/2-.18):
         for y in (-1, 1): lathe([(0, 0), (.012, 0), (.014, .02), (.022, .10), (.028, .14), (.018, .15), (.030, .165), (.030, .22), (0, .22)], w, (x, y*(D/2-.09), 0), n=24)

@@ -21,18 +21,25 @@ def grate(y, z, w=.52, d=.28):
     for q in (-d*.3, d*.3): block((w, .016, .016), i, (0, y+q, z-.012), r=.003); [block((.016, .016, .07), i, (s*w*.45, y+q, z-.05), r=.003) for s in (-1, 1)]
 
 
-BR = ((.50, .27, .20), (.44, .22, .165), (.56, .33, .245))
+BR = ((.80, .76, .74), (.60, .52, .50), (1, 1, 1), (.72, .74, .80), (.90, .80, .72), (.46, .42, .44))
+def brick(size, i, at, rot=(0, 0, 0), grain=0):
+    """One fired brick: shared surface, own shade, worn corners and slightly bowed faces."""
+    o = block(size, mat(f'brick-{i}', 'brick', tint=(.58, .33, .245), shade=BR[i]), at, rot, r=.0055, grain=grain, res=.11)
+    g = np.random.default_rng(R.randrange(99999)); h = np.array(size)/2; q = o.v/h; k = g.normal(0, 1, (3, 3)); near = (np.abs(q) > .8).sum(1) >= 2
+    o.v = o.v+np.sin(o.v@k*28+g.uniform(0, 6, 3))*.0008-q*near[:, None]*np.abs(g.normal(0, .0011, (len(q), 1))); o.nrm = None; o.angle = math.radians(60); return o
+
+
 def bricks(x0, x1, z0, z1, y, d=.10, m=None, off=0, hole=None, mortar=True, tone=None):
     """Running bond laid brick by brick; hole=(x0, x1, z1) leaves the firebox open."""
     bw, bh, j = .215, .065, .010; row = 0; z = z0
-    ms = tone or [mat(f'brick-{i}', 'brick', tint=c) for i, c in enumerate(BR)]; mo = mat('mortar', 'plaster', tint=(.62, .59, .54), tile=.7, nor=1.5)
+    mo = mat('mortar', 'plaster', tint=(.62, .59, .54), tile=.7, nor=1.5)
     while z+bh <= z1+.012:
         x = x0-((bw+j)/2 if (row+off) % 2 else 0)
         while x < x1-.002:
             a, b = max(x, x0), min(x+bw, x1); seg = [(a, b)]
             if hole and z < hole[2]-.002: seg = [(a, min(b, hole[0]))] if a < hole[0]-.004 and b <= hole[1] else [(max(a, hole[1]), b)] if b > hole[1]+.004 and a >= hole[0] else [] if a >= hole[0] else [(a, hole[0]), (hole[1], b)]
             for p, q in seg:
-                if q-p > .02: block((q-p, d, bh), R.choice(ms), ((p+q)/2, y+R.uniform(-.0025, .0025), z+bh/2), (0, R.uniform(-.35, .35), R.uniform(-.3, .3)), r=.0045, grain=0)
+                if q-p > .02: brick((q-p, d, bh), R.choice((0, 0, 1, 2, 2, 3, 4, 4, 5)), ((p+q)/2, y+R.uniform(-.0025, .0025), z+bh/2), (0, R.uniform(-.35, .35), R.uniform(-.3, .3)))
             x += bw+j
         z += bh+j; row += 1
     if mortar:
@@ -53,11 +60,11 @@ def _():
     slate = mat('hearth-slate', 'stone', tint=(.25, .26, .27))
     for i in range(3): block((W/3+.05, .44+D, .05), slate, ((i-1)*(W/3+.053), -.18, .025), r=.005)
     z = bricks(-W/2, W/2, .05, H, -D/2+.05, hole=o)
-    for s in (-1, 1): bricks_side = [block((.10, D-.10, .065), mat(f'brick-{(k*2+(s > 0)) % 3}'), (s*(W/2-.052), .05, .05+.0325+k*.075), r=.0045, grain=1) for k in range(int((H-.05)/.075))]; block((.09, D-.11, H-.06), mat('mortar'), (s*(W/2-.056), .05, .05+(H-.06)/2), r=0)
+    for s in (-1, 1): bricks_side = [brick((.10, D-.10, .065), (k*2+(s > 0)) % 5, (s*(W/2-.052), .05, .05+.0325+k*.075), grain=1) for k in range(int((H-.05)/.075))]; block((.09, D-.11, H-.06), mat('mortar'), (s*(W/2-.056), .05, .05+(H-.06)/2), r=0)
     # soldier course over the opening
     n = 11
-    for i in range(n): block((.8/n-.004+.0, .108, .15), mat(f'brick-{i % 3}'), (-.40+.8/n*(i+.5), -D/2+.046, .752+.075), (0, (i-(n-1)/2)*.0, 0), r=.0045, grain=2)
-    firebox(.80, .75, D-.10+.10, -D/2+.09, .052, soot); block((W-.1, .02, H-.05), dark(), (0, D/2+.10, .05+(H-.05)/2), r=0); block((.86, .02, .03), black(), (0, -D/2+.02, .748), r=.003)
+    for i in range(n): brick((.8/n-.005, .108, .15), (0, 2, 1, 4, 0, 2, 4, 3, 2, 0, 4)[i], (-.40+.8/n*(i+.5), -D/2+.046, .752+.075), grain=2)
+    firebox(.80, .75, D-.10, -D/2+.09, .052, soot); block((W-.012, .02, H-.052), mat('mortar'), (0, D/2+.002, .05+(H-.052)/2), r=.003); block((W-.10, D-.105, .02), mat('mortar'), (0, .055, H-.014), r=.003); block((.86, .02, .03), black(), (0, -D/2+.02, .748), r=.003)
     grate(0, .16, .50, .24); embers(-.24, .24, -.10, .12, .056); fire_logs(-.03, .172, .46, .042)
     G = []; L, hh, dd = 1.74, .15, .22     # hewn beam: a box with tool marks
     for x in np.linspace(-L/2, L/2, 60): e = 1-.02*(abs(x) > L/2-.02); G.append([(x, -D/2+.02+yy*e+.0035*math.sin(x*37+k)+.002*math.sin(x*91+k*2), H+.085+zz*e+.003*math.sin(x*29+k*1.7)) for k, (yy, zz) in enumerate([(p*dd/2*(1-.06*(abs(q) > .9)), q*hh/2) for p, q in ((-1, -.9), (-1, -.3), (-1, .3), (-1, .9), (-.9, 1), (-.3, 1), (.3, 1), (.9, 1), (1, .9), (1, 0), (1, -.9), (.9, -1), (0, -1), (-.9, -1))])])
@@ -71,7 +78,10 @@ def _():
     for s in (-1, 1):
         x = s*(W/2-.12); block((.23, .13, .13), m, (x, 0, .065+.03), r=.004); block((.20, .10, .72), m, (x, .01, .52), r=.004); block((.13, .014, .58), m, (x, -.045, .52), r=.005); block((.075, .012, .50), m, (x, -.054, .52), r=.005)
         block((.225, .125, .035), m, (x, 0, .895), r=.008); lathe([(0, 0), (.055, 0), (.055, .006), (.046, .012), (.036, .010), (.030, .016), (.014, .022), (0, .024)], m, (x, -.047, .975), (90, 0, 0), 36); block((.20, .11, .13), m, (x, .005, .977), r=.004)
-    block((W-.44, .09, .20), m, (0, .015, .945), r=.004); block((W-.56, .012, .11), m, (0, -.034, .945), r=.004); slab(rrect(.36, .03, .012, 4), .915, .975, m, .004).location = (0, -.045, 0)
+    block((W-.44, .09, .20), m, (0, .015, .945), r=.004); [block((.30, .010, .105), m, (q*.285, -.033, .945), r=.0045) for q in (-1, 1)]; [block((.255, .010, .060), m, (q*.285, -.039, .945), r=.0045) for q in (-1, 1)]
+    block((.235, .030, .150), m, (0, -.036, .945), r=.006); lathe([(0, 0), (.060, 0), (.060, .005), (.053, .010), (.046, .007), (.040, .007), (.030, .013), (.016, .018), (0, .019)], m, (0, -.050, .945), (90, 0, 0), 40)
+    for a in range(12): t = a*math.pi/6; o_ = lathe([(0, -.4), (.55, -.3), (.8, 0), (.55, .3), (0, .4)], m, n=10); o_.angle = None; o_.scale = (.012, .010, .026); put(o_, (.030*math.sin(t), -.062, .945+.030*math.cos(t)), (0, math.degrees(t), 0))
+    for q in (-1, 1): sweep([(q*.072, -.052, .885), (q*.072, -.052, 1.005)], m, .0045, 10); sweep([(q*.100, -.052, .885), (q*.100, -.052, 1.005)], m, .0045, 10)
     prof = [(-.0, 0), (.015, .004), (.022, .018), (.035, .026), (.055, .030)]
     for k, (d, z, h) in enumerate(((.155, 1.045, .018), (.19, 1.063, .018), (.27, 1.081, .034))): slab([(a, b-(d-.13)/2+.0) for a, b in rrect(W+.02+k*.05, d, .008, 3)], z, z+h, m, .006)
     # insert
@@ -121,9 +131,9 @@ def _():
     block((W+.02, D+.02, .03), w, (0, 0, H+.0165), r=.003); iw = mat('burner-box', color=(.07, .07, .07), rough=.6, metal=.4)
     block((1.40, .012, z1-z0), iw, (0, D/2-.02, (z0+z1)/2), r=0); block((1.40, D-.03, .01), iw, (0, .0, z0+.008), r=0); block((1.40, D-.03, .01), iw, (0, 0, z1-.008), r=0)
     for s in (-1, 1): block((.012, D-.03, z1-z0), iw, (s*.698, 0, (z0+z1)/2), r=0); block((.014, .012, z1-z0), b, (s*.693, -D/2+.006, (z0+z1)/2), r=.002); block((1.40, .012, .014), b, (0, -D/2+.006, (z0+z1)/2+s*((z1-z0)/2-.007)), r=.002)
-    block((1.25, .06, .02), b, (0, .02, z0+.022), r=.003); g = np.random.default_rng(8); P = [mat(f'pebble-{k}', 'plaster', tint=q, tile=.5) for k, q in enumerate(((.62, .60, .56), (.36, .35, .34), (.47, .43, .38)))]
-    for k in range(150):
-        s = g.uniform(.014, .030); o = lathe([(0, -.55*s), (.6*s, -.45*s), (s, 0), (.6*s, .45*s), (0, .55*s)], P[k % 3], n=10, name='pebble'); o.angle = None; o.scale = (1, g.uniform(.65, 1), g.uniform(.7, 1.1)); put(o, (g.uniform(-.66, .66), g.uniform(-.10, .11), z0+.028+g.uniform(0, .012)), tuple(g.uniform(-20, 20, 2))+(g.uniform(0, 180),))
+    block((1.25, .06, .02), b, (0, .02, z0+.022), r=.003); g = np.random.default_rng(8); P = [mat(f'pebble-{k}', 'plaster', tint=(.62, .60, .56), tile=.5, shade=q) for k, q in enumerate(((1, 1, 1), (.30, .30, .32), (.54, .47, .40)))]
+    for k in range(330):
+        s = g.uniform(.014, .030); o = lathe([(0, -.55*s), (.6*s, -.45*s), (s, 0), (.6*s, .45*s), (0, .55*s)], P[k % 3], n=9, name='pebble'); o.angle = None; o.scale = (1, g.uniform(.65, 1), g.uniform(.7, 1.1)); put(o, (g.uniform(-.66, .66), g.uniform(-.115, .115), z0+.024+g.uniform(0, .016)), tuple(g.uniform(-20, 20, 2))+(g.uniform(0, 180),))
     log((-.25, .02, z0+.075), .028, .42, (0, 3, 8), 11); log((.22, .04, z0+.072), .025, .38, (0, -4, -10), 12); log((.02, .0, z0+.115), .021, .34, (0, 6, 24), 13)
     pile(.62, 0, H+.0315, 2, 80); vase(mat('white-ceramic', color=(.87, .85, .81), rough=.32), -.66, 0, H+.0315, .95)
 
@@ -171,19 +181,16 @@ def _():
 
 @model('cane-folding-screen', 'Three-panel woven folding screen', 'room divider', 'screen', 'cane', 'woven')
 def _():
-    w = oak(); c = mat('cane', 'straw', tint=(.72, .58, .38)); W, H = .46, 1.75; x, y = -.62, 0; sgn = 1
+    w = oak(); c = cane(); e = mat('cane-spline', 'straw', tint=(.72, .58, .38)); W, H = .46, 1.75; x, y = -.62, 0; sgn = 1
     for k in range(3):
         a = math.radians(22*sgn)
         def go():
             for s in (0, 1): block((.035, .024, H), w, (s*(W-.035)+.0175, 0, H/2), r=.004, grain=2)
             for z in (.12, .62, H-.0275): block((W-.07, .022, .05), w, (W/2, 0, z), r=.004)
             for z0, z1 in ((.145, .595), (.645, H-.0525)):
-                n = 21; p = (W-.07)/n
-                for i in range(n): X = .035+p*(i+.5); m_ = int((z1-z0)/p); surf([[(X+q*.0062, .0012+.0016*math.cos(math.pi*(t*m_+i)), z0+(z1-z0)*t) for t in np.linspace(0, 1, m_+1)] for q in (-1, 1)], c, 'cane-v')
-                m_ = int((z1-z0)/p)
-                for j in range(m_): Z = z0+(z1-z0)*(j+.5)/m_; surf([[(.035+(W-.07)*t, -.0012-.0012*math.cos(math.pi*(t*n+j)), Z+q*.0062) for t in np.linspace(0, 1, n+1)] for q in (-1, 1)], c, 'cane-h', flip=True)
-                for q, yy in ((z0, 0), (z1, 0)): sweep([(.035, -.008, q), (W-.035, -.008, q)], c, .0035, 6)
-                for X in (.036, W-.036): sweep([(X, -.008, z0), (X, -.008, z1)], c, .0035, 6)
+                nx, nz = 10, round((z1-z0)/.04); q = [(.035+(W-.07)*i/nx, 0, z0+(z1-z0)*j/nz) for j in range(nz+1) for i in range(nx+1)]; f = [[j*(nx+1)+i, j*(nx+1)+i+1, (j+1)*(nx+1)+i+1, (j+1)*(nx+1)+i] for j in range(nz) for i in range(nx)]; mesh('cane', q, f, [(q[v][0], q[v][2]) for c in f for v in c], c)
+                for q, yy in ((z0, 0), (z1, 0)): sweep([(.036, -.003, q), (W-.036, -.003, q)], e, .0035, 6)
+                for X in (.036, W-.036): sweep([(X, -.003, z0), (X, -.003, z1)], e, .0035, 6)
         o = join(f'panel-{k+1}', new(go), (0, 0, 0)); o.location = (x, y, 0); o.rot = euler((0, 0, a))
         x += (W+.004)*math.cos(a); y += (W+.004)*math.sin(a); sgn = -sgn
         if k < 2: [lathe([(0, 0), (.006, 0), (.006, .07), (0, .07)], brass(), (x-.002, y+(-.0 if sgn > 0 else .0), z), n=14) for z in (.25, 1.45)]

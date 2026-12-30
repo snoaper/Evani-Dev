@@ -16,6 +16,7 @@ from surfaces import KINDS, maps, noise as _field
 
 R = random.Random(1)
 MATS = {}
+WOODS = ('oak', 'ash', 'walnut', 'mahogany', 'maple', 'pine', 'planks')
 OBJS = []
 
 
@@ -29,13 +30,13 @@ def reset(seed=1):
     np.random.seed(seed)
 
 
-def mat(name, tex=None, tint=None, gain=1, rough=None, metal=0, nor=1.0, color=(.8, .8, .8), tile=None, glass=False, emit=None, size=1024):
+def mat(name, tex=None, tint=None, gain=1, rough=None, metal=0, nor=1.0, color=(.8, .8, .8), tile=None, glass=False, emit=None, size=1024, shade=None):
     """Generated surface `tex` (surfaces.KINDS) coloured to `tint` (sRGB), or a plain one from color, rough and metal."""
     if name in MATS:
         return MATS[name]
     m = Mat(); m.name, m.normal, m.glass, m.emit, m.metal = name, nor, glass, emit, metal
     m.maps = maps(tex, tint, gain, rough or 1, 512 if name.endswith('-throw') else size) if tex else None
-    m.color = (1, 1, 1) if tex else tuple(c ** 2.2 for c in color); m.rough = 1 if tex else .5 if rough is None else rough; m.metal = 1 if tex else metal
+    m.kind = tex; m.color = tuple(shade or (1, 1, 1)) if tex else tuple(c ** 2.2 for c in color); m.rough = 1 if tex else .5 if rough is None else rough; m.metal = 1 if tex else metal
     m.sheen = {'velvet': .75, 'boucle': .3, 'felt': .3, 'herringbone': .22, 'basket': .15, 'linen': .12}.get(tex, 0); m.tint = tint
     m.tile = tile or (KINDS[tex][1] if tex else 1)
     MATS[name] = m
@@ -61,7 +62,7 @@ def _lines(s, r, seg, res):
     mid = [i0+(-2*i0)*k/n for k in range(n+1)]
     return e+mid+[-x for x in reversed(e)] if r > 0 else mid
 
-def gridbox(size, r=0, seg=3, res=None, grain=None):
+def gridbox(size, r=0, seg=3, res=None, grain=None, sawn=False):
     """Rounded box as one closed quad mesh. Returns v, f, uv (metres), normals, seam loops."""
     L = [_lines(s, r, seg, res) for s in size]; ids = {}; v = []; nrm = []
     half = [s/2 for s in size]
@@ -90,7 +91,7 @@ def gridbox(size, r=0, seg=3, res=None, grain=None):
                         p = [0]*3; p[ax] = sgn*half[ax]; p[a] = L[a][i+di]; p[b] = L[b][j+dj]; q.append(p)
                     if sgn < 0: q.reverse()
                     f.append([vid(p) for p in q])
-                    uv += [(p[U]+off[0]+ax*.37, p[V]+off[1]) for p in q]
+                    uv += [(p[U]+off[0]+ax*.37, p[V]*(.18 if sawn and ax == long else 1)+off[1]) for p in q]
     return v, f, uv, nrm
 
 def put(o, at=(0,0,0), rot=(0,0,0)):
@@ -98,14 +99,30 @@ def put(o, at=(0,0,0), rot=(0,0,0)):
 
 def block(size, m, at=(0,0,0), rot=(0,0,0), r=.003, seg=2, grain=None, name='block', res=None):
     if res is None and max(size) > .2 and sorted(size)[1] > .06: res = .085       # points for the baked shading to live on
-    v, f, uv, n = gridbox(size, min(r, min(size)*.49), seg, res, grain)
+    v, f, uv, n = gridbox(size, min(r, min(size)*.49), seg, res, grain, getattr(m, 'kind', None) in WOODS)
     o = mesh(name, v, f, uv, m, n if r > 0 else None)
     if r <= 0: o.angle = .5
     return put(o, at, rot)
 
+def turned(P, lo=5, hi=42):
+    """Round off the coarse steps of a turned profile, keeping corners sharper than `hi` degrees."""
+    P = [tuple(p) for p in P]
+    if len(P) > 24 or len(P) < 4: return P
+    D = [(b[0]-a[0], b[1]-a[1]) for a, b in zip(P, P[1:])]; T = [abs((math.degrees(math.atan2(a[0]*b[1]-a[1]*b[0], a[0]*b[0]+a[1]*b[1])))) for a, b in zip(D, D[1:])]; T = [180]+T+[180]; L = [math.hypot(*d) for d in D]; out = [P[0]]
+    curve = lambda k: lo < T[k] < hi and max(L[k-1], L[k]) < 3.2*min(L[k-1], L[k])
+    for i in range(len(P)-1):
+        a, b = P[i], P[i+1]; ca, cb = curve(i), curve(i+1); l = math.dist(a, b)
+        if (ca or cb) and l > .004:
+            def tan(k):
+                u, v = D[k-1], D[k]; lu, lv = math.hypot(*u), math.hypot(*v); t = ((u[0]*lv/lu+v[0]*lu/lv), (u[1]*lv/lu+v[1]*lu/lv)); n = math.hypot(*t) or 1; return t[0]/n*l, t[1]/n*l
+            d = D[i]; ta = tan(i) if ca else None; tb = tan(i+1) if cb else None; ta, tb = ta or d, tb or d
+            for t in (.25, .5, .75): h = (2*t**3-3*t*t+1, t**3-2*t*t+t, 3*t*t-2*t**3, t**3-t*t); out.append((max(0, h[0]*a[0]+h[1]*ta[0]+h[2]*b[0]+h[3]*tb[0]), h[0]*a[1]+h[1]*ta[1]+h[2]*b[1]+h[3]*tb[1]))
+        out.append(b)
+    return out
+
 def lathe(prof, m, at=(0,0,0), rot=(0,0,0), n=32, name='turned'):
     """prof: [(radius, z)] bottom to top."""
-    v = []; f = []; uv = []; s = [0]
+    prof = turned(prof) if n > 12 else prof; v = []; f = []; uv = []; s = [0]
     for (a, b), (c, d) in zip(prof, prof[1:]): s.append(s[-1]+math.hypot(c-a, d-b))
     rm = max(p[0] for p in prof); W = len(prof)
     for i in range(n):
@@ -275,8 +292,9 @@ def tuft(u, v, pu, pv, depth=.03):
     return depth*s-depth*.55*np.exp(-(ra**2+rb**2)/.012)
 
 
-def slab(outline, z0, z1, m, r=.004, name='slab', across=False):
-    """Flat board of any outline (x, y), with eased edges."""
+def slab(outline, z0, z1, m, r=.004, name='slab', across=None):
+    """Flat board of any outline (x, y), with eased edges. across: grain along y; None picks the longer side."""
+    if across is None: Q = np.ptp(np.array([p[:2] for p in outline], float), axis=0); across = bool(Q[1] > Q[0]*1.15)
     c = Vector((sum(p[0] for p in outline)/len(outline), sum(p[1] for p in outline)/len(outline))); n = len(outline)
     def inset(d):
         out = []
@@ -287,10 +305,11 @@ def slab(outline, z0, z1, m, r=.004, name='slab', across=False):
     v = []; f = []; uv = []; L = [0]; o = (R.random(), R.random())
     for i in range(n): L.append(L[-1]+math.dist(outline[i], outline[(i+1) % n]))
     for d, z in prof: v += [(x, y, z) for x, y in inset(d)]
-    for j in range(len(prof)-1):
-        for i in range(n):
-            q = (i+1) % n; f.append([j*n+i, j*n+q, (j+1)*n+q, (j+1)*n+i]); uv += [(prof[j][1], L[i]), (prof[j][1], L[i+1]), (prof[j+1][1], L[i+1]), (prof[j+1][1], L[i])]
     g = (lambda p: (p[0]+o[0], p[1]+o[1])) if across else (lambda p: (p[1]+o[1], p[0]+o[0]))
+    for i in range(n):                        # the edge shows the same board: long grain on the sides, end grain on the ends
+        q = (i+1) % n; e = Vector(outline[q][:2])-Vector(outline[i][:2]); l = max(e.length, 1e-9); a = abs(e.y if across else e.x)/l; end = a < .5
+        def w(k, z): u_ = g(outline[k]); return (u_[0]+z, u_[1]) if not end else (u_[0], u_[1]*.25+z*.15)
+        for j in range(len(prof)-1): f.append([j*n+i, j*n+q, (j+1)*n+q, (j+1)*n+i]); uv += [w(i, prof[j][1]), w(q, prof[j][1]), w(q, prof[j+1][1]), w(i, prof[j+1][1])]
     for ring, rv in ((range(n), True), (range((len(prof)-1)*n, len(prof)*n), False)):
         q = list(ring); q = q[::-1] if rv else q; f.append(q); uv += [g(v[i]) for i in q]
     ob = mesh(name, v, f, uv, m); ob.angle = math.radians(50); return ob
@@ -318,10 +337,10 @@ def dark(): return mat('shadow-lining', color=(.12, .11, .10), rough=.95)
 def _noise(n, beta, seed): return _field(n, beta, seed)
 
 
-def own(name, key, make, tile=1., rough=.5):
+def own(name, key, make, tile=1., rough=.5, quality=88):
     """Material from a picture painted by make()."""
     if name in MATS: return MATS[name]
-    m = mat(name, rough=rough); f = io.BytesIO(); make().save(f, 'JPEG', quality=90); m.maps = {'color': f.getvalue()}; m.color, m.tile = (1, 1, 1), tile; return m
+    m = mat(name, rough=rough); f = io.BytesIO(); make().save(f, 'JPEG', quality=quality); m.maps = {'color': f.getvalue()}; m.color, m.tile = (1, 1, 1), tile; return m
 
 
 def marble(dark=False):
@@ -335,6 +354,24 @@ def marble(dark=False):
     return own('black-marble' if dark else 'white-marble', f'marble3-{dark}', make, 1.1, .16)
 
 
+def cane():
+    """Woven chair cane, cut out: pairs of strands both ways and two diagonals. One repeat is 4 x 4 holes."""
+    def make():
+        n = 1024; z = 4; x = (np.arange(n)+.5)/n*z; X, Y = np.meshgrid(x, x); A = np.zeros((n, n)); C = np.zeros((n, n, 3)); H = np.full((n, n), -1.)
+        def strand(d, w, along, lift, k):
+            on = np.abs(d) < w; h = np.sqrt(np.clip(1-(d/w)**2, 0, 1))*.6+lift; top = on & (h > H); H[top] = h[top]; A[on] = 1
+            g = (.80+.20*np.sqrt(np.clip(1-(d/w)**2, 0, 1)))*(1+.035*np.sin(d/w*9+k)+_noise(n, 2.2, 70+k % 3)*.05); C[top] = (np.array((.80, .655, .44))*g[..., None])[top]
+        for i in range(z+1):
+            for q in (-.105, .105):
+                strand(Y-i-q, .062, X, .34*np.cos(math.pi*(X*2+(q > 0))), i % z); strand(X-i-q, .062, Y, -.34*np.cos(math.pi*(Y*2+(q > 0))), i % z+3)
+        for s, l in ((1, .5), (-1, .55)): D = ((X-s*Y+.5) % 1-.5)/math.sqrt(2); strand(D, .058, Y, l*np.cos(2*math.pi*(X+Y*.0))*.8, 5+s)
+        C[A == 0] = (.62, .49, .31); e = C*np.clip(.72+.28*(H[..., None]+.4), .55, 1.05); gy, gx = np.gradient(np.where(A > 0, H, -.3), 4/n); nn = np.stack([-gx*.10, gy*.10, np.ones_like(gx)], 2); nn = np.clip(nn, -2, 2); nn /= np.linalg.norm(nn, axis=2, keepdims=True)
+        half = lambda a: (a[::2, ::2]+a[1::2, ::2]+a[::2, 1::2]+a[1::2, 1::2])/4
+        return half(np.dstack([e, A])), half(nn)
+    if 'cane' in MATS: return MATS['cane']
+    im, nn = make(); m = mat('cane', rough=.55); f = io.BytesIO(); Image.fromarray((np.clip(im, 0, 1)*255).astype('uint8')).save(f, 'PNG', optimize=True); m.maps = {'color': f.getvalue(), 'normal': core.jpeg(nn*.5+.5, 88, 0)}; m.color, m.tile, m.cut = (1, 1, 1), .074, True; return m
+
+
 def ember():
     def make():
         n = 256; a = np.abs(_noise(n, 1.8, 91)); g = np.exp(-(a/.5)**2)*np.clip(.6+_noise(n, 2.4, 92)*.5, 0, 1.2); return Image.fromarray((np.clip(np.stack([g*1.0, g**1.9*.42, g**4*.12], 2)+.03, 0, 1)*255).astype('uint8'))
@@ -345,11 +382,11 @@ def ember():
 def ends():
     """Sawn end of a log: rings, cracks and a dark rim. One repeat is one log end."""
     def make():
-        n = 512; x = (np.arange(n)+.5)/n*2-1; X, Y = np.meshgrid(x, x); r = np.hypot(X, Y)+_noise(n, 3, 4)*.018; a = np.arctan2(Y, X)
-        g = .5+.5*np.sin(r*95+_noise(n, 3, 5)*.8); c = np.array((.72, .55, .36))*(1-.22*g[..., None]); c *= (1-.35*np.exp(-((r-.95)/.05)**2))[..., None]
-        for t in (.4, 1.9, 3.6, 5.2): d = np.abs((a-t+_noise(n, 3, 7)*.04+math.pi) % (2*math.pi)-math.pi)*r; c *= (1-.7*np.exp(-d/.006)*(r < .8))[..., None]
+        n = 512; x = (np.arange(n)+.5)/n*2-1; X, Y = np.meshgrid(x, x); r = np.hypot(X+.06, Y-.04)+_noise(n, 3.2, 4)*.03; a = np.arctan2(Y, X)
+        q = (r+.016*np.sin(r*23)+.008*np.sin(r*51+1))*17; g = (q % 1)**2.5; c = np.array((.74, .57, .38))*(1-(.10+.20*np.clip(.5+.5*np.sin(np.floor(q)*2.4), 0, 1))[..., None]*g[..., None]); hw = np.clip((.52+_noise(n, 3, 6)*.03-r)/.06, 0, 1)[..., None]; c = c*(1-hw*np.array((.14, .22, .28))); c *= (1+_noise(n, 1.0, 11, )*.05)[..., None]; c *= (1-.35*np.exp(-((r-.95)/.05)**2))[..., None]
+        for t, l, w in ((.5, .86, .011), (1.5, .3, .004), (2.3, .42, .006), (3.5, .55, .005), (4.1, .25, .004), (5.4, .36, .005)): d = np.abs((a-t+_noise(n, 2.4, 7)*.07+math.pi) % (2*math.pi)-math.pi)*r; c *= (1-.75*np.exp(-(d/(w*np.clip(1.15-r/l, .05, 1)))**2)*np.clip((l-r)/.08, 0, 1))[..., None]
         return Image.fromarray((np.clip(c+_noise(n, .5, 8)[..., None]*.02, 0, 1)*255).astype('uint8'))
-    return own('log-end', 'log-end', make, 1, .85)
+    return own('log-end', 'log-end2', make, 1, .85)
 
 
 TITLES = ('GARDEN BIRDS', 'COLLECTED ESSAYS', 'THE LONG HARBOUR', 'NORTHERN LIGHT', 'A HISTORY OF BREAD', 'RIVER ATLAS', 'WINTER LETTERS', 'THE CLOCKMAKER',
@@ -377,12 +414,19 @@ def spines():
             for y0, sg in ((i*H//2, 1), ((i+1)*H//2-1, -1)):
                 for k in range(9): a[y0+sg*k] += (150-a[y0+sg*k])*np.clip(.5-k*.055+n[y0+sg*k, :, None]*.2, 0, .6)
         return Image.fromarray(np.clip(a, 0, 255).astype('uint8'))
-    return own('book-cloth', 'spines2', make, 1, .72)
+    return own('book-cloth', 'spines2', make, 1, .72, 78)
+
+
+def pages():
+    """Edge of a paper block: hundreds of leaves, some proud, some yellowed."""
+    def make():
+        g = np.random.default_rng(12); l = g.normal(0, 1, 256); l = np.convolve(np.r_[l, l[:4]], (.25, .5, .25))[2:258]; a = np.array((.87, .83, .735))*(1+l[None, :, None]*.10+_noise(256, 2.2, 13)[..., None]*.025); return Image.fromarray((np.clip(a, 0, 1)*255).astype('uint8'))
+    return own('book-pages', 'pages', make, .035, .9, 80)
 
 
 def book(at, w, h, d, i, rot=(0, 0, 0)):
     """Standing book: spine towards -Y, left edge at `at`."""
-    m = spines(); pg = mat('book-pages', color=(.88, .84, .74), rough=.9); cx, cy = i % 12/12, 1-(i//12+1)/2; t = .0025; x, y, z = at
+    m = spines(); pg = pages(); cx, cy = i % 12/12, 1-(i//12+1)/2; t = .0025; x, y, z = at
     S = [(0, d), (0, .004), (w*.12, .0008), (w*.5, -.0035), (w*.88, .0008), (w, .004), (w, d)]; inn = [(t, d), (t, .008), (w-t, .008), (w-t, d)]
     v = []; f = []; uv = []; su = [.99, .0, .03, .165, .30, .345, .99]
     for zz in (0, h): v += [(a, b, zz) for a, b in S]+[(a, b, zz) for a, b in inn]
@@ -392,7 +436,7 @@ def book(at, w, h, d, i, rot=(0, 0, 0)):
     for q in ([0, 7, 8, 1], [1, 8, 9, 5, 4, 3, 2], [5, 9, 10, 6]):
         f.append(q); uv += [(cx+.6/12, cy+.2)]*len(q); f.append([n+c for c in reversed(q)]); uv += [(cx+.6/12, cy+.2)]*len(q)
     o = mesh('book', v, f, uv, m); o.angle = math.radians(45)
-    b = block((w-2*t, d-.012, h-.007), pg, (w/2, .006+(d-.012)/2, h/2), r=0, name='pages'); child(b, o)
+    b = block((w-2*t, d-.010, h-.007), pg, (w/2, .006+(d-.010)/2, h/2), r=0, name='pages'); child(b, o)
     return put(o, at, rot)
 
 
@@ -430,7 +474,7 @@ def case(w, d, h, m, z=0, t=.02, back=None, r=.0015, bottom=True, top=True, y=0,
     for s in (-1, 1): block((t, d, h), m, (x+s*(w/2-t/2), y, z+h/2), r=r, grain=2)
     if top: block((w-2*t, d, t), m, (x, y, z+h-t/2), r=r)
     if bottom: block((w-2*t, d, t), m, (x, y, z+t/2), r=r)
-    block((w-2*t, .006, h-2*t), back or m, (x, y+d/2-.008, z+h/2), r=0, grain=2)
+    block((w-2*t, .006, h-2*t), back or m, (x, y+d/2-.0035, z+h/2), r=0, grain=2)
 
 
 def knob(m, at, r=.014, l=.024):
@@ -486,5 +530,5 @@ def log(at, r, l, rot=(0, 0, 0), seed=0):
     P = np.array([[(t, (rr[j]*(1+.03*math.sin(t*9+j)))*math.cos(a[j])+.012*math.sin(t*5+ph[2]), rr[j]*(1+.03*math.sin(t*11+j*2))*math.sin(a[j])) for j in range(n)] for t in T])
     o = surf(P, mat('bark', 'bark', tile=.8, tint=(.36, .29, .22)), 'log', closed_v=True, across=True)
     for q, s in ((0, -1), (k-1, 1)):
-        c = P[q].mean(0); f = [list(range(n))[::s]]; uv = [((P[q, j, 1]-c[1])/r/2.15+.5, (P[q, j, 2]-c[2])/r/2.15+.5) for j in f[0]]; e = mesh('end', P[q], f, uv, ends()); child(e, o)
+        c = P[q].mean(0); f = [list(range(n))[::s]]; w = g.uniform(0, 6.28); cw, sw = math.cos(w)/r/2.15, math.sin(w)/r/2.15; uv = [((P[q, j, 1]-c[1])*cw-(P[q, j, 2]-c[2])*sw+.5, (P[q, j, 1]-c[1])*sw+(P[q, j, 2]-c[2])*cw+.5) for j in f[0]]; e = mesh('end', P[q], f, uv, ends()); child(e, o)
     return put(o, at, rot)
