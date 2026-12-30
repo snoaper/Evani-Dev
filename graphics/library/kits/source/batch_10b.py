@@ -769,7 +769,7 @@ def _():
     y = 'plastic#e8b41c'
     sq = lambda w, d, z, r=.32: [(x*w, q*d, z) for x, q in rrect(2, 2, r, 6)]
     loft([sq(.145, .2, .095), sq(.155, .21, .09), sq(.162, .216, .1), sq(.195, .262, .36), sq(.198, .266, .372), sq(.216, .285, .375), sq(.22, .29, .385), sq(.216, .286, .395), sq(.19, .257, .392), sq(.184, .25, .36), sq(.15, .2, .11)], y, soft=45)
-    paint(sheet(lambda u, v: (-.176+.352*u, -.24+.48*v, .318+.0025*math.sin(u*17+v*9)*math.cos(v*21)), 18, 24, 'liquid', 0), lambda p: ramp(.5+.5*waves(p, 9, 2), '#5a8f9c', '#a8d4d8'))
+    paint(sheet(lambda u, v: (-.176+.352*u, -.24+.48*v, .322+.0025*math.sin(u*17+v*9)*math.cos(v*21)), 18, 24, 'liquid', 0), lambda p: ramp(.5+.5*waves(p, 9, 2), '#5a8f9c', '#a8d4d8'))
     for i in range(34):       # suds
         a, q = i*2.4, .15*math.sqrt(i/34)
         ball(rand(.008, .024), (-.03+q*math.cos(a), -.1+q*math.sin(a), .32), 'gloss#f0f8fa', s=(1, 1, .6), seg=10, rows=6)
@@ -797,7 +797,7 @@ def _():
     for r_ in range(3):
         for i in range(8):
             z = .41+.034*r_
-            with at(-.105+.03*i, .16-.0785-.0045*min(1, (z-.33)/.11)-.002, z, (90, 0, 0)):
+            with at(-.105+.03*i, .16-.0835-.0045*min(1, (z-.33)/.11)-.002, z, (90, 0, 0)):
                 emit([(.0085*math.cos(a), .0085*math.sin(a), 0) for a in np.arange(10)*TAU/10], [(0, i_, i_+1) for i_ in range(1, 9)], 'black')
     box(.25, .13, .02, (0, .16, .5), 'plastic#3a3e44', b=.006)
     for s in sides():
@@ -1166,7 +1166,7 @@ def _():
     handwheel((.028, 0, .527), (1, 0, 0), .017, 'brass', 3)
     form = 'cloth~.5#e6dac0'
     prims = [((0, .01, 1.02), None, (.17, .118, .12)), ((0, .0, 1.18), None, (.118, .09, .12)), ((0, .005, 1.31), None, (.142, .098, .10)), ((0, .015, 1.425), None, (.172, .078, .052)), ((0, .015, 1.44), (0, .008, 1.6), .062, .048)]
-    prims += [((s*.066, -.072, 1.325), None, (.06, .052, .058)) for s in sides()]+[((s*.165, .015, 1.41), None, (.034, .05, .055)) for s in sides()]
+    prims += [((s*.06, -.062, 1.32), None, (.052, .036, .05)) for s in sides()]+[((s*.165, .015, 1.41), None, (.034, .05, .055)) for s in sides()]
     sdf(prims, .035, 58, form, cuts=[((0, 0, 1.68), None, (.2, .2, .075))]+[((s*.235, .015, 1.4), None, (.045, .1, .1)) for s in sides()])
     lathe([(.052, 0), (.055, .006), (.05, .014), (.02, .02), (.012, .035), (.022, .05), (.02, .068), (.008, .08), (0, .082)], (0, .009, 1.6), 'walnut', 30)
     for s in sides():

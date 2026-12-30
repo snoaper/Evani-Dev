@@ -488,7 +488,7 @@ def blades(specs, m='leaf', cols=('#3f6a26', '#9ab04a'), nu=6, soft=70, thick=0.
             i = np.arange(nu)
             a, b = k0+e*k+i, k0+(e+1)*k+i
             F.append(np.vstack([np.c_[a, a+1, b+1], np.c_[a, b+1, b]]))
-    return emit(np.vstack(V), np.vstack(F), m, soft=soft, tint=np.vstack(C))
+    return emit(np.vstack(V), np.vstack(F), m, soft=71 if soft == 70 else soft, tint=np.vstack(C))  # 71 tells thin() to leave it
 
 
 def barnacles(pts, r, m='bone'):
@@ -725,6 +725,7 @@ def thin(target=22000):
     # patterns painted into the points need the points
     fancy = A([isinstance(p.tint, np.ndarray) and float(np.std(p.tint, axis=0).max()) > .13 for p in ps])
     low = np.where(fancy, np.maximum(low, np.minimum(n, 4200)*.75), low)
+    low = np.where([p.soft == 71 for p in ps], n, low)
     a, b = 0., 1e9
     for _ in range(70):
         c = (a+b)/2
@@ -820,3 +821,151 @@ def band_text(t, r, z, h, m='white', d=.002, step=.72, a0=0.):
         a = a0+(i-(len(t)-1)/2)*w
         with at(r*math.sin(a), -r*math.cos(a), z, (0, 0, math.degrees(a))):
             text(q, h, (0, 0, 0), m, t=d)
+
+
+# ---- lettering
+_LETTERS = {}
+
+
+def _letter(c, w):
+    """Outline and holes of one glyph on its 4 by 6 grid, strokes merged; w is the stroke width in grid units."""
+    import manifold3d as mf
+    from families import GLYPH
+    if (c, w) not in _LETTERS:
+        shapes = []
+        for st in GLYPH.get(c, '').split():
+            p = [A((int(st[i]), int(st[i+1])), float) for i in range(0, len(st)-1, 2)]
+            if len(p) > 2 and np.allclose(p[0], p[-1]):
+                p = p+[p[1]]
+            for a, b in zip(p, p[1:]):
+                d = unit(b-a)*w/2
+                n = A((-d[1], d[0]))
+                shapes.append(mf.CrossSection([A([a-n, b-n, b+n, a+n])]))
+            ends = (0, len(p)-1)
+            for i, q in enumerate(p):
+                k = 8 if i not in ends else 4
+                t = np.arange(k)*TAU/k+math.pi/k
+                if i in ends:
+                    d = unit((p[1]-p[0]) if i == 0 else (p[-1]-p[-2]))
+                    t = t+math.atan2(d[1], d[0])
+                r = w/2/math.cos(math.pi/k)
+                shapes.append(mf.CrossSection([np.c_[q[0]+r*np.cos(t), q[1]+r*np.sin(t)]]))
+        out = []
+        if shapes:
+            u = shapes[0]
+            for q in shapes[1:]:
+                u = u+q
+            for part in u.simplify(.02).decompose():
+                P = sorted((np.asarray(x, float) for x in part.to_polygons()), key=lambda x: -abs(area2(x)))
+                out.append((P[0], P[1:]))
+        _LETTERS[c, w] = out
+    return _LETTERS[c, w]
+
+
+def text(s, h, at_=(0, 0, 0), m='white', rot=(0, 0, 0), t=None, w=None):
+    """Raised lettering with merged strokes, facing -Y, centred on x with its foot at at_. h is the capital height."""
+    t = t or h*.12
+    k = h/6
+    w = round((w or h*.15)/k, 3)
+    adv = {'I': 2.6, ' ': 3., '1': 4., '!': 2.6, 'M': 6.2, 'W': 6.2}
+    x = -sum(adv.get(c, 5.6) for c in s)*k/2
+    with at(*at_, rot=rot):
+        for c in s:
+            a = adv.get(c, 5.6)*k
+            for o, hs in _letter(c, w):
+                extr(o*k+[x+(a-4*k)/2, 0], t, (0, 0, 0), m, b=0, holes=[q*k+[x+(a-4*k)/2, 0] for q in hs])
+            x += a
+
+
+# ---- plants and ground
+def turf(w, d, h, seed=1, cols=('#3f5a26', '#6f8f3c'), n=90, L=.2, hole=None, edge='#5a4430', res=26, tips=('#35521f', '#a8c45c')):
+    """Mound of ground with an earth rim and grass blades; returns the surface height function."""
+    def z(x, y):
+        r = math.hypot(x/w, y/d)
+        return h*max(0, 1-r**3)*(1+.18*math.sin(x*3.1/w+seed)*math.cos(y*2.7/d+seed*2))
+
+    def f(u, v):
+        a = u*TAU
+        q = v*(1+.06*math.sin(a*3+seed)+.04*math.sin(a*7+seed*3))
+        x, y = w*q*math.cos(a), d*q*math.sin(a)
+        return x, y, z(x, y) if v < 1 else 0.
+    p = sheet(f, res*2, max(6, res//2), 'soil', 0, soft=80)
+    paint(p, lambda P: np.where((np.hypot(P[:, 0]/w, P[:, 1]/d) > .93)[:, None], lin(edge), ramp(.5+.5*waves(P/max(w, d), 7, seed), *cols)))
+    g = np.random.default_rng(seed+90)
+    B = []
+    for i in range(n*3):
+        a, r = i*2.39996, .96*math.sqrt((i+.5)/(n*3))
+        x, y = w*r*math.cos(a), d*r*math.sin(a)
+        if hole and hole(x, y):
+            continue
+        B.append(((x+g.uniform(-.04, .04)*w, y+g.uniform(-.04, .04)*d, z(x, y)-.01), (g.uniform(-.5, .5), g.uniform(-.5, .5), 1), (math.cos(i), math.sin(i), .2), L*g.uniform(.5, 1.15), L*.075, .3, .12))
+    if B:
+        blades(B, cols=tips, nu=3)
+    return z
+
+
+def crown(tips, r, n, L, W, cols, seed=1, m='leaf', droop=.25):
+    """Leaves in clusters round branch tips, darker inside; tips are (x, y, z) points."""
+    g = np.random.default_rng(seed)
+    T = A([t[:3] if len(t) > 2 and np.ndim(t[0]) == 0 else t[0] for t in tips], float)
+    c = T.mean(0)
+    B = []
+    for t in T:
+        for _ in range(n):
+            d = unit(g.normal(size=3))
+            q = t+d*r*g.uniform(.3, 1)**.6*A((1, 1, .75))
+            o = unit((q-c)*A((1, 1, .8))+d*r*.8+[0, 0, .25])
+            f = unit(o+g.normal(size=3)*.55+[0, 0, -droop])
+            B.append((q, f, o, L*g.uniform(.75, 1.25), W, .35, droop))
+    return blades(B, cols=cols, nu=2)
+
+
+# ---- hard-surface science fiction
+def slabs(rings, m, sm=0, soft=35, b=0):
+    """Hull through outlines given as (z, [(x, y), ...]); all outlines need the same number of points."""
+    return loft([np.c_[A(o, float), np.full(len(o), z)] for z, o in rings], m, sm=sm, soft=soft)
+
+
+def panel(w, h, t, at_=(0, 0, 0), m='metal', r=.02, screws=True, inset_=0., sm='steel'):
+    """Chamfered plate in the local XZ plane, centred, its face toward -Y, with corner screws."""
+    x, y, z = at_
+    c = r*.9
+    o = A([(-w/2+c, -h/2), (w/2-c, -h/2), (w/2, -h/2+c), (w/2, h/2-c), (w/2-c, h/2), (-w/2+c, h/2), (-w/2, h/2-c), (-w/2, -h/2+c)])
+    extr(o+[0, z], t, (x, y, 0), m, b=min(t*.35, r*.3))
+    if screws:
+        for i in sides():
+            for j in sides():
+                screw((x+i*(w/2-r*1.3), y-t/2, z+j*(h/2-r*1.3)), r=min(r*.32, .008), m=sm)
+
+
+def vent(w, h, n, at_=(0, 0, 0), m='gunmetal', d=.02):
+    """Louvred grille in the local XZ plane facing -Y."""
+    x, y, z = at_
+    extr(rrect(w, h, min(w, h)*.12, 3), d, (x, y, z), m, b=d*.2, holes=[rrect(w*.86, h*.82, min(w, h)*.05, 2)])
+    box(w*.88, d*.3, h*.84, (x, y+d*.3, z-h*.42), 'black', b=0)
+    for i in range(n):
+        box(w*.86, d*.8, h*.82/n*.5, (x, y, z-h*.41+h*.82*(i+.5)/n), m, (32, 0, 0), c=True, b=0)
+
+
+def screen(w, h, at_=(0, 0, 0), c='#3ad8ff', seed=1, rot=(0, 0, 0), frame='gunmetal'):
+    """Lit display facing -Y: bezel, dark glass, graph, bars and text rows."""
+    g = np.random.default_rng(seed)
+    with at(*at_, rot=rot):
+        extr(rrect(w, h, min(w, h)*.08, 3), .02, m=frame, b=.003)
+        extr(rrect(w*.92, h*.88, min(w, h)*.05, 3), .004, (0, -.0105, 0), 'gloss#071018', b=0)
+        y = -.0135
+        t = np.linspace(0, 1, 18)
+        tube(np.c_[-w*.42+t*w*.46, np.full(18, y), h*.12+h*.16*np.sin(t*9+seed)*(.4+t*.6)], h*.008, 'glow'+c+'*1.6', 4, 0)
+        for i in range(4):
+            box(w*.46, .0006, h*.004, (-w*.19, y, -h*.08+h*.11*i), 'glow'+c+'*.4', b=0)
+        for i in range(7):
+            k = h*.26*g.uniform(.25, 1)
+            box(w*.035, .0008, k, (w*.12+w*.05*i, y, -h*.02), 'glow'+(c if i % 3 else '#ffb03a')+'*1.3', b=0)
+        for j in range(4):
+            x = -w*.42
+            for _ in range(4):
+                l = w*g.uniform(.05, .2)
+                if x+l > w*.42:
+                    break
+                box(l, .0008, h*.028, (x+l/2, y, -h*.2-h*.065*j), 'glow'+c+'*.8', b=0)
+                x += l+w*.03
