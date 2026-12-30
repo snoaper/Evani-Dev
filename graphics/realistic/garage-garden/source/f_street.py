@@ -1,7 +1,7 @@
 from shared import *
 
 def park_bench(M):
-    W = 1.55; IR = dict(kind='paint', c='#17211c', r=.38, wear=.42, rust=.8, dirt=.6, ground=.6, dust=.25, peel=2.); TK = dict(kind='wood', t='teak_veneer', tint='#ecd0a4', grey=.72, r=.7, dirt=.55, dust=.1, vary=.22, ground=.1)
+    W = 1.55; IR = dict(kind='paint', c='#17211c', r=.38, wear=.42, rust=.8, dirt=.6, ground=.6, dust=.25, peel=2.); TK = dict(kind='wood', t='teak_veneer', tint='#e8d6b4', sat=.72, grey=.85, r=.7, dirt=.55, dust=.1, vary=.22, ground=.1)
     BR = dict(kind='galv', dirt=.7)
     for sx in (-1, 1):
         x = sx * (W / 2 - .13); sec = [(a * .5, b * .5) for a, b in rrect(.036, .017, .006, 2)]; ps = lambda pts, k=8: [(x, y, z) for y, z in [(p[1], p[2]) for p in smooth_path([(0, *q) for q in pts], k)]]
@@ -84,7 +84,7 @@ def wheelie_bin(M):
     M.loft(out, P, b=.0025, angle=40)
     # reinforcing ribs and front lip
     for x in (-.17, .17): M.box((.018, .010, .52), (x * 1.03, -(.235 + .115 * .5) - .002, .50), P, rot=(8 - 1, 0, 0), b=.004, seg=3)
-    M.box((.36, .040, .030), (0, -.372, .905), P, b=.008, seg=3); M.text('No. 27', .085, (0, -(.235 + .115 * .567) - .0022, .56), dict(kind='flat', c='#d9d6cc', r=.5), rot=(97.5, 0, 0), d=.0006)
+    M.box((.36, .040, .030), (0, -.372, .905), P, b=.008, seg=3); M.text('No. 27', .085, (0, -(.235 + .115 * .567) - .0022, .56), dict(kind='flat', c='#d9d6cc', r=.5), rot=(97.5, 0, 0), d=.0006, w=.006); M.text('NO HOT ASHES', .030, (0, -(.235 + .115 * .85) - .0036, .815), P, rot=(97.5, 0, 0), d=.0022, w=.004); M.text('240 L', .034, (0, -(.235 + .115 * .17) - .0030, .20), P, rot=(97.5, 0, 0), d=.0022, w=.004)
     # hinge handle at the rear
     for s in (-1, 1):
         M.extr([(.0, -.03), (.075, -.004), (.088, .012), (.078, .030), (.0, .035)], .030, P, at=(s * .20, .285, .915), rot=(90, 0, 90), b=.004)
@@ -104,7 +104,7 @@ def wheelie_bin(M):
     M.root()
 
 def litter_bin(M):
-    G_ = dict(kind='paint', c='#1b1d1f', r=.38, wear=.35, dirt=.6, ground=.5, dust=.3, peel=2.); W = dict(kind='wood', t='teak_veneer', tint='#e4c294', grey=.55, r=.7, dirt=.6, ground=.25, vary=.22); S = dict(kind='steel', c='#c8c7c3', r=.3, dirt=.6); GA = dict(kind='galv', dirt=.8, dust=.3)
+    G_ = dict(kind='paint', c='#1b1d1f', r=.38, wear=.35, dirt=.6, ground=.5, dust=.3, peel=2.); W = dict(kind='wood', t='teak_veneer', tint='#e4d2b2', sat=.68, grey=.75, r=.7, dirt=.6, ground=.25, vary=.22); S = dict(kind='steel', c='#c8c7c3', r=.3, dirt=.6); GA = dict(kind='galv', dirt=.8, dust=.3)
     M.lathe([(.20, 0), (.20, .012), (.06, .016), (.06, .10)], G_, n=56, b=.002, at=(0, 0, 0))
     for i in range(4): a = pi / 4 + i * pi / 2; M.hexbolt(.010, (.16 * math.cos(a), .16 * math.sin(a), .013), GA)
     for z in (.12, .80): M.ring([(.232, -.022), (.238, -.022), (.238, .022), (.232, .022)], G_, at=(0, 0, z), n=72, b=.001)
@@ -254,7 +254,7 @@ def manhole_cover(M):
     M.root()
 
 def mailbox(M):
-    G_ = dict(kind='galv', c='#aeb3b4', dirt=.6, dust=.3, rust=.14, ground=.0); W = dict(kind='wood', t='oak_veneer_03', tint='#c5a27a', grey=.85, r=.75, dirt=.5, ground=.6, vary=.1); R = dict(kind='paint', c='#b01c17', r=.35, wear=.5, dirt=.4); BT_ = dict(kind='galv', dirt=.6, rust=.3)
+    G_ = dict(kind='galv', c='#aeb3b4', dirt=.6, dust=.3, rust=.14, ground=.0); W = dict(kind='wood', t='oak_veneer_03', tint='#c9b494', sat=.65, grey=.9, r=.75, dirt=.5, ground=.6, vary=.1); R = dict(kind='paint', c='#b01c17', r=.35, wear=.5, dirt=.4); BT_ = dict(kind='galv', dirt=.6, rust=.3)
     M.box((.09, .09, 1.06), (0, .02, .53), W, b=.005, seg=3, cuts=6, deform=lambda v: v + Vector((.002 * math.sin(v.z * 3), .0015 * mnoise.noise(v * 6), 0))); M.box((.14, .50, .022), (0, 0, 1.071), W, b=.003); M.tube([(0, .055, .74), (0, .21, 1.05)], 1, W, sect=[(x, y) for x, y in rrect(.045, .045, .003, 2)]) if False else M.box((.045, .045, .36), (0, .135, .905), W, rot=(-38, 0, 0), b=.003)
     w, h, L = .083, .110, .48; arch = [(-w, 0), (w, 0), (w, h)] + [(w * math.cos(a), h + w * math.sin(a)) for a in [pi * i / 24 for i in range(1, 25)]]; z = 1.084
     n = 26

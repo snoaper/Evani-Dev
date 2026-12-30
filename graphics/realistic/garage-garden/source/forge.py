@@ -326,7 +326,8 @@ def material(spec):
         mn = g.noise(130., 6., .75); f = g.mul(g.step(g.add(g.noise(15., 6., .65, dist=.5), g.mul(g.sub(mn, .5), .25)), .60 - .22 * mud, .68 - .22 * mud), 1.)
         col, ro, me, h = over(g, (col, ro, me, h), (g.mix(mn, hexc('#2e2118'), hexc('#6d543c')), .96, 0., g.add(h, g.add(.35, g.mul(mn, .7)))), f)
     if dust:
-        f = g.mul(g.step(g.up(), .3, 1.), g.step(grime, .3, .75, .25, 1.), dust)
+        fd_ = g.noise(150., 7., .78); spk = g.step(g.noise(520., 2., .6), .64, .72); nook = g.step(g.inv(g.ao(.05)), .12, .6)   # fine grit, thicker in corners, not clouds
+        f = g.mul(g.step(g.up(), .3, 1.), g.m('MINIMUM', 1.4, g.add(g.mul(g.step(grime, .3, .7, .35, .85), g.step(fd_, .30, .66, .25, 1.15)), g.add(g.mul(spk, .55), g.mul(nook, .8)))), dust)
         col, ro, me, h = over(g, (col, ro, me, h), (hexc('#a0978a'), .92, 0., h), f)
     out = g.n('ShaderNodeOutputMaterial', name='OUT')
     e1 = g.n('ShaderNodeEmission', name='COL'); g.ln(col, e1.inputs[0])
