@@ -103,7 +103,7 @@
    0.3
   ],
   "triangles": 12748,
-  "bytes": 1018644,
+  "bytes": 1066396,
   "moving_parts": [
    "slide"
   ],
@@ -541,8 +541,8 @@
    0.492,
    0.165
   ],
-  "triangles": 7114,
-  "bytes": 511868,
+  "triangles": 8158,
+  "bytes": 711940,
   "sources": {},
   "own_textures": true
  },
