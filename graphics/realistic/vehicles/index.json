@@ -1,11 +1,11 @@
 {
  "ambulance": {
-  "bytes": 2902956,
+  "bytes": 2985708,
   "own_textures": true,
   "size_m": [
    2.317,
    2.52,
-   5.495
+   5.493
   ],
   "sources": {},
   "tags": [
@@ -16,10 +16,10 @@
    "vehicle"
   ],
   "title": "Ambulance",
-  "triangles": 97497
+  "triangles": 97498
  },
  "bmx-bicycle": {
-  "bytes": 2728896,
+  "bytes": 2786740,
   "own_textures": true,
   "size_m": [
    0.745,
@@ -36,7 +36,7 @@
    "vehicle"
   ],
   "title": "BMX bicycle",
-  "triangles": 67868
+  "triangles": 69476
  },
  "box-trailer": {
   "bytes": 1421688,
@@ -58,7 +58,7 @@
   "triangles": 36348
  },
  "box-truck": {
-  "bytes": 3224216,
+  "bytes": 3236784,
   "own_textures": true,
   "size_m": [
    3.03,
@@ -78,7 +78,7 @@
   "triangles": 97500
  },
  "camper-van": {
-  "bytes": 2949208,
+  "bytes": 3023148,
   "own_textures": true,
   "size_m": [
    2.316,
@@ -98,7 +98,7 @@
   "triangles": 97498
  },
  "caravan": {
-  "bytes": 2897016,
+  "bytes": 2898568,
   "own_textures": true,
   "size_m": [
    2.551,
@@ -117,7 +117,7 @@
   "triangles": 97498
  },
  "childs-bicycle": {
-  "bytes": 2523548,
+  "bytes": 2588560,
   "own_textures": true,
   "size_m": [
    0.703,
@@ -134,10 +134,10 @@
    "vehicle"
   ],
   "title": "Child's bicycle with stabilisers",
-  "triangles": 58880
+  "triangles": 61304
  },
  "city-bicycle": {
-  "bytes": 2954792,
+  "bytes": 2996752,
   "own_textures": true,
   "size_m": [
    0.645,
@@ -153,10 +153,10 @@
    "vehicle"
   ],
   "title": "City bicycle",
-  "triangles": 75872
+  "triangles": 77072
  },
  "city-bus": {
-  "bytes": 2828756,
+  "bytes": 2935992,
   "own_textures": true,
   "size_m": [
    2.85,
@@ -175,7 +175,7 @@
   "triangles": 97500
  },
  "city-car": {
-  "bytes": 3003940,
+  "bytes": 3003172,
   "own_textures": true,
   "size_m": [
    1.838,
@@ -195,7 +195,7 @@
   "triangles": 97500
  },
  "classic-saloon": {
-  "bytes": 2894468,
+  "bytes": 2983844,
   "own_textures": true,
   "size_m": [
    1.917,
@@ -213,10 +213,10 @@
    "vintage"
   ],
   "title": "Classic 1960s saloon",
-  "triangles": 97499
+  "triangles": 97500
  },
  "coach": {
-  "bytes": 2847580,
+  "bytes": 2936648,
   "own_textures": true,
   "size_m": [
    2.85,
@@ -233,10 +233,10 @@
    "vehicle"
   ],
   "title": "Touring coach",
-  "triangles": 97500
+  "triangles": 97498
  },
  "compact-suv": {
-  "bytes": 3025356,
+  "bytes": 3105028,
   "own_textures": true,
   "size_m": [
    2.026,
@@ -253,13 +253,13 @@
    "vehicle"
   ],
   "title": "Compact family SUV",
-  "triangles": 97500
+  "triangles": 97498
  },
  "concrete-mixer": {
-  "bytes": 2899400,
+  "bytes": 2939480,
   "own_textures": true,
   "size_m": [
-   3.03,
+   3.027,
    3.662,
    8.469
   ],
@@ -274,7 +274,7 @@
    "vehicle"
   ],
   "title": "Concrete mixer truck",
-  "triangles": 97498
+  "triangles": 97499
  },
  "cruiser-motorcycle": {
   "bytes": 2888948,
@@ -297,7 +297,7 @@
   "triangles": 78960
  },
  "curtain-truck": {
-  "bytes": 3126468,
+  "bytes": 3198676,
   "own_textures": true,
   "size_m": [
    3.03,
@@ -315,7 +315,7 @@
    "vehicle"
   ],
   "title": "Curtain-side truck",
-  "triangles": 97498
+  "triangles": 97499
  },
  "dirt-motorcycle": {
   "bytes": 3370348,
@@ -338,11 +338,11 @@
   "triangles": 90048
  },
  "double-decker-bus": {
-  "bytes": 2913920,
+  "bytes": 2988624,
   "own_textures": true,
   "size_m": [
    2.85,
-   4.32,
+   4.319,
    10.856
   ],
   "sources": {},
@@ -355,10 +355,10 @@
    "vehicle"
   ],
   "title": "Double-decker bus",
-  "triangles": 97499
+  "triangles": 97500
  },
  "electric-bicycle": {
-  "bytes": 2963204,
+  "bytes": 3015820,
   "own_textures": true,
   "size_m": [
    0.645,
@@ -376,7 +376,7 @@
    "vehicle"
   ],
   "title": "Electric step-through bicycle",
-  "triangles": 76352
+  "triangles": 77551
  },
  "electric-scooter": {
   "bytes": 1183148,
@@ -398,7 +398,7 @@
   "triangles": 33858
  },
  "estate-car": {
-  "bytes": 2964832,
+  "bytes": 3061960,
   "own_textures": true,
   "size_m": [
    1.963,
@@ -415,10 +415,10 @@
    "wagon"
   ],
   "title": "Estate car",
-  "triangles": 97493
+  "triangles": 97498
  },
  "executive-saloon": {
-  "bytes": 2942968,
+  "bytes": 3039664,
   "own_textures": true,
   "size_m": [
    1.952,
@@ -435,10 +435,10 @@
    "vehicle"
   ],
   "title": "Executive saloon",
-  "triangles": 97498
+  "triangles": 97495
  },
  "family-hatchback": {
-  "bytes": 2999552,
+  "bytes": 3089284,
   "own_textures": true,
   "size_m": [
    1.932,
@@ -454,7 +454,7 @@
    "vehicle"
   ],
   "title": "Family hatchback",
-  "triangles": 97498
+  "triangles": 97499
  },
  "farm-tractor": {
   "bytes": 2266968,
@@ -476,10 +476,10 @@
   "triangles": 65332
  },
  "fire-engine": {
-  "bytes": 3632872,
+  "bytes": 3335400,
   "own_textures": true,
   "size_m": [
-   3.03,
+   3.027,
    3.295,
    8.069
   ],
@@ -494,10 +494,10 @@
    "vehicle"
   ],
   "title": "Fire engine",
-  "triangles": 108714
+  "triangles": 97500
  },
  "folding-bicycle": {
-  "bytes": 2662924,
+  "bytes": 2713600,
   "own_textures": true,
   "size_m": [
    0.747,
@@ -514,7 +514,7 @@
    "vehicle"
   ],
   "title": "Folding bicycle",
-  "triangles": 63840
+  "triangles": 65832
  },
  "forklift": {
   "bytes": 2380752,
@@ -555,12 +555,12 @@
   "triangles": 74080
  },
  "minibus": {
-  "bytes": 3062156,
+  "bytes": 3103760,
   "own_textures": true,
   "size_m": [
    2.317,
-   2.219,
-   5.495
+   2.22,
+   5.492
   ],
   "sources": {},
   "tags": [
@@ -572,7 +572,7 @@
    "vehicle"
   ],
   "title": "Minibus",
-  "triangles": 97497
+  "triangles": 97498
  },
  "motor-scooter": {
   "bytes": 2681016,
@@ -595,7 +595,7 @@
   "triangles": 75074
  },
  "mountain-bicycle": {
-  "bytes": 3623844,
+  "bytes": 3656816,
   "own_textures": true,
   "size_m": [
    0.747,
@@ -612,7 +612,7 @@
    "vehicle"
   ],
   "title": "Mountain bicycle",
-  "triangles": 98870
+  "triangles": 98865
  },
  "naked-motorcycle": {
   "bytes": 3159348,
@@ -634,11 +634,11 @@
   "triangles": 82832
  },
  "off-roader": {
-  "bytes": 3064448,
+  "bytes": 3159052,
   "own_textures": true,
   "size_m": [
    2.169,
-   1.876,
+   1.899,
    4.506
   ],
   "sources": {},
@@ -651,15 +651,15 @@
    "vehicle"
   ],
   "title": "Off-road 4x4",
-  "triangles": 97499
+  "triangles": 97498
  },
  "panel-van": {
-  "bytes": 2908896,
+  "bytes": 2998228,
   "own_textures": true,
   "size_m": [
    2.316,
    1.98,
-   4.995
+   4.993
   ],
   "sources": {},
   "tags": [
@@ -670,15 +670,15 @@
    "work"
   ],
   "title": "Panel van",
-  "triangles": 97497
+  "triangles": 97500
  },
  "parcel-van": {
-  "bytes": 2905368,
+  "bytes": 3011672,
   "own_textures": true,
   "size_m": [
    2.317,
    2.38,
-   5.495
+   5.493
   ],
   "sources": {},
   "tags": [
@@ -690,15 +690,15 @@
    "vehicle"
   ],
   "title": "High-roof parcel van",
-  "triangles": 97499
+  "triangles": 97500
  },
  "pickup-truck": {
-  "bytes": 3020040,
+  "bytes": 3103048,
   "own_textures": true,
   "size_m": [
    2.052,
-   1.8,
-   5.227
+   1.836,
+   5.231
   ],
   "sources": {},
   "tags": [
@@ -713,7 +713,7 @@
   "triangles": 97500
  },
  "police-car": {
-  "bytes": 2985284,
+  "bytes": 3089968,
   "own_textures": true,
   "size_m": [
    1.963,
@@ -730,7 +730,7 @@
    "vehicle"
   ],
   "title": "Police car",
-  "triangles": 97493
+  "triangles": 97497
  },
  "quad-bike": {
   "bytes": 2323864,
@@ -752,7 +752,7 @@
   "triangles": 82228
  },
  "road-bicycle": {
-  "bytes": 2864508,
+  "bytes": 2944092,
   "own_textures": true,
   "size_m": [
    0.476,
@@ -769,10 +769,10 @@
    "vehicle"
   ],
   "title": "Road racing bicycle",
-  "triangles": 67964
+  "triangles": 70236
  },
  "roadster": {
-  "bytes": 2920516,
+  "bytes": 2921140,
   "own_textures": true,
   "size_m": [
    2.116,
@@ -813,7 +813,7 @@
   "triangles": 33434
  },
  "semi-tractor": {
-  "bytes": 3112264,
+  "bytes": 3207548,
   "own_textures": true,
   "size_m": [
    3.03,
@@ -853,7 +853,7 @@
   "triangles": 11096
  },
  "sports-coupe": {
-  "bytes": 2839784,
+  "bytes": 2933360,
   "own_textures": true,
   "size_m": [
    1.943,
@@ -893,7 +893,7 @@
   "triangles": 82832
  },
  "tandem-bicycle": {
-  "bytes": 3268844,
+  "bytes": 3312928,
   "own_textures": true,
   "size_m": [
    0.645,
@@ -909,10 +909,10 @@
    "vehicle"
   ],
   "title": "Tandem bicycle",
-  "triangles": 79872
+  "triangles": 81072
  },
  "taxi": {
-  "bytes": 3005504,
+  "bytes": 3103432,
   "own_textures": true,
   "size_m": [
    1.952,
@@ -929,14 +929,14 @@
    "vehicle"
   ],
   "title": "Yellow taxi",
-  "triangles": 97500
+  "triangles": 97499
  },
  "tipper-truck": {
-  "bytes": 2894048,
+  "bytes": 2974700,
   "own_textures": true,
   "size_m": [
    3.03,
-   2.959,
+   2.958,
    7.354
   ],
   "sources": {},
@@ -950,7 +950,7 @@
    "vehicle"
   ],
   "title": "Tipper truck",
-  "triangles": 97500
+  "triangles": 97497
  },
  "wheelbarrow": {
   "bytes": 1062644,
