@@ -252,6 +252,7 @@ def _():
 
 @asset('food', 'baguette-basket', BK, 'bakery bread french')
 def _():
+    rich(1.0)
     g = np.random.default_rng(12)
     # woven basket: stakes with wands passing in and out, plaited rim
     r_ = lambda z: .128+.034*(z/.235)+.008*math.sin(z/.235*math.pi)
@@ -354,6 +355,7 @@ def _():
 
 @asset('food', 'macarons-stack', BK+' match-3', 'french dessert colourful')
 def _():
+    rich(1.0)
     def shell(c, up, sd):
         # smooth dome over a ruffled foot
         def f(u, v):
@@ -454,6 +456,7 @@ def _():
 
 @asset('food', 'waffles-syrup-plate', BK, 'breakfast dessert plate')
 def _():
+    rich(1.0)
     g = np.random.default_rng(16)
     lathe([(0, .0020), (.052, .0020), (.056, 0), (.060, .0004), (.066, .0040), (.100, .0085), (.1290, .0190), (.1310, .0205), (.1300, .0222), (.1270, .0218), (.0990, .0118), (.0720, .0082), (.0660, .0066), (0, .0062)], m='ceramic~.4#eef0ec', seg=72, soft=60)
     for r, z in ((.1255, .0214), (.1215, .0200)):
@@ -649,6 +652,7 @@ def _():
 
 @asset('play', 'checkers-stack', TT, 'draughts board game')
 def _():
+    rich(1.9)
     g = np.random.default_rng(21)
     def man(c, crown=False, faces=(0, 1)):
         m, dk = 'gloss'+c[0], 'gloss'+c[1]
@@ -818,6 +822,7 @@ def _():
 def _():
     g = np.random.default_rng(23)
     save(1.2)
+    rich(1.0)
     def chip(c, val=None, face=True, foot=True):
         m, lt = 'gloss~.3'+c, 'gloss~.3#f4f0e4'
         # clay body: eight edge spots inlaid flush round the rim
@@ -934,6 +939,7 @@ def _():
 
 @asset('play', 'hourglass-sand-timer', TT+' escape-room-and-hidden-object', 'clock time sandglass')
 def _():
+    rich(1.9)
     wd = 'wood~.4#7a3b26'
     for z, s in ((0, 1), (.166, -1)):
         q = [(0, 0), (.0440, 0), (.0470, .0010), (.0480, .0030), (.0474, .0052), (.0450, .0062), (.0444, .0072), (.0456, .0084), (.0446, .0102), (.0410, .0116), (.0330, .0122), (.0322, .0112), (0, .0112)]
@@ -970,6 +976,7 @@ def _():
 def _():
     wd, gd = 'wood~1#5a2f1c', 'gold'
     save(1.2)
+    rich(1.0)
     lathe([(0, 0), (.330, 0), (.345, .004), (.352, .014), (.392, .030), (.410, .046), (.418, .066), (.418, .092), (.412, .106), (.398, .114), (.384, .114), (.374, .108)], m=wd, seg=84, soft=40)
     lathe([(.374, .108), (.366, .100), (.318, .074), (.300, .066), (.286, .058), (.284, .050), (0, .046)][::-1], m='gloss#6a3a22', seg=84, soft=40)
     for r, z, k in ((.392, .1150, .0030), (.374, .1085, .0022), (.300, .0668, .0022), (.4185, .079, .0026), (.352, .0145, .0024)):

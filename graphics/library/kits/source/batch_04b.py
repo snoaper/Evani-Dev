@@ -9,6 +9,7 @@ AIR = 'flight open-world-adventure driving-and-truck-sim'
 def _():
     r, w, wd = 'paint#b8302a', 'paint#ece6d6', 'walnut'
     save(1.3)
+    rich(1.0)
     with at(0, 0, 1.35):
         b = Body([(.44, .45, -2.02, 0), (.49, .52, -1.6, 0), (.49, .58, -.5, .01), (.43, .50, .6, .03), (.24, .32, 1.9, .09), (.05, .17, 2.9, .13)], r, sq=1.35)
         # aluminium cowl, nine-cylinder radial, exhaust collector
@@ -185,6 +186,7 @@ def _():
 def _():
     w, c, gl, gy = 'paint#f1f3f4', 'paint#1f6a9a', 'gloss#22303c', 'paint#b9bfc4'
     save(1.4)
+    rich(2.5)
     with at(0, 0, 3.4):
         b = Body([(.10, .10, -17.1, -.62), (.72, .62, -16.6, -.52), (1.25, 1.12, -15.8, -.32), (1.72, 1.68, -14.3, -.06), (1.95, 1.95, -12, 0), (1.95, 1.95, -4, 0), (1.95, 1.95, 7, 0), (1.62, 1.66, 11.2, .30), (.95, 1.05, 14.8, .78), (.28, .38, 17.6, 1.16)], w, n=44, sm=7)
         # windows, doors, belly and cheat line
@@ -289,6 +291,7 @@ def _():
 
 @asset('vehicles', 'hot-air-balloon', AIR+' walking-sim endless-runner', 'aircraft balloon travel')
 def _():
+    rich(1.0)
     C = ('#d8402f', '#f0b030', '#e8e0cc', '#2f7f9a')
     pr = spline([(.78, 4.0), (1.15, 4.55), (2.1, 5.9), (3.3, 7.5), (4.0, 9.6), (3.75, 11.4), (2.6, 13.0), (1.2, 13.75), (.0, 13.95)], 5)
     s_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pr, axis=0), axis=1))]
@@ -527,6 +530,7 @@ def _():
 def _():
     cv, br, wd = 'canvas#b89a6a', 'brass', 'mahogany'
     save(1.4)
+    rich(1.9)
     with at(0, 0, 7):
         prof = spline([(0.02, -9), (1.25, -8.2), (2.45, -6), (3.02, -3), (3.12, 0), (2.92, 3), (2.15, 6), (1.05, 8.2), (.45, 9)], 6)
         R = lambda y: float(np.interp(y, prof[:, 1], prof[:, 0]))
@@ -663,6 +667,7 @@ def _():
 
 @asset('vehicles', 'jet-fighter-grey', AIR+' space-dogfighting shoot-em-up', 'plane aircraft military')
 def _():
+    rich(1.0)
     g, g2, d, ln = 'paint#8b949c', 'paint#6d767f', 'gunmetal', 'plastic#4a5056'
     with at(0, 0, 1.6):
         b = Body([(.015, .015, -7.9, -.16), (.16, .15, -7.0, -.12), (.36, .34, -5.8, -.02), (.52, .50, -4.4, .06), (.66, .60, -3.2, .10), (.86, .60, -1.2, .08), (1.04, .56, 1.2, .04), (1.06, .52, 3.6, .02), (.98, .47, 5.3, .02)], g, sq=1.35, sm=6)
@@ -816,6 +821,7 @@ def _():
 def _():
     g, g2, gl, ln = 'paint#7a8468', 'paint#5f6950', 'gloss#1c2a34', 'plastic#4c5342'
     save(1.4)
+    rich(2.5)
     with at(0, 0, 2.7):
         b = Body([(.10, .10, -10.3, -.78), (.80, .72, -9.85, -.68), (1.45, 1.36, -8.95, -.32), (1.88, 1.86, -7.6, -.04), (2.02, 2.04, -6, 0), (2.02, 2.06, 3.2, 0), (1.72, 1.66, 6.2, .42), (1.05, 1.0, 9.6, 1.12), (.35, .46, 12.4, 1.74)], g, n=44, sq=1.3, sm=7)
         # camouflage patches that follow the skin
@@ -1053,6 +1059,7 @@ def _():
 def _():
     a, dk, tr, rp = 'wood#6b4226', 'walnut', 'paint#c8a04a', 'rope'
     save(1.5)
+    rich(1.0)
     h = Hull(20, 5.6, 3.7, bow=.40, stern=.72, sheer=1.5, aft=1.0, rake=1.0, rise=.30, lift=.35, keel=.55)
     h.strakes(a, 8, .035, 20, 0, .62, ('wood#6b4226', 'wood#734829', 'wood#643d22'))
     h.skin('wood#4a2e1c', [(t, .0) for t in np.linspace(.62, 1, 5)], 26)
@@ -1207,6 +1214,7 @@ def _():
 def _():
     w, bl, rd, yl, gl = 'paint#e6e6de', 'paint#2a5a8a', 'paint#a83a2c', 'paint#e0a020', 'gloss#1f3442'
     save(1.3)
+    rich(1.0)
     h = Hull(10, 3.5, 1.95, bow=.42, stern=.86, sheer=.95, aft=.10, rake=.75, rise=.22, lift=.3, keel=.5)
     h.skin(bl, [(t, 0) for t in np.linspace(0, .42, 5)], 28)
     h.skin(w, [(.42, .002), (.46, .002)], 28)
@@ -1465,6 +1473,7 @@ def _():
 def _():
     rd, w, gn, bk, gl, yl = 'paint#b8302a', 'paint#ece8dc', 'paint#2f6a5a', 'black', 'gloss#1f3442', 'paint#e0a020'
     save(1.3)
+    rich(2.5)
     h = Hull(8.5, 3.7, 2.0, bow=.36, stern=.80, sheer=.75, aft=.18, rake=.35, rise=.12, lift=.35, keel=.42, fine=.5)
     h.skin(rd, [(t, 0) for t in np.linspace(0, .46, 5)], 28)
     h.skin(w, [(.46, .002), (.50, .002)], 28)
@@ -1552,6 +1561,7 @@ def _():
 def _():
     y_, rd, d = 'paint#f0b820', 'paint#d8402f', 'gunmetal'
     save(1.2)
+    rich(2.3)
     with at(0, 0, 1.5):
         b = Body([(.62, .62, -3.05, .03), (.94, .94, -2.75, 0), (1.14, 1.14, -2.0, 0), (1.22, 1.22, -.9, 0), (1.21, 1.21, .7, 0), (.98, .98, 1.9, .02), (.58, .58, 2.9, .04), (.26, .26, 3.7, .05)], y_, n=44, sm=6)
         # riveted hull bands
@@ -1719,6 +1729,7 @@ def _():
 def _():
     a, dk = 'wood#7a4f2c', 'walnut'
     save(1.4)
+    rich(1.0)
     h = Hull(15, 3.1, 1.25, bow=.5, sheer=1.75, aft=1.75, rake=.7, rise=.42, keel=.62, fine=.82, double=True)
     h.strakes(a, 9, .026, 28, tones=('wood#7a4f2c', 'wood#85582f', 'wood#6f4626', 'wood#7f5330'))
     h.skin('wood#8a5f38', [(t, -.06) for t in np.linspace(0, 1, 7)], 28, True)

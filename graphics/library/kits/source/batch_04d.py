@@ -49,6 +49,7 @@ def ironed(w, h, at_=(0, 0, 0), tone=GREY):
 
 @asset('military', 'tower-archer-outpost', TD, 'defence fortification bow')
 def _():
+    rich(2.5)
     footing(1.22)
     door_, slits = -90, (0, 125, 215)
     lathe([(0, .03), (.93, .03), (.74, 1.86), (0, 1.86)], m='stone#5c584f', seg=36)
@@ -134,6 +135,7 @@ def _():
 
 @asset('military', 'tower-cannon-bastion', TD+' artillery', 'defence fortification gun')
 def _():
+    rich(1.9)
     B = ('#8a8d92', '#a2a4a6', '#6e7178')
     footing(1.62, '#666970', 18)
     # battered eight-sided bastion with quoins
@@ -319,6 +321,7 @@ def _():
 
 @asset('military', 'tower-flame-brazier', TD, 'defence fire')
 def _():
+    rich(1.0)
     B = ('#7a5a4c', '#8e6a58', '#5e443a')
     footing(1.24, '#54403a', 14)
     lathe([(0, .03), (.92, .03), (.76, 1.62), (0, 1.62)], m='stone#3e2e28', seg=8, soft=10)
@@ -366,6 +369,7 @@ def _():
 @asset('military', 'tower-tesla-coil', TD+' factory-automation', 'defence electric lightning')
 def _():
     save(1.3)
+    rich(4.4)
     # plated plinth
     extr(circ(1.16, 8, start=22.5), .16, (0, 0, .08), m='concrete', plane='xy', b=.03)
     cyl(1.0, .10, (0, 0, .16), 'gunmetal', seg=40, b=.015)
@@ -450,6 +454,7 @@ def _():
 @asset('military', 'tower-ballista-siege', TD+' grand-strategy', 'defence wooden bolt')
 def _():
     save(1.2)
+    rich(1.9)
     g = np.random.default_rng(5)
     H = 2.15
     leg = lambda x, y, z: (x*(1.02-.28*z/H), y*(1.02-.28*z/H), z)
@@ -562,6 +567,7 @@ def _():
 @asset('military', 'tower-poison-totem', TD+' survivors-like', 'defence jungle voodoo')
 def _():
     save(1.2)
+    rich(3.3)
     g = np.random.default_rng(8)
     def mound(u, v):
         a, r = u*TAU, 1.22*(1-v)
@@ -661,6 +667,7 @@ def _():
 @asset('military', 'tower-gatling-modern', TD+' cover-shooter', 'defence machine gun steel')
 def _():
     save(1.2)
+    rich(1.4)
     OL, DK = 'paint#5a6a4a', 'paint#48553b'
     # cast pad with embedded plate and hazard edge
     extr(circ(1.18, 6), .22, (0, 0, .11), m='concrete', plane='xy', b=.03)
@@ -1575,6 +1582,7 @@ def wn(x, y, f, seed=0):
 
 @asset('nature', 'cliff-face-granite', LAND, 'rock terrain mountain')
 def _():
+    rich(1.9)
     g = np.random.default_rng(41)
     tones = ('#6a6a6e', '#8a888a', '#a39e98', '#7a7672')
     Q = [slab((0, .55, 1.0), (2.75, .55, 1.0), .15)]
@@ -1659,6 +1667,7 @@ def _():
 
 @asset('nature', 'river-rocks-stream', LAND+' fishing', 'water creek terrain')
 def _():
+    rich(1.0)
     g = np.random.default_rng(43)
     mid = lambda y: .22*math.sin(y*1.7)
     bed = lambda x, y: .02+.42*min(1, max(0, (abs(x-mid(y))-.45)/.75))**1.4+.035*wn(x, y, 3, 2)
@@ -1759,6 +1768,7 @@ def foam(P, g, k=.09, m='wax#f4fbff'):
 
 @asset('nature', 'waterfall-cliff', LAND, 'water rock terrain')
 def _():
+    rich(1.9)
     g = np.random.default_rng(44)
     tones = ('#5c625f', '#7c807a', '#949488', '#666a62')
     Q = [slab((0, 1.05, 1.5), (2.55, .55, 1.5), .2)]
@@ -2015,6 +2025,7 @@ def _():
 def _():
     g = np.random.default_rng(48)
     save(1.1)
+    rich(2.5)
     with at(0, 0, 2.45):
         rim = lambda a: 1.62*(1+.07*math.sin(3*a+.5)+.05*math.sin(5*a)+.025*math.sin(11*a))
         # hanging rock with ragged roots of stone
@@ -2124,6 +2135,7 @@ def _():
 
 @asset('nature', 'cave-entrance', LAND+' dungeon-crawler', 'rock terrain dark tunnel')
 def _():
+    rich(3.3)
     g = np.random.default_rng(49)
     tones = ('#6c6a63', '#87847a', '#9c978a', '#736f66')
     Q = [ell((0, .75, .55), (2.35, 1.45, 1.85)), ell((-1.45, .55, .35), (1.10, 1.0, 1.25)), ell((1.55, .60, .30), (1.05, 1.0, 1.05)), ell((.35, .95, 1.75), (1.05, .85, .75)), slab((0, -.42, 1.95), (1.05, .42, .20), .10, rot=(-8, 4, 0)), slab((-1.02, -.55, .85), (.28, .34, .95), .08, rot=(0, 6, 8)), slab((1.05, -.52, .75), (.30, .34, .88), .08, rot=(0, -7, -6))]
@@ -2195,6 +2207,7 @@ def _():
 
 @asset('nature', 'stalagmites-cave-glow', LAND+' dungeon-crawler metroidvania', 'underground mushroom crystal')
 def _():
+    rich(1.0)
     g = np.random.default_rng(50)
     tones = ('#4e4c56', '#68666f', '#7e7a82', '#5a5562')
     spots = [(0, 0, 1.95, .27), (-.42, .30, 1.45, .22), (.46, .24, 1.25, .21), (.18, -.44, .92, .17), (-.34, -.34, .74, .15), (.78, -.18, .70, .14), (-.82, -.02, .86, .16), (.10, .72, 1.10, .19), (-.62, .74, .62, .13), (.74, .66, .74, .14), (-.98, -.52, .34, .09), (.50, -.80, .44, .10)]
