@@ -190,7 +190,7 @@ def parasol(M):
     M.tube(curve([(.024, 0, 1.96), (.030, .01, 1.7), (.027, 0, 1.50), (.034, -.012, 1.44)], 6), .0022, dict(kind='fabric', c='#cfc8b8', weave=.002), n=8)
 
 def picnic_table(M):
-    T = dict(kind='wood', t='larch', tint='#d7a878', grey=.62, r=.72, dirt=.6, dust=.15, vary=.2, ground=.35, bump=1.3); S = dict(kind='galv', dirt=.6, rust=.35); L = 1.80; kn = lambda v: Vector((v.x, v.y, v.z + .0012 * mnoise.noise(v * 5)))
+    T = dict(kind='wood', t='larch', tint='#e8c8a0', grey=.68, r=.72, dirt=.6, dust=.15, vary=.2, ground=.35, bump=1.3); S = dict(kind='galv', dirt=.6, rust=.35); L = 1.80; kn = lambda v: Vector((v.x, v.y, v.z + .0012 * mnoise.noise(v * 5)))
     for i in range(5): M.box((L + M.rnd(-.006, .006), .140, .040), (M.rnd(-.004, .004), -.296 + i * .148, .735), T, b=.004, seg=3, cuts=10, deform=kn, rot=(M.rnd(-.3, .3), M.rnd(-.08, .08), 0))
     for s in (-1, 1): [M.box((L + M.rnd(-.006, .006), .132, .040), (M.rnd(-.004, .004), s * (.60 + j * .139), .440), T, b=.004, seg=3, cuts=10, deform=kn, rot=(M.rnd(-.3, .3), 0, 0)) for j in (0, 1)]
     for x in (-.60, .60):
@@ -240,7 +240,7 @@ def fire_pit(M):
     for i in range(26): a, q = r.uniform(0, 2 * pi), r.uniform(.03, .25); M.box((r.uniform(.02, .05), r.uniform(.018, .035), r.uniform(.015, .03)), (q * math.cos(a), q * math.sin(a), .188), CH, rot=(r.uniform(0, 90), r.uniform(0, 90), r.uniform(0, 180)), b=.005, seg=1)
 
 def fence_panel(M):
-    T = dict(kind='wood', t='larch', tint='#cf9d6c', grey=.35, r=.78, dirt=.5, dust=.05, vary=.22, ground=.5, bump=1.4); P = dict(T, grey=.5, vary=.08); S = dict(kind='galv', dirt=.6, rust=.5); W, H = 1.83, 1.80
+    T = dict(kind='wood', t='larch', tint='#e8c79f', grey=.6, r=.78, dirt=.5, dust=.05, vary=.22, ground=.5, bump=1.4); P = dict(T, grey=.5, vary=.08); S = dict(kind='galv', dirt=.6, rust=.5); W, H = 1.83, 1.80
     for s in (-1, 1): M.box((.098, .098, 2.05), (s * (W / 2 + .049), 0, 1.025), P, b=.004, cuts=8, deform=lambda v: v + Vector((.002 * mnoise.noise(v * 1.7), .002 * mnoise.noise(v * 1.9 + Vector((9, 0, 0))), 0))); M.loft([[(x, y, z) for x, y in rrect(w, w, .002, 2)] for w, z in ((.125, 0), (.125, .018), (.012, .050))], P, at=(s * (W / 2 + .049), 0, 2.05), b=.002)
     for z in (.30, .92, 1.56): M.box((W, .038, .080), (0, .030, z), T, b=.003, cuts=6)
     n = 17; w = .125; p = (W - w) / (n - 1)
