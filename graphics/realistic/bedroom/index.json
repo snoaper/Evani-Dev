@@ -236,12 +236,12 @@
    "velvet"
   ],
   "size_m": [
-   1.402,
-   0.394,
-   0.574
+   1.405,
+   0.407,
+   0.582
   ],
-  "triangles": 17808,
-  "bytes": 1842808,
+  "triangles": 24216,
+  "bytes": 2061972,
   "own_textures": true
  },
  "daybed-spindle-white": {
