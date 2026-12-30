@@ -683,7 +683,8 @@ def _():
     def rum(c, full, lab, wax=None):
         lathe(PR+[(.0125, .304), (0, .29)], m='gem'+c, seg=30)
         if lab:
-            lathe([(.0531, 0), (.0533, .001), (.0533, .069), (.0531, .07)], (0, 0, .055), 'paper#e0cc9a', 40)
+            lathe([(.0531, 0), (.0533, .001), (.0533, .069), (.0531, .07)], (0, 0, .055), 'leaf#e4d2a4', 40)
+            [torus(.0533, .0007, (0, 0, .055+z), 'leaf#a88a4a', seg=40, seg2=5) for z in (.004, .066)]
             with at(0, -.0536, .055):
                 sign('XXX', .02, (0, 0, .036), 'paint#7a2018', t=.0012, serif=True); box(.045, .0012, .002, (0, 0, .03), 'black', b=0); box(.034, .0012, .002, (0, 0, .02), 'black', b=0); box(.045, .0012, .002, (0, 0, .062), 'black', b=0)
         if wax:
@@ -696,7 +697,7 @@ def _():
                 with at((i-1)*.142, (j-.5)*.142, .028, (rand(-2, 2), rand(-2, 2), rand(-25, 25))):
                     rum('#5a3a1a' if (i+j) % 2 else '#1f4a2c', .6, (i+j) % 2 == 0 or j == 0, '#8a1f1c' if i == j else None)
     with at(.12, -.33, .053, (90, 0, 70)):
-        with at(0, -.0, 0):
+        with at(0, 0, 0, (0, 0, 150)):
             rum('#5a3a1a', .4, True)
     # wooden tankard with foam
     with at(.4, .05, 0):
