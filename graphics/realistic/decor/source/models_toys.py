@@ -2,6 +2,14 @@
 from kit import *
 X=(pi/2,0,0)
 def lacquer(n,c): return made('toy-'+n,c,.27,0,.25,.03,.04,bump=.012,scratch=.25)
+def hair_cards(n_,c):
+    """Eight tufts side by side in one picture, with the hair shape in the alpha map."""
+    s=1536; h=768; R=rng(n_); A=Image.new('L',(s,h)); C=Image.new('RGB',(s,h),tuple(int(x*255) for x in hexc(c))); da,dc=ImageDraw.Draw(A),ImageDraw.Draw(C); w=s/8
+    for k in range(8):
+        for i in range(30):
+            x0=(k+.5)*w+R.uniform(-.40,.40)*w; b=R.normal(0,.16)*w; wv=R.uniform(3,9); ph=R.uniform(0,tau); top=R.uniform(.55,.97); T=np.linspace(0,1,26); P=[(min(max(x0+b*t*t+wv*math.sin(t*9+ph)*t,k*w+5),k*w+w-5),h-1-t*top*h) for t in T]; v=R.uniform(.62,1.30)
+            for j in range(25): t=T[j]; z=max(1,round(9*(1-t)**.55)); da.line([P[j],P[j+1]],fill=255,width=z); q=v*(.55+.6*t); dc.line([P[j],P[j+1]],fill=tuple(int(np.clip(x*255*q,0,255)) for x in hexc(c)),width=z+4)
+    OWN[0]=True; a=MADE/(n_+'_a.png'); MADE.mkdir(parents=True,exist_ok=True); A.resize((s//2,h//2),Image.LANCZOS).save(a); return material(n_,0,maps={'color':save(C.resize((s//2,h//2),Image.LANCZOS),n_+'_c'),'alpha':str(a)},rough=.85,cutout=True)
 def beech(): return wood('beech','maple',.35,.45,'#d9b58a','#bf9365')
 
 @model('teddy-bear','Mohair teddy bear','toy teddy bear plush soft nursery child',yaw=22,pitch=8)
@@ -15,17 +23,15 @@ def _():
     for s in(-1,1): part(f'arm{s}',(s*.088,-.020,.165),(.026,.027,.066),(.45,-s*.62,0),30); part(f'leg{s}',(s*.055,-.082,.040),(.034,.068,.034),(.06,0,s*.30),32)
     for s in(-1,1): # pads sit on the soles and paws
         M=B[[o.name for o in B].index(f'leg{s}')].matrix_world; lathe(f'sole{s}',smoothprof([(.027,0),(.020,.005),(0,.0075)]),pad,36).matrix_world=Matrix.Translation(M@Vector((0,-.063,0)))@Matrix.Rotation(s*.30,4,'Z')@Matrix.Rotation(pi/2+.06,4,'X')
-    V=[];F=[];U=[]; bpy.context.view_layer.update(); O=[(o.matrix_world.inverted(),o) for o in B]
-    dims=dict((o.name,max(np.ptp([v.co[k] for v in o.data.vertices]) for k in range(3))) for o in B)
+    # fur: alpha-tested tufts, each card a dozen curved hairs, rooted on the cloth and combed downward
+    V=[];F=[];U=[];cards=hair_cards('mohair','#b98a4c')
     for o in B:
-        me=o.data; M=o.matrix_world; N3=M.to_3x3(); area=np.array([p.area for p in me.polygons]); cnt=int(area.sum()*125000); pick=R.choice(len(area),cnt,p=area/area.sum())
-        ell=[np.ptp([v.co[k] for v in me.vertices])/2 for k in range(3)]
+        me=o.data; M=o.matrix_world; N3=M.to_3x3(); area=np.array([p.area for p in me.polygons]); cnt=int(area.sum()*62000); pick=R.choice(len(area),cnt,p=area/area.sum()); ey=np.ptp([v.co.y for v in me.vertices])/2
         for f in pick:
-            p=me.polygons[f]; vs=[me.vertices[i].co for i in p.vertices]; a,b=sorted(R.uniform(0,1,2)); q=vs[0]*a+vs[1]*(b-a)+vs[2]*(1-b); nr=(N3@p.normal).normalized(); w=M@q; short=.45 if o.name=='muzzle' else (.62 if o.name=='head' else 1)
-            if o.name.startswith('leg') and q.y<-ell[1]*.93: continue
-            if (w-Vector((0,-.080,.262))).length<.012: continue
-            t=nr.cross(Vector((R.normal(),R.normal(),R.normal()))).normalized(); fall=(Vector((0,0,-1))-nr*-nr.z)*.55; curl=t.cross(nr)*R.normal(0,.5); L=R.uniform(.006,.0115)*short; wd=.00115; d1=(nr+fall*.4+curl*.5+t*R.normal(0,.35)).normalized(); d2=(nr*.35+fall+curl*1.4).normalized(); i=len(V); m1=w+d1*L*.6; V+=[w-t*wd,w+t*wd,m1-t*wd*.8,m1+t*wd*.8,m1+d2*L*.55]; F+=[(i,i+1,i+3,i+2),(i+2,i+3,i+4)]; u,v=R.uniform(0,.05,2); U+=[(u,v),(u+.0015,v),(u,v+.004),(u+.0015,v+.004),(u,v+.008)]
-    obj('fur',V,F,fur,U,180)
+            p=me.polygons[f]; vs=[me.vertices[i].co for i in p.vertices]; a,b=R.uniform(0,1,2); q=(vs[0]*(1-a)+vs[1]*a)*(1-b)+(vs[-1]*(1-a)+vs[2]*a)*b; nr=(N3@p.normal).normalized(); w=M@q
+            if o.name.startswith('leg') and q.y<-ey*.92 or (w-Vector((0,-.082,.264))).length<.015 or min((w-Vector((s*.0235,-.056,.282))).length for s in(-1,1))<.008: continue
+            L=.0135*R.uniform(.75,1.2)*(.5 if o.name=='muzzle' else .72 if o.name=='head' else 1); dn=Vector((R.normal(0,.35),R.normal(0,.35),-1)); dn=(dn-nr*dn.dot(nr)).normalized(); t=dn.cross(nr).normalized(); t=(t+dn*R.normal(0,.25)).normalized(); wd=.0062*R.uniform(.8,1.2); d1=(nr*.85+dn*.55).normalized(); d2=(nr*.25+dn).normalized(); r0=w-nr*.0012; r1=r0+d1*L*.5; r2=r1+d2*L*.5; i=len(V); V+=[r0-t*wd,r0+t*wd,r1-t*wd,r1+t*wd,r2-t*wd,r2+t*wd]; F+=[(i,i+1,i+3,i+2),(i+2,i+3,i+5,i+4)]; k=R.integers(0,8)/8; U+=[(k,0),(k+.125,0),(k,.5),(k+.125,.5),(k,1),(k+.125,1)]
+    obj('fur',V,F,cards,U,180)
     for s in(-1,1): ball(f'eye{s}',.0068,(s*.0235,-.0545,.282),bl,24,(1,.7,1))
     for i in range(9): x=(i-4)*.0021; k=1-abs(i-4)/5; tube(f'nose{i}',curve([(x,-.0805,.2715-.0008*abs(i-4)),(x*.8,-.0850,.2655),(x*.35,-.0838,.2665-.009*k-.002)],4),.00125,th,6)
     tube('mouth0',curve([(0,-.0835,.257),(0,-.0838,.250),(0,-.0815,.244)],4),.0009,th,6); [tube(f'mouth{s}',curve([(0,-.0815,.244),(s*.008,-.0795,.2395),(s*.016,-.0735,.2405)],5),.0009,th,6) for s in(-1,1)]
@@ -42,7 +48,7 @@ def _():
             for s in(-1,1): o=lathe(f'{nm}w{i}{s}',[(0,0),(rad-.0015,0),(rad,.0015),(rad,.0075),(rad-.0015,.009),(rad*.62,.0095),(rad*.58,.0075),(.007,.0075),(.0062,.0095),(0,.0105)],c,48,(x+a,s*.0235,rad),(s*-pi/2,0,0)); d=ball(f'{nm}p{i}{s}',.0032,(x+a,s*.0345,rad),w,16); movable(f'{nm}-wheel-{i}-{"front" if s<0 else "back"}',(x+a,0,rad),o,d)
             tube(f'{nm}ax{i}',[(x+a,-.0235,rad),(x+a,.0235,rad)],.003,w,12)
     # engine
-    box('chassis',(.118,.044,.014),(-.105,0,.022),w,.003,4,grain=0); lathe('boiler',[(0,0),(.0185,0),(.0205,.002),(.0205,.064),(.0185,.066),(0,.066)],r,64,(-.160,0,.049),Y90); lathe('boiler-band',[(.0207,.018),(.0212,.0185),(.0212,.0225),(.0207,.023)],y,64,(-.160,0,.049),Y90); box('cab',(.038,.044,.050),(-.072,0,.0535),bu,.003,4); prism('roof',[(-.026*math.cos(t),.010*math.sin(t)) for t in np.linspace(0,pi,16)][::-1]+[(-.026,-.004),(.026,-.004)],.050,r,.0015,3,(-.047,0,.0825),(0,0,pi/2),grain=0)
+    box('chassis',(.118,.044,.014),(-.105,0,.022),w,.003,4,grain=0); lathe('boiler',[(0,0),(.0185,0),(.0205,.002),(.0205,.064),(.0185,.066),(0,.066)],r,64,(-.160,0,.049),Y90); lathe('boiler-band',[(.0207,.018),(.0212,.0185),(.0212,.0225),(.0207,.023)],y,64,(-.160,0,.049),Y90); box('cab',(.038,.044,.050),(-.072,0,.0535),bu,.003,4); prism('roof',[(-.026*math.cos(t),.010*math.sin(t)) for t in np.linspace(0,pi,16)][::-1]+[(-.026,-.004),(.026,-.004)],.050,r,.0015,3,(-.097,0,.0825),(0,0,pi/2),grain=0)
     for s in(-1,1): lathe(f'cab-window{s}',[(0,0),(.009,0),(.0095,.0004),(0,.0004)],w,32,(-.072,s*.0221,.061),(s*-pi/2,0,0)); 
     lathe('funnel',smoothprof([(.007,.066,1),(.0068,.078),(.0085,.088),(.0125,.093),(.0125,.097,1),(.0085,.097,1),(.006,.088,1),(0,.088,1)]),y,40,(-.145,0,0)); lathe('dome',smoothprof([(.0085,.067,1),(.0085,.072),(.006,.078),(0,.080)]),y,36,(-.118,0,0)); lathe('smokebox',smoothprof([(0,0),(.006,.0),(.0135,-.0015),(.0165,.0)][::1]) if 0 else [(0,-.004),(.004,-.0035),(.006,0)],y,28,(-.160,0,.049),Y90) if 0 else ball('lamp',.006,(-.161,0,.049),y,24,(.6,1,1))
     wheels(-.105,(-.040,-.012),.0125,y,'engine'); wheels(-.105,(.034,),.0165,y,'engine-rear')

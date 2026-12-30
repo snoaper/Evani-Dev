@@ -518,7 +518,7 @@
    0.192
   ],
   "triangles": 26400,
-  "bytes": 1276544,
+  "bytes": 1221776,
   "own_textures": true
  },
  "paper-lantern-pendant": {
@@ -748,12 +748,12 @@
    "toy"
   ],
   "size_m": [
-   0.279,
-   0.357,
-   0.234
+   0.278,
+   0.354,
+   0.233
   ],
-  "triangles": 97857,
-  "bytes": 8771272,
+  "triangles": 68812,
+  "bytes": 6664064,
   "own_textures": true
  },
  "tripod-floor-lamp": {

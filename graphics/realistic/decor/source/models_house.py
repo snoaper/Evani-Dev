@@ -4,7 +4,7 @@ X=(pi/2,0,0)
 def paint(c='#e9e6de',n='satin-paint'):
     """Brushed satin paint: faint strokes along the wood, small runs and dust nibs."""
     if n in MATS: return MATS[n]
-    k=1024; s=.7*blurred(n+'s',1.6,150)+.3*blurred(n+'t',5,260); nib=np.clip(blurred(n+'n',1.6,1.6)-3.3,0,1); g=blurred(n+'g',90,140); return put(n,.6,lin(hexc(c))*(1+.012*s+.02*g)[...,None],.55*s+4*nib,.36+.03*s+.03*g,1)
+    k=1024; s=.7*blurred(n+'s',1.6,150)+.3*blurred(n+'t',5,260); nib=np.clip(blurred(n+'n',1.6,1.6)-3.3,0,1); g=blurred(n+'g',90,140); return put(n,.6,lin(hexc(c))*(1+.012*s+.02*g)[...,None],.30*s+3*nib,.36+.03*s+.03*g,1)
 def panel(name,w,h,loc,m,t=.012,field=.045,y=0):
     """Raised and fielded panel with a sunk edge, both faces."""
     k=[]
