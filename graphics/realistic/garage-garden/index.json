@@ -162,7 +162,7 @@
    0.375
   ],
   "triangles": 42662,
-  "bytes": 1856744,
+  "bytes": 1878044,
   "moving_parts": [
    "reel"
   ],
@@ -840,7 +840,7 @@
    0.125
   ],
   "triangles": 17100,
-  "bytes": 1114884,
+  "bytes": 1230312,
   "moving_parts": [
    "gate"
   ],
@@ -993,8 +993,8 @@
    1.74,
    1.032
   ],
-  "triangles": 12580,
-  "bytes": 1103392,
+  "triangles": 13204,
+  "bytes": 1294720,
   "sources": {},
   "own_textures": true
  },
@@ -1031,7 +1031,7 @@
    0.458
   ],
   "triangles": 8332,
-  "bytes": 949112,
+  "bytes": 1110288,
   "sources": {},
   "own_textures": true
  },
@@ -1108,8 +1108,8 @@
    0.913,
    0.617
   ],
-  "triangles": 18880,
-  "bytes": 1174468,
+  "triangles": 27154,
+  "bytes": 1605892,
   "moving_parts": [
    "drawer_1",
    "drawer_2",
