@@ -60,6 +60,10 @@ real.export('bedroom', 'oak-nightstand', 'Oak nightstand', ['nightstand', 'bedsi
 - Break up perfection with small rotations, uneven gaps, wear on touched edges and dust in corners.
 - Compare the full and close renders with photographs of the real thing, and redo what looks computer-made.
 
+## Review rounds
+
+When a category has all its first versions, go back over every model five more times. In each round render the finished file whole and close up, compare it with how the real object looks, fix its weakest points, rebuild, check and push that model on its own. Record progress in `<category>/ROUNDS.md`, one line per round with the models done and what changed, so anyone can resume.
+
 ## Working in parallel
 
 Branch from `claude/project-thread-5p0sz5`. Change only your category folder. If a shared tool needs a change, ask in the plants thread. Merge that branch into yours to pick up updates. Commit and push after every small group of models. Make sheets with `render.py <category> --sheet`.
