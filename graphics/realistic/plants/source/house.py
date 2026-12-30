@@ -237,7 +237,7 @@ def aloe(r):
         a, t = i * 2.4 + r.uniform(-.1, .1), (i + .5) / 23
         o = np.array([math.cos(a), math.sin(a), 0])
         L = r.uniform(.24, .36) * (1.0 - .2 * t)
-        succulent_leaf(g, th, o * .022 * t + UP * (z + .01), unit(o * (.18 + .95 * t) + UP), L, .042, .015, r, -.45 + r.uniform(-.2, .3), 14, 13)
+        succulent_leaf(g, th, o * .022 * t + UP * (z + .01), unit(o * (.18 + .95 * t) + UP), L, .042, .015, r, -.45 + r.uniform(-.2, .3), 14, 19)
     g.build(), th.build()
 
 
@@ -266,7 +266,7 @@ def succulent_leaf(g, th, p, d, L, wide, thick, r, bend, rows=12, spines=0, tape
         for q, sgn in ((0, 1), (1, -1)):
             e = edge[j][q] * (1 - x % 1) + edge[j + 1][q] * (x % 1)
             dd = unit(edge[j][3] * sgn + edge[j][2] * .5)
-            tube(th, [e - dd * .001, e + dd * .0022, e + dd * .0045], [.0013, .0008, .0001], 5)
+            tube(th, [e - dd * .001, e + dd * .0014, e + dd * .0030], [.0010, .0006, .0001], 4)
 
 
 @plant('pothos', 'Trailing golden pothos', ['epipremnum', 'devils ivy', 'trailing', 'variegated'], 27)
@@ -387,14 +387,14 @@ def fern(r):
     w = profile(.18, .4)
     lg = blade('fern-leaflet', leaf_maps('fern', w, 32, 512, veins=10, rise=.5, dark='33591c', light='69913a', vein='86a851', vein_w=.01, mid_w=.03, rough=.55, net=0, brown=.5))
     sg = green('fern-stem', (.2, .18, .06))
-    n = 58
+    n = 50
     for i in range(n):
         t, a = (i + .5) / n, i * 2.4
         o = np.array([math.cos(a), math.sin(a), 0])
         pts, _ = bow(o * rad * .35 * t + UP * z, o * (.15 + .95 * t) + UP * (1.15 - .3 * t), r.uniform(.3, .46), 1.5 + .7 * t, 12, r, .02)
         pts[:, 2] = np.maximum(pts[:, 2], .01)
         tube(sg, pts, np.linspace(.0016, .0006, 12), 4)
-        frond(r, lg, pts, w, 21, .05, .0135, .1, .5, .1, 1.35, 3, 2, lambda q: min(1, q * 7 + .45) * (1 - q ** 2.4) + .1)
+        frond(r, lg, pts, w, 22, .052, .0125, .1, .5, .1, 1.35, 5, 2, lambda q: min(1, q * 7 + .45) * (1 - q ** 2.4) + .1)
     lg.build(), sg.build()
 
 
@@ -421,12 +421,14 @@ def jade(r):
     g.build(), b.build()
 
 
-def pad(g, p, d, L, r, wide=.72, thick=.17, rows=7, tip=.55):
+def pad(g, p, d, L, r, wide=.72, thick=.17, rows=11, tip=.55, cols=14):
     """Plump paddle leaf."""
     s, k = side_of(d, r.uniform(-.3, .3)), r.integers(4)
-    up, a, t = np.cross(s, d), np.linspace(0, 2 * math.pi, 9), np.linspace(0, 1, rows)
-    w = np.maximum((np.sin(np.pi * t ** (tip * 1.5)) * .5) ** .8, .02) * L * wide * .9
-    w[0], w[-1] = L * .05, 1e-4
+    up, a, t = np.cross(s, d), np.linspace(0, 2 * math.pi, cols + 1), .5 - .5 * np.cos(np.pi * np.linspace(0, 1, rows))
+    peak = .45 + tip * .3
+    x = np.where(t < peak, t / peak, 1 + (t - peak) / (1 - peak))
+    w = np.sqrt(np.clip(np.sin(np.pi * x / 2), 0, 1)) ** np.where(t < peak, 1.5, 1.) * L * wide / 2
+    w = np.maximum(w, np.where(t < peak, L * .07, 1e-4))
     h = np.minimum(L * thick * np.sin(np.pi * np.clip(t * .9 + .07, 0, 1)) ** .6, w)
     P = p + (t[:, None] * L)[..., None] * d + (np.outer(w, np.cos(a)))[..., None] * s + (np.outer(h, np.sin(a)) + (t ** 2 * L * .14)[:, None])[..., None] * up
     UV = np.stack(np.broadcast_arrays((np.cos(a) * .47 + .5 + k % 2) / 2, ((t * .94 + .03 + 1 - k // 2) / 2)[:, None]), -1)
@@ -437,19 +439,19 @@ def pad(g, p, d, L, r, wide=.72, thick=.17, rows=7, tip=.55):
 def echeveria(r):
     z, rad = pot(r, 'concrete', .06, .075, saucer=False)
     g = blade('echeveria-leaf', leaf_maps('echeveria', lambda y: np.ones_like(y), 34, 512, veins=4, parallel=True, dark='6f907f', light='9db9a4', vein='9db9a4', vein_w=.01, mid_w=.001, rough=.6, relief=.2,
-                                          net=0, brown=0, paint=lambda c, X, Y, W, s, low, mid, rr: c + (hexc('b9606a') - c) * (.85 * np.clip((Y - .86 + .02 * low) * 9, 0, 1))[..., None]))
+                                          net=0, brown=0, paint=lambda c, X, Y, W, s, low, mid, rr: c + (hexc('b9606a') - c) * (.85 * np.clip((Y - .93 + .015 * low) * 14, 0, 1))[..., None]))
     for i in range(62):
         t, a = i / 62, i * 2.39996
         o = np.array([math.cos(a), math.sin(a), 0])
         d = unit(o * (1.15 - t ** 1.3 * 1.05) + UP * (.12 + 1.1 * t ** 1.5))
-        pad(g, o * .009 * (1 - t) + UP * (z + .012 + .022 * t), d, .058 * (1 - .72 * t), r, .66, .13, 8, .72)
+        pad(g, o * .009 * (1 - t) + UP * (z + .012 + .022 * t), d, .058 * (1 - .72 * t), r, .66, .15, 13, .9, 16)
     g.build()
 
 
 def ribbed(name, r, H, R, ribs, z, mat, spine, step, shape, spines=7, slen=.02, tile=.12, base=(0, 0), depth=.2):
     """Cactus body with ribs and spine clusters. `shape(t)` is the radius from soil to crown."""
-    rows, cols = 44, ribs * 8
-    a, t = np.linspace(0, 2 * math.pi, cols + 1), np.linspace(0, 1, rows)
+    rows, cols = 48, ribs * 8
+    a, t = np.linspace(0, 2 * math.pi, cols + 1), 1 - (1 - np.linspace(0, 1, rows)) ** 1.7
     crest = np.abs(np.cos(a * ribs / 2)) ** .8
     rad = np.array([shape(x) for x in t])
     k = rad[:, None] * R * (1 - depth + depth * crest)
@@ -469,6 +471,7 @@ def ribbed(name, r, H, R, ribs, z, mat, spine, step, shape, spines=7, slen=.02, 
             q = np.interp(x, t, rad)
             nrm = unit(o - UP * (np.interp(min(x + .02, 1), t, rad) - q) / .02 * R / H)
             p = c + o * q * R + UP * x * H
+            tube(spine, [p - nrm * slen * .1, p + nrm * slen * .05], [slen * .10, slen * .06], 5)
             for m in range(spines):
                 s = rot(side_of(nrm), nrm, m * 6.28 / max(1, spines - 1) + r.uniform(-.2, .2))
                 d = nrm if m == 0 else unit(nrm * .55 + s)
@@ -494,7 +497,7 @@ def column(r):
     z, rad = pot(r, 'white', .13, .2, saucer=False)
     sk, sp = cactus_skin('column-skin', '2f5c3c', '4f8055'), Geo(real.material('spine', color=(.30, .22, .13), rough=.6))
     for H, R, b in ((.92, .046, (0, .01)), (.62, .040, (.07, -.02)), (.38, .035, (-.062, -.035))):
-        ribbed('cactus-body', r, H, R, 7, z - .015, sk, sp, .027, lambda t: (.93 + .07 * math.sin(t * 19)) * max(.02, 1 - max(0, (t - .9) / .1) ** 2.4) ** .5, 6, .011, base=b, depth=.33)
+        ribbed('cactus-body', r, H, R, 7, z - .015, sk, sp, .027, lambda t: (.93 + .07 * math.sin(t * 19)) * max(.02, 1 - max(0, (t - .9) / .1) ** 2.4) ** .5, 8, .017, base=b, depth=.33)
     sp.build()
 
 

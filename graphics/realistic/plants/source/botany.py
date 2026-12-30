@@ -68,7 +68,7 @@ def leaf_maps(name, width, seed=1, tile=512, veins=8, rise=.35, dark='2c4a1c', l
         Y = ((Y + .5) / n - .5) * margin + .5
         ax, w = np.abs(X), np.maximum(width(Y), 1e-3)
         low, mid, fine = noise(r, n, n / 9), noise(r, n, n / 40), noise(r, n, 1.2)
-        wob = noise(r, n, n / 14) * .004
+        wob = noise(r, n, n / 14) * .004 * min(1, 8 / veins)
         dm = np.abs(X + wob * 2)
         mw = mid_w * (1.15 - .85 * np.clip(Y, 0, 1))
         if parallel:

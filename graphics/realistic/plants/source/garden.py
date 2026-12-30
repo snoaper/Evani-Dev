@@ -82,7 +82,7 @@ def hedge(r):
 def lavender(r):
     w = profile(.25, .35)
     lg = blade('lavender-leaf', leaf_maps('lav', w, 63, 256, veins=4, parallel=True, dark='5a6f56', light='93a68a', vein='a2b299', net=0, brown=.1, rough=.7))
-    fg = blade('lavender-flower', leaf_maps('lavf', profile(.6, .4), 64, 256, veins=4, parallel=True, dark='49397f', light='8d79c4', vein='7762b0', net=0, brown=0, rough=.75))
+    fg = blade('lavender-flower', leaf_maps('lavf', profile(.6, .4), 64, 256, veins=4, parallel=True, dark='5a4488', light='a08bc6', vein='8a72b4', net=0, brown=0, rough=.75))
     sg = green('lavender-stem', (.19, .24, .14), .7)
     pw = profile(.6, .4)
     for i in range(170):
@@ -354,9 +354,9 @@ def daffodils(r):
         leaf(lg, ring(a) * q, d, side_of(d, r.uniform(-.7, .7)), r.uniform(.26, .38), .013, w, r, droop=.55 * r.uniform(.2, 1.5), fold=.3, wave=0, rows=9, cols=2)
     for i in range(15):
         a, q = i * 2.4, .11 * math.sqrt((i + .5) / 15)
-        pts, e = bow(ring(a) * q, ring(a) * 1.2 * q + UP, r.uniform(.33, .43), .03, 8, r, .02)
+        pts, e = bow(ring(a) * q, ring(a) * 1.2 * q + UP, r.uniform(.33, .43), .03, 14, r, .012)
         f = unit(ring(-1.57 + r.normal(0, .8)) + UP * r.uniform(-.1, .2))
-        path = np.concatenate([pts, [pts[-1] + UP * .012 + f * .008, pts[-1] + UP * .013 + f * .03]])
+        path = np.concatenate([pts, [pts[-1] + UP * .010 + f * .002, pts[-1] + UP * .017 + f * .007, pts[-1] + UP * .020 + f * .015, pts[-1] + UP * .018 + f * .03]])
         tube(sg, path, np.linspace(.0034, .0024, len(path)), 6)
         c = path[-1]
         bloom_ring(fg, c, f, 6, .039, .027, pw, r, .12, .12, rows=6, cols=4, fold=.12)

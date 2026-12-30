@@ -134,7 +134,7 @@ def soil(name='soil', seed=7, n=1024):
         lump = np.clip(1 - d * 1.5, 0, 1) ** .7 * (.4 + v)
         h += lump * amp
         tone += (v - .5) * amp
-    c = ramp(.3 + .2 * tone + .16 * (h - h.mean()) + .04 * blur(r, n, 1), '1a120c', '3d2c1f', '6a5039')
+    c = ramp(.3 + .2 * tone + .16 * (h - h.mean()) + .04 * blur(r, n, 1), '20160f', '4a3626', '7a5d43')
     d, _, v = cells(r, n, 700, 1, n / 160)
     p = np.clip((.30 * v - d) * 9, 0, 1) * (v > .82)
     c = c + (rgb('d8d3c8') - c) * p[..., None]

@@ -58,7 +58,7 @@ def broadleaf(r, bark, atlas, height, trunk, crown_base=.28, spread=.42, limbs=1
         if env:
             L = reach(p, unit(aim + UP * lift * .5), env) * r.uniform(.80, 1.04)
         l1 = T.limb(p, aim, L, min(rad * .72, L * .022 + .01), 9, wander, lift, .86, 0, 8)
-        n2 = max(3, round(sub * (L / (env[1] if env else height * spread)) ** .7))
+        n2 = max(3, round(sub * (1 - .35 * q) * (L / (env[1] if env else height * spread)) ** .7))
         for j in range(n2):
             g = .25 + .72 * (j + r.uniform(0, .6)) / n2
             p2, d2, r2 = T.at(l1, min(g, 1))
@@ -282,7 +282,7 @@ def olive(r):
 
 @tree('scots-pine', 'Scots pine', ['pinus', 'conifer', 'evergreen'], 46)
 def pine(r):
-    at = spray_atlas('pine-t', None, ('2f4a2b', '5e7a4c'), (60, .24, .010, .95, 4, True), 46)
+    at = spray_atlas('pine-t', None, ('2f4a2b', '5e7a4c'), (95, .24, .0075, .95, 5, True), 46)
     b = Geo(real.material('bark', maps=sf.bark('pine-bark', ('3a271c', '8a5a3b', 'bd8a63'), 110, 2.6, .3, seed=46)))
     t = Geo(real.material('needles', maps=at, cutout=True, rough=.6))
     T = Tree(r, b, t, 1.2, .72, .72, normal_mix=.45)
@@ -297,8 +297,8 @@ def pine(r):
         for j in range(8):
             p2, d2, r2 = T.at(l1, .3 + .7 * (j + r.random()) / 8)
             l2 = T.limb(p2, d2 * .6 + side_of(d2) * (.9 if j % 2 else -.9) + UP * .35, r.uniform(.6, 1.2), max(r2 * .5, .012), 4, .15, .5, .8, 0, 4)
-            for k in range(9):
-                p3, d3, _ = T.at(l2, .35 + .65 * (k + r.random()) / 9)
+            for k in range(13):
+                p3, d3, _ = T.at(l2, .3 + .7 * (k + r.random()) / 13)
                 T.leafcard(p3, d3 * .5 + UP * .55 + r.normal(0, .55, 3), .8)
     T.finish(.15)
 
@@ -382,7 +382,7 @@ def ginkgo(r):
 def gum(r):
     w = profile(.6, .95)
     lm = leaf_maps('gum-l', w, 53, 256, veins=10, rise=.8, dark='4d6448', light='87997a', vein='b3ba93', net=0, rough=.42)
-    at = twig_atlas('gum-t', lm, False, leafy_twig(w, 11, .24, .17, .9, sub=5, droop=.9))
+    at = twig_atlas('gum-t', lm, False, leafy_twig(w, 9, .34, .17, .9, sub=4, droop=.9))
     broadleaf(r, sf.smooth_bark('gum-bark', ('8a7a68', 'c7b9a5', 'e4dccf'), .35, seed=53), at, 15, .28, .38, .3, 20, card=.70, sub=8, subsub=7, angle=(.8, .4), lift=.55, wander=.18, tile=1.6,
               droop=1.1, shape=lambda t: .75 + .3 * math.sin(3 * t))
 

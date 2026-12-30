@@ -336,12 +336,12 @@
    "succulent"
   ],
   "size_m": [
-   0.127,
+   0.128,
    0.119,
    0.124
   ],
-  "triangles": 11632,
-  "bytes": 1071704,
+  "triangles": 28496,
+  "bytes": 1484192,
   "own_textures": true
  },
  "eucalyptus": {
