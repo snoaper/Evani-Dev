@@ -14,6 +14,7 @@ python3 graphics/library.py find kits tower-defense
 - **Vertex colour.** `COLOR_0` holds baked ambient occlusion, light grime and, on plants and creatures, the colour itself. Multiply it with the base colour, as glTF asks.
 - **Texture coordinates.** Textured materials are mapped in metres, so a different tileable texture keeps the right scale.
 - **Movable parts.** Wheels, doors, lids, turrets and similar parts are separate named nodes with their origin at the pivot.
+- **Plants, moss and fire.** `foliage()` places cut-out twigs (`spray`, or `needles` for narrow leaves), `cards()` lays any of these pictures by hand, `flame()` uses the glowing `fire` picture, and `moss()` drapes a cushion over whatever was built before it, so call it after the rock or log it grows on.
 - **Limits.** Models have one level of detail and no skeleton or animation. `cargo xtask convert <file.glb>` makes the engine's tiers.
 
 ## Previews
@@ -54,4 +55,4 @@ The toolkit adds most of the surface quality by itself, so batch files keep usin
 - **Curves.** Counts of 12 sides or more are raised on large parts. Counts below 12 stay as written, for nuts and faceted shapes.
 - **Detail scale.** Patterns have a real size in metres. Write a scale after the kind to change it, as in `leather~.5#6b4226`. Use `hair` for hair and `skin` for skin.
 - **Shading.** Large faces are split so occlusion and grime have points to live on, within the triangle budget.
-- **Limits.** The build flags more than 60,000 triangles or 2.5 MB. Aim for about 20,000 triangles and 1 MB on average across a batch, which keeps the whole set near 1 GB.
+- **Limits.** The build flags more than 60,000 triangles or 3 MB. Aim for about 20,000 triangles and 1 MB on average across a batch, which keeps the whole set near 1 GB.
