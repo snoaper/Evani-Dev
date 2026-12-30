@@ -317,6 +317,28 @@
   "sources": {},
   "own_textures": true
  },
+ "metal-toolbox": {
+  "title": "Metal toolbox",
+  "tags": [
+   "box",
+   "carry",
+   "garage",
+   "storage",
+   "tool"
+  ],
+  "size_m": [
+   0.493,
+   0.312,
+   0.24
+  ],
+  "triangles": 7598,
+  "bytes": 716444,
+  "moving_parts": [
+   "lid"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
  "parasol": {
   "title": "Garden parasol",
   "tags": [
