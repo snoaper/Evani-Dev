@@ -309,6 +309,27 @@
   "sources": {},
   "own_textures": true
  },
+ "crowbar": {
+  "title": "Crowbar",
+  "tags": [
+   "bar",
+   "bar",
+   "demolition",
+   "hand",
+   "pry",
+   "tool",
+   "wrecking"
+  ],
+  "size_m": [
+   0.621,
+   0.022,
+   0.133
+  ],
+  "triangles": 4780,
+  "bytes": 689676,
+  "sources": {},
+  "own_textures": true
+ },
  "dustbin": {
   "title": "Galvanised dustbin",
   "tags": [
