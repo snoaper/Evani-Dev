@@ -738,12 +738,12 @@
    "umbrella"
   ],
   "size_m": [
-   2.704,
+   2.703,
    2.553,
-   2.704
+   2.724
   ],
-  "triangles": 28340,
-  "bytes": 1008248,
+  "triangles": 51636,
+  "bytes": 1739052,
   "sources": {},
   "own_textures": true
  },
@@ -862,7 +862,7 @@
    1.61
   ],
   "triangles": 16886,
-  "bytes": 1348020,
+  "bytes": 1552428,
   "sources": {},
   "own_textures": true
  },
