@@ -513,3 +513,48 @@ def buckle(w, h, at_=(0, 0, 0), m='brass', rot=(0, 0, 0), r=.002):
         q = rrect(w, h, min(w, h)*.2, 3)
         tube(np.c_[q[:, 0], np.zeros(len(q)), q[:, 1]], r, m, 8, 0, True)
         rod((-w/2, -r*.3, 0), (w/2, -r*1.4, 0), r*.7, m, seg=8)
+
+
+def text(s, h, at_=(0, 0, 0), m='white', rot=(0, 0, 0), t=None, w=None):
+    """Raised lettering like the shared text(), with each stroke swept in one mitred, chamfered piece."""
+    t, w, k = t or h*.12, w or h*.15, h/6
+    adv = {'I': 2.6, ' ': 3., '1': 4., '!': 2.6, 'M': 6.2, 'W': 6.2}
+    x = -sum(adv.get(c, 5.6) for c in s)*k/2
+    b = min(t*.35, w*.18)
+    sec = [(-w/2, t/2), (-w/2, -t/2+b), (-w/2+b, -t/2), (w/2-b, -t/2), (w/2, -t/2+b), (w/2, t/2)]
+    V, F = [], []
+    for c in s:
+        a = adv.get(c, 5.6)*k
+        for j, st in enumerate(GLYPH.get(c, '').split()):
+            p = np.array([(int(st[i])*k+x+(a-4*k)/2, int(st[i+1])*k) for i in range(0, len(st)-1, 2)], float)
+            if len(p) < 2:
+                continue
+            shut = len(p) > 3 and np.allclose(p[0], p[-1])
+            if shut:
+                p = p[:-1]
+            else:  # square ends, with a ring close by so that buried ends shade only themselves
+                u, v = p[1]-p[0], p[-1]-p[-2]
+                lu, lv = np.linalg.norm(u), np.linalg.norm(v)
+                p = np.vstack([p[0]-u/lu*w*.45, p[0]+u/lu*min(w*.62, lu*.4), p[1:-1], p[-1]-v/lv*min(w*.62, lv*.4), p[-1]+v/lv*w*.45])
+            n, n0 = len(p), len(V)
+            for i in range(n):
+                q0 = p[i]-p[i-1] if i or shut else p[1]-p[0]
+                q1 = p[(i+1) % n]-p[i] if i < n-1 or shut else q0
+                q0, q1 = q0/np.linalg.norm(q0), q1/np.linalg.norm(q1)
+                nn = np.array([-q0[1]-q1[1], q0[0]+q1[0]])
+                nn = nn/max(np.linalg.norm(nn), 1e-6)
+                mi = min(1/max(nn @ [-q0[1], q0[0]], .3), 1.6)
+                V += [(p[i][0]+nn[0]*o*mi, d-j*b*.12, p[i][1]+nn[1]*o*mi) for o, d in sec]
+            for i in range(n if shut else n-1):
+                A, B = n0+i*6, n0+(i+1) % n*6
+                F += [f for e in range(5) for f in ((A+e, B+e, B+e+1), (A+e, B+e+1, A+e+1))]
+            if not shut:
+                F += [f for e in range(1, 5) for f in ((n0, n0+e, n0+e+1), (n0+(n-1)*6, n0+(n-1)*6+e+1, n0+(n-1)*6+e))]
+        x += a
+    if not F:
+        return None
+    V, F = np.array(V), np.array(F)
+    q = F[4]
+    if np.cross(V[q[1]]-V[q[0]], V[q[2]]-V[q[0]])[1] > 0:
+        F = F[:, ::-1]
+    return emit(V, F, m, at_, rot, soft=25)

@@ -85,7 +85,7 @@ def planter(L, w, h, at_, m='wood#6a4a30', n=70, cols=FLOW, flowers=16, tall=.2)
         blooms([(np.array([rand(-.47, .47)*L, rand(-.5, .5)*w, h+tall*rand(.55, 1.)]), (rand(-.5, .5), rand(-1, .1), 1)) for _ in range(flowers)], .05, cols)
 
 
-def lampion(x, y, z, m='blackiron', shade='enamel#1d2a26'):
+def lampion(x, y, z, m='paint#2a2b2e', shade='enamel#1d2a26'):
     """Gooseneck sign lamp."""
     lathe(rounded([(0, 0), (.05, 0), (.05, .015), (.02, .03), (0, .03)], .005, 1), (x, y, z), m, 14, (90, 0, 0))
     tube([(x, y, z), (x, y-.18, z+.1), (x, y-.36, z+.06), (x, y-.42, z-.04)], .014, m, 9, 4)
@@ -103,14 +103,14 @@ def awning(x0, x1, y, z, cs, out=1.05, drop=.5, n=None, kind='scallop'):
         sheet(lambda u, v: f(1-u, v), 2, 5, cs[i % 2], .014)
         q = [(a, 0), (a+w, 0), (a+w, -.13)]+[(a+w/2+w/2*math.cos(t), -.13-.075*math.sin(t)) for t in np.linspace(0, math.pi, 7)][1:-1]+[(a, -.13)]
         extr(q, .012, (0, y-out-.004, z-drop+.01), cs[i % 2], b=0)
-    tube([(x0, y-out, z-drop), (x1, y-out, z-drop)], .02, 'steel', 9, 0)
+    tube([(x0+.012, y-out, z-drop), (x1-.012, y-out, z-drop)], .02, 'chrome#b4b8bc', 9, 0)
     box(x1-x0+.06, .14, .13, (x0/2+x1/2, y-.05, z-.05), 'paint#d8d4ca', b=.02)
     for x in (x0+.12, x1-.12):
-        rod((x, y-.02, z-.75), (x, y-out+.02, z-drop-.01), .016, 'steel', seg=9)
-        box(.05, .04, .12, (x, y-.01, z-.81), 'steel', b=.008)
+        rod((x, y-.02, z-.75), (x, y-out+.02, z-drop-.01), .016, 'chrome#b4b8bc', seg=9)
+        box(.05, .04, .12, (x, y-.01, z-.81), 'chrome#b4b8bc', b=.008)
 
 
-def drain(x, y, z1, m='iron#4a4e50'):
+def drain(x, y, z1, m='paint#4a4e50'):
     tube([(x, y+.1, z1), (x, y-.05, z1-.12), (x, y-.05, z1-.3)], .045, m, 11, 4)
     rod((x, y-.05, z1-.28), (x, y-.05, .3), .042, m, seg=12)
     tube([(x, y-.05, .32), (x, y-.05, .24), (x, y-.14, .19)], .045, m, 11, 3)
@@ -122,16 +122,16 @@ def drain(x, y, z1, m='iron#4a4e50'):
 def aircon(x, y, z, a=0):
     with at(x, y, z, (0, 0, a)):
         for s in sides():
-            box(.1, .8, .1, (s*.42, 0, 0), 'steel', b=.01)
+            box(.1, .8, .1, (s*.42, 0, 0), 'chrome#b4b8bc', b=.01)
         box(1.05, .8, .72, (0, 0, .1), 'paint#c9ccc8', b=.03)
-        vent(.86, .5, 8, (0, -.405, .46), 'black', 'paint#b4b8b4', .03)
-        lathe([(.3, 0), (.32, .0), (.32, .05), (.29, .05), (.29, .0)], (0, 0, .82), 'steel', 24)
-        cyl(.285, .01, (0, 0, .825), 'black', seg=24, b=0)
+        vent(.86, .5, 7, (0, -.417, .46), 'paint#1a1b1e', 'paint#b4b8b4', .03)
+        lathe([(.3, 0), (.32, .0), (.32, .05), (.29, .05), (.29, .0)], (0, 0, .82), 'chrome#b4b8bc', 24)
+        cyl(.285, .01, (0, 0, .825), 'paint#1a1b1e', seg=24, b=0)
         for i in range(5):
-            box(.5, .07, .008, (0, 0, .845), 'steel', (12, 0, i*36), c=True, b=0)
+            box(.5, .07, .008, (0, 0, .845), 'chrome#b4b8bc', (12, 0, i*36), c=True, b=0)
         for r in (.1, .2):
-            torus(r, .006, (0, 0, .872), 'steel', seg=20, seg2=5)
-        tube([(.52, .2, .3), (.7, .25, .28), (.75, .3, .02)], .03, 'rubber', 8)
+            torus(r, .006, (0, 0, .872), 'chrome#b4b8bc', seg=20, seg2=5)
+        tube([(.52, .2, .3), (.7, .25, .28), (.75, .3, .02)], .03, 'paint#1c1c1e', 8)
 
 
 def chimney(x, y, z, m='brick', pots=2):
@@ -139,11 +139,11 @@ def chimney(x, y, z, m='brick', pots=2):
     box(.85, .6, .09, (x, y, z+.95), 'stone#a8a49a', b=.02)
     box(.79, .54, .07, (x, y, z+.8), 'stone#a8a49a', b=.02)
     for i in range(pots):
-        turn([(.1, 0), (.09, .1), (.075, .3), (.1, .33), (.1, .38), (.07, .38), (.07, .2), (0, .2)], .01, (x-.18+.36*i, y, z+1.03), 'terracotta', 16)
+        turn([(.1, 0), (.09, .1), (.075, .3), (.1, .33), (.1, .38), (.07, .38), (.07, .2), (0, .2)], .01, (x-.18+.36*i, y, z+1.03), 'stone#b9643f', 16)
 
 
 def store(w=6., d=5., h=3.35, floors=1, wall='brick', front='walnut', trim='stone#c9c2b2', sign='enamel#2f4f5a', word='SHOP', ink='gold', awn=None, side=1, win=2, head='flat',
-          room='plaster#e8d8b8', floor='wood#8a6238', cornice=True, quoins=True, curtain='cloth#e8e0d0', frame='white', door=None, th=None, lamps=2, arched=False, boxes=None, litup=None):
+          room='glow#ffe4bc*.6', floor='wood#8a6238', cornice=True, quoins=True, curtain='cloth#e8e0d0', frame='white', door=None, th=None, lamps=2, arched=False, boxes=None, litup=None):
     """Shell of a shop facing -Y with a real display window: hollow, lit and glazed.
     Returns y of the front, the window's span, the door's x and the roof height."""
     H, y = .15+h*floors+.45, -d/2
@@ -152,11 +152,11 @@ def store(w=6., d=5., h=3.35, floors=1, wall='brick', front='walnut', trim='ston
     a, b = sorted((-side*(w/2-.34), dx-side*(dw/2+.2)))
     block(w+.5, d+.7, .15, (0, -.05, 0), 'concrete#b0aca2', cell=.6, r=.02, rough=.004, chips=2)
     # masses: the house behind, then piers and lintel round the opening
-    box(w, d-dp, H-.15, (0, dp/2, .15), wall, b=.015)
+    box(w, d-dp, H-.15, (0, dp/2, .15), wall, b=0)
     for s in sides():
-        box(.3, dp+.02, 2.75, (s*(w/2-.15), y+dp/2, .15), wall, b=.01)
-    box(w, dp+.02, H-2.88, (0, y+dp/2, 2.88), wall, b=.015)
-    box(w-.5, dp, .1, (0, y+dp/2, 2.8), 'plaster#f0ece0', b=0)
+        box(.3, dp+.02, 2.75, (s*(w/2-.15), y+dp/2, .15), wall, b=0)
+    box(w, dp+.02, H-2.88, (0, y+dp/2, 2.88), wall, b=0)
+    box(w-.5, dp, .1, (0, y+dp/2, 2.8), 'paint#f0ece0', b=0)
     box(w-.5, dp-.1, .06, (0, y+dp/2+.05, .15), floor, b=0)
     box(w-.56, .04, 2.6, (0, y+dp-.03, .2), room, b=0)
     # timber front: stall riser with fielded panels, posts, transom, glazing bars
@@ -179,8 +179,8 @@ def store(w=6., d=5., h=3.35, floors=1, wall='brick', front='walnut', trim='ston
     for i in range(n):  # warm strip lights inside
         box(L/n-.3, .08, .04, (a+L*(i+.5)/n, y+.3, 2.75), 'glow#ffe2b0*1.5', b=0)
     # pilasters with base and capital
-    for x in (-w/2+.15, w/2-.15, dx-side*(dw/2+.13)):
-        box(.24, .14, 2.6, (x, y-.04, .2), front, b=.014)
+    for x in (-w/2+.135, w/2-.135, dx-side*(dw/2+.13)):
+        box(.24, .135, 2.6, (x, y-.046, .2), front, b=.014)
         box(.3, .2, .24, (x, y-.05, .15), front, b=.02)
         slab(rrect(.12, 1.7, .01, 2, x, 1.55), .03, .012, (0, y-.115, 0), front, n=2)
         box(.3, .2, .1, (x, y-.05, 2.7), front, b=.025)
@@ -200,12 +200,12 @@ def store(w=6., d=5., h=3.35, floors=1, wall='brick', front='walnut', trim='ston
                 slab(rrect(dw-.4, .4, .01, 2, 0, .32), .03, .012, (0, -.03, 0), dm, n=2)
                 box(dw-.24, .012, 1.34, (0, 0, .61), 'glass#b8d4dc', b=0)
                 pull_ = [(side*-.42+.0, -.03, .85), (side*-.42, -.1, .9), (side*-.42, -.1, 1.2), (side*-.42, -.03, 1.25)]
-                tube(pull_, .014, 'brass', 10, 3)
+                tube(pull_, .014, 'gold', 10, 3)
                 slab(rrect(.3, .16, .01, 2), .008, .002, (.0, -.022, 1.52), 'white', n=1)
                 text('OPEN', .075, (0, -.028, 1.485), 'paint#c8302a', t=.004)
-                box(.2, .03, .035, (0, -.03, .78), 'brass', b=.006)
-    box(dw+.12, .34, .06, (dx, y+.04, .15), 'stone#a8a49a', b=.02)
-    box(dw-.2, .5, .015, (dx, y-.42, .15), 'rubber#3a3632', b=0)
+                box(.2, .03, .035, (0, -.03, .78), 'gold', b=.006)
+    box(dw+.12, .34, .07, (dx, y+.04, .15), 'stone#a8a49a', b=.02)
+    box(dw-.2, .5, .015, (dx, y-.42, .15), 'cloth#3a3632', b=0)
     # fascia, letters, moulding, consoles
     box(w-.02, .16, .5, (0, y-.06, 2.86), sign, b=.012)
     slab(rrect(w-.5, .4, .02, 3, 0, 3.11), .03, .01, (0, y-.145, 0), sign, holes=[rrect(w-.58, .33, .015, 3, 0, 3.11)], n=1)
@@ -231,13 +231,13 @@ def store(w=6., d=5., h=3.35, floors=1, wall='brick', front='walnut', trim='ston
             for f in range(floors):
                 pane_window(.35 if f else .9*s, .15+h*f+.95, .8, 1.25, 0, trim, frame, None, 'flat', curtain=curtain if f else None)
     with at(-w*.2, d/2, .15, (0, 0, 180)):
-        box(.9, .06, 2.05, (0, 0, 0), 'metal#5a625f', b=.01)
+        box(.9, .06, 2.05, (0, 0, 0), 'paint#5a625f', b=.01)
         for s in sides():
             box(.08, .12, 2.1, (s*.49, 0, 0), trim, b=.01)
         box(1.06, .12, .1, (0, 0, 2.05), trim, b=.01)
-        dot(.03, (.35, -.05, 1.0), 'steel')
+        dot(.03, (.35, -.05, 1.0), 'chrome#b4b8bc')
         with at(1.4, 0, 1.9):
-            vent(.5, .5, 5, (0, -.01, 0), 'black', 'steel', .04)
+            vent(.5, .5, 5, (0, -.01, 0), 'paint#1a1b1e', 'chrome#b4b8bc', .04)
     if quoins:
         for s in sides():
             for i in range(int((H-3.75)/.33)):
@@ -249,7 +249,7 @@ def store(w=6., d=5., h=3.35, floors=1, wall='brick', front='walnut', trim='ston
         mould(w+.04, y, H-.42, [(p*1.5, q*1.3) for p, q in CORNICE], trim, .7)
         k = int(w/.28)
         for i in range(k):
-            box(.11, .13, .11, (-w/2+w*(i+.5)/k, y-.07, H-.5), trim, b=.015)
+            box(.11, .13, .11, (-w/2+w*(i+.5)/k, y-.07, H-.5), trim, b=0)
     for s in sides():
         box(.2, d+.04, .3, (s*(w/2-.1), 0, H), wall, b=.01)
         box(w-.38, .2, .3, (0, s*(d/2-.1), H), wall, b=.01)
@@ -273,7 +273,7 @@ def aboard(x, y, lines, a=12, m='walnut'):
                     box(.05, .035, .95, (q*.27, 0, 0), m, b=.006)
                 for z in (.16, .9):
                     box(.52, .035, .06, (0, 0, z), m, b=.006)
-                box(.5, .02, .7, (0, 0, .2), 'plastic#20262a', b=0)
+                box(.5, .02, .7, (0, 0, .2), 'paint#20262a', b=0)
         with at(0, -.17, 0, (-12, 0, 0)):
             for i, t in enumerate(lines):
                 text(t, .085, (0, -.013, .72-i*.15), 'paint#f4f0e0' if i else 'paint#f0c040', t=.004)
@@ -285,10 +285,10 @@ def crate(at_, L=.6, w=.4, h=.26, m='wood#b88a54', rot=(0, 0, 0)):
         box(L-.02, w-.02, .02, (0, 0, .01), m, b=0)
         for s in sides():
             for k in range(3):
-                box(L, .016, h/3-.018, (0, s*(w/2-.008), k*h/3+.008), m, b=.003)
-                box(.016, w-.03, h/3-.018, (s*(L/2-.008), 0, k*h/3+.008), m, b=.003)
+                box(L, .016, h/3-.018, (0, s*(w/2-.008), k*h/3+.008), m, b=0)
+                box(.016, w-.03, h/3-.018, (s*(L/2-.008), 0, k*h/3+.008), m, b=0)
             for q in sides():
-                box(.035, .035, h, (s*(L/2-.03), q*(w/2-.03), 0), m, b=.003)
+                box(.035, .035, h, (s*(L/2-.03), q*(w/2-.03), 0), m, b=0)
 
 
 def pile(n, L, w, r, at_, m, s=(1, 1, 1), jig=.3, sub=1, rows=None):
@@ -312,7 +312,7 @@ def books(x0, x1, y, z, h=.26, cols=('#8a2f2a', '#2f5a4a', '#c8a04a', '#2f4a7a',
         q = h*rand(.78, 1.05)
         c = pick(*cols)
         lean = rand(6, 11) if rand() < .08 else 0
-        box(t, depth, q, (x+t/2, y, z), 'paint'+c, (0, lean, 0), b=.004)
+        box(t, depth, q, (x+t/2, y, z), 'paint'+c, (0, lean, 0), b=0)
         if rand() < .6:
             for k in (.2, .75):
                 box(t+.002, .004, .012, (x+t/2, y-depth/2, z+q*k), 'gold', (0, lean, 0), b=0)
@@ -321,12 +321,12 @@ def books(x0, x1, y, z, h=.26, cols=('#8a2f2a', '#2f5a4a', '#c8a04a', '#2f4a7a',
 
 def hanger(x, y, z, out=.75):
     """Wrought bracket for a hanging sign; the sign hangs from its middle."""
-    box(.03, .03, .5, (x, y-.015, z-.35), 'blackiron', b=.005)
-    rod((x, y, z), (x, y-out, z), .016, 'blackiron', seg=9)
-    dot(.03, (x, y-out-.01, z), 'blackiron')
+    box(.03, .03, .5, (x, y-.015, z-.35), 'paint#2a2b2e', b=.005)
+    rod((x, y, z), (x, y-out, z), .016, 'paint#2a2b2e', seg=9)
+    dot(.03, (x, y-out-.01, z), 'paint#2a2b2e')
     t = np.linspace(0, 5.2, 18)
-    tube([(x, y-.12-(.1-.012*q)*math.sin(q), z-.13+(.1-.012*q)*math.cos(q)) for q in t], .01, 'blackiron', 7, 0)
-    tube([(x, y, z-.32), (x, y-out*.4, z-.2), (x, y-out*.75, z)], .011, 'blackiron', 7, 4)
+    tube([(x, y-.12-(.1-.012*q)*math.sin(q), z-.13+(.1-.012*q)*math.cos(q)) for q in t], .01, 'paint#2a2b2e', 7, 0)
+    tube([(x, y, z-.32), (x, y-out*.4, z-.2), (x, y-out*.75, z)], .011, 'paint#2a2b2e', 7, 4)
 
 
 def steam(at_, h, r=.03, n=3):
@@ -337,7 +337,7 @@ def steam(at_, h, r=.03, n=3):
 
 @asset('buildings', 'cafe-corner-coffee', SH, 'shop storefront coffee restaurant')
 def _():
-    y, a, b, dx, t = store(wall='brick#8f5c44', front='enamel#2f4a40', sign='enamel#2f4a40', word='CAFE', awn=('canvas#3f6f5a', 'canvas#efe6d2'), room='wood#8a5a34', th=.3)
+    y, a, b, dx, t = store(wall='brick#8f5c44', front='enamel#2f4a40', sign='enamel#2f4a40', word='CAFE', awn=('canvas#3f6f5a', 'canvas#efe6d2'), room='glow#ffe4bc*.6', th=.3)
     # counter with cakes, cups and an espresso machine in the window
     box(b-a, .5, .1, ((a+b)/2, y+.42, .7), 'marble', b=.015)
     for i, c in enumerate(('#e8b0c0', '#5a3018', '#f4e0b0')):
@@ -349,7 +349,7 @@ def _():
     with at(b-.75, y+.45, .8):
         rbox(.62, .36, .4, (0, 0, .02), 'chrome', .02, .05)
         for s in sides():
-            cyl(.03, .08, (s*.14, -.2, .2), 'black', seg=12)
+            cyl(.03, .08, (s*.14, -.2, .2), 'paint#1a1b1e', seg=12)
             lathe([(0, 0), (.02, 0), (.034, .055), (.03, .055), (0, .01)], (s*.14, -.2, .03), 'ceramic', 14)
         for i in range(6):
             lathe([(0, 0), (.022, 0), (.034, .055), (.03, .055), (0, .01)], (-.22+i*.088, .02, .42), 'ceramic', 12)
@@ -360,12 +360,12 @@ def _():
             if (i+int(z*10)) % 3:
                 lathe([(0, 0), (.035, 0), (.045, .09), (.04, .09), (0, .01)], (x, y+.8, z+.035), pick('ceramic', 'ceramic#5a8a7a', 'ceramic#c86a4a'), 12)
             else:
-                box(.12, .09, .2, (x, y+.8, z+.035), pick('paper#6a4a30', 'paper#2f4a40'), b=.012)
+                box(.12, .09, .2, (x, y+.8, z+.035), pick('paint#6a4a30', 'paint#2f4a40'), b=.012)
     # pavement tables, bistro chairs, menu
     block(6.5, 1.9, .15, (0, y-1.32, 0), 'concrete#b0aca2', cell=.6, r=.02, rough=.004, chips=2)
     for x in (-1.95, -.3):
         with at(x, y-1.4, .15):
-            turn([(0, 0), (.24, 0), (.24, .02), (.05, .05), (.03, .1), (.026, .66), (.08, .7), (0, .7)], .01, m='blackiron', seg=20)
+            turn([(0, 0), (.24, 0), (.24, .02), (.05, .05), (.03, .1), (.026, .66), (.08, .7), (0, .7)], .01, m='paint#2a2b2e', seg=20)
             turn([(0, .7), (.34, .7), (.35, .715), (.34, .735), (0, .735)], .006, m='marble', seg=30)
             for s in sides():
                 lathe([(0, .0), (.05, 0), (.075, .008), (0, .006)], (s*.17, .02, .735), 'ceramic', 16)
@@ -376,12 +376,12 @@ def _():
             for s in sides():
                 with at(s*.62, 0, 0, (0, 0, s*90)):
                     cyl(.19, .03, (0, 0, .43), 'wood#a87a48', seg=22)
-                    torus(.185, .012, (0, 0, .43), 'blackiron', seg=22, seg2=6)
+                    torus(.185, .012, (0, 0, .43), 'paint#2a2b2e', seg=22, seg2=6)
                     for q in sides():
-                        tube([(q*.13, -.13, .43), (q*.16, -.17, 0)], .011, 'blackiron', 8, 0)
-                        tube([(q*.13, .12, 0), (q*.14, .14, .43), (q*.15, .19, .7), (q*.1, .22, .85), (0, .23, .9)], .011, 'blackiron', 8, 4)
-                    torus(.075, .008, (0, .205, .68), 'blackiron', axis='y', seg=16, seg2=6)
-                    torus(.12, .007, (0, 0, .2), 'blackiron', seg=18, seg2=6)
+                        tube([(q*.13, -.13, .43), (q*.16, -.17, 0)], .011, 'paint#2a2b2e', 8, 0)
+                        tube([(q*.13, .12, 0), (q*.14, .14, .43), (q*.15, .19, .7), (q*.1, .22, .85), (0, .23, .9)], .011, 'paint#2a2b2e', 8, 4)
+                    torus(.075, .008, (0, .205, .68), 'paint#2a2b2e', axis='y', seg=16, seg2=6)
+                    torus(.12, .007, (0, 0, .2), 'paint#2a2b2e', seg=18, seg2=6)
     aboard(1.75, y-1.45, ('TODAY', 'LATTE 3', 'MOCHA 4', 'CAKE 3'))
     planter(.8, .28, .3, (2.72, y-.55, .15), 'enamel#2f4a40', 50, ('#f4f0e4', '#e84a6a'), 12)
     # the giant cup on the roof
@@ -400,7 +400,7 @@ def _():
 
 @asset('buildings', 'bookshop-old-town', SH, 'shop storefront books store')
 def _():
-    y, a, b, dx, t = store(w=5.5, floors=2, wall='brick#a5745a', front='wood#4a2418', sign='enamel#4f1f2a', word='BOOKS', room='wood#5a3824', head='arch', curtain='cloth#7a3038', litup=0, frame='paint#e8e0cc')
+    y, a, b, dx, t = store(w=5.5, floors=2, wall='brick#a5745a', front='wood#4a2418', sign='enamel#4f1f2a', word='BOOKS', room='glow#ffe4bc*.6', head='arch', curtain='cloth#7a3038', litup=0, frame='paint#e8e0cc')
     for z in (.72, 1.12, 1.52, 1.92):  # shelves full of spines
         shelf(a, b, y+.78, z, 'walnut', .26)
         books(a+.05, b-.05, y+.78, z+.035)
@@ -408,7 +408,7 @@ def _():
         with at(a+.35+i*(b-a-.7)/5, y+.38, .7, (-16, 0, rand(-8, 8))):
             c = ('#c8302a', '#2f6a9a', '#e0b040', '#3a7a5a', '#7a4a8a', '#d8703a')[i]
             box(.25, .045, .34, (0, 0, .06), 'paint'+c, b=.006)
-            box(.235, .038, .33, (.012, 0, .065), 'paper', b=0)
+            box(.235, .038, .33, (.012, 0, .065), 'paint#ece2c8', b=0)
             box(.16, .004, .025, (0, -.0245, .3), 'gold', b=0)
             box(.11, .004, .1, (0, -.0245, .14), 'paint#f0e6cc', b=0)
             box(.2, .1, .03, (0, .0, .02), 'walnut', b=.005)
@@ -416,13 +416,13 @@ def _():
     hanger(-2.1, y-.02, 4.3)
     with at(-2.1, y-.48, 3.92):
         for s in sides():
-            rod((0, s*.18, .2), (0, s*.18, .38), .006, 'blackiron', seg=6)
+            rod((0, s*.18, .2), (0, s*.18, .38), .006, 'paint#2a2b2e', seg=6)
         for s in sides():
-            sheet(lambda u, v, s=s: (s*.0-.0+.05*math.sin(u*math.pi*.6)*1, s*.02+s*.3*u, -.18+.38*v), 6, 1, 'paper', .05)
+            sheet(lambda u, v, s=s: (s*.0-.0+.05*math.sin(u*math.pi*.6)*1, s*.02+s*.3*u, -.18+.38*v), 6, 1, 'paint#ece2c8', .05)
         box(.035, .66, .43, (-.045, 0, -.2), 'enamel#4f1f2a', b=.01)
         for s in sides():
             for k in range(5):
-                box(.006, .2, .012, (.085, s*.17, -.1+k*.055), 'black', b=0)
+                box(.006, .2, .012, (.085, s*.17, -.1+k*.055), 'paint#1a1b1e', b=0)
     # barrow of bargain books
     with at(-1.0, y-.62, .15, (0, 0, 0)):
         for s in sides():
@@ -437,7 +437,7 @@ def _():
         text('SALE', .08, (0, -.284, .43), 'paint#a82a24', t=.004)
     for i in range(5):
         box(.26, .19, .045, (1.05+rand(-.02, .02), y-.5, .15+i*.046), 'paint'+pick('#8a2f2a', '#2f5a4a', '#2f4a7a'), (0, 0, rand(-14, 14)), b=.006)
-    lathe([(.0, 0), (.1, 0), (.13, .3), (.115, .3), (0, .05)], (2.45, y-.35, .15), 'terracotta', 18)
+    lathe([(.0, 0), (.1, 0), (.13, .3), (.115, .3), (0, .05)], (2.45, y-.35, .15), 'stone#b9643f', 18)
     tuft(26, .55, .035, .32, 'leaf', (2.45, y-.35, .42), .6)
     chimney(1.7, 1.2, t, 'brick#8a5a44')
     # dormer with a round window behind the parapet
@@ -453,17 +453,16 @@ def _():
 
 @asset('buildings', 'flower-shop-pastel', SH, 'shop storefront florist plants store')
 def _():
-    y, a, b, dx, t = store(wall='plaster#f0cfd4', front='paint#f4f0e6', sign='enamel#7aa88a', word='FLOWERS', ink='white', awn=('canvas#f0a8b8', 'canvas#fdf6ee'), trim='paint#f8f2e6', room='plaster#dfeadb', quoins=False, th=.27)
+    y, a, b, dx, t = store(wall='plaster#f0cfd4', front='paint#f4f0e6', sign='enamel#7aa88a', word='FLOWERS', ink='white', awn=('canvas#f0a8b8', 'canvas#fdf6ee'), trim='paint#f8f2e6', room='glow#ffe4bc*.6', quoins=False, th=.27)
     block(6.5, 1.5, .15, (0, y-1.1, 0), 'concrete#b8b2a8', cell=.6, r=.02, rough=.004, chips=2)
     def bucket(x, yy, z, c, r=.15, h=.28, tall=.34, kind=0):
-        lathe([(0, 0), (r*.78, 0), (r*.98, h), (r*1.06, h+.012), (r*1.02, h+.024), (r*.92, h), (r*.75, .03), (0, .03)], (x, yy, z), ('steel', 'paint#8fb8a0', 'paint#e8b8c0')[kind % 3], 18)
+        lathe([(0, 0), (r*.78, 0), (r*.98, h), (r*1.06, h+.012), (r*1.02, h+.024), (r*.92, h), (r*.75, .03), (0, .03)], (x, yy, z), ('chrome#b4b8bc', 'paint#8fb8a0', 'paint#e8b8c0')[kind % 3], 18)
         pts = []
-        for i in range(9):
-            q, k = i*2.4, r*.95*math.sqrt((i+.5)/9)
+        for i in range(8):
+            q, k = i*2.4, r*.95*math.sqrt((i+.5)/8)
             e = np.array([x+1.35*k*math.cos(q), yy+1.35*k*math.sin(q), z+h+tall*rand(.62, 1.)])
             tube([(x+.4*k*math.cos(q), yy+.4*k*math.sin(q), z+h*.6), e], .006, 'leaf#5f8f3a', 5, 0)
             pts.append((e, (math.cos(q)*.6, math.sin(q)*.6-.5, 1)))
-            blooms([(e+[0, 0, .018], pts[-1][1])], .045, (c, c, '#fbf4ea'))
         blooms(pts, .072, (c,))
         foliage([((x, yy, z+h+tall*.3), 0)], r*1.0, 26, .14, .05)
     C = ('#e84a6a', '#f4c83a', '#f8f4ee', '#b06ad0', '#f08a3a', '#e86aa0', '#6a8ae0', '#d83a3a')
@@ -477,7 +476,7 @@ def _():
     # orchids and wreaths in the window
     for i in range(6):
         x = a+.35+i*(b-a-.7)/5
-        lathe([(0, 0), (.07, 0), (.09, .14), (.08, .14), (0, .03)], (x, y+.4, .7), pick('ceramic', 'terracotta', 'ceramic#8fb8d0'), 16)
+        lathe([(0, 0), (.07, 0), (.09, .14), (.08, .14), (0, .03)], (x, y+.4, .7), pick('ceramic', 'stone#b9643f', 'ceramic#8fb8d0'), 16)
         foliage([((x, y+.4, .92), 0)], .1, 16, .15, .06)
         blooms([(np.array([x+rand(-.1, .1), y+.36+rand(-.08, .05), rand(.95, 1.2)]), (rand(-.4, .4), -1, .6)) for _ in range(6)], .05, (C[(i*3) % 8],))
     for x in (a+.8, b-.8):
@@ -485,16 +484,16 @@ def _():
         blooms([(np.array([x+.23*math.cos(q), y+.74, 1.75+.23*math.sin(q)]), (.3*math.cos(q), -1, .3*math.sin(q))) for q in np.arange(9)*TAU/9], .06, ('#e86aa0', '#f8f4ee'))
     for s in sides():  # hanging baskets
         x = s*2.82
-        hanger(x, y-.1, 2.55, .5)
+        hanger(x, y-.135, 2.55, .5)
         ball(.17, (x, y-.52, 2.2), 'wood#7a5a38', (1, 1, .8), seg=16, rows=6, hi=0)
         for q in range(3):
             c = q*TAU/3
-            rod((x+.16*math.cos(c), y-.52+.16*math.sin(c), 2.2), (x, y-.52, 2.55), .004, 'blackiron', seg=5)
+            rod((x+.16*math.cos(c), y-.52+.16*math.sin(c), 2.2), (x, y-.52, 2.55), .004, 'paint#2a2b2e', seg=5)
         foliage([((x, y-.52, 2.24), 0)], .2, 44, .12, .05)
         blooms([(np.array([x+rand(-.22, .22), y-.52+rand(-.22, .16), rand(2.12, 2.4)]), (rand(-1, 1), -1, .7)) for _ in range(14)], .055, ('#e84a6a', '#b06ad0', '#f8f4ee'))
     # climbing rose up the corner and over the roof
     P = [(-2.95, y-.06, .15), (-2.86, y-.08, 1.2), (-2.97, y-.08, 2.4), (-2.8, y-.16, 3.3), (-2.4, y-.2, 3.72), (-1.7, y-.12, 3.86), (-.9, y-.12, 3.9)]
-    tube(P, [.03, .026, .022, .018, .015, .01, .005], 'bark', 9, 5)
+    tube(P, [.03, .026, .022, .018, .015, .01, .005], 'wood#5a4630', 9, 5)
     Q = spline(P, 8)
     foliage([(tuple(q), 0) for q in Q[4::3]], .2, 15, .11, .06)
     blooms([(Q[int(rand(6, len(Q)-1))]+[rand(-.16, .16), rand(-.2, -.1), rand(-.14, .14)], (rand(-.4, .4), -1, .4)) for _ in range(30)], .07, ('#e8567a', '#f8b0c0'))
@@ -507,15 +506,15 @@ def _():
                 beam((x, s*.87, 1.18), (x, 0, 1.75), .05, .05, 'paint#f4f0e6')
         for s in sides():
             box(2.4, .06, .06, (0, s*.86, 1.17), 'paint#f4f0e6', b=.01)
-            box(2.3, .015, .85, (0, s*.85, .32), 'glass#c8e8dc', b=0)
-            loft([np.array([(-1.15, s*.87, 1.21), (1.15, s*.87, 1.21), (1.15, s*.87, 1.225), (-1.15, s*.87, 1.225)]), np.array([(-1.15, 0, 1.76), (1.15, 0, 1.76), (1.15, 0, 1.775), (-1.15, 0, 1.775)])], 'glass#c8e8dc', soft=20)
+            box(2.3, .015, .85, (0, s*.84, .32), 'glass#c8e8dc', b=0)
+            loft([np.array([(-1.15, s*.87, 1.21), (1.15, s*.87, 1.21), (1.15, s*.87, 1.225), (-1.15, s*.87, 1.225)])-[0, 0, .03], np.array([(-1.15, 0, 1.76), (1.15, 0, 1.76), (1.15, 0, 1.775), (-1.15, 0, 1.775)])-[0, 0, .03]], 'glass#c8e8dc', soft=20)
         box(2.45, .08, .07, (0, 0, 1.74), 'paint#f4f0e6', b=.015)
         foliage([((x, 0, .75), 0) for x in (-.8, -.25, .3, .85)], .35, 26, .25, .1)
 
 
 @asset('buildings', 'toy-store-bright', SH, 'shop storefront toys store')
 def _():
-    y, a, b, dx, t = store(floors=2, wall='plaster#f0c23c', front='gloss#2f8f92', sign='gloss#d83a3a', word='TOYS', ink='gloss#f6e04a', awn=('canvas#2f7fd0', 'canvas#f6e04a'), trim='paint#f8f2e6', room='plaster#a8dcea', quoins=False, th=.34, head='arch', frame='gloss#2f7fd0', curtain=None, door='gloss#d83a3a')
+    y, a, b, dx, t = store(floors=2, wall='plaster#f0c23c', front='gloss#2f8f92', sign='gloss#d83a3a', word='TOYS', ink='gloss#f6e04a', awn=('canvas#2f7fd0', 'canvas#f6e04a'), trim='paint#f8f2e6', room='glow#ffe4bc*.6', quoins=False, th=.3, head='arch', frame='gloss#2f7fd0', curtain=None, door='gloss#d83a3a')
     P = ('#d83a3a', '#2f7fd0', '#3fa84a', '#f6d02a', '#e87ab0', '#7a4ac0')
     # window: teddy, train, blocks, drum, balls
     with at(a+.55, y+.45, .7):
@@ -602,7 +601,7 @@ def _():
 
 @asset('buildings', 'barber-shop-pole', SH, 'shop storefront hair salon')
 def _():
-    y, a, b, dx, t = store(w=4.6, wall='brick#a8988a', front='enamel#22325a', sign='enamel#22325a', word='BARBER', awn=('canvas#c42a30', 'canvas#f4f1ea'), room='paint#e8efee', floor='marble')
+    y, a, b, dx, t = store(w=4.6, wall='brick#a8988a', front='enamel#22325a', sign='enamel#22325a', word='BARBER', awn=('canvas#c42a30', 'canvas#f4f1ea'), room='glow#ffe4bc*.6', floor='marble')
     # chair, mirror and bottles in the window
     x = (a+b)/2-.35
     with at(x, y+.5, .15, (0, 0, 28)):
@@ -644,23 +643,23 @@ def _():
     text('SHAVES', .11, (x+.3, y+.038, 1.66), 'gold', t=.006)
     with at(-.8, y-.62, .15):
         for s in sides():
-            box(.06, .34, .42, (s*.45, 0, 0), 'blackiron', b=.01)
+            box(.06, .34, .42, (s*.45, 0, 0), 'paint#2a2b2e', b=.01)
         for k_ in range(3):
             box(1.1, .1, .035, (0, -.12+k_*.12, .42), 'wood#a87a48', b=.008)
     with at(0, -1.7, t+.15, (0, 0, 0)):
         box(1.5, .3, .25, (0, 0, -.15), 'enamel#22325a', b=.02)
         for s in sides():
             with at(0, s*.03, .75, (0, s*24, 0)):
-                slab(rounded([(-.055, -.06), (.055, -.06), (.05, .4), (.0, 1.0), (-.035, .4)], .02, 2, True)*[s, 1], .045, .015, m='steel', n=2)
+                slab(rounded([(-.055, -.06), (.055, -.06), (.05, .4), (.0, 1.0), (-.035, .4)], .02, 2, True)*[s, 1], .045, .015, m='chrome#b4b8bc', n=2)
                 tube([(0, 0, -.02), (s*.02, 0, -.22), (s*.04, 0, -.34)], [.05, .04, .04], 'enamel#c42a30', 12, 4)
                 torus(.15, .042, (s*.06, 0, -.46), 'enamel#c42a30', axis='y', seg=26, seg2=10)
-        bolt((0, -.06, .75), .045, 'brass', kind='pan')
+        bolt((0, -.06, .75), .045, 'gold', kind='pan')
     aircon(1.2, 1.2, t, 0)
 
 
 @asset('buildings', 'pharmacy-green-cross', SH, 'shop storefront chemist medical store')
 def _():
-    y, a, b, dx, t = store(floors=2, wall='plaster#e4ece4', front='paint#f2f4ee', sign='enamel#1f8a5a', word='PHARMACY', ink='white', trim='paint#cfdcd0', room='paint#f0f6f2', head='ped', frame='paint#2f7a58', curtain='cloth#d8ece0', th=.26, lamps=3, floor='marble')
+    y, a, b, dx, t = store(floors=2, wall='plaster#e4ece4', front='paint#f2f4ee', sign='enamel#1f8a5a', word='PHARMACY', ink='white', trim='paint#cfdcd0', room='glow#ffe4bc*.6', head='ped', frame='paint#2f7a58', curtain='cloth#d8ece0', th=.26, lamps=3, floor='marble')
     # shelves of boxes and bottles, apothecary jars in front
     for z in (.95, 1.3, 1.65, 2.0):
         shelf(a, b, y+.8, z, 'paint#f2f4ee', .22)
@@ -672,7 +671,7 @@ def _():
                 box(.13, .1, h, (x, y+.78, z+.035), 'paint'+c, b=.004)
                 box(.132, .004, h*.25, (x, y+.7285, z+.035+h*.5), 'paint'+pick('#1f8a5a', '#24509a', '#c83a3a'), b=0)
             else:
-                lathe([(0, 0), (.04, 0), (.04, .11), (.02, .14), (0, .14)], (x, y+.78, z+.035), pick('glass#c8862a', 'plastic#f0ece0'), 12)
+                lathe([(0, 0), (.04, 0), (.04, .11), (.02, .14), (0, .14)], (x, y+.78, z+.035), pick('glass#c8862a', 'paint#f0ece0'), 12)
                 cyl(.024, .035, (x, y+.78, z+.17), 'white', seg=10)
     for i, c in enumerate(('#2f9ad0', '#d8483a', '#3fa86a', '#e0a030')):
         x = a+.45+i*(b-a-.9)/3
@@ -682,7 +681,7 @@ def _():
     # projecting light-up cross, both faces
     with at(2.62, y-.1, 5.0):
         for z in (-.25, .25):
-            rod((0, .1, z), (0, -.32, z), .025, 'steel', seg=10)
+            rod((0, .1, z), (0, -.32, z), .025, 'chrome#b4b8bc', seg=10)
         with at(0, -.85, 0, (0, 0, 90)):
             def plus(r, q):
                 return np.array([(-q, -r), (q, -r), (q, -q), (r, -q), (r, q), (q, q), (q, r), (-q, r), (-q, q), (-r, q), (-r, -q), (-q, -q)])
@@ -701,7 +700,7 @@ def _():
             bend(slab(plus(.16, .055), .03, .008, m='enamel#1f8a5a', n=1), lambda V: V+np.c_[np.zeros(len(V)), .8*V[:, 0]**2, np.zeros(len(V))])
     for x in (dx-.95, ):
         lathe([(0, 0), (.17, 0), (.21, .42), (.19, .42), (0, .36)], (x, y-.42, .15), 'ceramic#2f7a58', 20)
-        rod((x, y-.42, .5), (x, y-.42, .85), .02, 'bark', seg=8)
+        rod((x, y-.42, .5), (x, y-.42, .85), .02, 'wood#5a4630', seg=8)
         foliage([((x, y-.42, 1.08), 0)], .26, 110, .09, .05)
     aircon(-1.7, 1.2, t, 0)
     aircon(1.7, 1.2, t, 0)
@@ -709,20 +708,20 @@ def _():
 
 @asset('buildings', 'butcher-shop', SH, 'shop storefront meat store')
 def _():
-    y, a, b, dx, t = store(wall='brick#c9bfb2', front='enamel#ece6da', sign='enamel#8a2424', word='BUTCHER', awn=('canvas#8a2424', 'canvas#f4efe6'), room='marble', floor='marble', door='enamel#8a2424', th=.27)
+    y, a, b, dx, t = store(wall='brick#c9bfb2', front='enamel#ece6da', sign='enamel#8a2424', word='BUTCHER', awn=('canvas#8a2424', 'canvas#f4efe6'), room='glow#ffe4bc*.6', floor='marble', door='enamel#8a2424', th=.27)
     # tiled stall riser
     n = int((b-a)/.16)
     for i in range(n):
         for j in range(3):
             if (i+j) % 2 == 0:
-                box((b-a)/n-.008, .02, .145, (a+(b-a)*(i+.5)/n, y-.05, .18+j*.15), 'ceramic#8a2424', b=.004)
+                box((b-a)/n-.008, .02, .145, (a+(b-a)*(i+.5)/n, y-.055, .18+j*.15), 'ceramic#8a2424', b=.004)
     # hams, sausages and ribs on a rail
     rod((a, y+.55, 2.35), (b, y+.55, 2.35), .018, 'chrome', seg=10)
     for i in range(7):
         x = a+.3+i*(b-a-.6)/6
-        tube([(x, y+.55, 2.38), (x+.02, y+.55, 2.33), (x, y+.55, 2.27)], .007, 'steel', 7, 3)
+        tube([(x, y+.55, 2.38), (x+.02, y+.55, 2.33), (x, y+.55, 2.27)], .007, 'chrome#b4b8bc', 7, 3)
         if i % 3 == 0:
-            p = lathe(spline([(0, -.52), (.09, -.5), (.13, -.36), (.105, -.18), (.045, -.06), (.03, 0), (0, .0)], 5), (x, y+.55, 2.27), 'gloss~.4#ffffff', 20)
+            p = lathe(spline([(0, -.52), (.09, -.5), (.13, -.36), (.105, -.18), (.045, -.06), (.03, 0), (0, .0)], 5), (x, y+.55, 2.27), 'gloss~.4#ffffff', 11, soft=80)
             paint(p, lambda V: mix('#a8483a', '#e8c0a0', .5+.5*waves(V+3, 18, 3)))
             dot(.03, (x, y+.55, 2.27), 'bone', (1, 1, 1.4))
         elif i % 3 == 1:
@@ -730,13 +729,13 @@ def _():
                 q = np.linspace(0, 1, 5)
                 for j in range(5):
                     s = -1 if k else 1
-                    tube([(x+s*.05*math.sin(j*.7+.2), y+.55, 2.27-j*.11), (x+s*(.09), y+.53, 2.215-j*.11), (x+s*.05*math.sin(j*.7+.9), y+.55, 2.165-j*.11)], [.012, .032, .012], 'gloss~.4#a83a2a', 9, 4)
+                    tube([(x+s*.05*math.sin(j*.7+.2), y+.55, 2.27-j*.11), (x+s*(.09), y+.53, 2.215-j*.11), (x+s*.05*math.sin(j*.7+.9), y+.55, 2.165-j*.11)], [.012, .032, .012], 'gloss~.4#a83a2a', 7, 3)
         else:
             sheet(lambda u, v, x=x: (x-.13+.26*u, y+.55-.05*math.sin(u*math.pi), 2.26-.55*v), 10, 4, 'gloss~.4#b8443a', .045)
             for k in range(6):
                 box(.022, .07, .56, (x-.11+k*.044, y+.51-.04*math.sin((k+.5)/6*math.pi), 1.7), 'bone', b=.008)
     # chilled counter with trays
-    box(b-a, .55, .08, ((a+b)/2, y+.4, .69), 'steel', b=.01)
+    box(b-a, .55, .08, ((a+b)/2, y+.4, .69), 'chrome#b4b8bc', b=.01)
     for i in range(5):
         x = a+.33+i*(b-a-.66)/4
         slab(rrect(.5, .36, .03, 3), .03, .008, (x, y+.38, .77), 'white', 'xy', n=1)
@@ -746,7 +745,7 @@ def _():
                 ball(.07, p, 'gloss~.4#c0392f', (1, .8, .3), seg=14, rows=7)
                 dot(.018, (p[0]+.02, p[1], p[2]+.017), 'bone', (1, 1, .5))
             else:
-                tube([(p[0]-.06, p[1], p[2]+.01), (p[0], p[1]-.015, p[2]+.018), (p[0]+.06, p[1], p[2]+.01)], [.012, .026, .012], 'gloss~.4#b8564a', 9, 4)
+                tube([(p[0]-.06, p[1], p[2]+.01), (p[0], p[1]-.015, p[2]+.018), (p[0]+.06, p[1], p[2]+.01)], [.012, .026, .012], 'gloss~.4#b8564a', 7, 3)
         tuft(8, .07, .012, .05, 'leaf', (x+.2, y+.5, .8), .6)
         box(.09, .008, .06, (x, y+.2, .79), 'white', (-20, 0, 0), b=0)
     # cleaver and steel crossed over the shop, pig above
@@ -755,7 +754,7 @@ def _():
         c = '#e39a92'
         with at(0, 0, .2):
             V = sdf([((-.55, 0, .72), (.38, 0, .76), .4, .36, c), ((.55, 0, .86), None, (.29, .26, .28), 0, c), ((.75, 0, .8), (.93, 0, .78), .135, .125, c), ((.46, 0, 1.0), (.3, 0, .9), .2, .24, c)]
-                    + [((x, s*.2, .5), (x+.02, s*.21, .1), .125, .078, c) for x in (-.68, .34) for s in sides()], .06, 46, 'skin~3')
+                    + [((x, s*.2, .5), (x+.02, s*.21, .1), .125, .078, c) for x in (-.68, .34) for s in sides()], .06, 34, 'skin~3')
             paint(S.parts[-1], lambda V: mix(c, '#b8645c', .7*np.clip(np.exp(-((V[:, 0]-.9)/.1)**2)+step(V[:, 2], .3, .1), 0, 1)+.15*(waves(V+3, 5, 4)+1)))
             for s in sides():
                 eye((.7, s*.185, .98), (.55, s, .2), .035, '#3a2416', .7, 'skin~3#d88c84')
@@ -774,14 +773,14 @@ def _():
 
 @asset('buildings', 'ice-cream-parlour', SH, 'shop storefront gelato dessert store')
 def _():
-    y, a, b, dx, t = store(w=5, wall='plaster#a4dad2', front='paint#fbf4e8', sign='gloss#ee7fa0', word='GELATO', ink='white', awn=('canvas#ee9ab4', 'canvas#fbf4e8'), trim='paint#fbf4e8', room='plaster#fbdfe6', quoins=False, floor='marble', door='gloss#ee7fa0')
+    y, a, b, dx, t = store(w=5, wall='plaster#a4dad2', front='paint#fbf4e8', sign='gloss#ee7fa0', word='GELATO', ink='white', awn=('canvas#ee9ab4', 'canvas#fbf4e8'), trim='paint#fbf4e8', room='glow#ffe4bc*.6', quoins=False, floor='marble', door='gloss#ee7fa0')
     C = ('#f6a8bc', '#fbf1d8', '#7a4a2c', '#a8dcb0', '#f8d060', '#e85a6a', '#b48ad0', '#8ad0e8')
     # tubs under curved glass
     box(b-a, .55, .12, ((a+b)/2, y+.42, .68), 'chrome', b=.02)
     for i in range(6):
         x = a+.27+i*(b-a-.54)/5
-        box(.33, .4, .1, (x, y+.42, .79), 'steel', b=.01)
-        blob(.15, (x, y+.42, .9), 'gloss~.4'+C[i], (1, 1.2, .5), n=.14, freq=3, sub=3)
+        box(.33, .4, .1, (x, y+.42, .79), 'chrome#b4b8bc', b=.01)
+        blob(.15, (x, y+.42, .9), 'gloss~.4'+C[i], (1, 1.2, .5), n=.14, freq=3, sub=2)
         tube([(x+.05, y+.4, .95), (x+.1, y+.33, 1.12)], .009, 'chrome', 7, 0)
     for z in (1.4, 1.85):
         shelf(a, b, y+.82, z, 'gloss#ee7fa0', .2)
@@ -789,7 +788,7 @@ def _():
             x = a+.2+i*(b-a-.4)/7
             if i % 2:
                 lathe([(0, 0), (.02, 0), (.05, .1), (.055, .22), (.05, .22), (0, .1)], (x, y+.8, z+.035), 'glass', 14)
-                dot(.05, (x, y+.8, z+.25), 'gloss'+C[(i*3) % 8], sub=2)
+                dot(.05, (x, y+.8, z+.25), 'gloss'+C[(i*3) % 8])
             else:
                 for k in range(4):
                     lathe([(0, 0), (.014, 0), (.036, .14), (.032, .14), (0, .02)], (x, y+.8, z+.05+k*.035), 'food#d8a45a', 10)
@@ -797,10 +796,10 @@ def _():
     for i in range(46):
         x = -2.3+4.6*rand()
         if abs(x) > 1.0:
-            box(.06, .012, .018, (x, y-.15, rand(3.0, 3.22)), 'gloss'+pick(*C), (0, rand(0, 180), 0), c=True, b=.004)
+            box(.06, .012, .018, (x, y-.15, rand(3.0, 3.22)), 'gloss'+pick(*C), (0, rand(0, 180), 0), c=True, b=0)
     for i in range(12):  # drips from the cornice
         x = -2.4+4.8*(i+.5)/12
-        l = rand(.12, .34)
+        l = rand(.12, .34) if abs(x) > 1.1 else rand(.1, .15)
         tube([(x, y-.3, 3.6), (x, y-.31, 3.6-l*.6), (x, y-.31, 3.6-l)], [.13, .075, .085], 'gloss#fbf1d8', 12, 4, flat=.55)
     box(4.98, .16, .12, (0, y-.27, 3.55), 'gloss#fbf1d8', b=.05)
     # roof cone: waffle grid, drooling scoops, cherry, wafer and sprinkles
@@ -813,10 +812,10 @@ def _():
                 q = np.linspace(.16, 1.4, 8)
                 tube([(r(z)*1.012*math.cos(i*TAU/12+d*z*1.3), r(z)*1.012*math.sin(i*TAU/12+d*z*1.3), z) for z in q], .014, 'food#b8792e', 6, 0)
         for (x, yy, z, R, c) in ((-.05, 0, 1.78, .56, C[0]), (.06, -.02, 2.42, .47, C[1]), (-.02, 0, 2.95, .37, C[3])):
-            blob(R, (x, yy, z), 'gloss~2'+c, (1, 1, .86), n=.05, freq=3, sub=4)
+            blob(R, (x, yy, z), 'gloss~2'+c, (1, 1, .86), n=.05, freq=3, sub=3)
             for k in range(11):
                 q = k*TAU/11+rand(-.1, .1)
-                dot(R*.21, (x+R*.9*math.cos(q), yy+R*.9*math.sin(q), z-R*.52), 'gloss~2'+c, (1.1, 1.1, rand(.8, 1.6)), 2)
+                dot(R*.21, (x+R*.9*math.cos(q), yy+R*.9*math.sin(q), z-R*.52), 'gloss~2'+c, (1.1, 1.1, rand(.8, 1.6)), 1)
         blob(.33, (-.02, 0, 3.08), 'gloss#5a2e18', (1.06, 1.06, .62), n=.05, freq=4, sub=3)
         for k in range(9):
             q = k*TAU/9
@@ -827,11 +826,11 @@ def _():
         with at(.3, .1, 2.7, (0, 22, 0)):
             lathe([(0, 0), (.06, 0), (.06, 1.0), (0, 1.0)], m='food#c88a42', seg=16)
             coil(.062, .012, 7, .9, (0, 0, .05), 'food#8a5424', 14, 6)
-        for i in range(70):
+        for i in range(44):
             q, k = rand(0, TAU), rand(.15, .95)
             x, yy, z, R = ((-.05, 0, 1.78, .57), (.06, -.02, 2.42, .48))[i % 2]
             p = np.array([math.cos(q)*math.sqrt(1-k*k), math.sin(q)*math.sqrt(1-k*k), k*.86])
-            box(.075, .02, .02, tuple(np.array([x, yy, z])+p*R*1.01), 'gloss'+pick(*C[2:]), (rand(-40, 40), rand(-40, 40), rand(0, 180)), c=True, b=.006)
+            box(.075, .02, .02, tuple(np.array([x, yy, z])+p*R*1.01), 'gloss'+pick(*C[2:]), (rand(-40, 40), rand(-40, 40), rand(0, 180)), c=True, b=0)
     # pastel stools and a round table
     with at(-1.2, y-.72, .15):
         for x in (-.55, .55):
@@ -848,7 +847,7 @@ def _():
 @asset('buildings', 'arcade-neon', SH, 'shop storefront games amusement')
 def _():
     w = 7
-    y, a, b, dx, t = store(w=w, floors=2, wall='plaster#2f2848', front='plastic#1c1a28', sign='plastic#14121e', word=None, trim='plastic#4a4270', room='plaster#241c48', floor='gloss#3a1a5a', quoins=False, win=3, head='flat', frame='plastic#4a4270', curtain=None, lamps=0, litup=1)
+    y, a, b, dx, t = store(w=w, floors=2, wall='plaster#2f2848', front='paint#1c1a28', sign='paint#14121e', word=None, trim='paint#4a4270', room='glow#8a5ae0*.45', floor='gloss#3a1a5a', quoins=False, win=3, head='flat', frame='paint#4a4270', curtain=None, lamps=0, litup=1)
     N = ('#ff4ac0', '#3fe0ff', '#ffe04a', '#7aff5a', '#ff7a2a')
     # cabinets behind the glass
     k = 5
@@ -858,19 +857,19 @@ def _():
             o = [(-.3, 0), (.3, 0), (.3, 1.75), (-.26, 1.75), (-.3, 1.55), (-.14, 1.5), (-.02, 1.05), (-.36, .92), (-.36, .8), (-.26, .72)]
             for s in sides():
                 slab(rounded(o, .03, 2, True), .03, .008, (s*.29, 0, 0), 'gloss'+c, 'yz', n=1)
-            box(.55, .5, 1.7, (0, .04, .02), 'black', b=0)
+            box(.55, .5, 1.7, (0, .04, .02), 'paint#1a1b1e', b=0)
             with at(0, -.1, 1.27, (-15, 0, 0)):
                 box(.5, .03, .42, (0, 0, -.2), 'screen#1a2a6a*.9', b=0)
                 for q in range(9):
                     box(.035, .008, .035, (rand(-.2, .2), -.018, rand(-.16, .16)), f'glow{N[q % 5]}*1.4', b=0)
             box(.54, .03, .16, (0, -.27, 1.57), f'glow{N[i]}*1.1', b=.004)
             with at(0, -.2, .975, (17, 0, 0)):
-                box(.55, .32, .03, m='plastic#2a2834', b=.006)
-                rod((-.15, -.02, .03), (-.15, -.02, .1), .008, 'steel', seg=8)
+                box(.55, .32, .03, m='paint#2a2834', b=.006)
+                rod((-.15, -.02, .03), (-.15, -.02, .1), .008, 'chrome#b4b8bc', seg=8)
                 dot(.022, (-.15, -.02, .11), 'gloss#e0304a', sub=2)
                 for q in range(4):
                     cyl(.018, .015, (.02+(q % 2)*.08, -.05+(q//2)*.07, .03), 'gloss'+N[q], seg=12)
-            box(.2, .01, .2, (0, -.225, .3), 'steel', b=.004)
+            box(.2, .01, .2, (0, -.225, .3), 'chrome#b4b8bc', b=.004)
             for s in sides():
                 box(.03, .008, .05, (s*.05, -.232, .4), 'glow#ff5a3a*1.2', b=0)
     # sign: letters on a stepped marquee ringed with chasing bulbs
@@ -883,7 +882,7 @@ def _():
             q = i*L[-1]/74
             dot(.034, (np.interp(q, L, E[:, 0]), -.215, np.interp(q, L, E[:, 1])), 'glow#ffe8a0*1.5' if i % 2 else 'glow#ff9a3a*1.2')
         tube(np.c_[inset(e, .09)[:, 0], np.full(len(e), -.215), inset(e, .09)[:, 1]], .016, 'glow#3fe0ff*1.4', 8, 0, True)
-        text('ARCADE', .56, (0, -.215, -.3), 'black', t=.05, w=.115)
+        text('ARCADE', .56, (0, -.215, -.3), 'paint#1a1b1e', t=.05, w=.115)
         text('ARCADE', .56, (0, -.255, -.3), 'glow#ff4ac0*1.5', t=.03, w=.055)
         text('PLAY ALL NIGHT', .13, (0, -.21, .5), 'glow#ffe04a*1.3', t=.02)
     # neon bands climb the corners and wrap the cornice
@@ -891,15 +890,15 @@ def _():
         P = [(-w/2-.1, y+1.6, z), (-w/2-.1, y-.14, z), (w/2+.1, y-.14, z), (w/2+.1, y+1.6, z)]
         tube(rounded(P, .15, 3), .028, f'glow{c}*1.4', 9, 0)
         for x in np.linspace(-3.2, 3.2, 8):
-            box(.03, .12, .03, (x, y-.09, z), 'steel', c=True, b=0)
+            box(.03, .12, .03, (x, y-.09, z), 'chrome#b4b8bc', c=True, b=0)
     for s in sides():
         for j, c in enumerate((N[0], N[2], N[1])):
             tube([(s*(w/2-.16-.1*j), y-.1, 4.7), (s*(w/2-.16-.1*j), y-.1, 6.45-.2*j)], .022, f'glow{c}*1.4', 9, 0)
     # pixel invader and coin on the roof
     with at(0, -1.9, t):
         for s in sides():
-            beam((s*.7, .5, 0), (s*.7, .06, .5), .06, .06, 'steel')
-            box(.08, .08, .55, (s*.7, 0, 0), 'steel', b=.01)
+            beam((s*.7, .5, 0), (s*.7, .06, .5), .06, .06, 'chrome#b4b8bc')
+            box(.08, .08, .55, (s*.7, 0, 0), 'chrome#b4b8bc', b=.01)
         rows = ('00100000100', '00010001000', '00111111100', '01101110110', '11111111111', '10111111101', '10100000101', '00011011000')
         u = .17
         for j, r in enumerate(rows):
@@ -916,7 +915,7 @@ def _():
                 x += 1
     for s in sides():
         with at(s*2.55, -1.9, t+.55, (0, 0, s*-14)):
-            rod((0, .05, -.55), (0, .05, 0), .035, 'steel', seg=10)
+            rod((0, .05, -.55), (0, .05, 0), .035, 'chrome#b4b8bc', seg=10)
             lathe(rounded([(0, -.06), (.42, -.06), (.45, -.03), (.45, .03), (.42, .06), (.36, .06), (.34, .035), (0, .035)], .01, 2), m='gold', seg=36, rot=(90, 0, 0))
             extr(star(5, .27, .115), .04, (0, -.045, 0), 'glow#ffe04a*1.2', b=.008)
     # claw machine by the door
@@ -936,22 +935,22 @@ def _():
         for q in range(3):
             c = q*TAU/3
             tube([(.05, 0, 1.4), (.05+.09*math.cos(c), .09*math.sin(c), 1.33), (.05+.03*math.cos(c), .03*math.sin(c), 1.24)], .009, 'chrome', 7, 3)
-        box(.5, .14, .03, (0, -.34, .68), 'plastic#2a2834', b=.008)
+        box(.5, .14, .03, (0, -.34, .68), 'paint#2a2834', b=.008)
         dot(.03, (-.12, -.36, .78), 'gloss#e0304a', sub=2)
-        rod((-.12, -.36, .7), (-.12, -.36, .77), .01, 'steel', seg=8)
+        rod((-.12, -.36, .7), (-.12, -.36, .77), .01, 'chrome#b4b8bc', seg=8)
         cyl(.03, .02, (.1, -.36, .71), 'glow#7aff5a*1.2', seg=14)
 
 
 @asset('buildings', 'grocery-minimart', SH, 'shop storefront supermarket convenience store')
 def _():
     w = 8
-    y, a, b, dx, t = store(w=w, d=6, wall='brick#b9ab98', front='paint#3a6a44', sign='enamel#e07a24', word='GROCERY', ink='white', awn=('canvas#3f9a4a', 'canvas#f4f1e4'), room='paint#f0f0e4', th=.32, lamps=3, quoins=False)
+    y, a, b, dx, t = store(w=w, d=6, wall='brick#b9ab98', front='paint#3a6a44', sign='enamel#e07a24', word='GROCERY', ink='white', awn=('canvas#3f9a4a', 'canvas#f4f1e4'), room='glow#ffe4bc*.6', th=.32, lamps=3, quoins=False)
     block(w+.5, 1.7, .15, (0, y-1.2, 0), 'concrete#b0aca2', cell=.6, r=.02, rough=.004, chips=2)
     # stocked shelves
     for z in (.72, 1.1, 1.48, 1.86):
-        shelf(a, b, y+.78, z, 'steel', .3)
-        for i in range(27):
-            x = a+.12+i*(b-a-.24)/26
+        shelf(a, b, y+.78, z, 'chrome#b4b8bc', .3)
+        for i in range(20):
+            x = a+.12+i*(b-a-.24)/19
             q = (i//4+int(z*10)) % 4
             c = ('#d8322a', '#f0b020', '#2f7fd0', '#3fa84a', '#f4f0e4', '#8a4ac0')[(i//4*5+int(z*7)) % 6]
             if q < 2:
@@ -959,11 +958,11 @@ def _():
                 box(.1, .004, .07, (x, y+.698, z+.12), 'white', b=0)
             elif q == 2:
                 for kk in range(2):
-                    cyl(.05, .11, (x, y+.76, z+.035+.115*kk), 'gloss'+c, seg=11, b=.004)
+                    cyl(.05, .11, (x, y+.76, z+.035+.115*kk), 'gloss'+c, seg=8, b=0)
             else:
-                lathe([(0, 0), (.045, 0), (.045, .15), (.016, .2), (.016, .24), (0, .24)], (x, y+.76, z+.035), 'glass'+c, 10)
+                lathe([(0, 0), (.045, 0), (.045, .15), (.016, .2), (.016, .24), (0, .24)], (x, y+.76, z+.035), 'gloss'+c, 7, soft=60)
     # stepped fruit stand
-    G = (('gloss#d8322a', 'gloss#c02a24'), ('gloss#f0942a',), ('gloss#7ab83a', 'gloss#8fc44a'), ('gloss#f0d03a',), ('gloss#7a3a7a',), ('gloss#e86a3a', 'gloss#f0a040'), ('leaf#5f9a3a',), ('food#b8854a',))
+    G = (('gloss#d8322a', 'gloss#c02a24'), ('gloss#f0942a',), ('gloss#7ab83a', 'gloss#8fc44a'), ('gloss#f0d03a',), ('gloss#7a3a7a',), ('gloss#e86a3a', 'gloss#f0a040'), ('leaf#5f9a3a',), ('gloss#b8854a',))
     for j, (yy, z, tl) in enumerate(((y-.98, .5, 14), (y-.55, .78, 14))):
         box(5.6, .05, z-.17, (-.9, yy+.2, .15), 'wood#8a6238', b=.006)
         for x in np.linspace(-3.6, 1.8, 5):
@@ -976,17 +975,17 @@ def _():
                 k = (i+j*3) % 8
                 if k == 6:
                     for q in range(6):
-                        blob(.095, (-.2+(q % 3)*.2, -.09+(q//3)*.18, .16), 'leaf', (1, 1, .85), n=.3, freq=3, sub=2, tint=('#4a7a2a', '#a8d068'))
+                        blob(.095, (-.2+(q % 3)*.2, -.09+(q//3)*.18, .16), 'leaf', (1, 1, .85), n=.3, freq=3, sub=1, tint=('#4a7a2a', '#a8d068'))
                 elif k == 3:
                     for q in range(9):
                         x_ = -.24+q*.06
                         tube([(x_, -.13, .17), (x_+.012, -.02, .24), (x_, .1, .18)], [.008, .025, .007], 'gloss#f0d03a', 7, 3)
                 else:
-                    pile(20, .56, .36, .062, (0, 0, .145), m, (1, 1, 1.25 if k == 4 else .94))
+                    pile(9, .56, .36, .078, (0, 0, .145), m, (1, 1, 1.25 if k == 4 else .94))
             with at(x, yy-.225, z-.02, (0, 0, 0)):
                 box(.2, .012, .11, m='white', b=0)
                 box(.14, .004, .03, (0, -.008, .06), 'paint#d8322a', b=0)
-                box(.1, .004, .015, (0, -.008, .025), 'black', b=0)
+                box(.1, .004, .015, (0, -.008, .025), 'paint#1a1b1e', b=0)
     # trolley
     with at(2.95, y-1.35, .15, (0, 0, 24)):
         st = 'chrome'
@@ -1004,16 +1003,16 @@ def _():
             tube([(s*.27, .38, .83), (s*.27, .46, .98)], .012, st, 8, 0)
             tube([(s*.24, .36, .49), (s*.26, .3, .12), (s*.2, -.4, .12)], .012, st, 8, 2)
             for yy in (-.38, .3):
-                cyl(.05, .03, (s*.22, yy, .05), 'rubber', axis='x', seg=16)
-                box(.045, .05, .05, (s*.22, yy, .08), 'steel', b=.004)
+                cyl(.05, .03, (s*.22, yy, .05), 'paint#1c1c1e', axis='x', seg=16)
+                box(.045, .05, .05, (s*.22, yy, .08), 'chrome#b4b8bc', b=.004)
         rod((-.27, .46, .98), (.27, .46, .98), .018, 'gloss#e07a24', seg=12)
-        box(.17, .13, .24, (-.08, -.2, .47), 'paper#c89a64', b=.01)
-        tube([(-.08, -.2, .6), (-.02, -.24, .95)], [.03, .022], 'food#c88a42', 10, 0)
+        box(.17, .13, .24, (-.08, -.2, .47), 'paint#c89a64', b=.01)
+        tube([(-.08, -.2, .6), (-.02, -.24, .95)], [.03, .022], 'gloss#c88a42', 10, 0)
         dot(.07, (.12, -.05, .55), 'gloss#7ab83a', sub=2)
         box(.14, .1, .2, (.1, .15, .48), 'paint#2f7fd0', b=.006)
     # crates
-    for i in range(3):
-        crate((-3.75, y-1.55, .15+i*.24), .5, .38, .23, 'plastic#c8302a', (0, 0, i*4))
+    for i in range(2):
+        crate((-3.75, y-1.55, .15+i*.24), .5, .38, .23, 'paint#c8302a', (0, 0, i*4))
     aboard(1.95, y-1.55, ('SALE', 'EGGS 2', 'MILK 1', 'BREAD 2'), -8)
     aircon(-2.2, 1.2, t, 0)
     aircon(-.8, 1.2, t, 0)
@@ -1026,8 +1025,8 @@ def _():
     # apple on the parapet
     with at(0, y+.1, t+.33):
         box(.9, .22, .12, m='enamel#e07a24', b=.02)
-        lathe(spline([(0, .2), (.12, .12), (.3, .16), (.42, .45), (.4, .72), (.25, .86), (.08, .84), (0, .76)], 5), m='gloss#d02a24', seg=30)
-        tube([(0, 0, .76), (.02, 0, .92), (.08, 0, 1.04)], [.022, .02, .028], 'bark', 9, 4)
+        lathe(spline([(0, .2), (.12, .12), (.3, .16), (.42, .45), (.4, .72), (.25, .86), (.08, .84), (0, .76)], 5), m='gloss#d02a24', seg=20)
+        tube([(0, 0, .76), (.02, 0, .92), (.08, 0, 1.04)], [.022, .02, .028], 'wood#5a4630', 9, 4)
         leaf(.36, .18, (.04, 0, .93), 'leaf#5f9a3a', (0, -25, -14), t=.012, n=6)
 
 

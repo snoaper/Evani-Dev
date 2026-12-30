@@ -602,7 +602,7 @@ def _():
     masonry(2, 2.5, skip=lambda x, z, a, b: (a < .72 and b > -.72) and z < 2.0 or abs(x) < .62)
     for s in sides():  # fill the courses the arch cuts
         for r in range(6):
-            block(.29, .39, .4, (s*.86, 0, r*.4167+.008), sl(), cell=.17, r=.018, chips=2)
+            block(.28, .44, .394, (s*.855, 0, r*.4167+.012), sl(), cell=.17, r=.018, chips=2)
     for r in range(3):
         for s in sides():
             block(.36, .38, .14, (s*.19, 0, 2.35), sl(), cell=.2, r=.015, chips=2) if not r else None
@@ -764,7 +764,7 @@ def _():
 @asset('fantasy', 'spike-trap-floor', DUN+' puzzle-platformer', 'modular hazard tile 2m')
 def _():
     X = (-.6, -.2, .2, .6)
-    box(1.8, 1.8, .035, m='black', b=0)
+    box(1.8, 1.8, .03, (0, 0, .005), 'black', b=0)
     for x in X:  # sixteen worn plates, each with its own iron-lined hole
         for y in X:
             extr(rrect(.388, .388, .025, 3), .095, (x, y, .025), sl(), 'xy', holes=[circ(.092, 20)], b=.012)
