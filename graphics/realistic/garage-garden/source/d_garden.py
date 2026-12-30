@@ -1,7 +1,7 @@
 from shared import *
 
 def wheelbarrow(M):
-    G_ = dict(kind='galv', c='#9aa09f', dirt=.75, ground=.3, dust=.45, rust=.22, dirtc='#5b4a38'); FR = dict(kind='paint', c='#1f5a34', r=.36, wear=.55, rust=.6, dirt=.6, ground=.7, dust=.3); RB = dict(kind='rubber', dirt=.8, ground=.8, dirtc='#6e5f4c', dust=.2); GRIP = dict(kind='plastic', c='#161616', r=.6, dirt=.5); BT = dict(kind='galv', dirt=.6)
+    G_ = dict(kind='galv', c='#9aa09f', mud=.16, dirt=.75, ground=.3, dust=.45, rust=.22, dirtc='#5b4a38'); FR = dict(kind='paint', c='#1f5a34', r=.36, wear=.55, rust=.6, dirt=.6, ground=.7, dust=.3); RB = dict(kind='rubber', dirt=.8, ground=.8, dirtc='#6e5f4c', dust=.2); GRIP = dict(kind='plastic', c='#161616', r=.6, dirt=.5); BT = dict(kind='galv', dirt=.6)
     # tray: rounded rectangular pan, deeper toward the wheel (-Y is front/wheel... wheel at -X)
     def pan(u, v):
         t = 2 * pi * v; c, s_ = math.cos(t), math.sin(t); e = 2 / 5.5; cx, cy = math.copysign(abs(c) ** e, c), math.copysign(abs(s_) ** e, s_)
@@ -221,7 +221,7 @@ def terracotta_pots(M):
         if tilt: M.push((0, 0, -h * .5))
         M.lathe([(r * .20, .002), (r * .60, 0), (r * .635, .004), (r * .86, h * .74), (r * .865, h * .745), (r * .965, h * .755), (r, h * .775), (r * 1.01, h * .97), (r * .99, h), (r * .99 - t, h), (r * .97 - t, h * .985), (r * .82 - t * .4, h * .72), (r * .60 - t * .5, t), (r * .20, t)], m, n=80, b=.0015, deform=wob, caps=(False, False)); M.pipe(r * .64, r * .20, t * .9, (0, 0, t * .5 + .001), m, n=40, b=.001)
         for z in (.25, .5): M.torus(r * (.635 + .225 * z / .74), .0009, (0, 0, h * z), m, n=80, m=6)
-        if soil: M.lathe([(r * .86, h * .80), (r * .6, h * .815), (r * .3, h * .822), (0, h * .82)], D_, n=64, deform=lambda v: v + Vector((0, 0, .010 * mnoise.noise(v * 55) + .006 * mnoise.noise(v * 130))), caps=(False, False))
+        if soil: sl = lambda v: h * .80 + .012 * mnoise.noise(v * 28) + .007 * mnoise.noise(v * 75) + .004 * mnoise.noise(v * 170); q_ = r * .86; g_ = 40; M.sheet(lambda a, b: (lambda x, y, k: (x * k, y * k, sl(Vector((x * k, y * k, r)))))((a * 2 - 1) * q_, (b * 2 - 1) * q_, max(abs(a * 2 - 1), abs(b * 2 - 1)) / max(1e-6, math.hypot(a * 2 - 1, b * 2 - 1))), g_, g_, D_, th=.001); [(lambda x, y, k: M.ball(k, (x, y, sl(Vector((x, y, r))) + k * .35), D_ if i % 5 else dict(kind='flat', c='#cfcabd', r=.9), n=7, squash=M.r.uniform(.6, .95)))(q * math.cos(a), q * math.sin(a), M.r.uniform(.0022, .0062) if i % 5 else .0022) for i, (a, q) in enumerate([(M.r.uniform(0, 6.28), r * .8 * math.sqrt(M.r.random())) for _ in range(34)])]
         if tilt: M.pop()
         M.pop()
     M.lathe([(0, .006), (.125, .006), (.150, .028), (.158, .028), (.132, 0), (0, 0)], C, at=(-.14, .06, 0), n=80, b=.002); M.push((-.14, .06, .006)); pot(0, 0, .155, .285); M.pop(); pot(.135, .10, .110, .205, c='#bd6d48'); pot(.03, -.135, .078, .145, c='#aa5a38'); pot(.185, -.10, .062, .115, tilt=38, soil=False, c='#c07a55')
