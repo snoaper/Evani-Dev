@@ -1,7 +1,7 @@
 """Vans and minibuses: one tall shell from nose to rear doors, drawn from a few lengths."""
-from car_designs import CARS, bar, bumper, clad, paint, split
-from surf import facing, lathe, outline, pad, spline, tube
-from car import BACK, FRONT, SIDE, UP, sym
+from car_designs import CARS, bar, checks, paint, split
+from surf import facing, outline, pad, smooth, spline
+from car import BACK, SIDE, UP, sym
 
 
 def van(tail, rear, roof, windows=(), **over):
@@ -84,20 +84,20 @@ def poptop(x0, x1, w=.70):
     return f
 
 
-BLOCKS = (lambda v: max(abs(v[2] - .87) - .15, (int((v[0] + 9.1) / .42) + int((v[2] - .72) / .15)) % 2 - .5), 'green2', SIDE), (lambda v: abs(v[2] - .87) - .15, 'yellow2', SIDE)
+BLOCKS = checks(.87, .15, .42, 1.25, -2.92, 'green2', 'yellow2', 2)
 
 CARS.update({
     'panel-van': van(-2.45, -1.52, 1.98, title='Panel van', tags=['van', 'delivery', 'work', 'panel']),
-    'parcel-van': van(-2.95, -1.92, 2.52, title='High-roof parcel van', tags=['van', 'delivery', 'parcel', 'high-roof', 'courier'], colours=paint(.045, .075, .16, .4, .1)),
+    'parcel-van': van(-2.95, -1.92, 2.38, title='High-roof parcel van', tags=['van', 'delivery', 'parcel', 'high-roof', 'courier'], colours=paint(.045, .075, .16, .4, .1)),
     'camper-van': van(-2.45, -1.52, 1.98, [(.32, -.52), (-.76, -2.18)], title='Camper van', tags=['van', 'camper', 'holiday', 'pop-top', 'motorhome'],
                       colours={**paint(.66, .60, .47, .4, 0), 'lower': ((.10, .24, .22), .36, .1, dict(coat=1))}, paints=('lower',), rim=(5, 'other', 'chromerim', .03),
                       rear_glass=[(.66, 1.20, .07), (.62, 1.76, .08)], zones=None, extra=[poptop(.62, -1.90)], seats=[(.72, .46, .66), (.72, -.46, .66), (-1.45, .40, .56), (-1.45, 0, .56), (-1.45, -.40, .56)]),
-    'minibus': van(-2.95, -1.92, 2.52, [(.32, -.52), (-.72, -1.62), (-1.76, -2.72)], title='Minibus', tags=['van', 'minibus', 'bus', 'passenger', 'shuttle'], colours=paint(.36, .37, .38, .36, .7),
+    'minibus': van(-2.95, -1.92, 2.22, [(.32, -.52), (-.72, -1.62), (-1.76, -2.72)], title='Minibus', tags=['van', 'minibus', 'bus', 'passenger', 'shuttle'], colours=paint(.36, .37, .38, .36, .7),
                    rear_glass=[(.66, 1.20, .07), (.60, 1.90, .08)], seats=[(.72, .46, .66), (.72, -.46, .66), *benches((-.35, -1.20, -2.10))]),
 })
-A = van(-2.95, -1.92, 2.60)
+A = van(-2.95, -1.92, 2.42)
 CARS['ambulance'] = {**A, 'title': 'Ambulance', 'tags': ['van', 'ambulance', 'emergency', 'medical'], 'paints': ('green2', 'yellow2'),
                      'colours': {**paint(.78, .74, .12, .4, 0), 'green2': ((.005, .16, .06), .4, 0, dict(coat=.6)), 'yellow2': ((.80, .86, .05), .4, 0, dict(coat=.6))},
                      'zones': [*A['zones'], *BLOCKS], 'extra': [*A['extra'], bar(.55, .62), bar(-2.62, .62)]}
 B = van(-2.45, -1.52, 1.98)
-CARS['camper-van']['zones'] = [*B['zones'][:2], B['zones'][3], (lambda v: v[2] - 1.08, 'lower', lambda n, p: p[0] < 1.99 or p[2] < .9)]
+CARS['camper-van']['zones'] = [*B['zones'][:2], B['zones'][3], (lambda v: v[2] - 1.08 + .115 * smooth(1.35, 2.2, v[0]), 'lower', None)]

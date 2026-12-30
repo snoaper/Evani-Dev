@@ -66,14 +66,18 @@ def rim(radius=.215, width=.19, spokes=5, style='twin', dish=.030, mat='alloy', 
             holes.append((arm(a + .004, pitch * .24, b, pitch * .37, c + pitch / 2), .012))
     for pts, r in holes:
         m.cut(outline(pts, (0, 2), r), inside='drop', mats=(mat,))
-    for k in range(5):
-        q = 2 * math.pi * k / 5 + .3
-        m.cut(circle(.050 * math.cos(q), .050 * math.sin(q), .0095), inside='drop', mats=(mat,))
-        out.join(lathe([(.0085, -.03), (.0085, -.008), (.0065, -.006), (0, -.006)], 'steel', seg=6),
-                 at=(.050 * math.cos(q), w - dish, .050 * math.sin(q)))
+    nuts, ring, big = (5, .050, 1) if hub < .08 else (10, hub * .80, 1.25)      # lorries have ten larger nuts
+    for k in range(nuts):
+        q = 2 * math.pi * k / nuts + .3
+        m.cut(circle(ring * math.cos(q), ring * math.sin(q), .0095 * big), inside='drop', mats=(mat,))
+        out.join(lathe([(.0085 * big, -.03), (.0085 * big, -.008 if big == 1 else .016), (.0065 * big, -.006 if big == 1 else .019), (0, -.006 if big == 1 else .019)], 'steel', seg=6),
+                 at=(ring * math.cos(q), w - dish, ring * math.sin(q)))
     m.lip((mat,), depth=.026, r=.0025, steps=1)
     out.join(m)
-    out.join(lathe([(.027, -.02), (.026, 0), (.022, .003), (0, .004)], 'black', seg=40), at=(0, w - dish - .003, 0))
+    if hub < .08:
+        out.join(lathe([(.027, -.02), (.026, 0), (.022, .003), (0, .004)], 'black', seg=40), at=(0, w - dish - .003, 0))
+    else:
+        out.join(lathe([(hub * .55, -.02), (hub * .54, .035), (hub * .45, .048), (0, .050)], mat, seg=36), at=(0, w - dish - .003, 0))
     return out
 
 
@@ -85,9 +89,9 @@ def brake(radius=.145, y=.02):
 
 
 @lru_cache(None)
-def wheel(radius=.32, rimr=.215, width=.215, spokes=5, style='twin', mat='alloy', dish=.03):
+def wheel(radius=.32, rimr=.215, width=.215, spokes=5, style='twin', mat='alloy', dish=.03, hub=.062):
     m = tyre(radius, rimr, width)
-    return m.join(rim(rimr, width * .86, spokes, style, dish, mat))
+    return m.join(rim(rimr, width * .86, spokes, style, dish, mat, hub))
 
 
 @lru_cache(None)

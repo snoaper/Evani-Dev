@@ -480,7 +480,14 @@ def bend(points, step=.02, radius=.05):
 def pad(size, r, mat, at=(0, 0, 0), puff=0., n=4):
     """Rounded block, optionally puffed out like upholstery."""
     m, h = Mesh(), [s / 2 for s in size]
-    r = min([r] + [x * .98 for x in h])
+    r, n = min([r] + [x * .98 for x in h]), max(n, 3)
+
+    def place(q, half):
+        """Row q of n. Flat faces get a row where the rounding ends, so the edge's shading stays at the edge."""
+        c = half * (-.5 * math.cos(math.pi * q / n) + q / n - .5)
+        if half * (.5 * math.cos(math.pi / n) + .5 - 1 / n) > half - r:
+            return c
+        return (-half if q == 0 else half if q == n else (half - r * .999) * (2 * (q - 1) / (n - 2) - 1))
     for ax in range(3):
         for sg in (-1, 1):
             u, w, rows = (ax + 1) % 3, (ax + 2) % 3, []
@@ -490,14 +497,13 @@ def pad(size, r, mat, at=(0, 0, 0), puff=0., n=4):
                     p = [0., 0., 0.]
                     p[ax] = sg * h[ax]
                     for k, q in ((u, i), (w, j)):
-                        c = -math.cos(math.pi * q / n)
-                        p[k] = h[k] * (.5 * c + .5 * (2 * q / n - 1))
+                        p[k] = place(q, h[k])
                     core = [clamp(p[k], -h[k] + r, h[k] - r) for k in range(3)]
                     d = unit(tuple(p[k] - core[k] for k in range(3)))
                     a, b = p[u] / h[u], p[w] / h[w]
                     out = puff * (1 - a * a) * (1 - b * b)
                     row.append(tuple(core[k] + d[k] * r + (sg * out if k == ax else 0) + at[k] for k in range(3)))
                 rows.append(row)
-            m.grid(rows, mat, flip=sg < 0)
+            m.grid(rows, mat, flip=sg > 0)
     m.shade()
     return m
