@@ -59,6 +59,26 @@
   "sources": {},
   "own_textures": true
  },
+ "heritage-lamp": {
+  "title": "Heritage lamp post",
+  "tags": [
+   "lamp",
+   "lantern",
+   "light",
+   "park",
+   "street",
+   "victorian"
+  ],
+  "size_m": [
+   0.654,
+   3.798,
+   0.456
+  ],
+  "triangles": 21092,
+  "bytes": 914240,
+  "sources": {},
+  "own_textures": true
+ },
  "litter-bin": {
   "title": "Slatted litter bin",
   "tags": [
@@ -118,6 +138,42 @@
   ],
   "triangles": 5476,
   "bytes": 368452,
+  "sources": {},
+  "own_textures": true
+ },
+ "traffic-light": {
+  "title": "Traffic light",
+  "tags": [
+   "junction",
+   "road",
+   "signal",
+   "street"
+  ],
+  "size_m": [
+   0.52,
+   3.095,
+   0.601
+  ],
+  "triangles": 33220,
+  "bytes": 1678552,
+  "sources": {},
+  "own_textures": true
+ },
+ "watering-can": {
+  "title": "Watering can",
+  "tags": [
+   "can",
+   "galvanised",
+   "garden",
+   "water"
+  ],
+  "size_m": [
+   0.582,
+   0.381,
+   0.209
+  ],
+  "triangles": 14234,
+  "bytes": 891824,
   "sources": {},
   "own_textures": true
  },
