@@ -585,12 +585,12 @@
    "tree"
   ],
   "size_m": [
-   5.211,
-   11.003,
-   5.277
+   5.973,
+   11.639,
+   5.7
   ],
-  "triangles": 25752,
-  "bytes": 3091092,
+  "triangles": 40688,
+  "bytes": 2989896,
   "own_textures": true
  },
  "oak": {
