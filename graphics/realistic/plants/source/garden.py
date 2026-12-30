@@ -250,7 +250,7 @@ def fountain(r):
             j = min(int(x), 10)
             p, d = pts[j] + (pts[j + 1] - pts[j]) * (x - j), unit(pts[j + 1] - pts[j])
             dd = unit(d * .8 + rot(side_of(d), d, k * 2.4))
-            leaf(pg, p, dd, side_of(dd), .028 * math.sin(math.pi * (.15 + .8 * k / 130)) ** .5 * r.uniform(.8, 1.3), .0034, w, r, droop=.2, fold=0, wave=0, rows=2, cols=1)
+            leaf(pg, p, dd, side_of(dd), .028 * math.sin(math.pi * (.15 + .8 * k / 130)) ** .5 * r.uniform(.8, 1.3), .0030, w, r, droop=.2, fold=0, wave=0, rows=3, cols=1)
     for g in (lg, pg, sg):
         g.build()
 
