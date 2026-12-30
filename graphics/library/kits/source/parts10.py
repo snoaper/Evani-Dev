@@ -77,7 +77,7 @@ def screw(p, n=(0, -1, 0), r=.006, m='brass'):
             lathe([(r, 0), (r*.9, r*.45), (0, r*.5)], m=m, seg=8, soft=30)
         else:
             cyl(r, r*.5, m=m, seg=12, b=r*.2)
-        mark(r*1.5, r*.28, z=r*.53)
+        mark(r*1.5, r*.28, z=r*.6)
 
 
 def rivet_ring(n, R, z, r, m='brass', start=0., slope=0.):
@@ -706,3 +706,117 @@ def garment(c, L=.72, w=.42, t=.05, sleeve=.5, m='cloth', collar=True, buttons=N
 def hanger(w=.4, m='wood#c79a63'):
     tube([(0, 0, .0), (0, 0, .045), (.022, 0, .07), (.012, 0, .1), (-.012, 0, .1), (-.02, 0, .085)], .0022, 'chrome', 7, 5)
     tube([(-w*.5, 0, -.055), (-w*.3, 0, -.02), (0, 0, .004), (w*.3, 0, -.02), (w*.5, 0, -.055)], [.007, .009, .011, .009, .007], m, 10, 4, flat=.7)
+
+
+# ---- triangle budget
+def thin(target=22000):
+    """Bring a finished model near a triangle budget by simplifying its densest parts, keeping form, colour and seams."""
+    import bpy
+    ps = S.parts
+    n = A([len(p.F) for p in ps], float)
+    target = max(15000, target-450*max(0, len({p.mat for p in ps})-12))  # many materials cost file size too
+    if n.sum() <= target:
+        return
+    span = A([max(float(np.linalg.norm(np.ptp(p.V, axis=0))), 1e-6) for p in ps])
+    area = A([np.linalg.norm(np.cross(p.V[p.F[:, 1]]-p.V[p.F[:, 0]], p.V[p.F[:, 2]]-p.V[p.F[:, 0]]), axis=1).sum()/2 for p in ps])
+    w = (np.maximum(area, 1e-9)*span**.6)**.42
+    # wires and ropes lose their run long before they look too fine
+    low = np.minimum(n, np.maximum(n*np.where(area < .06*span*span, .5, .16), 24))
+    # patterns painted into the points need the points
+    fancy = A([isinstance(p.tint, np.ndarray) and float(np.std(p.tint, axis=0).max()) > .13 for p in ps])
+    low = np.where(fancy, np.maximum(low, np.minimum(n, 4200)*.75), low)
+    a, b = 0., 1e9
+    for _ in range(70):
+        c = (a+b)/2
+        if np.clip(c*w, low, n).sum() > target:
+            b = c
+        else:
+            a = c
+    goal = np.clip(a*w, low, n)
+    seen_ = {}
+    for p, k, g in zip(ps, n, goal):
+        if g > k*.93 or k < 40 or p.block or p.edge is not None:
+            continue
+        L = p.local if len(p.local) == len(p.V) else p.V
+        T = p.tint if isinstance(p.tint, np.ndarray) and len(p.tint) == len(p.V) else None
+        key = (np.round(L, 5).tobytes(), p.F.tobytes(), round(g/k, 2), T is None or T.tobytes())
+        if key not in seen_:
+            me = bpy.data.meshes.new('t')
+            me.from_pydata(L.tolist(), [], p.F.tolist())
+            ob = bpy.data.objects.new('t', me)
+            bpy.context.collection.objects.link(ob)
+            md = ob.modifiers.new('d', 'DECIMATE')
+            md.ratio, md.use_collapse_triangulate = g/k, True
+            dg = bpy.context.evaluated_depsgraph_get()
+            e = ob.evaluated_get(dg).to_mesh()
+            V = np.empty(len(e.vertices)*3, np.float32)
+            e.vertices.foreach_get('co', V)
+            F = np.empty(len(e.polygons)*3, np.int32)
+            e.polygons.foreach_get('vertices', F) if len(e.loops) == len(F) else None
+            bpy.data.objects.remove(ob)
+            bpy.data.meshes.remove(me)
+            V, F = V.reshape(-1, 3).astype(float), F.reshape(-1, 3).astype(int)
+            tint = None
+            if T is not None and len(V):
+                from mathutils.kdtree import KDTree
+                kd = KDTree(len(L))
+                for i, v in enumerate(L.tolist()):
+                    kd.insert(v, i)
+                kd.balance()
+                tint = np.empty((len(V), 3))
+                for i, v in enumerate(V.tolist()):
+                    q = kd.find_n(v, 3)
+                    s = A([1/(d+1e-7) for _, _, d in q])
+                    tint[i] = (T[[j for _, j, _ in q]]*s[:, None]).sum(0)/s.sum()
+            seen_[key] = V, F, tint
+        V, F, tint = seen_[key]
+        if len(F) < 4:
+            continue
+        # the part's own placement, recovered from its points
+        c0 = L.mean(0)
+        if p.local is L:
+            M = np.linalg.lstsq(np.c_[L-c0, np.ones(len(L))], p.V, rcond=None)[0]
+            p.V = np.c_[V-c0, np.ones(len(V))] @ M
+        else:
+            p.V = V
+        p.local, p.F = V, F.copy()
+        if tint is not None:
+            p.tint = tint
+
+
+def asset(theme, name, genres, words='', target=22000):
+    """Register a builder whose result is brought to a triangle budget."""
+    from forge import asset as register
+
+    def wrap(fn):
+        def build():
+            fn()
+            if S.size and (S.lean >= 4 or sum(len(p.F) for p in S.parts) < 90000):
+                thin(target)
+        build.__module__ = fn.__module__
+        register(theme, name, genres, words)(build)
+        return fn
+    return wrap
+
+
+def pad(r, m='gunmetal', glow='#3ac8ff', seg=8, h=.05):
+    """Machined pickup base: stepped foot, lit segments, a dark dish and screws."""
+    lathe([(0, 0), (r*.96, 0), (r, h*.12), (r, h*.38), (r*.95, h*.5), (r*.9, h*.52), (r*.885, h*.42), (r*.845, h*.42), (r*.83, h*.52), (r*.8, h*.95), (r*.76, h), (r*.62, h), (r*.6, h*.8), (0, h*.78)], m=m, seg=56, soft=35)
+    lathe([(r*.888, h*.43), (r*.888, h*.5), (r*.842, h*.5), (r*.842, h*.43)], m='glow'+glow+'*1.8', seg=56)
+    lathe([(r*.5, h*.77), (r*.5, h*.83), (r*.47, h*.83), (r*.47, h*.77)], m='glow'+glow+'*1.6', seg=44)
+    lathe([(0, h*.77), (r*.3, h*.77), (r*.28, h*.9), (r*.2, h*.95), (0, h*.95)], m='steel', seg=32)
+    for i in range(seg):
+        a = i*TAU/seg+.2
+        with at(0, 0, 0, (0, 0, math.degrees(a))):
+            box(r*.09, r*.16, h*.3, (r*.94, 0, h*.3), m, b=h*.05)
+            screw((r*.69, 0, h), (0, 0, 1), r*.022, 'steel')
+            box(r*.1, r*.03, h*.03, (r*.69, r*.2, h*.985), 'black', b=0)
+
+
+def band_text(t, r, z, h, m='white', d=.002, step=.72, a0=0.):
+    """Lettering bent round a cylinder about Z, readable from -Y."""
+    w = h*step/r
+    for i, q in enumerate(t):
+        a = a0+(i-(len(t)-1)/2)*w
+        with at(r*math.sin(a), -r*math.cos(a), z, (0, 0, math.degrees(a))):
+            text(q, h, (0, 0, 0), m, t=d)

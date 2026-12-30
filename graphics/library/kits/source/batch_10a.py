@@ -33,7 +33,7 @@ def _():
                     box(.55, .06, .03, (0, -1.23, z), 'blackiron', b=0)
             # lit double window with a sill on corbels
             surround(.62, 1.35, .12, .14, st, (0, -1.22, 3.42), 7)
-            extr(archway(.62, 1.35), .05, (0, -1.2, 3.42), 'glow#ffd890*1.1', b=0)
+            extr(archway(.62, 1.35), .05, (0, -1.206, 3.42), 'glow#ffd890*1.1', b=0)
             box(.05, .08, 1.3, (0, -1.23, 3.42), 'walnut', b=.01)
             for z in (3.8, 4.2):
                 box(.62, .07, .04, (0, -1.23, z), 'walnut', b=.008)
@@ -76,7 +76,7 @@ def _():
                         lathe([(0, 0), (.07, 0), (.07, .07), (.04, .1), (0, .1)], m=br, seg=20)
             # cornice brackets
             for i in range(7):
-                box(.1, .24, .2, (-1.2+.4*i, -1.42, 10.06), 'mahogany', b=.02, taper=(1, 1.3))
+                box(.1, .24, .2, (-1.2+.4*i, -1.42, 10.045), 'mahogany', b=.02, taper=(1, 1.3))
             # roof slope with standing seams and a round dormer
             for i in range(-4, 5):
                 x = i*.34
@@ -794,7 +794,7 @@ def _():
             fold = math.cos(a*11.4)
             r = e*(1+.07*fold*v*v)
             x, y = W*(r*math.sin(a)*(1+.06*e)+.34*(1-min(r, 1))*(2*u-1)), -L*r*math.cos(a)*.98
-            bowl = H*math.sin(math.pi*min(1, e*.97+.03))**.62*(1-.22*abs(math.sin(a))**3)
+            bowl = H*math.sin(math.pi*min(1, e*.985+.003))**.62*(1-.22*abs(math.sin(a))**3)
             scute = .012*max(0, math.sin(v*30))**4*v*(.4+.6*max(0, fold*s))
             return x, y, s*(bowl+scute)+.06*fold*v**2.2
         return f
@@ -832,10 +832,9 @@ def _():
                 col = ramp(k, *c)
                 col[spot] = lin('#e8fff0')
                 p.tint, p.mat = col, 'gloss#ffffff'
-    for s in sides():        # hinge knuckles
-        blob(.09, (s*.12, .43, .34), 'ceramic#a8937c', (1.4, .6, .6), n=.2, sub=3)
+    tube([(-.2, .375, .33), (-.08, .385, .355), (.08, .385, .355), (.2, .375, .33)], [.015, .03, .03, .015], 'leather#4a3426', 14, 5)   # hinge ligament
     # gill bed and the pearl
-    q = blob(.36, (0, .02, .2), 'gloss', (1.15, .95, .3), n=.1, freq=3, sub=4, seed=4)
+    q = blob(.36, (0, .02, .2), 'gloss', (1.0, .8, .3), n=.08, freq=3, sub=4, seed=4)
     paint(q, lambda p: ramp(.5+.5*np.sin(np.arctan2(p[:, 1]-.3, p[:, 0])*22)*.6, '#c46a88', '#f2b4c0'))
     ball(.125, (0, -.1, .385), 'ceramic#fbf4ee', seg=48, rows=30)
     torus(.1, .035, (0, -.1, .3), 'gloss#e694a8', seg=34, seg2=12)
@@ -1219,8 +1218,8 @@ def _():
         th = k*turns*TAU
         out = np.cos(a)       # +1 on one flank of the frame; mapped below to the outer rim
         base = ramp(.5+.18*np.sin(th*18)+.3*out, '#e8d4b8', '#f7ecdc', '#fffaf2')
-        w = th*6.5+.9*np.abs(np.sin(a))+.35*np.sin(a*3+th)
-        stripe = np.clip((np.sin(w)-.05-.5*(1-np.abs(np.sin(a))**.5)*0)*3.2, 0, 1)
+        w = th*9+.9*np.abs(np.sin(a))+.35*np.sin(a*3+th)
+        stripe = np.clip((np.sin(w)-.05-.5*(1-np.abs(np.sin(a))**.5)*0)*6, 0, 1)
         fade = np.clip((turns*TAU*.96-th)/1.4, 0, 1)*np.clip((th-3)/2, 0, 1)
         rim = np.clip(.55+.75*side(a), 0, 1)
         return base*(1-(stripe*fade*rim)[..., None])+ramp(.5+.5*np.sin(a*5+th*7)*.5, '#7a2e14', '#b8542a')*(stripe*fade*rim)[..., None]
@@ -1231,7 +1230,7 @@ def _():
     side = lambda a: np.cos(a)*sgn
     c0 = A((0, 0, -lo))
     sgn = 1. if U0 @ unit(P[0]-c0) > 0 else -1.
-    sweep(P, lambda k, a: np.interp(k, np.linspace(0, 1, n), R)*(1+.006*np.sin(k*turns*TAU*26))*np.where(np.abs(np.sin(a)) > 0, 1, 1), 'gloss', 40, col, up=(0, 1, 0), flat=.86, caps=False)
+    sweep(P, lambda k, a: np.interp(k, np.linspace(0, 1, n), R)*(1+.006*np.sin(k*turns*TAU*26))*np.where(np.abs(np.sin(a)) > 0, 1, 1), 'gloss', 48, col, up=(0, 1, 0), flat=.86, caps=False)
     e, d = P[-1], unit(P[-1]-P[-2])
     r = R[-1]
     # aperture: thick lip, nacre lining, then the animal
