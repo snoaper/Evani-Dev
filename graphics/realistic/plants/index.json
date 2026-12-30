@@ -300,12 +300,12 @@
    "wildflower"
   ],
   "size_m": [
-   0.652,
-   0.517,
-   0.692
+   0.699,
+   0.46,
+   0.691
   ],
-  "triangles": 44664,
-  "bytes": 1946280,
+  "triangles": 72000,
+  "bytes": 2923860,
   "own_textures": true
  },
  "dracaena": {
