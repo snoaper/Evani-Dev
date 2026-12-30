@@ -112,8 +112,8 @@ def _():
         V = np.vstack([[(c[0]+r*math.cos(a+w*x), c[1]+r*math.sin(a+w*x), z+s*h*(1-x*x)**.5+.01*x) for x in q] for s in (-1, 1)])
         F = [f for j in range(4) for f in ((j, j+1, j+6), (j, j+6, j+5))]
         emit(V, F, 'paint#2f2a27', soft=60)
-    tips = crown(P, R, 'wood#6f6259', 13, .34, 1.55, (4, 2), 44, .09, .09, (.5, .5), .34, .62, (6, 5, 3), .97)
-    sprays(tips, .36, 5600, .25, ('#4f7f28', '#cbe070'), flat=1.05, droop=.75)
+    tips = crown(P, R, 'wood#6f6259', 19, .30, 1.45, (4, 2), 46, .09, .07, (.5, .5), .34, .95, (6, 5, 3), 1.)
+    sprays(tips, .34, 9500, .165, ('#4f7f28', '#cbe070'), flat=1.05, droop=.75)
     grass(.32, 6)
 
 
@@ -122,8 +122,8 @@ def _():
     S.budget = 9000
     P, R = bole([(0, 0, -.05), (.03, -.03, .7), (-.04, .04, 1.6), (.05, .06, 2.6), (0, 0, 3.7), (.05, 0, 4.6)], [.31, .27, .24, .2, .13, .05], 'bark#6a5646', 24, 6, .85, 3, .5, .045, 5)
     tips = crown(P, R, 'bark#6a5646', 10, .4, 1.9, (4, 3), 56, .11, .11, (.55, .5), .5, .5, (8, 5, 3), .98)
-    sprays(tips, .42, 5200, .30, ('#98240f', '#f59a22'), flat=.8)
-    sprays(tips[::4], .44, 1500, .28, ('#c25a14', '#ffd24a'), flat=.8)
+    sprays(tips, .42, 9800, .195, ('#98240f', '#f59a22'), flat=.8)
+    sprays(tips[::4], .44, 2200, .19, ('#c25a14', '#ffd24a'), flat=.8)
     fallen(150, .35, 2.4, .13, .12, ('#a8381c', '#f0a02e'))
     grass(.5, 5, ('#4f5a28', '#a8a04c'))
 
@@ -137,9 +137,9 @@ def _():
         k = 6+i*2
         if k < len(P)-6:
             torus(R[k]*1.02, .008, tuple(P[k]), 'wood#6d5048', (rand(-6, 6), rand(-6, 6), 0), 22, 5)
-    tips = crown(P, R, m, 9, .5, 1.85, (4, 3), 62, .14, .10, (.55, .45), .6, .45, (8, 5, 3), .99)
-    sprays(tips, .38, 6000, .21, ('#e088a8', '#fff0f4'), flat=.72)
-    sprays(tips[::7], .32, 260, .17, ('#8a5a3c', '#b9a05a'), flat=.7)
+    tips = crown(P, R, m, 11, .5, 1.85, (4, 3), 62, .14, .10, (.55, .45), .6, .45, (8, 5, 3), .99)
+    sprays(tips, .38, 10600, .138, ('#ef9dbb', '#fff4f7'), flat=.72)
+    sprays(tips[::7], .32, 420, .12, ('#8a5a3c', '#b9a05a'), flat=.7)
     # single blossoms standing clear of the clouds
     T = np.array([t[0] for t in tips])[S.rng.integers(0, len(tips), 150)]
     N = S.rng.normal(size=T.shape)+[0, 0, .3]
@@ -217,8 +217,8 @@ def _():
         pts, e = limb(P[-1]-d*.08, d*.5+np.array([P[-1][0], P[-1][1], .15])*1.4, rand(.8, 1.1), R[-1]*.95, m, 10, 6, .2, .12, .5, 3)
         r = np.linspace(R[-1]*.95, R[-1]*.45, len(pts))
         tips += crown(pts, r, m, 3, .4, .85, (3, 2), 56, .18, .09, (.6, .5), .62, .3, (6, 5, 3), 1.)
-    sprays(tips, .27, 4600, .19, ('#4b5e36', '#bcc8a0'), 'needles', flat=.85)
-    sprays(tips, .27, 1800, .14, ('#66764c', '#c6cfae'), flat=.85)
+    sprays(tips, .27, 5400, .142, ('#4b5e36', '#bcc8a0'), 'needles', flat=.85)
+    sprays(tips, .27, 2000, .11, ('#66764c', '#c6cfae'), flat=.85)
     T = np.array([t[0] for t in tips])
     for i in S.rng.choice(len(T), 40):
         ball(.016, tuple(T[i]+S.rng.normal(0, .13, 3)), pick('gloss#3b3a2a', 'gloss#5d6a2c', 'gloss#2f2430'), s=(1, 1, 1.3), seg=8, rows=5)
@@ -234,23 +234,23 @@ def _():
     m = 'bark#6d5f4e'
     P, R = bole([(0, 0, -.05), (.1, 0, .7), (-.03, .06, 1.5), (.12, 0, 2.4), (.05, .02, 3.2), (.12, 0, 3.9)], [.36, .31, .28, .24, .17, .07], m, 26, 6, .9, 4, .8, .08, 5)
     tips = crown(P, R, m, 10, .42, 1.75, (4, 2), 52, .1, .11, (.55, .5), .52, .5, (8, 5, 3), .99)
-    sprays(tips, .42, 2300, .22, ('#547a2c', '#bcd36a'), flat=.55)
+    sprays(tips, .42, 4600, .15, ('#547a2c', '#bcd36a'), flat=.55)
     # hanging withes, each a chain of leafy sprays on a thin stem
     C, U, N, L, W, T = [], [], [], [], [], []
     lo, hi = lin('#557a2e'), lin('#bdd36c')
     A = [np.asarray(t[0]) for t in tips]
-    for k in range(420):
+    for k in range(520):
         p = A[k % len(A)]+S.rng.normal(0, .2, 3)*[1, 1, .5]
         o = np.array([p[0], p[1], 0])
         o /= max(np.linalg.norm(o), .2)
         o = o+S.rng.normal(0, .25, 3)*[1, 1, 0]
-        n = max(3, min(9, int((p[2]-rand(.35, 1.4))/.27)))
+        n = max(3, min(12, int((p[2]-rand(.35, 1.4))/.21)))
         q = [p]
         for i in range(n):
             t = i/n
-            q.append(q[-1]+np.array([o[0]*.2*(1-t)**2.2+S.rng.normal(0, .02), o[1]*.2*(1-t)**2.2+S.rng.normal(0, .02), -.27*min(1, .25+t*1.9)]))
+            q.append(q[-1]+np.array([o[0]*.2*(1-t)**2.2+S.rng.normal(0, .02), o[1]*.2*(1-t)**2.2+S.rng.normal(0, .02), -.21*min(1, .25+t*1.9)]))
         q = np.array(q)
-        if k % 4 == 0:
+        if k % 5 == 0:
             tube(q, [.008, .003], 'wood#8a8a4a', 3, 0)
         c = lo+(hi-lo)*rand(.15, .95)
         for i in range(n):
@@ -262,7 +262,7 @@ def _():
             W.append(.24*(1-.35*i/n))
             T.append(np.clip(c*rand(.82, 1.15)*(1+.18*i/n), 0, 1))
     N = np.array(N)
-    flats(C, U, N, np.array(L), .62, 'spray', np.array(T), N+[0, 0, .3])
+    flats(C, U, N, np.array(L), .60, 'spray', np.array(T), N+[0, 0, .3])
     grass(.7, 6)
 
 
@@ -311,7 +311,7 @@ def _():
         d = np.array([math.cos(a), math.sin(a)])
         l = rand(1.75, 2.2)
         s = np.array([-d[1], d[0]])*rand(-.3, .3)
-        tube([(*(d*.95), .55), (*(d*1.25), .2), (*(d*l*.86+s*.5), .05), (*(d*l+s), -.08)], [.26, .2, .11, .03], m, 10, 4)
+        tube([(*(d*.95), .55), (*(d*1.25), .2), (*(d*l*.86+s*.5), .05), (*(d*l+s), -.08)], [.36, .30, .20, .06], m, 11, 4)
     tips = []
     for i in range(9):
         a = i*2.4
@@ -322,7 +322,7 @@ def _():
         pts, e = limb((r*math.cos(a), r*math.sin(a), z), d, rand(1.35, 1.8)*(1-.15*up), .27*(1-.35*up), m, 12, 7, .15, .06, .3, 3)
         rr = np.linspace(.27*(1-.35*up), .08, len(pts))
         tips += crown(pts, rr, m, 4, .5, .8, (3, 2), 52, .19, .12, (.55, .5), .6, .3, (5, 4, 3), 1.)
-    sprays(tips, .24, 3900, .2, ('#4f6d34', '#b2c872'), flat=.6)
+    sprays(tips, .25, 4900, .15, ('#4f6d34', '#b2c872'), flat=.6)
     T = [t[0] for t in tips]
     for i in S.rng.choice(len(T), 12, replace=False):  # hanging fruit pods
         p = T[i]
