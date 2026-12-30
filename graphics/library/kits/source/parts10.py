@@ -873,7 +873,7 @@ def text(s, h, at_=(0, 0, 0), m='white', rot=(0, 0, 0), t=None, w=None):
         for c in s:
             a = adv.get(c, 5.6)*k
             for o, hs in _letter(c, w):
-                extr(o*k+[x+(a-4*k)/2, 0], t, (0, 0, 0), m, b=0, holes=[q*k+[x+(a-4*k)/2, 0] for q in hs])
+                extr(o*k+[x+(a-4*k)/2, 0], t, (0, 0, 0), m, b=0, holes=[q*k+[x+(a-4*k)/2, 0] for q in hs], soft=71)
             x += a
 
 
@@ -969,3 +969,87 @@ def screen(w, h, at_=(0, 0, 0), c='#3ad8ff', seed=1, rot=(0, 0, 0), frame='gunme
                     break
                 box(l, .0008, h*.028, (x+l/2, y, -h*.2-h*.065*j), 'glow'+c+'*.8', b=0)
                 x += l+w*.03
+
+
+# ---- vehicles
+def shell(st, m, sm=5, n=36, e=3., crown=0., tuck=0.):
+    """bodyshell() that returns x(y, z), the half width of the skin there, for seating trim and decals."""
+    s = spline([(*q, *(e, crown, tuck)[len(q)-4:]) for q in st], sm)
+    R = [section(w, zb, zt, y, n, max(ee, 1.6), cr, tu) for y, w, zb, zt, ee, cr, tu in s]
+    loft(R, m, soft=60)
+    Y = A([r[0][1] for r in R])
+
+    def x(y, z):
+        i = int(np.clip(np.searchsorted(Y, y)-1, 0, len(Y)-2))
+        o = []
+        for r in R[i:i+2]:
+            q = r[r[:, 0] >= -1e-6]
+            q = q[np.argsort(q[:, 2])]
+            o.append(np.interp(z, q[:, 2], q[:, 0]))
+        t = np.clip((y-Y[i])/max(Y[i+1]-Y[i], 1e-9), 0, 1)
+        return float(o[0]*(1-t)+o[1]*t)
+    return x
+
+
+def decal(x, pts, w, s, m, off=.003, n=26, t=0., across=2):
+    """Stripe on a shell()'s side: pts are (y, z), w is a width or widths along it."""
+    P = path([(0, *p) for p in pts], n)[:, 1:]
+    d = np.gradient(P, axis=0)
+    d = d/np.linalg.norm(d, axis=1)[:, None]
+    w = np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(w)), w) if np.ndim(w) else np.full(n, w)
+    T = np.linspace(0, 1, n)
+
+    def f(u, v):
+        y, z = (np.interp(u, T, P[:, k]) for k in (0, 1))
+        dy, dz = (np.interp(u, T, d[:, k]) for k in (0, 1))
+        h = np.interp(u, T, w)*(v-.5)
+        y, z = y-dz*h, z+dy*h
+        return s*(x(y, z)+off), y, z
+    return sheet(f, n-1, across, m, t, soft=75)
+
+
+def fender(y, z, r, w, at_x, a0, a1, m='carpaint', t=.012, crown_=.18, lip=True, n=26, rr=None):
+    """Arched mudguard round an axle at (y, z); angles in degrees from +Y, front of the vehicle at 180. rr(k) scales the radius."""
+    a0, a1 = math.radians(a0), math.radians(a1)
+    g = rr or (lambda k: 1.)
+    f = lambda u, v: (at_x+(v-.5)*w, *(lambda q, a: (y+q*math.cos(a), z+q*math.sin(a)))(r*g(u)*(1-crown_*.5*abs(2*v-1)**2.6), a0+(a1-a0)*u))
+    sheet(f, n, 10, m, t, soft=70)
+    if lip:
+        for v in (0, 1):
+            tube([f(u, v) for u in np.linspace(0, 1, n)], t*.75, m, 7, 0)
+    return f
+
+
+def disc_wheel(r, w, R, side=1, m='enamel#d8dadc', holes=8, nuts=8, kind='road', hub='steel', cap=None, lugs=20):
+    """Tyre on a pressed steel disc with hand holes and wheel nuts, turning about local X."""
+    tyre(r, w, R, kind=kind, lugs=lugs)
+    with aim((0, 0, 0), (side, 0, 0)):
+        lathe([(R*.98, -w*.44), (R*1.04, -w*.46), (R*1.05, -w*.4), (R*.92, -w*.3), (R*.88, w*.3), (R*1.04, w*.4), (R*1.05, w*.46), (R*.97, w*.44), (R*.84, w*.3), (R*.8, w*.1), (R*.7, w*.16), (R*.5, w*.24), (R*.42, w*.2), (0, w*.2)], m=m, seg=48, soft=40)
+        lathe([(R*.84, -w*.3), (R*.5, -w*.1), (0, -w*.1)][::-1], m='gunmetal', seg=30)
+        for i in range(holes):
+            with at(*polar(R*.62, i*TAU/holes, w*.2), rot=(0, 24, math.degrees(i*TAU/holes))):
+                lathe([(0, 0), (R*.085, 0), (R*.1, R*.012), (R*.115, 0)], m='black', seg=16)
+        for i in range(nuts):
+            extr(circ(R*.045, 6), R*.09, tuple(polar(R*.32, i*TAU/nuts, w*.2+R*.045)), hub, 'xy', b=R*.008)
+        lathe([(R*.2, w*.2), (R*.19, w*.34), (R*.15, w*.4), (0, w*.41)], m=cap or hub, seg=26)
+
+
+def damper(a, b, r, m='enamel#e8b020', body='steel', turns=7):
+    """Coil-over shock absorber."""
+    a, b = A(a, float), A(b, float)
+    d = b-a
+    rod(tuple(a), tuple(a+d*.55), r*.55, body, seg=14); rod(tuple(a+d*.5), tuple(b), r*.3, 'chrome', seg=12)
+    coil(tuple(a+d*.12), tuple(a+d*.9), r, r*.19, turns, m, 7, 12)
+    for k in (.1, .91):
+        with aim(tuple(a+d*k), tuple(d)):
+            lathe([(0, -r*.12), (r*1.15, -r*.12), (r*1.15, r*.12), (0, r*.12)], m=body, seg=20)
+    for p in (a, b):
+        ball(r*.5, tuple(p), 'rubber', seg=12, rows=8)
+
+
+def handlegrip(a, b, r=.018, m='rubber#1b1c1e'):
+    """Ribbed bar grip with end flanges from a to b."""
+    a, b = A(a, float), A(b, float)
+    L = float(np.linalg.norm(b-a))
+    with aim(tuple(a), tuple(b-a)):
+        lathe([(0, 0), (r*1.5, 0), (r*1.55, r*.3), (r*1.05, r*.6)]+[(r*(1.0 if i % 2 else 1.1), r*.8+(L-r*1.8)*i/12) for i in range(13)]+[(r*1.25, L-r*.4), (r*1.1, L), (0, L)], m=m, seg=22, soft=40)
