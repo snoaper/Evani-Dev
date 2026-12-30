@@ -242,6 +242,24 @@
   "sources": {},
   "own_textures": true
  },
+ "garden-fork": {
+  "title": "Digging fork",
+  "tags": [
+   "digging",
+   "fork",
+   "garden",
+   "tool"
+  ],
+  "size_m": [
+   1.212,
+   0.068,
+   0.185
+  ],
+  "triangles": 8636,
+  "bytes": 671164,
+  "sources": {},
+  "own_textures": true
+ },
  "garden-spade": {
   "title": "Garden spade",
   "tags": [

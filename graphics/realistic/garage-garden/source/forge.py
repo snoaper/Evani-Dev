@@ -10,7 +10,7 @@ import bpy, bmesh, numpy as np
 from mathutils import Matrix, Vector, Euler, noise as mnoise
 
 RES = int(os.environ.get('REAL_RES', 2048))
-SPP = int(os.environ.get('REAL_SPP', 4))
+SPP = int(os.environ.get('REAL_SPP', 3))
 pi = math.pi
 rad = math.radians
 
