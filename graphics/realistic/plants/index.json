@@ -711,12 +711,12 @@
    "variegated"
   ],
   "size_m": [
-   0.761,
-   0.289,
-   0.756
+   0.762,
+   0.29,
+   0.757
   ],
-  "triangles": 22368,
-  "bytes": 2264944,
+  "triangles": 21848,
+  "bytes": 1830628,
   "own_textures": true
  },
  "red-maple-autumn": {
