@@ -25,3 +25,17 @@ Each round: render every model whole and close up, compare it with the real obje
 - Weathered wood on the picnic table, bins, bench, fence and mailbox is greyer and drier.
 
 Most models were rebuilt once with the changes from rounds 2 and 3 together.
+
+## Round 4: signs of use
+- Manhole studs polished by tyres. Barrier: tyre scuffs. Pots: rough potting soil and salt bloom. Picket gate and garden chair: brushed paint with grain, cracks and flakes.
+- Lawn mower: grass clippings, soil and labels. Shelving: boards made of pressed wood flakes. Cable reel: rating plate. Parasol: woven fabric and a plainer pole.
+
+## Round 5: texture use and shapes
+- Rebuilt how each model's surface is laid out on its texture. Many models used less than half of it and the axe used almost none; most now use about 65 to 85 percent, so everything is sharper at the same file size.
+- Ash handles: visible growth rings and a paler, less orange colour.
+- Crowbar claw, axe cutting edge and hammer claw reshaped after the real tools.
+
+## Known limits
+- Very close up (a hand's width away) the largest models still look slightly soft: one 2048 texture covers the whole fence, shelving, parasol or lamp post.
+- The chain-link fence wastes most of its texture, because it is hundreds of thin wires.
+- Dirt and wear are generated, so they are believable but not copied from one real object.
