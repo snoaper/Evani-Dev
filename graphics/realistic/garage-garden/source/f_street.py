@@ -191,7 +191,7 @@ def stop_sign(M):
     M.loft([[(x, y, z) for x, y in rrect(.063, .063, .005, 3)] for z in (0, .30)], P, b=.001); M.hexbolt(.008, (0, -.0315, .2), P, axis='y', rot=(180, 0, 0))
     z = 2.50; oc = lambda r: [(r / math.cos(pi / 8) * math.cos(pi / 8 + i * pi / 4), r / math.cos(pi / 8) * math.sin(pi / 8 + i * pi / 4)) for i in range(8)]; oct_ = lambda r, c: [(p.x, p.y) for p in fillet([(x, y, 0) for x, y in oc(r)], c, 5, True)]
     M.push((0, -s - .0022, z), (90, 0, 0)); M.extr(oct_(.381, .04), .0032, AL, b=.0005); M.extr(oct_(.3795, .039), .0004, WH, at=(0, 0, .0018), b=0); M.extr(oct_(.361, .032), .0004, RED, at=(0, 0, .0021), b=0)
-    M.text('STOP', .335, (0, .004, .0024), WH, d=.0004, sx=.70)
+    M.text('STOP', .335, (0, .004, .0024), WH, d=.0004, sx=.66, w=.016)
     for y in (-.24, .24): M.hexbolt(.008, (0, y, .0022), AL)
     M.pop(); [M.hexbolt(.008, (0, s, z + y), P, axis='y') for y in (-.24, .24)]
 

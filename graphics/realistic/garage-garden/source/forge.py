@@ -537,8 +537,8 @@ class Model:
                 except ValueError: continue
                 for l, (a, c) in zip(fc.loops, q): l[L].uv = (a / nu * lu + o, c / nv * lv + o)
         return s.add(bm, mat, uvdone=True, solid=th, **k)
-    def text(s, t, size, at, mat, rot=(0, 0, 0), d=.0006, bold=True, sx=1.):
-        c = bpy.data.curves.new('t', 'FONT'); c.body = t; c.size = size; c.extrude = d / 2; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.resolution_u = 3
+    def text(s, t, size, at, mat, rot=(0, 0, 0), d=.0006, bold=True, sx=1., w=0.):
+        c = bpy.data.curves.new('t', 'FONT'); c.body = t; c.size = size; c.extrude = d / 2; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.resolution_u = 10 if size > .1 else 5 if size > .02 else 3; c.offset = size * w
         o = bpy.data.objects.new('t', c); bpy.context.collection.objects.link(o); dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); bpy.data.objects.remove(o)
         bm = bmesh.new(); bm.from_mesh(me); [bm.loops.layers.uv.remove(x) for x in list(bm.loops.layers.uv)]
         if bold: bmesh.ops.scale(bm, verts=bm.verts, vec=(1.06 * sx, 1, 1))
@@ -581,18 +581,18 @@ class Model:
         # drop kept (glass) faces out of the atlas by shrinking them to a point
         keep = [i for i, m in enumerate(me.materials) if m.get('keep')]
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
-        bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=.0022, shape_method='AABB' if len(me.polygons) > 60000 else 'CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT')
+        bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT'); favour_visible(me, set(keep)); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=.0022, shape_method='AABB' if len(me.polygons) > 60000 else 'CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT')
         w = ob.modifiers.new('w', 'WEIGHTED_NORMAL'); w.keep_sharp = True; w.weight = 60; me.set_sharp_from_angle(angle=rad(48)); bpy.ops.object.modifier_apply(modifier='w')
         # bake
         sc = C.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = SPP; sc.cycles.use_denoising = False; sc.render.bake.margin = 6; sc.view_settings.view_transform = 'Standard'
         gp = bpy.data.meshes.new('ground'); gp.from_pydata([(-20, -20, -.002), (20, -20, -.002), (20, 20, -.002), (-20, 20, -.002)], [], [(0, 1, 2, 3)]); go = bpy.data.objects.new('ground', gp); C.collection.objects.link(go)
         imgs = {}
         for nm, kind in (('COL', 'EMIT'), ('ORM', 'EMIT'), ('NOR', 'NORMAL')):
-            im = bpy.data.images.new(f'{s.name}_{nm.lower()}', *([res if nm == 'COL' else res // 2] * 2), alpha=False, float_buffer=False); im.colorspace_settings.name = 'sRGB' if nm == 'COL' else 'Non-Color'; imgs[nm] = im
+            im = bpy.data.images.new(f'{s.name}_{nm.lower()}', *([res // 2 if nm == 'ORM' else res] * 2), alpha=False, float_buffer=False); im.colorspace_settings.name = 'sRGB' if nm == 'COL' else 'Non-Color'; imgs[nm] = im
             for m in me.materials:
                 nt = m.node_tree; t = nt.nodes.get('TARGET') or nt.nodes.new('ShaderNodeTexImage'); t.name = 'TARGET'; t.image = im; nt.nodes.active = t
                 if not m.get('keep'): nt.links.new(nt.nodes[nm].outputs[0], nt.nodes['OUT'].inputs[0])
-            sc.cycles.samples = {'COL': SPP, 'ORM': SPP + 1, 'NOR': 3}[nm]; sc.render.bake.margin = 6 if nm == 'COL' else 4
+            sc.cycles.samples = {'COL': SPP, 'ORM': SPP + 1, 'NOR': 2}[nm]; sc.render.bake.margin = 4 if nm == 'ORM' else 6
             sel([ob]); bpy.ops.object.bake(type=kind); 
             im.pack()
         bpy.data.objects.remove(go)
@@ -623,6 +623,37 @@ class Model:
         e['own_textures'] = True
         if not e['moving_parts']: del e['moving_parts']
         return e
+
+
+def favour_visible(me, keep):
+    """Shrink UV islands nobody sees (butt joints, insides, undersides) so the visible ones get more texels."""
+    from mathutils.bvhtree import BVHTree
+    P = [v.co.copy() for v in me.vertices]; polys = me.polygons; bvh = BVHTree.FromPolygons(P, [tuple(p.vertices) for p in polys]); size = max((max(v[i] for v in P) - min(v[i] for v in P)) for i in range(3))
+    dirs = [Vector((math.cos(a) * r, math.sin(a) * r, z)) for z, r, a in [((i + .5) / 9, math.sqrt(1 - ((i + .5) / 9) ** 2), i * 2.39996) for i in range(9)]]; zmin = min(v.z for v in P)
+    uvl = me.uv_layers['atlas'].uv; n = len(me.loops); uv = np.empty(n * 2, 'f'); uvl.foreach_get('vector', uv); uv = uv.reshape(-1, 2)
+    par = list(range(len(polys)))
+    def find(a):
+        while par[a] != a: par[a] = par[par[a]]; a = par[a]
+        return a
+    seen = {}
+    for p in polys:
+        L = list(p.loop_indices); V = list(p.vertices)
+        for i in range(len(V)):
+            a, b = L[i], L[(i + 1) % len(L)]; u, w = V[i], V[(i + 1) % len(V)]; ka, kb = (u, round(float(uv[a, 0]), 5), round(float(uv[a, 1]), 5)), (w, round(float(uv[b, 0]), 5), round(float(uv[b, 1]), 5)); k = (ka, kb) if ka < kb else (kb, ka)
+            if k in seen: par[find(p.index)] = find(seen[k])
+            else: seen[k] = p.index
+    acc = {}
+    for p in polys:
+        r = find(p.index); q = p.normal.to_track_quat('Z', 'Y'); c = p.center + p.normal * size * 2e-4; hit = 0
+        for d in dirs:
+            d = q @ d
+            if d.z < 0 and (c.z - zmin) < -d.z * size * .5: hit += .6    # looks at the floor
+            elif bvh.ray_cast(c, d, size)[0] is not None: hit += 1
+        a = acc.setdefault(r, [0., 0., []]); a[0] += p.area; a[1] += p.area * (1 - hit / len(dirs)); a[2].extend(p.loop_indices)
+    for ar, op, L in acc.values():
+        v = op / max(ar, 1e-12); f = .25 if v < .03 else .5 if v < .12 else .75 if v < .3 else 1.
+        if f < 1: m = uv[L].mean(0); uv[L] = m + (uv[L] - m) * f
+    uvl.foreach_set('vector', uv.ravel())
 
 
 def patch(path):
