@@ -10,7 +10,7 @@ def wheelbarrow(M):
             k = (u - .30) / .70; q = min(1, k / .22); ea = math.sin(q * pi / 2); fl = .035 * ea
             L = .30 + fl + .10 * k; W = .21 + fl + .075 * k; z = .235 * max(0, k - .06 + .06 * (1 - math.cos(q * pi / 2))) / .94
         x = L * cx; y = W * cy; zz = z * (1 + .22 * max(0, -cx) - .10 * max(0, cx)); x -= .07 * z / .235 * max(0, -cx)
-        dent = .0035 * mnoise.noise(Vector((x * 7, y * 7, zz * 7))) * min(1, u * 3)
+        dent = .0062 * mnoise.noise(Vector((x * 7, y * 7, zz * 7))) * min(1, u * 3)
         return (x + dent, y + dent, zz + .335 + dent * .6)
     M.sheet(pan, 34, 88, G_, th=.0016, wrap=True)
     rim = [pan(1, i / 88) for i in range(88)]; M.tube(rim, .0072, G_, n=10, closed=True)
@@ -57,7 +57,7 @@ def spade_handle(M, L, mat, K, top):
     M.pipe(.0185, .0165, .05, (L - .02, 0, 0), K, axis='x')
 
 def garden_spade(M):
-    W = dict(kind='wood', t='ash_veneer', tint='#e6c492', varnish=.35, r=.5, dirt=.6, dust=0., vary=.08); S = dict(kind='steel', c='#aeaca6', r=.36, dirt=.8, rust=.42, dust=.05, brush=1.2); K = dict(kind='dark', c='#2a2c2e', dirt=.6, rust=.25); T = dict(kind='paint', c='#1d2321', r=.4, wear=.4, dirt=.5)
+    W = dict(kind='wood', t='ash_veneer', tint='#e6c492', varnish=.35, r=.5, dirt=.6, dust=0., vary=.08); S = dict(kind='steel', c='#aeaca6', r=.38, dirt=.9, dirtc='#4a3626', mud=.42, rust=.40, dust=.15, brush=1.2); K = dict(kind='dark', c='#2a2c2e', dirt=.6, rust=.25); T = dict(kind='paint', c='#1d2321', r=.4, wear=.4, dirt=.5)
     M.push((-.30, 0, .030), (0, -1.6, 0)); spade_handle(M, .72, W, T, T)
     M.loft([[(x, y, z) for y, z in superell(w, h, 2.2, 36)] for x, w, h in curve([(.22, .040, .040), (.17, .041, .041), (.06, .044, .040), (-.01, .050, .034), (-.05, .066, .018), (-.085, .078, .008)], 4)], K, b=0); [M.rivet(.0045, (x, 0, .0205), S) for x in (.19, .10)]
     def bl(u, v):
@@ -65,7 +65,7 @@ def garden_spade(M):
     M.sheet(bl, 30, 24, S, th=.0022, bevel=.0004); [M.box((.020, .062, .0035), (-.043, s * .060, .0035), K, rot=(s * 4, 0, 0), b=.0016) for s in (-1, 1)]; M.pop()
 
 def garden_fork(M):
-    W = dict(kind='wood', t='ash_veneer', tint='#dcb882', varnish=.3, r=.55, dirt=.7, dust=0., vary=.08); S = dict(kind='dark', c='#4a4845', r=.42, dirt=.8, rust=.4, wear=.4); T = dict(kind='paint', c='#1d2321', r=.4, wear=.4, dirt=.5)
+    W = dict(kind='wood', t='ash_veneer', tint='#dcb882', varnish=.3, r=.55, dirt=.7, dust=0., vary=.08); S = dict(kind='dark', c='#4a4845', r=.42, dirt=.9, dirtc='#4a3626', mud=.38, rust=.40, wear=.5, dust=.15); T = dict(kind='paint', c='#1d2321', r=.4, wear=.4, dirt=.5)
     M.push((-.30, 0, .030), (0, -1.5, 0)); spade_handle(M, .72, W, T, T)
     M.loft([[(x, y, z) for y, z in superell(w, h, 2.2, 32)] for x, w, h in curve([(.20, .040, .040), (.10, .041, .041), (.02, .036, .034), (-.035, .030, .024)], 4)], S); [M.rivet(.0045, (x, 0, .0205), S) for x in (.17, .09)]
     M.tube(fillet([(-.10, -.084, 0), (-.052, -.084, 0), (-.038, 0, 0), (-.052, .084, 0), (-.10, .084, 0)], .03, 6), 1, S, sect=superell(.017, .017, 5, 20), up=(0, 0, 1))
@@ -104,7 +104,7 @@ def secateurs(M):
     M.push((-.048, 0, z), axis='y'); M.spring(.0052, .0009, .030, 7, S); M.pop(); M.box((.018, .008, .004), (-.020, -.004, z + .0075), dict(kind='plastic', c='#1a1a1b'), rot=(0, 0, 35), b=.0014)
 
 def lawn_mower(M):
-    G_ = dict(kind='paint', c='#17653a', r=.24, wear=.3, dirt=.6, dust=.25, ground=.35, peel=1.2, rust=.3, er=.006); K = dict(kind='plastic', c='#1a1b1c', r=.5, dirt=.7, dust=.35, fade=.3); S = dict(kind='galv', dirt=.6, dust=.2); RB = dict(kind='rubber', c='#1d1c1b', dirt=.85, ground=.6, dirtc='#5a5335'); MT = dict(kind='dark', c='#6d6e6e', r=.45, dirt=.6, dust=.3)
+    G_ = dict(kind='paint', c='#17653a', r=.24, wear=.3, dirt=.6, dust=.25, ground=.35, peel=1.2, rust=.3, er=.006); K = dict(kind='plastic', c='#1a1b1c', r=.5, dirt=.7, dust=.35, fade=.3); S = dict(kind='galv', dirt=.6, dust=.2); RB = dict(kind='rubber', c='#1d1c1b', dirt=.85, ground=.6, mud=.25, dirtc='#5a5335'); MT = dict(kind='dark', c='#6d6e6e', r=.45, dirt=.6, dust=.3)
     # stamped deck: rounded skirt with a raised spiral housing
     def deck(u, v):
         t = 2 * pi * v; e = 2 / 3.6; c, s = math.cos(t), math.sin(t); cx, cy = math.copysign(abs(c) ** e, c), math.copysign(abs(s) ** e, s)
@@ -132,7 +132,7 @@ def lawn_mower(M):
     B = dict(kind='fabric', c='#23272a', dirt=.7, dust=.3, weave=.003); M.loft([[(x, y, z) for x, z in [(a, b + zz) for a, b in rrect(w, hh, .05, 6)]] for y, w, hh, zz in [(.285, .36, .17, .175), (.30, .39, .20, .185), (.45, .40, .25, .205), (.62, .385, .27, .215), (.655, .36, .24, .215)]], B, b=.004); M.box((.41, .035, .23), (0, .292, .185), K, b=.010, seg=3); M.tube(fillet([(-.07, .45, .325), (-.07, .45, .36), (.07, .45, .36), (.07, .45, .325)], .02), .007, K, n=12); M.box((.42, .13, .006), (0, .325, .305), K, b=.0025, rot=(-6, 0, 0))
 
 def kettle_grill(M):
-    E_ = dict(kind='paint', c='#121314', r=.16, dirt=.45, dust=.25, peel=.8, fade=.05, wear=.12, under='dark'); AL = dict(kind='steel', c='#bfc1c2', r=.36, dirt=.6, brush=.8); S = dict(kind='steel', c='#c9c8c5', r=.26, dirt=.6); W = dict(kind='wood', t='larch', tint='#e0b080', varnish=.3, r=.5, dust=.1); K = dict(BLK, dirt=.6); R = .285; z = .66
+    E_ = dict(kind='paint', c='#121314', r=.16, dirt=.45, dust=.25, peel=.8, fade=.05, wear=.12, under='dark'); AL = dict(kind='steel', c='#bfc1c2', r=.36, dirt=.6, brush=.8); S = dict(kind='steel', c='#c9c8c5', r=.26, dirt=.6); W = dict(kind='wood', t='red_oak_veneer', tint='#c9a27c', sat=.8, v=.8, varnish=.25, r=.55, dirt=.7, dust=.1); K = dict(BLK, dirt=.6); R = .285; z = .66
     bowl = [(R * math.sin(a), z - R * .82 * math.cos(a)) for a in [pi / 2 * i / 18 for i in range(1, 19)]]; M.lathe([(0, z - R * .82)] + bowl + [(R + .003, z + .008), (R + .006, z + .012)], E_, n=96, caps=(False, False), solid=.002)
     M.part_node('lid', (0, R, z + .012)); lid = [(R + .004, z + .013), (R + .006, z + .020), (R + .001, z + .030)] + [(R * math.cos(a), z + .030 + R * .72 * math.sin(a)) for a in [pi / 2 * i / 18 for i in range(1, 18)]] + [(0, z + .030 + R * .72)]; M.lathe(lid, E_, n=96, caps=(False, False), solid=.002); zt = z + .030 + R * .72
     M.push((0, .115, zt - .021), (-23, 0, 0)); M.lathe([(.045, 0), (.045, .004), (.040, .006), (0, .006)], AL, n=48, b=.0008); [M.cyl(.0085, .0015, (.026 * math.cos(a), .026 * math.sin(a), .0066), dict(kind='flat', c='#0b0b0b', r=.9), n=20, b=.0002) for a in (0, 2.09, 4.19)]; M.box((.012, .006, .016), (.036, 0, .012), AL, b=.001); M.pop()
@@ -179,10 +179,10 @@ def parasol(M):
     M.cyl(.0205, 1.28, (0, 0, .83), W, n=36); M.cyl(.0205, 1.02, (0, 0, 1.98), W, n=36); M.pipe(.0225, .0203, .12, (0, 0, 1.47), BR, n=36)
     n = 8
     def can(u, v):
-        t = v * n; k = int(t) % n; f = t - int(t); a0, a1 = 2 * pi * k / n, 2 * pi * (k + 1) / n; r = R * (.055 + .945 * u); p = Vector((math.cos(a0), math.sin(a0), 0)).lerp(Vector((math.cos(a1), math.sin(a1), 0)), f) * r; e = 4 * f * (1 - f); z = zt - (zt - ze) * (u ** 1.10) - .030 * e * math.sin(pi * min(1, u * 1.0)) - .012 * e * u; q = 1 - .028 * e * u ** 3; w = .0025 * mnoise.noise(Vector((p.x * 9, p.y * 9, 0))) * u; return (p.x * q, p.y * q, z + w)
-    M.sheet(can, 26, n * 14, F, th=.0014, wrap=True)
-    def val(u, v): p = Vector(can(1, v)); t = v * n; f = t - int(t); q = 1 + .006 * math.sin(f * pi * 6) * u; return (p.x * q, p.y * q, p.z - (.115 + .012 * math.sin(pi * f)) * u)
-    M.sheet(val, 8, n * 14, FL, th=.0012, wrap=True); M.tube([Vector(val(1, i / (n * 14))) for i in range(n * 14)], .0018, FL, n=6, closed=True)
+        t = v * n; k = int(t) % n; f = t - int(t); a0, a1 = 2 * pi * k / n, 2 * pi * (k + 1) / n; u_ = max(0., min(1., u)); r = R * (.055 + .945 * u); p = Vector((math.cos(a0), math.sin(a0), 0)).lerp(Vector((math.cos(a1), math.sin(a1), 0)), f) * r; e = 4 * f * (1 - f); z = zt - (zt - ze) * (u ** 1.10) - .052 * e * math.sin(pi * u_ ** .8) - .020 * e * u; q = 1 - .045 * e * u ** 3; w = (.0045 * mnoise.noise(Vector((p.x * 5, p.y * 5, 0))) + .0022 * math.sin(f * 40 + 3 * u) * (1 - e) * u) * u + .0016 * (min(f, 1 - f) < .025); return (p.x * q, p.y * q, z + w)
+    M.sheet(can, 34, n * 26, F, th=.0014, wrap=True)
+    def val(u, v): p = Vector(can(1, v)); t = v * n; f = t - int(t); q = 1 + (.010 * math.sin(f * pi * 7 + int(t) * 1.3) + .004 * math.sin(f * pi * 17)) * u; return (p.x * q, p.y * q, p.z - (.115 + .012 * math.sin(pi * f)) * u)
+    M.sheet(val, 8, n * 26, FL, th=.0012, wrap=True); M.tube([Vector(val(1, i / (n * 26))) for i in range(n * 26)], .0020, FL, n=6, closed=True); M.tube([Vector(can(.965, i / (n * 26))) + Vector((0, 0, .0004)) for i in range(n * 26)], .0010, FL, n=4, closed=True)
     M.lathe([(.135, 0), (.05, .055), (.018, .070)], FL, at=(0, 0, zt - .038), n=n, caps=(False, False), solid=.0014); M.lathe([(.024, 0), (.026, .01), (.016, .025), (.020, .045), (.013, .062), (0, .068)], W, at=(0, 0, zt + .025), n=32, b=.001)
     M.lathe([(.040, -.02), (.044, -.015), (.044, .015), (.040, .02)], W, at=(0, 0, zt - .055), n=40, b=.002); M.lathe([(.040, -.025), (.044, -.02), (.044, .02), (.040, .025)], W, at=(0, 0, 2.02), n=40, b=.002)
     for i in range(n):

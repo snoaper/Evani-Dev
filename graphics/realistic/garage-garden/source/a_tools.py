@@ -17,7 +17,7 @@ def claw_hammer(M):
         R = []; n = 18
         for i in range(n + 1):
             t = i / n; an = t * 1.02; x = -.014 - .098 * math.sin(an) / math.sin(1.02) * .74; zz = z + .004 - .046 * (1 - math.cos(an)) / (1 - math.cos(1.02)) * .95
-            th = .021 * (1 - t) ** .8 + .0022; g = .0003 + .0052 * max(0, (t - .22) / .78) ** .8; wd = .0125 + .0035 * t
+            th = .0205 * (1 - t) ** 1.25 + .0014; g = .0003 + .0058 * max(0, (t - .20) / .80) ** .75; wd = .0125 + .0038 * t ** 1.3
             nx, nz = math.sin(an * .95), math.cos(an * .95)
             R.append([(x + nx * h * -1 * .5, sgn * y, zz + nz * h * .5) for y, h in ((g, -th), (wd, -th), (wd, th), (g, th))])
         M.loft(R, HM, b=.0009, angle=40, seg=2)

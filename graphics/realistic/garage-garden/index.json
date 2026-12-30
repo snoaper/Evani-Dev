@@ -637,6 +637,25 @@
   "sources": {},
   "own_textures": true
  },
+ "secateurs": {
+  "title": "Secateurs",
+  "tags": [
+   "garden",
+   "pruner",
+   "pruning",
+   "shears",
+   "tool"
+  ],
+  "size_m": [
+   0.23,
+   0.022,
+   0.083
+  ],
+  "triangles": 8212,
+  "bytes": 627508,
+  "sources": {},
+  "own_textures": true
+ },
  "step-ladder": {
   "title": "Aluminium step ladder",
   "tags": [
