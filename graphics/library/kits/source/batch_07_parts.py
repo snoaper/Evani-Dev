@@ -193,7 +193,7 @@ def frame_(a, b, up=(0, 0, 1)):
     a, b = np.asarray(a, float), np.asarray(b, float)
     L = np.linalg.norm(b-a)
     x = (b-a)/L
-    up = np.asarray(up, float) if abs(x @ np.asarray(up, float)) < .98 else np.array([0, 1., 0])
+    up = np.asarray(up, float) if abs(x @ np.asarray(up, float)) < .98 else np.array([0, 1., 0] if abs(x[1]) < .9 else [0, 0, 1.])
     y = np.cross(up, x)
     y /= np.linalg.norm(y)
     M = np.eye(4)
@@ -651,3 +651,186 @@ def corner_top(V, F):
     for k in range(3):
         np.add.at(N, F[:, k], n)
     return np.clip(N[:, 2]/np.maximum(np.linalg.norm(N, axis=1), 1e-12), 0, 1)
+
+
+# ---- vehicles, wheels, bodies, grass --------------------------------------------------------------
+def outward(p):
+    """Turn a closed part right side out."""
+    a, b, c = (p.V-p.V.mean(0))[p.F].transpose(1, 0, 2)
+    if np.einsum('ij,ij->i', a, np.cross(b, c)).sum() < 0:
+        p.F = p.F[:, ::-1].copy()
+    return p
+
+
+def body(keys, n, seg, m, pw=2.4, soft=70, x=0.):
+    """Smooth hull along y from key sections (y, z, half width, height above z, depth below z[, x])."""
+    K = np.array([(*k, 0.)[:6] for k in keys], float)
+    d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(K, axis=0), axis=1))]
+    from scipy.interpolate import PchipInterpolator
+    n, seg = few(n, 6), few(seg, 10)
+    Q = PchipInterpolator(d, K)(np.linspace(0, d[-1], n))
+    a = np.arange(seg)*TAU/seg
+    c, s = np.cos(a), np.sin(a)
+    X, Z = np.sign(c)*np.abs(c)**(2/pw), np.sign(s)*np.abs(s)**(2/pw)
+    return outward(loft([np.c_[x+q[5]+q[2]*X, np.full(seg, q[0]), q[1]+np.where(Z > 0, q[3], q[4])*Z] for q in Q], m, soft=soft))
+
+
+def blades(n, R, h, at_=(0, 0, 0), m='leaf#5f8f3a', w=.05, r0=0.):
+    """Grass: n bent blades in one light mesh."""
+    V, F = [], []
+    for i in range(n):
+        a, q, b = rand(0, TAU), math.sqrt(rand((r0/R)**2 if R else 0, 1))*R, rand(0, TAU)
+        o, H = np.array([q*math.cos(a), q*math.sin(a), -.02*h]), h*rand(.55, 1.15)
+        s, l = np.array([-math.sin(b), math.cos(b), 0])*H*w, np.array([math.cos(b), math.sin(b), 0])*H*rand(.15, .6)
+        k = len(V)
+        V += [o-s, o+s, o+l*.3+[0, 0, H*.6]-s*.7, o+l*.3+[0, 0, H*.6]+s*.7, o+l+[0, 0, H]]
+        F += [(k, k+1, k+3), (k, k+3, k+2), (k+2, k+3, k+4)]
+    p = emit(V, F, m, at_, soft=80)
+    return hue(p, lambda V: .55+.45*np.clip(V[:, 2]/h, 0, 1))
+
+
+def tyre(R, w, hub, m='rubber', tread=0, seg=40, groove=0, at_=(0, 0, 0), rot=(0, 0, 0), lite=False):
+    """Tyre about z: bulged side walls, moulded ridge, shoulders and optional tread blocks."""
+    h, t = w/2, R-hub
+    side = [(hub, -h*.72), (hub+t*.12, -h*.86), (hub+t*.45, -h), (hub+t*.5, -h*1.03), (hub+t*.55, -h), (hub+t*.84, -h*.95), (R*.99, -h*.78)]
+    if lite:
+        side = [(hub, -h*.8), (hub+t*.45, -h), (hub+t*.84, -h*.95)]
+    mid = []
+    for i in range(groove):
+        z = h*.78*((i+1)*2/(groove+1)-1)
+        g = h*.05
+        mid += [(R, z-g), (R*.965, z-g*.8), (R*.965, z+g*.8), (R, z+g)]
+    prof = side+[(R, -h*.7)]+mid+[(R, h*.7)]+[(r, -z) for r, z in side[::-1]]
+    seg = few(seg, 12)
+    return lathe(prof+[(hub*.97, 0), prof[0]], at_, m, seg if not tread else max(seg, tread*2), rot, soft=40, **({'flute': (tread, .012)} if tread else {}))
+
+
+def rim(r, w, n, m='gunmetal', nut='chrome', lip=None, dish=.25):
+    """Spoked racing wheel about z facing +z."""
+    lathe([(r*.9, -w*.5), (r*1.02, -w*.5), (r*1.02, w*.5), (r*.95, w*.5), (r*.9, w*.36), (r*.88, -w*.3)], m=m, seg=few(36, 16))
+    if lip:
+        torus(r*.985, r*.03, (0, 0, w*.5), lip, seg=few(36, 16), seg2=6)
+    z = w*(.5-dish)
+    lathe([(0, z-w*.15), (r*.9, -w*.42), (r*.9, -w*.38), (r*.3, z-w*.1)], m='black', seg=few(24, 12))
+    for i in ring(n, 0):
+        for s in (-1, 1):
+            tube([(r*.16, s*r*.05, z), (r*.5, s*r*.07, z+w*.02), (r*.91, s*r*.17, w*.34)], [r*.07, r*.05, r*.06], m, 7, 3, flat=1.4)
+    lathe([(r*.27, z-w*.12), (r*.27, z+w*.02), (r*.2, z+w*.06), (0, z+w*.06)], m=m, seg=20)
+    cyl(r*.12, w*.12, (0, 0, z+w*.05), nut, seg=6)
+
+
+def cartw(r, w, n=8, m='oak', hub='walnut'):
+    """Wooden spoked wheel about x: felloes, iron tyre with nails, turned hub."""
+    with at(rot=(0, 90, 0)):
+        k = n//2 if n > 7 else n
+        for i in range(k):
+            a = np.linspace(i*TAU/k+.012, (i+1)*TAU/k-.012, few(8, 4))
+            o = [(r*.955*math.cos(t), r*.955*math.sin(t)) for t in a]+[(r*.8*math.cos(t), r*.8*math.sin(t)) for t in a[::-1]]
+            p = extr(o, w*.8, (0, 0, -w*.4), m, 'xy', b=w*.07)
+            hue(p, lambda V, q=rand(.68, 1): V[:, 0]*0+q)
+        lathe([(r*.95, -w*.45), (r, -w*.45), (r, w*.45), (r*.95, w*.45), (r*.95, -w*.45)], m='blackiron', seg=few(40, 18), soft=30)
+        for i in ring(k*2, r*.875, 11):
+            rivet(r*.022, (0, 0, w*.4), 'z', 'blackiron')
+        for i in ring(n):
+            tube([(r*.12, 0, 0), (r*.3, 0, 0), (r*.62, 0, 0), (r*.83, 0, 0)], [r*.052, r*.05, r*.036, r*.042], m, 8, 2)
+        lathe([(0, -w*.95), (r*.1, -w*.95), (r*.125, -w*.7), (r*.18, -w*.35), (r*.18, w*.35), (r*.125, w*.7), (r*.1, w*.95), (0, w*.95)], m=hub, seg=few(20, 10), sm=1)
+        for z in (-.62, .62):
+            lathe([(r*.13, z*w-w*.09), (r*.155, z*w-w*.09), (r*.155, z*w+w*.09), (r*.13, z*w+w*.09)], m='blackiron', seg=few(20, 10))
+        lathe([(0, w*.94), (r*.06, w*.94), (r*.05, w*1.1), (0, w*1.12)], m='blackiron', seg=10)
+
+
+def timber(a, b, r, m='bark', tip=None, seg=14, rings=8, cut='pine', wob=.06):
+    """Round log: slightly crooked, knotted, with pale sawn ends or a sharpened point."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    M, L = frame_(a, b, (0, 1, 0))
+    S.stack.append(S.stack[-1] @ M @ mat4((-L/2, 0, 0), (0, 90, 0)))
+    try:
+        n, q = few(seg, 7, r), few(rings, 3)
+        p = lathe([(r*1.04, 0)]+[(r*(1-.08*i/q), L*i/q) for i in range(1, q)]+[(r*.92, L)], m=m, seg=n)
+        rough(p, r*wob, 1.3/r)
+        hue(p, lambda V, k=rand(.7, 1): k*(1-.25*np.clip(waves(V, .8/r, 4), 0, 1)))
+        lathe([(0, .0), (r*1.0, .0)][::-1] if False else [(0, -r*.02), (r*.99, -r*.02), (r*1.0, r*.06)], m=cut, seg=n)
+        if tip:
+            c = lathe([(r*.95, L-r*.03), (r*.55, L+tip*.45), (r*.1, L+tip*.97), (0, L+tip)], m=cut, seg=few(8, 6), soft=20)
+            rough(c, r*.03, 2/r)
+        else:
+            lathe([(r*.92, L-r*.06), (r*.88, L+r*.02), (0, L+r*.02)], m=cut, seg=n)
+    finally:
+        S.stack.pop()
+
+
+# ---- animals --------------------------------------------------------------------------------------
+def facing(p):
+    """Smooth unit normals of a part in its own frame."""
+    V, F = p.local, p.F
+    _, vid = np.unique(np.round(V, 6), axis=0, return_inverse=True)
+    vid = vid.reshape(-1)
+    a, b, c = V[F].transpose(1, 0, 2)
+    f = np.cross(b-a, c-a)
+    N = np.zeros((vid.max()+1, 3))
+    for k in range(3):
+        np.add.at(N, vid[F[:, k]], f)
+    N /= np.maximum(np.linalg.norm(N, axis=1), 1e-12)[:, None]
+    return N[vid]
+
+
+def beast(prims, k, res, fn, m='scale#ffffff', cuts=(), bump=0., freq=30.):
+    """One blended skin coloured by fn(positions, normals); returns its points for seating eyes."""
+    V = sdf(prims, k, res, m, cuts=cuts)
+    p = S.parts[-1]
+    if bump:
+        rough(p, bump, freq, seed=4)
+    p.tint = np.clip(fn(p.local, facing(p)), 0, 1)
+    return V
+
+
+def lay(C, h, w):
+    """Paint hex h over the rows C where w is 1."""
+    return C+(lin(h)-C)*np.clip(w, 0, 1)[:, None]
+
+
+def onpath(p, q):
+    """For every vertex of a part, how far along the path q it lies, 0..1."""
+    from scipy.spatial import cKDTree
+    q = np.asarray(q, float)
+    d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
+    return d[cKDTree(q).query(p.local)[1]]/d[-1]
+
+
+def finray(base, tip, m='leaf#ffffff', c0='#e07020', c1='#f8c080', n=14, nv=4, wave=0., t=0., notch=.06, rib=.0, x=0.):
+    """Fin between a base line and a tip line, both (x, y, z) points, with rays, a ragged hem and a ripple."""
+    B, T = spline(base, 8), spline(tip, 8)
+    ip = lambda P, u: np.array([np.interp(u, np.linspace(0, 1, len(P)), P[:, i]) for i in range(3)])
+    n, nv = few(n, 5), few(nv, 2)
+    L = float(np.linalg.norm(T-B[np.linspace(0, len(B)-1, len(T)).round().astype(int)], axis=1).max())
+    e = np.cross(ip(B, 1)-ip(B, 0), ip(T, .5)-ip(B, .5))
+    e /= max(np.linalg.norm(e), 1e-9)
+
+    def f(u, v):
+        a, b = ip(B, u), ip(T, u)
+        k = 1-notch*(int(round(u*n)) % 2)*v
+        return a+(b-a)*v*k+e*(wave*math.sin(u*9+v*2)*v*L+rib*(1 if int(round(u*n)) % 2 else -1)*(1-.5*v)*L)
+    p = sheet(f, n, nv, m, t)
+    v = np.tile(np.repeat(np.linspace(0, 1, nv+1), n+1), 2 if t else 1)[:len(p.V)]
+    r = np.tile(np.arange(n+1) % 2, (nv+1)*(2 if t else 1))[:len(p.V)]
+    p.tint = mix(c0, c1, v)*(1-.22*r*(1-.4*v))[:, None]
+    return p
+
+
+def scute(L, w, h, at_, m='scale#3f5028', rot=(0, 0, 0)):
+    """Keeled horny plate along y, highest towards the back."""
+    P = [(-w/2, -L/2, 0), (w/2, -L/2, 0), (w/2*.9, L/2, 0), (-w/2*.9, L/2, 0), (0, -L*.42, h*.35), (0, L*.3, h), (0, L*.56, h*.55)]
+    F = [(0, 1, 4), (1, 2, 5), (1, 5, 4), (3, 0, 4), (3, 4, 5), (2, 6, 5), (3, 5, 6), (2, 3, 6)]
+    return emit(P, F, m, at_, rot, soft=25)
+
+
+def claw(at_, L, r, a, m='bone#4a4234', down=.5):
+    """Curved nail pointing along the ground at angle a."""
+    x, y, z = at_
+    c, s = math.cos(a), math.sin(a)
+    return tube([(x, y, z), (x+c*L*.5, y+s*L*.5, z+L*.12), (x+c*L, y+s*L, z-L*down)], [r, r*.75, r*.12], m, 7, 3)
+
+
+def gaussian_filter1d_(x, s=.6):
+    from scipy.ndimage import gaussian_filter1d
+    return gaussian_filter1d(np.asarray(x, float), s, mode='nearest')

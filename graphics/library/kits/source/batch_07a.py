@@ -1883,7 +1883,7 @@ def _():
         rod(tuple(o-u*.0021), tuple(o+u*.0021), .0009, 'gloss'+('#e84a4a', '#4a9ae8', '#f0c83a', '#5ac05a', '#f4f0f0')[i % 5], seg=5)
     with at(.075, -.02, .0035, (0, 0, 20)):
         tube([(0, .075, .002), (0, .0, .004), (0, -.04, .001)], [.003, .0016, .002], 'chrome', 10, 4, flat=.5); p = ball(.011, (0, -.055, .0045), 'chrome', s=(.8, 1.35, .42), lo=-90, hi=0, seg=20)
-    extr(rrect(.1, .1, .004, 3, .012, .0), .0014, m='cloth#e9dfe6', plane='xy', b=.0004) if False else None
+    extr(rrect(.1, .1, .004, 3, .012, .0), .0014, m='cloth~.12#e9dfe6', plane='xy', b=.0004) if False else None
 
 
 @asset('food', 'cheesecake-slice-berry', DE, 'dessert cake plate')
@@ -1928,7 +1928,7 @@ def _():
 
 @asset('food', 'chocolate-box-assorted', DE+' match-3', 'candy gift valentine')
 def _():
-    red, dk, mk, wh = 'gloss#7d1428', '#371a0d', '#7a4424', '#f2e6cc'
+    thrift(2); red, dk, mk, wh = 'gloss#7d1428', '#371a0d', '#7a4424', '#f2e6cc'
     extr(rrect(.31, .21, .008, 4), .034, m=red, plane='xy', b=.002, holes=[rrect(.3, .2, .005, 3)]); box(.3, .2, .006, m=red, b=0); extr(rrect(.312, .212, .009, 4), .002, (0, 0, .031), 'gold', 'xy', b=.0007, holes=[rrect(.302, .202, .006, 3)])
     # moulded tray
     W, H = .298, .198
@@ -1967,7 +1967,7 @@ def _():
                     pass
             for w, L, a, z in ((.032, .2185, 0, .0045), (.032, .3185, 90, .0052)):
                 with at(.07 if a == 0 else 0, .03 if a else 0, 0, (0, 0, a)):
-                    extr(rrect(w, L, .001, 1), .0012, (0, 0, z-.0008), 'cloth#d8a52c', 'xy', b=0); [box(.0016, L+.0004, .0014, (s*w*.44, 0, z-.0008), 'gold', b=0) for s in sides()]
+                    extr(rrect(w, L, .001, 1), .0012, (0, 0, z-.0008), 'cloth~.12#d8a52c', 'xy', b=0); [box(.0016, L+.0004, .0014, (s*w*.44, 0, z-.0008), 'gold', b=0) for s in sides()]
 
 
 @asset('food', 'jelly-dessert-wobbly', DE+' physics-puzzle', 'jello pudding gelatin')
@@ -2019,7 +2019,7 @@ def _():
     lathe([(.0, .0), (.058, 0), (.0635, .002), (.0645, .008), (.062, .013), (.05, .0185), (.03, .0235), (.0125, .026), (.0095, .031), (.014, .0375), (.0165, .044), (.013, .051), (0, .0535)], (0, 0, .1555), 'gloss#d2203a', 40); torus(.0605, .0021, (0, 0, .158), 'chrome', seg=40, seg2=7)
     with at(0, -.0815, .066, (4, 0, 0)):
         extr(rrect(.066, .034, .008, 5), .0015, (0, -.0016, 0), 'leaf#f6ead0', b=.0004); extr(rrect(.061, .029, .006, 5), .0008, (0, -.0028, 0), 'gloss#d2203a', b=0, holes=[rrect(.0592, .0272, .0055, 5)]); sign('SWEETS', .0092, (0, -.0028, -.0046), 'gloss#d2203a', t=.0008, bold=9)
-    a = np.linspace(-1.35, 1.35, 24); [tube([(q*.0578*math.sin(t), -.0578*math.cos(t), .143) for t in np.linspace(0, math.pi, 22)], .0021, 'cloth#f2e2e6', 6, 0, flat=.5) for q in sides()]; [tube([(0, -.06, .143), (s*.012, -.066, .152), (s*.021, -.064, .146), (s*.011, -.064, .138), (0, -.061, .143)], .0021, 'cloth#f2e2e6', 7, 5, flat=.5) for s in sides()]; [tube([(0, -.061, .143), (s*.006, -.068, .13), (s*.012, -.077, .115)], .002, 'cloth#f2e2e6', 7, 5, flat=.5) for s in sides()]
+    a = np.linspace(-1.35, 1.35, 24); [tube([(q*.0578*math.sin(t), -.0578*math.cos(t), .143) for t in np.linspace(0, math.pi, 22)], .0021, 'cloth~.12#f2e2e6', 6, 0, flat=.5) for q in sides()]; [tube([(0, -.06, .143), (s*.012, -.066, .152), (s*.021, -.064, .146), (s*.011, -.064, .138), (0, -.061, .143)], .0021, 'cloth~.12#f2e2e6', 7, 5, flat=.5) for s in sides()]; [tube([(0, -.061, .143), (s*.006, -.068, .13), (s*.012, -.077, .115)], .002, 'cloth~.12#f2e2e6', 7, 5, flat=.5) for s in sides()]
     for k, (x, y, r, rz) in enumerate(((.118, -.035, .027, 10), (.142, .03, .023, -25))):
         with at(x, y, .0065, (0, 0, rz)):
             tube([(0, r*.7, .0), (.002, .12, -.002)], .0019, 'white', 8, 2)
@@ -2152,7 +2152,7 @@ def _():
         with at(x, k*.0215, .0105, (0, a, 0)):
             cane()
     # satin bow
-    G = 'cloth#1f7a36'
+    G = 'cloth~.12#1f7a36'
     for s in sides():
         def lp(u, v):
             a = u*TAU; x = s*(.004+.034*math.sin(a/2)**1.2); return x, -.014+(v-.5)*.004+.0*u, .121+.0135*math.sin(a)*(math.sin(a/2)**.6)+.004*math.sin(a/2)
@@ -2170,7 +2170,7 @@ def _():
 @asset('food', 'wedding-cake-flowers', DE+' party-minigames', 'celebration tiered')
 def _():
     lathe([(0, 0), (.105, 0), (.11, .004), (.1, .01), (.05, .025), (.036, .045), (.032, .06), (.04, .078), (.09, .09), (.19, .097), (.205, .102), (.206, .107), (.2, .109), (0, .109)], m='silver', seg=52); [ball(.0045, (.206*math.cos(a), .206*math.sin(a), .1045), 'silver', seg=8, rows=5) for a in np.arange(44)*TAU/44]
-    ice, z = 'food#fdfaf2', .109
+    thrift(1.8); ice, z = 'wax#fdfaf2', .109
     for k, (r, h) in enumerate(((.17, .13), (.125, .12), (.08, .11))):
         p = lathe([(0, 0), (r, 0), (r, h*.5), (r, h-.012), (r-.004, h-.004), (r-.012, h), (0, h)], (0, 0, z), ice, 64)
         n = int(r*105)
