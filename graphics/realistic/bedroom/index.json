@@ -1,4 +1,59 @@
 {
+ "alarm-clock-twin-bell": {
+  "title": "Twin-bell alarm clock",
+  "tags": [
+   "alarm",
+   "bedroom",
+   "bedside",
+   "brass",
+   "clock"
+  ],
+  "size_m": [
+   0.113,
+   0.177,
+   0.062
+  ],
+  "triangles": 9096,
+  "bytes": 416032,
+  "own_textures": true
+ },
+ "bedside-lamp-ceramic": {
+  "title": "Ceramic bedside lamp with linen shade",
+  "tags": [
+   "bedroom",
+   "bedside",
+   "ceramic",
+   "lamp",
+   "light",
+   "linen"
+  ],
+  "size_m": [
+   0.34,
+   0.547,
+   0.444
+  ],
+  "triangles": 14830,
+  "bytes": 1615068,
+  "own_textures": true
+ },
+ "bench-tufted-linen": {
+  "title": "Tufted end-of-bed bench",
+  "tags": [
+   "bedroom",
+   "bench",
+   "linen",
+   "seat",
+   "tufted"
+  ],
+  "size_m": [
+   1.302,
+   0.496,
+   0.442
+  ],
+  "triangles": 44992,
+  "bytes": 2003916,
+  "own_textures": true
+ },
  "blanket-chest-oak": {
   "title": "Framed oak blanket chest",
   "tags": [
@@ -12,10 +67,10 @@
   "size_m": [
    1.19,
    0.526,
-   0.53
+   0.529
   ],
   "triangles": 7506,
-  "bytes": 666908,
+  "bytes": 667092,
   "own_textures": true
  },
  "bunk-bed-pine": {
@@ -54,7 +109,7 @@
    0.487
   ],
   "triangles": 28252,
-  "bytes": 1513288,
+  "bytes": 1515344,
   "own_textures": true
  },
  "cane-bed-ash": {
@@ -127,10 +182,28 @@
   "size_m": [
    0.91,
    1.18,
-   0.497
+   0.496
   ],
   "triangles": 16488,
-  "bytes": 1260960,
+  "bytes": 1264760,
+  "own_textures": true
+ },
+ "cheval-mirror-mahogany": {
+  "title": "Mahogany cheval mirror",
+  "tags": [
+   "antique",
+   "bedroom",
+   "mahogany",
+   "mirror",
+   "standing"
+  ],
+  "size_m": [
+   0.83,
+   1.584,
+   0.526
+  ],
+  "triangles": 14534,
+  "bytes": 698592,
   "own_textures": true
  },
  "crib-beech": {
@@ -150,6 +223,25 @@
   ],
   "triangles": 26220,
   "bytes": 2302904,
+  "own_textures": true
+ },
+ "cushion-set-mixed": {
+  "title": "Four scatter cushions",
+  "tags": [
+   "bedroom",
+   "cushion",
+   "knit",
+   "linen",
+   "pillow",
+   "velvet"
+  ],
+  "size_m": [
+   1.402,
+   0.394,
+   0.573
+  ],
+  "triangles": 17808,
+  "bytes": 1842812,
   "own_textures": true
  },
  "daybed-spindle-white": {
@@ -187,7 +279,7 @@
    0.466
   ],
   "triangles": 15544,
-  "bytes": 1123284,
+  "bytes": 1130628,
   "own_textures": true
  },
  "dresser-shaker-white": {
@@ -206,7 +298,7 @@
    0.524
   ],
   "triangles": 25298,
-  "bytes": 1568092,
+  "bytes": 1570580,
   "own_textures": true
  },
  "floor-bed-tatami": {
@@ -226,6 +318,42 @@
   ],
   "triangles": 48508,
   "bytes": 3397408,
+  "own_textures": true
+ },
+ "floor-mirror-arched-brass": {
+  "title": "Arched brass floor mirror",
+  "tags": [
+   "bedroom",
+   "brass",
+   "leaning",
+   "mirror",
+   "modern"
+  ],
+  "size_m": [
+   0.76,
+   1.693,
+   0.242
+  ],
+  "triangles": 1980,
+  "bytes": 162636,
+  "own_textures": true
+ },
+ "folded-blankets-stack": {
+  "title": "Stack of folded blankets and a quilt",
+  "tags": [
+   "bedding",
+   "bedroom",
+   "blanket",
+   "folded",
+   "wool"
+  ],
+  "size_m": [
+   0.54,
+   0.438,
+   0.436
+  ],
+  "triangles": 74996,
+  "bytes": 3861088,
   "own_textures": true
  },
  "four-poster-mahogany": {
@@ -266,6 +394,42 @@
   "bytes": 4501732,
   "own_textures": true
  },
+ "jewellery-box-walnut": {
+  "title": "Walnut jewellery box, lid open",
+  "tags": [
+   "bedroom",
+   "box",
+   "jewellery",
+   "velvet",
+   "walnut"
+  ],
+  "size_m": [
+   0.285,
+   0.305,
+   0.299
+  ],
+  "triangles": 34386,
+  "bytes": 1627236,
+  "own_textures": true
+ },
+ "laundry-hamper-wicker": {
+  "title": "Woven willow laundry hamper with liner",
+  "tags": [
+   "basket",
+   "bedroom",
+   "hamper",
+   "laundry",
+   "wicker"
+  ],
+  "size_m": [
+   0.49,
+   0.571,
+   0.354
+  ],
+  "triangles": 75000,
+  "bytes": 4034420,
+  "own_textures": true
+ },
  "lingerie-chest-cherry": {
   "title": "Cherry lingerie chest",
   "tags": [
@@ -278,12 +442,29 @@
    "traditional"
   ],
   "size_m": [
-   0.635,
+   0.634,
    1.34,
    0.466
   ],
   "triangles": 21424,
-  "bytes": 1268472,
+  "bytes": 1269620,
+  "own_textures": true
+ },
+ "mattress-pocket-sprung": {
+  "title": "Tufted pocket-sprung mattress",
+  "tags": [
+   "bedding",
+   "bedroom",
+   "mattress",
+   "ticking"
+  ],
+  "size_m": [
+   1.399,
+   0.285,
+   1.907
+  ],
+  "triangles": 48536,
+  "bytes": 2824204,
   "own_textures": true
  },
  "nightstand-cane-ash": {
@@ -302,7 +483,7 @@
    0.405
   ],
   "triangles": 4922,
-  "bytes": 1359388,
+  "bytes": 1360152,
   "own_textures": true
  },
  "nightstand-iron-industrial": {
@@ -321,7 +502,7 @@
    0.417
   ],
   "triangles": 6552,
-  "bytes": 558044,
+  "bytes": 559900,
   "own_textures": true
  },
  "nightstand-leather-wrapped": {
@@ -340,7 +521,7 @@
    0.435
   ],
   "triangles": 32344,
-  "bytes": 1969064,
+  "bytes": 1969372,
   "own_textures": true
  },
  "nightstand-marble-pedestal": {
@@ -378,7 +559,7 @@
    0.421
   ],
   "triangles": 6418,
-  "bytes": 1061256,
+  "bytes": 1060900,
   "own_textures": true
  },
  "nightstand-walnut-two-drawer": {
@@ -397,7 +578,7 @@
    0.423
   ],
   "triangles": 4636,
-  "bytes": 763768,
+  "bytes": 763664,
   "own_textures": true
  },
  "panel-bed-walnut": {
@@ -417,6 +598,23 @@
   ],
   "triangles": 74980,
   "bytes": 4213688,
+  "own_textures": true
+ },
+ "pillow-stack-white": {
+  "title": "Two plump pillows, one on the other",
+  "tags": [
+   "bedding",
+   "bedroom",
+   "cotton",
+   "pillow"
+  ],
+  "size_m": [
+   0.798,
+   0.494,
+   0.605
+  ],
+  "triangles": 19840,
+  "bytes": 956476,
   "own_textures": true
  },
  "platform-bed-oak": {
@@ -476,6 +674,24 @@
   "bytes": 3534604,
   "own_textures": true
  },
+ "storage-ottoman-velvet": {
+  "title": "Velvet storage ottoman with lifting lid",
+  "tags": [
+   "bedroom",
+   "ottoman",
+   "seat",
+   "storage",
+   "velvet"
+  ],
+  "size_m": [
+   0.927,
+   0.465,
+   0.467
+  ],
+  "triangles": 41412,
+  "bytes": 1548512,
+  "own_textures": true
+ },
  "tufted-bed-linen": {
   "title": "Button-tufted upholstered bed",
   "tags": [
@@ -495,6 +711,61 @@
   "bytes": 4455756,
   "own_textures": true
  },
+ "valet-stand-walnut": {
+  "title": "Walnut valet stand with shirt",
+  "tags": [
+   "bedroom",
+   "clothes",
+   "stand",
+   "valet",
+   "walnut"
+  ],
+  "size_m": [
+   0.443,
+   1.118,
+   0.34
+  ],
+  "triangles": 9008,
+  "bytes": 842080,
+  "own_textures": true
+ },
+ "vanity-stool-velvet": {
+  "title": "Round velvet stool with brass base",
+  "tags": [
+   "bedroom",
+   "seat",
+   "stool",
+   "vanity",
+   "velvet"
+  ],
+  "size_m": [
+   0.417,
+   0.462,
+   0.417
+  ],
+  "triangles": 21264,
+  "bytes": 826832,
+  "own_textures": true
+ },
+ "vanity-table-mirror": {
+  "title": "Painted dressing table with oval mirror",
+  "tags": [
+   "bedroom",
+   "dressing-table",
+   "french",
+   "mirror",
+   "painted",
+   "vanity"
+  ],
+  "size_m": [
+   1.16,
+   1.458,
+   0.525
+  ],
+  "triangles": 19792,
+  "bytes": 1173152,
+  "own_textures": true
+ },
  "wardrobe-armoire-walnut": {
   "title": "Walnut armoire with panelled doors",
   "tags": [
@@ -511,7 +782,7 @@
    0.678
   ],
   "triangles": 13826,
-  "bytes": 1052580,
+  "bytes": 1051292,
   "own_textures": true
  },
  "wardrobe-open-linen": {
@@ -530,7 +801,7 @@
    1.148
   ],
   "triangles": 74992,
-  "bytes": 5989904,
+  "bytes": 5864288,
   "own_textures": true
  },
  "wardrobe-sliding-mirror": {
@@ -549,7 +820,7 @@
    0.64
   ],
   "triangles": 14324,
-  "bytes": 1756472,
+  "bytes": 1756820,
   "own_textures": true
  }
 }

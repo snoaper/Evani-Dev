@@ -274,7 +274,7 @@ def velvet(name, colour, crush=1.0):
     lay = noise(51, 4, 3, 2.1)
     pile = noise(52, 260, 260, .3)
     c = lin(colour)*np.exp(.09*crush*lay+.10*pile)[..., None]
-    n = bump(.5*pile+1.2*noise(53, 40, 30, 1.2), .00022, size)
+    n = bump(.35*pile+.35*noise(53, 40, 30, 1.2), .00022, size)
     return Mat(name, size, c, n, np.clip(.80+.05*lay, 0, 1), sheen=(tuple(np.clip(lin(colour)*2.2+.05, 0, 1)), .38), px=512)
 
 
@@ -385,6 +385,28 @@ def cane(name, tint='#cda873'):
     c = lin(tint)*(shade*np.exp(.08*noise(111, 5, 5, 1.6)))[..., None]
     c = np.where(al[..., None], c, lin(tint)*.6)
     return Mat(name, (.078, .078), c, bump(np.where(al, hgt, .3), .0012, (.078, .078)), np.full_like(u, .5), alpha=al.astype(np.float32))
+
+
+@once
+def glaze(name, colour, pool, rough=.13):
+    """Glassy stoneware glaze that breaks darker and speckled."""
+    size = (.5, .5)
+    n = noise(121, 3, 5, 2.)
+    sp = noise(122, 120, 120, .5)
+    t = step(-.6, 1.6, n+.25*noise(123, 14, 20, 1.4))
+    c = mix(colour, pool, t*.75)
+    c = np.where((sp > 2.6)[..., None], c*.35, c)
+    return Mat(name, size, c, bump(noise(124, 6, 6, 2.), .0006, size), np.clip(rough+.04*t+.02*n, .05, 1))
+
+
+@once
+def willow(name, colour):
+    """Split willow: long fibres, darker nodes and uneven drying."""
+    size = (.4, .1)
+    f = noise(131, 5, 120, 1.0)
+    b = noise(132, 5, 3, 1.6)
+    c = lin(colour)*np.exp(.16*f+.22*b)[..., None]
+    return Mat(name, size, c, bump(f, .0002, size), np.clip(.55+.05*f, 0, 1), px=512)
 
 
 # ---------------------------------------------------------------- packing

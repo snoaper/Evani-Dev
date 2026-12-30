@@ -125,7 +125,8 @@ def place(o, loc=(0, 0, 0), rot=(0, 0, 0)):
 
 
 def board(size, loc, mat, bevel=.002, rot=(0, 0, 0), grain=None, seg=3, name='board'):
-    """Solid timber or panel, `loc` is its centre."""
+    """Solid timber or panel, `loc` is its centre. A hair is planed off each side so that no two boards share a plane."""
+    size = [s-min(.0007, s*.02)*RND.uniform(.2, 1) for s in size]
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1)
     bmesh.ops.scale(bm, vec=size, verts=bm.verts)
@@ -140,6 +141,7 @@ def board(size, loc, mat, bevel=.002, rot=(0, 0, 0), grain=None, seg=3, name='bo
 def prism(pts, depth, loc, mat, rot=(0, 0, 0), bevel=.002, seg=2, grain=None, name='prism', angle=35, holes=()):
     """Outline in the local XZ plane, extruded along Y and centred on it."""
     from mathutils.geometry import tessellate_polygon
+    depth -= min(.0007, depth*.02)*RND.uniform(.2, 1)
     loops = [[Vector((x, 0, z)) for x, z in p] for p in (pts, *holes)]
     bm = bmesh.new()
     flat = [p for lp in loops for p in lp]
@@ -170,7 +172,7 @@ def prism(pts, depth, loc, mat, rot=(0, 0, 0), bevel=.002, seg=2, grain=None, na
     return place(o, loc, rot)
 
 
-def lathe(profile, loc, mat, rot=(0, 0, 0), seg=40, name='turned', smooth_angle=40):
+def lathe(profile, loc, mat, rot=(0, 0, 0), seg=40, name='turned', smooth_angle=40, caps=True):
     """Turned part from (radius, height) points, bottom to top."""
     bm = bmesh.new()
     rings = []
@@ -195,7 +197,7 @@ def lathe(profile, loc, mat, rot=(0, 0, 0), seg=40, name='turned', smooth_angle=
             for lp, (_, _, u, kk) in zip(f.loops, q):
                 lp[uvl].uv = (s[kk]/tu+off, u/seg*max(.25, round(2*math.pi*rm/tv*8)/8))
     for R, flip in ((rings[0], 1), (rings[-1], 0)):
-        if len(R) > 2:
+        if caps and len(R) > 2:
             f = bm.faces.new(R[::-1] if flip else R)
             for lp in f.loops:
                 lp[uvl].uv = (lp.vert.co.x/tu+off, lp.vert.co.y/tv)
