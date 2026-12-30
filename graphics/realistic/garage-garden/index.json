@@ -162,7 +162,7 @@
    0.375
   ],
   "triangles": 42662,
-  "bytes": 1856744,
+  "bytes": 1878044,
   "moving_parts": [
    "reel"
   ],
@@ -1031,7 +1031,7 @@
    0.458
   ],
   "triangles": 8332,
-  "bytes": 949112,
+  "bytes": 1110288,
   "sources": {},
   "own_textures": true
  },
@@ -1108,8 +1108,8 @@
    0.913,
    0.617
   ],
-  "triangles": 18880,
-  "bytes": 1174468,
+  "triangles": 27154,
+  "bytes": 1605892,
   "moving_parts": [
    "drawer_1",
    "drawer_2",
