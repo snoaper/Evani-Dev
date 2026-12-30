@@ -314,6 +314,43 @@ def merlons(w, d, z, n, size, m='stone', t=None):
             box(t, size, size, (s*(w/2-t/2), y, z), m)
 
 
+def eyeball(p, look, r, iris='#6a4a1c', pupil=.45, size=.62, white='#efe8dc', slit=1., lid=None, open_=.62, seg=26):
+    """A real eye at p looking along look: white, ringed iris with fibres, pupil and a clear bulge with a highlight.
+
+    size is the iris radius over r, pupil a share of the iris, slit under 1 narrows the pupil sideways. lid is a material:
+    two eyelids then close the eye down to open_ (0 shut, 1 wide).
+    """
+    n = np.asarray(look, float)/np.linalg.norm(look)
+    az, el = math.degrees(math.atan2(n[1], n[0])), math.degrees(math.asin(np.clip(n[2], -1, 1)))
+    with at(*p, rot=(0, -el, az)):
+        k = math.asin(min(size, .98))
+        th = [0, k*pupil*.55, k*pupil*.98, k*pupil*1.04, k*.62, k*.84, k*.97, k*1.10, k*1.5 if k < .9 else 1.35, 1.75, 2.4, math.pi]
+        i_, w_ = lin(iris), lin(white)
+        dark = np.array([.004, .003, .003])
+        C = [dark, dark, dark, i_*.45, np.minimum(i_*1.15, 1), np.minimum(i_*1.5+.02, 1), i_*.35, w_*.62, w_, w_*[1, .90, .86], w_*[.9, .6, .55], w_*[.8, .4, .4]]
+        a = np.arange(seg)*TAU/seg
+        V, T = [], []
+        for j, t in enumerate(th):
+            s = slit if j in (1, 2, 3) else 1
+            bulge = 1+.055*max(0, 1-(t/k)**2) if t < k else 1
+            V += [(math.cos(t)*r*bulge, math.sin(t)*r*math.cos(b)*s, math.sin(t)*r*math.sin(b)) for b in a]
+            f = .82+.3*((np.arange(seg)*7 % 5)/4) if j in (4, 5) else np.ones(seg)
+            T += list(C[j]*f[:, None])
+        F = []
+        for j in range(len(th)-1):
+            for g in range(seg):
+                u, v = j*seg+g, j*seg+(g+1) % seg
+                F += [(u, u+seg, v+seg), (u, v+seg, v)]
+        emit(V, F, 'gloss#ffffff', soft=80, tint=np.array(T))
+        ball(r*.13, (r*.99, r*.24, r*.30), 'glow#ffffff', s=(.4, 1, 1), seg=8, rows=5)
+        if lid:
+            for up in (1, -1):
+                lo = up*math.radians(62*open_*(1 if up > 0 else .85))
+                sheet(lambda u, v: tuple(r*(1.10+.05*math.sin(v*math.pi))*np.array([math.cos(lo+(up*1.75-lo)*v)*math.sin(math.pi*(.04+.92*u)),
+                                                                                  -math.cos(math.pi*(.04+.92*u)) if up > 0 else math.cos(math.pi*(.04+.92*u)),
+                                                                                  math.sin(lo+(up*1.75-lo)*v)*math.sin(math.pi*(.04+.92*u))])), 14, 5, lid, r*.09, soft=75)
+
+
 def eyes(x, y, z, r, m='gloss#15151a', white=None, look=(0, -1, 0), shine=True):
     for s in sides():
         if white:
@@ -375,6 +412,126 @@ def car(c, L=4.4, W=1.78, cab=((-.75, .92), (-.05, 1.42), (.95, 1.43), (1.75, .9
     cyl(.035, .15, (-.45, b, clear), 'steel', axis='y')
 
 
+def _colour(p):
+    """Linear colour of every vertex of a part."""
+    _, _, h = plain(p.mat)[0].partition('#')
+    base = lin('#'+h[:6]) if h else lin(KINDS[spec_kind(p.mat)][0])
+    return base*(p.tint if isinstance(p.tint, np.ndarray) else np.ones((len(p.V), 3)))
+
+
+def fur(L, flow=(0, .3, -1), parts=None, n=None, w=.75, lift=.32, where=None, vary=.14, bend=.5, tip=1.12):
+    """Cover the last part (or the given ones) with clumps of real hair, coloured by the skin below.
+
+    L is the hair length, or a function of the points. flow is the direction it is combed: a vector or a function of the
+    points, in world space. where keeps only some points, as a mask function. Each clump costs 4 triangles.
+    """
+    parts = [S.parts[-1]] if parts is None else list(parts)
+    T = np.vstack([p.V[p.F] for p in parts])
+    C = np.vstack([_colour(p)[p.F] for p in parts])
+    N = np.vstack([corner_normals(p.V, p.F, 80).reshape(-1, 3, 3) for p in parts])
+    a = np.linalg.norm(np.cross(T[:, 1]-T[:, 0], T[:, 2]-T[:, 0]), axis=1)/2
+    k = float(L(T.mean(1)).mean()) if callable(L) else L
+    n = n or int(min(2600, 1.5*a.sum()/(k*k*w)))
+    i = S.rng.choice(len(a), n, p=a/a.sum())
+    u, v = S.rng.random((2, n))
+    u, v = np.where(u+v > 1, 1-u, u), np.where(u+v > 1, 1-v, v)
+    b = np.c_[1-u-v, u, v][..., None]
+    P, D, K = ((q[i]*b).sum(1) for q in (T, N, C))
+    if where is not None:
+        ok = np.asarray(where(P), bool)
+        P, D, K = P[ok], D[ok], K[ok]
+        n = len(P)
+    if not n:
+        return None
+    D /= np.maximum(np.linalg.norm(D, axis=1), 1e-9)[:, None]
+    f = np.broadcast_to(np.asarray(flow(P) if callable(flow) else flow, float), P.shape)+S.rng.normal(0, .16, P.shape)
+    f = f-(f*D).sum(1)[:, None]*D
+    f /= np.maximum(np.linalg.norm(f, axis=1), 1e-6)[:, None]
+    U = f*(1-lift)+D*lift
+    U /= np.linalg.norm(U, axis=1)[:, None]
+    R = np.cross(U, D)
+    R /= np.maximum(np.linalg.norm(R, axis=1), 1e-9)[:, None]
+    l = (L(P) if callable(L) else np.full(n, L))*S.rng.uniform(.75, 1.2, n)
+    M = S.stack[-1]
+    V, X, Q, H = [], [], [], []
+    tone = S.rng.uniform(1-vary, 1+vary, (n, 1))
+    for t in (0, .5, 1):
+        c = P-D*(l*.035)[:, None]+U*(l*t)[:, None]-D*(l*lift*bend*t*t)[:, None]
+        for s in (-.5, .5):
+            V.append(c+R*(l*w*s)[:, None])
+            X.append(np.tile([s+.5, 1-t], (n, 1)))
+            Q.append(D+f*.25*t+R*s*.35)
+            H.append(np.clip(K*tone*(.80+(tip-.80)*t), 0, 1))
+    st = lambda q: np.stack(q, 1).reshape(n*6, -1)
+    F = np.vstack([np.arange(n)[:, None]*6+q for q in ((0, 1, 3), (0, 3, 2), (2, 3, 5), (2, 5, 4))])
+    I = np.linalg.inv(M)
+    return emit(np.c_[st(V), np.ones(n*6)] @ I.T[:, :3], F, 'furs', tint=st(H), uv=st(X), nrm=st(Q) @ M[:3, :3])
+
+
+def plumage(P, D, N, L, W, col, ends=None, lift=.12, curl=.1, m='feather', cup=.12, seg=3):
+    """Feathers with barbs, a shaft and soft edges, one picture each: roots P, pointing along D, facing N.
+
+    L, W, col and ends (linear colours at root and tip) are single values or one per feather. m is 'feather' or 'barred'.
+    Lay them from the tail to the head so that each row covers the roots of the one before.
+    """
+    P, D, N = (np.atleast_2d(np.asarray(q, float)) for q in (P, D, N))
+    n = max(len(P), len(D), len(N))
+    P, D, N = (np.broadcast_to(q, (n, 3)) for q in (P, D, N))
+    N = N/np.maximum(np.linalg.norm(N, axis=1), 1e-9)[:, None]
+    D = D-N*(N*D).sum(1)[:, None]
+    D = D/np.maximum(np.linalg.norm(D, axis=1), 1e-9)[:, None]
+    L, W = (np.broadcast_to(np.asarray(q, float), n)[:, None] for q in (L, W))
+    C = np.broadcast_to(np.asarray(col, float), (n, 3))
+    E = C if ends is None else np.broadcast_to(np.asarray(ends, float), (n, 3))
+    R = np.cross(D, N)
+    V, X, Q, H = [], [], [], []
+    tone = S.rng.uniform(.93, 1.06, (n, 1))
+    for t in np.linspace(0, 1, seg+1):
+        c = P+D*L*t+N*L*(lift*t-curl*t*t)
+        for u in (-.5, 0, .5):
+            V.append(c+R*W*u-N*W*cup*abs(u)*2*t)
+            X.append(np.tile([u+.5, 1-t], (n, 1)))
+            Q.append(N+R*u*.7+D*.2*t)
+            H.append((C+(E-C)*np.clip((t-.45)/.5, 0, 1))*tone)
+    k = 3*(seg+1)
+    st = lambda q: np.stack(q, 1).reshape(n*k, -1)
+    F = np.vstack([np.arange(n)[:, None]*k+[3*j+i+a for a in f] for j in range(seg) for i in (0, 1) for f in ((0, 1, 4), (0, 4, 3))])
+    return emit(st(V), F, m, tint=np.clip(st(H), 0, 1), uv=st(X), nrm=st(Q))
+
+
+def hair(guides, w, col=('#2a1a10', '#5a3a22'), centre=(0, 0, 0), sm=3, taper=.75, vary=.18):
+    """Locks of hair, one ribbon per guide line from root to tip, shaded as one round head about centre.
+
+    w is the width of a lock. Lay two or three layers of them over a plain cap of the same colour.
+    """
+    lo, hi = lin(col[0]), lin(col[1])
+    V, F, X, Q, H = [], [], [], [], []
+    for g in guides:
+        P = spline(np.asarray(g, float), sm) if len(g) > 2 and sm else np.asarray(g, float)
+        k = len(P)
+        d = np.gradient(P, axis=0)
+        d /= np.maximum(np.linalg.norm(d, axis=1), 1e-9)[:, None]
+        o = P-np.asarray(centre, float)
+        o = o-(o*d).sum(1)[:, None]*d
+        o /= np.maximum(np.linalg.norm(o, axis=1), 1e-9)[:, None]
+        r = np.cross(d, o)
+        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+        t = s/max(s[-1], 1e-9)
+        W = w*(1-(1-taper)*t**2)*rand(.8, 1.15)
+        c = (lo+(hi-lo)*rand())*rand(1-vary, 1+vary)
+        j = len(V)*1
+        for i in range(k):
+            for e in (-.5, .5):
+                V.append(P[i]+r[i]*W[i]*e-o[i]*W[i]*.10*(abs(e) > 0))
+                X.append((e+.5, 1-t[i]))
+                Q.append(o[i]+r[i]*e*.7)
+                H.append(c*(.72+.42*t[i]))
+            if i:
+                q = j+2*i
+                F += [(q-2, q-1, q+1), (q-2, q+1, q)]
+    return emit(V, F, 'strands', tint=np.clip(H, 0, 1), uv=np.array(X), nrm=np.array(Q))
+
+
 def moss(r, p, s=(1, 1, .22), tint=('#4a6426', '#9ab04a')):
     """A cushion of moss draped over whatever already stands below p, ragged at the rim."""
     M = S.stack[-1]
@@ -383,6 +540,8 @@ def moss(r, p, s=(1, 1, .22), tint=('#4a6426', '#9ab04a')):
     sc = float(np.linalg.norm(M[:3, 0]))
     n, m = 9, 34
     R = r*sc*np.array(s[:2])
+    near = (under[..., :2].max(1) > o[:2]-R.max()*1.4).all(1) & (under[..., :2].min(1) < o[:2]+R.max()*1.4).all(1)
+    under = under[near & (under[..., 2].max(1) > o[2]-R.max()*1.2)]
     yaw = math.atan2(M[1, 0], M[0, 0])
     ph = S.rng.uniform(0, TAU, 3)
     G, K = [], []
@@ -433,7 +592,6 @@ def moss(r, p, s=(1, 1, .22), tint=('#4a6426', '#9ab04a')):
     return emit(np.c_[V, np.ones(len(V))] @ I.T[:, :3], F, 'moss', soft=80, tint=lo+(hi-lo)*t)
 
 
-lathe_leafy_moss = moss
 
 
 def plume(pts, L, n, m='leaf', tint=('#3f7a35', '#a8bd58'), w=.045, sweep=.35, droop=.42, r=(.03, .006), stem='leaf#7a8f3a', ends=.18):
