@@ -19,20 +19,16 @@ def coin(x, y, z, rx=0., ry=0., r=.023, m=AU, full=False):
             return lathe([(r*.93, -r*.1), (r, -r*.06), (r, r*.06), (r*.93, r*.1), (r*.8, r*.045), (0, r*.045)], m=m, seg=15, soft=35)
         for s in sides():
             with at(rot=(0, 0 if s > 0 else 180, 0)):
-                lathe([(r, 0), (r, r*.07), (r*.94, r*.1), (r*.84, r*.1), (r*.8, r*.055), (0, r*.055)], m=m, seg=30, soft=35)
-                extr([(-.42*r, -.28*r), (.42*r, -.28*r), (.5*r, .3*r), (.22*r, .02*r), (0, .42*r), (-.22*r, .02*r), (-.5*r, .3*r)], r*.05, (0, 0, r*.05), m, 'xy', b=r*.012); strew(bud_(4, .5, .5), [((.9*r*math.cos(a), .9*r*math.sin(a), r*.098), None, r*.07, '#e0a83a') for a in np.arange(20)*TAU/20], 'gold')
+                lathe([(r, 0), (r, r*.07), (r*.94, r*.1), (r*.84, r*.1), (r*.8, r*.055), (0, r*.055)], m=m, seg=20, soft=35)
+                extr([(-.42*r, -.28*r), (.42*r, -.28*r), (.5*r, .3*r), (.22*r, .02*r), (0, .42*r), (-.22*r, .02*r), (-.5*r, .3*r)], r*.05, (0, 0, r*.05), m, 'xy', b=0); strew(bud_(3, .5, .5), [((.9*r*math.cos(a), .9*r*math.sin(a), r*.098), None, r*.07, '#e0a83a') for a in np.arange(14)*TAU/14], 'gold')
 
 
-def coins(P, r=.023, m='gold', seg=11):
+def coins(P, r=.023, m='gold', seg=9):
     """Heaps of coins as one mesh: P holds (point, normal, brightness)."""
     a = np.arange(seg)*TAU/seg
-    V, F = [], []
-    for k, z in ((.94, -.1), (1, -.05), (1, .05), (.94, .1), (.8, .04)):
-        V += [(k*math.cos(q), k*math.sin(q), z) for q in a]
-    V += [(0, 0, .04)]
-    for i in range(4):
-        F += [f for j in range(seg) for f in ((i*seg+j, i*seg+(j+1) % seg, (i+1)*seg+(j+1) % seg), (i*seg+j, (i+1)*seg+(j+1) % seg, (i+1)*seg+j))]
-    F += [(4*seg+j, 4*seg+(j+1) % seg, 5*seg) for j in range(seg)]
+    V = [(k*math.cos(q), k*math.sin(q), z) for k, z in ((1, -.09), (1, .09), (.8, .05)) for q in a]+[(0, 0, .05)]
+    F = [f for i in range(2) for j in range(seg) for f in ((i*seg+j, i*seg+(j+1) % seg, (i+1)*seg+(j+1) % seg), (i*seg+j, (i+1)*seg+(j+1) % seg, (i+1)*seg+j))]
+    F += [(2*seg+j, 2*seg+(j+1) % seg, 3*seg) for j in range(seg)]
     strew((V, F), [(p, facing(n, rand(0, 6)), r, lin('#e6ae40')*b) for p, n, b in P], m, soft=35)
 
 
@@ -100,12 +96,12 @@ def _():
     H = lambda r: np.interp(r, [0, .06, .13, .21, .28, .34, .4], [.165, .15, .105, .055, .022, .006, .0])  # noqa: E731
     lathe([(0, -.0), (.33, 0), (.28, .012), (.21, .045), (.13, .094), (.06, .138), (0, .15)], m='gold#8a5f1c', seg=30, sm=2)
     P = []
-    for i in range(560):
-        a, r = i*2.39996, .36*math.sqrt((i+.5)/560); z = float(H(r)); s = (float(H(r+.01))-float(H(r-.01)))/.02
+    for i in range(380):
+        a, r = i*2.39996, .36*math.sqrt((i+.5)/380); z = float(H(r)); s = (float(H(r+.01))-float(H(r-.01)))/.02
         n = np.array([-s*math.cos(a)*.8+S.rng.normal(0, .26), -s*math.sin(a)*.8+S.rng.normal(0, .26), 1.]); P.append(((r*math.cos(a)+rand(-.008, .008), r*math.sin(a)+rand(-.008, .008), z+rand(-.003, .007)), n, rand(.82, 1.12)))
     coins(P)
-    for i in range(34):
-        a, r = i*2.39996+.7, .05+.3*math.sqrt(i/34); s = -(float(H(r+.01))-float(H(r-.01)))/.02; t = math.degrees(math.atan(s))
+    for i in range(20):
+        a, r = i*2.39996+.7, .05+.3*math.sqrt(i/20); s = -(float(H(r+.01))-float(H(r-.01)))/.02; t = math.degrees(math.atan(s))
         with at(r*math.cos(a), r*math.sin(a), float(H(r))+.011, (0, 0, math.degrees(a))):
             coin(0, 0, 0, rand(-9, 9), t+rand(-9, 9), full=True)
     for x, y, h in ((-.3, -.17, 9), (.3, -.15, 6), (.345, -.105, 3)):
@@ -301,7 +297,7 @@ def _():
     H = lambda x, y: .2+.165*(1-(x/.37)**2)*(1-(y/.225)**2)**.8+.012*math.sin(x*17+1)*math.cos(y*21)  # noqa: E731
     sheet(lambda u, v: ((2*u-1)*.36, (2*v-1)*.215, H((2*u-1)*.355, (2*v-1)*.212)-.012), 16, 10, 'gold#8a5f1c', 0.)
     P = []
-    for i in range(400):
+    for i in range(250):
         x, y = rand(-.345, .345), rand(-.2, .2); e = .01
         P.append(((x, y, H(x, y)-.004+rand(-.002, .006)), (-(H(x+e, y)-H(x-e, y))/(2*e)*.8+S.rng.normal(0, .25), -(H(x, y+e)-H(x, y-e))/(2*e)*.8+S.rng.normal(0, .25), 1), rand(.82, 1.12)))
     coins(P, .0235)
