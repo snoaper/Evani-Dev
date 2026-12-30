@@ -1,4 +1,24 @@
 {
+ "adirondack-chair": {
+  "title": "Adirondack chair",
+  "tags": [
+   "chair",
+   "furniture",
+   "garden",
+   "painted",
+   "seat",
+   "wood"
+  ],
+  "size_m": [
+   0.807,
+   1.014,
+   0.97
+  ],
+  "triangles": 14062,
+  "bytes": 893564,
+  "sources": {},
+  "own_textures": true
+ },
  "bike-rack": {
   "title": "Bike rack",
   "tags": [

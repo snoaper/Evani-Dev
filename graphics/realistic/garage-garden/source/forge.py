@@ -157,19 +157,23 @@ def L_galv(g, c='#a3a8aa', r=.42, **k):
     col = g.mix(g.step(w, .48, .75, 0., .6), col, hexc('#8d8f8e'))
     return col, g.add(g.fmix(b, r + .1, r - .08), g.step(w, .48, .75, 0., .2)), .9, g.mul(w, .03)
 
-def L_paint(g, c='#a02018', r=.32, peel=1., fade=.25, **k):
+def L_paint(g, c='#a02018', r=.32, peel=1., fade=.25, sun=.2, **k):
     a = g.noise(7., 5., .6); n = g.noise(330., 1.5, .4); st = g.grunge(.7); h = hexc(c)
     col = g.mix(g.mul(g.step(a, .4, .75), fade), h, tuple(x * .7 + .12 for x in h))
-    col = g.hsv(col, .5, 1., g.fmix(st, .88, 1.04))
-    ro = g.add(g.fmix(st, r + .13, r), g.mul(g.scratch(55.), .15))
-    return col, ro, 0., g.mul(n, .035 * peel)
+    fine = g.noise(38., 7., .72); sun = g.mul(g.step(g.up(), -.1, 1.), g.fmix(a, .5, 1.), fade * sun)
+    col = g.hsv(col, .5, g.fmix(fine, .93, 1.05), g.mul(g.fmix(st, .84, 1.05), g.fmix(fine, .88, 1.10)))
+    col = g.mix(sun, col, tuple(x * .72 + .17 for x in h)); sc = g.mul(g.scratch(55.), g.step(fine, .42, .6))
+    col = g.mix(g.mul(sc, .28), col, tuple(x * .55 + .24 for x in h))
+    ro = g.add(g.add(g.fmix(st, r + .15, r - .02), g.mul(sc, .18)), g.add(g.mul(sun, .5), g.mul(g.sub(fine, .5), .16)))
+    return col, ro, 0., g.add(g.mul(n, .035 * peel), g.add(g.mul(fine, .05 * peel), g.mul(sc, -.02)))
 
 def L_plastic(g, c='#1d1d1f', r=.48, grain=1., fade=.15, **k):
     n = g.noise(900., 2., .5); a = g.noise(6., 4.); st = g.grunge(.5); h = hexc(c)
     col = g.mix(g.mul(a, fade), h, tuple(x * .8 + .09 for x in h))
-    sc = g.scratch(60., .7)
-    col = g.mix(g.mul(sc, .25), col, tuple(x * .6 + .22 for x in h))
-    return col, g.add(g.fmix(st, r + .1, r), g.mul(sc, .12)), 0., g.mul(n, .05 * grain)
+    fine = g.noise(30., 7., .72); sc = g.mul(g.scratch(75., .7), g.step(g.noise(9., 3.), .45, .62)); scf = g.mul(g.step(g.noise(120., 4., .75, g.uv(), (1., .22, 1)), .58, .72), g.step(fine, .52, .66))
+    col = g.hsv(col, .5, 1., g.mul(g.fmix(fine, .86, 1.12), g.fmix(st, .92, 1.03)))
+    col = g.mix(g.add(g.mul(sc, .22), g.mul(scf, .16)), col, tuple(x * .6 + .22 for x in h))
+    return col, g.add(g.fmix(st, r + .12, r - .03), g.add(g.mul(sc, .12), g.add(g.mul(scf, .14), g.mul(g.sub(fine, .5), .14)))), 0., g.add(g.mul(n, .05 * grain), g.mul(fine, .04))
 
 def L_rubber(g, c='#1b1a19', r=.78, **k):
     n = g.noise(500., 3., .6); a = g.noise(14., 5., .65); h = hexc(c)
@@ -265,16 +269,21 @@ def material(spec):
     m = bpy.data.materials.new(key); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); g = G(nt)
     s = dict(spec); kind = s.pop('kind')
     wear, under, rust, dirt, ground, dust, er = (s.pop(k, d) for k, d in (('wear', 0.), ('under', 'steel'), ('rust', 0.), ('dirt', .5), ('ground', 0.), ('dust', .15), ('er', .007)))
+    rain = s.pop('rain', min(1., .35 + .5 * ground) if ground else 0.); bleed = s.pop('bleed', rust * .6 if ground or rain else 0.)
     dirtc = hexc(s.pop('dirtc', '#4a3d30'))
+    if kind == 'paint': s.setdefault('sun', 1. if ground or rain else .2)
     a = LAYERS[kind](g, **s)
     if wear:
-        brk = g.noise(45., 6., .7); big = g.noise(6., 4.)
+        brk = g.noise(34., 5., .58); big = g.noise(6., 4.)
         mask = g.step(g.add(g.mul(g.edge(er), .62), g.add(g.mul(brk, .55), g.mul(big, .30))), 1.00 - .40 * wear, 1.07 - .40 * wear)
         spots = g.mul(g.step(g.noise(28., 7., .72), .78 - .14 * wear, .795 - .14 * wear), g.step(big, .5, .6))
         mask = g.m('MAXIMUM', mask, spots)
         b = LAYERS[under](g)
         if under == 'steel' and rust: b = over(g, b, L_rust(g), g.step(g.noise(20., 5.), .6 - .4 * rust, .75 - .4 * rust))
         b = (b[0], b[1], b[2], g.add(b[3], -.25))
+        if kind == 'paint':
+            halo = g.step(g.add(g.mul(g.edge(er), .62), g.add(g.mul(brk, .55), g.mul(big, .30))), .95 - .40 * wear, 1.02 - .40 * wear)
+            a = (g.mix(g.mul(halo, .45), a[0], g.mix(.5, a[0], hexc('#3a2a20'))), g.add(a[1], g.mul(halo, .10)), a[2], a[3])
         a = over(g, a, b, mask)
     elif rust:
         f = g.step(g.add(g.noise(16., 7., .7), g.mul(g.inv(g.ao(.02)), .35)), .78 - .4 * rust, .9 - .4 * rust)
@@ -284,6 +293,12 @@ def material(spec):
     if dirt:
         f = g.mul(g.step(g.add(g.inv(g.ao(.03)), g.mul(g.sub(grime, .5), .5)), .18, .75), dirt)
         d = (dirtc, .9, 0., h); col, ro, me, h = over(g, (col, ro, me, h), d, f)
+    if rain:   # rain has washed dirt down the upright faces in runs
+        v = g.xf(g.pos(), (1, 1, .035)); side = g.step(g.m('ABSOLUTE', g.up()), .75, .3)
+        run = g.mul(g.step(g.noise(48., 4., .62, v), .50, .70), g.step(g.noise(5., 4.), .36, .62), side)
+        thin = g.mul(g.step(g.noise(150., 2., .5, v), .60, .70), g.step(g.noise(7., 4.), .42, .60), side)
+        col, ro, me, h = over(g, (col, ro, me, h), (dirtc, .85, 0., h), g.mul(g.m('MAXIMUM', run, thin), .42 * rain))
+        if bleed: col = g.mix(g.mul(g.step(g.noise(30., 4., .6, g.xf(g.pos(), (1, 1, .06), 0., (7, 3, 0))), .60, .74), g.step(g.noise(6., 4.), .46, .62), side, .75 * min(1., bleed)), col, hexc('#7b4220'))
     if ground:
         f = g.mul(g.step(g.add(g.z(), g.mul(g.sub(grime, .5), .35)), .28, -.02), g.step(grime, .25, .7), ground)
         col, ro, me, h = over(g, (col, ro, me, h), (hexc('#6e5f4c'), .95, 0., h), f)
