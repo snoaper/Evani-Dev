@@ -41,6 +41,28 @@
   "sources": {},
   "own_textures": true
  },
+ "bench-vice": {
+  "title": "Bench vice",
+  "tags": [
+   "clamp",
+   "garage",
+   "tool",
+   "vise",
+   "workshop"
+  ],
+  "size_m": [
+   0.245,
+   0.201,
+   0.3
+  ],
+  "triangles": 12748,
+  "bytes": 1018644,
+  "moving_parts": [
+   "slide"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
  "bike-rack": {
   "title": "Bike rack",
   "tags": [
