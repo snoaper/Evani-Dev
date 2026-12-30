@@ -1,0 +1,797 @@
+"""Sculpting and hard-surface helpers for batch 4: blended solids with painted colour, posed people, panels and fasteners."""
+from families import *  # noqa: F401,F403
+from forge import S
+
+
+def save(k):
+    """Call first in a builder with many parts: spends fewer triangles on each."""
+    S.lean *= k
+
+
+# ---- blended solids ----------------------------------------------------------------------------
+def cone(a, b, ra, rb=None, c=None, k=None, w=1.):
+    """Round cone between two points. w under 1 only paints: the shape is left alone within that share."""
+    return dict(t='c', a=np.asarray(a, float), b=np.asarray(b, float), r=(ra, ra if rb is None else rb), c=c, k=k, w=w)
+
+
+def ell(p, r, c=None, k=None, rot=None, w=1.):
+    return dict(t='e', a=np.asarray(p, float), r=np.asarray(r, float)*np.ones(3), c=c, k=k, R=None if rot is None else rotm(rot), w=w)
+
+
+def slab(p, half, r=.01, c=None, k=None, rot=None, w=1.):
+    """Box with rounded edges, by centre and half size."""
+    return dict(t='b', a=np.asarray(p, float), h=np.asarray(half, float), r=r, c=c, k=k, R=None if rot is None else rotm(rot), w=w)
+
+
+def paint(q):
+    """Turn a primitive into colour only."""
+    return dict(q, w=0.)
+
+
+def _dist(P, q):
+    d = P-q['a']
+    if q.get('R') is not None:
+        d = d @ q['R']
+    if q['t'] == 'e':
+        s = q['r']
+        e, g = np.sqrt((d*d/(s*s)).sum(-1)), np.sqrt((d*d/s**4).sum(-1))
+        return e*(e-1)/np.maximum(g, 1e-6)
+    if q['t'] == 'b':
+        m = np.abs(d)-q['h']+q['r']
+        return np.linalg.norm(np.maximum(m, 0), axis=-1)+np.minimum(m.max(-1), 0)-q['r']
+    u = q['b']-q['a']
+    t = np.clip((d @ u)/max(u @ u, 1e-12), 0, 1)
+    return np.linalg.norm(d-t[..., None]*u, axis=-1)-(q['r'][0]+(q['r'][1]-q['r'][0])*t)
+
+
+def _field(P, prims, k, cuts, disp):
+    f = None
+    for q in prims:
+        if not q['w']:
+            continue
+        d = _dist(P, q)
+        if f is None:
+            f = d
+            continue
+        kk = q['k'] or k
+        h = np.maximum(kk-np.abs(f-d), 0)/kk
+        f = np.minimum(f, d)-h*h*h*kk/6
+    for q in cuts:
+        d = -_dist(P, q)
+        kk = q['k'] or k
+        h = np.maximum(kk-np.abs(f-d), 0)/kk
+        f = np.maximum(f, d)+h*h*h*kk/6
+    return f-disp(P) if disp else f
+
+
+def sculpt(prims, k=.02, cell=.01, m='skin', cuts=(), disp=None, tol=None, at_=(0, 0, 0), rot=(0, 0, 0), soft=80, blur=None, base='#ffffff', shade=None):
+    """Blend primitives into one closed skin with cells of the given size. disp(P) raises the surface, tol is the
+    simplification error, blur the softness of the painted colour and shade(P) a last colour multiplier."""
+    from skimage.measure import marching_cubes
+    import manifold3d as mf
+    grow = S.lean**.35 if S.size else 1.7
+    cell, tol = cell*grow, (cell*.07 if tol is None else tol)*S.lean
+    lo, hi = np.full(3, 1e9), np.full(3, -1e9)
+    for q in prims:
+        if q['w']:
+            r = np.full(3, max(q['r'])) if q['t'] == 'c' else q['r'] if q['t'] == 'e' else q['h']
+            if q.get('R') is not None:
+                r = np.full(3, np.linalg.norm(r))
+            for c in (q['a'], q.get('b', q['a'])):
+                lo, hi = np.minimum(lo, c-r), np.maximum(hi, c+r)
+    lo, hi = lo-cell*3-k*.3, hi+cell*3+k*.3
+    dims = np.ceil((hi-lo)/cell).astype(int)+1
+    if np.prod(dims) > 9e6:
+        raise ValueError(f'sculpt grid {dims}')
+    f = np.empty(dims)
+    y, z = np.meshgrid(*[lo[i]+np.arange(dims[i])*cell for i in (1, 2)], indexing='ij')
+    for i in range(dims[0]):
+        f[i] = _field(np.stack([np.full_like(y, lo[0]+i*cell), y, z], -1), prims, k, cuts, disp)
+    V, F, _, _ = marching_cubes(np.pad(f, 1, constant_values=cell), 0, spacing=(cell,)*3)
+    V = V-cell+lo
+    fn = lambda P: _field(P, prims, k, cuts, disp)
+
+    def settle(V, n):
+        e = cell*.25
+        for _ in range(n):
+            d = fn(V)
+            g = np.stack([fn(V+e*np.eye(3)[i])-fn(V-e*np.eye(3)[i]) for i in range(3)], 1)/(2*e)
+            V = V-np.clip(d, -cell*.5, cell*.5)[:, None]*g/np.maximum((g*g).sum(1), .3)[:, None]
+        return V
+    # weld slivers, then drop the triangles flat areas do not need
+    q = np.round(V/(cell*.34)).astype(int)
+    _, inv = np.unique(q, axis=0, return_inverse=True)
+    inv = inv.reshape(-1)
+    cnt = np.bincount(inv)
+    V = np.stack([np.bincount(inv, V[:, i])/cnt for i in range(3)], 1)
+    F = inv[F]
+    F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
+    V = settle(V, 2)
+    a, b, c = V[F].transpose(1, 0, 2)
+    if np.einsum('ij,ij->i', a, np.cross(b, c)).sum() < 0:
+        F = F[:, ::-1]
+    s = mf.Manifold(mf.Mesh64(V, F.astype(np.uint64)))
+    if s.status() == mf.Error.NoError:
+        g = s.simplify(tol).to_mesh64()
+        V, F = np.asarray(g.vert_properties)[:, :3], np.asarray(g.tri_verts).astype(int)
+    T = None
+    if any(q['c'] for q in prims) or shade:
+        T = np.broadcast_to(lin(base), V.shape).copy()
+        w0 = blur or k*.5
+        body = [q for q in prims if q['w']]
+        ds = np.stack([_dist(V, q) for q in body])
+        w = np.exp(-np.minimum((ds-ds.min(0))/w0, 60))
+        T = (w.T @ np.array([lin(q['c'] or base) for q in body]))/w.sum(0)[:, None]
+        for q in prims:
+            if not q['w']:
+                t = np.clip(.5-_dist(V, q)/(q['k'] or w0), 0, 1)
+                t = (t*t*(3-2*t))[:, None]
+                T = T+(lin(q['c'])-T)*t
+        if shade:
+            s_ = np.asarray(shade(V))
+            T = T*(s_[:, None] if s_.ndim == 1 else s_)
+        T = np.clip(T, 0, 1)
+    emit(V, F, m+('#ffffff' if T is not None and '#' not in m else ''), at_, rot, soft=soft, tint=T)
+    return V
+
+
+def wrinkles(spots, base=0., freq=22., seed=3):
+    """Cloth folds for sculpt: each spot is (centre, radius, direction, height[, waves per metre])."""
+    def fn(P):
+        q = P.reshape(-1, 3)
+        n = waves(q, 7., seed, 3)
+        out = base*waves(q, freq, seed+1, 3) if base else np.zeros(len(q))
+        for c, r, d, h, *fr in spots:
+            e = q-np.asarray(c, float)
+            d = np.asarray(d, float)
+            d = d/np.linalg.norm(d)
+            g = np.exp(-(e*e).sum(1)/(r*r))
+            s = np.sin((e @ d+.022*n)*TAU*(fr[0] if fr else 26))
+            out += h*g*(1-2*np.abs(s)**.7)
+        return out.reshape(P.shape[:-1])
+    return fn
+
+
+def mottled(lo=.88, hi=1.06, freq=6., seed=5):
+    return lambda P: lo+(hi-lo)*np.clip(.5+.6*waves(P, freq, seed, 4), 0, 1)
+
+
+def frame(p, x, z):
+    """Matrix with its origin at p, local X along x and local Z as near z as it can be."""
+    x = np.asarray(x, float)/np.linalg.norm(x)
+    z = np.asarray(z, float)
+    z = z-x*(z @ x)
+    z /= np.linalg.norm(z)
+    M = np.eye(4)
+    M[:3, :3], M[:3, 3] = np.c_[x, np.cross(z, x), z], p
+    return M
+
+
+@contextlib.contextmanager
+def within(M):
+    S.stack.append(S.stack[-1] @ M)
+    try:
+        yield
+    finally:
+        S.stack.pop()
+
+
+# ---- people ----------------------------------------------------------------------------------------
+def hand(p, d, thumb, side, sk='#d9a07a', curl=.35, s=1., glove=None, spread=1., cell=.0036):
+    """Hand from the wrist p with fingers along d and the thumb side towards thumb. side is -1 for the right hand.
+    curl goes from flat (0) to a fist (1). Returns the middle of the grip."""
+    z = -np.asarray(d, float)/np.linalg.norm(d)
+    if curl < .7:  # an open hand follows the forearm, a fist follows what it holds
+        thumb = np.asarray(thumb, float)-z*(z @ np.asarray(thumb, float))
+    M = frame(p, thumb, z)
+    # palms face local -Y; mirror one hand so both do
+    fl = -1 if (M[:3, 1] @ np.cross(M[:3, 0], -z))*side < 0 else 1
+    M[:3, 1] *= -fl
+    arm_ = M[:3, :3].T @ z*.055
+    M[:3, :3] *= s
+    G = [slab((0, 0, -.052), (.040, .0135, .046), .013), cone(arm_, (0, 0, -.025), .0265, .025), ell((.024, -.008, -.035), (.018, .015, .03)), ell((-.026, -.006, -.05), (.014, .013, .033))]
+    nails = []
+    for i, (x, l) in enumerate(((.030, .074), (.0105, .083), (-.0095, .077), (-.0285, .061))):
+        q, a = np.array([x, -.001, -.094+.004*abs(i-1.2)]), 0.
+        r = .0092-.0006*i
+        fan = math.radians((1.3-i)*4*spread*(1-curl))
+        for j, f in enumerate((.42, .32, .26)):
+            a += math.radians((78, 88, 58)[j]*curl+(4, 6, 4)[j])
+            e = q+l*f*np.array([math.sin(fan), -math.sin(a), -math.cos(a)])
+            G.append(cone(q, e, r*(1-.08*j), r*(.92-.08*j), k=.004))
+            q = e
+        nails.append((q, a, r))
+    t = [(.026, -.004, -.02), (.047, -.016-.01*curl, -.048), (.047-.018*curl, -.024-.026*curl, -.076), (.047-.040*curl, -.030-.032*curl, -.096+.008*curl)]
+    for a, b, r in zip(t, t[1:], (.0135, .0112, .0098)):
+        G.append(cone(a, b, r, r*.9, k=.006))
+    c = glove or sk
+    dark = '#%02x%02x%02x' % tuple(int(int(c[i:i+2], 16)*.86) for i in (1, 3, 5))
+    with within(M):
+        sculpt([dict(g, c=c) for g in G]+[paint(ell((x, .016, -.094), (.007, .006, .007), dark)) for x in (.03, .0105, -.0095, -.0285)], .009, cell, 'skin' if not glove else 'leather', tol=.0004)
+        if not glove:
+            for q, a, r in nails:
+                n = np.array([0, math.cos(a), -math.sin(a)])
+                ball(r*.7, tuple(q+n*r*.52), 'skin'+sk, s=(.8, .3, 1.1), rot=(-math.degrees(a), 0, 0), seg=8, rows=5)
+    k = np.array([.002, -.034, -.092, 1.])
+    return (M @ k)[:3]
+
+
+def head(c, h=1., sk='#d9a07a', hair='#3a2618', hs='short', eye='#5a3a22', fem=False, beard=None, brow=None, jaw=1., old=0., yaw=0., pitch=0., grin=.3, lips=None, scalp=None, stubble=None, cell=.0044, neck=True, hat=None, ears=True):
+    """Head centred on the skull with eyes, lids, ears, lips and sculpted hair, facing -Y."""
+    n_ = lambda s, f: '#%02x%02x%02x' % tuple(int(np.clip(int(s[i:i+2], 16)*f[j], 0, 255)) for j, i in enumerate((1, 3, 5)))
+    warm, dark = n_(sk, (1.01, .92, .90)), n_(sk, (.90, .85, .83))
+    lip = lips or n_(sk, (.86, .68, .65))
+    brow = brow or hair or '#4a3a2a'
+    j = jaw*(.90 if fem else 1.)
+    with at(*c, rot=(pitch, 0, yaw), s=h):
+        G = [ell((0, .012, .034), (.0755, .096, .086)), ell((0, -.034, -.028), (.060, .056, .072)), ell((0, -.077, -.098), (.021*j, .016, .015)), ell((0, -.083, -.060), (.030, .015, .026)),
+             cone((-.040, -.079, .0235), (.040, -.079, .0235), .0085 if fem else .0105), cone((0, -.087, .018), (0, -.109, -.024), .0072, .0095, k=.012), ell((0, -.111, -.0275), (.0098, .0098, .0085), k=.006),
+             ell((.0068, -.0975, -.0515), (.0140, .0040, .0030), lip, .004, (0, 12, 0)), ell((-.0068, -.0975, -.0515), (.0140, .0040, .0030), lip, .004, (0, -12, 0)),
+             ell((0, -.0958, -.0596), (.0180, .0050, .0040), lip, .005)]
+        if neck:
+            G.append(cone((0, .018, -.07), (0, .030, -.19), .050 if fem else .057, .052 if fem else .061))
+        for s in sides():
+            G += [cone((s*.050*j, .004, -.058), (s*.012, -.066, -.100), .017*j, .016), ell((s*.043, -.056, -.016), (.021, .018, .017), k=.03), ell((s*.0105, -.099, -.0305), (.0072, .0078, .0062), k=.005),
+                  ell((s*.064, .008, -.02), (.010, .03, .03))]
+            G += [paint(ell((s*.044, -.082, -.026), (.022, .03, .018), warm, .03)), paint(ell((s*.032, -.094, .0045), (.0185, .02, .0135), dark, .010))]
+        G += [paint(ell((0, -.113, -.027), (.012, .012, .010), warm, .016)), paint(cone((-.018-.005*grin, -.0985, -.0558), (.018+.005*grin, -.0985, -.0558), .0010, .0010, n_(lip, (.42, .36, .36)), .0034))]
+        if stubble:
+            G += [paint(ell((0, -.06, -.088), (.062, .06, .036), stubble, .03))]
+        if scalp:
+            G.append(paint(ell((0, .03, .075), (.09, .11, .06), scalp, .02)))
+        G += [paint(cone((s*.018, -.095, .0325), (s*.047, -.079, .033), .0032 if fem else .0044, .0018, n_(sk, (.62, .55, .52)), .006)) for s in sides()]
+        G += [paint(cone((s*.019, -.0965, -.0555), (s*(.025+.003*grin), -.093, -.0550+.0045*grin), .0008, .0006, n_(lip, (.45, .4, .4)), .0034)) for s in sides()]
+        cuts = [cone((-.021, -.1025, -.0556), (.021, -.1025, -.0556), .0022, None, k=.003)]+[ell((s*.032, -.101, .0035), (.0165, .0185, .0098), k=.012) for s in sides()]+[ell((s*.0055, -.108, -.0375), (.0030, .006, .0030), k=.002) for s in sides()]
+        creases = [((0, -.09, .052), .045, (0, 0, 1), .0012*old, 90)]+[((s*.036, -.09, -.045), .022, (s*1., 0, .8), .0014*old, 70) for s in sides()] if old else []
+        V = sculpt([dict(g, c=g['c'] or sk) for g in G], .022, cell, 'skin', cuts, wrinkles(creases) if creases else None, tol=.00028, blur=.0035)
+        q = .003*grin
+        tube([(-.026, -.0905, -.0555+q), (-.013, -.0972, -.0535), (-.0045, -.0992, -.0518), (0, -.0992, -.0528), (.0045, -.0992, -.0518), (.013, -.0972, -.0535), (.026, -.0905, -.0555+q)], [.0006, .0024, .0031, .0028, .0031, .0024, .0006], 'skin'+n_(lip, (.93, .90, .90)), 8, 3)
+        tube([(-.024, -.0905, -.0563+q), (-.012, -.0968, -.0594), (0, -.0982, -.0603), (.012, -.0968, -.0594), (.024, -.0905, -.0563+q)], [.0006, .0036, .0041, .0036, .0006], 'skin'+lip, 8, 4)
+        tube([(-.0275, -.0905, -.0555+q*1.6), (-.013, -.0988, -.0562), (0, -.1010, -.0560), (.013, -.0988, -.0562), (.0275, -.0905, -.0555+q*1.6)], [.0005, .0010, .0011, .0010, .0005], 'skin'+n_(lip, (.38, .32, .32)), 5, 4)
+        for s in sides():
+            e = np.array([s*.0318, -.0782, .0042])
+            ball(.0126, e, 'gloss#f1ece4', seg=18, rows=12)
+            out = np.array([s*.05, -1., 0])/math.hypot(.05, 1)
+            with within(frame(e+out*.0072, (1, 0, 0), out)):
+                ball(.0060, (0, 0, .0020), 'gloss'+eye, s=(1.08, 1.08, .66), seg=18, rows=9)
+                ball(.0033, (0, 0, .0044), 'gloss#0c0a09', s=(1, 1, .55), seg=12, rows=6)
+                ball(.0011, (-.0020, -.0022, .0062), 'gloss#ffffff', s=(1, 1, .5), seg=8, rows=5)
+            for up, z0, lo_, r_ in ((1, 0, 40 if not fem else 44, 0), (-1, 0, 44, 0)):
+                # lids: bands of a slightly larger ball
+                a = np.linspace(-68, 68, 11)
+                rows = []
+                for t in np.linspace(0, 1, 5):
+                    el = np.radians(up*(lo_*(1-.45*(a/68)**2)*(.62 if up > 0 else .60)+t*58))
+                    az = np.radians(a)+s*.05
+                    R = .01375-.0004*(t > .1)
+                    rows.append(np.c_[e[0]+R*np.sin(az)*np.cos(el)*1.12, e[1]-R*np.cos(az)*np.cos(el), e[2]+R*np.sin(el)])
+                rows = np.array(rows)
+                F = [f for i in range(4) for q in range(10) for f in ((i*11+q, i*11+q+1, (i+1)*11+q+1), (i*11+q, (i+1)*11+q+1, (i+1)*11+q))]
+                F = np.array(F) if up > 0 else np.array(F)[:, ::-1]
+                T = np.tile(lin(n_(sk, (.93, .88, .86))), (55, 1))
+                emit(rows.reshape(-1, 3), F, 'skin#ffffff', soft=80, tint=T)
+                q = rows[0]
+                tube(q[1:-1], [.0004, .0009 if up < 0 else (.0017 if fem else .0011), .0005], 'skin'+n_(lip, (.8, .75, .75)) if up < 0 else 'fur#1d1512', 5, 2)
+            # brow
+            bz = .0355+(.002 if fem else 0)
+            tube([(s*.013, -.0965, bz-.002), (s*.027, -.0925, bz+.0025), (s*.046, -.0785, bz-.001)], [.0028, .0036 if not fem else .0024, .0010], 'hair'+brow, 7, 4, flat=.7)
+            # ear: rim, bowl and lobe
+            if not ears:
+                continue
+            with at(s*.0715, .014, .000, (0, 0, s*-14), .94):
+                sculpt([ell((s*.006, 0, 0), (.0055, .0155, .027), sk), cone((s*.010, .012, .016), (s*.009, .013, -.008), .0042, .0036, warm), cone((s*.010, .012, .016), (s*.007, -.004, .025), .0042, .004, warm), cone((s*.007, -.004, .025), (s*.003, -.012, .012), .004, .003, warm),
+                        ell((s*.007, -.002, -.023), (.0045, .008, .0085), warm), ell((s*.008, -.010, -.004), (.004, .004, .006), sk)], .006, .0030, 'skin', [ell((s*.0125, .001, .002), (.0065, .0085, .014), k=.005)], tol=.0002)
+        if hair and hs:
+            hairdo(hair, hs, fem, hat)
+        if beard:
+            col, ln, st = (*beard, 'full')[:3]
+            strand = lambda P: .0022*np.sin(P[..., 0]*640+18*np.sin(P[..., 2]*38+P[..., 0]*20))*np.clip((-.02-P[..., 2])/.02, 0, 1)
+            B = []
+            if st in ('full', 'long', 'braid'):
+                for s in sides():
+                    B += [cone((s*.066, -.004, -.012), (s*.058, -.022, -.062), .009, .017), cone((s*.058, -.022, -.062), (0, -.082, -.106), .018, .024)]
+                B += [cone((0, -.084, -.106), (0, -.080, -.106-.05*ln), .030, .012), ell((0, -.097, -.080), (.018, .010, .010))]
+            if st in ('full', 'long', 'braid', 'tache', 'goatee'):
+                for s in sides():
+                    B.append(cone((s*.004, -.1055, -.0432), (s*.027, -.092, -.0535 if st != 'tache' else -.046), .0062, .0048 if st != 'tache' else .0035, k=.004))
+                    if st == 'tache':
+                        B.append(cone((s*.027, -.092, -.046), (s*.046, -.080, -.036), .0038, .0012, k=.003))
+                    elif st != 'goatee':
+                        B.append(cone((s*.027, -.092, -.0535), (s*.036, -.078, -.082), .006, .012))
+            if st == 'goatee':
+                B.append(cone((0, -.090, -.090), (0, -.086, -.100-.035*ln), .017, .005))
+            tone = lambda P: .78+.3*np.clip(.5+.5*np.sin(P[:, 0]*640+18*np.sin(P[:, 2]*38+P[:, 0]*20)), 0, 1)
+            sculpt([dict(b, c=col) for b in B], .010, .0042, 'hair', [ell((0, -.106, -.0565), (.024, .016, .0092), k=.004)] if st != 'tache' else (), strand, tol=.0006, shade=tone)
+    return V
+
+
+def hairdo(col, hs, fem=False, hat=None):
+    """Hair volume over the skull in the head's own frame, with combed strands."""
+    def comb(P):
+        a = np.arctan2(P[..., 0], -(P[..., 1]-.02))
+        r = np.hypot(P[..., 0], P[..., 1]-.02)
+        return .0030*np.sin(a*30+5*np.sin(P[..., 2]*26+a*3)+r*40)+.0022*np.sin(a*13+P[..., 2]*30)
+    G = [ell((0, .020, .046), (.083, .102, .086))]
+    face = [ell((0, -.115, -.030), (.066, .085, .086), k=.012), ell((0, -.02, -.112), (.12, .13, .085), k=.012)]
+    face += [ell((s*.085, -.018, -.010), (.024, .036, .040), k=.010) for s in sides()]
+    if hs == 'short':
+        G += [cone((-.045, -.052, .092), (.040, -.060, .090), .024, .027), ell((0, .062, -.02), (.062, .048, .055))]
+    elif hs == 'buzz':
+        G = [ell((0, .014, .038), (.0785, .0985, .087))]
+    elif hs in ('long', 'pony', 'bun', 'bob'):
+        for s in sides():
+            G += [cone((s*.012, -.070, .098), (s*.068, -.050, .040), .020, .015)]
+            if hs in ('long', 'bob'):
+                e = -.24 if hs == 'long' else -.09
+                G += [cone((s*.070, -.032, .035), (s*.078, .012, -.07), .018, .024), cone((s*.078, .012, -.07), (s*.062, .036, e), .026, .016)]
+        if hs in ('long', 'bob'):
+            G += [cone((0, .075, .02), (0, .080, -.24 if hs == 'long' else -.08), .070, .045)]
+            face = [ell((0, -.115, -.030), (.063, .085, .092), k=.012), cone((0, -.05, -.12), (0, -.05, -.34), .062, .07)]
+        if hs == 'pony':
+            G += [cone((0, .108, .066), (0, .150, .050), .020, .026), cone((0, .150, .050), (0, .165, -.060), .030, .026), cone((0, .165, -.060), (0, .150, -.17), .026, .004)]
+        if hs == 'bun':
+            G += [ell((0, .100, .096), (.040, .038, .038))]
+    elif hs == 'curly':
+        g = np.random.default_rng(4)
+        for i in range(46):
+            a, e = i*2.39996, -.25+1.75*(i/46)
+            q = np.array([.080*math.cos(a)*math.cos(e), .02+.098*math.sin(a)*math.cos(e), .046+.082*math.sin(e)])
+            G.append(ell(q, g.uniform(.019, .026), k=.008))
+    elif hs == 'fringe':
+        G += [cone((-.050, -.062, .088), (.046, -.086, .058), .024, .016), ell((0, .062, -.02), (.062, .048, .055))]
+    if hat is not None:
+        face.append(slab((0, .02, hat+.2), (.3, .3, .2), .004, k=.004))
+    tone = lambda P: .72+.36*np.clip(.5+.5*np.sin(np.arctan2(P[:, 0], -(P[:, 1]-.02))*30+5*np.sin(P[:, 2]*26+np.arctan2(P[:, 0], -(P[:, 1]-.02))*3)+np.hypot(P[:, 0], P[:, 1]-.02)*40), 0, 1)
+    sculpt([dict(g, c=col) for g in G], .022, .0056, 'hair', face, comb if hs != 'buzz' else None, tol=.0005, shade=tone)
+    if hs == 'pony':
+        torus(.024, .006, (0, .128, .060), 'cloth#6a2a22', rot=(74, 0, 0), seg=18, seg2=7)
+
+
+def boot(knee, ankle, sk='#4a3222', sole='#1d1916', toe=(0, -1, 0), h=.0, shaft=.0, s=1., laces=True, m='leather', cuff=None, w=1.):
+    """Boot or shoe under an ankle point. shaft is how far the leg part climbs from the ankle."""
+    a = np.asarray(ankle, float)
+    f = np.asarray(toe, float)
+    f = f/np.linalg.norm(f)
+    M = frame((a[0], a[1], 0), np.cross(f, (0, 0, 1)), (0, 0, 1))  # local -Y is not needed: y runs forward
+    M[:3, :3] = np.c_[np.cross(f, (0, 0, 1.)), f, (0, 0, 1.)]
+    with within(M):
+        z = a[2]
+        G = [ell((0, -.035, .046), (.036*w, .042, .040), sk), cone((0, -.01, .058), (0, .085, .044), .040*w, .034*w, sk), ell((0, .125, .038), (.043*w, .056, .031), sk), cone((0, -.012, .06), (0, -.012, z+.02), .040*w, .042*w, sk)]
+        fold = [((0, .035, .075), .05, (0, .8, 1), .0022, 45)]
+        if shaft:
+            d = (np.asarray(knee, float)-a)
+            d = np.linalg.inv(M[:3, :3]) @ (d/np.linalg.norm(d))
+            b = np.array([0, -.012, z])+d*shaft
+            G.append(cone((0, -.012, z), b, .044*w, .056*w, sk))
+            fold += [((0, .02, z+.02), .06, (0, .3, 1), .003, 34)]
+        sculpt([dict(g) for g in G], .02, .0070, m, [slab((0, .04, -.05), (.2, .3, .062), .002, k=.003)], wrinkles(fold), tol=.0008)
+        o = spline([(0, -.082), (.034*w, -.066), (.035*w, -.01), (.040*w, .05), (.047*w, .12), (.034*w, .175), (0, .192), (-.034*w, .175), (-.045*w, .12), (-.036*w, .05), (-.034*w, -.01), (-.034*w, -.066)], 3, True)
+        extr(o, .016, (0, 0, .004), 'leather'+sole, 'xy', b=.003)
+        extr(rrect(.066*w, .075, .02, 4, 0, -.043), .010, (0, 0, 0), 'leather'+sole, 'xy', b=.002)
+        extr(rrect(.08*w, .11, .035, 4, 0, .115), .005, (0, 0, 0), 'leather'+sole, 'xy', b=.001)
+        tube([(x*1.0, y, .0215) for x, y in o[::2]], .0022, m+'#c9a86a' if m == 'leather' else 'leather'+sole, 4, 0, True)
+        if laces:
+            for i in range(4):
+                y = .030+i*.017
+                zz = .101-.011*i
+                for s_ in sides():
+                    ball(.0033, (s_*.017, y+.002, zz-.004), 'brass', seg=7, rows=5)
+                tube([(-.017, y, zz-.002), (0, y+.004, zz+.004), (.017, y+.008*(1 if i < 3 else 0), zz-.002)], .0022, 'rope#d8c8a0', 5, 3)
+        if cuff and shaft:
+            tube([tuple(b+np.array([math.cos(t), math.sin(t), 0])*.058*w) for t in np.arange(20)*TAU/20], .010, m+cuff, 8, 0, True)
+
+
+ARM = dict(down=((.265, .015, 1.135), (.285, -.055, .885)), hip=((.36, .06, 1.16), (.215, -.07, 1.0)), hold=((.27, -.02, 1.13), (.235, -.24, 1.10)))
+
+
+def figure(H=1.75, w=1., sk='#d9a07a', top='#3f6a9a', low='#3a3f4a', shoe='#4a3222', arms=(None, None), feet=None, sleeve='long', m='cloth', lm='cloth', belly=0., fem=False, robe=None, trim=None, belt='#3a2618', cuffs=None,
+           grips=(None, None), curl=(.35, .35), shaft=.0, glove=None, hem=.0, laces=True, chest=0., pads=0., collar=None, headed=True, toes=None, waist=1., boots=True, muscle=0., **hd):
+    """Clothed standing figure facing -Y. arms lists (elbow, wrist) in metres at 1.75 m for the right (-X) and left arm,
+    grips the direction of a held bar for each hand, feet the (knee, ankle) points. hd goes to head().
+    Returns dict(head, r, l): the skull centre and the middle of each grip, in model space."""
+    h = H/1.75
+    A = [arms[i] or tuple((x*s, y, z) for x, y, z in ARM['down']) for i, s in enumerate((-1, 1))]
+    L = feet or [((s*.115, -.022, .51), (s*.128, .02, .095)) for s in sides()]
+    sw = (.165 if fem else .186)*w
+    out = {}
+    with at(s=h):
+        # upper body
+        sh = [np.array([s*sw, .012, 1.398]) for s in sides()]
+        G = [slab((0, .008, 1.300), (.148*w, .088*w+chest*.3, .125), .085, top), slab((0, .002, 1.10), ((.122 if fem else .138)*w*waist, .094*w*waist, .16), .09, top), ell((0, .010, .985), (.150*w, .108*w, .085), top), cone((-.05*w, .016, 1.445), (.05*w, .016, 1.445), .052, None, top)]
+        if belly:
+            G.append(ell((0, -.055-belly*.2, 1.09), (.155*w, belly, .165), top))
+        if fem:
+            G += [ell((s*.062, -.072, 1.315), (.058, .055, .055), top) for s in sides()]
+        elif chest or muscle:
+            G += [ell((s*.070*w, -.070*w, 1.345), (.078*w, .045*w+chest, .062), top) for s in sides()]
+        folds = [((0, -.09, 1.02), .13, (0, 0, 1), .0055, 21), ((0, .10, 1.04), .13, (0, 0, 1), .005, 21)]
+        bare = sleeve in ('short', 'none')
+        skinny = []
+        for i, s in enumerate(sides()):
+            e, q = np.array(A[i][0], float), np.array(A[i][1], float)
+            a = sh[i]
+            u, v = (e-a)/np.linalg.norm(e-a), (q-e)/np.linalg.norm(q-e)
+            r = .0545*w**.8+pads+muscle*.012
+            G.append(ell(a, (.060*w+pads, .064*w+pads, .062*w+pads), top))
+            G.append(cone((s*.05*w, .018, 1.455), a+[0, 0, .004], .046*w, .052*w, top))
+            if bare:
+                cut = a+(e-a)*(.55 if sleeve == 'short' else .12)
+                G.append(cone(a, cut, r*1.14, r*1.12, top))
+                skinny += [cone(a, a+(e-a)*.5, r*.93, r*(.95+.25*muscle), sk), cone(a+(e-a)*.5, e, r*(.93+.25*muscle), r*.74, sk), cone(e, e+(q-e)*.38, r*.80, r*(.80+.1*muscle), sk), cone(e+(q-e)*.38, q, r*(.78+.08*muscle), .0285, sk)]
+            else:
+                f = q+v*.004 if not glove else q-v*.012
+                G += [cone(a, e, r*1.06, r*.92, top), cone(e, f, r*.93, .0400*w**.5+pads*.6, top)]
+                folds += [(e, .085, u*.6+v*.4, .0055, 24), (e+v*.17, .07, v, .0035, 30), (a+[0, 0, -.06], .07, u+[0, 0, .4], .004, 24)]
+        if hem:
+            G += [cone((0, .008, .98), (0, .008, .98-hem), .14*w, .165*w, top)]
+            folds += [((0, 0, .98-hem*.7), .24, (1, .35, 0), .008, 13)]
+        cuts = [cone((0, -.004, 1.505), (0, .012, 1.62), .060, .075, k=.006)]
+        if hem:
+            cuts.append(slab((0, 0, .98-hem-.30), (.6, .6, .25), .01, k=.004))
+        elif not robe:
+            cuts.append(slab((0, 0, .93-.25), (.5, .5, .25), .01, k=.004)) if belt is not None else None
+        if not robe:
+            sculpt(G, .045, .0100, m, cuts, wrinkles(folds, .0008), tol=.0011, shade=mottled(.90, 1.05))
+        if skinny:
+            n = len(skinny)//2
+            for p in (skinny[:n], skinny[n:]):
+                sculpt(p, .03, .0075, 'skin', tol=.0005)
+            for i, s in enumerate(sides()) if sleeve == 'short' else ():
+                a, e = sh[i], np.array(A[i][0], float)
+                c = a+(e-a)*.63
+                with within(frame(c, np.cross(e-a, (0, 1, .1)), e-a)):
+                    torus(r*1.13, .0055, m=m+top, seg=26, seg2=6)
+        # lower body
+        if robe:
+            nf = 11
+
+            def drape(P):
+                a = np.arctan2(P[..., 0], -P[..., 1])
+                k = np.clip((1.02-P[..., 2])/.9, 0, 1)
+                return k**1.2*.017*(np.sin(a*nf+2.1*np.sin(a*2+1))+.35*np.sin(a*23+1))
+            fd = wrinkles(folds, .0008)
+            G += [cone((0, .008, .98), (0, .012, .16), .138*w+belly*.12, .225*w, robe, .06)]+([paint(slab((0, 0, .035), (.5, .5, .078), .002, trim, .006))] if trim else [])
+            sculpt(G, .05, .0115, m, cuts+[slab((0, 0, -.2), (.6, .6, .235), .01, k=.006)], lambda P: fd(P)+drape(P), tol=.0012, shade=lambda P: mottled(.90, 1.05)(P)*np.clip(.62+P[:, 2]*1.4, .62, 1))
+            for i, s in enumerate(sides()):
+                boot(None, (s*.095, -.075, .08), shoe, laces=False)
+        else:
+            G = [ell((0, .006, .955), (.150*w, .108*w, .082), low), ell((0, .035, .90), (.135*w, .09*w, .075), low)]
+            F = [((0, -.09, .90), .10, (1, 0, .3), .004, 22)]
+            for i, s in enumerate(sides()):
+                k_, a_ = np.array(L[i][0], float), np.array(L[i][1], float)
+                hip = np.array([s*.082*w, .004, .905])
+                d, f = (k_-hip)/np.linalg.norm(k_-hip), (a_-k_)/np.linalg.norm(a_-k_)
+                G += [cone(hip, k_, .088*w, .062*w**.7, low), cone(k_, k_+f*.14, .062*w**.7, .062*w**.7, low), cone(k_+f*.14, a_-f*(.0 if not shaft else .1), .062*w**.7, (.048 if shaft else .055)*w**.5, low)]
+                F += [(k_+[0, -.02, 0], .10, d, .0055, 21), (a_-f*.05, .10, f, .0065, 25), (hip+d*.08, .11, d+[s*.6, 0, 0], .0045, 19)]
+            sculpt(G, .035, .0104, lm, [slab((0, 0, 1.30), (.5, .5, .30), .01, k=.004), ell((0, -.02, .70), (.012, .10, .10), k=.03)], wrinkles(F, .0008), tol=.0011, shade=mottled(.88, 1.05))
+            for i, s in enumerate(sides()) if boots else ():
+                boot(L[i][0], L[i][1], shoe, toe=toes[i] if toes else (s*.22, -1, 0), shaft=shaft, laces=laces, cuff=cuffs)
+        # belt
+        if belt:
+            z = .985
+            P = circ(1, 34)*[.156*w, .115*w]+[0, .008]
+            if belly:
+                P[:, 1] = np.where(P[:, 1] < 0, P[:, 1]*(1+belly*.75), P[:, 1])
+            q = np.c_[P*1.012, np.full(34, z)]
+            R = [np.c_[q[:, 0]*k, q[:, 1]*k, np.full(34, z+dz)] for k, dz in ((.985, -.021), (1.02, -.019), (1.02, .019), (.985, .021))]
+            loft(R, 'leather'+belt if '#' == belt[0] else belt, caps=False, soft=50)
+            y = P[:, 1].min()*1.03
+            for a in sides():
+                box(.006, .008, .046, (a*.025, y-.004, z-.023), 'brass', b=.002)
+                box(.05, .008, .006, (0, y-.004, z-.003+a*.020), 'brass', b=.002)
+            box(.004, .006, .034, (.004, y-.009, z-.017), 'brass', (0, 80, 0), b=.001)
+            box(.034, .006, .032, (-.045, y+.002, z-.016), 'leather'+belt if '#' == belt[0] else belt, (0, 0, -6), b=.002)
+            for a in (40, 140, 215, 325):
+                t = math.radians(a)
+                box(.012, .010, .052, (.161*w*math.cos(t), .006+.121*w*math.sin(t)*(1+belly*.75 if math.sin(t) < 0 else 1), z-.026), lm+low if not robe else 'leather'+belt if belt[0] == '#' else belt, (0, 0, a-90), b=.002)
+        # hands
+        for i, s in enumerate(sides()):
+            e, q = np.array(A[i][0], float), np.array(A[i][1], float)
+            v = (q-e)/np.linalg.norm(q-e)
+            g = grips[i]
+            th = g if g is not None else np.array([-s*.35, -1, .1])
+            c = hand(q+v*.012, v, th, s, sk, curl[i], 1.0 if not fem else .92, glove)
+            M = S.stack[-1]
+            out['rl'[i]] = (M[:3, :3] @ c+M[:3, 3])
+        if collar:
+            for s in sides():
+                loft([[(s*.012, -.080, 1.468), (s*.050, -.094, 1.425), (s*.056, -.086, 1.424), (s*.018, -.072, 1.472)], [(s*.064, -.040, 1.512), (s*.092, -.050, 1.462), (s*.096, -.040, 1.462), (s*.066, -.030, 1.512)], [(s*.060, .062, 1.530), (s*.082, .078, 1.480), (s*.080, .084, 1.480), (s*.056, .068, 1.530)], [(s*.0, .088, 1.532), (s*.0, .106, 1.482), (s*.0, .112, 1.482), (s*0, .094, 1.532)]], collar, sm=4, soft=45)
+        hc = np.array([0, -.012, 1.636])
+        if headed:
+            head(hc, 1.07, sk, fem=fem, **hd)
+        M = S.stack[-1]
+        out['head'] = M[:3, :3] @ hc+M[:3, 3]
+        out['h'] = h
+    return out
+
+
+def arm(e, q):
+    return tuple(e), tuple(q)
+
+
+# ---- hard surface ------------------------------------------------------------------------------------
+def bolts(pts, r=.01, m='darksteel', n=(0, 0, 1), hexa=True):
+    """Hex heads on washers standing on a surface with normal n."""
+    n = np.asarray(n, float)
+    for p in pts:
+        x = (1, 0, 0) if abs(n[0])/np.linalg.norm(n) < .9 else (0, 1, 0)
+        with within(frame(p, np.cross(np.cross(n, x), n), n)):
+            if hexa and S.lean > 1.5:
+                lathe([(r*1.1, 0), (r, r*.7), (0, r*.8)], m=m, seg=6, soft=20)
+            elif hexa:
+                lathe([(0, 0), (r*1.35, 0), (r*1.35, r*.18), (r, r*.2), (r, r*.75), (r*.8, r*.9), (0, r*.9)], m=m, seg=6, soft=20)
+            else:
+                lathe([(r, 0), (r*.92, r*.3), (r*.55, r*.55), (0, r*.62)], m=m, seg=9)
+
+
+def panel(w, h, d=.01, at_=(0, 0, 0), m='paint', rot=(0, 0, 0), cut=.18, bolt=None, holes=()):
+    """Armour or access plate facing -Y with clipped corners, centred on at_."""
+    c = min(w, h)*cut
+    p = [(-w/2+c, -h/2), (w/2-c, -h/2), (w/2, -h/2+c), (w/2, h/2-c), (w/2-c, h/2), (-w/2+c, h/2), (-w/2, h/2-c), (-w/2, -h/2+c)]
+    with at(*at_, rot=rot):
+        extr(p, d, m=m, b=d*.35, holes=holes)
+        if bolt:
+            bolts([(x*(w/2-c*.75), -d/2, z*(h/2-c*.75)) for x in sides() for z in sides()], bolt, n=(0, -1, 0))
+
+
+def vent(w, h, n=5, at_=(0, 0, 0), m='gunmetal', rot=(0, 0, 0), d=.02):
+    """Louvred grille facing -Y."""
+    with at(*at_, rot=rot):
+        extr(rrect(w, h, min(w, h)*.12, 3), d, m=m, holes=[rrect(w*.86, h*.82, min(w, h)*.05, 2)], b=d*.2)
+        box(w*.87, d*.3, h*.83, (0, d*.3, 0), 'black', c=True, b=0)
+        for i in range(n):
+            box(w*.87, d*.9, h*.80/n*.28, (0, 0, (i-(n-1)/2)*h*.82/n), m, (35, 0, 0), c=True, b=d*.05)
+
+
+def hose(a, b, r, m='rubber', sag=(0, 0, -.1), rings=0, sm=6, mid=None):
+    """Flexible line between two points with end fittings and optional ribs."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    P = spline([a, mid if mid is not None else (a+b)/2+np.asarray(sag, float), b], sm)
+    tube(P, r, m, 9, 0)
+    for q, d in ((P[0], P[1]-P[0]), (P[-1], P[-2]-P[-1])):
+        with within(frame(q, np.cross(d, (.3, .8, .2)), d)):
+            lathe([(0, -r*.3), (r*1.45, -r*.3), (r*1.45, r*1.3), (0, r*1.3)], m='steel', seg=8)
+    if rings:
+        t = np.linspace(.08, .92, rings)
+        k = np.linspace(0, 1, len(P))
+        for u in t:
+            c = np.array([np.interp(u, k, P[:, i]) for i in range(3)])
+            d = np.array([np.interp(min(u+.05, 1), k, P[:, i])-np.interp(u-.05, k, P[:, i]) for i in range(3)])
+            with within(frame(c, np.cross(d, (.3, .8, .2)), d)):
+                lathe([(r*.9, -r*.3), (r*1.2, -r*.12), (r*1.2, r*.12), (r*.9, r*.3)], m=m, seg=11, soft=80)
+
+
+def piston(a, b, r, m='gunmetal', rod_m='chrome', f=.55, ends=True):
+    """Hydraulic ram: a barrel from a, a polished rod to b and an eye at each end."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    d = b-a
+    L = np.linalg.norm(d)
+    x = np.cross(d, (1, 0, 0) if abs(d[0])/L < .8 else (0, 1, 0))
+    with within(frame(a, np.cross(x, d), d)):
+        lathe([(0, 0), (r*.8, 0), (r, r*.3), (r, L*f-r*.5), (r*1.18, L*f-r*.45), (r*1.18, L*f), (r*.7, L*f+r*.2), (0, L*f+r*.2)], m=m, seg=11 if S.lean > 1.5 else 16)
+        lathe([(r*.52, L*f), (r*.52, L)], m=rod_m, seg=9)
+        for z in (0, L) if ends else ():
+            with at(0, 0, z):
+                if S.lean > 1.5:
+                    lathe([(0, -r*.7), (r*.95, -r*.7), (r*.95, r*.7), (0, r*.7)], m=m, seg=10, axis='y')
+                    continue
+                cyl(r*.95, r*1.3, m=m, axis='y', seg=14)
+                cyl(r*.45, r*1.7, m='steel', axis='y', seg=10)
+
+
+def joint(r, w, at_=(0, 0, 0), m='gunmetal', cap='darksteel', axis='x', n=6, rot=(0, 0, 0)):
+    """Mechanical pivot: a drum with stepped, bolted caps at both ends."""
+    with at(*at_, rot=rot):
+        with at(rot={'x': (0, 90, 0), 'y': (-90, 0, 0), 'z': (0, 0, 0)}[axis]):
+            b = r*.08
+            lathe([(0, -w/2), (r*.45, -w/2), (r*.5, -w/2+b), (r*.82, -w/2+b), (r*.9, -w/2+b*2), (r*.9, -w/2+w*.1), (r, -w/2+w*.13), (r, w/2-w*.13), (r*.9, w/2-w*.1), (r*.9, w/2-b*2), (r*.82, w/2-b), (r*.5, w/2-b), (r*.45, w/2), (0, w/2)][::2 if S.lean > 1.5 else 1]+([(0, w/2)] if S.lean > 1.5 else []), m=m, seg=20 if S.lean > 1.5 else 28, soft=35)
+            for s in sides():
+                bolts([(r*.68*math.cos(t), r*.68*math.sin(t), s*(w/2-b)) for t in np.arange(n)*TAU/n], r*.085, cap, (0, 0, s))
+
+
+def decal(w, h, at_=(0, 0, 0), rot=(0, 0, 0), a='paint#e0b020', b='paint#1c1c1e', n=6, t=None):
+    """Hazard stripe panel facing -Y."""
+    t = t or max(.002, S.size*.0012)
+    with at(*at_, rot=rot):
+        box(w, t, h, m=a, c=True, b=0)
+        s = w/n
+        for i in range(n):
+            x = -w/2+s*i
+            k = min(h, s*.5)
+            extr([(x+s*.04, -h*.48), (x+s*.5, -h*.48), (min(x+s*.5+k*.5, w*.49), h*.48), (x+k*.5, h*.48)], t*1.6, m=b, b=0)
+
+
+def seam(pts, r=.003, m='black', closed=False, sm=0):
+    """Dark gasket or panel gap laid along a surface."""
+    tube(pts, r, m, 4, sm, closed)
+
+
+def stitches(pts, l=.008, r=.0011, m='rope#d8c8a0', gap=.6):
+    """Running stitch along a path."""
+    P = np.asarray(pts, float)
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    n = max(1, int(s[-1]/(l*(1+gap))))
+    at_ = lambda t: np.array([np.interp(t, s, P[:, i]) for i in range(3)])
+    for i in range(n):
+        a = s[-1]*(i+.2)/n
+        rod(at_(a), at_(min(a+l, s[-1])), r, m, seg=4)
+
+
+# ---- aircraft ----------------------------------------------------------------------------------------
+class Body:
+    """Fuselage skinned over (half width, half height, y, z offset[, squareness]) stations, with places on its surface.
+
+    Angles are degrees round the section: 0 is the +X side, 90 the top."""
+    def __init__(self, R, m='paint', n=40, sm=7, sq=1., caps=True, make=True, tint=None):
+        R = np.array([(*r, sq)[:5] for r in R], float)
+        self.R = spline(R, sm)
+        self.R[:, :2] = np.maximum(self.R[:, :2], .002)
+        self.y = self.R[:, 2]
+        if make:
+            loft([self.ring(y, n) for y in self.y], m, caps=caps, soft=55, tint=tint)
+
+    def at(self, y, a, off=0.):
+        w, h, _, dz, sq = [np.interp(y, self.y, self.R[:, i]) for i in range(5)]
+        t, e = math.radians(a), 2/(1+sq)
+        c, s = math.cos(t), math.sin(t)
+        return np.array([math.copysign(abs(c)**e, c)*(w+off), y, math.copysign(abs(s)**e, s)*(h+off)+dz])
+
+    def ring(self, y, n=40, off=0., a0=0., a1=360.):
+        full = a1-a0 >= 360
+        return np.array([self.at(y, a, off) for a in (a0+(a1-a0)*np.arange(n)/(n if full else n-1))])
+
+    def normal(self, y, a):
+        e = .02*(self.y[-1]-self.y[0])
+        u = self.at(y, a+2)-self.at(y, a-2)
+        v = self.at(y+e, a)-self.at(y-e, a)
+        n = np.cross(u, v)
+        n = n/np.linalg.norm(n)
+        return n if n @ (self.at(y, a)-np.array([0, y, np.interp(y, self.y, self.R[:, 3])])) > 0 else -n
+
+    def seam(self, y, r, m='black', a0=0., a1=360., n=44):
+        tube(self.ring(y, n, 0, a0, a1), r, m, 4, 0, a1-a0 >= 360)
+
+    def line(self, y0, y1, a, r, m='black', n=16, a2=None):
+        tube([self.at(y, np.interp(y, (y0, y1), (a, a if a2 is None else a2))) for y in np.linspace(y0, y1, n)], r, m, 4, 0)
+
+    def patch(self, y0, y1, a0, a1, m, off=.01, nu=8, nv=8, r=0.):
+        """Skin-hugging panel between two stations and two angles, corners cut by r (0..1)."""
+        def f(u, v):
+            q = (2*u-1, 2*v-1)
+            k = 1-r*max(0, abs(q[1])-.4)/.6*.5 if r else 1
+            return self.at(y0+(y1-y0)*(.5+q[0]*k/2), a0+(a1-a0)*v, off)
+        sheet(f, nu, nv, m, 0)
+
+    def sign(self, s, y, words, h, m, el=0., t=.01, off=.01):
+        """Lettering on the side s (+1 or -1) at el degrees above the middle, upright and readable."""
+        with within(self.frame(y, 90-s*(90-el), off)):
+            with at(rot=(-90, 0, 0) if s > 0 else (-90, 0, 180)):
+                text(words, h, (0, 0, -h*.4), m, t=t)
+
+    def frame(self, y, a, off=0.):
+        """Local +Z leaves the skin, local X runs along the body to the rear."""
+        n = self.normal(y, a)
+        return frame(self.at(y, a)+n*off, np.cross(np.cross(n, (0, 1, 0)), n), n)
+
+
+def foil(t=.12, n=9):
+    """Closed wing section over a unit chord, from the trailing edge over the top."""
+    x = .5-.5*np.cos(np.linspace(0, math.pi, n))
+    h = 5*t*(.2969*np.sqrt(x)-.126*x-.3516*x**2+.2843*x**3-.1036*x**4)
+    return np.vstack([np.c_[x, h*1.15][::-1], np.c_[x, -h*.75][1:-1]])
+
+
+class Wing:
+    """Aerofoil wing from (leading y, trailing y) at the root and tip. side is -1, 1 or 0 for a fin standing on +Z."""
+    def __init__(self, root, tip, span, m='paint', at_=(0, 0, 0), side=1, dihedral=0., x0=0., t=.12, t2=None, ns=7, n=9, bend=None, round_=.12, cant=0.):
+        self.a = dict(root=root, tip=tip, span=span, o=np.asarray(at_, float), side=side, dih=dihedral, x0=x0, bend=bend, rnd=round_, cant=cant)
+        self.t, self.t2 = t, t2 or t*.8
+        u = np.r_[np.linspace(0, 1-round_*.6, ns), 1-round_*.6*(1-np.sin(np.linspace(0, math.pi/2, 5)[1:]))]
+        rows = []
+        for q in u:
+            f = foil(self.t+(self.t2-self.t)*q, n)
+            rows.append([self.p(q, x, z) for x, z in f])
+        loft(rows, m, soft=45)
+
+    def chord(self, u):
+        a = self.a
+        k = a['bend'](u) if a['bend'] else u
+        y0, y1 = a['root'][0]+(a['tip'][0]-a['root'][0])*k, a['root'][1]+(a['tip'][1]-a['root'][1])*k
+        e = max(0, (u-(1-a['rnd']*.6))/(a['rnd']*.6))
+        s = 1-.55*(1-math.sqrt(max(0, 1-e*e)))
+        m = y0+(y1-y0)*.45
+        return m+(y0-m)*s, m+(y1-m)*s, s
+
+    def p(self, u, v, z=0.):
+        """Point at span share u, chord share v and z chords off the mean line."""
+        a = self.a
+        y0, y1, s = self.chord(u)
+        h, w = z*(y1-y0), a['x0']+a['span']*u
+        if a['side'] == 0:
+            c, d = math.cos(math.radians(a['cant'])), math.sin(math.radians(a['cant']))
+            return a['o']+[h*c+w*d, y0+(y1-y0)*v, w*c-h*d]
+        return a['o']+[a['side']*w, y0+(y1-y0)*v, h+a['dih']*u]
+
+    def top(self, u, v, off=0., low=False):
+        t = self.t+(self.t2-self.t)*u
+        h = 5*t*(.2969*math.sqrt(v)-.126*v-.3516*v*v+.2843*v**3-.1036*v**4)
+        c = self.chord(u)
+        return self.p(u, v, (-.75*h if low else 1.15*h)+(off/(c[1]-c[0]))*(-1 if low else 1))
+
+    def flap(self, u0, u1, v, r, m='black', n=8):
+        """Outline of a control surface behind chord share v, on both faces."""
+        for low in (False, True):
+            q = [self.top(u0, .985, r*.6, low)]+[self.top(u, v, r*.6, low) for u in np.linspace(u0, u1, n)]+[self.top(u1, .985, r*.6, low)]
+            tube(q, r, m, 4, 0)
+
+    def rib(self, u, r, m='black', v0=.03, v1=.97, n=9, low=(False, True), off=0.):
+        for l in low:
+            tube([self.top(u, v, off, l) for v in np.linspace(v0, v1, n)], r, m, 4, 0)
+
+    def spar(self, v, r, m='black', u0=.02, u1=.95, low=(False, True)):
+        for l in low:
+            tube([self.top(u, v, 0, l) for u in np.linspace(u0, u1, 9)], r, m, 4, 0)
+
+    def patch(self, u0, u1, v0, v1, m, off=.004, nu=6, nv=6, low=(False,)):
+        for l in low:
+            sheet(lambda a, b: self.top(u0+(u1-u0)*a, v0+(v1-v0)*b, off, l), nu, nv, m, 0)
+
+    def disc(self, u, v, rings, off=.004, low=(False,), n=28):
+        """Roundel: (radius, material) from the outside in, laid on the skin."""
+        for l in low:
+            c = self.top(u, v, 0, l)
+            for i, (r, m) in enumerate(rings):
+                y0, y1, _ = self.chord(u)
+                du = r/self.a['span']
+                dv = r/(y1-y0)
+                P = [self.top(u, v, off*(i+1), l)]+[self.top(u+du*k*math.cos(a), v+dv*k*math.sin(a), off*(i+1), l) for k in (.5, 1) for a in np.arange(n)*TAU/n]
+                F = [f for j in range(n) for f in ((0, 1+j, 1+(j+1) % n), (1+j, 1+n+j, 1+n+(j+1) % n), (1+j, 1+n+(j+1) % n, 1+(j+1) % n))]
+                e = np.cross(P[2]-P[1], P[0]-P[1])
+                up = (e[2] if self.a['side'] else e[0])*(-1 if l else 1)
+                emit(P, F if up > 0 else np.array(F)[:, ::-1], m)
+
+
+def airscrew(r, n=2, at_=(0, 0, 0), m='walnut', hub='chrome', name='propeller', w=.09, spin=.16, tip=None, twist=46, root=.1):
+    """Propeller turning about Y with twisted aerofoil blades and a spinner."""
+    with node(name, *at_):
+        k = r*spin
+        lathe([(0, -k*.35), (k*.92, -k*.35), (k, -k*.2), (k*.96, k*.3), (k*.72, k*.95), (k*.38, k*1.4), (0, k*1.58)], m=hub, seg=32, rot=(90, 0, 0), sm=2)
+        f = foil(.13, 4 if S.size > 14 else 5)
+        for i in range(n):
+            with at(rot=(0, 360*i/n, 0)):
+                def sec(z, c):
+                    a = math.radians(twist*(1-z)**1.4+12)
+                    q = (f-[.42, 0])*[w*r*c*2, w*r*2*max(c, .4)*(1.6-1.0*z)]
+                    return [(x*math.cos(a)+y*math.sin(a), -y*math.cos(a)+x*math.sin(a), r*z) for x, y in q]
+                S_ = ((root, .42), (.22, .72), (.4, 1.05), (.62, 1.10), (.80, .95))
+                E_ = ((.80, .95), (.90, .82), (.965, .58), (1., .16))
+                if tip:
+                    loft([sec(*s) for s in S_], m, sm=3)
+                    loft([sec(*s) for s in E_], tip, sm=3)
+                else:
+                    loft([sec(*s) for s in S_+E_[1:]], m, sm=2)
+                cyl(k*.36, r*.05, (0, 0, k*.80), hub, seg=14)
+
+
+def tyre(r, w, at_=(0, 0, 0), hub='steel', side=0, m='tyre', rim=.56, holes=5, name=None):
+    """Aircraft wheel turning about X with ribbed tyre and a dished hub."""
+    far = S.size > 14
+
+    def go():
+        R = r*rim
+        pr = [(R, -w*.40), (r*.80, -w*.50), (r*.94, -w*.44), (r*.99, -w*.28)]
+        for q in (() if far else (-.17, 0, .17)):
+            pr += [(r, (q-.055)*w), (r*.975, (q-.03)*w), (r*.975, (q+.03)*w), (r, (q+.055)*w)]
+        pr += [(r*.99, w*.28), (r*.94, w*.44), (r*.80, w*.50), (R, w*.40)]+([] if far else [(R*.95, 0), (R, -w*.40)])
+        lathe(pr, m='plastic#1f2022' if far and m == 'tyre' else m, seg=24 if far else 36, axis='x', soft=40)
+        for s in sides():
+            lathe([(0, w*.24), (R*.24, w*.24), (R*.28, w*.18), (R*.78, w*.13), (R*.90, w*.36), (R*1.02, w*.41)][::-1], m=hub, seg=20 if far else 30, axis='x', rot=(0, 0, 0 if s > 0 else 180))
+            for i in range(holes):
+                a = i*TAU/holes
+                cyl(R*.12, w*.02, (s*w*.165, R*.53*math.cos(a), R*.53*math.sin(a)), 'black', axis='x', seg=6 if far else 10)
+    if name:
+        with node(name, *at_):
+            go()
+    else:
+        with at(*at_):
+            go()
