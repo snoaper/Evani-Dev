@@ -70,9 +70,9 @@ def _():
         d=(q-p).normalized(); nrm=Vector((-d.z,0,d.x))
         for y in(-gap,gap): tube(f'{n}{y}',[p+Vector((0,y,0)),q+Vector((0,y,0))],.0045,s,4,section=[(math.sqrt(2)*math.cos(pi/4+i*pi/2),math.sqrt(2)*math.sin(pi/4+i*pi/2)) for i in range(4)])
         for y in(-gap,gap):
-            a=p+d*.03+nrm*.017+Vector((0,y*.55,0)); L=.115; N=22; P=[]
+            a=p+d*.03+nrm*.017+Vector((0,y*.55,0)); L=.115; N=15; P=[]
             for i in range(N*12+1): t=i/12*tau; e=.35 if False else 1; o=Vector((0,1,0)); P.append(a+d*(.012+L*i/(N*12))+nrm*(.0052*math.cos(t))+o*(.0052*math.sin(t)))
-            tube(f'{n}spr{y}',P,.0009,s,6); tube(f'{n}wire{y}',[a,a+d*.012],.0011,s,6); tube(f'{n}rod{y}',[a+d*(.012+L),q-d*.02+nrm*.012+Vector((0,y*.55,0))],.0011,s,6)
+            tube(f'{n}spr{y}',P,.0011,s,6); tube(f'{n}wire{y}',[a,a+d*.012],.0011,s,6); tube(f'{n}rod{y}',[a+d*(.012+L),q-d*.02+nrm*.012+Vector((0,y*.55,0))],.0011,s,6)
     arm('lower',A,B,.012); arm('upper',B,C,.012)
     for i,p in enumerate((A,B,C)):
         lathe(f'bolt{i}',[(0,-.021),(.006,-.021),(.007,-.019),(.007,-.017),(.003,-.016),(.003,.016),(.007,.017),(.007,.021),(.006,.023),(0,.023)],s,24,p,(pi/2,0,0))
@@ -90,7 +90,7 @@ def _():
     lathe('gallery',[(.042,.172),(.046,.174),(.046,.186),(.042,.19),(.034,.194),(.032,.21),(.032,.245),(.028,.252),(.016,.258),(.012,.268),(.009,.27),(0,.27)],b,64)
     for k in range(3): t=k*tau/3+.5; screw(f'scr{k}',(.046*math.cos(t),.046*math.sin(t),.18),b,.0042,(pi/2,0,t+pi/2),False)
     socket(.10,plain('bakelite','#17120f',.35),.021,.07); bulb(.10,up=False,s=1.12)
-    tube('flex',curve([(0,0,.27),(.001,0,.5),(-.001,0,.8),(0,0,.965)],16),.0036,scan('braided-flex','rough_linen',.03,'#b9a37c'),12); lathe('rose',smoothprof([(0,.955,1),(.008,.955,1),(.012,.962),(.03,.972),(.048,.985),(.052,.998),(.052,1.004,1),(0,1.004,1)]),b,72)
+    tube('flex',curve([(0,0,.27),(.001,0,.5),(-.001,0,.8),(0,0,.965)],16),.0036,yarn('braided-flex','#b9a37c',.02),12); lathe('rose',smoothprof([(0,.955,1),(.008,.955,1),(.012,.962),(.03,.972),(.048,.985),(.052,.998),(.052,1.004,1),(0,1.004,1)]),b,72)
 
 @model('globe-pendant-lamp','Clear glass globe pendant','lamp light pendant glass globe filament bulb brass',pitch=0)
 def _():
@@ -131,7 +131,7 @@ def _():
         t=-1.30+2.60*i/N; r,z=R0*math.cos(t),H*math.sin(t)/math.sin(1.30); rib.append((r,z))
         if i: pr.append(((r0+r)/2*.988,(z0+z)/2))
         pr.append((r,z)); r0,z0=r,z
-    lathe('paper',pr,p,seg,sharp=75); bam=scan('bamboo','bamboo_veneer',.3,turn=True)
+    lathe('paper',pr,p,seg,sharp=75); bam=wood('bamboo','bamboo',.3)
     for i,(r,z) in enumerate(rib): tube(f'rib{i}',[w(a,r-.0004,z,2*i) for a in np.linspace(0,tau,96,endpoint=False)],.0011 if 0<i<N else .0028,bam,6 if 0<i<N else 10,True)
     k=black(); top=rib[-1]
     for t in(0,pi/2): 
@@ -168,7 +168,7 @@ def _():
 
 @model('pillar-candles','Three pillar candles on a slate tray','candle light wax pillar slate tray',pitch=20)
 def _():
-    wax=made('ivory-wax','#e6d6b2',.42,0,.25,.05,.05,bump=.015); sl=scan('slate','grey_plaster_03',.7,'#33363a',.95,contrast=1.3,rough=.75); wk=plain('wick-burnt','#16120e',.95); R=rng('tray')
+    wax=made('ivory-wax','#e6d6b2',.42,0,.25,.05,.05,bump=.015); sl=slate('slate'); wk=plain('wick-burnt','#16120e',.95); R=rng('tray')
     e=[(x*(1+.0),z) for x,z in rrect(.34,.15,.004,2)]; P=[]
     for i in range(len(e)):
         a,b=e[i],e[(i+1)%len(e)]; n=max(1,int(math.dist(a,b)/.006)); P+=[(a[0]+(b[0]-a[0])*t/n+R.normal(0,.0005),a[1]+(b[1]-a[1])*t/n+R.normal(0,.0005)) for t in range(n)]
@@ -192,7 +192,7 @@ def _():
 
 @model('woven-rattan-pendant','Woven rattan pendant lamp','lamp light pendant rattan wicker woven boho',pitch=2)
 def _():
-    r_=scan('rattan','teak_veneer',.35,'#b98d55',.85,contrast=1.3,turn=True); b=black(); N=52
+    r_=wood('rattan','bamboo',.12,.55,'#c79a5e','#9a6b34'); b=black(); N=52
     prof=smoothprof([(.17,.0),(.183,.03),(.18,.075),(.155,.13),(.112,.178),(.066,.205),(.046,.212)],10); d=[0]
     for p,q in zip(prof,prof[1:]): d.append(d[-1]+math.dist(p,q))
     def at(s): 
@@ -210,6 +210,6 @@ def _():
 
 @model('sphere-table-lamp','Travertine and opal glass table lamp','lamp light table modern stone opal globe',pitch=5)
 def _():
-    t=scan('travertine','sandstone_cracks',.55,'#cdb893',.75,contrast=.8,rough=.8); b=brass(); o=made('opal-glass','#f3efe6',.1,0,.5,.01,.02,glow=(1,.86,.66,.8))
+    t=travertine('travertine'); b=brass(); o=made('opal-glass','#f3efe6',.1,0,.5,.01,.02,glow=(1,.86,.66,.8))
     lathe('base',[(0,0),(.056,0),(.0585,.0015),(.060,.004),(.060,.146),(.0585,.1488),(.056,.150),(0,.150)],t,96); lathe('gallery',[(0,.150),(.040,.150),(.0415,.152),(.0415,.163),(.040,.165),(0,.165)],b,72)
     ball('globe',.09,(0,0,.243),o,96); lathe('switch',[(0,0),(.007,0),(.0075,.001),(.0075,.006),(.0065,.0075),(0,.008)],b,32,(0,-.0595,.03),(pi/2,0,0)); flex('cord',[(0,.055,.012),(.02,.10,.0032),(.08,.13,.0032),(.14,.11,.0032)],c='#c9c0ae')

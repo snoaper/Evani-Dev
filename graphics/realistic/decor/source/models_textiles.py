@@ -48,7 +48,7 @@ def _():
     for a in(.046,.227): within(abs(e-a)<.016,lambda:flower(cell(along,.04),e-a,.013,(gold,cream,red),4))
     ab=np.resize(noise('abrash',2.2,2048,sx=.15,sy=1),(2048,2048))[:ny,:nx]; kn=rng('knot').normal(0,1,(ny//5+2,nx//5+2)); kn=np.kron(kn,np.ones((5,5)))[:ny,:nx]; f=rng('fibre').normal(0,1,(ny,nx)); wear=np.clip(noise('wear',2.4,2048)[:ny,:nx]-.6,0,1.5)
     c*=(1+.07*ab+.09*kn+.07*f)[...,None]; c=c*(1-.12*wear[...,None])+.12*wear[...,None]*np.array([.36,.29,.2]); m=printed('persian-pile',srgb(c),.95,pile_normal('pile',nx,ny,1,.5))
-    slab('pile',W,H,m); fringe(W,H,scan('cotton-fringe','rough_linen',.1,'#cfc0a0'))
+    slab('pile',W,H,m); fringe(W,H,yarn('cotton-fringe','#cfc0a0',.03))
 
 @model('kilim-runner','Flatweave kilim runner','rug carpet runner kilim flatweave hallway geometric',yaw=38,pitch=40)
 def _():
@@ -61,24 +61,24 @@ def _():
     b=abs(X)>.315; c[b]=C[5]; t=abs(cell(Y,.06))/.03; c[b&(abs(X)<.315+.052*t+.004)]=C[3]; c[abs(X)>.374]=C[0]; e=abs(Y)>H/2-.1; c[e]=C[1]; c[e&(np.round(Y/.02)%3==0)]=C[2]
     kn=np.kron(rng('kk').normal(0,1,(ny//4+1,nx//9+1)),np.ones((4,9)))[:ny,:nx]; row=np.kron(rng('kr').normal(0,1,(ny//4+1,1)),np.ones((4,nx)))[:ny]
     c*=(1+.07*kn+.05*row+.05*rng('kf').normal(0,1,(ny,nx)))[...,None]; yy,xx=np.mgrid[0:ny,0:nx]; h=np.sin(tau*xx/8)*.5+np.sin(tau*(yy/4+.5*(xx//8%2)))*.6+.25*kn
-    slab('weave',W,H,printed('kilim-weave',srgb(c),.95,h2n(h,.35)),.0042,.0035,40,110); fringe(W,H,scan('wool-fringe','rough_linen',.1,'#d5c6a4'),.011,(.06,.085),'kf',1.15,.003)
+    slab('weave',W,H,printed('kilim-weave',srgb(c),.95,h2n(h,.35)),.0042,.0035,40,110); fringe(W,H,yarn('wool-fringe','#d5c6a4',.03),.011,(.06,.085),'kf',1.15,.003)
 
 @model('braided-jute-rug','Round braided jute rug','rug carpet round jute braided natural',yaw=30,pitch=40)
 def _():
-    m=scan('jute','hessian_380',.12,'#a98655',.6,contrast=1.5); R=rng('jute'); w=.021; n=round(.60/w); V=[];F=[];U=[]
+    m=yarn('jute','#a98655',.035,1.6); R=rng('jute'); w=.021; n=round(.60/w); V=[];F=[];U=[]
     # one spiral of three-strand braid
     pts=[];a=.0
     while True:
         r=.008+w*a/tau
-        if r>.60: break
-        pts.append((a,r)); a+=.0085/max(r,.02)
+        if r>.56: break
+        pts.append((a,r)); a+=.0125/max(r,.02)
     L=[0]
     for (a0,r0),(a1,r1) in zip(pts,pts[1:]): L.append(L[-1]+math.hypot(r1-r0,r0*(a1-a0)))
     for s in range(3):
-        ph=s*tau/3; b=len(V); k=5
+        ph=s*tau/3; b=len(V); k=4
         for i,(a,r) in enumerate(pts):
-            t=L[i]/.052*tau+ph; o=.0062*math.sin(t); z=.0055+.0026*math.sin(2*t)+.0012*math.sin(a*2+r*9); c,sn=math.cos(a),math.sin(a)
-            for j in range(k): q=tau*j/k+pi/2; V.append(((r+o+.0056*math.cos(q))*c,(r+o+.0056*math.cos(q))*sn,max(0,z+.0046*math.sin(q))))
+            t=L[i]/.052*tau+ph; o=.0058*math.sin(t); z=.0055+.0026*math.sin(2*t)+.0012*math.sin(a*2+r*9); c,sn=math.cos(a),math.sin(a)
+            for j in range(k): q=tau*j/k+pi/2; V.append(((r+o+.0072*math.cos(q))*c,(r+o+.0072*math.cos(q))*sn,max(0,z+.0054*math.sin(q))))
         for i in range(len(pts)-1):
             for j in range(k): F.append([b+i*k+j,b+i*k+(j+1)%k,b+i*k+k+(j+1)%k,b+i*k+k+j][::-1]); U.append([(j*.006,L[i]+s*.03),(j*.006+.006,L[i]+s*.03),(j*.006+.006,L[i+1]+s*.03),(j*.006,L[i+1]+s*.03)][::-1])
     print(len(F)*2); obj('braid',V,F,m,U,80)
@@ -93,13 +93,13 @@ def _():
 
 def curtain(name,x0,x1,z0,z1,m,folds,depth=.045,seed='c',gather=None,nv=70,full=2.1,flare=1.0,lining=None):
     """Hanging cloth. gather(v): (centre, width scale) for a tieback."""
-    R=rng(seed); ph=R.uniform(-.35,.35,folds+2); am=R.uniform(.75,1.2,folds+2); dr=R.normal(0,1,folds+2); n=folds*18
+    R=rng(seed); ph=R.uniform(-.55,.55,folds+2); am=R.uniform(.6,1.3,folds+2); dr=R.normal(0,1,folds+2); n=folds*18
     def f(u,v):
         z=z1+(z0-z1)*v; k=u*folds; i=int(min(k,folds-1)); fr=k-i; sm=fr*fr*(3-2*fr); lerp=lambda a:a[i]*(1-sm)+a[i+1]*sm
         grow=.75+.35*min(1,v*3); t=tau*(k+lerp(ph)*v*.9); c=math.cos(t); y=depth*.5*lerp(am)*grow*(math.copysign(abs(c)**.75,c)); x=x0+(x1-x0)*u+.012*math.sin(2*t)*-1*grow+.012*lerp(dr)*v; y+=.004*math.sin(9*v+i*1.7)*v+.003*math.sin(23*v+u*40)*v
         if gather: cx,ws=gather(v); x=cx+(x-(x0+x1)/2)*ws; y=y*(.55+.45*ws)*1.15
         return (x,y,z+(.003*math.sin(k*2.2)*v))
-    w=(x1-x0)*full; h=z1-z0; o=sheet(name,f,n,nv,m,lambda u,v:(u*w,-v*h),sharp=80); mod(o,'SOLIDIFY',thickness=.0022,offset=0)
+    w=(x1-x0)*full; h=z1-z0; o=sheet(name,f,n,nv,m,lambda u,v:(u*w,-v*h),sharp=80)
     sheet(name+'-hem',lambda u,v:(lambda p,q:(p[0],p[1]-math.copysign(.0026,1),p[2]))(f(u,1-.055*v/ (z1-z0)*1.6),0),n,3,m,lambda u,v:(u*w,-h+v*.09),sharp=80); return o,f
 def pole(x0,x1,z,m,r=.014,finial=True):
     tube('pole',[(x0+(x1-x0)*i/20,0,z) for i in range(21)],r,m,32)
@@ -119,13 +119,13 @@ def _():
 
 @model('velvet-curtain','Tied-back velvet curtain','curtain drapes velvet tieback brass window formal',yaw=20,pitch=6)
 def _():
-    v=scan('green-velvet','velour_velvet',tint='#1f3b30',contrast=1.2,rough=.9); b=brass_old(); z=2.35; pole(-.45,.75,z,b,.017); [bracket(x,z,b,.017,.10) for x in(-.41,.71)]
+    v=velvet('green-velvet','#1d3a2e'); b=brass_old(); z=2.35; pole(-.45,.75,z,b,.017); [bracket(x,z,b,.017,.10) for x in(-.41,.71)]
     def g(t):
         k=math.exp(-((t-.60)/(.30 if t<.6 else .16))**2); return (.15-.33*k**1.2,1-.80*k)
     o,f=curtain('curtain',-.38,.68,.015,z-.028,v,11,.085,'vel',g,nv=96)
     for k in range(12): 
         u=k/11; p=f(u,0); tube(f'ring{k}',[(p[0],.0225*math.cos(t),z-.0045+.0225*math.sin(t)) for t in np.linspace(0,tau,28,endpoint=False)],.0022,b,8,True); tube(f'hook{k}',curve([(p[0],0,z-.026),(p[0],p[1]*.5,z-.034),(p[0],p[1],z-.04)],4),.0013,b,6)
-    c=.15-.33; zt=z-.028-(z-.043)*.60; go=scan('gold-rope','rough_linen',.04,'#a8843f',contrast=1.6)
+    c=.15-.33; zt=z-.028-(z-.043)*.60; go=yarn('gold-rope','#a48446',.03)
     P=[(c+.128*math.cos(t),.062*math.sin(t)-.0,zt-.03*math.cos(t)) for t in np.linspace(0,tau,60,endpoint=False)]
     for s in range(3): tube(f'rope{s}',[(p[0]+.0065*math.cos(i*.62+s*tau/3)*math.cos(i/60*tau),p[1]+.0065*math.cos(i*.62+s*tau/3)*math.sin(i/60*tau),p[2]+.0065*math.sin(i*.62+s*tau/3)) for i,p in enumerate([(c+.128*math.cos(t),.066*math.sin(t),zt-.03*math.cos(t)) for t in np.linspace(0,tau,200,endpoint=False)]) ],.0058,go,7,False)
     tx,ty,tz=c-.05,-.072,zt-.005; tube('cord',curve([(tx,ty,tz),(tx-.008,ty-.012,tz-.04),(tx-.01,ty-.012,tz-.11)],6),.0045,go,10); lathe('tassel-head',smoothprof([(.004,0),(.013,-.004),(.017,-.016),(.013,-.028),(.012,-.032),(.017,-.036)][::-1]),go,28,(tx-.01,ty-.012,tz-.105))
@@ -135,22 +135,21 @@ def _():
 
 @model('roman-blind','Striped linen roman blind','blind roman window linen stripe ticking',yaw=28,pitch=4)
 def _():
-    W,Z=.95,1.3; m=scan('ticking-stripe','rough_linen',.27,'#e4dcca',over=None); n=1024; a=lin(np.asarray(Image.open(MADE/'ticking-stripe_c.jpg'),np.float32)/255); x=np.arange(n)/n*.27; p=.045; d=cell(x,p); k=((abs(d)<.0042)|(abs(abs(d)-.0085)<.0011)).astype(np.float32); k=np.convolve(k,np.ones(3)/3,'same')[None,:,None]; MATS.pop('ticking-stripe')
-    a=a*(1-k)+k*a*np.array([.16,.26,.42]); m=material('ticking-stripe-linen',.27,maps={'color':save(srgb(a),'tick_c'),'normal':MADE/'ticking-stripe_n.jpg','arm':MADE/'ticking-stripe_o.jpg'})
-    P=[(0,Z-.004),(-.022,Z-.004),(-.024,Z-.03)]; z=Z-.03; zz=.52
-    for i in range(12): P.append((-.024-.0015*math.sin(i/12*pi),Z-.03-(Z-.03-zz)*(i+1)/12))
-    for k in range(4):
-        o=.011*(k+1); zb=zz-.115-.032*k*0-.018*k; P+=[(-.028-o*.8,zz-.03),(-.034-o,zz-.07),(-.032-o,zb),(-.026-o*.8,zb-.007),(-.021-o*.7,zb),(-.022-o*.6,zz-.05)]
-    P+=[(-.028-.05,zz-.05),(-.034-.052,zz-.12),(-.03-.05,zz-.205)]
+    W,Z=.95,1.3
+    def ticking(c,x,y): d=cell(x*.27,.045); k=np.maximum(np.clip((.0044-abs(d))/.0004,0,1),np.clip((.0012-abs(abs(d)-.0088))/.0004,0,1))[...,None]; return c*(1-k)+k*c*np.array([.15,.24,.40])
+    m=weave('ticking-stripe','#e4dcca',290,over=ticking)
+    P=[(0,Z-.004),(-.022,Z-.004),(-.024,Z-.03)]+[(-.024-.022*(i/12)**4,Z-.03-(Z-.58)*i/12) for i in range(1,12)]
+    for k in range(4): y,zb=-.062+.013*k,.49-.036*k; P+=[(y-.004,zb+.03),(y-.001,zb+.004),(y+.004,zb),(y+.008,zb+.006),(y+.009,zb+.05)]
+    P+=[(-.012,.40),(-.013,.345),(-.012,.31)]
     q=curve([(a,b,0) for a,b in P],5); L=[0]
     for a_,b_ in zip(q,q[1:]): L.append(L[-1]+math.dist(a_,b_))
     N=len(q)-1; nu=40; o=sheet('cloth',lambda u,v:((u-.5)*W*(1+.0025*math.sin(v*30)),q[round(v*N)][0]-.0022*math.sin(u*7+v*11)-.0016*math.sin(u*19)*v,q[round(v*N)][1]-.004*v*math.sin(pi*u)-.0025*v*math.sin(u*13)),nu,N,m,lambda u,v:(u*W,-L[round(v*N)])); mod(o,'SOLIDIFY',thickness=.0018,offset=0)
-    box('headrail',(W-.004,.022,.03),(0,-.008,Z-.02),white(),.002); box('bottom-bar',(W-.03,.006,.022),(0,-.0765,zz-.19),m,.002); c=cord('#e3ddd0'); tube('cord',curve([(W/2-.03,-.028,Z-.03),(W/2+.004,-.03,Z-.06),(W/2+.006,-.022,Z-.4),(W/2+.006,-.02,.42)],8),.0011,c,6)
+    box('headrail',(W-.004,.022,.03),(0,-.008,Z-.02),white(),.002); box('bottom-bar',(W-.03,.004,.022),(0,-.0035,.325),white(),.001); c=cord('#e3ddd0'); tube('cord',curve([(W/2-.03,-.028,Z-.03),(W/2+.004,-.03,Z-.06),(W/2+.006,-.022,Z-.4),(W/2+.006,-.02,.42)],8),.0011,c,6)
     lathe('acorn',smoothprof([(0,0),(.006,.002),(.0075,.012),(.004,.026),(.002,.028)]),oak(),24,(W/2+.006,-.02,.395))
 
 @model('wooden-venetian-blind','Wooden venetian blind','blind venetian slats wood window',yaw=30,pitch=4)
 def _():
-    W,Z=.9,1.2; w=scan('basswood','white_oak_veneer',.5,'#8a5a34',.9,contrast=1.1,rough=.8); R=rng('ven'); tape=linen('#b59c78','ladder-tape'); n=26; t=.55
+    W,Z=.9,1.2; w=wood('basswood','basswood',.45,.42); R=rng('ven'); tape=linen('#b59c78','ladder-tape'); n=26; t=.55
     box('valance',(W+.03,.012,.07),(0,-.040,Z-.035),w,.003); [box(f'ret{s}',(.012,.045,.07),(s*(W/2+.009),-.018,Z-.035),w,.003) for s in(-1,1)]; box('headrail',(W-.01,.046,.038),(0,0,Z-.022),white(),.002)
     zs=[Z-.075-i*.0405 for i in range(n)]; sl=[]
     for i,z in enumerate(zs):
@@ -170,16 +169,19 @@ def stand(objs,h,lean=.30,yaw=0):
     spin(objs,Matrix.Rotation(yaw,4,'Z')@Matrix.Rotation(pi/2-lean,4,'X')); 
 @model('velvet-cushion','Velvet cushion with piping','cushion pillow velvet sofa bed piping',yaw=22,pitch=12)
 def _():
-    m=scan('rust-velvet','velour_velvet',tint='#8f3f22',contrast=1.25); o=pillow('cushion',.50,.50,m,11,34,n=48); p=seampipe(o,m); stand([o,p],.5)
+    m=velvet('rust-velvet','#6a3426'); o=pillow('cushion',.50,.50,m,11,34,n=48); p=seampipe(o,m); stand([o,p],.5)
 @model('linen-cushions','Two stacked linen cushions','cushion pillow linen striped sofa pair',yaw=25,pitch=14)
 def _():
-    a=linen('#d8cdb7','linen-oat'); b=scan('indigo-linen','rough_linen',tint='#33455c',contrast=1.2); o=pillow('cushion-a',.50,.50,a,8,34,n=44,seed=1); o.data.update(); q=pillow('cushion-b',.45,.45,b,9,34,n=44,seed=5)
+    a=linen('#d8cdb7','linen-oat'); b=weave('indigo-linen','#3a4a5e',230,warp='#5c6b7c'); o=pillow('cushion-a',.50,.50,a,8,34,n=44,seed=1); o.data.update(); q=pillow('cushion-b',.45,.45,b,9,34,n=44,seed=5)
     dz=lambda o:min(v.co.z for v in o.data.vertices); q.matrix_world=Matrix.Translation((.02,-.01,-dz(q)-dz(o)+max(v.co.z for v in o.data.vertices)*.80))@Matrix.Rotation(.35,4,'Z'); o.matrix_world=Matrix.Translation((0,0,-dz(o)))
 @model('tufted-lumbar-cushion','Woven lumbar cushion with tassels','cushion pillow lumbar woven tassel boho',yaw=20,pitch=12)
 def _():
-    n=1024; W,H=.60,.35; m0=scan('handloom','hessian_380',.27,'#d9ccb0',.85); a=lin(np.asarray(Image.open(MADE/'handloom_c.jpg'),np.float32)/255); y,x=np.mgrid[0:n,0:n]/n; bl,ru=lin(hexc('#2b2a2c')),lin(hexc('#8e4a2e'))
-    zig=abs(cell(y+.055*abs(cell(x*6,1))*2,.25)); k=(zig<.018); a[k]=a[k]*.25+bl*.6; k=abs(cell(y+.125,.25))<.006; a[k]=a[k]*.3+ru*.7; MATS.pop('handloom'); m=material('handloom-woven',.30,maps={'color':save(srgb(a),'handloom2_c'),'normal':MADE/'handloom_n.jpg','arm':MADE/'handloom_o.jpg'})
-    o=pillow('cushion',W,H,m,9,34,n=54); S=[Vector(p) for p in seam_path(o)]; k=len(S); y_=scan('tassel-yarn','rough_linen',.1,'#cdbd9b'); ny=max(8,round(54*H/W)); T=[o]
+    n=1024; W,H=.60,.35; 
+    def loom(c,x,y):
+        z=abs(cell(y+.055*abs(cell(x*6,1))*2,.25)); k=np.clip((.018-z)/.003,0,1)[...,None]; q=np.clip((.006-abs(cell(y+.125,.25)))/.002,0,1)[...,None]; g=c.mean(-1,keepdims=True)/.45
+        c=c*(1-k)+k*g*lin(hexc('#3a3838')); return c*(1-q)+q*g*lin(hexc('#9a5636'))
+    m=weave('handloom','#d9ccb0',130,.30,1.3,over=loom)
+    o=pillow('cushion',W,H,m,9,34,n=54); S=[Vector(p) for p in seam_path(o)]; k=len(S); y_=yarn('tassel-yarn','#cdbd9b',.03); ny=max(8,round(54*H/W)); T=[o]
     for i,c in enumerate((0,54,54+ny,108+ny)):
         p=S[c%k]; d=Vector((p.x,p.y,0)).normalized(); R=rng(i); T.append(ball(f'knot{i}',.0085,p+d*.006,y_,20))
         for j in range(26): t=j*2.4; r=.0085*math.sqrt((j+.5)/26); e=Vector((-d.y,d.x,0)); q=lambda s,g:p+d*(.010+s)+e*(r*g*math.cos(t))+Vector((0,-.0,r*g*math.sin(t))); T.append(tube(f't{i}{j}',curve([q(0,.6),q(.02,1.1),q(.055+R.normal(0,.003),1.5)],3),.0012,y_,5))
