@@ -345,8 +345,8 @@
    0.752,
    0.508
   ],
-  "triangles": 27732,
-  "bytes": 1187300,
+  "triangles": 32772,
+  "bytes": 1325220,
   "moving_parts": [
    "lid"
   ],
@@ -629,7 +629,7 @@
    0.566
   ],
   "triangles": 26146,
-  "bytes": 1276016,
+  "bytes": 1307460,
   "moving_parts": [
    "liner"
   ],
