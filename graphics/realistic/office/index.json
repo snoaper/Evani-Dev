@@ -1,0 +1,857 @@
+{
+ "book-stack": {
+  "title": "Stack of five books",
+  "tags": [
+   "books",
+   "library",
+   "reading",
+   "stack"
+  ],
+  "size_m": [
+   0.258,
+   0.147,
+   0.19
+  ],
+  "triangles": 720,
+  "bytes": 442596,
+  "sources": {},
+  "own_textures": true
+ },
+ "bookshelf-speaker": {
+  "title": "Walnut bookshelf speaker",
+  "tags": [
+   "audio",
+   "hifi",
+   "speaker",
+   "walnut"
+  ],
+  "size_m": [
+   0.18,
+   0.304,
+   0.281
+  ],
+  "triangles": 14542,
+  "bytes": 1703720,
+  "sources": {},
+  "own_textures": true
+ },
+ "camera-tripod": {
+  "title": "Camera tripod with ball head",
+  "tags": [
+   "camera",
+   "photography",
+   "stand",
+   "tripod"
+  ],
+  "size_m": [
+   0.846,
+   1.348,
+   0.736
+  ],
+  "triangles": 14884,
+  "bytes": 868196,
+  "sources": {},
+  "own_textures": true
+ },
+ "curved-ultrawide-monitor": {
+  "title": "Curved ultrawide monitor",
+  "tags": [
+   "curved",
+   "monitor",
+   "screen",
+   "ultrawide"
+  ],
+  "size_m": [
+   0.814,
+   0.56,
+   0.237
+  ],
+  "triangles": 7620,
+  "bytes": 719940,
+  "sources": {},
+  "own_textures": true
+ },
+ "desk-calculator": {
+  "title": "Desk calculator",
+  "tags": [
+   "accounting",
+   "calculator",
+   "office"
+  ],
+  "size_m": [
+   0.105,
+   0.026,
+   0.148
+  ],
+  "triangles": 10946,
+  "bytes": 687752,
+  "sources": {},
+  "own_textures": true
+ },
+ "desk-stapler": {
+  "title": "Desk stapler",
+  "tags": [
+   "office",
+   "stapler",
+   "stationery"
+  ],
+  "size_m": [
+   0.102,
+   0.07,
+   0.157
+  ],
+  "triangles": 3736,
+  "bytes": 473420,
+  "sources": {},
+  "own_textures": true
+ },
+ "desktop-monitor": {
+  "title": "27-inch desktop monitor",
+  "tags": [
+   "computer",
+   "display",
+   "monitor",
+   "screen"
+  ],
+  "size_m": [
+   0.613,
+   0.554,
+   0.293
+  ],
+  "triangles": 6742,
+  "bytes": 876772,
+  "sources": {},
+  "own_textures": true
+ },
+ "desktop-webcam": {
+  "title": "Webcam with clip",
+  "tags": [
+   "camera",
+   "computer",
+   "video call",
+   "webcam"
+  ],
+  "size_m": [
+   0.186,
+   0.073,
+   0.113
+  ],
+  "triangles": 6460,
+  "bytes": 481364,
+  "sources": {},
+  "own_textures": true
+ },
+ "executive-pedestal-desk": {
+  "title": "Executive pedestal desk with leather top",
+  "tags": [
+   "desk",
+   "drawers",
+   "executive",
+   "mahogany"
+  ],
+  "size_m": [
+   1.7,
+   0.766,
+   0.85
+  ],
+  "triangles": 22136,
+  "bytes": 3687076,
+  "sources": {},
+  "own_textures": true
+ },
+ "filled-oak-bookcase": {
+  "title": "Oak bookcase filled with books",
+  "tags": [
+   "bookcase",
+   "books",
+   "library",
+   "shelves"
+  ],
+  "size_m": [
+   0.9,
+   1.98,
+   0.32
+  ],
+  "triangles": 22782,
+  "bytes": 5244548,
+  "sources": {},
+  "own_textures": true
+ },
+ "flat-screen-tv": {
+  "title": "55-inch flat screen TV on feet",
+  "tags": [
+   "living room",
+   "screen",
+   "television",
+   "tv"
+  ],
+  "size_m": [
+   1.228,
+   0.787,
+   0.278
+  ],
+  "triangles": 5286,
+  "bytes": 742268,
+  "sources": {},
+  "own_textures": true
+ },
+ "floor-standing-speaker": {
+  "title": "Floor-standing speaker",
+  "tags": [
+   "audio",
+   "hifi",
+   "speaker",
+   "tower"
+  ],
+  "size_m": [
+   0.275,
+   1.07,
+   0.363
+  ],
+  "triangles": 35660,
+  "bytes": 2256344,
+  "sources": {},
+  "own_textures": true
+ },
+ "game-console": {
+  "title": "Game console",
+  "tags": [
+   "console",
+   "gaming",
+   "video game"
+  ],
+  "size_m": [
+   0.3,
+   0.051,
+   0.26
+  ],
+  "triangles": 4640,
+  "bytes": 542992,
+  "sources": {},
+  "own_textures": true
+ },
+ "game-controller": {
+  "title": "Game controller",
+  "tags": [
+   "controller",
+   "gamepad",
+   "gaming",
+   "joystick"
+  ],
+  "size_m": [
+   0.176,
+   0.048,
+   0.116
+  ],
+  "triangles": 50346,
+  "bytes": 1540164,
+  "sources": {},
+  "own_textures": true
+ },
+ "glass-tower-pc": {
+  "title": "Tower computer with glass side",
+  "tags": [
+   "computer",
+   "gaming",
+   "pc",
+   "tower"
+  ],
+  "size_m": [
+   0.224,
+   0.464,
+   0.445
+  ],
+  "triangles": 37910,
+  "bytes": 2155408,
+  "sources": {},
+  "own_textures": true
+ },
+ "height-adjustable-desk": {
+  "title": "Height-adjustable standing desk",
+  "tags": [
+   "desk",
+   "oak",
+   "office",
+   "standing desk"
+  ],
+  "size_m": [
+   1.4,
+   0.985,
+   0.7
+  ],
+  "triangles": 14286,
+  "bytes": 1336660,
+  "sources": {},
+  "own_textures": true
+ },
+ "inkjet-printer": {
+  "title": "All-in-one inkjet printer",
+  "tags": [
+   "copier",
+   "office",
+   "printer",
+   "scanner"
+  ],
+  "size_m": [
+   0.43,
+   0.152,
+   0.539
+  ],
+  "triangles": 9450,
+  "bytes": 766384,
+  "sources": {},
+  "own_textures": true
+ },
+ "leather-executive-chair": {
+  "title": "Leather executive chair",
+  "tags": [
+   "chair",
+   "leather",
+   "office chair",
+   "swivel"
+  ],
+  "size_m": [
+   0.725,
+   1.234,
+   0.725
+  ],
+  "triangles": 81584,
+  "bytes": 4277432,
+  "sources": {},
+  "own_textures": true
+ },
+ "letter-tray": {
+  "title": "Three-tier letter tray with papers",
+  "tags": [
+   "in tray",
+   "letter tray",
+   "office",
+   "paper"
+  ],
+  "size_m": [
+   0.266,
+   0.228,
+   0.344
+  ],
+  "triangles": 12660,
+  "bytes": 1380580,
+  "sources": {},
+  "own_textures": true
+ },
+ "mechanical-keyboard": {
+  "title": "Mechanical keyboard",
+  "tags": [
+   "computer",
+   "desk",
+   "keyboard",
+   "typing"
+  ],
+  "size_m": [
+   0.317,
+   0.037,
+   0.228
+  ],
+  "triangles": 41728,
+  "bytes": 1647876,
+  "sources": {},
+  "own_textures": true
+ },
+ "mesh-task-chair": {
+  "title": "Mesh-back task chair",
+  "tags": [
+   "chair",
+   "office chair",
+   "seat",
+   "swivel"
+  ],
+  "size_m": [
+   0.688,
+   1.132,
+   0.719
+  ],
+  "triangles": 61580,
+  "bytes": 3444456,
+  "sources": {},
+  "own_textures": true
+ },
+ "mesh-wastebasket": {
+  "title": "Mesh wastebasket with crumpled paper",
+  "tags": [
+   "bin",
+   "paper",
+   "trash",
+   "wastebasket"
+  ],
+  "size_m": [
+   0.288,
+   0.303,
+   0.288
+  ],
+  "triangles": 49504,
+  "bytes": 3438012,
+  "sources": {},
+  "own_textures": true
+ },
+ "mini-desktop-computer": {
+  "title": "Mini desktop computer",
+  "tags": [
+   "computer",
+   "desktop",
+   "mini pc"
+  ],
+  "size_m": [
+   0.142,
+   0.044,
+   0.167
+  ],
+  "triangles": 4228,
+  "bytes": 371288,
+  "sources": {},
+  "own_textures": true
+ },
+ "mirrorless-camera": {
+  "title": "Mirrorless camera with zoom lens",
+  "tags": [
+   "camera",
+   "digital",
+   "lens",
+   "photography"
+  ],
+  "size_m": [
+   0.134,
+   0.093,
+   0.107
+  ],
+  "triangles": 14966,
+  "bytes": 2119464,
+  "sources": {},
+  "own_textures": true
+ },
+ "mobile-drawer-unit": {
+  "title": "Mobile drawer unit",
+  "tags": [
+   "casters",
+   "drawers",
+   "office",
+   "pedestal"
+  ],
+  "size_m": [
+   0.4,
+   0.58,
+   0.603
+  ],
+  "triangles": 15110,
+  "bytes": 955096,
+  "sources": {},
+  "own_textures": true
+ },
+ "office-desk-phone": {
+  "title": "Office desk phone",
+  "tags": [
+   "handset",
+   "office",
+   "phone",
+   "telephone"
+  ],
+  "size_m": [
+   0.249,
+   0.122,
+   0.222
+  ],
+  "triangles": 22730,
+  "bytes": 997724,
+  "sources": {},
+  "own_textures": true
+ },
+ "office-scissors": {
+  "title": "Office scissors",
+  "tags": [
+   "cutting",
+   "scissors",
+   "stationery"
+  ],
+  "size_m": [
+   0.106,
+   0.012,
+   0.203
+  ],
+  "triangles": 8388,
+  "bytes": 370972,
+  "sources": {},
+  "own_textures": true
+ },
+ "open-laptop": {
+  "title": "Open laptop",
+  "tags": [
+   "computer",
+   "laptop",
+   "notebook computer",
+   "screen"
+  ],
+  "size_m": [
+   0.313,
+   0.211,
+   0.302
+  ],
+  "triangles": 28126,
+  "bytes": 1635492,
+  "sources": {},
+  "own_textures": true
+ },
+ "open-spiral-notebook": {
+  "title": "Open spiral notebook with pen",
+  "tags": [
+   "notebook",
+   "pen",
+   "stationery",
+   "writing"
+  ],
+  "size_m": [
+   0.313,
+   0.025,
+   0.214
+  ],
+  "triangles": 18088,
+  "bytes": 2517236,
+  "sources": {},
+  "own_textures": true
+ },
+ "over-ear-headphones": {
+  "title": "Over-ear headphones",
+  "tags": [
+   "audio",
+   "headphones",
+   "headset",
+   "music"
+  ],
+  "size_m": [
+   0.171,
+   0.181,
+   0.091
+  ],
+  "triangles": 23520,
+  "bytes": 2173060,
+  "sources": {},
+  "own_textures": true
+ },
+ "paper-shredder": {
+  "title": "Paper shredder",
+  "tags": [
+   "bin",
+   "office",
+   "paper",
+   "shredder"
+  ],
+  "size_m": [
+   0.334,
+   0.58,
+   0.221
+  ],
+  "triangles": 6770,
+  "bytes": 696508,
+  "sources": {},
+  "own_textures": true
+ },
+ "pencil-cup": {
+  "title": "Ceramic cup of pencils and pens",
+  "tags": [
+   "cup",
+   "pencils",
+   "pens",
+   "stationery"
+  ],
+  "size_m": [
+   0.084,
+   0.207,
+   0.086
+  ],
+  "triangles": 8256,
+  "bytes": 1168844,
+  "sources": {},
+  "own_textures": true
+ },
+ "portable-drive": {
+  "title": "Portable drive with cable",
+  "tags": [
+   "disk",
+   "drive",
+   "storage",
+   "usb"
+  ],
+  "size_m": [
+   0.128,
+   0.014,
+   0.18
+  ],
+  "triangles": 4402,
+  "bytes": 699080,
+  "sources": {},
+  "own_textures": true
+ },
+ "rangefinder-film-camera": {
+  "title": "Rangefinder film camera",
+  "tags": [
+   "camera",
+   "film",
+   "photography",
+   "vintage"
+  ],
+  "size_m": [
+   0.148,
+   0.089,
+   0.07
+  ],
+  "triangles": 21980,
+  "bytes": 2232004,
+  "sources": {},
+  "own_textures": true
+ },
+ "record-player": {
+  "title": "Record player with vinyl",
+  "tags": [
+   "music",
+   "record player",
+   "turntable",
+   "vinyl"
+  ],
+  "size_m": [
+   0.43,
+   0.422,
+   0.391
+  ],
+  "triangles": 17272,
+  "bytes": 2140080,
+  "sources": {},
+  "own_textures": true
+ },
+ "ring-binders": {
+  "title": "Row of ring binders",
+  "tags": [
+   "binders",
+   "files",
+   "folders",
+   "office"
+  ],
+  "size_m": [
+   0.397,
+   0.325,
+   0.287
+  ],
+  "triangles": 8410,
+  "bytes": 2180904,
+  "sources": {},
+  "own_textures": true
+ },
+ "slim-keyboard": {
+  "title": "Slim wireless keyboard",
+  "tags": [
+   "computer",
+   "keyboard",
+   "wireless"
+  ],
+  "size_m": [
+   0.287,
+   0.013,
+   0.118
+  ],
+  "triangles": 23928,
+  "bytes": 1030348,
+  "sources": {},
+  "own_textures": true
+ },
+ "smart-speaker": {
+  "title": "Fabric smart speaker",
+  "tags": [
+   "audio",
+   "smart home",
+   "speaker",
+   "voice"
+  ],
+  "size_m": [
+   0.184,
+   0.149,
+   0.156
+  ],
+  "triangles": 3184,
+  "bytes": 730336,
+  "sources": {},
+  "own_textures": true
+ },
+ "smartphone-on-stand": {
+  "title": "Smartphone on a walnut stand",
+  "tags": [
+   "mobile",
+   "phone",
+   "smartphone",
+   "stand"
+  ],
+  "size_m": [
+   0.078,
+   0.153,
+   0.082
+  ],
+  "triangles": 9950,
+  "bytes": 1350404,
+  "sources": {},
+  "own_textures": true
+ },
+ "soundbar": {
+  "title": "Fabric soundbar",
+  "tags": [
+   "audio",
+   "soundbar",
+   "speaker",
+   "tv"
+  ],
+  "size_m": [
+   0.902,
+   0.067,
+   0.087
+  ],
+  "triangles": 4588,
+  "bytes": 643236,
+  "sources": {},
+  "own_textures": true
+ },
+ "steel-filing-cabinet": {
+  "title": "Four-drawer steel filing cabinet",
+  "tags": [
+   "drawers",
+   "filing cabinet",
+   "office",
+   "steel"
+  ],
+  "size_m": [
+   0.46,
+   1.321,
+   0.723
+  ],
+  "triangles": 11484,
+  "bytes": 756268,
+  "sources": {},
+  "own_textures": true
+ },
+ "stereo-receiver": {
+  "title": "Stereo receiver",
+  "tags": [
+   "amplifier",
+   "audio",
+   "hifi",
+   "receiver"
+  ],
+  "size_m": [
+   0.437,
+   0.161,
+   0.373
+  ],
+  "triangles": 42336,
+  "bytes": 2176496,
+  "sources": {},
+  "own_textures": true
+ },
+ "tablet-and-stylus": {
+  "title": "Tablet with stylus",
+  "tags": [
+   "drawing",
+   "screen",
+   "stylus",
+   "tablet"
+  ],
+  "size_m": [
+   0.221,
+   0.01,
+   0.258
+  ],
+  "triangles": 2954,
+  "bytes": 540280,
+  "sources": {},
+  "own_textures": true
+ },
+ "tape-dispenser": {
+  "title": "Tape dispenser",
+  "tags": [
+   "dispenser",
+   "stationery",
+   "tape"
+  ],
+  "size_m": [
+   0.048,
+   0.086,
+   0.151
+  ],
+  "triangles": 6708,
+  "bytes": 671192,
+  "sources": {},
+  "own_textures": true
+ },
+ "tv-remote": {
+  "title": "TV remote control",
+  "tags": [
+   "control",
+   "remote",
+   "tv"
+  ],
+  "size_m": [
+   0.06,
+   0.019,
+   0.174
+  ],
+  "triangles": 9578,
+  "bytes": 689424,
+  "sources": {},
+  "own_textures": true
+ },
+ "walnut-writing-desk": {
+  "title": "Walnut writing desk",
+  "tags": [
+   "desk",
+   "drawers",
+   "walnut",
+   "writing desk"
+  ],
+  "size_m": [
+   1.3,
+   0.803,
+   0.659
+  ],
+  "triangles": 6112,
+  "bytes": 1878556,
+  "sources": {},
+  "own_textures": true
+ },
+ "wifi-router": {
+  "title": "Wi-Fi router with four antennas",
+  "tags": [
+   "modem",
+   "network",
+   "router",
+   "wifi"
+  ],
+  "size_m": [
+   0.235,
+   0.179,
+   0.173
+  ],
+  "triangles": 9662,
+  "bytes": 651540,
+  "sources": {},
+  "own_textures": true
+ },
+ "wireless-mouse": {
+  "title": "Wireless mouse",
+  "tags": [
+   "computer",
+   "mouse",
+   "pointer"
+  ],
+  "size_m": [
+   0.068,
+   0.041,
+   0.121
+  ],
+  "triangles": 9384,
+  "bytes": 532520,
+  "sources": {},
+  "own_textures": true
+ }
+}
