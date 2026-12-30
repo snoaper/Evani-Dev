@@ -412,11 +412,11 @@
   ],
   "size_m": [
    0.285,
-   0.327,
+   0.325,
    0.15
   ],
-  "triangles": 24040,
-  "bytes": 1442116,
+  "triangles": 25824,
+  "bytes": 1479636,
   "own_textures": true
  },
  "marble-bookends": {
@@ -635,7 +635,7 @@
    0.314
   ],
   "triangles": 10792,
-  "bytes": 887628,
+  "bytes": 832860,
   "own_textures": true
  },
  "sphere-table-lamp": {
