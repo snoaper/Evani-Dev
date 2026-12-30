@@ -91,6 +91,23 @@ def height(kind):
         over = (np.floor(X*n)+np.floor(Y*n)) % 2
         h = np.where(over > 0, a*(.55+.45*b), b*(.55+.45*a))
         return h, .8+.2*h, 1.6
+    if kind == 'knit':  # rows of interlocking V stitches
+        n = 12
+        u, v = X*n % 1-.5, Y*n
+        k = (v+np.abs(u)*1.5) % 1
+        h = np.sin(math.pi*k)**.7*np.clip(1-np.abs(np.abs(u)-.24)/.26, 0, 1)**.55
+        h = np.clip(h+.16*(noise(80, 70, 50, .8)-.5), 0, 1)
+        return h, np.clip(.60+.36*h+.08*(noise(81, 3, 3)-.5), 0, 1), 2.6
+    if kind == 'twill':  # diagonal ribs of denim, worn pale on the crests
+        n = 26
+        k = (X*n+Y*n) % 1
+        cross = .5+.5*np.sin(math.tau*(X-Y)*n*2)
+        h = np.clip(np.sin(math.pi*k)**.8*(.72+.28*cross), 0, 1)
+        slub = noise(82, 2, 60, 1.)
+        return h, np.clip(.62+.30*h*slub*1.6+.16*(noise(83, 3, 3)-.5), 0, 1), 1.5
+    if kind == 'nap':  # brushed velvet and felt
+        h = noise(84, 45, 60, .8)
+        return h, .86+.10*h+.12*(noise(85, 4, 4, 1.3)-.5), .7
     if kind == 'leather':
         d = cells(15, 22)
         h = np.clip((d[1]-d[0])*2.2, 0, 1)
@@ -149,7 +166,7 @@ def rough(kind, h, a):
 
 # how far the hue drifts between warm and cool, so large surfaces are not one flat colour
 DRIFT = {'wood': .05, 'bark': .05, 'stone': .035, 'worn': .035, 'brick': .05, 'shingle': .04, 'plaster': .02, 'leather': .035, 'fur': .04,
-         'cloth': .015, 'scales': .03, 'pores': .02}
+         'cloth': .015, 'knit': .02, 'twill': .03, 'nap': .02, 'scales': .03, 'pores': .02}
 
 
 @functools.lru_cache(None)
@@ -260,6 +277,49 @@ def card(kind):
         out = io.BytesIO()
         Image.fromarray(np.dstack([np.uint8(np.round(rgb*31)*(255/31)), np.uint8(np.round(a*15)*17)])).resize((256, 512), Image.LANCZOS).save(out, 'PNG', optimize=True)
         return out.getvalue()
+    if kind in ('feather', 'barred'):
+        def draw(poly):
+            def edge(t):
+                return .44*np.sin(math.pi*np.clip(t, 0, 1)**.62)**.55*(1-.12*t)
+            for s in (-1, 1):
+                for i in range(150):
+                    t0 = .06+.90*i/150
+                    e = min(t0+.10+.05*(1-t0), .995)
+                    w = edge(e)*g.uniform(.95, 1.0)
+                    if g.random() < .035:
+                        w *= g.uniform(.6, .85)
+                    t = np.linspace(0, 1, 6)
+                    P = np.c_[.5+s*w*t, t0+(e-t0)*t**1.35]
+                    v = g.uniform(.80, .97)
+                    if kind == 'barred' and (e*4.6+.12*math.sin(i)) % 1 < .36:
+                        v *= .45
+                    poly(_stem(P, .0052, .0036), v)
+            for i in range(26):  # down at the root
+                a = g.uniform(-1.3, 1.3)
+                q = np.array([.5, g.uniform(.03, .16)])
+                poly(_stem(np.array([q, q+[.10*math.sin(a), .07*math.cos(a)], q+[.17*math.sin(a), .10*math.cos(a)]]), .003, .001), g.uniform(.85, 1))
+            poly(_stem(np.c_[np.full(9, .5), np.linspace(0, .97, 9)], .0085, .002), .62)
+        return _png(*_paint(draw))
+    if kind in ('furs', 'strands'):
+        def draw(poly):
+            t = np.linspace(0, 1, 14)
+            if kind == 'furs':  # one clump of short hair, gathered at the root
+                for i in range(64):
+                    x = g.normal(0, .5)
+                    x = max(-1, min(1, x))
+                    L = (1-.45*x*x)*g.uniform(.62, .98)
+                    lean = x*.30+g.normal(0, .07)
+                    P = np.c_[.5+x*.20+lean*L*t**1.6+g.normal(0, .02)*np.sin(t*3), t*L]
+                    poly(_stem(P, g.uniform(.008, .015), .0012), g.uniform(.80, 1))
+            else:  # a lock that hangs in bundles and frays at its end
+                for i in range(120):
+                    b = g.integers(0, 9)
+                    x = (b+.5)/9+g.normal(0, .035)
+                    L = g.uniform(.72, 1)*(1-.30*abs(2*x-1)**2)
+                    pull = ((b+.5)/9-x)*.8
+                    P = np.c_[.5+(x-.5)*.94+pull*t**1.5+.008*np.sin(t*7+b), t*L]
+                    poly(_stem(P, g.uniform(.006, .013), .0022), g.uniform(.62, 1))
+        return _png(*_paint(draw))
     if kind == 'needles':
         def draw(poly):
             def twig(p, a, L, w):
