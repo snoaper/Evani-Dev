@@ -47,11 +47,11 @@
   ],
   "size_m": [
    1.302,
-   0.496,
+   0.494,
    0.442
   ],
   "triangles": 44992,
-  "bytes": 2079244,
+  "bytes": 2079976,
   "own_textures": true
  },
  "blanket-chest-oak": {
@@ -88,8 +88,8 @@
    1.641,
    2.065
   ],
-  "triangles": 59987,
-  "bytes": 3422708,
+  "triangles": 59989,
+  "bytes": 3421244,
   "own_textures": true
  },
  "campaign-chest-brass": {
@@ -123,12 +123,12 @@
    "scandinavian"
   ],
   "size_m": [
-   1.942,
+   1.939,
    1.08,
-   2.241
+   2.242
   ],
-  "triangles": 59990,
-  "bytes": 4657860,
+  "triangles": 59986,
+  "bytes": 4658248,
   "own_textures": true
  },
  "canopy-bed-black": {
@@ -142,12 +142,12 @@
    "modern"
   ],
   "size_m": [
-   2.151,
+   2.143,
    2.05,
    2.115
   ],
-  "triangles": 59992,
-  "bytes": 3454464,
+  "triangles": 59985,
+  "bytes": 3452216,
   "own_textures": true
  },
  "channel-bed-velvet": {
@@ -161,12 +161,12 @@
    "velvet"
   ],
   "size_m": [
-   1.991,
+   1.995,
    1.241,
    2.246
   ],
-  "triangles": 59978,
-  "bytes": 2863468,
+  "triangles": 59984,
+  "bytes": 2860524,
   "own_textures": true
  },
  "chest-drawers-oak-tall": {
@@ -238,10 +238,10 @@
   "size_m": [
    1.402,
    0.394,
-   0.573
+   0.574
   ],
   "triangles": 17808,
-  "bytes": 1842812,
+  "bytes": 1842808,
   "own_textures": true
  },
  "daybed-spindle-white": {
@@ -257,10 +257,10 @@
   "size_m": [
    2.065,
    0.955,
-   0.977
+   0.985
   ],
   "triangles": 63938,
-  "bytes": 4328500,
+  "bytes": 4328496,
   "own_textures": true
  },
  "dresser-midcentury-walnut": {
@@ -312,12 +312,12 @@
    "low"
   ],
   "size_m": [
-   1.897,
-   0.569,
+   1.902,
+   0.567,
    2.349
   ],
-  "triangles": 51506,
-  "bytes": 3531516,
+  "triangles": 51444,
+  "bytes": 3530088,
   "own_textures": true
  },
  "floor-mirror-arched-brass": {
@@ -367,12 +367,12 @@
    "traditional"
   ],
   "size_m": [
-   1.998,
+   2.022,
    2.08,
    2.202
   ],
-  "triangles": 59984,
-  "bytes": 3461916,
+  "triangles": 59985,
+  "bytes": 3459908,
   "own_textures": true
  },
  "iron-bed-victorian": {
@@ -386,12 +386,12 @@
    "iron"
   ],
   "size_m": [
-   1.73,
+   1.816,
    1.451,
    2.034
   ],
-  "triangles": 59997,
-  "bytes": 4156616,
+  "triangles": 61325,
+  "bytes": 4280892,
   "own_textures": true
  },
  "jewellery-box-walnut": {
@@ -460,11 +460,11 @@
   ],
   "size_m": [
    1.399,
-   0.285,
+   0.283,
    1.907
   ],
   "triangles": 48536,
-  "bytes": 2815608,
+  "bytes": 2816504,
   "own_textures": true
  },
  "nightstand-cane-ash": {
@@ -592,12 +592,12 @@
    "walnut"
   ],
   "size_m": [
-   2.004,
+   1.963,
    1.254,
    2.2
   ],
-  "triangles": 59997,
-  "bytes": 3815772,
+  "triangles": 59995,
+  "bytes": 3813548,
   "own_textures": true
  },
  "pillow-stack-white": {
@@ -609,7 +609,7 @@
    "pillow"
   ],
   "size_m": [
-   0.798,
+   0.797,
    0.494,
    0.605
   ],
@@ -629,11 +629,11 @@
   ],
   "size_m": [
    2.018,
-   1.084,
+   1.083,
    2.281
   ],
-  "triangles": 59990,
-  "bytes": 3778948,
+  "triangles": 59989,
+  "bytes": 3778388,
   "own_textures": true
  },
  "sleigh-bed-cherry": {
@@ -647,12 +647,12 @@
    "traditional"
   ],
   "size_m": [
-   1.971,
+   1.936,
    1.199,
    2.624
   ],
-  "triangles": 59995,
-  "bytes": 3743108,
+  "triangles": 59992,
+  "bytes": 3743216,
   "own_textures": true
  },
  "storage-bed-grey": {
@@ -666,12 +666,12 @@
    "storage"
   ],
   "size_m": [
-   1.105,
+   1.117,
    0.98,
    2.02
   ],
-  "triangles": 37232,
-  "bytes": 3538144,
+  "triangles": 37182,
+  "bytes": 3537460,
   "own_textures": true
  },
  "storage-ottoman-velvet": {
@@ -685,11 +685,11 @@
   ],
   "size_m": [
    0.927,
-   0.465,
+   0.463,
    0.467
   ],
   "triangles": 41412,
-  "bytes": 1539060,
+  "bytes": 1538836,
   "own_textures": true
  },
  "tufted-bed-linen": {
@@ -703,12 +703,12 @@
    "upholstered"
   ],
   "size_m": [
-   1.964,
+   1.986,
    1.346,
    2.224
   ],
-  "triangles": 67217,
-  "bytes": 4173716,
+  "triangles": 67209,
+  "bytes": 4167104,
   "own_textures": true
  },
  "valet-stand-walnut": {
@@ -762,8 +762,8 @@
    1.458,
    0.525
   ],
-  "triangles": 19792,
-  "bytes": 1128248,
+  "triangles": 20168,
+  "bytes": 1138760,
   "own_textures": true
  },
  "wardrobe-armoire-walnut": {
@@ -820,7 +820,7 @@
    0.64
   ],
   "triangles": 14324,
-  "bytes": 1785636,
+  "bytes": 1578488,
   "own_textures": true
  }
 }

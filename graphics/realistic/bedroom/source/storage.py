@@ -83,7 +83,7 @@ def dresser_shaker():
     arch += [(-x, z) for x, z in arch[::-1]]
     prism(arch[::-1], .02, (0, -D/2+.008, 0), m, bevel=.002, grain=0)
     zs = [.105, .355, .59, .80]
-    board((W_-.1, .024, .034), (0, -D/2+.006, .8145), m, .002)
+    board((W_-.1, .024, .040), (0, -D/2+.006, .811), m, .002)
     for x in (-1, 1):
         board((.018, .020, .19), (x*(W_-.10)/6, -D/2+.012, .695), m, .001, grain=2)
     for z in zs[1:-1]:
@@ -285,7 +285,7 @@ def armoire():
 
 @model('wardrobe-sliding-mirror', 'Sliding wardrobe with mirror door', 'wardrobe', 'sliding', 'mirror', 'modern')
 def sliding():
-    m, a, d = OAK(), METAL('champagne-aluminium', '#cfc6b6', .30, .02, brushed=.25), PAINT('#d9d6cf', 'warm-grey-lacquer')
+    m, a, d = OAK(), PLAIN('champagne-aluminium', '#c9bfae', .33, 1.), PLAIN('warm-grey-lacquer', '#c9c5bc', .2)
     W_, D, H = 1.8, .64, 2.10
     y0 = -D/2
     carcass(W_, D, .06, H, m, .022, back=INSIDE())

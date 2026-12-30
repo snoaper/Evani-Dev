@@ -17,3 +17,12 @@ Each round renders every finished file whole and close up, compares it with the 
 - Sherpa and boucle: smaller, softer curls without the dark cracks that read as marble.
 - Sliding wardrobe: smoother aluminium. Plain unbevelled boards now have crisp edges.
 - Still short of real life: the shirts are stiffer than worn cloth, and sherpa has no loose fibres at its outline.
+
+## Round 3
+
+- Iron bed: the scrolls used to float inside the frame. They are now spirals welded to a centre stem, the rail and each other, with brass collars.
+- All beds: removed the small patches of cover fabric that round 2 left on the turned-back edge. Pillow and cushion seams no longer kink from stitch to stitch.
+- Bench, ottoman and mattress: buttons pull the cloth in deeper and wider.
+- Sliding wardrobe: even lacquer and anodised metal instead of blotches.
+- Dressing table and white dresser: drawer gaps closed up to a few millimetres.
+- Still short of real life: the damask on the mattress is printed-looking, with no quilted loft of its own.
