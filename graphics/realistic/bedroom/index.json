@@ -460,11 +460,11 @@
   ],
   "size_m": [
    1.399,
-   0.285,
+   0.283,
    1.907
   ],
   "triangles": 48536,
-  "bytes": 2815608,
+  "bytes": 2816504,
   "own_textures": true
  },
  "nightstand-cane-ash": {
