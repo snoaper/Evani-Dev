@@ -175,12 +175,12 @@
   "triangles": 97500
  },
  "city-car": {
-  "bytes": 2935032,
+  "bytes": 2939804,
   "own_textures": true,
   "size_m": [
    1.838,
-   1.492,
-   3.76
+   1.5,
+   3.51
   ],
   "sources": {},
   "tags": [
@@ -192,7 +192,7 @@
    "vehicle"
   ],
   "title": "Small city car",
-  "triangles": 97498
+  "triangles": 97500
  },
  "classic-saloon": {
   "bytes": 2894468,
@@ -338,7 +338,7 @@
   "triangles": 90048
  },
  "double-decker-bus": {
-  "bytes": 2914580,
+  "bytes": 2913920,
   "own_textures": true,
   "size_m": [
    2.85,

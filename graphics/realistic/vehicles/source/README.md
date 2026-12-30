@@ -42,7 +42,7 @@ All 50 first drafts are built.
 | childs-bicycle | 2 of 5 |
 | city-bicycle | 2 of 5 |
 | city-bus | 2 of 5 |
-| city-car | 1 of 5 |
+| city-car | 2 of 5 |
 | classic-saloon | 2 of 5 |
 | coach | 2 of 5 |
 | compact-suv | 2 of 5 |
@@ -50,7 +50,7 @@ All 50 first drafts are built.
 | cruiser-motorcycle | 2 of 5 |
 | curtain-truck | 2 of 5 |
 | dirt-motorcycle | 2 of 5 |
-| double-decker-bus | 1 of 5 |
+| double-decker-bus | 2 of 5 |
 | electric-bicycle | 2 of 5 |
 | electric-scooter | 2 of 5 |
 | estate-car | 2 of 5 |
