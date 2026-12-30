@@ -17,7 +17,7 @@ python3 graphics/library.py find kits tower-defense
 - **Plants, moss and fire.** `foliage()` places cut-out twigs (`spray`, or `needles` for narrow leaves), `cards()` lays any of these pictures by hand, `flame()` uses the glowing `fire` picture, and `moss()` drapes a cushion over whatever was built before it, so call it after the rock or log it grows on.
 - **Fur, hair, feathers and eyes.** Build and colour the body first, then call `fur(L, flow, where=...)`: it combs cut-out clumps of hair over the last part and takes its colours. `hair(guides, w, col, centre)` lays locks along guide lines over a plain cap, `plumage(P, D, N, L, W, col, ends)` lays feathers (`feather`, or `barred`), and `eyeball(p, look, r, iris, lid=...)` makes a white, iris, pupil and lids.
 - **Cloth.** Besides `cloth` and `canvas` there are `knit`, `denim`, `velvet` and `silk`; `jelly` is a clear `liquid`. Creases in skin, food and wax darken warm, not grey.
-- **Limits.** Models have one level of detail and no skeleton or animation. `cargo xtask convert <file.glb>` makes the engine's tiers.
+- **Limits.** Models have one level of detail and no skeleton or animation. `cargo xtask convert <file.glb> --min-distance <m>` makes the engine's four tiers. Convert only the models a game uses: one takes about four minutes, and without a camera distance its textures come out at full screen size, tens of MB per model.
 
 ## Previews
 
