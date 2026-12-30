@@ -227,15 +227,16 @@ def L_wood(g, t='ash_veneer', tint='#ffffff', sat=1., v=1., r=.55, vary=.25, gre
     return col, ro, 0., ht
 
 def L_board(g, c='#c79a60', **k):
-    """Oriented strand board: overlapping flakes."""
-    v = g.n('ShaderNodeTexVoronoi', voronoi_dimensions='2D'); g.ln(g.xf(g.uv(), (1, 1, 1), .5), v.inputs['Vector']); v.inputs['Scale'].default_value = 1.
-    out = None; ht = 0.
-    for i, (rot, sc) in enumerate(((.3, 24.), (1.3, 28.), (-.6, 32.))):
-        v = g.n('ShaderNodeTexVoronoi', voronoi_dimensions='2D', distance='CHEBYCHEV'); g.ln(g.xf(g.uv(), (.38, 1.5, 1), rot, (i * 3.1, i * 1.7, 0)), v.inputs['Vector']); v.inputs['Scale'].default_value = sc; b = g.bw(v.outputs['Color'])
-        f = g.noise(300., 3., .6, g.xf(g.uv(), (1, 1, 1), rot), (.03, 1, 1)); h = hexc(c); cc = g.mix(b, tuple(x * .55 for x in h), tuple(min(1, x * 1.45) for x in h)); cc = g.hsv(cc, .5, 1., g.fmix(f, .8, 1.15))
-        if out is None: out, ht = cc, b
-        else: m_ = g.step(b, .48, .52); out = g.mix(m_, out, cc); ht = g.fmix(m_, ht, g.add(b, .3 * i))
-    return out, .7, 0., g.mul(ht, .5)
+    """Oriented strand board: long flakes pressed over each other every which way."""
+    out = None; ht = 0.; h = hexc(c)
+    for i, (rot, sc) in enumerate(((.25, 17.), (1.45, 19.), (-.7, 21.), (.95, 18.), (-.15, 23.), (2.3, 20.))):
+        uvr = g.xf(g.uv(), (1, 1, 1), rot, (i * 3.17, i * 1.71, 0)); w = g.xf(uvr, (.42, 2.1, 1)); v = g.n('ShaderNodeTexVoronoi', voronoi_dimensions='2D', distance='CHEBYCHEV'); g.ln(w, v.inputs['Vector']); v.inputs['Scale'].default_value = sc
+        q = g.n('ShaderNodeSeparateColor'); g.ln(v.outputs['Color'], q.inputs[0]); b, pick = q.outputs[0], q.outputs[1]; d = v.outputs['Distance']; rag = g.add(d, g.mul(g.sub(g.noise(120., 4., .7), .5), .10))
+        f = g.noise(300., 4., .65, uvr, (.03, 1, 1)); cc = g.mix(b, tuple(x * .50 for x in h), tuple(min(1, x * 1.42) for x in h)); cc = g.hsv(cc, g.fmix(q.outputs[2], .487, .513), g.fmix(pick, .75, 1.05), g.fmix(f, .72, 1.2))
+        cc = g.mix(g.mul(g.step(rag, .36, .50), .65), cc, tuple(x * .22 for x in h))      # shadow line round each flake
+        if out is None: out, ht = cc, g.mul(b, .5)
+        else: m_ = g.mul(g.step(pick, .52, .54), g.step(rag, .47, .44)); out = g.mix(m_, out, cc); ht = g.fmix(m_, ht, g.add(g.mul(b, .5), .16 * i))
+    return out, g.fmix(ht, .75, .55), 0., g.mul(ht, .55)
 
 def L_concrete(g, c='#a9a59b', v=1., bump=1., r=.88, pits=1., **k):
     h = hexc(c); b = g.noise(3.2, 8., .68, dist=.5); m = g.noise(26., 6., .7); n = g.noise(260., 5., .7)

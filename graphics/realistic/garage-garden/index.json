@@ -457,11 +457,11 @@
   ],
   "size_m": [
    0.426,
-   0.027,
+   0.029,
    0.152
   ],
-  "triangles": 6744,
-  "bytes": 736752,
+  "triangles": 8552,
+  "bytes": 891952,
   "sources": {},
   "own_textures": true
  },
@@ -479,8 +479,8 @@
    0.025,
    0.152
   ],
-  "triangles": 5722,
-  "bytes": 657548,
+  "triangles": 7938,
+  "bytes": 902404,
   "sources": {},
   "own_textures": true
  },
