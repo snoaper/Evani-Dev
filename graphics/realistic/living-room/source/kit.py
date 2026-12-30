@@ -34,8 +34,9 @@ def mat(name, tex=None, tint=None, gain=1, rough=None, metal=0, nor=1.0, color=(
     if name in MATS:
         return MATS[name]
     m = Mat(); m.name, m.normal, m.glass, m.emit, m.metal = name, nor, glass, emit, metal
-    m.maps = maps(tex, tint, gain, rough or 1, size) if tex else None
+    m.maps = maps(tex, tint, gain, rough or 1, 512 if name.endswith('-throw') else size) if tex else None
     m.color = (1, 1, 1) if tex else tuple(c ** 2.2 for c in color); m.rough = 1 if tex else .5 if rough is None else rough; m.metal = 1 if tex else metal
+    m.sheen = {'velvet': .75, 'boucle': .3, 'felt': .3, 'herringbone': .22, 'basket': .15, 'linen': .12}.get(tex, 0); m.tint = tint
     m.tile = tile or (KINDS[tex][1] if tex else 1)
     MATS[name] = m
     return m
@@ -219,7 +220,7 @@ def model(id, title, *tags):
 
 # ---- shaped surfaces -----------------------------------------------------------
 
-def surf(P, m, name='panel', closed_u=False, closed_v=False, flip=None, across=False):
+def surf(P, m, name='panel', closed_u=False, closed_v=False, flip=None, across=False, planar=False):
     """Grid of points P[u][v] as a surface, mapped by its real lengths."""
     P = np.asarray(P, float); nu, nv = P.shape[:2]
     du = np.linalg.norm(np.diff(P, axis=0, append=P[:1]), axis=2).mean(1); dv = np.linalg.norm(np.diff(P, axis=1, append=P[:, :1]), axis=2).mean(0)
@@ -230,6 +231,7 @@ def surf(P, m, name='panel', closed_u=False, closed_v=False, flip=None, across=F
             if across: t = [(y, x) for x, y in t]
             if flip: q.reverse(); t.reverse()
             f.append(q); uv += t
+    if planar: Q = P.reshape(-1, 3)[:, :2]+(R.random(), R.random()); uv = [tuple(Q[i]) for q in f for i in q]      # sawn from one flat board
     o = mesh(name, P.reshape(-1, 3), f, uv, m)
     if flip is None and (closed_u or closed_v):   # a tube or bowl: make sure it faces outwards
         q = o.v[np.array(o.f)]-o.v.mean(0)
@@ -304,7 +306,7 @@ def marble(dark=False):
     def make():
         n = 1024; x = np.arange(n)/n; X, Y = np.meshgrid(x, x); c = np.zeros((n, n))
         for i, (a, b, w, k) in enumerate(((1, 1, .09, 1), (1, 2, .05, .7), (3, -2, .02, .45), (5, 4, .014, .35))):
-            t = np.sin(2*math.pi*(a*X+b*Y)+_noise(n, 3.4, 10+i)*1.9)/1.4; c += k*np.exp(-np.abs(t)/w)*np.clip(.55+_noise(n, 3, 30+i)*.5, 0, 1.3)
+            t = np.sin(2*math.pi*(a*X+b*Y)+_noise(n, 3.4, 10+i)*1.15)/1.2; c += k*np.exp(-np.abs(t)/w)*np.clip(.75+_noise(n, 3, 30+i)*.4, .12, 1.3)
         cl = _noise(n, 3.2, 50)*.022+_noise(n, 1.2, 51)*.004; c = np.clip(c*1.25+.10*np.exp(-np.abs(_noise(n, 3, 61))/.25), 0, 1)[..., None]
         lo, hi = ((.075, .08, .08), (.80, .77, .70)) if dark else ((.90, .895, .88), (.50, .50, .51))
         return Image.fromarray((np.clip(np.array(lo)+cl[..., None]+(np.array(hi)-lo)*c*(.7 if dark else .8), 0, 1)*255).astype('uint8'))
@@ -353,7 +355,7 @@ def book(at, w, h, d, i, rot=(0, 0, 0)):
     """Standing book: spine towards -Y, left edge at `at`."""
     m = spines(); pg = mat('book-pages', color=(.88, .84, .74), rough=.9); cx, cy = i % 12/12, 1-(i//12+1)/2; t = .0025; x, y, z = at
     S = [(0, d), (0, .004), (w*.12, .0008), (w*.5, -.0035), (w*.88, .0008), (w, .004), (w, d)]; inn = [(t, d), (t, .008), (w-t, .008), (w-t, d)]
-    v = []; f = []; uv = []; su = [.99, .345, .30, .165, .03, .0, .99]
+    v = []; f = []; uv = []; su = [.99, .0, .03, .165, .30, .345, .99]
     for zz in (0, h): v += [(a, b, zz) for a, b in S]+[(a, b, zz) for a, b in inn]
     n = 11; U = lambda k, top: (cx+(.005+su[k]*.98)/12, cy+(.004+.492*top))
     for k in range(6): f.append([k, k+1, n+k+1, n+k]); uv += [U(k, 0), U(k+1, 0), U(k+1, 1), U(k, 1)] if 0 < k < 5 else [(cx+.5/12, cy+.1), (cx+.9/12, cy+.1), (cx+.9/12, cy+.4), (cx+.5/12, cy+.4)]
@@ -381,7 +383,7 @@ def pile(x, y, z, n=3, seed=0):
     g = random.Random(seed)
     for k in range(n):
         w, h, d = g.uniform(.018, .034), .27-.02*k, .19-.014*k
-        o = book((0, 0, 0), w, h, d, g.randrange(24)); put(o, (x-h/2, y-d/2+g.uniform(-.006, .006), z+w), (0, 90, g.uniform(-5, 5))); z += w+.0005
+        o = book((0, 0, 0), w, h, d, g.randrange(24)); put(o, (x+h/2, y-d/2+g.uniform(-.006, .006), z), (0, -90, g.uniform(-5, 5))); z += w+.0005
     return z
 
 
@@ -453,7 +455,7 @@ def log(at, r, l, rot=(0, 0, 0), seed=0):
     g = np.random.default_rng(seed); n, k = 22, 14; a = np.arange(n)/n*2*math.pi; ph = g.uniform(0, 6, 3)
     rr = r*(1+.05*np.sin(2*a+ph[0])+.035*np.sin(3*a+ph[1])); T = np.linspace(-l/2, l/2, k)
     P = np.array([[(t, (rr[j]*(1+.03*math.sin(t*9+j)))*math.cos(a[j])+.012*math.sin(t*5+ph[2]), rr[j]*(1+.03*math.sin(t*11+j*2))*math.sin(a[j])) for j in range(n)] for t in T])
-    o = surf(P, mat('bark', 'bark', tile=.8, tint=(.36, .29, .22)), 'log', closed_v=True)
+    o = surf(P, mat('bark', 'bark', tile=.8, tint=(.36, .29, .22)), 'log', closed_v=True, across=True)
     for q, s in ((0, -1), (k-1, 1)):
         c = P[q].mean(0); f = [list(range(n))[::s]]; uv = [((P[q, j, 1]-c[1])/r/2.15+.5, (P[q, j, 2]-c[2])/r/2.15+.5) for j in f[0]]; e = mesh('end', P[q], f, uv, ends()); child(e, o)
     return put(o, at, rot)

@@ -95,7 +95,7 @@ def _():
 @model('cube-shelf-unit', 'Cube shelf with baskets', 'shelf', 'cube', 'storage', 'basket')
 def _():
     p = mat('white-laminate', 'paint', tint=(.84, .83, .81), nor=.25); W = 1.12; D = .38; t = .036; c = (W-4*t)/3
-    for x in range(4): block((t, D, W), p, (-W/2+t/2+x*(c+t), 0, W/2), r=.0015, grain=2) if x in (0, 3) else [block((.018, D-.002, c), p, (-W/2+t/2+x*(c+t), 0, t+c/2+z*(c+t)), r=.001, grain=2) for z in range(3)]
+    for x in range(4): block((t, D, W), p, (-W/2+t/2+x*(c+t), 0, W/2), r=.0015, grain=2) if x in (0, 3) else [block((.018, D-.004, c+.022), p, (-W/2+t/2+x*(c+t), 0, t+c/2+z*(c+t)), r=.001, grain=2) for z in range(3)]
     for z in range(4): block((W-2*t, D-(0 if z in (0, 3) else .002), t if z in (0, 3) else .018), p, (0, 0, t/2+z*(c+t)), r=.0015)
     C = lambda i, j: (-W/2+t+c/2+i*(c+t), .0, (t if j == 0 else t/2+.009+j*(c+t))); s_ = mat('seagrass', 'straw', tint=(.60, .48, .32), tile=.2)
     for n, (i, j) in enumerate(((0, 0), (1, 0), (2, 0), (1, 2))):

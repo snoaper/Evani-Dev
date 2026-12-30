@@ -29,7 +29,7 @@ def _():
     lathe([(0, .10), (.085, .10), (.09, .11), (.085, .13), (.062, .16), (.05, .20), (.055, .25), (.078, .32), (.085, .38), (.072, .45), (.050, .50), (.046, .53), (.062, .55), (.066, .57), (.055, .585), (.07, .62), (.16, .66), (.18, .675), (0, .675)], w, n=48)
     for k in range(4):
         a = math.radians(45+90*k); c, s = math.cos(a), math.sin(a)
-        sweep(smooth_path([(c*q, s*q, z) for q, z in ((.05, .19), (.13, .20), (.24, .145), (.34, .065), (.415, .035), (.44, .035))], 6), w, name='foot', sec=[(x*1.25, y*.85) for x, y in [(.030*math.copysign(abs(math.cos(t))**.6, math.cos(t)), .030*math.copysign(abs(math.sin(t))**.6, math.sin(t))) for t in np.linspace(0, 2*math.pi, 16, endpoint=False)]])
+        sweep(smooth_path([(c*q, s*q, z) for q, z in ((.05, .19), (.13, .20), (.24, .145), (.34, .065), (.415, .035), (.45, .035))], 9), w, lambda t: 1 if t < .93 else max(.45, math.sqrt(max(0, 1-((t-.93)/.075)**2))), name='foot', sec=[(x*1.25, y*.85) for x, y in [(.030*math.copysign(abs(math.cos(t))**.6, math.cos(t)), .030*math.copysign(abs(math.sin(t))**.6, math.sin(t))) for t in np.linspace(0, 2*math.pi, 16, endpoint=False)]])
         lathe([(0, 0), (.02, 0), (.024, .004), (.024, .012), (0, .012)], brass(), (c*.425, s*.425, 0), n=20)
 
 
@@ -92,7 +92,7 @@ def _():
     e = lambda x, k: .27+.030*math.sin(x*3.1+ph[k])+.016*math.sin(x*7.7+ph[k+1])+.007*math.sin(x*19+ph[k+2])+.003*math.sin(x*43+ph[k+3]); X = np.linspace(-.62, .62, n)
     o = [(x, -e(x, 0)) for x in X]+[(x, e(x, 4)) for x in X[::-1]]; slab(o, .372, .424, w, .004)
     for sg, k in ((-1, 0), (1, 4)):
-        G = np.array([[(x, sg*(e(x, k)+.004+.011*math.sin(math.pi*t)+.003*math.sin(x*60+t*5)*math.sin(math.pi*t)), .374+.046*t) for t in np.linspace(0, 1, 7)] for x in X]); surf(G, bk, 'bark', flip=sg > 0)
+        G = np.array([[(x, sg*(e(x, k)+.004+.011*math.sin(math.pi*t)+.003*math.sin(x*60+t*5)*math.sin(math.pi*t)), .374+.046*t) for t in np.linspace(0, 1, 7)] for x in X]); surf(G, bk, 'bark', flip=sg > 0, across=True)
     for s in (-1, 1):
         for a, b in (((s*.42, -.20, .008), (s*.34, -.13, .366)), ((s*.42, -.20, .008), (s*.46, -.13, .366)), ((s*.42, .20, .008), (s*.34, .13, .366)), ((s*.42, .20, .008), (s*.46, .13, .366))): sweep([a, b], black(), .006, 12)
         for y in (-1, 1): block((.16, .05, .005), black(), (s*.40, y*.13, .3695), r=.001)

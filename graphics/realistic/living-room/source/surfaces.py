@@ -56,7 +56,7 @@ def weave(threads, seed, twill=0, slub=.5, mix=.05, stripes=None, zig=0):
     X, Y = grid(); t = threads; g = np.random.default_rng(seed); wob = noise(beta=3, seed=seed, lo=4)*.0011; x, y = (X+wob)*t, (Y+wob.T)*t; i, j = np.floor(x).astype(int) % t, np.floor(y).astype(int) % t; u, v = x-np.floor(x)-.5, y-np.floor(y)-.5
     if twill: q = i if not zig else np.where((i//zig) % 2, -i, i); over = ((q+j) % (2*twill)) < twill
     else: over = (i+j) % 2 == 0
-    tw, tf = 1+g.normal(0, .10, t)*slub, 1+g.normal(0, .10, t)*slub; sw = 1+.16*slub*noise(beta=1.6, seed=seed+1, ax=1, ay=9, lo=2); sf = 1+.16*slub*noise(beta=1.6, seed=seed+2, ax=9, ay=1, lo=2)
+    tw, tf = 1+g.normal(0, .10, t)*slub, 1+g.normal(0, .10, t)*slub; sw = 1+.16*slub*noise(beta=1.6, seed=seed+1, ax=1, ay=9, lo=9); sf = 1+.16*slub*noise(beta=1.6, seed=seed+2, ax=9, ay=1, lo=9)
     a = np.sqrt(np.clip(1-(u/(.5*tw[i]*sw))**2, 0, 1)); b = np.sqrt(np.clip(1-(v/(.5*tf[j]*sf))**2, 0, 1)); ca, cb = np.cos(np.pi*v)*.5+.5, np.cos(np.pi*u)*.5+.5
     h = np.where(over, np.maximum(a*(.55+.45*ca), b*.42), np.maximum(b*(.55+.45*cb), a*.42)); warp = np.where(over, a >= .01, b < .01); hair = noise(beta=.3, seed=seed+3, lo=90)
     yarn = np.where(warp, g.normal(0, 1, t)[i], g.normal(0, 1, t)[j]); mel = np.where(warp, noise(beta=1, seed=seed+4, ax=1, ay=12, lo=20), noise(beta=1, seed=seed+5, ax=12, ay=1, lo=20))
@@ -82,6 +82,12 @@ def check(seed):
 def fibres(seed, k=9): a = noise(beta=1, seed=seed, ax=1, ay=k, lo=14); b = noise(beta=.6, seed=seed+1, ax=1, ay=k*1.6, lo=50); t = noise(beta=2.4, seed=seed+2, lo=2); return 1+a*.10+b*.07+t*.07, a*.00012+b*.00006, .78-a*.03, np.clip(-a, 0, 2)*.25
 
 
+def yarn(seed):
+    """Thick wool cord: plies twisting round it, with stray fibres."""
+    X, Y = grid(); w = noise(beta=3, seed=seed, lo=3)*.035; p = np.abs(np.sin(np.pi*(X*10+Y*10+w))); f = noise(beta=.8, seed=seed+1, ax=1, ay=6, lo=25); g = noise(beta=.3, seed=seed+2, lo=120); b = noise(beta=2.4, seed=seed+3)
+    return .72+.36*p**.6+f*.07+g*.03+b*.03, p**.6*.0022+f*.00016, .93-.03*p, (1-p)*.3
+
+
 def plaster(seed, pits=.5, grain=1.):
     a, b, c = noise(beta=2.8, seed=seed), noise(beta=1.5, seed=seed+1, lo=20), noise(beta=.4, seed=seed+2, lo=120); p = ss(1.7, 2.6, noise(beta=.8, seed=seed+3, lo=50, hi=260))*pits; return 1+a*.05+b*.04*grain+c*.03*grain-p*.28, (b*.00010+c*.00005)*grain-p*.0005, .82+a*.03+p*.08, p*.2
 
@@ -90,7 +96,9 @@ def stone(seed):
     d, e, i = cells(5200, seed); t = np.random.default_rng(seed).normal(0, 1, 5200)[i]; g = 1-ss(.25, .8, d*math.sqrt(5200)); a = noise(beta=2.6, seed=seed+1); p = ss(2, 2.8, noise(beta=.8, seed=seed+2, lo=40)); return 1+a*.05+t*g*.11+noise(beta=.6, seed=seed+3, lo=60)*.03-p*.3, -p*.0004+noise(beta=1, seed=seed+4, lo=40)*.00004, .56+a*.04+p*.2, t*0
 
 
-def bark(seed): a = np.abs(noise(beta=1.7, seed=seed, ax=1, ay=4.5, lo=5, hi=70)); r = ss(0, .75, a); f = noise(beta=1.2, seed=seed+1, ax=1, ay=3, lo=30); b = noise(beta=2.6, seed=seed+2); c = 1-ss(0, .1, np.abs(noise(beta=2, seed=seed+3, ax=4, ay=1, lo=8, hi=50))); return .45+.62*r+f*.09+b*.09-c*.18*r, r*.006+f*.0006-c*.0012, .93-.05*r, (1-r)*.4
+def bark(seed):
+    a = np.abs(noise(beta=1.5, seed=seed, ax=1, ay=8, lo=9, hi=120)); r = ss(0, .55, a); q = ss(.05, .5, np.abs(noise(beta=1.8, seed=seed+3, ax=3, ay=1.4, lo=10, hi=70))); f = noise(beta=1.1, seed=seed+1, ax=1, ay=4, lo=30); b = noise(beta=2.6, seed=seed+2); h = r*(.6+.4*q)
+    return .50+.55*h+f*.10+b*.09, h*.006+f*.0006, .93-.05*h, (1-h)*.35
 
 
 def paint(seed): a = noise(beta=1.1, seed=seed, ax=1, ay=30, lo=10); b = noise(beta=2.8, seed=seed+1); return 1+a*.014+b*.02, a*.000016+noise(beta=1.5, seed=seed+2, lo=15, hi=90)*.00001, .40+a*.02+b*.03, a*0
@@ -108,7 +116,7 @@ KINDS = {
     'leather': (lambda: leather(5200, 4), .19, (.44, .27, .16), 1, 1024), 'linen': (lambda: weave(192, 5, 0, 1., .06), .24, (.70, .66, .59), 1, 1024),
     'basket': (lambda: weave(120, 6, 0, .9, .08), .21, (.6, .5, .4), 1.3, 1024), 'herringbone': (lambda: weave(168, 7, 2, .5, .09, zig=12), .24, (.3, .3, .3), 1, 1024),
     'felt': (lambda: weave(180, 8, 2, .7, .05), .20, (.6, .5, .4), .6, 1024), 'velvet': (lambda: velvet(9), .42, (.3, .3, .3), 1, 512), 'boucle': (lambda: curls(10), .22, (.86, .83, .77), 1, 1024),
-    'check': (lambda: check(11), .20, (.62, .60, .55), 1, 1024), 'straw': (lambda: fibres(12), .12, (.66, .53, .33), 1, 512), 'plaster': (lambda: plaster(13), .7, (.6, .6, .6), 1, 512),
+    'yarn': (lambda: yarn(24), .16, (.66, .61, .54), 1, 512), 'check': (lambda: check(11), .20, (.62, .60, .55), 1, 1024), 'straw': (lambda: fibres(12), .12, (.66, .53, .33), 1, 512), 'plaster': (lambda: plaster(13), .7, (.6, .6, .6), 1, 512),
     'brick': (lambda: plaster(16, 1., 1.5), .5, (.5, .27, .2), 1.3, 512), 'stone': (lambda: stone(17), 1.2, (.3, .3, .3), 1, 512), 'bark': (lambda: bark(18), .45, (.36, .29, .22), .8, 512),
     'paint': (lambda: paint(19), .8, (.8, .8, .8), 1, 512), 'iron': (lambda: iron(20), .4, (.1, .1, .1), 1, 512), 'glaze': (lambda: (1+noise(beta=2.8, seed=21)*.03, noise(beta=3, seed=22, lo=2)*.0001, .22+noise(beta=2.6, seed=23)*.02, np.zeros((N, N))), .5, (.8, .8, .8), 1, 512)}
 
@@ -130,4 +138,4 @@ def maps(kind, tint=None, gain=1., rough=1., size=1024):
     """JPEG bytes for the three glTF maps, coloured to tint (sRGB)."""
     L, h, r, w = make(kind); _, metres, base, hg, ns = KINDS[kind]; t = np.array(tint or base)*gain; L = np.clip(L, .05, 3); L = L if L.ndim == 3 else L[..., None]
     c = t*L*np.array((1, .965, .92))**np.clip(w, 0, 2)[..., None]; g = shrink(h, ns); hh = (h-h.mean())/max(h.std(), 1e-9); ao = shrink(np.clip(1-.10*np.clip(-hh, 0, 3), 0, 1), 512); ro = shrink(np.clip(r*rough, .04, 1), 512)
-    return {'color': jpeg(shrink(c, size), 88), 'normal': jpeg(normal(g, metres, hg), 86, 0), 'arm': jpeg(np.stack([ao, ro, np.zeros_like(ro)], 2), 80)}
+    return {'color': jpeg(shrink(c, size), 80), 'normal': jpeg(normal(shrink(g, size) if size < ns else g, metres, hg), 78, 0), 'arm': jpeg(np.stack([ao, ro, np.zeros_like(ro)], 2), 72)}

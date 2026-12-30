@@ -220,7 +220,7 @@ def _():
 
 @model('round-pouf', 'Knitted round pouf', 'footstool', 'pouf', 'ottoman', 'knit')
 def _():
-    m = mat('knit', 'boucle', tint=(.62, .57, .50), tile=.2); r0, h, k = .27, .36, 48; ribs = k
+    m = mat('knit', 'yarn', tint=(.66, .61, .54)); r0, h, k = .27, .36, 48; ribs = k
     for i in range(ribs):
         a = 2*math.pi*i/ribs; P = []
         for t in np.linspace(.03, .97, 64):
