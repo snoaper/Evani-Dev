@@ -141,6 +141,26 @@
   "sources": {},
   "own_textures": true
  },
+ "terracotta-pots": {
+  "title": "Terracotta pots",
+  "tags": [
+   "clay",
+   "flower",
+   "garden",
+   "plant",
+   "pot",
+   "pot"
+  ],
+  "size_m": [
+   0.566,
+   0.298,
+   0.431
+  ],
+  "triangles": 32320,
+  "bytes": 1233916,
+  "sources": {},
+  "own_textures": true
+ },
  "traffic-cone": {
   "title": "Traffic cone",
   "tags": [
