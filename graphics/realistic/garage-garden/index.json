@@ -95,6 +95,29 @@
   "sources": {},
   "own_textures": true
  },
+ "cordless-drill": {
+  "title": "Cordless drill",
+  "tags": [
+   "battery",
+   "drill",
+   "driver",
+   "power",
+   "tool"
+  ],
+  "size_m": [
+   0.259,
+   0.232,
+   0.07
+  ],
+  "triangles": 26232,
+  "bytes": 1194752,
+  "moving_parts": [
+   "chuck",
+   "battery"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
  "dustbin": {
   "title": "Galvanised dustbin",
   "tags": [
@@ -177,6 +200,30 @@
    "lid",
    "wheel_l",
    "wheel_r"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
+ "lawn-mower": {
+  "title": "Petrol lawn mower",
+  "tags": [
+   "garden",
+   "grass",
+   "mower",
+   "petrol"
+  ],
+  "size_m": [
+   0.614,
+   1.018,
+   1.19
+  ],
+  "triangles": 72558,
+  "bytes": 2605360,
+  "moving_parts": [
+   "wheel_fl",
+   "wheel_rl",
+   "wheel_fr",
+   "wheel_rr"
   ],
   "sources": {},
   "own_textures": true
