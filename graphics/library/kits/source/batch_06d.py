@@ -219,7 +219,7 @@ def _():
         lathe([(.03, .1), (.036, .13), (.014, .15)], m='white', seg=18, flute=(12, .1))
 
 
-@asset('home', 'shower-cabin-glass', BB, 'bathroom')
+@asset('home', 'shower-cabin-glass', BB, 'bathroom', after=mirror)
 def _():
     G, c = 'glass', 'chrome'
     # tray with raised lip, textured floor and slotted drain
@@ -292,13 +292,13 @@ def _():
 
 @asset('home', 'washbasin-mirror', BB, 'bathroom sink vanity')
 def _():
-    wd, c = 'wood#a87a48', 'brass'
+    wd, c = 'wood~.32#a87a48', 'brass'
     box(.64, .4, .09, (0, .01, 0), 'black', b=.004)
     for s in sides():
-        box(.02, .45, .68, (s*.35, 0, .08), 'oak', b=.003)
-    box(.68, .43, .02, (0, .005, .08), 'oak', b=.002)
-    box(.68, .02, .66, (0, .215, .1), 'oak', b=0)
-    box(.68, .4, .02, (0, 0, .73), 'oak', b=0)
+        box(.02, .45, .68, (s*.35, 0, .08), 'wood~.32#9c6d3e', b=.003)
+    box(.68, .43, .02, (0, .005, .08), 'wood~.32#9c6d3e', b=.002)
+    box(.68, .02, .66, (0, .215, .1), 'wood~.32#9c6d3e', b=0)
+    box(.68, .4, .02, (0, 0, .73), 'wood~.32#9c6d3e', b=0)
     # two framed doors below a drawer, all with reveals and brass pulls
     for s in sides():
         for k, (z, h) in enumerate(((.1, .43), (.545, .19))):
@@ -307,9 +307,9 @@ def _():
                 for q in sides():
                     box(f, .02, h, (q*(.33/2-f/2), 0, 0), wd, b=.003, grain='z')
                     box(.33-2*f, .02, f, (0, 0, 0 if q < 0 else h-f), wd, b=.003, grain='x')
-                box(.33-2*f+.004, .01, h-2*f+.004, (0, .003, f-.002), 'oak', b=.001, grain='z')
+                box(.33-2*f+.004, .01, h-2*f+.004, (0, .003, f-.002), 'wood~.32#9c6d3e', b=.001, grain='z')
                 for q in sides():
-                    box(.004, .006, h-2*f, (q*(.33/2-f-.002), -.005, f), 'oak', b=.001)
+                    box(.004, .006, h-2*f, (q*(.33/2-f-.002), -.005, f), 'wood~.32#9c6d3e', b=.001)
                 if k:
                     tube([(-.05, -.008, h/2), (-.045, -.03, h/2), (.045, -.03, h/2), (.05, -.008, h/2)], .0055, c, 9, 4)
                 else:
@@ -349,7 +349,7 @@ def _():
 
 @asset('home', 'wardrobe-antique', BB+' survival-horror', 'bedroom furniture closet')
 def _():
-    m, p = 'mahogany', 'wood#8a4630'
+    m, p = 'wood~.32#7a3b26', 'wood~.32#8a4630'
     # moulded plinth, carcass and stepped cornice
     for z, h, k, b in ((.1, .1, .0, .008), (.2, .03, .03, .012), (.23, .02, .015, .008)):
         box(1.3+k, .58+k, h, (0, 0, z), m, b=b)
@@ -420,7 +420,7 @@ def _():
 
 @asset('home', 'bunk-bed-kids', BB, 'bedroom furniture children')
 def _():
-    m = 'pine'
+    m = 'wood~.32#c79a63'
     for x in sides():
         for y in sides():
             extr(rrect(.08, .08, .014, 4, x*.48, y*.98), 1.72, m=m, plane='xy', b=.008, grain='z')
@@ -582,7 +582,7 @@ def _():
 
 @asset('home', 'cot-baby-mobile', BB, 'bedroom nursery crib furniture')
 def _():
-    w, n = 'paint#f4f2ea', 'pine'
+    w, n = 'paint#f4f2ea', 'wood~.32#c79a63'
     for x in sides():
         for y in sides():
             extr(rrect(.05, .05, .01, 4, x*.33, y*.62), .93, (0, 0, .04), w, 'xy', b=.006)

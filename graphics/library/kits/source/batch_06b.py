@@ -396,8 +396,21 @@ def _():
     def bl(k, y, z0, m):
         st = [(.026, .23), (.03, .28), (.037, .34), (.031, .37), (.032, .6), (.033, .8), (.029, .9), (.02, .97), (.008, 1.03), (.0004, 1.06)]
         loft([[(-w*k, 0, z+z0), (0, -y*min(1, w/.02), z+z0), (w*k, 0, z+z0), (0, y*min(1, w/.02), z+z0)] for w, z in st], m, soft=10)
-    bl(1, .0055, 0, 'glow'+g+'*1.2')
-    bl(.42, .0085, -.012, 'glow#e8faff*1.8')
+    bl(1, .0062, 0, 'jelly'+g)
+    bl(.66, .0045, -.004, 'glow#2f9cf0*1.1')
+    bl(.26, .0056, -.01, 'glow#e8faff*1.8')
+    # arcs of plasma crawling along the shell, containment runes and sparks thrown off the edges
+    for f in sides():
+        for k in range(4):
+            z = np.linspace(.27+.19*k, .43+.19*k, 13)
+            x = (.012+.006*k % .01)*np.sin(z*61+k*2.1)*((-1)**np.arange(13)*.45+.8)
+            tube(np.c_[x, np.full(13, f*.0062), z], [.0011*math.sin(math.pi*(i+.5)/13)+.0003 for i in range(13)], 'glow#d8f6ff*1.8', 5, 0)
+        for k in range(9):
+            with at(0, f*.0072, .3+k*.066, (0, 45, 0)):
+                box(.0052, .0014, .0052, m='glow#ffffff*1.8', c=True, b=0)
+    for i in range(14):
+        s, z = (-1)**i, .3+.05*i
+        crystal(.0016, rand(.008, .018), (s*rand(.04, .056), rand(-.008, .008), z), 'glow'+g+'*1.5', (rand(-30, 30), s*rand(10, 40), 0), n=4, tip=.5)
 
 @asset('scifi', 'shock-baton-riot', EW+' stealth-action', 'weapon melee electric stun')
 def _():

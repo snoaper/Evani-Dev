@@ -52,7 +52,7 @@ def ground(rx, ry, h, m, seed=2, n=48, rows=8, rough=.09, bump=.12):
     sheet(f, n, rows, m, 0, soft=70)
     R = max(rx, ry)
     rework(S.parts[-1], lambda V, N: bump*h*waves(V, 9/R, seed)*np.clip(V[:, 2]/h*2, 0, 1),
-           lambda V, N, C: C*(lin('#'+m.split('#')[1]) if '#' in m else 1)*(1+.22*waves(V, 12/R, seed+3))[:, None] if '#' in m else C)
+           lambda V, N, C: mix(mix(lin('#'+m.split('#')[1])*.72, lin('#'+m.split('#')[1])*1.25, np.clip(.5+.55*waves(V, 14/R, seed+3)+.3*waves(V, 40/R, seed+4), 0, 1)), '#6e5f3e', np.clip(2.2*(waves(V, 7/R, seed+6)-.45), 0, .7)*('moss' in m)))
     if '#' in m:
         S.parts[-1].mat = m.split('#')[0]+'#ffffff'
 
@@ -637,7 +637,7 @@ def _():
 
 @asset('buildings', 'stone-circle-henge', AN+' walking-sim', 'ancient megalith druid monument')
 def _():
-    ground(5.7, 5.7, .16, 'leaf#5d8a3a', 5, n=56, rough=.04, bump=.3)
+    ground(5.7, 5.7, .16, 'moss#5f7836', 5, n=60, rows=14, rough=.04, bump=.3)
     # worn ring of bare soil and a shallow processional path
     for r0, r1, z in ((3.35, 4.15, .166),):
         sheet(lambda u, v: ((r0+(r1-r0)*v+.12*math.sin(u*31)+.08*math.sin(u*TAU*7))*math.cos(u*TAU), (r0+(r1-r0)*v+.12*math.sin(u*TAU*5))*math.sin(u*TAU), z+.022*math.sin(v*math.pi)-.02), 60, 4, 'soil#7a6a48', 0, soft=70)
@@ -700,9 +700,9 @@ def _():
     for i in (1, 6, 12):
         x, y = P(i+.5)
         moss(.3, (x, y, 2.86))
-    for i in range(34):
-        a, r = i*2.4, 1.0+4.3*math.sqrt((i+.5)/34)
-        tuft(14, rand(.2, .42), .03, .14, at_=(r*math.cos(a), r*math.sin(a), .11))
+    for i in range(64):
+        a, r = i*2.4, 1.0+4.3*math.sqrt((i+.5)/64)
+        tuft(13, rand(.2, .45), .032, .2, at_=(r*math.cos(a), r*math.sin(a), .11))
     for i in range(26):
         a, r = i*2.4+1, 1.4+3.7*((i*.618) % 1)
         x, y = r*math.cos(a), r*math.sin(a)
@@ -809,7 +809,7 @@ def _():
 
 @asset('buildings', 'easter-island-head', AN, 'moai statue ancient monolith')
 def _():
-    ground(1.75, 1.7, .22, 'leaf#6a8a3a', 4, rough=.07, bump=.25)
+    ground(1.75, 1.7, .22, 'moss#667d38', 4, rows=12, rough=.07, bump=.25)
     c = '#ffffff'
     pr = [((0, .08, .15), (0, .06, .95), .62, .44, c), ((0, .04, 1.35), None, (.38, .36, .4), 0, c), ((0, .0, 2.05), None, (.43, .37, .86), 0, c), ((0, .05, 2.62), None, (.4, .33, .22), 0, c),
           # overhanging brow, long nose with flared nostrils, pursed lips, jutting jaw
@@ -843,8 +843,8 @@ def _():
         rock(rand(.14, .34), rand(.12, .28), rand(.1, .2), (1.35*math.cos(a), 1.3*math.sin(a), .1), 'stone#6a665e', sub=2, seed=i)
     moss(.2, (-.2, -.95, .36))
     moss(.15, (.12, -.02, 3.29))
-    for i in range(30):
-        a, r = i*2.4, rand(.75, 1.5)
+    for i in range(64):
+        a, r = i*2.4, rand(.7, 1.6)
         if r*math.sin(a) > -.8:
             tuft(13, rand(.14, .3), .022, .1, at_=(r*math.cos(a), r*math.sin(a), .16))
     for i in range(10):
@@ -1036,8 +1036,8 @@ def _():
             j = .035*math.sin(a*11+i*2)+.03*math.sin(a*17+i)
             q = r*(1-.42*v)+(j if v < .01 else 0)
             return q*math.cos(a), q*math.sin(a), z+(.52*v)+(j*.6 if v < .01 else 0)+.03*math.sin(math.pi*v)
-        sheet(lay, 68, 3, 'straw' if i % 2 else 'straw#c09a50', .045, soft=60)
-    lathe([(.2, 0), (.22, .06), (.1, .2), (0, .3)], (0, 0, Z+5.35), 'straw', 18)
+        sheet(lay, 68, 3, 'straw~.6#b7a274' if i % 2 else 'straw~.6#9f8a5e', .045, soft=60)
+    lathe([(.2, 0), (.22, .06), (.1, .2), (0, .3)], (0, 0, Z+5.35), 'straw~.6#9f8a5e', 18)
     for i in ring(8, 0, 11):
         tube([(.16, 0, Z+5.5), (1.02, 0, Z+4.86), (1.9, 0, Z+3.93), (2.02, 0, Z+3.7)], .015, 'cloth#a98d5d', 5, 3)
         box(.1, .08, .16, (2.0, 0, Z+3.52), 'stone#a89c86', b=.02)
