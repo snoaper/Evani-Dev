@@ -510,7 +510,7 @@ def _():
     sk, ct, tr = '#c98f68', '#7a1f24', 'gold'
     (wr, dr), (wl, dl) = figure(sk, '#7a1f24', '#3a3230', front=('#e4dac4', .1), arms=(((-.33, .05, 1.2), (-.3, -.17, 1.06)), ((.33, .04, 1.19), (.29, -.18, 1.12))), legs=(((-.12, -.05, .52), (-.15, .0, .1)), ((.12, -.01, .52), (.15, .06, .1))), fold=1.2)
     head((0, -.02, 1.675), .235, sk, '#4a6a5a', '#1c1410', (2, 0, 6), age=1, nose=1.25, jaw=1.1)
-    cap_hair((0, -.02, 1.675), .235, 'hair#1c1410', 'long', 30, .2, (2, 0, 6), puff=1.03)
+    cap_hair((0, -.02, 1.675), .235, 'hair#1c1410', 'long', 26, .2, (2, 0, 6), puff=1.03)
     # full beard in locks with two bead-tied braids
     with at(0, -.02, 1.675, (2, 0, 6)):
         for i in range(38):
@@ -531,7 +531,7 @@ def _():
         a = math.radians(24+312*u)
         fl = .175+.15*v**1.2+.022*math.sin(u*TAU*7+.6)*v
         return (fl+o)*math.sin(a), .01-(fl*.86+o)*math.cos(a)+.03*v, 1.06-.62*v+.015*math.sin(u*TAU*3)*v
-    p = sheet(skirt, 48, 8, 'cloth'+ct, .012); shade(p, np.clip(.8+.35*np.sin(np.arctan2(p.V[:, 0], -p.V[:, 1])*7+2)*np.clip((1.06-p.V[:, 2])/.6, 0, 1), .55, 1)[:, None])
+    p = sheet(skirt, 44, 8, 'cloth'+ct, .012); shade(p, np.clip(.8+.35*np.sin(np.arctan2(p.V[:, 0], -p.V[:, 1])*7+2)*np.clip((1.06-p.V[:, 2])/.6, 0, 1), .55, 1)[:, None])
     tube([skirt(u, 1) for u in np.linspace(0, 1, 60)], .007, tr, 6, 0)
     for e, s in ((0., -1), (1., 1)):
         tube([skirt(e, v, .004) for v in np.linspace(0, 1, 12)], .007, tr, 6, 0)
@@ -583,7 +583,7 @@ def _():
             q = .5+.5*math.cos(3*a+math.pi)  # 1 at the turned-up sides
             r = .09+v*(.105-.06*q)
             return (r+o)*math.sin(a)*(1+.05*v), -(r*1.08+o)*math.cos(a), .004+.105*v*q**.8+.012*v*(1-q)
-        sheet(br, 54, 5, 'cloth~.5#1c1a1e', .007); tube([br(u, 1) for u in np.arange(54)/54], .0055, tr, 6, 0, True); torus(.0905, .006, (0, 0, .012), 'leather~.4#4a2a1a', seg=40, seg2=7)
+        sheet(br, 46, 4, 'cloth~.5#1c1a1e', .007); tube([br(u, 1) for u in np.arange(54)/54], .0055, tr, 6, 0, True); torus(.0905, .006, (0, 0, .012), 'leather~.4#4a2a1a', seg=40, seg2=7)
         with at(0, -.112, .05, (-14, 0, 0)):
             sculpt([E((0, 0, .012), (.016, .012, .015), '#ece4d0'), E((0, -.002, -.004), (.0095, .009, .008), '#ece4d0', .004)]+mir(cut(E((.0062, -.011, .011), (.0044, .006, .0048)), .001))+[cut(E((0, -.012, .003), (.0018, .004, .0028)), .001)], .004, 40, 'leaf#ffffff'); [(rod((-s*.03, .0, -.022), (s*.03, 0, .004), .0032, 'leaf#ded3b8', seg=8), [ball(.0048, (q*s*.031, t*.0015, (-.022 if q < 0 else .004)), 'leaf#ded3b8', seg=8, rows=6) for q in sides() for t in sides()]) for s in sides()]
         for k in range(3):
