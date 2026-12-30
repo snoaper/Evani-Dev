@@ -100,7 +100,10 @@ def curtain(name,x0,x1,z0,z1,m,folds,depth=.045,seed='c',gather=None,nv=70,full=
         if gather: cx,ws=gather(v); x=cx+(x-(x0+x1)/2)*ws; y=y*(.55+.45*ws)*1.15
         return (x,y,z+(.003*math.sin(k*2.2)*v))
     w=(x1-x0)*full; h=z1-z0; o=sheet(name,f,n,nv,m,lambda u,v:(u*w,-v*h),sharp=80)
-    sheet(name+'-hem',lambda u,v:(lambda p,q:(p[0],p[1]-math.copysign(.0026,1),p[2]))(f(u,1-.055*v/ (z1-z0)*1.6),0),n,3,m,lambda u,v:(u*w,-h+v*.09),sharp=80); return o,f
+    sheet(name+'-hem',lambda u,v:(lambda p,q:(p[0],p[1]-math.copysign(.0026,1),p[2]))(f(u,1-.055*v/ (z1-z0)*1.6),0),n,3,m,lambda u,v:(u*w,-h+v*.09),sharp=80)
+    for q in PARTS[-2:]:
+        if sum(p.normal.y for p in q.data.polygons)>0: q.data.flip_normals()
+    return o,f
 def pole(x0,x1,z,m,r=.014,finial=True):
     tube('pole',[(x0+(x1-x0)*i/20,0,z) for i in range(21)],r,m,32)
     for s,x in((-1,x0),(1,x1)):
@@ -172,7 +175,7 @@ def _():
     m=velvet('rust-velvet','#6a3426'); o=pillow('cushion',.50,.50,m,11,34,n=48); p=seampipe(o,m); stand([o,p],.5)
 @model('linen-cushions','Two stacked linen cushions','cushion pillow linen striped sofa pair',yaw=25,pitch=14)
 def _():
-    a=linen('#d8cdb7','linen-oat'); b=weave('indigo-linen','#3a4a5e',230,warp='#5c6b7c'); o=pillow('cushion-a',.50,.50,a,8,34,n=44,seed=1); o.data.update(); q=pillow('cushion-b',.45,.45,b,9,34,n=44,seed=5)
+    a=linen('#d8cdb7','linen-oat'); b=weave('indigo-linen','#3a4a5e',230,warp='#5c6b7c'); o=pillow('cushion-a',.50,.50,a,8,34,n=36,seed=1); o.data.update(); q=pillow('cushion-b',.45,.45,b,9,34,n=36,seed=5)
     dz=lambda o:min(v.co.z for v in o.data.vertices); q.matrix_world=Matrix.Translation((.02,-.01,-dz(q)-dz(o)+max(v.co.z for v in o.data.vertices)*.80))@Matrix.Rotation(.35,4,'Z'); o.matrix_world=Matrix.Translation((0,0,-dz(o)))
 @model('tufted-lumbar-cushion','Woven lumbar cushion with tassels','cushion pillow lumbar woven tassel boho',yaw=20,pitch=12)
 def _():
