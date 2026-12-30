@@ -1,0 +1,325 @@
+{
+ "basin-mixer-tap": {
+  "title": "Basin mixer tap",
+  "tags": [
+   "basin",
+   "bathroom",
+   "chrome",
+   "faucet",
+   "lever",
+   "mixer",
+   "tap"
+  ],
+  "size_m": [
+   0.06,
+   0.194,
+   0.189
+  ],
+  "triangles": 12268,
+  "bytes": 534820,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "lever"
+  ]
+ },
+ "bidet": {
+  "title": "Bidet",
+  "tags": [
+   "bathroom",
+   "bidet",
+   "fixture",
+   "mixer",
+   "tap"
+  ],
+  "size_m": [
+   0.362,
+   0.518,
+   0.586
+  ],
+  "triangles": 30828,
+  "bytes": 968088,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "lever"
+  ]
+ },
+ "bowl-basin": {
+  "title": "Countertop bowl basin",
+  "tags": [
+   "basin",
+   "bathroom",
+   "bowl",
+   "countertop",
+   "fixture",
+   "sink",
+   "vessel"
+  ],
+  "size_m": [
+   0.48,
+   0.146,
+   0.407
+  ],
+  "triangles": 20080,
+  "bytes": 672752,
+  "sources": {},
+  "own_textures": true
+ },
+ "clawfoot-bath": {
+  "title": "Clawfoot bath",
+  "tags": [
+   "bath",
+   "bathroom",
+   "bathtub",
+   "brass",
+   "clawfoot",
+   "fixture",
+   "roll",
+   "top",
+   "tub",
+   "vintage"
+  ],
+  "size_m": [
+   1.762,
+   0.726,
+   0.768
+  ],
+  "triangles": 81848,
+  "bytes": 2322256,
+  "sources": {},
+  "own_textures": true
+ },
+ "freestanding-bath": {
+  "title": "Freestanding bath",
+  "tags": [
+   "bath",
+   "bathroom",
+   "bathtub",
+   "filler",
+   "fixture",
+   "freestanding",
+   "shower",
+   "tap",
+   "tub"
+  ],
+  "size_m": [
+   1.692,
+   1.014,
+   0.896
+  ],
+  "triangles": 45332,
+  "bytes": 1354700,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "lever"
+  ]
+ },
+ "heated-towel-rail": {
+  "title": "Heated towel rail",
+  "tags": [
+   "bathroom",
+   "chrome",
+   "ladder",
+   "radiator",
+   "rail",
+   "towel",
+   "warmer"
+  ],
+  "size_m": [
+   0.594,
+   1.263,
+   0.115
+  ],
+  "triangles": 36064,
+  "bytes": 1301208,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "valve"
+  ]
+ },
+ "mirror-cabinet": {
+  "title": "Mirror cabinet",
+  "tags": [
+   "bathroom",
+   "cabinet",
+   "cupboard",
+   "light",
+   "medicine",
+   "mirror",
+   "storage",
+   "wall"
+  ],
+  "size_m": [
+   0.8,
+   0.665,
+   0.146
+  ],
+  "triangles": 11512,
+  "bytes": 636620,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "door-left",
+   "door-right"
+  ]
+ },
+ "pedestal-basin": {
+  "title": "Pedestal basin",
+  "tags": [
+   "basin",
+   "bathroom",
+   "fixture",
+   "pedestal",
+   "sink",
+   "tap",
+   "washbasin"
+  ],
+  "size_m": [
+   0.581,
+   1.017,
+   0.498
+  ],
+  "triangles": 36140,
+  "bytes": 1123036,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "lever"
+  ]
+ },
+ "round-mirror": {
+  "title": "Round mirror",
+  "tags": [
+   "bathroom",
+   "black",
+   "frame",
+   "mirror",
+   "round",
+   "wall"
+  ],
+  "size_m": [
+   0.609,
+   0.609,
+   0.028
+  ],
+  "triangles": 8228,
+  "bytes": 772648,
+  "sources": {},
+  "own_textures": true
+ },
+ "shower-column": {
+  "title": "Rain shower column",
+  "tags": [
+   "bathroom",
+   "chrome",
+   "fixture",
+   "hand",
+   "head",
+   "hose",
+   "rain",
+   "shower",
+   "shower",
+   "thermostatic",
+   "valve"
+  ],
+  "size_m": [
+   0.321,
+   1.174,
+   0.545
+  ],
+  "triangles": 52580,
+  "bytes": 2335456,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "flow",
+   "handset",
+   "temperature"
+  ]
+ },
+ "shower-enclosure": {
+  "title": "Glass shower enclosure",
+  "tags": [
+   "bathroom",
+   "cubicle",
+   "door",
+   "enclosure",
+   "fixture",
+   "glass",
+   "shower",
+   "tray"
+  ],
+  "size_m": [
+   0.902,
+   2.008,
+   0.922
+  ],
+  "triangles": 27636,
+  "bytes": 1094316,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "door"
+  ]
+ },
+ "toilet": {
+  "title": "Close-coupled toilet",
+  "tags": [
+   "bathroom",
+   "cistern",
+   "fixture",
+   "lavatory",
+   "loo",
+   "seat",
+   "toilet",
+   "wc"
+  ],
+  "size_m": [
+   0.407,
+   0.814,
+   0.697
+  ],
+  "triangles": 40516,
+  "bytes": 1347868,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "flush-full",
+   "flush-half",
+   "lid",
+   "seat"
+  ]
+ },
+ "vanity-unit": {
+  "title": "Oak vanity unit",
+  "tags": [
+   "basin",
+   "bathroom",
+   "cabinet",
+   "drawers",
+   "furniture",
+   "oak",
+   "sink",
+   "tap",
+   "unit",
+   "vanity"
+  ],
+  "size_m": [
+   0.815,
+   0.987,
+   0.519
+  ],
+  "triangles": 49392,
+  "bytes": 2086376,
+  "sources": {},
+  "own_textures": true,
+  "parts": [
+   "drawer-1",
+   "drawer-2",
+   "lever"
+  ]
+ }
+}
