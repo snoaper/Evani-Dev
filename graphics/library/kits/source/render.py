@@ -45,7 +45,7 @@ def shot(job):
     w.node_tree.nodes['Background'].inputs[0].default_value = (.62, .7, .8, 1)
     w.node_tree.nodes['Background'].inputs[1].default_value = .75
     sc.render.engine = 'CYCLES'
-    sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.max_bounces = 12, True, 4
+    sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.max_bounces, sc.cycles.transparent_max_bounces = 12, True, 4, 48
     sc.render.threads_mode, sc.render.threads = 'FIXED', 1
     sc.view_settings.view_transform = 'Standard'
     sc.render.filepath = str(out)

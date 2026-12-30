@@ -86,7 +86,12 @@ def sculpt(prims, k=.02, cell=.01, m='skin', cuts=(), disp=None, tol=None, at_=(
     f = np.empty(dims)
     y, z = np.meshgrid(*[lo[i]+np.arange(dims[i])*cell for i in (1, 2)], indexing='ij')
     for i in range(dims[0]):
-        f[i] = _field(np.stack([np.full_like(y, lo[0]+i*cell), y, z], -1), prims, k, cuts, disp)
+        P = np.stack([np.full_like(y, lo[0]+i*cell), y, z], -1)
+        f[i] = _field(P, prims, k, cuts, None)
+        if disp:  # relief matters only near the skin
+            q = np.abs(f[i]) < cell*8
+            if q.any():
+                f[i][q] -= disp(P[q])
     V, F, _, _ = marching_cubes(np.pad(f, 1, constant_values=cell), 0, spacing=(cell,)*3)
     V = V-cell+lo
     fn = lambda P: _field(P, prims, k, cuts, disp)
@@ -131,7 +136,9 @@ def sculpt(prims, k=.02, cell=.01, m='skin', cuts=(), disp=None, tol=None, at_=(
             s_ = np.asarray(shade(V))
             T = T*(s_[:, None] if s_.ndim == 1 else s_)
         T = np.clip(T, 0, 1)
-    emit(V, F, m+('#ffffff' if T is not None and '#' not in m else ''), at_, rot, soft=soft, tint=T)
+    if '#' not in m and (T is not None or base != '#ffffff'):
+        m += '#ffffff' if T is not None else base
+    emit(V, F, m, at_, rot, soft=soft, tint=T)
     return V
 
 
@@ -666,7 +673,7 @@ class Body:
         """Lettering on the side s (+1 or -1) at el degrees above the middle, upright and readable."""
         with within(self.frame(y, 90-s*(90-el), off)):
             with at(rot=(-90, 0, 0) if s > 0 else (-90, 0, 180)):
-                text(words, h, (0, 0, -h*.4), m, t=t)
+                lettering(words, h, m, (0, 0, -h*.4), t=t)
 
     def frame(self, y, a, off=0.):
         """Local +Z leaves the skin, local X runs along the body to the rear."""
@@ -795,3 +802,576 @@ def tyre(r, w, at_=(0, 0, 0), hub='steel', side=0, m='tyre', rim=.56, holes=5, n
     else:
         with at(*at_):
             go()
+
+
+# ---- boats -------------------------------------------------------------------------------------------
+class Hull:
+    """Boat hull facing -Y. Places are (side, q, t, o): q 0 bow..1 stern, t 0 gunwale..1 keel, o metres outward."""
+    def __init__(self, L, W, D, bow=.38, stern=.75, sheer=.3, aft=.15, rake=.2, rise=.35, lift=0., z=0., keel=.6, fine=.62, double=False, arake=0.):
+        self.__dict__.update({k: v for k, v in locals().items() if k != 'self'})
+
+    def wf(self, q):
+        if self.double:
+            return self.W/2*max(0, 1-abs(2*q-1)**2.3)**self.fine
+        return self.W/2*((max(q, 0)/self.bow)**self.fine if q < self.bow else 1-(1-self.stern)*((q-self.bow)/(1-self.bow))**2)
+
+    def top(self, q):
+        return self.z+self.D+(self.sheer if q < .5 else self.aft)*abs(2*q-1)**2.2
+
+    def bot(self, q):
+        e = max(0, 1-q/self.bow)**3
+        if self.double:
+            return self.z+self.D*self.rise*(abs(2*q-1)**6)
+        return self.z+self.D*(self.rise*e+self.lift*max(0, (q-.6)/.4)**2)
+
+    def p(self, s, q, t, o=0.):
+        a = t*math.pi/2
+        c, k = math.cos(a), math.sin(a)
+        w, T, B = self.wf(q), self.top(q), self.bot(q)
+        x = max(0, w*c**self.keel+o*max(c, .15)) if w > .004 or o > 0 else 0
+        e = max(0, 1-q/self.bow)**2
+        y = -self.L/2+self.L*q-self.rake*(1-t)*e
+        if self.double:
+            y += self.rake*(1-t)*max(0, 1-(1-q)/self.bow)**2
+        y += self.arake*(1-t)*max(0, (q-.8)/.2)
+        return np.array([s*x, y, T-(T-B)*k**.8-o*k])
+
+    def q(self, y):
+        return (y+self.L/2)/self.L
+
+    def half(self, q, z, o=0.):
+        """Half width at height z."""
+        T, B = self.top(q), self.bot(q)
+        k = np.clip((T-z)/(T-B), 0, 1)**1.25
+        return max(0, self.wf(q)*math.sqrt(max(0, 1-k*k))**self.keel+o)
+
+    def t_at(self, q, z):
+        T, B = self.top(q), self.bot(q)
+        return math.asin(np.clip((T-z)/(T-B), 0, 1)**1.25)/(math.pi/2)
+
+    def skin(self, m, rows, nq=26, inside=False, soft=50, tint=None, grain='y', q0=0., q1=1.):
+        """One shell from (t, o) rows, both sides."""
+        Q = q0+(q1-q0)*np.linspace(0, 1, nq)**(1 if self.double else 1.35)
+        k = len(rows)
+        F = [f for i in range(nq-1) for j in range(k-1) for f in ((i*k+j, (i+1)*k+j+1, i*k+j+1), (i*k+j, (i+1)*k+j, (i+1)*k+j+1))]
+        for s in sides():
+            V = np.array([self.p(s, q, t, o) for q in Q for t, o in rows])
+            emit(V, np.array(F)[:, ::(-1 if (s > 0) ^ inside ^ True else 1)], m, grain=grain, soft=soft, tint=tint)
+
+    def strakes(self, m, n=7, lap=.012, nq=26, t0=0., t1=1., tones=None):
+        """Lapped planks: each one stands proud of the plank below."""
+        T = np.linspace(t0, t1, n+1)
+        for i in range(n):
+            rows = [(T[i], 0.), ((T[i]+T[i+1])/2, lap*.5), (T[i+1], lap), (T[i+1], -.001)]
+            self.skin(tones[i % len(tones)] if tones else m, rows, nq, soft=30)
+
+    def transom(self, m, o=0., n=9, q=1., inside=False, wall=0.):
+        T = np.linspace(0, 1, n)
+        P = [self.p(1, q, t, -wall) for t in T]+[self.p(-1, q, t, -wall) for t in T[::-1][1:]]
+        c = np.mean(P, axis=0)
+        V = np.vstack([P, c])+[0, o, 0]
+        k = len(P)
+        F = [(i, k, (i+1) % k) if inside else (i, (i+1) % k, k) for i in range(k)]
+        a, b, d = V[np.array(F[2])]
+        if (np.cross(b-a, d-a)[1] > 0) == inside:
+            F = [f[::-1] for f in F]
+        emit(V, F, m, grain='x', soft=20)
+
+    def rail(self, r, m, nq=22, t=0., o=0., flat=1., n=8, q0=0., q1=1., dz=0.):
+        for s in sides():
+            tube([self.p(s, q, t, o)+[0, 0, dz] for q in q0+(q1-q0)*np.linspace(0, 1, nq)**1.2], r, m, n, 0, flat=flat)
+
+    def spine(self, w, m, nq=12, o=0., q1=1.):
+        """Keel and stem post along the centreline."""
+        P = [self.p(1, q, 1., o)*[0, 1, 1] for q in np.linspace(q1, 0, nq)]+[self.p(1, 0, t, o)*[0, 1, 1] for t in np.linspace(.9, 0, 6)]
+        if self.double:
+            P = [self.p(1, 1, t, o)*[0, 1, 1] for t in np.linspace(0, .9, 6)]+P
+        tube(P, w, m, 8, 0)
+        return P
+
+    def ribs(self, n, r, m, wall, q0=.12, q1=.95, t0=.02, t1=1., k=8):
+        for q in np.linspace(q0, q1, n):
+            tube([self.p(-1, q, t, -wall-r*.4) for t in np.linspace(t0, t1, k)]+[self.p(1, q, t, -wall-r*.4) for t in np.linspace(t1, t0, k)[1:]], r, m, 5, 0)
+
+    def deck(self, z, m, n=9, q0=.04, q1=.985, wall=.03, nq=16, tones=None, gap=.05, seam='black', t=.0):
+        """Tapered planks over a dark bed, z a height or a function of q."""
+        zf = z if callable(z) else (lambda q: z)
+        Q = np.linspace(q0, q1, nq)
+        H = [self.half(q, zf(q), -wall) for q in Q]
+        Y = [-self.L/2+self.L*q for q in Q]
+        up = [f for i in range(nq-1) for f in ((2*i, 2*i+1, 2*i+3), (2*i, 2*i+3, 2*i+2))]
+        emit(np.array([(a*h, y, zf(q)-.004*self.W) for q, h, y in zip(Q, H, Y) for a in (-1, 1)]), up, seam)
+        for i in range(n):
+            a, b = -1+2*(i+gap)/n, -1+2*(i+1-gap)/n
+            emit(np.array([(c*h, y, zf(q)) for q, h, y in zip(Q, H, Y) for c in (a, b)]), up, tones[i % len(tones)] if tones else m, grain='y')
+
+    def names(self, s, q, t, words, h, m, th=.01, o=.01):
+        """Lettering on the topsides."""
+        with within(self.frame(s, q, t, o)):
+            with at(rot=(-90, 0, 0) if s > 0 else (-90, 0, 180)):
+                lettering(words, h, m, (0, 0, -h*.4), t=th)
+
+    def frame(self, s, q, t, o=0.):
+        """Local +Z leaves the skin, local X runs aft."""
+        P = self.p(s, q, t, o)
+        dy = self.p(s, q+.03, t, o)-self.p(s, q-.03, t, o)
+        dt = self.p(s, q, t+.05, o)-self.p(s, q, max(0, t-.05), o)
+        n = np.cross(dy, dt)
+        n = n*(1 if n[0]*s > 0 else -1)
+        return frame(P, np.cross(np.cross(n, dy), n), n)
+
+
+def on(f, u, v, off=0.):
+    """Point on a sheet function raised along its normal."""
+    e = .01
+    P = np.asarray(f(u, v), float)
+    n = np.cross(np.subtract(f(u+e, v), f(u-e, v)), np.subtract(f(u, v+e), f(u, v-e)))
+    return P+n/max(np.linalg.norm(n), 1e-9)*off
+
+
+def printed(f, shape_, m, off, lift=1):
+    """Flat (u, v) polygon, star-shaped about its middle, printed on a sheet function."""
+    P = np.asarray(shape_, float)
+    c = P.mean(0)
+    k = len(P)
+    V = [on(f, *c, off)]+[on(f, *(c+(p-c)*.5), off) for p in P]+[on(f, *p, off) for p in P]
+    F = [t for i in range(k) for t in ((0, 1+i, 1+(i+1) % k), (1+i, 1+k+i, 1+k+(i+1) % k), (1+i, 1+k+(i+1) % k, 1+(i+1) % k))]
+    if (area2(P) > 0) != (off > 0):
+        F = [t[::-1] for t in F]
+    emit(np.array(V), F, m)
+
+
+def sailcloth(f, m, nu=10, nv=10, seams=6, edge=.012, rope='rope', t=.008, across=True, reef=0, sm='canvas#b8a888'):
+    """Sail from f(u, v) with stitched cloths, a bolt rope and reef points."""
+    sheet(f, nu, nv, m, t)
+    ring_ = [(u, 0) for u in np.linspace(0, 1, 9)]+[(1, v) for v in np.linspace(0, 1, 9)[1:]]+[(u, 1) for u in np.linspace(1, 0, 9)[1:]]+[(0, v) for v in np.linspace(1, 0, 9)[1:-1]]
+    tube([f(*q) for q in ring_], edge, rope, 5, 0, True)
+    for k in np.linspace(0, 1, seams+1)[1:-1]:
+        tube([f(k, v) if across else f(u, k) for u, v in zip(np.linspace(0, 1, 10), np.linspace(0, 1, 10))], max(edge*.45, t*.75), sm, 4, 0)
+    if reef:
+        for u in np.linspace(.08, .92, 9):
+            P = np.asarray(f(u, reef), float)
+            for off in (-1, 1):
+                rod(on(f, u, reef, off*edge*.6), on(f, u, reef, off*edge*1.6)-[0, 0, edge*9], edge*.35, rope, seg=4)
+
+
+def shrouds(base, top, r=.012, rungs=8, m='rope', to=.92):
+    """Stays from several feet to one masthead, joined by ratlines."""
+    B, T = [np.asarray(b, float) for b in base], np.asarray(top, float)
+    for b in B:
+        rod(b, T, r, m, seg=5)
+    for k in np.linspace(.06, to, rungs):
+        tube([b+(T-b)*k for b in (B if len(B) > 2 else (B[0], (B[0]+B[-1])/2-[0, 0, r*2], B[-1]))], r*.6, m, 4, 0)
+
+
+def lifebuoy(r, w=.28, a='paint#e8602a', b='paint#f2f0ea', at_=(0, 0, 0), rot=(0, 0, 0)):
+    """Ring buoy in the XZ plane with four bands and a grab line."""
+    with at(*at_, rot):
+        torus(r, r*w, m=a, axis='y', seg=28, seg2=9)
+        for i in range(4):
+            c = i*math.pi/2
+            tube([(r*math.cos(c+d), 0, r*math.sin(c+d)) for d in np.linspace(-.17, .17, 5)], r*w*1.06, b, 10, 0)
+            c += math.pi/4
+            tube([(k*r*math.cos(c+d), -r*w*.4, k*r*math.sin(c+d)) for d, k in ((-.62, 1.24), (0, 1.36), (.62, 1.24))], r*.035, 'rope', 5, 3)
+
+
+def fender(at_, r=.24, axis='x', rot=(0, 0, 0)):
+    """Old tyre hung as a fender."""
+    with at(*at_, rot):
+        lathe([(r*.62, -r*.24), (r*.80, -r*.34), (r*.96, -r*.28), (r, -r*.10), (r, r*.10), (r*.96, r*.28), (r*.80, r*.34), (r*.62, r*.24), (r*.72, 0), (r*.62, -r*.24)], m='tyre', seg=22, axis=axis, soft=45)
+
+
+def handrail(P, h, r=.018, m='steel', bars=2, posts=True, n=7):
+    """Rail standing on a path."""
+    P = [np.asarray(q, float) for q in P]
+    for k in range(bars):
+        tube([q+[0, 0, h*(k+1)/bars] for q in P], r if k == bars-1 else r*.7, m, n, 0)
+    if posts:
+        for q in P:
+            rod(q, q+[0, 0, h], r*.9, m, seg=n)
+
+
+def outboard(h=1., c='gloss#1d1f24', band='gloss#c8302a', name='motor', at_=(0, 0, 0)):
+    """Outboard motor hanging from its clamp, with a turning propeller."""
+    with node(name, *at_):
+        with at(s=h):
+            sculpt([slab((0, .16, .28), (.17, .27, .20), .11), slab((0, .22, .06), (.15, .22, .06), .05)], .06, .024, c.split('#')[0], tol=.0016, base='#'+c.split('#')[1])
+            loft([[(x*1.0, y, z) for x, y in rrect(.352, .55, .11, 4, 0, .16)] for z in (.10, .135)], band)
+            for s in sides():
+                vent(.16, .05, 3, (s*.165, .22, .36), rot=(0, 0, s*90), d=.012)
+            loft([[(a*w, y0+(y1-y0)*b, z) for a, b in ((0, 0), (1, .25), (1, .75), (0, 1), (-1, .75), (-1, .25))] for z, w, y0, y1 in ((.04, .085, .04, .38), (-.30, .060, .08, .34), (-.62, .045, .10, .34))], 'gunmetal', soft=40)
+            extr([(-.02, -.60), (.44, -.60), (.46, -.635), (-.02, -.635)], .17, m='gunmetal', plane='yz', b=.006)
+            lathe([(0, -.24), (.035, -.21), (.062, -.10), (.066, .06), (.050, .17), (0, .17)], (0, .20, -.80), 'gunmetal', 20, (-90, 0, 0), sm=2)
+            extr([(.12, -.60), (.32, -.60), (.28, -.86), (.17, -.86)], .035, m='gunmetal', plane='yz', b=.010)
+            extr([(.12, -.84), (.27, -.84), (.24, -1.02), (.18, -1.02)], .022, m='gunmetal', plane='yz', b=.006)
+            box(.20, .07, .30, (0, -.02, -.20), 'darksteel', b=.016)
+            for s in sides():
+                box(.045, .11, .24, (s*.075, -.075, -.10), 'darksteel', b=.012)
+                rod((s*.075, -.13, -.02), (s*.075, -.20, -.02), .010, 'steel')
+                beam((s*.075, -.20, -.055), (s*.075, -.20, .015), .010, .014, 'steel')
+            with node(name+'_propeller', 0, .40, -.80):
+                lathe([(0, -.02), (.05, -.02), (.044, .10), (.02, .13), (0, .13)], m='steel', seg=16, rot=(-90, 0, 0))
+                for i in ring(3, 0, 0, 'y'):
+                    sheet(lambda u, v: (.085*(u-.5)*2*math.sin(math.pi*min(1, .22+.70*v))**.7, .03+.05*(u-.5)*2*(1-.4*v), .03+.135*v), 5, 6, 'steel', .008)
+
+
+def ironball(p, r, m='blackiron'):
+    ball(r, p, m, seg=12, rows=8)
+
+
+def cannon(L=1.2, at_=(0, 0, 0), rot=(0, 0, 0), m='blackiron', carriage='oak', seg=26):
+    """Ship's gun pointing -Y, trunnions at the origin, on a wheeled truck."""
+    k = L
+    with at(*at_, rot):
+        P = ((0, -.40), (.030, -.395), (.040, -.37), (.026, -.345), (.030, -.33), (.105, -.30), (.112, -.28), (.104, -.265), (.100, -.05), (.108, -.04), (.108, -.02), (.090, 0), (.078, .30), (.086, .31), (.086, .33), (.072, .34), (.066, .52), (.088, .57), (.086, .60), (.050, .60), (.046, .45), (0, .45))
+        lathe([(r*k, z*k) for r, z in (P if carriage else P[11:-2]+((0, .56),))], m=m, seg=seg, rot=(90, 0, 0))
+        rod((-k*.14, 0, 0), (k*.14, 0, 0), k*.030, m)
+        if carriage:
+            for s in sides():
+                extr([(k*a, k*b) for a, b in ((-.18, -.20), (.36, -.20), (.36, -.12), (.24, -.12), (.24, -.07), (.12, -.07), (.12, -.02), (.04, -.02), (.03, .0), (-.03, .0), (-.04, -.02), (-.18, -.02))], k*.045, (s*k*.115, 0, 0), carriage, 'yz', b=k*.006)
+                for y in (-.12, .28):
+                    lathe([(0, -k*.022), (k*.060, -k*.022), (k*.064, 0), (k*.060, k*.022), (0, k*.022)], (s*k*.165, k*y, -k*.20), 'walnut', 16, axis='x')
+            box(k*.20, k*.42, k*.035, (0, k*.08, -k*.16), carriage, b=k*.006)
+
+
+def foil_(t, n=7):
+    """Upright foil section as (half thickness side, chord share) pairs."""
+    f = foil(t, n)
+    return [(z, x) for x, z in f]
+
+
+# ---- toned surfaces, for food, creatures and ground ---------------------------------------------------
+LETTERS = dict(GLYPH, **{'6': '46160501103041423303', '8': '031405163645341403011030413334', '9': '433313040516364541301001', '.': '2021', ':': '2122 2425', '/': '0046'})
+
+
+def lettering(words, h, m='white', at_=(0, 0, 0), rot=(0, 0, 0), w=None, t=0.):
+    """Lettering facing -Y with its foot at at_. t = 0 prints it flat, one quad a stroke."""
+    k, w = h/6, w or h*.16
+    adv = {'I': 2.6, ' ': 3., '1': 4., '!': 2.6, '.': 2.4, ':': 2.4, 'M': 6.2, 'W': 6.2}
+    x = -sum(adv.get(c, 5.6) for c in words)*k/2
+    V, F = [], []
+    with at(*at_, rot=rot):
+        for c in words:
+            a = adv.get(c, 5.6)*k
+            for st in LETTERS.get(c, '').split():
+                p = [(int(st[i])*k+x+(a-4*k)/2, int(st[i+1])*k) for i in range(0, len(st)-1, 2)]
+                for q, r in zip(p, p[1:]):
+                    d = np.subtract(r, q)
+                    e = d/max(np.linalg.norm(d), 1e-9)*w*.5
+                    if t:
+                        beam((q[0]-e[0], 0, q[1]-e[1]), (r[0]+e[0], 0, r[1]+e[1]), w, t, m, (0, -1, 0))
+                        continue
+                    o = np.array([-e[1], e[0]])
+                    j = len(V)
+                    V += [(*(u_), 0) for u_ in (np.subtract(q, e)-o, np.add(r, e)-o, np.add(r, e)+o, np.subtract(q, e)+o)]
+                    F += [(j, j+1, j+2), (j, j+2, j+3)]
+            x += a
+        if V:
+            V = np.array(V)
+            emit(np.c_[V[:, 0], V[:, 2], V[:, 1]], F, m)
+
+
+def blend(a, b, k):
+    """Colour between two hex colours, linear."""
+    k = min(1., max(0., float(k)))
+    a, b = [lin(c) if isinstance(c, str) else np.asarray(c) for c in (a, b)]
+    return a*(1-k)+b*k
+
+
+def toned(f, nu, nv, m, tone, soft=70, flip=False, loop=False, us=None, vs=None):
+    """Surface f(u, v) coloured point by point with tone(u, v). loop joins u = 0 and u = 1."""
+    U = us if us is not None else np.linspace(0, 1, nu+1)[:-1] if loop else np.linspace(0, 1, nu+1)
+    Vs = np.linspace(0, 1, nv+1) if vs is None else vs
+    w, h = len(U), len(Vs)
+    P = np.array([f(u, v) for v in Vs for u in U], float)
+    T = np.array([tone(u, v) for v in Vs for u in U], float)
+    F = []
+    for j in range(h-1):
+        for i in range(w if loop else w-1):
+            a, b, c, d = j*w+i, j*w+(i+1) % w, (j+1)*w+(i+1) % w, (j+1)*w+i
+            F += [(a, b, c), (a, c, d)]
+    F = np.array(F)
+    return emit(P, F[:, ::-1] if flip else F, m+('' if '#' in m else '#ffffff'), soft=soft, tint=np.clip(T, 0, 1))
+
+
+def sweep(P, R, m, tone=None, n=16, sm=0, flat=1., soft=75, spin=0., up=(0, 0, 1), closed=False):
+    """Skin along a path with radius R(t, a) and colour tone(t, a); a runs 0..2 pi from the side over the top."""
+    P = spline(P, sm, closed) if sm else np.asarray(P, float)
+    k = len(P)
+    D = np.gradient(P, axis=0)
+    if closed:
+        D = np.roll(P, -1, 0)-np.roll(P, 1, 0)
+    D /= np.maximum(np.linalg.norm(D, axis=1), 1e-9)[:, None]
+    A = np.arange(n)*TAU/n
+    V, T = [], []
+    X = np.cross(D[0], up)
+    if np.linalg.norm(X) < 1e-3:
+        X = np.cross(D[0], (1, 0, 0))
+    for i in range(k):
+        X = X-D[i]*(X @ D[i])
+        X /= np.linalg.norm(X)
+        Z = np.cross(X, D[i])
+        t = i/(k-1 if not closed else k)
+        for a in A:
+            r = R(t, a) if callable(R) else float(np.interp(t, np.linspace(0, 1, len(R)), R)) if np.ndim(R) else R
+            b = a+spin*t
+            V.append(P[i]+X*math.cos(b)*r+Z*math.sin(b)*r*flat)
+            if tone:
+                T.append(tone(t, a))
+    F = [f for i in range(k if closed else k-1) for j in range(n) for f in ((i*n+j, i*n+(j+1) % n, ((i+1) % k)*n+(j+1) % n), (i*n+j, ((i+1) % k)*n+(j+1) % n, ((i+1) % k)*n+j))]
+    if not closed:
+        V += [P[0], P[-1]]
+        if tone:
+            T += [tone(0, 0), tone(1, 0)]
+        F += [f for j in range(n) for f in ((k*n, (j+1) % n, j), (k*n+1, (k-1)*n+j, (k-1)*n+(j+1) % n))]
+    V, F = np.array(V), np.array(F)
+    a, b, c = V[F].transpose(1, 0, 2)
+    if np.einsum('ij,ij->i', a-V.mean(0), np.cross(b-V.mean(0), c-V.mean(0))).sum() < 0:
+        F = F[:, ::-1]
+    return emit(V, F, m+('#ffffff' if tone and '#' not in m else ''), soft=soft, tint=np.clip(np.array(T), 0, 1) if tone else None)
+
+
+def pill(p, d, l, r, m, seg=6):
+    """Small capsule, for sprinkles, seeds and grains."""
+    d = np.asarray(d, float)
+    d = d/np.linalg.norm(d)
+    with within(frame(p, np.cross(d, (.3, .5, .81)), d)):
+        lathe([(0, -l/2), (r*.75, -l/2+r*.35), (r, -l/2+r), (r, l/2-r), (r*.75, l/2-r*.35), (0, l/2)], m=m, seg=seg, soft=80)
+
+
+def bumps(p, f, k=3, seed=0):
+    """Smooth noise of about -1..1 at frequency f."""
+    p = np.asarray(p, float)
+    g = np.random.default_rng(seed+71)
+    s, a = 0., 1.
+    for _ in range(k):
+        d = g.normal(size=(3, 3))
+        d /= np.linalg.norm(d, axis=1)[:, None]
+        q = p @ (d.T*f)+g.uniform(0, TAU, 3)
+        s = s+a*np.sin(q).sum(-1)/3
+        a, f = a*.55, f*2.1
+    return s/1.4
+
+
+# ---- towers and rock
+def facet(a, n):
+    """How far a regular n-gon with corners at radius 1 reaches at angle a; n = 0 is a circle."""
+    return math.cos(math.pi/n)/math.cos(a % (TAU/n)-math.pi/n) if n else 1.
+
+
+def masonry(r0, r1, z0, z1, rows, n, tones=('#8d8a83', '#a39e92', '#77746c'), m='stone', ns=0, gap=.014, rough=.02, holes=(), seed=1, dirt=.35, arc=(0, 360)):
+    """Courses of separate dressed blocks round a tower, tapering from r0 to r1. holes are (degrees, half width, z0, z1)
+    openings; ns = 0 is round, else the number of straight sides."""
+    g = np.random.default_rng(seed)
+    full = arc[1]-arc[0] >= 360
+    V, F, T = [], [], []
+    H = g.uniform(.86, 1.14, rows)
+    H = np.r_[0, np.cumsum(H)/H.sum()]*(z1-z0)+z0
+    for i in range(rows):
+        lo, hi = H[i]+gap/2, H[i+1]-gap/2
+        w = np.ones(n) if ns else g.uniform(.75, 1.25, n)
+        A = math.radians(arc[0])+math.radians(arc[1]-arc[0])*(np.r_[0, np.cumsum(w)/w.sum()])+(math.pi/n*(i % 2) if full else 0)
+        for j in range(n):
+            a0, a1 = A[j], A[j+1]
+            mid = math.degrees((a0+a1)/2)
+            rz = lambda z: r0+(r1-r0)*(z-z0)/(z1-z0)
+            r = rz((lo+hi)/2)
+            l, h = lo, hi
+            out = False
+            for q, hw, b, t in holes:
+                d = math.radians((mid-q+180) % 360-180)*r
+                half = (a1-a0)*r/2
+                if h > b and l < t and abs(d) < hw+half:
+                    if abs(d)+.3*half < hw:
+                        out = True
+                    elif d > 0:
+                        a0 = max(a0, math.radians(q)+hw/r+(round((mid-q)/360)*TAU))
+                    else:
+                        a1 = min(a1, math.radians(q)-hw/r+(round((mid-q)/360)*TAU))
+            if out or (a1-a0)*r < gap*2:
+                continue
+            e = gap/2/r
+            a0, a1 = a0+e, a1-e
+            j_ = g.uniform(-.5, 1)*rough
+            b = min(.022, (h-l)*.16)
+            k = len(V)
+            tone = blend(tones[g.integers(len(tones))], tones[g.integers(len(tones))], g.uniform())*g.uniform(.86, 1.1)
+            for inn, dr in ((0, -.05), (0, j_-b*.6), (1, j_+.006)):
+                for z in (l+b*inn, h-b*inn):
+                    for a in (a0+b*inn/r, (a0+a1)/2, a1-b*inn/r):
+                        R = rz(z)*facet(a, ns)+dr
+                        V.append((R*math.cos(a), R*math.sin(a), z))
+                        T.append(tone*(1-dirt*math.exp(-(z-z0)/max(.01, (z1-z0)*.22)))*(1 if inn else .8))
+            loop = (0, 1, 2, 5, 4, 3)
+            for s in (0, 6):
+                for x, y in zip(loop, loop[1:]+loop[:1]):
+                    F += [(k+s+x, k+s+y, k+s+6+y), (k+s+x, k+s+6+y, k+s+6+x)]
+            t = k+12
+            F += [(t, t+1, t+4), (t, t+4, t+3), (t+1, t+2, t+5), (t+1, t+5, t+4)]
+    emit(np.array(V), np.array(F), m+'#ffffff', soft=32, tint=np.clip(np.array(T), 0, 1))
+
+
+def shingles(r0, z0, r1, z1, rows, w, tones=('#7a3a2a', '#8e4632', '#66301f'), m='wood~.5', ns=0, t=.03, seed=1, arc=(0, 360)):
+    """Overlapping hand-split shingles over a cone or pyramid roof."""
+    g = np.random.default_rng(seed)
+    V, F, T = [], [], []
+    L = math.hypot(r0-r1, z1-z0)
+    out = np.array([(z1-z0)/L, (r0-r1)/L])
+    for i in range(rows):
+        u0, u1 = i/rows, min(1, (i+1.45)/rows)
+        rr = lambda u: r0+(r1-r0)*u
+        n = max(5, round(math.radians(arc[1]-arc[0])*rr(u0)/w))
+        if ns:
+            n = max(ns, round(n/ns)*ns)
+        for j in range(n):
+            s = math.radians(arc[1]-arc[0])/n
+            a0 = math.radians(arc[0])+(j+(0 if ns else .5*(i % 2)+g.uniform(-.08, .08)))*s
+            a1 = a0+s*.95
+            d = g.uniform(-.12, .1)/rows
+            tone = blend(tones[g.integers(len(tones))], tones[g.integers(len(tones))], g.uniform())*g.uniform(.82, 1.12)
+            k = len(V)
+            for u, lift in ((u0+d, t*1.1), (u1, .004)):
+                for a in (a0, a1):
+                    for q in (lift, lift-t):
+                        R = rr(u)*facet(a, ns)+out[0]*q
+                        V.append((R*math.cos(a), R*math.sin(a), z0+(z1-z0)*u+out[1]*q))
+                        T.append(tone*(.72 if u == u0+d else 1.))
+            # 0/1 low left top/bottom, 2/3 low right, 4/5 high left, 6/7 high right
+            F += [(k, k+2, k+6), (k, k+6, k+4), (k+1, k+3, k+2), (k+1, k+2, k), (k+1, k, k+4), (k+1, k+4, k+5), (k+2, k+3, k+7), (k+2, k+7, k+6)]
+    emit(np.array(V), np.array(F), m+'#ffffff', soft=20, tint=np.clip(np.array(T), 0, 1))
+
+
+def crown(r, z, n=10, m='stone', tones=('#8d8a83', '#a39e92', '#77746c'), h=.34, ns=0, out=.16, deck='oak', seed=5):
+    """Corbelled battlement with a boarded floor. Returns the height of the floor."""
+    for i in ring(n*2, r-.02):
+        extr([(-.12, -.02), (out*.35, .10), (out*.55, .11), (out+.01, .24), (-.12, .24)], .11, (0, 0, z), m+tones[2], b=.012)
+    masonry(r+out, r+out, z+.24, z+.44, 1, n*2, tones, m, ns, seed=seed, dirt=0, rough=.01)
+    R = r+out
+    cyl(R-.03, .17, (0, 0, z+.24), m+tones[2], seg=max(24, n*3), b=0)
+    lim = R-.17
+    for i in range(9):
+        x = -lim+(i+.5)*2*lim/9
+        l = 2*math.sqrt(max(.01, lim**2-(abs(x)+lim/18)**2))
+        box(2*lim/9-.012, l, .035, (x, 0, z+.405), deck, b=.004)
+    g = np.random.default_rng(seed)
+    w = TAU*R/n*.56
+    for i in ring(n, R-.09, 180/n):
+        box(.20, w, h, (0, 0, z+.44), m+tones[g.integers(2)], b=.02)
+        extr([(-.13, 0), (.13, 0), (.13, .03), (0, .085), (-.13, .03)], w*1.12, (0, 0, z+.44+h), m+tones[2], b=.01)
+    return z+.44
+
+
+def torch(at_, h=.5, k=1., rot=(0, 0, 0)):
+    """Iron wall torch leaning out towards -Y."""
+    with at(*at_, rot, k):
+        box(.09, .025, .16, (0, 0, -.02), 'blackiron', b=.005)
+        tube([(0, 0, .02), (0, -.10, -.01), (0, -.16, .06)], .014, 'blackiron', 7)
+        with at(0, -.16, 0, (10, 0, 0)):
+            lathe([(0, -.16), (.018, -.16), (.026, .10), (.045, .16), (.040, .20), (0, .20)], m='walnut', seg=12)
+            for z in (.06, .15):
+                torus(.040 if z > .1 else .030, .007, (0, 0, z), 'blackiron', seg=16, seg2=5)
+            ball(.042, (0, 0, .20), 'glow#ff9a3a*1.4', seg=10, rows=6)
+            flame(h*.7, h*.16, (0, 0, .19), 4)
+
+
+def crag(scale, amp, seed=0, stretch=(1, 1, 1), crack=.35):
+    """Broken-rock relief for sculpt: tilted facets with dark joints between them."""
+    from scipy.spatial import cKDTree
+    st = np.asarray(stretch, float)
+
+    def f(P):
+        Q = np.asarray(P, float).reshape(-1, 3)/(scale*st)
+        lo, hi = np.floor(Q.min(0)).astype(int)-1, np.ceil(Q.max(0)).astype(int)+2
+        # one seed point per unit cell, the same whatever part of the rock is asked for
+        I = np.stack(np.meshgrid(*[np.arange(a, b) for a, b in zip(lo, hi)], indexing='ij'), -1).reshape(-1, 3)
+        h = lambda k: np.modf(np.abs(np.sin(I @ np.array([12.9898, 78.233, 37.719])+k*4.1414+seed)*43758.5453))[0]
+        C = I+np.c_[h(1), h(2), h(3)]*.86+.07
+        N = np.c_[h(4), h(5), h(6)]*2-1
+        d, j = cKDTree(C).query(Q, k=2)
+        a = ((Q-C[j[:, 0]])*N[j[:, 0]]).sum(1)*.9+h(7)[j[:, 0]]-.5
+        b = ((Q-C[j[:, 1]])*N[j[:, 1]]).sum(1)*.9+h(7)[j[:, 1]]-.5
+        e = d[:, 1]-d[:, 0]
+        w = .5*np.clip(1-e/.10, 0, 1)
+        return ((a*(1-w)+b*w)-crack*np.exp(-(e/.055)**2)).reshape(np.shape(P)[:-1])*amp
+    return f
+
+
+def beds(h, amp, seed=0, tilt=(0, 0), wob=.25):
+    """Layered-rock relief: ledges of uneven thickness, some hard and some worn back."""
+    g = np.random.default_rng(seed)
+    T = np.r_[0, np.cumsum(g.uniform(.4, 1.6, 80))]*h-8*h
+    R = g.uniform(-1, 1, 82)
+
+    def f(P):
+        Q = np.asarray(P, float).reshape(-1, 3)
+        z = Q[:, 2]+Q[:, 0]*tilt[0]+Q[:, 1]*tilt[1]+wob*h*waves(Q, 1.6/max(h, .2), seed+3)
+        i = np.clip(np.searchsorted(T, z), 1, 79)
+        t = (z-T[i-1])/(T[i]-T[i-1])
+        return (R[i]*amp+amp*.55*np.sin(np.pi*np.clip(t, 0, 1))**.5-amp*.4).reshape(np.shape(P)[:-1])
+    f.layer = lambda P: np.clip(np.searchsorted(T, P[:, 2]+P[:, 0]*tilt[0]+P[:, 1]*tilt[1]+wob*h*waves(P, 1.6/max(h, .2), seed+3)), 1, 79)
+    return f
+
+
+def both(*fs):
+    return lambda P: sum(f(P) for f in fs)
+
+
+def rocktone(tones, seed=1, freq=1.2, dirt=None, low=0., top=1., streak=0.):
+    """Colour for sculpted stone: patches of several tones, dark run-off streaks and soil towards the ground."""
+    C = np.array([lin(c) for c in tones])
+
+    def f(P):
+        a = np.clip(.5+.55*waves(P, freq*2.2, seed), 0, .999)*(len(C)-1)
+        i = a.astype(int)
+        t = (a-i)[:, None]
+        q = C[i]*(1-t)+C[np.minimum(i+1, len(C)-1)]*t
+        q = q*(1+.16*waves(P, freq*9, seed+1))[:, None]
+        if streak:
+            q = q*(1-streak*np.clip(waves(P*[1, 1, .08], freq*7, seed+2), 0, 1))[:, None]
+        if dirt:
+            k = np.clip(1-(P[:, 2]-low)/max(1e-6, top-low)+.35*waves(P, freq*4, seed+4), 0, 1)[:, None]
+            q = q*(1-k*.8)+np.array(lin(dirt))*k*.8
+        return q
+    return f
+
+
+def ground(f, nu, nv, tone, m='soil', loop=False, skirt=None):
+    """Terrain from f(u, v) with a colour for each point from tone(P, u, v); skirt closes the rim down to that height."""
+    g = (lambda u, v: f(u, v)) if skirt is None else (lambda u, v: f(u, v) if v <= 1 else (*f(u, 1)[:2], skirt))
+    vs = np.linspace(0, 1, nv+1) if skirt is None else np.r_[np.linspace(0, 1, nv+1), 1.05]
+    return toned(g, nu, nv, m, lambda u, v: tone(np.array(g(u, v)), u, min(v, 1)), loop=loop, vs=vs)
+
+
+def icespike(r, h, p, rot, m, g, n=6):
+    """Ice prism with uneven sides and a skewed point."""
+    a = np.arange(n)*TAU/n+g.uniform(-.25, .25, n)
+    k = g.uniform(.82, 1.12, n)
+    b = np.c_[np.cos(a)*k, np.sin(a)*k]*r
+    hull(np.vstack([np.c_[b*.72, np.zeros(n)], np.c_[b, h*g.uniform(.60, .80, n)], [[*g.uniform(-.2, .2, 2)*r, h]]]), m, p, rot)
+
+
+_moss = moss
+
+
+def moss(r, p, s=(1, 1, .22), tint=('#4a6426', '#9ab04a')):  # noqa: F811
+    """The shared moss, shown only the ground it can reach: the same cushion, far sooner on a big rock."""
+    M = S.stack[-1]
+    o = (M @ [*p, 1])[:3]
+    R = r*float(np.linalg.norm(M[:3, 0]))*max(s[:2])*1.45
+    parts, near = S.parts, []
+    for q in parts:
+        if q.uv is None:
+            T = q.V[q.F][:, :, :2]
+            k = ((T.max(1) >= o[:2]-R) & (T.min(1) <= o[:2]+R)).all(1)
+            if k.any():
+                c = Part()
+                c.V, c.F, c.uv = q.V, q.F[k], None
+                near.append(c)
+    S.parts, n = near, len(near)
+    try:
+        out = _moss(r, p, s, tint)
+        new = S.parts[n:]
+    finally:
+        S.parts = parts
+    S.parts += new
+    return out
