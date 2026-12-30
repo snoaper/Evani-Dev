@@ -1053,3 +1053,87 @@ def handlegrip(a, b, r=.018, m='rubber#1b1c1e'):
     L = float(np.linalg.norm(b-a))
     with aim(tuple(a), tuple(b-a)):
         lathe([(0, 0), (r*1.5, 0), (r*1.55, r*.3), (r*1.05, r*.6)]+[(r*(1.0 if i % 2 else 1.1), r*.8+(L-r*1.8)*i/12) for i in range(13)]+[(r*1.25, L-r*.4), (r*1.1, L), (0, L)], m=m, seg=22, soft=40)
+
+
+# ---- clothing and armour over batch_04_lib figures, in metres at 1.75 m scale
+def wrap(st, m, a0=0., a1=360., nu=56, nv=None, t=.007, folds=0, amp=.0, seed=0, ridge=0., mat_edge=None, edge=.005, e=2.):
+    """Garment or plate round the body from (z, half width, half depth[, y centre]) stations, top first.
+    Angles run from the front (0) over the left side (+X, 90). folds deepen toward the hem. Returns f(u, v)."""
+    s = A(spline([(q[0], q[1], q[2], q[3] if len(q) > 3 else .008) for q in st], 6))
+    T = np.linspace(0, 1, len(s))
+    a0, a1 = math.radians(a0), math.radians(a1)
+    full = abs(a1-a0-TAU) < 1e-6
+
+    def f(u, v):
+        a = a0+(a1-a0)*u
+        z, w, d, y = (float(np.interp(v, T, s[:, k])) for k in range(4))
+        q = amp*v**1.3*(math.sin(folds*a+seed+1.3*math.sin(a*2+seed))+.4*math.sin(folds*2.3*a+seed*2)) if folds else 0
+        c, n = math.cos(a), math.sin(a)
+        k = (abs(c)**e+abs(n)**e)**(-1/e)
+        p = ridge*max(0, c)**14*math.sin(math.pi*min(1, v*1.1))
+        return (w+q)*n*k, y-(d+q+p)*c*k, z+(.35*q if folds else 0)
+    sheet(f, nu, nv or max(8, len(s)), m, t, soft=75)
+    if mat_edge:
+        E = [[f(u, v) for u in np.linspace(0, 1, nu+1)] for v in (0, 1)]
+        for P in E:
+            tube(P[:-1] if full else P, edge, mat_edge, 6, 0, full)
+        if not full:
+            for u in (0, 1):
+                tube([f(u, v) for v in np.linspace(0, 1, 14)], edge, mat_edge, 6, 0)
+    return f
+
+
+def sleeve(a, b, prof, m, seg=30, soft=50, flat=1.):
+    """Turned piece round a limb from a to b; prof is (share along, radius)."""
+    a, b = A(a, float), A(b, float)
+    L = float(np.linalg.norm(b-a))
+    with aim(tuple(a), tuple(b-a)):
+        return lathe([(r, t*L) for t, r in prof], m=m, seg=seg, soft=soft)
+
+
+def pauldron(s, R=.09, m='steel', trim='gold', x=.2, y=.012, z=1.415, lames=3, tilt=38):
+    """Layered shoulder guard on side s."""
+    with at(s*x, y, z, (0, s*tilt, 0)):
+        for i in range(lames, -1, -1):
+            r = R*(1.0-.0*i+(.03 if i else 0)-.05*i)
+            z0 = -.026*i-.004
+            def cap(u, v, r=r, i=i, z0=z0):
+                a = u*TAU
+                p = (0 if i == 0 else math.radians(58))+(math.radians(84)-(0 if i == 0 else math.radians(58)))*v
+                return r*math.sin(p)*math.cos(a), r*1.06*math.sin(p)*math.sin(a), z0+r*.82*math.cos(p)
+            sheet(cap, 34, 9 if i == 0 else 3, m, .004, soft=65)
+            tube([cap(u, 1) for u in np.linspace(0, 1, 35)[:-1]], .0042, trim if i in (0, lames) else m, 6, 0, True)
+        for k in range(5):
+            ball(.0055, (R*.9*math.cos(k*TAU/5+.3), R*.95*math.sin(k*TAU/5+.3), R*.22), trim, seg=8, rows=5)
+
+
+def greave(knee, ankle, m='steel', trim='gold', cop=True, k=1.):
+    """Shin plate and knee cop."""
+    sleeve(knee, ankle, [(.14, .063*k), (.2, .066*k), (.36, .071*k), (.6, .06*k), (.85, .05*k), (.97, .056*k), (.98, .062*k)], m, 32)
+    a, b = A(knee, float), A(ankle, float)
+    for t, r in ((.14, .064), (.98, .062)):
+        with aim(tuple(a+(b-a)*t), tuple(b-a)):
+            torus(r*k, .004, m=trim, seg=30, seg2=6)
+    if cop:
+        with at(knee[0], knee[1]-.012, knee[2]):
+            ball(.064*k, (0, -.012, 0), m, s=(.98, 1, 1.02), seg=26, rows=16)
+            for z in (-.036, .036):
+                torus(.058*k, .005, (0, -.006, z), trim, seg=28, seg2=6)
+            extr([(-.018, 0), (0, .05), (.018, 0), (0, -.05)], .012, (0, -.076*k, 0), trim, b=.003)
+
+
+def laces(f, u0, u1, v0, v1, n, m='leather#c8a878', r=.0024):
+    """Criss-cross lacing between two edges of a wrap()."""
+    for i in range(n):
+        a, b = v0+(v1-v0)*i/n, v0+(v1-v0)*(i+1)/n
+        for p, q in (((u0, a), (u1, b)), ((u1, a), (u0, b))):
+            P, Q = A(f(*p)), A(f(*q))
+            tube([tuple(P), tuple((P+Q)/2-[0, .006, 0]), tuple(Q)], r, m, 5, 2)
+
+
+def pouch(w, d, h, at_, yaw=0., m='leather#5a3a22', buckle='brass'):
+    """Belt pouch with a flap."""
+    with at(*at_, rot=(0, 0, yaw)):
+        rbox(w, d, h, m=m, r=min(w, d)*.22)
+        rbox(w*1.05, d*1.1, h*.42, (0, -.001, h*.6), m, r=min(w, d)*.2)
+        box(w*.2, .004, h*.3, (0, -d*.57, h*.45), m, b=.001); lathe([(0, 0), (w*.09, 0), (w*.07, .003), (0, .004)], (0, -d*.57-.003, h*.52), buckle, 14, rot=(90, 0, 0))

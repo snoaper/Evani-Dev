@@ -487,17 +487,102 @@ def _():
     cyl(.035, .012, (.33, .35, 0), 'steel', seg=18)
 
 
-@asset('characters', 'diver-brass-suit', SP+' survival-horror', 'steampunk underwater vintage')
+@asset('characters', 'diver-brass-suit', SP+' survival-horror', 'steampunk underwater vintage', 42000)
 def _():
-    c, r, l = person(1.75, top='#a88a5a', low='#a88a5a', shoe='#4a3a2a', hair='#3a2418', hs='short', sleeve='#a88a5a', belt='leather#4a2f1c', belly=.03, stance=.14, arms=(((-.28, .02, .62), (-.33, -.1, .47)), ((.28, .02, .62), (.33, -.1, .47))))
-    z = c[2]
-    ball(.2, (0, 0, z+.0), 'copper', seg=36, rows=22); lathe([(.14, -.2), (.25, -.27), (.26, -.31), (.2, -.31), (.13, -.23)], (0, 0, z), 'brass', 34); torus(.165, .022, (0, 0, z-.16), 'brass', seg=32, seg2=8); [ball(.014, (.235*math.cos(a), .235*math.sin(a), z-.262), 'copper', seg=8, rows=5) for a in np.arange(12)*TAU/12]
-    for a, q, rr in ((0, 0, .095), (90, 0, .065), (-90, 0, .065)):
-        with at(0, 0, z, (0, 0, a)):
-            cyl(rr, .05, (0, -.19, .01), 'brass', axis='y', c=True, seg=28); cyl(rr*.82, .052, (0, -.193, .01), 'gem#3a8a8a', axis='y', c=True, seg=26); [rod((x, -.222, .01-math.sqrt(max(rr**2*.6-x*x, 0))), (x, -.222, .01+math.sqrt(max(rr**2*.6-x*x, 0))), .006, 'brass') for x in (-rr*.4, 0, rr*.4)]
-    tube([(.1, .15, z+.08), (.2, .3, z+.05), (.22, .35, 1.2), (.12, .26, .95)], .025, 'rubber', 10); [cyl(.09, .5, (s*.1, .24, .88), 'brass', seg=24) for s in sides()]; [ball(.09, (s*.1, .24, 1.38), 'brass', seg=22, rows=12) for s in sides()]; [box(.17, .32, .06, (s*.14, -.05, 0), 'iron', b=.02) for s in sides()]; [box(.13, .05, .09, (x, -.21, .86), 'iron', b=.01) for x in (-.15, 0, .15)]
-    x, y, zz = l
-    torus(.05, .008, (x, y-.02, zz+.03), 'brass', axis='x', seg=16, seg2=6); cyl(.06, .14, (x, y-.02, zz-.14), 'glow#ffd070*1.3', seg=18); [cyl(.07, .02, (x, y-.02, zz-.15+q), 'brass', seg=20) for q in (0, .15)]
+    from batch_04_lib import figure
+    cv = '#a8884e'
+    AR = (((-.33, .0, 1.14), (-.36, -.12, .92)), ((.33, -.02, 1.15), (.35, -.23, 1.02)))
+    L = [((s*.14, -.03, .51), (s*.175, .02, .13)) for s in sides()]
+    f = figure(1.78, 1.14, top=cv, low=cv, shoe='#3a2a1c', m='canvas', lm='canvas', arms=AR, feet=L, grips=(None, (0, -1., 0)), curl=(.45, .85), glove='#7a4a28', belt=None, pads=.018, chest=.0, headed=False, laces=False, shaft=.0, hem=.0)
+    h, l = f['h'], f['l']/f['h']
+    B, C = 'brass', 'copper'
+    with at(s=h):
+        # corselet: breastplate, bolted collar, front hooks
+        lathe([(.102, 1.6), (.112, 1.575), (.128, 1.56), (.13, 1.545), (.118, 1.535)], (0, .01, 0), B, 60)
+        g_ = lambda u, v: (lambda a, w, d, z: (w*math.sin(a), .01-d*math.cos(a), z))(u*TAU, float(np.interp(v, [0, .2, .55, 1], [.12, .17, .245, .262])), float(np.interp(v, [0, .2, .55, 1], [.12, .145, .165, .17])), float(np.interp(v, [0, .2, .55, 1], [1.545, 1.505, 1.44, 1.35]))-.045*v*math.cos(2*u*TAU)*-1*.6)
+        sheet(g_, 64, 14, C, .008, soft=75)
+        for v, r in ((1, .012), (.86, .006)):
+            tube([tuple(A(g_(u, v))*[1.01, 1.01, 1]) for u in np.linspace(0, 1, 61)[:-1]], r, B, 9, 0, True)
+        for i in range(16):
+            p, n = A(g_((i+.5)/16, .93)), unit(A(g_((i+.5)/16, .93))*[1, 1, 0])
+            bolt(tuple(p+n*.008), tuple(n+[0, 0, .45]), .012, B)
+        extr(rrect(.1, .055, .01, 3), .008, (0, -.178, 1.375), B, b=.002, rot=(-14, 0, 0)); text('NO 12', .024, (0, -.186, 1.366), 'black', t=.002, rot=(-14, 0, 0))
+        # helmet: spun copper bonnet with four lights, grilles, valves
+        z = 1.72
+        q = ball(.172, (0, .01, z), C, s=(1, 1.03, 1.05), seg=60, rows=40)
+        for z_, r in ((1.573, .137), (1.592, .133)):
+            torus(r, .011, (0, .01, z_), B, seg=56, seg2=9)
+        for i in range(12):
+            bolt((.146*math.cos(i*TAU/12), .01+.146*math.sin(i*TAU/12), 1.58), (math.cos(i*TAU/12), math.sin(i*TAU/12), .4), .01, B, washer=False)
+        def port(yaw, pitch, R, wing=True):
+            d = A((math.sin(math.radians(yaw))*math.cos(math.radians(pitch)), -math.cos(math.radians(yaw))*math.cos(math.radians(pitch)), math.sin(math.radians(pitch))))
+            with aim(tuple(A((0, .01, z))+d*.158), tuple(d)):
+                lathe([(R*.8, -.02), (R*1.22, -.02), (R*1.25, .004), (R*1.12, .012), (R*1.1, .034), (R*.96, .042), (R*.84, .036), (R*.8, .02), (R*.8, -.02)], m=B, seg=48)
+                lathe([(0, .018), (R*.6, .016), (R*.82, .01), (R*.82, .004), (0, .004)], m='gem#1f5a62', seg=40)
+                for i in range(10):
+                    lathe([(0, 0), (.006, 0), (.0045, .004), (0, .005)], (*polar(R*1.17, i*TAU/10+.2)[:2], .008), B, 10)
+                n = 3 if R > .055 else 2
+                for i in range(n):
+                    x = (i-(n-1)/2)*R*.5
+                    y = math.sqrt(max(0, (R*.95)**2-x*x))
+                    for a, b in (((x, -y), (x, y)), ((-y, x), (y, x))):
+                        tube([(a[0], a[1], .036), (a[0]*.5, a[1]*.5, .05) if a[0] == b[0] else (a[0]*.5, a[1]*.5, .05), ((a[0]+b[0])/2, (a[1]+b[1])/2, .054), ((b[0]+x*(a[0] == b[0]))/2 if a[0] == b[0] else b[0]*.5, b[1]*.5 if a[0] == b[0] else b[1], .05), (b[0], b[1], .036)], .004, B, 7, 3)
+        port(0, 0, .072); port(82, 4, .056); port(-82, 4, .056); port(0, 60, .046)
+        for s in sides():
+            with aim((s*.118, .11, z+.03), (s*.75, .7, .1)):
+                lathe([(0, 0), (.026, 0), (.028, .012), (.02, .02), (.018, .05), (.026, .054), (.026, .066), (0, .07)], m=B, seg=26); extr(circ(.021, 6), .014, (0, 0, .034), 'steel', 'xy', b=.002)
+        handwheel((.125, -.095, z-.075), (.75, -.6, -.1), .022, B, 4, .02)
+        P = path([(-.17, .16, z+.035), (-.25, .24, z+.05), (-.32, .33, z-.12), (-.28, .36, 1.2), (-.12, .3, 1.02)], 60)
+        hose([tuple(p) for p in P[::6]], .02, 60); tube([(.17, .16, z+.035), (.24, .23, z+.03), (.26, .28, 1.4), (.14, .27, 1.3)], .011, 'rope#8a6a3c', 8, 6)
+        # air bottles in a cradle
+        for s in sides():
+            with at(s*.085, .235, .92):
+                lathe([(0, -.03), (.03, -.028), (.07, -.005), (.078, .03), (.078, .37), (.068, .41), (.034, .435), (.022, .44), (.022, .47), (0, .47)], m=B, seg=40, sm=1, soft=60)
+                for z_ in (.06, .32):
+                    torus(.079, .007, (0, 0, z_), 'leather#3a2416', seg=36, seg2=6)
+                for z_ in (.12, .19, .26):
+                    torus(.0782, .0022, (0, 0, z_), C, seg=36, seg2=5)
+        rod((-.085, .235, 1.385), (.085, .235, 1.385), .009, C); gauge((0, .3, 1.33), (0, 1, .1), .032, B, .6)
+        # harness, lead weights, crotch strap, knife
+        for s in sides():
+            tube([(s*.17, -.16, 1.36), (s*.13, -.165, 1.2), (s*.1, -.15, 1.04)], .02, 'leather#4a2c18', 8, 5, flat=.3); tube([(s*.17, .16, 1.36), (s*.12, .15, 1.2), (s*.12, .14, 1.02)], .02, 'leather#4a2c18', 8, 5, flat=.3)
+            rbox(.04, .014, .032, (s*.122, -.176, 1.16), B, r=.005)
+        wrap([(1.045, .186, .15, .008), (.975, .19, .154, .008)], 'leather#4a2c18', 0, 360, 54, 4, .01, mat_edge='leather#2c1a0e')
+        for i, a in enumerate((-62, -34, 34, 62)):
+            t = math.radians(a)
+            with at(.2*math.sin(t), .008-.164*math.cos(t), .955, (0, 0, a)):
+                rbox(.075, .045, .11, (0, -.012, 0), 'metal#5a5e64', r=.012); text('8', .04, (0, -.0365, .035), 'metal#8a8e94', t=.004)
+        extr(rrect(.07, .065, .01, 3), .012, (0, -.16, 1.01), B, b=.003, holes=[rrect(.045, .04, .005, 2)]); rod((0, -.164, .985), (0, -.164, 1.03), .004, B)
+        # rubber cuffs with clamps, padded knees, lead boots
+        for e, w_ in AR:
+            d = A(w_)-A(e)
+            sleeve(e, w_, [(.72, .058), (.76, .063), (.94, .058), (.99, .062), (1.02, .055)], 'rubber#2a2420', 30)
+            for t in (.79, .92):
+                with aim(tuple(A(e)+d*t), tuple(d)):
+                    torus(.0625, .005, m=B, seg=30, seg2=6); rbox(.02, .012, .014, (.0, -.066, -.007), B, r=.003)
+        for k_, a_ in L:
+            for i in range(3):
+                with aim(tuple(A(k_)+[0, 0, .03-.035*i]), tuple(A(a_)-A(k_))):
+                    torus(.077-.002*i, .012, m='canvas#8a6c3a', seg=32, seg2=8)
+            with at(a_[0], a_[1]-.045, 0, (0, 0, math.copysign(9, a_[0]))):
+                sole = A([(-.052, .1), (-.06, .02), (-.062, -.08), (-.05, -.135), (0, -.155), (.05, -.135), (.062, -.08), (.06, .02), (.052, .1), (0, .115)]); sole = A(spline(list(map(tuple, sole)), 3, True))
+                extr(sole, .034, (0, 0, .017), 'metal#5a5e64', 'xy', b=.006); extr(sole*.97, .012, (0, 0, .039), 'leather#2c1a0e', 'xy', b=.003)
+                loft([np.c_[sole*[q, qy]+[0, dy], np.full(len(sole), z_)] for z_, q, qy, dy in ((.045, .94, .94, 0), (.075, .95, .93, .004), (.105, .84, .72, .026), (.14, .74, .5, .045), (.2, .76, .44, .046), (.21, .74, .43, .046))], 'leather#5a3a20', sm=1, soft=65)
+                loft([np.c_[sole[(sole[:, 1] < -.04)]*[q, q], np.full((sole[:, 1] < -.04).sum(), z_)] for z_, q in ((.045, 1.0), (.075, 1.0), (.1, .86))], B, soft=50)
+                for z_ in (.12, .17):
+                    rbox(.1, .11, .018, (0, .042, z_), 'leather#2c1a0e', r=.006); rbox(.026, .012, .024, (0, -.016, z_-.003), B, r=.004)
+        with at(-.2, .02, .8, (0, 0, -80)):
+            loft([[(x*.018, y*.009, z_) for x, y in rrect(2, 2, .6, 3)] for z_ in (0, .02, .17)], 'leather#3a2416'); lathe([(0, .17), (.02, .172), (.02, .18), (.01, .184), (.012, .23), (.016, .275), (0, .28)], m=B, seg=18)
+        # caged lantern
+        with at(l[0], l[1], l[2]-.02):
+            torus(.042, .006, (0, 0, -.026), B, axis='x', seg=26, seg2=7)
+            with at(0, 0, -.31):
+                lathe([(0, 0), (.062, 0), (.068, .008), (.064, .022), (.05, .03), (0, .03)], m=B, seg=40); lathe([(.05, .16), (.068, .166), (.064, .184), (.036, .208), (.022, .216), (.02, .238), (0, .242)], m=B, seg=40)
+                lathe([(.044, .03), (.053, .06), (.053, .13), (.045, .16)], m='glass#ffe8b0', seg=34); lathe([(0, .03), (.012, .032), (.018, .06), (.022, .09), (.014, .12), (0, .13)], m='glow#ffcf6a*2', seg=20, sm=1)
+                for i in range(6):
+                    a = i*TAU/6
+                    tube([(.054*math.cos(a), .054*math.sin(a), .024), (.064*math.cos(a), .064*math.sin(a), .095), (.054*math.cos(a), .054*math.sin(a), .168)], .0032, B, 7, 4)
+                torus(.0635, .003, (0, 0, .095), B, seg=36, seg2=5)
 
 
 @asset('tools', 'pressure-gauge-valve-panel', SP+' factory-automation escape-room-and-hidden-object', 'steampunk pipes puzzle wall')
