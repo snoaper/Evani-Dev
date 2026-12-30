@@ -1,5 +1,5 @@
 """Batch 5: containers and loot, military vehicles and positions, meals, fairground rides and medieval buildings."""
-from families import *  # noqa: F401,F403
+from batch_05kit import *  # noqa: F401,F403
 
 LOOT = RPG+' action-roguelite idle-and-incremental'
 
@@ -142,196 +142,576 @@ def _():
 
 # ---- military vehicles and positions
 MV = WAR+' vehicular-combat turn-based-wargame'
-OD = 'paint#5d6844'
+OD = 'drab#5d6844'
+DK = 'drab#49523a'
+GM = 'gunmetal'
+
+
+def jerrycan(at_, rot=(0, 0, 0), m=DK):
+    with at(*at_, rot=rot):
+        extr(rrect(.34, .44, .05, 4), .16, (0, 0, .22), m, b=.02)
+        for q in sides():
+            beam((-.1, q*.082, .1), (.1, q*.082, .34), .025, .01, m, (0, 1, 0)); beam((.1, q*.082, .1), (-.1, q*.082, .34), .025, .01, m, (0, 1, 0))
+        for x in (-.04, .0, .04):
+            tube([(-.08, x, .43), (-.07, x, .48), (.06, x, .48), (.07, x, .43)], .01, m, 7, 3)
+        cyl(.028, .05, (.12, 0, .43), GM, seg=12)
+
+
+def stowage(L, r, at_, rot=(0, 0, 0), m='wrap#7a7248', straps=2):
+    """Rolled canvas with buckled straps, along X."""
+    with at(*at_, rot=rot):
+        lathe([(0, -L/2), (r*.4, -L/2+.012), (r*.55, -L/2), (r*.8, -L/2+.012), (r, -L/2+.03), (r*1.02, 0), (r, L/2-.03), (r*.8, L/2-.012), (r*.55, L/2), (r*.4, L/2-.012), (0, L/2)], m=m, seg=20, axis='x', flute=(5, .03))
+        for i in range(straps):
+            x = -L/2+L*(i+.5)/straps
+            pipe(r*1.09, r*.98, .035, (x, 0, 0), 'strap#4a3524', 20, axis='x'); box(.045, .014, .05, (x, -r*1.09, -.025), GM, b=.003)
+
+
+def shovel(at_, rot=(0, 0, 0)):
+    with at(*at_, rot=rot):
+        rod((-.35, 0, 0), (.3, 0, 0), .018, 'board#8a6238', seg=9); box(.03, .02, .12, (-.37, 0, -.06), GM, b=.006)
+        extr(spline([(.28, .03), (.32, .1), (.52, .1), (.62, 0), (.52, -.1), (.32, -.1), (.28, -.03)], 3, True), .012, m=GM, b=.003)
+
+
+def star_(r, at_, rot=(0, 0, 0), ring_=True, m='drab#e4e2d8'):
+    with at(*at_, rot=rot):
+        extr(star(5, r*.9, r*.35), .006, m=m, b=0)
+        if ring_:
+            pipe(r*1.12, r, .006, m=m, seg=36, axis='y', b=0)
+
+
+def crew_tub(P, m, t=.03, over=0):
+    pass
 
 
 @asset('military', 'halftrack-transport', MV, 'armoured truck vehicle')
 def _():
+    thrift(3.5)
     for s in sides():
-        track(2.6, .4, .75, (s*.95, 1.2, 0), wheels=4, shoes=26)
+        x = s*.95
+        with at(x, 1.2, 0):
+            e = spline([(-1.25, .5), (-1.12, .2), (-.85, .05), (.85, .05), (1.12, .16), (1.28, .42), (1.12, .68), (.0, .72), (-1.0, .74)], 5, True)
+            extr(np.array(e), .36, m='rubber', plane='yz', b=.02, holes=[inset(np.array(e) if area2(np.array(e)) > 0 else np.array(e)[::-1], .06)])
+            q = np.vstack([e, e[:1]]); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
+            out = []
+            for i in range(44):
+                a, b = (np.array([np.interp((l[-1]*i/44+k) % l[-1], l, q[:, j]) for j in (0, 1)]) for k in (0, .03))
+                d = unit(b-a); t = np.array([0, d[0], d[1]]); n = np.array([0, d[1], -d[0]])
+                n = n if n[1:] @ (a-[0, .4]) > 0 else -n
+                out.append((np.array([0, *a])+n*.012, np.c_[np.cross(t, n), t, n], (.37, .062, .05), rand(.8, 1)))
+            slabs(out, 'rubber', bev=.01)
+            for y, r in ((-.98, .27), (1.02, .24)):
+                pipe(r, r*.72, .1, (0, y, .42), GM, 28, axis='x'); cyl(r*.4, .4, (0, y, .42), 'darksteel', axis='x', seg=18)
+                for i in ring(8, 0, axis='x'):
+                    with at(0, 0, 0):
+                        pass
+                extr(gear(12, r*1.04, r*.14), .06, (0, y, .42), 'darksteel', 'yz') if y < 0 else None
+                cyl(r*.75, .05, (0, y, .42), OD, axis='x', seg=26)
+            for i in range(4):
+                for z in (.2,):
+                    for q_ in sides():
+                        cyl(.135, .09, (q_*.09, -.55+i*.37, z), 'rubber', axis='x', seg=22); cyl(.09, .1, (q_*.092, -.55+i*.37, z), OD, axis='x', seg=18)
+            box(.1, 1.3, .1, (0, 0, .3), OD, b=.02); box(.1, .5, .22, (0, 0, .36), OD, b=.02); cyl(.07, .36, (0, .0, .62), 'darksteel', axis='x', seg=16)
         with node('wheel_l' if s > 0 else 'wheel_r', s*.95, -2.1, .48):
-            wheel(.48, .28, rim=OD, spokes=0, side=s, lugs=16)
-        extr([(-2.75, .85), (-1.45, .85), (-1.3, .75), (-1.25, .95), (-2.0, 1.08), (-2.8, 1.0)], .4, (s*.92, 0, 0), OD, 'yz')
-    box(1.4, 5.4, .3, (0, .1, .6), 'gunmetal'); hull([(x*a, y, z) for x in sides() for a, y, z in ((.62, -2.85, .8), (.62, -2.85, 1.45), (.75, -1.1, 1.65), (.75, -1.1, .8))], OD)
-    for i in range(7):
-        box(.06, .04, .5, (-.42+i*.14, -2.87, .88), 'gunmetal')
-    hull([(x*a, y, z) for x in sides() for a, y, z in ((.95, -1.15, .85), (.95, -1.15, 1.6), (.9, -.75, 2.05), (1.0, -.1, 2.05), (1.0, -.1, .85))], OD)
+            tyre(.48, .27, rim=OD, side=s, hub=.56, tread='block', n=24, nuts=8)
+        P = spline([(-2.86, .98), (-2.6, 1.07), (-2.0, 1.1), (-1.6, .98), (-1.3, .74)], 5)
+        extr(np.vstack([P, P[::-1]-[0, .035]]), .44, (s*.95, 0, 0), OD, 'yz', b=.006); extr([(-2.8, .95), (-1.35, .76), (-1.3, .9), (-2.0, 1.06)], .03, (s*.74, 0, 0), OD, 'yz')
+        lamp((s*.92, -2.72, 1.2), .1, m=OD, guard=True); cyl(.03, .1, (s*.92, -2.66, 1.04), GM, seg=10); box(.3, .85, .04, (s*1.12, -.8, .62), GM, b=.01)
+    box(.9, 5.6, .24, (0, .0, .6), GM, b=.02)
+    # armoured bonnet with a shuttered radiator, side louvres, winch and bumper
+    hull([(x*a, y, z) for x in sides() for a, y, z in ((.6, -2.82, .82), (.6, -2.82, 1.3), (.5, -2.78, 1.42), (.72, -1.1, 1.66), (.78, -1.1, 1.5), (.78, -1.1, .82))], OD)
+    for i in range(8):
+        box(1.06, .05, .02, (0, -2.845, .9+i*.058), DK, (-38, 0, 0), b=.004)
     for s in sides():
-        box(.5, .02, .16, (s*.42, -.98, 1.72), 'black', (-42, 0, 0)); box(.08, 2.8, 1.05, (s*1.12, 1.35, .95), OD); beam((s*.8, -2.88, 1.1), (s*.8, -2.8, 1.1), .2, .2, 'glow#fff4d0')
-        for i in range(4):
-            box(.05, .08, .95, (s*1.18, .3+i*.7, .98), OD)
-        rod((s*1.0, .3, 2.0), (s*1.0, 2.5, 2.0), .02, 'gunmetal')
-    box(2.3, .08, 1.05, (0, 2.75, .95), OD); box(2.2, 2.8, .08, (0, 1.35, .9), 'wood#6b5a3a')
+        with at(s*.69, -1.95, 1.0, (0, 0, s*95.5)):
+            for i in range(5):
+                box(.6, .035, .02, (0, -.012, i*.075), DK, (-32, 0, 0), b=.004)
+        box(.02, 1.5, .02, (s*.02, -1.95, 1.545), GM, (8, 0, 0), b=0)
+        beam((s*.42, -2.75, .72), (s*.42, -3.05, .72), .1, .14, GM)
+    cyl(.13, .6, (0, -3.0, .72), 'steel', axis='x', seg=20); [cyl(.2, .03, (q*.31, -3.0, .72), GM, axis='x', seg=22) for q in sides()]; box(2.0, .09, .2, (0, -3.18, .62), OD, b=.02); torus(.05, .014, (0, -3.24, .68), 'darksteel', axis='y', seg=16, seg2=7)
+    # cab: flat armour, slots, half doors
+    box(1.96, .05, .8, (0, -1.1, .82), OD, b=.008)
     for s in sides():
-        box(.4, 2.5, .1, (s*.85, 1.35, 1.25), 'canvas#7a7248')
+        beam((s*.93, -1.08, 1.6), (s*.9, -.82, 2.08), .1, .05, OD, (0, -1, .5)); extr([(-1.1, .82), (-1.1, 1.6), (-.82, 2.1), (-.1, 2.1), (-.1, .82)], .045, (s*.98, 0, 0), OD, 'yz', b=.008)
+        box(.02, .72, .62, (s*1.008, -.5, .92), DK, b=.006); box(.03, .1, .03, (s*1.03, -.25, 1.42), GM, b=.006); box(.02, .28, .1, (s*1.008, -.45, 1.8), 'black', b=.004); bolts([(s*1.004, y, z) for y in (-1.02, -.16) for z in (.9, 1.2, 1.5)], .014, OD, (s, 0, 0), False)
+        with at(s*.44, -.945, 1.82, (-28, 0, 0)):
+            box(.74, .03, .4, (0, 0, -.2), OD, b=.006); box(.42, .012, .07, (0, -.02, -.02), 'black', b=0); box(.5, .03, .05, (0, -.03, .07), OD, b=.006)
+        seat((s*.42, -.5, 1.18), .42, 'strap#5a4a30', h=.45); box(.8, .7, .04, (s*.42, -.5, .84), GM)
+        mirror((s*.98, -1.0, 1.75), (s*1.2, -1.15, 1.9), .12, .18, OD)
+    steering((.42, -.82, 1.45), .18, -50, .3)
+    # troop body
+    for s in sides():
+        box(.05, 2.85, 1.0, (s*1.14, 1.35, .98), OD, b=.01); box(.09, 2.88, .06, (s*1.14, 1.35, 1.96), OD, b=.014)
+        for i in range(5):
+            box(.04, .06, .94, (s*1.18, .05+i*.65, 1.0), OD, b=.008); bolts([(s*1.2, .05+i*.65, z) for z in (1.1, 1.45, 1.8)], .013, OD, (s, 0, 0), False)
+        for i in range(5):
+            box(.36, .52, .06, (s*.88, .2+i*.55, 1.3), 'strap#6b5638', b=.02); box(.05, .5, .34, (s*1.08, .2+i*.55, 1.44), 'strap#6b5638', b=.02)
+        box(.4, 2.7, .3, (s*.88, 1.3, .98), DK, b=.01); star_(.26, (s*1.203, 1.05, 1.45), (0, 0, s*90)); shovel((s*1.21, 2.1, 1.16), (0, 0, s*90))
+        stowage(1.0, .12, (s*1.24, .5, 2.02), (0, 0, 90)) if s > 0 else jerrycan((s*1.27, -.0, .98), (0, 0, s*90))
+        for i in range(2):
+            jerrycan((s*.62, 2.86, 1.05), (0, 0, 180)) if i == 0 else None
+    box(2.3, .05, .98, (0, 2.77, .98), OD, b=.01); box(.72, .03, .86, (0, 2.81, 1.02), DK, b=.008); [cyl(.02, .12, (-.38, 2.83, z), GM, seg=8) for z in (1.15, 1.7)]; box(2.2, 2.8, .05, (0, 1.35, .92), GM, b=0); box(1.6, .3, .06, (0, 2.95, .55), GM, b=.01)
+    for s in sides():
+        box(.14, .04, .1, (s*.98, 2.81, 1.0), 'glow#c8281f', b=.01)
+    star_(.32, (0, -1.75, 1.605), (-98, 0, 0))
     with node('gun', 0, -.1, 2.15):
-        cyl(.25, .1, m='gunmetal'); box(.12, .6, .15, (0, -.1, .15), 'gunmetal'); cyl(.025, .9, (0, -.8, .24), 'darksteel', axis='y'); box(.1, .2, .16, (.12, -.05, .12), OD)
-    extr(star(5, .3, .12), .01, (0, -.55, 2.06), 'white', 'xy')
+        torus(.42, .03, m=GM, seg=32, seg2=8); [rod((q*.4, 0, -.06), (q*.4, -.35, -.02), .022, GM) for q in sides()]; cyl(.05, .16, m='darksteel', seg=16); box(.09, .16, .08, (0, 0, .12), 'darksteel')
+        box(.085, .62, .13, (0, .0, .19), GM, b=.01); box(.06, .3, .03, (0, -.06, .32), GM); pipe(.036, .018, .5, (0, -.55, .26), 'darksteel', 18, axis='y'); [pipe(.041, .036, .012, (0, -.36-i*.06, .26), 'darksteel', 18, axis='y') for i in range(7)]; cyl(.017, .62, (0, -1.0, .26), 'darksteel', axis='y', seg=14); lathe([(.017, 0), (.026, .05), (.026, .07)], (0, -1.28, .26), 'darksteel', 14, (90, 0, 0))
+        for s in sides():
+            rod((s*.03, .32, .2), (s*.05, .42, .19), .01, GM); cyl(.016, .12, (s*.05, .42, .16), 'board#5a3a25', seg=10)
+        box(.12, .24, .18, (.13, -.02, .12), DK, b=.01); tube([(.12, -.02, .3), (.1, -.02, .33), (.04, -.02, .29)], .02, 'brass', 7, 4, flat=2.4)
 
 
 @asset('military', 'jeep-open-top', MV+' open-world-adventure rally-and-off-road', 'car scout vehicle')
 def _():
+    thrift(3.5)
     n = 0
     for y in (-1.05, 1.0):
+        cyl(.05, 1.2, (0, y, .37), 'darksteel', axis='x', seg=14); ball(.13, (.12, y, .37), GM, s=(1, .9, 1), seg=20, rows=12)
         for s in sides():
             n += 1
             with node(f'wheel_{n}', s*.66, y, .37):
-                wheel(.37, .2, rim=OD, spokes=0, side=s, lugs=16)
-            box(.3, .95, .05, (s*.68, y, .78), OD)
-    box(1.05, 3.2, .2, (0, 0, .4), 'gunmetal'); box(1.0, 1.15, .4, (0, -1.1, .55), OD, b=.05); box(1.45, .06, .45, (0, -1.7, .5), OD)
-    for i in range(7):
-        box(.05, .03, .3, (-.24+i*.08, -1.735, .58), 'black')
+                tyre(.37, .19, rim=OD, side=s, hub=.58, tread='block', n=24, nuts=5)
+            for i in range(4):
+                box(.055, .62-.12*i, .012, (s*.44, y, .3+.014*i), 'darksteel', b=0)
+            rod((s*.42, y+.06, .32), (s*.4, y+.12, .62), .022, GM)
     for s in sides():
-        cyl(.1, .06, (s*.45, -1.74, .75), 'glow#fff4d0', axis='y'); extr([(-.55, .5), (-.5, .95), (-.3, .95), (-.15, .62), (.45, .62), (.55, .95), (1.55, .95), (1.55, .5)], .05, (s*.72, 0, 0), OD, 'yz')
-        box(.45, .48, .1, (s*.35, .15, .68), 'canvas#6a6a44', b=.03); box(.45, .1, .5, (s*.35, .42, .72), 'canvas#6a6a44', (-10, 0, 0), b=.03)
-    box(1.4, .05, .5, (0, 1.55, .5), OD); box(1.42, 2.1, .06, (0, .5, .5), OD); box(1.1, .45, .1, (0, 1.1, .68), 'canvas#6a6a44', b=.03); box(1.1, .1, .4, (0, 1.36, .72), 'canvas#6a6a44', b=.03)
-    with node('windscreen', 0, -.5, .95):
-        for z in (0, .5):
-            box(1.36, .04, .05, (0, 0, z), OD)
-        for x in (-.66, 0, .66):
-            box(.05, .04, .5, (x, 0, 0), OD)
-        box(1.3, .01, .46, (0, 0, .04), 'glass')
-    torus(.17, .015, (.34, -.2, .98), 'black', rot=(60, 0, 0), seg=24, seg2=6); rod((.34, -.2, .98), (.34, -.5, .8), .02, 'black')
-    with node('spare_wheel', -.2, 1.72, .85, (0, 0, 90)):
-        wheel(.36, .2, rim=OD, spokes=0, side=1)
-    box(.22, .12, .4, (.45, 1.65, .6), OD, b=.02)
+        box(.07, 3.1, .1, (s*.36, .0, .42), GM, b=.01)
+        # tub side with the low door cut, front wing
+        extr([(-.52, .5), (-.5, .98), (-.34, .98), (-.22, .72), (-.1, .64), (.36, .64), (.48, .74), (.58, .97), (1.55, .97), (1.55, .52), (1.42, .52), (1.36, .7), (1.2, .82), (.8, .82), (.63, .7), (.57, .5)], .035, (s*.73, 0, 0), OD, 'yz', b=.008)
+        tube([(s*.73, -.33, .98), (s*.73, -.2, .72), (s*.73, -.08, .65), (s*.73, .34, .65), (s*.73, .47, .75), (s*.73, .58, .97), (s*.73, 1.55, .97)], .016, OD, 8, 3)
+        q = spline([(.52, .5), (.6, .74), (.8, .86), (1.2, .86), (1.4, .72), (1.48, .5)], 4)
+        extr(np.vstack([q, q[::-1]-[0, .03]]), .3, (s*.6, 0, 0), OD, 'yz', b=.004)
+        P = [(-1.72, .82), (-1.5, .86), (-.75, .86), (-.56, .72), (-.5, .5)]
+        q = spline(P, 4); extr(np.vstack([q, q[::-1]-[0, .03]]), .32, (s*.65, 0, 0), OD, 'yz', b=.006); extr([(-1.68, .55), (-1.68, .84), (-.6, .84), (-.55, .55), (-.72, .55), (-.8, .7), (-1.3, .7), (-1.4, .55)], .02, (s*.5, 0, 0), OD, 'yz')
+        lamp((s*.4, -1.735, .73), .085, m=OD, guard=False); lamp((s*.63, -1.72, .9), .035, m=OD); box(.05, .5, .03, (s*.755, .12, .52), GM)
+        with at(s*.33, .1, .62):
+            box(.42, .42, .16, (0, .02, -.06), OD, b=.015); box(.42, .44, .1, (0, 0, .1), 'strap#6a6240', b=.035); [box(.02, .42, .012, (x, 0, .198), 'strap#55502f', b=0) for x in (-.1, 0, .1)]
+            with at(0, .22, .14, (-10, 0, 0)):
+                tube([(-.2, .03, 0), (-.2, .03, .46), (.2, .03, .46), (.2, .03, 0)], .016, OD, 8, 0); box(.4, .07, .42, (0, 0, .03), 'strap#6a6240', b=.03)
+        star_(.17, (s*.752, 1.02, .72), (0, 0, s*90), False) if s < 0 else shovel((s*.77, .12, .57), (0, 0, s*90))
+        box(.09, .04, .07, (s*.6, 1.57, .62), 'glow#c8281f', b=.008); torus(.04, .011, (s*.66, 1.58, .78), GM, axis='y', seg=16, seg2=7)
+        tube([(s*.6, 1.58, .97), (s*.6, 1.6, 1.0)], .01, GM, 6, 0)
+    # bonnet, slatted grille, bumper
+    loft([[(x, y, z) for x, z in ((-w, .56), (w, .56), (w, z1-.03), (w*.86, z1), (-w*.86, z1), (-w, z1-.03))] for y, w, z1 in ((-1.68, .46, .92), (-1.2, .49, .955), (-.56, .52, .99))], OD, soft=30); box(1.44, .045, .42, (0, -1.7, .5), OD, b=.012)
+    for i in range(9):
+        extr(rrect(.032, .28, .015, 3), .02, (-.24+i*.06, -1.717, .73), 'black', b=0)
+    for s in sides():
+        box(.05, .1, .07, (s*.5, -1.0, .9), 'strap#2a1f16', b=.01); [box(.012, .24, .02, (s*.515, -1.3+i*.0, .72+i*.05), 'black', b=0) for i in range(3)]
+    star_(.2, (0, -1.12, .967), (-86, 0, 0)); box(1.5, .09, .15, (0, -1.86, .42), OD, b=.02); [beam((s*.36, -1.55, .47), (s*.36, -1.84, .47), .06, .08, GM) for s in sides()]; [torus(.045, .013, (s*.45, -1.92, .52), 'darksteel', axis='y', seg=16, seg2=7) for s in sides()]
+    box(1.42, 2.1, .03, (0, .5, .5), OD, b=0); box(1.44, .035, .47, (0, 1.545, .5), OD, b=.01); box(1.3, .04, .36, (0, -.5, .6), OD, b=.01); box(.12, 1.5, .1, (0, .1, .52), GM, b=.03)
+    box(1.06, .42, .1, (0, 1.06, .72), 'strap#6a6240', b=.035); box(1.06, .07, .38, (0, 1.32, .76), 'strap#6a6240', (-8, 0, 0), b=.03)
+    # dash with dials, controls, windscreen
+    box(1.36, .05, .2, (0, -.42, .8), OD, b=.015); [cyl(.03+.012*(i == 2), .012, (-.12+i*.08, -.39, .9), 'black', axis='y', seg=20) or cyl(.022+.012*(i == 2), .014, (-.12+i*.08, -.389, .9), 'white', axis='y', seg=18) for i in range(4)]
+    steering((.33, -.2, 1.02), .185, -48, .36); [rod((.03+i*.07, -.05, .6), (.02+i*.07, .0, .85), .008, GM) or ball(.018, (.02+i*.07, .0, .86), 'black', seg=10, rows=7) for i in range(3)]; [box(.05, .02, .07, (.24+i*.1, -.44, .62), 'rubber', (-20, 0, 0)) for i in range(3)]
+    with node('windscreen', 0, -.5, .96):
+        for z in (0, .47):
+            box(1.38, .035, .04, (0, 0, z), OD, b=.01)
+        for x in (-.67, 0, .67):
+            box(.04, .035, .47, (x, 0, .02), OD, b=.01)
+        for s in sides():
+            box(.61, .008, .43, (s*.335, 0, .04), 'glass', b=0); tube([(s*.33, -.022, .45), (s*.2, -.026, .2)], .006, 'black', 6, 0); beam((s*.19, -.028, .34), (s*.2, -.028, .08), .01, .014, 'rubber', (0, 1, 0)); cyl(.018, .06, (s*.67, 0, .0), GM, axis='x', seg=12)
+    with node('spare_wheel', -.24, 1.72, .87, (0, 0, 90)):
+        tyre(.36, .19, rim=OD, side=1, hub=.58, tread='block', n=24, nuts=5)
+    box(.3, .08, .3, (-.24, 1.6, .74), GM); jerrycan((.42, 1.66, .66), (0, 0, 180)); box(.4, .2, .03, (.42, 1.66, .64), OD); [cyl(.03, .1, (.42+q*.15, 1.75, .8), 'strap#2a1f16', axis='x', seg=8) for q in ()]
+    rod((.68, 1.5, .97), (.72, 1.56, 2.3), .006, 'black', r2=.002, seg=6); cyl(.03, .1, (.68, 1.5, .95), 'black', seg=12); stowage(1.0, .085, (0, 1.42, 1.18))
 
 
 @asset('military', 'armoured-car-8x8', MV, 'apc fighting vehicle wheeled')
 def _():
-    g = 'paint#7d8272'
+    thrift(5)
+    g, d = 'drab#79806c', 'drab#5f6655'
     n = 0
     for y in (-2.3, -.95, .7, 2.05):
+        cyl(.08, 2.0, (0, y, .55), 'darksteel', axis='x', seg=14)
         for s in sides():
             n += 1
             with node(f'wheel_{n}', s*1.15, y, .55):
-                wheel(.55, .38, rim=g, spokes=0, side=s, lugs=16, hub=.5)
-    hull([(x*a, y, z) for x in sides() for a, y, z in ((.8, -3.0, .55), (1.1, -3.5, 1.1), (1.0, -2.2, 1.85), (1.05, 3.1, 1.85), (1.35, 3.2, 1.15), (1.35, -2.4, 1.15), (.9, 3.0, .5))], g)
+                tyre(.55, .37, rim=g, side=s, hub=.54, tread='block', n=20, nuts=8, dish=.04)
+            q = arc(.66, 8, 172, 14)
+            extr(np.vstack([q, q[::-1]*.95]), .26, (s*1.24, y, .55), d, 'yz', b=.006)
+    # faceted hull: belly, sponsons, glacis
+    hull([(x*a, y, z) for x in sides() for a, y, z in ((.72, -2.95, .52), (.88, -3.3, .95), (.88, 3.05, 1.0), (.72, 2.95, .5))], d)
+    hull([(x*a, y, z) for x in sides() for a, y, z in ((1.02, -3.52, 1.12), (.85, -3.45, .98), (1.34, -2.45, 1.18), (1.34, 3.18, 1.18), (1.05, -2.2, 1.84), (1.06, 3.1, 1.84), (1.2, 3.12, 1.0))], g)
     for s in sides():
-        box(.4, .04, .14, (s*.45, -2.85, 1.5), 'gloss#22384a', (-62, 0, 0)); box(.2, .1, .14, (s*.8, -3.35, 1.15), 'glow#fff4d0'); box(.06, 1.4, .4, (s*1.2, 1.4, 1.3), g, (0, s*-22, 0))
-    box(1.5, .06, .95, (0, 3.18, .85), g)
+        with at(s*.45, -2.86, 1.485, (-61.5, 0, 0)):
+            box(.52, .05, .3, (0, 0, -.15), d, b=.012); box(.4, .02, .1, (0, -.03, -.03), 'gloss#1a2c38', b=.006); box(.5, .05, .04, (0, -.03, .1), d, b=.01)
+        lamp((s*.82, -3.44, 1.24), .085, m=d, guard=True); lamp((s*.62, -3.47, 1.22), .05, m=d); torus(.07, .02, (s*.5, -3.42, .95), 'darksteel', axis='y', seg=18, seg2=8)
+        slope = math.degrees(math.atan2(.285, .66))
+        with at(s*1.203, 0, 1.5, (0, 0, s*90)):
+            with at(rot=(-slope, 0, 0)):
+                for i, x in enumerate((-1.2, -.35, .5, 1.35, 2.2)):
+                    box(.78, .05, .5, (s*x+0, -.035, -.27), d, b=.012); bolts([(s*x+a*.32, -.065, z) for a in sides() for z in (-.2, .15)], .02, 'darksteel')
+        beam((s*1.33, -2.4, 1.1), (s*1.33, 3.1, 1.1), .06, .1, d); [box(.2, .32, .03, (s*1.4, y, .62), GM, b=.006) for y in (-.12,)]; [rod((s*1.4, y, .63), (s*1.36, y, 1.05), .014, GM) for y in (-.26, .02)]
+        jerrycan((s*1.2, 2.86, 1.85), (0, 0, s*90), d); stowage(1.3, .13, (s*.86, 1.9, 1.98), (0, 0, 90)); box(.14, .04, .1, (s*1.05, 3.2, 1.25), 'glow#c8281f', b=.01)
+        text('407', .26, (s*1.29, 2.55 if s < 0 else 2.3, 1.22), 'drab#e4e2d8', (-slope, 0, s*90), t=.012) if False else None
+    extr([(-.9, .0), (.9, .0), (.72, .62), (-.72, .62)], .05, (0, -3.1, 1.24), d, b=.01, rot=(-56, 0, 0)) if False else None
+    box(1.5, .06, .92, (0, 3.17, .9), d, b=.02); box(.66, .05, .78, (0, 3.21, .96), g, b=.015); [cyl(.035, .16, (-.36, 3.24, z), GM, seg=12) for z in (1.1, 1.5)]; box(.05, .05, .2, (.24, 3.25, 1.25), GM, b=.01); shovel((0, 3.24, 1.78), (0, 0, 180))
+    for x, y in ((-.55, -1.85), (.55, -1.85)):
+        cyl(.28, .06, (x, y, 1.83), d, seg=30); cyl(.23, .03, (x, y, 1.885), g, seg=30); torus(.05, .01, (x, y+.1, 1.92), GM, axis='x', seg=16, seg2=6, arc_=180, rot=(0, 0, 0)); [box(.12, .07, .09, (x+q*.14, y-.26, 1.84), 'gloss#1a2c38', b=.01) for q in sides()]
+    grille(.9, .7, (.4, 2.75, 1.85), (-90, 0, 0), 9, GM, d); exhaust((-1.0, 2.55, 1.8), .06, .4)
     with node('turret', 0, .1, 1.85):
-        hull([(x*a, y, z) for x in sides() for a, y, z in ((.6, -.8, 0), (.75, .9, 0), (.45, -.65, .5), (.6, .75, .55))], g)
-        cyl(.07, 2.6, (0, -2.0, .27), 'gunmetal', axis='y'); cyl(.1, .3, (0, -3.2, .27), 'gunmetal', axis='y'); box(.3, .4, .3, (0, -.75, .12), g); cyl(.2, .1, (.25, .3, .52), 'gunmetal'); box(.2, .2, .22, (-.3, -.1, .5), 'gunmetal')
+        cyl(.82, .06, m='darksteel', seg=40)
+        hull([(x*a, y, z) for x in sides() for a, y, z in ((.42, -1.02, .1), (.78, -.35, .06), (.82, .85, .06), (.38, -.78, .5), (.6, -.2, .6), (.62, .72, .6), (.7, 1.0, .14))], g)
+        box(.5, .32, .36, (0, -.9, .12), d, b=.05); box(.36, .12, .26, (0, -1.08, .17), GM, b=.04)
+        pipe(.075, .03, .7, (0, -1.45, .3), GM, 20, axis='y'); cyl(.052, 1.75, (0, -2.6, .3), GM, axis='y', seg=20); cyl(.072, .32, (0, -2.35, .3), GM, axis='y', seg=20); pipe(.085, .035, .34, (0, -3.55, .3), GM, 20, axis='y')
+        for i in range(3):
+            for s in sides():
+                box(.02, .06, .05, (s*.08, -3.65+i*.09, .275), 'black', b=0)
+        cyl(.022, .55, (.2, -1.3, .26), 'darksteel', axis='y', seg=12); box(.24, .3, .24, (-.42, -.5, .5), d, b=.03); box(.16, .02, .13, (-.42, -.655, .56), 'gloss#6a2a3a', b=.01)
+        cyl(.3, .07, (.26, .25, .58), d, seg=30); cyl(.25, .03, (.26, .25, .645), g, seg=30); [box(.1, .05, .06, (0, -.0, 0), 'gloss#1a2c38', b=.008) for i in ()]
+        for i in ring(6, .0):
+            with at(.26, .25, 0, (0, 0, i*60)):
+                pass
+        for i in range(6):
+            a = i*TAU/6+.5
+            with at(.26+.3*math.cos(a), .25+.3*math.sin(a), .6, (0, 0, math.degrees(a)+90)):
+                box(.13, .06, .08, m='gloss#1a2c38', b=.012)
+        box(.06, .4, .09, (.26, -.12, .82), GM, b=.01); cyl(.014, .5, (.26, -.5, .87), 'darksteel', axis='y', seg=10); rod((.26, -.06, .66), (.26, -.06, .84), .025, GM); box(.1, .12, .1, (.36, -.1, .78), d, b=.01)
         for s in sides():
-            for i in range(3):
-                cyl(.045, .2, (s*.68, -.35+i*.12, .4), 'gunmetal', rot=(35, s*20, 0))
+            for i in range(4):
+                with at(s*(.72-.03*i), -.36+i*.13, .36, (38, s*28, 0)):
+                    pipe(.045, .036, .22, (0, 0, 0), GM, 16); cyl(.036, .03, (0, 0, .13), 'black', seg=14)
+            text('407', .22, (s*.735, .45, .22), 'drab#e4e2d8', (-17, 0, s*90), t=.012)
+        rails([(-.6, 1.0, .12), (-.6, 1.32, .12), (.6, 1.32, .12), (.6, 1.0, .12)], .014, GM, h=.34); box(1.2, .34, .02, (0, 1.16, .1), GM, b=0); stowage(.95, .13, (0, 1.16, .27)); [rod((q*.5, .85, .6), (q*.56, .95, 2.1+.3*q), .008, 'black', r2=.002, seg=6) or cyl(.03, .14, (q*.5, .85, .56), 'black', seg=12) for q in sides()]
 
 
 @asset('military', 'howitzer-field', MV+' artillery', 'cannon artillery gun')
 def _():
+    thrift(2.5)
     for s in sides():
         with node('wheel_l' if s > 0 else 'wheel_r', s*.85, 0, .55):
-            wheel(.55, .22, rim=OD, spokes=6, side=s)
-        beam((s*.3, .2, .5), (s*.95, 3.0, .12), .16, .18, OD); box(.45, .1, .4, (s*.97, 3.05, 0), OD, (0, 0, s*-14)); rod((s*.5, .9, .6), (s*.9, .9, .8), .03, 'steel')
-        box(.75, .03, .95, (s*.52, -.35, .45), OD, (12, 0, 0))
-    cyl(.07, 1.6, (0, 0, .55), 'gunmetal', axis='x'); box(.5, .7, .4, (0, .1, .5), OD)
+            tyre(.55, .22, rim=OD, side=s, hub=.62, tread='block', n=28, nuts=8, holes=8)
+        A, B = np.array((s*.32, .2, .52)), np.array((s*1.0, 3.05, .16))
+        d = unit(B-A)
+        beam(tuple(A), tuple(B), .13, .19, OD); beam(tuple(A+d*.1+[0, 0, .1]), tuple(B-d*.1+[0, 0, .1]), .16, .02, DK)
+        for t in (.35, .6, .82):
+            q = A+(B-A)*t
+            box(.17, .05, .22, (q[0], q[1], q[2]-.11), DK, (0, 0, -s*13), b=.01)
+        with at(s*1.02, 3.1, 0, (0, 0, -s*13)):
+            extr([(-.3, .0), (.3, .0), (.26, .42), (-.26, .42)], .035, m=GM, b=.008); box(.08, .2, .1, (0, -.12, .16), OD); [box(.03, .16, .3, (q*.14, -.08, .04), GM, b=.008) for q in sides()]; torus(.07, .018, (0, -.3, .28), 'darksteel', axis='x', seg=18, seg2=8); rod((0, -.45, .2), (0, -.5, .62), .018, 'board#8a6238')
+        shovel(tuple(A+(B-A)*.45+[s*.11, 0, .05]), (0, 0, 90-s*13)) if s < 0 else rod(tuple(A+(B-A)*.3+[.1, 0, .05]), tuple(A+(B-A)*.85+[.1, 0, .05]), .022, 'board#8a6238')
+        # shield: angled plates, sight port, rivets, folded top
+        with at(s*.5, -.36, .5, (10, 0, 0)):
+            extr([(-.38*s, 0), (.36*s, -.05), (.4*s, .55), (.3*s, .9), (-.26*s, .95), (-.26*s, .32), (-.38*s, .28)][::s], .018, m=OD, b=.004); extr([(-.26*s, .96), (.3*s, .91), (.24*s, 1.12), (-.22*s, 1.16)][::s], .018, (0, .04, 0), OD, b=.004, rot=(-8, 0, 0))
+            box(.03, .04, .85, (s*.14, .025, .04), DK); bolts([(s*x, -.01, z) for x, z in ((.3, .1), (.33, .45), (.26, .8), (-.2, .88), (-.2, .5), (.05, .06), (.05, .88))], .014, OD, washer=False)
+            box(.16, .012, .1, (s*.0, -.012, .62), 'black', b=.003) if s < 0 else None
+        ram((s*.27, .28, .62), (s*.21, -.35, 1.06), .035)
+    cyl(.085, 1.5, (0, 0, .55), GM, axis='x', seg=24); box(.55, .72, .22, (0, .1, .46), OD, b=.03); cyl(.24, .16, (0, .08, .66), 'darksteel', seg=28)
+    for s in sides():
+        extr([(-.2, .0), (.24, .0), (.12, .36), (-.08, .36)], .05, (s*.2, .08, .74), OD, 'yz', b=.01); cyl(.075, .08, (s*.22, .1, 1.04), 'darksteel', axis='x', seg=20)
     with node('barrel', 0, 0, 1.0, (-24, 0, 0)):
-        box(.3, 1.8, .16, (0, -.1, -.2), OD); cyl(.13, .8, (0, .3, .02), OD, axis='y'); cyl(.095, 2.6, (0, -1.3, .02), OD, axis='y'); pipe(.14, .06, .35, (0, -2.7, .02), 'gunmetal', axis='y'); box(.34, .35, .36, (0, .75, -.16), 'gunmetal')
-        for z in (-.27, .17):
-            cyl(.06, 1.4, (0, -.4, z), 'steel', axis='y')
-    torus(.14, .015, (-.42, .35, .9), 'steel', axis='x', seg=22, seg2=6); rod((-.42, .35, .9), (-.25, .35, .9), .02, 'steel')
+        extr([(-1.35, -.2), (-1.35, -.12), (.72, -.1), (.72, -.26), (.3, -.34), (-.5, -.32)], .24, m=OD, plane='yz', b=.012); [box(.05, 2.05, .04, (s*.1, -.32, -.12), 'steel', b=.004) for s in sides()]
+        lathe([(0, 0), (.1, 0), (.135, .06), (.135, .62), (.115, .7), (.11, 1.3), (.098, 1.38), (.088, 3.25), (.095, 3.28), (.095, 3.3), (0, 3.3)], (0, .72, .02), OD, 28, (90, 0, 0))
+        # muzzle brake, breech, recoil cylinders
+        lathe([(.09, 0), (.14, .04), (.145, .12), (.105, .16), (.105, .2), (.145, .24), (.145, .34), (.12, .38), (.055, .38), (.05, .3)], (0, -2.55, .02), GM, 28, (90, 0, 0)); [box(.02, .06, .12, (s*.142, -2.78, -.04), 'black', b=0) for s in sides()]
+        box(.32, .34, .36, (0, .82, -.16), GM, b=.03); box(.2, .1, .22, (0, 1.0, -.09), 'steel', b=.015); rod((.16, .86, .08), (.3, .9, .16), .02, 'steel'); ball(.032, (.3, .9, .16), 'black', seg=12, rows=8); [box(.02, .7, .22, (s*.2, .95, -.1), OD, b=.006) for s in sides()]
+        for x, z in ((-.09, .2), (.09, .2), (0, -.24)):
+            cyl(.05, 1.75, (x, -.38, z), OD if z > 0 else GM, axis='y', seg=20); cyl(.03, .12, (x, -1.3, z), 'steel', axis='y', seg=14); cyl(.058, .06, (x, -1.22, z), 'darksteel', axis='y', seg=20)
+        for y in (-1.1, -.3, .42):
+            box(.32, .07, .42, (0, y, -.18), DK, b=.03)
+    for x, y, r, a in ((-.42, .38, .15, 'x'), (.42, .4, .13, 'x')):
+        torus(r, .014, (x, y, .92), 'steel', axis=a, seg=26, seg2=8); cyl(.03, .05, (x, y, .92), 'darksteel', axis=a, seg=14); [rod((x, y, .92), (x, y+r*math.cos(t), .92+r*math.sin(t)), .008, 'steel', seg=6) for t in (0, 2.1, 4.2)]; rod((x, y, .92), (x*.6, y, .92), .02, 'darksteel'); rod((x+math.copysign(.0, x), y+r, .92), (x+math.copysign(.07, x), y+r, .92), .013, 'board#5a3a25')
+    box(.07, .1, .16, (-.36, .12, 1.25), 'black', b=.012); cyl(.022, .1, (-.36, .2, 1.36), 'black', axis='y', seg=14); rod((-.36, .1, 1.05), (-.36, .1, 1.27), .015, GM)
+    # ammunition: shells on a crate and one lid ajar
+    box(.9, .45, .03, (1.75, 1.2, .0), 'board#8a6a44'); [box(.9, .03, .24, (1.75, 1.2+q*.21, .02), 'board#8a6a44', b=.005) or box(.03, .4, .24, (1.75+q*.435, 1.2, .02), 'board#8a6a44', b=.005) for q in sides()]
+    for i in range(5):
+        with at(1.43+i*.16, 1.2, .1):
+            lathe([(0, 0), (.066, 0), (.066, .018), (.056, .026), (.056, .3), (.06, .305), (.06, .315), (.056, .32), (.05, .42), (.03, .52), (.018, .56), (.012, .6), (0, .605)], m='drab#6a6a3a', seg=22); pipe(.0585, .055, .03, (0, 0, .33), 'paint#d8b030', 22); lathe([(.021, 0), (.012, .05), (0, .055)], (0, 0, .555), 'brass', 16)
     for i in range(3):
-        lathe([(0, 0), (.055, 0), (.055, .35), (.04, .45), (0, .56)], (.55+i*.14, 1.2, 0), 'brass' if i else 'paint#8a7a3a', 16)
+        with at(1.4+.18*i, .55+.1*(i % 2), .062, (0, 90, 25*i-20)):
+            lathe([(.05, .35), (.056, .35), (.058, 0), (.064, -.01), (.064, -.022), (0, -.022)][::-1], m='brass', seg=22)
 
 
 @asset('military', 'pillbox-bunker-concrete', WAR+' tower-defense base-building-rts', 'fortification building')
 def _():
+    thrift(1.5, 34000)
     c = 'concrete#96948a'
-    carve(lambda: extr(circ(2.6, 8, start=22.5), 2.0, m=c, plane='xy', b=.06), *[lambda a=a: box(1.5, 1.6, .32, (0, -2.4, 1.15), 'black', (0, 0, 0)) if a == 0 else box(1.6, 1.5, .32, (a*2.4, 0, 1.15), 'black') for a in (0, -1, 1)])
-    extr(circ(2.85, 8, start=22.5), .4, (0, 0, 2.0), c, 'xy', b=.08); extr(circ(1.6, 8, start=22.5), .25, (0, 0, 2.4), c, 'xy', b=.06)
-    extr(circ(1.95, 8, start=22.5), 1.7, (0, 0, .2), 'black', 'xy', b=0)
-    cyl(.05, 1.0, (0, -2.4, 1.3), 'gunmetal', axis='y'); box(1.1, .1, 1.7, (0, 2.4, 0), 'gunmetal'); torus(.12, .02, (.2, 2.47, .9), 'steel', axis='y')
-    for i in range(22):
-        a = math.radians(-160+i*14.5)
-        if abs(math.sin(a)+1) < .03:
-            continue
-        ball(.32, (3.0*math.cos(a), 3.0*math.sin(a), .12), 'canvas#a8946a', s=(1.1, .7, .42), rot=(0, 0, math.degrees(a)+90), seg=12, rows=7)
+    slot = lambda x0, y0, a: (lambda: hull([(p[0]*q, p[1], p[2]) for q in sides() for p in ((.55, -1.6, 1.16), (.55, -1.6, 1.46), (.95, -2.75, 1.05), (.95, -2.75, 1.58))], 'black', rot=(0, 0, a)))  # noqa: E731
+    carve(lambda: extr(circ(2.62, 8, start=22.5), 2.02, m=c, plane='xy', b=.05), slot(0, 0, 0), slot(0, 0, 90), slot(0, 0, -90), lambda: box(1.1, 1.6, 1.72, (0, 2.3, 0), 'black'), lambda: cyl(1.75, 1.65, (0, 0, .15), 'black', seg=24))
+    # board marks of the shuttering, chips and spalls showing bar
+    for k in range(8):
+        with at(rot=(0, 0, k*45)):
+            if k in (0, 2, 6, 4):
+                R = [(-1, 1)] if False else []
+            for i in range(6):
+                z = .2+i*.3
+                if k % 2:
+                    box(1.96, .012, .02, (0, -2.422, z), 'concrete#7f7d74', b=0)
+                else:
+                    for s in sides():
+                        box(.36 if 1.0 < z+.02 < 1.6 or k == 4 else .95, .012, .02, (s*(.8 if 1.0 < z+.02 < 1.6 or k == 4 else .49), -2.422, z), 'concrete#7f7d74', b=0)
+    for a, z, r in ((45, .7, .2), (-45, 1.5, .16), (135, 1.0, .22), (-45, .5, .12)):
+        with at(rot=(0, 0, a)):
+            blob(r, (.3, -2.405, z), 'grit#6a675e', (1.4, .14, 1), n=.3, freq=4, sub=3); [rod((.3-r*.9, -2.43, z+(i-.5)*r*.7), (.3+r*.8, -2.44, z+(i-.5)*r*.6), .012, 'rust', seg=6) for i in range(2)]
+    extr(circ(2.95, 8, start=22.5), .3, (0, 0, 1.98), c, 'xy', b=.06); extr(circ(2.6, 8, start=22.5), .2, (0, 0, 2.26), c, 'xy', b=.09); extr(circ(1.5, 8, start=22.5), .2, (0, 0, 2.44), c, 'xy', b=.07)
+    terrain(lambda X, Y: (np.maximum(.0, .09*(1-(np.hypot(X, Y)/2.35)**4))+.03*smooth(np.c_[X, Y, X*0], 2.5, 3), mix('#5a5238', '#74824a', .5+.5*smooth(np.c_[X, Y, X*0], 3, 8))), 2.45, 16, (0, 0, 2.43), 'leaf', False, .05)
+    grass(620, 2.25, .24, .03, (0, 0, 2.47), ('#4a5a2c', '#a2a45a'), lambda x, y: math.hypot(x, y) > 1.05, dry=.25)
+    cyl(.34, .1, (0, 0, 2.62), GM, seg=30); cyl(.3, .05, (0, 0, 2.71), 'metal#5a5d62', seg=30); torus(.08, .018, (0, .0, 2.77), 'darksteel', axis='x', seg=16, seg2=7, arc_=180); [cyl(.07, .45, (q*.8, .7, 2.5), 'metal#5a5d62', seg=18) or lathe([(.14, 0), (.14, .03), (.0, .1)], (q*.8, .7, 2.95), 'metal#5a5d62', 18) for q in sides()]
+    # machine guns in the slots
+    for a in (0, 90, -90):
+        with at(rot=(0, 0, a)):
+            box(.12, .8, .18, (0, -1.75, 1.2), GM, b=.015); pipe(.045, .02, .62, (0, -2.35, 1.3), 'darksteel', 18, axis='y'); [pipe(.052, .045, .015, (0, -2.1-i*.09, 1.3), 'darksteel', 18, axis='y') for i in range(6)]; cyl(.02, .45, (0, -2.8, 1.3), 'darksteel', axis='y', seg=12); lathe([(.02, 0), (.034, .06), (.034, .09)], (0, -2.98, 1.3), 'darksteel', 14, (90, 0, 0))
+    # rear steel door in its porch
+    box(1.0, .08, 1.7, (0, 2.0, 0), 'metal#4a4f45', b=.012); [box(1.0, .05, .08, (0, 2.06, z), GM, b=.01) for z in (.25, 1.35)]; torus(.13, .02, (.18, 2.12, .9), 'steel', axis='y', seg=26, seg2=8); [rod((.18, 2.12, .9), (.18+.13*math.cos(t), 2.12, .9+.13*math.sin(t)), .012, 'steel', seg=6) for t in (0, 2.1, 4.2)]; [cyl(.03, .2, (-.5, 2.07, z), 'darksteel', seg=12) for z in (.25, 1.35)]
+    for q in sides():
+        masonry(.9, 1.7, 'grit#8f8c82', .28, .45, .1, at_=(q*1.02, 3.0, 0), rot=(0, 0, 90*q+90), bev=.02) if False else None
+    # sandbags: two staggered courses, each sagging over the next
+    def bag(x, y, z, a):
+        V, F = ico(3)
+        q = np.sign(V)*np.abs(V)**.72*[.36, .2, .115]
+        q[:, 2] += -.018*np.cos(q[:, 0]*9)+.008*waves(V, 4, S.count)
+        q[:, 1] *= 1-.35*np.clip(np.abs(q[:, 0])/.36-.75, 0, 1)*2
+        emit(q, F, 'wrap'+pick('#a8946a', '#9c8760', '#b39e74'), (x, y, z), (rand(-4, 4), rand(-4, 4), a), soft=70)
+    for row, (z, off, cnt) in enumerate(((.1, 0, 25), (.29, .5, 24), (.47, 0, 12))):
+        for i in range(cnt):
+            a = math.radians(-218+(i+off)*10.4+(66 if row == 2 else 0))
+            if row < 2 and i in (3, 4, 20) and z > .2:
+                continue
+            r = 3.12+(.02 if row % 2 else -.02)
+            bag(r*math.cos(a), r*math.sin(a), z, math.degrees(a)+90+rand(-6, 6))
     for i in range(12):
-        tuft(12, .4, .03, .15, at_=(2.0*math.cos(i*2.4), 2.0*math.sin(i*2.4), 2.38), tint=('#5a6a3a', '#a8a860'))
+        a = i*2.4
+        rock(rand(.1, .24), rand(.1, .2), rand(.06, .14), (rand(2.6, 3.5)*math.cos(a), rand(2.7, 3.5)*math.sin(a), 0), 'grit#8d8a80', sub=2)
 
 
 @asset('military', 'barbed-wire-hedgehog', WAR+' tower-defense base-building-rts', 'fortification obstacle')
 def _():
+    thrift(1.2, 34000)
+    # rolled angle iron: an L section swept along its length
+    def angle(L):
+        t = .016
+        q = [(0, 0), (.13, 0), (.13, t), (t+.012, t), (t, t+.012), (t, .13), (0, .13)]
+        with at(0, 0, -L/2):
+            p = extr(np.array(q)-.045, L, m='rust', plane='xy', b=.004)
+            for z in (.18, .3, L-.3, L-.18):
+                cyl(.014, .008, (.05, -.045, z), 'black', axis='y', seg=12)
+            bolts([(.03, -.046, L/2+q_*.07) for q_ in sides()], .02, 'iron', (0, -1, 0))
     for x in (-1.3, 1.3):
-        with at(x, 0, .55, (0, 0, 25)):
-            for q in ((54, 0, 0), (54, 0, 120), (54, 0, 240)):
-                with at(rot=(0, 0, q[2])):
-                    with at(rot=(q[0], 0, 0)):
-                        box(.12, .02, 1.4, (0, 0, -.7), 'rust'); box(.02, .12, 1.4, (0, 0, -.7), 'rust')
-    for k, (y, r, p) in enumerate(((0, .42, 0), (.0, .36, 1.5))):
-        P = [(-1.9+3.8*t, y+r*math.cos(t*TAU*8+p), .5+r*math.sin(t*TAU*8+p)) for t in np.linspace(0, 1, 150)]
-        tube(P, .009, 'steel#8a8d90', 5, 0)
-        for i in range(2, 148, 3):
-            a = np.array(P[i])
-            d = S.rng.normal(size=3); d /= np.linalg.norm(d)
-            rod(tuple(a-d*.04), tuple(a+d*.04), .005, 'steel#8a8d90', .001, 4)
+        with at(x, 0, .56, (0, 0, 25+x*9)):
+            for k in range(3):
+                with at(rot=(0, 0, k*120)):
+                    with at(rot=(54.7, 0, 0)):
+                        angle(1.5)
+            extr([(-.13, -.13), (.13, -.13), (.13, .13), (-.13, .13)], .014, m='rust', b=.003, rot=(35, 0, 20)); box(.16, .16, .16, (0, 0, -.08), 'rust', (45, 35, 0), b=.02)
+    w = 'metal#7c7672'
+    for k, (y, r, p, turns) in enumerate(((0, .43, 0, 9), (.05, .37, 1.5, 8))):
+        N = 190
+        P = np.array([(-1.95+3.9*t+.05*math.sin(t*31+k), y+(r+.03*math.sin(t*19))*math.cos(t*TAU*turns+p), .47+(r+.025*math.sin(t*23))*math.sin(t*TAU*turns+p)) for t in np.linspace(0, 1, N)])
+        P[:, 2] = np.maximum(P[:, 2], .012)
+        D = np.gradient(P, axis=0); D /= np.linalg.norm(D, axis=1)[:, None]
+        U = np.cross(D, (1, .2, 0)); U /= np.linalg.norm(U, axis=1)[:, None]; W = np.cross(D, U)
+        # two strands twisted round each other
+        Q = spline(P, 2)
+        for s in sides():
+            a = np.arange(N)*1.5+(0 if s > 0 else math.pi)
+            tube(P+.0055*(np.cos(a)[:, None]*U+np.sin(a)[:, None]*W), .0052, w, 4, 0)
+        for i in range(2, N-2, 4):
+            a, d, u = P[i], D[i], U[i]
+            v = unit(np.cross(d, u))
+            f = rand(0, TAU)
+            for s in sides():
+                e = unit(u*math.cos(f+s*.7)+v*math.sin(f+s*.7))
+                rod(tuple(a-e*.04+d*s*.006), tuple(a+e*.045+d*s*.02), .0048, w, .0008, 4)
+            tube([tuple(a+d*(j-3)*.0045+.0115*(math.cos(j*1.6)*u+math.sin(j*1.6)*v)) for j in range(7)], .0045, w, 4, 0)
+    for x in (-.55, .5):
+        tube([(x, .05, 0), (x+.01, .05, .5), (x, .05, .98)], .018, 'rust', 8, 2)
+        for z in (.35, .62, .92):
+            torus(.036, .009, (x+.03, .05, z), 'rust', seg=14, seg2=6, axis='x', rot=(0, 0, 30))
+    for i in range(9):
+        x = rand(-1.7, 1.7)
+        rock(rand(.08, .2), rand(.08, .16), rand(.04, .1), (x, rand(-.4, .4), 0), 'grit#7d766a', sub=2); tuft(7, .16, .012, .05, at_=(x+.15, rand(-.4, .4), 0), tint=('#5a5f34', '#a8a060'))
+    lathe([(0, 0), (.07, 0), (.07, .16), (.066, .17), (.06, .165), (.06, .02), (0, .02)], (.2, -.45, .07), 'metal#9a8f84', 18, (90, 0, 35)) if True else None
 
 
 @asset('military', 'missile-launcher-truck', MV+' artillery base-building-rts', 'rocket vehicle lorry')
 def _():
+    thrift(6)
     n = 0
+    for s in sides():
+        box(.13, 7.1, .27, (s*.42, .1, .82), GM, b=.015)
     for y in (-2.6, .9, 2.2):
+        cyl(.09, 1.9, (0, y, .55), 'darksteel', axis='x', seg=16); ball(.22, (0, y, .55), GM, seg=18, rows=11)
         for s in sides():
             n += 1
             with node(f'wheel_{n}', s*1.02, y, .55):
-                wheel(.55, .36, rim=OD, spokes=0, side=s, lugs=16)
-    box(1.1, 7.0, .35, (0, .1, .8), 'gunmetal'); box(2.3, 1.7, .6, (0, -2.75, .85), OD, b=.06); hull([(x*a, y, z) for x in sides() for a, y, z in ((1.12, -3.55, 1.4), (1.12, -1.9, 1.4), (1.05, -3.35, 2.4), (1.05, -1.9, 2.45))], OD)
+                tyre(.55, .36, rim=OD, side=s, hub=.56, tread='block', n=22, nuts=8)
+            q = spline([(-.68, .1), (-.55, .5), (-.2, .68), (.2, .68), (.55, .5), (.68, .1)], 3)
+            extr(np.vstack([q, q[::-1]*.955]), .42, (s*1.03, y, .55), DK, 'yz', b=.006)
+    # armoured cab
+    with at(0, -2.75, .95):
+        hc = lambda: hull([(x*a, y, z) for x in sides() for a, y, z in ((1.14, -.88, .0), (1.16, -.92, .5), (1.16, .82, .0), (1.16, .82, .5), (1.04, -.66, 1.42), (1.02, -.4, 1.5), (1.04, .8, 1.5))], OD)  # noqa: E731
+        carve(hc, lambda: extr([(-.95, .6), (-.05, .6), (-.05, 1.28), (-.86, 1.28)], .5, (0, -.85, 0), 'black'), lambda: extr([(.95, .6), (.05, .6), (.05, 1.28), (.86, 1.28)][::-1], .5, (0, -.85, 0), 'black'),
+              lambda: extr([(-.58, .62), (.28, .62), (.28, 1.25), (-.42, 1.25)], 4, m='black', plane='yz'), lambda: box(1.96, 1.42, 1.2, (0, .06, .16), 'black', b=.03))
+        hull([(x*a, y+e, z) for x in sides() for e in (0, .012) for a, y, z in ((.98, -.865, .58), (.88, -.715, 1.3))], 'glass#8fb0b8')
+        for s in sides():
+            hull([(s*(a+e), y, z) for e in (0, .012) for a, y, z in ((1.12, -.6, .6), (1.12, .3, .6), (1.05, .3, 1.27), (1.05, -.44, 1.27))], 'glass#8fb0b8'); box(.012, .014, 1.2, (s*1.165, .4, .05), 'black', (0, 0, 0), b=0); box(.03, .14, .035, (s*1.185, .22, .46), GM, b=.006)
+            lamp((s*.86, -.93, .2), .11, m=DK, guard=True); mirror((s*1.08, -.62, 1.25), (s*1.34, -.82, 1.2), .17, .36, DK); seat((s*.5, .2, .4), .44, 'strap#4a4a34', h=.55); box(.28, .36, .04, (s*1.08, -.1, -.2), GM); beam((s*.45-.18, -.9, .66), (s*.45+.2, -.8, 1.08), .012, .02, 'black', (0, 1, 0))
+        steering((.5, -.42, .95), .19, -40, .3); grille(1.2, .34, (0, -.935, .08), n=6, m=DK, frame=OD); box(2.2, .16, .26, (0, -.98, -.24), GM, b=.04); hazard(.6, .1, (-.7, -1.065, -.16), n=5, a='drab#e4e2d8')
+        torus(.42, .03, (.35, .25, 1.53), GM, seg=26, seg2=7); [torus(.06, .016, (q*.4, -1.09, -.1), 'darksteel', axis='y', seg=16, seg2=7) for q in sides()]; star_(.24, (0, -.2, 1.512), (-90, 0, 0)); beacon((-.6, .4, 1.5), .055)
     for s in sides():
-        box(.85, .03, .6, (s*.5, -3.46, 1.65), 'gloss#22384a', (-11, 0, 0)); box(.03, .75, .5, (s*1.09, -2.75, 1.65), 'gloss#22384a'); cyl(.12, .06, (s*.85, -3.6, 1.1), 'glow#fff4d0', axis='y')
-        box(.3, .3, .5, (s*1.0, 3.2, .4), 'gunmetal')
-    box(2.3, 4.6, .12, (0, 1.2, 1.15), OD); cyl(.7, .25, (0, 1.6, 1.27), 'gunmetal')
+        cyl(.27, 1.0, (s*.88, -.7, .82), DK, axis='y', seg=26); [pipe(.285, .268, .05, (s*.88, y, .82), GM, 26, axis='y') for y in (-1.0, -.4)]; box(.42, .95, .34, (s*1.0, 3.2, .72), DK, b=.02); box(.14, .04, .1, (s*.95, 3.7, .85), 'glow#c8281f', b=.01)
+        with node('jack_l' if s > 0 else 'jack_r', s*1.0, 3.45, .72) if False else at(s*.98, 1.55, .5):
+            pass
+    box(2.3, 4.75, .1, (0, 1.2, 1.15), DK, b=.015); [box(2.2, .06, .012, (0, -.95+i*.36, 1.25), GM, b=0) for i in range(13)]; jerrycan((.95, -.98, 1.25), (0, 0, 0)); jerrycan((.55, -.98, 1.25), (0, 0, 0)); [box(.5, .5, .36, (-.75, -.8, 1.25), DK, b=.02)]
+    # turntable, elevating arms and tubes
+    cyl(.78, .12, (0, 1.6, 1.25), GM, seg=36); cyl(.68, .22, (0, 1.6, 1.36), 'darksteel', seg=36); box(1.5, 1.9, .14, (0, 1.85, 1.56), OD, b=.02)
+    for s in sides():
+        extr([(2.35, 1.6), (3.0, 1.6), (2.92, 1.86), (2.68, 1.86)], .08, (s*.72, 0, 0), OD, 'yz', b=.01); ram((s*.62, 1.25, 1.75), (s*.62, 1.05, 2.72), .075)
     with node('launcher', 0, 2.8, 1.75, (-32, 0, 0)):
-        box(2.0, 3.4, .1, (0, -1.6, -.1), OD)
+        for s in sides():
+            box(.12, 3.5, .16, (s*.62, -1.62, -.14), OD, b=.015); cyl(.09, .2, (s*.72, 0, -.02), 'darksteel', axis='x', seg=18)
+        for y in (-.35, -1.6, -2.95):
+            for z in (-.1, 1.34):
+                box(2.06, .1, .07, (0, y, z), DK, b=.012)
+            for x in (-1.0, 1.0):
+                box(.07, .1, 1.48, (x, y, -.1), DK, b=.012)
         for i in range(4):
             for j in range(3):
-                pipe(.21, .18, 3.6, (-.72+i*.48, -1.6, .15+j*.46), OD, 18, axis='y'); lathe([(0, 0), (.16, 0), (.12, .25), (0, .42)], (-.72+i*.48, -3.3, .15+j*.46), 'paint#c8402a', 14, (90, 0, 0)); cyl(.17, .1, (-.72+i*.48, 0, .15+j*.46), 'black', axis='y')
-        for y in (-.4, -2.8):
-            box(2.05, .1, 1.45, (0, y, -.13), 'gunmetal')
-    for s in sides():
-        rod((s*.6, 1.0, 1.4), (s*.6, .9, 2.8), .07, 'chrome')
+                x, z = -.72+i*.48, .16+j*.46
+                pipe(.212, .19, 3.6, (x, -1.62, z), OD, 20, axis='y'); [pipe(.224, .2, .05, (x, y, z), DK, 20, axis='y') for y in (.13, -3.38)]
+                lathe([(.0, -.3), (.165, -.3), (.165, 0), (.15, .12), (.1, .28), (.05, .38), (.022, .42), (.02, .47), (0, .475)], (x, -3.24, z), 'drab#b8452e', 18, (90, 0, 0)); pipe(.168, .16, .03, (x, -3.2, z), 'drab#e4e2d8', 18, axis='y', b=0); cyl(.15, .04, (x, .1, z), 'black', axis='y', seg=18); lathe([(.12, 0), (.08, .06), (.05, .06)], (x, .12, z), GM, 16, (-90, 0, 0))
+        box(.3, .5, .28, (1.2, -.9, .3), DK, b=.02); hoses([(1.1, -.7, .3), (1.05, -.3, .0), (.9, .1, -.1)], 2, .05)
 
 
 @asset('military', 'landmine-antitank', WAR+' survival-crafting', 'explosive trap weapon')
 def _():
-    lathe([(0, 0), (.16, 0), (.17, .015), (.17, .055), (.155, .075), (.1, .08), (.095, .072), (0, .072)], m=OD, seg=40); lathe([(0, .072), (.085, .072), (.08, .09), (.05, .098), (0, .098)], m='gunmetal', seg=30); cyl(.02, .015, (0, 0, .096), 'paint#c8302a')
-    for i in ring(8, .128):
-        box(.035, .02, .008, (0, 0, .074), OD)
-    tube([(.165, -.03, .04), (.21, -.02, .05), (.21, .02, .05), (.165, .03, .04)], .005, 'steel', 7); text('MINE', .02, (0, -.112, .0805), 'paint#e8c040', (-90, 0, 0), t=.002)
+    c = 'drab#5d6844'
+    lathe([(0, 0), (.15, 0), (.158, .004), (.165, .012), (.17, .02), (.1715, .027), (.169, .032), (.1715, .037), (.1715, .05), (.166, .062), (.152, .07), (.112, .074), (.108, .071), (.106, .066), (0, .066)], m=c, seg=60)
+    # ribbed pressure plate over a rubber boot
+    lathe([(0, .06), (.103, .062), (.099, .07), (.102, .074), (.097, .078), (.0, .078)], m='rubber', seg=48); lathe([(0, .074), (.092, .076), (.092, .087), (.088, .091), (.05, .092), (.046, .088), (.036, .088), (.034, .094), (0, .094)], m='metal#4a4f45', seg=48)
+    for i in ring(12, .069):
+        box(.034, .008, .005, (0, 0, .0905), 'metal#4a4f45', b=.0015)
+    for i in ring(16, .162):
+        box(.012, .011, .034, (0, 0, .018), c, b=.003)
+    for i in ring(6, .13, 15):
+        cyl(.007, .004, (0, 0, .0715), 'darksteel', seg=14); box(.011, .0018, .0012, (0, 0, .0752), 'black', b=0)
+    lathe([(.026, .09), (.026, .099), (.023, .102), (.016, .102), (.015, .1), (0, .1)], m='enamel#c23a26', seg=32, flute=(14, .02)); box(.028, .005, .004, (0, 0, .1), 'darksteel', b=.001)
+    cyl(.009, .03, (.0, .172, .038), 'darksteel', axis='y', seg=14); torus(.012, .0022, (.0, .196, .038), 'steel', axis='x', seg=22, seg2=7)
+    tube([(.166, -.036, .042), (.178, -.034, .044), (.212, -.022, .047), (.217, 0, .048), (.212, .022, .047), (.178, .034, .044), (.166, .036, .042)], .0045, 'steel', 10, 5); [box(.012, .016, .022, (.17, q*.036, .032), 'darksteel', b=.003) for q in sides()]
+    for t, h, y, m_ in (('MINE', .017, -.139, 'drab#e2c24a'), ('AT 15', .009, -.156, 'drab#e2c24a')):
+        k = len(t)
+        for i, ch in enumerate(t):
+            a = (i-(k-1)/2)*(h*1.15)/abs(y)
+            if ch != ' ':
+                with at(rot=(0, 0, math.degrees(a))):
+                    text(ch, h, (0, y, .0735-.0017*(h < .01)), m_, (-86 if h > .01 else -72, 0, 0), t=.0012)
+    for i, (x, y) in enumerate(((.235, .13), (-.22, -.11), (-.2, .16), (.12, -.215))):
+        rock(.04+.02*(i % 2), .035, .022, (x, y, 0), 'grit#7d766a', sub=3); tuft(9, .055, .005, .018, at_=(x+.03, y+.02, 0), tint=('#5a5f34', '#a8a060'))
+    rod((-.1, -.24, .004), (.02, -.262, .004), .0026, 'steel', seg=9); torus(.012, .0016, (-.112, -.238, .0045), 'steel', seg=22, seg2=7)
 
 
 @asset('military', 'dog-tags-medal-set', WAR+' visual-novel', 'soldier collectible award')
 def _():
-    for x, a in ((-.03, 14), (.0, -12)):
-        with at(x, 0, .001+.002*(x == 0), (0, 0, a)):
-            extr(rrect(.028, .05, .0139, 6), .0016, m='steel', plane='xy', b=.0004, holes=[circ(.002, 10, 0, .02)])
-            for i in range(4):
-                box(.016, .0018, .0005, (0, .008-i*.007, .0015), 'darksteel', b=0)
-    P = spline([(-.03, .02, .003), (-.05, .06, .002), (0, .09, .002), (.04, .06, .002), (.0, .02, .005)], 9)
-    for p in P:
-        ball(.0014, tuple(p), 'steel', seg=6, rows=5)
-    with at(.075, 0, 0):
-        for i, c in enumerate(('#2a4a8a', '#f0ece0', '#b8242a', '#f0ece0', '#2a4a8a')):
-            box(.0065, .045, .002, ((i-2)*.0065, .032, .001), 'cloth'+c, b=0)
-        box(.036, .005, .004, (0, .056, 0), 'gold'); box(.036, .005, .004, (0, .008, 0), 'gold'); torus(.004, .001, (0, .003, .002), 'gold', seg=16, seg2=6)
-        extr(star(5, .024, .011), .004, (0, -.024, 0), 'gold', 'xy', b=.0012); cyl(.0085, .0052, (0, -.024, 0), 'gloss#b8242a', seg=24); extr(star(5, .005, .002), .0014, (0, -.024, .005), 'gold', 'xy', b=0)
+    thrift(2.5, 36000)
+    def tag(z, a, x, lines):
+        with at(x, 0, z, (0, 0, a)):
+            o = rrect(.028, .05, .0139, 9)
+            extr(o, .0013, m='steel', plane='xy', b=.0003, holes=[circ(.0021, 16, 0, .0205)])
+            # rolled rim
+            p = inset(o, .0007); tube(np.c_[p, np.full(len(p), .00125)], .00075, 'steel', 7, 0, True)
+            p = circ(.0025, 16, 0, .0205); tube(np.c_[p, np.full(len(p), .0012)], .00045, 'steel', 6, 0, True)
+            for i, t in enumerate(lines):
+                text(t, .0026, (0, .0105-i*.0062, .00118), 'steel#a8adb3', (-90, 0, 0), t=.0007, w=.00055)
+    tag(.0008, 14, -.032, ('HAYES', 'J W', '48 201 7', 'O POS', 'NONE')); tag(.0026, -10, -.004, ('HAYES', 'J W', '48 201 7', 'O POS', 'NONE'))
+    # ball chain with its links, and the short one
+    P = spline([(-.03, .0205, .0032), (-.052, .038, .0016), (-.066, .066, .0014), (-.05, .1, .0014), (-.008, .11, .0014), (.032, .094, .0014), (.038, .06, .0014), (.02, .036, .0018), (-.002, .022, .0042)], 14)
+    l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    k = int(l[-1]/.0036)
+    C = [np.array([np.interp(l[-1]*i/k, l, P[:, j]) for j in range(3)]) for i in range(k+1)]
+    for i, p in enumerate(C):
+        ball(.00125, tuple(p), 'steel', seg=9, rows=6)
+    tube(P, .0004, 'steel', 5, 0); p, q = C[k//2], C[k//2+2]; rod(tuple(p), tuple(q), .0017, 'steel', seg=12)
+    # medal: ribbon with woven stripes, suspension, star with faceted rays, wreath and enamel
+    with at(.082, 0, 0):
+        W = .034
+        cs = ('#23407e', '#efe9da', '#b3222a', '#b3222a', '#efe9da', '#23407e')
+        for i, c in enumerate(cs):
+            u0, u1 = i/len(cs), (i+1)/len(cs)
+            sheet(lambda u, v: (((u0+(u1-u0)*u)-.5)*W*(1-.0*v), .054-.05*v, .0034+.0011*math.sin(v*7)*(1-v*.3)), 3, 18, 'weave'+c, .0009)
+        extr([(-W/2, .004), (W/2, .004), (0, -.012)], .0011, (0, 0, .0022), 'weave#8a1c24', 'xy', b=.0003)
+        for y, h in ((.0565, .0062),):
+            box(W+.004, h, .0034, (0, y, .0016), 'gold', b=.0009); [ball(.0011, (-.016+j*.0064, y, .0052), 'gold', seg=10, rows=6) for j in range(6)]; box(.03, .0016, .0016, (0, y+.004, .0006), 'steel')
+        torus(.0042, .0009, (0, -.0125, .0026), 'gold', seg=26, seg2=9); torus(.0026, .0007, (0, -.0172, .0026), 'gold', seg=20, seg2=8, axis='x')
+        with at(0, -.045, .0004):
+            n = 5
+            for i in range(n):
+                a = math.radians(90+i*72)
+                t, l_, r_ = [np.array([math.cos(a+d)*R, math.sin(a+d)*R, 0]) for d, R in ((0, .0265), (math.pi/5, .0112), (-math.pi/5, .0112))]
+                up = np.array([0, 0, .0052])
+                hull([t+[0, 0, .001], l_+[0, 0, .001], r_+[0, 0, .001], t, l_, r_, up, np.zeros(3)], 'gold'); ball(.0017, tuple(t*1.02+[0, 0, .001]), 'gold', seg=12, rows=8)
+                am = a+math.pi/5
+                for j in range(3):
+                    hull([(math.cos(am+q*.1)*.009, math.sin(am+q*.1)*.009, z) for q in (-1, 1) for z in (.0004, .0026)]+[(math.cos(am+(j-1)*.16)*(.0205-.0025*abs(j-1)), math.sin(am+(j-1)*.16)*(.0205-.0025*abs(j-1)), .0009)], 'gold')
+            for s in sides():
+                for j in range(9):
+                    a = math.radians(-90+s*(14+j*17))
+                    with at(.0136*math.cos(a), .0136*math.sin(a), .0036, (0, -14, math.degrees(a)+s*52)):
+                        ball(.0026, s=(1.35, .55, .4), m='gloss#2f7a44', seg=12, rows=7)
+            cyl(.0104, .0052, m='gold', seg=44, b=.0006); cyl(.0089, .0058, m='gloss#b3222a', seg=40, b=.0004); torus(.0089, .0005, (0, 0, .0057), 'gold', seg=40, seg2=8)
+            for i in range(5):
+                a = [math.radians(90+i*72+d) for d in (0, 36, -36)]
+                hull([(math.cos(a[0])*.0066, math.sin(a[0])*.0066, .0058), (math.cos(a[1])*.0027, math.sin(a[1])*.0027, .0058), (math.cos(a[2])*.0027, math.sin(a[2])*.0027, .0058), (0, 0, .0076), (0, 0, .0056)], 'gold')
 
 
 @asset('military', 'field-tent-command', WAR+' base-building-rts', 'camp barracks shelter')
 def _():
-    c = 'canvas#6f7450'
-    L, W, H, E = 5.0, 3.6, 2.5, 1.2
+    thrift(1.6, 34000)
+    c, dk = 'canvas#6c7150', 'canvas#565b3e'
+    L, W, H, E = 5.0, 3.6, 2.5, 1.25
+
+    def roof(s, o=0.):
+        def f(u, v):
+            x = (u-.5)*(L+.3)
+            bay = abs(math.sin(math.pi*u*4))
+            sag = .1*math.sin(math.pi*v)*bay+.035*bay*(1-abs(2*v-1))
+            return x, s*((W/2+.22)*v), H+.02+o-(H-E+.13)*v-sag+.012*math.sin(u*70+v*5)*v*(1-v)*2
+        return f
     for s in sides():
-        sheet(lambda u, v: ((u-.5)*L, s*(W/2+.1)*v, H-(H-E)*v-.07*math.sin(math.pi*v)*(1+.3*math.cos(u*TAU*3))), 24, 8, c, .025); sheet(lambda u, v: ((u-.5)*L, s*(W/2+.04*math.sin(u*40)*v), E*(1-v)), 40, 3, c, .02)
+        sheet(roof(s), 64, 14, c, .022, soft=75)
+        # seams along each pole line, a scalloped valance, laced wall
+        for i in range(5):
+            u = .03+.94*i/4
+            tube([np.add(roof(s, .016)(u, v), (0, 0, 0)) for v in np.linspace(0, 1, 9)], .014, dk, 6, 0, flat=.5)
+        sheet(lambda u, v: ((u-.5)*(L+.3), s*(W/2+.23+.012*math.sin(u*60)*v), E-.105-(.17+.045*abs(math.sin(u*math.pi*14)))*v), 100, 2, dk, .008)
+        sheet(lambda u, v: ((u-.5)*L, s*(W/2+(.03*math.sin(u*47)+.016*math.sin(u*113))*(.25+.75*v)+.03*v), E*(1-v)+.0), 90, 7, c, .014)
+        for i in range(3):
+            with at(-1.6+i*1.6, s*(W/2+.055), .5, (0, 0, 0 if s < 0 else 180)):
+                box(.62, .02, .44, m=dk, b=.004); [box(.02, .012, .4, (-.2+j*.133, -.012, .02), 'black', b=0) for j in range(4)]; tube([(-.34, -.03, .47), (.34, -.03, .47)], .035, c, 10, 0)
         for i in range(5):
             x = -L/2+L*i/4
-            rod((x, s*(W/2+.1), E), (x, s*(W/2+1.0), .02), .01, 'rope', seg=5); rod((x, s*(W/2+1.0), 0), (x, s*(W/2+.95), .16), .02, 'walnut', seg=6)
-        rod((s*L/2, 0, 0), (s*L/2, 0, H+.15), .04, 'walnut')
-    rod((-L/2, 0, H), (L/2, 0, H), .035, 'walnut'); extr([(-W/2, 0), (W/2, 0), (W/2, E), (0, H-.03), (-W/2, E)], .02, (L/2-.03, 0, 0), c, 'yz')
-    for s in sides():
-        extr([(s*W/2, 0), (s*W/2, E), (0, H-.03), (s*.2, 1.5), (s*.75, 0)][::s], .02, (-L/2+.03, 0, 0), c, 'yz')
-    planks(1.4, .7, .05, 4, (-.6, 0, .72), 'pine'); [rod((-.6+a*.6, b*.28, 0), (-.6+a*.6, b*.28, .72), .025, 'pine') for a in sides() for b in sides()]
-    box(.9, .55, .008, (-.6, 0, .77), 'paper#d8cca0', (0, 0, 6))
+            a, b = np.array((x, s*(W/2+.23), E-.1)), np.array((x+(i-2)*.12, s*(W/2+1.15), .06))
+            rod(tuple(a), tuple(b), .009, 'rope', seg=6); q = a+(b-a)*.62; box(.03, .11, .02, tuple(q), 'board#8a6238', (s*52, 0, 0)); torus(.018, .005, tuple(a), 'steel', axis='y', seg=12, seg2=5)
+            with at(b[0], b[1]+s*.02, 0, (s*-24, 0, 0)):
+                lathe([(.0, -.1), (.022, -.02), (.026, .15), (.03, .17), (0, .18)], m='board#6b4a2c', seg=10); torus(.027, .008, (0, 0, .09), 'rope', seg=12, seg2=6)
+        # end poles and guys
+        lathe([(.045, 0), (.04, H), (.012, H+.03), (.01, H+.16), (0, H+.18)], (s*L/2, 0, 0), 'board#6b4a2c', 14); rod((s*L/2, 0, H+.05), (s*(L/2+1.5), 0, .06), .009, 'rope', seg=6); lathe([(0, -.1), (.024, -.02), (.028, .17), (0, .19)], (s*(L/2+1.5), 0, 0), 'board#6b4a2c', 10, (0, s*-24, 0))
+        for q in sides():
+            rod((q*L/2, s*W/2*.97, 0), (q*L/2, s*W/2*.97, E), .028, 'board#6b4a2c', seg=9)
+        # front flaps rolled and tied back
+        sheet(lambda u, v: (-L/2+.02+.05*math.sin(u*17)*v, s*(W/2*(1-u*(.78-.32*v**2))+.0), (E+(H-E-.03)*u*(1-.0)) * (1-v)), 26, 16, c, .012)
+        tube([(-L/2-.02, s*.42, 2.0), (-L/2-.06, s*.62, 1.35), (-L/2-.05, s*.98, .5), (-L/2-.03, s*1.0, .02)], [.04, .075, .07, .055], c, 12, 6); torus(.085, .012, (-L/2-.055, s*.66, 1.28), 'rope', seg=18, seg2=6, rot=(s*18, 0, 0)); torus(.08, .012, (-L/2-.05, s*.9, .75), 'rope', seg=18, seg2=6, rot=(s*18, 0, 0))
+    rod((-L/2-.1, 0, H-.02), (L/2+.1, 0, H-.02), .035, 'board#6b4a2c', seg=12); extr([(-W/2, 0), (W/2, 0), (W/2, E), (0, H-.05), (-W/2, E)], .015, (L/2-.02, 0, 0), c, 'yz', b=0); tube([(L/2+.0, 0, H-.1), (L/2+.0, 0, 0)], .02, dk, 6, 0)
+    terrain(lambda X, Y: (X*0+.012, mix('#7a6a48', '#8f7d58', .5+.5*smooth(np.c_[X, Y, X*0], 3, 4))), .1, 2, (0, 0, -.0), 'soil', True, 0) if False else box(L-.1, W-.12, .02, (0, 0, 0), 'canvas#5a5a44', b=0)
+    # map table, lamp, radio, crates and stools
+    planks(1.5, .8, .035, 5, (-.7, 0, .74), 'board#a8824e')
+    for a in sides():
+        for b in sides():
+            beam((-.7+a*.62, b*.33, 0), (-.7+a*.62, -b*.33, .73), .05, .035, 'board#7a5836', (1, 0, 0))
+    sheet(lambda u, v: (-.7+(u-.5)*1.0, (v-.5)*.62, .782+.02*max(0, u-.9)*10*math.sin(v*3)+.004*math.sin(u*9+v*5)), 20, 10, 'paper#d8cca0', .003)
+    for i in range(5):
+        tube([(-1.1+.19*i, -.24+.1*(i % 3), .789), (-1.0+.19*i, -.05, .789), (-1.05+.2*i, .2-.05*i, .789)], .003, ('gloss#b03020', 'gloss#2a5a9a')[i % 2], 5, 4); lathe([(0, 0), (.004, .02), (.012, .024), (0, .034)], (-1.05+.18*i, .1-.07*(i % 3), .787), ('gloss#b03020', 'gloss#2a5a9a')[i % 2], 10)
+    with at(-.7, 0, 1.62):
+        rod((0, 0, .1), (0, 0, .85), .006, 'black', seg=6); lathe([(.02, .1), (.05, .07), (.15, 0), (.145, -.002), (.05, .06), (0, .07)], m='drab#3f4a34', seg=24); ball(.035, (0, 0, .01), 'glow#ffe0a0*1.6', seg=14, rows=9)
+    with at(-.15, .22, .785):
+        box(.3, .18, .2, m='drab#4a5238', b=.012); [cyl(.02, .02, (-.08+i*.08, -.095, .06), 'black', axis='y', seg=14) for i in range(3)]; box(.12, .01, .05, (0, -.092, .11), 'glow#d8b060*.6', b=0); rod((.12, .05, .2), (.13, .05, .72), .004, 'black', seg=5)
+    for x, y, a in ((-1.9, .1, 0), (.5, -.5, 30), (-.7, -.95, 10)):
+        with at(x, y, 0, (0, 0, a)):
+            for q in sides():
+                beam((q*.17, -.16, 0), (q*.17, .16, .42), .03, .025, 'board#7a5836', (1, 0, 0)); beam((q*.17, .16, 0), (q*.17, -.16, .42), .03, .025, 'board#7a5836', (1, 0, 0))
+            sheet(lambda u, v: ((u-.5)*.4, (v-.5)*.34, .43-.035*math.sin(math.pi*v)), 4, 8, dk, .012)
+    for x, y, z, s_ in ((1.6, .9, 0, .55), (1.65, .92, .42, .5), (1.7, -.8, 0, .6)):
+        with at(x, y, z, (0, 0, x*31)):
+            box(s_*1.5, s_, .4, m='drab#5a6340', b=.012); [box(.05, s_*1.02, .41, (q*s_*.5, 0, -.004), 'drab#49523a', b=.006) for q in sides()]; box(.09, .02, .06, (0, -s_*.505, .28), 'steel', b=.004); text('MAPS', .08, (0, -s_*.505, .12), 'drab#e4e2d8', t=.004)
 
 
 # ---- meals
