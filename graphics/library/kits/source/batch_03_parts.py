@@ -344,12 +344,18 @@ def eye(p, n, r, iris='#6a4a1c', pupil=.52, lid=None, slit=1.):
     n = np.asarray(n, float)/np.linalg.norm(n)
     az, el = math.degrees(math.atan2(n[1], n[0])), math.degrees(math.asin(n[2]))
     with at(*p, rot=(0, -el, az)):
-        b = ball(r, (0, 0, 0), 'gloss#ffffff', seg=22, rows=16)
-        def col(V):
-            q = np.hypot(V[:, 1]/slit, V[:, 2])/r
-            k = np.where(V[:, 0] > 0, q, 9)
-            return np.where((k < pupil)[:, None], lin('#08080a'), np.where((k < .93)[:, None], lin(iris)*(1.25-.6*np.clip(k, 0, 1))[:, None], lin(iris)*.12))
-        paint(b, col)
+        # rings follow the look axis, so the pupil and iris have clean rims
+        n, k = 20, .93
+        th = np.r_[0, np.arcsin(pupil)*.6 if pupil else .001, *([np.arcsin(pupil)]*2 if pupil else [.002]*2), np.arcsin(k)*.8, *[np.arcsin(k)]*2, 1.6, 2.3, math.pi]
+        wt = lin('#08080a')
+        c = [wt, wt, wt, lin(iris)*.75, np.minimum(lin(iris)*1.25, 1), lin(iris)*.55, lin(iris)*.12, lin(iris)*.12, lin(iris)*.1, lin(iris)*.1]
+        a = np.arange(n)*TAU/n
+        V = np.array([(math.cos(t)*r, math.sin(t)*r*math.cos(b)*slit, math.sin(t)*r*math.sin(b)) for t in th for b in a])
+        F = [f for q in range(len(th)-1) for g in range(n) for u in [(q*n+g, q*n+(g+1) % n)] for f in ((u[0], u[1]+n, u[1]), (u[0], u[0]+n, u[1]+n))]
+        F = np.array(F)
+        x, y, z = V[F].transpose(1, 0, 2)
+        F = F[:, ::-1] if np.einsum('ij,ij->i', x, np.cross(y, z)).sum() < 0 else F
+        emit(V, F, 'gloss#ffffff', soft=80, tint=np.repeat(np.array(c), n, 0))
         if lid:
             torus(r*.96, r*.2, (r*.12, 0, 0), lid, axis='x', seg=22, seg2=8)
 
@@ -470,3 +476,17 @@ def skull(at_, r, rot=(0, 0, 0), res=30, teeth=True, jaw=False, c='#ded3b8', m='
 def moss(r, p, s=(1, 1, .22), sub=2):
     """Low cushion of moss, darker than the shared one so that it sits on grey stone."""
     return blob(r, p, 'leaf', s, n=.2, freq=4, sub=sub, tint=('#28380f', '#5f7428'))
+
+
+def rayfin(fn, nu, nv, rays, lo, hi, m='gloss', depth=.003, t=.002, edge=None):
+    """Soft fin stretched over rays. fn(u, v) -> xyz with u along the rays from the body and v across them."""
+    p = sheet(fn, nu, nv, m, t, soft=70)
+    k = np.array([[u, v] for v in np.linspace(0, 1, nv+1) for u in np.linspace(0, 1, nu+1)])
+    k = np.vstack([k, k]) if t else k
+    r = .5+.5*np.cos(k[:, 1]*rays*TAU)
+    N = normals(p)
+    p.V = p.V+(N*((r-.5)*depth*(1-.5*k[:, 0])*np.where(np.arange(len(k)) < len(k)/(2 if t else 1), 1, -1))[:, None]) @ S.stack[-1][:3, :3].T
+    c = mix(lo, hi, .25+.75*k[:, 0])*(.72+.4*r)[:, None]
+    if edge:
+        c = c+(lin(edge)-c)*step(k[:, 0], .8, .98)[:, None]
+    return paint(p, lambda V: c)

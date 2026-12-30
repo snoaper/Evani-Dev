@@ -33,7 +33,7 @@ def tag(w, h, at_, rot=(0, 0, 0), c='paint#e0a020', lines=2):
 def stripes(w, h, n, at_=(0, 0, 0), rot=(0, 0, 0), t=.006, a='paint#e0a020', b='black'):
     """Slanted hazard stripes facing -Y."""
     with at(*at_, rot=rot):
-        box(w, t, h, (0, 0, 0), b, c=True, b=0)
+        box(w, t, h+.004, (0, .001, 0), b, c=True, b=0)
         p = w/n
         for i in range(n):
             x = -w/2+p*(i+.25)
@@ -125,7 +125,7 @@ def _():
     for r in (.1, .22, .34, .46):
         torus(r, .0025, (0, 0, .877), 'glow#58c8ff', seg=32, seg2=5)
     for i in ring(12, .47):
-        box(.05, .004, .003, (0, 0, .876), 'glow#9fe8ff', b=0)
+        box(.05, .004, .004, (0, 0, .8765), 'glow#9fe8ff', b=0)
     # projected terrain, city and units
     H = lambda x, y: .1*math.exp(-((x+.22)**2+(y-.18)**2)/.018)+.07*math.exp(-((x-.28)**2+(y+.1)**2)/.02)+.012*math.sin(x*19)*math.cos(y*17)
     n = 26
@@ -158,7 +158,7 @@ def _():
 def _():
     o = rrect(2.6, 2.7, .5, 6, 0, 1.35)
     extr(o, .34, m='enamel#8a929b', holes=[rrect(1.7, 2.25, .33, 6, 0, 1.2)], b=.045)
-    extr(rrect(2.36, 2.46, .44, 6, 0, 1.35), .42, m='paint#c3c9ce', holes=[rrect(1.96, 2.44, .4, 6, 0, 1.22)], b=.02)
+    extr(rrect(2.36, 2.46, .44, 6, 0, 1.36), .42, m='paint#c3c9ce', holes=[rrect(1.96, 2.44, .4, 6, 0, 1.22)], b=.02)
     extr(rrect(1.96, 2.44, .39, 6, 0, 1.21), .5, m='gunmetal', holes=[rrect(1.6, 2.15, .3, 6, 0, 1.2)], b=.03)
     extr(rrect(1.66, 2.2, .32, 6, 0, 1.2), .3, m='rubber', holes=[rrect(1.56, 2.1, .28, 6, 0, 1.2)], b=.01)
     for f in sides():
@@ -190,7 +190,7 @@ def _():
                 box(.05, .135, .16, (-s*.375, 0, z), 'gunmetal', b=.01)
                 box(.012, .14, .1, (-s*.372, 0, z+.03), 'glow#38c8ff*1.2', b=0)
         for f in sides():
-            box(.075, .02, 1.36, (s*1.08, f*.2, .78), 'black', b=.008)
+            box(.075, .02, 1.36, (s*1.08, f*.206, .78), 'black', b=.008)
             for k in range(6):
                 box(.045, .03, .19, (s*1.08, f*.205, .8+k*.222), 'glow#ffb040*1.2', b=.008)
         for z in (.35, 2.35):
@@ -205,7 +205,7 @@ def _():
                 box(.032, .014, .028, (.945+(k % 3)*.04, -.278, 1.16+(k//3)*.04), 'white' if k else 'glow#ff4030', b=.004)
     for s in sides():
         hose([(s*.7, -.2, 2.62), (s*1.0, -.24, 2.56), (s*1.18, -.24, 2.35), (s*1.2, -.2, 2.0)], .025, 'rubber', 22, cap='steel')
-    box(2.3, .54, .09, m='gunmetal', b=.02)
+    box(2.3, .54, .092, (0, 0, -.004), 'gunmetal', b=.02)
     for i in range(18):
         box(.012, .5, .012, (-.72+i*.085, 0, .088), 'steel', b=.003)
 
@@ -484,8 +484,8 @@ def _():
         hose([(s*.03, .05, .7), (s*.09, .055, .72), (s*.13, .05, .68), (s*.155, .04, .6)], .009, 'rubber', 16)
         # padded harness with webbing, buckle and control stick
         q = [(s*.075, -.055, .63), (s*.085, -.12, .665), (s*.09, -.165, .6), (s*.088, -.17, .46), (s*.085, -.13, .33), (s*.09, -.07, .27)]
-        tube(q, .023, 'canvas#2c3036', 10, 6, flat=.42)
-        tube([(x, y*1.12-.004, z) for x, y, z in q[1:5]], .011, 'skin#c8702a', 6, 6, flat=.4)
+        tube(q, .023, 'cloth#2c3036', 10, 6, flat=.42)
+        tube([(x, y*1.12-.004, z) for x, y, z in q[1:5]], .011, 'leather#c8702a', 6, 6, flat=.4)
         box(.035, .012, .028, (s*.088, -.19, .5), 'steel', b=.004)
         box(.018, .016, .014, (s*.088, -.191, .507), 'black', b=.002)
         P = [(s*.29, .02, .36), (s*.33, -.05, .34), (s*.33, -.17, .33), (s*.33, -.24, .335)]
@@ -494,8 +494,8 @@ def _():
             lathe(rounded([(0, -.03), (.014, -.03), (.0165, 0), (.0145, .03), (.017, .055), (.012, .068), (0, .07)], .003, 2), m='rubber', seg=16)
             cyl(.006, .008, (0, 0, .068), 'glow#ff4030*1.2', seg=12)
             box(.008, .014, .02, (0, -.016, .03), 'enamel#c8302a', b=.003)
-    box(.2, .03, .05, (0, -.075, .3), 'canvas#2c3036', b=.01)
-    rbox(.2, .04, .2, (0, -.075, .4), 'canvas#3f454d', .016, .04)
+    box(.2, .03, .05, (0, -.075, .3), 'cloth#2c3036', b=.01)
+    rbox(.2, .04, .2, (0, -.075, .4), 'cloth#3f454d', .016, .04)
 
 
 @asset('scifi', 'medical-scanner-bed', SCI+' life-sim', 'hospital medbay')
@@ -514,10 +514,10 @@ def _():
     # contoured mattress in three pads with piping
     for y, l, a in ((-.63, .84, 0), (.13, .62, 0), (.72, .54, 6)):
         with at(0, y, .63, (a, 0, 0)):
-            rbox(.68, l, .085, m='skin#3f7f9a', r=.032, R=.07)
-            tube(np.c_[rrect(.68, l, .07, 4), np.full(20, .045)], .006, 'skin#2a5f78', 6, 0, True)
+            rbox(.68, l, .085, m='leather#3f7f9a', r=.032, R=.07)
+            tube(np.c_[rrect(.68, l, .07, 4), np.full(16, .045)], .006, 'leather#2a5f78', 6, 0, True)
             for i in range(1, 3):
-                box(.6, .004, .003, (0, -l/2+l*i/3, .0845), 'skin#2a5f78', b=0)
+                box(.6, .004, .003, (0, -l/2+l*i/3, .0845), 'leather#2a5f78', b=0)
     with at(0, .83, .745, (6, 0, 0)):
         V, F = ico(4)
         P = np.sign(V)*np.abs(V)**.6*[.25, .15, .045]
@@ -527,18 +527,18 @@ def _():
         tube([(s*.4, .25, .6), (s*.44, .25, .74), (s*.44, .8, .76), (s*.42, .95, .62)], .014, 'steel', 10, 4)
     with node('scanner', 0, -.2, .55):
         A = np.linspace(-.42, math.pi+.42, 40)
-        def ringp(r, y0, y1, r1, b, m):
+        def ringp(r, y0, y1, r1, b, m, q0=0):
             R = []
-            for a in A:
+            for a in A*(1-q0)+math.pi/2*q0:
                 c, q = math.cos(a), math.sin(a)
                 sec = rounded([(r, y0), (r1, y0), (r1, y1), (r, y1)], b, 3, True)
                 R.append([(p*c, y, .17+p*q) for p, y in sec])
             loft(R, m, soft=50)
         ringp(.535, -.15, .15, .72, .05, w)
-        ringp(.525, -.1, .1, .6, .012, DARK)
-        ringp(.519, -.035, -.01, .55, .004, 'glow#4fe0c0*1.4')
-        ringp(.519, .01, .035, .55, .004, 'glow#4fe0c0*1.4')
-        ringp(.7, -.05, .05, .726, .008, 'paint#3f7f9a')
+        ringp(.525, -.1, .1, .6, .012, DARK, .01)
+        ringp(.519, -.035, -.01, .55, .004, 'glow#4fe0c0*1.4', .02)
+        ringp(.519, .01, .035, .55, .004, 'glow#4fe0c0*1.4', .02)
+        ringp(.7, -.05, .05, .726, .008, 'paint#3f7f9a', .01)
         for s in sides():
             rbox(.14, .34, .2, (s*.61, 0, -.1), 'enamel#8a929b', .02, .05)
             bolt((s*.61, -.17, 0), .014, 'steel')
@@ -570,7 +570,7 @@ def _():
     for i in range(6):  # broken ring of plinth stones
         with at(rot=(0, 0, i*60+30)):
             block(.44, .82, .16, (.62, 0, 0), 'stone#3a3f4a', (rand(-1, 1), rand(-1, 1), 0), cell=.12, r=.03, chips=5)
-    lathe([(0, 0), (.62, 0), (.62, .2), (.5, .27), (.46, .27), (.44, .24), (0, .24)], m=dk, seg=6, soft=10)
+    lathe([(0, .01), (.62, .01), (.62, .2), (.5, .27), (.46, .27), (.44, .24), (0, .24)], m=dk, seg=6, soft=10)
     for i in ring(6, .53, 30):
         box(.02, .2, .02, (0, 0, .235), 'glow#3affc8*1.2', (0, 30, 0), b=.004)
     with at(0, 0, .24):
@@ -614,180 +614,566 @@ def _():
 ST = CITY+' life-sim'
 
 
+def bench(L, at_=(0, 0, 0), m='oak', fr='blackiron', n=5):
+    """Slatted bench seat on cast legs, without a back."""
+    with at(*at_):
+        for i in range(n):
+            box(L, .07, .035, (0, -.16+i*.08, .43), m, b=.008, grain='x')
+        for s in sides():
+            for i in range(n):
+                bolt((s*(L/2-.2), -.16+i*.08, .465), .007, 'steel', (0, 0, 0), 'round')
+            x = s*(L/2-.2)
+            box(.05, .38, .03, (x, 0, .4), fr, b=.006)
+            for t in sides():
+                tube([(x, t*.05, .4), (x, t*.12, .28), (x, t*.1, .14), (x, t*.17, .02)], [.022, .018, .018, .026], fr, 10)
+                cyl(.04, .015, (x, t*.17, 0), fr, seg=14)
+
+
 @asset('city', 'bus-stop-shelter', ST, 'street transit')
 def _():
-    box(4, 1.6, .12, m='concrete')
-    for x in (-1.8, 0, 1.8):
-        box(.09, .09, 2.35, (x, .62, .12), 'gunmetal')
-        box(.09, 1.4, .09, (x, 0, 2.42), 'gunmetal')
-    box(4, 1.6, .08, (0, -.05, 2.5), 'paint#2f6f8f', b=.03)
-    for x in (-.9, .9):
-        box(1.66, .03, 1.7, (x, .62, .5), 'glass')
-    box(.03, 1.0, 1.7, (-1.8, .02, .5), 'glass')
-    with at(1.8, -.02, .35):
-        box(.12, 1.1, 1.9, m='gunmetal')
-        for s in sides():
-            box(.01, .95, 1.7, (s*.062, 0, .1), 'glow#f2e3b0*.4' if s > 0 else 'glow#7fc0e8*.4')
+    fr, bl = 'gunmetal', 'paint#2f6f8f'
     for i in range(4):
-        box(2.0, .08, .035, (-.5, .22+i*.1, .52), 'oak')
-    for x in (-1.3, .3):
-        box(.06, .36, .4, (x, .37, .12), 'gunmetal')
-    rod((-2.2, -.6, 0), (-2.2, -.6, 2.8), .035, 'steel')
-    cyl(.24, .03, (-2.2, -.6, 2.75), 'paint#2f6f8f', axis='y', seg=28)
-    box(.26, .035, .16, (-2.2, -.6, 2.67), 'white')
+        box(.994, 1.6, .12, (-1.5+i, 0, 0), 'concrete', b=.015)
+    box(4.0, .14, .02, (0, -.7, .112), 'enamel#e0b030', b=.004)
+    for i in range(38):
+        for k in range(2):
+            dot(.014, (-1.95+i*.105, -.73+k*.06, .132), 'enamel#e0b030', (1, 1, .5), 0)
+    for x in (-1.8, 0, 1.8):
+        box(.09, .09, 2.32, (x, .62, .12), fr, b=.012)
+        box(.16, .16, .02, (x, .62, .12), fr, b=.004)
+        for a in sides():
+            for b in sides():
+                bolt((x+a*.06, .62+b*.06, .14), .01, 'steel', (0, 0, 0))
+        extr([(-.68, 2.42), (.68, 2.36), (.68, 2.44), (-.68, 2.48)], .07, (x, 0, 0), fr, 'yz', b=.01)
+        beam((x, .6, 2.05), (x, .25, 2.37), .05, .04, fr)
+    # roof: shell with gutter, ribs and light strip
+    with at(0, -.04, 2.48, (-2.4, 0, 0)):
+        extr(rounded([(-.84, 0), (.84, 0), (.84, .05), (.78, .09), (-.72, .09), (-.84, .04)], .03, 3, True), 4.1, m=bl, plane='yz', b=.012)
+        for i in range(9):
+            box(.03, 1.44, .018, (-1.8+i*.45, .0, .088), bl, b=.006)
+        box(4.12, .06, .07, (0, .86, .0), fr, b=.01)
+        box(3.4, .1, .025, (0, -.25, -.022), 'glow#f4f0dc*1.1', b=.006)
+        box(4.0, .012, .05, (0, -.845, .0), 'white', b=.002)
+    text('CENTRAL STATION', .034, (0, -.905, 2.52), 'black', t=.006)
+    tube([(1.95, .82, 2.44), (1.95, .72, 2.35), (1.87, .69, 2.25), (1.87, .69, .16)], .022, fr, 10, 4)
+    for x in (-.9, .9):  # glazing with clamps and printed dots
+        box(1.62, .012, 1.72, (x, .62, .46), 'glass', b=.003)
+        for z in (.7, 1.9):
+            for s in sides():
+                box(.06, .04, .06, (x+s*.8, .62, z), 'steel', c=True, b=.008)
+        for i in range(13):
+            dot(.012, (x-.72+i*.12, .611, 1.35), 'white', (1, .2, 1), 0)
+    box(.012, 1.0, 1.72, (-1.8, .04, .46), 'glass', b=.003)
+    for z in (.44, 2.2):
+        box(.04, 1.08, .035, (-1.8, .04, z), fr, b=.006)
+    with at(1.8, -.02, .3):  # lit advert case
+        box(.15, 1.16, 1.98, m=fr, b=.02)
+        for s in sides():
+            box(.01, .98, 1.72, (s*.076, 0, .13), 'glow#f2e3b0*.35' if s > 0 else 'glow#5fb0e0*.35', b=0)
+            with at(s*.083, 0, 0, (0, 0, s*90)):
+                extr(circ(.27, 30, 0, 1.3), .006, m='glow#ff8a4a*.6', b=0)
+                extr([(-.45, .16), (.45, .16), (.45, .62), (.2, .95), (0, .68), (-.18, .86), (-.45, .55)], .009, m='glow#2a6a7a*.5', b=0)
+                text('SUNRISE', .12, (0, -.006, .3), 'white', t=.006)
+                box(.5, .01, .02, (0, -.004, .24), 'white', b=0)
+        for z in (.05, 1.88):
+            for y in sides():
+                bolt((0, y*.582, z), .01, 'steel', (-y*90, 0, 0))
+    bench(1.9, (-.55, .32, .12))
+    with at(-1.2, .6, 1.25):  # timetable
+        box(.42, .03, .58, m=fr, b=.008)
+        box(.36, .006, .52, (0, -.016, .03), 'paper', b=0)
+        for i in range(12):
+            for k in range(3):
+                box(.07, .003, .007, (-.11+k*.11, -.0195, .07+i*.032), 'black', b=0)
+        box(.36, .003, .05, (0, -.0195, .49), bl, b=0)
+    rod((-2.2, -.6, 0), (-2.2, -.6, 2.95), .035, 'steel', seg=18)
+    lathe([(0, 0), (.09, 0), (.09, .02), (.045, .06), (0, .06)], (-2.2, -.6, 0), fr, 18)
+    dot(.042, (-2.2, -.6, 2.96), fr, sub=2)
+    with at(-2.2, -.6, 2.7):
+        cyl(.24, .035, m=bl, axis='y', seg=30)
+        torus(.235, .012, m='white', axis='y', seg=30, seg2=6)
+        for f in sides():
+            with at(0, f*.02, 0):  # bus pictogram
+                box(.25, .008, .15, (0, 0, -.06), 'white', b=0)
+                for k in range(3):
+                    box(.065, .011, .055, (-.08+k*.08, 0, .015), bl, b=0)
+                for k in sides():
+                    cyl(.024, .012, (k*.075, 0, -.066), 'black', axis='y', seg=14)
+        for z, t in ((-.4, '24'), (-.53, '7')):
+            box(.3, .03, .11, (.13, 0, z), 'white', b=.004)
+            text(t, .07, (.15, -.017, z+.02), 'black', t=.005)
 
 
 @asset('city', 'mailbox-street-blue', ST, 'post letter')
 def _():
+    b = 'enamel#2a4f9a'
     for x in sides():
         for y in sides():
-            box(.06, .06, .16, (x*.22, y*.2, 0), 'blackiron')
-    extr(np.vstack([[(-.27, .14), (.27, .14)], arc(.27, 0, 180, 16, 0, .92)]), .58, m='paint#2a4f9a', plane='yz', b=.012)
+            box(.05, .05, .17, (x*.225, y*.21, 0), 'blackiron', b=.005)
+            box(.09, .09, .015, (x*.235, y*.225, 0), 'blackiron', b=.003)
+            bolt((x*.255, y*.245, .015), .008, 'steel', (0, 0, 0))
+    w = np.vstack([[(-.27, .15), (.27, .15)], arc(.27, 0, 180, 24, 0, .92)])
+    extr(w, .56, m=b, plane='yz', b=.012)
+    for x in (-.26, .26):  # rolled seams on the hood
+        q = np.vstack([[(-.272, .17)], arc(.272, 180, 0, 22, 0, .92), [(.272, .17)]])
+        tube([(x, y, z) for y, z in q], .008, b, 8, 0)
+    box(.59, .57, .03, (0, 0, .14), b, b=.008)
     with node('flap', 0, -.262, .98):
-        box(.42, .03, .16, m='paint#24458a')
-        box(.3, .04, .025, (0, -.02, .02), 'steel')
-    box(.36, .012, .3, (0, -.272, .42), 'white')
-    for i in range(3):
-        box(.24, .016, .02, (0, -.273, .5+i*.06), 'enamel#c8302a')
-    ball(.02, (.15, -.275, .3), 'steel', seg=8, rows=6)
+        box(.44, .035, .19, m=b, b=.012)
+        box(.38, .012, .06, (0, -.02, .11), b, b=.005)
+        tube([(-.13, -.01, .03), (-.12, -.052, .02), (.12, -.052, .02), (.13, -.01, .03)], .008, 'steel', 10, 4)
+    box(.5, .06, .025, (0, -.255, 1.175), b, b=.01)
+    for s in sides():
+        cyl(.012, .05, (s*.235, -.262, .985), 'steel', axis='x', seg=12)
+    text('POST', .042, (0, -.2885, 1.099), 'white', t=.004, w=.008)
+    # access door, lock, hinges and collection card
+    extr(rrect(.44, .56, .02, 3, 0, .48), .014, (0, -.273, 0), b, b=.004)
+    for z in (.3, .66):
+        cyl(.012, .07, (-.225, -.282, z-.035), 'steel', seg=12)
+    extr(rrect(.05, .07, .01, 3), .012, (.17, -.283, .47), 'steel', b=.003)
+    cyl(.012, .012, (.17, -.291, .48), 'brass', axis='y', seg=14)
+    box(.003, .003, .012, (.17, -.298, .48), 'black', c=True, b=0)
+    extr(rrect(.27, .25, .012, 3, -.03, .58), .008, (0, -.282, 0), 'steel', b=.002)
+    box(.24, .004, .22, (-.03, -.2865, .47), 'paper', b=0)
+    box(.236, .004, .04, (-.03, -.2895, .646), 'enamel#c8302a', b=0)
+    for i in range(5):
+        for k in range(2):
+            box(.085, .003, .008, (-.085+k*.11, -.2885, .49+i*.028), 'black', b=0)
+    slab([(-.1, 0), (.02, .035), (.1, .09), (.02, .062), (.09, .125), (-.01, .085), (.05, .15), (-.05, .1), (-.07, .06)], .006, .001, (0, -.281, .8), 'white', n=1)
+    for x in sides():
+        for z in np.linspace(.2, .86, 5):
+            bolt((x*.281, -.2, z), .007, 'steel', (0, x*90, 0), 'round')
+            bolt((x*.281, .2, z), .007, 'steel', (0, x*90, 0), 'round')
+        extr(rrect(.3, .5, .03, 3, 0, .5), .01, (x*.282, 0, 0), b, 'yz', b=.004)
+    with at(.284, .02, .62, (0, 0, 90)):  # stickers somebody left
+        extr(circ(.045, 18), .002, m='paint#e0b030', b=0)
+        box(.09, .002, .05, (.1, 0, -.12), 'paint#3fa06a', (0, 12, 0), b=0)
 
 
 @asset('city', 'trash-can-park', ST, 'bin litter waste')
 def _():
-    cyl(.26, .06, m='concrete', seg=28)
-    cyl(.21, .72, (0, 0, .06), 'black', seg=24)
-    for i in ring(20, .245):
-        box(.022, .05, .72, (0, 0, .06), 'wood#7a5a3a')
-    for z in (.16, .66):
-        torus(.255, .014, (0, 0, z), 'blackiron', seg=32, seg2=6)
-    lathe([(.17, 0), (.27, 0), (.28, .03), (.17, .05), (.17, 0)], (0, 0, .78), 'blackiron', 28)
-    for i in ring(4, .23, 45):
-        rod((0, 0, .8), (0, 0, 1.0), .012, 'blackiron')
-    lathe([(0, 0), (.29, 0), (.25, .06), (.1, .1), (0, .105)], (0, 0, 1.0), 'blackiron', 28)
+    k = 'blackiron'
+    lathe(rounded([(0, 0), (.27, 0), (.28, .02), (.265, .055), (0, .055)], .01, 2), m='concrete', seg=26)
+    lathe([(0, .06), (.2, .06), (.215, .1), (.215, .8), (.2, .8), (.2, .12), (0, .12)], m='metal#3b3f45', seg=24)
+    for i in ring(20, .243):
+        box(.024, .062, .72, (0, 0, .07+rand(-.004, .004)), 'wood'+pick('#7a5a3a', '#6f5034', '#856340'), b=.007, grain='z')
+        for z in (.18, .68):
+            bolt((.024, 0, z), .008, 'steel', (0, 90, 0), 'round')
+    for z in (.18, .68):
+        lathe([(.257, -.02), (.263, -.018), (.263, .018), (.257, .02)], (0, 0, z), k, 26)
+    lathe(rounded([(.18, .77), (.272, .77), (.285, .785), (.285, .81), (.27, .825), (.19, .82), (.175, .8), (.18, .77)], .008, 2), m=k, seg=28)
+    # liner bag folded over the rim
+    def f(u, v):
+        a = u*TAU
+        r = .192+.012*math.sin(v*math.pi)+.006*math.sin(a*9+v*3)*v+.004*math.sin(a*17)
+        return r*math.cos(a), r*math.sin(a), .845-abs(v-.35)*.22
+    sheet(f, 60, 5, 'plastic#e4e6e2', .002)
+    for i in ring(4, .235, 45):
+        tube([(0, 0, .8), (.012, 0, .87), (0, 0, .95), (-.03, 0, 1.03)], .011, k, 10, 4)
+        a = np.linspace(0, 5, 14)
+        tube([(.012+.026*(1-t/7)*math.cos(t+2.6), 0, .9+.026*(1-t/7)*math.sin(t+2.6)) for t in a], .005, k, 7, 2)
+    lathe(rounded([(0, .97), (.29, .985), (.3, .995), (.292, 1.01), (.2, 1.06), (.1, 1.1), (.04, 1.115), (.04, 1.13), (0, 1.13)], .012, 3), m=k, seg=30)
+    dot(.032, (0, 0, 1.15), k, sub=2)
+    for i in ring(12, 0):
+        tube([(.27, 0, 1.024), (.18, 0, 1.072), (.08, 0, 1.112)], .004, k, 6, 3)
+    with at(0, -.268, .43):
+        slab(rrect(.15, .15, .02), .008, .002, m='enamel#2f6f4a')
+        for i in range(3):  # recycling arrows
+            with at(rot=(0, i*120, 0)):
+                extr([(-.032, .034), (.012, .034), (.012, .024), (.036, .042), (.012, .06), (.012, .05), (-.024, .05)], .003, (0, -.0055, -.005), 'white', b=0)
+    # litter: a can, a cup and crumpled paper
+    with at(-.05, -.07, .82, (24, 30, 0)):
+        lathe(rounded([(0, 0), (.025, 0), (.032, .01), (.032, .1), (.026, .11), (0, .108)], .004, 2), m='paint#c8302a', seg=18)
+    with at(.08, -.02, .8, (-20, -12, 0)):
+        lathe([(0, 0), (.03, 0), (.042, .1), (.046, .1), (.046, .11), (0, .115)], m='white', seg=18)
+        rod((.01, 0, .1), (.025, 0, .19), .004, 'paint#2f7fd0', seg=8)
+    for x, y in ((-.07, .08), (.02, .1), (.0, -.12)):
+        blob(.045, (x, y, .815), 'paper', n=.3, freq=5, sub=2, soft=15)
 
 
 @asset('city', 'dumpster-green', ST+' stealth-action', 'bin garbage alley')
 def _():
-    g = 'paint#2f6a45'
-    extr([(-.6, .18), (.6, .18), (.68, 1.2), (-.68, .98)], 1.9, m=g, plane='yz', b=.02)
-    for i in range(5):
-        box(.07, 1.24, .74, (-.76+i*.38, 0, .22), g)
+    g, d = 'enamel#2f6a45', 'metal#43474d'
+    # body: sloping sides with a real opening under the lids
+    extr([(-.58, .2), (.58, .2), (.66, 1.18), (-.66, .96)], 1.86, m=g, plane='yz', b=.012)
+    extr([(-.6, .165), (.6, .165), (.6, .225), (-.6, .225)], 1.92, m=g, plane='yz', b=.015)
     for s in sides():
-        box(.12, .5, .12, (s*1.0, -.1, .72), g)
-        with node('lid_left' if s < 0 else 'lid_right', s*.48, .7, 1.2, (9.2, 0, 0)):
-            box(.94, 1.4, .05, (0, -.7, .01), 'plastic#26282b', b=.015)
-            for k in range(3):
-                box(.06, 1.2, .03, (-.28+k*.28, -.7, .055), 'plastic#26282b')
+        for i in range(6):  # pressed ribs front and back
+            x = -.78+i*.312
+            y0, y1 = (-.585, -.655) if s < 0 else (.585, .655)
+            beam((x, y0, .26), (x, y1, .9 if s < 0 else 1.1), .09, .05, g, (0, 1, 0))
+        for y in (-.35, 0, .35):
+            box(.04, .1, .68, (s*.94, y, .24), g, b=.012)
+        extr([(-.67, .93), (.67, 1.15), (.67, 1.21), (-.67, .99)], .05, (s*.925, 0, 0), g, 'yz', b=.012)
+        # fork pocket
+        extr(rrect(.24, .15, .02, 3), .62, (s*1.0, -.05, .72), g, holes=[rrect(.2, .11, .012, 3)], b=.006)
+        box(.05, .5, .02, (s*.95, -.05, .83), g, (0, s*30, 0), b=.005)
+        for y in (-.45, .4):  # caster
+            with at(s*.74, y, 0, (0, 0, s*rand(5, 40))):
+                box(.13, .13, .02, (0, 0, .158), 'steel', b=.003)
+                cyl(.03, .02, (0, 0, .152), 'steel', seg=14)
+                for q in sides():
+                    extr([(-.03, .02), (.07, .16), (-.06, .16)], .008, (q*.04, .02, -.0), 'steel', 'yz', b=.002)
+                lathe(rounded([(0, -.028), (.07, -.028), (.08, -.015), (.08, .015), (.07, .028), (0, .028)], .008, 2), (0, .0, .081), 'tyre', 22, axis='x')
+                cyl(.028, .07, (0, 0, .081), 'steel', axis='x', seg=14)
         for y in sides():
-            cyl(.09, .06, (s*.75, y*.45, .09), 'tyre', axis='x')
-            box(.03, .08, .16, (s*.79, y*.45, .08), 'iron')
+            box(.05, .05, .05, (s*.88, y*.52, .21), g)
+    box(1.92, .06, .06, (0, -.665, .935), g, b=.015)
+    box(1.92, .06, .06, (0, .665, 1.155), g, b=.015)
+    rod((-.96, .7, 1.2), (.96, .7, 1.2), .018, 'steel', seg=12)
+    for x in (-.9, -.05, .05, .9):
+        extr([(.62, 1.1), (.74, 1.1), (.74, 1.23), (.66, 1.23)], .03, (x, 0, 0), g, 'yz', b=.006)
+    for s in sides():
+        with node('lid_left' if s < 0 else 'lid_right', s*.48, .7, 1.2, (9.2, 0, 0)):
+            p = 'plastic#26282b'
+            box(.94, 1.4, .035, (0, -.7, .01), p, b=.012)
+            box(.94, .05, .06, (0, -1.4, -.012), p, b=.015)
+            for k in range(4):
+                extr(rounded([(-.055, 0), (.055, 0), (.035, .035), (-.035, .035)], .01, 2, True), 1.2, (-.33+k*.22, -.7, .042), p, b=.012)
+            for q in sides():
+                cyl(.026, .1, (q*.3, 0, 0), p, axis='x', seg=14)
+            tube([(-.12, -1.41, .03), (-.11, -1.46, .025), (.11, -1.46, .025), (.12, -1.41, .03)], .011, p, 8, 4)
+    with at(0, -.63, .55, (-4.6, 0, 0)):
+        box(1.02, .012, .17, (.16, -.05, .06), 'white', b=.002)
+        text('NO PARKING', .085, (.16, -.057, .1), 'enamel#c8302a', t=.004)
+        tag(.2, .17, (-.62, -.0505, .145), c='paint#e0b030', lines=4)
+        for i in range(26):  # rust runs from the seams
+            x = rand(-.9, .9)
+            tube([(x, -.0, .33), (x+rand(-.01, .01), -.001, .33-rand(.04, .16)), (x, .0, .33-rand(.18, .3))], [.009, .006, .001], 'rust', 5, 2, flat=.25)
+    # a bin bag beside it
+    with at(1.32, -.32, 0):
+        V, F = ico(4)
+        P = V*[.24, .22, .2]
+        P *= (1+.05*waves(V, 6, 4)+.06*np.sin(np.arctan2(V[:, 1], V[:, 0])*11)*np.clip(V[:, 2], 0, 1))[:, None]
+        P[:, 2] = np.maximum(P[:, 2], -.15)+.15+.1*np.clip(V[:, 2]-.9, 0, 1)*4
+        emit(P, F, 'plastic#1d1f22', soft=40)
+        lathe(spline([(.05, .36), (.025, .4), (.04, .44), (.07, .49)], 4), m='plastic#1d1f22', seg=24, flute=(7, .2))
+        torus(.03, .008, (0, 0, .4), 'paint#c8302a', seg=16, seg2=6)
 
 
 @asset('city', 'phone-booth-red', ST+' point-and-click-adventure', 'telephone kiosk british')
 def _():
     r = 'enamel#b82420'
-    box(1.0, 1.0, .12, m='concrete')
+    box(1.04, 1.04, .1, m='concrete', b=.015)
+    box(.98, .98, .05, (0, 0, .1), 'enamel#5a1512', b=.01)
     for x in sides():
         for y in sides():
-            box(.12, .12, 2.1, (x*.4, y*.4, .12), r)
+            box(.12, .12, 2.1, (x*.42, y*.42, .13), r, b=.012)
+            for k in range(3):  # reeded corner posts
+                rod((x*(.48), y*(.39+k*.03), .3), (x*.48, y*(.39+k*.03), 2.1), .008, r, seg=8)
+                rod((x*(.39+k*.03), y*.48, .3), (x*(.39+k*.03), y*.48, 2.1), .008, r, seg=8)
+            box(.15, .15, .1, (x*.42, y*.42, .13), r, b=.015)
+    def face(f):
+        box(.72, .05, .28, (0, -.44, .13), r, b=.008)
+        extr(rrect(.56, .15, .015, 3), .02, (0, -.468, .27), r, b=.007)
+        if f == 2:
+            box(.72, .05, 1.85, (0, -.44, .4), r, b=.008)
+            for z, h in ((.5, .75), (1.35, .8)):
+                extr(rrect(.56, h, .02, 3), .02, (0, -.468, z+h/2), r, b=.008)
+            return
+        box(.66, .008, 1.8, (0, -.44, .42), 'glass', b=0)
+        for s in sides():
+            box(.05, .055, 1.86, (s*.335, -.44, .4), r, b=.01)
+        for k in sides():  # margin lights: narrow outer panes and a wide middle
+            box(.02, .044, 1.8, (k*.2, -.44, .42), r, b=.006)
+        for k in range(9):
+            box(.66, .04, .022, (0, -.44, .4+k*.23), r, b=.006)
+    for f in range(1, 4):
+        with at(rot=(0, 0, f*90)):
+            face(f)
+    with node('door', -.36, -.44, .13):
+        with at(.36, .44, -.13):
+            face(0)
+            tube([(.28, -.47, 1.0), (.28, -.52, 1.03), (.28, -.52, 1.2), (.28, -.47, 1.23)], .011, 'brass', 10, 4)
+            box(.05, .012, .3, (.28, -.468, .97), 'brass', b=.003)
+    for k in range(3):
+        cyl(.016, .1, (-.37, -.475, .4+k*.75), 'brass', seg=12)
+    # entablature, sign boxes and the stepped dome
+    box(1.0, 1.0, .06, (0, 0, 2.22), r, b=.015)
+    box(.94, .94, .3, (0, 0, 2.26), r, b=.012)
+    box(1.04, 1.04, .05, (0, 0, 2.52), r, b=.018)
     for f in range(4):
         with at(rot=(0, 0, f*90)):
-            box(.7, .05, .3, (0, -.42, .12), r)
-            if f == 2:
-                box(.7, .05, 1.8, (0, -.42, .4), r)
-                continue
-            box(.7, .015, 1.8, (0, -.41, .4), 'glass')
-            for k in range(1, 3):
-                box(.03, .04, 1.8, (-.35+k*.2333, -.42, .4), r)
-            for k in range(8):
-                box(.7, .036, .03, (0, -.42, .4+k*.25), r)
-    box(1.0, 1.0, .3, (0, 0, 2.2), r, b=.02)
-    for f in range(4):
-        with at(rot=(0, 0, f*90)):
-            box(.66, .02, .16, (0, -.505, 2.27), 'glow#fff3d0*.7')
-    lathe([(0, 0), (.66, 0), (.6, .06), (.35, .15), (0, .19)], (0, 0, 2.49), r, 4, (0, 0, 45), sm=0, soft=20)
-    box(.26, .14, .4, (0, .3, 1.2), 'black')
-    tube([(-.1, .2, 1.3), (-.12, .16, 1.42), (-.1, .2, 1.54)], [.03, .016, .03], 'black', 8)
+            extr(rrect(.72, .18, .015, 3), .03, (0, -.48, 2.385), r, holes=[rrect(.66, .125, .01, 3)], b=.006)
+            box(.66, .012, .13, (0, -.472, 2.32), 'glow#fff3d0*.6', b=0)
+            text('TELEPHONE', .075, (0, -.482, 2.347), 'black', t=.006)
+            slab(np.vstack([[(-.47, 0), (.47, 0)], arc(.75, 51, 129, 18, 0, -.583)]), .05, .012, (0, -.47, 2.56), r)
+            with at(0, -.505, 2.6):  # raised crown
+                extr([(-.045, 0), (.045, 0), (.055, .05), (.025, .03), (0, .06), (-.025, .03), (-.055, .05)], .012, m='gold', b=.003)
+    R = []
+    for t in np.linspace(0, 1, 12):
+        a = t*math.pi/2
+        w = .95*math.cos(a)**.55
+        R.append(np.c_[rrect(max(w, .02), max(w, .02), max(.04*w, .004), 6), np.full(24, 2.57+.19*math.sin(a))])
+    loft(R, r, soft=40)
+    # inside: shelf, telephone and light
+    box(.72, .02, 1.3, (0, .4, .9), 'plastic#2a2c30', b=0)
+    box(.32, .13, .46, (.05, .32, 1.15), 'black', b=.015)
+    box(.24, .01, .1, (.05, .25, 1.48), 'steel', b=.003)
+    cyl(.07, .02, (.05, .25, 1.3), 'steel', axis='y', seg=24)
+    for i in range(10):
+        a = math.radians(60+i*30)
+        cyl(.011, .024, (.05+.048*math.cos(a), .249, 1.3+.048*math.sin(a)), 'white', axis='y', seg=10)
+    for k in range(3):
+        box(.03, .01, .006, (-.03+k*.05, .25, 1.42), 'black', b=0)
+    tube([(-.19, .22, 1.24), (-.215, .2, 1.32), (-.215, .2, 1.4), (-.19, .22, 1.48)], [.03, .015, .015, .03], 'black', 12)
+    q = np.linspace(0, 1, 50)
+    tube([(-.19+.17*t+.009*math.cos(t*90), .22+.009*math.sin(t*90), 1.22-.3*math.sin(t*math.pi)-.05*t) for t in q], .0035, 'steel', 5, 0)
+    box(.6, .22, .03, (0, .29, .98), 'steel', b=.006)
+    for i in range(3):
+        box(.19, .16, .03, (-.16, .28, 1.01+i*.031), 'paper' if i % 2 else 'paint#e0b030', (0, 0, 4-i*5), b=.003)
+    box(.3, .3, .02, (0, 0, 2.2), 'glow#fff3d0*1.1', b=.005)
 
 
 @asset('city', 'parking-meter', ST, 'street coin')
 def _():
-    cyl(.09, .03, m='iron')
-    cyl(.03, 1.1, m='steel', seg=16)
-    extr(np.vstack([[(-.08, 0), (.08, 0), (.1, .22)], arc(.1, 0, 180, 14, 0, .24)]), .1, (0, 0, 1.08), 'enamel#50606c', b=.02)
-    extr(np.vstack([[(-.06, .02), (.06, .02)], arc(.07, 0, 180, 14, 0, .03)]), .11, (0, 0, 1.28), 'gloss#dfe8e4', b=.004)
-    box(.05, .006, .012, (-.012, -.058, 1.33), 'glow#c8302a', (0, -40, 0), b=0)
-    box(.006, .01, .03, (.03, -.052, 1.2), 'black')
-    cyl(.018, .03, (-.03, -.05, 1.2), 'steel', axis='y')
-    box(.09, .01, .07, (0, -.052, 1.105), 'white')
+    g = 'enamel#50606c'
+    lathe(rounded([(0, 0), (.095, 0), (.1, .008), (.09, .025), (.05, .035), (.045, .06), (0, .06)], .006, 2), m='iron', seg=24)
+    for i in ring(4, .072, 45):
+        bolt((0, 0, .025), .009, 'steel', (0, 0, 0))
+    cyl(.03, 1.02, (0, 0, .05), 'metal#8d9298', seg=20)
+    for z in (.3, .96):
+        torus(.0305, .004, (0, 0, z), 'steel', seg=20, seg2=6)
+    lathe(rounded([(.03, 1.0), (.045, 1.03), (.045, 1.06), (.06, 1.085), (0, 1.085)], .006, 2), m=g, seg=22)
+    # vault
+    slab(rounded([(-.075, 0), (.075, 0), (.092, .03), (.1, .215), (.085, .235), (-.085, .235), (-.1, .215), (-.092, .03)], .02, 4, True), .115, .02, (0, 0, 1.08), g, n=3, back=.02)
+    slab(rrect(.13, .15, .018, 4, 0, .1), .01, .003, (0, -.058, 1.08), g)
+    # hooded dial
+    slab(np.vstack([[(-.1, 0), (.1, 0)], arc(.108, 0, 180, 22, 0, .06)]), .125, .025, (0, 0, 1.31), g, n=3, back=.025)
+    o = np.vstack([[(-.082, .012), (.082, .012)], arc(.086, 0, 180, 20, 0, .058)])
+    slab(o, .02, .006, (0, -.062, 1.31), 'steel', holes=[inset(o, .013)])
+    extr(inset(o, .012), .004, (0, -.062, 1.31), 'paint#eef0e8', b=0)
+    extr(inset(o, .013), .003, (0, -.0705, 1.31), 'glass', b=0)
+    for i in range(13):
+        a = math.radians(170-i*13.3)
+        r = .058 if i % 3 else .054
+        box(.0022, .002, .011 if i % 3 else .017, (r*math.cos(a), -.065, 1.355+r*math.sin(a)), 'black', (0, 90-math.degrees(a), 0), c=True, b=0)
+    extr(np.vstack([arc(.045, 175, 120, 8), arc(.03, 120, 175, 8)]), .002, (0, -.0652, 1.355), 'paint#c8302a', b=0)
+    with at(0, -.0672, 1.355, (0, 28, 0)):
+        extr([(-.004, -.012), (.004, -.012), (.0012, .052), (-.0012, .052)], .002, m='enamel#c8302a', b=0)
+    cyl(.007, .006, (0, -.067, 1.355), 'black', axis='y', seg=12)
+    text('TIME', .012, (0, -.0655, 1.332), 'black', t=.0015)
+    # coin slot, handle, lock and rate card
+    slab(rrect(.034, .05, .005), .008, .002, (.045, -.066, 1.245), 'steel')
+    box(.004, .003, .032, (.045, -.0702, 1.245), 'black', c=True, b=0)
+    turn([(0, 0), (.02, 0), (.02, .008), (.012, .012), (.012, .024), (0, .024)], .002, (-.04, -.063, 1.245), 'steel', 22, rot=(90, 0, 0))
+    with at(-.04, -.088, 1.245, (0, -25, 0)):
+        slab(rrect(.012, .046, .006), .012, .004, m='steel')
+    box(.1, .003, .065, (0, -.0635, 1.128), 'white', b=0)
+    text('2 HR', .022, (0, -.0645, 1.158), 'paint#c8302a', t=.002)
+    for k in range(3):
+        box(.075-.015*k, .002, .004, (0, -.0655, 1.15-k*.008), 'black', b=0)
+    turn([(0, 0), (.014, 0), (.014, .006), (0, .008)], .001, (.099, 0, 1.17), 'brass', 18, rot=(0, 90, 0))
+    for s in sides():
+        for z in (1.12, 1.29):
+            bolt((s*.082, -.0575, z), .005, 'steel', kind='round')
+    slab(rrect(.05, .06, .004), .01, .002, (0, .064, 1.22), 'steel')
 
 
 @asset('city', 'traffic-barrier-cones', ST+' driving-and-truck-sim', 'roadwork safety')
 def _():
+    o = 'paint#e2622a'
     for x in sides():
         with at(x*.6, 0, 0):
+            for y in sides():  # folded angle-iron legs
+                beam((0, y*.3, .02), (0, y*.02, 1.02), .045, .006, 'steel', (0, 1, 0))
+                beam((x*.021, y*.3, .02), (x*.021, y*.02, 1.02), .006, .04, 'steel', (0, 1, 0))
+                box(.07, .06, .02, (0, y*.302, 0), 'rubber', b=.006)
+            beam((0, -.17, .5), (0, .17, .5), .03, .006, 'steel')
+            chain((0, -.2, .34), (0, .2, .34), .045, .005, 'iron', .06)
+            bolt((x*.03, 0, 1.0), .012, 'steel', (0, x*90, 0))
+            # warning lamp
+            box(.09, .07, .09, (0, 0, 1.03), 'black', b=.012)
+            lathe([(.055, -.03), (.066, -.024), (.066, -.012), (.058, -.006), (0, -.006)], (0, -.0, 1.19), 'black', 20, (90, 0, 0))
+            lathe([(.055, .03), (.066, .024), (.066, .012), (.058, .006), (0, .006)][::-1], (0, -.0, 1.19), 'black', 20, (90, 0, 0))
             for y in sides():
-                beam((0, y*.28, 0), (0, y*.02, 1.0), .05, .03, 'steel')
-            ball(.06, (0, 0, 1.08), 'glow#ffb020*1.2', seg=14, rows=10)
-            cyl(.045, .04, (0, 0, 1.0), 'black')
-    for z in (.48, .78):
-        for i in range(8):
-            extr([(-.7+i*.175, 0), (-.525+i*.175, 0), (-.485+i*.175, .2), (-.66+i*.175, .2)], .03, (0, -.05 if z > .6 else -.12, z), 'paint#e2622a' if i % 2 else 'white', b=.002)
-    for x, y in ((-1.1, -.3), (1.1, -.25), (.4, -.65)):
-        with at(x, y, 0):
-            box(.36, .36, .03, m='black')
-            lathe([(.13, .03), (.028, .62), (.02, .64), (0, .64)], m='plastic#e8602a', seg=20)
-            for z0, z1 in ((.24, .34), (.42, .5)):
-                lathe([(.131-.1735*(z0-.03)+.002, z0), (.131-.1735*(z1-.03)+.002, z1), (.09-.1735*(z1-.03), z1), (.09-.1735*(z0-.03), z0), (.131-.1735*(z0-.03)+.002, z0)], m='white', seg=20)
+                with at(0, y*.008, 1.19, (y*-90, 0, 0)):
+                    ball(.056, (0, 0, 0), 'glow#ffb020*1.2', (1, 1, .5), seg=20, rows=10, lo=0)
+                    for r in (.02, .036):
+                        torus(r, .0025, (0, 0, .028*math.sqrt(max(0, 1-(r/.056)**2))), 'glow#ffe080*1.3', seg=18, seg2=5)
+    for z in (.46, .8):
+        y = -(.02+(1.02-z-.1)*.28)-.035
+        with at(0, y, z, (-15.6, 0, 0)):
+            box(1.5, .022, .2, (0, .008, 0), 'white', b=.004)
+            for i in range(7):
+                x = -.75+i*.215
+                a, b = max(x, -.745), min(x+.107, .745)
+                extr([(a, .004), (b, .004), (min(b+.1, .745), .196), (min(a+.1, .745), .196)], .006, (0, -.005, 0), o, b=.001)
+            for s in sides():
+                bolt((s*.6, -.008, .1), .012, 'steel')
+    for x, y, a in ((-1.1, -.3, 5), (1.1, -.25, 30), (.4, -.65, 17)):
+        with at(x, y, 0, (0, 0, a)):
+            extr(rrect(.38, .38, .05, 4), .035, m='rubber', plane='xy', b=.01)
+            for i in range(4):
+                with at(rot=(0, 0, i*90)):
+                    box(.1, .03, .012, (0, -.165, .032), 'rubber', b=.004)
+            r = lambda z: .128-.158*(z-.045)
+            lathe([(.145, .034), (.143, .045), (r(.05), .055), (r(.6), .6), (.036, .64), (.03, .652), (.02, .652), (.022, .6), (.1, .05)], m='plastic#e8602a', seg=24, soft=40)
+            for z0, z1 in ((.2, .32), (.4, .48)):
+                lathe([(r(z0), z0-.003), (r(z0)+.003, z0), (r(z1)+.003, z1), (r(z1), z1+.003)], m='white', seg=24)
 
 
 @asset('city', 'street-sign-directions', ST+' walking-sim', 'signpost road')
 def _():
-    cyl(.14, .05, m='iron')
-    cyl(.04, 2.9, m='gunmetal', seg=16)
-    ball(.06, (0, 0, 2.94), 'gold', seg=14, rows=10)
-    for z, a, c, l in ((2.6, 10, '#2a6a4a', .95), (2.36, 160, '#2a5a8a', .85), (2.12, -60, '#2a6a4a', .8), (1.88, 80, '#8a4a2a', .9)):
+    m = 'gunmetal'
+    lathe(rounded([(0, 0), (.15, 0), (.155, .02), (.14, .04), (.1, .05), (.095, .1), (.07, .13), (.065, .4), (.08, .42), (.08, .45), (.055, .48), (0, .48)], .012, 3), m=m, seg=24, flute=None)
+    for i in ring(8, .067):
+        tube([(0, 0, .14), (0, 0, .38)], .006, m, 7, 0)
+    cyl(.04, 2.45, (0, 0, .46), m, seg=20)
+    for z in (1.0, 1.72, 2.86):
+        turn([(.04, 0), (.055, .006), (.055, .024), (.04, .03)], .004, (0, 0, z), m, 20)
+    lathe(spline([(.045, 2.9), (.06, 2.92), (.03, 2.95), (.055, 2.99), (.06, 3.03), (.035, 3.08), (.012, 3.12), (0, 3.15)], 4), m='gold', seg=24)
+    # scrolled bracket under the lamp-side sign
+    for s in sides():
+        a = np.linspace(0, 7, 26)
+        tube([(s*(.04+.0*t), 0, 1.62) if t == 0 else (s*(.115+(.06-.0065*t)*math.cos(t+3.0)), 0, 1.6+(.06-.0065*t)*math.sin(t+3.0)) for t in a], .007, m, 8, 2)
+    for z, a, c, l, t in ((2.6, 10, '#2a6a4a', .95, 'CITY PARK'), (2.36, 160, '#2a5a8a', .85, 'HARBOUR'), (2.12, -60, '#2a6a4a', .8, 'MUSEUM'), (1.88, 80, '#8a4a2a', .9, 'OLD TOWN')):
         with at(0, 0, z, (0, 0, a)):
-            extr([(.0, 0), (l, 0), (l+.1, .09), (l, .18), (0, .18)], .03, m='enamel'+c, b=.004)
-            for s in sides():
+            o = rounded([(.05, 0), (l, 0), (l+.12, .09), (l, .18), (.05, .18)], .012, 2, True)
+            extr(o, .024, m='enamel'+c, b=.005)
+            for f in sides():
+                q = inset(o, .012)
+                tube([(x, f*.0125, y) for x, y in q], .0025, 'white', 5, 0, True)
+                with at(l*.5+.03, f*.012, .06, (0, 0, 0 if f < 0 else 180)):
+                    text(t, .062, (0, 0, 0), 'white', t=.006)
+                    text(str(int(l*9)-6+int(z*10) % 3), .03, (-f*(l*.5-.0), 0, -.035), 'white', t=.005)
                 for k in range(2):
-                    box(l*(.6-.2*k), .004, .03, (l*.45, s*.0155, .1-k*.055), 'white', b=0)
-            cyl(.052, .16, (0, 0, .01), 'steel', seg=16)
+                    bolt((.09, f*.013, .04+k*.1), .008, 'steel', (-f*90, 0, 0), 'round')
+            turn([(.04, -.01), (.054, -.006), (.054, .186), (.04, .19)], .004, m=m, seg=20)
+            for k in range(2):
+                bolt((-.054, 0, .04+k*.1), .01, 'steel', (0, -90, 0))
+    with at(0, -.0, 1.35):  # small notice
+        extr(rrect(.2, .26, .015, 3), .008, (0, -.05, 0), 'white', b=.002)
+        slab(circ(.055, 24, 0, .05), .004, .001, (0, -.055, 0), 'enamel#2a5a8a')
+        text('I', .06, (0, -.058, .02), 'white', t=.004)
+        for k in range(4):
+            box(.13-.03*(k % 2), .003, .007, (0, -.055, -.03-k*.02), 'black', b=0)
 
 
 @asset('city', 'fountain-plaza', ST+' walking-sim', 'water stone square')
 def _():
-    lathe([(0, 0), (2.0, 0), (2.05, .1), (1.9, .16), (1.9, .5), (2.0, .55), (2.0, .62), (1.72, .62), (1.72, .2), (0, .2)], m='stone#b3aea2', seg=8, soft=20)
-    cyl(1.74, .02, (0, 0, .46), 'liquid#5fb0c8', seg=8)
-    lathe([(0, .2), (.3, .2), (.32, .3), (.16, .45), (.14, .9), (.3, 1.05), (.85, 1.2), (.9, 1.28), (.82, 1.28), (.3, 1.15), (0, 1.15)], m='stone#b3aea2', seg=32)
-    cyl(.8, .015, (0, 0, 1.23), 'liquid#5fb0c8', seg=32)
-    lathe([(0, 1.15), (.12, 1.2), (.08, 1.4), (.08, 1.6), (.15, 1.68), (.42, 1.78), (.45, 1.84), (.38, 1.84), (0, 1.74)], m='stone#b3aea2', seg=28)
-    lathe([(0, 1.74), (.09, 1.8), (.12, 1.92), (.05, 2.05), (0, 2.12)], m='stone#b3aea2', seg=16, sm=3)
-    for i in ring(10):
-        tube([(.8, 0, 1.27), (.98, 0, 1.2), (1.08, 0, .85), (1.12, 0, .47)], [.025, .018, .02, .03], 'liquid#a8dcea', 6)
-    for i in ring(8, 0, 20):
-        tube([(.38, 0, 1.83), (.5, 0, 1.77), (.56, 0, 1.5), (.58, 0, 1.24)], [.018, .012, .014, .02], 'liquid#a8dcea', 6)
+    st = 'stone#b3aea2'
+    for i in range(16):  # paved apron
+        a0, a1 = i*22.5+.5, i*22.5+22
+        extr(np.vstack([arc(2.32, a0, a1, 4), arc(1.9, a1, a0, 4)]), .08, m='stone'+pick('#8f8b82', '#9a958b', '#858178'), plane='xy', b=.015)
+    for i in range(8):  # basin wall with raised panels, corner piers and a moulded coping
+        a = 45*i+22.5
+        ap = 1.8
+        w = 2*ap*math.tan(math.pi/8)
+        with at(rot=(0, 0, a+90)):
+            box(w-.1, .2, .5, (0, -ap+.1, .06), st, b=.01)
+            extr(rrect(w*.66, .28, .02, 3, 0, .31), .04, (0, -ap-.005, 0), st, b=.012)
+            for q in (-.28, 0, .28):  # carved rosette and swags
+                if q == 0:
+                    for k in range(8):
+                        with at(0, -ap-.028, .31, (0, k*45, 0)):
+                            extr(spline([(0, .015), (.022, .05), (0, .085), (-.022, .05)], 2, True), .02, m=st, b=.006)
+                    dot(.024, (0, -ap-.03, .31), st)
+                else:
+                    tube([(q-.14, -ap-.025, .39), (q, -ap-.045, .29), (q+.14, -ap-.025, .39)], [.012, .03, .012], st, 10, 4)
+            box(w-.06, .27, .05, (0, -ap+.1, .06), st, b=.018)
+        with at(rot=(0, 0, 45*i)):
+            box(.24, .24, .62, (ap/math.cos(math.pi/8)-.08, 0, .03), st, b=.015)
+            box(.3, .3, .07, (ap/math.cos(math.pi/8)-.08, 0, .62), st, b=.02)
+            lathe([(0, 0), (.08, 0), (.08, .02), (.045, .045), (.1, .12), (.09, .18), (.03, .22), (0, .225)], (ap/math.cos(math.pi/8)-.08, 0, .69), st, 11, soft=60)
+    lathe(rounded([(1.72, .54), (2.0, .54), (2.05, .565), (2.05, .605), (2.0, .63), (1.74, .63), (1.7, .6), (1.72, .54)], .015, 2), m=st, seg=8, soft=24)
+    cyl(1.76, .05, (0, 0, .04), 'marble#5f9aa4', seg=8, b=0)
+    def water(R0, R1, z, m, n=44, k=9, amp=.006):
+        def f(u, v):
+            a, r = u*TAU, R0+(R1-R0)*v
+            return r*math.cos(a), r*math.sin(a), z+amp*math.sin(r*34)*(1-.5*v)+amp*.7*math.sin(a*k+r*9)
+        sheet(f, n, 9, m, 0)
+    water(.13, 1.71, .47, 'liquid#3f9ab4')
+    # pedestal with scrolled feet, big bowl, small bowl, finial
+    lathe(rounded([(0, .07), (.42, .07), (.42, .3), (.36, .36), (.3, .38), (.3, .46), (.22, .54), (.17, .62), (.15, .78), (.19, .92), (.24, .96), (.24, 1.0), (.17, 1.04), (0, 1.04)], .025, 3), m=st, seg=26)
+    for i in ring(4, .2, 45):
+        slab(rounded([(0, .36), (.24, .36), (.26, .46), (.16, .5), (.09, .62), (.06, .8), (0, .84)], .04, 4, True), .1, .025, m=st)
+        torus(.045, .02, (.19, 0, .45), st, axis='y', seg=16, seg2=8)
+    lathe(rounded([(.0, 1.0), (.2, 1.0), (.4, 1.06), (.72, 1.18), (.88, 1.27), (.92, 1.31), (.9, 1.35), (.84, 1.345), (.7, 1.25), (.3, 1.16), (0, 1.15)], .02, 3), m=st, seg=32, flute=(12, .014))
+    torus(.895, .02, (0, 0, 1.345), st, seg=36, seg2=8)
+    water(.09, .84, 1.305, 'liquid#3f9ab4', 48, 7, .004)
+    lathe(rounded([(0, 1.15), (.15, 1.16), (.15, 1.3), (.1, 1.36), (.075, 1.48), (.09, 1.62), (.13, 1.67), (.13, 1.7), (.09, 1.72), (0, 1.72)], .015, 3), m=st, seg=22)
+    lathe(rounded([(0, 1.71), (.14, 1.72), (.32, 1.79), (.43, 1.86), (.45, 1.89), (.43, 1.915), (.39, 1.9), (.3, 1.84), (0, 1.8)], .012, 3), m=st, seg=24, flute=(9, .016))
+    water(.06, .39, 1.885, 'liquid#3f9ab4', 36, 5, .003)
+    lathe(spline([(0, 1.8), (.09, 1.82), (.055, 1.92), (.05, 1.97), (.1, 2.05), (.115, 2.12), (.06, 2.21), (.02, 2.28), (0, 2.3)], 4), m=st, seg=36, flute=(9, .06))
+    # falling water: curved streams that break into drops, with foam where they land
+    def fall(x0, z0, dx, z1, w, n):
+        for i in ring(n, 0, 11):
+            P = [(x0+dx*t, 0, z0+.05*math.sin(math.pi*min(1, t*3))-(z0-z1)*t*t) for t in np.linspace(0, 1, 9)]
+            tube(P, [w*.6, w, w*.75, w*.6, w*.9], 'liquid#a8dcea', 6, 0, flat=2.2)
+            for k in range(4):
+                dot(rand(.008, .018), (P[-2-k % 3][0]+rand(-.05, .05), rand(-.06, .06), P[-2-k % 3][2]+rand(-.05, .12)), 'liquid#d8f2f8')
+            for k in range(5):
+                a = k*1.26
+                dot(rand(.018, .034), (P[-1][0]+.05*math.cos(a), .05*math.sin(a), z1+.004), 'liquid#e4f6fa', (1, 1, .45))
+            pipe(.13, .118, .008, (P[-1][0], 0, z1), 'liquid#d8f2f8', 11, b=.002)
+    fall(.88, 1.34, .36, .475, .02, 10)
+    fall(.42, 1.9, .2, 1.31, .013, 8)
+    for i in ring(4, 0):
+        tube([(.03, 0, 2.24), (.1, 0, 2.36), (.2, 0, 2.3), (.28, 0, 1.9)], [.006, .008, .007, .009], 'liquid#a8dcea', 7, 5)
+    for i in range(16):
+        a, r = rand(0, TAU), rand(1.3, 1.62)
+        cyl(.02, .005, (r*math.cos(a), r*math.sin(a), .121), pick('gold', 'copper', 'silver'), seg=11)
 
 
 @asset('city', 'vending-machine-drinks', ST+' tycoon', 'soda machine shop')
 def _():
     c = 'paint#c42a30'
-    box(.95, .75, 1.85, (0, 0, .06), c, b=.03)
-    box(.9, .7, .06, m='black')
-    box(.62, .04, 1.25, (-.12, -.37, .52), 'black')
-    for r in range(4):
-        z = .58+r*.3
-        box(.58, .02, .015, (-.12, -.392, z-.01), 'steel')
+    box(.92, .7, .07, (0, .01, .02), 'black', b=.01)
+    for x in sides():
+        for y in sides():
+            cyl(.03, .03, (x*.38, y*.28, 0), 'steel', seg=14)
+    # cabinet as walls round a real display bay
+    box(.96, .64, 1.86, (0, .06, .07), c, b=.02)
+    extr(rrect(.98, 1.88, .05, 5, 0, 1.01), .14, (0, -.32, 0), c, holes=[rrect(.62, 1.28, .03, 4, -.12, 1.16), rrect(.56, .19, .02, 4, -.12, .3)], b=.025)
+    box(.66, .02, 1.32, (-.12, -.262, .5), 'plastic#e8ecee', b=0)
+    for s in sides():
+        box(.012, .1, 1.24, (-.12+s*.3, -.32, .54), 'glow#f4faff*1.1', b=.002)
+    P = ('#2f7fd0', '#e8b020', '#3f9a4a', '#e0602a', '#7a3fa8', '#e8e4da', '#1f9a9a', '#d8408a')
+    for r in range(5):
+        z = .555+r*.242
+        box(.6, .09, .012, (-.12, -.31, z-.012), 'steel', b=.002)
+        box(.6, .006, .035, (-.12, -.358, z-.024), 'black', b=.001)
         for k in range(6):
-            q = pick('paint#2f7fd0', 'paint#e8b020', 'paint#3f9a4a', 'paint#e8e4da', 'paint#e0602a')
-            cyl(.033, .13, (-.35+k*.092, -.39, z+.005), q, seg=12)
-            cyl(.028, .008, (-.35+k*.092, -.39, z+.135), 'steel', seg=12)
-    box(.6, .01, 1.22, (-.12, -.432, .54), 'glass', b=0)
-    box(.18, .03, .4, (.34, -.38, 1.0), 'plastic#2a2e34')
-    box(.13, .01, .07, (.34, -.397, 1.29), 'screen#3fd8a0')
-    for i in range(9):
-        box(.03, .012, .03, (.3+(i % 3)*.04, -.397, 1.06+(i//3)*.05), 'white', b=.004)
-    box(.55, .03, .18, (-.12, -.375, .2), 'black')
-    box(.9, .04, .2, (0, -.38, 1.67), 'glow#f4f0e0*.6')
-
-
+            x = -.36+k*.096
+            q = 'paint'+P[(r*3+k//2) % 8]
+            if r in (1, 3):  # bottles
+                lathe(rounded([(0, 0), (.028, 0), (.03, .01), (.03, .1), (.012, .15), (.012, .168), (0, .168)], .01, 2), (x, -.318, z), q, 16)
+                cyl(.0135, .014, (x, -.318, z+.166), 'white', seg=11)
+                lathe([(.0305, .035), (.031, .036), (.031, .085), (.0305, .086)], (x, -.318, z), 'white', 16)
+            else:  # cans
+                lathe(rounded([(0, 0), (.025, 0), (.032, .01), (.032, .115), (.026, .126), (.026, .13), (0, .126)], .004, 1), (x, -.318, z), q, 16)
+                lathe([(.0322, .06), (.0326, .062), (.0326, .078), (.0322, .08)], (x, -.318, z), 'white', 16)
+            text(str(r+1)+str(k), .016, (x, -.3615, z-.015), 'white', t=.0015)
+            tube([(x+.024*math.cos(a), -.345+a*.0025, z+.006+.024*math.sin(a)) for a in np.linspace(0, 9, 14)], .002, 'steel', 4, 0)
+    box(.62, .006, 1.28, (-.12, -.372, .52), 'glass', b=0)
+    # pay column
+    extr(rrect(.19, .78, .02, 4, .335, 1.17), .03, (0, -.4, 0), 'plastic#2a2e34', b=.008)
+    box(.14, .008, .075, (.335, -.415, 1.44), 'screen#1f8f6a*.8', b=0)
+    text('2.50', .034, (.335, -.42, 1.46), 'glow#c8ffe8*1.2', t=.002)
+    for i in range(12):
+        box(.032, .014, .028, (.292+(i % 3)*.043, -.416, 1.25+(i//3)*.037), 'steel', b=.004)
+        box(.008, .003, .01, (.292+(i % 3)*.043, -.4235, 1.259+(i//3)*.037), 'black', b=0)
+    slab(rrect(.13, .06, .01), .012, .004, (.335, -.418, 1.19), 'black')
+    box(.09, .016, .008, (.335, -.422, 1.187), 'glow#4cff8a*1.3', b=.002)
+    slab(rrect(.05, .07, .008), .01, .003, (.305, -.418, 1.09), 'steel')
+    box(.005, .013, .035, (.305, -.419, 1.075), 'black', b=0)
+    cyl(.016, .014, (.375, -.42, 1.09), 'steel', axis='y', seg=18)
+    box(.08, .02, .1, (.335, -.408, .84), 'black', b=.004)
+    box(.07, .006, .08, (.335, -.418, .855), 'steel', (12, 0, 0), b=.002)
+    for k in sides():
+        extr(rrect(.05, .032, .004, 3, .335+k*.03, .98), .003, (0, -.417, 0), 'paint#2f5fc0' if k < 0 else 'white', b=0)
+    with node('flap', -.12, -.36, .39):
+        box(.55, .014, .185, (0, 0, -.185), 'plastic#3a3f46', b=.005)
+        text('PUSH', .05, (0, -.009, -.12), 'white', t=.004)
+    # sign and side graphics
+    extr(rrect(.86, .13, .02, 4, 0, 1.878), .03, (0, -.395, 0), 'glow#f4f0e0*.6', b=.006)
+    text('COLD DRINKS', .07, (0, -.411, 1.843), 'paint#c42a30', t=.006)
+    for s in sides():
+        with at(s*.481, .06, 1.0, (0, 0, s*90)):
+            for i, q in enumerate(('white', 'paint#e8b020')):
+                w = np.array([(x, .1*math.sin(x*7)-i*.13+.12) for x in np.linspace(-.28, .28, 16)])
+                extr(np.vstack([w, w[::-1]-[0, .08]]), .004, m=q, b=0)
+        vent(.4, .16, 6, (s*.483, .06, .3), 'black', c, .012, (0, 0, s*90))
+    for z in (.45, 1.65):
+        cyl(.014, .08, (-.485, -.33, z), 'steel', seg=12)
