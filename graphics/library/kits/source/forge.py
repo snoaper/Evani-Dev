@@ -1013,7 +1013,7 @@ def finish():
             pos, nor, uv, col = pos[keep], nor[keep], uv[keep], col[keep]
             look = material(m)[0]
             if 'emissiveFactor' not in look:
-                k = trace(pos/size, nor)
+                k = unburied(trace(pos/size, nor), idx)
                 if spec_kind(m) in ('furs', 'strands', 'feather', 'barred'):
                     k = np.clip(.72+.28*k, .72, 1)  # hair grows out of the skin, so its roots would come out black
                 if look.get('alphaMode') != 'BLEND':
@@ -1022,6 +1022,21 @@ def finish():
             off = S.nodes[nd]-[0, 0, lift] if nd else np.zeros(3)
             out[nd][m] = (pos-off, nor, uv, np.clip(col, 0, 1), idx, off)
     return out
+
+
+def unburied(k, idx):
+    """Points sunk inside a neighbour see nothing; give them the shade of the visible points they connect to."""
+    for _ in range(2):
+        dark = k < .05
+        if not dark.any():
+            break
+        s, w = np.zeros(len(k)), np.zeros(len(k))
+        for a, b in ((0, 1), (1, 2), (2, 0), (1, 0), (2, 1), (0, 2)):
+            ok = ~dark[idx[:, b]]
+            np.add.at(s, idx[ok, a], k[idx[ok, b]])
+            np.add.at(w, idx[ok, a], 1)
+        k = np.where(dark & (w > 0), .7*s/np.maximum(w, 1), k)
+    return (k**4+.2**4)**.25  # even a deep crease gets some light
 
 
 def bounced(k, base, kind):

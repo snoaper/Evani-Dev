@@ -1,6 +1,7 @@
 """Parts shared by the batch 5 models: sculpted skins, bodies, masonry, roofs, wheels, tracks and cabs."""
 from families import *  # noqa: F401,F403
 import forge
+from families import text as lettering
 from forge import S
 import contextlib
 
@@ -585,7 +586,7 @@ def conetiles(r, h, at_=(0, 0, 0), m='clay', tw=.26, th=.3, t=.035, rag=.02, var
         return slabs(out, m, bev=t*.35, soft=52, grain='y')
 
 
-def spire(w, h, at_=(0, 0, 0), m='slate', tw=.26, th=.3, t=.03, deck='wood#4a3626', cap=.0):
+def spire(w, h, at_=(0, 0, 0), m='slate', tw=.26, th=.3, t=.03, deck='wood#4a3626', cap=.0, hips='trim'):
     """Four-sided tiled roof."""
     with at(*at_):
         L = math.hypot(w/2, h)
@@ -594,7 +595,7 @@ def spire(w, h, at_=(0, 0, 0), m='slate', tw=.26, th=.3, t=.03, deck='wood#4a362
             with at(rot=(0, 0, f*90)):
                 v = np.array([0, w/2, h])/L
                 shingles((-w/2, -w/2, 0), (1, 0, 0), v, w, L, m, tw, th, t, clip=lambda q: (w/2*q/L, w-w/2*q/L))
-                beam((-w/2, -w/2, .02), (0, 0, h+.04), .12, .07, 'trim', (-1, -1, 1.))
+                beam((-w/2, -w/2, .02), (0, 0, h+.04), .12, .07, hips, (-1, -1, 1.))
 
 
 def tframe(w, h, at_=(0, 0, 0), rot=(0, 0, 0), nx=4, holes=(), infill='plaster#e6dcc4', m='walnut', t=.16, brace=True, mid=.5, top=None):
@@ -719,6 +720,197 @@ def cobbles(w, d, at_=(0, 0, 0), m='stone', s=.3, h=.07, vary=.35, inside=None, 
             out.append((np.array([*c, h/2+rand(-.012, .012)]), rotm((rand(-3, 3), rand(-3, 3), rand(-3, 3))), (b-a-.02, d/ny-.02, h), rand(1-vary, 1)*np.array([1, rand(.96, 1), rand(.92, 1)])))
     with at(*at_):
         return slabs(out, m, bev=h*.3, soft=52)
+
+
+# letters the shared alphabet lacks
+_MORE = {'6': '453616050110304142331302', '8': '130405163645443313 130201103041423313', '9': '443313040516364541301001', ':': '2122 2425', '.': '2021', '/': '0046', '%': '0046 0516 3041'}
+
+
+def text(*a, **k):
+    """Raised lettering whose crossing strokes are fused, so no stroke casts a shadow inside another."""
+    import manifold3d as mf
+    n = len(S.parts)
+    new = {c: v for c, v in _MORE.items() if c not in GLYPH}
+    GLYPH.update(new)
+    lettering(*a, **k)
+    [GLYPH.pop(c) for c in new]
+    P = S.parts[n:]
+    if not P:
+        return None
+    del S.parts[n:]
+    c = np.mean([p.V.mean(0) for p in P], axis=0)
+    z = 1/max(np.ptp(np.vstack([p.V for p in P]), axis=0).max(), 1e-9)
+    M = []
+    for p in P:
+        V, inv = np.unique(np.round((p.V-c)*z, 7), axis=0, return_inverse=True)
+        M.append(mf.Manifold(mf.Mesh64(V, inv.reshape(-1)[p.F].astype(np.uint64))))
+    g = mf.Manifold.batch_boolean(M, mf.OpType.Add).to_mesh64()
+    keep, S.stack = S.stack, [np.eye(4)]
+    try:
+        return emit(np.asarray(g.vert_properties)[:, :3]/z+c, np.asarray(g.tri_verts).astype(int), P[0].mat, soft=30)
+    finally:
+        S.stack = keep
+
+
+# ---- growing things --------------------------------------------------------------------------------
+def strew(proto, items, m='leaf', soft=60, at_=(0, 0, 0)):
+    """Many copies of one small shape in a single mesh: items are (point, 3x3 axes or None, scale, colour)."""
+    V0, F0 = proto
+    V0, F0 = np.asarray(V0, float), np.asarray(F0, int)
+    V, F, C = [], [], []
+    for i, (p, A, s, c) in enumerate(items):
+        v = V0*s
+        V.append((v if A is None else v @ np.asarray(A).T)+p)
+        F.append(F0+i*len(V0))
+        C.append(np.tile(lin(c) if isinstance(c, str) else c, (len(V0), 1)))
+    return emit(np.vstack(V), np.vstack(F), m, at_, soft=soft, tint=np.vstack(C))
+
+
+def facing(n, spin=0.):
+    """Axes whose +Z points along n, turned by spin radians."""
+    n = unit(n)
+    a = unit(np.cross([0, 0, 1.] if abs(n[2]) < .95 else [0, 1., 0], n))
+    b = np.cross(n, a)
+    c, s = math.cos(spin), math.sin(spin)
+    return np.c_[a*c+b*s, b*c-a*s, n]
+
+
+def bud_(n=4, r=.5, h=1.):
+    """Small pointed floret standing on z = 0."""
+    return [(r*math.cos(i*TAU/n), r*math.sin(i*TAU/n), 0) for i in range(n)]+[(0, 0, h)], [(i, (i+1) % n, n) for i in range(n)]
+
+
+def star_flower(n=5, r=1., w=.42, lift=.25):
+    """Flat blossom of n petals, two triangles each, round a raised eye."""
+    V, F = [(0, 0, .1)], []
+    for i in range(n):
+        a = i*TAU/n
+        c, s = math.cos(a), math.sin(a)
+        k = len(V)
+        V += [(r*.55*c-w*r*s, r*.55*s+w*r*c, lift*.45), (r*c, r*s, lift), (r*.55*c+w*r*s, r*.55*s-w*r*c, lift*.45)]
+        F += [(0, k+2, k+1), (0, k+1, k)]
+    return V, F
+
+
+def whorl(n, L, w, tilt, r=0., z=0., start=0., m='leaf', jit=4, **k):
+    """Ring of petal()s leaning up by tilt degrees."""
+    for i in range(n):
+        a = start+i*360/n+rand(-jit, jit)
+        with at(rot=(0, 0, a)):
+            petal(L*rand(.94, 1.05), w*rand(.94, 1.05), m, (r, 0, z), (rand(-jit, jit), -tilt+rand(-jit, jit), 0), phase=rand(0, 6), **k)
+
+
+def fir(x, y, z, h, tint=('#1f4528', '#5c8f4a'), snow=0., spread=.26, tiers=10):
+    """Conifer of drooping cut-out sprays round a tapered trunk."""
+    tube([(x, y, z), (x+rand(-.01, .01)*h, y, z+h*.5), (x, y, z+h*.93)], [h*.028, h*.018, h*.003], 'wood#5a4432', 7, 2)
+    C, U, N, L, T, G = [], [], [], [], [], []
+    a_, b_ = lin(tint[0]), lin(tint[1])
+    for t in range(tiers):
+        f = t/(tiers-1)
+        n = round(12-6*f)
+        for i in range(n):
+            a = TAU*(i+.5*(t % 2)+rand(-.12, .12))/n
+            d = np.array([math.cos(a), math.sin(a), 0])
+            l = h*spread*(1.16-.8*f)*rand(.85, 1.12)
+            C.append([x, y, z+h*(.13+.76*f+rand(-.015, .015))])
+            U.append(d+[0, 0, -.5+.35*f+(.9*f if f > .85 else 0)])
+            N.append([0, 0, 1.]+d*.6)
+            L.append(l)
+            k = min(1, .25+.5*f+rand(-.12, .3))
+            c = a_+(b_-a_)*k
+            T.append(c+(lin('#eef4fa')-c)*(snow*rand(.55, 1) if snow else 0))
+            G.append(unit(d*.75+[0, 0, .55]))
+    C.append([x, y, z+h*.84]); U.append([0, 0, 1.]); N.append([0, -1., 0]); L.append(h*.17); T.append(b_ if not snow else lin('#eef4fa')); G.append(np.array([0, -.5, .8]))
+    L = np.array(L)
+    cards(C, U, N, L, L*.85, 'needles#ffffff', np.array(T), .3, smooth=np.array(G))
+
+
+def hexdist(X, Y):
+    """0 at the centre of a hexagon with corners at 1 on the X axis, 1 at its rim."""
+    X, Y = np.abs(X), np.abs(Y)
+    return np.maximum(Y, Y*.5+X*.8660254)/.8660254
+
+
+def hexbase(h=.2, strata=(('#5a4632', .3), ('#6f5539', .38), ('#7f6243', .32)), stones=('#8d877b', '#756f64'), m='stone', R=1.):
+    """Cut block of ground under a tile: strata with stones showing in the cut. Nothing reaches past the hexagon."""
+    z = 0.
+    rings, C = [], []
+    n = 8
+    P = np.vstack([circ(R, 6)[i]+(circ(R, 6)[(i+1) % 6]-circ(R, 6)[i])*j/n for i in range(6) for j in range(n)])
+    k = len(P)
+    V, F = [], []
+    lv = [(0., strata[0][0], 0)]
+    for i, (c, t) in enumerate(strata):
+        lv += [(z+.004 if i else 0., c, i), (z+h*t, c, i)]
+        z += h*t
+    for z_, c, i in lv[1:]:
+        w = .01*np.array([math.sin(j*1.7+i*2) for j in range(k)])*(0 < z_ < h-.001)
+        V += [np.c_[P*(.988+.006*(i % 2) if z_ < h-.001 else .996), z_+w]]
+        C += [np.array([lin(c)*rand(.85, 1.05) for _ in range(k)])]
+    for r in range(len(V)-1):
+        F += [f for j in range(k) for f in ((r*k+j, r*k+(j+1) % k, (r+1)*k+(j+1) % k), (r*k+j, (r+1)*k+(j+1) % k, (r+1)*k+j))]
+    b = len(V)*k
+    F += [(b, (j+1) % k, j) for j in range(k)]
+    emit(np.vstack([*V, [[0, 0, 0]]]), F, m, soft=40, tint=np.vstack([*C, [lin(strata[0][0])]]))
+    if stones:
+        a = circ(R, 6)
+        for i in range(6):
+            p, q = a[i], a[(i+1) % 6]
+            o = unit(p+q)
+            for _ in range(4):
+                t = rand(.1, .9)
+                s = rand(.03, .075)
+                c = p+(q-p)*t-o*(s*.32+.004)
+                rock(s*rand(1.1, 1.6), s*.6, s*.8, (c[0], c[1], rand(.03, h*.62)), m+pick(*stones), (0, 0, math.degrees(math.atan2(o[1], o[0]))+90), sub=1)
+    return h
+
+
+def ground(fn, n=26, z=.2, m='moss', edge=.12, soft=65, skirt=.03, R=1.):
+    """Relief for a tile: fn(X, Y) gives height above the rim and colour; heights fade to nothing at the rim so tiles meet."""
+    def f(X, Y):
+        h, c = fn(X, Y)
+        e = np.clip((1-hexdist(X, Y))/edge, 0, 1)
+        return z+h*e*e*(3-2*e), c
+    return terrain(f, R, n, m=m, hexa=True, skirt=skirt, soft=soft)
+
+
+def lawn(X, Y, freq=2.2, a='#4f7f2e', b='#86b04a', c='#a8a558', seed=3):
+    P = np.c_[X, Y, X*0]
+    k = .5+.5*smooth(P, freq, seed)
+    q = np.clip(smooth(P, freq*2.4, seed+4)*1.6-.55, 0, 1)
+    return mix(a, b, k)*(1-q[:, None])+lin(c)*q[:, None]
+
+
+def inhex_(k=.86, clear=()):
+    """Random point inside the tile, outside the circles (x, y, r) in clear."""
+    while True:
+        x, y = rand(-1, 1), rand(-.87, .87)
+        if hexdist(x, y) < k and all((x-a)**2+(y-b)**2 > r*r for a, b, r in clear):
+            return x, y
+
+
+def minispire(w, h, at_=(0, 0, 0), m='slate', q=.055):
+    """spire() for a tile, with its boards and tiles brought down to size."""
+    with at(*at_, s=q):
+        spire(w/q, h/q, m=m, tw=w/q/6, th=h/q/6, t=.08, hips='gloss#2a3038')
+
+
+def cottage(w, d, h, at_, rot=0., roof='clay#8a4a36', wall='plaster#e6dcc4', smoke=True, cols=8, rows=4):
+    """Small house for a tile: framed walls, tiled roof, lit windows, door and chimney."""
+    with at(*at_, rot=(0, 0, rot)):
+        box(w*1.05, d*1.06, h*.12, (0, 0, -h*.04), 'stone#8f8878', b=0); box(w, d, h, m=wall, b=0)
+        t = h*.09
+        for a in sides():
+            for b in sides():
+                box(t, t, h, (a*w/2, b*d/2, 0), 'walnut', b=0)
+            box(w, t*.6, t*.8, (0, a*(d/2), h*.48), 'walnut', b=0); box(t*.6, d, t*.8, (a*w/2, 0, h*.5), 'walnut', b=0); box(w+t*.6, t*.7, t, (0, a*d/2, h*.92), 'walnut', b=0); box(t*.7, d+t*.6, t, (a*w/2, 0, h*.925), 'walnut', b=0)
+        r = d*.52
+        gable2(w, d, r, (0, 0, h), roof, wall, w*.09, w*.025, tw=w*1.18/cols, th=math.hypot(d/2, r)*1.15/rows)
+        box(w*.17, t*.8, h*.66, (0, -d/2, .0), 'wood#6a4326', b=0); box(w*.23, t*.5, h*.72, (0, -d/2, 0), 'walnut', b=0)
+        for s in sides():
+            box(w*.15, t*.9, h*.3, (s*w*.3, -d/2, h*.36), 'glow#ffcf7a*.8', b=0); box(w*.2, t*.6, h*.4, (s*w*.3, -d/2, h*.31), 'walnut', b=0); box(w*.02, t*1.1, h*.28, (s*w*.3, -d/2, h*.37), 'walnut', b=0)
+        if smoke:
+            box(w*.13, w*.13, r*1.0, (w*.26, d*.12, h+r*.35), 'stone#8f8878', b=0); box(w*.17, w*.17, r*.09, (w*.26, d*.12, h+r*1.35), 'stone#6f695d', b=0)
 
 
 # ---- machines --------------------------------------------------------------------------------------
@@ -988,9 +1180,9 @@ def petal(L, w, m='leaf', at_=(0, 0, 0), rot=(0, 0, 0), cup=.3, curl=.2, shape=.
     a, b = lin(c0), lin(c1)
     e = lin(edge) if edge else b
     for i in range(nu+1):
-        u = i/nu
+        u = 1-(1-i/nu)**1.55
         k = (u/shape if u < shape else (1-u)/(1-shape))
-        half = w/2*max(base*(1-u), math.sin(min(max(k, 0), 1)*math.pi/2)**(.75 if u < shape else .62-.25*(tip < 0)))
+        half = w/2*max(base*(1-u), math.sin(min(max(k, 0), 1)*math.pi/2)**(.75 if u < shape else .54))
         for j in range(nv+1):
             v = 2*j/nv-1
             n = tip*L*max(0, u-.75)*(1-abs(v)*2)*2
@@ -1061,6 +1253,14 @@ def grass(n, R, h, w=.012, at_=(0, 0, 0), tint=('#3f6a26', '#a8c860'), inside=No
                 C += [a_+(tip-a_)*t]*(2 if j < 2 else 1)
             F += [(k, k+1, k+3), (k, k+3, k+2), (k+2, k+3, k+4)]
     return emit(V, F, m='leaf', at_=at_, soft=60, tint=np.array(C))
+
+
+def loft(rings, m='paint', *a, tint=None, **k):
+    """loft whose colours may leave out the two cap centres."""
+    if isinstance(tint, np.ndarray) and tint.ndim == 2 and k.get('caps', True) and k.get('closed', True) and len(tint) == len(rings)*len(rings[0]):
+        n = len(rings[0])
+        tint = np.vstack([tint, tint[:n].mean(0), tint[-n:].mean(0)])
+    return forge.loft(rings, m, *a, tint=tint, **k)
 
 
 def terrain(fn, R=1., n=26, at_=(0, 0, 0), m='leaf', hexa=True, skirt=.03, soft=60):

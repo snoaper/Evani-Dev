@@ -49,6 +49,7 @@ def ironed(w, h, at_=(0, 0, 0), tone=GREY):
 
 @asset('military', 'tower-archer-outpost', TD, 'defence fortification bow')
 def _():
+    rich(2.5)
     footing(1.22)
     door_, slits = -90, (0, 125, 215)
     lathe([(0, .03), (.93, .03), (.74, 1.86), (0, 1.86)], m='stone#5c584f', seg=36)
@@ -134,6 +135,7 @@ def _():
 
 @asset('military', 'tower-cannon-bastion', TD+' artillery', 'defence fortification gun')
 def _():
+    rich(1.9)
     B = ('#8a8d92', '#a2a4a6', '#6e7178')
     footing(1.62, '#666970', 18)
     # battered eight-sided bastion with quoins
@@ -319,6 +321,7 @@ def _():
 
 @asset('military', 'tower-flame-brazier', TD, 'defence fire')
 def _():
+    rich(1.0)
     B = ('#7a5a4c', '#8e6a58', '#5e443a')
     footing(1.24, '#54403a', 14)
     lathe([(0, .03), (.92, .03), (.76, 1.62), (0, 1.62)], m='stone#3e2e28', seg=8, soft=10)
@@ -366,6 +369,7 @@ def _():
 @asset('military', 'tower-tesla-coil', TD+' factory-automation', 'defence electric lightning')
 def _():
     save(1.3)
+    rich(4.4)
     # plated plinth
     extr(circ(1.16, 8, start=22.5), .16, (0, 0, .08), m='concrete', plane='xy', b=.03)
     cyl(1.0, .10, (0, 0, .16), 'gunmetal', seg=40, b=.015)
@@ -450,6 +454,7 @@ def _():
 @asset('military', 'tower-ballista-siege', TD+' grand-strategy', 'defence wooden bolt')
 def _():
     save(1.2)
+    rich(1.9)
     g = np.random.default_rng(5)
     H = 2.15
     leg = lambda x, y, z: (x*(1.02-.28*z/H), y*(1.02-.28*z/H), z)
@@ -562,6 +567,7 @@ def _():
 @asset('military', 'tower-poison-totem', TD+' survivors-like', 'defence jungle voodoo')
 def _():
     save(1.2)
+    rich(3.3)
     g = np.random.default_rng(8)
     def mound(u, v):
         a, r = u*TAU, 1.22*(1-v)
@@ -661,6 +667,7 @@ def _():
 @asset('military', 'tower-gatling-modern', TD+' cover-shooter', 'defence machine gun steel')
 def _():
     save(1.2)
+    rich(1.4)
     OL, DK = 'paint#5a6a4a', 'paint#48553b'
     # cast pad with embedded plate and hazard edge
     extr(circ(1.18, 6), .22, (0, 0, .11), m='concrete', plane='xy', b=.03)
@@ -858,7 +865,7 @@ def bugleg(P, r, m, spines=0, claw=True, hair=None):
         tube([p, e], [r*.22, r*.02], m, 5, 0)
 
 
-def lathe_between(p, q, r0, r1, m, seg=8):
+def lathe_between(p, q, r0, r1, m, seg=12):
     p, q = np.asarray(p, float), np.asarray(q, float)
     tube([p, p+(q-p)*.55, q], [r0*.8, r1, r1*.75], m, seg, 0)
 
@@ -1030,10 +1037,9 @@ def _():
     k = 'gloss#1f1612'
     z = .42
     # thorax and head under a dense coat
-    sculpt([ell((0, -.08, z), (.150, .160, .145), '#e0a838')], .02, .016, 'fur~.14', disp=lambda P: .004*np.sin(P[..., 0]*120+np.sin(P[..., 1]*80)*2)*np.sin(P[..., 2]*110))
+    sculpt([ell((0, -.08, z), (.150, .160, .145), '#e8b040')], .02, .014, 'snow~.2')
+    fur(.075, (0, .75, .25), w=.42, n=1500, lift=.62, bend=.35)
     sculpt([ell((0, -.31, z-.02), (.105, .075, .115), '#1f1612'), cone((0, -.36, z-.09), (0, -.385, z-.135), .045, .030, '#2a1d16'), cone((0, -.22, z-.01), (0, -.16, z), .05, .05, '#1f1612')], .02, .014, 'gloss')
-    P, N = on_ball(620, (0, -.08, z), (.148, .158, .143), -.75)
-    fuzz(P, N, .055, ('#f0b840', '#f8cc66', '#d89a30'), .065, seed=2, lay=(0, .5, 0), curl=.35)
     P, N = on_ball(140, (0, -.31, z-.01), (.080, .060, .105), -.35, 5)
     fuzz(P, N, .032, ('#c8902a', '#e8c06a'), .06, seed=4)
     # abdomen of overlapping plates, banded, with a hair fringe on each
@@ -1346,7 +1352,7 @@ def _():
         ball(.010, (s*.061, -.668, .137), 'gloss#d8c09a', seg=9, rows=6)
     tube([(-.026, -.600, .160), (0, -.607, .154), (.026, -.600, .160)], .0045, 'gloss#5a4028', 6)
     # glistening trail
-    sheet(lambda u, v: ((u-.5)*(.20-.04*v)+.02*math.sin(v*5), .42+.42*v, .006+.004*math.sin(u*math.pi)), 6, 10, 'liquid#cfdcd8', .004)
+    sheet(lambda u, v: ((u-.5)*.19*(1-.55*v**2+.10*math.sin(v*17+u*2))*max(.02, 1-v**6)+.035*math.sin(v*5), .42+.46*v, .002+(.007+.003*math.sin(v*23+u*9))*math.sin(u*math.pi)), 14, 36, 'liquid~.5#b9b49a', .003)
 
 
 @asset('creatures', 'caterpillar-striped', IN+' virtual-pet', 'insect bug larva')
@@ -1511,7 +1517,7 @@ def _():
                 d = np.array([s*math.cos(r), math.sin(r), 0])
                 p = np.array([s*.02, y, -.02])
                 tube([p, p+d*l*.5+[0, 0, -.03], p+d*l*.75+[0, 0, -.12]], [.009, .008, .004], 'fur'+pk, 7, 2)
-            with node('wing_l' if s > 0 else 'wing_r', s*.03, 0, .025, (0, -s*8, 0)):
+            with node('wing_l' if s > 0 else 'wing_r', s*.03, 0, .025, (0, -s*24, 0)):
                 FW = [(0, -.070), (.10, -.175), (.23, -.250), (.37, -.285), (.475, -.290), (.490, -.262), (.455, -.180), (.420, -.095), (.375, -.010), (.300, .040), (.150, .045), (0, .0)]
                 HW = [(0, -.02), (.12, -.015), (.245, .005), (.305, .075), (.290, .165), (.235, .245), (.190, .330), (.185, .440), (.225, .560), (.265, .650), (.255, .720), (.205, .715), (.160, .620), (.120, .480), (.085, .330), (.045, .190), (.015, .080), (0, .015)]
                 def tone(lead):
@@ -1575,6 +1581,7 @@ def wn(x, y, f, seed=0):
 
 @asset('nature', 'cliff-face-granite', LAND, 'rock terrain mountain')
 def _():
+    rich(1.9)
     g = np.random.default_rng(41)
     tones = ('#6a6a6e', '#8a888a', '#a39e98', '#7a7672')
     Q = [slab((0, .55, 1.0), (2.75, .55, 1.0), .15)]
@@ -1659,6 +1666,7 @@ def _():
 
 @asset('nature', 'river-rocks-stream', LAND+' fishing', 'water creek terrain')
 def _():
+    rich(1.0)
     g = np.random.default_rng(43)
     mid = lambda y: .22*math.sin(y*1.7)
     bed = lambda x, y: .02+.42*min(1, max(0, (abs(x-mid(y))-.45)/.75))**1.4+.035*wn(x, y, 3, 2)
@@ -1691,14 +1699,16 @@ def _():
         return x, y, z
     def wt(u, v):
         x, y, z = water(u, v)
-        q = np.array(blend('#1f5a5e', '#5fb0b4', min(1, abs(2*u-1)**1.6+.25+.25*math.sin(x*14+y*7))))
+        q = np.array(blend('#1f5a5e', '#5fb0b4', min(1, abs(2*u-1)**1.6+.25+.25*wn(x*1.6, y*.7, 5, 9))))
         f = 0.
         for a, b, r in big:
             d = math.hypot(x-a, y-b)
-            f = max(f, math.exp(-((d-r*.54)/.045)**2), .8*math.exp(-((x-a)/(r*.32))**2-((y-b+r*.85)/(r*.5))**2)*(.55+.45*math.sin((x-a)*34)))
+            f = max(f, math.exp(-((d-r*.54)/.045)**2), .8*math.exp(-((x-a)/(r*.32))**2-((y-b+r*.85)/(r*.5))**2)*(.45+.75*wn(x*3, y*.8, 9, 6)))
         f = .85*f
         return q*(1-f)+np.array(lin('#f2fafa'))*f
-    toned(water, 46, 74, 'liquid~.5', wt)
+    toned(water, 60, 100, 'liquid~.5', wt)
+    for v_, fl in ((0, False), (1, True)):
+        toned(lambda u, v: (lambda p: (p[0], p[1], p[2]*v+(1-v)*min(p[2], bed(p[0], p[1]))))(water(u, v_)), 60, 4, 'liquid~.5', lambda u, v: np.array(blend('#123c40', '#4a9aa0', v)), flip=fl)
     for i, (x, y, r) in enumerate(big):
         c = ('#7f7d78', '#94908a', '#6c6f73')[i % 3]
         sculpt([ell((0, 0, 0), (r*.60, r*.50, r*.42)), ell((r*.12, r*.08, r*.04), (r*.46, r*.42, r*.38))], r*.3, r*.075, 'stone', disp=lambda P: r*.05*waves(P.reshape(-1, 3), 3.4/r, i).reshape(P.shape[:-1]), at_=(x, y, .19), rot=(0, 0, 40*i), shade=lambda P: np.array(lin(c))*(np.where(P[:, 2] < .045, .50, 1.)*(1+.18*waves(P, 9, i)))[:, None])
@@ -1759,6 +1769,7 @@ def foam(P, g, k=.09, m='wax#f4fbff'):
 
 @asset('nature', 'waterfall-cliff', LAND, 'water rock terrain')
 def _():
+    rich(1.9)
     g = np.random.default_rng(44)
     tones = ('#5c625f', '#7c807a', '#949488', '#666a62')
     Q = [slab((0, 1.05, 1.5), (2.55, .55, 1.5), .2)]
@@ -1819,6 +1830,7 @@ def _():
         w = math.sin(min(1, r/1.6)*math.pi/2)
         ray = max(0, math.sin(a*9+1.3*math.sin(a*2)))**3
         z = prof(r*(1+.05*math.sin(a*3+1)*w))*(1+(.13*math.sin(a*5)+.07*math.sin(a*11))*w)+(.05*ray*max(0, 2.75-r)*(r > 1.6)*min(1, (r-1.6)*3))+.035*wn(r*math.cos(a), r*math.sin(a), 4, 3)*min(1, (2.75-r)*3)
+        z -= .085*(1-abs(wn(r*math.cos(a), r*math.sin(a), 3.2, 21)))**5*min(1, max(0, 2.6-r)*2)*min(1, r)-.028*wn(r*math.cos(a), r*math.sin(a), 11, 22)*min(1, max(0, 2.75-r)*3)
         return r*math.cos(a), r*math.sin(a), max(0, z)
     def tone(P, u, v):
         r, a = .02+2.73*v, u*TAU
@@ -1827,19 +1839,21 @@ def _():
         q = q*(1-.55*ray*np.clip((r-1.55)*4, 0, 1)*np.clip((2.75-r)*1.5, 0, 1))
         for b in (1.08, 1.38):
             q = q*(1+.5*math.exp(-((r-b)/.03)**2))
-        return q*(1+.16*wn(P[0], P[1], 9, 7))
-    ground(land, 96, 40, tone, 'soil', True)
+        c = (1-abs(wn(P[0], P[1], 3.2, 21)))**5
+        q = q*(1-.45*c)+np.array(lin('#b08a62'))*.45*max(0, wn(P[0], P[1], 2.1, 25))*np.clip((r-1.3)*2, 0, 1)
+        return q*(1+.20*wn(P[0], P[1], 9, 7))
+    ground(land, 150, 62, tone, 'soil', True)
     # molten fissures running up the wall
     for i in range(11):
         a = i*TAU/11+g.uniform(-.2, .2)
-        q, n = [], 9
+        q, n = [], 22
         L = g.uniform(1.0, 1.75)
         for k in range(n):
             r = .45+(L-.45)*k/(n-1)
-            b = a+.10*math.sin(k*1.9+i)+.05*math.sin(k*4.1)
+            b = a+.10*math.sin(k*.78+i)+.06*math.sin(k*1.7)+.03*math.sin(k*3.1+i)
             u = (b/TAU) % 1
             q.append(np.array(land(u, (r-.02)/2.73))+[0, 0, .004])
-        tube(q, [.040*(1-k/n)+.006 for k in range(n)], 'glow#ff5a14*1.6', 6, 2)
+        tube(q, [(.040*(1-k/n)+.006)*(1+.35*math.sin(k*2.3+i)) for k in range(n)], 'glow#ff5a14*1.6', 6, 0)
     # the meteorite: cratered crust split over a molten heart
     with at(.02, 0, .52, (12, -14, 30), 1.18):
         pits = [np.array(p)/np.linalg.norm(p) for p in g.normal(size=(15, 3))]
@@ -1934,6 +1948,7 @@ def _():
         ridge = abs(math.sin(a*5.5+.9*math.sin(a*2)+r*1.3))**.7
         z = z*(1+.10*math.sin(a*3+1))-.20*ridge*min(1, (r-.4)*1.8)*min(1, max(0, 2.75-r)*1.2)
         z += .045*wn(r*math.cos(a), r*math.sin(a), 5, 2)*min(1, (2.75-r)*2)
+        z += (.030*wn(r*math.cos(a), r*math.sin(a), 13, 12)-.075*(1-abs(wn(a*3.2, r*.5, 2.6, 14)))**6)*min(1, max(0, 2.72-r)*2)*min(1, r)
         z = min(z, 2.06+.10*math.sin(a*4+.6)+.05*math.sin(a*9))
         d = near(a, r)
         lip = min((abs((a-path(a0, r)+math.pi) % TAU-math.pi) for a0, _ in flows))
@@ -1941,7 +1956,7 @@ def _():
             z -= .30*math.exp(-(lip/.22)**2)*(1-(r-.40)/.22*.6)
         z += .055*math.exp(-((d-.17)/.05)**2)-.055*math.exp(-(d/.10)**2)
         return max(0, z)
-    rs = np.r_[0, .2, .38, .40, .44, .49, .55, np.linspace(.62, 2.75, 38)]
+    rs = np.r_[0, .2, .38, .40, .44, .49, .55, np.linspace(.62, 2.75, 60)]
     def land(u, v):
         a = u*TAU
         return v*math.cos(a), v*math.sin(a), hgt(a, v)
@@ -1950,12 +1965,13 @@ def _():
         z = hgt(a, v)
         q = np.array(blend('#5a4a44', '#2c2626', np.clip(z/2.0, 0, 1)))
         q = q*(1+.22*wn(v*math.cos(a), v*math.sin(a), 6, 8))*(1-.35*abs(math.sin(a*5.5+.9*math.sin(a*2)+v*1.3)))
+        q = q*(1-.5*(1-abs(wn(a*3.2, v*.5, 2.6, 14)))**6)+np.array(lin('#7a6a60'))*.35*max(0, wn(v*math.cos(a), v*math.sin(a), 13, 12))
         d = near(a, v)
         k = math.exp(-(d/.20)**2)
         if v < .56:
             k = max(k, .8)
         return q*(1-k*.75)+np.array(lin('#8a2a10'))*k*.75
-    toned(land, 110, 0, 'stone', tone, loop=True, vs=rs)
+    toned(land, 176, 0, 'stone', tone, loop=True, vs=rs)
     # crater lake with a broken crust
     cyl(.47, .03, (0, 0, 1.68), 'glow#ff7a1a*1.7', seg=36, b=0)
     for i in range(15):
@@ -1963,8 +1979,8 @@ def _():
         extr([(k*math.cos(b), k*math.sin(b)) for b, k in ((j*TAU/6+i, g.uniform(.035, .065)) for j in range(6))], .022, (r*math.cos(a), r*math.sin(a), 1.716), 'stone#2a2220', 'xy', b=.004)
     # rivers of lava, brightest in the middle, rafts of crust riding on them
     for a0, l in flows:
-        R = np.linspace(.40, .42+1.95*l, 26)
-        W = [.10+.03*math.sin(r*7)+.05*max(0, (r-1.9*l)/.6) for r in R]
+        R = np.linspace(.40, .42+1.95*l, 64)
+        W = [.10+.03*math.sin(r*7)+.014*math.sin(r*31+a0)+.05*max(0, (r-1.9*l)/.6) for r in R]
         W[-1] = .03
         for k, (w, dz, c) in enumerate(((1.0, .012, 'glow#e83a08*1.5'), (.55, .026, 'glow#ffa02a*1.9'))):
             V = []
@@ -1977,10 +1993,11 @@ def _():
                     V.append((*(p+s*e*wd*w), z+h+dz+.01))
             F = [f for i in range(len(R)-1) for j in range(3) for f in ((i*4+j, (i+1)*4+j, (i+1)*4+j+1), (i*4+j, (i+1)*4+j+1, i*4+j+1))]
             emit(V, F, c, soft=70)
-        for i in range(3, 25, 2):
+        for i in range(6, 62, 5):
+            i += int(g.integers(-2, 3))
             a = path(a0, R[i])
             e = g.uniform(-.55, .55)*W[i]
-            rock(.075, .055, .035, (R[i]*math.cos(a)-e*math.sin(a), R[i]*math.sin(a)+e*math.cos(a), hgt(a, R[i])+.035), 'stone#2a2220', (0, 0, math.degrees(a)), seed=i, sub=1)
+            rock(g.uniform(.05, .10), g.uniform(.035, .07), .035, (R[i]*math.cos(a)-e*math.sin(a), R[i]*math.sin(a)+e*math.cos(a), hgt(a, R[i])+.035), 'stone#2a2220', (0, 0, math.degrees(a)), seed=i, sub=1)
     # ash column of billowing smoke
     Q = []
     for i in range(20):
@@ -2015,6 +2032,7 @@ def _():
 def _():
     g = np.random.default_rng(48)
     save(1.1)
+    rich(2.5)
     with at(0, 0, 2.45):
         rim = lambda a: 1.62*(1+.07*math.sin(3*a+.5)+.05*math.sin(5*a)+.025*math.sin(11*a))
         # hanging rock with ragged roots of stone
@@ -2124,6 +2142,7 @@ def _():
 
 @asset('nature', 'cave-entrance', LAND+' dungeon-crawler', 'rock terrain dark tunnel')
 def _():
+    rich(3.3)
     g = np.random.default_rng(49)
     tones = ('#6c6a63', '#87847a', '#9c978a', '#736f66')
     Q = [ell((0, .75, .55), (2.35, 1.45, 1.85)), ell((-1.45, .55, .35), (1.10, 1.0, 1.25)), ell((1.55, .60, .30), (1.05, 1.0, 1.05)), ell((.35, .95, 1.75), (1.05, .85, .75)), slab((0, -.42, 1.95), (1.05, .42, .20), .10, rot=(-8, 4, 0)), slab((-1.02, -.55, .85), (.28, .34, .95), .08, rot=(0, 6, 8)), slab((1.05, -.52, .75), (.30, .34, .88), .08, rot=(0, -7, -6))]
@@ -2195,6 +2214,7 @@ def _():
 
 @asset('nature', 'stalagmites-cave-glow', LAND+' dungeon-crawler metroidvania', 'underground mushroom crystal')
 def _():
+    rich(1.0)
     g = np.random.default_rng(50)
     tones = ('#4e4c56', '#68666f', '#7e7a82', '#5a5562')
     spots = [(0, 0, 1.95, .27), (-.42, .30, 1.45, .22), (.46, .24, 1.25, .21), (.18, -.44, .92, .17), (-.34, -.34, .74, .15), (.78, -.18, .70, .14), (-.82, -.02, .86, .16), (.10, .72, 1.10, .19), (-.62, .74, .62, .13), (.74, .66, .74, .14), (-.98, -.52, .34, .09), (.50, -.80, .44, .10)]
@@ -2205,15 +2225,15 @@ def _():
         ph = i*1.7
         def R(t, a):
             k = r*((1-t)**.72*.80+.07+.75*max(0, 1-t*6)**2)
-            k *= 1+.075*math.sin(t*h*30+.5*math.sin(a*2+ph))+.07*math.sin(a*5+ph+t*2)+.05*math.sin(a*9-t*5)
+            k *= 1+.060*(1-abs(math.sin(t*h*13+.9*math.sin(a*2+ph)+.5*math.sin(a*5-ph))))**2*2+.09*math.sin(a*5+ph+1.4*math.sin(t*6))+.06*math.sin(a*11-t*9+ph)+.10*wn(a*.9+i*3, t*h*3, 2.2, 31)
             return max(.012, k*(1 if t < .97 else ((1-t)/.03)**.5))
         def T(t, a):
-            w = .5+.5*math.sin(t*h*30+.5*math.sin(a*2+ph))
-            c = np.array(blend('#5a5664', '#a8a0a4', w*.55+.45*t))
+            w = .5+.5*math.sin(a*11-t*9+ph)*(.5+.5*math.sin(t*h*13+.9*math.sin(a*2+ph)))
+            c = np.array(blend('#5a5664', '#c0b4a8', np.clip(w*.50+.35*t+.25*wn(a*.9+i*3, t*h*3, 5, 33), 0, 1)))
             gl = max(0, 1-t*h/.55)
             return c*(1-.30*gl)+np.array(lin('#2ac0b0'))*.30*gl
         lean = g.uniform(-.05, .05, 2)
-        sweep([(x+lean[0]*t*h, y+lean[1]*t*h, .03+h*t) for t in np.linspace(0, 1, int(12+h*20))], R, 'gloss', T, n=22)
+        sweep([(x+lean[0]*t*h, y+lean[1]*t*h, .03+h*t) for t in np.linspace(0, 1, int(14+h*28))], R, 'stone~.5', T, n=28)
         ball(.012, (x+lean[0]*h, y+lean[1]*h, .03+h+.10+.05*(i % 3)), 'gem#8ae8f0', s=(.8, .8, 1.3), seg=8, rows=6)
     # luminous pool
     toned(lambda u, v: (.52+.36*v*math.cos(u*TAU), -.58+.27*v*math.sin(u*TAU), .172+.004*math.sin(v*22)), 34, 8, 'gloss', lambda u, v: np.array(blend('#0c6a78', '#7af4ea', v**1.5*.8+.2*max(0, math.sin(v*22)))), loop=True)
