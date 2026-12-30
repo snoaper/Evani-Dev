@@ -164,6 +164,29 @@
   "sources": {},
   "own_textures": true
  },
+ "manhole-cover": {
+  "title": "Manhole cover",
+  "tags": [
+   "cast",
+   "cover",
+   "drain",
+   "iron",
+   "road",
+   "utility"
+  ],
+  "size_m": [
+   0.8,
+   0.052,
+   0.8
+  ],
+  "triangles": 28528,
+  "bytes": 1519984,
+  "moving_parts": [
+   "cover"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
  "park-bench": {
   "title": "Park bench",
   "tags": [
@@ -182,6 +205,24 @@
   ],
   "triangles": 20996,
   "bytes": 1205444,
+  "sources": {},
+  "own_textures": true
+ },
+ "parking-meter": {
+  "title": "Parking meter",
+  "tags": [
+   "coin",
+   "meter",
+   "parking",
+   "street"
+  ],
+  "size_m": [
+   0.184,
+   1.488,
+   0.15
+  ],
+  "triangles": 8286,
+  "bytes": 686188,
   "sources": {},
   "own_textures": true
  },
@@ -221,6 +262,25 @@
   ],
   "triangles": 7040,
   "bytes": 715704,
+  "sources": {},
+  "own_textures": true
+ },
+ "picnic-table": {
+  "title": "Picnic table",
+  "tags": [
+   "bench",
+   "garden",
+   "park",
+   "table",
+   "wood"
+  ],
+  "size_m": [
+   1.808,
+   0.79,
+   1.61
+  ],
+  "triangles": 16886,
+  "bytes": 1348020,
   "sources": {},
   "own_textures": true
  },
