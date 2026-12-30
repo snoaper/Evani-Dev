@@ -8,7 +8,7 @@ glass('honey_amber', '#d98a1c', .95, .04, 1.49)
 
 @material
 def wine_red(n):
-    x, y, z = n.xyz(n.lc); return dict(color=n.mix('#2c0208', '#8a0f1e', ((x * x + y * y) ** .5).step(.034, .0425) * z.step(.120, .127)), rough=.05)
+    x, y, z = n.xyz(n.lc); return dict(color=n.mix('#2c0208', '#8a0f1e', ((x * x + y * y) ** .5).step(.034, .0425) * z.step(.120, .127)), rough=.14)
 
 @material
 def jam_red(n):

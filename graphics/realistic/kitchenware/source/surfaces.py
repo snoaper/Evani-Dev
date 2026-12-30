@@ -60,6 +60,7 @@ def nonstick(n):
 def wood(name, light, mid, dark, ring=170, rough=.5, pore=.5, sheen=.0):
     """Wood whose grain runs along local x."""
     def fn(n):
+        use = n.attr('used'); dust = n.attr('dust')
         p = n.lc; q = n.shift(p, n.vec(0, n.var * .4, n.var * .23)); x, y, z = n.xyz(q)
         wob = n.noise(9, 3, .5, at=n.stretch(q, .35, 1, 1)) * .030 + n.noise(60, 2, .5, at=n.stretch(q, .1, 1, 1)) * .0016
         r = ((y + .035) * (y + .035) + (z - .05) * (z - .05)) ** .5 + wob
@@ -69,7 +70,9 @@ def wood(name, light, mid, dark, ring=170, rough=.5, pore=.5, sheen=.0):
         t = band * .5 + (fib - .5) * .7 + (big - .5) * .7 + .28
         c = n.ramp(t, (.08, light), (.5, mid), (.95, dark)); c = n.tint(c, 1 - po * .35 * pore)
         d = grime(n, .005); c = n.tint(c, 1 - d * .4)
-        return dict(color=c, rough=rough + (fib - .5) * .2 + po * .1 - sheen * band * .05, height=fib * .00010 - po * .00012 * pore + band * .00003)
+        st = (use + (big - .5) * .9 + (n.noise(70, 4, .7) - .5) * .7).step(.35, 1.0); c = n.mix(c, n.tint(c, .42), st * .8)
+        fl = (dust + (n.noise(600, 4, .75) - .5) * 1.5 + (n.noise(24, 4) - .5) * 1.4).step(.45, .9); c = n.mix(c, '#efe8da', fl * .75)
+        return dict(color=c, rough=rough + fl * .3 + (fib - .5) * .2 + po * .1 - sheen * band * .05, height=fib * .00010 - po * .00012 * pore + band * .00003)
     fn.__name__ = name; return material(fn)
 
 wood('beech', '#d9b383', '#c4935f', '#a5723f', 160, .56, .7)
@@ -86,7 +89,7 @@ def glaze(name, base, tint2, rough=.12, speck=None, rim=None, crackle=0, wave=.0
             v = n.voro(260); k = (1 - v.step(.05, .17)) * n.voro(260, out='Color').step(.68, .72); v2 = n.voro(620); k2 = (1 - v2.step(.08, .2)) * n.voro(620, out='Color').step(.8, .84)
             c = n.mix(c, speck, k * .85 + k2 * .6)
         if rim: c = n.mix(c, rim, (n.edge(.0022) + n.attr('rim')).clamp() * n.noise(120, 4).step(.2, .55))
-        return dict(color=c, rough=rough + n.noise(70, 4).step(.5, .75) * .07, height=h + n.noise(900, 2) * .000008)
+        return dict(color=c, rough=rough + n.noise(70, 4).step(.5, .75) * .07 + scuffs(n, 110, .010) * .14, height=h + n.noise(900, 2) * .000008)
     fn.__name__ = name; return material(fn)
 
 glaze('porcelain', '#eceae4', '#e6e3dc', .10)
