@@ -1,8 +1,13 @@
 """Batch 2: houses with real wall openings, laid roof courses, joinery, gutters and planting. Fronts face -Y."""
+import detail
 from batch_02_kit import *  # noqa: F401,F403
 
 HS = 'life-sim city-builder open-world-crime-sandbox tycoon'
 ROOM = 'paint#15181c'
+
+
+def thrifty():
+    S.budget = 16000
 
 
 def quads(Q, m, tint=None, soft=20, grain=None):
@@ -20,8 +25,10 @@ def tones(n, *cols, v=.12):
 
 
 # ---- roofs
-def slope(P, m, cols, cw=.3, ch=.24, lift=.035, deck='wood#5a4634', t=.1, wild=.0, barrel=False, v=.16):
+def slope(P, m, cols, cw=.36, ch=.27, lift=.035, deck='paint#5a4634', t=.1, wild=.0, barrel=False, v=.16):
     """Lay shingles or tiles on a roof plane. P is eave-left, eave-right, ridge-right, ridge-left seen from outside."""
+    if S.lean > 1.01:
+        cw, ch = cw*1.22, ch*(1.12 if barrel else 1.2)
     P = np.asarray(P, float)
     e = P[1]-P[0]
     W = np.linalg.norm(e)
@@ -38,7 +45,7 @@ def slope(P, m, cols, cw=.3, ch=.24, lift=.035, deck='wood#5a4634', t=.1, wild=.
         F = [(0, 2, 1), (0, 3, 2), (4, 5, 6), (4, 6, 7)]+[f for i in range(k) for f in ((i, (i+1) % k, k+(i+1) % k), (i, k+(i+1) % k, k+i))]
         emit(V, F, deck, soft=20)
     rows = max(2, round(H/ch))
-    Q, C = [], []
+    Q, lips = [], []
     R = []
     for r in range(rows):
         v0, v1 = r/rows, min(1, (r+1.12)/rows)
@@ -60,8 +67,10 @@ def slope(P, m, cols, cw=.3, ch=.24, lift=.035, deck='wood#5a4634', t=.1, wild=.
                 R.append((a0, b0, a1, b1, v0, v1))
                 continue
             A, B, D, E = pt(a0, v0+j[0]/H, h), pt(b0, v0+j[1]/H, h), pt(b1, v1, .003), pt(a1, v1, .003)
-            Q += [(A, B, D, E), (pt(a0, v0+j[0]/H, -.012), pt(b0, v0+j[1]/H, -.012), B, A)]
-            C += [0, 1]
+            Q.append((A, B, D, E))
+        if not barrel:
+            pt = lambda s, z: P[0]+u*s+w*(H*v0)+n*z
+            lips.append((pt(l0, -.012), pt(r0, -.012), pt(r0, lift*.8), pt(l0, lift*.8)))
     if barrel:
         V, F, K = [], [], []
         T = tones(len(R), *cols, v=v)
@@ -78,8 +87,8 @@ def slope(P, m, cols, cw=.3, ch=.24, lift=.035, deck='wood#5a4634', t=.1, wild=.
             K += [c*.45]*5
             F += [(o, o+2, o+1), (o, o+3, o+2), (o, o+4, o+3)]
         return emit(V, F, m, soft=45, tint=np.clip(K, 0, 1), grain='z')
-    T = np.repeat(tones(len(Q)//2, *cols, v=v), 2, 0)*np.where(np.array(C)[:, None], .6, 1)
-    return quads(Q, m, T, 15)
+    T = np.vstack([tones(len(Q), *cols, v=v), np.repeat(lin(cols[0])[None]*.5, len(lips), 0)])
+    return quads(Q+lips, m, T, 15)
 
 
 def caps(a, b, r, m, col, step_=.34, up=.02, lap=1.12):
@@ -154,7 +163,7 @@ def hipped(w, d, rh, z, over, m, cols, trim='white', gut='paint#e4e2da', x=0, y=
         box(2*W-.06, 2*D-.06, .16, (0, 0, z-.2), trim, b=.01)
         if gut:
             for s in sides():
-                gutter((-W, s*(D+.05), z-.03), W, m=gut, down=[(k*(w/2-.15), -s*(over+.03)) for k in sides()] if down and s < 0 else ())
+                gutter((-W, s*(D+.05), z-.03), W, m=gut, down=[(k*(w/2-.58), -s*(over+.03)) for k in sides()] if down and s < 0 else ())
                 with at(rot=(0, 0, 90)):
                     gutter((-D, s*(W+.05), z-.03), D, m=gut)
 
@@ -166,8 +175,8 @@ def chimney(x, y, z0, z1, w=.75, d=.55, m='brick', pots=2, cap='concrete#a8a49a'
     box(w+.16, d+.16, .07, (x, y, z1), cap, b=.015)
     for i in range(pots):
         with at(x+(i-(pots-1)/2)*.3, y, z1+.06):
-            lathe([(.12, 0), (.105, .05), (.095, .3), (.12, .33), (.12, .37), (.095, .38), (.08, .36), (.08, .05)], m='terracotta', seg=16)
-    box(w+.05, d+.05, .02, (x, y, z0+.0), 'silver#7f858b', b=0)
+            lathe([(.12, 0), (.105, .05), (.095, .3), (.12, .33), (.12, .37), (.095, .38), (.08, .36), (.08, .05)], m='stone#b9643f', seg=16)
+    box(w+.05, d+.05, .02, (x, y, z0+.0), 'paint#7f858b', b=0)
 
 
 # ---- walls
@@ -229,7 +238,7 @@ def around(w, d, z=0, x=0, y=0):
 def win(frame='white', bars=(1, 1), sash=True, shutters=None, sill='same', head='plain', lit=None, curtain='paint#d8d2c4', depth=.1, trim=.085, case=True, box_=None, broken=False, pane='glass#8fa6ae'):
     """Window drawn in an opening: lined reveal, sashes, bars, glass, curtains and a dark or lit room behind."""
     def go(w, h):
-        lean = S.lean < .99
+        lean = S.lean > 1.01
         g = lambda x0, z0, x1, z1: [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
         f = .055
         # reveal and outer frame
@@ -245,20 +254,26 @@ def win(frame='white', bars=(1, 1), sash=True, shutters=None, sill='same', head=
                     extr(g(-sw/2, 0, sw/2, hh), .035, (0, 0, 0), frame, 'xz', b=0 if lean else .005, holes=[g(-sw/2+f*.75, f*.8, sw/2-f*.75, hh-f*.7)])
                     if not broken:
                         quads([((-sw/2+f*.7, .006, f*.7), (sw/2-f*.7, .006, f*.7), (sw/2-f*.7, .006, hh-f*.6), (-sw/2+f*.7, .006, hh-f*.6))], pane)
-                    for k in range(bars[0]):
+                    t = .011
+                    if lean:
+                        X = [-sw/2+sw*(k+1)/(bars[0]+1) for k in range(bars[0])]
+                        Z = [hh*(k+1)/(bars[1]+1) for k in range(bars[1])]
+                        q = [((x-t, -.012, f*.7), (x+t, -.012, f*.7), (x+t, -.012, hh-f*.6), (x-t, -.012, hh-f*.6)) for x in X]+[((-sw/2+f*.65, -.0115, v-t), (sw/2-f*.65, -.0115, v-t), (sw/2-f*.65, -.0115, v+t), (-sw/2+f*.65, -.0115, v+t)) for v in Z]
+                        quads(q, frame) if q else None
+                    for k in range(0 if lean else bars[0]):
                         box(.022, .024, hh-f*1.3, (-sw/2+sw*(k+1)/(bars[0]+1), 0, f*.7), frame, b=0)
-                    for k in range(bars[1]):
+                    for k in range(0 if lean else bars[1]):
                         box(sw-f*1.3, .0225, .022, (0, 0, hh*(k+1)/(bars[1]+1)-.011), frame, b=0)
         # room
         y = .42
         quads([((-w/2, y, 0), (w/2, y, 0), (w/2, y, h), (-w/2, y, h))], lit or ROOM)
-        quads([((-w/2, .18, 0), (-w/2, y, 0), (-w/2, y, h), (-w/2, .18, h)), ((w/2, y, 0), (w/2, .18, 0), (w/2, .18, h), (w/2, y, h)), ((-w/2, .18, 0), (w/2, .18, 0), (w/2, y, 0), (-w/2, y, 0)), ((-w/2, y, h), (w/2, y, h), (w/2, .18, h), (-w/2, .18, h))], ROOM)
+        quads([((-w/2, .23, 0), (-w/2, y, 0), (-w/2, y, h), (-w/2, .23, h)), ((w/2, y, 0), (w/2, .23, 0), (w/2, .23, h), (w/2, y, h)), ((-w/2, .23, 0), (w/2, .23, 0), (w/2, y, 0), (-w/2, y, 0)), ((-w/2, y, h), (w/2, y, h), (w/2, .23, h), (-w/2, .23, h))], ROOM)
         if curtain:
             for s in sides():
-                k = 10
+                k = 5 if lean else 10
                 xs = np.linspace(0, 1, k+1)
-                top = np.array([(s*(w/2-.02-w*.27*q), .26+.022*math.sin(q*22), h-.02) for q in xs])
-                bot = np.array([(s*(w/2-.02-w*.2*q), .26+.03*math.sin(q*22+.5), .03) for q in xs])
+                top = np.array([(s*(w/2-.02-w*.27*q), .26+.022*math.sin(q*k*2.2), h-.02) for q in xs])
+                bot = np.array([(s*(w/2-.02-w*.2*q), .26+.03*math.sin(q*k*2.2+.5), .03) for q in xs])
                 q = [(top[i], top[i+1], bot[i+1], bot[i]) if s > 0 else (top[i+1], top[i], bot[i], bot[i+1]) for i in range(k)]
                 quads(q, curtain, soft=70)
         # outside trim
@@ -268,11 +283,11 @@ def win(frame='white', bars=(1, 1), sash=True, shutters=None, sill='same', head=
                 box(c, .045, h+.0, (s*(w/2+c/2-.004), -.0275, 0), frame, b=0 if lean else .005)
             box(w+2*c+.03, .055, c*1.15, (0, -.03, h-.002), frame, b=0 if lean else .006)
             if head == 'cap':
-                box(w+2*c+.12, .11, .035, (0, -.055, h+c*1.15), frame, b=.006)
+                box(w+2*c+.12, .11, .035, (0, -.055, h+c*1.15), frame, b=0 if lean else .006)
         if head == 'lintel':
             q = [(-w/2-.09, h), (w/2+.09, h), (w/2+.16, h+.22), (-w/2-.16, h+.22)]
-            extr(q, .05, (0, -.018, 0), 'concrete#cfc8b8', 'xz', b=.006)
-            extr([(-.07, h-.02), (.07, h-.02), (.1, h+.26), (-.1, h+.26)], .08, (0, -.03, 0), 'concrete#d8d2c4', 'xz', b=.008)
+            extr(q, .05, (0, -.018, 0), 'concrete#cfc8b8', 'xz', b=0 if lean else .006)
+            extr([(-.07, h-.02), (.07, h-.02), (.1, h+.26), (-.1, h+.26)], .08, (0, -.03, 0), 'concrete#d8d2c4', 'xz', b=0 if lean else .008)
         elif head == 'arch':
             n = 9
             for i in range(n):
@@ -280,7 +295,7 @@ def win(frame='white', bars=(1, 1), sash=True, shutters=None, sill='same', head=
                 box((w+.18)/n-.012, .03, .2, (x*(w+.18), -.008, h-abs(x)**2*.0), 'brick~.5#8a4634', (0, x*24, 0), b=0)
         if sill:
             sm = frame if sill == 'same' else sill
-            box(w+.26, .16, .05, (0, -.055, -.048), sm, b=.008)
+            box(w+.26, .16, .05, (0, -.055, -.042), sm, b=0 if lean else .008)
             box(w+.12, .05, .06, (0, -.026, -.105), sm, b=0)
         for s in sides() if shutters else ():
             sw = w*.46
@@ -288,7 +303,7 @@ def win(frame='white', bars=(1, 1), sash=True, shutters=None, sill='same', head=
                 extr(g(-sw/2, 0, sw/2, h), .035, m=shutters, plane='xz', b=0 if lean else .004, holes=[g(-sw/2+.045, .07, sw/2-.045, h/2-.03), g(-sw/2+.045, h/2+.03, sw/2-.045, h-.06)])
                 Q = []
                 for a, b in ((.07, h/2-.03), (h/2+.03, h-.06)):
-                    n = max(3, int((b-a)/.062))
+                    n = max(3, int((b-a)/(.09 if lean else .062)))
                     for i in range(n):
                         z = a+(b-a)*i/n
                         zz = (b-a)/n
@@ -302,11 +317,11 @@ def win(frame='white', bars=(1, 1), sash=True, shutters=None, sill='same', head=
             for a, b, r in ((-.12, h*.3, 14), (.05, h*.62, -9)):
                 box(w+.24, .03, .16, (a*.2, -.07, b), 'wood#6a5f58', (0, r, 0), b=.004)
                 for s in sides():
-                    cyl(.008, .012, (s*(w/2+.06), -.085, b+.08-s*math.tan(math.radians(r))*(w/2+.06)), 'iron', axis='y', seg=8)
+                    cyl(.008, .012, (s*(w/2+.06), -.085, b+.08-s*math.tan(math.radians(r))*(w/2+.06)), 'paint#35373b', axis='y', seg=8)
     return go
 
 
-def door_(m='walnut', frame='white', panels=(2, 3), glass=False, transom=0., knob='brass', side=0., hood=None, knocker=False, planks_=False, step_=None):
+def door_(m='paint#4a2f20', frame='white', panels=(2, 3), glass=False, transom=0., knob='gold', side=0., hood=None, knocker=False, planks_=False, step_=None):
     """Panelled front door in an opening, with casing and optional transom light."""
     def go(w, h):
         g = lambda x0, z0, x1, z1: [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
@@ -330,8 +345,8 @@ def door_(m='walnut', frame='white', panels=(2, 3), glass=False, transom=0., kno
             for i in range(n):
                 box(iw/n-.006, .05, H, (-iw/2+iw*(i+.5)/n, .1, .01), m, b=.006)
             for z in (H*.18, H*.78):
-                rextr([(-iw/2+.02, z), (iw*.28, z+.012), (iw*.38, z+.03), (iw*.28, z+.048), (-iw/2+.02, z+.06)], .014, .003, (0, .068, 0), 'iron', 'xz')
-                rivets([(-iw/2+.08+i*.13, .061, z+.03) for i in range(4)], .009, (90, 0, 0), 'iron')
+                rextr([(-iw/2+.02, z), (iw*.28, z+.012), (iw*.38, z+.03), (iw*.28, z+.048), (-iw/2+.02, z+.06)], .014, .003, (0, .068, 0), 'paint#35373b', 'xz')
+                rivets([(-iw/2+.08+i*.13, .061, z+.03) for i in range(4)], .009, (90, 0, 0), 'paint#35373b')
         else:
             nx, nz = panels
             cw, st = (iw-.09*(nx+1))/nx, .1
@@ -359,7 +374,28 @@ def door_(m='walnut', frame='white', panels=(2, 3), glass=False, transom=0., kno
     return go
 
 
-def lantern(x, y, z, m='blackiron', lit='glow#ffcf7a*.8', s=1.):
+def pillows(rows, m, cols, seed_v=.14):
+    """Face stones on a wall facing -Y as (x0, x1, z0, z1, depth); rough faces with sloped edges, in one mesh."""
+    V, F, C = [], [], []
+    T = tones(len(rows), *cols, v=seed_v)
+    for (x0, x1, z0, z1, y), c in zip(rows, T):
+        e = min(.035, (x1-x0)*.18, (z1-z0)*.2)
+        r = S.rng.uniform(-.3, .3, (8, 3))*e
+        O = np.array([(x0, .02, z0), (x1, .02, z0), (x1, .02, z1), (x0, .02, z1)])
+        I = np.array([(x0+e, -y, z0+e), (x1-e, -y, z0+e), (x1-e, -y, z1-e), (x0+e, -y, z1-e)])+r[:4]*[1, .7, 1]
+        M = O*[1, 0, 1]+[0, -y*.55, 0]+r[4:]*[.5, .3, .5]
+        o = len(V)
+        V += [*O, *M, *I]
+        C += [c*.55]*4+[c*.9]*4+[c*1.05]*4
+        for i in range(4):
+            j = (i+1) % 4
+            for g in (0, 4):
+                F += [(o+g+i, o+g+j, o+g+4+j), (o+g+i, o+g+4+j, o+g+4+i)]
+        F += [(o+8, o+9, o+10), (o+8, o+10, o+11)]
+    return emit(V, F, m, soft=89, tint=np.clip(C, 0, 1))
+
+
+def lantern(x, y, z, m='paint#25272b', lit='glow#ffcf7a*.8', s=1.):
     """Wall lantern on a curled bracket."""
     with at(x, y, z, s=s):
         rbox(.09, .02, .2, (0, -.01, -.06), m, r=.008)
@@ -380,13 +416,14 @@ def shrub(r, at_, s=(1, 1, .8), n=260, L=.11, flowers=0, tint=('#2f5226', '#82ab
     sx, sy, sz = (r*k for k in s)
     with at(x, y, z):
         blob(1, (0, 0, 0), 'leaf', (sx*.86, sy*.86, sz*.86), n=.12, freq=4, sub=2, tint=('#1d3218', '#34552a'))
-        P = S.rng.normal(size=(n, 3))
+        q = r*(sx*sy*sz)**(1/3)/r
+        with at(0, 0, 0, s=(sx/q, sy/q, sz/q)):
+            foliage([((0, 0, q*.12), None)], q*1.02, n, L, L*.6, tint=tint, flat=.95)
+        P = S.rng.normal(size=(max(flowers, 1)*3, 3))
+        P[:, 2] = np.abs(P[:, 2])+.1
+        P[:, 1] -= .4
         P /= np.linalg.norm(P, axis=1)[:, None]
-        P[:, 2] = np.abs(P[:, 2])*1.1-.12
-        k = 1+.12*waves(P, 5, 3)
-        c = P*[sx, sy, sz]*(k*S.rng.uniform(.8, 1.04, n))[:, None]
-        N = P*[1/sx, 1/sy, 1/sz]
-        leaves(c, N, L, L*.6, tint)
+        n, c, N = len(P), P*[sx, sy, sz]*1.05, P*[1/sx, 1/sy, 1/sz]
         if flowers:
             i = S.rng.choice(n, flowers, replace=False)
             for c_ in blooms:
@@ -413,7 +450,7 @@ def railing(a, b, h, m='white', gap=.13, r=.018, top=.05, square=True, base=.1):
             box(r*1.6, r*1.6, h-base, (p[0], p[1], p[2]+base), m, b=0)
         else:
             H = h-base
-            lathe([(r*1.3, 0), (r*1.3, H*.12), (r*.7, H*.16), (r*1.7, H*.36), (r*1.2, H*.55), (r*.7, H*.72), (r*1.3, H*.84), (r*1.3, H)], (p[0], p[1], p[2]+base), m, 10, soft=40)
+            lathe([(r*1.3, 0), (r*1.3, H*.12), (r*.7, H*.16), (r*1.7, H*.36), (r*.8, H*.72), (r*1.3, H*.84), (r*1.3, H)], (p[0], p[1], p[2]+base), m, 9, soft=40)
 
 
 def post(x, y, z, h, w=.13, m='white'):
@@ -423,12 +460,12 @@ def post(x, y, z, h, w=.13, m='white'):
     box(w+.09, w+.09, .08, (x, y, z+h-.08), m, b=.008)
 
 
-def porch(x0, x1, y, dep, z, h, m='white', deck='wood#a88e6c', roof=('concrete', ('#4f565f',)), gapx=0., gw=1.4, posts=5, wall_=.0, rise=.5, steps=3):
+def porch(x0, x1, y, dep, z, h, m='white', deck='wood#a88e6c', roof=('concrete', ('#4f565f',)), gapx=0., gw=1.4, posts=5, wall_=.0, rise=.5, steps=3, gut='paint#e4e2da'):
     """Veranda in front of a wall at y: deck boards, posts, balustrade, brackets and a shingled lean-to roof."""
     w, xm = x1-x0, (x0+x1)/2
     n = int(dep/.145)
     for i in range(n):
-        box(w, dep/n-.008, .035, (xm, y-dep*(i+.5)/n, z-.035), deck, b=.004, tint=None)
+        box(w, dep/n-.008, .035, (xm, y-dep*(i+.5)/n, z-.047), deck, b=.004, tint=None)
     box(w-.04, dep-.05, .12, (xm, y-dep/2, z-.16), m, b=0)
     k = int(w/.16)
     for i in range(k+1):  # lattice skirt
@@ -451,7 +488,7 @@ def porch(x0, x1, y, dep, z, h, m='white', deck='wood#a88e6c', roof=('concrete',
     box(w, .1, .2, (xm, y-dep+.12, z+h), m, b=.006)
     e = .28
     slope([(x0-.15, y-dep-e, z+h+.16), (x1+.15, y-dep-e, z+h+.16), (x1+.15, y-.03, z+h+.2+rise), (x0-.15, y-.03, z+h+.2+rise)], roof[0], roof[1], t=.07)
-    gutter((x0-.15, y-dep-e-.05, z+h+.14), x1+.15)
+    gutter((x0-.15, y-dep-e-.05, z+h+.14), x1+.15, m=gut)
     box(w, dep-.1, .03, (xm, y-dep/2, z+h+.05), m, b=0)
     for s in sides():
         extr([(y-dep+.07, z+h+.19), (y-.02, z+h+.19), (y-.02, z+h+.13+rise)], .05, (xm+s*(w/2-.03), 0, 0), m, 'yz', b=0)
@@ -484,12 +521,13 @@ W4 = lambda *a, **k: win(*a, **k)
 # ---- the houses
 @asset('buildings', 'bungalow-suburban', HS, 'house suburb home porch')
 def _():
+    thrifty()
     w, d, h, z = 9, 7, 2.75, .45
-    c = ('wood', ('#dfe6ea', '#d8e0e5'))
+    c = ('paint', ('#dfe6ea', '#d8e0e5'))
     plinth(w, d, z, 'brick#96604a', .03)
     A = win(bars=(1, 0), head='cap')
     for i, k in around(w, d, z):
-        ops = [(-3.1, .75, 1.15, 1.35, A), (-1.75, .75, 1.15, 1.35, A), (0, .012, 1.0, 2.15, door_('paint#8a2f2a', glass=True, knob='brass')), (2.6, .7, 1.9, 1.4, win(bars=(2, 1), sash=False, head='cap'))] if i == 0 else \
+        ops = [(-3.1, .75, 1.15, 1.35, A), (-1.75, .75, 1.15, 1.35, A), (0, .012, 1.0, 2.15, door_('paint#8a2f2a', glass=True, knob='gold')), (2.6, .7, 1.9, 1.4, win(bars=(2, 1), sash=False, head='cap'))] if i == 0 else \
             [(-1.7, .8, 1.0, 1.25, A), (1.7, .8, 1.0, 1.25, A)] if i != 2 else [(-3, .8, 1.1, 1.25, A), (0, .012, .95, 2.1, door_('paint#e8e4da', panels=(2, 2))), (3, .8, 1.1, 1.25, A)]
         wall(k, h, ops, None, gab=0 if i % 2 == 0 else 2.0*(k/d), clad=c, corner='white' if i % 2 == 0 else None)
     pitched(w, d, 2.15, z+h, .45, 'concrete', ('#4f565f', '#5a616a', '#474d55'))
@@ -516,6 +554,7 @@ def _():
 
 @asset('buildings', 'townhouse-brick', HS, 'house terrace city home')
 def _():
+    thrifty()
     w, d, h, z = 5.5, 7, 3.0, .6
     plinth(w, d, z, 'concrete#b8b1a2', .05)
     A = win(bars=(1, 0), head='lintel', sill='concrete#cfc8b8', case=False)
@@ -550,14 +589,15 @@ def _():
     for i in range(4):
         j = (i+1) % 4
         slope([(*P[i], z1), (*P[j], z1), (*R[j], z1+hh), (*R[i], z1+hh)], 'concrete', sl, cw=.24, ch=.2, lift=.022)
-        caps((*P[i], z1), (*R[i], z1+hh), .07, 'silver', ('#8b9198',), .8, up=.01)
-    box(b[0]*2+.12, b[1]*2+.12, .1, (0, 0, z1+hh-.03), 'silver#7f858b', b=.015)
+        caps((*P[i], z1), (*R[i], z1+hh), .07, 'paint', ('#8b9198',), .8, up=.01)
+    box(b[0]*2+.12, b[1]*2+.12, .1, (0, 0, z1+hh-.03), 'paint#7f858b', b=.015)
     box(b[0]*2-.1, b[1]*2-.1, .03, (0, 0, z1+hh+.06), 'concrete#6b6f74', b=0)
     for x in (-1.45, 1.45) if False else (-1.35, 1.35):
         with at(x, -d/2-.08, z1+.2):
             wall(1.15, 1.35, [(0, .14, .75, 1.05, win(bars=(1, 0), sill='same', trim=.07, curtain=None))], 'white', gab=0, t=.12)
-            box(1.1, .75, 1.35, (0, .82, 0), 'silver#7f858b', b=0)
-            extr(np.vstack([arc(.66, 0, 180, 12), arc(.56, 180, 0, 12)])*[1, .5], .95, (0, .34, 1.35), 'silver#8b9198', 'xz', b=.01)
+            for s in sides():
+                box(.05, 1.1, 1.35, (s*.53, .665, 0), 'paint#7f858b', b=0)
+            extr(np.vstack([arc(.66, 0, 180, 12), arc(.56, 180, 0, 12)])*[1, .5], .95, (0, .34, 1.35), 'paint#8b9198', 'xz', b=.01)
             extr(arc(.565, 0, 180, 12)*[1, .5], .1, (0, .06, 1.35), 'white', 'xz', b=0)
     for x, y in ((w/2-.6, -1.2), (w/2-.6, 1.6)):
         chimney(x, y, z1+1.4, z1+hh+1.05, .6, .95, pots=1)
@@ -567,31 +607,32 @@ def _():
     for s in sides():
         x = -1.75+s*.78
         y0, y1 = -d/2-.12, -d/2-1.15
-        tube([(x, y0, z+.9), (x, y0-.2, z+.9), (x, y1, .98), (x, y1-.08, .9)], .02, 'blackiron', 10, 3)
+        tube([(x, y0, z+.9), (x, y0-.2, z+.9), (x, y1, .98), (x, y1-.08, .9)], .02, 'paint#25272b', 10, 3)
         for i in range(6):
             t = i/5
             y = y0+(y1-y0)*t
             zz = z*max(0, 1-(max(0, t-.08))*1.05)
-            rod((x, y, zz*.98), (x, y, z+.9+(0 if t < .19 else (.98-z-.9)*(t-.19)/.81)), .012, 'blackiron', seg=8)
-        ball(.04, (x, y1-.08, .95), 'blackiron', seg=12)
+            rod((x, y, zz*.98), (x, y, z+.9+(0 if t < .19 else (.98-z-.9)*(t-.19)/.81)), .012, 'paint#25272b', seg=8)
+        ball(.04, (x, y1-.08, .95), 'paint#25272b', seg=12)
     for i in range(20):
         x = -.72+i*.18
-        rod((x, -d/2-.95, .1), (x, -d/2-.95, 1.05), .012, 'blackiron', seg=6)
-        lathe([(0, 0), (.022, .02), (.012, .05), (0, .12)], (x, -d/2-.95, 1.04), 'blackiron', 6)
+        rod((x, -d/2-.95, .1), (x, -d/2-.95, 1.05), .012, 'paint#25272b', seg=6)
+        lathe([(0, 0), (.022, .02), (.012, .05), (0, .12)], (x, -d/2-.95, 1.04), 'paint#25272b', 6)
     for zz in (.22, .95):
-        box(3.5, .03, .03, (.99, -d/2-.95, zz), 'blackiron', b=0)
+        box(3.5, .03, .03, (.99, -d/2-.95, zz), 'paint#25272b', b=0)
     box(3.6, .22, .12, (.99, -d/2-.95, 0), 'concrete#b8b1a2', b=.01)
     for x in (.0, 1.75):
         with at(x, -d/2, z+.7):
             box(1.1, .2, .16, (0, -.2, -.22), 'terracotta', b=.01)
             shrub(.55, (0, -.2, .0), (1, .3, .32), 110, .09, flowers=20)
     lantern(-.95, -d/2, z+1.8)
-    text('24', .13, (-2.45, -d/2-.012, z+1.7), 'brass', t=.02)
-    gutter((-w/2-.4, -d/2-.44, T+.32), w/2+.4, .05, 'blackiron', down=[(w/2-.12, .36)])
+    text('24', .13, (-2.45, -d/2-.012, z+1.7), 'gold', t=.02)
+    gutter((-w/2-.4, -d/2-.44, T+.32), w/2+.4, .05, 'paint#25272b', down=[(w/2-.12, .36)])
 
 
 @asset('buildings', 'villa-mediterranean', HS, 'house coast home')
 def _():
+    thrifty()
     w, d, h, z = 11, 8, 3.0, .35
     m, tr = 'plaster#f0dcb8', 'plaster#faf3e4'
     plinth(w, d, z, 'stone#c9b48e', .06)
@@ -608,15 +649,15 @@ def _():
             wall(k, h, ops, m)
     box(w+.05, d+.05, .1, (0, 0, z+h-.05), tr, b=.02)
     T = z+2*h
-    hipped(w, d, 1.9, T+.16, .5, 'plaster', tl, trim=tr, gut='copper#8f6a4a', cw=.27, ch=.38, lift=.03, barrel=True)
+    hipped(w, d, 1.9, T+.16, .5, 'plaster', tl, trim=tr, gut='paint#7d5a3c', cw=.27, ch=.38, lift=.03, barrel=True)
     # corner quoins
     for sx in sides():
         for i in range(15):
-            box(.42 if i % 2 else .3, .035, .32, (sx*(w/2-(.21 if i % 2 else .15)+.03), -d/2-.012, z+.12+i*.385), tr, b=.01)
+            box(.42 if i % 2 else .3, .035, .32, (sx*(w/2-(.21 if i % 2 else .15)+.03), -d/2-.012, z+.12+i*.385), tr, b=0)
     # arched loggia and balcony
     with at(-3.5, -d/2-1.0, 0):
         box(3.6, 1.95, .3, (0, 0, 0), 'stone#c9b48e', b=.02)
-        box(3.3, 1.8, .06, (0, 0, .29), 'terracotta', b=.01)
+        box(3.36, 1.8, .06, (0, 0, .29), 'terracotta', b=.01)
         for s in sides():
             lathe([(.2, 0), (.2, .08), (.17, .12), (.19, .17), (.145, .22), (.14, .9), (.125, 1.85), (.15, 1.9), (.13, 1.94), (.2, 2.04), (.2, 2.1), (0, 2.1)], (s*1.45, -.72, .34), tr, 20, soft=35)
             box(.4, .4, .12, (s*1.45, -.72, .33), tr, b=.015)
@@ -635,7 +676,7 @@ def _():
                 shrub(.26, (0, 0, .4), n=80, flowers=22, blooms=('#c43a7a', '#e06aa8'))
         lantern(1.0, .93, 1.9)
     # bougainvillea climbing the wall
-    tube([(5.2, -d/2-.1, 0), (5.1, -d/2-.08, 1.2), (5.25, -d/2-.07, 2.4), (4.7, -d/2-.07, 3.2)], [.05, .035, .02], 'bark', 8, 4)
+    tube([(5.2, -d/2-.1, 0), (5.1, -d/2-.08, 1.2), (5.25, -d/2-.07, 2.4), (4.7, -d/2-.07, 3.2)], [.05, .035, .02], 'wood#6b5440', 8, 4)
     P = np.array([(np.interp(t, [0, .3, .6, 1], [5.1, 5.15, 4.9, 3.2])+rand(-.45, .45), -d/2-rand(.05, .22), np.interp(t, [0, .3, .6, 1], [.7, 2, 3.05, 3.3])+rand(-.3, .3)) for t in S.rng.random(620)])
     k = S.rng.random(len(P)) < .55
     N = np.array([0, -1, .35])+S.rng.normal(0, .5, P.shape)
@@ -650,8 +691,9 @@ def _():
 
 @asset('buildings', 'farmhouse-white', HS, 'house country rural home')
 def _():
+    thrifty()
     w, d, h, z = 10, 7, 2.8, .5
-    c = ('wood', ('#eeeae0', '#e8e4d8'))
+    c = ('paint', ('#eeeae0', '#e8e4d8'))
     plinth(w, d, z, 'stone#948e84', .04)
     A = win(bars=(1, 1), shutters='paint#2f4f3f', head='cap')
     B = win(bars=(1, 1), head='cap')
@@ -688,7 +730,7 @@ def _():
         for s in sides():
             box(.05, .42, .04, (s*.62, 0, .66), 'wood#8a6a48', b=.005)
             box(.045, .045, .24, (s*.62, -.18, .44), 'wood#8a6a48', b=0)
-            chain((s*.62, .0, .68), (s*.62, 0, 2.18), .07, .006)
+            rod((s*.62, .0, .68), (s*.62, 0, 2.18), .01, 'wood#cdb890', seg=6)
     for i in range(3):
         for j in range(7-i):
             cyl(.085, .5, (2.6+j*.175+i*.0875, -d/2-.35, z+.085+i*.15), 'bark', axis='y', seg=9)
@@ -699,11 +741,12 @@ def _():
     with at(5.7, -1.5, 0):  # rain barrel
         lathe([(.24, 0), (.3, .3), (.31, .45), (.3, .6), (.25, .9), (.22, .9), (.22, .84), (0, .84)], m='wood#7a5a3a', seg=20, soft=40)
         for q in (.12, .42, .75):
-            pipe(.31-abs(q-.45)*.13, .24, .04, (0, 0, q), 'iron', 22)
+            pipe(.31-abs(q-.45)*.13, .24, .04, (0, 0, q), 'paint#35373b', 22)
 
 
 @asset('buildings', 'house-garage-family', HS, 'house suburb home')
 def _():
+    thrifty()
     w, d, h, z = 12, 8, 3.0, .3
     m = 'brick#b98a68'
     rf = ('#5a4a42', '#64534a', '#4f4039')
@@ -741,8 +784,8 @@ def _():
     with at(gx, -d/2-gd/2-.02, 0):
         pass
     with at(gx, -d/2-.03, T-.05):
-        extr([(-gw/2, 0), (gw/2, 0), (0, gh)], .12, (0, .02, 0), 'wood#efe9dc', 'xz', b=0)
-        boards(gw, 0, [(0, .55, .7, .7)], 'wood', ('#efe9dc', '#e6e0d2'), gab=gh)
+        extr([(-gw/2, 0), (gw/2, 0), (0, gh)], .12, (0, .02, 0), 'paint#efe9dc', 'xz', b=0)
+        boards(gw, 0, [(0, .55, .7, .7)], 'paint', ('#efe9dc', '#e6e0d2'), gab=gh)
         with at(0, 0, .55):
             box(.74, .04, .74, (0, -.05, -.02), 'white', b=.004)
             box(.58, .02, .58, (0, -.067, .06), 'gloss#24303a', b=0)
@@ -766,12 +809,12 @@ def _():
             q = [(s*1.35, -1.55, -.05), (s*1.35, .1, -.05), (0, .1, .75), (0, -1.55, .75)]
             slope(q if s > 0 else [q[1], q[0], q[3], q[2]], 'concrete', rf, t=.07)
             beam((s*1.36, -1.57, -.1), (0, -1.57, .7), .14, .03, 'white', (0, -1, 0))
-        extr([(-1.1, 0), (1.1, 0), (0, .66)], .06, (0, -1.3, 0), 'wood#efe9dc', b=0)
+        extr([(-1.1, 0), (1.1, 0), (0, .66)], .06, (0, -1.3, 0), 'paint#efe9dc', b=0)
         caps((0, -1.58, .75), (0, .1, .75), .1, 'concrete', rf, up=.04)
     chimney(-4, 1.2, T+1.2, T+3.7, .9, .6, 'brick#b98a68')
     box(4.9, 4.0, .05, (3.55, -d/2-2.05, 0), 'concrete#b5b0a6', b=.01)
     for y in (-d/2-1.4, -d/2-2.75):
-        box(4.9, .025, .052, (3.55, y, 0), 'concrete#7f7a72', b=0)
+        box(4.88, .025, .05, (3.55, y, .003), 'concrete#7f7a72', b=0)
     path([(-.6, -d/2-1.95-i*.6, .6) for i in range(4)], 1.1)
     for x, r in ((-5.4, .5), (-4.4, .42), (-3.4, .45), (-2.4, .4)):
         shrub(r, (x, -d/2-.65, r*.4), n=170, flowers=14)
@@ -784,6 +827,7 @@ def _():
 
 @asset('buildings', 'cottage-stone-thatched', HS, 'house village storybook home')
 def _():
+    thrifty()
     w, d, h, z = 7, 5, 2.5, .2
     oak = 'wood#6b4a2e'
     st = ('#b3a78f', '#a2967f', '#c2b69d', '#948a78', '#b8a27e')
@@ -791,25 +835,26 @@ def _():
     A = win('wood#efe8d6', bars=(1, 2), sash=False, head=None, case=False, sill='stone#a2967f', lit='glow#ffcf7a*.45', curtain='paint#d8c8a0', box_='wood#6b4a2e')
     B = win('wood#efe8d6', bars=(1, 2), sash=False, head=None, case=False, sill='stone#a2967f', lit='glow#ffcf7a*.45', curtain='paint#d8c8a0')
     for i, k in around(w, d, z):
-        ops = [(-2.3, .75, .9, 1.05, A), (0, .012, 1.0, 2.0, door_('wood#4f6b4a', frame=oak, planks_=True, knob='iron')), (2.3, .75, .9, 1.05, A)] if i == 0 else [(x, .75, .8, .95, B) for x in ((-2, 2) if i == 2 else (0,))]
+        ops = [(-2.3, .75, .9, 1.05, A), (0, .012, 1.0, 2.0, door_('wood#4f6b4a', frame=oak, planks_=True, knob='paint#35373b')), (2.3, .75, .9, 1.05, A)] if i == 0 else [(x, .75, .8, .95, B) for x in ((-2, 2) if i == 2 else (0,))]
         g = 0 if i % 2 == 0 else 2.75*k/d
         wall(k, h, ops, 'stone#a89c86', gab=g, t=.3)
         for x, zz, a, b, _ in ops:
             if zz > .1:
-                box(a+.4, .1, .17, (x, -.01, zz+b), oak, b=.02)
+                box(a+.4, .14, .18, (x, -.02, zz+b-.012), oak, b=.02)
         # face stones, tightly packed in rough courses
-        zz = .02
+        zz, st_ = .02, []
         while zz < h+g-.2:
-            hh = rand(.13, .23)
+            hh = rand(.16, .26)
             half = k/2 if zz+hh < h else (k/2)*max(0, 1-(zz+hh-h)/max(g, 1e-6))
             x = -half
             while x < half-.06:
-                l = min(rand(.18, .5), half-x)
+                l = min(rand(.24, .56), half-x)
                 xm = x+l/2
                 if not any(abs(xm-ox) < oa/2+l/2+(.2 if ob_ < 1.5 and zz+hh > oz+ob_ and zz < oz+ob_+.17 else .015) and zz+hh > oz-.05 and zz < oz+ob_+(.17 if oz > .1 else .22) for ox, oz, oa, ob_, _ in ops):
-                    rbox(l-.018, rand(.05, .11), hh-.018, (xm, 0, zz), 'stone'+pick(*st), r=.022, seg=1)
+                    st_.append((x+.009, x+l-.009, zz, zz+hh-.018, rand(.03, .06)))
                 x += l
             zz += hh
+        pillows(st_, 'stone', st)
     # thatch: thick rounded slopes with a scalloped ridge
     T, rh, ov, th = z+h, 2.75, .55, .3
     s_, c0 = 'straw', ('#a58a52', '#94794a', '#b39a62')
@@ -830,18 +875,20 @@ def _():
             rows.append([np.array([x, 0, T+rh])+u*(L+ov)*a*k+n*(b+(o if b > .1 else 0)+lift*max(0, a-.45)/.55*(1 if b > -.5 else 0)) for a, b in prof])
         r_ = [np.array(r) for r in rows]
         loft(r_ if s > 0 else [r[::-1] for r in r_], s_+c0[0], soft=60, grain='y')
-        # combed straw layers down the slope
-        li, wi = [], []
-        for _ in range(620):
-            x, a = rand(-W+.03, W-.03), rand(.03, .93)
+        # combed straw lying in layers down the slope
+        Q, C = [], []
+        for _ in range(520):
+            x, a, ww = rand(-W+.06, W-.06), rand(.02, .9), rand(.02, .06)
             lift = .28*math.exp(-(x/.75)**2) if s < 0 else 0
-            f = lambda a_, b_: np.array([x+rand(-.015, .015), 0, T+rh])+u*(L+ov)*a_+n*(th+b_+lift*max(0, a_-.45)/.55)
-            li.append([f(a, -.01), f(a+.05, .022), f(min(1.02, a+.1), .03 if a < .9 else -.02)])
-            wi.append(rand(.05, .11))
-        strands(li, wi, s_, [((lin('#a58a52')*rand(.75, 1.1)), lin('#cdb67c')*rand(.8, 1.05)) for _ in li])
+            f = lambda o, a_, b_: np.array([x+o, 0, T+rh])+u*(L+ov)*a_+n*(th+.012+b_+lift*max(0, a_-.45)/.55)
+            l, k = rand(.07, .13), rand(-.02, .02)
+            q = [f(-ww*s, a, .002), f(ww*s, a, .002), f(ww*s+k, a+l, .03), f(-ww*s+k, a+l, .03)]
+            Q.append(q[::-1])
+            C.append(lin(pick('#a58a52', '#b0955c', '#9a7f49'))*rand(.92, 1.12))
+        quads(Q, s_, np.array(C)/detail.mean('fur'), 60, grain='y')
         # ragged eave fringe
         li = []
-        for i in range(260):
+        for i in range(170):
             x = rand(-W, W)
             lift = .28*math.exp(-(x/.75)**2) if s < 0 else 0
             q = np.array([x, 0, T+rh])+u*(L+ov)*rand(.985, 1.005)+n*(rand(.02, th*.7)+lift)
@@ -879,10 +926,9 @@ def _():
                 with at(px, py, T+1.95+i*.18, (0, 0, r)):
                     ww = .85 if j % 2 == 0 else .7
                     c = rand(-.12, .12)
-                    for a, b in ((-ww/2-.02, c), (c, ww/2+.02)):
-                        rbox(b-a-.015, .07, .165, ((a+b)/2, 0, 0), 'stone'+pick(*st), r=.02, seg=1)
+                    pillows([(-ww/2-.02, c-.008, 0, .165, .04), (c+.008, ww/2+.02, 0, .165, .045)], 'stone', st)
         rbox(1.05, .9, .1, (0, 0, T+3.45), 'stone#8f8777', r=.03)
-        lathe([(.14, 0), (.115, .05), (.1, .32), (.125, .36), (.1, .38), (.08, .3), (.08, .05)], (0, 0, T+3.54), 'terracotta', 16)
+        lathe([(.14, 0), (.115, .05), (.1, .32), (.125, .36), (.1, .38), (.08, .3), (.08, .05)], (0, 0, T+3.54), 'stone#b9643f', 16)
     # flowers, climbing rose, path, lamp
     for x, r in ((-3.3, .36), (-2.5, .32), (-1.5, .34), (1.3, .33), (2.4, .32), (3.3, .38)):
         shrub(r, (x, -d/2-.5, r*.4), n=140, L=.09, flowers=26)
@@ -897,11 +943,12 @@ def _():
 
 @asset('buildings', 'manor-georgian', HS, 'house mansion estate home')
 def _():
+    thrifty()
     w, d, h, z = 15, 9, 3.0, .7
     m, lm = 'brick#a8644a', 'concrete#d6cfbf'
     plinth(w, d, z, 'stone#a8a194', .08)
     hs = (3.2, 3.0, 2.5)
-    A = lambda f: win(bars=((2, 1), (2, 1), (2, 0))[f], head='lintel', case=False, sill=lm, trim=.06)
+    A = lambda f: win(bars=((2, 1), (2, 1), (2, 0))[f], head='lintel', curtain='paint#d8d2c4', case=False, sill=lm, trim=.06)
     zz = z
     for f, h in enumerate(hs):
         for i, k in around(w, d, zz):
@@ -920,11 +967,11 @@ def _():
         for sy in sides():
             for i in range(21):
                 a, b = (.5, .34) if i % 2 else (.34, .5)
-                box(a, b, .37, (sx*(w/2-a/2+.035), sy*(d/2-b/2+.035), z+.02+i*.41), lm, b=.012)
+                box(a, b, .37, (sx*(w/2-a/2+.035), sy*(d/2-b/2+.035), z+.02+i*.41), lm, b=0)
     # dentil cornice, parapet
     box(w+.2, d+.2, .16, (0, 0, T-.05), lm, b=.012)
     for i, k in around(w+.2, d+.2, T+.11):
-        n = int(k/.26)
+        n = int(k/.34)
         for j in range(n):
             box(.13, .14, .1, (-k/2+k*(j+.5)/n, -.06, 0), lm, b=0)
     box(w+.62, d+.62, .1, (0, 0, T+.21), lm, b=.02)
@@ -936,20 +983,21 @@ def _():
     # dormers
     for x in (-3.6, 0, 3.6):
         with at(x, -d/2+.95, T+.95):
-            wall(1.1, 1.2, [(0, .1, .7, .95, win(bars=(1, 1), sash=True, trim=.06, sill='same', curtain=None))], 'white', gab=.42, t=.1)
-            box(1.06, 1.35, 1.2, (0, .78, 0), 'paint#d8d4c8', b=0)
+            wall(1.1, 1.2, [(0, .1, .7, .95, win(bars=(1, 1), sash=True, trim=.06, sill='same', curtain=None))], 'white', gab=.42, t=.14)
+            for s in sides():
+                box(.06, 1.4, 1.2, (s*.5, .835, 0), 'paint#d8d4c8', b=0)
             for s in sides():
                 q = [(s*.72, -.12, 1.08), (s*.72, 1.7, 1.08), (0, 1.7, 1.66), (0, -.12, 1.66)]
                 slope(q if s > 0 else [q[1], q[0], q[3], q[2]], 'concrete', sl, t=.05, ch=.2, cw=.24, lift=.02)
-            caps((0, -.14, 1.66), (0, 1.7, 1.66), .06, 'silver', ('#7f858b',), 1., up=.03)
+            caps((0, -.14, 1.66), (0, 1.7, 1.66), .06, 'paint', ('#7f858b',), 1., up=.03)
     # portico
     with at(0, -d/2, 0):
         for i in range(4):
-            box(5.4-i*.0, 2.5-.32*i, z/4, (0, -(2.5-.32*i)/2, z*i/4), 'stone#b5ae9f', b=.012)
+            box(5.4-i*.0, 2.5-.32*i, z/4, (0, -(2.5-.32*i)/2-.01, z*i/4+.004), 'stone#b5ae9f', b=.012)
         for x in (-1.95, -1.05, 1.05, 1.95):
             H = 5.3
             lathe([(.3, 0), (.3, .1), (.25, .13), (.27, .19), (.225, .25)], (x, -1.05, z), 'paint#efebe0', 24, sm=0)
-            lathe([(.215, .25), (.215, H*.35), (.18, H-.35)], (x, -1.05, z), 'paint#efebe0', 40, soft=25, flute=(14, .035))
+            lathe([(.215, .25), (.215, H*.35), (.18, H-.35)], (x, -1.05, z), 'paint#efebe0', 40, soft=25, flute=(12, .035))
             lathe([(.18, H-.35), (.21, H-.32), (.19, H-.28), (.29, H-.16), (0, H-.16)], (x, -1.05, z), 'paint#efebe0', 24)
             box(.62, .62, .16, (x, -1.05, z+H-.16), 'paint#efebe0', b=.012)
             for s in sides():
@@ -969,15 +1017,15 @@ def _():
             slope(q if s > 0 else [q[1], q[0], q[3], q[2]], 'concrete', sl, t=.06, lift=.022)
         lathe([(.24, 0), (.24, .03), (.18, .05), (.18, .02), (0, .02)], (0, -1.36, E+.93), 'paint#efebe0', 28, rot=(90, 0, 0))
         for s in sides():
-            tube([(s*2.3, -.4, z+.85), (s*2.3, -1.3, z+.85), (s*2.3, -2.35, .95)], .025, 'blackiron', 10, 0)
+            tube([(s*2.3, -.4, z+.85), (s*2.3, -1.3, z+.85), (s*2.3, -2.35, .95)], .025, 'paint#25272b', 10, 0)
             for i in range(9):
                 y = -.4-i*.24
-                rod((s*2.3, y, max(.1, z-max(0, -y-1.6)*.6) if False else (z if y > -1.5 else z*.35)), (s*2.3, y, z+.85 if y > -1.3 else z+.85-(-y-1.3)*.571), .013, 'blackiron', seg=6)
+                rod((s*2.3, y, max(.1, z-max(0, -y-1.6)*.6) if False else (z if y > -1.5 else z*.35)), (s*2.3, y, z+.85 if y > -1.3 else z+.85-(-y-1.3)*.571), .013, 'paint#25272b', seg=6)
             lantern(s*.98, -.02, z+2.0, s=1.4)
     box(4.9, .02, .02, (0, -d/2-.6, z+5.2), lm, b=0) if False else None
-    for i in range(5):
+    for i in range(4):
         for s in sides():
-            shrub(.55, (s*(2.9+i*1.05), -d/2-.75, .3), (1.02, .75, .8), 170, .1, tint=('#23401f', '#5f8a3c'))
+            shrub(.55, (s*(3.3+i*1.15), -d/2-.75, .3), (1.02, .75, .8), 170, .1, tint=('#23401f', '#5f8a3c'))
     for s in sides():  # clipped cones in stone urns
         with at(s*3.1, -d/2-2.3, 0):
             box(.6, .6, .35, m='stone#b5ae9f', b=.02)
@@ -990,6 +1038,7 @@ def _():
 
 @asset('buildings', 'haunted-house', HS+' survival-horror', 'house horror mansion halloween')
 def _():
+    thrifty()
     w, d, h, z = 8, 7, 3.2, .5
     c = ('wood', ('#5a5864', '#4f4d59', '#666370', '#54505a'))
     tr = 'wood#3a3744'
@@ -1010,9 +1059,9 @@ def _():
     T = z+2*h
     box(w+.3, d+.3, .2, (0, 0, T-.03), tr, b=.01)
     for i, k in around(w+.3, d+.3, T-.05):
-        n = int(k/.6)
+        n = int(k/.85)
         for j in range(n+1):
-            rextr([(0, .02), (-.05, 0), (-.08, .12), (-.24, .2), (-.26, .3), (0, .3)][::-1], .09, .008, (-k/2+.06+(k-.12)*j/n, 0, -.12), tr, 'yz', seg=2)
+            rextr([(0, .02), (-.05, 0), (-.08, .12), (-.24, .2), (-.26, .3), (0, .3)][::-1], .09, .008, (-k/2+.06+(k-.12)*j/n, 0, -.12), tr, 'yz', seg=1)
     box(w+.85, d+.85, .1, (0, 0, T+.16), tr, b=.015)
     sl = ('#2f2c38', '#393545', '#26232e', '#403c4a')
     # bell-curved mansard with iron cresting
@@ -1030,16 +1079,17 @@ def _():
         n = int(k/.3)
         for j in range(n+1):
             x = -k/2+k*j/n
-            rod((x, 0, 0), (x+rand(-.03, .03), rand(-.02, .02), rand(.36, .46)), .014, 'blackiron', .003, 5)
-        box(k, .02, .02, (0, 0, .2), 'blackiron', b=0)
+            rod((x, 0, 0), (x+rand(-.03, .03), rand(-.02, .02), rand(.36, .46)), .014, 'paint#25272b', .003, 5)
+        box(k, .02, .02, (0, 0, .2), 'paint#25272b', b=0)
     for x in (.3, 2.3):
         with at(x, -d/2-.12, T+.5):
-            wall(1.05, 1.35, [(0, .15, .65, 1.05, win(tr, bars=(1, 0), sill='same', trim=.06, lit=lit if x > 1 else None, curtain=None))], tr, gab=.75, t=.1)
-            box(.98, .9, 1.3, (0, .55, 0), tr, b=0)
+            wall(1.05, 1.35, [(0, .15, .65, 1.05, win(tr, bars=(1, 0), sill='same', trim=.06, lit=lit if x > 1 else None, curtain=None))], tr, gab=.75, t=.14)
+            for s in sides():
+                box(.06, 1.0, 1.3, (s*.46, .635, 0), tr, b=0)
             for s in sides():
                 p = [(s*.75, -.16, 1.18), (s*.75, 1.0, 1.18), (0, 1.0, 2.2), (0, -.16, 2.2)]
                 slope(p if s > 0 else [p[1], p[0], p[3], p[2]], 'concrete', sl, t=.05, ch=.2, cw=.22, lift=.03, wild=.02, v=.3)
-            rod((0, -.14, 2.2), (0, -.14, 2.75), .02, 'blackiron', .004, 6)
+            rod((0, -.14, 2.2), (0, -.14, 2.75), .02, 'paint#25272b', .004, 6)
     # corner tower
     with at(-3.4, -2.9, 0):
         tw = 2.4
@@ -1061,24 +1111,24 @@ def _():
                 j = (i+1) % 4
                 slope([(*P[i]*r0, z0), (*P[j]*r0, z0), (*P[j]*r1, z1), (*P[i]*r1, z1)], 'concrete', sl, cw=.24, ch=.21, lift=.035, wild=.03, v=.3, t=.05)
                 caps((*P[i]*r0, z0), (*P[i]*r1, z1), .06, 'concrete', ('#2a2730',), .5, up=.02)
-        lathe([(.07, 0), (.03, .12), (.08, .22), (.03, .32), (.015, .5), (.012, 1.5), (0, 1.5)], (0, 0, Z+4.33), 'blackiron', 12)
+        lathe([(.07, 0), (.03, .12), (.08, .22), (.03, .32), (.015, .5), (.012, 1.5), (0, 1.5)], (0, 0, Z+4.33), 'paint#25272b', 12)
         with at(0, 0, Z+5.35, (0, 0, 25)):
-            box(1.1, .015, .02, (0, 0, .0), 'blackiron', b=0)
-            extr([(.4, -.07), (.62, .01), (.4, .09)], .012, m='blackiron', b=0)
-            extr(spline([(-.55, -.02), (-.4, .04), (-.3, .2), (-.42, .3), (-.3, .3), (-.18, .16), (-.05, .1), (.1, .2), (.12, .34), (.2, .22), (.16, .05), (0, 0), (-.3, -.02)], 3, True), .012, (0, 0, .02), 'blackiron', b=0)
+            box(1.1, .015, .02, (0, 0, .0), 'paint#25272b', b=0)
+            extr([(.4, -.07), (.62, .01), (.4, .09)], .012, m='paint#25272b', b=0)
+            extr(spline([(-.55, -.02), (-.4, .04), (-.3, .2), (-.42, .3), (-.3, .3), (-.18, .16), (-.05, .1), (.1, .2), (.12, .34), (.2, .22), (.16, .05), (0, 0), (-.3, -.02)], 3, True), .012, (0, 0, .02), 'paint#25272b', b=0)
     # sagging porch, crooked chimney, bare vines, boards and gravestones
     with at(1.45, 0, 0):
-        porch(-2.5, 2.5, -d/2, 1.7, z, 2.45, tr, 'wood#5c5550', ('concrete', sl), gapx=-2.05+.0, gw=1.3, posts=4, rise=.4)
+        porch(-2.5, 2.5, -d/2, 1.7, z, 2.45, tr, 'wood#5c5550', ('concrete', sl), gapx=-2.05+.0, gw=1.3, posts=4, rise=.4, gut='paint#25272b')
     with at(0, 0, 0, (0, 1.5, 0)):
         chimney(2.4, 1.4, T+1.6, T+4.4, .8, .7, 'brick#6b4a48', 1, 'stone#4f4c52')
-    for k in range(7):
+    for k in range(5):
         x, zz = 3.75+rand(-.3, .1), 0.
         pts = [(x, -d/2-.08, 0)]
         for _ in range(9):
             x = min(3.9, x+rand(-.42, .28))
             zz += rand(.35, .75)
             pts.append((x, -d/2-rand(.05, .1), zz))
-        tube(pts, [.035, .02, .005], 'bark#4a3f3a', 6, 3)
+        tube(pts, [.035, .02, .005], 'wood#4a3f3a', 6, 2)
     for x, y, r, k in ((3.4, -6.0, 6, 1), (4.5, -5.6, -9, .85), (-5.2, -4.6, 5, .9)):
         with at(x, y, 0, (rand(-6, 2), r, rand(-12, 12)), k):
             out = np.vstack([[(-.3, 0), (.3, 0)], arc(.3, 0, 180, 10, 0, .62)])
@@ -1092,6 +1142,7 @@ def _():
 
 @asset('buildings', 'modernist-house', HS, 'house villa contemporary glass home')
 def _():
+    thrifty()
     wp, wd, bk = 'plaster#f2f0ea', 'wood#8a5f3a', 'plastic#1d1f22'
     gl = 'glass#7d959c'
     box(14, 9, .3, m='concrete#b3afa6', b=.02)
@@ -1099,7 +1150,7 @@ def _():
     for i, k in around(6, 7, .3, -3, .5):
         ops = [(1.8, .012, 1.15, 2.4, slab_door), (-1.2, 1.35, 2.6, .95, win(bk, bars=(0, 0), sash=False, case=False, sill=None, curtain=None))] if i == 0 else [(0, 1.2, 2.2, 1.1, win(bk, bars=(0, 0), sash=False, case=False, sill=None))] if i in (2, 3) else []
         wall(k, 3.0, ops, wp)
-    box(6.4, 5.6, .03, (3.1, .2, .3), 'wood#b08a5c', b=0)  # timber floor
+    box(6.4, 5.4, .03, (3.1, .15, .3), 'wood#b08a5c', b=0)  # timber floor
     box(6.4, .2, 3.0, (3.1, 2.9, .3), wp, b=0)
     glazing((.1, -2.5), (6.2, -2.5), .3, 3.0, 5, gl, bk)
     glazing((6.2, -2.5), (6.2, 2.8), .3, 3.0, 4, gl, bk)
@@ -1150,9 +1201,9 @@ def _():
     for x in (-.8, .6, 2.0):  # solar panels
         with at(x, 1.2, 6.85, (18, 0, 0)):
             box(1.3, 2.0, .04, (0, 0, 0), 'silver#a9aeb4', b=.004)
-            box(1.24, 1.94, .045, (0, 0, 0), 'gloss#14243f', b=0)
+            box(1.24, 1.94, .04, (0, 0, .005), 'gloss#14243f', b=0)
             for k in range(1, 4):
-                box(1.24, .012, .047, (0, -.97+k*.485, 0), 'silver#a9aeb4', b=0)
+                box(1.24, .012, .038, (0, -.97+k*.485, .01), 'silver#a9aeb4', b=0)
         for s in sides():
             rod((x+s*.5, 2.0, 6.7), (x+s*.5, 2.0, 7.1), .02, 'silver#a9aeb4', seg=6)
     # roof terrace with glass balustrade, decking and loungers
@@ -1185,10 +1236,8 @@ def _():
         sheet(lambda u, v: (-2.06+4.12*u, -1.06+2.12*v, .115+.006*math.sin(u*31+v*9)+.005*math.sin(v*23-u*11)), 30, 16, 'liquid#3fa8c8', 0)
         for s in sides():
             tube([(1.5+s*.2, 1.25, .16), (1.5+s*.2, 1.22, .62), (1.5+s*.2, .95, .68), (1.5+s*.2, .9, .1)], .02, 'chrome', 10, 5)
-    for i in range(12):
-        box(5.2, .23, .05, (4.6, -4.42+.25*(i-1) if False else -3.05-.25*i if i < 5 else -3.05-.25*4, .0), 'wood#a8845a', b=.004) if i < 5 else None
     for i in range(4):
-        box(1.7, .55, .1, (-1.2, -4.0-i*.72, .0), 'concrete#c2beb4', b=.012)
+        box(1.7, .55, .1, (-1.2, -4.85-i*.72, .0), 'concrete#c2beb4', b=.012)
     box(1.7, .5, .15, (-1.2, -3.75+.95-.45, 0), 'concrete#c2beb4', b=0) if False else None
     # planting
     for x in (-5.6, -4.6, -3.6):
@@ -1245,39 +1294,44 @@ def glazing(a, b, z, h, n, gl, bk):
 
 @asset('buildings', 'log-cabin-forest', HS+' survival-crafting', 'house woods rustic')
 def _():
+    thrifty()
     w, d, z = 6.4, 5, .4
-    for i in range(3):  # fieldstone footing
-        for j, (px, py, r, k) in enumerate(((0, -d/2, 0, w), (w/2, 0, 90, d), (0, d/2, 180, w), (-w/2, 0, -90, d))):
-            with at(px, py, 0, (0, 0, r)):
-                x = -k/2-.12
-                while x < k/2+.1:
-                    l = rand(.25, .5)
-                    rock(l, .3, .17, (x+l/2, -.03, i*.14-.01), 'stone'+pick('#7d776c', '#8f887b', '#6c675f'), sub=1, cuts=8)
-                    x += l*.95
+    fs = ('#7d776c', '#8f887b', '#6c675f', '#9a8f7c')
+    for i, k in around(w+.1, d+.1):  # fieldstone footing
+        k += .44 if i % 2 else 0
+        st_, zz = [], 0
+        box(k-.02, .1, .39, (0, .03, .006), 'stone#5c574f', b=0)
+        for hh in (.15, .13, .14):
+            x = -k/2-.06
+            while x < k/2:
+                l = min(rand(.2, .46), k/2+.06-x)
+                st_.append((x+.006, x+l-.006, zz, zz+hh-.01, rand(.05, .11)))
+                x += l
+            zz += hh
+        pillows(st_, 'stone', fs, .2)
     R, st = .135, .24
     N = 11
     lg = ('#8a5f3a', '#7d5533', '#976b44', '#84593a')
 
     def log(x0, x1, y, zz, ax, r=R):
         """One log along x (or y) with a slightly wandering, tapering round and pale sawn ends."""
-        n = max(3, int((x1-x0)/.55))
+        n = max(2, int((x1-x0)/1.1))
         t = np.linspace(x0, x1, n+1)
         a = rand(0, 9)
         c = lin(pick(*lg))*rand(.88, 1.1)
         f = lambda q, o: (q, y+o, zz+.004*math.sin(q*5+a)) if ax == 'x' else (y+o, q, zz+.004*math.sin(q*5+a))
-        tube([f(q, .006*math.sin(q*3+a)) for q in t], [r*(1+.03*math.sin(q*2.3+a)) for q in t], 'wood', 10, 0, tint=np.tile(np.clip(c, 0, 1), (1, 1)) if False else None).mat = 'wood'+pick(*lg)
+        tube([f(q, .006*math.sin(q*3+a)) for q in t], [r*(1+.03*math.sin(q*2.3+a)) for q in t], 'wood', 9, 0).mat = 'wood'+pick(*lg)
         for q, s in ((x0, -1), (x1, 1)):
             rt = (0, s*90, 0) if ax == 'x' else (-s*90, 0, 0)
             with at(*f(q, .006*math.sin(q*3+a)), rot=rt):
-                lathe([(r*.94, -.002), (r*.9, .008), (0, .01)], m='wood#cda674', seg=11)
-                for k in (.35, .65):
-                    torus(r*k, .003, (0, 0, .0095), 'wood#a07848', seg=11, seg2=4)
+                lathe([(r*.94, -.002), (r*.9, .008), (0, .01)], m='wood#cda674', seg=9)
     ops_f = [(-1.95, .95, .95, .95), (0, -.1, 1.0, 2.05), (1.95, .95, .95, .95)]
     ops_s = [(0, .95, .95, .95)]
     for k in range(N):
         zz = z+.1+k*st
         for s in sides():
             for ax, half, off, zq, ops in (('x', w/2+.3, s*d/2, zz, ops_f if s < 0 else ops_s), ('y', d/2+.3, s*w/2, zz+st/2, ops_s if s > 0 else [])):
+                half = half-.32 if ax == 'y' and k > N-3 else half
                 iv = [(-half, half)]
                 for ox, oz, oa, ob_ in ops:
                     if z+oz-.1 < zq < z+oz+ob_+.1:
@@ -1290,11 +1344,11 @@ def _():
         ops = [(x*(1 if i == 0 else 1), max(.012, oz+.1), oa, ob_-(.1 if oz < 0 else 0)) for x, oz, oa, ob_ in (ops_f if i == 0 else ops_s if i in (1, 2) else [])]
         draw = {0: None}
         A = win('wood#5a3a22', bars=(1, 1), sash=False, case=True, trim=.1, lit='glow#ffcf7a*.5', curtain='paint#9a3a30', sill='same')
-        wall(k, N*st+.2, [(*o, door_('wood#5a3a22', 'wood#5a3a22', planks_=True, knob='iron') if o[1] < .1 else shifted(A, -.11)) for o in ops], 'plaster#b5a88e', t=.14)
+        wall(k, N*st+.2, [(*o, door_('wood#5a3a22', 'wood#5a3a22', planks_=True, knob='paint#35373b') if o[1] < .1 else shifted(A, -.11)) for o in ops], 'stone#b5a88e', t=.14)
     # purlins, rafters, shake roof with moss
     rh, ov = 2.3, .65
-    for y, zz in ((0, H+rh-.22), (-d/4, H+rh/2-.2), (d/4, H+rh/2-.2), (-d/2, H), (d/2, H)):
-        log(-w/2-.62, w/2+.62, y, zz, 'x', .11)
+    for y, zz in ((0, H+rh-.22), (-d/4, H+rh/2-.24), (d/4, H+rh/2-.24), (-d/2, H-.17), (d/2, H-.17)):
+        log(-w/2-.5, w/2+.5, y, zz-.05, 'x', .11)
     for s in sides():
         with at(s*(w/2-.02), 0, H-.1, (0, 0, s*90)):
             k = d/2
@@ -1306,22 +1360,26 @@ def _():
                     log(-hw, hw, 0, zz, 'x', .125)
     sk = ('#5a4a3a', '#6b5845', '#4d4034', '#75634f')
     pitched(w, d, rh, H, ov, 'wood', sk, trim='wood#5a3f28', gut=None, down=False, cw=.2, ch=.3, lift=.045, wild=.05, v=.25)
-    for i in range(16):  # moss cushions
-        y = -rand(.4, 2.7)
-        blob(rand(.1, .24), (rand(-3.6, 3.6), y, H+rh*(1+y/(d/2))+.07), 'leaf', (1.3, 1, .22), sub=2, n=.25, tint=('#3f5a26', '#8aa04a'), rot=(math.degrees(math.atan2(rh, d/2)), 0, 0))
+    for i in range(6):  # moss cushions
+        y = -rand(.5, 2.7)
+        moss(rand(.16, .34), (rand(-3.4, 3.4), y, H+rh*(1+y/(d/2))+.1), (1.4, 1, .16))
     # fieldstone chimney
     with at(-w/2-.55, .6, 0):
-        for i in range(34):
-            zz = i*.19
+        box(.74, 1.08, 2.4, m='stone#5c574f', b=0)
+        box(.42, .62, 4.3, (0, 0, 2.3), 'stone#5c574f', b=0)
+        zz = 0
+        while zz < 6.55:
+            hh = rand(.17, .25)
             g = 1 if zz < 2.2 else max(.62, 1-(zz-2.2)*.5)
-            ww, dd = .9*g, 1.25*g
-            for px, py, l, dp, r in ((0, -dd/2+.1, ww, .24, 0), (0, dd/2-.1, ww, .24, 0), (-ww/2+.1, 0, dd-.4, .24, 90), (ww/2-.1, 0, dd-.4, .24, 90)):
-                c = rand(-.1, .1)
-                for a, b in ((-l/2, c), (c, l/2)):
-                    q = ((a+b)/2, 0) if r == 0 else (0, (a+b)/2)
-                    rock(b-a+.03, dp, .22, (px+q[0], py+q[1], zz), 'stone'+pick('#7d776c', '#8f887b', '#6c675f', '#9a8f7c'), (0, 0, r), sub=1, cuts=8)
+            for i, k in around(.82*g, 1.16*g, zz):
+                k += .44
+                n = max(2, round(k/rand(.32, .5)))
+                c = np.linspace(-k/2-.03, k/2+.03, n+1)
+                c[1:-1] += S.rng.uniform(-.05, .05, n-1)
+                pillows([(a_+.006, b_-.006, 0, hh-.012, rand(.05, .1)) for a_, b_ in zip(c, c[1:])], 'stone', fs, .2)
+            zz += hh
         rbox(.85, 1.05, .1, (0, 0, 6.6), 'stone#6c675f', r=.03)
-        cyl(.13, .35, (0, 0, 6.68), 'iron', seg=16)
+        cyl(.13, .35, (0, 0, 6.68), 'paint#35373b', seg=16)
     # porch step, wood pile, axe in a stump, lantern, antlers
     for i, (l, hh) in enumerate(((1.9, .34), (1.6, .17))):
         box(l, .42, .08, (0, -d/2-.45-.4*i, hh-.08), 'wood#7d5c3c', b=.012)
@@ -1331,27 +1389,27 @@ def _():
         for j in range(9):
             r = rand(.075, .1)
             with at(w/2+.55+rand(-.03, .03), -1.6+j*.2+(i % 2)*.1, .12+i*.165):
-                cyl(r, .55, m='bark', axis='x', seg=9)
+                cyl(r, .55, m='wood#4f3d2e', axis='x', seg=9, b=0)
                 cyl(r*.86, .565, m='wood#cda674', axis='x', seg=9, b=0)
     for y in (-1.78, .18):
         rod((w/2+.55, y, 0), (w/2+.55, y+.0, 1.25), .035, 'wood#5a3f28', seg=8)
     with at(2.6, -d/2-1.7, 0):
-        lathe([(.36, 0), (.29, .08), (.26, .3), (.265, .46), (.25, .48)], m='bark', seg=20, soft=50)
+        lathe([(.36, 0), (.29, .08), (.26, .3), (.265, .46), (.25, .48)], m='wood#4f3d2e', seg=20, soft=50)
         lathe([(.252, .475), (.24, .49), (0, .492)], m='wood#cda674', seg=20)
         for k in (.08, .14, .2):
             torus(k, .003, (0, 0, .492), 'wood#a07848', seg=18, seg2=4)
         with at(.02, 0, .56, (0, 34, 20)):
-            extr([(-.02, -.11), (.02, -.13), (.05, .04), (.03, .07), (-.03, .07), (-.05, .04)], .03, m='iron', b=.006)
+            extr([(-.02, -.11), (.02, -.13), (.05, .04), (.03, .07), (-.03, .07), (-.05, .04)], .03, m='paint#35373b', b=.006)
             tube([(0, 0, .04), (.0, 0, .3), (.02, 0, .72)], [.016, .018, .021], 'wood#a8845a', 8, 4)
     lantern(.75, -d/2-.16, z+1.75, s=1.15)
-    with at(0, -d/2-.2, H-.02+.35):
+    with at(0, -d/2-.17, z+2.12):
         for s in sides():
             b_ = spline([(0, 0, 0), (s*.2, -.08, .06), (s*.38, -.1, .24), (s*.4, -.06, .46)], 5)
-            tube(b_, [.026, .018, .004], 'bone', 8, 0)
+            tube(b_, [.026, .018, .004], 'paint#d8ccb0', 8, 0)
             for i, l in ((6, .14), (11, .16)):
-                rod(b_[i], b_[i]+[-s*.02, -.05, l], .014, 'bone', .002, 6)
+                rod(b_[i], b_[i]+[-s*.02, -.05, l], .014, 'paint#d8ccb0', .002, 6)
         rextr(roundpoly([(-.1, -.14), (.1, -.14), (.12, .06), (-.12, .06)], .03), .04, .01, (0, .05, 0), 'wood#5a3a22')
-    for x, r in ((-2.9, .38), (-1.6, .32), (3.4, .36)):
+    for x, r in ((-2.9, .38), (-1.6, .32)):
         shrub(r, (x, -d/2-.75, r*.35), n=150, tint=('#2c4a26', '#6f9440'))
     for i in range(5):
         rock(rand(.5, .7), rand(.35, .45), .07, (rand(-.15, .15), -d/2-1.5-i*.45, 0), 'stone#857f73', sub=2)
