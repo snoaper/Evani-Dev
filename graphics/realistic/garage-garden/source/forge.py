@@ -194,7 +194,7 @@ def L_rubber(g, c='#1b1a19', r=.78, **k):
 
 # light and dark tone, ring spacing in metres, ring contrast, pore strength, knots
 WOOD = {
-    'ash_veneer': ('#cdb08c', '#a98660', .0075, .55, .7, 0.), 'red_oak_veneer': ('#c9a27c', '#9c7049', .008, .6, .9, 0.),
+    'ash_veneer': ('#d6c2a0', '#94703f', .0052, .95, 1., 0.), 'red_oak_veneer': ('#c9a27c', '#9c7049', .008, .6, .9, 0.),
     'teak_veneer': ('#b98a58', '#7d5330', .010, .7, .5, .1), 'oak_veneer_03': ('#e2c49a', '#c0935c', .013, .8, .15, .8),
     'plywood': ('#cba878', '#ab8353', .022, .5, .25, .3), 'larch': ('#c08f5f', '#8a5930', .011, .85, .15, .7),
 }

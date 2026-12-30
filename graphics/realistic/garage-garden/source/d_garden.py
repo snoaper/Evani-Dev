@@ -57,7 +57,7 @@ def spade_handle(M, L, mat, K, top):
     M.pipe(.0185, .0165, .05, (L - .02, 0, 0), K, axis='x')
 
 def garden_spade(M):
-    W = dict(kind='wood', t='ash_veneer', tint='#e6c492', varnish=.35, r=.5, dirt=.6, dust=0., vary=.08); S = dict(kind='steel', c='#aeaca6', r=.38, dirt=.9, dirtc='#4a3626', mud=.42, rust=.40, dust=.15, brush=1.2); K = dict(kind='dark', c='#2a2c2e', dirt=.6, rust=.25); T = dict(kind='paint', c='#1d2321', r=.4, wear=.4, dirt=.5)
+    W = dict(kind='wood', t='ash_veneer', tint='#decdb4', varnish=.35, r=.5, dirt=.6, dust=0., vary=.08); S = dict(kind='steel', c='#aeaca6', r=.38, dirt=.9, dirtc='#4a3626', mud=.42, rust=.40, dust=.15, brush=1.2); K = dict(kind='dark', c='#2a2c2e', dirt=.6, rust=.25); T = dict(kind='paint', c='#1d2321', r=.4, wear=.4, dirt=.5)
     M.push((-.30, 0, .030), (0, -1.6, 0)); spade_handle(M, .72, W, T, T)
     M.loft([[(x, y, z) for y, z in superell(w, h, 2.2, 36)] for x, w, h in curve([(.22, .040, .040), (.17, .041, .041), (.06, .044, .040), (-.01, .050, .034), (-.05, .066, .018), (-.085, .078, .008)], 4)], K, b=0); [M.rivet(.0045, (x, 0, .0205), S) for x in (.19, .10)]
     def bl(u, v):
@@ -65,7 +65,7 @@ def garden_spade(M):
     M.sheet(bl, 30, 24, S, th=.0022, bevel=.0004); [M.box((.020, .062, .0035), (-.043, s * .060, .0035), K, rot=(s * 4, 0, 0), b=.0016) for s in (-1, 1)]; M.pop()
 
 def garden_fork(M):
-    W = dict(kind='wood', t='ash_veneer', tint='#dcb882', varnish=.3, r=.55, dirt=.7, dust=0., vary=.08); S = dict(kind='dark', c='#4a4845', r=.42, dirt=.9, dirtc='#4a3626', mud=.38, rust=.40, wear=.5, dust=.15); T = dict(kind='paint', c='#1d2321', r=.4, wear=.4, dirt=.5)
+    W = dict(kind='wood', t='ash_veneer', tint='#d3c1a6', varnish=.3, r=.55, dirt=.7, dust=0., vary=.08); S = dict(kind='dark', c='#4a4845', r=.42, dirt=.9, dirtc='#4a3626', mud=.38, rust=.40, wear=.5, dust=.15); T = dict(kind='paint', c='#1d2321', r=.4, wear=.4, dirt=.5)
     M.push((-.30, 0, .030), (0, -1.5, 0)); spade_handle(M, .72, W, T, T)
     M.loft([[(x, y, z) for y, z in superell(w, h, 2.2, 32)] for x, w, h in curve([(.20, .040, .040), (.10, .041, .041), (.02, .036, .034), (-.035, .030, .024)], 4)], S); [M.rivet(.0045, (x, 0, .0205), S) for x in (.17, .09)]
     M.tube(fillet([(-.10, -.084, 0), (-.052, -.084, 0), (-.038, 0, 0), (-.052, .084, 0), (-.10, .084, 0)], .03, 6), 1, S, sect=superell(.017, .017, 5, 20), up=(0, 0, 1))
@@ -74,7 +74,7 @@ def garden_fork(M):
     M.pop()
 
 def leaf_rake(M):
-    W = dict(kind='wood', t='ash_veneer', tint='#e0bd8a', varnish=.3, r=.55, dirt=.6, dust=0., vary=.08); G_ = dict(kind='paint', c='#22613a', r=.4, wear=.45, dirt=.6, rust=.4); S = dict(kind='galv', dirt=.6, rust=.25)
+    W = dict(kind='wood', t='ash_veneer', tint='#d8c6ad', varnish=.3, r=.55, dirt=.6, dust=0., vary=.08); G_ = dict(kind='paint', c='#22613a', r=.4, wear=.45, dirt=.6, rust=.4); S = dict(kind='galv', dirt=.6, rust=.25)
     M.push((-.35, 0, .055), (0, -1.6, 0)); M.tube([(0, 0, 0), (.4, 0, 0), (.8, 0, 0), (1.28, 0, 0)], [.0125, .0128, .0128, .0125], W, n=24, b=.003); M.tube([(-.10, 0, 0), (-.06, 0, 0), (.05, 0, 0), (.11, 0, 0)], [.011, .0140, .0144, .0140], G_, n=24); M.screw(.0035, (.07, 0, .0140), S)
     M.box((.06, .055, .012), (-.10, 0, -.002), G_, b=.004); M.tube(curve([(-.215, -.125, -.004), (-.205, 0, .002), (-.215, .125, -.004)], 8), 1, G_, sect=[(a, b) for a, b in rrect(.0035, .018, .001, 2)], up=(1, 0, 0))
     for i in range(20):

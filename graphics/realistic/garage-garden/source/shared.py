@@ -6,7 +6,7 @@ DARK = dict(kind='dark', wear=.4, dirt=.3, dust=.1)
 BT = dict(kind='galv', dirt=.6)
 BLK = dict(kind='plastic', c='#19191b', dirt=.5)
 RUB = dict(kind='rubber', dirt=.5)
-ASH = dict(kind='wood', t='ash_veneer', tint='#f0dcbc', sat=.85, r=.45, varnish=.45, dirt=.5, dust=0., vary=.1)
+ASH = dict(kind='wood', t='ash_veneer', tint='#f0e6d6', sat=.85, r=.45, varnish=.45, dirt=.5, dust=0., vary=.1)
 
 def prof2(pts, w):
     """Closed outline from a centre line of (x, y, halfwidth)."""

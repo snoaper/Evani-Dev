@@ -26,7 +26,7 @@ def claw_hammer(M):
     M.pop()
 
 def sledgehammer(M):
-    H = dict(kind='wood', t='ash_veneer', tint='#e6c79e', r=.6, varnish=.2, dirt=.7, dust=0., vary=.1)
+    H = dict(kind='wood', t='ash_veneer', tint='#e1d1bd', r=.6, varnish=.2, dirt=.7, dust=0., vary=.1)
     HD = dict(kind='paint', c='#23303c', r=.42, wear=.75, rust=.7, dirt=.6, dust=.15, er=.010); FC = dict(kind='steel', c='#b0ada6', r=.38, rust=.25, dirt=.5, dust=0.)
     M.push((0, 0, .034), (90, 0, 90))
     M.loft([[(x, y, z) for x, y in superell(w, h, 2.4, 36)] for z, w, h in curve([(0, .038, .031), (.015, .042, .034), (.06, .038, .031), (.2, .034, .028), (.5, .034, .0275), (.72, .037, .029), (.80, .041, .030), (.845, .041, .030)])], H, b=.002, angle=50)
@@ -36,7 +36,7 @@ def sledgehammer(M):
     M.pop()
 
 def splitting_axe(M):
-    H = dict(kind='wood', t='ash_veneer', tint='#ecd0a6', r=.5, varnish=.35, dirt=.6, dust=0., vary=.1); HD = dict(kind='dark', c='#35312e', r=.5, dirt=.5, rust=.18, dust=.1, wear=.35); ED = dict(kind='steel', c='#cfcdc8', r=.22, brush=1.2, dirt=.3, dust=0.)
+    H = dict(kind='wood', t='ash_veneer', tint='#e8dac5', r=.5, varnish=.35, dirt=.6, dust=0., vary=.1); HD = dict(kind='dark', c='#35312e', r=.5, dirt=.5, rust=.18, dust=.1, wear=.35); ED = dict(kind='steel', c='#cfcdc8', r=.22, brush=1.2, dirt=.3, dust=0.)
     M.push((0, 0, .0245), (90, 0, 90))
     path = curve([(.010, 0, 0), (.004, 0, .05), (-.012, 0, .16), (-.012, 0, .34), (.004, 0, .52), (.004, 0, .665), (.0, 0, .722)], 8); N = len(path)
     wd = [.036 + .012 * math.exp(-(p[2] / .035) ** 2) + .006 * max(0, (p[2] - .5) / .23) for p in path]

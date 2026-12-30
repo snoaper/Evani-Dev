@@ -144,7 +144,7 @@ def jerrycan(M):
     M.box((.014, .078, .0035), (.030, 0, .046), S, b=.001); M.box((.060, .024, .0035), (-.010, 0, .054), S, b=.0012, rot=(0, -5, 0)); M.pop()
 
 def paint_can(M):
-    T = dict(kind='steel', c='#cfcfcc', r=.24, brush=.4, dirt=.5, dust=.05, rust=.05); LB = dict(kind='flat', c='#e6e3da', r=.45, dirt=.5); BL = dict(kind='flat', c='#25577a', r=.14, dirt=0, dust=0); W = dict(kind='wood', t='ash_veneer', tint='#e0b27a', varnish=.7, r=.4, dust=0.); BR = dict(kind='wood', t='ash_veneer', tint='#30241a', r=.8, dust=0., bump=3.)
+    T = dict(kind='steel', c='#cfcfcc', r=.24, brush=.4, dirt=.5, dust=.05, rust=.05); LB = dict(kind='flat', c='#e6e3da', r=.45, dirt=.5); BL = dict(kind='flat', c='#25577a', r=.14, dirt=0, dust=0); W = dict(kind='wood', t='ash_veneer', tint='#d3bca0', varnish=.7, r=.4, dust=0.); BR = dict(kind='wood', t='ash_veneer', tint='#36302b', r=.8, dust=0., bump=3.)
     M.lathe([(.0815, .004), (.0850, .0), (.0868, .003), (.0850, .007), (.0835, .009), (.0835, .183), (.085, .186), (.0866, .190), (.085, .194), (.0800, .1945), (.0780, .189), (.0725, .189), (.0720, .193), (.0705, .193), (.0705, .12)], T, n=96, caps=(True, False)); M.cyl(.0712, .003, (0, 0, .150), BL, n=72)
     M.lathe([(.0836, .018), (.0838, .019), (.0838, .172), (.0836, .173)], LB, n=96, caps=(False, False)); M.sheet(lambda u, v: (.0841 * math.sin((v - .5) * 1.7), -.0841 * math.cos((v - .5) * 1.7), .040 + .11 * u), 2, 28, dict(kind='flat', c='#25577a', r=.42), th=.0002)
     for i, (t, sz, zz) in enumerate((('SATIN', .024, .122), ('Harbour Blue', .0135, .094), ('1 L', .016, .060))):
