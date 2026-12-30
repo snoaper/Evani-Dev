@@ -10,8 +10,8 @@ python3 graphics/library.py find kits tower-defense
 ## What is in a file
 
 - **Scale and direction.** Units are metres, Y is up, the front faces +Z and the model rests on y = 0.
-- **Materials.** Each GLB has PBR materials named for what they are, such as `oak` or `cloth#8c3b3b`. Textured ones embed small tileable greyscale detail and normal maps. The colour is in `baseColorFactor`, so changing that value recolours the part.
-- **Vertex colour.** `COLOR_0` holds baked ambient occlusion and, on plants and creatures, the colour itself. Multiply it with the base colour, as glTF asks.
+- **Materials.** Each GLB has PBR materials named for what they are, such as `oak` or `cloth#8c3b3b`. Textured ones embed 512-pixel tileable maps: near-neutral colour, normal, and occlusion, roughness and metalness packed together. The main colour is in `baseColorFactor`, so changing that value recolours the part. Materials named `wear#...` are thin alpha-tested skins that show bare metal through chipped edges.
+- **Vertex colour.** `COLOR_0` holds baked ambient occlusion, light grime and, on plants and creatures, the colour itself. Multiply it with the base colour, as glTF asks.
 - **Texture coordinates.** Textured materials are mapped in metres, so a different tileable texture keeps the right scale.
 - **Movable parts.** Wheels, doors, lids, turrets and similar parts are separate named nodes with their origin at the pivot.
 - **Limits.** Models have one level of detail and no skeleton or animation. `cargo xtask convert <file.glb>` makes the engine's tiers.
@@ -43,3 +43,14 @@ python3 render.py OUT_DIR 5 200 ../fantasy/*.glb
 ```
 
 `forge.py` has the shapes, materials and exporter, `shapes.py` the shared sub-assemblies and `batch_*.py` the models. The build reports empty or oversized models and faces of different materials that lie in the same plane. All models are original designs under the [MIT licence](../LICENSE).
+
+### Detail and budgets
+
+The toolkit adds most of the surface quality by itself, so batch files keep using the same functions:
+
+- **Two passes.** `build.py` runs each model once to learn its size, then again with more sides, finer skins and rounder edges where they show. Builders must therefore be repeatable: use `rand` and `pick`, never outside state.
+- **Rounded edges.** `box`, `extr`, `cyl` and `lathe` round their own edges. Pass `b=` for a wider or tighter edge and `b=0` for a sharp one.
+- **Wear.** `box` and `extr` parts in `enamel`, `metal`, `iron` or `rust` (and aliases such as `gunmetal`) get chipped edges when large enough. Use `paint` for a clean finish.
+- **Curves.** Counts of 12 sides or more are raised on large parts. Counts below 12 stay as written, for nuts and faceted shapes.
+- **Shading.** Large faces are split so occlusion and grime have points to live on, within the triangle budget.
+- **Limits.** The build flags more than 60,000 triangles or 2.5 MB. Aim for about 20,000 triangles and 1 MB on average across a batch, which keeps the whole set near 1 GB.
