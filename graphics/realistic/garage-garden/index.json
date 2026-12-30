@@ -179,6 +179,29 @@
   "sources": {},
   "own_textures": true
  },
+ "hand-truck": {
+  "title": "Hand truck",
+  "tags": [
+   "dolly",
+   "garage",
+   "sack",
+   "trolley",
+   "truck"
+  ],
+  "size_m": [
+   0.509,
+   1.145,
+   0.456
+  ],
+  "triangles": 33184,
+  "bytes": 1626640,
+  "moving_parts": [
+   "wheel_l",
+   "wheel_r"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
  "heritage-lamp": {
   "title": "Heritage lamp post",
   "tags": [
@@ -433,6 +456,28 @@
   ],
   "triangles": 7040,
   "bytes": 715704,
+  "sources": {},
+  "own_textures": true
+ },
+ "picket-gate": {
+  "title": "Picket garden gate",
+  "tags": [
+   "fence",
+   "garden",
+   "gate",
+   "painted",
+   "wood"
+  ],
+  "size_m": [
+   1.199,
+   1.288,
+   0.125
+  ],
+  "triangles": 17100,
+  "bytes": 1114884,
+  "moving_parts": [
+   "gate"
+  ],
   "sources": {},
   "own_textures": true
  },
