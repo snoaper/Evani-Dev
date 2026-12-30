@@ -746,12 +746,12 @@
    "shrub"
   ],
   "size_m": [
-   1.243,
-   0.886,
-   1.209
+   1.112,
+   1.042,
+   1.12
   ],
-  "triangles": 86240,
-  "bytes": 3146712,
+  "triangles": 94904,
+  "bytes": 3672460,
   "own_textures": true
  },
  "rubber-plant": {
