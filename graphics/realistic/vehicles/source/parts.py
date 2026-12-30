@@ -96,24 +96,61 @@ def wheel(radius=.32, rimr=.215, width=.215, spokes=5, style='twin', mat='alloy'
 
 @lru_cache(None)
 def seat(mat='cloth', high=.64):
-    """Car seat facing +x, with its base at the origin."""
-    m = Mesh()
-    m.join(pad((.50, .30, .13), .05, mat, puff=.012, n=5), at=(0, 0, .20))
+    """Car seat facing +x, with its base at the origin: stitched panels, side bolsters, headrest and runners."""
+    m, back = Mesh(), Mesh()
+    k = high / .64
+
+    def cushion(rows, half, thick, n=26):
+        """Upholstered panel. Rows are (along, face, bolster height, half width); the face dips and is stitched."""
+        front, rear = [], []
+        for u, f, side_, w, thin in rows:
+            a, b = [], []
+            for j in range(n + 1):
+                t = -1 + 2 * j / n
+                q = abs(t)
+                lift = side_ * smooth(.50, .80, q) - side_ * 1.5 * smooth(.86, 1.0, q) ** 1.6
+                seam_ = .006 * math.exp(-((q - .52) / .035) ** 2)
+                a.append((u, half * w * t, f + lift - seam_ + .006 * math.cos(q / .52 * 1.5) * (q < .52)))
+                b.append((u, half * w * t * .97, f - thick * (1 - .5 * thin) + (thick * .5) * smooth(.80, 1.0, q) * (1 - thin)))
+            front.append(a), rear.append(b)
+        g = Mesh()
+        for rows_, way in ((front, (0, 0, 1)), (rear, (0, 0, -1)), ([[r[0] for r in rear], [r[0] for r in front]], (0, -1, 0)), ([[r[-1] for r in rear], [r[-1] for r in front]], (0, 1, 0)),
+                           ([rear[0], front[0]], (-1, 0, 0)), ([rear[-1], front[-1]], (1, 0, 0))):
+            q = Mesh()
+            q.grid(rows_, mat)
+            if sum(x * y for v in q.n for x, y in zip(v, way)) < 0:
+                q = Mesh()
+                q.grid(rows_, mat, flip=True)
+            g.join(q)
+        return g
+
+    def ribs(u0, u1, f, side_, w, steps=22, hem=.03):
+        """Rows with rounded ends and shallow stitched flutes across the middle."""
+        rows = []
+        for i in range(steps + 1):
+            t = i / steps
+            end = min(t, 1 - t) * (u1 - u0)
+            drop = hem * (1 - min(end / hem, 1)) ** 2
+            flute = .004 * abs(math.sin(t * math.pi * 6)) ** .5 if .12 < t < .88 else 0
+            rows.append((u0 + (u1 - u0) * t, f(t) - drop + flute - .004, side_(t) * min(end / .09, 1), w(t) * (1 - .10 * (1 - min(end / .05, 1)) ** 2), .8 * (1 - min(end / .035, 1)) ** 2))
+        return rows
+    m.join(cushion(ribs(-.25, .27, lambda t: .272 + .022 * t, lambda t: .040, lambda t: 1 - .05 * t), .258, .125))
+    b = cushion(ribs(-.02, high + .02, lambda t: .060 + .022 * math.sin(t * math.pi * .9), lambda t: .060 - .030 * t, lambda t: 1 - .20 * smooth(.45, 1, t)), .262, .115)
+    h = cushion(ribs(high + .055, high + .055 + .175, lambda t: .085, lambda t: .003, lambda t: 1 - .10 * abs(2 * t - 1) ** 3, 14, .035), .138, .085, 20)
+    for g in (b, h):                             # stand them up: along becomes up, face becomes forward
+        g.v, g.n = [(z, -y, x) for x, y, z in g.v], [(z, -y, x) for x, y, z in g.n]
+        back.join(g)
     for s in (-1, 1):
-        m.join(pad((.48, .11, .15), .05, mat, puff=.01, n=4), at=(0, s * .19, .215))
-    back = pad((.11, .30, high), .05, mat, puff=.012, n=5)
-    for s in (-1, 1):
-        back.join(pad((.15, .11, high * .85), .05, mat, puff=.01, n=4), at=(.025, s * .19, -.04))
-    back.join(pad((.10, .27, .18), .05, mat, puff=.012, n=8), at=(.01, 0, high / 2 + .095))
-    for s in (-1, 1):
-        back.join(tube([(0, s * .06, high / 2 - .02), (0, s * .06, high / 2 + .1)], .006, 'steel', 10))
+        back.join(tube([(.040, s * .06, high - .06), (.040, s * .06, high + .10)], .006, 'steel', 8))
     lean = -.28
-    for i, p in enumerate(back.v):
-        x, z = p[0], p[2] + high / 2
-        back.v[i] = (x * math.cos(lean) + z * math.sin(lean) - .24, p[1], -x * math.sin(lean) + z * math.cos(lean) + .24)
-        n = back.n[i]
-        back.n[i] = (n[0] * math.cos(lean) + n[2] * math.sin(lean), n[1], -n[0] * math.sin(lean) + n[2] * math.cos(lean))
-    return m.join(back)
+    c, s_ = math.cos(lean), math.sin(lean)
+    back.v = [(x * c + z * s_ - .215, y, -x * s_ + z * c + .24) for x, y, z in back.v]
+    back.n = [(x * c + z * s_, y, -x * s_ + z * c) for x, y, z in back.n]
+    m.join(back)
+    for s in (-1, 1):
+        m.join(pad((.46, .035, .05), .01, 'black', n=3), at=(0, s * .17, .035)), m.join(pad((.30, .025, .09), .012, 'plastic', n=3), at=(-.04, s * .262, .185))
+    from slim import slim
+    return slim(m, 3400)
 
 
 def steering(r=.185):

@@ -347,7 +347,7 @@ def facing(axis, sign=1, least=.25):
 # ---- shells ------------------------------------------------------------------
 
 def shell(front, rear, width, top, base, plan=None, corner=(.5, .4), power=(2.6, 3.), fillet=.05,
-          crown=.03, flare=(), rows=44, cols=(34, 90, 28), cap=26, bend=5, mat='paint', shape=None):
+          crown=.03, flare=(), rows=44, cols=(34, 90, 28), cap=26, bend=5, mat='paint', shape=None, ridge=None):
     """Half of a closed body. Functions of height fraction t: front, rear (x) and width (half, y).
     Functions of x: top, base (z) and plan (a width factor). `flare` holds (x, z, radius, out)."""
     m = Mesh()
@@ -372,7 +372,7 @@ def shell(front, rear, width, top, base, plan=None, corner=(.5, .4), power=(2.6,
     full = width(1.)
 
     def deck(x, y):
-        return top(x) - crown * (y / full) ** 2
+        return top(x) - crown * (y / full) ** 2 + (ridge(x, y) if ridge else 0)
     sheet = []
     for i in range(rows + 1):
         t = i / rows

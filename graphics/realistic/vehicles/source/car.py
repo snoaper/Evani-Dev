@@ -7,7 +7,7 @@ import sys
 
 from parts import brake, mirror, seat, steering, wheel
 from slim import slim
-from surf import (Mesh, add, circle, clamp, facing, lathe, outline, pad, shell, tube)
+from surf import (Mesh, add, circle, clamp, facing, lathe, outline, pad, shell, smooth, tube)
 
 GAP, LIMIT = .0021, 97500                        # panel gap from its centre line; triangles in a vehicle
 SIDE, FRONT, BACK, UP = facing(1, 1, .30), facing(0, 1, .30), facing(0, -1, .25), facing(2, 1, .45)
@@ -105,6 +105,81 @@ def frame(mesh, mat, f, keep, depth=.05):
     mesh.lip((mat,), depth, .002, steps=1, keep=lambda p: abs(f(p)) < .0025 and keep(p))
 
 
+def well(x, z, r):
+    """Wheel opening: round above the axle, straight down below it."""
+    ring = circle(x, z, r)
+    return lambda v: ring(v) if v[2] >= z else abs(v[0] - x) - r
+
+
+def sculpt(s):
+    """Body creases: a shoulder line that climbs to the rear, a hollow lower door and a kick above the sill."""
+    rise, deep = s['crease']
+    axles, half, b, reach = s['axles'], s['half'], s['belt'], s['tyre'][0] + s['arch']
+
+    def shape(x, y, z):
+        if y < half * .72:
+            return x, y, z
+        line = b * (.835 + rise * (1 - (x + 1.6) / 3.2))
+        edge = min(abs(x - a) for a in axles) - reach
+        door = smooth(.0, .30, edge) if axles[-1] < x < axles[0] else 0
+        ends = smooth(axles[0] + .75, axles[0] + .1, x) * smooth(axles[-1] - .75, axles[-1] - .1, x)
+        crest = deep * .55 * math.exp(-abs(z - line) / (.030 if z < line else .055)) * ends
+        hollow = deep * math.exp(-((z - b * .56) / (b * .15)) ** 2) * door
+        kick = deep * .45 * math.exp(-abs(z - b * .36) / .030) * door
+        return x, y + crest - hollow + kick, z
+    return shape
+
+
+def bonnet_lines(s):
+    """Two soft ridges along the bonnet, closing in towards the nose."""
+    a, b = s['axles'][0] - .10, s['axles'][0] + .72
+
+    def ridge(x, y):
+        k = smooth(a, a + .25, x) * smooth(b, b - .25, x)
+        return .0075 * k * math.exp(-((abs(y) - (.52 - .16 * (x - a))) / .045) ** 2) if k else 0
+    return ridge
+
+
+def details(s, m, ends, side, top):
+    """Small things every modern car carries: aerial fin, fuel flap, reflectors, parking sensors and rear wiper."""
+    from moto import loft
+    half, belt = s['half'], s['belt']
+    x = next((x / 50 for x in range(-90, -20) if top(x / 50, 0, 0) > s['roof'] - .055), None)
+    if x is not None and not s['chop']:
+        z = top(x + .06, 0)
+        m.join(loft([(x - .035, z + .020, .006, .034, 2.6), (x + .02, z + .016, .020, .032, 2.4), (x + .09, z + .004, .024, .018, 2.4), (x + .13, z - .004, .008, .008, 2.2)], 'gloss', 24, 16))
+    rx, z0, r = s['axles'][-1] + .02, belt * .885, .078
+    loop = []
+    for i in range(41):
+        q = 2 * math.pi * i / 40
+        a, b = math.cos(q), math.sin(q)
+        a, b = math.copysign(abs(a) ** .55, a) * r, math.copysign(abs(b) ** .55, b) * r * .92
+        y = side(rx + a, z0 + b)
+        if y is None:
+            break
+        loop.append((rx + a, -y, z0 + b))
+    if len(loop) == 41:
+        m.join(tube(loop, .0016, 'gap', 6))
+    tail = ends[1]
+    for y in (-.60, -.24, .24, .60):
+        x = tail(abs(y), belt * .55)
+        if x is not None:
+            m.join(lathe([(.011, .0), (.0105, -.002), (0, -.0025)][::-1], 'paint', 16, 'x'), at=(x, y, belt * .55)), m.join(lathe([(.0135, .001), (.0115, -.0005)][::-1], 'gap', 16, 'x'), at=(x, y, belt * .55))
+    for k in (-1, 1):
+        rows = []
+        for i in range(9):
+            y = half * (.62 + .022 * i)
+            x = tail(y, belt * .40)
+            if x is not None:
+                rows.append([(x - .004, k * y, belt * .40 + d) for d in (-.016, .016)])
+        if len(rows) > 2:
+            m.grid(rows, 'redlens', flip=k > 0)
+    if s['rear_glass'] and s['rear_wiper']:
+        z1 = min(p[1] for p in s['rear_glass'])
+        path = [(tail(.02 + .30 * i / 8, z1 + .035 + .02 * math.sin(i / 8 * 2), 0) - .012, .02 + .30 * i / 8, z1 + .035 + .02 * math.sin(i / 8 * 2)) for i in range(9)]
+        m.join(tube(path, [.011] + [.006] * 8, 'black', 8)), m.join(lathe([(0, -.022), (.018, -.020), (.020, .0)], 'black', 20, 'x'), at=(path[0][0] + .004, .02, path[0][2]))
+
+
 def build(s):
     """Design to (mesh, pivots, wheel copies)."""
     from car_designs import BASE
@@ -115,6 +190,8 @@ def build(s):
     arch = wr + s['arch']
     low = {'corner': (.62, .46), 'power': (2.35, 2.7), 'fillet': .055, 'crown': .035, 'rows': 30,
            'cols': (26, 66, 22), 'cap': 9, **s['low']}
+    if s['crease']:
+        low.update(shape=sculpt(s), ridge=bonnet_lines(s), rows=38)
     body = shell(**low, flare=[(x, wr, arch - .007, s['flare']) for x in axles])
     shells, cabin = (body,), None
     ahead, behind = (lambda n, p: p[0] > fx - .3 and n[2] < .9), (lambda n, p: p[0] < rx + .3 and n[2] < .9)
@@ -138,7 +215,7 @@ def build(s):
 
     # Wheel arches and their liners
     for x in axles:
-        ring = circle(x, wr, arch)
+        ring = well(x, wr, arch)
         body.near(ring, .03)
         body.cut(ring, inside='drop')
         body.lip(('paint',), .045, .003, steps=1, keep=lambda p: abs(ring(p)) < .003)
@@ -158,6 +235,7 @@ def build(s):
             m.cut(f, .012, s['glass_frame'], glazed)
             m.cut(f, 0., s['side_pane'], glazed, (s['glass_frame'],))
     for x0, x1, w in s['pillars']:
+        w *= 1.6
         f = outline([(x0 - w, belt - .02), (x0 + w, belt - .02), (x1 + w, s['roof']), (x1 - w, s['roof'])], (0, 2), .002)
         upper.near(f, .03, where=glazed, mats=(s['side_pane'],))
         upper.cut(f, 0, 'gloss', glazed, (s['side_pane'],))
@@ -170,7 +248,9 @@ def build(s):
             upper.cut(f, 0, 'gloss', where)
             upper.cut(f, -band, 'glass', where, ('gloss',))
 
-    for f in s['chop']:                          # open tops lose their roof
+    front = Probe((upper,), 0) if s['chop'] else None
+    for f in s['chop']:                          # open tops lose their roof: only the windscreen's own surface stays
+        f = (lambda v: v[0] - front(v[1], v[2], 9.) + .05) if f == 'behind' else f
         upper.cut(f, 0, 'drop', mats=('paint', 'gloss', 'glass', 'trim'))
     for f in s['bed']:
         body.cut(f, 0, 'drop', UP)
@@ -224,15 +304,15 @@ def build(s):
         inside.join(card)
     for k in ('paint', 'gloss', 'trim', *s['paints']):
         sheet = pick(upper, k, -.020, 'lining', True)
-        sheet.t = [t for t in sheet.t if min(sheet.v[i][2] for i in t[:3]) > belt + .025]
-        sheet.t = [t for t in sheet.t if max(sheet.v[i][2] - deck['top'](sheet.v[i][0]) + deck['crown'] * (sheet.v[i][1] / deck['width'](1)) ** 2 for i in t[:3]) < -.010]
+        sheet.cut(lambda v: v[2] - belt - .025, 0, 'drop', mats=('lining',))
+        sheet.cut(lambda v: deck['top'](v[0]) - deck['crown'] * (v[1] / deck['width'](1)) ** 2 - v[2] - .010, 0, 'drop', mats=('lining',))
         inside.join(sheet)
 
     lens, red = pick(body, 'lens'), pick(upper if cabin is None else body, 'redlens')
     if cabin:
         red.join(pick(cabin, 'redlens'))
     for m in shells:
-        m.lip(('paint', *s['paints']), .018, .0012, steps=1, to='gap', keep=lambda p: p[1] > .001 and p[2] > skirt and min(circle(x, wr, arch)(p) for x in axles) > .004)
+        m.lip(('paint', *s['paints']), .018, .0012, steps=1, to='gap', keep=lambda p: p[1] > .001 and p[2] > skirt and min(well(x, wr, arch)(p) for x in axles) > .004)
         m.lip(('trim', 'gloss'), .019, .001, steps=1, keep=lambda p: p[1] > .001 and p[2] > skirt and all(abs(f(p)) > .012 for f, *_ in openings))
         m.push('glass', -.0025)
         if s['side_pane'] == 'darkglass':
@@ -249,7 +329,7 @@ def build(s):
         bucket.join(lathe([(r, -.004), (r * .85, .004), (r * .5, .010), (0, .012)], 'bulb', 24, 'x'), at=(x, y, z))
         bucket.join(lathe([(r + .009, -.03), (r + .007, .004), (r + .002, .004), (r, -.004)], 'chrome', 24, 'x'), at=(x, y, z))
     for f, mat in lamps:
-        src, k, d = (lens, 'drl', .018) if mat == 'lens' else (red, 'redin', .012)
+        src, k, d = (lens, 'drl', .018) if mat == 'lens' else (red, 'redin', -.0008)
         glow = pick(src, mat, -d, k)
         glow.cut(f, -.015, 'drop', mats=(k,))
         glow.cut(lambda v: min(-f(v), .05), .007, 'drop', mats=(k,))
@@ -260,6 +340,8 @@ def build(s):
     car = Mesh().join(body)
     if cabin:
         car.join(cabin)
+    if s['chop']:
+        inside.t = [t for t in inside.t if t[3] != 'lining']
     car.join(inside).join(bucket).join(bars).join(back_of)
 
     # Inner shell and a closed floor, seen through gaps and glass
@@ -319,14 +401,16 @@ def build(s):
     if s['wipers']:
         sx = Probe(shells, 0)
         for y0, y1, z0, dz in s['wipers']:
-            path = [(sx(y0 + (y1 - y0) * k / 8, z0 + dz * k / 8, 0) + .010, y0 + (y1 - y0) * k / 8, z0 + dz * k / 8) for k in range(9)]
+            path = [(sx(abs(y0 + (y1 - y0) * k / 8), z0 + dz * k / 8, 0) + .010, y0 + (y1 - y0) * k / 8, z0 + dz * k / 8) for k in range(9)]
             rest.join(tube(path, .006, 'black', 8))
     ends = Probe(shells, 0), Probe(shells, 0, -1)
     for z, p, k in ((s['plates'][0], probe, 1), (s['plates'][1], ends[1], -1)):
         if z:
             x = max((p(y, z + dz, 0) for y in (0, .12, .25) for dz in (-.05, .05)), key=lambda q: q * k)
             rest.join(pad((.008, .52, .112), .004, 'plate'), at=(x + k * .017, 0, z))
-            rest.join(pad((.022, .54, .13), .004, 'black'), at=(x + k * .002, 0, z))
+            rest.join(pad((.060, .54, .13), .012, 'black'), at=(x - k * .017, 0, z))
+    if s['crease']:
+        details(s, rest, ends, side, Probe(shells, 2))
     if s['extra']:
         [f(rest, ends, side, Probe(shells, 2)) for f in s['extra']]
     more = s['more'](rest) if s['more'] else []   # extra moving parts: (name, part, place, half turn)

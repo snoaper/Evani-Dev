@@ -23,9 +23,9 @@ LIB = {
     'darkglass': ((.02, .022, .022), .04, 0, dict(alpha=.62)),
     'lens': ((.03, .032, .034), .03, 0, dict(alpha=.12)),
     'gap': ((.004, .004, .004), .9, 0, {}),
-    'redlens': ((.26, .002, .003), .10, 0, dict(alpha=.86)),
-    'redin': ((.35, .02, .02), .25, .3, dict(emit=(.10, .002, .002))),
-    'redback': ((.16, .012, .012), .35, .5, {}),
+    'redlens': ((.300, .0020, .0030), .24, 0, dict(coat=.5)),
+    'redin': ((.70, .02, .015), .25, 0, dict(emit=(.22, .003, .002), coat=1)),
+    'redback': ((.085, .006, .006), .30, .6, {}),
     'carpet': ((.012, .012, .013), .98, 0, dict(tex=('weave', .012))),
     'bedliner': ((.014, .014, .015), .80, 0, dict(tex=('grain', .04))),
     'blue': ((.004, .03, .55), .08, 0, dict(alpha=.80, emit=(.0, .02, .25))),
@@ -95,6 +95,17 @@ LIB = {
     'chain': ((.20, .185, .17), .36, 1, {}),
     'guard': ((.010, .010, .011), .28, 0, dict(coat=.4)),
 }
+
+
+# How dirty each vehicle is (0 to 1) and how far up the road splash reaches, in metres
+DIRT = {None: (.35, .30), 'family-hatchback': (.40, .30), 'executive-saloon': (.22, .26), 'taxi': (.45, .30), 'off-roader': (.95, .52), 'pickup-truck': (.70, .42), 'panel-van': (.55, .40), 'parcel-van': (.60, .42),
+        'classic-saloon': (.12, .24), 'roadster': (.12, .22), 'sports-coupe': (.15, .22), 'sports-motorcycle': (.12, .2), 'cruiser-motorcycle': (.12, .2), 'dirt-motorcycle': (.95, .50), 'motor-scooter': (.25, .22),
+        'tipper-truck': (.95, .75), 'concrete-mixer': (.90, .70), 'box-truck': (.60, .55), 'curtain-truck': (.60, .55), 'semi-tractor': (.50, .50), 'fire-engine': (.25, .45), 'city-bus': (.45, .45), 'coach': (.30, .45), 'double-decker-bus': (.45, .45),
+        'farm-tractor': (.95, .80), 'quad-bike': (.95, .45), 'forklift': (.60, .40), 'wheelbarrow': (.85, .32), 'box-trailer': (.60, .40), 'golf-cart': (.25, .25), 'mountain-bicycle': (.70, .35), 'bmx-bicycle': (.40, .25),
+        'rowing-boat': (0, .1), 'wheelchair': (0, .1), 'skateboard': (0, .1), 'electric-scooter': (.30, .16), 'childs-bicycle': (.20, .2)}
+DUST = (.200, .168, .130)
+GRIMY = {'paint', 'black', 'white', 'alloy', 'steelrim', 'rimblack', 'rimyellow', 'trim', 'chassis', 'guard', 'frame', 'steelgrey', 'enginecase', 'chromerim'}
+SPAN = 1.6                                      # one dirt picture covers this many metres along the vehicle
 
 
 # ---- surfaces ----------------------------------------------------------------
@@ -212,6 +223,58 @@ def surface(name):
 
 # ---- writer ------------------------------------------------------------------
 
+def shade(c):
+    """Linear light to an 8-bit sRGB value."""
+    c = min(max(c, 0), 1)
+    return int(255 * (12.92 * c if c < .0031308 else 1.055 * c ** (1 / 2.4) - .055) + .5)
+
+
+@lru_cache(None)
+def splash(amount, reach):
+    """Dirt from 0 to 1 over a picture whose rows run from high up down to the road."""
+    w, h = 128, 256
+    big, mid, fine = _noise(w, 5, 21), _noise(w, 17, 22), _noise(w, 53, 23)
+    rnd, out = random.Random(24), []
+    drops = {}
+    for _ in range(420):
+        x, y, r = rnd.randrange(w), int(h * (1 - min(rnd.expovariate(3.2), .99))), rnd.choice((0, 0, 0, 1))
+        for i in range(-r, r + 1):
+            drops[(x + i) % w, y] = drops[x, min(y + abs(i), h - 1)] = rnd.uniform(.25, .7)
+    for y in range(h):
+        z = (1 - (y + .5) / h) * 4 * reach
+        for x in range(w):
+            n = big[(y % w) * w + x] * .5 + mid[(y * 2 % w) * w + x] * .3 + fine[(y % w) * w + x] * .25
+            g = math.exp(-(z / reach) ** 1.35) * (.80 + .55 * n) + .03 * (1 + n) + drops.get((x, y), 0) * math.exp(-z / reach / 1.3) * .8
+            out.append(round(min(max(g * amount, 0), .80) * 40) / 40)
+    return w, h, out
+
+
+@lru_cache(None)
+def grime(colour, rough, metal, amount, reach):
+    """(colour map, coat-roughness-metal map) for one finish under road dirt."""
+    w, h, dirt = splash(amount, reach)
+    look = {g: (bytes(shade(c + (d - c) * g) for c, d in zip(colour, DUST)), bytes((int(255 * (1 - g)), int(255 * (rough + (.90 - rough) * g ** .6)), int(255 * metal * (1 - g))))) for g in set(dirt)}
+    return png(w, h, b''.join(look[g][0] for g in dirt)), png(w, h, b''.join(look[g][1] for g in dirt))
+
+
+@lru_cache(None)
+def dusty(name, colour, amount):
+    """Tiling colour map of a tyre: dust sits in the grooves and mottles the sidewall."""
+    n = 128
+    a, b = _noise(n, 7, 31), _noise(n, 29, 32)
+    rows = bytearray()
+    for y in range(n):
+        for x in range(n):
+            g = .16 + .10 * a[y * n + x] + .08 * b[y * n + x]
+            if name == 'tread':
+                q = y / n * 2 - 1
+                s = (x / n * 6 + abs(q) * .9) % 1
+                deep = min(min(abs(abs(q) - k) for k in (.10, .43)) / .035, min(s, 1 - s) / .05 if abs(q) > .10 else 1, 1)
+                g += .55 * (1 - deep)
+            rows += bytes(shade(c + (d - c) * min(max(round(g * 32) / 32, 0), 1) * (.25 + amount)) for c, d in zip(colour, DUST))
+    return png(n, n, bytes(rows))
+
+
 def swap(p):
     """X forward, Z up becomes glTF's front +Z, Y up."""
     return (p[1], p[2], p[0])
@@ -220,6 +283,8 @@ def swap(p):
 def write(mesh, id, title, tags, pivots=None, copies=None, colours=None):
     """Write <id>.glb and its index entry. `pivots` places parts; `copies` lists (node, part, at, half turn)."""
     pivots, lib = pivots or {}, {**LIB, **(colours or {})}
+    amount, reach = DIRT.get(id, DIRT[None])
+    dirty = {k for k in GRIMY | set(colours or {}) if amount and 'alpha' not in lib[k][3] and 'emit' not in lib[k][3] and lib[k][3].get('tex', ('grain',))[0] == 'grain'}
     groups = {}
     for a, b, c, m in mesh.t:
         mat, _, part = m.partition('@')
@@ -245,16 +310,24 @@ def write(mesh, id, title, tags, pivots=None, copies=None, colours=None):
         col, rough, metal, o = lib[name]
         pbr = {'baseColorFactor': [*col, o.get('alpha', 1)], 'roughnessFactor': rough, 'metallicFactor': metal}
         d, ext = {'name': name, 'pbrMetallicRoughness': pbr}, {}
-        if 'tex' in o:
+
+        def picture(data, label):
+            key = zlib.crc32(data)
+            known = next((k for k, x in enumerate(images) if x['key'] == key), None)
+            if known is None:
+                images.append({'key': key, 'name': label, 'mimeType': 'image/png', 'bufferView': view(data)})
+                texs.append({'source': len(images) - 1, 'sampler': 1 if label.startswith('dirt') else 0})
+                known = len(images) - 1
+            return known
+        if name in dirty:
+            c, r = grime(tuple(col), rough, metal, amount, reach)
+            pbr.update(baseColorFactor=[1, 1, 1, 1], roughnessFactor=1, metallicFactor=1, baseColorTexture={'index': picture(c, 'dirt-' + name)}, metallicRoughnessTexture={'index': picture(r, 'dirt-orm-' + name)})
+        elif 'tex' in o:
+            if o['tex'][0] in ('tread', 'rubber') and name in ('tread', 'rubber') and amount:
+                pbr.update(baseColorFactor=[1, 1, 1, 1], baseColorTexture={'index': picture(dusty(name, tuple(col), amount), 'dust-' + name)})
             ids = []
             for data in surface(o['tex'][0]):
-                key = zlib.crc32(data)
-                known = next((k for k, x in enumerate(images) if x['key'] == key), None)
-                if known is None:
-                    images.append({'key': key, 'name': f"{o['tex'][0]}-{'normal' if not ids else 'orm'}", 'mimeType': 'image/png', 'bufferView': view(data)})
-                    texs.append({'source': len(images) - 1, 'sampler': 0})
-                    known = len(images) - 1
-                ids.append(known)
+                ids.append(picture(data, f"{o['tex'][0]}-{'normal' if not ids else 'orm'}"))
             d['normalTexture'] = {'index': ids[0]}
             d['occlusionTexture'] = {'index': ids[1], 'strength': .6}
             pbr['metallicRoughnessTexture'] = {'index': ids[1]}
@@ -264,27 +337,34 @@ def write(mesh, id, title, tags, pivots=None, copies=None, colours=None):
             d['alphaMode'] = 'BLEND'
         if o.get('coat'):
             ext['KHR_materials_clearcoat'] = {'clearcoatFactor': o['coat'], 'clearcoatRoughnessFactor': .03}
+            if name in dirty:                    # dirt dulls the lacquer too
+                ext['KHR_materials_clearcoat']['clearcoatTexture'] = {'index': pbr['metallicRoughnessTexture']['index']}
         if ext:
             d['extensions'] = ext
         mats.append(d)
         matid[name] = len(mats) - 1
         return matid[name]
-    order = {}
+    placed_parts, order = {c[1] for c in copies or []}, {}
     for part in sorted(groups):
         piv = pivots.get(part, (0, 0, low if not part else 0))
         prims, count = [], 0
         for mat in sorted(groups[part], key=lambda k: ('alpha' in lib[k][3], k)):
-            tex = lib[mat][3].get('tex')
+            tex, soil = lib[mat][3].get('tex'), mat in dirty
+            tex = ('dirt', 1) if soil else tex
+            turns = part in placed_parts
             ids, pos, nor, uv, idx = {}, [], [], [], []
             for tri in groups[part][mat]:
                 ps = [mesh.v[i] for i in tri]
                 axis = 0
                 if tex:
                     s = [sum(mesh.n[i][k] for i in tri) for k in range(3)]
-                    axis = max(range(3), key=lambda k: abs(s[k]))
+                    axis = max(range(2 if soil else 3), key=lambda k: abs(s[k]))
                 q = []
                 for i, p in zip(tri, ps):
-                    custom = mesh.uv.get(i) if hasattr(mesh, 'uv') else None
+                    custom = mesh.uv.get(i) if hasattr(mesh, 'uv') and not soil else None
+                    if soil:                     # u runs along the vehicle, v from high up down to the road
+                        z = (.30 + 1.1 * math.hypot(p[0], p[2])) * reach / .3 * .55 if turns else p[2] - low
+                        custom = (round(p[1 - axis] / SPAN, 4), round(min(max(1 - z / (4 * reach), .002), .998), 4))
                     key = (tuple(round(x, 5) for x in p), tuple(round(x, 2) for x in mesh.n[i]), axis if custom is None else custom)
                     if key not in ids:
                         ids[key] = len(ids)
@@ -327,7 +407,7 @@ def write(mesh, id, title, tags, pivots=None, copies=None, colours=None):
            'meshes': meshes, 'materials': mats, 'accessors': accs, 'bufferViews': views}
     if images:
         doc.update(images=[{k: v for k, v in x.items() if k != 'key'} for x in images], textures=texs,
-                   samplers=[{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 10497, 'wrapT': 10497}])
+                   samplers=[{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 10497, 'wrapT': 10497}, {'magFilter': 9729, 'minFilter': 9987, 'wrapS': 10497, 'wrapT': 33071}])
     if any('extensions' in m for m in mats):
         doc['extensionsUsed'] = ['KHR_materials_clearcoat']
     while len(blob) % 4:
