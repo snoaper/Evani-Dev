@@ -35,12 +35,12 @@
    "tufted"
   ],
   "size_m": [
-   0.76,
-   0.025,
-   0.491
+   0.762,
+   0.034,
+   0.494
   ],
   "triangles": 37066,
-  "bytes": 2825136,
+  "bytes": 2846276,
   "sources": {},
   "own_textures": true
  },
@@ -147,7 +147,7 @@
    0.768
   ],
   "triangles": 81848,
-  "bytes": 2103160,
+  "bytes": 2103548,
   "sources": {},
   "own_textures": true
  },
@@ -444,7 +444,7 @@
    0.115
   ],
   "triangles": 45984,
-  "bytes": 2728480,
+  "bytes": 2743336,
   "sources": {},
   "own_textures": true
  },
@@ -637,12 +637,12 @@
    "wood"
   ],
   "size_m": [
-   0.145,
+   0.146,
    0.541,
-   0.145
+   0.146
   ],
-  "triangles": 23248,
-  "bytes": 657424,
+  "triangles": 22672,
+  "bytes": 655228,
   "sources": {},
   "own_textures": true
  },
@@ -909,11 +909,11 @@
   ],
   "size_m": [
    0.137,
-   0.036,
+   0.035,
    0.103
   ],
-  "triangles": 17872,
-  "bytes": 525720,
+  "triangles": 18672,
+  "bytes": 530288,
   "sources": {},
   "own_textures": true,
   "parts": [

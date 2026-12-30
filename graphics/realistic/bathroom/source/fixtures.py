@@ -201,7 +201,7 @@ def freestanding_bath():
 
 
 def clawfoot_bath():
-    out, inn, br = enamel('#2f3d3a', .26), ceramic('#f4f3ef'), metal('#c79a55', .2, spots=.8)
+    out, inn, br = enamel('#2f3d3a', .26), ceramic('#f4f3ef'), metal('#cbb07a', .19, spots=.8)
     z0 = .13
     lift = lambda x, y, z: (x, y, z+max(0, (z-z0-.12)/.38)*(.0 if x > 0 else (min(1, -x/.8)**2.2)*.13)+max(0, (z-z0-.12)/.38)*(max(0, x/.8)**3)*.02)
     A = [(z0, 0, 0, .42, .15, 2.3), (z0+.02, 0, 0, .52, .2, 2.4), (z0+.09, 0, 0, .64, .275, 2.5), (z0+.25, 0, 0, .74, .325, 2.5), (z0+.4, 0, 0, .8, .348, 2.5), (z0+.44, 0, 0, .81, .352, 2.5)]
