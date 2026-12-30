@@ -901,6 +901,26 @@
   "sources": {},
   "own_textures": true
  },
+ "splitting-axe": {
+  "title": "Splitting axe",
+  "tags": [
+   "axe",
+   "firewood",
+   "hand",
+   "hatchet",
+   "tool",
+   "wood"
+  ],
+  "size_m": [
+   0.724,
+   0.048,
+   0.198
+  ],
+  "triangles": 5120,
+  "bytes": 267640,
+  "sources": {},
+  "own_textures": true
+ },
  "step-ladder": {
   "title": "Aluminium step ladder",
   "tags": [
