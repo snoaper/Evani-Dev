@@ -691,12 +691,12 @@
    "round leaves"
   ],
   "size_m": [
-   0.281,
-   0.322,
-   0.275
+   0.286,
+   0.324,
+   0.28
   ],
-  "triangles": 15684,
-  "bytes": 947664,
+  "triangles": 19332,
+  "bytes": 1035216,
   "own_textures": true
  },
  "pothos": {
