@@ -125,9 +125,13 @@ def litter_bin(M):
 def dustbin(M):
     G_ = dict(kind='galv', dirt=.7, ground=.5, rust=.2, dust=.3)
     n = 180; H = .62; rows = []
-    def wall(z, base): return [((base + .0045 * math.cos(30 * a) * min(1, max(0, (z - .06) / .05)) * min(1, max(0, (.545 - z) / .05)) + .002 * mnoise.noise(Vector((3 * math.cos(a), 3 * math.sin(a), z * 6)))) * math.cos(a), (base + .0045 * math.cos(30 * a) * min(1, max(0, (z - .06) / .05)) * min(1, max(0, (.545 - z) / .05)) + .002 * mnoise.noise(Vector((3 * math.cos(a), 3 * math.sin(a), z * 6)))) * math.sin(a), z) for a in [2 * pi * j / n for j in range(n)]]
+    def dent(a, z):   # knocks from years of collection
+        q = Vector((3 * math.cos(a), 3 * math.sin(a), z * 6)); d = .003 * mnoise.noise(q)
+        for a0, z0_, r0, k in ((-1.9, .30, .11, .013), (-.75, .16, .07, .009), (.9, .36, .10, .012), (2.4, .22, .09, .010)): da = (a - a0 + pi) % (2 * pi) - pi; e = ((da * .22) ** 2 + (z - z0_) ** 2) / r0 ** 2; d -= k * math.exp(-e * 2.2) * (1 + .5 * mnoise.noise(q * 2))
+        return d
+    def wall(z, base): return [((base + .0045 * math.cos(30 * a) * min(1, max(0, (z - .06) / .05)) * min(1, max(0, (.545 - z) / .05)) + dent(a, z)) * math.cos(a), (base + .0045 * math.cos(30 * a) * min(1, max(0, (z - .06) / .05)) * min(1, max(0, (.545 - z) / .05)) + dent(a, z)) * math.sin(a), z) for a in [2 * pi * j / n for j in range(n)]]
     r = lambda z: .200 + .034 * z / H
-    zs = [.0, .03, .034, .045, .06, .08, .10, .11, .2, .3, .4, .48, .50, .52, .545, .57, .62]
+    zs = [.0, .03, .034, .045, .06, .08, .10, .13, .16, .19, .22, .25, .28, .31, .34, .37, .40, .44, .48, .50, .52, .545, .57, .62]
     M.loft([wall(z, r(z) + (.004 if z in (.03, .034) else 0)) for z in zs], G_, caps=(False, False), solid=.0014)
     M.torus(.2355, .0055, (0, 0, H), G_, n=96); M.cyl(.199, .002, (0, 0, .032), G_, n=72); M.torus(.2025, .004, (0, 0, .005), G_, n=72, m=8)
     for z in (.575,): M.torus(.2325, .0035, (0, 0, z), G_, n=96, m=8)
@@ -202,7 +206,7 @@ def bike_rack(M):
     for y in (-.375, .375): M.extr([(-1.02, -.05), (1.02, -.05), (1.02, .05), (-1.02, .05)], .006, S, at=(0, y, .003), b=.0015)
 
 def concrete_barrier(M):
-    C = dict(kind='concrete', c='#aaa69b', dirt=.6, ground=.55, dust=.1, bump=1.2); ST = dict(kind='galv', rust=.5, dirt=.6); L = 2.4
+    C = dict(kind='concrete', c='#aaa69b', dirt=.6, ground=.75, dust=.1, bump=1.3, rain=.9, dirtc='#4b463d'); ST = dict(kind='galv', rust=.5, dirt=.6); L = 2.4
     pr = [(-.305, 0), (-.305, .075), (-.13, .33), (-.078, .80), (.078, .80), (.13, .33), (.305, .075), (.305, 0)]
     def chip(v):
         n = mnoise.noise(v * 7) + .5 * mnoise.noise(v * 19); e = max(0, n - .32); q = .0025 * mnoise.noise(v * 3); d = .05 * e if v.z < .10 or v.z > .76 or abs(v.x) > L / 2 - .04 else 0
@@ -237,7 +241,7 @@ def parking_meter(M):
     M.box((.120, .010, .060), (0, -.055, 1.215), G_, b=.004, seg=3); M.lathe([(.017, 0), (.0165, .006), (.012, .008), (.010, .006), (0, .006)], S, at=(0, -.060, 1.215), rot=(180, 0, 0), axis='y', n=32); M.box((.002, .004, .010), (0, -.0665, 1.215), BK, b=.0003)
 
 def manhole_cover(M):
-    I = dict(kind='cast', c='#45413c', r=.55, rust=.38, dirt=.85, dust=.35, dirtc='#54483a')
+    I = dict(kind='cast', c='#38352f', r=.52, wear=.85, er=.004, rust=.12, rain=0., dirt=.9, dust=.12, dirtc='#5d5142')
     M.ring([(.332, 0), (.40, 0), (.40, .012), (.385, .050), (.345, .052), (.345, .034), (.332, .034)], I, n=120, b=.002)
     M.part_node('cover', (0, 0, .034)); M.lathe([(0, .020), (.3425, .020), (.3435, .046), (.340, .0485), (.322, .0485), (.320, .0455), (0, .0455)], I, n=120, b=.0008)
     q = .0225

@@ -13,7 +13,7 @@ def castor(M, at, r=.045, swivel=0, brake=False, S=None):
     M.pop()
 
 def workbench(M):
-    PN = dict(kind='wood', t='oak_veneer_03', tint='#e2cdb0', sat=.85, r=.7, dirt=.6, dust=.15, vary=.13, ground=.2); TP = dict(PN, tint='#cdb08c', dirt=.9, dust=.3); PL = dict(kind='wood', t='plywood', sat=.8, tint='#f3dfc0', v=1.25, r=.75, dirt=.6, dust=.35); ST = dict(kind='galv', dirt=.5); W, D, H = 1.80, .70, .90
+    PN = dict(kind='wood', t='oak_veneer_03', tint='#e2cdb0', sat=.85, r=.7, dirt=.6, dust=.15, vary=.13, ground=.2); TP = dict(PN, tint='#c4ab8a', dirt=1., dust=.3, oil=1., v=.88); PL = dict(kind='wood', t='plywood', sat=.8, tint='#f3dfc0', v=1.25, r=.75, dirt=.6, dust=.35); ST = dict(kind='galv', dirt=.5); W, D, H = 1.80, .70, .90
     knock = lambda v: Vector((v.x, v.y, v.z + .0009 * mnoise.noise(v * 23) - .004 * max(0, mnoise.noise(v * 31) - .55)))
     for i in range(5): M.box((W, .1375, .044), (M.rnd(-.002, .002), -D / 2 + .07 + i * .140, H - .022), TP, b=.004, seg=3, cuts=40, deform=knock)
     for sx in (-1, 1):
@@ -26,7 +26,7 @@ def workbench(M):
     M.box((W - .18, D - .06, .018), (0, 0, .256), PL, b=.001)
     # backboard with pegboard
     for sx in (-1, 1): M.box((.045, .07, .72), (sx * (W / 2 - .05), D / 2 + .012, H + .28), PN, b=.003)
-    M.box((W, .018, .60), (0, D / 2 - .032, H + .32), dict(PL, v=1.1), b=.001); M.box((W + .02, .14, .022), (0, D / 2 - .02, H + .651), PN, b=.003)
+    M.box((W, .018, .60), (0, D / 2 - .032, H + .32), dict(PL, v=.92, tint='#c9b08e', sat=.62), b=.001); [M.cyl(.0034, .0012, (x_, D / 2 - .0412, z_), dict(kind='flat', c='#140f0b', r=.95), axis='y', n=6, b=0) for x_ in [-.85 + .05 * i for i in range(35)] for z_ in [H + .05 + .05 * j for j in range(11)] if abs(z_ - H - .43) > .035]; M.box((W + .02, .14, .022), (0, D / 2 - .02, H + .651), PN, b=.003)
     for s in (-1, 1): M.box((.06, .0022, .06), (s * .6, D / 2 - .0425, H + .10), ST, b=.0005) if False else None
     # tool rail with holes and hung hooks
     M.box((W - .3, .016, .055), (0, D / 2 - .049, H + .43), dict(PN, tint='#e8d2b4'), b=.003)
@@ -71,7 +71,13 @@ def tool_chest(M):
         if op: M.box((W - .075, .30, .004), (0, y + .155, z - h + .016), K, b=.001); [M.box((.0025, .30, h - .024), (s * (W / 2 - .038), y + .155, z - h / 2), K, b=.0008) for s in (-1, 1)]; [M.box((.010, .30, .022), (s * (W / 2 - .030), y + .16, z - h / 2), dict(kind='galv', dirt=.6), b=.002) for s in (-1, 1)]; M.box((W - .08, .26, .002), (0, y + .15, z - h + .0195), RB, b=.0005)
         M.pop(); M.root(); z -= h
     M.tube(fillet([(W / 2 + .002, -.17, .80), (W / 2 + .055, -.17, .80), (W / 2 + .055, .17, .80), (W / 2 + .002, .17, .80)], .025), .0115, S, n=20); [M.lathe([(.021, 0), (.021, .004), (.014, .008)], S, at=(W / 2, s * .17, .80), axis='x', n=28) for s in (-1, 1)]
-    M.lathe([(.011, 0), (.011, .004), (.009, .006), (0, .006)], S, at=(W / 2 - .06, y - .012, z1 + .006 - .02), axis='y', rot=(180, 0, 0), n=28) if False else None
+    M.lathe([(.0105, 0), (.0105, .003), (.008, .0045), (0, .0045)], S, at=(W / 2 - .055, y - .0095, z1 - .046), axis='y', rot=(180, 0, 0), n=28); M.box((.0016, .001, .008), (W / 2 - .055, y - .0142, z1 - .046), dict(kind='flat', c='#0b0b0b', r=.9), b=0)
+    [M.box((.0012, .070, .0030), (W / 2 + .0004, .02, .30 + i * .012), dict(kind='flat', c='#120404', r=.9), b=.0004) for i in range(8)]
+    # a few things left in the open drawer
+    zf = z1 - .010 - .072 * 3 + .0215; ST_ = dict(CHROME, r=.2); M.push((0, -.13, zf))
+    for i, (x_, l_) in enumerate(((-.22, .15), (-.185, .13), (-.15, .115), (-.118, .10))): M.box((.011, l_, .005), (x_, -.115, .0035), ST_, b=.0015); M.lathe([(.0065, 0), (.0115, 0), (.0115, .008), (.0065, .008)], ST_, at=(x_, -.115 - l_ / 2, .0002), n=24)
+    for i in range(9): r_ = .0085 + i * .0009; M.lathe([(0, 0), (r_, 0), (r_, .028), (r_ * .72, .0285), (r_ * .70, .018), (0, .018)], ST_, at=(-.04 + i * .028, -.09, .001), n=28, b=.0005)
+    M.pop()
 
 def metal_toolbox(M):
     R = dict(kind='paint', c='#a81b15', r=.3, wear=.62, rust=.55, dirt=.6, dust=.25, peel=2., er=.006); S = dict(kind='steel', c='#c6c5c1', r=.28, dirt=.65, rust=.15); K = dict(BLK, r=.55); W, D, H = .48, .215, .165
@@ -105,12 +111,12 @@ def step_ladder(M):
         for k in range(9): M.box((2 * w, .0028, .0024), (0, y - .038 + k * .0095, z + .0020), A, b=.0008, seg=1)
         for d in (-1, 1): M.box((2 * w, .0025, .024), (0, y + d * .0428, z - .011), A, b=.0006); [M.rivet(.0050, (s * (hw(z) + .0125), y + d * .022, z - .010), BT_, axis='x', rot=(0, 0, 0 if s > 0 else 180)) for s in (-1, 1)]
     for z, k in ((.32, 1), (.95, 1), (1.45, 1)): q = Vector((0, .50, .02)).lerp(Vector((0, .07, H - .10)), (z - .02) / (H - .12)); w = .275 - .06 * z / H; M.box((2 * w, .003, .034), (0, q.y + .012, z), A, b=.0008); [M.rivet(.005, (s * (w - .010), q.y + .0138, z), BT_, axis='y') for s in (-1, 1)]
-    M.tube([(-.2, .23, .33), (.2, .16, .93)], 1, A, sect=[(x, y) for x, y in rrect(.022, .003, .001, 2)], up=(0, 1, 0)); M.tube([(.2, .235, .33), (-.2, .165, .93)], 1, A, sect=[(x, y) for x, y in rrect(.022, .003, .001, 2)], up=(0, 1, 0)) if False else None
     yt = -.46 + t * H; M.loft([[(x, y + yt + .035, z) for x, y in rrect(w, d, .03, 6)] for w, d, z in [(.425, .20, H - .045), (.435, .215, H - .035), (.435, .215, H + .004), (.425, .205, H + .010), (.385, .165, H + .010), (.380, .16, H + .004)]], P, b=.001); [M.cyl(.016, .0012, (x, yt + .035 + y, H + .0045), dict(P, c='#5e1c0a'), n=24, b=.0002) for x in (-.13, 0, .13) for y in (-.045, .045)]
-    M.box((.055, .0006, .20), (hw(.6) * 0, 0, 0), P) if False else None
+    LB = dict(kind='flat', c='#d8d5cb', r=.45); s = 1; a_ = lambda zz: -.46 + t * (zz - .02)
+    M.push((hw(.95) + .0142, a_(.95), .95), (-a, 0, 0)); M.push((0, 0, 0), (0, -1.8, 0)); M.box((.0004, .046, .19), (0, 0, 0), LB, b=0); M.box((.0004, .046, .040), (.0003, 0, .072), dict(kind='flat', c='#cf8a12', r=.45), b=0); [M.box((.0003, .034 - .008 * (i % 3 == 2), .0028), (.0004, -.002, .040 - i * .0105), dict(kind='flat', c='#2a2b2c'), b=0) for i in range(12)]; M.text('MAX 150 KG', .0068, (.0006, 0, .072), dict(kind='flat', c='#141414'), rot=(90, 0, 90), d=.0002); M.pop(); M.pop()
 
 def sawhorse(M):
-    W = dict(kind='wood', t='oak_veneer_03', tint='#dcb98a', r=.72, dirt=.65, dust=.25, vary=.14, grey=.15, ground=.4); PL = dict(kind='wood', t='plywood', v=1.3, tint='#f3d2a0', r=.75, dirt=.6); S = dict(kind='galv', dirt=.6, rust=.2); H = .74
+    W = dict(kind='wood', t='oak_veneer_03', tint='#dcb98a', r=.72, dirt=.65, dust=.25, vary=.14, grey=.3, ground=.4, rain=0., oil=.8); PL = dict(kind='wood', t='plywood', v=1.3, tint='#f3d2a0', r=.75, dirt=.6); S = dict(kind='galv', dirt=.6, rust=.2); H = .74
     nk = lambda v: Vector((v.x, v.y, v.z - (.010 * max(0, mnoise.noise(Vector((v.x * 40, 3, 0))) - .35) if v.z > .035 else 0)))
     M.box((1.00, .045, .095), (0, 0, H - .0475), W, b=.003, cuts=60, deform=nk)
     for sx in (-1, 1):
@@ -130,6 +136,7 @@ def jerrycan(M):
         for a in (-1, 1):
             p = [Vector((a * -.118, s * D * .462, .095)), Vector((a * .118, s * D * .462, .355))]; M.tube([p[0], p[0].lerp(p[1], .06), p[0].lerp(p[1], .5), p[0].lerp(p[1], .94), p[1]], [.3, .95, 1, .95, .3], G_, sect=[(.019 * x, .0065 * y) for x, y in superell(2, 2, 2.4, 20)], up=(0, 1, 0))
     M.tube([(x * 1.012, 0, H / 2 + (z - H / 2) * 1.010) for x, z in P], .0045, G_, n=8, closed=True, sect=[(-.0022, -.005), (.0022, -.005), (.0022, .005), (-.0022, .005)], up=(0, 1, 0)) if False else M.loft([[(x * k, y, H / 2 + (z - H / 2) * (1 + (k - 1) * W / H)) for x, z in P] for k, y in ((.99, -.0022), (1.030, -.0018), (1.030, .0018), (.99, .0022))], G_, caps=(False, False))
+    M.text('FUEL  20 L', .026, (0, -D / 2 * .925, .052), G_, rot=(90, 0, 0), d=.0022); M.text('1986', .014, (-.095, -D / 2 * .925, .225), G_, rot=(90, 0, 0), d=.0016)
     for y in (-.048, 0, .048): M.tube(fillet([(-W / 2 + .045, y, H - .006), (-W / 2 + .055, y, H + .034), (.055, y, H + .034), (.066, y, H - .006)], .018), .0078, G_, n=14)
     # pouring spout and cam lid
     M.push((W / 2 - .040, 0, H - .030), (0, 42, 0)); M.lathe([(.030, 0), (.028, .022), (.030, .024), (.030, .030)], G_, n=40, b=.001); M.lathe([(.034, .029), (.035, .031), (.035, .041), (.031, .045), (.015, .048), (0, .048)], G_, n=40, b=.001)
@@ -142,6 +149,16 @@ def paint_can(M):
     M.lathe([(.0836, .018), (.0838, .019), (.0838, .172), (.0836, .173)], LB, n=96, caps=(False, False)); M.sheet(lambda u, v: (.0841 * math.sin((v - .5) * 1.7), -.0841 * math.cos((v - .5) * 1.7), .040 + .11 * u), 2, 28, dict(kind='flat', c='#25577a', r=.42), th=.0002)
     for i, (t, sz, zz) in enumerate((('SATIN', .024, .122), ('Harbour Blue', .0135, .094), ('1 L', .016, .060))):
         o = M.text(t, sz, (0, 0, 0), dict(kind='flat', c='#eeeae0', r=.42), rot=(90, 0, 0), d=.0002); [setattr(v, 'co', Vector((.08435 * math.sin(v.co.x / .0843), -.08435 * math.cos(v.co.x / .0843) + (v.co.y), v.co.z + zz))) for v in o.data.vertices]
+    WT, NV = dict(kind='flat', c='#e4e0d6', r=.42), dict(kind='flat', c='#1b3f58', r=.42)
+    def wrap(t, sz, a, zz, m):
+        o = M.text(t, sz, (0, 0, 0), m, rot=(90, 0, 0), d=.0002)
+        for v in o.data.vertices: q = v.co.x / .0843 + a; v.co = Vector((.08435 * math.sin(q), -.08435 * math.cos(q) + v.co.y, v.co.z + zz))
+    band = lambda a0, a1, z0, z1, m, r=.08425: M.sheet(lambda u, v: (r * math.sin(a0 + (a1 - a0) * v), -r * math.cos(a0 + (a1 - a0) * v), z0 + (z1 - z0) * u), 1, max(2, int((a1 - a0) * 16)), m, th=.0002)
+    band(-.85, .85, .1375, .1395, WT); band(-.85, .85, .0475, .0490, WT); wrap('interior wood and metal', .0058, 0, .080, WT); wrap('water based   touch dry 1 h   recoat 4 h', .0036, 0, .0435, WT)
+    # back label: directions and bar code
+    for i in range(13): band(1.15, 1.15 + (.62 if i % 5 else .38) - .05 * (i % 3), .146 - i * .0052, .1472 - i * .0052, NV, .0841)
+    x_ = 1.18
+    for i in range(26): w_ = (.006, .012, .009, .018)[(i * 7 + i // 3) % 4]; band(x_, x_ + w_ * .6, .045, .068, dict(kind='flat', c='#17181a', r=.42), .0841); x_ += w_ + .008
     # drips over the rim
     for a, l, r in ((-.62, .058, .0056), (-.52, .026, .0042), (-.35, .092, .0060), (-.27, .034, .0046), (-.12, .015, .0038)):
         c, s = math.cos(a), math.sin(a); M.tube([(c * q, s * q, z) for q, z in ((.0705, .186), (.0735, .1925), (.080, .1965), (.0868, .1925), (.0868, .186), (.0846, .178), (.0842, .178 - l * .5), (.0846, .178 - l * .93), (.0842, .178 - l))], [r * .8, r, r, r * .9, r * .8, r * .7, r * .62, r * .95, r * .4], BL, n=12)
