@@ -47,11 +47,11 @@
   ],
   "size_m": [
    1.302,
-   0.496,
+   0.494,
    0.442
   ],
   "triangles": 44992,
-  "bytes": 2079244,
+  "bytes": 2079976,
   "own_textures": true
  },
  "blanket-chest-oak": {
