@@ -425,7 +425,7 @@ def _():
             # turned-down fleece cuff
             lathe(rounded([(.054, .335), (.06, .365), (.067, .372), (.074, .355), (.071, .315), (.064, .31), (.058, .33)], .006, 3), (0, .038, 0), 'leather~.45#c9a46a', 24)
             lathe([(.05, .33), (.055, .366), (.05, .355), (0, .33)], (0, .038, 0), 'fur~.4#f0e8d8', 18)
-            fur_ring(.0605, .009, .368, .02, 340, (0, .038), arc_=(-50, 200), down=.8)
+            fur_ring(.0605, .009, .368, .02, 340, (0, .038), down=.8)
             # straps with gold buckles, back seam, toe cap
             R = lambda z: float(np.mean(np.hypot(V[np.abs(V[:, 2]-z) < .006, 0], V[np.abs(V[:, 2]-z) < .006, 1]-.038)))
             for z in (.17, .225, .28):
@@ -465,11 +465,11 @@ def _():
             dot(.0023, (0, 0, z+(.0055 if z < .03 else -.0055)), 'gloss#f6f0e2', sub=0)
     # ermine roll under the band
     torus(.0945, .0125, (0, 0, .0145), 'cloth~.2#e8e0d0', seg=26, seg2=10)
-    fur_ring(.0945, .0125, .0145, .012, 620, arc_=(-45, 95), down=.9, lo='#d8cebc')
+    fur_ring(.0945, .0125, .0145, .012, 480, down=.9, lo='#d8cebc')
     for i in range(22):
         a, b = i*TAU/22, (.35, 1.0)[i % 2]
-        r = .0945+.017*math.cos(b)
-        tube([(r*math.cos(a), r*math.sin(a), .0145+.0145*math.sin(b)), ((r+.001)*math.cos(a), (r+.001)*math.sin(a), .0075+.0145*math.sin(b-.4))], [.0012, .0022, .0004], 'gloss#1c1a1a', 7, 3)
+        q = [((.0945+w*math.cos(b-t))*math.cos(a+t*.12), (.0945+w*math.cos(b-t))*math.sin(a+t*.12), .0145+w*math.sin(b-t)) for t, w in ((0, .0128), (.25, .0158), (.5, .0166), (.75, .0162))]
+        tube(q, [.0008, .0017, .0021, .0003], 'gloss#1c1a1a', 7, 3)
     gem = ('gem#c0142c', 'gem#1f4fc8', 'gem#128a4a')
     for k in range(8):
         a = math.degrees(k*TAU/8)
@@ -512,7 +512,7 @@ def _():
         puff = 1+.07*abs(math.cos(u*TAU*2+math.pi*0))**.6*math.sin(b*2)**.8 if 0 < v < 1 else 1
         r = .0865*math.cos(b)**.62*puff
         return r*math.sin(u*TAU), -r*math.cos(u*TAU), .042+.086*math.sin(b)**.9*(1+.0*u)+.003*math.sin(u*TAU*8)*math.sin(b*2)
-    paint(sheet(cap, 48, 10, 'cloth~.25', .001), lambda V: mix('#4a0d22', '#8c1f3e', step(np.hypot(V[:, 0], V[:, 1])/.0865*.5+V[:, 2]/.128*.5, .55, 1.)))
+    paint(sheet(cap, 48, 10, 'velvet', .001), lambda V: mix('#4a0d22', '#8c1f3e', step(np.hypot(V[:, 0], V[:, 1])/.0865*.5+V[:, 2]/.128*.5, .55, 1.)))
     # arches with a pearl row, orb and cross
     for a in (0, 90):
         t = np.linspace(.12, math.pi-.12, 34)
@@ -565,13 +565,13 @@ def _():
             fold += k*math.exp(-((v-v0-.025*math.sin(a+ph))/.026)**2)*(1+.55*math.cos(a*2+ph))
         r += fold+.002*math.sin(a*3+v*9)+out
         return p+r*(x*math.sin(a)-y*math.cos(a))
-    paint(sheet(pt, 48, 66, 'cloth~.45', .002), tint)
+    paint(sheet(pt, 48, 66, 'velvet', .002), tint)
     def brim(u, v, dz=0.):
         a = u*TAU
         r = .096+.134*v**.95+.004*math.sin(a*3+.8)*v
         z = .038-.022*math.sin(v*math.pi*.55)+.02*v**3+v*v*(.013*math.sin(a*2+.6)+.007*math.sin(a*5+1.7))
         return r*math.sin(a), -r*math.cos(a), max(z+dz, .002)
-    paint(sheet(brim, 80, 12, 'cloth~.45', .0035), tint)
+    paint(sheet(brim, 80, 12, 'velvet', .0035), tint)
     tube([brim(u, 1) for u in np.arange(80)/80], .0032, 'gold#c89a3c', 7, 0, True)
     for v in (.93, .86):
         tube([np.array(brim(u, v))+[0, 0, .0022] for u in np.arange(80)/80], .0007, 'gold#c89a3c', 5, 0, True)
@@ -756,7 +756,7 @@ def _():
         # fur collar
         g_ = [((R(.5)+.003)*math.cos(a), (R(.5)+.003)*math.sin(a)*.9, .503) for a in np.arange(30)*TAU/30]
         torus(R(.5)+.003, .01, (0, 0, .503), 'leather~.45#6a5236', seg=30, seg2=8)
-        fur_ring(R(.5)+.003, .01, .503, .026, 420, sy=.95, arc_=(-60, 200), down=.8, lo='#6f5a3c', hi='#cbb48c')
+        fur_ring(R(.5)+.003, .01, .503, .026, 420, sy=.95, down=.8, lo='#6f5a3c', hi='#cbb48c')
         # shoulder strap with buckle and rings
         for z in (.06, .47):
             torus(.011, .0022, (R(z)+.012, 0, z), 'brass', axis='y', seg=18, seg2=7)

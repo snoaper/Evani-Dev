@@ -165,27 +165,22 @@ def bolt(at_, r=.01, m='steel', rot=(90, 0, 0), kind='hex'):
             lathe([(r, r*.2), (r*.92, r*.5), (r*.5, r*.78), (0, r*.84)], m=m, seg=12, soft=60)
 
 
-def fur(P, N, D, L, n=1, W=None, lo='#b8ab92', hi='#fbf6ea', spread=.5):
-    """Tufted fur: n tapering locks from each root P, leaning along D out of the skin with normal N."""
-    P, N, D = (np.repeat(np.atleast_2d(np.asarray(q, float)), n, 0) for q in (P, N, D))
-    k = len(P)
-    J = S.rng.normal(size=(k, 3))
-    P = P+J*L*.12
-    d = D+J[:, ::-1]*spread
-    k = S.rng.uniform(0, 1, k)
-    c = lin(lo)+(lin(hi)-lin(lo))*k[:, None]
-    return feathers(P, d, N, L*(.7+.6*k), W or L*.3, c*.85, 'wax', .45, .5, 3, .25, .8, ends=c, two=True)
+def fur_ring(R, r, z, L, n=300, at_=(0, 0), sy=1., lo='#b8ab92', hi='#fbf6ea', down=.6, m='wax', w=.75):
+    """A rolled rim of radius R and roll radius r covered in combed fur."""
+    a, b = np.meshgrid(np.arange(44)*TAU/44, np.arange(12)*TAU/12, indexing='ij')
+    V = np.stack([(R+r*np.cos(b))*np.cos(a)+at_[0], (R+r*np.cos(b))*np.sin(a)*sy+at_[1], z+r*np.sin(b)], -1).reshape(-1, 3)
+    i, j = (q.reshape(-1) for q in np.meshgrid(np.arange(44), np.arange(12), indexing='ij'))
+    f = lambda x, y: (x % 44)*12+y % 12
+    F = np.vstack([np.c_[f(i, j), f(i+1, j), f(i+1, j+1)], np.c_[f(i, j), f(i+1, j+1), f(i, j+1)]])
+    p = emit(V, F, m+'#ffffff', soft=80, tint=mix(lo, hi, .5+.5*waves(V/R, 6, 4)))
+    c = (S.stack[-1] @ [at_[0], at_[1], z, 1])[:3]
 
-
-def fur_ring(R, r, z, L, n=300, at_=(0, 0), sy=1., lo='#b8ab92', hi='#fbf6ea', down=.6, arc_=(-60, 150), W=None):
-    """Fur all over a rolled rim of radius R and roll radius r."""
-    i = np.arange(n)
-    a = i*2.399963
-    b = np.radians(arc_[0]+(arc_[1]-arc_[0])*S.rng.uniform(0, 1, n))
-    N = np.c_[np.cos(b)*np.cos(a), np.cos(b)*np.sin(a), np.sin(b)]
-    P = np.c_[(R+r*np.cos(b))*np.cos(a)+at_[0], (R+r*np.cos(b))*np.sin(a)*sy+at_[1], z+r*np.sin(b)]
-    T = np.c_[-np.sin(a), np.cos(a), 0*a]
-    return fur(P, N, np.c_[np.cos(a), np.sin(a), 0*a]*.5+T*.35-[0, 0, down], L, 1, W, lo, hi)
+    def flow(P):
+        d = P-c
+        d[:, 2] = 0
+        d /= np.maximum(np.linalg.norm(d, axis=1), 1e-9)[:, None]
+        return d*.6+np.c_[-d[:, 1], d[:, 0], 0*d[:, 0]]*.35-[0, 0, down]
+    return shapes.fur(L, flow, n=n, w=w, tip=1.2)
 
 
 def cuts(f, n, L, w=.0012, m='steel#f0f2f4', out=.0005, lo=(.1, .1), hi=(.9, .9), under=None):
