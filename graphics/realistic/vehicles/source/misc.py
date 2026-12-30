@@ -227,7 +227,7 @@ def quad_bike():
             rows = []
             for i in range(25):
                 q = math.pi * (.10 + .80 * i / 24)
-                e = 1 if 3 < i < 21 else .75
+                e = 1 - .30 * abs(i / 12 - 1) ** 5
                 rows.append([(x + (r + .085) * 1.12 * math.cos(q), s * (.17 + (.44 * e) * j / 8), r + (r + .085) * math.sin(q) * (1 - .05 * (j / 8) ** 3)) for j in range(9)])
             m.grid(rows, 'paint', flip=s < 0), m.grid([[add(p, (0, 0, -.006)) for p in q] for q in rows], 'black', flip=s > 0), J(tube([q[-1] for q in rows], .010, 'black', 8))
             J(tube([(x + .10, s * .16, .36), (x, s * .42, r)], .016, 'frame', 10)), J(tube([(x - .10, s * .16, .36), (x, s * .42, r)], .016, 'frame', 10)), J(tube([(x, s * .17, .48), (x, s * .42, r + .06)], .014, 'frame', 10))
@@ -267,7 +267,7 @@ def golf_cart():
     for s in (-1, 1):
         slab(m, .74, -.42, s * .50, s * .56, .245, .315, 'trim', .02), J(pad((.46, .52, .12), .045, 'tanleather', puff=.012, n=7), at=(-.52, s * .275, .83)), J(pad((.10, .52, .36), .045, 'tanleather', puff=.012, n=7), at=(-.83, s * .275, 1.12)), J(tube(bend([(-.72, s * .555, .80), (-.70, s * .565, 1.0), (-.44, s * .565, 1.0), (-.42, s * .555, .80)], radius=.05), .012, 'black', 10))
         J(tube(bend([(.72, s * .48, .74), (.52, s * .50, 1.30), (.42, s * .50, 1.80)], radius=.2), .017, 'black', 12)), J(tube(bend([(-1.02, s * .50, .66), (-.98, s * .50, 1.30), (-.92, s * .50, 1.80)], radius=.2), .017, 'black', 12))
-        J(loft([(1.10, .56, .02, .03, 2.4), (1.15, .54, .075, .05, 2.6), (1.205, .50, .02, .02, 2.4)], 'lens', 24, 16, y=s * .30)), J(loft([(1.10, .555, .015, .02, 2.4), (1.14, .54, .06, .036, 2.6), (1.185, .50, .015, .012, 2.4)], 'bulb', 24, 16, y=s * .30)), J(pad((.03, .13, .06), .02, 'redlens', n=5), at=(-1.135, s * .34, .60))
+        J(loft([(1.10, .575, .03, .04, 2.4), (1.176, .556, .096, .068, 2.6), (1.236, .50, .036, .03, 2.4)], 'gloss', 24, 16, y=s * .235)), J(loft([(1.12, .575, .02, .03, 2.4), (1.18, .555, .085, .058, 2.6), (1.245, .50, .03, .025, 2.4)], 'lens', 24, 16, y=s * .235)), J(loft([(1.14, .575, .015, .02, 2.4), (1.18, .555, .064, .042, 2.6), (1.225, .51, .018, .014, 2.4)], 'bulb', 24, 16, y=s * .235)), J(pad((.03, .13, .06), .02, 'redlens', n=5), at=(-1.135, s * .34, .60))
         for x in (fx, rx):
             m.join(tube([(x + (r + .05) * math.cos(q), s * .555, r + (r + .05) * math.sin(q)) for q in (math.pi * (.0 + i / 24) for i in range(25))], .022, 'trim', 10))
             J(lathe([(0, 0), (r + .045, 0)][::-1], 'liner', 40), at=(x, s * .562, r), mirror=s < 0)
@@ -346,10 +346,10 @@ def rowing_boat():
         for k in range(planks):
             t0, t1 = k / planks, (k + 1) / planks
             mat = 'plank1' if k % 2 else 'plank2'
-            out = [[side(x, t0 - .012 if k else 0, .0), side(x, (t0 + t1) / 2, .005), side(x, t1, .010)] for x in xs]
+            out = [[side(x, t0 - .035 if k else 0, .0), side(x, (t0 + t1) / 2, .005), side(x, t1, .010)] for x in xs]
             inn = [[side(x, t0, .012), side(x, (t0 + t1) / 2, .017), side(x, t1, .022)] for x in xs]
             f = lambda rows: [[(a, b * s, c) for a, b, c in r] for r in rows]
-            m.grid(f(out), 'boatpaint' if k < planks - 1 else 'varnish', flip=s > 0), m.grid(f(inn), mat, flip=s < 0), m.grid(f([[a[0], b[0]] for a, b in zip(out, inn)]), mat, flip=s < 0)
+            m.grid(f(out), 'boatpaint' if k < planks - 1 else 'varnish', flip=s < 0), m.grid(f(inn), mat, flip=s > 0), m.grid(f([[a[0], b[0]] for a, b in zip(out, inn)]), mat, flip=s < 0)
         rail = [(x, s * (side(x, 1)[1] - .002), side(x, 1)[2] + .004) for x in xs]
         J(tube(rail, .020, 'varnish', 10)), J(tube([(x, s * max(side(x, .90, .025)[1], .0), side(x, .90)[2]) for x in xs[4:-4]], .013, 'varnish', 8))
         for i in range(15):                      # steamed ribs
@@ -362,9 +362,9 @@ def rowing_boat():
         J(pad((.16, .045, .035), .010, 'varnish'), at=(x, s * (beam(x) - .010), z + .032)), J(lathe([(.010, 0), (.010, .05)], 'galvanised', 12, 'z'), at=(x, s * (beam(x) - .010), z + .045))
         J(tube([(x + .032 * math.sin(q), s * (beam(x) - .010), z + .128 - .040 * math.cos(q)) for q in (-2.5 + 5.0 * i / 20 for i in range(21))], .0065, 'galvanised', 8))
         # Oar resting across the thwarts
-        a, b = (-1.25, s * .16, .50), (1.02, s * .22, .565)
+        a, b = (-1.52, s * .20, .475), (.75, s * .13, .54)
         J(tube([a, add(a, add(b, a, -1), .05), add(a, add(b, a, -1), .055), add(a, add(b, a, -1), .85), b], [.017, .017, .023, .019, .017], 'varnish', 14))
-        J(loft([(.98, .565, .018, .017, 2), (1.10, .568, .045, .010, 2.4), (1.30, .574, .070, .007, 3), (1.46, .578, .072, .006, 3.4), (1.50, .579, .060, .004, 3)], 'white', 28, 22, y=s * .225)), J(tube([add(a, add(b, a, -1), .50), add(a, add(b, a, -1), .60)], .0235, 'leather', 14))
+        J(loft([(.71, .539, .018, .017, 2), (.83, .543, .045, .010, 2.4), (1.03, .549, .066, .007, 3), (1.19, .553, .068, .006, 3.4), (1.23, .554, .056, .004, 3)], 'white', 28, 22, y=s * .125)), J(tube([add(a, add(b, a, -1), .50), add(a, add(b, a, -1), .60)], .0235, 'leather', 14))
     # Transom, stem, keel, thwarts and floor
     end = [side(-1.75, t / 24) for t in range(25)]
     edge = [(p[0], -p[1], p[2]) for p in reversed(end)] + end[1:]

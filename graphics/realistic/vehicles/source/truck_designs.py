@@ -214,10 +214,17 @@ def mixer(x0, x1, half):
     """Concrete drum on its stands, with hopper, chute and spiral stripes."""
     def f(m, *_):
         ln = x0 - x1
-        prof = [(.0, 0), (.42, .0), (.62, .10), (1.05, .95), (1.16, 1.5), (1.15, 2.1), (.98, 2.9), (.62, 3.75), (.56, 3.95), (.50, 3.95), (.48, 3.6)]
+        prof = [(.0, 0), (.42, .0), (.62, .10), (1.05, .95), (1.16, 1.5), (1.15, 2.1), (.98, 2.9), (.62, 3.75), (.56, 3.95)]
         k = ln / 4.6
-        d = Mesh().join(lathe([(r * 1.0, h * k) for r, h in prof], 'white', 56, 'x'))
-        d.t = [(a, b, c, 'paint' if (math.atan2(d.v[a][2], d.v[a][1]) + d.v[a][0] * 1.9) % (2 * math.pi) < 1.25 and .5 * k < d.v[a][0] < 3.4 * k else mat) for a, b, c, mat in d.t]
+        radius, d, n = spline([(h, r) for r, h in prof[2:]]), Mesh(), 72
+        hs = [.10 + 3.85 * i / 60 for i in range(61)]
+        twist = lambda h: 1.15 * h                # the painted bands wind round the drum like its mixing blades
+        ring = lambda h, r, j: (h * k, r * math.cos(2 * math.pi * j / n + twist(h)), r * math.sin(2 * math.pi * j / n + twist(h)))
+        for c0, c1, mat in ((0, 7, 'paint'), (7, 36, 'white'), (36, 43, 'paint'), (43, 72, 'white')):
+            d.grid([[ring(h, radius(h), j) for j in range(c0, c1 + 1)] for h in hs], mat)
+        for h in (.98, 2.12):
+            d.join(lathe([(radius(h) - .01, h * k - .05), (radius(h) + .012, h * k - .045), (radius(h) + .012, h * k + .045), (radius(h) - .01, h * k + .05)], 'white', 72, 'x'))
+        d.join(lathe([(0, -.02), (.42, -.02), (.62, .10 * k)], 'white', 56, 'x')).join(lathe([(.56, 3.95 * k), (.585, 3.97 * k), (.50, 3.97 * k), (.48, 3.6 * k), (0, 3.5 * k)], 'steelwarm', 56, 'x'))
         q = math.radians(11)
         turn = lambda p: (-p[0] * math.cos(q) + p[2] * math.sin(q), -p[1], p[2] * math.cos(q) + p[0] * math.sin(q))
         d.v, d.n = [turn(p) for p in d.v], [turn(p) for p in d.n]
@@ -294,7 +301,7 @@ def curtain(x0, x1, half, z0, z1):
             n, rows = 150, []
             for z, puff in ((z0 - .02, 0), (z0 + .5, 1), ((z0 + z1) / 2, 1.3), (z1 - .5, 1), (z1 - .12, 0)):
                 rows.append([(x0 - .05 - (x0 - x1 - .1) * i / n, s * (half - .012 + puff * (.010 * math.sin(i * .21) + .006 * math.sin(i * .57 + z))), z) for i in range(n + 1)])
-            m.grid(rows, 'tarp', flip=s > 0)
+            m.grid(rows, 'tarp', flip=s < 0)
             k = 22
             for i in range(k):
                 x = x0 - .25 - (x0 - x1 - .5) * i / (k - 1)
@@ -328,9 +335,12 @@ def fifth_wheel(x, z=1.06):
         slab(m, x + .3, x - .3, -.55, .55, z - .04, z + .06, 'chassis', .02)
         for s in (-1, 1):
             m.join(lathe([(.075, 0), (.075, 1.9), (.065, 1.9), (.065, 1.5)], 'chrome', 28, 'z'), at=(x + 1.42, s * .98, .95))
-            for k, c in enumerate(('redlens', 'blue', 'black')):
-                pts = [(x + 1.32 - .012 * k + .03 * math.cos(i * .9), .12 * (k - 1) + .035 * math.sin(i * .9), 1.35 + .5 * abs(i / 60 - .5) * 2 - .012 * i / 60) for i in range(61)]
-                m.join(tube(pts, .007, 'cable' if c != 'black' else 'black', 6)) if s > 0 else None
+        # Air and electric hoses, coiled between the back of the cab and the coupling
+        for k, c in enumerate(('hosered', 'hoseblue', 'black')):
+            y = -.16 * (k - 1)
+            m.join(pad((.05, .10, .08), .015, 'steelgrey'), at=(x + 1.99, y, 1.72))
+            pts = [(x + 1.96 - .50 * u + (.026 * math.cos(u * 75) if .08 < u < .92 else 0), y + (.026 * math.sin(u * 75) if .08 < u < .92 else 0), 1.72 - .62 * u - .28 * math.sin(math.pi * u)) for u in (i / 150 for i in range(151))]
+            m.join(tube(pts, .0065, c, 6))
         slab(m, x + 1.30, x + .62, -.42, .42, 1.02, 1.05, 'alloy', .008)
     return f
 

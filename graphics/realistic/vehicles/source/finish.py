@@ -59,12 +59,14 @@ LIB = {
     'plywood': ((.40, .27, .15), .70, 0, dict(tex=('wood', .60))),
     'cream': ((.76, .73, .62), .42, 0, dict(coat=.3)),
     'galvanised': ((.47, .49, .50), .46, .9, dict(tex=('spangle', .18))),
-    'boatpaint': ((.60, .62, .58), .42, 0, dict(tex=('wood', .60), coat=.3)),
+    'boatpaint': ((.60, .62, .58), .38, 0, dict(coat=.3)),
     'varnish': ((.27, .105, .030), .26, 0, dict(tex=('wood', .50), coat=.8)),
     'plank1': ((.42, .22, .085), .46, 0, dict(tex=('wood', .50), coat=.3)),
     'plank2': ((.36, .175, .065), .48, 0, dict(tex=('wood', .50), coat=.3)),
     'copper': ((.55, .24, .12), .40, 1, {}),
     'rope': ((.50, .40, .24), .92, 0, dict(tex=('weave', .012))),
+    'hosered': ((.50, .012, .010), .45, 0, {}),
+    'hoseblue': ((.012, .06, .42), .45, 0, {}),
     'white': ((.75, .75, .73), .4, 0, dict(coat=.8)),
     'amber': ((.75, .20, .01), .18, 0, dict(coat=.6)),
     'reflector': ((.30, .31, .32), .28, .8, {}),
@@ -166,7 +168,7 @@ def surface(name):
                 hgt.append(min(groove, cut, .55 + .45 * fine))
     else:
         w, h = n, n
-        slope = {'grain': 1.1, 'leather': 1.5, 'weave': 2.6, 'rubber': .5, 'turned': .5, 'wood': .9, 'spangle': .16}[name]
+        slope = {'grain': 1.1, 'leather': 1.5, 'weave': 2.6, 'rubber': .5, 'turned': .5, 'wood': .28, 'spangle': .16}[name]
         if name == 'grain':
             hgt = _cells(n, 900, 3, .7)
         elif name == 'leather':
