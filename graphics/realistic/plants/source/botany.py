@@ -147,6 +147,7 @@ def shade(v, strength=.5):
 
 class Geo:
     """Vertices gathered for one material and written as one object."""
+    depth = .5   # how much crowded foliage darkens
     spread = 1.  # how much the colour varies from leaf to leaf
 
     def __init__(self, mat, name=None):
@@ -171,7 +172,7 @@ class Geo:
                      np.concatenate(self.uv))
         col = np.concatenate(self.col)
         if not np.isnan(col).any():
-            col = np.clip(col * shade(np.concatenate(self.v))[:, None], 0, 1)
+            col = np.clip(col * shade(np.concatenate(self.v), self.depth)[:, None], 0, 1)
             layer = o.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
             layer.data.foreach_set('color', np.column_stack([col, np.ones(len(col))]).astype(np.float32).ravel())
             o.data.color_attributes.active_color = layer

@@ -171,12 +171,12 @@
    "topiary"
   ],
   "size_m": [
-   0.917,
-   0.921,
-   0.934
+   0.926,
+   0.907,
+   0.923
   ],
-  "triangles": 47056,
-  "bytes": 2698260,
+  "triangles": 41376,
+  "bytes": 2627148,
   "own_textures": true
  },
  "boxwood-hedge": {

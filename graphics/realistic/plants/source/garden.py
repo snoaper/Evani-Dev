@@ -24,9 +24,19 @@ def ring(a):
     return np.array([math.cos(a), math.sin(a), 0.])
 
 
+def dark():
+    return real.material('shade', color=(.012, .02, .008), rough=1)
+
+
+def core(prof):
+    """Dark heart of a clipped shrub, so no daylight shows through the leaves."""
+    lathe('shade', [(p[0], p[2]) for p in prof], dark(), 24)
+
+
 def shell(r, atlas, bark, points, card, mix=.55, rough=.45, droop=.3, crown=None, tilt=.55):
     """Clipped or rounded shrub: leafy twigs over a surface given as (point, outward) pairs."""
     T = Tree(r, Geo(real.material('stems', maps=bark)), Geo(real.material('leaves', maps=atlas, cutout=True, rough=rough)), .6, card, normal_mix=mix)
+    T.twig.depth = .12
     T.crowd = 99  # clipped shrubs are dense on purpose
     T.crown = crown
     for p, o in points:
@@ -45,7 +55,7 @@ def box_twigs(name, seed, dark='35591f', light='7a9c42'):
 def boxball(r):
     R, c = .42, np.array([0, 0, .44])
     pts = []
-    for k, n in ((1., 4300), (.86, 1500)):
+    for k, n in ((1., 4300), (.9, 700)):
         for i in range(n):
             z = 1 - 2 * (i + .5) / n
             a = i * 2.39996
@@ -53,7 +63,9 @@ def boxball(r):
             q = c + o * R * k * r.uniform(.95, 1.02)
             if q[2] > .02:
                 pts.append((q, o))
-    T = shell(r, box_twigs('box', 61), sf.smooth_bark('box-bark'), pts, .072, mix=.3, crown=c)
+    twigs = box_twigs('box', 61, '35581f', '7a9a44')  # clears the scene, so it comes first
+    core([[0, 0, .44 - .36], *[[.36 * math.sin(a), 0, .44 - .36 * math.cos(a)] for a in np.linspace(.2, 2.94, 14)], [0, 0, .8]])
+    T = shell(r, twigs, sf.smooth_bark('box-bark'), pts, .072, mix=.3, crown=c)
     for i in range(9):
         T.limb([0, 0, 0], ring(i * 2.4) * .6 + UP, .4, .011, 5, .15)
     T.finish(.3)
@@ -67,15 +79,18 @@ def hedge(r):
         for _ in range(n):
             pts.append((np.array(f(*r.uniform(-1, 1, 2))) * 1.0 + r.normal(0, .008, 3), np.array(o, float)))
     for k in (1, .88):
-        m = 1 if k == 1 else .25
+        m = .92 if k == 1 else .1
         face(int(2700 * m), lambda u, v: (X * u, -Y * k, Z * (v * .5 + .5) + .01), (0, -1, .15))
         face(int(2700 * m), lambda u, v: (X * u, Y * k, Z * (v * .5 + .5) + .01), (0, 1, .15))
         face(int(1800 * m), lambda u, v: (X * u, Y * v, Z * (.4 + .6 * k)), (0, 0, 1))
         face(int(760 * m), lambda u, v: (X * k, Y * u, Z * (v * .5 + .5) + .01), (1, 0, .1))
         face(int(760 * m), lambda u, v: (-X * k, Y * u, Z * (v * .5 + .5) + .01), (-1, 0, .1))
-    T = shell(r, box_twigs('hedge', 62, '35581f', '7a9a44'), sf.smooth_bark('hedge-bark'), pts, .085, mix=.2)
+    twigs = box_twigs('hedge', 62, '3c6324', '86a64c')
+    real.obj("shade", [(x * .92, y * .22, z) for z in (.03, .87) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))],
+                 [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], dark(), smooth=False)
+    T = shell(r, twigs, sf.smooth_bark('hedge-bark'), pts, .085, mix=.2)
     for i in range(14):
-        T.limb([-.93 + i * .143, r.normal(0, .05), 0], [r.normal(0, .3), r.normal(0, .3), 1], .7, .012, 5, .12)
+        T.limb([-.93 + i * .143, r.normal(0, .05), 0], [r.normal(0, .1), r.normal(0, .1), 1], .7, .012, 5, .06)
     T.finish(.3)
 
 
@@ -106,16 +121,25 @@ def lavender(r):
         g.build()
 
 
-def rose_bloom(g, c, f, R, r, w, layers=((3, .35, .95), (5, .55, .8), (6, .78, .5), (7, 1., .12))):
-    """Spiral of cupped petals around the facing direction."""
-    x = side_of(f)
-    k0 = 0
-    for n, s, up in layers:
+def rose_bloom(g, c, f, R, r):
+    """Rose of overlapping curved shells: a tight spiral heart, then wider petals whose lips roll outward."""
+    x, y = side_of(f), np.cross(f, side_of(f))
+    a0, k0, wide_open = r.uniform(0, 6.28), 0, r.uniform(.75, 1.15)
+    for n, s, h, half, curl, cols in ((3, .15, .66, 1.75, .02, 7), (4, .27, .69, 1.3, .05, 6), (5, .44, .66, 1.0, .12, 5),
+                                      (5, .66, .56, .85, .22, 5), (6, .92, .36, .74, .34, 5)):
+        s = s * (wide_open if s > .3 else 1)
         for k in range(n):
-            a = k0 + k * 6.283 / n + r.normal(0, .08)
-            d0 = rot(x, f, a)
-            d = unit(d0 * (1.05 - up) + f * (.25 + up))
-            leaf(g, c + d0 * R * .10 * s, d, np.cross(d0, f), R * (.72 + .35 * s), R * (.70 + .62 * s), w, r, droop=-.5 - .9 * up if up > .3 else .5, fold=.0, cup=-.5, wave=.08, rows=7, cols=4)
+            a = a0 + k0 + k * 6.283 / n + r.normal(0, .09)
+            v, u = np.linspace(0, 1, 6)[:, None], np.linspace(-1, 1, cols)[None]
+            hh = h * r.uniform(.92, 1.08)
+            ang = a + u * half * (.45 + .55 * np.sin(np.pi * np.clip(v * .72 + .04, 0, 1)))
+            roll = np.clip((v - .62) / .38, 0, 1) ** 2
+            rad = s * (.16 + .84 * v ** .75) + u * .035 + curl * roll * (1 - .3 * u ** 2)
+            up = hh * v ** 1.15 - (.5 * curl + .02) * roll - .13 * hh * v * np.abs(u) ** 3 + .02 * np.sin(u * 4 + k) * v
+            P = c + R * (rad[..., None] * (np.cos(ang)[..., None] * x + np.sin(ang)[..., None] * y) + up[..., None] * f)
+            q = r.integers(4)
+            UV = np.stack(np.broadcast_arrays((u * .45 + .5 + q % 2) / 2, (v * .92 + .04 + 1 - q // 2) / 2), -1)
+            g.grid(P, UV, tone=leaf_tone(g.n, .35, 0) * (.72 + .28 * min(1, s * 1.6)))
         k0 += .9
 
 
@@ -152,7 +176,7 @@ def rose(r):
             leaflets(pts[j] + (pts[j + 1] - pts[j]) * r.random(), unit(d * .4 + rot(side_of(d), d, m * 2.4)))
         for q, ee in ends:
             if r.random() < .52:
-                rose_bloom(fg, q, unit(ee + ring(a) * .4), r.uniform(.034, .046), r, pw)
+                rose_bloom(fg, q, unit(ee + ring(a) * .4), r.uniform(.034, .046), r)
     for g in (lg, fg, sg):
         g.build()
 
@@ -279,16 +303,16 @@ def sunflower(r):
             b = i * 2.4
             st, ee = bow(pts[j], ring(b) + UP * .7, .10, .9, 6)
             tube(sg, st, np.linspace(.0042, .003, 6), 6)
-            L = r.uniform(.2, .29) * (1.12 - .033 * i)
+            L = r.uniform(.24, .35) * (1.12 - .033 * i)
             leaf(lg, st[-1], ee, side_of(ee), L, L * .82, w, r, droop=.9, fold=.15, wave=.04, rows=9, cols=6, full=True)
-        bloom_ring(lg, c - f * .018, f, 20, .06, .022, w, r, .1, -.4, rows=4, cols=2)
-        bloom_ring(fg, c, f, 22, .115, .034, pw, r, .12, .35, fold=.25, rows=7, cols=4)
-        bloom_ring(fg, c + f * .003, f, 20, .10, .031, pw, r, .32, .3, start=.14, fold=.25, rows=7, cols=4)
-        seed_head(hd, c + f * .006, f, .062, 330, .0042, r, .16)
+        bloom_ring(lg, c - f * .018, f, 22, .09, .033, w, r, .1, -.4, rows=4, cols=2)
+        bloom_ring(fg, c, f, 24, .165, .047, pw, r, .12, .35, fold=.25, rows=7, cols=4)
+        bloom_ring(fg, c + f * .003, f, 22, .145, .043, pw, r, .32, .3, start=.14, fold=.25, rows=7, cols=4)
+        seed_head(hd, c + f * .006, f, .092, 620, .0044, r, .16)
         bloom_ring(rim, c + f * .012, f, 0, .01, .01, pw, r)
         sx, sy = side_of(f), np.cross(f, side_of(f))
-        for k in range(120):
-            b, q = k * 2.4, .062 * r.uniform(.86, 1.12)
+        for k in range(190):
+            b, q = k * 2.4, .092 * r.uniform(.88, 1.1)
             o = sx * math.cos(b) + sy * math.sin(b)
             tube(rim, [c + o * q, c + o * q + unit(f + o * .3) * .013], [.0022, .001], 4, .05)
     for g in (lg, fg, sg, hd, rim):
