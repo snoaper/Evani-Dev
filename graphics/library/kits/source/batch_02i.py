@@ -877,11 +877,11 @@ def _():
         loft(r_ if s > 0 else [r[::-1] for r in r_], s_+c0[0], soft=60, grain='y')
         # combed straw lying in layers down the slope
         Q, C = [], []
-        for i in range(440):  # ragged straw ends hanging over each course
+        for i in range(400):  # ragged straw ends hanging over each course
             c_ = i % 10
             x, a, ww = rand(-W+.04, W-.04), -.02+c_*.09+rand(-.012, .012), rand(.012, .035)
             lift = .28*math.exp(-(x/.75)**2) if s < 0 else 0
-            f = lambda o, a_, b_: np.array([x+o, 0, T+rh])+u*(L+ov)*a_+n*(th+.022+b_+lift*max(0, a_-.45)/.55)
+            f = lambda o, a_, b_: np.array([x+o, 0, T+rh])+u*(L+ov)*a_+n*(th+.027+b_+lift*max(0, a_-.45)/.55)
             l, k = rand(.065, .095), rand(-.012, .012)
             q = [f(-ww*s, a, .002), f(ww*s, a, .002), f(ww*s+k, a+l, .024), f(-ww*s+k, a+l, .024)]
             Q.append(q[::-1])
