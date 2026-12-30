@@ -84,12 +84,12 @@
    "single"
   ],
   "size_m": [
-   1.331,
-   1.641,
+   1.332,
+   1.642,
    2.065
   ],
-  "triangles": 59989,
-  "bytes": 3421244,
+  "triangles": 59990,
+  "bytes": 3421028,
   "own_textures": true
  },
  "campaign-chest-brass": {
