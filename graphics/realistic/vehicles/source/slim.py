@@ -70,6 +70,8 @@ def slim(mesh, target, bend=.16):
             off = max(abs(d[0] * n[0] + d[1] * n[1] + d[2] * n[2]) for n in map(face, ts))
             turn = 1 - (nv[0] * nu[0] + nv[1] * nu[1] + nv[2] * nu[2])
             cost = off + bend * ln * math.sqrt(max(turn, 0)) + ln * .004
+            if turn > .06 and not hard:           # a panel point may not take the shading of an edge
+                cost += ln * min(turn * 4, 2)
             if hard:
                 w = vs[hard[0] if u == hard[1] else hard[1]]
                 e = (q[0] - w[0], q[1] - w[1], q[2] - w[2])
@@ -96,15 +98,22 @@ def slim(mesh, target, bend=.16):
             if ok:
                 found = (cost, u)
         return found
-    heap = []
-    for v in range(len(vs)):
-        b = best(v)
-        if b:
-            heap.append((b[0], v, b[1], 0))
-    heapq.heapify(heap)
-    while heap and alive > target:
+    heap, before = [], 9e9
+    while alive > target:
+        if not heap or alive < before * .88:      # weigh every vertex again now and then, until nothing more can go
+            if not heap and before - alive < 50:
+                break
+            before = alive
+            heap = [(b[0], v, b[1], stamp[v]) for v in range(len(vs)) for b in (best(v),) if b]
+            heapq.heapify(heap)
+            if not heap:
+                break
         cost, v, u, s = heapq.heappop(heap)
-        if s != stamp[v]:
+        if s != stamp[v]:                         # its surroundings changed since: look again
+            if around[v]:
+                b = best(v)
+                if b:
+                    heapq.heappush(heap, (b[0], v, b[1], stamp[v]))
             continue
         # The neighbours of both ends must match, or the sheet would pinch
         nv = {i for t in around[v] for i in tris[t][:3]}
@@ -127,9 +136,6 @@ def slim(mesh, target, bend=.16):
         stamp[v] += 1
         for i in {i for t in around[u] for i in tris[t][:3]}:
             stamp[i] += 1
-            b = best(i)
-            if b:
-                heapq.heappush(heap, (b[0], i, b[1], stamp[i]))
     keep = {t for a in around for t in a}
     mesh.v, mesh.n, mesh.uv = vs, ns, uv
     mesh.t = [tuple(tris[t]) for t in sorted(keep)]

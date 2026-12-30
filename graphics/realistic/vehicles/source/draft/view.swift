@@ -74,7 +74,22 @@ let sd = simd_normalize(SIMD3(4.0, 9.0, 5.0))*rad*5 + mid; sun.position = SCNVec
 let zoom = a.count > 6 ? Double(a[6])! : 1; if a.count > 9 { mid = SIMD3(Double(a[7])!, Double(a[8])!, Double(a[9])!) }
 let yaw = Double(a[3])! * .pi/180, pit = Double(a[4])! * .pi/180, size = Int(a[5])!
 let cam = SCNNode(), C = SCNCamera(); cam.camera = C; C.fieldOfView = 24; C.zNear = 0.03; C.zFar = 300; C.wantsHDR = true; C.wantsExposureAdaptation = false; C.screenSpaceAmbientOcclusionIntensity = 1.6; C.screenSpaceAmbientOcclusionRadius = CGFloat(rad*0.05); C.screenSpaceAmbientOcclusionBias = 0.01
-let dist = rad/sin(12 * .pi/180)*0.64/zoom, v = SIMD3(sin(yaw)*cos(pit), sin(pit), cos(yaw)*cos(pit))*dist + mid
+// Stand back just far enough for the whole vehicle to fill the picture, whatever its shape
+let toward = SIMD3(sin(yaw)*cos(pit), sin(pit), cos(yaw)*cos(pit)), right = simd_normalize(simd_cross(SIMD3(0,1,0), toward)), up = simd_cross(toward, right)
+var fit = 0.0; let tall = tan(12 * .pi/180)*0.88, wide = tall*1.5
+if a.count <= 9 {
+  for _ in 0..<6 {   // centre the picture on what is seen, then measure again
+    var x0 = 9e9, x1 = -9e9, y0 = 9e9, y1 = -9e9; let far = max(fit, rad*2); fit = 0
+    for i in 0..<8 {
+      let c = SIMD3(i & 1 == 0 ? lo.x : hi.x, i & 2 == 0 ? lo.y : hi.y, i & 4 == 0 ? lo.z : hi.z) - mid
+      let u = simd_dot(c, right), w = simd_dot(c, up), t = simd_dot(c, toward), k = far/(far - t)
+      x0 = min(x0, u*k); x1 = max(x1, u*k); y0 = min(y0, w*k); y1 = max(y1, w*k)
+      fit = max(fit, abs(u)/wide + t, abs(w)/tall + t)
+    }
+    mid += right*(x0 + x1)/2 + up*(y0 + y1)/2
+  }
+}
+let dist = (a.count > 9 ? rad/sin(12 * .pi/180)*0.64 : fit)/zoom, v = toward*dist + mid
 cam.position = SCNVector3(v.x, v.y, v.z); cam.look(at: SCNVector3(mid.x, mid.y, mid.z), up: SCNVector3(0,1,0), localFront: SCNVector3(0,0,-1)); scene.rootNode.addChildNode(cam)
 let r = SCNRenderer(device: MTLCreateSystemDefaultDevice(), options: nil); r.scene = scene; r.pointOfView = cam
 // Drawn at twice the size and shrunk, which cleans thin lines

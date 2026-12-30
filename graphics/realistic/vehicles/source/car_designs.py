@@ -199,7 +199,7 @@ BASE = dict(
     seats=[(-.05, .37, .64), (-.05, -.37, .64), (-.92, .37, .56), (-.92, 0, .56), (-.92, -.37, .56)], seat_mat='cloth', seat_up=.05,
     dash=(.80, .84), drive_y=.37, console=True, well=(1.0, -1.75, .70),
     wipers=[(.62, -.02, .960, .025), (.03, -.52, .985, -.015)], plates=(.56, .70),
-    half_extra=None, extra=(), crease=None, rear_wiper=True, chop=(), bed=(), paints=(), skirt=None, more=None)
+    half_extra=None, extra=(), crease=None, press=(), rear_wiper=True, chop=(), bed=(), paints=(), skirt=None, more=None)
 
 
 CARS = {

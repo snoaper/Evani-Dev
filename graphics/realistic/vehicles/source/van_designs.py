@@ -28,7 +28,7 @@ def van(tail, rear, roof, windows=(), **over):
         seams=[(outline(sym([(2.34, 0, .1), (2.31, .5, .2), (2.16, .76, .12), (1.76, .84, .04), (1.92, .5, .3), (2.01, 0, .8)], 1), (0, 1)), facing(2, 1, .2), ('paint',)),
                (outline(sym([(.80, .47, .04), (.79, top, .07)]), (1, 2)), BACK, ('paint', 'gloss', 'glass')), split(.47, top)],
         zones=[(outline([(1.99, 0), (1.99, .56, .03), (3, .56), (3, 0)], (0, 2), .02), 'trim', lambda n, p: True), (outline([(tail + .14, 0), (tail + .14, .46, .02), (-9, .46), (-9, 0)], (0, 2), .02), 'trim', lambda n, p: True),
-               (outline([(1.17, .57), (1.17, .665), (tail + .03, .665), (tail + .03, .57)], (0, 2), .01), 'trim', SIDE),
+               (outline([(1.17, .57), (1.17, .665), (tail + .19, .665), (tail + .19, .57)], (0, 2), .01), 'trim', SIDE),
                (lambda v, f=outline(sym([(2.04, 0, .8), (1.95, .5, .3), (1.80, .84, .03), (1.4, .84)], 1), (0, 1)): max(f(v), v[2] - 1.20), 'trim', UP)],
         handles=[(.60, 1.02), (.28, 1.02)], handle_mat='trim', mirror=(1.28, 1.205), mirror_mat='trim', seats=[(.72, .46, .66), (.72, -.46, .66), (.72, -.08, .60)],
         dash=(1.60, 1.10), drive_y=.46, console=False, well=(1.35, tail + .22, .80), wipers=[(.66, .02, 1.225, .03), (.04, -.60, 1.25, -.015)], plates=(.60, .56),
@@ -101,3 +101,7 @@ CARS['ambulance'] = {**A, 'title': 'Ambulance', 'tags': ['van', 'ambulance', 'em
                      'zones': [*A['zones'], *BLOCKS], 'extra': [*A['extra'], bar(.55, .62), bar(-2.62, .62)]}
 B = van(-2.45, -1.52, 1.98)
 CARS['camper-van']['zones'] = [*B['zones'][:2], B['zones'][3], (lambda v: v[2] - 1.08 + .115 * smooth(1.35, 2.2, v[0]), 'lower', None)]
+
+# Side pressings: a tall hollow where there are no windows, a low one along every van
+for id_, back_, high_, blind_ in (('panel-van', -2.45, 1.98, 1), ('parcel-van', -2.95, 2.38, 1), ('ambulance', -2.95, 2.42, 1), ('camper-van', -2.45, 1.98, 0), ('minibus', -2.95, 2.22, 0)):
+    CARS[id_]['press'] = [(-.52, .34, .72, 1.06, .010), (back_ + .30, -.72, .92, 1.10, .008)] + ([(-.54, .34, 1.17, 1.76, .014), (back_ + .26, -.72, 1.17, 1.76, .014)] if blind_ else [])

@@ -3,6 +3,7 @@ import math
 
 from car import BACK, FRONT, SIDE, UP, sym
 from car_designs import CARS, bonnet, boot, cab, cowl, exhaust, like, low, paint, sill
+from glyph import letters
 from surf import bend, facing, lathe, outline, pad, spline, tube
 from truck_designs import rod, slab
 
@@ -13,8 +14,8 @@ def places(rows, z, half, gap=.0, mat='moquette', pairs=(-1, 1)):
         for x in rows:
             for s in pairs:
                 for y in (half - .34, half - .79):
-                    m.join(pad((.42, .43, .09), .03, mat, n=4), at=(x, s * y, z + .42))
-                    b = pad((.08, .43, .66), .035, mat, n=4)
+                    m.join(pad((.42, .43, .09), .03, mat, n=3), at=(x, s * y, z + .42))
+                    b = pad((.08, .43, .66), .035, mat, n=3)
                     b.v = [(p[0] - p[2] * .16, p[1], p[2]) for p in b.v]
                     m.join(b, at=(x - .24, s * y, z + .76))
                 rod(m, (x, s * (half - .57), z), (x, s * (half - .57), z + .40), .025, 'steel', 8)
@@ -40,6 +41,13 @@ def bus_mirrors(N, half, z):
         for s in (-1, 1):
             m.join(tube(bend([(N - .60, s * (half - .09), z + .30), (N - .22, s * (half - .10), z + .42), (N + .10, s * (half + .02), z + .46), (N + .20, s * (half + .06), z + .30), (N + .20, s * (half + .06), z + .10)], radius=.10), .020, 'black', 12))
             m.join(pad((.09, .20, .40), .04, 'trim', n=6), at=(N + .20, s * (half + .06), z - .06)), m.join(pad((.004, .165, .35), .002, 'chrome'), at=(N + .153, s * (half + .06), z - .06))
+    return f
+
+
+def route(text, z, h=.17):
+    """Lit route number behind the upper glass."""
+    def f(m, ends, *_):
+        m.join(letters(text, (0, 0, z), h, 1, 'routelight', bold=.13, skin=lambda y, z: ends[0](abs(y), z, 0) + .006))
     return f
 
 
@@ -71,7 +79,7 @@ def bus(L, roof, rows, colour, band=True, half=1.265, floor=.36, decks=1, glass=
             + ([(outline(sym([(half - .20, 2.72, .10), (half - .25, 3.70, .12)]), (1, 2)), 'mirrorglass', w) for w in (FRONT, BACK)] if decks == 2 else [])
             + ([(outline(sym([(half - .25, z[1] + .17, .04), (half - .28, z[1] + .42, .04)]), (1, 2)), 'gloss', FRONT)] if doors else []), handles=[], handle_mat='trim', mirror=None, seats=[(N - 1.25, half - .55, .64)], seat_mat='cloth', dash=(N - .52, z[0] - .12), drive_y=half - .55, console=False,
         well=(N - .5, tail + .4, half - .13), wipers=[(.95, .12, z[0] - .24, .05), (.05, -.82, z[0] - .20, -.01)], plates=(.50, .58), colours=paint(*colour, .34, .05),
-        extra=[places(rows, floor + .10, half), *([deck2([N - 1.9 - .80 * i for i in range(int((L - 3) / .8))], 2.42, half)] if decks == 2 else []), leaves(doors, half, base + .08, z[1] - .02), bus_mirrors(N, half, z[1])], half_extra=None)
+        extra=[places(rows, floor + .10, half), *([deck2([N - 1.9 - .80 * i for i in range(int((L - 3) / .8))], 2.42, half)] if decks == 2 else []), *([route('42 X', z[1] + .295 if decks == 1 else 2.82, .15)] if doors else []), leaves(doors, half, base + .08, z[1] - .02), bus_mirrors(N, half, z[1])], half_extra=None)
     return {**s, **over}
 
 
