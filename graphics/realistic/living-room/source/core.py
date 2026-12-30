@@ -198,6 +198,7 @@ def write(id, title, tags, objs, mats):
             if 'normal' in m.maps: d['normalTexture'] = {**tex(m.maps['normal']), 'scale': m.normal}
             if 'arm' in m.maps: t = tex(m.maps['arm']); p['metallicRoughnessTexture'] = t; d['occlusionTexture'] = t
         if m.glass: d['extensions'] = {'KHR_materials_transmission': {'transmissionFactor': 1}, 'KHR_materials_ior': {'ior': 1.45}}; ext.update(d['extensions'])
+        if m.sheen: c = [min(1, m.sheen*(.35+.65*x**2.2)) for x in (m.tint or (.7, .7, .7))]; d['extensions'] = {'KHR_materials_sheen': {'sheenColorFactor': [round(x, 3) for x in c], 'sheenRoughnessFactor': .42}}; ext.add('KHR_materials_sheen')
         if m.emit: d['emissiveFactor'] = [min(1, c*min(1, m.emit[3])) for c in m.emit[:3]]
         J['materials'].append(d); mi[m.name] = len(J['materials'])-1; return mi[m.name]
     total = 0; allp = np.concatenate([p for ps in B.values() for m, p, n, u in ps if not m.glass] or [W])

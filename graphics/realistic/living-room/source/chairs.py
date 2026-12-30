@@ -51,7 +51,7 @@ def _():
     top = []
     for k in np.linspace(0, 1, 15): top.append([(shape(a)[0]*k, shape(a)[1]*k, .455-.020*math.exp(-(((abs(shape(a)[0]*k)-.095)/.075)**2+((shape(a)[1]*k+.0)/.13)**2))) for a in np.linspace(0, 2*math.pi, 64, endpoint=False)])
     for d, z in ((1.012, .447), (1.0, .432), (.95, .421), (.5, .418), (0, .418)): top.append([(shape(a)[0]*d, shape(a)[1]*d, z) for a in np.linspace(0, 2*math.pi, 64, endpoint=False)])
-    surf(top, w, 'saddle-seat', closed_v=True)
+    surf(top, w, 'saddle-seat', closed_v=True, planar=True)
     leg = [(0, 0), (.0115, 0), (.013, .01), (.018, .13), (.012, .15), (.019, .165), (.020, .20), (.012, .222), (.015, .24), (.021, .33), (.014, .425), (0, .43)]
     F = {}
     for x in (-1, 1):
@@ -106,7 +106,7 @@ def _():
     ring = [(ro*math.cos(a), ro*math.sin(a), .455) for a in np.linspace(0, 2*math.pi, 56, endpoint=False)]; sweep(ring, w, name='seat-ring', closed=True, sec=oval(.017, .019, .7, 16))
     P = []
     for k in np.linspace(0, 1, 12): P.append([(ro*.95*k*math.cos(a), ro*.95*k*math.sin(a), .462-.012*(1-k*k)+.0012*math.sin(a*8)*k*(k < .8)) for a in np.linspace(0, 2*math.pi, 48, endpoint=False)])
-    surf(P, w, 'seat', closed_v=True, flip=False); surf(np.array(P)-np.array((0, 0, .006)), w, 'seat-under', closed_v=True, flip=True)
+    surf(P, w, 'seat', closed_v=True, flip=False, planar=True); surf(np.array(P)-np.array((0, 0, .006)), w, 'seat-under', closed_v=True, flip=True)
     for a in (-1, 1):
         sweep(smooth_path([(a*.140, -.145, .45), (a*.155, -.165, .25), (a*.178, -.195, 0)]), w, lambda t: .0165-.005*t, 16, name='front-leg')
     B = [(-.185, .27, 0), (-.172, .215, .25), (-.165, .175, .455), (-.180, .195, .62), (-.182, .235, .76), (-.135, .268, .865), (0, .283, .905)]; sweep(smooth_path(B+[(-x, y, z) for x, y, z in reversed(B[:-1])], 8), w, lambda t: .0125+.0035*math.sin(math.pi*t)*(1-.25*math.sin(math.pi*t)), 16, name='back-bow')
