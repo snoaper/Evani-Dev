@@ -1112,208 +1112,559 @@ def _():
 
 # ---- medieval town
 MD = 'open-world-rpg city-builder colony-sim base-building-rts'
+IR = 'forged'
+WN = 'walnut'
+
+
+def horseshoe(at_, rot=(0, 0, 0), r=.09):
+    with at(*at_, rot=rot):
+        extr(np.vstack([arc(r, -60, 240, 10), arc(r*.66, 240, -60, 10, 0, .004)]), .016, m=IR, b=.004)
+
+
+def firewood(at_, rot=(0, 0, 0), n=(5, 3), r=.085, L=.5):
+    """Split logs stacked with their ends towards -Y."""
+    with at(*at_, rot=rot):
+        for j in range(n[1]):
+            for i in range(n[0]-(j % 2)):
+                q = r*rand(.85, 1.1)
+                with at((i+.5*(j % 2)-(n[0]-1)/2)*r*1.95, rand(-.03, .03), r+j*r*1.72):
+                    cyl(q, L, m='bark', axis='y', seg=9, b=0); cyl(q*.88, L+.012, m='wood#c79a63', axis='y', seg=9, b=0)
 
 
 @asset('buildings', 'blacksmith-forge', MD, 'medieval smithy workshop')
 def _():
-    box(6, 5, .2, m='stone'); box(2.8, 4.4, 2.6, (-1.4, .2, .2), 'stone#8f8a7e', b=.03); gable(6.0, 4.8, 1.9, (0, .1, 2.9), 'tile#5a4a42', None, .3, .12); extr([(-2.4, 0), (2.4, 0), (0, 1.85)], 2.8, (-1.4, .1, 2.8), 'wood#7a5230', 'yz')
-    for y in (-2.0, 2.2):
-        box(.2, .2, 2.7, (2.7, y, .2), 'walnut'); beam((2.7, y*.98, 2.2), (2.1, y*.98, 2.85), .1, .12, 'walnut', (0, 1, 0))
-    beam((-2.9, -2.0, 2.85), (2.9, -2.0, 2.85), .16, .18, 'walnut'); beam((-2.9, 2.25, 2.85), (2.9, 2.25, 2.85), .16, .18, 'walnut')
-    box(1.4, 1.2, .9, (.9, 1.4, .2), 'brick'); box(1.0, .8, .06, (.9, 1.35, 1.08), 'glow#ff6a1a*1.4')
-    loft([[(x*w, y*d, z) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for z, w, d in ((1.9, .8, .65), (2.6, .35, .35), (5.6, .3, .3))], 'brick', (.9, 1.5, 0), soft=5)
-    for x in sides():
-        box(.18, .3, 1.0, (.9+x*.6, 1.8, 1.0), 'brick')
-    cyl(.28, .5, (1.6, -.3, .2), 'bark'); extr([(-.35, .28), (-.1, .22), (-.12, .12), (-.2, 0), (.2, 0), (.12, .12), (.1, .2), (.24, .22), (.24, .3), (-.35, .3)], .16, (1.6, -.3, .7), 'iron')
-    lathe([(0, 0), (.3, 0), (.34, .5), (.3, .5), (.27, .05), (0, .05)], (2.2, .8, .2), 'oak', 18); cyl(.29, .02, (2.2, .8, .58), 'liquid', seg=18)
-    door(1.0, 2.0, (-1.6, -2.0, .2)); window(.7, .7, (-2.4, -2.0, 1.2), lit='glow#ffb050*.7', frame='walnut')
-    beam((-.4, -2.05, 2.5), (-.4, -2.8, 2.5), .06, .06, 'blackiron'); extr([(-.25, 0), (.0, -.06), (.28, 0), (.28, .1), (-.25, .1)], .05, (-.4, -2.6, 2.05), 'blackiron', 'yz')
-    for s in sides():
-        rod((-.4, -2.6+s*.15, 2.14), (-.4, -2.6+s*.15, 2.5), .008, 'blackiron', seg=5)
+    thrift(2.2)
+    box(6.2, 5.2, .14, m='stone#7d776b', b=.03); cobbles(6.2, 5.2, (0, 0, .12), 'stone#8a8478', .42, .07, inside=lambda x, y: x > .1 or y < -2.1)
+    # stone house on the left, open forge under the same roof on the right
+    walls(2.8, 4.4, 2.6, (-1.4, .1, .18), 'stone#97907f', .29, .5, (((-.72, .32, 0, 2.08), (.68, 1.32, 1.0, 1.85)), (), (), ()), 'stone#6f695d', 'stone#aaa28f', skip=(2,))
+    box(2.84, .06, 2.6, (-1.4, 2.32, .18), 'stone#8a8373')
+    plankdoor(.86, 1.95, (-1.6, -2.14, .18)); leaded(.58, .72, (-.4, -2.14, 1.25), n=3)
+    gable2(5.9, 4.6, 1.9, (0, .1, 2.86), 'clay#6e4a3e', None, .32, .05, tw=.36, th=.4, rafters=9)
+    for x, w in ((-2.8, 1), (2.75, 0)):
+        with at(x, .1, 2.84, (0, 0, 90 if x > 0 else -90)):
+            if w:
+                for i in range(13):
+                    y = -2.1+i*.35
+                    extr([(y-.165, 0), (y+.165, 0), (y+.165, max(.02, (2.3-abs(y+.165))*.8)), (y-.165, max(.02, (2.3-abs(y-.165))*.8))], .06, (0, -.02, 0), 'wood#7a5230', b=.008, tint=np.ones(3)*rand(.8, 1))
+            else:
+                beam((-2.2, 0, 0), (2.2, 0, 0), .16, .18, WN); beam((0, 0, .05), (0, 0, 1.75), .14, .14, WN, (0, 1, 0)); [beam((s*1.0, 0, .05), (s*.12, 0, .95), .1, .1, WN, (0, 1, 0)) for s in sides()]
+    for y in (-2.05, 2.25):
+        lathe([(.2, 0), (.2, .2), (.15, .26), (0, .26)], (2.68, y, .16), 'stone#aaa28f', 8); box(.2, .2, 2.45, (2.68, y, .4), WN, b=.025); beam((-2.95, y, 2.8), (2.95, y, 2.8), .17, .19, WN); [beam((2.68-q, y, 2.18), (2.68-q-.55, y, 2.76), .1, .12, WN, (0, 1, 0)) for q in (0,)]
+    # hearth, hood, chimney, fire
+    with at(.95, 1.55, .18):
+        walls(1.5, 1.2, .82, m='stone#8f8878', course=.2, block=.36, core='stone#5f594e'); box(1.62, 1.32, .09, (0, 0, .8), 'stone#6f695d', b=.02); [box(.2, .95, 1.0, (s*.64, .14, .88), 'stone#8f8878', b=.03) for s in sides()]
+        loft([[(x*w, y*d+o, z) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for z, w, d, o in ((1.82, .84, .64, 0), (1.95, .84, .64, 0), (2.7, .42, .4, .1))], 'stone#7d776b', soft=5); [box(1.7, .06, .1, (0, -.66, 1.8), IR, b=.01)]
+        walls(.74, .7, 3.0, (0, .1, 2.7), 'stone#8f8878', .22, .32, core='stone#5f594e'); box(.96, .92, .12, (0, .1, 5.7), 'stone#6f695d', b=.03); [cyl(.13, .3, (s*.17, .1, 5.82), 'clay#9a5438', seg=12, r2=.11) for s in sides()]
+        blob(.42, (0, -.05, .87), 'stone#1c1a19', (1.1, .8, .25), n=.2, freq=6, sub=2)
+        for i in range(26):
+            a, r = i*2.4, .4*math.sqrt(i/26)
+            rock(.1, .09, .08, (r*math.cos(a)*1.1, -.05+r*math.sin(a)*.85, .95-.06*r/.4), 'glow#ff5a14*1.7' if i % 3 else 'stone#1c1a19', (0, 0, i*40), sub=1)
+        flame(.34, .1, (0, -.05, .98), 4)
+        rod((.1, -.1, 1.02), (.55, -.95, 1.0), .017, 'steel'); rod((.1, -.1, 1.02), (.0, .04, 1.02), .019, 'glow#ff9a40*2')
+        # bellows at the side
+        with at(-1.05, .05, .75, (0, -8, 0)):
+            for z, a in ((0, 0), (.3, -9)):
+                with at(0, 0, z, (0, a, 0)):
+                    extr(spline([(-.42, 0), (-.3, .24), (.1, .16), (.42, .04), (.42, -.04), (.1, -.16), (-.3, -.24)], 4, True), .035, m='wood#7a5230', plane='xy', b=.008)
+            loft([[(x*(1-.12*(i % 2)), y*(1-.12*(i % 2)), .03+i*.052-.0*x) for x, y in spline([(-.38, 0), (-.28, .21), (.1, .13), (.36, .03), (.36, -.03), (.1, -.13), (-.28, -.21)], 3, True)] for i in range(6)], 'strap#5a3a26', caps=False); lathe([(.05, 0), (.03, .1), (.022, .3), (0, .3)], (.4, 0, .02), IR, 10, (0, 90, 0)); rod((-.4, 0, .36), (-.75, 0, .42), .02, WN)
+    # anvil on its stump, hammer, quench cask, tools
+    with at(1.65, -.55, .18, (0, 0, 14)):
+        cyl(.3, .52, m='bark', seg=16, r2=.27); cyl(.255, .015, (0, 0, .515), 'wood#b58a5a', seg=16); pipe(.3, .27, .05, (0, 0, .38), IR, 18, b=0)
+        loft([[(x*a, y*b, z) for x, y in rrect(1, 1, .16, 2)] for z, a, b in ((.53, .42, .28), (.57, .42, .28), (.62, .3, .2), (.68, .22, .15), (.74, .28, .16), (.77, .46, .17), (.87, .48, .175))], 'steel#6d7278'); lathe([(.075, 0), (.066, .1), (.04, .24), (.0, .3)], (-.22, 0, .825), 'steel#6d7278', 14, (0, -90, 0)); box(.16, .13, .05, (.31, 0, .82), 'steel#6d7278', b=.008)
+        rod((.05, -.1, .9), (-.3, .13, .94), .016, 'wood#a87a48'); box(.07, .16, .07, (.06, -.1, .875), 'steel', (0, 0, 30), b=.01); box(.3, .035, .014, (.0, .05, .872), 'glow#ff7a2a*1.4', (0, 0, -20), b=.003)
+    cask(.3, .62, (2.2, .95, .18), lid=False, fill='liquid#2f4a58'); cask(.27, .6, (2.3, 1.75, .18)); [rod((2.2+.1*q, .9, .65), (2.32+.12*q, .75-.1*q, 1.25), .012, 'steel') for q in (-1, 0, 1)]
+    beam((.06, -1.7, 1.75), (.06, .3, 1.75), .05, .12, WN)
+    for i in range(8):
+        y = -1.55+i*.25
+        nails([(.1, y, 1.8)], .016, IR, (1, 0, 0))
+        if i % 3 == 0:
+            horseshoe((.12, y, 1.66), (0, 0, 90))
+        elif i % 3 == 1:
+            rod((.12, y, 1.78), (.12, y, 1.4), .012, 'wood#a87a48'); box(.05, .13, .055, (.12, y, 1.36), IR, b=.008)
+        else:
+            [tube([(.12, y+q*.012, 1.78), (.12, y+q*.02, 1.5), (.12, y-q*.012, 1.42), (.12, y-q*.035, 1.32), (.12, y, 1.25)], .008, IR, 5, 3) for q in sides()]
+    # hanging sign, coal, blades for sale
+    tube([(-2.35, -2.15, 2.5), (-2.35, -2.95, 2.5)], .025, IR, 7, 0); tube([(-2.35, -2.15, 2.15), (-2.35, -2.5, 2.22), (-2.35, -2.75, 2.48)], .016, IR, 6, 5)
+    with at(-2.35, -2.62, 1.8, (0, 0, 90)):
+        extr(rrect(.56, .44, .08, 3, 0, .24), .05, m='wood#7a5230', b=.01); [horseshoe((0, s*.032, .26), (0, 0, 0 if s < 0 else 180), .12) for s in sides()]; [rod((s*.2, 0, .46), (s*.2, 0, .7), .01, IR) for s in sides()]
+    for i in range(16):
+        a = i*2.4
+        rock(rand(.1, .2), rand(.1, .17), rand(.08, .14), (1.0+.3*math.sqrt(i/16)*math.cos(a), -1.95+.24*math.sqrt(i/16)*math.sin(a), .18+.12*(1-i/16)), 'stone#26241f', sub=1)
+    firewood((-1.4, 2.6, .0), (0, 0, 180), (12, 5), .095, .42); lantern((.06, -2.05, 2.3))
 
 
 @asset('buildings', 'tavern-timbered-inn', MD+' dungeon-crawler', 'medieval pub inn')
 def _():
-    box(8.4, 6.4, .4, m='stone'); box(8, 6, 2.6, (0, 0, .4), 'stone#a39a88', b=.03)
-    with at(0, 0, 0):
-        timber(8.5, 6.5, 2.5, 3.0, nx=5, ny=4)
-    gable(8.5, 6.5, 3.2, (0, 0, 5.5), 'tile#7a4634', 'plaster', .5, .14); door(1.3, 2.2, (0, -3.0, .4), panels=3)
-    for x in (-2.8, -1.6, 1.6, 2.8):
-        window(.8, 1.0, (x, -3.0, 1.3), frame='walnut', lit='glow#ffb050*.7')
-    for x in (-3.4, -1.7, 0, 1.7, 3.4):
-        window(.7, 1.0, (x, -3.31, 3.8), frame='walnut', lit='glow#ffb050*.7', t=.066)
-    box(1.1, 1.1, 5.5, (3.0, 1.5, 4.0), 'stone#8f8a7e', b=.03); cyl(.2, .4, (3.0, 1.5, 9.5), 'terracotta')
-    beam((-1.1, -3.05, 3.1), (-1.1, -4.1, 3.1), .08, .08, 'blackiron')
-    with at(-1.1, -3.75, 2.2):
-        box(.08, .75, .75, m='walnut', b=.03)
+    thrift(2.6)
+    box(8.6, 6.6, .32, m='stone#7d776b', b=.03); W1 = tuple((x-.45, x+.45, .72, 1.95) for x in (-2.9, -1.75, 1.75, 2.9))
+    walls(8, 6, 2.6, (0, 0, .3), 'stone#a0988a', .37, .72, (((-.78, .78, 0, 2.6), *W1), ((-.5, .5, .7, 1.9),), (), ((-.5, .5, .7, 1.9),)), 'stone#746d61', 'stone#b3ab9b')
+    with at(0, -3.0, .3):
+        plankdoor(1.2, 1.75, (0, -.03, .05), arch=.45, n=6); archstones(.86, 9, (0, -.05, 1.8), 'stone#b3ab9b', .3, .16); [box(.3, .16, .42, (s*1.0, -.05, .02+i*.45), 'stone#b3ab9b', b=.02) for s in sides() for i in range(4)]; box(1.9, .55, .14, (0, -.35, -.16), 'stone#8f8878', b=.03); box(2.4, .9, .14, (0, -.5, -.3), 'stone#8f8878', b=.03)
+    for x in (-2.9, -1.75, 1.75, 2.9):
+        leaded(.78, 1.0, (x, -3.0, 1.18), n=3)
+    # jettied floor on carved brackets
+    for i in range(9):
+        x = -4.0+i
         for s in sides():
-            cyl(.17, .02, (s*.05, -.05, .35), 'gold', axis='x', seg=20); box(.02, .28, .36, (s*.05, -.03, .18), 'gold', b=.01)
-            rod((0, s*.3, .72), (0, s*.3, .9), .01, 'blackiron')
-    for x in (-3.4, 3.2):
-        with at(x, -3.7, 0):
-            lathe([(0, 0), (.24, 0), (.31, .35), (.24, .7), (0, .7)], m='oak', seg=18, sm=2); torus(.29, .015, (0, 0, .18), 'iron', seg=22, seg2=5); torus(.29, .015, (0, 0, .52), 'iron', seg=22, seg2=5)
-    box(1.5, .4, .06, (1.9, -3.8, .5), 'oak'); box(.1, .35, .5, (1.3, -3.8, 0), 'oak'); box(.1, .35, .5, (2.5, -3.8, 0), 'oak')
+            beam((x, s*2.7, 2.98), (x, s*3.42, 2.98), .15, .17, WN); extr([(0, 0), (.34, .32), (.34, .4), (0, .4)] if s > 0 else [(0, 0), (0, .4), (-.34, .4), (-.34, .32)], .12, (x, s*3.02, 2.5), WN, 'yz', b=.01)
+    box(8.4, 6.5, .1, (0, 0, 3.02), WN)
+    U = (-3.35, -1.68, 0, 1.68, 3.35)
+    tframe(8.5, 2.45, (0, -3.3, 3.08), nx=10, holes=[(x-.42, x+.42, .7, 1.95) for x in U]); tframe(8.5, 2.45, (0, 3.3, 3.08), (0, 0, 180), nx=7)
+    for s in sides():
+        tframe(6.6, 2.45, (s*4.2, 0, 3.08), (0, 0, s*90), nx=6, holes=[(-.5, .5, .7, 1.95)]); leaded(.72, 1.0, (s*4.2, 0, 3.95), (0, 0, s*90), n=3)
+        leaded(.8, 1.0, (s*4.0, 0, 1.12), (0, 0, s*90), n=3)
+        # gable: boards framed by a king post and struts
+        with at(s*4.22, 0, 5.53, (0, 0, s*90)):
+            extr([(-3.25, 0), (3.25, 0), (0, 3.1)], .1, (0, .06, 0), 'plaster#e6dcc4', b=0); box(.17, .1, 3.0, (0, -.0, .02), WN); box(4.2, .1, .15, (0, -.0, .98), WN)
+            for q in sides():
+                beam((q*1.5, 0, .05), (q*.1, 0, 1.0), .13, .1, WN, (0, 1, 0)); beam((q*1.1, 0, 1.1), (q*.1, 0, 2.1), .12, .1, WN, (0, 1, 0)); beam((q*2.2, 0, .1), (q*1.5, 0, 1.0), .12, .1, WN, (0, 1, 0))
+    for i, x in enumerate(U):
+        leaded(.68, 1.0, (x, -3.3, 3.95), n=3, box_=('#d8362a', '#f0c040', '#e86a9a') if i in (0, 2, 4) else None)
+    gable2(8.5, 6.6, 3.2, (0, 0, 5.52), 'clay#8a4a36', None, .45, .055, tw=.42, th=.46, rafters=11)
+    # dormers
+    for x in (-2.2, 2.2):
+        with at(x, -2.45, 6.35):
+            box(1.15, 1.9, 1.15, (0, .75, -.25), 'plaster#e6dcc4', b=0); [box(.13, .1, 1.1, (s*.52, -.22, -.2), WN) for s in sides()]; leaded(.66, .72, (0, -.2, .05), n=3); gable2(1.9, 1.3, .7, (0, .55, .86), 'clay#8a4a36', 'plaster#e6dcc4', .16, .04, (0, 0, 90), .3, .32)
+    with at(2.9, 1.6, 6.2):
+        walls(1.0, .85, 3.6, m='stone#a0988a', course=.27, block=.42, core='stone#746d61'); box(1.25, 1.1, .14, (0, 0, 3.6), 'stone#746d61', b=.03); [cyl(.15, .36, (s*.23, 0, 3.74), 'clay#9a5438', r2=.12, seg=14) for s in sides()]
+    # sign with a foaming mug, lanterns, casks, bench and table
+    tube([(-1.28, -3.35, 3.0), (-1.28, -4.45, 3.0)], .032, IR, 8, 0); tube([(-1.28, -3.4, 2.6), (-1.28, -3.75, 2.68), (-1.28, -3.95, 2.97)], .02, IR, 6, 5); torus(.09, .014, (-1.28, -4.45, 2.93), IR, axis='x', seg=14, seg2=6)
+    with at(-1.28, -4.02, 1.98, (0, 0, 90)):
+        extr(np.vstack([[(-.4, .1), (-.3, 0), (.3, 0), (.4, .1), (.4, .68)], arc(.4, 0, 180, 9, 0, .68)[1:-1], [(-.4, .68)]])[:, :], .07, m='wood#6a4326', b=.014)
+        for s in sides():
+            with at(0, s*.045, .2, (0, 0, 0 if s < 0 else 180)):
+                extr([(-.16, 0), (.12, 0), (.13, .36), (-.17, .36)], .035, m='gold', b=.008); torus(.11, .022, (.17, 0, .18), 'gold', axis='y', seg=16, seg2=6); [ball(.07, (-.14+i*.085, -.005, .38+.02*(i % 2)), 'white', seg=10, rows=6) for i in range(4)]
+        [rod((s*.28, 0, .92), (s*.28, 0, 1.02), .012, IR) for s in sides()]
+    for s in sides():
+        lantern((s*1.28, -3.3, 2.05)) if s > 0 else None
+    for x, y, r in ((-3.55, -3.75, .33), (-2.85, -3.95, .3), (3.75, -3.6, .33)):
+        cask(r, r*2.5, (x, y, 0))
+    cask(.3, .8, (-3.2, -4.45, .3), rot=(90, 0, 20))
+    with at(2.35, -4.05, 0):
+        for y in (0, .62):
+            planks(1.7, .32 if y == 0 else .6, .05, 2 if y == 0 else 4, (0, -y+.3, .45 if y == 0 else .74), 'wood#8a6238'); [beam((s*.62, -y+.3-.1, 0), (s*.62, -y+.3+.1, .45 if y == 0 else .74), .07, .07, WN) for s in sides()]
+        for x in (-.4, .1, .5):
+            lathe([(0, 0), (.05, 0), (.055, .13), (.045, .13), (.04, .02), (0, .02)], (x, -.3+x*.2, .79), 'wood#b58a5a', 12); torus(.035, .009, (x+.06, -.3+x*.2, .86), 'wood#b58a5a', axis='y', seg=10, seg2=5)
 
 
 @asset('buildings', 'chapel-stone-small', MD+' walking-sim', 'medieval church')
 def _():
-    w = 'stone#b5ad9c'
-    box(5.4, 9.4, .3, m='stone'); box(5, 9, 3.6, (0, 0, .3), w, b=.03)
-    gable(9, 5, 3.0, (0, 0, 3.9), 'slate', w, .25, .14, (0, 0, 90))
+    thrift(3)
+    w, q_, c = 'stone#b0a897', 'stone#cbc3b2', 'stone#7f786b'
+    G = ('glow#5a8ae0*.75', 'glow#d8443a*.75', 'glow#e8b83a*.8', 'glow#3fa86a*.7')
+
+    def lancet(at_, rot, s=1.):
+        with at(*at_, rot=rot, s=s):
+            R = lambda r, z0, z1: np.vstack([[(r, z0)], arc(2*r, 0, 60, 5, -r, z1), arc(2*r, 120, 180, 5, r, z1)[1:], [(-r, z0)]])  # noqa: E731
+            extr(R(.42, -.12, 1.15)[::-1], .2, (0, 0, 0), q_, b=.02, holes=[R(.27, .05, 1.2)[::-1]]); extr(R(.28, .04, 1.2)[::-1], .02, (0, -.01, 0), 'trim#2a2a2c', b=0)
+            for i in range(4):
+                for j in range(2):
+                    x, z = (j-.5)*.245, .12+i*.27
+                    extr([(x-.1, z), (x, z-.06), (x+.1, z), (x+.1, z+.17), (x, z+.23), (x-.1, z+.17)], .02, (0, -.022, 0), G[(i+j) % 4], b=0)
+            extr(circ(.1, 10, 0, 1.33), .02, (0, -.022, 0), G[1], b=0); box(1.0, .3, .1, (0, -.04, -.2), q_, b=.03)
+    box(5.6, 9.6, .3, m=c, b=.04); box(5.3, 9.3, .14, (0, 0, .28), c, b=.04)
+    Y = [-2.75+i*2.1 for i in range(4)]
+    walls(5, 9, 3.5, (0, 0, .4), w, .35, .7, ((), tuple((y-.42, y+.42, .85, 2.55) for y in Y), ((-.45, .45, .95, 2.6),), tuple((-y-.42, -y+.42, .85, 2.55) for y in Y)), c, skip=(0,))
+    gable2(9, 5, 3.3, (0, 0, 3.92), 'stone#5c6470', None, .28, .035, (0, 0, 90), .36, .42, frame=WN)
+    with at(0, 4.5, 3.9, (0, 0, 180)):
+        extr([(-2.5, 0), (2.5, 0), (0, 3.2)], .3, (0, .15, 0), c, b=0); masonry(5, 3.2, w, .35, .7, top=lambda x: (2.5-abs(x))*1.28, bev=.02); torus(.4, .09, (0, -.08, 1.2), q_, axis='y', seg=20, seg2=7); cyl(.36, .04, (0, -.06, 1.2), G[0], axis='y', seg=16)
+    lancet((0, 4.5, 1.5), (0, 0, 180), 1.1)
     for s in sides():
-        for i in range(4):
-            y = -3.2+i*2.1
-            box(.5, .5, 3.2, (s*2.6, y-1.02, .3), 'stone#a0988a', taper=(.6, 1), b=.03)
-            with at(s*2.5, y, 1.4, (0, 0, s*90)):
-                extr(np.vstack([[(-.35, 0), (.35, 0)], arc(.35, 0, 180, 10, 0, 1.1)]), .16, m='stone#c8c0b0'); extr(np.vstack([[(-.27, .08), (.27, .08)], arc(.27, 0, 180, 10, 0, 1.1)]), .2, m='glow#7a9ae0*.5')
-    box(2.4, 2.4, 6.6, (0, -4.8, .3), w, b=.03); loft([[(x*k, y*k, z) for x, y in circ(1.4, 8, start=22.5)] for z, k in ((6.9, .82), (10.6, .02))], 'slate', (0, -4.8, 0), soft=5)
-    with at(0, -4.8, 0):
-        merlons(2.6, 2.6, 6.88, 5, .3, w)
-    box(.09, .09, 1.0, (0, -4.8, 10.5), 'gold'); box(.55, .09, .09, (0, -4.8, 11.1), 'gold')
-    with at(0, -6.0, .3):
-        extr(np.vstack([[(-.75, 0), (.75, 0)], arc(.75, 0, 180, 14, 0, 1.6)]), .2, m='stone#c8c0b0'); extr(np.vstack([[(-.55, .02), (.55, .02)], arc(.55, 0, 180, 14, 0, 1.6)]), .26, m='walnut'); torus(.6, .1, (0, 0, 3.6), 'stone#c8c0b0', axis='y'); cyl(.55, .1, (0, 0, 3.6), 'glow#e07ab0*.5', axis='y', seg=24)
-    for f in range(4):
-        with at(0, -4.8, 5.0, (0, 0, 90*f)):
-            extr(np.vstack([[(-.35, 0), (.35, 0)], arc(.35, 0, 180, 10, 0, .9)]), .1, (0, -1.2, 0), 'black')
+        for y in Y:
+            lancet((s*2.5, y, 1.45), (0, 0, s*90))
+        for i in range(5):
+            y = -3.8+i*2.1
+            for z, dx, h_ in ((.3, .62, 1.5), (1.8, .42, 1.25)):
+                box(dx, .5, h_, (s*(2.5+dx/2), y, z), w, b=.03); hull([(s*(2.5+a), y+b*.29, z+h_+e) for b in sides() for a, e in ((0, 0), (dx+.05, -.05), (dx+.05, .02), (0, .3))], q_)
+    # tower
+    with at(0, -4.9, 0):
+        box(2.9, 2.9, .5, m=c, b=.05)
+        walls(2.4, 2.4, 6.3, (0, 0, .45), w, .35, .62, (((-.85, .85, 0, 2.95), (-.55, .55, 3.05, 4.15), (-.4, .4, 4.75, 6.1)), ((-.4, .4, 4.75, 6.1),), (), ((-.4, .4, 4.75, 6.1),)), c, 'stone#c0b8a7')
+        for z in (4.55, 6.72):
+            box(2.85, 2.85, .16, (0, 0, z), q_, b=.04)
+        merlons(2.72, 2.72, 6.88, 4, .34, w)
+        spire(2.3, 3.9, (0, 0, 6.9), 'stone#5c6470', .34, .4, .035)
+        rod((0, 0, 10.7), (0, 0, 11.9), .035, 'gold'); box(.6, .06, .07, (0, 0, 11.5), 'gold', b=.01); ball(.1, (0, 0, 10.85), 'gold', seg=14, rows=9)
+        for f in range(4):
+            with at(rot=(0, 0, 90*f)):
+                with at(0, -1.2, 5.25):
+                    extr(np.vstack([[(-.38, 0), (.38, 0)], arc(.38, 0, 180, 8, 0, .85)]), .06, (0, -.02, 0), 'black', b=0); archstones(.38, 7, (0, -.05, .85), q_, .16, .14); [box(.14, .14, .85, (s*.45, -.05, 0), q_, b=.015) for s in sides()]
+                    for i in range(5):
+                        box(.74-.0*i, .12, .03, (0, -.07, .06+i*.2), WN, (38, 0, 0), b=.005)
+        with at(0, -1.2, .5):
+            plankdoor(1.1, 1.65, (0, -.02, 0), arch=.55, n=6, frame=None)
+            for r, y, e in ((.62, -.05, .16), (.8, -.16, .18), (1.0, -.27, .2)):
+                archstones(r-.06, 9, (0, y, 1.6), q_, e, .16); [cyl(.08, 1.45, (s*(r+.03), y, .1), q_, seg=12) or box(.2, .2, .1, (s*(r+.03), y, 0), q_, b=.02) or box(.22, .22, .1, (s*(r+.03), y, 1.53), q_, b=.03) for s in sides()]
+            for i in range(2):
+                box(2.5+.5*i, .5+.4*i, .17, (0, -.45-.15*i, -.17-.16*i), c, b=.03)
+            torus(.42, .09, (0, -.06, 3.2), q_, axis='y', seg=22, seg2=8); cyl(.4, .03, (0, -.03, 3.2), 'trim#2a2a2c', axis='y', seg=20)
+            for i in range(8):
+                a = i*TAU/8
+                with at(.24*math.cos(a), -.055, 3.2+.24*math.sin(a), (0, -math.degrees(a), 0)):
+                    extr(circ(.075, 8, ry=.06), .02, m=G[i % 4], b=0)
+            cyl(.1, .03, (0, -.055, 3.2), G[2], axis='y', seg=12)
+    # graves and grass at the wall's foot
+    for x, y, a, k in ((3.7, -2.4, 8, 0), (3.9, -.6, -5, 1), (3.75, 1.4, 4, 0)):
+        with at(x, y, 0, (-4, 0, a-90)):
+            extr(np.vstack([[(-.27, -.05), (.27, -.05)], arc(.27, 0, 180, 8, 0, .55)]), .13, m='stone#8f897c', b=.025); box(.32, .03, .05, (0, -.065, .5), c, b=.005); box(.05, .03, .26, (0, -.065, .38), c, b=.005)
+    grass(420, 6.2, .22, .035, (0, 0, 0), inside=lambda x, y: (2.9 < abs(x) < 3.6 and abs(y) < 4.6) or (x > 3 and x < 4.2 and -3 < y < 2))
 
 
 @asset('buildings', 'market-hall-wooden', MD, 'medieval trade covered market')
 def _():
-    box(8, 5, .25, m='stone#a39a88')
+    thrift(2.2)
+    box(8.2, 5.2, .14, m='stone#7d776b', b=.03); cobbles(8.2, 5.2, (0, 0, .12), 'stone#9a9384', .44, .09)
+    T = 'wood#6a4630'
     for i in range(4):
         for s in sides():
             x = -3.6+i*2.4
-            box(.28, .28, 2.9, (x, s*2.1, .25), 'walnut'); box(.45, .45, .2, (x, s*2.1, .25), 'stone')
+            loft([[(a*k, b*k, z) for a, b in circ(.2, 8, start=22.5)] for z, k in ((0, 1.6), (.22, 1.6), (.3, 1.15), (.36, 1.15))], 'stone#aaa28f', (x, s*2.1, .16)); box(.27, .27, 2.7, (x, s*2.1, .5), T, b=.03); box(.4, .4, .12, (x, s*2.1, 2.55), T, b=.03)
             for q in sides():
                 if abs(x+q*.7) < 3.7:
-                    beam((x, s*2.1, 2.4), (x+q*.75, s*2.1, 3.1), .12, .14, 'walnut', (0, 1, 0))
+                    p = spline([(x+q*.12, 2.35), (x+q*.32, 2.85), (x+q*.8, 3.14)], 5); d = np.array([.07*q, -.09])
+                    P = np.vstack([p-d, (p+d)[::-1]]); extr(P if area2(P) > 0 else P[::-1], .13, (0, s*2.1, 0), T, b=.012)
+            p = spline([(s*1.98, 2.35), (s*1.75, 2.85), (s*1.25, 3.14)], 5); d = np.array([-.07*s, -.09]); P = np.vstack([p-d, (p+d)[::-1]]); extr(P if area2(P) > 0 else P[::-1], .13, (x, 0, 0), T, 'yz', b=.012)
+            nails([(x+a*.07, s*2.1+(-.14), z) for a in sides() for z in (2.35, 2.8)], .022, IR)
+        beam((x, -2.35, 3.24), (x, 2.35, 3.24), .2, .24, T); beam((x, 0, 3.3), (x, 0, 5.1), .16, .16, T, (0, 1, 0)); [beam((x, s*1.3, 3.35), (x, s*.08, 4.35), .12, .12, T, (1, 0, 0)) for s in sides()]
     for s in sides():
-        beam((-3.9, s*2.1, 3.2), (3.9, s*2.1, 3.2), .24, .26, 'walnut'); beam((s*3.6, -2.2, 3.2), (s*3.6, 2.2, 3.2), .22, .24, 'walnut')
-    gable(8, 4.8, 2.1, (0, 0, 3.3), 'tile#8a5238', 'oak', .45, .13); box(.9, .9, 1.0, (0, 0, 5.2), 'oak'); hip(.9, .9, .9, (0, 0, 6.2), 'tile#8a5238', .15)
-    for x, y, c in ((-2.4, 0, '#c8302a'), (0, .3, '#e8a02a'), (2.4, 0, '#5a9a3a')):
-        planks(1.6, .9, .06, 4, (x, y, 1.0), 'pine')
-        for a in sides():
-            box(.1, .8, .76, (x+a*.65, y, .25), 'pine')
-        for i in range(12):
-            ball(.11, (x-.55+(i % 6)*.22, y-.2+(i//6)*.3, 1.16), 'gloss'+c, seg=10, rows=7)
+        beam((-3.95, s*2.1, 3.2), (3.95, s*2.1, 3.2), .24, .26, T)
+        with at(s*4.02, 0, 3.35, (0, 0, s*90)):
+            for i in range(14):
+                y = -2.25+i*.346
+                extr([(y-.165, .02), (y+.165, .02), (y+.165, max(.06, (2.45-abs(y+.165))*.82)), (y-.165, max(.06, (2.45-abs(y-.165))*.82))], .05, (0, 0, 0), 'wood#8a6238', b=.007, tint=np.ones(3)*rand(.75, 1))
+            box(4.9, .12, .16, (0, -.03, -.08), T); cyl(.3, .06, (0, -.03, .95), 'white', axis='y', seg=20); torus(.3, .03, (0, -.05, .95), T, axis='y', seg=20, seg2=6)
+    gable2(8.1, 4.7, 2.15, (0, 0, 3.36), 'clay#94523a', None, .5, .05, tw=.4, th=.42, rafters=11, frame=T)
+    with at(0, 0, 5.35):
+        box(1.0, 1.0, .5, m='wood#8a6238', b=.02); [box(.13, .13, 1.0, (a*.42, b*.42, .45), T, b=.015) for a in sides() for b in sides()]; box(1.15, 1.15, .1, (0, 0, 1.4), T, b=.02); spire(1.45, 1.1, (0, 0, 1.5), 'clay#94523a', .26, .3, .03, cap=0); lathe([(0, .0), (.16, .0), (.2, .12), (.15, .22), (.1, .34), (0, .38)][::1], (0, 0, .8), 'gold', 16); rod((0, 0, 1.15), (0, 0, 1.4), .02, IR); rod((0, 0, 2.6), (0, 0, 3.1), .02, IR); extr([(-.3, 0), (.1, -.08), (.1, -.02), (.32, -.02), (.32, .02), (.1, .02), (.1, .08)], .012, (0, 0, 2.95), 'gold', b=0)
+    # stalls: heaped apples, cabbages, bread; sacks and baskets
+    for k, (x, y, c) in enumerate(((-2.4, -.3, 'cloth#a83a30'), (0, .3, 'cloth#d8a040'), (2.4, -.2, 'cloth#4a7a3a'))):
+        planks(1.7, .95, .05, 4, (x, y, 1.0), 'wood#a8824e')
+        [beam((x+a*.68, y+b*.38, .2), (x+a*.68, y-b*.38, .98), .07, .06, 'wood#8a6238', (1, 0, 0)) for a in sides() for b in sides()]; beam((x-.68, y, .6), (x+.68, y, .6), .06, .06, 'wood#8a6238')
+        sheet(lambda u, v: (x+(u-.5)*1.72, y-.49-.03*math.sin(u*28)*v-.01, 1.045-.42*v), 32, 3, c, .012)
+        for j in range(2):
+            with at(x-.42+j*.84, y, 1.05, (9, 0, 0)):
+                box(.74, .76, .03, m='wood#b8925a', b=0); [box(.74, .025, .12, (0, s*.37, 0), 'wood#b8925a', b=.004) or box(.025, .72, .12, (s*.36, 0, 0), 'wood#b8925a', b=.004) for s in sides()]
+                for i in range(20):
+                    px, py = -.28+(i % 5)*.14, -.27+(i//5)*.18
+                    if k == 0:
+                        ball(.072, (px, py, .09+rand(0, .02)), 'gloss'+(pick('#b8281e', '#c83a22') if j else pick('#8aa82e', '#a8b83a')), s=(1, 1, .88), seg=9, rows=6)
+                    elif k == 1 and i < 12:
+                        ball(.1, (-.25+(i % 4)*.165, -.24+(i//4)*.24, .1), 'food'+pick('#b8783a', '#c8894a'), s=(.75, 1.2, .62) if j else (1, 1, .7), seg=10, rows=7)
+                    elif k == 2 and i < 9:
+                        if j:
+                            [blob(.11, (-.24+(i % 3)*.24, -.24+(i//3)*.24, .11), 'leaf#7aa84a', (1, 1, .9), n=.16, freq=4, sub=2)]
+                        else:
+                            lathe([(0, -.2), (.03, -.1), (.038, .06), (.02, .1), (0, .1)], (-.27+i*.068, 0, .07), 'gloss#d8702a', 8, (88, 0, 0)); tuft(3, .12, .02, .02, at_=(-.27+i*.068, .12, .08))
+    for x, y, r in ((-1.2, .9, .24), (-1.0, 1.35, .2), (1.3, -1.2, .22)):
+        lathe([(0, 0), (r*.95, 0), (r*1.08, r*.6), (r*.96, r*1.6), (r*1.02, r*1.85), (r*.9, r*1.95), (r*.82, r*1.7), (0, r*1.75)], (x, y, .2), 'cloth#b89a68', 18, sm=2, flute=(7, .05)); blob(r*.8, (x, y, .2+r*1.7), 'food#d8b060', (1, 1, .35), n=.1, freq=6, sub=2)
+    cask(.28, .7, (3.2, .9, .2)); cask(.28, .7, (3.3, .25, .2)); lantern((0, 0, 2.7)); rod((0, 0, 2.97), (0, 0, 3.3), .01, IR)
 
 
 @asset('buildings', 'gatehouse-town', MD+' tower-defense', 'medieval castle gate wall')
 def _():
-    w = 'stone#9d978a'
+    thrift(2.2)
+    w, q_, c = 'stone#9d978a', 'stone#b8b0a0', 'stone#6d675b'
     for s in sides():
-        cyl(1.5, 7.2, (s*3.0, 0, 0), w, seg=18, b=.05); cyl(1.7, .4, (s*3.0, 0, 7.2), 'stone#7f7a70', seg=18)
         with at(s*3.0, 0, 0):
-            for i in ring(9, 1.5):
-                box(.35, .55, .55, (0, 0, 7.6), w, b=.03)
-            lathe([(1.45, 0), (0, 2.6)], (0, 0, 7.7), 'tile#4a5a70', 18); rod((0, 0, 10.2), (0, 0, 11.4), .04, 'walnut'); sheet(lambda u, v: (.9*u, .06*math.sin(u*7), 10.85+.45*v), 8, 2, 'cloth#b8302a', .015)
-            for z in (2.4, 4.8):
-                box(.18, .3, .9, (0, -1.45, z), 'black')
-    carve(lambda: box(4, 2.4, 6.0, m=w, b=.04), lambda: extr(np.vstack([[(-1.2, -.5), (1.2, -.5)], arc(1.2, 0, 180, 16, 0, 2.3)]), 4, m='stone#7f7a70'))
-    for i in range(11):
-        a = 180*(i+.5)/11
-        with at(0, -1.22, 2.3, (0, 90-a, 0)):
-            box(.36, .16, .42, (0, 0, 1.18), 'stone#b8b0a0', b=.02)
-    with node('portcullis', 0, -.6, 1.3):
+            drum(1.68, .6, m=c, course=.6, block=.7, depth=.12, r2=1.6); drum(1.5, 6.5, (0, 0, .6), w, .46, .74, holes=[(0, 7, 1.9, 2.8), (0, 7, 4.2, 5.1)], r2=1.46)
+            for z in (2.35, 4.65):
+                box(.16, .06, .95, (0, -1.52, z+.0), 'black', b=0); [box(.24, .16, .36, (a*.24, -1.52, z+.05+j*.4), q_, b=.02) for a in sides() for j in range(2)]; box(.7, .16, .16, (0, -1.52, z+.95), q_, b=.02); box(.7, .16, .14, (0, -1.52, z-.14), q_, b=.02)
+            for i in ring(14, 1.62):
+                extr([(-.25, .0), (.14, .32), (.14, .5), (-.25, .5)], .24, (0, 0, 6.75), q_, 'xz', b=.03)
+            pipe(1.82, 1.2, .26, (0, 0, 7.25), w, 26)
+            for i in ring(9, 1.68):
+                box(.3, .66, .62, (0, 0, 7.5), w, b=.03); box(.38, .74, .1, (0, 0, 8.1), q_, b=.025)
+            cyl(1.32, .9, (0, 0, 7.3), c, seg=22); conetiles(1.62, 2.7, (0, 0, 8.05), 'clay#4c5c74', .36, .42, .045); lathe([(.1, 0), (.12, .08), (.05, .16), (.07, .24), (0, .32)], (0, 0, 10.65), 'gold', 12); rod((0, 0, 10.9), (0, 0, 12.1), .03, WN)
+            sheet(lambda u, v: (.04+1.05*u, .09*math.sin(u*7+s), 11.55+(.24-.24*(u if u > .6 else 0)*1.0)*(2*v-1)+.03*math.sin(u*5)), 12, 3, 'cloth#b8302a', .012)
+    arch_ = lambda r, z: np.vstack([[(-r, -.5), (r, -.5)], arc(r, 0, 180, 14, 0, z)])  # noqa: E731
+    carve(lambda: box(4.2, 2.3, 6.0, m=c, b=0), lambda: extr(arch_(1.25, 2.3), 4, m=c))
+    for s, r in ((-1, (0, 0, 0)), (1, (0, 0, 180))):
+        with at(0, s*1.15, 0, r):
+            masonry(3.6, 6.0, w, .4, .7, holes=[(-1.62, 1.62, 0, 2.35), *[(-math.sqrt(max(0, 1.62**2-(z-.1)**2)), math.sqrt(max(0, 1.62**2-(z-.1)**2)), 2.3+z, 2.7+z) for z in (0, .4, .8, 1.2)], (-.5, .5, 4.3, 5.5)]); archstones(1.25, 13, (0, -.06, 2.3), q_, .38, .22); [box(.38 if i % 2 else .3, .22, .38, (a*(1.25+(.19 if i % 2 else .15)), -.06, i*.385), q_, b=.025) for a in sides() for i in range(6)]
+            box(3.9, .3, .2, (0, -.1, 5.9), q_, b=.03)
+            for i in range(5):
+                box(.42, .36, .62, (-1.48+i*.74, .05, 6.1), w, b=.03); box(.5, .44, .1, (-1.48+i*.74, .05, 6.7), q_, b=.025)
+    box(3.7, 2.3, .12, (0, 0, 6.0), c); cobbles(2.4, 3.4, (0, -.2, 0), 'stone#8a8478', .34, .07)
+    # shield over the arch, portcullis, open doors, torches
+    with at(0, -1.24, 4.25):
+        P = np.vstack([[(-.48, 1.15), (-.48, .55)], spline([(-.48, .55), (-.34, .2), (0, 0), (.34, .2), (.48, .55)], 4)[1:], [(.48, 1.15)]]); extr(P, .12, m='gold', b=.025); extr(inset(P if area2(P) > 0 else P[::-1], .055), .05, (0, -.055, 0), 'paint#b8302a', b=.008); extr(star(4, .26, .09), .05, (0, -.09, .66), 'gold', b=.01)
+    with node('portcullis', 0, -.62, 1.35):
         for i in range(8):
-            box(.08, .08, 2.6, (-1.05+i*.3, 0, 0), 'blackiron')
+            x = -1.12+i*.32
+            box(.075, .075, 2.4, (x, 0, .16), IR, b=.008); hull([(x+a*.0375, b*.0375, .16) for a in sides() for b in sides()]+[(x, 0, 0)], IR)
         for i in range(6):
-            box(2.3, .1, .07, (0, 0, .15+i*.42), 'blackiron')
-    for i in range(5):
-        for s in sides():
-            box(.45, .35, .5, (-1.6+i*.8, s*1.05, 6.0), w, b=.03)
-    extr(np.vstack([[(-.45, 1.0), (-.45, .4)], [(0, 0)], [(.45, .4), (.45, 1.0)]]), .08, (0, -1.24, 4.1), 'paint#b8302a'); extr(star(4, .28, .09), .1, (0, -1.25, 4.65), 'gold')
+            box(2.42, .05, .07, (0, -.05, .3+i*.4), IR, b=.006)
+        nails([(-1.12+i*.32, -.075, .335+j*.4) for i in range(8) for j in range(6)], .022, IR)
+    for s in sides():
+        with at(s*1.2, .35, .08, (0, 0, s*78)):
+            for i in range(4):
+                box(.29, .08, 2.6-.0*i, (-s*(.15+i*.295), 0, 0), 'wood#6a4326', b=.008)
+            [box(1.15, .03, .1, (-s*.6, q*.055, z), IR, b=.005) for z in (.4, 1.4, 2.3) for q in sides()]
+        with at(s*1.72, -1.35, 2.35):
+            tube([(0, .15, -.1), (0, -.05, -.12), (0, -.12, .05)], .02, IR, 6, 3); lathe([(.04, 0), (.09, .16), (.075, .16), (.0, .04)], (0, -.12, .02), IR, 10); flame(.34, .08, (0, -.12, .14), 4)
 
 
 @asset('buildings', 'thatched-hut-round', MD+' survival-crafting', 'village primitive house')
 def _():
-    lathe([(0, 0), (2.0, 0), (2.05, .3), (0, .3)], m='stone', seg=22); cyl(1.85, 2.0, (0, 0, .3), 'plaster#c8a880', seg=26)
-    for i in ring(13, 1.87, 14):
-        rod((0, 0, .3), (0, 0, 2.3), .06, 'bark', seg=7)
-    for k, (r, z, r2, h) in enumerate(((2.7, 1.9, 1.7, 1.15), (1.95, 2.75, .95, 1.1), (1.15, 3.6, 0, 1.2))):
-        lathe([(r*.86, -.12), (r, 0), (r*.985, .1), (r2, h), (0, h)], (0, 0, z), 'straw#b8954f', 32, flute=(32, .015))
-    tube([(0, 0, 4.7), (0, 0, 5.0), (.05, 0, 5.2)], [.2, .1, .02], 'straw#8a6a34', 9); torus(.2, .04, (0, 0, 4.72), 'rope')
-    box(.95, .3, 1.75, (0, -1.8, .3), 'walnut'); sheet(lambda u, v: ((u-.5)*.85, -1.97+.03*math.sin(u*16), .32+1.6*v), 20, 2, 'cloth#a85a34', .02)
-    for s in sides():
-        lathe([(0, 0), (.16, 0), (.24, .2), (.15, .42), (.17, .48), (0, .46)], (s*1.3, -2.1, 0), 'terracotta', 18, sm=2)
+    thrift(1.4, 34000)
+    t_ = 'straw#c0a060'
+    lathe([(0, 0), (2.25, 0), (2.25, .1), (0, .1)], m='stone#7d776b', seg=26)
+    for k in range(2):
+        n = 22
+        for i in ring(n, 2.0+.1*(1-k), 8*k):
+            rock(rand(.24, .36), rand(.5, .62), rand(.24, .3), (0, 0, .06+k*.21), 'stone'+pick('#8d8778', '#9a9484', '#7f7a6c'), sub=2, cuts=8)
+    # daub over wattle: uneven clay, bare hazel weave where it has fallen away
+    def daub(u, v):
+        a = u*TAU-math.pi/2
+        r = 1.86+.035*math.sin(a*5+v*3)+.02*math.sin(a*11-v*7)+.012*math.sin(a*23+v*13)
+        return r*math.cos(a), r*math.sin(a), .4+1.8*v
+    sheet(daub, 90, 9, 'plaster#c8a880', .06, soft=70)
+    for i in ring(12, 1.93, 14):
+        tube([(0, 0, .3), (rand(-.03, .03), rand(-.05, .05), 1.2), (0, 0, 2.3)], [.075, .065, .06], 'bark', 8, 5)
+    for a0, z0, w, h in ((40, .9, 22, .6), (-32, 1.35, 16, .42), (200, .8, 26, .6)):
+        for j in range(int(h/.075)):
+            A = np.radians(np.linspace(a0-w/2-90+45, a0+w/2-90+45, 12)+rand(-2, 2))
+            tube([((1.935+.03*(1 if (k+j) % 2 else -1))*math.cos(a), (1.935+.03*(1 if (k+j) % 2 else -1))*math.sin(a), z0+j*.075) for k, a in enumerate(A)], .024, 'bark#8a6a48', 5, 0)
+        for k in range(4):
+            a = math.radians(a0-90+45-w/2+w*(k+.5)/4); rod((1.935*math.cos(a), 1.935*math.sin(a), z0-.05), (1.935*math.cos(a), 1.935*math.sin(a), z0+h+.05), .028, 'bark#7a5a3a', seg=6)
+    # thatch: overlapping bundles, a shaggy eave, sewn ridge
+    conetiles(2.75, 3.0, (0, 0, 1.95), t_, .2, .3, .1, .06, .42, .12, 1.7, deck='straw#7a5f30')
+
+    for i in range(110):
+        a = i*TAU/110+rand(-.02, .02)
+        e = np.array([math.cos(a), math.sin(a)])
+        r0, r1, z = 2.62, 2.62+rand(.12, .28), 1.98
+        tube([(e[0]*r0, e[1]*r0, z+.08), (e[0]*r1, e[1]*r1, z-rand(.12, .26))], [rand(.035, .055), .012], pick(t_, 'straw#a88a4a'), 5, 0)
+    for z, r in ((3.35, 1.58), (4.15, .84)):
+        torus(r, .03, (0, 0, z), 'bark#8a6a48', seg=40, seg2=6)
+        for i in ring(18, r+.01, 5):
+            rod((0, 0, z-.14), (-.14, 0, z+.12), .016, 'bark#7a5a3a', seg=5)
+    lathe([(.36, 0), (.38, .1), (.2, .34), (.17, .44), (.24, .62), (.1, .66), (0, .6)], (0, 0, 4.62), t_, 22, flute=(11, .06), sm=2); torus(.19, .035, (0, 0, 5.04), 'bark#7a5a3a', seg=18, seg2=6)
+    with at(0, -1.93, .1):
+        [tube([(s*.56, 0, 0), (s*.54, -.03, 1.0), (s*.56, 0, 1.95)], .085, 'bark', 9, 4) for s in sides()]; tube([(-.72, -.02, 1.93), (.0, -.05, 1.98), (.72, -.02, 1.93)], .08, 'bark', 9, 4); box(.98, .1, 1.85, (0, .08, .02), 'black', b=0)
+        sheet(lambda u, v: (-.48+.62*u*(1-.35*v*v), -.02+.045*math.sin(u*24)*(.3+v), 1.88-1.8*v), 34, 8, 'strap#8a5a3a', .02); rock(1.1, .5, .16, (0, -.25, -.05), 'stone#9a9484', sub=2)
+    # pots, drying herbs, a stool and firewood
+    for x, y, k in ((1.35, -2.15, 1), (1.72, -1.85, .7), (-1.75, -1.85, .85)):
+        lathe([(0, 0), (.15*k, 0), (.25*k, .2*k), (.2*k, .4*k), (.13*k, .46*k), (.17*k, .52*k), (.14*k, .52*k), (.1*k, .45*k), (0, .42*k)], (x, y, 0), 'plaster#b0623e', 20, sm=2); torus(.225*k, .01, (x, y, .3*k), 'plaster#e0c8a0', seg=20, seg2=5)
+    firewood((-1.15, -2.3, 0), (0, 0, 20), (4, 3), .075, .42)
+    for i in range(5):
+        a = math.radians(-62+i*7); foliage([(np.array([2.3*math.cos(a), 2.3*math.sin(a), 1.72]), 0)], .1, 26, .11, .03, tint=('#5a7a34', '#a8a050'))
 
 
 @asset('buildings', 'watermill-stone', MD+' farming-sim factory-automation', 'medieval mill river')
 def _():
-    box(5.4, 4.4, .5, m='stone'); box(5, 4, 2.8, (0, 0, .5), 'stone#a39a88', b=.03)
-    timber(5.2, 4.2, 2.0, 3.3, nx=4, ny=3)
-    gable(5.2, 4.2, 2.4, (0, 0, 5.3), 'tile#6a4a3a', 'plaster', .4, .13); door(1.0, 2.0, (-1.2, -2.0, .5)); window(.8, .9, (.9, -2.0, 1.5), frame='walnut', lit='glow#ffb050*.5'); window(.8, .9, (0, -2.12, 3.9), frame='walnut')
-    with node('water_wheel', 3.2, 0, 1.7):
+    thrift(2.4)
+    w, c = 'stone#a0988a', 'stone#746d61'
+    box(5.4, 4.4, .45, m=c, b=.03)
+    walls(5, 4, 2.75, (0, 0, .45), w, .34, .62, (((-1.85, -.55, 0, 2.3), (.45, 1.35, .85, 2.0)), ((-.4, .4, .95, 1.6),), (), ()), c, 'stone#b3ab9b')
+    plankdoor(1.0, 1.75, (-1.2, -2.02, .47), arch=.28); archstones(.66, 7, (-1.2, -2.05, 2.15), 'stone#b3ab9b', .26, .16, 12, 168); box(1.5, .5, .2, (-1.2, -2.35, .25), 'stone#8f8878', b=.03); box(1.8, .8, .2, (-1.2, -2.5, .05), 'stone#8f8878', b=.03); leaded(.76, .95, (.9, -2.02, 1.38), n=3)
+    H = [(-.42, .42, .5, 1.6)]
+    tframe(5.3, 2.05, (0, -2.12, 3.24), nx=6, holes=[(-1.7, -.9, .4, 1.6), (.9, 1.7, .4, 1.6)]); tframe(5.3, 2.05, (0, 2.12, 3.24), (0, 0, 180), nx=5); [tframe(4.24, 2.05, (s*2.6, 0, 3.24), (0, 0, s*90), nx=4, holes=H) for s in sides()]; box(5.3, 4.3, .06, (0, 0, 3.2), WN)
+    [leaded(.62, .82, (x, -2.12, 3.8), n=3, shutters='wood#5a7a6a') for x in (-1.3, 1.3)]; [leaded(.62, .82, (s*2.6, 0, 3.85), (0, 0, s*90), n=3) for s in sides()]
+    gable2(5.3, 4.25, 2.5, (0, 0, 5.28), 'clay#7a5044', None, .4, .05, tw=.36, th=.4, rafters=8)
+    for s in sides():
+        with at(s*2.62, 0, 5.29, (0, 0, s*90)):
+            for i in range(12):
+                y = -1.95+i*.354
+                extr([(y-.17, 0), (y+.17, 0), (y+.17, max(.05, (2.12-abs(y+.17))*1.16)), (y-.17, max(.05, (2.12-abs(y-.17))*1.16))], .05, (0, 0, 0), 'wood#8a6238', b=.007, tint=np.ones(3)*rand(.75, 1))
+    # hoist beam with sack
+    beam((-2.4, 0, 7.25), (-3.6, 0, 7.25), .14, .16, WN); torus(.1, .025, (-3.4, 0, 7.08), IR, axis='y', seg=14, seg2=6); rod((-3.4, .08, 7.05), (-3.4, 0, 4.6), .015, 'plaster#b8a070'); lathe([(0, 0), (.24, .03), (.28, .3), (.22, .62), (.08, .72), (.14, .82), (0, .84)], (-3.4, 0, 3.8), 'plaster#c8b080', 16, sm=2)
+    # wheel: twin rims of felloes, spokes, raked buckets, iron-bound axle in a bearing block
+    with node('water_wheel', 3.35, 0, 1.75):
         for s in sides():
-            pipe(1.9, 1.65, .08, (s*.38, 0, 0), 'walnut', 32, axis='x')
-            for i in ring(8, 0, 0, 'x'):
-                box(.08, .12, 1.7, (s*.38, 0, 0), 'walnut')
-        for i in ring(16, 0, 0, 'x'):
-            box(.78, .05, .45, (0, 0, 1.5), 'oak', (24, 0, 0))
-        cyl(.16, 1.6, m='walnut', axis='x')
-    box(1.6, 8.0, .12, (3.3, 0, -.05), 'soil'); sheet(lambda u, v: (2.7+1.2*u, -4+8*v, .16+.02*math.sin(v*20+u*5)), 6, 24, 'liquid#5fa8c0', .04)
-    for i in range(16):
-        s = -1 if i % 2 else 1
-        rock(rand(.3, .5), rand(.3, .5), rand(.25, .4), (3.3+s*.8, -3.8+i*.5, 0), 'stone', sub=2) if not (s < 0 and abs(-3.8+i*.5) < 2.3) else None
+            for i in range(12):
+                a = i*30
+                P = np.vstack([arc(1.92, a+.6, a+29.4, 4), arc(1.64, a+29.4, a+.6, 4)]); extr(P, .09, (s*.42, 0, 0), 'wood#6a4a30', 'yz', b=.012, tint=np.ones(3)*rand(.8, 1)); bolts([(s*.47, 1.78*math.cos(math.radians(a+q)), 1.78*math.sin(math.radians(a+q))) for q in (4, 26)], .025, IR, (s, 0, 0), False)
+            for i in range(8):
+                a = i*TAU/8+.2
+                beam((s*.42, .2*math.cos(a), .2*math.sin(a)), (s*.42, 1.7*math.cos(a), 1.7*math.sin(a)), .1, .09, WN, (1, 0, 0))
+            cyl(.3, .16, (s*.42, 0, 0), WN, axis='x', seg=14); pipe(.32, .28, .05, (s*.53, 0, 0), IR, 18, axis='x')
+        for i in range(20):
+            a = i*18
+            with at(rot=(a, 0, 0)):
+                box(.8, .045, .4, (0, 0, 1.5), 'wood#8a6238', (30, 0, 0), b=.008, tint=np.ones(3)*rand(.75, 1)); box(.8, .3, .04, (0, .06, 1.62), 'wood#7a5636', b=.008)
+        cyl(.15, 1.95, (-.1, 0, 0), WN, axis='x', seg=14); [pipe(.17, .14, .06, (x, 0, 0), IR, 16, axis='x') for x in (-.75, .75)]
+    box(.4, .6, 1.62, (4.28, 0, 0), 'stone#8f8878', b=.03); box(.44, .5, .22, (4.28, 0, 1.6), WN, b=.02)
+    # race: stone-lined channel, flowing water, spray
+    for s in sides():
+        masonry(8.0, .5, w, .25, .6, .3, at_=(3.35+s*.78, 0, 0), rot=(0, 0, -s*90), bev=.04) if s > 0 else masonry(1.8, .5, w, .25, .6, .3, at_=(2.57, -3.1, 0), rot=(0, 0, 90), bev=.04)
+    box(1.7, 8.0, .08, (3.35, 0, 0), c, b=0); sheet(lambda u, v: (2.6+1.5*u, -4+8*v, .3+.035*math.sin(v*31+u*4)+.02*math.sin(v*70-u*9)+.05*math.exp(-((v-.5)/.1)**2)), 12, 60, 'liquid#4f98b4', .03)
+    for i in range(26):
+        blob(rand(.05, .13), (3.35+rand(-.5, .5), rand(-.7, 1.9), .34), 'gloss#e4f0f2', (1.3, 1, .4), n=.2, sub=1)
+    for i in range(18):
+        s = -1 if i % 3 == 0 else 1
+        y = -3.9+i*.46
+        if s < 0 and abs(y) < 2.4:
+            continue
+        rock(rand(.3, .55), rand(.3, .5), rand(.22, .42), (3.35+s*rand(1.12, 1.3), y, 0), pick('stone#8f8878', 'stone#7f796c'), sub=2)
+    tuft(26, .5, .03, .2, at_=(4.75, -2.6, 0)); tuft(26, .55, .03, .2, at_=(4.7, 2.3, 0)); tuft(20, .45, .03, .16, at_=(2.35, -3.6, 0))
+    with at(-.1, -2.75, 0):
+        with at(.3, 0, .09, (0, 0, 20)):
+            lathe([(.1, 0), (.56, 0), (.58, .03), (.58, .15), (.55, .18), (.1, .18), (.1, 0)], m='stone#aaa28f', seg=28); [box(.4, .03, .02, (.33*math.cos(a), .33*math.sin(a), .175), c, (0, 0, math.degrees(a)+15), b=.004) for a in np.arange(8)*TAU/8]
+        for i in range(3):
+            lathe([(0, 0), (.2, .02), (.24, .22), (.19, .46), (.07, .54), (.12, .62), (0, .63)], (1.35+.42*i, .15-.1*(i % 2), 0), 'plaster#c8b080', 14, (0, 0, i*50), sm=2)
 
 
 @asset('buildings', 'siege-workshop-yard', MD+' grand-strategy', 'medieval military workshop')
 def _():
-    box(7, 5, .12, m='soil'); box(3.4, 3.0, 2.4, (-1.6, .8, .1), 'wood#7a5230'); gable(3.4, 3.0, 1.4, (-1.6, .8, 2.5), 'straw#a88a4a', 'wood#7a5230', .35, .16); door(1.2, 1.9, (-1.6, -.7, .1), panels=1)
-    with at(1.9, 0, .12):
+    thrift(2)
+    terrain(lambda X, Y: (.07+.03*smooth(np.c_[X, Y, X*0], 1.4, 3), mix('#5d4a34', '#8a7250', .5+.5*smooth(np.c_[X, Y, X*0], 1.8, 5))), 4.3, 14, m='stone', hexa=False, skirt=.1)
+    T = 'wood#8a6238'
+    with at(-1.75, .95, .06):
+        W, D, H = 3.4, 3.0, 2.4
+        box(W-.1, D-.1, H, m='wood#4a3020', b=0)
+        for f in range(4):
+            l, o = (W, D/2) if f % 2 == 0 else (D, W/2)
+            with at(rot=(0, 0, f*90)):
+                n = round(l/.26)
+                for i in range(n):
+                    x = -l/2+l*(i+.5)/n
+                    if f == 0 and abs(x) < .72:
+                        continue
+                    box(l/n-.012, .05, H+rand(-.03, .02), (x, -o, 0), 'wood#7a5636', (0, 0, rand(-1.5, 1.5)), b=.008, tint=np.ones(3)*rand(.68, 1), grain='z')
+                [box(l+.1, .07, .14, (0, -o-.045, z), WN, b=.01) if f else [box(.95, .07, .14, (s*1.21, -o-.045, z), WN, b=.01) for s in sides()] for z in (.35, 2.0)]
+        [box(.2, .2, H+.05, (a*W/2, b*D/2, 0), WN, b=.02) for a in sides() for b in sides()]
+        plankdoor(1.2, 2.0, (0, -1.5, 0), n=5)
         for s in sides():
-            beam((s*.55, -1.5, .3), (s*.55, 1.5, .3), .14, .18, 'oak'); beam((s*.55, .4, .3), (s*.35, -.1, 1.7), .12, .12, 'oak', (0, 1, 0)); beam((s*.55, -.7, .3), (s*.35, -.1, 1.7), .12, .12, 'oak', (0, 1, 0))
-            for y in (-1.1, 1.1):
-                with at(s*.75, y, .3):
-                    cartwheel(.3, .07)
-        for y in (-1.4, 0, 1.4):
-            box(1.1, .14, .14, (0, y, .24), 'oak')
-        rod((-.4, -.1, 1.7), (.4, -.1, 1.7), .06, 'iron')
-        with node('arm', 1.9, -.1, 1.82, (-28, 0, 0)):
-            beam((0, -.7, 0), (0, 1.9, 0), .12, .14, 'walnut'); box(.5, .5, .5, (0, -.85, -.6), 'stone'); ball(.16, (0, 1.95, .12), 'stone')
-    for i in range(6):
-        with at(-3.0+i*.05, -1.8, .22+.2*(i//3), (0, 0, 0)):
-            cyl(.1, 2.2, (.4+.0, -.3+(i % 3)*.21, 0), 'bark', axis='x', seg=10)
-    for i in range(7):
-        ball(.17, (.3+(i % 3)*.3+.15*(i//3 % 2), 1.6+.28*((i//3) % 2), .27+(.26 if i > 5 else 0)), 'stone', seg=12, rows=8)
+            shingles((s*(W/2+.35), s*(D/2+.4), H-.28), (1. if s < 0 else -1., 0, 0), (0, -s*(D/2+.4), 1.75), W+.7, math.hypot(D/2+.4, 1.75)+.05, 'straw#b89a58', .24, .34, .11, 1.6, .4, .06)
+        beam((-W/2-.33, 0, H+1.52), (W/2+.33, 0, H+1.52), .3, .16, 'straw#a08448'); [beam((-W/2-.3+i*.46, -.2, H+1.4), (-W/2-.05+i*.46, .2, H+1.6), .03, .03, 'bark', (0, 0, 1)) for i in range(9)]
+        for s in sides():
+            extr([(-1.5, 0), (1.5, 0), (0, 1.36)], .06, (s*(W/2-.02), 0, H-.02), 'wood#6a4a30', 'yz', b=0); [beam((s*(W/2+.32), b*(D/2+.42), H-.32), (s*(W/2+.32), 0, H+1.5), .06, .15, WN, (0, 1, 0)) for b in sides()]
+    # mangonel on the assembly ground
+    with at(1.75, .05, .08):
+        for s in sides():
+            box(.17, 3.3, .22, (s*.6, 0, .28), T, b=.02); box(.15, .17, 1.35, (s*.6, -.1, .5), T, b=.018)
+            for y in (-1.05, .85):
+                beam((s*.6, y, .45), (s*.6, -.1, 1.7), .12, .12, T, (1, 0, 0))
+            for y in (-1.2, 1.2):
+                with at(s*.86, y, .33):
+                    lathe([(.0, -.05), (.3, -.05), (.33, -.03), (.33, .03), (.3, .05), (0, .05)], m='wood#7a5636', seg=20, axis='x'); pipe(.345, .32, .07, m=IR, seg=20, axis='x', b=0); cyl(.07, .18, m=IR, axis='x', seg=12); [box(.12, .5, .05, (s*0, 0, z), 'wood#6a4630', b=.006) for z in (-.16, .11)]
+            for z in (.42, 1.25):
+                pipe(.0+.14, .1, .04, (s*.7, -.1, 1.62), IR, 16, axis='x') if z > 1 else None
+            bolts([(s*.695, y, .39) for y in (-1.4, -.6, .5, 1.4)], .03, IR, (s, 0, 0))
+        for y in (-1.45, .1, 1.45):
+            box(1.35, .16, .16, (0, y, .3), T, b=.016)
+        box(1.4, .2, .2, (0, -.18, 1.78), T, b=.02); lathe([(.12, -.22), (.17, -.1), (.17, .1), (.12, .22)], (0, -.32, 1.88), 'strap#8a5a3a', 14, axis='x')
+        for i in range(9):
+            torus(.13, .018, (-.36+i*.09, -.1, .62), 'plaster#c0a878', axis='x', seg=12, seg2=5)
+        with node('arm', 0, -.1, .62, (38, 0, 0)):
+            beam((0, 0, -.15), (0, 0, 2.2), .13, .14, WN, (0, 1, 0)); [pipe(.09, .06, .05, (0, 0, z), IR, 12, b=0) for z in (.5, 1.1, 1.7)]
+            with at(0, .02, 2.3, (90, 0, 0)):
+                lathe([(0, 0), (.16, .02), (.24, .11), (.27, .2), (.24, .2), (.2, .11), (.14, .05), (0, .04)], (0, 0, -.06), 'wood#6a4630', 20); rock(.34, .34, .32, (0, 0, -.0), 'stone#8f8878', sub=2)
+        cyl(.08, 1.5, (0, 1.2, .55), T, axis='x', seg=12); [cyl(.02, .5, (s*.66, 1.2, .3), IR, seg=7) for s in sides()]; tube([(0, 1.2, .63), (0, .9, .9), (0, .8, 1.35)], .018, 'plaster#c0a878', 6, 4)
+    # timber stack, shot, bench with tools, grindstone
+    for i, (x, z) in enumerate(((0, 0), (.24, 0), (.48, 0), (.12, .2), (.36, .2), (.24, .4))):
+        with at(-1.9, -2.2+x, .2+z):
+            cyl(.115, 2.6, (rand(-.1, .1), 0, 0), 'bark', axis='x', seg=11, b=0); cyl(.1, 2.62, (0, 0, 0), 'wood#c79a63', axis='x', seg=11, b=0)
+    [beam((-1.9+s*1.0, -2.45, .1), (-1.9+s*1.0, -1.45, .1), .1, .1, WN) for s in sides()]
+    for i, (x, y, z) in enumerate([(a*.32+b*.16, b*.28, 0) for b in range(3) for a in range(3-b)]+[(a*.32+.16, .1+b*.28, .25) for b in range(2) for a in range(2-b)]):
+        rock(.34, .34, .33, (.35+x, 2.0+y, .08+z), pick('stone#8f8878', 'stone#9d978a'), sub=2)
+    with at(.15, -2.6, .08, (0, 0, -8)):
+        planks(1.4, .55, .06, 3, (0, 0, .72), T); [beam((a*.55, b*.2, 0), (a*.55, b*.12, .72), .09, .07, WN) for a in sides() for b in sides()]
+        rod((-.4, .05, .81), (-.05, .12, .81), .018, 'wood#c79a63'); extr([(-.06, 0), (.02, .02), (.02, .1), (-.06, .14)], .03, (-.42, .05, .75), IR, b=.006, rot=(0, 0, 0)); extr([(0, 0), (.45, .02), (.45, .05), (0, .13)], .006, (.1, -.1, .787), 'forged#8a8d92', 'xy', b=0); box(.12, .03, .1, (.06, -.1, .78), WN, b=.01)
+    with at(3.3, -1.7, .08, (0, 0, 30)):
+        with node('grindstone', 3.3, -1.7, .7):
+            lathe([(0, -.05), (.3, -.05), (.31, -.03), (.31, .03), (.3, .05), (0, .05)], m='stone#a8a294', seg=26, axis='x'); rod((-.3, 0, 0), (.3, 0, 0), .02, IR); tube([(.3, 0, 0), (.3, 0, -.14), (.4, 0, -.14)], .014, IR, 6, 0)
+    [beam((3.3+s*.17, -2.0, .05), (3.3+s*.17, -1.7, .72), .06, .06, T, (1, 0, 0)) or beam((3.3+s*.17, -1.4, .05), (3.3+s*.17, -1.7, .72), .06, .06, T, (1, 0, 0)) for s in sides()]; box(.44, .5, .05, (3.3, -1.7, .28), T)
+    rod((-3.55, -.9, 0), (-3.55, -.9, 4.0), .045, WN); sheet(lambda u, v: (-3.55+.04+.85*u, -.9+.07*math.sin(u*6), 3.85-1.2*v-.25*abs(u-.5)*2*(v > .9)*-1), 10, 10, 'strap#a8342a', .012); cask(.27, .66, (-3.45, -1.9, .06)); lantern((-.55, -.72, 2.0))
 
 
 @asset('buildings', 'granary-raised', MD+' farming-sim', 'medieval food storage barn')
 def _():
-    for x in (-1.5, 0, 1.5):
-        for y in (-1.2, 1.2):
-            lathe([(0, 0), (.28, 0), (.2, .75), (.38, .8), (.36, .95), (0, .95)], (x, y, 0), 'stone', 12)
-    box(4.2, 3.4, .2, (0, 0, .95), 'walnut')
-    for f in range(4):
-        with at(0, 0, 1.15, (0, 0, f*90)):
-            w, d = (3.9, 3.1) if f % 2 == 0 else (3.1, 3.9)
-            for i in range(9):
-                box(w, .1, .235, (0, -d/2, i*.245), 'wood#8a6238', grain='x')
-    box(3.8, 3.0, 2.2, (0, 0, 1.15), 'wood#5a3c22')
-    for x in sides():
-        for y in sides():
-            box(.2, .2, 2.25, (x*1.95, y*1.55, 1.15), 'walnut')
-    gable(3.9, 3.1, 1.9, (0, 0, 3.35), 'straw#b8954f', 'wood#8a6238', .5, .22); box(1.1, .14, 1.6, (0, -1.6, 1.2), 'walnut')
-    for z in (1.5, 2.4):
-        box(1.0, .06, .08, (0, -1.68, z), 'iron')
+    thrift(1.5, 32000)
+    L_ = 'wood#94704a'
+    for x in (-1.55, 0, 1.55):
+        for y in (-1.25, 1.25):
+            rock(.62, .62, .22, (x, y, -.04), 'stone#7f796c', sub=2); lathe([(0, .05), (.23, .05), (.2, .3), (.15, .72), (0, .72)], (x, y, 0), 'stone#9d978a', 12, soft=25); lathe([(0, .7), (.36, .7), (.43, .76), (.42, .82), (.28, .93), (.1, .97), (0, .97)], (x, y, 0), 'stone#aaa28f', 18, soft=40)
+    for y in (-1.25, 1.25):
+        beam((-2.3, y, 1.06), (2.3, y, 1.06), .22, .2, WN)
+    for i in range(9):
+        beam((-2.0+i*.5, -1.75, 1.22), (-2.0+i*.5, 1.75, 1.22), .13, .14, WN)
+    planks(4.4, 3.6, .06, 12, (0, 0, 1.3), 'wood#7a5636')
+    # hewn logs notched at the corners
+    n, h = 9, .245
+    box(3.65, 2.85, n*h, (0, 0, 1.36), 'wood#3a2618', b=0)
+    for i in range(n):
+        for s in sides():
+            for ax in (0, 1):
+                L = 4.45 if ax == 0 else 3.65
+                z = 1.36+h*(i+.5)+(0 if ax else -h*.0)+(.5*h if ax else 0)
+                if ax and i == n-1:
+                    continue
+                spans = [(-L/2, -.62), (.62, L/2)] if ax == 0 and s < 0 and 0 < i < 8 else [(-L/2, L/2)]
+                for a, b in spans:
+                    l = b-a
+                    P = rrect(.17*rand(.94, 1.04), h*1.04, .06, 3)
+                    if ax == 0:
+                        extr(P, l+rand(-.06, .06), ((a+b)/2, s*1.5, z), L_, 'yz', b=.02, tint=np.ones(3)*rand(.7, 1), grain='x')
+                    else:
+                        extr(P, l+rand(-.06, .06), (s*1.9, 0, z), L_, 'xz', b=.02, tint=np.ones(3)*rand(.7, 1), grain='y')
+    with at(0, -1.52, 1.6):
+        [box(.16, .24, 1.75, (s*.62, 0, 0), WN, b=.016) for s in sides()]; plankdoor(1.08, 1.68, (0, -.04, .02), frame=None, n=5)
+    # thatched roof with rolled eaves and sewn ridge
+    T, z0, H = 'straw#c0a060', 3.5, 2.1
     for s in sides():
-        beam((s*.28, -2.6, 0), (s*.28, -1.75, 1.15), .07, .07, 'oak')
-    for i in range(5):
-        beam((-.3, -2.5+i*.17, .15+i*.22), (.3, -2.5+i*.17, .15+i*.22), .06, .05, 'oak')
-    lathe([(0, 0), (.25, 0), (.3, .1), (.26, .5), (.1, .62), (.14, .72), (0, .72)], (1.5, -2.1, 0), 'canvas#b89a62', 20, sm=2)
+        u = 1. if s < 0 else -1.
+        P0 = (-u*2.45, s*2.15, z0-.42)
+        hull([(a*2.38, s*b, z) for a in sides() for b, z in ((2.1, z0-.5), (2.0, z0-.38), (0, H+z0-.12), (0, H+z0-.3))], 'straw#7a5f30')
+        shingles(P0, (u, 0, 0), (0, -s*2.15, H+.42), 4.9, math.hypot(2.15, H+.42), T, .21, .34, .12, 1.6, .42, .06)
+        for i in range(64):
+            x = -2.42+i*.077
+            tube([(x, s*2.05, z0-.36), (x+rand(-.03, .03), s*(2.2+rand(0, .1)), z0-.5-rand(.04, .14))], [rand(.035, .05), .012], pick(T, 'straw#a88a4a'), 5, 0)
+        for t in (.35, .75):
+            y, z = 2.15*(1-t), z0-.42+(H+.42)*t+.17
+            rod((-2.45, s*y, z), (2.45, s*y, z), .026, 'bark#8a6a48', seg=6)
+        extr([(-1.85, 0), (1.85, 0), (0, 1.86)], .08, (s*1.9, 0, z0-.12), 'wood#7a5636', 'yz', b=0); [beam((s*1.95, q*1.8, z0-.12), (s*1.95, 0, z0+1.72), .06, .14, WN, (0, 1, 0)) for q in sides()]
+    extr(spline([(-.42, -.3), (-.2, .06), (0, .16), (.2, .06), (.42, -.3), (.3, -.36), (0, -.02), (-.3, -.36)], 3, True), 5.0, (0, 0, z0+H+.0), T, 'yz', b=.03)
+    for i in range(11):
+        for s in sides():
+            rod((-2.3+i*.46, s*.42, z0+H-.22), (-2.3+i*.46+.23*s, 0, z0+H+.19), .02, 'bark#8a6a48', seg=5)
+    # ladder, sacks, spilled grain, ears of wheat, cat-high basket
+    for s in sides():
+        beam((s*.27, -2.65, 0), (s*.27, -1.78, 1.45), .07, .06, 'wood#8a6238')
+    for i in range(6):
+        t = (i+.6)/6.3
+        rod((-.33, -2.65+.87*t, 1.45*t), (.33, -2.65+.87*t, 1.45*t), .024, 'wood#a87a48', seg=8)
+    for x, y, k in ((1.5, -2.05, 1), (1.95, -1.85, .85), (1.62, -2.5, .7)):
+        lathe([(0, 0), (.24*k, .02), (.3*k, .25*k), (.24*k, .52*k), (.08*k, .62*k), (.15*k, .72*k), (0, .73*k)], (x, y, 0), 'plaster#c8b080', 18, sm=2, flute=(5, .05)); torus(.09*k, .016, (x, y, .62*k), 'bark#8a6a48', seg=12, seg2=5)
+    with at(-1.5, -2.1, 0):
+        for i in range(34):
+            a, r = rand(0, TAU), .1*math.sqrt(rand())
+            e = np.array([math.cos(a), math.sin(a)]); tube([(e[0]*r, e[1]*r, 0), (e[0]*r*.7, e[1]*r*.7, .4), (e[0]*(r*2+.05), e[1]*(r*2+.05), .82)], .008, 'straw#c8a850', 4, 2); ball(.022, (e[0]*(r*2+.055), e[1]*(r*2+.055), .88), 'straw#d8b04a', s=(1, 1, 3), seg=6, rows=5)
+        torus(.1, .02, (0, 0, .42), 'bark#8a6a48', seg=14, seg2=5)
 
 
 @asset('buildings', 'well-roofed-stone', MD+' life-sim', 'village water well')
 def _():
-    for k in range(4):
-        for i in ring(12, .78, 15*(k % 2)):
-            box(.26, .4, .21, (0, 0, k*.215), 'stone'+pick('#8d8a83', '#9a958a', '#7f7c75'), b=.025)
-    cyl(.68, .02, (0, 0, .35), 'liquid#2f5a7a', seg=24); pipe(.95, .63, .1, (0, 0, .86), 'stone#a39e92')
+    thrift(1.3)
+    cobbles(3.2, 3.2, (0, 0, 0), 'stone#8a8478', .3, .07, inside=lambda x, y: .85 < math.hypot(x, y) < 1.55)
+    for k in range(5):
+        n = 13
+        for i in range(n):
+            a = TAU*(i+.5*(k % 2))/n
+            p, q = math.degrees(a)+1.0, math.degrees(a)+360/n-1.0
+            r1 = .97+rand(-.02, .03)
+            extr(np.vstack([arc(r1, p, q, 4), arc(.7, q, p, 4)]), .185, (0, 0, k*.19), 'stone'+('#8d8778', '#9a9484', '#7f7a6c', '#a49d8c')[int(rand(0, 4))], 'xy', b=.022)
+    for i in range(9):
+        p, q = i*40+.8, i*40+39.2
+        extr(np.vstack([arc(1.05, p, q, 6), arc(.64, q, p, 6)]), .1, (0, 0, .95), 'stone#aaa28f', 'xy', b=.025, tint=np.ones(3)*rand(.85, 1))
+    cyl(.7, .03, (0, 0, .4), 'liquid#2a5468', seg=28)
+    for i in range(7):
+        a = i*2.1+.4
+        blob(rand(.1, .18), (.96*math.cos(a), .96*math.sin(a), rand(.02, .5)), 'leaf#6a7f3a', (1, 1, .7), n=.3, freq=6, sub=2); tuft(12, .22, .014, .06, at_=(1.15*math.cos(a), 1.15*math.sin(a), 0))
     for s in sides():
-        box(.12, .12, 1.6, (s*.85, 0, .9), 'walnut')
-    with node('winch', 0, 0, 1.75):
-        cyl(.09, 1.6, m='oak', axis='x'); tube([(.87, 0, 0), (1.0, 0, 0), (1.0, 0, .25), (1.18, 0, .25)], .02, 'blackiron', 7, 0)
+        box(.15, .15, 1.75, (s*.86, 0, 1.03), WN, b=.018); [beam((s*.86, q*.42, 1.06), (s*.86, q*.04, 1.6), .08, .09, WN, (1, 0, 0)) for q in sides()]; beam((s*.86, -.72, 2.72), (s*.86, .72, 2.72), .12, .13, WN); [beam((s*.86, q*.05, 2.2), (s*.86, q*.5, 2.68), .08, .08, WN, (1, 0, 0)) for q in sides()]
+        box(.2, .13, .16, (s*.86, 0, 1.76), 'wood#6a4630', b=.012); beam((s*.86, 0, 2.7), (s*.86, 0, 3.4), .1, .1, WN, (0, 1, 0)); nails([(s*.86, -.08, z) for z in (1.2, 1.5, 2.3)], .02, IR)
+    with node('winch', 0, 0, 1.84):
+        cyl(.1, 1.45, m='wood#8a6238', axis='x', seg=18); [pipe(.11, .09, .04, (s*.62, 0, 0), IR, 18, axis='x') for s in sides()]; tube([(.72, 0, 0), (1.08, 0, 0), (1.08, 0, .27), (1.08, 0, .27), (1.32, 0, .27)], .02, IR, 8, 0); lathe([(.026, 0), (.034, .05), (.03, .17), (0, .18)], (1.13, 0, .27), 'wood#a87a48', 12, (0, 90, 0))
+        tube([(-.3+.6*t, .117*math.cos(t*TAU*14), .117*math.sin(t*TAU*14)) for t in np.linspace(0, 1, 170)], .016, 'rope', 6, 0)
+    rope([(.02, -.117, 1.84), (.02, -.117, 1.42)], .016)
+    with at(.02, -.117, 1.02):
+        lathe([(0, .02), (.13, .02), (.135, 0), (.145, 0), (.19, .3), (.175, .3), (.15, .06), (0, .06)], m='wood#8a6238', seg=24, flute=(12, .012)); [pipe(.142+.047*t+.009, .13+.047*t, .028, (0, 0, .3*t), IR, 22, b=0) for t in (.12, .78)]; cyl(.17, .02, (0, 0, .2), 'liquid#2a5468', seg=18, b=0); tube([(-.185, 0, .26), (-.12, 0, .38), (0, 0, .43), (.12, 0, .38), (.185, 0, .26)], .01, IR, 7, 4); torus(.03, .009, (0, 0, .45), 'rope', axis='y', seg=12, seg2=5)
+    gable2(2.0, 1.55, .82, (0, 0, 2.72), 'clay#8a4a36', None, .2, .03, tw=.19, th=.23, rafters=5)
+    for s in sides():
         for i in range(8):
-            torus(.1, .014, (-.12+i*.03, 0, 0), 'rope', axis='x', seg=16, seg2=5)
-    rod((0, -.09, 1.75), (0, -.09, 1.3), .012, 'rope'); lathe([(0, 0), (.13, 0), (.17, .26), (.15, .26), (.12, .03), (0, .03)], (0, -.09, 1.0), 'oak', 16); tube([(-.16, -.09, 1.25), (0, -.09, 1.36), (.16, -.09, 1.25)], .008, 'iron', 6)
-    gable(1.9, 1.6, .7, (0, 0, 2.45), 'tile#7a4634', 'walnut', .15, .08)
+            y = -.7+i*.2
+            extr([(y-.095, 0), (y+.095, 0), (y+.095, max(.02, (.78-abs(y+.095))*1.04)), (y-.095, max(.02, (.78-abs(y-.095))*1.04))], .03, (s*.95, 0, 2.74), 'wood#8a6238', 'yz', b=.005, tint=np.ones(3)*rand(.75, 1))
+    with at(.95, -1.05, .06, (0, 0, 25)):
+        lathe([(0, .02), (.12, .02), (.13, 0), (.17, .26), (.155, .26), (.135, .05), (0, .05)], m='wood#a87a48', seg=22, flute=(11, .012)); [pipe(.135+.04*t+.008, .12+.04*t, .025, (0, 0, .26*t), IR, 20, b=0) for t in (.15, .8)]; tube([(-.16, 0, .22), (-.11, -.09, .19), (0, -.18, .12), (.11, -.09, .19), (.16, 0, .22)], .008, IR, 6, 4)

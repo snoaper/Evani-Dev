@@ -11,6 +11,7 @@ KINDS.update({
     'strap': ('#6b4226', 0, .62, 'leather', .13), 'pelt': ('#8a6a48', 0, .95, 'fur', .16), 'board': ('#9a6b3f', 0, .72, 'wood', .34),
     'ivory': ('#ded3b8', 0, .42, 'glaze', .3), 'horn': ('#3a2f28', 0, .5, 'glaze', .3),
     'drab': ('#5d6844', 0, .68, 'coat', .9), 'body': ('#e8a41a', 0, .4, 'coat', .9), 'trim': ('#1d1f22', 0, .55, 'coat', .6),
+    'clay': ('#a5513a', 0, .8, 'plaster', .7), 'forged': ('#3a3b3f', .6, .6, 'coat', .5),
     'crumb': ('#d8a45a', 0, .72, 'plaster', .05), 'plate': ('#7d8288', 1, .45, 'worn', .22), 'grit': ('#8d8a83', 0, .9, 'stone', .4),
 })
 
@@ -369,7 +370,7 @@ def masonry(w, h, m='stone', course=.3, block=.55, depth=.09, gap=.014, holes=()
         return slabs(out, m, bev=bev, soft=30)
 
 
-def shingles(P0, u, v, L, H, m='tile', tw=.26, th=.3, t=.03, lap=1.35, vary=.35, rag=.02, clip=None):
+def shingles(P0, u, v, L, H, m='clay', tw=.26, th=.3, t=.03, lap=1.35, vary=.35, rag=.02, clip=None):
     """Overlapping roof tiles on the rectangle from P0 along u (length L, level) and v (length H, uphill)."""
     P0, u, v = np.asarray(P0, float), unit(u), unit(v)
     n = np.cross(u, v)
@@ -395,7 +396,7 @@ def shingles(P0, u, v, L, H, m='tile', tw=.26, th=.3, t=.03, lap=1.35, vary=.35,
     return slabs(out, m, bev=t*.35, soft=30, grain='y')
 
 
-def gable2(w, d, h, at_=(0, 0, 0), m='tile', wall=None, over=.35, t=.05, rot=(0, 0, 0), tw=.26, th=.3, frame='walnut', barge=True, ridge=None, vary=.35, rafters=0, deck='wood#4a3626'):
+def gable2(w, d, h, at_=(0, 0, 0), m='clay', wall=None, over=.35, t=.05, rot=(0, 0, 0), tw=.26, th=.3, frame='walnut', barge=True, ridge=None, vary=.35, rafters=0, deck='wood#4a3626'):
     """Pitched roof of separate tiles with its ridge along X: deck, bargeboards, rafter ends and ridge caps."""
     with at(*at_, rot=rot):
         L, a = math.hypot(d/2, h), math.atan2(h, d/2)
@@ -440,7 +441,7 @@ def thatch(rings, seg=64, m='straw', layers=3, rough=.03, seed=5, strand=0):
     return loft(R, m, soft=70)
 
 
-def nails(pts, r=.009, m='iron', n=(0, -1, 0)):
+def nails(pts, r=.009, m='forged', n=(0, -1, 0)):
     """Forged nail heads facing n."""
     n = unit(n)
     a = math.degrees(math.acos(np.clip(n[2], -1, 1)))
@@ -470,6 +471,222 @@ def pipe(r, r_in, h, at_=(0, 0, 0), m='steel', seg=24, rot=(0, 0, 0), axis='z', 
         return forge.pipe(r, r_in, h, at_, m, seg, rot, axis, b)
     z = 0 if axis == 'z' else -h/2
     return lathe([(r_in, z+h), (r_in, z), (r, z), (r, z+h), (r_in, z+h)], at_, m, seg, rot, axis=axis)
+
+
+# ---- old buildings ---------------------------------------------------------------------------------
+def _shaded(fn):
+    """Let tint be one colour for the whole part as well as a colour per point."""
+    def run(*a, tint=None, **k):
+        p = fn(*a, **k) if tint is None or np.ndim(tint) == 1 else fn(*a, tint=tint, **k)
+        if tint is not None and np.ndim(tint) == 1:
+            p.tint = np.tile(np.asarray(tint, float), (len(p.V), 1))
+        return p
+    return run
+
+
+extr, box = _shaded(forge.extr), _shaded(forge.box)
+
+
+FACE = np.array([[1, 0, 0], [0, 0, -1.], [0, 1, 0]])  # box axes with +Z towards -Y
+
+
+def walls(w, d, h, at_=(0, 0, 0), m='stone', course=.3, block=.55, holes=((), (), (), ()), core=None, quoin=None, depth=.08, bev=.025, tops=(None, None, None, None), skip=()):
+    """Four faced walls. holes and tops are per face: front, right, back, left."""
+    with at(*at_):
+        box(w, d, h, m=core or m, b=0)
+        for f in range(4):
+            if f in skip:
+                continue
+            l, o = (w, d/2) if f % 2 == 0 else (d, w/2)
+            with at(rot=(0, 0, f*90)):
+                masonry(l, h, m, course, block, depth, holes=holes[f], at_=(0, -o, 0), bev=bev, top=tops[f])
+        if quoin:
+            out, n = [], max(1, round(h/(course*1.25)))
+            for i in range(n):
+                for x in sides():
+                    for y in sides():
+                        a, b = (.62, .36) if (i+(x*y > 0)) % 2 else (.36, .62)
+                        k = course/.3
+                        out.append(((x*(w/2+.1-a*k/2), y*(d/2+.1-b*k/2), h*(i+.5)/n), None, (a*k, b*k, h/n-.02), rand(.8, 1)))
+            slabs(out, quoin, bev=.02, soft=30)
+
+
+def drum(r, h, at_=(0, 0, 0), m='stone', course=.4, block=.6, depth=.09, holes=(), bev=.025, vary=.28, r2=None):
+    """Round tower of separate stones. holes are (angle from -Y in degrees, half width in degrees, z0, z1)."""
+    out, r2 = [], r2 or r
+    n = max(1, round(h/course))
+    with at(*at_):
+        cyl(r, h, m=m, r2=r2, seg=28, b=0)
+        for i in range(n):
+            R = r+(r2-r)*(i+.5)/n
+            k = max(6, round(TAU*R/block))
+            for j in range(k):
+                a = TAU*(j+.5*(i % 2))/k-math.pi/2
+                z, g = h*(i+.5)/n, math.degrees(a)+90
+                if any(abs((g-a0+180) % 360-180) < aw and z0 < z < z1 for a0, aw, z0, z1 in holes):
+                    continue
+                e, t = np.array([math.cos(a), math.sin(a), 0]), np.array([-math.sin(a), math.cos(a), 0])
+                out.append((e*(R+depth*.3)+[0, 0, z], np.c_[t, [0, 0, 1.], e], (TAU*R/k-.015, h/n-.015, depth*rand(.8, 1.4)), rand(1-vary, 1)*np.array([1, rand(.97, 1), rand(.93, 1)])))
+        return slabs(out, m, bev=bev, soft=30)
+
+
+def conetiles(r, h, at_=(0, 0, 0), m='clay', tw=.26, th=.3, t=.035, rag=.02, vary=.35, r2=.03, lap=1.4, deck='wood#4a3626'):
+    """Round roof of overlapping tiles or straw bundles."""
+    L = math.hypot(r-r2, h)
+    rows, out = max(1, round(L/th)), []
+    dh = L/rows
+    q = math.atan2(t*1.1, dh)
+    with at(*at_):
+        lathe([(0, 0), (r-.02, 0), (r2, h-.01), (0, h-.01)], m=deck, seg=24)
+        for i in range(rows):
+            R = r+(r2-r)*(i+.4)/rows
+            k = max(5, round(TAU*R/tw))
+            for j in range(k):
+                a = TAU*(j+.5*(i % 2)+rand(-.06, .06))/k
+                e, s = np.array([math.cos(a), math.sin(a), 0]), np.array([-math.sin(a), math.cos(a), 0])
+                v = unit(-e*(r-r2)+[0, 0, h])
+                n = np.cross(s, v)
+                w = v*math.cos(q)-n*math.sin(q)
+                l = dh*lap if i < rows-1 else dh
+                p = e*(r+(r2-r)*(i*dh)/L)+[0, 0, h*i*dh/L]
+                out.append((p+v*(l/2-rand(-rag, rag)-.25*t)+n*t*rand(.8, 1.3), np.c_[s, w, np.cross(s, w)], (TAU*R/k*rand(.92, 1.02), l, t), rand(1-vary, 1)*np.array([1, rand(.9, 1), rand(.86, 1)])))
+        return slabs(out, m, bev=t*.35, soft=35, grain='y')
+
+
+def spire(w, h, at_=(0, 0, 0), m='slate', tw=.26, th=.3, t=.03, deck='wood#4a3626', cap=.0):
+    """Four-sided tiled roof."""
+    with at(*at_):
+        L = math.hypot(w/2, h)
+        hull([(x*(w/2-.03), y*(w/2-.03), 0) for x in sides() for y in sides()]+[(0, 0, h-.04)], deck)
+        for f in range(4):
+            with at(rot=(0, 0, f*90)):
+                v = np.array([0, w/2, h])/L
+                shingles((-w/2, -w/2, 0), (1, 0, 0), v, w, L, m, tw, th, t, clip=lambda q: (w/2*q/L, w-w/2*q/L))
+                beam((-w/2, -w/2, .02), (0, 0, h+.04), .12, .07, 'trim', (-1, -1, 1.))
+
+
+def tframe(w, h, at_=(0, 0, 0), rot=(0, 0, 0), nx=4, holes=(), infill='plaster#e6dcc4', m='walnut', t=.16, brace=True, mid=.5, top=None):
+    """Timber frame with plaster panels on the XZ plane, facing -Y. holes are kept free of rails and braces."""
+    free = lambda x0, x1, z0, z1: all(x1 < a or x0 > b or z1 < c or z0 > d for a, b, c, d in holes)  # noqa: E731
+    with at(*at_, rot=rot):
+        box(w, .1, h, (0, .05, 0), infill, b=0)
+        X = [-w/2+t/2+(w-t)*i/nx for i in range(nx+1)]
+        for z in (0, h-t):
+            box(w, .11, t, (0, -.025, z), m, b=.012, grain='x')
+        for i, x in enumerate(X):
+            if 0 < i < nx and not free(x-t/2, x+t/2, .1, h-.1):
+                continue
+            x += rand(-.02, .02)*(0 < i < nx)
+            box(t*rand(.9, 1.1), .1, h-2*t+.01, (x, -.022, t-.005), m, (0, rand(-.5, .5), 0), b=.012, grain='z')
+            nails([(x, -.075, z) for z in (t*.55, h-t*.55)], .02, m)
+        for i in range(nx):
+            a, b = X[i]+t/2, X[i+1]-t/2
+            if mid and free(a, b, h*mid-t/2, h*mid+t/2):
+                box(b-a+.02, .085, t*.8, ((a+b)/2, -.018, h*mid-t*.4), m, b=.01, grain='x')
+            if brace and i in (0, nx-1) and free(a, b, .2, h-.2):
+                s = 1 if i == 0 else -1
+                x0, x1 = (a, b) if s > 0 else (b, a)
+                q = np.array([(x0, h*mid+t*.3), (x0+(x1-x0)*.35, h*mid+(h-t-h*mid)*.62), (x1, h-t)])
+                p = spline(q, 4)
+                extr(np.vstack([p+[0, t*.42], p[::-1]-[0, t*.42]]), .08, (0, -.016, 0), m, b=.01)
+                q[:, 1] = h*mid-(q[:, 1]-h*mid)
+                p = spline(q, 4)
+                extr(np.vstack([p+[0, t*.42], p[::-1]-[0, t*.42]]), .08, (0, -.016, 0), m, b=.01)
+
+
+def leaded(w, h, at_=(0, 0, 0), rot=(0, 0, 0), lit='glow#ffb050*.55', m='walnut', n=4, shutters=None, sill=True, box_=None):
+    """Casement with diamond panes, its foot at at_, standing out from the wall towards -Y."""
+    with at(*at_, rot=rot):
+        t = .085
+        box(w, .03, h, (0, -.005, 0), lit, b=0)
+        out, s = [], w/n
+        for k in range(-int(h/s)-1, n+2):
+            for q in sides():
+                x0, x1 = (k*s, k*s+h) if q > 0 else (w-k*s-h, w-k*s)
+                a, b = max(x0, 0), min(x1, w)
+                if b-a < s*.2:
+                    continue
+                f = (lambda x: x-x0) if q > 0 else (lambda x: x1-x)
+                P, Q = np.array([a-w/2, -.024, f(a)]), np.array([b-w/2, -.024, f(b)])
+                d = unit(Q-P)
+                out.append(((P+Q)/2, np.c_[d, np.cross([0, -1., 0], d), [0, -1., 0]], (np.linalg.norm(Q-P), .014, .01), 1))
+        slabs(out, 'trim#3a3a3c', soft=20)
+        for x in (-w/2, 0, w/2):
+            box(t if x else t*.7, .1, h+t, (x, -.045, -t/2), m, b=.01, grain='z')
+        for z in (-t/2, h-t/2):
+            box(w+t*1.6, .11, t, (0, -.047, z), m, b=.01, grain='x')
+        if sill:
+            box(w+t*3, .19, .06, (0, -.08, -t/2-.05), m, b=.012, grain='x')
+        for q in sides() if shutters else ():
+            with at(q*(w/2+t*.6), -.05, 0, (0, 0, q*7)):
+                for i in range(3):
+                    box(w*.15, .035, h, (q*(w*.08+i*w*.158), 0, 0), shutters, b=.006, grain='z')
+                for z in (.16, .78):
+                    box(w*.48, .03, .07, (q*w*.24, -.03, h*z), shutters, b=.006); box(w*.4, .012, .035, (q*w*.2, -.05, h*z+.017), 'forged', b=.004)
+        if box_:
+            box(w*1.1, .22, .16, (0, -.16, -.27), m, b=.012); V = foliage([(np.array([x, -.18, -.1]), 0) for x in np.linspace(-w*.48, w*.48, 6)], .13, 90, .07, .035, tint=('#3a6a2a', '#8aba4a'))  # noqa: F841
+            for i in range(14):
+                ball(.032, (rand(-w*.5, w*.5), -.2-rand(0, .08), rand(-.05, .08)), 'leaf'+pick(*box_), s=(1, 1, .7), seg=7, rows=5)
+
+
+def plankdoor(w, h, at_=(0, 0, 0), rot=(0, 0, 0), m='wood#6a4326', frame='walnut', arch=0., n=5, iron='forged', ajar=0.):
+    """Boarded door on strap hinges in a heavy frame; arch is the rise of a round head."""
+    with at(*at_, rot=rot):
+        top = lambda x: h+arch*math.sqrt(max(0, 1-(2*x/w)**2))-(arch*0)  # noqa: E731
+        for i in range(n):
+            a, b = -w/2+w*i/n+.006, -w/2+w*(i+1)/n-.006
+            x = np.linspace(b, a, 4)
+            extr([(a, .01), (b, .01), *[(q, top(q)) for q in x]], .06, (0, -.03, 0), m, b=.007, grain='z', tint=np.ones(3)*rand(.78, 1))
+        for z in (h*.17, h*.8):
+            extr([(-w/2+.01, -.04), (w*.2, -.035), (w*.3, -.06), (w*.42, 0), (w*.3, .06), (w*.2, .035), (-w/2+.01, .04)], .02, (0, -.068, z), iron, b=.005)
+            nails([(-w*.42+w*.2*i, -.078, z) for i in range(4)], .018, iron)
+            cyl(.028, .13, (-w/2+.0, -.075, z-.065), iron, seg=10, b=0)
+        torus(.06, .012, (w*.34, -.095, h*.45), iron, axis='y', seg=16, seg2=6); extr(circ(.05, 10), .015, (w*.34, -.068, h*.51), iron, b=.004); box(.05, .012, .09, (w*.34, -.066, h*.36), iron, b=.003)
+        if frame:
+            for s in sides():
+                box(.14, .16, h, (s*(w/2+.07), -.03, 0), frame, b=.014, grain='z')
+            if arch:
+                P = np.array([(x, top(x)) for x in np.linspace(w/2+.0, -w/2-.0, 13)]); O = np.array([(x*(1+.28/w), h+(arch+.14)*math.sqrt(max(0, 1-(2*x/w)**2))) for x in np.linspace(-w/2, w/2, 13)])
+                extr(np.vstack([P[::-1], O[::-1]])[::-1], .16, (0, -.03, 0), frame, b=.012)
+            else:
+                box(w+.44, .18, .17, (0, -.035, h), frame, b=.016, grain='x')
+
+
+def cask(r, h, at_=(0, 0, 0), m='oak', rot=(0, 0, 0), lid=True, hoop='forged', fill=None):
+    """Coopered barrel with raised staves and iron hoops."""
+    with at(*at_, rot=rot):
+        R = lambda z: r*(.8+.2*math.sin(math.pi*min(1, max(0, .08+.84*z/h))))  # noqa: E731
+        rim = [(R(h)-.03, h), (R(h)-.035, h-.05)] if lid else [(R(h)-.03, h), (R(h)-.05, h*.3)]
+        lathe([(0, 0), *[(R(h*i/6), h*i/6) for i in range(7)], *rim, (0, rim[-1][1])], m=m, seg=26, flute=(13, .012), soft=35)
+        for t in (.08, .27, .73, .92):
+            pipe(R(h*t)+.013, R(h*t)-.02, h*.052, (0, 0, h*t-h*.026), hoop, 22, b=0)
+        if fill:
+            cyl(R(h*.7)-.03, .02, (0, 0, h*.82), fill, seg=20, b=0)
+
+
+def lantern(at_, s=1., rot=(0, 0, 0), m='forged', glow='glow#ffb648*1.6'):
+    with at(*at_, rot=rot, s=s):
+        cyl(.075, .02, (0, 0, 0), m, seg=10); cyl(.045, .16, (0, 0, .02), glow, seg=10, b=0); lathe([(.09, 0), (.03, .07), (.0, .08)], (0, 0, .18), m, 10); torus(.025, .006, (0, 0, .28), m, axis='y', seg=12, seg2=5)
+        for i in ring(5, .066):
+            box(.01, .01, .165, (0, 0, .018), m, b=0)
+
+
+def cobbles(w, d, at_=(0, 0, 0), m='stone', s=.3, h=.07, vary=.35, inside=None, round_=False):
+    """Paving of rounded setts on level ground."""
+    out = []
+    ny = max(1, round(d/s))
+    for j in range(ny):
+        x = -w/2+rand(0, s*.4)-s*.2
+        while x < w/2-.05:
+            l = s*rand(.75, 1.4)
+            a, b = max(x, -w/2), min(x+l, w/2)
+            x += l
+            c = ((a+b)/2, -d/2+d*(j+.5)/ny)
+            if b-a < .05 or (inside and not inside(*c)):
+                continue
+            out.append((np.array([*c, h/2+rand(-.012, .012)]), rotm((rand(-3, 3), rand(-3, 3), rand(-3, 3))), (b-a-.02, d/ny-.02, h), rand(1-vary, 1)*np.array([1, rand(.96, 1), rand(.92, 1)])))
+    with at(*at_):
+        return slabs(out, m, bev=h*.3, soft=45)
 
 
 # ---- machines --------------------------------------------------------------------------------------
