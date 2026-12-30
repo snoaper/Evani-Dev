@@ -118,11 +118,11 @@
   ],
   "size_m": [
    0.274,
-   0.348,
+   0.347,
    0.274
   ],
-  "triangles": 46928,
-  "bytes": 3095788,
+  "triangles": 50864,
+  "bytes": 3248124,
   "own_textures": true
  },
  "bird-of-paradise": {
