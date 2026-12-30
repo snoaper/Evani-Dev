@@ -39,3 +39,10 @@ Most models were rebuilt once with the changes from rounds 2 and 3 together.
 - Very close up (a hand's width away) the largest models still look slightly soft: one 2048 texture covers the whole fence, shelving, parasol or lamp post.
 - The chain-link fence wastes most of its texture, because it is hundreds of thin wires.
 - Dirt and wear are generated, so they are believable but not copied from one real object.
+
+## Rebuild status (2026-12-30, 12:25 UTC)
+The generators hold every round 4 and 5 change. These models still had their last rebuild to do when this was written; one that has a later commit is done (`git log -1 -- <name>.glb`):
+
+adirondack-chair, adjustable-wrench, angle-grinder, bike-rack, cable-reel, chain-link-fence, claw-hammer, combination-pliers, combination-wrenches, concrete-barrier, cordless-drill, crowbar, fence-panel, fire-pit, garden-fork, garden-spade, hacksaw, hand-saw, hand-truck, kettle-grill, lawn-mower, leaf-rake, mailbox, manhole-cover, metal-toolbox, paint-can, parasol, parking-meter, patio-chair, patio-table, picket-gate, picnic-table, sawhorse, screwdrivers, secateurs, sledgehammer, spirit-level, splitting-axe, step-ladder, stop-sign, storage-shelving, street-lamp, tape-measure, terracotta-pots, tool-chest, watering-can, wheelbarrow, workbench
+
+Rebuild one with `REAL_OUT=.. REAL_RES=2048 python source/build.py <name>` (Python with `bpy`), run from this folder with REAL_OUT set to this folder's full path.
