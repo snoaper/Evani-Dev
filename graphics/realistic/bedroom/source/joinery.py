@@ -179,7 +179,7 @@ def carcass(w, d, z0, z1, mat, t=.02, back=None, top=True, y=0):
     board((w-2*t, d-.004, t), (0, y, z0+t/2), mat, .001, grain=0)
     if top:
         board((w-2*t, d-.004, t), (0, y, z1-t/2), mat, .001, grain=0)
-    board((w-2*t, .008, h-2*t), (0, y+d/2-.012, z0+h/2), back or mat, .0005, grain=2)
+    board((w-2*t, .008, h-2*t if top else h-t), (0, y+d/2-.012, z0+(h/2 if top else (h+t)/2)), back or mat, .0005, grain=2)
 
 
 def taper(x, y, z, h, a, b, mat, splay=(0, 0), round_=False):
@@ -383,6 +383,7 @@ def throw(w, ztop, y, width, mat, solids, side=.45, seed=0, fringe=True, hem=.00
         return (u*ca-v*sa, y+u*sa+v*ca, ztop+.10+k), (0, 0, 1)
     o = sheet(L, width, step, mat, pose, 0, 'throw')
     drape(o, solids, 1.6, bend=.15, grow=.02, gap=.008)
+    ease(o, .24*step)
     nx, ny = round(L/step), round(width/step)
     ends = [[o.data.vertices[j*(nx+1)+i].co.copy() for j in range(ny+1)] for i in (0, 1, nx-1, nx)]
     thicken(o, hem)

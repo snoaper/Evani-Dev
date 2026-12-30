@@ -543,6 +543,27 @@ def subdivide(o, n=1):
     return apply(o)
 
 
+def ease(o, limit):
+    """Even out pinches where something sharp has dented settled cloth; ordinary folds stay."""
+    (nx, ny, two), _, back = CUT[o.name]
+    x = np.array([v.co for v in o.data.vertices])
+    grids = [np.arange((nx+1)*(ny+1)).reshape(ny+1, nx+1)]
+    if two:
+        grids.append(np.array(back).reshape(ny+1, nx+1))
+    for q in grids:
+        for _ in range(14):
+            p = x[q]
+            mean = (p[:-2, 1:-1]+p[2:, 1:-1]+p[1:-1, :-2]+p[1:-1, 2:])/4
+            hot = np.pad((np.linalg.norm(mean-p[1:-1, 1:-1], axis=2) > limit).astype(float), 1)
+            n, m = hot.shape
+            hot = np.pad(hot, 1)
+            near = np.clip(sum(hot[1+i:1+i+n, 1+j:1+j+m] for i in (-1, 0, 1) for j in (-1, 0, 1)), 0, 1)[1:-1, 1:-1]
+            p[1:-1, 1:-1] += (mean-p[1:-1, 1:-1])*near[..., None]*.6
+            x[q] = p
+    o.data.vertices.foreach_set('co', x.ravel())
+    o.data.update()
+
+
 def pillow(w, l, loc, rot, mat, solids, fill=1.0, step=.018, flange=0.0, secs=.9, name='pillow', grow=.02, welt=0):
     """Two sewn panels, inflated and dropped where they lie, so creases run off the seams as they do on a real pillow."""
     M = Matrix.Translation(loc) @ Matrix.Rotation(math.radians(rot[2]), 4, 'Z') @ Matrix.Rotation(math.radians(rot[1]), 4, 'Y') @ Matrix.Rotation(math.radians(rot[0]), 4, 'X')
@@ -562,19 +583,7 @@ def pillow(w, l, loc, rot, mat, solids, fill=1.0, step=.018, flange=0.0, secs=.9
             p = [o.data.vertices[int(i)].co.copy() for i in side]
             for k in range(1, len(side)-1):
                 o.data.vertices[int(side[k])].co = p[k]*.4+(p[k-1]+p[k+1])*.3
-    # ease out pinches where a sharp corner behind has dented the panel
-    x = np.array([v.co for v in o.data.vertices])
-    for q in (g, np.array(CUT[o.name][2]).reshape(ny+1, nx+1)):
-        for _ in range(14):
-            p = x[q]
-            mean = (p[:-2, 1:-1]+p[2:, 1:-1]+p[1:-1, :-2]+p[1:-1, 2:])/4
-            off = np.linalg.norm(mean-p[1:-1, 1:-1], axis=2)
-            hot = np.pad((off > .16*step).astype(float), 2)
-            near = np.clip(sum(hot[1+i:hot.shape[0]-1+i or None, 1+j:hot.shape[1]-1+j or None] for i in (-1, 0, 1) for j in (-1, 0, 1)), 0, 1)[1:-1, 1:-1]
-            p[1:-1, 1:-1] += (mean-p[1:-1, 1:-1])*near[..., None]*.6
-            x[q] = p
-    o.data.vertices.foreach_set('co', x.ravel())
-    o.data.update()
+    ease(o, .16*step)
     # tuck in any corner of an earlier pillow that this one now leans on, so its tip cannot come through
     from mathutils.bvhtree import BVHTree
     tree = BVHTree.FromPolygons([v.co for v in o.data.vertices], [p.vertices for p in o.data.polygons])
@@ -593,10 +602,13 @@ def pillow(w, l, loc, rot, mat, solids, fill=1.0, step=.018, flange=0.0, secs=.9
                 w = max(0, 1-(q-tip).length/.13)
                 if w:
                     s.data.vertices[k].co += (mid-q).normalized()*.055*w
+            for v in (bpy.data.objects[s['welt']].data.vertices if 'welt' in s else ()):
+                w = max(0, 1-(v.co-tip).length/.13)
+                v.co += (mid-v.co).normalized()*.055*w
     if welt:
         # piping sewn into the seam all the way round
         ring = [*g[0, :-1], *g[:-1, -1], *g[-1, :0:-1], *g[:0:-1, 0]]
-        tube([o.data.vertices[int(i)].co.copy() for i in ring], welt, mat, seg=6, closed=True, smooth=False, name='welt')
+        o['welt'] = tube([o.data.vertices[int(i)].co.copy() for i in ring], welt, mat, seg=6, closed=True, smooth=False, name='welt').name
     return o
 
 

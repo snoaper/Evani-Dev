@@ -34,3 +34,11 @@ Each round renders every finished file whole and close up, compares it with the 
 - Alarm clock: twice the roundness in the case, bezel and bells.
 - Iron nightstand: the drawer fills its opening, with gaps of about 4 mm.
 - Still short of real life: willow ends are not visible in the weave, and the clock numerals are simple strokes.
+
+## Round 5
+
+- All 44 checked from behind and from above as well as from the front.
+- Oak chest, white dresser, cherry chest and walnut armoire: the backs now reach the top. There was an open slot under it.
+- Alarm clock: the back has winding keys with wings, a setting knob, a lever and case screws instead of three plain discs.
+- Beds with square cushions, and the cushion set: piping that had come loose from tucked corners follows them again. The daybed blanket lost a pinched dent.
+- Still short of real life: cloth has no loose fibres or fuzz at its outline, sheets are cleaner than slept-in ones, and wood figure repeats over long boards.

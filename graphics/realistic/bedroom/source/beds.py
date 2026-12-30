@@ -255,6 +255,7 @@ def daybed():
         return (v-.35+W*.28-.2, u-.05, .66+.02*noise.noise(Vector((u*5, v*5, 1)))), (0, 0, 1)
     t = sheet(1.15, .55, .02, WAFFLE('waffle-blue', '#8d9fb1'), pose, 0, 'throw')
     drape(t, S+C, 1.6, bend=.15, grow=.02, gap=.008)
+    ease(t, .2*.02)
     thicken(t, .006)
 
 
