@@ -217,7 +217,7 @@ def _():
         pts, e = limb(P[-1]-d*.08, d*.5+np.array([P[-1][0], P[-1][1], .15])*1.4, rand(.8, 1.1), R[-1]*.95, m, 10, 6, .2, .12, .5, 3)
         r = np.linspace(R[-1]*.95, R[-1]*.45, len(pts))
         tips += crown(pts, r, m, 3, .4, .85, (3, 2), 56, .18, .09, (.6, .5), .62, .3, (6, 5, 3), 1.)
-    sprays(tips, .27, 5400, .142, ('#4b5e36', '#bcc8a0'), 'needles', flat=.85)
+    sprays(tips, .27, 5250, .143, ('#4b5e36', '#bcc8a0'), 'needles', flat=.85)
     sprays(tips, .27, 2000, .11, ('#66764c', '#c6cfae'), flat=.85)
     T = np.array([t[0] for t in tips])
     for i in S.rng.choice(len(T), 40):
@@ -322,7 +322,7 @@ def _():
         pts, e = limb((r*math.cos(a), r*math.sin(a), z), d, rand(1.35, 1.8)*(1-.15*up), .27*(1-.35*up), m, 12, 7, .15, .06, .3, 3)
         rr = np.linspace(.27*(1-.35*up), .08, len(pts))
         tips += crown(pts, rr, m, 4, .5, .8, (3, 2), 52, .19, .12, (.55, .5), .6, .3, (5, 4, 3), 1.)
-    sprays(tips, .25, 4900, .15, ('#4f6d34', '#b2c872'), flat=.6)
+    sprays(tips, .25, 4200, .16, ('#4f6d34', '#b2c872'), flat=.6)
     T = [t[0] for t in tips]
     for i in S.rng.choice(len(T), 12, replace=False):  # hanging fruit pods
         p = T[i]

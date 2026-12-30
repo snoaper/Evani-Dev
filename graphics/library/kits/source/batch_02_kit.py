@@ -244,7 +244,7 @@ def outline(p, w):
 
 def motorcar(c, L=4.4, W=1.8, wb=2.65, r=.33, tw=.22, clear=.17, belt=.93, roof=1.43, hood=(.80, .93), deck=(.98, .93), screen=(-.78, .02), back=(1.05, 1.72), ax0=None,
              nose=.62, tail=.72, tumble=.17, doors=2, wheels=None, lamps='slim', grille='wide', trim='black', arch=1.15, stance=.02, interior='plastic#2b2724', front_round=.32,
-             tail_round=.2, flare=.03, bpillar=None, cargo=False, exhaust=2, plate='LX 204', crease=.035, handles=True, mirrors=True, extra_cut=None, bed=None, fog=True):
+             tail_round=.2, flare=.045, bpillar=None, cargo=False, exhaust=2, plate='LX 204', crease=.035, handles=True, mirrors=True, extra_cut=None, bed=None, fog=True):
     """Complete car facing -Y. screen and back are (foot y, top y) of the windscreen and rear glass, hood and deck the
     heights (outer end, cabin end). bed=(y0, y1, floor z) opens a pickup bed."""
     c = c if '#' in c[1:] else 'carpaint'+c
@@ -279,8 +279,9 @@ def motorcar(c, L=4.4, W=1.8, wb=2.65, r=.33, tw=.22, clear=.17, belt=.93, roof=
         rise = max(r+stance+r*arch+.05-(abs(y-a)/(1.25*r))**2.4*.14 for a in axl)
         zs = max(zs, rise)
         h = zs-z0
-        P = [(w-.12, z0), (w-.035, z0+.012), (w-.022, z0+.07), (w-.03, z0+.13), (w-.006, z0+h*.36), (w, z0+h*.56), (w-.004, z0+h*.74), (w-.004-crease*.55, z0+h*.80),
-             (w-.012-crease, z0+h*.92), (w-.035-crease, zs+.012), (w-.09-crease, zs+(z1-zs)*(.72 if z1 > zs else .2)+(.012 if z1 < zs else 0)), (w*.62, z1+.004), (w*.3, z1+.018), (0, z1+.022)]
+        fen = math.exp(-((y-axl[0])/(r*1.7))**2)+.6*math.exp(-((y-axl[1])/(r*1.5))**2)*(y > y3)
+        P = [(w-.12, z0), (w-.035, z0+.012), (w-.020, z0+.07), (w-.046, z0+.13), (w-.020, z0+h*.36), (w-.001, z0+h*.56), (w-.002, z0+h*.72), (w-.010-crease*.55, z0+h*.785),
+             (w-.012-crease, z0+h*.92), (w-.035-crease, zs+.012), (w-.09-crease, zs+(z1-zs)*(.72 if z1 > zs else .2)+(.012 if z1 < zs else 0)+.026*fen), (w*.70, z1+.012*fen-.006), (w*.62, z1-.004-.010*fen), (w*.50, z1+.012), (w*.3, z1+.026), (0, z1+.030)]
         return P+[(-x, z) for x, z in P[-2::-1]]
     rings = np.array([[(x, y, z) for x, z in section(y)] for y in ys])
 
@@ -331,7 +332,7 @@ def motorcar(c, L=4.4, W=1.8, wb=2.65, r=.33, tw=.22, clear=.17, belt=.93, roof=
     wf = lambda q: hw-.075-crease-tumble*q
     scr = lambda k: [(-wf(.1)+k, zq(.03)), (wf(.1)-k, zq(.03)), (wf(.9)-k, zq(.9)), (-wf(.9)+k, zq(.9))]
     rnd = lambda p, d=.05: roundpoly(p, d)
-    pane = 'glass#6f8a90'
+    pane = 'glass#51666c'
 
     def tools():
         extr(rnd(side1), W*2, m='black', plane='yz', b=0)
@@ -357,7 +358,7 @@ def motorcar(c, L=4.4, W=1.8, wb=2.65, r=.33, tw=.22, clear=.17, belt=.93, roof=
 
     def gaps():
         for i, (p, q) in enumerate(ds):
-            o, n = outline(door_line(p, q, i == len(ds)-1 and doors == 4), .007)
+            o, n = outline(door_line(p, q, i == len(ds)-1 and doors == 4), .010)
             for s in sides():
                 extr(o, .1, (s*(hw+.012), 0, 0), 'black', 'yz', b=0, holes=[n])
         hz = (hood[0]+hood[1])/2
@@ -543,8 +544,8 @@ def motorcar(c, L=4.4, W=1.8, wb=2.65, r=.33, tw=.22, clear=.17, belt=.93, roof=
         tube(q, [.008, .006, .004], 'black', 6, 2)
     tube([(0, y2-.06, roof+.025), (0, y2+.03, roof+.075), (0, y2+.075, roof+.09)], [.02, .012, .006], 'black', 8, flat=.5)
     def skin(x, y):
-        q = section(y)[:14][::-1]
-        return float(np.interp(abs(x), [a for a, _ in q[:5]], [z for _, z in q[:5]]))
+        q = section(y)[:16][::-1]
+        return float(np.interp(abs(x), [a for a, _ in q[:7]], [z for _, z in q[:7]]))
 
     def roofz(x):
         w = hw-.075-crease-tumble-.13
