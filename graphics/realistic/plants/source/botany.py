@@ -56,7 +56,7 @@ def profile(a=.7, b=.9):
 
 def leaf_maps(name, width, seed=1, tile=512, veins=8, rise=.35, dark='2c4a1c', light='5c7a34', vein='93a765',
               vein_w=.012, mid_w=.02, relief=1., rough=.42, parallel=False, paint=None, mask=None,
-              brown=.25, net=900, margin=1.06):
+              brown=.25, net=900, margin=1.06, petal=False):
     """A 2x2 picture of four leaf variants. x runs -1..1 across the widest point, y runs 0..1 base to tip."""
     n = tile
     col, hgt = np.zeros((2 * n, 2 * n, 3)), np.zeros((2 * n, 2 * n))
@@ -81,6 +81,8 @@ def leaf_maps(name, width, seed=1, tile=512, veins=8, rise=.35, dark='2c4a1c', l
             dl = np.abs(s - np.round(s)) / veins * 2
             side = np.exp(-(dl / (vein_w * (1.25 - .8 * np.clip(ax / w, 0, 1)))) ** 2)
         mr = np.exp(-(dm / mw) ** 2)
+        if petal:  # petals are thin and nearly smooth: veins only just show
+            side, relief = side * .2, min(relief, .1)
         cells = np.zeros((n, n))
         if net:
             p = r.uniform(-.1, 1.1, (net, 2)) * n
@@ -88,7 +90,7 @@ def leaf_maps(name, width, seed=1, tile=512, veins=8, rise=.35, dark='2c4a1c', l
             cells = np.exp(-((d[:, 1] - d[:, 0]) / (n / 330)).reshape(n, n) ** 2)
         t = np.clip(.45 + .16 * low + .1 * mid + .045 * fine, 0, 1)[..., None]
         c = hexc(dark) * (1 - t) + hexc(light) * t
-        c = c * (1 - .1 * np.exp(-(dl / .03) ** 2)[..., None])
+        c = c * (1 - (.025 if petal else .1) * np.exp(-(dl / .03) ** 2)[..., None])
         if paint:
             c = paint(c, X, Y, w, s, low, mid, r)
         c = c + (hexc(vein) - c) * (np.clip(mr * .85 + side * .5 + cells * .1, 0, 1))[..., None]

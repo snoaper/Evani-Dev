@@ -98,7 +98,7 @@ def hedge(r):
 def lavender(r):
     w = profile(.25, .35)
     lg = blade('lavender-leaf', leaf_maps('lav', w, 63, 256, veins=4, parallel=True, dark='5a6f56', light='93a68a', vein='a2b299', net=0, brown=.1, rough=.7))
-    fg = blade('lavender-flower', leaf_maps('lavf', profile(.6, .4), 64, 256, veins=4, parallel=True, dark='5a4488', light='a08bc6', vein='8a72b4', net=0, brown=0, rough=.75))
+    fg = blade('lavender-flower', leaf_maps('lavf', profile(.6, .4), 64, 256, veins=4, parallel=True, dark='5a4488', light='a08bc6', vein='8a72b4', net=0, brown=0, rough=.75, petal=True))
     sg = green('lavender-stem', (.19, .24, .14), .7)
     pw = profile(.6, .4)
     for i in range(170):
@@ -148,7 +148,7 @@ def rose(r):
     w, pw = profile(.6, .7), profile(.5, .16)
     lm = leaf_maps('rose', w, 65, 256, veins=7, rise=.7, dark='22401a', light='4c6f30', vein='7f9a5a', mask=serrate(w, 14, .1), rough=.4)
     lg = blade('rose-leaf', lm, True)
-    fg = blade('rose-petal', leaf_maps('rosep', pw, 66, 256, veins=9, rise=1., dark='6d0713', light='b01828', vein='8d0f1d', net=0, brown=0, rough=.6, relief=.4))
+    fg = blade('rose-petal', leaf_maps('rosep', pw, 66, 256, veins=9, rise=1., dark='6d0713', light='b01828', vein='8d0f1d', net=0, brown=0, rough=.6, relief=.4, petal=True))
     sg = green('rose-stem', (.10, .14, .05), .6)
     def leaflets(p, d):
         q, e = bow(p, d, .085, .5, 5)
@@ -288,7 +288,7 @@ def seed_head(g, c, f, R, n, size, r, dome=.25):
 def sunflower(r):
     w, pw = profile(.4, .75), profile(.45, .55)
     lg = blade('sunflower-leaf', leaf_maps('sunl', w, 72, 512, veins=6, rise=.8, dark='31541f', light='648a38', vein='9db36a', mask=serrate(w, 12, .08), rough=.65, relief=1.3), True)
-    fg = blade('sunflower-petal', leaf_maps('sunp', pw, 73, 256, veins=6, parallel=True, dark='eab208', light='ffdc3a', vein='f0c21c', net=0, brown=.1, rough=.6, relief=.6))
+    fg = blade('sunflower-petal', leaf_maps('sunp', pw, 73, 256, veins=6, parallel=True, dark='eab208', light='ffdc3a', vein='f0c21c', net=0, brown=.1, rough=.6, relief=.6, petal=True))
     sg, hd = green('sunflower-stem', (.21, .30, .09), .7), Geo(real.material('sunflower-seeds', color=(.055, .028, .012), rough=.85))
     rim = Geo(real.material('sunflower-florets', color=(.42, .20, .02), rough=.8))
     for x, y, H, a in ((0, 0, 1.75, -1.4), (.30, .1, 1.45, -.8), (-.28, .12, 1.3, -2.1)):
@@ -325,7 +325,7 @@ def tulips(r):
     lg = blade('tulip-leaf', leaf_maps('tull', w, 74, 256, veins=9, parallel=True, dark='4b6d4b', light='86a37a', vein='9cb48e', net=0, brown=.2, rough=.55, relief=.7))
     fs = []
     for n, (a, b, v) in enumerate((('b3161c', 'dd3d2c', 'c02a22'), ('e2a412', 'f7d047', 'e9b727'), ('c24a7c', 'ec93b4', 'd76a95'))):
-        fs.append(blade(f'tulip-petal-{n}', leaf_maps(f'tulp{n}', pw, 75 + n, 256, veins=8, parallel=True, dark=a, light=b, vein=v, net=0, brown=0, rough=.45, relief=.5)))
+        fs.append(blade(f'tulip-petal-{n}', leaf_maps(f'tulp{n}', pw, 75 + n, 256, veins=8, parallel=True, dark=a, light=b, vein=v, net=0, brown=0, rough=.45, relief=.5, petal=True)))
     sg = green('tulip-stem', (.22, .33, .14))
     for i in range(27):
         at = np.array([(i % 9 - 4) * .105 + r.normal(0, .02), (i // 9 - 1) * .13 + r.normal(0, .02), 0])
@@ -347,7 +347,7 @@ def tulips(r):
 def daisies(r):
     w, pw = profile(.7, .5), profile(.5, .22)
     lg = blade('daisy-leaf', leaf_maps('daisl', w, 78, 256, veins=6, rise=.6, dark='2f521f', light='5c8237', vein='86a05c', mask=serrate(w, 8, .16), net=0), True)
-    fg = blade('daisy-petal', leaf_maps('daisp', pw, 79, 256, veins=3, parallel=True, dark='dfe0dc', light='fbfbf8', vein='e6e7e2', vein_w=.03, net=0, brown=0, rough=.6, relief=.8))
+    fg = blade('daisy-petal', leaf_maps('daisp', pw, 79, 256, veins=3, parallel=True, dark='dfe0dc', light='fbfbf8', vein='e6e7e2', vein_w=.03, net=0, brown=0, rough=.6, relief=.8, petal=True))
     sg, ey = green('daisy-stem', (.16, .25, .07)), Geo(real.material('daisy-eye', color=(.78, .43, .02), rough=.8))
     for i in range(210):
         a, q = r.uniform(0, 6.283), .22 * math.sqrt(r.random())
@@ -371,7 +371,7 @@ def daisies(r):
 def daffodils(r):
     w, pw = profile(.08, .25), profile(.5, .45)
     lg = blade('daffodil-leaf', leaf_maps('dafl', w, 80, 256, veins=7, parallel=True, dark='3f6a3c', light='6f9660', vein='83a873', net=0, brown=.3, rough=.5))
-    fg = blade('daffodil-petal', leaf_maps('dafp', pw, 81, 256, veins=6, parallel=True, dark='f0c51c', light='fbe25a', vein='eec630', net=0, brown=0, rough=.6, relief=.5))
+    fg = blade('daffodil-petal', leaf_maps('dafp', pw, 81, 256, veins=6, parallel=True, dark='f0c51c', light='fbe25a', vein='eec630', net=0, brown=0, rough=.6, relief=.5, petal=True))
     cg, sg = Geo(real.material('daffodil-trumpet', color=(.86, .37, .01), rough=.6)), green('daffodil-stem', (.18, .30, .09))
     for i in range(120):
         a, q = i * 2.4, .13 * math.sqrt((i + .5) / 120)
@@ -384,7 +384,7 @@ def daffodils(r):
         path = np.concatenate([pts, [pts[-1] + UP * .010 + f * .002, pts[-1] + UP * .017 + f * .007, pts[-1] + UP * .020 + f * .015, pts[-1] + UP * .018 + f * .03]])
         tube(sg, path, np.linspace(.0034, .0024, len(path)), 6)
         c = path[-1]
-        bloom_ring(fg, c, f, 6, .039, .027, pw, r, .12, .12, rows=6, cols=4, fold=.12)
+        bloom_ring(fg, c, f, 6, .039, .027, pw, r, .12, .12, rows=10, cols=6, fold=.06, cup=-.15)
         x, y, b = side_of(f), np.cross(f, side_of(f)), np.linspace(0, 6.2832, 37)
         prof = [(.006, 0), (.0078, .008), (.0092, .017), (.0125, .025), (.0165, .0285), (.0155, .029), (.0115, .0245), (.0084, .016), (.007, .006), (.0005, .003)]
         P = np.array([[c + f * (h + (.0015 * math.sin(9 * t) if h > .024 else 0)) + (x * math.cos(t) + y * math.sin(t)) * (q_ * (1 + (.06 * math.sin(9 * t) if h > .024 else 0))) for t in b] for q_, h in prof])
@@ -410,8 +410,8 @@ def agave(r):
 def bird(r):
     w, pw = profile(.6, .6), profile(.3, .8)
     lg = blade('strelitzia-leaf', leaf_maps('strel', w, 83, 1024, veins=26, rise=.35, dark='2c5230', light='54804a', vein='9fb27a', vein_w=.003, mid_w=.028, rough=.4, relief=.8, net=0, brown=.5))
-    og = blade('strelitzia-sepal', leaf_maps('strelo', pw, 84, 256, veins=5, parallel=True, dark='dd6208', light='f98f1c', vein='e87512', net=0, brown=0, rough=.45))
-    bg = blade('strelitzia-petal', leaf_maps('strelb', pw, 85, 256, veins=4, parallel=True, dark='1d2f8a', light='3a55c0', vein='2a40a5', net=0, brown=0, rough=.4))
+    og = blade('strelitzia-sepal', leaf_maps('strelo', pw, 84, 256, veins=5, parallel=True, dark='dd6208', light='f98f1c', vein='e87512', net=0, brown=0, rough=.45, petal=True))
+    bg = blade('strelitzia-petal', leaf_maps('strelb', pw, 85, 256, veins=4, parallel=True, dark='1d2f8a', light='3a55c0', vein='2a40a5', net=0, brown=0, rough=.4, petal=True))
     beak = blade('strelitzia-beak', leaf_maps('strelk', pw, 86, 256, veins=5, parallel=True, dark='4c6a45', light='7f9168', vein='8a5a4a', net=0, brown=.4, rough=.45))
     sg = green('strelitzia-stem', (.19, .27, .11))
     stalked(r, lg, sg, .01, .16, 27, w, (.34, .46), .40, (.6, .95), (.06, .55), .2, .0095, .45, .28, .03, rows=14, cols=6, nod=.25, spread=.8)

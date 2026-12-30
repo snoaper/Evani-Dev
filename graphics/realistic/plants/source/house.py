@@ -172,7 +172,7 @@ def lily(r):
     lg = blade('lily-leaf', leaf_maps('lily', w, 23, 512, veins=13, rise=.5, dark='16360f', light='2f5c1f', vein='4c7334', vein_w=.006,
                                       mid_w=.016, rough=.28, net=0, brown=.2))
     fg = blade('lily-spathe', leaf_maps('spathe', w, 24, 512, veins=8, parallel=True, dark='dcdccb', light='f4f3ea', vein='c9d2ab',
-                                        vein_w=.02, mid_w=.02, rough=.5, relief=.5, net=0, brown=.03))
+                                        vein_w=.02, mid_w=.02, rough=.5, relief=.5, net=0, brown=.03, petal=True))
     sg, cg = green(), Geo(real.material('spadix', color=(.72, .66, .38), rough=.8))
     stalked(r, lg, sg, z, rad, 46, w, (.2, .32), .33, (.14, .32), (.12, 1.0), .5, .0028, .9, .22, .06, rows=14)
     for i in range(6):
@@ -524,8 +524,8 @@ def orchid(r):
     z, rad = pot(r, 'white', .075, .13, saucer=False)
     w, pw, sw = profile(.5, .4), profile(.42, .3), profile(.7, .6)
     lg = blade('orchid-leaf', leaf_maps('orchid', w, 41, 512, veins=5, parallel=True, dark='234a1b', light='3f6d2c', vein='4a7a34', vein_w=.02, mid_w=.02, rough=.32, relief=.5, net=0, brown=.1))
-    fg = blade('orchid-petal', leaf_maps('petal', pw, 42, 512, veins=9, rise=1.1, dark='e6e2e2', light='fbfaf8', vein='e3d8de', vein_w=.012, mid_w=.012, rough=.55, relief=.5, net=0, brown=0))
-    pg = blade('orchid-lip', leaf_maps('lip', sw, 43, 512, veins=9, rise=1., dark='9c2f63', light='c85a8a', vein='e9b64a', vein_w=.012, mid_w=.05, rough=.5, relief=.5, net=0, brown=0))
+    fg = blade('orchid-petal', leaf_maps('petal', pw, 42, 512, veins=9, rise=1.1, dark='e6e2e2', light='fbfaf8', vein='e3d8de', vein_w=.012, mid_w=.012, rough=.55, relief=.5, net=0, brown=0, petal=True))
+    pg = blade('orchid-lip', leaf_maps('lip', sw, 43, 512, veins=9, rise=1., dark='9c2f63', light='c85a8a', vein='e9b64a', vein_w=.012, mid_w=.05, rough=.5, relief=.5, net=0, brown=0, petal=True))
     sg, ro = green('orchid-stem', (.10, .15, .05)), green('orchid-root', (.42, .46, .33), .7)
     for i in range(6):
         a = (i % 2) * math.pi + r.uniform(-.25, .25)
@@ -551,7 +551,7 @@ def orchid(r):
             y = np.cross(x, f)
             for b, L, W, gg, wp in ((1.57, .042, .024, fg, sw), (3.75, .040, .024, fg, sw), (5.67, .040, .024, fg, sw), (.12, .046, .058, fg, pw), (3.02, .046, .058, fg, pw), (4.71, .022, .022, pg, sw)):
                 d = unit(x * math.cos(b) + y * math.sin(b) + f * (.12 if gg is fg else .9))
-                leaf(gg, q + d * .002, d, unit(np.cross(d, f)), L * sc, W * sc, wp, r, droop=.35 if gg is fg else -1.2, fold=.05, cup=-.12, wave=.03, rows=8, cols=6)
+                leaf(gg, q + d * .002, d, unit(np.cross(d, f)), L * sc, W * sc, wp, r, droop=.35 if gg is fg else -1.2, fold=.03, cup=-.16, wave=.05, rows=12, cols=6)
     for g in (lg, fg, pg, sg, ro):
         g.build()
 
