@@ -3,6 +3,7 @@
 A triangle's material may end in `@part`; each part becomes its own node, turning about its pivot.
 """
 from functools import lru_cache
+import fcntl
 import json
 import math
 from pathlib import Path
@@ -21,8 +22,21 @@ LIB = {
     'glass': ((.010, .016, .014), .03, 0, dict(alpha=.42)),
     'darkglass': ((.02, .022, .022), .04, 0, dict(alpha=.62)),
     'lens': ((.03, .032, .034), .03, 0, dict(alpha=.12)),
-    'redlens': ((.42, .006, .006), .08, 0, dict(alpha=.72, coat=1)),
+    'gap': ((.004, .004, .004), .9, 0, {}),
+    'redlens': ((.26, .002, .003), .10, 0, dict(alpha=.86)),
     'redin': ((.35, .02, .02), .25, .3, dict(emit=(.10, .002, .002))),
+    'redback': ((.16, .012, .012), .35, .5, {}),
+    'carpet': ((.012, .012, .013), .98, 0, dict(tex=('weave', .012))),
+    'bedliner': ((.014, .014, .015), .80, 0, dict(tex=('grain', .04))),
+    'blue': ((.004, .03, .55), .08, 0, dict(alpha=.80, emit=(.0, .02, .25))),
+    'signlight': ((.85, .80, .62), .35, 0, dict(emit=(.55, .48, .30))),
+    'steelrim': ((.24, .245, .25), .42, .6, {}),
+    'chromerim': ((.72, .73, .74), .08, 1, {}),
+    'canvas': ((.42, .36, .26), .95, 0, dict(tex=('weave', .010))),
+    'tape': ((.012, .012, .012), .72, 0, dict(tex=('leather', .05))),
+    'wicker': ((.30, .17, .075), .72, 0, {}),
+    'bottle': ((.55, .58, .60), .35, 0, dict(alpha=.80)),
+    'white': ((.75, .75, .73), .4, 0, dict(coat=.8)),
     'amber': ((.75, .20, .01), .18, 0, dict(coat=.6)),
     'reflector': ((.30, .31, .32), .28, .8, {}),
     'bulb': ((.80, .84, .88), .04, .1, dict(emit=(.25, .27, .3), coat=1)),
@@ -296,9 +310,13 @@ def write(mesh, id, title, tags, pivots=None, copies=None, colours=None):
                 for k in range(3):
                     v = c[k] * (r if k != 1 else 1) + t[k]
                     lo[k], hi[k] = min(lo[k], v), max(hi[k], v)
+    entry = {'title': title, 'tags': sorted(tags), 'size_m': [round(hi[k] - lo[k], 3) for k in range(3)],
+             'triangles': total, 'bytes': len(out), 'sources': {}, 'own_textures': True}
     index = ROOT / 'index.json'
-    data = json.loads(index.read_text()) if index.exists() else {}
-    data[id] = {'title': title, 'tags': sorted(tags), 'size_m': [round(hi[k] - lo[k], 3) for k in range(3)],
-                'triangles': total, 'bytes': len(out), 'sources': {}, 'own_textures': True}
-    index.write_text(json.dumps(dict(sorted(data.items())), indent=1, ensure_ascii=False) + '\n')
-    print(f'{id}: {total} tris, {len(out) / 1e6:.2f} MB, {data[id]["size_m"]} m')
+    with open(index, 'a+') as f:                 # locked, so several vehicles can build at once
+        fcntl.flock(f, fcntl.LOCK_EX)
+        f.seek(0)
+        data = {**json.loads(f.read() or '{}'), id: entry}
+        f.truncate(0)
+        f.write(json.dumps(dict(sorted(data.items())), indent=1, ensure_ascii=False) + '\n')
+    print(f'{id}: {total} tris, {len(out) / 1e6:.2f} MB, {entry["size_m"]} m')

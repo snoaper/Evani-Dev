@@ -163,128 +163,384 @@ def saddle(length=.270, wide=.145, mat='saddle'):
     return m
 
 
-def city():
-    """Diamond-frame city bicycle with disc brakes, mudguards and one sprocket."""
-    r, m = .345, Mesh()
-    rear, front, bb = (-.440, 0, r), (.630, 0, r), (0, 0, r - .068)
-    a = math.radians(72.5)
-    up = (-math.cos(a), 0, math.sin(a))
-    seat_top, sp = add(bb, up, .50), add(bb, up, .76)
-    fork = (-math.cos(math.radians(71)), 0, math.sin(math.radians(71)))
-    crown = add(add(front, fork, .395), (.045 * fork[2], 0, .045 * -fork[0]), -1)
-    head = add(crown, fork, .145)
-    P = 'paint'
+def wrap(circles):
+    """Chain path round circles in x, z: each is (centre, radius, +1 anticlockwise or -1 clockwise)."""
+    ends = []
+    for (c0, r0, s0), (c1, r1, s1) in zip(circles, circles[1:] + circles[:1]):
+        d = (c1[0] - c0[0], c1[1] - c0[1])
+        ln = math.hypot(*d)
+        k = (s1 * r1 - s0 * r0) / ln
+        h = math.sqrt(1 - k * k)
+        u = (d[0] / ln, d[1] / ln)
+        n = (-h * u[1] + k * u[0], h * u[0] + k * u[1])
+        ends.append(((c0[0] - s0 * r0 * n[0], c0[1] - s0 * r0 * n[1]), (c1[0] - s1 * r1 * n[0], c1[1] - s1 * r1 * n[1])))
+    pts = []
+    for i, (c, r, s) in enumerate(circles):
+        a, b = ends[i - 1][1], ends[i][0]
+        q0, q1 = math.atan2(a[1] - c[1], a[0] - c[0]), math.atan2(b[1] - c[1], b[0] - c[0])
+        turn = (q1 - q0) * s % (2 * math.pi) * s
+        k = max(int(abs(turn) / .13), 2)
+        pts += [(c[0] + r * math.cos(q0 + turn * j / k), c[1] + r * math.sin(q0 + turn * j / k)) for j in range(k + 1)]
+    return pts
 
-    def bar(p, q, r0, r1=None, mat=P, seg=20, oval=0.):
-        n = 14
+
+def pitch(teeth):
+    return .0127 / 2 / math.sin(math.pi / teeth)
+
+
+CITY = dict(
+    title='City bicycle', tags=['bicycle', 'bike', 'commuter', 'cycle'],
+    r=.345, tyre=.040, knobs=0, spokes=32, rear=-.440, front=.630, drop=.068, seat_angle=72.5, head_angle=71, rake=.045,
+    seat_tube=.50, saddle_at=.76, fork=.395, head=.145, tubes=(.0165, .0205, .0165), frame='diamond', forks='rigid', brakes='disc',
+    bars='swept', stem=(.075, .038), spacer=.034, guards=True, lamps=True, stand=True, rack=False, basket=False, bottle=False,
+    ring=44, cogs=(18,), crank=.170, saddle=(.270, .145), flat_pedals=True, stabilisers=False, battery=False, second=0., wheel_mat='rimblack',
+    limit=(48000, 30000), colours=None)
+
+
+def bicycle(**spec):
+    """Build a bicycle from its geometry. The drive is on the right-hand side."""
+    s = {**CITY, **spec}
+    r, m, P = s['r'], Mesh(), 'paint'
+    rear, front, bb = (s['rear'], 0, r), (s['front'], 0, r), (0, 0, r - s['drop'])
+    a, h = math.radians(s['seat_angle']), math.radians(s['head_angle'])
+    up, fork = (-math.cos(a), 0, math.sin(a)), (-math.cos(h), 0, math.sin(h))
+    seat_top, sp = add(bb, up, s['seat_tube']), add(bb, up, s['saddle_at'])
+    crown = add(add(front, fork, s['fork']), (s['rake'] * fork[2], 0, -s['rake'] * fork[0]), -1)
+    head = add(crown, fork, s['head'])
+    t0, t1, t2 = s['tubes']
+    sus = s['forks'] == 'suspension'
+    fat = max(s['tyre'] / 2 + .012, .030)
+
+    def bar(p, q, r0, r1=None, mat=P, seg=20, n=14):
         r1 = r1 or r0
-        t = tube([add(p, add(q, p, -1), i / n) for i in range(n + 1)], [r0 + (r1 - r0) * i / n for i in range(n + 1)], mat, seg)
-        m.join(t)
-    bar(add(crown, fork, .012), add(head, fork, -.012), .0215)
-    for p in (add(crown, fork, .004), add(head, fork, -.004)):
-        bar(add(p, fork, -.006), add(p, fork, .006), .0235, mat='black')
-    bar(add(head, fork, -.040), add(seat_top, up, -.030), .0165)
-    bar(add(crown, fork, .040), bb, .0205)
-    bar(bb, seat_top, .0165)
-    # Weld beads, which show where tubes meet
-    for p, d, k in ((add(head, fork, -.040), add(seat_top, head, -1), .0165), (add(crown, fork, .040), add(bb, crown, -1), .0205),
-                    (seat_top, up, .0165)):
+        m.join(tube([add(p, add(q, p, -1), i / n) for i in range(n + 1)], [r0 + (r1 - r0) * i / n for i in range(n + 1)], mat, seg))
+
+    def bead(p, d, k):
+        """Weld bead where a tube meets another."""
         d = unit(d)
-        c = add(p, d, .0255 if k != .0165 or p is not seat_top else -.004)
-        side = unit((-d[2], 0, d[0]))
+        c, side = add(p, d, t1 + .005), unit((-d[2], 0, d[0]))
         ring = [add(add(c, side, (k + .0006) * math.cos(q)), (0, 1, 0), (k + .0006) * math.sin(q)) for q in (2 * math.pi * i / 40 for i in range(40))]
-        m.join(tube(ring, [.0022 + .0005 * (i % 2) for i in range(40)], P if p is not seat_top else 'black', 6, closed=True))
-    m.join(lathe([(.0, -.036), (.017, -.036), (.0215, -.034), (.0215, .034), (.017, .036), (0, .036)], P, 40), at=bb)
-    for s in (-1, 1):
-        m.join(tube(bend([(-.018, s * .022, bb[2]), (-.120, s * .034, bb[2] + .004), (-.30, s * .062, r - .006), (rear[0] - .004, s * .066, r)], radius=.10),
-                    .0095, P, 14))
-        m.join(tube(bend([add(add(seat_top, up, -.035), (0, s * .012, 0)), add(add(seat_top, up, -.075), (-.05, s * .040, -.03)), (rear[0], s * .066, r + .012)], radius=.12),
-                    .0075, P, 14))
-        m.join(pad((.036, .006, .034), .003, P), at=(rear[0], s * .066, r + .002))
-        m.join(tube(bend([add(crown, (0, s * .010, 0)), add(crown, add((0, s * .054, 0), fork, -.012)), add(add(front, fork, .15), (.012, s * .055, 0)), (front[0], s * .055, r)], radius=.06),
-                    .0125, P, 16))
-        m.join(pad((.028, .006, .030), .003, P), at=(front[0], s * .055, r))
+        m.join(tube(ring, [.0022 + .0005 * (i % 2) for i in range(40)], P, 6, closed=True))
+    bar(add(crown, fork, .012), add(head, fork, -.012), t1 + .001)
+    for p in (add(crown, fork, .004), add(head, fork, -.004)):
+        bar(add(p, fork, -.006), add(p, fork, .006), t1 + .003, mat='black')
+    low = add(crown, fork, min(.040, s['head'] * .3))
+    stoker = add(bb, (-s['second'], 0, 0)) if s['second'] else None
+    if stoker:                                   # tandem: the back rider sits behind the first frame
+        rear = (rear[0] - s['second'], 0, r)
+        bar(bb, stoker, t1 + .004)
+    hub_bb = stoker or bb
+    rear_top = add(stoker, up, s['seat_tube'] * .90) if stoker else seat_top
+    if s['frame'] == 'diamond':
+        high = add(head, fork, -min(.040, s['head'] * .3))
+        bar(high, add(seat_top, up, -.030), t0)
+        bar(low, bb, t1)
+        bead(high, add(seat_top, head, -1), t0)
+        bead(low, add(bb, crown, -1), t1)
+        if stoker:
+            bar(add(seat_top, up, -.030), add(rear_top, up, -.030), t0)
+            bar(low, stoker, t0 * .9)
+    elif s['frame'] == 'step':
+        path = bend([low, add(bb, (.17, 0, .06)), add(bb, (.02, 0, .01))], radius=.16)
+        m.join(tube(path, t1 + .004, P, 20))
+        path = bend([add(head, fork, -.05), add(bb, (.17, 0, .19)), add(bb, up, .17)], radius=.18)
+        m.join(tube(path, t0, P, 18))
+    else:                                        # one big beam with a hinge, for folding bikes
+        mid = add(bb, (.02, 0, .10))
+        m.join(tube(bend([add(low, fork, .03), ((low[0] + mid[0]) / 2, 0, (low[2] + mid[2]) / 2 - .01), mid], radius=.1), t1 + .008, P, 24))
+        c = ((low[0] + mid[0]) / 2, 0, (low[2] + mid[2]) / 2 - .008)
+        m.join(pad((.030, 2 * t1 + .030, 2 * t1 + .034), .008, 'black'), at=c)
+        m.join(tube(bend([add(c, (.0, t1 + .018, .02)), add(c, (.05, t1 + .024, .015)), add(c, (.10, t1 + .018, .012))], radius=.02), .005, 'alloy', 10))
+        bar(mid, add(rear_top, up, -.12), t0)
+    bar(bb, seat_top, t2)
+    if stoker:
+        bar(stoker, rear_top, t2)
+    for c in ([bb, stoker] if stoker else [bb]):
+        m.join(lathe([(.0, -.036), (.017, -.036), (.0215, -.034), (.0215, .034), (.017, .036), (0, .036)], P, 40), at=c)
+    if sus:
+        slim_ = .016
+        bar(add(crown, fork, -.012), add(crown, fork, .012), .024, mat='black')
+        m.join(pad((.050, 2 * fat + .105, .034), .014, 'black'), at=add(crown, fork, -.018))
+    for e in (-1, 1):
+        x = rear[0]
+        m.join(tube(bend([(hub_bb[0] - .018, e * .022, bb[2]), (hub_bb[0] - .085 - r * .1, e * (fat + .006), bb[2] + .004), (x * .62 + hub_bb[0] * .38, e * (fat + .026), r - .006), (x - .004, e * .066, r)], radius=.10),
+                    t0 * .57, P, 14))
+        m.join(tube(bend([add(add(rear_top, up, -.035 if s['frame'] == 'diamond' else -.12), (0, e * .012, 0)), add(add(rear_top, up, -.075 if s['frame'] == 'diamond' else -.15), (-.05, e * (fat + .010), -.03)), (x, e * .066, r + .012)], radius=.12),
+                    t0 * .46, P, 14))
+        m.join(pad((.036, .006, .034), .003, P), at=(x, e * .066, r + .002))
+        if sus:
+            y = fat + .030
+            top_, axle = add(crown, (0, e * y, 0)), (front[0], e * y, r)
+            leg = add(add(axle, (-s['rake'] * fork[2], 0, s['rake'] * fork[0])), fork, .0)
+            mid = add(leg, fork, s['fork'] * .56)
+            bar(add(top_, fork, .004), mid, slim_, mat='chrome', seg=24)
+            bar(add(mid, fork, .008), add(leg, fork, -.02), .0215, .0195, P, 24)
+            bar(add(mid, fork, .012), add(mid, fork, -.002), .0232, mat='black', seg=24)
+            m.join(pad((.050, .012, .050), .006, P), at=add(axle, (-.012, 0, 0)))
+            if e > 0:
+                arch = [add(add(leg, fork, s['fork'] * .53), (.012 + .022 * math.sin(math.pi * i / 12), 0, 0)) for i in range(13)]
+                m.join(tube([(p[0], y * math.cos(math.pi * i / 12), p[2] + .055 * math.sin(math.pi * i / 12)) for i, p in enumerate(arch)], .010, P, 12))
+        else:
+            m.join(tube(bend([add(crown, (0, e * .010, 0)), add(crown, add((0, e * (fat + .022), 0), fork, -.012)), add(add(front, fork, s['fork'] * .38), (.012, e * .055, 0)), (front[0], e * .055, r)], radius=.06),
+                        .0125 if t1 > .018 else .0115, P, 16))
+        m.join(pad((.028, .006, .030), .003, P), at=(front[0], e * .055, r))
         for x in (rear[0], front[0]):
-            m.join(lathe([(.0095, 0), (.0095, .006), (.006, .009), (0, .009)], 'steel', 6), at=(x, s * (.069 if x < 0 else .058), r), mirror=s < 0)
-    # Seat post, clamp and saddle
-    bar(add(seat_top, up, -.02), sp, .0136, mat='black')
-    bar(add(seat_top, up, -.004), add(seat_top, up, .012), .0195, mat='alloy')
-    m.join(pad((.045, .044, .020), .006, 'alloy'), at=add(sp, (0, 0, .004)))
-    m.join(saddle(), at=add(sp, (.012, 0, .058)))
-    # Steerer spacers, stem, handlebar, grips, levers and bell
-    bar(head, add(head, fork, .034), .0175, mat='black')
-    st = add(head, fork, .020)
-    grip = add(st, (.075, 0, .038))
+            m.join(lathe([(.0095, 0), (.0095, .006), (.006, .009), (0, .009)], 'steel', 6), at=(x, e * (.069 if x < 0 else .058), r), mirror=e < 0)
+    # Seat posts and saddles
+    for base in ([0, s['second']] if stoker else [0]):
+        st_, sp_ = (seat_top, sp) if not base else (rear_top, add(sp, (-base, 0, -.03)))
+        bar(add(st_, up, -.02), sp_, .0136 if s['frame'] != 'fold' else .0165, mat='black' if s['frame'] != 'fold' else 'alloy')
+        bar(add(st_, up, -.004), add(st_, up, .012), t2 + .003, mat='alloy')
+        m.join(tube(bend([add(st_, (-.02, .006, .004)), add(st_, (-.03, .030, .002)), add(st_, (.02, .034, .0))], radius=.02), .0034, 'alloy', 8))
+        m.join(pad((.045, .044, .020), .006, 'alloy'), at=add(sp_, (0, 0, .004)))
+        m.join(saddle(*s['saddle']), at=add(sp_, (.012, 0, .058)))
+    # Steerer, stem and handlebar
+    bar(head, add(head, fork, s['spacer']), .0175 if s['frame'] != 'fold' else .019, mat='black')
+    st = add(head, fork, s['spacer'] - .014)
+    grip = add(st, (s['stem'][0], 0, s['stem'][1]))
     bar(st, grip, .0165, .0150, 'black')
     bar(add(st, fork, -.018), add(st, fork, .018), .0190, mat='black')
-    bars = bend([add(grip, (-.075, -.315, .030)), add(grip, (-.010, -.16, .022)), add(grip, (0, -.05, 0)), grip,
-                 add(grip, (0, .05, 0)), add(grip, (-.010, .16, .022)), add(grip, (-.075, .315, .030))], radius=.06)
-    m.join(tube(bars, .0111, 'black', 16))
-    for s in (-1, 1):
-        g0, g1 = add(grip, (-.0752, s * .3155, .030)), add(grip, (-.0265, s * .200, .0244))
+    B = s['bars']
+    half = dict(swept=[(0, .05, 0), (-.010, .16, .022), (-.075, .315, .030)], flat=[(0, .06, 0), (-.012, .20, .010), (-.040, .370, .014)],
+                high=[(0, .05, 0), (.010, .10, .10), (-.045, .22, .125), (-.120, .300, .115)],
+                bmx=[(0, .05, 0), (.004, .175, .185), (-.018, .235, .200), (-.050, .355, .212)],
+                drop=[(0, .06, 0), (.0, .195, .0), (.078, .205, -.006), (.088, .212, -.080), (.030, .218, -.132), (-.055, .222, -.140)],
+                stoker=None)[B]
+    full = [add(grip, (x, -y, z)) for x, y, z in reversed(half)] + [grip] + [add(grip, p) for p in half]
+    m.join(tube(bend(full, radius=.06 if B != 'drop' else .055), .0111, 'black' if B != 'bmx' else 'chrome', 16))
+    if B == 'bmx':
+        bar(add(grip, (.003, -.135, .135)), add(grip, (.003, .135, .135)), .008, mat='chrome')
+    if stoker:
+        g2 = add(sp, (-.02, 0, -.10))
+        bar(add(g2, (.02, 0, 0)), add(g2, (-.10, 0, .08)), .013, mat='black')
+        k = [add(g2, (-.24, -.24, .10)), add(g2, (-.10, -.20, .09)), add(g2, (-.10, 0, .08)), add(g2, (-.10, .20, .09)), add(g2, (-.24, .24, .10))]
+        m.join(tube(bend(k, radius=.05), .0111, 'black', 14))
+        for e in (0, -1):
+            m.join(tube([k[e], add(k[e], add(k[1 if not e else -2], k[e], -1), .75)], .0160, 'grip', 16))
+    for e in (-1, 1):
+        g0, g1 = [add(grip, (p[0], e * p[1], p[2])) for p in (half[-1], half[-2])]
+        run = .115 / math.dist(g0, g1) if s['r'] > .28 or B != 'high' else .5
         n = 60
-        m.join(tube([add(g0, add(g1, g0, -1), i / n) for i in range(n + 1)], [.0165 - (.0012 if i % 3 == 0 else 0) + (.002 if i in (0, n) else 0) for i in range(n + 1)],
-                    'grip', 18))
-        c = add(grip, (-.018, s * .178, .0235))
-        m.join(tube([add(c, (0, -s * .008, 0)), add(c, (0, s * .010, 0))], .0165, 'black', 18))
-        m.join(tube(bend([add(c, (.012, 0, -.006)), add(c, (.040, s * .012, -.014)), add(c, (.030, s * .070, -.022)), add(c, (-.006, s * .122, -.020))], radius=.02),
-                    .0052, 'alloy', 10))
-        hose = [add(c, (.030, -s * .004, -.008)), add(c, (.085, -s * .07, -.02)), add(crown, (.055, s * .03, .12))]
-        hose += [add(add(front, fork, .25), (.022, .050, 0)), add(front, (.004, .067, .10))] if s > 0 else [add(crown, (-.05, -.03, .02)), add(bb, (.05, -.03, .05)), (-.12, .044, bb[2] + .020), (-.30, .070, r + .020), (rear[0] + .034, .052, r + .078)]
-        m.join(tube(bend(hose, radius=.08), .0025, 'black', 8))
-    m.join(lathe([(.021, -.004), (.021, .004), (.017, .012), (.008, .0165), (0, .017)], 'chrome', 36, 'z'), at=add(grip, (.002, .085, .026)))
-    # Wheels, rotors, calipers and mudguards
-    w = bike_wheel(r, .040)
-    parts = Mesh().join(Mesh().join(w).part('wheel_front')).join(Mesh().join(bike_wheel(r, .040, rear=True)).part('wheel_rear'))
-    for x, y in ((front[0], .046), (rear[0], .046)):
-        m.join(rotor(), at=(x, y, r)).join(rotor(), at=(x, y - .0018, r), mirror=True)
-        m.join(pad((.050, .030, .034), .007, 'black'), at=(x + (-.052 if x > 0 else .010), y + .004, r + (.052 if x > 0 else .078)))
-    for x, s0, s1 in ((rear[0], -.12, math.pi * .98), (front[0], math.pi * .22, math.pi * 1.08)):
-        rows = []
-        for i in range(61):
-            q = s0 + (s1 - s0) * i / 60
-            row = []
-            for j in range(-6, 7):
-                k = j / 6 * 1.25
-                rr = r + .010 + .012 * math.cos(k)
-                row.append((x + rr * math.cos(q), .027 * math.sin(k), r + rr * math.sin(q)))
-            rows.append(row)
-        m.grid(rows, 'guard')
-        m.grid([[add(p, (p[0] - x, 0, p[2] - r), -.004) for p in row] for row in rows], 'guard', flip=True)
-        q = s1 - .35 if x < 0 else s1 - .25
-        for s in (-1, 1):
-            m.join(tube([(x, s * (.072 if x < 0 else .062), r), (x + (r + .02) * math.cos(q), s * .026, r + (r + .02) * math.sin(q))], .0018, 'steel', 6))
-    # Drive on the right-hand side
-    y, big, small = -.046, 44, 18
-    m.join(sprocket(big, y, .74, 'black', 5), at=(bb[0], 0, bb[2])).join(sprocket(small, y, .45), at=(rear[0], 0, r))
-    rb, rs = .0127 / 2 / math.sin(math.pi / big), .0127 / 2 / math.sin(math.pi / small)
-    m.join(chain(belt((rear[0], r), rs, (bb[0], bb[2]), rb), y))
+        c = add(g0, add(g1, g0, -1), min(run * 1.20, .80))
+        d = unit(add(g1, g0, -1))
+        if B != 'drop':
+            m.join(tube([add(g0, add(g1, g0, -1), (i / n) * min(run, .75) - .004) for i in range(n + 1)], [.0165 - (.0012 if i % 3 == 0 else 0) + (.002 if i in (0, n) else 0) for i in range(n + 1)], 'grip', 18))
+            m.join(tube([add(c, d, -.009), add(c, d, .010)], .0165, 'black', 18))
+            o = unit((-d[0], -d[1], 0))
+            f = (o[1] * -e, o[0] * e, 0)
+            f = f if f[0] > 0 else (-f[0], -f[1], 0)
+            m.join(tube(bend([add(c, f, .012), add(add(c, f, .040), o, .012), add(add(add(c, f, .042), o, .060), (0, 0, -.018)), add(add(add(c, f, .024), o, .108), (0, 0, -.018))], radius=.02), .0052, 'alloy', 10))
+            out = add(add(c, f, .030), (0, 0, -.008))
+        else:
+            wrap_ = bend([add(grip, (x, e * y, z)) for x, y, z in half[1:]], radius=.055)
+            m.join(tube(wrap_, .0158, 'tape', 18))
+            hood = add(grip, (.092, e * .206, .006))
+            m.join(tube([add(hood, (-.050, 0, -.008)), hood, add(hood, (.030, 0, .012)), add(hood, (.044, 0, .034))], [.0155, .0172, .0165, .0110], 'grip', 16))
+            m.join(tube(bend([add(hood, (.030, 0, .006)), add(hood, (.050, e * .004, -.030)), add(hood, (.030, e * .014, -.085)), add(hood, (.024, e * .020, -.105))], radius=.03), [.006] * 100, 'black', 10))
+            out = add(hood, (-.04, -e * .008, -.012))
+        if s['brakes'] != 'none':
+            hose = [out, add(out, (.050, -e * .05, -.02)), add(crown, (.055, e * .03, .10))]
+            if e > 0:
+                hose += [add(add(front, fork, s['fork'] * .60), (.022, .050, 0)), add(front, (.004, .067, .10))] if s['brakes'] == 'disc' else [add(crown, (.030, .012, .02))]
+            else:
+                hose += [add(crown, (-.05, -.03, .02)), add(bb, (.05, -.03, .05)), (hub_bb[0] - .12, .044, bb[2] + .020), (rear[0] * .68 + hub_bb[0] * .32, .070, r + .020), (rear[0] + .034, .052, r + .078)] if s['brakes'] == 'disc' else [add(head, (-.04, -.018, -.02)), add(seat_top, (.03, -.020, -.035)), add(rear_top, (-.055, 0, -.055))]
+            m.join(tube(bend(hose, radius=.08 if s['r'] > .28 else .04), .0025, 'black', 8))
+    if s['lamps']:
+        m.join(lathe([(.021, -.004), (.021, .004), (.017, .012), (.008, .0165), (0, .017)], 'chrome', 36, 'z'), at=add(grip, (.002, .085, .026)))
+    # Wheels and brakes
+    wa = Mesh().join(bike_wheel(r, s['tyre'], s['spokes'], knobs=s['knobs']))
+    wb = Mesh().join(bike_wheel(r, s['tyre'], s['spokes'], hub=.030 if s['battery'] else .018, knobs=s['knobs'], rear=True))
+    if s['battery']:
+        wb.join(lathe([(.0, -.030), (.070, -.030), (.088, -.022), (.088, .022), (.070, .030), (0, .030)], 'black', 60))
+    if s['wheel_mat'] != 'rimblack':
+        for w in (wa, wb):
+            w.t = [(i, j, k, s['wheel_mat'] if q == 'rimblack' else q) for i, j, k, q in w.t]
+    parts = Mesh().join(wa.part('wheel_front')).join(wb.part('wheel_rear'))
+    if s['brakes'] == 'disc':
+        for x, y in ((front[0], .046), (rear[0], .046)):
+            m.join(rotor(), at=(x, y, r)).join(rotor(), at=(x, y - .0018, r), mirror=True)
+            m.join(pad((.050, .030, .034), .007, 'black'), at=(x + (-.052 if x > 0 else .010), y + .004, r + (.052 if x > 0 else .078)))
+    elif s['brakes'] == 'rim':
+        w = s['tyre'] / 2
+        for p, d in ((add(crown, (.034, 0, .004)), 1), ((rear[0] + (rear_top[0] - rear[0]) * .55, 0, 0), -1)):
+            if d < 0:
+                q = math.atan2(rear_top[2] - r, rear_top[0] - rear[0])
+                p = (rear[0] + (r + .035) * math.cos(q) - .03, 0, r + (r + .035) * math.sin(q) + .01)
+            c = front if d > 0 else rear
+            v = unit((c[0] - p[0], 0, c[2] - p[2]))
+            m.join(tube([add(p, (-.03 * d, 0, 0)), add(p, (.008 * d, 0, 0))], .008, 'black', 14))
+            for e in (-1, 1):
+                m.join(tube(bend([add(p, (0, -e * .004, 0)), add(add(p, (0, e * (w + .020), 0)), v, .018), add(add(p, (0, e * (w + .014), 0)), v, .052)], radius=.02), [.0075] * 60, 'black', 10))
+                m.join(pad((.045, .008, .011), .003, 'rubber'), at=add(add(p, (0, e * (w * .78 + .008), 0)), v, .035 + s['tyre'] * .9))
+    if s['guards']:
+        for x, s0, s1 in ((rear[0], -.12, math.pi * .98), (front[0], math.pi * .22, math.pi * 1.08)):
+            rows, w = [], s['tyre'] / 2 + .007
+            for i in range(61):
+                q = s0 + (s1 - s0) * i / 60
+                rows.append([(x + (r + .010 + .012 * math.cos(j / 6 * 1.25)) * math.cos(q), w * math.sin(j / 6 * 1.25), r + (r + .010 + .012 * math.cos(j / 6 * 1.25)) * math.sin(q)) for j in range(-6, 7)])
+            m.grid(rows, 'guard')
+            m.grid([[add(p, (p[0] - x, 0, p[2] - r), -.012) for p in row] for row in rows], 'guard', flip=True)
+            q = s1 - .35 if x < 0 else s1 - .25
+            for e in (-1, 1):
+                m.join(tube([(x, e * (.072 if x < 0 else .062), r), (x + (r + .02) * math.cos(q), e * .026, r + (r + .02) * math.sin(q))], .0018, 'steel', 6))
+    # Drive
+    y, big, cogs = -.046, s['ring'], s['cogs']
+    pick_ = cogs[len(cogs) // 2]
+    step = .0040
+    y0 = y + (len(cogs) // 2) * step * -1
+    c0, c1 = (hub_bb[0], hub_bb[2]), (rear[0], r)
+    m.join(sprocket(big, y, .74, 'black', 5), at=(bb[0], 0, bb[2]))
+    for i, k in enumerate(cogs):
+        m.join(sprocket(k, y0 + i * step, .45 if len(cogs) == 1 else .70), at=(rear[0], 0, r))
+    if stoker:
+        m.join(sprocket(big, y, .74, 'black', 5), at=stoker)
+        m.join(sprocket(32, -y, .74, 'black', 5), at=stoker).join(sprocket(32, -y, .74, 'black', 5), at=bb)
+        m.join(chain(wrap([((stoker[0], bb[2]), pitch(32), -1), ((bb[0], bb[2]), pitch(32), -1)][::-1]), -y))
+    if len(cogs) > 1:
+        ja, jb = (rear[0] + .010, r - .082), (rear[0] + .034, r - .150)
+        rj = pitch(11)
+        m.join(chain(wrap([(c0, pitch(big), -1), (jb, rj, -1), (ja, rj, 1), (c1, pitch(pick_), -1)]), y))
+        for c in (ja, jb):
+            m.join(sprocket(11, y, .35, 'black'), at=(c[0], 0, c[1]))
+            m.join(tube([(c[0], y - .010, c[1]), (c[0], y + .010, c[1])], .006, 'steel', 10))
+        for e in (-1, 1):
+            m.join(tube([(ja[0], y + e * .008, ja[1]), (jb[0], y + e * .008, jb[1])], [.010, .008], 'black', 10))
+        m.join(pad((.034, .026, .040), .009, 'black'), at=(rear[0] + .004, y - .022, r - .040))
+        m.join(tube([(rear[0] + .002, y - .026, r - .010), (ja[0], y - .020, ja[1])], .011, 'black', 12))
+    else:
+        m.join(chain(wrap([(c0, pitch(big), -1), (c1, pitch(pick_), -1)]), y))
     q = -.55
-    for s in (-1, 1):
-        d = (s * math.cos(q), 0, s * math.sin(q))
-        c0, c1 = add(bb, (0, -s * .056, 0)), add(add(bb, (0, -s * .066, 0)), d, .170)
-        bar(add(c0, d, -.014), add(c1, d, .010), .0135, .0100, 'alloy', 16)
-        m.join(tube([add(c0, (0, s * .03, 0)), add(c0, (0, -s * .012, 0))], .0150, 'alloy', 24))
-        pd = add(c1, (0, -s * .058, 0))
-        m.join(tube([add(c1, (0, -s * .004, 0)), add(pd, (0, -s * .046, 0))], .0068, 'steel', 12))
-        for f in (-1, 1):
-            m.join(pad((.014, .088, .022), .004, 'black'), at=add(pd, (f * .040, 0, 0)))
-            m.join(pad((.082, .010, .018), .004, 'black'), at=add(pd, (0, f * .040, 0)))
-            m.join(pad((.004, .040, .010), .0015, 'amber'), at=add(pd, (f * .0475, 0, 0)))
-    # Lamps and kickstand
-    m.join(lathe([(.012, -.030), (.019, -.018), (.0225, .006), (.0225, .014), (.020, .016)], 'black', 32, 'x'), at=add(crown, (.060, 0, .050)))
-    m.join(lathe([(.0205, .014), (.016, .017), (0, .019)], 'bulb', 32, 'x'), at=add(crown, (.060, 0, .050)))
-    bar(add(crown, (.0, 0, .045)), add(crown, (.036, 0, .048)), .005, mat='black', seg=10)
-    m.join(pad((.022, .050, .034), .008, 'redlens'), at=(rear[0] - .262, 0, r + .262))
-    m.join(tube(bend([(-.055, .030, bb[2] - .006), (-.075, .060, bb[2] - .03), (-.150, .150, .012)], radius=.03), .0085, 'alloy', 12))
-    m.join(pad((.034, .026, .014), .005, 'black'), at=(-.152, .152, .008))
-    slim(m, 48000)
-    slim(parts, 30000)
+    for c in ([bb, stoker] if stoker else [bb]):
+        for e in (-1, 1):
+            d = (e * math.cos(q), 0, e * math.sin(q))
+            k0, k1 = add(c, (0, -e * .056, 0)), add(add(c, (0, -e * .066, 0)), d, s['crank'])
+            bar(add(k0, d, -.014), add(k1, d, .010), .0135, .0100, 'alloy', 16)
+            m.join(tube([add(k0, (0, e * .03, 0)), add(k0, (0, -e * .012, 0))], .0150, 'alloy', 24))
+            pd = add(k1, (0, -e * .058, 0))
+            m.join(tube([add(k1, (0, -e * .004, 0)), add(pd, (0, -e * .046, 0))], .0068, 'steel', 12))
+            if s['flat_pedals']:
+                for f in (-1, 1):
+                    m.join(pad((.014, .088, .022), .004, 'black'), at=add(pd, (f * .040, 0, 0)))
+                    m.join(pad((.082, .010, .018), .004, 'black'), at=add(pd, (0, f * .040, 0)))
+                    m.join(pad((.004, .040, .010), .0015, 'amber'), at=add(pd, (f * .0475, 0, 0)))
+            else:
+                m.join(pad((.070, .052, .014), .006, 'black'), at=pd)
+    # Extras
+    if s['lamps']:
+        for p, mat in ((lathe([(.012, -.030), (.019, -.018), (.0225, .006), (.0225, .014), (.020, .016)], 'black', 32, 'x'), 0), (lathe([(.0205, .014), (.016, .017), (0, .019)], 'bulb', 32, 'x'), 0)):
+            m.join(p, at=add(crown, (.060, 0, .050)))
+        bar(add(crown, (.0, 0, .045)), add(crown, (.036, 0, .048)), .005, mat='black', seg=10)
+        m.join(pad((.022, .050, .034), .008, 'redlens'), at=(rear[0] - r * .76, 0, r * 1.76) if not s['rack'] else (rear[0] - .20, 0, 2 * r + .045))
+    if s['stand']:
+        z = bb[2]
+        m.join(tube(bend([(-.055, .030, z - .006), (-.075, .060, z - .03), (-.150, .150, .012)], radius=.03), .0085, 'alloy', 12))
+        m.join(pad((.034, .026, .014), .005, 'black'), at=(-.152, .152, .008))
+    if s['rack']:
+        z = 2 * r + .050
+        loop = bend([(rear[0] + .17, .055, z), (rear[0] - .18, .065, z), (rear[0] - .20, 0, z), (rear[0] - .18, -.065, z), (rear[0] + .17, -.055, z)], radius=.03)
+        m.join(tube(loop, .005, 'black', 10))
+        for y_ in (-.02, .02):
+            bar((rear[0] + .17, y_, z), (rear[0] - .19, y_, z), .004, mat='black', seg=8)
+        for x in (.12, 0, -.12):
+            bar((rear[0] + x, -.060, z), (rear[0] + x, .060, z), .004, mat='black', seg=8)
+        for e in (-1, 1):
+            for x in (.08, -.12):
+                bar((rear[0] + x, e * .060, z), (rear[0], e * .076, r + .01), .0045, mat='black', seg=8)
+    if s['basket']:
+        c = add(head, (.20, 0, -.03))
+        tops, lows = (.170, .125, .13), (.130, .095, -.11)
+
+        def loop_(k):
+            hx, hy, z = [lows[j] + (tops[j] - lows[j]) * k for j in range(3)]
+            return [(c[0] + math.copysign(abs(math.cos(q)) ** .5, math.cos(q)) * hy, math.copysign(abs(math.sin(q)) ** .5, math.sin(q)) * hx, c[2] + z) for q in (2 * math.pi * i / 48 for i in range(48))]
+        for k in range(9):
+            m.join(tube(loop_(k / 8), .0045 if k == 8 else .0022, 'wicker', 6, closed=True))
+        for i in range(0, 48):
+            a_, b_ = loop_(0)[i], loop_(1)[i]
+            m.join(tube([a_, b_], .0024, 'wicker', 5))
+        for i in range(-6, 7):
+            bar((c[0] - .088, i * .019, c[2] - .11), (c[0] + .088, i * .019, c[2] - .11), .0022, mat='wicker', seg=5, n=2)
+        for e in (-1, 1):
+            bar(add(head, (.02, e * .02, 0)), (c[0] - .10, e * .05, c[2] + .06), .005, mat='black', seg=8)
+    if s['bottle']:
+        d = unit(add(low, bb, -1))
+        n_ = (-d[2], 0, d[0])
+        p = add(add(bb, d, .20), n_, t1 + .040)
+        path = [add(p, d, x) for x in (-.03, -.028, .10, .118, .135, .140, .160, .165)]
+        m.join(tube(path, [.030, .0345, .0345, .030, .022, .020, .018, .008], 'bottle', 24))
+        for x in (.0, .07):
+            ring = [add(add(add(p, d, x), n_, .038 * math.cos(q)), (0, 1, 0), .038 * math.sin(q)) for q in (2 * math.pi * i / 24 for i in range(24))]
+            m.join(tube(ring, .0024, 'black', 6, closed=True))
+    if s['battery']:
+        c = add(add(bb, up, .24), (-.052, 0, 0))
+        b = pad((.055, .075, .34), .018, 'black', n=6)
+        ca, sa = up[2], -up[0]
+        b.v = [(x * ca - z * sa, y_, x * sa + z * ca) for x, y_, z in b.v]
+        b.n = [(x * ca - z * sa, y_, x * sa + z * ca) for x, y_, z in b.n]
+        m.join(b, at=c)
+        m.join(pad((.05, .085, .055), .012, 'gloss'), at=add(grip, (.0, 0, .035)))
+    if s['stabilisers']:
+        for e in (-1, 1):
+            m.join(tube(bend([(rear[0], e * .075, r), (rear[0] - .01, e * .10, r - .02), (rear[0] - .01, e * .17, .062)], radius=.03), .0065, 'steel', 10))
+            m.join(lathe([(.0, -.013), (.036, -.013), (.050, -.010), (.053, 0), (.050, .010), (.036, .013), (0, .013)], 'rubber', 40), at=(rear[0] - .01, e * .185, .053))
+            m.join(lathe([(.0, -.0145), (.034, -.0140), (.034, .0140), (0, .0145)], 'white', 30), at=(rear[0] - .01, e * .185, .053))
+        rows = []                                # chain case
+        for i in range(41):
+            q = 2 * math.pi * i / 40
+            x = (rear[0] if math.cos(q) < 0 else 0) + (.075 if math.cos(q) > 0 else .045) * math.cos(q)
+            rows.append((x, (r if math.cos(q) < 0 else bb[2]) + (.075 if math.cos(q) > 0 else .045) * math.sin(q)))
+        mid = (rear[0] / 2, (r + bb[2]) / 2)
+        m.grid([[(mid[0], y - .012, mid[1])] * 41, [(x, y - .012, z) for x, z in rows]], 'guard', flip=False)
+        m.grid([[(x, y - .012, z) for x, z in rows], [(x, y + .010, z) for x, z in rows]], 'guard', flip=False)
+    slim(m, s['limit'][0])
+    slim(parts, s['limit'][1])
     copies = [('wheel_front', 'wheel_front', front, False), ('wheel_rear', 'wheel_rear', rear, False)]
     return m.join(parts), {'wheel_front': (0, 0, 0), 'wheel_rear': (0, 0, 0)}, copies
 
 
+def coat(r, g, b, rough=.32, metal=.4):
+    return {'paint': ((r, g, b), rough, metal, dict(coat=1))}
+
+
+BIKES = {
+    'city-bicycle': {},
+    'road-bicycle': dict(
+        title='Road racing bicycle', tags=['bicycle', 'bike', 'road', 'racing', 'drop bars'], colours=coat(.50, .012, .014),
+        r=.336, tyre=.027, spokes=24, rear=-.408, front=.590, drop=.070, seat_angle=73.5, head_angle=73, seat_tube=.52, saddle_at=.735, fork=.372, head=.150,
+        tubes=(.0150, .0210, .0150), brakes='rim', bars='drop', stem=(.105, .022), spacer=.030, guards=False, lamps=False, stand=False, bottle=True,
+        ring=50, cogs=(11, 12, 13, 14, 15, 17, 19, 21, 23, 25), saddle=(.275, .132), flat_pedals=False),
+    'mountain-bicycle': dict(
+        title='Mountain bicycle', tags=['bicycle', 'bike', 'mountain', 'trail', 'suspension'], colours=coat(.015, .13, .055),
+        r=.366, tyre=.058, knobs=64, rear=-.438, front=.735, drop=.058, seat_angle=74, head_angle=66.5, seat_tube=.42, saddle_at=.70, fork=.500, head=.110, rake=.044,
+        tubes=(.0180, .0240, .0170), forks='suspension', bars='flat', stem=(.045, .012), spacer=.026, guards=False, lamps=False, stand=False,
+        ring=32, cogs=(11, 13, 15, 17, 20, 24, 28, 33, 38, 44)[:8], saddle=(.262, .142), bottle=True),
+    'bmx-bicycle': dict(
+        title='BMX bicycle', tags=['bicycle', 'bike', 'bmx', 'stunt', 'street'], colours=coat(.55, .16, .008),
+        r=.254, tyre=.054, knobs=48, spokes=36, rear=-.345, front=.600, drop=-.040, seat_angle=71, head_angle=74, seat_tube=.235, saddle_at=.36, fork=.312, head=.115, rake=.030,
+        tubes=(.0165, .0200, .0140), brakes='none', bars='bmx', stem=(.048, .018), spacer=.026, guards=False, lamps=False, stand=False, ring=25, cogs=(9,), crank=.172, saddle=(.245, .125)),
+    'childs-bicycle': dict(
+        title="Child's bicycle with stabilisers", tags=['bicycle', 'bike', 'child', 'kids', 'training wheels'], colours=coat(.03, .30, .55, .35, .0),
+        r=.200, tyre=.044, knobs=0, spokes=20, rear=-.285, front=.440, drop=-.020, seat_angle=69, head_angle=69, seat_tube=.22, saddle_at=.335, fork=.250, head=.110, rake=.028,
+        tubes=(.0140, .0165, .0140), frame='step', brakes='rim', bars='high', stem=(.030, .020), spacer=.045, guards=True, lamps=False, stand=False, ring=28, cogs=(16,), crank=.100,
+        saddle=(.215, .135), stabilisers=True, wheel_mat='white'),
+    'folding-bicycle': dict(
+        title='Folding bicycle', tags=['bicycle', 'bike', 'folding', 'commuter', 'compact'], colours=coat(.012, .013, .015, .35, .6),
+        r=.208, tyre=.038, spokes=28, rear=-.400, front=.620, drop=-.080, seat_angle=70, head_angle=71, seat_tube=.30, saddle_at=.690, fork=.250, head=.130, rake=.026,
+        tubes=(.0170, .0230, .0190), frame='fold', brakes='rim', bars='flat', stem=(.020, .020), spacer=.370, guards=True, lamps=True, stand=True, rack=True, ring=46, cogs=(11,)),
+    'electric-bicycle': dict(
+        title='Electric step-through bicycle', tags=['bicycle', 'bike', 'electric', 'e-bike', 'step-through', 'basket'], colours=coat(.55, .60, .55, .35, .1),
+        r=.345, tyre=.046, rear=-.480, front=.660, seat_angle=70, head_angle=69, seat_tube=.46, saddle_at=.72, head=.190, frame='step', bars='swept', stem=(.040, .050), spacer=.070,
+        rack=True, basket=True, battery=True, saddle=(.262, .185), ring=42, cogs=(20,)),
+    'tandem-bicycle': dict(
+        title='Tandem bicycle', tags=['bicycle', 'bike', 'tandem', 'two riders'], colours=coat(.012, .070, .20),
+        rear=-.440, second=.690, head=.165, stand=False, bottle=True, ring=46, limit=(58000, 30000)),
+}
+
+
 if __name__ == '__main__':
+    import sys
     from finish import write
-    body, pivots, wheels = city()
-    write(body, 'city-bicycle', 'City bicycle', ['bicycle', 'bike', 'commuter', 'cycle', 'vehicle'], pivots, wheels)
+    for id in sys.argv[1:] or BIKES:
+        s = {**CITY, **BIKES[id]}
+        body, pivots, wheels = bicycle(**BIKES[id])
+        write(body, id, s['title'], ['vehicle', *s['tags']], pivots, wheels, s['colours'])
