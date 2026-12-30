@@ -77,7 +77,7 @@ def mop_bucket():
 
 
 def string_mop():
-    w, st = wood('pine', rough=.5), metal('#c7c9cc', .3)
+    w, st = wood('pine', rough=.5, arch=.08), metal('#c7c9cc', .3)
     dk = plastic('#2f6fa3', .4)
     m = Mat('yarn')
     b = lin('#d9d3c4')
@@ -107,7 +107,7 @@ def string_mop():
 
 
 def broom():
-    w, bl = wood('pine', rough=.5), wood('beech', '#c9a27c', rough=.5, rot=90)
+    w, bl = wood('pine', rough=.5, arch=.08), wood('beech', '#c9a27c', rough=.5, rot=90)
     br = plastic('#8a3b2a', .55)
     lathe([(.0125, .115), (.0125, 1.38), (.0115, 1.392), (.006, 1.398), (.0005, 1.399)], w, seg=32, cap0=True, r=.002)
     prism(rnd2([(-.15, -.024), (.15, -.024), (.15, .024), (-.15, .024)], .012, True, 6), .036, bl, b=.007, seg=5, loc=(0, 0, .098))
@@ -116,10 +116,10 @@ def broom():
     for i in range(30):
         for j in range(5):
             x, y = -.14+i*.28/29, -.018+j*.009
-            for k in range(3):
-                dx, dy = (x/.14)*.026+r.uniform(-.007, .007), (y/.018)*.018+r.uniform(-.005, .005)
+            for k in range(6):
+                dx, dy = (x/.14)*.026+r.uniform(-.008, .008), (y/.018)*.018+r.uniform(-.005, .005)
                 x0, y0 = x+r.uniform(-.002, .002), y+r.uniform(-.002, .002)
-                tube([(x0, y0, .083), (x0+dx*.35, y0+dy*.35, .045), (x0+dx, y0+dy, .0015)], [.0014, .0012, .0009], br, cr=2, seg=5, caps=False, inst=f'straw{k}')
+                tube([(x0, y0, .083), (x0+dx*.35, y0+dy*.35, .045), (x0+dx, y0+dy, .0015)], [.0009, .0008, .0006], br, cr=2, seg=4, caps=False, inst=f'straw{k}')
     return 'Wooden broom', 'broom brush sweeping floor wood bristles cleaning', {}
 
 
@@ -151,9 +151,9 @@ def dustpan_brush():
     for i in range(24):
         for j in range(5):
             x, y = -.072+i*.144/23, -.0115+j*.00575
-            for k in range(2):
+            for k in range(9):
                 dx, dy = (x/.075)*.009+r.uniform(-.004, .004), (y/.0115)*.010+r.uniform(-.0035, .0035)
-                tube([(x+r.uniform(-.001, .001), y, -.006), (x+dx, y+dy, -.050)], [.00115, .0008], br, seg=5, caps=False, part='brush', inst=f'hair{k}')
+                tube([(x+r.uniform(-.0013, .0013), y+r.uniform(-.0013, .0013), -.006), (x+dx, y+dy, -.050+r.uniform(-.0008, .0012))], [.00048, .00036], br, seg=4, caps=False, part='brush', inst=f'hair{k}')
     place(S['objs'][n:], Matrix.Translation((-.012, -.018, .066))@Matrix.Rotation(math.radians(24), 4, 'Z')@Matrix.Rotation(math.radians(6), 4, 'Y'))
     return 'Dustpan and brush', 'dustpan brush sweeping hand cleaning plastic', {}
 
@@ -171,7 +171,7 @@ def spray_bottle():
             p.disc(x, y, r, '#dff3ec', '#7cc9ad', .0006).disc(x-r*.3, y+r*.3, r*.2, '#ffffff')
         p.text('750 ML', 0, -.040, .0045, '#1c5f45', .16)
     pic = label(.108, .10, draw, 1200)
-    m = plastic('#dcebe4', .2, decals=[(pic, 0, .082, .108, .10, dict(rough=.3))])
+    m = plastic('#dcebe4', .2, seam=True, decals=[(pic, 0, .082, .108, .10, dict(rough=.3))])
     R = [(0, 0, 0, .040, .026, 3.2), (.002, 0, 0, .0435, .0295, 3.2), (.007, 0, 0, .046, .032, 3.2), (.05, 0, 0, .046, .032, 3.2), (.125, 0, 0, .046, .032, 3.2), (.148, 0, 0, .041, .029, 3), (.172, 0, 0, .026, .0235, 2.4), (.19, 0, 0, .0165, .0165, 2), (H, 0, 0, .0145, .0145, 2)]
     loft(R, m, seg=112, smooth=7, cap0=True, cap1=True)
     g, wh = plastic('#2c9c6a', .32), plastic('#f4f6f5', .3)
@@ -180,8 +180,9 @@ def spray_bottle():
         a = 2*pi*k/32
         cyl(.0008, .0145, wh, seg=6, b=0, loc=(.0178*cos(a), .0178*sin(a), .2035), inst='rib')
     # trigger head, nozzle to the left (-X)
-    prof = rnd2([(-.047, .238), (-.030, .2325), (-.012, .228), (-.012, .214), (.012, .214), (.013, .226), (.034, .232), (.036, .244), (.014, .256), (-.030, .2585), (-.047, .256)], [.002, .006, .006, .001, .001, .006, .006, .006, .01, .008, .003], True, 5)
-    prism(prof, .0225, wh, axis='y', b=.0055, seg=5)
+    prof = rnd2([(-.047, .238), (-.030, .2325), (-.0125, .229), (-.0125, .2135), (.0125, .2135), (.0135, .226), (.034, .232), (.036, .244), (.014, .256), (-.030, .2585), (-.047, .256)], [.0052, .006, .004, .0052, .0052, .004, .0062, .006, .01, .008, .0052], True, 6)
+    prism(prof, .0225, wh, axis='y', b=.0048, seg=6)
+    lathe([(.0112, .211), (.0112, .2165)], wh, seg=40)
     prism(rrect(.0165, .0165, .002, 4), .013, g, axis='x', b=.0015, loc=(-.0525, 0, .247), part='nozzle')
     cyl(.0014, .0006, plain('shadow', '#0a0a0a', .7), axis='x', loc=(-.0593, 0, .247), b=0, seg=14, part='nozzle')
     pivot('nozzle', (-.046, 0, .247))
@@ -196,43 +197,49 @@ def rubber_gloves():
     gl = Mat('rubber')
     b = lin('#e8a91a')
     dim = gl.fn(lambda x: x, gl.voro(.0034))
-    latex = gl.out(gl.mix(gl.noise(.03, 5), tuple(x*.86 for x in b), b), gl.rng(gl.noise(.02, 5), .3, .7, .34, .5), normal=gl.bump((dim, .00035), (gl.noise(.018, 4), .0012)), grime=.35, gdist=.012, gcol=(.45, .3, .12))
+    latex = gl.out(gl.mix(gl.noise(.03, 5), tuple(x*.86 for x in b), b), gl.rng(gl.noise(.02, 5), .3, .7, .34, .5), normal=gl.bump((dim, .00028), (gl.noise(.018, 4), .0007)), grime=.35, gdist=.012, gcol=(.45, .3, .12))
 
     def hand(P):
-        d = capsule(P, (-.018, .0, .015), (.020, .004, .015), .036, .036, .32)
-        d = smin(d, capsule(P, (-.004, -.045, .015), (.0, .02, .015), .036, .040, .34), .02)
-        for a, c, r0, r1 in (((-.030, .034, .0145), (-.050, .100, .012), .0118, .0085), ((-.010, .040, .0155), (-.016, .120, .013), .0122, .009), ((.011, .040, .0155), (.018, .115, .013), .0120, .009), ((.031, .030, .0145), (.050, .088, .012), .0105, .0078)):
-            mid = ((a[0]+c[0])/2+.002, (a[1]+c[1])/2, .0185)
-            f = np.minimum(capsule(P, a, mid, r0, (r0+r1)/2+.0008, .82), capsule(P, mid, c, (r0+r1)/2+.0008, r1, .82))
-            d = smin(d, f, .007)
-        th = np.minimum(capsule(P, (-.026, -.018, .015), (-.062, .018, .015), .0165, .0125, .85), capsule(P, (-.062, .018, .015), (-.074, .046, .012), .0125, .0095, .85))
-        d = smin(d, th, .012)
-        cuff = capsule(P, (.0, -.05, .016), (.002, -.165, .017), .036, .050, .33)
-        d = smin(d, cuff, .015)
-        # folds where the cuff collapses on the table
-        w = np.clip((-.03-P[..., 1])/.05, 0, 1)
-        d = d+w*.0016*np.sin(P[..., 1]*230+6*np.sin(P[..., 0]*45))+.0009*np.sin(P[..., 0]*190+P[..., 1]*60)*w
-        hollow = capsule(P, (.0, -.10, .016), (.002, -.25, .0175), .030, .056, .30)
-        d = np.maximum(d, -hollow)
-        d = np.maximum(d, -.165-P[..., 1])
+        # palm: a flat bag of latex, thicker at the thumb root
+        d = capsule(P, (-.012, -.012, .013), (.014, -.010, .013), .037, .036, .34)
+        d = smin(d, capsule(P, (-.013, .022, .014), (.018, .020, .014), .030, .029, .42), .02)
+        tips = (((-.034, .044), (-.050, .083), (-.057, .117), .0112, .0092, .0085), ((-.012, .052), (-.017, .099), (-.021, .142), .0116, .0098, .0088),
+                ((.012, .050), (.017, .096), (.018, .135), .0113, .0096, .0086), ((.033, .038), (.046, .073), (.053, .102), .0100, .0084, .0075))
+        for k, (a, b_, c, r0, r1, r2) in enumerate(tips):
+            z = .0095+.0015*(k % 2)
+            f = np.minimum(capsule(P, (*a, .014), (*b_, z+.004), r0, r1, .80), capsule(P, (*b_, z+.004), (*c, .0095), r1, r2, .84))
+            d = smin(d, f, .0075)
+        th = np.minimum(capsule(P, (-.030, -.022, .014), (-.066, .008, .017), .0175, .0128, .80), capsule(P, (-.066, .008, .017), (-.085, .040, .012), .0128, .0098, .84))
+        d = smin(d, th, .010)
+        d = smin(d, capsule(P, (.0, -.045, .0135), (.003, -.165, .015), .038, .052, .30), .02)
+        # soft creases across the wrist and long ones down the cuff
+        y = P[..., 1]
+        wrist, cuff = np.exp(-((y+.050)/.030)**2), np.clip((-.05-y)/.06, 0, 1)
+        d = d+.0042*wrist*fbm(P, .034, 1, (.45, 1, .4))+.0050*cuff*fbm(P, .060, 1, (1, .35, .5))+.0007*fbm(P, .022, 2)
+        # rolled bead at the opening
+        shell = capsule(P, (.0, -.118, .0145), (.003, -.26, .0165), .026, .0600, .25)
+        bead = np.hypot(y+.163, d)-.0024
+        d = np.maximum(d, -.164-y)
+        d = np.minimum(d, bead)
+        d = np.maximum(d, -shell)
         return np.maximum(d, .0010-P[..., 2])
+    lo, hi = (-.105, -.175, -.003), (.078, .160, .040)
     n = len(S['objs'])
-    blob(hand, (-.095, -.175, -.003), (.075, .14, .042), .00235, latex)
-    place(S['objs'][n:], Matrix.Translation((-.075, 0, 0))@Matrix.Rotation(math.radians(12), 4, 'Z'))
+    blob(hand, lo, hi, .00235, latex)
+    place(S['objs'][n:], Matrix.Translation((-.070, .004, 0))@Matrix.Rotation(math.radians(14), 4, 'Z'))
     n = len(S['objs'])
-    o = blob(hand, (-.095, -.175, -.003), (.075, .14, .042), .00235, latex)
+    o = blob(hand, lo, hi, .00235, latex)
     move(o, scale=(-1, 1, 1))
     o.T, o.UV = o.T[:, ::-1], o.UV[:, ::-1]
     # the second glove lies over the first one's edge
-    V = o.V.copy()
-    lift = .030*np.clip((-.030-V[:, 0]-.12*V[:, 1])/.05, 0, 1)**1.3
-    o.V[:, 2] += lift
-    place(S['objs'][n:], Matrix.Translation((.082, -.012, 0))@Matrix.Rotation(math.radians(-16), 4, 'Z'))
+    V = o.V
+    V[:, 2] += .026*np.clip((-.012-V[:, 0]-.16*V[:, 1])/.055, 0, 1)**1.4
+    place(S['objs'][n:], Matrix.Translation((.080, -.020, 0))@Matrix.Rotation(math.radians(-13), 4, 'Z'))
     return 'Rubber gloves', 'rubber gloves washing up latex cleaning yellow pair', {}
 
 
 def plunger():
-    rb, w = rubber('#9c2f24', .5), wood('beech', rough=.45)
+    rb, w = rubber('#9c2f24', .5), wood('beech', rough=.45, arch=.08)
     pr = [(.070, 0), (.0725, .002), (.0725, .008), (.069, .013), (.068, .03), (.062, .048), (.047, .064), (.028, .072), (.021, .075), (.0195, .083), (.0195, .098), (.017, .101), (.0118, .1015)]
     lathe(pr, rb, r=.006, n=5, seg=96)
     lathe([(.070, 0), (.066, .0006), (.064, .012), (.063, .028), (.057, .044), (.043, .058), (.02, .066), (.0005, .067)], rb, r=.005, seg=96, flip=True)
@@ -314,11 +321,8 @@ def wet_floor_sign():
 
 def scrubbing_brush():
     w, br = wood('beech', rough=.5, rot=90), plastic('#d9c7a2', .6)
-    out = []
-    for t in np.linspace(-1, 1, 40):
-        out.append((.088*t, -.0285*(1-abs(t)**3.2)**.45-.0004+.0035*math.exp(-(t/.35)**2)))
-    out = out+[(-x, -y) for x, y in out]
-    b = prism(rnd2(out, .003, True, 2), .021, w, b=.0085, seg=6, loc=(0, 0, .0365))
+    out = [(p[0], p[1]*(1-.10*math.exp(-(p[0]/.03)**2))) for p in (se(q, .088, .0285, 2.7) for q in np.linspace(0, 2*pi, 88, endpoint=False))]
+    b = prism(out, .021, w, b=.0085, seg=6, loc=(0, 0, .0365))
     warp(b, lambda x, y, z: (x, y, z+.0035*(1-(x/.088)**2)*(z > 0)))
     r = random.Random(4)
     for i in range(-10, 11):
@@ -326,10 +330,10 @@ def scrubbing_brush():
             x, y = i*.0076+(.0038 if j % 2 else 0), j*.0072
             if (abs(x)/.080)**3+(abs(y)/.026)**3 > 1:
                 continue
-            for k in range(6):
-                q = 2*pi*k/6+r.random()
+            for k in range(13):
+                q = 2*pi*k/13+r.random()
                 dx, dy = x*.085+.0024*cos(q)+r.uniform(-.0012, .0012), y*.20+.0024*sin(q)+r.uniform(-.0012, .0012)
-                tube([(x+.0009*cos(q), y+.0009*sin(q), .0275), (x+dx, y+dy, .0006+r.random()*.0012)], [.00062, .00052], br, seg=4, caps=False, inst=f'bristle{k % 3}')
+                tube([(x+.0009*cos(q), y+.0009*sin(q), .0275), (x+dx, y+dy, .0006+r.random()*.0012)], [.00042, .00034], br, seg=4, caps=False, inst=f'bristle{k % 3}')
     return 'Scrubbing brush', 'scrubbing brush wood bristles floor cleaning', {}
 
 
@@ -354,6 +358,7 @@ def stick_vacuum():
     tube([(0, 0, .09), (0, 0, .70)], .0172, al, seg=40)
     cyl(.0225, .045, dk, loc=(0, 0, .70), b=.004)
     box(.012, .010, .026, ac, b=.003, loc=(0, -.0235, .702))
+    lathe([(.0205, .71), (.021, .728), (.030, .7365), (.030, .742)], g, r=.002, seg=48, loc=(0, -.006, 0))
     # motor body: dust bin, cyclone cone, filter housing
     zb = .735
     lathe([(.0005, .0), (.036, 0), (.047, .006), (.052, .02), (.055, .13), (.0535, .13), (.0505, .021), (.045, .0085), (.0005, .0035)], clear, r=.003, seg=88, loc=(0, -.012, zb), part='bin')

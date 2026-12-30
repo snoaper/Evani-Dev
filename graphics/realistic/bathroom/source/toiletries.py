@@ -89,7 +89,8 @@ def electric_toothbrush():
     # charger
     lathe([(.026, 0), (.028, .002), (.0275, .014), (.024, .018), (.012, .0185)], b, r=.003, cap0=True, cap1=True)
     cyl(.0052, .012, b, loc=(0, 0, .024), seg=24)
-    tube([(0, .024, .006), (0, .045, .005), (.02, .07, .0035), (.06, .075, .0025), (.075, .05, .0025)], .0021, b, cr=10, seg=10)
+    tube([(0, .024, .006), (0, .045, .005), (.02, .07, .0035), (.06, .085, .0025), (.10, .06, .0025), (.085, .025, .0025), (.05, .035, .0025), (.055, .07, .0062), (.095, .092, .0040), (.118, .098, .0095)], .0021, b, cr=10, seg=10)
+    plug((.146, .104, .0106), 12, '#f3f4f5')
     z = .0205
     R = [(z, 0, 0, .0125, .0125), (z+.003, 0, 0, .0138, .0138), (z+.03, 0, 0, .0145, .0145), (z+.08, 0, 0, .0148, .0148), (z+.125, 0, 0, .0132, .0132), (z+.15, 0, 0, .0095, .0095), (z+.158, 0, 0, .0068, .0068), (z+.16, 0, 0, .004, .004)]
     loft(R, b, seg=48, smooth=6, cap0=True, cap1=True, part='handle')
@@ -169,6 +170,9 @@ def toothpaste():
         a = 2*pi*k/28
         cyl(.0007, .017, c, axis='x', seg=6, b=0, loc=(L/2+.0135, .0142*cos(a), lay+.0142*sin(a)), part='cap', inst='rib')
     pivot('cap', (L/2+.003, 0, lay))
+    M = Matrix.Rotation(.22, 4, 'Z')@Matrix.Rotation(.30, 4, 'X')  # rolled over a little, so the print faces the room
+    place(S['objs'], M)
+    S['pivots']['cap'] = Vector(M[:3, :3]@S['pivots']['cap'])
     return 'Toothpaste tube', 'toothpaste tube mint dental basin bathroom', dict(px=2048)
 
 
@@ -235,12 +239,21 @@ def hair_dryer():
     for k, z in enumerate((.066, .087)):
         box(.011, .015, .005, plastic('#4a4d52', .4), b=.0018, loc=(0, z, .0305-.0105*0-.0005*k-.022+.0035), part=f'switch-{k+1}')
         for j in range(3):
-            box(.008, .0011, .0012, ch, b=.0004, loc=(0, z-.003+.003*j, .0052-.0005*k), part=f'switch-{k+1}')
-    # flex
+            box(.008, .0011, .0012, ch, b=.0004, loc=(0, z-.003+.003*j, .0092-.0005*k), part=f'switch-{k+1}')
+    # flex with a strain relief, looping over the table to its plug
     tube([(0, .145, .0215), (0, .158, .021)], [.0065, .0045], d, seg=20)
     for k in range(5):
         cyl(.0062-.0004*k, .0011, d, axis='y', loc=(0, .1475+k*.0025, .0213), seg=24, b=.0004)
-    place(S['objs'][n:], Matrix.Translation((0, 0, .0428))@Matrix.Rotation(math.radians(90), 4, 'Y')@Matrix.Rotation(math.radians(-90), 4, 'Z')@Matrix.Rotation(0, 4, 'X'))
+    # the dryer lies on its side, rolled until the handle touches the table
+    B = np.eye(4)
+    B[:3, :3] = [[0, 0, 1], [0, -1, 0], [1, 0, 0]]
+    M = Matrix.Translation((0, 0, .0434))@Matrix.Rotation(math.radians(10.3), 4, 'X')@B
+    place(S['objs'][n:], M)
+    for q in ('nozzle', 'switch-1', 'switch-2'):
+        if q in S['pivots']:
+            S['pivots'][q] = Vector(M[:3, :3]@S['pivots'][q]+M[:3, 3])
+    tube([(.0212, -.150, .0172), (.0212, -.176, .0110), (.032, -.208, .0034), (.075, -.232, .0032), (.135, -.220, .0032), (.170, -.170, .0032), (.150, -.118, .0032), (.108, -.112, .0032), (.092, -.155, .0032), (.115, -.200, .0050), (.139, -.2205, .0094), (.170, -.232, .0060), (.206, -.226, .0098)], .0031, plastic('#1d1e20', .5), cr=12, seg=12)
+    plug((.2355, -.2165, .0106), 18)
     return 'Hair dryer', 'hair dryer blower styling appliance bathroom', {}
 
 
@@ -311,17 +324,29 @@ def cotton_jar():
     c = m.out(m.mix(m.noise(.004, 4), (.80, .79, .78), (.92, .915, .90)), 1., normal=m.bump((m.noise(.003, 5), .0009), (m.noise(.0007, 3), .0003)), grime=.18, gdist=.01)
     r = random.Random(5)
     pts = []
-    for _ in range(4000):
-        a, q, z = r.uniform(0, 2*pi), 0.0325*math.sqrt(r.random()), r.uniform(.017, .068)
-        p = (q*cos(a), q*sin(a), z)
-        if all(sum((x-y)**2 for x, y in zip(p, o)) > .0178**2 for o in pts):
-            pts.append(p)
-        if len(pts) == 46:
+    while True:  # drop balls to the lowest free spot, on the glass or on each other
+        spots = []
+        for _ in range(140):
+            a, q = r.uniform(0, 2*pi), .0318*math.sqrt(r.random())
+            x, y, z = q*cos(a), q*sin(a), .0165+r.uniform(0, .004)
+            for o in pts:
+                h = .0202**2-(x-o[0])**2-(y-o[1])**2
+                if h > 0:
+                    z = max(z, o[2]+math.sqrt(h))
+            spots.append((z, x, y))
+        z, x, y = min(spots)
+        if z > .070 or len(pts) == 48:
             break
+        pts.append((x, y, z))
+
+    def puff(P, e):
+        # loose fibres wound into a soft ball: broad dents, then wisps
+        return np.linalg.norm(P, axis=-1)-.0112+.0022*fbm(P+e, .013, 1)+.0011*abs(fbm(P+e, .006, 2, (1, 1, .4)))
     for i, p in enumerate(pts):
-        o = ball(.0104, c, seg=20, scale=(1, .95, .92), loc=p, rot=(r.uniform(0, 90), 0, r.uniform(0, 360)), inst=f'puff{i % 6}')
-        o.V = np.array([v*(1+.26*lump(v, .011, i % 6)+.10*lump(v, .004, i % 6)) for v in o.V])
-        fuzz(o, 170, .0022, '#efedea', seed=i, width=.00022)
+        n = len(S['objs'])
+        o = blob(lambda P: puff(P, (i % 6)*.05), (-.0142,)*3, (.0142,)*3, .0016, c, inst=f'puff{i % 6}')
+        fuzz(o, 260, .0036, '#f4f2ee', seed=i, width=.00013)
+        place(S['objs'][n:], Matrix.Translation(p)@euler((r.uniform(0, 6), r.uniform(0, 6), r.uniform(0, 6))))
     return 'Cotton wool jar', 'cotton wool balls jar glass bamboo lid storage bathroom', dict(px=1024)
 
 
@@ -364,6 +389,9 @@ def hairbrush():
     R = catmull([(h, y) for h, y in out[::3]]+[out[-1]], 5)
     prof = [(x, y) for x, y in R]+[(-x, y) for x, y in R[::-1]]
     b = prism(prof, .012, w, b=.0052, seg=6)
+    # grain follows the handle on the sides as well
+    v = b.V[b.T]
+    b.UV = np.where((b.UV[..., :1]*0+abs(np.cross(v[:, 1]-v[:, 0], v[:, 2]-v[:, 0])[:, 2] /np.maximum(np.linalg.norm(np.cross(v[:, 1]-v[:, 0], v[:, 2]-v[:, 0]), axis=1), 1e-20))[:, None, None]) > .5, b.UV, b.UV[..., ::-1])
     warp(b, lambda x, y, z: (x, y, z+.006-.010*max(0, (-y-.0)/.115)**2*.0+.0025*sin((y+.115)*13)))
     c = (0, .063)
 

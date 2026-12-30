@@ -4,6 +4,7 @@ Model in metres with Z up and the front facing -Y. The exporter writes glTF's Y 
 Every builder adds objects to the scene S. A surface is a small graph of functions of position, normal and
 'src' coordinates (arc length in metres), evaluated once per texel of a shared atlas.
 """
+import copy
 import ctypes
 import fcntl
 import hashlib
@@ -396,23 +397,35 @@ def ears(poly, holes=()):
     """Triangulate an outline with holes by ear clipping. Returns points and index triples."""
     P = [tuple(map(float, p)) for p in poly]
     ring = list(range(len(P)))
+    todo = []
     for h in sorted(holes, key=lambda h: -max(p[0] for p in h)):
         h = [tuple(map(float, p)) for p in h]
         if area2(h) > 0:
             h = h[::-1]
         m = max(range(len(h)), key=lambda i: h[i][0])
-        h = h[m:]+h[:m]
+        todo.append(h[m:]+h[:m])
+    while todo:
+        h = todo.pop(0)
         base = len(P)
         P += h
-        best = None
-        for k, r in enumerate(ring):
-            a = P[r]
-            if a[0] < h[0][0]:
+        R = np.array([P[r] for r in ring])
+        E = [np.concatenate([R, np.roll(R, -1, 0)], 1)]+[np.concatenate([np.array(q), np.roll(np.array(q), -1, 0)], 1) for q in [h]+todo]
+        E = np.concatenate(E)
+        c = np.array(h[0])
+        for k in np.argsort(((R-c)**2).sum(1)):
+            a = R[k]
+            # the cut must leave the ring inside its corner and cross no edge
+            u, v, d = R[k-1]-a, R[(k+1) % len(R)]-a, c-a
+            x = lambda p, q: p[0]*q[1]-p[1]*q[0]
+            inside = (x(v, d) > 0 and x(d, u) > 0) if x(v, u) > 0 else not (x(u, d) >= 0 and x(d, v) >= 0)
+            if not inside:
                 continue
-            d = (a[0]-h[0][0])**2+(a[1]-h[0][1])**2
-            if best is None or d < best[0]:
-                best = (d, k)
-        k = best[1]
+            p, q = E[:, :2], E[:, 2:]
+            side = lambda o, t, w: (t[..., 0]-o[..., 0])*(w[..., 1]-o[..., 1])-(t[..., 1]-o[..., 1])*(w[..., 0]-o[..., 0])
+            touch = (np.abs(p-a).sum(1) < 1e-12) | (np.abs(q-a).sum(1) < 1e-12) | (np.abs(p-c).sum(1) < 1e-12) | (np.abs(q-c).sum(1) < 1e-12)
+            hit = (side(a, c, p)*side(a, c, q) <= 0) & (side(p, q, a)*side(p, q, c) <= 0) & ~touch
+            if not hit.any():
+                break
         ring = ring[:k+1]+list(range(base, base+len(h)))+[base, ring[k]]+ring[k+1:]
     A = np.array(P)
     out = []
@@ -442,6 +455,9 @@ def ears(poly, holes=()):
         if not done:
             ring.pop(int(np.argmin(np.abs(cr))))
     out.append(tuple(ring))
+    want, got = area2(poly)-sum(abs(area2(h)) for h in holes), sum(area2(A[list(t)]) for t in out)
+    if abs(want-got) > 1e-3*abs(want):
+        print(f'{S["name"]}: outline did not fill ({got/want:.3f})')
     return A, np.array(out)
 
 
@@ -518,6 +534,18 @@ def warp(o, f):
     return o
 
 
+def plug(loc, yaw, c='#26282b', part='body'):
+    """A round two-pin plug lying on its side; the cable leaves along -X before the turn."""
+    n, m = len(S['objs']), plastic(c, .42)
+    tube([(-.0305, 0, 0), (-.022, 0, 0), (-.010, 0, 0), (.006, 0, 0), (.0135, 0, 0)], [.0044, .0055, .0098, .0128, .0128], m, seg=32, cr=6, flat=.80, part=part)
+    for k in range(4):
+        tube([(-.0285+k*.0026+.0011*q, 0, 0) for q in (0, 1)], .0060+k*.0004, m, seg=20, part=part)
+    for s in (-1, 1):
+        tube([(.013, s*.0072, 0), (.024, s*.0074, 0)], .0021, m, seg=14, part=part)
+        tube([(.024, s*.0074, 0), (.0325, s*.0076, 0)], [.0021, .0021, .0014], metal('#c9b27a', .2), seg=14, part=part)
+    place(S['objs'][n:], Matrix.Translation(loc)@Matrix.Rotation(math.radians(yaw), 4, 'Z'))
+
+
 def fuzz(o, n, length, c, seed=1, width=.0005):
     """Loose loops standing off a cloth surface, so its outline is soft instead of cut with a knife."""
     a, b, c_ = (o.V[o.T[:, i]] for i in range(3))
@@ -532,7 +560,7 @@ def fuzz(o, n, length, c, seed=1, width=.0005):
     side = np.cross(nn, r.normal(size=(n, 3)))
     side /= np.linalg.norm(side, axis=1, keepdims=True)
     # threads lean over, with the lit face outwards
-    tip = p+nn*length*r.uniform(.25, .7, (n, 1))+np.cross(nn, side)*length*r.uniform(.6, 1.1, (n, 1))
+    tip = p+nn*length*r.uniform(.12, .38, (n, 1))+np.cross(nn, side)*length*r.uniform(.6, 1.1, (n, 1))
     v = np.stack([p-side*width, p+side*width, tip], 1).reshape(-1, 3)
     q = Obj(v, np.arange(3*n), np.zeros((n, 3, 2)), np.zeros(n, int), plain('lint', c, 1., double=True), part=o.part)
     q.matrix_world = o.matrix_world
@@ -554,6 +582,24 @@ GLYPHS = {k: [[tuple(map(float, p.split(','))) for p in s.split()] for s in v.sp
     '-': '.6,3 3.4,3', '.': '1,0 1,.2', '+': '.4,3 3.6,3|2,1.4 2,4.6', '%': '0,0 4,6|.7,5.9 .8,5|3.2,1 3.3,.1', '/': '0,-.5 3.6,6.4', '&': '4,0 .8,4.4 .8,5.3 1.5,6 2.3,6 2.9,5.3 2.8,4.4 .3,2.3 .1,1.1 1.1,0 2.3,0 4,2.4', ' ': ''}.items()}
 
 
+def _round(cx, cy, rx, ry, a0, a1, n=22, k=2.5):
+    a = np.radians(np.linspace(a0, a1, n))
+    return [(cx+rx*np.sign(cos(t))*abs(cos(t))**(2/k), cy+ry*np.sign(sin(t))*abs(sin(t))**(2/k)) for t in a]
+
+
+GLYPHS.update({
+    'O': [_round(2.1, 3, 2.1, 3, 0, 360, 48)], '0': [_round(1.9, 3, 1.9, 3, 0, 360, 48)], 'Q': [_round(2.1, 3, 2.1, 3, 0, 360, 48), [(2.6, 1.4), (4.2, -.3)]],
+    'C': [_round(2.1, 3, 2.1, 3, 42, 318, 40)], 'G': [_round(2.1, 3, 2.1, 3, 42, 335, 40)+[(4.1, 2.8), (2.4, 2.8)]],
+    'D': [[(0, 0), (0, 6), (1.7, 6)]+_round(1.7, 3, 2.4, 3, 88, -88, 30)+[(1.7, 0), (0, 0)]],
+    'U': [[(0, 6), (0, 2)]+_round(2, 2, 2, 2, 180, 360, 26)+[(4, 6)]], 'J': [[(3, 6), (3, 1.7)]+_round(1.5, 1.7, 1.5, 1.7, 0, -165, 22)],
+    'P': [[(0, 0), (0, 6), (2.2, 6)]+_round(2.2, 4.4, 1.7, 1.6, 88, -88, 24)+[(0, 2.8)]], 'R': [[(0, 0), (0, 6), (2.2, 6)]+_round(2.2, 4.45, 1.65, 1.55, 88, -88, 24)+[(0, 2.9)], [(2.2, 2.9), (4, 0)]],
+    'B': [[(0, 0), (0, 6), (2, 6)]+_round(2, 4.6, 1.6, 1.4, 88, -88, 20)+[(0, 3.2)], [(2, 3.2)]+_round(2.1, 1.6, 1.9, 1.6, 88, -88, 20)+[(0, 0)]],
+    'S': [_round(1.95, 4.5, 1.75, 1.5, 32, 262, 26, 2.2)+_round(2, 1.55, 1.9, 1.55, 78, -148, 26, 2.2)],
+    '2': [_round(1.9, 4.3, 1.8, 1.7, 165, -28, 24, 2.2)+[(0, 0), (3.9, 0)]], '3': [_round(1.8, 4.6, 1.65, 1.4, 150, -85, 22, 2.2)+[(1.4, 3.2)], [(1.9, 3.2)]+_round(1.9, 1.6, 1.95, 1.6, 85, -155, 24, 2.2)],
+    '5': [[(3.5, 6), (.6, 6), (.35, 3.2)]+_round(1.9, 1.95, 1.95, 1.95, 128, -150, 28, 2.2)], '6': [_round(1.95, 1.9, 1.9, 1.9, 0, 360, 36, 2.2), _round(3.6, 2, 3.55, 4, 180, 98, 18, 2.)],
+    '9': [_round(1.95, 4.1, 1.9, 1.9, 0, 360, 36, 2.2), _round(.3, 4, 3.55, 4, 0, -82, 18, 2.)], '8': [_round(1.95, 4.55, 1.6, 1.45, 0, 360, 30, 2.2), _round(1.95, 1.6, 1.9, 1.55, 0, 360, 30, 2.2)]})
+
+
 class Pen:
     """Paint labels in metres: origin at the centre, y up."""
 
@@ -565,7 +611,7 @@ class Pen:
     def p(s, x, y):
         return (x+s.w/2)*s.k, (s.h/2-y)*s.k
 
-    def text(s, t, x, y, size, fill, weight=.14, track=.32, align='c'):
+    def text(s, t, x, y, size, fill, weight=.165, track=.32, align='c'):
         """Cap height is size. weight is the stroke width as a share of it."""
         u, w = size/6, max(1, size*weight*s.k)
         adv = [(max([p[0] for q in GLYPHS[c] for p in q] or [1.6])+6*track*.62)*u for c in t.upper()]
@@ -573,7 +619,7 @@ class Pen:
         for c, a in zip(t.upper(), adv):
             for q in GLYPHS[c]:
                 if q:
-                    pts = catmull_corner(q)
+                    pts = q if len(q) > 12 else catmull_corner(q)
                     pts = [s.p(x+px*u, y-size/2+py*u) for px, py in pts]
                     s.d.line(pts, fill=fill, width=int(w), joint='curve')
                     for a_ in (pts[0], pts[-1]):
@@ -653,6 +699,10 @@ class Ctx:
 
     def __init__(s, P, N, UV, ao):
         s.P, s.N, s.UV, s.ao, s.memo = P, N, UV, ao, {}
+
+    def shift(s, P, N, UV):
+        """The same texels looked at a quarter step aside."""
+        return Ctx(P.astype('f'), N.astype('f'), UV.astype('f'), s.ao)
 
     def __call__(s, node):
         if not callable(node):
@@ -786,7 +836,7 @@ def metal(c='#d8d9da', rough=.06, spots=.5, brush=None, **k):
     sm = m.rng(m.noise(.03, 6), .4, .8, 0, .1*spots)
     sp = m.math('MULTIPLY', m.rng(m.voro(.006), .12, .2, 1, 0), m.rng(m.noise(.05, 3), .5, .65, 0, .22*spots))
     r = m.math('ADD', rough, m.math('ADD', sm, sp))
-    nl = [(m.noise(.05, 2), .00012)]
+    nl = [(m.noise(.05, 2), .00012)] if rough > .1 else []  # a mirror finish shows every step of a normal map
     col = lin(c)
     if brush:
         h = m.noise(.0011, 3, brush)
@@ -797,7 +847,7 @@ def metal(c='#d8d9da', rough=.06, spots=.5, brush=None, **k):
 
 
 @memo
-def plastic(c, rough=.32, grain=0., grainp=.0012, **k):
+def plastic(c, rough=.32, grain=0., grainp=.0012, seam=False, **k):
     m = Mat('plastic')
     base = lin(c)
     col = m.mix(m.noise(.08, 5), tuple(x*.93 for x in base), tuple(min(1, x*1.04) for x in base))
@@ -807,6 +857,8 @@ def plastic(c, rough=.32, grain=0., grainp=.0012, **k):
     nl = [(m.noise(.03, 2), .00018)]
     if grain:
         nl.append((m.noise(grainp, 2), grain))
+    if seam:  # the fine ridge where two mould halves met, on the plane y = 0
+        nl.append((lambda t: np.exp(-(t.P[:, 1]/.00035)**2).astype('f'), .00016))
     return m.out(col, r, normal=m.bump(*nl), **{'grime': .3, 'gdist': .012, **k})
 
 
@@ -829,73 +881,53 @@ def rubber(c='#26272a', rough=.62, **k):
 
 
 @memo
-def fabric(kind, c, depth=.0012, zoom=1., rot=0, contrast=1., band=None, stripe=None, **k):
-    """Terry loops, waffle or linen drawn from thread patterns. band=((v, ...), half width, _) weaves a flat border."""
-    m = Mat('fabric')
-    b = lin(c)
-    dye = m.mix(m.noise(.12, 4), tuple(x*.93 for x in b), b)
+def fabric(kind, c, zoom=1., band=None, stripe=None, rough=.96):
+    """Cloth from a small seamless picture of real threads (cloth.py), so it stays sharp at any distance.
+    band=((v, ...), half width) weaves a flat border; stripe=(axis, period, share, colour)."""
+    m = Mat(kind.replace('_', '-'))
+    m.cloth, m.zoom, m.split = kind, zoom, []
+    m.gltf = dict(color=lin(c), rough=rough, metal=0., alpha=1., trans=0., ior=1.5, emit=None, double=False)
     if stripe:
-        axis, per, frac, c2 = stripe
-        dye = m.mix(m.fn(lambda u: ((u/per) % 1 < frac).astype('f'), m.u(axis)), dye, lin(c2))
-    if kind == 'terry_cloth':
-        d, idc = m.voro(.0021*zoom, uv=True), m.voro(.0021*zoom, 'CELL', uv=True)
-        fine, clump = m.noise(.0006*zoom, 2, uv=True), m.noise(.006*zoom, 3, uv=True)
-        h = m.fn(lambda d, i, f, q: np.sqrt(np.clip(1-(d/.75)**2, 0, 1))*(.62+.38*i)+.22*(f-.5)+.75*(q-.5), d, idc, fine, clump)
-        shade = m.fn(lambda d, i, f, q: (.60+.52*np.clip(1-(d/.8)**2, 0, 1))*(.88+.2*i)*(.86+.28*f)*(.86+.28*q), d, idc, fine, clump)
-    elif kind == 'waffle_pique_cotton':
-        p = .0072*zoom
-        cell = m.fn(lambda u, v: np.maximum(abs(np.sin(pi*u/p)), abs(np.sin(pi*v/p))), m.u(0), m.u(1))
-        thread = m.fn(lambda u, v: .5+.25*np.sin(2*pi*u/.0008)+.25*np.sin(2*pi*v/.0008), m.u(0), m.u(1))
-        n = m.noise(.004, 3, uv=True)
-        h = m.fn(lambda a, t, n: (1-a)**.6*1.2+.12*t+.15*n, cell, thread, n)
-        shade = m.fn(lambda a, t, n: (.72+.42*(1-a)**.6)*(.9+.14*t)*(.92+.16*n), cell, thread, n)
-    else:  # plain weave with slubs
-        p = {'rough_linen': .0011, 'cotton_jersey': .0009}.get(kind, .001)*zoom
-        ju, jv = m.noise(.02, 2, (1, .05, 1), uv=True), m.noise(.02, 2, (.05, 1, 1), uv=True)
-        s1, s2 = m.noise(.0018, 2, (1, .04, 1), uv=True), m.noise(.0018, 2, (.04, 1, 1), uv=True)
-
-        def weave(u, v, a, b_, x, y):
-            U, V_ = u/p+a*2, v/p+b_*2
-            over = (np.floor(U)+np.floor(V_)) % 2
-            w1, w2 = np.sin(pi*(U % 1))*(.7+.6*x), np.sin(pi*(V_ % 1))*(.7+.6*y)
-            return np.where(over > .5, w1*(.55+.45*np.sin(pi*(V_ % 1))), w2*(.55+.45*np.sin(pi*(U % 1))))
-        h = m.fn(weave, m.u(0), m.u(1), ju, jv, s1, s2)
-        shade = m.fn(lambda h: .72+.36*h, h)
-    if contrast != 1:
-        shade = m.math('POWER', shade, contrast)
-    col = m.mix(1., dye, shade, 'MULTIPLY')
+        axis, per, share, c2 = stripe
+        m.split.append((lambda q: (q[:, axis]/per) % 1 < share, fabric(kind, c2, zoom)))
     if band:
-        vs, half = band[0], band[1]
-        on = m.fn(lambda v: np.max([(abs(v-q) < half).astype('f') for q in vs], 0), m.u(1))
-        rib = m.fn(lambda v: abs(np.sin(v*pi/.0017)), m.u(1))
-        h = m.fn(lambda h, o, r: h*(1-o)+o*(r*.25-.35), h, on, rib)
-        col = m.mix(on, col, m.mix(rib, tuple(x*.74 for x in b), tuple(min(1, x*1.02) for x in b)))
-    return m.out(col, .95, normal=m.bump((h, depth)), **{'grime': .4, 'gdist': .012, 'gcol': (.45, .42, .4), **k})
+        m.split.append((lambda q: np.min([abs(q[:, 1]-v) for v in band[0]], 0) < band[1], fabric('rib', c, rough=.8)))
+    return m
 
 
-WOODS = {'oak': ('#8a6238', '#b98f5e', '#cfa877', .012), 'walnut': ('#3a2417', '#5f3f29', '#7c573b', .011), 'bamboo': ('#b98d58', '#d6b07a', '#e2c493', .004), 'pine': ('#c08a4e', '#dfb27a', '#ecca9a', .016), 'beech': ('#b98660', '#d2a480', '#dcb594', .006)}
+WOODS = {'oak': ('#92693f', '#b8925f', '#c9a672', .0075), 'walnut': ('#3a2417', '#5f3f29', '#7c573b', .008), 'bamboo': ('#b08a56', '#cdab78', '#dcc096', .004),
+         'wicker': ('#8d6e48', '#b3966c', '#cbb18a', .004), 'pine': ('#bd8a4e', '#dcb47e', '#e8c99a', .010), 'beech': ('#b9905f', '#d3b088', '#dfc19c', .008)}
 
 
 @memo
-def wood(kind='oak', tint=None, zoom=1., rot=0, rough=.45, depth=.00012, **k):
-    """Grain along v (or u with rot=90): growth rings cut lengthwise, pores and slow colour drift."""
+def wood(kind='oak', tint=None, zoom=1., rot=0, rough=.45, depth=.00012, arch=1., **k):
+    """Flat-sawn grain along v (or u with rot=90): the board cuts the growth cylinders at a slight slant, which draws the long arches.
+    A small arch gives the straight grain of dowels and handles."""
     m = Mat('wood')
     dark, mid, light, ring = WOODS[kind]
     a, l = (0, 1) if not rot else (1, 0)
-    st = (1, .06, 1) if not rot else (.06, 1, 1)
-    long = (1, .012, 1) if not rot else (.012, 1, 1)
-    bend, wob = m.noise(.16*zoom, 2, st, uv=True), m.noise(.02*zoom, 3, st, uv=True)
-    rings = m.fn(lambda u, b, w: ((u/zoom+.11*(b-.5)*2+.004*(w-.5))/ring) % 1, m.u(a), bend, wob)
-    late = m.fn(lambda r: np.clip(r**2.2-np.clip((r-.93)/.07, 0, 1), 0, 1), rings)
-    fib, pore = m.noise(.0009*zoom, 3, long, uv=True), m.noise(.00055*zoom, 2, (1, .035, 1) if not rot else (.035, 1, 1), uv=True)
-    drift = m.noise(.09, 3, st, uv=True)
-    col = m.mix(late, m.mix(drift, lin(mid), lin(light)), lin(dark))
-    col = m.mix(m.fn(lambda l, d: .55-.0*l+.25*d, late, drift), col, m.mix(drift, lin(mid), lin(light)))
-    p = m.fn(lambda q, l: np.clip((q-.66)/.08, 0, 1)*(.35+.65*l), pore, late)
-    if kind in ('bamboo', 'beech'):
-        p = m.fn(lambda q: q*.35, p)
-    col = m.mix(m.fn(lambda f: .22*f, fib), col, lin(dark))
-    col = m.mix(m.fn(lambda q: .7*q, p), col, tuple(x*.45 for x in lin(dark)))
+
+    def st(q):
+        return (1, q, 1) if not rot else (q, 1, 1)
+    bend, wob, fine = m.noise(.22*zoom, 2, st(.12), uv=True), m.noise(.03*zoom, 3, st(.08), uv=True), m.noise(.0035*zoom, 2, st(.02), uv=True)
+
+    def growth(u, v, b, w, f):
+        u, v = u/zoom, v/zoom
+        depth_ = .018+arch*(.055*abs(v+.23)+.03*(b-.5))
+        r = np.sqrt((u-.017+.05*arch*(b-.5))**2+depth_**2)+.0022*(w-.5)+.0004*(f-.5)
+        q = r/ring
+        return (q+.18*np.sin(q*1.7)+.12*np.sin(q*4.3)) % 1  # uneven years
+    year = m.fn(growth, m.u(a), m.u(l), bend, wob, fine)
+    late = m.fn(lambda r: np.where(r < .82, (r/.82)**3, 1-(r-.82)/.18), year)
+    fib, streak = m.noise(.0007*zoom, 3, st(.010), uv=True), m.noise(.004*zoom, 3, st(.015), uv=True)
+    pore, drift = m.noise(.00042*zoom, 2, st(.018), uv=True), m.noise(.12, 3, st(.12), uv=True)
+    share = {'oak': .5, 'walnut': .5, 'pine': .75, 'beech': .22, 'bamboo': .15, 'wicker': .2}[kind]
+    col = m.mix(m.fn(lambda d, s_: np.clip(.25+.5*d+.5*(s_-.5), 0, 1), drift, streak), lin(mid), lin(light))
+    col = m.mix(m.fn(lambda e: e*share, late), col, lin(dark))
+    col = m.mix(m.fn(lambda f: .34*np.clip(f-.35, 0, 1), fib), col, lin(dark))
+    ringy = {'oak': (.60, .75), 'walnut': (.62, .6), 'beech': (.70, .35), 'pine': (.74, .2), 'bamboo': (.60, .45), 'wicker': (.62, .3)}[kind]
+    p = m.fn(lambda q, e: np.clip((q-ringy[0])/.10, 0, 1)*ringy[1]*(.45+.55*np.clip(1-abs(e-.12)/.3, 0, 1)), pore, year)
+    col = m.mix(m.fn(lambda q: .55*q, p), col, tuple(x*.5 for x in lin(dark)))
     if tint:
         col = m.mix(1., col, lin(tint), 'MULTIPLY')
     r = m.fn(lambda f, q, d: rough*(.85+.3*f+.35*q+.1*d), fib, p, drift)
@@ -1070,8 +1102,6 @@ def atlas_bake(px, objs, geo, everything):
     tex, ids = np.zeros((px*px, 9), 'f'), np.full(px*px, -1, 'i')
     K.raster(px, len(T_uv), fp(T_uv), fp(T_at), 9, fp(T_id), fp(tex), fp(ids))
     on = ids >= 0
-    tris = np.concatenate([g[0] for g, o in zip(everything, S['objs']) if o.mat.name != 'lint']).astype('f')
-    K.scene(len(tris), fp(tris))
     st = max(1, px//512)
     yy, xx = np.mgrid[0:px, 0:px]
     lat = np.nonzero(on & (yy.ravel() % st == 0) & (xx.ravel() % st == 0))[0]
@@ -1092,6 +1122,15 @@ def atlas_bake(px, objs, geo, everything):
         return cache[dist]
     col, orm, H = np.zeros((px*px, 3), 'f'), np.zeros((px*px, 3), 'f'), np.zeros(px*px, 'f')
     mid = np.rint(tex[:, 8]).astype(int)
+
+    def step(ax):
+        a, I_, Q = np.zeros((px, px, 8), 'f'), ids.reshape(px, px), tex[:, :8].reshape(px, px, 8)
+        for q in (1, -1):
+            same = (np.roll(I_, -q, ax) == I_) & (I_ >= 0)
+            d = (np.roll(Q, -q, ax)-Q)*q
+            a = np.where(same[..., None], d, a)
+        return a.reshape(-1, 8)
+    stepx, stepy = step(1), step(0)
     orm[:, 0] = ao(S.get('aodist', .15))
     for i, m in enumerate(mats):
         w = np.nonzero(on & (mid == i))[0]
@@ -1099,7 +1138,13 @@ def atlas_bake(px, objs, geo, everything):
             continue
         n = tex[w, 3:6]
         t = Ctx(tex[w, :3].copy(), n/np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9), tex[w, 6:8].copy(), lambda d: ao(d)[w])
-        col[w], orm[w, 1], orm[w, 2] = t(m.color), t(m.rough), t(m.metal)
+        orm[w, 1], orm[w, 2] = t(m.rough), t(m.metal)
+        # four samples inside every texel keep patterned edges smooth
+        spots = [(0, 0)] if m.name in ('ceramic', 'metal', 'plastic', 'enamel', 'rubber') else [(-.25, -.12), (.12, -.25), (.25, .12), (-.12, .25)]
+        for du, dv in spots:
+            q = tex[w, :8]+du*stepx[w]+dv*stepy[w]
+            nn = q[:, 3:6]/np.maximum(np.linalg.norm(q[:, 3:6], axis=1, keepdims=True), 1e-9)
+            col[w] += t.shift(q[:, :3], nn, q[:, 6:8])(m.color)/len(spots)
         for h, d in m.height:
             H[w] += t(h)*d
     # slope of the height field between neighbouring texels of one chart, in real metres
@@ -1137,6 +1182,16 @@ def atlas_bake(px, objs, geo, everything):
 def finish(path, title, tags, px=2048, ground=True, record=True):
     """Bake every surface into one atlas, write the GLB and return its index entry."""
     path = Path(path)
+    for o in list(S['objs']):  # borders and stripes of a cloth become their own faces
+        if getattr(o.mat, 'split', ()):
+            o.normals = corner_normals(o.V, o.T, o.angle)
+        for test, m in getattr(o.mat, 'split', ()):
+            on = test(o.UV.mean(1))
+            if on.any() and not on.all():
+                q = copy.copy(o)
+                q.T, q.UV, q.C, q.mat, q.normals = o.T[on], o.UV[on], o.C[on], m, o.normals.reshape(-1, 3, 3)[on]
+                S['objs'].append(q)
+                o.T, o.UV, o.C, o.normals = o.T[~on], o.UV[~on], o.C[~on], o.normals.reshape(-1, 3, 3)[~on]
     objs, geo = S['objs'], []
     for o in objs:
         M = o.matrix_world
@@ -1153,6 +1208,8 @@ def finish(path, title, tags, px=2048, ground=True, record=True):
     off = np.array([-(lo[0]+hi[0])/2, -(lo[1]+hi[1])/2, -lo[2]]) if ground else np.zeros(3)
     for g in geo:
         g[0] = g[0]+off
+    tris = np.concatenate([g[0] for g, o in zip(geo, objs) if o.mat.name != 'lint']).astype('f')
+    K.scene(len(tris), fp(tris))
     bi = [i for i, o in enumerate(objs) if o.mat.baked]
     uvs, pics = atlas_bake(px, [objs[i] for i in bi], [geo[i] for i in bi], geo) if bi else ([], {})
     uv_of = dict(zip(bi, uvs))
@@ -1177,7 +1234,7 @@ def finish(path, title, tags, px=2048, ground=True, record=True):
         J['images'] = [dict(name=f'{S["name"]}-{k}', mimeType='image/jpeg', bufferView=view(pics[k])) for k in ('color', 'orm', 'normal')]
         J['textures'] = [dict(sampler=0, source=i) for i in range(3)]
         J['materials'].append(dict(name=S['name'], pbrMetallicRoughness=dict(baseColorTexture=dict(index=0), metallicRoughnessTexture=dict(index=1)), normalTexture=dict(index=2), occlusionTexture=dict(index=1)))
-    plains, ext = {}, set()
+    plains, ext, cloths = {}, set(), {}
 
     def material(m):
         if m.baked:
@@ -1185,6 +1242,18 @@ def finish(path, title, tags, px=2048, ground=True, record=True):
         if id(m) not in plains:
             g = m.gltf
             d = dict(name=m.name, pbrMetallicRoughness=dict(baseColorFactor=[round(x, 5) for x in g['color']]+[g['alpha']], roughnessFactor=g['rough'], metallicFactor=g['metal']))
+            if hasattr(m, 'cloth'):
+                if m.cloth not in cloths:
+                    import cloth
+                    c, nm, size = cloth.KINDS[m.cloth]()
+                    for k, a, full in (('color', np.repeat(c[..., None], 3, 2), False), ('normal', nm, True)):
+                        im = Image.fromarray((np.clip(a[::-1], 0, 1)*255+.5).astype('uint8'))
+                        J.setdefault('images', []).append(dict(name=f'{m.cloth}-{k}', mimeType='image/jpeg', bufferView=view(jpeg(im, 84, full))))
+                        J.setdefault('samplers', [dict(magFilter=9729, minFilter=9987)])
+                        J.setdefault('textures', []).append(dict(sampler=0, source=len(J['images'])-1))
+                    cloths[m.cloth] = len(J['textures'])-2, size
+                d['pbrMetallicRoughness']['baseColorTexture'] = dict(index=cloths[m.cloth][0])
+                d['normalTexture'] = dict(index=cloths[m.cloth][0]+1)
             if g['trans']:
                 d['extensions'] = dict(KHR_materials_transmission=dict(transmissionFactor=g['trans']), KHR_materials_ior=dict(ior=g['ior']))
                 ext.update(d['extensions'])
@@ -1212,6 +1281,16 @@ def finish(path, title, tags, px=2048, ground=True, record=True):
             if m == 0 and pics:
                 uv = np.concatenate([uv_of[i].reshape(-1, 2) for i in ii])
                 cols.append(np.stack([uv[:, 0], 1-uv[:, 1]], 1))
+            tile = getattr(objs[ii[0]].mat, 'cloth', None)
+            if tile:  # tiled threads, with folds and dye drift in the vertex colours
+                uv = np.concatenate([objs[i].UV.reshape(-1, 2) for i in ii])/(cloths[tile][1]*objs[ii[0]].mat.zoom)
+                _, one, all_ = np.unique(np.round(np.concatenate([P*1e5, N*20], 1)).astype(int), axis=0, return_index=True, return_inverse=True)
+                q, nn = (P+c)[one].astype('f'), N[one].astype('f')
+                o_, near = np.empty(len(q), 'f'), np.empty(len(q), 'f')
+                K.occlude(len(q), fp(q), fp(nn), cf(.06), 64, fp(o_))
+                K.fbm(len(q), fp(q), cf(.09), fp(np.ones(3, 'f')), cf(3.), cf(.5), cf(1.3), fp(near))
+                o_, near = o_[all_.ravel()], near[all_.ravel()]
+                cols += [np.stack([uv[:, 0]-np.floor(uv[:, 0].min()), 1-uv[:, 1]+np.floor(uv[:, 1].min())], 1), ((.42+.58*o_)*(.94+.09*near))[:, None]]
             A = np.concatenate(cols, 1).astype('f')
             key = np.concatenate([np.round(A[:, :3]*1e6), np.round(A[:, 3:6]*500), np.round(A[:, 6:]*px*32)], 1).astype(np.int64)
             _, first, inv = np.unique(np.ascontiguousarray(key).view([('', key.dtype)]*key.shape[1]).ravel(), return_index=True, return_inverse=True)
@@ -1221,7 +1300,12 @@ def finish(path, title, tags, px=2048, ground=True, record=True):
             back[rank] = np.arange(len(rank))
             A, idx = A[first[rank]], back[inv.ravel()]
             at = dict(POSITION=acc(A[:, :3], 'VEC3', 5126, 34962, True), NORMAL=acc(A[:, 3:6], 'VEC3', 5126, 34962))
-            if A.shape[1] > 6:
+            if tile:
+                at['TEXCOORD_0'] = acc(A[:, 6:8], 'VEC2', 5126, 34962)
+                v = np.rint(np.clip(A[:, 8:9], 0, 1)*255).astype('B')
+                at['COLOR_0'] = acc(np.concatenate([v, v, v, np.full_like(v, 255)], 1), 'VEC4', 5121, 34962)
+                J['accessors'][-1]['normalized'] = True
+            elif A.shape[1] > 6:
                 at['TEXCOORD_0'] = acc(np.rint(np.clip(A[:, 6:8], 0, 1)*65535).astype('H'), 'VEC2', 5123, 34962)
                 J['accessors'][-1]['normalized'] = True
             small = len(A) < 65536
@@ -1251,6 +1335,13 @@ def finish(path, title, tags, px=2048, ground=True, record=True):
             data[S['name']] = entry
             idx.write_text(json.dumps(dict(sorted(data.items())), indent=1, ensure_ascii=False)+'\n')
     return entry
+
+
+def fbm(P, period, detail=2., stretch=(1, 1, 1)):
+    """Smooth noise at an array of points, about -1 to 1."""
+    q, o = np.ascontiguousarray(P.reshape(-1, 3), 'f'), np.empty(P.size//3, 'f')
+    K.fbm(len(q), fp(q), cf(period), fp(np.array(stretch, 'f')), cf(detail), cf(.5), cf(period*91 % 5), fp(o))
+    return ((o-.5)*3.2).reshape(P.shape[:-1])
 
 
 def smin(a, b, k):
