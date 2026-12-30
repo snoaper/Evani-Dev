@@ -1,4 +1,5 @@
 """Batch 9's own building blocks: soft edges, cushions, fixings, fur, faces, hands and figures."""
+import families
 from families import *  # noqa: F401,F403
 from forge import S, inset, ico, waves, seen
 
@@ -151,7 +152,36 @@ def cushion(w, d, h, at_=(0, 0, 0), m='cloth', rot=(0, 0, 0), piping=None, sag=.
 
 def drape(fn, nu, nv, m='cloth', t=.006, amp=.006, freq=12, **k):
     """Cloth surface with soft irregular folds."""
-    return bump(sheet(fn, nu, nv, m, t, **k), amp, freq)
+    p = sheet(fn, nu, nv, m, t, **k)
+    if t:  # both faces move together, so thin cloth never folds through itself
+        h = len(p.V)//2
+        N = normals(p)[:h]*(amp*waves(p.V[:h], freq, S.count))[:, None]
+        p.V = p.V+np.vstack([N, N])
+        return p
+    return bump(p, amp, freq)
+
+
+def ribbon(Q, t, a, b, m='cloth', axis='x', n=1, **k):
+    """A strip that follows the flat path Q, t thick and reaching from a to b along an axis. Rolls and curls keep clean edges."""
+    Q = np.asarray(Q, float)
+    d = np.gradient(Q, axis=0)
+    d /= np.linalg.norm(d, axis=1)[:, None]
+    o = np.c_[-d[:, 1], d[:, 0]]*t/2
+    L = np.vstack([Q-o, (Q+o)[::-1]])
+    w, h = len(L), len(Q)
+    X = np.linspace(a, b, n+1)
+    V = np.array([(x, *q) if axis == 'x' else (q[0], x, q[1]) if axis == 'y' else (*q, x) for x in X for q in L])
+    F = [f for j in range(n) for i in range(w) for i2 in ((i+1) % w,) for f in ((j*w+i, j*w+i2, (j+1)*w+i2), (j*w+i, (j+1)*w+i2, (j+1)*w+i))]
+    for i in range(h-1):
+        c = (i, w-1-i, w-2-i, i+1)
+        F += [(c[0], c[1], c[2]), (c[0], c[2], c[3])]
+        e = [q+n*w for q in c]
+        F += [(e[0], e[2], e[1]), (e[0], e[3], e[2])]
+    F = np.array(F)
+    p, q, r = V[F].transpose(1, 0, 2)
+    if np.einsum('ij,ij->i', p, np.cross(q, r)).sum() < 0:
+        F = F[:, ::-1]
+    return emit(V, F, m, soft=50, **k)
 
 
 def stitch(pts, m='cloth#e8e0d0', L=.012, r=.0012, gap=.6, sm=4):
@@ -355,6 +385,20 @@ def turf(n, R, h=.14, at_=(0, 0, 0), sq=None, tint=('#37601f', '#9cc05a')):
         tuft(7, h*rand(.7, 1.2), h*.06, h*.25, at_=(at_[0]+x, at_[1]+y, at_[2]), tint=tint)
 
 
+_MORE = {'6': '453616050110304142331302', '8': '130201103041423313040516364544 4433', '9': '011030414536160504133344', '.': '2021', ':': '2122 2425', '/': '0046', '%': '0046 0616 3040'}
+
+
+def text(s, h, *a, **k):
+    """families.text with the figures and signs its alphabet lacks, added only while this call runs."""
+    new = {c: v for c, v in _MORE.items() if c not in GLYPH}
+    GLYPH.update(new)
+    try:
+        return families.text(s, h, *a, **k)
+    finally:
+        for c in new:
+            del GLYPH[c]
+
+
 # ---- animals
 def pelt(p, n, L, w, flow=(0, .3, -1), seed=1, keep=None, lift=.22, col=None, m=HAIR+'#ffffff', vary=.16):
     """Cover a part with flat fur clumps lying along flow(points) or one direction. Colours follow the part's own."""
@@ -382,6 +426,7 @@ def pelt(p, n, L, w, flow=(0, .3, -1), seed=1, keep=None, lift=.22, col=None, m=
     up = (lift*g.uniform(.5, 1.5, n))[:, None]
     base = P-D*l*.2-M*w*.25
     V = np.stack([base-X*ww/2, base+X*ww/2, base+D*l+M*l*up], 1).reshape(-1, 3)
+    V[:, 2] = np.maximum(V[:, 2], p.V[:, 2].min())  # nothing pokes through the floor
     k = g.uniform(1-vary, 1+vary, n)[:, None]
     T = np.clip(np.stack([C*k*.86, C*k*.86, C*k*1.14], 1), 0, 1).reshape(-1, 3)
     F = np.arange(3*n).reshape(-1, 3)
@@ -541,6 +586,7 @@ def lock9(p, q, r, c, bend=(0, 0, 0), flat=.45, seg=6):
 def strand(pts, r, c, up, flat=.45, seg=6, m=HAIR):
     """Tapered lock of hair, flattened against up."""
     P = spline(pts, 4)
+    r = (r, r, r*.75, r*.08) if np.isscalar(r) else r
     R = np.interp(np.linspace(0, 1, len(P)), np.linspace(0, 1, len(r)), r)
     T = np.gradient(P, axis=0)
     T /= np.linalg.norm(T, axis=1)[:, None]
