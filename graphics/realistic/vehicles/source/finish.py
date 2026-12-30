@@ -1,0 +1,322 @@
+"""Materials, surfaces drawn in code, and the GLB writer. Standard library only.
+
+A triangle's material may end in `@part`; each part becomes its own node, turning about its pivot.
+"""
+from functools import lru_cache
+import fcntl
+import json
+import math
+from pathlib import Path
+import random
+import struct
+import sys
+import zlib
+
+from surf import Mesh, unit
+
+ROOT = Path(__file__).resolve().parents[1]
+
+# Linear colour, roughness, metalness, then options: tex (surface, metres), alpha, coat, emit, glass
+LIB = {
+    'paint': ((.012, .042, .115), .36, .5, dict(coat=1)),
+    'glass': ((.010, .016, .014), .03, 0, dict(alpha=.42)),
+    'darkglass': ((.02, .022, .022), .04, 0, dict(alpha=.62)),
+    'lens': ((.03, .032, .034), .03, 0, dict(alpha=.12)),
+    'gap': ((.004, .004, .004), .9, 0, {}),
+    'redlens': ((.26, .002, .003), .10, 0, dict(alpha=.86)),
+    'redin': ((.35, .02, .02), .25, .3, dict(emit=(.10, .002, .002))),
+    'redback': ((.16, .012, .012), .35, .5, {}),
+    'carpet': ((.012, .012, .013), .98, 0, dict(tex=('weave', .012))),
+    'bedliner': ((.014, .014, .015), .80, 0, dict(tex=('grain', .04))),
+    'blue': ((.004, .03, .55), .08, 0, dict(alpha=.80, emit=(.0, .02, .25))),
+    'signlight': ((.85, .80, .62), .35, 0, dict(emit=(.55, .48, .30))),
+    'steelrim': ((.24, .245, .25), .42, .6, {}),
+    'chromerim': ((.72, .73, .74), .08, 1, {}),
+    'canvas': ((.42, .36, .26), .95, 0, dict(tex=('weave', .010))),
+    'tape': ((.012, .012, .012), .72, 0, dict(tex=('leather', .05))),
+    'wicker': ((.30, .17, .075), .72, 0, {}),
+    'bottle': ((.55, .58, .60), .35, 0, dict(alpha=.80)),
+    'white': ((.75, .75, .73), .4, 0, dict(coat=.8)),
+    'amber': ((.75, .20, .01), .18, 0, dict(coat=.6)),
+    'reflector': ((.30, .31, .32), .28, .8, {}),
+    'bulb': ((.80, .84, .88), .04, .1, dict(emit=(.25, .27, .3), coat=1)),
+    'drl': ((.9, .92, .95), .2, 0, dict(emit=(.8, .85, .95))),
+    'trim': ((.012, .012, .013), .62, 0, dict(tex=('grain', .05))),
+    'plastic': ((.016, .016, .017), .70, 0, dict(tex=('grain', .05))),
+    'gloss': ((.004, .004, .0045), .08, 0, dict(coat=1)),
+    'black': ((.010, .010, .011), .42, 0, {}),
+    'liner': ((.006, .006, .006), .95, 0, {}),
+    'rubber': ((.013, .013, .0135), .84, 0, dict(tex=('rubber', .06))),
+    'tread': ((.014, .014, .0145), .88, 0, dict(tex=('tread', 1))),
+    'alloy': ((.46, .47, .48), .27, 1, dict(coat=.4)),
+    'steel': ((.52, .52, .52), .28, 1, {}),
+    'castiron': ((.10, .095, .09), .62, .8, dict(tex=('grain', .03))),
+    'disc': ((.40, .39, .38), .30, 1, {}),
+    'caliper': ((.09, .09, .095), .48, .4, {}),
+    'chrome': ((.80, .81, .82), .05, 1, {}),
+    'cloth': ((.030, .030, .033), .94, 0, dict(tex=('weave', .020))),
+    'lining': ((.11, .105, .098), .95, 0, {}),
+    'leather': ((.020, .018, .017), .50, 0, dict(tex=('leather', .10))),
+    'saddle': ((.016, .015, .0145), .52, 0, dict(tex=('leather', .08))),
+    'grip': ((.012, .012, .012), .9, 0, dict(tex=('grain', .03))),
+    'plate': ((.72, .72, .70), .38, 0, {}),
+    'rimblack': ((.009, .009, .010), .30, .5, {}),
+    'chain': ((.20, .185, .17), .36, 1, {}),
+    'guard': ((.010, .010, .011), .28, 0, dict(coat=.4)),
+}
+
+
+# ---- surfaces ----------------------------------------------------------------
+
+def png(w, h, data, channels=3):
+    raw = b''.join(b'\0' + data[y * w * channels:(y + 1) * w * channels] for y in range(h))
+
+    def chunk(k, d):
+        return struct.pack('>I', len(d)) + k + d + struct.pack('>I', zlib.crc32(k + d))
+    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, {1: 0, 3: 2, 4: 6}[channels], 0, 0, 0))
+            + chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
+
+
+def _cells(n, count, seed, power=1):
+    """Tiling distance to the two nearest of `count` scattered points: pebbles, hide and grain."""
+    rnd = random.Random(seed)
+    g = max(int(math.sqrt(count)), 1)
+    pts = {(i, j): ((i + rnd.random()) / g, (j + rnd.random()) / g) for i in range(g) for j in range(g)}
+    out = []
+    for y in range(n):
+        for x in range(n):
+            u, v = x / n, y / n
+            i, j, a, b = int(u * g), int(v * g), 9., 9.
+            for di in (-1, 0, 1):
+                for dj in (-1, 0, 1):
+                    p = pts[(i + di) % g, (j + dj) % g]
+                    dx, dy = abs(p[0] - u), abs(p[1] - v)
+                    d = math.hypot(min(dx, 1 - dx), min(dy, 1 - dy)) * g
+                    if d < a:
+                        a, b = d, a
+                    elif d < b:
+                        b = d
+            out.append(min((b - a) * 2.2, 1) ** power)
+    return out
+
+
+def _noise(n, grid, seed):
+    """Smooth tiling noise from -1 to 1."""
+    rnd = random.Random(seed)
+    g = [[rnd.uniform(-1, 1) for _ in range(grid)] for _ in range(grid)]
+    out = []
+    for y in range(n):
+        v = y / n * grid
+        j, fy = int(v), v % 1
+        fy = fy * fy * (3 - 2 * fy)
+        for x in range(n):
+            u = x / n * grid
+            i, fx = int(u), u % 1
+            fx = fx * fx * (3 - 2 * fx)
+            a, b = g[j % grid], g[(j + 1) % grid]
+            p, q = i % grid, (i + 1) % grid
+            out.append((a[p] * (1 - fx) + a[q] * fx) * (1 - fy) + (b[p] * (1 - fx) + b[q] * fx) * fy)
+    return out
+
+
+@lru_cache(None)
+def surface(name):
+    """(normal map, occlusion-roughness-metal map) as PNG bytes, both tiling."""
+    n = 256
+    if name == 'tread':
+        w, h = 256, 256
+        hgt, slope = [], 3.2
+        for y in range(h):
+            a = y / h * 2 - 1
+            for x in range(w):
+                s = (x / w * 6 + abs(a) * .9) % 1
+                rib = min(abs(abs(a) - g) for g in (.10, .43))
+                groove = min(rib / .035, 1)
+                cut = min(min(s, 1 - s) / .05, 1) if abs(a) > .10 else 1
+                fine = min(abs((x / w * 24 + a * 3) % 1 - .5) / .10, 1) if .12 < abs(a) < .74 else 1
+                hgt.append(min(groove, cut, .55 + .45 * fine))
+    else:
+        w, h = n, n
+        slope = {'grain': 1.1, 'leather': 1.5, 'weave': 2.6, 'rubber': .5, 'turned': .5}[name]
+        if name == 'grain':
+            hgt = _cells(n, 900, 3, .7)
+        elif name == 'leather':
+            c, d = _cells(n, 700, 5, .6), _noise(n, 9, 6)
+            hgt = [p + .25 * q for p, q in zip(c, d)]
+        elif name == 'weave':
+            hgt = []
+            for y in range(n):
+                for x in range(n):
+                    u, v = x / n * 8, y / n * 8
+                    over = (int(u) + int(v)) % 2
+                    a, b = (u % 1 - .5), (v % 1 - .5)
+                    t = math.sqrt(max(1 - (2 * (a if over else b)) ** 2, 0)) * math.cos((b if over else a) * 2.2)
+                    hgt.append(t + .12 * math.sin((b if over else a) * 60 + (a if over else b) * 14))
+        elif name == 'rubber':
+            a, b = _noise(n, 64, 1), _noise(n, 23, 2)
+            hgt = [p + q for p, q in zip(a, b)]
+        else:
+            rnd = random.Random(4)
+            line = [rnd.uniform(-1, 1) for _ in range(n)]
+            hgt = [line[y] for y in range(n) for _ in range(n)]
+    nor, orm = bytearray(), bytearray()
+    lo, hi = min(hgt), max(hgt)
+    for y in range(h):
+        for x in range(w):
+            i = y * w + x
+            dx = (hgt[y * w + (x + 1) % w] - hgt[y * w + x - 1 if x else y * w + w - 1]) * slope
+            dy = (hgt[((y + 1) % h) * w + x] - hgt[((y - 1) % h) * w + x]) * slope
+            k = 1 / math.sqrt(dx * dx + dy * dy + 1)
+            # Rows run down the picture and glTF's v runs down too, while green means up
+            nor += bytes((int(127.5 + 127.5 * -dx * k), int(127.5 + 127.5 * dy * k), int(127.5 + 127.5 * k)))
+            t = (hgt[i] - lo) / (hi - lo)
+            orm += bytes((int(150 + 105 * t), int(255 - 38 * t), 255))
+    return png(w, h, bytes(nor)), png(w, h, bytes(orm))
+
+
+# ---- writer ------------------------------------------------------------------
+
+def swap(p):
+    """X forward, Z up becomes glTF's front +Z, Y up."""
+    return (p[1], p[2], p[0])
+
+
+def write(mesh, id, title, tags, pivots=None, copies=None, colours=None):
+    """Write <id>.glb and its index entry. `pivots` places parts; `copies` lists (node, part, at, half turn)."""
+    pivots, lib = pivots or {}, {**LIB, **(colours or {})}
+    groups = {}
+    for a, b, c, m in mesh.t:
+        mat, _, part = m.partition('@')
+        groups.setdefault(part, {}).setdefault(mat, []).append((a, b, c))
+    if mesh.v:
+        placed, low = {c[1]: c[2][2] for c in copies or []}, 9e9
+        for a, b, c, m in mesh.t:
+            up = placed.get(m.partition('@')[2], 0)
+            low = min(low, mesh.v[a][2] + up, mesh.v[b][2] + up, mesh.v[c][2] + up)
+    blob, views, accs, images, texs = bytearray(), [], [], [], []
+    mats, matid, meshes, nodes, tris = [], {}, [], [], {}
+
+    def view(data, target=None):
+        while len(blob) % 4:
+            blob.append(0)
+        views.append({'buffer': 0, 'byteOffset': len(blob), 'byteLength': len(data), **({'target': target} if target else {})})
+        blob.extend(data)
+        return len(views) - 1
+
+    def material(name):
+        if name in matid:
+            return matid[name]
+        col, rough, metal, o = lib[name]
+        pbr = {'baseColorFactor': [*col, o.get('alpha', 1)], 'roughnessFactor': rough, 'metallicFactor': metal}
+        d, ext = {'name': name, 'pbrMetallicRoughness': pbr}, {}
+        if 'tex' in o:
+            ids = []
+            for data in surface(o['tex'][0]):
+                key = zlib.crc32(data)
+                known = next((k for k, x in enumerate(images) if x['key'] == key), None)
+                if known is None:
+                    images.append({'key': key, 'name': f"{o['tex'][0]}-{'normal' if not ids else 'orm'}", 'mimeType': 'image/png', 'bufferView': view(data)})
+                    texs.append({'source': len(images) - 1, 'sampler': 0})
+                    known = len(images) - 1
+                ids.append(known)
+            d['normalTexture'] = {'index': ids[0]}
+            d['occlusionTexture'] = {'index': ids[1], 'strength': .6}
+            pbr['metallicRoughnessTexture'] = {'index': ids[1]}
+        if o.get('emit'):
+            d['emissiveFactor'] = list(o['emit'])
+        if o.get('alpha', 1) < 1:
+            d['alphaMode'] = 'BLEND'
+        if o.get('coat'):
+            ext['KHR_materials_clearcoat'] = {'clearcoatFactor': o['coat'], 'clearcoatRoughnessFactor': .03}
+        if ext:
+            d['extensions'] = ext
+        mats.append(d)
+        matid[name] = len(mats) - 1
+        return matid[name]
+    order = {}
+    for part in sorted(groups):
+        piv = pivots.get(part, (0, 0, low if not part else 0))
+        prims, count = [], 0
+        for mat in sorted(groups[part], key=lambda k: ('alpha' in lib[k][3], k)):
+            tex = lib[mat][3].get('tex')
+            ids, pos, nor, uv, idx = {}, [], [], [], []
+            for tri in groups[part][mat]:
+                ps = [mesh.v[i] for i in tri]
+                axis = 0
+                if tex:
+                    s = [sum(mesh.n[i][k] for i in tri) for k in range(3)]
+                    axis = max(range(3), key=lambda k: abs(s[k]))
+                q = []
+                for i, p in zip(tri, ps):
+                    custom = mesh.uv.get(i) if hasattr(mesh, 'uv') else None
+                    key = (tuple(round(x, 5) for x in p), tuple(round(x, 2) for x in mesh.n[i]), axis if custom is None else custom)
+                    if key not in ids:
+                        ids[key] = len(ids)
+                        pos.append(swap(tuple(p[k] - piv[k] for k in range(3))))
+                        nor.append(swap(unit(mesh.n[i])))
+                        if tex:
+                            uv.append(custom or tuple(p[k] / tex[1] for k in range(3) if k != axis))
+                    q.append(ids[key])
+                if len(set(q)) == 3:
+                    idx += q
+            if not idx:
+                continue
+            at = {}
+            for key, rows, size in (('POSITION', pos, 3), ('NORMAL', nor, 3), ('TEXCOORD_0', uv, 2)):
+                if rows:
+                    acc = {'bufferView': view(struct.pack('<%df' % (len(rows) * size), *(x for r in rows for x in r)), 34962),
+                           'componentType': 5126, 'count': len(rows), 'type': 'VEC%d' % size}
+                    if key == 'POSITION':
+                        acc['min'] = [struct.unpack('<f', struct.pack('<f', min(r[k] for r in rows)))[0] for k in range(3)]
+                        acc['max'] = [struct.unpack('<f', struct.pack('<f', max(r[k] for r in rows)))[0] for k in range(3)]
+                    accs.append(acc)
+                    at[key] = len(accs) - 1
+            wide = len(pos) > 65535
+            accs.append({'bufferView': view(struct.pack('<%d%s' % (len(idx), 'I' if wide else 'H'), *idx), 34963),
+                         'componentType': 5125 if wide else 5123, 'count': len(idx), 'type': 'SCALAR'})
+            prims.append({'attributes': at, 'indices': len(accs) - 1, 'material': material(mat)})
+            count += len(idx) // 3
+        meshes.append({'name': part or 'body', 'primitives': prims})
+        order[part], tris[part] = len(meshes) - 1, count
+        if not any(c[1] == part for c in copies or []):
+            nodes.append({'name': part or 'body', 'mesh': order[part], **({'translation': swap((piv[0], piv[1], piv[2] - low))} if part else {})})
+    total = sum(tris.values())
+    for name, part, at, turn in copies or []:
+        nodes.append({'name': name, 'mesh': order[part], 'translation': swap((at[0], at[1], at[2] - low)),
+                      **({'rotation': [0, 1, 0, 0]} if turn else {})})
+    for part in {c[1] for c in copies or []}:
+        total += tris[part] * (sum(c[1] == part for c in copies) - 1)
+    doc = {'asset': {'version': '2.0', 'generator': 'lexi-assets vehicles'}, 'scene': 0,
+           'scenes': [{'nodes': [len(nodes)]}], 'nodes': nodes + [{'name': id, 'children': list(range(len(nodes)))}],
+           'meshes': meshes, 'materials': mats, 'accessors': accs, 'bufferViews': views}
+    if images:
+        doc.update(images=[{k: v for k, v in x.items() if k != 'key'} for x in images], textures=texs,
+                   samplers=[{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 10497, 'wrapT': 10497}])
+    if any('extensions' in m for m in mats):
+        doc['extensionsUsed'] = ['KHR_materials_clearcoat']
+    while len(blob) % 4:
+        blob.append(0)
+    doc['buffers'] = [{'byteLength': len(blob)}]
+    js = json.dumps(doc, separators=(',', ':')).encode()
+    js += b' ' * (-len(js) % 4)
+    out = struct.pack('<4sII', b'glTF', 2, 28 + len(js) + len(blob)) + struct.pack('<I4s', len(js), b'JSON') + js + struct.pack('<I4s', len(blob), b'BIN\0') + blob
+    (ROOT / f'{id}.glb').write_bytes(out)
+    lo, hi = [9e9] * 3, [-9e9] * 3
+    for nd in nodes:
+        t, r = nd.get('translation', (0, 0, 0)), -1 if 'rotation' in nd else 1
+        for p in meshes[nd['mesh']]['primitives']:
+            a = accs[p['attributes']['POSITION']]
+            for c in (a['min'], a['max']):
+                for k in range(3):
+                    v = c[k] * (r if k != 1 else 1) + t[k]
+                    lo[k], hi[k] = min(lo[k], v), max(hi[k], v)
+    entry = {'title': title, 'tags': sorted(tags), 'size_m': [round(hi[k] - lo[k], 3) for k in range(3)],
+             'triangles': total, 'bytes': len(out), 'sources': {}, 'own_textures': True}
+    index = ROOT / 'index.json'
+    with open(index, 'a+') as f:                 # locked, so several vehicles can build at once
+        fcntl.flock(f, fcntl.LOCK_EX)
+        f.seek(0)
+        data = {**json.loads(f.read() or '{}'), id: entry}
+        f.truncate(0)
+        f.write(json.dumps(dict(sorted(data.items())), indent=1, ensure_ascii=False) + '\n')
+    print(f'{id}: {total} tris, {len(out) / 1e6:.2f} MB, {entry["size_m"]} m')

@@ -425,7 +425,7 @@ def arrays(me, sel_poly):
         tg[:, :3] = t.reshape(-1, 3); tg[:, 3] = s
     uv = uv.reshape(-1, 2)
     R = np.hstack([co[vi], no, uv, tg])[lp].astype('f4')
-    key = np.round(R * (1e6, 1e6, 1e6, 500, 500, 500, 1e5, 1e5, 50, 50, 50, 1)).astype('i8')
+    key = np.round(R * (1e6, 1e6, 1e6, 500, 500, 500, 1e5, 1e5, 0, 0, 0, 1)).astype('i8')
     _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
     order = np.argsort(first); rank = np.empty_like(order); rank[order] = np.arange(len(order))
     R = R[first[order]]; idx = rank[inv.ravel()]
@@ -458,8 +458,7 @@ def export(path, name, opaque, clear, tex, pivots, meta):
         N /= np.maximum(np.linalg.norm(N, axis=1), 1e-9)[:, None]
         at = dict(POSITION=acc(P.astype('f4'), 'VEC3', 5126, 34962, True), NORMAL=acc(N.astype('f4'), 'VEC3', 5126, 34962))
         if textured:
-            T[:, :3] /= np.maximum(np.linalg.norm(T[:, :3], axis=1), 1e-9)[:, None]
-            at['TEXCOORD_0'] = acc(U.astype('f4'), 'VEC2', 5126, 34962); at['TANGENT'] = acc(T.astype('f4'), 'VEC4', 5126, 34962)
+            at['TEXCOORD_0'] = acc(U.astype('f4'), 'VEC2', 5126, 34962)
         ix = acc(I.astype('u4') if len(P) > 65535 else I.astype('u2'), 'SCALAR', 5125 if len(P) > 65535 else 5123, 34963)
         prims.setdefault(node, []).append(dict(attributes=at, indices=ix, material=mi)); return len(I) // 3
     tris = 0

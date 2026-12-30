@@ -85,7 +85,7 @@ def _():
 
 @model('enamel-pendant-lamp','Enamel dome pendant lamp','lamp light pendant ceiling enamel industrial kitchen',pitch=3)
 def _():
-    g=made('green-enamel','#23392f',.16,0,.5,.02,.03,bump=.012,scratch=.15); w=white(); b=brass_old(); z=.0
+    g=made('green-enamel','#23392f',.16,0,.5,.02,.03,bump=.004,scratch=.15); w=white(); b=brass_old(); z=.0
     o=smoothprof([(.196,.0),(.186,.028),(.158,.078),(.11,.122),(.062,.146),(.046,.158),(.042,.18)],8); lathe('shade',o,g,144); lathe('shade-inner',[(r-.0018,h-.001) for r,h in o][::-1],w,144); tube('rolled-rim',ring(.1965,144,.001),.0032,made('worn-rim','#1b2521',.35),10,True)
     lathe('gallery',[(.042,.172),(.046,.174),(.046,.186),(.042,.19),(.034,.194),(.032,.21),(.032,.245),(.028,.252),(.016,.258),(.012,.268),(.009,.27),(0,.27)],b,64)
     for k in range(3): t=k*tau/3+.5; screw(f'scr{k}',(.046*math.cos(t),.046*math.sin(t),.18),b,.0042,(pi/2,0,t+pi/2),False)
@@ -132,7 +132,7 @@ def _():
         if i: pr.append(((r0+r)/2*.988,(z0+z)/2))
         pr.append((r,z)); r0,z0=r,z
     lathe('paper',pr,p,seg,sharp=75); bam=wood('bamboo','bamboo',.3)
-    for i,(r,z) in enumerate(rib): tube(f'rib{i}',[w(a,r-.0004,z,2*i) for a in np.linspace(0,tau,96,endpoint=False)],.0011 if 0<i<N else .0028,bam,6 if 0<i<N else 10,True)
+    for i,(r,z) in enumerate(rib): tube(f'rib{i}',[w(a,r+.0010,z,2*i) for a in np.linspace(0,tau,96,endpoint=False)],.0011 if 0<i<N else .0028,bam,6 if 0<i<N else 10,True)
     k=black(); top=rib[-1]
     for t in(0,pi/2): 
         c,s=math.cos(t),math.sin(t); tube(f'wire{t}',curve([(-top[0]*c,-top[0]*s,top[1]),(-.03*c,-.03*s,top[1]+.004),(0,0,top[1]+.004),(.03*c,.03*s,top[1]+.004),(top[0]*c,top[0]*s,top[1])],5),.0012,k,8)
