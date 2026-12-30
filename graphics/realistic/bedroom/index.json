@@ -386,12 +386,12 @@
    "iron"
   ],
   "size_m": [
-   1.723,
+   1.73,
    1.451,
    2.034
   ],
-  "triangles": 59995,
-  "bytes": 4168952,
+  "triangles": 59997,
+  "bytes": 4156616,
   "own_textures": true
  },
  "jewellery-box-walnut": {
