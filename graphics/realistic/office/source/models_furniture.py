@@ -24,7 +24,7 @@ def writing_desk():
 
 
 def standing_desk():
-    top_ = mat('oak', 'oak_veneer_01', '#b88f5e', .42, 0, 1.2, tint=.3); st = mat('powder_coat', 'paint', '#dcdddb', .48, 0, .10); dk = mat('dark', 'plastic', '#1e1f21', .45, 0, .05); al = mat('inner_tube', 'blast', '#c3c6c9', .3, 1, .05); W, D, H = 1.40, .70, .98
+    top_ = mat('oak', 'oak_veneer_01', '#b88f5e', .42, 0, 1.2, tint=.3); st = mat('powder_coat', 'paint', '#dcdddb', .48, 0, .10); dk = mat('dark', 'plastic', '#1e1f21', .45, 0, .05); al = mat('inner_tube', 'paint', '#c9ccce', .3, 1, .10); W, D, H = 1.40, .70, .98
     part('top', (0, 0, H)); prism(rr(W, D, .03, 8), .025, (0, 0, H - .0125), top_, b=.004, seg=3, g=0); cyl(.032, .003, (.52, .27, H + .0005), dk, b=.001, n=48); cyl(.022, .001, (.52, .27, H + .0025), mat('void', 'flat', '#060606', .9), b=0, n=36)
     for sx in (-1, 1): slab((.05, D - .12, .025), (sx * .53, 0, H - .038), st)
     for y in (-.05, .05): slab((1.06, .03, .035), (0, y, H - .045), st)

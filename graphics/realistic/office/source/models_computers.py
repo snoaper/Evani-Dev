@@ -105,7 +105,7 @@ def tower():
     for i, w in enumerate((.013, .013, .009)): port(-.02 + i * .021, -D / 2 + .03, H + .0071, w, .0055, mid, 'z')
     cyl(.0065, .002, (.055, -D / 2 + .03, H + .0077), al, b=.0005); 
     # inside, seen through the left glass panel (-X)
-    box((.004, D - .03, H - .05), (W / 2 - .02, 0, H / 2 + .015), mid, b=0); box((W - .02, D - .03, .095), (.004, 0, .082), blk, b=.002)
+    box((.004, D - .03, H - .05), (W / 2 - .02, 0, H / 2 + .015), mid, b=0); box((W - .02, D - .03, .095), (.004, 0, .082), mid, b=.002)
     X = W / 2 - .0235; box((.002, .245, .305), (X, .055, .285), pcb, b=.0003)
     r = random.Random(5)
     for i in range(90): box((r.uniform(.002, .008), r.uniform(.003, .012), r.uniform(.003, .012)), (X - .003, .055 + r.uniform(-.115, .115), .285 + r.uniform(-.145, .145)), r.choice([mid, al, pcb, mat('gold', 'gloss', '#b08a45', .3, 1, .05)]), b=.0004, seg=1)
@@ -127,8 +127,8 @@ def tower():
     fan((X - .068, cy - .04, cz), 'y', .056); fan((0, D / 2 - .02, .37), 'y', .056)
     for z in (.18, .305): fan((0, -D / 2 + .034, z + .04), 'y', .06)
     # graphics card
-    box((.115, .27, .042), (X - .062, .035, .205), blk, b=.004, seg=3); box((.112, .268, .0022), (X - .062, .035, .2275), al, b=.0005)
-    label('VX 80', .010, 'gpu_name', (X - .1198, .06, .205), (0, 0, -pi / 2), ink='#d9dde4', bg='#141518')
+    box((.115, .27, .042), (X - .062, .035, .205), mat('gpu', 'blast', '#8d9298', .35, .8, .05), b=.004, seg=3); box((.112, .268, .0022), (X - .062, .035, .2275), al, b=.0005)
+    label('VX 80', .010, 'gpu_name', (X - .1198, .06, .205), (0, 0, -pi / 2), ink='#17181a', bg='#8d9298', metal=.8)
     tube(smoothpath([(X - .1, -.06, .225), (X - .11, -.085, .26), (X - .05, -.1, .27), (X - .002, -.1, .25)], 8), .006, mat('sleeve', 'cloth', '#2a2c30', .85, 0, .02), n=10)
     box((.006, .36, .003), (X - .01, 0, H - .012), mat('light_bar', 'flat', '#ffffff', .5, emit='#dfe9ff', estr=9), b=.001)
     part('glass_panel', (-W / 2, D / 2 - .01, .04)); box((.004, D - .012, H - .035), (-W / 2 - .002, 0, H / 2 + .013), gl, b=.0008)
@@ -239,7 +239,7 @@ def router():
 def drive():
     al = mat('shell', 'blast', '#50555c', .36, 1, .05); rub = mat('bumper', 'rubber', '#d2622a', .6, 0, .05); blk = mat('black', 'plastic', '#111214', .5, 0, .05); W, L, H = .075, .115, .0135
     part('drive'); prism(rr(W, L, .008, 8), H, (0, 0, H / 2 + .0006), al, b=.0022, seg=4); tube([(x, y, H / 2 + .0006) for x, y in rr(W + .001, L + .001, .0085, 8)], .0036, rub, sec=[(x * .45, y * 1.25) for x, y in rr(2, 2, .7, 4)], closed=True, up=(0, 0, 1), smooth=50)
-    label('2 TB', .0055, 'capacity', (-.022, -.043, H + .00068), FLAT, ink='#dfe2e6', bg='#50555c'); cyl(.001, .0002, (.028, -.048, H + .0007), mat('led', 'flat', '#ffffff', .4, emit='#eaf4ff', estr=3), b=0, n=10)
+    label('2 TB', .0055, 'capacity', (-.022, -.043, H + .00068), FLAT, ink='#dfe2e6', bg='#50555c', rough=.36, metal=1); cyl(.001, .0002, (.028, -.048, H + .0007), mat('led', 'flat', '#ffffff', .4, emit='#eaf4ff', estr=3), b=0, n=10)
     port(0, L / 2 + .0042, H / 2 + .0006, .010, .0045, blk, 'y')
     part('cable'); y = L / 2 + .004; box((.0125, .022, .0065), (0, y + .012, H / 2), blk, b=.0018, seg=3); box((.0084, .006, .0025), (0, y, H / 2), al, b=.0008)
     c = mat('braid', 'cloth', '#2b2d31', .85, 0, .012); tube(smoothpath([(0, y + .02, H / 2), (0, y + .04, .005), (.04, y + .055, .0022), (.085, y + .02, .0022), (.075, y - .04, .0022), (.062, -.03, .0022)], 12), .0021, c, n=10)
@@ -298,7 +298,7 @@ def shredder():
     warp(o, lambda V: V * np.column_stack([1 - .05 * (.5 - V[:, 2] / .285)] * 2 + [np.ones(len(V))]))
     prism(rr(.15, .13, .014, 6), .003, (0, -D / 2 + .0035, .16), dk, axis='y', b=.0008); r = random.Random(4)
     for i in range(130):
-        x, z = r.uniform(-.066, .066), .102 + r.random() ** 1.7 * .062; a = r.uniform(0, pi); place(box((.004, .0003, r.uniform(.016, .034)), (0, 0, 0), pap, b=0), Matrix.Translation((x, -D / 2 + .0015 - r.random() * .003, z)) @ Matrix.Rotation(a, 4, 'Y'))
+        x, z = r.uniform(-.052, .052), .122 + r.random() ** 1.7 * .045; a = r.uniform(0, pi); place(box((.004, .0003, r.uniform(.016, .034)), (0, 0, 0), pap, b=0), Matrix.Translation((x, -D / 2 + .0015 - r.random() * .003, z)) @ Matrix.Rotation(a, 4, 'Y'))
     prism(rr(.144, .124, .012, 6), .0015, (0, -D / 2 - .0028, .16), gl, axis='y', b=.0004); prism(rr(.156, .136, .016, 6), .003, (0, -D / 2 + .0005, .16), blk, axis='y', b=.0008, holes=[rr(.143, .123, .011, 6)])
     for sx in (-1, 1):
         for sy in (-1, 1): cyl(.012, .012, (sx * .12, sy * .07, .006), blk, n=20)

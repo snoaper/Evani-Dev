@@ -148,7 +148,7 @@ def wastebasket():
 
 
 def scissors():
-    st = mat('blade', 'gloss', '#cdd0d2', .17, 1, .05); hd = mat('handle', 'plastic', '#c2502c', .38, 0, .05); sc = mat('pivot', 'gloss', '#a9adb0', .25, 1, .04)
+    st = mat('blade', 'gloss', '#dcdee0', .28, 1, .05); hd = mat('handle', 'plastic', '#c2502c', .38, 0, .05); sc = mat('pivot', 'gloss', '#a9adb0', .25, 1, .04)
     for s, n in ((-1, 'half_a'), (1, 'half_b')):
         part(n, (0, 0, .003), (0, 0, -s * .16)); z = .003 + s * .0011
         bl = [(-.0062 * s, -.004), (.0062 * s, -.002), (.0070 * s, -.02), (.0052 * s, -.07), (.0006 * s, -.112), (-.0010 * s, -.112), (-.0042 * s, -.06)]; bl = [(-x, y) for x, y in bl] if s < 0 else bl
