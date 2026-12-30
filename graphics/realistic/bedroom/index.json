@@ -367,12 +367,12 @@
    "traditional"
   ],
   "size_m": [
-   2.026,
+   1.983,
    2.08,
    2.202
   ],
-  "triangles": 74975,
-  "bytes": 3785740,
+  "triangles": 59989,
+  "bytes": 3451492,
   "own_textures": true
  },
  "iron-bed-victorian": {
