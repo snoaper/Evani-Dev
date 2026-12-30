@@ -649,6 +649,79 @@ def hoof(p, d, r, m='gloss#2a2019', cloven=False):
     S.stack.pop()
 
 
+def grains(skin, n, r, col, m='gloss#ffffff', seed=5, s=(1, .5, .5), where=None, sink=.3, at_=(0, 0, 0), rot=(0, 0, 0)):
+    """Scatter n stretched grains (rice, seeds, sprinkles, salt) over a skin. col is one colour or a list to pick from."""
+    V, F, N, _ = skin
+    n = int(n/min(S.lean, 3)**.6); P, i, q = sample(V, F, n, seed, where); nn = (N[F[i]]*q[..., None]).sum(1); nn /= np.maximum(np.linalg.norm(nn, axis=1), 1e-9)[:, None]
+    g = np.random.default_rng(seed); d = g.normal(0, 1, (n, 3)); d -= nn*(d*nn).sum(1)[:, None]*.85; d /= np.linalg.norm(d, axis=1)[:, None]; w = np.cross(nn, d); w /= np.maximum(np.linalg.norm(w, axis=1), 1e-9)[:, None]; u = np.cross(d, w)
+    k = r*g.uniform(.8, 1.15, n)[:, None]; c = P+nn*k*(.5-sink); X = np.stack([c+d*k*s[0], c-d*k*s[0], c+w*k*s[1], c-w*k*s[1], c+u*k*s[2], c-u*k*s[2]], 1).reshape(-1, 3)
+    o = np.array([(0, 2, 4), (2, 1, 4), (1, 3, 4), (3, 0, 4), (2, 0, 5), (1, 2, 5), (3, 1, 5), (0, 3, 5)]); T = (np.arange(n)[:, None, None]*6+o).reshape(-1, 3)
+    C_ = np.array([lin(x) for x in ([col] if isinstance(col, str) else col)]); t = np.repeat(C_[g.integers(len(C_), size=n)]*g.uniform(.88, 1.06, n)[:, None], 6, 0)
+    return emit(X, T, m, at_, rot, soft=80, tint=np.clip(t, 0, 1))
+
+
+def eaves(w, d, h, over, at_=(0, 0, 0), m='tile#3a4048', top=(.3, .3), lift=.35, sag=.18, ribs=12, rib=None, trim=None, r=None, nu=16):
+    """Upswept temple roof on a w x d box: four curved sides, round tile ribs with end caps, hip ridges."""
+    r = r or .022*w; rib = rib or m
+    with at(*at_):
+        for k in range(4):
+            a, b = (w, d) if k % 2 == 0 else (d, w); ta, tb = (top[0], top[1]) if k % 2 == 0 else (top[1], top[0])
+            def f(u, v, o=0., a=a, b=b, ta=ta, tb=tb):
+                x = 2*u-1; e = v; X = x*(ta/2+(a/2+over-ta/2)*e); Y = tb/2+(b/2+over-tb/2)*e
+                return X, -Y-(.0)*e, h*(1-e)-sag*h*math.sin(math.pi*e)+lift*abs(x)**3.2*e**2.5+o
+            with at(rot=(0, 0, k*90)):
+                sheet(f, nu, 6, m, .05*h); sheet(lambda u, v: (f(u, .35+.65*v)[0], f(u, .35+.65*v)[1], f(u, .35+.65*v)[2]-.12*h), nu, 2, trim or 'wood#5a3020', .03*h) if trim else None
+                n = int(ribs*(a/w)**.8); X = np.linspace(-1, 1, n+2)[1:-1]*(a/2+over)
+                for x in X:
+                    v0 = max(0, (abs(x)-ta/2)/(a/2+over-ta/2)); q = [f(.5+.5*x/(ta/2+(a/2+over-ta/2)*max(v, 1e-3)), v, r*.5) for v in np.linspace(min(v0+.02, .97), 1, 4)]; tube(q, r, rib, 5, 0); cyl(r*1.35, r*.6, tuple(np.array(q[-1])+[0, -r*.2, 0]), rib, axis='y', c=True, seg=8, b=0)
+                q = [np.array(f(1, v, r*1.1)) for v in np.linspace(0, 1, 7)]; q.append(q[-1]+(q[-1]-q[-2])*.25+[0, 0, r*2.2]); tube(q, [r*1.7]*7+[r*.7], rib, 8, 2)
+
+
+def torso(o, arms=None, s=1., c='#d9a07a', fem=0., bulk=1., belly=0.):
+    """Bare human upper body for sculpt(): pelvis centre o, 1.8 m proportions at s=1, facing -Y. arms: (elbow, wrist) right then left."""
+    o = np.array(o, float); p = lambda x, y, z: tuple(o+np.array((x, y, z))*s); b = bulk; w = 1-.16*fem; u = s
+    P = [E(p(0, .0, .02), (.15*b*u, .108*b*u, .1*u), c), E(p(0, .0, .14), (.122*w*b*u, .088*b*u, .12*u), c, .06*u), E(p(0, .008, .3), (.155*w*b*u, .112*b*u, .16*u), c, .05*u), C(p(0, .012, .46), p(0, -.006, .58), .058*(.6+.4*b)*w*u, .052*(.6+.4*b)*w*u, c, .05*u)]
+    P += [q for t in sides() for q in (C(p(t*.05, .02, .5), p(t*.165*b*w, .018, .455), .036*b*w*u, .042*b*w*u, c, .04*u), E(p(t*.19*b*w, .008, .43), (.06*b*w*u, .062*b*w*u, .068*b*w*u), c, .03*u), E(p(t*.105*b*w, .045, .28), (.052*b*u, .06*b*u, .13*u), c, .04*u))]
+    if fem:
+        P += [E(p(t*.068, -.088, .325), (.055*u, .054*u, .055*u), c, .022*u) for t in sides()]
+    else:
+        P += [E(p(t*.072*b, -.075*b, .345), (.08*b*u, .042*b*u, .058*u), c, .016*u) for t in sides()]+[E(p(t*.033, -.086*b-.01*belly, z), (.031*u, .014*u, .027*u), c, .012*u) for t in sides() for z in (.085, .148, .212)]
+    if belly:
+        P.append(E(p(0, -.05, .1), (.13*b*u, .1*belly*u, .11*u), c, .05*u))
+    out = []
+    for t, (e, h) in zip((-1, 1), arms or ()):
+        a, e, h = np.array(p(t*.198*b*w, .008, .42)), np.array(e, float), np.array(h, float); d = (h-e)/np.linalg.norm(h-e); f = b*w*u; ax = (e-a)/np.linalg.norm(e-a); fw = d-ax*(d @ ax); fw /= np.linalg.norm(fw)+1e-6
+        P += [C(tuple(a), tuple(e), .047*f, .037*f, c, .025*u), E(tuple(a+(e-a)*.52+fw*.02*f), (.038*f, .038*f, .06*u) if abs(ax[2]) > .7 else (.046*f,)*3, c, .02*u), L([tuple(e), tuple(e+(h-e)*.3), tuple(h)], [.036*f, .044*f, .028*f], c, .02*u)]; out.append((h, d))
+    return P, out
+
+
+def batwing(s, A, E_, W, tips, root, m='skin#ffffff', c=('#7a1a16', '#d85a30'), bone='#5a1410', r=.06, claw=.18, bow=.12, sag=.1, bm='scale#ffffff', n=9):
+    """Leathery wing: jointed arm A-E-W, fingers bowed out to tips, scalloped membrane between them and back to root on the body."""
+    A, E_, W, root = (np.array(q, float) for q in (A, E_, W, root)); tips = [np.array(t, float) for t in tips]; lo, hi = lin(c[0]), lin(c[1])
+    k = np.cross(tips[0]-W, tips[-1]-W); k /= np.linalg.norm(k); up = np.array((0, 0, 1.))
+    def fin(t):
+        v = t-W; o = np.cross(k, v); o *= -np.sign(o @ (root-W)) if (o @ (root-W)) != 0 else 1; o /= np.linalg.norm(o); return lambda u: W+v*u+o*np.linalg.norm(v)*bow*math.sin(u*math.pi)*(1-.3*u)
+    F_ = [fin(t) for t in tips]
+    sculpt([L([tuple(A), tuple((A+E_)/2+[0, 0, r*.3]), tuple(E_)], [r*1.5, r*1.15, r], bone, sm=5), L([tuple(E_), tuple((W+E_)/2+[0, 0, r*.2]), tuple(W)], [r, r*.8, r*.85], bone, r*.4, 5)]+[L([tuple(f(u)) for u in (0, .3, .62, 1)], [r*.62, r*.42, r*.3, r*.08], bone, r*.3, 3) for f in F_], r, 128, bm, tol=.3)
+    tube([W, W+up*claw*.55-(tips[-1]-W)/np.linalg.norm(tips[-1]-W)*claw*.2, W+up*claw-(tips[-1]-W)/np.linalg.norm(tips[-1]-W)*claw*.75], [r*.6, r*.4, r*.03], 'bone#2a2420', 9, 4)
+    G = [(F_[i], F_[i+1]) for i in range(len(F_)-1)]; q = lambda u: E_+(A-E_)*(0 if u < 0 else 0); g = lambda u: W+(E_-W)*min(1, u*2.2)+(root-E_)*max(0, (u*2.2-1)/1.2)
+    G.append((F_[-1], g))
+    for i, (f, h) in enumerate(G):
+        def pt(a, b, f=f, h=h):
+            z = a*(1-.2*math.sin(math.pi*b)**.8); p = f(z)*(1-b)+h(z)*b; return p+k*sag*r*9*math.sin(math.pi*b)*z*(1-.5*z)*(-1 if k[2] > 0 else 1)
+        V = np.array([pt(a/n, b/8) for a in range(n+1) for b in range(9)]); T = np.array([(lo+(hi-lo)*(a/n)**1.3)*(1-.22*abs(math.sin(b*2.1+a*1.3))*(.4+.6*a/n)) for a in range(n+1) for b in range(9)]); F = [t for a in range(n) for b in range(8) for t in ((a*9+b, (a+1)*9+b, (a+1)*9+b+1), (a*9+b, (a+1)*9+b+1, a*9+b+1))]
+        emit(V, F+[x[::-1] for x in F] if False else F, m, soft=70, tint=np.clip(T, 0, 1)); nn = np.cross(V[10]-V[0], V[1]-V[0]); emit(V+k*.012*r/.06*(-1 if nn @ k < 0 else -1)*0+np.sign(-(np.cross(V[F[20][1]]-V[F[20][0]], V[F[20][2]]-V[F[20][0]]) @ k) or 1)*k*r*.12, [x[::-1] for x in F], m, soft=70, tint=np.clip(T*.8, 0, 1))
+    return F_
+
+
+def claws(p, d, n, l, r, spread=60, m='bone#2a2420', drop=.6):
+    """Fan of curved talons leaving p along d."""
+    d = np.array(d, float); d /= np.linalg.norm(d)
+    for i in range(n):
+        a = math.radians(-spread/2+spread*i/max(1, n-1)); v = np.array((d[0]*math.cos(a)-d[1]*math.sin(a), d[0]*math.sin(a)+d[1]*math.cos(a), d[2])); p0 = np.array(p, float)+v*l*.1
+        tube([p0, p0+v*l*.5+[0, 0, l*.12], p0+v*l+[0, 0, -l*drop*.35]], [r, r*.72, r*.05], m, 9, 4)
+
+
 def isocut(V, F, f):
     """Split a mesh exactly along f = 0. Returns vertices, faces where f > 0, faces where f < 0."""
     V, F, f = [tuple(v) for v in np.asarray(V, float)], np.asarray(F), np.where(np.abs(f) < 1e-9, 1e-9, f)
