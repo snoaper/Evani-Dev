@@ -95,7 +95,7 @@ def chesterfield(W, n, leather):
     for i in range(n): seat_cushion(sw-.003, .66, .15, leather, ((i-(n-1)/2)*sw, -.12, .39), dent=.02)
     block((W-.10, .03, .05), leather, (0, -D/2+.05, .125), r=.012)
     for x in (-1, 1):
-        for y in (-1, 1): lathe([(0, 0), (.02, 0), (.022, .004), (.022, .016), (.034, .03), (.040, .052), (.034, .074), (.024, .084), (.034, .092), (.034, .12), (0, .12)], w, (x*(W/2-.12), y*(D/2-.11), 0), n=28)
+        for y in (-1, 1): lathe([(0, 0), (.02, 0), (.022, .004), (.022, .016), (.034, .03), (.040, .052), (.034, .074), (.024, .084), (.034, .092), (.034, .12), (0, .12)], w, (x*(W/2-(.12 if y < 0 else .20)), y*(D/2-.11) if y < 0 else .205, 0), n=28)
 
 
 @model('leather-chesterfield-sofa', 'Buttoned leather chesterfield sofa', 'sofa', 'couch', 'chesterfield', 'leather', 'classic')

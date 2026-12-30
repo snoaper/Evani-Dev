@@ -417,9 +417,16 @@ def spines():
     return own('book-cloth', 'spines2', make, 1, .72, 78)
 
 
+def pages():
+    """Edge of a paper block: hundreds of leaves, some proud, some yellowed."""
+    def make():
+        g = np.random.default_rng(12); l = g.normal(0, 1, 256); l = np.convolve(np.r_[l, l[:4]], (.25, .5, .25))[2:258]; a = np.array((.87, .83, .735))*(1+l[None, :, None]*.10+_noise(256, 2.2, 13)[..., None]*.025); return Image.fromarray((np.clip(a, 0, 1)*255).astype('uint8'))
+    return own('book-pages', 'pages', make, .035, .9, 80)
+
+
 def book(at, w, h, d, i, rot=(0, 0, 0)):
     """Standing book: spine towards -Y, left edge at `at`."""
-    m = spines(); pg = mat('book-pages', color=(.88, .84, .74), rough=.9); cx, cy = i % 12/12, 1-(i//12+1)/2; t = .0025; x, y, z = at
+    m = spines(); pg = pages(); cx, cy = i % 12/12, 1-(i//12+1)/2; t = .0025; x, y, z = at
     S = [(0, d), (0, .004), (w*.12, .0008), (w*.5, -.0035), (w*.88, .0008), (w, .004), (w, d)]; inn = [(t, d), (t, .008), (w-t, .008), (w-t, d)]
     v = []; f = []; uv = []; su = [.99, .0, .03, .165, .30, .345, .99]
     for zz in (0, h): v += [(a, b, zz) for a, b in S]+[(a, b, zz) for a, b in inn]
@@ -429,7 +436,7 @@ def book(at, w, h, d, i, rot=(0, 0, 0)):
     for q in ([0, 7, 8, 1], [1, 8, 9, 5, 4, 3, 2], [5, 9, 10, 6]):
         f.append(q); uv += [(cx+.6/12, cy+.2)]*len(q); f.append([n+c for c in reversed(q)]); uv += [(cx+.6/12, cy+.2)]*len(q)
     o = mesh('book', v, f, uv, m); o.angle = math.radians(45)
-    b = block((w-2*t, d-.012, h-.007), pg, (w/2, .006+(d-.012)/2, h/2), r=0, name='pages'); child(b, o)
+    b = block((w-2*t, d-.010, h-.007), pg, (w/2, .006+(d-.010)/2, h/2), r=0, name='pages'); child(b, o)
     return put(o, at, rot)
 
 
@@ -467,7 +474,7 @@ def case(w, d, h, m, z=0, t=.02, back=None, r=.0015, bottom=True, top=True, y=0,
     for s in (-1, 1): block((t, d, h), m, (x+s*(w/2-t/2), y, z+h/2), r=r, grain=2)
     if top: block((w-2*t, d, t), m, (x, y, z+h-t/2), r=r)
     if bottom: block((w-2*t, d, t), m, (x, y, z+t/2), r=r)
-    block((w-2*t, .006, h-2*t), back or m, (x, y+d/2-.008, z+h/2), r=0, grain=2)
+    block((w-2*t, .006, h-2*t), back or m, (x, y+d/2-.0035, z+h/2), r=0, grain=2)
 
 
 def knob(m, at, r=.014, l=.024):

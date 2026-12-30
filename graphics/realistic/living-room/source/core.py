@@ -213,7 +213,7 @@ def write(id, title, tags, objs, mats):
             p, n, u = P.reshape(-1, 3), N.reshape(-1, 3), U.reshape(-1, 2).astype(np.float32); n = n/np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
             # keep uvs near zero so 32-bit floats stay exact
             key = np.concatenate([np.round(p*2e4), np.round(n*127), np.round(u*4096)], 1).astype(np.int64); _, i, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); p, n, u = p[i], n[i], u[i]; inv = inv.ravel()
-            a = 1-.82*(1-occlusion(p, n, allp, min(.55, float(size.max())*.35))) if not (m.glass or m.metal == 1 and m.rough < .05) else np.ones(len(p)); a = 1-(1-a)*.4 if getattr(m, 'cut', False) else a; a = np.clip(a*1.06, 0, 1); q = np.stack([a, a**1.04, a**1.10, np.ones_like(a)], 1)
+            a = 1-.82*(1-occlusion(p, n, allp, min(.55, float(size.max())*.35))) if not (m.glass or m.metal == 1 and m.rough < .05) else np.ones(len(p)); a = 1-(1-a)*.4 if getattr(m, 'cut', False) else 1-(1-a)*.45 if m.name == 'book-pages' else a; a = np.clip(a*1.06, 0, 1); q = np.stack([a, a**1.04, a**1.10, np.ones_like(a)], 1)
             lp = (p-L)@M@AX.T; ln = n@M@AX.T; idx = inv.astype(np.uint32); at = {'POSITION': access(lp.astype(np.float32), 5126, 'VEC3', 34962, mm=True), 'NORMAL': access(ln.astype(np.float32), 5126, 'VEC3', 34962), 'COLOR_0': access((q*255+.5).astype(np.uint8), 5121, 'VEC4', 34962, True)}
             if m.maps: at['TEXCOORD_0'] = access(u, 5126, 'VEC2', 34962)
             prims.append({'attributes': at, 'indices': access(idx if len(p) > 65535 else idx.astype(np.uint16), 5125 if len(p) > 65535 else 5123, 'SCALAR', 34963), 'material': material(m)})
