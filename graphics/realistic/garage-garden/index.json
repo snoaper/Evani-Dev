@@ -1,4 +1,23 @@
 {
+ "bike-rack": {
+  "title": "Bike rack",
+  "tags": [
+   "cycle",
+   "hoop",
+   "stand",
+   "steel",
+   "street"
+  ],
+  "size_m": [
+   2.04,
+   0.824,
+   0.9
+  ],
+  "triangles": 15672,
+  "bytes": 872368,
+  "sources": {},
+  "own_textures": true
+ },
  "bollard": {
   "title": "Cast iron bollard",
   "tags": [
@@ -79,6 +98,30 @@
   "sources": {},
   "own_textures": true
  },
+ "kettle-grill": {
+  "title": "Kettle barbecue",
+  "tags": [
+   "bbq",
+   "charcoal",
+   "garden",
+   "grill",
+   "patio"
+  ],
+  "size_m": [
+   0.72,
+   0.957,
+   0.634
+  ],
+  "triangles": 31412,
+  "bytes": 1234668,
+  "moving_parts": [
+   "lid",
+   "wheel_l",
+   "wheel_r"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
  "litter-bin": {
   "title": "Slatted litter bin",
   "tags": [
@@ -138,6 +181,26 @@
   ],
   "triangles": 46480,
   "bytes": 1740124,
+  "sources": {},
+  "own_textures": true
+ },
+ "street-lamp": {
+  "title": "LED street lamp",
+  "tags": [
+   "column",
+   "lamp",
+   "light",
+   "post",
+   "road",
+   "street"
+  ],
+  "size_m": [
+   0.34,
+   7.25,
+   1.671
+  ],
+  "triangles": 21694,
+  "bytes": 1164688,
   "sources": {},
   "own_textures": true
  },
