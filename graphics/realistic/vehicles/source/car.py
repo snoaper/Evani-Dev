@@ -7,6 +7,7 @@ import sys
 
 from parts import brake, mirror, seat, steering, wheel
 from slim import slim
+from cabin import console, dashboard, door_trim, pedals
 from glyph import letters, number
 from surf import (Mesh, add, circle, clamp, facing, lathe, outline, pad, shell, smooth, tube)
 
@@ -189,6 +190,11 @@ def details(s, m, ends, side, top):
                 rows.append([(x - .004, k * y, belt * .40 + d) for d in (-.016, .016)])
         if len(rows) > 2:
             m.grid(rows, 'redlens', flip=k > 0)
+    if s['rear_glass'] and not s['chop']:         # high brake lamp
+        z1 = max(p[1] for p in s['rear_glass']) - .012
+        x = tail(0, z1)
+        if x is not None:
+            m.join(pad((.016, .24, .014), .004, 'redlens', n=3), at=(x - .002, 0, z1))
     if s['rear_glass'] and s['rear_wiper']:
         z1 = min(p[1] for p in s['rear_glass'])
         path = [(tail(.02 + .30 * i / 8, z1 + .035 + .02 * math.sin(i / 8 * 2), 0) - .012, .02 + .30 * i / 8, z1 + .035 + .02 * math.sin(i / 8 * 2)) for i in range(9)]
@@ -375,10 +381,24 @@ def build(s):
     for i in range(n + 1):
         x = e0 + (e1 - e0) * i / n
         round_ = min(1., ((x - e0) / .42 + .02), ((e1 - x) / .58 + .02))
-        w = half - .125 if all(abs(x - a) > arch + .01 for a in axles) else half - s['tyre'][2] - .13
-        w = min(w, (half - .13) * (1 - (1 - round_) ** 2.5) ** .4)
+        w = half - .040 if all(abs(x - a) > arch + .01 for a in axles) else half - s['tyre'][2] - .13
+        w = min(w, (half - .045) * (1 - (1 - round_) ** 2.5) ** .4)
         under.append([(x, w * j / 4, s['floor'] + .004) for j in range(5)])
     car.grid(under, 'liner')
+    xs = [e0 + .3 + (e1 - e0 - .6) * i / 60 for i in range(61)]      # inner face of the sills
+    run = []
+    for x in xs + [None]:
+        if x is not None and all(abs(x - a) > arch + .02 for a in axles):
+            run.append([(x, half - .052, s['floor'] + .02), (x, half - .052, s['floor'] + .20)])
+        elif run:
+            if len(run) > 1:
+                g = Mesh()
+                g.grid(run, 'carpet')
+                if g.n[0][1] > 0:
+                    g = Mesh()
+                    g.grid(run, 'carpet', flip=True)
+                car.join(g)
+            run = []
     car.grid([[add(p, (0, 0, .03)) for p in r] for r in under], 'carpet', flip=True)
     side = Probe(shells, 1)
     for x, z in s['handles']:
@@ -410,11 +430,18 @@ def build(s):
         x, z = s['dash']
         w = s['drive_y']
         rest.join(steering(), at=(x - .38, w, z + .02))
-        rest.join(pad((.50, 2 * half - .38, .20), .08, 'plastic', puff=.01), at=(x, 0, z))
-        rest.join(pad((.20, .30, .06), .03, 'plastic'), at=(x - .20, w, z + .10))
-        rest.join(pad((.015, .26, .15), .006, 'gloss'), at=(x - .245, 0, z + .11))
+        rest.join(dashboard(half, w, s['modern'], s['modern'] or half > 1.1), at=(x, 0, z))
+        rest.join(pedals(w), at=(x + .02, 0, s['floor'] + .03))
         if s['console']:
-            rest.join(pad((1.1, .20, .22), .04, 'plastic'), at=(x - .75, 0, s['floor'] + .235))
+            rest.join(console(), at=(x - .20, 0, s['floor'] + .345))
+        for name, pts in zip(names, s['doors']):
+            x0, x1 = min(p[0] for p in pts), max(p[0] for p in pts)
+            long = clamp((x1 - x0) * .56, .30, .62)
+            xm, zm = (x0 + x1) / 2 - (.02 if x0 > axles[-1] + .6 else -.10), belt - .17
+            y = side(xm, zm)
+            if y is not None and name != 'door_slide':
+                for k in (1, -1):
+                    rest.join(door_trim(long).part(f'{name}_l'), at=(xm, k * (y - .062), zm), mirror=k < 0)
     if s['wipers']:
         sx = Probe(shells, 0)
         for y0, y1, z0, dz in s['wipers']:

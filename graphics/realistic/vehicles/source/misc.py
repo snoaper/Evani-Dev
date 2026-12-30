@@ -5,6 +5,7 @@ import sys
 from bike import bike_wheel
 from moto import cast_wheel, loft
 from parts import seat, steering, wheel
+from fittings import FIT
 from glyph import letters, number
 from slim import slim
 from surf import Mesh, add, bend, lathe, pad, rounded, spline, tube
@@ -126,7 +127,7 @@ def skateboard():
     n, k = 60, 16
 
     def pt(i, j, dz):
-        u, v = -1 + 2 * i / n, -1 + 2 * j / k
+        u, v = math.sin(math.pi * (i / n - .5)), -1 + 2 * j / k
         half = w * max(1 - max((abs(u) - .72) / .28, 0) ** 2.4, 0) ** .5
         x = u * L
         return (x, v * half, z + dz + .052 * max((abs(u) - .66) / .34, 0) ** 1.7 + .006 * v * v)
@@ -176,7 +177,7 @@ def wheelbarrow():
     for s in (-1, 1):
         J(tube(bend([(wx + .02, s * .075, r), (.44, s * .125, .355), (.10, s * .165, .385), (-.30, s * .235, .40), (-.62, s * .285, .56), (-.86, s * .29, .575)], radius=.12), .0165, 'steelgrey', 14)), J(tube([(-.735 - .004 * i, s * .2885, .5675 + .00025 * i) for i in range(33)], [.0205 - .0016 * (i % 2) for i in range(33)], 'grip', 16))
         J(tube(bend([(-.16, s * .205, .395), (-.26, s * .235, .20), (-.30, s * .245, .012), (-.42, s * .250, .012), (-.40, s * .25, .20), (-.36, s * .248, .42)], radius=.05), .0135, 'steelgrey', 12))
-        J(pad((.055, .012, .07), .005, 'steelgrey'), at=(wx, s * .083, r + .005)), rod(m, (.30, s * .14, .37), (.33, s * .10, .52), .010, 'steelgrey')
+        J(pad((.055, .012, .07), .005, 'steelgrey'), at=(wx, s * .083, r + .005)), rod(m, (.30, s * .14, .37), (.258, s * .10, .52), .010, 'steelgrey')
         for x in (.08, -.20):
             J(lathe([(.011, 0), (.009, .004), (0, .005)], 'steel', 14, 'z'), at=(x, s * .13, .4035))
     rod(m, (-.31, -.245, .13), (-.31, .245, .13), .010, 'steelgrey'), J(tube(bend([(.50, -.115, .345), (.88, -.10, .30), (.88, .10, .30), (.50, .115, .345)], radius=.06), .011, 'steelgrey', 12)), rod(m, (wx, -.095, r), (wx, .095, r), .008, 'steel', 12)
@@ -243,7 +244,6 @@ def quad_bike():
             o = lathe(prof, mat, 32, 'x')
             o.v, o.n = [turn_(p) for p in o.v], [turn_(p) for p in o.n]
             J(o, at=(.872, s * .118, .752))
-        J(pad((.03, .08, .045), .012, 'redlens'), at=(rx - .43, s * .22, .60))
         c = (.34, 0, 1.00)
         g0, g1 = (.29, s * .24, 1.06), (.24, s * .385, 1.05)
         J(tube(bend([(.33, 0, .99), (.34, s * .08, 1.02), g0, g1], radius=.05), .0112, 'black', 14)), J(tube([add(g0, add(g1, g0, -1), .1 + .9 * i / 34) for i in range(35)], [.0175 - .0014 * (i % 2) for i in range(35)], 'grip', 16)), J(tube(bend([add(g0, (.03, 0, 0)), add(g0, (.065, s * .04, -.01)), add(g1, (.06, 0, -.012))], radius=.03), .006, 'alloy', 10)), J(pad((.04, .06, .045), .012, 'black'), at=add(g0, (0, -s * .01, 0)))
@@ -278,7 +278,7 @@ def golf_cart():
             J(lathe([(0, 0), (r + .045, 0)][::-1], 'liner', 40), at=(x, s * .562, r), mirror=s < 0)
         J(lathe([(.045, 0), (.045, .02), (0, .02)], 'black', 20, 'z'), at=(.40, s * .30, .955))
     slab(m, -.30, -.98, -.52, .52, .74, .78, 'black', .015), rod(m, (-.86, -.50, 1.10), (-.86, .50, 1.10), .016, 'black')
-    J(pad((1.72, 1.16, .07), .034, 'cream', n=8, puff=.02), at=(-.26, 0, 1.84)), J(pad((.30, 1.0, .16), .06, 'plastic', n=6), at=(.62, 0, .88)), J(pad((.24, .30, .02), .008, 'black'), at=(.52, -.28, .965))
+    J(pad((1.72, 1.16, .07), .034, 'cream', n=8, puff=.02), at=(-.26, 0, 1.84)), J(pad((.30, 1.0, .16), .06, 'plastic', n=6), at=(.62, 0, .88)), J(pad((.20, .30, .012), .005, 'black'), at=(.56, -.28, .974))
     m.grid([[(.70, y, .80) for y in (-.47, 0, .47)], [(.515, y, 1.31) for y in (-.485, 0, .485)], [(.425, y, 1.79) for y in (-.485, 0, .485)]], 'glass', flip=False), rod(m, (.515, -.49, 1.31), (.515, .49, 1.31), .009, 'black')
     J(steering(.17), at=(.32, .27, 1.05)), rod(m, (.55, .27, .85), (.33, .27, 1.04), .022, 'black', 12), slab(m, .56, .52, .14, .24, .33, .40, 'black', .01), slab(m, .56, .52, .30, .42, .33, .40, 'black', .01)
     for s in (-1, 1):                            # golf bags
@@ -437,6 +437,7 @@ if __name__ == '__main__':
     for id in sys.argv[1:] or THINGS:
         make, title, tags, colours = THINGS[id]
         body, copies = make()
+        FIT[id](body)
         loose = {c[1] for c in copies}
         moving = sum(len([t for t in body.t if t[3].endswith('@' + p)]) * sum(c[1] == p for c in copies) for p in loose)
         still = [t for t in body.t if '@' not in t[3]]

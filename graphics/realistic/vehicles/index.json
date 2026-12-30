@@ -39,12 +39,12 @@
   "triangles": 67868
  },
  "box-trailer": {
-  "bytes": 954240,
+  "bytes": 1421688,
   "own_textures": true,
   "size_m": [
    1.6,
    0.858,
-   3.114
+   3.138
   ],
   "sources": {},
   "tags": [
@@ -55,10 +55,10 @@
    "vehicle"
   ],
   "title": "Car box trailer",
-  "triangles": 26192
+  "triangles": 36348
  },
  "box-truck": {
-  "bytes": 3142228,
+  "bytes": 3224216,
   "own_textures": true,
   "size_m": [
    3.03,
@@ -75,7 +75,7 @@
    "vehicle"
   ],
   "title": "Box delivery truck",
-  "triangles": 97498
+  "triangles": 97500
  },
  "camper-van": {
   "bytes": 2949208,
@@ -175,7 +175,7 @@
   "triangles": 97500
  },
  "city-car": {
-  "bytes": 2939804,
+  "bytes": 3003940,
   "own_textures": true,
   "size_m": [
    1.838,
@@ -379,11 +379,11 @@
   "triangles": 76352
  },
  "electric-scooter": {
-  "bytes": 1120752,
+  "bytes": 1183148,
   "own_textures": true,
   "size_m": [
    0.471,
-   1.096,
+   1.103,
    1.127
   ],
   "sources": {},
@@ -395,7 +395,7 @@
    "vehicle"
   ],
   "title": "Electric kick scooter",
-  "triangles": 31528
+  "triangles": 33858
  },
  "estate-car": {
   "bytes": 2964832,
@@ -457,12 +457,12 @@
   "triangles": 97498
  },
  "farm-tractor": {
-  "bytes": 1988356,
+  "bytes": 2266968,
   "own_textures": true,
   "size_m": [
    2.4,
    2.75,
-   4.127
+   4.282
   ],
   "sources": {},
   "tags": [
@@ -473,7 +473,7 @@
    "vehicle"
   ],
   "title": "Farm tractor",
-  "triangles": 55532
+  "triangles": 65332
  },
  "fire-engine": {
   "bytes": 3632872,
@@ -517,12 +517,12 @@
   "triangles": 63840
  },
  "forklift": {
-  "bytes": 2147860,
+  "bytes": 2380752,
   "own_textures": true,
   "size_m": [
    1.22,
    2.28,
-   3.46
+   3.481
   ],
   "sources": {},
   "tags": [
@@ -533,15 +533,15 @@
    "warehouse"
   ],
   "title": "Forklift truck",
-  "triangles": 61521
+  "triangles": 69886
  },
  "golf-cart": {
-  "bytes": 1819724,
+  "bytes": 2050436,
   "own_textures": true,
   "size_m": [
-   1.2,
+   1.489,
    1.94,
-   2.715
+   2.739
   ],
   "sources": {},
   "tags": [
@@ -552,7 +552,7 @@
    "vehicle"
   ],
   "title": "Golf cart",
-  "triangles": 65316
+  "triangles": 74080
  },
  "minibus": {
   "bytes": 3062156,
@@ -733,12 +733,12 @@
   "triangles": 97493
  },
  "quad-bike": {
-  "bytes": 2112480,
+  "bytes": 2323864,
   "own_textures": true,
   "size_m": [
    1.24,
    1.082,
-   2.115
+   2.092
   ],
   "sources": {},
   "tags": [
@@ -749,7 +749,7 @@
    "vehicle"
   ],
   "title": "Quad bike",
-  "triangles": 75836
+  "triangles": 82228
  },
  "road-bicycle": {
   "bytes": 2864508,
@@ -772,11 +772,11 @@
   "triangles": 67964
  },
  "roadster": {
-  "bytes": 2840404,
+  "bytes": 2920516,
   "own_textures": true,
   "size_m": [
    2.116,
-   1.285,
+   1.282,
    4.366
   ],
   "sources": {},
@@ -793,7 +793,7 @@
   "triangles": 97498
  },
  "rowing-boat": {
-  "bytes": 1390348,
+  "bytes": 1488212,
   "own_textures": true,
   "size_m": [
    1.436,
@@ -810,7 +810,7 @@
    "wooden"
   ],
   "title": "Wooden rowing boat",
-  "triangles": 29748
+  "triangles": 33434
  },
  "semi-tractor": {
   "bytes": 3112264,
@@ -834,7 +834,7 @@
   "triangles": 97500
  },
  "skateboard": {
-  "bytes": 396580,
+  "bytes": 415224,
   "own_textures": true,
   "size_m": [
    0.216,
@@ -850,7 +850,7 @@
    "vehicle"
   ],
   "title": "Skateboard",
-  "triangles": 10248
+  "triangles": 11096
  },
  "sports-coupe": {
   "bytes": 2839784,
@@ -953,7 +953,7 @@
   "triangles": 97500
  },
  "wheelbarrow": {
-  "bytes": 1034440,
+  "bytes": 1062644,
   "own_textures": true,
   "size_m": [
    0.704,
@@ -969,15 +969,15 @@
    "wheelbarrow"
   ],
   "title": "Wheelbarrow",
-  "triangles": 18640
+  "triangles": 19694
  },
  "wheelchair": {
-  "bytes": 1491476,
+  "bytes": 1622300,
   "own_textures": true,
   "size_m": [
    0.67,
    1.003,
-   0.98
+   1.021
   ],
   "sources": {},
   "tags": [
@@ -988,6 +988,6 @@
    "wheelchair"
   ],
   "title": "Wheelchair",
-  "triangles": 51464
+  "triangles": 57332
  }
 }
