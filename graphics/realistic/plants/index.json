@@ -35,6 +35,43 @@
   "bytes": 2432648,
   "own_textures": true
  },
+ "barrel-cactus": {
+  "title": "Golden barrel cactus",
+  "tags": [
+   "cactus",
+   "desert",
+   "echinocactus",
+   "house plant",
+   "plant",
+   "potted"
+  ],
+  "size_m": [
+   0.274,
+   0.348,
+   0.274
+  ],
+  "triangles": 46928,
+  "bytes": 3095788,
+  "own_textures": true
+ },
+ "boston-fern": {
+  "title": "Boston fern",
+  "tags": [
+   "fern",
+   "house plant",
+   "nephrolepis",
+   "plant",
+   "potted"
+  ],
+  "size_m": [
+   0.745,
+   0.394,
+   0.763
+  ],
+  "triangles": 32432,
+  "bytes": 3005700,
+  "own_textures": true
+ },
  "calathea": {
   "title": "Striped calathea",
   "tags": [
@@ -53,6 +90,25 @@
   "bytes": 2347348,
   "own_textures": true
  },
+ "column-cactus": {
+  "title": "Column cactus",
+  "tags": [
+   "cactus",
+   "cereus",
+   "desert",
+   "house plant",
+   "plant",
+   "potted"
+  ],
+  "size_m": [
+   0.26,
+   1.079,
+   0.259
+  ],
+  "triangles": 53984,
+  "bytes": 2762040,
+  "own_textures": true
+ },
  "dracaena": {
   "title": "Dracaena marginata",
   "tags": [
@@ -69,6 +125,24 @@
   ],
   "triangles": 12836,
   "bytes": 3304432,
+  "own_textures": true
+ },
+ "echeveria": {
+  "title": "Echeveria rosette",
+  "tags": [
+   "house plant",
+   "plant",
+   "potted",
+   "small",
+   "succulent"
+  ],
+  "size_m": [
+   0.127,
+   0.119,
+   0.124
+  ],
+  "triangles": 11632,
+  "bytes": 1073004,
   "own_textures": true
  },
  "fiddle-leaf-fig": {
@@ -105,7 +179,7 @@
    0.232
   ],
   "triangles": 28272,
-  "bytes": 3658960,
+  "bytes": 2971108,
   "own_textures": true
  },
  "monstera": {
@@ -126,6 +200,24 @@
   "bytes": 3514496,
   "own_textures": true
  },
+ "orchid": {
+  "title": "White moth orchid",
+  "tags": [
+   "flower",
+   "house plant",
+   "phalaenopsis",
+   "plant",
+   "potted"
+  ],
+  "size_m": [
+   0.764,
+   0.84,
+   0.179
+  ],
+  "triangles": 15312,
+  "bytes": 2145024,
+  "own_textures": true
+ },
  "peace-lily": {
   "title": "Peace lily in flower",
   "tags": [
@@ -142,6 +234,24 @@
   ],
   "triangles": 17112,
   "bytes": 2564212,
+  "own_textures": true
+ },
+ "pilea": {
+  "title": "Chinese money plant",
+  "tags": [
+   "house plant",
+   "pilea peperomioides",
+   "plant",
+   "potted",
+   "round leaves"
+  ],
+  "size_m": [
+   0.281,
+   0.322,
+   0.275
+  ],
+  "triangles": 15684,
+  "bytes": 947664,
   "own_textures": true
  },
  "pothos": {
