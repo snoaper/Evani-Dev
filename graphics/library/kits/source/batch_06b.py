@@ -64,7 +64,7 @@ def dial(r, at_, rot, needle=30):
         cyl(r*.12, r*.1, (0, 0, r*.28), 'brass', seg=10)
 
 
-@asset('scifi', 'raygun-retro-red', EW, GUN+'pistol laser 1950s')
+@asset('scifi', 'raygun-retro-red', EW, GUN+'pistol laser 1950s', after=lambda: grime('#2b2622', 3, .24, .3, add=2500))
 def _():
     c, z = 'gloss#d8342a', .062
     turn([(0, -.105), (.008, -.103), (.011, -.092), (.02, -.08), (.034, -.052), (.0425, -.015), (.044, .02), (.04, .055), (.031, .088), (.024, .1), (0, .1)], 0, z, c, 32, soft=60)
@@ -104,7 +104,7 @@ def _():
     handle(.034, 'plastic#2a1a18', 'chrome', .012, .024, .1, .034, 'brass')
 
 
-@asset('scifi', 'plasma-pistol-green', EW, GUN+'pistol sidearm laser')
+@asset('scifi', 'plasma-pistol-green', EW, GUN+'pistol sidearm laser', after=lambda: grime('#2b2622', 3, .24, .3, add=2500))
 def _():
     c, g, z = 'enamel#5a6a5a', '#5aff6a', .055
     side([(.07, .028), (.076, .05), (.066, .074), (-.05, .074), (-.056, .062), (-.056, .03)], .03, 'gunmetal', b=.003)
@@ -142,7 +142,7 @@ def _():
     handle(.03, 'rubber', 'gunmetal', .024, .03, .098, .034)
 
 
-@asset('scifi', 'laser-rifle-blue', EW, GUN+'rifle beam')
+@asset('scifi', 'laser-rifle-blue', EW, GUN+'rifle beam', after=lambda: grime('#2b2622', 3, .24, .3, add=2500))
 def _():
     w, d, g, z = 'paint#dfe4e8', 'gunmetal', '#3fb0ff', .06
     # frame from butt to handguard, then the white shell over it
@@ -199,7 +199,7 @@ def _():
     handle(.03, 'rubber', d, .045, .034, .1, .036)
 
 
-@asset('scifi', 'ion-cannon-heavy', EW, GUN+'cannon heavy')
+@asset('scifi', 'ion-cannon-heavy', EW, GUN+'cannon heavy', after=lambda: grime('#2b2622', 3, .24, .3, add=2500))
 def _():
     c, d, g, z = 'enamel#59616c', 'gunmetal', '#ff7a2a', .075
     q = [(.12, 0), (.14, .03), (.14, .1), (.11, .145), (-.17, .145), (-.2, .115), (-.2, .025), (-.17, 0)]
@@ -255,7 +255,7 @@ def _():
     handle(.038, 'rubber', d, .035, .004, .108, .036)
 
 
-@asset('scifi', 'gravity-gun-purple', EW+' physics-sandbox', GUN+'physics beam tool')
+@asset('scifi', 'gravity-gun-purple', EW+' physics-sandbox', GUN+'physics beam tool', after=lambda: grime('#2b2622', 3, .24, .3, add=2500))
 def _():
     c, d, g, z = 'enamel#e0a020', 'gunmetal', '#b05aff', .075
     side([(.1, .02), (.112, .05), (.105, .11), (.08, .13), (-.12, .13), (-.15, .11), (-.15, .035), (-.12, .015)], .07, d, b=.006)
@@ -314,7 +314,7 @@ def hazard_(L, w, a='paint#f2b61c'):
         extr([(x+.0005, .0004), (x+w*.5, .0004), (min(x+w, L/2-.0004), w-.0004), (x+w*.5, w-.0004)], .001, (0, -.0008, 0), 'black', b=0)
 
 
-@asset('scifi', 'freeze-ray-ice', EW, GUN+'ice gadget beam')
+@asset('scifi', 'freeze-ray-ice', EW, GUN+'ice gadget beam', after=lambda: grime('#2b2622', 3, .24, .3, add=2500))
 def _():
     c, d, g, z = 'gloss#a8d8ec', 'steel', '#8fecff', .06
     turn([(0, -.085), (.016, -.084), (.026, -.074), (.032, -.05), (.034, 0), (.032, .06), (.024, .08), (0, .082)], 0, z, c, 32, soft=60)
@@ -396,10 +396,23 @@ def _():
     def bl(k, y, z0, m):
         st = [(.026, .23), (.03, .28), (.037, .34), (.031, .37), (.032, .6), (.033, .8), (.029, .9), (.02, .97), (.008, 1.03), (.0004, 1.06)]
         loft([[(-w*k, 0, z+z0), (0, -y*min(1, w/.02), z+z0), (w*k, 0, z+z0), (0, y*min(1, w/.02), z+z0)] for w, z in st], m, soft=10)
-    bl(1, .0055, 0, 'glow'+g+'*1.2')
-    bl(.42, .0085, -.012, 'glow#e8faff*1.8')
+    bl(1, .0062, 0, 'jelly'+g)
+    bl(.66, .0045, -.004, 'glow#2f9cf0*1.1')
+    bl(.26, .0056, -.01, 'glow#e8faff*1.8')
+    # arcs of plasma crawling along the shell, containment runes and sparks thrown off the edges
+    for f in sides():
+        for k in range(4):
+            z = np.linspace(.27+.19*k, .43+.19*k, 13)
+            x = (.012+.006*k % .01)*np.sin(z*61+k*2.1)*((-1)**np.arange(13)*.45+.8)
+            tube(np.c_[x, np.full(13, f*.0062), z], [.0011*math.sin(math.pi*(i+.5)/13)+.0003 for i in range(13)], 'glow#d8f6ff*1.8', 5, 0)
+        for k in range(9):
+            with at(0, f*.0072, .3+k*.066, (0, 45, 0)):
+                box(.0052, .0014, .0052, m='glow#ffffff*1.8', c=True, b=0)
+    for i in range(14):
+        s, z = (-1)**i, .3+.05*i
+        crystal(.0016, rand(.008, .018), (s*rand(.04, .056), rand(-.008, .008), z), 'glow'+g+'*1.5', (rand(-30, 30), s*rand(10, 40), 0), n=4, tip=.5)
 
-@asset('scifi', 'shock-baton-riot', EW+' stealth-action', 'weapon melee electric stun')
+@asset('scifi', 'shock-baton-riot', EW+' stealth-action', 'weapon melee electric stun', after=lambda: grime('#2b2622', 3, .24, .3, add=2500))
 def _():
     d, g = 'gunmetal', '#a8e8ff'
     lathe([(0, 0), (.015, 0), (.02, .004), (.021, .012), (.018, .018)], m=d, seg=24)
@@ -443,7 +456,7 @@ def _():
     tube([(.0, .012, -.012), (.02, .03, -.04), (.0, .045, -.075), (-.02, .03, -.04), (0, .012, -.012)], .0022, 'rope#3a3d42', 7, 6)
 
 
-@asset('scifi', 'grenade-plasma', EW, 'explosive weapon throwable')
+@asset('scifi', 'grenade-plasma', EW, 'explosive weapon throwable', after=lambda: grime('#2b2622', 3, .24, .3, add=2500))
 def _():
     d, g, z = 'gunmetal', '#4fc8ff', .05
     ball(.041, (0, 0, z), 'glow'+g+'*1.0', seg=24, rows=16)
@@ -484,7 +497,7 @@ def _():
     rod((-.008, -.012, .106), (.021, .004, .106), .0011, 'steel')
 
 
-@asset('scifi', 'drone-rocket-pod', EW+' mech-combat space-dogfighting', 'weapon missile launcher turret')
+@asset('scifi', 'drone-rocket-pod', EW+' mech-combat space-dogfighting', 'weapon missile launcher turret', after=lambda: grime('#2b2622', 3, .24, .3, add=2500))
 def _():
     c, d, y = 'enamel#66707c', 'gunmetal', 'paint#e0a020'
     # pedestal and yoke

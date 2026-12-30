@@ -112,7 +112,7 @@ def _():
     C = ('#d8402a', '#3f7fc0', '#e8b030', '#4a9a4a')
     for i, (x, y, z, a, t) in enumerate(((-.062, 0, 0, 8, 'A'), (.0, .01, 0, -5, 'B'), (.063, -.005, 0, 12, 'C'), (-.03, .005, .0552, -8, 'D'), (.034, 0, .0552, 14, 'E'), (.004, 0, .1104, 4, 'F'))):
         with at(x, y, z, (0, 0, a)):
-            rbox(.055, .055, .055, .0048, m='pine', k=3)
+            rbox(.055, .055, .055, .0048, m='wood~.28#c79a63', k=3)
             for k in range(6):
                 col = 'paint'+C[(i+k) % 4]
                 with at(0, 0, .0275, (0, 0, k*90) if k < 4 else (0, 0, 0)):
@@ -145,7 +145,7 @@ def _():
 
 @asset('play', 'rocking-horse-wooden', TY+' survival-horror', 'nursery toy antique')
 def _():
-    m, c, g = 'wood#c89a62', 'gloss#c8402a', 'gold'
+    m, c, g = 'wood~.3#c89a62', 'gloss#c8402a', 'gold'
     Z = lambda y: 1.06-math.sqrt(1.0-y*y)
     for s in sides():
         ys = np.linspace(-.6, .6, 34)
@@ -167,7 +167,7 @@ def _():
         pr += [((s*.03, -.335, .835), (s*.038, -.325, .9), .015, .004), ((s*.018, -.525, .695), None, (.014, .012, .012), 0),
                ((s*.078, -.2, .43), (s*.125, -.315, .3), .056, .032), ((s*.125, -.315, .3), (s*.16, -.36, .125), .031, .022),
                ((s*.082, .23, .44), (s*.13, .245, .31), .068, .036), ((s*.13, .245, .31), (s*.16, .37, .14), .034, .022)]
-    sculpt([(a, b_, r1, r2, '#ffffff') for a, b_, r1, r2 in pr], .022, 96, 'wood', None,
+    sculpt([(a, b_, r1, r2, '#ffffff') for a, b_, r1, r2 in pr], .022, 96, 'wood~.3#ffffff', None,
            lambda V, N, C: mix(mix('#e8dcc4', '#8f8a88', np.clip(1.7*waves(V, 17, 4)*np.clip((V[:, 2]-.38)*6, 0, 1)-.1, 0, .75)), '#4a3a30', np.clip((.17-V[:, 2])*25, 0, 1)+np.clip((-.51-V[:, 1])*40, 0, .8)))
     for s in sides():
         lathe([(.03, 0), (.036, .006), (.034, .05), (.024, .062)], (s*.163, -.365, .075), 'black', 16)
@@ -220,7 +220,7 @@ def _():
 @asset('play', 'dolls-house-pink', TY, 'toy miniature home')
 def _():
     w, p, d = 'white', 'paint#f0a8bc', 'paint#c85a7a'
-    box(.86, .48, .03, m='pine', b=.006)
+    box(.86, .48, .03, m='wood~.28#c79a63', b=.006)
     box(.84, .46, .006, (0, 0, .03), 'leaf#7fb04a', b=.002)
     box(.77, .39, .02, (0, .0, .0345), w, b=.003)
     # shell: walls with clapboards outside and papered rooms inside
@@ -241,7 +241,7 @@ def _():
                     blob(.0115, (-.05+i*.0167, -.02, -.004), 'leaf#4f9a3f', n=.12, sub=1)
                     ball(.0068, (-.05+i*.0167+.004, -.026, .003), 'gloss'+('#f04a7a', '#f8d84a', '#ffffff')[i % 3], seg=8, rows=5)
     box(.012, .335, .59, (.02, 0, .052), w, b=.001)
-    box(.728, .345, .018, (0, 0, .335), 'pine', b=.001)
+    box(.728, .345, .018, (0, 0, .335), 'wood~.28#c79a63', b=.001)
     box(.79, .4, .02, (0, 0, .645), w, b=.004)
     rooms = {(-1, 0): '#bfe0e8', (1, 0): '#f8e8b8', (-1, 1): '#e4d0f0', (1, 1): '#c8ecd0'}
     for (sx, f), col in rooms.items():
@@ -250,7 +250,7 @@ def _():
         box(x1-x0, .003, h, (cx, .1665, z0), 'paper'+col, b=0)
         box(.003, .33, h, (x0+.0015 if sx < 0 else x1-.0015, 0, z0), 'paper'+col, b=0)
         box(x1-x0, .008, .016, (cx, .162, z0), w, b=.001)
-        box(x1-x0-.004, .326, .003, (cx, 0, z0-.0005), 'pine' if f == 0 else 'cloth'+('#d8c0e8' if sx < 0 else '#f0f0f0'), b=0)
+        box(x1-x0-.004, .326, .003, (cx, 0, z0-.0005), 'wood~.28#c79a63' if f == 0 else 'cloth'+('#d8c0e8' if sx < 0 else '#f0f0f0'), b=0)
         for i in range(6):
             for j in range(3):
                 extr(star(4, .0075, .003) if f else circ(.005, 6), .0008, (x0+(i+.5)*(x1-x0)/6, .1645, z0+.05+j*.08), 'white' if (i+j) % 2 else 'gold', b=0)
@@ -269,7 +269,7 @@ def _():
     for s in sides():
         with at(0, s*D, .665, (0, 0, 0 if s < 0 else 180)):
             with at(rot=(sl, 0, 0)):
-                box(W, L, .012, (0, L/2, -.004), 'pine', b=.001)
+                box(W, L, .012, (0, L/2, -.004), 'wood~.28#c79a63', b=.001)
                 n = 9
                 for j in range(n):
                     e = [(-W/2, L/n*1.25), (-W/2, .006)]
@@ -333,7 +333,7 @@ def _():
         extr(circ(.019, 22), .006, (0, .0605, .13), 'chrome', b=0)
     # dining room and lounge
     with at(-.19, .02, .055):
-        lathe([(.03, 0), (.028, .006), (.008, .014), (.008, .07), (.03, .078), (.072, .079), (.074, .083), (.072, .087), (0, .087)], m='oak', seg=30)
+        lathe([(.03, 0), (.028, .006), (.008, .014), (.008, .07), (.03, .078), (.072, .079), (.074, .083), (.072, .087), (0, .087)], m='wood~.3#9c6d3e', seg=30)
         for a in (0, 90, 180, 270):
             with at(rot=(0, 0, a+20)):
                 with at(0, -.095, 0):
@@ -356,10 +356,10 @@ def _():
             rbox(.035, .012, .035, .005, (x*.055, .002, .049), 'cloth#f0c84a', (-18, 0, x*15))
     box(.12, .08, .003, (.215, -.03, .055), 'cloth#d8688a', b=.001)
     with at(.215, -.03, .058):
-        box(.07, .04, .006, (0, 0, .024), 'oak', b=.002)
+        box(.07, .04, .006, (0, 0, .024), 'wood~.3#9c6d3e', b=.002)
         for x in sides():
             for y in sides():
-                rod((x*.03, y*.015, 0), (x*.03, y*.015, .025), .003, 'oak', seg=7)
+                rod((x*.03, y*.015, 0), (x*.03, y*.015, .025), .003, 'wood~.3#9c6d3e', seg=7)
         box(.02, .014, .004, (.01, 0, .03), 'paint#3f7fc0', (0, 0, 20), b=.001)
     # front path and picket fence
     box(.12, .05, .004, (.02, -.215, .035), 'stone', b=.001)
@@ -376,23 +376,27 @@ def _():
         lathe([(0, 0), (.004, .003), (.0065, .012), (.0085, .022), (.012, .026), (.02, .0285), (.03, .036)], m='chrome', seg=36, sm=2, soft=70)
         # litho-printed shell: bands, triangles and stars laid out by angle and height
         prof = spline([(.0295, .0355), (.052, .052), (.079, .073), (.0915, .0885), (.0935, .0975), (.0885, .108), (.07, .1235), (.045, .1355), (.02, .1425), (.012, .1435)], 7)
-        n0 = len(S.parts)
-        forge.lathe([tuple(q) for q in prof], m='gloss', seg=96, soft=70)
+        d_ = np.r_[0, np.cumsum(np.hypot(*np.diff(prof, axis=0).T))]
+        at_z = lambda z: float(np.interp(z, prof[:, 1], d_))
+        q_ = lambda d: (np.interp(d, d_, prof[:, 0]), np.interp(d, d_, prof[:, 1]))
 
-        def art(V, N, C):
-            a, z = np.arctan2(V[:, 1], V[:, 0])/TAU % 1, V[:, 2]
-            r = np.hypot(V[:, 0], V[:, 1])
-            tri = np.abs((a*12) % 1-.5)*2
-            c = np.tile(lin('#d8302a'), (len(V), 1))
-            lo = z < .0885
-            hi = z > .108
-            c[lo & (tri > (r-.03)/.062)] = lin('#f4ecd8')
-            c[~lo & ~hi] = lin('#2f62b0')
-            tw = ((a*8+(r-.012)*9) % 1) < .5
-            c[hi & tw] = lin('#f4c430')
-            c[hi & ~tw] = lin('#2f8f4a')
-            return c
-        rework(S.parts[n0], None, art)
+        def strip(a0, a1, z0, z1, m, nu=6, nv=14):
+            """Printed field between two edges, each an angle that may vary along the profile."""
+            d0, d1 = at_z(z0), at_z(z1)
+
+            def f(u, v):
+                r, z = q_(d0+(d1-d0)*v)
+                a = a0(v)*(1-u)+a1(v)*u
+                return r*math.cos(a), r*math.sin(a), z
+            sheet(f, nu, nv, m, 0, soft=70)
+        tw = lambda v: -9*(q_(at_z(.108)+(d_[-1]-at_z(.108))*v)[0]-.012)*TAU/8
+        for i in range(16):
+            strip(lambda v: tw(v)+i*TAU/16, lambda v: tw(v)+(i+1)*TAU/16, .108, .1435, ('gloss#f4c430', 'gloss#2f8f4a')[i % 2])
+        strip(lambda v: 0, lambda v: TAU, .0885, .108, 'gloss#2f62b0', 72, 5)
+        for i in range(12):
+            h = TAU/24
+            strip(lambda v: i*TAU/12-h*(1-v), lambda v: i*TAU/12+h*(1-v), .0355, .0885, 'gloss#d8302a', 6, 10)
+            strip(lambda v: i*TAU/12+h*(1-v), lambda v: i*TAU/12+h*(1+v), .0355, .0885, 'gloss#f4ecd8', 6, 10)
         for r, z in ((.0918, .0878), (.0893, .1086), (.0305, .0355), (.0135, .1437)):
             torus(r, .0017, (0, 0, z), 'gold', seg=72, seg2=6)
         for i in range(14):
@@ -427,7 +431,7 @@ def _():
                         gemstar(5, .0165, .0066, .0034, 'gloss#2f62b0')
                         extr(star(5, .0185, .0082), .0026, (0, 0, 0), 'gold', b=.0004)
                     ball(.003, (0, 0, .003), 'gold', seg=16, rows=10)
-        cyl(.0062, .01, m='pine', axis='x', seg=18)
+        cyl(.0062, .01, m='wood~.28#c79a63', axis='x', seg=18)
         for i in range(5):
             torus(.0092+.0008*(i % 2), .0009, ((i-2)*.0016, 0, 0), 'rope#fbf6ea', axis='x', seg=30, seg2=5)
     # twisted two-ply string with a finger loop
@@ -479,10 +483,10 @@ def _():
             lathe([(0, -.0045), (.0145, -.0045), (.0185, -.0042), (.0185, -.0018), (.0165, -.0008), (.0165, .0032), (.0152, .0045), (.012, .0045), (.0112, .0032), (.0062, .0032), (.0055, .0045), (0, .0045)], m=m, seg=36, soft=40)
             for i in ring(5, .0087):
                 cyl(.0017, .0002, (0, 0, .0032), 'black', seg=10, b=0)
-            lathe([(.0036, .004), (.0036, .006), (.0024, .0072), (0, .0075)], m='pine', seg=16)
+            lathe([(.0036, .004), (.0036, .006), (.0024, .0072), (0, .0075)], m='wood~.28#c79a63', seg=16)
 
     def coach(y):
-        rbox(.062, .112, .0165, .0035, (0, y, .0185), 'pine', k=3)
+        rbox(.062, .112, .0165, .0035, (0, y, .0185), 'wood~.28#c79a63', k=3)
         for e in sides():
             lathe([(.007, 0), (.007, .003), (.0055, .0045), (0, .0048)], (0, y+e*.056, .0268), 'steel', 18, (-e*90, 0, 0))
             rivets([(s*.024, y+e*.0562, .0268) for s in sides()], .0018, (0, e, 0), 'brass', 8)
@@ -493,7 +497,7 @@ def _():
                 for q in sides():
                     wheel(s, q*.034, Y if k else K)
             for q in sides():
-                cyl(.0032, .062, (0, q*.034, .0175), 'pine', axis='x', seg=10)
+                cyl(.0032, .062, (0, q*.034, .0175), 'wood~.28#c79a63', axis='x', seg=10)
             P = 'paint'+c
             if k == 0:
                 # boiler with bands, face, smoke stack and cab
@@ -506,7 +510,7 @@ def _():
                         ball(.0033, (s*.0062, -.0405, .0035), 'white', s=(1, .5, 1.2), seg=14, rows=9)
                         ball(.0017, (s*.0062, -.042, .003), 'black', s=(1, .6, 1.2), seg=10, rows=7)
                     tube([(-.0078, -.0402, -.0045), (0, -.0412, -.0078), (.0078, -.0402, -.0045)], .0011, 'black', 6, 5)
-                box(.036, .066, .01, (0, -.02, .0345), 'pine', b=.0015)
+                box(.036, .066, .01, (0, -.02, .0345), 'wood~.28#c79a63', b=.0015)
                 lathe([(.0085, 0), (.0085, .016), (.0095, .0185), (.0148, .027), (.0152, .031), (.0125, .0315), (.0085, .022), (0, .022)], (0, -.04, .0785), Y, 30)
                 lathe([(.0088, 0), (.009, .004), (.007, .01), (.003, .0125), (.003, .0145), (0, .016)], (0, -.012, .079), 'gold', 24)
                 with at(0, .0335, .035):
@@ -520,14 +524,14 @@ def _():
                         loft([[(x, q*.0275, z) for x, z in np.vstack([arc(.044, 126, 54, 12, 0, -.0355), arc(.0385, 54, 126, 12, 0, -.0355)])[::1]] for q in (1, -1)], K, soft=40)
                     # driver
                     lathe([(0, 0), (.0085, 0), (.0092, .004), (.0068, .012), (.0045, .0145)], (0, 0, .029), 'paint#3f7fc0', 22)
-                    ball(.0068, (0, 0, .0475), 'pine', seg=20, rows=13)
+                    ball(.0068, (0, 0, .0475), 'wood~.28#c79a63', seg=20, rows=13)
                     for s in sides():
                         ball(.0008, (s*.0024, -.0065, .0485), 'black', seg=8, rows=5)
                 hull([(x*w_, y_, z) for x in sides() for w_, y_, z in ((.026, -.056, .019), (.026, -.056, .026), (.006, -.07, .014), (.02, -.0675, .012), (.026, -.056, .012))], Y, .0012)
             elif k == 1:
                 for e in (0, 1, 2):
                     with at(0, (e-1)*.034, .035):
-                        lathe([(0, 0), (.0142, 0), (.0152, .001), (.0152, .034), (.0142, .035), (0, .035)], m='pine' if e != 1 else P, seg=34)
+                        lathe([(0, 0), (.0142, 0), (.0152, .001), (.0152, .034), (.0142, .035), (0, .035)], m='wood~.28#c79a63' if e != 1 else P, seg=34)
                         for z in (.006, .029):
                             lathe([(.0153, -.002), (.016, -.0014), (.016, .0014), (.0153, .002)], (0, 0, z), P if e != 1 else Y, 34)
                         lathe([(.0095, 0), (.0088, .0012), (0, .0012)], (0, 0, .035), Y if e == 1 else P, 26)
@@ -551,16 +555,16 @@ def _():
                 box(.021, .021, .021, (-.011, -.03, .0345), Y, (0, 0, 14), b=.002)
                 box(.02, .02, .02, (.013, -.028, .0345), 'paint#d8402a', (0, 0, -10), b=.002)
                 extr([(-.0115, 0), (.0115, 0), (0, .015)], .018, (-.011, -.03, .0558), 'paint#3f7fc0', rot=(0, 0, 14), b=.0014)
-                lathe([(0, 0), (.0085, 0), (.0085, .013), (0, .013)], (.013, -.028, .0547), 'pine', 24)
+                lathe([(0, 0), (.0085, 0), (.0085, .013), (0, .013)], (.013, -.028, .0547), 'wood~.28#c79a63', 24)
             if k:
                 lathe([(.0055, 0), (.0055, .004), (.0035, .0065), (.0035, .009)], (0, -.0605, .0268), 'steel', 14, (90, 0, 0))
     # wooden track with grooves and puzzle joints
     for y, a in ((-.135, 0), (.06, 0)):
         with at(0, y, -.0135):
             o = np.vstack([[(-.045, -.0965), (-.006, -.0965)], arc(.011, 250, -70, 14, 0, -.0855)[::1], [(.006, -.0965), (.045, -.0965), (.045, .0965), (.0052, .0965)], [(.0052, .1035)], arc(.0098, -58, 238, 14, 0, .1095), [(-.0052, .1035), (-.0052, .0965), (-.045, .0965)]])
-            extr(o, .0135, (0, 0, 0), 'pine', 'xy', b=.0012)
+            extr(o, .0135, (0, 0, 0), 'wood~.28#c79a63', 'xy', b=.0012)
             for s in sides():
-                box(.0075, .192, .0006, (s*.0345, 0, .0132), 'wood#7a5a38', b=0)
+                box(.0075, .192, .0006, (s*.0345, 0, .0132), 'wood~.3#7a5a38', b=0)
 
 
 @asset('play', 'slide-playground-tower', TY+' life-sim', 'park climbing frame children')

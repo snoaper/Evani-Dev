@@ -53,6 +53,18 @@ def hoops(R, stations, m=DARK, w=.03, n=30, sq=1., arc_=None):
         tube(np.c_[(W_+w*.15)*np.sign(np.cos(a))*abs(np.cos(a))**e, np.full(n, y), Z+(H_+w*.15)*np.sign(np.sin(a))*abs(np.sin(a))**e], w, m, 6, 0, arc_ is None)
 
 
+def armour(q, m, t=.035, gap=.03):
+    """Raised armour plate with chamfered edges on four corner points, counter-clockwise seen from outside."""
+    q = np.array(q, float)
+    c = q.mean(0)
+    n = np.cross(q[1]-q[0], q[3]-q[0])
+    n /= np.linalg.norm(n)
+    d = q-c
+    d = d*(1-gap/np.maximum(np.linalg.norm(d, axis=1), .05))[:, None]
+    e = d*(1-t*.8/np.maximum(np.linalg.norm(d, axis=1), .05))[:, None]
+    loft([c+d-n*.02, c+d+n*t*.4, c+e+n*t], m, soft=20)
+
+
 def smooth(R, n=5):
     """Splined ship stations, so bands and windows can sit on the same skin."""
     return [tuple(q) for q in spline(R, n)]
@@ -88,9 +100,9 @@ def dish(r, at_=(0, 0, 0), rot=(0, 0, 0), m='paint#e4e6e8'):
 @asset('scifi', 'cargo-freighter', 'space-trading-sim space-exploration 4x-strategy', 'spaceship transport hauler')
 def _():
     y = 'hull#c49a3e'
-    R = smooth([(.55, .4, -9.6, .15), (1.25, .95, -9.0, .25), (1.7, 1.25, -7.8, .3), (1.75, 1.3, -6.4, .3), (1.35, 1.0, -5.7, .1)])
-    ship(R, y, 32, 1, sq=2.2)
-    hoops(R, (-8.9, -7.4, -6.3), DARK, .045, sq=2.2)
+    R = smooth([(.95, .62, -9.6, .12), (1.45, 1.02, -9.15, .22), (1.7, 1.25, -7.8, .3), (1.75, 1.3, -6.4, .3), (1.35, 1.0, -5.7, .1)])
+    ship(R, y, 36, 1, sq=3.4)
+    hoops(R, (-8.9, -7.4, -6.3), DARK, .045, sq=3.4)
     # bridge: a glazed cab set on the bow
     rbox(2.5, 1.7, .95, (0, -7.55, 1.32), y, r=.16, seg=3, taper=(.86, .8))
     for i in range(5):
@@ -110,7 +122,14 @@ def _():
         for k in range(3):
             cyl(.07, .06, (s*1.8, -7.3+k*.3, .34), 'glow#ffe2a0', axis='x', seg=12)
         lathe([(0, 0), (.1, .02), (.16, .2), (.13, .2), (0, .1)], (s*.8, -9.4, -.35), DARK, 16, rot=(90, 0, 0))
+        with at(s*1.665, -8.2, -.1, (0, 0, s*82)):
+            text('HX-07', .30, (0, 0, 0), 'black', t=.03, w=.045)
         ball(.09, (s*.8, -9.55, -.35), 'glow#f4f8ff', seg=12, rows=6)
+    with at(0, -9.62, .12):  # bow docking collar
+        lathe([(.36, -.1), (.46, -.1), (.46, .06), (.40, .1), (.36, .1), (.34, .0), (0, .0)], m=DARK, seg=28, rot=(90, 0, 0), sm=1)
+        for k in range(8):
+            a = k*math.pi/4
+            cyl(.03, .03, (.42*math.cos(a), -.1, .42*math.sin(a)), 'silver#b9bdc2', axis='y', seg=8)
     # open truss spine
     for x in sides():
         for z in (-.62, .5):
@@ -244,7 +263,7 @@ def _():
 
 @asset('scifi', 'flying-saucer', 'classic-arcade-shooter shoot-em-up 3d-platformer', 'ufo alien spaceship')
 def _():
-    s0, s1 = 'silver#b9c0c4', 'silver#6d747a'
+    s0, s1 = 'shine#aab4ba', 'silver#6d747a'
     prof = spline([(1.0, .0), (1.35, .03), (1.6, .14), (2.6, .4), (3.35, .62)], 4).tolist()
     top = spline([(3.36, .9), (2.6, 1.14), (1.95, 1.34), (1.62, 1.5)], 4).tolist()
     lathe([(0, .02)]+prof+[(3.52, .7), (3.56, .76), (3.52, .82)]+top+[(1.5, 1.54), (0, 1.54)], m=s0, seg=56, sm=1, soft=35)
@@ -303,10 +322,14 @@ def _():
 
 @asset('scifi', 'interceptor-twin-boom', 'space-dogfighting rail-shooter arena-fps', 'spaceship fighter')
 def _():
-    d, g = 'hull#39424e', 'hull#d09a2a'
+    d, g = 'hull#4a5665', 'hull#d09a2a'
     R = smooth([(.03, .03, -3.1, -.04), (.14, .11, -2.7, -.03), (.34, .27, -1.8, 0), (.47, .4, -.7, .04), (.5, .42, .3, .05), (.42, .34, 1.2, .02), (.3, .28, 1.65, 0)])
     ship(R, d, 28, 1, sq=1.35)
     hoops(R, (-2.35, -1.5, .75), DARK, .012, sq=1.35)
+    ship(smooth([(.034, .034, -3.13, -.04), (.147, .117, -2.7, -.03), (.215, .172, -2.42, -.02)]), g, 28, 1, sq=1.35)
+    for a in (0, 35, 145, 180, -40, -140):  # panel joints along the hull
+        t = math.radians(a)
+        tube([(w*math.copysign(abs(math.cos(t))**.85, math.cos(t)), y, z+h*math.copysign(abs(math.sin(t))**.85, math.sin(t))) for w, h, y, z in R if -2.3 < y < 1.2], .006, 'black', 5, 0)
     # bubble canopy over a visible seat
     C = smooth([(.05, .03, -1.62, .27), (.2, .2, -1.2, .33), (.27, .3, -.6, .37), (.2, .24, .1, .38), (.04, .04, .6, .4)], 4)
     ship(C, 'glass#e8a23a', 24, 1)
@@ -398,6 +421,28 @@ def _():
             for s in sides():
                 rbox(.16, .3, .1, (s*.5, .2, .64), DARK, r=.03)
     edge = lambda y: float(np.interp(y, [-16, -11, 3, 5], [.75, 1.3, 2.9, 3.5]))
+    # armour belt: staggered plates over both chamfers and the main deck, with a red recognition band
+    tone = ('hull#87919c', 'hull#737d88', 'hull#8f99a4', 'hull#7b8590')
+    for s in sides():
+        for row, (xa, za, xb, zb) in enumerate(((0, .20, .27, .53), (.29, .56, .53, .88), (.0, -.30, .27, -.64), (.29, -.67, .53, -.98))):
+            y = -15.6+.35*(row % 2)
+            k = 0
+            while y < 4.7:
+                ln = pick(.8, 1.1, 1.5)
+                y1 = min(y+ln, 5)
+                y1 = next((q for q in (-12.6, -11.0) if y < q-.01 < y1+.3), y1)
+                p = [(s*(edge(y)-xa), y, za), (s*(edge(y1)-xa), y1, za), (s*(edge(y1)-xb), y1, zb), (s*(edge(y)-xb), y, zb)]
+                armour(p if (s > 0) == (row < 2) else p[::-1], 'hull#8c3129' if -12.6 < y < -11.0 else tone[(k*3+row) % 4])
+                y, k = y1, k+1
+        for y0, y1 in zip(np.arange(-12.6, 1, 1.05), np.arange(-11.55, 2, 1.05)):
+            a, b = edge(y0)*.8-.38, edge(y1)*.8-.38
+            for u, v in ((.03, .5), (.5, 1)):
+                p = [(s*a*u, y0, 1.53), (s*a*v, y0, 1.53), (s*b*v, y1, 1.53), (s*b*u, y1, 1.53)]
+                armour(p if s > 0 else p[::-1], 'hull#8c3129' if y0 < -11.5 else pick('hull#a0a9b2', 'hull#8e98a2', 'hull#98a1ab'), .025)
+        for k in range(6):  # sponson and tower armour
+            y = 5.35+k*.86
+            p = [(s*3.3, y, .755), (s*4.2, y, .755), (s*4.2, y+.86, .755), (s*3.3, y+.86, .755)]
+            armour(p if s > 0 else p[::-1], tone[k % 4], .03)
     for s in sides():
         for i in range(34):  # hull lights in three decks
             y = -11+i*.44
@@ -426,7 +471,7 @@ def _():
     greeble(-1.6, -.4, -1, 2, 1.52, 1, g)
     greeble(-1.3, 1.3, 2.0, 4.0, 2.14, 16, g, .22, .4)
     greeble(-1.3, 1.3, 7.6, 8.3, 2.14, 6, g, .2, .3)
-    greeble(-2.2, 2.2, 8.2, 10.4, 1.5, 20, 'hull#6a737d', .25, .45)
+    greeble(-2.2, 2.2, 8.2, 10.4, 1.49, 20, 'hull#6a737d', .25, .45)
     for s in sides():
         greeble(min(s*.6, s*1.1), max(s*.6, s*1.1), -7, -2, 1.52, 12, g, .12, .3)
         greeble(min(s*1.3, s*2.1), max(s*1.3, s*2.1), 0, 4, 1.52, 12, g, .2, .4)

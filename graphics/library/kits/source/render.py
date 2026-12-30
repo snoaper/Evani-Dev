@@ -7,6 +7,28 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 
+def part(bpy):
+    """Where two parts of one material share a plane an engine draws one of them, but Cycles shades both black: ease them apart."""
+    import numpy as np
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    for o in bpy.data.objects:
+        if o.type != 'MESH':
+            continue
+        n, e = len(o.data.vertices), np.empty(len(o.data.edges)*2, int)
+        V, N = np.empty(n*3, np.float32), np.empty(n*3, np.float32)
+        o.data.edges.foreach_get('vertices', e)
+        o.data.vertices.foreach_get('co', V)
+        o.data.vertices.foreach_get('normal', N)
+        V, N = V.reshape(-1, 3), N.reshape(-1, 3)
+        _, w = np.unique(np.round(V/np.ptp(V), 6), axis=0, return_inverse=True)
+        w = w.reshape(-1)
+        k, c = connected_components(coo_matrix((np.ones(len(e)//2), (w[e[::2]], w[e[1::2]])), shape=(n, n)), False)
+        s = np.random.default_rng(1).uniform(0, 2.5e-4, k)*np.ptp(V)
+        o.data.vertices.foreach_set('co', (V+N*s[c[w]][:, None]).ravel())
+        o.data.update()
+
+
 def shot(job):
     glb, out, px = job
     import bpy
@@ -14,6 +36,7 @@ def shot(job):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(glb))
     sc = bpy.context.scene
+    part(bpy)
     pts = [o.matrix_world @ Vector(c) for o in sc.objects if o.type == 'MESH' for c in o.bound_box]
     lo, hi = Vector(map(min, zip(*pts))), Vector(map(max, zip(*pts)))
     mid, size = (lo+hi)/2, (hi-lo).length

@@ -4,6 +4,7 @@ from families import text
 from batch_03_parts import rayfin
 import batch_04_lib as M4
 import batch_05kit as K
+from batch_05kit import text
 from batch_04_lib import cone, ell, slab as block_, sculpt as mould
 
 
@@ -677,7 +678,7 @@ def _():
             hole = ((-.42, .42, .55, 1.75),) if i % 2 == 0 or i == 5 else ()
             K.tframe(w8+.02, 2.25, (0, -2.0, Z+.28), nx=2 if not hole else 3, holes=hole, infill='plaster#ddd3e4', m='walnut', t=.13)
             if hole:
-                K.leaded(.78, 1.12, (0, -2.03, Z+.86), n=4, lit=lit)
+                K.leaded(.78, 1.12, (0, -2.045, Z+.86), n=4, lit=lit)
     # the long bent hat of a roof
     zb = Z+2.45
     hat = [(2.72, 0), (2.05, .75), (1.42, 1.95), (.86, 3.35), (.38, 4.7), (.05, 5.75)]
@@ -751,9 +752,9 @@ def _():
 
 @asset('buildings', 'viking-longhouse', TOWN+' survival-crafting', 'house norse')
 def _():
-    S.budget = 52000
-    K.thrift(1.8)
-    n = 40
+    S.budget = 48000
+    K.thrift(2.3)
+    n = 34
     wd, dk = 'wood#5f4229', 'wood#3f2c1e'
     wide = lambda x: 1-.17*(x/6.2)**2
     rid = lambda x: 4.45+.85*(x/6.2)**2
@@ -812,7 +813,7 @@ def _():
                 j_ = pts[-1]
                 tube([h_+[-s*.05, 0, -.14], j_+[s*.05, 0, -.20], j_+[-s*.02, 0, -.24]], [.075, .05, .015], wd, 8, 3)
                 # spiral carving in relief
-                for t in np.linspace(.08, .56, 5):
+                for t in np.linspace(.14, .50, 3):
                     c = pts[int(t*(len(pts)-1))]
                     a = np.linspace(0, 4.2*math.pi, 12)
                     tube([(c[0]+.012*b*math.cos(b*1.0+t*30)*.55, c[1]-.105, c[2]+.012*b*math.sin(b+t*30)*.55) for b in a], .013, 'wood#c79a5e', 4, 0)
@@ -821,7 +822,7 @@ def _():
         K.plankdoor(1.18, 2.02, (0, -.02, 0), m='wood#5a3a22', frame=dk, n=6)
         for s in sides():
             lathe([(0, 0), (.13, 0), (.13, .18), (.10, .22), (.115, 1.0), (.10, 1.78), (.14, 1.84), (.14, 2.2), (0, 2.2)], (s*.86, -.10, 0), wd, 14)
-            for z in np.linspace(.35, 1.65, 7):
+            for z in np.linspace(.35, 1.65, 4):
                 torus(.112, .016, (s*.86, -.10, z), 'wood#c79a5e', (0, s*24, 0), 18, 6)
             M4.torch((s*1.30, -.06, 1.72), .42, 1.0)
         for x, c, k in ((-1.95, '#2f5a7a', 0), (1.95, '#8f2f28', 1), (0, '#c79a3e', 2)):
@@ -856,7 +857,7 @@ def _():
 @asset('buildings', 'tent-market-desert', TOWN+' open-world-adventure', 'bazaar arabian')
 def _():
     S.budget = 40000
-    S.lean *= 1.5
+    S.lean *= 2
     n = 12
     A = lambda t: t/n*TAU+math.pi/12
     R0 = 2.7
@@ -908,7 +909,7 @@ def _():
         c_ = ('#8a2f3c', '#c9924a')[k % 2]
         paint(q, lambda P: np.where(((P[:, 2] < .28) & (P[:, 2] > .16))[:, None], lin('#e0b45a'), lin(c_))*np.clip(1+.12*waves(P, 4, k, 3), .8, 1.1)[:, None])
     cyl(.075, 4.0, m='wood#5f3b22', seg=16)
-    for z in np.linspace(.4, 3.2, 5):
+    for z in np.linspace(.4, 3.2, 3):
         torus(.078, .012, (0, 0, z), 'gold', seg=12, seg2=5)
     lathe([(0, 0), (.13, 0), (.20, .13), (.07, .26), (.11, .36), (.05, .46), (.025, .75), (0, .78)], (0, 0, 3.88), 'gold', 20, sm=2)
 
@@ -939,10 +940,10 @@ def _():
     rug(1.15, .85, -30, 1.7, 1.1, ('#8a4a1e', '#ecd8a4', '#5a2a4e'), .022)
     # cushions round a brass tray table
     for i, (x, y, a, c) in enumerate(((-1.05, -.72, 82, '#b5432a'), (1.05, -.72, -80, '#5a3a78'), (-.55, .22, 20, '#d9a53a'), (.55, .24, -18, '#2f7a6b'), (0, -1.62, 4, '#a82f5a'))):
-        pillow((x, y, .15), (0, 0, a), .72, .56, .26, 'velvet'+c, 'gold', i, (14, 10))
+        pillow((x, y, .15), (0, 0, a), .72, .56, .26, 'velvet'+c, 'cloth#d9a53a', i, (12, 9))
     for x, y, a, c in ((-.98, .95, 15, '#8a2f3c'), (1.05, 1.0, -20, '#c9924a')):
         pillow((x, y, .18), (0, 0, a), 1.0, .60, .32, 'velvet'+c, 'gold', 5, (16, 12))
-        pillow((x*1.05, y+.40, .52), (62, 0, a), .62, .46, .20, 'velvet#2f4f6b' if x < 0 else 'velvet#b5432a', 'gold', 7, (14, 10))
+        pillow((x*1.05, y+.40, .52), (62, 0, a), .62, .46, .20, 'velvet#2f4f6b' if x < 0 else 'velvet#b5432a', 'cloth#d9a53a', 7, (14, 10))
     with at(0, -.72, 0):
         for i in ring(8, .27):
             tube([(0, 0, .02), (.05, 0, .16), (-.02, 0, .30)], [.016, .020, .016], 'walnut', 8, 4)
@@ -979,7 +980,7 @@ def _():
         with at(x, y, z):
             lathe([(0, 0), (.03, .015), (.04, .05), (.11, .12), (.115, .14), (0, .14)], m='gold', seg=16)
             lathe([(.105, .14), (.13, .22), (.105, .30)], m='glow'+c+'*.9', seg=8, soft=20)
-            for i in ring(8, 0):
+            for i in ring(4, 0):
                 tube([(.108, 0, .14), (.134, 0, .22), (.108, 0, .30)], .006, 'gold', 5, 3)
             lathe([(.12, .30), (.115, .32), (.06, .38), (.03, .40), (.02, .44), (0, .45)], m='gold', seg=16)
     K.cask(.0001, .0001) if 0 else None
@@ -988,7 +989,7 @@ def _():
 @asset('buildings', 'factory-smokestacks', TOWN+' factory-automation', 'industrial')
 def _():
     S.budget = 52000
-    K.thrift(2.4)
+    K.thrift(3)
     al, br, ir = 'metal#9fa6aa', 'brick#a05a44', 'metal#4e565c'
     st = 'stone#b5ae9f'
     box(15.4, 13.4, .30, (0, .2, 0), 'concrete', b=.04)
@@ -1062,7 +1063,7 @@ def _():
         y = 6.0
         with at(x, y, .3):
             box(2.0, 2.0, 1.5, m=br, b=.03); box(2.15, 2.15, .18, (0, 0, 1.5), st, b=.04)
-            M4.masonry(.86, .56, 1.68, h, 14, 8, BRICK, 'plaster~.5', gap=.018, rough=.012, seed=3+q, dirt=.05)
+            M4.masonry(.86, .56, 1.68, h, 11, 8, BRICK, 'plaster~.5', gap=.018, rough=.012, seed=3+q, dirt=.05)
             lathe([(.80, 1.68), (.52, h)], m='brick#5a2a1e', seg=22)
             lathe([(.55, 0), (.68, .10), (.70, .30), (.62, .42), (.66, .55), (.66, .68), (.42, .68), (.40, -.4)], (0, 0, h-.05), 'brick#6f3426', 26); cyl(.42, .02, (0, 0, h+.25), 'paint#17181b', seg=20)
             for z in np.linspace(3, h-.8, 5):

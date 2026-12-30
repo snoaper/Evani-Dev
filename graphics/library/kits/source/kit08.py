@@ -880,3 +880,65 @@ def seam(skin, pts, r, m, off=None, pitch=None, closed=False):
     at_l = lambda t: np.stack([np.interp(t, l, q[:, j]) for j in range(3)], -1)
     for a in np.arange(0, l[-1]-pitch*.5, pitch):
         tube([at_l(a), at_l(a+pitch*.33), at_l(a+pitch*.66)], [r*.6, r, r*.6], m, 4, 0, flat=.8)
+
+
+def scales(skin, n, size, flow, m='scale~.8#ffffff', seed=7, where=None, lift=.22, vary=.14, tip=.78):
+    """Overlapping keeled scales on a skin from sculpt(): size is the length or a function of the points. Four triangles each."""
+    V, F, N, T = skin
+    n = int(n/min(S.lean, 4)**.6)
+    P, i, q = sample(V, F, n*3, seed, where)
+    L_ = size(P) if callable(size) else np.full(len(P), float(size))
+    # thin the sample so that scales sit side by side instead of in heaps
+    cell, keep, near = {}, [], float(L_.max())*.62
+    key = np.floor(P/near).astype(int)
+    for j in range(len(P)):
+        a, b, c = key[j]
+        if all(((P[j]-P[o])**2).sum() > (.62*min(L_[j], L_[o]))**2 for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1) for o in cell.get((a+x, b+y, c+z), ())):
+            cell.setdefault((a, b, c), []).append(j)
+            keep.append(j)
+            if len(keep) >= n:
+                break
+    P, L_ = P[keep], L_[keep]
+    f, w = F[i[keep]], q[keep]
+    nn = (N[f]*w[..., None]).sum(1)
+    nn /= np.maximum(np.linalg.norm(nn, axis=1), 1e-9)[:, None]
+    g = np.random.default_rng(seed)
+    d = np.asarray(flow(P), float)*np.ones((len(P), 3))+g.normal(0, .06, (len(P), 3))
+    d -= nn*(d*nn).sum(1)[:, None]
+    d /= np.maximum(np.linalg.norm(d, axis=1), 1e-9)[:, None]
+    s = np.cross(nn, d)
+    l = L_[:, None]*g.uniform(.9, 1.1, (len(P), 1))
+    X = np.stack([P-d*l*.55-nn*l*.03, P+s*l*.5+nn*l*.01, P+d*l*.75+nn*l*lift, P-s*l*.5+nn*l*.01, P+d*l*.12+nn*l*(lift*.5+.1)], 1).reshape(-1, 3)
+    c = (T[f]*w[..., None]).sum(1)*g.uniform(1-vary, 1+vary, (len(P), 1))
+    H = np.stack([c*.7, c*.85, c*tip*1.3, c*.85, c*1.12], 1).reshape(-1, 3)
+    o = np.array([(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)])
+    return emit(X, (np.arange(len(P))[:, None, None]*5+o).reshape(-1, 3), m, soft=25, tint=np.clip(H, 0, 1))
+
+
+def bough(Q, w, tint=('#1d4a2c', '#6aa866'), seed=1, centre=None, cross=False, over=1.12, bend=.12):
+    """Fir twigs as cut-out pictures: one per polyline of Q, w wide at the root, plus a second one stood on edge when cross."""
+    g = np.random.default_rng(seed)
+    lo, hi = lin(tint[0]), lin(tint[1])
+    C, U, N, Ln, W, K = [], [], [], [], [], []
+    for q in Q:
+        q = np.asarray(q, float)
+        d = q[-1]-q[0]
+        l = float(np.linalg.norm(d))
+        d /= l+1e-9
+        side = np.cross(d, (0, 0, 1.))
+        side = side/np.linalg.norm(side) if np.linalg.norm(side) > .05 else np.array((1., 0, 0))
+        up = np.cross(side, d)
+        for k in range(2 if cross else 1):
+            a = g.normal(0, .3)+k*1.4
+            C.append(q[0])
+            U.append(d)
+            N.append(up*math.cos(a)+side*math.sin(a))
+            Ln.append(l*over*g.uniform(.92, 1.1))
+            W.append(w*g.uniform(.85, 1.15))
+            K.append((lo+(hi-lo)*g.random())*g.uniform(.85, 1.1))
+    C, N = np.array(C), np.array(N)
+    o = C+np.array(U)*np.array(Ln)[:, None]*.6-(np.array((0, 0, C[:, 2].mean())) if centre is None else np.asarray(centre, float))
+    if centre is None:
+        o[:, 2] = np.linalg.norm(o[:, :2], axis=1)*.45
+    o /= np.maximum(np.linalg.norm(o, axis=1), 1e-9)[:, None]
+    return cards(C, U, N, np.array(Ln), np.array(W), 'needles#ffffff', np.clip(np.array(K), 0, 1), bend, smooth=o+N*.25)

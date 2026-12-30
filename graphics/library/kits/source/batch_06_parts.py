@@ -1,12 +1,13 @@
 """Fine detail shared by the batch 6 models: stamped fasteners, louvres, hoses, soft boxes and sculpted skins."""
 from families import *  # noqa: F401,F403
 from families import S
+from batch_03_parts import text  # noqa: F401  mitred strokes, so letters shade cleanly
 import forge
 
 
-def asset(theme, name, genres, words='', most=24000):
+def asset(theme, name, genres, words='', most=24000, after=None):
     """forge.asset for models built from many small parts. Extra sides and bevels are kept for what is large on screen,
-    more strictly each time until the parts come to at most `most` triangles."""
+    more strictly each time until the parts come to at most `most` triangles. after() then runs once over the finished parts, for weathering."""
     def wrap(fn):
         def built():
             n, c, state, lean = len(S.parts), S.count, S.rng.bit_generator.state, S.lean
@@ -20,10 +21,103 @@ def asset(theme, name, genres, words='', most=24000):
                         break
             finally:
                 S.lean = lean
+            if after:
+                after()
         built.__module__ = fn.__module__
         forge.asset(theme, name, genres, words)(built)
         return fn
     return wrap
+
+
+def drape(rim, p, m, thick, rings=9, n=56, reach=.05):
+    """A sauce or cloth lying over what is already built: rim(angle) is its reach, p its centre, thick its thickness.
+    The edge swells into a bead, as thick syrup does."""
+    M = S.stack[-1]
+    o = (M @ [*p, 1])[:3]
+    T = np.vstack([q.V[q.F] for q in S.parts if q.uv is None])
+    near = (T[:, :, :2].min(1) < o[:2]+reach).all(1) & (T[:, :, :2].max(1) > o[:2]-reach).all(1)
+    a, b, c = T[near].transpose(1, 0, 2)
+    det = (b[:, 1]-c[:, 1])*(a[:, 0]-c[:, 0])+(c[:, 0]-b[:, 0])*(a[:, 1]-c[:, 1])
+    ok = np.abs(det) > 1e-14
+    a, b, c, det = a[ok], b[ok], c[ok], det[ok]
+    G = []
+    for i in range(rings+1):
+        for j in range(n):
+            t = j*TAU/n
+            k = i/rings
+            r = rim(t)*k
+            x, y = o[0]+r*math.cos(t), o[1]+r*math.sin(t)
+            u = ((b[:, 1]-c[:, 1])*(x-c[:, 0])+(c[:, 0]-b[:, 0])*(y-c[:, 1]))/det
+            v = ((c[:, 1]-a[:, 1])*(x-c[:, 0])+(a[:, 0]-c[:, 0])*(y-c[:, 1]))/det
+            h = (u*a[:, 2]+v*b[:, 2]+(1-u-v)*c[:, 2])[(u >= 0) & (v >= 0) & (u+v <= 1)]
+            h = h[h < o[2]]
+            G.append((x, y, h.max() if len(h) else np.nan, k))
+    G = np.array(G)
+    Z = G[:, 2].reshape(rings+1, n)
+    for i in range(1, rings+1):
+        Z[i] = np.where(np.isnan(Z[i]), Z[i-1]-thick, Z[i])
+    for _ in range(2):
+        Z = np.maximum(Z, (np.roll(Z, 1, 1)+np.roll(Z, -1, 1))/2)
+    k = G[:, 3].reshape(rings+1, n)
+    top = Z+thick*(.75+.55*np.exp(-((k-.86)/.1)**2))*np.sqrt(np.clip(1-k**10, 0, 1))-thick*.25*(k == 1)
+    V = np.c_[G[:, :2], top.ravel()]
+    F = []
+    for i in range(rings):
+        for j in range(n):
+            q = [i*n+j, i*n+(j+1) % n, (i+1)*n+(j+1) % n, (i+1)*n+j]
+            F += [(q[0], q[3], q[2]), (q[0], q[2], q[1])]
+    R = np.linalg.inv(M)
+    return emit(V @ R[:3, :3].T+R[:3, 3], F, m, soft=80)
+
+
+def grime(dust, h, much=.8, streak=.32, kinds=('paint', 'gloss', 'enamel', 'cloth', 'rubber', 'metal', 'iron'), seed=5, add=5000):
+    """Weather the painted parts: road dust thickening towards the ground up to height h, settled dust on top faces,
+    darker rain streaks down the sides and faint fading. Adds at most about `add` triangles to hold the pattern."""
+    if not S.size:
+        return
+    P = [p for p in S.parts if p.uv is None and p.tint is None and forge.spec_kind(p.mat) in kinds and '~' not in p.mat and '*' not in p.mat]
+    if not P:
+        return
+    z0 = min(p.V[:, 2].min() for p in S.parts)
+    size = float(np.ptp(np.vstack([p.V for p in S.parts]), axis=0).max())
+    kept = [(p.V, p.local, p.F, p.edge) for p in P]
+    n0 = sum(len(p.F) for p in P)
+    for lim in (30, 24, 18, 14, 10, 7):
+        for p, k in zip(P, kept):
+            p.V, p.local, p.F, p.edge = k
+            forge.refine(p, size/lim)
+        if sum(len(p.F) for p in P) < n0+add:
+            break
+    D = lin(dust)
+    todo = {}
+    for p in P:
+        kind, _, h_ = forge.ALIAS.get(p.mat, p.mat).partition('#')
+        base = lin('#'+h_ if h_ else forge.KINDS[kind][0])
+        V, N = p.V, normals(p.V, p.F)
+        z = V[:, 2]-z0
+        up = np.clip(N[:, 2], 0, 1)
+        n = waves(V, 11/size, seed)*.6+waves(V, 30/size, seed+1)*.4
+        w = much*np.clip(1-z/h, 0, 1)**1.2*np.clip(.85+.7*n, 0, 1.4)+much*.55*up*np.clip(.3+.95*waves(V, 15/size, seed+2), 0, 1)
+        s = np.clip(waves(V*[1, 1, .1], 45/size, seed+3)*1.5-.35, 0, 1)*(1-np.abs(N[:, 2]))*streak
+        C = (base+(D-base)*np.clip(w, 0, .85)[:, None])*(1-s)[:, None]*(1+.07*n)[:, None]
+        todo.setdefault(p.mat, []).append((p, kind, np.clip(C, 0, 1)))
+    for rows in todo.values():
+        # one lighter base colour per material, with the pattern multiplied over it, so the base still recolours the part
+        top = np.clip(np.max([C.max(0) for _, _, C in rows], 0), 1e-3, 1)
+        srgb = np.where(top <= .0031308, top*12.92, 1.055*top**(1/2.4)-.055)
+        m = rows[0][1]+'#'+''.join(f'{math.ceil(v*255):02x}' for v in srgb)
+        for p, _, C in rows:
+            p.mat, p.tint = m, np.clip(C/lin('#'+m.partition('#')[2]), 0, 1)
+
+
+def mirror():
+    """Swap left and right of the finished model, moving parts included."""
+    for p in S.parts:
+        p.V, p.F = p.V*[-1, 1, 1], p.F[:, ::-1]
+        if p.nrm is not None:
+            p.nrm = p.nrm*[-1, 1, 1]
+    for n, o in S.nodes.items():
+        S.nodes[n] = np.asarray(o)*[-1, 1, 1]
 
 
 def lathe(profile, at_=(0, 0, 0), m='steel', seg=24, *a, **k):

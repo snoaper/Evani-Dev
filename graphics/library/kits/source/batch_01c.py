@@ -1,5 +1,6 @@
 """Batch 1: food and home."""
 from batch_01_kit import *  # noqa: F401,F403
+import batch_05kit as K
 from families import text
 
 
@@ -605,7 +606,7 @@ def _():
 
 @asset('food', 'market-stall-fruit', FOOD+' tycoon', 'shop farm')
 def _():
-    ok, pn = 'wood#8c6238', 'pine'
+    ok, pn = 'wood#8c6238', 'wood#c39a62'
     # frame with braces, plank counter, skirt boards
     for x in sides():
         for y in sides():
@@ -623,7 +624,7 @@ def _():
     for i in range(9):
         tinted(lambda: box(.238, .022, .50, (-.968+i*.242, -.535, .235), pn, b=.004, grain='z'), .78, 1.05)
         for z in (.29, .68):
-            ball(.007, (-.968+i*.242, -.547, z), 'iron#5b5d63', s=(1, .4, 1), seg=8, rows=4)
+            ball(.007, (-.968+i*.242, -.547, z), 'steel', s=(1, .4, 1), seg=8, rows=4)
     beam((-1.09, -.552, .70), (1.09, -.552, .70), .03, .06, ok)
     # striped canvas roof: sagging, scalloped, stitched, with a rope along the front
     n = 14
@@ -636,7 +637,7 @@ def _():
         sheet(lambda u, v: (lambda q: (q[0], q[1]-.006-.012*math.sin(v*2+i), q[2]-(.10+.070*math.sin(u*math.pi)**.7)*v))(roof((i+u)/n, 0)), 10, 4, c, .005)
         tube([(lambda q: (q[0], q[1]-.012-.012*math.sin(2+i), q[2]-(.10+.070*math.sin(u*math.pi)**.7)))(roof((i+u)/n, 0)) for u in np.linspace(0, 1, 9)], .006, 'rope#e8dcc0', 6, 0)
     for x in sides():
-        tube([(x*1.09, -.51, 1.62), (x*1.12, -.65, 1.80), (x*1.14, -.78, 1.95)], .012, 'blackiron', 10)
+        tube([(x*1.09, -.51, 1.62), (x*1.12, -.65, 1.80), (x*1.14, -.78, 1.95)], .012, 'steel', 10)
 
     # tilted crates heaped with fruit
     def crate(fill):
@@ -657,7 +658,7 @@ def _():
                     if l == 0 and 0 < i < nx-1 and 0 < j < ny-1 and rand() < .9:
                         continue  # nobody sees the middle of the pile
                     x, y = (i-(nx-l-1)/2)*r*2.02, (j-(ny-l-1)/2)*r*2.0
-                    if l and rand() < .20:
+                    if l and rand() < .34:
                         continue
                     with at(x+rand(-.003, .003), y+rand(-.003, .003), .055+r+l*r*1.45, (rand(-40, 40), rand(-40, 40), rand(0, 360))):
                         fn(r*rand(.94, 1.04))
@@ -676,8 +677,8 @@ def _():
     ap = [(0, -.78), (.30, -.93), (.62, -.80), (.92, -.25), (1, .18), (.88, .62), (.50, .92), (.18, .84), (0, .64)]
     rd = [(0, -.97), (.42, -.88), (.80, -.58), (.99, 0), (.80, .58), (.42, .88), (.10, .96), (0, .92)]
     pe = [(0, -.95), (.40, -.92), (.86, -.55), (.98, -.05), (.72, .50), (.46, .95), (.30, 1.22), (0, 1.30)]
-    fr = [('apple', .045, fruit_('gloss', ('#8f1216', '#c22a22', '#dc6a34'), ap, 8, 'bark#5b4028'), 4, 7), ('orange', .046, fruit_('food', ('#d9660f', '#f08a1c', '#f7a53a'), rd, 8), 4, 7),
-          ('pear', .042, fruit_('gloss', ('#7d9a2c', '#b4bf45', '#d9c65a'), pe, 8, 'bark#5b4028'), 4, 7), ('lemon', .040, fruit_('food', ('#dfae12', '#f2cf30', '#f8e06a'), [(0, -1.30), (.16, -1.18), (.55, -.85), (.92, -.3), (.95, .25), (.60, .82), (.18, 1.16), (0, 1.34)], 8), 4, 8),
+    fr = [('apple', .045, fruit_('gloss', ('#8f1216', '#c22a22', '#dc6a34'), ap, 8, 'wood#5b4028'), 4, 7), ('orange', .046, fruit_('food', ('#d9660f', '#f08a1c', '#f7a53a'), rd, 8), 4, 7),
+          ('pear', .042, fruit_('gloss', ('#7d9a2c', '#b4bf45', '#d9c65a'), pe, 8, 'wood#5b4028'), 4, 7), ('lemon', .040, fruit_('food', ('#dfae12', '#f2cf30', '#f8e06a'), [(0, -1.30), (.16, -1.18), (.55, -.85), (.92, -.3), (.95, .25), (.60, .82), (.18, 1.16), (0, 1.34)], 8), 4, 8),
           ('plum', .036, fruit_('gloss', ('#2e1238', '#5a2458', '#8a4a78'), rd, 14, None, 2), 5, 9)]
     for i, (nm, r, fn, nx, ny) in enumerate(fr):
         with at(-.90+i*.45, -.09, .815, (15, 0, 0)):
@@ -689,8 +690,8 @@ def _():
             # chalk price tag on a stick
             with at(0, -.352, .11, (-8, 0, 0)):
                 rod((0, 0, 0), (0, 0, .10), .004, pn, seg=8)
-                box(.15, .010, .095, (0, -.004, .075), 'slate', b=.003)
-                text(('1.20', '0.90', '1.50', '0.60', '2.10')[i], .045, (0, -.0095, .100), 'paper#f3f0e6', (0, 0, 0), .001)
+                box(.15, .010, .095, (0, -.004, .075), 'paint#24282c', b=.003)
+                K.text(('1.20', '0.90', '1.50', '0.60', '2.10')[i], .045, (0, -.0095, .100), 'paper#f3f0e6', (0, 0, 0), .001)
     for y, h in ((.36, .11),):
         box(2.3, .05, h, (0, y, .78), ok, b=.004)
     # hanging bananas, scales, painted sign, basket on the ground
@@ -723,16 +724,16 @@ def _():
     with at(0, -.80, 2.13, (-6, 0, 0)):
         for i in range(2):
             tinted(lambda: box(1.30, .024, .128, (0, 0, i*.132), 'wood#5f4128', b=.006, grain='x'), .85, 1.05)
-        text('FRESH FRUIT', .135, (0, -.0135, .062), 'paint#f3e7c8', (0, 0, 0), .004)
+        K.text('FRESH FRUIT', .135, (0, -.0135, .062), 'paint#f3e7c8', (0, 0, 0), .004)
         for s in sides():
             for z in (.06, .20):
                 rivet((s*.60, -.013, z), .010, (90, 0, 0))
     with at(.86, -.86, 0):
         a = np.arange(30)*TAU/30
-        for j in range(9):
-            t = j/8
+        for j in range(7):
+            t = j/6
             r = .150+.045*t
-            tube([(r*(1+.022*(-1)**(k+j))*math.cos(b), r*(1+.022*(-1)**(k+j))*math.sin(b), .012+.19*t) for k, b in enumerate(a)], .0125, 'rope#a5743c', 5, 0, True)
+            tube([(r*(1+.022*(-1)**(k+j))*math.cos(b), r*(1+.022*(-1)**(k+j))*math.sin(b), .012+.19*t) for k, b in enumerate(a)], .0165, 'rope#a5743c', 5, 0, True)
         for i in ring(15, 0):
             rod((.150, 0, 0), (.196, 0, .20), .006, 'rope#7d5428', seg=6)
         torus(.200, .013, (0, 0, .212), 'rope#8a5e30', seg=36, seg2=8)
@@ -1607,7 +1608,7 @@ def _():
     # hair: cap plus hanging ringlets, one ribbon loose
     hr = 'hair#1c1210'
     n = len(S.parts)
-    ball(.0665, (0, .0045, HZ+.004), hr, s=(1.0, .97, 1.08), seg=40, rows=24)
+    ball(.0665, (0, .0045, HZ+.004), hr, s=(1.0, .97, 1.08), seg=32, rows=18)
     p = S.parts[n]
     V = p.V-[0, .0045, HZ+.004]
     keep = ~((V[:, 1] < -.018) & (V[:, 2] < .040+.10*np.abs(V[:, 0])*-1+.0) & (np.abs(V[:, 0]) < .056)) & (V[:, 2] > -.052)
@@ -1622,7 +1623,7 @@ def _():
         an = math.radians(-22+i*(224/21))
         x, y = .0615*math.cos(an), .0575*math.sin(an)+.006
         L = rand(.115, .150)
-        t = np.linspace(0, 1, 30)
+        t = np.linspace(0, 1, 24)
         r = .0070*(1-.45*t)
         out = np.array([math.cos(an), math.sin(an)])
         X = x+out[0]*(.012*t+.010*np.sin(t*3))+r*np.cos(t*26+i)
@@ -1639,7 +1640,7 @@ def _():
         for s in sides():
             torus(.0100, .0030, (s*.0125, .034, 0), 'brass', axis='y', seg=24, seg2=8)
     with at(.150, -.115, .026, (0, 84, 30)):
-        fb = 'fur~.25#8a7d6c'
+        fb = 'cloth#8a7d6c'
         sdf([(p_, None, (q_, q_, q_)) for p_, q_ in (((0, 0, 0), .020), ((0, 0, .030), .0155), ((-.016, -.006, .010), .0075), ((.016, -.006, .010), .0075), ((-.010, -.008, -.020), .0085), ((.010, -.008, -.020), .0085))], .012, 26, fb)
         for s in sides():
             tube([(s*.007, 0, .042), (s*.012, .002, .062), (s*.018, .008, .080)], [.0050, .0062, .0030], fb, 10, 5, flat=1.7)

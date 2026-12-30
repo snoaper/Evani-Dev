@@ -101,7 +101,7 @@ def _():
 def _():
     z = .3
     b = lambda q: .055*((q+.3)/1.04)**2-.0046
-    forged([(.0155, 0), (.0148, .25), (.0138, .5), (.0128, .66), (.0108, .708), (.0005, .745)], .0072, 'katana', (0, 0, z), 'silver#aeb5bd', 'silver#e9edf0', b, waves=.13, n=16, tip=.25)
+    forged([(.0155, 0), (.0148, .25), (.0138, .5), (.0128, .66), (.0108, .708), (.0005, .745)], .0072, 'katana', (0, 0, z), 'shine~.18#a4acb4', 'shine~.34#e9edf0', b, waves=.13, n=16, tip=.25)
     rbox(.032, .0098, .026, (0, 0, z-.001), 'gold', r=.002)  # habaki
     for s in sides():
         rbox(.034, .021, .0012, (0, 0, z-.0062+s*.0036), 'copper', r=.0005, c=True)
@@ -141,7 +141,7 @@ def _():
 def _():
     z = .185
     b = lambda q: .085*(q/.7)**2
-    forged([(.02, 0), (.0215, .2), (.0255, .42), (.0255, .54), (.017, .63), (.0004, .7)], .0072, 'sabre', (0, 0, z), 'silver#a7adb3', bend_=b, upto=.55)
+    forged([(.02, 0), (.0215, .2), (.0255, .42), (.0255, .54), (.017, .63), (.0004, .7)], .0072, 'sabre', (0, 0, z), 'shine~.32#a2a9b0', bend_=b, upto=.55)
     m = 'brass'
     # shell guard: a dished sheet that sweeps round to the pommel
     def shell(u, v):
@@ -208,7 +208,7 @@ def _():
 
 @asset('fantasy', 'mace-flanged', RPG, 'weapon melee blunt')
 def _():
-    d, st = 'silver#5d636b', 'silver#a6adb5'
+    d, st = 'silver#5d636b', 'shine~.25#a6adb5'
     lathe([(0, .03), (.0125, .03), (.012, .3), (.0128, .54), (0, .54)], m=d, seg=16)
     wrapgrip(.0145, .15, (0, 0, .045), 'leather#4a2f20', 'steel', 13, .1, .95)
     lathe([(0, 0), (.009, .001), (.016, .008), (.021, .018), (.017, .029), (.013, .034), (0, .034)], (0, 0, 0), d, 20, sm=2)

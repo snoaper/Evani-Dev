@@ -109,7 +109,7 @@ def ladder(x0, y, z0, z1, w=.3, m='gunmetal', n=4, face=1):
 
 
 # ---- trains
-@asset('vehicles', 'steam-locomotive', RL+' open-world-adventure', 'train railway engine western')
+@asset('vehicles', 'steam-locomotive', RL+' open-world-adventure', 'train railway engine western', after=lambda: grime('#5a4a3a', 1.6, .5))
 def _():
     rails(9.4)
     k, r, d, zc = 'paint#23282e', 'paint#a8302a', 'gunmetal', 1.95
@@ -121,7 +121,7 @@ def _():
     for s in sides():
         extr([(-3.85, .8), (-3.85, 1.05), (3.3, 1.05), (3.3, .78), (2.3, .78), (2.1, .92), (-1.7, .92), (-2.0, .72), (-3.5, .72)], .06, (s*.5, 0, 0), d, 'yz', b=.01)
         box(.35, 5.38, .035, (s*.86, -.95, 1.383), d, b=.006)
-        box(.03, 5.4, .1, (s*1.045, -.95, 1.3), r, b=.006)
+        box(.03, 5.4, .1, (s*1.045, -.95, 1.303), r, b=.006)
         rivets([(s*1.062, y, 1.35) for y in np.linspace(-3.55, 1.65, 20)], .011, (s, 0, 0), 'brass', 6)
         for y in (-3.2, -1.9, -.4, .95):
             tube([(s*.55, y, 1.36), (s*.8, y, 1.2), (s*1.02, y, 1.36)], .022, d, 6, 2)
@@ -195,7 +195,7 @@ def _():
     lathe([(.1, 0), (.07, .07), (.08, .1), (0, .12)], (0, -3.74, 3.13), k, 20)
     headlamp(.135, (0, -3.9, 2.93))
     # cab
-    box(2.0, 1.9, .08, (0, 2.6, 1.2), 'oak', b=.01)
+    box(2.0, 1.88, .08, (0, 2.6, 1.2), 'oak', b=.01)
     z0 = 1.12
     for s in sides():
         extr([(1.65, z0), (3.55, z0), (3.55, 3.28), (1.65, 3.28)], .05, (s*.98, 0, 0), r, 'yz', b=.008,
@@ -236,7 +236,7 @@ def _():
     coupler(3.6, 1, .95, False)
 
 
-@asset('vehicles', 'diesel-locomotive', RL, 'train railway engine freight')
+@asset('vehicles', 'diesel-locomotive', RL, 'train railway engine freight', after=lambda: grime('#5a4c3c', 2., .5))
 def _():
     rails(11.4)
     y, b, d = 'paint#e8a020', 'paint#2a3a5a', 'gunmetal'
@@ -348,7 +348,7 @@ def _():
         headlamp(.08, (s*.5, 4.88, 2.7), (-90, 0, 0), 'steel', 'glow#d01f1f*1.2')
 
 
-@asset('vehicles', 'bullet-train-nose', RL+' speed-platformer', 'high speed rail engine')
+@asset('vehicles', 'bullet-train-nose', RL+' speed-platformer', 'high speed rail engine', after=lambda: grime('#8a8478', 1.2, .3, .1))
 def _():
     rails(14)
     w, b, d = 'gloss#f2f4f5', 'gloss#1f5ab8', 'gunmetal'
@@ -435,7 +435,7 @@ def _():
     extr(rrect(1.1, 2.1, .1, 4), .08, (0, 6.83, 1.75), d, b=.02)
 
 
-@asset('vehicles', 'passenger-carriage-red', RL, 'train railway coach')
+@asset('vehicles', 'passenger-carriage-red', RL, 'train railway coach', after=lambda: grime('#6a5a48', 1.8, .45))
 def _():
     rails(10.4)
     r, c, g, d = 'paint#9a2a2a', 'paint#ecdcb8', 'gold', 'gunmetal'
@@ -504,10 +504,10 @@ def _():
             lathe([(.05, 0), (.05, .08), (.13, .09), (.14, .12), (.08, .19), (0, .2)], m=d, seg=20)
 
 
-@asset('vehicles', 'freight-wagon-box', RL, 'train railway boxcar cargo')
+@asset('vehicles', 'freight-wagon-box', RL, 'train railway boxcar cargo', after=lambda: grime('#7a6a54', 2., .5))
 def _():
     rails(8.4)
-    w, d, k_ = 'wood#8a4a30', 'gunmetal', 'iron'
+    w, d, k_ = 'wood~.55#8a4a30', 'gunmetal', 'iron'
     bogie(-2.5, 1.05, .4, 1)
     bogie(2.5, 1.05, .4, 3)
     box(2.24, 7.9, .1, (0, 0, 1.07), 'walnut', b=.01)
@@ -580,7 +580,7 @@ def _():
         box(.66, .06, .09, (0, -3.7+i*.925, 3.94), k_, b=.008)
 
 
-@asset('vehicles', 'tanker-wagon-oil', RL, 'train railway cargo fuel')
+@asset('vehicles', 'tanker-wagon-oil', RL, 'train railway cargo fuel', after=lambda: grime('#6a5c48', 2.2, .45))
 def _():
     rails(8.6)
     t, d, zc = 'gloss#23262b', 'gunmetal', 2.3
@@ -726,7 +726,7 @@ def _():
         blob(q*.5, (.42*k*math.cos(a), .62*k*math.sin(a), .96+.24*(1-k*k)), 'gold', (1.2, 1, .8), (rand(0, 90), rand(0, 90), 0), n=.16, freq=2.6, sub=2)
 
 
-@asset('vehicles', 'tram-city-vintage', RL+' open-world-crime-sandbox', 'streetcar trolley public transport')
+@asset('vehicles', 'tram-city-vintage', RL+' open-world-crime-sandbox', 'streetcar trolley public transport', after=lambda: grime('#6a5e4c', 1.5, .4))
 def _():
     rails(9.4, ties=False)
     for s in sides():
@@ -824,7 +824,7 @@ def _():
     tube([(0, 3.85, 4.66), (.0, 3.9, 4.2), (0, 4.12, 3.2), (0, 4.16, 2.0)], .008, 'rope', 6)
 
 
-@asset('city', 'railway-crossing-signal', RL, 'level crossing barrier lights')
+@asset('city', 'railway-crossing-signal', RL, 'level crossing barrier lights', after=lambda: grime('#6a5e4c', 1., .5))
 def _():
     d, w, r = 'gunmetal', 'white', 'paint#c8302a'
     box(.62, .62, .16, m='concrete', b=.025)
@@ -891,7 +891,7 @@ def _():
 def _():
     br, tr, w, d = 'brick', 'paint#2f5a4a', 'white', 'blackiron'
     # platform with coping stones, tactile strip and ramp
-    box(12, 5.6, .84, m='brick#9a6a52', b=.01)
+    box(11.94, 5.54, .84, m='brick#9a6a52', b=.01)
     box(11.6, 4.7, .06, (0, .4, .83), 'concrete', b=.005)
     for i in range(20):
         box(.59, .5, .12, (-5.705+i*.6, -2.6, .8), 'stone#b4b0a6', b=.015)

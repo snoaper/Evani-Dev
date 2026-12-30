@@ -618,8 +618,8 @@ def _():
                     tinted(lambda: box(L/n-.05, .10, h-.58, (0, .05, 0), m, b=0), 1 if on else .7, 1 if on else 1.25)
                     if n > 1:
                         box(.075, .24, h-.42, (-L/n/2, -.06, 0), mu, b=0)
-                    if on or (i+k) % 5 == 0:
-                        box(L/n-.12, .02, rand(.3, 1.5), (0, -.012, 0), 'cloth#d8d3c6', b=0) if (i+k) % 3 == 0 else None
+                    if (i+k) % 5 == 0:
+                        box(L/n-.12, .02, rand(.3, 1.5), (0, -.012, 0), 'paint#d8d3c6', b=0) if (i+k) % 3 == 0 else None
     W0 = np.array([(-10.4, -10.4), (10.4, -10.4), (10.4, 10.4), (-10.4, 10.4)])
     # double-height lobby
     box(18.6, 18.6, 5.6, (0, 0, .44), 'glow#5a4a34*.5' if 0 else g, b=0)
@@ -639,11 +639,11 @@ def _():
     k = 0
     for w, c, n in ((9.4, 1.7, 9), (8.2, 2.0, 7), (6.7, 2.3, 4)):
         for f in range(n):
-            floor(cham(w, c), z, 3.6, k, .13, 1.75)
+            floor(cham(w, c), z, 3.6, k, .13, 2.05)
             z += 3.6
             k += 1
         extr(cham(w+.05, c), .75, (0, 0, z), wh, 'xy', b=.06)
-        extr(inset(cham(w+.05, c), .32), .06, (0, 0, z+.70), 'concrete', 'xy', b=0)
+        extr(inset(cham(w+.05, c), .32), .06, (0, 0, z+.715), 'stone#8f8c88', 'xy', b=0)
         z += .74
         if n > 4:   # roof terrace: rail and planters
             wt = {9: 8.2, 7: 6.7}[n]
@@ -703,8 +703,8 @@ def _():
             with at(x, y, .42):
                 box(1.7, 1.7, .55, (0, 0, 0), 'stone#8f8c88', b=.05)
                 box(1.45, 1.45, .06, (0, 0, .52), 'soil', b=0)
-                rod((0, 0, .5), (.05, 0, 2.0), .08, 'bark', seg=8)
-                blob(.95, (0, 0, 2.7), 'leaf#4f8a3e', (1, 1, 1.05), n=.22, freq=3, sub=3, seed=int(x+y+40))
+                rod((0, 0, .5), (.05, 0, 2.0), .08, 'wood#4a3626', seg=8)
+                foliage([((0, 0, 2.6), 0), ((.35, .2, 2.9), 0), ((-.3, -.2, 2.95), 0)], .85, 40, .30, .18, tint=('#35662a', '#8db552'))
 
 
 # ---- nature
