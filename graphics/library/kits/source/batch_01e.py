@@ -770,8 +770,8 @@ def _():
         Q = [(x, s*.10, rid(x)) for x in X]
         if s > 0:
             P, M_, Q = P[::-1], M_[::-1], Q[::-1]
-        K.thatch(P, M_, 4, 60, 'straw~.8', tint=('#5f4c2a', '#c0a060'), t=.17, eave=.30, rag=.16)
-        K.thatch(M_, Q, 4, 60, 'straw~.8', tint=('#6b5630', '#d0b06c'), t=.15, eave=.16, rag=.14)
+        K.thatch(P, np.asarray(M_)+(np.asarray(M_)-np.asarray(P))*.10, 5, 46, 'straw~2', tint=('#57431f', '#dcbc78'), t=.17, lap=.95, eave=.30, rag=.22)
+        K.thatch(M_, Q, 4, 46, 'straw~2', tint=('#5f4a26', '#e4c684'), t=.15, lap=.95, eave=.16, rag=.20)
         # rope net with weights
         for x in np.linspace(-5.2, 5.2, 7):
             w = wide(x)
@@ -809,7 +809,7 @@ def _():
                 h_ = pts[-7]
                 for k in range(3):
                     tube([h_+[0, -.02, .08], h_+[s*(.10+.12*k), -.02, .28-.05*k], h_+[s*(.26+.13*k), 0, .30-.09*k]], [.055, .035, .008], wd, 8, 4)
-                ball(.045, h_+[-s*.12, -.12, .06], 'brass', seg=12)
+                ball(.045, h_+[-s*.12, -.12, .06], 'brass', seg=8)
                 j_ = pts[-1]
                 tube([h_+[-s*.05, 0, -.14], j_+[s*.05, 0, -.20], j_+[-s*.02, 0, -.24]], [.075, .05, .015], wd, 8, 3)
                 # spiral carving in relief

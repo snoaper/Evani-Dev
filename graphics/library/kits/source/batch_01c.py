@@ -622,7 +622,7 @@ def _():
     for i in range(9):
         tinted(lambda: box(.238, .022, .50, (-.968+i*.242, -.535, .235), pn, b=.004, grain='z'), .78, 1.05)
         for z in (.29, .68):
-            ball(.007, (-.968+i*.242, -.547, z), 'steel', s=(1, .4, 1), seg=8, rows=4)
+            ball(.007, (-.968+i*.242, -.547, z), 'metal#b9bec4', s=(1, .4, 1), seg=7, rows=3)
     beam((-1.09, -.552, .70), (1.09, -.552, .70), .03, .06, ok)
     # striped canvas roof: sagging, scalloped, stitched, with a rope along the front
     n = 14
@@ -635,7 +635,7 @@ def _():
         sheet(lambda u, v: (lambda q: (q[0], q[1]-.006-.012*math.sin(v*2+i), q[2]-(.10+.070*math.sin(u*math.pi)**.7)*v))(roof((i+u)/n, 0)), 10, 4, c, .005)
         tube([(lambda q: (q[0], q[1]-.012-.012*math.sin(2+i), q[2]-(.10+.070*math.sin(u*math.pi)**.7)))(roof((i+u)/n, 0)) for u in np.linspace(0, 1, 9)], .006, 'rope#e8dcc0', 6, 0)
     for x in sides():
-        tube([(x*1.09, -.51, 1.62), (x*1.12, -.65, 1.80), (x*1.14, -.78, 1.95)], .012, 'steel', 10)
+        tube([(x*1.09, -.51, 1.62), (x*1.12, -.65, 1.80), (x*1.14, -.78, 1.95)], .012, 'metal#b9bec4', 10)
 
     # tilted crates heaped with fruit
     def crate(fill):
@@ -647,7 +647,7 @@ def _():
                 box(.026, .026, .145, (s*.190, y*.334, -.004), ok, b=.003, grain='z')
         for k in range(4):
             box(.40, .16, .010, (0, -.255+k*.17, 0), pn, b=.002, grain='x')
-        box(.385, .67, .004, (0, 0, .052), 'paper#5b3f6a' if fill == 'plum' else 'paper#3f5f46', b=0)
+        box(.385, .67, .004, (0, 0, .052), 'cloth#5b3f6a' if fill == 'plum' else 'cloth#3f5f46', b=0)
 
     def heap(r, fn, nx, ny, layers=2):
         for l in range(layers):
@@ -677,7 +677,7 @@ def _():
     pe = [(0, -.95), (.40, -.92), (.86, -.55), (.98, -.05), (.72, .50), (.46, .95), (.30, 1.22), (0, 1.30)]
     fr = [('apple', .045, fruit_('gloss', ('#8f1216', '#c22a22', '#dc6a34'), ap, 8, 'wood#5b4028'), 4, 7), ('orange', .046, fruit_('food', ('#d9660f', '#f08a1c', '#f7a53a'), rd, 8), 4, 7),
           ('pear', .042, fruit_('gloss', ('#7d9a2c', '#b4bf45', '#d9c65a'), pe, 8, 'wood#5b4028'), 4, 7), ('lemon', .040, fruit_('food', ('#dfae12', '#f2cf30', '#f8e06a'), [(0, -1.30), (.16, -1.18), (.55, -.85), (.92, -.3), (.95, .25), (.60, .82), (.18, 1.16), (0, 1.34)], 8), 4, 8),
-          ('plum', .036, fruit_('gloss', ('#2e1238', '#5a2458', '#8a4a78'), rd, 14, None, 2), 5, 9)]
+          ('plum', .036, fruit_('gloss', ('#2e1238', '#5a2458', '#8a4a78'), rd, 10, None, 2), 5, 9)]
     for i, (nm, r, fn, nx, ny) in enumerate(fr):
         with at(-.90+i*.45, -.09, .815, (15, 0, 0)):
             crate(nm)
@@ -689,7 +689,7 @@ def _():
             with at(0, -.352, .11, (-8, 0, 0)):
                 rod((0, 0, 0), (0, 0, .10), .004, pn, seg=8)
                 box(.15, .010, .095, (0, -.004, .075), 'paint#24282c', b=.003)
-                K.text(('1.20', '0.90', '1.50', '0.60', '2.10')[i], .045, (0, -.0095, .100), 'paper#f3f0e6', (0, 0, 0), .001)
+                K.text(('1.20', '0.90', '1.50', '0.60', '2.10')[i], .045, (0, -.0095, .100), 'paint#f3f0e6', (0, 0, 0), .001)
     for y, h in ((.36, .11),):
         box(2.3, .05, h, (0, y, .78), ok, b=.004)
     # hanging bananas, scales, painted sign, basket on the ground
@@ -706,16 +706,16 @@ def _():
                         paint(q, lambda V: blend(np.clip((V[:, 2]+.17)/.22, 0, 1), '#5a4a1e', '#f2c52e', '#efc233', '#f0c83a', '#a9a83a'))
     with at(.02, -.34, 1.58):
         for z, r in ((.40, .0),):
-            tube([(0, 0, .42), (.012, 0, .40), (0, 0, .375)], .004, 'steel', 8)
-        lathe([(0, 0), (.085, 0), (.088, .006), (.088, .030), (.085, .036), (0, .036)], (0, .018, .28), 'enamel#2f5f7a', 40, axis='y') if 0 else cyl(.090, .045, (0, 0, .28), 'enamel#2f5f7a', axis='y', seg=40, c=True)
+            tube([(0, 0, .42), (.012, 0, .40), (0, 0, .375)], .004, 'metal#b9bec4', 8)
+        cyl(.090, .045, (0, 0, .28), 'enamel#2f5f7a', axis='y', seg=40, c=True)
         cyl(.078, .002, (0, -.024, .28), 'paint#f3f0e6', axis='y', seg=36, c=True)
         for k in ring(20, 0, axis='y'):
             box(.002, .0015, .012, (0, -.0258, .062), 'black', b=0)
         with at(0, -.027, .28, (0, 38, 0)):
             box(.004, .002, .066, (0, 0, -.008), 'paint#b3261e', b=0)
         for i in ring(3, 0, 90):
-            rod((0, 0, .19), (.115, 0, .020), .0016, 'steel', seg=5)
-        lathe([(0, 0), (.09, .002), (.118, .020), (.122, .021), (.120, .014), (.09, -.004), (0, -.006)], m='steel', seg=40)
+            rod((0, 0, .19), (.115, 0, .020), .0016, 'metal#b9bec4', seg=5)
+        lathe([(0, 0), (.09, .002), (.118, .020), (.122, .021), (.120, .014), (.09, -.004), (0, -.006)], m='metal#b9bec4', seg=40)
         for k in range(4):
             with at(.045*math.cos(k*1.7), .045*math.sin(k*1.7), .045):
                 fr[0][2](.042)
@@ -727,7 +727,7 @@ def _():
             for z in (.06, .20):
                 rivet((s*.60, -.013, z), .010, (90, 0, 0))
     with at(.86, -.86, 0):
-        a = np.arange(30)*TAU/30
+        a = np.arange(24)*TAU/24
         for j in range(7):
             t = j/6
             r = .150+.045*t
@@ -736,7 +736,7 @@ def _():
             rod((.150, 0, 0), (.196, 0, .20), .006, 'rope#7d5428', seg=6)
         torus(.200, .013, (0, 0, .212), 'rope#8a5e30', seg=36, seg2=8)
         lathe([(0, .0), (.145, 0), (.145, .006), (0, .006)], m='rope#a5743c', seg=30)
-        cyl(.18, .006, (0, 0, .14), 'soil#3a2a1c', seg=24)
+        cyl(.18, .006, (0, 0, .14), 'cloth#3a2a1c', seg=24)
         for x, y in dots(13, .135):
             with at(x, y, .185, (rand(-30, 30), rand(-30, 30), 0)):
                 fr[3 if x > 0 else 0][2](.043)

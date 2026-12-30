@@ -683,7 +683,7 @@ def leaded(w, h, at_=(0, 0, 0), rot=(0, 0, 0), lit='glow#ffb050*.55', m='walnut'
                 f = (lambda x: x-x0) if q > 0 else (lambda x: x1-x)
                 P, Q = np.array([a-w/2, -.024, f(a)]), np.array([b-w/2, -.024, f(b)])
                 d = unit(Q-P)
-                out.append(((P+Q)/2, np.c_[d, np.cross([0, -1., 0], d), [0, -1., 0]], (np.linalg.norm(Q-P), .014, .01), 1))
+                out.append(((P+Q)/2, np.c_[d, np.cross([0, -1., 0], d), [0, -1., 0]], (np.linalg.norm(Q-P), .014, .020), 1))
         slabs(out, 'trim#3a3a3c', soft=20)
         for x in (-w/2, 0, w/2):
             box(t if x else t*.7, .1, h+t, (x, -.045, -t/2), m, b=.01, grain='z')
