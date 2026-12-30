@@ -1146,3 +1146,124 @@ def bumps(p, f, k=3, seed=0):
         s = s+a*np.sin(q).sum(-1)/3
         a, f = a*.55, f*2.1
     return s/1.4
+
+
+# ---- towers and rock
+def facet(a, n):
+    """How far a regular n-gon with corners at radius 1 reaches at angle a; n = 0 is a circle."""
+    return math.cos(math.pi/n)/math.cos(a % (TAU/n)-math.pi/n) if n else 1.
+
+
+def masonry(r0, r1, z0, z1, rows, n, tones=('#8d8a83', '#a39e92', '#77746c'), m='stone', ns=0, gap=.014, rough=.02, holes=(), seed=1, dirt=.35, arc=(0, 360)):
+    """Courses of separate dressed blocks round a tower, tapering from r0 to r1. holes are (degrees, half width, z0, z1)
+    openings; ns = 0 is round, else the number of straight sides."""
+    g = np.random.default_rng(seed)
+    full = arc[1]-arc[0] >= 360
+    V, F, T = [], [], []
+    H = g.uniform(.86, 1.14, rows)
+    H = np.r_[0, np.cumsum(H)/H.sum()]*(z1-z0)+z0
+    for i in range(rows):
+        lo, hi = H[i]+gap/2, H[i+1]-gap/2
+        w = np.ones(n) if ns else g.uniform(.75, 1.25, n)
+        A = math.radians(arc[0])+math.radians(arc[1]-arc[0])*(np.r_[0, np.cumsum(w)/w.sum()])+(math.pi/n*(i % 2) if full else 0)
+        for j in range(n):
+            a0, a1 = A[j], A[j+1]
+            mid = math.degrees((a0+a1)/2)
+            rz = lambda z: r0+(r1-r0)*(z-z0)/(z1-z0)
+            r = rz((lo+hi)/2)
+            l, h = lo, hi
+            out = False
+            for q, hw, b, t in holes:
+                d = math.radians((mid-q+180) % 360-180)*r
+                half = (a1-a0)*r/2
+                if h > b and l < t and abs(d) < hw+half:
+                    if abs(d)+.3*half < hw:
+                        out = True
+                    elif d > 0:
+                        a0 = max(a0, math.radians(q)+hw/r+(round((mid-q)/360)*TAU))
+                    else:
+                        a1 = min(a1, math.radians(q)-hw/r+(round((mid-q)/360)*TAU))
+            if out or (a1-a0)*r < gap*2:
+                continue
+            e = gap/2/r
+            a0, a1 = a0+e, a1-e
+            j_ = g.uniform(-.5, 1)*rough
+            b = min(.022, (h-l)*.16)
+            k = len(V)
+            tone = blend(tones[g.integers(len(tones))], tones[g.integers(len(tones))], g.uniform())*g.uniform(.86, 1.1)
+            for inn, dr in ((0, -.05), (0, j_-b*.6), (1, j_+.006)):
+                for z in (l+b*inn, h-b*inn):
+                    for a in (a0+b*inn/r, (a0+a1)/2, a1-b*inn/r):
+                        R = rz(z)*facet(a, ns)+dr
+                        V.append((R*math.cos(a), R*math.sin(a), z))
+                        T.append(tone*(1-dirt*math.exp(-(z-z0)/max(.01, (z1-z0)*.22)))*(1 if inn else .8))
+            loop = (0, 1, 2, 5, 4, 3)
+            for s in (0, 6):
+                for x, y in zip(loop, loop[1:]+loop[:1]):
+                    F += [(k+s+x, k+s+y, k+s+6+y), (k+s+x, k+s+6+y, k+s+6+x)]
+            t = k+12
+            F += [(t, t+1, t+4), (t, t+4, t+3), (t+1, t+2, t+5), (t+1, t+5, t+4)]
+    emit(np.array(V), np.array(F), m+'#ffffff', soft=32, tint=np.clip(np.array(T), 0, 1))
+
+
+def shingles(r0, z0, r1, z1, rows, w, tones=('#7a3a2a', '#8e4632', '#66301f'), m='wood~.5', ns=0, t=.03, seed=1, arc=(0, 360)):
+    """Overlapping hand-split shingles over a cone or pyramid roof."""
+    g = np.random.default_rng(seed)
+    V, F, T = [], [], []
+    L = math.hypot(r0-r1, z1-z0)
+    out = np.array([(z1-z0)/L, (r0-r1)/L])
+    for i in range(rows):
+        u0, u1 = i/rows, min(1, (i+1.45)/rows)
+        rr = lambda u: r0+(r1-r0)*u
+        n = max(5, round(math.radians(arc[1]-arc[0])*rr(u0)/w))
+        if ns:
+            n = max(ns, round(n/ns)*ns)
+        for j in range(n):
+            s = math.radians(arc[1]-arc[0])/n
+            a0 = math.radians(arc[0])+(j+(0 if ns else .5*(i % 2)+g.uniform(-.08, .08)))*s
+            a1 = a0+s*.95
+            d = g.uniform(-.12, .1)/rows
+            tone = blend(tones[g.integers(len(tones))], tones[g.integers(len(tones))], g.uniform())*g.uniform(.82, 1.12)
+            k = len(V)
+            for u, lift in ((u0+d, t*1.1), (u1, .004)):
+                for a in (a0, a1):
+                    for q in (lift, lift-t):
+                        R = rr(u)*facet(a, ns)+out[0]*q
+                        V.append((R*math.cos(a), R*math.sin(a), z0+(z1-z0)*u+out[1]*q))
+                        T.append(tone*(.72 if u == u0+d else 1.))
+            # 0/1 low left top/bottom, 2/3 low right, 4/5 high left, 6/7 high right
+            F += [(k, k+2, k+6), (k, k+6, k+4), (k+1, k+3, k+2), (k+1, k+2, k), (k+1, k, k+4), (k+1, k+4, k+5), (k+2, k+3, k+7), (k+2, k+7, k+6)]
+    emit(np.array(V), np.array(F), m+'#ffffff', soft=20, tint=np.clip(np.array(T), 0, 1))
+
+
+def crown(r, z, n=10, m='stone', tones=('#8d8a83', '#a39e92', '#77746c'), h=.34, ns=0, out=.16, deck='oak', seed=5):
+    """Corbelled battlement with a boarded floor. Returns the height of the floor."""
+    for i in ring(n*2, r-.02):
+        extr([(-.12, -.02), (out*.35, .10), (out*.55, .11), (out+.01, .24), (-.12, .24)], .11, (0, 0, z), m+tones[2], b=.012)
+    masonry(r+out, r+out, z+.24, z+.44, 1, n*2, tones, m, ns, seed=seed, dirt=0, rough=.01)
+    R = r+out
+    cyl(R-.03, .17, (0, 0, z+.24), m+tones[2], seg=max(24, n*3), b=0)
+    lim = R-.17
+    for i in range(9):
+        x = -lim+(i+.5)*2*lim/9
+        l = 2*math.sqrt(max(.01, lim**2-(abs(x)+lim/18)**2))
+        box(2*lim/9-.012, l, .035, (x, 0, z+.405), deck, b=.004)
+    g = np.random.default_rng(seed)
+    w = TAU*R/n*.56
+    for i in ring(n, R-.09, 180/n):
+        box(.20, w, h, (0, 0, z+.44), m+tones[g.integers(2)], b=.02)
+        extr([(-.13, 0), (.13, 0), (.13, .03), (0, .085), (-.13, .03)], w*1.12, (0, 0, z+.44+h), m+tones[2], b=.01)
+    return z+.44
+
+
+def torch(at_, h=.5, k=1., rot=(0, 0, 0)):
+    """Iron wall torch leaning out towards -Y."""
+    with at(*at_, rot, k):
+        box(.09, .025, .16, (0, 0, -.02), 'blackiron', b=.005)
+        tube([(0, 0, .02), (0, -.10, -.01), (0, -.16, .06)], .014, 'blackiron', 7)
+        with at(0, -.16, 0, (10, 0, 0)):
+            lathe([(0, -.16), (.018, -.16), (.026, .10), (.045, .16), (.040, .20), (0, .20)], m='walnut', seg=12)
+            for z in (.06, .15):
+                torus(.040 if z > .1 else .030, .007, (0, 0, z), 'blackiron', seg=16, seg2=5)
+            ball(.042, (0, 0, .20), 'glow#ff9a3a*1.4', seg=10, rows=6)
+            flame(h*.7, h*.16, (0, 0, .19), 4)
