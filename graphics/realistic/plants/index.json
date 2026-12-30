@@ -90,6 +90,41 @@
   "bytes": 2347348,
   "own_textures": true
  },
+ "cherry-blossom": {
+  "title": "Cherry tree in blossom",
+  "tags": [
+   "flowering",
+   "prunus",
+   "sakura",
+   "spring",
+   "tree"
+  ],
+  "size_m": [
+   6.961,
+   8.06,
+   6.62
+  ],
+  "triangles": 47438,
+  "bytes": 3546680,
+  "own_textures": true
+ },
+ "coconut-palm": {
+  "title": "Coconut palm",
+  "tags": [
+   "beach",
+   "cocos",
+   "tree",
+   "tropical"
+  ],
+  "size_m": [
+   6.555,
+   10.755,
+   6.204
+  ],
+  "triangles": 48698,
+  "bytes": 2950460,
+  "own_textures": true
+ },
  "column-cactus": {
   "title": "Column cactus",
   "tags": [
@@ -200,6 +235,23 @@
   "bytes": 3514496,
   "own_textures": true
  },
+ "oak": {
+  "title": "English oak",
+  "tags": [
+   "broadleaf",
+   "park",
+   "quercus",
+   "tree"
+  ],
+  "size_m": [
+   11.181,
+   15.016,
+   12.214
+  ],
+  "triangles": 50784,
+  "bytes": 4497416,
+  "own_textures": true
+ },
  "orchid": {
   "title": "White moth orchid",
   "tags": [
@@ -274,6 +326,23 @@
   "bytes": 2264944,
   "own_textures": true
  },
+ "red-maple-autumn": {
+  "title": "Red maple in autumn",
+  "tags": [
+   "acer",
+   "broadleaf",
+   "fall",
+   "tree"
+  ],
+  "size_m": [
+   7.806,
+   12.485,
+   7.963
+  ],
+  "triangles": 48514,
+  "bytes": 4156124,
+  "own_textures": true
+ },
  "rubber-plant": {
   "title": "Rubber plant with burgundy leaves",
   "tags": [
@@ -289,6 +358,22 @@
   ],
   "triangles": 9014,
   "bytes": 2225632,
+  "own_textures": true
+ },
+ "silver-birch": {
+  "title": "Silver birch",
+  "tags": [
+   "betula",
+   "broadleaf",
+   "tree"
+  ],
+  "size_m": [
+   6.901,
+   12.993,
+   7.974
+  ],
+  "triangles": 47380,
+  "bytes": 3576304,
   "own_textures": true
  },
  "snake-plant": {
