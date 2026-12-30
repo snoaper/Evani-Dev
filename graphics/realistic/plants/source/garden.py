@@ -34,7 +34,7 @@ def shell(r, atlas, bark, points, card, mix=.55, rough=.45, droop=.3, crown=None
     return T
 
 
-def box_twigs(name, seed, dark='24421a', light='56782f'):
+def box_twigs(name, seed, dark='35591f', light='7a9c42'):
     w = profile(.6, .5)
     lm = leaf_maps(name, w, seed, 256, veins=6, rise=.5, dark=dark, light=light, vein='7d9654', net=0, rough=.35, brown=.05)
     return twig_atlas(name + '-t', lm, False, leafy_twig(w, 16, .105, .55, 1.0, pairs=True, sub=7, droop=.2), size=1024)
@@ -44,7 +44,7 @@ def box_twigs(name, seed, dark='24421a', light='56782f'):
 def boxball(r):
     R, c = .42, np.array([0, 0, .44])
     pts = []
-    for k, n in ((1., 2300), (.8, 900)):
+    for k, n in ((1., 4300), (.86, 1500)):
         for i in range(n):
             z = 1 - 2 * (i + .5) / n
             a = i * 2.39996
@@ -52,7 +52,7 @@ def boxball(r):
             q = c + o * R * k * r.uniform(.95, 1.02)
             if q[2] > .02:
                 pts.append((q, o))
-    T = shell(r, box_twigs('box', 61), sf.smooth_bark('box-bark'), pts, .11, crown=c)
+    T = shell(r, box_twigs('box', 61), sf.smooth_bark('box-bark'), pts, .072, mix=.3, crown=c)
     for i in range(9):
         T.limb([0, 0, 0], ring(i * 2.4) * .6 + UP, .4, .011, 5, .15)
     T.finish(.3)
@@ -65,14 +65,14 @@ def hedge(r):
     def face(n, f, o):
         for _ in range(n):
             pts.append((np.array(f(*r.uniform(-1, 1, 2))) * 1.0 + r.normal(0, .008, 3), np.array(o, float)))
-    for k in (1, .82):
-        m = 1 if k == 1 else .35
-        face(int(1500 * m), lambda u, v: (X * u, -Y * k, Z * (v * .5 + .5) + .01), (0, -1, .15))
-        face(int(1500 * m), lambda u, v: (X * u, Y * k, Z * (v * .5 + .5) + .01), (0, 1, .15))
-        face(int(1000 * m), lambda u, v: (X * u, Y * v, Z * (.4 + .6 * k)), (0, 0, 1))
-        face(int(420 * m), lambda u, v: (X * k, Y * u, Z * (v * .5 + .5) + .01), (1, 0, .1))
-        face(int(420 * m), lambda u, v: (-X * k, Y * u, Z * (v * .5 + .5) + .01), (-1, 0, .1))
-    T = shell(r, box_twigs('hedge', 62, '29481c', '638638'), sf.smooth_bark('hedge-bark'), pts, .13, mix=.25)
+    for k in (1, .88):
+        m = 1 if k == 1 else .25
+        face(int(2700 * m), lambda u, v: (X * u, -Y * k, Z * (v * .5 + .5) + .01), (0, -1, .15))
+        face(int(2700 * m), lambda u, v: (X * u, Y * k, Z * (v * .5 + .5) + .01), (0, 1, .15))
+        face(int(1800 * m), lambda u, v: (X * u, Y * v, Z * (.4 + .6 * k)), (0, 0, 1))
+        face(int(760 * m), lambda u, v: (X * k, Y * u, Z * (v * .5 + .5) + .01), (1, 0, .1))
+        face(int(760 * m), lambda u, v: (-X * k, Y * u, Z * (v * .5 + .5) + .01), (-1, 0, .1))
+    T = shell(r, box_twigs('hedge', 62, '35581f', '7a9a44'), sf.smooth_bark('hedge-bark'), pts, .085, mix=.2)
     for i in range(14):
         T.limb([-.93 + i * .143, r.normal(0, .05), 0], [r.normal(0, .3), r.normal(0, .3), 1], .7, .012, 5, .12)
     T.finish(.3)
@@ -114,7 +114,7 @@ def rose_bloom(g, c, f, R, r, w, layers=((3, .35, .95), (5, .55, .8), (6, .78, .
             a = k0 + k * 6.283 / n + r.normal(0, .08)
             d0 = rot(x, f, a)
             d = unit(d0 * (1.05 - up) + f * (.25 + up))
-            leaf(g, c + d0 * R * .10 * s, d, np.cross(d0, f), R * (.72 + .35 * s), R * (.70 + .62 * s), w, r, droop=-.5 - .9 * up if up > .3 else .5, fold=.0, cup=-.5, wave=.05, rows=5, cols=4)
+            leaf(g, c + d0 * R * .10 * s, d, np.cross(d0, f), R * (.72 + .35 * s), R * (.70 + .62 * s), w, r, droop=-.5 - .9 * up if up > .3 else .5, fold=.0, cup=-.5, wave=.08, rows=7, cols=4)
         k0 += .9
 
 
@@ -160,9 +160,24 @@ def rose(r):
 def hydrangea(r):
     w, pw = profile(.65, .6), profile(.55, .4)
     lg = blade('hydrangea-leaf', leaf_maps('hyd', w, 67, 512, veins=8, rise=.7, dark='2a4a1c', light='587c34', vein='8ea864', mask=serrate(w, 20, .06), rough=.5, relief=1.3), True)
-    fm = leaf_maps('hydp', pw, 68, 256, veins=5, rise=1., dark='5f78bd', light='a9bce6', vein='7d92cf', net=0, brown=0, rough=.65, relief=.4,
-                   paint=lambda c, X, Y, W, s, low, mid, rr: c + (hexc('b9a4dc') - c) * np.clip(.3 + .3 * low, 0, .7)[..., None])
-    fg, sg = blade('hydrangea-flower', fm), green('hydrangea-stem', (.17, .19, .08), .6)
+    one = lambda y: np.ones_like(np.asarray(y, float))
+
+    def floret(X, Y, W, s, rr):
+        x, y = X / 1.02, (Y - .5) * 2
+        a, q = np.arctan2(y, x), np.hypot(x, y)
+        f = np.abs((a / 1.5708 + .5) % 1 - .5) * 2
+        return .80 * (1 - f ** 3.2) ** .5 + .05 * np.sin(a * 3 + rr.uniform(0, 6)) + .07 - q
+
+    def tint(c, X, Y, W, s, low, mid, rr):
+        a, q = np.arctan2((Y - .5) * 2, X), np.hypot(X, (Y - .5) * 2)
+        f = np.abs((a / 1.5708 + .5) % 1 - .5) * 2
+        k = rr.uniform(0, .5)
+        c = hexc('7f97d4') * (1 - k) + hexc('a99bd8') * k + (.05 * low + .02 * mid)[..., None]
+        c = c * (1 - .28 * np.clip(f - .72, 0, 1)[..., None] * 3) + .10 * np.clip(q - .3, 0, 1)[..., None]
+        eye = np.clip((.10 - q) * 30, 0, 1)[..., None]
+        return c * (1 - eye) + hexc('e8ecd2') * eye
+    fm = leaf_maps('hydp', one, 68, 256, veins=1, parallel=True, vein='a9bce6', vein_w=.0001, mid_w=.0001, net=0, brown=0, rough=.65, relief=.5, mask=floret, paint=tint)
+    fg, sg = blade('hydrangea-flower', fm, True), green('hydrangea-stem', (.17, .19, .08), .6)
     for i in range(17):
         t, a = (i + .5) / 17, i * 2.4
         o = ring(a)
@@ -176,16 +191,16 @@ def hydrangea(r):
             L = r.uniform(.12, .17)
             leaf(lg, pts[min(j, 8)], dd, side_of(dd), L, L * .66, w, r, droop=.7, fold=.18, wave=.04, rows=7, cols=4, full=True)
         c, R = pts[-1] + e * .035, r.uniform(.07, .092)
-        for k in range(120):
-            z = 1 - 1.62 * (k + .5) / 120
+        for k in range(150):
+            z = 1 - 1.62 * (k + .5) / 150
             b = k * 2.39996
             x = side_of(e)
             f = unit(e * z + (x * math.cos(b) + np.cross(e, x) * math.sin(b)) * math.sqrt(max(0, 1 - z * z)))
-            q = c + f * R * r.uniform(.92, 1.04)
-            y = rot(side_of(f), f, r.uniform(0, 1.57))
-            for m in range(4):
-                d = rot(y, f, m * 1.5708)
-                leaf(fg, q, unit(d + f * .12), np.cross(d, f), .0175, .0195, pw, r, droop=.3, fold=0, wave=0, rows=3, cols=2)
+            q = c + f * R * r.uniform(.90, 1.05)
+            f = unit(f + r.normal(0, .22, 3))
+            d = rot(side_of(f), f, r.uniform(0, 1.57))
+            S = r.uniform(.030, .038)
+            leaf(fg, q - d * S / 2, d, np.cross(d, f), S, S, one, r, droop=.5, fold=0, cup=.22, wave=0, rows=3, cols=2, full=True)
     for g in (lg, fg, sg):
         g.build()
 
@@ -248,7 +263,7 @@ def seed_head(g, c, f, R, n, size, r, dome=.25):
 def sunflower(r):
     w, pw = profile(.4, .75), profile(.45, .55)
     lg = blade('sunflower-leaf', leaf_maps('sunl', w, 72, 512, veins=6, rise=.8, dark='31541f', light='648a38', vein='9db36a', mask=serrate(w, 12, .08), rough=.65, relief=1.3), True)
-    fg = blade('sunflower-petal', leaf_maps('sunp', pw, 73, 256, veins=6, parallel=True, dark='e09a08', light='fbc928', vein='e8a812', net=0, brown=.1, rough=.6, relief=.6))
+    fg = blade('sunflower-petal', leaf_maps('sunp', pw, 73, 256, veins=6, parallel=True, dark='eab208', light='ffdc3a', vein='f0c21c', net=0, brown=.1, rough=.6, relief=.6))
     sg, hd = green('sunflower-stem', (.21, .30, .09), .7), Geo(real.material('sunflower-seeds', color=(.055, .028, .012), rough=.85))
     rim = Geo(real.material('sunflower-florets', color=(.42, .20, .02), rough=.8))
     for x, y, H, a in ((0, 0, 1.75, -1.4), (.30, .1, 1.45, -.8), (-.28, .12, 1.3, -2.1)):
@@ -258,12 +273,12 @@ def sunflower(r):
         path = np.concatenate([pts, neck[1:]])
         tube(sg, path, np.linspace(.013, .0085, len(path)), 9)
         c = path[-1] + f * .012
-        for i in range(13):
-            j = 1 + i * 9 // 13
+        for i in range(18):
+            j = 1 + i * 9 // 18
             b = i * 2.4
             st, ee = bow(pts[j], ring(b) + UP * .7, .10, .9, 6)
             tube(sg, st, np.linspace(.0042, .003, 6), 6)
-            L = r.uniform(.2, .29) * (1.1 - .045 * i)
+            L = r.uniform(.2, .29) * (1.12 - .033 * i)
             leaf(lg, st[-1], ee, side_of(ee), L, L * .82, w, r, droop=.9, fold=.15, wave=.04, rows=9, cols=6, full=True)
         bloom_ring(lg, c - f * .018, f, 20, .06, .022, w, r, .1, -.4, rows=4, cols=2)
         bloom_ring(fg, c, f, 22, .115, .034, pw, r, .12, .35, fold=.25, rows=7, cols=4)

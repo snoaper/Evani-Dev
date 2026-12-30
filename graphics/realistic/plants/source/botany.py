@@ -96,7 +96,7 @@ def leaf_maps(name, width, seed=1, tile=512, veins=8, rise=.35, dark='2c4a1c', l
         c = c + (hexc('7a5a30') - c) * np.clip(edge * brown, 0, 1)[..., None]
         spots = np.clip((noise(r, n, n / 130) - 3.1) * 2, 0, 1) * brown
         c = c + (hexc('5a4322') - c) * spots[..., None]
-        h = -(mr * 1.6 + side * .9 + cells * .05) + .25 * np.clip(dl / .05, 0, 1) + .07 * mid + .015 * fine
+        h = -(mr * 1.6 + side * .9 + cells * .05) + (.06 if parallel else .25) * np.clip(dl / .05, 0, 1) + .07 * mid + .015 * fine
         a, b = divmod(k, 2)
         sl = np.s_[a * n:(a + 1) * n, b * n:(b + 1) * n]
         col[sl], hgt[sl] = c[::-1], h[::-1]
@@ -185,6 +185,9 @@ def leaf(geo, at, d, side, length, wide, width, r, droop=.8, fold=.25, wave=.03,
     p, ph = np.asarray(at, float).copy(), r.uniform(0, 6.28)
     xs = np.linspace(-1, 1, cols + 1)
     ys = np.linspace(start, 1, rows)
+    if not full and rows > 3:  # more rows where the outline turns fastest
+        e = .5 - .5 * np.cos(np.pi * np.linspace(0, 1, rows))
+        ys = start + (1 - start) * (.35 * np.linspace(0, 1, rows) + .65 * e)
     dirn, s = d, side
     for i, y in enumerate(ys):
         if i:

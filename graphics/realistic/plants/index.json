@@ -602,12 +602,12 @@
    "tree"
   ],
   "size_m": [
-   11.181,
-   15.016,
-   12.214
+   11.733,
+   13.679,
+   12.15
   ],
-  "triangles": 50784,
-  "bytes": 4497416,
+  "triangles": 51708,
+  "bytes": 3648408,
   "own_textures": true
  },
  "olive-tree": {

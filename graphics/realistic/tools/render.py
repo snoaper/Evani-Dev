@@ -89,7 +89,7 @@ def shot(id):
         mid = mid + Vector((0, 0, (hi.z - lo.z) * .18))
     co.location = mid + d * dist
     co.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
-    cam.clip_end = 5000
+    cam.clip_start, cam.clip_end = rad * .01, 5000
     sc.render.engine = 'CYCLES'
     sc.cycles.samples, sc.cycles.use_denoising = a.samples, True
     sc.cycles.transparent_max_bounces = 24

@@ -133,7 +133,7 @@ def fiddle(r):
     sg = Geo(real.material('fig-bark', maps=sf.smooth_bark('fig', rings=.5)))
     for q, (a, h) in enumerate(((0, 1.25), (2.2, 1.0), (4.1, .8))):
         o = np.array([math.cos(a), math.sin(a), 0]) * .035
-        cane(r, lg, sg, o + UP * (z - .02), o * 3 + UP, h, 17, w, (.28, .40), .70, .013, .3, .88, .55, .1, .1, .05, 11, 6, cup=.1)
+        cane(r, lg, sg, o + UP * (z - .02), o * 3 + UP, h, 17, w, (.28, .40), .70, .013, .3, .88, .55, .1, .1, .06, 17, 6, cup=.1)
     lg.build(), sg.build()
 
 
@@ -146,7 +146,7 @@ def rubber(r):
     sg = green('rubber-stem', (.10, .055, .04))
     for a, h in ((0, .95), (2.1, .78), (4.3, .62)):
         o = np.array([math.cos(a), math.sin(a), 0]) * .04
-        cane(r, lg, sg, o + UP * (z - .02), o * 4 + UP, h, 13, w, (.19, .27), .5, .009, .15, .95, .3, .22, .16, .01, 9, 4)
+        cane(r, lg, sg, o + UP * (z - .02), o * 4 + UP, h, 13, w, (.19, .27), .5, .009, .15, .95, .3, .22, .16, .01, 15, 6)
     lg.build(), sg.build()
 
 
@@ -159,13 +159,13 @@ def lily(r):
     fg = blade('lily-spathe', leaf_maps('spathe', w, 24, 512, veins=8, parallel=True, dark='dcdccb', light='f4f3ea', vein='c9d2ab',
                                         vein_w=.02, mid_w=.02, rough=.5, relief=.5, net=0, brown=.03))
     sg, cg = green(), Geo(real.material('spadix', color=(.72, .66, .38), rough=.8))
-    stalked(r, lg, sg, z, rad, 46, w, (.2, .32), .33, (.14, .32), (.12, 1.0), .5, .0028, .9, .22, .06)
+    stalked(r, lg, sg, z, rad, 46, w, (.2, .32), .33, (.14, .32), (.12, 1.0), .5, .0028, .9, .22, .06, rows=14)
     for i in range(6):
         a = i * 2.4 + .5
         o = np.array([math.cos(a), math.sin(a), 0])
         pts, d = bow(o * rad * .2 + UP * z, o * r.uniform(.1, .4) + UP, r.uniform(.48, .64), .15, 10, r, .01)
         tube(sg, pts, np.linspace(.003, .0022, 10), 8)
-        leaf(fg, pts[-1], unit(d + o * .25), side_of(d, r.uniform(-.4, .4)), .14, .085, w, r, droop=-.35, fold=.3, wave=.04, rows=14, cols=8)
+        leaf(fg, pts[-1], unit(d + o * .25), side_of(d, r.uniform(-.4, .4)), .14, .085, w, r, droop=-.35, fold=.3, wave=.05, rows=18, cols=8)
         sp, _ = bow(pts[-1], d + o * -.12, .062, 0, 9)
         tube(cg, sp, .0062 * np.sqrt(np.clip(np.sin(np.linspace(.25, 3.0, 9)), .1, 1)), 10)
     lg.build(), fg.build(), sg.build(), cg.build()
@@ -302,7 +302,7 @@ def pothos(r):
             tube(sg, st, np.full(5, .0013), 5)
             s = r.uniform(.065, .10)
             dd = unit(o * .45 + e * .4 - UP * .75)
-            leaf(lg, st[-1], dd, side_of(dd, r.uniform(-.5, .5)), s, s * .82, w, r, droop=.4, fold=.2, wave=.04, rows=8, cols=6)
+            leaf(lg, st[-1], dd, side_of(dd, r.uniform(-.5, .5)), s, s * .82, w, r, droop=.4, fold=.2, wave=.05, rows=11, cols=4)
     lg.build(), sg.build()
 
 
@@ -318,7 +318,7 @@ def calathea(r):
     lg = blade('calathea-leaf', leaf_maps('calathea', w, 29, 1024, veins=8, rise=.55, dark='1f4a24', light='37693a', vein='a7bf8f', vein_w=.006,
                                           mid_w=.018, rough=.42, paint=stripes, net=0, brown=.45))
     sg = green()
-    stalked(r, lg, sg, z, rad, 34, w, (.16, .25), .82, (.14, .32), (.12, .95), .4, .0032, .7, .1, .05, cols=6, nod=.6, cup=.1)
+    stalked(r, lg, sg, z, rad, 34, w, (.16, .25), .82, (.14, .32), (.12, .95), .4, .0032, .7, .1, .05, rows=16, cols=6, nod=.6, cup=.1)
     lg.build(), sg.build()
 
 
@@ -550,7 +550,7 @@ def pilea(r):
         s = r.uniform(.055, .082) * (1 - .4 * t)
         f = unit(o * .8 + UP * (.55 + .5 * t))
         dn = unit(o - f * np.dot(o, f)) if t < .9 else o
-        leaf(lg, pts[-1] - dn * s * .36, dn, side_of(dn), s, s, disc, r, droop=.25, fold=0, cup=.10, wave=.02, rows=11, cols=8)
+        leaf(lg, pts[-1] + f * .0022 - dn * s * .36, dn, side_of(dn), s, s, disc, r, droop=.25, fold=0, cup=.10, wave=.02, rows=17, cols=8)
     lg.build(), sg.build()
 
 

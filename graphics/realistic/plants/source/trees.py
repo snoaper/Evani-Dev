@@ -7,7 +7,7 @@ from botany import *
 ALL = {}
 
 
-def tree(id, title, tags, seed=1, tex=2048):
+def tree(id, title, tags, seed=1, tex=1536):
     def deco(fn):
         def go():
             real.reset()
@@ -18,9 +18,27 @@ def tree(id, title, tags, seed=1, tex=2048):
     return deco
 
 
+def crown(peak=.34, base=.55, power=.6):
+    """Rounded crown: limb length rises from `base` to full at `peak`, then narrows to the top."""
+    return lambda t: base + (1 - base) * math.sin(min(t / peak, 1) * math.pi / 2) if t < peak else max(.12, 1 - ((t - peak) / (1.03 - peak)) ** 1.9) ** power
+
+
+def reach(p, d, env):
+    """Distance from p along d to the crown outline: (centre height, radius, height above, depth below)."""
+    z, R, up, down = env
+    best = 0.
+    for t in np.linspace(.05, 2.2, 44) * R:
+        q = p + d * t
+        h = (q[2] - z) / (up if q[2] > z else down)
+        if (q[0] ** 2 + q[1] ** 2) / R ** 2 + h * h > 1:
+            break
+        best = t
+    return max(best, R * .08)
+
+
 def broadleaf(r, bark, atlas, height, trunk, crown_base=.28, spread=.42, limbs=15, tint=None, leafrough=.55, card=.62,
               angle=(1.15, .45), lift=.35, wander=.13, sub=7, subsub=5, tile=1.1, clear_top=.96, droop=.5, density=1.,
-              shape=lambda t: math.sin(math.pi * (.18 + .78 * t)) ** .7, flare=.9, lean=.02):
+              shape=crown(), flare=.9, lean=.02, env=None):
     """Trunk, limbs, side branches and leafy twigs. `shape` gives limb length up the crown."""
     b = Geo(real.material('bark', maps=bark, tint=tint))
     t = Geo(real.material('leaves', maps=atlas, cutout=True, rough=leafrough))
@@ -33,16 +51,21 @@ def broadleaf(r, bark, atlas, height, trunk, crown_base=.28, spread=.42, limbs=1
         f = crown_base + (.97 - crown_base) * q ** .9
         p, d, rad = T.at(main, f)
         az += 2.4 + r.normal(0, .25)
-        a = angle[0] + (angle[1] - angle[0]) * q + r.normal(0, .08)
+        a = angle[0] + (angle[1] - angle[0]) * q ** 1.6 + r.normal(0, .13)
         out = np.array([math.cos(az), math.sin(az), 0])
-        L = height * spread * shape(q) * r.uniform(.85, 1.15)
-        l1 = T.limb(p, out * math.sin(a) + d * math.cos(a), L, min(rad * .72, L * .022 + .01), 9, wander, lift, .86, 0, 8)
-        n2 = max(3, round(sub * (L / (height * spread)) ** .7))
+        L = height * spread * shape(q) * r.uniform(.78, 1.2)
+        aim = out * math.sin(a) + d * math.cos(a)
+        if env:
+            L = reach(p, unit(aim + UP * lift * .5), env) * r.uniform(.80, 1.04)
+        l1 = T.limb(p, aim, L, min(rad * .72, L * .022 + .01), 9, wander, lift, .86, 0, 8)
+        n2 = max(3, round(sub * (L / (env[1] if env else height * spread)) ** .7))
         for j in range(n2):
             g = .25 + .72 * (j + r.uniform(0, .6)) / n2
             p2, d2, r2 = T.at(l1, min(g, 1))
             s2 = rot(side_of(d2), d2, (0 if j % 2 else math.pi) + r.normal(0, .5))
             L2 = L * r.uniform(.3, .46) * (1.15 - .5 * g)
+            if env:
+                L2 = min(max(L2, .16 * env[1]), max(card * .5, reach(p2, unit(d2 * .7 + s2 * .8 + UP * lift * .4), env)))
             l2 = T.limb(p2, d2 * .7 + s2 * .8, L2, r2 * .6, 5, wander * 1.3, lift * .8, .8, 0, 5)
             for k in range(max(2, round(subsub * density))):
                 h = .2 + .78 * (k + r.uniform(0, 1)) / max(2, round(subsub * density))
@@ -78,7 +101,7 @@ def oak(r):
         return W * np.where(Y > .06, k, 1) * 1.02 + .012 - np.abs(X)
     lm = leaf_maps('oak', w, 11, 512, veins=5, rise=.75, dark='2b4417', light='587232', vein='8a9a56', mask=lobes, rough=.5)
     at = twig_atlas('oak', lm, True, leafy_twig(w, 11, .2, .62, 1.15, full=True, sub=5))
-    broadleaf(r, sf.bark('oak-bark', ('2a231b', '5f5345', '8f8474'), 260, 4.5, .3, moss=.12, seed=11), at, 13, .42, .2, .5, 22, sub=11, subsub=8, wander=.17, card=.72, droop=.4)
+    broadleaf(r, sf.bark('oak-bark', ('2a231b', '5f5345', '8f8474'), 260, 4.5, .3, moss=.12, seed=11), at, 13, .42, .2, .5, 25, sub=11, subsub=8, wander=.17, card=.66, droop=.4, angle=(1.3, .55), env=(7.4, 5.7, 5.6, 4.6))
 
 
 def serrate(w, n=16, d=.07, k=1.0):
@@ -155,7 +178,7 @@ def conifer(r, bark, atlas, height, trunk, spread, whorls, per, card, start=.08,
         for k in range(per):
             a = i * 1.1 + k * 6.283 / per + r.normal(0, .2)
             o = np.array([math.cos(a), math.sin(a), 0])
-            L = max(card * .5, spread * shape(q) * r.uniform(.8, 1.12))
+            L = max(card * .22, spread * shape(q) * r.uniform(.8, 1.12))
             l1 = T.limb(p, unit(o + UP * (up + .75 * q ** 2 + r.normal(0, .08))), L, max(.006, min(rad * .4, L * .014)), 5, .05, -droop, .85, 0, 5)
             m = max(1, round(sub * L / spread))
             for j in range(m):
@@ -163,10 +186,10 @@ def conifer(r, bark, atlas, height, trunk, spread, whorls, per, card, start=.08,
                 p2, d2, _ = T.at(l1, g)
                 s2 = side_of(d2) * (1 if j % 2 else -1)
                 for sg in (1, -1):
-                    T.leafcard(p2, d2 * .55 + s2 * sg * .85 * (1.1 - g * .6) + UP * r.normal(-.1, .2), 1.15 - .35 * g)
-            T.leafcard(l1[0][-2], l1[1][-1], .9)
-    T.leafcard(main[0][-1] - UP * card * .3, UP, .8)
-    T.leafcard(main[0][-1] - UP * card * .5, UP + [.2, .1, 0], .8)
+                    T.leafcard(p2, d2 * .55 + s2 * sg * .85 * (1.1 - g * .6) + UP * r.normal(-.1, .2), (1.15 - .35 * g) * min(1, .4 + L / card * .35))
+            T.leafcard(l1[0][-2], l1[1][-1], min(.9, .35 + L / card * .35))
+    for k in range(5):
+        T.leafcard(main[0][-1] - UP * card * .13 * k, UP * 1.6 + r.normal(0, .35, 3), .42 + .05 * k)
     T.finish(.3)
 
 
@@ -176,7 +199,7 @@ def birch_(r):
     lm = leaf_maps('birch-l', w, 41, 512, veins=8, rise=.6, dark='3a5c1e', light='6d8f38', vein='9cb066', mask=serrate(w, 13, .13), rough=.48)
     at = twig_atlas('birch-t', lm, True, leafy_twig(w, 11, .13, .76, 1.0, full=True, sub=6, droop=.6))
     broadleaf(r, sf.birch(), at, 13, .17, .16, .27, 30, card=.62, sub=9, subsub=6, angle=(.75, .35), lift=-.45, wander=.12, tile=.9, droop=1.3, flare=.5,
-              shape=lambda t: math.sin(math.pi * (.2 + .76 * t)) ** .8)
+              env=(6.9, 2.8, 6.2, 4.6))
 
 
 @tree('red-maple-autumn', 'Red maple in autumn', ['acer', 'fall', 'broadleaf'], 42)
@@ -189,8 +212,8 @@ def maple(r):
     lm = leaf_maps('maple-l', w, 42, 512, veins=5, rise=1.1, paint=autumn, vein='e0a04c', brown=.15, rough=.5,
                    mask=palmate(((0, .66), (.86, .60), (1.75, .36)), .42, teeth=.10))
     at = twig_atlas('maple-t', lm, True, leafy_twig(w, 8, .2, 1.0, 1.1, pairs=True, full=True, sub=5, droop=.7))
-    broadleaf(r, sf.bark('maple-bark', ('3a342e', '6f675c', '9b9385'), 240, 6, .22, seed=42), at, 11, .24, .19, .36, 24, card=.62, sub=9, subsub=8, angle=(.95, .3),
-              lift=.5, wander=.13)
+    broadleaf(r, sf.bark('maple-bark', ('3a342e', '6f675c', '9b9385'), 240, 6, .22, seed=42), at, 11, .24, .19, .40, 27, card=.62, sub=9, subsub=8, angle=(1.15, .5),
+              lift=.45, wander=.13, env=(5.8, 3.7, 5.2, 3.8))
 
 
 @tree('weeping-willow', 'Weeping willow', ['salix', 'broadleaf', 'waterside'], 43)
@@ -244,8 +267,8 @@ def cherry(r):
                 d = rot(x, f, k * 1.2566 + r.normal(0, .05))
                 leaf(lg, c, unit(d + f * .25), np.cross(d, f), .058, .054, pw, r, droop=.3, fold=.05, cup=-.2, wave=.05, rows=5, cols=4)
     at = twig_atlas('sakura-t', pm, False, go, seed=44)
-    broadleaf(r, sf.smooth_bark('sakura-bark', ('352a26', '5f4e47', '8a786d'), 1.1), at, 6.2, .19, .24, .55, 20, card=.44, sub=10, subsub=8, angle=(1.0, .6), lift=.35,
-              wander=.2, clear_top=.8, shape=lambda t: .8 + .2 * math.sin(3 * t), droop=.3, leafrough=.65)
+    broadleaf(r, sf.smooth_bark('sakura-bark', ('352a26', '5f4e47', '8a786d'), 1.1), at, 6.2, .19, .24, .55, 20, card=.44, sub=10, subsub=8, angle=(1.2, .75), lift=.3,
+              wander=.2, clear_top=.8, shape=crown(.45, .75, .45), droop=.3, leafrough=.65)
 
 
 @tree('olive-tree', 'Olive tree', ['olea', 'mediterranean', 'evergreen'], 45)
@@ -253,8 +276,8 @@ def olive(r):
     w = profile(.6, .6)
     lm = leaf_maps('olive-l', w, 45, 256, veins=8, rise=.4, dark='4c5b3a', light='8b9873', vein='aab38f', net=0, rough=.5)
     at = twig_atlas('olive-t', lm, False, leafy_twig(w, 11, .14, .24, .9, pairs=True, sub=6, droop=.2))
-    broadleaf(r, sf.bark('olive-bark', ('38322b', '756c60', 'a69d8f'), 120, 3, .4, seed=45), at, 5, .24, .3, .42, 20, card=.40, sub=10, subsub=8, angle=(1.0, .5), lift=.5,
-              wander=.26, tile=.8, flare=1.3, clear_top=.85, droop=.3, lean=.12)
+    broadleaf(r, sf.bark('olive-bark', ('38322b', '756c60', 'a69d8f'), 120, 3, .4, seed=45), at, 5, .24, .3, .42, 20, card=.40, sub=10, subsub=8, angle=(1.25, .7), lift=.4,
+              wander=.26, tile=.8, flare=1.3, clear_top=.85, droop=.3, lean=.10, env=(3.1, 2.3, 2., 1.5))
 
 
 @tree('scots-pine', 'Scots pine', ['pinus', 'conifer', 'evergreen'], 46)
@@ -282,13 +305,13 @@ def pine(r):
 
 @tree('norway-spruce', 'Norway spruce', ['picea', 'conifer', 'evergreen', 'christmas tree'], 47)
 def spruce(r):
-    at = spray_atlas('spruce-t', None, ('20391f', '456238'), (62, .075, .011, .95, 9, False), 47)
-    conifer(r, sf.bark('spruce-bark', ('33271f', '6a5546', '97806c'), 420, 1.8, .25, seed=47), at, 11, .19, 2.5, 38, 6, .62, .05, .05, .45, sub=6)
+    at = spray_atlas('spruce-t', None, ('25431f', '56763f'), (62, .075, .011, .95, 9, False), 47)
+    conifer(r, sf.bark('spruce-bark', ('33271f', '6a5546', '97806c'), 420, 1.8, .25, seed=47), at, 11, .19, 2.7, 46, 6, .60, .03, .05, .45, sub=10)
 
 
 @tree('italian-cypress', 'Italian cypress', ['cupressus', 'conifer', 'mediterranean'], 48)
 def cypress(r):
-    at = spray_atlas('cypress-t', None, ('2a4224', '4c6636'), (70, .05, .013, .6, 11, False), 48)
+    at = spray_atlas('cypress-t', None, ('34502a', '64804a'), (70, .05, .013, .6, 11, False), 48)
     conifer(r, sf.bark('cypress-bark', ('3b3027', '75665a', 'a09184'), 160, 8, .3, seed=48), at, 8, .13, .62, 54, 6, .46, .03, 1.9, -.4, sub=3,
             shape=lambda q: (math.sin(math.pi * (.16 + .8 * q)) ** .7))
 
@@ -327,7 +350,7 @@ def poplar(r):
     lm = leaf_maps('poplar-l', w, 50, 256, veins=6, rise=.6, dark='33561c', light='688c35', vein='9db263', mask=serrate(w, 15, .06), rough=.4)
     at = twig_atlas('poplar-t', lm, True, leafy_twig(w, 11, .15, .95, 1.0, full=True, sub=5))
     broadleaf(r, sf.bark('poplar-bark', ('35302a', '716a5e', '9c9586'), 200, 6, .26, seed=50), at, 16, .26, .07, .15, 44, card=.62, sub=6, subsub=4, angle=(.42, .25), lift=.7,
-              wander=.08, shape=lambda t: math.sin(math.pi * (.25 + .7 * t)) ** .5)
+              wander=.08, env=(7.2, 1.45, 8.7, 6.2))
 
 
 @tree('apple-tree', 'Apple tree with fruit', ['malus', 'orchard', 'fruit'], 51)
@@ -335,8 +358,8 @@ def apple(r):
     w = profile(.6, .75)
     lm = leaf_maps('apple-l', w, 51, 256, veins=7, rise=.6, dark='34531f', light='62853a', vein='9aae6c', mask=serrate(w, 18, .05), rough=.5)
     at = twig_atlas('apple-t', lm, True, leafy_twig(w, 10, .19, .6, 1.1, full=True, sub=5))
-    T = broadleaf(r, sf.bark('apple-bark', ('3b332b', '776b5d', 'a59b8b'), 260, 2.4, .24, seed=51), at, 4.4, .15, .28, .46, 18, card=.40, sub=10, subsub=7, angle=(1.1, .6), lift=.35,
-                  wander=.2, clear_top=.82)
+    T = broadleaf(r, sf.bark('apple-bark', ('3b332b', '776b5d', 'a59b8b'), 260, 2.4, .24, seed=51), at, 4.4, .15, .28, .46, 18, card=.40, sub=10, subsub=7, angle=(1.3, .75), lift=.3,
+                  wander=.2, clear_top=.82, env=(2.75, 2.1, 1.75, 1.5))
     c = [p + d * .1 - UP * r.uniform(.05, .14) for p, d, s in T.cards]
     fruit('apple', ('7c1f1a', 'b13a26', 'c98a3c'), [c[i] for i in r.choice(len(c), 120, False)], .038, r)
 
@@ -352,7 +375,7 @@ def ginkgo(r):
     lm = leaf_maps('ginkgo-l', w, 52, 256, veins=14, parallel=True, dark='c99a1e', light='f0cf45', vein='e2b93a', vein_w=.01, mid_w=.001, mask=fan, net=0, brown=.1, rough=.55)
     at = twig_atlas('ginkgo-t', lm, True, leafy_twig(w, 11, .16, 1.1, 1.2, full=True, sub=5, droop=.3))
     broadleaf(r, sf.bark('ginkgo-bark', ('423a30', '80766a', 'aca294'), 180, 5, .3, seed=52), at, 11, .21, .2, .30, 26, card=.60, sub=9, subsub=7, angle=(1.0, .35), lift=.35, wander=.12,
-              shape=lambda t: (1.05 - t) ** .6 * min(1, .6 + t * 3))
+              shape=crown(.22, .7, .85))
 
 
 @tree('eucalyptus', 'Eucalyptus', ['gum tree', 'evergreen', 'australia'], 53)
