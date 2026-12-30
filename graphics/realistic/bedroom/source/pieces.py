@@ -12,9 +12,6 @@ def model(id, title, *tags, seed=1):
     return reg
 
 
-MIRROR = lambda: METAL('mirror', '#eceeee', .02, .004)
-
-
 def oval(a, b, n=72):
     return [(a*math.cos(2*math.pi*i/n), b*math.sin(2*math.pi*i/n)) for i in range(n)]
 
