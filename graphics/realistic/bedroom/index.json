@@ -442,12 +442,12 @@
    "traditional"
   ],
   "size_m": [
-   0.634,
+   0.635,
    1.34,
    0.466
   ],
-  "triangles": 21612,
-  "bytes": 1247780,
+  "triangles": 21800,
+  "bytes": 1273132,
   "own_textures": true
  },
  "mattress-pocket-sprung": {
