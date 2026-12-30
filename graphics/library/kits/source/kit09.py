@@ -1,7 +1,8 @@
 """Batch 9's own building blocks: soft edges, cushions, fixings, fur, faces, hands and figures."""
 import families
 import forge
-from families import *  # noqa: F401,F403
+from families import *
+import shapes  # noqa: F401,F403
 from forge import S, inset, ico, waves, seen, refine
 
 V3 = np.array
@@ -457,32 +458,26 @@ def beast(prims, k=.012, res=90, m='skin', at_=(0, 0, 0), rot=(0, 0, 0), cuts=()
         p.tint = np.clip(coat(p.local, p.tint), 0, 1)
     if amp:
         bump(p, amp, freq)
-    if fur:
-        pelt(p, **fur)
+    if fur and fur.get('short'):
+        pelt(p, **{a: b for a, b in fur.items() if a != 'short'})
+    elif fur:
+        q = dict(fur)
+        L, kp, fl = q['L'], q.get('keep'), q.get('flow', (0, .3, -1))
+        shapes.fur(L*1.3, fl, [p], int(min(q['n']*.8, 3900 if S.lean < 2 else 3500 if S.lean < 4 else 2700)), .62, .18, (lambda X: kp(X) > .35) if kp else None)
+        r = last()
+        if r is not p:  # roots take the colour of the skin, so the coat reads as one
+            r.tint = np.clip(r.tint*np.tile([1.36, 1.36, 1.22, 1.22, 1.1, 1.1], len(r.tint)//6)[:, None], 0, 1)
+            r.V[:, 2] = np.maximum(r.V[:, 2], p.V[:, 2].min())
     return V
 
 
 def eye9(p, r, iris='#5a3a1c', look=(0, -1, 0), pupil=.5, slit=False, white='#f4f0ea', lid=None, wet=True, lidk=.45):
     """Eyeball at p looking along look: white, iris, pupil and catch light, with optional lids of colour lid."""
-    d = V3(look, float)
-    d /= np.linalg.norm(d)
-    yaw, pitch = math.degrees(math.atan2(d[0], -d[1])), math.degrees(math.asin(d[2]))
-    with at(*p, rot=(0, 0, yaw)):
-        with at(rot=(-pitch, 0, 0)):
-            ball(r, m='gloss'+white, seg=20, rows=14)
-            for q, c, o in ((.64, tone('x'+iris, .45)[1:], .03), (.56, iris, .06), (.34, tone('x'+iris, 1.5)[1:], .09)):
-                z = math.sqrt(1-q*q)
-                lathe([(0, r*(1.0+o)), (r*q*.6, r*(z+(1-z)*.62+o)), (r*q, r*(z+o*.8+.004)), (0, r*z*.9)][::-1], m='gloss'+c, seg=20, rot=(90, 0, 0))
-            lathe([(0, r*.9), (r*.5*pupil, r*1.05), (r*.42*pupil, r*1.12), (0, r*1.13)], m='gloss#08080a', seg=16, rot=(90, 0, 0))
-            if slit:
-                ball(r*.5, (0, -r*.62, 0), 'gloss#08080a', s=(.3, .92, 1.05), seg=12, rows=10)
-        if wet:
-            ball(r*.13, (r*.3, -r*.97, r*.34), 'glow#ffffff', seg=8, rows=6)
-        if lid:
-            for s, a in ((1, lidk), (-1, lidk*.6)):
-                R = r*1.1
-                q = [(R*math.sin(t)*1.02, -R*math.cos(t)*.94, s*R*(1-a)*.78*math.cos(t*.95)**.7) for t in np.linspace(-1.35, 1.35, 9)]
-                tube(q, [r*.1, r*.2, r*.23, r*.2, r*.1], lid, 7, 2)
+    shapes.eyeball(p, look, r*1.04, iris, float(np.clip(pupil*1.05, .3, .9)), .62 if r > .009 else .72, white, .34 if slit else 1., lid, float(np.clip(.86-.62*lidk, .45, .97)), 22 if S.lean < 4 else 16)
+    if wet:
+        d = V3(look, float)/np.linalg.norm(look)
+        x = np.cross(d, (0, 0, 1.))
+        ball(r*.12, tuple(V3(p)+(d*.93-x*.24+V3([0, 0, .33]))*r*1.04), 'glow#ffffff', seg=7, rows=5)
 
 
 def claws(pts, d, r, m='gloss#2a2420'):
