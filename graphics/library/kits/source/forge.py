@@ -55,11 +55,15 @@ KINDS = {
     'leaf': ('#4f8a3a', 0, .7, None, 1), 'moss': ('#5f7f2f', 0, .97, 'moss', .26),
     # cards: one picture with a cut-out outline per face, laid out by emit(..., uv=)
     'spray': ('#4f8a3a', 0, .62, 'spray', 1), 'needles': ('#3a6a48', 0, .7, 'needles', 1), 'fire': ('#ffffff', 0, 1, 'fire', 1), 'wax': ('#ead9ae', 0, .45, None, 1),
+    'feather': ('#ffffff', 0, .8, 'feather', 1), 'barred': ('#ffffff', 0, .8, 'barred', 1),
+    'furs': ('#ffffff', 0, .9, 'furs', 1), 'strands': ('#ffffff', 0, .46, 'strands', 1),
+    'knit': ('#b9b2a2', 0, .95, 'knit', .10), 'denim': ('#3d5676', 0, .93, 'twill', .07), 'velvet': ('#6a1f2c', 0, .88, 'nap', .16),
+    'silk': ('#c9b48a', 0, .38, 'twill', .03),
     'carbon': ('#2b2d31', .3, .4, 'cloth', .05), 'gem': ('#c0243a', .1, .06, None, 1),
-    'glass': ('#bcd6dc', 0, .05, None, 1), 'liquid': ('#3a7bd0', 0, .08, None, 1),
+    'glass': ('#bcd6dc', 0, .05, None, 1), 'liquid': ('#3a7bd0', 0, .08, None, 1), 'jelly': ('#5fd04a', 0, .08, None, 1),
     'glow': ('#ffd27a', 0, .5, None, 1), 'screen': ('#3fc8ff', 0, .3, None, 1),
 }
-CARDS = 'spray', 'needles', 'fire'
+CARDS = 'spray', 'needles', 'fire', 'furs', 'strands', 'feather', 'barred'
 # kinds whose edges rub through, with the bare colour and how readily
 WEAR = {'enamel': ('#b4b8bc', .8), 'metal': ('#c9ccd0', .74), 'iron': ('#a9abaf', .72), 'rust': ('#a98a72', .7)}
 ALIAS = {
@@ -97,7 +101,7 @@ def _material(spec):
     if base[3]:
         c = np.minimum(c/detail.mean(base[3]), 1)
         out['pbrMetallicRoughness']['roughnessFactor'] = round(min(1, base[2]/detail.mean_rough(base[3])), 4)
-    alpha = {'glass': .2, 'liquid': .9}.get(kind, 1)
+    alpha = {'glass': .2, 'liquid': .9, 'jelly': .62}.get(kind, 1)
     out['pbrMetallicRoughness']['baseColorFactor'] = [round(float(x), 4) for x in c]+[alpha]
     if alpha < 1:
         out['alphaMode'] = 'BLEND'
@@ -1010,11 +1014,23 @@ def finish():
             look = material(m)[0]
             if 'emissiveFactor' not in look:
                 k = trace(pos/size, nor)
+                if spec_kind(m) in ('furs', 'strands', 'feather', 'barred'):
+                    k = np.clip(.72+.28*k, .72, 1)  # hair grows out of the skin, so its roots would come out black
                 if look.get('alphaMode') != 'BLEND':
                     k *= grime(pos, size, high, spec_kind(m))
-                col[:, :3] *= k[:, None]
+                col[:, :3] *= bounced(k, np.array(look['pbrMetallicRoughness']['baseColorFactor'][:3])*col[:, :3], spec_kind(m))
             off = S.nodes[nd]-[0, 0, lift] if nd else np.zeros(3)
             out[nd][m] = (pos-off, nor, uv, np.clip(col, 0, 1), idx, off)
+    return out
+
+
+def bounced(k, base, kind):
+    """Occlusion with the light that bounces between the walls of a crease: bright and coloured things keep their hue."""
+    k, c = np.clip(k, 0, 1.06)[:, None], np.clip(base, 0, 1)
+    out = np.maximum(k, ((k*(2.0404*c-.3324)-4.7951*c+.6417)*k+2.7552*c+.6903)*k)
+    out = np.where(k < 1, out, k)
+    if kind in ('skin', 'food', 'wax'):  # light that soaks in comes out warm
+        out = out**[.70, 1.04, 1.12]
     return out
 
 
