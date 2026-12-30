@@ -119,7 +119,7 @@ def towel_rail():
     F, B = .52, .40
     path = F+B+.045
     a = fabric('terry_cloth', '#dcd8cd', band=((.075, path-.075), .02))
-    hanging(-.045, .42, F, B, .008, z+.0008, .0125, a, '#ebe7dc', 1.2, 4000)
+    hanging(-.045, .42, F, B, .008, z+.0008, .0125, a, '#ebe7dc', 1.2, 4000, amp=.012)
     return 'Towel on a rail', 'towel rail bar chrome hanging terry bathroom', {}
 
 
@@ -391,7 +391,7 @@ def tissue_box():
     oval = [(.043*cos(a), .020*sin(a)) for a in np.linspace(0, 2*pi, 40, endpoint=False)]
     t = .0012
     prism(rrect(W, D, .0025, 4), H, card, b=.0004, loc=(0, 0, H/2), holes=[rrect(W-2*t, D-2*t, .001, 3)])
-    prism(rrect(W-2*t, D-2*t, .001, 3), .001, card, b=0, loc=(0, 0, H-.0009), holes=[oval])
+    prism(rrect(W, D, .0025, 4), .0012, card, b=.0004, loc=(0, 0, H+.0002), holes=[oval])
     box(W-.003, D-.003, .001, card, b=0, loc=(0, 0, .002))
     pm = Mat('tissue')
     c = lin('#f7f6f3')

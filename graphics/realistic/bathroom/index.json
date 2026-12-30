@@ -118,12 +118,12 @@
    "wood"
   ],
   "size_m": [
-   0.346,
+   0.35,
    1.398,
    0.086
   ],
-  "triangles": 20852,
-  "bytes": 1013956,
+  "triangles": 31652,
+  "bytes": 1459716,
   "sources": {},
   "own_textures": true
  },
@@ -249,7 +249,7 @@
    0.093
   ],
   "triangles": 41368,
-  "bytes": 1201140,
+  "bytes": 1216100,
   "sources": {},
   "own_textures": true,
   "parts": [
@@ -298,8 +298,8 @@
    0.089,
    0.344
   ],
-  "triangles": 15840,
-  "bytes": 719300,
+  "triangles": 22080,
+  "bytes": 1108476,
   "sources": {},
   "own_textures": true,
   "parts": [
@@ -317,12 +317,12 @@
    "toothbrush"
   ],
   "size_m": [
-   0.104,
+   0.207,
    0.245,
-   0.107
+   0.147
   ],
-  "triangles": 12346,
-  "bytes": 398036,
+  "triangles": 16162,
+  "bytes": 522292,
   "sources": {},
   "own_textures": true,
   "parts": [
@@ -367,12 +367,12 @@
    "styling"
   ],
   "size_m": [
-   0.218,
-   0.201,
-   0.087
+   0.39,
+   0.087,
+   0.279
   ],
-  "triangles": 34040,
-  "bytes": 1267620,
+  "triangles": 40384,
+  "bytes": 1430752,
   "sources": {},
   "own_textures": true,
   "parts": [
@@ -769,8 +769,8 @@
    0.05,
    0.06
   ],
-  "triangles": 8748,
-  "bytes": 974012,
+  "triangles": 16084,
+  "bytes": 1426688,
   "sources": {},
   "own_textures": true
  },
@@ -984,7 +984,7 @@
    0.065
   ],
   "triangles": 19044,
-  "bytes": 736520,
+  "bytes": 748252,
   "sources": {},
   "own_textures": true,
   "parts": [
@@ -1024,12 +1024,12 @@
    "steam"
   ],
   "size_m": [
-   0.336,
-   0.146,
-   0.177
+   0.335,
+   0.147,
+   0.336
   ],
-  "triangles": 19208,
-  "bytes": 1151888,
+  "triangles": 22504,
+  "bytes": 1262124,
   "sources": {},
   "own_textures": true,
   "parts": [
@@ -1102,8 +1102,8 @@
    0.213,
    0.125
   ],
-  "triangles": 15512,
-  "bytes": 1012140,
+  "triangles": 16248,
+  "bytes": 1026508,
   "sources": {},
   "own_textures": true,
   "parts": [
@@ -1301,11 +1301,11 @@
   ],
   "size_m": [
    0.652,
-   0.55,
-   0.09
+   0.549,
+   0.098
   ],
   "triangles": 40892,
-  "bytes": 2113896,
+  "bytes": 2113972,
   "sources": {},
   "own_textures": true
  },

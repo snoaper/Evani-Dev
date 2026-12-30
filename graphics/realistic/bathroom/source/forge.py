@@ -534,6 +534,18 @@ def warp(o, f):
     return o
 
 
+def plug(loc, yaw, c='#26282b', part='body'):
+    """A round two-pin plug lying on its side; the cable leaves along -X before the turn."""
+    n, m = len(S['objs']), plastic(c, .42)
+    tube([(-.0305, 0, 0), (-.022, 0, 0), (-.010, 0, 0), (.006, 0, 0), (.0135, 0, 0)], [.0044, .0055, .0098, .0128, .0128], m, seg=32, cr=6, flat=.80, part=part)
+    for k in range(4):
+        tube([(-.0285+k*.0026+.0011*q, 0, 0) for q in (0, 1)], .0060+k*.0004, m, seg=20, part=part)
+    for s in (-1, 1):
+        tube([(.013, s*.0072, 0), (.024, s*.0074, 0)], .0021, m, seg=14, part=part)
+        tube([(.024, s*.0074, 0), (.0325, s*.0076, 0)], [.0021, .0021, .0014], metal('#c9b27a', .2), seg=14, part=part)
+    place(S['objs'][n:], Matrix.Translation(loc)@Matrix.Rotation(math.radians(yaw), 4, 'Z'))
+
+
 def fuzz(o, n, length, c, seed=1, width=.0005):
     """Loose loops standing off a cloth surface, so its outline is soft instead of cut with a knife."""
     a, b, c_ = (o.V[o.T[:, i]] for i in range(3))
@@ -835,7 +847,7 @@ def metal(c='#d8d9da', rough=.06, spots=.5, brush=None, **k):
 
 
 @memo
-def plastic(c, rough=.32, grain=0., grainp=.0012, **k):
+def plastic(c, rough=.32, grain=0., grainp=.0012, seam=False, **k):
     m = Mat('plastic')
     base = lin(c)
     col = m.mix(m.noise(.08, 5), tuple(x*.93 for x in base), tuple(min(1, x*1.04) for x in base))
@@ -845,6 +857,8 @@ def plastic(c, rough=.32, grain=0., grainp=.0012, **k):
     nl = [(m.noise(.03, 2), .00018)]
     if grain:
         nl.append((m.noise(grainp, 2), grain))
+    if seam:  # the fine ridge where two mould halves met, on the plane y = 0
+        nl.append((lambda t: np.exp(-(t.P[:, 1]/.00035)**2).astype('f'), .00016))
     return m.out(col, r, normal=m.bump(*nl), **{'grime': .3, 'gdist': .012, **k})
 
 

@@ -116,10 +116,10 @@ def broom():
     for i in range(30):
         for j in range(5):
             x, y = -.14+i*.28/29, -.018+j*.009
-            for k in range(3):
-                dx, dy = (x/.14)*.026+r.uniform(-.007, .007), (y/.018)*.018+r.uniform(-.005, .005)
+            for k in range(6):
+                dx, dy = (x/.14)*.026+r.uniform(-.008, .008), (y/.018)*.018+r.uniform(-.005, .005)
                 x0, y0 = x+r.uniform(-.002, .002), y+r.uniform(-.002, .002)
-                tube([(x0, y0, .083), (x0+dx*.35, y0+dy*.35, .045), (x0+dx, y0+dy, .0015)], [.0014, .0012, .0009], br, cr=2, seg=5, caps=False, inst=f'straw{k}')
+                tube([(x0, y0, .083), (x0+dx*.35, y0+dy*.35, .045), (x0+dx, y0+dy, .0015)], [.0009, .0008, .0006], br, cr=2, seg=4, caps=False, inst=f'straw{k}')
     return 'Wooden broom', 'broom brush sweeping floor wood bristles cleaning', {}
 
 
@@ -151,9 +151,9 @@ def dustpan_brush():
     for i in range(24):
         for j in range(5):
             x, y = -.072+i*.144/23, -.0115+j*.00575
-            for k in range(2):
+            for k in range(9):
                 dx, dy = (x/.075)*.009+r.uniform(-.004, .004), (y/.0115)*.010+r.uniform(-.0035, .0035)
-                tube([(x+r.uniform(-.001, .001), y, -.006), (x+dx, y+dy, -.050)], [.00115, .0008], br, seg=5, caps=False, part='brush', inst=f'hair{k}')
+                tube([(x+r.uniform(-.0013, .0013), y+r.uniform(-.0013, .0013), -.006), (x+dx, y+dy, -.050+r.uniform(-.0008, .0012))], [.00048, .00036], br, seg=4, caps=False, part='brush', inst=f'hair{k}')
     place(S['objs'][n:], Matrix.Translation((-.012, -.018, .066))@Matrix.Rotation(math.radians(24), 4, 'Z')@Matrix.Rotation(math.radians(6), 4, 'Y'))
     return 'Dustpan and brush', 'dustpan brush sweeping hand cleaning plastic', {}
 
@@ -171,7 +171,7 @@ def spray_bottle():
             p.disc(x, y, r, '#dff3ec', '#7cc9ad', .0006).disc(x-r*.3, y+r*.3, r*.2, '#ffffff')
         p.text('750 ML', 0, -.040, .0045, '#1c5f45', .16)
     pic = label(.108, .10, draw, 1200)
-    m = plastic('#dcebe4', .2, decals=[(pic, 0, .082, .108, .10, dict(rough=.3))])
+    m = plastic('#dcebe4', .2, seam=True, decals=[(pic, 0, .082, .108, .10, dict(rough=.3))])
     R = [(0, 0, 0, .040, .026, 3.2), (.002, 0, 0, .0435, .0295, 3.2), (.007, 0, 0, .046, .032, 3.2), (.05, 0, 0, .046, .032, 3.2), (.125, 0, 0, .046, .032, 3.2), (.148, 0, 0, .041, .029, 3), (.172, 0, 0, .026, .0235, 2.4), (.19, 0, 0, .0165, .0165, 2), (H, 0, 0, .0145, .0145, 2)]
     loft(R, m, seg=112, smooth=7, cap0=True, cap1=True)
     g, wh = plastic('#2c9c6a', .32), plastic('#f4f6f5', .3)
@@ -330,10 +330,10 @@ def scrubbing_brush():
             x, y = i*.0076+(.0038 if j % 2 else 0), j*.0072
             if (abs(x)/.080)**3+(abs(y)/.026)**3 > 1:
                 continue
-            for k in range(6):
-                q = 2*pi*k/6+r.random()
+            for k in range(13):
+                q = 2*pi*k/13+r.random()
                 dx, dy = x*.085+.0024*cos(q)+r.uniform(-.0012, .0012), y*.20+.0024*sin(q)+r.uniform(-.0012, .0012)
-                tube([(x+.0009*cos(q), y+.0009*sin(q), .0275), (x+dx, y+dy, .0006+r.random()*.0012)], [.00062, .00052], br, seg=4, caps=False, inst=f'bristle{k % 3}')
+                tube([(x+.0009*cos(q), y+.0009*sin(q), .0275), (x+dx, y+dy, .0006+r.random()*.0012)], [.00042, .00034], br, seg=4, caps=False, inst=f'bristle{k % 3}')
     return 'Scrubbing brush', 'scrubbing brush wood bristles floor cleaning', {}
 
 

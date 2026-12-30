@@ -89,7 +89,8 @@ def electric_toothbrush():
     # charger
     lathe([(.026, 0), (.028, .002), (.0275, .014), (.024, .018), (.012, .0185)], b, r=.003, cap0=True, cap1=True)
     cyl(.0052, .012, b, loc=(0, 0, .024), seg=24)
-    tube([(0, .024, .006), (0, .045, .005), (.02, .07, .0035), (.06, .075, .0025), (.075, .05, .0025)], .0021, b, cr=10, seg=10)
+    tube([(0, .024, .006), (0, .045, .005), (.02, .07, .0035), (.06, .085, .0025), (.10, .06, .0025), (.085, .025, .0025), (.05, .035, .0025), (.055, .07, .0062), (.095, .092, .0040), (.118, .098, .0095)], .0021, b, cr=10, seg=10)
+    plug((.146, .104, .0106), 12, '#f3f4f5')
     z = .0205
     R = [(z, 0, 0, .0125, .0125), (z+.003, 0, 0, .0138, .0138), (z+.03, 0, 0, .0145, .0145), (z+.08, 0, 0, .0148, .0148), (z+.125, 0, 0, .0132, .0132), (z+.15, 0, 0, .0095, .0095), (z+.158, 0, 0, .0068, .0068), (z+.16, 0, 0, .004, .004)]
     loft(R, b, seg=48, smooth=6, cap0=True, cap1=True, part='handle')
@@ -239,11 +240,20 @@ def hair_dryer():
         box(.011, .015, .005, plastic('#4a4d52', .4), b=.0018, loc=(0, z, .0305-.0105*0-.0005*k-.022+.0035), part=f'switch-{k+1}')
         for j in range(3):
             box(.008, .0011, .0012, ch, b=.0004, loc=(0, z-.003+.003*j, .0092-.0005*k), part=f'switch-{k+1}')
-    # flex
+    # flex with a strain relief, looping over the table to its plug
     tube([(0, .145, .0215), (0, .158, .021)], [.0065, .0045], d, seg=20)
     for k in range(5):
         cyl(.0062-.0004*k, .0011, d, axis='y', loc=(0, .1475+k*.0025, .0213), seg=24, b=.0004)
-    place(S['objs'][n:], Matrix.Translation((0, 0, .0428))@Matrix.Rotation(math.radians(90), 4, 'Y')@Matrix.Rotation(math.radians(-90), 4, 'Z')@Matrix.Rotation(0, 4, 'X'))
+    # the dryer lies on its side, rolled until the handle touches the table
+    B = np.eye(4)
+    B[:3, :3] = [[0, 0, 1], [0, -1, 0], [1, 0, 0]]
+    M = Matrix.Translation((0, 0, .0434))@Matrix.Rotation(math.radians(10.3), 4, 'X')@B
+    place(S['objs'][n:], M)
+    for q in ('nozzle', 'switch-1', 'switch-2'):
+        if q in S['pivots']:
+            S['pivots'][q] = Vector(M[:3, :3]@S['pivots'][q]+M[:3, 3])
+    tube([(.0212, -.150, .0172), (.0212, -.176, .0110), (.032, -.208, .0034), (.075, -.232, .0032), (.135, -.220, .0032), (.170, -.170, .0032), (.150, -.118, .0032), (.108, -.112, .0032), (.092, -.155, .0032), (.115, -.200, .0050), (.139, -.2205, .0094), (.170, -.232, .0060), (.206, -.226, .0098)], .0031, plastic('#1d1e20', .5), cr=12, seg=12)
+    plug((.2355, -.2165, .0106), 18)
     return 'Hair dryer', 'hair dryer blower styling appliance bathroom', {}
 
 
