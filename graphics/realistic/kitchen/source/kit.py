@@ -629,7 +629,18 @@ def frame(w, h, r, w2, h2, r2, y0, y1, mat, cx=0, cz=0, cx2=None, cz2=None, **k)
     return cut(o, ext(rr(w2, h2, max(r2, b+.1), 6, cx if cx2 is None else cx2, cz if cz2 is None else cz2), min(y0, y1), max(y0, y1), 'black-gap', axis='y', b=b, seg=k.get('seg', 2), _flare=b > 0))
 
 
-def plug_lead(pts, r=3.4, mat='rubber'): return tube(pts, r, mat, bend=60, n=10, nb=8)
+def plug_lead(pts, r=3.4, mat='rubber', plug=True):
+    """A flexible lead ending in a flat two-pin plug lying on the worktop."""
+    o = tube(pts, r, mat, bend=60, n=10, nb=8)
+    if plug:
+        a, b = np.array(pts[-2], float), np.array(pts[-1], float); t = b-a; t[2] = 0; ang = math.degrees(math.atan2(t[1], t[0])); k = []
+        def sec(x, w, h): return [(x, y, z) for y, z in rr(w, h, min(w, h)*.48, 5)]
+        k.append(loft([sec(-14, 7.4, 7.4), sec(-4, 8, 8), sec(0, 9, 9), sec(8, 22, 13), sec(16, 29, 14), sec(33, 30, 14), sec(35, 28, 12)], mat, smooth=50))
+        for i in range(4): k.append(tube([(-12+i*2.8, 5*math.cos(q), 5*math.sin(q)) for q in [2*math.pi*j/12 for j in range(12)]], .8, mat, n=6, closed=True, twist=(1, 0, 0)))
+        for s in (-1, 1):
+            k.append(lathe([(0, 34), (2, 34), (2, 44), (0, 44)], mat, at=(0, s*9, 0), axis='x', n=12)); k.append(lathe([(0, 43), (2, 43), ((2, 54), 1), (0, 54)], 'steel-bright', at=(0, s*9, 0), axis='x', n=12))
+        move(k, (b[0], b[1], 7.1), rot=('Z', ang)); move(k, tuple(4*np.array([math.cos(math.radians(ang)), math.sin(math.radians(ang)), 0])))
+    return o
 
 
 def feet(xs, ys, h=8, r=14, mat='rubber'):

@@ -71,6 +71,30 @@
   "own_textures": true,
   "sources": {}
  },
+ "base-cupboard": {
+  "title": "Navy base cupboard",
+  "tags": [
+   "base",
+   "cabinet",
+   "cupboard",
+   "door",
+   "navy",
+   "shaker"
+  ],
+  "size_m": [
+   0.5,
+   0.87,
+   0.607
+  ],
+  "triangles": 17788,
+  "bytes": 939772,
+  "parts": [
+   "shelf-1",
+   "door"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
  "belfast-sink": {
   "title": "Fireclay farmhouse sink",
   "tags": [
@@ -298,6 +322,30 @@
   "own_textures": true,
   "sources": {}
  },
+ "drawer-unit": {
+  "title": "Green pan-drawer unit",
+  "tags": [
+   "base",
+   "cabinet",
+   "drawers",
+   "green",
+   "shaker"
+  ],
+  "size_m": [
+   0.6,
+   0.87,
+   0.607
+  ],
+  "triangles": 35992,
+  "bytes": 1447744,
+  "parts": [
+   "drawer-1",
+   "drawer-2",
+   "drawer-3"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
  "espresso-machine": {
   "title": "Espresso machine",
   "tags": [
@@ -340,12 +388,12 @@
    "maker"
   ],
   "size_m": [
-   0.276,
+   0.334,
    0.345,
-   0.321
+   0.335
   ],
-  "triangles": 25382,
-  "bytes": 1106996,
+  "triangles": 27846,
+  "bytes": 1198020,
   "parts": [
    "lid",
    "jug"
@@ -470,6 +518,32 @@
   "own_textures": true,
   "sources": {}
  },
+ "glazed-cupboard": {
+  "title": "Glazed wall cupboard",
+  "tags": [
+   "cabinet",
+   "cupboard",
+   "glass",
+   "green",
+   "oak",
+   "wall"
+  ],
+  "size_m": [
+   0.662,
+   0.958,
+   0.371
+  ],
+  "triangles": 21716,
+  "bytes": 1331372,
+  "parts": [
+   "shelf-1",
+   "shelf-2",
+   "door-left",
+   "door-right"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
  "gooseneck-kettle": {
   "title": "Gooseneck pour-over kettle",
   "tags": [
@@ -481,12 +555,12 @@
    "walnut"
   ],
   "size_m": [
-   0.398,
+   0.456,
    0.169,
-   0.269
+   0.286
   ],
-  "triangles": 15038,
-  "bytes": 1003672,
+  "triangles": 17558,
+  "bytes": 1114700,
   "parts": [
    "kettle",
    "lid"
@@ -512,6 +586,28 @@
   "bytes": 776944,
   "parts": [
    "basket"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "granite-worktop": {
+  "title": "Granite worktop with hob cut-out",
+  "tags": [
+   "black",
+   "countertop",
+   "granite",
+   "stone",
+   "worktop"
+  ],
+  "size_m": [
+   2.0,
+   0.13,
+   0.62
+  ],
+  "triangles": 2180,
+  "bytes": 310812,
+  "parts": [
+   "upstand"
   ],
   "own_textures": true,
   "sources": {}
@@ -567,16 +663,44 @@
    "steel"
   ],
   "size_m": [
-   0.341,
+   0.389,
    0.232,
-   0.263
+   0.308
   ],
-  "triangles": 23516,
-  "bytes": 1061308,
+  "triangles": 25532,
+  "bytes": 1132108,
   "parts": [
    "jug",
    "lid",
    "switch"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "kitchen-island": {
+  "title": "Oak island with marble top",
+  "tags": [
+   "cabinet",
+   "drawers",
+   "island",
+   "marble",
+   "oak"
+  ],
+  "size_m": [
+   1.54,
+   0.9,
+   0.915
+  ],
+  "triangles": 47744,
+  "bytes": 2287856,
+  "parts": [
+   "shelf-1",
+   "shelf-1-2",
+   "door-left",
+   "door-right",
+   "drawer-1",
+   "drawer-2",
+   "drawer-3"
   ],
   "own_textures": true,
   "sources": {}
@@ -598,6 +722,57 @@
   "bytes": 674356,
   "parts": [
    "bowl"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "larder-cupboard": {
+  "title": "Tall larder cupboard",
+  "tags": [
+   "cabinet",
+   "cupboard",
+   "larder",
+   "navy",
+   "pantry",
+   "tall"
+  ],
+  "size_m": [
+   0.6,
+   2.14,
+   0.638
+  ],
+  "triangles": 43564,
+  "bytes": 1790932,
+  "parts": [
+   "shelf-1",
+   "shelf-2",
+   "shelf-3",
+   "door-left",
+   "door-right",
+   "drawer-1",
+   "drawer-2"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "marble-worktop": {
+  "title": "Marble worktop with sink cut-out",
+  "tags": [
+   "countertop",
+   "marble",
+   "stone",
+   "white",
+   "worktop"
+  ],
+  "size_m": [
+   2.0,
+   0.13,
+   0.62
+  ],
+  "triangles": 2324,
+  "bytes": 119316,
+  "parts": [
+   "upstand"
   ],
   "own_textures": true,
   "sources": {}
@@ -644,6 +819,45 @@
    "spout",
    "lever"
   ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "oak-shelf": {
+  "title": "Oak shelf with iron brackets",
+  "tags": [
+   "bracket",
+   "hooks",
+   "oak",
+   "shelf"
+  ],
+  "size_m": [
+   1.0,
+   0.234,
+   0.24
+  ],
+  "triangles": 9600,
+  "bytes": 845308,
+  "parts": [],
+  "own_textures": true,
+  "sources": {}
+ },
+ "oak-worktop": {
+  "title": "Oak block worktop",
+  "tags": [
+   "block",
+   "butcher",
+   "countertop",
+   "oak",
+   "worktop"
+  ],
+  "size_m": [
+   2.0,
+   0.04,
+   0.62
+  ],
+  "triangles": 1624,
+  "bytes": 431476,
+  "parts": [],
   "own_textures": true,
   "sources": {}
  },
@@ -724,12 +938,12 @@
    "toaster"
   ],
   "size_m": [
-   0.32,
+   0.378,
    0.202,
-   0.426
+   0.445
   ],
-  "triangles": 21284,
-  "bytes": 1270384,
+  "triangles": 22332,
+  "bytes": 1323596,
   "parts": [
    "carriage",
    "carriage-2",
@@ -753,12 +967,12 @@
    "white"
   ],
   "size_m": [
-   0.377,
+   0.431,
    0.25,
-   0.353
+   0.371
   ],
-  "triangles": 8518,
-  "bytes": 592028,
+  "triangles": 10422,
+  "bytes": 659924,
   "parts": [
    "lid",
    "handle"
@@ -788,6 +1002,32 @@
    "knob-function",
    "knob-heat",
    "door"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "sink-unit": {
+  "title": "White sink cupboard with plumbing",
+  "tags": [
+   "cabinet",
+   "cupboard",
+   "door",
+   "double",
+   "pipes",
+   "sink"
+  ],
+  "size_m": [
+   0.8,
+   0.87,
+   0.616
+  ],
+  "triangles": 27980,
+  "bytes": 1276348,
+  "parts": [
+   "door-left",
+   "door-right",
+   "valve-hot",
+   "valve-cold"
   ],
   "own_textures": true,
   "sources": {}
@@ -1013,6 +1253,31 @@
   "parts": [
    "basket",
    "grid"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "wall-cupboard": {
+  "title": "White wall cupboard",
+  "tags": [
+   "cabinet",
+   "cupboard",
+   "shaker",
+   "wall",
+   "white"
+  ],
+  "size_m": [
+   0.8,
+   0.72,
+   0.376
+  ],
+  "triangles": 15136,
+  "bytes": 799620,
+  "parts": [
+   "shelf-1",
+   "shelf-2",
+   "door-left",
+   "door-right"
   ],
   "own_textures": true,
   "sources": {}

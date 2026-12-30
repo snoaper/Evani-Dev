@@ -90,12 +90,12 @@ M = {
     'rubber': ('rubber', '#1a1a1b', 0), 'grey-rubber': ('rubber', '#6f7072', 0), 'silicone': ('rubber', '#d9d9d6', 0), 'cast-iron': ('iron', '#1b1b1c', 0),
     'lacquer-white': ('lacquer', '#e6e4de', 0), 'lacquer-navy': ('lacquer', '#26344a', 0), 'lacquer-green': ('lacquer', '#47564a', 0), 'lacquer-grey': ('lacquer', '#8d9090', 0),
     'carcass': ('lacquer', '#e8e7e3', 0), 'granite-sink': ('composite', '#2c2d2f', 0), 'ceran': ('glass', '#070708', 0), 'black-glass': ('glass', '#08090a', 0),
-    'black-metal': ('lacquer', '#161617', 0), 'foil-red': ('satin', '#7a1420', 1), 'foil-gold': ('satin', '#b8924a', 1), 'foil-black': ('satin', '#1c1c1e', 1),
+    'coffee': ('glass', '#160904', 0), 'black-metal': ('lacquer', '#161617', 0), 'foil-red': ('satin', '#7a1420', 1), 'foil-gold': ('satin', '#b8924a', 1), 'foil-black': ('satin', '#1c1c1e', 1),
     'bottle-green': ('glass', '#0f1c0e', 0), 'bottle-dark': ('glass', '#120b07', 0),
     'copper-pipe': ('satin', '#b8734f', 1),
 }
 # clear materials: colour, alpha, roughness
-CLEAR = {'glass': ('#f4f8f7', .16), 'oven-glass': ('#0c0d0e', .62), 'tint-glass': ('#0c1011', .4), 'clear-plastic': ('#eef3f4', .22), 'jug-plastic': ('#dfe6e9', .5), 'water': ('#bcd2d8', .25), 'coffee': ('#1d0d06', .93)}
+CLEAR = {'glass': ('#f4f8f7', .16), 'oven-glass': ('#0c0d0e', .62), 'tint-glass': ('#0c1011', .4), 'clear-plastic': ('#eef3f4', .22), 'jug-plastic': ('#dfe6e9', .5), 'water': ('#bcd2d8', .25), }
 GLOW = {'lamp': ('#ffe2b8', 6.), 'led-white': ('#f3f6ff', 14.), 'led-blue': ('#5fb8ff', 4.), 'led-red': ('#ff3a22', 4.), 'led-green': ('#5cff8a', 3.), 'ember': ('#ff4a12', 5.)}
 
 
