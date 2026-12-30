@@ -186,6 +186,7 @@ def shaft(h, r, m='walnut', at_=(0, 0, 0), swell=((0, 1.0), (.3, .96), (.55, 1.0
 # tyre walls: matt, with a fine grain
 KINDS['tread'] = ('#1c1c1e', 0, .86, 'grain', .25)
 # large painted plates that still chip at the edges
+KINDS['shine'] = ('#e8eaec', 1, .12, None, 1)  # flawless plating for broad mirror surfaces
 KINDS['hull'] = ('#c03a2b', .1, .4, 'coat', 2.)
 WEAR['hull'] = ('#b4b8bc', .8)
 def road(r, w, side=1, rim='silver#c4c8cc', spokes=5, hub=.68, style='split', caliper='paint#b3261e', disc=True, tread=0, lugs=5, wall=None):
