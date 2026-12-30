@@ -73,7 +73,7 @@ def _():
     e = P[-1]
     ball(.0165, e, 'glow#ff6a18*2', s=(1, 1, 1.15), seg=14, rows=10)
     with at(e[0], e[1], e[2]-.005):
-        fire(.13, .03, n=6, seed=4)
+        flame(.17, .05, (0, 0, -.012), 5)
     for i in range(14):
         a = i*2.4
         d = unit((math.cos(a), math.sin(a)*.6, .35+.8*math.sin(i*1.7)))
@@ -109,7 +109,7 @@ def _():
     patch([(-.007, .2), (0, .216), (.007, .2)], 'black', .0055)
     for x in (-.018, -.006, .006, .018):
         patch([(x-.0013, .174), (x-.0013, .188), (x+.0013, .188), (x+.0013, .174)], 'black', .0055)
-    lathe([(0, 0), (.09, 0), (.095, .006), (.09, .016), (.075, .02), (0, .02)], (0, 0, -.004), 'rubber', 40)
+    lathe([(0, 0), (.09, 0), (.095, .006), (.09, .016), (.075, .02), (0, .02)], (0, 0, -.0065), 'rubber', 40)
 
 
 @asset('play', 'shield-bubble-pickup', PU+' twin-stick-shooter', 'power up protection sphere')

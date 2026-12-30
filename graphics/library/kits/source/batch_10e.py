@@ -772,7 +772,7 @@ def _():
             R.append(np.c_[r*max(q, .02)*w*np.cos(a), r*max(q, .02)*w*np.sin(a), z+dz+.0012*np.cos(a*16)*q**6])
         loft(R, P_, soft=75)
         w = 1+.028*np.cos(a*16)
-        tube(np.c_[r*w*np.cos(a), r*w*np.sin(a), z+h*1.15+.0012*np.cos(a*16)], .0014, G, 6, 0, True)
+        tube(np.c_[r*w*np.cos(a), r*w*np.sin(a), z+h*1.15+.0008+.0012*np.cos(a*16)], .0019, G, 6, 0, True)
         for i in range(8):       # painted roses on the rim
             c = polar(r*.8, (i+.5)*TAU/8, z+h*.68)
             with at(*c, rot=(0, -14, math.degrees((i+.5)*TAU/8))):
@@ -955,8 +955,17 @@ def _():
                 box(.05, .012, .075, (0, 0, -.03), 'black', (0, 24, 0), b=.004)
         lamp((s*.115, -1.12, .56), (s*.28, -1, .18), .045, k, ribs=False)
     vent(.17, .06, 3, (0, -1.19, .44), k)
+    top = lambda y: float(np.interp(y, [-1.24, -1.16, -.95, -.65, -.35], [.47, .53, .66, .8, .88]))
+    for s in sides():          # bonnet scoops, stripes and brow over the lamps
+        tube([(s*.055, y, top(y)+.004) for y in np.linspace(-1.12, -.72, 12)], .016, w, 8, 0, flat=.3)
+        with at(s*.14, -.8, top(-.8)-.028, (28, s*16, 0)):
+            rbox(.09, .16, .03, (0, 0, 0), k, r=.012)
+            for i in range(4):
+                box(.066, .012, .012, (0, -.05+.032*i, .027), 'metal#9aa0a8', (30, 0, 0), b=.002)
+    with at(0, -.93, top(-.93)+.003, (32, 0, 0)):
+        lathe([(0, 0), (.072, 0), (.072, .006), (0, .007)], m=w, seg=36); text('27', .07, (0, -.03, .0085), 'plastic#17181c', t=.004, rot=(-90, 0, 0))
     # windshield
-    sheet(lambda u, v: ((u-.5)*(.44-.16*v), -.78+.34*v+.25*(2*u-1)**2, .8+.33*v-.06*(2*u-1)**2*(1-v)), 22, 10, 'gem#33506a', .006, soft=80)
+    sheet(lambda u, v: ((u-.5)*(.44-.18*v**1.5), -.78+.27*v+.25*(2*u-1)**2, .79+.23*v-.07*(2*u-1)**2*(1-v)-.05*(2*u-1)**4*v), 22, 10, 'gem#1c2836', .006, soft=80)
     # tunnel, running boards and seat
     loft([[(x*.2, y, .36+z) for x, z in ((-1, 0), (-1, .2), (-.85, .24), (.85, .24), (1, .2), (1, 0), (.96, 0), (.96, .19), (.82, .225), (-.82, .225), (-.96, .19), (-.96, 0))] for y in (-.1, 1.32)], 'metal#9aa0a8', soft=25)
     for s in sides():

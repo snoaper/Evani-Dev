@@ -256,7 +256,7 @@ def _():
 
 @asset('nature', 'firefly-jar-glowing', FF+' visual-novel life-sim', 'magic lantern night', 27000)
 def _():
-    lathe([(0, .002), (.04, .003), (.047, 0), (.053, .004), (.056, .012), (.0565, .055), (.056, .098), (.052, .11), (.0455, .118), (.0435, .123), (.0435, .131), (.0455, .133), (.0455, .136), (.042, .137), (.0405, .13), (.041, .118), (.048, .108), (.052, .096), (.0525, .055), (.052, .013), (.046, .008), (0, .0085)], m='glass', seg=56)
+    lathe([(0, .002), (.04, .003), (.047, 0), (.053, .004), (.056, .012), (.0565, .055), (.056, .098), (.052, .11), (.0455, .118), (.0435, .123), (.0435, .131), (.0455, .133), (.0455, .136), (.042, .137), (.0425, .13)], m='glass', seg=56)
     # embossed oval and seams on the glass
     for s in sides():
         tube([(.0568*math.sin(.42*math.cos(t)), s*-.0568*math.cos(.42*math.cos(t)), .058+.028*math.sin(t)) for t in np.arange(36)*TAU/36], .0008, 'glass', 6, 0, True)
@@ -910,6 +910,11 @@ def _():
         with at(0, -.06, .92, (90, 0, 0)):
             cushion(.34, .2, .1, m=c, tufts=(1, 1))
         extr(star(4, .038, .012), .01, (0, .085, .8), 'gold', b=.002)
+        # dark inlays, seams and orange tabs on the shell's front edges
+        for s in sides():
+            tube([(s*.312, -.075, .12), (s*.332, -.082, .35), (s*.338, -.084, .58), (s*.302, -.064, .72)], .011, d, 8, 6, flat=.6)
+            for z in (.14, .56):
+                screw((s*.35, -.09, z), (0, -1, 0), .007, 'steel')
         # spine and hoses at the back
         for k in range(6):
             rbox(.12-.006*k, .06, .1, (0, .1, .05+.115*k), d, r=.016)
@@ -1371,6 +1376,20 @@ def _():
     # sloped hull from stacked outlines
     o = lambda f, b, w, wf, wb: [(-wf, -f), (wf, -f), (w, -f+.7), (w, b-.35), (wb, b), (-wb, b), (-w, b-.35), (-w, -f+.7)]
     slabs([(.5, o(1.75, 1.85, 1.05, .7, .85)), (.72, o(2.3, 2.02, 1.25, .8, 1.05)), (.8, o(2.32, 2.05, 1.27, .8, 1.05)), (1.13, o(1.5, 1.9, 1.1, .75, .95)), (1.18, o(1.35, 1.85, 1.0, .7, .9))], c, soft=20)
+    # unit markings: numbers, stripes and stars on the skirts and hull
+    for s in sides():
+        with at(s*1.972, -1.4, .7, (0, 0, 90*s)):
+            text('21', .17, (0, -.006, -.17), 'paint#e8e4d0', t=.006)
+        with at(s*1.972, 1.4, .61, (0, 0, 90*s)):
+            extr(star(5, .11, .044), .008, (0, -.006, 0), 'paint#e8e4d0', b=0); torus(.135, .008, (0, -.006, 0), 'paint#e8e4d0', axis='y', seg=36, seg2=5)
+        for k in range(3):       # hazard bars on the pod noses
+            box(.05, .5, .006, (s*1.58-.14+.14*k, -1.45, .981), 'paint#d8a020', (0, 0, 28), b=0)
+        for y in (-.75, -.05, .65, 1.35):
+            box(.62, .02, .012, (s*1.58, y, .974), 'black', b=0)
+            for k in (-.2, .2):
+                bolt((s*1.58+k, y+.3, .98), (0, 0, 1), .018, 'steel', washer=False)
+        with at(s*1.58, .3, .98):          # filler cap
+            lathe([(0, 0), (.09, 0), (.095, .008), (.09, .022), (.05, .026), (0, .026)], m=c2, seg=28); rbox(.1, .02, .018, (0, 0, .024), d, r=.006)
     # reactive armour tiles on the glacis
     for r_ in range(2):
         for i in range(4):

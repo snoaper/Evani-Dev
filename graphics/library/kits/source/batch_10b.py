@@ -332,20 +332,20 @@ def _():
 
     def wall(sd, mir):
         """Brick outline with a stepped, broken top; x runs from the free end to the corner."""
-        H = lambda t: np.interp(t, [0, .12, .3, .45, .6, .72, .86, 1], [1.0, 1.9, 2.3, 3.1, 3.4, 4.6, 5.2, 5.9])
+        H = lambda t: np.interp(t, [0, .12, .3, .45, .6, .72, .86, 1], [1.0, 1.9, 2.65, 3.0, 5.1, 5.3, 5.5, 5.9])
         top = [(x-2.05, z) for x, z in ragged(4.05, H, .22, sd, .7)]
         o = A([(-2.05, 0), (2.0, 0)]+top[::-1])
-        hs = [archway(.88, 1.45, 10)+[x, z] if i != 1 or not mir else rrect(.82, 1.4, .001, 1, x, z+.7) for i, (x, z) in enumerate(wins)]
+        hs = [archway(.86, 1.43, 10)+[x, z] if i != 1 or not mir else rrect(.86, 1.43, .001, 1, x, z+.7) for i, (x, z) in enumerate(wins)]
         extr(o, .3, (0, 0, 0), b, b=0, holes=hs)
         # surviving plaster inside, cracked back from the edges
         g = np.random.default_rng(sd)
-        pl = [(-1.3, .25), (1.8, .25), (1.8, 2.7), (.9, 2.62), (.55, 2.3), (.1, 2.75), (-.2, 2.45), (-.95, 1.9), (-1.05, 1.1), (-1.5, .7)]
-        extr(spline(pl, 2, True)+g.normal(0, .02, (20, 2)), .035, (0, -.16, 0), 'plaster#9fae9c' if mir else 'plaster#b8a98a', b=0, holes=[rrect(1.0, 1.55, .02, 2, x, z+.7) for x, z in wins[:2]])
+        pl = [(-1.3, .25), (1.8, .25), (1.8, 2.78), (.9, 2.74), (.45, 2.74), (.13, 2.45), (.1, 1.5), (.06, .92), (-1.0, .9), (-1.3, .65)]
+        extr(spline(pl, 2, True)+g.normal(0, .02, (20, 2)), .035, (0, -.16, 0), 'plaster#9fae9c' if mir else 'plaster#b8a98a', b=0, holes=[rrect(1.0, 1.55, .02, 2, x, z+.7) for x, z in wins[:1]])
         extr(spline([(1.2, 3.1), (1.8, 3.1), (1.8, 4.7), (1.62, 4.55), (1.5, 4.2), (1.3, 3.9)], 2, True)+g.normal(0, .015, (12, 2)), .035, (0, -.16, 0), 'plaster#a88f78', b=0)
         for i, (x, z) in enumerate(wins):
             box(1.08, .46, .09, (x, 0, z-.094), c, b=.015)
             if i < 2:
-                surround(.82, 1.4, .13, .37, 'stone#8f897c', (x, .012, z+.004), 7, 10)
+                surround(.82, 1.4, .13, .37, 'stone#8f897c', (x, .019, z+.007), 7, 10)
             # splintered sashes and glass teeth
             if i != 2:
                 for s in sides():
