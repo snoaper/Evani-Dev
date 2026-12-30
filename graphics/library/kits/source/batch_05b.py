@@ -1938,8 +1938,8 @@ def _():
         box(.85, .006, .78, (0, y*.28, 1.06), 'glass', b=0)
     box(.86, .54, .02, (0, 0, 1.05), 'steel', b=0); torus(.022, .005, (0, .3, 1.42), 'gold', axis='y', seg=14, seg2=5)
     # heap of popcorn: each piece a burst of small lobes
-    c = [((.38*math.cos(a)*r_, .22*math.sin(a)*r_), r_) for a, r_ in ((i*2.39996, math.sqrt((i+.5)/150)) for i in range(150))]
-    ball(1, (0, 0, 1.07), 'wax#f0e2b4', s=(.37, .22, .255), seg=22, rows=12, lo=0)
+    c = [((.38*math.cos(a)*r_, .22*math.sin(a)*r_), r_) for a, r_ in ((i*2.39996, math.sqrt((i+.5)/200)) for i in range(200))]
+    ball(1, (0, 0, 1.07), 'wax#f0e2b4', s=(.36, .212, .24), seg=18, rows=9, lo=0)
     VV, FF, CC = [], [], []
     b0, f0 = ico(0)
     for (x, y), q in c:
