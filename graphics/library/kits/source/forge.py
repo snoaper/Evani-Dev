@@ -52,11 +52,14 @@ KINDS = {
     'food': ('#d8a45a', 0, .6, 'plaster', .2), 'gloss': ('#c0392b', 0, .22, 'glaze', .5),
     'soil': ('#5b4230', 0, .97, 'stone', .8), 'sand': ('#d8bf8a', 0, .97, 'plaster', .8),
     'snow': ('#eef3f8', 0, .8, 'plaster', 1), 'bone': ('#ded3b8', 0, .65, 'plaster', .5),
-    'leaf': ('#4f8a3a', 0, .7, None, 1), 'wax': ('#ead9ae', 0, .45, None, 1),
+    'leaf': ('#4f8a3a', 0, .7, None, 1), 'moss': ('#5f7f2f', 0, .97, 'moss', .26),
+    # cards: one picture with a cut-out outline per face, laid out by emit(..., uv=)
+    'spray': ('#4f8a3a', 0, .62, 'spray', 1), 'needles': ('#3a6a48', 0, .7, 'needles', 1), 'fire': ('#ffffff', 0, 1, 'fire', 1), 'wax': ('#ead9ae', 0, .45, None, 1),
     'carbon': ('#2b2d31', .3, .4, 'cloth', .05), 'gem': ('#c0243a', .1, .06, None, 1),
     'glass': ('#bcd6dc', 0, .05, None, 1), 'liquid': ('#3a7bd0', 0, .08, None, 1),
     'glow': ('#ffd27a', 0, .5, None, 1), 'screen': ('#3fc8ff', 0, .3, None, 1),
 }
+CARDS = 'spray', 'needles', 'fire'
 # kinds whose edges rub through, with the bare colour and how readily
 WEAR = {'enamel': ('#b4b8bc', .8), 'metal': ('#c9ccd0', .74), 'iron': ('#a9abaf', .72), 'rust': ('#a98a72', .7)}
 ALIAS = {
@@ -83,9 +86,16 @@ def _material(spec):
     base = KINDS[kind]
     c = lin('#'+h if h else base[0])
     out = {'name': spec, 'pbrMetallicRoughness': {'metallicFactor': base[1], 'roughnessFactor': base[2]}}
+    if kind in CARDS:
+        look = {'baseColorFactor': [round(float(x), 4) for x in np.minimum(c*1.25, 1)]+[1], 'metallicFactor': 0, 'roughnessFactor': base[2]}
+        out.update(pbrMetallicRoughness=look, doubleSided=True, alphaMode='MASK', alphaCutoff=.42)
+        if kind == 'fire':
+            out.update(alphaMode='BLEND', emissiveFactor=[1, 1, 1])
+            look['baseColorFactor'] = [.25, .25, .25, 1]
+            del out['alphaCutoff']
+        return out, kind
     if base[3]:
         c = np.minimum(c/detail.mean(base[3]), 1)
-    if base[3]:
         out['pbrMetallicRoughness']['roughnessFactor'] = round(min(1, base[2]/detail.mean_rough(base[3])), 4)
     alpha = {'glass': .2, 'liquid': .9}.get(kind, 1)
     out['pbrMetallicRoughness']['baseColorFactor'] = [round(float(x), 4) for x in c]+[alpha]
@@ -127,7 +137,7 @@ def tile_of(spec):
 
 # ---- state ---------------------------------------------------------------------------------
 class Part:
-    __slots__ = 'V F mat node local grain soft tint uvo block edge'.split()
+    __slots__ = 'V F mat node local grain soft tint uvo block edge uv nrm'.split()
 
 
 BUDGET = 28000  # triangles a model may reach when faces are split for shading
@@ -226,7 +236,7 @@ def sides(*signs):
     yield from (signs or (-1, 1))
 
 
-def emit(V, F, m, at_=(0, 0, 0), rot=(0, 0, 0), grain=None, soft=50, tint=None):
+def emit(V, F, m, at_=(0, 0, 0), rot=(0, 0, 0), grain=None, soft=50, tint=None, uv=None, nrm=None):
     V, F = np.asarray(V, float).reshape(-1, 3), np.asarray(F, int).reshape(-1, 3)
     M = S.stack[-1] @ mat4(at_, rot)
     p = Part()
@@ -242,6 +252,9 @@ def emit(V, F, m, at_=(0, 0, 0), rot=(0, 0, 0), grain=None, soft=50, tint=None):
     p.uvo = np.array([S.count*.377 % 1, S.count*.619 % 1])
     p.block = False
     p.edge = None
+    # optional hand-laid texture coordinates and normals, one per vertex
+    p.uv = uv
+    p.nrm = None if nrm is None else np.asarray(nrm, float) @ np.linalg.inv(M[:3, :3])
     S.parts.append(p)
     return p
 
@@ -843,6 +856,8 @@ def corner_normals(V, F, soft):
 def refine(p, lim, cap=6000):
     """Split long edges in place, so shading baked per vertex has somewhere to live."""
     loc = p.local if len(p.local) == len(p.V) else p.V
+    if p.uv is not None:
+        return
     n = len(p.V)
     tint = p.tint if isinstance(p.tint, np.ndarray) else np.zeros((n, 3))
     edge = np.zeros(n) if p.edge is None else p.edge
@@ -911,6 +926,9 @@ def corners(p):
     pos = p.V[F].reshape(-1, 3)
     al = np.ones(len(pos)) if p.edge is None or not p.mat.startswith('wear#') else p.edge[F].reshape(-1)
     nor = corner_normals(p.V, F, p.soft)
+    if p.nrm is not None:
+        nor = p.nrm[F].reshape(-1, 3)
+        nor = nor/np.maximum(np.linalg.norm(nor, axis=1), 1e-12)[:, None]
     L = p.local if len(p.local) == len(p.V) else p.V
     q = L[F]
     fn = np.cross(q[:, 1]-q[:, 0], q[:, 2]-q[:, 0])
@@ -933,6 +951,8 @@ def corners(p):
     uv = uv.reshape(-1, 2)*min(max(ext, .01), 100)/tile_of(p.mat)+p.uvo
     if not material(p.mat)[1]:
         uv[:] = 0
+    if p.uv is not None:
+        uv = p.uv[F].reshape(-1, 2)
     if p.tint is None:
         col = np.ones((len(pos), 3))
     elif isinstance(p.tint, np.ndarray):
@@ -1057,8 +1077,8 @@ def write(path, name, extras):
     def texture(kind, which):
         k = kind, which
         if k not in img_id:
-            raw = detail.chips() if kind == 'chips' else detail.jpeg(kind, which)
-            images.append({'name': f'{kind}-{which}', 'mimeType': 'image/png' if kind == 'chips' else 'image/jpeg', 'bufferView': view(raw)})
+            raw = detail.chips() if kind == 'chips' else detail.card(kind) if kind in CARDS else detail.jpeg(kind, which)
+            images.append({'name': f'{kind}-{which}', 'mimeType': 'image/png' if kind == 'chips' or kind in CARDS else 'image/jpeg', 'bufferView': view(raw)})
             textures.append({'source': len(images)-1, 'sampler': 0})
             img_id[k] = len(textures)-1
         return img_id[k]
@@ -1068,7 +1088,9 @@ def write(path, name, extras):
             d, tex = material(spec)
             if tex:
                 d['pbrMetallicRoughness']['baseColorTexture'] = {'index': texture(tex, 'base')}
-                if tex != 'chips':
+                if tex == 'fire':
+                    d['emissiveTexture'] = {'index': texture(tex, 'base')}
+                if tex != 'chips' and tex not in CARDS:
                     d['normalTexture'] = {'index': texture(tex, 'normal')}
                     i = texture(tex, 'orm')
                     d['occlusionTexture'] = {'index': i}
@@ -1128,6 +1150,8 @@ def overlaps():
     from embreex.mesh_construction import TriangleMesh
     T, own = [], []
     for i, p in enumerate(S.parts):
+        if p.uv is not None:
+            continue
         T.append(p.V[p.F])
         own += [i]*len(p.F)
     T, own = np.vstack(T), np.array(own)
