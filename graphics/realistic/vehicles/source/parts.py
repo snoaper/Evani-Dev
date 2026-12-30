@@ -100,7 +100,7 @@ def seat(mat='cloth', high=.64):
     back = pad((.11, .30, high), .05, mat, puff=.012, n=5)
     for s in (-1, 1):
         back.join(pad((.15, .11, high * .85), .05, mat, puff=.01, n=4), at=(.025, s * .19, -.04))
-    back.join(pad((.10, .27, .18), .05, mat, puff=.012, n=8), at=(.01, 0, high / 2 + .13))
+    back.join(pad((.10, .27, .18), .05, mat, puff=.012, n=8), at=(.01, 0, high / 2 + .095))
     for s in (-1, 1):
         back.join(tube([(0, s * .06, high / 2 - .02), (0, s * .06, high / 2 + .1)], .006, 'steel', 10))
     lean = -.28
@@ -130,6 +130,6 @@ def mirror(mat='paint'):
     m = shell(lambda t: .085 - .02 * t, lambda t: -.045, lambda t: .118 * (1 - .22 * abs(2 * t - 1) ** 3),
               lambda x: .15 + .1 * x, lambda x: .0, corner=(.11, .03), power=(2.2, 4), fillet=.03, crown=.012,
               rows=7, cols=(9, 4, 6), cap=4, mat=mat).both()
-    m.join(pad((.004, .19, .115), .002, 'chrome'), at=(-.047, 0, .075))
+    m.join(pad((.004, .185, .098), .002, 'chrome'), at=(-.0465, 0, .070))
     m.join(pad((.07, .16, .03), .012, 'trim'), at=(.01, -.12, .012))
     return m

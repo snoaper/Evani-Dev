@@ -298,19 +298,40 @@ def outline(points, axes=(0, 2), radius=.03, mirror=False):
     hi = [max(p[k] for p in poly) + .06 for k in (0, 1)]
     i, j = axes
 
+    size, cells = .04, {}
+    reach = size * .7072
+
+    def to(x, y, seg):
+        (ax, ay), (bx, by) = seg
+        dx, dy = bx - ax, by - ay
+        t = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy or 1)
+        t = 0. if t < 0 else 1. if t > 1 else t
+        return (x - ax - dx * t) ** 2 + (y - ay - dy * t) ** 2
+
+    def within(x, y):
+        inside = False
+        for (ax, ay), (bx, by) in segs:
+            if (ay > y) != (by > y) and x < ax + (y - ay) / (by - ay) * (bx - ax):
+                inside = not inside
+        return inside
+
+    def cell(c):
+        # Only the segments that can be nearest somewhere in this square, and its side if it is clear of the curve
+        x, y = (c[0] + .5) * size, (c[1] + .5) * size
+        d = [math.sqrt(to(x, y, s)) for s in segs]
+        least = min(d)
+        cells[c] = [s for s, q in zip(segs, d) if q <= least + 2 * reach + 1e-9], (within(x, y) if least > reach else None)
+        return cells[c]
+
     def f(v):
         x, y = v[i], v[j]
         if x < lo[0] or y < lo[1] or x > hi[0] or y > hi[1]:
             return .06
-        best, inside = 1e9, False
-        for (ax, ay), (bx, by) in segs:
-            dx, dy = bx - ax, by - ay
-            t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy or 1))
-            d = (x - ax - dx * t) ** 2 + (y - ay - dy * t) ** 2
-            best = d if d < best else best
-            if (ay > y) != (by > y) and x < ax + (y - ay) / (by - ay) * dx:
-                inside = not inside
-        d = math.sqrt(best)
+        c = (int(x // size), int(y // size))
+        some, inside = cells.get(c) or cell(c)
+        d = math.sqrt(min([to(x, y, s) for s in some]))
+        if inside is None:
+            inside = within(x, y)
         return -d if inside else d
     return f
 
@@ -335,15 +356,17 @@ def shell(front, rear, width, top, base, plan=None, corner=(.5, .4), power=(2.6,
 
     def rim(t):
         xf, xr, w, pts = front(t), rear(t), width(t), []
-        a, b = xf - corner[0], xr + corner[1]
+        fit = min(1., .62 * (xf - xr) / (corner[0] + corner[1]))      # keep some straight side on short roofs
+        c0, c1 = corner[0] * fit, corner[1] * fit
+        a, b = xf - c0, xr + c1
         for i in range(cols[0]):
             q = i / cols[0] * math.pi / 2
-            pts.append((a + corner[0] * math.cos(q) ** (2 / power[0]), w * math.sin(q) ** (2 / power[0])))
+            pts.append((a + c0 * math.cos(q) ** (2 / power[0]), w * math.sin(q) ** (2 / power[0])))
         for i in range(cols[1]):
             pts.append((a + (b - a) * i / cols[1], w))
         for i in range(cols[2] + 1):
             q = i / cols[2] * math.pi / 2
-            pts.append((b - corner[1] * math.sin(q) ** (2 / power[1]),
+            pts.append((b - c1 * math.sin(q) ** (2 / power[1]),
                         w * max(math.cos(q), 0.) ** (2 / power[1]) if i < cols[2] else 0.))
         return [(x, y * plan(x)) for x, y in pts]
     full = width(1.)
@@ -379,6 +402,8 @@ def shell(front, rear, width, top, base, plan=None, corner=(.5, .4), power=(2.6,
         k = min(fillet / max(up[2], .35), fillet * 2)
         mid = (p[0] + up[0] * k, max(p[1] + up[1] * k, 0.))
         end = (mid[0] + d[0] * fillet, max(mid[1] + d[1] * fillet, 0.))
+        if curves:                                # neighbours may not cross on tight corners
+            mid, end = (min(mid[0], curves[-1][1][0]), mid[1]), (min(end[0], ring[-1][0]), end[1])
         curves.append((p, mid + (deck(*mid),), end + (deck(*end),)))
         ring.append(end)
     for i in range(1, bend + 1):

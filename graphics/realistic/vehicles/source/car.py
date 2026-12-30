@@ -1,11 +1,22 @@
-"""Cars built from two cut shells: the lower body and the glasshouse."""
+"""Builds a car from a design: a lower body and a glasshouse (or one shell for vans), cut into real panels.
+
+`car_designs.py` holds the measurements of each vehicle. Run `python3 car.py <id> ...` to build.
+"""
 import math
+import sys
 
 from parts import brake, mirror, seat, steering, wheel
 from slim import slim
-from surf import (Mesh, add, bend, circle, clamp, facing, lathe, outline, pad, shell, smooth, spline, tube)
+from surf import (Mesh, add, circle, clamp, facing, lathe, outline, pad, shell, tube)
 
-GAP, HALF = .0021, 25800                         # panel gap from its centre line; triangles in half a body
+GAP, LIMIT = .0021, 97500                        # panel gap from its centre line; triangles in a vehicle
+SIDE, FRONT, BACK, UP = facing(1, 1, .30), facing(0, 1, .30), facing(0, -1, .25), facing(2, 1, .45)
+
+
+def sym(points, axis=0):
+    """Close a half outline by mirroring it; `axis` is the place of y in each point."""
+    back = [tuple(-x if i == axis else x for i, x in enumerate(p)) for p in reversed(points) if abs(p[axis]) > 1e-6]
+    return [tuple(p) for p in points] + back
 
 
 def turned(points, angle, nose, radius=.02):
@@ -24,10 +35,9 @@ def seam(meshes, dist, where=None, mats=('paint',), gap=GAP):
             m.t = [t for t in m.t if t[3] != 'gap']
 
 
-def pick(m, mat, d=0., to=None):
+def pick(m, mat, d=0., to=None, flip=False):
     """Copy one material out of a mesh, moved along its normals."""
-    o = Mesh()
-    ids = {}
+    o, ids = Mesh(), {}
     for a, b, c, k in m.t:
         if k == mat:
             tri = []
@@ -35,219 +45,309 @@ def pick(m, mat, d=0., to=None):
                 if i not in ids:
                     ids[i] = len(o.v)
                     o.v.append(add(m.v[i], m.n[i], d))
-                    o.n.append(m.n[i])
+                    o.n.append(tuple(-x for x in m.n[i]) if flip else m.n[i])
                 tri.append(ids[i])
-            o.t.append(tuple(tri) + (to or mat,))
+            o.t.append((tuple(tri[::-1]) if flip else tuple(tri)) + (to or mat,))
     return o
 
 
-def hatchback():
-    fx, rx, wr = 1.32, -1.32, .322
-    low = dict(
-        front=spline([(0, 2.05), (.18, 2.13), (.42, 2.155), (.62, 2.13), (.82, 2.06), (1, 1.96)]),
-        rear=spline([(0, -1.96), (.2, -2.06), (.42, -2.08), (.7, -2.03), (.86, -2.00), (1, -1.97)]),
-        width=spline([(0, .835), (.10, .868), (.30, .872), (.50, .882), (.66, .899), (.70, .900), (.76, .886), (1, .842)]),
-        top=spline([(2.2, .735), (1.96, .795), (1.6, .885), (1.2, .945), (.9, .965), (0, .955), (-1.0, .985), (-1.6, 1.005), (-2.1, 1.005)]),
-        base=spline([(2.15, .185), (1.7, .16), (.9, .165), (-.9, .175), (-1.7, .2), (-2.1, .27)]),
-        plan=spline([(2.2, .955), (1.6, .985), (.9, 1), (-.9, 1), (-1.6, .985), (-2.1, .95)]))
-    body = shell(**low, corner=(.62, .46), power=(2.35, 2.7), fillet=.055, crown=.035,
-                 flare=((fx, wr, .345, .016), (rx, wr, .345, .020)), rows=30, cols=(26, 66, 22), cap=9)
-    cabin = shell(front=lambda t: 1.27 - 1.00 * t ** 1.12, rear=lambda t: -1.985 + .30 * t ** 1.5,
-                  width=lambda t: .822 - .20 * t ** 1.15,
-                  top=spline([(.6, 1.375), (.3, 1.43), (-.2, 1.462), (-.9, 1.452), (-1.5, 1.41), (-1.75, 1.385)]),
-                  base=lambda x: .905, corner=(.62, .40), power=(2.5, 2.8), fillet=.060, crown=.045,
-                  rows=16, cols=(18, 34, 18), cap=8)
-    both = (body, cabin)
-    side, front, back, up = facing(1, 1, .30), facing(0, 1, .30), facing(0, -1, .25), facing(2, 1, .45)
+class Probe:
+    """Where a straight line along one axis meets the outside of a mesh."""
 
-    # Drop what the two shells hide from each other
-    cabin.cut(lambda v: v[2] - low['top'](v[0]) + .035 * (v[1] / .842) ** 2 + .070, inside='drop')
-    foot = [(x, y) for x, y, z in cabin.v[:71]]
-    well = outline([(x - .04 * (x > .5) + .04 * (x < -1.5), y * .955) for x, y in foot[::3]] +
-                   [(x - .04 * (x > .5) + .04 * (x < -1.5), -y * .955) for x, y in foot[-2:0:-3]], (0, 1), .001)
-    body.cut(well, 0, 'drop', up)
+    def __init__(self, meshes, axis, sign=1, cell=.05):
+        self.axis, self.sign, self.cell, self.bins = axis, sign, cell, {}
+        self.u, self.w = [k for k in range(3) if k != axis]
+        for m in meshes:
+            for t in m.t:
+                p = [m.v[i] for i in t[:3]]
+                a, b = [q[self.u] for q in p], [q[self.w] for q in p]
+                for i in range(int(min(a) // cell), int(max(a) // cell) + 1):
+                    for j in range(int(min(b) // cell), int(max(b) // cell) + 1):
+                        self.bins.setdefault((i, j), []).append(p)
 
-    # Wheel arches
-    for x in (fx, rx):
-        ring = circle(x, wr, .352)
+    def __call__(self, a, b, default=None):
+        best = None
+        for p in self.bins.get((int(a // self.cell), int(b // self.cell)), ()):
+            (x0, y0), (x1, y1), (x2, y2) = ((q[self.u], q[self.w]) for q in p)
+            d = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
+            if abs(d) < 1e-12:
+                continue
+            s = ((a - x0) * (y2 - y0) - (x2 - x0) * (b - y0)) / d
+            t = ((x1 - x0) * (b - y0) - (a - x0) * (y1 - y0)) / d
+            if s > -.01 and t > -.01 and s + t < 1.01:
+                v = p[0][self.axis] * (1 - s - t) + p[1][self.axis] * s + p[2][self.axis] * t
+                best = v if best is None or v * self.sign > best * self.sign else best
+        return default if best is None else best
+
+
+def blades(front, f, z0, z1, step, depth=.022, r=.0035, wide=1.1, mat='black', lean=.5):
+    """Grille bars that follow the bodywork, inside outline f. Left half only."""
+    m, z = Mesh(), z0
+    while z < z1:
+        run = []
+        for i in range(int(wide / .02) + 1):
+            y = i * .02
+            x = front(y, z)
+            if x is not None and f((x, y, z)) < -.001:
+                run.append((x - depth, y, z))
+            elif len(run) > 1:
+                m.join(tube(run, r, mat, 6))
+                run = []
+            else:
+                run = []
+        if len(run) > 1:
+            m.join(tube(run, r, mat, 6))
+        z += step
+    return m
+
+
+def frame(mesh, mat, f, keep, depth=.05):
+    mesh.lip((mat,), depth, .002, steps=1, keep=lambda p: abs(f(p)) < .0025 and keep(p))
+
+
+def build(s):
+    """Design to (mesh, pivots, wheel copies)."""
+    from car_designs import BASE
+    s = {**BASE, **s}
+    (fx, rx), wr = s['axles'][:2], s['tyre'][0]
+    axles, belt, half = s['axles'], s['belt'], s['half']
+    arch = wr + s['arch']
+    low = {'corner': (.62, .46), 'power': (2.35, 2.7), 'fillet': .055, 'crown': .035, 'rows': 30,
+           'cols': (26, 66, 22), 'cap': 9, **s['low']}
+    body = shell(**low, flare=[(x, wr, arch - .007, s['flare']) for x in axles])
+    shells, cabin = (body,), None
+    ahead, behind = (lambda n, p: p[0] > fx - .3 and n[2] < .9), (lambda n, p: p[0] < rx + .3 and n[2] < .9)
+    nose, tail = max(p[0] for p in body.v), min(p[0] for p in body.v)
+    if s['cab']:
+        hi = {'corner': (.62, .40), 'power': (2.5, 2.8), 'fillet': .06, 'crown': .045, 'rows': 16,
+              'cols': (18, 34, 18), 'cap': 8, **s['cab']}
+        cabin = shell(**hi)
+        shells = (body, cabin)
+        n = sum(hi['cols']) + 1
+        wide, foot = low['width'](1), []
+        for i in range(n):                       # the glasshouse outline where it meets the lower body
+            col = [cabin.v[i + n * k] for k in range(hi['rows'])]
+            foot.append(next((p for p in col if p[2] > low['top'](p[0]) - low['crown'] * (p[1] / wide) ** 2 - .035), col[0])[:2])
+        cabin.cut(lambda v: v[2] - low['top'](v[0]) + low['crown'] * (v[1] / wide) ** 2 + .070, inside='drop')
+        x0, x1 = min(p[0] for p in foot), max(p[0] for p in foot)
+        near = [(clamp(x, x0 + .04, x1 - .04), y * .955) for x, y in foot]
+        body.cut(outline(near[::3] + [(x, -y) for x, y in near[-2:0:-3]], (0, 1), .001), 0, 'drop', UP)
+    upper, deck = cabin or body, hi if cabin else low
+    glazed = facing(1, 1, .15)
+
+    # Wheel arches and their liners
+    for x in axles:
+        ring = circle(x, wr, arch)
         body.near(ring, .03)
         body.cut(ring, inside='drop')
         body.lip(('paint',), .045, .003, steps=1, keep=lambda p: abs(ring(p)) < .003)
-        arch = lathe([(.364, .56), (.366, .60), (.366, .80)], 'liner', 48)
-        arch.t = [(a, c, b, m) for a, b, c, m in arch.t if min(arch.v[a][2], arch.v[b][2], arch.v[c][2]) > -.16]
-        arch.n = [tuple(-q for q in n) for n in arch.n]
-        body.join(arch, at=(x, 0, wr))
-        disc = lathe([(.366, .56), (.0, .56)], 'liner', 48)
-        disc.t = [t for t in disc.t if all(disc.v[i][2] > -.17 for i in t[:3])]
-        body.join(disc, at=(x, 0, wr))
+        a, b, top = arch + .012, half - .10, s['tyre'][2]
+        tub = lathe([(a, half - top - .14), (a, b)], 'liner', 48)
+        tub.t = [(p, r, q, m) for p, q, r, m in tub.t]
+        tub.n = [tuple(-q for q in n) for n in tub.n]
+        tub.join(lathe([(a, half - top - .14), (.0, half - top - .14)], 'liner', 48))
+        tub.t = [t for t in tub.t if all(tub.v[i][2] > s['floor'] - wr - .02 for i in t[:3])]
+        body.join(tub, at=(x, 0, wr))
 
-    # Glass: a black printed band, then the pane, all from one curve
-    dlo = outline([(.72, .965, .02), (.47, 1.125, .3), (-.06, 1.325, .12), (-.5, 1.362, .5), (-1.12, 1.338, .10), (-1.52, 1.20, .06),
-                   (-1.62, 1.045, .05), (-.4, .985, .8)], (0, 2), .05)
-    cabin.near(dlo, .04, where=side)
-    cabin.cut(dlo, .012, 'trim', side)
-    cabin.cut(dlo, 0., 'glass', side, ('trim',))
-    pillar = outline([(-.300, .9), (-.232, .9), (-.286, 1.42), (-.354, 1.42)], (0, 2), .002)
-    cabin.near(pillar, .03, where=side, mats=('glass',))
-    cabin.cut(pillar, 0, 'gloss', side, ('glass',))
-    pillar2 = outline([(-1.172, .9), (-1.112, .9), (-1.142, 1.45), (-1.202, 1.45)], (0, 2), .002)
-    cabin.near(pillar2, .03, where=side, mats=('glass',))
-    cabin.cut(pillar2, 0, 'gloss', side, ('glass',))
-    screen = outline([(-.67, .93, .05), (.67, .93, .05), (.525, 1.385, .06), (0, 1.41, .6), (-.525, 1.385, .06)], (1, 2))
-    wide = facing(0, 1, .12)
-    cabin.near(screen, .05, where=wide)
-    cabin.cut(screen, 0, 'gloss', wide)
-    cabin.cut(screen, -.030, 'glass', wide, ('gloss',))
-    rear = outline([(-.66, 1.045, .07), (.66, 1.045, .07), (.52, 1.345, .07), (0, 1.36, .6), (-.52, 1.345, .07)], (1, 2))
-    cabin.cut(rear, 0, 'gloss', back)
-    cabin.cut(rear, -.026, 'glass', back, ('gloss',))
+    # Glass: a black printed band, then the pane
+    for pts in s['side_glass']:
+        f = outline(pts, (0, 2), .05)
+        for m in shells[-1:]:
+            m.near(f, .04, where=glazed)
+            m.cut(f, .012, s['glass_frame'], glazed)
+            m.cut(f, 0., s['side_pane'], glazed, (s['glass_frame'],))
+    for x0, x1, w in s['pillars']:
+        f = outline([(x0 - w, belt - .02), (x0 + w, belt - .02), (x1 + w, s['roof']), (x1 - w, s['roof'])], (0, 2), .002)
+        upper.near(f, .03, where=glazed, mats=(s['side_pane'],))
+        upper.cut(f, 0, 'gloss', glazed, (s['side_pane'],))
+    screens = []
+    for pts, where, band in ((s['screen'], facing(0, 1, .12), .030), (s['rear_glass'], facing(0, -1, .10), .026)):
+        if pts:
+            f = outline(sym(pts), (1, 2))
+            screens.append(f)
+            upper.near(f, .05, where=where)
+            upper.cut(f, 0, 'gloss', where)
+            upper.cut(f, -band, 'glass', where, ('gloss',))
+
+    for f in s['chop']:                          # open tops lose their roof
+        upper.cut(f, 0, 'drop', mats=('paint', 'gloss', 'glass', 'trim'))
+    for f in s['bed']:
+        body.cut(f, 0, 'drop', UP)
 
     # Lamps
-    lampf = turned([(.42, .628, .02), (.80, .640, .05), (1.10, .752, .015), (.90, .775, .3), (.48, .712, .03)], 38, 2.15)
-    ahead, behind = (lambda n, p: p[0] > 1), (lambda n, p: p[0] < -1)
-    body.near(lampf, .025, where=ahead)
-    body.cut(lampf, .0025, 'trim', ahead)
-    body.cut(lampf, 0, 'lens', ahead, ('trim',))
-    lampr = turned([(-.99, .885, .01), (-.93, .930, .03), (-.50, .915, .03), (-.42, .880, .02), (-.50, .815, .03), (-.80, .800, .05)], 145, -2.08)
-    body.near(lampr, .025, where=behind)
-    body.cut(lampr, .0025, 'trim', behind)
-    body.cut(lampr, 0, 'redlens', behind, ('trim',))
+    lamps = []
+    for pts, angle, end, where, mat in [(p, a, nose, ahead, 'lens') for a, p in s['head']] + [(p, a, tail, behind, 'redlens') for a, p in s['tail']]:
+        f = turned(pts, angle, end)
+        lamps.append((f, mat))
+        for m in shells:
+            m.near(f, .025, where=where)
+            m.cut(f, .0025, 'trim', where)
+            m.cut(f, 0, mat, where, ('trim',))
 
-    # Nose and tail trims
-    grille = outline([(-.50, .235, .03), (.50, .235, .03), (.60, .43, .04), (.46, .50, .03), (-.46, .50, .03), (-.60, .43, .04)], (1, 2))
-    slot = outline([(-.40, .655, .01), (.40, .655, .01), (.42, .690, .01), (-.42, .690, .01)], (1, 2))
-    duct = turned([(.64, .27, .02), (.84, .29, .02), (.86, .46, .02), (.74, .42, .02)], 32, 2.15)
-    for f, w in ((grille, front), (slot, front), (duct, ahead)):
+    # Openings in the nose, with real bars behind them
+    probe = Probe((body,), 0)
+    openings = [(outline(sym(p), (1, 2)), FRONT, p, st) for p, st in s['grilles']] + [(turned(p, a, nose), ahead, None, st) for a, p, st in s['ducts']]
+    bars = Mesh()
+    for f, w, pts, step in openings:
         body.near(f, .03, where=w)
-        body.cut(f, .008, 'gloss', w)
-        body.cut(f, 0, 'hole', w, ('gloss',))
-    mesh = pick(body, 'hole', -.030, 'black')
-    back_of = pick(body, 'hole', -.055, 'liner')
+        body.cut(f, .008, s['grille_frame'], w)
+        body.cut(f, 0, 'hole', w, (s['grille_frame'],))
+        zs = [p[2] for t in body.t if t[3] == 'hole' for p in (body.v[t[0]],) if f(p) < .001]
+        if zs and step:
+            bars.join(blades(probe, f, min(zs) + step / 2, max(zs), step, mat=s['bar_mat'], r=s['bar_r']))
+    back_of = pick(body, 'hole', -.050, 'liner')
     body.t = [t for t in body.t if t[3] != 'hole']
-
-    def slats(v):
-        return .0085 - abs((v[2] + .003) % .030 - .015)
-    mesh.near(slats, .022, .02, mats=('black',))
-    mesh.cut(slats, 0, 'drop', mats=('black',))
-    mesh.lip(('black',), .014, .001, steps=1)
-    body.join(mesh).join(back_of)
-    body.lip(('gloss',), .058, .002, steps=1, keep=lambda p: p[0] > 1 and min(abs(f(p)) for f in (grille, slot, duct)) < .002)
-    diff = outline([(-.62, .1), (.62, .1), (.56, .40, .04), (-.56, .40, .04)], (1, 2))
-    body.cut(diff, 0, 'trim', back)
-    sill = outline([(1.6, .0), (1.6, .232), (-1.6, .245), (-1.6, .0)], (0, 2), .001)
-    body.cut(sill, 0, 'trim', side)
+    for f, *_ in openings:
+        frame(body, s['grille_frame'], f, lambda p: p[0] > fx)
+    for f, mat, where in s['zones']:
+        for m in shells:
+            m.near(f, .05, where=where)
+            m.cut(f, 0, mat, where)
 
     # Panel gaps
-    fdoor = outline([(.93, .29, .10), (.90, .80, .3), (.80, 1.03, .1), (-.02, 1.365, .12), (-.31, 1.388, .02), (-.262, .955, .02), (-.262, .29, .05)], (0, 2), .05)
-    rdoor = outline([(-.270, .29, .05), (-.270, .955, .02), (-.317, 1.388, .02), (-1.170, 1.364, .05), (-1.146, .97, .12), (-1.02, .72, .2), (-.92, .52, .15), (-.90, .29, .08)], (0, 2), .05)
-    skin = ('paint', 'trim', 'gloss', 'glass')
-    for f in (fdoor, rdoor):
-        seam(both, f, side, skin)
-    bonnet = outline([(1.90, -.60, .15), (1.985, -.3, .3), (1.985, .3, .3), (1.90, .60, .15), (1.62, .735, .3), (1.06, .745, .02), (1.21, .55, .3), (1.29, 0, .8), (1.21, -.55, .3), (1.06, -.745, .02), (1.62, -.735, .3)], (0, 1))
-    cowl = outline([(1.20, .55, .3), (1.28, 0, .8), (1.20, -.55, .3), (1.05, -.745, .02), (.8, -.745), (.8, .745), (1.05, .745, .02)], (0, 1))
-    body.cut(cowl, 0, 'trim', up)
-    seam((body,), bonnet, facing(2, 1, .2))
-    gate = outline([(-.72, .60, .05), (.72, .60, .05), (.76, .95, .1), (.60, 1.38, .10), (-.60, 1.38, .10), (-.76, .95, .1)], (1, 2))
-    seam(both, gate, back, ('paint', 'trim', 'redlens'))
-    bumpr = outline([(-1.60, .0), (-1.60, .20), (-1.69, .56, .05), (-1.95, .60, .05), (-2.4, .60), (-2.4, 0)], (0, 2), .02)
-    seam((body,), bumpr, None)
-    bumpf = outline([(1.60, 0), (1.655, .50, .05), (1.70, .63, .03), (2.0, .65, .05), (2.5, .65), (2.5, 0)], (0, 2), .02)
-    seam((body,), bumpf, None)
-    flap = outline([(-1.40, .80, .04), (-1.40, .93, .04), (-1.56, .93, .04), (-1.56, .80, .04)], (0, 2))
+    doors = [outline(p, (0, 2), .05) for p in s['doors']]
+    skin = ('paint', 'trim', 'gloss', s['side_pane'], s['glass_frame'], *s['paints'])
+    skin = tuple(dict.fromkeys(skin))
+    for f in doors:
+        seam(shells, f, SIDE, skin)
+    for f, where, mats in s['seams']:
+        seam(shells, f, where, mats + s['paints'])
 
     inside = Mesh()
-    # Door cards, seen when a door is open and through the glass
-    for f in (fdoor, rdoor):
-        card = pick(body, 'paint', -.055, 'plastic')
+    for f in doors:
+        card = pick(body, 'paint', -.055, 'plastic', True)
+        for k in s['paints']:
+            card.join(pick(body, k, -.055, 'plastic', True))
         card.cut(f, -.03, 'keep', mats=('plastic',))
-        card.t = [(a, c, b, 'plastic') for a, b, c, k in card.t if k == 'keep']
-        card.n = [tuple(-x for x in n) for n in card.n]
+        card.t = [(a, b, c, 'plastic') for a, b, c, k in card.t if k == 'keep' and card.v[a][1] > .2]
         inside.join(card)
-    # Lining on the inside of the roof and pillars
-    for k in ('paint', 'gloss', 'trim'):
-        sheet = pick(cabin, k, -.020, 'lining')
-        sheet.t = [(a, c, b, m) for a, b, c, m in sheet.t if min(sheet.v[i][2] for i in (a, b, c)) > .93]
-        sheet.n = [tuple(-x for x in n) for n in sheet.n]
+    for k in ('paint', 'gloss', 'trim', *s['paints']):
+        sheet = pick(upper, k, -.020, 'lining', True)
+        sheet.t = [t for t in sheet.t if min(sheet.v[i][2] for i in t[:3]) > belt + .025]
+        sheet.t = [t for t in sheet.t if max(sheet.v[i][2] - deck['top'](sheet.v[i][0]) + deck['crown'] * (sheet.v[i][1] / deck['width'](1)) ** 2 for i in t[:3]) < -.010]
         inside.join(sheet)
 
-    lens, red = pick(body, 'lens'), pick(body, 'redlens')
-    body.push('redlens', 0)
-    for m in both:
-        m.lip(('paint',), .018, .0012, steps=1, keep=lambda p: p[1] > .001 and p[2] > .2 and min(circle(x, wr, .352)(p) for x in (fx, rx)) > .004)
-        m.lip(('trim', 'gloss'), .019, .001, steps=1, keep=lambda p: p[1] > .001 and p[2] > .2 and not (p[0] > 1.5 and p[2] < .75))
+    lens, red = pick(body, 'lens'), pick(upper if cabin is None else body, 'redlens')
+    if cabin:
+        red.join(pick(cabin, 'redlens'))
+    for m in shells:
+        m.lip(('paint', *s['paints']), .018, .0012, steps=1, to='gap', keep=lambda p: p[1] > .001 and p[2] > s['floor'] and min(circle(x, wr, arch)(p) for x in axles) > .004)
+        m.lip(('trim', 'gloss'), .019, .001, steps=1, keep=lambda p: p[1] > .001 and p[2] > s['floor'] and all(abs(f(p)) > .012 for f, *_ in openings))
         m.push('glass', -.0025)
-    # Lamp interiors
-    bucket = Mesh()
-    bucket.join(pick(lens, "lens", -.055, "reflector"))
-    for y, r in ((.60, .031), (.70, .031)):
-        x, _, z = min(lens.v, key=lambda p: abs(p[1] - y) + abs(p[2] - .69 - (y - .6) * .25))
+        if s['side_pane'] == 'darkglass':
+            m.push('darkglass', -.0025)
+    # Lamp interiors: reflector bowl, projectors and light guides
+    bucket = pick(lens, 'lens', -.055, 'reflector')
+    skin_x = Probe((lens,), 0)
+    for y, z, r in s['projectors']:
+        x = skin_x(y, z)
+        if x is None:
+            print('projector misses the lamp', y, z)
+            continue
         x -= .035
         bucket.join(lathe([(r, -.004), (r * .85, .004), (r * .5, .010), (0, .012)], 'bulb', 24, 'x'), at=(x, y, z))
-        bucket.join(lathe([(r + .009, -.03), (r + .007, .004), (r + .002, .004), (r, -.004)], 'chrome', 24, 'x'),
-                    at=(x, y, z))
-    for glow, f, d in ((pick(lens, 'lens', -.018, 'drl'), lampf, .018), (pick(red, 'redlens', -.012, 'redin'), lampr, .012)):
-        k = glow.t[0][3]
+        bucket.join(lathe([(r + .009, -.03), (r + .007, .004), (r + .002, .004), (r, -.004)], 'chrome', 24, 'x'), at=(x, y, z))
+    for f, mat in lamps:
+        src, k, d = (lens, 'drl', .018) if mat == 'lens' else (red, 'redin', .012)
+        glow = pick(src, mat, -d, k)
         glow.cut(f, -.015, 'drop', mats=(k,))
-        glow.cut(lambda v: -f(v), .007, 'drop', mats=(k,))
+        glow.cut(lambda v: min(-f(v), .05), .007, 'drop', mats=(k,))
+        # keep only the ring that belongs to this lamp
+        glow.t = [t for t in glow.t if abs(f(glow.v[t[0]])) < .03]
         bucket.join(glow)
-    body.join(bucket)
-    body.join(pick(red, 'redlens', -.03, 'reflector'))
+    bucket.join(pick(red, 'redlens', -.03, 'redback'))
+    car = Mesh().join(body)
+    if cabin:
+        car.join(cabin)
+    car.join(inside).join(bucket).join(bars).join(back_of)
 
-    car = Mesh()
-    car.join(body).join(cabin).join(inside)
-    # Inner shell, seen only through gaps and glass
-    inner = shell(front=lambda t: 1.92, rear=lambda t: -1.93, width=lambda t: .795, top=lambda x: low['top'](x) - .055,
-                  base=lambda x: .175, corner=(.62, .46), power=(2.35, 2.7), fillet=.03, crown=.03, rows=5, cols=(8, 24, 8), cap=3, mat='liner')
-    for x in (fx, rx):
-        inner.cut(circle(x, wr, .366), inside='drop', mats=('liner',))
-    inner.cut(outline([(1.0, -.70), (1.0, .70), (-1.75, .70), (-1.75, -.70)], (0, 1), .1), inside='drop', where=facing(2, 1, .7), mats=('liner',))
+    # Inner shell and a closed floor, seen through gaps and glass
+    inner = shell(front=lambda t: min(nose, low['front'](t)) - .23, rear=lambda t: max(tail, low['rear'](t)) + .15, width=lambda t: half - .105,
+                  top=lambda x: min(low['top'](x), belt + .05) - .055, base=lambda x: s['floor'], corner=low['corner'], power=low['power'], fillet=.03,
+                  crown=.03, rows=5, cols=(8, 24, 8), cap=3, mat='liner')
+    x0, x1, y1 = s['well']
+    for x in axles:
+        inner.cut(circle(x, wr, arch + .014), inside='drop', mats=('liner',))
+    inner.cut(outline([(x0, -y1), (x0, y1), (x1, y1), (x1, -y1)], (0, 1), .1), inside='drop', where=facing(2, 1, .7), mats=('liner',))
     car.join(inner)
-    car.join(pad((3.1, .80, .02), .005, 'liner'), at=(.0, .40, .19))
-    # Handles, side repeaters
-    for x in (-.10, -.75):
-        z = .800
-        car.join(tube([(x + .10, .893, z), (x + .085, .915, z + .002), (x, .921, z + .004), (x - .085, .915, z + .004), (x - .10, .893, z + .003)],
-                      [.010, .0115, .012, .0115, .010], 'paint', 10))
-    d1, d2 = (lambda p: p[1] > .3 and fdoor(p) < 0), (lambda p: p[1] > .3 and rdoor(p) < 0)
+    n, under = 40, []
+    e0, e1 = tail + .17, nose - .25
+    for i in range(n + 1):
+        x = e0 + (e1 - e0) * i / n
+        round_ = min(1., ((x - e0) / .42 + .02), ((e1 - x) / .58 + .02))
+        w = half - .125 if all(abs(x - a) > arch + .01 for a in axles) else half - s['tyre'][2] - .13
+        w = min(w, (half - .13) * (1 - (1 - round_) ** 2.5) ** .4)
+        under.append([(x, w * j / 4, s['floor'] + .004) for j in range(5)])
+    car.grid(under, 'liner')
+    car.grid([[add(p, (0, 0, .03)) for p in r] for r in under], 'carpet', flip=True)
+    side = Probe(shells, 1)
+    for x, z in s['handles']:
+        path = []
+        for dx, out in ((.10, -.004), (.085, .018), (0, .025), (-.085, .018), (-.10, -.004)):
+            path.append((x + dx, side(x + dx, z, half - .02) + out, z + (.10 - dx) * .01))
+        car.join(tube(path, [.010, .0115, .012, .0115, .010], s['handle_mat'], 10))
+    if s['half_extra']:
+        s['half_extra'](car, Probe(shells, 0), side, Probe(shells, 2), Probe(shells, 0, -1))
+    names = s['door_names']
     outer = Mesh().join(car)
-    outer.t = [t for t in car.t if t[3] != 'liner']
-    outer.part('door_front_l', d1).part('door_rear_l', d2)
-    car.t = [t for t in car.t if t[3] == 'liner'] + outer.t
-    slim(car, HALF)
-    car = car.both()
+    outer.t = [t for t in car.t if t[3] not in ('liner', 'carpet')]
+    for name, f in zip(names, doors):
+        outer.part(f'{name}_l', lambda p, f=f: p[1] > .3 and f(p) < 0)
+    car.t = [t for t in car.t if t[3] in ('liner', 'carpet')] + outer.t
 
     # Things that aren't mirrored
-    stop = brake(.150)
-    for s in (1, -1):
-        mi = Mesh().join(mirror()).part('door_front_l')
-        car.join(mi, at=(.66, s * .925, .985), mirror=s < 0)
-        for x in (fx, rx):
-            car.join(stop, at=(x, s * .765, wr), mirror=s < 0)
-    for y in (.37, -.37):
-        car.join(seat(), at=(-.05, y, .24))
-    for y in (.37, 0, -.37):
-        car.join(seat(high=.56), at=(-.92, y, .24))
-    car.join(steering(), at=(.42, .37, .86))
-    car.join(pad((.50, 1.42, .20), .08, 'plastic', puff=.01), at=(.80, 0, .84))
-    car.join(pad((.20, .30, .06), .03, 'plastic'), at=(.60, .37, .94))
-    car.join(pad((.015, .26, .15), .006, 'gloss'), at=(.555, 0, .95))
-    car.join(pad((1.1, .20, .22), .04, 'plastic'), at=(.05, 0, .42))
-    for y0, y1, x0 in ((.62, -.02, 1.12), (.03, -.52, 1.13)):
-        car.join(tube([(x0 - .03, y0 - (y0 - y1) * k / 8, .955 + .008 * math.sin(math.pi * k / 8) + .035 * (1 - abs(y0 - (y0 - y1) * k / 8) / .7)) for k in range(9)], .006, 'black', 8))
-    car.join(pad((.008, .52, .112), .004, 'plate'), at=(2.152, 0, .56))
-    car.join(pad((.008, .52, .112), .004, 'plate'), at=(-2.073, 0, .70))
-    car.join(slim(Mesh().join(wheel(wr, .222, .215)), 7000).part('wheel'))
+    rest, stop = Mesh(), brake(min(.150, s['tyre'][1] - .055))
+    track = half - s['tyre'][2] / 2 - .017
+    for k in (1, -1):
+        if s['mirror']:
+            x, z = s['mirror']
+            rest.join(Mesh().join(mirror(s['mirror_mat'])).part(f'{names[0]}_l'), at=(x, k * (side(x - .02, z + .01, half - .1) + .095), z), mirror=k < 0)
+        for x in axles:
+            rest.join(stop, at=(x, k * (track - .010), wr), mirror=k < 0)
+    for x, y, high in s['seats']:
+        rest.join(seat(s['seat_mat'], high), at=(x, y, s['floor'] + s['seat_up']))
+    if s['dash']:
+        x, z = s['dash']
+        w = s['drive_y']
+        rest.join(steering(), at=(x - .38, w, z + .02))
+        rest.join(pad((.50, 2 * half - .38, .20), .08, 'plastic', puff=.01), at=(x, 0, z))
+        rest.join(pad((.20, .30, .06), .03, 'plastic'), at=(x - .20, w, z + .10))
+        rest.join(pad((.015, .26, .15), .006, 'gloss'), at=(x - .245, 0, z + .11))
+        if s['console']:
+            rest.join(pad((1.1, .20, .22), .04, 'plastic'), at=(x - .75, 0, s['floor'] + .235))
+    if s['wipers']:
+        sx = Probe(shells, 0)
+        for y0, y1, z0, dz in s['wipers']:
+            path = [(sx(y0 + (y1 - y0) * k / 8, z0 + dz * k / 8, 0) + .010, y0 + (y1 - y0) * k / 8, z0 + dz * k / 8) for k in range(9)]
+            rest.join(tube(path, .006, 'black', 8))
+    ends = Probe(shells, 0), Probe(shells, 0, -1)
+    for z, p, k in ((s['plates'][0], ends[0], 1), (s['plates'][1], ends[1], -1)):
+        if z:
+            x = max((p(y, z + dz, 0) for y in (0, .12, .25) for dz in (-.05, .05)), key=lambda q: q * k)
+            rest.join(pad((.008, .52, .112), .004, 'plate'), at=(x + k * .017, 0, z))
+            rest.join(pad((.022, .54, .13), .004, 'black'), at=(x + k * .002, 0, z))
+    if s['extra']:
+        [f(rest, ends, side, Probe(shells, 2)) for f in s['extra']]
+    rim_ = s['rim']
+    w = Mesh().join(wheel(*s['tyre'], *rim_))
+    slim(w, 6600 if len(axles) == 2 else 5000)
+    used = len(rest.t) + 2 * len(axles) * len(w.t)
+    slim(car, int((s['limit'] - used) / 2))
+    car = car.both().join(rest).join(w.part('wheel'))
     pivots = {'wheel': (0, 0, 0)}
-    for e, k in (('l', 1), ('r', -1)):
-        pivots[f'door_front_{e}'] = (.90, k * .86, .6)
-        pivots[f'door_rear_{e}'] = (-.275, k * .88, .6)
-    wheels = [(f'wheel_{n}_{e}', 'wheel', (x, k * .775, wr), k < 0)
-              for n, x in (('front', fx), ('rear', rx)) for e, k in (('l', 1), ('r', -1))]
+    for name, (x, z) in zip(names, s['hinges']):
+        for e, k in (('l', 1), ('r', -1)):
+            pivots[f'{name}_{e}'] = (x, k * (half - .035), z)
+    ends = ['front', 'rear', 'rear2'] if len(axles) < 4 else ['front', 'front2', 'rear', 'rear2']
+    wheels = [(f'wheel_{n}_{e}', 'wheel', (x, k * track, wr), k < 0)
+              for n, x in zip(ends, axles) for e, k in (('l', 1), ('r', -1))]
     return car, pivots, wheels
 
 
 if __name__ == '__main__':
+    import van_designs                           # noqa: F401  (adds the vans)
+    from car_designs import BASE, CARS
     from finish import write
-    body, pivots, wheels = hatchback()
-    write(body, 'family-hatchback', 'Family hatchback',
-          ['car', 'hatchback', 'family', 'vehicle', 'five-door'], pivots, wheels)
+    for id in sys.argv[1:] or CARS:
+        design = {**BASE, **CARS[id]}
+        write(*(lambda b, p, w: (b, id, design['title'], ['vehicle', *design['tags']], p, w))(*build(design)), colours=design.get('colours'))
