@@ -628,12 +628,12 @@
    "slatted"
   ],
   "size_m": [
-   1.995,
-   1.089,
-   2.296
+   2.054,
+   1.096,
+   2.293
   ],
-  "triangles": 74556,
-  "bytes": 4008320,
+  "triangles": 59989,
+  "bytes": 3690140,
   "own_textures": true
  },
  "sleigh-bed-cherry": {
