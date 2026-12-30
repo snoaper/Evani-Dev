@@ -94,6 +94,29 @@
   "own_textures": true,
   "sources": {}
  },
+ "blender": {
+  "title": "Jug blender",
+  "tags": [
+   "blender",
+   "glass",
+   "jug",
+   "smoothie"
+  ],
+  "size_m": [
+   0.338,
+   0.446,
+   0.274
+  ],
+  "triangles": 18592,
+  "bytes": 973200,
+  "parts": [
+   "speed-knob",
+   "jug",
+   "lid"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
  "bridge-tap": {
   "title": "Brass bridge mixer tap",
   "tags": [
@@ -196,6 +219,30 @@
   "own_textures": true,
   "sources": {}
  },
+ "citrus-press": {
+  "title": "Electric citrus press",
+  "tags": [
+   "citrus",
+   "juicer",
+   "lemon",
+   "orange",
+   "press",
+   "steel"
+  ],
+  "size_m": [
+   0.312,
+   0.164,
+   0.229
+  ],
+  "triangles": 21088,
+  "bytes": 984892,
+  "parts": [
+   "bowl",
+   "cone"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
  "dishwasher": {
   "title": "White dishwasher",
   "tags": [
@@ -247,6 +294,90 @@
    "knob-main-heat",
    "door-lower",
    "door-upper"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "espresso-machine": {
+  "title": "Espresso machine",
+  "tags": [
+   "coffee",
+   "espresso",
+   "machine",
+   "portafilter",
+   "steam",
+   "steel"
+  ],
+  "size_m": [
+   0.41,
+   0.355,
+   0.475
+  ],
+  "triangles": 26568,
+  "bytes": 1257608,
+  "parts": [
+   "drip-grille",
+   "portafilter",
+   "steam-wand",
+   "gauge-needle",
+   "button-power",
+   "button-single",
+   "button-double",
+   "steam-knob",
+   "water-tank"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "filter-coffee-maker": {
+  "title": "Filter coffee maker",
+  "tags": [
+   "coffee",
+   "drip",
+   "filter",
+   "glass",
+   "jug",
+   "maker"
+  ],
+  "size_m": [
+   0.276,
+   0.345,
+   0.321
+  ],
+  "triangles": 25382,
+  "bytes": 1106996,
+  "parts": [
+   "lid",
+   "jug"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "food-processor": {
+  "title": "Food processor",
+  "tags": [
+   "blade",
+   "bowl",
+   "food",
+   "processor",
+   "steel"
+  ],
+  "size_m": [
+   0.348,
+   0.355,
+   0.322
+  ],
+  "triangles": 32794,
+  "bytes": 1295704,
+  "parts": [
+   "button-1",
+   "button-2",
+   "button-3",
+   "button-4",
+   "bowl",
+   "blade",
+   "lid",
+   "pusher"
   ],
   "own_textures": true,
   "sources": {}
@@ -339,6 +470,30 @@
   "own_textures": true,
   "sources": {}
  },
+ "gooseneck-kettle": {
+  "title": "Gooseneck pour-over kettle",
+  "tags": [
+   "black",
+   "coffee",
+   "electric",
+   "gooseneck",
+   "kettle",
+   "walnut"
+  ],
+  "size_m": [
+   0.398,
+   0.169,
+   0.269
+  ],
+  "triangles": 15038,
+  "bytes": 1003672,
+  "parts": [
+   "kettle",
+   "lid"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
  "granite-sink": {
   "title": "Black composite sink",
   "tags": [
@@ -361,6 +516,29 @@
   "own_textures": true,
   "sources": {}
  },
+ "hand-mixer": {
+  "title": "Blue hand mixer",
+  "tags": [
+   "beaters",
+   "blue",
+   "hand",
+   "mixer",
+   "whisk"
+  ],
+  "size_m": [
+   0.226,
+   0.2,
+   0.305
+  ],
+  "triangles": 8184,
+  "bytes": 581524,
+  "parts": [
+   "beater-1",
+   "beater-2"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
  "induction-hob": {
   "title": "Induction hob",
   "tags": [
@@ -377,6 +555,50 @@
   "triangles": 3562,
   "bytes": 195400,
   "parts": [],
+  "own_textures": true,
+  "sources": {}
+ },
+ "jug-kettle": {
+  "title": "Steel jug kettle",
+  "tags": [
+   "electric",
+   "jug",
+   "kettle",
+   "steel"
+  ],
+  "size_m": [
+   0.341,
+   0.232,
+   0.263
+  ],
+  "triangles": 23516,
+  "bytes": 1061308,
+  "parts": [
+   "jug",
+   "lid",
+   "switch"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "kitchen-scale": {
+  "title": "Digital kitchen scale with bowl",
+  "tags": [
+   "bowl",
+   "digital",
+   "scale",
+   "weigh"
+  ],
+  "size_m": [
+   0.212,
+   0.078,
+   0.189
+  ],
+  "triangles": 14106,
+  "bytes": 674356,
+  "parts": [
+   "bowl"
+  ],
   "own_textures": true,
   "sources": {}
  },
@@ -491,6 +713,59 @@
   "own_textures": true,
   "sources": {}
  },
+ "retro-toaster": {
+  "title": "Four-slice retro toaster",
+  "tags": [
+   "enamel",
+   "four-slice",
+   "green",
+   "retro",
+   "sage",
+   "toaster"
+  ],
+  "size_m": [
+   0.32,
+   0.202,
+   0.426
+  ],
+  "triangles": 21284,
+  "bytes": 1270384,
+  "parts": [
+   "carriage",
+   "carriage-2",
+   "lever-1",
+   "browning-1",
+   "button-1",
+   "button-2",
+   "lever-2",
+   "browning-2",
+   "button-3",
+   "button-4"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "rice-cooker": {
+  "title": "White rice cooker",
+  "tags": [
+   "cooker",
+   "rice",
+   "white"
+  ],
+  "size_m": [
+   0.377,
+   0.25,
+   0.353
+  ],
+  "triangles": 8518,
+  "bytes": 592028,
+  "parts": [
+   "lid",
+   "handle"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
  "single-oven": {
   "title": "Built-in single oven",
   "tags": [
@@ -513,6 +788,31 @@
    "knob-function",
    "knob-heat",
    "door"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "slow-cooker": {
+  "title": "Oval slow cooker",
+  "tags": [
+   "cooker",
+   "crock",
+   "lid",
+   "pot",
+   "slow",
+   "steel"
+  ],
+  "size_m": [
+   0.441,
+   0.241,
+   0.349
+  ],
+  "triangles": 17358,
+  "bytes": 947312,
+  "parts": [
+   "pot",
+   "lid",
+   "heat-knob"
   ],
   "own_textures": true,
   "sources": {}
@@ -564,6 +864,33 @@
   "own_textures": true,
   "sources": {}
  },
+ "stand-mixer": {
+  "title": "Cream stand mixer",
+  "tags": [
+   "baking",
+   "bowl",
+   "cream",
+   "enamel",
+   "mixer",
+   "stand"
+  ],
+  "size_m": [
+   0.342,
+   0.357,
+   0.448
+  ],
+  "triangles": 31268,
+  "bytes": 1317572,
+  "parts": [
+   "head",
+   "beater",
+   "head-lock",
+   "speed-lever",
+   "bowl"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
  "steel-sink": {
   "title": "Steel sink with drainer",
   "tags": [
@@ -583,6 +910,56 @@
   "parts": [
    "basket",
    "basket-2"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "stove-kettle": {
+  "title": "Red whistling kettle",
+  "tags": [
+   "enamel",
+   "kettle",
+   "red",
+   "stovetop",
+   "whistle"
+  ],
+  "size_m": [
+   0.267,
+   0.234,
+   0.219
+  ],
+  "triangles": 16516,
+  "bytes": 767132,
+  "parts": [
+   "lid",
+   "whistle",
+   "handle"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "toaster": {
+  "title": "Two-slice steel toaster",
+  "tags": [
+   "bread",
+   "steel",
+   "toaster",
+   "two-slice"
+  ],
+  "size_m": [
+   0.247,
+   0.19,
+   0.406
+  ],
+  "triangles": 12122,
+  "bytes": 921980,
+  "parts": [
+   "carriage",
+   "carriage-2",
+   "lever-1",
+   "browning-1",
+   "button-1",
+   "button-2"
   ],
   "own_textures": true,
   "sources": {}
