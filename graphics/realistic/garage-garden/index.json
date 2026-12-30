@@ -185,6 +185,26 @@
   "sources": {},
   "own_textures": true
  },
+ "patio-chair": {
+  "title": "Teak patio chair",
+  "tags": [
+   "chair",
+   "furniture",
+   "garden",
+   "outdoor",
+   "seat",
+   "wood"
+  ],
+  "size_m": [
+   0.574,
+   0.931,
+   0.638
+  ],
+  "triangles": 9092,
+  "bytes": 786416,
+  "sources": {},
+  "own_textures": true
+ },
  "patio-table": {
   "title": "Teak patio table",
   "tags": [
