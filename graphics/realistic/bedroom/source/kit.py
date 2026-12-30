@@ -543,7 +543,7 @@ def subdivide(o, n=1):
     return apply(o)
 
 
-def pillow(w, l, loc, rot, mat, solids, fill=1.0, step=.018, flange=0.0, secs=.9, name='pillow', grow=.02):
+def pillow(w, l, loc, rot, mat, solids, fill=1.0, step=.018, flange=0.0, secs=.9, name='pillow', grow=.02, welt=0):
     """Two sewn panels, inflated and dropped where they lie, so creases run off the seams as they do on a real pillow."""
     M = Matrix.Translation(loc) @ Matrix.Rotation(math.radians(rot[2]), 4, 'Z') @ Matrix.Rotation(math.radians(rot[1]), 4, 'Y') @ Matrix.Rotation(math.radians(rot[0]), 4, 'X')
     N = (M.to_3x3() @ Vector((0, 0, 1))).normalized()
@@ -553,7 +553,7 @@ def pillow(w, l, loc, rot, mat, solids, fill=1.0, step=.018, flange=0.0, secs=.9
         return M @ Vector((u*(1-.04*b*b), (v-l/2)*(1-.05*a*a), 0)), N*(.1+1.2*max(0, (1-a*a)*(1-b*b)))
     o = sheet(w, l, step, mat, pose, .13*fill, name)
     drape(o, [], .35, bend=.02, pressure=60*fill, grow=grow, own=False, gravity=0, drag=.985)
-    drape(o, solids, secs, bend=.05, pressure=42*fill, grow=grow, own=False, gravity=5, drag=.99)
+    drape(o, solids, secs, bend=.05, pressure=42*fill, grow=grow, own=False, gravity=5, drag=.99, gap=.009)
     # a stitched seam cannot kink from one stitch to the next
     (nx, ny, _), _, _ = CUT[o.name]
     g = np.arange((nx+1)*(ny+1)).reshape(ny+1, nx+1)
@@ -562,6 +562,41 @@ def pillow(w, l, loc, rot, mat, solids, fill=1.0, step=.018, flange=0.0, secs=.9
             p = [o.data.vertices[int(i)].co.copy() for i in side]
             for k in range(1, len(side)-1):
                 o.data.vertices[int(side[k])].co = p[k]*.4+(p[k-1]+p[k+1])*.3
+    # ease out pinches where a sharp corner behind has dented the panel
+    x = np.array([v.co for v in o.data.vertices])
+    for q in (g, np.array(CUT[o.name][2]).reshape(ny+1, nx+1)):
+        for _ in range(14):
+            p = x[q]
+            mean = (p[:-2, 1:-1]+p[2:, 1:-1]+p[1:-1, :-2]+p[1:-1, 2:])/4
+            off = np.linalg.norm(mean-p[1:-1, 1:-1], axis=2)
+            hot = np.pad((off > .16*step).astype(float), 2)
+            near = np.clip(sum(hot[1+i:hot.shape[0]-1+i or None, 1+j:hot.shape[1]-1+j or None] for i in (-1, 0, 1) for j in (-1, 0, 1)), 0, 1)[1:-1, 1:-1]
+            p[1:-1, 1:-1] += (mean-p[1:-1, 1:-1])*near[..., None]*.6
+            x[q] = p
+    o.data.vertices.foreach_set('co', x.ravel())
+    o.data.update()
+    # tuck in any corner of an earlier pillow that this one now leans on, so its tip cannot come through
+    from mathutils.bvhtree import BVHTree
+    tree = BVHTree.FromPolygons([v.co for v in o.data.vertices], [p.vertices for p in o.data.polygons])
+    for s in solids:
+        if not s.name.startswith('pillow') or s.name not in CUT:
+            continue
+        (mx, my, _), (du, dv), _ = CUT[s.name]
+        co = [v.co.copy() for v in s.data.vertices]
+        mid = sum(co, Vector())/len(co)
+        f = np.arange((mx+1)*(my+1)).reshape(my+1, mx+1)
+        for c in (f[0, 0], f[0, -1], f[-1, 0], f[-1, -1]):
+            tip = co[int(c)]
+            if tree.find_nearest(tip, .045)[0] is None:
+                continue
+            for k, q in enumerate(co):
+                w = max(0, 1-(q-tip).length/.13)
+                if w:
+                    s.data.vertices[k].co += (mid-q).normalized()*.055*w
+    if welt:
+        # piping sewn into the seam all the way round
+        ring = [*g[0, :-1], *g[:-1, -1], *g[-1, :0:-1], *g[:0:-1, 0]]
+        tube([o.data.vertices[int(i)].co.copy() for i in ring], welt, mat, seg=6, closed=True, smooth=False, name='welt')
     return o
 
 

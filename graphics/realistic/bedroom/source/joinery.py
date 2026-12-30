@@ -257,7 +257,7 @@ def pillows(kind, w, l, ztop, mat, solids, y=0, euro=None, tilt=26):
         n = 3 if w > 1.7 else 2 if w > 1.2 else 1
         for i in range(n):
             x = (i-(n-1)/2)*min(.64, w/n)
-            p = pillow(.62, .62, (x, head-.16, ztop+.32), (68, 0, RND.uniform(-3, 3)), euro, solids+out, .9)
+            p = pillow(.62, .62, (x, head-.16, ztop+.32), (68, 0, RND.uniform(-3, 3)), euro, solids+out, .9, welt=.0032)
             out.append(p)
         head -= .20
     xs = [0] if kind == 1 else [-w/4, w/4]
@@ -272,7 +272,7 @@ def scatter(items, ztop, y, solids):
     """Cushions leaning on the pillows: (x, width, height, material)."""
     out = []
     for x, a, b, m in items:
-        out.append(pillow(a, b, (x, y, ztop+b*.5+.07), (58+RND.uniform(-5, 5), 0, RND.uniform(-9, 9)), m, solids+out, .95))
+        out.append(pillow(a, b, (x, y, ztop+b*.5+.07), (58+RND.uniform(-5, 5), 0, RND.uniform(-9, 9)), m, solids+out, .95, welt=.0028))
     return out
 
 
