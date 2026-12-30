@@ -1261,6 +1261,7 @@ def _():
         for i in range(5):
             with at(-.38+i*.19, -.55, -.62, (8, 0, 0)):
                 box(.1, .14, .075, (0, 0, -.035), 'darksteel', b=.012); hull([(x*.042, 0, z) for x in sides() for z in (-.03, .035)]+[(x*.022, -.2, z) for x in sides() for z in (-.012, .0)], 'steel#a8adb3', (0, -.05, 0))
+    soiled(1.1, '#80694c')
 
 
 @asset('vehicles', 'bulldozer-yellow', CON, 'construction dozer machine')
@@ -1306,6 +1307,7 @@ def _():
             beam((s*.5, -.05, .18), (s*.5, .4, .06), .1, .14, Y_); beam((s*.5, -.05, -.12), (s*.5, .4, -.02), .1, .12, Y_); ram((s*.3, .0, .42), (s*.3, .45, .1), .05)
         for x in (-.62, 0, .62):
             extr([(.32, .2), (.52, .2), (.62, -.15), (.56, -.5), (.4, -.66), (.42, -.45), (.38, -.1)], .075, (x, 0, 0), 'darksteel', 'yz', b=.012); hull([(x+a*.045, .44+c, d) for a in sides() for c, d in ((0, -.5), (.13, -.5), (-.1, -.7), (.02, -.64))], 'steel#a0a5ab')
+    soiled(1.2, '#80694c')
 
 
 @asset('vehicles', 'dump-truck-mining', CON+' factory-automation', 'construction hauler lorry')
@@ -1370,6 +1372,7 @@ def _():
         d = rand(.5, 1.0)*(1.1-.4*k)
         rock(d*1.1, d, d*.8, (x, y, 3.0-.65*k*k+.12*(y > 1)), pick('stone#7a6a58', 'stone#6d5f50', 'stone#86755f'), (rand(-20, 20), rand(-20, 20), rand(0, 90)), sub=2)
     V = blob(1.0, (0, .8, 2.45), 'stone#6b5a48', (1.52, 2.35, .8), n=.06, freq=5, sub=3)
+    soiled(1.7, '#8c7455')
 
 
 @asset('vehicles', 'cement-mixer-truck', CON, 'construction concrete lorry')
@@ -1450,6 +1453,7 @@ def _():
     ladder((.7, 3.72, .9), (.62, 3.55, 3.2), .36, 8, 'steel', .017); box(.5, .4, .03, (.95, 3.35, 2.6), 'steel'); box(2.3, .08, .16, (0, 3.75, .62), GM); hazard(2.2, .1, (0, 3.795, .65), (0, 0, 180), 14)
     for s in sides():
         box(.3, .05, .13, (s*.85, 3.8, .84), 'trim', b=.01); box(.12, .03, .1, (s*.92, 3.825, .855), 'glow#d01f1f', b=.01); box(.1, .03, .1, (s*.78, 3.825, .855), 'glow#ff9a1a', b=.01)
+    soiled(1.0, '#8f8778', .7)
 
 
 @asset('vehicles', 'tower-crane', CON+' colony-sim', 'construction lifting machine')
@@ -1564,6 +1568,7 @@ def _():
         for s in sides():
             extr([(-.075, .56), (-.12, .56), (-.125, .06), (-.16, .02), (-1.2, .0), (-1.22, -.012), (-.12, -.045), (-.085, -.02)][::-1], .125, (s*.27, 0, .05), 'steel#7d8288', 'yz', b=.006); hazard(.12, .12, (s*.27, -.128, .32), n=2)
     beacon((0, .62, 2.12), .05)
+    soiled(.35, '#6a655c', .5)
 
 
 @asset('vehicles', 'road-roller', CON, 'construction steamroller compactor')
@@ -1600,6 +1605,7 @@ def _():
         ladder((x*.84, -.05, .42), (x*.84, -.05, 1.12), .36, 3, GM, .017, (0, 1, 0))
     extr(rrect(1.75, 1.6, .16, 5), .06, (0, .22, 2.7), Y_, 'xy', b=.025); extr(rrect(1.5, 1.35, .12, 5), .035, (0, .22, 2.755), 'body#d89214', 'xy', b=.012); beacon((.55, .65, 2.77), .065)
     hazard(.9, .1, (0, 2.12, .76), (0, 0, 180), 6); text('R12', .22, (0, -.56, .86), 'trim')
+    soiled(1.0, '#6f6455', .65)
 
 
 @asset('vehicles', 'wheel-loader', CON, 'construction front loader machine')
@@ -1637,6 +1643,7 @@ def _():
         for i in range(8):
             with at(-1.22+i*.349, -1.08, -.645, (6, 0, 0)):
                 box(.12, .16, .07, (0, .03, -.035), 'darksteel', b=.012); hull([(x*.05, 0, z) for x in sides() for z in (-.028, .032)]+[(x*.026, -.2, z) for x in sides() for z in (-.018, -.006)], 'steel#b0b5ba', (0, -.04, 0))
+    soiled(1.2, '#80694c')
 
 
 @asset('vehicles', 'cherry-picker-lift', CON, 'boom lift platform truck')
@@ -1690,6 +1697,7 @@ def _():
             for i in range(5):
                 rod((-.22+i*.11, .04, .19), (-.22+i*.11, .05, .27), .009, 'steel'); ball(.02, (-.22+i*.11, .05, .28), ('gloss#c8302a', 'trim', 'trim', 'trim', 'gloss#3fa84a')[i], seg=12, rows=8)
         box(.3, .04, .22, (-.4, -1.08, .45), 'white', b=.006); text('230KG', .055, (-.4, -1.102, .53), 'trim')
+    soiled(.55, '#857a68', .6)
 
 
 @asset('vehicles', 'farm-tractor-green', 'farming-sim driving-and-truck-sim job-simulator', 'agriculture machine')
@@ -1728,6 +1736,7 @@ def _():
         box(.055, .1, .34, (-.19+i*.076, -2.1, .6), 'metal#3f4347', b=.01)
     box(.5, .06, .08, (0, -2.06, .9), GM); exhaust((.3, -1.05, 1.6), .045, .95, 'chrome'); lathe([(.05, 0), (.05, .16), (.085, .18), (.085, .28), (0, .31)], (-.26, -1.05, 1.6), 'trim', 22)
     cab(1.18, 1.22, 1.68, (0, .6, 1.06), g, ye, sill=.24, rake=.12); beacon((-.42, .95, 2.78), .055); rod((0, 1.35, .72), (0, 1.72, .72), .035, 'steel'); pipe(.11, .09, .12, (0, 1.52, .72), 'trim', 20, axis='y'); box(.16, .4, .05, (0, 1.75, .42), GM); cyl(.03, .16, (0, 1.88, .4), 'steel', seg=12)
+    soiled(1.1, '#6b5237')
 
 
 # ---- electronics

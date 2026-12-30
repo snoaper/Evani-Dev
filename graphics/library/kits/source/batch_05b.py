@@ -545,6 +545,7 @@ def _():
         for s in sides():
             rod((s*.03, .32, .2), (s*.05, .42, .19), .01, GM); cyl(.016, .12, (s*.05, .42, .16), 'drab#5a3a25', seg=10)
         box(.12, .24, .18, (.13, -.02, .12), DK, b=.01); tube([(.12, -.02, .3), (.1, -.02, .33), (.04, -.02, .29)], .02, 'brass', 7, 4, flat=2.4)
+    soiled(1.05, '#85704f')
 
 
 @asset('military', 'jeep-open-top', MV+' open-world-adventure rally-and-off-road', 'car scout vehicle')
@@ -600,6 +601,7 @@ def _():
         tyre(.36, .19, rim=OD, side=1, hub=.58, tread='block', n=24, nuts=5)
     box(.3, .08, .3, (-.24, 1.6, .74), GM); jerrycan((.42, 1.66, .66), (0, 0, 180)); box(.4, .2, .03, (.42, 1.66, .64), OD); [cyl(.03, .1, (.42+q*.15, 1.75, .8), 'strap#2a1f16', axis='x', seg=8) for q in ()]
     rod((.68, 1.5, .97), (.72, 1.56, 2.3), .006, 'trim', r2=.002, seg=6); cyl(.03, .1, (.68, 1.5, .95), 'trim', seg=12); stowage(1.0, .085, (0, 1.42, 1.18))
+    soiled(.85, '#85704f')
 
 
 @asset('military', 'armoured-car-8x8', MV, 'apc fighting vehicle wheeled')
@@ -657,6 +659,7 @@ def _():
                     pipe(.045, .036, .22, (0, 0, 0), GM, 16); cyl(.036, .03, (0, 0, .13), 'trim', seg=14)
             text('407', .22, (s*.762, .42, .2), 'drab#e4e2d8', (-20, 0, s*90), t=.012)
         rails([(-.6, 1.0, .12), (-.6, 1.32, .12), (.6, 1.32, .12), (.6, 1.0, .12)], .014, GM, h=.34); box(1.2, .34, .02, (0, 1.16, .1), GM, b=0); stowage(.95, .13, (0, 1.16, .27)); [rod((q*.5, .85, .6), (q*.56, .95, 2.1+.3*q), .008, 'trim', r2=.002, seg=6) or cyl(.03, .14, (q*.5, .85, .56), 'trim', seg=12) for q in sides()]
+    soiled(1.2, '#85704f')
 
 
 @asset('military', 'howitzer-field', MV+' artillery', 'cannon artillery gun')
@@ -704,6 +707,7 @@ def _():
     for i in range(3):
         with at(1.4+.18*i, .55+.1*(i % 2), .062, (0, 90, 25*i-20)):
             lathe([(.05, .35), (.056, .35), (.058, 0), (.064, -.01), (.064, -.022), (0, -.022)][::-1], m='brass', seg=22)
+    soiled(.8, '#85704f')
 
 
 @asset('military', 'pillbox-bunker-concrete', WAR+' tower-defense base-building-rts', 'fortification building')
@@ -849,6 +853,7 @@ def _():
                 pipe(.212, .19, 3.6, (x, -1.62, z), OD, 18, axis='y', b=0); [pipe(.224, .2, .05, (x, y, z), DK, 18, axis='y', b=0) for y in (.13, -3.38)]
                 lathe([(.0, -.3), (.165, -.3), (.165, 0), (.15, .12), (.1, .28), (.05, .38), (.022, .42), (.02, .47), (0, .475)], (x, -3.24, z), 'drab#b8452e', 18, (90, 0, 0)); pipe(.168, .16, .03, (x, -3.2, z), 'drab#e4e2d8', 18, axis='y', b=0); cyl(.15, .04, (x, .1, z), 'trim', axis='y', seg=18); lathe([(.12, 0), (.08, .06), (.05, .06)], (x, .12, z), GM, 16, (-90, 0, 0))
         box(.3, .5, .28, (1.2, -.9, .3), DK, b=.02); hoses([(1.1, -.7, .3), (1.05, -.3, .0), (.9, .1, -.1)], 2, .05)
+    soiled(1.1, '#85704f')
 
 
 @asset('military', 'landmine-antitank', WAR+' survival-crafting', 'explosive trap weapon')
@@ -1934,7 +1939,7 @@ def _():
     box(.86, .54, .02, (0, 0, 1.05), 'steel', b=0); torus(.022, .005, (0, .3, 1.42), 'gold', axis='y', seg=14, seg2=5)
     # heap of popcorn: each piece a burst of small lobes
     c = [((.38*math.cos(a)*r_, .22*math.sin(a)*r_), r_) for a, r_ in ((i*2.39996, math.sqrt((i+.5)/150)) for i in range(150))]
-    ball(1, (0, 0, 1.07), 'food#ead9a4', s=(.37, .22, .255), seg=22, rows=12, lo=0)
+    ball(1, (0, 0, 1.07), 'wax#f0e2b4', s=(.37, .22, .255), seg=22, rows=12, lo=0)
     VV, FF, CC = [], [], []
     b0, f0 = ico(0)
     for (x, y), q in c:
@@ -2476,7 +2481,7 @@ def _():
 @asset('buildings', 'siege-workshop-yard', MD+' grand-strategy', 'medieval military workshop')
 def _():
     thrift(2)
-    terrain(lambda X, Y: (.07+.03*smooth(np.c_[X, Y, X*0], 1.4, 3), mix('#5d4a34', '#8a7250', .5+.5*smooth(np.c_[X, Y, X*0], 1.8, 5))), 4.3, 14, m='stone', hexa=False, skirt=.1)
+    bed(4.25, .1, ('#5d4a34', '#8a7250'), amp=.03, freq=1.4, clods=150, size=.12)
     T = 'wood#8a6238'
     with at(-1.75, .95, .06):
         W, D, H = 3.4, 3.0, 2.4
@@ -2492,7 +2497,7 @@ def _():
                     box(l/n-.012, .05, H+rand(-.03, .02), (x, -o, 0), 'wood#7a5636', (0, 0, rand(-1.5, 1.5)), b=.008, tint=np.ones(3)*rand(.68, 1), grain='z')
                 [box(l+.1, .07, .14, (0, -o-.045, z), WN, b=.01) if f else [box(.95, .07, .14, (s*1.21, -o-.045, z), WN, b=.01) for s in sides()] for z in (.35, 2.0)]
         [box(.2, .2, H+.05, (a*W/2, b*D/2, -.02), WN, b=.02) for a in sides() for b in sides()]
-        plankdoor(1.2, 2.0, (0, -1.5, 0), n=5)
+        plankdoor(1.2, 2.0, (0, -1.5, .008), n=5)
         for s in sides():
             hull([(a*(W/2+.3), s*b, z) for a in sides() for b, z in ((D/2+.38, H-.36), (D/2+.3, H-.26), (0, H+1.4), (0, H+1.25))], 'straw#7a5f30')
             thatch([(-W/2-.36, s*(D/2+.46), H-.32), (W/2+.36, s*(D/2+.46), H-.32)], [(-W/2-.36, 0, H+1.5), (W/2+.36, 0, H+1.5)], 5, 90, t=.13)
