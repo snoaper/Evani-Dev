@@ -828,12 +828,12 @@
    "wifi"
   ],
   "size_m": [
-   0.235,
+   0.278,
    0.179,
    0.173
   ],
   "triangles": 9662,
-  "bytes": 637104,
+  "bytes": 637160,
   "sources": {},
   "own_textures": true
  },
