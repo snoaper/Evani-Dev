@@ -95,7 +95,10 @@ def _():
                         V.append((.176*r*math.cos(t), .176*r*math.sin(t), z))
                         k = .5+.5*math.sin(t*31+r*19+i)*math.sin(r*47+t*9)
                         if r < .845:
-                            c = blend([.25+.55*k], '#d9892a', '#f2c257', '#f7dc8f')[0] if k > .12 else lin('#b8341c')
+                            q_ = waves(np.array([[r*math.cos(t), r*math.sin(t), i*.7]]), 9, 40+i)[0]
+                            c = blend([.55+.42*q_+.12*(k-.5)], '#dc9a35', '#f3cf78', '#fbeab8')[0]
+                            e_ = min(1, max(0, (r-.785)/.03+.35*math.sin(t*37+i))+max(0, (-q_-.62)*5))
+                            c = c*(1-e_)+lin('#b02a14')*e_
                         else:
                             c = blend([.30+.45*(crust(r, t)-.005)/.017+.35*(k-.5)], '#ecc98c', '#cf8f45', '#8a4a1e')[0]
                         C.append(c)
@@ -126,9 +129,8 @@ def _():
                         for fx, fy in dots(9, r*.66):
                             ball(rand(.0007, .0014), (fx, fy, .0006), 'gloss#e08a62', s=(1, 1, .3), seg=8, rows=4)
                 # molten bubbles, basil, oregano, olives
-                for k in range(5):
-                    rr, t = rand(.25, .78), rand(-.30, .30)
-                    ball(rand(.004, .008), (.176*rr*math.cos(t), .176*rr*math.sin(t), .0048), 'gloss#f4cf78' if k % 2 else 'gloss#e0a040', s=(1, 1, .24), seg=14, rows=7)
+                for rr, t in ((.30, -.10), (.50, .22), (.52, -.24), (.76, .02), (.90*.8, -.33)):
+                    ball(rand(.0075, .0115), (.176*rr*math.cos(t), .176*rr*math.sin(t), .0046), 'gloss#fbedc4', s=(1, rand(.7, 1), .17), rot=(0, 0, rand(0, 180)), seg=16, rows=8)
                 for k in range(9):
                     rr, t = rand(.2, .80), rand(-.33, .33)
                     box(.0018, .0009, .0004, (.176*rr*math.cos(t), .176*rr*math.sin(t), .0066), 'leaf#4a6a2a', (0, 0, rand(0, 180)), b=0)
@@ -138,9 +140,10 @@ def _():
                 else:
                     torus(.0050, .0021, (rand(.08, .13), rand(-.02, .02), .0070), 'gloss#1f1c22', seg=20, seg2=8)
                 if i == 6:   # cheese strings where the slice pulls away
-                    for y, sag in ((-.02, .004), (.010, .003), (.024, .005)):
-                        for s in sides():
-                            pass
+                    for y0_, x_, sag in ((-.034, .10, .003), (.030, .085, .002), (.047, .125, .003)):
+                        s = 1 if y0_ > 0 else -1
+                        o_ = x_*math.tan(h0)*s
+                        tube([(x_, o_*.97, .0058), (x_-.022, o_+s*.010, .0052-sag), (x_-.045, o_+s*.021, .0062)], [.0016, .0007, .0018], 'gloss#f7dd95', 6, 4)
     for i in range(14):
         a, d = rand(0, TAU), rand(.186, .200)
         ball(rand(.0010, .0022), (d*math.cos(a), d*math.sin(a), .0150), 'food#d9a868', seg=7, rows=5)
@@ -588,9 +591,9 @@ def _():
         sheet(lambda u, v: (-.0400+.0125*(2*v-1)*1.0, .0078*(2*u-1)*math.sqrt(max(0, 1-(2*v-1)**2))*(1-.12*(2*v-1)), .0004+.0036*((2*u-1)**2*(1-(2*v-1)**2)+(2*v-1)**2)), 14, 16, 'steel', .0008)
     for x, y, a in ((-.060, .014, 20), (-.0565, .0005, -14)):
         with at(x, y, .0128, (0, -14, a)):
-            rock(.0100, .0100, .0088, (0, 0, 0), 'snow#fbf8f2', sub=0) if 0 else box(.0100, .0100, .0088, (0, 0, 0), 'snow#fbf8f2', b=.0010)
+            box(.0110, .0110, .0100, (0, 0, 0), 'paper#fbf8f2', b=.0012)
             for i in range(16):
-                box(.0006, .0006, .0006, (rand(-.0046, .0046), rand(-.0046, .0046), .0086), 'snow#ffffff', (rand(0, 60), 0, rand(0, 60)), b=0)
+                box(.0006, .0006, .0006, (rand(-.0046, .0046), rand(-.0046, .0046), .0098), 'snow#ffffff', (rand(0, 60), 0, rand(0, 60)), b=0)
     with at(.030, .060, .0142, (-13, 0, -28)):
         extr(rrect(.030, .017, .0045, 5), .0050, (0, 0, 0), 'food#b8702e', 'xy', b=.0012)
         for i in ring(1):
@@ -1133,7 +1136,7 @@ def _():
             o = np.vstack([[(-.148, 0), (.148, 0), (.148, .80)], [(.148*math.cos(t), .80+.115*math.sin(t)) for t in np.linspace(.12, math.pi-.12, 17)], [(-.148, .80)]])
             i_ = np.vstack([[(-.112, .045), (.112, .045), (.112, .79)], [(.112*math.cos(t), .79+.085*math.sin(t)) for t in np.linspace(.12, math.pi-.12, 17)], [(-.112, .79)]])
             extr(o, .020, (0, 0, 0), w, 'xz', b=.004, holes=[i_])
-            extr(i_*[1.02, 1.0], .003, (0, .002, 0), 'glass', 'xz', b=0)
+            extr(i_*[1.02, 1.0], .003, (0, .002, 0), 'glass#39403f', 'xz', b=0)
             tube([(a, -.0105, b) for a, b in i_], .0028, br, 8, 0, True)
             cyl(.007, .012, (.130, -.010, .45), br, axis='y', seg=18)
             box(.003, .002, .010, (.130, -.017, .436), 'black', b=0)
@@ -1200,7 +1203,7 @@ def _():
         extr([(s*.200, 1.645), (s*.180, 1.645), (s*.180, 2.080), (s*.200, 2.080)][::s], .012, (0, -.140, 0), w, 'xz', b=.002)
     box(.38, .012, .022, (0, -.140, 1.640), w, b=.002)
     box(.38, .012, .022, (0, -.140, 2.062), w, b=.002)
-    box(.362, .002, .41, (0, -.138, 1.655), 'glass', b=0)
+    box(.362, .002, .41, (0, -.138, 1.655), 'glass#39403f', b=0)
     # pendulum, three weights on cables with pulleys
     with node('pendulum', 0, .020, 1.52):
         with at(0, 0, 0, (0, -4, 0)):
