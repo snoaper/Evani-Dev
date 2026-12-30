@@ -226,12 +226,12 @@
    "tree"
   ],
   "size_m": [
-   6.961,
-   8.06,
-   6.62
+   6.983,
+   7.254,
+   7.116
   ],
-  "triangles": 47438,
-  "bytes": 3546680,
+  "triangles": 43460,
+  "bytes": 2812880,
   "own_textures": true
  },
  "coconut-palm": {
