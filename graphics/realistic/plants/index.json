@@ -780,12 +780,12 @@
    "tree"
   ],
   "size_m": [
-   7.724,
-   15.452,
-   7.139
+   7.546,
+   15.37,
+   7.164
   ],
-  "triangles": 29448,
-  "bytes": 2771212,
+  "triangles": 20288,
+  "bytes": 2483924,
   "own_textures": true
  },
  "silver-birch": {
