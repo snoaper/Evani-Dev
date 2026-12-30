@@ -176,7 +176,7 @@ def chimney(x, y, z0, z1, w=.75, d=.55, m='brick', pots=2, cap='concrete#a8a49a'
     for i in range(pots):
         with at(x+(i-(pots-1)/2)*.3, y, z1+.06):
             lathe([(.12, 0), (.105, .05), (.095, .3), (.12, .33), (.12, .37), (.095, .38), (.08, .36), (.08, .05)], m='stone#b9643f', seg=16)
-    box(w+.05, d+.05, .02, (x, y, z0+.0), 'paint#7f858b', b=0)
+    box(w+.05, d+.05, .02, (x, y, z0-.011), 'paint#7f858b', b=0)
 
 
 # ---- walls
@@ -286,7 +286,7 @@ def win(frame='white', bars=(1, 1), sash=True, shutters=None, sill='same', head=
                 box(w+2*c+.12, .11, .035, (0, -.055, h+c*1.15), frame, b=0 if lean else .006)
         if head == 'lintel':
             q = [(-w/2-.09, h), (w/2+.09, h), (w/2+.16, h+.22), (-w/2-.16, h+.22)]
-            extr(q, .05, (0, -.018, 0), 'concrete#cfc8b8', 'xz', b=0 if lean else .006)
+            extr(q, .05, (0, -.018, .005), 'concrete#cfc8b8', 'xz', b=0 if lean else .006)
             extr([(-.07, h-.02), (.07, h-.02), (.1, h+.26), (-.1, h+.26)], .08, (0, -.03, 0), 'concrete#d8d2c4', 'xz', b=0 if lean else .008)
         elif head == 'arch':
             n = 9
@@ -971,7 +971,7 @@ def _():
     # dentil cornice, parapet
     box(w+.2, d+.2, .16, (0, 0, T-.05), lm, b=.012)
     for i, k in around(w+.2, d+.2, T+.11):
-        n = int(k/.34)
+        n = int(k/.42)
         for j in range(n):
             box(.13, .14, .1, (-k/2+k*(j+.5)/n, -.06, 0), lm, b=0)
     box(w+.62, d+.62, .1, (0, 0, T+.21), lm, b=.02)
@@ -1020,9 +1020,8 @@ def _():
             tube([(s*2.3, -.4, z+.85), (s*2.3, -1.3, z+.85), (s*2.3, -2.35, .95)], .025, 'paint#25272b', 10, 0)
             for i in range(9):
                 y = -.4-i*.24
-                rod((s*2.3, y, max(.1, z-max(0, -y-1.6)*.6) if False else (z if y > -1.5 else z*.35)), (s*2.3, y, z+.85 if y > -1.3 else z+.85-(-y-1.3)*.571), .013, 'paint#25272b', seg=6)
+                rod((s*2.3, y, z if y > -1.5 else z*.35), (s*2.3, y, z+.85 if y > -1.3 else z+.85-(-y-1.3)*.571), .013, 'paint#25272b', seg=6)
             lantern(s*.98, -.02, z+2.0, s=1.4)
-    box(4.9, .02, .02, (0, -d/2-.6, z+5.2), lm, b=0) if False else None
     for i in range(4):
         for s in sides():
             shrub(.55, (s*(3.3+i*1.15), -d/2-.75, .3), (1.02, .75, .8), 170, .1, tint=('#23401f', '#5f8a3c'))
@@ -1360,7 +1359,7 @@ def _():
                     log(-hw, hw, 0, zz, 'x', .125)
     sk = ('#5a4a3a', '#6b5845', '#4d4034', '#75634f')
     pitched(w, d, rh, H, ov, 'wood', sk, trim='wood#5a3f28', gut=None, down=False, cw=.2, ch=.3, lift=.045, wild=.05, v=.25)
-    for i in range(6):  # moss cushions
+    for i in range(4):  # moss cushions
         y = -rand(.5, 2.7)
         moss(rand(.16, .34), (rand(-3.4, 3.4), y, H+rh*(1+y/(d/2))+.1), (1.4, 1, .16))
     # fieldstone chimney

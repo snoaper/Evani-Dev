@@ -57,7 +57,7 @@ def _():
             for y in ys:
                 w = k['plan'](y)
                 h = .927-.17
-                r.append([(s*(w+.0035-d), y, z) for d, z in ((.022, .275), (.028, .32), (.006, .17+h*.38), (0, .17+h*.56), (.004, .17+h*.74), (.025, .17+h*.81), (.047, .17+h*.915))])
+                r.append([(s*(w+.007-d), y, z) for d, z in ((.022, .275), (.028, .32), (.006, .17+h*.38), (0, .17+h*.56), (.004, .17+h*.74), (.025, .17+h*.81), (.047, .17+h*.915))])
             r = np.array(r)
             loft(r if s < 0 else r[:, ::-1], 'carpaint#ece9e2', closed=False, caps=False, soft=60)
         with at(s*.93, .0, 0, (0, 0, s*90)):
@@ -120,7 +120,7 @@ def _():
     tube([(0, -3.62, .9), (0, -3.64, .94), (0, -3.6, .985)], [.012, .008, .003], 'chrome', 10)
 
 
-@asset('city', 'pickup-truck-blue', CITY+' farming-sim', 'car vehicle utility')
+@asset('city', 'pickup-truck-blue', CITY+' farming-sim', 'vehicle utility')
 def _():
     c = 'carpaint#23456b'
     motorcar(c, L=5.35, W=1.96, wb=3.3, ax0=-1.72, r=.395, tw=.27, clear=.33, belt=1.13, roof=1.72, hood=(1.04, 1.12), deck=(1.13, 1.11), nose=.93, tail=1.05, screen=(-1.1, -.52), back=(.5, .66),
