@@ -512,12 +512,12 @@
    "succulent"
   ],
   "size_m": [
-   0.233,
-   0.363,
-   0.232
+   0.265,
+   0.367,
+   0.267
   ],
-  "triangles": 64152,
-  "bytes": 3834036,
+  "triangles": 66224,
+  "bytes": 4152800,
   "own_textures": true
  },
  "lavender": {

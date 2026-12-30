@@ -435,11 +435,11 @@ def jade(r):
             s = rot(side_of(e), e, (k // 2) * 1.57 + (k % 2) * math.pi)
             pad(g, q, unit(s + e * (1.3 - .22 * (k // 2))), r.uniform(.026, .038) * (.65 + .12 * (k // 2)), r)
     for k, (a, le, L, rd) in enumerate(((.4, .12, .080, .017), (2.6, .55, .066, .012), (4.7, .62, .060, .011))):
-        grow(ring(a) * .012 * (1 + k) + UP * (z - .015), unit(ring(a) * le + UP), L, rd, 3)
+        grow(np.array([math.cos(a), math.sin(a), 0]) * .012 * (1 + k) + UP * (z - .015), unit([math.cos(a) * le, math.sin(a) * le, 1]), L, rd, 3)
     g.build(), b.build()
 
 
-def pad(g, p, d, L, r, wide=.72, thick=.17, rows=9, tip=.55, cols=10):
+def pad(g, p, d, L, r, wide=.72, thick=.17, rows=7, tip=.55, cols=8):
     """Plump paddle leaf."""
     s, k = side_of(d, r.uniform(-.3, .3)), r.integers(4)
     up, a, t = np.cross(s, d), np.linspace(0, 2 * math.pi, cols + 1), .5 - .5 * np.cos(np.pi * np.linspace(0, 1, rows))
