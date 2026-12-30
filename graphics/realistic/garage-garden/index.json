@@ -56,6 +56,26 @@
   "sources": {},
   "own_textures": true
  },
+ "claw-hammer": {
+  "title": "Claw hammer",
+  "tags": [
+   "carpentry",
+   "hammer",
+   "hand",
+   "nails",
+   "tool",
+   "wood"
+  ],
+  "size_m": [
+   0.328,
+   0.032,
+   0.146
+  ],
+  "triangles": 5962,
+  "bytes": 609916,
+  "sources": {},
+  "own_textures": true
+ },
  "concrete-barrier": {
   "title": "Concrete road barrier",
   "tags": [
@@ -228,6 +248,25 @@
   "moving_parts": [
    "cover"
   ],
+  "sources": {},
+  "own_textures": true
+ },
+ "parasol": {
+  "title": "Garden parasol",
+  "tags": [
+   "furniture",
+   "garden",
+   "patio",
+   "shade",
+   "umbrella"
+  ],
+  "size_m": [
+   2.704,
+   2.553,
+   2.704
+  ],
+  "triangles": 28340,
+  "bytes": 1008248,
   "sources": {},
   "own_textures": true
  },
