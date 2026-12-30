@@ -1,4 +1,43 @@
 {
+ "adirondack-chair": {
+  "title": "Adirondack chair",
+  "tags": [
+   "chair",
+   "furniture",
+   "garden",
+   "painted",
+   "seat",
+   "wood"
+  ],
+  "size_m": [
+   0.807,
+   1.014,
+   0.97
+  ],
+  "triangles": 14062,
+  "bytes": 893564,
+  "sources": {},
+  "own_textures": true
+ },
+ "bike-rack": {
+  "title": "Bike rack",
+  "tags": [
+   "cycle",
+   "hoop",
+   "stand",
+   "steel",
+   "street"
+  ],
+  "size_m": [
+   2.04,
+   0.824,
+   0.9
+  ],
+  "triangles": 15672,
+  "bytes": 872368,
+  "sources": {},
+  "own_textures": true
+ },
  "bollard": {
   "title": "Cast iron bollard",
   "tags": [
@@ -14,6 +53,45 @@
   ],
   "triangles": 6970,
   "bytes": 600024,
+  "sources": {},
+  "own_textures": true
+ },
+ "claw-hammer": {
+  "title": "Claw hammer",
+  "tags": [
+   "carpentry",
+   "hammer",
+   "hand",
+   "nails",
+   "tool",
+   "wood"
+  ],
+  "size_m": [
+   0.328,
+   0.032,
+   0.146
+  ],
+  "triangles": 5962,
+  "bytes": 609916,
+  "sources": {},
+  "own_textures": true
+ },
+ "concrete-barrier": {
+  "title": "Concrete road barrier",
+  "tags": [
+   "barrier",
+   "block",
+   "jersey",
+   "road",
+   "works"
+  ],
+  "size_m": [
+   2.48,
+   0.853,
+   0.612
+  ],
+  "triangles": 18076,
+  "bytes": 781492,
   "sources": {},
   "own_textures": true
  },
@@ -79,6 +157,30 @@
   "sources": {},
   "own_textures": true
  },
+ "kettle-grill": {
+  "title": "Kettle barbecue",
+  "tags": [
+   "bbq",
+   "charcoal",
+   "garden",
+   "grill",
+   "patio"
+  ],
+  "size_m": [
+   0.72,
+   0.957,
+   0.634
+  ],
+  "triangles": 31412,
+  "bytes": 1234668,
+  "moving_parts": [
+   "lid",
+   "wheel_l",
+   "wheel_r"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
  "litter-bin": {
   "title": "Slatted litter bin",
   "tags": [
@@ -99,6 +201,72 @@
   "moving_parts": [
    "liner"
   ],
+  "sources": {},
+  "own_textures": true
+ },
+ "mailbox": {
+  "title": "Kerbside mailbox",
+  "tags": [
+   "box",
+   "garden",
+   "letter",
+   "mail",
+   "post",
+   "street"
+  ],
+  "size_m": [
+   0.179,
+   1.315,
+   0.556
+  ],
+  "triangles": 9744,
+  "bytes": 794248,
+  "moving_parts": [
+   "door",
+   "flag"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
+ "manhole-cover": {
+  "title": "Manhole cover",
+  "tags": [
+   "cast",
+   "cover",
+   "drain",
+   "iron",
+   "road",
+   "utility"
+  ],
+  "size_m": [
+   0.8,
+   0.052,
+   0.8
+  ],
+  "triangles": 28528,
+  "bytes": 1519984,
+  "moving_parts": [
+   "cover"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
+ "parasol": {
+  "title": "Garden parasol",
+  "tags": [
+   "furniture",
+   "garden",
+   "patio",
+   "shade",
+   "umbrella"
+  ],
+  "size_m": [
+   2.704,
+   2.553,
+   2.704
+  ],
+  "triangles": 28340,
+  "bytes": 1008248,
   "sources": {},
   "own_textures": true
  },
@@ -123,6 +291,82 @@
   "sources": {},
   "own_textures": true
  },
+ "parking-meter": {
+  "title": "Parking meter",
+  "tags": [
+   "coin",
+   "meter",
+   "parking",
+   "street"
+  ],
+  "size_m": [
+   0.184,
+   1.488,
+   0.15
+  ],
+  "triangles": 8286,
+  "bytes": 686188,
+  "sources": {},
+  "own_textures": true
+ },
+ "patio-chair": {
+  "title": "Teak patio chair",
+  "tags": [
+   "chair",
+   "furniture",
+   "garden",
+   "outdoor",
+   "seat",
+   "wood"
+  ],
+  "size_m": [
+   0.574,
+   0.931,
+   0.638
+  ],
+  "triangles": 9092,
+  "bytes": 786416,
+  "sources": {},
+  "own_textures": true
+ },
+ "patio-table": {
+  "title": "Teak patio table",
+  "tags": [
+   "furniture",
+   "garden",
+   "outdoor",
+   "table",
+   "wood"
+  ],
+  "size_m": [
+   1.5,
+   0.744,
+   0.9
+  ],
+  "triangles": 7040,
+  "bytes": 715704,
+  "sources": {},
+  "own_textures": true
+ },
+ "picnic-table": {
+  "title": "Picnic table",
+  "tags": [
+   "bench",
+   "garden",
+   "park",
+   "table",
+   "wood"
+  ],
+  "size_m": [
+   1.808,
+   0.79,
+   1.61
+  ],
+  "triangles": 16886,
+  "bytes": 1348020,
+  "sources": {},
+  "own_textures": true
+ },
  "stop-sign": {
   "title": "Stop sign",
   "tags": [
@@ -138,6 +382,46 @@
   ],
   "triangles": 46480,
   "bytes": 1740124,
+  "sources": {},
+  "own_textures": true
+ },
+ "street-lamp": {
+  "title": "LED street lamp",
+  "tags": [
+   "column",
+   "lamp",
+   "light",
+   "post",
+   "road",
+   "street"
+  ],
+  "size_m": [
+   0.34,
+   7.25,
+   1.671
+  ],
+  "triangles": 21694,
+  "bytes": 1164688,
+  "sources": {},
+  "own_textures": true
+ },
+ "terracotta-pots": {
+  "title": "Terracotta pots",
+  "tags": [
+   "clay",
+   "flower",
+   "garden",
+   "plant",
+   "pot",
+   "pot"
+  ],
+  "size_m": [
+   0.566,
+   0.298,
+   0.431
+  ],
+  "triangles": 32320,
+  "bytes": 1233916,
   "sources": {},
   "own_textures": true
  },
