@@ -169,6 +169,9 @@ def toothpaste():
         a = 2*pi*k/28
         cyl(.0007, .017, c, axis='x', seg=6, b=0, loc=(L/2+.0135, .0142*cos(a), lay+.0142*sin(a)), part='cap', inst='rib')
     pivot('cap', (L/2+.003, 0, lay))
+    M = Matrix.Rotation(.22, 4, 'Z')@Matrix.Rotation(.30, 4, 'X')  # rolled over a little, so the print faces the room
+    place(S['objs'], M)
+    S['pivots']['cap'] = Vector(M[:3, :3]@S['pivots']['cap'])
     return 'Toothpaste tube', 'toothpaste tube mint dental basin bathroom', dict(px=2048)
 
 
@@ -311,17 +314,29 @@ def cotton_jar():
     c = m.out(m.mix(m.noise(.004, 4), (.80, .79, .78), (.92, .915, .90)), 1., normal=m.bump((m.noise(.003, 5), .0009), (m.noise(.0007, 3), .0003)), grime=.18, gdist=.01)
     r = random.Random(5)
     pts = []
-    for _ in range(4000):
-        a, q, z = r.uniform(0, 2*pi), 0.0325*math.sqrt(r.random()), r.uniform(.017, .068)
-        p = (q*cos(a), q*sin(a), z)
-        if all(sum((x-y)**2 for x, y in zip(p, o)) > .0178**2 for o in pts):
-            pts.append(p)
-        if len(pts) == 46:
+    while True:  # drop balls to the lowest free spot, on the glass or on each other
+        spots = []
+        for _ in range(140):
+            a, q = r.uniform(0, 2*pi), .0318*math.sqrt(r.random())
+            x, y, z = q*cos(a), q*sin(a), .0165+r.uniform(0, .004)
+            for o in pts:
+                h = .0202**2-(x-o[0])**2-(y-o[1])**2
+                if h > 0:
+                    z = max(z, o[2]+math.sqrt(h))
+            spots.append((z, x, y))
+        z, x, y = min(spots)
+        if z > .070 or len(pts) == 48:
             break
+        pts.append((x, y, z))
+
+    def puff(P, e):
+        # loose fibres wound into a soft ball: broad dents, then wisps
+        return np.linalg.norm(P, axis=-1)-.0112+.0022*fbm(P+e, .013, 1)+.0011*abs(fbm(P+e, .006, 2, (1, 1, .4)))
     for i, p in enumerate(pts):
-        o = ball(.0104, c, seg=20, scale=(1, .95, .92), loc=p, rot=(r.uniform(0, 90), 0, r.uniform(0, 360)), inst=f'puff{i % 6}')
-        o.V = np.array([v*(1+.26*lump(v, .011, i % 6)+.10*lump(v, .004, i % 6)) for v in o.V])
-        fuzz(o, 170, .0022, '#efedea', seed=i, width=.00022)
+        n = len(S['objs'])
+        o = blob(lambda P: puff(P, (i % 6)*.05), (-.0142,)*3, (.0142,)*3, .0016, c, inst=f'puff{i % 6}')
+        fuzz(o, 260, .0036, '#f4f2ee', seed=i, width=.00013)
+        place(S['objs'][n:], Matrix.Translation(p)@euler((r.uniform(0, 6), r.uniform(0, 6), r.uniform(0, 6))))
     return 'Cotton wool jar', 'cotton wool balls jar glass bamboo lid storage bathroom', dict(px=1024)
 
 
@@ -364,6 +379,9 @@ def hairbrush():
     R = catmull([(h, y) for h, y in out[::3]]+[out[-1]], 5)
     prof = [(x, y) for x, y in R]+[(-x, y) for x, y in R[::-1]]
     b = prism(prof, .012, w, b=.0052, seg=6)
+    # grain follows the handle on the sides as well
+    v = b.V[b.T]
+    b.UV = np.where((b.UV[..., :1]*0+abs(np.cross(v[:, 1]-v[:, 0], v[:, 2]-v[:, 0])[:, 2] /np.maximum(np.linalg.norm(np.cross(v[:, 1]-v[:, 0], v[:, 2]-v[:, 0]), axis=1), 1e-20))[:, None, None]) > .5, b.UV, b.UV[..., ::-1])
     warp(b, lambda x, y, z: (x, y, z+.006-.010*max(0, (-y-.0)/.115)**2*.0+.0025*sin((y+.115)*13)))
     c = (0, .063)
 

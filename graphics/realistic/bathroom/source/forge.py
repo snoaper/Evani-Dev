@@ -824,7 +824,7 @@ def metal(c='#d8d9da', rough=.06, spots=.5, brush=None, **k):
     sm = m.rng(m.noise(.03, 6), .4, .8, 0, .1*spots)
     sp = m.math('MULTIPLY', m.rng(m.voro(.006), .12, .2, 1, 0), m.rng(m.noise(.05, 3), .5, .65, 0, .22*spots))
     r = m.math('ADD', rough, m.math('ADD', sm, sp))
-    nl = [(m.noise(.05, 2), .00012)]
+    nl = [(m.noise(.05, 2), .00012)] if rough > .1 else []  # a mirror finish shows every step of a normal map
     col = lin(c)
     if brush:
         h = m.noise(.0011, 3, brush)
@@ -1321,6 +1321,13 @@ def finish(path, title, tags, px=2048, ground=True, record=True):
             data[S['name']] = entry
             idx.write_text(json.dumps(dict(sorted(data.items())), indent=1, ensure_ascii=False)+'\n')
     return entry
+
+
+def fbm(P, period, detail=2., stretch=(1, 1, 1)):
+    """Smooth noise at an array of points, about -1 to 1."""
+    q, o = np.ascontiguousarray(P.reshape(-1, 3), 'f'), np.empty(P.size//3, 'f')
+    K.fbm(len(q), fp(q), cf(period), fp(np.array(stretch, 'f')), cf(detail), cf(.5), cf(period*91 % 5), fp(o))
+    return ((o-.5)*3.2).reshape(P.shape[:-1])
 
 
 def smin(a, b, k):

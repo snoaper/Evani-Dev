@@ -31,7 +31,7 @@ def top_load_washer():
     sm = m.noise(.02, 5)
     drum = m.out(m.mix(hole, (.012, .012, .013), lin('#c9cbcd')), m.fn(lambda h, s: .18+.12*s+.5*(1-h), hole, sm), hole, m.bump((hole, .0006)), grime=.3)
     lathe([(R, H-.05), (R, .42), (R-.02, .39), (.0005, .385)], drum, seg=96, flip=True, r=.012)
-    lathe([(R-.004, H-.06), (R-.012, H-.048), (R+.004, H-.040), (R+.03, H-.044), (R+.055, H-.055)], dk, r=.006, seg=96)
+    lathe([(R-.004, H-.06), (R-.012, H-.048), (R+.004, H-.040), (R+.025, H-.044), (R+.040, H-.055)], dk, r=.006, seg=96)
     ag = plastic('#e7eaec', .3)
     lathe([(.105, .392), (.085, .41), (.05, .45), (.038, .52), (.034, .68), (.031, .74), (.02, .765), (.0005, .768)], ag, r=.012, seg=64, part='agitator', cap0=True)
     for k in range(4):
@@ -66,14 +66,14 @@ def top_load_washer():
             a = math.radians(-20+i*(220/7))
             x, y = -.19+.052*cos(a), .0-.006+.044*sin(a)
             p.disc(-.19+.041*cos(a), -.006+.041*sin(a), .0011, '#e8ecee')
-            p.text(t, x+(.016 if cos(a) > .2 else -.016 if cos(a) < -.2 else 0), y+(.004 if abs(cos(a)) <= .2 else 0), .0042, '#e8ecee', .15)
+            p.text(t, x+(.016 if cos(a) > .2 else -.016 if cos(a) < -.2 else 0), y+(.004 if abs(cos(a)) <= .2 else 0), .0052, '#e8ecee', .17)
         for i, t in enumerate(('TEMP', 'SOIL', 'SPIN')):
-            p.text(t, .06+i*.062, .028, .0044, '#e8ecee', .15)
-        p.text('START', .245, .028, .0044, '#e8ecee', .15)
+            p.text(t, .06+i*.062, .028, .0058, '#e8ecee', .17)
+        p.text('START', .245, .028, .0058, '#e8ecee', .17)
     pic = label(.60, .125, draw, 1700)
     pan = plastic('#24272b', .2, decals=[(pic, 0, 0, .60, .125, dict(rough=.2, face=tuple(N[:3, 2])))])
     n = len(S['objs'])
-    prism(rrect(.60, .125, .006, 6), .003, pan, b=.001, loc=(0, 0, .001))
+    prism(rrect(.60, .125, .006, 6), .003, pan, b=.001, loc=(0, 0, .001), dens=3)
     lathe([(.0325, .002), (.0325, .008), (.029, .011), (.0275, .03), (.0255, .0325), (.0005, .033)], st, r=.002, seg=72, loc=(-.19, -.006, 0), part='dial', cap0=True)
     box(.0025, .022, .001, plastic('#1c1e21', .4), b=.0003, loc=(-.19, .008, .0333), part='dial')
     for i in range(3):
@@ -110,15 +110,15 @@ def coin_washer():
         p.rect(0, 0, .60, .13, '#17324d', .004)
         p.text('WASH', -.235, .045, .013, '#ffffff', .17)
         for i, t in enumerate(('HOT', 'WARM', 'COLD', 'DELICATE')):
-            p.text(t, -.10+i*.06, .036, .0056, '#ffffff', .15)
-        p.text('INSERT COINS', .225, .048, .0058, '#ffd45e', .16)
+            p.text(t, -.10+i*.06, .038, .0072 if len(t) < 6 else .0062, '#ffffff', .17)
+        p.text('INSERT COINS', .225, .049, .0074, '#ffd45e', .17)
         for i, t in enumerate(('1 LOAD', '2 SELECT', '3 PAY', '4 START')):
-            p.text(t, -.235, .017-i*.0165, .0058, '#bcd3e6', .14)
+            p.text(t, -.235, .017-i*.0175, .0072, '#bcd3e6', .16)
     pic = label(.60, .13, draw, 1700)
     a = math.atan2(H-.905, .13)
     N = Matrix.Translation((0, -D/2+.065, (H+.905)/2))@Matrix.Rotation(a, 4, 'X')
     n = len(S['objs'])
-    prism(rrect(.60, .13, .004, 5), .002, plastic('#17324d', .3, decals=[(pic, 0, 0, .60, .13, dict(rough=.28, face=tuple(N[:3, 2])))]), b=.0006, loc=(0, 0, .001))
+    prism(rrect(.60, .13, .004, 5), .002, plastic('#17324d', .3, decals=[(pic, 0, 0, .60, .13, dict(rough=.28, face=tuple(N[:3, 2])))]), b=.0006, loc=(0, 0, .001), dens=3)
     for i in range(4):
         lathe([(.0145, 0), (.0145, .003), (.0115, .004), (.0112, .007), (.0005, .0078)], ch, r=.0008, seg=48, loc=(-.10+i*.06, .010, .002), part=f'button-{i+1}', cap0=True)
     prism(rrect(.09, .032, .004, 5), .002, plain('screen', '#0b0a08', .12), b=.0004, loc=(-.01, -.034, .002))
@@ -234,12 +234,23 @@ def steam_iron():
     grid([ring(.0078, .0025), ring(.009, .0018), ring(.018, .002), ring(.0205, .0035)], dk, wrapu=True, cap0=True, cap1=True)
     rows = [ring(z, i, s, 1) for z, i, s in ((.021, .0025, 0), (.024, .0022, 0), (.036, .006, 0), (.050, .0125, -.001), (.060, .0195, -.003), (.0655, .028, -.004), (.068, .04, -.004))]
     grid(rows, b, wrapu=True, cap1=True, cap0=True)
-    # tinted water tank in the nose
-    tank = [r[:, :] for r in (ring(.0345, .0045, 0), ring(.036, .0050, 0), ring(.049, .0112, -.001), ring(.0585, .0175, -.003))]
+    # tinted water tank wrapped round the nose, with a rounded back edge
+    def nose(z, inset_, shift, x0=.012):
+        P = ring(z, inset_, shift)
+        P = P[P[:, 0] > x0]
+        k = int(np.argmax(np.linalg.norm(P-np.roll(P, 1, 0), axis=1)))
+        P = np.roll(P, -k, 0)
+        d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+        side = np.stack([np.interp(np.linspace(0, d[-1], 90), d, P[:, i]) for i in range(3)], 1)
+        c_, a_ = .008, np.linspace(0, pi/2, 9)[1:]
+        e0, e1 = side[0], side[-1]
+        sg = np.sign(e1[1])
+        first = [(x0-c_*sin(t), e1[1]-sg*c_*(1-cos(t)), z) for t in a_]
+        last = [(x0-c_*sin(t), e0[1]+sg*c_*(1-cos(t)), z) for t in a_[::-1]]
+        back = [(x0-c_, first[-1][1]+(last[0][1]-first[-1][1])*t, z) for t in np.linspace(0, 1, 12)[1:-1]]
+        return np.concatenate([side, first, back, last])
     tk = plain('tank', '#7fb6cf', .06, trans=.75)
-    for r in tank:
-        r[:, 0] = np.maximum(r[:, 0], .018)
-    grid(tank, tk, wrapu=True, cap0=True, cap1=True)
+    grid([nose(z, i, s, .012+c) for z, i, s, c in ((.0325, .0052, 0, .003), (.0335, .0036, 0, .0008), (.036, .0040, 0, 0), (.049, .0104, -.001, 0), (.0585, .0168, -.003, .001), (.0605, .0195, -.003, .004))], tk, wrapu=True, cap0=True, cap1=True, angle=60)
     # arched handle
     tube([(-.102, 0, .05), (-.112, 0, .082), (-.098, 0, .117), (-.045, 0, .130), (.02, 0, .125), (.052, 0, .102), (.055, 0, .06)], [.0185, .0165, .0165, .0162, .0165, .0175, .021], b, cr=8, seg=32, flat=.92)
     tube([(-.094, 0, .1045), (-.045, 0, .1165), (.012, 0, .1125)], [.009, .0125, .009], c2, cr=8, seg=24, flat=1.25)
@@ -290,11 +301,17 @@ def drying_rack():
             tube([(s*.30*.62, e*.262, .012+(H-.032)*.81), (s*.62, e*.262, H+.066)], .0032, wr, seg=10, part='body')
     # a tea towel over the middle wires
     from accessories import hanging
-    hanging(0, .34, .26, .22, 0, H+.0035, .0068, fabric('waffle_pique_cotton', '#d8c6a8'), '#e2d3ba', 2.1, 400, t=.0022, amp=.004)
-    o = S['objs'][-2:]
+    n = len(S['objs'])
+    hanging(0, .42, .30, .25, 0, H+.0035, .0068, fabric('waffle_pique_cotton', '#d8c6a8'), '#e2d3ba', 2.1, 300, t=.0026, amp=.013)
+    o = S['objs'][n:]
     for q in o:
         q.matrix_world = Matrix.Rotation(math.radians(90), 4, 'Z')@q.matrix_world
         q.matrix_world[:3, 3] = [-.055, 0, H+.0035]
+    n = len(S['objs'])
+    hanging(0, .40, .36, .33, 0, H+.0035, .0068, fabric('terry_cloth', '#7d9aa8'), '#8eabb8', 4.4, 900, t=.0045, amp=.011)
+    for q in S['objs'][n:]:
+        q.matrix_world = Matrix.Rotation(math.radians(90), 4, 'Z')@q.matrix_world
+        q.matrix_world[:3, 3] = [.145, .02, H+.0035]
     return 'Folding clothes airer', 'clothes airer drying rack folding laundry towel', {}
 
 
@@ -324,16 +341,28 @@ def laundry_basket():
         path = [at(a, z, .0013) for z in np.linspace(.029, .206, 8)]
         tube(path, .0052, p, seg=8, flat=.26 if False else .5, caps=False)
     band(.200, .215)
-    # rolled rim dipping into two handles
-    def rim(a):
-        d = abs(cos(a))**14
-        return .014*d
+    # solid band under the rim, with a real grip hole at each end, then the rolled rim
+    S_ = np.cumsum([0]+[math.dist(at(a, H)[:2], at(b, H)[:2]) for a, b in zip(np.linspace(0, 2*pi, 721)[:-1], np.linspace(0, 2*pi, 721)[1:])])
+    ang = np.linspace(0, 2*pi, 721)
+    full = S_[-1]
+    for h in (0, 1):  # half a turn each, so the hole sits in the middle of a panel
+        c = h*full/2
+        top = [(x, H-.012) for x in np.linspace(full/4, -full/4, 90)]
+        low = [(x, .209) for x in np.linspace(-full/4, full/4, 90)]
+        hole = [(e[0], e[1]) for e in rnd2([(-.052, .2185), (.052, .2185), (.052, .243), (-.052, .243)], .0118, True, 7)]
+        fill = []
+        for k, e in enumerate(hole):  # short steps follow the curve
+            q = hole[(k+1) % len(hole)]
+            m_ = max(1, int(math.dist(e, q)/.008))
+            fill += [(e[0]+(q[0]-e[0])*t/m_, e[1]+(q[1]-e[1])*t/m_) for t in range(m_)]
+        o = prism(low+top, .0030, p, axis='y', b=0, holes=[fill], angle=50)
+        V = o.V
+        a = np.interp((V[:, 0]+c) % full, S_, ang)
+        o.V = np.array([at(a_, z, .0015-y) for a_, y, z in zip(a, V[:, 1], V[:, 2])])
     P = []
-    for z, o in ((.212, 0), (.213, .0028), (H-.018, .003), (H-.016, .014), (H-.006, .0205), (H, .017), (H+.001, .008), (H-.004, .0005), (H-.02, 0)):
-        P.append([(*at(a, min(z, H), o+(rim(a) if o > .01 else 0))[:2], z+(-.0*rim(a))) for a in an])
+    for z, o in ((H-.017, .0005), (H-.018, .003), (H-.016, .014), (H-.006, .0205), (H, .017), (H+.001, .008), (H-.004, .0005)):
+        P.append([(*at(a, min(z, H), o)[:2], z) for a in an])
     grid(P, p, wrapu=True, wrapv=True, angle=50)
-    for s in (-1, 1):
-        prism(rrect(.13, .028, .012, 7), .0036, plain('shadow', '#0b0c0d', .8), axis='x', b=.0002, loc=(s*(A*.985+.0018), 0, .232))
     # washing piled inside
     cols = [('#5d7f97', 'cotton_jersey'), ('#e7e2d6', 'terry_cloth'), ('#b86f57', 'rough_linen')]
     from accessories import lump
@@ -383,7 +412,7 @@ def detergent_bottle():
 
 
 def clothes_pegs():
-    w, sp = wood('beech', rough=.6), metal('#c4c6c8', .25)
+    w, sp = wood('beech', rough=.6, rot=90, arch=.4), metal('#c4c6c8', .25)
 
     def peg(M, open_=4., part='body'):
         n = len(S['objs'])
