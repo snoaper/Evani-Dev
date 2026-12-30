@@ -148,10 +148,10 @@ def task_chair():
     # lumbar pad and spine
     grid(lambda u, v: bk((u * 2 - 1) * .82, .18 + .13 * v) + Vector((0, .024 - .010 * (abs(u * 2 - 1) ** 4), 0)), 24, 6, blk, thick=.005)
     sp = smoothpath([(0, .10, .437), (0, .22, .437), (0, .305, .50), (0, .318, .62), (0, .29, .78), (0, .305, .90)], 8)
-    tube(sp, lambda t: .03 - .012 * t, al, sec=[(x * 1.1, y * .42) for x, y in rr(2, 2, .6, 5)], up=(0, 0, 1), smooth=50)
+    tube(sp, lambda t: (.03 - .012 * t) * (1 if t < .955 else max(.05, 1 - ((t - .955) / .045) ** 2) ** .5), al, sec=[(x * 1.1, y * .42) for x, y in rr(2, 2, .6, 5)], up=(0, 0, 1), smooth=50)
     for sx in (-1, 1):
-        tube(smoothpath([(0, .296, .80), (sx * .09, .292, .87), (sx * .19, .262, .93)], 8), lambda t: .016 - .005 * t, al, sec=[(x, y * .5) for x, y in rr(2, 2, .6, 5)], smooth=50)
-        tube(smoothpath([(0, .312, .60), (sx * .1, .29, .63), (sx * .2, .25, .655)], 8), lambda t: .016 - .005 * t, al, sec=[(x, y * .5) for x, y in rr(2, 2, .6, 5)], smooth=50)
+        tube(smoothpath([(0, .296, .80), (sx * .09, .288, .865), tuple(bk(sx * .93, .74) + Vector((0, .012, 0))), tuple(bk(sx, .76) + Vector((0, .004, 0)))], 8), lambda t: .016 - .005 * t, al, sec=[(x, y * .5) for x, y in rr(2, 2, .6, 5)], smooth=50)
+        tube(smoothpath([(0, .312, .60), (sx * .1, .285, .635), tuple(bk(sx * .93, .20) + Vector((0, .012, 0))), tuple(bk(sx, .22) + Vector((0, .004, 0)))], 8), lambda t: .016 - .005 * t, al, sec=[(x, y * .5) for x, y in rr(2, 2, .6, 5)], smooth=50)
     for sx, nme in ((-1, 'arm_left'), (1, 'arm_right')):
         part(nme, (sx * .27, .04, .45))
         tube(fillet([(sx * .10, .04, .452), (sx * .285, .04, .452), (sx * .298, .045, .53)], .05, 8), .017, blk, sec=[(x * 1.5, y * .7) for x, y in rr(2, 2, .6, 4)], up=(0, 0, 1), smooth=50)

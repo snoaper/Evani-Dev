@@ -31,6 +31,9 @@ def tv():
     for i, w in enumerate((.015, .015, .015, .012, .008)): prism(rr(w, .006, .002, 3), .001, (.18 + i * .024, .0452, cz - .24), mat('slot', 'flat', '#050506', .9), axis='y', b=0)
     for sx in (-1, 1):
         for z in (-.2, .0): screw((sx * .15, .0452, cz + z), .005, al, 'y', -1)
+        for z in (-.30, .06): screw((sx * .41, .0452, cz + z), .0035, al, 'y', -1)
+    label('HDMI 1     HDMI 2     HDMI 3     USB     OPT'.replace('HDMI', 'IN'), .0055, 'io', (.232, .0453, cz - .226), (0, 0, pi), ink='#c3c5c8', bg='#222326'); prism(rr(.16, .055, .003, 3), .0006, (-.25, .0452, cz - .25), mat('rating_plate', 'paper', '#c9cacb', .6, 0, .05), axis='y', b=0); label('55 inch display   100-240 V   50/60 Hz   110 W', .0052, 'rate', (-.25, .0458, cz - .24), (0, 0, pi), ink='#2b2d30', bg='#c9cacb')
+    prism(rr(.030, .022, .003, 4), .002, (-.40, .0452, cz - .25), al, axis='y', b=.0005); part('power_cord'); tube(smoothpath([(-.40, .044, cz - .25), (-.40, .075, cz - .255), (-.395, .092, cz - .31), (-.37, .085, .06), (-.33, .10, .004), (-.18, .16, .0035), (.02, .19, .0035)], 10), .0034, rub, n=10)
     for sx, n in ((-1, 'foot_left'), (1, 'foot_right')):
         part(n, (sx * .42, .02, .09)); x = sx * .42
         tube(fillet([(x + sx * .03, -.115, .007), (x + sx * .004, .012, .062), (x, .02, .10)], .03, 8), .008, al, sec=[(a, b * .8) for a, b in rr(2, 2, .5, 4)], up=(1, 0, 0)); tube(fillet([(x + sx * .03, .145, .007), (x + sx * .004, .03, .062), (x, .02, .10)], .03, 8), .008, al, sec=[(a, b * .8) for a, b in rr(2, 2, .5, 4)], up=(1, 0, 0))
@@ -71,12 +74,17 @@ def bookshelf_speaker():
 
 def floor_speaker():
     wd = mat('oak', 'white_oak_veneer', '#8d6d4c', .45, 0, .9, tint=.35); bk = mat('baffle', 'gloss', '#101113', .16, 0, .15, coat=.5); fr = mat('frame', 'blast', '#7b7e83', .35, 1, .05); pa = mat('cone', 'paper', '#cfc3a2', .75, 0, .03, n=2.5); ru = mat('surround', 'rubber', '#1b1c1d', .5, 0, .04, n=.35); dm = mat('dome', 'gloss', '#b9bcc1', .22, 1, .03); al = mat('spike', 'brushed', '#b7babd', .25, 1, .04); W, D, H = .205, .32, 1.02
-    part('cabinet'); Q = [(0, z, .083) for z in (.20, .39, .58)] + [(0, .765, .064), (0, .925, .05)]; speaker_box(W, D, H, wd, .05, bk, Q); box((W + .07, D + .02, .022), (0, 0, .039), mat('plinth', 'plastic', '#1a1b1d', .45, 0, .06), b=.004, seg=3); f = -D / 2; prism(rr(W, H, .006, 5), .018, (0, f - .005, .05 + H / 2), bk, axis='y', b=.004, seg=4, holes=[disc(x, z - .05 - H / 2, q * .87) for x, z, q in Q]); f -= .0142
+    part('cabinet'); Q = [(0, z, .083) for z in (.20, .39, .58)] + [(0, .765, .064), (0, .925, .05)]; speaker_box(W, D, H, wd, .05, bk, Q, (0, .39, .036)); box((W + .07, D + .02, .022), (0, 0, .039), mat('plinth', 'plastic', '#1a1b1d', .45, 0, .06), b=.004, seg=3); f = -D / 2; prism(rr(W, H, .006, 5), .018, (0, f - .005, .05 + H / 2), bk, axis='y', b=.004, seg=4, holes=[disc(x, z - .05 - H / 2, q * .87) for x, z, q in Q]); f -= .0142
     for z in (.20, .39, .58): driver(0, f, z, .083, pa, ru, dm, fr)
     driver(0, f, .765, .064, pa, ru, dm, fr); driver(0, f, .925, .05, dm, ru, dm, fr, True)
     for sx in (-1, 1):
         for sy in (-1, 1): lathe([(0, 0), (.0012, .0005), (.006, .012), (.007, .013), (.007, .03), (0, .03)], (sx * (W / 2 + .02), sy * .145, 0), al, n=20); cyl(.011, .007, (sx * (W / 2 + .02), sy * .145, .053), al, n=28, b=.0015)
-    prism(rr(.09, .1, .006, 5), .003, (0, D / 2 + .001, .2), bk, axis='y', b=.001)
+    b = D / 2; T_ = Matrix.Translation((0, b, 0)) @ Matrix.Rotation(pi, 4, 'Z') @ Matrix.Translation((0, -b, 0)); sa = mat('satin', 'plastic', '#1a1b1d', .5, 0, .05); prism(rr(.09, .1, .006, 5), .003, (0, b + .0015, .2), mat('terminal_plate', 'brushed', '#4a4d52', .35, 1, .04), axis='y', b=.001)
+    place(lathe([(.041, .0018), (.040, .0036), (.037, .0038), (.033, .001), (.0295, -.008), (.027, -.022), (.0265, -.09)], (0, b, .39), sa, n=72, axis='y'), T_); place(lathe([(.0265, -.09), (0, -.09)], (0, b, .39), mat('void', 'flat', '#030303', .95), n=64, axis='y'), T_)
+    for z_, t_ in ((.236, 'HF'), (.164, 'LF')): label(t_, .005, 'm' + t_, (0, b + .0031, z_), (0, 0, pi), ink='#d5d7da', bg='#4a4d52', metal=.6)
+    for sx in (-1, 1):
+        for sz in (-1, 1): screw((sx * .039, b + .003, .2 + sz * .044), .003, al, 'y', -1)
+    label('Three-way floorstander   200 W   35 Hz - 25 kHz', .0042, 'plate', (0, b + .0022, .29), (0, 0, pi), ink='#b9bbbe', bg='#101113', rough=.16)
     for sx in (-1, 1):
         for z in (.18, .22): cyl(.008, .018, (sx * .018, D / 2 + .01, z), mat('post', 'gloss', '#c09a55', .22, 1, .05), axis='y', b=.0015, n=14)
 

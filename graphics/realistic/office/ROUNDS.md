@@ -65,3 +65,14 @@ Polished metal has a cleaner, more even shine instead of cloudy patches.
 - `smart-speaker`: Volume marks are moulded in rather than showing as stickers.
 - `steel-filing-cabinet`: Cleaner join between the top and side panels.
 - `wireless-mouse`: The wheel sits in a proper recessed slot and the side buttons lie flush.
+
+## Round 5
+
+Back and close-up details.
+
+- `executive-pedestal-desk`: Panelled back, closed gaps under the top, and wood grain on the plinth at its true scale.
+- `flat-screen-tv`: Labelled inputs, rating plate, more fixings and a power cord.
+- `floor-standing-speaker`: Recessed bass port, labelled terminal plate and rating text on the back.
+- `mesh-task-chair`: The back supports now reach the frame and the spine ends in a rounded tip.
+- `mesh-wastebasket`: Paper balls look properly crumpled.
+- `smartphone-on-stand`: Finer wood grain on the stand.

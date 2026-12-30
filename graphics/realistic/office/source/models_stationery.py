@@ -139,9 +139,9 @@ def wastebasket():
     m = mat('mesh_steel', 'expanded', '#3a3d41', .42, .3, .024); st = mat('rim', 'plastic', '#232528', .4, .2, .05); pap = mat('crumpled', 'paper', '#ece9df', .85, 0, .08); H, R0, R1 = .30, .105, .14
     part('basket'); lathe([(R0, .006), (R1, H)], (0, 0, 0), m, n=96); lathe([(R1 - .0015, H), (R0 - .0015, .0065)], (0, 0, 0), m, n=96); lathe([(0, .004), (R0, .004), (R0 + .003, .001), (R0 + .003, .016), (R0, .017)], (0, 0, 0), st, n=96); lathe([(0, .008), (R0, .008)], (0, 0, 0), st, n=64); tube([(R1 * cos(a), R1 * sin(a), H) for a in np.linspace(0, 2 * pi, 96, endpoint=False)], .0042, st, closed=True, n=12)
     for i in range(9):
-        part(f'paper_{i + 1}'); a = i * 2.4; q = .055 if i else 0; r = rng.uniform(.038, .05); c = Vector((q * cos(a), q * sin(a), (.13, .055, .06, .065, .135, .14, .145, .205, .21, .20)[i] + .01)); V, T = ball(4); s = i * 7.3; Q = []; cuts = [(Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))).normalized(), rng.uniform(.78, 1.0)) for _ in range(26)]      # sheet facets
+        part(f'paper_{i + 1}'); a = i * 2.4; q = .055 if i else 0; r = rng.uniform(.038, .05); c = Vector((q * cos(a), q * sin(a), (.13, .055, .06, .065, .135, .14, .145, .205, .21, .20)[i] + .01)); V, T = ball(4); s = i * 7.3; Q = []; cuts = [(Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))).normalized(), rng.uniform(.78, .98)) for _ in range(38)]      # sheet facets
         for n in V:
-            n = Vector(n); d = min(o / max(n.dot(q), .05) for q, o in cuts); d = min(d, 1.12) * (1 + .05 * noise(n * 2.2 + Vector((s, 0, 0)))) - .10 * abs(noise(n * 3.1 + Vector((0, s, 0)))) - .05 * abs(noise(n * 6 + Vector((s, s, 0))))
+            n = Vector(n); d = min(o / max(n.dot(q), .05) for q, o in cuts); d = min(d, 1.1) * (1 + .06 * noise(n * 2.2 + Vector((s, 0, 0)))) - .20 * abs(noise(n * 2.4 + Vector((0, s, 0)))) ** .8 - .075 * abs(noise(n * 5 + Vector((s, s, 0)))) ** .8
             Q.append(tuple(n * (r * d)))
         add((np.array(Q), T, None), pap, c, (rng.random() * 3, rng.random() * 3, 0), smooth=22)
 
