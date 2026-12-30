@@ -584,7 +584,7 @@ def _():
                 z = 1.03-.55*v-(.035*(1-abs(2*u-1)) if v > .8 else 0)*(v-.8)/.2
                 return x*(-q), .008+q*(.148+.055*v+.012*math.sin(u*11+v*3)*v-.12*abs(u-.5)**2), z
             sheet(tab, 22, 14, b, .006, soft=80)
-            tube([tab(0, v) for v in np.linspace(0, 1, 12)]+[tab(u, 1) for u in np.linspace(.05, .95, 13)]+[tab(1, v) for v in np.linspace(1, 0, 12)], .0055, 'cloth#d8aa3a', 6, 0)
+            tube([tab(0, v) for v in np.linspace(0, 1, 12)]+[tab(u, 1) for u in np.linspace(.05, .95, 13)]+[tab(1, v) for v in np.linspace(1, 0, 12)], .0068, 'cloth#d8aa3a', 7, 0)
             if q < 0:
                 for P, wd in (([(.5, v) for v in np.linspace(.3, .82, 10)], .017), ([(u, .47) for u in np.linspace(.24, .76, 10)], .017)):
                     tube([tuple(A(tab(*p))+[0, -.006, 0]) for p in P], wd, 'cloth#d8aa3a', 8, 0, flat=.2)
@@ -1150,7 +1150,7 @@ def _():
             for s in sides():
                 for q in sides():
                     rbox(.012, .04, .06, (s*.1, q*.12, .11), 'chrome', r=.003)
-                    for zz in (.0, .13):
+                    for zz in (-.003, .13):
                         rbox(.03, .03, .024, (s*.085, q*.2, zz), 'steel', r=.005)
                 with at(s*.0985, 0, .05, (0, 0, s*90)):
                     text('TOOLS', .035, (0, 0, 0), 'plastic#f0ece0', t=.004)
