@@ -1,0 +1,239 @@
+{
+ "aloe-vera": {
+  "title": "Aloe vera",
+  "tags": [
+   "house plant",
+   "medicinal",
+   "plant",
+   "potted",
+   "succulent"
+  ],
+  "size_m": [
+   0.262,
+   0.538,
+   0.274
+  ],
+  "triangles": 26512,
+  "bytes": 3006520,
+  "own_textures": true
+ },
+ "areca-palm": {
+  "title": "Areca palm",
+  "tags": [
+   "butterfly palm",
+   "house plant",
+   "indoor palm",
+   "plant",
+   "potted"
+  ],
+  "size_m": [
+   1.911,
+   1.467,
+   1.907
+  ],
+  "triangles": 26888,
+  "bytes": 2432648,
+  "own_textures": true
+ },
+ "calathea": {
+  "title": "Striped calathea",
+  "tags": [
+   "calathea orbifolia",
+   "house plant",
+   "plant",
+   "potted",
+   "prayer plant"
+  ],
+  "size_m": [
+   0.73,
+   0.529,
+   0.777
+  ],
+  "triangles": 11216,
+  "bytes": 2347348,
+  "own_textures": true
+ },
+ "dracaena": {
+  "title": "Dracaena marginata",
+  "tags": [
+   "dragon tree",
+   "house plant",
+   "indoor tree",
+   "plant",
+   "potted"
+  ],
+  "size_m": [
+   1.159,
+   1.574,
+   0.915
+  ],
+  "triangles": 12836,
+  "bytes": 3304432,
+  "own_textures": true
+ },
+ "fiddle-leaf-fig": {
+  "title": "Fiddle leaf fig",
+  "tags": [
+   "ficus lyrata",
+   "house plant",
+   "indoor tree",
+   "plant",
+   "potted"
+  ],
+  "size_m": [
+   1.097,
+   1.594,
+   0.891
+  ],
+  "triangles": 12998,
+  "bytes": 3914228,
+  "own_textures": true
+ },
+ "jade-plant": {
+  "title": "Jade plant",
+  "tags": [
+   "crassula ovata",
+   "house plant",
+   "money tree",
+   "plant",
+   "potted",
+   "succulent"
+  ],
+  "size_m": [
+   0.233,
+   0.363,
+   0.232
+  ],
+  "triangles": 28272,
+  "bytes": 3658960,
+  "own_textures": true
+ },
+ "monstera": {
+  "title": "Monstera deliciosa in a white pot",
+  "tags": [
+   "house plant",
+   "plant",
+   "potted",
+   "swiss cheese plant",
+   "tropical"
+  ],
+  "size_m": [
+   1.22,
+   0.876,
+   1.301
+  ],
+  "triangles": 12784,
+  "bytes": 3514496,
+  "own_textures": true
+ },
+ "peace-lily": {
+  "title": "Peace lily in flower",
+  "tags": [
+   "house plant",
+   "plant",
+   "potted",
+   "spathiphyllum",
+   "white flower"
+  ],
+  "size_m": [
+   0.801,
+   0.926,
+   0.782
+  ],
+  "triangles": 17112,
+  "bytes": 2564212,
+  "own_textures": true
+ },
+ "pothos": {
+  "title": "Trailing golden pothos",
+  "tags": [
+   "devils ivy",
+   "epipremnum",
+   "house plant",
+   "plant",
+   "potted",
+   "trailing",
+   "variegated"
+  ],
+  "size_m": [
+   0.761,
+   0.289,
+   0.756
+  ],
+  "triangles": 22368,
+  "bytes": 2264944,
+  "own_textures": true
+ },
+ "rubber-plant": {
+  "title": "Rubber plant with burgundy leaves",
+  "tags": [
+   "ficus elastica",
+   "house plant",
+   "plant",
+   "potted"
+  ],
+  "size_m": [
+   0.836,
+   1.263,
+   0.784
+  ],
+  "triangles": 9014,
+  "bytes": 2225632,
+  "own_textures": true
+ },
+ "snake-plant": {
+  "title": "Snake plant in a concrete pot",
+  "tags": [
+   "house plant",
+   "mother in law tongue",
+   "plant",
+   "potted",
+   "sansevieria",
+   "succulent"
+  ],
+  "size_m": [
+   0.386,
+   0.858,
+   0.394
+  ],
+  "triangles": 9476,
+  "bytes": 2914708,
+  "own_textures": true
+ },
+ "spider-plant": {
+  "title": "Spider plant",
+  "tags": [
+   "chlorophytum",
+   "house plant",
+   "plant",
+   "potted",
+   "variegated"
+  ],
+  "size_m": [
+   0.761,
+   0.371,
+   0.781
+  ],
+  "triangles": 21266,
+  "bytes": 2936008,
+  "own_textures": true
+ },
+ "zz-plant": {
+  "title": "ZZ plant",
+  "tags": [
+   "glossy",
+   "house plant",
+   "plant",
+   "potted",
+   "zamioculcas"
+  ],
+  "size_m": [
+   0.781,
+   0.903,
+   0.794
+  ],
+  "triangles": 21824,
+  "bytes": 2104336,
+  "own_textures": true
+ }
+}

@@ -1,3 +1,5 @@
 bpy==5.3.1
 pillow
 numpy
+imagequant
+scipy
