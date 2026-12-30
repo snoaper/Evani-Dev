@@ -59,6 +59,29 @@
   "sources": {},
   "own_textures": true
  },
+ "litter-bin": {
+  "title": "Slatted litter bin",
+  "tags": [
+   "can",
+   "park",
+   "rubbish",
+   "street",
+   "trash",
+   "wood"
+  ],
+  "size_m": [
+   0.566,
+   1.136,
+   0.566
+  ],
+  "triangles": 26146,
+  "bytes": 1276016,
+  "moving_parts": [
+   "liner"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
  "park-bench": {
   "title": "Park bench",
   "tags": [
@@ -95,6 +118,29 @@
   ],
   "triangles": 5476,
   "bytes": 368452,
+  "sources": {},
+  "own_textures": true
+ },
+ "wheelie-bin": {
+  "title": "Wheelie bin",
+  "tags": [
+   "bin",
+   "cart",
+   "garbage",
+   "recycling",
+   "rubbish",
+   "trash"
+  ],
+  "size_m": [
+   0.595,
+   1.007,
+   0.808
+  ],
+  "triangles": 23376,
+  "bytes": 907216,
+  "moving_parts": [
+   "lid"
+  ],
   "sources": {},
   "own_textures": true
  }

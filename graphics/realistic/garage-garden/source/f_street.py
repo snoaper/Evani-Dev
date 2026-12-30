@@ -1,7 +1,7 @@
 from shared import *
 
 def park_bench(M):
-    W = 1.55; IR = dict(kind='paint', c='#17211c', r=.38, wear=.42, rust=.8, dirt=.6, ground=.6, dust=.25, peel=2.); TK = dict(kind='wood', t='teak_veneer', tint='#d8a878', grey=.72, r=.7, dirt=.55, dust=.1, vary=.22, ground=.1)
+    W = 1.55; IR = dict(kind='paint', c='#17211c', r=.38, wear=.42, rust=.8, dirt=.6, ground=.6, dust=.25, peel=2.); TK = dict(kind='wood', t='teak_veneer', tint='#ecd0a4', grey=.72, r=.7, dirt=.55, dust=.1, vary=.22, ground=.1)
     BR = dict(kind='galv', dirt=.7)
     for sx in (-1, 1):
         x = sx * (W / 2 - .13); sec = [(a * .5, b * .5) for a, b in rrect(.036, .017, .006, 2)]; ps = lambda pts, k=8: [(x, y, z) for y, z in [(p[1], p[2]) for p in smooth_path([(0, *q) for q in pts], k)]]
@@ -104,7 +104,7 @@ def wheelie_bin(M):
     M.root()
 
 def litter_bin(M):
-    G_ = dict(kind='paint', c='#1b1d1f', r=.38, wear=.35, dirt=.6, ground=.5, dust=.3, peel=2.); W = dict(kind='wood', t='teak_veneer', tint='#c99563', grey=.55, r=.7, dirt=.6, ground=.25, vary=.22); S = dict(kind='steel', c='#c8c7c3', r=.3, dirt=.6); GA = dict(kind='galv', dirt=.8, dust=.3)
+    G_ = dict(kind='paint', c='#1b1d1f', r=.38, wear=.35, dirt=.6, ground=.5, dust=.3, peel=2.); W = dict(kind='wood', t='teak_veneer', tint='#e4c294', grey=.55, r=.7, dirt=.6, ground=.25, vary=.22); S = dict(kind='steel', c='#c8c7c3', r=.3, dirt=.6); GA = dict(kind='galv', dirt=.8, dust=.3)
     M.lathe([(.20, 0), (.20, .012), (.06, .016), (.06, .10)], G_, n=56, b=.002, at=(0, 0, 0))
     for i in range(4): a = pi / 4 + i * pi / 2; M.hexbolt(.010, (.16 * math.cos(a), .16 * math.sin(a), .013), GA)
     for z in (.12, .80): M.ring([(.232, -.022), (.238, -.022), (.238, .022), (.232, .022)], G_, at=(0, 0, z), n=72, b=.001)

@@ -62,7 +62,7 @@ def garden_spade(M):
     M.loft([[(x, y, z) for y, z in superell(w, h, 2.2, 36)] for x, w, h in curve([(.22, .040, .040), (.17, .041, .041), (.06, .044, .040), (-.01, .050, .034), (-.05, .066, .018), (-.085, .078, .008)], 4)], K, b=0); [M.rivet(.0045, (x, 0, .0205), S) for x in (.19, .10)]
     def bl(u, v):
         y = (v - .5) * 2; w = .094 - .007 * u; x = -.045 - .285 * u - .020 * u ** 6 * (1 - y * y); return (x, y * w, -.010 + .012 * y * y - .018 * math.sin(pi * u) * .5 - .010 * u - .006 * math.exp(-(y / .2) ** 2) * (1 - u))
-    M.sheet(bl, 30, 24, S, th=.0022, bevel=.0004); [M.box((.020, .075, .0035), (-.040, s * .058, .006), K, rot=(s * 14, 0, 0), b=.0016) for s in (-1, 1)]; M.pop()
+    M.sheet(bl, 30, 24, S, th=.0022, bevel=.0004); [M.box((.020, .062, .0035), (-.043, s * .060, .0035), K, rot=(s * 4, 0, 0), b=.0016) for s in (-1, 1)]; M.pop()
 
 def garden_fork(M):
     W = dict(kind='wood', t='ash_veneer', tint='#dcb882', varnish=.3, r=.55, dirt=.7, dust=0., vary=.08); S = dict(kind='dark', c='#4a4845', r=.42, dirt=.8, rust=.4, wear=.4); T = dict(kind='paint', c='#1d2321', r=.4, wear=.4, dirt=.5)
@@ -153,7 +153,7 @@ def kettle_grill(M):
     M.lathe([(0, z - .335), (.10, z - .333), (.118, z - .312), (.120, z - .312), (.103, z - .336), (0, z - .338)], AL, n=64); [M.tube([(math.cos(a) * .112, math.sin(a) * .112, z - .318), (math.cos(a) * .185, math.sin(a) * .185, z - .235)], .0024, S, n=8) for a, _ in feet]; M.cyl(.04, .006, (0, 0, z - R * .82 - .004), AL, n=36)
 
 def patio_table(M):
-    T = dict(kind='wood', t='teak_veneer', tint='#e6b27c', grey=.42, r=.62, dirt=.6, dust=.15, vary=.16); S = dict(kind='galv', dirt=.6); W, D, H = 1.50, .90, .74
+    T = dict(kind='wood', t='teak_veneer', tint='#f0d2a6', grey=.42, r=.62, dirt=.6, dust=.15, vary=.16); S = dict(kind='galv', dirt=.6); W, D, H = 1.50, .90, .74
     n = 9; w = (D - .19) / n
     for i in range(n): M.box((W - .19, w - .006, .021), (0, -D / 2 + .095 + w * (i + .5), H - .0105), T, b=.0025, cuts=4, rot=(0, M.rnd(-.05, .05), 0))
     for s in (-1, 1): M.box((W, .090, .028), (0, s * (D / 2 - .045), H - .014), T, b=.004, seg=3, cuts=4); M.box((.090, D - .186, .028), (s * (W / 2 - .045), 0, H - .014), T, b=.004, seg=3)
@@ -163,7 +163,7 @@ def patio_table(M):
     M.pipe(.026, .021, .006, (0, 0, H + .0012), S, b=.001, n=36); M.cyl(.0212, .004, (0, 0, H - .0010), dict(kind='flat', c='#0e0b08', r=.95), n=36)
 
 def patio_chair(M):
-    T = dict(kind='wood', t='teak_veneer', tint='#e6b27c', grey=.42, r=.62, dirt=.6, dust=.12, vary=.14); S = dict(kind='galv', dirt=.6); W, D = .56, .52
+    T = dict(kind='wood', t='teak_veneer', tint='#f0d2a6', grey=.42, r=.62, dirt=.6, dust=.12, vary=.14); S = dict(kind='galv', dirt=.6); W, D = .56, .52
     for s in (-1, 1):
         x = s * (W / 2 - .024); M.box((.048, .048, .635), (x, -D / 2 + .03, .3175), T, b=.005, seg=3)
         back = curve([(x, .235, 0), (x, .225, .22), (x, .225, .42), (x, .262, .66), (x, .325, .92)], 5); M.tube(back, 1, T, sect=[(a, b) for a, b in rrect(.046, .052, .006, 3)], up=(0, 1, 0))
@@ -196,7 +196,7 @@ def picnic_table(M):
     for x in (-.60, .60):
         xx = x - math.copysign(.0, x); M.box((.040, .70, .090), (xx, 0, .670), T, b=.003); M.box((.040, 1.50, .090), (xx, 0, .375), T, b=.003)
         for s in (-1, 1): M.push((xx + math.copysign(.041, x), s * .435, .357), (s * 27.5, 0, 0)); M.box((.040, .092, .835), (0, 0, 0), T, b=.003, cut=None); M.pop(); [M.hexbolt(.009, (xx + math.copysign(.0615, x), y * s, z), S, axis='x', rot=(0, 0, 0 if x > 0 else 180)) for y, z in ((.275, .690), (.265, .650), (.445, .362), (.415, .398))]
-        M.push((x * .66, 0, .545), (0, -47 if x > 0 else 47, 0)); M.box((.60, .090, .038), (0, 0, 0), T, b=.003); M.pop()
+        M.push((x * .66, 0, .533), (0, -47 if x > 0 else 47, 0)); M.box((.45, .090, .038), (0, 0, 0), T, b=.003); M.pop()
         [M.screw(.0055, (x + dx * 0, -.296 + i * .148 + dy, .7553), S, kind='flat') for i in range(5) for dy, dx in ((-.040, 1), (.040, -1))]; [M.screw(.0055, (x, s * (.60 + j * .139) + dy, .4603), S, kind='flat') for s in (-1, 1) for j in (0, 1) for dy in (-.038, .038)]
     M.box((.040, .68, .070), (0, 0, .680), T, b=.003)
 
@@ -228,7 +228,7 @@ def terracotta_pots(M):
 
 def fire_pit(M):
     S = dict(kind='rust', dirt=.4, dust=.15); K = dict(kind='dark', c='#26221f', r=.7, rust=.45, dirt=.6, dust=.3); W = dict(kind='wood', t='larch', tint='#b98a60', r=.8, bump=2.5, dirt=.3, dust=.2); BK = dict(kind='bark', dirt=.3, dust=.2); CH = dict(kind='char', dirt=0., dust=.25); R = .38
-    M.lathe([(0, .10)] + [(R * math.sin(a), .10 + R * .55 * (1 - math.cos(a))) for a in [1.35 * i / 16 for i in range(1, 17)]] + [(R + .035, .10 + R * .43 + .012), (R + .060, .10 + R * .43 + .010)], S, n=110, caps=(False, False), solid=.004, bevel=.001)
+    M.lathe([(0, .10)] + [(R * math.sin(a), .10 + R * .55 * (1 - math.cos(a))) for a in [1.35 * i / 16 for i in range(1, 17)]] + [(R + .035, .10 + R * .43 + .012), (R + .060, .10 + R * .43 + .010)], S, n=110, caps=(False, False), solid=.004, b=.001)
     M.lathe([(.17, 0), (.175, .002), (.150, .115), (.146, .115)], S, n=72, caps=(False, False), solid=.004)
     for s in (-1, 1): M.tube(fillet([(s * (R + .045), -.075, .268), (s * (R + .105), -.075, .275), (s * (R + .105), .075, .275), (s * (R + .045), .075, .268)], .03, 6), .008, K, n=14)
     M.lathe([(.30, .185), (.25, .172), (.15, .176), (0, .180)], dict(kind='concrete', c='#8a857d', bump=8., pits=0., dirt=.2, dust=0.), n=72, caps=(False, False), deform=lambda v: v + Vector((0, 0, .016 * mnoise.noise(v * 17) + .009 * mnoise.noise(v * 48))))
@@ -268,7 +268,7 @@ def chain_link_fence(M):
     for i in range(n):   # each wire is a flat spiral that hooks its neighbour
         x0 = -n * q / 2 + i * q; pts = []
         for k in range(rows + 1): z = z0 + k * hz; e = k % 2; pts += [(x0 + (q * 1.02 if e else 0) - (.0014 if e else -.0014), -.012 - .0024, z - .0016), (x0 + (q * 1.02 if e else 0), -.012 + .0002, z), (x0 + (q * 1.02 if e else 0) - (.0014 if e else -.0014), -.012 + .0024, z + .0016)]
-        M.tube(pts, wr, G_, n=5, up=(0, 1, 0))
+        M.tube(pts, wr, G_, n=4, up=(0, 1, 0))
     for s in (-1, 1):
         M.box((.018, .005, H - .08), (s * (n * q / 2 + .001), -.012, H / 2), G_, b=.001)
         for z in (.25, .70, 1.15, 1.60): M.ring([(.0302, -.010), (.0325, -.010), (.0325, .010), (.0302, .010)], G_, at=(s * W / 2, 0, z), n=32); M.box((.034, .008, .020), (s * (W / 2 - .040), -.006, z), G_, b=.001); M.hexbolt(.005, (s * (W / 2 - .043), -.011, z), G_, axis='y', rot=(180, 0, 0))
