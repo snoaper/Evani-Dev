@@ -666,12 +666,12 @@
    "storage"
   ],
   "size_m": [
-   1.117,
+   1.121,
    0.98,
    2.02
   ],
-  "triangles": 37182,
-  "bytes": 3537460,
+  "triangles": 38354,
+  "bytes": 3575216,
   "own_textures": true
  },
  "storage-ottoman-velvet": {
