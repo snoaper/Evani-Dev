@@ -1,0 +1,555 @@
+{
+ "blanket-chest-oak": {
+  "title": "Framed oak blanket chest",
+  "tags": [
+   "antique",
+   "bedroom",
+   "chest",
+   "oak",
+   "storage",
+   "trunk"
+  ],
+  "size_m": [
+   1.19,
+   0.526,
+   0.53
+  ],
+  "triangles": 7506,
+  "bytes": 666908,
+  "own_textures": true
+ },
+ "bunk-bed-pine": {
+  "title": "Pine bunk bed with ladder",
+  "tags": [
+   "bed",
+   "bedroom",
+   "bunk",
+   "kids",
+   "pine",
+   "single"
+  ],
+  "size_m": [
+   1.334,
+   1.637,
+   2.065
+  ],
+  "triangles": 59542,
+  "bytes": 3408456,
+  "own_textures": true
+ },
+ "campaign-chest-brass": {
+  "title": "Teak campaign chest with brass corners",
+  "tags": [
+   "antique",
+   "bedroom",
+   "brass",
+   "campaign",
+   "chest",
+   "storage",
+   "teak"
+  ],
+  "size_m": [
+   1.039,
+   0.98,
+   0.487
+  ],
+  "triangles": 28252,
+  "bytes": 1513288,
+  "own_textures": true
+ },
+ "cane-bed-ash": {
+  "title": "Ash bed with woven cane headboard",
+  "tags": [
+   "bed",
+   "bedroom",
+   "cane",
+   "double",
+   "rattan",
+   "scandinavian"
+  ],
+  "size_m": [
+   1.968,
+   1.08,
+   2.244
+  ],
+  "triangles": 62088,
+  "bytes": 4623196,
+  "own_textures": true
+ },
+ "canopy-bed-black": {
+  "title": "Black steel canopy bed",
+  "tags": [
+   "bed",
+   "bedroom",
+   "canopy",
+   "king",
+   "metal",
+   "modern"
+  ],
+  "size_m": [
+   2.151,
+   2.05,
+   2.126
+  ],
+  "triangles": 74971,
+  "bytes": 3908900,
+  "own_textures": true
+ },
+ "channel-bed-velvet": {
+  "title": "Channelled velvet bed with brass feet",
+  "tags": [
+   "art-deco",
+   "bed",
+   "bedroom",
+   "double",
+   "upholstered",
+   "velvet"
+  ],
+  "size_m": [
+   1.979,
+   1.241,
+   2.246
+  ],
+  "triangles": 74963,
+  "bytes": 3345556,
+  "own_textures": true
+ },
+ "chest-drawers-oak-tall": {
+  "title": "Tall oak chest of five drawers",
+  "tags": [
+   "bedroom",
+   "chest",
+   "drawers",
+   "oak",
+   "storage",
+   "tallboy"
+  ],
+  "size_m": [
+   0.91,
+   1.18,
+   0.497
+  ],
+  "triangles": 16488,
+  "bytes": 1260960,
+  "own_textures": true
+ },
+ "crib-beech": {
+  "title": "Beech cot with mattress and blanket",
+  "tags": [
+   "baby",
+   "bed",
+   "bedroom",
+   "cot",
+   "crib",
+   "nursery"
+  ],
+  "size_m": [
+   0.762,
+   0.92,
+   1.362
+  ],
+  "triangles": 26220,
+  "bytes": 2302904,
+  "own_textures": true
+ },
+ "daybed-spindle-white": {
+  "title": "White spindle daybed",
+  "tags": [
+   "bed",
+   "bedroom",
+   "daybed",
+   "painted",
+   "single",
+   "spindle"
+  ],
+  "size_m": [
+   2.065,
+   0.975,
+   0.975
+  ],
+  "triangles": 74998,
+  "bytes": 4590460,
+  "own_textures": true
+ },
+ "dresser-midcentury-walnut": {
+  "title": "Mid-century walnut dresser",
+  "tags": [
+   "bedroom",
+   "drawers",
+   "dresser",
+   "midcentury",
+   "storage",
+   "walnut"
+  ],
+  "size_m": [
+   1.52,
+   0.78,
+   0.466
+  ],
+  "triangles": 15544,
+  "bytes": 1123284,
+  "own_textures": true
+ },
+ "dresser-shaker-white": {
+  "title": "White shaker dresser with oak top",
+  "tags": [
+   "bedroom",
+   "drawers",
+   "dresser",
+   "painted",
+   "shaker",
+   "storage"
+  ],
+  "size_m": [
+   1.46,
+   0.86,
+   0.524
+  ],
+  "triangles": 25298,
+  "bytes": 1568092,
+  "own_textures": true
+ },
+ "floor-bed-tatami": {
+  "title": "Low walnut floor bed on a tatami base",
+  "tags": [
+   "bed",
+   "bedroom",
+   "double",
+   "futon",
+   "japanese",
+   "low"
+  ],
+  "size_m": [
+   1.901,
+   0.573,
+   2.35
+  ],
+  "triangles": 48508,
+  "bytes": 3397408,
+  "own_textures": true
+ },
+ "four-poster-mahogany": {
+  "title": "Mahogany four-poster bed",
+  "tags": [
+   "antique",
+   "bed",
+   "bedroom",
+   "double",
+   "mahogany",
+   "traditional"
+  ],
+  "size_m": [
+   2.026,
+   2.08,
+   2.202
+  ],
+  "triangles": 74975,
+  "bytes": 3785740,
+  "own_textures": true
+ },
+ "iron-bed-victorian": {
+  "title": "Victorian iron bed with patchwork cover",
+  "tags": [
+   "antique",
+   "bed",
+   "bedroom",
+   "brass",
+   "double",
+   "iron"
+  ],
+  "size_m": [
+   1.794,
+   1.451,
+   2.034
+  ],
+  "triangles": 74994,
+  "bytes": 4501732,
+  "own_textures": true
+ },
+ "lingerie-chest-cherry": {
+  "title": "Cherry lingerie chest",
+  "tags": [
+   "bedroom",
+   "cherry",
+   "chest",
+   "drawers",
+   "narrow",
+   "storage",
+   "traditional"
+  ],
+  "size_m": [
+   0.635,
+   1.34,
+   0.466
+  ],
+  "triangles": 21424,
+  "bytes": 1268472,
+  "own_textures": true
+ },
+ "nightstand-cane-ash": {
+  "title": "Ash nightstand with cane door",
+  "tags": [
+   "bedroom",
+   "bedside",
+   "cane",
+   "nightstand",
+   "rattan",
+   "storage"
+  ],
+  "size_m": [
+   0.48,
+   0.58,
+   0.405
+  ],
+  "triangles": 4922,
+  "bytes": 1359388,
+  "own_textures": true
+ },
+ "nightstand-iron-industrial": {
+  "title": "Black steel nightstand with wood shelves",
+  "tags": [
+   "bedroom",
+   "bedside",
+   "industrial",
+   "metal",
+   "nightstand",
+   "storage"
+  ],
+  "size_m": [
+   0.46,
+   0.606,
+   0.417
+  ],
+  "triangles": 6552,
+  "bytes": 558044,
+  "own_textures": true
+ },
+ "nightstand-leather-wrapped": {
+  "title": "Leather-wrapped nightstand with stitching",
+  "tags": [
+   "bedroom",
+   "bedside",
+   "leather",
+   "modern",
+   "nightstand",
+   "storage"
+  ],
+  "size_m": [
+   0.52,
+   0.5,
+   0.435
+  ],
+  "triangles": 32344,
+  "bytes": 1969064,
+  "own_textures": true
+ },
+ "nightstand-marble-pedestal": {
+  "title": "Round pedestal nightstand with marble top",
+  "tags": [
+   "bedroom",
+   "bedside",
+   "fluted",
+   "marble",
+   "nightstand",
+   "storage"
+  ],
+  "size_m": [
+   0.45,
+   0.55,
+   0.45
+  ],
+  "triangles": 5986,
+  "bytes": 584612,
+  "own_textures": true
+ },
+ "nightstand-shaker-white": {
+  "title": "White nightstand with drawer and shelf",
+  "tags": [
+   "bedroom",
+   "bedside",
+   "nightstand",
+   "painted",
+   "shaker",
+   "storage"
+  ],
+  "size_m": [
+   0.495,
+   0.62,
+   0.421
+  ],
+  "triangles": 6418,
+  "bytes": 1061256,
+  "own_textures": true
+ },
+ "nightstand-walnut-two-drawer": {
+  "title": "Walnut nightstand with two drawers",
+  "tags": [
+   "bedroom",
+   "bedside",
+   "midcentury",
+   "nightstand",
+   "storage",
+   "walnut"
+  ],
+  "size_m": [
+   0.5,
+   0.56,
+   0.423
+  ],
+  "triangles": 4636,
+  "bytes": 763768,
+  "own_textures": true
+ },
+ "panel-bed-walnut": {
+  "title": "Walnut panel bed with quilted cover",
+  "tags": [
+   "bed",
+   "bedroom",
+   "double",
+   "quilt",
+   "traditional",
+   "walnut"
+  ],
+  "size_m": [
+   2.013,
+   1.254,
+   2.2
+  ],
+  "triangles": 74980,
+  "bytes": 4213688,
+  "own_textures": true
+ },
+ "platform-bed-oak": {
+  "title": "Oak platform bed with linen bedding",
+  "tags": [
+   "bed",
+   "bedroom",
+   "double",
+   "linen",
+   "oak",
+   "slatted"
+  ],
+  "size_m": [
+   1.995,
+   1.089,
+   2.296
+  ],
+  "triangles": 74556,
+  "bytes": 4008320,
+  "own_textures": true
+ },
+ "sleigh-bed-cherry": {
+  "title": "Cherry sleigh bed",
+  "tags": [
+   "bed",
+   "bedroom",
+   "cherry",
+   "curved",
+   "double",
+   "traditional"
+  ],
+  "size_m": [
+   2.025,
+   1.199,
+   2.624
+  ],
+  "triangles": 74984,
+  "bytes": 4131468,
+  "own_textures": true
+ },
+ "storage-bed-grey": {
+  "title": "Painted single bed with drawers",
+  "tags": [
+   "bed",
+   "bedroom",
+   "drawers",
+   "painted",
+   "single",
+   "storage"
+  ],
+  "size_m": [
+   1.133,
+   0.98,
+   2.025
+  ],
+  "triangles": 36748,
+  "bytes": 3534604,
+  "own_textures": true
+ },
+ "tufted-bed-linen": {
+  "title": "Button-tufted upholstered bed",
+  "tags": [
+   "bed",
+   "bedroom",
+   "double",
+   "headboard",
+   "tufted",
+   "upholstered"
+  ],
+  "size_m": [
+   1.997,
+   1.346,
+   2.224
+  ],
+  "triangles": 74980,
+  "bytes": 4455756,
+  "own_textures": true
+ },
+ "wardrobe-armoire-walnut": {
+  "title": "Walnut armoire with panelled doors",
+  "tags": [
+   "armoire",
+   "bedroom",
+   "storage",
+   "traditional",
+   "walnut",
+   "wardrobe"
+  ],
+  "size_m": [
+   1.375,
+   2.05,
+   0.678
+  ],
+  "triangles": 13826,
+  "bytes": 1052580,
+  "own_textures": true
+ },
+ "wardrobe-open-linen": {
+  "title": "Painted wardrobe with clothes, doors separate",
+  "tags": [
+   "bedroom",
+   "clothes",
+   "hangers",
+   "painted",
+   "storage",
+   "wardrobe"
+  ],
+  "size_m": [
+   1.39,
+   1.96,
+   1.148
+  ],
+  "triangles": 74992,
+  "bytes": 5989904,
+  "own_textures": true
+ },
+ "wardrobe-sliding-mirror": {
+  "title": "Sliding wardrobe with mirror door",
+  "tags": [
+   "bedroom",
+   "mirror",
+   "modern",
+   "sliding",
+   "storage",
+   "wardrobe"
+  ],
+  "size_m": [
+   1.8,
+   2.1,
+   0.64
+  ],
+  "triangles": 14324,
+  "bytes": 1756472,
+  "own_textures": true
+ }
+}
