@@ -908,7 +908,7 @@ def cottage(w, d, h, at_, rot=0., roof='clay#8a4a36', wall='plaster#e6dcc4', smo
         gable2(w, d, r, (0, 0, h), roof, wall, w*.09, w*.025, tw=w*1.18/cols, th=math.hypot(d/2, r)*1.15/rows)
         box(w*.17, t*.8, h*.66, (0, -d/2, .0), 'wood#6a4326', b=0); box(w*.23, t*.5, h*.72, (0, -d/2, 0), 'walnut', b=0)
         for s in sides():
-            box(w*.15, t*.9, h*.3, (s*w*.3, -d/2, h*.36), 'glow#ffcf7a*.8', b=0); box(w*.2, t*.6, h*.4, (s*w*.3, -d/2, h*.31), 'walnut', b=0); box(w*.02, t*1.1, h*.3, (s*w*.3, -d/2, h*.36), 'walnut', b=0)
+            box(w*.15, t*.9, h*.3, (s*w*.3, -d/2, h*.36), 'glow#ffcf7a*.8', b=0); box(w*.2, t*.6, h*.4, (s*w*.3, -d/2, h*.31), 'walnut', b=0); box(w*.02, t*1.1, h*.28, (s*w*.3, -d/2, h*.37), 'walnut', b=0)
         if smoke:
             box(w*.13, w*.13, r*1.0, (w*.26, d*.12, h+r*.35), 'stone#8f8878', b=0); box(w*.17, w*.17, r*.09, (w*.26, d*.12, h+r*1.35), 'stone#6f695d', b=0)
 
