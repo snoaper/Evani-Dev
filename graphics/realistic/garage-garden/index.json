@@ -619,6 +619,24 @@
   "sources": {},
   "own_textures": true
  },
+ "sawhorse": {
+  "title": "Sawhorse",
+  "tags": [
+   "garage",
+   "trestle",
+   "wood",
+   "workshop"
+  ],
+  "size_m": [
+   1.077,
+   0.734,
+   0.523
+  ],
+  "triangles": 5784,
+  "bytes": 642464,
+  "sources": {},
+  "own_textures": true
+ },
  "step-ladder": {
   "title": "Aluminium step ladder",
   "tags": [
