@@ -19,6 +19,28 @@
   "sources": {},
   "own_textures": true
  },
+ "angle-grinder": {
+  "title": "Angle grinder",
+  "tags": [
+   "disc",
+   "grinder",
+   "metal",
+   "power",
+   "tool"
+  ],
+  "size_m": [
+   0.465,
+   0.094,
+   0.324
+  ],
+  "triangles": 28718,
+  "bytes": 1079832,
+  "moving_parts": [
+   "disc"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
  "bike-rack": {
   "title": "Bike rack",
   "tags": [
@@ -53,6 +75,25 @@
   ],
   "triangles": 6970,
   "bytes": 600024,
+  "sources": {},
+  "own_textures": true
+ },
+ "chain-link-fence": {
+  "title": "Chain-link fence panel",
+  "tags": [
+   "fence",
+   "mesh",
+   "street",
+   "wire",
+   "yard"
+  ],
+  "size_m": [
+   2.468,
+   1.932,
+   0.068
+  ],
+  "triangles": 59876,
+  "bytes": 3824892,
   "sources": {},
   "own_textures": true
  },
