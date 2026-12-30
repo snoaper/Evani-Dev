@@ -426,6 +426,24 @@
   "sources": {},
   "own_textures": true
  },
+ "hacksaw": {
+  "title": "Hacksaw",
+  "tags": [
+   "hand",
+   "metal",
+   "saw",
+   "tool"
+  ],
+  "size_m": [
+   0.426,
+   0.027,
+   0.152
+  ],
+  "triangles": 6744,
+  "bytes": 736752,
+  "sources": {},
+  "own_textures": true
+ },
  "hand-saw": {
   "title": "Hand saw",
   "tags": [
