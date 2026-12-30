@@ -25,6 +25,7 @@ python3 graphics/library.py find kits tower-defense
 | 3 | [100 models](previews/kits-03.jpg) |
 | 4 | [100 models](previews/kits-04.jpg) |
 | 5 | [100 models](previews/kits-05.jpg) |
+| 6 | [100 models](previews/kits-06.jpg) |
 
 ## Rebuild or extend
 
