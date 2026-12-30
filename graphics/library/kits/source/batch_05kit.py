@@ -1,5 +1,6 @@
 """Parts shared by the batch 5 models: sculpted skins, bodies, masonry, roofs, wheels, tracks and cabs."""
 from families import *  # noqa: F401,F403
+import forge
 from forge import S
 import contextlib
 
@@ -458,8 +459,17 @@ def bolts(pts, r=.02, m='darksteel', n=(0, -1, 0), washer=True):
         with at(*p, rot=(0, 0, b)):
             with at(rot=(0, a, 0)):
                 if washer:
-                    cyl(r*1.35, r*.35, m=m, seg=12, b=r*.08)
+                    cyl(r*1.35, r*.35, m=m, seg=9, b=0)
                 lathe([(r, 0), (r, r*.7), (r*.8, r*.95), (0, r*.95)], m=m, seg=6, soft=20)
+
+
+def pipe(r, r_in, h, at_=(0, 0, 0), m='steel', seg=24, rot=(0, 0, 0), axis='z', b=None):
+    """Tube wall; its lips are only rounded where that could be seen."""
+    b = min(.2*(r-r_in), .01) if b is None else b
+    if b and seen(b) > .0011:
+        return forge.pipe(r, r_in, h, at_, m, seg, rot, axis, b)
+    z = 0 if axis == 'z' else -h/2
+    return lathe([(r_in, z+h), (r_in, z), (r, z), (r, z+h), (r_in, z+h)], at_, m, seg, rot, axis=axis)
 
 
 # ---- machines --------------------------------------------------------------------------------------
@@ -470,8 +480,10 @@ def tyre(r, w, at_=(0, 0, 0), rim='steel', hub=.55, side=1, tread='block', dish=
     d = r*{'block': .035, 'lug': .075, 'road': .018}[tread]
     q = r-d
     with at(x, y, z):
-        lathe([(R*.98, -w*.4), (R*1.06, -w*.46), (R*1.12, -w*.45), (q*.82, -w*.52), (q*.86, -w*.5), (q*.93, -w*.49), (q*.985, -w*.43), (q, -w*.3), (q, 0), (q, w*.3), (q*.985, w*.43), (q*.93, w*.49), (q*.86, w*.5), (q*.82, w*.52), (R*1.12, w*.45), (R*1.06, w*.46), (R*.98, w*.4)],
-              m=m, seg=24, axis='x', soft=35, sm=1)
+        # the inner face is hardly seen, so it gets a plain profile
+        face = [(q, w*.3), (q*.985, w*.43), (q*.93, w*.49), (q*.86, w*.5), (q*.82, w*.52), (R*1.12, w*.45), (R*1.06, w*.46), (R*.98, w*.4)]
+        back = [(R*.98, -w*.4), (q*.86, -w*.5), (q*.985, -w*.43), (q, -w*.3)]
+        lathe(back+face if side > 0 else [(p, -t) for p, t in (back+face)[::-1]], m=m, seg=24, axis='x', soft=35, sm=1)
         out = []
         if tread == 'lug':
             n = n or 18
@@ -495,11 +507,13 @@ def tyre(r, w, at_=(0, 0, 0), rim='steel', hub=.55, side=1, tread='block', dish=
                     out.append((np.array([xx*w, 0, 0])+e*(q*(1 if j in (1, 2) else .985)+d*.35), A, (w*ww, TAU*r/n*.68, d*1.4), 1))
         slabs(out, m, soft=20, bev=d*.25 if tread == 'lug' else 0)
         o = side
-        lathe([(R*.9, -w*.36), (R*1.02, -w*.45), (R*1.06, -w*.43), (R*1.02, -w*.4), (R*.94, -w*.3), (R*.94, w*.3), (R*1.02, w*.4), (R*1.06, w*.43), (R*1.02, w*.45), (R*.9, w*.36), (R*.87, 0), (R*.9, -w*.36)], m=rim, seg=20, axis='x', soft=35, sm=1)
+        face = [(R*.94, w*.3), (R*1.02, w*.4), (R*1.06, w*.43), (R*1.02, w*.45), (R*.9, w*.36), (R*.87, 0)]
+        back = [(R*.87, 0), (R*.9, -w*.4), (R*1.0, -w*.4), (R*.94, -w*.3)]
+        lathe(back+face if side > 0 else [(p, -t) for p, t in (back+face)[::-1]], m=rim, seg=20, axis='x', soft=35, sm=1)
         with at(rot=(0, 0, 0 if o > 0 else 180)):
             lathe([(R*.9, -w*.05), (R*.9, w*(.1+dish)), (R*.8, w*(.13+dish)), (R*.68, w*(.06+dish*.3)), (R*.5, w*.06), (R*.44, w*.12), (0, w*.12)], m=rim, seg=20, axis='x', soft=30, sm=1)
             for i in ring(holes, R*.66, axis='x'):
-                cyl(R*.1, w*.06, (w*(.075+dish*.3), 0, 0), 'black', axis='x', seg=14)
+                cyl(R*.1, w*.06, (w*(.075+dish*.3), 0, 0), 'trim', axis='x', seg=14)
             cyl(R*.27, w*.24, (w*.17, 0, 0), cap or beads, axis='x', seg=20, b=w*.03)
             cyl(R*.17, w*.1, (w*.3, 0, 0), cap or beads, axis='x', seg=16, b=w*.02)
             for i in ring(nuts, R*.41, axis='x'):
@@ -551,7 +565,7 @@ def crawler(L, w, h, at_=(0, 0, 0), m='darksteel', side=1, shoes=38, frame='gunm
             cyl(h*.075, w*.42, (0, a+(b-a)*f, r-h*.11), 'darksteel', axis='x', seg=14)
 
 
-def seat(at_=(0, 0, 0), w=.5, m='leather#1f2023', rot=(0, 0, 0), h=.62):
+def seat(at_=(0, 0, 0), w=.5, m='rubber#26272a', rot=(0, 0, 0), h=.62):
     with at(*at_, rot=rot):
         box(w*.5, w*.6, .1, (0, 0, -.1), 'gunmetal')
         box(w, w*.98, .11, (0, 0, 0), m, b=.035)
@@ -564,7 +578,7 @@ def seat(at_=(0, 0, 0), w=.5, m='leather#1f2023', rot=(0, 0, 0), h=.62):
             box(w*.55, .09, .15, (0, 0, h+.02), m, b=.035)
 
 
-def steering(at_, r=.19, tilt=-55, col=None, m='black', spokes=3):
+def steering(at_, r=.19, tilt=-55, col=None, m='trim', spokes=3):
     x, y, z = at_
     with at(x, y, z, (tilt, 0, 0)):
         torus(r, r*.085, m=m, seg=16, seg2=6)
@@ -575,7 +589,7 @@ def steering(at_, r=.19, tilt=-55, col=None, m='black', spokes=3):
             rod((0, 0, -col), (0, 0, 0), r*.11, m, seg=12)
 
 
-def lamp(at_, r=.09, n=(0, -1, 0), m='black', lit='glow#fff2d0', guard=False, square=False):
+def lamp(at_, r=.09, n=(0, -1, 0), m='trim', lit='glow#fff2d0', guard=False, square=False):
     """Headlamp with a housing, bezel and lens facing n."""
     n = unit(n)
     a, b = math.degrees(math.acos(np.clip(n[2], -1, 1))), math.degrees(math.atan2(n[1], n[0]))
@@ -598,13 +612,13 @@ def lamp(at_, r=.09, n=(0, -1, 0), m='black', lit='glow#fff2d0', guard=False, sq
 def beacon(at_, r=.07, col='glow#ff9a1a*1.2'):
     x, y, z = at_
     with at(x, y, z):
-        cyl(r*1.15, r*.45, m='black', seg=20)
+        cyl(r*1.15, r*.45, m='trim', seg=20)
         lathe([(r, r*.45), (r, r*1.7), (r*.8, r*2.05), (0, r*2.15)], m=col, seg=20, sm=2)
         for i in range(3):
             torus(r*1.0, r*.035, (0, 0, r*(.75+.35*i)), 'gloss#c8701a', seg=20, seg2=4)
 
 
-def mirror(a, b, w=.18, h=.34, m='black'):
+def mirror(a, b, w=.18, h=.34, m='trim'):
     a, b = np.asarray(a, float), np.asarray(b, float)
     tube([tuple(a), tuple((a+b)/2+[0, -.02, .05]), tuple(b)], .014, m, 7)
     box(w, .06, h, (b[0], b[1], b[2]-h/2), m, b=.022)
@@ -626,7 +640,7 @@ def ram(a, b, r, split=.55, m='gunmetal', rodm='chrome'):
     tube([tuple(a+d*.08+s), tuple(a+d*.2+s*1.25), tuple(c-d*.06+s)], r*.17, 'rubber', 6, 4)
 
 
-def cab(w, d, h, at_=(0, 0, 0), m='paint#e8a820', roof=None, sill=.36, post=.075, glass='glass#9fc0c8', rake=.06, inside=True, door=1, black='black', lights=True, wiper=True, wheelm=True):
+def cab(w, d, h, at_=(0, 0, 0), m='paint#e8a820', roof=None, sill=.36, post=.075, glass='glass#9fc0c8', rake=.06, inside=True, door=1, black='trim', lights=True, wiper=True, wheelm=True):
     """Operator cab facing -Y with real window openings, seat, controls, handles, wiper and work lights."""
     x, y, z = at_
     hs = h*sill
@@ -682,11 +696,11 @@ def cab(w, d, h, at_=(0, 0, 0), m='paint#e8a820', roof=None, sill=.36, post=.075
                 ball(.024, (s*w*.3, -d*.13, h*.37), 'rubber', seg=10, rows=7)
 
 
-def grille(w, h, at_=(0, 0, 0), rot=(0, 0, 0), n=7, m='black', frame=None, t=.03, upright=False):
+def grille(w, h, at_=(0, 0, 0), rot=(0, 0, 0), n=7, m='trim', frame=None, t=.03, upright=False):
     """Recessed louvred panel facing -Y, its foot at at_."""
     with at(*at_, rot=rot):
         f = min(w, h)*.07
-        box(w, t*.4, h, (0, t*.2, 0), 'black', b=0)
+        box(w-f, t*.4, h-f, (0, t*.2, f/2), 'trim', b=0)
         for s in sides():
             box(f, t, h, (s*(w/2-f/2), 0, 0), frame or m, b=t*.2)
         for z in (0, h-f):
@@ -858,7 +872,7 @@ def hazard(w, h, at_, rot=(0, 0, 0), n=6, a='paint#e8b41c', t=.006):
         for i in range(n):
             x = -w/2+w*(i+.5)/n
             k = w/n*.26
-            extr([(x-k-h*.22, .0), (x+k-h*.22, .0), (x+k+h*.22, h), (x-k+h*.22, h)], t*.6, (0, -t*.6, 0), 'black', b=0) if x-k-h*.22 > -w/2 and x+k+h*.22 < w/2 else None
+            extr([(x-k-h*.22, .0), (x+k-h*.22, .0), (x+k+h*.22, h), (x-k+h*.22, h)], t*.6, (0, -t*.6, 0), 'trim', b=0) if x-k-h*.22 > -w/2 and x+k+h*.22 < w/2 else None
 
 
 def hoses(P, n=2, gap=.05, r=.016):
