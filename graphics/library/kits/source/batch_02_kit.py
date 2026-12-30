@@ -790,3 +790,27 @@ def skin(P, k, res, m='fur', cuts=()):
     """sdf() that also hands back the mesh as (V, F, C) for pelt()."""
     V = sdf(P, k, res, m, cuts=cuts)
     return V, S.parts[-1]
+
+
+# ---- plants
+def leaves(P, N, L, W, tint=('#3f7a2e', '#8cc152'), m='leaf', wide=.45, fold=.28, droop=.3, up=None, size=(.75, 1.25)):
+    """One merged mesh of folded leaves at points P facing along N. up steers where the tips point."""
+    P, N = np.asarray(P, float), np.asarray(N, float)
+    n = len(P)
+    if not n:
+        return None
+    N = N/np.maximum(np.linalg.norm(N, axis=1), 1e-9)[:, None]
+    N = N+S.rng.normal(0, .3, (n, 3))
+    N /= np.linalg.norm(N, axis=1)[:, None]
+    D = S.rng.normal(size=(n, 3)) if up is None else np.broadcast_to(np.asarray(up, float), (n, 3))+S.rng.normal(0, .35, (n, 3))
+    u = D-N*(D*N).sum(1)[:, None]
+    u /= np.maximum(np.linalg.norm(u, axis=1), 1e-9)[:, None]
+    v = np.cross(N, u)
+    k = S.rng.uniform(*size, (n, 1))
+    l, w = L*k, W*k
+    V = np.stack([P, P+u*l*wide+v*w/2+N*fold*w, P+u*l-N*droop*l*.4, P+u*l*wide-v*w/2+N*fold*w], 1).reshape(-1, 3)
+    F = (np.arange(n)[:, None, None]*4+np.array([(0, 1, 2), (0, 2, 3)])).reshape(-1, 3)
+    a, b = lin(tint[0]), lin(tint[1])
+    t = np.clip(.5+.4*N[:, 2:3]+S.rng.uniform(-.35, .35, (n, 1)), 0, 1)
+    C = np.repeat(a+(b-a)*t, 4, 0)*np.tile([[.8], [1.], [1.12], [1.]], (n, 1))
+    return emit(V, F, m, soft=25, tint=np.clip(C, 0, 1))

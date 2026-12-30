@@ -545,7 +545,7 @@ def _():
 
 @asset('military', 'pistol-service', GN+' stealth-action', 'weapon handgun sidearm')
 def _():
-    p, sl = 'plastic~.35#1c1e21', 'steel#3a3e43'
+    p, sl = 'plastic~.35#1c1e21', 'steel~.35#3a3e43'
     out = [(-.095, .0), (.084, .0), (.091, .006), (.091, .022), (.086, .028), (-.088, .028), (-.095, .021)]
     cut(out, .003, .0262, .0035, lambda: rbox(.02, .034, .02, (-.01, -.012, .012), 'plastic~.35#1d1f22', r=.0015),
           lambda: [box(.004, .0024, .021, (s*.0136, y, .004), 'plastic~.35#1d1f22', (-14, 0, 0), b=0) for s in (-1, 1) for y in [.05+i*.0052 for i in range(7)]+[-.082+i*.0052 for i in range(4)]],
