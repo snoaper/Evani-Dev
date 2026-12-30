@@ -257,10 +257,10 @@
   "size_m": [
    2.065,
    0.955,
-   0.977
+   0.985
   ],
   "triangles": 63938,
-  "bytes": 4328500,
+  "bytes": 4328496,
   "own_textures": true
  },
  "dresser-midcentury-walnut": {
