@@ -1,0 +1,535 @@
+{
+ "apple": {
+  "title": "Red apple",
+  "tags": [
+   "apple",
+   "food",
+   "fresh",
+   "fruit",
+   "red"
+  ],
+  "size_m": [
+   0.079,
+   0.072,
+   0.078
+  ],
+  "triangles": 36776,
+  "bytes": 1413720,
+  "sources": {},
+  "own_textures": true
+ },
+ "baking-sheet": {
+  "title": "Baking sheet",
+  "tags": [
+   "baking",
+   "cookie",
+   "cookware",
+   "oven",
+   "sheet",
+   "tray"
+  ],
+  "size_m": [
+   0.423,
+   0.02,
+   0.298
+  ],
+  "triangles": 3356,
+  "bytes": 571500,
+  "sources": {},
+  "own_textures": true
+ },
+ "balloon-whisk": {
+  "title": "Balloon whisk",
+  "tags": [
+   "baking",
+   "balloon",
+   "steel",
+   "utensil",
+   "whisk"
+  ],
+  "size_m": [
+   0.317,
+   0.062,
+   0.064
+  ],
+  "triangles": 36712,
+  "bytes": 1671764,
+  "sources": {},
+  "own_textures": true
+ },
+ "box-grater": {
+  "title": "Box grater",
+  "tags": [
+   "box",
+   "cheese",
+   "grater",
+   "steel",
+   "utensil"
+  ],
+  "size_m": [
+   0.101,
+   0.244,
+   0.075
+  ],
+  "triangles": 67012,
+  "bytes": 4663856,
+  "sources": {},
+  "own_textures": true
+ },
+ "bread-knife": {
+  "title": "Bread knife",
+  "tags": [
+   "bread",
+   "kitchen",
+   "knife",
+   "serrated",
+   "steel"
+  ],
+  "size_m": [
+   0.349,
+   0.02,
+   0.036
+  ],
+  "triangles": 53914,
+  "bytes": 2436136,
+  "sources": {},
+  "own_textures": true
+ },
+ "carbon-steel-wok": {
+  "title": "Carbon-steel wok",
+  "tags": [
+   "carbon",
+   "cookware",
+   "fry",
+   "pan",
+   "steel",
+   "stir",
+   "wok"
+  ],
+  "size_m": [
+   0.558,
+   0.157,
+   0.334
+  ],
+  "triangles": 35660,
+  "bytes": 1831540,
+  "sources": {},
+  "own_textures": true
+ },
+ "cast-iron-skillet": {
+  "title": "T",
+  "tags": [
+   "t"
+  ],
+  "size_m": [
+   0.418,
+   0.058,
+   0.284
+  ],
+  "triangles": 45516,
+  "bytes": 2250884,
+  "sources": {},
+  "own_textures": true
+ },
+ "chefs-knife": {
+  "title": "Chef’s knife",
+  "tags": [
+   "chef",
+   "cook",
+   "cutting",
+   "kitchen",
+   "knife",
+   "steel"
+  ],
+  "size_m": [
+   0.334,
+   0.02,
+   0.049
+  ],
+  "triangles": 42571,
+  "bytes": 2026940,
+  "sources": {},
+  "own_textures": true
+ },
+ "chopping-board": {
+  "title": "Wooden chopping board",
+  "tags": [
+   "board",
+   "chopping",
+   "cutting",
+   "kitchen",
+   "wood"
+  ],
+  "size_m": [
+   0.38,
+   0.024,
+   0.25
+  ],
+  "triangles": 349540,
+  "bytes": 10995432,
+  "sources": {},
+  "own_textures": true
+ },
+ "colander": {
+  "title": "Stainless colander",
+  "tags": [
+   "colander",
+   "drain",
+   "steel",
+   "strainer"
+  ],
+  "size_m": [
+   0.304,
+   0.107,
+   0.25
+  ],
+  "triangles": 44824,
+  "bytes": 2242976,
+  "sources": {},
+  "own_textures": true
+ },
+ "copper-saucepan": {
+  "title": "Copper saucepan",
+  "tags": [
+   "brass",
+   "cookware",
+   "copper",
+   "handle",
+   "pot",
+   "saucepan"
+  ],
+  "size_m": [
+   0.342,
+   0.099,
+   0.168
+  ],
+  "triangles": 59978,
+  "bytes": 2419428,
+  "sources": {},
+  "own_textures": true
+ },
+ "dutch-oven": {
+  "title": "Enamelled Dutch oven",
+  "tags": [
+   "casserole",
+   "cast",
+   "cookware",
+   "dutch",
+   "enamel",
+   "iron",
+   "oven",
+   "red"
+  ],
+  "size_m": [
+   0.312,
+   0.166,
+   0.249
+  ],
+  "triangles": 73584,
+  "bytes": 2815736,
+  "sources": {},
+  "own_textures": true
+ },
+ "kitchen-tongs": {
+  "title": "Kitchen tongs",
+  "tags": [
+   "kitchen",
+   "steel",
+   "tongs",
+   "utensil"
+  ],
+  "size_m": [
+   0.287,
+   0.037,
+   0.047
+  ],
+  "triangles": 10740,
+  "bytes": 966768,
+  "sources": {},
+  "own_textures": true
+ },
+ "meat-cleaver": {
+  "title": "Meat cleaver",
+  "tags": [
+   "butcher",
+   "cleaver",
+   "kitchen",
+   "knife",
+   "steel"
+  ],
+  "size_m": [
+   0.292,
+   0.023,
+   0.087
+  ],
+  "triangles": 47517,
+  "bytes": 2300256,
+  "sources": {},
+  "own_textures": true
+ },
+ "mixing-bowl": {
+  "title": "Mixing bowl",
+  "tags": [
+   "baking",
+   "bowl",
+   "ceramic",
+   "mixing",
+   "prep"
+  ],
+  "size_m": [
+   0.267,
+   0.132,
+   0.267
+  ],
+  "triangles": 56672,
+  "bytes": 1846248,
+  "sources": {},
+  "own_textures": true
+ },
+ "moka-pot": {
+  "title": "Moka coffee pot",
+  "tags": [
+   "coffee",
+   "espresso",
+   "maker",
+   "moka",
+   "pot",
+   "stovetop"
+  ],
+  "size_m": [
+   0.136,
+   0.187,
+   0.087
+  ],
+  "triangles": 52928,
+  "bytes": 2350080,
+  "sources": {},
+  "own_textures": true
+ },
+ "nonstick-frying-pan": {
+  "title": "Non-stick frying pan",
+  "tags": [
+   "cookware",
+   "frying",
+   "nonstick",
+   "pan"
+  ],
+  "size_m": [
+   0.476,
+   0.074,
+   0.282
+  ],
+  "triangles": 32472,
+  "bytes": 1534076,
+  "sources": {},
+  "own_textures": true
+ },
+ "paring-knife": {
+  "title": "Paring knife",
+  "tags": [
+   "kitchen",
+   "knife",
+   "paring",
+   "small",
+   "steel"
+  ],
+  "size_m": [
+   0.186,
+   0.017,
+   0.027
+  ],
+  "triangles": 31965,
+  "bytes": 1493572,
+  "sources": {},
+  "own_textures": true
+ },
+ "pepper-mill": {
+  "title": "Pepper mill",
+  "tags": [
+   "grinder",
+   "mill",
+   "pepper",
+   "spice",
+   "wood"
+  ],
+  "size_m": [
+   0.057,
+   0.193,
+   0.057
+  ],
+  "triangles": 24336,
+  "bytes": 1056900,
+  "sources": {},
+  "own_textures": true
+ },
+ "roasting-tin": {
+  "title": "Roasting tin",
+  "tags": [
+   "cookware",
+   "oven",
+   "pan",
+   "roasting",
+   "tin",
+   "tray"
+  ],
+  "size_m": [
+   0.386,
+   0.086,
+   0.275
+  ],
+  "triangles": 10052,
+  "bytes": 1083948,
+  "sources": {},
+  "own_textures": true
+ },
+ "rolling-pin": {
+  "title": "Rolling pin",
+  "tags": [
+   "baking",
+   "pin",
+   "rolling",
+   "utensil",
+   "wood"
+  ],
+  "size_m": [
+   0.434,
+   0.053,
+   0.053
+  ],
+  "triangles": 20736,
+  "bytes": 1169284,
+  "sources": {},
+  "own_textures": true
+ },
+ "slotted-turner": {
+  "title": "Slotted turner",
+  "tags": [
+   "flipper",
+   "slotted",
+   "spatula",
+   "turner",
+   "utensil"
+  ],
+  "size_m": [
+   0.347,
+   0.064,
+   0.08
+  ],
+  "triangles": 58786,
+  "bytes": 2897012,
+  "sources": {},
+  "own_textures": true
+ },
+ "soup-ladle": {
+  "title": "Soup ladle",
+  "tags": [
+   "ladle",
+   "soup",
+   "steel",
+   "utensil"
+  ],
+  "size_m": [
+   0.346,
+   0.09,
+   0.09
+  ],
+  "triangles": 14152,
+  "bytes": 860968,
+  "sources": {},
+  "own_textures": true
+ },
+ "sourdough-loaf": {
+  "title": "T",
+  "tags": [
+   "t"
+  ],
+  "size_m": [
+   0.275,
+   0.1,
+   0.184
+  ],
+  "triangles": 53760,
+  "bytes": 3741032,
+  "sources": {},
+  "own_textures": true
+ },
+ "steel-saucepan": {
+  "title": "Stainless saucepan with glass lid",
+  "tags": [
+   "cookware",
+   "glass",
+   "lid",
+   "pan",
+   "pot",
+   "saucepan",
+   "steel"
+  ],
+  "size_m": [
+   0.37,
+   0.148,
+   0.188
+  ],
+  "triangles": 85702,
+  "bytes": 3248056,
+  "sources": {},
+  "own_textures": true
+ },
+ "stockpot": {
+  "title": "Stainless stockpot",
+  "tags": [
+   "cookware",
+   "lid",
+   "pot",
+   "soup",
+   "steel",
+   "stockpot"
+  ],
+  "size_m": [
+   0.353,
+   0.25,
+   0.269
+  ],
+  "triangles": 80548,
+  "bytes": 3061584,
+  "sources": {},
+  "own_textures": true
+ },
+ "stovetop-kettle": {
+  "title": "Stovetop kettle",
+  "tags": [
+   "enamel",
+   "kettle",
+   "stovetop",
+   "tea",
+   "whistling"
+  ],
+  "size_m": [
+   0.264,
+   0.236,
+   0.214
+  ],
+  "triangles": 53636,
+  "bytes": 2264876,
+  "sources": {},
+  "own_textures": true
+ },
+ "wooden-spoon": {
+  "title": "Wooden cooking spoon",
+  "tags": [
+   "beech",
+   "cooking",
+   "spoon",
+   "utensil",
+   "wooden"
+  ],
+  "size_m": [
+   0.282,
+   0.031,
+   0.052
+  ],
+  "triangles": 27704,
+  "bytes": 1480264,
+  "sources": {},
+  "own_textures": true
+ }
+}

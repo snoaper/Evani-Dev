@@ -1,0 +1,1078 @@
+{
+ "arched-floor-mirror": {
+  "title": "Arched floor mirror",
+  "tags": [
+   "arched",
+   "brass",
+   "floor mirror",
+   "living room",
+   "mirror"
+  ],
+  "size_m": [
+   0.804,
+   1.868,
+   0.436
+  ],
+  "triangles": 11958,
+  "bytes": 453744,
+  "sources": {},
+  "own_textures": true
+ },
+ "bentwood-chair": {
+  "title": "Bentwood bistro chair",
+  "tags": [
+   "bentwood",
+   "bistro",
+   "chair",
+   "dining",
+   "living room",
+   "vintage"
+  ],
+  "size_m": [
+   0.448,
+   0.923,
+   0.522
+  ],
+  "triangles": 10780,
+  "bytes": 406344,
+  "sources": {},
+  "own_textures": true
+ },
+ "boucle-swivel-chair": {
+  "title": "Bouclé barrel swivel chair",
+  "tags": [
+   "armchair",
+   "boucle",
+   "chair",
+   "living room",
+   "modern",
+   "swivel"
+  ],
+  "size_m": [
+   0.816,
+   0.765,
+   0.794
+  ],
+  "triangles": 25178,
+  "bytes": 1599020,
+  "sources": {},
+  "own_textures": true
+ },
+ "brass-bar-cart": {
+  "title": "Brass and glass bar cart",
+  "tags": [
+   "bar cart",
+   "brass",
+   "drinks",
+   "glass",
+   "living room",
+   "trolley"
+  ],
+  "size_m": [
+   0.826,
+   0.955,
+   0.454
+  ],
+  "triangles": 41172,
+  "bytes": 1556712,
+  "sources": {},
+  "own_textures": true
+ },
+ "brick-fireplace": {
+  "title": "Brick fireplace with oak beam mantel",
+  "tags": [
+   "brick",
+   "fireplace",
+   "hearth",
+   "living room",
+   "mantel",
+   "rustic"
+  ],
+  "size_m": [
+   1.74,
+   1.363,
+   0.85
+  ],
+  "triangles": 69938,
+  "bytes": 4294156,
+  "sources": {},
+  "own_textures": true
+ },
+ "buttoned-ottoman": {
+  "title": "Buttoned storage ottoman",
+  "tags": [
+   "bench",
+   "footstool",
+   "living room",
+   "ottoman",
+   "storage"
+  ],
+  "size_m": [
+   1.116,
+   0.489,
+   0.536
+  ],
+  "triangles": 20146,
+  "bytes": 823008,
+  "sources": {},
+  "own_textures": true
+ },
+ "c-shape-side-table": {
+  "title": "C-shaped sofa side table",
+  "tags": [
+   "laptop",
+   "living room",
+   "modern",
+   "side table",
+   "table"
+  ],
+  "size_m": [
+   0.48,
+   0.624,
+   0.3
+  ],
+  "triangles": 15800,
+  "bytes": 507176,
+  "sources": {},
+  "own_textures": true
+ },
+ "cane-folding-screen": {
+  "title": "Three-panel woven folding screen",
+  "tags": [
+   "cane",
+   "living room",
+   "room divider",
+   "screen",
+   "woven"
+  ],
+  "size_m": [
+   1.294,
+   1.75,
+   0.194
+  ],
+  "triangles": 69044,
+  "bytes": 2930564,
+  "sources": {},
+  "own_textures": true
+ },
+ "cantilever-dining-chair": {
+  "title": "Cantilever steel and leather chair",
+  "tags": [
+   "cantilever",
+   "chair",
+   "chrome",
+   "dining",
+   "living room",
+   "modern"
+  ],
+  "size_m": [
+   0.502,
+   0.848,
+   0.54
+  ],
+  "triangles": 13564,
+  "bytes": 810672,
+  "sources": {},
+  "own_textures": true
+ },
+ "chaise-longue": {
+  "title": "Rolled-end chaise longue",
+  "tags": [
+   "chaise",
+   "classic",
+   "daybed",
+   "living room",
+   "sofa",
+   "velvet"
+  ],
+  "size_m": [
+   1.76,
+   0.841,
+   0.673
+  ],
+  "triangles": 24650,
+  "bytes": 884528,
+  "sources": {},
+  "own_textures": true
+ },
+ "chesterfield-armchair": {
+  "title": "Buttoned chesterfield armchair",
+  "tags": [
+   "armchair",
+   "chair",
+   "chesterfield",
+   "classic",
+   "leather",
+   "living room"
+  ],
+  "size_m": [
+   1.038,
+   0.755,
+   0.922
+  ],
+  "triangles": 41168,
+  "bytes": 1787468,
+  "sources": {},
+  "own_textures": true
+ },
+ "corner-sectional-sofa": {
+  "title": "Corner sectional sofa with chaise",
+  "tags": [
+   "chaise",
+   "corner",
+   "living room",
+   "modern",
+   "sectional",
+   "sofa"
+  ],
+  "size_m": [
+   2.785,
+   0.968,
+   1.676
+  ],
+  "triangles": 74172,
+  "bytes": 3217356,
+  "sources": {},
+  "own_textures": true
+ },
+ "cube-shelf-unit": {
+  "title": "Cube shelf with baskets",
+  "tags": [
+   "basket",
+   "cube",
+   "living room",
+   "shelf",
+   "storage"
+  ],
+  "size_m": [
+   1.12,
+   1.12,
+   0.385
+  ],
+  "triangles": 69632,
+  "bytes": 4418824,
+  "sources": {},
+  "own_textures": true
+ },
+ "dining-hutch": {
+  "title": "Painted farmhouse hutch",
+  "tags": [
+   "cabinet",
+   "dining",
+   "dresser",
+   "farmhouse",
+   "hutch",
+   "living room"
+  ],
+  "size_m": [
+   1.34,
+   1.972,
+   0.508
+  ],
+  "triangles": 69786,
+  "bytes": 2429404,
+  "sources": {},
+  "own_textures": true
+ },
+ "entry-console-table": {
+  "title": "Console table with two drawers",
+  "tags": [
+   "console",
+   "drawers",
+   "hall",
+   "living room",
+   "table"
+  ],
+  "size_m": [
+   1.2,
+   1.109,
+   0.362
+  ],
+  "triangles": 65020,
+  "bytes": 2690452,
+  "sources": {},
+  "own_textures": true
+ },
+ "farmhouse-trestle-table": {
+  "title": "Farmhouse trestle dining table",
+  "tags": [
+   "dining",
+   "farmhouse",
+   "living room",
+   "oak",
+   "rustic",
+   "table"
+  ],
+  "size_m": [
+   2.2,
+   0.76,
+   0.966
+  ],
+  "triangles": 21504,
+  "bytes": 809752,
+  "sources": {},
+  "own_textures": true
+ },
+ "fireplace-tool-set": {
+  "title": "Fireplace tool set on stand",
+  "tags": [
+   "brush",
+   "fireplace",
+   "living room",
+   "poker",
+   "shovel",
+   "tools"
+  ],
+  "size_m": [
+   0.24,
+   0.702,
+   0.24
+  ],
+  "triangles": 18368,
+  "bytes": 701984,
+  "sources": {},
+  "own_textures": true
+ },
+ "fireside-log-basket": {
+  "title": "Iron log basket with split logs",
+  "tags": [
+   "basket",
+   "fireplace",
+   "firewood",
+   "living room",
+   "logs"
+  ],
+  "size_m": [
+   0.557,
+   0.684,
+   0.447
+  ],
+  "triangles": 18430,
+  "bytes": 1194180,
+  "sources": {},
+  "own_textures": true
+ },
+ "floating-wall-shelves": {
+  "title": "Pair of floating wall shelves",
+  "tags": [
+   "books",
+   "decor",
+   "floating",
+   "living room",
+   "shelf",
+   "wall"
+  ],
+  "size_m": [
+   1.05,
+   0.814,
+   0.209
+  ],
+  "triangles": 34274,
+  "bytes": 1922828,
+  "sources": {},
+  "own_textures": true
+ },
+ "glass-dining-table": {
+  "title": "Glass dining table with crossed steel legs",
+  "tags": [
+   "dining",
+   "glass",
+   "living room",
+   "modern",
+   "table"
+  ],
+  "size_m": [
+   1.8,
+   0.768,
+   0.9
+  ],
+  "triangles": 32216,
+  "bytes": 701208,
+  "sources": {},
+  "own_textures": true
+ },
+ "glass-display-cabinet": {
+  "title": "Glass-door display cabinet",
+  "tags": [
+   "cabinet",
+   "dining",
+   "display",
+   "glass",
+   "living room",
+   "vitrine"
+  ],
+  "size_m": [
+   1.0,
+   1.926,
+   0.433
+  ],
+  "triangles": 68754,
+  "bytes": 2932356,
+  "sources": {},
+  "own_textures": true
+ },
+ "ladder-back-rush-chair": {
+  "title": "Ladder-back chair with woven rush seat",
+  "tags": [
+   "chair",
+   "dining",
+   "farmhouse",
+   "living room",
+   "rush",
+   "rustic"
+  ],
+  "size_m": [
+   0.486,
+   0.981,
+   0.506
+  ],
+  "triangles": 23020,
+  "bytes": 1397876,
+  "sources": {},
+  "own_textures": true
+ },
+ "ladder-shelf": {
+  "title": "Leaning ladder shelf",
+  "tags": [
+   "bookshelf",
+   "ladder",
+   "living room",
+   "metal",
+   "shelf",
+   "wood"
+  ],
+  "size_m": [
+   0.662,
+   1.803,
+   0.412
+  ],
+  "triangles": 69084,
+  "bytes": 2575148,
+  "sources": {},
+  "own_textures": true
+ },
+ "leather-bar-stool": {
+  "title": "Bar stool with leather seat",
+  "tags": [
+   "bar",
+   "counter",
+   "leather",
+   "living room",
+   "stool",
+   "walnut"
+  ],
+  "size_m": [
+   0.455,
+   0.926,
+   0.479
+  ],
+  "triangles": 25296,
+  "bytes": 1233988,
+  "sources": {},
+  "own_textures": true
+ },
+ "leather-chesterfield-sofa": {
+  "title": "Buttoned leather chesterfield sofa",
+  "tags": [
+   "chesterfield",
+   "classic",
+   "couch",
+   "leather",
+   "living room",
+   "sofa"
+  ],
+  "size_m": [
+   2.098,
+   0.755,
+   0.922
+  ],
+  "triangles": 68116,
+  "bytes": 2609664,
+  "sources": {},
+  "own_textures": true
+ },
+ "leather-club-chair": {
+  "title": "Worn leather club chair",
+  "tags": [
+   "armchair",
+   "chair",
+   "club",
+   "leather",
+   "living room",
+   "vintage"
+  ],
+  "size_m": [
+   0.934,
+   0.858,
+   0.903
+  ],
+  "triangles": 33828,
+  "bytes": 1678180,
+  "sources": {},
+  "own_textures": true
+ },
+ "leather-recliner": {
+  "title": "Leather recliner with lever",
+  "tags": [
+   "armchair",
+   "leather",
+   "living room",
+   "recliner"
+  ],
+  "size_m": [
+   0.992,
+   1.137,
+   1.072
+  ],
+  "triangles": 35556,
+  "bytes": 1573808,
+  "sources": {},
+  "own_textures": true
+ },
+ "linear-gas-fireplace": {
+  "title": "Modern linear fireplace with timber wall",
+  "tags": [
+   "fireplace",
+   "gas",
+   "linear",
+   "living room",
+   "media wall",
+   "modern"
+  ],
+  "size_m": [
+   1.92,
+   1.531,
+   0.32
+  ],
+  "triangles": 67048,
+  "bytes": 3818196,
+  "sources": {},
+  "own_textures": true
+ },
+ "linen-three-seat-sofa": {
+  "title": "Linen three-seat sofa",
+  "tags": [
+   "couch",
+   "linen",
+   "living room",
+   "modern",
+   "seat",
+   "sofa"
+  ],
+  "size_m": [
+   2.269,
+   0.952,
+   0.97
+  ],
+  "triangles": 84212,
+  "bytes": 3673404,
+  "sources": {},
+  "own_textures": true
+ },
+ "live-edge-coffee-table": {
+  "title": "Live-edge slab coffee table",
+  "tags": [
+   "coffee table",
+   "live edge",
+   "living room",
+   "rustic",
+   "table"
+  ],
+  "size_m": [
+   1.24,
+   0.42,
+   0.649
+  ],
+  "triangles": 28830,
+  "bytes": 1387788,
+  "sources": {},
+  "own_textures": true
+ },
+ "longcase-clock": {
+  "title": "Longcase pendulum clock",
+  "tags": [
+   "classic",
+   "clock",
+   "grandfather clock",
+   "living room",
+   "pendulum"
+  ],
+  "size_m": [
+   0.5,
+   2.302,
+   0.285
+  ],
+  "triangles": 35804,
+  "bytes": 1276452,
+  "sources": {},
+  "own_textures": true
+ },
+ "marble-coffee-table": {
+  "title": "Round marble coffee table",
+  "tags": [
+   "brass",
+   "coffee table",
+   "living room",
+   "marble",
+   "table"
+  ],
+  "size_m": [
+   0.85,
+   0.555,
+   0.85
+  ],
+  "triangles": 28040,
+  "bytes": 1666368,
+  "sources": {},
+  "own_textures": true
+ },
+ "marble-mantel-fireplace": {
+  "title": "Marble mantel fireplace with cast insert",
+  "tags": [
+   "classic",
+   "fireplace",
+   "living room",
+   "mantel",
+   "marble",
+   "victorian"
+  ],
+  "size_m": [
+   1.54,
+   1.115,
+   0.665
+  ],
+  "triangles": 69826,
+  "bytes": 2863940,
+  "sources": {},
+  "own_textures": true
+ },
+ "metal-cafe-chair": {
+  "title": "Pressed metal café chair",
+  "tags": [
+   "cafe",
+   "chair",
+   "dining",
+   "industrial",
+   "living room",
+   "metal"
+  ],
+  "size_m": [
+   0.452,
+   0.855,
+   0.509
+  ],
+  "triangles": 13008,
+  "bytes": 310780,
+  "sources": {},
+  "own_textures": true
+ },
+ "nesting-side-tables": {
+  "title": "Set of three nesting tables",
+  "tags": [
+   "living room",
+   "nesting",
+   "set",
+   "side table",
+   "table"
+  ],
+  "size_m": [
+   0.55,
+   0.55,
+   0.59
+  ],
+  "triangles": 45872,
+  "bytes": 1249496,
+  "sources": {},
+  "own_textures": true
+ },
+ "oak-bookcase": {
+  "title": "Oak bookcase filled with books",
+  "tags": [
+   "bookcase",
+   "books",
+   "bookshelf",
+   "living room",
+   "oak",
+   "shelf"
+  ],
+  "size_m": [
+   0.93,
+   1.966,
+   0.32
+  ],
+  "triangles": 55332,
+  "bytes": 2655592,
+  "sources": {},
+  "own_textures": true
+ },
+ "oak-dining-bench": {
+  "title": "Oak dining bench",
+  "tags": [
+   "bench",
+   "dining",
+   "living room",
+   "oak",
+   "seat"
+  ],
+  "size_m": [
+   1.6,
+   0.46,
+   0.352
+  ],
+  "triangles": 30356,
+  "bytes": 1171564,
+  "sources": {},
+  "own_textures": true
+ },
+ "oak-dining-chair": {
+  "title": "Oak dining chair with leather seat",
+  "tags": [
+   "chair",
+   "dining",
+   "leather",
+   "living room",
+   "oak",
+   "scandinavian"
+  ],
+  "size_m": [
+   0.478,
+   0.818,
+   0.541
+  ],
+  "triangles": 15056,
+  "bytes": 1084972,
+  "sources": {},
+  "own_textures": true
+ },
+ "oak-dining-table": {
+  "title": "Oak dining table with rounded legs",
+  "tags": [
+   "dining",
+   "living room",
+   "oak",
+   "scandinavian",
+   "table"
+  ],
+  "size_m": [
+   1.9,
+   0.745,
+   0.92
+  ],
+  "triangles": 30556,
+  "bytes": 995656,
+  "sources": {},
+  "own_textures": true
+ },
+ "record-player-cabinet": {
+  "title": "Record cabinet with turntable",
+  "tags": [
+   "cabinet",
+   "living room",
+   "mid-century",
+   "music",
+   "records",
+   "turntable"
+  ],
+  "size_m": [
+   1.05,
+   0.898,
+   0.438
+  ],
+  "triangles": 69844,
+  "bytes": 2267836,
+  "sources": {},
+  "own_textures": true
+ },
+ "round-pedestal-table": {
+  "title": "Round pedestal dining table",
+  "tags": [
+   "dining",
+   "living room",
+   "pedestal",
+   "round",
+   "table",
+   "walnut"
+  ],
+  "size_m": [
+   1.2,
+   0.755,
+   1.2
+  ],
+  "triangles": 35278,
+  "bytes": 1061776,
+  "sources": {},
+  "own_textures": true
+ },
+ "round-pouf": {
+  "title": "Knitted round pouf",
+  "tags": [
+   "footstool",
+   "knit",
+   "living room",
+   "ottoman",
+   "pouf"
+  ],
+  "size_m": [
+   0.587,
+   0.388,
+   0.587
+  ],
+  "triangles": 38812,
+  "bytes": 2142780,
+  "sources": {},
+  "own_textures": true
+ },
+ "round-side-table": {
+  "title": "Round side table with lower shelf",
+  "tags": [
+   "end table",
+   "living room",
+   "side table",
+   "table",
+   "walnut"
+  ],
+  "size_m": [
+   0.47,
+   0.566,
+   0.47
+  ],
+  "triangles": 10058,
+  "bytes": 404512,
+  "sources": {},
+  "own_textures": true
+ },
+ "slatted-sideboard": {
+  "title": "Slatted walnut sideboard",
+  "tags": [
+   "cabinet",
+   "credenza",
+   "dining",
+   "living room",
+   "sideboard",
+   "walnut"
+  ],
+  "size_m": [
+   1.7,
+   0.762,
+   0.462
+  ],
+  "triangles": 69860,
+  "bytes": 2274268,
+  "sources": {},
+  "own_textures": true
+ },
+ "spindle-rocking-chair": {
+  "title": "Spindle-back rocking chair",
+  "tags": [
+   "chair",
+   "living room",
+   "nursery",
+   "porch",
+   "rocking chair",
+   "wood"
+  ],
+  "size_m": [
+   0.6,
+   1.127,
+   0.925
+  ],
+  "triangles": 31340,
+  "bytes": 1687528,
+  "sources": {},
+  "own_textures": true
+ },
+ "track-arm-armchair": {
+  "title": "Track-arm armchair",
+  "tags": [
+   "armchair",
+   "chair",
+   "living room",
+   "modern",
+   "wool"
+  ],
+  "size_m": [
+   0.889,
+   0.938,
+   0.909
+  ],
+  "triangles": 32556,
+  "bytes": 1649680,
+  "sources": {},
+  "own_textures": true
+ },
+ "tv-media-console": {
+  "title": "Low media console",
+  "tags": [
+   "cabinet",
+   "living room",
+   "media unit",
+   "modern",
+   "tv stand"
+  ],
+  "size_m": [
+   1.8,
+   0.51,
+   0.424
+  ],
+  "triangles": 25672,
+  "bytes": 1539320,
+  "sources": {},
+  "own_textures": true
+ },
+ "upholstered-dining-chair": {
+  "title": "Upholstered dining chair with nailhead trim",
+  "tags": [
+   "chair",
+   "classic",
+   "dining",
+   "linen",
+   "living room"
+  ],
+  "size_m": [
+   0.503,
+   1.088,
+   0.616
+  ],
+  "triangles": 18628,
+  "bytes": 1490448,
+  "sources": {},
+  "own_textures": true
+ },
+ "velvet-loveseat": {
+  "title": "Channelled velvet loveseat",
+  "tags": [
+   "art deco",
+   "living room",
+   "loveseat",
+   "sofa",
+   "velvet"
+  ],
+  "size_m": [
+   1.656,
+   0.794,
+   0.914
+  ],
+  "triangles": 39144,
+  "bytes": 1165524,
+  "sources": {},
+  "own_textures": true
+ },
+ "walnut-drawer-coffee-table": {
+  "title": "Walnut coffee table with drawer",
+  "tags": [
+   "coffee table",
+   "drawer",
+   "living room",
+   "mid-century",
+   "table",
+   "walnut"
+  ],
+  "size_m": [
+   1.15,
+   0.426,
+   0.58
+  ],
+  "triangles": 37900,
+  "bytes": 1891072,
+  "sources": {},
+  "own_textures": true
+ },
+ "windsor-chair": {
+  "title": "Hoop-back Windsor chair",
+  "tags": [
+   "chair",
+   "country",
+   "dining",
+   "living room",
+   "spindle",
+   "windsor"
+  ],
+  "size_m": [
+   0.458,
+   0.963,
+   0.489
+  ],
+  "triangles": 12488,
+  "bytes": 502204,
+  "sources": {},
+  "own_textures": true
+ },
+ "wine-bar-cabinet": {
+  "title": "Bar cabinet with wine rack",
+  "tags": [
+   "bar",
+   "cabinet",
+   "dining",
+   "living room",
+   "rack",
+   "wine"
+  ],
+  "size_m": [
+   0.9,
+   1.262,
+   0.444
+  ],
+  "triangles": 65380,
+  "bytes": 1933636,
+  "sources": {},
+  "own_textures": true
+ },
+ "wingback-armchair": {
+  "title": "Wingback armchair",
+  "tags": [
+   "armchair",
+   "chair",
+   "classic",
+   "fireside",
+   "living room",
+   "wingback"
+  ],
+  "size_m": [
+   0.813,
+   1.213,
+   0.854
+  ],
+  "triangles": 34940,
+  "bytes": 1856300,
+  "sources": {},
+  "own_textures": true
+ },
+ "wood-burning-stove": {
+  "title": "Wood-burning stove with glass door",
+  "tags": [
+   "cast iron",
+   "fireplace",
+   "living room",
+   "stove",
+   "wood burner"
+  ],
+  "size_m": [
+   0.9,
+   1.758,
+   0.84
+  ],
+  "triangles": 57346,
+  "bytes": 3048384,
+  "sources": {},
+  "own_textures": true
+ },
+ "wood-frame-lounge-chair": {
+  "title": "Mid-century wood-frame lounge chair",
+  "tags": [
+   "armchair",
+   "living room",
+   "lounge chair",
+   "mid-century",
+   "walnut"
+  ],
+  "size_m": [
+   0.732,
+   0.981,
+   0.942
+  ],
+  "triangles": 50020,
+  "bytes": 2057708,
+  "sources": {},
+  "own_textures": true
+ }
+}

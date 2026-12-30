@@ -1,0 +1,360 @@
+{
+ "bmx-bicycle": {
+  "title": "BMX bicycle",
+  "tags": [
+   "bicycle",
+   "bike",
+   "bmx",
+   "street",
+   "stunt",
+   "vehicle"
+  ],
+  "size_m": [
+   0.745,
+   0.918,
+   1.46
+  ],
+  "triangles": 66720,
+  "bytes": 2356784,
+  "sources": {},
+  "own_textures": true
+ },
+ "childs-bicycle": {
+  "title": "Child's bicycle with stabilisers",
+  "tags": [
+   "bicycle",
+   "bike",
+   "child",
+   "kids",
+   "training wheels",
+   "vehicle"
+  ],
+  "size_m": [
+   0.703,
+   0.713,
+   1.147
+  ],
+  "triangles": 59836,
+  "bytes": 2168068,
+  "sources": {},
+  "own_textures": true
+ },
+ "city-bicycle": {
+  "title": "City bicycle",
+  "tags": [
+   "bicycle",
+   "bike",
+   "commuter",
+   "cycle",
+   "vehicle"
+  ],
+  "size_m": [
+   0.644,
+   1.086,
+   1.781
+  ],
+  "triangles": 63872,
+  "bytes": 2280040,
+  "sources": {},
+  "own_textures": true
+ },
+ "city-car": {
+  "title": "Small city car",
+  "tags": [
+   "car",
+   "city",
+   "small",
+   "supermini",
+   "three-door",
+   "vehicle"
+  ],
+  "size_m": [
+   1.838,
+   1.492,
+   3.748
+  ],
+  "triangles": 97500,
+  "bytes": 2698784,
+  "sources": {},
+  "own_textures": true
+ },
+ "compact-suv": {
+  "title": "Compact family SUV",
+  "tags": [
+   "car",
+   "crossover",
+   "family",
+   "five-door",
+   "suv",
+   "vehicle"
+  ],
+  "size_m": [
+   2.026,
+   1.665,
+   4.34
+  ],
+  "triangles": 97500,
+  "bytes": 2834504,
+  "sources": {},
+  "own_textures": true
+ },
+ "electric-bicycle": {
+  "title": "Electric step-through bicycle",
+  "tags": [
+   "basket",
+   "bicycle",
+   "bike",
+   "e-bike",
+   "electric",
+   "step-through",
+   "vehicle"
+  ],
+  "size_m": [
+   0.645,
+   1.04,
+   1.851
+  ],
+  "triangles": 64351,
+  "bytes": 2296708,
+  "sources": {},
+  "own_textures": true
+ },
+ "estate-car": {
+  "title": "Estate car",
+  "tags": [
+   "car",
+   "estate",
+   "family",
+   "five-door",
+   "vehicle",
+   "wagon"
+  ],
+  "size_m": [
+   1.963,
+   1.468,
+   4.748
+  ],
+  "triangles": 97500,
+  "bytes": 2712580,
+  "sources": {},
+  "own_textures": true
+ },
+ "executive-saloon": {
+  "title": "Executive saloon",
+  "tags": [
+   "business",
+   "car",
+   "four-door",
+   "saloon",
+   "sedan",
+   "vehicle"
+  ],
+  "size_m": [
+   1.952,
+   1.45,
+   4.755
+  ],
+  "triangles": 97498,
+  "bytes": 2711452,
+  "sources": {},
+  "own_textures": true
+ },
+ "family-hatchback": {
+  "title": "Family hatchback",
+  "tags": [
+   "car",
+   "family",
+   "five-door",
+   "hatchback",
+   "vehicle"
+  ],
+  "size_m": [
+   1.932,
+   1.462,
+   4.217
+  ],
+  "triangles": 97500,
+  "bytes": 2698892,
+  "sources": {},
+  "own_textures": true
+ },
+ "folding-bicycle": {
+  "title": "Folding bicycle",
+  "tags": [
+   "bicycle",
+   "bike",
+   "commuter",
+   "compact",
+   "folding",
+   "vehicle"
+  ],
+  "size_m": [
+   0.747,
+   1.02,
+   1.458
+  ],
+  "triangles": 63648,
+  "bytes": 2251068,
+  "sources": {},
+  "own_textures": true
+ },
+ "mountain-bicycle": {
+  "title": "Mountain bicycle",
+  "tags": [
+   "bicycle",
+   "bike",
+   "mountain",
+   "suspension",
+   "trail",
+   "vehicle"
+  ],
+  "size_m": [
+   0.747,
+   1.068,
+   1.912
+  ],
+  "triangles": 86856,
+  "bytes": 2969428,
+  "sources": {},
+  "own_textures": true
+ },
+ "off-roader": {
+  "title": "Off-road 4x4",
+  "tags": [
+   "4x4",
+   "car",
+   "five-door",
+   "off-road",
+   "suv",
+   "vehicle"
+  ],
+  "size_m": [
+   2.169,
+   1.876,
+   4.485
+  ],
+  "triangles": 97500,
+  "bytes": 2898268,
+  "sources": {},
+  "own_textures": true
+ },
+ "panel-van": {
+  "title": "Panel van",
+  "tags": [
+   "delivery",
+   "panel",
+   "van",
+   "vehicle",
+   "work"
+  ],
+  "size_m": [
+   2.316,
+   1.98,
+   4.989
+  ],
+  "triangles": 97498,
+  "bytes": 2719300,
+  "sources": {},
+  "own_textures": true
+ },
+ "pickup-truck": {
+  "title": "Double-cab pickup truck",
+  "tags": [
+   "4x4",
+   "four-door",
+   "pickup",
+   "truck",
+   "vehicle",
+   "work"
+  ],
+  "size_m": [
+   2.052,
+   1.8,
+   5.214
+  ],
+  "triangles": 97500,
+  "bytes": 2850160,
+  "sources": {},
+  "own_textures": true
+ },
+ "road-bicycle": {
+  "title": "Road racing bicycle",
+  "tags": [
+   "bicycle",
+   "bike",
+   "drop bars",
+   "racing",
+   "road",
+   "vehicle"
+  ],
+  "size_m": [
+   0.476,
+   1.055,
+   1.67
+  ],
+  "triangles": 63424,
+  "bytes": 2368740,
+  "sources": {},
+  "own_textures": true
+ },
+ "roadster": {
+  "title": "Open-top roadster",
+  "tags": [
+   "car",
+   "convertible",
+   "open-top",
+   "roadster",
+   "sports",
+   "two-door",
+   "vehicle"
+  ],
+  "size_m": [
+   2.116,
+   1.287,
+   4.366
+  ],
+  "triangles": 97498,
+  "bytes": 2647668,
+  "sources": {},
+  "own_textures": true
+ },
+ "sports-coupe": {
+  "title": "Sports coupe",
+  "tags": [
+   "car",
+   "coupe",
+   "fast",
+   "sports",
+   "two-door",
+   "vehicle"
+  ],
+  "size_m": [
+   1.942,
+   1.319,
+   4.362
+  ],
+  "triangles": 97500,
+  "bytes": 2652572,
+  "sources": {},
+  "own_textures": true
+ },
+ "tandem-bicycle": {
+  "title": "Tandem bicycle",
+  "tags": [
+   "bicycle",
+   "bike",
+   "tandem",
+   "two riders",
+   "vehicle"
+  ],
+  "size_m": [
+   0.645,
+   1.086,
+   2.471
+  ],
+  "triangles": 73872,
+  "bytes": 2689104,
+  "sources": {},
+  "own_textures": true
+ }
+}
