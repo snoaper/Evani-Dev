@@ -22,7 +22,7 @@ def broadleaf(r, bark, atlas, height, trunk, crown_base=.28, spread=.42, limbs=1
               angle=(1.15, .45), lift=.35, wander=.13, sub=7, subsub=5, tile=1.1, clear_top=.96, droop=.5, density=1.,
               shape=lambda t: math.sin(math.pi * (.18 + .78 * t)) ** .7, flare=.9, lean=.02):
     """Trunk, limbs, side branches and leafy twigs. `shape` gives limb length up the crown."""
-    b = Geo(real.material('bark', maps=real.haven_maps(bark), tint=tint))
+    b = Geo(real.material('bark', maps=bark, tint=tint))
     t = Geo(real.material('leaves', maps=atlas, cutout=True, rough=leafrough))
     T = Tree(r, b, t, tile, card)
     main = T.limb([0, 0, -.05], [r.normal(0, lean), r.normal(0, lean), 1], height * clear_top, trunk, 16, wander * .35, .5,
@@ -77,7 +77,7 @@ def oak(r):
         return W * np.where(Y > .06, k, 1) * 1.02 + .012 - np.abs(X)
     lm = leaf_maps('oak', w, 11, 512, veins=5, rise=.75, dark='2b4417', light='587232', vein='8a9a56', mask=lobes, rough=.5)
     at = twig_atlas('oak', lm, True, leafy_twig(w, 11, .2, .62, 1.15, full=True, sub=5))
-    broadleaf(r, 'jolcham_oak_bark_01', at, 13, .42, .2, .5, 22, sub=11, subsub=8, wander=.17, card=.72, droop=.4)
+    broadleaf(r, sf.bark('oak-bark', ('2a231b', '5f5345', '8f8474'), 260, 4.5, .3, moss=.12, seed=11), at, 13, .42, .2, .5, 22, sub=11, subsub=8, wander=.17, card=.72, droop=.4)
 
 
 if __name__ == '__main__':

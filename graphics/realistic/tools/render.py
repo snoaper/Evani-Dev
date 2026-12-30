@@ -54,17 +54,25 @@ def shot(id):
     fm.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .8
     floor.materials.append(fm)
     sc.collection.objects.link(bpy.data.objects.new('floor', floor))
-    hdri = 'kloofendal_48d_partly_cloudy_puresky' if rad > 1.8 else 'studio_small_09'
-    f = real._files(hdri)['hdri']['1k']['hdr']
-    path = real._get(f['url'], f['md5'], f'{hdri}.hdr')
     w = bpy.data.worlds.new('w')
     sc.world = w
     w.use_nodes = True
-    nt = w.node_tree
-    env = nt.nodes.new('ShaderNodeTexEnvironment')
-    env.image = bpy.data.images.load(str(path))
-    nt.links.new(env.outputs[0], nt.nodes['Background'].inputs[0])
-    nt.nodes['Background'].inputs[1].default_value = 1.35
+    bg = w.node_tree.nodes['Background']
+    bg.inputs[0].default_value, bg.inputs[1].default_value = (.80, .88, 1, 1), .55
+    if rad > 1.8:
+        lamp = bpy.data.lights.new('sun', 'SUN')
+        lamp.energy, lamp.angle, lamp.color = 3.6, .02, (1, .95, .87)
+        so = bpy.data.objects.new('sun', lamp)
+        so.rotation_euler = (math.radians(48), 0, math.radians(a.yaw + 38))
+        sc.collection.objects.link(so)
+    else:
+        for u, v, h, size, power in ((-2.6, 1.6, 2.6, 2.2, 75), (2.8, 1.2, 1.3, 2.4, 22), (.6, -2.4, 2.8, 1.6, 30)):
+            lamp = bpy.data.lights.new('soft', 'AREA')
+            lamp.energy, lamp.size = power * rad * rad, size * rad
+            so = bpy.data.objects.new('soft', lamp)
+            so.location = mid + across * u * rad - flat * v * rad + Vector((0, 0, h * rad))
+            so.rotation_euler = (mid - so.location).to_track_quat('-Z', 'Y').to_euler()
+            sc.collection.objects.link(so)
     cam = bpy.data.cameras.new('cam')
     cam.lens, cam.sensor_width = 70, 36
     co = bpy.data.objects.new('cam', cam)

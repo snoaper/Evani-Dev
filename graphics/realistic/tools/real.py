@@ -1,16 +1,15 @@
-"""Shared tools for the realistic set: CC0 surfaces, scene helpers and one exporter.
+"""Shared tools for the realistic set: materials, scene helpers and one exporter.
+
+Every shape and texture is made by code. Nothing here downloads anything.
 
 Blender axes while modelling: metres, Z up, front faces -Y, resting on z = 0.
 The exporter turns that into glTF's Y up with the front facing +Z.
 """
-import hashlib
 import json
 import math
-import os
 from pathlib import Path
 import re
 import tempfile
-import urllib.request
 
 import bpy
 import imagequant
@@ -19,71 +18,22 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-CACHE = Path(os.environ.get('REAL_CACHE', Path.home() / '.cache/realistic-sources'))
-API = 'https://api.polyhaven.com'
-AGENT = {'User-Agent': 'asset-build-script/1.0'}
 MAX_BYTES, MAX_TRIS, MAX_TEX = 8_000_000, 100_000, 2048
-
-_sources = {}
 
 
 def reset():
     """Empty scene. Call once before each model."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    _sources.clear()
 
 
 def reset_scene():
-    """Empty scene that keeps the recorded sources."""
+    """Empty scene for work between two steps of one model."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
-
-
-def _get(url, md5=None, name=None):
-    CACHE.mkdir(parents=True, exist_ok=True)
-    out = CACHE / (name or hashlib.sha1(url.encode()).hexdigest())
-    if not out.exists():
-        with urllib.request.urlopen(urllib.request.Request(url, headers=AGENT), timeout=180) as r:
-            data = r.read()
-        if md5 and hashlib.md5(data).hexdigest() != md5:
-            raise SystemExit('Checksum mismatch: ' + url)
-        out.parent.mkdir(parents=True, exist_ok=True)
-        tmp = out.with_suffix(out.suffix + f'.{os.getpid()}')
-        tmp.write_bytes(data)
-        tmp.replace(out)
-    return out
-
-
-def _files(asset):
-    return json.loads(_get(f'{API}/files/{asset}', name=f'{asset}/files.json').read_text())
-
-
-def _credit(asset, use):
-    info = json.loads(_get(f'{API}/info/{asset}', name=f'{asset}/info.json').read_text())
-    _sources[asset] = {'title': info['name'], 'authors': sorted(info['authors']), 'use': use,
-                       'url': f'https://polyhaven.com/a/{asset}', 'licence': 'CC0-1.0'}
-
-
-def haven_maps(asset, res='1k'):
-    """Download a Poly Haven texture set. Returns paths by kind: color, normal, arm, alpha."""
-    files, out = _files(asset), {}
-    for kind, names in (('color', ('Diffuse', 'diff', 'col1', 'col_01', 'coll1')), ('normal', ('nor_gl',)),
-                        ('arm', ('arm',)), ('alpha', ('Alpha', 'alpha'))):
-        for key in names:
-            entry = files.get(key, {}).get(res)
-            fmt = entry and ('png' if kind == 'alpha' and 'png' in entry else 'jpg' if 'jpg' in entry else None)
-            if fmt:
-                f = entry[fmt]
-                out[kind] = _get(f['url'], f['md5'], f'{asset}/{Path(f["url"]).name}')
-                break
-    if 'color' not in out:
-        raise SystemExit(f'{asset} has no colour map; it offers {list(files)}')
-    _credit(asset, 'surface')
-    return out
 
 
 def material(name, color=(.8, .8, .8), rough=.5, metal=0., maps=None, cutout=False, tint=None,
              normal=1., glass=False, emit=None):
-    """PBR material the exporter understands. `maps` is haven_maps(...) or your own {kind: path}.
+    """PBR material the exporter understands. `maps` is {kind: path} of pictures your code made.
     `tint` multiplies the colour map. `cutout` alpha-tests the colour map's alpha."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
@@ -235,7 +185,7 @@ def export(category, id, title, tags, tex=2048, centre=True):
     lo, hi = bounds()
     entry = {'title': title, 'tags': sorted(tags), 'size_m': [round(float(hi[i] - lo[i]), 3) for i in (0, 2, 1)],
              'triangles': triangles(), 'bytes': glb.stat().st_size,
-             'sources': dict(sorted(_sources.items()))}
+             'own_textures': True}
     idx = folder / 'index.json'
     data = json.loads(idx.read_text()) if idx.exists() else {}
     data[id] = entry

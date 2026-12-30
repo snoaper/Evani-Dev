@@ -11,9 +11,11 @@ from PIL import Image
 from scipy.ndimage import distance_transform_edt, gaussian_filter
 from scipy.spatial import cKDTree
 import real
+import surfaces as sf
 
 TMP = Path(tempfile.mkdtemp(prefix='botany-'))
 UP = np.array([0., 0., 1.])
+FLOOR = .003  # leaves and stems that reach the ground lie on it
 
 
 def unit(v):
@@ -197,6 +199,8 @@ def leaf(geo, at, d, side, length, wide, width, r, droop=.8, fold=.25, wave=.03,
         P[i] = p + np.outer(x * wide / 2, s) + np.outer(z * wide / 2, up)
         UV[i, :, 0] = (x / margin * .5 + .5 + k % 2) / 2
         UV[i, :, 1] = ((y - .5) / margin + .5 + (1 - k // 2)) / 2
+    if at[2] > 0:
+        P[..., 2] = np.maximum(P[..., 2], FLOOR)
     geo.grid(P, UV)
     return p
 
@@ -214,7 +218,7 @@ def bow(a, d, length, bend, n=8, r=None, wander=.0):
     return np.array(out), d
 
 
-def lathe(name, prof, mat, sides=64, tile=.4, r=None, wob=0.):
+def lathe(name, prof, mat, sides=64, tile=.3, r=None, wob=0.):
     prof = np.asarray(prof, float)
     a = np.linspace(0, 2 * math.pi, sides + 1)
     L = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(prof, axis=0).T))])
@@ -245,11 +249,11 @@ def round_profile(pts, radius=.004, n=4):
 
 def pot(r, kind='terracotta', top=.12, height=.21, tint=None, saucer=True):
     """Pot with soil. Returns (soil height, soil radius)."""
-    looks = {'terracotta': ('clay_floor_001', (.92, .55, .4)), 'concrete': ('concrete_wall_008', None),
-             'white': (None, (.83, .82, .79)), 'black': (None, (.03, .03, .032)), 'sage': (None, (.36, .42, .34))}
+    looks = {'terracotta': (sf.terracotta, None), 'concrete': (sf.concrete, None),
+             'white': (None, (.83, .82, .79)), 'black': (None, (.03, .03, .032)), 'sage': (None, (.17, .22, .15))}
     tex, base_tint = looks[kind]
     if tex:
-        m = real.material(kind, maps=real.haven_maps(tex), tint=tint or base_tint)
+        m = real.material(kind, maps=tex(), tint=tint)
     else:
         m = real.material(kind + '-glaze', color=tint or base_tint, rough=.28 if kind != 'black' else .45)
     b, t = top * .7, max(.006, top * .055)
@@ -271,8 +275,8 @@ def pot(r, kind='terracotta', top=.12, height=.21, tint=None, saucer=True):
     return z, top * .85
 
 
-def soil(r, radius, z, tex='farm_soil', n=26):
-    m = real.material('soil', maps=real.haven_maps(tex), tint=(.5, .42, .36))
+def soil(r, radius, z, n=26):
+    m = real.material('soil', maps=sf.soil())
     a = np.linspace(0, 2 * math.pi, 41)
     q = np.linspace(0, 1, n)
     P = np.zeros((n, 41, 3))
@@ -281,7 +285,7 @@ def soil(r, radius, z, tex='farm_soil', n=26):
     bumps = np.concatenate([bumps, bumps[:, :1]], 1) * np.clip(q * 4, 0, 1)[:, None]
     P[..., 2] = z + bumps * .009 * min(1, radius / .1) + (1 - q[:, None] ** 2) * radius * .06
     g = Geo(m, 'soil')
-    g.grid(P, P[..., :2] / .45 + .5)
+    g.grid(P, P[..., :2] / .22 + .5)
     g.build()
 
 
