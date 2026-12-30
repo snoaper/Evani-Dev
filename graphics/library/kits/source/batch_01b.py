@@ -1,11 +1,11 @@
 """Batch 1: city and nature."""
-from shapes import *  # noqa: F401,F403
+from batch_01_kit import *  # noqa: F401,F403
 
 
 # ---- city
 @asset('city', 'sedan-family-blue', CITY+' arcade-racer', 'car vehicle')
 def _():
-    car('#2d5f9e')
+    saloon('#1f4f96')
 
 
 @asset('city', 'taxi-yellow', CITY, 'car cab vehicle')
