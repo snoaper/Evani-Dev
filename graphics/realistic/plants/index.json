@@ -815,12 +815,12 @@
    "succulent"
   ],
   "size_m": [
-   0.386,
+   0.388,
    0.858,
-   0.394
+   0.396
   ],
   "triangles": 9476,
-  "bytes": 2914708,
+  "bytes": 2235012,
   "own_textures": true
  },
  "spider-plant": {
