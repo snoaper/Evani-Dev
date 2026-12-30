@@ -1,0 +1,1344 @@
+{
+ "air-fryer": {
+  "title": "Air fryer",
+  "tags": [
+   "appliance",
+   "basket",
+   "countertop",
+   "fryer"
+  ],
+  "size_m": [
+   0.375,
+   0.304,
+   0.507
+  ],
+  "triangles": 17058,
+  "bytes": 1061296,
+  "parts": [
+   "basket"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "american-fridge": {
+  "title": "Side-by-side fridge with dispenser",
+  "tags": [
+   "american",
+   "freezer",
+   "fridge",
+   "ice",
+   "refrigerator",
+   "side-by-side",
+   "water"
+  ],
+  "size_m": [
+   0.908,
+   1.798,
+   0.784
+  ],
+  "triangles": 72894,
+  "bytes": 3040348,
+  "parts": [
+   "freezer-drawer-1",
+   "freezer-drawer-2",
+   "fridge-drawer-1",
+   "fridge-drawer-2",
+   "door-fridge",
+   "door-freezer",
+   "paddle"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "angled-hood": {
+  "title": "Angled glass hood",
+  "tags": [
+   "extractor",
+   "glass",
+   "hood",
+   "wall"
+  ],
+  "size_m": [
+   0.598,
+   0.643,
+   0.286
+  ],
+  "triangles": 28126,
+  "bytes": 1064712,
+  "parts": [
+   "panel"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "base-cupboard": {
+  "title": "Navy base cupboard",
+  "tags": [
+   "base",
+   "cabinet",
+   "cupboard",
+   "door",
+   "navy",
+   "shaker"
+  ],
+  "size_m": [
+   0.5,
+   0.87,
+   0.607
+  ],
+  "triangles": 24402,
+  "bytes": 1538792,
+  "parts": [
+   "shelf-1",
+   "door"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "belfast-sink": {
+  "title": "Fireclay farmhouse sink",
+  "tags": [
+   "belfast",
+   "butler",
+   "ceramic",
+   "farmhouse",
+   "sink",
+   "white"
+  ],
+  "size_m": [
+   0.595,
+   0.241,
+   0.455
+  ],
+  "triangles": 18262,
+  "bytes": 1031504,
+  "parts": [
+   "basket"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "blender": {
+  "title": "Jug blender",
+  "tags": [
+   "blender",
+   "glass",
+   "jug",
+   "smoothie"
+  ],
+  "size_m": [
+   0.397,
+   0.446,
+   0.275
+  ],
+  "triangles": 28608,
+  "bytes": 1527628,
+  "parts": [
+   "speed-knob",
+   "jug",
+   "lid"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "bridge-tap": {
+  "title": "Brass bridge mixer tap",
+  "tags": [
+   "brass",
+   "bridge",
+   "crosshead",
+   "faucet",
+   "tap",
+   "traditional"
+  ],
+  "size_m": [
+   0.247,
+   0.36,
+   0.211
+  ],
+  "triangles": 27572,
+  "bytes": 1222344,
+  "parts": [
+   "handle-hot",
+   "handle-cold",
+   "spout"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "ceramic-hob": {
+  "title": "Ceramic hob with knobs",
+  "tags": [
+   "ceramic",
+   "cooktop",
+   "electric",
+   "glass",
+   "hob"
+  ],
+  "size_m": [
+   0.59,
+   0.075,
+   0.52
+  ],
+  "triangles": 12630,
+  "bytes": 1071308,
+  "parts": [
+   "knob-1",
+   "knob-2",
+   "knob-3",
+   "knob-4"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "chest-freezer": {
+  "title": "Chest freezer",
+  "tags": [
+   "appliance",
+   "chest",
+   "freezer",
+   "utility",
+   "white"
+  ],
+  "size_m": [
+   1.033,
+   0.848,
+   0.646
+  ],
+  "triangles": 34064,
+  "bytes": 1786348,
+  "parts": [
+   "basket",
+   "lid",
+   "thermostat"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "chimney-hood": {
+  "title": "Steel chimney hood",
+  "tags": [
+   "chimney",
+   "extractor",
+   "hood",
+   "steel"
+  ],
+  "size_m": [
+   0.898,
+   0.96,
+   0.483
+  ],
+  "triangles": 26674,
+  "bytes": 1255292,
+  "parts": [
+   "filter-1",
+   "filter-2",
+   "filter-3",
+   "button-1",
+   "button-2",
+   "button-3",
+   "button-4",
+   "button-5"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "citrus-press": {
+  "title": "Electric citrus press",
+  "tags": [
+   "citrus",
+   "juicer",
+   "lemon",
+   "orange",
+   "press",
+   "steel"
+  ],
+  "size_m": [
+   0.37,
+   0.164,
+   0.241
+  ],
+  "triangles": 23440,
+  "bytes": 1296088,
+  "parts": [
+   "bowl",
+   "cone"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "dishwasher": {
+  "title": "White dishwasher",
+  "tags": [
+   "appliance",
+   "dishwasher",
+   "rack",
+   "white"
+  ],
+  "size_m": [
+   0.598,
+   0.845,
+   0.627
+  ],
+  "triangles": 39592,
+  "bytes": 2447548,
+  "parts": [
+   "rack-lower",
+   "rack-upper",
+   "spray-arm-lower",
+   "spray-arm-upper",
+   "door"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "double-oven": {
+  "title": "Built-in double oven",
+  "tags": [
+   "appliance",
+   "built-in",
+   "double",
+   "electric",
+   "oven"
+  ],
+  "size_m": [
+   0.594,
+   0.888,
+   0.615
+  ],
+  "triangles": 56474,
+  "bytes": 2850260,
+  "parts": [
+   "shelf-lower",
+   "tray-lower",
+   "shelf-upper",
+   "knob-top-function",
+   "knob-top-heat",
+   "knob-main-function",
+   "knob-main-heat",
+   "door-lower",
+   "door-upper"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "drawer-unit": {
+  "title": "Green pan-drawer unit",
+  "tags": [
+   "base",
+   "cabinet",
+   "drawers",
+   "green",
+   "shaker"
+  ],
+  "size_m": [
+   0.6,
+   0.87,
+   0.607
+  ],
+  "triangles": 55614,
+  "bytes": 2380200,
+  "parts": [
+   "drawer-1",
+   "drawer-2",
+   "drawer-3"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "espresso-machine": {
+  "title": "Espresso machine",
+  "tags": [
+   "coffee",
+   "espresso",
+   "machine",
+   "portafilter",
+   "steam",
+   "steel"
+  ],
+  "size_m": [
+   0.469,
+   0.355,
+   0.49
+  ],
+  "triangles": 33918,
+  "bytes": 1764724,
+  "parts": [
+   "drip-grille",
+   "portafilter",
+   "steam-wand",
+   "gauge-needle",
+   "button-power",
+   "button-single",
+   "button-double",
+   "steam-knob",
+   "water-tank"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "filter-coffee-maker": {
+  "title": "Filter coffee maker",
+  "tags": [
+   "coffee",
+   "drip",
+   "filter",
+   "glass",
+   "jug",
+   "maker"
+  ],
+  "size_m": [
+   0.334,
+   0.345,
+   0.335
+  ],
+  "triangles": 30454,
+  "bytes": 1555664,
+  "parts": [
+   "lid",
+   "jug"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "food-processor": {
+  "title": "Food processor",
+  "tags": [
+   "blade",
+   "bowl",
+   "food",
+   "processor",
+   "steel"
+  ],
+  "size_m": [
+   0.406,
+   0.355,
+   0.334
+  ],
+  "triangles": 38506,
+  "bytes": 1749840,
+  "parts": [
+   "button-1",
+   "button-2",
+   "button-3",
+   "button-4",
+   "bowl",
+   "blade",
+   "lid",
+   "pusher"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "freestanding-cooker": {
+  "title": "White electric cooker",
+  "tags": [
+   "appliance",
+   "ceramic",
+   "cooker",
+   "electric",
+   "oven",
+   "stove"
+  ],
+  "size_m": [
+   0.5,
+   0.901,
+   0.666
+  ],
+  "triangles": 47444,
+  "bytes": 2766660,
+  "parts": [
+   "shelf",
+   "tray",
+   "door",
+   "drawer",
+   "knob-1",
+   "knob-2",
+   "knob-3",
+   "knob-4",
+   "knob-5",
+   "knob-6"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "fridge-freezer": {
+  "title": "Steel fridge freezer",
+  "tags": [
+   "appliance",
+   "freezer",
+   "fridge",
+   "refrigerator",
+   "steel"
+  ],
+  "size_m": [
+   0.596,
+   1.874,
+   0.71
+  ],
+  "triangles": 67092,
+  "bytes": 2801488,
+  "parts": [
+   "crisper",
+   "freezer-drawer-1",
+   "freezer-drawer-2",
+   "freezer-drawer-3",
+   "door-fridge",
+   "door-freezer"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "gas-hob": {
+  "title": "Five-burner gas hob",
+  "tags": [
+   "burner",
+   "cooktop",
+   "gas",
+   "hob",
+   "stove"
+  ],
+  "size_m": [
+   0.75,
+   0.081,
+   0.51
+  ],
+  "triangles": 39850,
+  "bytes": 2466476,
+  "parts": [
+   "grate-left",
+   "grate-right",
+   "grate-middle",
+   "knob-1",
+   "knob-2",
+   "knob-3",
+   "knob-4",
+   "knob-5"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "glazed-cupboard": {
+  "title": "Glazed wall cupboard",
+  "tags": [
+   "cabinet",
+   "cupboard",
+   "glass",
+   "green",
+   "oak",
+   "wall"
+  ],
+  "size_m": [
+   0.662,
+   0.958,
+   0.371
+  ],
+  "triangles": 28714,
+  "bytes": 1970552,
+  "parts": [
+   "shelf-1",
+   "shelf-2",
+   "door-left",
+   "door-right"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "gooseneck-kettle": {
+  "title": "Gooseneck pour-over kettle",
+  "tags": [
+   "black",
+   "coffee",
+   "electric",
+   "gooseneck",
+   "kettle",
+   "walnut"
+  ],
+  "size_m": [
+   0.456,
+   0.169,
+   0.286
+  ],
+  "triangles": 17766,
+  "bytes": 1548772,
+  "parts": [
+   "kettle",
+   "lid"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "granite-sink": {
+  "title": "Black composite sink",
+  "tags": [
+   "black",
+   "composite",
+   "drainer",
+   "granite",
+   "sink"
+  ],
+  "size_m": [
+   0.86,
+   0.251,
+   0.5
+  ],
+  "triangles": 19274,
+  "bytes": 1232064,
+  "parts": [
+   "basket"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "granite-worktop": {
+  "title": "Granite worktop with hob cut-out",
+  "tags": [
+   "black",
+   "countertop",
+   "granite",
+   "stone",
+   "worktop"
+  ],
+  "size_m": [
+   2.0,
+   0.13,
+   0.62
+  ],
+  "triangles": 3856,
+  "bytes": 351256,
+  "parts": [
+   "upstand"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "hand-mixer": {
+  "title": "Blue hand mixer",
+  "tags": [
+   "beaters",
+   "blue",
+   "hand",
+   "mixer",
+   "whisk"
+  ],
+  "size_m": [
+   0.286,
+   0.2,
+   0.301
+  ],
+  "triangles": 13920,
+  "bytes": 991448,
+  "parts": [
+   "beater-1",
+   "beater-2"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "induction-hob": {
+  "title": "Induction hob",
+  "tags": [
+   "cooktop",
+   "glass",
+   "hob",
+   "induction"
+  ],
+  "size_m": [
+   0.59,
+   0.052,
+   0.52
+  ],
+  "triangles": 6566,
+  "bytes": 400116,
+  "parts": [],
+  "own_textures": true,
+  "sources": {}
+ },
+ "jug-kettle": {
+  "title": "Steel jug kettle",
+  "tags": [
+   "electric",
+   "jug",
+   "kettle",
+   "steel"
+  ],
+  "size_m": [
+   0.389,
+   0.232,
+   0.308
+  ],
+  "triangles": 25074,
+  "bytes": 1418232,
+  "parts": [
+   "jug",
+   "lid",
+   "switch"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "kitchen-island": {
+  "title": "Oak island with marble top",
+  "tags": [
+   "cabinet",
+   "drawers",
+   "island",
+   "marble",
+   "oak"
+  ],
+  "size_m": [
+   1.54,
+   0.9,
+   0.915
+  ],
+  "triangles": 83566,
+  "bytes": 3763512,
+  "parts": [
+   "shelf-1",
+   "shelf-1-2",
+   "door-left",
+   "door-right",
+   "drawer-1",
+   "drawer-2",
+   "drawer-3"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "kitchen-scale": {
+  "title": "Digital kitchen scale with bowl",
+  "tags": [
+   "bowl",
+   "digital",
+   "scale",
+   "weigh"
+  ],
+  "size_m": [
+   0.212,
+   0.078,
+   0.189
+  ],
+  "triangles": 12186,
+  "bytes": 806968,
+  "parts": [
+   "bowl"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "larder-cupboard": {
+  "title": "Tall larder cupboard",
+  "tags": [
+   "cabinet",
+   "cupboard",
+   "larder",
+   "navy",
+   "pantry",
+   "tall"
+  ],
+  "size_m": [
+   0.6,
+   2.14,
+   0.638
+  ],
+  "triangles": 65890,
+  "bytes": 2810020,
+  "parts": [
+   "shelf-1",
+   "shelf-2",
+   "shelf-3",
+   "door-left",
+   "door-right",
+   "drawer-1",
+   "drawer-2"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "marble-worktop": {
+  "title": "Marble worktop with sink cut-out",
+  "tags": [
+   "countertop",
+   "marble",
+   "stone",
+   "white",
+   "worktop"
+  ],
+  "size_m": [
+   2.0,
+   0.13,
+   0.62
+  ],
+  "triangles": 3732,
+  "bytes": 158000,
+  "parts": [
+   "upstand"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "microwave": {
+  "title": "Steel microwave",
+  "tags": [
+   "appliance",
+   "countertop",
+   "microwave",
+   "oven"
+  ],
+  "size_m": [
+   0.543,
+   0.28,
+   0.535
+  ],
+  "triangles": 20750,
+  "bytes": 1478156,
+  "parts": [
+   "turntable",
+   "release",
+   "door"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "mixer-tap": {
+  "title": "Chrome swan-neck mixer tap",
+  "tags": [
+   "chrome",
+   "faucet",
+   "mixer",
+   "tap"
+  ],
+  "size_m": [
+   0.078,
+   0.397,
+   0.257
+  ],
+  "triangles": 14792,
+  "bytes": 656336,
+  "parts": [
+   "spout",
+   "lever"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "oak-shelf": {
+  "title": "Oak shelf with iron brackets",
+  "tags": [
+   "bracket",
+   "hooks",
+   "oak",
+   "shelf"
+  ],
+  "size_m": [
+   1.0,
+   0.234,
+   0.24
+  ],
+  "triangles": 10304,
+  "bytes": 1242632,
+  "parts": [],
+  "own_textures": true,
+  "sources": {}
+ },
+ "oak-worktop": {
+  "title": "Oak block worktop",
+  "tags": [
+   "block",
+   "butcher",
+   "countertop",
+   "oak",
+   "worktop"
+  ],
+  "size_m": [
+   2.0,
+   0.04,
+   0.62
+  ],
+  "triangles": 3112,
+  "bytes": 534848,
+  "parts": [],
+  "own_textures": true,
+  "sources": {}
+ },
+ "range-cooker": {
+  "title": "Dual-fuel range cooker",
+  "tags": [
+   "appliance",
+   "cooker",
+   "gas",
+   "oven",
+   "range",
+   "stove"
+  ],
+  "size_m": [
+   0.9,
+   0.96,
+   0.675
+  ],
+  "triangles": 98788,
+  "bytes": 4654864,
+  "parts": [
+   "shelf-main",
+   "tray-main",
+   "shelf-tall1",
+   "shelf-tall2",
+   "door-main",
+   "door-tall",
+   "drawer",
+   "knob-1",
+   "knob-2",
+   "knob-3",
+   "knob-4",
+   "knob-5",
+   "knob-6",
+   "knob-7",
+   "knob-8",
+   "knob-9",
+   "grate-left",
+   "grate-right",
+   "grate-middle"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "retro-fridge": {
+  "title": "Cream retro fridge",
+  "tags": [
+   "cream",
+   "enamel",
+   "fridge",
+   "refrigerator",
+   "retro",
+   "vintage"
+  ],
+  "size_m": [
+   0.612,
+   1.5,
+   0.736
+  ],
+  "triangles": 43198,
+  "bytes": 1777104,
+  "parts": [
+   "crisper",
+   "ice-box",
+   "door"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "retro-toaster": {
+  "title": "Four-slice retro toaster",
+  "tags": [
+   "enamel",
+   "four-slice",
+   "green",
+   "retro",
+   "sage",
+   "toaster"
+  ],
+  "size_m": [
+   0.378,
+   0.202,
+   0.445
+  ],
+  "triangles": 29372,
+  "bytes": 2122444,
+  "parts": [
+   "carriage",
+   "carriage-2",
+   "lever-1",
+   "browning-1",
+   "button-1",
+   "button-2",
+   "lever-2",
+   "browning-2",
+   "button-3",
+   "button-4"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "rice-cooker": {
+  "title": "White rice cooker",
+  "tags": [
+   "cooker",
+   "rice",
+   "white"
+  ],
+  "size_m": [
+   0.431,
+   0.25,
+   0.371
+  ],
+  "triangles": 13150,
+  "bytes": 967256,
+  "parts": [
+   "lid",
+   "handle"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "single-oven": {
+  "title": "Built-in single oven",
+  "tags": [
+   "appliance",
+   "built-in",
+   "electric",
+   "oven",
+   "steel"
+  ],
+  "size_m": [
+   0.595,
+   0.594,
+   0.615
+  ],
+  "triangles": 35682,
+  "bytes": 2192208,
+  "parts": [
+   "shelf",
+   "tray",
+   "knob-function",
+   "knob-heat",
+   "door"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "sink-unit": {
+  "title": "White sink cupboard with plumbing",
+  "tags": [
+   "cabinet",
+   "cupboard",
+   "door",
+   "double",
+   "pipes",
+   "sink"
+  ],
+  "size_m": [
+   0.8,
+   0.87,
+   0.616
+  ],
+  "triangles": 37140,
+  "bytes": 1988524,
+  "parts": [
+   "door-left",
+   "door-right",
+   "valve-hot",
+   "valve-cold"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "slow-cooker": {
+  "title": "Oval slow cooker",
+  "tags": [
+   "cooker",
+   "crock",
+   "lid",
+   "pot",
+   "slow",
+   "steel"
+  ],
+  "size_m": [
+   0.478,
+   0.241,
+   0.361
+  ],
+  "triangles": 24942,
+  "bytes": 1444984,
+  "parts": [
+   "pot",
+   "lid",
+   "heat-knob"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "spring-tap": {
+  "title": "Pull-down spring tap",
+  "tags": [
+   "faucet",
+   "nickel",
+   "professional",
+   "spray",
+   "spring",
+   "tap"
+  ],
+  "size_m": [
+   0.077,
+   0.514,
+   0.25
+  ],
+  "triangles": 27396,
+  "bytes": 1591388,
+  "parts": [
+   "spray-head",
+   "lever"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "square-tap": {
+  "title": "Matt black square tap",
+  "tags": [
+   "black",
+   "faucet",
+   "modern",
+   "square",
+   "tap"
+  ],
+  "size_m": [
+   0.067,
+   0.371,
+   0.252
+  ],
+  "triangles": 2508,
+  "bytes": 690144,
+  "parts": [
+   "spout",
+   "lever"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "stand-mixer": {
+  "title": "Cream stand mixer",
+  "tags": [
+   "baking",
+   "bowl",
+   "cream",
+   "enamel",
+   "mixer",
+   "stand"
+  ],
+  "size_m": [
+   0.4,
+   0.357,
+   0.463
+  ],
+  "triangles": 46356,
+  "bytes": 2135104,
+  "parts": [
+   "head",
+   "beater",
+   "head-lock",
+   "speed-lever",
+   "bowl"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "steel-sink": {
+  "title": "Steel sink with drainer",
+  "tags": [
+   "bowl",
+   "drainer",
+   "inset",
+   "sink",
+   "steel"
+  ],
+  "size_m": [
+   1.015,
+   0.231,
+   0.5
+  ],
+  "triangles": 32660,
+  "bytes": 1526056,
+  "parts": [
+   "basket",
+   "basket-2"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "stove-kettle": {
+  "title": "Red whistling kettle",
+  "tags": [
+   "enamel",
+   "kettle",
+   "red",
+   "stovetop",
+   "whistle"
+  ],
+  "size_m": [
+   0.267,
+   0.242,
+   0.219
+  ],
+  "triangles": 18676,
+  "bytes": 1057472,
+  "parts": [
+   "lid",
+   "whistle",
+   "handle"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "toaster": {
+  "title": "Two-slice steel toaster",
+  "tags": [
+   "bread",
+   "steel",
+   "toaster",
+   "two-slice"
+  ],
+  "size_m": [
+   0.305,
+   0.19,
+   0.425
+  ],
+  "triangles": 18392,
+  "bytes": 1713264,
+  "parts": [
+   "carriage",
+   "carriage-2",
+   "lever-1",
+   "browning-1",
+   "button-1",
+   "button-2"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "tumble-dryer": {
+  "title": "Tumble dryer",
+  "tags": [
+   "appliance",
+   "dryer",
+   "laundry",
+   "tumble"
+  ],
+  "size_m": [
+   0.688,
+   0.848,
+   0.677
+  ],
+  "triangles": 58618,
+  "bytes": 2345244,
+  "parts": [
+   "drum",
+   "door",
+   "programme-knob",
+   "water-tank",
+   "button-1",
+   "button-2",
+   "button-3",
+   "button-4",
+   "button-5",
+   "service-flap"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "undermount-sink": {
+  "title": "Undermount steel sink",
+  "tags": [
+   "bowl",
+   "grid",
+   "sink",
+   "steel",
+   "undermount"
+  ],
+  "size_m": [
+   0.56,
+   0.263,
+   0.46
+  ],
+  "triangles": 19962,
+  "bytes": 1177560,
+  "parts": [
+   "basket",
+   "grid"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "wall-cupboard": {
+  "title": "White wall cupboard",
+  "tags": [
+   "cabinet",
+   "cupboard",
+   "shaker",
+   "wall",
+   "white"
+  ],
+  "size_m": [
+   0.8,
+   0.72,
+   0.376
+  ],
+  "triangles": 20348,
+  "bytes": 1310856,
+  "parts": [
+   "shelf-1",
+   "shelf-2",
+   "door-left",
+   "door-right"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "washing-machine": {
+  "title": "Front-loading washing machine",
+  "tags": [
+   "appliance",
+   "drum",
+   "laundry",
+   "machine",
+   "washer",
+   "washing"
+  ],
+  "size_m": [
+   0.688,
+   0.848,
+   0.677
+  ],
+  "triangles": 67892,
+  "bytes": 2572396,
+  "parts": [
+   "drum",
+   "door",
+   "programme-knob",
+   "detergent-drawer",
+   "button-1",
+   "button-2",
+   "button-3",
+   "button-4",
+   "button-5",
+   "service-flap"
+  ],
+  "own_textures": true,
+  "sources": {}
+ },
+ "wine-cooler": {
+  "title": "Under-counter wine cooler",
+  "tags": [
+   "bottles",
+   "cooler",
+   "fridge",
+   "glass",
+   "wine"
+  ],
+  "size_m": [
+   0.595,
+   0.82,
+   0.661
+  ],
+  "triangles": 79142,
+  "bytes": 3172128,
+  "parts": [
+   "shelf-1",
+   "shelf-2",
+   "shelf-3",
+   "shelf-4",
+   "shelf-5",
+   "door"
+  ],
+  "own_textures": true,
+  "sources": {}
+ }
+}

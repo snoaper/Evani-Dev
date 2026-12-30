@@ -1,0 +1,975 @@
+{
+ "arched-iron-mirror": {
+  "title": "Arched window-pane mirror",
+  "tags": [
+   "arched",
+   "iron",
+   "living",
+   "mirror",
+   "pane",
+   "room",
+   "wall",
+   "window"
+  ],
+  "size_m": [
+   0.644,
+   1.071,
+   0.027
+  ],
+  "triangles": 4636,
+  "bytes": 447648,
+  "own_textures": true
+ },
+ "articulated-desk-lamp": {
+  "title": "Spring-arm desk lamp",
+  "tags": [
+   "arm",
+   "articulated",
+   "desk",
+   "lamp",
+   "light",
+   "office",
+   "spring",
+   "steel"
+  ],
+  "size_m": [
+   0.513,
+   0.661,
+   0.219
+  ],
+  "triangles": 22044,
+  "bytes": 1072564,
+  "own_textures": true
+ },
+ "bankers-lamp": {
+  "title": "Brass and green glass bankers lamp",
+  "tags": [
+   "bankers",
+   "brass",
+   "desk",
+   "glass",
+   "green",
+   "lamp",
+   "library",
+   "light"
+  ],
+  "size_m": [
+   0.313,
+   0.419,
+   0.249
+  ],
+  "triangles": 47444,
+  "bytes": 1333296,
+  "own_textures": true
+ },
+ "blue-white-ginger-jar": {
+  "title": "Blue and white porcelain ginger jar",
+  "tags": [
+   "antique",
+   "blue",
+   "ceramic",
+   "ginger",
+   "jar",
+   "porcelain",
+   "vase",
+   "white"
+  ],
+  "size_m": [
+   0.208,
+   0.323,
+   0.208
+  ],
+  "triangles": 49392,
+  "bytes": 1755164,
+  "own_textures": true
+ },
+ "braided-jute-rug": {
+  "title": "Round braided jute rug",
+  "tags": [
+   "braided",
+   "carpet",
+   "jute",
+   "natural",
+   "round",
+   "rug"
+  ],
+  "size_m": [
+   1.13,
+   0.015,
+   1.136
+  ],
+  "triangles": 74248,
+  "bytes": 4043816,
+  "own_textures": true
+ },
+ "brass-candlesticks": {
+  "title": "Pair of brass candlesticks",
+  "tags": [
+   "brass",
+   "candle",
+   "candlestick",
+   "dining",
+   "light",
+   "mantel",
+   "taper"
+  ],
+  "size_m": [
+   0.247,
+   0.431,
+   0.132
+  ],
+  "triangles": 75152,
+  "bytes": 2126776,
+  "own_textures": true
+ },
+ "brass-chandelier": {
+  "title": "Six-arm brass chandelier",
+  "tags": [
+   "brass",
+   "candle",
+   "ceiling",
+   "chandelier",
+   "dining",
+   "lamp",
+   "light"
+  ],
+  "size_m": [
+   0.609,
+   0.848,
+   0.592
+  ],
+  "triangles": 75988,
+  "bytes": 2247476,
+  "own_textures": true
+ },
+ "brass-switch-and-socket": {
+  "title": "Brass light switch and wall socket",
+  "tags": [
+   "brass",
+   "electrical",
+   "light",
+   "outlet",
+   "plate",
+   "socket",
+   "switch",
+   "wall"
+  ],
+  "size_m": [
+   0.248,
+   0.086,
+   0.041
+  ],
+  "triangles": 7664,
+  "bytes": 448584,
+  "own_textures": true
+ },
+ "cast-iron-radiator": {
+  "title": "Cast iron column radiator",
+  "tags": [
+   "cast",
+   "column",
+   "heating",
+   "house",
+   "iron",
+   "radiator",
+   "victorian"
+  ],
+  "size_m": [
+   0.694,
+   0.605,
+   0.149
+  ],
+  "triangles": 84628,
+  "bytes": 3045388,
+  "own_textures": true
+ },
+ "ceramic-table-lamp": {
+  "title": "Celadon ceramic table lamp",
+  "tags": [
+   "bedside",
+   "celadon",
+   "ceramic",
+   "lamp",
+   "light",
+   "linen",
+   "shade"
+  ],
+  "size_m": [
+   0.405,
+   0.624,
+   0.386
+  ],
+  "triangles": 37536,
+  "bytes": 2062316,
+  "own_textures": true
+ },
+ "coir-doormat": {
+  "title": "Coir doormat with striped border",
+  "tags": [
+   "coir",
+   "doormat",
+   "entrance",
+   "hallway",
+   "mat"
+  ],
+  "size_m": [
+   0.757,
+   0.021,
+   0.456
+  ],
+  "triangles": 29206,
+  "bytes": 2423028,
+  "own_textures": true
+ },
+ "enamel-pendant-lamp": {
+  "title": "Enamel dome pendant lamp",
+  "tags": [
+   "ceiling",
+   "enamel",
+   "industrial",
+   "kitchen",
+   "lamp",
+   "light",
+   "pendant"
+  ],
+  "size_m": [
+   0.399,
+   1.022,
+   0.399
+  ],
+  "triangles": 41536,
+  "bytes": 1697084,
+  "own_textures": true
+ },
+ "fluted-glass-vase": {
+  "title": "Fluted smoked glass vase",
+  "tags": [
+   "fluted",
+   "glass",
+   "ribbed",
+   "smoked",
+   "vase"
+  ],
+  "size_m": [
+   0.134,
+   0.26,
+   0.134
+  ],
+  "triangles": 53760,
+  "bytes": 1238416,
+  "own_textures": true
+ },
+ "gilt-framed-painting": {
+  "title": "Gilt-framed river landscape painting",
+  "tags": [
+   "art",
+   "frame",
+   "gilt",
+   "gold",
+   "landscape",
+   "painting",
+   "picture",
+   "wall"
+  ],
+  "size_m": [
+   0.877,
+   0.673,
+   0.058
+  ],
+  "triangles": 19998,
+  "bytes": 2309492,
+  "own_textures": true
+ },
+ "globe-pendant-lamp": {
+  "title": "Clear glass globe pendant",
+  "tags": [
+   "brass",
+   "bulb",
+   "filament",
+   "glass",
+   "globe",
+   "lamp",
+   "light",
+   "pendant"
+  ],
+  "size_m": [
+   0.25,
+   0.917,
+   0.25
+  ],
+  "triangles": 23924,
+  "bytes": 724984,
+  "own_textures": true
+ },
+ "hourglass": {
+  "title": "Turned wood hourglass",
+  "tags": [
+   "desk",
+   "glass",
+   "hourglass",
+   "ornament",
+   "sand",
+   "timer",
+   "wood"
+  ],
+  "size_m": [
+   0.117,
+   0.23,
+   0.117
+  ],
+  "triangles": 65188,
+  "bytes": 2397384,
+  "own_textures": true
+ },
+ "kilim-runner": {
+  "title": "Flatweave kilim runner",
+  "tags": [
+   "carpet",
+   "flatweave",
+   "geometric",
+   "hallway",
+   "kilim",
+   "rug",
+   "runner"
+  ],
+  "size_m": [
+   0.788,
+   0.011,
+   2.569
+  ],
+  "triangles": 23688,
+  "bytes": 1711368,
+  "own_textures": true
+ },
+ "linen-curtains": {
+  "title": "Pair of linen curtains on an iron pole",
+  "tags": [
+   "curtain",
+   "drapes",
+   "eyelet",
+   "linen",
+   "pole",
+   "window"
+  ],
+  "size_m": [
+   2.146,
+   2.328,
+   0.149
+  ],
+  "triangles": 64732,
+  "bytes": 2784684,
+  "own_textures": true
+ },
+ "linen-cushions": {
+  "title": "Two stacked linen cushions",
+  "tags": [
+   "cushion",
+   "linen",
+   "pair",
+   "pillow",
+   "sofa",
+   "striped"
+  ],
+  "size_m": [
+   0.564,
+   0.312,
+   0.564
+  ],
+  "triangles": 41472,
+  "bytes": 2875748,
+  "own_textures": true
+ },
+ "linen-wall-sconce": {
+  "title": "Brass wall sconce with linen shade",
+  "tags": [
+   "bedroom",
+   "brass",
+   "hallway",
+   "lamp",
+   "light",
+   "linen",
+   "sconce",
+   "wall"
+  ],
+  "size_m": [
+   0.206,
+   0.296,
+   0.241
+  ],
+  "triangles": 25104,
+  "bytes": 1420984,
+  "own_textures": true
+ },
+ "mahogany-mantel-clock": {
+  "title": "Arched mahogany mantel clock",
+  "tags": [
+   "antique",
+   "brass",
+   "clock",
+   "fireplace",
+   "mahogany",
+   "mantel"
+  ],
+  "size_m": [
+   0.285,
+   0.325,
+   0.15
+  ],
+  "triangles": 25824,
+  "bytes": 1221992,
+  "own_textures": true
+ },
+ "marble-bookends": {
+  "title": "Marble bookends with books",
+  "tags": [
+   "bookends",
+   "books",
+   "marble",
+   "shelf"
+  ],
+  "size_m": [
+   0.363,
+   0.228,
+   0.164
+  ],
+  "triangles": 16748,
+  "bytes": 2673904,
+  "own_textures": true
+ },
+ "oak-coat-rack": {
+  "title": "Wall coat rack with iron hooks",
+  "tags": [
+   "coat",
+   "hallway",
+   "hooks",
+   "iron",
+   "oak",
+   "rack",
+   "shelf",
+   "wall"
+  ],
+  "size_m": [
+   0.83,
+   0.188,
+   0.135
+  ],
+  "triangles": 18012,
+  "bytes": 1138864,
+  "own_textures": true
+ },
+ "oak-framed-print": {
+  "title": "Oak-framed abstract print with mount",
+  "tags": [
+   "abstract",
+   "art",
+   "frame",
+   "glass",
+   "mount",
+   "oak",
+   "picture",
+   "print",
+   "wall"
+  ],
+  "size_m": [
+   0.435,
+   0.535,
+   0.023
+  ],
+  "triangles": 146,
+  "bytes": 668840,
+  "own_textures": true
+ },
+ "opal-flush-light": {
+  "title": "Opal glass flush ceiling light",
+  "tags": [
+   "bathroom",
+   "ceiling",
+   "flush",
+   "glass",
+   "hallway",
+   "lamp",
+   "light",
+   "opal"
+  ],
+  "size_m": [
+   0.352,
+   0.13,
+   0.349
+  ],
+  "triangles": 19888,
+  "bytes": 628592,
+  "own_textures": true
+ },
+ "panelled-interior-door": {
+  "title": "Six-panel interior door with frame",
+  "tags": [
+   "architrave",
+   "brass",
+   "door",
+   "frame",
+   "interior",
+   "knob",
+   "painted",
+   "panelled"
+  ],
+  "size_m": [
+   0.912,
+   2.065,
+   0.192
+  ],
+  "triangles": 26400,
+  "bytes": 1114720,
+  "own_textures": true
+ },
+ "paper-lantern-pendant": {
+  "title": "Round paper lantern",
+  "tags": [
+   "bamboo",
+   "lamp",
+   "lantern",
+   "light",
+   "paper",
+   "pendant",
+   "washi"
+  ],
+  "size_m": [
+   0.424,
+   0.908,
+   0.424
+  ],
+  "triangles": 45200,
+  "bytes": 2545288,
+  "own_textures": true
+ },
+ "persian-rug": {
+  "title": "Hand-knotted Persian-style rug",
+  "tags": [
+   "bedroom",
+   "carpet",
+   "living",
+   "oriental",
+   "persian",
+   "rug",
+   "wool"
+  ],
+  "size_m": [
+   1.609,
+   0.014,
+   2.436
+  ],
+  "triangles": 53144,
+  "bytes": 3969008,
+  "own_textures": true
+ },
+ "pillar-candles": {
+  "title": "Three pillar candles on a slate tray",
+  "tags": [
+   "candle",
+   "light",
+   "pillar",
+   "slate",
+   "tray",
+   "wax"
+  ],
+  "size_m": [
+   0.341,
+   0.168,
+   0.152
+  ],
+  "triangles": 35848,
+  "bytes": 2372280,
+  "own_textures": true
+ },
+ "roman-blind": {
+  "title": "Striped linen roman blind",
+  "tags": [
+   "blind",
+   "linen",
+   "roman",
+   "stripe",
+   "ticking",
+   "window"
+  ],
+  "size_m": [
+   0.965,
+   0.995,
+   0.074
+  ],
+  "triangles": 31480,
+  "bytes": 2374260,
+  "own_textures": true
+ },
+ "round-brass-mirror": {
+  "title": "Round brass-framed mirror",
+  "tags": [
+   "bathroom",
+   "brass",
+   "hallway",
+   "mirror",
+   "round",
+   "wall"
+  ],
+  "size_m": [
+   0.615,
+   0.672,
+   0.039
+  ],
+  "triangles": 6752,
+  "bytes": 300748,
+  "own_textures": true
+ },
+ "sash-window": {
+  "title": "Painted wooden sash window",
+  "tags": [
+   "georgian",
+   "glass",
+   "house",
+   "sash",
+   "sill",
+   "window",
+   "wooden"
+  ],
+  "size_m": [
+   1.1,
+   1.603,
+   0.314
+  ],
+  "triangles": 10792,
+  "bytes": 687840,
+  "own_textures": true
+ },
+ "sphere-table-lamp": {
+  "title": "Travertine and opal glass table lamp",
+  "tags": [
+   "globe",
+   "lamp",
+   "light",
+   "modern",
+   "opal",
+   "stone",
+   "table"
+  ],
+  "size_m": [
+   0.231,
+   0.333,
+   0.223
+  ],
+  "triangles": 11864,
+  "bytes": 1325144,
+  "own_textures": true
+ },
+ "stacked-books": {
+  "title": "Stack of old cloth-bound books",
+  "tags": [
+   "books",
+   "cloth",
+   "decor",
+   "library",
+   "old",
+   "shelf",
+   "stack"
+  ],
+  "size_m": [
+   0.245,
+   0.162,
+   0.179
+  ],
+  "triangles": 11880,
+  "bytes": 1835880,
+  "own_textures": true
+ },
+ "stacking-ring-toy": {
+  "title": "Wooden stacking rings",
+  "tags": [
+   "baby",
+   "nursery",
+   "rainbow",
+   "rings",
+   "stacking",
+   "toy",
+   "wooden"
+  ],
+  "size_m": [
+   0.117,
+   0.172,
+   0.117
+  ],
+  "triangles": 50560,
+  "bytes": 1746272,
+  "own_textures": true
+ },
+ "stoneware-vase": {
+  "title": "Speckled stoneware vase",
+  "tags": [
+   "ceramic",
+   "pottery",
+   "speckled",
+   "stoneware",
+   "vase"
+  ],
+  "size_m": [
+   0.17,
+   0.26,
+   0.168
+  ],
+  "triangles": 26912,
+  "bytes": 1097348,
+  "own_textures": true
+ },
+ "storm-lantern": {
+  "title": "Galvanised storm lantern",
+  "tags": [
+   "camping",
+   "hurricane",
+   "lamp",
+   "lantern",
+   "light",
+   "oil",
+   "porch"
+  ],
+  "size_m": [
+   0.199,
+   0.368,
+   0.149
+  ],
+  "triangles": 44076,
+  "bytes": 1424040,
+  "own_textures": true
+ },
+ "teddy-bear": {
+  "title": "Mohair teddy bear",
+  "tags": [
+   "bear",
+   "child",
+   "nursery",
+   "plush",
+   "soft",
+   "teddy",
+   "toy"
+  ],
+  "size_m": [
+   0.278,
+   0.356,
+   0.231
+  ],
+  "triangles": 58092,
+  "bytes": 5484736,
+  "own_textures": true
+ },
+ "tripod-floor-lamp": {
+  "title": "Oak tripod floor lamp",
+  "tags": [
+   "drum",
+   "floor",
+   "lamp",
+   "light",
+   "oak",
+   "shade",
+   "tripod",
+   "wood"
+  ],
+  "size_m": [
+   0.594,
+   1.456,
+   0.818
+  ],
+  "triangles": 19332,
+  "bytes": 1739900,
+  "own_textures": true
+ },
+ "tufted-lumbar-cushion": {
+  "title": "Woven lumbar cushion with tassels",
+  "tags": [
+   "boho",
+   "cushion",
+   "lumbar",
+   "pillow",
+   "tassel",
+   "woven"
+  ],
+  "size_m": [
+   0.666,
+   0.395,
+   0.248
+  ],
+  "triangles": 35952,
+  "bytes": 2473640,
+  "own_textures": true
+ },
+ "twin-bell-alarm-clock": {
+  "title": "Twin bell alarm clock",
+  "tags": [
+   "alarm",
+   "bedside",
+   "bell",
+   "clock",
+   "retro",
+   "twin"
+  ],
+  "size_m": [
+   0.128,
+   0.185,
+   0.067
+  ],
+  "triangles": 33148,
+  "bytes": 1015344,
+  "own_textures": true
+ },
+ "velvet-curtain": {
+  "title": "Tied-back velvet curtain",
+  "tags": [
+   "brass",
+   "curtain",
+   "drapes",
+   "formal",
+   "tieback",
+   "velvet",
+   "window"
+  ],
+  "size_m": [
+   1.346,
+   2.369,
+   0.205
+  ],
+  "triangles": 74448,
+  "bytes": 3384880,
+  "own_textures": true
+ },
+ "velvet-cushion": {
+  "title": "Velvet cushion with piping",
+  "tags": [
+   "bed",
+   "cushion",
+   "pillow",
+   "piping",
+   "sofa",
+   "velvet"
+  ],
+  "size_m": [
+   0.484,
+   0.463,
+   0.235
+  ],
+  "triangles": 34496,
+  "bytes": 1743768,
+  "own_textures": true
+ },
+ "walnut-wall-clock": {
+  "title": "Walnut wall clock with Roman dial",
+  "tags": [
+   "clock",
+   "dial",
+   "kitchen",
+   "roman",
+   "wall",
+   "walnut"
+  ],
+  "size_m": [
+   0.322,
+   0.322,
+   0.043
+  ],
+  "triangles": 9700,
+  "bytes": 720860,
+  "own_textures": true
+ },
+ "wicker-basket": {
+  "title": "Round wicker basket with handles",
+  "tags": [
+   "basket",
+   "laundry",
+   "log",
+   "storage",
+   "wicker",
+   "willow",
+   "woven"
+  ],
+  "size_m": [
+   0.457,
+   0.332,
+   0.426
+  ],
+  "triangles": 97832,
+  "bytes": 2976212,
+  "own_textures": true
+ },
+ "wooden-building-blocks": {
+  "title": "Painted wooden building blocks",
+  "tags": [
+   "blocks",
+   "bricks",
+   "building",
+   "castle",
+   "child",
+   "nursery",
+   "toy",
+   "wooden"
+  ],
+  "size_m": [
+   0.239,
+   0.165,
+   0.177
+  ],
+  "triangles": 5652,
+  "bytes": 814632,
+  "own_textures": true
+ },
+ "wooden-toy-train": {
+  "title": "Wooden toy train with wagons",
+  "tags": [
+   "child",
+   "nursery",
+   "painted",
+   "railway",
+   "toy",
+   "train",
+   "wooden"
+  ],
+  "size_m": [
+   0.356,
+   0.097,
+   0.075
+  ],
+  "triangles": 24232,
+  "bytes": 1615692,
+  "own_textures": true
+ },
+ "wooden-venetian-blind": {
+  "title": "Wooden venetian blind",
+  "tags": [
+   "blind",
+   "slats",
+   "venetian",
+   "window",
+   "wood"
+  ],
+  "size_m": [
+   0.93,
+   1.14,
+   0.073
+  ],
+  "triangles": 14784,
+  "bytes": 1461468,
+  "own_textures": true
+ },
+ "woven-rattan-pendant": {
+  "title": "Woven rattan pendant lamp",
+  "tags": [
+   "boho",
+   "lamp",
+   "light",
+   "pendant",
+   "rattan",
+   "wicker",
+   "woven"
+  ],
+  "size_m": [
+   0.376,
+   0.688,
+   0.376
+  ],
+  "triangles": 87864,
+  "bytes": 2933912,
+  "own_textures": true
+ }
+}

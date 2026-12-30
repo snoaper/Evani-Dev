@@ -1,0 +1,1247 @@
+{
+ "adirondack-chair": {
+  "title": "Adirondack chair",
+  "tags": [
+   "chair",
+   "furniture",
+   "garden",
+   "painted",
+   "seat",
+   "wood"
+  ],
+  "size_m": [
+   0.807,
+   1.014,
+   0.97
+  ],
+  "triangles": 14062,
+  "bytes": 1009212,
+  "sources": {},
+  "own_textures": true
+ },
+ "adjustable-wrench": {
+  "title": "Adjustable wrench",
+  "tags": [
+   "hand",
+   "plumbing",
+   "spanner",
+   "tool",
+   "wrench"
+  ],
+  "size_m": [
+   0.257,
+   0.014,
+   0.065
+  ],
+  "triangles": 7408,
+  "bytes": 856200,
+  "moving_parts": [
+   "jaw",
+   "screw"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
+ "angle-grinder": {
+  "title": "Angle grinder",
+  "tags": [
+   "disc",
+   "grinder",
+   "metal",
+   "power",
+   "tool"
+  ],
+  "size_m": [
+   0.465,
+   0.094,
+   0.324
+  ],
+  "triangles": 34982,
+  "bytes": 1502516,
+  "moving_parts": [
+   "disc"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
+ "bench-grinder": {
+  "title": "Bench grinder",
+  "tags": [
+   "garage",
+   "grinder",
+   "power",
+   "tool",
+   "wheel",
+   "workshop"
+  ],
+  "size_m": [
+   0.372,
+   0.279,
+   0.33
+  ],
+  "triangles": 20808,
+  "bytes": 1335900,
+  "moving_parts": [
+   "wheel_l",
+   "wheel_r"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
+ "bench-vice": {
+  "title": "Bench vice",
+  "tags": [
+   "clamp",
+   "garage",
+   "tool",
+   "vise",
+   "workshop"
+  ],
+  "size_m": [
+   0.245,
+   0.201,
+   0.3
+  ],
+  "triangles": 12748,
+  "bytes": 1066396,
+  "moving_parts": [
+   "slide"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
+ "bike-rack": {
+  "title": "Bike rack",
+  "tags": [
+   "cycle",
+   "hoop",
+   "stand",
+   "steel",
+   "street"
+  ],
+  "size_m": [
+   2.04,
+   0.824,
+   0.9
+  ],
+  "triangles": 15672,
+  "bytes": 916524,
+  "sources": {},
+  "own_textures": true
+ },
+ "bollard": {
+  "title": "Cast iron bollard",
+  "tags": [
+   "bollard",
+   "pavement",
+   "post",
+   "street"
+  ],
+  "size_m": [
+   0.244,
+   1.058,
+   0.244
+  ],
+  "triangles": 6970,
+  "bytes": 800728,
+  "sources": {},
+  "own_textures": true
+ },
+ "cable-reel": {
+  "title": "Extension cable reel",
+  "tags": [
+   "cord",
+   "extension",
+   "garage",
+   "lead",
+   "power"
+  ],
+  "size_m": [
+   0.319,
+   0.371,
+   0.375
+  ],
+  "triangles": 45482,
+  "bytes": 2040572,
+  "moving_parts": [
+   "reel"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
+ "chain-link-fence": {
+  "title": "Chain-link fence panel",
+  "tags": [
+   "fence",
+   "mesh",
+   "street",
+   "wire",
+   "yard"
+  ],
+  "size_m": [
+   2.468,
+   1.932,
+   0.068
+  ],
+  "triangles": 59876,
+  "bytes": 3977276,
+  "sources": {},
+  "own_textures": true
+ },
+ "chainsaw": {
+  "title": "Chainsaw",
+  "tags": [
+   "garden",
+   "petrol",
+   "power",
+   "saw",
+   "tool",
+   "wood"
+  ],
+  "size_m": [
+   0.774,
+   0.255,
+   0.243
+  ],
+  "triangles": 40070,
+  "bytes": 1993776,
+  "sources": {},
+  "own_textures": true
+ },
+ "claw-hammer": {
+  "title": "Claw hammer",
+  "tags": [
+   "carpentry",
+   "hammer",
+   "hand",
+   "nails",
+   "tool",
+   "wood"
+  ],
+  "size_m": [
+   0.328,
+   0.033,
+   0.146
+  ],
+  "triangles": 5962,
+  "bytes": 754580,
+  "sources": {},
+  "own_textures": true
+ },
+ "combination-pliers": {
+  "title": "Combination pliers",
+  "tags": [
+   "electrician",
+   "grip",
+   "hand",
+   "pliers",
+   "tool"
+  ],
+  "size_m": [
+   0.219,
+   0.023,
+   0.071
+  ],
+  "triangles": 10720,
+  "bytes": 733728,
+  "sources": {},
+  "own_textures": true
+ },
+ "combination-wrenches": {
+  "title": "Combination wrench set",
+  "tags": [
+   "hand",
+   "mechanic",
+   "set",
+   "spanner",
+   "tool",
+   "wrench"
+  ],
+  "size_m": [
+   0.234,
+   0.014,
+   0.155
+  ],
+  "triangles": 20032,
+  "bytes": 1462304,
+  "sources": {},
+  "own_textures": true
+ },
+ "concrete-barrier": {
+  "title": "Concrete road barrier",
+  "tags": [
+   "barrier",
+   "block",
+   "jersey",
+   "road",
+   "works"
+  ],
+  "size_m": [
+   2.48,
+   0.853,
+   0.612
+  ],
+  "triangles": 18076,
+  "bytes": 1123976,
+  "sources": {},
+  "own_textures": true
+ },
+ "cordless-drill": {
+  "title": "Cordless drill",
+  "tags": [
+   "battery",
+   "drill",
+   "driver",
+   "power",
+   "tool"
+  ],
+  "size_m": [
+   0.259,
+   0.237,
+   0.07
+  ],
+  "triangles": 29452,
+  "bytes": 1528144,
+  "moving_parts": [
+   "chuck",
+   "battery"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
+ "crowbar": {
+  "title": "Crowbar",
+  "tags": [
+   "bar",
+   "bar",
+   "demolition",
+   "hand",
+   "pry",
+   "tool",
+   "wrecking"
+  ],
+  "size_m": [
+   0.621,
+   0.022,
+   0.133
+  ],
+  "triangles": 4780,
+  "bytes": 771616,
+  "sources": {},
+  "own_textures": true
+ },
+ "dustbin": {
+  "title": "Galvanised dustbin",
+  "tags": [
+   "alley",
+   "bin",
+   "can",
+   "garbage",
+   "metal",
+   "trash"
+  ],
+  "size_m": [
+   0.532,
+   0.752,
+   0.508
+  ],
+  "triangles": 32772,
+  "bytes": 1357416,
+  "moving_parts": [
+   "lid"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
+ "fence-panel": {
+  "title": "Closeboard fence panel",
+  "tags": [
+   "fence",
+   "garden",
+   "panel",
+   "post",
+   "wood"
+  ],
+  "size_m": [
+   2.053,
+   2.1,
+   0.125
+  ],
+  "triangles": 17868,
+  "bytes": 1347872,
+  "sources": {},
+  "own_textures": true
+ },
+ "fire-hydrant": {
+  "title": "Fire hydrant",
+  "tags": [
+   "cast",
+   "hydrant",
+   "iron",
+   "street",
+   "water"
+  ],
+  "size_m": [
+   0.508,
+   0.855,
+   0.419
+  ],
+  "triangles": 37686,
+  "bytes": 1696188,
+  "sources": {},
+  "own_textures": true
+ },
+ "fire-pit": {
+  "title": "Fire pit with logs",
+  "tags": [
+   "bowl",
+   "firepit",
+   "garden",
+   "logs",
+   "patio"
+  ],
+  "size_m": [
+   0.986,
+   0.426,
+   0.88
+  ],
+  "triangles": 27804,
+  "bytes": 1698936,
+  "sources": {},
+  "own_textures": true
+ },
+ "garden-fork": {
+  "title": "Digging fork",
+  "tags": [
+   "digging",
+   "fork",
+   "garden",
+   "tool"
+  ],
+  "size_m": [
+   1.212,
+   0.068,
+   0.185
+  ],
+  "triangles": 8636,
+  "bytes": 989504,
+  "sources": {},
+  "own_textures": true
+ },
+ "garden-spade": {
+  "title": "Garden spade",
+  "tags": [
+   "digging",
+   "garden",
+   "shovel",
+   "spade",
+   "tool"
+  ],
+  "size_m": [
+   1.199,
+   0.073,
+   0.188
+  ],
+  "triangles": 8496,
+  "bytes": 912220,
+  "sources": {},
+  "own_textures": true
+ },
+ "hacksaw": {
+  "title": "Hacksaw",
+  "tags": [
+   "hand",
+   "metal",
+   "saw",
+   "tool"
+  ],
+  "size_m": [
+   0.426,
+   0.029,
+   0.152
+  ],
+  "triangles": 8552,
+  "bytes": 891952,
+  "sources": {},
+  "own_textures": true
+ },
+ "hand-saw": {
+  "title": "Hand saw",
+  "tags": [
+   "carpentry",
+   "hand",
+   "saw",
+   "tool",
+   "wood"
+  ],
+  "size_m": [
+   0.644,
+   0.025,
+   0.152
+  ],
+  "triangles": 7938,
+  "bytes": 902404,
+  "sources": {},
+  "own_textures": true
+ },
+ "hand-truck": {
+  "title": "Hand truck",
+  "tags": [
+   "dolly",
+   "garage",
+   "sack",
+   "trolley",
+   "truck"
+  ],
+  "size_m": [
+   0.509,
+   1.145,
+   0.456
+  ],
+  "triangles": 33184,
+  "bytes": 1693980,
+  "moving_parts": [
+   "wheel_l",
+   "wheel_r"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
+ "heritage-lamp": {
+  "title": "Heritage lamp post",
+  "tags": [
+   "lamp",
+   "lantern",
+   "light",
+   "park",
+   "street",
+   "victorian"
+  ],
+  "size_m": [
+   0.654,
+   3.798,
+   0.456
+  ],
+  "triangles": 21092,
+  "bytes": 1009860,
+  "sources": {},
+  "own_textures": true
+ },
+ "jerrycan": {
+  "title": "Steel jerrycan",
+  "tags": [
+   "can",
+   "container",
+   "fuel",
+   "garage",
+   "petrol"
+  ],
+  "size_m": [
+   0.369,
+   0.492,
+   0.165
+  ],
+  "triangles": 8158,
+  "bytes": 711940,
+  "sources": {},
+  "own_textures": true
+ },
+ "kettle-grill": {
+  "title": "Kettle barbecue",
+  "tags": [
+   "bbq",
+   "charcoal",
+   "garden",
+   "grill",
+   "patio"
+  ],
+  "size_m": [
+   0.72,
+   0.957,
+   0.634
+  ],
+  "triangles": 31412,
+  "bytes": 1331412,
+  "moving_parts": [
+   "lid",
+   "wheel_l",
+   "wheel_r"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
+ "lawn-mower": {
+  "title": "Petrol lawn mower",
+  "tags": [
+   "garden",
+   "grass",
+   "mower",
+   "petrol"
+  ],
+  "size_m": [
+   0.614,
+   1.018,
+   1.19
+  ],
+  "triangles": 76670,
+  "bytes": 3078180,
+  "moving_parts": [
+   "wheel_fl",
+   "wheel_rl",
+   "wheel_fr",
+   "wheel_rr"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
+ "leaf-rake": {
+  "title": "Leaf rake",
+  "tags": [
+   "garden",
+   "lawn",
+   "leaves",
+   "rake",
+   "tool"
+  ],
+  "size_m": [
+   1.817,
+   0.119,
+   0.474
+  ],
+  "triangles": 7968,
+  "bytes": 829112,
+  "sources": {},
+  "own_textures": true
+ },
+ "litter-bin": {
+  "title": "Slatted litter bin",
+  "tags": [
+   "can",
+   "park",
+   "rubbish",
+   "street",
+   "trash",
+   "wood"
+  ],
+  "size_m": [
+   0.566,
+   1.136,
+   0.566
+  ],
+  "triangles": 26146,
+  "bytes": 1746592,
+  "moving_parts": [
+   "liner"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
+ "mailbox": {
+  "title": "Kerbside mailbox",
+  "tags": [
+   "box",
+   "garden",
+   "letter",
+   "mail",
+   "post",
+   "street"
+  ],
+  "size_m": [
+   0.179,
+   1.315,
+   0.556
+  ],
+  "triangles": 9872,
+  "bytes": 888488,
+  "moving_parts": [
+   "door",
+   "flag"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
+ "manhole-cover": {
+  "title": "Manhole cover",
+  "tags": [
+   "cast",
+   "cover",
+   "drain",
+   "iron",
+   "road",
+   "utility"
+  ],
+  "size_m": [
+   0.8,
+   0.052,
+   0.8
+  ],
+  "triangles": 28584,
+  "bytes": 1922604,
+  "moving_parts": [
+   "cover"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
+ "metal-toolbox": {
+  "title": "Metal toolbox",
+  "tags": [
+   "box",
+   "carry",
+   "garage",
+   "storage",
+   "tool"
+  ],
+  "size_m": [
+   0.493,
+   0.312,
+   0.24
+  ],
+  "triangles": 7598,
+  "bytes": 787200,
+  "moving_parts": [
+   "lid"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
+ "paint-can": {
+  "title": "Paint tin and brush",
+  "tags": [
+   "brush",
+   "can",
+   "decorating",
+   "garage",
+   "paint"
+  ],
+  "size_m": [
+   0.205,
+   0.202,
+   0.293
+  ],
+  "triangles": 24374,
+  "bytes": 1715308,
+  "moving_parts": [
+   "handle",
+   "brush"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
+ "parasol": {
+  "title": "Garden parasol",
+  "tags": [
+   "furniture",
+   "garden",
+   "patio",
+   "shade",
+   "umbrella"
+  ],
+  "size_m": [
+   2.703,
+   2.553,
+   2.724
+  ],
+  "triangles": 51636,
+  "bytes": 2051796,
+  "sources": {},
+  "own_textures": true
+ },
+ "park-bench": {
+  "title": "Park bench",
+  "tags": [
+   "bench",
+   "cast",
+   "iron",
+   "park",
+   "seat",
+   "street",
+   "teak"
+  ],
+  "size_m": [
+   1.556,
+   0.879,
+   0.655
+  ],
+  "triangles": 20996,
+  "bytes": 1656292,
+  "sources": {},
+  "own_textures": true
+ },
+ "parking-meter": {
+  "title": "Parking meter",
+  "tags": [
+   "coin",
+   "meter",
+   "parking",
+   "street"
+  ],
+  "size_m": [
+   0.184,
+   1.488,
+   0.15
+  ],
+  "triangles": 8398,
+  "bytes": 693716,
+  "sources": {},
+  "own_textures": true
+ },
+ "patio-chair": {
+  "title": "Teak patio chair",
+  "tags": [
+   "chair",
+   "furniture",
+   "garden",
+   "outdoor",
+   "seat",
+   "wood"
+  ],
+  "size_m": [
+   0.574,
+   0.931,
+   0.638
+  ],
+  "triangles": 9092,
+  "bytes": 1021668,
+  "sources": {},
+  "own_textures": true
+ },
+ "patio-table": {
+  "title": "Teak patio table",
+  "tags": [
+   "furniture",
+   "garden",
+   "outdoor",
+   "table",
+   "wood"
+  ],
+  "size_m": [
+   1.5,
+   0.744,
+   0.9
+  ],
+  "triangles": 7040,
+  "bytes": 899244,
+  "sources": {},
+  "own_textures": true
+ },
+ "picket-gate": {
+  "title": "Picket garden gate",
+  "tags": [
+   "fence",
+   "garden",
+   "gate",
+   "painted",
+   "wood"
+  ],
+  "size_m": [
+   1.199,
+   1.288,
+   0.125
+  ],
+  "triangles": 17100,
+  "bytes": 1230312,
+  "moving_parts": [
+   "gate"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
+ "picnic-table": {
+  "title": "Picnic table",
+  "tags": [
+   "bench",
+   "garden",
+   "park",
+   "table",
+   "wood"
+  ],
+  "size_m": [
+   1.808,
+   0.79,
+   1.61
+  ],
+  "triangles": 16886,
+  "bytes": 1552428,
+  "sources": {},
+  "own_textures": true
+ },
+ "sawhorse": {
+  "title": "Sawhorse",
+  "tags": [
+   "garage",
+   "trestle",
+   "wood",
+   "workshop"
+  ],
+  "size_m": [
+   1.077,
+   0.734,
+   0.523
+  ],
+  "triangles": 5784,
+  "bytes": 783980,
+  "sources": {},
+  "own_textures": true
+ },
+ "screwdrivers": {
+  "title": "Screwdriver set",
+  "tags": [
+   "flat",
+   "hand",
+   "phillips",
+   "screwdriver",
+   "tool"
+  ],
+  "size_m": [
+   0.24,
+   0.032,
+   0.232
+  ],
+  "triangles": 30192,
+  "bytes": 1153428,
+  "sources": {},
+  "own_textures": true
+ },
+ "secateurs": {
+  "title": "Secateurs",
+  "tags": [
+   "garden",
+   "pruner",
+   "pruning",
+   "shears",
+   "tool"
+  ],
+  "size_m": [
+   0.23,
+   0.022,
+   0.083
+  ],
+  "triangles": 8212,
+  "bytes": 724256,
+  "sources": {},
+  "own_textures": true
+ },
+ "sledgehammer": {
+  "title": "Sledgehammer",
+  "tags": [
+   "demolition",
+   "hammer",
+   "hand",
+   "sledge",
+   "tool"
+  ],
+  "size_m": [
+   0.846,
+   0.064,
+   0.185
+  ],
+  "triangles": 5492,
+  "bytes": 757540,
+  "sources": {},
+  "own_textures": true
+ },
+ "spirit-level": {
+  "title": "Spirit level",
+  "tags": [
+   "bubble",
+   "builder",
+   "hand",
+   "level",
+   "tool"
+  ],
+  "size_m": [
+   0.616,
+   0.058,
+   0.027
+  ],
+  "triangles": 14428,
+  "bytes": 1042712,
+  "sources": {},
+  "own_textures": true
+ },
+ "splitting-axe": {
+  "title": "Splitting axe",
+  "tags": [
+   "axe",
+   "firewood",
+   "hand",
+   "hatchet",
+   "tool",
+   "wood"
+  ],
+  "size_m": [
+   0.724,
+   0.048,
+   0.198
+  ],
+  "triangles": 5120,
+  "bytes": 316872,
+  "sources": {},
+  "own_textures": true
+ },
+ "step-ladder": {
+  "title": "Aluminium step ladder",
+  "tags": [
+   "decorating",
+   "garage",
+   "ladder",
+   "steps"
+  ],
+  "size_m": [
+   0.584,
+   1.74,
+   1.032
+  ],
+  "triangles": 13204,
+  "bytes": 1294720,
+  "sources": {},
+  "own_textures": true
+ },
+ "stop-sign": {
+  "title": "Stop sign",
+  "tags": [
+   "road",
+   "sign",
+   "street",
+   "traffic"
+  ],
+  "size_m": [
+   0.762,
+   2.9,
+   0.075
+  ],
+  "triangles": 47096,
+  "bytes": 1877148,
+  "sources": {},
+  "own_textures": true
+ },
+ "storage-shelving": {
+  "title": "Garage shelving",
+  "tags": [
+   "garage",
+   "rack",
+   "shelves",
+   "steel",
+   "storage"
+  ],
+  "size_m": [
+   1.208,
+   1.804,
+   0.458
+  ],
+  "triangles": 8332,
+  "bytes": 1489308,
+  "sources": {},
+  "own_textures": true
+ },
+ "street-lamp": {
+  "title": "LED street lamp",
+  "tags": [
+   "column",
+   "lamp",
+   "light",
+   "post",
+   "road",
+   "street"
+  ],
+  "size_m": [
+   0.34,
+   7.25,
+   1.671
+  ],
+  "triangles": 21694,
+  "bytes": 1197948,
+  "sources": {},
+  "own_textures": true
+ },
+ "tape-measure": {
+  "title": "Tape measure",
+  "tags": [
+   "hand",
+   "measuring",
+   "ruler",
+   "tape",
+   "tool"
+  ],
+  "size_m": [
+   0.19,
+   0.076,
+   0.033
+  ],
+  "triangles": 9756,
+  "bytes": 893492,
+  "sources": {},
+  "own_textures": true
+ },
+ "terracotta-pots": {
+  "title": "Terracotta pots",
+  "tags": [
+   "clay",
+   "flower",
+   "garden",
+   "plant",
+   "pot",
+   "pot"
+  ],
+  "size_m": [
+   0.566,
+   0.298,
+   0.431
+  ],
+  "triangles": 32320,
+  "bytes": 1446488,
+  "sources": {},
+  "own_textures": true
+ },
+ "tool-chest": {
+  "title": "Roller tool chest",
+  "tags": [
+   "cabinet",
+   "drawers",
+   "garage",
+   "storage",
+   "tool"
+  ],
+  "size_m": [
+   0.752,
+   0.913,
+   0.617
+  ],
+  "triangles": 27154,
+  "bytes": 1605892,
+  "moving_parts": [
+   "drawer_1",
+   "drawer_2",
+   "drawer_3",
+   "drawer_4",
+   "drawer_5",
+   "drawer_6",
+   "drawer_7"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
+ "traffic-cone": {
+  "title": "Traffic cone",
+  "tags": [
+   "cone",
+   "road",
+   "safety",
+   "works"
+  ],
+  "size_m": [
+   0.4,
+   0.744,
+   0.4
+  ],
+  "triangles": 5476,
+  "bytes": 490064,
+  "sources": {},
+  "own_textures": true
+ },
+ "traffic-light": {
+  "title": "Traffic light",
+  "tags": [
+   "junction",
+   "road",
+   "signal",
+   "street"
+  ],
+  "size_m": [
+   0.52,
+   3.095,
+   0.601
+  ],
+  "triangles": 33220,
+  "bytes": 1614628,
+  "sources": {},
+  "own_textures": true
+ },
+ "watering-can": {
+  "title": "Watering can",
+  "tags": [
+   "can",
+   "galvanised",
+   "garden",
+   "water"
+  ],
+  "size_m": [
+   0.582,
+   0.381,
+   0.209
+  ],
+  "triangles": 14234,
+  "bytes": 922360,
+  "sources": {},
+  "own_textures": true
+ },
+ "wheelbarrow": {
+  "title": "Wheelbarrow",
+  "tags": [
+   "barrow",
+   "building",
+   "cart",
+   "galvanised",
+   "garden",
+   "tray"
+  ],
+  "size_m": [
+   1.648,
+   0.645,
+   0.657
+  ],
+  "triangles": 39688,
+  "bytes": 1786848,
+  "moving_parts": [
+   "wheel"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
+ "wheelie-bin": {
+  "title": "Wheelie bin",
+  "tags": [
+   "bin",
+   "cart",
+   "garbage",
+   "recycling",
+   "rubbish",
+   "trash"
+  ],
+  "size_m": [
+   0.595,
+   1.007,
+   0.808
+  ],
+  "triangles": 24898,
+  "bytes": 1208084,
+  "moving_parts": [
+   "lid"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
+ "workbench": {
+  "title": "Workbench",
+  "tags": [
+   "bench",
+   "garage",
+   "table",
+   "wood",
+   "workshop"
+  ],
+  "size_m": [
+   1.82,
+   1.562,
+   0.803
+  ],
+  "triangles": 25318,
+  "bytes": 1755708,
+  "moving_parts": [
+   "drawer"
+  ],
+  "sources": {},
+  "own_textures": true
+ }
+}

@@ -1,0 +1,993 @@
+{
+ "ambulance": {
+  "bytes": 2985708,
+  "own_textures": true,
+  "size_m": [
+   2.317,
+   2.52,
+   5.493
+  ],
+  "sources": {},
+  "tags": [
+   "ambulance",
+   "emergency",
+   "medical",
+   "van",
+   "vehicle"
+  ],
+  "title": "Ambulance",
+  "triangles": 97498
+ },
+ "bmx-bicycle": {
+  "bytes": 2786740,
+  "own_textures": true,
+  "size_m": [
+   0.745,
+   0.918,
+   1.46
+  ],
+  "sources": {},
+  "tags": [
+   "bicycle",
+   "bike",
+   "bmx",
+   "street",
+   "stunt",
+   "vehicle"
+  ],
+  "title": "BMX bicycle",
+  "triangles": 69476
+ },
+ "box-trailer": {
+  "bytes": 1421688,
+  "own_textures": true,
+  "size_m": [
+   1.6,
+   0.858,
+   3.138
+  ],
+  "sources": {},
+  "tags": [
+   "box",
+   "galvanised",
+   "towing",
+   "trailer",
+   "vehicle"
+  ],
+  "title": "Car box trailer",
+  "triangles": 36348
+ },
+ "box-truck": {
+  "bytes": 3236784,
+  "own_textures": true,
+  "size_m": [
+   3.03,
+   3.465,
+   7.349
+  ],
+  "sources": {},
+  "tags": [
+   "box",
+   "delivery",
+   "goods",
+   "lorry",
+   "truck",
+   "vehicle"
+  ],
+  "title": "Box delivery truck",
+  "triangles": 97500
+ },
+ "camper-van": {
+  "bytes": 3023148,
+  "own_textures": true,
+  "size_m": [
+   2.316,
+   2.522,
+   4.993
+  ],
+  "sources": {},
+  "tags": [
+   "camper",
+   "holiday",
+   "motorhome",
+   "pop-top",
+   "van",
+   "vehicle"
+  ],
+  "title": "Camper van",
+  "triangles": 97498
+ },
+ "caravan": {
+  "bytes": 2898568,
+  "own_textures": true,
+  "size_m": [
+   2.551,
+   2.637,
+   6.473
+  ],
+  "sources": {},
+  "tags": [
+   "camping",
+   "caravan",
+   "holiday",
+   "trailer",
+   "vehicle"
+  ],
+  "title": "Touring caravan",
+  "triangles": 97498
+ },
+ "childs-bicycle": {
+  "bytes": 2588560,
+  "own_textures": true,
+  "size_m": [
+   0.703,
+   0.713,
+   1.147
+  ],
+  "sources": {},
+  "tags": [
+   "bicycle",
+   "bike",
+   "child",
+   "kids",
+   "training wheels",
+   "vehicle"
+  ],
+  "title": "Child's bicycle with stabilisers",
+  "triangles": 61304
+ },
+ "city-bicycle": {
+  "bytes": 2996752,
+  "own_textures": true,
+  "size_m": [
+   0.645,
+   1.082,
+   1.781
+  ],
+  "sources": {},
+  "tags": [
+   "bicycle",
+   "bike",
+   "commuter",
+   "cycle",
+   "vehicle"
+  ],
+  "title": "City bicycle",
+  "triangles": 77072
+ },
+ "city-bus": {
+  "bytes": 2935992,
+  "own_textures": true,
+  "size_m": [
+   2.85,
+   3.02,
+   11.456
+  ],
+  "sources": {},
+  "tags": [
+   "bus",
+   "city",
+   "passenger",
+   "public transport",
+   "vehicle"
+  ],
+  "title": "City bus",
+  "triangles": 97500
+ },
+ "city-car": {
+  "bytes": 3003172,
+  "own_textures": true,
+  "size_m": [
+   1.838,
+   1.5,
+   3.51
+  ],
+  "sources": {},
+  "tags": [
+   "car",
+   "city",
+   "small",
+   "supermini",
+   "three-door",
+   "vehicle"
+  ],
+  "title": "Small city car",
+  "triangles": 97500
+ },
+ "classic-saloon": {
+  "bytes": 2983844,
+  "own_textures": true,
+  "size_m": [
+   1.917,
+   1.45,
+   4.559
+  ],
+  "sources": {},
+  "tags": [
+   "car",
+   "classic",
+   "four-door",
+   "retro",
+   "saloon",
+   "vehicle",
+   "vintage"
+  ],
+  "title": "Classic 1960s saloon",
+  "triangles": 97500
+ },
+ "coach": {
+  "bytes": 2936648,
+  "own_textures": true,
+  "size_m": [
+   2.85,
+   3.58,
+   12.256
+  ],
+  "sources": {},
+  "tags": [
+   "bus",
+   "coach",
+   "passenger",
+   "touring",
+   "travel",
+   "vehicle"
+  ],
+  "title": "Touring coach",
+  "triangles": 97498
+ },
+ "compact-suv": {
+  "bytes": 3105028,
+  "own_textures": true,
+  "size_m": [
+   2.026,
+   1.675,
+   4.358
+  ],
+  "sources": {},
+  "tags": [
+   "car",
+   "crossover",
+   "family",
+   "five-door",
+   "suv",
+   "vehicle"
+  ],
+  "title": "Compact family SUV",
+  "triangles": 97498
+ },
+ "concrete-mixer": {
+  "bytes": 2939480,
+  "own_textures": true,
+  "size_m": [
+   3.027,
+   3.662,
+   8.469
+  ],
+  "sources": {},
+  "tags": [
+   "cement",
+   "concrete",
+   "construction",
+   "lorry",
+   "mixer",
+   "truck",
+   "vehicle"
+  ],
+  "title": "Concrete mixer truck",
+  "triangles": 97499
+ },
+ "cruiser-motorcycle": {
+  "bytes": 2888948,
+  "own_textures": true,
+  "size_m": [
+   0.822,
+   1.338,
+   2.354
+  ],
+  "sources": {},
+  "tags": [
+   "chrome",
+   "cruiser",
+   "motorbike",
+   "motorcycle",
+   "v-twin",
+   "vehicle"
+  ],
+  "title": "Cruiser motorcycle",
+  "triangles": 78960
+ },
+ "curtain-truck": {
+  "bytes": 3198676,
+  "own_textures": true,
+  "size_m": [
+   3.03,
+   3.665,
+   9.291
+  ],
+  "sources": {},
+  "tags": [
+   "curtain-side",
+   "delivery",
+   "goods",
+   "haulage",
+   "lorry",
+   "truck",
+   "vehicle"
+  ],
+  "title": "Curtain-side truck",
+  "triangles": 97499
+ },
+ "dirt-motorcycle": {
+  "bytes": 3370348,
+  "own_textures": true,
+  "size_m": [
+   0.783,
+   1.227,
+   2.152
+  ],
+  "sources": {},
+  "tags": [
+   "dirt",
+   "motocross",
+   "motorbike",
+   "motorcycle",
+   "off-road",
+   "vehicle"
+  ],
+  "title": "Off-road motorcycle",
+  "triangles": 90048
+ },
+ "double-decker-bus": {
+  "bytes": 2988624,
+  "own_textures": true,
+  "size_m": [
+   2.85,
+   4.319,
+   10.856
+  ],
+  "sources": {},
+  "tags": [
+   "bus",
+   "city",
+   "double-decker",
+   "passenger",
+   "public transport",
+   "vehicle"
+  ],
+  "title": "Double-decker bus",
+  "triangles": 97500
+ },
+ "electric-bicycle": {
+  "bytes": 3015820,
+  "own_textures": true,
+  "size_m": [
+   0.645,
+   1.04,
+   1.851
+  ],
+  "sources": {},
+  "tags": [
+   "basket",
+   "bicycle",
+   "bike",
+   "e-bike",
+   "electric",
+   "step-through",
+   "vehicle"
+  ],
+  "title": "Electric step-through bicycle",
+  "triangles": 77551
+ },
+ "electric-scooter": {
+  "bytes": 1183148,
+  "own_textures": true,
+  "size_m": [
+   0.471,
+   1.103,
+   1.127
+  ],
+  "sources": {},
+  "tags": [
+   "city",
+   "electric",
+   "kick scooter",
+   "scooter",
+   "vehicle"
+  ],
+  "title": "Electric kick scooter",
+  "triangles": 33858
+ },
+ "estate-car": {
+  "bytes": 3061960,
+  "own_textures": true,
+  "size_m": [
+   1.963,
+   1.487,
+   4.761
+  ],
+  "sources": {},
+  "tags": [
+   "car",
+   "estate",
+   "family",
+   "five-door",
+   "vehicle",
+   "wagon"
+  ],
+  "title": "Estate car",
+  "triangles": 97498
+ },
+ "executive-saloon": {
+  "bytes": 3039664,
+  "own_textures": true,
+  "size_m": [
+   1.952,
+   1.479,
+   4.761
+  ],
+  "sources": {},
+  "tags": [
+   "business",
+   "car",
+   "four-door",
+   "saloon",
+   "sedan",
+   "vehicle"
+  ],
+  "title": "Executive saloon",
+  "triangles": 97495
+ },
+ "family-hatchback": {
+  "bytes": 3089284,
+  "own_textures": true,
+  "size_m": [
+   1.932,
+   1.466,
+   4.233
+  ],
+  "sources": {},
+  "tags": [
+   "car",
+   "family",
+   "five-door",
+   "hatchback",
+   "vehicle"
+  ],
+  "title": "Family hatchback",
+  "triangles": 97499
+ },
+ "farm-tractor": {
+  "bytes": 2266968,
+  "own_textures": true,
+  "size_m": [
+   2.4,
+   2.75,
+   4.282
+  ],
+  "sources": {},
+  "tags": [
+   "agriculture",
+   "farm",
+   "machine",
+   "tractor",
+   "vehicle"
+  ],
+  "title": "Farm tractor",
+  "triangles": 65332
+ },
+ "fire-engine": {
+  "bytes": 3335400,
+  "own_textures": true,
+  "size_m": [
+   3.027,
+   3.295,
+   8.069
+  ],
+  "sources": {},
+  "tags": [
+   "emergency",
+   "fire",
+   "fire engine",
+   "lorry",
+   "rescue",
+   "truck",
+   "vehicle"
+  ],
+  "title": "Fire engine",
+  "triangles": 97500
+ },
+ "folding-bicycle": {
+  "bytes": 2713600,
+  "own_textures": true,
+  "size_m": [
+   0.747,
+   1.017,
+   1.458
+  ],
+  "sources": {},
+  "tags": [
+   "bicycle",
+   "bike",
+   "commuter",
+   "compact",
+   "folding",
+   "vehicle"
+  ],
+  "title": "Folding bicycle",
+  "triangles": 65832
+ },
+ "forklift": {
+  "bytes": 2380752,
+  "own_textures": true,
+  "size_m": [
+   1.22,
+   2.28,
+   3.481
+  ],
+  "sources": {},
+  "tags": [
+   "forklift",
+   "industrial",
+   "lift truck",
+   "vehicle",
+   "warehouse"
+  ],
+  "title": "Forklift truck",
+  "triangles": 69886
+ },
+ "golf-cart": {
+  "bytes": 2050436,
+  "own_textures": true,
+  "size_m": [
+   1.489,
+   1.94,
+   2.739
+  ],
+  "sources": {},
+  "tags": [
+   "buggy",
+   "electric",
+   "golf cart",
+   "resort",
+   "vehicle"
+  ],
+  "title": "Golf cart",
+  "triangles": 74080
+ },
+ "minibus": {
+  "bytes": 3103760,
+  "own_textures": true,
+  "size_m": [
+   2.317,
+   2.22,
+   5.492
+  ],
+  "sources": {},
+  "tags": [
+   "bus",
+   "minibus",
+   "passenger",
+   "shuttle",
+   "van",
+   "vehicle"
+  ],
+  "title": "Minibus",
+  "triangles": 97498
+ },
+ "motor-scooter": {
+  "bytes": 2681016,
+  "own_textures": true,
+  "size_m": [
+   0.822,
+   1.1,
+   1.854
+  ],
+  "sources": {},
+  "tags": [
+   "city",
+   "moped",
+   "motorcycle",
+   "scooter",
+   "step-through",
+   "vehicle"
+  ],
+  "title": "Motor scooter",
+  "triangles": 75074
+ },
+ "mountain-bicycle": {
+  "bytes": 3656816,
+  "own_textures": true,
+  "size_m": [
+   0.747,
+   1.065,
+   1.912
+  ],
+  "sources": {},
+  "tags": [
+   "bicycle",
+   "bike",
+   "mountain",
+   "suspension",
+   "trail",
+   "vehicle"
+  ],
+  "title": "Mountain bicycle",
+  "triangles": 98865
+ },
+ "naked-motorcycle": {
+  "bytes": 3159348,
+  "own_textures": true,
+  "size_m": [
+   0.822,
+   1.197,
+   2.035
+  ],
+  "sources": {},
+  "tags": [
+   "motorbike",
+   "motorcycle",
+   "naked",
+   "street",
+   "vehicle"
+  ],
+  "title": "Street motorcycle",
+  "triangles": 82832
+ },
+ "off-roader": {
+  "bytes": 3159052,
+  "own_textures": true,
+  "size_m": [
+   2.169,
+   1.899,
+   4.506
+  ],
+  "sources": {},
+  "tags": [
+   "4x4",
+   "car",
+   "five-door",
+   "off-road",
+   "suv",
+   "vehicle"
+  ],
+  "title": "Off-road 4x4",
+  "triangles": 97498
+ },
+ "panel-van": {
+  "bytes": 2998228,
+  "own_textures": true,
+  "size_m": [
+   2.316,
+   1.98,
+   4.993
+  ],
+  "sources": {},
+  "tags": [
+   "delivery",
+   "panel",
+   "van",
+   "vehicle",
+   "work"
+  ],
+  "title": "Panel van",
+  "triangles": 97500
+ },
+ "parcel-van": {
+  "bytes": 3011672,
+  "own_textures": true,
+  "size_m": [
+   2.317,
+   2.38,
+   5.493
+  ],
+  "sources": {},
+  "tags": [
+   "courier",
+   "delivery",
+   "high-roof",
+   "parcel",
+   "van",
+   "vehicle"
+  ],
+  "title": "High-roof parcel van",
+  "triangles": 97500
+ },
+ "pickup-truck": {
+  "bytes": 3103048,
+  "own_textures": true,
+  "size_m": [
+   2.052,
+   1.836,
+   5.231
+  ],
+  "sources": {},
+  "tags": [
+   "4x4",
+   "four-door",
+   "pickup",
+   "truck",
+   "vehicle",
+   "work"
+  ],
+  "title": "Double-cab pickup truck",
+  "triangles": 97500
+ },
+ "police-car": {
+  "bytes": 3089968,
+  "own_textures": true,
+  "size_m": [
+   1.963,
+   1.57,
+   4.762
+  ],
+  "sources": {},
+  "tags": [
+   "car",
+   "emergency",
+   "estate",
+   "patrol",
+   "police",
+   "vehicle"
+  ],
+  "title": "Police car",
+  "triangles": 97497
+ },
+ "quad-bike": {
+  "bytes": 2323864,
+  "own_textures": true,
+  "size_m": [
+   1.24,
+   1.082,
+   2.092
+  ],
+  "sources": {},
+  "tags": [
+   "atv",
+   "farm",
+   "off-road",
+   "quad",
+   "vehicle"
+  ],
+  "title": "Quad bike",
+  "triangles": 82228
+ },
+ "road-bicycle": {
+  "bytes": 2944092,
+  "own_textures": true,
+  "size_m": [
+   0.476,
+   1.051,
+   1.67
+  ],
+  "sources": {},
+  "tags": [
+   "bicycle",
+   "bike",
+   "drop bars",
+   "racing",
+   "road",
+   "vehicle"
+  ],
+  "title": "Road racing bicycle",
+  "triangles": 70236
+ },
+ "roadster": {
+  "bytes": 2921140,
+  "own_textures": true,
+  "size_m": [
+   2.116,
+   1.282,
+   4.366
+  ],
+  "sources": {},
+  "tags": [
+   "car",
+   "convertible",
+   "open-top",
+   "roadster",
+   "sports",
+   "two-door",
+   "vehicle"
+  ],
+  "title": "Open-top roadster",
+  "triangles": 97498
+ },
+ "rowing-boat": {
+  "bytes": 1488212,
+  "own_textures": true,
+  "size_m": [
+   1.436,
+   0.813,
+   3.697
+  ],
+  "sources": {},
+  "tags": [
+   "boat",
+   "lake",
+   "oars",
+   "rowing",
+   "vehicle",
+   "wooden"
+  ],
+  "title": "Wooden rowing boat",
+  "triangles": 33434
+ },
+ "semi-tractor": {
+  "bytes": 3207548,
+  "own_textures": true,
+  "size_m": [
+   3.03,
+   3.459,
+   5.479
+  ],
+  "sources": {},
+  "tags": [
+   "articulated",
+   "haulage",
+   "lorry",
+   "semi",
+   "tractor unit",
+   "truck",
+   "vehicle"
+  ],
+  "title": "Articulated lorry tractor unit",
+  "triangles": 97500
+ },
+ "skateboard": {
+  "bytes": 415224,
+  "own_textures": true,
+  "size_m": [
+   0.216,
+   0.154,
+   0.81
+  ],
+  "sources": {},
+  "tags": [
+   "board",
+   "skateboard",
+   "sport",
+   "street",
+   "vehicle"
+  ],
+  "title": "Skateboard",
+  "triangles": 11096
+ },
+ "sports-coupe": {
+  "bytes": 2933360,
+  "own_textures": true,
+  "size_m": [
+   1.943,
+   1.334,
+   4.362
+  ],
+  "sources": {},
+  "tags": [
+   "car",
+   "coupe",
+   "fast",
+   "sports",
+   "two-door",
+   "vehicle"
+  ],
+  "title": "Sports coupe",
+  "triangles": 97500
+ },
+ "sports-motorcycle": {
+  "bytes": 3097804,
+  "own_textures": true,
+  "size_m": [
+   0.822,
+   1.17,
+   2.005
+  ],
+  "sources": {},
+  "tags": [
+   "faired",
+   "motorbike",
+   "motorcycle",
+   "racing",
+   "sports",
+   "vehicle"
+  ],
+  "title": "Sports motorcycle",
+  "triangles": 82832
+ },
+ "tandem-bicycle": {
+  "bytes": 3312928,
+  "own_textures": true,
+  "size_m": [
+   0.645,
+   1.082,
+   2.471
+  ],
+  "sources": {},
+  "tags": [
+   "bicycle",
+   "bike",
+   "tandem",
+   "two riders",
+   "vehicle"
+  ],
+  "title": "Tandem bicycle",
+  "triangles": 81072
+ },
+ "taxi": {
+  "bytes": 3103432,
+  "own_textures": true,
+  "size_m": [
+   1.952,
+   1.571,
+   4.761
+  ],
+  "sources": {},
+  "tags": [
+   "cab",
+   "car",
+   "city",
+   "saloon",
+   "taxi",
+   "vehicle"
+  ],
+  "title": "Yellow taxi",
+  "triangles": 97499
+ },
+ "tipper-truck": {
+  "bytes": 2974700,
+  "own_textures": true,
+  "size_m": [
+   3.03,
+   2.958,
+   7.354
+  ],
+  "sources": {},
+  "tags": [
+   "construction",
+   "dump truck",
+   "gravel",
+   "lorry",
+   "tipper",
+   "truck",
+   "vehicle"
+  ],
+  "title": "Tipper truck",
+  "triangles": 97497
+ },
+ "wheelbarrow": {
+  "bytes": 1062644,
+  "own_textures": true,
+  "size_m": [
+   0.704,
+   0.759,
+   1.755
+  ],
+  "sources": {},
+  "tags": [
+   "building site",
+   "garden",
+   "tool",
+   "vehicle",
+   "wheelbarrow"
+  ],
+  "title": "Wheelbarrow",
+  "triangles": 19694
+ },
+ "wheelchair": {
+  "bytes": 1622300,
+  "own_textures": true,
+  "size_m": [
+   0.67,
+   1.003,
+   1.021
+  ],
+  "sources": {},
+  "tags": [
+   "hospital",
+   "medical",
+   "mobility",
+   "vehicle",
+   "wheelchair"
+  ],
+  "title": "Wheelchair",
+  "triangles": 57332
+ }
+}
