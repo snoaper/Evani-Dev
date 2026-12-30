@@ -651,8 +651,8 @@
    1.315,
    0.556
   ],
-  "triangles": 9744,
-  "bytes": 794248,
+  "triangles": 9872,
+  "bytes": 888488,
   "moving_parts": [
    "door",
    "flag"
@@ -675,8 +675,8 @@
    0.052,
    0.8
   ],
-  "triangles": 28528,
-  "bytes": 1519984,
+  "triangles": 28584,
+  "bytes": 1922604,
   "moving_parts": [
    "cover"
   ],
@@ -781,8 +781,8 @@
    1.488,
    0.15
   ],
-  "triangles": 8286,
-  "bytes": 686188,
+  "triangles": 8398,
+  "bytes": 693716,
   "sources": {},
   "own_textures": true
  },
