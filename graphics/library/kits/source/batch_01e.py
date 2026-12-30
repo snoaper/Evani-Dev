@@ -4,6 +4,7 @@ from families import text
 from batch_03_parts import rayfin
 import batch_04_lib as M4
 import batch_05kit as K
+from batch_05kit import text
 from batch_04_lib import cone, ell, slab as block_, sculpt as mould
 
 
