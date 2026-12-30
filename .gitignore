@@ -2,6 +2,7 @@
 /target
 **/dist
 **/node_modules/
+__pycache__/
 
 # Logs, process files and local environment
 *.log

@@ -55,8 +55,11 @@ def refresh():
 
 def entries(public):
     errors = []
+    tags = {'surfaces/field.mjs': 'road asphalt grass ocean water brick building soil terrain'}
+    if (LIB/'kits/index.json').exists():
+        for a in json.loads((LIB/'kits/index.json').read_text())['assets']:
+            tags['kits/'+a['file']] = ' '.join([a['words'], *a['genres']])
     for kind, path in files(LIB, errors, True):
-        tags = {'surfaces/field.mjs': 'road asphalt grass ocean water brick building soil terrain'}
         yield ['shared', kind, 'graphics/library/'+path, tags.get(path, '')]
     for pattern in ('crates/evani-material-*', 'crates/evani-procedural*', 'assets', 'looks'):
         for root in sorted(ROOT.glob(pattern)):
