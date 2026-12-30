@@ -1,42 +1,57 @@
 """Batch 1: city and nature."""
 from batch_01_kit import *  # noqa: F401,F403
-from families import text
+from batch_05kit import text  # noqa: F811
+from batch_02_kit import motorcar
 
 
 # ---- city
 @asset('city', 'sedan-family-blue', CITY+' arcade-racer', 'car vehicle')
 def _():
-    saloon('#1f4f96')
+    motorcar('#1f4f96', L=4.68, W=1.83, wb=2.78, ax0=-1.44, r=.335, tw=.225, belt=.95, roof=1.45, hood=(.82, .95), deck=(1.01, .99), nose=.70, tail=.85, screen=(-.84, .0), back=(1.02, 1.80),
+             doors=4, grille='full', lamps='tall', wheels=dict(style='split', spokes=5, hub=.66), interior='leather#a08a6c', plate='LX 204')
 
 
 @asset('city', 'taxi-yellow', CITY, 'car cab vehicle')
 def _():
-    saloon('#f0ab12', taxi=True, spokes=7, trim='black')
-    # roof sign
-    with at(0, .28, 1.452):
-        loft([[(x*k, y*k2, z) for x, y in rrect(.56, .17, .04, 5)] for z, k, k2 in ((0, 1.03, 1.1), (.03, 1.03, 1.1), (.032, 1, 1), (.13, .93, .72), (.142, .88, .55))], 'black', soft=30)
+    k = motorcar('#efa90f', L=4.72, W=1.84, wb=2.80, ax0=-1.45, r=.335, tw=.225, belt=.96, roof=1.47, hood=(.83, .96), deck=(1.02, 1.0), nose=.71, tail=.86, screen=(-.80, .0), back=(1.06, 1.80),
+                 doors=4, grille='wide', lamps='slim', wheels=dict(style='steel', hub=.62, rim='silver#3a3c40'), plate='TX 718')
+    # lit roof sign on a rack
+    with at(0, .36, 1.525):
         for s in sides():
-            with at(0, s*.079, .078, (s*-10, 0, 0) if s < 0 else (-10, 0, 0)):
-                box(.46, .012, .085, (0, 0, 0), 'glow#ffe6a0', c=True, b=.004)
-        text('TAXI', .062, (0, -.092, .049), 'black', (-10, 0, 0), .004)
+            rod((s*.36, 0, -.075), (s*.36, 0, .02), .016, 'black')
+        loft([[(x*q, y*q2, z) for x, y in rrect(.86, .20, .05, 6)] for z, q, q2 in ((0, 1, 1), (.03, 1, 1), (.034, .97, .92), (.17, .92, .62), (.186, .88, .5))], 'black', soft=30)
+        for s in sides():
+            with at(0, s*.080, .102, (s*-12, 0, 0)):
+                box(.74, .014, .105, (0, 0, 0), 'glow#ffe2a0', c=True, b=.004)
+                with at(0, s*.007, 0, (0, 0, 0 if s < 0 else 180)):
+                    text('TAXI', .082, (0, 0, -.038), 'black', t=.003)
+    # chequer band that follows the doors, name and number on them
     for s in sides():
-        for i in range(22):
+        ys = np.linspace(-.66, .98, 23)
+        for i, (p, q) in enumerate(zip(ys, ys[1:])):
             for j in range(2):
                 if (i+j) % 2:
-                    y = -1.02+i*.095
-                    box(.006, .0945, .042, (s*.9075, y, .60+j*.042), 'black', c=True, b=0)
+                    r = []
+                    for y in (p, (p+q)/2, q):
+                        w = k['plan'](y)
+                        r.append([(s*(w+.006-(.001 if j else 0)), y, .655+(j+e)*.046) for e in (0, 1)])
+                    r = np.array(r)
+                    loft(r if s < 0 else r[:, ::-1], 'black', closed=False, caps=False, soft=60)
+        with at(s*.934, 0, 0, (0, 0, s*90)):
+            text('CITY CAB', .085, (-.02, -.006, .48), 'black', t=.004)
+
 
 
 @asset('city', 'city-bus', CITY, 'public transport vehicle')
 def _():
-    c, w, gl, d = 'carpaint#b92a22', 'paint#eceae4', 'gloss#121b21', 'gunmetal'
+    c, w, gl, d = 'carpaint#b92a22', 'paint#eceae4', 'glass#4a5c62', 'gunmetal'
     L, W = 11.0, 2.5
     P = rrect(W, 2.62, .20, 6, y=1.63)
 
     def body():
         ys = [(-5.5, .90, .955), (-5.47, .945, .975), (-5.40, .98, .99), (-5.2, 1, 1), (5.25, 1, 1), (5.42, .985, .99), (5.48, .95, .975), (5.5, .91, .955)]
         loft([[(x*k, y, 1.63+(z-1.63)*k2) for x, z in P] for y, k, k2 in ys], c, soft=40)
-    z = [(slab([(-2, .5), (2, .5), (2, .80), (-2, .80)], -6, 6, 'xz') if 0 else slab(rrect(2.16, 1.36, .14, x=0, y=1.90), -6, -5.1, 'xz'), gl, .010),
+    z = [(slab(rrect(2.16, 1.36, .14, x=0, y=1.90), -6, -5.1, 'xz'), gl, .010),
          (slab(rrect(1.9, .72, .10, x=0, y=2.16), 5.1, 6, 'xz'), gl, .010), (slab(rrect(1.9, .72, .05, x=0, y=1.05), 5.1, 6, 'xz'), None, .008)]
     doors = (-4.72, .35)
     for s in sides():
@@ -55,10 +70,40 @@ def _():
         z.append((slab([(-6, 1.33), (6, 1.33), (6, 1.36), (-6, 1.36)], s*1.0, s*1.5), w, 0))
     cuts = [lambda y=y: cyl(.60, 4, (0, y, .50), axis='x', seg=48) for y in (-3.45, 3.0)]
     cuts += [lambda y=y: slab(rrect(1.24, 2.10, .05, x=y, y=1.48), 1.13, 1.6)(0) for y in doors]
+    # hollow cabin behind real panes
+    cuts.append(lambda: slab(rrect(2.36, 1.98, .12, 5, y=1.80), -5.36, 5.36, 'xz')(0))
     panels(body, c, z, cuts)
+    box(2.37, 10.72, .03, (0, 0, .815), 'rubber#4a4e54', b=0)
+    for s in sides():
+        for y0, y1 in ((-5.0, -.9), (-.5, 3.4), (3.6, 5.2)):
+            box(.10, y1-y0, .03, (s*.62, (y0+y1)/2, 2.745), 'glow#f4f1e2', c=True, b=.004)
+        for y in (-3.45, 3.0):
+            box(.42, 1.30, .36, (s*.97, y, .83), 'plastic#5a6068', b=.03)
+        for i, y in enumerate((-2.55, -1.72, -.89, 1.62, 2.45, 3.28, 4.11) if s > 0 else (-3.38, -2.55, -1.72, -.89, -.06, .77, 1.60, 2.43, 3.26, 4.09)):
+            up = .30 if -4.1 < y < -2.8 or 2.3 < y < 3.7 else 0
+            box(.80, .38, .09, (s*.73, y, 1.20+up*.5), 'cloth#23407a', b=.035)
+            with at(s*.73, y+.20, 1.24+up*.5, (-9, 0, 0)):
+                box(.80, .085, .60, (0, 0, 0), 'cloth#23407a', b=.035)
+                box(.82, .02, .52, (0, .052, .02), 'plastic#c9ccd0', b=.008)
+                rod((-.36, .01, .63), (.36, .01, .63), .014, 'enamel#e8b21e')
+            box(.06, .30, .38, (s*.52, y, .83), d, b=.006)
+            if i % 2:
+                rod((s*.34, y+.22, .83), (s*.34, y+.22, 2.74), .016, 'enamel#e8b21e')
+        rod((s*.34, -4.3, 2.52), (s*.34, 4.6, 2.52), .014, 'enamel#e8b21e')
+    # driver's place
+    with at(-.62, -4.45, .83):
+        box(.50, .46, .12, (0, 0, .36), 'black', b=.04)
+        box(.48, .12, .72, (0, .25, .44), 'black', b=.04)
+        cyl(.10, .36, (0, 0, 0), d)
+        with at(0, -.42, .62, (62, 0, 0)):
+            torus(.23, .016, (0, 0, 0), 'black', seg=32, seg2=8)
+            box(.44, .04, .02, (0, 0, 0), 'black', c=True, b=.004)
+        rod((0, -.42, .62), (0, -.62, .25), .025, 'black')
+        box(1.02, .03, 1.05, (0, .42, 0), 'plastic#5a6068', b=.01)
+    box(2.2, .34, .48, (0, -5.18, .83), 'black', b=.05)
     for y in (-3.45, 3.0):
-        cyl(.60, 2.30, (0, y, .50), 'black', axis='x', seg=40)
         for s in sides():
+            cyl(.60, .46, (s*.92, y, .50), 'black', axis='x', seg=40)
             a = np.radians(np.linspace(-14, 194, 25))
             tube([(s*1.247, y+.605*math.cos(t), .50+.605*math.sin(t)) for t in a], .022, 'black', 8, 0)
             with node(f"wheel_{'f' if y < 0 else 'r'}{'l' if s > 0 else 'r'}", s*1.09, y, .50):
@@ -66,7 +111,7 @@ def _():
                 for k in (-.06, 0, .06):
                     torus(.4995, .006, (k, 0, 0), 'black', axis='x', seg=56, seg2=4)
                 with at(0, 0, 0, (0, 0, 0 if s > 0 else 180)):
-                    lathe([(0, .02), (.15, .02), (.17, .03), (.20, .085), (.262, .09), (.285, .11), (.295, .135), (.305, .135), (.302, .09), (.302, -.1), (0, -.1)], m='alu' if 0 else 'steel#c3c8cc', seg=48, axis='x')
+                    lathe([(0, .02), (.15, .02), (.17, .03), (.20, .085), (.262, .09), (.285, .11), (.295, .135), (.305, .135), (.302, .09), (.302, -.1), (0, -.1)], m='steel#c3c8cc', seg=48, axis='x')
                     lathe([(0, .13), (.05, .13), (.085, .11), (.09, .02), (0, .02)], m='steel', seg=32, axis='x')
                     for i in ring(10, .135, axis='x'):
                         cyl(.014, .03, (.02, 0, 0), 'steel', axis='x', seg=6)
@@ -74,12 +119,11 @@ def _():
                         ball(.026, (.088, 0, 0), 'black', s=(.12, 1, 1), seg=14, rows=6)
     # twin folding doors with rubber edges, handles, step light
     for y in doors:
-        box(.02, 1.2, 2.06, (1.145, y, 1.48), 'black', c=True, b=.004)
         for k in sides():
             with at(1.205, y+k*.302, 1.48):
-                box(.045, .585, 2.02, (0, 0, 0), d, c=True, b=.012)
-                box(.012, .485, 1.24, (.020, 0, .30), gl, c=True, b=.003)
-                box(.012, .485, .46, (.020, 0, -.72), gl, c=True, b=.003)
+                extr(rrect(.585, 2.02, .02, 3), .045, (0, 0, 0), d, 'yz', b=.006, holes=[rrect(.475, 1.24, .05, 4, 0, .30), rrect(.475, .46, .05, 4, 0, -.72)])
+                box(.010, .485, 1.25, (.004, 0, .30), gl, c=True, b=0)
+                box(.010, .485, .47, (.004, 0, -.72), gl, c=True, b=0)
                 box(.052, .018, 2.02, (.002, -k*.294, 0), 'rubber', c=True, b=.005)
                 tube([(.024, -k*.20, -.30), (.060, -k*.20, -.26), (.060, -k*.20, .22), (.024, -k*.20, .26)], .012, 'enamel#e8b21e', 10, 4)
         box(.08, 1.18, .03, (1.20, y, .40), 'enamel#e8b21e', c=True, b=.006)
@@ -107,8 +151,8 @@ def _():
         box(.18, .01, .40, (s*1.42, -5.722, 2.24), 'chrome', c=True, b=.004)
         for i in range(6):
             lathe([(0, 0), (.022, 0), (.022, .008), (.014, .016), (0, .018)], (s*1.250, -5.0+i*2.0, 1.17), 'glow#ff9a2a', 14, (0, s*90, 0))
-    text('CITY LINE', .24, (-1.252, 2.4, 1.02), w, (0, 0, -90), .004)
-    text('CITY LINE', .24, (1.252, 2.0, 1.02), w, (0, 0, 90), .004)
+    text('CITY LINE', .24, (-1.252, 0, 1.02), w, (0, 0, -90), .004)
+    text('CITY LINE', .24, (1.252, -2, 1.02), w, (0, 0, 90), .004)
     louvres(1.6, .44, 9, (0, 5.50, 1.05), 'black', (0, 0, 180), .03)
     loft([[(x*k, y, z_) for x, z_ in rrect(2.42, .30, .08, 4, y=.50)] for y, k in ((5.30, 1), (5.55, 1), (5.58, .97))], 'black', soft=30)
     box(.52, .012, .12, (0, 5.586, .50), 'paint#e8c53a', c=True, b=.004)
@@ -119,16 +163,11 @@ def _():
         cyl(.32, .01, (0, y, 3.178), 'black', seg=36)
         for r_ in (.09, .17, .25):
             torus(r_, .009, (0, y, 3.198), 'steel', seg=32, seg2=6)
-        for i in ring(4):
-            box(.33, .014, .010, (.165, 0, 0), 'steel', b=.002) if 0 else None
         for a in (0, 90):
             with at(0, y, 3.198, (0, 0, a)):
                 box(.68, .014, .010, (0, 0, 0), 'steel', c=True, b=.002)
     for y in (-3.4, -.9, 4.0):
         loft([[(x*k, y+q*k, z_) for x, q in rrect(.72, .72, .08, 4)] for z_, k in ((2.92, 1.06), (2.955, 1), (2.985, .94), (2.99, .8))], w, soft=35)
-    for s in sides():
-        for q in (.62, .82):
-            box(.03, 10.2, .02, (s*q, 0, 2.94), c, b=.006) if 0 else None
 
 
 @asset('city', 'street-lamp-modern', CITY, 'light road furniture')
@@ -735,7 +774,7 @@ def _():
                 T.append((b+v, 0))
             T.append((p[-1], 0))
         T += [((0, 0, 2.6), 0), ((.5, -.5, 2.4), 0), ((-.6, .3, 2.35), 0)]
-        foliage(T, .92, 60, .20, .12, flat=.72, tint=('#38692a', '#93bd55'))
+        foliage(T, .92, 110, .125, .08, flat=.72, tint=('#38692a', '#93bd55'))
     for a in range(0, 360, 60):
         tuft(7, .22, .02, .12, at_=(.62*math.cos(a), .62*math.sin(a), 0))
 
@@ -810,7 +849,7 @@ def _():
             with at(0, 0, .12-.012*i, (0, 0, i*137.5+rand(-6, 6))):
                 T = np.linspace(0, 1, 13)
                 p = [(L*t*math.cos(e*(.55 if e > 0 else .8)), .10*L*t*t*math.sin(i*1.7), L*(t*math.sin(e)*.95-(.78+.12*math.cos(e))*t**2.1)) for t in T]
-                plume(p, .60, 46, tint=('#8a7a45', '#b9a468') if dead else ('#3b6f2f', '#9fbb55'), w=.030, sweep=.62, droop=.34, r=(.036, .005), stem='leaf#a9a45c' if not dead else 'bark#9a875c', ends=.30)
+                plume(p, .66, 44, tint=('#8a7a45', '#b9a468') if dead else ('#3b6f2f', '#9fbb55'), w=.052, sweep=.62, droop=.34, r=(.036, .005), stem='leaf#a9a45c' if not dead else 'bark#9a875c', ends=.30)
         for i in ring(7, .19):
             r = .115*rand(.9, 1.1)
             with at(0, 0, -.20-.06*(i % 2), (rand(-20, 20), 24, 0)):
@@ -1098,10 +1137,10 @@ def _():
                 t = np.cross(s, h)
                 for m in range(6):
                     an = m*TAU/6+j
-                    b = o+(h*.55+(s*math.cos(an)+t*math.sin(an))*.8)*rand(.03, .055)
+                    b = o+(h*.55+(s*math.cos(an)+t*math.sin(an))*.8)*rand(.045, .085)
                     g = s*math.sin(an)-t*math.cos(an)
                     n0 = len(V)
-                    V += [o-g*.0022, o+g*.0022, b]
+                    V += [o-g*.0036, o+g*.0036, b]
                     F.append((n0, n0+1, n0+2))
         emit(V, F, 'leaf#e2d5ae', soft=5)
     limb([(0, 0, -.02), (.01, 0, .8), (0, .01, 1.9), (.01, 0, 2.95)], .215)

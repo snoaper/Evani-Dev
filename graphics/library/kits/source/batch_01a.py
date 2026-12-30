@@ -330,11 +330,20 @@ def _():
     # blown flask with a real wall thickness, foot ring and rolled lip
     outer = spline([(.0, .004), (.022, .003), (.034, .0015), (.046, .006), (.060, .024), (.0665, .050), (.0615, .074), (.046, .094), (.027, .107), (.0195, .117), (.0185, .130), (.0190, .143), (.0235, .147), (.0250, .151), (.0230, .155), (.0185, .156)], 4)
     inner = spline([(.0160, .154), (.0155, .130), (.0165, .117), (.024, .1045), (.0435, .0905), (.0585, .0725), (.0632, .050), (.057, .0265), (.044, .0095), (.022, .0072), (0, .0072)], 4)
-    lathe(np.vstack([outer, inner]), m='glass#a88c8c', seg=48, soft=70)
+    lathe(np.vstack([outer, inner]), m='glass#4a2a2e', seg=48, soft=70)
     k = inner[inner[:, 1] < .0785]
     top = float(np.interp(.0785, inner[::-1, 1], inner[::-1, 0]))
     p = np.vstack([k[::-1]*[.985, 1]+[0, .0004], [(top*.985, .0785), (top*.93, .0772), (top*.5, .0768), (0, .0768)]])
-    lathe(p[np.argsort(np.r_[np.arange(len(p))])], m='gloss#8a0814', seg=48, soft=60)
+    n = len(S.parts)
+    lathe(p, m='gloss', seg=72, sm=2, soft=60)
+
+    def brew(V):  # light pools low in the flask, bright threads curl through it
+        th = np.arctan2(V[:, 1], V[:, 0])
+        t = np.sin(th*2+V[:, 2]*95+1.4*np.sin(V[:, 2]*70+th))*.5+.5
+        c = blend(np.clip(.9-V[:, 2]/.085+.25*waves(V/.05, 3, 5), 0, 1), '#5a020c', '#b00a1c', '#e8283a')
+        k = (t**9*np.clip(V[:, 2]/.02, 0, 1)*np.clip((.0765-V[:, 2])/.01, 0, 1))[:, None]*.75
+        return c*(1-k)+lin('#ff8a6a')*k
+    paint(S.parts[n], brew)
     # glowing motes, bubbles on the surface
     for i in range(16):
         a, r_, z = rand(0, TAU), rand(.02, .052), rand(.022, .068)
@@ -360,9 +369,6 @@ def _():
         for i in range(4):
             box(rand(.014, .024), .0005, .0011, (0, -.0008, -.0125-i*.0032), 'black', c=True, b=0)
         torus(.0031, .0006, (0, -.0006, .0205), 'brass', axis='y', seg=16, seg2=6)
-    for i in ring(3, .0585, 200, arc=60):
-        with at(0, 0, .050, (0, 90, 0)):
-            pass
 
 
 @asset('fantasy', 'spellbook-lectern', RPG+' escape-room-and-hidden-object', 'open book magic tome stand')
@@ -397,7 +403,6 @@ def _():
         for s in sides():
             box(.268, .372, .009, (s*.139, .012, .0195), lea, (0, -s*2, 0), b=.003)
             for y in sides():
-                extr([(0, 0), (s*.052, 0), (0, y*-.052)], .0125, (s*.276, .012+y*.189, .0175), 'brass', 'xy', b=.0015, rot=(0, 0, 180 if s > 0 else 180)) if 0 else None
                 with at(s*.254, .012+y*.166, .0165, (0, 0, 0)):
                     extr(soften(np.array([(s*.022, y*.022), (s*.022, y*-.030), (s*.004, y*-.012), (s*-.012, y*.004), (s*-.030, y*.022)]), .004), .0135, (0, 0, 0), 'brass', 'xy', b=.0015)
 
@@ -475,7 +480,7 @@ def _():
     for r_, t in ((.285, .0055), (.235, .0035)):
         torus(r_, t, (-.02, 0, z), gl, seg=56, seg2=6)
     for i in ring(12, .26):
-        with at(-.02 if 0 else 0, 0, z, (90, 0, 90)):
+        with at(0, 0, z, (90, 0, 90)):
             rune(i*5, .036, (0, 0, -.018), gl)
     for i in range(3):
         a = np.radians([90+i*120, 210+i*120])
@@ -490,9 +495,7 @@ def _():
         for i in range(16):
             a, r_ = rand(0, TAU), rand(0, .095)
             rock(rand(.028, .05), rand(.028, .05), rand(.02, .034), (r_*math.cos(a), r_*math.sin(a), .066+rand(0, .02)+.25*r_*r_*6), 'glow#ff6a24' if i % 3 == 0 else 'stone#2a2624', sub=1)
-        for i in range(5):
-            a = i*1.3
-            lathe([(0, 0), (.018, .012), (.021, .035), (.010, .08), (0, .115)], (.045*math.cos(a), .045*math.sin(a), .085), ('glow#ff9a2e*1.3', 'glow#ffd25a*1.4')[i % 2], 12, (rand(-12, 12), rand(-12, 12), 0), sm=3)
+        flame(.26, .085, (0, 0, .085))
     for x, y, h in ((-.70, .30, .15), (-.62, .345, .09), (-.67, -.29, .11), (.70, -.28, .17), (.62, -.33, .08), (.68, .28, .12)):
         candle(h, .026, (x, y, .960))
     # ritual knife, scattered bones, moss in the joints
@@ -503,7 +506,8 @@ def _():
     r = np.random.default_rng(4)
     for i in range(26):
         x, y = r.uniform(-1, 1), r.choice([-1, 1])*r.uniform(.5, .655)
-        blob(r.uniform(.02, .055), (x, y, .128 if abs(y) > .505 else .262), 'leaf#55702f', s=(1.3, 1, .28), n=.3, freq=4, sub=2)
+        if i < 15:
+            moss(r.uniform(.05, .12), (x, y*(1 if i % 3 else .93), .135 if abs(y) > .505 else .27), (1.3, 1, .2))
 
 
 @asset('fantasy', 'goblin-raider', RPG+' tower-defense', 'enemy creature character')
@@ -871,8 +875,6 @@ def _():
     for i in range(6):
         loft([[(-.32+i*.128+u*k, v*k3, q) for u, v in rrect(.07, .54, .02, 3)] for q, k, k3 in ((.645, 1.1, 1.02), (.664, 1, 1), (.671, .88, .985), (.671, .3, .9))], g, soft=30)
     for s in sides():
-        torus(.026, .006, (s*.17, .0, .690), 'steel', (90, 0, 0), 24, 8) if 0 else None
-    text('SX-07', .075, (-.255, -.3775, .115-.0), 'paint#e9ebec', (0, 0, 0), .002) if 0 else None
     for y in sides():
         rod((-.36, y*.325, .66), (.36, y*.325, .66), .014, 'steel', seg=14)
         for x in (-.3, 0, .3):
@@ -1004,10 +1006,6 @@ def _():
                 with at(.520*math.cos(math.radians(a)), .520*math.sin(math.radians(a)), .9, (0, 0, a)):
                     box(.060, .034, 1.80, (0, 0, 0), d, c=True, b=.008)
                     box(.006, .010, 1.60, (.032, 0, 0), 'glow#5fdcff', c=True, b=.002)
-            for z0, up in ((.05, 1), (1.76, -1)):
-                r = np.random.default_rng(5+up)
-                jag = r.uniform(.25, 1, 61)
-                sheet(lambda u, v: (.5265*math.cos(math.radians(209+122*u)), .5265*math.sin(math.radians(209+122*u)), z0+up*v*.20*jag[int(round(u*60))]), 60, 1, 'snow#dff3fa', 0) if 0 else None
             tube([(.18, -.535, .72), (.18, -.575, .75), (.18, -.575, 1.05), (.18, -.535, 1.08)], .012, 'steel', 12)
     # hoses, side coolant bottles, terminal
     for s in sides():
@@ -1030,7 +1028,26 @@ def _():
         tube(p, .0018, 'glow#5affb0*1.4', 6, 0)
         for i in range(6):
             box(.030, .010, .022, (.075+(i % 2)*.045, -.014, .040-(i//2)*.038), ('glow#5affb0', 'glow#ffb23a', 'plastic#c9ced2', 'plastic#c9ced2', 'glow#ff4a3a', 'plastic#c9ced2')[i], c=True, b=.004)
-    text('CRYO 04', .055, (0, -.603, 2.300), 'black', (-6, 0, 0), .004) if 0 else None
+    # sleeper in a sealed thermal suit
+    su, tr = 'cloth~1.5#c3ccd2', 'cloth~1.5#3f6f8c'
+    body = [((0, .13, 1.40), None, (.165, .095, .16)), ((0, .14, 1.16), None, (.135, .085, .15)), ((0, .14, .99), None, (.155, .095, .10)), ((0, .13, 1.55), (0, .13, 1.62), .055, .05)]
+    for s in sides():
+        body += [((s*.175, .13, 1.49), None, (.062, .062, .062)), ((s*.185, .13, 1.47), (s*.225, .10, 1.21), .050, .043), ((s*.225, .10, 1.21), (s*.145, -.005, 1.08), .042, .032),
+                 ((s*.080, .13, .95), (s*.092, .09, .62), .080, .056), ((s*.092, .09, .62), (s*.090, .12, .40), .058, .038)]
+    sdf(body, .03, 62, su)
+    for s in sides():
+        sdf([((s*.135, -.015, 1.075), (s*.085, -.035, 1.095), .032, .026), ((s*.085, -.035, 1.095), (s*.045, -.035, 1.11), .024, .014)], .012, 34, 'rubber#2c3238')
+        sdf([((s*.090, .115, .385), (s*.092, .02, .338), .043, .036)], .02, 30, 'rubber#2c3238')
+        torus(.040, .010, (s*.158, .012, 1.095), 'steel', (60, 0, s*38), 24, 8)
+        tube([(s*.10, .045, 1.55), (s*.13, .025, 1.42), (s*.105, .035, 1.24), (s*.115, .036, 1.02), (s*.09, .035, .80)], .011, tr, 8, 5, flat=2)
+    ball(1, (0, .115, 1.735), su, s=(.098, .112, .128), seg=36, rows=24)
+    ball(1, (0, .060, 1.745), 'gloss#0d2a38', s=(.080, .072, .062), seg=32, rows=18)
+    sdf([((0, .008, 1.665), None, (.040, .030, .034))], .02, 26, 'rubber#2c3238')
+    lathe([(0, 0), (.020, 0), (.022, .008), (.017, .014), (0, .014)], (0, -.018, 1.662), 'steel', 22, (90, 0, 0))
+    for s in sides():
+        tube([(s*.030, .010, 1.655), (s*.085, .012, 1.62), (s*.120, .08, 1.62), (s*.14, .22, 1.70)], .012, 'rubber#2c3238', 10)
+    box(.085, .02, .055, (0, .036, 1.40), 'black', b=.006)
+    tube([(-.034+.0068*i, .024, 1.427+(0, 0, .006, 0, .017, -.009, 0, 0, .004, 0, 0)[i]) for i in range(11)], .0016, 'glow#5affb0*1.4', 6, 0)
 
 
 @asset('scifi', 'hover-drone-scout', SCI+' rail-shooter', 'robot flying camera')
