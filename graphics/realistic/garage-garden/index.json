@@ -242,6 +242,25 @@
   "sources": {},
   "own_textures": true
  },
+ "fire-pit": {
+  "title": "Fire pit with logs",
+  "tags": [
+   "bowl",
+   "firepit",
+   "garden",
+   "logs",
+   "patio"
+  ],
+  "size_m": [
+   0.986,
+   0.426,
+   0.88
+  ],
+  "triangles": 20892,
+  "bytes": 1102924,
+  "sources": {},
+  "own_textures": true
+ },
  "garden-fork": {
   "title": "Digging fork",
   "tags": [
@@ -477,6 +496,29 @@
   "bytes": 716444,
   "moving_parts": [
    "lid"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
+ "paint-can": {
+  "title": "Paint tin and brush",
+  "tags": [
+   "brush",
+   "can",
+   "decorating",
+   "garage",
+   "paint"
+  ],
+  "size_m": [
+   0.205,
+   0.202,
+   0.293
+  ],
+  "triangles": 17942,
+  "bytes": 1200004,
+  "moving_parts": [
+   "handle",
+   "brush"
   ],
   "sources": {},
   "own_textures": true
