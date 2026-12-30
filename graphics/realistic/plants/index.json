@@ -475,12 +475,12 @@
    "tree"
   ],
   "size_m": [
-   1.252,
-   8.065,
-   1.275
+   1.217,
+   8.056,
+   1.309
   ],
-  "triangles": 31360,
-  "bytes": 2326436,
+  "triangles": 28640,
+  "bytes": 2265744,
   "own_textures": true
  },
  "ivy": {
