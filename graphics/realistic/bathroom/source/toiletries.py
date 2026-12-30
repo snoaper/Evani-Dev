@@ -48,8 +48,8 @@ def soap_dish():
     # a used bar: worn dish in the middle, soft edges, dried foam at the rim
     m = Mat('soap')
     veil = m.noise(.018, 5, (1, 2.2, 1))
-    soap = m.out(m.mix(m.rng(veil, .35, .7), lin('#e8dfb4'), lin('#f1ead0')), m.rng(m.noise(.02, 5), .3, .7, .28, .52), normal=m.bump((m.noise(.012, 3), .0005), (m.noise(.0015, 2), .00004)), grime=.12)
-    R = [(0, 0, 0, .030, .0165, 3.2), (.0012, 0, 0, .0365, .0225, 3.2), (.006, 0, 0, .0405, .0262, 3.2), (.0115, 0, 0, .0412, .0268, 3.2), (.017, 0, 0, .039, .025, 3.1), (.0212, 0, 0, .0335, .0205, 3), (.0216, 0, 0, .024, .014, 2.6), (.0208, 0, 0, .012, .006), (.0205, 0, 0, .0005, .0005)]
+    soap = m.out(m.mix(m.rng(veil, .3, .8), lin('#ebe3c2'), lin('#f0e9d1')), m.rng(m.noise(.02, 5), .3, .7, .28, .52), normal=m.bump((m.noise(.012, 3), .0005), (m.noise(.0015, 2), .00004)), grime=.12)
+    R = [(0, 0, 0, .030, .0165, 2.7), (.0012, 0, 0, .0360, .0220, 2.7), (.005, 0, 0, .0400, .0257, 2.7), (.0108, 0, 0, .0412, .0268, 2.7), (.0155, 0, 0, .0398, .0256, 2.7), (.0188, 0, 0, .0367, .0230, 2.7), (.0208, 0, 0, .0320, .0190, 2.6), (.0214, 0, 0, .024, .014, 2.5), (.0208, 0, 0, .012, .006), (.0205, 0, 0, .0005, .0005)]
     o = loft(R, soap, seg=80, smooth=5, cap0=True, cap1=True, part='soap')
     warp(o, lambda x, y, z: (x*(1+.03*lump((y, z, 0), .03)), y*(1-.07*(1-(x/.042)**2))+.0008*lump((x, z, 0), .02), z+.0012*lump((x, y, 0), .03)*(z/.02)))
     move(o, (.002, .001, .0133), (0, 0, 7))
@@ -181,7 +181,8 @@ def shampoo_bottles():
         n = len(S['objs'])
         w, h = W*1.55, H*.72
         pic = label(w, h, draw, 900)
-        m = plastic(col, .24, decals=[(pic, 0, H*.44, w, h, dict(rough=.34))])
+        rear = back_label(W*.74, H*.58, 'HOW TO USE', '#3c4a3f' if pumpy else '#f5efe6', '#f3efe4' if pumpy else None, 3)
+        m = plastic(col, .24, decals=[(pic, 0, H*.44, w, h, dict(rough=.34))]+[(rear, s*perimeter(W/2, D/2, 3)/2, H*.46, W*.74, H*.58, dict(rough=.34)) for s in (-1, 1)])
         loft([(0, 0, 0, W/2-.006, D/2-.006, 3), (.001, 0, 0, W/2-.003, D/2-.003, 3), (.005, 0, 0, W/2, D/2, 3), (H*.5, 0, 0, W/2, D/2, 3), (H*.82, 0, 0, W/2-.001, D/2-.0005, 3), (H*.93, 0, 0, W/2-.007, D/2-.004, 2.8), (H*.985, 0, 0, W/2-.02, D/2-.0085, 2.3), (H, 0, 0, .0125, .0125, 2)], m, seg=96, smooth=6, cap0=True, cap1=True)
         if pumpy:
             pump((0, 0, H-.001), cap, cap, part=part)

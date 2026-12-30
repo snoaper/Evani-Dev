@@ -125,7 +125,7 @@ def towel_rail():
 
 def hook_towel():
     """A hand towel caught by its middle on a wall hook."""
-    ch = metal('#b88a4a', .24, brush=(1, 1, .05), spots=.6)
+    ch = metal('#c4a56c', .24, brush=(1, 1, .05), spots=.6)
     z = .62
     lathe([(.024, 0), (.024, .004), (.021, .007), (.0005, .0075)], ch, r=.0012, loc=(0, .03, z), rot=(90, 0, 0))
     tube([(0, .026, z), (0, .0, z-.004), (0, -.018, z-.014), (0, -.034, z-.004), (0, -.04, z+.018)], [.0075, .0068, .006, .0056, .0062], ch, cr=8, seg=24)
@@ -160,8 +160,8 @@ def hook_towel():
 
 def bath_mat():
     W, D = .75, .48
-    col = '#c9cdc9'
-    m = fabric('terry_cloth', col, zoom=1.7, stripe=(1, .08, .55, '#dfe1dc'))
+    col = '#a9b5b0'
+    m = fabric('terry_cloth', col, zoom=1.7, stripe=(1, .08, .55, '#e6e6df'))
     rows = []
     for y in np.linspace(-D/2, D/2, 100):
         row = []
@@ -169,10 +169,10 @@ def bath_mat():
             e = min(W/2-abs(x), D/2-abs(y))
             f = 1-max(0, 1-e/.016)**2.5
             rib = .0016*sin(y*2*pi/.02)*f
-            row.append((x+.002*lump((y, 0, 0), .1), y+.0025*lump((x, 0, 1), .13), .003+.0125*f+rib+.0032*lump((x, y, 0), .07)*f))
+            row.append((x+.002*lump((y, 0, 0), .1), y+.0025*lump((x, 0, 1), .13), .003+.0155*f+rib*1.7+.0042*lump((x, y, 0), .07)*f))
         rows.append(row)
     o = grid(rows, m, angle=80)
-    fuzz(o, 19000, .0065, '#d9dcd7', seed=2, width=.0011)
+    fuzz(o, 19000, .0085, '#d3d8d3', seed=2, width=.0012)
     # turned hem and rubber backing
     edge = [(x, y) for x, y in rrect(W-.006, D-.006, .012, 6)]
     prism(edge, .003, rubber('#d8d6cf', .8), b=.0006, loc=(0, 0, .0015))
