@@ -23,16 +23,16 @@ def metal(name, light, dark, rough, streak=.12, spot=.08, height=.00001, ring=Tr
     def fn(n):
         g = turned(n) if ring else n.noise(1700, 3, .6, at=n.stretch(n.lc, .03, 1, 1))
         big = n.noise(22, 5, .65); sc = scuffs(n); d = grime(n, .004)
-        c = n.mix(light, dark, big.step(.3, .8) * .6 + d * .5)
+        c = n.mix(light, dark, big.step(.3, .8) * .25 + d * .5)
         if heat:
             t = n.attr('heat') * (big + .35); c = n.mix(c, n.ramp(t, (0, light), (.4, '#c9a15a'), (.62, '#8c5a4a'), (.8, '#5a5f86'), (1, '#6f7b80')), t.step(.1, .7) * heat)
         smear = n.noise(48, 5, .7, .8, w=11.0).step(.52, .75)
         return dict(color=c, rough=rough + (g - .5) * streak + smear * spot + sc * .1 + d * .12, metal=1.0, height=g * height - sc * .000012)
     fn.__name__ = name; return material(fn)
 
-metal('steel_brushed', '#c9c6c1', '#aba7a1', .27, .16, .08, .000012, heat=.35)
+metal('steel_brushed', '#cfccc7', '#b3afa9', .19, .14, .05, .000005, heat=.35)
 metal('steel_polished', '#d2d0cc', '#b9b6b1', .10, .03, .09, .000001)
-metal('steel_flat', '#c8c5c0', '#a9a59f', .26, .16, .08, .000010, ring=False)
+metal('steel_flat', '#c8c5c0', '#a9a59f', .22, .14, .05, .000006, ring=False)
 metal('steel_mirror', '#d6d4d0', '#c2bfba', .09, .03, .08, .0000008, ring=False)
 metal('aluminium', '#cfcfce', '#aeadab', .36, .10, .08, .000008)
 metal('brass', '#d9b264', '#9c7434', .20, .08, .12, .000004)

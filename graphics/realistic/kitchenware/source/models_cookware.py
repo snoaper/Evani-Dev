@@ -83,6 +83,9 @@ def cast_iron_raw(n):
     g = n.noise(900, 4, .65)
     return dict(color=n.mix('#141211', '#2b2724', n.noise(60, 4)), rough=.62 + (g - .5) * .3, metal=.3, height=g * .0003)
 
+@material
+def hole_dark(n): return dict(color='#030303', rough=1.0)
+
 @model('Non-stick frying pan', 'frying pan nonstick cookware')
 def nonstick_frying_pan():
     R = .14
@@ -92,7 +95,8 @@ def nonstick_frying_pan():
     sec = ellipse(.022, .015, 24)
     sweep([(R + .028, 0, .036), (R + .07, 0, .049), (R + .13, 0, .060), (R + .195, 0, .063)], sec, 'black_plastic', 64, [(.72, .8), (.9, 1), (1.05, 1.08), (1, 1), (1.12, 1.05), (1.18, .95), (.9, .6)])
     strap([(R - .012, 0, .029), (R + .006, 0, .032), (R + .034, 0, .0385)], .021, .010, 'steel_flat', 28, [(1.5, .55), (1.1, .9), (.85, 1.1)])
-    lathe([(.0045, -.0115), (.0055, -.0112), (.0055, .0112), (.0045, .0115), (.004, .0112), (.004, -.0112), (.0045, -.0115)], 'steel_polished', 28).move(R + .180, 0, .0628)
+    lathe([(.0062, -.0083), (.0072, -.0079), (.0072, .0079), (.0062, .0083), (.0050, .0076), (.0050, -.0076), (.0062, -.0083)], 'steel_polished', 32).move(R + .176, 0, .0628)
+    lathe([(0, -.0072), (.0052, -.0072), (.0052, .0072), (0, .0072)], 'hole_dark', 24).move(R + .176, 0, .0628)
     for y in (-.012, .012): rivet((R - .0165, y, .030), (-1, 0, .8), .0042, 'steel_flat')
     return dict(size=2048)
 

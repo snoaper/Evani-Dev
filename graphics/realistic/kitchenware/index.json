@@ -38,6 +38,63 @@
   "sources": {},
   "own_textures": true
  },
+ "balloon-whisk": {
+  "title": "Balloon whisk",
+  "tags": [
+   "baking",
+   "balloon",
+   "steel",
+   "utensil",
+   "whisk"
+  ],
+  "size_m": [
+   0.317,
+   0.062,
+   0.064
+  ],
+  "triangles": 36712,
+  "bytes": 1671764,
+  "sources": {},
+  "own_textures": true
+ },
+ "box-grater": {
+  "title": "Box grater",
+  "tags": [
+   "box",
+   "cheese",
+   "grater",
+   "steel",
+   "utensil"
+  ],
+  "size_m": [
+   0.101,
+   0.244,
+   0.075
+  ],
+  "triangles": 67012,
+  "bytes": 4663856,
+  "sources": {},
+  "own_textures": true
+ },
+ "bread-knife": {
+  "title": "Bread knife",
+  "tags": [
+   "bread",
+   "kitchen",
+   "knife",
+   "serrated",
+   "steel"
+  ],
+  "size_m": [
+   0.349,
+   0.02,
+   0.036
+  ],
+  "triangles": 53914,
+  "bytes": 2436136,
+  "sources": {},
+  "own_textures": true
+ },
  "carbon-steel-wok": {
   "title": "Carbon-steel wok",
   "tags": [
@@ -71,6 +128,63 @@
   ],
   "triangles": 45516,
   "bytes": 2250884,
+  "sources": {},
+  "own_textures": true
+ },
+ "chefs-knife": {
+  "title": "Chef’s knife",
+  "tags": [
+   "chef",
+   "cook",
+   "cutting",
+   "kitchen",
+   "knife",
+   "steel"
+  ],
+  "size_m": [
+   0.334,
+   0.02,
+   0.049
+  ],
+  "triangles": 42571,
+  "bytes": 2026940,
+  "sources": {},
+  "own_textures": true
+ },
+ "chopping-board": {
+  "title": "Wooden chopping board",
+  "tags": [
+   "board",
+   "chopping",
+   "cutting",
+   "kitchen",
+   "wood"
+  ],
+  "size_m": [
+   0.38,
+   0.024,
+   0.25
+  ],
+  "triangles": 349540,
+  "bytes": 10995432,
+  "sources": {},
+  "own_textures": true
+ },
+ "colander": {
+  "title": "Stainless colander",
+  "tags": [
+   "colander",
+   "drain",
+   "steel",
+   "strainer"
+  ],
+  "size_m": [
+   0.304,
+   0.107,
+   0.25
+  ],
+  "triangles": 44824,
+  "bytes": 2242976,
   "sources": {},
   "own_textures": true
  },
@@ -116,6 +230,62 @@
   "sources": {},
   "own_textures": true
  },
+ "kitchen-tongs": {
+  "title": "Kitchen tongs",
+  "tags": [
+   "kitchen",
+   "steel",
+   "tongs",
+   "utensil"
+  ],
+  "size_m": [
+   0.287,
+   0.037,
+   0.047
+  ],
+  "triangles": 10740,
+  "bytes": 966768,
+  "sources": {},
+  "own_textures": true
+ },
+ "meat-cleaver": {
+  "title": "Meat cleaver",
+  "tags": [
+   "butcher",
+   "cleaver",
+   "kitchen",
+   "knife",
+   "steel"
+  ],
+  "size_m": [
+   0.292,
+   0.023,
+   0.087
+  ],
+  "triangles": 47517,
+  "bytes": 2300256,
+  "sources": {},
+  "own_textures": true
+ },
+ "mixing-bowl": {
+  "title": "Mixing bowl",
+  "tags": [
+   "baking",
+   "bowl",
+   "ceramic",
+   "mixing",
+   "prep"
+  ],
+  "size_m": [
+   0.267,
+   0.132,
+   0.267
+  ],
+  "triangles": 56672,
+  "bytes": 1846248,
+  "sources": {},
+  "own_textures": true
+ },
  "moka-pot": {
   "title": "Moka coffee pot",
   "tags": [
@@ -154,6 +324,44 @@
   "sources": {},
   "own_textures": true
  },
+ "paring-knife": {
+  "title": "Paring knife",
+  "tags": [
+   "kitchen",
+   "knife",
+   "paring",
+   "small",
+   "steel"
+  ],
+  "size_m": [
+   0.186,
+   0.017,
+   0.027
+  ],
+  "triangles": 31965,
+  "bytes": 1493572,
+  "sources": {},
+  "own_textures": true
+ },
+ "pepper-mill": {
+  "title": "Pepper mill",
+  "tags": [
+   "grinder",
+   "mill",
+   "pepper",
+   "spice",
+   "wood"
+  ],
+  "size_m": [
+   0.057,
+   0.193,
+   0.057
+  ],
+  "triangles": 24336,
+  "bytes": 1056900,
+  "sources": {},
+  "own_textures": true
+ },
  "roasting-tin": {
   "title": "Roasting tin",
   "tags": [
@@ -171,6 +379,62 @@
   ],
   "triangles": 10052,
   "bytes": 1083948,
+  "sources": {},
+  "own_textures": true
+ },
+ "rolling-pin": {
+  "title": "Rolling pin",
+  "tags": [
+   "baking",
+   "pin",
+   "rolling",
+   "utensil",
+   "wood"
+  ],
+  "size_m": [
+   0.434,
+   0.053,
+   0.053
+  ],
+  "triangles": 20736,
+  "bytes": 1169284,
+  "sources": {},
+  "own_textures": true
+ },
+ "slotted-turner": {
+  "title": "Slotted turner",
+  "tags": [
+   "flipper",
+   "slotted",
+   "spatula",
+   "turner",
+   "utensil"
+  ],
+  "size_m": [
+   0.347,
+   0.064,
+   0.08
+  ],
+  "triangles": 58786,
+  "bytes": 2897012,
+  "sources": {},
+  "own_textures": true
+ },
+ "soup-ladle": {
+  "title": "Soup ladle",
+  "tags": [
+   "ladle",
+   "soup",
+   "steel",
+   "utensil"
+  ],
+  "size_m": [
+   0.346,
+   0.09,
+   0.09
+  ],
+  "triangles": 14152,
+  "bytes": 860968,
   "sources": {},
   "own_textures": true
  },
@@ -246,6 +510,25 @@
   ],
   "triangles": 53636,
   "bytes": 2264876,
+  "sources": {},
+  "own_textures": true
+ },
+ "wooden-spoon": {
+  "title": "Wooden cooking spoon",
+  "tags": [
+   "beech",
+   "cooking",
+   "spoon",
+   "utensil",
+   "wooden"
+  ],
+  "size_m": [
+   0.282,
+   0.031,
+   0.052
+  ],
+  "triangles": 27704,
+  "bytes": 1480264,
   "sources": {},
   "own_textures": true
  }
