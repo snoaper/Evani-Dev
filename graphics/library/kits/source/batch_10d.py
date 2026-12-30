@@ -127,7 +127,7 @@ def _():
             c = limb([b[k], b[k]+d*.22, b[k]+d*.45+[0, 0, .08]], [.035, .022, .01], 8, 8)
             T.append(c[-1])
     T += [L['swing'][-1], L['swing'][-6]+[0, 0, .15], L['swing'][-12]+[.05, .05, .25]]
-    crown(T, .42, 105, .15, .085, ('#24451c', '#5f9a38', '#b4d868'), 4)
+    foliage([((float(t[0]), float(t[1]), float(t[2])) if np.ndim(t[0]) == 0 else tuple(t[0]), 0) for t in T], .5, 70, .17, .1, flat=.8, tint=('#38692a', '#9cc65a'))
     # hollow with a lit window of glow
     with aim((-.03, -.2, 1.15), (0, -1, 0)):
         tube([(.06*math.cos(t), .09*math.sin(t), 0) for t in np.arange(20)*TAU/20], .02, 'bark#5a4634', 9, 0, True)
@@ -577,7 +577,7 @@ def _():
             c = limb([b[8], b[8]+d*.28, b[8]+d*.55], [.05, .03, .012], 8, 8)
             T.append(c[-1])
     T.append(q[-1])
-    crown(T, .52, 88, .21, .12, ('#21421a', '#52902f', '#b0d862'), 6)
+    foliage([((float(t[0]), float(t[1]), float(t[2])) if np.ndim(t[0]) == 0 else tuple(t[0]), 0) for t in T], .6, 70, .22, .13, flat=.8, tint=('#33642a', '#96c052'))
     # deck: joists, braces, separate boards
     z0 = 2.1
     for s in sides():
@@ -654,7 +654,7 @@ def _():
     for P in rl:
         P = A(P)
         for p in P:
-            tube([p, p+[rand(-.015, .015), 0, .35], p+[0, 0, .7]], [.038, .034, .036], 'bark#7a624a', 10, 2); lathe([(0, .012), (.03, 0), (0, -.004)], tuple(p+[0, 0, .7]), 'wood#c8a070', 12)
+            tube([p-[0, 0, .012], p+[rand(-.015, .015), 0, .35], p+[0, 0, .7]], [.038, .034, .036], 'bark#7a624a', 10, 2); lathe([(0, .012), (.03, 0), (0, -.004)], tuple(p+[0, 0, .7]), 'wood#c8a070', 12)
         for z in (.35, .63):
             tube([p+[0, 0, z+rand(-.015, .015)] for p in P], .026, 'bark#7a624a', 9, 0)
         for a, b in zip(P, P[1:]):

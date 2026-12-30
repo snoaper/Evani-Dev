@@ -335,7 +335,7 @@ def _():
         H = lambda t: np.interp(t, [0, .12, .3, .45, .6, .72, .86, 1], [1.0, 1.9, 2.3, 3.1, 3.4, 4.6, 5.2, 5.9])
         top = [(x-2.05, z) for x, z in ragged(4.05, H, .22, sd, .7)]
         o = A([(-2.05, 0), (2.0, 0)]+top[::-1])
-        hs = [archway(.82, 1.4, 10)+[x, z] if i != 1 or not mir else rrect(.82, 1.4, .001, 1, x, z+.7) for i, (x, z) in enumerate(wins)]
+        hs = [archway(.86, 1.43, 10)+[x, z] if i != 1 or not mir else rrect(.82, 1.4, .001, 1, x, z+.7) for i, (x, z) in enumerate(wins)]
         extr(o, .3, (0, 0, 0), b, b=0, holes=hs)
         # surviving plaster inside, cracked back from the edges
         g = np.random.default_rng(sd)
@@ -1185,7 +1185,7 @@ def _():
     Z = (.12, .55, .97, 1.37)
     for j, z in enumerate(Z):
         box(1.46, .44, .022, (0, 0, z), w, b=.003)
-        extr([(-.012, -.028), (.0, -.03), (.004, .02), (-.006, .028), (-.012, .024)], 1.46, (0, -.222, z+.008), rd, 'yz', b=0)
+        extr([(-.012, -.028), (.0, -.03), (.004, .02), (-.006, .028), (-.012, .024)], 1.45, (0, -.222, z+.008), rd, 'yz', b=0)
         for i in range(6):
             x = -.6+i*.24+.03*(j % 2)
             box(.085, .003, .036, (x, -.2365, z-.013), 'paper#fbf8ec' if (i+j) % 4 else 'paper#ffdc3a', b=0)

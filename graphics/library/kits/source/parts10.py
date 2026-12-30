@@ -725,7 +725,7 @@ def thin(target=22000):
     # patterns painted into the points need the points
     fancy = A([isinstance(p.tint, np.ndarray) and float(np.std(p.tint, axis=0).max()) > .13 for p in ps])
     low = np.where(fancy, np.maximum(low, np.minimum(n, 4200)*.75), low)
-    low = np.where([p.soft == 71 for p in ps], n, low)
+    low = np.where([p.soft == 71 or getattr(p, 'uv', None) is not None for p in ps], n, low)  # small food, letters and pictures stay whole
     a, b = 0., 1e9
     for _ in range(70):
         c = (a+b)/2

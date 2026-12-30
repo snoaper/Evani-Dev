@@ -550,11 +550,11 @@ def _():
     m, g, b = 'steel#c9ced6', 'gold', 'cloth#234c9e'
     AR = (((-.355, .01, 1.15), (-.43, -.16, 1.1)), ((.33, .045, 1.15), (.255, -.09, 1.0)))
     L = [((s*.125, -.03, .51), (s*.15, .02, .095)) for s in sides()]
-    h, c, r, l = body(1.86, 1.1, '#d8a47c', top='#6e747e', low='#6e747e', shoe='#8a9099', m='metal', lm='metal', arms=AR, feet=L, grips=(UPV, None), curl=(.88, .7), glove='#7c828c', belt=None, laces=False,
+    h, c, r, l = body(1.86, 1.0, '#d8a47c', top='#6e747e', low='#6e747e', shoe='#8a9099', m='metal', lm='metal', arms=AR, feet=L, grips=(UPV, None), curl=(.88, .7), glove='#7c828c', belt=None, laces=False,
                       hair='#c49a4c', hs='short', beard=('#b88a40', .7, 'full'), eye='#3a6a9a', jaw=1.08, old=.6, brow='#a87c38')
     with at(s=h):
         # breastplate with a keel, fauld lames and a gorget
-        wrap([(1.45, .1, .088, .012), (1.42, .155, .104), (1.33, .186, .128), (1.2, .172, .124), (1.08, .158, .112), (1.02, .164, .118)], m, 0, 360, 64, t=.006, ridge=.022, mat_edge=g, edge=.005)
+        wrap([(1.45, .1, .088, .012), (1.42, .155, .104), (1.33, .186, .128), (1.2, .178, .13), (1.08, .17, .124), (1.02, .172, .126)], m, 0, 360, 64, t=.006, ridge=.022, mat_edge=g, edge=.005)
         for i in range(4):
             wrap([(1.035-.036*i, .166+.008*i, .12+.006*i), (.99-.036*i, .176+.01*i, .13+.007*i)], m, 0, 360, 48, 3, .005); wrap([(.997-.036*i, .1772+.01*i, .1312+.007*i), (.989-.036*i, .178+.01*i, .132+.007*i)], g, 0, 360, 48, 2, .004)
         lathe([(.125, 1.42), (.118, 1.45), (.082, 1.485), (.078, 1.52), (.086, 1.53), (.09, 1.527)], (0, .012, 0), m, 44); torus(.088, .005, (0, .012, 1.528), g, seg=40, seg2=6)
@@ -573,7 +573,7 @@ def _():
             with aim(tuple(A(e)+o*.045), tuple(o)):
                 lathe([(0, .03), (.008, .024), (.02, .012), (.042, .002), (.046, -.004), (.04, -.004), (0, 0)], m=m, seg=28); torus(.044, .0035, (0, 0, -.002), g, seg=28, seg2=6)
         for (k_, a_) in L:
-            sleeve((math.copysign(.09, k_[0]), 0, .88), k_, [(.18, .099), (.24, .101), (.6, .084), (.86, .072)], m, 34); greave(k_, a_, m, g)
+            sleeve((math.copysign(.09, k_[0]), 0, .88), k_, [(.18, .104), (.24, .106), (.6, .092), (.86, .08)], m, 34); greave(k_, a_, m, g, k=1.16)
             for i in range(4):          # sabaton lames over the boot
                 with at(a_[0]+k_[0]*.02, a_[1]-.045-.034*i, .075-.012*i, (18, 0, math.copysign(12, k_[0]))):
                     sheet(lambda u, v: (.05*(1-.07*i)*math.sin((u-.5)*3.0), -.022+.044*v, -.03+.05*math.cos((u-.5)*3.0)), 14, 3, m, .004, soft=60)
@@ -865,9 +865,9 @@ def _():
             a = math.radians(62+236*u)
             R = .07+.085*v
             return R*math.sin(a), .03-R*math.cos(a)*1.0, 1.475+.155*v**.8*(1+.05*math.sin(u*TAU*14)*v)*(1-.35*abs(2*u-1)**3)
-        sheet(ruff, 84, 8, iv, .003, soft=80); tube([ruff(u, 1) for u in np.linspace(0, 1, 85)], .004, g, 6, 0)
+        sheet(ruff, 84, 8, iv, .003, soft=80); tube([ruff(u, 1.01) for u in np.linspace(0, 1, 85)], .0055, g, 6, 0)
         for i in range(17):
-            tube([ruff((i+.5)/17, v) for v in np.linspace(.05, .98, 6)], .0018, g, 5, 0)
+            tube([ruff((i+.5)/17, v) for v in np.linspace(.05, .96, 6)], .0034, g, 6, 0)
         # pearls and pendant
         for i in range(25):
             a = -1.25+2.5*i/24
@@ -1041,7 +1041,7 @@ def _():
 def _():
     w, sc = 'cloth#eef1f3', '#3f98a8'
     AR = (((-.245, -.015, 1.135), (-.12, -.215, 1.12)), ((.262, .015, 1.135), (.262, -.075, .9)))
-    h, c, r, l = body(1.72, .95, '#b07a50', top='#eef1f3', low='#2f4a5a', shoe='#e8eaec', fem=True, arms=AR, grips=((.2, -.1, 1.), None), curl=(.6, .4), belt=None, hem=.1, hair='#1c1614', hs='pony', eye='#3a2414', brow='#1c1410', lips='#a85a50', grin=.9)
+    h, c, r, l = body(1.72, .95, '#b07a50', top='#eef1f3', low='#2f4a5a', shoe='#e8eaec', fem=True, arms=AR, grips=((.2, -.1, 1.), None), curl=(.6, .4), belt=None, hair='#1c1614', hs='pony', eye='#3a2414', brow='#1c1410', lips='#a85a50', grin=.9)
     with at(s=h):
         wrap([(1.45, .07, .078, .008), (1.36, .12, .118, .006), (1.2, .12, .118, .006), (1.0, .13, .122, .008), (.86, .155, .132, .01)], 'cloth'+sc, -58, 58, 34, 18, .006, 5, .003, .7)
         # coat hanging open, lapels, sleeves over the arms
@@ -1125,7 +1125,7 @@ def _():
             sheet(brim, 56, 5, y, .005, soft=70)
             for x, k in ((-.03, .94), (0, 1), (.03, .94)):
                 tube([(x, -.116*k, .032), (x, -.1*k, .076), (x, -.055*k, .11*k+.004), (x, 0, .119*k+.002), (x, .055*k, .11*k+.004), (x, .1*k, .076), (x, .116*k, .032)], .0075 if x == 0 else .0055, y, 8, 5)
-            extr(rrect(.05, .03, .005, 3), .004, (0, -.121, .032), 'plastic#f4f4f0', rot=(-14, 0, 0), b=.001); extr(circ(.009, 16), .003, (0, -.1245, .033), 'gloss#c8281f', rot=(-14, 0, 0), b=0)
+            extr(rrect(.05, .03, .005, 3), .004, (0, -.121, .032), 'plastic#f4f4f0', rot=(-14, 0, 0), b=.001); extr(rrect(.05, .01, .002, 2), .003, (0, -.1245, .033), 'gloss#2a5ab8', rot=(-14, 0, 0), b=0)
             for s in sides():
                 sweep(path([(s*.104, -.0, .02), (s*.115, .0, -.01), (s*.105, .004, -.04)], 8), lambda t, a: .006, 'steel', 8)
                 with aim((s*.086, .012, -.055), (s, 0, 0)):
@@ -1133,7 +1133,7 @@ def _():
         # claw hammer
         dr = unit((0, -.25, 1.))
         with aim(tuple(r-dr*.1), tuple(dr)):
-            lathe([(0, 0), (.015, .003), (.0165, .03), (.0135, .09), (.0165, .13), (.011, .17), (.0095, .3), (0, .3)], m='wood#c08a4c', seg=22, sm=1); lathe([(.0168, .008), (.0175, .01), (.0145, .09), (.0174, .13), (.012, .165)], m='rubber#1b1c1e', seg=22)
+            lathe([(0, 0), (.015, .003), (.0158, .03), (.0128, .09), (.0158, .13), (.0105, .17), (.0095, .3), (0, .3)], m='wood#c08a4c', seg=22, sm=1); lathe([(.0168, .008), (.0175, .01), (.0145, .09), (.0174, .13), (.012, .165)], m='rubber#1b1c1e', seg=22)
             with at(0, 0, .305):
                 loft([[(xx*q, y, z+zz*q2) for xx, zz in rrect(2, 2, .5, 2)] for y, z, q, q2 in ((-.075, 0, .016, .016), (-.06, 0, .0165, .0165), (-.055, 0, .011, .011), (-.02, 0, .012, .013), (.02, .002, .013, .014), (.05, -.002, .017, .009))], 'steel', soft=40)
                 for s in sides():
@@ -1312,7 +1312,7 @@ def _():
             with at(x, -.128+.02*i*-1, .985):
                 lathe([(0, 0), (.016, 0), (.018, .006), (.018, .04), (.008, .052), (.008, .064), (0, .064)], m='gem#5aff4a' if i else 'gem#a84af0', seg=20); cyl(.009, .014, (0, 0, .062), 'wood#8a6a44', seg=12)
         with at(.13, -.115, .95, (8, 0, 38)):
-            rbox(.105, .04, .14, m='leather#4a1c24', r=.006); box(.094, .034, .134, (.007, 0, .003), 'paper#d8caa4', b=.001); skull((0, -.026, .08), .2, 0, bn)
+            rbox(.105, .04, .14, m='leather#4a1c24', r=.006); box(.094, .034, .132, (.0085, 0, .004), 'paper#d8caa4', b=.001); skull((0, -.026, .08), .2, 0, bn)
             for z in (.012, .118):
                 box(.108, .043, .01, (0, 0, z), 'brass', b=.002)
         # wide sleeves falling from the wrists
