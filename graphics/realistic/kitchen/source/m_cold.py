@@ -156,7 +156,7 @@ def wine_cooler():
     feet((-250, 250), (60, 480), 10, 18)
     b = box(-W/2, W/2, 0, D, 10, H, 'black-steel', 2, 3)
     cut(b, ext(rr(W-90, H-170, 14, 6, 0, 470), -5, 505, 'black-gap', axis='y', b=0))
-    recess(-W/2+46, W/2-46, 146, H-46-.6+20, .6, 500, 'dark-plastic', 13, 16) if 0 else recess(-W/2+46, W/2-46, 146, 794, .6, 500, 'grey-plastic', 13, 16)
+    recess(-W/2+46, W/2-46, 146, 794, .6, 500, 'liner', 13, 16)
     import random; r = random.Random(3)
     for i in range(5):
         z = 190+i*122
@@ -176,11 +176,9 @@ def wine_cooler():
         frame(W, H-92, 3, W-110, H-92-110, 8, -46, -4, 'black-steel', 0, (92+H)/2, b=1.5, seg=3)
         ext(rr(W-110, H-202, 8, 5, 0, (92+H)/2), -42, -38, 'tint-glass', axis='y', b=.4); ext(rr(W-108, H-200, 8, 5, 0, (92+H)/2), -14, -10, 'tint-glass', axis='y', b=.4)
         bar_v(180, 740, -W/2+30, -46, 7, 'steel', 38)
-    clock(0, 0, 0, 1, 1, '1', ()) if 0 else None
     box(-W/2+2, W/2-2, -34, 0, 12, 86, 'black-steel', 1.5, 2, grain='x')
     for i in range(26): box(-260+i*20, -248+i*20, -34.6, -33.6, 30, 66, 'black-gap', 0)
     im, d = canvas(500, 120); art.seven(d, 170, 26, '12', 68, (255, 150, 60, 255)); d.text((270, 26), '°C', font=font(34, True), fill=(255, 150, 60, 255))
-    decal(im, (0, 62, 0), 1, 1) if 0 else None
     with node('door'): decal(im, (0, -46, H-28), 100, 24, glow=2)
 
 

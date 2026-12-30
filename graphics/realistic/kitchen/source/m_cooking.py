@@ -176,7 +176,7 @@ def gas_hob():
     with node('grate-right', (262, 0, z)): grate(140, 352, -205, 205, z, B[2:], 34)
     with node('grate-middle', (0, 0, z)): grate(-126, 126, -92, 205, z, [(0, 40, 60)], 40)
     for i in range(5):
-        x = -128+64*i
+        x = -104+52*i
         with node(f'knob-{i+1}', (x, -190, z)): hob_knob(x, -190, z)
         im, d = canvas(160, 160); d.ellipse((66, 66, 94, 94), fill=INK) if i == 2 else d.ellipse((66, 66, 94, 94), outline=INK, width=6)
         decal(im, (x, -154, z), 14, 14, 'top')

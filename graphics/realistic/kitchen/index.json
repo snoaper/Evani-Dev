@@ -13,7 +13,7 @@
    0.507
   ],
   "triangles": 17058,
-  "bytes": 824996,
+  "bytes": 1061296,
   "parts": [
    "basket"
   ],
@@ -37,7 +37,7 @@
    0.784
   ],
   "triangles": 72894,
-  "bytes": 2604580,
+  "bytes": 3059308,
   "parts": [
    "freezer-drawer-1",
    "freezer-drawer-2",
@@ -64,7 +64,7 @@
    0.286
   ],
   "triangles": 28126,
-  "bytes": 865688,
+  "bytes": 1083256,
   "parts": [
    "panel"
   ],
@@ -87,7 +87,7 @@
    0.607
   ],
   "triangles": 24402,
-  "bytes": 1103200,
+  "bytes": 1557240,
   "parts": [
    "shelf-1",
    "door"
@@ -111,7 +111,7 @@
    0.455
   ],
   "triangles": 18262,
-  "bytes": 815644,
+  "bytes": 1031504,
   "parts": [
    "basket"
   ],
@@ -131,8 +131,8 @@
    0.446,
    0.275
   ],
-  "triangles": 28992,
-  "bytes": 1247004,
+  "triangles": 28608,
+  "bytes": 1527548,
   "parts": [
    "speed-knob",
    "jug",
@@ -157,7 +157,7 @@
    0.211
   ],
   "triangles": 27572,
-  "bytes": 1036980,
+  "bytes": 1240792,
   "parts": [
    "handle-hot",
    "handle-cold",
@@ -181,7 +181,7 @@
    0.52
   ],
   "triangles": 12630,
-  "bytes": 722060,
+  "bytes": 1089756,
   "parts": [
    "knob-1",
    "knob-2",
@@ -205,8 +205,8 @@
    0.848,
    0.646
   ],
-  "triangles": 34448,
-  "bytes": 1451596,
+  "triangles": 34064,
+  "bytes": 1842988,
   "parts": [
    "basket",
    "lid",
@@ -229,7 +229,7 @@
    0.483
   ],
   "triangles": 26674,
-  "bytes": 1091576,
+  "bytes": 1255292,
   "parts": [
    "filter-1",
    "filter-2",
@@ -259,7 +259,7 @@
    0.241
   ],
   "triangles": 23440,
-  "bytes": 1065624,
+  "bytes": 1296088,
   "parts": [
    "bowl",
    "cone"
@@ -281,7 +281,7 @@
    0.627
   ],
   "triangles": 35076,
-  "bytes": 1819216,
+  "bytes": 2273944,
   "parts": [
    "rack-lower",
    "rack-upper",
@@ -306,8 +306,8 @@
    0.888,
    0.615
   ],
-  "triangles": 60934,
-  "bytes": 2513716,
+  "triangles": 56474,
+  "bytes": 2868708,
   "parts": [
    "shelf-lower",
    "tray-lower",
@@ -337,7 +337,7 @@
    0.607
   ],
   "triangles": 55614,
-  "bytes": 1964836,
+  "bytes": 2398644,
   "parts": [
    "drawer-1",
    "drawer-2",
@@ -361,8 +361,8 @@
    0.355,
    0.49
   ],
-  "triangles": 34302,
-  "bytes": 1484076,
+  "triangles": 33918,
+  "bytes": 1764724,
   "parts": [
    "drip-grille",
    "portafilter",
@@ -393,7 +393,7 @@
    0.335
   ],
   "triangles": 30454,
-  "bytes": 1265512,
+  "bytes": 1555664,
   "parts": [
    "lid",
    "jug"
@@ -416,7 +416,7 @@
    0.334
   ],
   "triangles": 38506,
-  "bytes": 1458852,
+  "bytes": 1749692,
   "parts": [
    "button-1",
    "button-2",
@@ -445,8 +445,8 @@
    0.901,
    0.666
   ],
-  "triangles": 51040,
-  "bytes": 2351880,
+  "triangles": 47444,
+  "bytes": 2785104,
   "parts": [
    "shelf",
    "tray",
@@ -477,7 +477,7 @@
    0.71
   ],
   "triangles": 67092,
-  "bytes": 2365720,
+  "bytes": 2820448,
   "parts": [
    "crisper",
    "freezer-drawer-1",
@@ -503,8 +503,8 @@
    0.081,
    0.51
   ],
-  "triangles": 43850,
-  "bytes": 2110136,
+  "triangles": 40994,
+  "bytes": 2519472,
   "parts": [
    "grate-left",
    "grate-right",
@@ -534,7 +534,7 @@
    0.371
   ],
   "triangles": 28714,
-  "bytes": 1525032,
+  "bytes": 1989428,
   "parts": [
    "shelf-1",
    "shelf-2",
@@ -560,7 +560,7 @@
    0.286
   ],
   "triangles": 17766,
-  "bytes": 1110528,
+  "bytes": 1548772,
   "parts": [
    "kettle",
    "lid"
@@ -583,7 +583,7 @@
    0.5
   ],
   "triangles": 16338,
-  "bytes": 892276,
+  "bytes": 1160088,
   "parts": [
    "basket"
   ],
@@ -627,7 +627,7 @@
    0.301
   ],
   "triangles": 12800,
-  "bytes": 717340,
+  "bytes": 954480,
   "parts": [
    "beater-1",
    "beater-2"
@@ -649,7 +649,7 @@
    0.52
   ],
   "triangles": 6566,
-  "bytes": 254840,
+  "bytes": 418560,
   "parts": [],
   "own_textures": true,
   "sources": {}
@@ -668,7 +668,7 @@
    0.308
   ],
   "triangles": 24764,
-  "bytes": 1116200,
+  "bytes": 1407192,
   "parts": [
    "jug",
    "lid",
@@ -692,7 +692,7 @@
    0.915
   ],
   "triangles": 83566,
-  "bytes": 3250768,
+  "bytes": 3781960,
   "parts": [
    "shelf-1",
    "shelf-1-2",
@@ -719,7 +719,7 @@
    0.189
   ],
   "triangles": 12186,
-  "bytes": 631188,
+  "bytes": 806968,
   "parts": [
    "bowl"
   ],
@@ -742,7 +742,7 @@
    0.638
   ],
   "triangles": 65890,
-  "bytes": 2374428,
+  "bytes": 2828468,
   "parts": [
    "shelf-1",
    "shelf-2",
@@ -791,7 +791,7 @@
    0.535
   ],
   "triangles": 20750,
-  "bytes": 1102876,
+  "bytes": 1497116,
   "parts": [
    "turntable",
    "release",
@@ -814,7 +814,7 @@
    0.257
   ],
   "triangles": 14792,
-  "bytes": 636096,
+  "bytes": 656336,
   "parts": [
    "spout",
    "lever"
@@ -836,7 +836,7 @@
    0.24
   ],
   "triangles": 10304,
-  "bytes": 852632,
+  "bytes": 1261040,
   "parts": [],
   "own_textures": true,
   "sources": {}
@@ -856,7 +856,7 @@
    0.62
   ],
   "triangles": 3112,
-  "bytes": 459572,
+  "bytes": 534848,
   "parts": [],
   "own_textures": true,
   "sources": {}
@@ -876,8 +876,8 @@
    0.96,
    0.675
   ],
-  "triangles": 111588,
-  "bytes": 4362592,
+  "triangles": 99956,
+  "bytes": 4708396,
   "parts": [
    "shelf-main",
    "tray-main",
@@ -918,7 +918,7 @@
    0.736
   ],
   "triangles": 43198,
-  "bytes": 1461108,
+  "bytes": 1796064,
   "parts": [
    "crisper",
    "ice-box",
@@ -942,8 +942,8 @@
    0.202,
    0.445
   ],
-  "triangles": 29564,
-  "bytes": 1491100,
+  "triangles": 28796,
+  "bytes": 1925924,
   "parts": [
    "carriage",
    "carriage-2",
@@ -972,7 +972,7 @@
    0.371
   ],
   "triangles": 13150,
-  "bytes": 730120,
+  "bytes": 967256,
   "parts": [
    "lid",
    "handle"
@@ -994,8 +994,8 @@
    0.594,
    0.615
   ],
-  "triangles": 38038,
-  "bytes": 1810016,
+  "triangles": 35682,
+  "bytes": 2210656,
   "parts": [
    "shelf",
    "tray",
@@ -1022,7 +1022,7 @@
    0.616
   ],
   "triangles": 37140,
-  "bytes": 1512656,
+  "bytes": 2006972,
   "parts": [
    "door-left",
    "door-right",
@@ -1047,8 +1047,8 @@
    0.241,
    0.361
   ],
-  "triangles": 25326,
-  "bytes": 1164352,
+  "triangles": 24942,
+  "bytes": 1444984,
   "parts": [
    "pot",
    "lid",
@@ -1073,7 +1073,7 @@
    0.25
   ],
   "triangles": 27396,
-  "bytes": 1288872,
+  "bytes": 1609832,
   "parts": [
    "spray-head",
    "lever"
@@ -1096,7 +1096,7 @@
    0.252
   ],
   "triangles": 2508,
-  "bytes": 487704,
+  "bytes": 690144,
   "parts": [
    "spout",
    "lever"
@@ -1120,7 +1120,7 @@
    0.463
   ],
   "triangles": 41428,
-  "bytes": 1574888,
+  "bytes": 2030452,
   "parts": [
    "head",
    "beater",
@@ -1146,7 +1146,7 @@
    0.5
   ],
   "triangles": 27828,
-  "bytes": 1175456,
+  "bytes": 1405932,
   "parts": [
    "basket",
    "basket-2"
@@ -1169,7 +1169,7 @@
    0.219
   ],
   "triangles": 18676,
-  "bytes": 820344,
+  "bytes": 1057472,
   "parts": [
    "lid",
    "whistle",
@@ -1191,8 +1191,8 @@
    0.19,
    0.425
   ],
-  "triangles": 18488,
-  "bytes": 1095124,
+  "triangles": 18104,
+  "bytes": 1540352,
   "parts": [
    "carriage",
    "carriage-2",
@@ -1217,8 +1217,8 @@
    0.848,
    0.677
   ],
-  "triangles": 84808,
-  "bytes": 2699588,
+  "triangles": 51886,
+  "bytes": 2121092,
   "parts": [
    "drum",
    "door",
@@ -1249,7 +1249,7 @@
    0.46
   ],
   "triangles": 16850,
-  "bytes": 870568,
+  "bytes": 1101060,
   "parts": [
    "basket",
    "grid"
@@ -1272,7 +1272,7 @@
    0.376
   ],
   "triangles": 20348,
-  "bytes": 942040,
+  "bytes": 1329300,
   "parts": [
    "shelf-1",
    "shelf-2",
@@ -1297,8 +1297,8 @@
    0.848,
    0.677
   ],
-  "triangles": 93968,
-  "bytes": 2923832,
+  "triangles": 61160,
+  "bytes": 2348260,
   "parts": [
    "drum",
    "door",
@@ -1329,7 +1329,7 @@
    0.661
   ],
   "triangles": 79142,
-  "bytes": 2908388,
+  "bytes": 3209532,
   "parts": [
    "shelf-1",
    "shelf-2",

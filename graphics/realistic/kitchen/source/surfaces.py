@@ -23,6 +23,13 @@ def normal(h, k):
     return v/np.linalg.norm(v, axis=-1, keepdims=True)*.5+.5
 
 
+def relief(h, k):
+    """A normal map that fills the 8-bit range, and the strength that brings it back to slope k.
+    Faint relief stored directly falls into a few steps and shows as speckle in reflections."""
+    s = float(np.std(np.roll(h, -1, 1)-np.roll(h, 1, 1)))*k
+    g = max(1, .16/max(s, 1e-6)); return normal(h, k*g), round(1/g, 5)
+
+
 def smudge(seed):
     """Finger smears and wipe marks as a 0..1 map, mostly empty."""
     a = np.clip(noise(seed, 5)-.7, 0, None); b = np.clip(noise(seed+1, 40, 6)*.5+.5, 0, 1.5)
@@ -45,30 +52,30 @@ def maps(kind):
     if kind in _maps: return _maps[kind]
     if kind == 'brushed':
         s = noise(1, 480, 1.6)*.85+noise(2, 200, 1)*.15
-        r = .27+.022*s+.008*smudge(5); n = normal(s, .013); t = 300
+        r = .27+.022*s+.008*smudge(5); n = relief(s, .013); t = 300
     elif kind == 'polished':
-        r = .07+.06*smudge(8)+.012*noise(9, 90); n = normal(noise(10, 6), .02); t = 300
+        r = .07+.03*smudge(8)+.012*noise(9, 90); n = relief(noise(10, 6), .02); t = 300
     elif kind == 'satin':
-        r = .34+.03*noise(12, 200)+.10*smudge(13); n = normal(noise(14, 200), .009); t = 180
+        r = .34+.03*noise(12, 200)+.10*smudge(13); n = relief(noise(14, 200), .009); t = 180
     elif kind == 'gloss':
-        r = .13+.10*smudge(15)+.012*noise(16, 60); n = normal(noise(17, 28), .035); t = 300
+        r = .13+.03*smudge(15)+.012*noise(16, 60); n = relief(noise(17, 28), .035); t = 300
     elif kind == 'lacquer':
-        r = .36+.012*noise(18, 5)+.02*smudge(19)+.02*noise(20, 200); n = normal(noise(21, 90), .022); t = 350
+        r = .36+.012*noise(18, 5)+.02*smudge(19)+.02*noise(20, 200); n = relief(noise(21, 90), .022); t = 350
     elif kind == 'grain':
-        h = np.clip(noise(22, 85, beta=.6), -1.2, 1.6); r = .52+.05*h+.06*smudge(23); n = normal(h, .11); t = 60
+        h = np.clip(noise(22, 85, beta=.6), -1.2, 1.6); r = .52+.05*h+.06*smudge(23); n = relief(h, .11); t = 60
     elif kind == 'rubber':
-        r = .78+.05*noise(24, 120); n = normal(noise(25, 160), .07); t = 60
+        r = .78+.05*noise(24, 120); n = relief(noise(25, 160), .07); t = 60
     elif kind == 'iron':
-        h = noise(26, 120)*.7+noise(27, 45)*.5; r = .66+.07*h; n = normal(h, .16); t = 90
+        h = noise(26, 120)*.7+noise(27, 45)*.5; r = .66+.07*h; n = relief(h, .16); t = 90
     elif kind == 'glass':
-        r = .035+.10*smudge(28)+.004*noise(29, 100); n = None; t = 320
+        r = .035+.05*smudge(28)+.004*noise(29, 100); n = None; t = 320
     elif kind == 'mesh':
         y, x = np.mgrid[0:N, 0:N]/N*24*2*np.pi
-        h = np.sin(x)*np.sin(y); r = .35-.1*h; n = normal(h, 2.2); t = 40
+        h = np.sin(x)*np.sin(y); r = .35-.1*h; n = relief(h, 2.2); t = 40
     elif kind == 'fireclay':
-        r = .10+.07*smudge(30)+.015*noise(31, 30); n = normal(noise(32, 14), .035); t = 400
+        r = .10+.025*smudge(30)+.015*noise(31, 30); n = relief(noise(32, 14), .035); t = 400
     elif kind == 'composite':
-        h = noise(33, 260); r = .55+.05*h; n = normal(h, .06); t = 150
+        h = noise(33, 260); r = .55+.05*h; n = relief(h, .06); t = 150
     _maps[kind] = (np.clip(r, .02, 1), n, t)
     return _maps[kind]
 
@@ -95,7 +102,7 @@ M = {
     'copper-pipe': ('satin', '#b8734f', 1),
 }
 # clear materials: colour, alpha, roughness
-CLEAR = {'glass': ('#f4f8f7', .16), 'oven-glass': ('#0c0d0e', .62), 'tint-glass': ('#0c1011', .28), 'clear-plastic': ('#eef3f4', .22), 'jug-plastic': ('#dfe6e9', .5), 'water': ('#bcd2d8', .25), }
+CLEAR = {'glass': ('#f4f8f7', .16), 'oven-glass': ('#0c0d0e', .62), 'tint-glass': ('#0c1011', .2), 'clear-plastic': ('#eef3f4', .22), 'jug-plastic': ('#dfe6e9', .5), 'water': ('#bcd2d8', .25), }
 GLOW = {'lamp': ('#ffe2b8', 6.), 'led-white': ('#f3f6ff', 14.), 'led-blue': ('#5fb8ff', 4.), 'led-red': ('#ff3a22', 4.), 'led-green': ('#5cff8a', 3.), 'ember': ('#ff4a12', 5.)}
 
 
@@ -199,16 +206,16 @@ def make(name):
         kind, col, metal = M[name]
         r, n, _ = maps(kind)
         s = dict(color=srgb(col), metal=metal, orm=_orm(r, metal, kind+('-m' if metal else '')))
-        if n is not None: s['nor'] = save(n, kind+'_nor', 512)
+        if n is not None: s['nor'] = save(n[0], kind+'_nor', 512); s['bump'] = n[1]
         return s
     if name in GROWN:
         c, h, r = GROWN[name][0]()
         s = dict(color=(1, 1, 1), col=save(c, name+'_col'), orm=_orm(r+.05*smudge(5), 0, name))
-        if GROWN[name][2]: s['nor'] = save(normal(h, GROWN[name][2]*6), name+'_nor', 1024)
+        if GROWN[name][2]: n, s['bump'] = relief(h, GROWN[name][2]*6); s['nor'] = save(n, name+'_nor', 1024)
         return s
     if name in CLEAR:
         col, a = CLEAR[name]
-        return dict(color=srgb(col), rough=.03, clear=True, ghost=True) if a < .25 else dict(color=srgb(col), rough=.03, alpha=a, blend=True, ghost=True)
+        return dict(color=srgb(col), rough=.03, clear=True, ghost=True) if a < .18 else dict(color=srgb(col), rough=.03, alpha=a, blend=True, ghost=True)
     col, k = GLOW[name]
     return dict(color=srgb(col), rough=.4, emit=srgb(col), glow=k, ghost=True)
 
