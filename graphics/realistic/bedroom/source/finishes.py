@@ -93,10 +93,10 @@ def once(f):
 
 WOODS = {
     # light, dark line, heart shade, rings per tile, pores, figure
-    'oak': ('#c39a6b', '#93683c', '#b1844f', 26, .9, 1.0), 'walnut': ('#7a563b', '#3f281a', '#5d3d28', 22, .6, 1.5),
+    'oak': ('#c39a6b', '#93683c', '#b1844f', 32, .95, .85), 'walnut': ('#7a563b', '#3f281a', '#5d3d28', 30, .8, 1.0),
     'mahogany': ('#6b3a26', '#3b1c12', '#54291a', 18, .5, .8), 'cherry': ('#93603f', '#6b3d25', '#835034', 16, .15, 1.0),
-    'pine': ('#dcb27a', '#b0713a', '#cf9c5f', 14, 0, 1.3), 'black': ('#2c2826', '#121010', '#211d1b', 26, .9, 1.0),
-    'ash': ('#d6bf9d', '#a98a62', '#cbb08a', 20, .8, 1.3), 'birch': ('#dcc6a0', '#c2a67b', '#d4bb92', 14, .1, .7),
+    'pine': ('#dcb27a', '#b0713a', '#cf9c5f', 18, 0, 1.0), 'black': ('#2c2826', '#121010', '#211d1b', 26, .9, 1.0),
+    'ash': ('#d6bf9d', '#a98a62', '#cbb08a', 26, .8, .9), 'birch': ('#dcc6a0', '#c2a67b', '#d4bb92', 14, .1, .7),
     'beech': ('#d5ad80', '#b98a5b', '#cda274', 16, .35, .6), 'teak': ('#a8733f', '#6d4322', '#935f31', 20, .5, 1.1)}
 
 
@@ -117,12 +117,12 @@ def wood(name, kind, rough=.42, seed=0):
     fine = noise(s+3, 24, 400, .5)
     broad = noise(s+4, 1.5, 3, 2.)
     c = mix(light, heart, .45+.32*broad)
-    c = c*(1-(line*(.30+.55*vary))[..., None])+lin(dark)*(line*(.30+.55*vary))[..., None]
+    c = c*(1-(line*(.22+.50*vary))[..., None])+lin(dark)*(line*(.22+.50*vary))[..., None]
     c = c*np.exp(.075*fibre+.05*fine)[..., None]
     h = .5-.18*line+.05*fibre
     if pores:
-        p = noise(s+5, 40, 420, .35)+.75*line
-        d = step(2.0, 2.7, p)*pores
+        p = noise(s+5, 60, 480, .3)+.8*line
+        d = step(1.55, 2.3, p)*pores
         c = c*(1-.55*d)[..., None]
         h = h-.75*d
     if kind == 'pine':
@@ -329,16 +329,16 @@ def fleece(name, colour, n=34, size=.30, depth=.004):
 
 
 @once
-def leather(name, colour, rough=.46, n=70, size=.30, wear=1.):
+def leather(name, colour, rough=.46, n=130, size=.30, wear=1.):
     """Pebbled hide with creases and a waxed, uneven tone."""
     d1, d2, _ = cells(81, n)
-    e1, e2, _ = cells(82, n//3)
+    e1, e2, _ = cells(82, n//5)
     gap = step(.02, .30, d2-d1)
     fold = step(.0, .10, e2-e1)
     b = noise(83, 2, 2, 2.0)
     h = gap*(.75+.25*np.clip(1-d1, 0, 1))+.25*fold
-    c = lin(colour)*((.62+.38*gap)*np.exp(.10*wear*b+.05*noise(84, 60, 60, 1)))[..., None]
-    return Mat(name, (size, size), c, bump(h, .00032, (size, size)), np.clip(rough+.16*(1-gap)-.05*b, .1, 1))
+    c = lin(colour)*((.80+.20*gap)*np.exp(.10*wear*b+.05*noise(84, 60, 60, 1)))[..., None]
+    return Mat(name, (size, size), c, bump(h, .00020, (size, size)), np.clip(rough+.16*(1-gap)-.05*b, .1, 1))
 
 
 @once

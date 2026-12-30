@@ -29,7 +29,7 @@ def dresser_mid():
     carcass(W_, D, z0, H, m, .022)
     board((W_, .018, .022), (0, -D/2+.009, H-.011), m, .003)
     for x in (-W_/6, W_/6):
-        board((.018, D-.03, H-z0-.044), (x, .006, (H+z0)/2), m, .001, grain=2)
+        board((.018, D-.012, H-z0-.044), (x, .001, (H+z0)/2), m, .001, grain=2)
     w3 = (W_-.044-.036)/3
     k = 1
     for c in (-1, 0, 1):
@@ -60,6 +60,7 @@ def chest_oak():
     zs = [.125, .36, .575, .775, .955, 1.12]
     for z in zs[1:-1]:
         board((W_-.044, .02, .016), (0, -D/2+.012, z), m, .001)
+    board((W_-.044, .022, .034), (0, -D/2+.012, 1.133), m, .001)
     grid(W_-.044, -D/2+.001, zs, [1, 1, 1, 1, 2], D-.03, 'lip', m, lambda x, y, z: [cup(x+s, y, z, b, .095) for s in ((-.21, .21) if abs(x) < .01 else (0,))], gap=.0105)
     board((.018, .02, .15), (0, -D/2+.012, (zs[4]+zs[5])/2), m, .001, grain=2)
 
@@ -81,7 +82,10 @@ def dresser_shaker():
     arch = [(-W_/2+.05, .09), (-W_/2+.05, .02)]+[(-W_/2+.05+.09*(1-math.cos(a)), .02+.05*math.sin(a)) for a in (math.pi/2*i/8 for i in range(1, 9))]
     arch += [(-x, z) for x, z in arch[::-1]]
     prism(arch[::-1], .02, (0, -D/2+.008, 0), m, bevel=.002, grain=0)
-    zs = [.105, .355, .59, .815]
+    zs = [.105, .355, .59, .80]
+    board((W_-.1, .024, .034), (0, -D/2+.006, .8145), m, .002)
+    for x in (-1, 1):
+        board((.018, .020, .19), (x*(W_-.10)/6, -D/2+.012, .695), m, .001, grain=2)
     for z in zs[1:-1]:
         board((W_-.1, .02, .018), (0, -D/2+.012, z), m, .001)
     board((.03, .02, .49), (0, -D/2+.012, .345), m, .001, grain=2)
@@ -147,6 +151,7 @@ def lingerie():
     zs = [.152+(H-.152-.075)*(1-(1-i/n)**1.12) for i in range(n+1)]
     for z in zs[1:-1]:
         board((W_-.044, .02, .012), (0, -D/2+.012, z), m, .001)
+    board((W_-.044, .022, .03), (0, -D/2+.012, H-.062), m, .001)
     grid(W_-.052, -D/2+.001, zs, [1]*n, D-.03, 'lip', m, lambda x, y, z: bail(x, y, z+.012, b, .07), gap=.0085)
 
 
@@ -195,11 +200,11 @@ def shirt(x, y, z, mat, solid_=None, long=.62, seed=0):
     o.data.shade_smooth()
     # sleeves
     for s in (-1, 1):
-        P = [Vector((x, y+s*(.20-.0*t), z-.135-t*.02)) for t in (0,)]+[Vector((x+.01*math.sin(seed+t*3), y+s*(.235+.030*math.sin(t*2.2)), z-.15-t*.50)) for t in (0, .2, .4, .6, .8, 1)]
+        P = [Vector((x, y+s*(.20-.0*t), z-.135-t*.02)) for t in (0,)]+[Vector((x+.01*math.sin(seed+t*3), y+s*(.235+.016*math.sin(t*2.2)), z-.15-t*.50)) for t in (0, .2, .4, .6, .8, 1)]
         w = tube([tuple(p) for p in P], .030, mat, seg=20, name='sleeve')
         for v in w.data.vertices:
-            v.co.x = x+(v.co.x-x)*(.62+.2*math.sin(v.co.z*23+seed))
-            v.co.y += .006*math.sin(v.co.z*41+seed+v.co.x*30)
+            v.co.x = x+(v.co.x-x)*(.60+.05*math.sin(v.co.z*31+seed+v.co.y*40))
+            v.co.y += .0035*math.sin(v.co.z*47+seed+v.co.x*60)
     return o
 
 
@@ -247,7 +252,7 @@ def sliding():
             for k in (-1, 1):
                 board((w-.056, .024, .03), (x, y, z+k*(h/2-.015)), a, .002)
             if s < 0:
-                board((w-.05, .005, h-.05), (x, y-.004, z), METAL('mirror', '#eceeee', .02, .004), .0004)
+                board((w-.05, .005, h-.05), (x, y-.004, z), MIRROR(), .0004)
             else:
                 board((w-.05, .014, h-.05), (x, y, z), d, .0006, grain=2)
                 for q in (.333, .667):

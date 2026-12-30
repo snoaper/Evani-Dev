@@ -10,13 +10,14 @@ MAHOGANY, CHERRY = W('mahogany', 'mahogany', .26), W('cherry', 'cherry', .3)
 BLACK, ASH, BEECH, TEAK = W('ebonised-oak', 'black', .45), W('ash', 'ash', .5), W('beech', 'beech', .45), W('teak', 'teak', .45)
 INSIDE = W('drawer-birch', 'birch', .6)
 PAINT = lambda c='#e6e2d8', n='painted-wood': use(sf.painted(n, c))
-BRASS = lambda: use(sf.metal('aged-brass', '#c49a55', .28, .06))
-NICKEL = lambda: use(sf.metal('brushed-nickel', '#c3c0ba', .3, .05))
+BRASS = lambda: use(sf.metal('aged-brass', '#c49a55', .27, .032))
+NICKEL = lambda: use(sf.metal('brushed-nickel', '#c3c0ba', .28, .03))
 IRON = lambda: use(sf.metal('black-iron', '#211f1e', .5, .07, metallic=0.))
 LINEN = lambda n, c: use(sf.cloth(n, c, n=128, size=.128, slub=.24))
 COTTON = lambda n='white-cotton', c='#ebe8e1': use(sf.cloth(n, c, n=100, size=.05, slub=.12, rough=.82))
 SATEEN = lambda n, c: use(sf.cloth(n, c, 'satin', n=125, size=.05, slub=.10, rough=.48))
 VELVET = lambda n, c: use(sf.velvet(n, c))
+MIRROR = lambda: use(sf.plain('mirror', '#eef0f0', 0., 1.))
 KNIT = lambda name, c, **k: use(sf.knit(name, c, **k))
 WAFFLE = lambda n, c: use(sf.waffle(n, c))
 FLEECE = lambda name, c, **k: use(sf.fleece(name, c, **k))
@@ -293,7 +294,7 @@ def duvet(w, l, ztop, mat, rev, solids, side=.30, foot=.0, start=None, fold=.32,
             return (x, y0+a+skew*u*.08+r*math.sin(h), ztop+.05+r-r*math.cos(h)+k), (0, -math.sin(h), math.cos(h))
         return (x, y0+a+skew*u*.08-(s-math.pi*r), ztop+.05+2*r+k), (0, 0, -1)
     o = sheet(w+2*side, a+fold, step, mat, pose, thick, 'duvet', rev)
-    drape(o, solids, 1.7, bend=.02, pressure=4*pr, grow=.085, gap=.005,
+    drape(o, solids, 1.7, bend=.02, pressure=4*pr, grow=.085, gap=.014,
           fill=lambda p, q: thick*(.35+.75*abs(math.sin(math.pi*p/.44)*math.sin(math.pi*q/.44))**.5) if box else thick*.8)
     tidy(o, a+math.pi*r, seed)
     return o
@@ -471,7 +472,24 @@ def folded(w, d, t, layers, loc, mat, seed=0, rot=0, step=.018):
     b.width, b.segments, b.limit_method = t*.2, 2, 'ANGLE'
     apply(o)
     o.data.shade_smooth()
+    edges(o)
     return place(o, (loc[0], loc[1], loc[2]+t/2), (0, 0, rot))
+
+
+def edges(o):
+    """Give the cut edges of a thickened cloth their own flat mapping instead of one smeared thread."""
+    me = o.data
+    m = me.materials[0]
+    lay = me.uv_layers.active.data
+    for p in me.polygons:
+        q = [lay[i].uv.copy() for i in p.loop_indices]
+        a = abs(sum(q[i].x*q[i-1].y-q[i-1].x*q[i].y for i in range(len(q))))/2*m['tu']*m['tv']
+        if a < p.area*.4:
+            k = max(range(3), key=lambda i: abs(p.normal[i]))
+            u, v = [(1, 2), (0, 2), (0, 1)][k]
+            for i in p.loop_indices:
+                c = me.vertices[me.loops[i].vertex_index].co
+                lay[i].uv = (c[u]/m['tu'], c[v]/m['tv'])
 
 
 def headboard_pad(w, h, t, loc, mat, style, piping=None, n=6):
