@@ -796,12 +796,12 @@
    "tree"
   ],
   "size_m": [
-   6.226,
-   13.319,
-   5.797
+   6.238,
+   13.188,
+   6.798
   ],
-  "triangles": 39078,
-  "bytes": 2762160,
+  "triangles": 43210,
+  "bytes": 2858256,
   "own_textures": true
  },
  "snake-plant": {
