@@ -655,12 +655,12 @@
    "plant"
   ],
   "size_m": [
-   1.82,
-   1.32,
-   1.73
+   1.867,
+   0.978,
+   1.78
   ],
-  "triangles": 33064,
-  "bytes": 1804100,
+  "triangles": 42944,
+  "bytes": 2219076,
   "own_textures": true
  },
  "peace-lily": {
