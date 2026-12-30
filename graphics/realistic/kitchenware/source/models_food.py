@@ -59,8 +59,8 @@ def pear():
 @material
 def tomato_skin(n):
     big = n.noise(20, 4); g = n.attr('green'); st = n.noise(90, 3, at=n.stretch(n.lc, 1, 1, .15)); d = (1 - n.voro(900).step(.05, .2)) * .4
-    c = n.mix('#a5140c', '#c42a14', big.step(.3, .7)); c = n.mix(c, '#d2622a', (g + (st - .5) * .8).step(.35, 1.0) * .7); c = n.mix(c, '#d98a55', d * .3)
-    return dict(color=c, rough=.15 + n.noise(150, 3) * .1, height=big * .0007 + n.noise(800, 2) * .000015)
+    c = n.mix('#8c0d07', '#ad1d0d', big.step(.3, .7)); c = n.mix(c, '#d2622a', (g + (st - .5) * .8).step(.35, 1.0) * .7); c = n.mix(c, '#d98a55', d * .3)
+    return dict(color=c, rough=.16 + n.noise(150, 3) * .14 + n.noise(18, 4).step(.5, .7) * .08, height=big * .0009 + n.noise(80, 3) * .0003 + n.noise(800, 2) * .000015)
 
 @material
 def green_leaf(n):
@@ -81,8 +81,8 @@ def tomato():
 
 @material
 def pepper_skin(n):
-    big = n.noise(18, 4); c = n.mix('#b0120c', '#c9260f', big.step(.3, .7)); c = n.mix(c, '#c8501a', (n.attr('green') + (n.noise(50, 4) - .5)).step(.5, 1.1) * .6)
-    return dict(color=c, rough=.12 + n.noise(90, 4) * .12, height=big * .0011 + n.noise(120, 3) * .00015)
+    big = n.noise(18, 4); c = n.mix('#8f0b08', '#ab170b', big.step(.3, .7)); c = n.mix(c, '#c8501a', (n.attr('green') + (n.noise(50, 4) - .5)).step(.5, 1.1) * .6)
+    return dict(color=c, rough=.13 + n.noise(90, 4) * .16, height=big * .0014 + n.noise(75, 3) * .0005 + n.noise(420, 3) * .00004)
 
 @model('Red bell pepper', 'bell pepper capsicum red vegetable food fresh')
 def bell_pepper():
@@ -252,7 +252,6 @@ def egg_carton():
     o = skirt(W, D, .005); rows = [(0, .0004), (.0022, .0002), (.0030, -.0030), (.0026, -.0100), (.0012, -.0105), (.0010, -.0030), (0, -.0018)]; c = o / np.linalg.norm(o, axis=1)[:, None]; Part(np.vstack([np.c_[o + c * a, np.full(len(o), b)] for a, b in rows]), grid_faces(len(o), len(rows), True, True, flip=True), 'pulp', sharp=60)
     # open lid behind, hinged on the back edge
     H = .034; rows = [(0, 0), (-.001, H * .5), (-.004, H * .92), (-.010, H), (-.03, H + .0004), (-.045, H)]; rows2 = [(a - .0018, b - (.0018 if b > H * .9 else 0)) for a, b in rows[::-1]]
-    V = [np.c_[skirt(W + 2 * a, D + 2 * a, max(.012 + a * .5, .003))[:0] if False else np.zeros((0, 2)), np.zeros(0)] for a, b in []]
     def lp(a, b):
         w, d = W + 2 * a, D + 2 * a; k = fillet([(-w / 2, -d / 2, .009), (w / 2, -d / 2, .009), (w / 2, d / 2, .009), (-w / 2, d / 2, .009)], 6, True); return np.c_[k, np.full(len(k), b)]
     L = [lp(a, b) for a, b in rows + rows2]; mm = len(L[0]); F = grid_faces(mm, len(L), True, False); n1 = len(rows); F = F + [tuple(range((n1 - 1) * mm, n1 * mm)), tuple(range(n1 * mm, (n1 + 1) * mm))[::-1]]; F += grid_faces(mm, 2, True)[:0]
@@ -324,15 +323,15 @@ def mushroom():
     p = lathe(ring([(0, .0010), (.0070, .0006, .002), (.0078, .003, .002), (.0066, .012, .006), (.0074, .0195, .003), (.0165, .0215, .002), (.0205, .0190, .002), (.0232, .0212, .003), (.0228, .030, .010), (.0125, .0415, .014), (0, .0435)], .0012, 8), 'cap_skin', 132); r = rad(p); a = ang(p); z = p.v[:, 2]; p.set('gill', smooth(.0075, .0085, r) * (1 - smooth(.0192, .0202, r)) * (z < .0225) * (z > .0165)); p.set('t', a); p.v[:, :2] *= (1 + .018 * np.cos(2 * a) + .012 * np.cos(3 * a + 1))[:, None]; p.push(fbm(p.v, 70, 3) * .0006); p.rot('X', -64).rot('Z', 35); return dict(size=1024)
 
 @material
-def floret(n): f = n.noise(900, 3, .7); b = n.noise(45, 3); return dict(color=n.mix(n.ramp(n.attr('tip') * .5 + f * .35 + b * .25, (.25, '#12240b'), (.5, '#27481a'), (.85, '#446b2b')), '#7f9a4a', (1 - n.voro(1150).step(.08, .38)) * n.attr('tip').step(.1, .8) * .85), rough=.82, height=f * .0007 + (1 - n.voro(1150).step(.0, .55)) * .0013)
+def floret(n): f = n.noise(900, 3, .7); b = n.noise(45, 3); return dict(color=n.mix(n.ramp(n.attr('tip') * .5 + f * .35 + b * .25, (.2, '#0f1f0a'), (.45, '#264617'), (.8, '#4a7030')), '#7f9a4a', (1 - n.voro(1150).step(.08, .38)) * n.attr('tip').step(.1, .8) * .6), rough=.82, height=f * .0007 + (1 - n.voro(1150).step(.0, .55)) * .0013)
 @material
 def broccoli_stem(n): f = n.noise(160, 4, .6, at=n.stretch(n.lc, .2, 1, 1)); return dict(color=n.ramp(f, (.3, '#7f9c50'), (.7, '#a9bd77')), rough=.55, height=f * .0003)
 
 @model('Broccoli', 'broccoli vegetable green food fresh')
 def broccoli():
-    g = rng(6); sweep([(0, 0, 0), (.001, 0, .02), (0, 0, .055)], ellipse(1, 1, 30), 'broccoli_stem', 30, [.030, .032, .036]); N = 40; I = np.arange(N); ph = np.arccos(1 - (I + .5) / N * .93); th = I * 2.39996; C = np.stack([np.sin(ph) * np.cos(th), np.sin(ph) * np.sin(th), np.cos(ph) * .72], 1) * .052 + (0, 0, .062)
+    g = rng(6); sweep([(0, 0, 0), (.001, 0, .02), (0, 0, .055)], ellipse(1, 1, 30), 'broccoli_stem', 30, [.030, .032, .036]); N = 46; I = np.arange(N); ph = np.arccos(1 - (I + .5) / N * .93); th = I * 2.39996; C = np.stack([np.sin(ph) * np.cos(th), np.sin(ph) * np.sin(th), np.cos(ph) * .74], 1) * (.051 * (1 + g.normal(size=N) * .07))[:, None] + (0, 0, .060)
     for i, c in enumerate(C):
-        d = (c - (0, 0, .040)); d /= np.linalg.norm(d); s = .0125 * (1 + g.normal() * .14); sweep([(c[0] * .16, c[1] * .16, .046), c * (.55, .55, .8) + (0, 0, .006), c], .0050, 'broccoli_stem', 8, [1.1, 1, 1.4])
-        k = 46; J = np.arange(k); p1 = np.arccos(1 - 2 * (J + .5) / k); t1 = J * 2.39996; bump = np.stack([np.sin(p1) * np.cos(t1), np.sin(p1) * np.sin(t1), np.cos(p1)], 1)
-        q = fruit(lambda h: np.sin(h), lambda h: np.cos(h), 'floret', None, 30, 21); u = q.v / np.linalg.norm(q.v, axis=1)[:, None]; so = np.sort(u @ bump.T, 1); m = so[:, -1] + .25 * (so[:, -2] - .93); h = np.clip((m - .925) / .075, 0, 1) ** .6; q.v = u * (s * (.92 + .13 * h))[:, None] * (1, 1, .85); q.set('tip', h); q.rot('Z', g.random() * 360); R = np.array(Vector((0, 0, 1)).rotation_difference(Vector(d)).to_matrix()); q.v = q.v @ R.T + c; q.lc = q.v.copy()
+        d = (c - (0, 0, .040)); d /= np.linalg.norm(d); s = .0112 * (1 + g.normal() * .20); sweep([(c[0] * .16, c[1] * .16, .046), c * (.55, .55, .8) + (0, 0, .006), c], .0050, 'broccoli_stem', 8, [1.1, 1, 1.4])
+        q = fruit(lambda h: np.sin(h), lambda h: np.cos(h), 'floret', None, 34, 22); u = q.v / np.linalg.norm(q.v, axis=1)[:, None]
+        lump = fbm(u, 1.7, 2, i * 1.7) * .20 + fbm(u, 4.5, 2, i + .5) * .10; q.v = u * (s * (1 + lump))[:, None] * (1, 1, .80); q.set('tip', np.clip(.5 + lump * 2.6, 0, 1)); q.rot('Z', g.random() * 360); R = np.array(Vector((0, 0, 1)).rotation_difference(Vector(d)).to_matrix()); q.v = q.v @ R.T + c; q.lc = q.v.copy()
     return dict(size=2048)
