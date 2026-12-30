@@ -277,7 +277,7 @@
   "triangles": 97498
  },
  "cruiser-motorcycle": {
-  "bytes": 2888704,
+  "bytes": 2888948,
   "own_textures": true,
   "size_m": [
    0.822,
@@ -318,7 +318,7 @@
   "triangles": 97498
  },
  "dirt-motorcycle": {
-  "bytes": 3374540,
+  "bytes": 3370348,
   "own_textures": true,
   "size_m": [
    0.783,
@@ -575,7 +575,7 @@
   "triangles": 97497
  },
  "motor-scooter": {
-  "bytes": 2685816,
+  "bytes": 2681016,
   "own_textures": true,
   "size_m": [
    0.822,
@@ -615,7 +615,7 @@
   "triangles": 98870
  },
  "naked-motorcycle": {
-  "bytes": 3162024,
+  "bytes": 3159348,
   "own_textures": true,
   "size_m": [
    0.822,
@@ -873,7 +873,7 @@
   "triangles": 97500
  },
  "sports-motorcycle": {
-  "bytes": 3095484,
+  "bytes": 3097804,
   "own_textures": true,
   "size_m": [
    0.822,

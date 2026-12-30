@@ -72,9 +72,9 @@ def exhaust(at, r=.032):
     """Tail pipes under the rear bumper."""
     def f(m, ends, side, top):
         for yy, z in at:
-            q = next((v for v in (ends[1](yy, z + d / 100) for d in range(0, 40, 2)) if v is not None), -2)
+            q = min([v for v in (ends[1](yy, z + r * d / 4) for d in range(-4, 9)) if v is not None] or [-2]) - .030
             m.join(lathe([(r - .003, .10), (r - .003, .0), (r, -.002), (r + .002, .002), (r + .002, .10)][::-1], 'chrome', 28, 'x'), at=(q + .01, yy, z))
-            m.join(lathe([(0, .0), (r, .0)][::-1], 'liner', 20, 'x'), at=(q + .08, yy, z))
+            m.join(lathe([(0, .0), (r, .0)][::-1], 'liner', 20, 'x'), at=(q + .027, yy, z))
     return f
 
 

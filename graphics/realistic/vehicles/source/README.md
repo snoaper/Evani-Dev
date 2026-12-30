@@ -49,9 +49,9 @@ All 50 first drafts are built.
 | coach | 2 of 5 |
 | compact-suv | 2 of 5 |
 | concrete-mixer | 2 of 5 |
-| cruiser-motorcycle | 2 of 5 |
+| cruiser-motorcycle | 3 of 5 |
 | curtain-truck | 2 of 5 |
-| dirt-motorcycle | 2 of 5 |
+| dirt-motorcycle | 3 of 5 |
 | double-decker-bus | 2 of 5 |
 | electric-bicycle | 2 of 5 |
 | electric-scooter | 3 of 5 |
@@ -64,9 +64,9 @@ All 50 first drafts are built.
 | forklift | 3 of 5 |
 | golf-cart | 3 of 5 |
 | minibus | 2 of 5 |
-| motor-scooter | 2 of 5 |
+| motor-scooter | 3 of 5 |
 | mountain-bicycle | 2 of 5 |
-| naked-motorcycle | 2 of 5 |
+| naked-motorcycle | 3 of 5 |
 | off-roader | 2 of 5 |
 | panel-van | 2 of 5 |
 | parcel-van | 2 of 5 |
@@ -79,7 +79,7 @@ All 50 first drafts are built.
 | semi-tractor | 2 of 5 |
 | skateboard | 3 of 5 |
 | sports-coupe | 2 of 5 |
-| sports-motorcycle | 2 of 5 |
+| sports-motorcycle | 3 of 5 |
 | tandem-bicycle | 2 of 5 |
 | taxi | 2 of 5 |
 | tipper-truck | 2 of 5 |

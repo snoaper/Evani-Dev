@@ -72,6 +72,8 @@ def slim(mesh, target, bend=.16):
             cost = off + bend * ln * math.sqrt(max(turn, 0)) + ln * .004
             if turn > .06 and not hard:           # a panel point may not take the shading of an edge
                 cost += ln * min(turn * 4, 2)
+            if turn > .35:                            # nor may a panel's edge take that of the lip folded behind it
+                cost += .05
             if hard:
                 w = vs[hard[0] if u == hard[1] else hard[1]]
                 e = (q[0] - w[0], q[1] - w[1], q[2] - w[2])

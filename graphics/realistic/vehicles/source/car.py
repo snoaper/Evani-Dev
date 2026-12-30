@@ -424,7 +424,21 @@ def build(s):
             rest.join(Mesh().join(mirror(s['mirror_mat'])).part(f'{names[0]}_l'), at=(x, k * (side(x - .02, z + .01, half - .1) + .095), z), mirror=k < 0)
         for x in axles:
             rest.join(stop, at=(x, k * (track - .010), wr), mirror=k < 0)
+    roof = None if s['chop'] else Probe(shells, 2)
     for i, (x, y, high) in enumerate(s['seats']):
+        for _ in range(8 if roof else 0):        # keep head restraints and seat backs clear of the roof and rear window
+            up, poke = s['floor'] + s['seat_up'] + .24, 0
+            for u, wide in ((high + .23, .14), (high + .02, .20)):
+                for back in (-.02, -.075):
+                    for dy in (-wide, 0, wide):
+                        over = roof(x - .215 - .276 * u + back, y + dy)
+                        poke = max(poke, up + .961 * u + .035 - over) if over is not None else poke
+            if poke <= 0:
+                break
+            if high > .44:
+                high = max(high - poke - .005, .44)
+            else:
+                x += .03
         rest.join(seat(s['seat_mat'], high, 3400 if i < 3 or len(s['seats']) < 7 else 1500), at=(x, y, s['floor'] + s['seat_up']))
     if s['dash']:
         x, z = s['dash']
@@ -466,6 +480,14 @@ def build(s):
     for t in rest.t:
         count[t[3].partition('@')[2]] = count.get(t[3].partition('@')[2], 0) + 1
     used = len(rest.t) + 2 * len(axles) * len(w.t) + sum(count[p] for _, p, _, _ in more) - sum(count[p] for p in {q[1] for q in more})
+    want = 2 * 15000                             # keep enough triangles for the bodywork; thin the fittings instead
+    if s['limit'] - used < want:
+        fixed, loose = Mesh(), Mesh()
+        for o, some in ((fixed, [t for t in rest.t if '@' not in t[3]]), (loose, [t for t in rest.t if '@' in t[3]])):
+            o.v, o.n, o.uv, o.t = list(rest.v), list(rest.n), dict(rest.uv), some
+        over = want - (s['limit'] - used)
+        rest = slim(fixed, max(len(fixed.t) - over, 8000)).join(loose)
+        used -= over
     slim(car, max(int((s['limit'] - used) / 2), 9000))
     car = car.both().join(rest).join(w.part('wheel'))
     pivots = {'wheel': (0, 0, 0)}
