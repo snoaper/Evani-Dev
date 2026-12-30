@@ -220,11 +220,11 @@
   ],
   "size_m": [
    0.328,
-   0.032,
+   0.033,
    0.146
   ],
   "triangles": 5962,
-  "bytes": 609916,
+  "bytes": 754580,
   "sources": {},
   "own_textures": true
  },
@@ -297,11 +297,11 @@
   ],
   "size_m": [
    0.259,
-   0.232,
+   0.237,
    0.07
   ],
-  "triangles": 26232,
-  "bytes": 1194752,
+  "triangles": 29452,
+  "bytes": 1528144,
   "moving_parts": [
    "chuck",
    "battery"
