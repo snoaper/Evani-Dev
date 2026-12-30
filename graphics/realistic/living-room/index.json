@@ -74,7 +74,7 @@
    0.454
   ],
   "triangles": 45140,
-  "bytes": 1637876,
+  "bytes": 1392552,
   "sources": {},
   "own_textures": true
  },
@@ -93,8 +93,8 @@
    1.363,
    0.85
   ],
-  "triangles": 69938,
-  "bytes": 4313332,
+  "triangles": 66876,
+  "bytes": 4503332,
   "sources": {},
   "own_textures": true
  },
@@ -150,8 +150,8 @@
    1.75,
    0.194
   ],
-  "triangles": 69680,
-  "bytes": 2955788,
+  "triangles": 59968,
+  "bytes": 2713620,
   "sources": {},
   "own_textures": true
  },
@@ -249,8 +249,8 @@
    1.12,
    0.385
   ],
-  "triangles": 69632,
-  "bytes": 4421416,
+  "triangles": 59728,
+  "bytes": 3942248,
   "sources": {},
   "own_textures": true
  },
@@ -269,8 +269,8 @@
    1.972,
    0.508
   ],
-  "triangles": 69282,
-  "bytes": 2351896,
+  "triangles": 64014,
+  "bytes": 2235372,
   "sources": {},
   "own_textures": true
  },
@@ -288,8 +288,8 @@
    1.109,
    0.362
   ],
-  "triangles": 69984,
-  "bytes": 2795980,
+  "triangles": 59068,
+  "bytes": 2287092,
   "sources": {},
   "own_textures": true
  },
@@ -348,7 +348,7 @@
    0.447
   ],
   "triangles": 18430,
-  "bytes": 1213356,
+  "bytes": 1202844,
   "sources": {},
   "own_textures": true
  },
@@ -368,7 +368,7 @@
    0.209
   ],
   "triangles": 34274,
-  "bytes": 1922828,
+  "bytes": 1677504,
   "sources": {},
   "own_textures": true
  },
@@ -406,8 +406,8 @@
    1.926,
    0.433
   ],
-  "triangles": 69970,
-  "bytes": 2911572,
+  "triangles": 59906,
+  "bytes": 2416960,
   "sources": {},
   "own_textures": true
  },
@@ -446,8 +446,8 @@
    1.803,
    0.412
   ],
-  "triangles": 69084,
-  "bytes": 2575148,
+  "triangles": 59692,
+  "bytes": 2069456,
   "sources": {},
   "own_textures": true
  },
@@ -544,8 +544,8 @@
    1.531,
    0.32
   ],
-  "triangles": 74492,
-  "bytes": 4069468,
+  "triangles": 59888,
+  "bytes": 3250260,
   "sources": {},
   "own_textures": true
  },
@@ -603,7 +603,7 @@
    0.286
   ],
   "triangles": 38612,
-  "bytes": 1339072,
+  "bytes": 1321628,
   "sources": {},
   "own_textures": true
  },
@@ -622,7 +622,7 @@
    0.85
   ],
   "triangles": 28040,
-  "bytes": 1667016,
+  "bytes": 1399412,
   "sources": {},
   "own_textures": true
  },
@@ -641,8 +641,8 @@
    1.115,
    0.665
   ],
-  "triangles": 69998,
-  "bytes": 2871060,
+  "triangles": 59590,
+  "bytes": 2617088,
   "sources": {},
   "own_textures": true
  },
@@ -701,7 +701,7 @@
    0.32
   ],
   "triangles": 55332,
-  "bytes": 2656096,
+  "bytes": 2410772,
   "sources": {},
   "own_textures": true
  },
@@ -778,8 +778,8 @@
    0.898,
    0.438
   ],
-  "triangles": 69916,
-  "bytes": 2266660,
+  "triangles": 59868,
+  "bytes": 2035232,
   "sources": {},
   "own_textures": true
  },
@@ -856,8 +856,8 @@
    0.762,
    0.462
   ],
-  "triangles": 69908,
-  "bytes": 2276228,
+  "triangles": 59988,
+  "bytes": 2035972,
   "sources": {},
   "own_textures": true
  },
@@ -915,7 +915,7 @@
    0.424
   ],
   "triangles": 25672,
-  "bytes": 1539320,
+  "bytes": 1293996,
   "sources": {},
   "own_textures": true
  },
@@ -973,7 +973,7 @@
    0.58
   ],
   "triangles": 38260,
-  "bytes": 1899184,
+  "bytes": 1653860,
   "sources": {},
   "own_textures": true
  },
@@ -1012,8 +1012,8 @@
    1.262,
    0.444
   ],
-  "triangles": 68716,
-  "bytes": 1972624,
+  "triangles": 59980,
+  "bytes": 1759652,
   "sources": {},
   "own_textures": true
  },
@@ -1052,7 +1052,7 @@
    0.84
   ],
   "triangles": 57586,
-  "bytes": 3075484,
+  "bytes": 3061408,
   "sources": {},
   "own_textures": true
  },

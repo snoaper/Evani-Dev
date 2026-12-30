@@ -170,7 +170,7 @@ def write(id, title, tags, objs, mats):
         L, M = np.array(o.location, float), o.rot
         for m, p, n, u in baked(o): B[o.name].append([m, p, n, u]); world.append(p)
     W = np.concatenate(world); lo, hi = W.reshape(-1, 3).min(0), W.reshape(-1, 3).max(0); shift = np.array([-(lo[0]+hi[0])/2, -(lo[1]+hi[1])/2, -lo[2]]); size = hi-lo
-    lim = max(.06, float(size.max())/22); room = 70000-len(W); bufs = []; views = []; acc = []; J = {'asset': {'version': '2.0', 'generator': 'Lexi-assets living-room builder'}, 'scene': 0, 'scenes': [{'nodes': []}], 'nodes': [], 'meshes': [], 'materials': [], 'textures': [], 'images': [], 'samplers': [{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 10497, 'wrapT': 10497}]}
+    lim = max(.06, float(size.max())/22); room = 60000-len(W); bufs = []; views = []; acc = []; J = {'asset': {'version': '2.0', 'generator': 'Lexi-assets living-room builder'}, 'scene': 0, 'scenes': [{'nodes': []}], 'nodes': [], 'meshes': [], 'materials': [], 'textures': [], 'images': [], 'samplers': [{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 10497, 'wrapT': 10497}]}
     off = [0]; ext = set()
 
     def view(b, target=None):

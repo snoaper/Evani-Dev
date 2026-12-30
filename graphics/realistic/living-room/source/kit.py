@@ -16,6 +16,7 @@ from surfaces import KINDS, maps, noise as _field
 
 R = random.Random(1)
 MATS = {}
+WOODS = ('oak', 'ash', 'walnut', 'mahogany', 'maple', 'pine', 'planks')
 OBJS = []
 
 
@@ -29,13 +30,13 @@ def reset(seed=1):
     np.random.seed(seed)
 
 
-def mat(name, tex=None, tint=None, gain=1, rough=None, metal=0, nor=1.0, color=(.8, .8, .8), tile=None, glass=False, emit=None, size=1024):
+def mat(name, tex=None, tint=None, gain=1, rough=None, metal=0, nor=1.0, color=(.8, .8, .8), tile=None, glass=False, emit=None, size=1024, shade=None):
     """Generated surface `tex` (surfaces.KINDS) coloured to `tint` (sRGB), or a plain one from color, rough and metal."""
     if name in MATS:
         return MATS[name]
     m = Mat(); m.name, m.normal, m.glass, m.emit, m.metal = name, nor, glass, emit, metal
     m.maps = maps(tex, tint, gain, rough or 1, 512 if name.endswith('-throw') else size) if tex else None
-    m.color = (1, 1, 1) if tex else tuple(c ** 2.2 for c in color); m.rough = 1 if tex else .5 if rough is None else rough; m.metal = 1 if tex else metal
+    m.kind = tex; m.color = tuple(shade or (1, 1, 1)) if tex else tuple(c ** 2.2 for c in color); m.rough = 1 if tex else .5 if rough is None else rough; m.metal = 1 if tex else metal
     m.sheen = {'velvet': .75, 'boucle': .3, 'felt': .3, 'herringbone': .22, 'basket': .15, 'linen': .12}.get(tex, 0); m.tint = tint
     m.tile = tile or (KINDS[tex][1] if tex else 1)
     MATS[name] = m
@@ -61,7 +62,7 @@ def _lines(s, r, seg, res):
     mid = [i0+(-2*i0)*k/n for k in range(n+1)]
     return e+mid+[-x for x in reversed(e)] if r > 0 else mid
 
-def gridbox(size, r=0, seg=3, res=None, grain=None):
+def gridbox(size, r=0, seg=3, res=None, grain=None, sawn=False):
     """Rounded box as one closed quad mesh. Returns v, f, uv (metres), normals, seam loops."""
     L = [_lines(s, r, seg, res) for s in size]; ids = {}; v = []; nrm = []
     half = [s/2 for s in size]
@@ -90,7 +91,7 @@ def gridbox(size, r=0, seg=3, res=None, grain=None):
                         p = [0]*3; p[ax] = sgn*half[ax]; p[a] = L[a][i+di]; p[b] = L[b][j+dj]; q.append(p)
                     if sgn < 0: q.reverse()
                     f.append([vid(p) for p in q])
-                    uv += [(p[U]+off[0]+ax*.37, p[V]+off[1]) for p in q]
+                    uv += [(p[U]+off[0]+ax*.37, p[V]*(.18 if sawn and ax == long else 1)+off[1]) for p in q]
     return v, f, uv, nrm
 
 def put(o, at=(0,0,0), rot=(0,0,0)):
@@ -98,7 +99,7 @@ def put(o, at=(0,0,0), rot=(0,0,0)):
 
 def block(size, m, at=(0,0,0), rot=(0,0,0), r=.003, seg=2, grain=None, name='block', res=None):
     if res is None and max(size) > .2 and sorted(size)[1] > .06: res = .085       # points for the baked shading to live on
-    v, f, uv, n = gridbox(size, min(r, min(size)*.49), seg, res, grain)
+    v, f, uv, n = gridbox(size, min(r, min(size)*.49), seg, res, grain, getattr(m, 'kind', None) in WOODS)
     o = mesh(name, v, f, uv, m, n if r > 0 else None)
     if r <= 0: o.angle = .5
     return put(o, at, rot)
@@ -121,7 +122,7 @@ def turned(P, lo=5, hi=42):
 
 def lathe(prof, m, at=(0,0,0), rot=(0,0,0), n=32, name='turned'):
     """prof: [(radius, z)] bottom to top."""
-    prof = turned(prof); v = []; f = []; uv = []; s = [0]
+    prof = turned(prof) if n > 12 else prof; v = []; f = []; uv = []; s = [0]
     for (a, b), (c, d) in zip(prof, prof[1:]): s.append(s[-1]+math.hypot(c-a, d-b))
     rm = max(p[0] for p in prof); W = len(prof)
     for i in range(n):
@@ -336,10 +337,10 @@ def dark(): return mat('shadow-lining', color=(.12, .11, .10), rough=.95)
 def _noise(n, beta, seed): return _field(n, beta, seed)
 
 
-def own(name, key, make, tile=1., rough=.5):
+def own(name, key, make, tile=1., rough=.5, quality=88):
     """Material from a picture painted by make()."""
     if name in MATS: return MATS[name]
-    m = mat(name, rough=rough); f = io.BytesIO(); make().save(f, 'JPEG', quality=90); m.maps = {'color': f.getvalue()}; m.color, m.tile = (1, 1, 1), tile; return m
+    m = mat(name, rough=rough); f = io.BytesIO(); make().save(f, 'JPEG', quality=quality); m.maps = {'color': f.getvalue()}; m.color, m.tile = (1, 1, 1), tile; return m
 
 
 def marble(dark=False):
@@ -413,7 +414,7 @@ def spines():
             for y0, sg in ((i*H//2, 1), ((i+1)*H//2-1, -1)):
                 for k in range(9): a[y0+sg*k] += (150-a[y0+sg*k])*np.clip(.5-k*.055+n[y0+sg*k, :, None]*.2, 0, .6)
         return Image.fromarray(np.clip(a, 0, 255).astype('uint8'))
-    return own('book-cloth', 'spines2', make, 1, .72)
+    return own('book-cloth', 'spines2', make, 1, .72, 78)
 
 
 def book(at, w, h, d, i, rot=(0, 0, 0)):
