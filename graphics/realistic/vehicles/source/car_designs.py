@@ -50,6 +50,20 @@ def cowl(points):
     return (outline(sym(points, 1), (0, 1)), 'trim', UP)
 
 
+def checks(z, h, size, x0, x1, one, two, rows=1):
+    """Reflective blocks along the side in two colours."""
+    def tile(q, k):
+        return (abs((q / k + .5) % 2 - 1) - .5) * k
+
+    def f(v):
+        a, b = tile(v[0] + 20, size), tile(v[2] - z, h * 2 / rows)
+        return a if rows == 1 else max(min(a, b), -max(a, b))
+
+    def band(v):
+        return max(abs(v[2] - z) - h, x1 - v[0], v[0] - x0)
+    return [(lambda v: max(f(v), band(v)), one, SIDE), (band, two, SIDE)]
+
+
 def valance(w0, w1, z, mat='trim'):
     return (outline([(-w0, .0), (w0, .0), (w1, z, .04), (-w1, z, .04)], (1, 2)), mat, BACK)
 
@@ -175,7 +189,7 @@ BASE = dict(
     seats=[(-.05, .37, .64), (-.05, -.37, .64), (-.92, .37, .56), (-.92, 0, .56), (-.92, -.37, .56)], seat_mat='cloth', seat_up=.05,
     dash=(.80, .84), drive_y=.37, console=True, well=(1.0, -1.75, .70),
     wipers=[(.62, -.02, .960, .025), (.03, -.52, .985, -.015)], plates=(.56, .70),
-    half_extra=None, extra=(), chop=(), bed=(), paints=())
+    half_extra=None, extra=(), chop=(), bed=(), paints=(), skirt=None, more=None)
 
 
 CARS = {
@@ -190,7 +204,7 @@ CARS = {
                 [(2.3, .19), (1.8, .155), (.9, .16), (-.9, .165), (-1.8, .2), (-2.4, .28)],
                 [(2.35, .945), (1.7, .985), (.9, 1), (-.9, 1), (-1.7, .985), (-2.45, .93)], corner=(.66, .50)),
         cab=cab(1.27, 1.10, -1.98, 1.02, .838, .215, [(.5, 1.36), (.2, 1.42), (-.25, 1.45), (-.7, 1.435), (-1.0, 1.40)], q=1.1, corner=(.62, .30)),
-        side_glass=[[(.68, .962, .02), (.42, 1.11, .3), (-.13, 1.312, .12), (-.5, 1.352, .4), (-.95, 1.325, .2), (-1.26, 1.18, .10), (-1.40, 1.055, .03), (-.4, .985, .8)]],
+        side_glass=[[(.68, .962, .02), (.42, 1.11, .3), (-.13, 1.312, .12), (-.5, 1.352, .4), (-.95, 1.325, .2), (-1.20, 1.18, .10), (-1.30, 1.055, .03), (-.4, .985, .8)]],
         glass_frame='gloss', pillars=[(-.236, -.290, .034), (-1.190, -1.120, .026)],
         screen=[(.69, .93, .05), (.535, 1.365, .06), (0, 1.39, .6)], rear_glass=[(.61, 1.045, .07), (.47, 1.345, .07), (0, 1.362, .6)],
         head=[(38, [(.40, .650, .02), (.86, .668, .05), (1.18, .765, .015), (.92, .775, .3), (.42, .722, .02)])],
@@ -391,7 +405,7 @@ CARS['pickup-truck'] = like(
 CARS['police-car'] = like(
     'estate-car', title='Police car', tags=['car', 'police', 'emergency', 'patrol', 'estate'], colours={**paint(.72, .73, .74, .35, .05), 'stripe': ((.012, .045, .30), .4, 0, dict(coat=.6)), 'stripe2': ((.70, .72, .05), .4, 0, dict(coat=.6))},
     paints=('stripe', 'stripe2'), rim=(5, 'other', 'rimblack', .022),
-    zones=[*CARS['executive-saloon']['zones'], (lambda v: max(abs(v[2] - .605) - .085, (int((v[0] + 9) / .34) % 2) - .5), 'stripe', SIDE), (lambda v: abs(v[2] - .605) - .085, 'stripe2', SIDE)],
+    zones=[*CARS['executive-saloon']['zones'], *checks(.605, .085, .34, 1.02, -2.02, 'stripe', 'stripe2')],
     extra=[bar(-.35, .56), exhaust([(-.60, .27)], .030)])
 
 CARS['taxi'] = like(

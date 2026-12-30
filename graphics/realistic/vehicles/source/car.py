@@ -109,7 +109,8 @@ def build(s):
     """Design to (mesh, pivots, wheel copies)."""
     from car_designs import BASE
     s = {**BASE, **s}
-    (fx, rx), wr = s['axles'][:2], s['tyre'][0]
+    fx, rx, wr = s['axles'][0], s['axles'][-1], s['tyre'][0]
+    skirt = s['floor'] if s['skirt'] is None else s['skirt']
     axles, belt, half = s['axles'], s['belt'], s['half']
     arch = wr + s['arch']
     low = {'corner': (.62, .46), 'power': (2.35, 2.7), 'fillet': .055, 'crown': .035, 'rows': 30,
@@ -146,7 +147,7 @@ def build(s):
         tub.t = [(p, r, q, m) for p, q, r, m in tub.t]
         tub.n = [tuple(-q for q in n) for n in tub.n]
         tub.join(lathe([(a, half - top - .14), (.0, half - top - .14)], 'liner', 48))
-        tub.t = [t for t in tub.t if all(tub.v[i][2] > s['floor'] - wr - .02 for i in t[:3])]
+        tub.t = [t for t in tub.t if all(tub.v[i][2] > skirt - wr - .02 for i in t[:3])]
         body.join(tub, at=(x, 0, wr))
 
     # Glass: a black printed band, then the pane
@@ -231,8 +232,8 @@ def build(s):
     if cabin:
         red.join(pick(cabin, 'redlens'))
     for m in shells:
-        m.lip(('paint', *s['paints']), .018, .0012, steps=1, to='gap', keep=lambda p: p[1] > .001 and p[2] > s['floor'] and min(circle(x, wr, arch)(p) for x in axles) > .004)
-        m.lip(('trim', 'gloss'), .019, .001, steps=1, keep=lambda p: p[1] > .001 and p[2] > s['floor'] and all(abs(f(p)) > .012 for f, *_ in openings))
+        m.lip(('paint', *s['paints']), .018, .0012, steps=1, to='gap', keep=lambda p: p[1] > .001 and p[2] > skirt and min(circle(x, wr, arch)(p) for x in axles) > .004)
+        m.lip(('trim', 'gloss'), .019, .001, steps=1, keep=lambda p: p[1] > .001 and p[2] > skirt and all(abs(f(p)) > .012 for f, *_ in openings))
         m.push('glass', -.0025)
         if s['side_pane'] == 'darkglass':
             m.push('darkglass', -.0025)
@@ -328,11 +329,15 @@ def build(s):
             rest.join(pad((.022, .54, .13), .004, 'black'), at=(x + k * .002, 0, z))
     if s['extra']:
         [f(rest, ends, side, Probe(shells, 2)) for f in s['extra']]
+    more = s['more'](rest) if s['more'] else []   # extra moving parts: (name, part, place, half turn)
     rim_ = s['rim']
     w = Mesh().join(wheel(*s['tyre'], *rim_))
     slim(w, 6600 if len(axles) == 2 else 5000)
-    used = len(rest.t) + 2 * len(axles) * len(w.t)
-    slim(car, int((s['limit'] - used) / 2))
+    count = {}
+    for t in rest.t:
+        count[t[3].partition('@')[2]] = count.get(t[3].partition('@')[2], 0) + 1
+    used = len(rest.t) + 2 * len(axles) * len(w.t) + sum(count[p] for _, p, _, _ in more) - sum(count[p] for p in {q[1] for q in more})
+    slim(car, max(int((s['limit'] - used) / 2), 9000))
     car = car.both().join(rest).join(w.part('wheel'))
     pivots = {'wheel': (0, 0, 0)}
     for name, (x, z) in zip(names, s['hinges']):
@@ -340,12 +345,13 @@ def build(s):
             pivots[f'{name}_{e}'] = (x, k * (half - .035), z)
     ends = ['front', 'rear', 'rear2'] if len(axles) < 4 else ['front', 'front2', 'rear', 'rear2']
     wheels = [(f'wheel_{n}_{e}', 'wheel', (x, k * track, wr), k < 0)
-              for n, x in zip(ends, axles) for e, k in (('l', 1), ('r', -1))]
+              for n, x in zip(ends, axles) for e, k in (('l', 1), ('r', -1))] + more
+    pivots.update({p: (0, 0, 0) for _, p, _, _ in more})
     return car, pivots, wheels
 
 
 if __name__ == '__main__':
-    import van_designs                           # noqa: F401  (adds the vans)
+    import truck_designs, van_designs            # noqa: F401,E401  (they add their vehicles)
     from car_designs import BASE, CARS
     from finish import write
     for id in sys.argv[1:] or CARS:

@@ -1,4 +1,23 @@
 {
+ "ambulance": {
+  "title": "Ambulance",
+  "tags": [
+   "ambulance",
+   "emergency",
+   "medical",
+   "van",
+   "vehicle"
+  ],
+  "size_m": [
+   2.318,
+   2.7,
+   5.493
+  ],
+  "triangles": 97500,
+  "bytes": 2710616,
+  "sources": {},
+  "own_textures": true
+ },
  "bmx-bicycle": {
   "title": "BMX bicycle",
   "tags": [
@@ -16,6 +35,46 @@
   ],
   "triangles": 66720,
   "bytes": 2356784,
+  "sources": {},
+  "own_textures": true
+ },
+ "box-truck": {
+  "title": "Box delivery truck",
+  "tags": [
+   "box",
+   "delivery",
+   "goods",
+   "lorry",
+   "truck",
+   "vehicle"
+  ],
+  "size_m": [
+   3.03,
+   3.465,
+   7.33
+  ],
+  "triangles": 97498,
+  "bytes": 2824156,
+  "sources": {},
+  "own_textures": true
+ },
+ "camper-van": {
+  "title": "Camper van",
+  "tags": [
+   "camper",
+   "holiday",
+   "motorhome",
+   "pop-top",
+   "van",
+   "vehicle"
+  ],
+  "size_m": [
+   2.316,
+   2.514,
+   4.989
+  ],
+  "triangles": 97500,
+  "bytes": 2729596,
   "sources": {},
   "own_textures": true
  },
@@ -95,6 +154,46 @@
   ],
   "triangles": 97500,
   "bytes": 2834504,
+  "sources": {},
+  "own_textures": true
+ },
+ "cruiser-motorcycle": {
+  "title": "Cruiser motorcycle",
+  "tags": [
+   "chrome",
+   "cruiser",
+   "motorbike",
+   "motorcycle",
+   "v-twin",
+   "vehicle"
+  ],
+  "size_m": [
+   0.825,
+   1.338,
+   2.354
+  ],
+  "triangles": 78960,
+  "bytes": 2674184,
+  "sources": {},
+  "own_textures": true
+ },
+ "dirt-motorcycle": {
+  "title": "Off-road motorcycle",
+  "tags": [
+   "dirt",
+   "motocross",
+   "motorbike",
+   "motorcycle",
+   "off-road",
+   "vehicle"
+  ],
+  "size_m": [
+   0.783,
+   1.227,
+   2.152
+  ],
+  "triangles": 90048,
+  "bytes": 2912592,
   "sources": {},
   "own_textures": true
  },
@@ -198,6 +297,46 @@
   "sources": {},
   "own_textures": true
  },
+ "minibus": {
+  "title": "Minibus",
+  "tags": [
+   "bus",
+   "minibus",
+   "passenger",
+   "shuttle",
+   "van",
+   "vehicle"
+  ],
+  "size_m": [
+   2.317,
+   2.52,
+   5.494
+  ],
+  "triangles": 97500,
+  "bytes": 2919668,
+  "sources": {},
+  "own_textures": true
+ },
+ "motor-scooter": {
+  "title": "Motor scooter",
+  "tags": [
+   "city",
+   "moped",
+   "motorcycle",
+   "scooter",
+   "step-through",
+   "vehicle"
+  ],
+  "size_m": [
+   0.825,
+   1.1,
+   1.854
+  ],
+  "triangles": 70836,
+  "bytes": 2309560,
+  "sources": {},
+  "own_textures": true
+ },
  "mountain-bicycle": {
   "title": "Mountain bicycle",
   "tags": [
@@ -215,6 +354,25 @@
   ],
   "triangles": 86856,
   "bytes": 2969428,
+  "sources": {},
+  "own_textures": true
+ },
+ "naked-motorcycle": {
+  "title": "Street motorcycle",
+  "tags": [
+   "motorbike",
+   "motorcycle",
+   "naked",
+   "street",
+   "vehicle"
+  ],
+  "size_m": [
+   0.825,
+   1.197,
+   2.035
+  ],
+  "triangles": 82832,
+  "bytes": 2735392,
   "sources": {},
   "own_textures": true
  },
@@ -277,6 +435,26 @@
   "sources": {},
   "own_textures": true
  },
+ "police-car": {
+  "title": "Police car",
+  "tags": [
+   "car",
+   "emergency",
+   "estate",
+   "patrol",
+   "police",
+   "vehicle"
+  ],
+  "size_m": [
+   1.963,
+   1.57,
+   4.76
+  ],
+  "triangles": 97500,
+  "bytes": 2724592,
+  "sources": {},
+  "own_textures": true
+ },
  "road-bicycle": {
   "title": "Road racing bicycle",
   "tags": [
@@ -310,11 +488,11 @@
   ],
   "size_m": [
    2.116,
-   1.287,
+   1.269,
    4.366
   ],
-  "triangles": 97498,
-  "bytes": 2647668,
+  "triangles": 97500,
+  "bytes": 2655020,
   "sources": {},
   "own_textures": true
  },
@@ -338,6 +516,26 @@
   "sources": {},
   "own_textures": true
  },
+ "sports-motorcycle": {
+  "title": "Sports motorcycle",
+  "tags": [
+   "faired",
+   "motorbike",
+   "motorcycle",
+   "racing",
+   "sports",
+   "vehicle"
+  ],
+  "size_m": [
+   0.825,
+   1.17,
+   2.005
+  ],
+  "triangles": 82832,
+  "bytes": 2681876,
+  "sources": {},
+  "own_textures": true
+ },
  "tandem-bicycle": {
   "title": "Tandem bicycle",
   "tags": [
@@ -354,6 +552,47 @@
   ],
   "triangles": 73872,
   "bytes": 2689104,
+  "sources": {},
+  "own_textures": true
+ },
+ "taxi": {
+  "title": "Yellow taxi",
+  "tags": [
+   "cab",
+   "car",
+   "city",
+   "saloon",
+   "taxi",
+   "vehicle"
+  ],
+  "size_m": [
+   1.952,
+   1.571,
+   4.76
+  ],
+  "triangles": 97496,
+  "bytes": 2719548,
+  "sources": {},
+  "own_textures": true
+ },
+ "tipper-truck": {
+  "title": "Tipper truck",
+  "tags": [
+   "construction",
+   "dump truck",
+   "gravel",
+   "lorry",
+   "tipper",
+   "truck",
+   "vehicle"
+  ],
+  "size_m": [
+   3.03,
+   2.959,
+   7.335
+  ],
+  "triangles": 97500,
+  "bytes": 2582892,
   "sources": {},
   "own_textures": true
  }
