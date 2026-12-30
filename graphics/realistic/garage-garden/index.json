@@ -119,6 +119,26 @@
   "sources": {},
   "own_textures": true
  },
+ "chainsaw": {
+  "title": "Chainsaw",
+  "tags": [
+   "garden",
+   "petrol",
+   "power",
+   "saw",
+   "tool",
+   "wood"
+  ],
+  "size_m": [
+   0.774,
+   0.255,
+   0.243
+  ],
+  "triangles": 40070,
+  "bytes": 1886364,
+  "sources": {},
+  "own_textures": true
+ },
  "claw-hammer": {
   "title": "Claw hammer",
   "tags": [
@@ -338,6 +358,25 @@
   ],
   "triangles": 21092,
   "bytes": 914240,
+  "sources": {},
+  "own_textures": true
+ },
+ "jerrycan": {
+  "title": "Steel jerrycan",
+  "tags": [
+   "can",
+   "container",
+   "fuel",
+   "garage",
+   "petrol"
+  ],
+  "size_m": [
+   0.369,
+   0.492,
+   0.165
+  ],
+  "triangles": 7114,
+  "bytes": 511868,
   "sources": {},
   "own_textures": true
  },
