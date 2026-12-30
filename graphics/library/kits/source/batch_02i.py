@@ -865,7 +865,7 @@ def _():
         u = np.array([0, s*d/2, -rh])/L
         n = np.array([0, s*rh, d/2])/L
         rows = []
-        prof = [(-.0, .0), (.0, th), (.2, th), (.5, th*1.02), (.8, th), (.94, th*.96), (1.0, th*.74), (1.015, th*.4), (.985, .02), (.9, -.02), (0, -.02)]
+        prof = [(-.0, .0), (.0, th), *[q for i in range(10) for q in ((.04+i*.09, th+.045), (.046+i*.09, th))], (.94, th*.96), (1.0, th*.74), (1.015, th*.4), (.985, .02), (.9, -.02), (0, -.02)]
         for i in range(N+1):
             x = -W+2*W*i/N
             e = 1-.0*abs(i/N*2-1)**6
@@ -877,14 +877,15 @@ def _():
         loft(r_ if s > 0 else [r[::-1] for r in r_], s_+c0[0], soft=60, grain='y')
         # combed straw lying in layers down the slope
         Q, C = [], []
-        for _ in range(520):
-            x, a, ww = rand(-W+.06, W-.06), rand(.02, .9), rand(.02, .06)
+        for i in range(440):  # ragged straw ends hanging over each course
+            c_ = i % 10
+            x, a, ww = rand(-W+.04, W-.04), -.02+c_*.09+rand(-.012, .012), rand(.012, .035)
             lift = .28*math.exp(-(x/.75)**2) if s < 0 else 0
-            f = lambda o, a_, b_: np.array([x+o, 0, T+rh])+u*(L+ov)*a_+n*(th+.012+b_+lift*max(0, a_-.45)/.55)
-            l, k = rand(.07, .13), rand(-.02, .02)
-            q = [f(-ww*s, a, .002), f(ww*s, a, .002), f(ww*s+k, a+l, .03), f(-ww*s+k, a+l, .03)]
+            f = lambda o, a_, b_: np.array([x+o, 0, T+rh])+u*(L+ov)*a_+n*(th+.022+b_+lift*max(0, a_-.45)/.55)
+            l, k = rand(.065, .095), rand(-.012, .012)
+            q = [f(-ww*s, a, .002), f(ww*s, a, .002), f(ww*s+k, a+l, .024), f(-ww*s+k, a+l, .024)]
             Q.append(q[::-1])
-            C.append(lin(pick('#a58a52', '#b0955c', '#9a7f49'))*rand(.92, 1.12))
+            C.append(lin(pick('#a58a52', '#ab9057', '#9f844d'))*rand(1.0, 1.12))
         quads(Q, s_, np.array(C)/detail.mean('fur'), 60, grain='y')
         # ragged eave fringe
         li = []
@@ -1149,6 +1150,19 @@ def _():
     for i, k in around(6, 7, .3, -3, .5):
         ops = [(1.8, .012, 1.15, 2.4, slab_door), (-1.2, 1.35, 2.6, .95, win(bk, bars=(0, 0), sash=False, case=False, sill=None, curtain=None))] if i == 0 else [(0, 1.2, 2.2, 1.1, win(bk, bars=(0, 0), sash=False, case=False, sill=None))] if i in (2, 3) else []
         wall(k, 3.0, ops, wp)
+        if i in (0, 3):  # split-face stone on the two walls seen from the street
+            st_, zz = [], .02
+            while zz < 2.9:
+                hh = min(rand(.1, .17), 2.96-zz)
+                cut = sorted((o[0]-o[2]/2-.07, o[0]+o[2]/2+.07) for o in ops if zz+hh > o[1]-.07 and zz < o[1]+o[3]+.07)
+                for x, e in zip([-k/2]+[c_[1] for c_ in cut], [c_[0] for c_ in cut]+[k/2]):
+                    while x < e-.01:
+                        l = rand(.35, .8)
+                        l = e-x if e-x-l < .2 else l
+                        st_.append((x+.005, x+l-.005, zz, zz+hh-.01, rand(.025, .06)))
+                        x += l
+                zz += hh
+            pillows(st_, 'stone', ('#a9a49a', '#97928a', '#b8b1a4', '#8b877f', '#aba091'))
     box(6.4, 5.4, .03, (3.1, .15, .3), 'wood#b08a5c', b=0)  # timber floor
     box(6.4, .2, 3.0, (3.1, 2.9, .3), wp, b=0)
     glazing((.1, -2.5), (6.2, -2.5), .3, 3.0, 5, gl, bk)
@@ -1331,6 +1345,7 @@ def _():
         for s in sides():
             for ax, half, off, zq, ops in (('x', w/2+.3, s*d/2, zz, ops_f if s < 0 else ops_s), ('y', d/2+.3, s*w/2, zz+st/2, ops_s if s > 0 else [])):
                 half = half-.32 if ax == 'y' and k > N-3 else half
+                half += .012*(-1)**k  # neighbouring sawn ends never share a plane
                 iv = [(-half, half)]
                 for ox, oz, oa, ob_ in ops:
                     if z+oz-.1 < zq < z+oz+ob_+.1:
