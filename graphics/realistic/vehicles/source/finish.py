@@ -45,6 +45,26 @@ LIB = {
     'forkgold': ((.62, .36, .085), .28, 1, {}),
     'steelwarm': ((.42, .33, .24), .30, 1, {}),
     'radiator': ((.05, .05, .052), .55, .6, {}),
+    'moquette': ((.03, .055, .16), .95, 0, dict(tex=('weave', .02))),
+    'yellowrail': ((.78, .55, .02), .35, 0, {}),
+    'mirrorglass': ((.02, .024, .026), .04, 0, dict(coat=1)),
+    'steelgrey': ((.33, .34, .35), .45, .8, {}),
+    'tanleather': ((.26, .10, .035), .50, 0, dict(tex=('leather', .10))),
+    'rimyellow': ((.72, .42, .012), .42, 0, dict(coat=.5)),
+    'orangetrim': ((.80, .17, .008), .40, 0, dict(coat=.4)),
+    'griptape': ((.016, .016, .017), .97, 0, dict(tex=('rubber', .02))),
+    'deckpaint': ((.03, .24, .30), .30, 0, dict(coat=.6)),
+    'ply1': ((.52, .33, .16), .55, 0, {}),
+    'ply2': ((.36, .10, .06), .55, 0, {}),
+    'plywood': ((.40, .27, .15), .70, 0, dict(tex=('wood', .60))),
+    'cream': ((.76, .73, .62), .42, 0, dict(coat=.3)),
+    'galvanised': ((.47, .49, .50), .46, .9, dict(tex=('spangle', .18))),
+    'boatpaint': ((.60, .62, .58), .42, 0, dict(tex=('wood', .60), coat=.3)),
+    'varnish': ((.27, .105, .030), .26, 0, dict(tex=('wood', .50), coat=.8)),
+    'plank1': ((.42, .22, .085), .46, 0, dict(tex=('wood', .50), coat=.3)),
+    'plank2': ((.36, .175, .065), .48, 0, dict(tex=('wood', .50), coat=.3)),
+    'copper': ((.55, .24, .12), .40, 1, {}),
+    'rope': ((.50, .40, .24), .92, 0, dict(tex=('weave', .012))),
     'white': ((.75, .75, .73), .4, 0, dict(coat=.8)),
     'amber': ((.75, .20, .01), .18, 0, dict(coat=.6)),
     'reflector': ((.30, .31, .32), .28, .8, {}),
@@ -146,7 +166,7 @@ def surface(name):
                 hgt.append(min(groove, cut, .55 + .45 * fine))
     else:
         w, h = n, n
-        slope = {'grain': 1.1, 'leather': 1.5, 'weave': 2.6, 'rubber': .5, 'turned': .5}[name]
+        slope = {'grain': 1.1, 'leather': 1.5, 'weave': 2.6, 'rubber': .5, 'turned': .5, 'wood': .9, 'spangle': .16}[name]
         if name == 'grain':
             hgt = _cells(n, 900, 3, .7)
         elif name == 'leather':
@@ -161,6 +181,11 @@ def surface(name):
                     a, b = (u % 1 - .5), (v % 1 - .5)
                     t = math.sqrt(max(1 - (2 * (a if over else b)) ** 2, 0)) * math.cos((b if over else a) * 2.2)
                     hgt.append(t + .12 * math.sin((b if over else a) * 60 + (a if over else b) * 14))
+        elif name == 'wood':
+            a, b = _noise(n, 5, 11), _noise(n, 48, 12)
+            hgt = [math.sin((y / n * 22 + a[y * n + x] * .8) * 2 * math.pi) * .6 + b[y * n + (x // 12) * 12] * .5 for y in range(n) for x in range(n)]
+        elif name == 'spangle':
+            hgt = _cells(n, 120, 9, .35)
         elif name == 'rubber':
             a, b = _noise(n, 64, 1), _noise(n, 23, 2)
             hgt = [p + q for p, q in zip(a, b)]

@@ -498,6 +498,6 @@ def pad(size, r, mat, at=(0, 0, 0), puff=0., n=4):
                     out = puff * (1 - a * a) * (1 - b * b)
                     row.append(tuple(core[k] + d[k] * r + (sg * out if k == ax else 0) + at[k] for k in range(3)))
                 rows.append(row)
-            m.grid(rows, mat, flip=sg < 0)
+            m.grid(rows, mat, flip=sg > 0)
     m.shade()
     return m

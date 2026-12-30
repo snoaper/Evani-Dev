@@ -322,7 +322,7 @@ def build(s):
             path = [(sx(y0 + (y1 - y0) * k / 8, z0 + dz * k / 8, 0) + .010, y0 + (y1 - y0) * k / 8, z0 + dz * k / 8) for k in range(9)]
             rest.join(tube(path, .006, 'black', 8))
     ends = Probe(shells, 0), Probe(shells, 0, -1)
-    for z, p, k in ((s['plates'][0], ends[0], 1), (s['plates'][1], ends[1], -1)):
+    for z, p, k in ((s['plates'][0], probe, 1), (s['plates'][1], ends[1], -1)):
         if z:
             x = max((p(y, z + dz, 0) for y in (0, .12, .25) for dz in (-.05, .05)), key=lambda q: q * k)
             rest.join(pad((.008, .52, .112), .004, 'plate'), at=(x + k * .017, 0, z))
@@ -351,7 +351,7 @@ def build(s):
 
 
 if __name__ == '__main__':
-    import truck_designs, van_designs            # noqa: F401,E401  (they add their vehicles)
+    import truck_designs, van_designs, bus_designs   # noqa: F401,E401  (they add their vehicles)
     from car_designs import BASE, CARS
     from finish import write
     for id in sys.argv[1:] or CARS:
