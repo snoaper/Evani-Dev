@@ -1,4 +1,107 @@
 {
+ "bollard": {
+  "title": "Cast iron bollard",
+  "tags": [
+   "bollard",
+   "pavement",
+   "post",
+   "street"
+  ],
+  "size_m": [
+   0.244,
+   1.058,
+   0.244
+  ],
+  "triangles": 6970,
+  "bytes": 600024,
+  "sources": {},
+  "own_textures": true
+ },
+ "dustbin": {
+  "title": "Galvanised dustbin",
+  "tags": [
+   "alley",
+   "bin",
+   "can",
+   "garbage",
+   "metal",
+   "trash"
+  ],
+  "size_m": [
+   0.532,
+   0.752,
+   0.508
+  ],
+  "triangles": 27732,
+  "bytes": 1187300,
+  "moving_parts": [
+   "lid"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
+ "fire-hydrant": {
+  "title": "Fire hydrant",
+  "tags": [
+   "cast",
+   "hydrant",
+   "iron",
+   "street",
+   "water"
+  ],
+  "size_m": [
+   0.508,
+   0.855,
+   0.419
+  ],
+  "triangles": 37686,
+  "bytes": 1534592,
+  "sources": {},
+  "own_textures": true
+ },
+ "heritage-lamp": {
+  "title": "Heritage lamp post",
+  "tags": [
+   "lamp",
+   "lantern",
+   "light",
+   "park",
+   "street",
+   "victorian"
+  ],
+  "size_m": [
+   0.654,
+   3.798,
+   0.456
+  ],
+  "triangles": 21092,
+  "bytes": 914240,
+  "sources": {},
+  "own_textures": true
+ },
+ "litter-bin": {
+  "title": "Slatted litter bin",
+  "tags": [
+   "can",
+   "park",
+   "rubbish",
+   "street",
+   "trash",
+   "wood"
+  ],
+  "size_m": [
+   0.566,
+   1.136,
+   0.566
+  ],
+  "triangles": 26146,
+  "bytes": 1276016,
+  "moving_parts": [
+   "liner"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
  "park-bench": {
   "title": "Park bench",
   "tags": [
@@ -20,6 +123,24 @@
   "sources": {},
   "own_textures": true
  },
+ "stop-sign": {
+  "title": "Stop sign",
+  "tags": [
+   "road",
+   "sign",
+   "street",
+   "traffic"
+  ],
+  "size_m": [
+   0.762,
+   2.9,
+   0.075
+  ],
+  "triangles": 46480,
+  "bytes": 1740124,
+  "sources": {},
+  "own_textures": true
+ },
  "traffic-cone": {
   "title": "Traffic cone",
   "tags": [
@@ -35,6 +156,88 @@
   ],
   "triangles": 5476,
   "bytes": 368452,
+  "sources": {},
+  "own_textures": true
+ },
+ "traffic-light": {
+  "title": "Traffic light",
+  "tags": [
+   "junction",
+   "road",
+   "signal",
+   "street"
+  ],
+  "size_m": [
+   0.52,
+   3.095,
+   0.601
+  ],
+  "triangles": 33220,
+  "bytes": 1678552,
+  "sources": {},
+  "own_textures": true
+ },
+ "watering-can": {
+  "title": "Watering can",
+  "tags": [
+   "can",
+   "galvanised",
+   "garden",
+   "water"
+  ],
+  "size_m": [
+   0.582,
+   0.381,
+   0.209
+  ],
+  "triangles": 14234,
+  "bytes": 891824,
+  "sources": {},
+  "own_textures": true
+ },
+ "wheelbarrow": {
+  "title": "Wheelbarrow",
+  "tags": [
+   "barrow",
+   "building",
+   "cart",
+   "galvanised",
+   "garden",
+   "tray"
+  ],
+  "size_m": [
+   1.648,
+   0.645,
+   0.656
+  ],
+  "triangles": 39688,
+  "bytes": 1611764,
+  "moving_parts": [
+   "wheel"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
+ "wheelie-bin": {
+  "title": "Wheelie bin",
+  "tags": [
+   "bin",
+   "cart",
+   "garbage",
+   "recycling",
+   "rubbish",
+   "trash"
+  ],
+  "size_m": [
+   0.595,
+   1.007,
+   0.808
+  ],
+  "triangles": 23376,
+  "bytes": 907216,
+  "moving_parts": [
+   "lid"
+  ],
   "sources": {},
   "own_textures": true
  }

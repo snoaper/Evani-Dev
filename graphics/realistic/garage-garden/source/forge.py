@@ -554,7 +554,7 @@ class Model:
             for m in me.materials:
                 nt = m.node_tree; t = nt.nodes.get('TARGET') or nt.nodes.new('ShaderNodeTexImage'); t.name = 'TARGET'; t.image = im; nt.nodes.active = t
                 if not m.get('keep'): nt.links.new(nt.nodes[nm].outputs[0], nt.nodes['OUT'].inputs[0])
-            sc.cycles.samples = {'COL': SPP, 'ORM': SPP * 2, 'NOR': 6}[nm]; sc.render.bake.margin = 6 if nm == 'COL' else 4
+            sc.cycles.samples = {'COL': SPP, 'ORM': SPP + 1, 'NOR': 3}[nm]; sc.render.bake.margin = 6 if nm == 'COL' else 4
             sel([ob]); bpy.ops.object.bake(type=kind); 
             im.pack()
         bpy.data.objects.remove(go)
