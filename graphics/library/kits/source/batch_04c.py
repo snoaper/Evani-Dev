@@ -17,7 +17,7 @@ def bake(k):
 @asset('food', 'croissant-butter', BK, 'bakery pastry breakfast')
 def _():
     # rolled layers: each wrap climbs to a crisp edge and drops onto the next one
-    n = 118
+    n = 230
     T = np.linspace(-1, 1, n)
     P = [(.086*math.sin(t*1.75), .076*(1-math.cos(t*1.75))-.02, .0335-.0075*abs(t)) for t in T]
     def wrap(t, a):
@@ -29,13 +29,13 @@ def _():
         q, e, k = wrap(t, a)
         r = (.0355*(1-q**1.75)+.0062)
         lip = max(0, 1-e/.16)
-        return r*(.90+.17*(1-e)**.55+.02*lip)*(1+.012*math.sin(a*11+k*4+t*30)+.02*math.sin(a*3+k*2))*(1 if math.sin(a) > -.6 else .93)
+        return r*(.90+.17*(1-e)**.55+.02*lip)*(1+.012*math.sin(a*11+k*4+t*30)+.02*math.sin(a*3+k*2)+.010*abs(math.sin(a*19+k*3+2.2*math.sin(e*5+k)))+.012*bumps((t*22, math.cos(a)*4, math.sin(a)*4), 3, 2, 8))*(1 if math.sin(a) > -.6 else .93)
     def tone(t, a):
         q, e, k = wrap(t, a)
         p = bumps((t*4, math.cos(a), math.sin(a)), 5, 2, 3)
         streak = .10*math.sin(a*17+k*5+3*e)
-        return bake(.16+.58*(1-e)**1.1+.22*q**3+.10*max(0, math.sin(a))+.10*p+streak*.7-(.26 if math.sin(a) < -.75 else 0)-.22*(e > .82))
-    sweep(P, R, 'gloss~.3', tone, 34)
+        return bake(.16+.58*(1-e)**1.1+.22*q**3+.10*max(0, math.sin(a))+.10*p+streak*.7+.16*bumps((t*26, math.cos(a)*5, math.sin(a)*5), 3, 3, 9)-(.26 if math.sin(a) < -.75 else 0)-.22*(e > .82))
+    sweep(P, R, 'gloss~.3', tone, 64)
     # laminated flakes lifting along the edges, and crumbs
     g = np.random.default_rng(2)
     for i in range(13):
@@ -72,7 +72,7 @@ def _():
         b = v*TAU
         belt = math.exp(-((math.sin(b)+.05)/.20)**2)
         return bake(.62-.52*belt+.10*bumps((math.cos(u*TAU), math.sin(u*TAU), math.sin(b)), 7, 3, 2))
-    toned(dough, 64, 30, 'food~.35', crumb, loop=True)
+    toned(dough, 110, 48, 'food~.35', crumb, loop=True)
     # poured icing: thick rounded lip that sags in drips
     out = lambda a: .20+.20*math.sin(5*a+ph[3])+.13*math.sin(8*a+ph[4])+.10*math.sin(13*a+ph[5])
     inn = lambda a: math.pi-.15-.12*math.sin(4*a+ph[1])
@@ -83,7 +83,7 @@ def _():
         lift = .0026*(1-abs(k)**7)**.5+.0009*math.exp(-((abs(k)-.86)/.09)**2)
         b = b0+(b1-b0)*v
         return dough(u, b/TAU, lift-.0006)
-    toned(ice, 112, 18, 'gloss~.2', lambda u, v: blend('#f47fae', '#fba6c6', .5+.5*bumps((math.cos(u*TAU), math.sin(u*TAU), v), 4, 2, 5)), loop=True, vs=.5-.5*np.cos(np.linspace(0, math.pi, 19)))
+    toned(ice, 170, 26, 'gloss~.2', lambda u, v: blend('#f47fae', '#fba6c6', .5+.5*bumps((math.cos(u*TAU), math.sin(u*TAU), v), 4, 2, 5)), loop=True, vs=.5-.5*np.cos(np.linspace(0, math.pi, 27)))
     c = ('#f4e04a', '#4ab0e0', '#fbf6f0', '#7ad05a', '#e0503a', '#9a6ad8')
     for i in range(78):
         for _ in range(9):
@@ -225,18 +225,18 @@ def _():
 def _():
     g = np.random.default_rng(10)
     q = [(-.034, -.050, .0125), (-.014, -.012, .0215), (.029, .034, .0150), (.0625, .031, .0125), (.0680, -.010, .0125), (.037, -.047, .0140), (0, -.0610, .0150), (-.037, -.047, .0140), (-.0680, -.010, .0125), (-.0625, .031, .0125), (-.029, .034, .0150), (.014, -.012, .0290), (.034, -.050, .0165)]
-    P = spline(q, 9)
+    P = spline(q, 18)
     n = len(P)
     env = lambda t: float(np.interp(t, [0, .04, .12, .3, .5, .7, .88, .96, 1], [.0045, .0085, .0092, .0112, .0148, .0112, .0092, .0085, .0045]))
     crack = lambda t, a: math.exp(-((a-1.75-.20*math.sin(t*60))/.30)**2)*max(0, 1-((t-.5)/.115)**2)**.5
-    R = lambda t, a: env(t)*(1+.022*math.sin(9*t*TAU+2*a)-.10*crack(t, a)+.10*math.exp(-((a-1.75-.20*math.sin(t*60))/.52)**2)*max(0, 1-((t-.5)/.125)**2)**.5)
+    R = lambda t, a: env(t)*(1+.022*math.sin(9*t*TAU+2*a)+.020*bumps((t*60, math.cos(a)*2.4, math.sin(a)*2.4), 3, 3, 11)-.10*crack(t, a)+.10*math.exp(-((a-1.75-.20*math.sin(t*60))/.52)**2)*max(0, 1-((t-.5)/.125)**2)**.5)
     def tone(t, a):
-        c = bake(.70+.14*bumps((t*14, math.cos(a), math.sin(a)), 3, 3, 4)-.18*(math.sin(a) < -.7)+.08*math.sin(a))
+        c = bake(.66+.17*bumps((t*14, math.cos(a), math.sin(a)), 3, 3, 4)+.10*bumps((t*80, math.cos(a)*3, math.sin(a)*3), 3, 2, 12)-.18*(math.sin(a) < -.7)+.08*math.sin(a))
         k = crack(t, a)
-        return blend(c, '#f6dfae', min(1, k*1.5))
-    sweep(P, R, 'gloss~.3', tone, 24)
+        return blend(c, '#f6dfae', min(1, k*1.5)*(.86+.14*math.sin(t*900+a*5)))
+    sweep(P, R, 'gloss~.3', tone, 34)
     for i in range(74):
-        j = int(g.uniform(6, n-7))
+        j = int(g.uniform(12, n-14))
         t = j/(n-1)
         if .39 < t < .61 and g.uniform() < .55:
             continue
@@ -312,7 +312,7 @@ def _():
     g = np.random.default_rng(14)
     # one strip of dough wound three times, puffed up between the cinnamon seams
     turns, r0, r1 = 3.2, .006, .0530
-    n = 190
+    n = 300
     W = (r1-r0)/turns
     def f(u, v):
         t = v
@@ -326,6 +326,7 @@ def _():
         return rr*math.cos(a), rr*math.sin(a), z
     dough = lambda u, v: blend(bake(.30+.16*bumps((v*26, u, 0), 1.5, 3, 5)+.14*v), '#5a2a10', max(0, abs(2*u-1)-.74)/.26)
     toned(f, 0, n, 'food~.35', dough, us=[0, .05, .14, .28, .5, .72, .86, .95, 1], flip=False)
+    cyl(.046, .020, (0, 0, .0115), 'food~.35#4a220e', seg=40, b=.002)
     # outer wall and base
     def wall(u, v):
         t = 1-(1-u)/turns
@@ -338,16 +339,23 @@ def _():
     sculpt([cone(e0+[-.004, -.001, -.004], e1+[-.004, -.001, .005], .0050, .0060, '#c07a34')], .003, .0016, 'food~.35', tol=.0002)
     # thick icing poured across the top, running down the side
     pr = []
-    for i in range(34):
-        a, r = g.uniform(0, TAU), .040*math.sqrt(g.uniform(0, 1))
-        pr.append(ell((r*math.cos(a), r*math.sin(a), .0372-.004*(r/.05)), (g.uniform(.006, .011), g.uniform(.006, .011), .0034)))
+    # icing drizzled to and fro, pooling a little at each turn, so the swirl shows between the passes
+    Z = []
+    for i in range(9):
+        y = -.036+.009*i
+        w = math.sqrt(max(1e-6, .044**2-y*y))
+        Z += [(sg*w*k, y+.0045*k*(1 if i % 2 else 1), .0372-.003*(w*abs(k)/.05)) for sg, k in (((1, -1), (1, 0), (1, 1)) if i % 2 else ((1, 1), (1, 0), (1, -1)))]
+    Z = spline(Z, 4)
+    for i, (p, q) in enumerate(zip(Z, Z[1:])):
+        k = .0026+.0007*math.sin(i*.9)+.0004*math.sin(i*2.3)
+        pr.append(cone(p, q, k, k))
     for a, l in ((.4, .020), (1.25, .030), (2.2, .014), (3.1, .025), (4.0, .031), (4.9, .018), (5.7, .027)):
         c = np.array([math.cos(a), math.sin(a), 0])
         rw = np.linalg.norm(wall((a/TAU-.2) % 1, .5)[:2])
         q = [c*.030+[0, 0, .0372], c*(rw-.008)+[0, 0, .0338], c*(rw-.0005)+[0, 0, .0285], c*(rw+.0010)+[0, 0, .0335-l]]
-        for p0, p1, k0, k1 in zip(q, q[1:], (.0046, .0040, .0034), (.0040, .0034, .0044)):
+        for p0, p1, k0, k1 in zip(q, q[1:], (.0026, .0032, .0028), (.0032, .0028, .0036)):
             pr.append(cone(p0, p1, k0, k1))
-    sculpt(pr, .007, .0021, 'gloss~.3', tol=.00012, base='#fbf6ec')
+    sculpt(pr, .004, .0013, 'gloss~.3', disp=lambda P: .0003*waves(P.reshape(-1, 3), 260, 4).reshape(P.shape[:-1]), tol=.00008, base='#f8efe0')
     for i in range(26):
         a, r = g.uniform(0, TAU), g.uniform(0, .044)
         ball(g.uniform(.0006, .0011), (r*math.cos(a), r*math.sin(a), .0410-.003*(r/.05)), 'gloss#8a4a1c', s=(1, 1, .6), seg=6, rows=4)

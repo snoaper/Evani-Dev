@@ -107,7 +107,7 @@ def _():
 def _():
     w, bl, gl = 'paint#eef0ef', 'paint#2a5fb0', 'gloss#2f4a5a'
     with at(0, 0, 1.25):
-        b = Body([(.12, .13, -2.60, -.04), (.40, .36, -2.42, -.04), (.50, .48, -2.05, 0), (.58, .60, -1.2, .05), (.62, .68, -.4, .12), (.56, .62, .5, .17), (.33, .38, 1.5, .21), (.14, .18, 3.2, .28), (.04, .10, 3.45, .29)], w, sq=1.5)
+        b = Body([(.12, .13, -2.60, -.04), (.40, .36, -2.42, -.04), (.50, .48, -2.05, 0), (.58, .50, -1.2, -.04), (.62, .53, -.4, -.03), (.56, .55, .5, .08), (.33, .38, 1.5, .21), (.14, .18, 3.2, .28), (.04, .10, 3.45, .29)], w, sq=1.5)
         # cabin: raised glasshouse with pillars
         K = [(.50, -1.42, .36), (.50, -.62, .985), (.50, .55, .975), (.40, 1.18, .60)]
         hull([(x*a*.985, y, z) for x in sides() for a, y, z in K]+[(x*.58, y, .35) for x in sides() for y in (-1.05, .8)], gl)
@@ -1919,7 +1919,7 @@ def _():
         lathe([(.0205, -.0035), (.0222, 0), (.0205, .0035)], (0, 0, z), 'silver#b9bec4', 26, sm=2)
     # pressed blade: dished, ribbed, treads rolled over, worn bright at the edge
     def half(z):
-        return .098*(min(1, (z+.004)/.115))**.50*(1-.05*max(0, z-.12)/.16)
+        return .099*(1-(1-min(1, (z+.002)/.165))**2.3)**.5*(1-.04*max(0, z-.12)/.16)
     def bl(u, v, o=0.):
         z = .292*v
         a = 2*u-1
@@ -1928,7 +1928,7 @@ def _():
         y += -.0065*math.exp(-(a/.13)**2)*max(0, (v-.25)/.75)
         return x, y+o, z
     sheet(lambda u, v: bl(u, .135+.865*v), 26, 18, st, .0032)
-    sheet(lambda u, v: bl(u, .135*v), 26, 4, 'silver#d0d5da', .0032)
+    sheet(lambda u, v: bl(u, .135*v*v), 26, 14, 'silver#d0d5da', .0032)
     for s in sides():
         tube([bl(.5+s*k, 1.) for k in (.10, .25, .40, .49)], .0052, st, 10, 3, flat=1.5)
     # socket forged round the shaft, open seam at the back, two rivets
@@ -2037,7 +2037,7 @@ def _():
         for i in range(5):
             box(.0030, .0030, .020, (s*.0325, .036+.0075*i, .212), 'black', (0, 0, 0), b=.0004)
         with at(s*.0355, -.002, .226, (0, 0, s*90)):
-            text('12V', .013, (0, -.0010, -.005), 'plastic#f2efe6', t=.0012)
+            lettering('12V', .013, 'glow#f2efe6*.55', (0, -.0002, -.005))
         for y, z in ((-.045, .243), (-.045, .200), (.022, .150), (.030, .100), (.052, .243)):
             x = .0345 if z > .19 else .0205
             cyl(.0032, .002, (s*(x-.0035 if z > .19 else x-.0012), y, z), 'black', axis='x', seg=12)
