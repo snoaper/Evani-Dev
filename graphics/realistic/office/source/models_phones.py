@@ -40,7 +40,7 @@ def desk_phone():
     prism([(-.03, .001), (.092, .001), (.092, .066), (.075, .072)], .15, (.015, .0, .0), sh, axis='x', b=.004, seg=3); box((.17, .012, .008), (0, -.078, .005), sh, b=.002)
     part('handset', M @ Vector((-.066, 0, .02))); q = []
     h = smoothpath([(-.066, -.088, .026), (-.066, -.06, .038), (-.066, 0, .044), (-.066, .06, .038), (-.066, .088, .026)], 8); q.append(tube(h, lambda t: .0205 + .0035 * abs(2 * t - 1) ** 2, sh, sec=[(x, y * .55) for x, y in rr(2, 2, .75, 6)], up=(0, 0, 1), smooth=60))
-    for sy in (-1, 1): q.append(prism(rr(.048, .044, .016, 8), .022, (-.066, sy * .072, .0255), sh, b=.0055, seg=4)); [q.append(cyl(.0011, .0004, (-.066 + dx * .004, sy * .072 + dy * .004, .0366), dk, b=0, n=8)) for dx in (-1, 0, 1) for dy in (-1, 0, 1)] if False else None
+    for sy in (-1, 1): q.append(prism(rr(.048, .044, .016, 8), .022, (-.066, sy * .072, .0255), sh, b=.0055, seg=4))
     [place(x, M) for x in q]
     part('cord'); path = smoothpath([(-.075, -.088, .030), (-.082, -.112, .012), (-.112, -.12, .0062), (-.135, -.07, .0062), (-.137, .0, .0062), (-.125, .05, .0062), (-.104, .062, .016)], 40); N = 1100; L = len(path) - 1; pts = []
     for i in range(N):
@@ -74,8 +74,7 @@ def mirrorless():
     L([(.0224, .0488), (.0205, .0505), (.016, .0525), (.009, .0540), (0, .0545)], gl, 64)
     im, d = picture(1024, 1024, '#1c1d1f')
     for i, ch in enumerate('24-70mm  1:4   MACRO 0.38m   dia 58   '): a = 360 * i / 38; g = Image.new('L', (60, 80), 0); ImageDraw.Draw(g).text((30, 40), ch, font=font(42, 'Medium'), fill=255, anchor='mm'); g = g.rotate(-a, expand=True, resample=3); im.paste('#dfe0e0', (int(512 + 440 * sin(math.radians(a)) - g.width / 2), int(512 - 440 * cos(math.radians(a)) - g.height / 2)), g)
-    grid(lambda u, v: (c[0] + (.0278 - .0052 * v) * sin(2 * pi * u), c[1] - .0522 + .0026 * v, c[2] + (.0278 - .0052 * v) * cos(2 * pi * u)), 72, 1, mat('name_ring', pic=im, rough=.4), uv='unit'); me = PARTS[-1].obs[-1].data
-    for l in me.loops: q = me.vertices[l.vertex_index].co; me.uv_layers[0].data[l.index].uv = (.5 + (q.x - c[0]) / .0588, .5 + (q.z - c[2]) / .0588)
+    grid(lambda u, v: (c[0] + (.0278 - .0052 * v) * sin(2 * pi * u), c[1] - .0522 + .0026 * v, c[2] + (.0278 - .0052 * v) * cos(2 * pi * u)), 72, 1, mat('name_ring', pic=im, rough=.4), uv='unit'); planar_uv(PARTS[-1].obs[-1], c[0], c[2], .0588)
 
 
 def tripod():

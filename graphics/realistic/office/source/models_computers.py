@@ -77,13 +77,13 @@ def ultrawide():
     # curved shell as a closed ring section swept round the curve
     sec = []; T = .026
     for x, y in rr(H, T, .006, 5): sec.append((x, y))
-    N = 48; bm = bmesh.new(); rings = []
+    N = 48; bm = Skin(); rings = []
     for i in range(N + 1):
         a = (i / N - .5) * (W / R); f = 1
-        rings.append([bm.verts.new((r_ * sin(a), r_ * cos(a) - R * cos(W / R / 2), cz + sx)) for sx, r_ in [(sx, R + T / 2 + sy) for sx, sy in sec]])
+        rings.append([bm.vert((r_ * sin(a), r_ * cos(a) - R * cos(W / R / 2), cz + sx)) for sx, r_ in [(sx, R + T / 2 + sy) for sx, sy in sec]])
     for A, B in zip(rings, rings[1:]):
-        for j in range(len(A)): bm.faces.new((A[j], A[(j + 1) % len(A)], B[(j + 1) % len(A)], B[j]))
-    bm.faces.new(rings[0]); bm.faces.new(rings[-1]); add(bm_mesh(bm), blk, b=.0015, smooth=40)
+        for j in range(len(A)): bm.face((A[j], A[(j + 1) % len(A)], B[(j + 1) % len(A)], B[j]))
+    bm.face(rings[0]); bm.face(rings[-1]); add(bm.mesh(), blk, smooth=40)
     im = mat('display', pic=Image.new('RGB', (64, 64), '#050506'), rough=.12, emit=desktop(2400, 1005, 12), estr=.9); bez = mat('bezel', 'gloss', '#070708', .18, 0, .1)
     grid(cur(R - .0003, cz - H / 2 + .002, cz + H / 2 - .002, W - .004), 48, 1, bez); grid(cur(R - .0008, cz - H / 2 + .017, cz + H / 2 - .008, W - .016), 48, 1, im, uv='unit')
     yb = (R - R * cos(W / R / 2)) + T; prism(rr(.42, .19, .05, 10), .03, (0, yb + .012 + .0, cz), blk, axis='y', b=.012, seg=4)
@@ -171,16 +171,16 @@ def mouse():
         def f(u, v):
             x, y = out(2 * pi * u); r = rs[0] + (rs[1] - rs[0]) * v; return x, y, r
         return f
-    part('shell'); bm = bmesh.new(); prof = [(.90, .003), (.955, .0045), (.985, .009), (1, .015)]; rings = []
-    for k, zz in prof: rings.append([bm.verts.new((out(2 * pi * i / N)[0] * k, out(2 * pi * i / N)[1] * k, zz)) for i in range(N)])
+    part('shell'); bm = Skin(); prof = [(.90, .003), (.955, .0045), (.985, .009), (1, .015)]; rings = []
+    for k, zz in prof: rings.append([bm.vert((out(2 * pi * i / N)[0] * k, out(2 * pi * i / N)[1] * k, zz)) for i in range(N)])
     for r in [.995, .985, .97, .94, .9, .84, .76, .66, .54, .4, .25, .1]:
         q = []
         for i in range(N):
-            x, y = out(2 * pi * i / N); x *= r; y *= r; top = z(x, y); e = (1 - r ** 14) ** .42; q.append(bm.verts.new((x, y, .015 + (top - .015) * e)))
+            x, y = out(2 * pi * i / N); x *= r; y *= r; top = z(x, y); e = (1 - r ** 14) ** .42; q.append(bm.vert((x, y, .015 + (top - .015) * e)))
         rings.append(q)
     for A, B in zip(rings, rings[1:]):
-        for i in range(N): bm.faces.new((A[i], A[(i + 1) % N], B[(i + 1) % N], B[i]))
-    bm.faces.new(rings[-1]); bm.faces.new(rings[0]); add(bm_mesh(bm), blk, smooth=40)
+        for i in range(N): bm.face((A[i], A[(i + 1) % N], B[(i + 1) % N], B[i]))
+    bm.face(rings[-1]); bm.face(rings[0]); add(bm.mesh(), blk, smooth=40)
     seam = mat('seam', 'flat', '#050506', .9); surf = lambda x, y, o=.0001: (x, y, z(x, y) * 1. - (.0 if abs(x) < .02 else .0) + o)
     tube([surf(0, y, -.0002) for y in np.linspace(-.054, .012, 16)], .0005, seam, n=6)
     for sx in (-1, 1): tube([surf(sx * x, .012 + .004 * (x / .03) ** 2, -.0003) for x in np.linspace(0, .025, 10)], .0004, seam, n=6)
@@ -233,7 +233,7 @@ def router():
     for i, (x, t) in enumerate(ant):
         part(f'antenna_{i + 1}', (x, y + .006, .02), (math.radians(-6), t, 0)); cyl(.0055, .013, (x, y + .004, .02), gr, axis='y', b=.001, n=24); cyl(.0062, .014, (x, y + .008, .026), wh, b=.002, n=24)
         o = prism(rr(.0165, .009, .0035, 6), .15, (x, y + .008, .105), wh, b=.0025, seg=3)
-        for v in o.data.vertices: k = 1 - .22 * max(0, v.co.z / .075); v.co.x *= k; v.co.y *= k
+        warp(o, lambda V: V * np.column_stack([1 - .22 * np.maximum(0, V[:, 2] / .075)] * 2 + [np.ones(len(V))]))
 
 
 def drive():
@@ -294,8 +294,8 @@ def tablet():
 
 def shredder():
     blk = mat('shell', 'plastic', '#1d1e20', .46, 0, .07); gr = mat('bin', 'plastic', '#2f3134', .5, 0, .07); gl = glass('window', (.75, .78, .8), .08); W, D, H = .33, .215, .39; dk = mat('void', 'flat', '#040404', .9); pap = mat('paper', 'paper', '#f1f0eb', .85, 0, .05)
-    part('bin'); o = prism(rr(W, D, .03, 8), .285, (0, 0, .1525), gr, b=.003, seg=3, holes=None or ())
-    for v in o.data.vertices: k = 1 - .05 * (.5 - v.co.z / .285); v.co.x *= k; v.co.y *= k
+    part('bin'); o = prism(rr(W, D, .03, 8), .285, (0, 0, .1525), gr, b=.003, seg=3)
+    warp(o, lambda V: V * np.column_stack([1 - .05 * (.5 - V[:, 2] / .285)] * 2 + [np.ones(len(V))]))
     prism(rr(.15, .13, .014, 6), .003, (0, -D / 2 + .0035, .16), dk, axis='y', b=.0008); r = random.Random(4)
     for i in range(130):
         x, z = r.uniform(-.066, .066), .102 + r.random() ** 1.7 * .062; a = r.uniform(0, pi); place(box((.004, .0003, r.uniform(.016, .034)), (0, 0, 0), pap, b=0), Matrix.Translation((x, -D / 2 + .0015 - r.random() * .003, z)) @ Matrix.Rotation(a, 4, 'Y'))

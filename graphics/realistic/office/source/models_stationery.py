@@ -138,13 +138,13 @@ def binders():
 def wastebasket():
     m = mat('mesh_steel', 'expanded', '#3a3d41', .42, .3, .024); st = mat('rim', 'plastic', '#232528', .4, .2, .05); pap = mat('crumpled', 'paper', '#ece9df', .85, 0, .08); H, R0, R1 = .30, .105, .14
     part('basket'); lathe([(R0, .006), (R1, H)], (0, 0, 0), m, n=96); lathe([(R1 - .0015, H), (R0 - .0015, .0065)], (0, 0, 0), m, n=96); lathe([(0, .004), (R0, .004), (R0 + .003, .001), (R0 + .003, .016), (R0, .017)], (0, 0, 0), st, n=96); lathe([(0, .008), (R0, .008)], (0, 0, 0), st, n=64); tube([(R1 * cos(a), R1 * sin(a), H) for a in np.linspace(0, 2 * pi, 96, endpoint=False)], .0042, st, closed=True, n=12)
-    for i in range(10):
-        part(f'paper_{i + 1}'); a = i * 2.4; q = .055 if i else 0; r = rng.uniform(.038, .05); c = Vector((q * cos(a), q * sin(a), (.13, .055, .06, .065, .135, .14, .145, .205, .21, .20)[i] + .01)); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=5, radius=1); s = i * 7.3
-        for v in bm.verts:
-            n = v.co.normalized(); d = 1
-            for k, w in ((1.5, .30), (2.8, .16), (5, .05)): d -= w * .8 * abs(noise.noise(n * k + Vector((s, s * k, 0)))) * 2.4 - w * .4       # ridged folds
-            v.co = n * r * d
-        add(bm_mesh(bm), pap, c, (rng.random() * 3, rng.random() * 3, 0), smooth=22)
+    for i in range(9):
+        part(f'paper_{i + 1}'); a = i * 2.4; q = .055 if i else 0; r = rng.uniform(.038, .05); c = Vector((q * cos(a), q * sin(a), (.13, .055, .06, .065, .135, .14, .145, .205, .21, .20)[i] + .01)); V, T = ball(4); s = i * 7.3; Q = []
+        for n in V:
+            d = 1; n = Vector(n)
+            for k, w in ((1.5, .30), (2.8, .16), (5, .05)): d -= w * .8 * abs(noise(n * k + Vector((s, s * k, 0)))) * 2.4 - w * .4       # ridged folds
+            Q.append(tuple(n * (r * d)))
+        add((np.array(Q), T, None), pap, c, (rng.random() * 3, rng.random() * 3, 0), smooth=22)
 
 
 def scissors():

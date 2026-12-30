@@ -24,7 +24,7 @@ def writing_desk():
 
 
 def standing_desk():
-    top_ = mat('oak', 'oak_veneer_01', '#b88f5e', .42, 0, 1.2, tint=.3); st = mat('powder_coat', 'plastic', '#dcdddb', .48, 0, .05); dk = mat('dark', 'plastic', '#1e1f21', .45, 0, .05); al = mat('inner_tube', 'blast', '#c3c6c9', .3, 1, .05); W, D, H = 1.40, .70, .98
+    top_ = mat('oak', 'oak_veneer_01', '#b88f5e', .42, 0, 1.2, tint=.3); st = mat('powder_coat', 'paint', '#dcdddb', .48, 0, .10); dk = mat('dark', 'plastic', '#1e1f21', .45, 0, .05); al = mat('inner_tube', 'blast', '#c3c6c9', .3, 1, .05); W, D, H = 1.40, .70, .98
     part('top', (0, 0, H)); prism(rr(W, D, .03, 8), .025, (0, 0, H - .0125), top_, b=.004, seg=3, g=0); cyl(.032, .003, (.52, .27, H + .0005), dk, b=.001, n=48); cyl(.022, .001, (.52, .27, H + .0025), mat('void', 'flat', '#060606', .9), b=0, n=36)
     for sx in (-1, 1): slab((.05, D - .12, .025), (sx * .53, 0, H - .038), st)
     for y in (-.05, .05): slab((1.06, .03, .035), (0, y, H - .045), st)
@@ -35,7 +35,7 @@ def standing_desk():
         part(n); x = sx * .53; prism(rr(.055, .085, .010, 5), .46, (x, 0, .27), st, b=.0015); prism(rr(.047, .077, .008, 5), .34, (x, 0, .60), al, b=.001); prism(rr(.039, .069, .006, 5), .30, (x, 0, .81), al, b=.001); slab((.085, .12, .008), (x, 0, H - .056), st)
         prism([(-.33, .012), (.33, .012), (.33, .028), (.06, .046), (-.06, .046), (-.33, .028)], .075, (x, 0, 0), st, axis='x', b=.004, seg=3)
         for y in (-.30, .30): cyl(.021, .012, (x, y, .006), dk, b=.002, n=32)
-    part('cable_tray'); mt = mat('tray', 'perf', '#e0e1df', .5, 0, .06); prism([(.12, -.14), (.122, -.065), (.124, -.065), (.122, -.142), (.238, -.142), (.236, -.065), (.238, -.065), (.24, -.144), (.12, -.144)], .7, (0, 0, H), mt, axis='x', b=0) if False else None
+    part('cable_tray')
     for pts in ([(.12, -.03), (.12, -.10), (.25, -.10), (.25, -.05)],): 
         for i in range(15): tube(fillet([(-.35 + i * .05, y, H + z) for y, z in pts], .01), .0022, st, n=8)
         for y, z in ((.12, -.06), (.12, -.10), (.155, -.10), (.19, -.10), (.225, -.10), (.25, -.075)): tube([(-.36, y, H + z), (.36, y, H + z)], .0022, st, n=8)
@@ -51,20 +51,20 @@ def executive_desk():
     prof = [(0, 0), (.010, .001), (.018, .006), (.020, .012), (.016, .018), (.018, .024), (.012, .030), (0, .030)]
     part('top'); slab((W - .04, D - .04, .030), (0, 0, H - .015), wd, b=.001)
     def mould(w, d, z, p, m):      # sweep a moulding profile round a rectangle
-        bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap'); R = []
-        for ox, oz in p: R.append([bm.verts.new((sx * (w / 2 + ox), sy * (d / 2 + ox), z + oz)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+        bm = Skin(); R = []
+        for ox, oz in p: R.append([bm.vert((sx * (w / 2 + ox), sy * (d / 2 + ox), z + oz)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
         for i in range(len(p) - 1):
             for j in range(4):
-                k = (j + 1) % 4; f = bm.faces.new((R[i][j], R[i][k], R[i + 1][k], R[i + 1][j])); L = w if j % 2 == 0 else d; s = i * .012
-                for l, q in zip(f.loops, ((s, 0), (s, L), (s + .012, L), (s + .012, 0))): l[uvl].uv = (q[0] / .9, q[1] / .9)
-        me = bpy.data.meshes.new('m'); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free(); add(me, m, uv=None, smooth=50)
+                k = (j + 1) % 4; f = bm.face((R[i][j], R[i][k], R[i + 1][k], R[i + 1][j])); L = w if j % 2 == 0 else d; s = i * .012
+                for l, q in zip(f, ((s, 0), (s, L), (s + .012, L), (s + .012, 0))): l.uv = (q[0] / .9, q[1] / .9)
+        add(bm.mesh(), m, uv=None, smooth=50)
     mould(W - .04, D - .04, H - .030, prof, wd); prism(rr(W - .30, D - .24, .002, 2), .0014, (0, -.01, H + .0002), lea, b=.0004, g=0)
     gold = mat('tooling', 'gloss', '#b08a45', .3, 1, .05); a_, b_ = W - .325, D - .265
     for sx, sy, w, d in ((0, -1, a_, .003), (0, 1, a_, .003), (-1, 0, .003, b_), (1, 0, .003, b_)): box((w, d, .0003), (sx * a_ / 2, sy * b_ / 2 - .01, H + .001), gold, b=0)
     part('carcass'); pw = .44; yb = D / 2 - .05
     for sx in (-1, 1):
         cx = sx * (W / 2 - .06 - pw / 2)
-        for s in (-1, 1): slab((.022, D - .12, .625), (cx + s * (pw / 2 - .011), 0, .39), wd, g_=None) if False else box((.022, D - .12, .625), (cx + s * (pw / 2 - .011), 0, .39), wd, b=.003)
+        for s in (-1, 1): box((.022, D - .12, .625), (cx + s * (pw / 2 - .011), 0, .39), wd, b=.003)
         box((pw, .020, .625), (cx, yb, .39), wd, b=.002); box((pw - .02, D - .16, .02), (cx, 0, .10), wd, b=0); base = [(.012, 0), (.012, .055), (.006, .066), (.002, .078), (0, .08)]
         box((pw - .004, D - .124, .08), (cx, 0, .04), wd, b=0, g=0); tmp = [(o, z) for o, z in base]
         bm_ = [(cx, 0)]; o0 = len(PARTS[-1].obs); mould(pw, D - .12, 0, tmp, wd); [place(o, TR(cx, 0, 0)) for o in PARTS[-1].obs[o0:]]
@@ -113,7 +113,7 @@ def leather_chair():
 
 
 def file_cabinet(W, D, H, n, col, lock=True, casters=False):
-    en = mat('enamel', 'plastic', col, .42, 0, .05); dk = mat('gap', 'flat', '#0e0f10', .9); al = mat('nickel', 'brushed', '#c4c7ca', .24, 1, .05); z0 = .055 if casters else .03
+    en = mat('enamel', 'paint', col, .40, 0, .12); dk = mat('gap', 'flat', '#0e0f10', .9); al = mat('nickel', 'brushed', '#c4c7ca', .24, 1, .05); z0 = .055 if casters else .03
     part('case'); f = -D / 2; box((W, D - .002, .002), (0, .001, H - .001), en, b=.0008); box((W, D, .012), (0, 0, H - .007), en, b=.004, seg=3)
     for sx in (-1, 1): box((.010, D, H - z0), (sx * (W / 2 - .005), 0, (H + z0) / 2 - .001), en, b=.003, seg=3)
     box((W - .008, .008, H - z0 - .01), (0, D / 2 - .004, (H + z0) / 2), en, b=.001); box((W - .02, D - .03, H - z0 - .03), (0, .006, (H + z0) / 2), dk, b=0); box((W - .006, D - .006, .02), (0, 0, z0 + .01), en, b=.002); 

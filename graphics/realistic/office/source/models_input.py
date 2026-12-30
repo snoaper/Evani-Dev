@@ -12,26 +12,26 @@ KEYS = [
 
 def cap(x, y, z, w, d, h, m, tilt, topuv, taper=.0058, dish=.0009, r=.0016):
     """Sculpted keycap: tapered sides, dished top; the top shows its cell of the legend sheet."""
-    n = 6; bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap'); u0, v0, u1, v1 = topuv
+    n = 6; bm = Skin(); u0, v0, u1, v1 = topuv
     tw, td = w - taper, d - taper * .9
     prof = [(w, d, 0, .0011), (w - .0004, d - .0004, h * .25, .0012), (tw + .0009, td + .0009, h - .0008, .0018), (tw + .0002, td + .0002, h - .0002, .0018), (tw - .0008, td - .0008, h, r)]
     rings = []
     for a, b, zz, r in prof:
         o = taper * .138 * zz / h
-        rings.append([bm.verts.new((px, py + o, zz + (py * tilt if zz > h * .5 else 0))) for px, py in rr(a, b, r, 4)])
+        rings.append([bm.vert((px, py + o, zz + (py * tilt if zz > h * .5 else 0))) for px, py in rr(a, b, r, 4)])
     N = len(rings[0])
     uv = lambda c: (u0 + (u1 - u0) * (c.x / w + .5), v0 + (v1 - v0) * (c.y / d + .5))
     F = []
     for A, B in zip(rings, rings[1:]):
-        F += [bm.faces.new((A[j], A[(j + 1) % N], B[(j + 1) % N], B[j])) for j in range(N)]
+        F += [bm.face((A[j], A[(j + 1) % N], B[(j + 1) % N], B[j])) for j in range(N)]
     prev = rings[-1]
     for k in (.75, .5, .25):
-        cur = [bm.verts.new((v.co.x * k, v.co.y * k, h - dish * (1 - k * k) + v.co.y * k * tilt)) for v in rings[-1]]
-        F += [bm.faces.new((prev[j], prev[(j + 1) % N], cur[(j + 1) % N], cur[j])) for j in range(N)]; prev = cur
-    c = bm.verts.new((0, 0, h - dish)); F += [bm.faces.new((prev[j], prev[(j + 1) % N], c)) for j in range(N)]
+        cur = [bm.vert((v.co.x * k, v.co.y * k, h - dish * (1 - k * k) + v.co.y * k * tilt)) for v in rings[-1]]
+        F += [bm.face((prev[j], prev[(j + 1) % N], cur[(j + 1) % N], cur[j])) for j in range(N)]; prev = cur
+    c = bm.vert((0, 0, h - dish)); F += [bm.face((prev[j], prev[(j + 1) % N], c)) for j in range(N)]
     for f in F:
-        for l in f.loops: l[uvl].uv = uv(l.vert.co)
-    return add(bm_mesh(bm), m, (x, y, z), uv=None, smooth=50)
+        for l in f: l.uv = uv(l.vert.co)
+    return add(bm.mesh(), m, (x, y, z), uv=None, smooth=50)
 
 
 def mech_keyboard():
@@ -210,9 +210,7 @@ def film_camera():
         g = g.rotate(-a, expand=True, resample=3); r = 395; x, y = 512 + r * sin(math.radians(a)), 512 - r * cos(math.radians(a)); name.paste('#e6e4de', (int(x - g.width / 2), int(y - g.height / 2)), g)
     nm = mat('nameplate', pic=name, rough=.4)
     grid(lambda u, v: (cx + (.0215 - .0056 * v) * sin(2 * pi * u), -.0162 - .0320 + .0034 * v, cz + (.0215 - .0056 * v) * cos(2 * pi * u)), 96, 1, nm, uv='unit')
-    me = PARTS[-1].obs[-1].data
-    for l in me.loops:
-        c = me.vertices[l.vertex_index].co; me.uv_layers[0].data[l.index].uv = (.5 + (c.x - cx) / .043 * .93, .5 + (c.z - cz) / .043 * .93)
+    planar_uv(PARTS[-1].obs[-1], cx, cz, .043 / .93)
     A([(.0159, .0282), (.0145, .0295), (.0120, .0308), (.008, .0319), (.004, .0325), (0, .0327)], gl, n=64)
     A([(.0160, .0278), (.0162, .0288), (.0157, .0291), (.0154, .0284)], br)
     part('body2'); PARTS.pop(); PARTS.append(PARTS.pop(0)); PARTS[-1].name = 'body'
