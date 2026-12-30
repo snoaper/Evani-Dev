@@ -8,12 +8,12 @@ def oak(): return mat('oak', 'oak', gain=1.08)
 
 def back_cushion(w, h, t, m, at, lean=16, **k):
     """Loose cushion standing against a back: built flat, then stood up."""
-    a = dict(puff=5, k=.75, hold=.25, ease=.035, r=.03, res=.025, piping=m); a.update(k)
+    a = dict(puff=5, k=.8, hold=.25, ease=.055, folds=1, r=.03, res=.022, piping=m); a.update(k)
     return cushion((w, h, t), m, at, (90-lean, 0, R.uniform(-1.2, 1.2)), **a)
 
 
 def seat_cushion(w, d, t, m, at, **k):
-    a = dict(puff=4, k=.65, hold=.45, ease=.03, dent=.014, r=.025, res=.025, piping=m); a.update(k)
+    a = dict(puff=4, k=.72, hold=.42, ease=.05, folds=1, dent=.018, r=.025, res=.022, piping=m); a.update(k)
     return cushion((w, d, t), m, at, **a)
 
 
@@ -179,10 +179,10 @@ def _():
 @model('leather-club-chair', 'Worn leather club chair', 'armchair', 'chair', 'club', 'leather', 'vintage')
 def _():
     l = mat('worn-leather', 'leather', tint=(.44, .27, .16)); W, D = .88, .86; g = brass()
-    pad((W-.16, D-.12, .20), l, (0, -.02, .20), r=.03, ease=.012); seat_cushion(W-.38, .62, .17, l, (0, -.10, .375), dent=.028, ease=.045)
+    pad((W-.16, D-.12, .20), l, (0, -.02, .20), r=.03, ease=.012); seat_cushion(W-.38, .62, .17, l, (0, -.10, .375), dent=.03, ease=.06, stitch=mat('thread', color=(.62, .48, .33), rough=.8))
     for s in (-1, 1): cushion((.20, D-.02, .50), l, (s*(W/2-.10), -.01, .335), puff=1.5, k=.4, hold=.5, ease=.02, r=.095, res=.026, dent=.012)
     cushion((W-.02, .22, .74), l, (0, D/2-.12, .455), (-7, 0, 0), puff=1.5, k=.4, hold=.5, ease=.02, r=.10, res=.03)
-    back_cushion(W-.39, .42, .16, l, (0, .18, .63), 17, ease=.04)
+    back_cushion(W-.39, .42, .16, l, (0, .18, .63), 17, ease=.06, stitch=mat('thread'))
     for s in (-1, 1):
         for y in (-1, 1): lathe([(0, 0), (.022, 0), (.028, .01), (.034, .06), (.03, .11), (0, .11)], mat('dark-wood', 'mahogany'), (s*(W/2-.12), y*(D/2-.12), 0), n=24)
 

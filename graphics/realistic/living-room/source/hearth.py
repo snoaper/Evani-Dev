@@ -6,9 +6,9 @@ from seating import oak, walnut
 def embers(x0, x1, y0, y1, z, seed=1):
     g = np.random.default_rng(seed); n = 28; a = mat('ash', 'plaster', tint=(.34, .32, .30), tile=.8); X, Y = np.meshgrid(np.linspace(x0, x1, n), np.linspace(y0, y1, n), indexing='ij')
     u, v = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, n), indexing='ij'); surf(np.stack([X, Y, z+.035*np.clip(1-u**4, 0, 1)*np.clip(1-v**4, 0, 1)+g.normal(0, .0025, X.shape)], 2), a, 'ash')
-    ch = mat('charcoal', 'bark', tint=(.075, .07, .068), tile=.4); em = mat('ember', color=(.35, .07, .02), rough=.9, emit=(1, .20, .03, 2.2))
+    ch = mat('charcoal', 'bark', tint=(.075, .07, .068), tile=.4); em = ember()
     for i in range(34):
-        s = g.uniform(.012, .034); block((s*1.5, s, s*.8), em if i % 6 == 0 else ch, (g.uniform(x0, x1)*.75, (y0+y1)/2+(y1-y0)*g.uniform(-.32, .32), z+.036), tuple(g.uniform(0, 180, 3)), r=s*.2)
+        s = g.uniform(.012, .034); block((s*1.5, s, s*.8), em if i % 3 == 0 else ch, (g.uniform(x0, x1)*.75, (y0+y1)/2+(y1-y0)*g.uniform(-.32, .32), z+.036), tuple(g.uniform(0, 180, 3)), r=s*.2)
 
 
 def fire_logs(y, z, w=.5, r=.052):

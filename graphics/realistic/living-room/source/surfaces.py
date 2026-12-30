@@ -72,7 +72,7 @@ def velvet(seed): a, b = noise(beta=2.6, seed=seed, lo=2), noise(beta=.2, seed=s
 def curls(seed, k=30):
     """Looped pile: ridges of band-limited noise read as little rings and worms."""
     a = 1-np.clip(np.abs(noise(beta=0, seed=seed, lo=k*.55, hi=k*1.5))/.9, 0, 1); b = 1-np.clip(np.abs(noise(beta=0, seed=seed+1, lo=k*.8, hi=k*2.1))/.9, 0, 1); lump = noise(beta=2, seed=seed+2, lo=5, hi=30); h = np.maximum(a, b*.85)*.8+lump*.12; fib = noise(beta=.2, seed=seed+3, lo=130)
-    return .86+.20*h+fib*.04, h*.0014+fib*.00003, .92-.03*h, (1-h)*.12
+    return .90+.15*h+fib*.04, h*.0014+fib*.00003, .92-.03*h, (1-h)*.12
 
 
 def check(seed): 
@@ -101,7 +101,7 @@ def bark(seed):
     return .50+.55*h+f*.10+b*.09, h*.006+f*.0006, .93-.05*h, (1-h)*.35
 
 
-def paint(seed): a = noise(beta=1.1, seed=seed, ax=1, ay=30, lo=10); b = noise(beta=2.8, seed=seed+1); return 1+a*.014+b*.02, a*.000016+noise(beta=1.5, seed=seed+2, lo=15, hi=90)*.00001, .40+a*.02+b*.03, a*0
+def paint(seed): a = noise(beta=1.1, seed=seed, ax=1, ay=30, lo=10); b = noise(beta=2.8, seed=seed+1); return 1+a*.010+b*.005, a*.000016+noise(beta=1.5, seed=seed+2, lo=15, hi=90)*.00001, .42+a*.02+b*.015, a*0
 
 
 def iron(seed): a, b = noise(beta=2.6, seed=seed), noise(beta=.9, seed=seed+1, lo=50, hi=300); return 1+a*.07+b*.07, b*.00011, .62+a*.05-b*.03, a*0
@@ -137,5 +137,5 @@ def normal(h, metres, gain=1.):
 def maps(kind, tint=None, gain=1., rough=1., size=1024):
     """JPEG bytes for the three glTF maps, coloured to tint (sRGB)."""
     L, h, r, w = make(kind); _, metres, base, hg, ns = KINDS[kind]; t = np.array(tint or base)*gain; L = np.clip(L, .05, 3); L = L if L.ndim == 3 else L[..., None]
-    c = t*L*np.array((1, .965, .92))**np.clip(w, 0, 2)[..., None]; g = shrink(h, ns); hh = (h-h.mean())/max(h.std(), 1e-9); ao = shrink(np.clip(1-.10*np.clip(-hh, 0, 3), 0, 1), 512); ro = shrink(np.clip(r*rough, .04, 1), 512)
+    c = t*L*np.array((1, .965, .92))**np.clip(w, 0, 2)[..., None]; g = shrink(h, ns); hh = (h-h.mean())/max(h.std(), 1e-9); ao = shrink(np.clip(1-(0 if kind in ('paint', 'velvet', 'glaze') else .04 if kind == 'boucle' else .10)*np.clip(-hh, 0, 3), 0, 1), 512); ro = shrink(np.clip(r*rough, .04, 1), 512)
     return {'color': jpeg(shrink(c, size), 80), 'normal': jpeg(normal(shrink(g, size) if size < ns else g, metres, hg), 78, 0), 'arm': jpeg(np.stack([ao, ro, np.zeros_like(ro)], 2), 72)}
