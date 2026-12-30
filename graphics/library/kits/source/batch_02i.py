@@ -877,7 +877,7 @@ def _():
         loft(r_ if s > 0 else [r[::-1] for r in r_], s_+c0[0], soft=60, grain='y')
         # combed straw lying in layers down the slope
         Q, C = [], []
-        for i in range(400):  # ragged straw ends hanging over each course
+        for i in range(330):  # ragged straw ends hanging over each course
             c_ = i % 10
             x, a, ww = rand(-W+.04, W-.04), -.02+c_*.09+rand(-.012, .012), rand(.012, .035)
             lift = .28*math.exp(-(x/.75)**2) if s < 0 else 0
@@ -902,7 +902,7 @@ def _():
             a, b = -W+2*W*i/k, -W+2*W*(i+1)/k
             pts += [(a, .62), ((a+b)/2, .9)]
         pts += [(W, .62), (W, .0), (-W, .0)]
-        P = [np.array([x, 0, T+rh])+u*v+n*(th+.05) for x, v in pts]
+        P = [np.array([x, 0, T+rh])+u*v+n*(th+.075) for x, v in pts]
         V = np.vstack([P, [p-n*.06 for p in P]])
         import mapbox_earcut as earcut
         p2 = np.array(pts)
@@ -913,11 +913,11 @@ def _():
         F = [tuple(x) for x in t]+[f for i in range(m_) for f in (((i, (i+1) % m_, m_+(i+1) % m_), (i, m_+(i+1) % m_, m_+i)))]
         pp = emit(V, F, 'straw#8f7644', soft=30, grain='y')
         for v in (.18, .42):
-            tube([np.array([x, 0, T+rh])+u*v+n*(th+.062) for x in np.linspace(-W, W, 12)], .013, 'wood#5a4028', 5, 0)
+            tube([np.array([x, 0, T+rh])+u*v+n*(th+.087) for x in np.linspace(-W, W, 12)], .013, 'wood#5a4028', 5, 0)
         for i in range(k*2):
             a, b = -W+W*i/k, -W+W*(i+1)/k
             va, vb = (.18, .42) if i % 2 else (.42, .18)
-            rod(np.array([a, 0, T+rh])+u*va+n*(th+.064), np.array([b, 0, T+rh])+u*vb+n*(th+.064), .009, 'wood#5a4028', seg=4)
+            rod(np.array([a, 0, T+rh])+u*va+n*(th+.089), np.array([b, 0, T+rh])+u*vb+n*(th+.089), .009, 'wood#5a4028', seg=4)
     tube([(x, 0, T+rh+.33+.02*math.sin(x*5)) for x in np.linspace(-W-.02, W+.02, 16)], .17, 'straw#8f7644', 10, 0)
     # stone chimney
     with at(2.3, .5, 0):
@@ -1025,7 +1025,7 @@ def _():
             lantern(s*.98, -.02, z+2.0, s=1.4)
     for i in range(4):
         for s in sides():
-            shrub(.55, (s*(3.3+i*1.15), -d/2-.75, .3), (1.02, .75, .8), 160, .1, tint=('#23401f', '#5f8a3c'))
+            shrub(.55, (s*(3.3+i*1.15), -d/2-.75, .3), (1.02, .75, .8), 135, .1, tint=('#23401f', '#5f8a3c'))
     for s in sides():  # clipped cones in stone urns
         with at(s*3.1, -d/2-2.3, 0):
             box(.6, .6, .35, m='stone#b5ae9f', b=.02)

@@ -109,7 +109,7 @@ SECTION = {
 PLAIN = {'fuller': 'diamond', 'twin': 'diamond', 'sabre': None, 'katana': None, 'diamond': None}
 
 
-def forged(st, t, section='diamond', at_=(0, 0, 0), m='silver#b4bac1', edge='silver#dfe3e7', bend_=None, upto=.6, n=9, waves=0., cut=1, tip=.35):
+def forged(st, t, section='diamond', at_=(0, 0, 0), m='shine~.3#a9b1b9', edge='shine~.1#f0f3f6', bend_=None, upto=.6, n=9, waves=0., cut=1, tip=.35):
     """Ground blade growing along +Z with a separate bright edge. st lists (half width, z); section names the cross
     section; upto is where a fuller runs out; bend_(z) gives the sideways curve."""
     P = spline(st, n)
