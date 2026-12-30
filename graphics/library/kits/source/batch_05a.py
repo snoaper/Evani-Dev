@@ -505,13 +505,20 @@ def _():
     grip_, _l = limbs(J, g, 1.3, (1, .45), claw='ivory', palm=((.9, .1, .25), (-.9, .2, 0)), tint=tn, clawl=.016)
     c = J['head']+[0, -.05, -.02]
     tusk = [((s*.026, -.088, -.07), None, (.012, .011, .011), 0, dk) for s in sides()]
-    head(tuple(c), g, 1.24, brow=1.55, jaw=1.45, cheek=1.2, nose=1.35, ears='point', age=1.2, glow=None, eye=('gloss#e8d28a', 'gloss#8a2a10'), tint=tn, lid=dk, mouth='#3f4a2a', extra=tusk, wide=1.06)
+    head(tuple(c), g, 1.24, brow=1.55, jaw=1.45, cheek=1.2, nose=1.35, ears='point', age=1.2, glow=None, eye=('#e8d9a0', '#b03a10'), tint=tn, lid=dk, scowl=1.2, bump=lambda p: .0012*smooth(p, 90, 5), mouth='#3f4a2a', extra=tusk, wide=1.06)
     for s in sides():
         tube([tuple(c+np.array([s*.03, -.094, -.073])*1.24), tuple(c+np.array([s*.037, -.116, -.055])*1.24), tuple(c+np.array([s*.035, -.113, -.017])*1.24)], [.0125, .0105, .001], 'ivory', 9)
         J['a'] = J['arms'][0 if s < 0 else 1][3]
     # topknot and braids
     ball(.082, tuple(c+[0, .035, .1]), 'strap#1a1512', s=(.62, 1.15, .72), seg=18, rows=12, lo=5)
-    tube([tuple(c+[0, .05, .15]), tuple(c+[0, .1, .22]), tuple(c+[0, .19, .16]), tuple(c+[0, .22, .0])], [.03, .036, .032, .006], 'strap#1a1512', 9)
+    tube([tuple(c+[0, .05, .15]), tuple(c+[0, .1, .22]), tuple(c+[0, .19, .16]), tuple(c+[0, .215, .02])], [.028, .032, .026, .006], 'strap#1a1512', 9)
+    G = []
+    for i in range(190):
+        a, q = i*2.39996, .55+.5*rand()
+        o = np.array([math.cos(a), math.sin(a)*.6, math.sin(a)*.8])
+        G.append([c+[0, .055, .165]+o*.022, c+[0, .1, .222]+o*.036*q, c+[0, .185, .165]+o*.044*q, c+[0, .225, .02]+o*.05*q, c+[0, .235, -.10-.12*rand()]+o*[.05, .03, .02]*q])
+    hair(G, .013, ('#0d0a09', '#2e221b'), centre=tuple(c+[0, .13, .1]))
+    locks(c, 150, .11, .017, ('#0d0a09', '#2e221b'), lambda d: d[2] > .66 and d[1] > -.12, .074*1.3, .093*1.26, .083*1.26, comb=lambda d: (-d[0]*2.5, .45-d[1], 1.6), drop=0, lift=.05, up=.056)
     torus(.031, .008, tuple(c+[0, .064, .175]), 'brass', rot=(-35, 0, 0), seg=18, seg2=7)
     # pauldrons: three lames, rim, rivets, spikes
     for i, s in enumerate(sides()):
@@ -610,7 +617,7 @@ def _():
             tube([(rand(-.03, .03), -.015, -.03), (rand(-.04, .04), -.032, -.075), (rand(-.03, .03), -.024, -.13)], [.007, .005, .001], 'gloss#4a100e', 7)
     limbs(J, g, .97, (.42, .3), claw='gloss#4a4030', palm=((.15, .1, -1), (-.1, .15, -1)), tint=tn, clawl=.012)
     c = J['head']+[.012, -.04, -.012]
-    head(tuple(c), g, .98, brow=1.1, jaw=.86, cheek=.8, nose=.7, eye=('gloss#d8d2a8', 'gloss#8f9a80'), ears='round', age=2.4, sunk=.004, tint=tn, lid='#5a4a4a', mouth='#6a5548', gape=.011, bump=lambda p: .0022*smooth(p, 60, 5))
+    head(tuple(c), g, .98, brow=1.1, jaw=.86, cheek=.8, nose=.7, eye=('#dcd6b0', '#a8b49a'), ears='round', age=2.4, sunk=.004, tint=tn, lid='#5a4a4a', mouth='#6a5548', gape=.011, bump=lambda p: .0022*smooth(p, 60, 5))
     for i in range(7):
         x = (i-3)*.0062
         lathe([(.003, 0), (.0024, .004), (.0008, .0072)], tuple(c+[x, -.0935+abs(x)*.25, -.0585]), 'ivory#b8a878', 6, (180, 0, 0))
@@ -618,20 +625,15 @@ def _():
             lathe([(.003, 0), (.0024, .004), (.0008, .006)], tuple(c+[x, -.0895+abs(x)*.25, -.0765]), 'ivory#b8a878', 6)
     with at(*(c+[.043, -.052, .09])):
         sculpt([((0, 0, 0), None, (.026, .026, .018), 0, '#6a1c18'), ((.008, -.006, .006), None, (.013, .014, .01), 0, '#a89a7a')], .004, 36, 'gloss', bump=lambda p: .0024*smooth(p, 160, 3), rot=(35, 25, 0))
-    for i in range(110):
-        a, e = i*2.39996, .2+1.2*(i/110)
-        d = np.array([math.cos(a)*math.cos(e), math.sin(a)*math.cos(e)*1.2, math.sin(e)])
-        if d[1] < -.55 or (d[0] > .2 and d[1] < 0):
-            continue
-        o = c+[0, .018, .04]+d*[.07, .088, .077]
-        tube([tuple(o), tuple(o+d*.018+[0, .006, -.006]), tuple(o+d*.022+[0, .012, -.05*rand(.4, 1.3)])], [.0055, .0045, .0006], 'strap#2c241c', 4, 2)
+    bald = lambda d: d[2] > -.35 and (d[1] > -.3 or d[2] > .7) and not (d[0] > .15 and d[1] < .0) and math.sin(d[0]*7+1)*math.sin(d[1]*6)*math.sin(d[2]*8+2) > -.5
+    locks(c, 330, lambda d: .05+.09*max(0, 1-d[2]), .0105, ('#17120e', '#4a3c2e'), bald, .083, .106, .098, comb=lambda d: (d[0]*1.2, .7, -1.1), drop=.9, lift=.12)
     boot(J['legs'][0][0], -1, 'strap#3a3028', 1., .17); boot(J['legs'][1][0], 1, 'strap#3a3028', 1., .17)
 
 
 @asset('creatures', 'werewolf-howling', MON+' survival-horror', 'monster wolf enemy beast')
 def _():
-    thrift(2)
-    f, dk, lt = '#55504f', '#2c292a', '#8a7f74'
+    thrift(2.6)
+    f, dk, lt = '#6b615a', '#3a3432', '#a39482'
     H, h = 2.05, 2.05/1.8
     arms = (((-.42, .1, 1.18), (-.52, -.18, .98)), ((.42, .1, 1.18), (.52, -.18, .98)))
     P, hands = [], []
@@ -650,7 +652,15 @@ def _():
     fr = lambda p: .009*np.sin(smooth(p*[1, 1, .35], 16, 3)*7)*np.clip((p[..., 2]-.3)*3, .15, 1)  # noqa: E731
     tn = lambda V, C: C*(.72+.42*np.clip(.5+.5*smooth(V*[1, 1, .3], 17, 3), 0, 1))[:, None]  # noqa: E731
     with at(s=h):
-        sculpt(P, .026, 170, 'pelt', bump=fr, tint=tn)
+        sculpt(P, .026, 150, 'pelt', bump=fr, tint=tn)
+
+        def comb(p):
+            x, y, z = p.T
+            arm = np.abs(x) > .27*h
+            return np.c_[np.where(arm, np.sign(x)*.25, x*.4), np.where(z < 1.0*h, .25, y*.5+np.where(arm, -.2, 0)), np.full(len(p), -1.)]
+        long = lambda p: h*(.045+.05*np.exp(-((p[:, 2]/h-1.44)/.16)**2)+.03*np.exp(-((p[:, 2]/h-.95)/.09)**2)+.02*(p[:, 1] > .3*h))  # noqa: E731
+        fur(long, comb, n=2600, w=.55, lift=.30, bend=.5, vary=.2, where=lambda p: p[:, 2] > .13*h)
+        fur(lambda p: long(p)*.7, comb, [S.parts[-2]], 1500, .5, .22, vary=.2, where=lambda p: p[:, 2] > .13*h)
         for s in sides():
             for j in range(4):
                 x = s*.2+(j-1.5)*.035
@@ -662,6 +672,11 @@ def _():
                 M += [((s*.05, -.055, .075), None, (.03, .035, .018), 0, f), ((s*.06, -.03, .02), None, (.035, .05, .04), 0, lt), ((s*.022, -.17, .025), None, (.018, .04, .016), 0, lt)]
             gum = [((0, -.12, .004), None, (.042, .13, .018), .008)]
             sculpt(M, .017, 110, 'pelt', cuts=gum+[((s*.036, -.1, .068), None, (.017, .018, .011), .005) for s in sides()]+[((s*.012, -.222, .042), None, (.006, .008, .005), .002) for s in sides()], bump=lambda p: .0035*np.sin(smooth(p*[1, .4, 1], 38, 5)*6)*np.clip((p[..., 1]+.15)*9, 0, 1), tint=tn)
+            A = np.linalg.inv(S.stack[-1])
+            loc = lambda p: p @ A[:3, :3].T+A[:3, 3]  # noqa: E731
+            back = S.stack[-1][:3, :3] @ np.array([0, .9, -.35])
+            fur(lambda p: h*(.018+.055*np.clip((loc(p)[:, 1]+.09)*7, 0, 1)), tuple(back), n=1000, w=.5, lift=.30, vary=.2,
+                where=lambda p: (loc(p)[:, 1] > -.155) & ((loc(p)[:, 2] > .012) | (loc(p)[:, 1] > -.03)) & (np.hypot((np.abs(loc(p)[:, 0])-.036)/.02, (loc(p)[:, 1]+.095)/.02) > 1))
             with at(0, -.02, -.01, (30, 0, 0)):
                 sculpt([((0, .0, -.01), (0, -.14, -.012), .038, .021, f), ((0, -.145, -.008), None, (.022, .022, .016), 0, f), ((0, .02, -.01), None, (.052, .04, .035), 0, f)], .014, 80, 'pelt', cuts=[((0, -.09, .02), None, (.026, .085, .022), .004)], tint=tn)
                 tube([(0, .0, .006), (0, -.06, .016), (0, -.12, .014), (0, -.15, .022)], [.022, .021, .017, .008], 'gloss#b04a55', 12, 4, flat=.4)
@@ -677,25 +692,9 @@ def _():
                 tube([(s*.022, -.105, .079), (s*.04, -.1, .084), (s*.056, -.08, .08)], [.004, .008, .004], 'pelt'+dk, 8)
                 sculpt([((s*.05, .035, .085), (s*.078, .06, .2), .031, .004, f), ((s*.05, .03, .09), None, (.034, .026, .034), 0, f)], .008, 56, 'pelt', cuts=[((s*.058, .008, .108), (s*.076, .036, .182), .02, .003, .003)], tint=lambda V, C: C*.85)
             ball(.02, (0, -.222, .055), 'gloss#120f10', s=(1.05, .8, .75), seg=16, rows=11)
-    # mane and tufts of guard hair
-    for i in range(150):
-        t = i/150
-        a = i*2.39996
-        z = 1.1+.62*t
-        r = np.interp(z, [1.1, 1.3, 1.45, 1.6, 1.72], [.13, .19, .2, .125, .1])
-        d = np.array([math.sin(a), math.cos(a)*.8+.25, 0])
-        if d[1] < -.42 and z < 1.45:
-            continue
-        p = np.array([r*math.sin(a)*1.02, r*.72*math.cos(a)-.01, z])*h
-        l = rand(.08, .15)
-        tube([tuple(p-d*.02), tuple(p+d*.035+[0, 0, -l*.35]), tuple(p+d*.045+[0, 0, -l])], [.017, .014, .001], 'pelt'+pick(f, dk, '#6b6360'), 5, 3, flat=.5)
     for i, s in enumerate(sides()):
         p, d, e, a = hands[i]
         hand(p, d, (-s*.3, -.9, .2), s, dk, 1.45, .5, 'pelt', 'gloss#17130f', spread=.24, clawl=.05)
-        for j in range(16):
-            q = e+(p-e)*(j/16)*.85
-            t = np.array([s*math.cos(j*2.4)*.6, .8, math.sin(j*2.4)*.4])
-            tube([tuple(q), tuple(q+t*.05), tuple(q+t*.06+d*.075)], [.022, .015, .001], 'pelt'+pick(f, dk), 5, 3, flat=.5)
 
 
 @asset('creatures', 'mummy-wrapped', MON+' survival-horror', 'monster undead egypt enemy')
@@ -792,7 +791,7 @@ def _():
     with at(0, -.158, 1.548, (82, 0, 0)):
         lathe([(.016, 0), (.0165, .004), (.012, .007), (.011, .005)], m='gold', seg=20); ball(.0115, (0, 0, .004), 'gem#d01a30', s=(1, 1, .6), seg=16, rows=9)
     # high collar and cape, scarlet inside
-    out, inn = 'weave#141217', 'weave#8f1424'
+    out, inn = 'velvet#1b1620', 'silk#8f1424'
     R = lambda u, v, k: ((.215+.13*v**.8+k*.0)*math.sin((u-.5)*3.9), .02+(.17+.19*v)*math.cos((u-.5)*3.9)*.85, 1.565-1.5*v)  # noqa: E731
 
     def cape(k):
@@ -817,7 +816,7 @@ def _():
     for i in (0, 1):
         p, d, e, a = J['arms'][i]
         with framed(p, d, (0, -1, 0)):
-            pipe(.0445, .036, .055, (0, 0, .012), 'weave'+out[5:], seg=22); torus(.0445, .0032, (0, 0, .064), 'gold', seg=24, seg2=6); torus(.044, .0035, (0, 0, .014), 'gold', seg=24, seg2=6)
+            pipe(.0445, .036, .055, (0, 0, .012), 'weave#141217', seg=22); torus(.0445, .0032, (0, 0, .064), 'gold', seg=24, seg2=6); torus(.044, .0035, (0, 0, .014), 'gold', seg=24, seg2=6)
             for j in range(12):
                 with at(rot=(0, 0, j*30)):
                     leaf(.03, .024, (.028, 0, .004), 'weave#f0ece4', (0, 52, 0), droop=.1, t=.0015)
@@ -828,13 +827,15 @@ def _():
             ball(.004, (0, 0, .135), 'gem#c0182c', seg=8, rows=5)
     # head
     c = J['head']+[0, -.018, .0]
-    head(tuple(c), sk, .99, brow=1.15, jaw=.88, cheek=1.15, nose=1.02, eye=('gloss#efe6e0', 'glow#e01a20*1.1'), ears='point', age=1.0, lid='#8a6a70', mouth='#a86a6a', gape=.0025, tint=lambda V, C: C*(1-.28*np.exp(-(((np.abs(V[:, 0])-.032)/.02)**2+((V[:, 2]-.004)/.016)**2))*(V[:, 1] < -.05))[:, None])
+    head(tuple(c), sk, .99, brow=1.15, jaw=.88, cheek=1.15, nose=1.02, eye=('#f2e6e0', '#d01018'), ears='point', age=.5, lid='#9a7078', mouth='#8a3038', scowl=.8, gape=.0025, tint=lambda V, C: C*(1-.28*np.exp(-(((np.abs(V[:, 0])-.032)/.02)**2+((V[:, 2]-.004)/.016)**2))*(V[:, 1] < -.05))[:, None])
     for s in sides():
         lathe([(.0032, 0), (.002, .006), (0, .013)], tuple(c+[s*.0115, -.094, -.056]), 'white', 8, (180, 0, 0))
         tube([tuple(c+[s*.012, -.0915, .035]), tuple(c+[s*.032, -.092, .044]), tuple(c+[s*.056, -.074, .046])], [.0028, .0045, .0012], 'weave#141014', 7, 4)
     hr = '#17131a'
-    sculpt([((0, .03, .06), None, (.081, .098, .083), 0), ((0, .06, -.0), None, (.072, .062, .09), 0), *[((s*.069, -.02, .03), None, (.013, .026, .03), 0) for s in sides()]], .012, 110, 'weave'+hr, at_=tuple(c), cuts=[((0, -.15, .0), None, (.066, .1, .082), .004), *[((s*.05, -.105, .075), None, (.034, .05, .045), .004) for s in sides()]],
-           bump=lambda p: .0022*np.sin(p[..., 0]*320+5*np.sin(p[..., 1]*20)), clip=[((0, -.03, -.045), (0, -.8, -.5))])
+    sculpt([((0, .026, .052), None, (.076, .092, .081), 0), ((0, .055, -.005), None, (.068, .060, .085), 0)], .012, 84, 'strap~.2'+hr, at_=tuple(c), cuts=[((0, -.15, -.02), None, (.075, .1, .095), .004)], clip=[((0, -.03, -.045), (0, -.8, -.5))])
+    line = lambda d: d[2] > .60-.35*abs(d[0])+.25*(abs(d[0]) < .22) if d[1] < -.30 else (d[2] > -.15 if d[1] < .05 else d[2] > -.75)
+    for w, up, n in ((.019, .046, 300), (.012, .049, 230)):
+        locks(c, n, lambda d: .13+.04*d[2], w, ('#0b090d', '#2c2630'), line, .078, .098, .086, comb=lambda d: (d[0]*.15, 1.5, -.45-.4*(d[1] > 0)), drop=.25, lift=.045, up=up)
     for i in (0, 1):
         boot(J['legs'][i][0], (-1, 1)[i], 'gloss#0f0d10', 1.02, .36, cuff='gloss#241c22')
 
@@ -853,19 +854,17 @@ def _():
     c = J['head']+[0, -.1, .03]
     r = 2.5
     with at(*c, s=r):
-        P = [((0, .02, .04), None, (.084, .095, .085), 0, k), ((0, -.025, -.025), None, (.07, .064, .085), 0, k), ((0, -.04, -.085), None, (.064, .05, .036), 0, k), ((0, -.088, -.105), None, (.03, .018, .02), 0, k), ((-.05, -.08, .058), (.05, -.08, .058), .015, .015, dk), ((-.03, -.088, .068), (.03, -.088, .068), .013, .013, dk),
+        P = [((0, .02, .04), None, (.084, .095, .085), 0, k), ((0, -.025, -.025), None, (.07, .064, .085), 0, k), ((0, -.04, -.085), None, (.064, .05, .036), 0, k), ((0, -.088, -.105), None, (.03, .018, .02), 0, k), ((-.05, -.08, .058), (.05, -.08, .058), .0115, .0115, k), ((-.03, -.088, .066), (.03, -.088, .066), .0105, .0105, k),
              ((0, -.095, -.018), (0, -.112, -.033), .012, .02, k), ((0, -.084, -.062), None, (.034, .018, .018), 0, k), ((-.03, -.094, -.0605), (.03, -.094, -.0605), .0055, .0055, '#8a4a40'), ((-.026, -.093, -.081), (.026, -.093, -.081), .0075, .0075, '#8a4a40')]
         for s in sides():
             P += [((s*.05, -.062, -.022), None, (.026, .022, .02), 0, k), ((s*.018, -.1, -.034), None, (.011, .012, .009), 0, k), ((s*.058, -.015, -.075), None, (.02, .03, .028), 0, k)]
-        sculpt(P, .01, 110, 'skin', cuts=[((0, -.112, .018), None, (.036, .036, .027), .006), ((-.031, -.102, -.07), (.031, -.102, -.07), .0035, .0035, .002)]+[((s*.0095, -.123, -.043), None, (.0052, .006, .005), .002) for s in sides()]+[((-.045, -.09, .092+.012*i), (.045, -.09, .092+.012*i), .0012, .0012, .005) for i in range(2)], tint=tn)
-        ball(.0295, (0, -.069, .017), 'gloss#f1ead8', seg=30, rows=20); ball(.0155, (0, -.0875, .017), 'gloss#c8862a', s=(1, .75, 1), seg=26, rows=14); ball(.0078, (0, -.0958, .017), 'gloss#0e0a08', s=(1, .5, 1), seg=18, rows=10)
-        for i in range(12):
+        sculpt(P, .010, 170, 'skin', bump=lambda p: .0011*smooth(p, 70, 4), cuts=[((0, -.112, .018), None, (.036, .036, .027), .006), ((-.031, -.102, -.07), (.031, -.102, -.07), .0035, .0035, .002)]+[((s*.0095, -.123, -.043), None, (.0052, .006, .005), .002) for s in sides()]+[((-.045, -.09, .092+.012*i), (.045, -.09, .092+.012*i), .0012, .0012, .005) for i in range(2)], tint=tn)
+        eyeball((0, -.067, .017), (.05, -1, -.04), .0305, '#c07a1c', .42, .52, '#efe4d0', lid='skin'+dk, open_=.60, seg=40)
+        for i in range(16):
             a = i*2.4
-            u = np.array([math.cos(a), 0, math.sin(a)])
-            n = lambda f: tuple(np.array([0, -.069, .017])+.0299*unit(np.array([u[0]*f, -1, u[2]*f])))  # noqa: E731
-            tube([n(1.25), n(.95+.1*(i % 2)), n(.72)], [.0007, .0005, .0002], 'gloss#b04038', 5, 3)
-        for z, m_, hh in ((1, k, .021), (-1, k, .015)):
-            tube([(.034*math.cos(t), -.084-.014*math.sin(t), .016+z*hh*math.sin(t)) for t in np.linspace(0, math.pi, 13)], [.004, .0075, .0085, .0075, .004], 'skin'+dk, 10, 0)
+            u = np.array([math.cos(a), 0, math.sin(a)*.6])
+            n = lambda f: tuple(np.array([0, -.067, .017])+.0308*unit(np.array([u[0]*f, -1, u[2]*f])))  # noqa: E731
+            tube([n(1.25), n(.95+.1*(i % 2)), n(.72)], [.0006, .0004, .0002], 'gloss#b04038', 5, 3)
         for i in range(26):
             x = -.046+.092*i/25
             tube([(x, -.094+abs(x)*.25, .072), (x*1.1, -.107+abs(x)*.25, .079), (x*1.2, -.106+abs(x)*.25, .07-.004*(i % 3))], [.0025, .002, .0003], 'leather#2e1c14', 5, 2)
@@ -879,6 +878,7 @@ def _():
     def kilt(off, z0, l, w):
         return lambda u, v: ((.415+off+.05*v+w*math.sin(u*TAU*13))*math.cos(u*TAU), -.09+(.345+off+.05*v+w*math.sin(u*TAU*13))*math.sin(u*TAU)-.04*(1-v), z0-l*v*(1+.16*math.sin(u*TAU*9)+.1*math.sin(u*TAU*23)))
     sheet(kilt(0, 1.98, .72, .012), 110, 10, 'leather#5e412a', .03); sheet(kilt(.03, 2.0, .3, .02), 110, 6, 'leather#7d5c3c', .03)
+    fur(.16, (0, 0, -1), n=700, w=.42, lift=.25)
     tube([(.45*math.cos(t), -.125+.39*math.sin(t), 1.99) for t in np.arange(36)*TAU/36], .055, 'leather#3a2618', 10, 0, True, flat=.35)
     for x, s in ((0, 1.25), (-.24, .85), (.24, .85)):
         with at(x, -.53+abs(x)*.45, 1.98, (0, 0, x*110), s):
@@ -2261,7 +2261,7 @@ def _():
             k = len(X); F = [f for j in range(nu) for i_ in range(k-1) for f in ((j*k+i_, (j+1)*k+i_, (j+1)*k+i_+1), (j*k+i_, (j+1)*k+i_+1, j*k+i_+1))]
             emit(V, F, 'leaf', soft=70, tint=np.array(C))
     with at(0, -.094, 1.507, (74, 0, 0)):
-        lathe([(0, -.04), (.02, -.04), (.055, -.026), (.092, -.006), (.1, .008), (.092, .016), (0, .016)], m='leaf#6a8a3a', seg=36, sm=2)
+        lathe([(0, -.04), (.02, -.04), (.055, -.026), (.092, -.006), (.1, .008), (.092, .004), (0, .002)], m='leaf#6a8a3a', seg=36, sm=2)
         for k, (n, L, w, t, z) in enumerate(((19, .062, .03, -24, -.012), (19, .056, .028, 6, -.004))):
             whorl(n, L, w, t, .085, z, k*9.5, c0='#4a6a2a', c1='#8aac4a', nu=5, nv=2, shape=.3, curl=-.2)
         for n, L, w, t, z, s in ((22, .15, .044, 2, .004, 0), (22, .138, .042, 13, .009, 8.2), (18, .115, .038, 24, .013, 3)):
