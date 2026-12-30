@@ -95,8 +95,8 @@ def _():
     # luggage: hard case and rolled mat
     rbox(.62, .8, .2, (-.26, .85, 1.905), 'plastic#5d5238', r=.04)
     for x in (-.42, -.1):
-        rbox(.04, .83, .212, (x, .85, 1.902), 'leather#2a1d14', r=.01)
-    lathe([(0, 0), (.11, 0), (.115, .02), (.115, .68), (.11, .7), (0, .7)], (.34, 1.2, 2.02), 'canvas#a8703a', 22, rot=(90, 0, 0))
+        rbox(.04, .83, .212, (x, .85, 1.902), 'plastic#2a1d14', r=.01)
+    lathe([(0, 0), (.11, 0), (.115, .02), (.115, .68), (.11, .7), (0, .7)], (.34, 1.2, 2.02), 'plastic#a8703a', 22, rot=(90, 0, 0))
     with at(.12, 2.4, 1.0):  # spare on the tailgate
         with at(rot=(0, 0, 90)):
             road(.37, .24, 1, style='star', hub=.56, disc=False)
@@ -110,13 +110,13 @@ def _():
 @asset('city', 'limousine-black', CARS, 'car vehicle luxury long')
 def _():
     motorcar('#121215', L=7.7, W=1.9, wb=5.5, ax0=-2.88, r=.35, tw=.23, clear=.17, belt=.98, roof=1.49, hood=(.87, .98), deck=(1.0, .98), nose=.8, tail=.87, screen=(-2.12, -1.42), back=(2.5, 3.1),
-             doors=2, bpillar=-.55, trim='chrome', grille='tall', lamps='tall', wheels=dict(style='fine', spokes=16, hub=.66, rim='chrome', wall='white'), plate='LUX 01', interior='leather#c8b48f', tail_round=.25)
+             doors=2, bpillar=-.55, trim='chrome', grille='tall', lamps='tall', wheels=dict(style='fine', spokes=16, hub=.66, rim='chrome', wall='white'), plate='LUX 01', interior='plastic#c8b48f', tail_round=.25)
     for s in sides():
         rbox(.014, 4.2, .022, (s*.939, .15, .56), 'chrome', r=.005)
         for y in (.55, 1.5):  # window divisions
             beam((s*.835, y, 1.0), (s*.70, y, 1.46), .06, .05, 'carpaint#121215', (0, 1, 0))
         rod((s*.62, -3.5, .88), (s*.62, -3.52, 1.18), .006, 'chrome')
-        sheet(lambda u, v, s=s: (s*.62+.02*math.sin(u*7), -3.51+.2*u, 1.04+.12*v+.015*math.sin(u*6)), 10, 3, 'cloth#a8202a', .002)
+        sheet(lambda u, v, s=s: (s*.62+.02*math.sin(u*7), -3.51+.2*u, 1.04+.12*v+.015*math.sin(u*6)), 10, 3, 'plastic#a8202a', .002)
     tube([(0, -3.62, .9), (0, -3.64, .94), (0, -3.6, .985)], [.012, .008, .003], 'chrome', 10)
 
 
@@ -136,11 +136,11 @@ def _():
         text('RANGER 4', .1, (0, .012, 0), 'chrome', (0, 0, 180), t=.008)
     rbox(1.8, .16, .13, (0, 2.72, .42), 'chrome', r=.03)
     # cargo: straw bale, crate and jerry can
-    rbox(.8, .45, .38, (-.3, 2.15, .7), 'straw', r=.04, rot=(0, 0, 4), n=3)
+    rbox(.8, .45, .38, (-.3, 2.15, .7), 'cloth~2#cfae62', r=.04, rot=(0, 0, 4), n=3)
     for y in (2.02, 2.28):
-        torus(.3, .005, (-.3, y, .89), 'rope', axis='y', seg=4, seg2=5)
-    rbox(.17, .34, .44, (.45, 1.25, .69), 'enamel#7a2420', r=.03)
-    tube([(.45, 1.15, 1.12), (.45, 1.17, 1.17), (.45, 1.31, 1.17), (.45, 1.33, 1.12)], .012, 'enamel#7a2420', 8)
+        torus(.3, .005, (-.3, y, .89), 'cloth#8a6d3c', axis='y', seg=4, seg2=5)
+    rbox(.17, .34, .44, (.45, 1.25, .69), 'carpaint#7a2420', r=.03)
+    tube([(.45, 1.15, 1.12), (.45, 1.17, 1.17), (.45, 1.31, 1.17), (.45, 1.33, 1.12)], .012, 'carpaint#7a2420', 8)
 
 
 # ---- lorries
@@ -204,8 +204,8 @@ def lorry(c, L=6.2, W=2.1, H=2.3, cabl=1.75, r=.42, z0=.42, dual=True, plate='TK
         tube(np.c_[np.full(len(win), s*(hw-.002)), win], .012, 'rubber', 6, 0, True)
         # seats
         x = s*W*.24
-        rbox(.52, .5, .18, (x, f+1.0, belt-.45), 'leather#3a4048', r=.05, puff=(0, 0, .02), n=2)
-        rbox(.5, .14, .72, (x, f+1.28, belt-.3), 'leather#3a4048', r=.055, rot=(-10, 0, 0), puff=(0, .02, 0), n=2)
+        rbox(.52, .5, .18, (x, f+1.0, belt-.45), 'plastic#3a4048', r=.05, puff=(0, 0, .02), n=2)
+        rbox(.5, .14, .72, (x, f+1.28, belt-.3), 'plastic#3a4048', r=.055, rot=(-10, 0, 0), puff=(0, .02, 0), n=2)
     rbox(W-.3, .36, .3, (0, f+.34, belt-.3), 'plastic#25282c', r=.07)
     with at(-W*.24, f+.6, belt+.02, (38, 0, 0)):
         torus(.22, .016, m='black', seg=28, seg2=8)
@@ -304,7 +304,7 @@ def _():
             extr(spline([(-1.7, .16), (-.5, .24), (.6, .28), (1.75, .62), (1.75, .5), (.6, .2), (-.5, .19)], 6, True), .006, m='paint#2a4a6b', b=0)
             text('SWIFT', .34, (-.55, -.004, 1.2), 'paint#2a4a6b', t=.006)
             box(.34, .008, .34, (.95, -.004, 1.28), 'paint#b98a55', b=0)
-            box(.06, .012, .34, (.95, -.006, 1.28), 'paint#e8d8b0', b=0)
+            box(.06, .012, .346, (.95, -.006, 1.277), 'paint#e8d8b0', b=0)
     rextr(roundpoly([(a-.95, 2.17), (a-.1, 2.17), (a-.05, 2.75), (a-.35, 2.7)], .1), 1.6, .1, (0, 0, 0), 'carpaint#e9e6de', 'yz')
 
 
@@ -347,9 +347,9 @@ def _():
         for y, w, h, q in ((a+.62, 1.08, 1.4, .2), (a+1.83, 1.08, 1.4, .2), (b-1.17, 1.3, .88, .72), (b-.27, .36, 1.4, .2)):  # roller lockers
             rbox(.03, w, h, (x, y, z+q), 'chrome', r=.01)
             for k in range(int(h/.11)-1):
-                rbox(.03, w-.09, .094, (x+s*.01, y, z+q+.05+k*.11), 'silver#b5b9be', r=.012, seg=1)
+                extr([(0, 0), (.02, .012), (.026, .05), (.02, .085), (0, .096)], w-.09, (x+s*.004, y, z+q+.05+k*.11), 'silver#b5b9be', 'xz', b=0, rot=(0, 0, 0 if s > 0 else 180), soft=45)
             rbox(.04, w*.5, .03, (x+s*.03, y, z+q+.1), 'black', r=.01)
-        box(.012, b-a-.1, .12, (x, (a+b)/2, z+.05), 'gloss#f0e23a', b=0)
+        box(.012, b-a-.1, .114, (x, (a+b)/2, z+.053), 'gloss#f0e23a', b=0)
         for i in range(int((b-a)/.24)):
             box(.026, .1, .122, (x, a+.15+i*.24, z+.05), 'gloss#c01818', (0, 0, 0), b=0)
         rbox(.34, b-a-2.4, .06, (s*(W/2-.06), a+1.15, z-.38), 'silver#a9adb2', r=.015)

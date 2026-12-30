@@ -183,19 +183,19 @@ def shaft(h, r, m='walnut', at_=(0, 0, 0), swell=((0, 1.0), (.3, .96), (.55, 1.0
 
 
 # ---- road vehicles
-# car paint is a smooth coat with a tight highlight
-KINDS['carpaint'] = ('#c03a2b', 0, .16, 'coat', .7)
+# tyre walls: matt, with a fine grain
+KINDS['tread'] = ('#1c1c1e', 0, .86, 'grain', .25)
 # large painted plates that still chip at the edges
 KINDS['hull'] = ('#c03a2b', .1, .4, 'coat', 2.)
 WEAR['hull'] = ('#b4b8bc', .8)
 def road(r, w, side=1, rim='silver#c4c8cc', spokes=5, hub=.68, style='split', caliper='paint#b3261e', disc=True, tread=0, lugs=5, wall=None):
     """Wheel turning about X at the origin, its face toward side: grooved tyre, dished rim, spokes, brake disc."""
     R = r*hub
-    t = 'tyre'
+    t = 'tread'
     with at(rot=(0, 0, 0 if side > 0 else 180)):
         h = w/2
         pr = [(R*.99, -h*.74), (R*1.03, -h*.86), (r*.5+R*.5, -h), (r*.93, -h*.93), (r*.985, -h*.76)]
-        for a, b in ((-.76, -.5), (-.42, -.05), (.05, .42), (.5, .76)):
+        for a, b in ((-.76, -.36), (-.28, .28), (.36, .76)):
             pr += [(r*(.985 if abs(a) > .7 else 1), h*a), (r*(.985 if abs(b) > .7 else 1), h*b)]
             if b < .7:
                 pr += [(r*.965, h*(b+.012)), (r*.965, h*(b+.068))]
@@ -242,7 +242,7 @@ def outline(p, w):
 
 
 def motorcar(c, L=4.4, W=1.8, wb=2.65, r=.33, tw=.22, clear=.17, belt=.93, roof=1.43, hood=(.80, .93), deck=(.98, .93), screen=(-.78, .02), back=(1.05, 1.72), ax0=None,
-             nose=.62, tail=.72, tumble=.17, doors=2, wheels=None, lamps='slim', grille='wide', trim='black', arch=1.15, stance=.02, interior='leather#2b2724', front_round=.32,
+             nose=.62, tail=.72, tumble=.17, doors=2, wheels=None, lamps='slim', grille='wide', trim='black', arch=1.15, stance=.02, interior='plastic#2b2724', front_round=.32,
              tail_round=.2, flare=.03, bpillar=None, cargo=False, exhaust=2, plate='LX 204', crease=.035, handles=True, mirrors=True, extra_cut=None, bed=None, fog=True):
     """Complete car facing -Y. screen and back are (foot y, top y) of the windscreen and rear glass, hood and deck the
     heights (outer end, cabin end). bed=(y0, y1, floor z) opens a pickup bed."""
@@ -440,7 +440,7 @@ def motorcar(c, L=4.4, W=1.8, wb=2.65, r=.33, tw=.22, clear=.17, belt=.93, roof=
     rbox(W-.46, .36, .22, (0, y0+.26, belt-.2), 'plastic#1e2023', r=.06)
     rbox(.32, .1, .1, (-.36, y0+.38, belt-.02), 'plastic#1e2023', r=.04)
     with at(-.36, y0+.56, belt-.06, (62, 0, 0)):
-        torus(.175, .015, m='leather#1b1b1d', seg=28, seg2=8)
+        torus(.175, .015, m='plastic#1b1b1d', seg=28, seg2=8)
         lathe([(0, -.01), (.055, -.01), (.05, .018), (0, .022)], m='black', seg=18)
         for q in (0, 180, 270):
             with at(rot=(0, 0, q)):
@@ -517,7 +517,7 @@ def motorcar(c, L=4.4, W=1.8, wb=2.65, r=.33, tw=.22, clear=.17, belt=.93, roof=
             zc = r+stance
             q = [t for t in np.linspace(-35, 215, 26)]
             sheet(lambda u, v, a=a, s=s: (s*(hw-.27+.25*u), a+(R-.004)*math.cos(math.radians(-35+250*v)), zc+(R-.004)*math.sin(math.radians(-35+250*v))), 1, 26, 'plastic#121314', 0)
-            cyl(R*.99, .012, (s*(hw-.272), a, zc), 'plastic#121314', axis='x', seg=36)
+            cyl(R*.99, .012, (s*(hw-.272), a, zc), 'plastic#121314', axis='x', seg=36, b=0)
             # painted lip following the bodyside
             p = [(s*(plan(a+R*math.cos(t))-.004), a+(R+.004)*math.cos(t), zc+(R+.004)*math.sin(t)) for t in np.radians(np.linspace(-22, 202, 30))]
             p = [q for q in p if q[2] > clear+.1]
@@ -600,6 +600,8 @@ def strands(lines, width, m, tint, seg=1.):
 
 def pelt(V, F, C, n, L, w, flow, m, lift=.25, mask=None, vary=.18, seg=1, droop=0.):
     """Lay n tufts on a skin. flow(p) gives the lie of the coat, L the length (or a function of place)."""
+    n = int(n*.84)
+    w = w*1.06
     P = V[F]
     fn = np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0])
     ar = np.linalg.norm(fn, axis=1)

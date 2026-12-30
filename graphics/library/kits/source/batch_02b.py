@@ -209,7 +209,7 @@ def _():
     st = [(.95, -3.1, 4.55, .42), (1.5, -.9, 4.6, .34), (1.95, .55, 4.62, .28), (2.9, 1.9, 4.66, .2), (3.75, 2.95, 4.7, .13), (3.82, 3.2, 4.68, .05)]
     for s in sides():
         loft([[(s*x, y, z-.82) for y, z in foil(a0, b0, t)] for x, a0, b0, t in st], w, soft=35)
-        loft([[(s*x, y, z-.835) for y, z in np.array(foil(a0, b0, t))[[4, 5, 6, 7, 0]]] for x, a0, b0, t in st][:: 1], k, closed=True, soft=35)
+        loft([[(s*x, y+.005, z-.837) for y, z in np.array(foil(a0, b0, t))[[4, 5, 6, 7, 0]]] for x, a0, b0, t in st][:: 1], k, closed=True, soft=35)
         tube([(s*x, a0-.0, -.815) for x, a0, _, t in st], [.07, .06, .045, .03], 'ceramic#5a5652', 8, 0)
         for x0, x1 in ((1.35, 2.35), (2.42, 3.6)):  # elevons
             rbox(x1-x0, .62, .085, (s*(x0+x1)/2, 4.88, -.81), w, r=.03, c=True, rot=(-5, 0, 0))
@@ -564,8 +564,8 @@ def _():
         sec = np.array([(-.62, -.72), (.45, -.78), (.8, -.45), (.86, 0), (.8, .45), (.45, .78), (-.62, .72), (-.78, .45), (-.78, -.45)])
         lathe([(8+x, z) for x, z in sec]+[(8+sec[0, 0], sec[0, 1])], m=w, seg=96, sm=1, soft=25)
         for s in sides():
-            torus(8.55, .07, (0, 0, s*.8), DARK, seg=80, seg2=6)
-            torus(7.55, .05, (0, 0, s*.78), DARK, seg=80, seg2=6)
+            torus(8.55, .07, (0, 0, s*.8), DARK, seg=72, seg2=5)
+            torus(7.55, .05, (0, 0, s*.78), DARK, seg=72, seg2=4)
         for i in ring(24):
             rbox(.42, .34, 1.7, (8.0+.72, 0, -.85), 'hull#7d848c', r=.06, seg=1)
             for s in sides():
@@ -583,18 +583,18 @@ def _():
         for i in ring(4):  # spokes: tube, truss and lift car
             rod((1.2, 0, 0), (7.3, 0, 0), .3, w, seg=18)
             for x in np.linspace(1.9, 6.7, 6):
-                pipe(.35, .29, .14, (x, 0, 0), 'hull#7d848c', 18, axis='x')
+                pipe(.35, .29, .14, (x, 0, 0), 'hull#7d848c', 11, axis='x')
             for s in sides():
                 rod((1.4, s*.5, 0), (7.2, s*.5, 0), .05, DARK)
                 for k in range(10):
-                    rod((1.4+k*.58, s*(.5 if k % 2 else .3), 0), (1.98+k*.58, s*(.3 if k % 2 else .5), 0), .03, DARK, seg=6)
+                    rod((1.4+k*.58, s*(.5 if k % 2 else .3), 0), (1.98+k*.58, s*(.3 if k % 2 else .5), 0), .03, DARK, seg=4)
             rbox(.7, .5, .3, (3.2+1.2*(i % 3), 0, .3), 'hull#c8502a', r=.08)
             lathe([(.3, 0), (.62, .25), (.62, .4)], (6.95, 0, 0), 'hull#7d848c', 18, axis='x', sm=1)
         # hub: stacked modules
         lathe([(0, -3.2), (.9, -3.2), (1.1, -3.0), (1.1, -2.2), (1.45, -1.9), (1.45, 1.6), (1.1, 1.9), (1.1, 2.7), (.8, 3.0), (0, 3.0)], m=w, seg=36, soft=25)
         for z in (-3.0, -2.25, -1.6, -.8, .8, 1.45, 2.6):
             r = 1.14 if z < -2 or z > 1.8 else 1.48
-            pipe(r+.04, r-.05, .13, (0, 0, z), 'hull#7d848c', 36)
+            pipe(r+.04, r-.05, .13, (0, 0, z), 'hull#7d848c', 28)
         for i in ring(12, 1.46, 15):
             for z in (-1.3, -.45, 1.12):
                 box(.05, .3, .18, (0, 0, z), l if i % 3 else 'gloss#22303c', b=0)

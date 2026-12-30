@@ -119,7 +119,7 @@ def _():
         tinted(lambda V, C: mottle(V, C, .08, 6))
         eye(U, -.37, .09, .036, 'skin'+c, '#4a2a18', yaw=-24)
         for s in sides():
-            ear(.36, .30, (s*.20, -.06, .25), (-20, s*30, s*26), 'skin'+c, '#e8b0a4', cup=.3, tip=.3, back=-1.1)
+            ear(.27, .27, (s*.17, -.02, .26), (22, s*24, s*12), 'skin'+c, '#e8b0a4', cup=.3, tip=.3, back=-.7)
     t = np.linspace(0, 1, 34)
     a = t*2.2*TAU
     r = .012+.028*np.minimum(1, t*3)
@@ -284,7 +284,7 @@ def _():
             c0 = np.array([np.interp(i, range(n), beam_[:, j]) for j in range(3)]).T
             q = np.interp(i, range(n), r)
             aa = k*TAU/4+t*2.5
-            tube(c0+np.c_[q*np.cos(aa), q*np.sin(aa), 0*aa]*.92, .0028, 'bone#6d5236', 5, 0)
+            tube(c0+np.c_[q*np.cos(aa), q*np.sin(aa), 0*aa]*.9, .004, 'bone#6d5236', 5, 0)
         torus(.028, .007, tuple(a+[0, .002, .008]), hm, (0, s*20, 0), seg=16, seg2=6)
         for f, d in ((.06, (.05, -.19, .06)), (.2, (.05, -.16, .10)), (.45, (.07, -.17, .10)), (.72, (.09, .06, .15)), (.80, (-.02, -.13, .13)), (.90, (.05, .07, .10))):
             c0 = beam_[int(f*(n-1))]
@@ -358,26 +358,26 @@ def _():
         eye(U, -.385, .078, .040, 'fur#2a1a10', '#c8902c', yaw=-46, sink=.15)
         sdf([((0, -.735, .005), None, (.075, .04, .035)), ((0, -.735, -.035), None, (.03, .035, .035))], .016, 24, 'gloss#5a3128', cuts=[((s*.05, -.77, -.012), None, (.018, .024, .011)) for s in sides()])
         for s in sides():
-            ear(.21, .23, (s*.225, .02, .28), (-6, s*30, s*20), 'fur'+c, '#e6d3ae', cup=.4, t=.12, tip=.1)
+            ear(.20, .23, (s*.235, -.06, .27), (-4, s*30, s*20), 'fur'+c, '#e6d3ae', cup=.4, t=.12, tip=.1)
             for i in range(9):
                 a = -.06-.03*(i % 3)
                 tube([(s*.13, -.66+.03*(i//3), a), (s*.27, -.68+.05*(i//3), a-.01), (s*.42, -.60+.07*(i//3), a-.05)], [.003, .0005], 'white', 4, 3)
         ball(1, (0, .24, .0), 'fur#4a2c18', s=(.40, .34, .43), seg=22, rows=14)
         # mane in rings, darker outward and down the chest
         li, co, wi = [], [], []
-        for ring_, (r0, y0, l, n) in enumerate(((.30, -.10, .22, 90), (.33, .02, .32, 100), (.36, .16, .42, 110), (.38, .32, .48, 110), (.40, .5, .48, 90))):
+        for ring_, (r0, y0, l, n) in enumerate(((.27, -.12, .24, 110), (.31, -.02, .34, 130), (.35, .10, .44, 140), (.38, .26, .50, 140), (.40, .44, .50, 110))):
             for i in range(n):
                 a = i*TAU/n+rand(-.04, .04)
                 x, z = math.sin(a), math.cos(a)
-                k = l*rand(.8, 1.2)*(1.15 if z < -.2 else .85)
+                k = l*rand(.8, 1.2)*(1.4 if z < -.2 else .85)
                 o = np.array([x*r0*.95, y0+rand(-.05, .05), .03+z*r0*(1 if z > 0 else 1.05)])
-                d = np.array([x*.72, .72, z*.72-.2])
+                d = np.array([x*.62, .85, z*.42-.22])
                 li.append([o, o+d*k*.35, o+d*k*.7+[0, 0, -.06*k], o+d*k*[.8, 1.15, .85]+[0, 0, -.42*k]])
                 g = ring_/4
                 r_ = rand(-.06, .06)
                 a_, b_ = lin('#a8713a')*(1+r_*2), lin('#2c1a10')
                 co.append((a_+(b_-a_)*min(1, g*.45+(.25 if z < -.3 else 0)), a_+(b_-a_)*min(1, g*.75+(.25 if z < -.3 else 0))))
-                wi.append(rand(.05, .085))
+                wi.append(rand(.06, .1))
         strands(li, wi, 'fur', co)
         # goatee
         strands([[(rand(-.06, .06), -.5+rand(-.06, .06), -.27), (rand(-.06, .06), -.52, -.36), (rand(-.05, .05), -.5, -.46)] for _ in range(26)], .04, 'fur', ('#d9bd8c', '#8f6a3e'))
