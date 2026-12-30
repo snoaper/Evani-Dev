@@ -41,6 +41,30 @@
   "sources": {},
   "own_textures": true
  },
+ "bench-grinder": {
+  "title": "Bench grinder",
+  "tags": [
+   "garage",
+   "grinder",
+   "power",
+   "tool",
+   "wheel",
+   "workshop"
+  ],
+  "size_m": [
+   0.372,
+   0.279,
+   0.33
+  ],
+  "triangles": 20808,
+  "bytes": 1194380,
+  "moving_parts": [
+   "wheel_l",
+   "wheel_r"
+  ],
+  "sources": {},
+  "own_textures": true
+ },
  "bench-vice": {
   "title": "Bench vice",
   "tags": [
@@ -178,6 +202,26 @@
   ],
   "triangles": 5962,
   "bytes": 609916,
+  "sources": {},
+  "own_textures": true
+ },
+ "combination-wrenches": {
+  "title": "Combination wrench set",
+  "tags": [
+   "hand",
+   "mechanic",
+   "set",
+   "spanner",
+   "tool",
+   "wrench"
+  ],
+  "size_m": [
+   0.234,
+   0.014,
+   0.155
+  ],
+  "triangles": 20032,
+  "bytes": 1445172,
   "sources": {},
   "own_textures": true
  },
