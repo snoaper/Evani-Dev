@@ -23,6 +23,21 @@ struct Screen {
 const lum = vec3f(.2126, .7152, .0722);
 `
 
+// A second uniform holds the parts of the picture an art director moves from
+// one scene to the next. Changing them never rebuilds a pipeline.
+const toneBlock = /* wgsl */ `
+struct Tone {
+  // radiance of the distant light path, reach in picture heights
+  beam: vec4f,
+  // falloff, start and end of the source as a fraction of far, contact radius
+  field: vec4f,
+  // free parameters for the host's slot functions
+  look: array<vec4f, 4>,
+  // surface grain that contact shading looks past, in metres
+  extra: vec4f,
+}
+`
+
 // Project view-space radii into the true lens. Select the closer derivative
 // on each axis so a silhouette never borrows a normal from the background.
 // The field stores occlusion, log view depth and distant-light visibility.
@@ -31,9 +46,10 @@ function obscurance(samples) {
     const read = samples === 1 ? 'textureLoad(depth, p, 0)' : `
       min(min(textureLoad(depth, p, 0), textureLoad(depth, p, 1)),
           min(textureLoad(depth, p, 2), textureLoad(depth, p, 3)))`
-    return triangle + /* wgsl */ `
+    return triangle + toneBlock + /* wgsl */ `
 @group(0) @binding(0) var depth: ${tex};
 @group(0) @binding(1) var<uniform> lens: Lens;
+@group(0) @binding(2) var<uniform> tone: Tone;
 
 fn viewPoint(pixel: vec2i, size: vec2i) -> vec3f {
   let p = clamp(pixel, vec2i(0), size - 1);
@@ -53,17 +69,25 @@ fn shorter(a: vec3f, b: vec3f) -> vec3f {
   let c = viewPoint(p, size);
   let dist = -c.z;
   let logZ = log2(1. + dist);
-  let vis = smoothstep(.62, .97, dist / lens.projection.y);
+  let vis = smoothstep(tone.field.y, tone.field.z, dist / lens.projection.y);
   let fade = 1. - smoothstep(42., 120., dist);
   if (fade == 0. || lens.light.w == 0. || min(size.x, size.y) < 3) {
     return vec4f(0., logZ, vis, 1.);
   }
-  let dx = shorter(viewPoint(p + vec2i(1,0), size) - c, c - viewPoint(p - vec2i(1,0), size));
-  let dy = shorter(viewPoint(p + vec2i(0,1), size) - c, c - viewPoint(p - vec2i(0,1), size));
+  let metres = 2. * dist * lens.projection.z / f32(size.y);
+  var dx = shorter(viewPoint(p + vec2i(1,0), size) - c, c - viewPoint(p - vec2i(1,0), size));
+  var dy = shorter(viewPoint(p + vec2i(0,1), size) - c, c - viewPoint(p - vec2i(0,1), size));
+  // Fur and grass are rough in depth. Measure their slope across the grain,
+  // or every strand would shade the gap beside it.
+  let grain = tone.extra.x;
+  let span = i32(clamp(round(grain / metres), 1., 8.));
+  if (span > 1) {
+    dx = shorter(viewPoint(p + vec2i(span,0), size) - c, c - viewPoint(p - vec2i(span,0), size));
+    dy = shorter(viewPoint(p + vec2i(0,span), size) - c, c - viewPoint(p - vec2i(0,span), size));
+  }
   let crossN = cross(dy, dx);
   let n = crossN * inverseSqrt(max(1e-20, dot(crossN, crossN)));
-  let metres = 2. * dist * lens.projection.z / f32(size.y);
-  let radius = clamp(.36 + .025 * dist, .36, 1.45);
+  let radius = clamp(.36 + .025 * dist, .36, 1.45) * tone.field.w;
   let reach = clamp(radius / metres, 2., 90.);
   // Static, interleaved gradient noise. Rotating this in time without
   // history rejection would make silhouettes sparkle when the view stops.
@@ -75,7 +99,7 @@ fn shorter(a: vec3f, b: vec3f) -> vec3f {
     let delta = vec2i(round(vec2f(cos(a), sin(a)) * (1.25 + reach * t * t)));
     let diff = viewPoint(p + delta, size) - c;
     let d2 = max(1e-8, dot(diff, diff));
-    let cosine = (dot(n, diff) - max(.0025, .28 * metres)) * inverseSqrt(d2);
+    let cosine = (dot(n, diff) - max(max(.0025, .28 * metres), grain)) * inverseSqrt(d2);
     let falloff = max(0., 1. - d2 / (radius * radius));
     occ += max(0., cosine - .065) * falloff * falloff;
   }
@@ -125,12 +149,13 @@ fn lowPass(uv: vec2f) -> vec3f {
 }
 `
 
-const film = triangle + /* wgsl */ `
+const film = triangle + toneBlock + /* wgsl */ `
 @group(0) @binding(0) var hdr: texture_2d<f32>;
 @group(0) @binding(1) var linearClamp: sampler;
 @group(0) @binding(2) var<uniform> lens: Lens;
 @group(0) @binding(3) var bloom: texture_2d<f32>;
 @group(0) @binding(4) var contact: texture_2d<f32>;
+@group(0) @binding(5) var<uniform> tone: Tone;
 
 fn fieldAt(uv: vec2f) -> vec3f {
   return textureSampleLevel(contact, linearClamp, uv, 0.).rgb;
@@ -142,7 +167,8 @@ fn rayLight(uv: vec2f, seed: f32) -> vec3f {
   if (lens.source.z == 0. || lens.optics.w == 0.) { return vec3f(0.); }
   let axis = lens.source.xy - uv;
   let radius = length(axis * vec2f(lens.projection.w, 1.));
-  if (radius > .78) { return vec3f(0.); }
+  let reach = tone.beam.w;
+  if (radius > reach) { return vec3f(0.); }
   // Integrate visibility along the projected light path. Opaque walls and
   // silhouettes block the glow even when a lamp in front is very bright.
   var sky = 0.;
@@ -150,8 +176,8 @@ fn rayLight(uv: vec2f, seed: f32) -> vec3f {
     let t = (f32(i) + seed) / 24.;
     sky += fieldAt(uv + axis * t).z * (.5 + t);
   }
-  let illumination = sky / 24. * exp(-8. * radius) * (1. - smoothstep(.51, .78, radius));
-  return vec3f(1., .75, .46) * (illumination * lens.optics.w);
+  let illumination = sky / 24. * exp(-tone.field.x * radius) * (1. - smoothstep(reach * .6538462, reach, radius));
+  return tone.beam.rgb * (illumination * lens.optics.w);
 }
 @fragment fn resolve(in: Screen) -> @location(0) vec4f {
   let uv = in.uv;
@@ -352,6 +378,30 @@ export function cinematicUniforms(width, height, {
     return data
 }
 
+// The light path and the host's own look parameters. sunColor is linear RGB.
+// sunReach is a radius in picture heights. sunDepth gives the view distances,
+// as fractions of far, between which a surface turns into the light source.
+// A painted backdrop can sit well inside the far plane and still let light by.
+// contactRadius scales the contact shading for miniature or giant worlds.
+// contactGrain is the depth of fur, grass or gravel, in metres. Contact shading
+// looks past anything that fine. 0 measures every pixel.
+// look carries up to 16 numbers, read by a slot function as tone.look[0..3].
+export function cinematicTone({
+    sunColor = [1, .75, .46], sunReach = .78, sunFalloff = 8, sunDepth = [.62, .97],
+    contactRadius = 1, contactGrain = 0, look = [],
+} = {}) {
+    if (sunColor.length !== 3 || sunDepth.length !== 2 || look.length > 16)
+        throw new RangeError('Invalid tone parameters')
+    const data = new Float32Array(28)
+    data.set([...sunColor, sunReach, sunFalloff, ...sunDepth, contactRadius])
+    data.set(look, 8)
+    data[24] = contactGrain
+    if (!data.every(Number.isFinite) || data.slice(0, 8).some(x => x < 0) || contactGrain < 0 ||
+        !(sunReach > 0 && sunDepth[1] > sunDepth[0] && contactRadius > 0))
+        throw new RangeError('Invalid tone parameters')
+    return data
+}
+
 // Encode once per submitted frame. Inputs stay owned by the caller, including
 // the depth attachment (storeOp 'store', TEXTURE_BINDING, 1x or 4x MSAA).
 export async function cinematicResolve(device, { format, slots, levels = 6 }) {
@@ -391,6 +441,11 @@ export async function cinematicResolve(device, { format, slots, levels = 6 }) {
         label:'Evani aperture', size:16, usage:GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     })
     const settings = {buffer:lens}
+    const palette = device.createBuffer({
+        label:'Evani tone parameters', size:112, usage:GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+    })
+    const mood = {buffer:palette}
+    let written = null
     let inputs, disposed = false
     const textures = [], passes = []
     function allocate(size, label) {
@@ -421,7 +476,7 @@ export async function cinematicResolve(device, { format, slots, levels = 6 }) {
         try {
             let scene = color.createView()
             const occlusion = allocate([width, height], 'Evani contact field')
-            add(depth.sampleCount === 1 ? field : field4, occlusion, depth.createView(), settings)
+            add(depth.sampleCount === 1 ? field : field4, occlusion, depth.createView(), settings, mood)
             if (focus) {
                 const aperture = {buffer:focal}
                 const tiles = allocate([Math.ceil(width / 8), Math.ceil(height / 8)], 'Evani near field')
@@ -444,7 +499,7 @@ export async function cinematicResolve(device, { format, slots, levels = 6 }) {
                 add(expand, level, previous, linear, null, down[i])
                 previous = level
             }
-            add(resolve, null, scene, linear, settings, previous, occlusion)
+            add(resolve, null, scene, linear, settings, previous, occlusion, mood)
             inputs = {color, depth, focus}
         } catch (error) {
             release()
@@ -455,11 +510,16 @@ export async function cinematicResolve(device, { format, slots, levels = 6 }) {
         if (disposed) throw Error('Cinematic resolve already disposed')
         if (!color || !depth || !output) throw Error('Expected color, depth and an output view')
         const data = cinematicUniforms(color.width, color.height, options)
+        const toneData = cinematicTone(options)
         const focalData = thinLens(color.height, options)
         const focus = !!focalData
         if (inputs?.color !== color || inputs?.depth !== depth || inputs?.focus !== focus)
             prepare(color, depth, focus)
         device.queue.writeBuffer(lens, 0, data)
+        if (!written || toneData.some((x, i) => x !== written[i])) {
+            device.queue.writeBuffer(palette, 0, toneData)
+            written = toneData
+        }
         if (focalData) device.queue.writeBuffer(focal, 0, focalData)
         for (const step of passes) {
             const pass = encoder.beginRenderPass({
@@ -479,6 +539,7 @@ export async function cinematicResolve(device, { format, slots, levels = 6 }) {
         release()
         lens.destroy()
         focal.destroy()
+        palette.destroy()
     }
     return {encode, release, dispose}
 }

@@ -320,10 +320,34 @@ The optional grain seed is independent of the stable contact pattern. The
 effect only sees geometry in the depth buffer. Use light-space shadows for
 off-screen occluders and keep translucent overlays out of depth.
 
+Each `encode` call also takes the parts of the picture an art director moves from
+one scene to the next. A change uploads 112 bytes and compiles nothing. The
+defaults keep the original light path and contact shading.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `sunColor` | `[1,.75,.46]` | Linear colour of the light that spreads from `sunUV`. `scatter` sets its strength |
+| `sunReach` | `.78` | Radius of that light in picture heights |
+| `sunFalloff` | `8` | How fast it fades on the way, as `exp(-sunFalloff * distance)` |
+| `sunDepth` | `[.62,.97]` | View distances, as fractions of `far`, between which a surface turns into the light source. Lower both if a painted backdrop stands well inside the far plane |
+| `contactRadius` | `1` | Scale of the contact shading, for miniature or giant worlds |
+| `contactGrain` | `0` | Depth of fur, grass or gravel in metres. Contact shading looks past anything finer, so strands do not darken each other. `0` measures every pixel |
+| `look` | `[]` | Up to 16 numbers of your own. Slot functions read them as `tone.look[0]` to `tone.look[3]` |
+
+`cinematicTone(options)` builds the same block without a device and throws a
+RangeError for values it cannot use.
+
 Run the browser [pixel check](../crates/evani-render/web/cinematic.check.mjs)
 with `await (await import('./cinematic.check.mjs')).checkCinematic(device)`
 on a secure origin. It exercises both sample counts and compares flat, contact,
-halo and emitter pixels across an odd-sized image.
+halo and emitter pixels across an odd-sized image. It also changes every option
+in the table above and compares the pixels that should respond.
+
+## Surface maps without image files
+
+A host with its own device can bake tileable colour, normal, roughness, height
+and occlusion maps on it. See [surface maps](BROWSER_SURFACES.md) for the
+recipes, the texture layout and how to add your own.
 
 ## Local lights for external surfaces
 
