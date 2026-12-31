@@ -4859,3 +4859,22 @@ The optional browser material compiler uses naga 30.0.1, the renderer's existing
 - **Checked:** unit tests for packing, the pool and the shader text in both feature mixes (with and without `lamp-shadows`), naga on every module, clippy for the host and for wasm32, and pictures from headless Chromium with a software WebGPU device on Low and High with ten bodies, shadows and a hand-held gun.
 - **Not measured:** GPU time on a real card (none here).
 - **Not done:** paints that blend or don't take light, morph targets, instancing of equal bodies, a cheaper shadow path for far figures.
+
+## 2026-12-31: surface maps for browser hosts (`surface-maps.mjs`)
+
+- **Why.** An application that owns its WebGPU device could take scene encoding, lights and the cinematic resolve from the browser modules, but had to bring its own materials. The kit's ground textures need the Rust renderer and image files.
+- **What.** `surfaceMaps(device, {size, layers})` bakes 25 recipes, or WGSL of the host's own, into two texture arrays in the layout of docs/GROUND_TEXTURES.md. No new dependencies, no image files and no change to the built-in renderer. The two sources are 36 KB gzipped. Only `index.mjs` names them, and a bundler leaves them out of an application that doesn't use them (docs/BROWSER_SURFACES.md).
+- **A recipe paints height, never a normal.** The bake takes normals and occlusion from one height field with a depth in metres. Light, shade and colour then always agree, and a recipe stays short.
+- **Whole counts make the tile.** Every noise and cell helper takes cells per tile and rounds them, so no knob setting can open a seam.
+- **Integer hash.** Random numbers come from pcg3d (Jarzynski and Olano) on whole cells instead of `fract(sin(x))`, because WGSL leaves the precision of `sin` for large values to the graphics card.
+- **Arithmetic stays where WGSL defines it.** Metal returned the square for a negative base in `pow(x, 2.)`. Direct3D may return NaN, which leaves a hole. The browser check swaps in its own `pow`, `sqrt`, `log` and `asin` and fails when a recipe leaves their range, so a forgiving card can't hide it.
+- **Lost normal length becomes roughness.** Mip levels average normals as vectors. What an average loses in length goes into the highlight as variance, so distant surfaces keep their sheen and don't sparkle.
+- **Render passes, not compute.** A render pass writes `rgba8unorm-srgb` straight into a host's texture. That format can't be a storage texture.
+- **The cinematic light path became data.** Its colour, reach, falloff and depth range and the contact radius were constants in `cinematic.mjs`. They are now `encode` options in a second uniform of 112 bytes, with 16 free numbers for slot functions. The defaults are the old values, and no option rebuilds a pipeline.
+- **Contact shading can look past grain.** Fur, grass and gravel are rough in depth, so every strand shaded the gap beside it. `contactGrain` measures slopes across that depth and ignores anything finer. The default of 0 works as before.
+- **Checked:** node tests with a mock device (validation, ownership, mip levels, reuse, clean-up, compile errors). On an Apple M5 Max (Metal, headless Chromium), `surface-maps.check.mjs` compares flat colour, both normal axes, linear averaging, lost normal length and the sky over a trench with values worked out by hand, then looks for a seam and for undefined arithmetic in every recipe at its usual, smallest and largest knobs. `cinematic.check.mjs` covers every new tone option at 1 and 4 samples. Every recipe was also looked at on a curved form and as a 2 by 2 panel.
+- **Measured there, with other graphics work running:** all 25 recipes at 1024 in 0.4 s with compilation and 0.3 s without, one layer in 5 to 20 ms.
+- **The cinematic defaults keep the old picture.** The previous and the changed resolve drew a rough scene (strands, blocks, balls, bright lights) with and without sun and lens blur, at 1 and 4 samples and two sizes. 22 of the 24 pairs were identical and two differed in a single byte by 1.
+- **Other shader compilers:** both browser checks also pass, with the same numbers, in the WebKit of macOS 26.6 (Safari's engine), in a web view that was never on screen. naga 30.0.1 (Firefox, wgpu) accepts every module of both files and translates it for Metal and Direct3D 12. Nothing ran on those.
+- **Not measured:** any other graphics card, and any browser on Windows or a phone.
+- **Not done:** metal and emission channels, displaced geometry, compressed textures (a layer holds 11 MB at 1024).

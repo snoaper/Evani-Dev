@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cinematicPyramid, cinematicUniforms, cinematicResolve, thinLens} from './cinematic.mjs'
+import {cinematicPyramid, cinematicTone, cinematicUniforms, cinematicResolve, thinLens} from './cinematic.mjs'
 
 test('optical pyramid covers odd edges, thin and single-pixel frames', () => {
     assert.deepEqual(cinematicPyramid(65, 43, 3), [[33,22], [17,11], [9,6]])
@@ -63,23 +63,41 @@ test('resolve reuses bindings, preserves caller textures and replaces same-size 
     fx.encode(encoder, {...inputs, color:{...color}})
     assert.equal(allocations, 12)
     assert.equal(releases, 6)
-    assert.equal(writes, 3)
+    assert.equal(writes, 4, 'an unchanged tone is uploaded once')
     fx.release()
     assert.equal(releases, 12)
     assert.equal(fx.encode(encoder, {...inputs, focus:{distance:2}}), 9)
     assert.equal(allocations, 20)
-    assert.equal(writes, 5)
+    assert.equal(writes, 6)
     assert.equal(fx.encode(encoder, {...inputs, focus:{distance:5, fStop:2}}), 9)
     assert.equal(allocations, 20, 'pulling focus reuses the tile field')
-    assert.equal(writes, 7)
+    assert.equal(writes, 8)
     assert.throws(() => fx.encode(encoder, {...inputs, focus:{distance:1, fStop:0}}), RangeError)
-    assert.equal(writes, 7)
+    assert.equal(writes, 8)
     assert.equal(fx.encode(encoder, inputs), 7)
     assert.equal(releases, 20)
+    const before = writes
+    fx.encode(encoder, {...inputs, look:[1,.5], sunColor:[.2,.6,1]})
+    assert.equal(writes, before + 2, 'a new tone needs no new pipeline or texture')
+    assert.equal(allocations, 26)
     fx.dispose()
     fx.dispose()
     assert.equal(releases, allocations)
     assert.throws(() => fx.encode(encoder, inputs), /disposed/)
+})
+
+test('tone parameters keep the original light path by default and reject invalid values', () => {
+    const data = cinematicTone()
+    assert.equal(data.byteLength, 112)
+    assert.deepEqual([...data.slice(0,8)], [1,.75,.46,.78,8,.62,.97,1].map(Math.fround))
+    assert.ok(data.slice(8).every(x => x === 0))
+    const tone = cinematicTone({sunColor:[.25,.5,1], sunReach:2, sunFalloff:1.5, sunDepth:[.125,.25],
+        contactRadius:.5, contactGrain:.0625, look:[3,-1]})
+    assert.deepEqual([...tone.slice(0,10)], [.25,.5,1,2,1.5,.125,.25,.5,3,-1])
+    assert.deepEqual([...tone.slice(10)], [...Array(14).fill(0),.0625,0,0,0])
+    for (const options of [{sunColor:[1,1]}, {sunColor:[1,-1,1]}, {sunReach:0}, {sunFalloff:-1}, {sunDepth:[.5,.5]},
+        {sunDepth:[.2]}, {contactRadius:0}, {contactGrain:-.01}, {contactGrain:NaN}, {look:[NaN]}, {look:Array(17).fill(0)}])
+        assert.throws(() => cinematicTone(options), RangeError)
 })
 
 test('a 50 mm lens keeps the focal plane sharp and scales the blur radius with aperture and resolution', () => {
